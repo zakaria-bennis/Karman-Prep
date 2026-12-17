@@ -16,15 +16,22 @@ export function ShellSkeleton({ layout }: { layout: string }) {
       </header>
       <div className={styles.body}>
         <div className={styles.area}>
-          <div className={styles.pane} style={{ position: "absolute", inset: 0 }}>
-            <div className={styles.column}>
-              {[90, 75, 60, 100, 100, 100, 100].map((w, i) => (
-                <div
-                  key={i}
-                  className={styles.skeleton}
-                  style={{ width: `${w}%`, height: i < 3 ? 18 : 52, marginBottom: 14 }}
-                />
-              ))}
+          {/* the same page of glass the question will sit on */}
+          <div
+            data-quiz-page="one"
+            className={styles.page}
+            style={{ position: "absolute", inset: 0 }}
+          >
+            <div className={styles.pane}>
+              <div className={styles.column}>
+                {[90, 75, 60, 100, 100, 100, 100].map((w, i) => (
+                  <div
+                    key={i}
+                    className={styles.skeleton}
+                    style={{ width: `${w}%`, height: i < 3 ? 18 : 52, marginBottom: 14 }}
+                  />
+                ))}
+              </div>
             </div>
           </div>
         </div>

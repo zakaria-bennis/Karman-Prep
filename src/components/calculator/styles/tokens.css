@@ -82,10 +82,9 @@
   --kc-seg-tray: transparent;
   --kc-seg-tray-radius: 0px;
   /* Parts of Graph Settings a host may leave out (display: none): the theme picker, the layout
-     choice and Key Sounds. The quiz decides all three itself. */
+     choice. The quiz decides both itself. */
   --kc-show-theme: block;
   --kc-show-layout: block;
-  --kc-show-sounds: block;
   /* 1: a row's colour circle opens the style menu (long-press, Shift+Enter, or a click while
      editing the list). 0: it only shows and hides the row. Read by the row. */
   --kc-style-menu: 1;
@@ -116,8 +115,17 @@
   --kc-error-tip-pad: 5px 8px;
   --kc-error-tip-radius: var(--kc-radius-chip);
   --kc-error-tip-shadow: none;
+  --kc-marker-radius: 4px; /* an error marker's focus shape */
+  --kc-marker-hit: 0px; /* how far a marker's press area reaches past it, for a finger */
+  --kc-toast-button-radius: 4px;
 
   /* Statistics */
+  --kc-inf-radius: 4px; /* a diagram's box, the wizard and its menus */
+  --kc-inf-radius-small: 3px; /* a choice, a tab, the tails, Create */
+  --kc-inf-popover-radius: 6px;
+  --kc-inf-check-radius: 2px;
+  --kc-inf-cover: color-mix(in srgb, var(--kc-text) 55%, transparent); /* behind the wizard */
+  --kc-inf-focus: var(--kc-accent);
 
   /* Regressions */
   --kc-tr-control-radius: 5px; /* the model picker and its list */
@@ -126,6 +134,9 @@
   --kc-tr-menu-edge: var(--kc-boundary); /* the ⋮ menu's edge */
   --kc-tr-button-radius: 3px;
   --kc-tr-danger: var(--kc-curve-1); /* Delete regression */
+  --kc-tr-danger-edge: var(--kc-curve-1);
+  --kc-tr-control-edge: 2px solid var(--kc-rule); /* round the model picker */
+  --kc-tr-option-on: color-mix(in srgb, var(--kc-focus-ring) 15%, var(--kc-list));
   --kc-tr-plot-edge: var(--kc-row-rule);
   --kc-tr-plot-radius: 6px;
 
@@ -133,6 +144,8 @@
   --kc-slider-tick: var(--kc-list); /* a step's dot on the track */
   --kc-slider-menu-edge: var(--kc-boundary);
   --kc-slider-button-radius: 4px; /* the speed buttons */
+  --kc-slider-button-edge: color-mix(in srgb, var(--kc-text) 20%, transparent);
+  --kc-table-disc-shadow: inset 0 0 3px var(--kc-rule); /* a column's colour disc */
   --kc-letter-radius: var(--kc-radius-small); /* an add-slider name */
   --kc-table-radius: 0px;
   --kc-table-fill: transparent;
@@ -145,7 +158,6 @@
   --kc-add-item-pad: 0px;
   --kc-add-item-radius: 0px;
   --kc-add-item-hover: transparent;
-
 
   /* Tones mixed from the roles */
   --kc-rule: color-mix(in srgb, var(--kc-text) 20%, transparent);

@@ -12,15 +12,13 @@
 // ============================================================
 
 import { NextResponse } from "next/server";
-import { auth } from "@clerk/nextjs/server";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
-import { requireRole } from "@/lib/supabase/queries/admin";
+import { adminOrNull } from "@/lib/auth/admin-guard";
 import { uploadToR2, safeFilename } from "@/lib/storage/r2";
+import { QUESTION_IMAGE_MAX_BYTES, QUESTION_IMAGE_TYPES } from "@/lib/admin/question-image";
+import { bytesAreType, imageTypeOf } from "@/lib/uploads/image-bytes";
 
 export const runtime = "nodejs";
-
-const MAX_BYTES = 10 * 1024 * 1024; // 10 MB per pasted image
-const ALLOWED_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/webp"]);
 
 async function putToR2(key: string, body: ArrayBuffer, contentType: string): Promise<void> {
   // Prefer the native R2 binding (no fs.readFile path); fall back
@@ -59,12 +57,8 @@ function publicUrlFor(key: string): string {
 
 export async function POST(request: Request) {
   // ── Auth ────────────────────────────────────────────────
-  const { userId } = await auth();
-  if (!userId) {
-    return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
-  }
-  const isAdmin = await requireRole(userId, ["admin"]);
-  if (!isAdmin) {
+  // the real role (users.role), never the "view as" lens
+  if (!(await adminOrNull())) {
     return NextResponse.json({ error: "Admin role required" }, { status: 403 });
   }
 
@@ -88,14 +82,16 @@ export async function POST(request: Request) {
   if (!(file instanceof File)) {
     return NextResponse.json({ error: "Missing image file" }, { status: 400 });
   }
-  if (file.size > MAX_BYTES) {
+  if (file.size > QUESTION_IMAGE_MAX_BYTES) {
     return NextResponse.json(
-      { error: `Image exceeds the ${MAX_BYTES / 1024 / 1024} MB limit.` },
+      { error: `Image exceeds the ${QUESTION_IMAGE_MAX_BYTES / 1024 / 1024} MB limit.` },
       { status: 413 }
     );
   }
-  const contentType = file.type || "image/png";
-  if (!ALLOWED_TYPES.has(contentType)) {
+  // a pasted image may come with no type: its own bytes say what it is
+  const buf = await file.arrayBuffer();
+  const contentType = file.type || imageTypeOf(new Uint8Array(buf)) || "unknown";
+  if (!QUESTION_IMAGE_TYPES.has(contentType) || !bytesAreType(buf, contentType)) {
     return NextResponse.json(
       { error: `Unsupported content type "${contentType}". Use PNG, JPEG, GIF, or WebP.` },
       { status: 415 }
@@ -108,7 +104,6 @@ export async function POST(request: Request) {
   const key = `textbook-images/${safeFilename(nodeId)}/${Date.now()}-${safeName}`;
 
   try {
-    const buf = await file.arrayBuffer();
     await putToR2(key, buf, contentType);
   } catch (err) {
     return NextResponse.json(

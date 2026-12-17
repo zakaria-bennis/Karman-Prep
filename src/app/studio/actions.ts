@@ -4,7 +4,13 @@
 // copy edits only ever land in the studio's own tables: the live site changes only when Claude's
 // pull request is merged by the founder.
 import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/admin-guard";
-import { clearViewAs, setViewAs, type ViewAsRole } from "@/lib/admin/impersonation-cookies";
+import {
+  clearViewAs,
+  readViewAs,
+  recordViewAs,
+  setViewAs,
+  type ViewAsRole,
+} from "@/lib/admin/impersonation-cookies";
 import { digest } from "@/lib/page-studio/digest";
 import {
   founderStatusSchema,
@@ -174,18 +180,28 @@ export async function actionViewAs(
   const parsed = viewAsSchema.safeParse(input);
   if (!parsed.success) return bad("Pick someone to view as.");
   const v = parsed.data;
-  return run("view as", async () => {
+  return run("view as", async (admin) => {
+    // every start and stop is recorded (admin_view_as_log), as with the admin console's View as
+    const started = (target: { userId?: string | null; role: string }) =>
+      recordViewAs(admin.clerkId, "start", target).then((ok) => {
+        if (!ok)
+          throw new Refusal("Viewing as someone could not be recorded, so it did not start.");
+      });
     if (v.mode === "self") {
+      const now = await readViewAs();
+      if (now) await recordViewAs(admin.clerkId, "stop", now);
       await clearViewAs();
       return { role: null, name: null };
     }
     if (v.mode === "role") {
+      await started({ role: v.role });
       await setViewAs(v.role, null);
       return { role: v.role, name: null };
     }
     const who = await accountName(v.userId);
     if (!who) throw new Refusal("That account wasn't found.");
     if (who.role === "admin") throw new Refusal("The studio can't view the site as another admin.");
+    await started({ userId: v.userId, role: who.role });
     await setViewAs(who.role as ViewAsRole, v.userId);
     return { role: who.role, name: who.name };
   });

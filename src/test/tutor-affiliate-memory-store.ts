@@ -1,3 +1,4 @@
+import { AFFILIATE_SEAT_LIMIT } from "@/lib/tutor-affiliate/rules";
 // In-memory affiliate dependencies for unit tests. The store mirrors the
 // database invariants from 20261108043000_tutor_affiliate.sql: one live
 // code per tutor, one live link per student, and the per-tutor seat cap.
@@ -56,7 +57,7 @@ export function createMemoryAffiliateStore(): MemoryAffiliateStore {
       const record: AffiliateRecord = {
         id: input.id ?? id("aff"),
         tutorUserId: input.tutorUserId,
-        seatLimit: input.seatLimit ?? 50,
+        seatLimit: input.seatLimit ?? AFFILIATE_SEAT_LIMIT,
       };
       affiliates.push(record);
       return record;
@@ -95,7 +96,11 @@ export function createMemoryAffiliateStore(): MemoryAffiliateStore {
     async ensureAffiliate(tutorUserId) {
       const existing = affiliates.find((a) => a.tutorUserId === tutorUserId);
       if (existing) return existing;
-      const record: AffiliateRecord = { id: id("aff"), tutorUserId, seatLimit: 50 };
+      const record: AffiliateRecord = {
+        id: id("aff"),
+        tutorUserId,
+        seatLimit: AFFILIATE_SEAT_LIMIT,
+      };
       affiliates.push(record);
       return record;
     },

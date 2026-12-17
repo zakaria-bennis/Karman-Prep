@@ -23,7 +23,9 @@ import { CATALOG_SKILLS, SKILL_DOMAINS } from "@/data/curriculum/skill-catalog";
 import { catalogSessionHref } from "@/lib/catalog-practice/student-entry";
 import { listSchoolHomeworkForStudent } from "@/lib/school/homework";
 import { createAdminClient } from "@/lib/supabase/server";
+import { readAll } from "@/lib/db/read-all";
 import { assignedSetHref, practiceHref } from "./course";
+import { finishedAt, isSkill72Target, skill72Href } from "@/lib/tutor-portal/homework-done";
 import {
   COHORT_LATE_DAYS,
   FULL_LENGTH,
@@ -230,13 +232,19 @@ export async function loadStudentHomework(
   if (withResults && sessions.size) {
     const all = [...sessions.keys()];
     for (let i = 0; i < all.length; i += 150) {
-      const answers = await rows(
+      // every answer, a page at a time: 150 sessions hold more than one read's 1,000 rows, and the
+      // rest were cut off, so a homework's score left answers out (data audit, 2026-12-04)
+      const answers = await readAll<Row>((from, to) =>
         client
           .from("catalog_practice_responses")
           .select("session_id, is_correct, response_time_seconds")
           .in("session_id", all.slice(i, i + 150))
-          .limit(2000)
-      );
+          .order("id")
+          .range(from, to)
+      ).catch((e: unknown) => {
+        console.error("[homework] read failed:", e instanceof Error ? e.message : e);
+        return [] as Row[];
+      });
       for (const a of answers) {
         sessions.get(a.session_id as string)?.answers.push({
           correct: a.is_correct === true,
@@ -280,10 +288,29 @@ export async function loadStudentHomework(
 
   const items: StudentHomeworkItem[] = [];
 
+  // Tutor homework on one of the 72 is done once its skill set is finished (tutor portal, 2026-11-30).
+  const sets72 = tutorRows.some((r) => isSkill72Target(str(r.target_id)))
+    ? await rows(
+        client
+          .from("quiz_runs")
+          .select("scope, completed_at")
+          .eq("student_id", ids.clerkId)
+          .like("scope", "set72:%")
+          .not("completed_at", "is", null)
+          .limit(500)
+      )
+    : [];
   for (const r of tutorRows) {
     const kind = str(r.kind);
     const target = str(r.target_id);
-    const done = r.status === "completed";
+    const finished =
+      r.status === "assigned"
+        ? finishedAt(
+            { kind: kind ?? "", target_id: target, created_at: str(r.created_at) ?? "" },
+            sets72 as { scope: string | null; completed_at: string | null }[]
+          )
+        : null;
+    const done = r.status === "completed" || finished !== null;
     // A full-length test opens the exam list, which starts the next exam (src/app/learn/tests).
     let href = "/learn/tests";
     let size: StudentHomeworkItem["size"] = {
@@ -292,7 +319,11 @@ export async function loadStudentHomework(
     };
     let result: HomeworkResult | null = null;
     if (kind === "skill_practice") {
-      href = target ? practiceHref(target) : "/dashboard/student?page=library";
+      href = isSkill72Target(target)
+        ? skill72Href(target)
+        : target
+          ? practiceHref(target)
+          : "/dashboard/student?page=library";
       size = { questions: PRACTICE_SET_QUESTIONS };
       if (done) {
         const from = str(r.created_at) ?? "";
@@ -321,7 +352,7 @@ export async function loadStudentHomework(
       href,
       note: str(r.note),
       from: nameById.get(r.assigned_by_user_id as string) ?? null,
-      completedAt: str(r.completed_at),
+      completedAt: str(r.completed_at) ?? finished,
       result,
     });
   }

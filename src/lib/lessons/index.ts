@@ -58,7 +58,7 @@ export async function videoFor(skillId: string): Promise<LessonVideo | null> {
   return videoOf(skillId, lesson, lesson.skill.name, (await load()).default);
 }
 
-/** The ID of the skill with this name in the Library ("Circles" to "m-circles"). */
+/** The ID of the skill with this name in the Library ("Circle theorems" to "m-circles"). */
 export function skillIdForName(name: string): string | undefined {
   return SKILLS72.find((s) => s.name === name)?.id;
 }

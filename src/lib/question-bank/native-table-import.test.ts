@@ -44,6 +44,8 @@ describe("native table import boundaries", () => {
     expect(validateImportRow({ ...row, figure_table_data: null }).ok).toBe(false);
     expect(validateImportRow({ ...row, question_format: "numeric_entry" }).ok).toBe(false);
     expect(validateImportRow({ ...row, choice_tables: { E: table } as never }).ok).toBe(false);
+    // Math is one panel: a setup in a passage field would split the question in two.
+    expect(validateImportRow({ ...row, passage: "$f(x)=3x-7$" }).ok).toBe(false);
   });
   it("includes table cells and choice ownership in retry hashes, preserving text-only hashes", () => {
     const base = { ...row, subject: "math", answer_format: "multiple_choice" };

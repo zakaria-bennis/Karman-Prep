@@ -79,7 +79,6 @@ function fakeSource(
     subscriptions?: SubscriptionRecord[];
     grants?: PlanGrant[];
     answered?: number;
-    fullLength?: number;
     satTestDate?: string | null;
     testerPlan?: TesterPlanId | null;
   } = {}
@@ -123,8 +122,9 @@ function fakeSource(
       return hits.length;
     },
     answeredQuestionCount: async () => init.answered ?? 0,
-    completedFullLengthTests: async () => init.fullLength ?? 0,
     satTestDate: async () => user.satTestDate,
+    // the Cohort's own SAT: resolve-cohort-sat.test.ts
+    cohortSats: async () => ({ classDays: [], seatDays: {} }),
     testerPlan: async () => user.testerPlan,
     async saveTesterPlan(_userId, planId) {
       user.testerPlan = planId;
@@ -239,6 +239,42 @@ describe("getPlan", () => {
     }
   );
 
+  describe("Private packages alongside another plan", () => {
+    const hoursFor = (planId: "private-10" | "private-20", ref: string) =>
+      grant(STUDENT, planId, "purchase", { sourceRef: ref });
+
+    // A Cohort student cannot buy hours (founder, 2026-12-02); if such a pair ever exists in the data,
+    // the student still shows as Cohort.
+    it("keeps a Cohort student on the Cohort if they ever hold a package too", async () => {
+      const plan = await planOf({
+        grants: [grant(STUDENT, "cohort", "purchase"), hoursFor("private-10", "cs_hours")],
+      });
+      expect(plan.planId).toBe("cohort");
+      expect(plan.planIds).toEqual(["cohort", "private-10"]);
+      expect(plan.entitlements).toEqual(PLAN_ENTITLEMENTS.cohort);
+    });
+
+    it("keeps a Private student Private when they buy more, on the larger package", async () => {
+      const plan = await planOf({
+        grants: [grant(STUDENT, "private-10", "purchase"), hoursFor("private-20", "cs_more")],
+      });
+      expect(plan.planId).toBe("private-20");
+    });
+
+    it.each(["practice", "pro"] as const)(
+      "makes a %s subscriber who buys hours a Private student, with nothing less than Pro",
+      async (subscribed) => {
+        const plan = await planOf({
+          subscriptions: [sub(STUDENT, subscribed)],
+          grants: [hoursFor("private-10", "cs_first")],
+        });
+        expect(plan.planId).toBe("private-10");
+        expect(plan.planIds).toContain(subscribed);
+        expect(plan.entitlements).toEqual(PLAN_ENTITLEMENTS["private-10"]);
+      }
+    );
+  });
+
   it("gives the tutor-affiliate subscriber pro access and tutor-admin rights", async () => {
     const plan = await getPlan(
       TUTOR,
@@ -258,12 +294,11 @@ describe("getPlan", () => {
 
 describe("getUsage", () => {
   it("feeds the free limits", async () => {
-    const { source } = fakeSource({ answered: 100, fullLength: 1 });
+    const { source } = fakeSource({ answered: 100 });
     const usage = await getUsage(STUDENT, source);
-    expect(usage).toEqual({ questionsAnswered: 100, fullLengthTestsCompleted: 1 });
+    expect(usage).toEqual({ questionsAnswered: 100 });
     const plan = await getPlan(STUDENT, source, NOW);
     expect(canAccess(plan, "question:new", usage)).toBe(false);
-    expect(canAccess(plan, "full-length-test:new", usage)).toBe(false);
     expect(canAccess(plan, "question:new", { ...usage, questionsAnswered: 99 })).toBe(true);
   });
 });
@@ -364,6 +399,18 @@ describe("purchase access ends with the SAT date", () => {
     // A date already past ends access at once.
     user.satTestDate = "2026-10-03";
     expect(await planAt(source, NOW.toISOString())).toBe("free");
+  });
+
+  it("a package paid after the SAT counts again once the next SAT date is set (founder, 2026-12-08)", async () => {
+    // paid the day after the Dec 5 SAT, with that passed date still on the profile: no access yet
+    const late = grant(STUDENT, "private-10", "purchase", { startsAt: "2026-12-06T15:00:00.000Z" });
+    const { source, user } = fakeSource({ grants: [late], satTestDate: "2026-12-05" });
+    expect(await planAt(source, "2026-12-06T16:00:00Z")).toBe("free");
+    // the student sets the March SAT: the same purchase counts, through that SAT day, then ends
+    user.satTestDate = "2027-03-06";
+    expect(await planAt(source, "2026-12-06T16:00:00Z")).toBe("private-10");
+    expect(await planAt(source, "2027-03-07T11:59:00Z")).toBe("private-10");
+    expect(await planAt(source, "2027-03-07T12:00:00Z")).toBe("free");
   });
 
   it("ends at the grant's own expiry when that comes first", async () => {

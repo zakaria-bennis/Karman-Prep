@@ -10,8 +10,10 @@ import type { Hero, Side, Stage } from "./heroes/stage";
 import styles from "./hero.module.css";
 import { SECTIONS, tally, type Section } from "./Library";
 import { useSkills } from "./portalData";
-import { buzz, chosen, ping, rustle, whoosh } from "./sound";
+import { buzz } from "./buzz";
+import { useSeamDrag } from "./seamDrag";
 import { useStill } from "@/lib/painting/useStill";
+import { cover } from "@/lib/flight/hold";
 
 export default function LibraryHero({ onPick }: { onPick: (section: Section) => void }) {
   const still = useStill();
@@ -21,9 +23,34 @@ export default function LibraryHero({ onPick }: { onPick: (section: Section) => 
   const host = useRef<HTMLDivElement>(null);
   const live = useRef<{ hero: Hero; stage: Stage; run: (fn: () => void) => void } | null>(null);
   const leaving = useRef(false);
-  const press = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   const [ready, setReady] = useState(false);
+  /* no WebGL: the plain night stands in for the scene, and the heading turns pale on it */
+  const [plain, setPlain] = useState(false);
   const [leavingNow, setLeavingNow] = useState(false);
+  /* while the sky fills the screen, the portal's landscape under it holds still (hold.ts) */
+  const uncover = useRef(() => {});
+  const heading = useRef<HTMLHeadingElement>(null);
+  const upper = useRef<HTMLSpanElement>(null);
+
+  /* on a phone the book stands in the room between the heading and the Reading and Writing sign,
+     whatever the screen's height, the text size or a sign that wraps (splitSky.ts room()) */
+  useEffect(() => {
+    const box = host.current;
+    const head = heading.current;
+    const sign = upper.current;
+    if (!ready || !box || !head || !sign) return;
+    const fit = () => {
+      const top = box.getBoundingClientRect().top;
+      live.current?.hero.room?.(
+        head.getBoundingClientRect().bottom - top + 12,
+        sign.getBoundingClientRect().top - top - 12
+      );
+    };
+    fit();
+    const watch = new ResizeObserver(fit);
+    [box, head, sign].forEach((el) => watch.observe(el));
+    return () => watch.disconnect();
+  }, [ready]);
 
   useEffect(() => {
     const box = host.current;
@@ -44,6 +71,7 @@ export default function LibraryHero({ onPick }: { onPick: (section: Section) => 
       } catch {
         // a browser that cannot draw WebGL keeps the plain sky: the heading and the two choices
         // still show, and choosing opens the subject at once (choose() with no scene)
+        setPlain(true);
         setReady(true);
         return;
       }
@@ -55,8 +83,10 @@ export default function LibraryHero({ onPick }: { onPick: (section: Section) => 
       });
       stage.start();
       live.current = { hero, stage, run: (fn) => ctx.add(fn) };
+      uncover.current = cover();
       setReady(true);
       undo = () => {
+        uncover.current();
         live.current = null;
         ctx.revert();
         stage.dispose();
@@ -73,8 +103,6 @@ export default function LibraryHero({ onPick }: { onPick: (section: Section) => 
     const now = live.current;
     if (!now || leaving.current) return;
     now.run(() => now.hero.hover(side));
-    if (side === 0) rustle();
-    if (side === 1) ping();
   };
 
   const choose = (side: Side) => {
@@ -83,46 +111,42 @@ export default function LibraryHero({ onPick }: { onPick: (section: Section) => 
     if (!now || still) return onPick(SECTIONS[side]);
     leaving.current = true;
     setLeavingNow(true);
-    whoosh();
-    chosen();
+    // the sky is about to open onto the Library's own landscape: it draws again
+    uncover.current();
     buzz(14);
     now.run(() => now.hero.choose(side, () => onPick(SECTIONS[side])));
   };
 
-  /* the split sky can be dragged: the seam follows the pointer, and letting go far enough over chooses */
-  const moved = (e: React.PointerEvent) => {
+  /* the split sky can be dragged: the seam follows one finger, and letting go far enough over
+     chooses (seamDrag.ts); a pinch puts it back */
+  const seam = useSeamDrag(() => {
     const now = live.current;
-    const p = press.current;
-    if (!now?.hero.drag || !p || leaving.current) return;
-    if (!p.moved && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 10) return;
-    p.moved = true;
-    const at = now.stage.toWorld(e.clientX, e.clientY);
-    now.run(() => now.hero.drag?.(at));
-  };
-  const lifted = () => {
-    const now = live.current;
-    const p = press.current;
-    press.current = null;
-    if (!now?.hero.drag || !p?.moved) return;
-    let side: Side | null = null;
-    now.run(() => {
-      side = now.hero.drag?.(null) ?? null;
-    });
-    if (side !== null) choose(side);
-  };
+    const drag = now?.hero.drag;
+    if (!now || !drag || leaving.current) return null;
+    return {
+      drag: (at, back) => {
+        let side = null as Side | null;
+        now.run(() => {
+          side = drag(at, back);
+        });
+        return side;
+      },
+      toWorld: (x, y) => now.stage.toWorld(x, y),
+    };
+  }, choose);
 
   return (
     <div
       className={styles.hero}
       data-leaving={leavingNow || undefined}
       data-ready={ready || undefined}
-      onPointerDown={(e) => (press.current = { x: e.clientX, y: e.clientY, moved: false })}
-      onPointerMove={moved}
-      onPointerUp={lifted}
-      onPointerCancel={lifted}
+      data-plain={plain || undefined}
+      {...seam.handlers}
     >
       <div ref={host} className={styles.canvas} aria-hidden="true" />
-      <h1 className={styles.heading}>Library</h1>
+      <h1 ref={heading} className={styles.heading}>
+        Library
+      </h1>
       <div className={styles.picks}>
         {SECTIONS.map((section, i) => {
           const side = i as Side;
@@ -135,8 +159,8 @@ export default function LibraryHero({ onPick }: { onPick: (section: Section) => 
               className={styles.pick}
               data-side={side}
               onClick={(e) => {
-                // a drag that ended on the button is not a press
-                if (e.detail > 0 && press.current?.moved) return;
+                // a drag, or a two-finger touch, that ended on the button is not a press
+                if (e.detail > 0 && seam.spentPress()) return;
                 choose(side);
               }}
               onPointerEnter={(e) => e.pointerType === "mouse" && hover(side)}
@@ -144,13 +168,21 @@ export default function LibraryHero({ onPick }: { onPick: (section: Section) => 
               onFocus={() => hover(side)}
               onBlur={() => hover(null)}
             >
-              <span className={styles.plaque}>
-                <span className={styles.name}>{section}</span>
-                <span className={styles.meta}>
-                  <b>{counts[3]}</b> of {total} skills Proficient
+              <span ref={side === 0 ? upper : undefined} className={styles.plaque}>
+                <span className={styles.words}>
+                  <span className={styles.name}>{section}</span>
+                  <span className={styles.meta}>
+                    <b>{counts[3]}</b> of {total} skills Proficient
+                  </span>
+                  <span className={styles.band}>
+                    <i style={{ width: `${(counts[3] / total) * 100}%` }} />
+                  </span>
                 </span>
-                <span className={styles.band}>
-                  <i style={{ width: `${(counts[3] / total) * 100}%` }} />
+                {/* on a phone, a round arrow says the sign is something to press */}
+                <span className={styles.go} aria-hidden="true">
+                  <svg viewBox="0 0 18 18" fill="none">
+                    <path d="M6.5 3.5 12 9l-5.5 5.5" />
+                  </svg>
                 </span>
               </span>
             </button>

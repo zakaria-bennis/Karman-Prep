@@ -130,10 +130,12 @@ export function buildView(run: RunRecord, responses: readonly RunResponse[]): Ru
     answered: responses.length,
     total: sections.reduce((n, s) => n + s.total, 0),
     result: run.result,
+    ...(run.form.play?.rescued ? { rescued: run.form.play.rescued } : {}),
   };
 }
 
-function lexLess(a: readonly number[], b: readonly number[]): boolean {
+/** Whether one sort key comes before another, element by element. */
+export function lexLess(a: readonly number[], b: readonly number[]): boolean {
   for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i];
   return false;
 }

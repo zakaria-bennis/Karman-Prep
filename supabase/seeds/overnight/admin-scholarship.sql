@@ -22,7 +22,7 @@ ON CONFLICT (clerk_id) DO UPDATE
       role = 'student';
 
 INSERT INTO public.cohorts (id, name, tier, sat_date, tutor_user_id, max_size, status, created_at, ended_at)
-SELECT '5c0a1a10-0002-4000-8000-000000000001', 'Summer Cohort 1400 to 1600', 'group', DATE '2026-10-03',
+SELECT '5c0a1a10-0002-4000-8000-000000000001', 'Summer Cohort 1400 to 1600', 'small_group', DATE '2026-10-03',
        u.id, 6, 'completed', TIMESTAMPTZ '2026-07-27 17:00:00-05', TIMESTAMPTZ '2026-09-28 18:00:00-05'
   FROM public.users u
  WHERE u.clerk_id = 'dev_seed_tutor_david'

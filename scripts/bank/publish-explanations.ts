@@ -9,7 +9,9 @@
  *      changed since the backup.
  *   2. Write explanation_text, hint, and explanation_per_choice = null (the new text explains every
  *      choice by its words; per-choice text is keyed by letter, which shuffling breaks), guarded on
- *      updated_at.
+ *      updated_at. A result that carries `explanation_figure` (a FigureSpec or a list of them, or
+ *      null to remove one) has it checked by parseExplanationFigure and written in the same update;
+ *      a result without that key leaves the question's explanation figure as it is.
  *   3. If the question was sealed before (its seal matched its delivered payload), write the new
  *      seal and an explanation_replacements record in its evidence, guarded on the old seal; if that
  *      fails, put the old text back. A question that was not sealed stays unsealed (never newly
@@ -27,10 +29,18 @@ import {
   catalogQuestionPayloadHash,
   readCatalogQuestionScope,
 } from "../../src/lib/question-bank/catalog-question-scope";
+import { parseExplanationFigure } from "../../src/lib/figures/explanation-figure";
 import type { QuizQuestionWithChoices } from "../../src/types/quiz";
 
 type Json = Record<string, unknown>;
-type Final = { id: string; explanation: string; hint: string; status: string };
+type Final = {
+  id: string;
+  explanation: string;
+  hint: string;
+  status: string;
+  /** Optional: the explanation's own figure (the format of figure_spec), or null to remove it. */
+  explanation_figure?: unknown;
+};
 
 const args = process.argv.slice(2);
 const [backup, work] = args;
@@ -153,11 +163,17 @@ async function publishOne(f: Final) {
     return { outcome: "skipped: changed since the backup" };
   const seal = sealOf(key?.raw_model_response);
   const sealedNow = seal !== null && seal === catalogQuestionPayloadHash(row);
+  // the explanation's figure is touched only when the result names it
+  const withFigure = "explanation_figure" in f;
+  const figure = parseExplanationFigure(f.explanation_figure);
+  if (!figure.ok) return { outcome: `skipped: invalid explanation figure (${figure.errors[0]})` };
+  const figureSet = withFigure ? { explanation_figure: figure.value } : {};
   const next = {
     ...row,
     explanation_text: f.explanation,
     hint: f.hint,
     explanation_per_choice: null,
+    ...figureSet,
   };
   const nextSeal = catalogQuestionPayloadHash(next as QuizQuestionWithChoices);
   if (dry) return { outcome: sealedNow ? "dry: would reseal" : "dry: would replace (not sealed)" };
@@ -169,6 +185,7 @@ async function publishOne(f: Final) {
       explanation_text: f.explanation,
       hint: f.hint,
       explanation_per_choice: null,
+      ...figureSet,
       updated_at: stamp,
     })
     .eq("id", f.id)
@@ -184,7 +201,13 @@ async function publishOne(f: Final) {
       at: stamp,
       by: "bank-stream-2026-11-22",
       run: batch,
-      set: ["explanation_text", "explanation_per_choice", "hint"],
+      set: [
+        "explanation_text",
+        "explanation_per_choice",
+        "hint",
+        ...(withFigure ? ["explanation_figure"] : []),
+      ],
+      ...(withFigure ? { explanation_figure_sha256: shaJson(figure.value) } : {}),
       checks: "writer helper, independent checker helper, automatic checks",
       explanation_sha256: sha(f.explanation),
       previous_explanation_sha256: sha(row.explanation_text),
@@ -207,6 +230,7 @@ async function publishOne(f: Final) {
           explanation_text: row.explanation_text,
           hint: row.hint,
           explanation_per_choice: row.explanation_per_choice,
+          ...(withFigure ? { explanation_figure: row.explanation_figure ?? null } : {}),
           updated_at: new Date().toISOString(),
         })
         .eq("id", f.id)
@@ -220,7 +244,9 @@ async function publishOne(f: Final) {
   const ok =
     after.row.explanation_text === f.explanation &&
     after.row.hint === f.hint &&
-    after.row.explanation_per_choice === null;
+    after.row.explanation_per_choice === null &&
+    (!withFigure ||
+      JSON.stringify(after.row.explanation_figure ?? null) === JSON.stringify(figure.value));
   let sealOk = true;
   if (sealedNow) {
     sealOk = sealOf(after.key?.raw_model_response) === catalogQuestionPayloadHash(after.row);

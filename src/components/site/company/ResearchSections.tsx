@@ -16,9 +16,9 @@ export const STUDIES = [
   ["retrieval", "https://doi.org/10.1111/j.1467-9280.2006.01693.x"],
   ["spacing", "https://doi.org/10.1111/j.1467-9280.2008.02209.x"],
   ["review", "https://doi.org/10.1177/1529100612453266"],
-  ["mixed", "https://doi.org/10.1007/s11251-007-9015-8"],
+  ["mixed", "https://doi.org/10.1037/edu0000367"],
   ["feedback", "https://doi.org/10.3102/003465430298487"],
-  ["tutoring", "https://doi.org/10.3102/0013189X013006004"],
+  ["tutoring", "https://doi.org/10.3386/w27476"],
 ] as const;
 
 type StudyKey = (typeof STUDIES)[number][0];
@@ -120,7 +120,7 @@ export default function ResearchSections() {
                 <div className="rs-say">
                   <h3>{name}</h3>
                   <p className="rs-line">{line}</p>
-                  <p className="rs-why">{why[k]}</p>
+                  <p className="rs-reason">{why[k]}</p>
                 </div>
                 <div className="rs-studies">
                   <p className="rs-label">{f["studies label"]}</p>
@@ -145,13 +145,7 @@ export default function ResearchSections() {
         </div>
       </section>
 
-      <Close
-        id="start"
-        headline={close.headline}
-        text={close.text}
-        button={close.button}
-        second={{ label: close["second button"], href: ROUTES.test }}
-      />
+      <Close id="start" headline={close.headline} text={close.text} button={close.button} />
     </>
   );
 }

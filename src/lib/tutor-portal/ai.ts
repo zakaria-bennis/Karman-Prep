@@ -1,0 +1,33 @@
+// The tutor portal's one call to a model, on the server only. Used for the status's two summary
+// paragraphs and for choosing homework among the real candidates. With no ANTHROPIC_API_KEY it
+// answers null at once and costs nothing (the same key the score report reader uses,
+// src/lib/score-reports/check.ts). Never throws.
+import "server-only";
+import Anthropic from "@anthropic-ai/sdk";
+
+/** The model the score report reader uses; the same key pays for both. */
+const MODEL = "claude-opus-5-5";
+
+export async function askModel(input: {
+  system: string;
+  user: string;
+  maxTokens: number;
+}): Promise<string | null> {
+  if (!process.env.ANTHROPIC_API_KEY) return null;
+  try {
+    const client = new Anthropic({ timeout: 60_000, maxRetries: 1 });
+    const res = await client.messages.create({
+      model: MODEL,
+      max_tokens: input.maxTokens,
+      system: input.system,
+      messages: [{ role: "user", content: input.user }],
+    });
+    const out = res.content
+      .flatMap((b) => (b.type === "text" ? [b.text] : []))
+      .join("")
+      .trim();
+    return out || null;
+  } catch {
+    return null;
+  }
+}

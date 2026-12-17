@@ -10,8 +10,10 @@ import { useRef, useState } from "react";
 import { actionSaveName, actionSaveTest, actionSyncPhoto } from "@/lib/portal/settings-actions";
 import { usePortalData } from "./portalData";
 import { Group, Pick, Row, Say, Seg } from "./settingsControls";
-import { SAT_DATES, dayName, setSetting, useSettings } from "./settingsStore";
+import { ScoreReports } from "./SettingsScores";
+import { dayName, designSatDates, satChoices, setSetting, useSettings } from "./settingsStore";
 import { Me } from "./shellBits";
+import kit from "@/components/portal-kit/kit.module.css";
 import styles from "./settings.module.css";
 
 type Said = { tone: "done" | "problem"; text: string } | null;
@@ -68,14 +70,14 @@ function Photo() {
           <div className={styles.pair}>
             <button
               type="button"
-              className={styles.soft}
+              className={kit.quiet}
               disabled={busy}
               onClick={() => file.current?.click()}
             >
               {busy ? "Saving" : photo ? "Change picture" : "Upload a picture"}
             </button>
             {photo && !busy && (
-              <button type="button" className={styles.soft} onClick={() => void save(null)}>
+              <button type="button" className={kit.quiet} onClick={() => void save(null)}>
                 Remove
               </button>
             )}
@@ -172,11 +174,7 @@ function SignIn() {
         <Row key={way.name} name={way.name} note={way.note} />
       ))}
       <div className={styles.pair}>
-        <button
-          type="button"
-          className={styles.soft}
-          onClick={() => user && clerk.openUserProfile()}
-        >
+        <button type="button" className={kit.quiet} onClick={() => user && clerk.openUserProfile()}>
           Manage
         </button>
       </div>
@@ -205,33 +203,37 @@ export function Sat() {
   const s = useSettings();
   const real = usePortalData();
   const [said, setSaid] = useState<Said>(null);
-  const listed: readonly string[] = real ? real.satDates : SAT_DATES;
-  /* the date already chosen stays in view even if the list no longer has it */
-  const dates = s.testDate && !listed.includes(s.testDate) ? [s.testDate, ...listed] : listed;
+  const { dates, picked } = satChoices(real ? real.satDates : designSatDates(), s.testDate);
   return (
     <>
       <Group title="Test date">
         <Pick
           label="Test date"
-          value={s.testDate}
+          value={picked}
           options={[
             ...dates.map((day) => ({ value: day, label: dayName(day) })),
             { value: null, label: "Not sure yet" },
           ]}
           onChange={(day) => {
+            // the date already picked: nothing to save (on its own test day the server would refuse it)
+            if (day === picked) return;
             const was = s.testDate;
             setSaid(null);
             setSetting("testDate", day);
             if (real)
-              void actionSaveTest({ testType: "sat", testDate: day }).then((r) => {
-                if (r.ok) return setSaid({ tone: "done", text: "Test date saved." });
-                setSetting("testDate", was);
-                setSaid({ tone: "problem", text: r.error });
-              });
+              void actionSaveTest({ testType: "sat", testDate: day })
+                // the network dropped: the date goes back, so it never shows one not saved
+                .catch(() => ({ ok: false as const, error: "That didn't work. Try again." }))
+                .then((r) => {
+                  if (r.ok) return setSaid({ tone: "done", text: "Test date saved." });
+                  setSetting("testDate", was);
+                  setSaid({ tone: "problem", text: r.error });
+                });
           }}
         />
         {said && <Say tone={said.tone}>{said.text}</Say>}
       </Group>
+      <ScoreReports />
       <Group title="Extra time on the SAT">
         <Seg
           label="Extra time"

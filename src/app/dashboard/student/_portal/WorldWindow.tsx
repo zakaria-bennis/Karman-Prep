@@ -6,6 +6,7 @@
 // is held still when less motion is asked for. It never moves the page's own landscape on: a second,
 // small view does not remember how far it flew. A browser that cannot draw it keeps the window's glass.
 import { useEffect, useRef } from "react";
+import { keepCanvas, letCanvasGo } from "@/lib/flight/gl";
 import { prefersStill } from "@/lib/painting/motion";
 import styles from "./dailyStart.module.css";
 
@@ -25,6 +26,7 @@ export function WorldWindow({ from, land, lands, river }: WorldView) {
   useEffect(() => {
     const el = canvas.current;
     if (!el) return;
+    keepCanvas(el);
     const root = document.documentElement;
     let dispose: (() => void) | null = null;
     let gone = false;
@@ -48,6 +50,8 @@ export function WorldWindow({ from, land, lands, river }: WorldView) {
       dispose = () => {
         mode.disconnect();
         flight.dispose();
+        // its graphics memory goes back now, not when the browser gets round to it (gl.ts)
+        letCanvasGo(el);
       };
     });
     return () => {

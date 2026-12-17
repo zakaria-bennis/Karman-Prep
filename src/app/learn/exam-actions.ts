@@ -38,10 +38,15 @@ async function student(): Promise<string> {
   return userId;
 }
 
+const DID_NOT_GO_THROUGH = "That did not go through. Your saved answers are safe. Try again.";
+
 function failure(error: unknown): { ok: false; error: string; kind?: string } {
   if (error instanceof ExamError) return { ok: false, error: error.message, kind: error.kind };
   console.error("[exams]", error instanceof Error ? error.message : error);
-  return { ok: false, error: "That did not go through. Your saved answers are safe. Try again." };
+  // input the checks refuse will be refused again: marked, so the screen stops sending it (data
+  // audit review, 2026-12-04; it was retried every 15 seconds without end). Same words as before.
+  if (error instanceof z.ZodError) return { ok: false, error: DID_NOT_GO_THROUGH, kind: "invalid" };
+  return { ok: false, error: DID_NOT_GO_THROUGH };
 }
 
 async function wrap<T>(work: () => Promise<T>): Promise<ExamActionResult<T>> {

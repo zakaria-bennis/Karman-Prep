@@ -1,0 +1,152 @@
+/* Where the score can take them (ExamReach.tsx): one row per score, each with the colleges that come
+   into range there. A row is invisible until it scrolls into view, then slides in from the right to the
+   left, and they end lined up. Flat glass: no outline or glow on any row. */
+.stairs {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stairs > li {
+  display: grid;
+  /* the score, then three colleges in three equal columns, so every row's columns line up */
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  padding: 14px 18px;
+  border-radius: 20px;
+  background: rgb(255 255 255 / 0.07);
+  opacity: 0;
+  transform: translateX(120px);
+  transition:
+    opacity 0.7s var(--out),
+    transform 0.9s var(--out);
+  transition-delay: 60ms;
+}
+.stairs > li[data-in] {
+  opacity: 1;
+  transform: none;
+}
+.stairs > li[data-promise] {
+  background: rgb(255 210 63 / 0.16);
+}
+.mark {
+  display: grid;
+  gap: 1px;
+}
+.mark b {
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.mark span {
+  font-weight: 700;
+  color: var(--soft);
+}
+.mark em {
+  color: var(--gold, #ffd23f);
+  font-size: 13.5px;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.chips {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chips li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  align-content: center;
+  min-height: 58px;
+  padding: 8px 14px;
+  border-radius: 16px;
+  background: rgb(255 255 255 / 0.1);
+}
+.chips strong {
+  font-size: 15.5px;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.chips i {
+  font-style: normal;
+}
+.chips li > span:last-child {
+  color: var(--soft);
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* said once, on a phone, where each college shows its number alone */
+.unit {
+  display: none;
+}
+.chips .none {
+  background: none;
+  color: var(--soft);
+  font-weight: 600;
+}
+.promise {
+  justify-self: start;
+  color: var(--gold, #ffd23f);
+  font-size: 16.5px;
+  font-weight: 750;
+  text-underline-offset: 3px;
+}
+/* a phone: the score and its promise on one line, then the three colleges as three short lines,
+   name on the left and the average on the right, so a card is about half as tall */
+@media (max-width: 760px) {
+  .stairs > li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding: 12px 14px;
+  }
+  .mark {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 10px;
+  }
+  .mark b {
+    font-size: 28px;
+  }
+  .chips {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .chips li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    min-height: 0;
+    padding: 6px 0;
+    border-radius: 0;
+    background: none;
+    border-top: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+  }
+  .chips li > span:last-child {
+    text-align: right;
+    font-weight: 700;
+  }
+  /* a phone has no room for the word: the number alone, under "Average SAT" said once by the heading */
+  .chips i {
+    display: none;
+  }
+  .unit {
+    display: block;
+    font-weight: 500;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stairs > li {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}

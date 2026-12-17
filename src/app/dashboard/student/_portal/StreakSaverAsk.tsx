@@ -3,16 +3,16 @@
 // student who holds one is asked once whether to spend it. Keep: the day is saved and the streak
 // and coin multiplier go on. Not now: asked no more about that day. Nothing shows to a student
 // with no saver or nothing to save, nor on the design page.
+import kit from "@/components/portal-kit/kit.module.css";
 import gsap from "gsap";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { prefersStill } from "@/lib/painting/motion";
-import { actionSaverOffer, actionSpendSaver } from "@/app/learn/play-actions";
+import { actionSpendSaver } from "@/app/learn/play-actions";
+import { readPlay } from "./play/readPlay";
 import lib from "./library.module.css";
 import { Icon } from "./practice";
 import { usePortalData } from "./portalData";
-import go from "./play/go.module.css";
-import { chosen, tick } from "./sound";
 import s from "./streakSaver.module.css";
 
 const askedKey = (day: string) => `kp-saver-asked:${day}`;
@@ -42,7 +42,7 @@ export function StreakSaverAsk() {
   useEffect(() => {
     if (!real) return;
     let live = true;
-    actionSaverOffer()
+    readPlay("saver-offer")
       .then((r) => live && r.ok && r.value && !wasAsked(r.value.day) && setOffer(r.value))
       .catch(() => undefined);
     return () => {
@@ -54,8 +54,8 @@ export function StreakSaverAsk() {
     if (!offer || !card.current || prefersStill()) return;
     const tween = gsap.fromTo(
       card.current,
-      { y: 40, scale: 0.94, opacity: 0 },
-      { y: 0, scale: 1, opacity: 1, duration: 0.55, ease: "back.out(1.6)" }
+      { y: 6, scale: 0.96, opacity: 0 },
+      { y: 0, scale: 1, opacity: 1, duration: 0.22, ease: "expo.out" }
     );
     return () => void tween.kill();
   }, [offer]);
@@ -66,7 +66,6 @@ export function StreakSaverAsk() {
     setOffer(null);
   };
   const keep = () => {
-    chosen();
     setState("busy");
     actionSpendSaver()
       .then((r) => {
@@ -116,7 +115,7 @@ export function StreakSaverAsk() {
           <div className={s.pair}>
             <button
               type="button"
-              className={`${go.go} ${s.keep}`}
+              className={`${kit.go} ${s.keep}`}
               disabled={state === "busy"}
               onClick={keep}
               autoFocus
@@ -128,7 +127,6 @@ export function StreakSaverAsk() {
               className={s.later}
               disabled={state === "busy"}
               onClick={() => {
-                tick();
                 close();
               }}
             >

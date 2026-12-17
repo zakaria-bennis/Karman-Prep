@@ -1,0 +1,47 @@
+// Two small helpers the tutor portal's reads share (overnight review, 2026-11-30):
+//   allPages   the database hands back at most 1,000 rows per read (supabase/config.toml), and asking
+//              for more does not lift it, so a long list is read a page at a time until a short
+//              page comes back. A failed read counts as empty, as before.
+//   dayIn      today's date in a time zone ("YYYY-MM-DD"), so "due today" and "late" follow the
+//              tutor's own clock, not London's.
+// Pure, so it is unit-tested (paged.test.ts).
+
+export const PAGE = 1000;
+
+export async function allPages<T>(
+  page: (from: number, to: number) => PromiseLike<{ data: unknown; error: unknown }>,
+  max = 50_000
+): Promise<T[]> {
+  const out: T[] = [];
+  for (let from = 0; from < max; from += PAGE) {
+    try {
+      const { data, error } = await page(from, from + PAGE - 1);
+      if (error || !Array.isArray(data)) break;
+      out.push(...(data as T[]));
+      if (data.length < PAGE) break;
+    } catch {
+      break;
+    }
+  }
+  return out;
+}
+
+/** Splits a long list of ids so each read's address stays short. */
+export function chunks<T>(items: readonly T[], size = 300): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
+  return out;
+}
+
+export function dayIn(zone: string, ms: number): string {
+  try {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: zone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date(ms));
+  } catch {
+    return new Date(ms).toISOString().slice(0, 10);
+  }
+}

@@ -5,25 +5,27 @@
 // they write to. A Private student has their tutor only, so there is no list.
 // With room, the chats are listed at the left and the open one is at the right. On a phone the list
 // has the page, and a chat opened from it takes the page, with the way back in the title row.
+import { useAuth } from "@clerk/nextjs";
 import gsap from "gsap";
 import { useEffect, useRef, useState } from "react";
 import ChatThread, { Face, Here, gist } from "./ChatThread";
-import { classFaces, chat, personOf, useChat, type Presence, type Thread } from "./chatStore";
+import { classFaces, chat, meet, personOf, useChat, type Presence, type Thread } from "./chatStore";
 import { connectLive } from "./chatLive";
+import DidntLoad from "./DidntLoad";
 import { usePortalData } from "./portalData";
 import styles from "./chat.module.css";
 import { Scold } from "./ChatScold";
 import { calm } from "./homeworkMotion";
 import lib from "./library.module.css";
+import kit from "@/components/portal-kit/kit.module.css";
 import type { Trail } from "./MistakeLog";
 import { timeOfDay } from "./progressStats";
-import { tick } from "./sound";
+import { daysBetween } from "@/lib/dates/calendar-days";
 
 const when = (at: number) => {
   const d = new Date(at);
-  const days = Math.floor(
-    (new Date().setHours(0, 0, 0, 0) - new Date(at).setHours(0, 0, 0, 0)) / 86_400_000
-  );
+  // calendar days, not 24-hour steps: a day the clocks change is 23 or 25 hours long
+  const days = daysBetween(d, new Date());
   return days === 0
     ? timeOfDay(d.getHours() * 60 + d.getMinutes())
     : days === 1
@@ -117,31 +119,60 @@ export default function Chat({
   rail,
   alone,
   onTrail,
+  openWith = null,
 }: {
   rail: boolean;
   /** A Private student: one chat, with their tutor. */
   alone: boolean;
   onTrail: (trail: Trail | null) => void;
+  /** Open on the private chat with this person (clerk id, and the name to show if the chat is new),
+   *  begun if there is none yet: the tutor portal's Message on a student's page. */
+  openWith?: { id: string; name: string } | null;
 }) {
   const { threads, presence, paused, warning, inQuiz, live, peers } = useChat();
   // signed in, with a class chat: the messages are the real ones. Otherwise the stand-ins stay.
   const signedIn = usePortalData() !== null;
   const [tried, setTried] = useState(false);
+  // the first read failed: said with a way to read again (attempt), never "No chats yet"
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const { isLoaded, userId } = useAuth();
   useEffect(() => {
+    // the chats are this account's: connected only once Clerk knows who is signed in
+    if (!isLoaded) return;
+    chat.account(userId ?? null);
     let stop: (() => void) | null = null;
     let gone = false;
-    void connectLive().then((s) => {
-      if (gone) s?.();
-      else stop = s;
-      if (!gone) setTried(true);
-    });
+    setFailed(false);
+    void connectLive()
+      .catch(() => "failed" as const)
+      .then((s) => {
+        if (s === "failed") {
+          if (!gone) setFailed(true);
+          return;
+        }
+        if (gone) s?.();
+        else stop = s;
+        if (!gone) setTried(true);
+      });
     return () => {
       gone = true;
       stop?.();
     };
-  }, []);
+  }, [isLoaded, userId, attempt]);
   const [openId, setOpenId] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
+  // asked to open one person's chat: once the live chats are in, so an existing chat is found
+  // rather than a second begun
+  // keyed on the person, so a second Message for another student opens that student's chat
+  const wanted = openWith?.id ?? null;
+  const wantedName = openWith?.name ?? null;
+  useEffect(() => {
+    if (!wanted || !tried) return;
+    // a chat begun here takes the roster's name, not the raw id, when Chat has not met the person
+    if (wantedName && !personOf(wanted)) meet(wanted, wantedName);
+    setOpenId(chat.open(wanted));
+  }, [wanted, wantedName, tried]);
   // with room a chat is always open: the one chosen, or the class chat to begin with
   const shown = alone
     ? threads[0]
@@ -170,6 +201,12 @@ export default function Chat({
 
   const strangers = peers.filter((id) => !threads.some((t) => t.with === id));
 
+  if (signedIn && failed)
+    return (
+      <div className={`${lib.library} ${styles.chat}`}>
+        <DidntLoad onRetry={() => setAttempt((n) => n + 1)} />
+      </div>
+    );
   // a signed-in student with no class chat and no tutor yet: say so plainly
   if (signedIn && tried && threads.length === 0)
     return (
@@ -203,7 +240,6 @@ export default function Chat({
                 onOpen={() => {
                   setOpenId(t.id);
                   setStarting(false);
-                  tick();
                 }}
               />
             ))}
@@ -213,11 +249,10 @@ export default function Chat({
             <div ref={fresh} className={styles.fresh}>
               <button
                 type="button"
-                className={styles.start}
+                className={`${kit.quiet} ${styles.start}`}
                 aria-expanded={starting}
                 onClick={() => {
                   setStarting(!starting);
-                  tick();
                 }}
               >
                 <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
@@ -235,7 +270,6 @@ export default function Chat({
                         onClick={() => {
                           setOpenId(chat.open(id));
                           setStarting(false);
-                          tick();
                         }}
                       >
                         <Face who={id} size={32} />
@@ -261,7 +295,7 @@ export default function Chat({
               It looked like passing answers. Your tutor has been told. Next time, your chats pause
               until your tutor reviews them.
             </p>
-            <button type="button" autoFocus onClick={() => chat.heard()}>
+            <button type="button" className={kit.go} autoFocus onClick={() => chat.heard()}>
               I understand
             </button>
           </div>

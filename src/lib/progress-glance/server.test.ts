@@ -7,22 +7,33 @@ vi.mock("@/lib/school/db", () => ({
   },
 }));
 
+import { PAGE } from "@/lib/db/read-all";
 import { loadPracticeActivity } from "./server";
 
 type Row = Record<string, unknown>;
-function fake(tables: Record<string, Row[]>) {
+/** Like Supabase: a read without a range stops at 1,000 rows, with no error. */
+function fake(tables: Record<string, Row[]>, failing: string[] = []) {
   return {
     from(table: string) {
       let rows = [...(tables[table] ?? [])];
+      let range: [number, number] | null = null;
       const q = {
         select: () => q,
         in(column: string, values: unknown[]) {
           rows = rows.filter((r) => values.includes(r[column]));
           return q;
         },
+        order: () => q,
         limit: () => q,
-        then<T>(resolve: (v: { data: Row[]; error: null }) => T) {
-          return Promise.resolve(resolve({ data: rows, error: null }));
+        range(from: number, to: number) {
+          range = [from, to];
+          return q;
+        },
+        then<T>(resolve: (v: { data: Row[] | null; error: Error | null }) => T) {
+          if (failing.includes(table))
+            return Promise.resolve(resolve({ data: null, error: new Error("down") }));
+          const page = range ? rows.slice(range[0], range[1] + 1) : rows.slice(0, PAGE);
+          return Promise.resolve(resolve({ data: page, error: null }));
         },
       };
       return q;
@@ -74,5 +85,39 @@ describe("practice activity for parents and schools", () => {
     expect(me.secondsSince).toBe(150);
     expect(me.answers).toHaveLength(3);
     expect(me.lastPracticedAt).toBe("2026-11-08T10:00:00Z");
+  });
+});
+
+describe("reads past Supabase's 1,000-row stop", () => {
+  const answers = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({
+      id: `a${i}`,
+      run_id: "r1",
+      question_id: `q${i}`,
+      skill_id: "ma-02",
+      is_correct: true,
+      answered_at: "2026-11-08T09:00:00Z",
+      response_time_seconds: 1,
+    }));
+
+  it("counts every answer of a busy student", async () => {
+    const client = fake({
+      quiz_runs: [{ id: "r1", student_id: "me", completed_at: "2026-11-08T10:00:00Z" }],
+      quiz_run_responses: answers(2500),
+    });
+    const out = await loadPracticeActivity(
+      ["me"],
+      new Date("2026-11-01T00:00:00Z"),
+      client as never
+    );
+    expect(out.get("me")!.answers).toHaveLength(2500);
+    expect(out.get("me")!.secondsSince).toBe(2500);
+  });
+
+  it("a failed read throws rather than reading as no practice", async () => {
+    const client = fake({ quiz_runs: [] }, ["quiz_runs"]);
+    await expect(
+      loadPracticeActivity(["me"], new Date("2026-11-01T00:00:00Z"), client as never)
+    ).rejects.toThrow("down");
   });
 });

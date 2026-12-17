@@ -83,7 +83,7 @@ export function DeviceFrameToggle({
               "min-h-11 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors",
               active
                 ? "bg-[color:var(--raised)] text-[color:var(--ink)]"
-                : "text-[color:var(--mute)] hover:text-[color:var(--ink)]"
+                : "text-[color:var(--mute)] hover:text-[color:var(--ink)] active:text-[color:var(--ink)]"
             )}
             aria-pressed={active}
             title={`${o.label} (${o.px}px)`}

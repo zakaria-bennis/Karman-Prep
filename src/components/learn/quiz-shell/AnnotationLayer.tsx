@@ -2,19 +2,32 @@
 // Highlights and notes (spec: Bluebook tools). Highlights are painted behind the text, so the
 // question's own DOM is never changed and every browser shows them.
 // Founder, 2026-11-08: with the highlighter on, a selection is highlighted at once in the next
-// colour (each highlight takes a different one). Clicking a highlight offers only Delete and Add
-// a note; resting the pointer on a highlight with a note shows the note.
+// colour (each highlight takes a different one). Pressing a highlight opens its small pane
+// (HighlightMenu.tsx): colour, note, Remove. Resting the pointer on a highlight with a note
+// shows the note.
+// The portal turns text selection off everywhere (founder, 2026-11-16). With the highlighter on, the
+// question's and the passage's words can be selected again (quiz-shell.module.css), and only to be
+// highlighted: a copy, a cut or a drag of them is refused, and the selection is let go of once the
+// highlight is made.
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { domRange, rangesFromSelection } from "@/lib/quiz/annotations/ranges";
+import {
+  domRange,
+  rangesFromSelection,
+  selectionTouches,
+  SETTLE_MS,
+} from "@/lib/quiz/annotations/ranges";
 import type { HighlightColor } from "@/lib/quiz/workspace";
 import shell from "./quiz-shell.module.css";
 import styles from "./annotate.module.css";
 import { useAnnotations } from "./annotation-context";
-import { SPRING, useShellMotion } from "./motion";
+import { HighlightMenu, MENU_HEIGHT, MENU_WIDTH } from "./HighlightMenu";
+import { NoteIcon } from "./icons";
+import { useShellMotion } from "./motion";
 
 type Box = { left: number; top: number; width: number; height: number };
-type Menu = { kind: "edit"; id: number; at: Box; editing: boolean };
+type Menu = { id: number; at: Box; byKey: boolean; below: boolean; top: number };
+type Painted = { id: number; color: HighlightColor; note: boolean; boxes: Box[]; blockEnd: number };
 
 function rectsOf(pane: HTMLElement, range: Range): Box[] {
   const o = pane.getBoundingClientRect();
@@ -30,20 +43,43 @@ function union(boxes: Box[]): Box {
   return { left, top, width: right - left, height: bottom - top };
 }
 
+/** The foot of the block of text a range lies in (the passage, or the question), in the pane's
+ *  terms: a pane put below a highlight goes under the whole block. */
+function blockEnd(pane: HTMLElement, range: Range): number {
+  const node = range.commonAncestorContainer;
+  const el = node instanceof Element ? node : node.parentElement;
+  const block = el?.closest("[data-ink-block]") ?? el;
+  return block ? block.getBoundingClientRect().bottom - pane.getBoundingClientRect().top : 0;
+}
+
+const GAP = 10;
+/** Where a highlight's pane goes. Above the words when there is room for it on screen (the strip
+ *  above the question's first line counts), so the lines a student reads next stay clear;
+ *  otherwise under the whole block of text, never over the lines straight after the highlight
+ *  (founder's review through the orchestrator, 2026-12-09). */
+export function placeMenu(
+  pane: HTMLElement,
+  at: Box,
+  end: number
+): { below: boolean; top: number } {
+  const o = pane.getBoundingClientRect();
+  const bar = pane.closest("[data-quiz-shell]")?.querySelector("[data-quiz-bar='top']");
+  const ceiling = Math.max(0, bar?.getBoundingClientRect().bottom ?? 0);
+  if (o.top + at.top - GAP - MENU_HEIGHT >= ceiling + 4) return { below: false, top: at.top - GAP };
+  return { below: true, top: Math.max(at.top + at.height, end) + GAP };
+}
+
 export function AnnotationLayer() {
   const ctx = useAnnotations();
   const holder = useRef<HTMLDivElement>(null);
   const [tick, setTick] = useState(0);
-  const [painted, setPainted] = useState<
-    { id: number; color: HighlightColor; note: boolean; boxes: Box[] }[]
-  >([]);
+  const [painted, setPainted] = useState<Painted[]>([]);
   const [menu, setMenu] = useState<Menu | null>(null);
-  const [draft, setDraft] = useState("");
+  const reach = useRef(new Map<number, HTMLButtonElement>());
   const [fresh, setFresh] = useState<number | null>(null);
   const [peek, setPeek] = useState<{ id: number; at: Box } | null>(null);
   const { reduced } = useShellMotion();
   const pane = () => holder.current?.parentElement as HTMLElement | null;
-  const coarse = typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches;
 
   useLayoutEffect(() => {
     const el = pane();
@@ -60,7 +96,11 @@ export function AnnotationLayer() {
     setPainted(
       ctx.highlights.flatMap((h) => {
         const r = domRange(el, h.range);
-        return r ? [{ id: h.id, color: h.color, note: !!h.note, boxes: rectsOf(el, r) }] : [];
+        const boxes = r ? rectsOf(el, r) : [];
+        if (!r || !boxes.length) return [];
+        return [
+          { id: h.id, color: h.color, note: !!h.note?.trim(), boxes, blockEnd: blockEnd(el, r) },
+        ];
       })
     );
   }, [ctx?.highlights, tick]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -70,12 +110,17 @@ export function AnnotationLayer() {
     const el = pane();
     if (!el) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    /** A press that began in this pane and has not lifted: its selection is still being made. */
     let pressed = false;
-    const settle = () => {
+    /** Shift is held: a selection made from the keyboard is still growing. */
+    let shift = false;
+    /** What made the last press: a finger's or a pen's selection rests longer before it is taken. */
+    let by: keyof typeof SETTLE_MS = "pointer";
+    const settle = (wait: number = SETTLE_MS.pointer) => {
       clearTimeout(timer);
       timer = setTimeout(() => {
         const c = ctxRef.current;
-        if (!c?.enabled || !c.highlighting || pressed) return;
+        if (!c?.enabled || !c.highlighting || pressed || shift) return;
         const sel = window.getSelection();
         const ranges = rangesFromSelection(el, sel);
         if (!ranges.length) return;
@@ -84,22 +129,36 @@ export function AnnotationLayer() {
         for (const r of ranges) last = c.add(r, color);
         setFresh(last);
         sel?.removeAllRanges();
-      }, 60);
+      }, wait);
     };
-    const onDown = () => {
+    const onDown = (e: PointerEvent) => {
       pressed = true;
+      by = e.pointerType === "mouse" ? "pointer" : "touch";
+    };
+    // a press the browser takes over (a long press that selects, a pinch, a scroll) never lifts:
+    // it is over all the same, and a selection it made settles as the browser grows it
+    const onCancel = () => {
+      pressed = false;
+    };
+    // A press lifts wherever the pointer is by then, often outside this pane: the selection it made
+    // is highlighted all the same.
+    const onLift = () => {
+      if (!pressed) return;
+      pressed = false;
+      if (!window.getSelection()?.isCollapsed) settle();
     };
     // Tapping a highlight opens it: Delete or Add a note.
     const onUp = (e: PointerEvent) => {
-      pressed = false;
       const c = ctxRef.current;
       if (!c?.enabled) return;
-      if (!window.getSelection()?.isCollapsed) return settle();
+      // a press inside the highlight's own pane is not a press on the page
+      if ((e.target as Element).closest?.("[data-highlight-menu]")) return;
+      // a selection was made: the lift (onLift) highlights it
+      if (!window.getSelection()?.isCollapsed) return;
       const hit = hitAt(e);
       if (hit) {
         setPeek(null);
-        setDraft(c.highlights.find((h) => h.id === hit.id)?.note ?? "");
-        setMenu({ kind: "edit", id: hit.id, at: union(hit.boxes), editing: false });
+        openRef.current(hit, false);
       }
     };
     // Resting on a highlight with a note shows the note.
@@ -122,18 +181,52 @@ export function AnnotationLayer() {
         )
       );
     };
-    // Keyboard selections (Shift and the arrows) settle on selectionchange.
-    const onChange = () => !pressed && settle();
+    // A selection the browser grows by itself (a long press, Shift and the arrows) settles on
+    // selectionchange: a finger's once it has rested, the keyboard's once Shift is let go.
+    const onChange = () => !pressed && !shift && settle(SETTLE_MS[by]);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Shift") return;
+      shift = e.type === "keydown";
+      by = "pointer";
+      if (!shift) settle();
+    };
+    const onBlur = () => {
+      shift = false;
+    };
+    // The words can be selected only to be highlighted, never copied or dragged out.
+    const refuse = (e: Event) => {
+      // what a student types (a highlight's note) is theirs to copy
+      if ((e.target as Element | null)?.closest?.("input, textarea, [contenteditable='true']"))
+        return;
+      if (selectionTouches(el, window.getSelection())) e.preventDefault();
+    };
+    const noDrag = (e: DragEvent) => e.preventDefault();
     document.addEventListener("selectionchange", onChange);
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("keyup", onKey);
+    document.addEventListener("copy", refuse);
+    document.addEventListener("cut", refuse);
+    window.addEventListener("blur", onBlur);
+    window.addEventListener("pointerup", onLift);
+    el.addEventListener("dragstart", noDrag);
     el.addEventListener("pointerdown", onDown);
     el.addEventListener("pointerup", onUp);
+    el.addEventListener("pointercancel", onCancel);
     el.addEventListener("pointermove", onMove);
     el.addEventListener("pointerleave", onLeave);
     return () => {
       clearTimeout(timer);
       document.removeEventListener("selectionchange", onChange);
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("keyup", onKey);
+      document.removeEventListener("copy", refuse);
+      document.removeEventListener("cut", refuse);
+      window.removeEventListener("blur", onBlur);
+      window.removeEventListener("pointerup", onLift);
+      el.removeEventListener("dragstart", noDrag);
       el.removeEventListener("pointerdown", onDown);
       el.removeEventListener("pointerup", onUp);
+      el.removeEventListener("pointercancel", onCancel);
       el.removeEventListener("pointermove", onMove);
       el.removeEventListener("pointerleave", onLeave);
     };
@@ -146,27 +239,35 @@ export function AnnotationLayer() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented) return;
       e.preventDefault();
-      setMenu(null);
-      setDraft("");
+      closeRef.current();
     };
     document.addEventListener("keydown", onKey, true);
     return () => document.removeEventListener("keydown", onKey, true);
   }, [menu]);
   useEffect(() => setMenu(null), [tick]);
 
+  // Putting the pane away hands the focus back to the highlight it was opened from.
+  const close = () => {
+    if (menu?.byKey) reach.current.get(menu.id)?.focus();
+    setMenu(null);
+  };
+  const closeRef = useRef(close);
+  closeRef.current = close;
   const ctxRef = useRef(ctx);
   ctxRef.current = ctx;
   const paintedRef = useRef(painted);
   paintedRef.current = painted;
-  if (!ctx) return null;
-
-  const close = () => {
-    setMenu(null);
-    setDraft("");
+  /** Opens a highlight's pane. (It opens on a press of a highlight, once the selection that made
+   *  the highlight has been let go of, so no system menu is above the words on a phone.) */
+  const openMenu = (p: Painted, byKey: boolean) => {
+    const el = pane();
+    if (!el) return;
+    const at = union(p.boxes);
+    setMenu({ id: p.id, at, byKey, ...placeMenu(el, at, p.blockEnd) });
   };
-  const addNote = () => menu && setMenu({ ...menu, editing: true });
-  // Phones: the system's own edit menu sits above a selection, so ours goes below it.
-  const menuTop = menu ? (coarse ? menu.at.top + menu.at.height + 10 : menu.at.top - 10) : 0;
+  const openRef = useRef(openMenu);
+  openRef.current = openMenu;
+  if (!ctx) return null;
 
   return (
     <>
@@ -180,7 +281,7 @@ export function AnnotationLayer() {
           p.boxes.map((b, i) => (
             <motion.span
               key={`${p.id}-${i}`}
-              className={`${styles.mark} ${p.note ? styles.noted : ""}`}
+              className={styles.mark}
               style={{
                 left: b.left - 1,
                 top: b.top,
@@ -195,72 +296,53 @@ export function AnnotationLayer() {
             />
           ))
         )}
+        {/* a highlight with a note carries a small slip at its end */}
+        {painted.map((p) => {
+          const last = p.boxes[p.boxes.length - 1];
+          return p.note ? (
+            <span
+              key={`n${p.id}`}
+              className={styles.slip}
+              style={{ left: last.left + last.width - 3, top: last.top - 8 }}
+            >
+              <NoteIcon size={12} />
+            </span>
+          ) : null;
+        })}
       </div>
+      {/* each highlight can be reached from the keyboard: Enter opens it */}
+      {painted.map((p, n) => (
+        <button
+          key={p.id}
+          type="button"
+          ref={(el) => {
+            if (el) reach.current.set(p.id, el);
+            else reach.current.delete(p.id);
+          }}
+          className={styles.reach}
+          style={union(p.boxes)}
+          aria-label={`Highlight ${n + 1} of ${painted.length}${p.note ? ", with a note" : ""}`}
+          aria-haspopup="true"
+          onClick={() => {
+            setPeek(null);
+            openMenu(p, true);
+          }}
+        />
+      ))}
       <AnimatePresence mode="wait">
         {menu && (
-          <motion.div
+          <HighlightMenu
             key={`e${menu.id}`}
-            role="toolbar"
-            aria-label="Highlight and note"
-            className={`${styles.menu} ${shell.glass}`}
-            style={{ left: Math.max(4, menu.at.left), top: menuTop }}
-            data-placement={coarse ? "below" : "above"}
-            initial={reduced ? { opacity: 0 } : { opacity: 0, y: coarse ? -6 : 6, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0 }}
-            transition={reduced ? { duration: 0.15 } : SPRING}
-            onKeyDown={(e) => e.key === "Escape" && close()}
-            onPointerDown={(e) => e.preventDefault()}
-          >
-            {menu.editing ? (
-              <form
-                className={styles.noteForm}
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  ctx.note(menu.id, draft.trim());
-                  close();
-                }}
-              >
-                <label className={styles.noteLabel} htmlFor="quiz-note">
-                  Note
-                </label>
-                <textarea
-                  id="quiz-note"
-                  className={styles.note}
-                  rows={3}
-                  maxLength={500}
-                  value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
-                  onPointerDown={(e) => e.stopPropagation()}
-                  autoFocus
-                />
-                <div className={styles.row}>
-                  <button type="button" className={shell.tool} onClick={close}>
-                    Cancel
-                  </button>
-                  <button type="submit" className={shell.tool}>
-                    Save note
-                  </button>
-                </div>
-              </form>
-            ) : (
-              <div className={styles.row}>
-                <button
-                  type="button"
-                  className={shell.tool}
-                  onClick={() => {
-                    ctx.remove(menu.id);
-                    close();
-                  }}
-                >
-                  Delete
-                </button>
-                <button type="button" className={shell.tool} onClick={addNote}>
-                  {ctx.highlights.find((h) => h.id === menu.id)?.note ? "Edit note" : "Add a note"}
-                </button>
-              </div>
+            id={menu.id}
+            left={Math.max(
+              4,
+              Math.min(menu.at.left, (pane()?.clientWidth ?? MENU_WIDTH + 8) - MENU_WIDTH - 4)
             )}
-          </motion.div>
+            top={menu.top}
+            below={menu.below}
+            byKey={menu.byKey}
+            onClose={close}
+          />
         )}
       </AnimatePresence>
       <AnimatePresence>

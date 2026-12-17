@@ -11,8 +11,8 @@ import {
   type CatalogStudentSession,
 } from "@/lib/catalog-practice/student-entry";
 import { actionResumeCatalogPractice } from "../../catalog-quiz-actions";
-import { actionCatalogPracticePool } from "../../catalog-actions";
-import type { StudentQuizQuestion } from "@/types/quiz";
+import { actionCatalogPracticePreview } from "../../catalog-actions";
+import type { CatalogPreviewPage } from "@/lib/catalog-practice/preview";
 
 /** No allocation on render: starting practice always requires the student's explicit action. */
 export default async function CatalogPracticePage({
@@ -49,15 +49,17 @@ export default async function CatalogPracticePage({
       redirect(catalogSessionHref(skill.id, initialSession.id));
     }
   }
-  let availableQuestions: StudentQuizQuestion[] | undefined;
-  if (!query.data.session && !query.data.assignment) {
-    try {
-      availableQuestions = await actionCatalogPracticePool({ skillId: skill.id });
-    } catch (error) {
-      availableQuestions = [];
-      initialError = catalogPracticeError(error);
-    }
-  }
+  // Not awaited: the page (and its Start button) shows at once and the preview streams in after
+  // it, the first few questions and the count (src/lib/catalog-practice/preview.ts).
+  const preview: Promise<CatalogPreviewPage> | undefined =
+    !query.data.session && !query.data.assignment
+      ? actionCatalogPracticePreview({ skillId: skill.id }).catch((error: unknown) => ({
+          questions: [],
+          total: 0,
+          from: 0,
+          error: catalogPracticeError(error),
+        }))
+      : undefined;
   return (
     <CatalogPractice
       key={query.data.session ?? query.data.assignment ?? skill.id}
@@ -66,7 +68,7 @@ export default async function CatalogPracticePage({
       initialError={initialError}
       resumeSessionId={query.data.session}
       assignmentId={query.data.assignment}
-      availableQuestions={availableQuestions}
+      preview={preview}
     />
   );
 }

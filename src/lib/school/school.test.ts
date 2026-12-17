@@ -3,7 +3,15 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({}) }));
 
-const { completionFor, homeworkHref, homeworkTitle } = await import("./homework");
+const {
+  SCHOOL_EXAM_LIMIT,
+  completionFor,
+  finishedExams,
+  finishedRuns,
+  homeworkHref,
+  homeworkTitle,
+} = await import("./homework");
+const { PLAN_ENTITLEMENTS } = await import("@/lib/plans/catalog");
 const {
   JOIN_CODE_PATTERN,
   freeYearLeft,
@@ -36,41 +44,60 @@ describe("school homework", () => {
     id: "a1",
     class_id: "c1",
     kind: "skill_practice" as const,
-    target_id: "ma-skill-percentages",
+    target_id: "m-percentages",
     title: "Practice: Percentages",
     due_on: "2026-11-11",
     created_at: "2026-11-08T10:00:00Z",
   };
 
-  it("titles each kind of work from the catalog", () => {
-    expect(homeworkTitle("skill_practice", "ma-skill-percentages")).toBe("Practice: Percentages");
+  it("titles each kind of work from the 72 skills and the Domains", () => {
+    expect(homeworkTitle("skill_practice", "m-percentages")).toBe("Practice: Percentages");
     expect(homeworkTitle("domain_quiz", "algebra")).toBe("Domain quiz: Algebra");
     expect(homeworkTitle("full_length_test", null)).toBe("Full-length practice test");
     expect(homeworkTitle("skill_practice", "nope")).toBeNull();
+    // an old sub-skill id is no longer offered for new work
+    expect(homeworkTitle("skill_practice", "ma-skill-percentages--change")).toBeNull();
     expect(homeworkTitle("full_length_test", "algebra")).toBeNull();
-    expect(homeworkHref("skill_practice", "ma-skill-percentages")).toBe(
-      "/learn/set/ma-skill-percentages"
-    );
+  });
+
+  it("opens a skill's page in the Library, for new and old assignments alike", () => {
+    const page = "/dashboard/student?page=library&skill=m-percentages";
+    expect(homeworkHref("skill_practice", "m-percentages")).toBe(page);
+    expect(homeworkHref("skill_practice", "ma-skill-percentages--change")).toBe(page);
+    expect(homeworkHref("skill_practice", "ma-skill-percentages")).toBe(page);
     expect(homeworkHref("domain_quiz", "algebra")).toBe("/learn/domain/algebra");
     expect(homeworkHref("full_length_test", null)).toBe("/learn/tests");
   });
 
-  it("counts a practice set on the skill finished after the assignment", () => {
+  it("counts a skill set on the skill finished after the assignment", () => {
     expect(completionFor(assignment, [])).toBeNull();
     expect(
       completionFor(assignment, [
-        { skill_id: "ma-skill-percentages", completed_at: "2026-11-07T10:00:00Z" },
+        { skill_id: "set72:m-percentages", completed_at: "2026-11-07T10:00:00Z" },
       ])
     ).toBeNull();
     expect(
       completionFor(assignment, [
-        { skill_id: "ma-skill-linear-functions", completed_at: "2026-11-09T10:00:00Z" },
-        { skill_id: "ma-skill-percentages", completed_at: "2026-11-09T11:00:00Z" },
+        { skill_id: "set72:m-linear-functions", completed_at: "2026-11-09T10:00:00Z" },
+        { skill_id: "set72:m-percentages", completed_at: "2026-11-09T11:00:00Z" },
       ])
     ).toBe("2026-11-09T11:00:00Z");
+    // a set on one of its old sub-skills counts too
+    expect(
+      completionFor(assignment, [
+        { skill_id: "ma-skill-percentages--of", completed_at: "2026-11-09T12:00:00Z" },
+      ])
+    ).toBe("2026-11-09T12:00:00Z");
     expect(
       completionFor({ ...assignment, kind: "domain_quiz", target_id: "algebra" }, [])
     ).toBeNull();
+  });
+
+  it("reads an assignment the same before and after its migration", () => {
+    const old = { ...assignment, target_id: "ma-skill-percentages--change" };
+    const done = [{ skill_id: "set72:m-percentages", completed_at: "2026-11-09T10:00:00Z" }];
+    expect(completionFor(old, done)).toBe("2026-11-09T10:00:00Z");
+    expect(completionFor(assignment, done)).toBe("2026-11-09T10:00:00Z");
   });
 
   it("counts a finished Domain quiz on that Domain, never a practice set with the same id", () => {
@@ -79,10 +106,42 @@ describe("school homework", () => {
       completionFor(quiz, [{ skill_id: "algebra", completed_at: "2026-11-09T10:00:00Z" }])
     ).toBeNull();
     expect(
-      completionFor(quiz, [
-        { skill_id: "algebra", completed_at: "2026-11-09T10:00:00Z", kind: "domain_quiz" },
-      ])
+      completionFor(
+        quiz,
+        finishedRuns([
+          { kind: "domain-quiz", scope: "algebra", completed_at: "2026-11-09T10:00:00Z" },
+        ])
+      )
     ).toBe("2026-11-09T10:00:00Z");
+  });
+
+  it("counts the next full-length exam finished after a full-length test was assigned", () => {
+    const test = { ...assignment, kind: "full_length_test" as const, target_id: null };
+    expect(
+      completionFor(test, finishedExams([{ completed_at: "2026-11-07T10:00:00Z" }], null))
+    ).toBeNull();
+    expect(
+      completionFor(test, [
+        { skill_id: "set72:m-percentages", completed_at: "2026-11-09T10:00:00Z" },
+        ...finishedExams([{ completed_at: "2026-11-10T10:00:00Z" }], null),
+      ])
+    ).toBe("2026-11-10T10:00:00Z");
+  });
+
+  it("counts only the exams the plan opened", () => {
+    const test = { ...assignment, kind: "full_length_test" as const, target_id: null };
+    const sittings = [
+      { started_at: "2026-11-01T10:00:00Z", completed_at: "2026-11-01T13:00:00Z" },
+      { started_at: "2026-11-12T10:00:00Z", completed_at: "2026-11-12T13:00:00Z" },
+    ];
+    // with one exam open, the second (opened past the limit) does not count
+    expect(completionFor(test, finishedExams(sittings, 1))).toBeNull();
+    expect(completionFor(test, finishedExams(sittings, 2))).toBe("2026-11-12T13:00:00Z");
+    expect(completionFor(test, finishedExams(sittings, null))).toBe("2026-11-12T13:00:00Z");
+  });
+
+  it("reads the full-length limit from the plan a school seat gives", () => {
+    expect(SCHOOL_EXAM_LIMIT).toBe(PLAN_ENTITLEMENTS.practice.fullLengthTestLimit);
   });
 });
 

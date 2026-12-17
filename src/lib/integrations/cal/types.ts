@@ -9,7 +9,7 @@
 export type IsoDateTime = string;
 
 /** The four delivery tiers that can produce a booking. */
-export type BookingPlanTier = "group" | "small_group" | "private" | "elite";
+export type BookingPlanTier = "small_group" | "private" | "elite";
 
 /** Stored on every Cal booking so webhook handlers can resolve it
  *  back to a Karman user + plan tier without a separate lookup. */

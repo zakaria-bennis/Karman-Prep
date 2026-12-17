@@ -13,8 +13,8 @@
 import {
   WORLD_AIR,
   WORLD_ALBEDO,
+  WORLD_BEAMS,
   WORLD_BUILT,
-  WORLD_LIFE,
   WORLD_LIGHT,
   WORLD_TERRAIN,
 } from "./world-glsl";
@@ -95,38 +95,16 @@ vec2 treeAt(vec2 x, float dens) {
   float patchy = smoothstep(.3, .62, n2(x * 21.));
   return vec2(max(a.x, b.x * .7) * mix(.35, 1., patchy), a.x > b.x * .7 ? a.y : b.y);
 }
-/* one house in its cell: x = its height here, y = how far outside its walls (below 0 is inside),
-   z = which house it is (0 to 1), w = 1 where a house stands */
-vec4 house(vec2 x) {
-  vec2 g = x * 54., id = floor(g);
-  float r = tx(id + 5.), r2 = tx(id + 23.);
-  vec2 f = fract(g) - .5 - (vec2(r, r2) - .5) * .28;
-  float an = tx(id + 61.) * 3.14159, c = cos(an), sn = sin(an);
-  f = vec2(c * f.x + sn * f.y, c * f.y - sn * f.x);
-  vec2 hs = vec2(.25 + .1 * r, .16 + .06 * r2);
-  vec2 d = abs(f) - hs;
-  float inside = max(d.x, d.y), on = step(.25, tx(id + 97.));
-  float wall = .0056 + .0026 * r2, roof = .005 * clamp(1. - abs(f.y) / hs.y, 0., 1.);
-  return vec4((wall + roof) * smoothstep(.035, -.02, inside) * on, inside, r, on);
-}
 #ifdef WORLD
 ${WORLD_BUILT}
 #else
-/* settlements (founder, 2026-11-14): small villages on the low, level ground along the valley and the
-   fjord, each a cluster of houses with pitched roofs */
-float townAt(vec2 x, float h) {
-  float level = smoothstep(.004, .012, h) * smoothstep(.2, .15, h) * smoothstep(.44, .3, abs(x.x - pathX(x.y)));
-  return level * smoothstep(.5, .6, n2(x * 4.6 + 7.3)) * smoothstep(2.3, 2.7, x.y);
-}
-float built(vec2 x, float h) { return townAt(x, h) < .5 ? 0. : house(x).x; }
 float terrH(vec2 x) {
   float h = terrD(x);
   float low = lowAt(x.y);
   float band = smoothstep(mix(.74, .5, low), mix(.6, .36, low), h) * smoothstep(.004, .03, h);
   /* bare rock is cracked and ledged; the forest floor carries its trees */
   float crag = (fbm(x * 23.) - .47) * .02 + (fbm(x * 71. + 5.) - .47) * .006;
-  float town = townAt(x, h);
-  return h + (band * (1. - town) * .0056 * treeAt(x, .72).x + (1. - band) * crag) * FINE + built(x, h);
+  return h + (band * .0056 * treeAt(x, .72).x + (1. - band) * crag) * FINE;
 }
 #endif
 
@@ -178,14 +156,16 @@ vec3 sky(vec3 rd, float sharp) {
     float h = tx(id), h2 = tx(id + 91.);
     float star = smoothstep(.22, 0., length(f + (vec2(h2, tx(id + 37.)) - .5) * .6)) * pow(h, 34.) * (10. + 50. * h2) * sharp;
     star *= .7 + .3 * sin(uTime * (1. + h2 * 3.) + h * 40.);
+#ifdef WORLD
+    /* the portals (founder, 2026-12-10: tidy it, no space look): a quiet night of a few dim stars, with
+       no band of the galaxy and no northern lights behind the cards */
+    c += NIGHT * vec3(.9, .95, 1.) * star * .35 * step(.6, h2);
+#else
     float band = exp(-pow(dot(rd, normalize(vec3(.62, .25, -.74))) * 4.2, 2.));
     c += NIGHT * (vec3(.9, .95, 1.) * star + vec3(.5, .56, .8) * band * (.03 + .09 * fbm(g * .045)));
-#ifdef WORLD
-    float amt = max(.12, land(uWorld + 2., 9.).a);
-#else
     float amt = smoothstep(.2, .34, uP) * smoothstep(.82, .62, uP);
-#endif
     c += NIGHT * max(amt, XA) * (1. + 1.8 * XA) * aurora(rd);
+#endif
     float mm = max(dot(rd, MOON), 0.);
     c += NIGHT * vec3(.95, .97, 1.) * (smoothstep(.99962, .99974, mm) * 2.2 + pow(mm, 900.) * .25);
   }
@@ -298,30 +278,6 @@ ${WORLD_ALBEDO}
   alb = mix(alb, vec3(.36, .31, .22), smoothstep(.018, .004, h));
   alb = mix(alb, vec3(.78, .83, .9), snow);
 #endif
-  /* the villages: plaster walls, roofs of tile or slate, trodden earth between the houses */
-  float hb = terrD(p.xz), town = step(.5, townAt(p.xz, hb));
-  vec4 hz = house(p.xz);
-  float isH = town * hz.w * smoothstep(.035, -.02, hz.y);
-  float roofy = smoothstep(.3, .55, n.y);
-#ifdef WORLD
-  /* old houses: slate, weathered shingle or faded tile roofs; limewash or dark timber walls */
-  vec3 roofc = mix(mix(vec3(.11, .11, .12), vec3(.22, .15, .1), step(.38, hz.z)), vec3(.3, .12, .07), step(.78, hz.z));
-  vec3 wallc = mix(vec3(.58, .54, .46), vec3(.26, .17, .1), step(.6, fract(hz.z * 7.)));
-#else
-  vec3 roofc = mix(mix(vec3(.4, .12, .06), vec3(.5, .2, .08), hz.z), vec3(.13, .16, .2), step(.72, hz.z));
-  vec3 wallc = vec3(.66, .6, .5);
-#endif
-  alb = mix(alb, vec3(.3, .25, .17), town * .22 * (1. - snow));
-  alb = mix(alb, mix(wallc, roofc * (.8 + .4 * r), roofy), isH);
-  /* lamps: at night most houses have a window lit, and the light spills onto the ground around them */
-  float lamp = step(.45, hz.z) * town * hz.w;
-  vec3 glow = NIGHT * vec3(1., .55, .2) * lamp * (isH * (1. - roofy) * 1.1 + exp(-max(hz.y, 0.) * 13.) * .07);
-#ifdef WORLD
-  /* by night the flowers hold a little light of their own, and it breathes */
-  glow += NIGHT * petal * bloom * (.022 + .01 * sin(uTime * .7 + r * 6.3));
-  /* a spirit tree's crown shines pale at night */
-  glow += NIGHT * vec3(.3, .8, .78) * spirit * tree * TF * (.25 + .5 * wd.y) * (.8 + .2 * sin(uTime * .6 + wd.z * 40.));
-#endif
   float sh = shadow(p + n * .004);
 #ifdef WORLD
 ${WORLD_LIGHT}
@@ -329,7 +285,7 @@ ${WORLD_LIGHT}
   float dif = max(dot(n, KEY), 0.) * sh;
   vec3 lin = KEYCOL * dif * 2.6 + AMB * (.35 + .35 * n.y) * ao + KEYCOL * max(dot(n, normalize(vec3(-KEY.x, 0., -KEY.z))), 0.) * .1;
 #endif
-  return glow + alb * lin + snow * KEYCOL * pow(max(dot(reflect(-KEY, n), normalize(vec3(0., 1., 0.))), 0.), 6.) * .08 * sh;
+  return alb * lin + snow * KEYCOL * pow(max(dot(reflect(-KEY, n), normalize(vec3(0., 1., 0.))), 0.), 6.) * .08 * sh;
 }
 
 vec3 haze(vec3 col, vec3 p, vec3 rd, float t) {
@@ -404,21 +360,35 @@ void main() {
   /* the camera: forward along the valley and steadily down, with a slow breath so it never sits dead still */
   float z = .2 + 8.45 * P, alt = .05 + 1.72 * pow(1. - P, 2.6), tilt = mix(-.36, .05, smoothstep(0., .92, P));
 #ifdef WORLD
-  /* fly on and on, low enough to see the trees and the houses, rising and sinking a little */
-  z = uWorld; alt = .11 + .07 * n2(vec2(z * .21, 5.)); tilt = -.11;
+  /* fly on and on, low enough to see the trees, rising and sinking a little */
+  z = uWorld; alt = .15 + .05 * n2(vec2(z * .21, 5.)); tilt = -.11;
   /* or down the river (Endless mode's picture): at its own height above the water, following each bend */
   if (uView.x > .5) { alt = uView.y + .012 * n2(vec2(z * .21, 5.)); tilt = uView.z; }
 #endif
   vec3 ro = vec3(pathX(z) + .004 * sin(uTime * .21), alt + .002 * sin(uTime * .33), z);
   /* the opening: the camera starts a little higher and sinks to its place */
   ro.y += .16 * left;
+  /* the camera keeps well clear of the land without ever jolting: it rides a smoothed line drawn over the
+     ground from a little behind it to well ahead, so it starts to rise long before a ridge arrives and
+     settles long after (founder, 2026-11-25). The plain clearance under it is only a last guard. */
+  float lift = 0., lw = 0.;
 #ifdef WORLD
   ro.x += (riverX(z) - pathX(z)) * uView.x;
+  for (int i = 0; i < 9; i++) {
+    float s = float(i) / 8., zz = z - .5 + 1.7 * s, wt = sin(3.14159 * (s * .9 + .05));
+    lift += wt * wt * terrL(vec2(mix(pathX(zz), riverX(zz), uView.x), zz)); lw += wt * wt;
+  }
+  ro.y = max(ro.y, lift / lw + mix(.12, .03, uView.x));
   vec2 ahead = vec2(mix(ro.x, riverX(z + .2), uView.x), z + .2);
-  ro.y = max(ro.y, max(max(terrL(ro.xz), terrL(ahead)) + mix(.075, .02, uView.x), mix(.06, .012, uView.x)));
+  ro.y = max(ro.y, max(max(terrL(ro.xz), terrL(ahead)) + mix(.035, .014, uView.x), mix(.06, .012, uView.x)));
   EYE = ro;
 #else
-  ro.y = max(ro.y, max(terrL(ro.xz) + .1, .045));
+  for (int i = 0; i < 9; i++) {
+    float s = float(i) / 8., zz = z - .5 + 1.7 * s, wt = sin(3.14159 * (s * .9 + .05));
+    lift += wt * wt * terrL(vec2(pathX(zz), zz)); lw += wt * wt;
+  }
+  ro.y = max(ro.y, lift / lw + .13);
+  ro.y = max(ro.y, max(terrL(ro.xz) + .04, .045));
 #endif
   float zt = z + 1.3;
   vec3 ta = vec3(pathX(zt) + .004 * sin(uTime * .17), ro.y + tilt, zt);
@@ -433,18 +403,17 @@ void main() {
   float jit = fract(tx(gl_FragCoord.xy) + tx(gl_FragCoord.yx * .37 + 11.));
 
   float tmax = 16., tw = rd.y < -.0002 ? -ro.y / rd.y : 1e5;
-  float lim = min(tmax, tw), t = .02, hit = -1., before = .02;
+  /* hl: how high above the ground the last stride started */
+  float lim = min(tmax, tw), t = .02, hit = -1., before = .02, hl = 1.;
   for (int i = 0; i < 96; i++) {
     vec3 p = ro + rd * t;
     float tm = terrM(p.xz), h = p.y - tm;
 #ifdef WORLD
     if (h < .06) h -= stands(p.xz, tm, clamp(1.7 - t * .6, 0., 1.));
-#else
-    if (h < .04) h -= built(p.xz, tm);
 #endif
     if (h < .0012 * t) { hit = t; break; }
 #ifdef WORLD
-    before = t;
+    before = t; hl = h;
     t += h * (h < .03 ? .34 : .46) + .0008;
 #else
     t += h * .46 + .0008;
@@ -452,6 +421,17 @@ void main() {
     if (t > lim || (p.y > 2.1 && rd.y > 0.)) break;
   }
 #ifdef WORLD
+  /* a ray that skims a ridge for a long way spends its strides before it gets past: it is on the ground,
+     not through it (it drew thin lines of sky down the canyon walls, found 2026-12-03) */
+  if (hit < 0. && t < lim && hl < .004 + .004 * t) hit = t;
+  /* and a ray whose last stride carried it past the shore down to the water met the land first: where
+     the ground stands above the water there, it is ground (the river's banks were drawn as jagged
+     water and white patches, found 2026-12-03) */
+  if (hit < 0. && tw < tmax) {
+    vec3 pw = ro + rd * tw;
+    float tm = terrM(pw.xz);
+    if (tm + stands(pw.xz, tm, clamp(1.7 - tw * .6, 0., 1.)) > 0.) hit = tw;
+  }
   /* a small steep thing (a roof, a tree, an animal) is met a little late by the long strides above, which
      draws it in steps; so close in on the true surface between the last two strides */
   if (hit > 0.) {
@@ -511,16 +491,6 @@ void main() {
     col += SUNCOL * pow(max(dot(rr, SUN), 0.), 520.) * 5. + NIGHT * vec3(.5, .6, .8) * pow(max(dot(rr, MOON), 0.), 700.) * 1.2;
     float edge = depth + .0025 * sin(uTime * 1.2 + n2(w * 30.) * 6.3);
     col = mix(col, (AMB + KEYCOL) * .6, smoothstep(.0045, .0, edge) * .7);
-    /* boats: a few small sailing boats out on the deeper water, each with a lantern at night */
-    vec2 bg = w * 8., bid = floor(bg);
-    vec2 bf = fract(bg) - .5 - (vec2(tx(bid + 3.), tx(bid + 17.)) - .5) * .6;
-    bf.x -= .12 * sin(uTime * .04 + tx(bid) * 6.3);
-    float boat = step(.84, tx(bid + 41.)) * smoothstep(.03, .06, depth) * (1. - ice);
-    float hull = smoothstep(.05, .03, length(bf * vec2(1., 2.4)));
-    float sail = smoothstep(.028, .014, length((bf + vec2(.004, 0.)) * vec2(2.6, 1.3)));
-    col = mix(col, vec3(.2, .13, .08) * (AMB + KEYCOL), hull * boat);
-    col = mix(col, vec3(.92, .9, .84) * (AMB * .9 + KEYCOL), sail * boat);
-    col += NIGHT * vec3(1., .6, .25) * boat * smoothstep(.09, .0, length(bf)) * .5;
 #endif
     col = haze(col, p, rd, tw);
     tend = tw;
@@ -530,12 +500,10 @@ void main() {
 
   vec4 cl = clouds(ro, rd, tend, jit);
   col = col * (1. - cl.a) + cl.rgb;
-  /* birds: two loose flocks flying on ahead, by day, below the clouds; hills hide them */
-#ifdef WORLD
-  float fly = (1. - NIGHT) * smoothstep(-.05, .05, SUN.y);
-#else
+  /* birds: two loose flocks flying on ahead, by day, below the clouds; hills hide them. Not in the
+     portals' world (2026-12-10, tidy): nothing flits behind the cards */
+#ifndef WORLD
   float fly = smoothstep(.27, .36, P) * (1. - smoothstep(.9, .99, P)) * (1. - NIGHT) * smoothstep(-.05, .05, SUN.y);
-#endif
   if (fly > .01) {
     float ink = 0.;
     for (int k = 0; k < 2; k++) {
@@ -555,6 +523,7 @@ void main() {
     }
     col = mix(col, AMB * .12, ink * fly * .88);
   }
+#endif
   /* snow: falls around the high peaks, under the clouds, in three depths */
 #ifdef WORLD
   float snowing = max(.6 * land(uWorld + 1., 9.).a, uWx.w);
@@ -585,7 +554,7 @@ void main() {
     col = mix(col, vec3(dot(col, vec3(.3, .59, .11))), .25 * uWx.y);
   }
 #ifdef WORLD
-${WORLD_LIFE}
+${WORLD_BEAMS}
   /* light spilling through the air around the sun */
   col += SUNCOL * pow(max(dot(rd, SUN), 0.), 6.) * .06 * (1. - exp(-tend * .3));
 #else

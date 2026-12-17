@@ -11,13 +11,14 @@
 // Never skipped, and nothing starts until Start is pressed. A signed-in student's ten are today's
 // real ones (the same all day), and Start plays them over the page (play/PlayLayer.tsx); the design
 // page shows ten stand-in skills.
+import kit from "@/components/portal-kit/kit.module.css";
 import gsap from "gsap";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { prefersStill } from "@/lib/painting/motion";
-import { actionDailyMix, type DailyPick } from "@/app/learn/play-actions";
+import type { DailyPick } from "@/app/learn/play-actions";
+import { useDailyMix } from "./play/useDailyMix";
 import { TailsMark } from "./play/fox/TailsStage";
-import go from "./play/go.module.css";
-import { usePlay } from "./play/PlayLayer";
+import { usePlay } from "./play/usePlay";
 import { DailyWorld } from "./DailyWorld";
 import { Buddy } from "./HomeworkBuddy";
 import lib from "./library.module.css";
@@ -44,7 +45,7 @@ const MIX: { section: string; key: "rw" | "math"; picks: Pick[] }[] = [
     key: "math",
     picks: [
       { skill: "Linear equations", n: 1, level: 2 },
-      { skill: "Circles", n: 1, level: 2 },
+      { skill: "Circle theorems", n: 1, level: 2 },
       { skill: "Percentages", n: 1, level: 0 },
       { skill: "Nonlinear functions", n: 1, level: 1 },
       { skill: "Right triangles", n: 1, level: 3 },
@@ -65,7 +66,9 @@ export function Streak() {
         <Icon name="flame" size={40} />
       </span>
       <p>
-        <b>{streak} days in a row</b>
+        <b>
+          {streak} {streak === 1 ? "day" : "days"} in a row
+        </b>
         <small>{kept ? "Today is in" : `Today makes ${streak + 1}`}</small>
       </p>
       <p className={styles.best}>
@@ -117,19 +120,20 @@ export function DailyStart({
   const first = portal?.firstName || "Maya";
   const ref = useRef<HTMLDivElement>(null);
   const start = useRef<HTMLButtonElement>(null);
-  const [mix, setMix] = useState<typeof MIX | null>(real ? null : MIX);
+  // read once, after Clerk has loaded: Start plays this same answer (play/dailyMix.ts)
+  const read = useDailyMix(real);
+  const mix = useMemo<typeof MIX | null>(
+    () =>
+      !real
+        ? MIX
+        : read === null
+          ? null
+          : read !== "failed" && read.ok
+            ? grouped(read.value.picks)
+            : [],
+    [real, read]
+  );
   const { layer, play } = usePlay(undefined, (finished) => finished && onFinished?.());
-  useEffect(() => {
-    if (!real) return;
-    let live = true;
-    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    actionDailyMix({ timeZone })
-      .then((r) => live && setMix(r.ok ? grouped(r.value.picks) : []))
-      .catch(() => live && setMix([]));
-    return () => {
-      live = false;
-    };
-  }, [real]);
   // the time is read in the browser only, so the scene the server drew never disagrees with it
   const [now, setNow] = useState<Date | null>(null);
   const [cheer, setCheer] = useState(0);
@@ -213,7 +217,7 @@ export function DailyStart({
         <button
           ref={start}
           type="button"
-          className={`${go.go} ${styles.start}`}
+          className={`${kit.go} ${styles.start}`}
           onClick={() =>
             onGo ? onGo(start.current) : real ? play({ kind: "daily" }, start.current) : onStart()
           }

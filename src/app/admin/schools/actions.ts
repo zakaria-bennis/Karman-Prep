@@ -14,13 +14,9 @@ import { AdminRequiredError, requireAdmin } from "@/lib/auth/admin-guard";
 import { adminDb } from "@/lib/admin/plans";
 import { SCHOOL_CALL_SOURCE } from "@/lib/marketing/school-call";
 import { createSchoolInput, type CreateSchoolInput } from "./schemas";
+import { exactly } from "@/lib/db/exact-email";
 
 export type CreateSchoolResult = { ok: true; message: string } | { ok: false; error: string };
-
-/** An email as an exact, case-blind `ilike` pattern: its own % and _ match only themselves. */
-function exactly(v: string): string {
-  return v.replace(/[\\%_]/g, (c) => `\\${c}`);
-}
 
 export async function createSchool(input: CreateSchoolInput): Promise<CreateSchoolResult> {
   const parsed = createSchoolInput.safeParse(input);
@@ -109,7 +105,7 @@ export async function createSchool(input: CreateSchoolInput): Promise<CreateScho
   }
 
   revalidatePath("/admin/schools");
-  revalidatePath("/admin/crm");
+  revalidatePath("/admin/leads");
   return {
     ok: true,
     message: `${name} is set up, free until ${freeUntil}. ${adminEmail} is its school admin.`,

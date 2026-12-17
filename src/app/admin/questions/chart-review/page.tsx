@@ -18,6 +18,7 @@ import {
   selectChartReviewCounts,
 } from "@/lib/supabase/queries/quiz/charts";
 import ChartReviewClient from "./ChartReviewClient";
+import { adminPage } from "@/lib/admin/portal/guard";
 
 export const metadata: Metadata = { title: "Admin — Chart review | Karman" };
 
@@ -26,6 +27,7 @@ interface PageProps {
 }
 
 export default async function ChartReviewPage({ searchParams }: PageProps) {
+  await adminPage();
   const params = await searchParams;
   const tab: "pending" | "live" = params.tab === "live" ? "live" : "pending";
 

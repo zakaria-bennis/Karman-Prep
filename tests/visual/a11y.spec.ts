@@ -40,7 +40,7 @@ const PAGES_TO_SCAN = [
   { persona: "admin", url: "/admin/cohorts", email: null },
   { persona: "admin", url: "/admin/curriculum", email: null },
   { persona: "admin", url: "/admin/jobs", email: null },
-  { persona: "admin", url: "/admin/revenue", email: null },
+  { persona: "admin", url: "/admin/money", email: null },
   { persona: "admin", url: "/admin/moderation", email: null },
   { persona: "admin", url: "/admin/questions/review", email: null },
   { persona: "admin", url: "/admin/questions/import", email: null },
@@ -57,16 +57,18 @@ const PAGES_TO_SCAN = [
     email: "dev-seed-mid@karman.local",
   },
   { persona: "student_mid", url: "/dashboard/student/chat", email: "dev-seed-mid@karman.local" },
-  { persona: "student_mid", url: "/learn", email: "dev-seed-mid@karman.local" },
-  { persona: "student_mid", url: "/learn/math", email: "dev-seed-mid@karman.local" },
-  { persona: "student_mid", url: "/learn/reading", email: "dev-seed-mid@karman.local" },
+  // the Library (/learn, /learn/math and /learn/reading only redirect here now)
+  {
+    persona: "student_mid",
+    url: "/dashboard/student?page=library",
+    email: "dev-seed-mid@karman.local",
+  },
   // Tutor
   { persona: "tutor", url: "/tutor", email: "dev-seed-tutor@karman.local" },
-  { persona: "tutor", url: "/tutor/schedule", email: "dev-seed-tutor@karman.local" },
-  { persona: "tutor", url: "/tutor/earnings", email: "dev-seed-tutor@karman.local" },
-  { persona: "tutor", url: "/tutor/payouts", email: "dev-seed-tutor@karman.local" },
-  { persona: "tutor", url: "/tutor/settings/booking", email: "dev-seed-tutor@karman.local" },
-  { persona: "tutor", url: "/tutor/settings/payment", email: "dev-seed-tutor@karman.local" },
+  { persona: "tutor", url: "/tutor?page=students", email: "dev-seed-tutor@karman.local" },
+  { persona: "tutor", url: "/tutor?page=schedule", email: "dev-seed-tutor@karman.local" },
+  { persona: "tutor", url: "/tutor?page=pay", email: "dev-seed-tutor@karman.local" },
+  { persona: "tutor", url: "/tutor?page=account", email: "dev-seed-tutor@karman.local" },
   // Parent
   { persona: "parent", url: "/dashboard/parent", email: "dev-seed-parent@karman.local" },
 ];

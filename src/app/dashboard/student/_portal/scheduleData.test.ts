@@ -32,10 +32,8 @@ import {
   type Account,
   type Session,
 } from "./scheduleData";
-import { TODAY } from "./progressData";
-
-// noon on the page's own "today" (a Sunday)
-const NOW = TODAY.getTime() + 12 * HOUR;
+// noon on the Sunday the clock is set to (the stand-in sessions count from the day of `now`)
+const NOW = new Date(2026, 10, 15).getTime() + 12 * HOUR;
 const fresh = (pack: "private-10" | "private-20" = "private-20") => standIn(pack, NOW);
 const booked = (a: Account) => a.sessions.filter((s) => s.state === "booked");
 
@@ -236,8 +234,8 @@ describe("what to work on", () => {
   });
 
   it("knows what each belongs to", () => {
-    expect(subjectOf("Solving linear equations")).toBe("math");
-    expect(subjectOf("Main idea")).toBe("rw");
+    expect(subjectOf("Linear equations in one variable")).toBe("math");
+    expect(subjectOf("Central ideas")).toBe("rw");
     expect(subjectOf(PACING)).toBe("test");
     expect(subjectOf(EXAM_REVIEW)).toBe("exam");
   });

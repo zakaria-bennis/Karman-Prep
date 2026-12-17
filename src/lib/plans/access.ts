@@ -21,17 +21,14 @@ export const FEATURES = [
   "explanations:written",
   "explanations:video",
   "question:new",
-  "full-length-test:new",
   "tutor-admin",
 ] as const;
 export type Feature = (typeof FEATURES)[number];
 
-/** What a user has used up, for plans with limits (the free plan). See `getUsage`. */
+/** What a user has used up, for plans with a question limit (the free plan). See `getUsage`. */
 export interface PlanUsage {
   /** Distinct questions the user has answered, ever. */
   questionsAnswered: number;
-  /** Full-length tests the user has completed. */
-  fullLengthTestsCompleted: number;
 }
 
 /** Anything carrying entitlements: a `ResolvedPlan` from `getPlan`, or a test double. */
@@ -43,8 +40,9 @@ const underLimit = (limit: number | null, used: number | undefined): boolean =>
   limit === null || (used !== undefined && used < limit);
 
 /**
- * Whether the plan opens a feature. `question:new` and `full-length-test:new`
- * need `usage` when the plan has a limit; without it they answer false.
+ * Whether the plan opens a feature. `question:new` needs `usage` when the plan
+ * has a limit; without it it answers false. Full-length exams are
+ * src/lib/exams/plan-exams.ts.
  */
 export function canAccess(plan: PlanAccess, feature: Feature, usage?: PlanUsage): boolean {
   const e = plan.entitlements;
@@ -59,8 +57,6 @@ export function canAccess(plan: PlanAccess, feature: Feature, usage?: PlanUsage)
       return e.explanations.includes("video");
     case "question:new":
       return underLimit(e.questionLimit, usage?.questionsAnswered);
-    case "full-length-test:new":
-      return underLimit(e.fullLengthTestLimit, usage?.fullLengthTestsCompleted);
     case "tutor-admin":
       return e.tutorAdmin;
   }
@@ -84,68 +80,25 @@ export function difficultyLevel(value: unknown): QuizDifficultyLevel | null {
   return null;
 }
 
-/** Difficulty 1 to 5 is core, 6 and 7 mastery. An unreadable difficulty counts as mastery. */
+/** Difficulty 1 to 6 is core, 7 mastery (founder, 2026-11-13 and 2026-11-29: level 7 is Pro's). An
+ *  unreadable difficulty counts as mastery. */
 export function poolFor(difficulty: unknown): QuestionPool {
   const level = difficultyLevel(difficulty);
   return level !== null && level <= CORE_MAX_DIFFICULTY ? "core" : "mastery";
 }
 
 /**
- * Whether the user may open a question of this difficulty. A question they
- * have already answered stays open to review after the free limit is reached.
+ * Whether the user may open a question of this difficulty. A core plan never opens level 7. A
+ * question they have already answered stays open to review after the free limit is reached.
  */
 export function canSeeQuestion(
   plan: PlanAccess,
   difficulty: unknown,
   usage?: PlanUsage,
-  options: {
-    alreadyAnswered?: boolean;
-    /** The lowest difficulty this question's skill has; see `isCoreFallback`. */
-    skillMinDifficulty?: number | null;
-  } = {}
+  options: { alreadyAnswered?: boolean } = {}
 ): boolean {
-  const pool = poolFor(difficulty);
-  const open =
-    canAccess(plan, pool === "core" ? "pool:core" : "pool:mastery") ||
-    isCoreFallback(difficulty, options.skillMinDifficulty);
-  if (!open) return false;
+  if (!canAccess(plan, poolFor(difficulty) === "core" ? "pool:core" : "pool:mastery")) return false;
   return options.alreadyAnswered === true || canAccess(plan, "question:new", usage);
-}
-
-/**
- * Core must cover every skill (founder, 2026-11-08). When a skill has no core
- * questions at all (its easiest question is above difficulty 5), core plans
- * get that skill's easiest rows instead: the questions at its lowest
- * difficulty.
- */
-export function isCoreFallback(difficulty: unknown, skillMinDifficulty?: number | null): boolean {
-  const level = difficultyLevel(difficulty);
-  return (
-    level !== null &&
-    typeof skillMinDifficulty === "number" &&
-    skillMinDifficulty > CORE_MAX_DIFFICULTY &&
-    level === skillMinDifficulty
-  );
-}
-
-/**
- * The difficulty range to query for one skill. Mastery plans get 1 to 7.
- * Core plans get 1 to 5, or, for a skill with no core questions, just that
- * skill's lowest difficulty (`isCoreFallback`).
- */
-export function difficultyRangeForSkill(
-  plan: PlanAccess,
-  skillMinDifficulty: number | null
-): { minimumDifficulty: number; maximumDifficulty: number } {
-  const range = difficultyRangeFor(plan);
-  if (
-    plan.entitlements.pool === "core" &&
-    skillMinDifficulty !== null &&
-    skillMinDifficulty > CORE_MAX_DIFFICULTY
-  ) {
-    return { minimumDifficulty: skillMinDifficulty, maximumDifficulty: skillMinDifficulty };
-  }
-  return range;
 }
 
 /** Explanation types to show, in display order: ["written"] or ["written", "video"]. */
@@ -155,7 +108,7 @@ export function explanationTypes(plan: PlanAccess): ExplanationType[] {
 
 /**
  * The difficulty range to query for this plan, shaped like the input of
- * `fetchCatalogQuestionPool`: 1 to 5 for core, 1 to 7 for mastery. Filter on
+ * `fetchCatalogQuestionPool`: 1 to 6 for core, 1 to 7 for mastery. Filter on
  * `quiz_questions.difficulty_level` with it.
  */
 export function difficultyRangeFor(plan: PlanAccess): {
@@ -175,6 +128,15 @@ export function difficultyRangeFor(plan: PlanAccess): {
  */
 export function usesPracticeSet(plan: PlanAccess): boolean {
   return plan.entitlements.pool === "core";
+}
+
+/**
+ * The highest difficulty a practice read may serve. A core plan's read (`practiceSet`) never goes
+ * above level 6, whatever a caller asked for: level 7 is Pro's (founder, 2026-11-29). The one shared
+ * read, `fetchCatalogQuestionPool`, applies it, so no route can serve level 7 to a core plan.
+ */
+export function servedMaxDifficulty(requested: number, practiceSet: boolean): number {
+  return practiceSet ? Math.min(requested, CORE_MAX_DIFFICULTY) : requested;
 }
 
 /** Questions left under the plan's limit; null when there is no limit. */

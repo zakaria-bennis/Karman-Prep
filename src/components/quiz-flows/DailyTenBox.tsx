@@ -11,8 +11,6 @@ import { Balance } from "@/components/rewards/Balance";
 import { RewardBox } from "@/components/rewards/RewardBox";
 import { flyTokens } from "@/components/rewards/tokens";
 import { stillNow } from "@/components/rewards/motion";
-import { SFX } from "@/components/rewards/sfx";
-import { playRewardSound } from "@/lib/quiz/reward-sound";
 import r from "@/components/rewards/rewards.module.css";
 
 type Stage = "drop" | "open";
@@ -56,13 +54,9 @@ export function DailyTenBox({
     let live = true;
     const timers: number[] = [];
     const later = (ms: number, f: () => void) => timers.push(window.setTimeout(f, ms));
-    later(1100, () => {
-      setStage("open");
-      playRewardSound("levelUp");
-    });
+    later(1100, () => setStage("open"));
     later(1750, () => {
       const n = Math.min(8, Math.max(1, Math.round(tokens / 15)));
-      SFX.tokens(0, n * 2, 0.05);
       void flyTokens(box.current, pill.current, n, (i) => {
         if (!live || finished.current) return;
         setBalance(Math.round(balanceBefore + ((after - balanceBefore) * (i + 1)) / n));

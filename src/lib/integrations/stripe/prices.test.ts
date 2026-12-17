@@ -22,7 +22,7 @@ describe("STRIPE_PRICES", () => {
       ["private_20", "private-20", "once", 2495, null],
       ["tutor_affiliate_monthly", "tutor-affiliate", "month", 199, 1],
       ["cohort_deposit", "cohort", "deposit", 95, null],
-      ["cohort_installment", "cohort", "installment", 300, 1],
+      ["cohort_installment", "cohort", "installment", 300, null],
     ]);
   });
 
@@ -74,6 +74,9 @@ describe("labels", () => {
     expect(priceLabel({ amount: 39, intervalMonths: 1 })).toBe("$39 a month");
     expect(priceLabel({ amount: 89, intervalMonths: 3 })).toBe("$89 every 3 months");
     expect(priceLabel({ amount: 1495, intervalMonths: null })).toBe("$1,495");
+    expect(priceLabel({ amount: 300, intervalMonths: null, intervalWeeks: 2 })).toBe(
+      "$300 every 2 weeks"
+    );
   });
 
   it("counts a 3-month price as a third per month", () => {

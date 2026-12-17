@@ -46,6 +46,9 @@ export interface StripePriceSpec {
   amount: number;
   /** Months between payments (1 or 3), or null for a one-time payment. */
   intervalMonths: 1 | 3 | null;
+  /** Weeks between payments, for the one price that is billed by the week (the cohort's
+   *  instalment). `intervalMonths` is then null. */
+  intervalWeeks?: number;
 }
 
 function privatePackage(id: "private-10" | "private-20") {
@@ -119,7 +122,7 @@ export const STRIPE_PRICES: readonly StripePriceSpec[] = [
     amount: TUTOR_AFFILIATE_PLAN.monthly,
     intervalMonths: 1,
   },
-  // The cohort's instalment plan: the deposit, then three monthly payments
+  // The cohort's instalment plan: the deposit, then three payments two weeks apart
   // (see cohort-installments.ts). Listed after "cohort" so findStripePrice
   // still returns the $995 price for the cohort.
   {
@@ -136,7 +139,8 @@ export const STRIPE_PRICES: readonly StripePriceSpec[] = [
     term: "installment",
     productName: MARCH_PROGRAM.planName,
     amount: MARCH_PROGRAM.installments.amount,
-    intervalMonths: 1,
+    intervalMonths: null,
+    intervalWeeks: MARCH_PROGRAM.installments.everyWeeks,
   },
 ];
 
@@ -173,8 +177,11 @@ export function findStripePrice(planId: string, term?: BillingTerm | null): Stri
 }
 
 /** "$39 a month", "$89 every 3 months", "$995". */
-export function priceLabel(spec: Pick<StripePriceSpec, "amount" | "intervalMonths">): string {
+export function priceLabel(
+  spec: Pick<StripePriceSpec, "amount" | "intervalMonths" | "intervalWeeks">
+): string {
   const price = formatPrice(spec.amount);
+  if (spec.intervalWeeks) return `${price} every ${spec.intervalWeeks} weeks`;
   if (spec.intervalMonths === 1) return `${price} a month`;
   if (spec.intervalMonths) return `${price} every ${spec.intervalMonths} months`;
   return price;

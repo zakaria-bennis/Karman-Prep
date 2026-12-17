@@ -1,10 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { FREE_PLAN, PRACTICE_PLAN, PRO_PLAN, QUESTION_BANK } from "@/lib/marketing/offer";
-import { checkoutHref, isLocked, planCard, upgradesFor, upgradeWords } from "./locks";
+import {
+  checkoutHref,
+  examLimitWords,
+  isLocked,
+  planCard,
+  upgradesFor,
+  upgradeWords,
+} from "./locks";
 
-const open = { questionsLeft: null, canStartFullTest: true };
-const freeFresh = { questionsLeft: 100, canStartFullTest: true };
-const freeSpent = { questionsLeft: 0, canStartFullTest: false };
+const open = { questionsLeft: null };
+const freeFresh = { questionsLeft: 100 };
+const freeSpent = { questionsLeft: 0 };
 
 describe("which plans the portal offers", () => {
   it("offers Free both plans, a Practice plan Pro, and nothing beyond Pro", () => {
@@ -21,6 +28,14 @@ describe("which plans the portal offers", () => {
     expect(upgradesFor("free", "questions")).toEqual(["practice", "pro"]);
     expect(upgradesFor("practice", "workshops")).toEqual(["pro"]);
   });
+
+  it("offers only Pro for level 7, and Free both plans for an exam", () => {
+    expect(upgradesFor("free", "hardest")).toEqual(["pro"]);
+    expect(upgradesFor("school", "hardest")).toEqual(["pro"]);
+    expect(upgradesFor("free", "exam")).toEqual(["practice", "pro"]);
+    expect(upgradesFor("practice", "exam")).toEqual(["pro"]);
+    expect(upgradesFor("pro", "exam")).toEqual([]);
+  });
 });
 
 describe("what is locked", () => {
@@ -28,12 +43,6 @@ describe("what is locked", () => {
     expect(isLocked("questions", "free", freeFresh)).toBe(false);
     expect(isLocked("questions", "free", freeSpent)).toBe(true);
     expect(isLocked("questions", "pro", open)).toBe(false);
-  });
-
-  it("locks a new full-length exam when the plan cannot start one", () => {
-    expect(isLocked("exam", "free", freeSpent)).toBe(true);
-    expect(isLocked("exam", "free", freeFresh)).toBe(false);
-    expect(isLocked("exam", "practice", open)).toBe(false);
   });
 
   it("keeps the predicted score for paying plans", () => {
@@ -56,6 +65,18 @@ describe("what is locked", () => {
 });
 
 describe("the sheet's words and plans", () => {
+  it("names each plan's exams from offer.ts", () => {
+    const { practiceTests, proTests } = QUESTION_BANK;
+    expect(examLimitWords("practice")).toEqual({
+      title: `Exams ${practiceTests + 1} to ${proTests} come with Pro`,
+      say: `Practice includes ${practiceTests} full-length exams. Pro has ${proTests}.`,
+    });
+    expect(examLimitWords("school")).toEqual(examLimitWords("practice"));
+    expect(examLimitWords("free").say).toContain("placement exam");
+    expect(upgradeWords("exam", ["pro"])).toEqual(examLimitWords("practice"));
+    expect(upgradeWords("exam", ["practice", "pro"])).toEqual(examLimitWords("free"));
+  });
+
   it("names Free's limit from offer.ts", () => {
     expect(upgradeWords("questions", ["practice", "pro"]).title).toContain(
       String(FREE_PLAN.questionLimit)

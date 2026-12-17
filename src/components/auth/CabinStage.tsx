@@ -194,9 +194,9 @@ function Typed({ pool }: { pool: readonly string[] }) {
       const ch = line[i - 1];
       // a breath after a full stop, a shorter one after a comma; quick, so nobody waits on it
       // (founder, 2026-11-18)
-      timer = setTimeout(step, ch === "." ? 170 : ch === "," ? 90 : 16 + Math.random() * 18);
+      timer = setTimeout(step, ch === "." ? 90 : ch === "," ? 50 : 10 + Math.random() * 10);
     };
-    timer = setTimeout(step, 350);
+    timer = setTimeout(step, 60);
     return () => clearTimeout(timer);
   }, [pool]);
 
@@ -210,6 +210,7 @@ function Typed({ pool }: { pool: readonly string[] }) {
           data-idle={text ? undefined : ""}
           data-done={text === full && full ? "" : undefined}
         />
+        <span className="cb-rest">{full.slice(text.length)}</span>
       </span>
     </h1>
   );
@@ -246,10 +247,10 @@ export default function CabinStage({
       for (const spinner of root.querySelectorAll(".cl-spinner")) {
         const home = spinner.parentElement;
         if (!home || home.querySelector(".cb-orb")) continue;
-        const c = document.createElement("canvas");
+        const c = document.createElement("span");
         c.className = "cb-orb";
         home.append(c);
-        stops.set(c, orb(c, { size: 22, dark: true }));
+        stops.set(c, orb(c));
       }
       for (const [c, stop] of stops)
         if (!c.parentElement?.querySelector(".cl-spinner")) {
@@ -383,7 +384,14 @@ export default function CabinStage({
         </div>
         <p className="cb-foot">
           {up ? "Already have an account?" : "New here?"}{" "}
-          <a href={up ? "/auth/sign-in" : "/auth/sign-up"}>{up ? "Sign in" : "Get started"}</a>
+          {/* switching keeps where the visitor was going: a paid seat's link, an invite, a plan */}
+          <a
+            href={`${up ? "/auth/sign-in" : "/auth/sign-up"}${
+              next ? `?redirect_url=${encodeURIComponent(next)}` : ""
+            }`}
+          >
+            {up ? "Sign in" : "Get started"}
+          </a>
         </p>
       </div>
     </section>

@@ -1,21 +1,38 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { StudentQuizQuestion } from "@/types/quiz";
 import CatalogQuestion from "./CatalogQuestion";
 
-/** Browsing the admitted pool never starts a session or reveals an answer key. */
+/** Browsing the admitted pool never starts a session or reveals an answer key. `questions` are by
+ *  position and may have gaps (positions not fetched yet): `total` is the pool's size, and `onNeed`
+ *  asks for a position that is shown, or about to be, before it has arrived. */
 export default function CatalogPoolPreview({
   questions,
+  total = questions.length,
   onReload,
   navigation,
+  onNeed,
+  loadFailed = false,
 }: {
-  questions: StudentQuizQuestion[];
+  questions: readonly (StudentQuizQuestion | undefined)[];
+  total?: number;
   onReload: () => void;
   navigation?: { index: number; onChange: (index: number) => void };
+  onNeed?: (index: number) => void;
+  loadFailed?: boolean;
 }) {
   const [index, setIndex] = useState(0);
-  if (!questions.length) {
+  const current = Math.max(0, Math.min(navigation?.index ?? index, total - 1));
+  const shown = questions[current];
+  const following = current + 1 < total ? questions[current + 1] : null;
+  // the shown position, then the next one (so Next shows at once), when either is still missing
+  useEffect(() => {
+    if (!total || !onNeed || loadFailed) return;
+    if (!shown) onNeed(current);
+    else if (following === undefined) onNeed(current + 1);
+  }, [total, onNeed, loadFailed, shown, following, current]);
+  if (!total) {
     return (
       <div className="mt-6 space-y-3 text-sm text-taupe">
         <p>No reviewed questions are available here right now. Try another skill or reload.</p>
@@ -25,12 +42,11 @@ export default function CatalogPoolPreview({
       </div>
     );
   }
-  const current = Math.min(navigation?.index ?? index, questions.length - 1);
   const changeIndex = navigation?.onChange ?? setIndex;
   return (
     <section aria-label="Available questions" className="mt-8 min-w-0 border-t border-bronze pt-6">
       <p className="mb-3 text-sm text-taupe">
-        {questions.length} reviewed {questions.length === 1 ? "question" : "questions"} available
+        {total} reviewed {total === 1 ? "question" : "questions"} available
       </p>
       <p className="mb-6 text-sm text-taupe">
         Browse a preview below. Choose Start practice to answer questions and save your work.
@@ -38,8 +54,25 @@ export default function CatalogPoolPreview({
       <div aria-live="polite" className="mb-4 text-sm font-semibold">
         Question preview
       </div>
-      <CatalogQuestion question={questions[current]} answer="" disabled onAnswer={() => {}} />
-      {questions.length > 1 && (
+      {shown ? (
+        <CatalogQuestion question={shown} answer="" disabled onAnswer={() => {}} />
+      ) : loadFailed ? (
+        <div className="space-y-3 text-sm text-taupe">
+          <p>This preview could not be loaded.</p>
+          <button
+            type="button"
+            onClick={onReload}
+            className="min-h-11 underline underline-offset-4"
+          >
+            Reload questions
+          </button>
+        </div>
+      ) : (
+        <p className="text-sm text-taupe" role="status">
+          Loading preview…
+        </p>
+      )}
+      {total > 1 && (
         <nav aria-label="Question previews" className="mt-6 flex flex-wrap gap-3">
           <button
             type="button"
@@ -51,7 +84,7 @@ export default function CatalogPoolPreview({
           </button>
           <button
             type="button"
-            disabled={current === questions.length - 1}
+            disabled={current === total - 1}
             onClick={() => changeIndex(current + 1)}
             className="min-h-11 rounded-xl border border-bronze px-4 py-2 disabled:opacity-40"
           >

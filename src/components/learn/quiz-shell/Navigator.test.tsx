@@ -3,7 +3,15 @@ import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { modeFor } from "@/lib/quiz/mode";
 import { emptyWorkspace } from "@/lib/quiz/workspace";
-import { NavigatorGrid, squareName, squaresFor } from "./Navigator";
+import {
+  filtersFor,
+  NavigatorGrid,
+  QuestionPicker,
+  squareMatches,
+  squareName,
+  squaresFor,
+  type SquareInfo,
+} from "./Navigator";
 import { FIXTURE } from "../../../../tests/quiz-shell/fixture/questions";
 
 const qs = FIXTURE.map((f) => f.q);
@@ -59,5 +67,62 @@ describe("navigator", () => {
       squaresFor(2, qs, ws, reviews, {}, modeFor("timed", { baseSeconds: 60, hasTutor: false }))[0]
         .verdict
     ).toBeNull();
+  });
+});
+
+describe("the expanded question selector", () => {
+  const square = (index: number, over: Partial<SquareInfo> = {}): SquareInfo => ({
+    index,
+    locked: false,
+    answered: false,
+    marked: false,
+    bookmarked: false,
+    verdict: null,
+    ...over,
+  });
+  it("offers nothing to look for when every question is the same", () => {
+    expect(filtersFor([square(0), square(1), square(2)])).toEqual([]);
+  });
+  it("a timed section offers Unanswered and Marked, with how many", () => {
+    const squares = [
+      square(0, { answered: true }),
+      square(1, { marked: true }),
+      square(2, { answered: true, marked: true }),
+      square(3, { locked: true }),
+    ];
+    expect(filtersFor(squares)).toEqual([
+      { filter: "all", count: 4 },
+      { filter: "open", count: 1 },
+      { filter: "marked", count: 2 },
+    ]);
+  });
+  it("a quiz that grades as it goes offers Missed instead", () => {
+    const squares = [
+      square(0, { answered: true, verdict: "correct" }),
+      square(1, { answered: true, verdict: "wrong", bookmarked: true }),
+      square(2),
+    ];
+    expect(filtersFor(squares).map((f) => f.filter)).toEqual(["all", "missed", "saved"]);
+  });
+  it("choosing a filter dims the rest and leaves every tile where it was", () => {
+    const squares = [
+      square(0, { answered: true }),
+      square(1, { marked: true }),
+      square(2, { answered: true }),
+    ];
+    const onJump = vi.fn();
+    render(<QuestionPicker squares={squares} current={0} onJump={onJump} />);
+    fireEvent.click(screen.getByRole("button", { name: /Marked/ }));
+    const tiles = screen.getAllByRole("button", { name: /^Question/ });
+    expect(tiles).toHaveLength(3);
+    expect(tiles.map((t) => t.closest("li")!.hasAttribute("data-dim"))).toEqual([
+      true,
+      false,
+      true,
+    ]);
+    fireEvent.click(tiles[1]);
+    expect(onJump).toHaveBeenCalledWith(1);
+    expect(squareMatches(squares[1], "open")).toBe(true);
+    expect(squareMatches(squares[0], "open")).toBe(false);
   });
 });

@@ -1,8 +1,9 @@
 // ============================================================
 // /dev/registration: a dev-only page showing the registration flight a family sees right after paying
 // (RegistrationFlight), with a made-up student and no saved seat, so its look and its steps can be checked
-// on phone and desktop without a payment. Its last step cannot save here. ?as=student shows the student's
-// own version; ?landed=1 opens on the landing. Production builds return 404
+// on phone and desktop without a payment. Its questions cannot save here, nor can its upload.
+// ?as=student shows the student's own version; ?last=1 opens on the last step (?score=1 there: the
+// score report; without it: the placement exam, due for the January cohort). Production builds return 404
 // (NODE_ENV is fixed at build time).
 // ============================================================
 
@@ -13,7 +14,9 @@ import { litFonts } from "@/components/site/home/fonts";
 import RegistrationFlight from "@/components/site/reserve/RegistrationFlight";
 import "@/app/(site)/site-styles";
 import "@/app/onboarding/intake.css";
-import "@/app/onboarding/landing.css";
+import "@/app/onboarding/seat-entry.css";
+import { placementDue } from "@/lib/exams/placement-due";
+import { MARCH_PROGRAM } from "@/lib/marketing/offer";
 
 export const metadata: Metadata = {
   title: "Registration flight (dev)",
@@ -23,7 +26,7 @@ export const metadata: Metadata = {
 export default async function RegistrationDevPage({
   searchParams,
 }: {
-  searchParams: Promise<{ as?: string; landed?: string }>;
+  searchParams: Promise<{ as?: string; last?: string; score?: string }>;
 }) {
   if (process.env.NODE_ENV === "production") notFound();
   const q = await searchParams;
@@ -34,7 +37,9 @@ export default async function RegistrationDevPage({
         parentToken="00000000-0000-4000-8000-000000000001"
         name="Amira"
         filledBy={q.as === "student" ? "student" : "parent"}
-        landed={q.landed === "1"}
+        registered={q.last === "1"}
+        known={{ score: q.score === "1" ? "1180" : "", goal: "1400" }}
+        due={placementDue(MARCH_PROGRAM.startDate, new Date().toISOString().slice(0, 10)).due}
       />
     </SitePage>
   );

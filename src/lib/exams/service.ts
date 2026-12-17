@@ -8,6 +8,7 @@
 import { toCatalogStudentQuestion } from "@/lib/catalog-practice/delivery-contract";
 import { gradeAgainst } from "@/lib/assembler/run-view";
 import { predictedFromRange } from "@/lib/student/progress";
+import { scoredResult } from "./scored-result";
 import type { StudentQuizQuestion } from "@/types/quiz";
 import {
   MODULE_INFO,
@@ -26,11 +27,15 @@ import {
   type PlannedModule,
   type SittingPlan,
 } from "./plan";
-import { loadExamQuestions, type ExamQuestion } from "./questions";
+import { rowsFor, saveOpen } from "./answers";
+import { loadExamQuestions, unservableIds, type ExamQuestion } from "./questions";
+import { MODULE_SHAPE } from "@/lib/sat-engine/blueprint";
 import { buildResult, chooseRoute, type ExamResult, type GradedAnswer } from "./result";
 import {
   completeSitting,
+  deleteSitting,
   findSitting,
+  formBuiltAt,
   formNumbers,
   insertSitting,
   loadForm,
@@ -49,10 +54,15 @@ import {
 import {
   FALLBACK_TIME_ZONE,
   examWindow,
+  anyDayWindow,
   howToOpen,
   validTimeZone,
   type ExamWindow,
 } from "./window";
+import { examName, examOrder, isPlacement } from "./placement";
+import { examsOnPlan } from "./plan-exams";
+import { examLimitWords } from "@/lib/portal/locks";
+import type { PlanId } from "@/lib/plans/catalog";
 
 export class ExamError extends Error {
   constructor(
@@ -94,10 +104,11 @@ export type SittingView =
 export type Access = {
   /** The test switch is on and this caller may use it (an admin, or development). */
   testSwitch: boolean;
-  /** Plan limit on full-length exams (Free: 1); null when none. */
+  /** The student's plan, for the upgrade words when an exam is beyond it. */
+  planId: PlanId;
+  /** Numbered exams the plan opens (Free 0, Practice 5, Pro 20; the placement exam is outside it);
+   *  null when every one. See plan-exams.ts. */
   limit: number | null;
-  /** Full-length exams already used against that limit. */
-  used: number;
 };
 
 // ---------------------------------------------------------------------------------------------------
@@ -141,13 +152,19 @@ function graded(
   return { rows, answers };
 }
 
-async function gradeModule(sitting: SittingRecord, part: PlannedModule): Promise<GradedAnswer[]> {
+/** Grades a module from its saved answers; `latest` (the submit's own answers) is laid over them, so
+ *  a submit sent again after one that failed halfway grades what the student has now. */
+async function gradeModule(
+  sitting: SittingRecord,
+  part: PlannedModule,
+  latest: readonly ResponseRow[] = []
+): Promise<GradedAnswer[]> {
   const [questions, responses] = await Promise.all([
     loadExamQuestions(part.questionIds),
     readResponses(sitting.id),
   ]);
   const saved = new Map(
-    responses.filter((r) => r.module === part.key).map((r) => [r.question_id, r])
+    [...responses.filter((r) => r.module === part.key), ...latest].map((r) => [r.question_id, r])
   );
   const { rows, answers } = graded(part, questions, saved);
   await writeResponses(sitting.id, rows);
@@ -202,9 +219,12 @@ async function history(sitting: SittingRecord, userId: string | null) {
     sittingsOf(sitting.studentId),
     otherScoredExams(sitting.studentId, userId),
   ]);
-  const earlierSittings = sittings
-    .filter((s) => s.id !== sitting.id && s.result && s.completedAt)
-    .map((s) => ({ at: s.completedAt!, total: s.result!.total }));
+  // a result missing a section reads as not yet scored here too (scored-result.ts)
+  const earlierSittings = sittings.flatMap((s) => {
+    if (s.id === sitting.id || !s.completedAt) return [];
+    const r = scoredResult(s.result, { form: s.form, at: s.completedAt, where: "exam-history" });
+    return r ? [{ at: s.completedAt, total: r.total }] : [];
+  });
   const scored = [
     ...earlierSittings,
     ...other.runs
@@ -249,14 +269,14 @@ export async function advance(
   sitting: SittingRecord,
   now: Date,
   userId: string | null,
-  submitted?: { key: ModuleKey; at: Date }
+  submitted?: { key: ModuleKey; at: Date; latest?: readonly ResponseRow[] }
 ): Promise<{ sitting: SittingRecord; finishedNow: boolean }> {
   let plan = sitting.plan;
   let changed = false;
   for (let step = 0; step < 12; step++) {
     const stage = stageOf(plan, now);
     if (stage.stage === "module" && submitted && stage.module.key === submitted.key) {
-      await gradeModule(sitting, stage.module);
+      await gradeModule(sitting, stage.module, submitted.latest);
       plan = closeModule(plan, stage.module.key, endTime(stage.module, submitted.at));
       submitted = undefined;
       changed = true;
@@ -272,9 +292,10 @@ export async function advance(
       const key = stage.module.key as "rw2" | "m2";
       const module1 = key === "rw2" ? "rw1" : "m1";
       const answers = await gradedAnswers(sitting, plan, [module1]);
-      const form = await loadForm(sitting.form);
-      if (!form) throw new ExamError("This exam is not available", "missing");
-      plan = routeModule2(plan, key, chooseRoute(MODULE_INFO[key].section, answers), form.items);
+      // A plan keeps both Module 2s from its start; only an older plan reads the stored exam.
+      const form = plan.module2 ? null : await loadForm(sitting.form);
+      if (!plan.module2 && !form) throw new ExamError("This exam is not available", "missing");
+      plan = routeModule2(plan, key, chooseRoute(MODULE_INFO[key].section, answers), form?.items);
       changed = true;
       continue;
     }
@@ -344,7 +365,17 @@ async function moduleView(
 
 export async function viewOf(sitting: SittingRecord, now: Date): Promise<SittingView> {
   const base = { sittingId: sitting.id, form: sitting.form, serverNow: now.toISOString() };
-  if (sitting.result) return { stage: "done", ...base, result: sitting.result };
+  if (sitting.result) {
+    // a result missing a section never reaches the ending (ExamEnding reads both sections): the
+    // same words as any exam that cannot be loaded, and the page sends the student to Tests
+    const result = scoredResult(sitting.result, {
+      form: sitting.form,
+      at: sitting.completedAt,
+      where: "exam-ending",
+    });
+    if (!result) throw new ExamError("This exam could not be loaded. Reload the page.", "state");
+    return { stage: "done", ...base, result };
+  }
   const stage = stageOf(sitting.plan, now);
   if (stage.stage === "break")
     return { stage: "break", ...base, endsAt: stage.endsAt.toISOString() };
@@ -362,7 +393,8 @@ export async function viewOf(sitting: SittingRecord, now: Date): Promise<Sitting
 
 export type ExamListItem = {
   form: number;
-  status: "done" | "in-progress" | "next" | "later";
+  /** "upgrade": not started, and beyond the student's plan. */
+  status: "done" | "in-progress" | "next" | "later" | "upgrade";
   total: number | null;
   completedAt: string | null;
 };
@@ -370,7 +402,7 @@ export type ExamListItem = {
 export type ExamList = {
   exams: ExamListItem[];
   next: number | null;
-  window: { open: boolean; opensAt: string; closesAt: string; zone: string };
+  window: { open: boolean; opensAt: string; closesAt: string; zone: string; anyDay: boolean };
   zoneKnown: boolean;
   passes: number;
   opensWith: "window" | "test-switch" | "pass" | null;
@@ -385,26 +417,44 @@ function windowView(window: ExamWindow) {
     opensAt: window.opensAt.toISOString(),
     closesAt: window.closesAt.toISOString(),
     zone: window.zone,
+    anyDay: window.anyDay === true,
   };
 }
 
 export async function examList(studentId: string, access: Access, now: Date): Promise<ExamList> {
   const [forms, sittings, facts] = await Promise.all([
-    formNumbers(),
+    formNumbers().then(examOrder),
     sittingsOf(studentId),
     studentFacts(studentId),
   ]);
   const byForm = new Map(sittings.map((s) => [s.form, s]));
   const next = forms.find((form) => !byForm.has(form)) ?? null;
-  const window = examWindow(now, facts.timeZone ?? FALLBACK_TIME_ZONE);
+  const window = anyDayWindow(
+    examWindow(now, facts.timeZone ?? FALLBACK_TIME_ZONE),
+    next !== null && isPlacement(next)
+  );
   const running = sittings.find((s) => !s.completedAt && stageOf(s.plan, now).stage !== "done");
+  const onPlan = examsOnPlan(forms, access.limit);
   return {
     exams: forms.map((form) => {
       const s = byForm.get(form);
       return {
         form,
-        status: s ? (s.completedAt ? "done" : "in-progress") : form === next ? "next" : "later",
-        total: s?.result?.total ?? null,
+        status: s
+          ? s.completedAt
+            ? "done"
+            : "in-progress"
+          : !onPlan.has(form)
+            ? "upgrade"
+            : form === next
+              ? "next"
+              : "later",
+        total:
+          scoredResult(s?.result, {
+            form,
+            at: s?.completedAt ?? null,
+            where: "exam-list",
+          })?.total ?? null,
         completedAt: s?.completedAt ?? null,
       };
     }),
@@ -422,7 +472,7 @@ export type StartInfo = {
   form: number;
   level: "standard" | "hard";
   opensWith: "window" | "test-switch" | "pass";
-  window: { open: boolean; opensAt: string; closesAt: string; zone: string };
+  window: { open: boolean; opensAt: string; closesAt: string; zone: string; anyDay: boolean };
   passes: number;
   accommodation: number;
   modules: { key: ModuleKey; title: string; questions: number; minutes: number }[];
@@ -431,7 +481,7 @@ export type StartInfo = {
 /** Whether a new exam can be started now, and how; throws ExamError when it cannot. */
 async function checkStart(studentId: string, form: number, access: Access, now: Date) {
   const [forms, sittings, facts] = await Promise.all([
-    formNumbers(),
+    formNumbers().then(examOrder),
     sittingsOf(studentId),
     studentFacts(studentId),
   ]);
@@ -440,10 +490,17 @@ async function checkStart(studentId: string, form: number, access: Access, now: 
     throw new ExamError("This exam was already started", "state");
   const next = forms.find((f) => !sittings.some((s) => s.form === f));
   if (form !== next)
-    throw new ExamError(`Exams go in order. Your next one is Exam ${next}.`, "order");
-  if (access.limit !== null && access.used >= access.limit)
-    throw new ExamError("Your plan includes one full-length exam. Upgrade for all 20.", "limit");
-  const window = examWindow(now, facts.timeZone ?? FALLBACK_TIME_ZONE);
+    throw new ExamError(
+      `Exams go in order. Your next one is ${next === undefined ? "none" : examName(next, true)}.`,
+      "order"
+    );
+  // the plan limit: Practice opens exams 1 to 5, Pro 1 to 20, Free only the placement exam
+  if (!examsOnPlan(forms, access.limit).has(form))
+    throw new ExamError(examLimitWords(access.planId).say, "limit");
+  const window = anyDayWindow(
+    examWindow(now, facts.timeZone ?? FALLBACK_TIME_ZONE),
+    isPlacement(form)
+  );
   const opensWith = howToOpen({ window, testSwitch: access.testSwitch, passes: facts.examPasses });
   if (!opensWith)
     throw new ExamError("Full-length exams open on Saturday from 6 am to midnight.", "closed");
@@ -491,8 +548,23 @@ export async function startExam(input: {
     input.access,
     input.now
   );
+  // The exam as built when this start began; a rebuild in between is caught below.
+  const builtAt = await formBuiltAt(input.form);
   const stored = await loadForm(input.form);
-  if (!stored) throw new ExamError("This exam is not available", "missing");
+  if (!stored || !builtAt) throw new ExamError("This exam is not available", "missing");
+  // Every module whole and every question still in the bank: never a short module.
+  const modules = (["reading", "math"] as const).flatMap((section) =>
+    (["module1", "easier", "harder"] as const).map((kind) => ({
+      section,
+      ids: stored.items[section][kind].questionIds,
+    }))
+  );
+  if (modules.some((m) => m.ids.length !== MODULE_SHAPE[m.section].size))
+    throw new ExamError("This exam is not available", "missing");
+  if ((await unservableIds(modules.flatMap((m) => m.ids))).length)
+    throw new ExamError("This exam is not available", "missing");
+  const rebuilt = async () => (await formBuiltAt(input.form)) !== builtAt;
+  if (await rebuilt()) throw new ExamError("This exam could not be started", "state");
   const plan = newPlan({
     form: input.form,
     level: stored.level,
@@ -501,13 +573,25 @@ export async function startExam(input: {
     startedAt: input.now,
   });
   const zone = facts.timeZone ?? validTimeZone(input.timeZone) ?? FALLBACK_TIME_ZONE;
-  await insertSitting({
+  const id = await insertSitting({
     studentId: input.studentId,
     form: input.form,
     timeZone: zone,
     openedBy: opensWith,
     plan,
   });
+  // A rebuild that committed between the read above and this start: the sitting would run on the old
+  // questions, so it is taken back and the student starts again. A sitting paid for with an Exam pass
+  // is kept instead (it is whole: it carries every question it needs), so the pass is never lost.
+  if (await rebuilt()) {
+    if (opensWith !== "pass") {
+      await deleteSitting(id);
+      throw new ExamError("This exam could not be started", "state");
+    }
+    console.warn(
+      `[exams] sitting ${id} started across a rebuild of exam ${input.form}; kept (pass)`
+    );
+  }
   const sitting = await findSitting(input.studentId, input.form);
   if (!sitting) throw new ExamError("This exam could not be started", "state");
   return viewOf(sitting, input.now);
@@ -535,23 +619,6 @@ export async function sittingState(
   return { view: await viewOf(moved.sitting, now), finishedNow: moved.finishedNow };
 }
 
-function rowsFor(part: PlannedModule, answers: readonly ExamAnswerInput[]): ResponseRow[] {
-  const position = new Map(part.questionIds.map((id, i) => [id, i]));
-  return answers
-    .filter((a) => position.has(a.questionId))
-    .map((a) => ({
-      module: part.key,
-      position: position.get(a.questionId)!,
-      question_id: a.questionId,
-      answer: a.answer && a.answer.trim() ? a.answer.trim().slice(0, 40) : null,
-      is_correct: null,
-      trial: part.trialIds.includes(a.questionId),
-      seconds: Math.max(0, Math.min(86400, Math.round(a.seconds))),
-      changes: Math.max(0, Math.min(999, Math.round(a.changes))),
-      flagged: a.flagged,
-    }));
-}
-
 /** Saves answers for the module that is running; refused once its time (and grace) is over. */
 export async function saveAnswers(input: {
   studentId: string;
@@ -563,9 +630,15 @@ export async function saveAnswers(input: {
   const sitting = await owned(input.studentId, input.sittingId);
   const part = moduleOf(sitting.plan, input.module);
   if (!acceptsAnswers(part, input.now)) throw new ExamError("Time is up for this part.", "late");
+  // checked again in the write's own statement: a stalled save landing after grading changes nothing
   const rows = rowsFor(part, input.answers);
-  await writeResponses(sitting.id, rows);
-  return { saved: rows.length };
+  const out = await saveOpen(sitting, part, rows, input.now);
+  if (out.state === "missing") throw new ExamError("This exam is not available", "missing");
+  if (out.state === "late") throw new ExamError("Time is up for this part.", "late");
+  // graded rows in a module still open (a submit failed halfway): not saved, so the screen keeps
+  // these answers and sends them again, and with its submit, which grades them (gradeModule)
+  if (out.saved < rows.length) throw new Error("Exam answers not saved: the module is graded");
+  return { saved: out.saved };
 }
 
 /** Saves the last answers, ends the module now, grades it and moves on. */
@@ -579,11 +652,15 @@ export async function submitModule(input: {
 }) {
   const sitting = await owned(input.studentId, input.sittingId);
   const part = moduleOf(sitting.plan, input.module);
-  if (acceptsAnswers(part, input.now))
-    await writeResponses(sitting.id, rowsFor(part, input.answers));
-  const moved = await advance(sitting, input.now, input.userId, {
+  const latest = acceptsAnswers(part, input.now) ? rowsFor(part, input.answers) : [];
+  if (latest.length) await saveOpen(sitting, part, latest, input.now);
+  // read again: if another tab closed this module meanwhile, advance does not grade it again, so
+  // that grading stands and nothing is laid over it
+  const fresh = (await sittingById(sitting.id)) ?? sitting;
+  const moved = await advance(fresh, input.now, input.userId, {
     key: input.module,
     at: input.now,
+    latest,
   });
   return { view: await viewOf(moved.sitting, input.now), finishedNow: moved.finishedNow };
 }

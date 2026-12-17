@@ -54,21 +54,8 @@ float shape(vec2 x, float a) {
 }
 `;
 
-/** Villages, and the finest ground with its trees. Needs the terrain, the trees and the houses. */
+/** The finest ground with its trees. Needs the terrain and the trees. */
 export const WORLD_BUILT = `
-float townAt(vec2 x, float h) {
-  float d = land(x.y, 5.).a;
-  /* no village on a river's banks */
-  if (d > .02) d *= 1. - riverAt(x.y) * smoothstep(.26, .16, abs(x.x - riverX(x.y)));
-  float level = smoothstep(.004, .012, h) * smoothstep(.2, .15, h) * smoothstep(.5, .3, abs(x.x - pathX(x.y)));
-  float t = level * smoothstep(.8 - .2 * d, .84 - .2 * d, n2(x * 10. + 7.3)) * step(.02, d);
-  if (t < .01) return 0.;
-  /* houses stand only on gentle ground: on a steep valley side a house lay along the slope like a white
-     smear, plain to see from down by the river */
-  float e = .004, c = terrL(x);
-  return t * smoothstep(.8, .5, length(vec2(terrL(x + vec2(e, 0.)) - c, terrL(x + vec2(0., e)) - c)) / e);
-}
-float built(vec2 x, float h) { return townAt(x, h) < .5 ? 0. : house(x).x; }
 /* one tree in its cell: x = how far up its crown this point is (0 at its edge, 1 at its top), y = which tree;
    fo.xy = where this point is from the tree's trunk, in crowns' widths, fo.z its size. The wind leans each crown downwind,
    more in a gust, and each tree sways to its own beat. round: 0 a fir, 1 a broadleaf crown */
@@ -129,10 +116,10 @@ vec2 beast(vec2 x) {
 }
 /* where animals may stand: low open ground in a land that has meadows (m: how much) */
 float pasture(float h, float m) { return step(.3, m) * smoothstep(.006, .014, h) * smoothstep(.3, .22, h); }
-/* what stands on the ground at x, for the ray: a house, a tree or an animal, whichever is tallest */
+/* what stands on the ground at x, for the ray: a tree or an animal, whichever is taller */
 float stands(vec2 x, float h, float fade) {
-  float up = built(x, h);
-  if (fade < .01) return up;
+  if (fade < .01) return 0.;
+  float up = 0.;
   vec4 g2 = land(x.y, 2.);
   up = max(up, woods(x, g2).x * treeBand(h, g2.x * 1.2) * fade);
   return max(up, beast(x).x * .0026 * pasture(h, land(x.y, 4.).a) * fade);
@@ -142,7 +129,7 @@ vec2 terrH2(vec2 x) {
   float h = terrD(x);
   float band = treeBand(h, G2.x * 1.2);
   float crag = (fbm(x * 23.) - .47) * .02 + (fbm(x * 71. + 5.) - .47) * .006;
-  return vec2(h + (1. - band * G2.z) * crag * (1. - .85 * max(G6.w, G4.w)) * FINE, max(max(built(x, h), woods(x, G2).x * band * TF), beast(x).x * .0026 * pasture(h, G4.w) * TF));
+  return vec2(h + (1. - band * G2.z) * crag * (1. - .85 * max(G6.w, G4.w)) * FINE, max(woods(x, G2).x * band * TF, beast(x).x * .0026 * pasture(h, G4.w) * TF));
 }
 `;
 
@@ -238,7 +225,7 @@ export const WORLD_ALBEDO = `
   float pick = tx(fi + 11.);
   vec3 crop = pick < .4 ? G9.rgb : pick < .8 ? G10.rgb : .5 * (G9.rgb + G10.rgb) + vec3(.1, .08, .16);
   petal = mix(petal, crop * (.62 + .38 * mix(1., rows, FINE)), fields);
-  alb = mix(alb, mix(grass, petal, .55 + .45 * r), bloom * .88);
+  alb = mix(alb, mix(grass, petal, .55 + .45 * r), bloom * .45);
   /* the shore: a beach of the land's sand (by a river only a narrow bank of gravel), dark and wet where
      the water reaches, wider where the waves are bigger */
   alb = mix(alb, sand, smoothstep(mix(.018 + .03 * G6.w, .0028, riverAt(p.z)), .0012, h));
@@ -278,13 +265,14 @@ export const WORLD_LIGHT = `
  *  Goes in near the top of the shader, before anything that lights or colours. */
 export const WORLD_AIR = `
 /* the look (founder, 2026-11-21: warm, and misty after it): HAZE dust in the air; FOGK low haze; MISTK
-   valley mist; SHAFT beams of light; MOTES pollen and fireflies; WARM, SAT the grade; CLOUDK more cloud;
+   valley mist; SHAFT beams of light; WARM, SAT the grade; CLOUDK more cloud;
    PAINT light laid in soft steps; VIOLET shade leaning to violet */
-const float HAZE = .1, FOGK = .7, MISTK = .6, SHAFT = 1., MOTES = 1.2, WARM = .55, SAT = 1.2, CLOUDK = .2, PAINT = .7, VIOLET = .7;
+const float HAZE = .1, FOGK = .7, MISTK = .6, SHAFT = 1., WARM = .55, SAT = 1.2, CLOUDK = .2, PAINT = .7, VIOLET = .7;
 /* the air (founder, 2026-11-21: "lighting that looks and feels real"): sunlight crosses more air the lower
    the sun, so it reddens; the air scatters blue overhead and a white glow around the sun. BR is how much
    the air thins each colour, straight up; airm() how much air a ray crosses at that height (Kasten-Young) */
 const vec3 BR = vec3(.040, .094, .229);
+const float GLOW = 1.6;
 float airm(float y) { float h = degrees(asin(clamp(y, -1., 1.))); return 1. / (max(y, 0.) + .50572 * pow(max(h, -2.) + 6.07995, -1.6364)); }
 vec3 atmo(vec3 rd, vec3 L, float E) {
   float mu = dot(rd, L), up = clamp(rd.y, 0., 1.);
@@ -293,15 +281,18 @@ vec3 atmo(vec3 rd, vec3 L, float E) {
      lit again and again by the rest of the sky, is brighter than one bounce would make it */
   vec3 tl = exp(-ext * min(airm(L.y), 36.) * mix(1., .18, sqrt(up)));
   vec3 tv = (1. - exp(-ext * airm(rd.y))) * mix(1., 2.2, sqrt(up));
-  float g = .76, pm = .25 * (1. - g * g) / pow(1. + g * g - 2. * g * mu, 1.5);
+  /* the white glow around the sun is held back: uncapped, a low sun filled the horizon and every river
+     that mirrors it with solid yellow (founder, 2026-11-26: "the sun bloom is way too much") */
+  float g = .76, pm = min(.25 * (1. - g * g) / pow(1. + g * g - 2. * g * mu, 1.5), GLOW);
   vec3 sc = (BR * .75 * (1. + mu * mu) + HAZE * pm) / ext;
   return E * smoothstep(-.18, .0, L.y) * tl * sc * tv;
 }
 `;
 
-/** Light in the air and life in it: beams the mountains block, pollen, fireflies and spirit lights.
+/** Light in the air: the beams the mountains block. (Pollen, fireflies and spirit lights were taken out on
+ *  2026-12-10, when the founder asked for the background tidied: nothing drifts or blinks behind the cards.)
  *  Inside main(), after the picture is drawn: ro, rd, tend, jit, uv, lens, col are set. */
-export const WORLD_LIFE = `
+export const WORLD_BEAMS = `
   {
     /* light in the air (founder, 2026-11-21: "ray-marched lighting"): walk the ray through the low air and
        ask at each step whether the sun reaches it past the mountains. Where it does the air glows, most
@@ -315,37 +306,5 @@ export const WORLD_LIFE = `
     }
     float mu = dot(rd, KEY), pm = .25 * (1. - .5) / pow(1.5 - 1.4142 * mu, 1.5);
     col += KEYCOL * beam / 4. * span * (.012 + pm * .05) * SHAFT * (1. - .8 * uWx.x) * (1. - .5 * NIGHT);
-  }
-  {
-    /* motes in the air, really out there (founder, 2026-11-21: "pollen, fireflies"): they sit on sheets
-       across the route that the camera flies through, so near ones are big and soft and pass quickly, far
-       ones are small and slow. Pollen catches the sun by day; by night fireflies blink low over the grass */
-    const float SP = .07;
-    float z0 = floor(ro.z / SP), pix = 2. / (uRes.y * lens), mo = 0., ff = 0.;
-    for (int i = 1; i <= 6; i++) {
-      float zi = (z0 + float(i)) * SP, tt = (zi - ro.z) / max(rd.z, .05);
-      if (tt > tend) break;
-      vec3 q = ro + rd * tt;
-      vec2 g = q.xy * 30. + vec2(uTime * .06, sin(uTime * .2 + zi * 3.) * .3 - uTime * .02);
-      vec2 id = floor(g), cell = id + vec2(zi * 37.1, zi * 11.7);
-      vec2 c = (vec2(tx(cell), tx(cell + 41.)) - .5) * .7 + .18 * vec2(sin(uTime * .6 + tx(cell + 3.) * 6.3), cos(uTime * .45 + tx(cell + 9.) * 6.3));
-      float d = length(fract(g) - .5 - c) / 30., r = .0003 + .0004 * tx(cell + 17.), px = pix * tt;
-      float dot1 = smoothstep(r + px, r - px, d) * r * r / ((r + px) * (r + px));
-      float fade = smoothstep(.03, .1, tt) * smoothstep(6. * SP, 4. * SP, tt);
-      float on = step(.82, tx(cell + 23.)) * fade;
-      mo += dot1 * on;
-      /* fireflies stay near the ground and glow on and off */
-      float near = NIGHT > .01 ? smoothstep(.07, .0, q.y - terrL(q.xz)) : 0., blink = pow(max(sin(uTime * (1.1 + tx(cell + 5.)) + tx(cell + 7.) * 6.3), 0.), 3.);
-      ff += (dot1 * 2. + .5 * exp(-d / max(r * 2.5, px))) * on * near * blink;
-    }
-    float fwd = pow(max(dot(rd, KEY), 0.), 4.);
-    col += (KEYCOL * (.25 + 2. * fwd) + AMB * .2) * mo * MOTES * (1. - NIGHT) * (1. - uWx.y);
-    col += vec3(.85, 1., .4) * .5 * ff * MOTES * NIGHT * (1. - uWx.y);
-    /* spirit lights: a few pale lanterns of light that rise slowly and sway, from dusk through the night */
-    vec2 og = vec2(uv.x * 2.6 + .25 * sin(uTime * .13 + uv.y * 2.), uv.y * 2.6 - uTime * .035);
-    vec2 oid = floor(og), of = fract(og) - .5 - (vec2(tx(oid + 3.), tx(oid + 21.)) - .5) * .7;
-    float od = length(of);
-    float orb = (smoothstep(.05, .0, od) + .35 * exp(-od * 9.)) * step(.78, tx(oid + 13.)) * (.6 + .4 * sin(uTime * .5 + tx(oid) * 6.3));
-    col += vec3(.55, .85, 1.) * orb * (.1 + .2 * LOW) * NIGHT * MOTES * (1. - uWx.y);
   }
 `;

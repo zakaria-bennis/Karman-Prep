@@ -7,6 +7,7 @@ export function checkReleaseEnvironment(env) {
     "NEXT_PUBLIC_SUPABASE_URL",
     "NEXT_PUBLIC_SUPABASE_ANON_KEY",
     "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY",
+    "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY",
     "NEXT_PUBLIC_KARMAN_LAUNCHED",
   ];
   const problems = required.filter((key) => !env[key]?.trim()).map((key) => `${key} is missing`);
@@ -18,6 +19,9 @@ export function checkReleaseEnvironment(env) {
     problems.push("NEXT_PUBLIC_KARMAN_LAUNCHED must be true for a public release");
   if (!/^pk_(test|live)_[A-Za-z0-9_-]+$/.test(env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY))
     problems.push("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY must be a Clerk publishable key");
+  // The payment pages read this at build time; a missing or secret key leaves every payment form blank.
+  if (!/^pk_(test|live)_[A-Za-z0-9_-]+$/.test(env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY))
+    problems.push("NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY must be a Stripe publishable key");
   if (required.some((key) => /placeholder|local_build_unused/i.test(env[key])))
     problems.push("Public release inputs cannot contain build placeholders");
 

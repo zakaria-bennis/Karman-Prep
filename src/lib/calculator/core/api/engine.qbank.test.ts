@@ -143,7 +143,7 @@ it("PR-28, FN-63 prime notation: f'(b)~1 fits b = 4 and f', f'' evaluate (b116B)
   expect(value(4)).toMatchObject({ isError: false, isGraphable: true });
   expect(value(6)).toMatchObject({
     isError: true,
-    errorMessage: "Prime notation works only on functions of one input.",
+    errorMessage: "Use ' only on a function with one input.",
   });
 });
 

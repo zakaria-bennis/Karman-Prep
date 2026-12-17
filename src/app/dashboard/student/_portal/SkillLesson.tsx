@@ -4,6 +4,7 @@
 // src/lib/lessons, one file per skill, loaded when the page opens. The written lesson ends with the
 // skill's strategy quiz (founder, 2026-11-20: "the strategy quiz actually lives at the end of the
 // lesson"). The video is drawn in code and narrated (LessonVideo.tsx).
+import { Say } from "./settingsControls";
 import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import {
@@ -23,7 +24,7 @@ import { useStill } from "@/lib/painting/useStill";
 const LESSONS = { written: "Written", video: "Video" } as const;
 type Kind = keyof typeof LESSONS;
 
-type Loaded<T> = { id: string; data: T | null };
+type Loaded<T> = { id: string; data: T | null; failed?: boolean };
 
 function Waiting() {
   return (
@@ -45,8 +46,12 @@ export function SkillLesson({ name }: { name: string }) {
 
   useEffect(() => {
     let live = true;
-    lessonFor(id).then((data) => live && setLesson({ id, data }));
-    videoFor(id).then((data) => live && setVideo({ id, data }));
+    lessonFor(id)
+      .then((data) => live && setLesson({ id, data }))
+      .catch(() => live && setLesson({ id, data: null, failed: true }));
+    videoFor(id)
+      .then((data) => live && setVideo({ id, data }))
+      .catch(() => live && setVideo({ id, data: null, failed: true }));
     return () => {
       live = false;
     };
@@ -79,6 +84,8 @@ export function SkillLesson({ name }: { name: string }) {
       {kind === "written" ? (
         !written ? (
           <Waiting />
+        ) : written.failed ? (
+          <Say tone="problem">This didn&rsquo;t load. Try again in a moment.</Say>
         ) : written.data ? (
           <Lesson lesson={written.data} />
         ) : (
@@ -86,6 +93,8 @@ export function SkillLesson({ name }: { name: string }) {
         )
       ) : !film ? (
         <Waiting />
+      ) : film.failed ? (
+        <Say tone="problem">This didn&rsquo;t load. Try again in a moment.</Say>
       ) : (
         <LessonVideoPlayer video={film.data} name={name} />
       )}

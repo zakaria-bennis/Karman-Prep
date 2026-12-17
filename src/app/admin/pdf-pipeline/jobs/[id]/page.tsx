@@ -10,11 +10,13 @@ import { notFound } from "next/navigation";
 import { WbPage } from "@/components/admin/workbench";
 import { selectPdfJob } from "@/lib/supabase/queries/pdf-jobs";
 import JobDetailClient from "./JobDetailClient";
+import { adminPage } from "@/lib/admin/portal/guard";
 
 export const metadata: Metadata = { title: "Admin — PDF job | Karman" };
 export const dynamic = "force-dynamic";
 
 export default async function PdfJobDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  await adminPage();
   const { id } = await params;
   const job = await selectPdfJob(id);
   if (!job) notFound();

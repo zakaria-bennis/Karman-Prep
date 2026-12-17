@@ -23,6 +23,7 @@ import {
 } from "@/lib/supabase/queries/quiz";
 import { selectRejectedQuestionCount } from "@/lib/supabase/queries/quiz/rejected";
 import ReviewClient from "./ReviewClient";
+import { adminPage } from "@/lib/admin/portal/guard";
 
 export const metadata: Metadata = { title: "Admin — Question review | Karman" };
 
@@ -36,6 +37,7 @@ interface PageProps {
 }
 
 export default async function QuestionReviewPage({ searchParams }: PageProps) {
+  await adminPage();
   const params = await searchParams;
   const activeTab: "flagged" | "bank" = params.tab === "bank" ? "bank" : "flagged";
 

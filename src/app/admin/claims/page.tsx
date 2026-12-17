@@ -1,0 +1,284 @@
+// /admin/claims: the guarantee and the scholarship. Three lists: claims waiting on a decision, score
+// reports to check, and every guaranteed student with where they stand. A claim opens its full
+// review (check, decision, payout) on its own page.
+import type { Metadata } from "next";
+import Link from "next/link";
+import { adminPage } from "@/lib/admin/portal/guard";
+import { listClaimsForAdmin } from "@/lib/scholarship/queries";
+import { adminReports } from "@/lib/score-reports/store";
+import { loadGuaranteed } from "@/lib/admin/portal/claims";
+import { loadStartsToSet } from "@/lib/admin/portal/start-choices";
+import { StartSet } from "../people/[id]/StartSet";
+import {
+  Chip,
+  Empty,
+  Figure,
+  Figures,
+  Pane,
+  Row,
+  Rows,
+  day,
+  money,
+  show,
+  signed,
+  ui,
+  when,
+  type Tone,
+} from "../_portal/ui";
+import ReportVerdict from "./ReportVerdict";
+
+export const metadata: Metadata = { title: "Claims | Karman admin" };
+export const dynamic = "force-dynamic";
+
+const TABS = [
+  ["claims", "Scholarship"],
+  ["reports", "Score reports"],
+  ["guarantee", "Guarantee"],
+] as const;
+type Tab = (typeof TABS)[number][0];
+
+const STAGE: Record<string, [string, Tone]> = {
+  submitted: ["Waiting", "warn"],
+  approved: ["Approved", undefined],
+  paid: ["Paid", "good"],
+  rejected: ["Rejected", undefined],
+};
+
+/** Why a student waits for an admin to set their start (guarantee_needs_start). */
+const WHY = {
+  voided: "Start voided with nothing in its place",
+  real: "Report marked real, no start saved",
+  missing: "Exam or report counted, start not saved",
+  bad_total: "Placement exam total unreadable",
+} as const;
+
+export default async function ClaimsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  await adminPage();
+  const sp = await searchParams;
+  const tab: Tab = TABS.some(([k]) => k === sp.tab) ? (sp.tab as Tab) : "claims";
+  const now = Date.now();
+  const [claims, reports, guaranteed, toSet] = await Promise.all([
+    listClaimsForAdmin().catch(() => []),
+    adminReports().catch(() => []),
+    tab === "guarantee" ? loadGuaranteed() : Promise.resolve([]),
+    tab === "guarantee" ? loadStartsToSet().catch(() => null) : Promise.resolve([]),
+  ]);
+  const waiting = claims.filter((c) => c.status === "submitted");
+  const toCheck = reports.filter((r) => !r.reviewVerdict);
+
+  return (
+    <div className={ui.stack}>
+      <Pane label="Claims">
+        <Figures n={3}>
+          <Figure
+            label="Claims waiting"
+            value={show(waiting.length)}
+            href="/admin/claims"
+            tone={waiting.length ? "warn" : undefined}
+          />
+          <Figure
+            label="Reports to check"
+            value={show(toCheck.length)}
+            href="/admin/claims?tab=reports"
+            tone={toCheck.length ? "warn" : undefined}
+          />
+          <Figure
+            label="Paid out"
+            value={money(
+              claims
+                .filter((c) => c.status === "paid")
+                .reduce((t, c) => t + (c.award_cents ?? 0) / 100, 0)
+            )}
+            note="Scholarship"
+          />
+        </Figures>
+        <nav className={ui.seg} aria-label="Claims">
+          {TABS.map(([k, label]) => (
+            <Link
+              key={k}
+              href={k === "claims" ? "/admin/claims" : `/admin/claims?tab=${k}`}
+              aria-current={tab === k ? "page" : undefined}
+              scroll={false}
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
+      </Pane>
+
+      {tab === "claims" && (
+        <Pane title="Scholarship">
+          {claims.length === 0 ? (
+            <Empty title="No claims yet">
+              When a cohort student uploads their final score report for the scholarship, it shows
+              here.
+            </Empty>
+          ) : (
+            <Rows label="Scholarship claims">
+              {claims.map((c) => {
+                const [word, tone] = STAGE[c.status] ?? [c.status, undefined];
+                return (
+                  <Row
+                    key={c.id}
+                    href={`/admin/scholarship/${c.id}`}
+                    title={c.studentName}
+                    detail={[
+                      c.cohortName,
+                      (c.extracted_total_score ?? c.declared_total_score)
+                        ? `scored ${c.extracted_total_score ?? c.declared_total_score}`
+                        : null,
+                      when(c.submitted_at, now),
+                    ]
+                      .filter(Boolean)
+                      .join(", ")}
+                    end={<Chip tone={tone}>{word}</Chip>}
+                  />
+                );
+              })}
+            </Rows>
+          )}
+        </Pane>
+      )}
+
+      {tab === "reports" && (
+        <Pane title="Score reports">
+          {reports.length === 0 ? (
+            <Empty title="No reports yet">
+              Starting and final SAT score reports students upload show here, the ones to look at
+              first.
+            </Empty>
+          ) : (
+            <Rows label="Score reports">
+              {reports.map((r) => (
+                <Row
+                  key={r.id}
+                  title={
+                    r.link ? (
+                      <a className={ui.link} href={r.link} target="_blank" rel="noreferrer">
+                        {r.studentName ?? r.readName ?? "A student"}
+                      </a>
+                    ) : (
+                      (r.studentName ?? r.readName ?? "A student")
+                    )
+                  }
+                  detail={[
+                    r.kind === "before" ? "Starting score" : "Final score",
+                    r.total ? String(r.total) : "not read",
+                    r.flags[0]?.say,
+                    day(r.uploadedAt),
+                  ]
+                    .filter(Boolean)
+                    .join(", ")}
+                  end={
+                    r.reviewVerdict ? (
+                      <Chip tone={r.reviewVerdict === "real" ? "good" : "bad"}>
+                        {r.reviewVerdict === "real" ? "Real" : "Fake"}
+                      </Chip>
+                    ) : (
+                      <>
+                        {r.verdict === "needs-look" && <Chip tone="warn">Needs you</Chip>}
+                        <ReportVerdict id={r.id} shownTotal={r.total ?? null} />
+                      </>
+                    )
+                  }
+                />
+              ))}
+            </Rows>
+          )}
+        </Pane>
+      )}
+
+      {tab === "guarantee" && toSet === null && (
+        <Pane title="Starts to set">
+          <p className={ui.note}>This list did not load. Try again in a moment.</p>
+        </Pane>
+      )}
+      {tab === "guarantee" && toSet && toSet.length > 0 && (
+        <Pane title="Starts to set">
+          <Rows label="Students waiting for a guarantee start">
+            {toSet.map((t) => (
+              <Row
+                key={t.clerkId ?? t.seatId ?? t.name}
+                title={
+                  t.userId ? (
+                    <Link className={ui.link} href={`/admin/people/${t.userId}`}>
+                      {t.name}
+                    </Link>
+                  ) : (
+                    t.name
+                  )
+                }
+                detail={`${WHY[t.why]}, since ${day(t.since)}. The family sees In review.`}
+                end={
+                  t.clerkId ? (
+                    <StartSet who={{ clerkId: t.clerkId }} choices={t.choices} />
+                  ) : t.seatId ? (
+                    <StartSet who={{ seatId: t.seatId }} choices={t.choices} />
+                  ) : null
+                }
+              />
+            ))}
+          </Rows>
+        </Pane>
+      )}
+
+      {tab === "guarantee" && (
+        <Pane title="Guarantee">
+          {guaranteed.length === 0 ? (
+            <Empty title="Nobody on a guaranteed plan">
+              Cohort and Private students show here with their target and progress.
+            </Empty>
+          ) : (
+            <Rows label="Students on a guaranteed plan">
+              {guaranteed.map((g) => (
+                <Row
+                  key={g.id}
+                  href={`/admin/people/${g.id}`}
+                  title={g.name}
+                  detail={
+                    <span style={{ display: "grid", gap: 6 }}>
+                      <span>
+                        {g.plan}
+                        {g.start === "unknown"
+                          ? ", the start could not be read"
+                          : g.status?.baseline
+                            ? `, started ${g.status.baseline}`
+                            : g.start === "voided"
+                              ? ", start voided, none set"
+                              : g.start === "review"
+                                ? ", start in review"
+                                : ", no starting score"}
+                        {g.status?.target ? `, target ${g.status.target}` : ""}
+                      </span>
+                      {/* a prediction, named as one: never a gain or a met target */}
+                      {g.status?.predicted ? <span>Predicted {g.status.predicted}</span> : null}
+                    </span>
+                  }
+                  end={
+                    <Chip>
+                      {g.start === "unknown"
+                        ? "Not known"
+                        : g.status?.none
+                          ? "No target"
+                          : g.status?.needed
+                            ? `${signed(g.status.needed)} promised`
+                            : g.start === "voided"
+                              ? "Voided"
+                              : g.start === "review"
+                                ? "In review"
+                                : "No start yet"}
+                    </Chip>
+                  }
+                />
+              ))}
+            </Rows>
+          )}
+        </Pane>
+      )}
+    </div>
+  );
+}

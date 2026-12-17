@@ -16,6 +16,7 @@ import {
 } from "@/components/admin/workbench";
 import { selectRecentPdfJobs, selectPdfJobCounts } from "@/lib/supabase/queries/pdf-jobs";
 import { STAGE_LABEL } from "@/types/pdf-job";
+import { adminPage } from "@/lib/admin/portal/guard";
 
 export const metadata: Metadata = { title: "Admin — PDF jobs | Karman" };
 export const dynamic = "force-dynamic";
@@ -57,6 +58,7 @@ export default async function PdfJobsPage({
 }: {
   searchParams: Promise<{ status?: string }>;
 }) {
+  await adminPage();
   const { status } = await searchParams;
   const filter: Filter = (FILTERS as readonly string[]).includes(status ?? "")
     ? (status as Filter)

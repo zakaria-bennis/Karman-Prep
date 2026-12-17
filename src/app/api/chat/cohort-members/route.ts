@@ -47,22 +47,34 @@ export async function GET() {
   // A tutor is in no class of their own: the students of the classes they teach are who they
   // may write to.
   let cohortIds: string[] = membership?.cohort_id ? [membership.cohort_id] : [];
+  // ...and so are their Private students, who are in no class (the send route allows the pair).
+  let ownStudents: unknown[] = [];
   if (cohortIds.length === 0) {
-    const { data: taught } = await supa
-      .from("cohorts")
-      .select("id")
-      .eq("tutor_user_id", callerUuid);
+    const [{ data: taught }, { data: assigned }] = await Promise.all([
+      supa.from("cohorts").select("id").eq("tutor_user_id", callerUuid),
+      supa
+        .from("tutor_assignments")
+        .select(
+          "student_user_id, users!tutor_assignments_student_user_id_fkey(id, clerk_id, first_name, last_name, email, role)"
+        )
+        .eq("tutor_user_id", callerUuid)
+        .is("ended_at", null),
+    ]);
     cohortIds = (taught ?? []).map((c) => c.id);
+    ownStudents = assigned ?? [];
   }
-  if (cohortIds.length === 0) {
+  if (cohortIds.length === 0 && ownStudents.length === 0) {
     return NextResponse.json({ peers: [] satisfies PeerEntry[] });
   }
 
-  const { data: rows, error } = await supa
-    .from("cohort_members")
-    .select("user_id, users!inner(id, clerk_id, first_name, last_name, email, role)")
-    .in("cohort_id", cohortIds)
-    .is("left_at", null);
+  const { data: rows, error } =
+    cohortIds.length === 0
+      ? { data: [], error: null }
+      : await supa
+          .from("cohort_members")
+          .select("user_id, users!inner(id, clerk_id, first_name, last_name, email, role)")
+          .in("cohort_id", cohortIds)
+          .is("left_at", null);
 
   if (error) {
     console.error("[api/chat/cohort-members] roster query failed:", error);
@@ -79,9 +91,15 @@ export async function GET() {
   };
   type Row = { user_id: string; users: UserRow | UserRow[] | null };
 
-  const peers: PeerEntry[] = ((rows as unknown as Row[] | null) ?? [])
+  const seen = new Set<string>();
+  const peers: PeerEntry[] = [
+    ...((rows as unknown as Row[] | null) ?? []),
+    ...(ownStudents as Row[]),
+  ]
     .map((r) => (Array.isArray(r.users) ? (r.users[0] ?? null) : r.users))
     .filter((u): u is UserRow => !!u && u.id !== callerUuid && u.role === "student" && !!u.clerk_id)
+    // a student can be in a class and privately tutored: once
+    .filter((u) => !seen.has(u.id) && !!seen.add(u.id))
     .map((u) => {
       const first = (u.first_name ?? "").trim() || u.email.split("@")[0];
       const last = (u.last_name ?? "").trim();

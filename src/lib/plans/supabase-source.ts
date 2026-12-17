@@ -2,11 +2,13 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { readAccount } from "@/lib/auth/account-read";
 import { createAdminClient } from "@/lib/supabase/server";
 import { GRANT_PLAN_IDS } from "./catalog";
 import { GRANT_SOURCES, type PlanDataSource, type PlanGrant } from "./plan-data";
 import { SAT_DATE_PATTERN } from "./purchase-access";
-import { TESTER_PLAN_IDS } from "./tester";
+import { cohortSatsOf } from "./cohort-sat";
+import { TESTER_PLAN_IDS, mayUseTesterSwitch } from "./tester";
 
 const PAGE = 1000;
 const GRANT_COLUMNS =
@@ -46,13 +48,30 @@ const idRow = z.object({ id: z.string() });
 const answerRow = z.object({ question_id: z.string() });
 const testerPlanRow = z.object({ plan_id: z.enum(TESTER_PLAN_IDS) });
 const satDateRow = z.object({ sat_test_date: z.string().regex(SAT_DATE_PATTERN).nullable() });
+const classOf = z.object({ tier: z.string().nullable(), sat_date: z.string().nullable() });
+/** A membership's class: PostgREST returns the joined row as an object, or as a one-row array. */
+const classRow = z.object({
+  cohort: z
+    .union([classOf, z.array(classOf)])
+    .nullable()
+    .transform((c) => (Array.isArray(c) ? (c[0] ?? null) : c)),
+});
+const seatRow = z.object({
+  id: z.string(),
+  stripe_checkout_session_id: z.string().nullable(),
+  program_id: z.string().nullable(),
+});
+/** A seat's statuses once paid (seat_reservations' check: started, paid, placed, cancelled). */
+const SEAT_PAID = ["paid", "placed"];
+/** The Cohort's classes in `cohorts.tier` (src/lib/scheduling/tiers.ts); "group" is the retired seminar. */
+const COHORT_TIER = "small_group";
 
 /**
  * Where answers are recorded: skill practice (catalog_practice_*), the earlier
  * node quizzes (quiz_attempts / question_responses) and the quiz runs
  * (quiz_runs / quiz_run_responses). Among runs only the Daily 10, practice
- * sets and Domain quizzes count: the free full-length test and the diagnostic
- * do not use up the 100 questions.
+ * sets and Domain quizzes count: the free full-length test, the diagnostic and
+ * the Daily Challenge do not use up the 100 questions.
  */
 export const COUNTED_RUN_KINDS = ["daily-ten", "practice-set", "domain-quiz"] as const;
 const ANSWER_TABLES: readonly {
@@ -184,58 +203,45 @@ export function supabasePlanDataSource(
     },
     async answeredQuestionCount(userId) {
       const questionIds = new Set<string>();
-      for (const table of ANSWER_TABLES) {
-        const parents = await readAll(
-          idRow,
-          (from, to) => {
-            const query = db.from(table.parent).select("id").eq("student_id", userId);
-            return (table.kinds ? query.in("kind", [...table.kinds]) : query)
-              .order("id", { ascending: true })
-              .range(from, to);
-          },
-          "Answered questions"
-        );
-        for (let i = 0; i < parents.length; i += 100) {
-          const ids = parents.slice(i, i + 100).map((row) => row.id);
-          const answers = await readAll(
-            answerRow,
-            (from, to) =>
-              db
-                .from(table.answers)
-                .select("question_id")
-                .in(table.key, ids)
+      // the three kinds of answer are read at the same time, and each one's answers in chunks at
+      // the same time (they were read one after another; speed pass, 2026-12-03)
+      const read = await Promise.all(
+        ANSWER_TABLES.map(async (table) => {
+          const parents = await readAll(
+            idRow,
+            (from, to) => {
+              const query = db.from(table.parent).select("id").eq("student_id", userId);
+              return (table.kinds ? query.in("kind", [...table.kinds]) : query)
                 .order("id", { ascending: true })
-                .range(from, to),
+                .range(from, to);
+            },
             "Answered questions"
           );
-          for (const answer of answers) questionIds.add(answer.question_id);
-        }
-      }
-      // The Daily Challenge keeps one answer per subject a day, with no parent row.
-      const challenge = await readAll(
-        answerRow,
-        (from, to) =>
-          db
-            .from("daily_challenge_answers")
-            .select("question_id")
-            .eq("student_id", userId)
-            .order("day", { ascending: true })
-            .range(from, to),
-        "Answered questions"
+          const parts: string[][] = [];
+          for (let i = 0; i < parents.length; i += 100)
+            parts.push(parents.slice(i, i + 100).map((row) => row.id));
+          return Promise.all(
+            parts.map((ids) =>
+              readAll(
+                answerRow,
+                (from, to) =>
+                  db
+                    .from(table.answers)
+                    .select("question_id")
+                    .in(table.key, ids)
+                    .order("id", { ascending: true })
+                    .range(from, to),
+                "Answered questions"
+              )
+            )
+          );
+        })
       );
-      for (const answer of challenge) questionIds.add(answer.question_id);
+      for (const answers of read.flat(2)) questionIds.add(answers.question_id);
+      // The Daily Challenge is not read here: it is free on every plan and never uses up Free's 100
+      // (founder, 2026-11-23; the welcome says "100 questions, 1 full-length exam and the daily
+      // challenge"). The walk of 2026-12-01 found its two answers taking the count from 100 to 98.
       return questionIds.size;
-    },
-    // A full-length test counts once it is finished (quiz_runs.completed_at).
-    async completedFullLengthTests(userId) {
-      const { count, error } = await db
-        .from("quiz_runs")
-        .select("id", { count: "exact", head: true })
-        .eq("student_id", userId)
-        .eq("kind", "full-test")
-        .not("completed_at", "is", null);
-      if (error) throw new Error("Full-length tests could not be counted");
-      return count ?? 0;
     },
     async satTestDate(userId) {
       const { data, error } = await db
@@ -246,13 +252,80 @@ export function supabasePlanDataSource(
       if (error) throw new Error("SAT date could not be loaded");
       return data ? satDateRow.parse(data).sat_test_date : null;
     },
+    async cohortSats(userId, sourceRefs) {
+      // each read is tried once more after a short wait (readAccount): a moment's failure would otherwise
+      // fail the whole plan read, and the page would show Free for that load
+      const me = await readAccount(() =>
+        db.from("users").select("id").eq("clerk_id", userId).maybeSingle()
+      );
+      // a grant's source_ref is its checkout session, or "reservation:<id>" for a seat paid another way
+      const sessions = sourceRefs.filter((r) => !r.startsWith("reservation:"));
+      const reservations = sourceRefs
+        .filter((r) => r.startsWith("reservation:"))
+        .map((r) => r.slice("reservation:".length));
+      const none = Promise.resolve([]);
+      const [classes, bySession, byReservation] = await Promise.all([
+        me
+          ? readAccount(() =>
+              db
+                .from("cohort_members")
+                .select("cohort:cohorts!cohort_members_cohort_id_fkey (tier, sat_date)")
+                .eq("user_id", idRow.parse(me).id)
+                .is("left_at", null)
+            )
+          : none,
+        sessions.length
+          ? readAccount(() =>
+              db
+                .from("seat_reservations")
+                .select("id, stripe_checkout_session_id, program_id")
+                .in("stripe_checkout_session_id", sessions)
+                .in("status", SEAT_PAID)
+            )
+          : none,
+        reservations.length
+          ? readAccount(() =>
+              db
+                .from("seat_reservations")
+                .select("id, stripe_checkout_session_id, program_id")
+                .in("id", reservations)
+                .in("status", SEAT_PAID)
+            )
+          : none,
+      ]);
+      // each seat under the reference its grant carries: the checkout session, else "reservation:<id>"
+      const seat =
+        (ref: (s: z.infer<typeof seatRow>) => string | null) => (s: z.infer<typeof seatRow>) => ({
+          ref: ref(s) ?? `reservation:${s.id}`,
+          programId: s.program_id,
+        });
+      return cohortSatsOf({
+        classSatDates: z
+          .array(classRow)
+          .parse(classes ?? [])
+          .filter((m) => m.cohort?.tier === COHORT_TIER)
+          .map((m) => m.cohort?.sat_date),
+        seats: [
+          ...z
+            .array(seatRow)
+            .parse(bySession ?? [])
+            .map(seat((s) => s.stripe_checkout_session_id)),
+          ...z
+            .array(seatRow)
+            .parse(byReservation ?? [])
+            .map(seat(() => null)),
+        ],
+      });
+    },
     async testerPlan(userId) {
-      const { data, error } = await db
-        .from("tester_plans")
-        .select("plan_id")
-        .eq("user_id", userId)
-        .maybeSingle();
+      const [{ data, error }, who] = await Promise.all([
+        db.from("tester_plans").select("plan_id").eq("user_id", userId).maybeSingle(),
+        db.from("users").select("role").eq("clerk_id", userId).maybeSingle(),
+      ]);
       if (error) throw new Error("Tester plan could not be loaded");
+      // a pick counts only for staff and stand-in accounts (tester.ts)
+      const role = (who.data as { role: string | null } | null)?.role ?? null;
+      if (!mayUseTesterSwitch(role, userId)) return null;
       return data ? testerPlanRow.parse(data).plan_id : null;
     },
     async saveTesterPlan(userId, planId) {

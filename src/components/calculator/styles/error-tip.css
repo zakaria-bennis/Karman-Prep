@@ -20,11 +20,24 @@
   width: 20px;
   height: 24px;
   padding: 0;
+  position: relative;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--kc-marker-radius);
   background: transparent;
   color: var(--kc-warning);
   cursor: pointer;
+}
+
+/* A finger's press area reaches past the small triangle, above and below (--kc-marker-hit). */
+.kc-cell-warning::after,
+.kc-row-warning::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--kc-marker-hit)) 0;
+}
+
+.kc-row-warning::after {
+  inset: calc(-1 * var(--kc-marker-hit));
 }
 
 /* The field beside a marker takes the rest of the cell and may shrink below its content. */
@@ -66,6 +79,7 @@
   font-family: var(--kc-font-ui);
   font-size: var(--kc-size-tooltip);
   line-height: var(--kc-line-tooltip);
+  text-wrap: balance; /* no last word alone on a line */
   text-align: center;
   overflow-wrap: anywhere;
   pointer-events: none;

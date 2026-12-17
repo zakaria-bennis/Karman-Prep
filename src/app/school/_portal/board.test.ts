@@ -1,0 +1,30 @@
+import { describe, expect, it } from "vitest";
+import type { RosterStudent } from "@/lib/school/roster";
+import { testBoard } from "./board";
+
+const student = (seatId: string, exams: RosterStudent["exams"]) =>
+  ({ seatId, name: seatId, exams }) as unknown as RosterStudent;
+
+describe("the test-day board", () => {
+  it("puts each student where they are on a test assigned at a time", () => {
+    const since = "2026-11-27T10:00:00Z";
+    const rows = testBoard(
+      [
+        student("a", [
+          { startedAt: "2026-11-28T09:00:00Z", completedAt: "2026-11-28T12:00:00Z", total: 1180 },
+        ]),
+        student("b", [{ startedAt: "2026-11-29T09:00:00Z", completedAt: null, total: null }]),
+        // an exam from before the assignment does not count
+        student("c", [
+          { startedAt: "2026-11-01T09:00:00Z", completedAt: "2026-11-01T12:00:00Z", total: 1000 },
+        ]),
+      ],
+      since
+    );
+    expect(rows.map((r) => [r.seatId, r.state, r.total])).toEqual([
+      ["a", "done", 1180],
+      ["b", "going", null],
+      ["c", "waiting", null],
+    ]);
+  });
+});

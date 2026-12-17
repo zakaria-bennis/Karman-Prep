@@ -1,60 +1,53 @@
 /*
  * Server only. What a student's plan opens in the quiz flows. Every rule comes from
- * `src/lib/plans` (pools, the Free plan's 100 questions and one full-length test); this file only
- * shapes its answers for the assembler.
+ * `src/lib/plans` (pools and the Free plan's 100 questions); this file only shapes its answers for
+ * the assembler. Exam limits are src/lib/exams/plan-exams.ts.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
-  canAccess,
   challengeSubjectsOpen,
   type ChallengeSubject,
   difficultyRangeFor,
   getPlan,
   getUsage,
-  PLAN_ENTITLEMENTS,
   questionsLeft,
   usesPracticeSet,
   type PlanAccess,
   type PlanUsage,
 } from "@/lib/plans";
-import { FREE_QUESTIONS_MESSAGE, PlanLimitError } from "./plan-limit";
+import { FREE_QUESTIONS_MESSAGE, HARDEST_MESSAGE, PlanLimitError } from "./plan-limit";
 
 export { PlanLimitError } from "./plan-limit";
 
 export type QuizAccess = {
-  /** Highest difficulty the plan opens (5 for core plans, 7 with the mastery pool). */
+  /** Highest difficulty the plan opens (6 for core plans, 7 with the mastery pool). */
   maxDifficulty: number;
   /** Questions left on a limited plan; null when there is no limit. */
   questionsLeft: number | null;
-  /** Whether the plan may start a full-length test it has not started before. */
-  canStartFullTest: boolean;
-  /** Core plans read only the Practice plan's fixed set of 5,000. */
+  /** Core plans read only the Practice plan's fixed set of 5,000 (levels 1 to 6). */
   practiceSet: boolean;
 };
 
 /** Pure: the quiz-flow view of a resolved plan and its usage (usage only matters with limits). */
 export function quizAccessFor(plan: PlanAccess, usage?: PlanUsage): QuizAccess {
-  const limited =
-    plan.entitlements.questionLimit !== null || plan.entitlements.fullLengthTestLimit !== null;
-  const used = usage ?? { questionsAnswered: 0, fullLengthTestsCompleted: 0 };
   return {
     maxDifficulty: difficultyRangeFor(plan).maximumDifficulty,
-    questionsLeft: questionsLeft(plan, used),
-    canStartFullTest: canAccess(plan, "full-length-test:new", limited ? usage : undefined),
+    questionsLeft: questionsLeft(plan, usage ?? { questionsAnswered: 0 }),
     practiceSet: usesPracticeSet(plan),
   };
 }
 
 /** A limited plan (Free) needs usage; unlimited plans skip the count queries. */
 export async function loadQuizAccess(clerkId: string): Promise<QuizAccess & { limited: boolean }> {
-  // A plan that cannot be read counts as Free (as the student portal does): limits still apply.
+  // A plan that cannot be read is an error to try again, never Free: read as Free, a paying student
+  // past 100 answers met the upgrade wall mid-quiz, and a run started then kept Free's limits for
+  // the day (reliability sweep, 2026-12-09). A plan read that finds no plan is Free (getPlan).
   const plan: PlanAccess = await getPlan(clerkId).catch((error: unknown) => {
     console.error("[quiz access] plan could not be read", error);
-    return { entitlements: PLAN_ENTITLEMENTS.free };
+    throw new Error("Plan could not be read");
   });
-  const limited =
-    plan.entitlements.questionLimit !== null || plan.entitlements.fullLengthTestLimit !== null;
+  const limited = plan.entitlements.questionLimit !== null;
   const usage = limited ? await getUsage(clerkId) : undefined;
   return { ...quizAccessFor(plan, usage), limited };
 }
@@ -68,6 +61,20 @@ export async function assertQuestionsLeft(clerkId: string): Promise<QuizAccess> 
   const access = await loadQuizAccess(clerkId);
   if (access.questionsLeft === 0) throw new PlanLimitError(FREE_QUESTIONS_MESSAGE);
   return access;
+}
+
+/**
+ * Call when a practice read for a core plan (Free, Practice, a school seat) came back empty. When Pro's
+ * wider pool has questions there (`proHas`, read only then), throws the Pro lock (HARDEST_MESSAGE), so
+ * the student sees the upgrade sheet rather than an empty or broken set. Otherwise returns, and the
+ * caller says there are not enough questions, as it would on any plan.
+ */
+export async function assertNotProOnly(
+  access: Pick<QuizAccess, "practiceSet">,
+  proHas: () => Promise<boolean>
+): Promise<void> {
+  if (access.practiceSet && (await proHas().catch(() => false)))
+    throw new PlanLimitError(HARDEST_MESSAGE);
 }
 
 /**

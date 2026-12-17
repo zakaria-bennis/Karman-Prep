@@ -1,0 +1,142 @@
+// @vitest-environment jsdom
+// Data audit, 2026-12-04: a real account's exam may keep only its total (an older diagnostic). The
+// score must then show the total alone: no section choice (not even an empty group) and no section
+// numbers read aloud, since those would come from a made-up split. Invented scores only.
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import type { Student } from "./progressData";
+
+const m = vi.hoisted(() => ({ student: null as unknown, portal: null as unknown }));
+vi.mock("server-only", () => ({}));
+vi.mock("./portalData", () => ({
+  useStudent: () => m.student,
+  usePortalData: () => m.portal,
+  // today from midnight, as the portal gives it (the page's own day)
+  useToday: () => new Date(new Date().setHours(0, 0, 0, 0)),
+}));
+vi.mock("./ProgressGraph", async (actual) => ({
+  ...(await actual<typeof import("./ProgressGraph")>()),
+  Spans: () => null,
+  // the graph's spoken text for each day, as a list to read
+  Graph: ({ points, say }: { points: unknown[]; say: (i: number) => string }) => (
+    <ol data-testid="spoken">
+      {points.map((_, i) => (
+        <li key={i}>{say(i)}</li>
+      ))}
+    </ol>
+  ),
+}));
+vi.mock("./useDailyTen", () => ({ useDailyTen: () => ({ layer: null, start: vi.fn() }) }));
+vi.mock("./upgradeStore", () => ({ askUpgrade: vi.fn() }));
+
+import ProgressScore from "./ProgressScore";
+
+/** A real student (one with a log) with these exams, 20 days in. */
+const real = (exams: Student["exams"]): Student => ({
+  label: "real",
+  days: 20,
+  exams,
+  now: 0,
+  testIn: null,
+  log: Array.from({ length: 21 }, (_, day) => ({
+    day,
+    questions: 0,
+    correct: 0,
+    minutes: 0,
+    daily10: false,
+    exam: 0,
+  })) as unknown as Student["log"],
+});
+
+const show = (student: Student) => {
+  m.student = student;
+  return render(
+    <ProgressScore
+      student={"weeks3" as never}
+      answered={150}
+      free={false}
+      wanted={null}
+      onSpan={vi.fn()}
+    />
+  );
+};
+
+afterEach(() => {
+  cleanup();
+  m.portal = null;
+});
+
+describe("the predicted score on a real account", () => {
+  it("an exam with only a total: no section numbers read aloud, no section choice", () => {
+    show(
+      real([
+        { day: 0, score: 1100 },
+        { day: 10, score: 1200, rw: 610, math: 590 },
+      ])
+    );
+    const spoken = screen.getByTestId("spoken").textContent ?? "";
+    expect(spoken).toContain("1200.");
+    expect(spoken).not.toMatch(/Reading and Writing|Math/);
+    expect(screen.queryByRole("group", { name: "Score shown on the graph" })).toBeNull();
+  });
+
+  it("every exam with both sections: the sections are read aloud and can be chosen", () => {
+    show(
+      real([
+        { day: 0, score: 1100, rw: 560, math: 540 },
+        { day: 10, score: 1200, rw: 610, math: 590 },
+      ])
+    );
+    expect(screen.getByTestId("spoken").textContent).toContain(
+      "1200. Reading and Writing 610, Math 590."
+    );
+    expect(screen.getByRole("group", { name: "Score shown on the graph" })).toBeTruthy();
+  });
+
+  it("one exam, with only a total: the waiting screen, no score", () => {
+    show(real([{ day: 4, score: 1150 }]));
+    expect(
+      screen.getByRole("heading", { name: "Take 2 full-length exams to see your predicted score" })
+    ).toBeTruthy();
+    expect(screen.queryByTestId("spoken")).toBeNull();
+  });
+});
+
+describe("the days to the SAT", () => {
+  const two = real([
+    { day: 0, score: 1100 },
+    { day: 10, score: 1200 },
+  ]);
+  const badge = () => screen.queryByText(/to your SAT|Your SAT is today/)?.closest("p") ?? null;
+
+  it("counts the days while the SAT is ahead, and says so on the day", () => {
+    show({ ...two, testIn: 1 });
+    expect(badge()?.textContent).toContain("1 day to your SAT");
+    cleanup();
+    show({ ...two, testIn: 0 });
+    expect(badge()?.textContent).toContain("Your SAT is today");
+  });
+
+  it("takes the server's count for a real student, never recounting on the browser's clock", () => {
+    // the server counted 0 (its Central day is the SAT day), whatever this browser's day is
+    m.portal = { testDate: "2027-03-06" };
+    show({ ...two, testIn: 0 });
+    expect(badge()?.textContent).toContain("Your SAT is today");
+    expect(badge()?.textContent).toContain("March 6");
+    cleanup();
+    show({ ...two, testIn: 88 });
+    expect(badge()?.textContent).toContain("88 days to your SAT");
+    m.portal = null;
+  });
+
+  it("shows nothing once the SAT is behind them, never a negative count", () => {
+    show({ ...two, testIn: -1 });
+    expect(badge()).toBeNull();
+    expect(document.body.textContent).not.toMatch(/-\d+ days?/);
+    cleanup();
+    // a real student's saved date that has passed
+    m.portal = { testDate: "2026-12-05" };
+    show({ ...two, testIn: -3 });
+    expect(badge()).toBeNull();
+  });
+});

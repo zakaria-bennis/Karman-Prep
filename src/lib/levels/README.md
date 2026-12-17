@@ -35,7 +35,7 @@ levels, and anyone who writes answers.
   right without a hint. Any miss or hint ends that skill's run. This is how one quiz can raise
   several skills at once.
 - **Full-length tests and the diagnostic:** they measure; they never move levels. They mark a
-  skill as tried (New) and as practised, so it does not decay.
+  skill as tried (New) and as practiced, so it does not decay.
 
 ## One model with points and mastery
 

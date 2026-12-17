@@ -4,7 +4,7 @@
 // an arrow for about 2 s, and follows the theme; on touch screens its target is 44 px.
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { TWO_TABLE_ROWS } from "./fixture/harness/transfer-questions";
-import { applySkin, box, frame, hex, settled, statusRegion } from "./transfer-helpers";
+import { applySkin, box, frame, settled, statusRegion } from "./transfer-helpers";
 
 const URL = "/?flow=daily&questions=transfer-two-tables";
 const NAMES = [
@@ -55,7 +55,7 @@ async function coversNoText(button: Locator) {
   expect(hits).toEqual([]);
 }
 
-test("TR-91 to TR-93 every Math table has its own visible table button in its top-right corner, covering no data", async ({
+test("TR-91 to TR-93 every Math table has its own table button in its top-right corner, shown while the pointer is over that table, covering no data", async ({
   page,
 }, info) => {
   test.skip(info.project.name !== "calculator-chrome", "fixed desktop viewport");
@@ -64,6 +64,11 @@ test("TR-91 to TR-93 every Math table has its own visible table button in its to
   await expect(page.locator('[data-transfer-control][data-kind="table"]')).toHaveCount(4);
   for (const name of NAMES.slice(0, 2)) {
     const button = tableButton(page, name);
+    const anchorOf = button.locator("xpath=..");
+    await page.mouse.move(5, 790);
+    await expect.poll(() => anchorOf.evaluate((el) => getComputedStyle(el).opacity)).toBe("0");
+    await button.locator("xpath=ancestor::figure[1]").hover({ position: { x: 20, y: 20 } });
+    await expect.poll(() => anchorOf.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
     const b = await box(button);
     const f = await box(button.locator("xpath=ancestor::figure[1]"));
     expect(b.width).toBe(26);
@@ -153,37 +158,22 @@ test("TR-95 on a phone the buttons show with no hover, a tap transfers at once a
   await expect(frame(page)).toHaveAttribute("data-mode", "fullscreen");
 });
 
-test("TR-97, TR-53 the button takes the calculator tokens in light and dark themes, with a 4.5:1 glyph", async ({
+test("TR-97, TR-53 the button draws in the page's own ink on no fill, in light and dark themes", async ({
   page,
 }, info) => {
   test.skip(info.project.name !== "calculator-chrome", "fixed desktop viewport");
   await page.setViewportSize({ width: 1280, height: 800 });
   await openTwoTables(page);
   const button = tableButton(page, NAMES[0]);
-  const lum = (h: string) => {
-    const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
-    const l = c.map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-    return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2];
-  };
-  const ratio = (a: string, b: string) => {
-    const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m);
-    return (x + 0.05) / (y + 0.05);
-  };
   for (const theme of ["ivory", "observatory"]) {
     await applySkin(page, theme);
-    const c = await button.evaluate((el) => {
-      const s = getComputedStyle(el);
-      const root = getComputedStyle(document.documentElement);
-      return {
-        color: s.color,
-        background: s.backgroundColor,
-        chrome: root.getPropertyValue("--kcc-chrome").trim(),
-        secondary: root.getPropertyValue("--kcc-text-secondary").trim(),
-      };
-    });
-    expect(hex(c.background), theme).toBe(c.chrome);
-    expect(hex(c.color), theme).toBe(c.secondary);
-    expect(ratio(hex(c.color), hex(c.background)), theme).toBeGreaterThanOrEqual(4.5);
+    const c = await button.evaluate((el) => ({
+      color: getComputedStyle(el).color,
+      ink: getComputedStyle(el.closest("figure") ?? el).color,
+      background: getComputedStyle(el).backgroundColor,
+    }));
+    expect(c.color, theme).toBe(c.ink);
+    expect(c.background, theme).toBe("rgba(0, 0, 0, 0)");
   }
 });
 

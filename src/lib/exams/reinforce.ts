@@ -6,7 +6,7 @@
  */
 import { mle } from "@/lib/sat-engine/irt";
 import { paramsOf } from "@/lib/sat-engine/params";
-import { rawScale } from "@/lib/sat-engine/scale";
+import { clampScale, rawScale } from "@/lib/sat-engine/scale";
 import { skill72 } from "@/lib/skills/ids72";
 import type { ExamSection } from "./plan";
 
@@ -28,6 +28,8 @@ export type ReinforceSkill = {
   total: number;
 };
 
+const SECTION_MAX = 800;
+
 /** How many scale points each scored miss cost, in answer order (0 for right answers and trial questions). */
 export function missCosts(answers: readonly ScoredAnswer[]): number[] {
   const costs = answers.map(() => 0);
@@ -38,13 +40,20 @@ export function missCosts(answers: readonly ScoredAnswer[]): number[] {
       item: paramsOf(answers[i].item),
       correct: answers[i].correct,
     }));
-    const base = rawScale(section, mle(responses).theta);
+    const base = clampScale(rawScale(section, mle(responses).theta));
     indexes.forEach((answerIndex, k) => {
       if (answers[answerIndex].correct) return;
       const flipped = responses.map((r, j) => (j === k ? { ...r, correct: true } : r));
-      const gain = Math.min(800, rawScale(section, mle(flipped).theta)) - Math.min(800, base);
+      const gain = clampScale(rawScale(section, mle(flipped).theta)) - base;
       costs[answerIndex] = Math.max(0, gain);
     });
+    // Near the bottom of the scale one answer can swing the estimate by a hundred points or more, and
+    // the misses then "cost" far more than the section has left to give (walk, 2026-12-01: two misses
+    // read as 429 points on a 200). The misses of a section never cost more than its gap to 800: when
+    // they would, each keeps its share of that gap.
+    const total = indexes.reduce((sum, i) => sum + costs[i], 0);
+    const room = SECTION_MAX - base;
+    if (total > room) for (const i of indexes) costs[i] *= room / total;
   }
   return costs;
 }

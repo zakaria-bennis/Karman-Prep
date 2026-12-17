@@ -76,7 +76,7 @@ export function useShellState({
     activePenId: null,
     screenReaderTouch: false,
   });
-  routing.current = { ...routing.current, pencilOn };
+  routing.current = { ...routing.current, pencilOn, highlighting: highlighterOn && !pencilOn };
   const highlightSerial = useRef(0);
 
   useEffect(() => dispatch({ load: loadWorkspaces(attemptKey), key: attemptKey }), [attemptKey]);
@@ -107,6 +107,7 @@ export function useShellState({
       routing,
       ink: ws?.ink ?? { strokes: [] },
       apply: (op) => q && dispatch({ questionId: q.id, action: { type: "inkOp", op } }),
+      undo: () => q && dispatch({ questionId: q.id, action: { type: "undo" } }),
       offerPick: setPickOffer,
       allowPick: !locked && q?.answer_format === "multiple_choice",
       setDrawing: (d) => {

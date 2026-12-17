@@ -1,0 +1,351 @@
+"use client";
+
+// The tutor portal (/tutor): the student portal's world and menu (its glass, rail, phone bar, lens
+// and springs, from ../../dashboard/student/_portal), with the tutor's own pages.
+//   ?page=today|students|schedule|chat|pay|code|account   a page
+//   ?student=<clerk id>                                    one student's page
+//   ?session=<booking id>                                  a Private session in session mode
+//   ?class=<cohort id>                                     a class's page
+//   ?page=chat&with=<clerk id>                             Chat, open on that student's chat
+// A Karman tutor's menu: Today, Students, Schedule, Chat, Pay. An affiliate tutor's: Students, Code.
+import { useHoverRail } from "@/components/portal-kit/useHoverRail";
+import { animate, motion, useMotionValue, useTransform } from "framer-motion";
+import { useRouter, useSearchParams } from "next/navigation";
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
+import "@/components/portal/portal.css";
+import "@/components/portal/portal-lit.css";
+import PortalFlight from "@/components/portal/PortalFlight";
+import { portalFontVars } from "@/components/portal/fonts";
+import styles from "@/app/dashboard/student/_portal/shell.module.css";
+import { AccountMenu } from "@/app/dashboard/student/_portal/More";
+import { useKeptMode, useRailNow } from "@/app/dashboard/student/_portal/useShellEffects";
+import { KeptModeScript } from "@/components/portal-kit/KeptModeScript";
+import { useBarWidth } from "@/app/dashboard/student/_portal/useBar";
+import { cellCss, formsFor, lensAt, type NavForm } from "@/components/portal-kit/navForms";
+import { POP, SLIDE, STILL, OPEN } from "@/app/dashboard/student/_portal/shellMotion";
+import { kitRoot } from "@/components/portal-kit/kit";
+import { useStill } from "@/lib/painting/useStill";
+import type { TutorData } from "@/lib/tutor-portal/types";
+import { Mark, type TutorPage } from "./marks";
+import type { Where } from "./go";
+import { TutorProvider } from "./tutorData";
+import Today from "./Today";
+import Students from "./Students";
+import StudentPage from "./StudentPage";
+import SessionMode from "./SessionMode";
+import ClassPage from "./ClassPage";
+import Schedule from "./Schedule";
+import Pay from "./Pay";
+import Code from "./Code";
+import Account from "./Account";
+import TutorChat from "./TutorChat";
+import t from "./tutor.module.css";
+
+const LABEL: Record<TutorPage, string> = {
+  today: "Today",
+  students: "Students",
+  schedule: "Schedule",
+  chat: "Chat",
+  pay: "Pay",
+  code: "Code",
+  account: "Account",
+};
+
+/** The menus: the desktop's rail and the phone's bar. On a phone the profile picture is last. */
+const MENUS = {
+  staff: {
+    rail: ["today", "students", "schedule", "chat", "pay"],
+    bar: ["today", "students", "schedule", "chat", "account"],
+    home: "today",
+  },
+  affiliate: {
+    rail: ["students", "code"],
+    bar: ["students", "code", "account"],
+    home: "students",
+  },
+} as const satisfies Record<
+  string,
+  { rail: readonly TutorPage[]; bar: readonly TutorPage[]; home: TutorPage }
+>;
+
+function Initial({ name }: { name: string }) {
+  return (
+    <svg viewBox="0 0 34 34" width="34" height="34" aria-hidden="true">
+      <rect width="34" height="34" fill="#4a5a92" />
+      <text
+        x="17"
+        y="22.500"
+        textAnchor="middle"
+        fontSize="15"
+        fontWeight="700"
+        fill="#fffdf8"
+        fontFamily="inherit"
+      >
+        {name.slice(0, 1).toUpperCase()}
+      </text>
+    </svg>
+  );
+}
+
+function Shell({ data }: { data: TutorData }) {
+  const q = useSearchParams();
+  const router = useRouter();
+  const still = useStill();
+  const menu = MENUS[data.kind];
+  // null until the screen is known: both menus are drawn meanwhile and CSS shows one (navForms.ts)
+  const railNow = useRailNow();
+  const rail = railNow === true;
+  // light or dark: the one choice this browser keeps for every screen, dark when none (founder,
+  // 2026-11-18); a picture's ?night= look wins and is not kept
+  const night = q.get("night");
+  const look = night === null ? null : night === "0" ? "light" : "dark";
+  const [dark, setDark] = useKeptMode(look);
+  const [account, setAccount] = useState(false);
+  /* the desktop rail: closed to its icons, open over the page on hover (useHoverRail.ts) */
+  const hoverRail = useHoverRail(rail, account);
+
+  const asked = q.get("page") as TutorPage | null;
+  const all: readonly TutorPage[] = [...menu.rail, ...menu.bar];
+  const page: TutorPage = asked && all.includes(asked) ? asked : menu.home;
+  const student = q.get("student");
+  const session = q.get("session");
+  const klass = q.get("class");
+
+  /** Every move is a new address, so Back in the browser steps back through the portal. */
+  const go = useCallback(
+    (to: Where) => {
+      const next = new URLSearchParams();
+      if (to.page && to.page !== menu.home) next.set("page", to.page);
+      if (to.student) next.set("student", to.student);
+      if (to.session) next.set("session", to.session);
+      if (to.note) next.set("note", "1");
+      if (to.class) next.set("class", to.class);
+      if (to.chatWith) next.set("with", to.chatWith);
+      if (q.get("night") === "0") next.set("night", "0");
+      const s = next.toString();
+      router.push(s ? `/tutor?${s}` : "/tutor", { scroll: false });
+      window.scrollTo({ top: 0 });
+    },
+    [router, q, menu.home]
+  );
+
+  const lit: TutorPage = student || klass ? "students" : page;
+  /** One form of the menu: its items, and the lit one's place in them. A page the phone's bar has no
+   *  picture for (Pay) lights the profile picture it is reached from. */
+  const formOf = (form: NavForm) => {
+    const items: readonly TutorPage[] = form === "rail" ? menu.rail : menu.bar;
+    const found = items.indexOf(lit);
+    return { items, at: found >= 0 ? found : items.indexOf("account") };
+  };
+  // the form the scripts drive: the rail, also while the screen is not known
+  const { items, at } = formOf(railNow === false ? "bar" : "rail");
+
+  /* the lens: the lit glass under the current item, moved by a spring */
+  const list = useRef<HTMLUListElement>(null);
+  const barList = useRef<HTMLUListElement>(null);
+  const x = useMotionValue(0);
+  const y = useMotionValue(0);
+  const w = useMotionValue(64);
+  const left = useTransform([x, w], ([c, width]: number[]) => c - width / 2);
+  const placed = useRef(false);
+  const barW = useBarWidth(barList, railNow !== false);
+  const count = items.length;
+  const send = useCallback(
+    (i: number) => {
+      const slot = barW / count;
+      const to = rail
+        ? (() => {
+            const li = list.current?.querySelectorAll<HTMLLIElement>("li[data-item]")[i];
+            return { x: 0, y: li?.offsetTop ?? 0, w: li?.offsetWidth ?? 64 };
+          })()
+        : { x: slot * i + slot / 2, y: 0, w: slot };
+      const how = still || !placed.current ? STILL : SLIDE;
+      animate(x, to.x, how);
+      animate(y, to.y, how);
+      animate(w, to.w, how);
+      placed.current = true;
+    },
+    [barW, count, rail, still, x, y, w]
+  );
+  useLayoutEffect(() => {
+    if (at >= 0 && railNow !== null) send(at); // never slid from the rail's place to the bar's
+  }, [at, send, railNow]);
+  useEffect(() => {
+    placed.current = false;
+  }, [rail]);
+
+  useEffect(() => {
+    if (!account) return;
+    const key = (e: KeyboardEvent) => e.key === "Escape" && setAccount(false);
+    const away = (e: PointerEvent) =>
+      !(e.target as Element).closest("[data-account]") && setAccount(false);
+    window.addEventListener("keydown", key);
+    window.addEventListener("pointerdown", away);
+    return () => {
+      window.removeEventListener("keydown", key);
+      window.removeEventListener("pointerdown", away);
+    };
+  }, [account]);
+
+  const [world] = useState(() => ({}));
+  const chooseDark = setDark;
+
+  const body =
+    session && student ? (
+      <SessionMode
+        clerkId={student}
+        bookingId={session}
+        openNote={q.get("note") === "1"}
+        onGo={go}
+      />
+    ) : student ? (
+      <StudentPage clerkId={student} onGo={go} />
+    ) : klass ? (
+      <ClassPage cohortId={klass} onGo={go} />
+    ) : page === "today" ? (
+      <Today onGo={go} />
+    ) : page === "students" ? (
+      <Students onGo={go} />
+    ) : page === "schedule" ? (
+      <Schedule onGo={go} />
+    ) : page === "chat" ? (
+      <TutorChat rail={rail} with={q.get("with")} />
+    ) : page === "pay" ? (
+      <Pay />
+    ) : page === "code" ? (
+      <Code />
+    ) : (
+      <Account dark={dark} onDark={chooseDark} onGo={go} />
+    );
+
+  return (
+    <div
+      className={`kp-shell ${portalFontVars} ${styles.shell} ${t.tutor}`}
+      data-mode={dark ? "dark" : "light"}
+      suppressHydrationWarning
+    >
+      <KeptModeScript look={look} />
+      <PortalFlight world={world} />
+      <motion.nav
+        className={styles.nav}
+        aria-label="Tutor portal"
+        {...hoverRail.navProps}
+        transition={still ? STILL : OPEN}
+      >
+        {formsFor(railNow).map((form) => {
+          const onBar = form === "bar";
+          const { items, at } = formOf(form);
+          const n = items.length;
+          // the bar's lens is placed by CSS until the bar has measured itself
+          const early = onBar ? !(railNow === false && barW > 0) : railNow === null;
+          return (
+            <ul
+              key={form}
+              ref={onBar ? barList : list}
+              className={styles.items}
+              data-form={form}
+              data-placed={(onBar && railNow === false) || undefined}
+            >
+              <motion.li
+                className={styles.lens}
+                data-off={at < 0 || undefined}
+                style={lensAt(form, at, n, early, { y, left, w })}
+                aria-hidden="true"
+              />
+              {items.map((item, i) => (
+                <motion.li
+                  key={`${form} ${item}`}
+                  data-item
+                  initial={false}
+                  animate={onBar ? cellCss(i, n) : undefined}
+                  transition={STILL}
+                >
+                  <motion.button
+                    type="button"
+                    className={styles.item}
+                    aria-current={i === at ? "page" : undefined}
+                    aria-label={LABEL[item]}
+                    whileTap={{ scale: still ? 1 : 0.9 }}
+                    transition={POP}
+                    onClick={() => {
+                      go({ page: item });
+                    }}
+                  >
+                    <motion.span
+                      className={styles.art}
+                      animate={{ scale: i === at ? 1.12 : 1 }}
+                      transition={still ? STILL : POP}
+                    >
+                      {item === "account" ? (
+                        <span className={styles.mine}>
+                          <Initial name={data.first} />
+                        </span>
+                      ) : (
+                        <Mark name={item} />
+                      )}
+                    </motion.span>
+                    <span className={styles.word} data-word>
+                      {item === "account" ? "You" : LABEL[item]}
+                    </span>
+                  </motion.button>
+                </motion.li>
+              ))}
+            </ul>
+          );
+        })}
+        <button
+          type="button"
+          className={styles.who}
+          data-account
+          aria-label={`${data.name}, account`}
+          aria-haspopup="menu"
+          aria-expanded={account}
+          onClick={() => setAccount(!account)}
+        >
+          <span className={styles.face} aria-hidden="true">
+            <b>
+              <Initial name={data.first} />
+            </b>
+          </span>
+          <span className={styles.word}>
+            {data.name}
+            <small>{data.kind === "staff" ? "Karman tutor" : "Tutor plan"}</small>
+          </span>
+        </button>
+      </motion.nav>
+
+      <AccountMenu
+        open={account && rail}
+        still={still}
+        dark={dark}
+        onDark={chooseDark}
+        onSettings={() => (go({ page: "account" }), setAccount(false))}
+        onClose={() => setAccount(false)}
+      />
+
+      <main className={styles.main} style={{ "--text-k": 1 } as CSSProperties}>
+        {/* the shared kit's tokens (levels, tones) for every page but Chat, which is the student's own */}
+        {!student && !klass && page === "chat" ? body : <div className={kitRoot}>{body}</div>}
+      </main>
+    </div>
+  );
+}
+
+/** The tutor portal, given everything the server read for the signed-in tutor. */
+export default function TutorPortal({ data }: { data: TutorData }) {
+  return (
+    <TutorProvider data={data}>
+      <Suspense>
+        <Shell data={data} />
+      </Suspense>
+    </TutorProvider>
+  );
+}

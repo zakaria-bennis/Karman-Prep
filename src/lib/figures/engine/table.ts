@@ -49,9 +49,9 @@ export function tightenUnits(text: string): string {
     .replace(/(\d)\s+(%|¢)(?=$|[\s),.])/g, "$1$2");
 }
 
-/** Numbers: counts, money, percents and ranges like 1980-81. */
+/** Numbers: counts, money, percents, degrees ("25°F", "90°") and ranges like 1980-81. */
 export function isNumericCell(text: string) {
-  return /^[-−+$€£(]?\d[\d,.\s ]*(%|\))?([-–]\d[\d,.]*)?$/.test(text.trim());
+  return /^[-−+$€£(]?\d[\d,.\s ]*(%|\)|°[FCK]?)?([-–]\d[\d,.]*)?$/.test(text.trim());
 }
 
 const MARKUP = /[\\<[_]/;

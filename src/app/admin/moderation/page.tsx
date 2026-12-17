@@ -26,6 +26,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { listPaused } from "@/lib/chat/standing";
 import ModerationQueueClient from "./ModerationQueueClient";
 import PausedStudents from "./PausedStudents";
+import { adminPage } from "@/lib/admin/portal/guard";
 
 export const metadata: Metadata = { title: "Moderation queue" };
 
@@ -161,6 +162,7 @@ async function fetchQueueForTab(tab: "pending" | "history", q?: string): Promise
 }
 
 export default async function ModerationQueuePage({ searchParams }: PageProps) {
+  await adminPage();
   const params = await searchParams;
   const tab: "pending" | "history" = params.tab === "history" ? "history" : "pending";
   const q = params.q?.trim() || undefined;

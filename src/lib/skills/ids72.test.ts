@@ -14,7 +14,7 @@ describe("the 72 skill IDs", () => {
     expect(SKILLS72).toHaveLength(72);
     expect(new Set(SKILLS72.map((s) => s.id)).size).toBe(72);
     for (const s of SKILLS72) expect(s.id).toMatch(/^(rw|m)-[a-z0-9]+(-[a-z0-9]+)*$/);
-    expect(skill72("m-circles")?.name).toBe("Circles");
+    expect(skill72("m-circles")?.name).toBe("Circle theorems");
     expect(isSkill72Id("m-nope")).toBe(false);
   });
 });

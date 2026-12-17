@@ -11,6 +11,7 @@ import { TIER_LABELS, getNodes } from "@/data/curriculum";
 import { fetchQuestionsForNode } from "@/lib/supabase/queries/quiz";
 import { fetchNodeContent } from "@/lib/supabase/queries/content";
 import NodeTabs from "@/components/admin/NodeTabs";
+import { adminPage } from "@/lib/admin/portal/guard";
 
 export const metadata: Metadata = { title: "Edit Node — Karman Admin" };
 
@@ -20,6 +21,7 @@ interface Params {
 }
 
 export default async function NodeEditorPage({ params, searchParams }: Params) {
+  await adminPage();
   const { nodeId } = await params;
   const { tab } = await searchParams;
 

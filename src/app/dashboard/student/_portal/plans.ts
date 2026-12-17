@@ -64,3 +64,25 @@ export const PLANS = {
   }
 >;
 export type Plan = keyof typeof PLANS;
+
+/** A menu: the phone's five, the desktop's rail, and where the student lands. */
+export interface Menu {
+  bar: readonly StickerName[];
+  rail: readonly StickerName[];
+  home: StickerName;
+}
+
+/** A Practice student seated in a school class: the Practice menu with Homework, so the work their
+ *  teachers assign has a tab. On a phone Homework takes Rewards' place on the right and Rewards goes
+ *  under More; the Library stays the middle of the five, with Progress and the Mistake Log at its
+ *  left. On the desktop Homework comes first, as on the taught plans. */
+export const SCHOOL_MENU: Menu = {
+  bar: ["progress", "mistakes", "library", "homework", "more"],
+  rail: ["homework", "library", "progress", "mistakes", "rewards"],
+  home: "library",
+};
+
+/** The menu a student sees: their plan's, or the school one for a Practice student in a class. A
+ *  Practice student with no school keeps the Practice menu. */
+export const menuOf = (plan: Plan, school = false): Menu =>
+  plan === "practice" && school ? SCHOOL_MENU : PLANS[plan];

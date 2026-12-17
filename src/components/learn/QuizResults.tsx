@@ -171,14 +171,14 @@ export default function QuizResults({
           {onGoToNext && (
             <button
               onClick={onGoToNext}
-              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-info px-8 py-4 text-sm font-bold text-ivory transition-colors hover:bg-info-bright sm:flex-none"
+              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-info px-8 py-4 text-sm font-bold text-ivory transition-colors hover:bg-info-bright active:bg-info-bright sm:flex-none"
             >
               Go to Next Node <ArrowRight className="h-4 w-4" />
             </button>
           )}
           <button
             onClick={onRetake}
-            className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-bronze px-8 py-4 text-sm font-semibold text-ivory/90 transition-colors hover:bg-surface-raised sm:flex-none"
+            className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-bronze px-8 py-4 text-sm font-semibold text-ivory/90 transition-colors hover:bg-surface-raised active:bg-surface-raised sm:flex-none"
           >
             <RotateCcw className="h-4 w-4" /> Retake Quiz
           </button>

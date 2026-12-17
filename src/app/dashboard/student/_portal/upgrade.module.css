@@ -28,7 +28,7 @@
   --p2: #38a47b;
   position: relative;
   width: min(660px, 100%);
-  max-height: calc(100dvh - 32px);
+  max-height: calc(var(--win-h, 100dvh) - 32px);
   overflow: auto;
   overscroll-behavior: contain;
   padding: 28px 24px 24px;
@@ -95,13 +95,6 @@
 
 .sheet .close:active {
   transform: scale(0.92);
-}
-
-.sheet .close:focus-visible,
-.buy:focus-visible,
-.sheet .term button:focus-visible {
-  outline: 3px solid var(--p2);
-  outline-offset: 3px;
 }
 
 /* monthly or three months: the portal's own tray with one sliding pill (settingsControls Seg) */
@@ -219,7 +212,7 @@
   color: var(--on-go);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .buy:hover:not([data-lead]) {
     background: var(--go);
     color: var(--on-go);
@@ -238,34 +231,6 @@
   cursor: progress;
 }
 
-.orbs {
-  display: inline-flex;
-  gap: 6px;
-}
-
-.orbs i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: currentColor;
-  animation: orb 0.9s ease-in-out infinite;
-}
-
-.orbs i:nth-child(2) {
-  animation-delay: 0.12s;
-}
-
-.orbs i:nth-child(3) {
-  animation-delay: 0.24s;
-}
-
-@keyframes orb {
-  50% {
-    transform: translateY(-4px);
-    opacity: 0.55;
-  }
-}
-
 /* a phone: the sheet rises from the bottom edge, as wide as the screen, clear of the home line */
 @media (max-width: 640px) {
   .veil {
@@ -276,7 +241,7 @@
   .sheet,
   .sheet[data-one] {
     width: 100%;
-    max-height: 92dvh;
+    max-height: calc(0.92 * var(--win-h, 100dvh));
     padding: 24px 16px calc(18px + env(safe-area-inset-bottom));
     border-radius: 24px 24px 0 0;
   }
@@ -295,10 +260,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .orbs i {
-    animation: none;
-  }
-
   .buy,
   .sheet .close {
     transition: none;

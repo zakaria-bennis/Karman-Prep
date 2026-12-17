@@ -54,7 +54,7 @@
   appearance: none;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: background-color 260ms ease;
+  transition: background-color 130ms ease;
 }
 .switch::after {
   content: "";
@@ -67,8 +67,8 @@
   background: #fff;
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
   transition:
-    transform 460ms cubic-bezier(0.3, 1.9, 0.45, 1),
-    width 180ms ease;
+    transform 230ms cubic-bezier(0.3, 1.9, 0.45, 1),
+    width 90ms ease;
 }
 .switch:active::after {
   width: 28px;
@@ -108,9 +108,9 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: background-color 160ms ease;
+  transition: background-color 80ms ease;
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .item:hover {
     background: color-mix(in srgb, var(--quiz-text) 8%, transparent);
   }
@@ -212,25 +212,39 @@
   line-height: 1;
   transition:
     transform 520ms cubic-bezier(0.3, 1.6, 0.5, 1),
-    opacity 300ms ease;
+    opacity 150ms ease;
 }
 .marks i:nth-child(1),
 .marks i:nth-child(3) {
   opacity: 0;
 }
-.item:hover .marks i:nth-child(1),
 .item:focus-visible .marks i:nth-child(1) {
   opacity: 0.75;
   transform: translate(-8px, 1px) rotate(-380deg) scale(0.8);
 }
-.item:hover .marks i:nth-child(2),
+@media (hover: hover) and (pointer: fine) {
+  .item:hover .marks i:nth-child(1) {
+    opacity: 0.75;
+    transform: translate(-8px, 1px) rotate(-380deg) scale(0.8);
+  }
+}
 .item:focus-visible .marks i:nth-child(2) {
   transform: translateY(-2px) rotate(360deg);
 }
-.item:hover .marks i:nth-child(3),
+@media (hover: hover) and (pointer: fine) {
+  .item:hover .marks i:nth-child(2) {
+    transform: translateY(-2px) rotate(360deg);
+  }
+}
 .item:focus-visible .marks i:nth-child(3) {
   opacity: 0.75;
   transform: translate(8px, 1px) rotate(380deg) scale(0.8);
+}
+@media (hover: hover) and (pointer: fine) {
+  .item:hover .marks i:nth-child(3) {
+    opacity: 0.75;
+    transform: translate(8px, 1px) rotate(380deg) scale(0.8);
+  }
 }
 /* a key off a keyboard, marked fn */
 .fnKey {
@@ -244,11 +258,13 @@
   font-size: 10px;
   font-weight: 800;
   line-height: 1;
-  transition: transform 160ms ease;
+  transition: transform 80ms ease;
 }
-.item:hover .fnKey {
-  transform: translateY(1px);
-  border-bottom-width: 2px;
+@media (hover: hover) and (pointer: fine) {
+  .item:hover .fnKey {
+    transform: translateY(1px);
+    border-bottom-width: 2px;
+  }
 }
 /* tapped, the key goes down and comes back up before the list opens */
 .fnKey[data-pressed] {

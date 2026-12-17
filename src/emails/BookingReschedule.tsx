@@ -32,7 +32,7 @@ export function BookingReschedule(props: BookingRescheduleProps) {
             textDecoration: "line-through",
           }}
         >
-          {props.oldSessionDate} · {props.oldSessionTime}
+          {props.oldSessionDate}, {props.oldSessionTime}
         </Text>
         <Section
           style={{
@@ -72,7 +72,7 @@ export function BookingReschedule(props: BookingRescheduleProps) {
       ) : null}
 
       <Text style={{ color: "#64748b", fontSize: 13, marginTop: 24 }}>
-        New calendar invite attached — your old one will be replaced when you accept.
+        New calendar invite attached. Your old one is replaced when you accept.
       </Text>
     </Layout>
   );

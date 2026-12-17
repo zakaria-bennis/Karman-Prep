@@ -38,8 +38,6 @@ export {
   FEATURES,
   canAccess,
   canSeeQuestion,
-  isCoreFallback,
-  difficultyRangeForSkill,
   poolFor,
   difficultyLevel,
   difficultyRangeFor,
@@ -94,3 +92,12 @@ export {
   type PlanDataSource,
   type SubscriptionRecord,
 } from "./resolve";
+export {
+  getClaimPlan,
+  getClaimState,
+  claimPlanOf,
+  heldCohortPurchase,
+  isClaimOpen,
+  CLAIM_PLANS,
+  type ClaimPlan,
+} from "./claim-window";

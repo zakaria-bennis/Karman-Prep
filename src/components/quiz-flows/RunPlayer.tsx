@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
+import { isFinishing, untilFinished } from "@/lib/quiz/until-finished";
 import { clearWorkspaces } from "@/lib/quiz/workspace";
 import {
   actionFlagForTutor,
@@ -23,7 +24,7 @@ import {
 import type { RunReview, RunView } from "@/lib/assembler/run-types";
 import type { LevelChange } from "./LevelBanner";
 import { FlowFrame, Message } from "./FlowFrame";
-import { FreeLimitPrompt } from "./FreeLimitPrompt";
+import { UpgradePrompt } from "./UpgradePrompt";
 import { RunEnd } from "./RunEnd";
 import type { ShellUser } from "./types";
 
@@ -95,6 +96,30 @@ export function RunPlayer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // every answer in and the finish still being saved: busy, asking again until it is finished
+  const finishing = !!run && isFinishing(run);
+  const [stuck, setStuck] = useState(0);
+  const runId = run?.id;
+  useEffect(() => {
+    if (!finishing || !runId) return;
+    let live = true;
+    setError(null);
+    void untilFinished(
+      async () => {
+        const r = await actionResumeRun({ runId });
+        return r.ok ? r.value : null;
+      },
+      () => live
+    ).then((done) => {
+      if (!live) return;
+      if (done) setRun(done);
+      else setError({ text: "We could not reach Karman. Check your connection and try again." });
+    });
+    return () => {
+      live = false;
+    };
+  }, [finishing, runId, stuck]);
+
   // a start screen on the frosted stage frames itself, and stays up, loading, until the questions
   // are there, so nothing of the old shell flashes between Start and the first question
   if (intro && bare && (!started || (!run && !error)))
@@ -108,7 +133,7 @@ export function RunPlayer({
   if (error?.limit)
     return (
       <FlowFrame user={user} title={title}>
-        <FreeLimitPrompt text={error.text} back={{ href: exitHref, label: "Back" }} />
+        <UpgradePrompt text={error.text} back={{ href: exitHref, label: "Back" }} />
       </FlowFrame>
     );
   if (!run)
@@ -123,6 +148,21 @@ export function RunPlayer({
           />
         ) : (
           <Message title="Getting your questions ready" text="One moment." busy />
+        )}
+      </FlowFrame>
+    );
+  if (finishing)
+    return (
+      <FlowFrame user={user} title={title}>
+        {error ? (
+          <Message
+            title="Something went wrong"
+            text={error.text}
+            action={{ onClick: () => setStuck((n) => n + 1), label: "Try again" }}
+            back={{ href: exitHref, label: "Back" }}
+          />
+        ) : (
+          <Message title={title} text="One moment." busy />
         )}
       </FlowFrame>
     );
@@ -204,6 +244,8 @@ function InstantRun({
   const [after, setAfter] = useState<{ view: RunView; change: Change } | null>(null);
   const [reviewIndex, setReviewIndex] = useState<number | null>(null);
   const startedAt = useRef(Date.now());
+  // questions whose hint was opened: their answers do not count toward a skill's level
+  const hinted = useRef(new Set<string>());
   const questions = shown.sections[0].questions;
   const answeredIndex = questions.findIndex((q) => !shown.reviews[q.id] && !extra[q.id]);
   const currentIndex = answeredIndex === -1 ? questions.length - 1 : answeredIndex;
@@ -217,7 +259,7 @@ function InstantRun({
         questionId,
         answer,
         seconds: Math.min(86400, Math.max(0, Math.round((Date.now() - startedAt.current) / 1000))),
-        usedHint: false,
+        usedHint: hinted.current.has(questionId),
       })
     ).then((saved) => {
       if (!saved) return;
@@ -270,6 +312,7 @@ function InstantRun({
       reviews={reviews}
       saved={student.saved}
       hasCalculator={subject === "math"}
+      onHint={(id) => hinted.current.add(id)}
       onNavigate={(i) => {
         if (i > currentIndex) return void next();
         setReviewIndex(i === currentIndex ? null : i);

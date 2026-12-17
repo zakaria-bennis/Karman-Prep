@@ -6,9 +6,17 @@
 // Every clerk_id starts with dev_seed_. Role list: docs/overnight/local-db.md
 //
 // Usage: node scripts/overnight/seed-personas.mjs
+//
+// SAT dates come from the official list (src/lib/sat-dates-static.ts), picked relative to the day the
+// seed runs. The seed ages: once the taught students' SAT (the first official date at least four weeks
+// after the run) has passed, their Cohort and Private plans read as Free and their cohort as finished.
+// Re-run the seed after that date.
 import { execFileSync, spawnSync } from "node:child_process";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+// Only the raw official list, never a function from src: this script runs under plain node, which can
+// load that file only while it imports nothing (src/lib/sat-dates-static-seed.test.ts keeps it so).
+import { STATIC_SAT_DATES } from "../../src/lib/sat-dates-static.ts";
 import { seedHistory } from "./seed-history.mjs";
 
 const STACK =
@@ -115,6 +123,27 @@ const DAY = 24 * 60 * 60_000;
 const now = Date.now();
 const daysAgo = (n) => new Date(now - n * DAY).toISOString();
 const dateOnly = (iso) => iso.slice(0, 10);
+const today = dateOnly(new Date(now).toISOString());
+/** Official SAT dates from the seed's day on. */
+const SAT_AHEAD = STATIC_SAT_DATES.map((d) => d.test_date)
+  .filter((d) => d >= today)
+  .sort();
+const firstSatFrom = (days) => {
+  const from = dateOnly(new Date(now + days * DAY).toISOString());
+  const date = SAT_AHEAD.find((d) => d >= from);
+  if (!date)
+    throw new Error(
+      `No official SAT date ${days}+ days ahead: extend src/lib/sat-dates-static.ts.`
+    );
+  return date;
+};
+/** The taught students' and their cohort's SAT: the first official date at least four weeks after the
+ *  seed runs. A one-time purchase (Cohort, Private) counts only until the day after the SAT
+ *  (src/lib/plans/purchase-access.ts), so a fixed date here turned them into Free students once it
+ *  passed. */
+const SAT_SOON = firstSatFrom(28);
+/** Every other student's SAT: the first official date at least three months ahead. */
+const SAT_LATER = firstSatFrom(90);
 /** UTC timestamp on a calendar day; 23:30 UTC is early evening in the US. */
 const slot = (ymd, hourUtc = 23, minute = 30, durationMin = 60) => {
   const start = new Date(
@@ -161,7 +190,7 @@ const student = (key, first, last, extra = {}) => ({
   onboarding_completed_at: daysAgo(40),
   hs_year: "junior",
   time_zone: "America/Chicago",
-  sat_test_date: "2027-03-13",
+  sat_test_date: SAT_LATER,
   heard_about_karman: "friend",
   ...extra,
 });
@@ -178,18 +207,18 @@ const P = {
     recent_sat_reading: 660,
   }),
   cohort: student("student_cohort", "Sofia", "Garcia", {
-    sat_test_date: "2026-12-05",
+    sat_test_date: SAT_SOON,
     psat_score: 1190,
   }),
   private: student("student_private", "Maya", "Johnson", {
     hs_year: "senior",
-    sat_test_date: "2026-12-05",
+    sat_test_date: SAT_SOON,
     recent_sat_math: 640,
     recent_sat_reading: 650,
   }),
-  mate1: student("cohort_mate_1", "Ben", "Walker", { sat_test_date: "2026-12-05" }),
-  mate2: student("cohort_mate_2", "Grace", "Liu", { sat_test_date: "2026-12-05" }),
-  mate3: student("cohort_mate_3", "Omar", "Haddad", { sat_test_date: "2026-12-05" }),
+  mate1: student("cohort_mate_1", "Ben", "Walker", { sat_test_date: SAT_SOON }),
+  mate2: student("cohort_mate_2", "Grace", "Liu", { sat_test_date: SAT_SOON }),
+  mate3: student("cohort_mate_3", "Omar", "Haddad", { sat_test_date: SAT_SOON }),
   aff1: student("affiliate_student_1", "Ethan", "Brooks"),
   aff2: student("affiliate_student_2", "Chloe", "Nguyen"),
   aff3: student("affiliate_student_3", "Marcus", "Lee"),
@@ -257,18 +286,18 @@ const ALL_CLERK = Object.values(P).map((p) => p.clerk_id);
 // Recurring plans. Plan model (pricing): Practice, Pro and the tutor-affiliate
 // plan are subscriptions; Cohort and Private are one-time purchases recorded as
 // plan_grants by supabase/seeds/overnight/pricing.sql. Free has nothing.
-// Old tier model: Cohort is tier group and Private is tier private.
+// Old tier model: Cohort is tier small_group and Private is tier private.
 const PLAN_MODEL = {
   practice: ["practice", "month"],
   pro: ["pro", "quarter"],
   affiliate: ["tutor-affiliate", "month"],
 };
 const TIER_MODEL = {
-  cohort: "group",
+  cohort: "small_group",
   private: "private",
-  mate1: "group",
-  mate2: "group",
-  mate3: "group",
+  mate1: "small_group",
+  mate2: "small_group",
+  mate3: "small_group",
 };
 
 async function main() {
@@ -291,15 +320,11 @@ async function main() {
   }
   console.log("  ✓ base personas from scripts/seed-dev.mjs (its fake questions removed)");
 
-  // Future SAT dates (placeholders ~2 weeks before, like seed-dev).
+  // Future SAT dates: the official ones from today on; deadlines are left empty, as the static list
+  // leaves them (only the College Board scraper fills them in).
   await post(
     "sat_dates?on_conflict=test_date",
-    [
-      { test_date: "2026-12-05", registration_deadline: "2026-11-20" },
-      { test_date: "2027-03-13", registration_deadline: "2027-02-26" },
-      { test_date: "2027-05-01", registration_deadline: "2027-04-16" },
-      { test_date: "2027-06-05", registration_deadline: "2027-05-21" },
-    ],
+    SAT_AHEAD.map((test_date) => ({ test_date, registration_deadline: null })),
     "return=minimal,resolution=ignore-duplicates"
   );
 
@@ -376,8 +401,8 @@ async function main() {
   // David: 9-week cohort (18 sessions, Tue and Thu, 60 min, at most 6 students)
   const cohortId = await ensureCohort({
     name: "Fall Cohort 1200 to 1400",
-    tier: "group",
-    sat_date: "2026-12-05",
+    tier: "small_group",
+    sat_date: SAT_SOON,
     tutor_user_id: id.david,
     max_size: 6,
     status: "active",
@@ -393,26 +418,17 @@ async function main() {
     })),
     "return=minimal"
   );
-  const days = [
-    "2026-10-13",
-    "2026-10-15",
-    "2026-10-20",
-    "2026-10-22",
-    "2026-10-27",
-    "2026-10-29",
-    "2026-11-03",
-    "2026-11-05",
-    "2026-11-10",
-    "2026-11-12",
-    "2026-11-17",
-    "2026-11-19",
-    "2026-11-24",
-    "2026-11-26",
-    "2026-12-01",
-    "2026-12-03",
-    "2026-12-08",
-    "2026-12-10",
-  ];
+  // nine weeks of classes, Tuesdays and Thursdays, the first about four and a half weeks before the seed
+  // runs, so a re-run keeps the cohort mid-program (about half held); the cohort's SAT comes after
+  const fourWeeksAgo = new Date(now - 30 * DAY);
+  const firstTuesday = Date.UTC(
+    fourWeeksAgo.getUTCFullYear(),
+    fourWeeksAgo.getUTCMonth(),
+    fourWeeksAgo.getUTCDate() - ((fourWeeksAgo.getUTCDay() + 5) % 7)
+  );
+  const days = Array.from({ length: 9 }, (_, w) =>
+    [0, 2].map((plus) => dateOnly(new Date(firstTuesday + (plus + 7 * w) * DAY).toISOString()))
+  ).flat();
   await del(`sessions?cohort_id=eq.${cohortId}`);
   await post(
     "sessions",
@@ -528,7 +544,7 @@ async function main() {
     "return=minimal"
   );
 
-  // Affiliate tutor (Priya) and her three students; teacher (Thomas) and a class
+  // Affiliate tutor (Priya) and her three students
   let affiliateCode = null;
   if (hasTable("tutor_affiliates")) {
     // Deleting the affiliate row also removes its codes and redemptions.
@@ -566,27 +582,10 @@ async function main() {
       "return=minimal"
     );
   }
-  const classId = await ensureCohort({
-    name: "Lincoln High Period 3 SAT",
-    tier: "group",
-    sat_date: "2027-03-13",
-    tutor_user_id: id.teacher,
-    max_size: 30,
-    status: "active",
-    current_topic: "Information and ideas",
-    setup_completed_at: daysAgo(45),
-  });
-  await post(
-    "cohort_members",
-    [id.school1, id.school2, id.school3, id.school4].map((u) => ({
-      cohort_id: classId,
-      user_id: u,
-      joined_at: daysAgo(44),
-    })),
-    "return=minimal"
-  );
+  // Thomas's school class lives in school_classes (supabase/seeds/overnight/parent-school.sql and
+  // school-portal.sql), never in cohorts: cohorts are the paid Cohort's classes only
   console.log(
-    `  ✓ Priya (${affiliateRole}${affiliateCode ? `, code ${affiliateCode}` : ""}): 3 students · Thomas (${teacherRole}): class of 4`
+    `  ✓ Priya (${affiliateRole}${affiliateCode ? `, code ${affiliateCode}` : ""}): 3 students · Thomas (${teacherRole})`
   );
 
   // Progress and history for every student

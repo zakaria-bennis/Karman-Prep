@@ -38,7 +38,11 @@ const PERSONAS = [
   {
     key: "student_mid",
     email: "dev-seed-mid@karman.local",
-    pages: ["/dashboard/student", "/learn", "/dashboard/student?page=progress"],
+    pages: [
+      "/dashboard/student",
+      "/dashboard/student?page=library",
+      "/dashboard/student?page=progress",
+    ],
   },
   {
     key: "student_stuck",
@@ -48,7 +52,7 @@ const PERSONAS = [
   {
     key: "tutor",
     email: "dev-seed-tutor@karman.local",
-    pages: ["/tutor", "/tutor/schedule"],
+    pages: ["/tutor", "/tutor?page=schedule"],
   },
 ] as const;
 

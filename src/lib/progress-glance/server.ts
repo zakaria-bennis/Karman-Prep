@@ -1,5 +1,10 @@
 import "server-only";
-import { subSkillOfQuestion } from "@/lib/subskills/map";
+import { creditOf } from "@/lib/subskills/map";
+import {
+  QUESTION_ORIGIN,
+  sourceOfAnswer,
+  type WithQuestionOrigin,
+} from "@/lib/assembler/variant-source";
 /*
  * Reads practice for the people around a student (parents, school staff). Callers must check
  * the viewer's right to see each student first. Only skill ids, right or wrong, times and
@@ -7,7 +12,9 @@ import { subSkillOfQuestion } from "@/lib/subskills/map";
  */
 import { clampLevel, type SkillLevel } from "@/components/portal/skill-levels";
 import { decayedLevel } from "@/lib/levels/rules";
+import { readAll } from "@/lib/db/read-all";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
+import { LEVEL_RUN_KINDS } from "@/lib/student/skill-levels-server";
 import type { PracticeAnswer } from "./levels";
 
 export interface PracticeActivity {
@@ -33,21 +40,28 @@ export async function loadSavedLevels(
 ): Promise<Map<string, Map<string, SkillLevel>>> {
   const out = new Map<string, Map<string, SkillLevel>>();
   if (!studentClerkIds.length) return out;
-  const { data, error } = await supabase
-    .from("student_skill_levels")
-    .select("student_id, skill_id, level, last_practiced_at")
-    .in("student_id", [...studentClerkIds])
-    .limit(20000);
-  if (error) {
-    console.error("[progress] saved skill levels could not be read", error.message);
-    return out;
-  }
-  for (const row of (data ?? []) as {
+  type Row = {
     student_id: string;
     skill_id: string;
     level: number;
     last_practiced_at: string | null;
-  }[]) {
+  };
+  let data: Row[];
+  try {
+    data = await readAll<Row>((from, to) =>
+      supabase
+        .from("student_skill_levels")
+        .select("student_id, skill_id, level, last_practiced_at")
+        .in("student_id", [...studentClerkIds])
+        .order("student_id", { ascending: true })
+        .order("skill_id", { ascending: true })
+        .range(from, to)
+    );
+  } catch (error) {
+    console.error("[progress] saved skill levels could not be read", (error as Error)?.message);
+    return out;
+  }
+  for (const row of data) {
     const bySkill = out.get(row.student_id) ?? new Map<string, SkillLevel>();
     out.set(row.student_id, bySkill);
     bySkill.set(row.skill_id, decayedLevel(clampLevel(row.level), row.last_practiced_at, now));
@@ -96,40 +110,49 @@ async function addCatalogPractice(
   add: AddAnswer,
   finished: Finished
 ) {
-  const { data: sessions, error } = await supabase
-    .from("catalog_practice_sessions")
-    .select("id, student_id, skill_id, completed_at")
-    .in("student_id", [...studentClerkIds]);
-  if (error) throw error;
-  const sessionRows = (sessions ?? []) as {
+  const sessionRows = await readAll<{
     id: string;
     student_id: string;
     skill_id: string;
     completed_at: string | null;
-  }[];
+  }>((from, to) =>
+    supabase
+      .from("catalog_practice_sessions")
+      .select("id, student_id, skill_id, completed_at")
+      .in("student_id", [...studentClerkIds])
+      .order("id", { ascending: true })
+      .range(from, to)
+  );
   const byId = new Map(sessionRows.map((s) => [s.id, s]));
   for (const s of sessionRows) finished(s.student_id, s.completed_at);
   const ids = sessionRows.map((s) => s.id);
   for (let i = 0; i < ids.length; i += 200) {
-    const { data: responses, error: responseError } = await supabase
-      .from("catalog_practice_responses")
-      .select("session_id, question_id, is_correct, answered_at, response_time_seconds")
-      .in("session_id", ids.slice(i, i + 200));
-    if (responseError) throw responseError;
-    for (const r of (responses ?? []) as {
-      session_id: string;
-      question_id: string | null;
-      is_correct: boolean;
-      answered_at: string;
-      response_time_seconds: number | null;
-    }[]) {
+    // a variant counts where its real question is filed: its origin comes on this read
+    const responses = await readAll<
+      {
+        session_id: string;
+        question_id: string | null;
+        is_correct: boolean;
+        answered_at: string;
+        response_time_seconds: number | null;
+      } & WithQuestionOrigin
+    >((from, to) =>
+      supabase
+        .from("catalog_practice_responses")
+        .select(
+          `session_id, question_id, is_correct, answered_at, response_time_seconds, ${QUESTION_ORIGIN}`
+        )
+        .in("session_id", ids.slice(i, i + 200))
+        .order("id", { ascending: true })
+        .range(from, to)
+    );
+    for (const r of responses) {
       const session = byId.get(r.session_id);
       if (!session) continue;
       add(
         session.student_id,
         {
-          skillId: session.skill_id,
-          subSkillId: subSkillOfQuestion(r.question_id ?? "", session.skill_id),
+          ...creditOf(r.question_id ?? "", sourceOfAnswer(r), session.skill_id),
           correct: r.is_correct,
           at: r.answered_at,
         },
@@ -146,38 +169,57 @@ async function addQuizRuns(
   add: AddAnswer,
   finished: Finished
 ) {
-  const { data: runs, error } = await supabase
-    .from("quiz_runs")
-    .select("id, student_id, completed_at")
-    .in("student_id", [...studentClerkIds]);
-  if (error) throw error;
-  const runRows = (runs ?? []) as { id: string; student_id: string; completed_at: string | null }[];
+  const runRows = await readAll<{
+    id: string;
+    student_id: string;
+    kind: string;
+    completed_at: string | null;
+  }>((from, to) =>
+    supabase
+      .from("quiz_runs")
+      .select("id, student_id, kind, completed_at")
+      .in("student_id", [...studentClerkIds])
+      .order("id", { ascending: true })
+      .range(from, to)
+  );
   const byId = new Map(runRows.map((r) => [r.id, r]));
+  const levelKinds = new Set<string>(LEVEL_RUN_KINDS);
   for (const r of runRows) finished(r.student_id, r.completed_at);
   const ids = runRows.map((r) => r.id);
   for (let i = 0; i < ids.length; i += 200) {
-    const { data: responses, error: responseError } = await supabase
-      .from("quiz_run_responses")
-      .select("run_id, question_id, skill_id, is_correct, answered_at, response_time_seconds")
-      .in("run_id", ids.slice(i, i + 200));
-    if (responseError) throw responseError;
-    for (const r of (responses ?? []) as {
-      run_id: string;
-      question_id: string;
-      skill_id: string;
-      is_correct: boolean;
-      answered_at: string;
-      response_time_seconds: number | null;
-    }[]) {
+    // a variant counts where its real question is filed: its origin comes on this read
+    const responses = await readAll<
+      {
+        run_id: string;
+        question_id: string;
+        skill_id: string;
+        is_correct: boolean;
+        used_hint: boolean | null;
+        answered_at: string;
+        response_time_seconds: number | null;
+      } & WithQuestionOrigin
+    >((from, to) =>
+      supabase
+        .from("quiz_run_responses")
+        .select(
+          `run_id, question_id, skill_id, is_correct, used_hint, answered_at, response_time_seconds, ${QUESTION_ORIGIN}`
+        )
+        .in("run_id", ids.slice(i, i + 200))
+        .order("id", { ascending: true })
+        .range(from, to)
+    );
+    for (const r of responses) {
       const run = byId.get(r.run_id);
       if (!run) continue;
       add(
         run.student_id,
         {
-          skillId: r.skill_id,
-          subSkillId: subSkillOfQuestion(r.question_id, r.skill_id),
+          ...creditOf(r.question_id, sourceOfAnswer(r), r.skill_id),
           correct: r.is_correct,
           at: r.answered_at,
+          // the levels read only the flows the student's portal reads, with the hint (data audit)
+          levels: levelKinds.has(run.kind),
+          hint: !!r.used_hint,
         },
         r.response_time_seconds
       );

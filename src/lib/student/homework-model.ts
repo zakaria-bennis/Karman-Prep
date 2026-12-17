@@ -288,17 +288,17 @@ export function formatMinutes(total: number): string {
   return rest ? `${h} hr ${rest} min` : `${h} hr`;
 }
 
-/** "10 questions · about 12 min", or "27 questions · 32 min" for timed work. */
+/** "10 questions, about 12 min", or "27 questions, 32 min" for timed work. */
 export function sizeText(size: StudentHomeworkItem["size"], paceSeconds: number): string | null {
   if (!size) return null;
   const q = `${size.questions} ${size.questions === 1 ? "question" : "questions"}`;
-  if (size.timedMinutes) return `${q} · ${formatMinutes(size.timedMinutes)}`;
-  return `${q} · about ${formatMinutes(estimateMinutes(size, paceSeconds) ?? 1)}`;
+  if (size.timedMinutes) return `${q}, ${formatMinutes(size.timedMinutes)}`;
+  return `${q}, about ${formatMinutes(estimateMinutes(size, paceSeconds) ?? 1)}`;
 }
 
-/** "9 of 10 right · 11 min". */
+/** "9 of 10 right, 11 min". */
 export function resultText(r: HomeworkResult): string {
   const parts = [`${r.correct} of ${r.total} right`];
   if (r.seconds !== null && r.seconds > 0) parts.push(formatMinutes(Math.max(1, r.seconds / 60)));
-  return parts.join(" · ");
+  return parts.join(", ");
 }

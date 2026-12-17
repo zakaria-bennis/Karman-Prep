@@ -40,13 +40,20 @@ export type { SatDateOption };
 
 interface Props {
   firstName: string;
-  tier: "group" | "small_group" | "private" | "elite";
+  tier: "small_group" | "private" | "elite";
   satDates: SatDateOption[];
-  /** Today (YYYY-MM-DD), the earliest PSAT date. */
-  today: string;
+  /** The first and last day a PSAT date may be (YYYY-MM-DD), as the server's check counts them. */
+  firstDay: string;
+  lastDay: string;
 }
 
-export default function QuestionnaireClient({ firstName, tier, satDates, today }: Props) {
+export default function QuestionnaireClient({
+  firstName,
+  tier,
+  satDates,
+  firstDay,
+  lastDay,
+}: Props) {
   const router = useRouter();
   const isOneToOne = tier === "private" || tier === "elite";
 
@@ -200,7 +207,7 @@ export default function QuestionnaireClient({ firstName, tier, satDates, today }
         <DoneSummary tier={done.tier} placement={done.placement} />
         <button
           onClick={() => router.push("/dashboard/student")}
-          className="mt-6 rounded-xl bg-gradient-to-r from-info via-gold to-gold px-6 py-3 font-bold text-ivory transition-all hover:from-info hover:via-gold hover:to-gold"
+          className="mt-6 rounded-xl bg-gradient-to-r from-info via-gold to-gold px-6 py-3 font-bold text-ivory transition-all hover:from-info hover:via-gold hover:to-gold active:from-info active:via-gold active:to-gold"
         >
           Go to your dashboard
         </button>
@@ -252,13 +259,14 @@ export default function QuestionnaireClient({ firstName, tier, satDates, today }
       <div className="rounded-3xl border border-ivory/10 bg-surface/[0.04] p-6 shadow-2xl backdrop-blur-md sm:p-8">
         <div className="mb-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-taupe">
           <currentStep.icon className="h-3.5 w-3.5" />
-          Step {stepIdx + 1} of {steps.length} — {currentStep.label}
+          Step {stepIdx + 1} of {steps.length}: {currentStep.label}
         </div>
 
         {currentStep.key === "sat" && (
           <SatScheduleStep
             satDates={satDates}
-            today={today}
+            firstDay={firstDay}
+            lastDay={lastDay}
             testType={testType}
             setTestType={setTestType}
             satTestDate={satTestDate}
@@ -321,7 +329,7 @@ export default function QuestionnaireClient({ firstName, tier, satDates, today }
             type="button"
             onClick={prev}
             disabled={stepIdx === 0 || submitting}
-            className="inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold text-ivory hover:text-ivory disabled:cursor-not-allowed disabled:opacity-30"
+            className="inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold text-ivory hover:text-ivory active:text-ivory disabled:cursor-not-allowed disabled:opacity-30"
           >
             <ArrowLeft className="h-4 w-4" />
             Previous
@@ -330,7 +338,7 @@ export default function QuestionnaireClient({ firstName, tier, satDates, today }
             type="button"
             onClick={next}
             disabled={submitting}
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-info via-gold to-gold px-5 py-2.5 text-sm font-bold text-ivory transition-all hover:from-info hover:via-gold hover:to-gold disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-info via-gold to-gold px-5 py-2.5 text-sm font-bold text-ivory transition-all hover:from-info hover:via-gold hover:to-gold active:from-info active:via-gold active:to-gold disabled:opacity-50"
           >
             {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
             {stepIdx === steps.length - 1 ? "Finish & place me" : "Next"}

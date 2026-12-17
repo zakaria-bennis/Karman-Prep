@@ -26,6 +26,14 @@ export const KIND_HINT: Record<MessageKind, string> = {
   book_session: "Tell us the days and times that suit you. We'll find a tutor and confirm.",
 };
 
+/** The team's assistant (a paid model call) reads a family's thread after each parent message, at most
+ *  this many times a day per parent; later messages that day wait for the team as they are. */
+export const ASSISTANT_READS_PER_DAY = 12;
+
+/** Whether the assistant may read after this message: `sentToday` counts the parent's messages in the
+ *  last 24 hours, this one included. */
+export const assistantMayRead = (sentToday: number) => sentToday <= ASSISTANT_READS_PER_DAY;
+
 /** The kinds that are about one booked session. */
 export const NEEDS_SESSION: ReadonlySet<MessageKind> = new Set(["miss_class", "move_session"]);
 

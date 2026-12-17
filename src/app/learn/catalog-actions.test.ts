@@ -13,7 +13,11 @@ vi.mock("@/lib/plans", () => ({
 vi.mock("@/lib/supabase/queries/catalog-question-pool", () => ({
   fetchCatalogQuestionPool: mocks.pool,
 }));
-import { actionCatalogPracticePool, actionCatalogAssignmentPool } from "./catalog-actions";
+import {
+  actionCatalogPracticePool,
+  actionCatalogPracticePreview,
+  actionCatalogAssignmentPool,
+} from "./catalog-actions";
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.auth.mockResolvedValue({ userId: "synthetic-student" });
@@ -31,6 +35,25 @@ describe("canonical practice and assignment pool boundaries", () => {
     expect(questions[0]).not.toHaveProperty("raw_model_response");
     mocks.pool.mockResolvedValue([]);
     expect(await actionCatalogPracticePool({ skillId: catalogSkillId })).toEqual([]);
+  });
+  it("previews the first few questions and the count, then a page from any position", async () => {
+    const pool = Array.from({ length: 25 }, (_, n) =>
+      catalogQuestion(`00000000-0000-4000-8000-${String(n).padStart(12, "0")}`)
+    );
+    mocks.pool.mockResolvedValue(pool);
+    const first = await actionCatalogPracticePreview({ skillId: catalogSkillId });
+    expect(first.total).toBe(25);
+    expect(first.from).toBe(0);
+    expect(first.questions.map((q) => q.id)).toEqual(pool.slice(0, 3).map((q) => q.id));
+    expect(first.questions[0]).not.toHaveProperty("correct_answer");
+    const later = await actionCatalogPracticePreview({ skillId: catalogSkillId }, 20);
+    expect(later).toMatchObject({ total: 25, from: 20 });
+    expect(later.questions.map((q) => q.id)).toEqual(pool.slice(20).map((q) => q.id));
+    await expect(actionCatalogPracticePreview({ skillId: catalogSkillId }, -1)).rejects.toThrow();
+    mocks.role.mockResolvedValue("parent");
+    await expect(actionCatalogPracticePreview({ skillId: catalogSkillId })).rejects.toThrow(
+      /Student access/
+    );
   });
   it("denies parent/tutor/signed-out practice calls before reading questions", async () => {
     for (const role of ["parent", "tutor", null]) {

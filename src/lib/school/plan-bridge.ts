@@ -12,7 +12,8 @@ import "server-only";
  * seat is still recorded and the grant follows when the table exists.
  */
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
-import { SCHOOL_TERMS } from "./terms";
+import { endOfDayEverywhere } from "@/lib/billing/rules";
+import { SCHOOL_PLAN } from "@/lib/marketing/offer";
 
 type Admin = UntypedAdmin;
 
@@ -25,16 +26,43 @@ function missingTable(error: { code?: string; message?: string } | null): boolea
   );
 }
 
+/**
+ * When a new seat's plan ends: the school's paid time, as its other seats already carry it (the
+ * webhook sets it on every seat when the renewal changes: billing/stripe-events.ts), and never
+ * before the end of the free year (founder, 2026-11-29: a school seat's plan must end).
+ */
+async function seatEndsAt(schoolId: string, supabase: Admin): Promise<string | null> {
+  const { data: school } = await supabase
+    .from("schools")
+    .select("free_until")
+    .eq("id", schoolId)
+    .maybeSingle();
+  if (!school?.free_until) return null;
+  const freeEnd = endOfDayEverywhere(school.free_until as string);
+  const { data: seats } = await supabase
+    .from("plan_grants")
+    .select("expires_at")
+    .eq("source", "school")
+    .eq("source_ref", schoolId)
+    .is("revoked_at", null)
+    .not("expires_at", "is", null)
+    .order("expires_at", { ascending: false })
+    .limit(1);
+  const latest = (seats?.[0]?.expires_at as string | undefined) ?? null;
+  return latest && Date.parse(latest) > Date.parse(freeEnd) ? latest : freeEnd;
+}
+
 export async function grantSchoolPractice(
   input: { studentClerkId: string; schoolId: string },
   supabase: Admin = untypedAdmin()
 ): Promise<GrantOutcome> {
   const row = {
     user_id: input.studentClerkId,
-    plan_id: SCHOOL_TERMS.studentPlan,
+    plan_id: SCHOOL_PLAN.studentPlan,
     source: "school",
     source_ref: input.schoolId,
     revoked_at: null,
+    expires_at: await seatEndsAt(input.schoolId, supabase),
   };
   const { error } = await supabase
     .from("plan_grants")

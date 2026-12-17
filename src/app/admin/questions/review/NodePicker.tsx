@@ -93,7 +93,7 @@ export function NodePicker({
         {query && (
           <button
             onClick={() => setQuery("")}
-            className="text-xs text-[color:var(--mute)] hover:text-[color:var(--ink)]"
+            className="text-xs text-[color:var(--mute)] hover:text-[color:var(--ink)] active:text-[color:var(--ink)]"
           >
             ×
           </button>
@@ -113,7 +113,7 @@ export function NodePicker({
                     setQuery("");
                   }}
                   className={cn(
-                    "flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-xs hover:bg-[color-mix(in_srgb,var(--raised)_60%,transparent)]",
+                    "flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-xs hover:bg-[color-mix(in_srgb,var(--raised)_60%,transparent)] active:bg-[color-mix(in_srgb,var(--raised)_60%,transparent)]",
                     isCurrent && "bg-[color-mix(in_srgb,var(--good)_10%,transparent)]"
                   )}
                 >
@@ -138,21 +138,21 @@ export function NodePicker({
       <div className="flex items-center gap-2 pt-1">
         <button
           onClick={() => setSelectedNodeId(null)}
-          className="text-xs text-[color:var(--mute)] hover:text-[color:var(--ink)]"
+          className="text-xs text-[color:var(--mute)] hover:text-[color:var(--ink)] active:text-[color:var(--ink)]"
         >
           Keep in bank
         </button>
         <div className="ml-auto flex items-center gap-2">
           <button
             onClick={onCancel}
-            className="px-3 py-1 text-xs text-[color:var(--mute)] hover:text-[color:var(--ink)]"
+            className="px-3 py-1 text-xs text-[color:var(--mute)] hover:text-[color:var(--ink)] active:text-[color:var(--ink)]"
           >
             Cancel
           </button>
           <button
             onClick={() => onAccept(selectedNodeId)}
             disabled={busy}
-            className="rounded bg-[color-mix(in_srgb,var(--good)_28%,transparent)] px-3 py-1 text-xs font-bold text-[color:var(--ink)] hover:bg-[color-mix(in_srgb,var(--good)_28%,transparent)] disabled:opacity-50"
+            className="rounded bg-[color-mix(in_srgb,var(--good)_28%,transparent)] px-3 py-1 text-xs font-bold text-[color:var(--ink)] hover:bg-[color-mix(in_srgb,var(--good)_28%,transparent)] active:bg-[color-mix(in_srgb,var(--good)_28%,transparent)] disabled:opacity-50"
           >
             <Check className="mr-1 inline h-3 w-3" /> Accept
           </button>

@@ -2,22 +2,31 @@ import { afterEach, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { KARMAN_AUTH_ROUTES } from "@/lib/auth/routes";
 
-const captured = vi.hoisted(() => ({ middlewareOptions: undefined as unknown }));
+const captured = vi.hoisted(() => ({
+  middlewareOptions: undefined as unknown,
+  /** The paths that reached Clerk's middleware. */
+  clerkPaths: [] as string[],
+}));
 
-// Keep Clerk's actual route matcher; replace only its external session wrapper.
+// Keep Clerk's actual route matcher; replace only its external session wrapper, which records each
+// path that reaches it (the tests call the rules themselves through karmanAuth).
 vi.mock("@clerk/nextjs/server", async (original) => {
   const actual = await original<typeof import("@clerk/nextjs/server")>();
   return {
     ...actual,
-    clerkMiddleware: (handler: unknown, options: unknown) => {
+    clerkMiddleware: (_handler: unknown, options: unknown) => {
       captured.middlewareOptions = options;
-      return handler;
+      return (request: NextRequest) => {
+        captured.clerkPaths.push(request.nextUrl.pathname);
+        return new Response(null, { headers: { "x-test-clerk": "1" } });
+      };
     },
   };
 });
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.resetModules();
+  captured.clerkPaths = [];
 });
 
 it("opens marketing pages while protecting parent, tutor, admin and student routes", async () => {
@@ -36,13 +45,14 @@ it("opens marketing pages while protecting parent, tutor, admin and student rout
   const run = middleware as unknown as (a: typeof auth, request: NextRequest) => Promise<Response>;
   for (const path of [
     "/",
+    // the next home page, hidden for the founder to judge
+    "/preview/home",
     "/about",
     "/research",
     "/free-diagnostic",
     "/plans",
     "/questions",
     "/faq",
-    "/calculator",
     "/blog",
     "/privacy",
     "/terms",
@@ -51,6 +61,8 @@ it("opens marketing pages while protecting parent, tutor, admin and student rout
     "/robots.txt",
     "/auth/sign-in",
     "/auth/sign-up",
+    // a tutor's link: the page itself sends a signed-out student to sign up, then back
+    "/join/TUTR-8KQ2",
   ]) {
     const result = await run(auth, new NextRequest("https://karmanprep.com" + path));
     expect(result.headers.get("x-middleware-rewrite")).toBeNull();
@@ -83,9 +95,6 @@ it("retains an explicit maintenance rollback without hiding the sign-in flow", a
   const run = middleware as unknown as (a: typeof auth, request: NextRequest) => Promise<Response>;
   const root = await run(auth, new NextRequest("https://karmanprep.com/"));
   expect(root.headers.get("x-middleware-rewrite")).toBe("https://karmanprep.com/coming-soon");
-  // The calculator page sits behind the gate like every other marketing page.
-  const calculator = await run(auth, new NextRequest("https://karmanprep.com/calculator"));
-  expect(calculator.headers.get("x-middleware-rewrite")).toBe("https://karmanprep.com/coming-soon");
   const signIn = await run(auth, new NextRequest("https://karmanprep.com/auth/sign-in"));
   expect(signIn.headers.get("x-middleware-rewrite")).toBeNull();
 });
@@ -115,6 +124,19 @@ it("keeps only the Cal OAuth routes open, not every path starting with /api/cal"
     await run(auth, new NextRequest("https://karmanprep.com" + path));
   }
   expect(protect).toHaveBeenCalledTimes(5);
+});
+it("keeps /api/build open by its exact address only", async () => {
+  vi.stubEnv("NEXT_PUBLIC_KARMAN_LAUNCHED", "true");
+  vi.stubEnv("NODE_ENV", "production");
+  const { karmanAuth: middleware } = await import("./middleware");
+  const protect = vi.fn().mockResolvedValue(undefined);
+  const auth = Object.assign(vi.fn().mockResolvedValue({ userId: null }), { protect });
+  const run = middleware as unknown as (a: typeof auth, request: NextRequest) => Promise<Response>;
+  await run(auth, new NextRequest("https://karmanprep.com/api/build"));
+  expect(protect).not.toHaveBeenCalled();
+  for (const path of ["/api/build-x", "/api/builds", "/api/build/other"])
+    await run(auth, new NextRequest("https://karmanprep.com" + path));
+  expect(protect).toHaveBeenCalledTimes(3);
 });
 it("keeps the maintenance gate on look-alike /api/cal paths", async () => {
   vi.stubEnv("NEXT_PUBLIC_KARMAN_LAUNCHED", "false");
@@ -154,7 +176,7 @@ it("after launch, serves marketing pages without Clerk, sends www home and retir
   vi.stubEnv("NODE_ENV", "production");
   const { default: middleware } = await import("./middleware");
   const run = middleware as unknown as (request: NextRequest, event: unknown) => Promise<Response>;
-  for (const path of ["/", "/pricing", "/program", "/terms", "/sitemap.xml"]) {
+  for (const path of ["/", "/preview/home", "/pricing", "/program", "/terms", "/sitemap.xml"]) {
     const res = await run(new NextRequest(`https://karmanprep.com${path}`), {});
     expect(res.headers.get("x-middleware-next"), path).toBe("1");
   }
@@ -169,4 +191,48 @@ it("after launch, serves marketing pages without Clerk, sends www home and retir
   const soon = await run(new NextRequest("https://karmanprep.com/coming-soon"), {});
   expect(soon.status).toBe(307);
   expect(soon.headers.get("location")).toBe("https://karmanprep.com/");
+});
+
+it("answers 404 for the shared cache's path, signed in or not, before the site lock", async () => {
+  vi.stubEnv("NEXT_PUBLIC_KARMAN_LAUNCHED", "true");
+  vi.stubEnv("NODE_ENV", "production");
+  vi.stubEnv("SITE_PASSWORD", "stand-in-lock");
+  const { default: middleware } = await import("./middleware");
+  for (const path of ["/__kp-cache", "/__kp-cache/build/daily-pick-math-2026-12-03"]) {
+    const result = await middleware(
+      new NextRequest("https://karmanprep.com" + path),
+      {} as import("next/server").NextFetchEvent
+    );
+    expect(result?.status).toBe(404);
+  }
+});
+
+it("after launch, sends Reserve a seat, its welcome page and Book a call through Clerk, all public", async () => {
+  vi.stubEnv("NEXT_PUBLIC_KARMAN_LAUNCHED", "true");
+  vi.stubEnv("NODE_ENV", "production");
+  const { default: middleware, karmanAuth } = await import("./middleware");
+  const run = middleware as unknown as (request: NextRequest, event: unknown) => Promise<Response>;
+  // these pages read the signed-in account, so Clerk's middleware must run for them
+  for (const path of ["/reserve", "/reserve/welcome", "/call"]) {
+    const res = await run(new NextRequest(`https://karmanprep.com${path}`), {});
+    expect(res.headers.get("x-test-clerk"), path).toBe("1");
+  }
+  // the other site pages still skip it
+  for (const path of ["/pricing", "/program", "/private-tutoring/start"]) {
+    const res = await run(new NextRequest(`https://karmanprep.com${path}`), {});
+    expect(res.headers.get("x-middleware-next"), path).toBe("1");
+  }
+  expect(captured.clerkPaths).toEqual(["/reserve", "/reserve/welcome", "/call"]);
+  // and Clerk's rules force no sign-in there: each page decides for itself
+  const protect = vi.fn().mockResolvedValue(undefined);
+  const auth = Object.assign(vi.fn().mockResolvedValue({ userId: null }), { protect });
+  const rules = karmanAuth as unknown as (
+    a: typeof auth,
+    request: NextRequest
+  ) => Promise<Response>;
+  for (const path of ["/reserve", "/reserve/welcome", "/call"]) {
+    const res = await rules(auth, new NextRequest(`https://karmanprep.com${path}`));
+    expect(res.headers.get("x-middleware-next"), path).toBe("1");
+  }
+  expect(protect).not.toHaveBeenCalled();
 });

@@ -73,6 +73,34 @@ describe("endFromRun", () => {
     expect(end.coins).toBe(84);
     expect(end.wallet).toBe(300);
     expect(end.multiplier).toBe(1.4);
+    expect(end.unpaid).toBeUndefined();
+  });
+
+  it("marks coins kept unpaid (the multiplier unread): none shown, the wallet as it was", () => {
+    const end = endFromRun(
+      run({
+        result: {
+          right: 6,
+          total: 8,
+          sections: [],
+          skills: [],
+          tokens: 0,
+          play: {
+            mode: "set",
+            answers: answers("11110110"),
+            coins: {
+              total: 0,
+              lines: [],
+              multiplier: 1,
+              walletBefore: 300,
+              unpaid: { day: "2026-11-22", source: "skill-set", lines: [] },
+            },
+          },
+        },
+      }),
+      { wallet: 0 }
+    );
+    expect(end).toMatchObject({ coins: 0, wallet: 300, unpaid: true });
   });
 
   it("counts a Second chance as right", () => {

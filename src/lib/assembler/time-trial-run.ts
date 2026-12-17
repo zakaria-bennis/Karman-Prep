@@ -26,16 +26,19 @@ import {
   type TrialSection,
   type TrialStart,
 } from "@/lib/student/time-trial";
-import { loadAdmittedBank, skillsInSection } from "./bank";
+import { SKILLS72 } from "@/lib/skills/ids72";
+import { pool72 } from "@/lib/play/server/pool72";
+import { changeRunResult } from "@/lib/play/server/run-result";
 import { assembleTrialModule } from "./forms";
 import { PlanLimitError, loadQuizAccess } from "./plan-gate";
 import {
+  abandonOpenRun,
   answeredInRuns,
   findOpenRun,
+  getOwnedRun,
   insertRun,
   latestFinishedRun,
   loadResponses,
-  updateRun,
 } from "./run-store";
 import type { RunRecord, RunResponse, RunView } from "./run-types";
 import { buildView, sectionQuestionIds } from "./run-view";
@@ -61,6 +64,9 @@ const BASELINE_RUN_KINDS = ["daily-ten", "practice-set", "domain-quiz", "full-te
 const sectionOfSkill = new Map(
   CATALOG_SKILLS.map((s) => [s.id, (s.subject === "math" ? "math" : "reading") as TrialSection])
 );
+
+/** Questions sampled from each of a section's skills for a round. */
+const TRIAL_SAMPLE_PER_SKILL = 8;
 
 /** The student's recent answers outside time trials, by section, for the accuracy baseline. */
 export async function loadBaselineAnswers(clerkId: string): Promise<BaselineAnswer[]> {
@@ -104,27 +110,82 @@ export async function loadTrialStatus(clerkId: string): Promise<TrialStatus[]> {
         latestFinishedRun(clerkId, "time-trial", section),
       ]);
       const last = roundOf(finished);
-      const start: TrialStart = open?.form.trial
-        ? { ...open.form.trial, baseline: open.form.trial.baseline ?? DEFAULT_BASELINE }
+      // a round whose time is up is set aside on Start: the next one is shown
+      const live = open && !trialTimeIsUp(open) ? open : null;
+      const start: TrialStart = live?.form.trial
+        ? { ...live.form.trial, baseline: live.form.trial.baseline ?? DEFAULT_BASELINE }
         : { ...nextStanding(last), baseline: baselineAccuracy(section, answers) };
-      return { section, start, open: !!open, last };
+      return { section, start, open: !!live, last };
     })
   );
 }
 
-/** Starts the section's next round, or resumes the open one. */
+/** Late answers still land: a round counts as over this long after its limit (a submit sent at
+ *  0:00 that is still on its way). */
+export const TRIAL_GRACE_MS = 5_000;
+
+/** Whether an open round's time is up (its limit and the grace), by the server's clock. A time
+ *  trial's clock is the server's: the round started when the server made it. */
+export function trialTimeIsUp(run: Pick<RunRecord, "startedAt" | "form">, now = Date.now()) {
+  const seconds = run.form.sections[0]?.seconds;
+  const started = Date.parse(run.startedAt);
+  return !!seconds && Number.isFinite(started) && now - started > seconds * 1000 + TRIAL_GRACE_MS;
+}
+
+/** An open round whose time is up with nothing submitted (Exit does not submit; a tab can come
+ *  back days later) is set aside as abandoned when the student presses Start: never scored, never
+ *  counted toward the next round's pace, and a new round starts. A round with answers saved is
+ *  left to finish as usual. Returns the questions of a round it set aside, or null. */
+export async function abandonStaleTrial(
+  run: RunRecord,
+  responses: readonly RunResponse[],
+  now = Date.now()
+): Promise<ReadonlySet<string> | null> {
+  if (responses.length || !trialTimeIsUp(run, now)) return null;
+  await abandonOpenRun(run);
+  return new Set(run.form.sections.flatMap((s) => s.questionIds));
+}
+
+/** Starts the section's next round, resumes the open one while its time lasts, or sets an
+ *  expired, unsubmitted one aside and starts the next. */
 export async function startTimeTrial(clerkId: string, rawSection: string): Promise<RunView> {
   const section = trialSectionSchema.parse(rawSection);
-  const open = await findOpenRun(clerkId, "time-trial", section);
-  if (open) return buildView(open, await loadResponses(open.id));
-  const access = await loadQuizAccess(clerkId);
+  // what does not wait on the plan is read beside the open run (speed pass, 2026-12-03); the open
+  // run still wins, and the plan's limit is met only after it
+  const early = <T>(read: Promise<T>): Promise<T> => (read.catch(() => undefined), read);
+  const openRead = findOpenRun(clerkId, "time-trial", section);
+  const accessRead = early(loadQuizAccess(clerkId));
+  const heard = early(answeredInRuns(clerkId));
+  const finishedRead = early(latestFinishedRun(clerkId, "time-trial", section));
+  const answersRead = early(loadBaselineAnswers(clerkId));
+  const open = await openRead;
+  // the questions of a round just set aside count as seen for the next one (founder's orchestrator,
+  // 2026-12-09): they come after never-answered ones, but a small pool still fills the round
+  let looked: ReadonlySet<string> = new Set();
+  if (open) {
+    const responses = await loadResponses(open.id);
+    const setAside = await abandonStaleTrial(open, responses);
+    if (!setAside) return buildView(open, responses);
+    looked = setAside;
+  }
+  const access = await accessRead;
   if (access.questionsLeft === 0)
     throw new PlanLimitError("You have used the Free plan's 100 questions.");
   const [finished, history, bank, answers] = await Promise.all([
-    latestFinishedRun(clerkId, "time-trial", section),
-    answeredInRuns(clerkId),
-    loadAdmittedBank(skillsInSection(section), access.maxDifficulty),
-    loadBaselineAnswers(clerkId),
+    finishedRead,
+    heard,
+    // a sample of each skill, not the whole section (founder, 2026-11-23: "getting your questions
+    // ready" took far too long); the module still draws a full, fresh 27 or 22 from it
+    pool72(
+      SKILLS72.filter(
+        (s) => s.section === (section === "math" ? "Math" : "Reading and Writing")
+      ).map((s) => s.id),
+      access.maxDifficulty,
+      access.practiceSet,
+      TRIAL_SAMPLE_PER_SKILL,
+      { answered: heard }
+    ),
+    answersRead,
   ]);
   const standing: TrialStart = {
     ...nextStanding(roundOf(finished)),
@@ -134,7 +195,7 @@ export async function startTimeTrial(clerkId: string, rawSection: string): Promi
     section,
     maxDifficulty: access.maxDifficulty,
     seed: `${clerkId}:time-trial:${section}:${Date.now()}`,
-    answered: new Set(history.keys()),
+    answered: new Set([...history.keys(), ...looked]),
   });
   const ids = picked.map((i) => i.id).slice(0, access.questionsLeft ?? picked.length);
   if (ids.length < MIN_TRIAL_QUESTIONS)
@@ -166,6 +227,7 @@ export async function startTimeTrial(clerkId: string, rawSection: string): Promi
       ],
     },
     snapshots: ids.map((id) => bank.snapshots.get(id)!),
+    items: bank.items,
     sequence: [],
   });
   return buildView(run, []);
@@ -210,8 +272,13 @@ export async function finishTimeTrial(
   if (!run.completedAt || !run.result || run.result.trial) return run;
   const trial = trialRoundOf(run, responses, elapsedSeconds);
   if (!trial) return run;
-  const result = { ...run.result, trial };
-  await updateRun(run.id, run.studentId, { result });
+  // a guarded write: never over a Second chance or coins saved on the run since (run-result.ts)
+  const saved = await changeRunResult(run.id, run.studentId, (r) =>
+    r.trial ? null : { ...r, trial }
+  );
+  // stored by another request already (its history row too): the run as it was saved
+  if (!saved) return (await getOwnedRun(run.id, run.studentId)) ?? run;
+  const result = saved;
   await recordRound(run, trial).catch((error) =>
     console.error("[time trial] history row", error instanceof Error ? error.message : "")
   );

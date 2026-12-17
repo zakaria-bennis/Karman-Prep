@@ -1,8 +1,8 @@
 "use client";
 /*
  * A new companion gets its own moment, then it goes (the approved "Box first" ending, from the
- * founder's prototype moments/CompanionMoment.tsx): it springs up into thin turning rays, one warm
- * chord plays when sounds are on, the line arrives a word at a time and the reason under it. It
+ * founder's prototype moments/CompanionMoment.tsx): it springs up into thin turning rays, the line
+ * arrives a word at a time and the reason under it. It
  * moves on by itself after a few seconds, or on Continue. Still: it all stands finished and waits
  * for Continue.
  */
@@ -13,7 +13,6 @@ import { joinLine } from "@/lib/rewards/economy";
 import { Pet, type PetHandle } from "./companion/Pet";
 import { Rays } from "./RewardBox";
 import { stillNow, touchNow } from "./motion";
-import { SFX } from "./sfx";
 import s from "./rewards.module.css";
 
 export function CompanionMoment({
@@ -32,7 +31,6 @@ export function CompanionMoment({
   const words = joinLine(animal).split(" ");
 
   useEffect(() => {
-    SFX.companion();
     const still = stillNow();
     const cheer = window.setTimeout(() => pet.current?.cheer(), still ? 0 : 950);
     const leave = still ? 0 : window.setTimeout(() => done.current(), 4600);

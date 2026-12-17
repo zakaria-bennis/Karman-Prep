@@ -16,7 +16,7 @@ vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: mocks.auth }));
 vi.mock("@/lib/supabase/queries/admin", () => ({ fetchUserRole: mocks.role }));
 vi.mock("../../catalog-quiz-actions", () => ({ actionResumeCatalogPractice: mocks.resume }));
 vi.mock("@/components/learn/catalog-practice/CatalogPractice", () => ({ default: () => null }));
-vi.mock("../../catalog-actions", () => ({ actionCatalogPracticePool: mocks.pool }));
+vi.mock("../../catalog-actions", () => ({ actionCatalogPracticePreview: mocks.pool }));
 import Page from "./page";
 import { CATALOG_SKILLS } from "@/data/curriculum/skill-catalog";
 const skillId = CATALOG_SKILLS[0].id;
@@ -31,7 +31,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.auth.mockResolvedValue({ userId: "student-1" });
   mocks.role.mockResolvedValue("student");
-  mocks.pool.mockResolvedValue([]);
+  mocks.pool.mockResolvedValue({ questions: [], total: 0, from: 0 });
 });
 describe("canonical practice route", () => {
   it("renders a fresh entry without calling a mutating or resume action", async () => {
@@ -39,7 +39,7 @@ describe("canonical practice route", () => {
     expect(result.props.initialSession).toBeNull();
     expect(mocks.resume).not.toHaveBeenCalled();
     expect(mocks.pool).toHaveBeenCalledWith({ skillId });
-    expect(result.props.availableQuestions).toEqual([]);
+    expect(await result.props.preview).toEqual({ questions: [], total: 0, from: 0 });
   });
   it.each([
     [null, "/auth/sign-in"],
@@ -92,12 +92,21 @@ describe("canonical practice route", () => {
 it("withholds private diagnostics when the read-only pool fails", async () => {
   mocks.pool.mockRejectedValue(new Error("private-database-detail"));
   const result = await open();
-  expect(result.props.availableQuestions).toEqual([]);
-  expect(result.props.initialError).not.toContain("private-database-detail");
+  const preview = await result.props.preview;
+  expect(preview).toMatchObject({ questions: [], total: 0, from: 0 });
+  expect(preview.error).toBeTruthy();
+  expect(preview.error).not.toContain("private-database-detail");
+  expect(result.props.initialError).toBeNull();
   expect(mocks.resume).not.toHaveBeenCalled();
+});
+it("shows the page without waiting for the preview", async () => {
+  mocks.pool.mockReturnValue(new Promise(() => {}));
+  const result = await open();
+  expect(result.props.preview).toBeInstanceOf(Promise);
+  expect(result.props.initialSession).toBeNull();
 });
 it("never substitutes the general pool on an assignment entry", async () => {
   const result = await open({ assignment: id });
   expect(mocks.pool).not.toHaveBeenCalled();
-  expect(result.props.availableQuestions).toBeUndefined();
+  expect(result.props.preview).toBeUndefined();
 });

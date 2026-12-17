@@ -146,7 +146,7 @@ Admin runs PDF through Custom GPT (see ADR 0003)
 | `users`                                | Single source for all roles (student/tutor/parent/admin) | `clerk_id` is the join key from Clerk                              |
 | `bookings`                             | Per-student-per-session enrollment row                   | `session_id` FK to `sessions`; Stripe charges per booking          |
 | `sessions`                             | The actual class meeting                                 | Tutor pay + recap state lives here (see ADR 0001)                  |
-| `cohorts` + `cohort_members`           | Group-class membership                                   | `tier` ∈ `small_group` (≤5) / `group` (≤250)                       |
+| `cohorts` + `cohort_members`           | Cohort class membership                                  | `tier` = `small_group` (the Cohort, six seats)                     |
 | `quiz_questions` + `answer_choices`    | Question bank                                            | Filtered by `concept_slug` from the 89-slug taxonomy               |
 | `quiz_attempts` + `question_responses` | Student quiz history                                     | Drives confidence-band scoring                                     |
 | `learn_node_status`                    | Per-student, per-concept progress                        | `mastered` / `available` / `locked`                                |
@@ -163,7 +163,7 @@ src/
 │   ├── (admin)         /admin/* — internal tooling
 │   ├── (auth)          /auth/sign-in, sign-up
 │   ├── (dashboard)     /dashboard/student, /dashboard/parent
-│   ├── (learn)         /learn, /diagnostic, /practice
+│   ├── (learn)         /learn/* (/learn itself redirects to the Library), /diagnostic, /practice
 │   ├── (tutor)         /tutor, /tutor/payouts, /tutor/earnings, /tutor/sessions/[id]
 │   └── api/            REST endpoints + webhooks
 ├── components/         shared React UI

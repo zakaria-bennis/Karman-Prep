@@ -130,7 +130,7 @@ export default function SchoolCallForm({
   const describedBy = (k: string) => (errors[k] ? `${ID}-${k}-msg` : undefined);
   const msg = (k: string) =>
     errors[k] ? (
-      <p className="k-fieldmsg" id={`${ID}-${k}-msg`}>
+      <p className="k-fieldmsg" id={`${ID}-${k}-msg`} role="alert">
         <Icon name="alert" />
         <span>{errors[k]}</span>
       </p>
@@ -201,7 +201,7 @@ export default function SchoolCallForm({
             {[0, 1].map((n) => (
               <fieldset key={n} className="au-step" hidden={step !== n}>
                 <legend className="au-progress">
-                  Step {n + 1} of 2 <span>· {STEP_TITLES[n]}</span>
+                  Step {n + 1} of 2: <span>{STEP_TITLES[n]}</span>
                 </legend>
                 {n === 0 ? (
                   <>

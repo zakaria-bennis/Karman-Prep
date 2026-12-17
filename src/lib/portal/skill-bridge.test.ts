@@ -31,14 +31,14 @@ describe("the bridge from sub-skills to the 72", () => {
   });
 
   it("averages the practiced sub-skills, rounding down", () => {
-    const tr = BRIDGE["Transitions: adding on"];
-    expect(bridgedLevel("Transitions: adding on", new Map())).toBe(0);
+    const tr = BRIDGE["Transitions: addition"];
+    expect(bridgedLevel("Transitions: addition", new Map())).toBe(0);
     // one practiced to Conquered, two untouched: Proficient on what was practiced
-    expect(bridgedLevel("Transitions: adding on", new Map([[tr[0], 4]]))).toBe(3);
+    expect(bridgedLevel("Transitions: addition", new Map([[tr[0], 4]]))).toBe(3);
     // Conquered and New: (3 + 1) / 2 = 2, Understanding
     expect(
       bridgedLevel(
-        "Transitions: adding on",
+        "Transitions: addition",
         new Map([
           [tr[0], 4],
           [tr[1], 1],
@@ -47,7 +47,7 @@ describe("the bridge from sub-skills to the 72", () => {
     ).toBe(2);
     // Understanding and Learning: (2 + 1) / 2 rounds down to 1
     expect(
-      bridgedLevel("Transitions: adding on", {
+      bridgedLevel("Transitions: addition", {
         [tr[0]]: 3,
         [tr[2]]: 2,
       })
@@ -58,6 +58,6 @@ describe("the bridge from sub-skills to the 72", () => {
     expect(bridgedQuestions("Percentages", () => 10)).toBe(20);
     expect(bridgedQuestions("not a skill", () => 10)).toBe(0);
     // Reading tables and Reading graphs share one sub-skill: half its questions each
-    expect(bridgedQuestions("Reading tables", () => 10)).toBe(5);
+    expect(bridgedQuestions("Quantitative evidence: tables", () => 10)).toBe(5);
   });
 });

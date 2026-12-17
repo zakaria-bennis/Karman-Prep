@@ -13,6 +13,8 @@
 //                keeping a streak through a missed day, and a second chance after a miss inside a
 //                skill set (bought here ahead of time, used there). Each may be bought once in
 //                its own stretch of time, and up to three kept.
+//   Glass        tints of the quiz's frosted glass, under the passes: owned ones are picked in a
+//                tap, the others bought for coins (RewardsGlass.tsx).
 //   Characters   the 16, each with its own name under its square and a little story, each unlocked
 //                by its own challenge. One still locked shows its face grayed out, with a ring round
 //                its square for how far along it is; the three hardest are black shapes named "???".
@@ -20,10 +22,11 @@
 // With room, the three pieces stand side by side on one screen. On a phone each is a page of its own,
 // under a slim line that always shows the coins held.
 // Coins are spent only here: they appear nowhere else in the portal (founder, 2026-11-07).
-// Themes and skins were here in the first version and are off the page while he rethinks them.
+// Themes are tints of the quiz's glass (his word, 2026-11-17). Skins are off the page.
 import { motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Face } from "./characters";
+import { panel } from "./panels";
 import lib from "./library.module.css";
 import styles from "./rewards.module.css";
 import cast from "./rewardsCast.module.css";
@@ -31,6 +34,7 @@ import { ACCESSORIES, Dressed, type Accessory, type Outfit } from "./accessories
 import type { Trail } from "./MistakeLog";
 import { getEquipped, setEquipped } from "./equipped";
 import MysteryBox, { Coin } from "./RewardsBox";
+import RewardsGlass from "./RewardsGlass";
 import { PassIcon } from "./RewardsPassIcon";
 import Wardrobe from "./Wardrobe";
 import {
@@ -55,8 +59,8 @@ import {
 } from "@/lib/portal/reward-actions";
 import { nextPrize } from "@/lib/portal/box-order";
 import { MULTIPLIER_CAP, MULTIPLIER_STEP } from "@/lib/coins/multiplier";
-import { ping, tick } from "./sound";
 import { useStill } from "@/lib/painting/useStill";
+import { NOT_SAVED } from "./saveMark";
 
 const PAGES = ["Box", "Coins", "Passes", "Characters"] as const;
 const count = (n: number) => n.toLocaleString("en-US");
@@ -66,7 +70,8 @@ export default function Rewards({
   rail,
   onTrail,
 }: {
-  rail: boolean;
+  /** the desktop rail; null until the screen is known (panels.ts) */
+  rail: boolean | null;
   /** Tells the page what its title and way back should say while the wardrobe is open. */
   onTrail: (trail: Trail | null) => void;
 }) {
@@ -106,7 +111,12 @@ export default function Rewards({
       return;
     }
     const wait = window.setTimeout(
-      () => void actionWear({ face: getEquipped().face, outfit: outfit as Record<string, string> }),
+      () =>
+        void actionWear({ face: getEquipped().face, outfit: outfit as Record<string, string> })
+          .then((r) => r.ok)
+          .catch(() => false)
+          // not kept: said once; the next change sends the whole outfit again
+          .then((ok) => ok || window.alert(NOT_SAVED)),
       600
     );
     return () => window.clearTimeout(wait);
@@ -146,7 +156,8 @@ export default function Rewards({
    *  three kept; on this page, where no time passes, that is one of each (nothing is saved yet). */
   const [held, setHeld] = useState<Record<string, number>>(real?.passes ?? {});
   const [picked, setPicked] = useState(0);
-  const show = (name: (typeof PAGES)[number]) => rail || page === name;
+  const show = (name: (typeof PAGES)[number]) => rail !== false || page === name;
+  const on = (...names: (typeof PAGES)[number][]) => panel(names.includes(page));
 
   const streak = useStreak();
   const best = useBestStreak();
@@ -163,7 +174,6 @@ export default function Rewards({
   const buy = (pass: Pass) => {
     setCoins(coins - pass.price);
     setHeld({ ...held, [pass.name]: (held[pass.name] ?? 0) + 1 });
-    ping();
     if (real)
       spendReal(
         () => actionBuyPass({ name: pass.name }),
@@ -198,22 +208,25 @@ export default function Rewards({
             ? undefined
             : () => {
                 setOwned(ACCESSORIES.map((a) => a.id));
-                tick();
               }
         }
       />
     );
   return (
     <div className={`${lib.library} ${styles.rewards}`}>
-      {!rail && (
+      {rail !== true && (
         <>
           {/* the coins held are always in sight on a phone, whatever page is open */}
-          <p className={styles.purse}>
+          <p className={`${styles.purse} ${lib.onPhone}`}>
             <Coin size={24} />
             <b>{count(coins)}</b>
             <span>{times(multiplier)} multiplier</span>
           </p>
-          <div className={`${lib.pager} ${styles.tabs}`} role="group" aria-label="Page">
+          <div
+            className={`${lib.pager} ${styles.tabs} ${lib.onPhone}`}
+            role="group"
+            aria-label="Page"
+          >
             {PAGES.map((name) => (
               <button
                 key={name}
@@ -221,7 +234,6 @@ export default function Rewards({
                 aria-pressed={page === name}
                 onClick={() => {
                   setPage(name);
-                  tick();
                 }}
               >
                 {page === name && (
@@ -241,7 +253,7 @@ export default function Rewards({
       )}
 
       {show("Coins") && (
-        <div className={styles.left}>
+        <div className={styles.left} {...on("Coins")}>
           <section className={`${lib.glass} ${styles.coins}`} aria-label="Coins">
             <h2>Coins</h2>
             {/* a long number is set smaller, so it stays inside the pane */}
@@ -301,7 +313,7 @@ export default function Rewards({
                     { name: "Earned today", value: real.today.toLocaleString("en-US") },
                     { name: "Best day", value: real.bestDay.toLocaleString("en-US") },
                     { name: "Boxes opened", value: String(owned.length) },
-                    { name: "Longest streak", value: `${best} days` },
+                    { name: "Longest streak", value: `${best} ${best === 1 ? "day" : "days"}` },
                     { name: "Top multiplier", value: times(real.multiplier.top) },
                   ]
                 : RECORDS
@@ -317,37 +329,42 @@ export default function Rewards({
       )}
 
       {(show("Box") || show("Passes")) && (
-        <section className={`${lib.glass} ${styles.middle}`} aria-label="Mystery box and passes">
+        <section
+          className={`${lib.glass} ${styles.middle}`}
+          aria-label="Mystery box and passes"
+          {...on("Box", "Passes")}
+        >
           {show("Box") && (
-            <MysteryBox
-              all={ACCESSORIES.length}
-              coins={coins}
-              outfit={outfit}
-              owned={owned.length}
-              left={ACCESSORIES.length - owned.length}
-              onOpen={() => {
-                const prize = next();
-                setCoins(coins - BOX_PRICE);
-                setOwned([...owned, prize.id]);
-                if (real)
-                  spendReal(
-                    () => actionOpenBox({ prizeId: prize.id }),
-                    () => {
-                      setCoins(coins);
-                      setOwned(owned);
-                    }
-                  );
-                return prize;
-              }}
-              onWear={(prize) => setOutfit({ ...outfit, [prize.slot]: prize.id })}
-              onWardrobe={() => {
-                setWardrobe(true);
-                tick();
-              }}
-            />
+            <div className={lib.panel} {...on("Box")}>
+              <MysteryBox
+                all={ACCESSORIES.length}
+                coins={coins}
+                outfit={outfit}
+                owned={owned.length}
+                left={ACCESSORIES.length - owned.length}
+                onOpen={() => {
+                  const prize = next();
+                  setCoins(coins - BOX_PRICE);
+                  setOwned([...owned, prize.id]);
+                  if (real)
+                    spendReal(
+                      () => actionOpenBox({ prizeId: prize.id }),
+                      () => {
+                        setCoins(coins);
+                        setOwned(owned);
+                      }
+                    );
+                  return prize;
+                }}
+                onWear={(prize) => setOutfit({ ...outfit, [prize.slot]: prize.id })}
+                onWardrobe={() => {
+                  setWardrobe(true);
+                }}
+              />
+            </div>
           )}
           {show("Passes") && (
-            <div className={styles.passes}>
+            <div className={styles.passes} {...on("Passes")}>
               <h3>Passes</h3>
               <ul>
                 {PASSES.map((pass) => {
@@ -394,11 +411,20 @@ export default function Rewards({
               </ul>
             </div>
           )}
+          {show("Passes") && (
+            <div className={lib.panel} {...on("Passes")}>
+              <RewardsGlass coins={coins} onCoins={setCoins} passes={held} real={!!real} />
+            </div>
+          )}
         </section>
       )}
 
       {show("Characters") && (
-        <section className={`${lib.glass} ${styles.cast} ${cast.cast}`} aria-label="Characters">
+        <section
+          className={`${lib.glass} ${styles.cast} ${cast.cast}`}
+          aria-label="Characters"
+          {...on("Characters")}
+        >
           <header>
             <h2>Characters</h2>
             <p>
@@ -448,7 +474,6 @@ export default function Rewards({
                   }
                   onClick={() => {
                     setPicked(i);
-                    tick();
                   }}
                 >
                   {/* the square: how far along a locked one is runs round it as a ring set into

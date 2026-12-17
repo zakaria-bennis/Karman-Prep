@@ -13,12 +13,14 @@
 // ============================================================
 
 import { redirect } from "next/navigation";
+import { adminPage } from "@/lib/admin/portal/guard";
 
 interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
 export default async function AdminQuestionsArchivePage({ searchParams }: PageProps) {
+  await adminPage();
   const params = await searchParams;
   const sourcePdf = typeof params.source_pdf === "string" ? params.source_pdf : null;
 

@@ -1,4 +1,4 @@
-/* Free's paywall inside a quiz (FreeLimitPrompt.tsx): no box of its own, it lies on the quiz's
+/* The upgrade prompt inside a quiz or the exam list (UpgradePrompt.tsx): no box of its own, it lies on the quiz's
    glass. The page's green carries the buttons; Pro leads with a filled one. */
 .wall {
   display: grid;
@@ -65,9 +65,10 @@
   box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent);
 }
 
+/* the plan we lead with is a flat green tint; its edge stays the neutral one (a card never carries
+   a colored outline: founder, 2026-11-28) */
 .plans li[data-lead] {
-  background: color-mix(in srgb, #2fb383 16%, transparent);
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, #2fb383 60%, transparent);
+  background: color-mix(in srgb, #2fb383 22%, transparent);
 }
 
 .plans span {

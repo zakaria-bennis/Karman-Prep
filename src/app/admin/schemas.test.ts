@@ -417,10 +417,8 @@ describe("createCohortInputSchema", () => {
     expect(createCohortInputSchema.safeParse({ ...valid, max_size: 7 }).success).toBe(false);
   });
 
-  it("rejects max_size > tier cap (group: 200)", () => {
-    expect(
-      createCohortInputSchema.safeParse({ ...valid, tier: "group", max_size: 201 }).success
-    ).toBe(false);
+  it("rejects the retired seminar tier", () => {
+    expect(createCohortInputSchema.safeParse({ ...valid, tier: "group" }).success).toBe(false);
   });
 
   it("rejects non-integer max_size", () => {

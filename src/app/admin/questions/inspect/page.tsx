@@ -24,6 +24,7 @@ import {
   selectRecentActivity,
 } from "@/lib/supabase/queries/quiz/findings";
 import InspectorClient from "./InspectorClient";
+import { adminPage } from "@/lib/admin/portal/guard";
 
 export const metadata: Metadata = { title: "Admin — Inspector | Karman" };
 
@@ -51,6 +52,7 @@ function parseSrc(v: string | undefined): "auditor" | "grader" | undefined {
 }
 
 export default async function InspectorPage({ searchParams }: PageProps) {
+  await adminPage();
   const params = await searchParams;
   const filter = {
     severity: parseSev(params.severity),

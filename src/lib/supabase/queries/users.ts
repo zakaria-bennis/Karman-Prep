@@ -27,7 +27,7 @@ export interface AdminUserRow {
 export interface AdminCohortLite {
   id: string;
   name: string;
-  tier: "group" | "small_group";
+  tier: "small_group";
 }
 
 export interface LinkedStudentRow {

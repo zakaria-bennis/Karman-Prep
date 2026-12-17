@@ -120,15 +120,15 @@ export function PreviewActionBar({
             className={cn(
               "min-h-11 rounded-lg px-3 py-1.5 text-xs font-bold text-[color:var(--ink)] disabled:opacity-50",
               flagMode
-                ? "bg-[color:var(--warn)] hover:bg-[color:var(--warn)]"
-                : "bg-[color:var(--late)] hover:bg-[color:var(--late)]"
+                ? "bg-[color:var(--warn)] hover:bg-[color:var(--warn)] active:bg-[color:var(--warn)]"
+                : "bg-[color:var(--late)] hover:bg-[color:var(--late)] active:bg-[color:var(--late)]"
             )}
           >
             {flagMode ? "Flag" : "Reject"}
           </button>
           <button
             onClick={cancelNote}
-            className="min-h-11 rounded-lg border border-[color:var(--line)] px-3 py-1.5 text-xs text-[color:var(--ink)] hover:bg-[color:var(--raised)]"
+            className="min-h-11 rounded-lg border border-[color:var(--line)] px-3 py-1.5 text-xs text-[color:var(--ink)] hover:bg-[color:var(--raised)] active:bg-[color:var(--raised)]"
           >
             Cancel
           </button>
@@ -144,7 +144,7 @@ export function PreviewActionBar({
             disabled={anyBusy || flagMode || rejectMode}
             className={cn(
               "inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-[color:var(--ink)] disabled:opacity-50",
-              "bg-[color:var(--good)] hover:bg-[color:var(--good)]"
+              "bg-[color:var(--good)] hover:bg-[color:var(--good)] active:bg-[color:var(--good)]"
             )}
           >
             {pending.approve ? (
@@ -164,7 +164,7 @@ export function PreviewActionBar({
               "inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold disabled:opacity-50",
               flagMode
                 ? "border-[color-mix(in_srgb,var(--warn)_40%,transparent)] bg-[color-mix(in_srgb,var(--warn)_15%,transparent)] text-[color:var(--warn)]"
-                : "border-[color-mix(in_srgb,var(--warn)_40%,transparent)] bg-transparent text-[color:var(--warn)] hover:bg-[color-mix(in_srgb,var(--warn)_10%,transparent)]"
+                : "border-[color-mix(in_srgb,var(--warn)_40%,transparent)] bg-transparent text-[color:var(--warn)] hover:bg-[color-mix(in_srgb,var(--warn)_10%,transparent)] active:bg-[color-mix(in_srgb,var(--warn)_10%,transparent)]"
             )}
           >
             {pending.flag ? (
@@ -184,7 +184,7 @@ export function PreviewActionBar({
               "inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold disabled:opacity-50",
               rejectMode
                 ? "border-[color-mix(in_srgb,var(--late)_40%,transparent)] bg-[color-mix(in_srgb,var(--late)_15%,transparent)] text-[color:var(--late)]"
-                : "border-[color-mix(in_srgb,var(--late)_40%,transparent)] bg-transparent text-[color:var(--late)] hover:bg-[color-mix(in_srgb,var(--late)_10%,transparent)]"
+                : "border-[color-mix(in_srgb,var(--late)_40%,transparent)] bg-transparent text-[color:var(--late)] hover:bg-[color-mix(in_srgb,var(--late)_10%,transparent)] active:bg-[color-mix(in_srgb,var(--late)_10%,transparent)]"
             )}
           >
             {pending.reject ? (
@@ -211,7 +211,7 @@ export function PreviewActionBar({
                   "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors",
                   open
                     ? "border-[color-mix(in_srgb,var(--accent)_40%,transparent)] bg-[color-mix(in_srgb,var(--accent)_20%,transparent)] text-[color:var(--accent-text)]"
-                    : "border-[color:var(--line)] bg-[color:var(--card)] text-[color:var(--mute)] hover:border-[color:var(--line)] hover:text-[color:var(--ink)]"
+                    : "border-[color:var(--line)] bg-[color:var(--card)] text-[color:var(--mute)] hover:border-[color:var(--line)] hover:text-[color:var(--ink)] active:border-[color:var(--line)] active:text-[color:var(--ink)]"
                 )}
               >
                 <Icon className="h-3 w-3" />

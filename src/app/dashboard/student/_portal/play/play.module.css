@@ -8,6 +8,8 @@
   inset: 0;
   z-index: 70;
   isolation: isolate;
+  /* it takes focus when it opens (hold-focus.ts); the ring belongs to the controls inside it */
+  outline: none;
 }
 
 /* the frost that grows from the Start button: the portal stays faintly visible behind it */
@@ -28,11 +30,23 @@
   inset: 0;
 }
 
+/* the challenge ending's look-only Review, over the ending */
+.look {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgb(8 10 28 / 0.55);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+
+/* Held by its top edge, about where a centered spinner card would start, so when the slow line or an
+   error's buttons arrive the card grows downward and the spinner never jumps. */
 .wait {
   position: absolute;
   left: 50%;
-  top: 50%;
-  translate: -50% -50%;
+  top: calc(50% - 63px);
+  translate: -50% 0;
   display: grid;
   justify-items: center;
   gap: 16px;
@@ -55,6 +69,22 @@
 
 .wait p {
   margin: 0;
+}
+
+/* shown once a wait has run long: one line and the way back, rising in under the spinner */
+.slow {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  font-weight: 500;
+  animation: slow-in 0.22s cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+@keyframes slow-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
 }
 
 .spinner {
@@ -104,7 +134,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .spinner {
+  .spinner,
+  .slow {
     animation: none;
   }
 }

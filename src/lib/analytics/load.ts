@@ -139,12 +139,16 @@ async function answeredSince(since: string, studentIds: string[]): Promise<Map<s
   ];
   for (const [table, join, column] of sources) {
     for (let from = 0; from < MAX_EVENTS; from += PAGE) {
-      const { data, error } = await db()
+      let read = db()
         .from(table)
         .select(`id, ${join}`)
         .gte("answered_at", since)
-        .in(column, studentIds.slice(0, 500))
-        .range(from, from + PAGE - 1);
+        .in(column, studentIds.slice(0, 500));
+      // a time trial keeps its unanswered questions as blank rows: not answers (the same rule as
+      // the admin person page and Growth, answeredBy and answerTimesSince; data audit review)
+      if (table === "quiz_run_responses") read = read.neq("student_answer", "");
+      // pages need a stable order, or rows repeat and drop between them
+      const { data, error } = await read.order("id").range(from, from + PAGE - 1);
       if (error) {
         console.warn(`[analytics] ${table} read failed:`, error.message);
         break;

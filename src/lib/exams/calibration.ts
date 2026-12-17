@@ -9,6 +9,7 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
+import { readAll } from "@/lib/db/read-all";
 import { calibrate, estimatePopulation, type Answer } from "@/lib/sat-engine/calibrate";
 import { coldStartParams, paramsOf } from "@/lib/sat-engine/params";
 import { loadExamQuestions } from "./questions";
@@ -24,31 +25,42 @@ const db = () => createAdminClient() as unknown as SupabaseClient;
 export async function recalibrateForm(
   form: number
 ): Promise<{ sittings: number; updated: number }> {
-  const { data: sittings, error } = await db()
-    .from("exam_sittings")
-    .select("id")
-    .eq("form", form)
-    .not("completed_at", "is", null)
-    .limit(5000);
-  if (error) throw new Error("Sittings could not be read");
-  const ids = ((sittings ?? []) as { id: string }[]).map((s) => s.id);
+  // every row, a page at a time: one read stops at 1,000 rows, so a hundred sittings' ~9,800 answers
+  // were calibrated from about a tenth of them (data audit, 2026-12-04)
+  const sittings = await readAll<{ id: string }>((from, to) =>
+    db()
+      .from("exam_sittings")
+      .select("id")
+      .eq("form", form)
+      .not("completed_at", "is", null)
+      .order("id")
+      .range(from, to)
+  ).catch(() => {
+    throw new Error("Sittings could not be read");
+  });
+  const ids = sittings.map((s) => s.id);
   if (ids.length < MIN_SITTINGS) return { sittings: ids.length, updated: 0 };
 
   const answers: (Answer & { trial: boolean })[] = [];
   for (let offset = 0; offset < ids.length; offset += 100) {
-    const { data, error: readError } = await db()
-      .from("exam_responses")
-      .select("sitting_id, question_id, is_correct, trial")
-      .in("sitting_id", ids.slice(offset, offset + 100))
-      .not("is_correct", "is", null)
-      .limit(20000);
-    if (readError) throw new Error("Exam answers could not be read");
-    for (const row of (data ?? []) as {
+    const data = await readAll<{
       sitting_id: string;
       question_id: string;
       is_correct: boolean;
       trial: boolean;
-    }[])
+    }>((from, to) =>
+      db()
+        .from("exam_responses")
+        .select("sitting_id, question_id, is_correct, trial")
+        .in("sitting_id", ids.slice(offset, offset + 100))
+        .not("is_correct", "is", null)
+        .order("sitting_id")
+        .order("question_id")
+        .range(from, to)
+    ).catch(() => {
+      throw new Error("Exam answers could not be read");
+    });
+    for (const row of data)
       answers.push({
         person: row.sitting_id,
         item: row.question_id,
@@ -101,23 +113,30 @@ export async function recalibrateForm(
  * NORM_MIN_ANSWERS answers. Runs after each finished exam.
  */
 export async function learnPaceNorms(): Promise<{ groups: number }> {
-  const { data: done } = await db()
-    .from("exam_sittings")
-    .select("id")
-    .not("completed_at", "is", null)
-    .limit(5000);
-  const sittings = ((done ?? []) as { id: string }[]).map((s) => s.id);
+  const done = await readAll<{ id: string }>((from, to) =>
+    db()
+      .from("exam_sittings")
+      .select("id")
+      .not("completed_at", "is", null)
+      .order("id")
+      .range(from, to)
+  ).catch(() => []);
+  const sittings = done.map((s) => s.id);
   if (!sittings.length) return { groups: 0 };
   const rows: { question_id: string; seconds: number }[] = [];
   for (let i = 0; i < sittings.length && rows.length < 60000; i += 100) {
-    const { data } = await db()
-      .from("exam_responses")
-      .select("question_id, seconds")
-      .in("sitting_id", sittings.slice(i, i + 100))
-      .not("answer", "is", null)
-      .gt("seconds", 0)
-      .limit(20000);
-    rows.push(...((data ?? []) as { question_id: string; seconds: number }[]));
+    const data = await readAll<{ question_id: string; seconds: number }>((from, to) =>
+      db()
+        .from("exam_responses")
+        .select("question_id, seconds")
+        .in("sitting_id", sittings.slice(i, i + 100))
+        .not("answer", "is", null)
+        .gt("seconds", 0)
+        .order("sitting_id")
+        .order("question_id")
+        .range(from, to)
+    ).catch(() => []);
+    rows.push(...data);
   }
   const ids = [...new Set(rows.map((r) => r.question_id))];
   const tags = await skill72Tags(ids);

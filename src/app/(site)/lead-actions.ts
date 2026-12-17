@@ -1,31 +1,23 @@
 "use server";
 
-// The marketing site's three forms: the SAT Program application, the private-tutoring strategy call and the
-// free practice test seat. Each is checked with Zod here (the screen's own checks are only a convenience),
+// The marketing site's lead form: the private-tutoring strategy call (CallForm.tsx).
+// It is checked with Zod here (the screen's own checks are only a convenience),
 // recorded in `marketing_leads` with its answers, added to the Resend audience, and sent to the admin inbox
 // so someone follows up. Nothing is charged and no account is made.
 import { z } from "zod";
 import { FROM, resend } from "@/lib/integrations/resend/client";
 import { addToWaitlist } from "@/lib/integrations/resend/emails";
 import {
-  SCORE_FLOOR,
   okEmail,
   okName,
   okPhone,
-  okScore,
   okSlot,
   slotInWindow,
   type LeadForm,
 } from "@/lib/marketing/lead-rules";
-import {
-  FREE_PRACTICE_TEST,
-  MARCH_PROGRAM,
-  CALL_MINUTES,
-  NEXT_PROGRAMS,
-  PRIVATE_PACKAGES,
-  type LeadSource,
-} from "@/lib/marketing/offer";
-import { list, section, SITE } from "@/lib/marketing/site-copy";
+import { CALL_MINUTES, PRIVATE_PACKAGES, type LeadSource } from "@/lib/marketing/offer";
+import { SITE } from "@/lib/marketing/site-copy";
+import { actionIp, withinLimit } from "@/lib/security/rate-limit";
 import { createAdminClient } from "@/lib/supabase/server";
 
 export type LeadResult =
@@ -33,24 +25,12 @@ export type LeadResult =
   | { ok: false; fields: Partial<Record<string, string>> }
   | { ok: false; error: "server" };
 
-const options = (n: number, key: string) =>
-  list(section(n)[`form ${key} options`]) as [string, ...string[]];
 const email = z
   .string()
   .trim()
   .max(254)
   .refine(okEmail, { message: SITE["form error email"] })
   .transform((v) => v.toLowerCase());
-const latest = z
-  .string()
-  .trim()
-  .max(4)
-  .refine((v) => v === "" || okScore(v, SCORE_FLOOR.latest), { message: SITE["form error score"] });
-const target = z
-  .string()
-  .trim()
-  .max(4)
-  .refine((v) => okScore(v, SCORE_FLOOR.target), { message: SITE["form error target"] });
 /** A name on one line: control and invisible characters are dropped before the length checks. */
 const oneLine = (message: string) =>
   z
@@ -66,7 +46,6 @@ const oneLine = (message: string) =>
 const trap = z.literal("").optional();
 
 const SCHEMAS = {
-  apply: z.object({ email, latest, target, date: z.enum(options(25, "date")), company: trap }),
   // the free call: who to ask for, the number to text, and the time they picked
   call: z.object({
     email,
@@ -82,27 +61,13 @@ const SCHEMAS = {
     zone: z.string().max(60).optional(),
     company: trap,
   }),
-  seat: z.object({
-    email,
-    name: oneLine(SITE["form error name"]),
-    grade: z.enum(options(42, "grade")),
-    date: z.enum(options(42, "date")),
-    company: trap,
-  }),
 } satisfies Record<LeadForm, z.ZodType>;
 
-const COHORTS: Record<string, LeadSource> = {
-  [MARCH_PROGRAM.startShort]: MARCH_PROGRAM.id,
-  ...Object.fromEntries(NEXT_PROGRAMS.map((p) => [p.startShort, p.id])),
-};
-
 const LABELS: Record<LeadForm, string> = {
-  apply: "SAT Program application",
   call: "Private tutoring strategy call",
-  seat: "Free practice test seat",
 };
 
-const FORMS = z.enum(["apply", "call", "seat"]) satisfies z.ZodType<LeadForm>;
+const FORMS = z.enum(["call"]) satisfies z.ZodType<LeadForm>;
 
 export async function submitLead(
   form: LeadForm,
@@ -123,20 +88,14 @@ export async function submitLead(
     if (fields.company) return { ok: true };
     return { ok: false, fields };
   }
+  // each request is saved and emailed to the founder: one visitor cannot send a stream of them
+  if (!(await withinLimit("form", await actionIp()))) return { ok: false, error: "server" };
   const data = parsed.data as Record<string, string | undefined>;
-  const source: LeadSource =
-    form === "seat"
-      ? FREE_PRACTICE_TEST.id
-      : form === "call"
-        ? "private"
-        : COHORTS[data.date ?? ""];
+  const source: LeadSource = "private";
   const details = Object.fromEntries(
-    (["latest", "target", "date", "grade", "phone", "slot", "zone", "plan"] as const)
+    (["phone", "slot", "zone", "plan"] as const)
       .filter((k) => data[k])
-      .map((k) => [
-        k === "date" ? (form === "apply" ? "startDate" : "satDate") : k,
-        data[k] as string,
-      ])
+      .map((k) => [k, data[k] as string])
   );
 
   const dbReady = Boolean(
@@ -186,11 +145,11 @@ export async function submitLead(
   return { ok: true };
 }
 
-/** "2026-11-19 5:00 pm" in Central Time, as a moment. Null if it cannot be read. */
+/** "2026-11-19 5:15 pm" in Central Time, as a moment. Null if it cannot be read. */
 function callStart(slot: string): Date | null {
-  const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{1,2}):00 (am|pm)$/.exec(slot);
+  const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{1,2}):(00|15|30|45) (am|pm)$/.exec(slot);
   if (!m) return null;
-  const hour = (Number(m[4]) % 12) + (m[5] === "pm" ? 12 : 0);
+  const hour = (Number(m[4]) % 12) + (m[6] === "pm" ? 12 : 0) + Number(m[5]) / 60;
   const noon = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12));
   const central = Number(
     new Intl.DateTimeFormat("en-US", {
@@ -253,10 +212,10 @@ async function notifyAdmin(
     only ? "NOT saved in the database: this email is the only record of this lead. Keep it." : "",
     `Email: ${data.email}`,
     `Source: ${source}`,
-    data.name ? `${form === "call" ? "Name" : "Student's first name"}: ${data.name}` : "",
+    data.name ? `Name: ${data.name}` : "",
     ...Object.entries(details).map(([k, v]) => `${k}: ${v}`),
   ].filter(Boolean);
-  const start = form === "call" && data.slot ? callStart(data.slot) : null;
+  const start = data.slot ? callStart(data.slot) : null;
   const { error } = await resend.emails.send({
     from: FROM,
     to,

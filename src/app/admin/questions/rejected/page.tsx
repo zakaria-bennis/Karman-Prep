@@ -26,10 +26,12 @@ import {
   selectRejectedQuestionCount,
 } from "@/lib/supabase/queries/quiz/rejected";
 import RejectedClient from "./RejectedClient";
+import { adminPage } from "@/lib/admin/portal/guard";
 
 export const metadata: Metadata = { title: "Admin — Rejected questions | Karman" };
 
 export default async function RejectedQuestionsPage() {
+  await adminPage();
   const [rows, total] = await Promise.all([
     selectRejectedQuestions(200),
     selectRejectedQuestionCount(),

@@ -1,0 +1,315 @@
+/*
+ * Home: four even modules, two by two from a tablet up, one column on a phone. The figures are the
+ * portals' shared kit (src/components/portal-kit); this file only lays them out. Meaning is carried
+ * by a pill, a mark or the bar's own color, on plain glass (never a tinted card or an edge).
+ */
+.modules {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+}
+
+@media (min-width: 720px) {
+  .modules {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
+  }
+}
+
+.module {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+/* a module's name with its state beside it */
+.titled {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.change {
+  font: 700 16px/1 var(--font-sans);
+  letter-spacing: 0;
+}
+
+.change[data-tone="good"] {
+  color: var(--tone-good);
+}
+
+.change[data-tone="bad"] {
+  color: var(--tone-bad);
+}
+
+.foot {
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* what needs the parent: a mark and a few words, the words in ink */
+.alerts {
+  display: grid;
+  gap: 6px;
+}
+
+.alerts li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* the guarantee, in one line under the score: what it needs, and the way in */
+.promiseLine {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 600 13px/1.3 var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+
+.promiseLine > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.promiseLine svg {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.6;
+  transition: transform 0.4s cubic-bezier(0.3, 1.6, 0.45, 1);
+}
+
+/* the arrow nudges under a mouse only: on a touch screen the hover would stick after the tap */
+@media (hover: hover) and (pointer: fine) {
+  .promiseLine:hover svg {
+    transform: translateX(3px);
+  }
+}
+
+/* the tutor's module: the next session's photo, then the latest note */
+.module > .next {
+  flex: none;
+  min-height: 132px;
+}
+
+.note2 p {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+/* ---- the state mark ---- */
+.stateMark {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.stateMark[data-tone="good"] {
+  color: var(--tone-good);
+}
+
+.stateMark[data-tone="warn"] {
+  color: var(--tone-warn);
+}
+
+.stateMark[data-tone="bad"] {
+  color: var(--tone-bad);
+}
+
+.stateMark[data-tone="calm"] {
+  color: var(--soft);
+}
+
+.stateMark circle {
+  fill: currentColor;
+  fill-opacity: 0.18;
+  stroke: none;
+}
+
+/* ---- the road from start to target: the shared bar over its two ends ---- */
+.road {
+  display: grid;
+  gap: 8px;
+}
+
+.roadSpace {
+  display: block;
+  height: 12px; /* the bar's own height (portal-kit .meter) */
+}
+
+.roadEnds {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.roadEnds b {
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- the Library's ring beside its key ---- */
+.skillRing {
+  margin-block: auto;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 20px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .promiseLine svg {
+    transition: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .promiseLine:hover svg {
+      transform: none;
+    }
+  }
+}
+
+/* the same for Settings, Reduce motion (data-kp-still) */
+@media (hover: hover) and (pointer: fine) {
+  :global(:root[data-kp-still]) .promiseLine:hover svg {
+    transform: none;
+  }
+}
+
+/* the footnote under a card: on a phone a grey sentence is 15 px; times and chips keep 13 px
+   (founder, 2026-12-02, from the UX audit) */
+@media (max-width: 699px) {
+  .foot {
+    font-size: 15px;
+  }
+}
+
+/* the guarantee's start and road, the same size whether the start is in or not (founder, cards
+   never jump): the figure on top, the road or its one step under it */
+.startFrame {
+  display: grid;
+  grid-template-rows: auto minmax(56px, auto);
+  align-content: start;
+  gap: 14px;
+}
+
+/* no start yet, or in review: the card takes the height of its words (these states change between
+   visits, never while the page is open, so nothing jumps; 2026-12-09) */
+.startFrame[data-state="prompt"] {
+  grid-template-rows: none;
+}
+
+.startFrame > .foot {
+  align-self: end;
+  line-height: 1.5;
+}
+
+/* no start yet, or in review: a sentence in ink at reading size (never a giant word), what starts it
+   in grey under it, and the button at the frame's foot where the road would be */
+.startLead {
+  margin: 0;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.startPrompt {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+
+.startPrompt > .foot {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.startFrame > .go {
+  margin-top: 4px;
+}
+
+@media (max-width: 699px) {
+  .startLead {
+    font-size: 18px;
+  }
+}
+
+/* Home: the one line that comes first while the guarantee has no official start, over the modules */
+.homeStack {
+  display: grid;
+  gap: 14px;
+}
+
+.startLine {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 16px;
+  color: var(--ink);
+  font: 600 15px/1.3 var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.16s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.startLine > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.startLine svg:last-child {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.startLine:active {
+  transform: scale(0.985);
+  background: color-mix(in srgb, var(--ink) 8%, var(--lens));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .startLine:active {
+    transform: none;
+  }
+}
+
+:global(:root[data-kp-still]) .startLine:active {
+  transform: none;
+}

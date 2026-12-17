@@ -1,0 +1,1202 @@
+[
+  {
+    "word": "concur",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "extricate",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "transform",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "alter",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "convince",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "occasional",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "expected",
+    "verdict": "minor",
+    "issue": "Root spec is visible in the word as \"pect\" (ex + spectare, s dropped).",
+    "fix": "Root seen as \"pect\" instead of not visible."
+  },
+  {
+    "word": "inattentive",
+    "verdict": "minor",
+    "issue": "Missing the ad- prefix (\"to, toward\"), seen as \"at\"; attentive comes from Latin attendere = ad + tendere.",
+    "fix": "Add second prefix ad- (\"to, toward\", Latin) seen as \"at\"."
+  },
+  {
+    "word": "contemporary",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "intention",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "individualistic",
+    "verdict": "minor",
+    "issue": "Clear root missing: divid (\"divide\", Latin dividere), seen as \"divid\".",
+    "fix": "Add root divid (\"divide\", Latin) seen as \"divid\"; also -u- from individuus is fine to skip."
+  },
+  {
+    "word": "sanitize",
+    "verdict": "minor",
+    "issue": "Meaning is written as a past participle, not a verb definition.",
+    "fix": "Meaning: \"to make clean, or to strip of unpleasant details\"."
+  },
+  {
+    "word": "authorize",
+    "verdict": "minor",
+    "issue": "Meaning written as an adjective, not a verb; suffix letters shown as \"iz\" though \"ize\" appears in full.",
+    "fix": "Meaning: \"to officially allow or approve\"; suffix seen as \"ize\"."
+  },
+  {
+    "word": "veneration",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "hypothesis",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "function",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "locate",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "rapid",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "explanation",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "obligate",
+    "verdict": "minor",
+    "issue": "Meaning written as an adjective (\"bound by duty\"), but the entry is a verb.",
+    "fix": "Meaning: \"to bind someone by duty or law to do something\"."
+  },
+  {
+    "word": "aggregation",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "existence",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "perturbation",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "redundancy",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "undertake",
+    "verdict": "minor",
+    "issue": "Root 'take' (Old Norse taka, 'take') clearly exists but is missing.",
+    "fix": "Add root: take (\"take, grasp\", Old Norse) seen as \"take\"."
+  },
+  {
+    "word": "fortunate",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "satirize",
+    "verdict": "minor",
+    "issue": "Meaning is past tense ('mocked') for a base-form verb.",
+    "fix": "Meaning: \"to mock using humor or exaggeration\"."
+  },
+  {
+    "word": "agree",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "expensive",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "disturb",
+    "verdict": "minor",
+    "issue": "Root 'turb' (Latin turbare, 'stir up, disorder') clearly exists but is missing.",
+    "fix": "Add root: turb (\"stir up, disorder\", Latin) seen as \"turb\"."
+  },
+  {
+    "word": "enjoy",
+    "verdict": "minor",
+    "issue": "Root 'joy' (Old French joie, from Latin gaudium) is missing; meaning is past tense.",
+    "fix": "Add root: joy (\"joy, delight\", French from Latin) seen as \"joy\"; meaning \"to take pleasure in\"."
+  },
+  {
+    "word": "ineffectual",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "questionable",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "complacency",
+    "verdict": "minor",
+    "issue": "Suffix labeled -acy but the word has -ency (Latin -entia).",
+    "fix": "Suffix: -ency (\"state or quality of\", Latin) seen as \"ency\"."
+  },
+  {
+    "word": "admire",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "repository",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "indicative",
+    "verdict": "minor",
+    "issue": "Root is Latin dicare ('proclaim, declare'), a relative of dicere, not 'dict' itself.",
+    "fix": "Root: dic (\"proclaim, declare\", Latin) seen as \"dic\"."
+  },
+  {
+    "word": "sanction",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "fabrication",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "suspect",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "unanticipated",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "state",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "conflate",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "retrieve",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "conclude",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "comprehensive",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "abstain",
+    "verdict": "minor",
+    "issue": "Meaning is in past tense (\"chose\") for a base-form verb.",
+    "fix": "Meaning: \"choose not to do or take something\"."
+  },
+  {
+    "word": "creative",
+    "verdict": "minor",
+    "issue": "-ate is partly visible: \"creat\" holds \"at\" before -ive; \"not visible\" is off.",
+    "fix": "Mark -ate seen as \"at\"."
+  },
+  {
+    "word": "exonerate",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "admiration",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "capacity",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "import",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "innovation",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "elusive",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "originality",
+    "verdict": "minor",
+    "issue": "Root missing: origin comes from Latin oriri \"to rise\", root ori/orig.",
+    "fix": "Add root: ori (\"rise\", Latin) seen as \"orig\"."
+  },
+  {
+    "word": "invariable",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "domination",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "enhance",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "achievement",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "amorphous",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "mitigate",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "rectify",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "utilize",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "distant",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "exceed",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "vulnerability",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "controversial",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "exactitude",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "prevent",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "accurate",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "ascribe",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "constrict",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "rationalize",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "indecision",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "astonishment",
+    "verdict": "minor",
+    "issue": "The verb-forming -ish in astonish comes from Old French -iss- (Latin -isc-), not Old English. Root ton 'thunder' is missing.",
+    "fix": "Set -ish origin to French (from Latin) with meaning 'to make, do'; optionally add root ton ('thunder', Latin) seen as 'ton'."
+  },
+  {
+    "word": "pervasive",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "diminish",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "indulgently",
+    "verdict": "minor",
+    "issue": "The clear suffix -ent (indulgent) is missing.",
+    "fix": "Add suffix -ent ('being, doing', Latin) seen as 'ent' before -ly."
+  },
+  {
+    "word": "permit",
+    "verdict": "wrong",
+    "issue": "Meaning 'allowed' is a past form, not a verb definition.",
+    "fix": "Change meaning to 'to allow'."
+  },
+  {
+    "word": "unfounded",
+    "verdict": "minor",
+    "issue": "The root is missing: found comes from Latin fundus 'bottom, base' via fundare.",
+    "fix": "Add root fund ('bottom, base', Latin) seen as 'found'."
+  },
+  {
+    "word": "comprehensible",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "redundant",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "particular",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "amplify",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "really",
+    "verdict": "minor",
+    "issue": "Root missing: real comes from Latin realis, from res 'thing'.",
+    "fix": "Add root: real (\"thing, actual\", Latin) seen as \"real\"."
+  },
+  {
+    "word": "respect",
+    "verdict": "minor",
+    "issue": "Meaning is worded as a past participle, not a verb.",
+    "fix": "Meaning: \"to admire or treat with regard\"."
+  },
+  {
+    "word": "cynical",
+    "verdict": "minor",
+    "issue": "Clear, commonly taught root missing: Greek kyon/kyn- 'dog' (Cynic philosophers); -ic also present.",
+    "fix": "Add root: cyn (\"dog\", Greek) seen as \"cyn\"; optionally suffix -ic seen as \"ic\"."
+  },
+  {
+    "word": "insuperable",
+    "verdict": "minor",
+    "issue": "super here is the root of Latin superare 'to overcome', not a prefix; root left empty.",
+    "fix": "Move super to root: super (\"above, overcome\", Latin) seen as \"super\"; keep in- and -able."
+  },
+  {
+    "word": "documentation",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "explicable",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "auxiliary",
+    "verdict": "minor",
+    "issue": "Noun meaning is written in the plural.",
+    "fix": "Meaning: \"a helper, or a backup person, group or thing\"."
+  },
+  {
+    "word": "modest",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "advancement",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "collaborator",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "misinformed",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "resiliency",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "definitiveness",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "manifestation",
+    "verdict": "minor",
+    "issue": "Commonly taught root missing: mani from Latin manus 'hand' (manifestus 'struck by hand, clear').",
+    "fix": "Add root: man (\"hand\", Latin) seen as \"mani\"."
+  },
+  {
+    "word": "complexity",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "imaginative",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "reflect",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "observable",
+    "verdict": "minor",
+    "issue": "Root is Latin servare 'watch, keep', not servire 'serve'.",
+    "fix": "Root serv meaning: \"watch, keep\"."
+  },
+  {
+    "word": "debunk",
+    "verdict": "minor",
+    "issue": "Meaning is in past tense for a base verb; root bunk (from 'bunkum', American English) not listed.",
+    "fix": "Meaning: \"to show that an idea or claim is false\"; optionally add root bunk (\"nonsense\", American English)."
+  },
+  {
+    "word": "evade",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "ceremoniously",
+    "verdict": "minor",
+    "issue": "Clear root missing: Latin caerimonia 'sacred rite'.",
+    "fix": "Add root ceremon (\"sacred rite, ceremony\", Latin) seen as \"ceremon\"."
+  },
+  {
+    "word": "circumvent",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "favorable",
+    "verdict": "wrong",
+    "issue": "Word is an adjective, not adverb; meaning describes favorably; -ly not in word; -able letters given as 'ab'.",
+    "fix": "POS adjective; meaning \"positive, approving, or helpful\"; remove -ly; -able seen as \"able\"."
+  },
+  {
+    "word": "verisimilitude",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "resolute",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "underappreciation",
+    "verdict": "minor",
+    "issue": "Clear root missing: Latin pretium 'price' (via appreciate, ad- + preci).",
+    "fix": "Add root preci (\"price, value\", Latin) seen as \"preci\"; optionally prefix ad- seen as \"ap\"."
+  },
+  {
+    "word": "veritable",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "sympathy",
+    "verdict": "minor",
+    "issue": "Suffix -y here comes from Greek -ia, not Old English.",
+    "fix": "Suffix -y origin: Greek (via Latin -ia)."
+  },
+  {
+    "word": "implement",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "integrate",
+    "verdict": "minor",
+    "issue": "Meaning is in past tense for a base verb.",
+    "fix": "Meaning: \"to combine into one whole\"."
+  },
+  {
+    "word": "immaterial",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "discontinuous",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "enumerate",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "prohibitive",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "vacillate",
+    "verdict": "minor",
+    "issue": "Clear root missing: Latin vacillare 'to sway'; meaning phrased as a participle.",
+    "fix": "Add root vacill (\"sway, waver\", Latin) seen as \"vacill\"; meaning \"to go back and forth between choices\"."
+  },
+  {
+    "word": "proclamation",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "display",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "coordinate",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "consensus",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "censure",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "fusion",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "corollary",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "disengage",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "impart",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "categorize",
+    "verdict": "minor",
+    "issue": "Greek kata is seen as \"cat\", not \"cate\"; in kategorein it means \"against\"; root agoreuein (speak publicly) missing.",
+    "fix": "Prefix cata- (\"down, against\") seen as \"cat\"; add root agor (\"speak in public\", Greek) seen as \"egor\"."
+  },
+  {
+    "word": "mutable",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "depict",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "unassuming",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "possession",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "contrary",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "attract",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "hesitance",
+    "verdict": "minor",
+    "issue": "inWord letters off: the root appears as \"hes\" (from haesitare), not \"es\".",
+    "fix": "Root haes (\"stick, cling\", Latin) seen as \"hes\"."
+  },
+  {
+    "word": "familiarize",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "fluctuation",
+    "verdict": "minor",
+    "issue": "Word comes from fluctus \"wave\" (from fluere); root letters are \"fluct\", not just \"flu\".",
+    "fix": "Root fluct (\"wave, flow\", Latin) seen as \"fluct\"; suffix -ate seen as \"uat\" or \"at\"."
+  },
+  {
+    "word": "response",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "purpose",
+    "verdict": "minor",
+    "issue": "French poser comes from Late Latin pausare (rest), only blended with ponere; \"pon\" is a loose root.",
+    "fix": "Root pos/pose (\"put, place\", Latin pausare blended with ponere) seen as \"pose\"."
+  },
+  {
+    "word": "imperceptibly",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "probability",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "encapsulate",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "evacuate",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "unrivaled",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "ambivalence",
+    "verdict": "minor",
+    "issue": "Suffix labeled -ance but the word shows -ence.",
+    "fix": "Label the suffix -ence (\"state or quality of\", Latin) seen as \"ence\"."
+  },
+  {
+    "word": "accumulate",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "elide",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "probe",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "compound",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "fuse",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "supply",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "impractical",
+    "verdict": "minor",
+    "issue": "Clear, commonly taught root missing: Greek prak/pract \"do\" (praktikos); -ic part also unlisted.",
+    "fix": "Add root pract (\"do, act\", Greek) seen as \"practic\"."
+  },
+  {
+    "word": "entrench",
+    "verdict": "wrong",
+    "issue": "Listed as adjective with -ed suffix and adjective meaning, but the word is the verb \"entrench\".",
+    "fix": "Use \"entrenched\" (adjective, -ed seen as \"ed\") or make it a verb meaning \"establish firmly\"; root trench (\"cut, ditch\", French)."
+  },
+  {
+    "word": "subversive",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "resist",
+    "verdict": "minor",
+    "issue": "Meaning is in past tense (\"fought against\") for a base-form verb.",
+    "fix": "Meaning: \"to fight against or refuse to give in to\"."
+  },
+  {
+    "word": "unequivocal",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "activate",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "undermine",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "reflection",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "decry",
+    "verdict": "minor",
+    "issue": "Meaning is past tense for a base verb; prefix is Old French des- (from Latin dis-); root cry (crier) missing.",
+    "fix": "Meaning 'to publicly criticize as bad or wrong'; prefix des-/de- ('apart, down', Old French from Latin dis-); add root cry ('shout', Old French) seen as 'cry'."
+  },
+  {
+    "word": "augment",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "precursor",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "initiate",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "adjust",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "determine",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "foresight",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "justification",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "fanciful",
+    "verdict": "minor",
+    "issue": "Clear root fancy (shortened from fantasy) is missing.",
+    "fix": "Add root fanci ('imagination', from Greek phantasia via fantasy) seen as 'fanci'."
+  },
+  {
+    "word": "perceptible",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "excise",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "admonition",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "extort",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "prolific",
+    "verdict": "minor",
+    "issue": "-ic here comes from Latin -ficus via French, not Greek; root fact better given as fac/fic.",
+    "fix": "Set -ic origin to Latin; label root as fic ('make', Latin facere)."
+  },
+  {
+    "word": "candor",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "denounce",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "arrange",
+    "verdict": "minor",
+    "issue": "Clear root rang/range ('row, line', Old French from Frankish) missing; prefix inWord should be 'a' (second r belongs to rang).",
+    "fix": "Prefix ad- seen as 'a' (or 'ar'); add root rang ('row, line', Old French from Frankish) seen as 'range'."
+  },
+  {
+    "word": "recommend",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "solidify",
+    "verdict": "minor",
+    "issue": "Meaning is past tense for a base verb; clear root solid (Latin solidus) missing.",
+    "fix": "Meaning 'to become or make hard, firm or more certain'; add root solid ('firm, whole', Latin) seen as 'solid'."
+  },
+  {
+    "word": "contrast",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "exhibition",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "unusual",
+    "verdict": "minor",
+    "issue": "Clear root missing: Latin usus, 'use', seen as 'usu'.",
+    "fix": "Add root: us ('use', Latin) seen as 'usu'."
+  },
+  {
+    "word": "salutary",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "convention",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "exorbitant",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "multifaceted",
+    "verdict": "minor",
+    "issue": "Clear root missing: facet (small face, French facette from face).",
+    "fix": "Add root: facet ('small face or side', French) seen as 'facet'."
+  },
+  {
+    "word": "incongruous",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "unreasonably",
+    "verdict": "minor",
+    "issue": "-able is visible as 'abl', not hidden; root reason (Latin ratio) missing.",
+    "fix": "Set -able seen as 'abl'; add root: reason ('think, reckon', Latin via French) seen as 'reason'."
+  },
+  {
+    "word": "lawful",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "counterfactual",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "costly",
+    "verdict": "minor",
+    "issue": "Here -ly is the adjective suffix 'like, having the quality of', not the adverb 'in a way'.",
+    "fix": "Give -ly the meaning 'like, having the quality of' (Old English -lic)."
+  },
+  {
+    "word": "similar",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "substitute",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "bestow",
+    "verdict": "minor",
+    "issue": "Meaning is past tense ('gave') for a base-form verb.",
+    "fix": "Meaning: 'to give as a gift or honor'."
+  },
+  {
+    "word": "indifference",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "iterative",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "palpable",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "attractive",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  },
+  {
+    "word": "understated",
+    "verdict": "minor",
+    "issue": "Clear root missing: state (Latin status, 'standing, condition').",
+    "fix": "Add root: stat ('stand, condition', Latin) seen as 'stat'."
+  },
+  {
+    "word": "superfluous",
+    "verdict": "ok",
+    "issue": "",
+    "fix": ""
+  }
+]

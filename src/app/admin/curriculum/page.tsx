@@ -24,6 +24,7 @@ import {
 import { fetchFlaggedQuestions, fetchFlaggedQuestionCount } from "@/lib/supabase/queries/quiz";
 import FlagReviewList from "@/components/admin/FlagReviewList";
 import NodeQuestionSearch from "@/components/admin/NodeQuestionSearch";
+import { adminPage } from "@/lib/admin/portal/guard";
 
 export const metadata: Metadata = { title: "Admin — Curriculum | Karman" };
 
@@ -80,6 +81,7 @@ function countTone(count: number): Tone {
 type NodeRow = CurriculumNode & { cluster: string };
 
 export default async function AdminCurriculumPage({ searchParams }: PageProps) {
+  await adminPage();
   const { tab } = await searchParams;
   const activeTab = tab === "flagged" ? "flagged" : "nodes";
 

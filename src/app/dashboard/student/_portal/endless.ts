@@ -7,8 +7,9 @@ import type { Trail } from "./MistakeLog";
 export type EndlessRun = {
   kind: "skill" | "domain" | "section";
   name: string;
-  /** A time trial's start page uses the same place (TrialStart.tsx). */
-  mode?: "endless" | "trial";
+  /** A time trial's start page uses the same place (TrialStart.tsx), and so do the flashcards
+   *  (Flashcards.tsx) and Word Line (Wordline.tsx), opened from More practice. */
+  mode?: "endless" | "trial" | "flashcards" | "wordline";
 };
 
 let now: EndlessRun | null = null;
@@ -22,6 +23,11 @@ export const openEndless = (run: EndlessRun) => {
 };
 /** A time trial's start page, on a skill, a domain or a section. */
 export const openTrial = (run: Omit<EndlessRun, "mode">) => openEndless({ ...run, mode: "trial" });
+/** The flashcards, or Word Line, opened from a side's More practice. */
+export const openFlashcards = (name: string) =>
+  openEndless({ kind: "section", name, mode: "flashcards" });
+export const openWordline = (name: string) =>
+  openEndless({ kind: "section", name, mode: "wordline" });
 export const closeEndless = () => {
   now = null;
   tell();
@@ -36,6 +42,13 @@ export const useEndless = () =>
     () => null
   );
 
+const TRAIL = {
+  endless: "Endless mode",
+  trial: "Time trial",
+  flashcards: "Flashcards",
+  wordline: "Word Line",
+} as const;
+
 /** The portal's heading follows the run: "Endless mode", with the way back to where it began. */
 export function useEndlessTrail(onTrail: (trail: Trail | null) => void) {
   const run = useEndless();
@@ -43,7 +56,7 @@ export function useEndlessTrail(onTrail: (trail: Trail | null) => void) {
   useEffect(() => {
     if (run)
       onTrail({
-        name: run.mode === "trial" ? "Time trial" : "Endless mode",
+        name: TRAIL[run.mode ?? "endless"],
         back: run.name,
         go: closeEndless,
       });

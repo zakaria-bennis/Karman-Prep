@@ -10,6 +10,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ExamResult } from "@/lib/exams/result";
+import { scoredResult } from "@/lib/exams/scored-result";
 import type { ReinforceSkill } from "@/lib/exams/reinforce";
 import { createAdminClient } from "@/lib/supabase/server";
 import { studentContextFor } from "@/lib/student/context";
@@ -60,17 +61,22 @@ export async function loadStudentSummary(clerkId: string): Promise<StudentSummar
     loadPortalData(ctx),
     db()
       .from("exam_sittings")
-      .select("completed_at, result")
+      .select("completed_at, form, result")
       .eq("student_id", clerkId)
       .not("completed_at", "is", null)
       .order("completed_at", { ascending: true })
       .limit(200)
       .then(
-        (r) => (r.data ?? []) as { completed_at: string; result: ExamResult | null }[],
+        (r) =>
+          (r.data ?? []) as { completed_at: string; form: number; result: ExamResult | null }[],
         () => []
       ),
   ]);
-  const scored = sittings.filter((s) => s.result);
+  // a result missing a section reads as not yet scored, as on Progress (scored-result.ts)
+  const scored = sittings.flatMap((s) => {
+    const result = scoredResult(s.result, { form: s.form, at: s.completed_at, where: "home" });
+    return result ? [{ completed_at: s.completed_at, result }] : [];
+  });
   const last = scored.at(-1);
   const student = data.student;
   return {
@@ -83,7 +89,7 @@ export async function loadStudentSummary(clerkId: string): Promise<StudentSummar
           reinforce: last.result.reinforce ?? [],
         }
       : null,
-    trend: scored.map((s) => ({ at: s.completed_at, total: s.result!.total })),
+    trend: scored.map((s) => ({ at: s.completed_at, total: s.result.total })),
     weeks: minutesByWeek(student.log ?? [], student.days),
     streak: data.streak,
     weakest: weakestSkills(student.sittings ?? [], data.skills, student.days),

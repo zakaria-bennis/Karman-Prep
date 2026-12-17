@@ -34,28 +34,45 @@ const count = (page: Page) =>
 test.describe("desktop", () => {
   test.use({ viewport: { width: 1180, height: 820 } });
 
-  test("select, highlight, add a note, edit it and remove", async ({ page }) => {
+  test("highlight, recolor, add a note, and remove", async ({ page }) => {
     await page.goto("/?set=instant&q=rw");
+    await page.getByRole("button", { name: "Highlight" }).click();
     await selectWord(page, "passage", "astronomy club");
-    const menu = page.getByRole("toolbar", { name: "Highlight and note" });
-    await expect(menu).toBeVisible();
-    await menu.getByRole("button", { name: "Highlight colour 2" }).click();
     await expect.poll(() => count(page)).toBe("1");
     const mark = (await page.locator(`${CURRENT} [data-highlights] span`).first().boundingBox())!;
-    await page.mouse.click(mark.x + mark.width / 2, mark.y + mark.height / 2);
-    await menu.getByRole("button", { name: "Add note" }).click();
-    await page.getByLabel("Note", { exact: true }).fill("Who counted the stars");
-    await page.getByRole("button", { name: "Save note" }).click();
-    await page.mouse.click(mark.x + mark.width / 2, mark.y + mark.height / 2);
-    await expect(menu.getByRole("button", { name: "Edit note" })).toBeVisible();
+    const press = () => page.mouse.click(mark.x + mark.width / 2, mark.y + mark.height / 2);
+    await press();
+    const menu = page.getByRole("toolbar", { name: "Highlight", exact: true });
+    await expect(menu).toBeVisible();
+    await menu.getByRole("radio", { name: "Color 2" }).click();
+    await expect(menu.getByRole("radio", { name: "Color 2" })).toBeChecked();
+    // a note is kept as it is typed: there is nothing to save
+    await menu.getByRole("button", { name: "Note" }).click();
+    await menu.getByLabel("Note", { exact: true }).fill("Who counted the stars");
+    await page.mouse.click(mark.x, mark.y + 300);
+    await expect(menu).toHaveCount(0);
+    await press();
+    await expect(menu.getByLabel("Note", { exact: true })).toHaveValue("Who counted the stars");
     await menu.getByRole("button", { name: "Remove" }).click();
+    await expect.poll(() => count(page)).toBe("0");
+  });
+
+  test("a highlight is reached, opened and removed from the keyboard", async ({ page }) => {
+    await page.goto("/?set=instant&q=rw");
+    await page.getByRole("button", { name: "Highlight" }).click();
+    await selectWord(page, "passage", "astronomy club");
+    await expect.poll(() => count(page)).toBe("1");
+    await page.getByRole("button", { name: "Highlight 1 of 1" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("toolbar", { name: "Highlight", exact: true })).toBeVisible();
+    await page.keyboard.press("Delete");
     await expect.poll(() => count(page)).toBe("0");
   });
 
   test("a highlight follows its words when the layout changes", async ({ page }) => {
     await page.goto("/?set=instant&q=rw");
+    await page.getByRole("button", { name: "Highlight" }).click();
     await selectWord(page, "passage", "hilltop");
-    await page.getByRole("button", { name: "Highlight colour 1" }).click();
     await page.setViewportSize({ width: 820, height: 1180 });
     await page.waitForTimeout(300);
     const word = await page.evaluate(() => {
@@ -87,7 +104,7 @@ test.describe("desktop", () => {
     await page.mouse.down();
     await page.mouse.move(box.x + 200, box.y + 10, { steps: 6 });
     await page.mouse.up();
-    await expect(page.getByRole("toolbar", { name: "Highlight and note" })).toHaveCount(0);
+    await expect(page.getByRole("toolbar", { name: "Highlight", exact: true })).toHaveCount(0);
   });
 });
 
@@ -97,7 +114,9 @@ test.describe("phone", () => {
   test("the menu sits clear of the selection", async ({ page }) => {
     await page.goto("/?set=instant&q=rw");
     await selectWord(page, "passage", "astronomy");
-    const menu = (await page.getByRole("toolbar", { name: "Highlight and note" }).boundingBox())!;
+    const menu = (await page
+      .getByRole("toolbar", { name: "Highlight", exact: true })
+      .boundingBox())!;
     const word = await page.evaluate(() => {
       const r = window.getSelection()!.getRangeAt(0).getBoundingClientRect();
       return { top: r.top, bottom: r.bottom };

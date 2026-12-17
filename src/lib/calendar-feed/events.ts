@@ -73,8 +73,6 @@ function dueTimeLabel(dueAt: string, timeZone: string): string {
 
 function bookingTitle(tier: string): string {
   switch (tier) {
-    case "group":
-      return "Karman live class";
     case "small_group":
       return "Karman small-group class";
     default:

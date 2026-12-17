@@ -1,0 +1,288 @@
+// A paid seat and the parent's connection to the student are two separate things (review S7,
+// 2026-12-01): paying, or holding the parents' link, never connects a parent to the student's
+// account. The student says yes or no in their own Settings; the seat and the plan wait on neither.
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const { recordPurchaseGrant, tellFounder, welcomeFamily, tellParents, hold } = vi.hoisted(() => ({
+  recordPurchaseGrant: vi.fn(async (_: unknown) => ({ ok: true })),
+  tellFounder: vi.fn(async () => {}),
+  welcomeFamily: vi.fn(async () => {}),
+  tellParents: vi.fn(async () => {}),
+  hold: { db: null as unknown, tables: {} as Record<string, Record<string, unknown>[]> },
+}));
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/integrations/stripe/client", () => ({
+  createReservationCheckoutSession: vi.fn(),
+  stripe: {},
+}));
+vi.mock("@/lib/plans/resolve", () => ({ recordPurchaseGrant }));
+const sentry = vi.hoisted(() => ({ captureMessage: vi.fn(), captureException: vi.fn() }));
+vi.mock("@sentry/nextjs", () => sentry);
+const overPrivate = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock("@/lib/checkout/package-rules", () => ({ alertCohortOverPrivate: overPrivate }));
+vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => hold.db }));
+vi.mock("@/lib/school/db", () => ({ untypedAdmin: () => hold.db }));
+vi.mock("@/lib/auth/ensure-user", () => ({
+  ensureUserRow: async (clerkId: string) =>
+    hold.tables.users.find((u) => u.clerk_id === clerkId)?.id ?? null,
+}));
+vi.mock("@/lib/parent/account", () => ({
+  becomeParent: async (clerkId: string) => {
+    const me = hold.tables.users.find((u) => u.clerk_id === clerkId);
+    return me?.role === "parent" ? { ok: true, userId: me.id } : { ok: false, reason: "role" };
+  },
+}));
+vi.mock("./notify", () => ({
+  appUrl: () => "https://karman.test",
+  describe: () => [],
+  later: async (work: () => Promise<void>) => work(),
+  referenceOf: (id: string) => id.slice(0, 8),
+  tellFounder,
+  tellParents,
+  welcomeFamily,
+}));
+
+import { fakeDb } from "@/lib/parent/fake-db.testkit";
+import { claimsToAnswer, claimsWaiting, confirmInvite, declineInvite } from "@/lib/parent/invites";
+import { claimReservation, joinAsParent, settleReservation } from "./service";
+import { allPrograms } from "./programs";
+
+const SEAT = "11111111-1111-4111-8111-111111111111";
+const CLAIM = "22222222-2222-4222-8222-222222222222";
+const PARENT_LINK = "33333333-3333-4333-8333-333333333333";
+const now = new Date("2026-12-01T12:00:00.000Z");
+
+const person = (id: string, role: string, first: string) => ({
+  id,
+  clerk_id: `c-${id}`,
+  role,
+  first_name: first,
+  last_name: "Doe",
+  email: `${id}@example.com`,
+});
+
+function start(filledBy: "parent" | "student", buyer: string) {
+  hold.tables = {
+    users: [
+      person("kid", "student", "Maya"),
+      person("dad", "parent", "Sam"),
+      person("mom", "parent", "Rachel"),
+      person("stranger", "parent", "Eve"),
+    ],
+    seat_reservations: [
+      {
+        id: SEAT,
+        status: "started",
+        filled_by: filledBy,
+        parent_email: "dad@example.com",
+        parent_phone: null,
+        student_first_name: "Maya",
+        program_id: null,
+        payment_option: "full",
+        claim_token: CLAIM,
+        parent_token: PARENT_LINK,
+        parent_clerk_ids: [],
+        clerk_user_id: null,
+        stripe_customer_id: "cus_1",
+        stripe_checkout_session_id: "cs_test_1",
+        details: { buyer },
+      },
+    ],
+    parent_invites: [],
+    parent_student_links: [],
+  };
+  hold.db = fakeDb(hold.tables, () => now).db;
+}
+
+const seat = () => hold.tables.seat_reservations[0];
+const links = () => hold.tables.parent_student_links;
+const db = () => hold.db as Parameters<typeof claimsToAnswer>[1];
+const pay = () =>
+  settleReservation({ id: "cs_test_1", metadata: { reservationId: SEAT }, customer: "cus_1" });
+
+beforeEach(() => vi.clearAllMocks());
+
+describe("a parent pays for the seat", () => {
+  beforeEach(() => start("parent", "c-dad"));
+
+  it("the payment completes and connects nobody", async () => {
+    expect(await pay()).toBe("paid");
+    expect(seat().status).toBe("paid");
+    expect(seat().parent_clerk_ids).toEqual(["c-dad"]);
+    expect(welcomeFamily).toHaveBeenCalledOnce();
+    expect(links()).toEqual([]);
+    expect(hold.tables.parent_invites).toEqual([]);
+    // Stripe's message arriving a second time changes nothing
+    expect(await pay()).toBe("already");
+    expect(welcomeFamily).toHaveBeenCalledOnce();
+  });
+
+  it("a second checkout paid for the same seat is a duplicate the founder is told to refund", async () => {
+    expect(await pay()).toBe("paid");
+    // the same checkout again (Stripe's resend, or the payment page) is just "already"
+    expect(await pay()).toBe("already");
+    expect(tellFounder).not.toHaveBeenCalledWith(
+      expect.stringContaining("REFUND"),
+      expect.anything()
+    );
+    const second = await settleReservation({
+      id: "cs_test_2",
+      metadata: { reservationId: SEAT },
+      customer: "cus_1",
+      amount_total: 9500,
+    });
+    expect(second).toBe("duplicate");
+    expect(sentry.captureMessage).toHaveBeenCalledWith(
+      "cohort seat paid twice",
+      expect.objectContaining({ extra: expect.objectContaining({ refund: "cs_test_2" }) })
+    );
+    expect(seat().stripe_checkout_session_id).toBe("cs_test_1");
+    expect(tellFounder).toHaveBeenCalledWith(
+      expect.stringContaining("REFUND"),
+      expect.arrayContaining([expect.stringContaining("cs_test_2")])
+    );
+  });
+
+  it("a seat that cannot be read after the paid update is an error for Stripe to retry, not missing", async () => {
+    // the conditional update finds no started seat, and the read that follows fails
+    const blip = { message: "connection reset" };
+    const chain: Record<string, unknown> = {};
+    for (const k of ["update", "select", "eq"]) chain[k] = () => chain;
+    let reads = 0;
+    chain.maybeSingle = async () =>
+      reads++ === 0 ? { data: null, error: null } : { data: null, error: blip };
+    hold.db = { from: () => chain };
+    await expect(pay()).rejects.toBe(blip);
+  });
+
+  it("the student takes the seat and the plan; the parent only waits for an answer", async () => {
+    await pay();
+    expect(await claimReservation(CLAIM, "c-kid")).toBe("claimed");
+    expect(seat().clerk_user_id).toBe("c-kid");
+    expect(recordPurchaseGrant).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: "c-kid", planId: "cohort" })
+    );
+    // a claimed seat on top of Private hours is checked for the founder
+    expect(overPrivate).toHaveBeenCalledWith("c-kid", expect.any(String));
+    expect(links()).toEqual([]);
+    expect((await claimsWaiting("dad", db(), now)).map((w) => w.studentFirstName)).toEqual([
+      "Maya",
+    ]);
+    expect((await claimsToAnswer("kid", db(), now)).map((c) => c.name)).toEqual(["Sam Doe"]);
+  });
+
+  it("a repeat claim whose grant fails still goes to the portal, and Sentry hears of it", async () => {
+    await pay();
+    expect(await claimReservation(CLAIM, "c-kid")).toBe("claimed");
+    recordPurchaseGrant.mockRejectedValueOnce(new Error("Plan grant could not be saved"));
+    expect(await claimReservation(CLAIM, "c-kid")).toBe("yours");
+    expect(sentry.captureException).toHaveBeenCalledOnce();
+  });
+
+  it("a claim whose plan could not be written gets its plan when the link is opened again", async () => {
+    await pay();
+    recordPurchaseGrant.mockRejectedValueOnce(new Error("Plan grant could not be saved"));
+    await expect(claimReservation(CLAIM, "c-kid")).rejects.toThrow();
+    expect(seat().clerk_user_id).toBe("c-kid");
+    expect(await claimReservation(CLAIM, "c-kid")).toBe("yours");
+    expect(recordPurchaseGrant).toHaveBeenCalledTimes(2);
+    expect(recordPurchaseGrant).toHaveBeenLastCalledWith(
+      expect.objectContaining({ userId: "c-kid", planId: "cohort", checkoutSessionId: "cs_test_1" })
+    );
+  });
+
+  it("the student's yes connects the parent", async () => {
+    await pay();
+    await claimReservation(CLAIM, "c-kid");
+    const [claim] = await claimsToAnswer("kid", db(), now);
+    expect(await confirmInvite(claim.inviteId, "kid", db())).toBe("linked");
+    expect(links()).toEqual([{ parent_user_id: "dad", student_user_id: "kid" }]);
+  });
+
+  it("the student's no leaves the parent unconnected, and the seat and plan as they were", async () => {
+    await pay();
+    await claimReservation(CLAIM, "c-kid");
+    const [claim] = await claimsToAnswer("kid", db(), now);
+    expect(await declineInvite(claim.inviteId, "kid", db(), now)).toBe(true);
+    expect(links()).toEqual([]);
+    expect(seat().status).toBe("paid");
+    expect(seat().clerk_user_id).toBe("c-kid");
+    expect(seat().parent_clerk_ids).toEqual(["c-dad"]);
+    // opening the parents' link again does not connect them, or ask again
+    expect(await joinAsParent(PARENT_LINK, "c-dad")).toBe("joined");
+    expect(links()).toEqual([]);
+    expect(await claimsToAnswer("kid", db(), now)).toEqual([]);
+  });
+
+  it("ignored, the parent stays unconnected", async () => {
+    await pay();
+    await claimReservation(CLAIM, "c-kid");
+    const later = new Date(now.getTime() + 30 * 86_400_000);
+    expect(links()).toEqual([]);
+    expect(await claimsToAnswer("kid", db(), later)).toEqual([]);
+  });
+
+  it("a second parent, or anyone the link was forwarded to, also has to be accepted", async () => {
+    await pay();
+    await claimReservation(CLAIM, "c-kid");
+    expect(await joinAsParent(PARENT_LINK, "c-stranger")).toBe("joined");
+    expect(links()).toEqual([]);
+    expect((await claimsToAnswer("kid", db(), now)).map((c) => c.name)).toEqual([
+      "Sam Doe",
+      "Eve Doe",
+    ]);
+    expect(await joinAsParent(PARENT_LINK, "c-mom")).toBe("full");
+    expect(links()).toEqual([]);
+  });
+});
+
+describe("a student pays for their own seat", () => {
+  beforeEach(() => start("student", "c-kid"));
+
+  it("gets the seat and the plan at once, with no parent involved", async () => {
+    expect(await pay()).toBe("paid");
+    expect(seat().clerk_user_id).toBe("c-kid");
+    expect(recordPurchaseGrant).toHaveBeenCalledOnce();
+    expect(links()).toEqual([]);
+    expect(hold.tables.parent_invites).toEqual([]);
+  });
+
+  it("a parent who opens the parents' link afterwards waits for the student's yes", async () => {
+    await pay();
+    expect(await joinAsParent(PARENT_LINK, "c-mom")).toBe("joined");
+    expect(links()).toEqual([]);
+    expect((await claimsToAnswer("kid", db(), now)).map((c) => c.name)).toEqual(["Rachel Doe"]);
+  });
+
+  it("the parents' link does nothing before the seat is paid", async () => {
+    expect(await joinAsParent(PARENT_LINK, "c-mom")).toBe("unpaid");
+    expect(hold.tables.parent_invites).toEqual([]);
+  });
+});
+
+describe("a seat paid from a bank once its SAT day has begun (review of PR 477, 2026-12-08)", () => {
+  const LATE = "Late: landed on or after the SAT date.";
+  const program = allPrograms()[0];
+  /** The founder's sale lines for a bank payment that landed at `at` (seconds). */
+  async function linesFor(at: number) {
+    start("parent", "c-dad");
+    seat().program_id = program.id;
+    await settleReservation(
+      { id: "cs_test_1", metadata: { reservationId: SEAT }, customer: "cus_1" },
+      true,
+      at
+    );
+    return (tellFounder.mock.calls.at(-1) as unknown as [string, string[]])[1];
+  }
+
+  it("says it is late when the money landed on the SAT day, in Central", async () => {
+    // noon UTC on the SAT day is that morning in Central
+    expect(await linesFor(Date.parse(`${program.satDate}T12:00:00Z`) / 1000)).toContain(LATE);
+  });
+
+  it("says nothing of lateness when it landed the evening before", async () => {
+    // midnight UTC is the evening before in Central
+    expect(await linesFor(Date.parse(`${program.satDate}T00:00:00Z`) / 1000)).not.toContain(LATE);
+  });
+});

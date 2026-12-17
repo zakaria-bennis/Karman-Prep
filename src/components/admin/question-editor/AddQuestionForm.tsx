@@ -43,7 +43,8 @@ export function AddQuestionForm({
   subject: Subject;
   topicCluster: string;
   currentCount: number;
-  onAdded: (q: QuizQuestionWithChoices) => void;
+  /** imageFailed: the question was saved but its image did not go through. */
+  onAdded: (q: QuizQuestionWithChoices, imageFailed?: boolean) => void;
   onCancel: () => void;
 }) {
   const [questionText, setQuestionText] = useState("");
@@ -80,6 +81,8 @@ export function AddQuestionForm({
   const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
   const [imageAlt, setImageAlt] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  // a failure says so with the admin portal's failure line (_portal/client.tsx useAction)
+  const [failed, setFailed] = useState(false);
   const imageInputRef = useRef<HTMLInputElement>(null);
 
   // Revoke the blob URL when it changes or the form unmounts to avoid leaks.
@@ -112,6 +115,8 @@ export function AddQuestionForm({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSubmitting(true);
+    setFailed(false);
+    let imageFailed = false;
     const questionType: QuizQuestionType =
       subject === "reading" ? "evidence_based" : "math_computation";
     // Per-choice explanations are available for ANY multiple-choice
@@ -174,16 +179,14 @@ export function AddQuestionForm({
           q.image_alt = imageAlt.trim() || null;
         } catch (imgErr) {
           console.error(imgErr);
-          alert(
-            "Question saved but image upload failed. You can attach it later from the expanded view."
-          );
+          imageFailed = true;
         }
       }
 
-      onAdded(q);
+      onAdded(q, imageFailed);
     } catch (err) {
       console.error(err);
-      alert("Failed to add question. Check console for details.");
+      setFailed(true);
     } finally {
       setSubmitting(false);
     }
@@ -221,7 +224,7 @@ export function AddQuestionForm({
                 "px-4 py-1.5 text-xs font-semibold",
                 answerFormat === "multiple_choice"
                   ? "bg-[color:var(--accent)] text-[color:var(--accent-ink)]"
-                  : "text-[color:var(--mute)] hover:text-[color:var(--ink)]"
+                  : "text-[color:var(--mute)] hover:text-[color:var(--ink)] active:text-[color:var(--ink)]"
               )}
             >
               Multiple choice
@@ -233,7 +236,7 @@ export function AddQuestionForm({
                 "border-l border-[color:var(--line)] px-4 py-1.5 text-xs font-semibold",
                 answerFormat === "numeric_entry"
                   ? "bg-[color:var(--accent)] text-[color:var(--accent-ink)]"
-                  : "text-[color:var(--mute)] hover:text-[color:var(--ink)]"
+                  : "text-[color:var(--mute)] hover:text-[color:var(--ink)] active:text-[color:var(--ink)]"
               )}
             >
               Numeric entry
@@ -266,14 +269,14 @@ export function AddQuestionForm({
           <input
             ref={imageInputRef}
             type="file"
-            accept="image/*"
+            accept="image/png,image/jpeg,image/gif,image/webp"
             className="hidden"
             onChange={(e) => setImageFromFile(e.target.files?.[0] ?? null)}
           />
           <button
             type="button"
             onClick={() => imageInputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[color:var(--line)] bg-[color:var(--raised)] px-3 py-1.5 text-xs font-semibold text-[color:var(--ink)] hover:bg-[color:var(--raised)]"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[color:var(--line)] bg-[color:var(--raised)] px-3 py-1.5 text-xs font-semibold text-[color:var(--ink)] hover:bg-[color:var(--raised)] active:bg-[color:var(--raised)]"
           >
             <ImageIcon className="h-3.5 w-3.5" /> {imageFile ? "Change image" : "Choose image"}
           </button>
@@ -288,7 +291,7 @@ export function AddQuestionForm({
                   setImageFromFile(null);
                   if (imageInputRef.current) imageInputRef.current.value = "";
                 }}
-                className="text-xs text-[color:var(--late)] hover:text-[color:var(--late)]"
+                className="text-xs text-[color:var(--late)] hover:text-[color:var(--late)] active:text-[color:var(--late)]"
               >
                 remove
               </button>
@@ -486,11 +489,16 @@ export function AddQuestionForm({
         </Field>
       )}
 
+      {failed && (
+        <p className="wb-alert" role="alert">
+          That did not go through. Try again.
+        </p>
+      )}
       <div className="flex justify-end gap-2 pt-2">
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-lg px-4 py-2 text-sm font-semibold text-[color:var(--mute)] hover:bg-[color:var(--raised)]"
+          className="rounded-lg px-4 py-2 text-sm font-semibold text-[color:var(--mute)] hover:bg-[color:var(--raised)] active:bg-[color:var(--raised)]"
         >
           Cancel
         </button>
@@ -501,7 +509,7 @@ export function AddQuestionForm({
             "rounded-lg bg-[color:var(--accent)] px-5 py-2 text-sm font-bold text-[color:var(--accent-ink)]",
             !valid || submitting
               ? "cursor-not-allowed opacity-50"
-              : "hover:bg-[color:var(--accent)]"
+              : "hover:bg-[color:var(--accent)] active:bg-[color:var(--accent)]"
           )}
         >
           {submitting ? "Adding…" : "Add question"}
@@ -571,7 +579,7 @@ function DifficultyLevelField({
                 "flex-1 rounded-lg border py-2 text-sm font-bold transition-colors",
                 active
                   ? "text-[color:var(--ink)]"
-                  : "border-[color:var(--line)] text-[color:var(--mute)] hover:border-[color:var(--line)] hover:text-[color:var(--ink)]"
+                  : "border-[color:var(--line)] text-[color:var(--mute)] hover:border-[color:var(--line)] hover:text-[color:var(--ink)] active:border-[color:var(--line)] active:text-[color:var(--ink)]"
               )}
               style={
                 active

@@ -138,9 +138,11 @@ export function ProgressDots({
   );
 }
 
-/** Endless's strip: ten dots wide at most. A new dot slides the strip on to the end; going to an
- *  older question brings its dot into view; older ones are a swipe, a trackpad or the mouse
- *  wheel away. A soft fade at an edge says there are more that way. */
+/** Endless's strip: bare dots, one at the start and one more with each question, ten in the row
+ *  at most (founder, 2026-12-01: "the dots at the end disappear or fade out as they keep
+ *  chugging along"). Past ten a new dot slides the row on and the oldest fades out at the edge;
+ *  going to an older question brings its dot into view; older ones are a swipe, a trackpad or
+ *  the mouse wheel away. */
 function DotStrip({
   count,
   current,
@@ -199,6 +201,8 @@ function DotStrip({
     <div
       ref={strip}
       className={styles.strip}
+      // the row is as long as its dots, up to ten: it grows with the run
+      style={{ "--n": Math.min(10, Math.max(1, count)) } as React.CSSProperties}
       onScroll={fade}
       onWheel={(e) => {
         // a mouse wheel turns the strip as well as a trackpad does

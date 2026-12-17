@@ -38,6 +38,7 @@ import {
   VERDICT_TONE,
 } from "../labels";
 import ReviewPanel from "./ReviewPanel";
+import { adminPage } from "@/lib/admin/portal/guard";
 
 export const metadata: Metadata = { title: "Scholarship claim | Karman admin" };
 export const dynamic = "force-dynamic";
@@ -62,6 +63,7 @@ export default async function ScholarshipClaimPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await adminPage();
   const id = z.guid().safeParse((await params).id);
   if (!id.success) notFound();
   const claim = await getClaim(id.data);

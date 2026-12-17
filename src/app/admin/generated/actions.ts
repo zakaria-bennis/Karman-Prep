@@ -7,7 +7,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { AdminRequiredError, requireAdmin } from "@/lib/auth/admin-guard";
 import { generatedAmong, reportGeneratedQuestion } from "@/lib/generator/admin";
-import { setGeneratedHidden } from "@/lib/generator/switch";
+import { gradedReadyCount, setGradedShown } from "@/lib/generator/switch";
 
 export type GeneratedActionResult = { ok: true } | { ok: false; error: string };
 
@@ -36,16 +36,21 @@ export async function reportGenerated(input: unknown): Promise<GeneratedActionRe
   }
 }
 
-const switchSchema = z.object({ hidden: z.boolean() });
+const switchSchema = z.object({ on: z.boolean() });
 
-/** The sitewide switch: hide (or show again) every generated question. */
-export async function setHideGenerated(input: unknown): Promise<GeneratedActionResult> {
+/** His release switch: graded generated questions reach students (on) or not (off). Ungraded ones
+ *  never do, whatever it says (src/lib/generator/gate.ts). */
+export async function setGradedRelease(input: unknown): Promise<GeneratedActionResult> {
   const v = switchSchema.safeParse(input);
   if (!v.success) return { ok: false, error: "Check the switch." };
   try {
     const admin = await requireAdmin();
-    await setGeneratedHidden(v.data.hidden, admin.clerkId);
-    revalidatePath("/admin/generated");
+    // nothing to release: refused here too, not only by the disabled button
+    if (v.data.on && (await gradedReadyCount()) === 0)
+      return { ok: false, error: "No graded questions are ready yet." };
+    await setGradedShown(v.data.on, admin.clerkId);
+    revalidatePath("/admin/settings");
+    revalidatePath("/admin/bank/review");
     return { ok: true };
   } catch (err) {
     return fail(err, "The switch could not be saved.");

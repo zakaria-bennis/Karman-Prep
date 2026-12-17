@@ -186,9 +186,8 @@ function Player({ video }: { video: LessonVideo }) {
           CC
         </button>
       </div>
-      <p className={styles.voice}>
-        Narrated by {video.voice.name}, a computer voice ({video.voice.engine}).
-      </p>
+      {/* the voice is said to be a computer's; the tool that made it stays in the video's file */}
+      <p className={styles.voice}>Narrated by {video.voice.name}, a computer voice.</p>
 
       {video.audio && (
         <audio

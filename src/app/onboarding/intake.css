@@ -1,5 +1,5 @@
 /* The guided intake, in the home page's world (OnboardingClient.tsx; founder, 2026-11-13). It sits on the
-   live landscape, which flies forward with each answer. The question steps were written with the app's
+   filmed descent, which flies forward with each answer. The question steps were written with the app's
    colour tokens, so those tokens are set here from the landscape's light or dark mode: the cards and the
    words follow the mode, like every other page of the site. */
 
@@ -64,16 +64,17 @@
   border-radius: 50%;
   background: none;
   color: inherit;
-  transition: scale 0.3s cubic-bezier(0.3, 1.5, 0.5, 1);
+  transition: scale var(--t-press) var(--out);
 }
 .ks .ob-seg button:active {
-  scale: 0.88;
+  scale: 0.92;
 }
 .ks .ob-seg button[disabled] {
   opacity: 0;
 }
 .ks .ob-seg button:focus-visible {
-  outline: 3px solid rgb(var(--k-info));
+  outline: var(--ring-w) solid rgb(var(--k-info));
+  outline-offset: var(--ring-gap);
 }
 .ks .ob-seg i {
   position: relative;
@@ -92,7 +93,7 @@
   background: rgb(var(--k-info));
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform 0.55s cubic-bezier(0.3, 1.4, 0.5, 1);
+  transition: transform var(--t-figure) var(--bounce);
 }
 .ks .ob-seg i[data-s="done"]::after {
   transform: scaleX(1);
@@ -110,7 +111,7 @@
 }
 .ks .ob-guide > div:first-child {
   flex: none;
-  animation: guide-hop 0.45s cubic-bezier(0.3, 1.5, 0.5, 1);
+  animation: guide-hop var(--t-figure) var(--bounce);
 }
 .ks .ob-say {
   margin: 0 0 8px;
@@ -123,7 +124,7 @@
   font-size: 16px;
   font-weight: 700;
   line-height: 1.35;
-  animation: guide-say 0.3s ease-out;
+  animation: guide-say var(--t-enter) var(--out);
 }
 .ks .ob-moment {
   display: grid;
@@ -151,6 +152,49 @@
   line-height: 1.2;
   text-wrap: balance;
 }
+/* at night the words are ivory, and the moment can sit over a bright sunset (measured 1.3:1 on 2026-12-02):
+   a soft dusk halo behind the letters, as the footer's word has, keeps them readable over any sky */
+.ks.lit[data-mode="dark"] .ob-moment .ob-say,
+.ks.lit[data-mode="dark"] .ob-moment ~ .ob-fix {
+  text-shadow:
+    0 1px 2px rgb(8 10 30 / 0.7),
+    0 0 14px rgb(8 10 30 / 0.65),
+    0 2px 36px rgb(8 10 30 / 0.6);
+}
+/* when the sky behind is bright (data-light "day" in light mode; "dawn" in dark mode once the film's camera
+   reaches the sunlit cloud, set by Footage.tsx as the form flies down), the words are dark, in either
+   look, with a pale halo strong enough for the dark hills under them (founder, 2026-12-02, from the UX
+   audit). In the dark look, in space ("night"), the ivory words above stay */
+.ks.lit:not([data-mode="dark"]) .ob-moment .ob-say,
+.ks.lit[data-mode="dark"]:is([data-light="dawn"], [data-light="day"]) .ob-moment .ob-say,
+.ks.lit:not([data-mode="dark"]) .ob-moment ~ .ob-fix,
+.ks.lit[data-mode="dark"]:is([data-light="dawn"], [data-light="day"]) .ob-moment ~ .ob-fix {
+  color: rgb(29 26 34);
+  text-shadow:
+    0 0 2px rgb(255 250 240 / 0.95),
+    0 0 6px rgb(255 250 240 / 0.9),
+    0 0 14px rgb(255 250 240 / 0.8),
+    0 0 28px rgb(255 250 240 / 0.65),
+    0 2px 44px rgb(255 250 240 / 0.5);
+}
+/* while the intake is read (IntakeWaiting.tsx): soft blocks of the words' colour where the welcome's two
+   lines will be, and the button's place, dimmed as a button that cannot be pressed yet */
+.ks .ob-moment .ob-wait {
+  display: grid;
+  justify-items: center;
+  gap: 0.3em;
+  width: 100%;
+}
+.ks .ob-wait i {
+  display: block;
+  max-width: 100%;
+  height: 0.9em;
+  border-radius: 10px;
+  background: rgb(var(--k-ivory) / 0.12);
+}
+.ks .ob-go .btn[data-wait] {
+  opacity: 0.5;
+}
 /* the card each question sits on: frosted, following the mode */
 .ks .ob-card {
   padding: clamp(20px, 3vw, 32px);
@@ -161,7 +205,7 @@
   box-shadow:
     inset 0 1.5px 0 rgb(255 255 255 / 0.5),
     0 26px 46px -32px rgb(20 18 30 / 0.7);
-  animation: guide-step 0.26s ease-out;
+  animation: guide-step var(--t-enter) var(--out);
 }
 .ks.lit[data-mode="dark"] .ob-card {
   box-shadow:
@@ -174,56 +218,32 @@
   letter-spacing: -0.01em;
 }
 
-/* the main button: fixed in reach of the thumb on a phone */
+/* the main button: inside the glass, centred under the answer */
 .ks .ob-go {
-  position: fixed;
-  inset: auto 0 0 0;
-  z-index: 5;
-  padding: 12px var(--gutter) max(14px, env(safe-area-inset-bottom));
-  background: linear-gradient(transparent, rgb(var(--k-night) / 0.82) 40%);
+  display: flex;
+  justify-content: center;
+  padding: 18px 0 0;
 }
 .ks .ob-go .btn {
-  width: 100%;
+  min-width: min(220px, 100%);
   justify-content: center;
   border: 0;
   cursor: pointer;
   font: inherit;
-  font-weight: 800;
-}
-@media (max-width: 639px) {
-  /* clear of the round light and dark switch in the corner */
-  .ks .ob-go {
-    padding-right: 76px;
-  }
+  font-weight: 600;
 }
 .ks .ob-go .btn[disabled] {
-  opacity: 0.45;
+  opacity: 0.5;
   cursor: default;
 }
-.ks .ob-go[data-centre] {
-  position: static;
-  padding: 6px 0 0;
-  background: none;
-  display: flex;
-  justify-content: center;
-}
-.ks .ob-go[data-centre] .btn {
-  width: auto;
-  min-width: 180px;
+/* the question's card comes back with every step, and the button with it, so its light ring does not swell
+   each time; it still shows on hover and focus (painted.css) */
+.ks.lit .ob .btn::before {
+  animation: none;
 }
 @media (min-width: 640px) {
   .ks .ob {
     padding-bottom: 60px;
-  }
-  .ks .ob-go {
-    position: static;
-    padding: 6px 0 0;
-    background: none;
-    display: flex;
-    justify-content: flex-end;
-  }
-  .ks .ob-go .btn {
-    width: auto;
   }
 }
 
@@ -279,24 +299,71 @@
   background: rgb(var(--k-surface) / 0.7);
   color: inherit;
   font-size: 17px;
-  font-weight: 800;
+  font-weight: 700;
   text-align: left;
   box-shadow: inset 0 0 0 1.5px rgb(var(--k-ivory) / 0.2);
   transition:
-    box-shadow 0.2s,
-    background 0.2s,
-    scale 0.3s cubic-bezier(0.3, 1.5, 0.5, 1);
+    box-shadow var(--t-ui) var(--out),
+    background-color var(--t-ui) var(--out),
+    scale var(--t-press) var(--out);
+}
+/* dates: one row of small tiles, the month over its year; a phone shows as many as fit comfortably */
+.ks .ob-opts.ob-row {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.ks .ob-row button {
+  display: grid;
+  place-content: center;
+  gap: 1px;
+  min-height: 64px;
+  padding: 0 4px;
+  border-radius: 16px;
+  font-size: 15.5px;
+  text-align: center;
+}
+.ks .ob-row button b {
+  font-weight: 700;
+}
+.ks .ob-row button small {
+  font-size: 12.5px;
+  font-weight: 600;
+  opacity: 0.7;
+}
+.ks .ob-row button[data-wide] {
+  grid-column: 1 / -1;
+  min-height: 52px;
+}
+@media (max-width: 640px) {
+  .ks .ob-opts.ob-row {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .ks .ob-row button:nth-child(n + 5):not([data-wide]) {
+    display: none;
+  }
+  .ks .ob-row button {
+    font-size: 14px;
+  }
+}
+@media (max-width: 379px) {
+  .ks .ob-opts.ob-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .ks .ob-row button:nth-child(n + 4):not([data-wide]) {
+    display: none;
+  }
 }
 .ks .ob-opts button:active {
-  scale: 0.98;
+  scale: 0.985;
 }
 .ks .ob-opts button:is([aria-checked="true"], [aria-pressed="true"]) {
   background: rgb(var(--k-info) / 0.14);
   box-shadow: inset 0 0 0 2.5px rgb(var(--k-info));
 }
 .ks .ob-opts button:focus-visible {
-  outline: 3px solid rgb(var(--k-info));
-  outline-offset: 3px;
+  outline: var(--ring-w) solid rgb(var(--k-info));
+  outline-offset: var(--ring-gap);
 }
 .ks .ob-tick {
   display: flex;
@@ -304,7 +371,7 @@
   gap: 12px;
   min-height: 44px;
   font-size: 16.5px;
-  font-weight: 800;
+  font-weight: 600;
   cursor: pointer;
 }
 .ks .ob-tick input {
@@ -319,100 +386,79 @@
   background: none;
 }
 
-/* a written score (Parts.tsx): the pill's name rises as it fills, and is tall enough that the name and the
-   score never touch; the slider under it sets the same number */
-.ks .ob-score {
+/* a score on a wheel (Parts.tsx ScoreWheel): three scores show, the middle one is the answer and sits in
+   the picked colour's band; the ones above and below fade. Each row is 64px, the same as ROW there. */
+.ks .ob-wheel {
+  position: relative;
+  width: min(100%, 300px);
+  margin-inline: auto;
+}
+.ks .ob-wheel[data-off] {
+  opacity: 0.4;
+  pointer-events: none;
+}
+.ks .ob-wheel::before {
+  content: "";
+  position: absolute;
+  inset: 64px 0;
+  border-radius: 22px;
+  background: rgb(var(--k-info) / 0.14);
+  box-shadow: inset 0 0 0 2.5px rgb(var(--k-info));
+  pointer-events: none;
+}
+.ks .ob-wheel > div {
+  position: relative;
+  height: 192px;
+  padding-block: 64px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  touch-action: pan-y pinch-zoom; /* two fingers still zoom the page */
+  border-radius: 22px;
+  -webkit-mask-image: linear-gradient(transparent, #000 26%, #000 74%, transparent);
+  mask-image: linear-gradient(transparent, #000 26%, #000 74%, transparent);
+}
+.ks .ob-wheel > div::-webkit-scrollbar {
+  display: none;
+}
+.ks .ob-wheel > div:focus-visible {
+  outline: var(--ring-w) solid rgb(var(--k-info));
+  outline-offset: var(--ring-gap);
+}
+.ks .ob-wheel button {
   display: grid;
-  gap: 16px;
-}
-.ks .ob-score[data-off] {
-  opacity: 0.45;
-}
-.ks .ob .ob-score .rs-pill {
-  min-height: 76px;
-}
-.ks .ob .ob-score .rs-pill input {
-  height: 76px;
-  padding-top: 28px;
-  font-size: 22px;
-  font-variant-numeric: tabular-nums;
-}
-.ks .ob .ob-score .rs-pill:is([data-filled], :focus-within) span {
-  top: 19px;
-}
-.ks .ob-range {
-  padding: 0 6px;
-}
-.ks .ob-range input {
-  -webkit-appearance: none;
-  appearance: none;
-  display: block;
+  place-items: center;
   width: 100%;
-  height: 44px;
-  margin: 0;
+  height: 64px;
+  padding: 0;
   background: none;
-  cursor: grab;
-  touch-action: pan-y;
+  color: inherit;
+  font-family: var(--font-hanken), system-ui, sans-serif;
+  font-size: 46px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums lining-nums;
+  scroll-snap-align: center;
+  scale: 0.5;
+  opacity: 0.3;
+  transition:
+    scale var(--t-ui) var(--out),
+    opacity var(--t-ui) var(--out);
 }
-.ks .ob-range input:active {
-  cursor: grabbing;
+.ks .ob-wheel button[data-near="1"] {
+  scale: 0.62;
+  opacity: 0.5;
 }
-.ks .ob-range input::-webkit-slider-runnable-track {
-  height: 12px;
-  border-radius: 6px;
-  background: linear-gradient(
-    90deg,
-    rgb(var(--k-info)) calc(var(--p) * 100%),
-    rgb(var(--k-ivory) / 0.16) calc(var(--p) * 100%)
-  );
+.ks .ob-wheel button[data-near="0"] {
+  scale: 1;
+  opacity: 1;
 }
-.ks .ob-range input::-moz-range-track {
-  height: 12px;
-  border-radius: 6px;
-  background: rgb(var(--k-ivory) / 0.16);
-}
-.ks .ob-range input::-moz-range-progress {
-  height: 12px;
-  border-radius: 6px;
-  background: rgb(var(--k-info));
-}
-.ks .ob-range input::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 32px;
-  height: 32px;
-  margin-top: -10px;
-  border-radius: 50%;
-  background: rgb(var(--k-surface));
-  box-shadow:
-    inset 0 0 0 7px rgb(var(--k-info)),
-    0 8px 16px -6px rgb(20 18 30 / 0.6);
-  transition: scale 0.3s cubic-bezier(0.3, 1.5, 0.5, 1);
-}
-.ks .ob-range input::-moz-range-thumb {
-  width: 32px;
-  height: 32px;
-  border: 0;
-  border-radius: 50%;
-  background: rgb(var(--k-surface));
-  box-shadow:
-    inset 0 0 0 7px rgb(var(--k-info)),
-    0 8px 16px -6px rgb(20 18 30 / 0.6);
-}
-.ks .ob-range input:active::-webkit-slider-thumb {
-  scale: 1.18;
-}
-.ks .ob-range input:focus-visible {
-  outline: 3px solid rgb(var(--k-info));
-  outline-offset: 2px;
-  border-radius: 12px;
-}
-.ks .ob-range div {
-  display: flex;
-  justify-content: space-between;
-  font-size: 13px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  opacity: 0.7;
+@media (prefers-reduced-motion: reduce) {
+  .ks .ob-wheel button {
+    transition: none;
+  }
 }
 
 /* who is this for: two cards, one picked at a time. The picked one lifts and its ring draws a tick */
@@ -434,13 +480,13 @@
   text-align: left;
   box-shadow: inset 0 0 0 1.5px rgb(var(--k-ivory) / 0.2);
   transition:
-    translate 0.4s cubic-bezier(0.3, 1.5, 0.5, 1),
-    scale 0.3s cubic-bezier(0.3, 1.5, 0.5, 1),
-    box-shadow 0.2s,
-    background 0.2s;
+    translate var(--t-enter) var(--bounce),
+    scale var(--t-press) var(--out),
+    box-shadow var(--t-ui) var(--out),
+    background-color var(--t-ui) var(--out);
 }
 .ks .ob-roles button:active {
-  scale: 0.97;
+  scale: 0.96;
 }
 .ks .ob-roles button[aria-checked="true"] {
   translate: 0 -4px;
@@ -450,8 +496,8 @@
     0 18px 26px -18px rgb(20 18 30 / 0.7);
 }
 .ks .ob-roles button:focus-visible {
-  outline: 3px solid rgb(var(--k-info));
-  outline-offset: 3px;
+  outline: var(--ring-w) solid rgb(var(--k-info));
+  outline-offset: var(--ring-gap);
 }
 .ks .ob-roles b {
   font-family: var(--font-young-serif), Georgia, serif;
@@ -465,36 +511,33 @@
   line-height: 1.35;
   opacity: 0.85;
 }
-.ks .ob-roles svg {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  width: 28px;
-  height: 28px;
-  fill: none;
-  stroke: rgb(var(--k-ivory) / 0.35);
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+/* the two drawings from the cohort sign-up (RolePictures.tsx), one on each answer; each stirs when its
+   answer is pointed at or picked, as it does there */
+.ks .ob-roles .rs-pic {
+  justify-self: center;
+  width: min(100%, 170px);
+  margin: -4px 0 4px;
 }
-.ks .ob-roles svg circle {
-  transition:
-    fill 0.25s,
-    stroke 0.25s;
+.ks .ob-roles button[aria-checked="true"] .rs-pic-child {
+  transform: rotate(4deg) translateX(2px);
 }
-.ks .ob-roles svg path {
-  stroke: rgb(var(--k-surface));
-  stroke-width: 2.4;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  transition: stroke-dashoffset 0.35s 0.08s ease-out;
+.ks .ob-roles button[aria-checked="true"] .rs-pic-nuzzle {
+  transform: rotate(-4deg);
 }
-.ks .ob-roles [aria-checked="true"] svg circle {
-  fill: rgb(var(--k-info));
-  stroke: rgb(var(--k-info));
+.ks .ob-roles button[aria-checked="true"] .rs-pic-wave {
+  animation: rs-wave 1.2s ease-in-out infinite;
 }
-.ks .ob-roles [aria-checked="true"] svg path {
-  stroke-dashoffset: 0;
+/* the same under a mouse; on a touch screen a hover would stay after the tap */
+@media (hover: hover) and (pointer: fine) {
+  .ks .ob-roles button:hover .rs-pic-child {
+    transform: rotate(4deg) translateX(2px);
+  }
+  .ks .ob-roles button:hover .rs-pic-nuzzle {
+    transform: rotate(-4deg);
+  }
+  .ks .ob-roles button:hover .rs-pic-wave {
+    animation: rs-wave 1.2s ease-in-out infinite;
+  }
 }
 
 /* the plan: its name, its price, a short why, the answers it turned on, and the site's own button */
@@ -509,25 +552,35 @@
   font-weight: 600;
   line-height: 1.45;
 }
-.ks.lit .ob-plan .ob-price {
-  font-size: 22px;
-  font-weight: 800;
+.ks .ob-plan .ob-sent {
+  font-size: 15.5px;
   color: rgb(var(--k-info));
 }
-.ks .ob-plan ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+/* the link itself, when the browser would not open the share sheet: shown whole, to copy */
+.ks .ob-plan label.ob-sent {
+  display: grid;
+  gap: 6px;
+  width: 100%;
 }
-.ks .ob-plan li {
-  padding: 7px 14px;
-  border-radius: 999px;
-  background: rgb(var(--k-info) / 0.12);
-  font-size: 14.5px;
+.ks .ob-plan .ob-link {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: rgb(var(--k-ivory) / 0.12);
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+}
+.ks .ob-plan .ob-gets {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0 0 0 20px;
+  font-size: 16.5px;
   font-weight: 700;
+  line-height: 1.4;
 }
 .ks .ob-plan .btn {
   margin-top: 6px;
@@ -535,7 +588,7 @@
   border: 0;
   cursor: pointer;
   font: inherit;
-  font-weight: 800;
+  font-weight: 600;
 }
 .ks .ob-plan .rs-why {
   margin-left: 0;
@@ -552,7 +605,31 @@
   align-items: center;
   color: inherit;
   font-size: 15.5px;
-  font-weight: 800;
+  font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 4px;
+}
+/* under the plan: the free way in and every plan, side by side as two quiet links */
+.ks .ob-ways {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 24px;
+}
+.ks button.ob-quiet {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.ks .ob-fix {
+  justify-self: center;
+  margin-top: 4px;
+}
+
+/* going from the plan-finder into the portal's exam screens, one page dissolves into the next instead
+   of cutting (founder, 2026-11-28). Browsers without it change pages as before. */
+@view-transition {
+  navigation: auto;
 }

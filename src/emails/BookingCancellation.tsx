@@ -2,7 +2,7 @@ import { Heading, Section, Text } from "@react-email/components";
 import * as React from "react";
 import { Layout } from "./_shared/Layout";
 
-export type BookingCancellationTier = "group" | "small_group" | "private" | "elite";
+export type BookingCancellationTier = "small_group" | "private" | "elite";
 
 export interface BookingCancellationProps {
   studentFirstName: string;

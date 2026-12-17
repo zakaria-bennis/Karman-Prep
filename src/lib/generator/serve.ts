@@ -30,7 +30,8 @@ import { templatesFor } from "./math/registry";
 import { insertQuestions, withIds } from "./persist";
 import { placementFor } from "./placement";
 import { batchManifestSha, fromMathItem } from "./store";
-import { generatedHidden } from "./switch";
+import { SERVABLE } from "./gate";
+import { onDemandOn } from "./switch";
 
 /** The batch every serve-time question is filed under (generator.batch, question_skills72.run). */
 export const SERVE_BATCH = "serve:math";
@@ -107,7 +108,9 @@ function admitOne(
 
 /**
  * The next fresh generated Math question for a skill and difficulty, stored and ready to serve, or
- * null when none can be made (generated hidden, not a Math skill with item models, a core plan).
+ * null when none can be made (serve-time generation off, not a Math skill with item models, a core
+ * plan) or the gate refuses it. A question made here is ungraded, so the gate refuses it: with
+ * generate_on_demand off (its default, with no control) nothing is made at all.
  * Each call makes a new question; add it to the run (its snapshot) and serve it.
  */
 export async function nextGeneratedQuestion(
@@ -116,7 +119,7 @@ export async function nextGeneratedQuestion(
   const skill = skill72(input.skillId);
   if (!skill || skill.section !== "Math" || input.practiceSet) return null;
   if (!templatesFor(skill.id).length) return null;
-  if (await generatedHidden()) return null;
+  if (!(await onDemandOn())) return null;
   const difficulty = Math.max(1, Math.min(7, Math.round(input.difficulty)));
   const place = placementFor(skill.id);
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -138,6 +141,14 @@ export async function nextGeneratedQuestion(
     }
     if (written.admitted !== 1) continue;
     const [id] = written.rows.keys();
+    // the same gate as every student read: an ungraded generated question is never served
+    const { data: allowed } = await db()
+      .from("quiz_questions")
+      .select("id")
+      .eq("id", id)
+      .eq(SERVABLE, true)
+      .maybeSingle();
+    if (!allowed) return null;
     const row = written.rows.get(id)!;
     const snapshot = admitOne(row, written.evidence.get(id), place.catalogSkillId);
     if (!snapshot) continue;

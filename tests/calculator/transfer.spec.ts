@@ -79,15 +79,14 @@ test("TR-4 controls render only where useCalculator() returns a bridge: Math que
 
 const OFF = { x: 5, y: 790 }; // a page point clear of every item and control at 1280×800
 
-test("TR-43, TR-44 the icon-only control is a Calculator with an ArrowUpRight at 16 px on a 24 px target when hovered, and 20 px on a 44 px target when tap-selected or in a choice cluster on touch", async ({
+test("TR-43, TR-44 a stem control is the quiet calculator icon at 16 px on a 26 px target when hovered and 20 px on 44 px when tap-selected; a choice control is a pill reading Calculator, at least 32 px tall, or 44 px on touch", async ({
   page,
 }, info) => {
   const touch = /ios|android/.test(info.project.name);
   test.skip(!touch && info.project.name !== "calculator-chrome", "pointer-specific sizes");
-  const check = async (button: Locator, glyph: number, target: number) => {
-    await expect(button.locator("svg.lucide-calculator")).toHaveCount(1);
-    await expect(button.locator("svg.lucide-arrow-up-right")).toHaveCount(1);
-    expect((await button.textContent())?.trim()).toBe("");
+  const check = async (button: Locator, glyph: number, target: number, text: string) => {
+    await expect(button.locator("[data-transfer-calculator]")).toHaveCount(1);
+    expect((await button.textContent())?.trim()).toBe(text);
     const g = await box(button.locator("[data-transfer-glyph]"));
     expect([g.width, g.height]).toEqual([glyph, glyph]);
     const b = await box(button);
@@ -96,18 +95,17 @@ test("TR-43, TR-44 the icon-only control is a Calculator with an ArrowUpRight at
   if (touch) {
     await page.goto(url());
     await tapItem(page, "y>2x+1");
-    await check(control(page, "y>2x+1"), 20, 44);
-    await check(choiceControl(page, "A"), 20, 44);
+    await check(control(page, "y>2x+1"), 20, 44, "");
     return;
   }
   await open(page);
   await hoverAt(item(page, "y>2x+1"));
-  await check(control(page, "y>2x+1"), 16, 24);
+  await check(control(page, "y>2x+1"), 16, 26, "");
   await choiceContainer(page, "A").hover();
-  await check(choiceControl(page, "A"), 16, 44);
+  await check(choiceControl(page, "A"), 16, 32, "Calculator");
 });
 
-test("TR-46 the control overlays without moving text: above the end of an inline item's last line overlapping it by 4 px, inside the top-right corner of display math", async ({
+test("TR-46 the control overlays without moving text: just after an inline item that ends its line, centred on that line, or else above the line's end overlapping it by 4 px; inside the top-right corner of display math", async ({
   page,
 }, info) => {
   chromeOnly(info.project.name);
@@ -130,13 +128,21 @@ test("TR-46 the control overlays without moving text: above the end of an inline
       const c = el.nextElementSibling?.querySelector("button")?.getBoundingClientRect();
       if (c === undefined) throw new Error("no control");
       return [
-        { top: r.top, right: r.right },
-        { top: c.top, bottom: c.bottom, right: c.right },
+        { top: r.top, bottom: r.bottom, right: r.right },
+        { top: c.top, bottom: c.bottom, left: c.left, right: c.right },
       ];
     });
-    expect(b.top).toBeLessThan(last.top);
-    expect(b.bottom - last.top).toBeGreaterThanOrEqual(4);
-    expect(Math.abs(b.right - last.right)).toBeLessThanOrEqual(1);
+    if (b.left > last.right) {
+      // beside: 8 px after the math, centred on its line
+      expect(Math.abs(b.left - last.right - 8)).toBeLessThanOrEqual(1);
+      expect(Math.abs((b.top + b.bottom) / 2 - (last.top + last.bottom) / 2)).toBeLessThanOrEqual(
+        1
+      );
+    } else {
+      expect(b.top).toBeLessThan(last.top);
+      expect(b.bottom - last.top).toBeGreaterThanOrEqual(4);
+      expect(Math.abs(b.right - last.right)).toBeLessThanOrEqual(1);
+    }
     await hoverAt(item(page, BLOCK_SYSTEM));
     expect(await layout()).toEqual(before);
     const [blockBox, c] = [
@@ -349,7 +355,7 @@ test("TR-52, AN-12 the control, tooltip, selected outline and choice clusters ap
   }
 });
 
-test("TR-53, TH-1, TH-14 in all 12 skins the glyph is 4.5:1 on the button, the boundary and focus ring 3:1 on the colour beside the control, the selected outline 3:1 on the colour beside the item, the ring 2 px solid offset 2 px and the tooltip text 7:1", async ({
+test("TR-53, TH-1, TH-14 in all 12 skins the glyph (the page's own ink) is 4.5:1 on the colour around the control, the focus ring 3:1 on it, the selected outline 3:1 on the colour beside the item, the ring 2 px solid offset 2 px and the tooltip text 7:1", async ({
   page,
 }, info) => {
   chromeOnly(info.project.name);
@@ -366,16 +372,16 @@ test("TR-53, TH-1, TH-14 in all 12 skins the glyph is 4.5:1 on the button, the b
       await page.keyboard.press("Shift");
       await focus.focus();
       const c = await paint(a);
-      expect(
-        contrastRatio(hex(c.glyph), hex(c.button)),
-        `${skin} ${label} glyph`
-      ).toBeGreaterThanOrEqual(4.5);
-      for (const k of ["border", "ring"] as const)
-        for (const [side, bg] of c.pages.entries())
-          expect(
-            contrastRatio(hex(c[k]), hex(bg)),
-            `${skin} ${label} ${k} side ${side}`
-          ).toBeGreaterThanOrEqual(3);
+      for (const [side, bg] of c.pages.entries()) {
+        expect(
+          contrastRatio(hex(c.glyph), hex(bg)),
+          `${skin} ${label} glyph side ${side}`
+        ).toBeGreaterThanOrEqual(4.5);
+        expect(
+          contrastRatio(hex(c.ring), hex(bg)),
+          `${skin} ${label} ring side ${side}`
+        ).toBeGreaterThanOrEqual(3);
+      }
       for (const [side, bg] of c.outlinePages.entries())
         expect(
           contrastRatio(hex(c.outline), hex(bg)),
@@ -391,7 +397,7 @@ test("TR-53, TH-1, TH-14 in all 12 skins the glyph is 4.5:1 on the button, the b
   }
 });
 
-test("TH-2, AR-37 the control, tooltip and selected outline take their colours from --kcc-* and repaint on a theme change", async ({
+test("TH-2, AR-37 the control's glyph takes the page's ink, its ring, tooltip and selected outline take --kcc-*, and all repaint on a theme change", async ({
   page,
 }, info) => {
   chromeOnly(info.project.name);
@@ -407,19 +413,15 @@ test("TH-2, AR-37 the control, tooltip and selected outline take their colours f
   for (const skin of ["ivory", "observatory"] as const) {
     await applySkin(page, skin);
     const c = await paint(anchor(page, "y>2x+1"));
-    expect(
-      [c.button, c.glyph, c.border, c.ring, c.outline, c.tipText, c.tipBg].map(hex),
-      skin
-    ).toEqual([
-      await v("--kcc-chrome"),
-      await v("--kcc-text"),
-      await v("--kcc-text-secondary"), // TR-53's border fallback
+    const ink = await item(page, "y>2x+1").evaluate((el) => getComputedStyle(el).color);
+    expect([c.glyph, c.ring, c.outline, c.tipText, c.tipBg].map(hex), skin).toEqual([
+      hex(ink),
       await v("--kcc-focus"),
       await v("--kcc-focus"),
       await v("--kcc-text"),
       await v("--kcc-chrome"),
     ]);
-    seen.push(c.button);
+    seen.push(c.tipBg);
   }
   expect(seen[0]).not.toBe(seen[1]);
 });

@@ -1,37 +1,128 @@
 // ============================================================
 // Onboarding page: the guided intake. It can be taken before an account exists.
-// Wraps the client component in Suspense for useSearchParams.
-// Upcoming SAT dates come from the sat_dates table.
+// The landscape is drawn at once; the intake itself waits for what the server reads (the SAT dates from
+// the sat_dates table, who is signed in), and until then the welcome's own places stand empty
+// (IntakeWaiting), so nothing moves when it arrives (launch checklist, "Skeleton loaders on every
+// loading state", 2026-12-10). The same Suspense covers the intake's useSearchParams.
 // ============================================================
 
+import { resolveEffectiveClerkId, resolveEffectiveRole } from "@/lib/supabase/queries/admin";
+import { upcomingSatDates } from "@/lib/dates/upcoming-sat-dates";
 import { Suspense } from "react";
-import { dayKey } from "@/lib/student/streak";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { INVITE_COOKIE } from "@/lib/parent/invite-resume";
+import { centralDay } from "@/lib/dates/test-day";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import SitePage from "@/components/site/SitePage";
 import { litFonts } from "@/components/site/home/fonts";
 import OnboardingClient from "./OnboardingClient";
+import { IntakeWaiting } from "./IntakeWaiting";
+import { callWords } from "@/components/site/private/PrivateSections";
+import { section } from "@/lib/marketing/site-copy";
+import { reserveProfile } from "@/lib/reserve/buyer";
+import { everyPlanData } from "@/components/site/deal/pricing-data";
+import { getPlan } from "@/lib/plans";
 
 export const dynamic = "force-dynamic";
 
-export default async function OnboardingPage() {
-  const today = dayKey(Date.now());
+export default async function OnboardingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ as?: string }>;
+}) {
+  const signedIn = await safeAuth()
+    .then((a) => Boolean(a.userId))
+    .catch(() => false);
+  // A new account lands here after sign-up. If this browser opened a parent's invite first and the
+  // way back was lost, /portal returns the student to it and forgets it (src/lib/parent/invite-resume.ts).
+  // Asked before anything is drawn, so it is a real redirect.
+  if (signedIn && (await cookies()).has(INVITE_COOKIE)) redirect("/portal");
+  // In the home page's world, with nothing to wander off to: the landscape is flown by the steps. It is
+  // the portals' endless world, so the exam it leads to carries on in the same landscape.
+  return (
+    <SitePage kind="lit" bare noTheme drive="steps" className={litFonts}>
+      <Suspense fallback={<IntakeWaiting />}>
+        <Intake searchParams={searchParams} signedIn={signedIn} />
+      </Suspense>
+    </SitePage>
+  );
+}
+
+/** The intake, once the server has read the SAT dates and who this is. */
+async function Intake({
+  searchParams,
+  signedIn,
+}: {
+  searchParams: Promise<{ as?: string }>;
+  signedIn: boolean;
+}) {
+  const { as } = await searchParams;
+  const now = Date.now();
+  const today = centralDay(now);
   const { data } = await createAdminClient()
     .from("sat_dates")
     .select("test_date")
     .gte("test_date", today)
     .order("test_date", { ascending: true })
     .limit(10);
-  const signedIn = await safeAuth()
-    .then((a) => Boolean(a.userId))
-    .catch(() => false);
-  const satDates = ((data ?? []) as { test_date: string }[]).map((r) => r.test_date);
-  // In the home page's world, with nothing to wander off to: the landscape is flown by the steps.
-  return (
-    <SitePage kind="lit" bare drive="steps" className={litFonts}>
-      <Suspense fallback={null}>
-        <OnboardingClient satDates={satDates} signedIn={signedIn} />
-      </Suspense>
-    </SitePage>
+  // College Board's own list fills any gap in the table (September 2027 was missing from it)
+  const satDates = upcomingSatDates(
+    ((data ?? []) as { test_date: string }[]).map((r) => r.test_date),
+    now
   );
+  // Who this is, when it is already known, so "student or parent" is not asked: a parent account, or a
+  // link that says so (/onboarding?as=student from a class code, a tutor's code or a parent's invite;
+  // ?as=parent from a page written for parents).
+  const me = signedIn
+    ? await safeAuth()
+        .then(async (a) => {
+          if (!a.userId) return null;
+          const { clerkId } = await resolveEffectiveClerkId(a.userId);
+          const [role, { data: answers }, plan] = await Promise.all([
+            resolveEffectiveRole(clerkId),
+            createAdminClient()
+              .from("users")
+              .select("goal_sat_score, sat_test_date")
+              .eq("clerk_id", clerkId)
+              .maybeSingle(),
+            getPlan(clerkId).catch(() => null),
+          ]);
+          // a student account that has answered these questions before already said who it is
+          return {
+            role,
+            answered: Boolean(answers?.goal_sat_score || answers?.sat_test_date),
+            plan: plan?.planId ?? null,
+          };
+        })
+        .catch(() => null)
+    : null;
+  const who =
+    me?.role === "parent"
+      ? "parent"
+      : me?.role === "student" && me.answered
+        ? "student"
+        : as === "parent" || as === "student"
+          ? as
+          : null;
+  // "Book a free placement call" opens the free-call form over this page (as on /call): a signed-in
+  // visitor is not asked their name and email again
+  const account = signedIn ? await reserveProfile().catch(() => null) : null;
+  const call = {
+    // "See every plan": the Pricing page's plans, and the one a student account already has
+    plans: everyPlanData(new Date(now)),
+    owned: me?.role === "student" ? me.plan : null,
+    title: section(36).headline,
+    w: callWords(),
+    today,
+    me: account
+      ? {
+          first: account.firstName,
+          last: account.fullName.slice(account.firstName.length).trim(),
+          email: account.email,
+        }
+      : null,
+  };
+  return <OnboardingClient satDates={satDates} signedIn={signedIn} who={who} call={call} />;
 }

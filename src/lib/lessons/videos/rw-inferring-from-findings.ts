@@ -3,6 +3,8 @@
 import type { VideoTiming } from "../videoScript";
 
 const timing: VideoTiming = {
+  // recorded before the skill was renamed (2026-11-29): the voice says this name until it is recorded again
+  spokenName: "Inferring from findings",
   voice: {
     name: "Heart",
     gender: "female",

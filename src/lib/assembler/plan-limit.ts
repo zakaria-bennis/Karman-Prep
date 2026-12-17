@@ -1,10 +1,14 @@
 /*
  * Pure, safe anywhere (client too). How an answer-saving action says "the Free plan's limit is
  * reached": server actions return this value instead of throwing, because Next hides thrown
- * messages in production. The client shows the upgrade prompt (`FreeLimitPrompt`) when it sees it.
+ * messages in production. The client shows the upgrade prompt (`UpgradePrompt`) when it sees it.
  */
 
 export const FREE_QUESTIONS_MESSAGE = "You have used the Free plan's 100 questions.";
+
+/** A core plan's practice set has nothing here, but Pro's pool does: the questions left are level 7,
+ *  which is Pro's (founder, 2026-11-29). The client shows the Pro lock instead of an empty set. */
+export const HARDEST_MESSAGE = "The questions left here are level 7, which comes with Pro.";
 
 export class PlanLimitError extends Error {}
 

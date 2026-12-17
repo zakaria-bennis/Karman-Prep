@@ -6,6 +6,9 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { portalFontVars } from "@/components/portal/fonts";
 import { QuizWorld } from "@/components/learn/quiz-shell/QuizWorld";
+import { usePinched } from "@/components/learn/quiz-shell/use-pinched";
+import "@/components/learn/quiz-shell/pinched.css";
+import kit from "@/components/portal-kit/kit.module.css";
 import s from "./stage.module.css";
 
 export function FlowStage({
@@ -16,8 +19,14 @@ export function FlowStage({
   back: { href: string; label: string };
   children: ReactNode;
 }) {
+  // pinched bigger: no landscape and no blur, so Safari's memory stays small (pinched.css)
+  const pinched = usePinched();
   return (
-    <div className={`${portalFontVars} ${s.stage}`} data-flow-stage>
+    <div
+      className={`${portalFontVars} ${s.stage}`}
+      data-flow-stage
+      data-pinched={pinched || undefined}
+    >
       <QuizWorld />
       <Link className={s.back} href={back.href}>
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
@@ -30,7 +39,8 @@ export function FlowStage({
   );
 }
 
-/** The one button to press. While `busy` it shows three orbs circling and cannot be pressed. */
+/** The one button to press: the portal's normal main button (kit.go). While `busy` a small ring
+ *  turns in place of its words and it cannot be pressed. */
 export function Go({
   children,
   href,
@@ -48,28 +58,28 @@ export function Go({
   const inside = (
     <>
       <span>{children}</span>
-      {busy ? (
-        <i className={s.orbs} aria-hidden="true">
-          <b />
-          <b />
-          <b />
-        </i>
-      ) : (
-        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-          <path d="M5 12h13M12.500 6.500L18 12l-5.500 5.500" />
-        </svg>
-      )}
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+        <path d="M5 12h13M12.500 6.500L18 12l-5.500 5.500" />
+      </svg>
       {hint && <kbd aria-hidden="true">{hint}</kbd>}
     </>
   );
+  const className = `${kit.go} ${s.go}`;
   return href ? (
-    <Link className={s.go} href={href} data-rise>
+    <Link
+      className={className}
+      href={href}
+      aria-busy={busy || undefined}
+      aria-disabled={busy || undefined}
+      onClick={busy ? (event) => event.preventDefault() : undefined}
+      data-rise
+    >
       {inside}
     </Link>
   ) : (
     <button
       type="button"
-      className={s.go}
+      className={className}
       onClick={onClick}
       disabled={busy}
       aria-busy={busy}

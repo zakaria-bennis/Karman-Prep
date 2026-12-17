@@ -79,7 +79,7 @@ export default function SessionDemo({ w, today }: { w: DemoWords; today: string 
     return () => clearTimeout(t);
   }, [done]);
 
-  const when = hour === null ? longDay(day) : `${longDay(day)} · ${fmtTime(hour)}`;
+  const when = hour === null ? longDay(day) : `${longDay(day)}, ${fmtTime(hour)}`;
 
   return (
     <div className="bkw">

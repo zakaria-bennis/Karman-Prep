@@ -43,8 +43,8 @@ Success means:
    calculator.
 2. Every checklist ID scheduled in Phases 1 to 3 passes its stated test and the phase checks of
    section 8.2 pass.
-3. Phase 4 completes the remaining functions, display size and audio (Reverse contrast was
-   retired on 2026-10-26, S-4).
+3. Phase 4 completes the remaining functions and display size (Reverse contrast was retired on
+   2026-10-26, S-4).
 
 | Owner requirement                                                                | Where it is met                                                                                                                                                       |
 | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -54,7 +54,7 @@ Success means:
 | Transfer to Calculator (owner digest item 3)                                     | D7; appendix C; owner interpretations in section 10.3 items 1 to 5 and 7 to 9                                                                                         |
 | Pop-up or toggle calculator in Math only, hidden in Reading and Writing          | L-4, AR-20, TR-4                                                                                                                                                      |
 | Keyboard-first desktop input, Clear all, Backspace                               | KB-1 to KB-14 (Clear all is KB-5); K-1, K-11                                                                                                                          |
-| Per-question reset; the student's settings carry for the page session            | AR-58, RC-21, S-9, SC-13, TR-70; section 10.3 item 6                                                                                                                  |
+| Per-question calculator, kept for a return; the student's settings carry         | AR-58, RC-21, S-9, SC-13, TR-70; section 10.3 item 6                                                                                                                  |
 | Reliable graphing, tables, regressions and all exam functions                    | G-, POI- (A); FN-, D- (B); CB-2                                                                                                                                       |
 | Easier mobile regression; double-tap `=` for `~`                                 | D-3, K-8; K-7                                                                                                                                                         |
 | Functions categories in the owner's order, Complex before Advanced               | K-4, FN-84; the shipped order is checked at the end of Phase 3 (section 8.2 item 1)                                                                                   |
@@ -134,8 +134,8 @@ scoring, persistence or question data.
 | [D, architecture and integration](calculator/d-architecture-integration.md)             | Module layout, quiz seam, window modes, lazy loading and budgets, shadow root, worker, containment, reset, API, style build                                    |
 | [E, UX, keypad, accessibility and theme](calculator/e-ux-keypad-accessibility-theme.md) | Layouts, rows, typing, keypads, settings, keyboard, Scientific mode, animation, screen readers and audio, theme and contrast                                   |
 
-Audio is in scope for Phase 4: audio trace (A11Y-13) and `tone` playback (FN-88, A11Y-14). Until
-then the keypad audio key is present and disabled (K-9).
+The calculator makes no sound (founder, 2026-11-23). Audio trace tones (A11Y-13) and `tone` playback
+(FN-88, A11Y-14) are removed; the keypad's audio key starts the spoken keyboard trace (K-9, POI-20).
 
 ### 4.2 Out of scope
 
@@ -373,8 +373,7 @@ force and tested (TR-10).
    choice (TR-55, TR-56).
 6. Owner decision, 2026-10-21 (replacing the 2026-10-16 rule that kept only display size and
    reverse contrast). Each question's calculator starts clean: all math, rows, sliders, tables,
-   the viewport, labels, undo history and the keypad page reset on each new question, including
-   on going back to one. The student's settings carry to the next question for the page session:
+   the viewport, labels, undo history and the keypad page reset on each new question. The student's settings carry to the next question for the page session:
    angle mode, complex mode, grid, polar grid, minor gridlines, arrows, axis numbers, axes shown
    or hidden, text size, keypad shown or hidden, trace, points of interest,
    braille mode and six-key input. The settings that describe one question's graph view (lock
@@ -382,8 +381,9 @@ force and tested (TR-10).
    S-9). This is lead resolution R10 as amended, and every R10 reference in the appendices means
    this wording: hosts key `CalculatorScope` per question, the calculator remounts and calls
    `setBlank()`, and only the open state, the window geometry (kept across reloads, AR-25) and
-   those settings outlive a question. Founder, 2026-11-17: a bookmarked question keeps its own
-   calculator for the rest of the quiz, one kept calculator per bookmarked question (AR-58).
+   those settings outlive a question. Founder, 2026-12-01: each question keeps its own calculator,
+   so going back to a question finds its work again; a bookmarked question's calculator is kept
+   with the bookmark, in the browser, for later visits (AR-58).
 7. Owner-confirmed. Desktop docking and the floating window apply when the viewport is at least
    1024 px wide and more than 500 px tall; otherwise the calculator opens full screen, so phones in
    landscape and desktop windows 500 px tall or less (for example 1280×480) open full screen
@@ -437,8 +437,8 @@ when it stays at or under 400 ms with no overshoot.
 - R10 Each new question gets a fresh calculator: hosts key `CalculatorScope` per question and the
   constructor calls `setBlank()`; as amended by the owner on 2026-10-21 (section 10.3 item 6),
   the student's settings carry for the page session, while all math, rows, sliders, tables, the
-  viewport and the per-question view settings reset (AR-58, RC-21, S-9), except on a bookmarked
-  question, which keeps its own calculator (founder, 2026-11-17).
+  viewport and the per-question view settings reset (AR-58, RC-21, S-9); a question visited
+  again gets its own calculator back (founder, 2026-12-01).
 
 ## 11. Appendices
 
@@ -456,7 +456,7 @@ when it stays at or under 400 ms with no overshoot.
 | F1      | CB-3 moved to Phase 2 with SC-1 to SC-15 (R1); the Phase 3 checks require SC- and the screen-reader essentials (section 8.2)                                                                                                                                                                                          |
 | F12     | Every ID placed in section 7.2; dependency checks and resolutions in section 7.3; L-1's controls ship with G-5 in Phase 1; Add item adds expressions until S-2; CB-1 in Phase 1; existing contracts as Phase 1 entry conditions (section 3); transfer phasing including answer choices and default deny (TR-5, TR-77) |
 | F22     | D9 restated in the approved wording; animation moved out of D9 to AN-; measurable colour-blind, gridline, slot, explicit-colour and swatch rules in TH-1, TH-6, TH-7 and TH-10 to TH-12                                                                                                                               |
-| F31     | The audio key is present and disabled from Phase 1 (K-9); audio trace (A11Y-13) and `tone` (FN-88, A11Y-14) are Phase 4 scope; braille is out of scope (A11Y-15, section 4.2)                                                                                                                                         |
+| F31     | The audio key starts the spoken keyboard trace (K-9, POI-20); the calculator makes no sound, so audio trace tones (A11Y-13) and `tone` (FN-88, A11Y-14) are removed; braille is out of scope (A11Y-15, section 4.2)                                                                                                   |
 | F32     | D3 names master commit `1cbc1c4128`; the full SHA and file hashes are recorded and tested (AR-5); any other commit is a D3 change for the owner                                                                                                                                                                       |
 
 | Other findings                         | Resolved in |

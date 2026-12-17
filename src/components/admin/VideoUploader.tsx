@@ -10,6 +10,9 @@ import { Upload, Trash2, ExternalLink, Link2, Video, Info, Loader2 } from "lucid
 import { cn } from "@/lib/utils";
 import { actionSaveVideoURL, actionUploadVideo, actionDeleteVideo } from "@/app/admin/actions";
 
+// a failure says so with the admin portal's failure line (_portal/client.tsx useAction)
+const FAILED = "That did not go through. Try again.";
+
 interface Props {
   nodeId: string;
   initialVideoUrl: string | null;
@@ -49,7 +52,7 @@ export default function VideoUploader({
         setDuration(Number.isFinite(parsed ?? NaN) ? parsed : null);
       } catch (err) {
         console.error(err);
-        alert("Failed to save URL.");
+        setUploadError(FAILED);
       }
     });
   }
@@ -72,7 +75,7 @@ export default function VideoUploader({
       setStoragePath(`${nodeId}/<uploaded>`); // approximate; real path from DB on reload
     } catch (err) {
       console.error(err);
-      setUploadError(err instanceof Error ? err.message : "Upload failed");
+      setUploadError(FAILED);
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = "";
@@ -91,6 +94,7 @@ export default function VideoUploader({
         setDurationInput("");
       } catch (err) {
         console.error(err);
+        setUploadError(FAILED);
       }
     });
   }
@@ -115,7 +119,7 @@ export default function VideoUploader({
                   href={currentUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 hover:text-[color:var(--accent-text)]"
+                  className="inline-flex items-center gap-1 hover:text-[color:var(--accent-text)] active:text-[color:var(--accent-text)]"
                 >
                   <ExternalLink className="h-3 w-3" /> Open full URL
                 </a>
@@ -127,7 +131,7 @@ export default function VideoUploader({
               </div>
               <button
                 onClick={handleDelete}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[color-mix(in_srgb,var(--late)_15%,transparent)] px-3 py-1.5 text-xs font-semibold text-[color:var(--late)] hover:bg-[color-mix(in_srgb,var(--late)_25%,transparent)]"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[color-mix(in_srgb,var(--late)_15%,transparent)] px-3 py-1.5 text-xs font-semibold text-[color:var(--late)] hover:bg-[color-mix(in_srgb,var(--late)_25%,transparent)] active:bg-[color-mix(in_srgb,var(--late)_25%,transparent)]"
               >
                 <Trash2 className="h-3 w-3" /> Remove
               </button>
@@ -163,7 +167,7 @@ export default function VideoUploader({
           disabled={uploading}
           className={cn(
             "inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold",
-            "border border-[color:var(--line)] bg-[color:var(--raised)] text-[color:var(--ink)] hover:bg-[color:var(--raised)]",
+            "border border-[color:var(--line)] bg-[color:var(--raised)] text-[color:var(--ink)] hover:bg-[color:var(--raised)] active:bg-[color:var(--raised)]",
             uploading && "cursor-wait opacity-60"
           )}
         >
@@ -210,7 +214,7 @@ export default function VideoUploader({
           <button
             onClick={handleSaveUrl}
             disabled={pending}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[color:var(--accent)] px-4 py-2.5 text-sm font-semibold text-[color:var(--accent-ink)] hover:bg-[color:var(--accent)] disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[color:var(--accent)] px-4 py-2.5 text-sm font-semibold text-[color:var(--accent-ink)] hover:bg-[color:var(--accent)] active:bg-[color:var(--accent)] disabled:opacity-60"
           >
             {pending ? "Saving…" : "Save URL"}
           </button>

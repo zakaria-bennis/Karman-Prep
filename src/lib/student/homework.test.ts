@@ -145,10 +145,10 @@ describe("time estimates", () => {
     expect(estimateMinutes(null, 72)).toBeNull();
     expect(formatMinutes(134)).toBe("2 hr 14 min");
     expect(formatMinutes(120)).toBe("2 hr");
-    expect(sizeText({ questions: 10 }, 72)).toBe("10 questions · about 12 min");
-    expect(sizeText({ questions: 98, timedMinutes: 134 }, 72)).toBe("98 questions · 2 hr 14 min");
+    expect(sizeText({ questions: 10 }, 72)).toBe("10 questions, about 12 min");
+    expect(sizeText({ questions: 98, timedMinutes: 134 }, 72)).toBe("98 questions, 2 hr 14 min");
     expect(resultText({ correct: 9, total: 10, seconds: 660, reviewHref: null })).toBe(
-      "9 of 10 right · 11 min"
+      "9 of 10 right, 11 min"
     );
     expect(resultText({ correct: 3, total: 10, seconds: null, reviewHref: null })).toBe(
       "3 of 10 right"

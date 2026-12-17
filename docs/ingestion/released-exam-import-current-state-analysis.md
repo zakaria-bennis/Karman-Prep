@@ -295,7 +295,7 @@ identities (D; not a conclusion about what the 11,920 contains).
 | Compilation | `202605math-105q-Marked_Answers` | Not an exam form; useful as duplicate evidence |
 | Revision tags | `-new`, `-Ver2`, `-Ver3`, ` copy`, `-1` (`202406asiav3-1`), `_reformatted` | Same exam key, possibly different content |
 | Scope tags | `rw_only`, `-rw`, `-Reading_Writing_only`, `_noMath`/`_NoMath`, `Math_Module2_missing`, `-Full`/`-full`, `-screenshot` | Expected coverage differs from 98 |
-| Role tags | `_Answers`/`-Answers`/`-answers`, `_Math_answers`, `_RW_answers`, `-Answers_MathONLY`, `-Answers_ReadingONLY`, `_wAnswers`, `-Marked_Answers`, `_NoAnswers`, `-AnswersExplained_Nabil` | Answer artifacts, not exams; the last is third-party explanations |
+| Role tags | `_Answers`/`-Answers`/`-answers`, `_Math_answers`, `_RW_answers`, `-Answers_MathONLY`, `-Answers_ReadingONLY`, `_wAnswers`, `-Marked_Answers`, `_NoAnswers`, `-AnswersExplained_<author>` | Answer artifacts, not exams; the last is third-party explanations |
 
 The repo documents two filename conventions. The current Stage 1 prompt uses lowercase `YYYYMM` +
 `us|asia` + `v<N>` (`question-imports/prompts/stage1-extraction-user.md:6-12`, e.g.
@@ -673,7 +673,7 @@ IDs in brackets refer to doc A's owner decisions (OD-n) where one exists.
 - Q-C4. Was `202408usv2.pdf` (modified 2026-10-10) re-extracted after the change?
 - Q-C5. Which engine produced the agent-a-output snippets, and does `corpus-index.json` key by raw
   filename or by exam key and sha1?
-- Q-C6. Is `202406us-AnswersExplained_Nabil.pdf` usable (authorship, licensing)?
+- Q-C6. Is the third-party June 2024 answers-explained PDF usable (authorship, licensing)?
 
 **D. Services**
 - Q-D1. Ratify via ADR, or exclude, Kimi K2.5 (Moonshot), DeepSeek, Llama, OpenRouter and Groq? [OD-3]

@@ -14,13 +14,14 @@
 //   - Choice persists "forever" (cookie max-age 100y) — see
 //     /api/consent/route.ts.
 //
-// Hidden on portal and quiz screens (see APP_PREFIXES).
+// Hidden on portal and quiz screens and on the guided forms (see NO_CARD).
 //
-// Visibility is driven by a server-resolved `ConsentState` passed
-// in as a prop: only renders when state === "banner_show". Once
-// the user picks, we POST /api/consent (which sets the cookie)
-// and slide the banner out optimistically — the next navigation
-// reads the cookie and skips the banner entirely.
+// Visibility is driven by the `ConsentState` that ConsentGate finds
+// after the page loads (the cookie, else GET /api/consent): only
+// renders when state === "banner_show". Once the user picks, we
+// POST /api/consent (which sets the cookie) and slide the banner
+// out optimistically; the next page load reads the cookie and
+// skips the banner entirely.
 // ============================================================
 
 import { Fox } from "@/components/portal/Fox";
@@ -28,25 +29,52 @@ import { useState } from "react";
 import { usePathname } from "next/navigation";
 import "./consent.css";
 
-/** Portal and quiz screens have a fixed Submit bar or phone tab bar at the bottom. The banner
- *  never covers them (design rule 34), so it shows on the public site only. Without an answer
- *  nothing is recorded: replay is opt-in. */
-const APP_PREFIXES = [
+/** Where the card never shows. Portal and quiz screens have a fixed Submit bar or phone tab bar at
+ *  the bottom (design rule 34). The guided forms are a visitor in the middle of one task, and on a
+ *  phone the card sits over their Continue or their fields (the reserve welcome's seat questions,
+ *  website sweep 2026-12-09), so they are not asked there either. The marketing pages ask.
+ *  Without an answer nothing is recorded: Sentry replay needs a yes (sentry.client.config.ts) and
+ *  so does Karman's own visit counter (src/lib/analytics/client.ts). */
+const NO_CARD = [
+  // portal and quiz screens
   "/dashboard",
   "/learn",
   "/diagnostic",
   "/tutor",
   "/admin",
   "/school",
-  "/onboarding",
-  "/calculator",
   "/billing",
   "/checkout",
+  // guided forms: the plan finder, reserving a seat and the questions after paying, booking a call,
+  // choosing a private package, signing in or up, joining a class or a family, a tutor's first step
+  "/onboarding",
+  "/reserve",
+  "/call",
+  "/private-tutoring/start",
+  "/auth",
+  "/join",
+  "/tutors/welcome",
+  "/coming-soon",
+  "/dev/registration",
 ];
 
-function isAppScreen(pathname: string | null): boolean {
+/** The crumbs a bite throws: how far sideways, how high, how big, and which part of the cookie.
+ *  Three bites take them in turn. */
+const CRUMBS: [number, number, number, string][] = [
+  [-13, 9, 3, "var(--kc-dough)"],
+  [9, 12, 2.4, "#5b3a24"],
+  [16, 6, 3.4, "var(--kc-crumb)"],
+  [-7, 13, 2.6, "var(--kc-crumb)"],
+  [12, 10, 3, "var(--kc-dough)"],
+  [20, 5, 2.2, "#5b3a24"],
+  [-16, 7, 2.8, "#5b3a24"],
+  [5, 14, 3.2, "var(--kc-dough)"],
+  [14, 8, 2.4, "var(--kc-crumb)"],
+];
+
+export function cardHiddenOn(pathname: string | null): boolean {
   if (!pathname) return false;
-  return APP_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  return NO_CARD.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
 interface Props {
@@ -63,7 +91,7 @@ export default function ReplayConsentBanner({ show, privacyHref = "/cookies" }: 
   const [submitting, setSubmitting] = useState(false);
   const pathname = usePathname();
 
-  if (!show || dismissed || isAppScreen(pathname)) return null;
+  if (!show || dismissed || cardHiddenOn(pathname)) return null;
 
   async function submit(choice: "yes" | "no") {
     setSubmitting(true);
@@ -99,14 +127,29 @@ export default function ReplayConsentBanner({ show, privacyHref = "/cookies" }: 
       data-leaving={leaving ? "" : undefined}
     >
       <div className="kc-top">
-        {/* the fox works through a plate of cookies, one bite after another */}
+        {/* the fox wolfs a cookie down in three bites (consent.css) */}
         <span className="kc-eat" aria-hidden="true">
-          <Fox size={46} />
-          {[0, 1, 2].map((i) => (
-            <i key={i} style={{ "--n": i } as React.CSSProperties} />
-          ))}
-          {[0, 1, 2, 3].map((i) => (
-            <b key={i} style={{ "--n": i } as React.CSSProperties} />
+          <span className="kc-fox">
+            <Fox size={50} />
+            <svg className="kc-jaw" viewBox="-60 -112 120 128" width={50} height={(50 * 128) / 120}>
+              <ellipse cx="0" cy="-3" rx="7" ry="6" fill="#24180F" />
+              <ellipse cx="0" cy="0" rx="4" ry="2.6" fill="#F28B7E" />
+            </svg>
+          </span>
+          <i className="kc-cookie" />
+          {CRUMBS.map(([dx, up, size, color], n) => (
+            <b
+              key={n}
+              style={
+                {
+                  "--k": n % 3,
+                  "--dx": `${dx}px`,
+                  "--up": `${up}px`,
+                  "--s": `${size}px`,
+                  "--c": color,
+                } as React.CSSProperties
+              }
+            />
           ))}
         </span>
         <div>

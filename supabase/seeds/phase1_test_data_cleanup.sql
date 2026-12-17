@@ -1,5 +1,6 @@
 -- ============================================================
--- CLEANUP — remove every row added by phase1_test_data.sql.
+-- CLEANUP — remove the old test rows (the 'test_' accounts, their cohorts and links) that the
+-- removed seminar-era SQL seeds left on a database.
 --
 -- Identifies test rows by the 'test_' prefix on clerk_id / user_id.
 -- Run whenever you want to reset, or before going to production.

@@ -1,8 +1,5 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
-import { initialRewards, rewardFor, rewardReducer } from "@/lib/quiz/rewards";
-import { playRewardSound, quizSoundsEnabled, subscribeQuizSounds } from "@/lib/quiz/reward-sound";
 
 /** How long Next waits after a miss graded in front of the student. */
 export const NEXT_HOLD_MS = 3000;
@@ -96,57 +93,4 @@ export function useNotice(ms: number) {
     return () => clearTimeout(t);
   }, [text, ms]);
   return [text, setText] as const;
-}
-
-/** Small wins: folded from the graded answers in order, so a repeated review never counts twice.
- *  A right answer graded in front of the student is heard once. */
-export function useRewards(
-  questions: StudentQuizQuestion[],
-  index: number,
-  reviews: Record<string, StudentQuizReview | undefined>,
-  instant: boolean,
-  total: number
-) {
-  const rewards = questions.slice(0, index + 1).reduce((state, item, i) => {
-    const r = reviews[item.id];
-    return r && instant
-      ? rewardReducer(state, {
-          kind: "graded",
-          key: item.id,
-          index: i,
-          correct: r.isCorrect,
-          points: r.points ?? 0,
-        })
-      : state;
-  }, initialRewards(total));
-  const q = questions[index];
-  const review = q ? reviews[q.id] : undefined;
-  const played = useRef(new Set<string>());
-  useEffect(() => {
-    if (!instant || !q || !review || played.current.has(q.id)) return;
-    played.current.add(q.id);
-    if (review.isCorrect)
-      playRewardSound(rewardFor(rewards).tier === "streak5" ? "correctStreak" : "correct");
-  }, [instant, q, review, rewards]);
-  return rewards;
-}
-
-/** The calculator's key sounds follow the quiz's Sounds switch (founder, 2026-11-17): there is one
- *  sound setting, in the More menu. The calculator is loaded only when it is opened, so it is
- *  told two ways: the setting it reads when it loads, and an event it listens for after that
- *  (key-sounds.ts; the names are its own, written out here so its code is not loaded early). */
-export function useCalculatorSounds() {
-  useEffect(() => {
-    const tell = () => {
-      const on = quizSoundsEnabled();
-      try {
-        localStorage.setItem("karman.calculator.keySounds", on ? "on" : "off");
-      } catch {
-        /* blocked storage: the event still tells an open calculator */
-      }
-      window.dispatchEvent(new CustomEvent("karman:key-sounds", { detail: on }));
-    };
-    tell();
-    return subscribeQuizSounds(tell);
-  }, []);
 }

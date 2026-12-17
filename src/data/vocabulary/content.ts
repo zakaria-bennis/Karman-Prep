@@ -1,4 +1,3 @@
-import cardData from "./word-part-cards.json";
 import starterWordData from "./starter-daily-words.json";
 import verifiedWordData from "./verified-daily-words.json";
 
@@ -14,19 +13,6 @@ export type DailyWord = {
   satSourceUrl?: string;
   observedForm?: string;
   evidenceLevel?: "official_exact_form" | "official_inflected_form_lemma_normalized";
-};
-
-export type WordPartGroup = "prefix" | "suffix" | "root";
-
-export type WordPartCard = {
-  id: string;
-  group: WordPartGroup;
-  front: string;
-  meaning: string;
-  variants: readonly string[];
-  caution: string | null;
-  sameFrontCardIds: readonly string[];
-  sourceUrls: readonly string[];
 };
 
 // Preserve the original twelve-word schedule for previously saved v1 games.
@@ -46,10 +32,3 @@ export const dailyWords: readonly DailyWord[] = [
   ...verifiedDailyWords,
   ...legacyDailyWords.filter((entry) => !verifiedSpellings.has(entry.word.toLowerCase())),
 ];
-
-export const wordPartCards: readonly WordPartCard[] = cardData.map((card) => {
-  if (card.group !== "prefix" && card.group !== "suffix" && card.group !== "root") {
-    throw new Error(`Invalid word-part group: ${card.id}`);
-  }
-  return { ...card, group: card.group };
-});

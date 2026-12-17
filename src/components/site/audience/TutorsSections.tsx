@@ -15,14 +15,15 @@ import TutorMath from "./TutorMath";
 /** Seats used on the sample dashboard. */
 const SAMPLE_SEATS = 23;
 /** How full each sample skill's bar is, beside its level word. */
-const FILL = [1, 0.82, 0.64, 0.48, 0.86];
+/* how full a sample skill's bar is: a third for each level it has climbed, as the portal's pips */
+const FILL: Record<string, number> = { Learning: 1 / 3, Understanding: 2 / 3, Proficient: 1 };
 
 function tutorCards() {
   const d = section(143);
   const seats = Math.min(SAMPLE_SEATS, TA.maxStudents);
   return [
     <div key="cd" className="au-code">
-      <p className="au-code-big" aria-label={d.code.split("").join(" ")}>
+      <p className="au-code-big" role="img" aria-label={d.code.split("").join(" ")}>
         {[...d.code].map((ch, i) => (
           <span key={i} data-sep={ch === "-" || undefined}>
             {ch}
@@ -36,7 +37,7 @@ function tutorCards() {
       <p className="au-seatline">
         <span>
           <b className="num">
-            {seats}/{TA.maxStudents}
+            {seats} of {TA.maxStudents}
           </b>{" "}
           {d.seats}
         </span>
@@ -69,7 +70,7 @@ function tutorCards() {
       <h4>{d["skills student"]}</h4>
       <ul className="pd-skills">
         {pairs(d.skills).map(([skill, level], i) => (
-          <li key={skill} style={{ "--v": FILL[i] ?? 0.5, "--i": i } as CSSProperties}>
+          <li key={skill} style={{ "--v": FILL[level] ?? 0, "--i": i } as CSSProperties}>
             <b>{skill}</b>
             <span>
               <i />

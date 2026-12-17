@@ -39,9 +39,27 @@ export async function createTestCustomer(input: {
   return customer.id;
 }
 
+/**
+ * Whether this account is the one that paid: the Stripe customer was made for this account, or
+ * carries this account's email (a seat reserved by a parent is billed to the email they typed).
+ * A linked parent who did not pay is not the customer (founder, 2026-11-30: payer only).
+ */
+export async function isPayer(
+  customerId: string,
+  account: { clerkId: string; email: string | null }
+): Promise<boolean> {
+  const customer = await stripe.customers.retrieve(customerId);
+  if (customer.deleted) return false;
+  if (customer.metadata?.userId === account.clerkId) return true;
+  const billed = customer.email?.trim().toLowerCase();
+  return !!billed && billed === account.email?.trim().toLowerCase();
+}
+
 let cachedConfiguration: string | null = null;
 
-async function portalConfiguration(): Promise<string> {
+/** The portal configuration every portal link uses (made once if the account has none). Without
+ *  one, a live account with no default configuration refuses the link. */
+export async function portalConfiguration(): Promise<string> {
   if (cachedConfiguration) return cachedConfiguration;
   const existing = await stripe.billingPortal.configurations.list({ active: true, limit: 1 });
   if (existing.data[0]) {

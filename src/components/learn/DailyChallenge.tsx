@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { actionReviewDailyAnswer } from "@/app/learn/daily-challenge-actions";
-import { FreeLimitPrompt } from "@/components/quiz-flows/FreeLimitPrompt";
+import { UpgradePrompt } from "@/components/quiz-flows/UpgradePrompt";
 import { isPlanLimit } from "@/lib/assembler/plan-limit";
 import type { DailySlot } from "@/lib/daily-challenge/server";
 import type { DailySubject } from "@/lib/daily-challenge/selection";
@@ -123,10 +123,10 @@ function DailyQuestion({ value }: { value: Extract<DailySlot, { state: "ready" }
       const result = await actionReviewDailyAnswer({ subject, day, questionId: q.id, answer });
       if (isPlanLimit(result)) setLimit(result.message);
       else setReview(result);
-    } catch (cause) {
-      setError(
-        cause instanceof Error ? cause.message : "The answer could not be checked. Try again."
-      );
+    } catch {
+      // the answer stays on screen to send again; the server's own message is never shown (in
+      // production Next replaces it with a long technical sentence)
+      setError("The answer could not be checked. Try again.");
     } finally {
       setPending(false);
     }
@@ -179,7 +179,7 @@ function DailyQuestion({ value }: { value: Extract<DailySlot, { state: "ready" }
           }
           feedback={
             limit ? (
-              <FreeLimitPrompt text={limit} />
+              <UpgradePrompt text={limit} />
             ) : error ? (
               <p role="alert" className="mt-4 text-sm">
                 {error}

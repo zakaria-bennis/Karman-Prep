@@ -26,6 +26,7 @@ import {
   TaskList,
 } from "./ContactEditors";
 import "../crm.css";
+import { adminPage } from "@/lib/admin/portal/guard";
 
 export const metadata: Metadata = { title: "Contact | Karman admin" };
 export const dynamic = "force-dynamic";
@@ -57,6 +58,7 @@ const KIND_LABEL: Readonly<Record<EventKind, string>> = {
 };
 
 export default async function ContactPage({ params }: { params: Promise<{ id: string }> }) {
+  await adminPage();
   const { id } = await params;
   if (!isContactRouteId(id)) notFound();
   const now = new Date();

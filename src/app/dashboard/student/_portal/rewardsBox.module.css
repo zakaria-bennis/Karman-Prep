@@ -1,6 +1,6 @@
 /*
- * The mystery box and what happens when it is opened (RewardsBox.tsx). The coin, the words under the
- * box and the buttons are in rewards.module.css.
+ * The mystery box and what happens when it is opened (RewardsBox.tsx). The coin and the words under
+ * the box are in rewards.module.css; the buttons are the portal kit's (kit.module.css).
  */
 /* ---- the mystery box ---- */
 .boxPart {

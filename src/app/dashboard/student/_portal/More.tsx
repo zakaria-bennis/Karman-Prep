@@ -7,7 +7,7 @@
 //   AccountMenu  the small menu the profile opens on a desktop (founder, 2026-11-15: Settings
 //                lives here, not in the rail).
 import { AnimatePresence, motion } from "framer-motion";
-import { PLANS, type Plan } from "./plans";
+import type { Menu } from "./plans";
 import { Sticker, type StickerName } from "./stickers";
 import { useSignOut } from "./useSignOut";
 import shell from "./shell.module.css";
@@ -51,9 +51,11 @@ export function AccountMenu({
           className={shell.account}
           role="menu"
           data-account
-          initial={still ? false : { opacity: 0, scale: 0.9, y: 12, filter: "blur(8px)" }}
-          animate={{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }}
-          exit={still ? undefined : { opacity: 0, scale: 0.9, y: 12, filter: "blur(8px)" }}
+          initial={still ? false : { opacity: 0, scale: 0.96, y: 6 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={
+            still ? undefined : { opacity: 0, scale: 0.96, y: 6, transition: { duration: 0.16 } }
+          }
           transition={still ? { duration: 0 } : OPEN}
         >
           <button type="button" role="menuitem" className={shell.row} onClick={onSettings}>
@@ -76,8 +78,6 @@ export function AccountMenu({
   );
 }
 
-/** What the plan's menu has that its five have no room for. */
-export const tuckedIn = (plan: Plan): StickerName[] => {
-  const bar: readonly StickerName[] = PLANS[plan].bar;
-  return PLANS[plan].rail.filter((item) => !bar.includes(item));
-};
+/** What a menu has that its five have no room for. */
+export const tuckedIn = (menu: Menu): StickerName[] =>
+  menu.rail.filter((item) => !menu.bar.includes(item));

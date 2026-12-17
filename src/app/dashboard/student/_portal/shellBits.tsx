@@ -1,5 +1,6 @@
 // Small pieces of the portal's frame, kept out of page.tsx.
-import { useEffect } from "react";
+import { useAuth } from "@clerk/nextjs";
+import { useEffect, useId, useLayoutEffect } from "react";
 import { chat, presenceNow, useChat, waiting } from "./chatStore";
 import type { Plan } from "./plans";
 import { useSettings } from "./settingsStore";
@@ -10,6 +11,8 @@ import styles from "./shell.module.css";
  *  sky and a figure, its head at the circle's middle (never the fox). */
 export function Me() {
   const { photo } = useSettings();
+  // its own id: the picture is drawn more than once in a page (the bar, the rail's profile)
+  const sky = `kp-me-sky-${useId().replace(/:/g, "")}`;
   if (photo)
     return (
       <svg viewBox="0 0 34 34" width="34" height="34">
@@ -19,13 +22,13 @@ export function Me() {
   return (
     <svg viewBox="0 0 34 34" width="34" height="34">
       <defs>
-        <linearGradient id="kp-me-sky" x1="0.2" y1="0" x2="0.5" y2="1">
+        <linearGradient id={sky} x1="0.2" y1="0" x2="0.5" y2="1">
           <stop offset="0" stopColor="#9a86ea" />
           <stop offset="0.6" stopColor="#8a8fe6" />
           <stop offset="1" stopColor="#62c4e8" />
         </linearGradient>
       </defs>
-      <rect width="34" height="34" fill="url(#kp-me-sky)" />
+      <rect width="34" height="34" fill={`url(#${sky})`} />
       <circle cx="17" cy="15.500" r="5.600" fill="#3b3a6e" fillOpacity="0.88" />
       <path
         d="M5 35c0-7.200 5.200-10.600 12-10.600S29 27.800 29 35Z"
@@ -53,6 +56,11 @@ export function Unread() {
 /** Chat begins as the plan has it (a Cohort student has every kind of chat, a Private student their
  *  tutor only), and knows whether the tutor's hours are over. */
 export function useChatPlan(plan: Plan, real = false) {
+  const { isLoaded, userId } = useAuth();
+  // before anything is painted: another account's chats, left in this tab, are let go
+  useLayoutEffect(() => {
+    if (isLoaded) chat.account(userId ?? null);
+  }, [isLoaded, userId]);
   useEffect(() => {
     // a signed-in student sees only their real chats, never the design page's
     if (real) chat.empty();

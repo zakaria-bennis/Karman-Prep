@@ -1,0 +1,497 @@
+/* The preview home page (page.tsx beside this file; the storyboard is prototypes/home-directions/FINAL.md).
+   Everything here is scoped under .ks.pv, so the live pages never see it. One motion language: native
+   scroll, the site's own --out curve for what arrives by itself, and one move for everything else, forward:
+   words come up from far away and leave past the visitor. */
+
+/* the paper's colors are registered so they can ease with the light and dark switch, like the site's mist */
+@property --pv-paper {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: rgb(245, 238, 226);
+}
+@property --pv-shade {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: rgba(70, 44, 14, 0.26);
+}
+@property --pv-edge {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: rgba(29, 26, 34, 0.55);
+}
+.ks.pv.theming {
+  transition:
+    --glow 1.6s linear,
+    --mist 1.3s ease,
+    --pv-paper 1.3s ease,
+    --pv-shade 1.3s ease,
+    --pv-edge 1.3s ease,
+    color 1.3s ease !important;
+}
+
+.ks.pv {
+  /* Karman's paper: warm by day, night paper by dark; the shade is the paper's thickness at a cut's edge */
+  --pv-paper: rgb(245, 238, 226);
+  --pv-shade: rgba(70, 44, 14, 0.26);
+  --pv-edge: rgba(29, 26, 34, 0.55);
+  --pv-sky: #7d9fcf;
+  --pv-ink: var(--ink);
+}
+.ks.pv[data-mode="dark"] {
+  --pv-paper: rgb(21, 24, 47);
+  --pv-shade: rgba(0, 0, 0, 0.42);
+  --pv-edge: rgba(0, 0, 0, 0.6);
+  --pv-sky: #34407a;
+  --pv-ink: var(--cream);
+}
+
+.ks.pv main {
+  overflow-x: clip;
+}
+
+/* ---------- 1. the claim on paper. The section's height is the dive's scroll; the stage is sticky. ---------- */
+.ks .pv-open {
+  position: relative;
+  height: 250vh;
+  height: 250lvh;
+}
+.ks .pv-stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100lvh;
+  overflow: hidden;
+  /* until the script cuts the paper, the stage is the paper */
+  background: var(--pv-paper);
+}
+.ks .pv-stage[data-cut-ready] {
+  background: none;
+}
+/* until the canvas is known to draw, it stays out of sight, so a failed one can never hide the number */
+.ks :is(.pv-stage, .pv-sheet):not([data-cut-ready]) > .pv-paper {
+  visibility: hidden;
+}
+.ks .pv-paper {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.ks .pv-words {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 100vh;
+  height: 100svh;
+  display: flex;
+  align-items: center;
+  /* if the words are ever taller than the screen, they spill downward, never up under the top bar */
+  align-items: safe center;
+  padding: clamp(92px, 13svh, 128px) var(--gutter) clamp(28px, 6svh, 72px);
+  color: var(--pv-ink);
+}
+.ks .pv-say {
+  display: grid;
+  gap: clamp(12px, 2.1svh, 26px);
+  justify-items: start;
+  width: min(100%, 1040px);
+}
+.ks.pv .pv-say h1,
+.ks.pv .pv-promise h2 {
+  margin: 0;
+  max-width: none;
+  font-size: clamp(30px, min(4.4vw, 6svh), 62px);
+  line-height: 1.1;
+  color: var(--pv-ink);
+}
+.ks .pv-l1,
+.ks .pv-l3 {
+  display: block;
+}
+/* the number, cut out of the paper, with its unit sitting on the same baseline */
+.ks .pv-num {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.3em;
+}
+.ks .pv-cut {
+  position: relative;
+  display: inline-block;
+  font-size: clamp(120px, min(23vw, 31svh), 320px);
+  line-height: 0.9;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  /* before the paper is cut (or if it cannot be), the number is filled with the sky's color */
+  color: var(--pv-sky);
+}
+.ks [data-cut-ready] .pv-cut {
+  color: transparent;
+}
+.ks .pv-cut::selection {
+  color: var(--cream);
+}
+.ks .pv-bl {
+  display: inline-block;
+  width: 0;
+  height: 0;
+  vertical-align: baseline;
+}
+.ks .pv-source {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: color-mix(in srgb, var(--pv-ink) 72%, transparent);
+}
+.ks .pv-say .go-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 30px;
+  margin-top: clamp(4px, 1svh, 12px);
+}
+.ks.pv .pv-say :is(.fine, .more) {
+  color: var(--pv-ink);
+}
+.ks.pv .pv-say .fine {
+  margin: 0;
+  font-weight: 700;
+  font-size: 15px;
+}
+/* the number grows past the viewer, so the button's ring of light would be cut by the screen's edge */
+.ks.pv .pv-say .btn {
+  animation: none;
+  box-shadow: 0 14px 30px -16px rgba(29, 26, 34, 0.7);
+}
+/* phones: the number gets its own line, and its unit starts the sentence after it */
+@media (max-width: 700px) {
+  .ks .pv-num {
+    display: inline;
+  }
+  .ks .pv-num .pv-cut {
+    display: block;
+    width: max-content;
+    margin: 0.04em 0 0.02em;
+    font-size: clamp(110px, min(46vw, 22svh), 220px);
+  }
+  .ks .pv-l3 {
+    display: inline;
+  }
+}
+@media (max-width: 700px) and (max-height: 720px) {
+  .ks .pv-words {
+    padding-top: 80px;
+    padding-bottom: 20px;
+  }
+  .ks .pv-say {
+    gap: 10px;
+  }
+  .ks.pv .pv-say h1 {
+    font-size: 27px;
+  }
+  .ks .pv-num .pv-cut {
+    font-size: clamp(96px, min(40vw, 19svh), 160px);
+  }
+  .ks.pv .pv-say .fine {
+    font-size: 14px;
+  }
+}
+
+/* held still, or the canvas could not start (PaperOpening marks the section .pv-plain): no dive, the sheet
+   is simply the first screen and scrolls away like a page */
+.ks.pv.still-motion .pv-open,
+.ks.pv .pv-open.pv-plain {
+  height: auto;
+}
+.ks.pv.still-motion .pv-stage,
+.ks.pv .pv-plain .pv-stage {
+  position: relative;
+  height: 100vh;
+  height: 100svh;
+  min-height: 560px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ks .pv-open {
+    height: auto;
+  }
+  .ks .pv-stage {
+    position: relative;
+    height: 100vh;
+    height: 100svh;
+    min-height: 560px;
+  }
+}
+
+/* ---------- through the zero: the opening's second sentence, in the clouds ---------- */
+.ks.pv .pv-air {
+  padding-block: clamp(110px, 26vh, 300px);
+}
+/* here the clouds are the point: no band of mist, only a soft patch that travels with the words */
+.ks.pv .pv-air > .mist {
+  display: none;
+}
+.ks .pv-lede::before {
+  content: "";
+  position: absolute;
+  inset: -38% -22%;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--mist) 82%, transparent),
+    color-mix(in srgb, var(--mist) 52%, transparent) 55%,
+    transparent
+  );
+}
+.ks .pv-lede {
+  position: relative;
+  isolation: isolate;
+  margin: 0;
+  max-width: 27ch;
+  font-family: var(--font-young-serif), Georgia, serif;
+  font-size: clamp(25px, 3vw, 44px);
+  line-height: 1.24;
+  letter-spacing: -0.01em;
+  text-wrap: pretty;
+}
+
+/* the promise, met in words before the third section (the full offer arrives at sunset); the link is the
+   live page's own (.more) */
+.ks .pv-vow {
+  margin: clamp(18px, 3vh, 32px) 0 0;
+}
+
+/* the words cast shadows from the landscape's own sun as the day goes by (DayClock sets the light) */
+.ks.pv main :is(.sect h2, .pv-lede, .pv-vow) {
+  text-shadow: var(--sun-x, 0) var(--sun-y, 0.03em) var(--sun-blur, 0.08em)
+    var(--sun-shade, rgb(40 36 44 / 0.08));
+}
+/* the promise link sits below the line's soft patch of mist, so its letters carry a little mist of their
+   own: it reads on bright snow by day and on moonlit sky at night */
+.ks.pv main .pv-vow a {
+  text-shadow:
+    var(--sun-x, 0) var(--sun-y, 0.03em) var(--sun-blur, 0.08em)
+      var(--sun-shade, rgb(40 36 44 / 0.08)),
+    0 0 0.25em var(--mist),
+    0 0 0.6em var(--mist),
+    0 0 1.2em color-mix(in srgb, var(--mist) 70%, transparent);
+}
+
+/* the wrappers that let a whole block fly as one keep the full width the live sections give it */
+.ks.pv .pv-block {
+  justify-self: stretch;
+  min-width: 0;
+}
+
+/* ---------- 6. the offer at sunset: the same paper, one sheet, held while the sun goes down ---------- */
+.ks .pv-offer {
+  position: relative;
+  padding: clamp(72px, 12vh, 150px) var(--gutter);
+}
+.ks .pv-sheet {
+  position: relative;
+  width: min(1180px, 100%);
+  margin: 0 auto;
+  border-radius: 22px;
+  padding: clamp(26px, 5vw, 68px);
+  display: grid;
+  gap: clamp(26px, 3.4vw, 46px);
+  color: var(--pv-ink);
+  background: var(--pv-paper);
+}
+.ks .pv-sheet[data-cut-ready] {
+  background: none;
+}
+.ks .pv-sheet > .pv-paper {
+  inset: -56px;
+  width: calc(100% + 112px);
+  height: calc(100% + 112px);
+}
+.ks .pv-sheet > :not(.pv-paper) {
+  position: relative;
+}
+.ks .pv-promise {
+  display: grid;
+  gap: clamp(14px, 2vw, 24px);
+  align-content: start;
+}
+.ks.pv .pv-promise h2 {
+  font-size: clamp(28px, 3.3vw, 48px);
+}
+.ks .pv-promise .pv-cut {
+  font-size: clamp(104px, 15vw, 230px);
+}
+.ks .pv-line {
+  margin: 0;
+  max-width: 32em;
+  font-size: clamp(17px, 1.45vw, 20px);
+  font-weight: 600;
+  line-height: 1.5;
+}
+.ks .pv-terms {
+  display: grid;
+  margin: 0;
+  align-content: center;
+}
+.ks .pv-terms > div {
+  display: grid;
+  gap: 6px;
+  padding: clamp(16px, 2vw, 24px) 0;
+  border-top: 1px solid color-mix(in srgb, var(--pv-ink) 16%, transparent);
+}
+.ks .pv-terms > div:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.ks .pv-terms dt {
+  font-family: var(--font-young-serif), Georgia, serif;
+  font-size: clamp(21px, 1.9vw, 26px);
+  line-height: 1.2;
+}
+.ks .pv-terms dd {
+  margin: 0;
+  max-width: 34em;
+  font-size: clamp(16px, 1.25vw, 18px);
+  line-height: 1.5;
+  color: color-mix(in srgb, var(--pv-ink) 82%, transparent);
+}
+/* the link under the sheet: the site's text link, as in every section */
+.ks.pv .pv-sheet .lk {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  font-weight: 700;
+  color: var(--pv-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+.ks.pv .pv-sheet .lk svg {
+  width: 15px;
+  height: 15px;
+  transition: transform 0.4s var(--spring);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ks.pv .pv-sheet .lk:hover svg {
+    transform: translateX(5px);
+  }
+}
+/* his signature, drawn as the sheet arrives (the stroke animation is the live guarantee's, painted.css) */
+.ks.pv .pv-signed .gua-sig {
+  margin: 0;
+}
+.ks.pv .pv-signed .gua-sig svg {
+  width: clamp(170px, 20vw, 290px);
+  stroke: var(--pv-ink);
+}
+.ks.pv .pv-signed.rv:not(.on) .gua-sig path {
+  stroke-dashoffset: 1;
+}
+.ks.pv .pv-signed.rv.on .gua-sig path {
+  animation: sig-draw 0.7s cubic-bezier(0.4, 0, 0.3, 1) 0.5s both;
+}
+.ks.pv .pv-signed.rv.on .gua-sig path:nth-child(2) {
+  animation-duration: 1.4s;
+  animation-delay: 1.1s;
+}
+.ks.pv .pv-signed.rv.on .gua-sig path:nth-child(3) {
+  animation-duration: 2s;
+  animation-delay: 2.4s;
+}
+.ks.pv .pv-signed.rv.on .gua-sig path:nth-child(4) {
+  animation-duration: 0.6s;
+  animation-delay: 4.4s;
+}
+@media (min-width: 901px) {
+  .ks .pv-sheet {
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    column-gap: clamp(40px, 6vw, 96px);
+  }
+  .ks .pv-promise {
+    grid-row: 1 / span 2;
+  }
+  .ks .pv-full {
+    grid-column: 2;
+  }
+}
+/* where the whole sheet fits on the screen, it holds still while the sun sets behind it */
+@media (min-width: 901px) and (min-height: 760px) {
+  /* the room to hold it in has to be content, not padding: a sticky box only travels inside its parent's
+     content */
+  .ks .pv-offer::after {
+    content: "";
+    display: block;
+    height: 70vh;
+  }
+  .ks .pv-hold {
+    position: sticky;
+    top: clamp(96px, 12vh, 140px);
+  }
+}
+
+/* ---------- the one move: forward. Words come up from far away and leave past the visitor, driven by the
+   scroll itself (the browser's scroll timeline, off the main thread). Browsers without it (Safari before 26)
+   get the same move from FlyFallback.tsx. ---------- */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* Words leave over a fixed 16vh of scroll that ends before any part of them reaches the top bar (it ends
+       between 64 and 88px; nothing visible may cross 96px). The fade starts when a word's top is 21vh + 110px
+       from the top and ends when its top is at 5vh + 110px; the move up (5vh) and the growth (4% of its
+       height, under 8px) still leave it below 96px. Kept in step with FlyFallback.tsx. */
+    .ks.pv:not(.still-motion, .pv-nosdt) .fly {
+      animation:
+        pv-near linear both,
+        pv-past linear both;
+      animation-timeline: view(block 110px 0px), view(block calc(110px + 21vh) 0px);
+      animation-range:
+        entry 0% entry 90%,
+        exit 0px exit 16vh;
+    }
+    /* blocks taller than a line or two arrive and leave over a fixed stretch of scroll, without growing, so
+       they are whole and full strength the whole time they are read */
+    .ks.pv:not(.still-motion, .pv-nosdt) :is(.pv-block, .inner, .pv-sheet).fly {
+      animation-name: pv-near-block, pv-past-block;
+      animation-timeline: view(block 110px 0px), view(block 110px 0px);
+      animation-range:
+        entry 0% entry 30vh,
+        exit calc(100% - 30vh) exit 100%;
+    }
+    /* a block's own headings scroll up with it, so each fades out on its own before it reaches the top bar */
+    .ks.pv:not(.still-motion, .pv-nosdt) :is(.pv-block, .inner, .pv-sheet).fly :is(h2, h3) {
+      animation: pv-gone linear both;
+      animation-timeline: view(block calc(100px + 16vh) 0px);
+      animation-range: exit 0px exit 16vh;
+    }
+  }
+}
+@keyframes pv-gone {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes pv-near-block {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8vh, 0);
+  }
+}
+@keyframes pv-past-block {
+  to {
+    opacity: 0;
+    transform: translate3d(0, -4vh, 0);
+  }
+}
+@keyframes pv-near {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10vh, 0) scale(0.92);
+  }
+}
+@keyframes pv-past {
+  to {
+    opacity: 0;
+    transform: translate3d(0, -5vh, 0) scale(1.08);
+  }
+}

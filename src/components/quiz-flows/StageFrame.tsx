@@ -12,6 +12,8 @@
 import Link from "next/link";
 import { useEffect, type ReactNode } from "react";
 import { QuizWorld } from "@/components/learn/quiz-shell/QuizWorld";
+import { usePinched } from "@/components/learn/quiz-shell/use-pinched";
+import "@/components/learn/quiz-shell/pinched.css";
 import { portalFontVars } from "@/components/portal/fonts";
 import { STILL_ATTR, stillChosen } from "@/lib/painting/motion";
 import f from "./frame.module.css";
@@ -36,9 +38,15 @@ export function StageFrame({
     if (stillChosen()) document.documentElement.setAttribute(STILL_ATTR, "");
   }, []);
   const name = title?.trim();
+  // pinched bigger: no landscape and no blur, so Safari's memory stays small (pinched.css)
+  const pinched = usePinched();
   return (
     // data-flow-stage: the Learn pages' old top bar steps away (LearnLayout.tsx)
-    <div className={`${portalFontVars} ${f.frame}`} data-flow-stage>
+    <div
+      className={`${portalFontVars} ${f.frame}`}
+      data-flow-stage
+      data-pinched={pinched || undefined}
+    >
       <QuizWorld />
       <Link className={f.back} href={back.href}>
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
