@@ -139,8 +139,8 @@ beforeEach(() => {
 });
 
 const NOT_FOUND = { ok: false, message: "That class was not found." };
-/** A due date two weeks from today, so the check on the date always passes and the class check is what refuses. */
-const SOON = new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10);
+// a due date the action accepts on any day the tests run: a fixed date lapses once it passes
+const SOON = new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10);
 
 describe("a teacher's class actions refuse other classes", () => {
   it("assign", async () => {

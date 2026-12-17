@@ -69,6 +69,38 @@ describe("anchoring", () => {
     );
     expect(s.points[0].p).toBe(0.7);
   });
+  it("keeps a stroke whose character cannot be found against its block", () => {
+    // the founder's pencil "would not draw" (2026-12-09): a stroke begun past the end of the text
+    // was stored against nothing, and vanished on lift
+    const layout = layoutWith({
+      char: () => null,
+      block: (id) => (id === "stem" ? { left: 10, top: 20, em: 16 } : null),
+    });
+    const s = stroke(toAnchored({ kind: "text", blockId: "stem", charOffset: 93 }, layout, screen));
+    expect(s.anchor).toEqual({ kind: "block", blockId: "stem" });
+    const placed = toPane(s, layout)!;
+    placed.forEach((p, i) => {
+      expect(p.x).toBeCloseTo(screen[i].x, 5);
+      expect(p.y).toBeCloseTo(screen[i].y, 5);
+    });
+  });
+  it("falls back to the pane when neither the character nor its block can be found", () => {
+    const pane = { kind: "block", blockId: "__pane:question" } as const;
+    const layout = layoutWith({
+      char: () => null,
+      block: (id) => (id === pane.blockId ? { left: 0, top: 0, em: 16 } : null),
+    });
+    const s = stroke(
+      toAnchored({ kind: "text", blockId: "gone", charOffset: 1 }, layout, screen, pane)
+    );
+    expect(s.anchor).toEqual(pane);
+    expect(toPane(s, layout)![0]).toEqual(screen[0]);
+  });
+  it("keeps what the pointer began on whenever it can be found", () => {
+    const pane = { kind: "block", blockId: "__pane:question" } as const;
+    const hit = { kind: "text", blockId: "p", charOffset: 12 } as const;
+    expect(toAnchored(hit, layoutWith(), screen, pane).anchor).toEqual(hit);
+  });
   it("returns null when the anchor no longer resolves", () => {
     const s = stroke(
       toAnchored(
