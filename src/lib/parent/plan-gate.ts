@@ -1,12 +1,9 @@
 import "server-only";
 /*
  * The server's half of the parent-portal plan rule (plan-rule.ts): whether the student with this
- * Clerk id may connect a NEW parent now. Read every time, so the rule holds whatever a screen shows.
- * A plan that cannot be read says no. A parent already connected is never removed by this.
- *
- * Used by every way a new connection is made: the student's own invite and their yes to an adult
- * waiting on it (src/lib/portal/settings-actions.ts), and a parent's own link that the student
- * opens (src/app/join/student/[token]/actions.ts).
+ * Clerk id may make a parent's invite from Settings now. Read every time, so the rule holds whatever
+ * a screen shows. A plan that cannot be read says no. A parent already connected is never removed by
+ * this, and a parent's own link (/join/student) never asks it.
  */
 import { getPlan } from "@/lib/plans/resolve";
 import { planHasParentPortal } from "./plan-rule";

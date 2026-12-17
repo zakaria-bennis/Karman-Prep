@@ -1,6 +1,6 @@
-// Only Pro, Cohort and Private come with a parent portal (founder, 2026-12-05). The student's
-// Settings actions refuse a parent's invite, and refuse saying yes to one, on Free and Practice,
-// on the server, whatever the screen shows. Saying no stays open on every plan.
+// Only Pro, Cohort and Private come with a parent portal (founder, 2026-12-05). The lock is only on
+// MAKING an invite from Settings, on the server, whatever the screen shows. A yes to an adult already
+// waiting (for example a parent who paid for the seat) is never locked: a lock must never stop a sale.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PARENT_PLAN_PROBLEM, planHasParentPortal } from "@/lib/parent/plan-rule";
 
@@ -78,10 +78,13 @@ describe("a parent's invite, by plan", () => {
 });
 
 describe("saying yes or no to an adult who opened the invite", () => {
-  it("refuses yes on Practice and connects nobody", async () => {
-    const r = await actionAnswerParentClaim({ inviteId: INVITE, answer: "yes" });
-    expect(r).toEqual({ ok: false, error: PARENT_PLAN_PROBLEM });
-    expect(confirmInvite).not.toHaveBeenCalled();
+  it.each(["free", "practice"])("connects on %s: no plan check on a yes", async (id) => {
+    plan.id = id;
+    expect(await actionAnswerParentClaim({ inviteId: INVITE, answer: "yes" })).toEqual({
+      ok: true,
+    });
+    expect(confirmInvite).toHaveBeenCalledWith(INVITE, student.id);
+    expect(getPlan).not.toHaveBeenCalled();
   });
 
   it("lets a Practice student say no, which closes the invite", async () => {

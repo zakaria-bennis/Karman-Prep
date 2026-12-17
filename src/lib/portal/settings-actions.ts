@@ -211,9 +211,8 @@ export async function actionAnswerParentClaim(input: unknown): Promise<{ ok: tru
       await declineInvite(parsed.data.inviteId, who.student.id);
       return { ok: true };
     }
-    // saying no is always allowed; saying yes connects a parent, which only some plans have
-    if (!(await mayConnectParent(who.student.clerkId)))
-      return { ok: false, error: PARENT_PLAN_PROBLEM };
+    // No plan check on a yes (src/lib/parent/plan-rule.ts): the adult may be a parent who paid for
+    // this student's seat, and a lock must never stop a sale.
     const outcome = await confirmInvite(parsed.data.inviteId, who.student.id);
     return outcome === "linked"
       ? { ok: true }
