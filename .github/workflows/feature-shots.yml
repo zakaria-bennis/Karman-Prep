@@ -16,21 +16,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {
-              set: words,
-              ref: claude/wordline-flashcards-simple,
-              db: true,
-              who: dev_seed_student_mid,
-            }
-          - { set: words-now, ref: main, db: true, who: dev_seed_student_mid }
           - { set: studio, ref: claude/page-studio, db: true, who: dev_seed_admin }
-          - { set: ask, ref: claude/home-ask-bar, db: false }
-          - { set: descent, ref: claude/descent-background, db: false }
-          - { set: portalbg, ref: claude/portal-bg-options, db: false }
-          - { set: welcome, ref: claude/welcome-guide, db: false }
-          - { set: sounds, ref: claude/sounds, db: false }
-          - { set: mysat, ref: claude/my-sat-mockups, db: false, file: true }
-          - { set: faq, ref: claude/faq-ai-mockups, db: false, file: true }
     env:
       NEXT_PUBLIC_APP_URL: http://localhost:3000
       NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_cGxhY2Vob2xkZXIuY2xlcmsuYWNjb3VudHMuZGV2JA
