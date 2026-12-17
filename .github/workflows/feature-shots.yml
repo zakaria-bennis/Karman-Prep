@@ -4,7 +4,7 @@ name: Feature pictures
 on:
   push:
     branches: [claude/duet-pictures, "claude/shots-*"]
-    paths: [scripts/feature-shots.mjs, .github/workflows/feature-shots.yml]
+    paths: [scripts/feature-shots.mjs, scripts/fake-stripe.cjs, .github/workflows/feature-shots.yml]
 permissions:
   contents: read
 jobs:
@@ -16,7 +16,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { set: billing, ref: claude/own-billing, db: true, who: dev_seed_student_mid }
+          - {
+              set: billing,
+              ref: claude/own-billing,
+              db: true,
+              who: dev_seed_student_mid,
+              fakeStripe: true,
+            }
     env:
       NEXT_PUBLIC_APP_URL: http://localhost:3000
       NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_cGxhY2Vob2xkZXIuY2xlcmsuYWNjb3VudHMuZGV2JA
@@ -58,6 +64,13 @@ jobs:
         if: matrix.db
         working-directory: app
         run: npm run seed:dev
+      - name: The invented paying plan (this runner's own database only)
+        if: matrix.fakeStripe
+        working-directory: app
+        run: |
+          DB=$(supabase status -o json | jq -r .DB_URL)
+          psql "$DB" -v ON_ERROR_STOP=1 -c "update subscriptions set stripe_subscription_id='sub_fake1', stripe_customer_id='cus_fake1', status='active', cancel_at_period_end=false, cancel_at=null where user_id='${{ matrix.who }}' and plan_id in ('practice','pro')"
+          echo "NODE_OPTIONS=--require $GITHUB_WORKSPACE/tool/scripts/fake-stripe.cjs" >> $GITHUB_ENV
       - name: Dev server
         if: ${{ !matrix.file }}
         working-directory: app

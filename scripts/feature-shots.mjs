@@ -7,10 +7,12 @@ mkdirSync(OUT, { recursive: true });
 const SIZES = { desktop: { width: 1440, height: 900 }, phone: { width: 390, height: 844 } };
 const B = "http://localhost:3000";
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const browser = await chromium.launch({
+const lit = await chromium.launch({
   channel: "chrome",
   args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
 });
+// films: no 3D at all, so drawing the landscape never starves the page (the sky stays plain)
+const flat = await chromium.launch({ channel: "chrome", args: ["--disable-3d-apis"] });
 if (!["mysat", "faq"].includes(set)) {
   for (let i = 0; i < 90; i++) {
     if (
@@ -23,8 +25,9 @@ if (!["mysat", "faq"].includes(set)) {
     await wait(2000);
   }
 }
-async function run(name, { size = "desktop", dark = false, film = false }, fn) {
-  const ctx = await browser.newContext({
+async function run(name, { size = "desktop", dark = false, film = false, scene = !film }, fn) {
+  const t0 = Date.now();
+  const ctx = await (scene ? lit : flat).newContext({
     viewport: SIZES[size],
     deviceScaleFactor: film ? 1 : size === "phone" ? 2 : 1,
     hasTouch: size === "phone",
@@ -48,6 +51,8 @@ async function run(name, { size = "desktop", dark = false, film = false }, fn) {
   page.on("pageerror", (e) => console.log("PAGE ERROR", name, e.message.slice(0, 200)));
   const shot = (tag) =>
     page.screenshot({ path: `${OUT}/${name}${tag ? "-" + tag : ""}.png`, timeout: 90000 });
+  // seconds into the film, for trimming it to the part that matters
+  shot.mark = (what) => console.log("MARK", name, what, ((Date.now() - t0) / 1000).toFixed(2));
   try {
     await fn(page, shot);
     console.log("ok", name);
@@ -83,39 +88,46 @@ const settle = async (page) => {
     await wait(2500);
   }
 };
-if (set === "billing")
-  for (const [size, dark] of [
-    ["desktop", false],
-    ["phone", false],
-    ["phone", true],
-    ["desktop", true],
-  ])
-    await run(
-      `billing-${size}-${dark ? "dark" : "light"}`,
-      { size, dark, film: true },
-      async (page, shot) => {
-        await calm(page);
-        await go(page, `/dashboard/student?page=settings&folder=plan&night=${dark ? 1 : 0}`);
-        await page.getByText("Next payment").first().waitFor({ timeout: 90000 });
-        await settle(page);
-        await shot("1");
-        await page.getByRole("button", { name: "Cancel", exact: true }).click();
-        await wait(1800);
-        await shot("2");
-        await page.getByRole("radio", { name: "My SAT is done" }).click();
-        await wait(1200);
-        await page.getByRole("button", { name: "Cancel my plan" }).click();
-        await page.getByText("Plan ends").first().waitFor({ timeout: 30000 });
-        // at once, before any slide could finish: the page must already show (never blank)
-        await shot("3a");
-        await wait(2200);
-        await shot("3");
-        await page.getByRole("button", { name: "Keep my plan" }).click();
-        await page.getByText(/^Kept\./).waitFor({ timeout: 30000 });
-        await wait(2500);
-        await shot("4");
-      }
-    );
+if (set === "billing") {
+  // films: the Plan card, Cancel, a reason, Cancel my plan, Plan ends, Keep my plan, renewing again
+  for (const size of ["phone", "desktop"])
+    await run(`billing-${size}-light`, { size, film: true }, async (page, shot) => {
+      await calm(page);
+      await go(page, "/dashboard/student?page=settings&folder=plan&night=0");
+      await page.getByText("Next payment").first().waitFor({ timeout: 120000 });
+      await page.getByText("Mastercard ending in 7316").waitFor({ timeout: 60000 });
+      await settle(page);
+      await wait(1500);
+      shot.mark("start");
+      await wait(1500);
+      await page.getByRole("button", { name: "Cancel", exact: true }).click();
+      await wait(1600);
+      await page.getByRole("radio", { name: "My SAT is done" }).click();
+      await wait(1200);
+      await page.getByRole("button", { name: "Cancel my plan" }).click();
+      await page.getByText("Plan ends").first().waitFor({ timeout: 30000 });
+      await wait(2400);
+      await shot("ends");
+      await page.getByRole("button", { name: "Keep my plan" }).click();
+      await page.getByText(/^Kept\./).waitFor({ timeout: 30000 });
+      await wait(2200);
+      await shot("kept");
+      shot.mark("end");
+    });
+  // one dark still with the landscape drawn, at its sunset opening: the Done line on glass
+  await run("billing-phone-dark-sunset", { size: "phone", dark: true }, async (page, shot) => {
+    await calm(page);
+    await go(page, "/dashboard/student?page=settings&folder=plan&night=1");
+    await page.getByText("Next payment").first().waitFor({ timeout: 120000 });
+    await settle(page);
+    await page.getByRole("button", { name: "Cancel", exact: true }).click();
+    await page.getByRole("radio", { name: "My SAT is done" }).click();
+    await page.getByRole("button", { name: "Cancel my plan" }).click();
+    await page.getByText(/^Done\./).waitFor({ timeout: 30000 });
+    await wait(1500);
+    await shot("");
+  });
+}
 if (set === "parentlock")
   for (const [size, dark] of [
     ["phone", false],
@@ -170,4 +182,4 @@ if (set === "satdates")
         await shot("3");
       }
     );
-await browser.close();
+await Promise.all([lit.close(), flat.close()]);
