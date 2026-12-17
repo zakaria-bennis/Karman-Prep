@@ -1,0 +1,58 @@
+# Worker T's service worker probe (never merged): a production build of claude/sw-offline-retry behind a
+# proxy that drops and restores connections, with main's worker as the OLD one (scripts/t-sw-probe.mjs).
+name: T service worker
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/shots-t"]
+    paths: [.github/workflows/t-sw.yml, scripts/t-sw-probe.mjs]
+permissions:
+  contents: read
+jobs:
+  sw:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      NEXT_PUBLIC_APP_URL: https://karmanprep.com
+      NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder
+      SUPABASE_SERVICE_ROLE_KEY: placeholder
+      CLERK_SECRET_KEY: sk_test_placeholder
+      STRIPE_SECRET_KEY: sk_test_placeholder
+      RESEND_API_KEY: re_placeholder
+      RESEND_FROM_EMAIL: hello@karmanprep.com
+      NEXT_PUBLIC_KARMAN_LAUNCHED: "true"
+      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_live_Y2xlcmsucGxhY2Vob2xkZXIuaW52YWxpZCQ=
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: tool }
+      - uses: actions/checkout@v4
+        with: { path: app, ref: claude/sw-offline-retry }
+      - uses: actions/checkout@v4
+        with: { path: old, ref: main, sparse-checkout: public/sw.js, sparse-checkout-cone-mode: false }
+      - uses: actions/setup-node@v4
+        with: { node-version-file: app/.nvmrc, cache: npm, cache-dependency-path: app/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+        working-directory: app
+      - run: npx playwright install --with-deps chromium webkit firefox
+        working-directory: app
+      - name: Production build and server
+        working-directory: app
+        run: |
+          npm run build
+          nohup npm start -- -p 3000 > ../next.log 2>&1 &
+          for i in $(seq 60); do curl -sf -o /dev/null http://localhost:3000/ && break; sleep 2; done
+      - name: Probe
+        working-directory: app
+        run: |
+          mkdir -p shots-out
+          cp ../tool/scripts/t-sw-probe.mjs t-sw-probe.mjs
+          node t-sw-probe.mjs ../old/public/sw.js public/sw.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: t-sw
+          path: |
+            app/shots-out/
+            next.log
+          retention-days: 7
