@@ -81,10 +81,10 @@ function openPayment(sub: Stripe.Subscription): { id: string; cents: number } | 
   return inv.amount_remaining > 0 ? { id: inv.id, cents: inv.amount_remaining } : null;
 }
 
-/** The card the plan is charged to: the subscription's own, else the customer's default. */
+/** The card the plan is charged to: the subscription's own way to pay, else the customer's
+ *  default. A plan paid from a bank account has no card, even when the customer keeps one. */
 async function cardOnFile(row: Row, sub: Stripe.Subscription): Promise<BillingCard | null> {
-  const own = cardOf(sub.default_payment_method);
-  if (own) return own;
+  if (sub.default_payment_method) return cardOf(sub.default_payment_method);
   const customer = await stripe.customers.retrieve(row.stripe_customer_id, {
     expand: ["invoice_settings.default_payment_method"],
   });

@@ -23,6 +23,9 @@ vi.mock("@/lib/billing-portal/stripe", () => ({
   isPayer: async (customer: string, viewer: { clerkId: string }) =>
     s.customers[customer] === viewer.clerkId,
 }));
+vi.mock("./billing-stripe", () => ({
+  isDev: (id: string) => id.startsWith("sub_dev") || id.startsWith("cus_dev"),
+}));
 vi.mock("./own-student", () => ({
   PREVIEW: "You're previewing this student, so changes are off.",
   find: async (clerkId: string) => {

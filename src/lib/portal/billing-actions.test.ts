@@ -93,7 +93,7 @@ const stripe = {
       id: "sub_sched_2",
       phases: [{ start_date: PERIOD_END - 2592000, end_date: PERIOD_END }],
     })),
-    update: vi.fn(async () => ({
+    update: vi.fn(async (_id: string, _p: { phases: Record<string, unknown>[] }) => ({
       id: "sub_sched_2",
       phases: [{ start_date: PERIOD_END - 2592000 }, { start_date: PERIOD_END }],
     })),
@@ -223,10 +223,20 @@ describe("reading billing", () => {
           },
         ],
         trouble: false,
+        payer: true,
         dueCents: null,
         dueInvoice: null,
       },
     });
+  });
+
+  it("shows no card for a plan paid from a bank account, even when the customer keeps a card", async () => {
+    stripe.subscriptions.retrieve.mockResolvedValue(
+      stripeSub({ default_payment_method: { id: "pm_bank", type: "us_bank_account" } })
+    );
+    const r = await actionBillingDetails({});
+    expect(r.ok && r.view.card).toBeNull();
+    expect(stripe.customers.retrieve).not.toHaveBeenCalled();
   });
 
   it("takes the plan's end from Stripe, not from a table that lags behind", async () => {
@@ -357,7 +367,11 @@ describe("cancelling", () => {
 describe("keeping the plan after all", () => {
   it("turns the renewal back on and marks the reason as kept", async () => {
     stripe.subscriptions.retrieve.mockResolvedValue(stripeSub({ cancel_at_period_end: true }));
-    expect(await actionKeepPlan({})).toEqual({ ok: true, renewsOn: PERIOD_END_ISO });
+    expect(await actionKeepPlan({})).toEqual({
+      ok: true,
+      renewsOn: PERIOD_END_ISO,
+      switchOn: null,
+    });
     expect(stripe.subscriptions.update).toHaveBeenCalledWith("sub_real", {
       cancel_at_period_end: false,
     });
@@ -376,7 +390,11 @@ describe("keeping the plan after all", () => {
     stripe.subscriptions.retrieve.mockResolvedValue(stripeSub({ cancel_at_period_end: true }));
     db.failWrite = true;
     vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(await actionKeepPlan({})).toEqual({ ok: true, renewsOn: PERIOD_END_ISO });
+    expect(await actionKeepPlan({})).toEqual({
+      ok: true,
+      renewsOn: PERIOD_END_ISO,
+      switchOn: null,
+    });
   });
 
   it("does nothing for a plan that still renews", async () => {
