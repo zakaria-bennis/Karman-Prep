@@ -1,0 +1,85 @@
+# Pictures and films of unfinished work, for the founder to look at. Never merged: it lives on its own
+# branch. Every account and question here is invented; the database is made fresh on the runner.
+name: Feature pictures
+on:
+  push:
+    branches: [claude/duet-pictures]
+    paths: [scripts/feature-shots.mjs, .github/workflows/feature-shots.yml]
+permissions:
+  contents: read
+jobs:
+  shots:
+    name: ${{ matrix.set }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { set: words, ref: claude/wordline-flashcards-simple, db: true, who: dev_seed_student }
+          - { set: words-now, ref: main, db: true, who: dev_seed_student }
+          - { set: studio, ref: claude/page-studio, db: true, who: dev_seed_admin }
+          - { set: ask, ref: claude/home-ask-bar, db: false }
+          - { set: descent, ref: claude/descent-background, db: false }
+          - { set: portalbg, ref: claude/portal-bg-options, db: false }
+          - { set: welcome, ref: claude/welcome-guide, db: false }
+          - { set: sounds, ref: claude/sounds, db: false }
+          - { set: mysat, ref: claude/my-sat-mockups, db: false, file: true }
+          - { set: faq, ref: claude/faq-ai-mockups, db: false, file: true }
+    env:
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_cGxhY2Vob2xkZXIuY2xlcmsuYWNjb3VudHMuZGV2JA
+      CLERK_SECRET_KEY: sk_test_placeholder
+      STRIPE_SECRET_KEY: sk_test_placeholder
+      RESEND_API_KEY: re_placeholder
+      RESEND_FROM_EMAIL: hello@karmanprep.com
+      DEV_IMPERSONATE_CLERK_ID: ${{ matrix.who || 'dev_seed_student' }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: tool }
+      - uses: actions/checkout@v4
+        with: { path: app, ref: "${{ matrix.ref }}" }
+      - uses: actions/setup-node@v4
+        with: { node-version-file: app/.nvmrc }
+      - run: npm install --no-audit --no-fund
+        working-directory: app
+      - run: npx playwright install ffmpeg
+        working-directory: app
+      - uses: supabase/setup-cli@v1
+        if: matrix.db
+        with: { version: 2.122.0 }
+      - name: A fresh sample database
+        if: matrix.db
+        working-directory: app
+        run: |
+          supabase start --workdir .
+          S=$(supabase status -o json)
+          echo "NEXT_PUBLIC_SUPABASE_URL=$(echo "$S" | jq -r .API_URL)" >> $GITHUB_ENV
+          echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$(echo "$S" | jq -r .ANON_KEY)" >> $GITHUB_ENV
+          echo "SUPABASE_SERVICE_ROLE_KEY=$(echo "$S" | jq -r .SERVICE_ROLE_KEY)" >> $GITHUB_ENV
+      - name: Placeholder database address
+        if: ${{ !matrix.db }}
+        run: |
+          echo "NEXT_PUBLIC_SUPABASE_URL=https://placeholder.supabase.co" >> $GITHUB_ENV
+          echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=placeholder" >> $GITHUB_ENV
+          echo "SUPABASE_SERVICE_ROLE_KEY=placeholder" >> $GITHUB_ENV
+      - name: Sample accounts
+        if: matrix.db
+        working-directory: app
+        run: npm run seed:dev
+      - name: Dev server
+        if: ${{ !matrix.file }}
+        working-directory: app
+        run: nohup npx next dev -p 3000 > ../next.log 2>&1 &
+      - name: Take them
+        run: |
+          cp tool/scripts/feature-shots.mjs app/feature-shots.mjs
+          cd app && timeout 25m node feature-shots.mjs ${{ matrix.set }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: feature-${{ matrix.set }}
+          path: |
+            app/shots-out/
+            next.log
+          retention-days: 7
