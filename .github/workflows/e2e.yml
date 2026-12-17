@@ -147,13 +147,13 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      - name: Upload the Pricing readings and pictures
-        # tests/e2e/pricing-same.spec.ts: /pricing and /billing, read element by element, night and day
+      - name: Upload the plans card's pictures
+        # tests/e2e/plans-card.spec.ts: the "Every plan" slide-over, pictures and two videos
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: pricing-same-${{ matrix.part }}
-          path: pricing-same/
+          name: plans-card-${{ matrix.part }}
+          path: plans-card/
           if-no-files-found: ignore
           retention-days: 7
 

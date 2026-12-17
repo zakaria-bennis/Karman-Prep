@@ -8,12 +8,12 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 // At three sizes, night and day: the card opens, names the plan that fits, scrolls inside itself with
 // nothing sideways, holds the page behind still, and closes with Esc and with a tap beside it, focus
 // going back to "See every plan". Then the scholarship placard inside it takes Esc first. Pictures and
-// two videos of it opening and closing go to pricing-same/plans-card/ (the `pricing-same` artifact).
+// two videos of it opening and closing go to plans-card/ (the `plans-card-<part>` artifact).
 
 test.describe.configure({ retries: 0 });
 test.setTimeout(90_000);
 
-const OUT = "pricing-same/plans-card";
+const OUT = "plans-card";
 const SIZES = [
   { width: 1440, height: 900, name: "laptop-1440x900" },
   { width: 1180, height: 820, name: "ipad-landscape-1180x820" },
