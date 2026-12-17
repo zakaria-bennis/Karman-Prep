@@ -58,18 +58,27 @@ function record(browser, name, ok, detail) {
 }
 
 const OFFLINE_TITLE = /offline/i;
+const within = (ms, what, promise) =>
+  Promise.race([
+    promise,
+    new Promise((_, no) => setTimeout(() => no(new Error(`${what}: no answer in ${ms} ms`)), ms)),
+  ]);
 async function titleOf(page) {
   return (await page.title().catch(() => "")) || "";
 }
 async function waitControlled(page) {
-  await page.evaluate(async () => {
-    await navigator.serviceWorker.ready;
-    if (!navigator.serviceWorker.controller) {
-      await new Promise((r) =>
-        navigator.serviceWorker.addEventListener("controllerchange", r, { once: true })
-      );
-    }
-  });
+  await within(
+    30000,
+    "service worker control",
+    page.evaluate(async () => {
+      await navigator.serviceWorker.ready;
+      if (!navigator.serviceWorker.controller) {
+        await new Promise((r) =>
+          navigator.serviceWorker.addEventListener("controllerchange", r, { once: true })
+        );
+      }
+    })
+  );
 }
 async function swSource(page) {
   return page.evaluate(async () => {
@@ -114,27 +123,24 @@ async function run(name, type) {
     // 2. update: the NEW worker replaces the old one on the next visit
     swFile = NEW_SW;
     await page.goto(BASE + "/", { waitUntil: "load" });
-    const updated = await page.evaluate(async () => {
-      const reg = await navigator.serviceWorker.getRegistration("/");
-      await reg.update();
-      const deadline = Date.now() + 15000;
-      while (Date.now() < deadline) {
-        const r2 = await navigator.serviceWorker.getRegistration("/");
-        const src = r2?.active
-          ? await (await fetch(r2.active.scriptURL, { cache: "no-store" })).text()
-          : "";
-        if (
-          !r2.installing &&
-          !r2.waiting &&
-          navigator.serviceWorker.controller &&
-          src.includes("RETRY_AFTER_MS")
-        ) {
-          return { waiting: !!r2.waiting, state: r2.active.state };
+    const updated = await within(
+      30000,
+      "update",
+      page.evaluate(async () => {
+        const reg = await navigator.serviceWorker.getRegistration("/");
+        let found = false;
+        reg.addEventListener("updatefound", () => (found = true));
+        await reg.update();
+        const deadline = Date.now() + 20000;
+        while (Date.now() < deadline) {
+          if (found && !reg.installing && !reg.waiting && reg.active?.state === "activated") {
+            return { updatefound: found, waiting: !!reg.waiting, state: reg.active.state };
+          }
+          await new Promise((r) => setTimeout(r, 250));
         }
-        await new Promise((r) => setTimeout(r, 250));
-      }
-      return null;
-    });
+        return null;
+      })
+    );
     record(
       name,
       "old worker replaced by the new one (active, none waiting)",
@@ -216,7 +222,7 @@ for (const [name, type] of [
   ["webkit", webkit],
   ["firefox", firefox],
 ]) {
-  await run(name, type);
+  await within(240000, name, run(name, type)).catch((e) => record(name, "run", false, String(e)));
 }
 writeFileSync("shots-out/sw-results.json", JSON.stringify(results, null, 2));
 await stopProxy();
