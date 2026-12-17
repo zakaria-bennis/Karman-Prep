@@ -3,11 +3,11 @@
 // number of students (SeatSum); 2, what each student gets beside a turning deck of the school view
 // (ShotDeck: real captures of the portal, signed in as a made-up demo school, labelled as such); 3, how it
 // starts beside the book-a-call card (SchoolCallForm, founder 2026-11-12: it replaced the school-license
-// email). Every main button leads to that card. Words: site-copy.ts sections 101 to 104, 140 and 141.
+// email). Every main button leads to that card. Words: site-copy.ts sections 101 to 105, 140 and 141.
 import { Arrow, Btn } from "@/components/site/parts";
 import ShotDeck from "@/components/site/ShotDeck";
 import { shotsOf } from "@/components/site/shots";
-import { PARTNER_TOTAL } from "@/data/partners/partner-regions";
+import { PARTNER_TOTAL } from "@/data/partners/partner-districts";
 import { SCHOOL_PLAN as SCHOOL } from "@/lib/marketing/offer";
 import { pairs, section } from "@/lib/marketing/site-copy";
 import { Moves, TickCard } from "./bits";
@@ -28,12 +28,7 @@ const PROOF = [
   "We reply within one school day",
 ];
 
-export default function SchoolsSections({
-  partners = false,
-}: {
-  /** The partner map, off unless PARTNER_MAP=on (it waits on the founder's OK). */
-  partners?: boolean;
-}) {
+export default function SchoolsSections() {
   const open = section(101);
   const gets = section(102);
   const how = section(103);
@@ -78,7 +73,7 @@ export default function SchoolsSections({
         </div>
       </section>
 
-      {partners && <PartnerMap />}
+      <PartnerMap w={section(105)} />
 
       {/* 2. What each student gets, beside the school view */}
       <section className="sect pg-sect" id="view" aria-labelledby="view-h">
