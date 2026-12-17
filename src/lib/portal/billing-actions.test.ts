@@ -25,6 +25,7 @@ function from(table: string) {
     limit: self,
     eq: (k: string, v: unknown) => (rec.filters.push(["eq", k, v]), chain),
     is: (k: string, v: unknown) => (rec.filters.push(["is", k, v]), chain),
+    in: (k: string, v: unknown) => (rec.filters.push(["in", k, v]), chain),
     update: (values: unknown) => (
       (rec.op = "update"),
       (rec.values = values),
@@ -188,8 +189,15 @@ describe("reading billing", () => {
             url: "https://invoice.stripe.com/i/1",
           },
         ],
+        trouble: false,
       },
     });
+  });
+
+  it("still shows the plan when Stripe does not answer, and says the rest didn't load", async () => {
+    stripe.subscriptions.retrieve.mockRejectedValueOnce(new Error("down"));
+    const r = await actionBillingDetails({});
+    expect(r.ok && r.view).toMatchObject({ planId: "practice", card: null, trouble: true });
   });
 
   it("is empty with no renewing plan", async () => {
@@ -299,7 +307,7 @@ describe("a new card", () => {
   const intent = (over: Record<string, unknown> = {}) => ({
     status: "succeeded",
     customer: "cus_real",
-    metadata: { userId: CLERK },
+    metadata: { userId: CLERK, subscription: "sub_real" },
     payment_method: {
       id: "pm_new",
       card: { brand: "mastercard", last4: "4444", exp_month: 3, exp_year: 2030 },
@@ -324,7 +332,8 @@ describe("a new card", () => {
 
   it.each([
     ["another customer's", { customer: "cus_other" }],
-    ["another student's", { metadata: { userId: "user_other" } }],
+    ["another student's", { metadata: { userId: "user_other", subscription: "sub_real" } }],
+    ["another plan's", { metadata: { userId: CLERK, subscription: "sub_other" } }],
     ["an unfinished", { status: "requires_payment_method" }],
   ])("refuses %s card set-up", async (_name, over) => {
     stripe.setupIntents.retrieve.mockResolvedValue(intent(over));

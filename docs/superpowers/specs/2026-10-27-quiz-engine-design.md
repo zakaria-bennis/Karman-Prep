@@ -56,7 +56,6 @@ experience for all users of iPad, iPhone, laptop, and desktop."
   - **What the founder chose:**
     - The bottom bar carries the reward.
     - Progress dots fill as the set goes.
-    - A happy jingle plays, on by default.
     - Points count up during a set and are saved as a running total.
     - A level-up celebration plays when a skill moves up a mastery step.
   - **What he rejected:** a random pop-up word.
@@ -155,7 +154,7 @@ QuizShell (mode, questions, callbacks)
 │   ├── PassagePane   passage blocks (R&W); absent for most math
 │   ├── Divider       draggable on the wide layout
 │   └── QuestionPane
-│       ├── QuestionHeader   number · Mark for review (end mode) · Bookmark · Ask my tutor · Eliminator toggle
+│       ├── QuestionHeader   number · Mark for review (end mode) · Bookmark (phone, iPad upright)
 │       ├── Stem             MathText, tables
 │       ├── FigureSlot       figure engine output (see contract)
 │       ├── Choices          text / math / table / figure choices, or numeric entry
@@ -319,12 +318,15 @@ The routing uses Pointer Events. iOS Safari also exposes `Touch.touchType`.
 - **Palm rejection:**
   - Once any `pointerType === "pen"` event is seen, touch pointers never draw.
   - Touches during an active pen stroke are ignored.
-  - Touches with a contact larger than 40 px are ignored for drawing.
+  - Touches with a contact larger than 100 px (a palm) are ignored for drawing. iPhone
+    Safari reports a finger as about 42 px for a light touch and 63 px for a firm one
+    (twice UIKit's touch radius), so a lower limit turns fingers away.
 - **Tap versus stroke:**
   - A pointer that lifts within 250 ms and moves less than 6 CSS px is a tap, not a
     dot. The engine finds the control under the point and activates it (answer
     choice, header buttons, Next).
   - Anything longer or further is a stroke.
+  - A stroke the browser cancels (`pointercancel`) keeps what was drawn up to then.
 - **Hover:** when the pen hovers (a pen `pointermove` with `buttons === 0`, on iPads
   that support Pencil hover), a small dot in the current colour previews where ink
   will land.
@@ -425,12 +427,21 @@ choice's letter badge, a chip reading "Pick C?" springs out beside the choice.
   - A square's accessible name carries all of its states.
   - The navigator doubles as the end-of-section check page in end mode.
 - **Question header.** In order: the question number box, Mark for review (end mode
-  only), Bookmark, Ask my tutor (only if `showTutorFlag`), and the eliminator
-  toggle ("ABC" with a strike, drawn by us).
-- **Eliminator.**
-  - When the toggle is on, each choice shows a cross-out button set at least 8 px
-    away from the choice.
-  - A crossed-out choice is struck and dimmed, and a second press restores it.
+  only) and, on a phone or an iPad upright, Bookmark. On a computer and an iPad on its
+  side the Bookmark sits in the top bar, beside Highlight (founder, 2026-12-09). Ask my
+  tutor is in the More menu.
+- **Cross-out (founder, 2026-12-09; replaces the "ABC" eliminator toggle).**
+  - Every multiple-choice answer has its own small cross-out button at its right
+    edge, beside the calculator chip. It is a separate button, so it never picks the
+    answer.
+  - Under a mouse it slides out while the pointer is on the choice or the keyboard is
+    in it, and stays out once the choice is crossed out. Under a finger it is always
+    there: the same small rounded square, 44 px to press, at the choice's right edge
+    (the same place on every answer), with the calculator pill to its left on the picked
+    answer. On a phone the pill is its icon alone. The choice keeps room for both, so the
+    words wrap before them and nothing moves.
+  - A crossed-out choice is grayed, and a second press restores it. X does the same
+    for the choice the keyboard is on.
   - Crossing out the selected choice clears the selection, as in Bluebook.
 - **Highlights and notes.**
   - With the pencil off, selecting text in the passage or stem opens a menu: three
@@ -457,9 +468,7 @@ choice's letter badge, a chip reading "Pick C?" springs out beside the choice.
   - The content is written and drawn by Karman, in theme colours, and is not copied
     from College Board artwork.
 - **More menu:** text size (100% to 200%), Report a problem (content errors, for
-  every student), Question animations on or off, Sounds on or off (the app-wide
-  sound preference),
-  keyboard shortcuts, and Exit.
+  every student), Question animations on or off, keyboard shortcuts, and Exit.
   - In instant mode Exit says "Your progress is saved".
   - In end mode Exit asks for confirmation through the in-app `useConfirm()`
     dialog.
@@ -577,7 +586,7 @@ still.
 | Bookmark        | The ribbon drops with a small overshoot and settles. Removing it lifts the ribbon. |
 | Ask my tutor    | The hand rises and waves once.                                                     |
 | Mark for review | The marker flips in.                                                               |
-| Eliminator      | The strike draws across the choice left to right. Undo retracts it.                |
+| Cross-out       | The button slides out of the choice under the pointer; the choice grays at once.   |
 | Pencil toggle   | The cap slides off the pen icon on, and snaps back on off.                         |
 | Pen colours     | The five colours spring out in an arc, and the chosen colour fills the pen tip.    |
 | Desktop cursor  | A small nib that tilts with the direction of movement.                             |
@@ -616,8 +625,7 @@ still.
 ## Small wins
 
 Modelled on Khan Academy's practice feedback, as the founder asked. The question
-stays calm, and the reward lives in the bottom bar, the progress dots and the
-sound. It runs only when `grading === "instant"`: practice, catalog practice, Your
+stays calm, and the reward lives in the bottom bar and the progress dots. It runs only when `grading === "instant"`: practice, catalog practice, Your
 Daily 10 and the Challenge question. It never runs in end mode (timed sections,
 the diagnostic, full tests) or locked mode.
 
@@ -660,8 +668,7 @@ the diagnostic, full tests) or locked mode.
 
 - **At 3 correct in a row:** a streak counter appears in the bar with our own drawn
   flame, and its number rolls up on each further correct answer.
-- **At every 5 in a row:** the bar's drawing is a richer one and the jingle is the
-  longer version.
+- **At every 5 in a row:** the bar's drawing is a richer one.
 - **When it resets:** a wrong answer resets the streak quietly, with no message.
   The streak lives within one set and is not stored.
 
@@ -702,18 +709,8 @@ the diagnostic, full tests) or locked mode.
 
 ### Sound
 
-- **One preference:** sounds go through the existing `src/lib/sounds.ts` and its
-  `sound-preference`, so the quiz's "Sounds" switch in More is that same
-  preference. Sound is on by default.
-- **Three jingles,** each new and made by Karman (not from a stock library):
-  - Correct: about 0.6 s, three rising notes. It replaces `nodeComplete` for
-    correct answers.
-  - Streak: a longer version, about 1 s.
-  - Level up: a fanfare, about 1.5 s.
-- **Volume:** low. Sound starts only after the student's first tap, which browsers
-  require anyway.
-- **Never the only signal:** the tick, the bar and the screen-reader announcement
-  always carry the result.
+- **None.** The quiz is silent (founder, 2026-12-07: the whole site is silent). The
+  tick, the bar and the screen-reader announcement carry the result.
 
 ### Limits
 
@@ -725,8 +722,7 @@ the diagnostic, full tests) or locked mode.
 - Nothing loops.
 - **Reduced motion or "Question animations" off:** the bar tints and shows the
   message and points with a fade, the dots fill without a pop, and the drawings
-  and the level-up constellation appear as still pictures. Sound still plays
-  unless it is muted.
+  and the level-up constellation appear as still pictures.
 - **Screen readers** hear one announcement, for example "Correct. Plus 10 points.
   3 in a row." or "Level up: Linear equations, Proficient."
 
@@ -762,7 +758,7 @@ the diagnostic, full tests) or locked mode.
 - **Component tests** for each part:
   - Grading, clock and locked behaviour in each mode.
   - Marker visibility rules (`showTutorFlag`, Mark for review in end mode only).
-  - Eliminator rules, keyboard shortcuts, navigator states and the check page.
+  - Cross-out rules, keyboard shortcuts, navigator states and the check page.
 - **Browser tests** (Playwright, in the existing quiz test setup):
   - The four layouts at 390x844, 820x1180, 1180x820 and 1440x900, plus a narrow
     700 px laptop window.
@@ -781,8 +777,7 @@ the diagnostic, full tests) or locked mode.
     at 3 and 5.
   - Component tests that the points chip shows 10 or 15 from the server's award,
     that level-up fires only when the completed set's band moves up, that Next cancels a reward,
-    that the sound preference is honoured, and that reduced motion leaves still
-    pictures.
+    and that reduced motion leaves still pictures.
   - A server test that one graded response awards points exactly once.
 - **Click-through:** every button and link in the shell is clicked through in a
   browser before it ships, as `CLAUDE.md` requires.

@@ -7,14 +7,6 @@ import { modeFor } from "@/lib/quiz/mode";
 import type { StudentQuizReview } from "@/types/quiz";
 import { longSet } from "../../../../tests/quiz-shell/fixture/questions";
 
-const sounds = vi.hoisted(() => ({ playSound: vi.fn(), enabled: true }));
-vi.mock("@/lib/quiz/reward-sound", () => ({
-  playRewardSound: (name: string) => sounds.enabled && sounds.playSound(name),
-  quizSoundsEnabled: () => sounds.enabled,
-  setQuizSounds: (v: boolean) => (sounds.enabled = v),
-  subscribeQuizSounds: () => () => undefined,
-}));
-
 const items = longSet(6);
 const questions = items.map((i) => i.q);
 const graded = (
@@ -43,19 +35,16 @@ function shell(over: Partial<QuizShellProps>) {
 }
 
 beforeEach(() => {
-  sounds.playSound.mockClear();
-  sounds.enabled = true;
   sessionStorage.clear();
   localStorage.clear();
 });
 
 describe("bottom-bar reward", () => {
-  it("says exactly Correct and plays the jingle, with no token chip", () => {
+  it("says exactly Correct, with no token chip", () => {
     shell({ reviews: { n1: graded(0, true) } });
     const bar = screen.getByRole("status", { name: "Answer result" });
     expect(bar.textContent).toContain("Correct");
     expect(bar.textContent).not.toContain("+10");
-    expect(sounds.playSound).toHaveBeenCalledWith("correct");
   });
   it("a hard question shows no +15 either (tokens only on the result screen)", () => {
     shell({ reviews: { n1: graded(0, true, 15) } });
@@ -63,12 +52,11 @@ describe("bottom-bar reward", () => {
     expect(text).not.toContain("+15");
     expect(text).not.toContain("points");
   });
-  it("says exactly Not quite for a wrong answer, with no jingle", () => {
+  it("says exactly Not quite for a wrong answer", () => {
     shell({ reviews: { n1: graded(0, false) } });
     expect(screen.getByRole("status", { name: "Answer result" }).textContent).toContain(
       "Not quite"
     );
-    expect(sounds.playSound).not.toHaveBeenCalled();
   });
   it("never appears when grading waits until the end or in review", () => {
     shell({
@@ -88,20 +76,6 @@ describe("bottom-bar reward", () => {
       <QuizShell {...props} index={1} reviews={{ n1: graded(0, true), n2: graded(1, false) }} />
     );
     expect(screen.getByRole("status", { name: "Answer result" }).textContent).toBe("Not quite.");
-  });
-  it("plays the longer jingle at 5 in a row", () => {
-    const reviews: Record<string, StudentQuizReview> = {};
-    const { rerender, props } = shell({ reviews });
-    for (let i = 0; i < 5; i++) {
-      reviews[`n${i + 1}`] = graded(i, true);
-      rerender(<QuizShell {...props} index={i} reviews={{ ...reviews }} />);
-    }
-    expect(sounds.playSound).toHaveBeenLastCalledWith("correctStreak");
-  });
-  it("respects the sound switch", () => {
-    sounds.enabled = false;
-    shell({ reviews: { n1: graded(0, true) } });
-    expect(sounds.playSound).not.toHaveBeenCalled();
   });
 });
 

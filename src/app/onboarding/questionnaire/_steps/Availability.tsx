@@ -52,7 +52,7 @@ export function AvailabilityStep(props: {
                   "rounded-lg border px-2 py-2 text-[11px] font-semibold capitalize transition-colors",
                   on
                     ? "border-info/40 bg-info text-ivory"
-                    : "border-ivory/10 bg-surface/[0.03] text-ivory hover:border-ivory/30"
+                    : "border-ivory/10 bg-surface/[0.03] text-ivory hover:border-ivory/30 active:border-ivory/30"
                 )}
               >
                 {d.slice(0, 3)}
@@ -76,7 +76,7 @@ export function AvailabilityStep(props: {
                   "rounded-lg border px-3 py-2.5 text-xs font-semibold capitalize transition-colors",
                   on
                     ? "border-info/40 bg-info text-ivory"
-                    : "border-ivory/10 bg-surface/[0.03] text-ivory hover:border-ivory/30"
+                    : "border-ivory/10 bg-surface/[0.03] text-ivory hover:border-ivory/30 active:border-ivory/30"
                 )}
               >
                 <div>{t}</div>

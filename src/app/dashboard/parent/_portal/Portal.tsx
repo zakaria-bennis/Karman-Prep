@@ -5,7 +5,7 @@
 // desktop that opens on hover, a bar of five on a phone) with the lit lens that springs to the page.
 //   ?child=<id>   which student is open (a parent may have several)
 //   ?page=        home | progress | guarantee | chat | schedule | account
-import { Wordmark } from "@/components/portal-kit/Wordmark";
+import { useHoverRail } from "@/components/portal-kit/useHoverRail";
 import { AnimatePresence, animate, motion, useMotionValue } from "framer-motion";
 import { useRouter } from "next/navigation";
 import {
@@ -24,10 +24,11 @@ import PortalFlight from "@/components/portal/PortalFlight";
 import { portalFontVars } from "@/components/portal/fonts";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import { AccountMenu } from "@/app/dashboard/student/_portal/More";
-import { useMode, useRail } from "@/app/dashboard/student/_portal/useShellEffects";
+import { useKeptMode, useRailNow } from "@/app/dashboard/student/_portal/useShellEffects";
+import { KeptModeScript } from "@/components/portal-kit/KeptModeScript";
 import { OPEN, POP, SLIDE, SLIDE_OVER, STILL } from "@/app/dashboard/student/_portal/shellMotion";
-import { tick } from "@/app/dashboard/student/_portal/sound";
 import { useStill } from "@/lib/painting/useStill";
+import { earlyLens, formsFor, type NavForm } from "@/components/portal-kit/navForms";
 import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import type { ParentView } from "@/lib/parent/view";
 import { Ctx, type Ask, type ParentPortal } from "./context";
@@ -46,17 +47,16 @@ import { LinkFirst } from "./LinkFirst";
 import { Sheet } from "./Sheet";
 import { ChildSwitch } from "./ChildSwitch";
 
-const THEME_KEY = "kp-parent-theme";
-
-function savedDark(): boolean {
-  try {
-    return localStorage.getItem(THEME_KEY) !== "light";
-  } catch {
-    return true;
-  }
-}
-
-export default function Portal({ data, asked }: { data: ParentView; asked: string | null }) {
+export default function Portal({
+  data,
+  asked,
+  gone = false,
+}: {
+  data: ParentView;
+  asked: string | null;
+  /** The child in the address is no longer connected to this parent. */
+  gone?: boolean;
+}) {
   const router = useRouter();
   const still = useStill();
   /* every page shows days and times in the parent's own clock, so the pages wait for the browser
@@ -64,20 +64,14 @@ export default function Portal({ data, asked }: { data: ParentView; asked: strin
   const mounted = useMounted();
   const child = data.child;
   const [page, setPage] = useState<Page>(() => pageOf(asked, child));
-  const [dark, setDarkState] = useState(true);
-  useEffect(() => setDarkState(savedDark()), []);
-  const setDark = useCallback((next: boolean) => {
-    setDarkState(next);
-    try {
-      localStorage.setItem(THEME_KEY, next ? "dark" : "light");
-    } catch {
-      /* the choice holds for this visit */
-    }
-  }, []);
-  const [rail, setRail] = useState(false);
-  useMode(dark);
-  useRail(setRail);
+  // light or dark: the one choice this browser keeps for every screen (useKeptMode)
+  const [dark, setDark] = useKeptMode();
+  // null until the screen is known: both menus are drawn meanwhile and CSS shows one (navForms.ts)
+  const railNow = useRailNow();
+  const rail = railNow === true;
   const [menu, setMenu] = useState(false);
+  /* the desktop rail: closed to its icons, open over the page on hover (useHoverRail.ts) */
+  const hoverRail = useHoverRail(rail, menu);
   const [asking, setAsking] = useState<Ask | null>(null);
   const [note, setNote] = useState<{ text: string; ok: boolean; n: number } | null>(null);
   const [pending, startTransition] = useTransition();
@@ -85,7 +79,12 @@ export default function Portal({ data, asked }: { data: ParentView; asked: strin
 
   // a child switched, or a page a new child does not have: back to a page they have
   // on a desktop the profile at the foot of the rail opens Account, so the rail has no row for it
-  const items = rail ? railOf(child).filter((p) => p !== "account") : barOf(child);
+  const formOf = (form: NavForm) => {
+    const items = form === "rail" ? railOf(child).filter((p) => p !== "account") : barOf(child);
+    return { items, at: items.indexOf(page) };
+  };
+  // the form the scripts drive: the rail, also while the screen is not known
+  const { items, at } = formOf(railNow === false ? "bar" : "rail");
   useEffect(() => {
     if (!pagesOf(child).includes(page)) setPage("home");
   }, [child, page]);
@@ -119,7 +118,6 @@ export default function Portal({ data, asked }: { data: ParentView; asked: strin
       if (next === "day") return openDay();
       const all = railOf(child);
       dir.current = all.indexOf(next) >= all.indexOf(page) ? 1 : -1;
-      if (next !== page) tick();
       setPage(next);
       setMenu(false);
       window.scrollTo({ top: 0 });
@@ -135,6 +133,15 @@ export default function Portal({ data, asked }: { data: ParentView; asked: strin
     return () => window.clearTimeout(t);
   }, [note]);
   const refresh = useCallback(() => startTransition(() => router.refresh()), [router]);
+  // an old link to a child no longer connected: said once, and the address names the child shown
+  useEffect(() => {
+    if (!gone) return;
+    say("That student isn't connected to you.", false);
+    const url = new URL(window.location.href);
+    if (child) url.searchParams.set("child", child.id);
+    else url.searchParams.delete("child");
+    window.history.replaceState(null, "", url);
+  }, [gone, say, child]);
   const pickChild = (id: string) =>
     startTransition(() => {
       const url = new URL(window.location.href);
@@ -144,14 +151,18 @@ export default function Portal({ data, asked }: { data: ParentView; asked: strin
 
   // ---- the lens: the lit glass under the current item, moved by a spring
   const list = useRef<HTMLUListElement>(null);
+  const barList = useRef<HTMLUListElement>(null);
   const x = useMotionValue(0);
   const y = useMotionValue(0);
   const w = useMotionValue(64);
   const placed = useRef(false);
-  const at = items.indexOf(page);
   useLayoutEffect(() => {
+    // until the screen is known the lens is placed by CSS (navForms.ts)
+    if (railNow === null) return;
     const place = () => {
-      const li = list.current?.querySelectorAll<HTMLLIElement>("li[data-item]")[at];
+      const li = (rail ? list : barList).current?.querySelectorAll<HTMLLIElement>("li[data-item]")[
+        at
+      ];
       if (!li) return;
       const how = still || !placed.current ? STILL : SLIDE;
       animate(x, rail ? 0 : li.offsetLeft, how);
@@ -166,7 +177,7 @@ export default function Portal({ data, asked }: { data: ParentView; asked: strin
     };
     window.addEventListener("resize", again);
     return () => window.removeEventListener("resize", again);
-  }, [at, rail, still, items.length, x, y, w]);
+  }, [at, rail, railNow, still, items.length, x, y, w]);
 
   // the desktop's account menu closes on Escape or a press outside it
   useEffect(() => {
@@ -194,59 +205,75 @@ export default function Portal({ data, asked }: { data: ParentView; asked: strin
       <div
         className={`kp-shell ${portalFontVars} ${shell.shell} ${styles.portal}`}
         data-mode={dark ? "dark" : "light"}
+        suppressHydrationWarning
         style={{ "--frost-k": 0.7 } as CSSProperties}
       >
+        <KeptModeScript />
         <PortalFlight world={WORLD} />
 
         <motion.nav
           className={shell.nav}
           aria-label="Parent portal"
-          // the desktop rail always shows its words (founder, 2026-12-02, from the UX audit)
-          data-open={rail || undefined}
-          initial={false}
-          animate={rail ? { width: 232 } : { width: "auto" }}
+          {...hoverRail.navProps}
           transition={still ? STILL : OPEN}
         >
-          <Wordmark />
-          <ul ref={list} className={`${shell.items} ${styles.items}`}>
-            <motion.li
-              className={shell.lens}
-              data-off={at < 0 || undefined}
-              aria-hidden="true"
-              style={rail ? { x: 0, y, width: "100%" } : { x, y: 0, width: w }}
-            />
-            {items.map((item) => (
-              <li key={item} data-item>
-                <motion.button
-                  type="button"
-                  className={shell.item}
-                  aria-current={item === page ? "page" : undefined}
-                  aria-label={item === "account" ? `${who}, account` : LABEL[item]}
-                  whileTap={{ scale: still ? 1 : 0.9 }}
-                  transition={POP}
-                  onClick={() => go(item)}
-                >
-                  <motion.span
-                    className={shell.art}
-                    animate={{ scale: item === page ? 1.12 : 1 }}
-                    transition={still ? STILL : POP}
-                  >
-                    {item === "account" ? (
-                      <span className={styles.face} aria-hidden="true">
-                        {who.slice(0, 1).toUpperCase()}
+          {formsFor(railNow).map((form) => {
+            const onBar = form === "bar";
+            const { items, at } = formOf(form);
+            return (
+              <ul
+                key={form}
+                ref={onBar ? barList : list}
+                className={`${shell.items} ${styles.items}`}
+                data-form={form}
+                data-placed={(onBar && railNow === false) || undefined}
+              >
+                <motion.li
+                  className={shell.lens}
+                  data-off={at < 0 || undefined}
+                  aria-hidden="true"
+                  style={
+                    railNow === null
+                      ? earlyLens(form, at, items.length)
+                      : onBar
+                        ? { x, y: 0, width: w }
+                        : { x: 0, y, width: "100%" }
+                  }
+                />
+                {items.map((item) => (
+                  <li key={`${form} ${item}`} data-item>
+                    <motion.button
+                      type="button"
+                      className={shell.item}
+                      aria-current={item === page ? "page" : undefined}
+                      aria-label={item === "account" ? `${who}, account` : LABEL[item]}
+                      whileTap={{ scale: still ? 1 : 0.9 }}
+                      transition={POP}
+                      onClick={() => go(item)}
+                    >
+                      <motion.span
+                        className={shell.art}
+                        animate={{ scale: item === page ? 1.12 : 1 }}
+                        transition={still ? STILL : POP}
+                      >
+                        {item === "account" ? (
+                          <span className={styles.face} aria-hidden="true">
+                            {who.slice(0, 1).toUpperCase()}
+                          </span>
+                        ) : (
+                          <Icon name={item as ParentIcon} />
+                        )}
+                      </motion.span>
+                      <span className={shell.word} data-word>
+                        {LABEL[item]}
                       </span>
-                    ) : (
-                      <Icon name={item as ParentIcon} />
-                    )}
-                  </motion.span>
-                  <span className={shell.word} data-word>
-                    {LABEL[item]}
-                  </span>
-                </motion.button>
-              </li>
-            ))}
-          </ul>
-          {rail && (
+                    </motion.button>
+                  </li>
+                ))}
+              </ul>
+            );
+          })}
+          {railNow !== false && (
             <button
               type="button"
               className={shell.who}

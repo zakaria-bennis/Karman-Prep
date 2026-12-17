@@ -51,7 +51,12 @@ const PAGES_TO_AUDIT = [
     url: "/dashboard/student?page=progress",
     email: "dev-seed-mid@karman.local",
   },
-  { persona: "student_mid", url: "/learn", email: "dev-seed-mid@karman.local" },
+  // the Library (/learn only redirects here now)
+  {
+    persona: "student_mid",
+    url: "/dashboard/student?page=library",
+    email: "dev-seed-mid@karman.local",
+  },
   // Tutor surfaces.
   { persona: "tutor", url: "/tutor", email: "dev-seed-tutor@karman.local" },
   { persona: "tutor", url: "/tutor/earnings", email: "dev-seed-tutor@karman.local" },

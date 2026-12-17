@@ -14,12 +14,15 @@ import { auth } from "@clerk/nextjs/server";
 import { randomBytes } from "node:crypto";
 import { fetchUserRole } from "@/lib/supabase/queries/admin";
 import { getAuthorizeUrl } from "@/lib/integrations/cal/oauth";
+import { VIEWING, viewingAs } from "@/lib/tutor-portal/viewing";
 
 export const runtime = "nodejs";
 
 export async function GET() {
   const { userId } = await auth();
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  // an admin only viewing as a tutor would connect their own Cal.com account: refused
+  if (await viewingAs(userId)) return NextResponse.json({ error: VIEWING }, { status: 403 });
 
   const role = await fetchUserRole(userId);
   if (role !== "tutor" && role !== "admin") {

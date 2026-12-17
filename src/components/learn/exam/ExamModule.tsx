@@ -7,6 +7,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
+import { usePinched } from "@/components/learn/quiz-shell/use-pinched";
 import { modeFor } from "@/lib/quiz/mode";
 import {
   clearWorkspaces,
@@ -71,6 +72,8 @@ export function ExamModule({
     }
   }, [place, index]);
   const [submitting, setSubmitting] = useState(false);
+  // pinched bigger: the veil beside the quiz screen goes solid too (exam.module.css)
+  const pinched = usePinched();
   const entries = useRef<Record<string, Entry>>({});
   const dirty = useRef(false);
   // the save on its way, if any: one at a time, so a slow save never lands after a newer one
@@ -86,11 +89,24 @@ export function ExamModule({
     return new Date(module.deadline).getTime() + drift - module.seconds * 1000;
   }, [module.deadline, module.seconds, serverNow]);
 
+  // the module these answers were seeded for: a new copy of the same module (the state read again
+  // after a submit that failed) must not put back the server's older answers over unsaved ones
+  const seededFor = useRef<string | null>(null);
+
   // What the server already holds (another device, a reload): seed the answers and the screen's memory.
   useMemo(() => {
+    const again = seededFor.current === attemptKey;
+    seededFor.current = attemptKey;
     const seeded: Record<string, Entry> = {};
     for (const q of module.questions) {
       const saved = module.saved[q.id];
+      const mine = entries.current[q.id];
+      // the same module again: what this device holds stays, and only a question it never touched
+      // takes the server's copy (reliability sweep, 2026-12-09)
+      if (again && mine && (mine.answer !== null || mine.changes > 0 || mine.flagged)) {
+        seeded[q.id] = mine;
+        continue;
+      }
       seeded[q.id] = {
         answer: saved?.answer ?? null,
         seconds: saved?.seconds ?? 0,
@@ -224,7 +240,7 @@ export function ExamModule({
         onExit={() => void exit()}
       />
       {unsaved && (
-        <div className={s.veil} role="alert">
+        <div className={s.veil} data-pinched={pinched || undefined} role="alert">
           <p>{EXIT_NOTICE.text}</p>
           <button type="button" onClick={leave}>
             {EXIT_NOTICE.leave}
@@ -232,7 +248,7 @@ export function ExamModule({
         </div>
       )}
       {submitting && (
-        <div className={s.veil} role="status">
+        <div className={s.veil} data-pinched={pinched || undefined} role="status">
           Saving your answers…
         </div>
       )}

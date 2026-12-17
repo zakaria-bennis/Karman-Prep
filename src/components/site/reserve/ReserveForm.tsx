@@ -19,12 +19,19 @@
 // puts the cursor in the first. Answers survive Back, a refresh and a return from the payment page.
 // Steps are measured with form_step events (never what was typed). Words: reserve-copy.ts. Styles: reserve.css.
 import { ParentPicture, StudentPicture } from "./RolePictures";
-import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { payForSeat, saveEmail, saveNames } from "@/app/(site)/reserve/actions";
 import { track } from "@/lib/analytics/client";
 import { cleanName, formatPhone, okEmail, okName, okPhone } from "@/lib/marketing/lead-rules";
 import { RESERVE as W } from "@/lib/marketing/reserve-copy";
-import { keepKnown, monthName, readKnown } from "@/lib/onboarding/known";
+import { keepKnown, readKnown } from "@/lib/onboarding/known";
 import { UNDECIDED, type OpenProgram } from "@/lib/reserve/programs";
 
 type Who = "parent" | "student";
@@ -144,7 +151,9 @@ export default function ReserveForm({
     const known = readKnown();
     const role = open?.who ?? me.who ?? known.role ?? null;
     const sat = me.satDate || known.satDate || "";
-    const theirs = sat ? programs.find((p) => p.month === monthName(sat)) : undefined;
+    // the very SAT, year and day: a date saved for March 2026 is not the March 2027 cohort, and a
+    // passed date matches no open cohort, so it pre-places nothing
+    const theirs = sat ? programs.find((p) => p.satDate === sat.slice(0, 10)) : undefined;
     const chosen =
       open?.program && (open.program === UNDECIDED || programs.some((p) => p.id === open.program))
         ? open.program
@@ -228,11 +237,13 @@ export default function ReserveForm({
       () =>
         start(async () => {
           track("form_step", { form: "reserve", step: "pay", kind: "choice", value: how });
-          const res = await payForSeat({
-            reservationId: id,
-            programId: program || UNDECIDED,
-            payment: how,
-          });
+          const res = await reach(
+            payForSeat({
+              reservationId: id,
+              programId: program || UNDECIDED,
+              payment: how,
+            })
+          );
           if (res.ok) return window.location.assign(res.url);
           setPay(null);
           failed(res.error);
@@ -265,6 +276,11 @@ export default function ReserveForm({
     }
     return !first;
   };
+  /** A save that never reached the server (the connection dropped, or the server did not answer)
+   *  fails like one the server refused: the form keeps what was typed and shows its "didn't go through"
+   *  line, where an uncaught error in the transition would put up the error screen instead. */
+  const reach = <T,>(call: Promise<T>) =>
+    call.catch(() => ({ ok: false as const, error: "server" as const }));
   const failed = (error: string) =>
     setBad({
       form:
@@ -273,11 +289,13 @@ export default function ReserveForm({
   /** The reservation, made the first time something is saved (a parent's needs no email typed). */
   const reservation = async (filledBy: Who): Promise<string | null> => {
     if (id && filledBy === "parent") return id;
-    const res = await saveEmail({
-      filledBy,
-      email: v.email,
-      company: trap.current?.value ?? "",
-    });
+    const res = await reach(
+      saveEmail({
+        filledBy,
+        email: v.email,
+        company: trap.current?.value ?? "",
+      })
+    );
     if (!res.ok) {
       failed(res.error);
       return null;
@@ -311,12 +329,14 @@ export default function ReserveForm({
       start(async () => {
         const seat = await reservation(who);
         if (!seat) return;
-        const res = await saveNames({
-          reservationId: seat,
-          parentName: v.name,
-          studentFirst: v.student,
-          phone: v.phone,
-        });
+        const res = await reach(
+          saveNames({
+            reservationId: seat,
+            parentName: v.name,
+            studentFirst: v.student,
+            phone: v.phone,
+          })
+        );
         if (!res.ok) return failed(res.error);
         go(next("parent"));
       });
@@ -527,7 +547,7 @@ export default function ReserveForm({
         </p>
         <i
           className="rs-bar"
-          style={{ width: `${((asked.indexOf(name) + 1) / asked.length) * 100}%` }}
+          style={{ "--p": `${((asked.indexOf(name) + 1) / asked.length) * 100}%` } as CSSProperties}
           aria-hidden="true"
         />
       </header>

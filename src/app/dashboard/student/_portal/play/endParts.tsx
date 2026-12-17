@@ -1,8 +1,9 @@
 "use client";
 // What every activity's ending is made of (ActivityEnd.tsx), moved out of the old dev demo
 // (founder, 2026-11-19): the portal's world and glass, the coin counter in the corner that the coins
-// fly up into, the character with a face for the result, the one green glowing button, and the small
-// links after it.
+// fly up into, the character with a face for the result, the one main button (the portal's kit.go),
+// and the small links after it.
+import kit from "@/components/portal-kit/kit.module.css";
 import gsap from "gsap";
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Coin } from "@/components/portal/Coin";
@@ -40,36 +41,6 @@ export function ringColor(full: number) {
   const k = (f - a) / (b - a || 1);
   const c = ca.map((v, i) => Math.round(v + (cb[i] - v) * k));
   return `rgb(${c.join(" ")})`;
-}
-
-/** A short bright tick, like a coin dropped in a tin; each a little higher than the one before. */
-export function ding(step = 0) {
-  if (prefersStill()) return;
-  try {
-    const Ctx =
-      window.AudioContext ??
-      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    const holder = ding as unknown as { ctx?: AudioContext };
-    const ctx = (holder.ctx ??= new Ctx());
-    const now = ctx.currentTime;
-    const base = 1320 * Math.pow(2, Math.min(step, 12) / 24);
-    for (const [mult, gain] of [
-      [1, 0.16],
-      [2.76, 0.05],
-    ] as const) {
-      const osc = ctx.createOscillator();
-      const amp = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.value = base * mult;
-      amp.gain.setValueAtTime(gain, now);
-      amp.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
-      osc.connect(amp).connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.24);
-    }
-  } catch {
-    /* no sound where the browser has none */
-  }
 }
 
 /** The portal's world and glass around an ending: the way back and the page's name at the top
@@ -133,7 +104,7 @@ export function Frame({
 /** The coins earned, as a small chip, that fly up into the corner counter by themselves `after`
  *  seconds, a tick as each lands. */
 export function useCoins(
-  set: { coins: number; wallet: number },
+  set: { coins: number; wallet: number; unpaid?: boolean },
   corner: RefObject<HTMLDivElement | null>,
   after = 2.4,
   /** Whether the ending has begun: the wait for the coins starts then. */
@@ -155,12 +126,12 @@ export function useCoins(
   const burst = (
     <CoinBurst
       className={p.burst}
-      coins={Math.max(4, Math.min(10, Math.round(set.coins / 2)))}
+      // coins kept unpaid (the multiplier unread): none fly to a counter that does not move
+      coins={set.unpaid ? 0 : Math.max(4, Math.min(10, Math.round(set.coins / 2)))}
       play={play}
       target={corner}
       from={chip}
       onLand={(landed, of) => {
-        ding(landed);
         setCorner(corner.current, set.wallet + Math.round((set.coins * landed) / of));
         const face = corner.current?.querySelector("svg");
         if (face)
@@ -288,10 +259,10 @@ export function Mood({
   );
 }
 
-/** The one main button: the portal's green, glowing softly. */
+/** The one main button: the portal's own (kit.module.css .go). */
 export function Go({ onClick, children }: { onClick: () => void; children: ReactNode }) {
   return (
-    <button type="button" className={p.go} onClick={onClick} data-rise>
+    <button type="button" className={`${kit.go} ${p.go}`} onClick={onClick} data-rise>
       <span>{children}</span>
       <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
         <path

@@ -84,7 +84,10 @@ export async function openBillingAction(id: string): Promise<Result> {
       if (error) throw error;
       if (!(await isPayer(customerId, ctx.viewer))) return { ok: false, text: NOT_PAYER };
     } else if (!source.payer) return { ok: false, text: NOT_PAYER };
-    const url = await customerPortalUrl(customerId, `/dashboard/parent?child=${child.id}`);
+    const url = await customerPortalUrl(
+      customerId,
+      `/dashboard/parent?child=${child.id}&page=account`
+    );
     return { ok: true, text: "Opening Stripe", url };
   } catch (error) {
     console.error("[parent] billing portal failed", error);

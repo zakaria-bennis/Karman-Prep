@@ -1,13 +1,15 @@
 "use server";
 
-// What the founder does to one person, from their page: place in a class or take them out, link or
-// unlink a parent, change their role, give a diagnostic retake, keep a note. Plan changes are in
+// What the founder does to one person, from their page: place in a class or take them out, give a
+// Private student their tutor, link or unlink a parent, change their role, give a diagnostic retake, keep a note. Plan changes are in
 // plan-actions.ts. Every action validates with Zod and checks the real admin role on the server first.
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/admin-guard";
 import { adb } from "@/lib/admin/portal/db";
 import { exactly } from "@/lib/db/exact-email";
+import { effectivePlan, mapGrant, mapSubscription } from "@/lib/admin/plans";
+import type { Row } from "@/lib/admin/portal/db";
 
 export type PersonActionResult = { ok: true; message?: string } | { ok: false; error: string };
 
@@ -25,6 +27,7 @@ async function run(
     const message = await fn(v.data as never, admin);
     revalidatePath("/admin/people", "layout");
     revalidatePath("/admin/cohorts", "layout");
+    revalidatePath("/admin/private");
     return { ok: true, message };
   } catch (err) {
     if (err instanceof AdminRequiredError) return { ok: false, error: "Only admins can do this." };
@@ -193,5 +196,105 @@ export async function addNote(input: unknown): Promise<PersonActionResult> {
       .insert({ contact_key: key, body, author_user_id: admin.userId });
     if (error) throw new Error(error.message);
     return "Note saved.";
+  });
+}
+
+const tutorSchema = z.object({ userId: uuid, tutorId: z.string().uuid("Pick a tutor.") });
+const PRIVATE: readonly string[] = ["private-10", "private-20"];
+const nameOf = (u: { first_name?: unknown; last_name?: unknown } | null | undefined, or: string) =>
+  [u?.first_name, u?.last_name].filter((p) => typeof p === "string" && p).join(" ") || or;
+
+/** Gives a Private student their one-to-one tutor. Only a real tutor with a connected calendar can be
+ *  given (the booking function accepts nothing else, migration 20261008080327). A student has one
+ *  tutor at a time: the current one is ended first, and put back if the new one cannot be saved.
+ *  A change is refused while sessions with the current tutor are still booked. Nobody is notified. */
+export async function assignTutor(input: unknown): Promise<PersonActionResult> {
+  return run(tutorSchema, input, async ({ userId, tutorId }: z.infer<typeof tutorSchema>) => {
+    const db = adb();
+    const [{ data: who }, { data: tutor }, { data: current }] = await Promise.all([
+      db.from("users").select("id, clerk_id, role").eq("id", userId).maybeSingle(),
+      db
+        .from("users")
+        .select("id, role, first_name, last_name, cal_connected_at, cal_event_type_id")
+        .eq("id", tutorId)
+        .maybeSingle(),
+      db
+        .from("tutor_assignments")
+        .select("id, tutor_user_id")
+        .eq("student_user_id", userId)
+        .is("ended_at", null)
+        .maybeSingle(),
+    ]);
+    if (!who || who.role !== "student") throw new Refused("Only students can have a tutor.");
+    if (!tutor || tutor.role !== "tutor") throw new Refused("That person is not a tutor.");
+    const name = nameOf(tutor, "This tutor");
+    const was = current as { id: string; tutor_user_id: string } | null;
+    if (was?.tutor_user_id === tutorId) return `Already with ${name}.`;
+    if (!was) {
+      // a student who already has a tutor may be moved; a new one-to-one tutor needs Private
+      const clerkId = String(who.clerk_id ?? "");
+      const [subs, grants] = await Promise.all([
+        db.from("subscriptions").select("*").eq("user_id", clerkId),
+        db.from("plan_grants").select("*").in("user_id", [clerkId, userId]),
+      ]);
+      if (subs.error || grants.error) throw new Error("The plan could not be read.");
+      const plan = effectivePlan(
+        ((subs.data ?? []) as Row[]).map(mapSubscription),
+        ((grants.data ?? []) as Row[]).map(mapGrant),
+        new Date()
+      );
+      if (!PRIVATE.includes(plan.planId))
+        throw new Refused("Only a student on Private has a one-to-one tutor.");
+    }
+    // the booking function needs both: a connected calendar and its booking type (cal-oauth.ts can
+    // record a connection with no booking type found)
+    if (!tutor.cal_connected_at || !tutor.cal_event_type_id)
+      throw new Refused(
+        `${name} has not connected their calendar yet. They need to connect it in their tutor portal first.`
+      );
+    if (was) {
+      const [{ data: booked, error: bookedError }, { data: old }] = await Promise.all([
+        db
+          .from("bookings")
+          .select("id")
+          .eq("student_id", userId)
+          .eq("tutor_id", was.tutor_user_id)
+          .eq("status", "scheduled")
+          // one still running counts too: compared by its end, not its start
+          .gt("scheduled_end", new Date().toISOString())
+          .limit(100),
+        db.from("users").select("first_name, last_name").eq("id", was.tutor_user_id).maybeSingle(),
+      ]);
+      if (bookedError) throw new Error(bookedError.message);
+      const n = (booked ?? []).length;
+      if (n > 0)
+        throw new Refused(
+          `This student still has ${n === 1 ? "1 booked session" : `${n} booked sessions`} with ${nameOf(old, "their tutor")}. Cancel or move ${n === 1 ? "it" : "them"} first, then change the tutor.`
+        );
+      const ended = await db
+        .from("tutor_assignments")
+        .update({ ended_at: new Date().toISOString() })
+        .eq("id", was.id)
+        .is("ended_at", null);
+      if (ended.error) throw new Error(ended.error.message);
+    }
+    const { error } = await db
+      .from("tutor_assignments")
+      .insert({ tutor_user_id: tutorId, student_user_id: userId });
+    if (error) {
+      if (was) {
+        const undo = await db.from("tutor_assignments").update({ ended_at: null }).eq("id", was.id);
+        if (undo.error) {
+          console.error("[admin/people] tutor undo failed", undo.error);
+          throw new Refused(
+            "The new tutor could not be saved, and the old one could not be put back. This student has no tutor now: give them one again."
+          );
+        }
+      }
+      if (error.code === "23505")
+        throw new Refused("Someone else just changed this student's tutor. Reload and try again.");
+      throw new Error(error.message);
+    }
+    return `${name} is now their tutor.`;
   });
 }

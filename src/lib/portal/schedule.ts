@@ -66,6 +66,7 @@ export async function loadSchedule(
   return {
     account,
     tutor: t ? { name: t.name, clerkId: t.clerkId, eventTypeId: t.eventTypeId } : null,
-    satDay: ctx.testDate ? Date.parse(`${ctx.testDate.slice(0, 10)}T12:00:00`) : null,
+    // noon UTC on the SAT's own day: that calendar day in every US zone, whatever the server's zone
+    satDay: ctx.testDate ? Date.parse(`${ctx.testDate.slice(0, 10)}T12:00:00Z`) : null,
   };
 }

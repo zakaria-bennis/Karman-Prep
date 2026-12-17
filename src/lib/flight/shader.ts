@@ -13,8 +13,8 @@
 import {
   WORLD_AIR,
   WORLD_ALBEDO,
+  WORLD_BEAMS,
   WORLD_BUILT,
-  WORLD_LIFE,
   WORLD_LIGHT,
   WORLD_TERRAIN,
 } from "./world-glsl";
@@ -156,14 +156,16 @@ vec3 sky(vec3 rd, float sharp) {
     float h = tx(id), h2 = tx(id + 91.);
     float star = smoothstep(.22, 0., length(f + (vec2(h2, tx(id + 37.)) - .5) * .6)) * pow(h, 34.) * (10. + 50. * h2) * sharp;
     star *= .7 + .3 * sin(uTime * (1. + h2 * 3.) + h * 40.);
+#ifdef WORLD
+    /* the portals (founder, 2026-12-10: tidy it, no space look): a quiet night of a few dim stars, with
+       no band of the galaxy and no northern lights behind the cards */
+    c += NIGHT * vec3(.9, .95, 1.) * star * .35 * step(.6, h2);
+#else
     float band = exp(-pow(dot(rd, normalize(vec3(.62, .25, -.74))) * 4.2, 2.));
     c += NIGHT * (vec3(.9, .95, 1.) * star + vec3(.5, .56, .8) * band * (.03 + .09 * fbm(g * .045)));
-#ifdef WORLD
-    float amt = max(.12, land(uWorld + 2., 9.).a);
-#else
     float amt = smoothstep(.2, .34, uP) * smoothstep(.82, .62, uP);
-#endif
     c += NIGHT * max(amt, XA) * (1. + 1.8 * XA) * aurora(rd);
+#endif
     float mm = max(dot(rd, MOON), 0.);
     c += NIGHT * vec3(.95, .97, 1.) * (smoothstep(.99962, .99974, mm) * 2.2 + pow(mm, 900.) * .25);
   }
@@ -276,14 +278,6 @@ ${WORLD_ALBEDO}
   alb = mix(alb, vec3(.36, .31, .22), smoothstep(.018, .004, h));
   alb = mix(alb, vec3(.78, .83, .9), snow);
 #endif
-  /* what shines by its own light at night */
-  vec3 glow = vec3(0.);
-#ifdef WORLD
-  /* by night the flowers hold a little light of their own, and it breathes */
-  glow += NIGHT * petal * bloom * (.022 + .01 * sin(uTime * .7 + r * 6.3));
-  /* a spirit tree's crown shines pale at night */
-  glow += NIGHT * vec3(.3, .8, .78) * spirit * tree * TF * (.25 + .5 * wd.y) * (.8 + .2 * sin(uTime * .6 + wd.z * 40.));
-#endif
   float sh = shadow(p + n * .004);
 #ifdef WORLD
 ${WORLD_LIGHT}
@@ -291,7 +285,7 @@ ${WORLD_LIGHT}
   float dif = max(dot(n, KEY), 0.) * sh;
   vec3 lin = KEYCOL * dif * 2.6 + AMB * (.35 + .35 * n.y) * ao + KEYCOL * max(dot(n, normalize(vec3(-KEY.x, 0., -KEY.z))), 0.) * .1;
 #endif
-  return glow + alb * lin + snow * KEYCOL * pow(max(dot(reflect(-KEY, n), normalize(vec3(0., 1., 0.))), 0.), 6.) * .08 * sh;
+  return alb * lin + snow * KEYCOL * pow(max(dot(reflect(-KEY, n), normalize(vec3(0., 1., 0.))), 0.), 6.) * .08 * sh;
 }
 
 vec3 haze(vec3 col, vec3 p, vec3 rd, float t) {
@@ -506,12 +500,10 @@ void main() {
 
   vec4 cl = clouds(ro, rd, tend, jit);
   col = col * (1. - cl.a) + cl.rgb;
-  /* birds: two loose flocks flying on ahead, by day, below the clouds; hills hide them */
-#ifdef WORLD
-  float fly = (1. - NIGHT) * smoothstep(-.05, .05, SUN.y);
-#else
+  /* birds: two loose flocks flying on ahead, by day, below the clouds; hills hide them. Not in the
+     portals' world (2026-12-10, tidy): nothing flits behind the cards */
+#ifndef WORLD
   float fly = smoothstep(.27, .36, P) * (1. - smoothstep(.9, .99, P)) * (1. - NIGHT) * smoothstep(-.05, .05, SUN.y);
-#endif
   if (fly > .01) {
     float ink = 0.;
     for (int k = 0; k < 2; k++) {
@@ -531,6 +523,7 @@ void main() {
     }
     col = mix(col, AMB * .12, ink * fly * .88);
   }
+#endif
   /* snow: falls around the high peaks, under the clouds, in three depths */
 #ifdef WORLD
   float snowing = max(.6 * land(uWorld + 1., 9.).a, uWx.w);
@@ -561,7 +554,7 @@ void main() {
     col = mix(col, vec3(dot(col, vec3(.3, .59, .11))), .25 * uWx.y);
   }
 #ifdef WORLD
-${WORLD_LIFE}
+${WORLD_BEAMS}
   /* light spilling through the air around the sun */
   col += SUNCOL * pow(max(dot(rd, SUN), 0.), 6.) * .06 * (1. - exp(-tend * .3));
 #else

@@ -39,6 +39,7 @@ import {
   type Found,
   type PacePart,
 } from "./progressBreakdowns";
+import { addDays } from "@/lib/dates/calendar-days";
 import { dateOf, streak, type DayLog, type Student } from "./progressData";
 import styles from "./progressDetails.module.css";
 import { clock, minSec, type StatKey } from "./progressStats";
@@ -363,27 +364,22 @@ export default function Details({
               <th scope="col">Date</th>
               {!real && <th scope="col">Pace per question</th>}
               <th scope="col">Score</th>
-              <td />
             </tr>
           </thead>
           <tbody>
             {examRows(student).map((row) => (
-              // each exam will open its own breakdown once that page exists
-              <tr key={row.number} tabIndex={0} role="button">
+              // a plain row until each exam's breakdown page exists (FOR-FOUNDER 16): it had a
+              // button's role, a chevron and a hover, and did nothing when pressed
+              <tr key={row.number}>
                 <th scope="row">{examName(row.number)}</th>
-                <td>
+                <td className={styles.examDate}>
                   {dateOf(student, row.day).toLocaleDateString("en-US", {
                     month: "long",
                     day: "numeric",
                   })}
                 </td>
-                {!real && <td>{minSec(row.pace)}</td>}
-                <td>{row.total}</td>
-                <td>
-                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                    <path d="M9.500 6.500l5.500 5.500-5.500 5.500" />
-                  </svg>
-                </td>
+                {!real && <td className={styles.examPace}>{minSec(row.pace)}</td>}
+                <td className={styles.examScore}>{row.total}</td>
               </tr>
             ))}
           </tbody>
@@ -421,7 +417,7 @@ export default function Details({
   const shownDays = daysShown(student);
   const firstDay = to - (shownDays.many - 1);
   // squares before the first day only fill out its week, so the columns line up; they are not drawn
-  const lead = new Date(dateOf(student, to).getTime() - (shownDays.many - 1) * 86_400_000).getDay();
+  const lead = addDays(dateOf(student, to), 1 - shownDays.many).getDay();
   const cells = [
     ...Array.from({ length: lead }, () => -2),
     ...Array.from({ length: shownDays.many }, (_, i) => {

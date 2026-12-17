@@ -512,7 +512,7 @@ async function loadAffiliate(caller: TutorCaller, nowMs: number): Promise<TutorD
           status: overview.subscription?.status ?? null,
           renews: overview.subscription?.currentPeriodEnd ?? null,
         }
-      : { code: null, used: 0, limit: 0, active: false, status: null, renews: null },
+      : { code: null, used: 0, limit: 0, active: false, status: null, renews: null, unread: true },
     now: new Date(nowMs).toISOString(),
   };
 }

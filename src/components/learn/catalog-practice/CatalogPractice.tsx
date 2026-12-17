@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import kit from "@/components/portal-kit/kit.module.css";
 import type { CatalogSkill } from "@/data/curriculum/skill-catalog";
 import {
   actionStartCatalogPractice,
@@ -251,7 +252,7 @@ export default function CatalogPractice({
               type="button"
               disabled={pending || previewTotal === 0}
               onClick={resumeSessionId ? retryResume : start}
-              className="min-h-11 rounded-xl bg-gold px-6 py-3 font-semibold text-night disabled:opacity-50"
+              className={kit.go}
             >
               {pending ? "Loading…" : resumeSessionId ? "Retry loading practice" : "Start practice"}
             </button>
@@ -311,12 +312,7 @@ export default function CatalogPractice({
           <section className="space-y-4 rounded-2xl border border-bronze bg-surface p-6">
             <h2 className="font-semibold">All {session.total} answers are saved</h2>
             <p className="text-sm text-taupe">Finish this session to see your result.</p>
-            <button
-              type="button"
-              disabled={pending}
-              onClick={next}
-              className="min-h-11 rounded-xl bg-gold px-6 py-3 font-semibold text-night disabled:opacity-50"
-            >
+            <button type="button" disabled={pending} onClick={next} className={kit.go}>
               {pending ? "Loading…" : "See results"}
             </button>
           </section>

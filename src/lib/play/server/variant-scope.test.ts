@@ -26,8 +26,8 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 const bank = vi.hoisted(() => ({ items: [] as Record<string, unknown>[] }));
 vi.mock("@/lib/assembler/bank", () => ({
-  // the one-read pool (public.catalog_pool_rows) cannot be used: the sample and reads it replaces
-  loadAdmittedGroups: async () => null,
+  // the one-read pool (public.catalog_pool_rows) finds nothing: the sample and reads behind it
+  loadAdmittedGroups: async () => ({ items: [], snapshots: new Map(), groupOf: new Map() }),
   loadAdmittedBank: async () => ({
     items: bank.items,
     snapshots: new Map(bank.items.map((i) => [i.id, {}])),

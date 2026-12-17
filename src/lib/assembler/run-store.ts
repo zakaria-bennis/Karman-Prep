@@ -1,4 +1,5 @@
 /* Server only. Reads and writes quiz_runs and quiz_run_responses (service role). */
+import { assertStartLive } from "@/lib/perf/start-timing";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -64,7 +65,8 @@ function toRecord(value: unknown): RunRecord {
     sequence: row.sequence,
     startedAt: row.started_at,
     completedAt: row.completed_at,
-    result: (row.result as RunResult | null) ?? null,
+    // an open run's `result` holds only a finish's claim (finish-claim.ts): never a result
+    result: row.completed_at ? ((row.result as RunResult | null) ?? null) : null,
   };
 }
 
@@ -130,6 +132,20 @@ export async function findOpenRun(
   return data?.[0] ? toRecord(data[0]) : null;
 }
 
+/** Sets an open run aside for good (a time trial left past its limit with nothing submitted:
+ *  time-trial-run.ts, abandonStaleTrial): its scope gets an "abandoned:" prefix, so no read of the
+ *  open or the finished runs of that scope finds it again, and it is never finished, so nothing
+ *  counts it. Only while it is still open. */
+export async function abandonOpenRun(run: Pick<RunRecord, "id" | "studentId" | "scope">) {
+  const { error } = await db()
+    .from("quiz_runs")
+    .update({ scope: `abandoned:${run.scope ?? ""}` })
+    .eq("id", run.id)
+    .eq("student_id", run.studentId)
+    .is("completed_at", null);
+  if (error) throw new Error("Run could not be saved");
+}
+
 export async function getOwnedRun(runId: string, studentId: string): Promise<RunRecord | null> {
   const { data, error } = await db()
     .from("quiz_runs")
@@ -153,6 +169,8 @@ export async function insertRun(input: {
   /** The bank items the run was built from: its variants keep their real question (RunForm.sources). */
   items?: readonly { id: string; family: string }[];
 }): Promise<RunRecord> {
+  // a start that already ran out of time saves nothing (the student saw it fail)
+  assertStartLive();
   const sources = variantSourcesOf(
     input.items ?? [],
     input.snapshots.map((s) => s.binding.questionId)
@@ -369,15 +387,29 @@ export async function tokensForRun(runId: string, studentId: string): Promise<nu
   return ((data ?? []) as { points: number }[]).reduce((n, r) => n + r.points, 0);
 }
 
-/** Days with a finished Daily 10. */
+/** Days with a finished Daily 10 (a failed read: none, for what only shows). */
 export async function dailyTenDays(studentId: string): Promise<string[]> {
-  const { data } = await db()
+  return (await dailyTenDaysRead(studentId)) ?? [];
+}
+
+/** Days with a finished Daily 10, or null when they could not be read: the streak they make is paid
+ *  once, so a failed read must pay nothing rather than a 1-day streak for good. */
+export async function dailyTenDaysRead(studentId: string): Promise<string[] | null> {
+  const { data, error } = await db()
     .from("quiz_runs")
     .select("run_key")
     .eq("student_id", studentId)
     .eq("kind", "daily-ten")
     .not("completed_at", "is", null)
     .order("started_at", { ascending: false })
-    .limit(400);
+    .limit(400)
+    .then(
+      (r) => r,
+      (e: unknown) => ({ data: null, error: e })
+    );
+  if (error) {
+    console.error("[runs] Daily 10 days not read", (error as { message?: string })?.message);
+    return null;
+  }
   return ((data ?? []) as { run_key: string }[]).map((r) => r.run_key.replace("daily-ten:", ""));
 }

@@ -65,7 +65,7 @@ it("API-9 expressionAnalysis reports graphable, error and displayed number, poin
     c: {
       isGraphable: false,
       isError: true,
-      errorMessage: "Can't read this expression.",
+      errorMessage: "Can't read this. Check for a typo.",
       evaluationDisplayed: false,
     },
     d: { evaluationDisplayed: true, evaluation: { type: "undefined" } },

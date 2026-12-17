@@ -17,7 +17,6 @@ import { useEquipped } from "./equipped";
 import { CLASS, type HomeworkDay } from "./homeworkData";
 import { calm, cut, two } from "./homeworkMotion";
 import styles from "./homework.module.css";
-import { chosen, ping, tick } from "./sound";
 
 const MIN = 60_000;
 
@@ -115,7 +114,6 @@ export function Buddy({ size, cheer }: { size: number; cheer: number }) {
     if (n % 5 === 4) {
       // the surprise: a somersault high in the air, with stars
       stars();
-      chosen();
       tl.to(el, { y: -46, rotate: 360, scale: 1.15, duration: 0.5, ease: "power2.out" })
         .to(el, { y: 0, scale: 1, duration: 0.45, ease: "bounce.out" })
         .set(el, { rotate: 0 });
@@ -161,7 +159,6 @@ export function Buddy({ size, cheer }: { size: number; cheer: number }) {
         type="button"
         aria-label="Your character"
         onClick={() => {
-          tick();
           trick(presses.current++);
         }}
       >
@@ -208,24 +205,20 @@ function Board() {
   );
 }
 
-/** Draws the chalk on a board, again and again; returns how to stop. */
+/** Draws the chalk on a board once, and leaves it written (no endless loop on a working screen,
+ *  DESIGN.md 11); returns how to stop. */
 const chalk = (root: Element | null) => {
   if (!root || calm()) return () => {};
-  // the chalk writes the squiggle, then the line over it, rests, and is wiped away the way it came.
+  // the chalk writes the squiggle, then the line over it, and the board keeps them.
   // Until its turn each stroke is unseen (a round-ended stroke of no length would show as a dot).
   const marks = gsap.utils.toArray<SVGElement>(root.querySelectorAll("[data-chalk]"));
   gsap.set(marks, { strokeDashoffset: 1, opacity: 0 });
-  const tl = gsap.timeline({ repeat: -1, repeatDelay: 0.6 });
+  const tl = gsap.timeline();
   marks.forEach((mark) =>
     tl
       .set(mark, { opacity: 1 })
       .to(mark, { strokeDashoffset: 0, duration: 1.1, ease: "sine.inOut" })
   );
-  tl.to(
-    marks,
-    { strokeDashoffset: -1, duration: 0.8, ease: "sine.in", stagger: 0.12 },
-    "+=2.6"
-  ).set(marks, { opacity: 0, strokeDashoffset: 1 });
   return () => tl.kill();
 };
 
@@ -258,7 +251,6 @@ export function ClassButton({ day, now }: { day: HomeworkDay; now: number }) {
       // pressing it opens the class's Zoom room once the door is open; before then, or with no link
       // yet, it says so plainly and opens nothing
       onClick={() => {
-        ping();
         if (live && link) window.open(link, "_blank", "noopener,noreferrer");
         setGoing(!live ? "early" : link ? "open" : "none");
         if (!calm())

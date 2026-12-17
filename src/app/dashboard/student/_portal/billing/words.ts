@@ -1,7 +1,7 @@
 /*
  * Every word of Karman's own billing page and its cancel step (founder, 2026-12-05), in one place so
- * he can read and approve them together. None of these ship until he says yes; the three designs on
- * /dev/shell/billing all use the same words, so he judges the layout, not the copy.
+ * he can read and approve them together. Cancelling stops the next payment and the plan runs to the
+ * end of the time paid for, with no refund for that time (PLAN_RENEWAL in offer.ts, /refunds).
  */
 import type { CancelReason } from "@/lib/portal/billing-model";
 
@@ -53,7 +53,6 @@ export const WORDS = {
   receipts: "Receipts",
   receipt: "Receipt",
   paid: (cents: number) => `Paid ${money(cents)}`,
-  nextPaid: (cents: number) => `Next payment, ${money(cents)}`,
   cancelRow: "Cancel plan",
   cancel: "Cancel",
 
@@ -65,17 +64,22 @@ export const WORDS = {
   confirm: "Cancel my plan",
   pickFirst: "Pick a reason first.",
 
-  endsTitle: (day: string) => `Your plan ends on ${day}`,
   endsShort: "Plan ends",
-  noMore: "No more payments.",
   endsLine: (day: string) => `Changed your mind? Keep it and it renews on ${day}.`,
   doneCancel: (day: string) => `Done. Your plan ends on ${day}.`,
   doneKeep: (day: string) => `Kept. Your plan renews on ${day}.`,
 
-  newCard: "New card",
   saveCard: "Save card",
   neverMind: "Never mind",
   cardSaved: "Card saved.",
+  cardNotOpened: "The card form didn't open. Try again in a moment.",
+  cardNotSaved: "That card wasn't saved. Try again.",
+
+  /** Stripe could not be read: the plan still shows, and nothing is changed. */
+  trouble: "Your card and receipts didn't load. Try again in a moment.",
+  pastDue: "Your last payment didn't go through. Change your card to keep your plan.",
+  noReceipts: "No receipts yet.",
+  failed: "That didn't go through, and your plan hasn't changed. Try again.",
 } as const;
 
 /** The reasons, in the order shown (keys in billing-model.ts). */

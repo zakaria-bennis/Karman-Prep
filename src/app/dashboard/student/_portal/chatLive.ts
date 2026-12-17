@@ -34,6 +34,8 @@ type ThreadEntry = {
   otherClerkId: string;
   displayName: string;
   lastMessagePreview: string | null;
+  /** Absent from an older server: then the last line is taken as the other person's. */
+  lastFromMe?: boolean;
   lastMessageAt: string;
   unreadCount: number;
 };
@@ -117,9 +119,11 @@ const shown = (m: Common, from: string, read = false): Msg => ({
 /** Fills the store from the live chat and keeps it fresh. Returns how to stop, or null when there is
  *  no live chat to show (signed out, or neither a class chat nor a tutor), in which case nothing is
  *  touched. */
-export async function connectLive(): Promise<(() => void) | null> {
+export async function connectLive(): Promise<(() => void) | null | "failed"> {
   const first = await json<Me>("/api/chat/me").catch(() => null);
-  if (!first?.ok || !first.body.selfUuid) return null;
+  // the read itself failed (the network, or the server): said as such, never "No chats yet"
+  if (!first || (!first.ok && first.status >= 500)) return "failed";
+  if (!first.ok || !first.body.selfUuid) return null;
   let me = first.body;
   if (!me.classes?.length && !me.tutor && !me.staff) return null;
   const selfUuid = first.body.selfUuid;
@@ -184,7 +188,8 @@ export async function connectLive(): Promise<(() => void) | null> {
 
   const refresh = async (thread: Thread) => {
     if (!thread.peerId) return;
-    const msgs = await directMessages(thread.peerId);
+    // a failed read leaves it not loaded: the next poll tries again (below)
+    const msgs = await directMessages(thread.peerId).catch(() => null);
     if (!msgs) return;
     if (msgs.some((m) => m.from === "assistant" && m.at >= assistantSince)) assistantSince = 0;
     own.change(thread.id, (t) => ({ ...t, msgs: withLocal(msgs, t.msgs), loaded: true }));
@@ -228,6 +233,8 @@ export async function connectLive(): Promise<(() => void) | null> {
       const classRes = classResults[at];
       const newsId = idOf("news", channel.id);
       const classId = idOf("class", channel.id);
+      // a read that failed keeps what was shown, rather than emptying the chat until the next poll
+      const missed = !classRes?.ok;
       const rows = oldestFirst(classRes?.ok ? (classRes.body.messages ?? []) : []).filter(
         // someone else's stopped message is not shown at all
         (m) => m.is_self || m.moderation_status !== "rejected"
@@ -263,8 +270,8 @@ export async function connectLive(): Promise<(() => void) | null> {
           name: classes.length > 1 ? `Announcements, ${channel.name}` : "Announcements",
           canPost: staff,
           channelId: channel.id,
-          loaded: true,
-          msgs: withLocal(news, kept(newsId)?.msgs),
+          loaded: !missed || !!kept(newsId)?.loaded,
+          msgs: missed ? (kept(newsId)?.msgs ?? []) : withLocal(news, kept(newsId)?.msgs),
           unread: unread[newsId] ?? 0,
         },
         {
@@ -272,8 +279,8 @@ export async function connectLive(): Promise<(() => void) | null> {
           kind: "class",
           name: channel.name || "Class chat",
           channelId: channel.id,
-          loaded: true,
-          msgs: withLocal(talk, kept(classId)?.msgs),
+          loaded: !missed || !!kept(classId)?.loaded,
+          msgs: missed ? (kept(classId)?.msgs ?? []) : withLocal(talk, kept(classId)?.msgs),
           unread: unread[classId] ?? 0,
           typing: kept(classId)?.typing,
         }
@@ -300,7 +307,7 @@ export async function connectLive(): Promise<(() => void) | null> {
             ? [
                 {
                   id: `last-${id}`,
-                  from: peerId,
+                  from: entry.lastFromMe ? "me" : peerId,
                   at: new Date(entry.lastMessageAt).getTime(),
                   text: entry.lastMessagePreview,
                   reactions: {},
@@ -326,14 +333,17 @@ export async function connectLive(): Promise<(() => void) | null> {
       threads,
       peers: peers.map((p) => p.clerkId),
       presence: presence(),
-      paused: !!me.paused || store.get().paused,
+      // the server's answer on each read is the truth: a pause the tutor lifted ends here too
+      paused: !!me.paused,
     });
     begun = true;
 
     // private chats that are open, or have something new, are brought up to date
     await Promise.all(
       threads
-        .filter((t) => t.peerId && t.loaded)
+        // the open chat is read again until it loads, so one failed read never leaves it on
+        // "Loading" (a Private student has no other chat to go to)
+        .filter((t) => t.peerId && (t.loaded || t.id === openId))
         .filter((t) => {
           const stamp = entries.find((e) => e.otherClerkId === t.peerId)?.lastMessageAt ?? "";
           const changed = stamps.get(t.id) !== stamp;

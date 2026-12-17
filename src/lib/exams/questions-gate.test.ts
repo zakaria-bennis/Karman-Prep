@@ -26,7 +26,7 @@ vi.mock("@/lib/catalog-practice/delivery-contract", () => ({
   }),
 }));
 
-const { loadExamQuestions } = await import("./questions");
+const { loadExamQuestions, unservableIds } = await import("./questions");
 
 /** A form's real questions (the database returns them: the gate lets every original through). */
 const FORM = Array.from({ length: 27 }, (_, i) => ({
@@ -54,5 +54,24 @@ describe("loadExamQuestions", () => {
   it("reads without the gate only when an admin's preview asks", async () => {
     await loadExamQuestions(["q1"], { gate: false });
     expect(db.eqs).not.toContainEqual(["servable", true]);
+  });
+
+  it("still serves a sitting a question hidden since it started, so the module keeps its size", async () => {
+    await loadExamQuestions(FORM.map((q) => q.id));
+    expect(db.eqs).not.toContainEqual(["is_live", true]);
+  });
+});
+
+describe("unservableIds", () => {
+  it("names the questions a new sitting could not be given: hidden, gone or gated", async () => {
+    db.rows = FORM.slice(0, 25);
+    const missing = await unservableIds(FORM.map((q) => q.id));
+    expect(db.eqs).toContainEqual(["is_live", true]);
+    expect(db.eqs).toContainEqual(["servable", true]);
+    expect(missing).toEqual(["q26", "q27"]);
+  });
+
+  it("names none when every question is live", async () => {
+    expect(await unservableIds(FORM.map((q) => q.id))).toEqual([]);
   });
 });

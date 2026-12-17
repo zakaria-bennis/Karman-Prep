@@ -12,9 +12,9 @@ export interface CalendarSubscribeProps {
 }
 
 const buttonClass =
-  "inline-flex min-h-11 items-center rounded-md border border-bronze px-3 text-xs font-semibold text-ivory hover:bg-surface-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-info disabled:opacity-50";
+  "inline-flex min-h-11 items-center rounded-md border border-bronze px-3 text-xs font-semibold text-ivory hover:bg-surface-raised active:bg-surface-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-info disabled:opacity-50";
 const quietClass =
-  "inline-flex min-h-11 items-center text-xs font-semibold text-taupe underline underline-offset-4 hover:text-ivory focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-info disabled:opacity-50";
+  "inline-flex min-h-11 items-center text-xs font-semibold text-taupe underline underline-offset-4 hover:text-ivory active:text-ivory focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-info disabled:opacity-50";
 
 export function CalendarSubscribe({ audience }: CalendarSubscribeProps) {
   const [links, setLinks] = useState<CalendarFeedLinks | null>(null);

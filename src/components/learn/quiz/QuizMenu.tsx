@@ -11,7 +11,7 @@ export function QuizMenu({ subject }: { subject?: string | null }) {
       <ThemeToggle />
       <QuizSettings />
       <details className="relative">
-        <summary className="flex h-9 cursor-pointer list-none items-center gap-1 rounded-lg px-2 text-xs text-taupe hover:bg-surface-raised hover:text-ivory [&::-webkit-details-marker]:hidden">
+        <summary className="flex h-9 cursor-pointer list-none items-center gap-1 rounded-lg px-2 text-xs text-taupe hover:bg-surface-raised hover:text-ivory active:bg-surface-raised active:text-ivory [&::-webkit-details-marker]:hidden">
           <Menu className="h-4 w-4" aria-hidden="true" /> Menu
         </summary>
         <div className="absolute right-0 top-11 z-[80] w-64 rounded-xl border border-bronze bg-night p-4 shadow-xl">

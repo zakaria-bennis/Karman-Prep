@@ -471,6 +471,17 @@ describe("Private hours (founder, 2026-12-02)", () => {
     expect(m.grant).not.toHaveBeenCalled();
   });
 
+  it("a package whose bank payment lands after the SAT day began is kept like any other: no refund", async () => {
+    // founder, 2026-12-08: the hours count toward the next SAT date once it is set. The webhook does
+    // not judge the date: endReplacedPlans keeps Pro while the package gives no access (package-rules)
+    setEvent("checkout.session.async_payment_succeeded", packFor("synthetic"));
+    expect((await POST(request())).status).toBe(200);
+    expect(m.grant).toHaveBeenCalledTimes(1);
+    expect(m.endPlans).toHaveBeenCalledTimes(1);
+    expect(m.billing.alertCheckoutSale).toHaveBeenCalledTimes(1);
+    expect(m.cohortAlert).not.toHaveBeenCalled();
+  });
+
   it("grants no hours to a Cohort student, and flags the payment to refund", async () => {
     m.cohort = new Set(["synthetic_cohort"]);
     setEvent("checkout.session.completed", packFor("synthetic_cohort"));
@@ -526,8 +537,14 @@ it("tells the founder of a paid plan, a package or a cohort seat, by card or fro
   setEvent("checkout.session.completed", session({ mode: "subscription" }));
   await POST(request());
   setEvent("checkout.session.async_payment_succeeded", session());
+  (m.event as { created?: number }).created = 1_800_000_000;
   await POST(request());
   expect(m.billing.alertCheckoutSale.mock.calls.map((c) => c[1])).toEqual([false, true]);
+  // a bank payment is judged late by when its money landed: this event's time
+  expect(m.billing.alertCheckoutSale.mock.calls.map((c) => c[2])).toEqual([
+    undefined,
+    1_800_000_000,
+  ]);
 });
 
 it("hands a failed bank payment, an installment's invoice and a refund to their rules", async () => {
@@ -569,6 +586,12 @@ it.each(["paid", "already"])(
     expect(m.schedule).toHaveBeenCalledTimes(1);
   }
 );
+it("schedules nothing for a second payment of a seat another checkout already paid", async () => {
+  m.settle.mockResolvedValue("duplicate");
+  setEvent("checkout.session.completed", depositSeat());
+  expect((await POST(request())).status).toBe(200);
+  expect(m.schedule).not.toHaveBeenCalled();
+});
 it("schedules nothing for a reservation it cannot find, or for a seat paid in full", async () => {
   m.settle.mockResolvedValue("missing");
   setEvent("checkout.session.completed", depositSeat());

@@ -10,7 +10,6 @@ vi.mock("@/lib/painting/motion", () => ({ prefersStill: () => true }));
 vi.mock("@/components/learn/quiz-shell/QuizWorld", () => ({ QuizWorld: () => null }));
 vi.mock("@/components/portal/fonts", () => ({ portalFontVars: "" }));
 vi.mock("./CoinBurst", () => ({ CoinBurst: () => null }));
-vi.mock("@/lib/quiz/reward-sound", () => ({ playRewardSound: vi.fn() }));
 vi.mock("@/lib/painting/motion", () => ({ prefersStill: () => true }));
 
 const run = (from: number, to: number, right: number) =>

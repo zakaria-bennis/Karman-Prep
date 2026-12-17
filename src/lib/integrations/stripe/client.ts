@@ -94,6 +94,10 @@ async function fetchCheckoutPrice(spec: StripePriceSpec): Promise<Stripe.Price> 
  * metadata goes on the session and on the subscription or payment, so
  * the webhook can tell who bought what.
  */
+/** The expiry every dated payment page gets (Unix seconds, from sale-window.ts pageExpiry): a seat
+ *  or package page stops taking payment at its cutoff. None means Stripe's own 24 hours. */
+const expiry = (expiresAt?: number) => (expiresAt ? { expires_at: expiresAt } : {});
+
 export async function createCheckoutSession({
   customerId,
   spec,
@@ -102,6 +106,7 @@ export async function createCheckoutSession({
   payment,
   successUrl,
   cancelUrl,
+  expiresAt,
 }: {
   customerId: string;
   spec: StripePriceSpec;
@@ -112,6 +117,8 @@ export async function createCheckoutSession({
   payment?: CohortPayment;
   successUrl: string;
   cancelUrl: string;
+  /** When the page stops taking payment: a Cohort seat at midnight Central as its SAT day starts. */
+  expiresAt?: number;
 }) {
   const cohort: Record<string, string> =
     spec.planId === "cohort" && cohortId ? { cohort_id: cohortId } : {};
@@ -130,6 +137,7 @@ export async function createCheckoutSession({
       success_url: successUrl,
       cancel_url: cancelUrl,
       metadata,
+      ...expiry(expiresAt),
     });
   }
 
@@ -143,6 +151,7 @@ export async function createCheckoutSession({
     cancel_url: cancelUrl,
     metadata,
     allow_promotion_codes: true,
+    ...expiry(expiresAt),
   };
 
   if (spec.intervalMonths) {
@@ -187,9 +196,13 @@ export async function createReservationCheckoutSession({
   returnUrl,
   receiptEmail,
   tap = false,
+  expiresAt,
 }: {
   customerId: string;
   reservationId: string;
+  /** When the page stops taking payment (Unix seconds): registration closing within the day
+   *  (src/lib/reserve/programs.ts). Stripe's own 24 hours otherwise. */
+  expiresAt?: number;
   /** The email shown on the payment page: Stripe sends the receipt there. */
   receiptEmail: string;
   programId: string;
@@ -212,6 +225,7 @@ export async function createReservationCheckoutSession({
     ui_mode: "elements" as const,
     return_url: returnUrl,
     metadata,
+    ...expiry(expiresAt),
     ...(await offered(tap, full ? await payWays() : [])),
   };
   if (!full) {
@@ -271,9 +285,13 @@ export async function createPlanPaySession({
   receiptEmail,
   returnUrl,
   tap = false,
+  expiresAt,
 }: {
   customerId: string;
   spec: StripePriceSpec;
+  /** When the page stops taking payment (Unix seconds): a package's sale ending within the day
+   *  (src/lib/checkout/sale-window.ts). Stripe's own 24 hours otherwise. */
+  expiresAt?: number;
   /** Who gets Stripe's receipt for a package (the buyer). Stripe sends it in live mode whatever the
    *  Dashboard's receipt setting, as the cohort seat's does. */
   receiptEmail?: string;
@@ -301,6 +319,7 @@ export async function createPlanPaySession({
     allow_promotion_codes: true,
     line_items: [{ price: price.id, quantity: 1 }],
     metadata: { ...metadata, ...(tap ? { way: "tap" } : {}) },
+    ...expiry(expiresAt),
     ...(await offered(tap, ways)),
   };
   if (renews)

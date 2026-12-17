@@ -5,12 +5,19 @@
  */
 import { CATALOG_SKILLS } from "@/data/curriculum/skill-catalog";
 import { effective, type LevelState } from "@/lib/levels/rules";
-import { loadStoredLevels, skillStateOf } from "@/lib/levels/server";
+import { skillStateOf } from "@/lib/levels/server";
 import { startAnswerReads, type AnswerReads } from "@/lib/student/skill-levels-server";
 import { withAnswerStates } from "./answer-states";
 import { dayKeyIn, safeTimeZone } from "@/lib/daily-ten/day";
-import { selectDailyTen, skillsToLoad } from "@/lib/daily-ten/select";
-import { loadAdmittedSample, separateVariants } from "./bank";
+import {
+  DAILY_TEN_PER_SECTION,
+  selectDailyTen,
+  skillsToLoad,
+  type DailyCandidate,
+} from "@/lib/daily-ten/select";
+import type { AdmittedBank } from "./bank";
+import { loadDailyBank, ShortDailyBankError } from "./daily-ten-bank";
+import { loadCachedDailyBank } from "./daily-ten-cache";
 import type { Section } from "./forms";
 import { assertQuestionsLeft } from "./plan-gate";
 import { masteryBySkill } from "./mastery-by-skill";
@@ -38,8 +45,10 @@ export async function openDailyTen(clerkId: string, timeZone: string): Promise<R
 export async function openDailyTenRun(
   clerkId: string,
   timeZone: string,
-  /** The student's answer reads, when the caller reads them too (startAnswerReads): read once. */
-  reads: AnswerReads = startAnswerReads(clerkId)
+  /** The student's answer reads, when the caller reads them too (startAnswerReads): read once.
+   *  Without them they start only once no ten is saved for today (data audit review, 2026-12-04:
+   *  every revisit read every answer for nothing). */
+  reads?: AnswerReads
 ): Promise<{ view: RunView; run: RunRecord }> {
   const now = new Date();
   const day = dayKeyIn(now, safeTimeZone(timeZone));
@@ -50,16 +59,29 @@ export async function openDailyTenRun(
   const accessRead = early(assertQuestionsLeft(clerkId));
   // the levels the old flows saved, and every answer: a portal student's practice reaches the
   // ranking only through their answers (answer-states.ts)
+  const readsFor: Promise<AnswerReads | null> = reads
+    ? Promise.resolve(reads)
+    : savedRead.then(
+        (saved) => (saved ? null : startAnswerReads(clerkId)),
+        () => startAnswerReads(clerkId)
+      );
+  // a failed read ranks from what was read (saved levels that cannot be read are none, logged in
+  // startAnswerReads), never blocks the start
+  const quietly = <T>(read: Promise<T[]>, label: string) =>
+    read.catch((e: unknown) => {
+      console.error(`[daily 10] ${label} could not be read:`, (e as Error)?.message);
+      return [] as T[];
+    });
   const levelsRead = early(
-    Promise.all([
-      // a failed read of the saved levels ranks from the answers alone, never blocks the start
-      loadStoredLevels(clerkId).catch((e: unknown) => {
-        console.error("[daily 10] saved levels could not be read:", e);
-        return new Map<string, LevelState>();
-      }),
-      reads.practice.catch(() => []),
-      reads.runs.catch(() => []),
-    ]).then(([stored, practice, runs]) => withAnswerStates(stored, [...practice, ...runs]))
+    readsFor.then(async (r) => {
+      if (!r) return new Map<string, LevelState>();
+      const [stored, practice, runs] = await Promise.all([
+        r.saved,
+        quietly(r.practice, "practice answers"),
+        quietly(r.runs, "run answers"),
+      ]);
+      return withAnswerStates(stored, [...practice, ...runs]);
+    })
   );
   // read once: the ranking's mastery and the question picks both use it
   const historyRead = early(answeredInRuns(clerkId));
@@ -95,61 +117,57 @@ export async function openDailyTenRun(
       max: REVIEWS_MAX,
     })
   );
-  // a sample of each ranked skill: the Daily 10 takes about one question a skill
-  // variant families keep a member the student has not answered (variant-family.ts)
-  let bank = await loadAdmittedSample(first, access.maxDifficulty, access.practiceSet, 60, {
-    answered: history,
-  });
-  // Too few questions in the first skills (small pools, a failed read): widen to every skill.
-  const perSection = (section: Section) =>
-    bank.items.filter((item) => item.section === section).length;
-  if (perSection("reading") < 10 || perSection("math") < 10) {
-    const more = await loadAdmittedSample(
-      CATALOG_SKILLS.map((skill) => skill.id).filter((id) => !first.includes(id)),
-      access.maxDifficulty,
-      access.practiceSet,
-      20,
-      { answered: history }
-    );
-    // two loads: one member of a variant family across both (variant-family.ts)
-    bank = separateVariants(
+  const choose = (bank: AdmittedBank) => {
+    const candidates = new Map<
+      string,
       {
-        items: [...bank.items, ...more.items],
-        snapshots: new Map([...bank.snapshots, ...more.snapshots]),
-      },
-      history
-    );
-  }
-  const candidates = new Map<
-    string,
-    {
-      questionId: string;
-      skillId: string;
-      difficulty: number;
-      family: string;
-      answeredAt: string | null;
-    }[]
-  >();
-  for (const item of bank.items) {
-    const list = candidates.get(item.skillId) ?? [];
-    list.push({
-      questionId: item.id,
-      skillId: item.skillId,
-      difficulty: item.difficulty,
-      family: item.family,
-      answeredAt: history.get(item.id) ?? null,
+        questionId: string;
+        skillId: string;
+        difficulty: number;
+        family: string;
+        answeredAt: string | null;
+      }[]
+    >();
+    for (const item of bank.items) {
+      const list = candidates.get(item.skillId) ?? [];
+      list.push({
+        questionId: item.id,
+        skillId: item.skillId,
+        difficulty: item.difficulty,
+        family: item.family,
+        answeredAt: history.get(item.id) ?? null,
+      });
+      candidates.set(item.skillId, list);
+    }
+    const all = selectDailyTen({
+      skills,
+      candidates,
+      maxDifficulty: access.maxDifficulty,
+      now,
+      seed,
     });
-    candidates.set(item.skillId, list);
+    return access.questionsLeft !== null ? all.slice(0, access.questionsLeft) : all;
+  };
+  // never a short ten: skills whose only questions are copies of one another (one family) can leave a
+  // section a pick short even when the bank has five skills in it. A Free plan's last questions stay
+  // a shorter ten, as before.
+  const want = Math.min(2 * DAILY_TEN_PER_SECTION, access.questionsLeft ?? Infinity);
+  // the candidate cache first (daily-ten-cache.ts); today's read when it cannot make a full ten
+  const select = (candidates: ReadonlyMap<string, readonly DailyCandidate[]>) =>
+    selectDailyTen({ skills, candidates, maxDifficulty: access.maxDifficulty, now, seed });
+  let bank = await loadCachedDailyBank(first, access, history, select);
+  let picks = bank ? choose(bank) : [];
+  if (bank && picks.length < want) {
+    console.warn("[daily 10] cache fall-over reason=short-ten");
+    bank = null;
   }
-  let picks = selectDailyTen({
-    skills,
-    candidates,
-    maxDifficulty: access.maxDifficulty,
-    now,
-    seed,
-  });
-  if (access.questionsLeft !== null) picks = picks.slice(0, access.questionsLeft);
+  if (!bank) {
+    // a light sample of each ranked skill, widened only where needed (daily-ten-bank.ts)
+    bank = await loadDailyBank(first, access, history, clerkId);
+    picks = choose(bank);
+  }
   if (!picks.length) throw new Error("No distinct approved questions are available");
+  if (picks.length < want) throw new ShortDailyBankError();
   // up to five of the ten are spaced reviews of skills that are due (src/lib/play/reviews.ts)
   const sectionOfPick = new Map(bank.items.map((item) => [item.id, item.section as string]));
   const familyOfPick = new Map(bank.items.map((item) => [item.id, item.family]));

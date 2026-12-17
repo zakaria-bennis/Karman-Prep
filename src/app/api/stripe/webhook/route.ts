@@ -183,8 +183,10 @@ export const POST = withWebhookInstrumentation(
           // Practice or Pro: the subscription events record it; the founder hears of the sale here,
           // by card at once, from a bank when the money arrives (founder, 2026-11-29)
           const bank = event.type === "checkout.session.async_payment_succeeded";
+          // when a bank's money arrived: this event's time (a late alert is judged by it)
+          const landedAt = bank ? event.created : undefined;
           if (session.mode !== "payment") {
-            await alertCheckoutSale(session, bank);
+            await alertCheckoutSale(session, bank, landedAt);
             break;
           }
           if (session.payment_status === "unpaid") {
@@ -195,12 +197,17 @@ export const POST = withWebhookInstrumentation(
           // A cohort seat reserved from the marketing site, before the student has an account
           // (src/lib/reserve): settled by its reservation, not by a user.
           if (session.metadata?.reservationId) {
-            const outcome = await settleReservation(session, bank);
+            const outcome = await settleReservation(session, bank, landedAt);
             console.log(`[webhook] reservation ${session.metadata.reservationId}: ${outcome}`);
             // "already" too: the payment page marks the seat paid the moment the card goes through,
             // usually before this message arrives, and the schedule is made only here. Making it
             // twice is safe (one schedule per checkout, installment-schedule.ts).
-            if (outcome !== "missing" && session.metadata.term === "installments") {
+            // never for a "duplicate": a second payment for a seat already paid makes no second
+            // schedule; the founder is told to refund it (settleReservation)
+            if (
+              (outcome === "paid" || outcome === "already") &&
+              session.metadata.term === "installments"
+            ) {
               const scheduleId = await scheduleCohortInstallments(session);
               console.log(`[webhook] cohort instalments for ${session.id}: schedule ${scheduleId}`);
             }
@@ -220,6 +227,10 @@ export const POST = withWebhookInstrumentation(
             await alertCohortPackage(session);
             break;
           }
+          // a package paid after its sale ended (a race at midnight Central, or a bank payment that
+          // arrives late) is kept like any other and never refunded: its hours count toward the next
+          // SAT date once the student sets it (founder, 2026-12-08), as access follows the saved
+          // date. Until then it gives no access, so endReplacedPlans keeps Pro and tells the founder.
           await recordPurchaseGrant({
             userId: meta.data.userId,
             planId: meta.data.planId,
@@ -237,7 +248,7 @@ export const POST = withWebhookInstrumentation(
               buyerId: session.metadata?.buyerId ?? null,
             });
           await trackServer("paid", meta.data.userId, { plan: meta.data.planId }); // funnel step
-          await alertCheckoutSale(session, bank);
+          await alertCheckoutSale(session, bank, landedAt);
           // The cohort's instalment plan: the deposit is in; schedule the three payments.
           if (meta.data.planId === "cohort" && session.metadata?.term === "installments") {
             const scheduleId = await scheduleCohortInstallments(session);

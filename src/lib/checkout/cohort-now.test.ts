@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 /** HIGH A: "on the Cohort now" is the rule; anyone who was ever on it is not barred for life. */
 const m = vi.hoisted(() => ({
   planIds: [] as string[],
+  /** The Cohort's own SAT as the plan source finds it (cohort-sat.ts); null when not known. */
+  cohortSat: null as string | null,
   users: [] as Record<string, unknown>[],
   seats: [] as Record<string, unknown>[],
   grants: [] as Record<string, unknown>[],
@@ -38,7 +40,12 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
     },
   },
 }));
-vi.mock("@/lib/plans", () => ({ getPlan: async () => ({ planIds: m.planIds }) }));
+vi.mock("@/lib/plans", () => ({
+  getPlan: async () => ({ planIds: m.planIds }),
+  supabasePlanDataSource: () => ({
+    cohortSats: async () => ({ classDays: m.cohortSat ? [m.cohortSat] : [], seatDays: {} }),
+  }),
+}));
 const alert = vi.hoisted(() => vi.fn(async () => {}));
 vi.mock("@/lib/billing/alerts", () => ({ alertUntilSent: alert }));
 
@@ -89,6 +96,7 @@ const cohort = (over: Record<string, unknown> = {}) => ({
 
 beforeEach(() => {
   m.planIds = [];
+  m.cohortSat = null;
   m.users = [
     { id: "uuid-1", clerk_id: STUDENT, sat_test_date: "2027-03-13", email: "ava@example.test" },
   ];
@@ -162,6 +170,41 @@ describe("refused: on the Cohort now", () => {
   it("HIGH 1: a place in a running Cohort class, with no grant or seat yet (hand placement, bank clearing)", async () => {
     m.members = [{ user_id: "uuid-1", left_at: null, cohort: cohort() }];
     expect(await holdsCohort(STUDENT, NOW)).toBe(true);
+  });
+
+  it("a class counts through its SAT day in Central, not in UTC", async () => {
+    m.users = [{ id: "uuid-1", clerk_id: STUDENT, sat_test_date: null }];
+    m.members = [{ user_id: "uuid-1", left_at: null, cohort: cohort({ sat_date: "2027-03-06" }) }];
+    // the day before, noon CST
+    expect(await holdsCohort(STUDENT, new Date("2027-03-05T18:00:00Z"))).toBe(true);
+    // the SAT day, 23:30 CST (already March 7 in UTC)
+    expect(await holdsCohort(STUDENT, new Date("2027-03-07T05:30:00Z"))).toBe(true);
+    // the day after, 00:30 CST
+    expect(await holdsCohort(STUDENT, new Date("2027-03-07T06:30:00Z"))).toBe(false);
+  });
+
+  it("a seat counts through its program's last day in Central, not in UTC", async () => {
+    // the March program runs 2027-01-04 plus nine weeks: its last day is March 8
+    m.users = [{ id: "uuid-1", clerk_id: STUDENT, sat_test_date: null }];
+    m.seats = [{ clerk_user_id: STUDENT, status: "paid", program_id: "cohort-march-2027" }];
+    // March 8, 23:30 CST (already March 9 in UTC)
+    expect(await holdsCohort(STUDENT, new Date("2027-03-09T05:30:00Z"))).toBe(true);
+    // March 9, 00:30 CST
+    expect(await holdsCohort(STUDENT, new Date("2027-03-09T06:30:00Z"))).toBe(false);
+  });
+
+  it("an unclaimed seat ends on the same Central day", async () => {
+    m.users = [{ id: "uuid-1", clerk_id: STUDENT, sat_test_date: null, email: "ava@example.test" }];
+    m.seats = [
+      {
+        clerk_user_id: null,
+        status: "paid",
+        program_id: "cohort-march-2027",
+        "details->>buyer": STUDENT,
+      },
+    ];
+    expect(await holdsCohort(STUDENT, new Date("2027-03-09T05:30:00Z"))).toBe(true);
+    expect(await holdsCohort(STUDENT, new Date("2027-03-09T06:30:00Z"))).toBe(false);
   });
 
   it("HIGH 1: a paid seat no account has claimed yet, made by the student or under their email", async () => {
@@ -385,5 +428,57 @@ describe("may buy: not on the Cohort now", () => {
       },
     ];
     expect(await holdsCohort(STUDENT, NOW)).toBe(false);
+  });
+
+  it("a paused grant follows the Cohort's own SAT, not a later saved date (founder, 2026-12-09)", async () => {
+    // saved June, but the cohort ended with the November SAT
+    m.users = [{ id: "uuid-1", clerk_id: STUDENT, sat_test_date: "2027-06-05" }];
+    m.cohortSat = "2026-11-07";
+    m.grants = [
+      {
+        user_id: STUDENT,
+        plan_id: "cohort",
+        source: "purchase",
+        source_ref: "cs_seat",
+        revoked_at: "2026-10-20T00:00:00Z",
+      },
+    ];
+    expect(await holdsCohort(STUDENT, NOW)).toBe(false);
+  });
+});
+
+describe("a paused Cohort with its own SAT ahead", () => {
+  it("still counts when the saved date has passed", async () => {
+    m.users = [{ id: "uuid-1", clerk_id: STUDENT, sat_test_date: "2026-11-07" }];
+    m.cohortSat = "2027-03-06";
+    m.grants = [
+      {
+        user_id: STUDENT,
+        plan_id: "cohort",
+        source: "purchase",
+        source_ref: "cs_seat",
+        revoked_at: "2026-10-20T00:00:00Z",
+      },
+    ];
+    expect(await holdsCohort(STUDENT, NOW)).toBe(true);
+  });
+});
+
+describe("a paused Cohort bought again after an old class's SAT (review of the admin's To place change)", () => {
+  it("is dated by the saved date, not by last fall's class", async () => {
+    // last fall's class (left_at never set) is the only cohort SAT known; the new purchase came after it
+    m.users = [{ id: "uuid-1", clerk_id: STUDENT, sat_test_date: "2027-06-05" }];
+    m.cohortSat = "2026-11-07";
+    m.grants = [
+      {
+        user_id: STUDENT,
+        plan_id: "cohort",
+        source: "purchase",
+        source_ref: "cs_seat",
+        starts_at: "2026-11-09T15:00:00Z",
+        revoked_at: "2026-11-20T00:00:00Z",
+      },
+    ];
+    expect(await holdsCohort(STUDENT, NOW)).toBe(true);
   });
 });

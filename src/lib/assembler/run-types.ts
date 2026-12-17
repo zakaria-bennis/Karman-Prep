@@ -90,6 +90,9 @@ export type RunResult = {
   trial?: TrialRoundResult;
   /** A portal run: the 72 skills' levels it moved, its coins, the endless run (src/lib/play). */
   play?: PlayResult;
+  /** Bumped by every write after the run finished (play/server/run-result.ts), so two writers never
+   *  overwrite each other. Absent until the first. */
+  rev?: number;
 };
 
 export type RunRecord = {
@@ -129,10 +132,20 @@ export type RunView = {
     topics: Record<string, string>;
     questions: StudentQuizQuestion[];
   }[];
-  /** Index of the first section still open; null when the run is finished. */
+  /** Index of the first section still open; null when the run is finished (or every section is
+   *  answered and the finish is being saved). */
   current: number | null;
+  /** Every answer is in but the finish is still being saved (another request holds it, or it
+   *  failed): the client shows it is busy and asks again (finish-run.ts, viewAfterFinish). */
+  finishing?: true;
   reviews: Record<string, RunReview>;
   answered: number;
   total: number;
   result: RunResult | null;
+  /** A skill set's question put right by a Second chance (form.play.rescued): a set reopened
+   *  after a reload shows it put right and never offers another. */
+  rescued?: string;
+  /** The server's clock when this view was sent (a time trial's start and resume): the device
+   *  measures its offset from it once, so the countdown runs from the server's start. */
+  serverNow?: string;
 };

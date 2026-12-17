@@ -70,7 +70,11 @@ export interface BillingReceipt {
   url: string | null;
 }
 
-export type RenewingPlanId = "practice" | "pro" | "tutor-affiliate";
+/** The student plans that renew. Cohort, Private and a school's plan are bought once or given, so
+ *  they never reach this page: they have no `subscriptions` row (a Cohort paid in instalments
+ *  neither, subscription-row.ts), and the billing page reads only these two. */
+export const RENEWING_PLAN_IDS = ["practice", "pro"] as const;
+export type RenewingPlanId = (typeof RENEWING_PLAN_IDS)[number];
 
 export interface BillingView {
   planId: RenewingPlanId;
@@ -84,6 +88,8 @@ export interface BillingView {
   endsOn: string | null;
   card: BillingCard | null;
   receipts: BillingReceipt[];
+  /** Stripe could not be read: the card and receipts are missing, not empty. */
+  trouble: boolean;
 }
 
 export interface CancelState {
@@ -109,7 +115,7 @@ export function planPrice(planId: string, term: string): string | null {
 /** What the page shows, from the saved row and what Stripe said. */
 export function billingView(
   row: CancelState & { plan_id: string; billing_term: string },
-  stripeSide: { card: BillingCard | null; receipts: BillingReceipt[] }
+  stripeSide: { card: BillingCard | null; receipts: BillingReceipt[]; trouble?: boolean }
 ): BillingView {
   const ends = endsAt(row);
   return {
@@ -121,5 +127,6 @@ export function billingView(
     endsOn: ends,
     card: stripeSide.card,
     receipts: stripeSide.receipts,
+    trouble: stripeSide.trouble ?? false,
   };
 }

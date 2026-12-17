@@ -27,9 +27,30 @@ import { trackServer } from "@/lib/analytics/server";
 import { settingsHref } from "@/lib/portal/settings-rules";
 import { TUTOR_PLAN_REFUSED, tutorPlanRefused } from "@/lib/tutor-affiliate/buyer";
 import { connectedStudents, pickStudent } from "@/lib/checkout/for-student";
-import { holdsCohort, packageWouldCount } from "@/lib/checkout/package-rules";
+import { holdsCohort, packageSaleEndsFor } from "@/lib/checkout/package-rules";
+import { packageSaleEnds, pageExpiry, saleDatePassed } from "@/lib/checkout/sale-window";
+import { cohortEnded } from "@/lib/checkout/cohort-ended";
+import { centralDay, testDateOpen } from "@/lib/dates/test-day";
 import { CHECKOUT_NOTICES, withNotice, type CheckoutNotice } from "@/lib/checkout/notices";
 import type { UntypedAdmin } from "@/lib/school/db";
+
+type CohortRow = {
+  status: string | null;
+  sat_date: string | null;
+  ended_at: string | null;
+  archived_at: string | null;
+};
+
+/** A Cohort seat that can no longer be bought (founder, 2026-12-08, W2). The seat is always the
+ *  buyer's own (cohort_members.user_id), so the buyer is the student: back to their Plan screen, which
+ *  shows his sentence and a "Book a call" link. Without this redirect /checkout/start would send them to
+ *  Billing, which forwards a student to the same screen saying nothing. */
+const cohortEndedRefusal = () => ({
+  ok: false as const,
+  status: 409,
+  error: CHECKOUT_NOTICES["cohort-ended"],
+  redirect: withNotice("/dashboard/student?page=account&folder=plan", "cohort-ended"),
+});
 
 /** Subscription statuses that still hold a plan. A second renewing plan
  *  would bill twice, so those users change plan in the Stripe portal. */
@@ -63,6 +84,9 @@ async function emailFor(userId: string): Promise<string | null> {
 /** Where leaving a checkout without paying lands: back where the plan was picked. A tutor's own
  *  billing page or the For tutors page for the tutor plan, the package picker for a private package,
  *  a student's Plan and billing in the portal, and the Pricing page for everyone else. */
+/** The account has no email to give Stripe: our side failed, not a refusal (checkout/start). */
+export const NO_EMAIL = "No email address found";
+
 export function cancelPath(planId: string, role: string | null): string {
   if (planId === "tutor-affiliate")
     return role === "affiliate_tutor" ? "/tutor/billing" : "/for-tutors";
@@ -110,23 +134,29 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
     subsQuery,
     meQuery,
   ]);
-  if (!email) return { ok: false, status: 400, error: "No email address found" };
+  if (!email) return { ok: false, status: 400, error: NO_EMAIL };
   const role: string | null = me?.role ?? null;
   const forTutors = spec.planId === "tutor-affiliate";
 
   // Families join a call before any cohort seat. Karman adds the student to a
   // cohort after the call; only then can that seat be paid here.
+  // The seat's payment page expires as its SAT day starts in Central, like a package's (sale-window.ts).
+  let seatExpiresAt: number | undefined;
   if (spec.planId === "cohort") {
-    const { data: seat } =
+    const { data: seat, error: seatError } =
       me && parsed.data.cohortId
         ? await supabase
             .from("cohort_members")
-            .select("cohort_id")
+            .select(
+              "cohort_id, cohort:cohorts!cohort_members_cohort_id_fkey (status, sat_date, ended_at, archived_at)"
+            )
             .eq("cohort_id", parsed.data.cohortId)
             .eq("user_id", me.id)
             .is("left_at", null)
             .maybeSingle()
-        : { data: null };
+        : { data: null, error: null };
+    // a read that failed is not "no seat": a family already placed would be told to apply first
+    if (seatError) throw new Error(`Cohort seat could not be read: ${seatError.message}`);
     if (!seat) {
       return {
         ok: false,
@@ -135,6 +165,16 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
           "Cohort seats are held after a call with Karman. Apply on the program page, and we'll send the payment link.",
       };
     }
+    // a class that has finished, or whose SAT day has started in Central, is not paid for
+    // (founder, 2026-12-08)
+    const cohort = (seat as { cohort?: CohortRow | CohortRow[] | null }).cohort;
+    const c = Array.isArray(cohort) ? cohort[0] : cohort;
+    if (!c || cohortEnded(c, centralDay()) || (c.sat_date && !testDateOpen(c.sat_date)))
+      return cohortEndedRefusal();
+    // inside Stripe's shortest expiry (30 minutes) before the SAT day the page is not opened at all
+    const page = pageExpiry(packageSaleEnds(c.sat_date), new Date());
+    if (!page.open) return cohortEndedRefusal();
+    seatExpiresAt = page.expiresAt;
   }
 
   if (subsError) throw subsError;
@@ -185,11 +225,23 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
   } else if (isPackage(spec.planId) && (await holdsCohort(userId))) {
     return refuse("cohort-hours", studentBack);
   }
-  // a package counts until the SAT date on the profile: one that would not count is not sold
-  if (isPackage(spec.planId) && !(await packageWouldCount(student)))
+  // a package is sold until midnight Central as the SAT day starts, and its payment page expires
+  // then; inside Stripe's shortest expiry (30 minutes) it is not opened at all (sale-window.ts)
+  const now = new Date();
+  const ends = isPackage(spec.planId) ? await packageSaleEndsFor(student) : null;
+  const sale = isPackage(spec.planId)
+    ? pageExpiry(ends, now)
+    : { open: true as const, expiresAt: undefined };
+  if (!sale.open) {
+    const back = student === userId ? studentBack : parentBack;
+    // "has passed" only once it has: on the SAT day itself, and in the half hour before, the buyer
+    // goes back with no line, to a plan screen that offers nothing then
+    if (!saleDatePassed(ends, now))
+      return { ok: false, status: 409, error: "That plan is not sold here", redirect: back };
     return student === userId
       ? refuse("sat-date", studentBack)
       : refuse("sat-date-parent", parentBack);
+  }
 
   if (isSubscriptionPlan(spec.planId) && subs?.some((s) => LIVE_STATUSES.has(s.status))) {
     return {
@@ -218,6 +270,7 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
       ...(student !== userId ? { buyerId: userId } : {}),
       receiptEmail: email,
       returnUrl: planPayReturnUrl(appUrl),
+      ...(sale.expiresAt ? { expiresAt: sale.expiresAt } : {}),
     });
     after(() => trackServer("checkout_started", userId, { plan, term }));
     return { ok: true, url: planPayPath(own.id) };
@@ -228,6 +281,7 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
     userId,
     cohortId: parsed.data.cohortId,
     payment: parsed.data.payment,
+    ...(seatExpiresAt ? { expiresAt: seatExpiresAt } : {}),
     // A tutor lands on the page that makes the account a tutor's (its code, then the portal);
     // students go to their dashboard.
     successUrl: forTutors ? `${appUrl}/tutors/welcome` : `${appUrl}/dashboard/student?welcome=1`,

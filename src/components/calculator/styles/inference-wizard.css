@@ -7,7 +7,7 @@
 .kc-wiz-cover {
   position: fixed;
   z-index: 25;
-  background: color-mix(in srgb, var(--kc-text) 55%, transparent);
+  background: var(--kc-inf-cover);
   animation: kc-wiz-fade var(--kc-dur-200) var(--kc-ease);
 }
 
@@ -42,7 +42,7 @@
 .kc-wiz-create-button:focus-visible,
 .kc-wiz-select:focus-visible,
 .kc-wiz-tab:has(> input:focus-visible) {
-  outline: 2px solid var(--kc-accent);
+  outline: 2px solid var(--kc-inf-focus);
   outline-offset: 1px;
 }
 
@@ -55,7 +55,7 @@
   max-height: calc(100% - 16px);
   overflow: auto;
   border: 1px solid var(--kc-boundary);
-  border-radius: 4px;
+  border-radius: var(--kc-inf-radius);
   background: var(--kc-list);
   box-shadow: var(--kc-popover-shadow);
   color: var(--kc-text);
@@ -91,7 +91,7 @@
   min-height: 36px;
   padding: 4px 8px;
   border: 1px solid var(--kc-boundary);
-  border-radius: 3px;
+  border-radius: var(--kc-inf-radius-small);
   background: var(--kc-list);
   color: var(--kc-text);
   font: inherit;
@@ -177,7 +177,7 @@
   min-height: 28px;
   padding: 0 12px;
   border: 1px solid transparent;
-  border-radius: 3px 3px 0 0;
+  border-radius: var(--kc-inf-radius-small) var(--kc-inf-radius-small) 0 0;
   line-height: 28px;
   cursor: pointer;
 }
@@ -274,7 +274,7 @@
   min-height: 36px;
   padding: 0 8px;
   border: 1px solid var(--kc-boundary);
-  border-radius: 4px;
+  border-radius: var(--kc-inf-radius);
   background: var(--kc-list);
   color: var(--kc-text);
   font: inherit;
@@ -292,7 +292,7 @@
   min-height: 32px;
   padding: 0 20px;
   border: 0;
-  border-radius: 3px;
+  border-radius: var(--kc-inf-radius-small);
   background: var(--kc-accent);
   color: var(--kc-list);
   font: inherit;

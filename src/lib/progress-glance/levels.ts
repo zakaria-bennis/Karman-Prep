@@ -65,6 +65,9 @@ export function buildProgressGlance(
 ): ProgressGlance {
   const bySkill = new Map<string, PracticeAnswer[]>();
   for (const a of answers) {
+    // only the answers that move levels on the student's own portal: no full test, diagnostic or
+    // time trial (data audit review, 2026-12-04)
+    if (a.levels === false) continue;
     const key = a.subSkillId ?? a.skillId;
     const list = bySkill.get(key) ?? [];
     list.push(a);
@@ -73,7 +76,12 @@ export function buildProgressGlance(
   const levelOf = (skillId: string): SkillLevel =>
     Math.max(
       levelFromHistory(
-        (bySkill.get(skillId) ?? []).map((a) => ({ correct: a.correct, at: a.at })),
+        (bySkill.get(skillId) ?? []).map((a) => ({
+          correct: a.correct,
+          at: a.at,
+          // a hinted answer never counts toward a run, as on the student's portal
+          usedHint: !!a.hint,
+        })),
         now
       ).level,
       stored.get(skillId) ?? 0

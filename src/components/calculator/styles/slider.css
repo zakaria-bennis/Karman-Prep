@@ -361,7 +361,7 @@
   box-sizing: border-box;
   width: 26px;
   height: 26px;
-  border: 1px solid color-mix(in srgb, var(--kc-text) 20%, transparent);
+  border: 1px solid var(--kc-slider-button-edge);
   border-radius: var(--kc-slider-button-radius);
   color: var(--kc-text-secondary);
   cursor: pointer;

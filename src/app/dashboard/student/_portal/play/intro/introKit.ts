@@ -1,33 +1,7 @@
 "use client";
-// What the last-question transitions share (Intro.tsx): the glass's crack, the quiz drawn onto a
+// What the last-question transitions share (Intro.tsx): the quiz drawn onto a
 // canvas for three.js to carry, the quiz taken off the screen once it is drawn, specks of light, and
 // a full-screen three.js stage in screen pixels.
-/** A few bright high notes at once, like glass giving way. */
-export function crack() {
-  try {
-    const Ctx =
-      window.AudioContext ??
-      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    const ctx = new Ctx();
-    const now = ctx.currentTime;
-    for (let i = 0; i < 7; i++) {
-      const osc = ctx.createOscillator();
-      const amp = ctx.createGain();
-      osc.type = "triangle";
-      osc.frequency.value = 2200 + Math.random() * 3200;
-      const at = now + i * 0.018 + Math.random() * 0.02;
-      amp.gain.setValueAtTime(0.0001, now);
-      amp.gain.setValueAtTime(0.05, at);
-      amp.gain.exponentialRampToValueAtTime(0.0001, at + 0.25 + Math.random() * 0.2);
-      osc.connect(amp).connect(ctx.destination);
-      osc.start(now);
-      osc.stop(at + 0.5);
-    }
-  } catch {
-    /* no sound where the browser has none */
-  }
-}
-
 /** The quiz screen (the player's `[data-quiz-shell]`) is a picture on the transition's canvas now:
  *  its glass is hidden and it takes no presses. Its landscape (QuizWorld, when it has one) stays in
  *  view behind the transition, so the world never blinks while the ending's own one is drawn. */

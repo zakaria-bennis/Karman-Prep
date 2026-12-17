@@ -41,6 +41,29 @@
   background: rgb(22 30 48 / 0.6);
 }
 
+/* pressed, the glass takes a step of the label color (a press that shows without movement, so under reduced
+   motion too): it darkens in light mode, and lightens in dark mode, where the label is cream */
+.back:active {
+  background: color-mix(in srgb, currentColor 14%, rgb(255 255 255 / 0.5));
+}
+
+:global([data-kp-mode="dark"]) .back:focus-visible {
+  outline-color: var(--focus-ink, var(--ink, #f6f1e8));
+}
+
+:global(html[data-kp-mode="dark"]) .back:active {
+  background: color-mix(in srgb, currentColor 14%, rgb(22 30 48 / 0.6));
+}
+
+/* the keyboard ring: the same color chain as Start beside it (kit.module.css, where --kit-ink is
+   var(--ink, ...)), and not the site's gold one */
+.back:focus-visible {
+  outline: var(--ring-w) solid var(--focus-ink, var(--ink, #1d1a17));
+  outline-offset: var(--ring-gap);
+  --tw-ring-offset-shadow: 0 0 #0000;
+  --tw-ring-shadow: 0 0 #0000;
+}
+
 .card {
   position: relative;
   z-index: 1;
@@ -94,26 +117,8 @@
   line-height: 1.45;
 }
 
-.go {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+/* Start is the portal's normal main button (kit.go); here only where it sits */
+.start {
   width: 100%;
-  min-height: 56px;
   margin-top: 10px;
-  border: 0;
-  border-radius: 28px;
-  background:
-    linear-gradient(to bottom, rgb(255 255 255 / 0.22), rgb(255 255 255 / 0) 55%), #2fd27a;
-  color: #06331b;
-  font: 750 18px/1 var(--font-hanken, system-ui);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.45),
-    0 14px 30px -12px #2fd27a;
-  cursor: pointer;
-  transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.45, 1);
-}
-
-.go:active {
-  transform: scale(0.97);
 }

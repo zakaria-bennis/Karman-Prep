@@ -13,6 +13,7 @@ import { examGlance, missedSkills, startPlan, type PlanItem } from "./brief";
 import { dayIn } from "./paged";
 import { buildBrief, noteDue, trackFor, type BriefAnswer } from "./rules";
 import type { ExamResult } from "@/lib/exams/result";
+import { scoredResult } from "@/lib/exams/scored-result";
 import type { HomeworkRow, StudentView, Track } from "./types";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
@@ -274,13 +275,7 @@ export async function loadStudentView(
     testDate: person.sat_test_date,
     student: { ...student, sittings },
     skills: summary.data.skills,
-    exam:
-      exams[0]?.result && exams[0].result.reading && exams[0].result.math
-        ? examGlance(
-            { at: exams[0].completed_at, result: exams[0].result },
-            exams[1]?.result ?? null
-          )
-        : null,
+    exam: glanceOf(exams),
     missed: missedSkills(answers, last ? dayIndex(last.start) : student.days - 14),
     plan: startPlan(saved[0]?.items ?? null, brief.focus),
     autoHomework: !!prefs[0]?.auto_homework,
@@ -301,4 +296,19 @@ export async function loadStudentView(
             .map((p) => ({ id: p.id, end: p.end }))
         : [],
   };
+}
+
+/** The latest scored exam's glance, and the change on the scored one before it: a result missing a
+ *  section reads as not yet scored (and is told once, scored-result.ts) instead of failing the
+ *  tutor's page. */
+export function glanceOf(exams: readonly { completed_at: string; result: ExamResult | null }[]) {
+  const scored = exams.flatMap((x) => {
+    const result = scoredResult(x.result, {
+      form: x.result?.form ?? null,
+      at: x.completed_at,
+      where: "tutor",
+    });
+    return result ? [{ at: x.completed_at, result }] : [];
+  });
+  return scored[0] ? examGlance(scored[0], scored[1]?.result ?? null) : null;
 }

@@ -7,10 +7,11 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 const row = vi.hoisted(() => ({
   value: { id: "u-1", first_name: "Ada" } as Record<string, unknown> | null,
+  impersonating: false,
 }));
 vi.mock("./account", () => ({
   accountRow: async () => row.value,
-  signedInStudent: async () => ({ clerkId: "user_a", isImpersonating: false }),
+  signedInStudent: async () => ({ clerkId: "user_a", isImpersonating: row.impersonating }),
 }));
 const plan = vi.hoisted(() => ({ read: vi.fn() }));
 vi.mock("@/lib/plans", () => ({ getPlan: plan.read }));
@@ -38,13 +39,26 @@ vi.mock("@/lib/supabase/server", () => {
   return { createAdminClient: () => ({ from: query }) };
 });
 
-const { studentContextFor } = await import("./context");
+const { loadStudentContext, studentContextFor } = await import("./context");
 const { studentPlan } = await import("./plan-gate");
 
 beforeEach(() => {
   hold.reset();
   plan.read.mockReset();
   row.value = { id: "u-1", first_name: "Ada" };
+  row.impersonating = false;
+});
+
+it("tells the page whether an admin is viewing as the student (nothing may be written then)", async () => {
+  plan.read.mockResolvedValue({ planId: "free", entitlements: studentPlan("free").entitlements });
+  hold.gate.open();
+  const own = vi.fn();
+  await loadStudentContext(own);
+  expect(own).toHaveBeenCalledWith("user_a", false);
+  row.impersonating = true;
+  const viewing = vi.fn();
+  await loadStudentContext(viewing);
+  expect(viewing).toHaveBeenCalledWith("user_a", true);
 });
 
 it("gives the account id and plan before the teachers and homework are counted", async () => {

@@ -2,8 +2,9 @@
 
 Input: a JSON list of rows {exam, part, module, q, skill, domain, diff}, where module is RW1, RW2,
 M1 or M2 and diff is Karman's 1-7 rating. Output: the blueprint JSON that
-src/lib/sat-engine/blueprint.ts reads (domain counts per module, skill shares, difficulty mix for
-Module 1 and for the easier and harder Module 2s).
+src/lib/sat-engine/blueprint.ts reads (skill shares, difficulty mix for Module 1 and for the easier
+and harder Module 2s). The order and count of question types per module are measured separately and
+kept in src/lib/sat-engine/module-blueprint.ts.
 
 A Module 2 counts as the harder one when its mean rating is more than 0.3 above its own Module 1;
 otherwise the easier one. When fewer than three easier Module 2s are seen, the easier mix is
@@ -18,10 +19,6 @@ import sys
 
 SECTIONS = {"reading": ("RW1", "RW2"), "math": ("M1", "M2")}
 FULL = {"reading": (26, 29), "math": (21, 23)}
-DOMAIN_ORDER = {
-    "reading": ["craft_structure", "info_ideas", "conventions", "expression_ideas"],
-    "math": ["algebra", "advanced_math", "data_analysis", "geometry"],
-}
 
 
 def hist(rows):
@@ -69,12 +66,6 @@ def main(src, dst):
                 gap = mean_of(hist(second)) - mean_of(hist(rs))
                 (harder if gap > 0.3 else easier).append(second)
 
-        def per_module(groups):
-            counts = collections.Counter()
-            for g in groups:
-                counts.update(r["domain"] for r in g)
-            return {d: round(counts[d] / max(1, len(groups)), 2) for d in DOMAIN_ORDER[section]}
-
         skills = collections.Counter()
         domain_of = {}
         for g in first + harder + easier:
@@ -97,12 +88,6 @@ def main(src, dst):
         out["sections"][section] = {
             "exams": sorted(exams),
             "modules_seen": {"module1": len(first), "harder": len(harder), "easier": len(easier)},
-            "domain_order": DOMAIN_ORDER[section],
-            "domain_counts": {
-                "module1": per_module(first),
-                "harder": per_module(harder),
-                "easier": per_module(easier) if len(easier) >= 3 else per_module(first),
-            },
             "skill_share": share,
             "difficulty_mix": {"module1": h1, "harder": hh, "easier": he},
             "easier_mix_derived": derived,

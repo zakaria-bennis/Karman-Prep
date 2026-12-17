@@ -24,6 +24,9 @@ export const FREEZES = [
   { windowMs: 60 * 60_000, answers: 300 },
 ] as const;
 
+/** Runs graded a whole section at a time (grading "end"): their answers arrive in one piece. */
+export const SECTION_GRADED = ["time-trial", "diagnostic"] as const;
+
 export class PaceError extends Error {
   constructor() {
     super("Too fast to be reading");
@@ -46,8 +49,11 @@ export async function assertAnswerPace(studentId: string, now = Date.now()): Pro
     steps.map((step) =>
       db()
         .from("quiz_run_responses")
-        .select("id, quiz_runs!inner(student_id)", { count: "exact", head: true })
+        .select("id, quiz_runs!inner(student_id, kind)", { count: "exact", head: true })
         .eq("quiz_runs.student_id", studentId)
+        // a timed section's answers are saved together when it ends: a 27-question time trial
+        // finished a moment ago is not 27 answers in a minute (reliability sweep, 2026-12-09)
+        .not("quiz_runs.kind", "in", `(${SECTION_GRADED.join(",")})`)
         .gte("answered_at", new Date(now - step.windowMs).toISOString())
     )
   );

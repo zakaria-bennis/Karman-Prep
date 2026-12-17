@@ -202,7 +202,7 @@ const CASES: { name: string; expressions: object[]; marker: string; text: string
       },
     ],
     marker: ".kc-cell-warning:not(.kc-header-warning)",
-    text: "A table cell must be a simple expression.",
+    text: "Can't read this cell. Check for a typo.",
   },
   {
     name: "a point header",

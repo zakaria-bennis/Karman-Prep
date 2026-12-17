@@ -7,7 +7,12 @@
  *
  * Who may act: the signed-in student whose renewing plan it is. An admin previewing a student can
  * read but not change anything (own-student.ts). Only the student's own `subscriptions` row is ever
- * touched, found by their Clerk id, never by an id sent from the page.
+ * touched, found by their Clerk id, never by an id sent from the page, and only a Practice or Pro
+ * one (RENEWING_PLAN_IDS): a plan bought once (Cohort, Private) or given by a school has no row and
+ * so no cancel, no card and nothing to change here. Nothing here charges a card.
+ *
+ * Twice in a row: cancelling a plan already set to end, or keeping one that renews, changes nothing
+ * and says the same; the page also waits for each answer before another tap counts.
  *
  * Changing the card: the card is typed into Stripe's own frame (a SetupIntent and the Payment
  * Element), so card numbers never touch this site; the server then checks the SetupIntent with
@@ -30,6 +35,7 @@ import {
   type BillingCard,
   type BillingReceipt,
   type BillingView,
+  RENEWING_PLAN_IDS,
 } from "./billing-model";
 
 const COLUMNS =
@@ -57,6 +63,7 @@ async function planRow(clerkId: string): Promise<Row | null> {
     .from("subscriptions")
     .select(COLUMNS)
     .eq("user_id", clerkId)
+    .in("plan_id", [...RENEWING_PLAN_IDS])
     .order("created_at", { ascending: false })
     .limit(20);
   if (error) throw error;
@@ -133,17 +140,21 @@ export async function actionBillingDetails(
     if (!row) return { ok: true, view: null };
     if (isDev(row.stripe_subscription_id) || isDev(row.stripe_customer_id))
       return { ok: true, view: billingView(row, { card: null, receipts: [] }) };
+    // Stripe not answering leaves the plan readable: the page says the rest didn't load
+    let trouble = false;
     const [card, receipts] = await Promise.all([
       cardOnFile(row).catch((e) => {
         console.error("[billing] card read failed:", e instanceof Error ? e.message : e);
+        trouble = true;
         return null;
       }),
       receiptsOf(row).catch((e) => {
         console.error("[billing] receipts read failed:", e instanceof Error ? e.message : e);
+        trouble = true;
         return [];
       }),
     ]);
-    return { ok: true, view: billingView(row, { card, receipts }) };
+    return { ok: true, view: billingView(row, { card, receipts, trouble }) };
   } catch (e) {
     console.error("[billing] read failed:", e instanceof Error ? e.message : e);
     return { ok: false, error: "Your billing didn't load. Try again in a moment." };
@@ -316,6 +327,7 @@ export async function actionCardSaved(
       intent.status !== "succeeded" ||
       customer !== row.stripe_customer_id ||
       intent.metadata?.userId !== row.user_id ||
+      intent.metadata?.subscription !== row.stripe_subscription_id ||
       !pm
     )
       return { ok: false, error: "That card wasn't saved. Try again." };

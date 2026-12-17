@@ -6,6 +6,7 @@ const db = vi.hoisted(() => ({
   reviews: [] as Array<{ question_id: string; skill_id: string; verdict: string }>,
   generated: [] as string[],
   failReviews: false,
+  failView: false,
 }));
 
 vi.mock("server-only", () => ({}));
@@ -29,7 +30,11 @@ vi.mock("./db", () => {
       return Promise.resolve({ data: [], error: null });
     };
     chain.then = (ok: (v: unknown) => unknown) =>
-      Promise.resolve({ data: [], error: null }).then(ok);
+      Promise.resolve(
+        table === "skill72_origin_counts" && db.failView
+          ? { data: null, error: { message: "canceling statement due to statement timeout" } }
+          : { data: [], error: null }
+      ).then(ok);
     return chain;
   };
   return {
@@ -41,7 +46,7 @@ vi.mock("./db", () => {
   };
 });
 
-import { loadSkillCounts, nextToReview } from "./bank";
+import { loadBankCounts, loadSkillCounts, nextToReview } from "./bank";
 
 const SKILL = "m-solving-quadratics";
 const id = (i: number) => `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`;
@@ -70,5 +75,23 @@ describe("loadSkillCounts", () => {
     const s = (await loadSkillCounts()).find((c) => c.id === SKILL)!;
     expect(s.reviewed).toBe(1490);
     expect(s.approved).toBe(745);
+  });
+});
+
+describe("the Bank page when the generated counts do not load", () => {
+  it("still shows, with the generated counts marked unread, never zeros passed off as counts", async () => {
+    db.failView = true;
+    // past the five minutes an earlier read keeps the counts
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.now() + 10 * 60_000);
+    try {
+      const { counts, generatedRead } = await loadBankCounts();
+      expect(generatedRead).toBe(false);
+      expect(counts.length).toBeGreaterThan(0);
+      await expect(loadSkillCounts()).rejects.toThrow("did not load");
+    } finally {
+      db.failView = false;
+      vi.useRealTimers();
+    }
   });
 });

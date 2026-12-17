@@ -47,6 +47,9 @@ export type EndView = {
   wallet: number;
   /** The challenge multiplier the coins were multiplied by (1 when none). */
   multiplier: number;
+  /** The run's coins are kept unpaid (its multiplier could not be read): no coins fly, the counter
+   *  stays (play/server/unpaid-coins.ts banks them later). */
+  unpaid?: boolean;
 
   /** Skill set: the skill's level before and after (the level-up plays when to > from). */
   level?: { skill: string; from: Level; to: Level };

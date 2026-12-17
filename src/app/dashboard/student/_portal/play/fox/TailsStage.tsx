@@ -11,8 +11,8 @@
 // The change: from asleep he wakes first: his eyes open, his head lifts, he blinks twice, an ear
 // flicks, and he springs up out of his curl to sit, kicking up a puff of light. Then light gathers
 // in toward the root of his tails while he crouches; the tails he has swing to their new places and
-// the new ones sweep out one after another, each with a rush of air, its tip catching fire as it
-// lands. When the last is out it is complete: a burst of light, a hop, and he settles into his sway.
+// the new ones sweep out one after another, each tip catching fire as it lands. When the last is
+// out it is complete: a burst of light, a hop, and he settles into his sway.
 import gsap from "gsap";
 import { useEffect, useId, useLayoutEffect, useRef } from "react";
 import { prefersStill } from "@/lib/painting/motion";
@@ -35,7 +35,6 @@ import {
 import { blink, live } from "./foxLife";
 import { lightFox, type FoxState } from "./foxLight";
 import { FOXFIRE, GOLD, ICE, WARM, WHITE, stageFx, type Fx, type Light } from "./stageFx";
-import { gather, swish } from "./stageSound";
 import t from "./tailsStage.module.css";
 
 function stateOf(level: number): FoxState {
@@ -288,7 +287,6 @@ export function TailsStage({
     }
 
     const GATHER = from === 0 ? 0.55 : 0.75;
-    line.add(() => gather(GATHER + 0.1), start);
     // light drawn in toward the root of the tails while he crouches
     const pull = { k: 0 };
     line
@@ -354,7 +352,6 @@ export function TailsStage({
       const at = out + 0.05 + (i - before) * gap;
       const end = LAYOUT[to][i];
       line
-        .add(() => swish(i - before), at)
         .fromTo(
           s.tails[i],
           { a: end.a * 0.15, s: 0.2, o: 0 },

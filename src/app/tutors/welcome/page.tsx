@@ -11,11 +11,13 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { Card, Panel, PortalShell, SectionHeader } from "@/components/portal";
+import { ROUTES } from "@/components/site/routes";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { ensureUserRow } from "@/lib/auth/ensure-user";
 import { TUTOR_PLAN_REFUSED, tutorPlanRefused } from "@/lib/tutor-affiliate/buyer";
 import { affiliateDeps } from "@/lib/tutor-affiliate/server";
 import { activateAffiliateTutor } from "@/lib/tutor-affiliate/service";
+import { SITE } from "@/lib/marketing/site-copy";
 
 export const metadata: Metadata = { title: "Welcome — Karman tutor plan" };
 export const dynamic = "force-dynamic";
@@ -65,9 +67,21 @@ export default async function TutorWelcomePage({
         <Card>
           {!refused && <SectionHeader title="Almost there" />}
           <p className="kp-meta">{text}</p>
-          {waiting && (
+          {/* every state has a way on: check again, the account's own portal, or sign in */}
+          {waiting ? (
             <Link className="kp-link" href="/tutors/welcome">
               Check again
+            </Link>
+          ) : refused ? (
+            <Link className="kp-link" href={ROUTES.portal}>
+              {SITE["portal link"]}
+            </Link>
+          ) : (
+            <Link
+              className="kp-link"
+              href={`${ROUTES.signIn}?redirect_url=${encodeURIComponent("/tutors/welcome")}`}
+            >
+              {SITE["sign in link"]}
             </Link>
           )}
         </Card>

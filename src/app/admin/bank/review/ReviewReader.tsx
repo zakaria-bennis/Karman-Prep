@@ -12,7 +12,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
 import { useStill } from "@/lib/painting/useStill";
-import { buzz, ping, rustle, tick } from "@/app/dashboard/student/_portal/sound";
+import { buzz } from "@/app/dashboard/student/_portal/buzz";
 import { POP, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 import { Empty, Meter, Panel } from "@/components/portal-kit/kit";
@@ -29,6 +29,9 @@ const WORD: Record<Verdict, string> = {
   needs_fixing: "Needs fixing",
   rejected: "Rejected",
 };
+
+/** The quiz's finish has nothing to do here: the decision card carries the reader on. */
+const finish = () => {};
 
 const same = (a: string, b: string) =>
   a.trim().toLowerCase().replace(/\s+/g, "") === b.trim().toLowerCase().replace(/\s+/g, "");
@@ -111,8 +114,6 @@ export default function ReviewReader({
           buzz(20);
           return;
         }
-        if (verdict === "approved") ping();
-        else rustle();
         const done = { ...decided, [id]: verdict };
         setDecided(done);
         setLast(id);
@@ -128,7 +129,6 @@ export default function ReviewReader({
     start(async () => {
       const r = await undoDecision({ questionId: id });
       if (!r.ok) return setError(r.error);
-      tick();
       setDecided((d) => {
         const n = { ...d };
         delete n[id];
@@ -188,6 +188,56 @@ export default function ReviewReader({
   const green = useTransform(x, [0, 140], [0, 1]);
   const red = useTransform(x, [-140, 0], [1, 0]);
 
+  /* The quiz screen is drawn once per question, not on every key typed in the note or every change of
+     the decision card beside it (launch checklist, "Unnecessary React re-renders removed", 2026-12-10;
+     reviewRenders.test.tsx). Everything it is given is therefore kept the same between draws. */
+  const generated = useMemo(
+    () => Object.fromEntries(questions.map((qq) => [qq.id, true as const])),
+    [questions]
+  );
+  const navigate = useCallback(
+    (i: number) => setIndex(Math.max(0, Math.min(items.length - 1, i))),
+    [items.length]
+  );
+  const submit = useCallback(
+    (id: string, answer: string) => {
+      const it = items.find((i) => i.question.id === id);
+      if (!it) return;
+      setReviews((r) => ({
+        ...r,
+        [id]: {
+          ...it.review,
+          studentAnswer: answer,
+          isCorrect: same(answer, it.review.correct_answer ?? ""),
+        },
+      }));
+    },
+    [items]
+  );
+  const exit = useCallback(() => router.push("/admin/bank/review"), [router]);
+  const quiz = useMemo(
+    () =>
+      items.length === 0 ? null : (
+        <QuizShell
+          mode={mode}
+          questions={questions}
+          total={questions.length}
+          attemptKey={`admin-review-${skill.id}-${level ?? "all"}-${items[0].question.id}`}
+          index={index}
+          section={skill.section === "Math" ? "Math" : "Reading and Writing"}
+          topic={skill.name}
+          reviews={reviews}
+          hasCalculator={skill.section === "Math"}
+          generated={generated}
+          onNavigate={navigate}
+          onSubmit={submit}
+          onExit={exit}
+          onFinish={finish}
+        />
+      ),
+    [mode, questions, skill, level, items, index, reviews, generated, navigate, submit, exit]
+  );
+
   const levelHref = (l: number | null) =>
     `/admin/bank/review?skill=${skill.id}${l ? `&level=${l}` : ""}`;
 
@@ -214,33 +264,7 @@ export default function ReviewReader({
 
   return (
     <>
-      <QuizShell
-        mode={mode}
-        questions={questions}
-        total={questions.length}
-        attemptKey={`admin-review-${skill.id}-${level ?? "all"}-${items[0].question.id}`}
-        index={index}
-        section={skill.section === "Math" ? "Math" : "Reading and Writing"}
-        topic={skill.name}
-        reviews={reviews}
-        hasCalculator={skill.section === "Math"}
-        generated={Object.fromEntries(questions.map((qq) => [qq.id, true as const]))}
-        onNavigate={(i) => setIndex(Math.max(0, Math.min(items.length - 1, i)))}
-        onSubmit={(id, answer) => {
-          const it = items.find((i) => i.question.id === id);
-          if (!it) return;
-          setReviews((r) => ({
-            ...r,
-            [id]: {
-              ...it.review,
-              studentAnswer: answer,
-              isCorrect: same(answer, it.review.correct_answer ?? ""),
-            },
-          }));
-        }}
-        onExit={() => router.push("/admin/bank/review")}
-        onFinish={() => {}}
-      />
+      {quiz}
       <AnimatePresence mode="wait">
         <motion.aside
           key={allDone ? "done" : q?.question.id}

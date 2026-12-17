@@ -10,14 +10,13 @@
 /* the night cards: a lifted shade of the night mist, so a card reads as part of the sky */
 .ks {
   --card-night: rgb(29, 32, 58);
-  --cream-night: #e8e1d4;
+  /* --cream-night: plan-cards.css (components/site/deal) */
 }
 /* day: the cards and chips are a warm paper, not a white that glares off the cream mist */
+/* the day's --cream and --on-solid: plan-cards.css (components/site/deal) */
 .ks.lit:not([data-mode="dark"]) {
-  --cream: #fcf5ea;
   --paper: #fcf5ea;
   --card: #fcf5ea;
-  --on-solid: #fcf5ea;
   --on-mari: #fcf5ea;
 }
 .ks.lit:not([data-mode="dark"]) .sc {
@@ -31,9 +30,8 @@
   fill: #f1eadf;
 }
 /* night: cream words, cream buttons and cream marks all take the softer cream */
+/* the night's --cream and --on-solid: plan-cards.css (components/site/deal) */
 .ks.lit[data-mode="dark"] {
-  --cream: var(--cream-night);
-  --on-solid: var(--cream-night);
   --on-mari: var(--cream-night);
 }
 .ks[data-mode="dark"]:not(.lit) {
@@ -180,12 +178,6 @@
     font-size: 15px;
     line-height: 1.4;
   }
-  .ks.lit .pg-sect h2 {
-    font-size: 30px;
-  }
-  .ks.lit .pg-hero h1 {
-    font-size: 36px;
-  }
   .ks.lit .pg-gain .num {
     font-size: 88px;
   }
@@ -326,7 +318,6 @@
       .au-proof li,
       .rs-study p,
       .gq-note,
-      .pz-promise,
       .hero .proof,
       .ft .col a
     ) {
@@ -355,12 +346,6 @@
 /* and the opening's words take the heading's cream, not the dimmer body ink */
 .ks.lit[data-mode="dark"] .pg-hero .pg-say .lede {
   color: rgb(232 225 212);
-}
-/* the gold "Save" ribbon on Pricing: cream words read 1.3 to 1.7:1 on its gold, so they take a dark ink (not
-   --on-mari, which is cream on the lit site; measured 2026-12-02) */
-.ks .pz .pl-rib span {
-  color: #17130b;
-  text-shadow: 0 1px 0 rgb(255 255 255 / 0.3);
 }
 /* links alone in a legal table's cell get a full press area without moving the table (WCAG 2.5.8) */
 .ks .legal td > a:only-child {

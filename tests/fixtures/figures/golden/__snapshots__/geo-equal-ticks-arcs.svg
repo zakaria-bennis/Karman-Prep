@@ -13,7 +13,7 @@
 </path>
 <path d="M208.87 132.03 L348.05 234.5" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" data-part="TR">
 </path>
-<path d="M259.77 234.5 L353.52 40.75" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" data-part="VS">
+<path d="M257.58 234.5 L353.52 40.75" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" data-part="VS">
 </path>
 <path d="M129.76 186.56 L125.59 179.97" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" data-part="TU">
 </path>
@@ -25,9 +25,9 @@
 </path>
 <text x="200" y="292" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit">Note: Figure not drawn to scale.</text>
 <text x="36.41" y="244.12" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="U">U</text>
-<text x="362.01" y="36.87" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="S">S</text>
+<text x="362.03" y="36.93" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="S">S</text>
 <text x="358.25" y="243.47" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="R">R</text>
 <text x="209.42" y="122.28" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="T">T</text>
-<text x="252.65" y="254.83" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="V">V</text>
+<text x="250.42" y="254.59" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="V">V</text>
 <text x="208.05" y="160.46" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="aT">x°</text>
 </svg>

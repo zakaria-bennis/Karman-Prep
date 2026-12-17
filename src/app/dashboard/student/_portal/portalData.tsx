@@ -5,6 +5,8 @@
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import type { PortalData } from "@/lib/portal/data";
 import { SKILLS, buildSkills, type Domain, type Section } from "./skills72";
+import { centralDay } from "@/lib/dates/test-day";
+import { dayStart } from "@/lib/dates/calendar-days";
 import { STUDENTS, type Student, type StudentKey } from "./progressData";
 import { STREAK } from "./rewardsData";
 
@@ -36,6 +38,13 @@ export function useStudent(key: StudentKey): Student {
   return data?.student ?? STUDENTS[key];
 }
 
+/** Today, from midnight: the signed-in student's day as the server read it for this request (Central),
+ *  or today in Central on the design page. */
+export function useToday(): Date {
+  const day = useContext(Ctx)?.student?.today ?? centralDay();
+  return useMemo(() => dayStart(day), [day]);
+}
+
 /** Days in a row with the challenge question answered. */
 export function useStreak(): number {
   return useContext(Ctx)?.streak ?? STREAK;
@@ -46,9 +55,18 @@ export function useBestStreak(): number {
   return useContext(Ctx)?.bestStreak ?? 14;
 }
 
-/** For an admin only: a skill's live practice questions, original and generated (null for students). */
+/** For an admin only: a skill's live practice questions, original and generated (null for students,
+ *  and when the counts could not be read, so the usual single count shows instead). */
 export function useOriginCount(skill: string): { original: number; generated: number } | null {
-  const admin = useContext(Ctx)?.generatedAdmin;
-  if (!admin) return null;
+  return originCountOf(useContext(Ctx)?.generatedAdmin, skill);
+}
+
+/** useOriginCount's answer from the portal's admin view. A skill missing from counts that were read
+ *  has none; counts that were not read give null, never zeros. */
+export function originCountOf(
+  admin: PortalData["generatedAdmin"],
+  skill: string
+): { original: number; generated: number } | null {
+  if (!admin?.counts) return null;
   return admin.counts[skill] ?? { original: 0, generated: 0 };
 }

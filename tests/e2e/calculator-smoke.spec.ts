@@ -30,7 +30,10 @@ async function openPractice(page: Page) {
   );
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/dashboard/student?page=library");
-  await page.getByRole("button", { name: /^Math/ }).first().click();
+  // The Library's buttons are drawn by the server before React takes them over, and a tap in that
+  // gap is lost: the page stays on the Library (run 48227086722). The hero marks itself ready from
+  // its own mount effect, with or without WebGL, so a tap after that always reaches React.
+  await page.locator("[data-ready]").getByRole("button", { name: /^Math/ }).first().click();
   await page.getByRole("button", { name: "Practice", exact: true }).click();
   await page
     .getByRole("button", { name: /^Endless/ })

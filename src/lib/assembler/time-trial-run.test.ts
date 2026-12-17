@@ -5,11 +5,16 @@ import type { RunRecord, RunResponse } from "./run-types";
 
 const m = vi.hoisted(() => ({
   findOpenRun: vi.fn(),
+  abandonOpenRun: vi.fn(),
   latestFinishedRun: vi.fn(),
   answeredInRuns: vi.fn(),
   insertRun: vi.fn(),
   loadResponses: vi.fn(),
   updateRun: vi.fn(),
+  getOwnedRun: vi.fn(),
+  // the guarded write: applies the change to the result as the row holds it
+  stored: null as null | Record<string, unknown>,
+  changeRunResult: vi.fn(),
   loadAdmittedBank: vi.fn(),
   loadQuizAccess: vi.fn(),
   skillAnswers: vi.fn(),
@@ -20,14 +25,17 @@ const m = vi.hoisted(() => ({
 }));
 
 vi.mock("./run-store", () => ({
+  abandonOpenRun: m.abandonOpenRun,
   findOpenRun: m.findOpenRun,
   latestFinishedRun: m.latestFinishedRun,
   answeredInRuns: m.answeredInRuns,
   insertRun: m.insertRun,
   loadResponses: m.loadResponses,
   updateRun: m.updateRun,
+  getOwnedRun: m.getOwnedRun,
 }));
 vi.mock("@/lib/play/server/pool72", () => ({ pool72: m.loadAdmittedBank }));
+vi.mock("@/lib/play/server/run-result", () => ({ changeRunResult: m.changeRunResult }));
 vi.mock("./plan-gate", async () => {
   class PlanLimitError extends Error {}
   return { PlanLimitError, loadQuizAccess: m.loadQuizAccess };
@@ -71,7 +79,14 @@ vi.mock("@/lib/supabase/server", () => ({
 
 import { CATALOG_SKILLS } from "@/data/curriculum/skill-catalog";
 import { PlanLimitError } from "./plan-gate";
-import { finishTimeTrial, loadTrialStatus, startTimeTrial, trialRoundOf } from "./time-trial-run";
+import {
+  TRIAL_GRACE_MS,
+  finishTimeTrial,
+  loadTrialStatus,
+  startTimeTrial,
+  trialRoundOf,
+  trialTimeIsUp,
+} from "./time-trial-run";
 
 function readingBank(): { items: BankItem[]; snapshots: Map<string, unknown> } {
   const items: BankItem[] = [];
@@ -134,6 +149,14 @@ const answer = (questionId: string, isCorrect: boolean, studentAnswer = "A"): Ru
 
 beforeEach(() => {
   vi.clearAllMocks();
+  m.stored = { right: 8, total: 10, sections: [], skills: [], tokens: 0 };
+  m.changeRunResult.mockImplementation(
+    async (_id: string, _who: string, change: (r: unknown) => Record<string, unknown> | null) => {
+      const next = change(m.stored);
+      if (next) m.stored = next;
+      return next;
+    }
+  );
   m.inserts.length = 0;
   m.updates.length = 0;
   m.assigned = [];
@@ -192,11 +215,63 @@ describe("startTimeTrial", () => {
     expect(input.form.sections[0].seconds).toBe(2208);
   });
 
-  it("resumes an open round instead of starting another", async () => {
-    m.findOpenRun.mockResolvedValue(run());
+  it("resumes an open round while its time lasts, with the time that is left", async () => {
+    // started ten minutes ago, 853 s allowed: 253 s left, and the same round comes back
+    m.findOpenRun.mockResolvedValue(
+      run({ startedAt: new Date(Date.now() - 600_000).toISOString() })
+    );
     const view = await startTimeTrial("student-1", "reading");
     expect(m.insertRun).not.toHaveBeenCalled();
+    expect(m.abandonOpenRun).not.toHaveBeenCalled();
     expect(view.id).toBe(run().id);
+  });
+
+  it("sets aside a round left open past its limit with nothing submitted, and starts a new one", async () => {
+    // started Monday, Exit pressed (which does not submit), Start pressed again on Tuesday
+    const stale = run({ startedAt: new Date(Date.now() - 86_400_000).toISOString() });
+    m.findOpenRun.mockResolvedValue(stale);
+    const view = await startTimeTrial("student-1", "reading");
+    expect(m.abandonOpenRun).toHaveBeenCalledExactlyOnceWith(stale);
+    expect(m.insertRun).toHaveBeenCalledOnce();
+    expect(view.id).toBe("22222222-2222-4222-8222-222222222222");
+    // not scored, not counted: nothing finished, so the next round's pace comes from the last
+    // round that really finished (none here: round one)
+    expect(m.changeRunResult).not.toHaveBeenCalled();
+    expect(m.inserts.filter((i) => i.table === "time_trial_runs")).toHaveLength(0);
+    expect(m.insertRun.mock.calls[0][0].form.trial).toMatchObject({ round: 1, multiplier: 1.25 });
+  });
+
+  it("draws the next round from questions not in the round just set aside", async () => {
+    // three of each domain's twelve were in the abandoned round; nine fresh are enough for any domain
+    const looked = readingBank()
+      .items.filter((i) => Number(i.id.split("-").pop()) < 3)
+      .map((i) => i.id);
+    const stale = run({ startedAt: new Date(Date.now() - 86_400_000).toISOString() });
+    stale.form.sections[0].questionIds = looked;
+    m.findOpenRun.mockResolvedValue(stale);
+    await startTimeTrial("student-1", "reading");
+    const next: string[] = m.insertRun.mock.calls[0][0].form.sections[0].questionIds;
+    expect(next).toHaveLength(27);
+    expect(next.filter((id) => looked.includes(id))).toEqual([]);
+  });
+
+  it("a section pool too small to avoid the round just set aside still fills the module", async () => {
+    // every question in the pool was in the abandoned round
+    const looked = readingBank().items.map((i) => i.id);
+    const stale = run({ startedAt: new Date(Date.now() - 86_400_000).toISOString() });
+    stale.form.sections[0].questionIds = looked;
+    m.findOpenRun.mockResolvedValue(stale);
+    await startTimeTrial("student-1", "reading");
+    expect(m.insertRun.mock.calls[0][0].form.sections[0].questionIds).toHaveLength(27);
+  });
+
+  it("leaves a round past its limit with answers saved to finish as usual", async () => {
+    const late = run({ startedAt: new Date(Date.now() - 86_400_000).toISOString() });
+    m.findOpenRun.mockResolvedValue(late);
+    m.loadResponses.mockResolvedValue([answer("q1", true)]);
+    const view = await startTimeTrial("student-1", "reading");
+    expect(m.abandonOpenRun).not.toHaveBeenCalled();
+    expect(view.id).toBe(late.id);
   });
 
   it("keeps the per-question pace when the Free plan has fewer questions left", async () => {
@@ -211,6 +286,20 @@ describe("startTimeTrial", () => {
     m.loadQuizAccess.mockResolvedValue({ questionsLeft: 0, maxDifficulty: 5 });
     await expect(startTimeTrial("student-1", "reading")).rejects.toBeInstanceOf(PlanLimitError);
     await expect(startTimeTrial("student-1", "science")).rejects.toThrow();
+  });
+});
+
+describe("a round's time, by the server's clock", () => {
+  const started = Date.parse("2026-11-12T08:00:00.000Z");
+  it("is up only once its limit and the grace for a late submit have passed", () => {
+    expect(trialTimeIsUp(run(), started + 853_000)).toBe(false);
+    expect(trialTimeIsUp(run(), started + 853_000 + TRIAL_GRACE_MS)).toBe(false);
+    expect(trialTimeIsUp(run(), started + 853_000 + TRIAL_GRACE_MS + 1)).toBe(true);
+  });
+  it("a round with no limit is never up", () => {
+    const untimed = run();
+    untimed.form.sections[0].seconds = null;
+    expect(trialTimeIsUp(untimed, started + 86_400_000)).toBe(false);
   });
 });
 
@@ -274,6 +363,16 @@ describe("loadTrialStatus", () => {
       ["math", 1, 1.25, false],
     ]);
   });
+  it("a round whose time is up is not offered as open: Start begins the next one", async () => {
+    m.findOpenRun.mockResolvedValue(
+      run({ startedAt: new Date(Date.now() - 86_400_000).toISOString() })
+    );
+    const status = await loadTrialStatus("student-1");
+    expect(status.map((s) => [s.start.round, s.open])).toEqual([
+      [1, false],
+      [1, false],
+    ]);
+  });
 });
 
 describe("finishTimeTrial", () => {
@@ -298,7 +397,8 @@ describe("finishTimeTrial", () => {
       elapsedSeconds: 600,
       timeUp: false,
     });
-    expect(m.updateRun).toHaveBeenCalledWith(out.id, "student-1", { result: out.result });
+    expect(m.changeRunResult).toHaveBeenCalledWith(out.id, "student-1", expect.any(Function));
+    expect(m.stored).toEqual(out.result);
     const history = m.inserts.find((i) => i.table === "time_trial_runs")!.row;
     expect(history).toMatchObject({
       section: "reading",
@@ -331,6 +431,17 @@ describe("finishTimeTrial", () => {
   it("does nothing twice", async () => {
     const once = await finishTimeTrial(finished(), [answer("q1", true)], 100);
     await finishTimeTrial(once, [answer("q1", true)], 100);
-    expect(m.updateRun).toHaveBeenCalledTimes(1);
+    expect(m.changeRunResult).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps what was saved on the run since (a guarded write), and stores the round once", async () => {
+    // another request stored the round already: nothing written over, no second history row
+    m.stored = { right: 8, total: 10, sections: [], skills: [], tokens: 0, trial: { round: 2 } };
+    m.getOwnedRun.mockImplementation(async () => ({ ...finished(), result: m.stored }));
+    const out = await finishTimeTrial(finished(), [answer("q1", true)], 100);
+    expect(m.stored).toMatchObject({ trial: { round: 2 } });
+    // the second request shows the round as the run holds it, not its own
+    expect(out.result).toEqual(m.stored);
+    expect(m.inserts.filter((i) => i.table === "time_trial_runs")).toEqual([]);
   });
 });

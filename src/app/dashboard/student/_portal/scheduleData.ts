@@ -33,7 +33,9 @@ import {
   type Length,
   type Pack,
 } from "@/lib/bookings/rules";
-import { DAY, STUDENTS, TODAY, activity } from "./progressData";
+import { DAY, STUDENTS, activity } from "./progressData";
+import { addDays, dayStart as midnightOf } from "@/lib/dates/calendar-days";
+import { centralDay } from "@/lib/dates/test-day";
 import { ledger, minSec } from "./progressStats";
 import { guessPlace, skyAt, type Place, type Sky } from "@/lib/schedule/sun";
 import { SECTIONS, SKILLS, type Domain, type Section } from "./skills72";
@@ -97,7 +99,8 @@ export interface Account {
 }
 
 export const TUTOR = "Jordan Ellis";
-export const SAT_DAY = TODAY.getTime() + 20 * DAY;
+/** The design page's SAT: 20 calendar days after `today` (midnight, as a time). */
+export const standInSat = (today: number) => addDays(new Date(today), 20).getTime();
 
 export const endOf = (s: Session) => s.start + s.minutes * MIN;
 const dayStart = (t: number) => new Date(t).setHours(0, 0, 0, 0);
@@ -221,11 +224,11 @@ export function choices(
   const left = hours(account).left + (moving ? moving.minutes / 60 : 0);
   const days: DayChoice[] = [];
   // the student's own day, from its midnight to the next
-  const startsOn = (day: number) => tutorStarts(day, dayStart(day + DAY + HOUR), minutes);
+  const startsOn = (day: number) => tutorStarts(day, addDays(new Date(day), 1).getTime(), minutes);
   const shut = (day: number) => startsOn(day).map((t) => ({ t, open: false }));
-  for (let day = dayStart(first); day <= dayStart(last); day += DAY) {
-    // a day of 23 or 25 hours (the clocks changing) still begins at midnight
-    day = dayStart(day + HOUR);
+  // stepped by calendar days, so each day begins at its midnight even across a clock change
+  for (let d = new Date(dayStart(first)); d.getTime() <= dayStart(last); d = addDays(d, 1)) {
+    const day = d.getTime();
     if (left < minutes / 60) {
       days.push({ day, times: [], slots: shut(day), why: "hours" });
       continue;
@@ -421,7 +424,10 @@ export const lengthText = (minutes: number) =>
 
 // ---- stand-in accounts ----
 
-const at = (days: number, hour: number) => TODAY.getTime() + days * DAY + hour * HOUR;
+/** A stand-in session's time as an offset from midnight of the page's today: whole days, then the
+ *  hour (0 to 24). standIn reads it back as calendar days and a clock time (`on`), so a session
+ *  keeps its hour across a daylight-saving change. */
+const at = (days: number, hour: number) => days * DAY + hour * HOUR;
 let n = 0;
 export const newId = () => `s${n++}`;
 const past = (
@@ -508,20 +514,46 @@ const HISTORY: Session[] = [
   ),
 ];
 
-/** A fresh stand-in account. `soon` puts the next session minutes from now, to see Join. */
+/** A fresh stand-in account, its sessions counted from the Central day `now` falls on. `soon` puts the next
+ *  session minutes from now, to see Join. */
 export function standIn(
   pack: Pack,
   now: number,
-  opts: { soon?: number; empty?: boolean } = {}
+  opts: { soon?: number; empty?: boolean } = {},
+  /** Midnight of the page's today: the Central day of `now`, as the design page's SAT counts from
+   *  (standInSat, useToday). */
+  today: Date = midnightOf(centralDay(now))
 ): Account {
+  const base = today;
+  const on = (offset: number) => {
+    const days = Math.floor(offset / DAY);
+    const day = addDays(base, days);
+    // the clock time on that day (on the day the clocks change too)
+    day.setMinutes((offset - days * DAY) / MIN);
+    return day.getTime();
+  };
   const upcoming: Session[] =
     pack === "private-10"
-      ? [{ id: newId(), start: at(3, 16.5), minutes: 60, focus: [WEAKEST[0]], state: "booked" }]
-      : [
-          { id: newId(), start: at(2, 16.5), minutes: 60, focus: [WEAKEST[0]], state: "booked" },
+      ? [
           {
             id: newId(),
-            start: at(6, 10),
+            start: on(at(3, 16.5)),
+            minutes: 60,
+            focus: [WEAKEST[0]],
+            state: "booked",
+          },
+        ]
+      : [
+          {
+            id: newId(),
+            start: on(at(2, 16.5)),
+            minutes: 60,
+            focus: [WEAKEST[0]],
+            state: "booked",
+          },
+          {
+            id: newId(),
+            start: on(at(6, 10)),
             minutes: 90,
             focus: [WEAKEST[1], WEAKEST[2]],
             note: "Go over exam 3",
@@ -529,14 +561,14 @@ export function standIn(
           },
         ];
   if (opts.soon !== undefined) upcoming[0] = { ...upcoming[0], start: now + opts.soon * MIN };
-  const history = HISTORY.map((s) => ({ ...s }));
+  const history = HISTORY.map((s) => ({ ...s, start: on(s.start) }));
   const account: Account = {
     pack,
     bought: hoursIn(pack),
-    boughtAt: at(-27, 12),
+    boughtAt: on(at(-27, 12)),
     bonusMinutes: 0,
     latePass: true,
-    moves: [at(-6, 12)],
+    moves: [on(at(-6, 12))],
     sessions: [...history, ...upcoming],
   };
   if (opts.empty) {

@@ -7,6 +7,7 @@ import gsap from "gsap";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { QuizWorld } from "@/components/learn/quiz-shell/QuizWorld";
+import kit from "@/components/portal-kit/kit.module.css";
 import { prefersStill } from "@/lib/painting/motion";
 import { strategyNameFor, strategyQuizFor, type StrategyQuestion } from "@/lib/lessons";
 import { skill72 } from "@/lib/skills/ids72";
@@ -87,7 +88,7 @@ export function StrategyStart({ skillId }: { skillId: string }) {
             <button
               ref={start}
               type="button"
-              className={s.go}
+              className={`${kit.go} ${s.start}`}
               data-rise
               onClick={() =>
                 play(

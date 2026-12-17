@@ -76,8 +76,23 @@ type ChangeRow = {
   pass_back_at: string | null;
 };
 
-const rows = <T>(r: { data: unknown; error: { message: string } | null }, what: string): T[] => {
-  if (r.error) console.error(`[bookings] ${what} could not be read:`, r.error.message);
+/** A table not made yet on this database (Postgres 42P01, PostgREST PGRST205): read as empty, so it
+ *  never blocks a booking. Matched by code only: a missing column's message also says "does not
+ *  exist", and that is a real fault. */
+const missingTable = (e: { code?: string }) => e.code === "42P01" || e.code === "PGRST205";
+
+/** A read's rows. Any other failure: the Schedule page reads it as empty, but a booking, cancel or
+ *  move is refused (`strict`), since an empty ledger means every hour free and the late pass unused
+ *  (reliability sweep, 2026-12-09). */
+const rows = <T>(
+  r: { data: unknown; error: { message: string; code?: string } | null },
+  what: string,
+  strict = false
+): T[] => {
+  if (r.error) {
+    console.error(`[bookings] ${what} could not be read:`, r.error.message);
+    if (strict && !missingTable(r.error)) throw new Error(`${what} could not be read`);
+  }
   return (r.data ?? []) as T[];
 };
 
@@ -100,7 +115,9 @@ export const sessionFrom = (b: BookingRecord, now: number): LedgerSession => {
 export async function loadStudentBookings(
   db: SupabaseClient,
   who: { studentUuid: string; clerkId: string; pack: Pack },
-  now: number
+  now: number,
+  /** For a decision (book, cancel, move): a failed read throws instead of reading as empty. */
+  { strict = false }: { strict?: boolean } = {}
 ): Promise<StudentBookings> {
   const nowIso = new Date(now).toISOString();
   const grants = rows<GrantRow>(
@@ -111,7 +128,8 @@ export async function loadStudentBookings(
       .in("plan_id", ["private-10", "private-20"])
       .is("revoked_at", null)
       .lte("starts_at", nowIso),
-    "plan grants"
+    "plan grants",
+    strict
   ).filter((g) => g.expires_at === null || Date.parse(g.expires_at) > now);
   const starts = grants.map((g) => Date.parse(g.starts_at)).filter(Number.isFinite);
   const packageStart = starts.length ? Math.max(...starts) : null;
@@ -130,13 +148,13 @@ export async function loadStudentBookings(
       .gte("scheduled_start", new Date(sessionsFrom).toISOString())
       .order("scheduled_start", { ascending: true })
       .limit(300)
-      .then((r) => rows<BookingRecord>(r, "bookings")),
+      .then((r) => rows<BookingRecord>(r, "bookings", strict)),
     db
       .from("private_hour_purchases")
       .select("hours")
       .eq("user_id", who.studentUuid)
       .limit(200)
-      .then((r) => rows<{ hours: number }>(r, "hour purchases")),
+      .then((r) => rows<{ hours: number }>(r, "hour purchases", strict)),
     db
       .from("booking_changes")
       .select("kind, created_at, by_tutor, used_late_pass, pass_back_at")
@@ -144,7 +162,7 @@ export async function loadStudentBookings(
       .gte("created_at", new Date(changesFrom).toISOString())
       .order("created_at", { ascending: true })
       .limit(500)
-      .then((r) => rows<ChangeRow>(r, "booking changes")),
+      .then((r) => rows<ChangeRow>(r, "booking changes", strict)),
   ]);
 
   const packagesHours = grants.length

@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useSendStudentLink } from "@/components/parent/useSendStudentLink";
 import { EveryPlan } from "@/components/plans/EveryPlan";
 import { Sheet } from "@/components/plans/Sheet";
+import type { PriceProps } from "@/components/site/deal/pricing-data";
 import CallForm, { type CallMe, type CallWords } from "@/components/site/private/CallForm";
 import {
   planSummary,
@@ -15,8 +16,11 @@ import { FINDER, FINDER_PARENT } from "./shared";
 /** Where the free full-length test is started: the portal's list of exams. */
 export const FREE_TEST = "/learn/tests";
 
-/** What the free-call form needs, read on the server: its words, today, and the account's name. */
+/** What the pop-ups need, read on the server: every plan and the one the account already has (for
+ *  "See every plan"), and the free-call form's words, today, and the account's name. */
 export interface CallSetup {
+  plans: PriceProps;
+  owned: string | null;
   title: string;
   w: CallWords;
   today: string;
@@ -61,9 +65,9 @@ export function RecommendationStep({
     opener.current?.focus();
   };
   /** A call is booked right here; every other plan goes on its own way, as before. */
-  const go = (id: RecommendedPlanId, href: string) => {
+  const go = (id: string, href: string) => {
     if (!href.startsWith("/call")) return void onContinue(href);
-    setCallFor(id.startsWith("private") ? planSummary(id).name : "");
+    setCallFor(id.startsWith("private") ? planSummary(id as RecommendedPlanId).name : "");
     setSheet("call");
   };
   return (
@@ -129,6 +133,8 @@ export function RecommendationStep({
         </button>
       </p>
       <EveryPlan
+        plans={call.plans}
+        owned={call.owned}
         best={recommendation.planId}
         open={sheet === "plans"}
         onClose={() => sheet === "plans" && shut()}
