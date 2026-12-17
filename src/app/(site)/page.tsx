@@ -1,6 +1,5 @@
 import ClaimPill from "@/components/site/home/ClaimPill";
-import Doubts from "@/components/site/home/Doubts";
-import { nextCohortAnswers, nextCohortQuestion, withNextCohort } from "@/lib/marketing/next-cohort";
+import AskBar from "@/components/site/home/AskBar";
 import Flock from "@/components/site/home/Flock";
 import Guarantee from "@/components/site/home/Guarantee";
 import HomeIntro from "@/components/site/home/intro/HomeIntro";
@@ -21,12 +20,6 @@ import { RECEIPTS, RECEIPTS_ARE_SAMPLES } from "@/lib/marketing/receipts";
 import { SCHOOLS } from "@/lib/marketing/schools";
 import { TUTOR_PHOTOS } from "@/lib/marketing/tutors";
 import { pairs, section, SITE } from "@/lib/marketing/site-copy";
-
-/* Drawn on every visit: the next cohort's answer below changes when a cohort's registration closes. Built
-   once, it would keep a closed cohort until the next deploy. A `revalidate` that ends before each close
-   (lib/marketing/next-cohort.ts nextCohortAnswers lists the instants) needs a writable page cache, which
-   the Worker does not have yet (open-next.config.ts). */
-export const dynamic = "force-dynamic";
 
 export const metadata = pageMeta(
   ROUTES.home,
@@ -68,13 +61,9 @@ export default function HomePage() {
     ),
   }));
   const how = section(6);
-  const doubts = section(13);
-  /* the next cohort's answer: the one true when this page is drawn, and the ones after it, picked in the
-     browser when asked. The server-drawn answer is what no-script visitors and crawlers see, so the page
-     is drawn per visit (`dynamic` above), never once at build time, when it would freeze. */
-  const asks = pairs(doubts.asks);
-  const cohortAnswers = nextCohortAnswers(new Date());
-  const cohortQuestion = nextCohortQuestion(asks);
+  const askWords = section(13);
+  /* the conversation opens on a parent's real situation and its answer, so the bar never sits empty */
+  const askSample = pairs(askWords.opener)[0];
   /* while the rows are samples, the section says so under its heading (receipts.ts) */
   const receipts = section(14);
   return (
@@ -182,27 +171,26 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 6. Their doubts */}
+      {/* 6. Ask: one message bar across the page, answered like a text */}
       <section className="sect ask" id="ask" aria-labelledby="ask-h">
         <div className="mist" aria-hidden="true" />
         <div className="inner">
           <h2 className="rv" id="ask-h">
-            {doubts.headline}
+            {askWords.headline}
           </h2>
-          <Doubts
-            items={withNextCohort(asks, cohortAnswers[0].text)}
-            timed={
-              cohortQuestion ? { question: cohortQuestion, answers: cohortAnswers } : undefined
-            }
-            words={{
-              label: doubts.label,
-              box: doubts.box,
-              typing: doubts.typing,
-              delivered: doubts.delivered,
-              read: doubts.read,
-            }}
-          />
         </div>
+        <AskBar
+          email={CONTACT.general}
+          sample={askSample}
+          words={{
+            label: askWords.label,
+            box: askWords.box,
+            send: askWords.send,
+            typing: askWords.typing,
+            busy: askWords.busy,
+            broke: askWords.broke,
+          }}
+        />
       </section>
     </SitePage>
   );

@@ -32,6 +32,7 @@ import {
   type GuaranteeTrack,
   guaranteeBandLabel,
   guaranteeMax,
+  guaranteedGain,
   INTAKE,
   MARCH_PROGRAM as MP,
   PLAN_RENEWAL,
@@ -99,6 +100,11 @@ const PRIVATE_BONUS = G.private.packages;
 const PRIVATE_SESSIONS = `${w(PRIVATE_BONUS[P10.id].freeSessions)} free sessions on ${P10.name} and ${w(PRIVATE_BONUS[P20.id].freeSessions)} on ${P20.name}`;
 /** Where a family uploads a score report in the portal (src/app/dashboard/student/_portal/SettingsScores.tsx). */
 const UPLOAD_PLACE = "in the portal, under Settings, New scores";
+/* the home page's question bar opens on a parent's real situation (founder, 2026-12-17: "slightly longer",
+   "more intricate"); a swimmer is not sold fixed class times, so the honest fit is Private 10, which she
+   books herself (coordinator, 2026-12-17). Every number comes from offer.ts, and no date that can pass. */
+const OPEN_START = 1150;
+const OPEN_GAIN = guaranteedGain(OPEN_START, G.trackOf["private-10"]);
 
 export const SITE_COPY = `
 ## 1 Opening
@@ -158,14 +164,15 @@ link: The guarantee, in full
 headline: Our tutors are overqualified. They're PhD students, medical students and professors.
 credentials: PhD students = Research by day. Your student's algebra by night. | Medical students = They got through the MCAT. The SAT doesn't scare them. | Published writers = Edited by professionals. They fix a comma splice in their sleep. | Peer-reviewed researchers = Published in their own fields. | Professors = Teaching is already the day job.
 
-## 13 Their doubts
-headline: Go on. Ask us the hard ones.
-label: Questions parents ask
-box: Pick a question out of the sky
+## 13 Ask
+headline: FAQ
+label: Ask Karman a question
+box: Type your question
+send: Send
 typing: Karman is typing
-delivered: Delivered
-read: Read
-asks: What if the score doesn't go up? = Then your money comes back. All of it if we miss by a lot, half if we miss by a little. Or your student keeps going with us for free. | Who's teaching my kid? = People who are overqualified on purpose. PhD students, medical students, published writers, peer-reviewed researchers and professors. | How much time does it take? = About ten minutes a day. In the cohort, add ${w(MP.classesPerWeek)} live classes a week. Get one wrong and your tutor is updated before you finish reading this sentence. | Can we try it first? = Yes, and it costs nothing. Start free. ${FREE.questionLimit} practice questions and a full-length practice test, with no card. | How many points do you promise? = It depends on where your student starts. ${UP_TO.private} on ${P20.name}, and ${UP_TO.cohort.toLowerCase()} on the cohort and ${P10.name}. From a start of ${G.noGuaranteeFrom} the promise is that the score rises, or your student gets ${w(G.highStartProMonths)} months of ${PRO.name} free. | What does it cost? = Nothing to start. ${PP.name} is ${$(PP.monthly)} a month, ${PRO.name} is ${$(PRO.monthly)}, the ${w(MP.weeks)}-week cohort is ${$(MP.price)}, and private tutoring starts at ${$(P10.price)}. | Does the tutor know what my kid gets wrong? = Every answer. Each one your student gives reaches their tutor before the next session. | What does my student have to do? = Four things. Attend at least ${G.minClassesAttended} of the ${MP.totalClasses} live classes, take all ${w(MP.fullLengthTests)} full-length tests, do ${G.practicePct}% of the weekly practice, and take the SAT their cohort ends on. | When does the next cohort start? = {next cohort}
+busy: That's as many questions as we can answer for now. Try again later, or email us and a person will reply:
+broke: Our assistant couldn't answer just now. Email us and a person will reply.
+opener: My daughter has an ${OPEN_START} and swims most weeknights. Which plan fits, and what if her score doesn't go up? = ${P10.name} fits around swimming: ${P10.hours} one-on-one sessions that she books herself, for ${$(P10.price)}. Starting at ${OPEN_START}, we guarantee +${OPEN_GAIN} points. If she attends, takes the practice tests and practices each week but still falls short, you choose: money back or ${PRIVATE_BONUS[P10.id].freeSessions} free sessions.
 
 ## 14 Receipts
 headline: We keep the receipts.
