@@ -51,7 +51,7 @@ SELECT pg_temp.seed_practice('dev_seed_affiliate_student_2', 'ma-skill-nonlinear
 SELECT pg_temp.seed_practice('dev_seed_affiliate_student_2', 'rw-skill-command-of-evidence', 'TTTTFTTTTT', 3);
 SELECT pg_temp.seed_practice('dev_seed_affiliate_student_2', 'ma-skill-linear-functions', 'TTFTTFTTTF', 5);
 SELECT pg_temp.seed_practice('dev_seed_affiliate_student_2', 'rw-skill-words-in-context', 'TTTTTTTTTT', 7);
--- Marcus Lee: newer, practising most days.
+-- Marcus Lee: newer, practicing most days.
 SELECT pg_temp.seed_practice('dev_seed_affiliate_student_3', 'ma-skill-linear-equations-in-one-variable', 'TFTFTTFTFT', 0);
 SELECT pg_temp.seed_practice('dev_seed_affiliate_student_3', 'rw-skill-transitions', 'FTTFTFTTFT', 2);
 SELECT pg_temp.seed_practice('dev_seed_affiliate_student_3', 'ma-skill-ratios-rates-proportional-relationships-and-units', 'TTFTFTTTFT', 3);
@@ -138,3 +138,14 @@ WHERE student_user_id = (SELECT id FROM public.users WHERE clerk_id = 'dev_seed_
 -- default is 50. The demo tutor's limit follows the offer, so the picture matches the page around it.
 UPDATE public.tutor_affiliates SET seat_limit = 40
 WHERE tutor_user_id = (SELECT id FROM public.users WHERE clerk_id = 'dev_seed_affiliate_tutor');
+
+-- Maya takes her weekly test. Without one for every week since her first session, her parent's home page
+-- says "Off track" and counts the missed weeks, which is a story about a family that stopped, not this one.
+-- One finished sitting a week, with no result of its own: her score line already comes from her history.
+DELETE FROM public.exam_sittings
+WHERE student_id = 'dev_seed_student_private' AND plan ->> 'seed' = 'site-capture';
+INSERT INTO public.exam_sittings (student_id, form, time_zone, opened_by, started_at, plan, completed_at)
+SELECT 'dev_seed_student_private', 2 + w, 'America/Chicago', 'window',
+  now() - make_interval(days => 1 + 7 * w, hours => 3), '{"seed": "site-capture"}'::jsonb,
+  now() - make_interval(days => 1 + 7 * w)
+FROM generate_series(0, 11) AS w;
