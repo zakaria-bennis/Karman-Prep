@@ -31,6 +31,11 @@ jobs:
       - run: grep -rn "route-cache\|getPathFromRouteCacheKey" node_modules/@opennextjs/ > opennext-routecache.txt 2>&1 || true
       - run: npm run cf:build
       - run: node scripts/build/check-calculator-bundle.mjs > bundle-check.txt 2>&1 || true
+      - run: node scripts/build/check-lazy-css.mjs > lazy-css.txt 2>&1 || true
+      - name: Baseline, measured the way its script says
+        run: |
+          node scripts/build/check-calculator-bundle.mjs --update-baseline > baseline-update.txt 2>&1 || true
+          cp docs/calculator-bundle-baseline.json baseline-new.json
       - name: Keep the chunks and manifests
         run: |
           mkdir -p keep
@@ -47,4 +52,7 @@ jobs:
             audit-all.txt
             opennext-routecache.txt
             bundle-check.txt
+            lazy-css.txt
+            baseline-update.txt
+            baseline-new.json
           retention-days: 7

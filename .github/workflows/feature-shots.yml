@@ -17,6 +17,7 @@ jobs:
       matrix:
         include:
           - { set: studio, ref: claude/page-studio, db: true, who: dev_seed_admin }
+          - { set: worth, ref: claude/cheating-signals, db: true, who: dev_seed_tutor_david, worth: true }
     env:
       NEXT_PUBLIC_APP_URL: http://localhost:3000
       NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_cGxhY2Vob2xkZXIuY2xlcmsuYWNjb3VudHMuZGV2JA
@@ -58,6 +59,14 @@ jobs:
         if: matrix.db
         working-directory: app
         run: npm run seed:dev
+      - name: Worth a look switched on for the picture only (never committed), with its made-up answers
+        if: matrix.worth
+        working-directory: app
+        run: |
+          sed -i 's/export const WORTH_A_LOOK_ON = false;/export const WORTH_A_LOOK_ON = true;/' src/lib/integrity/switch.ts
+          grep -n "WORTH_A_LOOK_ON = true" src/lib/integrity/switch.ts
+          KARMAN_LOCAL_STACK=$PWD node scripts/overnight/seed-personas.mjs
+          docker exec -i supabase_db_karman-local psql -U postgres -v ON_ERROR_STOP=1 < scripts/dev/seed-worth-a-look.sql
       - name: Dev server
         if: ${{ !matrix.file }}
         working-directory: app

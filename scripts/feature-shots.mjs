@@ -117,29 +117,69 @@ if (set.startsWith("words"))
         }
       );
 
-if (set === "studio") {
-  await run("studio", { film: true }, async (page, shot) => {
-    await go(page, "/studio");
-    await wait(15000);
-    await shot("1");
-    for (const [tag, rx] of [
-      ["comment", /^Comment/],
-      ["words", /^Edit words/],
-    ]) {
-      await page.getByRole("radio", { name: rx }).first().click();
-      await wait(2000);
-      const f = page.frameLocator("iframe").first().locator("h1").first();
-      await f.click({ force: true });
+if (set === "studio")
+  for (const size of ["desktop", "phone"])
+    await run(`studio-${size}`, { size, film: true }, async (page, shot) => {
+      await go(page, "/studio");
+      await wait(12000);
+      await shot("1");
+      const frame = page.frameLocator("iframe").first();
+      // pin a note on the page's main heading and type a real sentence
+      await page
+        .getByRole("radio", { name: /^Comment/ })
+        .first()
+        .click();
+      await wait(1200);
+      await frame.locator("h1").first().click({ force: true });
+      await wait(1500);
+      const note = page.getByRole("textbox", { name: "Note" });
+      await note.pressSequentially("Make this heading shorter, one line on a phone.", {
+        delay: 45,
+      });
+      await wait(800);
+      await shot("note");
+      await page.getByRole("button", { name: "Save note" }).click();
       await wait(2500);
-      await shot(tag);
-      await page.keyboard.press("Escape");
-      await wait(1000);
-    }
-    await page.getByRole("button", { name: "Next page" }).click();
-    await wait(12000);
-    await shot("next");
-  });
-}
+      await shot("saved");
+      // retype the heading in place
+      await page
+        .getByRole("radio", { name: /^Edit words/ })
+        .first()
+        .click();
+      await wait(1200);
+      const h = frame.locator("h1").first();
+      await h.click({ force: true });
+      await wait(800);
+      await page.keyboard.press("ControlOrMeta+a");
+      await page.keyboard.type("A calmer way to the SAT", { delay: 60 });
+      await wait(600);
+      await page.keyboard.press("Enter");
+      await wait(2500);
+      await shot("words");
+    });
+if (set === "worth")
+  for (const [size, dark] of [
+    ["desktop", false],
+    ["desktop", true],
+    ["phone", false],
+  ])
+    await run(`worth-${size}-${dark ? "dark" : "light"}`, { size, dark }, async (page, shot) => {
+      // the seeded tutor David (dev_seed_tutor_david) opens his student Sofia's page (made-up answers)
+      await go(page, "/tutor?page=students");
+      await wait(8000);
+      await page.getByText(/Sofia/).first().click();
+      await wait(8000);
+      const w = page.getByRole("heading", { name: "Worth a look" });
+      await w.scrollIntoViewIfNeeded();
+      await wait(1500);
+      await page
+        .locator("details summary")
+        .first()
+        .click()
+        .catch(() => {});
+      await wait(1200);
+      await shot("");
+    });
 if (set === "ask")
   for (const [size, dark] of [
     ["desktop", false],
