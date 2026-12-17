@@ -135,7 +135,10 @@ async function check(clerkId: string, opts: Opts): Promise<Dishonesty | null> {
       id: string;
       first_name: string | null;
       last_name: string | null;
-    }>(d.from("users").select("id, first_name, last_name").eq("clerk_id", clerkId).limit(1), "student")
+    }>(
+      d.from("users").select("id, first_name, last_name").eq("clerk_id", clerkId).limit(1),
+      "student"
+    )
   )[0];
   if (!me) return null;
 
