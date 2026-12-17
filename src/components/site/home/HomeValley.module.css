@@ -13,6 +13,14 @@
 :global(.ks[data-mode="dark"]) .stage {
   background: linear-gradient(#060a16, #24345a);
 }
+/* under the intro the sky is the intro's own last mist, so the hand-off never shows a different colour while
+   the landscape is still being drawn (HomeIntro.module.css, --mist) */
+:global(html:is(.intro-on, .intro-out)) .stage {
+  background: #efe7de;
+}
+:global(html:is(.intro-on, .intro-out) .ks[data-mode="dark"]) .stage {
+  background: #1f2947;
+}
 .canvas {
   position: absolute;
   inset: 0;
