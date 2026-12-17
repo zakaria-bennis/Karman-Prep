@@ -14,11 +14,7 @@ jobs:
       matrix:
         include:
           - { set: home, ref: claude/home-intro, mode: prod }
-          - { set: home-now, ref: main, mode: prod }
-          - { set: decks, ref: claude/real-portal-screens, mode: prod }
           - { set: map, ref: claude/sweet-newton-8ucdbi, mode: prod }
-          - { set: words, ref: claude/wordline-flashcards-simple, mode: dev }
-          - { set: logos, ref: claude/logo-directions, mode: none }
     env:
       NEXT_PUBLIC_APP_URL: https://karmanprep.com
       NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
@@ -36,6 +32,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version-file: app/.nvmrc }
       - run: npm install --no-audit --no-fund
+        working-directory: app
+      - run: npx playwright install ffmpeg
         working-directory: app
       - name: Build and start
         if: matrix.mode == 'prod'
