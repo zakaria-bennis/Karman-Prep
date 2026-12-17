@@ -216,19 +216,12 @@ describe("a parent pays for the seat", () => {
   });
 
   it("ignored, the parent stays unconnected", async () => {
-    // the invite's expiry is set from the clock, so the clock is held at the test's day: from noon UTC on
-    // 2026-12-17 a real clock made the invite outlast "30 days later" and the test failed
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(now);
-    try {
-      await pay();
-      await claimReservation(CLAIM, "c-kid");
-      const later = new Date(now.getTime() + 30 * 86_400_000);
-      expect(links()).toEqual([]);
-      expect(await claimsToAnswer("kid", db(), later)).toEqual([]);
-    } finally {
-      vi.useRealTimers();
-    }
+    await pay();
+    await claimReservation(CLAIM, "c-kid");
+    // the question's last day is counted from the real clock when the seat is claimed, so "later" is too
+    const later = new Date(Date.now() + 30 * 86_400_000);
+    expect(links()).toEqual([]);
+    expect(await claimsToAnswer("kid", db(), later)).toEqual([]);
   });
 
   it("a second parent, or anyone the link was forwarded to, also has to be accepted", async () => {
