@@ -174,7 +174,12 @@ export async function endsOnPaymentLine(
   ];
   if (!names.length) return null;
   const whose = student ? `${student}'s` : "Your";
-  return `${whose} ${names.join(" and ")} plan ends once this is paid, so you won't be billed for it again. ${capital(boughtName(planId))} includes everything in it.`;
+  // the founder, 2026-12-17: unused time on the plan that ends is not refunded, said before paying
+  const left =
+    names.length > 1
+      ? "Any time left on them isn't refunded."
+      : "Any time left on it isn't refunded.";
+  return `${whose} ${names.join(" and ")} ${names.length > 1 ? "plans end" : "plan ends"} once this is paid, so you won't be billed for ${names.length > 1 ? "them" : "it"} again. ${capital(boughtName(planId))} includes everything in ${names.length > 1 ? "them" : "it"}. ${left}`;
 }
 
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

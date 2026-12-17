@@ -125,13 +125,20 @@ describe("a reserved seat claimed by an account that pays for Pro", () => {
 describe("said before paying", () => {
   it("tells the student the running plan ends once the seat is paid", async () => {
     expect(await endsOnPaymentLine(STUDENT, "cohort")).toBe(
-      "Your Pro plan ends once this is paid, so you won't be billed for it again. The Cohort includes everything in it."
+      "Your Pro plan ends once this is paid, so you won't be billed for it again. The Cohort includes everything in it. Any time left on it isn't refunded."
+    );
+  });
+
+  it("names both plans, in the plural, when two bill", async () => {
+    m.subs = [pro(), { ...pro("sub_practice"), plan_id: "practice" }];
+    expect(await endsOnPaymentLine(STUDENT, "cohort")).toBe(
+      "Your Pro and Practice plans end once this is paid, so you won't be billed for them again. The Cohort includes everything in them. Any time left on them isn't refunded."
     );
   });
 
   it("names the student to a parent, and Private for a package", async () => {
     expect(await endsOnPaymentLine(STUDENT, "private-20", "Ava")).toBe(
-      "Ava's Pro plan ends once this is paid, so you won't be billed for it again. Private includes everything in it."
+      "Ava's Pro plan ends once this is paid, so you won't be billed for it again. Private includes everything in it. Any time left on it isn't refunded."
     );
   });
 

@@ -24,6 +24,8 @@ const rules = vi.hoisted(() => ({
   saleEnds: new Map<string, Date>(),
   /** what the checkout says before paying about a plan the purchase ends */
   ends: null as string | null,
+  /** what endsOnPaymentLine was asked: the student, the plan (a seat is the buyer's own) */
+  asked: [] as unknown[],
 }));
 
 vi.mock("./client", () => client);
@@ -37,7 +39,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/checkout/package-rules", () => ({
   holdsCohort: async (clerkId: string) => rules.cohort.has(clerkId),
   packageSaleEndsFor: async (clerkId: string) => rules.saleEnds.get(clerkId) ?? null,
-  endsOnPaymentLine: async () => rules.ends,
+  endsOnPaymentLine: async (...args: unknown[]) => ((rules.asked = args), rules.ends),
 }));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
@@ -445,6 +447,7 @@ describe("an in-app Cohort seat (founder, 2026-12-08)", () => {
     expect(client.createCheckoutSession.mock.calls[0][0]).toMatchObject({
       notice: "Your Pro plan ends once this is paid.",
     });
+    expect(rules.asked).toEqual(["user_1", "cohort"]);
     rules.ends = null;
   });
 
