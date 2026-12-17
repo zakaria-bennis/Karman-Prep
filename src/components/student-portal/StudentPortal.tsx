@@ -4,6 +4,7 @@
  * (founder, 2026-11-07): Homework when a tutor or cohort can assign work, Calendar when the
  * student can book or join something.
  */
+import { planHasParentPortal } from "@/lib/parent/plan-rule";
 import type { ReactNode } from "react";
 import { PortalShell, type AccountMenuItem, type PortalNavItem } from "@/components/portal";
 import type { StudentContext } from "@/lib/student/context";
@@ -45,11 +46,17 @@ export function studentNav(
  * The shell puts Settings first and Sign out last. Messages shows only when there is a group
  * chat to open.
  */
-export function studentMenu(ctx: Pick<StudentContext, "hasChat">): AccountMenuItem[] {
+export function studentMenu(ctx: Pick<StudentContext, "hasChat" | "plan">): AccountMenuItem[] {
   const menu: AccountMenuItem[] = [
     { label: "Plan and billing", icon: "money", href: `${STUDENT_ROUTES.settings}#plan` },
-    { label: "Invite a parent", icon: "invite", href: "/dashboard/student?page=settings" },
   ];
+  // only Pro, Cohort and Private come with a parent portal (founder, 2026-12-05)
+  if (planHasParentPortal(ctx.plan.id))
+    menu.push({
+      label: "Invite a parent",
+      icon: "invite",
+      href: "/dashboard/student?page=settings",
+    });
   if (ctx.hasChat)
     menu.push({ label: "Messages", icon: "messages", href: "/dashboard/student?page=chat" });
   return menu;
