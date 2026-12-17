@@ -1,0 +1,506 @@
+/* The portals, as pieces of glass on the valley (founder, 2026-12-17, mockup 1 "Every student at a glance").
+   components/site/portals: ParentLine.tsx on /program, Roster.tsx on /schools and /for-tutors. The glass is
+   the portals' own material, flat and tinted: no edge, outline or glow on any piece. The green and red are
+   the portals' (progress.module.css .score), so the line reads the same here as at home. */
+.ks .kpw {
+  --sp-ink2: #3f3a47;
+  --sp-glass: rgb(255 251 244 / 0.72);
+  --sp-lens: rgb(255 255 255 / 0.55);
+  --sp-hover: rgb(255 255 255 / 0.3);
+  --sp-lift: 0 18px 44px -18px rgb(24 28 58 / 0.5), 0 2px 8px rgb(24 28 58 / 0.1);
+  --sp-frost: blur(15px) saturate(1.6) brightness(1.04);
+  --up: #0a5a43;
+  --down: #b3352a;
+  --trend: var(--up);
+  --ground: rgb(29 26 34 / 0.62);
+  /* what the portal's graph reads (progress.module.css) */
+  --sq-edge: rgb(10 70 52 / 0.6);
+  --r-lens: 10px;
+  --sp-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --out: var(--sp-out);
+  display: grid;
+  gap: 12px;
+  color: var(--ink);
+  font-family: var(--font-hanken), system-ui, sans-serif;
+}
+.ks.lit[data-mode="dark"] .kpw {
+  --sp-ink2: #d6cfc2;
+  --sp-glass: rgb(14 16 34 / 0.68);
+  --sp-lens: rgb(255 255 255 / 0.14);
+  --sp-hover: rgb(255 255 255 / 0.07);
+  --sp-lift: 0 18px 44px -18px rgb(0 0 0 / 0.7), 0 2px 8px rgb(0 0 0 / 0.3);
+  --sp-frost: blur(15px) saturate(1.4) brightness(0.9);
+  --up: #9be0c0;
+  --down: #ff8d7e;
+  --ground: rgb(246 241 231 / 0.62);
+  --sq-edge: rgb(255 255 255 / 0.62);
+  color: var(--cream);
+}
+.ks .kpw-glass {
+  border-radius: 16px;
+  background: var(--sp-glass);
+  -webkit-backdrop-filter: var(--sp-frost);
+  backdrop-filter: var(--sp-frost);
+  box-shadow: var(--sp-lift);
+}
+.ks .kpw h4,
+.ks .kpw p,
+.ks .kpw ul {
+  margin: 0;
+}
+.ks .kpw ul {
+  padding: 0;
+  list-style: none;
+}
+.ks .kpw .num {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.ks .kpw button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.ks .kpw button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.ks .kpw-sample {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--sp-ink2);
+}
+
+/* ---------- the parent's line (ParentLine.tsx) ---------- */
+.ks .kpw-parent {
+  display: grid;
+  gap: 12px;
+  container-type: inline-size;
+}
+.ks .kpw-score {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 22px 22px 14px;
+}
+.ks .kpw-score[data-trend="down"] {
+  --trend: var(--down);
+}
+.ks .kpw-head {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  text-align: center;
+}
+.ks .kpw-head h4 {
+  font-size: 16px;
+  font-weight: 650;
+}
+.ks .kpw .kpw-total {
+  font: 400 clamp(52px, 6vw, 72px) / 1 var(--font-young-serif), Georgia, serif;
+  letter-spacing: -0.02em;
+}
+.ks .kpw-ticker {
+  margin-top: 4px;
+  font-size: 19px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.ks .kpw-ticker[data-way="up"] {
+  color: var(--up);
+}
+.ks .kpw-ticker[data-way="down"] {
+  color: var(--down);
+}
+/* two lines that are always there, so nothing under them moves when a day is pointed at */
+.ks .kpw-facts {
+  display: grid;
+  min-height: 40px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.ks .kpw-facts span:last-child {
+  color: var(--sp-ink2);
+  font-weight: 500;
+}
+.ks .kpw-spans {
+  display: flex;
+  align-self: center;
+  gap: 2px;
+  margin-top: 4px;
+  padding: 3px;
+  border-radius: 14px;
+  background: var(--sp-hover);
+}
+.ks .kpw-spans button,
+.ks .kpw-figs button {
+  transition:
+    background-color 0.2s var(--sp-out),
+    transform 0.16s var(--sp-out);
+}
+.ks .kpw-spans button {
+  min-width: 52px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 11px;
+  font-size: 15px;
+  font-weight: 650;
+}
+.ks .kpw-spans button[aria-pressed="true"],
+.ks .kpw-figs button[aria-pressed="true"] {
+  background: var(--sp-lens);
+  box-shadow: 0 4px 12px -6px rgb(24 28 58 / 0.3);
+}
+.ks .kpw-spans button:active,
+.ks .kpw-figs button:active {
+  transform: scale(0.97);
+}
+.ks .kpw-graph {
+  display: flex;
+  min-height: 250px;
+}
+
+/* the day: three figures, right of asked, and the skills, always three rows tall */
+.ks .kpw-day {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: 18px 18px 16px;
+}
+.ks .kpw-day .kpw-sample {
+  margin-top: 4px;
+  font-size: 13px;
+}
+.ks .kpw-day h4 {
+  font-size: 18px;
+  font-weight: 650;
+}
+.ks .kpw-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.ks .kpw-stats li {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--sp-hover);
+}
+.ks .kpw .kpw-stats b {
+  font: 400 26px/1.1 var(--font-young-serif), Georgia, serif;
+}
+.ks .kpw-stats span,
+.ks .kpw-meter-say {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sp-ink2);
+}
+.ks .kpw-meter {
+  --v: 0;
+  position: relative;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--down);
+  overflow: hidden;
+}
+.ks .kpw-meter[data-none] {
+  visibility: hidden;
+}
+.ks .kpw-meter i {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--up);
+  transform: scaleX(var(--v));
+  transform-origin: left;
+  transition: transform 0.45s var(--sp-out);
+}
+.ks .kpw-rows li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 42px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ks .kpw-rows li + li {
+  box-shadow: 0 -1px 0 var(--sp-hover);
+}
+.ks .kpw-rows span {
+  display: grid;
+  min-width: 0;
+}
+.ks .kpw-rows small {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--sp-ink2);
+}
+.ks .kpw-rows b {
+  flex: none;
+  font-weight: 600;
+}
+
+/* side by side once there is room for both: the day sits a little lower, a piece laid beside */
+@container (min-width: 760px) {
+  .ks .kpw-parent {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    align-items: start;
+  }
+  .ks .kpw-day {
+    margin-top: 72px;
+  }
+}
+
+/* ---------- every student (Roster.tsx) ---------- */
+.ks .kpw-roster {
+  display: grid;
+  gap: 12px;
+}
+.ks .kpw-top {
+  display: grid;
+  gap: clamp(24px, 4vw, 64px);
+  align-items: end;
+  margin-bottom: 8px;
+}
+@media (min-width: 901px) {
+  .ks .kpw-top {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+.ks .kpw-side {
+  display: grid;
+  gap: 14px;
+}
+.ks .kpw-figbox {
+  display: grid;
+  gap: 10px;
+  padding: 8px 8px 14px;
+}
+.ks .kpw-figbox .kpw-sample {
+  padding: 0 12px;
+}
+.ks .kpw-figs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.ks .kpw-figs button {
+  display: grid;
+  justify-items: start;
+  min-height: 64px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  text-align: left;
+}
+.ks .kpw .kpw-figs b {
+  font: 400 38px/1.05 var(--font-young-serif), Georgia, serif;
+}
+.ks .kpw-figs span {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--sp-ink2);
+}
+.ks .kpw-wall {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
+  gap: 10px;
+}
+.ks .kpw-tile {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding: 12px 12px 10px;
+  border-radius: 14px;
+}
+.ks .kpw-tile[hidden] {
+  display: none;
+}
+.ks .kpw-tile[data-way="up"] {
+  --c: var(--up);
+}
+.ks .kpw-tile[data-way="down"] {
+  --c: var(--down);
+}
+.ks .kpw-tile[data-way="rest"] {
+  --c: var(--ground);
+}
+/* a student who just started: the piece rises a touch and settles */
+.ks .kpw-tile[data-lit] {
+  animation: kpw-rise 0.7s var(--sp-out);
+}
+@keyframes kpw-rise {
+  40% {
+    transform: translateY(-4px);
+  }
+}
+.ks .kpw-t1,
+.ks .kpw-t3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.ks .kpw-t1 b {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 650;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ks .kpw .kpw-pred {
+  font: 400 21px/1 var(--font-young-serif), Georgia, serif;
+}
+.ks .kpw-t3 {
+  font-size: 13px;
+  font-weight: 600;
+}
+.ks .kpw-t3 > span:first-child {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ks .kpw-t3 small,
+.ks .kpw-group {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--sp-ink2);
+  white-space: nowrap;
+}
+.ks .kpw-pill {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 650;
+  background: color-mix(in srgb, var(--up) 18%, transparent);
+}
+.ks .kpw-pill[data-tone="Quiet"] {
+  background: color-mix(in srgb, #c98a1b 24%, transparent);
+}
+.ks .kpw-pill[data-tone="Stuck"] {
+  background: color-mix(in srgb, var(--down) 20%, transparent);
+}
+.ks .kpw-mini {
+  display: block;
+  width: 100%;
+  height: 34px;
+  overflow: visible;
+}
+.ks .kpw-mini path {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+.ks .kpw-mini-ground {
+  stroke: var(--ground);
+  stroke-width: 1.5;
+  opacity: 0.6;
+}
+.ks .kpw-mini-area {
+  fill: color-mix(in srgb, var(--c) 20%, transparent) !important;
+}
+.ks .kpw-mini-line {
+  stroke: var(--c);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.ks .kpw-mini-rest {
+  stroke: var(--ground);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.ks .kpw-low,
+.ks .kpw-short {
+  display: none;
+}
+/* (named with the piece: the plain button rule above would take its glass away) */
+.ks .kpw .kpw-all {
+  background: var(--sp-glass);
+}
+.ks .kpw-all {
+  display: none;
+  justify-self: center;
+  min-height: 44px;
+  padding: 0 20px;
+  font-weight: 650;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ks .kpw-spans button:hover,
+  .ks .kpw-figs button:hover {
+    background: var(--sp-hover);
+  }
+}
+
+@media (max-width: 600px) {
+  .ks .kpw-score {
+    padding: 18px 12px 10px;
+  }
+  .ks .kpw-ticker {
+    font-size: 17px;
+  }
+  .ks .kpw-graph {
+    min-height: 210px;
+  }
+  .ks .kpw-day {
+    padding: 14px;
+  }
+  .ks .kpw-figs {
+    gap: 4px;
+  }
+  .ks .kpw-figs button {
+    padding: 8px 10px;
+  }
+  .ks .kpw .kpw-figs b {
+    font-size: 28px;
+  }
+  .ks .kpw-wall {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .ks .kpw-tile {
+    padding: 10px;
+  }
+  .ks .kpw-t1 b {
+    font-size: 14px;
+  }
+  .ks .kpw-t3 .kpw-group,
+  .ks .kpw-t3 small,
+  .ks .kpw-t1 .kpw-pill {
+    display: none;
+  }
+  .ks .kpw-t3 .kpw-low,
+  .ks .kpw-t3 .kpw-short {
+    display: inline;
+  }
+  .ks .kpw-t3 .kpw-long {
+    display: none;
+  }
+  .ks .kpw-wall[data-cut] [data-later] {
+    display: none;
+  }
+  .ks .kpw-all {
+    display: block;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ks .kpw-tile[data-lit] {
+    animation: none;
+  }
+  .ks .kpw-meter[data-none] {
+  visibility: hidden;
+}
+.ks .kpw-meter i {
+    transition: none;
+  }
+}
+.ks.still-motion .kpw-tile[data-lit] {
+  animation: none;
+}

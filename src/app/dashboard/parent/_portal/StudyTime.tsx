@@ -23,42 +23,9 @@ import {
   type SpanKey,
 } from "@/app/dashboard/student/_portal/ProgressGraph";
 import { clock } from "@/app/dashboard/student/_portal/progressStats";
-import { dateOf, long, short, type DayLog } from "@/app/dashboard/student/_portal/progressData";
 import type { ChildView } from "@/lib/parent/view";
-import {
-  NO_SPANS,
-  dayChange,
-  madeOf,
-  minuteMark,
-  minuteMarks,
-  studyModel,
-  weekChange,
-  weekOn,
-} from "./studyLine";
+import { NO_SPANS, minuteMark, minuteMarks, studyModel, studyRead, way } from "./studyLine";
 import styles from "./styles";
-
-/** What the change is set beside, after the signed minutes. */
-const BESIDE: Record<SpanKey, string> = {
-  "1d": "vs this time yesterday",
-  "7d": "vs this time last week",
-  "2w": "vs the 2 weeks before",
-  "1m": "vs the month before",
-  "3m": "vs the 3 months before",
-  "6m": "vs the 6 months before",
-  "1y": "vs the year before",
-  all: "",
-};
-
-/** "+1h 2m", "−25m", with the true minus sign. */
-const signedTime = (m: number) => `${m > 0 ? "+" : m < 0 ? "−" : ""}${clock(Math.abs(m))}`;
-const way = (m: number | null) => (m === null || m === 0 ? "flat" : m > 0 ? "up" : "down");
-
-/** Questions and right answers in one line: "34 questions, 27 right, 7 wrong". */
-function answered(questions: number, correct: number): string {
-  if (!questions) return "No questions";
-  const n = (x: number) => x.toLocaleString("en-US");
-  return `${n(questions)} ${questions === 1 ? "question" : "questions"}, ${n(correct)} right, ${n(questions - correct)} wrong`;
-}
 
 export function StudyTime({ child, onToday }: { child: ChildView; onToday?: () => void }) {
   const student = child.student;
@@ -72,67 +39,7 @@ export function StudyTime({ child, onToday }: { child: ChildView; onToday?: () =
   }
   const m = studyModel(student, wanted);
   const today = student.days;
-  const point = at === null ? null : (m.points[at] ?? null);
-  const dayLog: DayLog | null = point && !m.weekly ? m.days[point.day] : null;
-  const week = point && m.weekly ? weekOn(m.days, point.day) : null;
-
-  // the name: the span's total, or the day (week) pointed at
-  const when = (day: number) => (day === today ? "Today" : long(dateOf(student, day)));
-  const title = !point
-    ? "Practice time"
-    : m.weekly
-      ? point.day === today
-        ? "This week so far"
-        : `Week of ${short(dateOf(student, point.day - 6))}`
-      : when(point.day);
-  const minutes = point ? point.value : m.total;
-  const change = point
-    ? m.weekly
-      ? weekChange(m.days, point.day)
-      : dayChange(m.days, point.day)
-    : m.change;
-  const beside = point
-    ? m.weekly
-      ? point.day === today
-        ? "vs this time last week"
-        : "vs the week before"
-      : point.day === today
-        ? // the same moment seven days back: "this time last week" says it, and a weekday's name
-          // made the line too long for a 360-wide phone
-          "vs this time last week"
-        : "vs a week earlier"
-    : BESIDE[m.span.key];
-  // with nothing whole to set it beside, the line says what the number covers, in the ink's color
-  const ticker =
-    change !== null && beside
-      ? change === 0
-        ? `Same as ${beside.slice(3)}`
-        : `${signedTime(change)} ${beside}`
-      : point
-        ? "Nothing to set it beside yet"
-        : m.span.key === "all" || m.span.days > today + 1
-          ? `Since ${short(dateOf(student, 0))}`
-          : `${m.span.said[0].toUpperCase()}${m.span.said.slice(1)}`;
-
-  // the two lines under the change: what was answered, and what it was made of
-  const span = !point
-    ? m.days.slice(Math.max(0, today - (m.span.days === Infinity ? today : m.span.days - 1)))
-    : null;
-  const first = dayLog
-    ? answered(dayLog.questions, dayLog.correct)
-    : week
-      ? answered(week.questions, week.correct)
-      : answered(
-          span!.reduce((n, l) => n + l.questions, 0),
-          span!.reduce((n, l) => n + l.correct, 0)
-        );
-  const practiced = (n: number, of: number) =>
-    of === 1 ? (n ? "Practiced" : "No practice") : `Practiced ${n} of ${of} days`;
-  const second = dayLog
-    ? madeOf(dayLog) || (dayLog.minutes ? "Practice questions" : "No practice")
-    : week
-      ? practiced(week.practiced, week.of)
-      : practiced(span!.filter((l) => l.minutes > 0 || l.questions > 0).length, span!.length);
+  const { title, minutes, change, ticker, first, second } = studyRead(student, m, at);
 
   return (
     <div className={progress.progress} data-single="">
