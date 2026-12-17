@@ -25,7 +25,7 @@ export interface GuaranteeWords {
 /** "Karman" as the founder signs it, traced by hand from the picture he sent, then set lower and wider at
     his request so it takes little height: a K whose leg sweeps away under the whole word, and the rest as
     the letters he picked out of twelve versions (signature.ts). It is drawn as the section arrives. */
-function Signature({ name }: { name: string }) {
+export function Signature({ name }: { name: string }) {
   return (
     <p className="gua-sig" role="img" aria-label={name}>
       <svg viewBox="130 118 850 196" aria-hidden="true">

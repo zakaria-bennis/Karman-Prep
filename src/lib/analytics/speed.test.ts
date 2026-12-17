@@ -4,7 +4,7 @@ const track = vi.fn();
 vi.mock("./client", () => ({ track: (...a: unknown[]) => track(...a) }));
 
 import { CLIENT_EVENTS } from "./events";
-import { speedEnd, speedRecord, speedStart } from "./speed";
+import { speedCancel, speedEnd, speedRecord, speedStart } from "./speed";
 
 describe("speed recording", () => {
   beforeEach(() => track.mockReset());
@@ -24,6 +24,13 @@ describe("speed recording", () => {
     speedEnd("checkout");
     expect(speedEnd("checkout")).toBeNull();
     expect(track).toHaveBeenCalledTimes(1);
+  });
+
+  it("a cancelled wait records nothing, then or later", () => {
+    speedStart("tab_switch");
+    speedCancel("tab_switch");
+    expect(speedEnd("tab_switch")).toBeNull();
+    expect(track).not.toHaveBeenCalled();
   });
 
   it("drops impossible timings", () => {

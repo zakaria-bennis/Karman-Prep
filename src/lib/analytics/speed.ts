@@ -33,6 +33,12 @@ export function speedEnd(action: SpeedAction): number | null {
   return speedRecord(action, now() - at);
 }
 
+/** The wait of this kind did not happen after all (a tab pressed and then the one already shown):
+ *  forgets it, records nothing. */
+export function speedCancel(action: SpeedAction) {
+  started.delete(action);
+}
+
 /** Records a wait measured elsewhere (the browser's own page-load timing). */
 export function speedRecord(action: SpeedAction, ms: number, ttfb?: number): number | null {
   if (!Number.isFinite(ms) || ms < 0 || ms > MAX_MS) return null;

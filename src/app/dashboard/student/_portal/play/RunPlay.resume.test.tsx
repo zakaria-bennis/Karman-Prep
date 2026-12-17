@@ -1,0 +1,196 @@
+// @vitest-environment jsdom
+// A run's quiz after a reload (founder's recording, 2026-12-08: Safari killed the tab after a pinch).
+// A time trial's clock is the server's: a reload never gives back time, a device clock that is off
+// never takes any, and a round whose time ran out with nothing answered is never saved as a blank
+// round. A skill set keeps its Second chance and an answer's feedback across the reload. The quiz
+// screen itself is stood in for, so what the run hands it can be read.
+import { act, cleanup, render } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+type ShellProps = {
+  startedAtMs?: number;
+  index: number;
+  rescued?: Record<string, true>;
+  rescue?: { left: number; onUse(id: string): Promise<boolean> };
+  onFinish(why?: "time"): void;
+  onNavigate(i: number): void;
+  onSubmit?(id: string, answer: string): Promise<void>;
+  onSelectAnswer?(id: string, answer: string | null): void;
+};
+const shell = vi.hoisted(() => ({ props: null as unknown as ShellProps }));
+vi.mock("@/components/learn/quiz-shell/QuizShell", () => ({
+  QuizShell: (p: ShellProps) => {
+    shell.props = p;
+    return null;
+  },
+}));
+const runs = vi.hoisted(() => ({
+  submit: vi.fn(),
+  answer: vi.fn(),
+  resume: vi.fn(),
+  chance: vi.fn(),
+}));
+vi.mock("@/app/learn/quiz-run-actions", () => ({
+  actionAnswerRunQuestion: runs.answer,
+  actionNoteAnswerSignals: vi.fn(),
+  actionResumeRun: runs.resume,
+  actionSubmitRunSection: runs.submit,
+}));
+vi.mock("@/app/learn/saved-question-actions", () => ({
+  actionFlagForTutor: vi.fn(),
+  actionQuizStudentState: vi.fn(async () => ({ hasTutor: false, saved: {} })),
+  actionRemoveTutorFlag: vi.fn(),
+  actionReportProblem: vi.fn(),
+  actionSetBookmark: vi.fn(),
+}));
+vi.mock("@/app/learn/play-actions", () => ({ actionUseSecondChance: runs.chance }));
+vi.mock("./useGenerated", () => ({ takeNew: () => [], useGenerated: () => ({}) }));
+
+const { RunPlay } = await import("./RunPlay");
+
+const runId = "8d7f0c1e-0000-4000-8000-000000000001";
+const q = (id: string) => ({ id, subject: "math" }) as never;
+const trial = (startedAt: string) =>
+  ({
+    id: runId,
+    kind: "time-trial",
+    title: "Time trial",
+    scope: "trial:skill:x",
+    grading: "end",
+    startedAt,
+    completedAt: null,
+    current: 0,
+    reviews: {},
+    answered: 0,
+    total: 2,
+    result: null,
+    sections: [
+      {
+        key: "m1",
+        title: "Round 1",
+        subject: "math",
+        seconds: 600,
+        total: 2,
+        breakBefore: false,
+        done: false,
+        topics: {},
+        questions: [q("q1"), q("q2")],
+      },
+    ],
+  }) as never;
+const review = (questionId: string, isCorrect: boolean) => ({ questionId, isCorrect }) as never;
+const set = (over: object = {}) =>
+  ({
+    ...(trial("2026-12-08T18:00:00.000Z") as object),
+    kind: "practice-set",
+    scope: "set72:m-linear-functions",
+    grading: "instant",
+    sections: [
+      {
+        ...(trial("") as { sections: object[] }).sections[0],
+        seconds: null,
+        questions: [q("q1"), q("q2")],
+      },
+    ],
+    reviews: { q1: review("q1", false) },
+    ...over,
+  }) as never;
+
+const handlers = () => ({
+  onFinished: vi.fn(),
+  onFinishing: vi.fn(),
+  onExit: vi.fn(),
+  onError: vi.fn(),
+});
+
+beforeEach(() => {
+  sessionStorage.clear();
+  vi.clearAllMocks();
+});
+afterEach(cleanup);
+
+describe("a time trial's clock", () => {
+  it("counts down from the server's start, read through the device's offset", () => {
+    const now = Date.now();
+    // made by the server just now; this device runs two minutes fast (server 120 s behind)
+    const start = new Date(now - 120_000).toISOString();
+    render(<RunPlay view={trial(start)} seed="s" clockOffset={-120_000} {...handlers()} />);
+    // on this device's clock the round began now: not two minutes down
+    expect(shell.props.startedAtMs).toBe(now);
+  });
+
+  it("a reload inside the limit continues with the time that is left", () => {
+    const start = new Date(Date.now() - 400_000).toISOString();
+    render(<RunPlay view={trial(start)} seed="s" clockOffset={0} {...handlers()} />);
+    // 400 of its 600 seconds are gone: the countdown does not start again
+    expect(shell.props.startedAtMs).toBe(Date.parse(start));
+  });
+
+  it("time up with nothing answered: no blank round is saved, and the quiz closes", async () => {
+    const h = handlers();
+    // reopened a day after it was left open: the countdown is already at 0:00
+    render(<RunPlay view={trial("2026-12-07T18:00:00.000Z")} seed="s" {...h} />);
+    await act(async () => shell.props.onFinish("time"));
+    expect(runs.submit).not.toHaveBeenCalled();
+    expect(h.onExit).toHaveBeenCalledOnce();
+  });
+
+  it("time up with answers picked before the reload: those answers are submitted", async () => {
+    sessionStorage.setItem(
+      `karman-quiz-ws:${runId}:m1`,
+      JSON.stringify({ q1: { answer: "B" }, q2: { answer: null } })
+    );
+    runs.submit.mockResolvedValue({ ok: true, value: { completedAt: "x" } });
+    const h = handlers();
+    render(<RunPlay view={trial("2026-12-07T18:00:00.000Z")} seed="s" {...h} />);
+    // the clock ran out before the quiz screen could report what it restored
+    await act(async () => shell.props.onFinish("time"));
+    expect(runs.submit).toHaveBeenCalledOnce();
+    expect(runs.submit.mock.calls[0][0].answers).toEqual({ q1: "B" });
+    expect(h.onExit).not.toHaveBeenCalled();
+  });
+
+  it("Finish pressed by the student is theirs to press, answered or not", async () => {
+    runs.submit.mockResolvedValue({ ok: true, value: { completedAt: "x" } });
+    render(<RunPlay view={trial(new Date().toISOString())} seed="s" {...handlers()} />);
+    await act(async () => shell.props.onFinish());
+    expect(runs.submit).toHaveBeenCalledOnce();
+  });
+});
+
+describe("a skill set after a reload", () => {
+  it("a Second chance already used shows put right, and none is offered again", () => {
+    render(<RunPlay view={set({ rescued: "q1" })} seed="s" secondChances={2} {...handlers()} />);
+    expect(shell.props.rescued).toEqual({ q1: true });
+    expect(shell.props.rescue).toBeUndefined();
+  });
+
+  it("a refused Second chance keeps the student in the set (the quiz says it did not go through)", async () => {
+    runs.chance.mockResolvedValue({ ok: false, error: "No second chance here" });
+    const h = handlers();
+    render(<RunPlay view={set()} seed="s" secondChances={1} {...h} />);
+    await expect(shell.props.rescue!.onUse("q1")).resolves.toBe(false);
+    expect(h.onError).not.toHaveBeenCalled();
+  });
+
+  it("an answer's feedback on screen at the reload (Next not pressed) reopens on it", () => {
+    sessionStorage.setItem(`karman-quiz-feedback:${runId}`, "q1");
+    render(<RunPlay view={set()} seed="s" {...handlers()} />);
+    // q1 answered, q2 next: back on q1 with its explanation, not past it
+    expect(shell.props.index).toBe(0);
+    act(() => shell.props.onNavigate(1));
+    expect(shell.props.index).toBe(1);
+    expect(sessionStorage.getItem(`karman-quiz-feedback:${runId}`)).toBeNull();
+  });
+
+  it("answering keeps that question's feedback for a reload; Next lets it go", async () => {
+    const after = set({ reviews: { q1: review("q1", false), q2: review("q2", true) } });
+    runs.answer.mockResolvedValue({ ok: true, value: { review: review("q2", true), view: after } });
+    render(<RunPlay view={set()} seed="s" {...handlers()} />);
+    expect(shell.props.index).toBe(1);
+    await act(async () => shell.props.onSubmit!("q2", "A"));
+    expect(sessionStorage.getItem(`karman-quiz-feedback:${runId}`)).toBe("q2");
+    await act(async () => shell.props.onFinish());
+    expect(sessionStorage.getItem(`karman-quiz-feedback:${runId}`)).toBeNull();
+  });
+});

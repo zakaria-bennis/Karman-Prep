@@ -49,9 +49,11 @@ export default function Schedule({ onGo }: { onGo: Go }) {
           ]}
         />
       </Head>
-      <p className={t.mute} style={{ padding: "0 6px" }}>
+      <p className={`${t.mute} ${t.loose}`}>
         {inWeek.length === 0
-          ? "Nothing booked this week."
+          ? week === "next"
+            ? "Nothing booked next week."
+            : "Nothing booked this week."
           : `${inWeek.length} ${inWeek.length === 1 ? "session" : "sessions"}, ${Math.round(hours * 10) / 10} hours`}
       </p>
       <div className={t.week}>
@@ -70,6 +72,13 @@ export default function Schedule({ onGo }: { onGo: Go }) {
               </b>
               {mine.map((s) => {
                 const student = find(s.studentId);
+                // a student no longer on the roster has no page to open
+                const to =
+                  s.kind === "class" && s.cohortId
+                    ? { class: s.cohortId }
+                    : student
+                      ? { student: student.clerkId }
+                      : null;
                 return (
                   <button
                     key={s.id}
@@ -77,13 +86,8 @@ export default function Schedule({ onGo }: { onGo: Go }) {
                     className={t.slot}
                     data-kind={s.kind}
                     data-past={Date.parse(s.end) < now || undefined}
-                    onClick={() =>
-                      s.kind === "class" && s.cohortId
-                        ? onGo({ class: s.cohortId })
-                        : student
-                          ? onGo({ student: student.clerkId })
-                          : undefined
-                    }
+                    disabled={!to}
+                    onClick={() => to && onGo(to)}
                   >
                     {clock(s.start)}
                     <span>{s.kind === "class" ? s.who : (student?.first ?? s.who)}</span>

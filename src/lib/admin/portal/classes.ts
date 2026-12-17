@@ -1,25 +1,25 @@
 import "server-only";
 /*
- * Classes (cohorts): seats, students placed by score, attendance from the live classes' Zoom records,
- * and who is at risk on the guarantee (GUARANTEE in offer.ts: 16 of 18 classes, one make-up allowed).
+ * Classes (cohorts): seats, students placed by score, attendance from the tutor's marks or the live
+ * classes' Zoom records, and who is at risk on the guarantee (CLASSES_MAY_MISS in offer.ts).
  */
-import { GUARANTEE, MARCH_PROGRAM } from "@/lib/marketing/offer";
+import { centralDay } from "@/lib/dates/test-day";
+import { CLASSES_MAY_MISS, MARCH_PROGRAM } from "@/lib/marketing/offer";
 import { guaranteeFor, type GuaranteeStatus } from "@/lib/parent/guarantee";
 import { predictedScore } from "@/lib/progress-glance/levels";
 import { loadScoreHistory } from "@/lib/progress-glance/server";
+import { cohortEnded } from "@/lib/checkout/cohort-ended";
 import { adb, fullName, rows } from "./db";
-
-/** Classes a student may miss and keep the guarantee: 18 less 16, plus the one make-up. */
-export const MISSES_ALLOWED =
-  MARCH_PROGRAM.totalClasses - GUARANTEE.minClassesAttended + GUARANTEE.classMakeUpsAllowed;
+import { loadOfficialStarts, startStanding, type StartState } from "@/lib/guarantee/official-start";
 
 export type Risk = "fine" | "watch" | "lost" | "unknown";
 
-/** Where a student stands on attendance: lost past the allowance, watch one short of it. */
+/** Where a student stands on attendance: lost past what they may miss (CLASSES_MAY_MISS), watch
+ *  once they have missed all of it. */
 export function attendanceRisk(missed: number | null): Risk {
   if (missed === null) return "unknown";
-  if (missed > MISSES_ALLOWED) return "lost";
-  if (missed >= MISSES_ALLOWED) return "watch";
+  if (missed > CLASSES_MAY_MISS) return "lost";
+  if (missed >= CLASSES_MAY_MISS) return "watch";
   return "fine";
 }
 
@@ -43,6 +43,8 @@ export interface ClassRow {
   name: string;
   status: string;
   archived: boolean;
+  /** Finished (cohortEnded): closed, archived, completed or its SAT past. Never offered for placing. */
+  ended: boolean;
   seats: number;
   filled: number;
   tutor: string | null;
@@ -59,6 +61,7 @@ type C = {
   max_size: number | null;
   tutor_user_id: string | null;
   sat_date: string | null;
+  ended_at: string | null;
   archived_at: string | null;
   created_at: string;
 };
@@ -69,7 +72,9 @@ export async function listClasses(now = Date.now()): Promise<ClassRow[]> {
     rows<C>(
       db
         .from("cohorts")
-        .select("id, name, status, max_size, tutor_user_id, sat_date, archived_at, created_at")
+        .select(
+          "id, name, status, max_size, tutor_user_id, sat_date, ended_at, archived_at, created_at"
+        )
         .order("created_at", { ascending: false })
     ),
     rows<{ cohort_id: string }>(db.from("cohort_members").select("cohort_id").is("left_at", null)),
@@ -98,6 +103,7 @@ export async function listClasses(now = Date.now()): Promise<ClassRow[]> {
       name: c.name,
       status: c.status,
       archived: !!c.archived_at,
+      ended: cohortEnded(c, centralDay(now)),
       seats: c.max_size ?? MARCH_PROGRAM.paidSeats,
       filled: members.filter((m) => m.cohort_id === c.id).length,
       tutor: c.tutor_user_id ? (tutors.get(c.tutor_user_id) ?? null) : null,
@@ -105,71 +111,6 @@ export async function listClasses(now = Date.now()): Promise<ClassRow[]> {
       startsOn: mine.map((s) => s.scheduled_start).sort()[0] ?? null,
       held: mine.filter((s) => Date.parse(s.scheduled_start) < now).length,
       total: mine.length,
-    };
-  });
-}
-
-export interface ToPlace {
-  id: string;
-  who: string;
-  parent: string | null;
-  startScore: number | null;
-  band: string | null;
-  paidAt: string | null;
-  userId: string | null;
-  payment: string | null;
-}
-
-/** Paid cohort seats not yet placed in a class, with the band their starting score points to. */
-export async function seatsToPlace(): Promise<ToPlace[]> {
-  const db = adb();
-  const res = await rows<{
-    id: string;
-    student_first_name: string | null;
-    parent_name: string | null;
-    parent_email: string | null;
-    start_score: number | null;
-    paid_at: string | null;
-    clerk_user_id: string | null;
-    payment_option: string | null;
-  }>(
-    db
-      .from("seat_reservations")
-      .select(
-        "id, student_first_name, parent_name, parent_email, start_score, paid_at, clerk_user_id, payment_option"
-      )
-      .eq("status", "paid")
-      .order("paid_at")
-  );
-  const clerks = res.map((r) => r.clerk_user_id).filter((x): x is string => !!x);
-  const users = new Map(
-    (clerks.length
-      ? await rows<{
-          id: string;
-          clerk_id: string;
-          first_name: string | null;
-          last_name: string | null;
-          email: string | null;
-        }>(
-          db
-            .from("users")
-            .select("id, clerk_id, first_name, last_name, email")
-            .in("clerk_id", clerks)
-        )
-      : []
-    ).map((u) => [u.clerk_id, u])
-  );
-  return res.map((r) => {
-    const u = r.clerk_user_id ? users.get(r.clerk_user_id) : undefined;
-    return {
-      id: r.id,
-      who: u ? fullName(u) : (r.student_first_name ?? "A student"),
-      parent: r.parent_name ?? r.parent_email,
-      startScore: r.start_score,
-      band: bandOf(r.start_score),
-      paidAt: r.paid_at,
-      userId: u?.id ?? null,
-      payment: r.payment_option,
     };
   });
 }
@@ -184,6 +125,8 @@ export interface ClassMember {
   missed: number | null;
   risk: Risk;
   guarantee: GuaranteeStatus | null;
+  /** The start's standing: "unknown" when it could not be read, never shown as no start. */
+  start: ReturnType<typeof startStanding>;
 }
 
 export interface ClassDetail {
@@ -229,32 +172,46 @@ export async function loadClass(id: string, now = Date.now()): Promise<ClassDeta
     ),
   ]);
   const ids = members.map((m) => m.user_id);
-  const [users, scores, official] = await Promise.all([
+  const [users, scores] = await Promise.all([
     ids.length
       ? rows<{
           id: string;
+          clerk_id: string;
           first_name: string | null;
           last_name: string | null;
           email: string | null;
-        }>(db.from("users").select("id, first_name, last_name, email").in("id", ids))
+        }>(db.from("users").select("id, clerk_id, first_name, last_name, email").in("id", ids))
       : Promise.resolve([]),
     loadScoreHistory(ids, db).catch(
       () => new Map<string, { takenAt: string; low: number; high: number }[]>()
     ),
-    ids.length
-      ? rows<{ student_user_id: string; total: number; test_date: string }>(
-          db
-            .from("official_sat_scores")
-            .select("student_user_id, total, test_date")
-            .in("student_user_id", ids)
-            .order("test_date")
-        )
-      : Promise.resolve([]),
   ]);
+  // the guarantee's official start (placement exam or a score report that counts), never practice
+  const starts = await loadOfficialStarts(
+    db,
+    users.map((u) => u.clerk_id)
+  ).catch(() => null as Map<string, StartState> | null);
   const held = sessions.filter(
     (s) => s.status !== "cancelled" && Date.parse(s.scheduled_start) < now
   );
-  const recorded = held.filter((s) => Array.isArray(s.zoom_attended_emails));
+  // the tutor's own marks in their portal come first; Zoom's record fills in where there are none
+  const marks = held.length
+    ? await rows<{ session_id: string; student_user_id: string; present: boolean }>(
+        db
+          .from("class_attendance")
+          .select("session_id, student_user_id, present")
+          .in(
+            "session_id",
+            held.map((s) => s.id)
+          )
+      )
+    : [];
+  const marked = new Map<string, Map<string, boolean>>();
+  for (const m of marks) {
+    if (!marked.has(m.session_id)) marked.set(m.session_id, new Map());
+    marked.get(m.session_id)!.set(m.student_user_id, m.present);
+  }
+  const recorded = held.filter((s) => marked.has(s.id) || Array.isArray(s.zoom_attended_emails));
   const byId = new Map(users.map((u) => [u.id, u]));
   const row = all.find((r) => r.id === id)!;
   return {
@@ -264,19 +221,18 @@ export async function loadClass(id: string, now = Date.now()): Promise<ClassDeta
     members: members.map((m) => {
       const u = byId.get(m.user_id);
       const email = u?.email?.toLowerCase() ?? null;
-      const attended =
-        recorded.length && email
-          ? recorded.filter((s) =>
-              (s.zoom_attended_emails ?? []).some((e) => e.toLowerCase() === email)
-            ).length
-          : null;
-      const missed = attended === null ? null : recorded.length - attended;
+      // per class: the tutor's mark, else Zoom's list, else not known (counts as neither)
+      const was = recorded.map((s) => {
+        const mark = marked.get(s.id)?.get(m.user_id);
+        if (mark !== undefined) return mark;
+        if (!Array.isArray(s.zoom_attended_emails) || !email) return null;
+        return s.zoom_attended_emails.some((e) => e.toLowerCase() === email);
+      });
+      const attended = recorded.length ? was.filter((w) => w === true).length : null;
+      const missed = recorded.length ? was.filter((w) => w === false).length : null;
       const history = (scores.get(m.user_id) ?? []).map((s) => ({
         score: predictedScore(s.low, s.high),
       }));
-      const off = official
-        .filter((o) => o.student_user_id === m.user_id)
-        .map((o) => ({ score: o.total }));
       return {
         id: m.user_id,
         name: fullName(u),
@@ -286,14 +242,23 @@ export async function loadClass(id: string, now = Date.now()): Promise<ClassDeta
         attended,
         missed,
         risk: attendanceRisk(missed),
-        guarantee: guaranteeFor("cohort", off.length ? off : history),
+        guarantee: guaranteeFor(
+          "cohort",
+          (u && starts?.get(u.clerk_id)?.start?.score) ?? null,
+          history.at(-1)?.score ?? null
+        ),
+        start: startStanding(u ? starts?.get(u.clerk_id) : undefined),
       };
     }),
     sessions: sessions.map((s) => ({
       id: s.id,
       at: s.scheduled_start,
       status: s.status,
-      present: Array.isArray(s.zoom_attended_emails) ? s.zoom_attended_emails.length : null,
+      present: marked.has(s.id)
+        ? [...marked.get(s.id)!.values()].filter(Boolean).length
+        : Array.isArray(s.zoom_attended_emails)
+          ? s.zoom_attended_emails.length
+          : null,
     })),
     homework: homework.map((h) => ({ id: h.id, title: h.title, due: h.due_at })),
   };
@@ -319,13 +284,13 @@ export async function tutorsList(): Promise<Array<{ id: string; name: string }>>
 
 /** The official SAT dates still ahead, soonest first: the only dates a new class can prepare for. */
 export async function satDatesAhead(now = Date.now()): Promise<string[]> {
-  const today = new Date(now).toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
   return (
     await rows<{ test_date: string }>(
       adb()
         .from("sat_dates")
         .select("test_date")
-        .gte("test_date", today)
+        // after today in Central (src/lib/dates/test-day.ts): the test day itself is not offered
+        .gt("test_date", centralDay(now))
         .order("test_date")
         .limit(20)
     )

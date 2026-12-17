@@ -22,22 +22,19 @@ describe("bank 72-skill tags", () => {
     { skill_id: "m-bogus", level: 1, generated: false, practice_plan: true, questions: 99 },
   ];
 
-  it("counts only what a Pro student can reach while generated questions are hidden", () => {
-    const counts = reachableCounts(rows, { hideGenerated: true, practiceSet: false, maxLevel: 7 });
-    expect(counts.get("Circle theorems")).toBe(20);
+  // the view counts only what the gate allows (public.servable): a generated row here is a graded one
+  // the admin has shown, so it counts like any other
+  it("counts what a Pro student can reach", () => {
+    const counts = reachableCounts(rows, { practiceSet: false, maxLevel: 7 });
+    expect(counts.get("Circle theorems")).toBe(520);
     expect(counts.get("Central ideas")).toBe(7);
     expect(counts.size).toBe(2);
   });
 
   it("keeps a Practice student to the Practice set and levels 1 to 6", () => {
-    const counts = reachableCounts(rows, { hideGenerated: true, practiceSet: true, maxLevel: 6 });
+    const counts = reachableCounts(rows, { practiceSet: true, maxLevel: 6 });
     expect(counts.get("Circle theorems")).toBe(10);
     expect(counts.get("Central ideas")).toBe(7);
-  });
-
-  it("counts generated questions once the switch shows them", () => {
-    const counts = reachableCounts(rows, { hideGenerated: false, practiceSet: false, maxLevel: 7 });
-    expect(counts.get("Circle theorems")).toBe(520);
   });
 
   it("names the skill of each tagged question", () => {

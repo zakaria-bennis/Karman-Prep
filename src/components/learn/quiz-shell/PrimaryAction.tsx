@@ -2,11 +2,23 @@
 // The bottom bar's one raised button: Submit section on the check page, Submit before an answer is
 // graded, then Next (Finish or Review on the last question). After a miss graded in front of the
 // student it holds for three seconds while it fills (use-shell-effects.ts, useMissHold).
+import { useState } from "react";
 import styles from "./quiz-shell.module.css";
 import { ChevronIcon } from "./icons";
 
+/** Is the question in front of the student the run's last? An endless run hands the shell one
+ *  question more than it has answered, so by the count every question is "the last": there it is the
+ *  last only once every heart is gone (walk, 2026-12-01: the button said Finish after each answer
+ *  and then went on to the next question). */
+export const isLastQuestion = (
+  index: number,
+  total: number,
+  endless?: { hearts: number; lost: number }
+): boolean => (endless ? endless.lost >= endless.hearts : index + 1 >= total);
+
 export function PrimaryAction({
   checking,
+  unit = "section",
   grading,
   graded,
   answer,
@@ -17,6 +29,8 @@ export function PrimaryAction({
   onNext,
 }: {
   checking: boolean;
+  /** What is being submitted: a section, an exam's module, a time trial's round. */
+  unit?: "section" | "module" | "round";
   grading: "instant" | "end" | "locked";
   /** The question in front of the student has been graded. */
   graded: boolean;
@@ -24,23 +38,38 @@ export function PrimaryAction({
   holding: boolean;
   last: boolean;
   onSubmitSection(): void;
-  onSubmit(answer: string): void;
+  /** A host that grades on the server hands back its promise, and the button waits on it. */
+  onSubmit(answer: string): void | false | null | Promise<void>;
   onNext(): void;
 }) {
+  // Between the press and the grade the button says it is working (walk, 2026-12-01: nothing on
+  // screen changed for the two seconds or more a grade takes, and students pressed again).
+  const [sending, setSending] = useState(false);
+  const send = (picked: string) => {
+    const sent = onSubmit(picked);
+    if (!(sent instanceof Promise)) return;
+    setSending(true);
+    void sent.finally(() => setSending(false));
+  };
   if (checking)
     return (
       <button type="button" className={styles.primary} onClick={onSubmitSection}>
-        Submit section
+        Submit {unit}
         <ChevronIcon />
       </button>
     );
+  // Not ready is aria-disabled, never disabled: a disabled button drops the keyboard's focus to the page,
+  // and after Submit and after Next a keyboard user had to Tab from the top again (keyboard run, 2026-12-02).
+  const off = !answer || sending;
   if (grading === "instant" && !graded)
     return (
       <button
         type="button"
         className={styles.primary}
-        disabled={!answer}
-        onClick={() => answer && onSubmit(answer)}
+        aria-disabled={off || undefined}
+        data-busy={sending || undefined}
+        aria-busy={sending || undefined}
+        onClick={() => !off && answer && send(answer)}
       >
         Submit
         <ChevronIcon />
@@ -51,8 +80,8 @@ export function PrimaryAction({
       type="button"
       className={styles.primary}
       data-holding={holding || undefined}
-      disabled={holding}
-      onClick={onNext}
+      aria-disabled={holding || undefined}
+      onClick={() => !holding && onNext()}
     >
       {last ? (grading === "end" ? "Review" : "Finish") : "Next"}
       <ChevronIcon />

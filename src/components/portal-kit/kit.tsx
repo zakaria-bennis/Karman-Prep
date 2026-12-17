@@ -139,7 +139,8 @@ export function DayBars({ bars, label, tall }: { bars: DayBar[]; label: string; 
     <ul
       className={kit.bars}
       data-tall={tall || undefined}
-      data-many={bars.length > 10 || undefined}
+      // with many bars, or names wider than a day's three letters ("Dec 2"), the end names hug the edges
+      data-edge={bars.length > 10 || bars.some((b) => b.name.length > 3) || undefined}
       style={vars({ "--n": bars.length })}
       aria-label={label}
     >

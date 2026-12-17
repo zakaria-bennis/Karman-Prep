@@ -22,7 +22,6 @@ import { Coin } from "@/components/portal/Coin";
 import { Fox } from "@/components/portal/Fox";
 import type { RunView } from "@/lib/assembler/run-types";
 import { prefersStill } from "@/lib/painting/motion";
-import { playRewardSound } from "@/lib/quiz/reward-sound";
 import { CoinBurst } from "./CoinBurst";
 import { FlowStage, Go } from "./FlowStage";
 import { SHOWN_LEVELS, clockOf, minutesFor, shownLevel } from "./shown-level";
@@ -311,10 +310,7 @@ export function SetEnd({
       return () => window.clearTimeout(timer);
     }
     if (step === 2 && up) {
-      const undo = confetti(stage.current, 1.7);
-      // one sound for the one real moment: a level gained, as the bar gets there
-      const timer = window.setTimeout(() => playRewardSound("levelUp"), 1700);
-      return () => (undo?.(), window.clearTimeout(timer));
+      return confetti(stage.current, 1.7);
     }
     if (step === SUMMARY) {
       if (coins.current) coins.current.textContent = `+${tokens}`;

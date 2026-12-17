@@ -14,5 +14,5 @@ export async function planPaid(session: string) {
   const id = sessionSchema.safeParse(session);
   const { userId } = await safeAuth();
   const done = id.success && userId ? await confirmPlanPaid(userId, id.data) : false;
-  return done || { state: "paid" as const, phone: "" };
+  return done || { state: "paid" as const, phone: "", ended: null };
 }

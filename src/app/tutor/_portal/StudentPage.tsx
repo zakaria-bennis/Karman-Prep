@@ -6,7 +6,7 @@
 //             "Teach today" (the tutor's own ordered plan) and homework
 //   Skills    every one of the 72, at their level
 //   Statuses  what their parents were told after each session, and any still owed
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { SECTIONS } from "@/app/dashboard/student/_portal/skills72";
 import { LevelSquares } from "@/components/portal-kit/levels";
@@ -107,15 +107,23 @@ function PlanView({
   onGo,
   onAssign,
   onChanged,
+  onPlan,
 }: {
   v: StudentView;
   onGo: Go;
   onAssign: (skillIds: string[]) => void;
   onChanged: () => void;
+  /** The plan as edited here, so the header's Assign preselects it. */
+  onPlan: (skills: string[]) => void;
 }) {
   const data = useTutor();
   const [plan, save, error] = usePlan(v.plan, { studentClerkId: v.clerkId });
+  const skills = plan.map((p) => p.skill).join("\n");
+  useEffect(() => onPlan(skills ? skills.split("\n") : []), [skills, onPlan]);
   const planned = ids(plan.map((p) => p.skill));
+  // session mode is for a Private booking; a class student's next session is the class's, which
+  // has no booking (Start on Zoom and the status would refuse it)
+  const privateNext = v.track === "private" ? v.next : null;
   return (
     <div className={t.split}>
       <ExamTile exam={v.exam} predicted={v.student.now} />
@@ -135,16 +143,16 @@ function PlanView({
         }
         onReview={
           v.brief.queue.length > 0
-            ? () => onGo({ student: v.clerkId, session: v.next?.id ?? "review" })
+            ? () => onGo({ student: v.clerkId, session: privateNext?.id ?? "review" })
             : null
         }
       />
       <PlanTile plan={plan} promised={v.promised} readOnly={data.readOnly} save={save}>
-        {v.track !== "code" && v.next && (
+        {privateNext && (
           <button
             type="button"
             className={t.go}
-            onClick={() => onGo({ student: v.clerkId, session: v.next!.id })}
+            onClick={() => onGo({ student: v.clerkId, session: privateNext.id })}
           >
             Start session
           </button>
@@ -184,6 +192,8 @@ export default function StudentPage({ clerkId, onGo }: { clerkId: string; onGo: 
   const [got, again] = useStudentView(clerkId);
   const [assign, setAssign] = useState<string[] | null>(null);
   const [view, setView] = useState<View>("plan");
+  // the plan as last edited on this page (null until the plan view reports it)
+  const [edited, setEdited] = useState<string[] | null>(null);
   const back = { label: "Students", go: () => onGo({ page: "students" }) };
 
   if (got.state === "loading")
@@ -218,20 +228,24 @@ export default function StudentPage({ clerkId, onGo }: { clerkId: string; onGo: 
           <button
             type="button"
             className={t.soft}
-            onClick={() => setAssign(ids(v.plan.map((p) => p.skill)))}
+            onClick={() => setAssign(ids(edited ?? v.plan.map((p) => p.skill)))}
           >
             Assign
           </button>
         )}
         {data.kind === "staff" && (
-          <button type="button" className={t.soft} onClick={() => onGo({ page: "chat" })}>
+          <button
+            type="button"
+            className={t.soft}
+            onClick={() => onGo({ page: "chat", chatWith: v.clerkId })}
+          >
             Message
           </button>
         )}
       </Head>
       <Seg label="Show" options={VIEWS} value={view} onChange={setView} />
       {view === "plan" ? (
-        <PlanView v={v} onGo={onGo} onAssign={setAssign} onChanged={again} />
+        <PlanView v={v} onGo={onGo} onAssign={setAssign} onChanged={again} onPlan={setEdited} />
       ) : view === "skills" ? (
         <Skills v={v} />
       ) : (

@@ -25,6 +25,7 @@ import { PLAN_ENTITLEMENTS } from "@/lib/plans/catalog";
 import { skill72 } from "@/lib/skills/ids72";
 import { domainQuiz, practiceSet } from "@/lib/student/quiz-routes";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
+import { readAll } from "@/lib/db/read-all";
 import { skill72Href, skills72Of, target72 } from "./skills72";
 
 export const SCHOOL_HOMEWORK_KINDS = ["skill_practice", "domain_quiz", "full_length_test"] as const;
@@ -167,42 +168,46 @@ export async function listSchoolHomeworkForStudent(
     if (c && !c.archived_at) classes.set(c.id, c.name);
   }
   if (!classes.size) return [];
-  const [{ data: rows, error }, { data: finished, error: finishedError }, runs, exams] =
-    await Promise.all([
-      supabase
-        .from("school_assignments")
-        .select("id, class_id, kind, target_id, title, due_on, created_at")
-        .in("class_id", [...classes.keys()])
-        .is("cancelled_at", null),
+  // the finished work pages past Supabase's 1,000-row stop (readAll): a student with more finished
+  // runs than that once had homework that never showed done (data audit, 2026-12-04)
+  const [{ data: rows, error }, finished, runs, exams] = await Promise.all([
+    supabase
+      .from("school_assignments")
+      .select("id, class_id, kind, target_id, title, due_on, created_at")
+      .in("class_id", [...classes.keys()])
+      .is("cancelled_at", null),
+    readAll<FinishedPractice>((from, to) =>
       supabase
         .from("catalog_practice_sessions")
         .select("skill_id, completed_at")
         .eq("student_id", student.clerkId)
-        .not("completed_at", "is", null),
-      // The quiz flows' adaptive practice sets and Domain quizzes.
+        .not("completed_at", "is", null)
+        .order("id", { ascending: true })
+        .range(from, to)
+    ),
+    // The quiz flows' adaptive practice sets and Domain quizzes.
+    readAll<{ kind: string; scope: string | null; completed_at: string }>((from, to) =>
       supabase
         .from("quiz_runs")
         .select("kind, scope, completed_at")
         .eq("student_id", student.clerkId)
         .in("kind", ["practice-set", "domain-quiz"])
-        .not("completed_at", "is", null),
+        .not("completed_at", "is", null)
+        .order("id", { ascending: true })
+        .range(from, to)
+    ),
+    readAll<{ started_at: string; completed_at: string }>((from, to) =>
       supabase
         .from("exam_sittings")
         .select("started_at, completed_at")
         .eq("student_id", student.clerkId)
-        .not("completed_at", "is", null),
-    ]);
-  if (error) throw error;
-  if (finishedError) throw finishedError;
-  if (runs.error) throw runs.error;
-  if (exams.error) throw exams.error;
-  const done: FinishedPractice[] = [
-    ...((finished ?? []) as FinishedPractice[]),
-    ...finishedRuns(
-      (runs.data ?? []) as { kind: string; scope: string | null; completed_at: string }[]
+        .not("completed_at", "is", null)
+        .order("id", { ascending: true })
+        .range(from, to)
     ),
-    ...finishedExams((exams.data ?? []) as { started_at: string; completed_at: string }[]),
-  ];
+  ]);
+  if (error) throw error;
+  const done: FinishedPractice[] = [...finished, ...finishedRuns(runs), ...finishedExams(exams)];
   return ((rows ?? []) as AssignmentRow[])
     .map((a) => {
       const completedAt = completionFor(a, done);

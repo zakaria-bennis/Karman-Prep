@@ -2,13 +2,16 @@
 // plan lives in the portal's Settings). It is the Pricing page's own cards (PricingPage.tsx), in the
 // same world, so the prices here can never differ from the ones a visitor was shown (founder,
 // 2026-11-25). A plan carried in the address (?plan=pro&term=month, from checkout when it could not
-// start) opens on its side with its term picked. An account that already has a plan sees it named
+// start) opens on its side with its term picked; when checkout failed (?said=checkout-failed) the page
+// says its own "Billing could not open" line above it, and a student, sent on to Settings, Plan, is told
+// there. An account that already has a plan sees it named
 // above the cards, with the way into Stripe's portal (PlanNow.tsx).
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import SitePage from "@/components/site/SitePage";
 import PlanNow from "@/components/site/deal/PlanNow";
 import PricingPage from "@/components/site/deal/PricingPage";
+import CheckoutFailed from "@/components/site/deal/CheckoutFailed";
 import { pricingData } from "@/components/site/deal/pricing-data";
 import { fraunces } from "@/components/site/display-font";
 import { litFonts } from "@/components/site/home/fonts";
@@ -23,6 +26,7 @@ import { CONTACT, PRACTICE_PLAN, PRO_PLAN, TUTOR_AFFILIATE_PLAN } from "@/lib/ma
 import { section } from "@/lib/marketing/site-copy";
 import { settingsHref } from "@/lib/portal/settings-rules";
 import { createAdminClient } from "@/lib/supabase/server";
+import { LIVE_SUBSCRIPTION_STATUSES, pickSubscription } from "@/lib/billing/subscription-pick";
 import { resolveEffectiveClerkId, resolveEffectiveRole } from "@/lib/supabase/queries/admin";
 
 export const metadata: Metadata = {
@@ -61,29 +65,33 @@ export default async function BillingPage({
 
   // A student's plan and billing live in the portal's Settings (Plan and billing).
   const { clerkId } = await resolveEffectiveClerkId(userId);
-  if ((await resolveEffectiveRole(clerkId)) === "student") redirect(settingsHref("plan"));
+  // The plan picked and a failed checkout go along (SettingsPlan.tsx reads both).
+  const failed = params.said === "checkout-failed";
+  if ((await resolveEffectiveRole(clerkId)) === "student")
+    redirect(
+      settingsHref("plan", {
+        plan,
+        term: plan ? term : null,
+        said: failed ? "checkout-failed" : null,
+      })
+    );
 
   const { data: sub } = await createAdminClient()
     .from("subscriptions")
     .select("plan_id, billing_term, status, current_period_end")
     .eq("user_id", userId)
     .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  const live = sub && ["active", "trialing", "past_due"].includes(sub.status) ? sub : null;
+    .limit(20)
+    .then(({ data }) => ({ data: pickSubscription(data) }));
+  const live = sub && LIVE_SUBSCRIPTION_STATUSES.has(sub.status) ? sub : null;
   const price = live ? findStripePrice(live.plan_id, live.billing_term as BillingTerm) : null;
 
   const s = section(58);
   const selfStudy = plan === PRACTICE_PLAN.id || plan === PRO_PLAN.id;
   return (
-    <SitePage
-      kind="lit"
-      noTheme
-      route={[0.56, 0.72]}
-      className={`${litFonts} ${fraunces.variable}`}
-    >
+    <SitePage kind="lit" noTheme className={`${litFonts} ${fraunces.variable}`}>
       <PricingPage
-        {...pricingData(new Date().toISOString().slice(0, 10))}
+        {...pricingData(new Date())}
         start={selfStudy || live ? { side: "self", plan, term: TERM_AT[term] } : undefined}
         top={
           live && NAMES[live.plan_id] ? (
@@ -97,13 +105,23 @@ export default async function BillingPage({
                 live.current_period_end
                   ? `${s["plan renews"]} ${new Date(live.current_period_end).toLocaleDateString(
                       "en-US",
-                      { month: "long", day: "numeric", year: "numeric" }
+                      // the server runs in UTC: name the Central day, the site's one clock
+                      {
+                        month: "long",
+                        day: "numeric",
+                        year: "numeric",
+                        timeZone: "America/Chicago",
+                      }
                     )}.`
                   : ""
               }
               manage={s["plan manage"]}
               trouble={s["plan trouble"].replace("{email}", CONTACT.support)}
             />
+          ) : failed ? (
+            // checkout broke on the way to payment (checkout/start): the page's own line, the plan
+            // still picked below, never the error itself; gone from the address once shown
+            <CheckoutFailed line={s["plan trouble"].replace("{email}", CONTACT.support)} />
           ) : params.required === "1" ? (
             <p className="pz-now pz-need">{s["plan required"]}</p>
           ) : null

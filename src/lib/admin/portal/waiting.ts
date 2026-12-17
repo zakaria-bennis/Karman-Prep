@@ -6,6 +6,7 @@ import "server-only";
  */
 import { SCHOOL_CALL_SOURCE } from "@/lib/marketing/school-call";
 import { adb, count, rows } from "./db";
+import { seatsToPlace } from "./to-place";
 import type { AdminPlace } from "@/app/admin/_portal/nav";
 
 export interface Waiting {
@@ -15,6 +16,9 @@ export interface Waiting {
   claims: number | null;
   /** Score reports uploaded and not yet reviewed. */
   scoreReports: number | null;
+  /** Guarantee starts an admin voided with nothing in their place: the family sees "In review"
+   *  until he sets one (guarantee_needs_start, migration 20261208230000). */
+  startsToSet: number | null;
   /** Questions students reported, not resolved. */
   reports: number | null;
   /** Chat messages and direct messages held for a look. */
@@ -23,10 +27,44 @@ export interface Waiting {
   schoolRequests: number | null;
   /** Private call requests and cohort applications from the last 14 days. */
   newLeads: number | null;
-  /** Paid seat reservations not yet placed in a class. */
+  /** Cohort students waiting for a class (classes.ts seatsToPlace). */
   toPlace: number | null;
   /** Emails that gave up and webhooks that failed. */
   broken: number | null;
+}
+
+/** Parent conversations waiting on him: the ones the assistant marked "needs you", and any with an
+ *  open message the assistant has not read (it can be off, over its daily limit, or fail). The list
+ *  itself is built the same way in ./inbox.ts. Null when it cannot be read. */
+async function messagesWaiting(): Promise<number | null> {
+  const db = adb();
+  const [open, read] = await Promise.all([
+    db
+      .from("family_messages")
+      .select("parent_user_id, student_user_id, created_at")
+      .eq("author_role", "parent")
+      .eq("status", "open")
+      .order("created_at", { ascending: false })
+      .limit(2000),
+    db
+      .from("family_message_triage")
+      .select("parent_user_id, student_user_id, state, updated_at")
+      .limit(2000),
+  ]);
+  if (open.error || read.error) return null;
+  type Key = { parent_user_id: string; student_user_id: string };
+  const key = (r: Key) => `${r.parent_user_id}:${r.student_user_id}`;
+  const readAt = new Map<string, string>();
+  const waiting = new Set<string>();
+  for (const t of (read.data ?? []) as (Key & { state: string; updated_at: string })[]) {
+    readAt.set(key(t), t.updated_at);
+    if (t.state === "needs_you") waiting.add(key(t));
+  }
+  for (const m of (open.data ?? []) as (Key & { created_at: string })[]) {
+    const at = readAt.get(key(m));
+    if (!at || m.created_at > at) waiting.add(key(m));
+  }
+  return waiting.size;
 }
 
 export async function loadWaiting(now = Date.now()): Promise<Waiting> {
@@ -44,13 +82,9 @@ export async function loadWaiting(now = Date.now()): Promise<Waiting> {
     toPlace,
     failedEmails,
     failedHooks,
+    startsToSet,
   ] = await Promise.all([
-    count(
-      db
-        .from("family_message_triage")
-        .select("*", { count: "exact", head: true })
-        .eq("state", "needs_you")
-    ),
+    messagesWaiting(),
     count(
       db
         .from("scholarship_claims")
@@ -85,9 +119,8 @@ export async function loadWaiting(now = Date.now()): Promise<Waiting> {
         .or("source.eq.private,source.like.cohort-%")
         .gte("updated_at", since14)
     ),
-    count(
-      db.from("seat_reservations").select("*", { count: "exact", head: true }).eq("status", "paid")
-    ),
+    // the same list Classes shows under "To place": paid seats and Cohort plans with no class
+    seatsToPlace().then((r) => (r ? r.length : null)),
     count(
       db
         .from("failed_emails")
@@ -102,6 +135,9 @@ export async function loadWaiting(now = Date.now()): Promise<Waiting> {
         .not("error_message", "is", null)
         .eq("processed", false)
     ),
+    Promise.resolve(db.rpc("guarantee_needs_start"))
+      .then(({ data, error }) => (error || !Array.isArray(data) ? null : data.length))
+      .catch(() => null),
   ]);
   const add = (a: number | null, b: number | null) =>
     a === null && b === null ? null : (a ?? 0) + (b ?? 0);
@@ -109,6 +145,7 @@ export async function loadWaiting(now = Date.now()): Promise<Waiting> {
     messages,
     claims,
     scoreReports,
+    startsToSet,
     reports,
     chatFlags: add(chat, dms),
     schoolRequests: schoolRows.filter((r) => !r.details?.schoolId).length,
@@ -123,7 +160,7 @@ export function badgesOf(w: Waiting): Partial<Record<AdminPlace, number>> {
   const n = (...xs: Array<number | null>) => xs.reduce<number>((t, x) => t + (x ?? 0), 0);
   return {
     leads: n(w.messages, w.newLeads),
-    claims: n(w.claims, w.scoreReports),
+    claims: n(w.claims, w.scoreReports, w.startsToSet),
     questions: n(w.reports),
     schools: n(w.schoolRequests),
     classes: n(w.toPlace),

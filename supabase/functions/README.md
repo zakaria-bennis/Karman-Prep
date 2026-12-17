@@ -4,11 +4,10 @@
 
 ## Webhook routes
 
-| Provider    | Route                            | Source path                                      | Auth                                                                                                                                         |
-| ----------- | -------------------------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Cal.com     | `/api/webhooks/cal`              | `src/app/api/webhooks/cal/route.ts`              | HMAC-SHA256 of raw body, header `X-Cal-Signature-256`. Secret in `CAL_WEBHOOK_SECRET`.                                                       |
-| Zoom        | `/api/webhooks/zoom`             | `src/app/api/webhooks/zoom/route.ts`             | HMAC-SHA256 of `v0:<ts>:<body>`, header `x-zm-signature`. Secret in `ZOOM_WEBHOOK_SECRET`. Also handles `endpoint.url_validation` challenge. |
-| Supabase DB | `/api/webhooks/seminar-overflow` | `src/app/api/webhooks/seminar-overflow/route.ts` | Shared secret in `Authorization: Bearer <SUPABASE_DB_WEBHOOK_SECRET>`.                                                                       |
+| Provider | Route                | Source path                          | Auth                                                                                                                                         |
+| -------- | -------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cal.com  | `/api/webhooks/cal`  | `src/app/api/webhooks/cal/route.ts`  | HMAC-SHA256 of raw body, header `X-Cal-Signature-256`. Secret in `CAL_WEBHOOK_SECRET`.                                                       |
+| Zoom     | `/api/webhooks/zoom` | `src/app/api/webhooks/zoom/route.ts` | HMAC-SHA256 of `v0:<ts>:<body>`, header `x-zm-signature`. Secret in `ZOOM_WEBHOOK_SECRET`. Also handles `endpoint.url_validation` challenge. |
 
 ## Cal.com webhook configuration
 
@@ -34,20 +33,6 @@
 5. Click **Validate** in the Zoom UI — Zoom will POST `{ event: "endpoint.url_validation", payload: { plainToken } }` to the route. Our handler responds with the HMAC-encrypted token, validation passes, subscription activates.
 6. **Activate** the app from the Activation tab. Subscriptions don't fire until activation.
 
-## Supabase Database Webhook (seminar overflow)
-
-1. https://app.supabase.com → your project → **Database → Webhooks → Create a new webhook**.
-2. **Name:** `seminar_overflow`.
-3. **Table:** `cohort_members`.
-4. **Events:** check **Insert**.
-5. **Type:** HTTP Request.
-6. **Method:** POST.
-7. **URL:** `https://<your-domain>/api/webhooks/seminar-overflow`.
-8. **HTTP Headers:**
-   - `Authorization`: `Bearer <SUPABASE_DB_WEBHOOK_SECRET>` — same value as the env var.
-   - `Content-Type`: `application/json`.
-9. Save. The route checks the count of active members in the inserted-into cohort and creates a sibling cohort if it crosses 200.
-
 ## Local development
 
 Webhooks can't reach `localhost:3000` directly. Two options:
@@ -67,7 +52,6 @@ ZOOM_CLIENT_ID                    S2S OAuth Client ID
 ZOOM_CLIENT_SECRET                S2S OAuth Client Secret
 ZOOM_WEBHOOK_SECRET               Secret Token from Event Subscriptions
 
-SUPABASE_DB_WEBHOOK_SECRET        Shared secret for Supabase → /api/webhooks/seminar-overflow
 RESEND_API_KEY                    Resend API key (already configured)
 RESEND_FROM_EMAIL                 From-address for booking emails
 ```

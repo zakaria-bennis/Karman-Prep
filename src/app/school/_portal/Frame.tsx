@@ -1,13 +1,13 @@
 "use client";
 /*
- * The school portal's frame, on the student portal's own materials (its shell.module.css, springs and
- * sounds): the live landscape behind, a slim glass rail at the left on a desktop that opens under the
+ * The school portal's frame, on the student portal's own materials (its shell.module.css and
+ * springs): the live landscape behind, a slim glass rail at the left on a desktop that opens under the
  * pointer, a bar of pictures at the bottom of a phone, and the account menu (light or dark, sign out).
  * Pages are routes under /school, so the frame stays put and the landscape keeps flying between them.
  * Dark by default, like the student portal; the choice is kept in this browser.
  */
-import { Wordmark } from "@/components/portal-kit/Wordmark";
-import { AnimatePresence, MotionConfig, motion } from "framer-motion";
+import { useHoverRail } from "@/components/portal-kit/useHoverRail";
+import { AnimatePresence, MotionConfig, animate, motion, useMotionValue } from "framer-motion";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -26,8 +26,11 @@ import PortalFlight from "@/components/portal/PortalFlight";
 import { portalFontVars } from "@/components/portal/fonts";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import { OPEN, POP, SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMotion";
-import { buzz, ping, tick } from "@/app/dashboard/student/_portal/sound";
+import { buzz } from "@/app/dashboard/student/_portal/buzz";
 import { useSignOut } from "@/app/dashboard/student/_portal/useSignOut";
+import { useKeptMode, useRailNow } from "@/app/dashboard/student/_portal/useShellEffects";
+import { earlyLens, formsFor } from "@/components/portal-kit/navForms";
+import { KeptModeScript } from "@/components/portal-kit/KeptModeScript";
 import { kit, kitRoot } from "@/components/portal-kit/kit";
 import { useCalm } from "./useCalm";
 import { Celebration } from "./Celebrate";
@@ -64,17 +67,6 @@ const ToastContext = createContext<(text: string, tone?: Toast["tone"]) => void>
 /** Shows a short line over the page: what an action did, or what went wrong. */
 export const useToast = () => useContext(ToastContext);
 
-const RAIL = "(min-width: 960px) and (hover: hover)";
-const THEME_KEY = "kp-school-theme";
-
-function readDark(): boolean {
-  try {
-    return localStorage.getItem(THEME_KEY) !== "light";
-  } catch {
-    return true;
-  }
-}
-
 export default function Frame({
   admin,
   name,
@@ -89,10 +81,14 @@ export default function Frame({
   const path = usePathname() ?? "/school";
   const still = useCalm();
   const all = admin ? ADMIN : TEACHER;
-  const [rail, setRail] = useState(false);
-  const [dark, setDark] = useState(true);
-  const [open, setOpen] = useState(false);
+  // null until the screen is known: both menus are drawn meanwhile and CSS shows one (navForms.ts)
+  const railNow = useRailNow();
+  const rail = railNow === true;
+  // light or dark: the one choice this browser keeps for every screen (useKeptMode)
+  const [dark, setDark] = useKeptMode();
   const [menu, setMenu] = useState(false);
+  /* the desktop rail: closed to its icons, open over the page on hover (useHoverRail.ts) */
+  const hoverRail = useHoverRail(rail, menu);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const items = all;
   const lit = UNDER_SCHOOL.some((p) => path.startsWith(p))
@@ -100,18 +96,6 @@ export default function Frame({
     : navFor(path, all);
   const at = lit ? items.indexOf(lit) : -1;
 
-  useEffect(() => setDark(readDark()), []);
-  useEffect(() => {
-    document.documentElement.setAttribute("data-kp-mode", dark ? "dark" : "light");
-    document.documentElement.setAttribute("data-kp-look", "lit");
-  }, [dark]);
-  useEffect(() => {
-    const m = matchMedia(RAIL);
-    const set = () => setRail(m.matches);
-    set();
-    m.addEventListener("change", set);
-    return () => m.removeEventListener("change", set);
-  }, []);
   useEffect(() => {
     if (!menu) return;
     const key = (e: KeyboardEvent) => e.key === "Escape" && setMenu(false);
@@ -126,44 +110,51 @@ export default function Frame({
     };
   }, [menu]);
 
-  const chooseDark = (next: boolean) => {
-    setDark(next);
-    try {
-      localStorage.setItem(THEME_KEY, next ? "dark" : "light");
-    } catch {
-      /* private window: the choice lasts this visit */
-    }
-  };
+  const chooseDark = setDark;
 
   const toast = useCallback((text: string, tone: Toast["tone"] = "ok") => {
     const id = Date.now() + Math.random();
     setToasts((t) => [...t.slice(-2), { id, text, tone }]);
-    if (tone === "ok") ping();
-    else buzz(20);
+    if (tone !== "ok") buzz(20);
     window.setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4200);
   }, []);
 
   /* the lens: lit glass under the current item, carried by a spring */
   const list = useRef<HTMLUListElement>(null);
-  const [lens, setLens] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const barList = useRef<HTMLUListElement>(null);
+  // driven by motion values, as the parent portal's lens is: animating from no target to a first one
+  // left the lens 0 wide on a phone (measured 2026-12-09), so the current tab was never lit
+  const lx = useMotionValue(0);
+  const ly = useMotionValue(0);
+  const lw = useMotionValue(0);
+  const lh = useMotionValue(0);
+  const [lensOn, setLensOn] = useState(false);
   const placed = useRef(false);
   useLayoutEffect(() => {
+    // until the screen is known the lens is placed by CSS (navForms.ts)
+    if (railNow === null) return;
+    const ul = (rail ? list : barList).current;
     const place = () => {
-      const li = list.current?.querySelectorAll<HTMLLIElement>("li[data-item]")[at];
-      if (!li) return setLens(null);
-      setLens({ x: li.offsetLeft, y: li.offsetTop, w: li.offsetWidth, h: li.offsetHeight });
+      const li = ul?.querySelectorAll<HTMLLIElement>("li[data-item]")[at];
+      if (!li) {
+        setLensOn(false);
+        placed.current = false;
+        return;
+      }
+      const how = still || !placed.current ? STILL : SLIDE;
+      animate(lx, rail ? 0 : li.offsetLeft, how);
+      animate(ly, rail ? li.offsetTop : 0, how);
+      animate(lw, rail ? (ul?.clientWidth ?? li.offsetWidth) : li.offsetWidth, how);
+      animate(lh, li.offsetHeight, how);
+      placed.current = true;
+      setLensOn(true);
     };
     place();
     const watch = new ResizeObserver(place);
-    if (list.current) watch.observe(list.current);
+    if (ul) watch.observe(ul);
     return () => watch.disconnect();
-  }, [at, rail, items.length]);
-  const lensMove = still || !placed.current ? STILL : SLIDE;
-  useEffect(() => {
-    if (lens) placed.current = true;
-  }, [lens]);
+  }, [at, rail, railNow, still, items.length, lx, ly, lw, lh]);
 
-  const wide = rail && (open || menu);
   const first = name.split(" ")[0] || "You";
 
   return (
@@ -172,84 +163,88 @@ export default function Frame({
         <div
           className={`kp-shell ${portalFontVars} ${shell.shell} ${s.frame}`}
           data-mode={dark ? "dark" : "light"}
+          suppressHydrationWarning
           data-school-frame
         >
+          <KeptModeScript />
           <PortalFlight />
           <motion.nav
             className={shell.nav}
             aria-label="School portal"
-            data-open={wide || undefined}
-            initial={false}
-            animate={rail ? { width: wide ? 232 : 72 } : { width: "auto" }}
+            {...hoverRail.navProps}
             transition={still ? STILL : OPEN}
-            onPointerEnter={() => rail && setOpen(true)}
-            onPointerLeave={() => setOpen(false)}
-            onFocus={(e) => e.target.matches(":focus-visible") && setOpen(true)}
-            onBlur={() => setOpen(false)}
           >
-            <Wordmark whole />
-            <ul ref={list} className={`${shell.items} ${s.items}`} data-count={items.length}>
-              <motion.li
-                className={shell.lens}
-                aria-hidden="true"
-                data-off={!lens || undefined}
-                initial={false}
-                animate={
-                  lens
-                    ? rail
-                      ? { x: 0, y: lens.y, width: "100%", height: lens.h }
-                      : { x: lens.x, y: 0, width: lens.w, height: lens.h }
-                    : undefined
-                }
-                transition={lensMove}
-              />
-              {items.map((item, i) => {
-                const here = i === at;
-                return (
-                  <li key={item.href} data-item className={s.slot}>
-                    <motion.div whileTap={{ scale: still ? 1 : 0.9 }} transition={POP}>
-                      <Link
-                        href={item.href}
+            {formsFor(railNow).map((form) => {
+              const onBar = form === "bar";
+              // on a phone the profile picture is the bar's last cell
+              const n = items.length + (onBar ? 1 : 0);
+              return (
+                <ul
+                  key={form}
+                  ref={onBar ? barList : list}
+                  className={`${shell.items} ${s.items}`}
+                  data-count={items.length}
+                  data-form={form}
+                  data-placed={(onBar && railNow === false) || undefined}
+                >
+                  <motion.li
+                    className={shell.lens}
+                    aria-hidden="true"
+                    data-off={(railNow === null ? at < 0 : !lensOn) || undefined}
+                    style={
+                      railNow === null
+                        ? earlyLens(form, at, n)
+                        : { x: lx, y: ly, width: lw, height: lh }
+                    }
+                  />
+                  {items.map((item, i) => {
+                    const here = i === at;
+                    return (
+                      <li key={`${form} ${item.href}`} data-item className={s.slot}>
+                        <motion.div whileTap={{ scale: still ? 1 : 0.9 }} transition={POP}>
+                          <Link
+                            href={item.href}
+                            className={shell.item}
+                            aria-current={lit === item ? "page" : undefined}
+                            aria-label={item.label}
+                          >
+                            <motion.span
+                              className={shell.art}
+                              animate={{ scale: here ? 1.12 : 1 }}
+                              transition={still ? STILL : POP}
+                            >
+                              <SchoolIcon name={item.icon} />
+                            </motion.span>
+                            <span className={shell.word} data-word>
+                              {item.label}
+                            </span>
+                          </Link>
+                        </motion.div>
+                      </li>
+                    );
+                  })}
+                  {onBar && (
+                    <li key="bar account" data-item className={s.slot}>
+                      <button
+                        type="button"
                         className={shell.item}
-                        aria-current={lit === item ? "page" : undefined}
-                        aria-label={item.label}
-                        onClick={() => tick()}
+                        data-account
+                        aria-label={`${name}, account`}
+                        aria-haspopup="menu"
+                        aria-expanded={menu}
+                        onClick={() => setMenu(!menu)}
                       >
-                        <motion.span
-                          className={shell.art}
-                          animate={{ scale: here ? 1.12 : 1 }}
-                          transition={still ? STILL : POP}
-                        >
-                          <SchoolIcon name={item.icon} />
-                        </motion.span>
-                        <span className={shell.word} data-word>
-                          {item.label}
+                        <span className={shell.art}>
+                          <span className={s.initial} aria-hidden="true">
+                            {first.slice(0, 1)}
+                          </span>
                         </span>
-                      </Link>
-                    </motion.div>
-                  </li>
-                );
-              })}
-              {!rail && (
-                <li data-item className={s.slot}>
-                  <button
-                    type="button"
-                    className={shell.item}
-                    data-account
-                    aria-label={`${name}, account`}
-                    aria-haspopup="menu"
-                    aria-expanded={menu}
-                    onClick={() => setMenu(!menu)}
-                  >
-                    <span className={shell.art}>
-                      <span className={s.initial} aria-hidden="true">
-                        {first.slice(0, 1)}
-                      </span>
-                    </span>
-                  </button>
-                </li>
-              )}
-            </ul>
+                      </button>
+                    </li>
+                  )}
+                </ul>
+              );
+            })}
             <button
               type="button"
               className={shell.who}

@@ -3,17 +3,26 @@
 // Guarantee (Cohort, Private 10, Private 20): the refund shown as real and earned, warned early (the
 // research's second pain: conditions families learned about only when they claimed). On the student
 // portal's plain glass; color is carried by the marks and the state's word, never by the card.
-//   1. State: on track or not, points gained of the promise, the road from start to target, and the
-//      one or two things that need the parent.
+//   1. State: on track or not, the predicted score on the road from the guarantee's official start to
+//      its target (none until that start is in: then one step), and what needs the parent. The frame
+//      keeps its size in every state, so nothing jumps when the start comes in.
 //   2. Requirements: each with its count and one pill.
 //   3. Outcomes: what the family gets at each SAT result (offer.ts, GUARANTEE.outcomes), folded shut
 //      until asked for.
 import { GUARANTEE } from "@/lib/marketing/offer";
-import type { PromiseState, PromiseStatus, ReqState } from "@/lib/parent/promise";
+import type { PromiseState, PromiseStatus, ReqState, Requirement } from "@/lib/parent/promise";
 import { Empty, Link, Piece } from "./bits";
 import { useChild, useParent } from "./context";
 import { Pill, Stat, glass } from "@/components/portal-kit/kit";
 import { ScoreRoad, StateMark, type Tone } from "./figures";
+import {
+  START_STEP,
+  START_UNREAD,
+  startMissingLine,
+  startReviewLineFor,
+} from "@/lib/guarantee/start-words";
+import { scoreOf } from "@/lib/parent/view";
+import { roadOf } from "@/lib/parent/guarantee";
 import styles from "./styles";
 
 export const STATE_WORD: Record<PromiseState, string> = {
@@ -39,10 +48,13 @@ const REQ: Record<ReqState, { word: string; tone: Tone }> = {
 };
 
 /** What needs the parent, most urgent first, each in its requirement's color. */
-export function alertsOf(p: PromiseStatus): { say: string; tone: Tone }[] {
+export function alertsOf(
+  p: PromiseStatus,
+  skip: Requirement["key"] | null = null
+): { say: string; tone: Tone }[] {
   return (["missed", "warn"] as const).flatMap((state) =>
     p.requirements
-      .filter((r) => r.state === state && r.say)
+      .filter((r) => r.state === state && r.say && r.key !== skip)
       .map((r) => ({ say: r.say, tone: REQ[state].tone }))
   );
 }
@@ -69,6 +81,11 @@ export function Guarantee() {
       : o.remedy,
   }));
   const tone = STATE_TONE[p.state];
+  // how the student is doing now: the predicted score, never called the guarantee's gain
+  const predicted = scoreOf(child.student).now;
+  const road = roadOf(g);
+  // no start yet: the sentence above already says so, so the list leaves out the start's own line
+  const alerts = alertsOf(p, child.start === "none" ? "baseline" : null);
 
   return (
     <div className={styles.grid}>
@@ -82,21 +99,49 @@ export function Guarantee() {
         }
         className={styles.module}
       >
-        {g.needed && g.baseline !== null && g.target !== null ? (
-          <>
-            <Stat hero value={`+${g.gained}`} unit={`of +${g.needed}`} label="Points" />
-            <ScoreRoad start={g.baseline} now={g.baseline + g.gained} target={g.target} />
-          </>
-        ) : (
-          <p className={styles.foot}>
-            {g.none
-              ? `From ${GUARANTEE.noGuaranteeFrom}: a higher score, or ${GUARANTEE.highStartProMonths} months of Pro free`
-              : "The target comes from the starting score"}
-          </p>
-        )}
-        {p.missing.length > 0 && (
+        <div
+          className={styles.startFrame}
+          data-state={g.baseline === null && child.start !== "unknown" ? "prompt" : undefined}
+        >
+          {child.start === "unknown" ? (
+            // a read failed: the frame keeps its size and claims nothing (an existing portal sentence)
+            <p className={styles.foot}>{START_UNREAD}</p>
+          ) : g.baseline !== null ? (
+            <>
+              <Stat
+                hero
+                value={predicted ?? g.baseline}
+                label={predicted !== null ? "Predicted" : "Start score"}
+              />
+              {road ? (
+                <ScoreRoad start={road.start} now={predicted ?? road.start} target={road.target} />
+              ) : (
+                <p className={styles.foot}>
+                  {`From ${GUARANTEE.noGuaranteeFrom}: a higher score, or ${GUARANTEE.highStartProMonths} months of Pro free`}
+                </p>
+              )}
+            </>
+          ) : child.start === "review" ? (
+            // in review: no big word, the founder's sentence (2026-12-08), nothing to press
+            <p className={styles.startLead}>
+              {startReviewLineFor(child.startWhy, child.firstName)}
+            </p>
+          ) : (
+            // no start yet: what starts it, and the one thing a parent can do from here
+            <>
+              <div className={styles.startPrompt}>
+                <p className={styles.startLead}>{startMissingLine(child.firstName)}</p>
+                <p className={styles.foot}>{START_STEP}</p>
+              </div>
+              <button type="button" className={styles.go} onClick={() => ask({ kind: "message" })}>
+                {child.tutor ? `Write to ${child.tutor}` : "Write to us"}
+              </button>
+            </>
+          )}
+        </div>
+        {alerts.length > 0 && (
           <ul className={styles.alerts}>
-            {alertsOf(p).map((a) => (
+            {alerts.map((a) => (
               <li key={a.say}>
                 <StateMark tone={a.tone} size={18} />
                 {a.say}

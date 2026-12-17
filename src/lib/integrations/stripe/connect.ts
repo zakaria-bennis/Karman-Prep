@@ -163,6 +163,9 @@ export interface TransferInput {
   metadata?: Record<string, string>;
   /** Stripe idempotency key: a retried or doubled call moves money once. */
   idempotencyKey?: string;
+  /** How often stripe-node itself may retry a lost connection (its default is 2). A caller that
+   *  retries on its own and judges each answer passes 0, so each try is exactly one request. */
+  maxNetworkRetries?: number;
 }
 
 /** Transfer from platform balance → connected account.
@@ -178,7 +181,12 @@ export async function transferToConnectedAccount(input: TransferInput): Promise<
       description: input.description,
       ...(input.metadata ? { metadata: input.metadata } : {}),
     },
-    input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : undefined
+    {
+      ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}),
+      ...(input.maxNetworkRetries !== undefined
+        ? { maxNetworkRetries: input.maxNetworkRetries }
+        : {}),
+    }
   );
   return tr.id;
 }

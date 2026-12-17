@@ -12,9 +12,34 @@ const client = vi.hoisted(() => ({
   createPlanPaySession: vi.fn(),
 }));
 const grants = vi.hoisted(() => ({ recordPurchaseGrant: vi.fn(async () => ({})) }));
+/** Who is on the Cohort; which renewing plans a paid package ends (and the order it happens in). */
+const rules = vi.hoisted(() => ({
+  cohort: new Set<string>(),
+  ended: [] as string[],
+  order: [] as string[],
+  endReplacedPlans: vi.fn(),
+  alert: vi.fn(async () => {}),
+  /** when each student's package sale ends */
+  saleEnds: new Map<string, Date>(),
+  /** when the purchase grant was first written (its starts_at); now when unset */
+  grantedAt: null as string | null,
+}));
 
 vi.mock("@/lib/integrations/stripe/client", () => client);
 vi.mock("@/lib/plans", () => grants);
+vi.mock("@/lib/billing/stripe-events", () => ({ alertCheckoutSale: async () => {} }));
+vi.mock("@/lib/billing/alerts", () => ({ alertUntilSent: rules.alert }));
+vi.mock("@/lib/checkout/package-rules", () => ({
+  holdsCohort: async (clerkId: string) => rules.cohort.has(clerkId),
+  packageSaleEndsFor: async (clerkId: string) => rules.saleEnds.get(clerkId) ?? null,
+  paidInTime: (ends: Date | null, at: Date) => !ends || at.getTime() < ends.getTime(),
+  firstNameOf: async () => "Kim",
+  endedLine: (names: string[], student: string | null = null) =>
+    names.length
+      ? `${student ? `${student}'s` : "Your"} ${names.join(" and ")} plan has ended.`
+      : null,
+  endReplacedPlans: rules.endReplacedPlans,
+}));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
     from: () => ({
@@ -62,6 +87,21 @@ beforeEach(() => {
   db.upserts = [];
   client.stripe.checkout.sessions.retrieve.mockResolvedValue(session());
   client.createPlanPaySession.mockResolvedValue({ client_secret: "secret_tap" });
+  rules.cohort = new Set();
+  rules.saleEnds = new Map();
+  vi.useRealTimers();
+  rules.alert.mockResolvedValue(undefined);
+  rules.ended = [];
+  rules.order = [];
+  rules.grantedAt = null;
+  grants.recordPurchaseGrant.mockImplementation(async () => {
+    rules.order.push("grant");
+    return { grant: { startsAt: rules.grantedAt ?? new Date().toISOString() }, status: "created" };
+  });
+  rules.endReplacedPlans.mockImplementation(async () => {
+    rules.order.push("cancel");
+    return rules.ended;
+  });
 });
 
 describe("the plan payment page", () => {
@@ -80,6 +120,20 @@ describe("the plan payment page", () => {
       tap: true,
       returnUrl: `${APP}/checkout/pay?s={CHECKOUT_SESSION_ID}`,
     });
+  });
+
+  it("the one-tap checkout sends the buyer's Stripe receipt, as the card checkout does", async () => {
+    await planPayment("user_1", ID, APP);
+    expect(client.createPlanPaySession.mock.calls[0][0]).toMatchObject({
+      receiptEmail: "pat@example.com",
+    });
+    // a customer with no email: no receipt address, and the checkout still opens
+    client.stripe.checkout.sessions.retrieve.mockResolvedValue(
+      session({ customer: { id: "cus_1", email: null, phone: null } })
+    );
+    vi.mocked(client.createPlanPaySession).mockClear();
+    expect(await planPayment("user_1", ID, APP)).toMatchObject({ state: "open" });
+    expect(client.createPlanPaySession.mock.calls[0][0]).not.toHaveProperty("receiptEmail");
   });
 
   it("is closed to anyone else, to a made-up id and to the tutor plan", async () => {
@@ -113,7 +167,11 @@ describe("the plan payment page", () => {
 describe("the moment a plan is paid", () => {
   it("gives the account the plan without waiting for Stripe's message", async () => {
     client.stripe.checkout.sessions.retrieve.mockResolvedValue(paid());
-    expect(await confirmPlanPaid("user_1", ID)).toEqual({ state: "paid", phone: "+15125550142" });
+    expect(await confirmPlanPaid("user_1", ID)).toEqual({
+      state: "paid",
+      phone: "+15125550142",
+      ended: null,
+    });
     expect(db.upserts[0]).toMatchObject({
       user_id: "user_1",
       plan_id: "pro",
@@ -168,7 +226,11 @@ describe("a private package bought without a call", () => {
         customer_details: { phone: "+15125550142" },
       })
     );
-    expect(await confirmPlanPaid("user_1", ID)).toEqual({ state: "paid", phone: "+15125550142" });
+    expect(await confirmPlanPaid("user_1", ID)).toEqual({
+      state: "paid",
+      phone: "+15125550142",
+      ended: null,
+    });
     expect(grants.recordPurchaseGrant).toHaveBeenCalledWith({
       userId: "user_1",
       planId: "private-20",
@@ -193,6 +255,198 @@ describe("a private package bought without a call", () => {
     expect(await planPayment("user_1", ID, APP)).toBeNull();
     client.stripe.checkout.sessions.retrieve.mockResolvedValue(pack());
     expect(await planPayment("user_2", ID, APP)).toBeNull();
+  });
+});
+
+describe("Private hours end a Practice or Pro plan (founder, 2026-12-02)", () => {
+  const paidPack = () =>
+    pack({ status: "complete", payment_status: "paid", customer_details: { phone: null } });
+
+  it("ends the plan only after the hours are recorded, and says so on the paid screen", async () => {
+    client.stripe.checkout.sessions.retrieve.mockResolvedValue(paidPack());
+    rules.ended = ["Pro"];
+    expect(await confirmPlanPaid("user_1", ID)).toMatchObject({
+      state: "paid",
+      ended: "Your Pro plan has ended.",
+    });
+    expect(rules.order).toEqual(["grant", "cancel"]);
+    expect(rules.endReplacedPlans).toHaveBeenCalledWith(
+      "user_1",
+      expect.objectContaining({ id: ID, planId: "private-20" })
+    );
+  });
+
+  it("never ends a plan for a checkout that is not paid yet", async () => {
+    client.stripe.checkout.sessions.retrieve.mockResolvedValue(
+      pack({ status: "complete", payment_status: "unpaid" })
+    );
+    await confirmPlanPaid("user_1", ID);
+    client.stripe.checkout.sessions.retrieve.mockResolvedValue(pack());
+    await planPayment("user_1", ID, APP);
+    expect(rules.endReplacedPlans).not.toHaveBeenCalled();
+  });
+
+  it("still says paid, with the hours on, when Stripe refuses the cancel (the webhook retries)", async () => {
+    client.stripe.checkout.sessions.retrieve.mockResolvedValue(paidPack());
+    rules.endReplacedPlans.mockRejectedValue(new Error("stripe down"));
+    expect(await confirmPlanPaid("user_1", ID)).toMatchObject({ state: "paid", ended: null });
+    expect(grants.recordPurchaseGrant).toHaveBeenCalled();
+  });
+
+  it("says it to a parent with the student's name", async () => {
+    client.stripe.checkout.sessions.retrieve.mockResolvedValue(
+      pack({
+        status: "complete",
+        payment_status: "paid",
+        customer_details: { phone: null },
+        metadata: { userId: "user_kid", planId: "private-10", term: "once", buyerId: "user_mom" },
+      })
+    );
+    rules.ended = ["Pro"];
+    expect(await confirmPlanPaid("user_mom", ID)).toMatchObject({
+      ended: "Kim's Pro plan has ended.",
+    });
+  });
+
+  it("does not open for a package whose SAT date has passed, and says why", async () => {
+    rules.saleEnds = new Map([["user_1", new Date("2026-12-05T06:00:00Z")]]);
+    client.stripe.checkout.sessions.retrieve.mockResolvedValue(pack());
+    expect(await planPayment("user_1", ID, APP)).toMatchObject({
+      state: "closed",
+      said: "sat-date",
+      back: "/dashboard/student?page=account&folder=plan",
+    });
+  });
+
+  it("MEDIUM 3: gives a Cohort seat no hours: the page does not open, and a paid one says no hours and a refund", async () => {
+    rules.cohort = new Set(["user_1"]);
+    client.stripe.checkout.sessions.retrieve.mockResolvedValue(pack());
+    expect(await planPayment("user_1", ID, APP)).toMatchObject({
+      state: "closed",
+      said: "cohort-hours",
+    });
+    client.stripe.checkout.sessions.retrieve.mockResolvedValue(paidPack());
+    expect(await confirmPlanPaid("user_1", ID)).toEqual({ state: "refused" });
+    expect(await planPayment("user_1", ID, APP)).toMatchObject({ state: "refused" });
+    expect(grants.recordPurchaseGrant).not.toHaveBeenCalled();
+    expect(rules.endReplacedPlans).not.toHaveBeenCalled();
+    expect(rules.alert).toHaveBeenCalledWith(
+      `cohort-package:${ID}`,
+      "cohort-package",
+      expect.objectContaining({ subject: expect.stringContaining("refund") })
+    );
+  });
+});
+
+describe("a package paid after its sale ended (founder, 2026-12-08: never refunded)", () => {
+  const paidPack = () =>
+    pack({
+      status: "complete",
+      payment_status: "paid",
+      payment_intent: "pi_late",
+      customer_details: { phone: null },
+    });
+
+  it("is kept like any package, and the page shows a plain receipt in place of the welcome", async () => {
+    rules.saleEnds.set("user_1", new Date("2026-12-05T06:00:00Z")); // past at the real now
+    client.stripe.checkout.sessions.retrieve.mockResolvedValue(paidPack());
+    expect(await confirmPlanPaid("user_1", ID)).toMatchObject({ state: "paid", late: true });
+    expect(await planPayment("user_1", ID, APP)).toMatchObject({ state: "paid", late: true });
+    // recorded and never refused: no refusal, no refund alert; the plan step runs as for any
+    // package (it keeps Pro then: package-rules.test.ts)
+    expect(grants.recordPurchaseGrant).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: "user_1", checkoutSessionId: ID })
+    );
+    expect(rules.endReplacedPlans).toHaveBeenCalled();
+    expect(rules.alert).not.toHaveBeenCalled();
+  });
+
+  it("a parent who paid sees the same receipt", async () => {
+    rules.saleEnds.set("user_1", new Date("2026-12-05T06:00:00Z"));
+    client.stripe.checkout.sessions.retrieve.mockResolvedValue(
+      pack({
+        status: "complete",
+        payment_status: "paid",
+        customer_details: { phone: null },
+        metadata: { ...pack().metadata, buyerId: "parent_1" },
+      })
+    );
+    expect(await confirmPlanPaid("parent_1", ID)).toMatchObject({ late: true });
+  });
+
+  it("a package paid in time is not late", async () => {
+    rules.saleEnds.set("user_1", new Date("2099-01-01T06:00:00Z"));
+    client.stripe.checkout.sessions.retrieve.mockResolvedValue(paidPack());
+    const done = await confirmPlanPaid("user_1", ID);
+    expect(done).toMatchObject({ state: "paid" });
+    expect(done && "late" in done).toBe(false);
+  });
+
+  it("LOW 6: judged by when it was paid: a receipt paid Mar 1 for the Mar 6 SAT, reopened Mar 10, is not late", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2027-03-10T15:00:00Z"));
+    rules.saleEnds.set("user_1", new Date("2027-03-06T06:00:00Z"));
+    rules.grantedAt = "2027-03-01T15:00:00.000Z"; // the grant written when it was paid
+    client.stripe.checkout.sessions.retrieve.mockResolvedValue(paidPack());
+    expect(await planPayment("user_1", ID, APP)).toMatchObject({ state: "paid", late: false });
+    // paid (first recorded) after the SAT day began: late, whenever the page is opened
+    rules.grantedAt = "2027-03-06T08:00:00.000Z";
+    expect(await planPayment("user_1", ID, APP)).toMatchObject({ state: "paid", late: true });
+  });
+
+  it("the one-tap checkout stops taking payment with the card one", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const cutoff = Date.parse("2027-03-06T06:00:00Z");
+    vi.setSystemTime(new Date(cutoff - 10 * 3_600_000));
+    rules.saleEnds = new Map([["user_1", new Date(cutoff)]]);
+    client.stripe.checkout.sessions.retrieve.mockResolvedValue(pack());
+    expect(await planPayment("user_1", ID, APP)).toMatchObject({ state: "open" });
+    expect(client.createPlanPaySession.mock.calls[0][0]).toMatchObject({
+      tap: true,
+      expiresAt: cutoff / 1000,
+    });
+    // inside the last 30 minutes the page does not open at all; the date has not passed, so the
+    // buyer goes back with no line
+    vi.setSystemTime(new Date(cutoff - 20 * 60_000));
+    expect(await planPayment("user_1", ID, APP)).toMatchObject({ state: "closed", said: null });
+  });
+});
+
+describe("a private package a parent pays for a student", () => {
+  /** user_kid gets the hours; user_mom pays. */
+  const forKid = (over: Record<string, unknown> = {}) =>
+    pack({
+      metadata: { userId: "user_kid", planId: "private-10", term: "once", buyerId: "user_mom" },
+      ...over,
+    });
+
+  it("is the parent's to pay, never the student's", async () => {
+    client.stripe.checkout.sessions.retrieve.mockResolvedValue(forKid());
+    expect(await planPayment("user_mom", ID, APP)).toMatchObject({ state: "open" });
+    expect(await planPayment("user_kid", ID, APP)).toBeNull();
+    expect(await planPayment("user_2", ID, APP)).toBeNull();
+  });
+
+  it("keeps the student and the parent on the one-tap checkout too", async () => {
+    client.stripe.checkout.sessions.retrieve.mockResolvedValue(forKid());
+    await planPayment("user_mom", ID, APP);
+    expect(client.createPlanPaySession.mock.calls[0][0]).toMatchObject({
+      userId: "user_kid",
+      buyerId: "user_mom",
+      tap: true,
+    });
+  });
+
+  it("puts the hours on the student's account once paid", async () => {
+    client.stripe.checkout.sessions.retrieve.mockResolvedValue(
+      forKid({ status: "complete", payment_status: "paid" })
+    );
+    expect(await confirmPlanPaid("user_mom", ID)).toMatchObject({ state: "paid" });
+    expect(grants.recordPurchaseGrant).toHaveBeenCalledWith({
+      userId: "user_kid",
+      planId: "private-10",
+      checkoutSessionId: ID,
+    });
   });
 });
 

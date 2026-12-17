@@ -1,0 +1,101 @@
+// @vitest-environment jsdom
+// Homework when the tutor's work or the review sets did not load (PR 559 review, 2026-12-09): the
+// tab stays, with the week's exam banner and whatever did load, and says it didn't load where
+// "Nothing due" would have been. A day with truly nothing set still says "Nothing due". Invented
+// work only.
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+
+let data: unknown = null;
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("./portalData", () => ({
+  usePortalData: () => data,
+  useToday: () => new Date(2026, 11, 9),
+}));
+vi.mock("./play/usePlay", () => ({ usePlay: () => ({ layer: null, play: vi.fn() }) }));
+vi.mock("./HomeworkBuddy", () => ({
+  Buddy: () => null,
+  ClassButton: () => null,
+  Ticker: ({ lines }: { lines: string[] }) => <p data-testid="ticker">{lines.join("|")}</p>,
+}));
+vi.mock("./HomeworkReinforce", () => ({ HomeworkReinforce: () => null }));
+vi.mock("./HomeworkBits", async (actual) => ({
+  ...(await actual<typeof import("./HomeworkBits")>()),
+  ExamBanner: () => <div>Exam banner</div>,
+  DailyTen: () => null,
+  Item: ({ work }: { work: { name: string } }) => <li>{work.name}</li>,
+}));
+vi.mock("./accessories", () => ({ Dressed: () => null }));
+vi.mock("./equipped", () => ({
+  useEquipped: () => ({ face: "fox", outfit: {} }),
+  setEquipped: vi.fn(),
+}));
+vi.mock("./DailyStart", () => ({ DailyStart: () => null }));
+vi.mock("./HomeworkChallenge", () => ({
+  ChallengeBanner: () => null,
+  ChallengeCard: () => null,
+  firstToday: () => false,
+}));
+vi.mock("./homeworkMotion", () => ({ arrive: vi.fn(), useClock: () => Date.now() }));
+vi.mock("@/lib/painting/useStill", () => ({ useStill: () => true }));
+
+import Homework from "./Homework";
+import { UNREAD_WORDS } from "./DidntLoad";
+
+const piece = {
+  id: "w1",
+  kind: "mixed",
+  sort: "skill",
+  name: "Invented practice set",
+  much: "8 questions",
+  state: "todo",
+  from: 0,
+};
+const homework = (work: unknown[], failed: boolean) => ({
+  homework: {
+    work,
+    classes: [],
+    dailyDone: true,
+    challengeDone: true,
+    weekNow: 2,
+    weeks: 9,
+    failed,
+  },
+  placementPending: false,
+});
+const draw = () => render(<Homework examOpen={false} intro={0} onTrail={() => {}} />);
+
+beforeEach(() => {
+  window.matchMedia = ((query: string) => ({
+    matches: false,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  })) as never;
+});
+afterEach(() => cleanup());
+
+describe("Homework when a side read failed", () => {
+  it("keeps the week's exam banner, and says it didn't load instead of Nothing due", () => {
+    data = homework([], true);
+    draw();
+    expect(screen.getByText("Exam banner")).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toContain(UNREAD_WORDS);
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+    expect(screen.getByTestId("ticker").textContent).not.toContain("Nothing due");
+  });
+
+  it("shows the work that did load, with the line beside it", () => {
+    data = homework([piece], true);
+    draw();
+    expect(screen.getByText("Invented practice set")).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toContain(UNREAD_WORDS);
+  });
+
+  it("still says Nothing due when nothing was set and everything loaded", () => {
+    data = homework([], false);
+    draw();
+    expect(screen.getByTestId("ticker").textContent).toBe("Nothing due");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+});

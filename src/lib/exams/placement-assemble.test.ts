@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AssembledModule } from "@/lib/sat-engine/assemble";
-import { MODULE_SHAPE, domainCounts, skillShares } from "@/lib/sat-engine/blueprint";
+import { MODULE_SHAPE, skillShares } from "@/lib/sat-engine/blueprint";
+import { blockOf, moduleSpec } from "@/lib/sat-engine/module-blueprint";
 import type { EngineItem, Section } from "@/lib/sat-engine/params";
 import { assemblePlacementSection } from "./placement-assemble";
 
@@ -50,14 +51,19 @@ describe.each(["reading", "math"] as const)("placement %s", (section: Section) =
     expect(Math.min(...ratings(panel.harder))).toBeGreaterThanOrEqual(6);
   });
 
-  it("keeps the real exam's sizes, trial questions and Domain counts", () => {
+  it("keeps the real exam's sizes, trial questions and block counts", () => {
     const shape = MODULE_SHAPE[section];
     for (const m of modules) {
       expect(m.slots).toHaveLength(shape.size);
       expect(m.slots.filter((s) => s.pretest)).toHaveLength(shape.pretest);
       expect(m.shortfall).toBe(0);
-      for (const [domain, count] of domainCounts(section, m.kind, shape.size))
-        expect(m.slots.filter((s) => s.item.domainId === domain)).toHaveLength(count);
+      const spec = moduleSpec(section, m.kind);
+      for (const block of spec.blocks) {
+        const n = m.slots.filter((s) => blockOf(spec, s.item) === block).length;
+        expect(n).toBe(m.blockCounts[block.id]);
+        expect(n).toBeGreaterThanOrEqual(block.min);
+        expect(n).toBeLessThanOrEqual(block.max);
+      }
     }
   });
 

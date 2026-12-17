@@ -6,8 +6,9 @@
 //   ?student=<clerk id>                                    one student's page
 //   ?session=<booking id>                                  a Private session in session mode
 //   ?class=<cohort id>                                     a class's page
+//   ?page=chat&with=<clerk id>                             Chat, open on that student's chat
 // A Karman tutor's menu: Today, Students, Schedule, Chat, Pay. An affiliate tutor's: Students, Code.
-import { Wordmark } from "@/components/portal-kit/Wordmark";
+import { useHoverRail } from "@/components/portal-kit/useHoverRail";
 import { animate, motion, useMotionValue, useTransform } from "framer-motion";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -25,11 +26,11 @@ import PortalFlight from "@/components/portal/PortalFlight";
 import { portalFontVars } from "@/components/portal/fonts";
 import styles from "@/app/dashboard/student/_portal/shell.module.css";
 import { AccountMenu } from "@/app/dashboard/student/_portal/More";
-import { useMode, useRail } from "@/app/dashboard/student/_portal/useShellEffects";
-import { useMenuIntent } from "@/app/dashboard/student/_portal/useMenuIntent";
+import { useKeptMode, useRailNow } from "@/app/dashboard/student/_portal/useShellEffects";
+import { KeptModeScript } from "@/components/portal-kit/KeptModeScript";
 import { useBarWidth } from "@/app/dashboard/student/_portal/useBar";
+import { cellCss, formsFor, lensAt, type NavForm } from "@/components/portal-kit/navForms";
 import { POP, SLIDE, STILL, OPEN } from "@/app/dashboard/student/_portal/shellMotion";
-import { tick } from "@/app/dashboard/student/_portal/sound";
 import { kitRoot } from "@/components/portal-kit/kit";
 import { useStill } from "@/lib/painting/useStill";
 import type { TutorData } from "@/lib/tutor-portal/types";
@@ -75,8 +76,6 @@ const MENUS = {
   { rail: readonly TutorPage[]; bar: readonly TutorPage[]; home: TutorPage }
 >;
 
-const LOOK_KEY = "kp-tutor-look";
-
 function Initial({ name }: { name: string }) {
   return (
     <svg viewBox="0 0 34 34" width="34" height="34" aria-hidden="true">
@@ -101,23 +100,17 @@ function Shell({ data }: { data: TutorData }) {
   const router = useRouter();
   const still = useStill();
   const menu = MENUS[data.kind];
-  const [rail, setRail] = useState(false);
-  // dark by default (founder, 2026-11-18); a tutor's own choice is kept on this device
-  const [dark, setDark] = useState(q.get("night") !== "0");
-  useEffect(() => {
-    try {
-      const kept = localStorage.getItem(LOOK_KEY);
-      if (kept && q.get("night") === null) setDark(kept === "dark");
-    } catch {
-      /* storage may be off */
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  const [open, setOpen] = useState(false);
+  // null until the screen is known: both menus are drawn meanwhile and CSS shows one (navForms.ts)
+  const railNow = useRailNow();
+  const rail = railNow === true;
+  // light or dark: the one choice this browser keeps for every screen, dark when none (founder,
+  // 2026-11-18); a picture's ?night= look wins and is not kept
+  const night = q.get("night");
+  const look = night === null ? null : night === "0" ? "light" : "dark";
+  const [dark, setDark] = useKeptMode(look);
   const [account, setAccount] = useState(false);
-  const { openSoon, notYet } = useMenuIntent(setOpen, false);
-  useMode(dark);
-  useRail(setRail);
+  /* the desktop rail: closed to its icons, open over the page on hover (useHoverRail.ts) */
+  const hoverRail = useHoverRail(rail, account);
 
   const asked = q.get("page") as TutorPage | null;
   const all: readonly TutorPage[] = [...menu.rail, ...menu.bar];
@@ -135,6 +128,7 @@ function Shell({ data }: { data: TutorData }) {
       if (to.session) next.set("session", to.session);
       if (to.note) next.set("note", "1");
       if (to.class) next.set("class", to.class);
+      if (to.chatWith) next.set("with", to.chatWith);
       if (q.get("night") === "0") next.set("night", "0");
       const s = next.toString();
       router.push(s ? `/tutor?${s}` : "/tutor", { scroll: false });
@@ -143,23 +137,30 @@ function Shell({ data }: { data: TutorData }) {
     [router, q, menu.home]
   );
 
-  const items: readonly TutorPage[] = rail ? menu.rail : menu.bar;
   const lit: TutorPage = student || klass ? "students" : page;
-  // a page the phone's bar has no picture for (Pay) lights the profile picture it is reached from
-  const found = items.indexOf(lit);
-  const at = found >= 0 ? found : items.indexOf("account");
+  /** One form of the menu: its items, and the lit one's place in them. A page the phone's bar has no
+   *  picture for (Pay) lights the profile picture it is reached from. */
+  const formOf = (form: NavForm) => {
+    const items: readonly TutorPage[] = form === "rail" ? menu.rail : menu.bar;
+    const found = items.indexOf(lit);
+    return { items, at: found >= 0 ? found : items.indexOf("account") };
+  };
+  // the form the scripts drive: the rail, also while the screen is not known
+  const { items, at } = formOf(railNow === false ? "bar" : "rail");
 
   /* the lens: the lit glass under the current item, moved by a spring */
   const list = useRef<HTMLUListElement>(null);
+  const barList = useRef<HTMLUListElement>(null);
   const x = useMotionValue(0);
   const y = useMotionValue(0);
   const w = useMotionValue(64);
   const left = useTransform([x, w], ([c, width]: number[]) => c - width / 2);
   const placed = useRef(false);
-  const barW = useBarWidth(list, rail);
+  const barW = useBarWidth(barList, railNow !== false);
+  const count = items.length;
   const send = useCallback(
     (i: number) => {
-      const slot = barW / items.length;
+      const slot = barW / count;
       const to = rail
         ? (() => {
             const li = list.current?.querySelectorAll<HTMLLIElement>("li[data-item]")[i];
@@ -172,11 +173,11 @@ function Shell({ data }: { data: TutorData }) {
       animate(w, to.w, how);
       placed.current = true;
     },
-    [barW, items.length, rail, still, x, y, w]
+    [barW, count, rail, still, x, y, w]
   );
   useLayoutEffect(() => {
-    if (at >= 0) send(at);
-  }, [at, send]);
+    if (at >= 0 && railNow !== null) send(at); // never slid from the rail's place to the bar's
+  }, [at, send, railNow]);
   useEffect(() => {
     placed.current = false;
   }, [rail]);
@@ -194,16 +195,8 @@ function Shell({ data }: { data: TutorData }) {
     };
   }, [account]);
 
-  const wide = rail && (open || account);
   const [world] = useState(() => ({}));
-  const chooseDark = (next: boolean) => {
-    setDark(next);
-    try {
-      localStorage.setItem(LOOK_KEY, next ? "dark" : "light");
-    } catch {
-      /* storage may be off */
-    }
-  };
+  const chooseDark = setDark;
 
   const body =
     session && student ? (
@@ -224,7 +217,7 @@ function Shell({ data }: { data: TutorData }) {
     ) : page === "schedule" ? (
       <Schedule onGo={go} />
     ) : page === "chat" ? (
-      <TutorChat rail={rail} />
+      <TutorChat rail={rail} with={q.get("with")} />
     ) : page === "pay" ? (
       <Pay />
     ) : page === "code" ? (
@@ -237,78 +230,77 @@ function Shell({ data }: { data: TutorData }) {
     <div
       className={`kp-shell ${portalFontVars} ${styles.shell} ${t.tutor}`}
       data-mode={dark ? "dark" : "light"}
+      suppressHydrationWarning
     >
+      <KeptModeScript look={look} />
       <PortalFlight world={world} />
-      {rail && (
-        <div
-          className={styles.edge}
-          aria-hidden="true"
-          onPointerEnter={openSoon}
-          onPointerLeave={notYet}
-        />
-      )}
       <motion.nav
         className={styles.nav}
         aria-label="Tutor portal"
-        data-open={wide || undefined}
-        initial={false}
-        animate={rail ? { width: wide ? 232 : 72 } : { width: "auto" }}
+        {...hoverRail.navProps}
         transition={still ? STILL : OPEN}
-        onPointerEnter={openSoon}
-        onPointerLeave={() => (notYet(), setOpen(false))}
-        onFocus={(e) => e.target.matches(":focus-visible") && setOpen(true)}
-        onBlur={() => setOpen(false)}
       >
-        <Wordmark whole />
-        <ul ref={list} className={styles.items}>
-          <motion.li
-            className={styles.lens}
-            data-off={at < 0 || undefined}
-            style={rail ? { x: 0, y, width: "100%" } : { x: left, y: 0, width: w }}
-            aria-hidden="true"
-          />
-          {items.map((item, i) => (
-            <motion.li
-              key={`${rail ? "rail" : "bar"} ${item}`}
-              data-item
-              initial={false}
-              animate={
-                rail ? undefined : { x: (barW / items.length) * i, width: barW / items.length }
-              }
-              transition={STILL}
+        {formsFor(railNow).map((form) => {
+          const onBar = form === "bar";
+          const { items, at } = formOf(form);
+          const n = items.length;
+          // the bar's lens is placed by CSS until the bar has measured itself
+          const early = onBar ? !(railNow === false && barW > 0) : railNow === null;
+          return (
+            <ul
+              key={form}
+              ref={onBar ? barList : list}
+              className={styles.items}
+              data-form={form}
+              data-placed={(onBar && railNow === false) || undefined}
             >
-              <motion.button
-                type="button"
-                className={styles.item}
-                aria-current={i === at ? "page" : undefined}
-                aria-label={LABEL[item]}
-                whileTap={{ scale: still ? 1 : 0.9 }}
-                transition={POP}
-                onClick={() => {
-                  tick();
-                  go({ page: item });
-                }}
-              >
-                <motion.span
-                  className={styles.art}
-                  animate={{ scale: i === at ? 1.12 : 1 }}
-                  transition={still ? STILL : POP}
+              <motion.li
+                className={styles.lens}
+                data-off={at < 0 || undefined}
+                style={lensAt(form, at, n, early, { y, left, w })}
+                aria-hidden="true"
+              />
+              {items.map((item, i) => (
+                <motion.li
+                  key={`${form} ${item}`}
+                  data-item
+                  initial={false}
+                  animate={onBar ? cellCss(i, n) : undefined}
+                  transition={STILL}
                 >
-                  {item === "account" ? (
-                    <span className={styles.mine}>
-                      <Initial name={data.first} />
+                  <motion.button
+                    type="button"
+                    className={styles.item}
+                    aria-current={i === at ? "page" : undefined}
+                    aria-label={LABEL[item]}
+                    whileTap={{ scale: still ? 1 : 0.9 }}
+                    transition={POP}
+                    onClick={() => {
+                      go({ page: item });
+                    }}
+                  >
+                    <motion.span
+                      className={styles.art}
+                      animate={{ scale: i === at ? 1.12 : 1 }}
+                      transition={still ? STILL : POP}
+                    >
+                      {item === "account" ? (
+                        <span className={styles.mine}>
+                          <Initial name={data.first} />
+                        </span>
+                      ) : (
+                        <Mark name={item} />
+                      )}
+                    </motion.span>
+                    <span className={styles.word} data-word>
+                      {item === "account" ? "You" : LABEL[item]}
                     </span>
-                  ) : (
-                    <Mark name={item} />
-                  )}
-                </motion.span>
-                <span className={styles.word} data-word>
-                  {item === "account" ? "You" : LABEL[item]}
-                </span>
-              </motion.button>
-            </motion.li>
-          ))}
-        </ul>
+                  </motion.button>
+                </motion.li>
+              ))}
+            </ul>
+          );
+        })}
         <button
           type="button"
           className={styles.who}

@@ -10,6 +10,8 @@
   border-radius: 999px;
   background: var(--lens);
   box-shadow: inset 0 0 0 1px var(--lens-edge);
+  /* full ink: in the softer grey it measured 3.5:1 (2026-12-02) */
+  color: var(--ink);
   font-size: 13px;
 }
 
@@ -73,7 +75,8 @@
   background: var(--lens);
   box-shadow: inset 0 0 0 1px var(--lens-edge);
   color: var(--ink);
-  font: 600 15px/1 var(--font-sans);
+  /* 16 px: under it, Safari on an iPhone zooms the whole page when the list opens */
+  font: 600 16px/1 var(--font-sans);
 }
 
 .code {
@@ -198,6 +201,46 @@
 
 .chips > button:active {
   transform: scale(0.95);
+}
+
+/* pressed, an unchosen chip darkens a step: the sign of a press that stays under reduced motion */
+.chips > button:active:not([aria-checked="true"]) {
+  background: color-mix(in srgb, var(--ink) 12%, var(--lens));
+}
+
+/* in dark mode the glass is dark, so a press lifts it toward white instead (the portal root carries both
+   kp-shell and data-mode, as .portal[data-mode] in parent.module.css) */
+:global(.kp-shell)[data-mode="dark"] .chips > button:active:not([aria-checked="true"]) {
+  background: color-mix(in srgb, #fff 18%, var(--lens));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chips > button:active {
+    transform: none;
+  }
+}
+
+:global(:root[data-kp-still]) .chips > button:active {
+  transform: none;
+}
+
+/* on a touch screen each chip (36 tall) presses as 44, by an invisible area; nothing else moves.
+   Wrapped rows sit 8px apart there (6px with a mouse), so the area reaches half that gap (4px) above
+   and below: 44 tall, the chip's full width, and two rows' areas never overlap */
+@media (pointer: coarse) {
+  .chips {
+    row-gap: 8px;
+  }
+
+  .chips > button {
+    position: relative;
+  }
+
+  .chips > button::after {
+    content: "";
+    position: absolute;
+    inset: -4px min(0px, calc(50% - 22px));
+  }
 }
 
 .field textarea {

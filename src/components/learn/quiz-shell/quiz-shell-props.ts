@@ -13,8 +13,13 @@ export type QuizShellProps = {
   attemptKey: string;
   index: number;
   section: string;
+  /** What one timed piece is called where the student is: a "module" of an exam, a "round" of a time
+   *  trial. It is said on the check page, its button and the way out ("Leave this module?"). */
+  unit?: "section" | "module" | "round";
   topic?: string;
   onNavigate(index: number): void;
+  /** Only ever on to the next question: no going back, no jumping (the daily challenge). */
+  forwardOnly?: boolean;
   onSelectAnswer?(questionId: string, answer: string | null): void;
   /** How a question was answered (time worked, time away, changes of mind and so on), each time
    *  there is more to keep. The host saves it; nothing waits on it. */
@@ -23,6 +28,8 @@ export type QuizShellProps = {
   /** "time" when a countdown ran out and the section submitted itself. */
   onFinish?(reason?: "time"): void;
   onExit?(): void;
+  /** Exit is waiting on the host (an exam's last save): the Exit controls are busy until it leaves. */
+  exiting?: boolean;
   reviews: Record<string, StudentQuizReview>;
   startedAtMs?: number;
   accommodation?: TimingAccommodation;

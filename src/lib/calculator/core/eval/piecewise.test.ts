@@ -157,7 +157,7 @@ describe("PR-31 PR-32 point rows, broadcasting and conditions", () => {
   });
 
   it("RC-2 a point piecewise using x or y, or a restricted (t, …), keeps the point errors", () => {
-    const coordinates = "Too many unknown variables.";
+    const coordinates = "Too many unknown letters. Give one a value.";
     expect(row(["\\{x>0:(1,2)\\}"])).toEqual(["error", false, coordinates]);
     expect(row(["\\{x>0:(x,1),(0,0)\\}"])).toEqual(["error", false, coordinates]);
     const notation = "This notation isn't supported.";

@@ -71,9 +71,14 @@
   transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.45, 1);
 }
 
-.drop:hover .arrow,
 .drop[data-over] .arrow {
   transform: translateY(-3px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .drop:hover .arrow {
+    transform: translateY(-3px);
+  }
 }
 
 .big {

@@ -42,6 +42,28 @@ describe("Reinforce", () => {
   });
 });
 
+describe("Reinforce at the bottom of the scale", () => {
+  it("never says the misses cost more points than the section has left", () => {
+    // 22 answers, nearly all wrong: a 200 on the section, so at most 600 points were there to lose
+    const list = answers("0000100000000001000000", [
+      "m-circles",
+      "m-percentages",
+      "m-linear-functions",
+    ]);
+    const total = missCosts(list).reduce((sum, cost) => sum + cost, 0);
+    expect(total).toBeGreaterThan(0);
+    expect(total).toBeLessThanOrEqual(600 + 1e-6);
+    const shown = reinforceSkills(list).reduce((sum, skill) => sum + skill.points, 0);
+    expect(shown).toBeLessThanOrEqual(602); // three skills, each rounded
+  });
+
+  it("leaves a middling student's costs as they were", () => {
+    const list = answers("1101101110011101101101", ["m-linear-functions"]);
+    const total = missCosts(list).reduce((sum, cost) => sum + cost, 0);
+    expect(total).toBeLessThan(600);
+  });
+});
+
 describe("pacing", () => {
   it("expects more time for harder questions and uses a learned median when there is one", () => {
     expect(expectedSeconds("m-circles", 7, new Map())).toBeGreaterThan(

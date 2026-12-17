@@ -26,6 +26,7 @@ const after = vi.fn();
 const parentMessagesToday = vi.fn(async () => 1);
 const readFamily = vi.fn(async () => ({ triage: null, draftId: null }));
 const assistant = { on: false };
+vi.mock("server-only", () => ({}));
 vi.mock("next/server", () => ({ after }));
 vi.mock("@/lib/parent/server", () => ({
   requireParentContext: vi.fn(async () => ctx),
@@ -146,6 +147,44 @@ describe("openBillingAction", () => {
     customerPortalUrl.mockResolvedValue("https://billing.stripe.test/x");
     const r = await actions.openBillingAction(LINKED);
     expect(r).toEqual({ ok: true, text: "Opening Stripe", url: "https://billing.stripe.test/x" });
+  });
+});
+
+describe("openBillingAction for a Cohort seat (the plan has no subscription row)", () => {
+  /** No subscription; the student's seat was reserved by `buyer`. */
+  const seatOnly = (buyer: string) =>
+    from.mockImplementation((table: string) => {
+      const rows =
+        table === "seat_reservations"
+          ? [{ stripe_customer_id: "cus_seat", details: { buyer } }]
+          : [];
+      const q: Record<string, unknown> = {
+        then: (done: (r: { data: unknown[] }) => unknown) => done({ data: rows }),
+      };
+      for (const step of ["select", "eq", "in", "order", "limit"]) q[step] = () => q;
+      return q;
+    });
+
+  it("opens billing for the parent who reserved the seat, after the student connected", async () => {
+    seatOnly("c1");
+    customerPortalUrl.mockResolvedValue("https://billing.stripe.test/seat");
+    const r = await actions.openBillingAction(LINKED);
+    expect(r).toEqual({
+      ok: true,
+      text: "Opening Stripe",
+      url: "https://billing.stripe.test/seat",
+    });
+    // Stripe's return lands back on Account (sweep, 2026-12-09)
+    expect(customerPortalUrl).toHaveBeenCalledWith(
+      "cus_seat",
+      `/dashboard/parent?child=${LINKED}&page=account`
+    );
+  });
+
+  it("refuses a connected parent who did not reserve it", async () => {
+    seatOnly("someone-else");
+    expect((await actions.openBillingAction(LINKED)).ok).toBe(false);
+    expect(customerPortalUrl).not.toHaveBeenCalled();
   });
 });
 
@@ -280,5 +319,40 @@ describe("the team's assistant after a parent message (review: no daily cap)", (
     const { ASSISTANT_READS_PER_DAY } = await import("@/lib/parent/messages-model");
     await send(ASSISTANT_READS_PER_DAY + 1);
     expect(readFamily).not.toHaveBeenCalled();
+  });
+});
+
+describe("openSeatBillingAction (review S7: the payer keeps billing before the student connects)", () => {
+  const SEAT = "00000000-0000-4000-8000-0000000000cc";
+  const seatRow = (row: unknown) =>
+    from.mockReturnValue({
+      select: () => ({
+        eq: () => ({ in: () => ({ maybeSingle: async () => ({ data: row }) }) }),
+      }),
+    });
+
+  it("opens billing for the account that paid, with no student connected", async () => {
+    seatRow({ stripe_customer_id: "cus_seat", details: { buyer: "c1" } });
+    customerPortalUrl.mockResolvedValue("https://stripe.test/portal");
+    const r = await actions.openSeatBillingAction(SEAT);
+    expect(r).toEqual({ ok: true, text: "Opening Stripe", url: "https://stripe.test/portal" });
+    expect(customerPortalUrl).toHaveBeenCalledWith("cus_seat", "/dashboard/parent");
+  });
+
+  it("refuses a parent on the seat who did not pay, a seat that is not there, and a bad id", async () => {
+    seatRow({ stripe_customer_id: "cus_seat", details: { buyer: "someone-else" } });
+    expect((await actions.openSeatBillingAction(SEAT)).ok).toBe(false);
+    seatRow(null);
+    expect((await actions.openSeatBillingAction(SEAT)).ok).toBe(false);
+    from.mockClear();
+    expect((await actions.openSeatBillingAction("not-an-id")).ok).toBe(false);
+    expect(from).not.toHaveBeenCalled();
+    expect(customerPortalUrl).not.toHaveBeenCalled();
+  });
+
+  it("refuses an admin viewing as the parent", async () => {
+    ctx.viewingAs = true;
+    expect(await actions.openSeatBillingAction(SEAT)).toEqual({ ok: false, text: VIEWING_AS });
+    expect(from).not.toHaveBeenCalled();
   });
 });

@@ -3,6 +3,7 @@
 // Carved out of the old quiz.ts catch-all (audit M1).
 // ============================================================
 
+import { servableOnly } from "@/lib/generator/gate";
 import { createAdminClient } from "@/lib/supabase/server";
 import { uploadToR2, deleteFromR2, safeFilename } from "@/lib/storage/r2";
 import type {
@@ -61,7 +62,7 @@ export async function fetchQuestionsForNode(
   if (!opts.includeFlagged) {
     // Practice only: questions held for the full-length exams are never served here.
     query = practiceOnly(
-      query
+      servableOnly(query)
         .eq("is_live", true)
         .in("publish_status", ["publish_ready", "publish_ready_with_verified_repair"])
     );
@@ -96,17 +97,6 @@ export async function fetchQuestionsForNode(
     })) as QuizQuestionWithChoices[];
   }
   return questions as QuizQuestionWithChoices[];
-}
-
-export async function fetchAllQuestionsForAdmin(): Promise<QuizQuestionWithChoices[]> {
-  const supabase = createAdminClient();
-  const { data, error } = await supabase
-    .from("quiz_questions")
-    .select("*, answer_choices(*)")
-    .order("node_id", { ascending: true })
-    .order("display_order", { ascending: true });
-  if (error) throw error;
-  return (data ?? []) as QuizQuestionWithChoices[];
 }
 
 export interface NewQuestionInput {

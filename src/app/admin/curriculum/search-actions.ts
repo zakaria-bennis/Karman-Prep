@@ -42,11 +42,14 @@ export async function actionSearchBankQuestions(query: string): Promise<Question
   const isAdmin = await requireRole(userId, ["admin"]);
   if (!isAdmin) return [];
 
-  const trimmed = parsed.data.query;
-
-  // Escape % and _ so a user typing literal SQL wildcards doesn't
-  // accidentally broaden the search.
-  const escaped = trimmed.replace(/[\\%_]/g, (c) => `\\${c}`);
+  // Remove the characters that would change the PostgREST `or` filter
+  // below: "," and parentheses split or nest it, and "*" is PostgREST's
+  // wildcard. Then escape % and _ (and the escape character itself) so a
+  // user typing literal SQL wildcards doesn't broaden the search; this
+  // keeps slugs like "linear_equations" searchable.
+  const cleaned = parsed.data.query.replace(/[,()*]/g, " ").trim();
+  if (!cleaned) return [];
+  const escaped = cleaned.replace(/[\\%_]/g, (c) => `\\${c}`);
   const pattern = `%${escaped}%`;
 
   const supabase = createAdminClient();

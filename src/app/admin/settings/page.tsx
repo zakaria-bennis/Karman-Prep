@@ -1,15 +1,17 @@
-// /admin/settings: the switches and the tools around the edges. The generated-questions switch (the
-// only thing that decides whether students see generated questions), the testing switch's state and
+// /admin/settings: the switches and the tools around the edges. The release switch for graded
+// generated questions (ungraded ones never reach students: src/lib/generator/gate.ts), the testing
+// switch's state and
 // the plans testers picked, seeing the app as someone else, health (failed emails and webhooks), and
 // the older question and chat tools.
 import type { Metadata } from "next";
 import { adb, rows } from "@/lib/admin/portal/db";
 import { adminPage } from "@/lib/admin/portal/guard";
-import { generatedHidden } from "@/lib/generator/switch";
+import { gradedReadyCount, gradedShown } from "@/lib/generator/switch";
 import { testerSwitchOn } from "@/lib/plans/tester";
 import { loadWaiting } from "@/lib/admin/portal/waiting";
+import { launchSetup } from "@/lib/admin/launch-setup";
 import { Chip, Empty, Figure, Figures, Fold, Pane, Row, Rows, show, ui, when } from "../_portal/ui";
-import { HideGeneratedSwitch, ViewAs } from "./SettingsControls";
+import { GradedRelease, ViewAs } from "./SettingsControls";
 
 export const metadata: Metadata = { title: "Settings | Karman admin" };
 export const dynamic = "force-dynamic";
@@ -27,42 +29,62 @@ const TOOLS: Array<[string, string, string]> = [
 export default async function SettingsPage() {
   await adminPage();
   const now = Date.now();
-  const [hidden, waiting, testers, failedEmails, failedHooks, switchRow] = await Promise.all([
-    generatedHidden(),
-    loadWaiting(now),
-    rows<{ user_id: string; plan_id: string; updated_at: string }>(
+  // Whether each launch setting is set, never its value (src/lib/admin/launch-setup.ts). Each is
+  // named here so the build inlines the two public keys, which the Worker does not hold at runtime.
+  const setup = launchSetup({
+    STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
+    NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
+    STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
+    NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY,
+    RESEND_API_KEY: process.env.RESEND_API_KEY,
+    RESEND_FROM_EMAIL: process.env.RESEND_FROM_EMAIL,
+    ADMIN_NOTIFICATION_EMAIL: process.env.ADMIN_NOTIFICATION_EMAIL,
+    CRON_SECRET: process.env.CRON_SECRET,
+    SITE_PASSWORD: process.env.SITE_PASSWORD,
+  });
+  const [graded, ready, waiting, testers, failedEmails, failedHooks, switchRow] = await Promise.all(
+    [
+      gradedShown(),
+      gradedReadyCount().catch(() => null),
+      loadWaiting(now),
+      rows<{ user_id: string; plan_id: string; updated_at: string }>(
+        adb()
+          .from("tester_plans")
+          .select("user_id, plan_id, updated_at")
+          .order("updated_at", { ascending: false })
+          .limit(50)
+      ),
+      rows<{ id: string; kind: string; last_error: string | null; given_up_at: string | null }>(
+        adb()
+          .from("failed_emails")
+          .select("id, kind, last_error, given_up_at")
+          .not("given_up_at", "is", null)
+          .is("succeeded_at", null)
+          .order("given_up_at", { ascending: false })
+          .limit(20)
+      ),
+      rows<{
+        id: string;
+        source: string;
+        event_type: string;
+        error_message: string | null;
+        received_at: string;
+      }>(
+        adb()
+          .from("webhook_events")
+          .select("id, source, event_type, error_message, received_at")
+          .not("error_message", "is", null)
+          .eq("processed", false)
+          .order("received_at", { ascending: false })
+          .limit(20)
+      ),
       adb()
-        .from("tester_plans")
-        .select("user_id, plan_id, updated_at")
-        .order("updated_at", { ascending: false })
-        .limit(50)
-    ),
-    rows<{ id: string; kind: string; last_error: string | null; given_up_at: string | null }>(
-      adb()
-        .from("failed_emails")
-        .select("id, kind, last_error, given_up_at")
-        .not("given_up_at", "is", null)
-        .is("succeeded_at", null)
-        .order("given_up_at", { ascending: false })
-        .limit(20)
-    ),
-    rows<{
-      id: string;
-      source: string;
-      event_type: string;
-      error_message: string | null;
-      received_at: string;
-    }>(
-      adb()
-        .from("webhook_events")
-        .select("id, source, event_type, error_message, received_at")
-        .not("error_message", "is", null)
-        .eq("processed", false)
-        .order("received_at", { ascending: false })
-        .limit(20)
-    ),
-    adb().from("admin_switches").select("updated_at").eq("key", "hide_generated").maybeSingle(),
-  ]);
+        .from("admin_switches")
+        .select("updated_at")
+        .eq("key", "show_graded_generated")
+        .maybeSingle(),
+    ]
+  );
   const names = new Map<string, string>();
   if (testers.length)
     for (const u of await rows<{
@@ -83,14 +105,23 @@ export default async function SettingsPage() {
 
   return (
     <div className={ui.stack}>
-      <Pane title="Generated questions">
-        <HideGeneratedSwitch hidden={hidden} />
+      <Pane title="Graded questions" action={<GradedRelease on={graded} ready={ready} />}>
+        <Figures n={2}>
+          <Figure
+            label={graded ? "Students see" : "Ready"}
+            value={ready === null ? "?" : show(ready)}
+            note={ready === null ? "Could not be counted" : undefined}
+          />
+          <Figure
+            label="For students"
+            value={graded ? "On" : "Off"}
+            tone={graded ? "good" : undefined}
+            note={changed ? `Changed ${when(changed, now)}` : undefined}
+          />
+        </Figures>
         <p className={ui.note}>
-          {hidden
-            ? "Students see only real questions."
-            : "Students can be served generated questions."}
-          {changed ? ` Last changed ${when(changed, now)}.` : ""} Your review decisions never change
-          this.
+          Generated questions that passed all three graders. Questions that were not graded never
+          reach students.
         </p>
       </Pane>
 
@@ -124,6 +155,29 @@ export default async function SettingsPage() {
           <ViewAs />
         </Pane>
       </div>
+
+      <Pane
+        title="Launch setup"
+        id="launch-setup"
+        action={
+          setup.some((r) => r.tone === "bad") ? (
+            <Chip tone="bad">Not ready</Chip>
+          ) : (
+            <Chip tone="good">Ready</Chip>
+          )
+        }
+      >
+        <Rows label="What the live site needs set">
+          {setup.map((r) => (
+            <Row
+              key={r.label}
+              title={r.label}
+              detail={r.detail}
+              end={<Chip tone={r.tone}>{r.state}</Chip>}
+            />
+          ))}
+        </Rows>
+      </Pane>
 
       <Pane
         title="Health"

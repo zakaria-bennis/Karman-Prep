@@ -17,7 +17,7 @@ export default async function QuestionPage({ params }: { params: Promise<{ id: s
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const [found, flags, tag, row] = await Promise.all([
-    loadExamQuestions([id]).catch(() => new Map()),
+    loadExamQuestions([id], { gate: false }).catch(() => new Map()),
     listQuestionFlags(id).catch(() => []),
     adb().from("question_skills72").select("skill_id").eq("question_id", id).maybeSingle(),
     adb()

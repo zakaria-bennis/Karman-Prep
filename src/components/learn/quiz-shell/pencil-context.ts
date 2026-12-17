@@ -14,6 +14,8 @@ export type PencilContextValue = {
   /** The current question's ink. */
   ink: InkDocument;
   apply(op: InkOp): void;
+  /** Takes back the last stroke, erasing or clearing. */
+  undo(): void;
   /** Called when a finished stroke circles a choice's letter. */
   offerPick(letter: string): void;
   allowPick: boolean;

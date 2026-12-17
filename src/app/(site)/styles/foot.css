@@ -28,6 +28,12 @@
   -webkit-mask-image: linear-gradient(transparent 38%, #000 66%);
   mask-image: linear-gradient(transparent 38%, #000 66%);
 }
+/* in light mode the film ends on a bright day sky, so the night mist rises sooner behind the footer's
+   cream words (measured on the real pixels, scripts/dev/footage-contrast.mjs) */
+.ks.lit[data-mode="light"] .ft::before {
+  -webkit-mask-image: linear-gradient(transparent 0, #000 16%);
+  mask-image: linear-gradient(transparent 0, #000 16%);
+}
 .ks.lit .ft .ft-in {
   width: 100%;
   max-width: var(--max);

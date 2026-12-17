@@ -1,17 +1,17 @@
 // /admin/cohorts/[id]: one class. Its students with their score, attendance and where each stands on
-// the guarantee (16 of 18 classes, one make-up; offer.ts), its classes and its homework.
+// the guarantee (CLASSES_MAY_MISS in offer.ts), its classes and its homework.
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { adminPage } from "@/lib/admin/portal/guard";
-import { MISSES_ALLOWED, loadClass } from "@/lib/admin/portal/classes";
+import { loadClass } from "@/lib/admin/portal/classes";
+import { CLASSES_MAY_MISS } from "@/lib/marketing/offer";
 import {
   Avatar,
   Chip,
   Empty,
   Figure,
   Figures,
-  Meter,
   Pane,
   Row,
   Rows,
@@ -19,7 +19,6 @@ import {
   day,
   outOf,
   show,
-  signed,
   ui,
   when,
   type Tone,
@@ -80,7 +79,7 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
             label="Off track"
             value={show(atRisk)}
             tone={atRisk ? "warn" : undefined}
-            note={`More than ${MISSES_ALLOWED} missed loses it`}
+            note={`More than ${CLASSES_MAY_MISS} missed loses it`}
           />
           <Figure label="Tutor" value={row.tutor ?? "None"} />
         </Figures>
@@ -106,19 +105,15 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
                         {[
                           m.predicted ? `Predicted ${m.predicted}` : "No test yet",
                           m.attended === null ? null : `${m.attended} attended, ${m.missed} missed`,
-                          g?.baseline && g.needed
-                            ? `${signed(g.gained)} of ${signed(g.needed)}`
-                            : null,
+                          m.start === "unknown"
+                            ? "start could not be read"
+                            : g?.target
+                              ? `target ${g.target}`
+                              : null,
                         ]
                           .filter(Boolean)
                           .join(", ")}
                       </span>
-                      {g?.needed ? (
-                        <Meter
-                          value={g.gained / g.needed}
-                          label={`${outOf(g.gained, g.needed)} points`}
-                        />
-                      ) : null}
                     </span>
                   }
                   end={<Chip tone={tone}>{word}</Chip>}

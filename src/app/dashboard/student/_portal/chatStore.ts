@@ -198,6 +198,8 @@ const set = (next: State) => {
   state = next;
   heard.forEach((tell) => tell());
 };
+/** Whose messages the store holds: the Clerk id it was last given (undefined before any). */
+let owner: string | null | undefined;
 const change = (id: string, with_: (t: Thread) => Thread) =>
   set({ ...state, threads: state.threads.map((t) => (t.id === id ? with_(t) : t)) });
 
@@ -277,6 +279,25 @@ export const chat = {
   empty: () => {
     if (state.live) return;
     set({ ...state, threads: [], peers: [] });
+  },
+  /** The signed-in account (its Clerk id, null when signed out). The store lives as long as the
+   *  tab, so when another account signs in here, the last one's chats, classmates and names are let
+   *  go before anything is drawn; the live chat then fills the list for the new account. */
+  account: (who: string | null) => {
+    if (who === owner) return;
+    const before = owner;
+    owner = who;
+    if (before === undefined && !state.live) return;
+    for (const id of Object.keys(people)) if (!(id in PEOPLE)) delete people[id];
+    set({
+      ...state,
+      threads: [],
+      peers: [],
+      live: false,
+      strikes: 0,
+      warning: false,
+      paused: false,
+    });
   },
   presence: (presence: Presence) => set({ ...state, presence }),
   quiz: (inQuiz: boolean) => set({ ...state, inQuiz }),

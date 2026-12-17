@@ -143,7 +143,8 @@ const MENTION = new RegExp(
     String.raw`(${NAMED})(${LIST})`,
     String.raw`(^|[^A-Za-z0-9_)\]}])\(([A-D])\)`,
     String.raw`(^|\n)([ \t]*)([A-D])([.):])(?=[ \t])`,
-    String.raw`(^|[^A-Za-z0-9_'’(])((?:[A-D])(?:${JOIN}[A-D])*)(?![A-Za-z0-9])(?=${VERDICT})`,
+    // \u2019 is the curly apostrophe, written as an escape: see scripts/build/latin1-worker.mjs.
+    String.raw`(^|[^A-Za-z0-9_'\u2019(])((?:[A-D])(?:${JOIN}[A-D])*)(?![A-Za-z0-9])(?=${VERDICT})`,
   ].join("|"),
   "g"
 );

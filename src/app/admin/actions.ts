@@ -41,6 +41,7 @@ import {
   restoreRejectedQuestion,
   hardDeleteRejectedQuestion,
 } from "@/lib/supabase/queries/quiz/rejected";
+import { assertQuestionImageFile, LESSON_VIDEO_TYPES } from "@/lib/admin/question-image";
 import { selectFieldHistory, selectChangedFieldsSet } from "@/lib/supabase/queries/quiz/history";
 import type { QuizDifficulty, QuizQuestion } from "@/types/quiz";
 import {
@@ -150,15 +151,11 @@ export async function actionUploadVideo(
   const userId = await guardAdmin();
   const file = formData.get("video") as File | null;
   if (!file) throw new Error("No video file in form data");
+  const type = file.type || "video/mp4";
+  if (!LESSON_VIDEO_TYPES.has(type)) throw new Error("Use an MP4, WebM or MOV video");
 
   const bytes = await file.arrayBuffer();
-  const { publicUrl } = await uploadVideoFile(
-    nodeId,
-    file.name,
-    bytes,
-    file.type || "video/mp4",
-    userId
-  );
+  const { publicUrl } = await uploadVideoFile(nodeId, file.name, bytes, type, userId);
   revalidatePath(`/admin/curriculum/${nodeId}`);
   return { publicUrl };
 }
@@ -194,14 +191,9 @@ export async function actionUploadQuestionImage(
   await guardAdmin();
   const file = formData.get("image") as File | null;
   if (!file) throw new Error("No image file in form data");
+  await assertQuestionImageFile(file);
   const bytes = await file.arrayBuffer();
-  const { publicUrl } = await uploadQuestionImage(
-    questionId,
-    file.name,
-    bytes,
-    file.type || "image/png",
-    alt
-  );
+  const { publicUrl } = await uploadQuestionImage(questionId, file.name, bytes, file.type, alt);
   revalidatePath(`/admin/curriculum/${nodeId}`);
   return { publicUrl };
 }

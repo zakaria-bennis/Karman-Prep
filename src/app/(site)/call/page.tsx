@@ -5,6 +5,7 @@ import { callWords } from "@/components/site/private/PrivateSections";
 import { CALL_MINUTES, PRIVATE_PACKAGES } from "@/lib/marketing/offer";
 import { section } from "@/lib/marketing/site-copy";
 import { reserveProfile } from "@/lib/reserve/buyer";
+import { centralDay } from "@/lib/dates/test-day";
 
 export const metadata = {
   title: `Karman Prep: Book a free ${CALL_MINUTES}-minute call`,
@@ -23,7 +24,9 @@ export default async function CallPage({
 }) {
   const { plan } = await searchParams;
   const chosen = PRIVATE_PACKAGES.find((p) => p.id === plan)?.name ?? "";
-  const today = new Date().toISOString().slice(0, 10);
+  // today in Central, the site's one clock (src/lib/dates/test-day.ts): the UTC day is already
+  // tomorrow from 6 pm Central
+  const today = centralDay();
   // a signed-in visitor (the plan-finder sends them here with an account) is not asked their name and
   // email again (founder, 2026-11-25); a visitor without an account gets the empty form
   const account = await reserveProfile().catch(() => null);
@@ -35,7 +38,7 @@ export default async function CallPage({
       }
     : null;
   return (
-    <SitePage kind="lit" noTheme route={[0.5, 0.56]} className={litFonts}>
+    <SitePage kind="lit" noTheme className={litFonts}>
       <section className="sect pg-sect pg-end pv-close pv-alone" id="top" aria-labelledby="call-h">
         <div className="mist" aria-hidden="true" />
         <div className="pg-in">

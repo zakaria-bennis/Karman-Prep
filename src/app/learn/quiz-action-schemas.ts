@@ -21,3 +21,6 @@ export const completeQuizSchema = z
   .strict();
 
 export const watchPercentageSchema = z.number().finite().min(0).max(100);
+
+// Learn-map node actions (src/app/learn/actions.ts).
+export const learnSubjectSchema = z.enum(["reading", "math"]);

@@ -11,13 +11,12 @@
 // ============================================================
 
 import type { Viewport } from "next";
-import { safeAuth } from "@/lib/auth/dev-auth";
 import { redirect } from "next/navigation";
-import { createAdminClient } from "@/lib/supabase/server";
-import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
+import { accountRow, signedInStudent } from "@/lib/student/account";
 import { getPlan } from "@/lib/plans/resolve";
 import { isTesterPlan } from "@/lib/plans/tester";
 import { ensureUserRow } from "@/lib/auth/ensure-user";
+import ViewAsBanner from "@/components/admin/ViewAsBanner";
 
 // The portal fills the whole screen of a phone, under the status bar and round the home line, so
 // that its bottom bar can keep clear of them itself (env(safe-area-inset-bottom)).
@@ -30,16 +29,17 @@ export const viewport: Viewport = {
 const TAUGHT_PLANS = ["cohort", "private-10", "private-20"] as const;
 
 export default async function StudentDashboardLayout({ children }: { children: React.ReactNode }) {
-  const { userId: realUserId } = await safeAuth();
-  if (!realUserId) redirect("/auth/sign-in");
-  const { clerkId: userId, isImpersonating } = await resolveEffectiveClerkId(realUserId);
-
-  const supabase = createAdminClient();
-  const { data: user } = await supabase
-    .from("users")
-    .select("role, onboarding_completed_at")
-    .eq("clerk_id", userId)
-    .maybeSingle();
+  // read once and shared with the page (src/lib/student/context.ts)
+  const who = await signedInStudent();
+  if (!who) redirect("/auth/sign-in");
+  const { clerkId: userId, isImpersonating } = who;
+  const row = await accountRow(userId);
+  const user = row
+    ? {
+        role: row.role as string | null,
+        onboarding_completed_at: (row.onboarding_completed_at ?? null) as string | null,
+      }
+    : null;
 
   // a brand-new account arriving straight from sign-up: make its record now
   if (!user && !isImpersonating) await ensureUserRow(userId);
@@ -51,7 +51,12 @@ export default async function StudentDashboardLayout({ children }: { children: R
   // already have their own admin account and the target's onboarding
   // state shouldn't redirect THEM through onboarding.
   if (isImpersonating) {
-    return <>{children}</>;
+    return (
+      <>
+        <ViewAsBanner />
+        {children}
+      </>
+    );
   }
 
   // No row yet (first-time visitor before sync-user fires) — let
@@ -66,5 +71,11 @@ export default async function StudentDashboardLayout({ children }: { children: R
       redirect("/onboarding/questionnaire");
   }
 
-  return <>{children}</>;
+  // the admin's "view as" notice: a real admin may also look with the role cookie alone
+  return (
+    <>
+      <ViewAsBanner />
+      {children}
+    </>
+  );
 }

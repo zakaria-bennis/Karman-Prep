@@ -130,15 +130,20 @@
   display: flex;
   align-items: center;
 }
-:global(.group):hover .choiceTools,
 .choiceTools:focus-within {
   opacity: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  :global(.group):hover .choiceTools {
+    opacity: 1;
+  }
 }
 .choiceTools button {
   min-width: 44px;
   min-height: 44px;
 }
-@media (hover: none) {
+/* every screen without a fine mouse shows them, so a touch screen that claims hover still gets them */
+@media not all and (hover: hover) and (pointer: fine) {
   .choiceTools {
     opacity: 1;
   }

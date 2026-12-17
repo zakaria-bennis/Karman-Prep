@@ -1,0 +1,42 @@
+/*
+ * The portal while the server reads the student's page (loading.tsx): the menu's glass and the tab's
+ * panels where they will stand, so the page holds still when it arrives (DESIGN.md 12). The glass is the
+ * shell's own (shell.module.css); this file only places the menu's empty glass.
+ */
+/* doubled so it wins over the glass piece's own corner and padding, whatever order the sheets load in */
+.menu.menu {
+  position: fixed;
+  z-index: 4;
+  left: 12px;
+  right: 12px;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  max-width: 460px;
+  height: 72px;
+  margin: 0 auto;
+  border-radius: 24px;
+}
+
+.title {
+  display: block;
+  width: 150px;
+  height: 44px;
+  border-radius: 14px;
+}
+
+@media (min-width: 960px) and (hover: hover) {
+  .menu.menu {
+    top: 12px;
+    right: auto;
+    bottom: 12px;
+    width: 72px;
+    height: auto;
+    max-width: none;
+    margin: 0;
+    border-radius: 28px;
+  }
+
+  .title {
+    width: 190px;
+    height: 56px;
+  }
+}

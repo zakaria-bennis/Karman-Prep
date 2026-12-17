@@ -32,7 +32,7 @@ export interface Subscription {
 
 /** The old delivery tiers, still used by booking and cohort scheduling
  *  (`bookings.plan_tier`, `cohorts.tier`). Not a billing plan. */
-export type SubscriptionTier = "group" | "small_group" | "private" | "elite";
+export type SubscriptionTier = "small_group" | "private" | "elite";
 export type SubscriptionStatus =
   | "active"
   | "trialing"

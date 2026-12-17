@@ -3,6 +3,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const db = vi.hoisted(() => ({
   me: null as null | { id: string; role: string },
   subs: [] as { stripe_customer_id: string | null; status: string }[],
+  /** The parent's connected students (parent_student_links joined to users). */
+  links: [] as { student: { id: string; clerk_id: string } }[],
+  /** The student's place in the cohort being paid for, with that class (cohort_members joined). */
+  seat: null as null | { cohort_id: string; cohort: Record<string, string | null> },
+  seatError: null as null | { message: string },
 }));
 const client = vi.hoisted(() => ({
   createCheckoutSession: vi.fn(),
@@ -12,6 +17,12 @@ const client = vi.hoisted(() => ({
   getOrCreateCustomer: vi.fn(),
 }));
 const getPlan = vi.hoisted(() => vi.fn());
+/** Who is on the Cohort, and which renewing plans a package would end. */
+const rules = vi.hoisted(() => ({
+  cohort: new Set<string>(),
+  /** when each student's package sale ends (midnight Central as their SAT day starts) */
+  saleEnds: new Map<string, Date>(),
+}));
 
 vi.mock("./client", () => client);
 vi.mock("@clerk/nextjs/server", () => ({
@@ -20,6 +31,11 @@ vi.mock("@clerk/nextjs/server", () => ({
 vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("@/lib/analytics/server", () => ({ trackServer: vi.fn() }));
 vi.mock("@/lib/plans", () => ({ getPlan }));
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/checkout/package-rules", () => ({
+  holdsCohort: async (clerkId: string) => rules.cohort.has(clerkId),
+  packageSaleEndsFor: async (clerkId: string) => rules.saleEnds.get(clerkId) ?? null,
+}));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
     from: (table: string) => {
@@ -28,9 +44,20 @@ vi.mock("@/lib/supabase/server", () => ({
         eq: () => query,
         is: () => query,
         order: () => query,
-        maybeSingle: async () => ({ data: table === "users" ? db.me : null, error: null }),
+        maybeSingle: async () => ({
+          data: table === "users" ? db.me : table === "cohort_members" ? db.seat : null,
+          error: table === "cohort_members" ? db.seatError : null,
+        }),
         then: (done: (value: unknown) => unknown) =>
-          done({ data: table === "subscriptions" ? db.subs : [], error: null }),
+          done({
+            data:
+              table === "subscriptions"
+                ? db.subs
+                : table === "parent_student_links"
+                  ? db.links
+                  : [],
+            error: null,
+          }),
       };
       return query;
     },
@@ -53,12 +80,157 @@ beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_APP_URL", APP);
   db.me = null;
   db.subs = [];
+  db.links = [];
   client.findCustomer.mockResolvedValue(null);
   client.getCheckoutPrice.mockResolvedValue({ id: "price_1" });
   client.getOrCreateCustomer.mockResolvedValue({ id: "cus_1" });
   client.createCheckoutSession.mockResolvedValue({ url: "https://checkout.stripe.com/x" });
   client.createPlanPaySession.mockResolvedValue({ id: "cs_test_own1234567" });
   getPlan.mockResolvedValue({ sources: [] });
+  rules.cohort = new Set();
+  rules.saleEnds = new Map();
+  db.seat = null;
+  db.seatError = null;
+  vi.useRealTimers();
+});
+
+describe("Private hours and the Cohort (founder, 2026-12-02)", () => {
+  const ANA = { id: "11111111-1111-4111-8111-111111111111", clerk_id: "user_ana" };
+  const BEN = { id: "22222222-2222-4222-8222-222222222222", clerk_id: "user_ben" };
+
+  it("refuses a Cohort student a package, before any payment", async () => {
+    db.me = { id: "u1", role: "student" };
+    rules.cohort = new Set(["user_1"]);
+    for (const plan of ["private-10", "private-20"])
+      expect(await startCheckout("user_1", { plan })).toMatchObject({
+        ok: false,
+        status: 409,
+        error: "Private hours aren't offered with the Cohort.",
+      });
+    expect(client.createPlanPaySession).not.toHaveBeenCalled();
+  });
+
+  it("refuses a parent buying for their Cohort student, picked or the only one", async () => {
+    db.me = { id: "parent-uuid", role: "parent" };
+    rules.cohort = new Set(["user_ana"]);
+    db.links = [{ student: ANA }];
+    expect(await startCheckout("user_parent", { plan: "private-10" })).toMatchObject({
+      ok: false,
+      redirect: "/dashboard/parent?page=account&said=cohort-hours",
+    });
+    db.links = [{ student: ANA }, { student: BEN }];
+    expect(
+      await startCheckout("user_parent", { plan: "private-10", forStudent: ANA.id })
+    ).toMatchObject({ ok: false, error: "Private hours aren't offered with the Cohort." });
+    expect(client.createPlanPaySession).not.toHaveBeenCalled();
+  });
+
+  it("offers a parent's other student, with no picking when only one is left", async () => {
+    db.me = { id: "parent-uuid", role: "parent" };
+    rules.cohort = new Set(["user_ana"]);
+    db.links = [{ student: ANA }, { student: BEN }];
+    expect((await startCheckout("user_parent", { plan: "private-20" })).ok).toBe(true);
+    expect(client.createPlanPaySession.mock.calls[0][0]).toMatchObject({ userId: "user_ben" });
+  });
+
+  it("HIGH 2: refuses a package once its SAT date has passed, asking for the next date", async () => {
+    db.me = { id: "u1", role: "student" };
+    rules.saleEnds = new Map([["user_1", new Date("2026-12-05T06:00:00Z")]]);
+    expect(await startCheckout("user_1", { plan: "private-10" })).toMatchObject({
+      ok: false,
+      redirect: "/dashboard/student?page=account&folder=plan&said=sat-date",
+    });
+    db.me = { id: "parent-uuid", role: "parent" };
+    db.links = [{ student: BEN }];
+    rules.saleEnds = new Map([["user_ben", new Date("2026-12-05T06:00:00Z")]]);
+    expect(await startCheckout("user_parent", { plan: "private-10" })).toMatchObject({
+      ok: false,
+      redirect: "/dashboard/parent?page=account&said=sat-date-parent",
+    });
+    expect(client.createPlanPaySession).not.toHaveBeenCalled();
+  });
+
+  describe("the payment page ends with the sale (founder, 2026-12-08)", () => {
+    // the March 6, 2027 SAT: its sale ends at midnight Central as the day starts, 06:00 UTC
+    const CUTOFF = Date.parse("2027-03-06T06:00:00Z");
+    const before = (ms: number) => vi.setSystemTime(new Date(CUTOFF - ms));
+    const H = 3_600_000;
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      db.me = { id: "u1", role: "student" };
+      rules.saleEnds = new Map([["user_1", new Date(CUTOFF)]]);
+    });
+
+    it("25 hours before: opened with Stripe's own 24 hours (no expiry of ours)", async () => {
+      before(25 * H);
+      expect((await startCheckout("user_1", { plan: "private-10" })).ok).toBe(true);
+      expect(client.createPlanPaySession.mock.calls[0][0]).not.toHaveProperty("expiresAt");
+    });
+
+    it("10 hours before: opened, and it stops taking payment at the cutoff", async () => {
+      before(10 * H);
+      expect((await startCheckout("user_1", { plan: "private-20" })).ok).toBe(true);
+      expect(client.createPlanPaySession.mock.calls[0][0]).toMatchObject({
+        expiresAt: CUTOFF / 1000,
+      });
+    });
+
+    it("exactly 24 hours before: opened with Stripe's own 24 hours", async () => {
+      before(24 * H);
+      expect((await startCheckout("user_1", { plan: "private-10" })).ok).toBe(true);
+      expect(client.createPlanPaySession.mock.calls[0][0]).not.toHaveProperty("expiresAt");
+    });
+
+    it("exactly 30 minutes before: opened, with the shortest expiry Stripe takes", async () => {
+      before(30 * 60_000);
+      expect((await startCheckout("user_1", { plan: "private-10" })).ok).toBe(true);
+      expect(client.createPlanPaySession.mock.calls[0][0]).toMatchObject({
+        expiresAt: (CUTOFF + 60_000) / 1000,
+      });
+    });
+
+    it("20 minutes before, and on the SAT day: not opened, and back with no line (the date has not passed)", async () => {
+      for (const ms of [20 * 60_000, -12 * H]) {
+        before(ms);
+        expect(await startCheckout("user_1", { plan: "private-10" })).toMatchObject({
+          ok: false,
+          status: 409,
+          error: "That plan is not sold here",
+          redirect: "/dashboard/student?page=account&folder=plan",
+        });
+      }
+      expect(client.createPlanPaySession).not.toHaveBeenCalled();
+    });
+
+    it("the day after the SAT: back with the line asking for the next date", async () => {
+      before(-30 * H); // Mar 7, 00:00 Central and later
+      expect(await startCheckout("user_1", { plan: "private-10" })).toMatchObject({
+        redirect: "/dashboard/student?page=account&folder=plan&said=sat-date",
+      });
+    });
+
+    it("no SAT date: opened as before, with no expiry of ours", async () => {
+      rules.saleEnds = new Map();
+      before(10 * H);
+      expect((await startCheckout("user_1", { plan: "private-10" })).ok).toBe(true);
+      expect(client.createPlanPaySession.mock.calls[0][0]).not.toHaveProperty("expiresAt");
+    });
+  });
+
+  it("refuses an admin, whose package would land on their own account", async () => {
+    db.me = { id: "admin-uuid", role: "admin" };
+    expect(await startCheckout("user_admin", { plan: "private-20" })).toMatchObject({
+      ok: false,
+      redirect: "/dashboard/parent?page=account&said=admin-view",
+    });
+    expect(client.createPlanPaySession).not.toHaveBeenCalled();
+  });
+
+  it("writes no line about ending a plan onto the receipt before anything has ended", async () => {
+    db.me = { id: "u1", role: "student" };
+    await startCheckout("user_1", { plan: "private-10" });
+    expect(client.createPlanPaySession.mock.calls[0][0]).not.toHaveProperty("receiptNote");
+  });
 });
 
 describe("the tutor plan", () => {
@@ -121,8 +293,75 @@ describe("a student's plan", () => {
     }
     expect(client.createCheckoutSession).not.toHaveBeenCalled();
     expect(client.createPlanPaySession).not.toHaveBeenCalled();
-    // A private package is one payment, and a parent may make it.
-    expect((await startCheckout("user_1", { plan: "private-10" })).ok).toBe(true);
+  });
+
+  describe("a private package bought by a parent", () => {
+    const ANA = { id: "11111111-1111-4111-8111-111111111111", clerk_id: "user_ana" };
+    const BEN = { id: "22222222-2222-4222-8222-222222222222", clerk_id: "user_ben" };
+    beforeEach(() => {
+      db.me = { id: "parent-uuid", role: "parent" };
+    });
+
+    it("lands on the one connected student's account, and the parent pays", async () => {
+      db.links = [{ student: ANA }];
+      expect(await startCheckout("user_parent", { plan: "private-10" })).toEqual({
+        ok: true,
+        url: "/checkout/pay?s=cs_test_own1234567",
+      });
+      expect(client.createPlanPaySession.mock.calls[0][0]).toMatchObject({
+        userId: "user_ana",
+        buyerId: "user_parent",
+        spec: { planId: "private-10" },
+      });
+    });
+
+    it("with two students, goes on the one the parent picked", async () => {
+      db.links = [{ student: ANA }, { student: BEN }];
+      await startCheckout("user_parent", { plan: "private-20", forStudent: BEN.id });
+      expect(client.createPlanPaySession.mock.calls[0][0]).toMatchObject({
+        userId: "user_ben",
+        buyerId: "user_parent",
+      });
+    });
+
+    it("with two students and no pick, asks which one first", async () => {
+      db.links = [{ student: ANA }, { student: BEN }];
+      expect(await startCheckout("user_parent", { plan: "private-10" })).toMatchObject({
+        ok: false,
+        redirect: "/dashboard/parent?page=account&buy=private-10",
+      });
+      expect(client.createPlanPaySession).not.toHaveBeenCalled();
+    });
+
+    it("never for a student who is not theirs", async () => {
+      db.links = [{ student: ANA }];
+      const stranger = "33333333-3333-4333-8333-333333333333";
+      expect(
+        await startCheckout("user_parent", { plan: "private-10", forStudent: stranger })
+      ).toMatchObject({ ok: false, redirect: "/dashboard/parent?page=account&buy=private-10" });
+      expect(client.createPlanPaySession).not.toHaveBeenCalled();
+    });
+
+    it("with no student connected, asks the parent to connect one; nothing lands on the parent", async () => {
+      expect(await startCheckout("user_parent", { plan: "private-20" })).toMatchObject({
+        ok: false,
+        status: 409,
+        redirect: "/dashboard/parent?buy=private-20",
+      });
+      expect(client.createPlanPaySession).not.toHaveBeenCalled();
+      expect(client.createCheckoutSession).not.toHaveBeenCalled();
+    });
+  });
+
+  it("a student's own package is theirs, with no buyer named", async () => {
+    db.me = { id: "u1", role: "student" };
+    await startCheckout("user_1", {
+      plan: "private-10",
+      forStudent: "11111111-1111-4111-8111-111111111111",
+    });
+    const call = client.createPlanPaySession.mock.calls[0][0];
+    expect(call.userId).toBe("user_1");
+    expect(call.buyerId).toBeUndefined();
   });
 
   it("is paid on our own payment page, not Stripe's", async () => {
@@ -142,9 +381,9 @@ describe("a student's plan", () => {
     });
   });
 
-  it("pays a private package on our own page too, for a student or a parent", async () => {
-    for (const role of ["student", "parent"]) {
-      db.me = { id: "u1", role };
+  it("pays a private package on our own page too, for a student or a brand-new account", async () => {
+    for (const role of ["student", null]) {
+      db.me = role ? { id: "u1", role } : null;
       for (const plan of ["private-10", "private-20"])
         expect(await startCheckout("user_1", { plan })).toEqual({
           ok: true,
@@ -161,5 +400,85 @@ describe("a student's plan", () => {
     expect(cancelPath("pro", "student")).toBe("/dashboard/student?page=account&folder=plan");
     expect(cancelPath("pro", null)).toBe("/pricing");
     expect(cancelPath("private-20", "student")).toBe("/private-tutoring/start?plan=private-20");
+    expect(cancelPath("private-20", "parent")).toBe("/dashboard/parent?page=account");
+  });
+});
+
+describe("an in-app Cohort seat (founder, 2026-12-08)", () => {
+  const COHORT = "44444444-4444-4444-8444-444444444444";
+  const klass = (over: Record<string, string | null> = {}) => ({
+    cohort_id: COHORT,
+    cohort: {
+      status: "active",
+      sat_date: "2027-03-06",
+      ended_at: null,
+      archived_at: null,
+      ...over,
+    },
+  });
+  const buy = () => startCheckout("user_1", { plan: "cohort", cohortId: COHORT });
+  const ENDED =
+    "This cohort has ended, so this seat can no longer be purchased. Book a call and we'll find your next one.";
+  /** The student's Plan screen, saying why (it shows the sentence and a "Book a call" link). */
+  const PLAN = "/dashboard/student?page=account&folder=plan&said=cohort-ended";
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    db.me = { id: "u1", role: "student" };
+  });
+
+  it("25 hours before its SAT day: opened with Stripe's own 24 hours", async () => {
+    db.seat = klass();
+    vi.setSystemTime(new Date("2027-03-05T05:00:00Z")); // Mar 4, 23:00 Central
+    expect((await buy()).ok).toBe(true);
+    expect(client.createCheckoutSession.mock.calls[0][0]).not.toHaveProperty("expiresAt");
+  });
+
+  it("the night before: opened, and the page stops taking payment as the SAT day starts", async () => {
+    db.seat = klass();
+    vi.setSystemTime(new Date("2027-03-06T05:00:00Z")); // Mar 5, 23:00 Central
+    expect((await buy()).ok).toBe(true);
+    expect(client.createCheckoutSession.mock.calls[0][0]).toMatchObject({
+      expiresAt: Date.parse("2027-03-06T06:00:00Z") / 1000,
+    });
+  });
+
+  it('a seat that could not be read is an error, never "apply first" to a placed family', async () => {
+    db.seat = null;
+    db.seatError = { message: "connection reset" };
+    await expect(buy()).rejects.toThrow("Cohort seat could not be read");
+    expect(client.createCheckoutSession).not.toHaveBeenCalled();
+  });
+
+  it("inside the last 30 minutes before the SAT day: not opened", async () => {
+    db.seat = klass();
+    vi.setSystemTime(new Date("2027-03-06T05:40:00Z")); // Mar 5, 23:40 Central
+    expect(await buy()).toMatchObject({ ok: false, status: 409, error: ENDED, redirect: PLAN });
+    expect(client.createCheckoutSession).not.toHaveBeenCalled();
+  });
+
+  it("is refused from midnight Central on its SAT day, and after", async () => {
+    db.seat = klass();
+    for (const at of ["2027-03-06T06:30:00Z", "2027-04-01T12:00:00Z"]) {
+      vi.setSystemTime(new Date(at));
+      expect(await buy()).toMatchObject({ ok: false, status: 409, error: ENDED, redirect: PLAN });
+    }
+    expect(client.createCheckoutSession).not.toHaveBeenCalled();
+  });
+
+  it("is refused once an admin has ended, archived or completed the class", async () => {
+    vi.setSystemTime(new Date("2027-01-10T12:00:00Z"));
+    const overs: Record<string, string>[] = [
+      { ended_at: "2027-01-09T00:00:00Z" },
+      { archived_at: "2027-01-09T00:00:00Z" },
+      { status: "completed" },
+    ];
+    for (const over of overs) {
+      db.seat = klass(over);
+      expect(await buy()).toMatchObject({ ok: false, error: ENDED, redirect: PLAN });
+    }
+  });
+
+  it("still needs a place held after a call", async () => {
+    expect(await buy()).toMatchObject({ ok: false, status: 403 });
   });
 });

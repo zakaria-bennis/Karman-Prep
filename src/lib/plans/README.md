@@ -58,7 +58,8 @@ rules (`./access`, `./catalog`) are safe anywhere.
   purchases, school seats, tutor-affiliate seats, admin grants. A grant counts
   when started, not expired and not revoked. A tutor-affiliate grant also needs
   its tutor's `tutor-affiliate` subscription to be active. A purchase grant also
-  needs the student's SAT date (`users.sat_test_date`) not to be over yet.
+  needs its SAT day not to be over yet: the Cohort's own SAT (`cohort-sat.ts`),
+  or for Private hours the student's SAT date (`users.sat_test_date`).
 - A user can hold several. Access is the union, and `plan.planId` is the most
   generous: free < practice (= school and affiliate students) < pro (= cohort,
   private, tutor-affiliate).
@@ -120,8 +121,15 @@ The quiz flows read this through `src/lib/assembler/plan-gate.ts`.
   50 active students.
 - Mastery = difficulty 6 and 7; core = 1 to 5.
 - Effective access is the most generous active source.
-- One-time purchases (cohort, private-10, private-20) open their plan until the
-  student's SAT date, the one given at onboarding. The SAT date is the last day
-  of access: it ends once that day is over in every time zone (12:00 UTC the
-  next day). With no date, access stays open until the student sets one. The
-  grant itself has no expiry (`purchase-access.ts`).
+- One-time purchases (cohort, private-10, private-20) open their plan until an
+  SAT day is over in every time zone (12:00 UTC the next day,
+  `purchase-access.ts`). The grant itself has no expiry.
+  - The Cohort ends with its own SAT (founder, 2026-12-09): the latest of the
+    SAT dates of the student's Cohort classes and of the programs their paid
+    seats are for (`cohort-sat.ts`). So an old, finished class never cuts short a
+    newer seat, and a move to a later class extends it. The date the student
+    saves neither extends it nor cuts it short. Only when none is known does the
+    saved date rule, as before.
+  - Private 10 and Private 20 end with the student's SAT date, the one given at
+    onboarding or saved later. With no date, access stays open until the
+    student sets one.

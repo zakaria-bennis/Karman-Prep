@@ -19,7 +19,7 @@
   --up: #0a5a43;
   --down: #c0392b;
   --ruby: #c0392b;
-  --soft: rgb(29 26 34 / 0.78);
+  --soft: rgb(29 26 34 / 0.86);
   --track: rgb(29 26 34 / 0.12);
   --amber: #8a5f00;
   --tone-good: #0a5a43;
@@ -40,7 +40,8 @@
   --up: #9be0c0;
   --down: #ff8d7e;
   --ruby: #ff8d7e;
-  --soft: rgb(246 241 231 / 0.82);
+  /* 0.9: at 0.82 the quieter lines measured 3.2 to 3.6:1 over a bright sky (2026-12-02) */
+  --soft: rgb(246 241 231 / 0.9);
   --track: rgb(255 255 255 / 0.14);
   --amber: #e7cf9a;
   --tone-good: #9be0c0;
@@ -77,16 +78,17 @@
 }
 
 /* ---- the frame: the phone's bar holds its items in a row of equal shares ---- */
-.items li[data-item] {
+.portal .items li[data-item] {
   position: relative;
 }
 
 @media not ((min-width: 960px) and (hover: hover)) {
+  /* one class only: the shell hides the other form's list (data-form) with two */
   .items {
     display: flex;
   }
 
-  .items li[data-item] {
+  .portal .items li[data-item] {
     flex: 1 1 0;
     min-width: 0;
   }
@@ -244,7 +246,8 @@
   transition: transform 0.25s var(--out);
 }
 
-@media (hover: hover) {
+/* hover is for a mouse: on a touch screen it would stick after the tap */
+@media (hover: hover) and (pointer: fine) {
   .portal .more:hover {
     background: var(--hover);
   }
@@ -275,6 +278,12 @@
 
 .portal .go:active {
   transform: scale(0.96);
+}
+
+/* pressed, its own fill darkens a step (dark green in light mode, mint in dark mode, the label keeping
+   its contrast in both): the sign of a press that stays under reduced motion */
+.portal .go:active:not(:disabled) {
+  background: color-mix(in srgb, var(--go) 80%, #000);
 }
 
 .portal .go:disabled {
@@ -327,6 +336,15 @@
   transform: scale(0.95);
 }
 
+.portal .glassBtn:active:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 12%, var(--lens));
+}
+
+/* in dark mode the glass is dark, so a press lifts it toward white instead, a step big enough to see */
+.portal[data-mode="dark"] .glassBtn:active:not(:disabled) {
+  background: color-mix(in srgb, #fff 18%, var(--lens));
+}
+
 .portal .glassBtn[data-tone="ruby"] {
   color: var(--ruby);
 }
@@ -371,4 +389,49 @@
   width: 100%;
   max-width: 1180px;
   margin-inline: auto;
+}
+
+/* on touch screens each of these presses as 44 px, by an invisible area around it; nothing moves or
+   changes on screen (they drew 32 to 40 px tall, measured 2026-12-02) */
+@media (pointer: coarse) {
+  .portal :is(.switchItem, .more, .quiet, .glassBtn) {
+    position: relative;
+  }
+
+  .portal :is(.switchItem, .more, .quiet, .glassBtn)::after {
+    content: "";
+    position: absolute;
+    inset: min(0px, calc(50% - 22px));
+  }
+}
+
+/* small print: on a phone a grey sentence is 15 px; times and chips keep 13 px
+   (founder, 2026-12-02, from the UX audit) */
+@media (max-width: 699px) {
+  p.small {
+    font-size: 15px;
+  }
+}
+
+/* reduced motion, from the device or Settings (data-kp-still): no press shrink and no arrow nudge; a
+   press shows by its color alone (the :active fills above) */
+@media (prefers-reduced-motion: reduce) {
+  .portal :is(.go, .glassBtn):active {
+    transform: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .more:hover svg {
+      transform: none;
+    }
+  }
+}
+
+:global(:root[data-kp-still]) .portal :is(.go, .glassBtn):active {
+  transform: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :global(:root[data-kp-still]) .more:hover svg {
+    transform: none;
+  }
 }

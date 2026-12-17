@@ -4,10 +4,8 @@
 // wrong answers, inviting the student to watch the lesson video before
 // continuing. Auto-dismisses when answered correctly.
 
-import { useEffect } from "react";
 import { motion } from "framer-motion";
 import { X } from "lucide-react";
-import { playSound } from "@/lib/sounds";
 
 export function VideoPromptBanner({
   videoUrl,
@@ -16,9 +14,6 @@ export function VideoPromptBanner({
   videoUrl: string | null;
   onDismiss: () => void;
 }) {
-  useEffect(() => {
-    playSound("error");
-  }, []);
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -28,7 +23,7 @@ export function VideoPromptBanner({
     >
       <button
         onClick={onDismiss}
-        className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full text-taupe hover:bg-surface/10 hover:text-ivory"
+        className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full text-taupe hover:bg-surface/10 hover:text-ivory active:bg-surface/10 active:text-ivory"
         aria-label="Dismiss"
       >
         <X className="h-5 w-5" />

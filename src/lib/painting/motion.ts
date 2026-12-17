@@ -1,6 +1,6 @@
 /*
  * Whether the painting should hold still: the device asks for reduced motion, or the student
- * turned on "Reduce motion" in Settings, Sound and motion (stored on this device). That choice
+ * turned on "Reduce motion" in Settings, Display (stored on this device). That choice
  * also sets STILL_ATTR on the root element, which turns off the shell's springs and slides.
  */
 

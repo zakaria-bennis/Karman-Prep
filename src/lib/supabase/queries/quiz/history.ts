@@ -34,6 +34,8 @@ export interface QuestionSnapshot {
   difficulty_level: number | null;
   explanation_text: string;
   explanation_per_choice: Record<string, string> | null;
+  /** The explanation's own figure (a FigureSpec or a list), or null. */
+  explanation_figure: unknown;
   hint: string | null;
   desmos_strategy: string | null;
   image_alt: string | null;
@@ -66,6 +68,7 @@ export function buildSnapshot(q: QuizQuestionWithChoices): QuestionSnapshot {
     difficulty_level: q.difficulty_level ?? null,
     explanation_text: q.explanation_text ?? "",
     explanation_per_choice: (q.explanation_per_choice as Record<string, string> | null) ?? null,
+    explanation_figure: q.explanation_figure ?? null,
     hint: q.hint ?? null,
     desmos_strategy: q.desmos_strategy ?? null,
     image_alt: q.image_alt ?? null,
@@ -101,6 +104,7 @@ export function diffSnapshots(before: QuestionSnapshot, after: QuestionSnapshot)
     "difficulty_level",
     "explanation_text",
     "explanation_per_choice",
+    "explanation_figure",
     "hint",
     "desmos_strategy",
     "image_alt",

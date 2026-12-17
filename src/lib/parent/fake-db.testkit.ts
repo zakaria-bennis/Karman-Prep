@@ -1,6 +1,7 @@
 /*
  * An in-memory stand-in for the parent tables and their two SQL functions, for the invite tests
- * (student-invites.test.ts, invites.test.ts). It answers the query shapes those modules use. Each
+ * (student-invites.test.ts, invites.test.ts) and the seat tests (seats.test.ts,
+ * src/lib/reserve/service.test.ts). It answers the query shapes those modules use. Each
  * function runs with no await inside, so, like the real one (a locked row in one transaction),
  * nothing can interleave with it. `.or()` is ignored: the modules don't rely on it for safety.
  */
@@ -85,6 +86,10 @@ export function fakeDb(tables: Tables, clock: () => Date) {
       is: (c: string, v: null) => (filters.push((r) => (r[c] ?? null) === v), q),
       gt: (c: string, v: string) => (filters.push((r) => String(r[c]) > v), q),
       in: (c: string, v: unknown[]) => (filters.push((r) => v.includes(r[c])), q),
+      contains: (c: string, v: unknown[]) => (
+        filters.push((r) => v.every((x) => ((r[c] as unknown[]) ?? []).includes(x))),
+        q
+      ),
       or: () => q,
       order: (col: string, o?: { ascending?: boolean }) => (
         (order = { col, asc: o?.ascending ?? true }),

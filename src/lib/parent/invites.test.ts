@@ -11,13 +11,14 @@ import type { UntypedAdmin } from "@/lib/school/db";
 import { fakeDb, fakeUser as user, type Tables } from "./fake-db.testkit";
 import { hashInviteToken } from "./invite-core";
 import {
+  askToConnect,
   claimInvite,
+  claimsToAnswer,
   claimsWaiting,
   claimWithCode,
   confirmInvite,
   createInvite,
   declineInvite,
-  studentInviteState,
   viewInvite,
 } from "./invites";
 import { formatLinkCode, PARENT_INVITE_LIMITS } from "./parent-invite-model";
@@ -70,12 +71,24 @@ describe("making an invite", () => {
     expect(new Date(String(stored.expires_at)).getTime() - now.getTime()).toBe(14 * 86_400_000);
   });
 
-  it("cancels the student's older invite, even one an adult already opened", async () => {
+  it("cancels the student's older invite that nobody opened", async () => {
+    const old = await invite();
+    now = new Date(now.getTime() + 60_000);
+    await invite();
+    expect((await viewInvite({ token: old.token }, "mom", db, now)).outcome).toBe("closed");
+  });
+
+  it("keeps an adult who already waits for an answer: only the student's no removes them", async () => {
     const old = await invite();
     await claimInvite({ token: old.token }, "stranger", db, now);
     now = new Date(now.getTime() + 60_000);
     await invite();
-    expect((await viewInvite({ token: old.token }, "mom", db, now)).outcome).toBe("closed");
+    // the old link is spent either way, and nothing is linked
+    expect((await viewInvite({ token: old.token }, "mom", db, now)).outcome).toBe("taken");
+    expect(linked("stranger", "kid")).toBe(false);
+    const [claim] = await claimsToAnswer("kid", db, now);
+    expect(claim.name).toBe("Eve Doe");
+    expect(await declineInvite(claim.inviteId, "kid", db, now)).toBe(true);
     expect(await claimsWaiting("stranger", db, now)).toEqual([]);
   });
 
@@ -201,9 +214,10 @@ describe("the student answers", () => {
   it("sees the adult's name and email, then yes links them", async () => {
     const made = await invite();
     await claimInvite({ token: made.token }, "mom", db, now);
-    const state = await studentInviteState("kid", db, now);
-    expect(state?.claim).toEqual({ name: "Rachel Doe", email: "mom@example.com" });
-    expect(await confirmInvite(String(state?.inviteId), "kid", db)).toBe("linked");
+    const [claim, ...more] = await claimsToAnswer("kid", db, now);
+    expect(more).toEqual([]);
+    expect(claim).toMatchObject({ name: "Rachel Doe", email: "mom@example.com" });
+    expect(await confirmInvite(claim.inviteId, "kid", db)).toBe("linked");
     expect(linked("mom", "kid")).toBe(true);
   });
 
@@ -260,5 +274,82 @@ describe("the student answers", () => {
     await claimInvite({ token: made.token }, "mom", db, now);
     expect(await confirmInvite(String(inviteRow().id), "kid", db)).toBe("full");
     expect(tables.parent_student_links).toHaveLength(PARENT_INVITE_LIMITS.maxParents);
+  });
+});
+
+describe("a parent on a paid seat asks to connect (review S7)", () => {
+  it("links nothing: the parent waits and the student sees who is asking", async () => {
+    expect(await askToConnect("kid", "dad", db, now)).toBe("asked");
+    expect(linked("dad", "kid")).toBe(false);
+    expect(await claimsWaiting("dad", db, now)).toEqual([
+      { studentFirstName: "Maya", expiresAt: inviteRow().expires_at },
+    ]);
+    expect(await claimsToAnswer("kid", db, now)).toEqual([
+      { inviteId: inviteRow().id, name: "Sam Doe", email: "dad@example.com" },
+    ]);
+  });
+
+  it("the student's yes connects them", async () => {
+    await askToConnect("kid", "dad", db, now);
+    expect(await confirmInvite(String(inviteRow().id), "kid", db)).toBe("linked");
+    expect(linked("dad", "kid")).toBe(true);
+    expect(await askToConnect("kid", "dad", db, now)).toBe("linked");
+  });
+
+  it("the student's no leaves no link, and the seat does not ask for that adult again", async () => {
+    await askToConnect("kid", "dad", db, now);
+    expect(await declineInvite(String(inviteRow().id), "kid", db, now)).toBe(true);
+    expect(await askToConnect("kid", "dad", db, now)).toBe("answered");
+    expect(tables.parent_invites).toHaveLength(1);
+    expect(linked("dad", "kid")).toBe(false);
+    expect(await claimsWaiting("dad", db, now)).toEqual([]);
+  });
+
+  it("ignored, it runs out with no link; asking again starts a new wait", async () => {
+    await askToConnect("kid", "dad", db, now);
+    const id = String(inviteRow().id);
+    now = new Date(now.getTime() + (PARENT_INVITE_LIMITS.ttlDays + 1) * 86_400_000);
+    expect(await confirmInvite(id, "kid", db)).toBe("expired");
+    expect(await claimsToAnswer("kid", db, now)).toEqual([]);
+    expect(await claimsWaiting("dad", db, now)).toEqual([]);
+    expect(linked("dad", "kid")).toBe(false);
+    expect(await askToConnect("kid", "dad", db, now)).toBe("asked");
+    expect(linked("dad", "kid")).toBe(false);
+  });
+
+  it("asks once while waiting, and never again after a disconnect", async () => {
+    expect(await askToConnect("kid", "dad", db, now)).toBe("asked");
+    expect(await askToConnect("kid", "dad", db, now)).toBe("waiting");
+    expect(tables.parent_invites).toHaveLength(1);
+    await confirmInvite(String(inviteRow().id), "kid", db);
+    tables.parent_student_links.length = 0;
+    expect(await askToConnect("kid", "dad", db, now)).toBe("answered");
+  });
+
+  it("nobody else can answer it, and no link or code opens it", async () => {
+    await askToConnect("kid", "dad", db, now);
+    const id = String(inviteRow().id);
+    expect(await confirmInvite(id, "kid-2", db)).toBe("missing");
+    expect(await declineInvite(id, "kid-2", db, now)).toBe(false);
+    expect(await confirmInvite(id, "dad", db)).toBe("missing");
+    expect(linked("dad", "kid")).toBe(false);
+  });
+
+  it("two parents on one seat each wait, and the student's own invite stays open beside them", async () => {
+    const own = await invite();
+    await askToConnect("kid", "dad", db, now);
+    await askToConnect("kid", "mom", db, now);
+    expect((await claimsToAnswer("kid", db, now)).map((c) => c.name)).toEqual([
+      "Sam Doe",
+      "Rachel Doe",
+    ]);
+    expect((await viewInvite({ token: own.token }, "stranger", db, now)).outcome).toBe("claimed");
+  });
+
+  it("refuses an account that is not a parent's, or a student that is not a student", async () => {
+    expect(await askToConnect("kid", "tutor", db, now)).toBe("role");
+    expect(await askToConnect("mom", "dad", db, now)).toBe("role");
+    expect(await askToConnect("kid", "kid", db, now)).toBe("role");
+    expect(tables.parent_invites).toEqual([]);
   });
 });

@@ -5,6 +5,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { classForMember, requireSchoolContext } from "@/lib/school/access";
+import { today as dayToday } from "../../_portal/dates";
 import { loadClasses } from "@/lib/school/roster";
 import BoardFrame from "../../_portal/BoardFrame";
 import LiveBoard from "../../_portal/LiveBoard";
@@ -27,7 +28,7 @@ export default async function BoardPage({ params }: { params: Promise<{ classId:
   const now = new Date();
   const read = await loadClasses(ctx.school.id, [cls], now);
   const view = read.classes[0];
-  const today = now.toISOString().slice(0, 10);
+  const today = dayToday(now);
   // the latest full-length test still open, or assigned in the last three days
   const test = [...view.assignments]
     .filter(

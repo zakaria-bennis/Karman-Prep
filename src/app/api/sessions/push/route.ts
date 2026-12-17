@@ -1,7 +1,7 @@
 // ============================================================
 // POST /api/sessions/push
 //
-// Admin pushes a single seminar / small-group session to every
+// Admin pushes a single Cohort class session to every
 // active member of a cohort. Creates one bookings row per member
 // (so attendance + cancellation track per-student even though
 // the underlying Zoom meeting is shared) and sends a confirmation
@@ -80,7 +80,7 @@ export async function POST(req: NextRequest) {
   }
 
   const c = cohort as CohortRow;
-  if (c.tier !== "group" && c.tier !== "small_group") {
+  if (c.tier !== "small_group") {
     // Defensive — cohorts.tier CHECK already restricts, but the
     // bookings.plan_tier column also restricts to the four delivery
     // tiers. private/elite shouldn't be pushed via this route.

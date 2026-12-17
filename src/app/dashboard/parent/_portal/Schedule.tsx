@@ -9,7 +9,6 @@
 import { motion } from "framer-motion";
 import { useState } from "react";
 import lib from "@/app/dashboard/student/_portal/library.module.css";
-import { tick } from "@/app/dashboard/student/_portal/sound";
 import { Pill, Split, Stat } from "@/components/portal-kit/kit";
 import { Empty, NextSession, Piece, dayWord, timeOf } from "./bits";
 import { useChild, useParent } from "./context";
@@ -93,7 +92,6 @@ export function Schedule() {
               aria-pressed={tab === t}
               onClick={() => {
                 setTab(t);
-                tick();
               }}
             >
               {tab === t && (

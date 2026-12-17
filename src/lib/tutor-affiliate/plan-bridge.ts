@@ -13,6 +13,7 @@
 import "server-only";
 import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
+import { pickSubscription } from "@/lib/billing/subscription-pick";
 import type { AffiliateBilling, AffiliateGrants, TutorSubscription } from "./types";
 
 function db(): SupabaseClient {
@@ -56,7 +57,7 @@ export const planBilling: AffiliateBilling = {
     }
     if (error) throw new Error("Couldn't read the tutor plan's billing.");
     const rows = (data ?? []) as { status: string; current_period_end: string | null }[];
-    const row = rows.find((r) => r.status === "active" || r.status === "trialing") ?? rows[0];
+    const row = pickSubscription(rows);
     return row ? { status: row.status, currentPeriodEnd: row.current_period_end } : null;
   },
 };
@@ -102,13 +103,13 @@ export const planGrants: AffiliateGrants = {
 export async function tutorStripeCustomerId(tutorClerkId: string): Promise<string | null> {
   const { data, error } = await db()
     .from("subscriptions")
-    .select("stripe_customer_id, created_at")
+    .select("stripe_customer_id, status, created_at")
     .eq("user_id", tutorClerkId)
     .eq("plan_id", "tutor-affiliate")
     .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+    .limit(5);
   if (missingPlanTables(error)) return null;
   if (error) throw new Error("Couldn't read the tutor plan's billing.");
-  return (data as { stripe_customer_id: string } | null)?.stripe_customer_id ?? null;
+  const rows = (data ?? []) as { stripe_customer_id: string | null; status: string }[];
+  return pickSubscription(rows)?.stripe_customer_id ?? null;
 }

@@ -10,7 +10,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { getPlan, type PlanId } from "@/lib/plans";
 
 /** The four delivery tiers (from `bookings.plan_tier` CHECK). */
-export type BookingPlanTier = "group" | "small_group" | "private" | "elite";
+export type BookingPlanTier = "small_group" | "private" | "elite";
 
 /** Booking state machine. */
 export type BookingStatus = "scheduled" | "completed" | "cancelled" | "no_show";
@@ -45,7 +45,7 @@ export interface BookingRow {
 export interface ActiveSubscription {
   /** The most generous active plan (`src/lib/plans`). */
   planId: PlanId;
-  /** "private" for Private 10 and 20, "group" for the Cohort, null otherwise. */
+  /** "private" for Private 10 and 20, "small_group" for the Cohort, null otherwise. */
   tier: BookingPlanTier | null;
 }
 
@@ -81,7 +81,7 @@ export async function getActiveSubscription(clerkId: string): Promise<ActiveSubs
   const tier: BookingPlanTier | null = plan.planIds.some((id) => PRIVATE_PLAN_IDS.includes(id))
     ? "private"
     : plan.planIds.includes("cohort")
-      ? "group"
+      ? "small_group"
       : null;
   return { planId: plan.planId, tier };
 }
@@ -214,7 +214,7 @@ export function isWithinCancellationWindow(scheduledStart: string | Date): boole
 
 /** Per locked tier policy: only Private + Elite have an individual
  *  session credit at stake, so only they forfeit on within-window
- *  cancel/reschedule. Group + small_group never forfeit. */
+ *  cancel/reschedule. A Cohort class never forfeits. */
 export function shouldForfeitCredit(tier: BookingPlanTier, withinWindow: boolean): boolean {
   if (!withinWindow) return false;
   return tier === "private" || tier === "elite";

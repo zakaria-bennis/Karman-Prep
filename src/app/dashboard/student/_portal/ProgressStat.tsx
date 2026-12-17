@@ -10,7 +10,8 @@
 // the top: getting faster rises and is green, and the line is above the goal when the goal is beaten. Questions answered carries accuracy
 // too: a second button swaps the number and the line to the share answered right.
 // The right-hand panes end level with the trend: the last one takes any height left over and stays
-// empty there. Exams taken has no trend at all, only its list.
+// empty there. Exams taken has no trend at all, only its list. A number with nothing real behind it
+// yet (a signed-in student's Questions answered and Pacing) is its trend alone, across the page.
 // On a phone nothing scrolls: the trend and each pane are pages of their own, with buttons.
 import { motion } from "framer-motion";
 import { useMemo, useState } from "react";
@@ -21,8 +22,7 @@ import { dateOf, long, short, type DayLog, type Student } from "./progressData";
 import Details, { Only, panesOf } from "./ProgressDetails";
 import page from "./progressDetails.module.css";
 import { Graph, Spans, niceMarks, spanFor, type SpanKey } from "./ProgressGraph";
-import { STATS, ledger, minSec, wayOf, type StatKey } from "./progressStats";
-import { tick } from "./sound";
+import { STATS, ledger, minSec, startIn, wayOf, type StatKey } from "./progressStats";
 import { usePortalData } from "./portalData";
 import { useStill } from "@/lib/painting/useStill";
 
@@ -52,10 +52,13 @@ export default function ProgressStat({
   const [rate, setRate] = useState(false);
   const [shown, setShown] = useState("Trend");
   const pacing = key === "pace";
-  const stat = STATS[key === "questions" && rate ? "accuracy" : key];
+  const shownKey: StatKey = key === "questions" && rate ? "accuracy" : key;
+  const stat = STATS[shownKey];
   const span = spanFor(wanted, student.days, stat.allTime);
   // on a student's first day there are fewer days behind them than the span: never start before 0
   const from = span.days === Infinity ? 0 : Math.max(0, student.days - span.days);
+  // a rate (accuracy, pacing) is drawn from its first answer; the axis still covers the whole span
+  const start = startIn(shownKey, logs, student.days, from);
   const series = useMemo(
     () =>
       pacing ? paceOf(book.pace, part) : key === "questions" && rate ? book.accuracy : book[key],
@@ -63,29 +66,32 @@ export default function ProgressStat({
   );
   const goal = pacing ? Math.round(PACE_GOAL[part] * extraTime) : null;
   const points = useMemo(
-    () => series.slice(from).map((value, i) => ({ day: from + i, value: stat.plot(value) })),
-    [series, from, stat]
+    () => series.slice(start).map((value, i) => ({ day: start + i, value: stat.plot(value) })),
+    [series, start, stat]
   );
-  const day = at === null ? student.days : Math.min(student.days, from + at);
+  const day = at === null ? student.days : Math.min(student.days, start + at);
   const past = day !== student.days;
-  const moved = series[day] - series[from];
+  const moved = series[day] - series[start];
   const over = goal === null ? 0 : series[day] - goal;
   // a count of exams over time says nothing, so that page is its list alone, across the whole page
   const lone = key === "exams";
-  const pages = ["Trend", ...panesOf(key, student, signedIn)];
+  const panes = panesOf(key, student, signedIn);
+  // nothing real yet stands behind this number (its panes are stand-ins, hidden from a signed-in
+  // student): the trend takes the whole page, and there is no pager of one button
+  const bare = !lone && panes.length === 0;
+  const pages = ["Trend", ...panes];
   const swap = (go: () => void) => {
     go();
     setAt(null);
-    tick();
   };
 
   return (
     <div
       className={`${lib.library} ${styles.progress} ${page.statPage}`}
       data-single
-      data-lone={lone || undefined}
+      data-lone={lone || bare || undefined}
     >
-      {!rail && !lone && (
+      {!rail && !lone && !bare && (
         <div className={`${lib.pager} ${page.tabs}`} role="group" aria-label="Page">
           {pages.map((name) => (
             <button
@@ -94,7 +100,6 @@ export default function ProgressStat({
               aria-pressed={shown === name}
               onClick={() => {
                 setShown(name);
-                tick();
               }}
             >
               {shown === name && (
@@ -112,12 +117,14 @@ export default function ProgressStat({
         </div>
       )}
 
-      {!lone && (rail || shown === "Trend") && (
+      {!lone && (rail || bare || shown === "Trend") && (
         <section
           className={`${lib.glass} ${styles.score} ${page.trend}`}
           aria-label={stat.name}
           data-trend={
-            wayOf(series[student.days] - series[from], stat.lessIsBetter) === "down" ? "down" : "up"
+            wayOf(series[student.days] - series[start], stat.lessIsBetter) === "down"
+              ? "down"
+              : "up"
           }
         >
           <div className={styles.head}>
@@ -130,7 +137,7 @@ export default function ProgressStat({
               {stat.after && <small>{stat.after}</small>}
             </p>
             <p className={styles.ticker} data-way={wayOf(moved, stat.lessIsBetter)}>
-              {stat.moved(moved)} {past ? `since ${short(dateOf(student, from))}` : span.said}
+              {stat.moved(moved)} {past ? `since ${short(dateOf(student, start))}` : span.said}
             </p>
             {/* always there, so a number with a line here is laid out like one without */}
             <p className={styles.examNote}>
@@ -199,14 +206,14 @@ export default function ProgressStat({
             flip={stat.lessIsBetter}
             goal={goal === null ? undefined : { value: goal, label: `Your goal ${minSec(goal)}` }}
             label={stat.name}
-            say={(i) => stat.show(series[from + i])}
+            say={(i) => stat.show(series[start + i])}
             at={at}
             setAt={setAt}
           />
         </section>
       )}
 
-      {(rail || lone || shown !== "Trend") && (
+      {!bare && (rail || lone || shown !== "Trend") && (
         <div className={page.side} data-loose={key === "days" || undefined}>
           {/* on a phone only the pane whose page is open is drawn */}
           <Only.Provider value={rail || lone ? null : shown}>

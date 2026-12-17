@@ -126,6 +126,7 @@
   display: flex;
   align-items: baseline;
   gap: 8px;
+  min-height: 44px;
   padding: 8px 14px;
   border-radius: var(--r-lens);
   background: var(--hover);
@@ -155,7 +156,7 @@
     inset 0 0 0 2px var(--trend);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .sections button:hover {
     background: var(--lens);
   }
@@ -172,7 +173,7 @@
 }
 
 .spans button {
-  height: 36px;
+  height: 44px;
 }
 
 /* the countdown: only for a student who has entered a test date. A badge inside the top right corner
@@ -282,7 +283,7 @@
   min-height: 270px;
   border-radius: var(--r-lens);
   cursor: crosshair;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom; /* two fingers still zoom the page */
   user-select: none;
   -webkit-user-select: none;
 }
@@ -321,7 +322,7 @@
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-dasharray: 1;
-  animation: draw 0.8s var(--out) both;
+  animation: draw var(--t-figure) var(--out) both;
 }
 
 /* a full-length exam at its real score: a small point with no edge, and a ring that breathes out
@@ -454,13 +455,14 @@
 
 /* an exam can be taken before the hundred: said quietly under the main button */
 .progress .sooner {
-  height: 36px;
+  height: 44px;
   padding: 0 14px;
-  margin-top: -6px;
+  margin-top: -10px;
   border-radius: 18px;
   font-size: 13px;
   font-weight: 600;
   text-decoration: underline;
+  text-decoration-thickness: 1.5px;
   text-underline-offset: 3px;
 }
 

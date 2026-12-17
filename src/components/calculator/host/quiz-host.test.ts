@@ -5,9 +5,10 @@ import { reportCalculatorError } from "@/components/calculator/report-error";
 import { DEFAULT_SETTINGS } from "@/lib/calculator/core/api/types";
 import { PREFERENCE_KEYS, preferencesOf } from "../calculator-window-store";
 import { CALCULATOR_BUILD } from "../styles/generated";
+import { KEPT_KEY, SAVED_KEY, keptShelf, savedShelf } from "./calculator-memory";
 import {
   KEPT_LIMIT,
-  forgetKeptCalculatorsForTests,
+  isUntouched,
   keptCalculator,
   mountQuizCalculator,
   type QuizMountOptions,
@@ -80,7 +81,10 @@ beforeEach(() => {
   h.throwState = false;
   h.settings = { ...DEFAULT_SETTINGS, angleMode: "degrees", reducedMotion: true };
   h.state = { expressions: [] };
-  forgetKeptCalculatorsForTests();
+  sessionStorage.clear();
+  localStorage.clear();
+  keptShelf.refresh();
+  savedShelf.refresh();
 });
 
 function opts(o: Partial<QuizMountOptions> = {}): QuizMountOptions {
@@ -213,36 +217,93 @@ it("a first calculator (no carried settings) keeps the defaults, and a malformed
   expect(reportCalculatorError).toHaveBeenCalledTimes(1);
 });
 
-it("a bookmarked question keeps its calculator: kept on destroy, back on the next visit, before the carried settings (founder, 2026-11-17)", () => {
-  // the loader's live props: `memory` is the question's key while it is bookmarked
-  const live = { current: { memory: undefined as string | undefined } };
-  h.state = { expressions: [{ id: "1", latex: "y=2x" }] };
-  const first = mountQuizCalculator(opts({ live }));
-  live.current.memory = "run:q3"; // bookmarked while the calculator was in use
-  first.destroy();
-  expect(keptCalculator("run:q3")).toBe(h.state);
+const AXES = {
+  xAxis: { show: true, label: "time", step: 2 },
+  yAxis: { show: true, label: "h", step: null },
+};
+const WORK = { expressions: [{ id: "1", latex: "y=2x" }], settings: AXES };
+
+it("every question keeps its calculator: kept on destroy, back on the next visit, before the carried settings (founder, 2026-12-01)", () => {
+  const live = { current: { memory: "run:q3" } };
+  h.state = WORK;
+  mountQuizCalculator(opts({ live })).destroy();
+  expect(keptCalculator("run:q3")).toEqual(WORK);
+  // it is in the tab's storage, so a reload finds it; nothing went to the bookmark shelf
+  expect(sessionStorage.getItem(KEPT_KEY)).toContain("y=2x");
+  expect(localStorage.getItem(SAVED_KEY)).toBeNull();
   const carried = preferencesOf({ ...DEFAULT_SETTINGS, angleMode: "degrees" });
-  mountQuizCalculator(opts({ live, preferences: carried }));
-  expect(h.instance.setState).toHaveBeenCalledWith(h.state);
+  mountQuizCalculator(opts({ live, preferences: carried, announceReset: true }));
+  expect(h.instance.setState).toHaveBeenCalledWith(WORK);
   // the student's latest settings are applied after the kept state, so they win
   expect(h.instance.setState.mock.invocationCallOrder[0]).toBeLessThan(
     h.instance.updateSettings.mock.invocationCallOrder[0]
   );
-});
-
-it("a question that is not bookmarked starts clean and keeps nothing, and a kept calculator is not announced as cleared (AR-58, OI-3)", () => {
-  const live = { current: { memory: undefined as string | undefined } };
-  mountQuizCalculator(opts({ live })).destroy();
-  mountQuizCalculator(opts({ live, announceReset: true }));
-  expect(h.instance.setState).not.toHaveBeenCalled();
-  expect(h.ctor.mock.lastCall?.[2]).toMatchObject({ announceResetOnMount: true });
-  const kept = { current: { memory: "run:q5" } };
-  mountQuizCalculator(opts({ live: kept })).destroy();
-  mountQuizCalculator(opts({ live: kept, announceReset: true }));
+  // its own axis labels and steps stay; whether an axis shows is the student's latest choice
+  expect(h.instance.updateSettings).toHaveBeenCalledWith({
+    ...carried,
+    xAxis: { show: carried.xAxis.show, label: "time", step: 2 },
+    yAxis: { show: carried.yAxis.show, label: "h", step: null },
+  });
+  // a kept calculator coming back is not announced as cleared (OI-3)
   expect(h.ctor.mock.lastCall?.[2]).toMatchObject({ announceResetOnMount: false });
 });
 
-it("a kept state that no longer loads is reported and the calculator starts clean; the page keeps at most KEPT_LIMIT", () => {
+it("another question starts clean, and so does a host that gives no key (AR-58)", () => {
+  h.state = WORK;
+  mountQuizCalculator(opts({ live: { current: { memory: "run:q3" } } })).destroy();
+  mountQuizCalculator(opts({ live: { current: { memory: "run:q4" } }, announceReset: true }));
+  expect(h.instance.setState).not.toHaveBeenCalled();
+  expect(h.ctor.mock.lastCall?.[2]).toMatchObject({ announceResetOnMount: true });
+  mountQuizCalculator(opts()).destroy();
+  mountQuizCalculator(opts());
+  expect(h.instance.setState).not.toHaveBeenCalled();
+});
+
+it("a bookmarked question's calculator is kept with the bookmark, by question id, and comes back in a later attempt", () => {
+  h.state = WORK;
+  const live = { current: { memory: "run:q7", saved: false } };
+  const first = mountQuizCalculator(opts({ live }));
+  live.current.saved = true; // bookmarked while the calculator was in use
+  first.destroy();
+  savedShelf.refresh();
+  expect(savedShelf.get("q7")).toEqual(WORK);
+  // another attempt, another tab: the tab's shelf has nothing, the bookmark's has it
+  sessionStorage.clear();
+  keptShelf.refresh();
+  mountQuizCalculator(opts({ live: { current: { memory: "later:q7", saved: true } } }));
+  expect(h.instance.setState).toHaveBeenCalledWith(WORK);
+  // not bookmarked there: clean
+  mountQuizCalculator(opts({ live: { current: { memory: "other:q7", saved: false } } }));
+  expect(h.instance.setState).not.toHaveBeenCalled();
+});
+
+it("taking the bookmark off, or clearing the calculator, drops what was saved", () => {
+  h.state = WORK;
+  mountQuizCalculator(opts({ live: { current: { memory: "run:q8", saved: true } } })).destroy();
+  expect(savedShelf.has("q8")).toBe(true);
+  mountQuizCalculator(opts({ live: { current: { memory: "run:q8", saved: false } } })).destroy();
+  expect(savedShelf.has("q8")).toBe(false);
+  expect(keptCalculator("run:q8")).toEqual(WORK);
+  h.state = { expressions: [{ id: "1", latex: "" }] };
+  mountQuizCalculator(opts({ live: { current: { memory: "run:q8", saved: true } } })).destroy();
+  expect(keptCalculator("run:q8")).toBeUndefined();
+  expect(isUntouched({ expressions: [{ id: "1", type: "table" }] } as never)).toBe(false);
+});
+
+it("the calculator is kept when the page is hidden, since a reload never runs destroy", () => {
+  h.state = WORK;
+  const handle = mountQuizCalculator(opts({ live: { current: { memory: "run:q9" } } }));
+  expect(keptCalculator("run:q9")).toBeUndefined();
+  window.dispatchEvent(new Event("pagehide"));
+  expect(keptCalculator("run:q9")).toEqual(WORK);
+  handle.destroy();
+  h.instance.getState.mockClear();
+  window.dispatchEvent(new Event("pagehide"));
+  expect(h.instance.getState).not.toHaveBeenCalled();
+});
+
+it("a kept state that no longer loads is reported and the calculator starts clean; the tab keeps at most KEPT_LIMIT", () => {
+  h.state = WORK;
   const live = (memory: string) => ({ current: { memory } });
   mountQuizCalculator(opts({ live: live("run:bad") })).destroy();
   h.throwState = true;

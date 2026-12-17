@@ -11,7 +11,6 @@ import {
   difficultyRangeFor,
   getPlan,
   getUsage,
-  PLAN_ENTITLEMENTS,
   questionsLeft,
   usesPracticeSet,
   type PlanAccess,
@@ -41,10 +40,12 @@ export function quizAccessFor(plan: PlanAccess, usage?: PlanUsage): QuizAccess {
 
 /** A limited plan (Free) needs usage; unlimited plans skip the count queries. */
 export async function loadQuizAccess(clerkId: string): Promise<QuizAccess & { limited: boolean }> {
-  // A plan that cannot be read counts as Free (as the student portal does): limits still apply.
+  // A plan that cannot be read is an error to try again, never Free: read as Free, a paying student
+  // past 100 answers met the upgrade wall mid-quiz, and a run started then kept Free's limits for
+  // the day (reliability sweep, 2026-12-09). A plan read that finds no plan is Free (getPlan).
   const plan: PlanAccess = await getPlan(clerkId).catch((error: unknown) => {
     console.error("[quiz access] plan could not be read", error);
-    return { entitlements: PLAN_ENTITLEMENTS.free };
+    throw new Error("Plan could not be read");
   });
   const limited = plan.entitlements.questionLimit !== null;
   const usage = limited ? await getUsage(clerkId) : undefined;

@@ -78,24 +78,6 @@ const SESSIONS = [
       { firstName: "Ben", lastName: "Foster" },
     ],
   },
-
-  // ─── 1 seminar, 8 students (max 250) ─────────────────
-  {
-    type: "group",
-    durationMin: 120,
-    daysAgo: 11,
-    cohortName: "Spring 2026 Seminar — Math Foundations",
-    students: [
-      { firstName: "Ava", lastName: "Davis" },
-      { firstName: "Mason", lastName: "Wilson" },
-      { firstName: "Ethan", lastName: "Park" },
-      { firstName: "Layla", lastName: "Singh" },
-      { firstName: "Jordan", lastName: "Reed" },
-      { firstName: "Zara", lastName: "Khan" },
-      { firstName: "Kai", lastName: "Tanaka" },
-      { firstName: "Priya", lastName: "Mehta" },
-    ],
-  },
 ];
 
 const supabase = createClient(SUPA_URL, SUPA_KEY, { auth: { persistSession: false } });
@@ -108,7 +90,7 @@ function computePayout(min) {
 }
 
 function fakeDraft(s) {
-  const isGroup = s.type === "small_group" || s.type === "group";
+  const isGroup = s.type === "small_group";
   if (isGroup) {
     return {
       date_and_time_of_session: `${s.daysAgo} days ago — ${s.durationMin} min class`,
@@ -171,8 +153,8 @@ async function ensureCohort(name, tier) {
       tier,
       sat_date: satDate,
       tutor_user_id: TUTOR_USER_ID,
-      // Per spec: small group ≤ 5, seminar ≤ 250
-      max_size: tier === "small_group" ? 5 : 250,
+      // a Cohort class seats six (COHORT_CAP in src/lib/scheduling/tiers.ts)
+      max_size: 6,
       status: "active",
       current_topic: "Quadratic equations",
     })

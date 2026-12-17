@@ -125,12 +125,15 @@ const RANK: Readonly<Record<PlanId, number>> = {
   "tutor-affiliate": 2,
 };
 
-/** Breaks ties between plans of the same rank: the plan that adds more comes first. */
+/** Breaks ties between plans of the same rank: the plan that adds more comes first. The Cohort comes
+ *  before the private packages. A Cohort student cannot buy Private hours (founder, 2026-12-02;
+ *  src/lib/checkout/for-student.ts), but if both are ever held the student stays Cohort: the class,
+ *  its chat, its menu and its guarantee. */
 const TIE_ORDER: readonly PlanId[] = [
   "tutor-affiliate",
+  "cohort",
   "private-20",
   "private-10",
-  "cohort",
   "pro",
   "practice",
   "school",

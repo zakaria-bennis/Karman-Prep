@@ -81,7 +81,7 @@ describe("DailyChallenge", () => {
     expect(screen.queryByText("Reviewed explanation")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Answer the Math challenge" }));
     const submit = screen.getByRole("button", { name: "Submit" });
-    expect(submit).toBeDisabled();
+    expect(submit).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(screen.getAllByRole("radio")[1]);
     fireEvent.click(submit);
     await waitFor(() =>
@@ -125,5 +125,26 @@ describe("DailyChallenge", () => {
     fireEvent.click(screen.getByRole("button", { name: "Answer the Math challenge" }));
     expect(document.querySelector('img[src="/old.png"]')).not.toBeNull();
     vi.restoreAllMocks();
+  });
+
+  it("a check that fails keeps the answer to send again, with the screen's own words", async () => {
+    action.mockRejectedValueOnce(new Error("An error occurred in the Server Components render."));
+    render(
+      <DailyChallenge
+        math={{ state: "ready", value: { day: "2026-10-08", subject: "math", question } }}
+        reading={{ state: "empty" }}
+      />
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Answer the Math challenge" }));
+    fireEvent.click(screen.getAllByRole("radio")[1]);
+    fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+    await waitFor(() =>
+      expect(screen.getByText("The answer could not be checked. Try again.")).toBeTruthy()
+    );
+    expect(screen.queryByText(/Server Components/)).toBeNull();
+    expect(screen.getAllByRole("radio")[1].getAttribute("aria-checked")).toBe("true");
+    expect((screen.getByRole("button", { name: "Submit" }) as HTMLButtonElement).disabled).toBe(
+      false
+    );
   });
 });

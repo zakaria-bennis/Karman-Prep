@@ -1,12 +1,12 @@
 "use client";
 import { motion } from "framer-motion";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { QuizMode } from "@/lib/quiz/mode";
 import type { QuestionWorkspace } from "@/lib/quiz/workspace";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 import styles from "./nav.module.css";
 import shell from "./quiz-shell.module.css";
-import { BookmarkIcon, ReviewMarkIcon } from "./icons";
+import { BookmarkIcon, CloseIcon, ReviewMarkIcon } from "./icons";
 import { BOUNCE, SPRING, useShellMotion } from "./motion";
 
 export type SquareInfo = {
@@ -68,17 +68,88 @@ export function columnsFor(total: number): number {
   return 10;
 }
 
+/** Which squares the picker is looking for; the rest stay in place, dimmed. */
+export type SquareFilter = "all" | "open" | "missed" | "marked" | "saved";
+
+export function squareMatches(s: SquareInfo, filter: SquareFilter): boolean {
+  if (filter === "open") return !s.locked && !s.answered;
+  if (filter === "missed") return s.verdict === "wrong";
+  if (filter === "marked") return s.marked;
+  if (filter === "saved") return s.bookmarked;
+  return true;
+}
+
+const FILTER_WORD: Record<SquareFilter, string> = {
+  all: "All",
+  open: "Unanswered",
+  missed: "Missed",
+  marked: "Marked",
+  saved: "Saved",
+};
+
+/** The filters worth offering: All, then each kind that has at least one question in it. A quiz
+ *  that grades as it goes has nothing unanswered behind the student, so it offers Missed. */
+export function filtersFor(squares: SquareInfo[]): { filter: SquareFilter; count: number }[] {
+  const graded = squares.some((s) => s.verdict);
+  const kinds: SquareFilter[] = [graded ? "missed" : "open", "marked", "saved"];
+  const found = kinds
+    .map((filter) => ({ filter, count: squares.filter((s) => squareMatches(s, filter)).length }))
+    .filter((f) => f.count > 0);
+  // a section with nothing answered yet has no use for "Unanswered: all of them"
+  const useful = found.filter((f) => f.count < squares.length);
+  return useful.length ? [{ filter: "all", count: squares.length }, ...useful] : [];
+}
+
+/** The expanded question selector: a word or two to look for, then every question as a tile of
+ *  glass. One look says where the student is, what is done and what was marked. */
+export function QuestionPicker({
+  squares,
+  current,
+  onJump,
+}: {
+  squares: SquareInfo[];
+  current: number;
+  onJump(index: number): void;
+}) {
+  const [filter, setFilter] = useState<SquareFilter>("all");
+  const filters = filtersFor(squares);
+  const shown = filters.some((f) => f.filter === filter) ? filter : "all";
+  return (
+    <>
+      {filters.length > 0 && (
+        <div className={styles.filters} role="group" aria-label="Show">
+          {filters.map((f) => (
+            <button
+              key={f.filter}
+              type="button"
+              className={styles.filter}
+              aria-pressed={shown === f.filter}
+              onClick={() => setFilter(f.filter)}
+            >
+              {FILTER_WORD[f.filter]}
+              <span className={styles.filterCount}>{f.count}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      <NavigatorGrid squares={squares} current={current} filter={shown} onJump={onJump} />
+    </>
+  );
+}
+
 /** The grid of every question in the section (spec: Navigator). */
 export function NavigatorGrid({
   squares,
   current,
   onJump,
   checkPage = false,
+  filter = "all",
 }: {
   squares: SquareInfo[];
   current: number;
   onJump(index: number): void;
   checkPage?: boolean;
+  filter?: SquareFilter;
 }) {
   const { reduced } = useShellMotion();
   return (
@@ -87,7 +158,8 @@ export function NavigatorGrid({
       style={{ "--nav-cols": columnsFor(squares.length) } as React.CSSProperties}
     >
       {squares.map((s, i) => (
-        <li key={i} className={styles.cell}>
+        // the dimming is on the cell: the tile's own opacity belongs to its entrance
+        <li key={i} className={styles.cell} data-dim={!squareMatches(s, filter) || undefined}>
           <motion.button
             type="button"
             className={styles.square}
@@ -177,10 +249,11 @@ export function NavigatorDialog({
         dragElastic={{ top: 0.08, bottom: 0.5 }}
         onDragEnd={(_, info) => info.offset.y > 120 && onClose()}
       >
+        {compact && <span className={styles.grab} aria-hidden="true" />}
         <div className={styles.dialogHead}>
           <h2 className={styles.dialogTitle}>{title}</h2>
-          <button type="button" className={shell.tool} onClick={onClose}>
-            Close
+          <button type="button" className={styles.close} aria-label="Close" onClick={onClose}>
+            <CloseIcon size={18} />
           </button>
         </div>
         {children}

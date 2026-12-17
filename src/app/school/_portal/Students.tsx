@@ -5,7 +5,6 @@
  * kit's big numbers, their levels on the 72 skills as the kit's squares, their homework, and a nudge.
  */
 import { useState } from "react";
-import { tick } from "@/app/dashboard/student/_portal/sound";
 import { pct } from "@/components/portal-kit/format";
 import { Pill, Stat, Stats } from "@/components/portal-kit/kit";
 import { LevelKey, LevelSquares } from "@/components/portal-kit/levels";
@@ -50,6 +49,16 @@ export default function Students({
     students.some((x) => x.seatId === openFirst) ? openFirst : null
   );
   const one = students.find((x) => x.seatId === open);
+  // a sheet opened from a link (?student=, from Today) is closed for good: the address forgets it, so
+  // a reload does not open it again
+  const close = () => {
+    setOpen(null);
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("student")) {
+      url.searchParams.delete("student");
+      window.history.replaceState(window.history.state, "", url);
+    }
+  };
   const order = { stuck: 0, idle: 1, new: 2, steady: 3 } as const;
   const sorted = [...students].sort((a, b) => order[a.need] - order[b.need]);
   return (
@@ -60,7 +69,7 @@ export default function Students({
             <button
               type="button"
               className={`${s.row} ${s.plain}`}
-              onClick={() => (tick(), setOpen(x.seatId))}
+              onClick={() => setOpen(x.seatId)}
               aria-haspopup="dialog"
             >
               <span className={s.rowText}>
@@ -72,15 +81,8 @@ export default function Students({
           </li>
         ))}
       </ul>
-      <Sheet open={!!one} onClose={() => setOpen(null)} title={one?.name ?? ""} wide>
-        {one && (
-          <StudentSheet
-            classId={classId}
-            className={className}
-            x={one}
-            onGone={() => setOpen(null)}
-          />
-        )}
+      <Sheet open={!!one} onClose={close} title={one?.name ?? ""} wide>
+        {one && <StudentSheet classId={classId} className={className} x={one} onGone={close} />}
       </Sheet>
     </>
   );
@@ -157,7 +159,7 @@ function StudentSheet({
       <div className={t.actions}>
         <NudgeButton
           classId={classId}
-          seatIds={[x.seatId]}
+          seatIds={x.canNudge ? [x.seatId] : []}
           label={x.canNudge ? `Nudge ${x.firstName}` : "Nudged today"}
           tone="go"
         />

@@ -8,7 +8,9 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { notFound, redirect } from "next/navigation";
 import { safeAuth } from "@/lib/auth/dev-auth";
+import { readAccount } from "@/lib/auth/account-read";
 import { getPlan, type PlanId } from "@/lib/plans";
+import { pickStripeCustomer } from "@/lib/billing/subscription-pick";
 import {
   buildProgressGlance,
   predictedScore,
@@ -19,7 +21,6 @@ import { listSchoolHomeworkForStudent } from "@/lib/school/homework";
 import { resolveEffectiveClerkId, resolveEffectiveRole } from "@/lib/supabase/queries/admin";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
 import { personalZoomLinks } from "@/lib/tutor-portal/zoom-links";
-import { guaranteeFor, type GuaranteeStatus } from "./guarantee";
 import { safeZoomUrl } from "./join-window";
 
 export interface Child {
@@ -57,11 +58,19 @@ export async function requireParentContext(): Promise<ParentContext> {
   const role = await resolveEffectiveRole(clerkId);
   if (role !== "parent" && role !== "admin") redirect("/dashboard/student");
   const supabase = untypedAdmin();
-  const { data: me } = await supabase
-    .from("users")
-    .select("id, clerk_id, first_name, email")
-    .eq("clerk_id", clerkId)
-    .maybeSingle();
+  // a read that fails twice throws (the error screen), never "no account" (sent to the student portal)
+  const me = await readAccount<{
+    id: string;
+    clerk_id: string;
+    first_name: string | null;
+    email: string | null;
+  }>(() =>
+    supabase
+      .from("users")
+      .select("id, clerk_id, first_name, email")
+      .eq("clerk_id", clerkId)
+      .maybeSingle()
+  );
   if (!me) redirect("/dashboard/student");
   const { data: links, error } = await supabase
     .from("parent_student_links")
@@ -138,7 +147,6 @@ export interface ChildWeek {
   past: SessionGlance[];
   glance: ProgressGlance;
   score: { current: number | null; history: { takenAt: string; score: number }[] };
-  guarantee: GuaranteeStatus | null;
   tutorNote: { body: string; from: string | null; at: string } | null;
   plan: ChildPlan;
 }
@@ -177,7 +185,7 @@ async function childPlan(supabase: Admin, child: Child): Promise<ChildPlan> {
       source?.kind === "subscription"
         ? (rows.find((r) => r.stripe_subscription_id === source.id)?.status ?? null)
         : null,
-    customerId: rows.find((r) => r.stripe_customer_id)?.stripe_customer_id ?? null,
+    customerId: pickStripeCustomer(rows),
   };
 }
 
@@ -370,7 +378,6 @@ export async function loadChildWeek(child: Child, now: Date = new Date()): Promi
     past: sessions.past,
     glance: buildProgressGlance(act?.answers ?? [], now, act?.stored),
     score: { current: history.at(-1)?.score ?? null, history },
-    guarantee: guaranteeFor(plan.id, history),
     tutorNote: noteRow
       ? { body: noteRow.body, from: noteTutor?.first_name ?? null, at: noteRow.created_at }
       : null,

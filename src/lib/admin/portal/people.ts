@@ -19,7 +19,16 @@ import { purchaseCharges, subscriptionCharges, type Charge } from "@/lib/admin/m
 import { guaranteeFor, type GuaranteeStatus } from "@/lib/parent/guarantee";
 import { predictedScore } from "@/lib/progress-glance/levels";
 import { loadScoreHistory } from "@/lib/progress-glance/server";
+import { cohortEnded } from "@/lib/checkout/cohort-ended";
 import { adb, fullName, rows, type Row } from "./db";
+import {
+  loadOfficialStart,
+  UNKNOWN_START,
+  type OfficialStart,
+} from "@/lib/guarantee/official-start";
+import { centralDay } from "@/lib/dates/test-day";
+import { personStripeUrl, stripeTestMode } from "@/lib/admin/stripe-link";
+import { startChoicesFor, type StartChoice } from "./start-choices";
 
 export const ROLES = ["student", "parent", "tutor", "admin"] as const;
 export type RoleFilter = (typeof ROLES)[number] | "all";
@@ -60,6 +69,50 @@ function group<T>(items: T[], key: (t: T) => string): Map<string, T[]> {
   const m = new Map<string, T[]>();
   for (const i of items) m.set(key(i), [...(m.get(key(i)) ?? []), i]);
   return m;
+}
+
+/** Every answer the student has saved: quiz runs (Daily 10, sets, endless, reviews, trials, tests),
+ *  skill practice, full-length exams, the daily challenge, and the retired lesson quizzes. This once
+ *  read only the retired lesson quizzes, so it showed about none for every student (data audit,
+ *  2026-12-04). A count each, never the rows; an unreadable one counts as none. */
+export async function answeredBy(db: ReturnType<typeof adb>, clerkId: string): Promise<number> {
+  const count = (q: PromiseLike<{ count: number | null }>) =>
+    Promise.resolve(q).then(
+      (r) => r.count ?? 0,
+      () => 0
+    );
+  const head = { count: "exact" as const, head: true };
+  const counts = await Promise.all([
+    count(
+      db
+        .from("quiz_run_responses")
+        .select("id, quiz_runs!inner(student_id)", head)
+        .eq("quiz_runs.student_id", clerkId)
+        // a time trial keeps its unanswered questions as blank rows: not answers
+        .neq("student_answer", "")
+    ),
+    count(
+      db
+        .from("catalog_practice_responses")
+        .select("id, catalog_practice_sessions!inner(student_id)", head)
+        .eq("catalog_practice_sessions.student_id", clerkId)
+    ),
+    count(
+      db
+        .from("exam_responses")
+        .select("question_id, exam_sittings!inner(student_id)", head)
+        .eq("exam_sittings.student_id", clerkId)
+        .not("answer", "is", null)
+    ),
+    count(db.from("daily_challenge_answers").select("day", head).eq("student_id", clerkId)),
+    count(
+      db
+        .from("question_responses")
+        .select("id, quiz_attempts!inner(student_id)", head)
+        .eq("quiz_attempts.student_id", clerkId)
+    ),
+  ]);
+  return counts.reduce((a, b) => a + b, 0);
 }
 
 /** Everyone, newest first, with the plan each is on now. Filtered by words, role and plan. */
@@ -133,8 +186,19 @@ export interface Person {
   charges: Charge[];
   refunds: Array<{ amount: number; issuedAt: string; reason: string | null }>;
   hourPurchases: Array<{ hours: number; amount: number; at: string }>;
+  /** This person's page on Stripe's dashboard, where refunds are made; null with no Stripe id. */
+  stripeUrl: string | null;
   score: { current: number | null; first: number | null; tests: number };
-  official: Array<{ date: string; total: number }>;
+  /** The guarantee's official start (official-start.ts); null with none, never practice. */
+  start: OfficialStart | null;
+  startInReview: boolean;
+  /** What the admin may put in place of a voided start: this student's finished placement exams and
+   *  "before" reports with a score, never ruled fake. */
+  startChoices: StartChoice[];
+  /** The start could not be read: show nothing about it. */
+  startUnknown: boolean;
+  /** No live start because an admin voided it: the family sees "In review" until an admin sets one. */
+  startVoided: boolean;
   guarantee: GuaranteeStatus | null;
   answered: number;
   lastActive: string | null;
@@ -146,6 +210,28 @@ export interface Person {
   /** Tutors: the students they teach. */
   students: Array<{ id: string; name: string }>;
   retakes: number;
+}
+
+const newest = <T>(list: T[], at: (t: T) => string | null | undefined): T[] =>
+  [...list].sort((a, b) => String(at(b) ?? "").localeCompare(String(at(a) ?? "")));
+
+/** Every Stripe id we hold for a person, newest first within each kind. */
+function stripeIds(
+  subRows: Row[],
+  grants: GrantInfo[],
+  hours: Array<{ created_at: string; stripe_payment_intent_id: string | null }>
+) {
+  const subs = newest(subRows, (r) => r.created_at as string | null);
+  const text = (v: unknown) => (typeof v === "string" && v ? [v] : []);
+  return {
+    customers: subs.flatMap((r) => text(r.stripe_customer_id)),
+    subscriptions: subs.flatMap((r) => text(r.stripe_subscription_id)),
+    payments: newest(hours, (h) => h.created_at).flatMap((h) => text(h.stripe_payment_intent_id)),
+    checkouts: newest(
+      grants.filter((g) => g.source === "purchase"),
+      (g) => g.startsAt
+    ).flatMap((g) => text(g.sourceRef)),
+  };
 }
 
 const isUuid = (s: string) => /^[0-9a-f-]{36}$/i.test(s);
@@ -180,19 +266,21 @@ export async function loadPerson(id: string): Promise<Person | null> {
     rows<{ amount_cents: number; issued_at: string; reason: string | null }>(
       db.from("refunds").select("amount_cents, issued_at, reason").eq("user_id", id)
     ),
-    rows<{ hours: number; amount_cents: number; created_at: string }>(
-      db.from("private_hour_purchases").select("hours, amount_cents, created_at").eq("user_id", id)
+    rows<{
+      hours: number;
+      amount_cents: number;
+      created_at: string;
+      stripe_payment_intent_id: string | null;
+    }>(
+      db
+        .from("private_hour_purchases")
+        .select("hours, amount_cents, created_at, stripe_payment_intent_id")
+        .eq("user_id", id)
     ),
     loadScoreHistory([id], db).catch(
       () => new Map<string, { takenAt: string; low: number; high: number }[]>()
     ),
-    rows<{ test_date: string; total: number }>(
-      db
-        .from("official_sat_scores")
-        .select("test_date, total")
-        .eq("student_user_id", id)
-        .order("test_date")
-    ),
+    loadOfficialStart(db, clerkId).catch(() => UNKNOWN_START),
     rows<{ parent_user_id: string; student_user_id: string }>(
       db
         .from("parent_student_links")
@@ -235,14 +323,7 @@ export async function loadPerson(id: string): Promise<Person | null> {
         .order("created_at", { ascending: false })
         .limit(30)
     ),
-    db
-      .from("question_responses")
-      .select("id, quiz_attempts!inner(student_id)", { count: "exact", head: true })
-      .eq("quiz_attempts.student_id", clerkId)
-      .then(
-        (r) => r.count ?? 0,
-        () => 0
-      ),
+    answeredBy(db, clerkId),
     rows<{ started_at: string }>(
       db
         .from("quiz_runs")
@@ -299,8 +380,8 @@ export async function loadPerson(id: string): Promise<Person | null> {
     takenAt: s.takenAt,
     score: predictedScore(s.low, s.high),
   }));
-  const officialHistory = official.map((o) => ({ score: o.total }));
   const guaranteed = ["cohort", "private-10", "private-20"].includes(plan.planId);
+  const startChoices = guaranteed && clerkId ? await startChoicesFor({ clerk: clerkId }) : [];
 
   const otherIds = [
     ...links.map((l) => (l.parent_user_id === id ? l.student_user_id : l.parent_user_id)),
@@ -343,14 +424,19 @@ export async function loadPerson(id: string): Promise<Person | null> {
       amount: h.amount_cents / 100,
       at: h.created_at,
     })),
+    stripeUrl: personStripeUrl(stripeIds(subRows, grants, hours), stripeTestMode()),
     score: {
       current: history.at(-1)?.score ?? null,
       first: history[0]?.score ?? null,
       tests: history.length,
     },
-    official: official.map((o) => ({ date: o.test_date, total: o.total })),
+    start: official.start,
+    startInReview: official.inReview,
+    startUnknown: official.unknown,
+    startVoided: official.voided,
+    startChoices,
     guarantee: guaranteed
-      ? guaranteeFor(plan.planId, officialHistory.length ? officialHistory : history)
+      ? guaranteeFor(plan.planId, official.start?.score ?? null, history.at(-1)?.score ?? null)
       : null,
     answered,
     lastActive: lastRun[0]?.started_at ?? null,
@@ -396,23 +482,55 @@ export async function loadPerson(id: string): Promise<Person | null> {
   };
 }
 
-/** Classes a student can be placed in: not archived and not ended, with their seats. */
+/** Everyone who can be a Private student's tutor: role tutor only (the booking function accepts no
+ *  other), by name, with whether their calendar is connected with a booking type. */
+export async function tutorChoices(): Promise<
+  Array<{ id: string; name: string; calendar: boolean }>
+> {
+  const list = await rows<Row>(
+    adb()
+      .from("users")
+      .select("id, first_name, last_name, email, cal_connected_at, cal_event_type_id")
+      .eq("role", "tutor")
+      .limit(500)
+  );
+  return list
+    .map((u) => ({
+      id: String(u.id),
+      name: fullName(u),
+      calendar: !!u.cal_connected_at && !!u.cal_event_type_id,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** Classes a student can be placed in: not finished (cohortEnded: closed, archived, completed or its
+ *  SAT past), with their seats. */
 export async function openClasses(): Promise<
   Array<{ id: string; name: string; seats: number; filled: number }>
 > {
   const db = adb();
+  // the Central day, as the Cohort check counts it (src/lib/dates/test-day.ts)
+  const today = centralDay();
   const [classes, members] = await Promise.all([
-    rows<{ id: string; name: string; max_size: number | null; status: string }>(
+    rows<{
+      id: string;
+      name: string;
+      max_size: number | null;
+      status: string;
+      sat_date: string | null;
+      ended_at: string | null;
+      archived_at: string | null;
+    }>(
       db
         .from("cohorts")
-        .select("id, name, max_size, status")
+        .select("id, name, max_size, status, sat_date, ended_at, archived_at")
         .is("archived_at", null)
         .order("created_at", { ascending: false })
     ),
     rows<{ cohort_id: string }>(db.from("cohort_members").select("cohort_id").is("left_at", null)),
   ]);
   return classes
-    .filter((c) => c.status !== "ended")
+    .filter((c) => !cohortEnded(c, today))
     .map((c) => ({
       id: c.id,
       name: c.name,

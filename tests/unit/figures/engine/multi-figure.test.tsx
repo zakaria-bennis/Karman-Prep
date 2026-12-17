@@ -106,14 +106,15 @@ describe("parseFigureSpecs", () => {
 });
 
 describe("a question with several figures", () => {
-  it("draws two tables as two separate tables, stacked, never side by side", () => {
+  it("draws two tables as two separate tables, side by side where both fit (founder, 2026-12-16)", () => {
     const { container } = render(<FigureFrame spec={[SET_A, SET_B]} alt="Two tables" />);
     const stack = container.querySelector("[data-figure-stack]");
     expect(stack).not.toBeNull();
-    expect(stack!.className).toMatch(/\bflex-col\b/);
+    expect(stack!.getAttribute("data-figure-stack")).toBe("tables");
+    expect(stack!.className).toMatch(/\bflex-row\b.*\bflex-wrap\b/);
     const tables = stack!.querySelectorAll("table");
     expect(tables).toHaveLength(2);
-    // Each table is its own figure (one per row of the column) with its own title.
+    // Each table is its own figure with its own title.
     expect([...stack!.children].map((c) => c.localName)).toEqual(["figure", "figure"]);
     expect([...tables].map((t) => t.querySelector("caption")?.textContent)).toEqual([
       "Data Set A",
@@ -185,7 +186,7 @@ describe("the real two-table question (48122737), from its legacy table data", (
     expect(fixture.raw_question_text.match(/\[Table: /g)).toHaveLength(2);
   });
 
-  it("QuestionTable draws its data as two separate tables, stacked", () => {
+  it("QuestionTable draws its data as two separate tables, side by side", () => {
     const { container } = render(<QuestionTable data={fixture.figure_table_data} calculator />);
     const stack = container.querySelector("[data-figure-stack]");
     expect(stack).not.toBeNull();

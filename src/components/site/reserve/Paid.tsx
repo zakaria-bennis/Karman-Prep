@@ -1,7 +1,8 @@
 // The payment is made (founder, 2026-11-25: straight to a screen that says so, with one way on).
 // Shown by the payment page the moment Stripe confirms, and again whenever that page is opened for a
 // seat already paid. "Get started" opens the seat's own page (/reserve/welcome). A bank payment is the
-// one case that cannot be "paid" yet: it says the seat is held and when the family hears from us.
+// one case that cannot be "paid" yet: it says the seat is held and when the family hears from us, and
+// its one way on is the family's portal.
 // A renewing plan (/checkout/pay) gets a welcome instead of a receipt card (founder, 2026-11-28):
 // fireworks over the landscape, the fox, a word of congratulation and the plan's own line. A private
 // package bought without a call gets the same welcome, saying the tutor will call, and the number.
@@ -9,7 +10,9 @@
 import { Fox } from "@/components/portal/Fox";
 import FoxCheer, { Confetti } from "@/components/site/private/FoxCheer";
 import Fireworks from "./Fireworks";
+import { ROUTES } from "@/components/site/routes";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
+import { SITE } from "@/lib/marketing/site-copy";
 
 const W = RESERVE.payPage.paid;
 
@@ -39,6 +42,14 @@ export interface PaidProps {
   email?: string;
   /** The seat's own page, or the portal. */
   next: string;
+  /** A package that ended the student's Practice or Pro plan: the line saying so. */
+  ended?: string | null;
+  /** Said instead of the welcome: no hours could be added (a Cohort seat; notices.ts). */
+  instead?: string | null;
+  /** A package paid after its SAT day began: a plain receipt (what, paid today, where the details
+   *  went) in place of the welcome, saying nothing about hours, which count once the next SAT date is
+   *  set (founder, 2026-12-08). Existing words only until his own for this case. */
+  late?: boolean;
 }
 
 export default function Paid({
@@ -51,9 +62,37 @@ export default function Paid({
   email,
   phone,
   next,
+  ended,
+  instead,
+  late,
 }: PaidProps) {
   const say = (t: string) => t.replace("{name}", name).replace("{email}", email ?? "");
   const paid = state === "paid";
+  if (instead)
+    return (
+      <div className="pw" role="status">
+        <p className="pw-paid">{instead}</p>
+        <a className="btn pw-go" href={next} suppressHydrationWarning>
+          <span className="lb">{W.button}</span>
+        </a>
+      </div>
+    );
+  if (late)
+    return (
+      <div className="gq-card pp-paid" role="status">
+        <h1>{what}</h1>
+        <dl className="pp-bill">
+          <div className="pp-total">
+            <dt>{W.amount}</dt>
+            <dd className="num">{amount}</dd>
+          </div>
+        </dl>
+        {email ? <p className="pp-sent">{say(W.sent)}</p> : null}
+        <a className="btn pp-go" href={next} suppressHydrationWarning>
+          <span className="lb">{W.button}</span>
+        </a>
+      </div>
+    );
   if (welcome)
     return (
       <>
@@ -79,6 +118,7 @@ export default function Paid({
             <p className="pw-paid">{welcome.call.replace("{phone}", phone)}</p>
           ) : null}
           {paid ? null : <p className="pw-paid">{welcome.clearing}</p>}
+          {ended ? <p className="pw-paid">{ended}</p> : null}
           <a className="btn pw-go" href={next} suppressHydrationWarning>
             <span className="lb">{W.button}</span>
           </a>
@@ -109,11 +149,17 @@ export default function Paid({
         ) : null}
       </dl>
       {email ? <p className="pp-sent">{say(paid ? W.sent : W.clearingText)}</p> : null}
+      {/* paid: on to the seat's own page. Held while the bank sends it: the seat's page only opens once
+          paid, so the one way on is the family's own portal (the email brings the seat's link) */}
       {paid ? (
         <a className="btn pp-go" href={next} suppressHydrationWarning>
           <span className="lb">{W.button}</span>
         </a>
-      ) : null}
+      ) : (
+        <a className="btn pp-go" href={ROUTES.portal}>
+          <span className="lb">{SITE["portal link"]}</span>
+        </a>
+      )}
     </div>
   );
 }

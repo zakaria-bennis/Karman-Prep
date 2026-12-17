@@ -10,6 +10,7 @@ import { safeAuth } from "@/lib/auth/dev-auth";
 import { ensureUserRow } from "@/lib/auth/ensure-user";
 import { untypedAdmin } from "@/lib/school/db";
 import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
+import { saveSatDate } from "@/lib/student/save-sat-date";
 
 const answers = z.object({
   /** YYYY-MM-DD, or "" when they are not sure yet. */
@@ -28,19 +29,29 @@ export async function saveAnswersAction(input: unknown): Promise<{ ok: boolean }
   const db = untypedAdmin();
   const { data: me } = await db
     .from("users")
-    .select("role, sat_test_date")
+    .select("role, sat_test_date, goal_sat_score")
     .eq("clerk_id", clerkId)
     .maybeSingle();
   if (me?.role !== "student") return { ok: true };
-  const today = new Date().toISOString().slice(0, 10);
   const goal = Number(parsed.data.goal);
-  const patch = {
-    // an SAT date the student already set in the portal is theirs to change there, not here
-    ...(parsed.data.satDate >= today && !me.sat_test_date
-      ? { sat_test_date: parsed.data.satDate, test_type: "sat" }
-      : {}),
-    ...(goal >= 400 && goal <= 1600 && goal % 10 === 0 ? { goal_sat_score: goal } : {}),
-  };
+  // a goal the account already has is kept: a student sent here by mistake (an account that could not
+  // be read for a moment, 2026-12-09) must not lose it by answering again
+  const patch =
+    !me.goal_sat_score && goal >= 400 && goal <= 1600 && goal % 10 === 0
+      ? { goal_sat_score: goal }
+      : {};
+  // an SAT date the student already set in the portal is theirs to change there, not here. A first one
+  // goes through the one writer of the date (save-sat-date.ts), with the account page's rule: still
+  // ahead in Central, one of College Board's
+  if (parsed.data.satDate && !me.sat_test_date) {
+    const saved = await saveSatDate(
+      clerkId,
+      { testType: "sat", testDate: parsed.data.satDate, source: "onboarding" },
+      patch
+    );
+    if (saved.ok) return { ok: true };
+    if (saved.why !== "invalid") return { ok: false };
+  }
   if (!Object.keys(patch).length) return { ok: true };
   const { error } = await db.from("users").update(patch).eq("clerk_id", clerkId);
   if (error) console.error("[onboarding] could not keep the answers", error);

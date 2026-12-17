@@ -4,6 +4,7 @@ import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 import MathText from "../MathText";
 import { raisePowers } from "@/lib/quiz/tidy-math";
 import { ExplanationBody } from "./ExplanationBody";
+import { ExplanationFigure } from "./ExplanationFigure";
 import styles from "./pane.module.css";
 
 /** The explanation after grading (instant mode) or in review (locked mode). `action` sits at the
@@ -31,6 +32,7 @@ export function Explanation({
       ) : (
         <h3 className={styles.explanationTitle}>Explanation</h3>
       )}
+      <ExplanationFigure spec={review.explanation_figure} />
       {review.explanation_text && <ExplanationBody q={q} text={review.explanation_text} />}
       {perChoice &&
         q.answer_format === "multiple_choice" &&

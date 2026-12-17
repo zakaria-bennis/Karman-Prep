@@ -1,0 +1,99 @@
+// A student joins a class only while it is open: the seat is written by the database under a lock on
+// the class (seat_student_in_open_class), so a close at the same moment can never leave a seat in a
+// closed class. Only a new seat changes the yearly seat count.
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+const grant = vi.hoisted(() => vi.fn(async () => "granted"));
+const sync = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock("./plan-bridge", () => ({ grantSchoolPractice: grant }));
+vi.mock("./seat-sync", () => ({ syncSeatsQuietly: sync }));
+
+const db = vi.hoisted(() => ({
+  cls: {
+    id: "c1",
+    name: "Period 3",
+    school_id: "s1",
+    archived_at: null,
+    school: { name: "Lakeview" },
+  } as Record<string, unknown> | null,
+  seat: { data: "seated" as unknown, error: null as { message: string } | null },
+  calls: [] as { name: string; args: unknown }[],
+}));
+vi.mock("./db", () => ({
+  untypedAdmin: () => ({
+    from: () => {
+      const q: Record<string, unknown> = {};
+      q.select = () => q;
+      q.eq = () => q;
+      q.maybeSingle = async () => ({ data: db.cls, error: null });
+      return q;
+    },
+    rpc: async (name: string, args: unknown) => (db.calls.push({ name, args }), db.seat),
+  }),
+}));
+
+const { joinSchoolClass } = await import("./join-class");
+const STUDENT = { id: "u1", clerkId: "clerk_u1", role: "student" };
+
+beforeEach(() => {
+  db.cls = {
+    id: "c1",
+    name: "Period 3",
+    school_id: "s1",
+    archived_at: null,
+    school: { name: "Lakeview" },
+  };
+  db.seat = { data: "seated", error: null };
+  db.calls.length = 0;
+  grant.mockClear();
+  sync.mockClear();
+});
+
+describe("joining a class", () => {
+  it("seats the student through the guarded function and counts the seat", async () => {
+    expect(await joinSchoolClass(STUDENT, "LKV3PQ")).toEqual({
+      ok: true,
+      joined: "Period 3 at Lakeview",
+    });
+    expect(db.calls).toEqual([
+      { name: "seat_student_in_open_class", args: { p_class_id: "c1", p_student_id: "u1" } },
+    ]);
+    expect(sync).toHaveBeenCalledWith("s1");
+    expect(grant).toHaveBeenCalledWith({ studentClerkId: "clerk_u1", schoolId: "s1" });
+  });
+
+  it("refuses a class closed between reading it and seating the student", async () => {
+    db.seat = { data: "closed", error: null };
+    expect(await joinSchoolClass(STUDENT, "LKV3PQ")).toEqual({
+      ok: false,
+      error: "No class has that code. Check it with your teacher.",
+    });
+    expect(grant).not.toHaveBeenCalled();
+    expect(sync).not.toHaveBeenCalled();
+  });
+
+  it("a student already in the class keeps their plan and changes no count", async () => {
+    db.seat = { data: "already", error: null };
+    expect((await joinSchoolClass(STUDENT, "LKV3PQ")).ok).toBe(true);
+    expect(sync).not.toHaveBeenCalled();
+    expect(grant).toHaveBeenCalled();
+  });
+
+  it("gives no plan when the seat cannot be written", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    db.seat = { data: null, error: { message: "function not found" } };
+    expect(await joinSchoolClass(STUDENT, "LKV3PQ")).toEqual({
+      ok: false,
+      error: "We couldn't add you just now. Try again in a moment.",
+    });
+    expect(grant).not.toHaveBeenCalled();
+  });
+
+  it("an archived class, or another kind of account, never reaches the database", async () => {
+    db.cls = { ...db.cls, archived_at: "2026-12-01T00:00:00Z" };
+    expect((await joinSchoolClass(STUDENT, "LKV3PQ")).ok).toBe(false);
+    expect((await joinSchoolClass({ ...STUDENT, role: "parent" }, "LKV3PQ")).ok).toBe(false);
+    expect(db.calls).toEqual([]);
+  });
+});

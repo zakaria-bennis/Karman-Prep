@@ -1,44 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  approvedCatalogEvidence,
-  catalogSkillId,
-} from "../../../../tests/fixtures/approved-catalog";
+import { catalogSkillId } from "../../../../tests/fixtures/approved-catalog";
 
 // The one shared practice read: a core plan's read (practiceSet) is capped at level 6 here, whatever
 // the caller passes. Asking it for level 7 alone returns nothing before the database is touched.
 const db = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: db }));
-vi.mock("@/lib/generator/switch", () => ({ generatedHidden: async () => false }));
 import { fetchCatalogQuestionPool } from "./catalog-question-pool";
 
-/** A chainable stand-in for the Supabase client that records every filter on quiz_questions. */
-function fakeDb(filters: [string, unknown[]][]) {
-  const chain = (table: string): unknown =>
-    new Proxy(
-      {},
-      {
-        get(_t, name: string) {
-          if (name === "then") {
-            const data =
-              table === "answer_key_entries"
-                ? [
-                    {
-                      id: "k1",
-                      question_id: "question-1",
-                      raw_model_response: approvedCatalogEvidence(),
-                    },
-                  ]
-                : [];
-            return (resolve: (v: unknown) => void) => resolve({ data, error: null });
-          }
-          return (...args: unknown[]) => {
-            if (table === "quiz_questions") filters.push([name, args]);
-            return chain(table);
-          };
-        },
-      }
-    );
-  return { from: (table: string) => chain(table) };
+/** A stand-in for the Supabase client that records the one read's arguments. */
+function fakeDb(calls: Record<string, unknown>[]) {
+  return {
+    rpc: (name: string, args: Record<string, unknown>) => {
+      if (name === "catalog_pool_rows") calls.push(args);
+      return Promise.resolve({ data: [], error: null });
+    },
+  };
 }
 
 beforeEach(() => {
@@ -47,22 +23,20 @@ beforeEach(() => {
 
 describe("fetchCatalogQuestionPool on a core plan", () => {
   it("caps the read at level 6 and keeps it to the Practice set when a caller asks for 7", async () => {
-    const filters: [string, unknown[]][] = [];
-    db.mockImplementation(() => fakeDb(filters));
+    const calls: Record<string, unknown>[] = [];
+    db.mockImplementation(() => fakeDb(calls));
     const scope = { skillId: catalogSkillId, minimumDifficulty: 1, maximumDifficulty: 7 };
     await fetchCatalogQuestionPool(scope, "practice", { practiceSet: true });
-    expect(filters).toContainEqual(["lte", ["difficulty_level", 6]]);
-    expect(filters).toContainEqual(["filter", ["practice_plan", "eq", true]]);
-    expect(filters).toContainEqual(["filter", ["pool", "eq", "practice"]]);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toMatchObject({ p_max: 6, p_practice_set: true });
   });
 
   it("reads up to level 7 for a Pro-level plan", async () => {
-    const filters: [string, unknown[]][] = [];
-    db.mockImplementation(() => fakeDb(filters));
+    const calls: Record<string, unknown>[] = [];
+    db.mockImplementation(() => fakeDb(calls));
     const scope = { skillId: catalogSkillId, minimumDifficulty: 1, maximumDifficulty: 7 };
     await fetchCatalogQuestionPool(scope, "practice", { practiceSet: false });
-    expect(filters).toContainEqual(["lte", ["difficulty_level", 7]]);
-    expect(filters.some(([, args]) => args[0] === "practice_plan")).toBe(false);
+    expect(calls[0]).toMatchObject({ p_max: 7, p_practice_set: false });
   });
 
   it("serves no level 7 question to a core plan read", async () => {

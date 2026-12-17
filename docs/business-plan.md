@@ -25,8 +25,8 @@ affiliate plan). Cohorts are sold on their own terms, never tied to "ends on
 your SAT date" (retired 2026-10-26).
 
 - **Founder:** Zakaria Bennis — solo founder and tutor (99th percentile SAT,
-  1,200+ students tutored privately). Nabil Kafil Asrar is no longer
-  involved; he must not appear anywhere in product or marketing.
+  1,200+ students tutored privately). The former partner is no longer
+  involved and must not appear anywhere in product or marketing.
 - **Who buys:** parents of high-school students (mostly 11th grade), schools,
   and independent tutors who sell on marketplaces like Leland.
 - **Who uses it:** students aged roughly 15–18.

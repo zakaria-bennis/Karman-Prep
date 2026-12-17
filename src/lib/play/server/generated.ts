@@ -11,6 +11,7 @@ import "server-only";
 import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
 import { updateRun } from "@/lib/assembler/run-store";
 import type { RunRecord, RunResponse } from "@/lib/assembler/run-types";
+import { variantSourcesOf } from "@/lib/assembler/variant-family";
 import { nextGeneratedQuestion } from "@/lib/generator/serve";
 import { skill72 } from "@/lib/skills/ids72";
 import type { Item72 } from "./pool72";
@@ -92,6 +93,8 @@ export async function topUpEndless(
         ...play,
         skills: { ...files, [made.item.id]: { s: made.item.skill72, d: made.item.domain72 } },
       },
+      // a variant made on demand counts where its real question is filed (variant-source.ts)
+      sources: variantSourcesOf([made.item], [made.item.id], run.form.sources),
     },
   };
   await updateRun(run.id, run.studentId, { snapshots: next.snapshots, form: next.form });

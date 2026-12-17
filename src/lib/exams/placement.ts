@@ -20,3 +20,8 @@ export function examName(form: number, short = false): string {
   if (isPlacement(form)) return "Placement exam";
   return short ? `Exam ${form}` : `Full-length exam ${form}`;
 }
+
+/** The name of an exam taken on a day in Progress. A count of exams taken is not an exam's number:
+ *  without the form (an exam from before the forms) it is only "Full-length exam". */
+export const takenExamName = (form: number | undefined): string =>
+  form === undefined ? "Full-length exam" : examName(form);

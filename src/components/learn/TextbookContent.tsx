@@ -29,8 +29,13 @@ type Token =
   | { type: "block-math"; latex: string }
   | { type: "heading"; level: 2 | 3; text: string };
 
+/** HTML-escape text for dangerouslySetInnerHTML (prose, code and KaTeX fallbacks). */
+function escapeHtml(text: string): string {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
 /** Render a LaTeX string with KaTeX. Returns the rendered HTML, or
- *  the raw input untouched if KaTeX can't parse it. */
+ *  the raw input, HTML-escaped, if KaTeX can't parse it. */
 function renderToKatex(latex: string, displayMode: boolean): string {
   try {
     return katex.renderToString(latex, {
@@ -39,7 +44,7 @@ function renderToKatex(latex: string, displayMode: boolean): string {
       output: "htmlAndMathml",
     });
   } catch {
-    return latex;
+    return escapeHtml(latex);
   }
 }
 
@@ -101,7 +106,7 @@ function renderInline(text: string): string {
   });
 
   // ── 4. HTML-escape the remaining prose ───────────────────
-  text = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  text = escapeHtml(text);
 
   // ── 5. Inline formatting — ORDER MATTERS: bold before italic
   text = text.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
@@ -110,7 +115,7 @@ function renderInline(text: string): string {
   // ── 6. Put code back, with its own HTML escape ───────────
   text = text.replace(/CODE(\d+)/g, (_m, i) => {
     const c = codePlaceholders[Number(i)] ?? "";
-    const safe = c.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const safe = escapeHtml(c);
     return `<code class="px-1 py-0.5 rounded bg-surface dark:bg-surface-raised text-xs font-mono">${safe}</code>`;
   });
 

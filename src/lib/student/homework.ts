@@ -23,6 +23,7 @@ import { CATALOG_SKILLS, SKILL_DOMAINS } from "@/data/curriculum/skill-catalog";
 import { catalogSessionHref } from "@/lib/catalog-practice/student-entry";
 import { listSchoolHomeworkForStudent } from "@/lib/school/homework";
 import { createAdminClient } from "@/lib/supabase/server";
+import { readAll } from "@/lib/db/read-all";
 import { assignedSetHref, practiceHref } from "./course";
 import { finishedAt, isSkill72Target, skill72Href } from "@/lib/tutor-portal/homework-done";
 import {
@@ -231,13 +232,19 @@ export async function loadStudentHomework(
   if (withResults && sessions.size) {
     const all = [...sessions.keys()];
     for (let i = 0; i < all.length; i += 150) {
-      const answers = await rows(
+      // every answer, a page at a time: 150 sessions hold more than one read's 1,000 rows, and the
+      // rest were cut off, so a homework's score left answers out (data audit, 2026-12-04)
+      const answers = await readAll<Row>((from, to) =>
         client
           .from("catalog_practice_responses")
           .select("session_id, is_correct, response_time_seconds")
           .in("session_id", all.slice(i, i + 150))
-          .limit(2000)
-      );
+          .order("id")
+          .range(from, to)
+      ).catch((e: unknown) => {
+        console.error("[homework] read failed:", e instanceof Error ? e.message : e);
+        return [] as Row[];
+      });
       for (const a of answers) {
         sessions.get(a.session_id as string)?.answers.push({
           correct: a.is_correct === true,

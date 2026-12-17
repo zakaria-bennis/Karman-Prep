@@ -2,12 +2,18 @@
 // A start page's player (split out of PlayLayer.tsx for speed, 2026-11-23). The quiz screen, the
 // calculator and the endings are large; the portal now opens without them and fetches them in the
 // background (preloadPlay, called once the portal is on screen), so Start does not wait for them.
+// Start calls the activity's start action itself, at once (openActivity.ts), so the questions are on
+// their way even while the layer's code is still loading (sub-second starts, 2026-12-04).
 import dynamic from "next/dynamic";
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { speedStart } from "@/lib/analytics/speed";
 import type { PlayScope } from "@/lib/play/types";
 import type { EndActions } from "./end-view";
 import type { LocalQuestion } from "./LocalPlay";
+import { openActivity, type Opening } from "./openActivity";
+import type { Kept } from "./resume";
+import { useClerkWho, waitsForClerk } from "./useClerkWho";
 
 const load = () => import("./PlayLayer");
 const LazyPlayLayer = dynamic(() => load().then((m) => m.PlayLayer), { ssr: false });
@@ -18,6 +24,11 @@ export function preloadPlay() {
     // fetched again on the first Start
   });
 }
+
+/** The one layer open on the page, whichever player opened it: the portal's reopen after a reload
+ *  (ResumePlay) and a page's own Start are two players, and a tap on the page while a reopened quiz
+ *  is still loading would otherwise open a second one sharing the tab's one kept activity. */
+let holder: object | null = null;
 
 export type PlayRequest =
   | { kind: "set"; skillId: string; skill: string }
@@ -41,16 +52,54 @@ export function usePlay(
     request: PlayRequest;
     from: DOMRect | null;
     intro?: (start: (from?: Element | null) => void) => ReactNode;
+    starting?: Opening;
+    resume?: Kept;
   } | null>(null);
+  // the Daily 10's read is kept under the signed-in id: it starts here only once Clerk knows who
+  // that is (or the wait is over); otherwise the layer opens it when it does
+  const clerk = useClerkWho();
+  // a second tap while an activity is already open, here or from another player, is ignored: it
+  // would start a run nobody plays
+  const [me] = useState(() => ({}));
+  const take = useCallback(() => {
+    if (holder) return false;
+    holder = me;
+    return true;
+  }, [me]);
+  const release = useCallback(() => {
+    if (holder === me) holder = null;
+  }, [me]);
+  // a page that leaves with its layer open lets the others play again
+  useEffect(() => release, [release]);
   const play = useCallback(
     (
       request: PlayRequest,
       from?: Element | null,
       intro?: (start: (from?: Element | null) => void) => ReactNode
     ) => {
-      setNow({ request, from: from?.getBoundingClientRect() ?? null, intro });
+      if (!take()) return;
+      // with a start page shown first (intro), nothing starts until its own Start is pressed
+      let starting: Opening | undefined;
+      if (!intro && (clerk.ready || !waitsForClerk(request.kind))) {
+        speedStart("quiz_start");
+        speedStart("quiz_fetch");
+        starting = openActivity(request, clerk.who);
+        // the layer reports a failure; an unhandled rejection here would only be noise
+        starting.catch(() => undefined);
+      }
+      setNow({ request, from: from?.getBoundingClientRect() ?? null, intro, starting });
     },
-    []
+    [clerk.ready, clerk.who, take]
+  );
+  /** Reopens the activity this tab had open before a reload (resume.ts), straight onto its question. */
+  /** Whether it opened: another layer already on the page holds the screen. */
+  const reopen = useCallback(
+    (kept: Kept) => {
+      if (!take()) return false;
+      setNow({ request: kept.request, from: null, resume: kept });
+      return true;
+    },
+    [take]
   );
   // on the page's body, so no moving or clipped parent (a sliding skill page) holds it in
   const layer = now
@@ -60,8 +109,11 @@ export function usePlay(
           request={now.request}
           from={now.from}
           intro={now.intro}
+          starting={now.starting}
+          resume={now.resume}
           actions={actions}
           onClose={(finished) => {
+            release();
             setNow(null);
             onClosed?.(finished);
           }}
@@ -69,5 +121,14 @@ export function usePlay(
         document.body
       )
     : null;
-  return { layer, play, playing: now?.request ?? null, close: () => setNow(null) };
+  return {
+    layer,
+    play,
+    reopen,
+    playing: now?.request ?? null,
+    close: () => {
+      release();
+      setNow(null);
+    },
+  };
 }

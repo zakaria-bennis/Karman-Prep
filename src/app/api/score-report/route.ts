@@ -12,6 +12,7 @@ import { z } from "zod";
 import { looksLikePdf } from "@/lib/scholarship/pdf-read";
 import { MAX_REPORT_BYTES, REPORT_KINDS } from "@/lib/score-reports/rules";
 import { ownerFor, saveReport } from "@/lib/score-reports/store";
+import { clientIp, withinLimit } from "@/lib/security/rate-limit";
 
 const fieldsSchema = z
   .object({
@@ -23,6 +24,9 @@ const fieldsSchema = z
 const refuse = (error: string, status = 400) => NextResponse.json({ error }, { status });
 
 export async function POST(req: NextRequest) {
+  // Claude reads every report, so one visitor cannot send a stream of them
+  if (!(await withinLimit("ai", clientIp(req.headers))))
+    return refuse("Too many uploads. Wait a minute and try again.", 429);
   const form = await req.formData().catch(() => null);
   if (!form) return refuse("Send the PDF as a file.");
   const fields = fieldsSchema.safeParse({
@@ -46,6 +50,10 @@ export async function POST(req: NextRequest) {
         : "Sign in again to upload.",
       who.error === "plan" ? 403 : 401
     );
+
+  // after the plan, only the report that claims the guarantee goes in, not a starting one
+  if (who.owner.afterOnly && fields.data.kind === "before")
+    return refuse("Score reports are for Cohort and Private students.", 403);
 
   const saved = await saveReport({
     owner: who.owner,

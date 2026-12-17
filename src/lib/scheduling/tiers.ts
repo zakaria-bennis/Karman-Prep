@@ -1,6 +1,6 @@
 // ============================================================
 // Display names and caps for the scheduling codes still stored on
-// `bookings.plan_tier` and `cohorts.tier`: group, small_group,
+// `bookings.plan_tier` and `cohorts.tier`: small_group (the Cohort),
 // private, elite. Those codes predate the plan ladder in
 // src/lib/marketing/offer.ts (founder, 2026-11-08) and stay until
 // the database is renamed. Never show a code, or an old plan name,
@@ -9,11 +9,10 @@
 
 import { MARCH_PROGRAM } from "@/lib/marketing/offer";
 
-export type SchedulingTier = "group" | "small_group" | "private" | "elite";
+export type SchedulingTier = "small_group" | "private" | "elite";
 
 const TIER_LABELS: Record<SchedulingTier, string> = {
   small_group: "Cohort",
-  group: "Weekly live session",
   private: "Private tutoring",
   elite: "Private tutoring",
 };
@@ -30,10 +29,7 @@ export function tierLabelOf(value: string): string {
     : value;
 }
 
-/** Most students a cohort row may hold. The cohort (small_group) seats
- *  MARCH_PROGRAM.paidSeats; the database constraint
- *  `cohort_size_within_tier_cap` (migration 20261108120000) must match. */
-export const COHORT_TIER_CAP: Record<"group" | "small_group", number> = {
-  small_group: MARCH_PROGRAM.paidSeats,
-  group: 200,
-};
+/** Most students a Cohort class may hold: MARCH_PROGRAM.paidSeats. The
+ *  database constraint `cohort_size_within_tier_cap` (migration
+ *  20261108120000) must match. */
+export const COHORT_CAP = MARCH_PROGRAM.paidSeats;

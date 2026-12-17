@@ -16,7 +16,12 @@ import {
 } from "@/lib/assembler/run-store";
 import type { RunView } from "@/lib/assembler/run-types";
 import { buildView } from "@/lib/assembler/run-view";
-import { loadBaselineAnswers, startTimeTrial } from "@/lib/assembler/time-trial-run";
+import {
+  abandonStaleTrial,
+  loadBaselineAnswers,
+  startTimeTrial,
+  trialTimeIsUp,
+} from "@/lib/assembler/time-trial-run";
 import { stableHash } from "@/lib/catalog-practice/picker";
 import {
   baselineAccuracy,
@@ -44,8 +49,10 @@ export async function trialStanding(
     loadBaselineAnswers(clerkId).catch(() => []),
   ]);
   const section = subjectOfScope(scope);
-  const start: TrialStart = open?.form.trial
-    ? { ...open.form.trial, baseline: open.form.trial.baseline ?? DEFAULT_BASELINE }
+  // a round whose time is up is set aside on Start (abandonStaleTrial): the next one is shown
+  const live = open && !trialTimeIsUp(open) ? open : null;
+  const start: TrialStart = live?.form.trial
+    ? { ...live.form.trial, baseline: live.form.trial.baseline ?? DEFAULT_BASELINE }
     : {
         ...nextStanding(finished?.result?.trial ?? null),
         baseline: baselineAccuracy(section, answers),
@@ -53,7 +60,7 @@ export async function trialStanding(
   const questions = scope.kind === "section" ? undefined : TRIAL_SIZE[scope.kind];
   return {
     start,
-    open: !!open,
+    open: !!live,
     questions: questions ?? (section === "math" ? 22 : 27),
     seconds: trialSeconds(section, start.multiplier, questions),
   };
@@ -67,44 +74,62 @@ function subjectOfScope(scope: PlayScope): "math" | "reading" {
   return skillsOf(scope)[0]?.section === "Math" ? "math" : "reading";
 }
 
-/** Starts the scope's next round, or resumes the open one. */
+/** Starts the scope's next round, resumes the open one while its time lasts, or sets an expired,
+ *  unsubmitted one aside and starts the next (abandonStaleTrial). */
 export async function startTrial(clerkId: string, scope: PlayScope): Promise<RunView> {
   if (scope.kind === "section") return startTimeTrial(clerkId, sectionOf(scope));
   const skills = skillsOf(scope);
   if (!skills.length) throw new Error("Practice session is unavailable");
   const key = `trial:${scopeKey(scope)}`;
-  const open = await findOpenRun(clerkId, "time-trial", key);
-  if (open) return buildView(open, await loadResponses(open.id));
-  const access = await loadQuizAccess(clerkId);
+  // everything the round needs that does not wait on the plan is read beside the open run
+  // (speed pass, 2026-12-03); the open run still wins, and the plan's limit is met only after it
+  const early = <T>(read: Promise<T>): Promise<T> => (read.catch(() => undefined), read);
+  const openRead = findOpenRun(clerkId, "time-trial", key);
+  const accessRead = early(loadQuizAccess(clerkId));
+  const heard = early(answeredInRuns(clerkId));
+  const finishedRead = early(latestFinishedRun(clerkId, "time-trial", key));
+  const answersRead = early(loadBaselineAnswers(clerkId).catch(() => []));
+  const skillIds = skills.map((s) => s.id);
+  const perSkill = Math.max(
+    12,
+    Math.ceil((TRIAL_SIZE[scope.kind === "skill" ? "skill" : "domain"] * 3) / skills.length)
+  );
+  const open = await openRead;
+  // the questions of a round just set aside count as seen for the next one: they come after
+  // never-answered ones, but a small skill pool still fills the round with them
+  let looked: ReadonlySet<string> = new Set();
+  if (open) {
+    const responses = await loadResponses(open.id);
+    const setAside = await abandonStaleTrial(open, responses);
+    if (!setAside) return buildView(open, responses);
+    looked = setAside;
+  }
+  const access = await accessRead;
   if (access.questionsLeft === 0)
     throw new PlanLimitError("You have used the Free plan's 100 questions.");
   const section = subjectOfScope(scope);
   const [finished, history, pool, answers] = await Promise.all([
-    latestFinishedRun(clerkId, "time-trial", key),
-    answeredInRuns(clerkId),
-    pool72(
-      skills.map((s) => s.id),
-      access.maxDifficulty,
-      access.practiceSet,
-      Math.max(
-        12,
-        Math.ceil((TRIAL_SIZE[scope.kind === "skill" ? "skill" : "domain"] * 3) / skills.length)
-      )
-    ),
-    loadBaselineAnswers(clerkId).catch(() => []),
+    finishedRead,
+    heard,
+    pool72(skillIds, access.maxDifficulty, access.practiceSet, perSkill, {
+      answered: heard,
+      student: clerkId,
+    }),
+    answersRead,
   ]);
   const start: TrialStart = {
     ...nextStanding(finished?.result?.trial ?? null),
     baseline: baselineAccuracy(section, answers),
   };
-  // never-answered first, then a spread of difficulty, one question a family
+  // never-answered (and not in the round just set aside) first, then a spread of difficulty, one
+  // question a family
   const seed = `${clerkId}:${key}:${Date.now()}`;
+  const seen = (id: string) => (history.has(id) || looked.has(id) ? 1 : 0);
   const families = new Set<string>();
   const picked = [...pool.items]
     .sort(
       (a, b) =>
-        (history.has(a.id) ? 1 : 0) - (history.has(b.id) ? 1 : 0) ||
-        stableHash(`${seed}:${a.id}`) - stableHash(`${seed}:${b.id}`)
+        seen(a.id) - seen(b.id) || stableHash(`${seed}:${a.id}`) - stableHash(`${seed}:${b.id}`)
     )
     .filter((i) => (families.has(i.family) ? false : (families.add(i.family), true)))
     .slice(0, Math.min(TRIAL_SIZE[scope.kind], access.questionsLeft ?? TRIAL_SIZE[scope.kind]))
@@ -137,6 +162,7 @@ export async function startTrial(clerkId: string, scope: PlayScope): Promise<Run
       ],
     },
     snapshots: ids.map((id) => pool.snapshots.get(id)!),
+    items: picked,
     sequence: [],
   });
   return buildView(run, []);

@@ -2,7 +2,6 @@ import SitePage from "@/components/site/SitePage";
 import SchoolsSections from "@/components/site/audience/SchoolsSections";
 import { litFonts } from "@/components/site/home/fonts";
 import { pageMeta } from "@/components/site/meta";
-import { partnerMapOn } from "@/data/partners/partner-regions";
 import { ROUTES } from "@/components/site/routes";
 import { formatPrice, PRACTICE_PLAN, SCHOOL_PLAN } from "@/lib/marketing/offer";
 
@@ -16,8 +15,8 @@ export const metadata = pageMeta(
    This page flies the stretch from the snowy peaks down into the valley. */
 export default function SchoolsPage() {
   return (
-    <SitePage kind="lit" route={[0.3, 0.6]} className={litFonts}>
-      <SchoolsSections partners={partnerMapOn()} />
+    <SitePage kind="lit" className={litFonts}>
+      <SchoolsSections />
     </SitePage>
   );
 }

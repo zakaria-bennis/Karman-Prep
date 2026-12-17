@@ -9,13 +9,20 @@
 //         of light racing out from it, longer and faster; the room darkens
 //   0.45  the pieces are pulled back: they turn, stretch toward it and pour in, turning to light
 //   1.12  it falls in on itself: the streaks are drawn in after it, a ring closes round it, and it
-//         shrinks to a single bright point; the sound stops dead
+//         shrinks to a single bright point
 //   1.38  it explodes: a flash, a shock ring racing out to the edges, sparks flung out, and the
 //         ending comes out of the point (unfold.ts)
-// The sound is singularitySound.ts, timed to this.
 import gsap from "gsap";
 import { cutShards, drawCard, dropShards, FRAG, stageOn, VERT, type Run } from "./introKit";
-import { BOOM, CUT, IMPLODE, OPEN, playSingularity } from "./singularitySound";
+
+/** The singularity opens and the jump begins. */
+const OPEN = 0.3;
+/** It starts to fall in on itself. */
+const IMPLODE = 1.12;
+/** It is gone, and everything stops. */
+const CUT = 1.26;
+/** It explodes. */
+const BOOM = 1.38;
 
 const PLANE_VERT = `
 varying vec2 vP;
@@ -296,7 +303,6 @@ export const singularity: Run = ({ card, canvas, flash, veil, onTaken, onLanded,
     renderer.render(scene, camera);
     // the pieces now carry the screen, in the same frame: the real one goes
     onTaken();
-    playSingularity();
     // the clock moves at most a frame at a time: a slow frame slows it, never skips the pull
     let t = 0;
     let last = performance.now();

@@ -54,7 +54,7 @@ export default async function ReportPage({ params }: { params: Promise<{ classId
               {cls.teacherName ? `. ${cls.teacherName}` : ""}
             </p>
           </div>
-          <p>{formatLongDate(now.toISOString())}</p>
+          <p>{formatLongDate(day)}</p>
         </header>
 
         <section className={r.glance} aria-label="This week">

@@ -8,6 +8,20 @@ const stripe = vi.hoisted(() => ({
 const upsert = vi.hoisted(() => vi.fn());
 const usersWithEmail = vi.hoisted(() => ({ rows: [] as { id: string }[] }));
 const recordPurchaseGrant = vi.hoisted(() => vi.fn());
+const rules = vi.hoisted(() => ({
+  cohort: new Set<string>(),
+  endReplacedPlans: vi.fn(async () => [] as string[]),
+  endClaimedPlan: vi.fn(async () => [] as string[]),
+  alert: vi.fn(async () => {}),
+  overPrivate: vi.fn(async () => {}),
+}));
+vi.mock("@/lib/checkout/package-rules", () => ({
+  alertCohortOverPrivate: rules.overPrivate,
+  holdsCohort: async (clerkId: string) => rules.cohort.has(clerkId),
+  endReplacedPlans: rules.endReplacedPlans,
+  endClaimedPlan: rules.endClaimedPlan,
+}));
+vi.mock("@/lib/billing/alerts", () => ({ alertUntilSent: rules.alert }));
 
 vi.mock("@/lib/integrations/stripe/client", () => ({ stripe }));
 vi.mock("@/lib/integrations/resend/client", () => ({
@@ -50,6 +64,7 @@ const paid = (over: Record<string, unknown> = {}) => ({
 beforeEach(() => {
   vi.clearAllMocks();
   usersWithEmail.rows = [];
+  rules.cohort = new Set();
   upsert.mockResolvedValue({ error: null });
 });
 
@@ -94,6 +109,11 @@ describe("finishing a purchase paid before having an account", () => {
     expect(stripe.subscriptions.update).toHaveBeenCalledWith("sub_1", {
       metadata: { userId: "user_1", planId: "pro", term: "month" },
     });
+    // a student who already holds Private: the claimed Pro meets the same rule
+    expect(rules.endClaimedPlan).toHaveBeenCalledWith("user_1", {
+      stripe_subscription_id: "sub_1",
+      plan_id: "pro",
+    });
     expect(stripe.customers.update).toHaveBeenCalledWith("cus_1", {
       metadata: { userId: "user_1" },
     });
@@ -125,6 +145,76 @@ describe("finishing a purchase paid before having an account", () => {
       checkoutSessionId: ID,
     });
     expect(upsert).not.toHaveBeenCalled();
+  });
+
+  it("365 MEDIUM 2c: a Cohort claimed here tells the founder about Private hours, and never blocks", async () => {
+    stripe.checkout.sessions.retrieve.mockResolvedValue(
+      paid({ metadata: { guest: "1", planId: "cohort", term: "once" }, subscription: null })
+    );
+    rules.overPrivate.mockRejectedValueOnce(new Error("Synthetic read failure"));
+    expect(await claimGuestPurchase(ID, "user_1")).toBe("ok");
+    expect(rules.overPrivate).toHaveBeenCalledWith("user_1", ID);
+  });
+
+  it("ends the claiming student's Practice or Pro plan after granting a package", async () => {
+    stripe.checkout.sessions.retrieve.mockResolvedValue(
+      paid({ metadata: { guest: "1", planId: "private-20", term: "once" }, subscription: null })
+    );
+    expect(await claimGuestPurchase(ID, "user_1")).toBe("ok");
+    expect(rules.endReplacedPlans).toHaveBeenCalledWith(
+      "user_1",
+      expect.objectContaining({ id: ID, planId: "private-20" })
+    );
+  });
+
+  it("MEDIUM 4: gives a Cohort account no hours from a guest package, and flags it to refund", async () => {
+    rules.cohort = new Set(["user_1"]);
+    stripe.checkout.sessions.retrieve.mockResolvedValue(
+      paid({ metadata: { guest: "1", planId: "private-10", term: "once" }, subscription: null })
+    );
+    expect(await claimGuestPurchase(ID, "user_1")).toBe("cohort");
+    expect(recordPurchaseGrant).not.toHaveBeenCalled();
+    expect(rules.endReplacedPlans).not.toHaveBeenCalled();
+    expect(rules.alert).toHaveBeenCalledWith(
+      `cohort-package:${ID}`,
+      "cohort-package",
+      expect.anything()
+    );
+  });
+
+  it("MEDIUM B: still says cohort when the alert email fails (its record waits on Today)", async () => {
+    rules.cohort = new Set(["user_1"]);
+    rules.alert.mockRejectedValueOnce(new Error("Synthetic send failure"));
+    stripe.checkout.sessions.retrieve.mockResolvedValue(
+      paid({ metadata: { guest: "1", planId: "private-10", term: "once" }, subscription: null })
+    );
+    expect(await claimGuestPurchase(ID, "user_1")).toBe("cohort");
+  });
+
+  it("LOW 3: a cancel that fails after the claim keeps the claim and tells the founder", async () => {
+    rules.endReplacedPlans.mockRejectedValueOnce(new Error("Synthetic Stripe failure"));
+    stripe.checkout.sessions.retrieve.mockResolvedValue(
+      paid({ metadata: { guest: "1", planId: "private-10", term: "once" }, subscription: null })
+    );
+    expect(await claimGuestPurchase(ID, "user_1")).toBe("ok");
+    expect(stripe.checkout.sessions.update).toHaveBeenCalled();
+    expect(rules.alert).toHaveBeenCalledWith(
+      `guest-plan-end:${ID}`,
+      "plan-cancel-failed",
+      expect.anything()
+    );
+  });
+
+  it("LOW E: saves the claim and the customer before cancelling the old plan", async () => {
+    const order: string[] = [];
+    stripe.customers.update.mockImplementationOnce(async () => (order.push("customer"), {}));
+    stripe.checkout.sessions.update.mockImplementationOnce(async () => (order.push("claim"), {}));
+    rules.endReplacedPlans.mockImplementationOnce(async () => (order.push("cancel"), []));
+    stripe.checkout.sessions.retrieve.mockResolvedValue(
+      paid({ metadata: { guest: "1", planId: "private-10", term: "once" }, subscription: null })
+    );
+    expect(await claimGuestPurchase(ID, "user_1")).toBe("ok");
+    expect(order).toEqual(["customer", "claim", "cancel"]);
   });
 
   it("refuses a link that is not a paid guest purchase", async () => {

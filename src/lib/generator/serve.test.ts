@@ -1,7 +1,9 @@
 /*
  * Math on demand: a fresh question is built near the asked difficulty, stored through persist.ts and
  * handed back as a pool item and snapshot that pass the same gate as every student pool. Nothing is
- * made while generated questions are hidden, for a core plan, or for a skill with no item models.
+ * made while serve-time generation is off (its default), for a core plan, or for a skill with no
+ * item models; and a made question is served only if the database gate (public.servable) allows it,
+ * which it never does for an ungraded one.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
@@ -9,9 +11,23 @@ import type { Pending } from "./persist";
 import { batchManifestSha, evidenceFor, rowsFor, sealOf } from "./store";
 
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({}) }));
-const state = vi.hoisted(() => ({ hidden: false, writes: 0 }));
-vi.mock("./switch", () => ({ generatedHidden: async () => state.hidden }));
+const state = vi.hoisted(() => ({ onDemand: true, servable: true, writes: 0, gated: 0 }));
+// the gate read: one row back when the database says the new question is servable
+vi.mock("@/lib/supabase/server", () => ({
+  createAdminClient: () => ({
+    from: () => {
+      const c: Record<string, unknown> = {};
+      c.select = () => c;
+      c.eq = (col: string, v: unknown) => {
+        if (col === "servable" && v === true) state.gated++;
+        return c;
+      };
+      c.maybeSingle = async () => ({ data: state.servable ? { id: "x" } : null, error: null });
+      return c;
+    },
+  }),
+}));
+vi.mock("./switch", () => ({ onDemandOn: async () => state.onDemand }));
 vi.mock("./persist", () => ({
   withIds: (q: Pending["q"]) => ({
     q,
@@ -41,8 +57,10 @@ vi.mock("./persist", () => ({
 const { buildFresh, nextGeneratedQuestion, SERVE_BATCH } = await import("./serve");
 
 beforeEach(() => {
-  state.hidden = false;
+  state.onDemand = true;
+  state.servable = true;
   state.writes = 0;
+  state.gated = 0;
 });
 
 describe("buildFresh", () => {
@@ -70,6 +88,7 @@ describe("nextGeneratedQuestion", () => {
     const served = await nextGeneratedQuestion({ skillId: "m-graphs-of-lines", difficulty: 3 });
     expect(served).not.toBeNull();
     expect(state.writes).toBe(1);
+    expect(state.gated).toBe(1);
     expect(served!.item).toMatchObject({
       id: "00000000-0000-4000-8000-000000000001",
       section: "math",
@@ -86,10 +105,16 @@ describe("nextGeneratedQuestion", () => {
     expect(batchManifestSha(SERVE_BATCH, [])).toMatch(/^[0-9a-f]{64}$/);
   });
 
-  it("makes nothing while generated questions are hidden", async () => {
-    state.hidden = true;
+  it("makes nothing while serve-time generation is off", async () => {
+    state.onDemand = false;
     expect(await nextGeneratedQuestion({ skillId: "m-circles", difficulty: 3 })).toBeNull();
     expect(state.writes).toBe(0);
+  });
+
+  it("serves nothing the gate refuses: a question made here is ungraded", async () => {
+    state.servable = false;
+    expect(await nextGeneratedQuestion({ skillId: "m-graphs-of-lines", difficulty: 3 })).toBeNull();
+    expect(state.gated).toBe(1);
   });
 
   it("makes nothing for a core plan or a Reading and Writing skill", async () => {

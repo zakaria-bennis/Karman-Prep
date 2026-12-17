@@ -1,42 +1,100 @@
 import "server-only";
 /*
- * Paid Cohort seats a parent holds whose student has no account yet (src/lib/reserve writes the
- * table; this only reads it). The parent bought the seat and opened their own portal link, so
- * their Clerk id is on the reservation, but nothing links them to a student until the student
- * opens the claim link. The empty parent portal says so and offers that link to send.
+ * Paid Cohort seats a parent is on whose student is not connected to them (src/lib/reserve writes
+ * the table; this only reads it). Being on a seat, even as the one who paid, connects nobody
+ * (review S7, 2026-12-01): until the student says yes in their Settings the parent portal shows
+ * this parent the seat, its state and, to the payer, billing. Nothing of the student's work.
+ *   no account yet   the student's own link, to send
+ *   asked            the student has an account and has not answered yet
+ *   neither          the student said no, disconnected, or let the request run out
  */
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
 
-export interface WaitingSeat {
+export interface ParentSeat {
   studentFirstName: string | null;
-  /** The student's own link, the one the reservation's landing page offers. */
-  claimPath: string;
+  /** The student's own link, the one the reservation's landing page offers. Null once the student
+   *  has an account. */
+  claimPath: string | null;
+  /** The student has been asked to connect and has not answered. */
+  asked: boolean;
+  /** The reservation, only for the account that paid for it: what billing opens with. */
+  billingId: string | null;
 }
 
 export function claimPath(claimToken: string): string {
   return `/reserve/claim?r=${encodeURIComponent(claimToken)}`;
 }
 
+type SeatRow = {
+  id: string;
+  student_first_name: string | null;
+  claim_token: string;
+  clerk_user_id: string | null;
+  stripe_customer_id: string | null;
+  details: { buyer?: unknown } | null;
+};
+
+/** The account that paid for a seat: the one that made the reservation. */
+export const paidBy = (row: Pick<SeatRow, "details" | "stripe_customer_id">, clerkId: string) =>
+  !!row.stripe_customer_id && row.details?.buyer === clerkId;
+
 /** Soonest paid first. An unreadable table reads as no seats, so the portal still opens. */
-export async function waitingSeats(
-  parentClerkId: string,
-  supabase: UntypedAdmin = untypedAdmin()
-): Promise<WaitingSeat[]> {
+export async function parentSeats(
+  parent: { clerkId: string; userId: string },
+  /** Students already connected to this parent: their seats show on the student's own page. */
+  linkedClerkIds: string[],
+  supabase: UntypedAdmin = untypedAdmin(),
+  now = new Date()
+): Promise<ParentSeat[]> {
   const { data, error } = await supabase
     .from("seat_reservations")
-    .select("student_first_name, claim_token")
+    .select("id, student_first_name, claim_token, clerk_user_id, stripe_customer_id, details")
     .in("status", ["paid", "placed"])
-    .contains("parent_clerk_ids", [parentClerkId])
-    .is("clerk_user_id", null)
+    .contains("parent_clerk_ids", [parent.clerkId])
     .order("paid_at", { ascending: true });
   if (error) {
-    console.error("[parent] waiting seats could not be read", error.message);
+    console.error("[parent] seats could not be read", error.message);
     return [];
   }
-  return ((data ?? []) as { student_first_name: string | null; claim_token: string }[]).map(
-    (row) => ({
-      studentFirstName: row.student_first_name?.trim() || null,
-      claimPath: claimPath(row.claim_token),
-    })
+  const rows = ((data ?? []) as SeatRow[]).filter(
+    (r) => !r.clerk_user_id || !linkedClerkIds.includes(r.clerk_user_id)
   );
+  const students = rows.flatMap((r) => (r.clerk_user_id ? [r.clerk_user_id] : []));
+  const asked = students.length ? await askedStudents(parent.userId, students, supabase, now) : [];
+  return rows.map((r) => ({
+    studentFirstName: r.student_first_name?.trim() || null,
+    claimPath: r.clerk_user_id ? null : claimPath(r.claim_token),
+    asked: !!r.clerk_user_id && asked.includes(r.clerk_user_id),
+    billingId: paidBy(r, parent.clerkId) ? r.id : null,
+  }));
+}
+
+/** Of these students, the ones this parent waits on for an answer. Unreadable reads as none. */
+async function askedStudents(
+  parentUserId: string,
+  studentClerkIds: string[],
+  supabase: UntypedAdmin,
+  now: Date
+): Promise<string[]> {
+  const [users, open] = await Promise.all([
+    supabase.from("users").select("id, clerk_id").in("clerk_id", studentClerkIds),
+    supabase
+      .from("parent_invites")
+      .select("student_user_id")
+      .eq("claimed_by_user_id", parentUserId)
+      .is("accepted_at", null)
+      .is("declined_at", null)
+      .is("revoked_at", null)
+      .gt("expires_at", now.toISOString()),
+  ]);
+  if (users.error || open.error) {
+    console.error("[parent] seat requests could not be read", users.error ?? open.error);
+    return [];
+  }
+  const waiting = new Set(
+    ((open.data ?? []) as { student_user_id: string }[]).map((r) => r.student_user_id)
+  );
+  return ((users.data ?? []) as { id: string; clerk_id: string }[])
+    .filter((u) => waiting.has(u.id))
+    .map((u) => u.clerk_id);
 }

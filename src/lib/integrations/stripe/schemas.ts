@@ -29,10 +29,12 @@ export const subscriptionMetadataSchema = z.object({
   term: billingTermSchema,
 });
 
-/** Metadata Checkout puts on a one-payment session (cohort, private-10, private-20). */
+/** Metadata Checkout puts on a one-payment session (cohort, private-10, private-20). `userId` is
+ *  the student who gets it; `buyerId`, when present, the parent who paid for that student. */
 export const purchaseMetadataSchema = z.object({
   userId: z.string().min(1, "userId required"),
   planId: z.enum(ONE_TIME_PLAN_IDS),
+  buyerId: z.string().min(1).optional(),
 });
 
 /** Metadata on Stripe Charge objects. Only `userId` is read (in `charge.refunded`). */
@@ -50,6 +52,8 @@ export const createCheckoutBodySchema = z
     cohortId: z.uuid().optional(),
     /** Cohort only: $995 at once ("full", the default) or the deposit and three payments. */
     payment: z.enum(COHORT_PAYMENT_OPTIONS).optional(),
+    /** A private package bought by a parent: the connected student (users.id) it is for. */
+    forStudent: z.uuid().optional(),
   })
   .refine((body) => !hasTermChoice(body.plan) || body.term !== undefined, {
     message: "term is required for practice and pro",

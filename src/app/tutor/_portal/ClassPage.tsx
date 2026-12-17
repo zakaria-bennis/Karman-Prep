@@ -1,14 +1,14 @@
 "use client";
 
 // One class, in three views: Plan (the class's brief and "Teach today", ClassBrief.tsx), Attendance
-// (one press per student for each class held; the guarantee counts it, GUARANTEE.minClassesAttended,
+// (one press per student for each class held; the guarantee counts it, CLASSES_MAY_MISS in offer.ts,
 // so a student near the limit shows as slipping everywhere in the portal) and Students (who
 // practiced this week).
 import { useCallback, useEffect, useState } from "react";
 import type { ClassView } from "@/lib/tutor-portal/class";
 import { Pill } from "@/components/portal-kit/kit";
-import { CLASSES_TO_SPARE, SLIP_WORDS } from "@/lib/tutor-portal/rules";
-import { tick } from "@/app/dashboard/student/_portal/sound";
+import { CLASSES_MAY_MISS } from "@/lib/marketing/offer";
+import { SLIP_WORDS } from "@/lib/tutor-portal/rules";
 import { Chev, Empty, Head, Seg } from "./Bits";
 import { actionAssignClass, actionClassView, actionMarkAttendance } from "./actions";
 import { AssignSheet } from "./AssignSheet";
@@ -45,7 +45,18 @@ export default function ClassPage({ cohortId, onGo }: { cohortId: string; onGo: 
       <div className={t.page}>
         <Head title="Class" back={back} />
         <section className={t.glass}>
-          <Empty title="This class didn't open" line={error} />
+          <Empty title="This class didn't open" line={error}>
+            <button
+              type="button"
+              className={t.soft}
+              onClick={() => {
+                setError(null);
+                load();
+              }}
+            >
+              Try again
+            </button>
+          </Empty>
         </section>
       </div>
     );
@@ -67,7 +78,6 @@ export default function ClassPage({ cohortId, onGo }: { cohortId: string; onGo: 
 
   const mark = async (studentUserId: string, present: boolean) => {
     if (!chosen) return;
-    tick();
     setSaveError(null);
     // shown at once; put back if the server says no
     const before = view;
@@ -98,7 +108,10 @@ export default function ClassPage({ cohortId, onGo }: { cohortId: string; onGo: 
       {tab === "attend" && (
         <section className={t.glass} aria-labelledby="attend">
           <h2 id="attend">Attendance</h2>
-          {chosen ? (
+          {chosen && view.members.length === 0 ? (
+            // a class held with nobody in it yet: the Students tab's own words
+            <Empty title="Nobody in this class yet" line="Students appear here as they join." />
+          ) : chosen ? (
             <>
               {held.length > 1 && (
                 <Seg
@@ -156,7 +169,7 @@ export default function ClassPage({ cohortId, onGo }: { cohortId: string; onGo: 
                 </p>
               )}
               <p className={t.mute} style={{ padding: "0 4px" }}>
-                The guarantee allows {CLASSES_TO_SPARE} missed classes.
+                The guarantee allows {CLASSES_MAY_MISS} missed classes.
               </p>
             </>
           ) : (

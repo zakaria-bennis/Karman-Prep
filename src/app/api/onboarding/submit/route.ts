@@ -1,27 +1,30 @@
 // ============================================================
 // POST /api/onboarding/submit
 //
-// Receives the questionnaire payload, persists the answers, runs
-// the placement + tutor-matching algorithm, sets
-// onboarding_completed_at, and returns the resulting cohort /
-// tutor info to the client for confirmation.
+// Receives the questionnaire payload, persists the answers, matches
+// a Private student with a tutor, sets onboarding_completed_at, and
+// returns the result to the client for confirmation. A Cohort
+// student is never placed here: the founder places each one in a
+// class from admin (Classes, "To place"). This is not a failure, so
+// no alert is sent; the portal shows the waiting state ("Matching you
+// with a tutor") for a Cohort student with no class
+// (src/lib/portal/placement-pending.ts) until then.
 //
 // Required fields per tier:
 //   ALL                 hs_year, and the test: test_type (SAT or PSAT) with
 //                       sat_test_date (null = not registered yet)
 //   Private + Elite     available_days, available_times, time_zone
-// A cohort student without an SAT date is flagged for an admin to place.
 // Other fields are optional. Optional fields with a value are
 // validated for shape (range, enum) but not for presence.
 // ============================================================
 
 import { NextRequest, NextResponse } from "next/server";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { auth } from "@clerk/nextjs/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { getActiveSubscription, getUserUuidByClerkId } from "@/lib/supabase/queries/bookings";
-import { assignTutorOneToOne, placeInCohort } from "@/lib/onboarding/placement";
+import { assignTutorOneToOne } from "@/lib/onboarding/placement";
 import { onboardingPayloadSchema } from "../schemas";
+import { saveSatDate } from "@/lib/student/save-sat-date";
 
 export async function POST(req: NextRequest) {
   const { userId } = await auth();
@@ -36,12 +39,6 @@ export async function POST(req: NextRequest) {
   }
   const body = parsed.data;
   const testType = body.testType ?? "sat";
-
-  // A test date that has already passed (a day of leeway for time zones) is a mistake.
-  const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
-  if (body.satTestDate && body.satTestDate < yesterday) {
-    return NextResponse.json({ error: "Pick an upcoming test date." }, { status: 400 });
-  }
 
   const sub = await getActiveSubscription(userId);
   if (!sub) {
@@ -78,13 +75,30 @@ export async function POST(req: NextRequest) {
 
   const supa = createAdminClient();
 
-  // Persist all answers first.
-  // users.test_type is newer than the generated types (migration 20261108084000).
-  const { error: updErr } = await (supa as unknown as SupabaseClient)
+  // The questionnaire is answered once. After that the SAT date changes only on the account page:
+  // this route would otherwise save a date unchecked against an ended purchase (review, 2026-12-08).
+  // The questionnaire page sends a finished student to the portal, so only a stale tab gets here.
+  const { data: me, error: meErr } = await supa
     .from("users")
-    .update({
-      sat_test_date: body.satTestDate,
-      test_type: testType,
+    .select("onboarding_completed_at")
+    .eq("id", studentUuid)
+    .maybeSingle();
+  if (meErr) return NextResponse.json({ error: "Failed to save answers" }, { status: 500 });
+  // a questionnaire left open in another tab (founder's words, 2026-12-08)
+  if (me?.onboarding_completed_at)
+    return NextResponse.json(
+      { ok: false, error: "You've already finished setting up. Open your portal." },
+      { status: 409 }
+    );
+
+  // Persist all answers first, through the one writer of the SAT date (src/lib/student/
+  // save-sat-date.ts): the account page's check (a date after today in Central, and for the SAT one
+  // of College Board's dates), and no clearing of a date whose SAT day has begun. The words here are
+  // this form's own.
+  const saved = await saveSatDate(
+    userId,
+    { testType, testDate: body.satTestDate ?? null, source: "onboarding" },
+    {
       goal_sat_score: body.goalSatScore ?? null,
       hs_year: body.hsYear,
       recent_sat_math: body.recentSatMath ?? null,
@@ -97,42 +111,27 @@ export async function POST(req: NextRequest) {
       parent_email_collected: body.parentEmail ?? null,
       parent_phone_collected: body.parentPhone ?? null,
       heard_about_karman: body.heardAboutKarman ?? null,
-    })
-    .eq("id", studentUuid);
-  if (updErr) {
-    console.error("[onboarding/submit] user update failed:", updErr);
+    }
+  );
+  if (!saved.ok) {
+    if (saved.why === "invalid" || saved.why === "passed")
+      return NextResponse.json({ error: "Pick an upcoming test date." }, { status: 400 });
+    console.error("[onboarding/submit] user update failed:", saved.why);
     return NextResponse.json({ error: "Failed to save answers" }, { status: 500 });
   }
 
-  // Run placement / matching based on tier. Failures (throw OR
-  // no-available-tutor) flag the user for admin follow-up rather
-  // than silently leaving them un-placed. The student dashboard
-  // shows a "we're matching you with a tutor" banner; the admin
-  // gets an email so they can pair the student manually within
-  // ~24h (audit #10).
+  // A Private student is matched with a tutor here. A failure (a throw
+  // or no tutor free) flags the student for admin follow-up rather than
+  // leaving them unmatched: the dashboard shows "Matching you with a
+  // tutor" and the admin gets an email (audit #10). A Cohort student
+  // is not a failure: they wait for the founder, who sees them under
+  // Classes, "To place", and the portal shows them waiting.
   let placementSummary: Record<string, unknown> = {};
   let placementFailed = false;
   let placementFailureReason: string | null = null;
   try {
-    if (
-      (sub.tier === "group" || sub.tier === "small_group") &&
-      (testType !== "sat" || !body.satTestDate)
-    ) {
-      // Cohorts are grouped by SAT date. Without one, an admin places the student by hand.
-      placementSummary = { warning: "No SAT date yet — admin will place in a cohort" };
-      placementFailed = true;
-      placementFailureReason = `No SAT date given (test: ${testType}, tier=${sub.tier})`;
-    } else if (sub.tier === "group" || sub.tier === "small_group") {
-      const r = await placeInCohort({
-        studentUuid,
-        tier: sub.tier,
-        satTestDate: body.satTestDate as string,
-      });
-      placementSummary = {
-        cohortId: r.cohortId,
-        cohortName: r.cohortName,
-        cohortCreated: r.created,
-      };
+    if (sub.tier === "small_group") {
+      placementSummary = { waiting: true };
     } else if (sub.tier === "private" || sub.tier === "elite") {
       const r = await assignTutorOneToOne({
         studentUuid,

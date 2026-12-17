@@ -7,7 +7,7 @@ import { classMap, weakest, type Suggestion } from "@/lib/school/insights";
 import { loadClasses, type ClassView, type SchoolRead } from "@/lib/school/roster";
 import { DOMAINS72, target72 } from "@/lib/school/skills72";
 import type { AssignClass, DomainList } from "./AssignSheet";
-import { agoIn, due } from "./dates";
+import { agoIn, due, today as dayToday } from "./dates";
 import type { StudentCard } from "./Students";
 
 export async function loadMine(ctx: SchoolContext, now = new Date()): Promise<SchoolRead> {
@@ -16,7 +16,7 @@ export async function loadMine(ctx: SchoolContext, now = new Date()): Promise<Sc
 
 /** The class's next skill: its weakest, leaving out skills already on its open homework. */
 export function suggestionFor(view: ClassView, read: SchoolRead, now: Date): Suggestion | null {
-  const today = now.toISOString().slice(0, 10);
+  const today = dayToday(now);
   const open = new Set(
     view.assignments
       .filter((a) => a.kind === "skill_practice" && a.target_id && a.due_on >= today)

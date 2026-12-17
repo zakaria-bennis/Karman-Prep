@@ -37,7 +37,7 @@ export type WebhookHandler = (request: Request) => Promise<Response>;
 
 /** Wrap a Next.js webhook handler with Sentry instrumentation.
  *  `name` should be the provider slug (stripe, stripe-connect, cal,
- *  zoom, slack, fireflies-transcript, seminar-overflow). Keep
+ *  zoom, slack, fireflies-transcript). Keep
  *  stable — alert rules key off it.
  *
  *  Pre-existing 401/403 responses from signature-verification

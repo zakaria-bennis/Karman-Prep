@@ -27,7 +27,6 @@ const PORTAL: Array<[string, number]> = [
   ["/learn/diagnostic", 2],
   ["/learn/time-trial", 1],
   ["/dashboard/student?page=progress", 1],
-  ["/learn/math", 2],
 ];
 
 export const SAMPLE_STUDENTS: Array<{ id: string; name: string }> = [

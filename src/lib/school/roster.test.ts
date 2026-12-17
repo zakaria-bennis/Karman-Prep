@@ -54,6 +54,7 @@ vi.mock("./homework", async (actual) => ({
 }));
 
 const { loadClasses, schoolStudentCount, seatCounts } = await import("./roster");
+const glance = await import("@/lib/progress-glance/server");
 
 const seat = (i: number, student: string, cls = "c1") => ({
   id: `seat-${i}`,
@@ -125,5 +126,28 @@ describe("finished homework", () => {
     };
     const read = await loadClasses("s1", [cls], new Date("2026-11-20T00:00:00Z"));
     expect(read.classes[0].students[0].done.a1).toBe("1500");
+  });
+
+  it("a failed practice read fails the page, never files the class as idle", async () => {
+    tables.school_seats = [
+      {
+        ...seat(1, "u1"),
+        joined_at: "2026-11-01T00:00:00Z",
+        student: { id: "u1", clerk_id: "k1", first_name: "A", last_name: "B", email: null },
+      },
+    ];
+    tables.school_assignments = [];
+    vi.mocked(glance.loadPracticeActivity).mockRejectedValueOnce(new Error("a page failed"));
+    const cls = {
+      id: "c1",
+      name: "Period 3",
+      joinCode: "X",
+      teacherUserId: null,
+      teacherName: null,
+      createdAt: "",
+    };
+    await expect(loadClasses("s1", [cls], new Date("2026-11-20T00:00:00Z"))).rejects.toThrow(
+      "a page failed"
+    );
   });
 });

@@ -15,6 +15,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { stableHash } from "@/lib/catalog-practice/picker";
 import { db, loadPool, poolWithMeta, type PoolItem } from "./bank-pool";
+import { read } from "./forms-store";
 
 const SIZE = 5000;
 const MAX_LEVEL = 6;
@@ -108,12 +109,21 @@ async function main() {
   if (chosen.length !== SIZE) throw new Error(`refused: chose ${chosen.length}, not ${SIZE}`);
   if (!write) return;
 
-  const { data: marked, error } = await db
-    .from("quiz_questions")
-    .select("id")
-    .eq("practice_plan" as never, true as never);
-  if (error) throw new Error(`marked rows could not be read: ${error.message}`);
-  const before = ((marked ?? []) as unknown as { id: string }[]).map((r) => r.id);
+  // Every marked id, a page at a time: the API returns at most 1,000 rows a read, and a single read
+  // left all but 1,000 of the old marks in place (5,556 marked after a local run, 2026-12-07).
+  const before: string[] = [];
+  for (let from = 0; ; from += 1000) {
+    const marked = await read("marked rows", () =>
+      db
+        .from("quiz_questions")
+        .select("id")
+        .eq("practice_plan" as never, true as never)
+        .order("id")
+        .range(from, from + 999)
+    );
+    before.push(...((marked ?? []) as unknown as { id: string }[]).map((r) => r.id));
+    if (!marked || marked.length < 1000) break;
+  }
   const backupFile = path.join(OUT, `backup-practice-plan-${report.at.replace(/[:.]/g, "-")}.json`);
   writeFileSync(
     backupFile,
@@ -129,11 +139,21 @@ async function main() {
     false
   );
   await setColumn([...keep], true);
-  const { count } = await db
-    .from("quiz_questions")
-    .select("id", { count: "exact", head: true })
-    .eq("practice_plan" as never, true as never);
+  // The live database may stop a read after 8 seconds; the count is read again, up to three times.
+  let count: number | null = null;
+  for (let attempt = 1; attempt <= 3 && count === null; attempt++) {
+    const counted = await db
+      .from("quiz_questions")
+      .select("id", { count: "exact", head: true })
+      .eq("practice_plan" as never, true as never);
+    if (counted.error) console.log(`  count: ${counted.error.message} (try ${attempt} of 3)`);
+    else count = counted.count;
+  }
   console.log(`backup: ${backupFile} (${before.length} ids); marked now: ${count}`);
+  if (count !== SIZE)
+    throw new Error(
+      `the Practice plan's set holds ${count}, not ${SIZE}: restore from ${backupFile}`
+    );
 }
 
 main().catch((error) => {

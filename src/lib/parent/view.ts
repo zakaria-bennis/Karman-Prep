@@ -31,6 +31,11 @@ export interface ChildLite {
   id: string;
   firstName: string;
   name: string;
+  /** Whether Private hours are offered for this student now: "open"; "sat-date" when their SAT date
+   *  has passed (founder, 2026-12-08); "closed" on the Cohort (founder, 2026-12-02), on the SAT day
+   *  itself and the half hour before it (no offer and no line), or when unsure.
+   *  The checks checkout refuses with. */
+  hours: "open" | "sat-date" | "closed";
 }
 
 export interface SessionView {
@@ -101,6 +106,12 @@ export interface ChildView {
   chat: ChatLine[];
   thread: FamilyMessage[];
   guarantee: GuaranteeStatus | null;
+  /** The guarantee's official start (official-start.ts): in, a sent report in review, none yet, or
+   *  unknown (a read failed, so nothing is claimed). Null on a plan without the guarantee. */
+  start: "in" | "review" | "none" | "unknown" | null;
+  /** Why the start is in review (official-start.ts, reviewWhy): only "report" may say a score report
+   *  was sent. Null unless start is "review". */
+  startWhy: "report" | "placement" | "voided" | null;
   promise: PromiseStatus | null;
   billing: { status: string | null; canManage: boolean; payments: Payment[] };
   parents: { id: string; name: string; me: boolean }[];
@@ -112,8 +123,10 @@ export interface ParentView {
   parent: { firstName: string | null; email: string | null; isAdmin: boolean };
   children: ChildLite[];
   child: ChildView | null;
-  /** Paid Cohort seats whose student has no account yet. */
-  seats: { name: string | null; path: string }[];
+  /** Paid Cohort seats this parent is on whose student is not connected to them: the student's
+   *  link while they have no account (`path`), then whether they have been asked and not answered.
+   *  `billingId` is set only for the parent who paid. Nothing of the student's work. */
+  seats: { name: string | null; path: string | null; asked: boolean; billingId: string | null }[];
   settings: {
     dailyTime: DailyEmailChoice;
     zone: string;
@@ -123,6 +136,13 @@ export interface ParentView {
   waiting: { studentFirstName: string; expiresAt: string }[];
   /** The open child's daily report, when the Day page is asked for and the plan has one. */
   day: { report: DailyReport; today: string } | null;
+}
+
+/** A paid seat whose student has no account yet: its own link brings the seat with it. While one
+ *  waits, the plain "send a link" card stays away, because that link makes a free account with no
+ *  seat (parent walk, 2026-12-01). */
+export function seatLinkWaiting(seats: Pick<ParentView["seats"][number], "path">[]): boolean {
+  return seats.some((s) => s.path !== null);
 }
 
 // ---------------------------------------------------------------- the week, worked out
@@ -148,24 +168,16 @@ export function weekOf(student: Pick<Student, "log" | "days">): Week {
   };
 }
 
-/** "2h 10m", "45m". */
-export function duration(minutes: number): string {
-  const m = Math.round(minutes);
-  if (m < 60) return `${m}m`;
-  return m % 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m / 60}h`;
-}
-
 /** The predicted score as the student's Progress page has it: two exams make a prediction. */
 export function scoreOf(student: Pick<Student, "exams" | "now">): {
   now: number | null;
-  change: number | null;
   first: number | null;
 } {
   const exams = [...student.exams].sort((a, b) => a.day - b.day);
-  if (!exams.length) return { now: null, change: null, first: null };
-  if (exams.length < 2) return { now: null, change: null, first: exams[0].score };
+  if (!exams.length) return { now: null, first: null };
+  if (exams.length < 2) return { now: null, first: exams[0].score };
   const now = student.now || exams[exams.length - 1].score;
-  return { now, change: now - exams[0].score, first: exams[0].score };
+  return { now, first: exams[0].score };
 }
 
 export type Verdict = "on-track" | "attention" | "quiet" | "new";
@@ -185,46 +197,3 @@ export const VERDICT: Record<Verdict, string> = {
   quiet: "Quiet",
   new: "Just starting",
 };
-
-/** The week in three lines, as a person would say it. */
-export function weekStory(child: Pick<ChildView, "firstName" | "student" | "homework">): string[] {
-  const name = child.firstName;
-  const week = weekOf(child.student);
-  const lines: string[] = [];
-  lines.push(
-    week.days === 0
-      ? `${name} didn't practice in the last 7 days.`
-      : `${name} practiced ${week.days} of the last 7 days, ${duration(week.minutes)} in all.`
-  );
-  const score = scoreOf(child.student);
-  lines.push(
-    score.now !== null
-      ? score.change && score.change > 0
-        ? `Predicted score ${score.now}, up ${score.change} since the first exam.`
-        : score.change && score.change < 0
-          ? `Predicted score ${score.now}, down ${-score.change} since the first exam.`
-          : `Predicted score ${score.now}, level with the first exam.`
-      : score.first !== null
-        ? `First exam: ${score.first}. One more makes a prediction.`
-        : "No full-length exam yet. The first sets the starting score."
-  );
-  const hw = child.homework;
-  if (hw && hw.length) {
-    const due = hw.filter((w) => w.from <= 0 && w.state !== "closed");
-    const done = due.filter((w) => w.state === "done").length;
-    const late = due.filter((w) => w.state === "missing").length;
-    const next = hw.filter((w) => w.from > 0 && w.state === "todo").length;
-    lines.push(
-      due.length
-        ? `${done} of ${due.length} homework done${late ? `, ${late} late` : ""}${next ? `. ${next} more coming.` : "."}`
-        : `${next} homework ${next === 1 ? "piece" : "pieces"} coming up.`
-    );
-  } else {
-    lines.push(
-      week.questions
-        ? `${week.questions} questions answered this week.`
-        : "Nothing answered this week yet."
-    );
-  }
-  return lines;
-}

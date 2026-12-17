@@ -5,8 +5,8 @@
 //           changes color as it goes (red, orange, yellow, green; gold only when every answer is
 //           right); under it the big number, the word for how it went, one fact row for the activity
 //           (a skill set's level as Karman's tails, the Daily 10's streak, endless's best run, a time
-//           trial's pace, the challenge's multiplier, the strategy quiz's compass), and the coins,
-//           which fly up into the corner by themselves.
+//           trial's pace, the challenge's multiplier, the strategy quiz's compass), a Daily 10's skills
+//           that moved, and then the coins, which fly up into the corner by themselves.
 //   Right   each answer as glass (a time trial's as pacing bars, a long endless run as small discs),
 //           and at the bottom right the next step: one green glowing button, the others small.
 // No time or pace is shown for a skill set. With less motion asked for, nothing moves.
@@ -20,6 +20,7 @@ import hw from "../homework.module.css";
 import lib from "../library.module.css";
 import { LEVELS } from "../skills72";
 import { Icon } from "../practice";
+import { ChallengeResults, MultiplierRoll } from "./ChallengeResults";
 import { Compass } from "./Compass";
 import type { EndActions, EndView } from "./end-view";
 import { Frame, Go, Mood, Others, ringColor, toneOf, useCoins } from "./endParts";
@@ -111,7 +112,7 @@ function Fact({ view, shown }: { view: EndView; shown: number }) {
         <b>{LEVELS[shown]}</b>
       </>
     );
-  if ((view.activity === "daily" || view.activity === "challenge") && view.streak)
+  if (view.activity === "daily" && view.streak)
     return (
       <>
         <span className={o.factIcon} data-flame>
@@ -158,12 +159,18 @@ export function ActivityEnd({
   actions,
   intro,
   onGone,
+  noWorld,
+  paused,
 }: {
   view: EndView;
+  /** Keep the host's picture behind (the challenge's city) instead of the landscape. */
+  noWorld?: boolean;
   actions: EndActions;
   /** Carry the last question (the player's quiz screen) into this ending. */
   intro?: { kind: IntroKind; card: HTMLElement | null };
   onGone?: () => void;
+  /** Something sits over the ending (the challenge's Review): its keys are not the ending's. */
+  paused?: boolean;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const ringSvg = useRef<SVGSVGElement>(null);
@@ -180,7 +187,12 @@ export function ActivityEnd({
   const tone = toneOf(view.activity === "endless" ? (view.endless?.newBest ? 1 : share) : share);
   const up = view.activity === "set" && !!view.level && view.level.to > view.level.from;
   const shown = view.level ? (leveled ? view.level.to : view.level.from) : 0;
-  const { burst, coins } = useCoins({ coins: view.coins, wallet: view.wallet }, corner, 2.4, begun);
+  const { burst, coins } = useCoins(
+    { coins: view.coins, wallet: view.wallet, unpaid: view.unpaid },
+    corner,
+    2.4,
+    begun
+  );
   const next = nextFor(view, share, actions);
   const final = ringColor(share);
 
@@ -253,13 +265,20 @@ export function ActivityEnd({
   }, [home, tone]);
 
   const many = view.answers.length > 12;
+  const challenge = view.activity === "challenge";
   const longest = Math.max(
     1,
     ...view.answers.map((a) => a.seconds ?? 0),
     view.trial?.testPace ?? 0
   );
   return (
-    <Frame title={view.title} corner={corner} wallet={view.wallet} onDone={actions.done}>
+    <Frame
+      title={view.title}
+      corner={corner}
+      wallet={view.wallet}
+      onDone={actions.done}
+      noWorld={noWorld}
+    >
       {burst}
       {transition?.card && (
         <Intro
@@ -320,22 +339,38 @@ export function ActivityEnd({
             <h2 className={o.verdict} data-about>
               {verdictOf(view, share)}
             </h2>
-            {view.activity === "challenge" && view.challenge && (
-              <p className={o.sub} data-about>
-                Multiplier ×{view.challenge.before.toFixed(2)} → ×{view.challenge.after.toFixed(2)}
-              </p>
-            )}
             {view.activity === "trial" && view.trial && (
               <p className={o.sub} data-about>
-                Round {view.trial.round} at {view.trial.multiplier.toFixed(2)}× · next{" "}
+                Round {view.trial.round} at {view.trial.multiplier.toFixed(2)}×, next{" "}
                 {view.trial.next.toFixed(2)}×
               </p>
             )}
           </div>
-          <p className={o.levelRow} ref={levelRow} data-lit={leveled || undefined} data-about>
-            <Fact view={view} shown={shown} />
-          </p>
-          {view.coins > 0 && (
+          {challenge ? (
+            view.challenge && (
+              <div data-about>
+                <MultiplierRoll before={view.challenge.before} after={view.challenge.after} />
+              </div>
+            )
+          ) : (
+            <p className={o.levelRow} ref={levelRow} data-lit={leveled || undefined} data-about>
+              <Fact view={view} shown={shown} />
+            </p>
+          )}
+          {/* the skills that moved come before the coins: progress first (founder, 2026-12-02, from the UX
+              audit; an order change only) */}
+          {view.activity === "daily" && !!view.moves?.length && (
+            <ul className={o.moves} aria-label="Skills that moved" data-about>
+              {view.moves.map((m) => (
+                <li key={m.skill} data-up={m.to > m.from || undefined}>
+                  <TailsMark level={m.to} size={30} />
+                  <span>{m.skill}</span>
+                  <b>{LEVELS[m.to]}</b>
+                </li>
+              ))}
+            </ul>
+          )}
+          {view.coins > 0 && !challenge && (
             <p className={o.coinRow} data-about>
               {coins}
             </p>
@@ -343,7 +378,14 @@ export function ActivityEnd({
         </section>
 
         <section className={`${lib.glass} ${hw.main} ${o.main}`} data-pane aria-label="Answers">
-          {view.activity === "trial" && view.trial ? (
+          {challenge ? (
+            <ChallengeResults
+              results={view.results ?? []}
+              onLeave={actions.done}
+              onReview={actions.review}
+              paused={paused}
+            />
+          ) : view.activity === "trial" && view.trial ? (
             <div className={o.bars} aria-label="Seconds a question">
               {view.answers.map((a, i) => (
                 <span
@@ -361,8 +403,8 @@ export function ActivityEnd({
                 aria-hidden="true"
               />
               <small className={o.barsKey}>
-                {formatClock(view.trial.usedSeconds)} of {formatClock(view.trial.limitSeconds)} ·{" "}
-                {Math.round(view.trial.accuracy * 100)}% right · line: the SAT&rsquo;s pace
+                {formatClock(view.trial.usedSeconds)} of {formatClock(view.trial.limitSeconds)},{" "}
+                {Math.round(view.trial.accuracy * 100)}% right. Line: the SAT&rsquo;s pace
               </small>
             </div>
           ) : many ? (
@@ -382,7 +424,7 @@ export function ActivityEnd({
                     <b>
                       {a.rescued ? "Put right" : a.ok ? "Correct" : "Missed"}
                       {a.skill && view.activity !== "set" && (
-                        <small> {a.review ? `Review · ${a.skill}` : a.skill}</small>
+                        <small> {a.review ? `Review, ${a.skill}` : a.skill}</small>
                       )}
                     </b>
                     <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
@@ -397,27 +439,18 @@ export function ActivityEnd({
               ))}
             </ol>
           )}
-          {view.activity === "daily" && !!view.moves?.length && (
-            <ul className={o.moves} aria-label="Skills that moved">
-              {view.moves.map((m) => (
-                <li key={m.skill} data-up={m.to > m.from || undefined}>
-                  <TailsMark level={m.to} size={30} />
-                  <span>{m.skill}</span>
-                  <b>{LEVELS[m.to]}</b>
-                </li>
-              ))}
-            </ul>
-          )}
-          <div className={o.next}>
-            <div data-next>
-              <Go onClick={next.main.onClick}>{next.main.label}</Go>
-            </div>
-            {next.others.length > 0 && (
+          {!challenge && (
+            <div className={o.next}>
               <div data-next>
-                <Others links={next.others} />
+                <Go onClick={next.main.onClick}>{next.main.label}</Go>
               </div>
-            )}
-          </div>
+              {next.others.length > 0 && (
+                <div data-next>
+                  <Others links={next.others} />
+                </div>
+              )}
+            </div>
+          )}
         </section>
       </div>
     </Frame>

@@ -10,6 +10,7 @@ import {
   type CatalogQuestionBinding,
 } from "./delivery-contract";
 import { pickPracticeQuestions, type AnsweredQuestion } from "./picker";
+import { oneOfEachVariantFamily, variantFamilyOf } from "@/lib/assembler/variant-family";
 
 const uuid = z.string().uuid();
 export const startCatalogPracticeSchema = catalogPoolInputSchema.extend({
@@ -56,6 +57,12 @@ export type CatalogPracticeDependencies = {
     maximumDifficulty: number;
   }) => Promise<QuizQuestionWithChoices[]>;
   loadEvidence: (questionIds: string[]) => Promise<Map<string, unknown>>;
+  /** The pool with each question's evidence in one read (fetchCatalogQuestionPoolWithEvidence),
+   *  limited to `onlyIds` when given. Without it the pool is read whole and its evidence after it. */
+  fetchPoolWithEvidence?: (
+    input: { skillId: string; minimumDifficulty: number; maximumDifficulty: number },
+    onlyIds?: readonly string[]
+  ) => Promise<{ questions: QuizQuestionWithChoices[]; evidence: Map<string, unknown> }>;
   loadOwnedAssignment?: (
     assignmentId: string,
     studentId: string
@@ -155,30 +162,71 @@ export function admitCatalogPool(
 }
 
 export function createCatalogPracticeService(deps: CatalogPracticeDependencies) {
+  async function admittedPool(
+    skillId: string,
+    minimumDifficulty: number,
+    maximumDifficulty: number,
+    /** Only these questions of the skill (a saved session's), when the dependency can say so. */
+    onlyIds?: readonly string[]
+  ) {
+    const input = { skillId, minimumDifficulty, maximumDifficulty };
+    let pool: QuizQuestionWithChoices[];
+    let evidence: Map<string, unknown>;
+    if (deps.fetchPoolWithEvidence) {
+      ({ questions: pool, evidence } = await deps.fetchPoolWithEvidence(input, onlyIds));
+    } else {
+      pool = await deps.fetchPool(input);
+      evidence = await deps.loadEvidence(pool.map((q) => q.id));
+    }
+    const snapshots = admitCatalogPool(skillId, pool, evidence);
+    // a generated variant's family (variant-family.ts), from the row: the snapshot does not carry it
+    const variantOf = new Map(pool.map((q) => [q.id, variantFamilyOf(q) ?? ""]));
+    return { snapshots, variantOf };
+  }
   async function admittedSnapshots(
     skillId: string,
     minimumDifficulty: number,
-    maximumDifficulty: number
+    maximumDifficulty: number,
+    onlyIds?: readonly string[]
   ) {
-    const pool = await deps.fetchPool({ skillId, minimumDifficulty, maximumDifficulty });
-    return admitCatalogPool(skillId, pool, await deps.loadEvidence(pool.map((q) => q.id)));
+    return (await admittedPool(skillId, minimumDifficulty, maximumDifficulty, onlyIds)).snapshots;
   }
 
-  async function verifyCurrent(session: CatalogSession) {
+  /** `current` is the whole skill's admitted pool (levels 1 to 7) when the caller has just read it,
+   *  so it is not read a second time. Otherwise only the session's own questions are read and
+   *  checked (speed pass, 2026-12-03: every answer and every next question read the whole skill,
+   *  some 900 KB). The same checks run on each of them; what is no longer asked is whether another
+   *  question of the skill, outside the session, now shares one's canonical id. */
+  async function verifyCurrent(session: CatalogSession, current?: CatalogDeliverySnapshot[]) {
     if (session.assignmentId) {
       const assignment = await deps.loadOwnedAssignment?.(session.assignmentId, session.studentId);
       if (
         !assignment ||
         assignment.skillId !== session.skillId ||
-        assignment.items.length !== session.snapshots.length
+        !session.snapshots.length ||
+        session.snapshots.length > assignment.items.length
       )
         throw new Error("Assignment is unavailable");
-      assignment.items.forEach((binding, index) =>
-        requireMatchingBinding(session.snapshots[index], binding)
-      );
+      // the assignment's questions in its order, less any that left the pool (a variant whose real
+      // question was held back after it was assigned): see start
+      const at = new Map(assignment.items.map((binding, index) => [binding.questionId, index]));
+      let last = -1;
+      for (const saved of session.snapshots) {
+        const index = at.get(saved.binding.questionId);
+        if (index === undefined || index <= last) throw new Error("Assignment is unavailable");
+        requireMatchingBinding(saved, assignment.items[index]);
+        last = index;
+      }
     }
-    const current = await admittedSnapshots(session.skillId, 1, 7);
-    const byId = new Map(current.map((item) => [item.binding.questionId, item]));
+    const pool =
+      current ??
+      (await admittedSnapshots(
+        session.skillId,
+        1,
+        7,
+        session.snapshots.map((saved) => saved.binding.questionId)
+      ));
+    const byId = new Map(pool.map((item) => [item.binding.questionId, item]));
     for (const saved of session.snapshots) {
       const item = byId.get(saved.binding.questionId);
       if (!item) throw new StaleSessionError("Saved question is no longer available");
@@ -210,33 +258,68 @@ export function createCatalogPracticeService(deps: CatalogPracticeDependencies) 
 
   async function start(raw: StartCatalogPracticeInput, studentId: string) {
     const input = startCatalogPracticeSchema.parse(raw);
-    const assignment = input.assignmentId
-      ? await deps.loadOwnedAssignment?.(input.assignmentId, studentId)
-      : null;
+    // The assignment, the pool and the student's earlier answers are independent reads: one wait,
+    // not three. A failed read surfaces only after the assignment is checked, so a bad assignment
+    // still reads as one.
+    const settled = <T>(promise: Promise<T>) =>
+      promise.then(
+        (value) => ({ ok: true as const, value }),
+        (error: unknown) => ({ ok: false as const, error })
+      );
+    const unwrap = <T>(result: { ok: true; value: T } | { ok: false; error: unknown }): T => {
+      if (!result.ok) throw result.error;
+      return result.value;
+    };
+    const [assignmentRead, poolRead, answeredRead] = await Promise.all([
+      settled(
+        input.assignmentId
+          ? Promise.resolve(deps.loadOwnedAssignment?.(input.assignmentId, studentId))
+          : Promise.resolve(null)
+      ),
+      settled(admittedPool(input.skillId, input.minimumDifficulty, input.maximumDifficulty)),
+      settled(
+        input.assignmentId
+          ? Promise.resolve([] as AnsweredQuestion[])
+          : deps.store.answeredQuestions(studentId, input.skillId)
+      ),
+    ]);
+    const assignment = unwrap(assignmentRead);
     if (input.assignmentId && (!assignment || assignment.skillId !== input.skillId)) {
       throw new Error("Assignment is unavailable");
     }
-    const available = await admittedSnapshots(
-      input.skillId,
-      input.minimumDifficulty,
-      input.maximumDifficulty
-    );
+    const { snapshots: available, variantOf } = unwrap(poolRead);
     const byId = new Map(available.map((item) => [item.binding.questionId, item]));
     let selected: CatalogDeliverySnapshot[];
     if (assignment) {
-      selected = assignment.items.map((binding) => {
+      // a question that has left the pool since it was assigned (a variant whose real question was
+      // held back) is skipped, and the set starts with the rest
+      selected = assignment.items.flatMap((binding) => {
         const item = byId.get(binding.questionId);
-        if (!item) throw new Error("Assigned question is unavailable");
+        if (!item) return [];
         requireMatchingBinding(item, binding);
-        return item;
+        return [item];
       });
+      // every assigned question gone: the message an unavailable assigned question always had
+      if (!selected.length && assignment.items.length)
+        throw new Error("Assigned question is unavailable");
     } else {
-      const picked = pickPracticeQuestions(
+      const answered = unwrap(answeredRead);
+      // at most one member of a variant family in the set, one the student has not answered first,
+      // as in every other mode (variant-family.ts)
+      const separated = oneOfEachVariantFamily(
         available.map((item) => ({
+          id: item.binding.questionId,
+          family: variantOf.get(item.binding.questionId) ?? "",
+          item,
+        })),
+        { answered: new Set(answered.map((a) => a.questionId)) }
+      ).map((entry) => entry.item);
+      const picked = pickPracticeQuestions(
+        separated.map((item) => ({
           questionId: item.binding.questionId,
           difficulty: item.student.difficulty_level,
         })),
-        await deps.store.answeredQuestions(studentId, input.skillId),
+        answered,
         { studentId, day: (deps.now?.() ?? new Date()).toISOString().slice(0, 10) }
       );
       selected = picked.map((id) => byId.get(id)!);
@@ -254,14 +337,18 @@ export function createCatalogPracticeService(deps: CatalogPracticeDependencies) 
         assignmentId: input.assignmentId ?? null,
         snapshots: selected,
       });
+    // The whole skill was just read (the usual start asks for levels 1 to 7): check the session
+    // against that read instead of reading the pool again.
+    const wholeSkill =
+      input.minimumDifficulty === 1 && input.maximumDifficulty === 7 ? available : undefined;
     // The database returns the student's existing open session when there is one.
     let session = await allocate();
     try {
-      await verifyCurrent(session);
+      await verifyCurrent(session, wholeSkill);
     } catch (error) {
       if (!(error instanceof StaleSessionError)) throw error;
       await closeStale(session, studentId, error.message);
-      session = await verifyCurrent(await allocate());
+      session = await verifyCurrent(await allocate(), wholeSkill);
     }
     if (
       assignment &&
@@ -352,7 +439,19 @@ export function createCatalogPracticeService(deps: CatalogPracticeDependencies) 
             skillId: snapshot.binding.catalogSkillId,
           })
         : 0;
-      return { questionId: response.questionId, ...review(snapshot, response), points };
+      // the session as it stands after this answer, so the quiz moves to the next question (or
+      // finishes) without asking again: it was checked against today's pool just above
+      const after: CatalogSession = session.responses.some(
+        (saved) => saved.questionId === response.questionId
+      )
+        ? session
+        : { ...session, responses: [...session.responses, response] };
+      return {
+        questionId: response.questionId,
+        ...review(snapshot, response),
+        points,
+        session: present(after),
+      };
     },
     async complete(sessionId: string, studentId: string) {
       const session = await deps.store.getOwned(uuid.parse(sessionId), studentId);

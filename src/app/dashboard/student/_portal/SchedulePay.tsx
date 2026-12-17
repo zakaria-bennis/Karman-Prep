@@ -12,6 +12,7 @@
 //   squares.
 // Card details are typed into Stripe's own frames and never touch this site. A sheet from the
 // bottom on a phone, a card in the middle on a wide screen; a press outside it, or Escape, closes it.
+import { useAuth } from "@clerk/nextjs";
 import gsap from "gsap";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -27,7 +28,6 @@ import {
 import { Buddy } from "./HomeworkBuddy";
 import { calm } from "./homeworkMotion";
 import { confetti, press, useCount } from "./scheduleMotion";
-import { chosen, tick } from "./sound";
 import styles from "./schedulePay.module.css";
 
 type Card = { id: string; brand: string; last4: string };
@@ -42,7 +42,20 @@ const BRAND: Record<string, string> = {
 };
 
 // ---- the payment is made ready before it is asked for ----
-let ready: Promise<Opened> | null = null;
+// It is kept for one account (its Clerk id, "-" when signed out): this module lives as long as the
+// tab, and the payment holds that account's saved card and a key to pay with it, so another account
+// signing in here never sees or uses it.
+let ready: { who: string; at: Promise<Opened> } | null = null;
+/** The amount changes, in order, kept with the payment rather than with one sheet: a sheet
+ *  reopened while the last one's change is still on its way sends its own after it, so the
+ *  server ends on the hours shown now. `sending` counts those not yet answered. */
+let changing: Promise<boolean> = Promise.resolve(true);
+const CHANGE_MS = 10_000;
+let sending = 0;
+function opening(who: string): Promise<Opened> {
+  if (ready?.who !== who) ready = { who, at: open() };
+  return ready.at;
+}
 async function open(): Promise<Opened> {
   const res = await fetch("/api/schedule/hours", {
     method: "POST",
@@ -68,10 +81,9 @@ async function open(): Promise<Opened> {
   };
 }
 /** Called when the Schedule tab opens, so paying is ready the moment hours are wanted. */
-export function warm() {
-  ready ??= open();
+export function warm(who: string) {
   // a failure is said when the sheet is opened, not here
-  ready.catch(() => {});
+  opening(who).catch(() => {});
 }
 
 function look(dark: boolean): Appearance {
@@ -92,6 +104,14 @@ function look(dark: boolean): Appearance {
   };
 }
 
+// New words (sweep review, 2026-12-09), for the founder's list
+/** The connection dropped after the payment was sent: whether it went through is not known yet. */
+const NOT_KNOWN =
+  "We couldn't confirm your payment yet. If it went through, your hours will show here in a few minutes.";
+/** A bank debit is processing: the hours come once it clears. */
+const BANK_CLEARING =
+  "Your bank payment is on its way. Your hours will show here once it clears, in 1 to 2 business days.";
+
 export default function Pay({
   onPaid,
   onClose,
@@ -100,11 +120,14 @@ export default function Pay({
   onClose: () => void;
 }) {
   const [count, setCount] = useState(1);
-  const [state, setState] = useState<"loading" | "ready" | "paying" | "done">("loading");
+  const [state, setState] = useState<"loading" | "ready" | "paying" | "told" | "done">("loading");
   const [card, setCard] = useState<Card | null>(null);
   const [oneTap, setOneTap] = useState(false);
   const [more, setMore] = useState(false);
   const [bad, setBad] = useState("");
+  /** The payment went through but adds no hours here (yet): said plainly, never as a failure, and
+   *  the sheet does not offer to pay again. */
+  const [told, setTold] = useState("");
   const [got, setGot] = useState(0);
   const cents = hoursPriceCents(count);
   const total = useCount(cents / 100, 2);
@@ -119,6 +142,16 @@ export default function Pay({
   const opened = useRef<Opened | null>(null);
   const elements = useRef<StripeElements | null>(null);
   const want = useRef(1);
+  /** The hours the payment is set to on the server: what a wallet or a card would charge. */
+  // 0 until the server confirms the amount for this opening: a payment kept from an earlier
+  // opening may still be set to other hours (picked 5, closed, reopened on 1)
+  const kept = useRef(0);
+  /** A press of Pay already on its way: a second press makes no second payment. */
+  const busy = useRef(false);
+  /** The way chosen under "More ways to pay" (Stripe's type, e.g. us_bank_account). */
+  const method = useRef("");
+  /** A wallet's own sheet is open: the hours wait until it is paid or closed. */
+  const [walletOpen, setWalletOpen] = useState(false);
   const paid = useRef(onPaid);
   const close = useRef(onClose);
   useEffect(() => {
@@ -132,8 +165,8 @@ export default function Pay({
     gsap.to(sheet.current, {
       y: 40,
       opacity: 0,
-      duration: 0.25,
-      ease: "power2.in",
+      duration: 0.2,
+      ease: "power2.out",
       onComplete: () => close.current(),
     });
   };
@@ -154,16 +187,51 @@ export default function Pay({
   }, []);
 
   // paid: it is checked with the server, the hours are added, and the sheet celebrates
-  const finish = async () => {
+  /** `known`: Stripe said it went through. Without that, only the server's word counts. */
+  const finish = async (status?: string, bank = false, known = true) => {
     const id = opened.current?.intentId ?? "";
-    const res = await fetch(`/api/schedule/hours?intent=${encodeURIComponent(id)}`);
-    const body = (await res.json().catch(() => ({}))) as { paid?: boolean; hours?: number };
-    if (!body.paid || !body.hours) {
+    const res = await fetch(`/api/schedule/hours?intent=${encodeURIComponent(id)}`).catch(
+      () => null
+    );
+    const body = (res?.ok ? await res.json().catch(() => ({})) : {}) as {
+      paid?: boolean;
+      hours?: number;
+      /** What the server says instead of "hours added": a refusal, or set the next SAT date. */
+      said?: string;
+      pending?: boolean;
+      /** Paid after the SAT day began: the payment stands, no hours are added. */
+      late?: boolean;
+    };
+    if (body.late && body.said) {
+      // this payment is used: a second "Add hours" in this tab makes a new one
+      ready = null;
+      setState("told");
+      return setTold(body.said);
+    }
+    if (body.said) {
       setState("ready");
-      return setBad("The payment did not go through. Nothing was charged.");
+      return setBad(body.said);
+    }
+    // Stripe has already said the payment went through (finish runs only then). Paid but not
+    // settled, or our own check that failed to answer: never "nothing was charged", never "hours
+    // added". The hours arrive with Stripe's webhook.
+    // Stripe gave no status and our server cannot confirm it: not known, never "did not go through"
+    if (!known && !body.pending && !body.paid) {
+      setState("ready");
+      return setBad(NOT_KNOWN);
+    }
+    if (body.pending || !res?.ok || !body.paid || !body.hours) {
+      ready = null;
+      setState("told");
+      // a bank debit sits in processing for 1 to 2 business days (founder, ACH); a card or a
+      // wallet settles in minutes
+      return setTold(
+        status === "processing" && bank
+          ? BANK_CLEARING
+          : "Your payment went through. Your hours will show here in a few minutes."
+      );
     }
     ready = null;
-    chosen();
     setGot(body.hours);
     setState("done");
     paid.current(body.hours);
@@ -195,20 +263,50 @@ export default function Pay({
     };
   }, []);
 
-  const settled = (error: { message?: string } | undefined, status: string | undefined) => {
+  const settled = (
+    error:
+      | {
+          message?: string;
+          type?: string;
+          code?: string;
+          payment_intent?: { status?: string };
+        }
+      | undefined,
+    status: string | undefined,
+    bank = false
+  ) => {
+    // pressed again after "We couldn't confirm": the payment had gone through, so it is checked
+    // with the server instead of showing Stripe's own words
+    // (only when Stripe says it went through or is settling: a payment cancelled by hand did not)
+    if (error?.code === "payment_intent_unexpected_state") {
+      const was = error.payment_intent?.status;
+      if (was === "succeeded" || was === "processing") return finish(was, bank);
+      if (!was) return finish(undefined, bank, false);
+      setState("ready");
+      return setBad("The payment did not go through.");
+    }
+    // the connection dropped after the payment was sent: it may have gone through. Pay stays open
+    // (the same payment is used again, so it cannot be charged twice) and the sheet says so.
+    if (error?.type === "api_connection_error") {
+      setState("ready");
+      return setBad(NOT_KNOWN);
+    }
     if (error || (status && status !== "succeeded" && status !== "processing")) {
       setState("ready");
       return setBad(error?.message || "The payment did not go through.");
     }
-    return finish();
+    return finish(status, bank);
   };
+  /** A confirm that threw (the network): the outcome is not known yet. */
+  const lost = () => ({ error: { type: "api_connection_error" }, paymentIntent: undefined });
 
   // Stripe's buttons and fields are placed in the sheet
+  const { isLoaded, userId } = useAuth();
   useEffect(() => {
+    if (!isLoaded) return;
     let live = true;
     const place = async () => {
-      ready ??= open();
-      const at = await ready;
+      const at = await opening(userId ?? "-");
       if (!live) return;
       opened.current = at;
       setCard(at.card);
@@ -247,16 +345,54 @@ export default function Pay({
         setState("ready");
       };
       one.on("ready", (e) => settle(Object.values(e.availablePaymentMethods ?? {}).some(Boolean)));
-      one.on("confirm", async () => {
-        setState("paying");
-        setBad("");
-        const { error, paymentIntent } = await at.stripe.confirmPayment({
-          elements: group,
-          clientSecret: at.clientSecret,
-          confirmParams: { return_url: window.location.href },
-          redirect: "if_required",
-        });
-        await settled(error, paymentIntent?.status);
+      // the wallet's sheet shows the amount set on the payment, so it opens only once the hours
+      // on screen are the hours set: a change still waiting is sent now, and waited for (Stripe
+      // gives the click one second)
+      one.on("click", (e) => {
+        setWalletOpen(true);
+        void (async () => {
+          if (timer.current) {
+            window.clearTimeout(timer.current);
+            timer.current = 0;
+            void amount(want.current);
+          } else if (kept.current !== want.current && sending === 0) {
+            // the last try failed (on opening, say) and nothing is on its way: try once more now
+            void amount(want.current);
+          }
+          const set = await Promise.race([
+            changing.catch(() => false),
+            new Promise<boolean>((done) => window.setTimeout(() => done(false), 900)),
+          ]);
+          if (set && kept.current === want.current) return e.resolve();
+          e.reject();
+          setWalletOpen(false);
+          setBad("That amount could not be set. Try again.");
+        })();
+      });
+      one.on("cancel", () => setWalletOpen(false));
+      one.on("confirm", async (e) => {
+        setWalletOpen(false);
+        // the hours changed while the wallet was open: nothing is charged
+        if (kept.current !== want.current || busy.current) {
+          e.paymentFailed({ reason: "fail" });
+          return setBad("That amount could not be set. Try again.");
+        }
+        busy.current = true;
+        try {
+          setState("paying");
+          setBad("");
+          const { error, paymentIntent } = await at.stripe
+            .confirmPayment({
+              elements: group,
+              clientSecret: at.clientSecret,
+              confirmParams: { return_url: window.location.href },
+              redirect: "if_required",
+            })
+            .catch(lost);
+          await settled(error, paymentIntent?.status);
+        } finally {
+          busy.current = false;
+        }
       });
       if (express.current) one.mount(express.current);
       // the ways most people pay come first in the list
@@ -275,10 +411,14 @@ export default function Pay({
           "us_bank_account",
         ],
       });
+      all.on("change", (e) => {
+        method.current = e.value.type;
+      });
       if (fields.current) all.mount(fields.current);
       window.setTimeout(() => settle(false), 3500);
-      // hours chosen while this was loading
-      if (want.current !== 1) void amount(want.current);
+      // the hours on screen, set on the payment every time the sheet opens (also 1: a payment
+      // kept from an earlier opening may be set to other hours)
+      void amount(want.current);
     };
     place().catch((e: unknown) => {
       ready = null;
@@ -290,49 +430,86 @@ export default function Pay({
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [isLoaded, userId]);
 
   // how many hours: the same payment is changed, so nothing reloads
   const timer = useRef(0);
-  const changing = useRef<Promise<void>>(Promise.resolve());
+  /** Sets the payment's amount; false when it could not be set (then nothing may be charged). */
   const amount = (hours: number) => {
     const run = async () => {
       const at = opened.current;
-      if (!at) return;
+      if (!at) return false;
+      // a change that never answers counts as not set after 10 s, and frees the queue
+      const stop = new AbortController();
+      const late = window.setTimeout(() => stop.abort(), CHANGE_MS);
       const res = await fetch("/api/schedule/hours", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ intentId: at.intentId, hours }),
-      });
-      if (!res.ok) return setBad("That amount could not be set. Try again.");
-      await elements.current?.fetchUpdates();
+        signal: stop.signal,
+      })
+        .catch(() => null)
+        .finally(() => window.clearTimeout(late));
+      if (!res?.ok) {
+        // the server may have applied it before the answer was lost: the amount is not known now,
+        // so the wallet or Pay must set it again first
+        kept.current = 0;
+        setBad("That amount could not be set. Try again.");
+        return false;
+      }
+      kept.current = hours;
+      // a failed refresh of Stripe's own fields must not leave the sheet stuck: the amount is set
+      await Promise.resolve()
+        .then(() => elements.current?.fetchUpdates())
+        .catch(() => undefined);
+      return true;
     };
-    changing.current = changing.current.then(run, run);
-    return changing.current;
+    const once = async () => {
+      try {
+        return await run();
+      } finally {
+        sending -= 1;
+      }
+    };
+    sending += 1;
+    changing = changing.then(once, once);
+    return changing;
   };
   const pick = (hours: number) => {
     const next = Math.min(HOURS_MAX, Math.max(1, hours));
-    tick();
     setBad("");
     setCount(next);
     want.current = next;
     window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => void amount(next), 220);
+    timer.current = window.setTimeout(() => {
+      timer.current = 0;
+      void amount(next);
+    }, 220);
   };
 
   /** Pays with the card on file, or with whatever was filled in under "More ways to pay". */
   const pay = async (how: "card" | "fields") => {
     const at = opened.current;
-    if (!at || state !== "ready") return;
+    if (!at || state !== "ready" || busy.current) return;
+    busy.current = true;
+    try {
+      await paying(at, how);
+    } finally {
+      busy.current = false;
+    }
+  };
+  const paying = async (at: Opened, how: "card" | "fields") => {
     setState("paying");
     setBad("");
     // a change of hours still on its way is waited for, so the price charged is the one shown
     window.clearTimeout(timer.current);
-    await amount(want.current);
+    timer.current = 0;
+    // the price on screen could not be set: stop, rather than charge the amount set before
+    if (!(await amount(want.current))) return setState("ready");
     if (how === "card" && card) {
-      const { error, paymentIntent } = await at.stripe.confirmCardPayment(at.clientSecret, {
-        payment_method: card.id,
-      });
+      const { error, paymentIntent } = await at.stripe
+        .confirmCardPayment(at.clientSecret, { payment_method: card.id })
+        .catch(lost);
       return settled(error, paymentIntent?.status);
     }
     const group = elements.current;
@@ -342,18 +519,24 @@ export default function Pay({
       setState("ready");
       return setBad(checked.error.message || "Check the details and try again.");
     }
-    const { error, paymentIntent } = await at.stripe.confirmPayment({
-      elements: group,
-      clientSecret: at.clientSecret,
-      confirmParams: { return_url: window.location.href },
-      redirect: "if_required",
-    });
-    return settled(error, paymentIntent?.status);
+    const { error, paymentIntent } = await at.stripe
+      .confirmPayment({
+        elements: group,
+        clientSecret: at.clientSecret,
+        confirmParams: { return_url: window.location.href },
+        redirect: "if_required",
+      })
+      .catch(lost);
+    return settled(error, paymentIntent?.status, method.current === "us_bank_account");
   };
 
   const shell = typeof document === "undefined" ? null : document.querySelector(".kp-shell");
   if (!shell) return null;
-  const hiddenWays = state === "loading" || (!!card && !more) || !oneTap;
+  // once a payment has gone through ("told"), the sheet only says so: no hours to pick, no way to pay
+  // again, and no error left from a change of hours still on its way (Stripe's own fields stay
+  // mounted, hidden)
+  const isTold = state === "told";
+  const hiddenWays = state === "loading" || isTold || (!!card && !more) || !oneTap;
   return createPortal(
     <div className={styles.pay}>
       <div className={styles.shade} ref={shade} onClick={leave} />
@@ -381,82 +564,87 @@ export default function Pay({
         ) : (
           <>
             <h2>Add hours</h2>
-            <div className={styles.quick} role="group" aria-label="How many hours">
-              {QUICK.map((n, i) => (
-                <button
-                  key={n}
-                  type="button"
-                  aria-pressed={count === n}
-                  data-n={i}
-                  onClick={(e) => {
-                    press(e.currentTarget);
-                    pick(n);
-                  }}
-                >
-                  <b>{n}</b>
-                  <small>{n === 1 ? "hour" : "hours"}</small>
-                </button>
-              ))}
-            </div>
-            <div className={styles.fine}>
-              <div className={styles.stepper}>
-                <button
-                  type="button"
-                  aria-label="One hour fewer"
-                  disabled={count <= 1}
-                  onClick={() => pick(count - 1)}
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    width="20"
-                    height="20"
-                    fill="none"
-                    stroke="currentColor"
-                    aria-hidden="true"
-                  >
-                    <path d="M6 12h12" />
-                  </svg>
-                </button>
-                <span aria-live="polite">
-                  {count} {count === 1 ? "hour" : "hours"}
-                </span>
-                <button
-                  type="button"
-                  aria-label="One hour more"
-                  disabled={count >= HOURS_MAX}
-                  onClick={() => pick(count + 1)}
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    width="20"
-                    height="20"
-                    fill="none"
-                    stroke="currentColor"
-                    aria-hidden="true"
-                  >
-                    <path d="M6 12h12M12 6v12" />
-                  </svg>
-                </button>
-              </div>
-              <p className={styles.total}>
-                {total.toLocaleString("en-US", {
-                  style: "currency",
-                  currency: "USD",
-                  minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
-                })}
-                {saving > 0 && <small>Save {dollars(saving)}</small>}
-              </p>
-            </div>
-            {better && (
-              <button type="button" className={styles.nudge} onClick={() => pick(better)}>
-                {better} hours cost the same. Get {better}
-              </button>
+            {!isTold && (
+              <>
+                <div className={styles.quick} role="group" aria-label="How many hours">
+                  {QUICK.map((n, i) => (
+                    <button
+                      key={n}
+                      type="button"
+                      aria-pressed={count === n}
+                      data-n={i}
+                      disabled={state === "paying" || walletOpen}
+                      onClick={(e) => {
+                        press(e.currentTarget);
+                        pick(n);
+                      }}
+                    >
+                      <b>{n}</b>
+                      <small>{n === 1 ? "hour" : "hours"}</small>
+                    </button>
+                  ))}
+                </div>
+                <div className={styles.fine}>
+                  <div className={styles.stepper}>
+                    <button
+                      type="button"
+                      aria-label="One hour fewer"
+                      disabled={count <= 1 || state === "paying" || walletOpen}
+                      onClick={() => pick(count - 1)}
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="20"
+                        height="20"
+                        fill="none"
+                        stroke="currentColor"
+                        aria-hidden="true"
+                      >
+                        <path d="M6 12h12" />
+                      </svg>
+                    </button>
+                    <span aria-live="polite">
+                      {count} {count === 1 ? "hour" : "hours"}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label="One hour more"
+                      disabled={count >= HOURS_MAX || state === "paying" || walletOpen}
+                      onClick={() => pick(count + 1)}
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="20"
+                        height="20"
+                        fill="none"
+                        stroke="currentColor"
+                        aria-hidden="true"
+                      >
+                        <path d="M6 12h12M12 6v12" />
+                      </svg>
+                    </button>
+                  </div>
+                  <p className={styles.total}>
+                    {total.toLocaleString("en-US", {
+                      style: "currency",
+                      currency: "USD",
+                      minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
+                    })}
+                    {saving > 0 && <small>Save {dollars(saving)}</small>}
+                  </p>
+                </div>
+                {better && (
+                  <button type="button" className={styles.nudge} onClick={() => pick(better)}>
+                    {better} hours cost the same. Get {better}
+                  </button>
+                )}
+              </>
             )}
 
             {state === "loading" && (
               <div className={styles.wait} role="status" aria-label="Loading" />
             )}
-            {card && state !== "loading" && (
+            {card && state !== "loading" && !isTold && (
               <div className={styles.onFile}>
                 <button
                   type="button"
@@ -472,12 +660,12 @@ export default function Pay({
               </div>
             )}
             <div className={styles.express} ref={express} data-off={hiddenWays ? "" : undefined} />
-            {state !== "loading" && !more && (oneTap || card) && (
+            {state !== "loading" && !isTold && !more && (oneTap || card) && (
               <button type="button" className={styles.other} onClick={() => setMore(true)}>
                 More ways to pay
               </button>
             )}
-            <div className={styles.all} hidden={!more}>
+            <div className={styles.all} hidden={!more || isTold}>
               <div ref={fields} />
               <button
                 type="button"
@@ -488,9 +676,14 @@ export default function Pay({
                 {state === "paying" ? "Paying" : `Pay ${dollars(cents)}`}
               </button>
             </div>
-            {bad && (
+            {bad && !isTold && (
               <p className={styles.bad} role="alert">
                 {bad}
+              </p>
+            )}
+            {told && (
+              <p className={styles.told} role="status">
+                {told}
               </p>
             )}
           </>

@@ -3,9 +3,9 @@
 // number of students (SeatSum); 2, what each student gets beside a turning deck of the school view
 // (TurnDeck, drawn with made-up sample data, labelled as such); 3, how it starts beside the book-a-call card
 // (SchoolCallForm, founder 2026-11-12: it replaced the school-license email). Every main button leads to
-// that card. Words: site-copy.ts sections 101 to 104, 140 and 141.
+// that card. Words: site-copy.ts sections 101 to 105, 140 and 141.
 import { Arrow, Btn } from "@/components/site/parts";
-import { PARTNER_TOTAL } from "@/data/partners/partner-regions";
+import { PARTNER_TOTAL } from "@/data/partners/partner-districts";
 import { SCHOOL_PLAN as SCHOOL } from "@/lib/marketing/offer";
 import { list, pairs, section, SITE } from "@/lib/marketing/site-copy";
 import { Moves, Ring, TickCard, triples } from "./bits";
@@ -52,7 +52,7 @@ function schoolCards() {
       ))}
     </ul>,
     <div key="jc" className="au-code">
-      <p className="au-code-big" aria-label={first[1].split("").join(" ")}>
+      <p className="au-code-big" role="img" aria-label={first[1].split("").join(" ")}>
         {[...first[1]].map((ch, i) => (
           <span key={i} data-sep={ch === "-" || undefined}>
             {ch}
@@ -115,12 +115,7 @@ const PROOF = [
   "We reply within one school day",
 ];
 
-export default function SchoolsSections({
-  partners = false,
-}: {
-  /** The partner map, off unless PARTNER_MAP=on (it waits on the founder's OK). */
-  partners?: boolean;
-}) {
+export default function SchoolsSections() {
   const open = section(101);
   const gets = section(102);
   const how = section(103);
@@ -165,7 +160,7 @@ export default function SchoolsSections({
         </div>
       </section>
 
-      {partners && <PartnerMap />}
+      <PartnerMap w={section(105)} />
 
       {/* 2. What each student gets, beside the school view */}
       <section className="sect pg-sect" id="view" aria-labelledby="view-h">

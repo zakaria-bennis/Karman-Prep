@@ -389,11 +389,37 @@ describe("tables", () => {
 });
 
 describe("table cell text", () => {
-  it("treats counts, money, percents and ranges as numbers", () => {
-    for (const v of ["12", "1,250", "3.5", "$4.99", "12.5%", "-3", "(42)", "1980-81", "10–20"])
+  it("treats counts, money, percents, degrees and ranges as numbers", () => {
+    for (const v of [
+      "12",
+      "1,250",
+      "3.5",
+      "$4.99",
+      "12.5%",
+      "-3",
+      "(42)",
+      "1980-81",
+      "10–20",
+      "25°F",
+      "-4°C",
+      "90°",
+    ])
       expect(isNumericCell(v), v).toBe(true);
-    for (const v of ["Mexico", "United States", "12 countries", "Year 2", ""])
+    for (const v of [
+      "Mexico",
+      "United States",
+      "12 countries",
+      "Year 2",
+      "",
+      "°F",
+      "25°Fahrenheit",
+    ])
       expect(isNumericCell(v), v).toBe(false);
+  });
+
+  it("lines up degrees on the number like any other number", () => {
+    expect(splitDecimal("25°F")).toEqual({ int: "25", frac: "°F" });
+    expect(splitDecimal("-4.5°C")).toEqual({ int: "−4", frac: ".5°C" });
   });
 
   it("splits plain text into unbreakable words and leaves math for the math renderer", () => {

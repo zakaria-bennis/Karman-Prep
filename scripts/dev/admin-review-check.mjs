@@ -84,7 +84,7 @@ await until(before + 1);
 const fixed = sql(
   `select verdict||' | '||coalesce(note,'') from generated_question_reviews where skill_id='${skill}' order by reviewed_at desc limit 1`
 );
-const hidden = sql(`select on_value from admin_switches where key='hide_generated'`);
+const hidden = sql(`select on_value from admin_switches where key='show_graded_generated'`);
 console.log(
   JSON.stringify(
     {
@@ -93,7 +93,7 @@ console.log(
       afterUndo,
       askedForNote,
       fixed,
-      hideSwitch: hidden,
+      gradedSwitch: hidden,
       card,
       overlaps,
       errors,

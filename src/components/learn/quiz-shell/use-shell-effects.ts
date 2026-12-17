@@ -1,8 +1,5 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
-import { initialRewards, rewardFor, rewardReducer } from "@/lib/quiz/rewards";
-import { playRewardSound } from "@/lib/quiz/reward-sound";
 
 /** How long Next waits after a miss graded in front of the student. */
 export const NEXT_HOLD_MS = 3000;
@@ -96,37 +93,4 @@ export function useNotice(ms: number) {
     return () => clearTimeout(t);
   }, [text, ms]);
   return [text, setText] as const;
-}
-
-/** Small wins: folded from the graded answers in order, so a repeated review never counts twice.
- *  A right answer graded in front of the student is heard once. */
-export function useRewards(
-  questions: StudentQuizQuestion[],
-  index: number,
-  reviews: Record<string, StudentQuizReview | undefined>,
-  instant: boolean,
-  total: number
-) {
-  const rewards = questions.slice(0, index + 1).reduce((state, item, i) => {
-    const r = reviews[item.id];
-    return r && instant
-      ? rewardReducer(state, {
-          kind: "graded",
-          key: item.id,
-          index: i,
-          correct: r.isCorrect,
-          points: r.points ?? 0,
-        })
-      : state;
-  }, initialRewards(total));
-  const q = questions[index];
-  const review = q ? reviews[q.id] : undefined;
-  const played = useRef(new Set<string>());
-  useEffect(() => {
-    if (!instant || !q || !review || played.current.has(q.id)) return;
-    played.current.add(q.id);
-    if (review.isCorrect)
-      playRewardSound(rewardFor(rewards).tier === "streak5" ? "correctStreak" : "correct");
-  }, [instant, q, review, rewards]);
-  return rewards;
 }

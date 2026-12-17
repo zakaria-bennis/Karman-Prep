@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MARCH_PROGRAM } from "@/lib/marketing/offer";
+import { closeDayOf } from "@/lib/reserve/programs";
 import {
   cohortStartOf,
   formatDueDay,
@@ -41,7 +42,7 @@ describe("placementDue", () => {
   });
 
   it("gives the January cohort Thursday, December 31, even on the last day to register", () => {
-    const { due } = placementDue(MARCH_PROGRAM.startDate, MARCH_PROGRAM.enrollmentCloses);
+    const { due } = placementDue(MARCH_PROGRAM.startDate, closeDayOf(MARCH_PROGRAM.startDate));
     expect(due).toBe("2026-12-31");
   });
 

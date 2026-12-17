@@ -13,7 +13,7 @@ import { TrialEnd } from "./TrialEnd";
 import type { ShellUser } from "./types";
 import s from "./flows.module.css";
 
-// The Daily 10 ending carries the companion engine and the box's sounds; load it only when a Daily
+// The Daily 10 ending carries the companion engine and the box; load it only when a Daily
 // 10 ends, so the diagnostic and other runs that share this file stay light.
 const DailyTenEnd = dynamic(() => import("./DailyTenEnd").then((m) => m.DailyTenEnd));
 

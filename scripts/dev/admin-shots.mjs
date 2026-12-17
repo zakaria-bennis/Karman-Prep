@@ -15,7 +15,7 @@ const ctx = await browser.newContext({
 });
 await ctx.addInitScript((m) => {
   try {
-    localStorage.setItem("karman-admin-mode", m);
+    localStorage.setItem("karman-site-theme", m);
   } catch {}
 }, mode);
 const page = await ctx.newPage();

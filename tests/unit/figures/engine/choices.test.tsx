@@ -372,10 +372,10 @@ describe("student surfaces draw figure choices", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Answer the Math challenge" }));
     const a = screen.getByRole("radio", { name: /^Choice A: A coordinate plane/ });
-    expect(screen.getByRole("button", { name: "Submit" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Submit" })).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(a);
     expect(a).toHaveAttribute("aria-checked", "true");
-    expect(screen.getByRole("button", { name: "Submit" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Submit" })).not.toHaveAttribute("aria-disabled");
   });
 
   it("a table choice_figure_spec keeps the table-choice path with its radio", () => {

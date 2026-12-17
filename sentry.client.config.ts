@@ -16,6 +16,7 @@
 // ============================================================
 
 import * as Sentry from "@sentry/nextjs";
+import { scrubBreadcrumb, scrubEvent } from "@/lib/observability/sentry-scrub";
 
 /** True if a non-regulated visitor (no banner shown) OR a regulated
  *  visitor who clicked "Allow". False for regulated visitors before
@@ -44,6 +45,9 @@ Sentry.init({
   replaysOnErrorSampleRate: hasReplayConsent() ? REPLAY_ERROR_RATE : 0,
   // Don't send PII (Clerk session IDs, etc.) without consent.
   sendDefaultPii: false,
+  // Strip URL query strings and mask emails before anything leaves the browser.
+  beforeSend: scrubEvent,
+  beforeBreadcrumb: scrubBreadcrumb,
   environment: process.env.NODE_ENV ?? "development",
   // Skip noisy dev-mode errors (HMR, fast-refresh quirks).
   enabled: process.env.NODE_ENV === "production",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PAGE, ReadFailed, readAll } from "./read-all";
+import { PAGE, ReadFailed, readAll, readAllCounted } from "./read-all";
 
 /** A table of n rows served the way Supabase does: at most PAGE rows per read. */
 function table(n: number, failAt?: number) {
@@ -37,5 +37,22 @@ describe("readAll", () => {
   it("throws when a page fails, so a failed read never reads as no rows", async () => {
     await expect(readAll(table(2000, 1000).page)).rejects.toBeInstanceOf(ReadFailed);
     await expect(readAll(table(10, 0).page)).rejects.toBeInstanceOf(ReadFailed);
+  });
+});
+
+describe("readAllCounted", () => {
+  it("counts once, then reads every page side by side, in order", async () => {
+    const t = table(2345);
+    const rows = await readAllCounted(() => Promise.resolve({ count: 2345, error: null }), t.page);
+    expect(rows).toEqual(Array.from({ length: 2345 }, (_, i) => i));
+    expect(t.calls).toHaveLength(3);
+  });
+  it("never hands back a partial list: a failed page or too many rows throws", async () => {
+    await expect(
+      readAllCounted(() => Promise.resolve({ count: 2345, error: null }), table(2345, 1000).page)
+    ).rejects.toBeInstanceOf(ReadFailed);
+    await expect(
+      readAllCounted(() => Promise.resolve({ count: 10, error: null }), table(10).page, { max: 5 })
+    ).rejects.toBeInstanceOf(ReadFailed);
   });
 });

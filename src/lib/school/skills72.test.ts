@@ -55,6 +55,20 @@ describe("the school portal on the 72 skills", () => {
     expect([0, 1, 2, 3].map((l) => squareLevel(l as 0 | 1 | 2 | 3))).toEqual([0, 2, 3, 4]);
   });
 
+  it("reads a skill's saved level first, as the student's portal does (data audit, 2026-12-04)", () => {
+    const bridged = new Map([["ma-skill-percentages--change", 4 as const]]);
+    // the set rule saved Learning for Percentages; the old answers alone would read Proficient
+    const levels = levels72(bridged, new Map([["m-percentages", 1]]));
+    const pct = levels.flatMap((d) => d.skills).find((k) => k.id === "m-percentages");
+    expect(pct?.level).toBe(1);
+    // a skill with no saved level still reads the bridge
+    expect(
+      levels72(bridged)
+        .flatMap((d) => d.skills)
+        .find((k) => k.id === "m-percentages")?.level
+    ).toBe(3);
+  });
+
   it("migrates every old id to the skill the app reads it as", () => {
     const sql = readFileSync(
       join(process.cwd(), "supabase/migrations/20261129200000_school_assignments_skills72.sql"),

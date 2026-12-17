@@ -10,9 +10,11 @@ import { safeAuth } from "@/lib/auth/dev-auth";
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
 import { getNodes, getUnlockedBy, type Subject } from "@/data/curriculum";
+import { learnSubjectSchema, quizNodeIdSchema } from "./quiz-action-schemas";
 
 /** Seed initial progress for a student who has never opened this subject */
 export async function initUserProgress(subject: Subject) {
+  subject = learnSubjectSchema.parse(subject);
   const { userId } = await safeAuth();
   if (!userId) return;
 
@@ -39,6 +41,8 @@ export async function initUserProgress(subject: Subject) {
  * whose prerequisites are now all mastered.
  */
 export async function markNodeComplete(nodeId: string, subject: Subject) {
+  nodeId = quizNodeIdSchema.parse(nodeId);
+  subject = learnSubjectSchema.parse(subject);
   const { userId } = await safeAuth();
   if (!userId) throw new Error("Not authenticated");
 
@@ -95,6 +99,8 @@ export async function markNodeComplete(nodeId: string, subject: Subject) {
 
 /** Mark a node as in-progress (called when a student opens a node lesson) */
 export async function markNodeInProgress(nodeId: string, subject: Subject) {
+  nodeId = quizNodeIdSchema.parse(nodeId);
+  subject = learnSubjectSchema.parse(subject);
   const { userId } = await safeAuth();
   if (!userId) return;
 

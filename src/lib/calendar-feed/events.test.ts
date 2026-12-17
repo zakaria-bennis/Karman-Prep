@@ -30,7 +30,7 @@ describe("studentFeedEvents", () => {
           },
           {
             id: "b2",
-            plan_tier: "group",
+            plan_tier: "small_group",
             scheduled_start: "2026-11-04T22:00:00Z",
             scheduled_end: "2026-11-04T23:30:00Z",
             zoom_join_url: null,
@@ -50,7 +50,7 @@ describe("studentFeedEvents", () => {
     );
     expect(events.map((e) => [e.uid, e.summary])).toEqual([
       ["session-b1-stu-1@karmanprep.com", "Karman 1:1 session with Sam"],
-      ["session-b2-stu-1@karmanprep.com", "Karman live class"],
+      ["session-b2-stu-1@karmanprep.com", "Karman small-group class"],
       ["session-b3-stu-1@karmanprep.com", "Karman small-group class with Ana"],
     ]);
     const first = events[0];

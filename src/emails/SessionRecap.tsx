@@ -14,7 +14,7 @@ import { Layout } from "./_shared/Layout";
 
 export interface SessionRecapProps {
   /** "individual" → 1:1, header says "{studentName} · {date}".
-   *  "group"      → small_group/seminar, header says "{cohortName} · {date}". */
+   *  "group"      → a Cohort class, header says "{cohortName} · {date}". */
   sessionType: "individual" | "group";
   /** Required for individual sessions; ignored for groups. */
   studentName?: string;

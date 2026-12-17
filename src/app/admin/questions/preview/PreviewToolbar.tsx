@@ -164,7 +164,7 @@ export function PreviewToolbar({
       {anyFilterSet && (
         <button
           onClick={onClearFilters}
-          className="text-xs text-[color:var(--mute)] hover:text-[color:var(--ink)]"
+          className="text-xs text-[color:var(--mute)] hover:text-[color:var(--ink)] active:text-[color:var(--ink)]"
         >
           Clear filters
         </button>
@@ -174,7 +174,7 @@ export function PreviewToolbar({
       <div className="flex w-full flex-wrap items-center gap-3 sm:ml-auto sm:w-auto">
         <button
           onClick={onOpenCheatSheet}
-          className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border border-[color:var(--line)] bg-[color:var(--card)] px-2 py-1 text-[11px] text-[color:var(--ink)] hover:border-[color:var(--line)] hover:text-[color:var(--ink)]"
+          className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border border-[color:var(--line)] bg-[color:var(--card)] px-2 py-1 text-[11px] text-[color:var(--ink)] hover:border-[color:var(--line)] hover:text-[color:var(--ink)] active:border-[color:var(--line)] active:text-[color:var(--ink)]"
           title="Keyboard shortcuts (?)"
           aria-label="Open keyboard shortcuts"
         >
@@ -196,7 +196,7 @@ export function PreviewToolbar({
           <button
             onClick={onPrev}
             disabled={currentIndex === 0 || totalCount === 0}
-            className="flex min-h-11 min-w-11 items-center justify-center rounded-md border border-[color:var(--line)] bg-[color:var(--raised)] p-1.5 hover:bg-[color:var(--raised)] disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex min-h-11 min-w-11 items-center justify-center rounded-md border border-[color:var(--line)] bg-[color:var(--raised)] p-1.5 hover:bg-[color:var(--raised)] active:bg-[color:var(--raised)] disabled:cursor-not-allowed disabled:opacity-40"
             aria-label="Previous question"
           >
             <ChevronLeft className="h-4 w-4 text-[color:var(--ink)]" />
@@ -204,7 +204,7 @@ export function PreviewToolbar({
           <button
             onClick={onNext}
             disabled={currentIndex >= totalCount - 1 || totalCount === 0}
-            className="flex min-h-11 min-w-11 items-center justify-center rounded-md border border-[color:var(--line)] bg-[color:var(--raised)] p-1.5 hover:bg-[color:var(--raised)] disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex min-h-11 min-w-11 items-center justify-center rounded-md border border-[color:var(--line)] bg-[color:var(--raised)] p-1.5 hover:bg-[color:var(--raised)] active:bg-[color:var(--raised)] disabled:cursor-not-allowed disabled:opacity-40"
             aria-label="Next question"
           >
             <ChevronRight className="h-4 w-4 text-[color:var(--ink)]" />

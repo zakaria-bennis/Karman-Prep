@@ -1,10 +1,14 @@
 // Every word on the Reserve a seat pages (/reserve and /reserve/welcome). Numbers come from offer.ts.
 import { GUARANTEE as G, MARCH_PROGRAM as MP, formatPrice } from "./offer";
 
+const COHORT = `The ${MP.weeks}-week SAT cohort`;
+
 export const RESERVE = {
   title: "Reserve a seat",
+  /** The cohort's name wherever no single cohort is meant (the Program page's course listing too). */
+  cohort: COHORT,
   /** Always on screen, so the total is never a surprise (docs/forms/form-rules.md, rule 16). */
-  summary: `The ${MP.weeks}-week SAT cohort. ${formatPrice(MP.price)}, or ${formatPrice(MP.depositAmount)} today.`,
+  summary: `${COHORT}. ${formatPrice(MP.price)}, or ${formatPrice(MP.depositAmount)} today.`,
   /** "Step 2 of 5" */
   stepOf: "Step {n} of {total}",
   back: "Back",
@@ -36,6 +40,14 @@ export const RESERVE = {
     },
     phone: "Mobile phone",
     phoneHeadline: "What's your mobile number?",
+  },
+  /** No cohort's registration is open (founder's words, 2026-12-08, W1). "Book a call" is the words
+   *  and the free call the site already links to (/call). */
+  closed: {
+    headline: "Registration is closed for now.",
+    line: "Every cohort has closed its registration. Book a call and we'll see what we can do.",
+    button: "Book a call",
+    href: "/call",
   },
   score: {
     headline: "Which SAT is the goal?",

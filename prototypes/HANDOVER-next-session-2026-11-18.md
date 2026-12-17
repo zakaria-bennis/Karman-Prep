@@ -53,7 +53,7 @@ notepad too close to Homework's).
 ## Settings (2026-11-18), first version, awaiting his verdict
 
 The Account page is Settings (`Settings.tsx`, `SettingsPanes.tsx`, `settingsControls.tsx`,
-`settings.module.css`). On a phone: the student, nine folders (Profile, Your SAT, Sound, Appearance,
+`settings.module.css`). On a phone: the student, eight folders (Profile, Your SAT, Appearance,
 Quiz, Notifications, Plan, Calendars, Help), Sign out; a folder opens as its own page with a back
 pill. On the desktop the profile menu's Settings opens it with the folders at the left and the open
 one beside them. His list of what goes in and what stays out is in the memory note
@@ -63,15 +63,13 @@ one beside them. His list of what goes in and what stays out is in the memory no
   follows the finger and springs onto its step, a tray with one sliding pill.
 - **Really works today:** light or dark, text size (the pages are drawn larger with CSS `zoom`; the
   menu keeps its size), Transparency (it sets `--frost-k`), Reduce motion (the site's own switch in
-  `src/lib/painting/motion.ts`), sounds and their volume, extra time (Progress's pacing goal reads
-  it), night music with its volume, piece and "start by itself" time.
-- **Night music is four placeholder pieces made in the browser** (`music.ts`: slow piano, soft
-  strings, rain, music box). He will choose the real ones. The 8 PM music banner (`MusicOffer.tsx`)
-  still keeps its own memory and does not turn this on yet.
+  `src/lib/painting/motion.ts`), extra time (Progress's pacing goal reads it).
+- **The site is silent** (founder, 2026-12-07): every sound effect, the night music, the music banner
+  and the Sound folder were removed.
 - **Kept in this browser only** (`settingsStore.ts`, key `kp-settings`), until the portal reads a real
   student: everything else. Stand-ins: the email, sign-in methods, card, receipts, hours left, and
   the four SAT dates (check them against the College Board).
-- The demo bar lost Sound, the extra-time buttons and Night: Settings has them now.
+- The demo bar lost the extra-time buttons and Night: Settings has them now.
 - Checked in a headless browser at 360, 390 and 1440, dark and light: every folder, no sideways
   scroll, no control under 40px tall, largest text on six pages.
 
@@ -91,7 +89,7 @@ These are in the live quiz engine. `src/components/quiz-flows/`:
   sub-skills, coins, next step). Pressing an answer's square finds it in the list; pressing the coins
   throws them again; Enter takes the next step.
 - `stage-motion.ts` (GSAP): the last question's glass says "Set complete" and draws back as the ending
-  comes forward; numbers count; squares land; bars fill; confetti and one sound for a level gained.
+  comes forward; numbers count; squares land; bars fill; confetti for a level gained.
 - `CoinBurst.tsx` (three.js): real discs with the coin's face fly up and into the counter, which ticks.
 - `stage.module.css`: phone (one column, button fixed under the thumb, answers folded), tablet (two
   columns, all in view), computer (three columns, every answer listed, Enter on the button).

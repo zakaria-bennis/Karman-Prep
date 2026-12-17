@@ -34,6 +34,8 @@ type ThreadEntry = {
   otherClerkId: string;
   displayName: string;
   lastMessagePreview: string | null;
+  /** Absent from an older server: then the last line is taken as the other person's. */
+  lastFromMe?: boolean;
   lastMessageAt: string;
   unreadCount: number;
 };
@@ -117,9 +119,11 @@ const shown = (m: Common, from: string, read = false): Msg => ({
 /** Fills the store from the live chat and keeps it fresh. Returns how to stop, or null when there is
  *  no live chat to show (signed out, or neither a class chat nor a tutor), in which case nothing is
  *  touched. */
-export async function connectLive(): Promise<(() => void) | null> {
+export async function connectLive(): Promise<(() => void) | null | "failed"> {
   const first = await json<Me>("/api/chat/me").catch(() => null);
-  if (!first?.ok || !first.body.selfUuid) return null;
+  // the read itself failed (the network, or the server): said as such, never "No chats yet"
+  if (!first || (!first.ok && first.status >= 500)) return "failed";
+  if (!first.ok || !first.body.selfUuid) return null;
   let me = first.body;
   if (!me.classes?.length && !me.tutor && !me.staff) return null;
   const selfUuid = first.body.selfUuid;
@@ -137,6 +141,20 @@ export async function connectLive(): Promise<(() => void) | null> {
   let begun = false;
   let openId: string | null = null;
   let typedAt = 0;
+  /** Set when the page lets go of this connection: a read already on its way when it stops writes
+   *  nothing, so it can never put one account's chats back after another has signed in. */
+  let stopped = false;
+  const own = {
+    set: (patch: Parameters<typeof store.set>[0]) => {
+      if (!stopped) store.set(patch);
+    },
+    change: (...args: Parameters<typeof store.change>) => {
+      if (!stopped) store.change(...args);
+    },
+  };
+  const know = (...args: Parameters<typeof meet>) => {
+    if (!stopped) meet(...args);
+  };
   /** When the student last wrote to the tutor after hours: the assistant is writing back. */
   let assistantSince = 0;
   /** The newest message of each private chat when it was last fetched. */
@@ -170,10 +188,11 @@ export async function connectLive(): Promise<(() => void) | null> {
 
   const refresh = async (thread: Thread) => {
     if (!thread.peerId) return;
-    const msgs = await directMessages(thread.peerId);
+    // a failed read leaves it not loaded: the next poll tries again (below)
+    const msgs = await directMessages(thread.peerId).catch(() => null);
     if (!msgs) return;
     if (msgs.some((m) => m.from === "assistant" && m.at >= assistantSince)) assistantSince = 0;
-    store.change(thread.id, (t) => ({ ...t, msgs: withLocal(msgs, t.msgs), loaded: true }));
+    own.change(thread.id, (t) => ({ ...t, msgs: withLocal(msgs, t.msgs), loaded: true }));
   };
 
   const load = async () => {
@@ -183,14 +202,14 @@ export async function connectLive(): Promise<(() => void) | null> {
       if (again?.ok && again.body.selfUuid) me = again.body;
       meAt = now;
     }
-    if (me.tutor) meet(me.tutor.clerkId, me.tutor.name, "tutor");
+    if (me.tutor) know(me.tutor.clerkId, me.tutor.name, "tutor");
     if (classes.length > 0 && now - peersAt > PEERS_MS) {
       const res = await json<{ peers?: Peer[] }>("/api/chat/cohort-members");
       if (res.ok) {
         peers = res.body.peers ?? [];
         peersAt = now;
         for (const p of peers) {
-          meet(p.clerkId, p.displayName);
+          know(p.clerkId, p.displayName);
           byName.set(p.displayName, p.clerkId);
         }
       }
@@ -214,6 +233,8 @@ export async function connectLive(): Promise<(() => void) | null> {
       const classRes = classResults[at];
       const newsId = idOf("news", channel.id);
       const classId = idOf("class", channel.id);
+      // a read that failed keeps what was shown, rather than emptying the chat until the next poll
+      const missed = !classRes?.ok;
       const rows = oldestFirst(classRes?.ok ? (classRes.body.messages ?? []) : []).filter(
         // someone else's stopped message is not shown at all
         (m) => m.is_self || m.moderation_status !== "rejected"
@@ -223,7 +244,7 @@ export async function connectLive(): Promise<(() => void) | null> {
         if (m.message_type === "announcement" && tutorId()) return tutorId()!;
         const known = byName.get(m.display_name);
         if (known) return known;
-        meet(`name:${m.display_name}`, m.display_name);
+        know(`name:${m.display_name}`, m.display_name);
         return `name:${m.display_name}`;
       };
       for (const m of rows) {
@@ -249,8 +270,8 @@ export async function connectLive(): Promise<(() => void) | null> {
           name: classes.length > 1 ? `Announcements, ${channel.name}` : "Announcements",
           canPost: staff,
           channelId: channel.id,
-          loaded: true,
-          msgs: withLocal(news, kept(newsId)?.msgs),
+          loaded: !missed || !!kept(newsId)?.loaded,
+          msgs: missed ? (kept(newsId)?.msgs ?? []) : withLocal(news, kept(newsId)?.msgs),
           unread: unread[newsId] ?? 0,
         },
         {
@@ -258,8 +279,8 @@ export async function connectLive(): Promise<(() => void) | null> {
           kind: "class",
           name: channel.name || "Class chat",
           channelId: channel.id,
-          loaded: true,
-          msgs: withLocal(talk, kept(classId)?.msgs),
+          loaded: !missed || !!kept(classId)?.loaded,
+          msgs: missed ? (kept(classId)?.msgs ?? []) : withLocal(talk, kept(classId)?.msgs),
           unread: unread[classId] ?? 0,
           typing: kept(classId)?.typing,
         }
@@ -286,7 +307,7 @@ export async function connectLive(): Promise<(() => void) | null> {
             ? [
                 {
                   id: `last-${id}`,
-                  from: peerId,
+                  from: entry.lastFromMe ? "me" : peerId,
                   at: new Date(entry.lastMessageAt).getTime(),
                   text: entry.lastMessagePreview,
                   reactions: {},
@@ -298,7 +319,7 @@ export async function connectLive(): Promise<(() => void) | null> {
     if (me.tutor) threads.push(fromEntry("tutor", "tutor", me.tutor.name, me.tutor.clerkId));
     for (const entry of entries) {
       if (entry.otherClerkId === tutorId()) continue;
-      meet(entry.otherClerkId, entry.displayName);
+      know(entry.otherClerkId, entry.displayName);
       threads.push(
         fromEntry(`dm-${entry.otherClerkId}`, "dm", entry.displayName, entry.otherClerkId)
       );
@@ -307,19 +328,22 @@ export async function connectLive(): Promise<(() => void) | null> {
     for (const t of before)
       if (t.kind === "dm" && t.peerId && !threads.some((x) => x.id === t.id)) threads.push(t);
 
-    store.set({
+    own.set({
       live: true,
       threads,
       peers: peers.map((p) => p.clerkId),
       presence: presence(),
-      paused: !!me.paused || store.get().paused,
+      // the server's answer on each read is the truth: a pause the tutor lifted ends here too
+      paused: !!me.paused,
     });
     begun = true;
 
     // private chats that are open, or have something new, are brought up to date
     await Promise.all(
       threads
-        .filter((t) => t.peerId && t.loaded)
+        // the open chat is read again until it loads, so one failed read never leaves it on
+        // "Loading" (a Private student has no other chat to go to)
+        .filter((t) => t.peerId && (t.loaded || t.id === openId))
         .filter((t) => {
           const stamp = entries.find((e) => e.otherClerkId === t.peerId)?.lastMessageAt ?? "";
           const changed = stamps.get(t.id) !== stamp;
@@ -353,7 +377,7 @@ export async function connectLive(): Promise<(() => void) | null> {
       watch: place,
     }).catch(() => null);
     const other = res?.ok ? res.body.typing?.[0] : undefined;
-    if (other) meet(other.clerkId, other.name);
+    if (other) know(other.clerkId, other.name);
     const waiting =
       thread.kind === "tutor" && assistantSince > 0 && Date.now() - assistantSince < 45_000;
     const typing = other
@@ -361,7 +385,7 @@ export async function connectLive(): Promise<(() => void) | null> {
       : waiting
         ? "assistant"
         : undefined;
-    store.change(thread.id, (t) => (t.typing === typing ? t : { ...t, typing }));
+    own.change(thread.id, (t) => (t.typing === typing ? t : { ...t, typing }));
   };
 
   const remote: Remote = {
@@ -406,9 +430,9 @@ export async function connectLive(): Promise<(() => void) | null> {
         state: "sending",
       };
       typedAt = 0;
-      store.change(thread.id, (t) => ({ ...t, msgs: [...t.msgs, mine] }));
+      own.change(thread.id, (t) => ({ ...t, msgs: [...t.msgs, mine] }));
       const mark = (patch: Partial<Msg>) =>
-        store.change(thread.id, (t) => ({
+        own.change(thread.id, (t) => ({
           ...t,
           msgs: t.msgs.map((m) => (m.id === id ? { ...m, ...patch } : m)),
         }));
@@ -457,7 +481,7 @@ export async function connectLive(): Promise<(() => void) | null> {
               : (sent.body.error ?? "Not sent.");
           mark({ state: "blocked", note: said });
           if (sent.body.warning || sent.body.paused)
-            store.set({
+            own.set({
               warning: !!sent.body.warning,
               paused: !!sent.body.paused || store.get().paused,
             });
@@ -477,6 +501,7 @@ export async function connectLive(): Promise<(() => void) | null> {
     if (!document.hidden) void beat();
   }, PRESENCE_MS);
   return () => {
+    stopped = true;
     window.clearInterval(poll);
     window.clearInterval(pulse);
     store.release(remote);

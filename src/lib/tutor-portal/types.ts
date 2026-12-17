@@ -77,6 +77,8 @@ export interface AffiliateSeats {
   status: string | null;
   /** When the plan renews or ends (ISO), if known. */
   renews: string | null;
+  /** The plan and seats could not be read: nothing here is known, so no "no plan" either. */
+  unread?: boolean;
 }
 
 export interface PayMonth {

@@ -1,16 +1,20 @@
 import "server-only";
+import type { ReviewOutcome } from "./review-words";
 /*
  * Score reports: who may upload one, keeping the PDF in the private bucket, the check, and what the
  * student and the admin each see. Server only. The rules are rules.ts; the Claude call is check.ts.
  *
  * Two ways in:
- * - the signed-in student, on the Cohort or a Private plan (the portal);
+ * - the signed-in student, on the Cohort or a Private plan, or after it while its guarantee claim is
+ *   still open (the portal; plans/claim-window.ts);
  * - the seat's own link (/reserve/welcome?r=…), so a parent can upload before the student has an
  *   account. The link is the same key the seat page already trusts.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { safeAuth } from "@/lib/auth/dev-auth";
-import { getPlan } from "@/lib/plans";
+import { getClaimPlan, getPlan } from "@/lib/plans";
+import { programSatDate } from "@/lib/plans/cohort-sat";
+import { isPurchaseAccessOpen } from "@/lib/plans/purchase-access";
 import { findReservation } from "@/lib/reserve/service";
 import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -45,15 +49,20 @@ export interface Owner {
   /** The starting score the family gave when they registered, to compare with the report. */
   declaredTotal: number | null;
   uploadedBy: string;
+  /** Admitted only by the guarantee's claim window (the plan has ended): the report after the test
+   *  may go in or be corrected; a starting report may not be sent or changed (plans/claim-window.ts). */
+  afterOnly?: boolean;
 }
 
 export type OwnerResult =
   | { ok: true; owner: Owner }
   | { ok: false; error: "signin" | "plan" | "seat" };
 
-/** Who an upload or a correction is for. With a seat link: that paid seat. Without: the signed-in
- *  student, on a taught plan. An admin previewing a student cannot upload for them. */
-export async function ownerFor(seat?: string | null): Promise<OwnerResult> {
+/** Who an upload or a correction is for. With a seat link: that paid seat, and once its program's SAT
+ *  day is over (the same noon-UTC end as access, purchase-access.ts) only the report after the test
+ *  (afterOnly). Without: the signed-in student, on a taught plan. An admin previewing a student cannot
+ *  upload for them. */
+export async function ownerFor(seat?: string | null, now: Date = new Date()): Promise<OwnerResult> {
   const { userId } = await safeAuth();
   if (seat) {
     const r = await findReservation(seat);
@@ -68,15 +77,20 @@ export async function ownerFor(seat?: string | null): Promise<OwnerResult> {
         lastName: null,
         declaredTotal: r.start_score,
         uploadedBy: userId ?? "seat",
+        // the program's SAT has come: the starting report can no longer be sent or changed from the link
+        ...(isPurchaseAccessOpen(programSatDate(r.program_id), now) ? {} : { afterOnly: true }),
       },
     };
   }
   if (!userId) return { ok: false, error: "signin" };
   const { clerkId, isImpersonating } = await resolveEffectiveClerkId(userId);
   if (isImpersonating) return { ok: false, error: "signin" };
-  const [user, plan, seats] = await Promise.all([
+  const [user, plan, claim, seats] = await Promise.all([
     db().from("users").select("role, first_name, last_name").eq("clerk_id", clerkId).maybeSingle(),
     getPlan(clerkId).catch(() => null),
+    // the report that claims the guarantee comes after the SAT, once the plan itself has ended:
+    // a taught purchase whose claim window is still open counts too (plans/claim-window.ts)
+    getClaimPlan(clerkId).catch(() => null),
     db().from("seat_reservations").select("id, start_score").eq("clerk_user_id", clerkId),
   ]);
   const row = user.data as {
@@ -86,7 +100,8 @@ export async function ownerFor(seat?: string | null): Promise<OwnerResult> {
   } | null;
   const seatRows = (seats.data ?? []) as { id: string; start_score: number | null }[];
   if (!row || row.role !== "student") return { ok: false, error: "signin" };
-  if (!plan || !TAUGHT.has(plan.planId)) return { ok: false, error: "plan" };
+  const onPlan = !!plan && TAUGHT.has(plan.planId);
+  if (!claim && !onPlan) return { ok: false, error: "plan" };
   return {
     ok: true,
     owner: {
@@ -97,6 +112,7 @@ export async function ownerFor(seat?: string | null): Promise<OwnerResult> {
       lastName: row.last_name,
       declaredTotal: seatRows.find((s) => s.start_score !== null)?.start_score ?? null,
       uploadedBy: clerkId,
+      ...(onPlan ? {} : { afterOnly: true }),
     },
   };
 }
@@ -200,22 +216,21 @@ export async function saveReport(input: {
     n !== null && n >= lo && n <= hi ? n : null;
   const date =
     read?.test_date && /^\d{4}-\d{2}-\d{2}$/.test(read.test_date) ? read.test_date : null;
+  // the check and, for a "before" report that counts, the guarantee's start, in one transaction
+  // (founder, 2026-12-08: a sent report counts right away; migration 20261208230000)
   const checked = await db()
-    .from(TABLE)
-    .update({
-      read_total: ok(read?.total ?? null, 400, 1600),
-      read_reading_writing: ok(read?.reading_writing ?? null, 200, 800),
-      read_math: ok(read?.math ?? null, 200, 800),
-      read_test_date: date,
-      read_name: read?.student_name?.slice(0, 200) ?? null,
-      verdict: verdictOf(flags),
-      flags,
-      model_note: read?.note.slice(0, 1000) ?? null,
-      model: read ? SCORE_REPORT_MODEL : null,
-      checked_at: new Date().toISOString(),
+    .rpc("save_report_check", {
+      p_id: row.id,
+      p_read_total: ok(read?.total ?? null, 400, 1600),
+      p_read_reading_writing: ok(read?.reading_writing ?? null, 200, 800),
+      p_read_math: ok(read?.math ?? null, 200, 800),
+      p_read_test_date: date,
+      p_read_name: read?.student_name?.slice(0, 200) ?? null,
+      p_verdict: verdictOf(flags),
+      p_flags: flags,
+      p_model_note: read?.note.slice(0, 1000) ?? null,
+      p_model: read ? SCORE_REPORT_MODEL : null,
     })
-    .eq("id", row.id)
-    .select(STUDENT_COLUMNS)
     .single();
   if (checked.error) console.error("[score-report] check not saved:", checked.error.message);
   return { ok: true, report: forStudent((checked.data as Row | null) ?? row) };
@@ -242,13 +257,16 @@ export async function reportsFor(owner: Owner): Promise<ReportForStudent[]> {
 }
 
 /** The student's own numbers in place of what was read. A change from what was read is for a
- *  person to look at, so the verdict becomes "needs a look". */
+ *  person to look at, so the verdict becomes "needs a look". Once the plan has ended and only the claim
+ *  window lets the student in (afterOnly), the starting report, the guarantee's baseline, is read-only:
+ *  `refused` says so. */
 export async function correctReport(
   owner: Owner,
   c: Correction
-): Promise<{ ok: true; report: ReportForStudent } | { ok: false }> {
-  const mine = (await reportsFor(owner)).some((r) => r.id === c.id);
+): Promise<{ ok: true; report: ReportForStudent } | { ok: false; refused?: true }> {
+  const mine = (await reportsFor(owner)).find((r) => r.id === c.id);
   if (!mine) return { ok: false };
+  if (owner.afterOnly && mine.kind === "before") return { ok: false, refused: true };
   const { data: before } = await db()
     .from(TABLE)
     .select("read_total, read_reading_writing, read_math, read_test_date, flags")
@@ -396,15 +414,31 @@ export async function adminReports(): Promise<ReportForAdmin[]> {
 }
 
 /** An admin's own look settles it. */
-export async function reviewReport(id: string, verdict: "real" | "fake", adminClerkId: string) {
-  const { error } = await db()
-    .from(TABLE)
-    .update({
-      review_verdict: verdict,
-      reviewed_by: adminClerkId,
-      reviewed_at: new Date().toISOString(),
-    })
-    .eq("id", id);
-  if (error) console.error("[score-report] review not saved:", error.message);
-  return { ok: !error };
+/** The admin's verdict and the start it may save, in one transaction: either both save or neither. */
+export type { ReviewOutcome };
+
+export async function reviewReport(
+  id: string,
+  verdict: "real" | "fake",
+  adminClerkId: string,
+  shownTotal: number | null
+): Promise<ReviewOutcome> {
+  const { data, error } = await db().rpc("review_report", {
+    p_id: id,
+    p_verdict: verdict,
+    p_admin: adminClerkId,
+    p_shown_total: shownTotal,
+  });
+  if (error || !data) {
+    console.error("[score-report] review not saved:", error?.message);
+    return { ok: false };
+  }
+  const r = data as {
+    ok: boolean;
+    start?: ReviewOutcome["start"];
+    why?: ReviewOutcome["why"];
+    score?: number;
+    is_start?: boolean;
+  };
+  return { ok: r.ok, start: r.start, why: r.why, score: r.score, isStart: r.is_start };
 }

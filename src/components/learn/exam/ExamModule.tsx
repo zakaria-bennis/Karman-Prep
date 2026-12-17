@@ -7,6 +7,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
+import { usePinched } from "@/components/learn/quiz-shell/use-pinched";
 import { modeFor } from "@/lib/quiz/mode";
 import {
   clearWorkspaces,
@@ -15,11 +16,24 @@ import {
   saveWorkspaces,
 } from "@/lib/quiz/workspace";
 import type { ModuleView } from "@/lib/exams/service";
+import { EXIT_NOTICE } from "./exit-notice";
 import s from "./exam.module.css";
 
 type Entry = { answer: string | null; seconds: number; changes: number; flagged: boolean };
 
 const SAVE_EVERY_MS = 15_000;
+/** A save that has not answered by then counts as failed, so the next tick can save (a request that
+ *  never settles once stopped every autosave for the module; data audit review, 2026-12-04). */
+const SAVE_GIVES_UP_MS = 8_000;
+/** The longest Exit waits for the last save before leaving. */
+const EXIT_WAITS_MS = 3_000;
+
+/** `read`, or `late` once `ms` have passed without an answer. */
+function within<T>(read: Promise<T>, ms: number, late: T): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const gaveUp = new Promise<T>((done) => (timer = setTimeout(() => done(late), ms)));
+  return Promise.race([read, gaveUp]).finally(() => clearTimeout(timer));
+}
 
 export function ExamModule({
   sittingId,
@@ -36,10 +50,38 @@ export function ExamModule({
 }) {
   const router = useRouter();
   const attemptKey = `${sittingId}:${module.key}`;
+  // The question the student is on is kept for this tab, so a reload reopens there and not on
+  // question 1 (walk, 2026-12-01). Read after the first drawing: the server draws question 1, and
+  // the browser's first drawing has to match it.
+  const place = `kp-exam-at:${attemptKey}`;
   const [index, setIndex] = useState(0);
+  const count = module.questions.length;
+  useEffect(() => {
+    try {
+      const at = Number(window.sessionStorage.getItem(place));
+      if (Number.isInteger(at) && at > 0 && at < count) setIndex(at);
+    } catch {
+      // a private window keeps nothing: a reload then opens on question 1
+    }
+  }, [place, count]);
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem(place, String(index));
+    } catch {
+      // as above
+    }
+  }, [place, index]);
   const [submitting, setSubmitting] = useState(false);
+  // pinched bigger: the veil beside the quiz screen goes solid too (exam.module.css)
+  const pinched = usePinched();
   const entries = useRef<Record<string, Entry>>({});
   const dirty = useRef(false);
+  // the save on its way, if any: one at a time, so a slow save never lands after a newer one
+  const inFlight = useRef<Promise<boolean> | null>(null);
+  const leaving = useRef(false);
+  const [unsaved, setUnsaved] = useState(false);
+  // Exit is waiting for the last save: its controls show busy (no new words)
+  const [exiting, setExiting] = useState(false);
 
   // The module's start on this device's clock: the server's deadline, corrected for clock drift.
   const startedAtMs = useMemo(() => {
@@ -47,11 +89,24 @@ export function ExamModule({
     return new Date(module.deadline).getTime() + drift - module.seconds * 1000;
   }, [module.deadline, module.seconds, serverNow]);
 
+  // the module these answers were seeded for: a new copy of the same module (the state read again
+  // after a submit that failed) must not put back the server's older answers over unsaved ones
+  const seededFor = useRef<string | null>(null);
+
   // What the server already holds (another device, a reload): seed the answers and the screen's memory.
   useMemo(() => {
+    const again = seededFor.current === attemptKey;
+    seededFor.current = attemptKey;
     const seeded: Record<string, Entry> = {};
     for (const q of module.questions) {
       const saved = module.saved[q.id];
+      const mine = entries.current[q.id];
+      // the same module again: what this device holds stays, and only a question it never touched
+      // takes the server's copy (reliability sweep, 2026-12-09)
+      if (again && mine && (mine.answer !== null || mine.changes > 0 || mine.flagged)) {
+        seeded[q.id] = mine;
+        continue;
+      }
       seeded[q.id] = {
         answer: saved?.answer ?? null,
         seconds: saved?.seconds ?? 0,
@@ -75,22 +130,74 @@ export function ExamModule({
   const list = () =>
     Object.entries(entries.current).map(([questionId, e]) => ({ questionId, ...e }));
 
-  // Save as the student works; a failed save simply waits for the next one.
+  const leave = () => router.push("/learn/tests");
+
+  /** One save of every answer; false when it failed, and the answers wait for the next one. */
+  function save(): Promise<boolean> {
+    if (inFlight.current) return inFlight.current;
+    dirty.current = false;
+    const sent = onSave(list()).then(
+      () => true,
+      () => false
+    );
+    const run = within(sent, SAVE_GIVES_UP_MS, false)
+      .then((ok) => {
+        if (!ok) dirty.current = true;
+        return ok;
+      })
+      .finally(() => {
+        inFlight.current = null;
+      });
+    inFlight.current = run;
+    return run;
+  }
+
+  // Save as the student works; a failed save waits for the next tick, and a tick is skipped while
+  // a save is still on its way. After a failed Exit, a save that goes through leaves.
   useEffect(() => {
     const timer = setInterval(() => {
-      if (!dirty.current || submitting) return;
-      dirty.current = false;
-      void onSave(list()).catch(() => {
-        dirty.current = true;
+      if (!dirty.current || submitting || inFlight.current) return;
+      void save().then((ok) => {
+        if (ok && leaving.current) leave();
       });
     }, SAVE_EVERY_MS);
     return () => clearInterval(timer);
+    // save and leave read refs only
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onSave, submitting]);
+
+  /** The last save, and one retry. */
+  async function lastSave(): Promise<boolean> {
+    if (inFlight.current) await inFlight.current;
+    return !dirty.current || (await save()) || (await save());
+  }
+
+  /** Exit: the last save, and one retry, for at most a few seconds, then leave (data audit
+   *  review, 2026-12-04: on a stalled connection Exit once did nothing). */
+  async function exit() {
+    if (exiting) return;
+    setExiting(true);
+    const ok = await within(lastSave(), EXIT_WAITS_MS, false);
+    setExiting(false);
+    if (!ok) {
+      console.error("[exam] answers not saved on Exit");
+      // the notice is new words, off until approved (exit-notice.ts); off, Exit leaves as before
+      if (EXIT_NOTICE.on) {
+        leaving.current = true;
+        setUnsaved(true);
+        return;
+      }
+    }
+    leave();
+  }
 
   async function finish() {
     if (submitting) return;
     setSubmitting(true);
     try {
+      // a save still on its way lands before the submit (it gives up after a few seconds); one that
+      // lands after the module ended is refused by the server (exams/plan.ts acceptsAnswers)
+      if (inFlight.current) await inFlight.current;
       await onSubmit(list());
       clearWorkspaces(attemptKey);
     } finally {
@@ -107,6 +214,7 @@ export function ExamModule({
         attemptKey={attemptKey}
         index={index}
         section={module.title}
+        unit="module"
         reviews={{}}
         startedAtMs={startedAtMs}
         hasCalculator={module.section === "math"}
@@ -128,13 +236,19 @@ export function ExamModule({
           }
         }}
         onFinish={() => void finish()}
-        onExit={() => {
-          if (dirty.current) void onSave(list());
-          router.push("/learn/tests");
-        }}
+        exiting={exiting}
+        onExit={() => void exit()}
       />
+      {unsaved && (
+        <div className={s.veil} data-pinched={pinched || undefined} role="alert">
+          <p>{EXIT_NOTICE.text}</p>
+          <button type="button" onClick={leave}>
+            {EXIT_NOTICE.leave}
+          </button>
+        </div>
+      )}
       {submitting && (
-        <div className={s.veil} role="status">
+        <div className={s.veil} data-pinched={pinched || undefined} role="status">
           Saving your answers…
         </div>
       )}

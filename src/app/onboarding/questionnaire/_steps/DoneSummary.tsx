@@ -7,16 +7,9 @@ export function DoneSummary({
   tier: string;
   placement: Record<string, unknown>;
 }) {
-  if (tier === "group" || tier === "small_group") {
-    const name = placement.cohortName as string | undefined;
-    const created = placement.cohortCreated as boolean | undefined;
-    return (
-      <p className="text-sm text-ivory">
-        You&apos;ve been placed in{" "}
-        <span className="font-semibold text-ivory">{name ?? "your cohort"}</span>.
-        {created ? " (Brand-new cohort created for your SAT date.)" : ""}
-      </p>
-    );
+  // a Cohort student waits for the founder to place them in a class (admin, Classes, "To place")
+  if (tier === "small_group") {
+    return <p className="text-sm text-ivory">Matching you with a tutor</p>;
   }
   if (tier === "private" || tier === "elite") {
     const matched = placement.matchedAvailability as boolean | undefined;

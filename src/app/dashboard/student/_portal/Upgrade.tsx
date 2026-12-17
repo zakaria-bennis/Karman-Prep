@@ -18,7 +18,6 @@ import {
 } from "@/lib/portal/locks";
 import { usePortalData } from "./portalData";
 import { Seg } from "./settingsControls";
-import { tick } from "./sound";
 import { closeUpgrade, useUpgrade } from "./upgradeStore";
 import styles from "./upgrade.module.css";
 import { useStill } from "@/lib/painting/useStill";
@@ -58,7 +57,6 @@ function Plan({ to, term, lead }: { to: UpgradeTo; term: Term; lead: boolean }) 
         data-lead={lead || undefined}
         aria-busy={going || undefined}
         onClick={() => {
-          tick();
           setGoing(true);
         }}
       >
@@ -146,7 +144,6 @@ export default function Upgrade() {
               aria-label="Close"
               data-first
               onClick={() => {
-                tick();
                 closeUpgrade();
               }}
             >

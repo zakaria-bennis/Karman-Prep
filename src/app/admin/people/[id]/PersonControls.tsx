@@ -8,6 +8,7 @@ import { Confirm, Toast, useAction } from "../../_portal/client";
 import ui from "../../_portal/admin.module.css";
 import {
   addNote,
+  assignTutor,
   giveRetake,
   linkFamily,
   placeInClass,
@@ -161,7 +162,8 @@ export function ClassControls({
         <>
           <select
             className={ui.select}
-            style={{ width: "auto", flex: 1, minWidth: 0 }}
+            // a long class name must not push the button out of its column
+            style={{ width: 0, flex: 1, minWidth: 0 }}
             value={pick}
             onChange={(e) => setPick(e.target.value)}
             aria-label="Class"
@@ -193,6 +195,49 @@ export function ClassControls({
           Take out
         </Confirm>
       )}
+      <Toast said={said} />
+    </div>
+  );
+}
+
+export function TutorControls({
+  userId,
+  current,
+  tutors,
+}: {
+  userId: string;
+  current: string | null;
+  tutors: Array<{ id: string; name: string; calendar: boolean }>;
+}) {
+  const { run, pending, said } = useAction();
+  const others = tutors.filter((t) => t.id !== current);
+  const [pick, setPick] = useState(others[0]?.id ?? "");
+  if (others.length === 0)
+    return current ? null : <p className={ui.note}>No tutors yet. Make someone a tutor first.</p>;
+  return (
+    <div className={ui.actions}>
+      <select
+        className={ui.select}
+        style={{ width: 0, flex: 1, minWidth: 0 }}
+        value={pick}
+        onChange={(e) => setPick(e.target.value)}
+        aria-label="Tutor"
+      >
+        {others.map((t) => (
+          <option key={t.id} value={t.id}>
+            {t.calendar ? t.name : `${t.name} (calendar not connected)`}
+          </option>
+        ))}
+      </select>
+      <button
+        type="button"
+        className={ui.btn}
+        data-kind="small"
+        disabled={pending || !pick}
+        onClick={() => run(() => assignTutor({ userId, tutorId: pick }))}
+      >
+        {current ? "Change tutor" : "Give tutor"}
+      </button>
       <Toast said={said} />
     </div>
   );

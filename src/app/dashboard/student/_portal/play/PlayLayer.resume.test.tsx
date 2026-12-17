@@ -1,0 +1,177 @@
+// @vitest-environment jsdom
+// A reload while an activity is open (Safari killing the page after a pinch, founder's recording
+// 2026-12-08): the layer reopens it straight onto its question, keeps it while it is on screen, and
+// lets it go at its ending, on Exit, or when it is left. A run finished or not this student's closes
+// the layer without a word.
+import { act, cleanup, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+const clerk = vi.hoisted(() => ({ ready: true, who: "user_a" }));
+const portal = vi.hoisted(() => ({
+  viewer: "user_a" as string | undefined,
+  rewards: { coins: 0 },
+}));
+vi.mock("../portalData", () => ({ usePortalData: () => portal }));
+const open = vi.hoisted(() => vi.fn());
+const reopen = vi.hoisted(() => vi.fn());
+vi.mock("./useClerkWho", () => ({ useClerkWho: () => clerk, waitsForClerk: () => false }));
+vi.mock("./openActivity", () => ({ openActivity: open, reopenActivity: reopen }));
+vi.mock("./readPlay", () => ({ readPlay: vi.fn(async () => ({ ok: false })) }));
+vi.mock("@/app/learn/play-actions", () => ({ actionFinishStrategy: vi.fn() }));
+vi.mock("@/app/learn/quiz-run-actions", () => ({ actionResumeRun: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
+vi.mock("gsap", () => ({
+  default: {
+    timeline: () => ({ fromTo: vi.fn(), kill: vi.fn() }),
+    fromTo: () => ({ kill: vi.fn() }),
+  },
+}));
+vi.mock("@/lib/painting/motion", () => ({ prefersStill: () => true }));
+vi.mock("@/lib/analytics/speed", () => ({ speedStart: vi.fn(), speedEnd: vi.fn() }));
+vi.mock("@/components/portal/fonts", () => ({ portalFontVars: "" }));
+vi.mock("@/components/learn/quiz-shell/QuizWorld", () => ({ QuizWorld: () => null }));
+vi.mock("./LocalPlay", () => ({ LocalPlay: () => null }));
+vi.mock("./RunPlay", () => ({
+  RunPlay: (p: { view: { id: string }; onExit(): void; onFinished(v: unknown): void }) => (
+    <div>
+      <p>{`question of ${p.view.id}`}</p>
+      <button type="button" onClick={p.onExit}>
+        exit
+      </button>
+      <button type="button" onClick={() => p.onFinished({ ...p.view, reviews: {} })}>
+        finish
+      </button>
+    </div>
+  ),
+}));
+vi.mock("./ChallengePlay", () => ({ ChallengePlay: () => null, ChallengeLook: () => null }));
+vi.mock("./ActivityEnd", () => ({ ActivityEnd: () => <p>ending</p> }));
+vi.mock("./end-from-run", () => ({ endFromRun: () => ({}) }));
+
+const { PlayLayer } = await import("./PlayLayer");
+const { recall, remember } = await import("./resume");
+
+const daily = { kind: "daily" } as const;
+const runId = "8d7f0c1e-0000-4000-8000-000000000001";
+const reopenRun = { kind: "run", runId, seed: "s" } as const;
+const view = { id: runId, completedAt: null, grading: "instant", current: 0, reviews: {} };
+const kept = () => {
+  remember("user_a", daily, reopenRun);
+  return recall("user_a")!;
+};
+
+beforeEach(() => {
+  sessionStorage.clear();
+  open.mockReset();
+  reopen.mockReset();
+});
+afterEach(cleanup);
+
+it("reopens the run by its id, straight onto its question, never starting a new one", async () => {
+  reopen.mockResolvedValue({ kind: "run", view, seed: "s", chances: 0 });
+  render(<PlayLayer request={daily} resume={kept()} onClose={() => {}} />);
+  await act(async () => {});
+  expect(screen.getByText(`question of ${runId}`)).toBeTruthy();
+  expect(open).not.toHaveBeenCalled();
+  expect(recall("user_a")?.reopen).toEqual(reopenRun);
+});
+
+it("a run that is finished, or not theirs, closes the layer without a word and is let go", async () => {
+  reopen.mockResolvedValue({ error: "", gone: true });
+  const onClose = vi.fn();
+  render(<PlayLayer request={daily} resume={kept()} onClose={onClose} />);
+  await act(async () => {});
+  expect(onClose).toHaveBeenCalledExactlyOnceWith(false);
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(recall("user_a")).toBeNull();
+});
+
+it("out of reach even asked twice: back on the portal, never an error screen, kept for the next load", async () => {
+  reopen.mockResolvedValue({ error: "", keep: true });
+  const onClose = vi.fn();
+  const taken = kept();
+  // ResumePlay takes the mark before reopening: it is not kept while the reopen runs
+  sessionStorage.removeItem("karman-play-open");
+  const shown = render(<PlayLayer request={daily} resume={taken} onClose={onClose} />);
+  await act(async () => {});
+  expect(onClose).toHaveBeenCalledExactlyOnceWith(false);
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(open).not.toHaveBeenCalled();
+  // the layer leaving does not let it go: the next load reopens the same run
+  shown.unmount();
+  expect(recall("user_a")?.reopen).toEqual(reopenRun);
+});
+
+it("a reopen that throws is treated the same: kept for the next load", async () => {
+  reopen.mockRejectedValue(new Error("boom"));
+  const onClose = vi.fn();
+  const taken = kept();
+  sessionStorage.removeItem("karman-play-open");
+  render(<PlayLayer request={daily} resume={taken} onClose={onClose} />);
+  await act(async () => {});
+  expect(onClose).toHaveBeenCalledExactlyOnceWith(false);
+  expect(recall("user_a")?.reopen).toEqual(reopenRun);
+});
+
+it("a taken mark is written again only once the reopened quiz is on screen", async () => {
+  let arrive: (v: unknown) => void = () => {};
+  reopen.mockReturnValue(new Promise((r) => (arrive = r)));
+  const taken = kept();
+  sessionStorage.removeItem("karman-play-open");
+  render(<PlayLayer request={daily} resume={taken} onClose={() => {}} />);
+  await act(async () => {});
+  expect(recall("user_a")).toBeNull();
+  await act(async () => arrive({ kind: "run", view, seed: "s", chances: 0, offset: 0 }));
+  expect(screen.getByText(`question of ${runId}`)).toBeTruthy();
+  expect(recall("user_a")?.reopen).toEqual(reopenRun);
+});
+
+it("a run finished meanwhile opens on its ending, once: it is let go there", async () => {
+  reopen.mockResolvedValue({
+    kind: "run",
+    view: { ...view, completedAt: "2026-12-08T18:30:00.000Z" },
+    seed: "s",
+    chances: 0,
+    offset: 0,
+  });
+  render(<PlayLayer request={daily} resume={kept()} onClose={() => {}} />);
+  await act(async () => {});
+  expect(screen.getByText("ending")).toBeTruthy();
+  expect(recall("user_a")).toBeNull();
+});
+
+it("an activity started here is kept while it is on screen, and let go on Exit", async () => {
+  open.mockResolvedValue({ kind: "run", view, seed: "s", chances: 0 });
+  render(<PlayLayer request={daily} onClose={() => {}} />);
+  await act(async () => {});
+  expect(recall("user_a")?.reopen).toEqual(reopenRun);
+  await act(async () => screen.getByRole("button", { name: "exit" }).click());
+  expect(recall("user_a")).toBeNull();
+});
+
+it("let go when it reaches its ending", async () => {
+  open.mockResolvedValue({ kind: "run", view, seed: "s", chances: 0 });
+  render(<PlayLayer request={daily} onClose={() => {}} />);
+  await act(async () => {});
+  await act(async () => screen.getByRole("button", { name: "finish" }).click());
+  expect(screen.getByText("ending")).toBeTruthy();
+  expect(recall("user_a")).toBeNull();
+});
+
+it("let go when the layer leaves the page (a reload never runs this)", async () => {
+  open.mockResolvedValue({ kind: "run", view, seed: "s", chances: 0 });
+  const shown = render(<PlayLayer request={daily} onClose={() => {}} />);
+  await act(async () => {});
+  expect(recall("user_a")).not.toBeNull();
+  shown.unmount();
+  expect(recall("user_a")).toBeNull();
+});
+
+it("nothing is kept without a signed-in student (the design page)", async () => {
+  portal.viewer = undefined;
+  open.mockResolvedValue({ kind: "run", view, seed: "s", chances: 0 });
+  render(<PlayLayer request={daily} onClose={() => {}} />);
+  await act(async () => {});
+  expect(sessionStorage.getItem("karman-play-open")).toBeNull();
+  portal.viewer = "user_a";
+});

@@ -7,7 +7,6 @@
 // tutor goes through them with Next. Opened from Account's Zoom tile and from a session's notes.
 import { useState } from "react";
 import type { SetupKey, SetupLine } from "@/lib/tutor-portal/zoom-setup";
-import { tick } from "@/app/dashboard/student/_portal/sound";
 import { ZoomPicture } from "./ZoomPictures";
 import t from "./tutor.module.css";
 
@@ -66,7 +65,6 @@ export function SetupGuide({
   const copy = COPY[line.key];
   const done = lines.filter((l) => l.state === "ready").length;
   const go = (n: number) => {
-    tick();
     setAt(Math.min(lines.length - 1, Math.max(0, n)));
   };
   const soon = line.key === "connected" && !ready;

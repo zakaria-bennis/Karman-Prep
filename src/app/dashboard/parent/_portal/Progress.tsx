@@ -18,13 +18,13 @@ import {
   NAMES,
   dateOf as dayDate,
   pointOf,
+  sectionsKnown,
   predict,
   short,
   type Series,
 } from "@/app/dashboard/student/_portal/progressData";
 import { outOf } from "@/components/portal-kit/format";
 import { LEVELS, LevelBand, LevelKey } from "@/components/portal-kit/levels";
-import { tick } from "@/app/dashboard/student/_portal/sound";
 import { scoreOf } from "@/lib/parent/view";
 import { Empty, Piece } from "./bits";
 import { useChild, useParent } from "./context";
@@ -43,7 +43,7 @@ function Score() {
   const [wanted, setWanted] = useState<SpanKey | null>(null);
   const [at, setAt] = useState<number | null>(null);
   const score = scoreOf(student);
-  const sat = satIn(child.testDate);
+  const sat = satIn(student.testIn);
   if (!all.length)
     return (
       <Piece title="Predicted score" className={styles.wide}>
@@ -77,30 +77,32 @@ function Score() {
           </p>
           {sat && <p className={styles.satIn}>{sat}</p>}
         </div>
-        <div className={`${lib.filter} ${styles.series}`} role="group" aria-label="Section">
-          {SERIES.map((s) => (
-            <button
-              key={s}
-              type="button"
-              aria-pressed={series === s}
-              onClick={() => {
-                setSeries(s);
-                tick();
-              }}
-            >
-              {series === s && (
-                <motion.span
-                  layoutId="kp-parent-series"
-                  className={lib.lens}
-                  transition={
-                    still ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 34 }
-                  }
-                />
-              )}
-              <span>{s === "rw" ? "Reading" : SHORT[s]}</span>
-            </button>
-          ))}
-        </div>
+        {/* an exam with only a total has no section scores: the total alone, never a made-up split */}
+        {sectionsKnown(student) && (
+          <div className={`${lib.filter} ${styles.series}`} role="group" aria-label="Section">
+            {SERIES.map((s) => (
+              <button
+                key={s}
+                type="button"
+                aria-pressed={series === s}
+                onClick={() => {
+                  setSeries(s);
+                }}
+              >
+                {series === s && (
+                  <motion.span
+                    layoutId="kp-parent-series"
+                    className={lib.lens}
+                    transition={
+                      still ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 34 }
+                    }
+                  />
+                )}
+                <span>{s === "rw" ? "Reading" : SHORT[s]}</span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       <Graph
         student={student}
@@ -196,13 +198,11 @@ function Skills() {
   );
 }
 
-/** "SAT in 6 days", or nothing when no date is set or it has passed. */
-function satIn(testDate: string | null | undefined): string | null {
-  const m = testDate?.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (!m) return null;
-  const on = new Date(+m[1], +m[2] - 1, +m[3]);
-  const days = Math.round((on.getTime() - new Date().setHours(0, 0, 0, 0)) / 86_400_000);
-  if (days < 0) return null;
+/** "SAT in 6 days", or nothing when no date is set or it has passed. The days are the student's own
+ *  count (src/lib/portal/progress.ts), made on the server from the Central day of this request, so
+ *  the parent sees what the student sees and the server and browser agree. */
+function satIn(days: number | null | undefined): string | null {
+  if (days == null || days < 0) return null;
   return days === 0 ? "SAT today" : days === 1 ? "SAT tomorrow" : `SAT in ${days} days`;
 }
 
