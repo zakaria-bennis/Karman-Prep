@@ -246,7 +246,10 @@ const openPractice = async (page, rx, dark, reduced = false) => {
 const wordLength = (page) => page.locator('[role="row"]').first().locator("span").count();
 const guessesOf = (n) =>
   readFileSync(`public/vocabulary/guesses-${n}.txt`, "utf8")
-    .split(/\s+/)
+    .split(/\r?\n/)
+    .filter((l) => !l.startsWith("#"))
+    .join(",")
+    .split(",")
     .map((w) => w.trim().toLowerCase())
     .filter((w) => /^[a-z]+$/.test(w) && w.length === n);
 /* the keyboard covered by the bar? the bottom row's lowest point against the bar's top */
@@ -323,7 +326,7 @@ if (set === "words") {
       }
     );
   // the fit on three phone sizes, light, and a reload keeps a finished game
-  for (const size of ["phone", "se", "small"])
+  for (const size of process.env.WORDS_ALL ? ["phone", "se", "small"] : ["phone"])
     await run(`wordline-fit-${size}`, { size }, async (page, shot) => {
       await calm(page);
       await openPractice(page, /^Word ?Line/i, false);
@@ -341,71 +344,75 @@ if (set === "words") {
       }
     });
   // flashcards: tap to turn, quick taps, swipe, keys on a laptop, reduced motion
-  await run("cards-phone-light", { size: "phone", film: true }, async (page, shot) => {
-    await calm(page);
-    await openPractice(page, /^Flashcards/, false);
-    await shot("1");
-    const card = page.locator("button[aria-labelledby]").first();
-    await card.click();
-    await wait(1400);
-    await shot("2");
-    for (let i = 0; i < 5; i++) {
+  if (process.env.WORDS_ALL)
+    await run("cards-phone-light", { size: "phone", film: true }, async (page, shot) => {
+      await calm(page);
+      await openPractice(page, /^Flashcards/, false);
+      await shot("1");
+      const card = page.locator("button[aria-labelledby]").first();
       await card.click();
-      await wait(90);
-    }
-    await wait(1200);
-    const box = await card.boundingBox();
-    const swipe = async (dx) => {
-      const y = box.y + box.height / 2;
-      const x = box.x + box.width / 2;
-      const cdp = await page.context().newCDPSession(page);
-      const pt = (px) => [{ x: px, y }];
-      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: pt(x) });
-      for (let k = 1; k <= 6; k++)
-        await cdp.send("Input.dispatchTouchEvent", {
-          type: "touchMove",
-          touchPoints: pt(x + (dx * k) / 6),
-        });
-      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-      await wait(1000);
-    };
-    await swipe(-140);
-    await swipe(-140);
-    await shot("3");
-    await swipe(140);
-    await page.getByRole("button", { name: "Vocabulary", exact: true }).click();
-    await wait(1200);
-    await card.click();
-    await wait(1500);
-    await shot("4");
-  });
-  await run("cards-desktop-dark", { dark: true, film: true }, async (page, shot) => {
-    await calm(page);
-    await openPractice(page, /^Flashcards/, true);
-    await page.keyboard.press("Space");
-    await wait(1200);
-    await shot("1");
-    await page.keyboard.press("ArrowRight");
-    await wait(900);
-    await page.keyboard.press("ArrowRight");
-    await wait(900);
-    await page.keyboard.press("ArrowLeft");
-    await wait(900);
-    await shot("2");
-  });
-  await run("cards-phone-reduced", { size: "phone", reduced: true }, async (page, shot) => {
-    await calm(page);
-    await openPractice(page, /^Flashcards/, false, true);
-    await page.locator("button[aria-labelledby]").first().click();
-    await wait(800);
-    await shot();
-  });
-  await run("daily", { size: "phone" }, async (page, shot) => {
-    await calm(page);
-    await go(page, "/learn/daily");
-    await wait(8000);
-    await shot();
-  });
+      await wait(1400);
+      await shot("2");
+      for (let i = 0; i < 5; i++) {
+        await card.click();
+        await wait(90);
+      }
+      await wait(1200);
+      const box = await card.boundingBox();
+      const swipe = async (dx) => {
+        const y = box.y + box.height / 2;
+        const x = box.x + box.width / 2;
+        const cdp = await page.context().newCDPSession(page);
+        const pt = (px) => [{ x: px, y }];
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: pt(x) });
+        for (let k = 1; k <= 6; k++)
+          await cdp.send("Input.dispatchTouchEvent", {
+            type: "touchMove",
+            touchPoints: pt(x + (dx * k) / 6),
+          });
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+        await wait(1000);
+      };
+      await swipe(-140);
+      await swipe(-140);
+      await shot("3");
+      await swipe(140);
+      await page.getByRole("button", { name: "Vocabulary", exact: true }).click();
+      await wait(1200);
+      await card.click();
+      await wait(1500);
+      await shot("4");
+    });
+  if (process.env.WORDS_ALL)
+    await run("cards-desktop-dark", { dark: true, film: true }, async (page, shot) => {
+      await calm(page);
+      await openPractice(page, /^Flashcards/, true);
+      await page.keyboard.press("Space");
+      await wait(1200);
+      await shot("1");
+      await page.keyboard.press("ArrowRight");
+      await wait(900);
+      await page.keyboard.press("ArrowRight");
+      await wait(900);
+      await page.keyboard.press("ArrowLeft");
+      await wait(900);
+      await shot("2");
+    });
+  if (process.env.WORDS_ALL)
+    await run("cards-phone-reduced", { size: "phone", reduced: true }, async (page, shot) => {
+      await calm(page);
+      await openPractice(page, /^Flashcards/, false, true);
+      await page.locator("button[aria-labelledby]").first().click();
+      await wait(800);
+      await shot();
+    });
+  if (process.env.WORDS_ALL)
+    await run("daily", { size: "phone" }, async (page, shot) => {
+      await calm(page);
+      await go(page, "/learn/daily");
+      await wait(8000);
+      await shot();
+    });
 }
 
 /* ---- the invite pages: links made in this runner's own fresh database ---- */
