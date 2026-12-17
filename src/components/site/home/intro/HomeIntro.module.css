@@ -3,7 +3,7 @@
    only. The classes on <html> come from boot.ts: intro-on (cover up), intro-play (pictures moving),
    intro-out (the hand-off), intro-skip (skipped). Without them, and without scripts, the cover is never
    shown. data-intro-pick on <html> chooses the concept: "a" First light, "b" Ink and wash.
-   Every picture runs on one clock, --T, the same length as INTRO_MS in boot.ts. */
+   Every picture runs on one clock, --T; the hand-off (INTRO_MS in boot.ts) comes at 84% of it. */
 .veil {
   display: none;
   --T: 3.8s;
@@ -413,6 +413,9 @@
   width: 140%;
   height: 100%;
   transform: translate(0, 106%);
+  /* a bank's top thins out: the noise is cut square, and its edge crossed the screen as a straight line */
+  -webkit-mask-image: linear-gradient(180deg, transparent 2%, #000 38%);
+  mask-image: linear-gradient(180deg, transparent 2%, #000 38%);
 }
 :global(html.intro-play) .aFog {
   animation: aFogL var(--T) var(--swing) both;

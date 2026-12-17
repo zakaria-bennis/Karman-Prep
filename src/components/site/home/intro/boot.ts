@@ -15,8 +15,9 @@
 
 /** sessionStorage: "1" once the intro has started this visit. */
 export const INTRO_SEEN = "karman:intro-seen";
-/** How long the pictures run before the hand-off. The same length as --T in HomeIntro.module.css. */
-export const INTRO_MS = 3800;
+/** How long the pictures run before the hand-off: the moment the screen is all mist. Their clock (--T,
+ *  3.8 s, in HomeIntro.module.css) runs on under the fade, so there is no wait on an empty screen. */
+export const INTRO_MS = 3200;
 /** How long the cover takes to fade at the hand-off (HomeIntro.module.css, intro-out). */
 export const INTRO_OUT_MS = 1100;
 /** How long a skipped cover takes to leave (HomeIntro.module.css, intro-skip). */
