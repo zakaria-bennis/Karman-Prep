@@ -14,22 +14,24 @@
 // A student is never compared with other students here. Time is active time only.
 // Anything that changes on a press has its place kept, so nothing below it moves. Today and the day
 // pressed are marked inside their own squares, so no square ever lies over its neighbor.
+import { daysBetween } from "@/lib/dates/calendar-days";
 import { takenExamName } from "@/lib/exams/placement";
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import lib from "./library.module.css";
 import { Icon } from "./practice";
 import styles from "./progressActivity.module.css";
-import {
-  DAY,
-  dateOf,
-  proficientOn,
-  streak,
-  todayOf,
-  type DayLog,
-  type Student,
-} from "./progressData";
+import { dateOf, proficientOn, streak, todayOf, type DayLog, type Student } from "./progressData";
 import { Spans, spanFor, type SpanKey } from "./ProgressGraph";
-import { STATS, STAT_ORDER, clock, ledger, wayOf, type Stat, type StatKey } from "./progressStats";
+import {
+  STATS,
+  STAT_ORDER,
+  clock,
+  ledger,
+  startIn,
+  wayOf,
+  type Stat,
+  type StatKey,
+} from "./progressStats";
 
 /** A number's small stock line over the span shown, with a fill that fades out under it. */
 export function Spark({
@@ -47,9 +49,11 @@ export function Spark({
   const h = 36;
   const low = Math.min(...values);
   const high = Math.max(...values);
-  const line = values
+  // one value alone is drawn level across, so a single day still shows
+  const drawn = values.length === 1 ? [values[0], values[0]] : values;
+  const line = drawn
     .map((v, i) => {
-      const x = (i / Math.max(1, values.length - 1)) * w;
+      const x = (i / Math.max(1, drawn.length - 1)) * w;
       const share = high === low ? 0.5 : (v - low) / (high - low);
       const y = 4 + (flip ? share : 1 - share) * (h - 8);
       return `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`;
@@ -103,7 +107,9 @@ export function Stats({
         {STAT_ORDER.map((key) => {
           const stat: Stat = STATS[key];
           const series = book[key];
-          const moved = series[to] - series[from];
+          // a rate (accuracy, pacing) is compared from its first answer, never from before it
+          const start = startIn(key, logs, to, from);
+          const moved = series[to] - series[start];
           const way = wayOf(moved, stat.lessIsBetter);
           return (
             <li key={key}>
@@ -126,7 +132,7 @@ export function Stats({
                 {/* a count of exams has no line worth drawing: its place is kept, empty */}
                 {key !== "exams" && (
                   <Spark
-                    values={thin(series.slice(from, to + 1))}
+                    values={thin(series.slice(start, to + 1))}
                     way={way === "flat" ? "up" : way}
                     flip={stat.lessIsBetter}
                   />
@@ -153,7 +159,6 @@ const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const monthName = (d: Date) => d.toLocaleDateString("en-US", { month: "long", year: "numeric" });
 
 export function Calendar({ student, logs }: { student: Student; logs: DayLog[] }) {
-  const first = dateOf(student, 0);
   // today, from midnight: the student's own day (the server's, for this request), not the module's
   const today = todayOf(student);
   const [month, setMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
@@ -174,9 +179,11 @@ export function Calendar({ student, logs }: { student: Student; logs: DayLog[] }
   );
 
   /** Every month the student has been here, the newest first, and on to the month of their SAT. */
+  // counted from the student's own day (student.today), not from the fresh Dates made each render
   const months = useMemo(() => {
     const out: Date[] = [];
-    const sat = satDay === null ? today : dateOf(student, satDay);
+    const first = dateOf(student, 0);
+    const sat = satDay === null ? todayOf(student) : dateOf(student, satDay);
     const at = new Date(
       Math.max(thisMonth.getTime(), new Date(sat.getFullYear(), sat.getMonth(), 1).getTime())
     );
@@ -186,7 +193,7 @@ export function Calendar({ student, logs }: { student: Student; logs: DayLog[] }
       at.setMonth(at.getMonth() - 1);
     }
     return out;
-  }, [first, satDay, student, thisMonth, today]);
+  }, [satDay, student, thisMonth]);
 
   useEffect(() => {
     if (!listing) return;
@@ -211,10 +218,7 @@ export function Calendar({ student, logs }: { student: Student; logs: DayLog[] }
   };
   /** A date in the month shown, counted as a day of the student's log (it may lie outside it). */
   const dayOf = (date: number) =>
-    student.days -
-    Math.round(
-      (today.getTime() - new Date(month.getFullYear(), month.getMonth(), date).getTime()) / DAY
-    );
+    student.days - daysBetween(new Date(month.getFullYear(), month.getMonth(), date), today);
   /** The place in the student's log of a date in the month shown, or -1 if it is outside their time. */
   const logOf = (date: number) => {
     const day = dayOf(date);

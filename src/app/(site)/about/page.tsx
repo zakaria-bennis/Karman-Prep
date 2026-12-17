@@ -14,7 +14,7 @@ export const metadata = pageMeta(
    flies the stretch after the SAT Program's, from the last of the valleys into the late afternoon. */
 export default function AboutPage() {
   return (
-    <SitePage kind="lit" route={[0.56, 0.8]} className={litFonts}>
+    <SitePage kind="lit" className={litFonts}>
       <AboutSections />
     </SitePage>
   );

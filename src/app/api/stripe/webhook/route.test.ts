@@ -517,8 +517,14 @@ it("tells the founder of a paid plan, a package or a cohort seat, by card or fro
   setEvent("checkout.session.completed", session({ mode: "subscription" }));
   await POST(request());
   setEvent("checkout.session.async_payment_succeeded", session());
+  (m.event as { created?: number }).created = 1_800_000_000;
   await POST(request());
   expect(m.billing.alertCheckoutSale.mock.calls.map((c) => c[1])).toEqual([false, true]);
+  // a bank payment is judged late by when its money landed: this event's time
+  expect(m.billing.alertCheckoutSale.mock.calls.map((c) => c[2])).toEqual([
+    undefined,
+    1_800_000_000,
+  ]);
 });
 
 it("hands a failed bank payment, an installment's invoice and a refund to their rules", async () => {
@@ -560,6 +566,12 @@ it.each(["paid", "already"])(
     expect(m.schedule).toHaveBeenCalledTimes(1);
   }
 );
+it("schedules nothing for a second payment of a seat another checkout already paid", async () => {
+  m.settle.mockResolvedValue("duplicate");
+  setEvent("checkout.session.completed", depositSeat());
+  expect((await POST(request())).status).toBe(200);
+  expect(m.schedule).not.toHaveBeenCalled();
+});
 it("schedules nothing for a reservation it cannot find, or for a seat paid in full", async () => {
   m.settle.mockResolvedValue("missing");
   setEvent("checkout.session.completed", depositSeat());

@@ -1,5 +1,9 @@
 # Handover: painted home page, 9 November 2026
 
+> **2026-12-09:** the live landscape described below (`src/lib/flight/`, `SiteFlight`, `PortalFlight`,
+> `/dev/world`) is replaced by the filmed descent (`src/components/footage/`, PR 469) and deleted. Only
+> `src/lib/flight/hold.ts` (the pinch-zoom hold) remains. Take no direction from those parts below.
+
 For the next session working on the home page. Read this, `PRODUCT.md` (Brand Commitments) and
 `.impeccable/surfaces/src-app-site-page-tsx.md` before touching anything. Load the `impeccable` skill.
 

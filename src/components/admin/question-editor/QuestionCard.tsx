@@ -71,9 +71,8 @@ export function QuestionCard({
   return (
     <article
       className={cn(
-        "overflow-hidden rounded-xl border border-l-4 border-[color:var(--line)] bg-[color-mix(in_srgb,var(--card)_60%,transparent)]"
+        "overflow-hidden rounded-xl border border-[color:var(--line)] bg-[color-mix(in_srgb,var(--card)_60%,transparent)]"
       )}
-      style={{ borderLeftColor: levelHex }}
     >
       <header className="flex items-start gap-3 p-4">
         {dragDisabled ? (
@@ -162,14 +161,14 @@ export function QuestionCard({
           {!forceExpanded && (
             <button
               onClick={() => setExpanded((v) => !v)}
-              className="rounded p-1.5 text-[color:var(--mute)] hover:bg-[color:var(--raised)]"
+              className="rounded p-1.5 text-[color:var(--mute)] hover:bg-[color:var(--raised)] active:bg-[color:var(--raised)]"
             >
               {expanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
             </button>
           )}
           <button
             onClick={onDelete}
-            className="rounded p-1.5 text-[color:var(--late)] hover:bg-[color-mix(in_srgb,var(--late)_15%,transparent)]"
+            className="rounded p-1.5 text-[color:var(--late)] hover:bg-[color-mix(in_srgb,var(--late)_15%,transparent)] active:bg-[color-mix(in_srgb,var(--late)_15%,transparent)]"
             aria-label="Delete"
           >
             <Trash2 className="h-3.5 w-3.5" />
@@ -293,9 +292,12 @@ function ImageAttachment({
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  // a failure says so with the admin portal's failure line (_portal/client.tsx useAction)
+  const [failed, setFailed] = useState(false);
 
   async function handleFile(file: File) {
     setBusy(true);
+    setFailed(false);
     try {
       const fd = new FormData();
       fd.append("image", file);
@@ -303,7 +305,7 @@ function ImageAttachment({
       onChanged(publicUrl, `question-images/${questionId}/*`);
     } catch (err) {
       console.error(err);
-      alert("Upload failed — check console.");
+      setFailed(true);
     } finally {
       setBusy(false);
       if (fileRef.current) fileRef.current.value = "";
@@ -313,9 +315,13 @@ function ImageAttachment({
   async function handleRemove() {
     if (!confirm("Remove the image from this question?")) return;
     setBusy(true);
+    setFailed(false);
     try {
       await actionRemoveQuestionImage(questionId, nodeId, imageStoragePath);
       onChanged(null, null);
+    } catch (err) {
+      console.error(err);
+      setFailed(true);
     } finally {
       setBusy(false);
     }
@@ -340,7 +346,7 @@ function ImageAttachment({
         <button
           onClick={() => fileRef.current?.click()}
           disabled={busy}
-          className="inline-flex items-center gap-1 rounded border border-[color:var(--line)] bg-[color:var(--raised)] px-2 py-1 text-[11px] font-semibold text-[color:var(--ink)] hover:bg-[color:var(--raised)] disabled:opacity-60"
+          className="inline-flex items-center gap-1 rounded border border-[color:var(--line)] bg-[color:var(--raised)] px-2 py-1 text-[11px] font-semibold text-[color:var(--ink)] hover:bg-[color:var(--raised)] active:bg-[color:var(--raised)] disabled:opacity-60"
         >
           {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Upload className="h-3 w-3" />}
           {imageUrl ? "Replace" : "Attach"}
@@ -349,12 +355,17 @@ function ImageAttachment({
           <button
             onClick={handleRemove}
             disabled={busy}
-            className="inline-flex items-center gap-1 rounded border border-[color-mix(in_srgb,var(--late)_30%,transparent)] bg-[color-mix(in_srgb,var(--late)_10%,transparent)] px-2 py-1 text-[11px] font-semibold text-[color:var(--late)] hover:bg-[color-mix(in_srgb,var(--late)_20%,transparent)] disabled:opacity-60"
+            className="inline-flex items-center gap-1 rounded border border-[color-mix(in_srgb,var(--late)_30%,transparent)] bg-[color-mix(in_srgb,var(--late)_10%,transparent)] px-2 py-1 text-[11px] font-semibold text-[color:var(--late)] hover:bg-[color-mix(in_srgb,var(--late)_20%,transparent)] active:bg-[color-mix(in_srgb,var(--late)_20%,transparent)] disabled:opacity-60"
           >
             <X className="h-3 w-3" /> Remove
           </button>
         )}
       </div>
+      {failed && (
+        <p className="wb-alert mt-2" role="alert">
+          That did not go through. Try again.
+        </p>
+      )}
     </div>
   );
 }

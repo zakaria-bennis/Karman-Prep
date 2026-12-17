@@ -14,7 +14,7 @@ const START = `${ROUTES.checkout}?plan=${TA.id}`;
    This page flies the valley and the fjord. */
 export default function ForTutorsPage() {
   return (
-    <SitePage kind="lit" route={[0.45, 0.75]} className={litFonts}>
+    <SitePage kind="lit" className={litFonts}>
       <TutorsSections start={START} />
     </SitePage>
   );

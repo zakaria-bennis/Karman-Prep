@@ -4,19 +4,22 @@ const actions = vi.hoisted(() => ({
   set: vi.fn(),
   endless: vi.fn(),
   chances: vi.fn(),
+  resume: vi.fn(),
+  challenge: vi.fn(),
 }));
 vi.mock("@/app/learn/play-actions", () => ({
   actionStartSkillSet: actions.set,
   actionStartEndless: actions.endless,
   actionStartReview: vi.fn(),
   actionStartTrial: vi.fn(),
-  actionChallengeToday: vi.fn(),
+  actionChallengeToday: actions.challenge,
 }));
+vi.mock("@/app/learn/quiz-run-actions", () => ({ actionResumeRun: actions.resume }));
 vi.mock("@/lib/portal/review-set-actions", () => ({ actionStartReviewSet: vi.fn() }));
 vi.mock("./dailyMix", () => ({ takeDailyMix: vi.fn() }));
 vi.mock("./readPlay", () => ({ readPlay: actions.chances }));
 
-const { openActivity } = await import("./openActivity");
+const { clockOffset, openActivity, reopenActivity } = await import("./openActivity");
 const view = { id: "run-1", completedAt: null, sections: [] };
 
 beforeEach(() => vi.clearAllMocks());
@@ -31,6 +34,7 @@ describe("opening an activity", () => {
       view,
       seed: "s",
       chances: 0,
+      offset: 0,
     });
     expect(actions.set).toHaveBeenCalledWith({ skillId: "k" });
     expect(actions.chances).not.toHaveBeenCalled();
@@ -43,5 +47,92 @@ describe("opening an activity", () => {
       limit: true,
     });
     expect(actions.endless).toHaveBeenCalledWith({ scope });
+  });
+});
+
+describe("the server's clock", () => {
+  it("is measured once against the device's: how far ahead the server is", () => {
+    const now = Date.parse("2026-12-08T18:30:00.000Z");
+    // the device runs two minutes fast: the server is 120 s behind it
+    expect(clockOffset({ serverNow: "2026-12-08T18:28:00.000Z" }, now)).toBe(-120_000);
+    expect(clockOffset({ serverNow: "2026-12-08T18:30:05.000Z" }, now)).toBe(5_000);
+    // nothing sent (an older server), or nothing readable: the device's own clock
+    expect(clockOffset({}, now)).toBe(0);
+    expect(clockOffset({ serverNow: "soon" }, now)).toBe(0);
+  });
+});
+
+describe("reopening the activity a tab had open before a reload", () => {
+  const kept = (over: object) =>
+    ({
+      v: 2,
+      who: "user_a",
+      at: 0,
+      day: "2026-12-08",
+      request: { kind: "daily" },
+      ...over,
+    }) as never;
+  const daily = kept({ reopen: { kind: "run", runId: "run-1", seed: "s1" } });
+
+  it("asks for the run by its id, with the seed it was played with", async () => {
+    actions.resume.mockResolvedValue({ ok: true, value: view });
+    await expect(reopenActivity(daily)).resolves.toEqual({
+      kind: "run",
+      view,
+      seed: "s1",
+      chances: 0,
+      offset: 0,
+    });
+    expect(actions.resume).toHaveBeenCalledWith({ runId: "run-1" });
+  });
+  it("a run finished meanwhile (the last answer saved, the ending never shown) opens on its ending", async () => {
+    const done = { ...view, completedAt: "2026-12-08T18:30:00.000Z" };
+    actions.resume.mockResolvedValue({ ok: true, value: done });
+    await expect(reopenActivity(daily)).resolves.toMatchObject({ kind: "run", view: done });
+  });
+  it("lets a run go that is not this student's, or not there any more", async () => {
+    actions.resume.mockResolvedValue({ ok: false, error: "We could not finish that.", gone: true });
+    await expect(reopenActivity(daily)).resolves.toMatchObject({ gone: true });
+    expect(actions.resume).toHaveBeenCalledOnce();
+  });
+  it("any other refusal (a database hiccup) is asked once more, then kept for the next load", async () => {
+    actions.resume.mockResolvedValue({ ok: false, error: "We could not finish that." });
+    await expect(reopenActivity(daily)).resolves.toEqual({ error: "", keep: true });
+    expect(actions.resume).toHaveBeenCalledTimes(2);
+  });
+  it("one hiccup, then the run: the second ask opens it", async () => {
+    actions.resume
+      .mockResolvedValueOnce({ ok: false, error: "We could not finish that." })
+      .mockResolvedValueOnce({ ok: true, value: view });
+    await expect(reopenActivity(daily)).resolves.toMatchObject({ kind: "run", view });
+  });
+  it("no connection: asked once more, then kept, never thrown", async () => {
+    actions.resume.mockRejectedValue(new TypeError("Failed to fetch"));
+    await expect(reopenActivity(daily)).resolves.toEqual({ error: "", keep: true });
+    expect(actions.resume).toHaveBeenCalledTimes(2);
+  });
+  it("asks for today's challenge again, and lets it go once both are answered", async () => {
+    const challenge = kept({ request: { kind: "challenge" }, reopen: { kind: "challenge" } });
+    actions.challenge.mockResolvedValue({ ok: true, value: { open: [], questions: [] } });
+    await expect(reopenActivity(challenge)).resolves.toMatchObject({ gone: true });
+  });
+  it("a challenge not ready, or out of reach, is kept for the next load", async () => {
+    const challenge = kept({ request: { kind: "challenge" }, reopen: { kind: "challenge" } });
+    actions.challenge.mockResolvedValue({ ok: false, error: "We could not finish that." });
+    await expect(reopenActivity(challenge)).resolves.toEqual({ error: "", keep: true });
+    expect(actions.challenge).toHaveBeenCalledTimes(2);
+  });
+  it("reopens a strategy quiz under its own key, with its questions", async () => {
+    const questions = [{ id: "q" }];
+    const strategy = kept({
+      request: { kind: "strategy", skillId: "k", skill: "K", questions },
+      reopen: { kind: "local", key: "abcd1234" },
+    });
+    await expect(reopenActivity(strategy)).resolves.toEqual({
+      kind: "local",
+      questions,
+      title: "K",
+      key: "abcd1234",
+    });
   });
 });

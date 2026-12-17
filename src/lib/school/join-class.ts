@@ -26,24 +26,21 @@ export async function joinSchoolClass(
     .maybeSingle();
   if (!cls || cls.archived_at)
     return { ok: false, error: "No class has that code. Check it with your teacher." };
-  const { data: existing } = await supabase
-    .from("school_seats")
-    .select("id")
-    .eq("class_id", cls.id)
-    .eq("student_user_id", student.id)
-    .is("removed_at", null)
-    .maybeSingle();
-  if (!existing) {
-    const { error } = await supabase
-      .from("school_seats")
-      .insert({ school_id: cls.school_id, class_id: cls.id, student_user_id: student.id });
-    if (error && error.code !== "23505") {
-      console.error("[school] seat insert failed:", error.message);
-      return { ok: false, error: "We couldn't add you just now. Try again in a moment." };
-    }
-    // the yearly renewal follows the real number of seats (seat-sync.ts)
-    await syncSeatsQuietly(cls.school_id as string);
+  // the seat is written under a share lock on the class, only while it is open
+  // (seat_student_in_open_class), so a join and a close at the same moment cannot leave a seat in a
+  // closed class
+  const { data: seated, error } = await supabase.rpc("seat_student_in_open_class", {
+    p_class_id: cls.id,
+    p_student_id: student.id,
+  });
+  if (error) {
+    console.error("[school] seat insert failed:", error.message);
+    return { ok: false, error: "We couldn't add you just now. Try again in a moment." };
   }
+  if (seated === "closed")
+    return { ok: false, error: "No class has that code. Check it with your teacher." };
+  // the yearly renewal follows the real number of seats (seat-sync.ts)
+  if (seated === "seated") await syncSeatsQuietly(cls.school_id as string);
   await grantSchoolPractice({ studentClerkId: student.clerkId, schoolId: cls.school_id as string });
   const school = (Array.isArray(cls.school) ? cls.school[0] : cls.school) as {
     name?: string;

@@ -38,7 +38,7 @@
   outline: 2px solid var(--quiz-accent);
   outline-offset: 2px;
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .dot:not(:disabled):hover {
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--quiz-text) 22%, transparent);
   }
@@ -89,7 +89,7 @@
   cursor: pointer;
   transition: background-color 80ms ease;
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .count:hover {
     background: color-mix(in srgb, var(--quiz-text) 8%, transparent);
   }

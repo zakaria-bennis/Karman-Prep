@@ -7,18 +7,12 @@ import { SOCIALS } from "@/lib/marketing/offer";
 import { SITE } from "@/lib/marketing/site-copy";
 import { TEXT_SIZE_BOOT } from "./text-size";
 import AccountSpot from "./AccountSpot";
+import { hanken } from "./hanken-font";
 import { Btn } from "./parts";
 import { ROUTES } from "./routes";
 import ShellBehaviour from "./ShellBehaviour";
-import SiteFlight from "./SiteFlight";
+import SiteFootage from "./SiteFootage";
 import SiteTouches from "./SiteTouches";
-
-const hanken = localFont({
-  src: "../../app/fonts/web/hanken-grotesk-latin-wght-normal.woff2",
-  weight: "100 900",
-  variable: "--font-hanken",
-  display: "swap",
-});
 
 /** The Impact-style headline face, on trial: only pages opened with ?type=impact use it (film.css). */
 const impact = localFont({
@@ -36,12 +30,16 @@ const THEME_BOOT = `try{var m=localStorage.getItem("karman-site-theme");if(m!=="
 /** Someone already signed in is a client, not a prospect (founder, 2026-11-14): the header offers their
  *  portal in place of "Sign in" and "Get started". Clerk keeps a small readable cookie that says a session
  *  exists (its value is a time, or 0 when signed out), so this is known before the page paints, with no
- *  Clerk code and no server work on the marketing pages. ShellBehaviour does the same for the page's other
- *  sign-up buttons. The home page still opens for them (founder, 2026-11-14: "the homepage isn't
+ *  Clerk code and no server work on the marketing pages. Every sign-up button carries its portal twin from
+ *  the start (parts.tsx, Btn), so the same cookie picks it. The home page still opens for them (founder, 2026-11-14: "the homepage isn't
  *  loading"): it used to send a signed-in visitor straight to the portal, which hid the home page from
  *  anyone signed in and sent a visitor whose session had lapsed to the sign-in page. Their portal is one
  *  press away, in the header and on every sign-up button. */
 const SIGNED_IN_BOOT = `try{if(/(?:^|; )__client_uat[^=]*=[1-9]/.test(document.cookie))document.getElementById("ks").dataset.in="1"}catch(e){}`;
+
+/** Safari on an iPhone shows a press (:active) only on a page that listens for touches; React listens
+ *  once it has loaded, and this does from the first paint, so a button is seen to be pressed at once. */
+const PRESS_BOOT = `try{document.addEventListener("touchstart",function(){},{passive:true})}catch(e){}`;
 
 /** Content is never left hidden. The reveals (.rv) and the rising headings (.kin) wait for ShellBehaviour to
  *  watch them; if the page's scripts have not started a few seconds in (a failed load, a very slow phone),
@@ -169,39 +167,31 @@ const FOOTER: [string, [string, string][]][] = [
   ],
 ];
 
-/** "home" and "lit" are the live-landscape world (the home page and the pages rebuilt in its style); the
- *  others are the older pages, until each is rebuilt. */
+/** "home" and "lit" are the filmed world (the home page and the pages rebuilt in its style); the others are
+ *  the older pages, until each is rebuilt. */
 export type SiteKind = "home" | "lit" | "inner";
 
 export default function SitePage({
   kind,
   children,
-  route,
-  flight = true,
+  footage = true,
   bare = false,
   noTheme = false,
   drive = "scroll",
-  world = false,
   className = "",
 }: {
-  /** Fly the portals' endless world instead of the site's route (SiteFlight): the plan-finder, which
-   *  leads into the exam, so the two are one landscape. */
-  world?: boolean;
   /** True for a page that is one task with nothing to wander off to (the guided intake): the logo stays,
    *  the links, the menu and the footer go. */
   bare?: boolean;
   /** Leave out the light and dark switch (the sign-up questions: nothing there but the question). */
   noTheme?: boolean;
-  /** "steps" when the page flies the landscape itself (SiteFlight). */
+  /** "steps" when the page flies the filmed descent itself, one answer at a time (SiteFootage). */
   drive?: "scroll" | "steps";
   kind: SiteKind;
   children: ReactNode;
-  /** In the landscape world: the stretch of the route this page flies, as [from, to] between 0 and 1. The
-   *  home page flies all of it. */
-  route?: [number, number];
-  /** False when the page brings its own world in place of the landscape (the sign-in pages' cabin). */
-  flight?: boolean;
-  /** Extra classes for the page's root. A page in the landscape world passes `litFonts` here: importing
+  /** False when the page brings its own world in place of the film (the sign-in pages' cabin). */
+  footage?: boolean;
+  /** Extra classes for the page's root. A page in the filmed world passes `litFonts` here: importing
    *  those typefaces in this file would bundle the marketing site's whole font list into the student app
    *  (the build's bundle guard catches it). */
   className?: string;
@@ -216,6 +206,7 @@ export default function SitePage({
     >
       <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
       <script dangerouslySetInnerHTML={{ __html: SIGNED_IN_BOOT }} />
+      <script dangerouslySetInnerHTML={{ __html: PRESS_BOOT }} />
       <script dangerouslySetInnerHTML={{ __html: TEXT_SIZE_BOOT }} />
       <script dangerouslySetInnerHTML={{ __html: REVEAL_FAILSAFE }} />
       <noscript>
@@ -265,7 +256,12 @@ export default function SitePage({
           <Btn label={SITE["start free"]} href={ROUTES.signUp} />
         </div>
       )}
-      {lit && flight ? <SiteFlight route={route} drive={drive} world={world} /> : null}
+      {lit && footage ? (
+        <SiteFootage
+          stay={kind === "home" || drive === "steps" ? "journey" : "rest"}
+          drive={drive}
+        />
+      ) : null}
       {lit ? <SiteTouches /> : null}
       <main id="main">{children}</main>
       {noTheme ? null : <ThemeButton />}
@@ -273,7 +269,7 @@ export default function SitePage({
         <footer className="ft">
           <div className="ft-in">
             <div className="cols">
-              <span className="mark rv" aria-label={SITE.logo}>
+              <span className="mark rv" role="img" aria-label={SITE.logo}>
                 {[...SITE.logo].map((ch, i) => (
                   <span key={i} aria-hidden="true" style={{ "--i": i } as CSSProperties}>
                     {ch}

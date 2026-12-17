@@ -390,7 +390,9 @@ section.special {
     animation: none;
   }
 
-  a:hover > .press {
-    transform: none;
+  @media (hover: hover) and (pointer: fine) {
+    a:hover > .press {
+      transform: none;
+    }
   }
 }

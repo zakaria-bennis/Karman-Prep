@@ -9,23 +9,45 @@ import {
   actionStartTrial,
   type ChallengeToday,
 } from "@/app/learn/play-actions";
+import { actionResumeRun } from "@/app/learn/quiz-run-actions";
 import type { RunView } from "@/lib/assembler/run-types";
 import { actionStartReviewSet } from "@/lib/portal/review-set-actions";
 import { takeDailyMix } from "./dailyMix";
 import type { LocalQuestion } from "./LocalPlay";
+import type { Kept } from "./resume";
 import type { PlayRequest } from "./usePlay";
 
 export type Opened =
-  /** `chances`: second chances held (a skill set's), read after the run is on screen. */
-  | { kind: "run"; view: RunView; seed: string; chances: number }
+  /** `chances`: second chances held (a skill set's), read after the run is on screen. `offset`: how
+   *  far the server's clock is ahead of this device's (ms), measured once as the run arrived, so a
+   *  time trial counts down from the server's start. */
+  | { kind: "run"; view: RunView; seed: string; chances: number; offset: number }
   | { kind: "challenge"; today: ChallengeToday }
-  | { kind: "local"; questions: LocalQuestion[]; title: string; seed?: string };
+  /** `key`: where its answers and place are kept for this tab (resume.ts); none for a made-up play. */
+  | { kind: "local"; questions: LocalQuestion[]; title: string; seed?: string; key?: string };
 
-export type Failed = { error: string; limit?: boolean; done?: boolean };
+/** `gone`: an activity reopened after a reload that is no longer the student's (not theirs, not
+ *  there, today's challenge answered); the layer closes without a word and lets it go. `keep`: it
+ *  could not be reached, even asked twice; the layer closes onto the portal and keeps it for the
+ *  next load. */
+export type Failed = {
+  error: string;
+  limit?: boolean;
+  done?: boolean;
+  gone?: boolean;
+  keep?: boolean;
+};
 
 export type Opening = Promise<Opened | Failed>;
 
 const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+/** How far the server's clock is ahead of this device's, from the server's own "now" sent with the
+ *  view (0 when it sent none). Read the moment the view arrives. */
+export function clockOffset(view: Pick<RunView, "serverNow">, now = Date.now()): number {
+  const server = view.serverNow ? Date.parse(view.serverNow) : NaN;
+  return Number.isFinite(server) ? server - now : 0;
+}
 
 /** Calls the request's start action. A skill set's second chances are not asked here: actions run
  *  one at a time, so asking with the start kept the first question waiting a whole round trip more;
@@ -44,7 +66,8 @@ export async function openActivity(
   ): Opening => {
     const r = await start;
     if (!r.ok) return fail(r);
-    return { kind: "run", view: r.value.view, seed: r.value.seed, chances: 0 };
+    const view = r.value.view;
+    return { kind: "run", view, seed: r.value.seed, chances: 0, offset: clockOffset(view) };
   };
   switch (request.kind) {
     case "set":
@@ -75,8 +98,49 @@ export async function openActivity(
       return { kind: "challenge", today };
     }
     case "strategy":
-      return { kind: "local", questions: request.questions, title: request.skill };
+      return {
+        kind: "local",
+        questions: request.questions,
+        title: request.skill,
+        key: Math.random().toString(16).slice(2, 10).padEnd(8, "0"),
+      };
     case "demo":
       return { kind: "local", questions: request.questions, title: request.title };
   }
+}
+
+/** Reopens the activity this tab had open before a reload (resume.ts), straight onto its question:
+ *  a run as the server has it (a finished one shows its ending, once), today's challenge as it
+ *  stands, a local play from its kept answers. Only a run that is not this student's (or not there)
+ *  and a challenge already answered are `gone`. Anything else (no connection, a refusal from a
+ *  database hiccup) is asked once more and then `keep`: the student lands on the portal and the next
+ *  load tries again. Never throws. */
+export async function reopenActivity(kept: Kept): Opening {
+  const gone = { error: "", gone: true } as const;
+  const keep = { error: "", keep: true } as const;
+  const { reopen, request } = kept;
+  if (reopen.kind === "local")
+    return request.kind === "strategy"
+      ? { kind: "local", questions: request.questions, title: request.skill, key: reopen.key }
+      : gone;
+  for (let tries = 0; tries < 2; tries++) {
+    try {
+      if (reopen.kind === "run") {
+        const r = await actionResumeRun({ runId: reopen.runId });
+        if (r.ok) {
+          const view = r.value;
+          return { kind: "run", view, seed: reopen.seed, chances: 0, offset: clockOffset(view) };
+        }
+        if (r.gone) return gone;
+      } else {
+        if (request.kind !== "challenge") return gone;
+        const r = await openActivity(request);
+        if (!("error" in r)) return r;
+        if (r.done) return gone;
+      }
+    } catch {
+      // no connection: asked once more below
+    }
+  }
+  return keep;
 }

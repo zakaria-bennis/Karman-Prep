@@ -74,7 +74,8 @@ export async function POST(req: NextRequest) {
           await loadStudentBookings(
             db,
             { studentUuid: booking.student_id, clerkId: userId, pack },
-            now
+            now,
+            { strict: true }
           )
         ).latePass
       : false;

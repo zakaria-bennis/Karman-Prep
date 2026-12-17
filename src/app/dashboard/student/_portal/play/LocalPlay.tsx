@@ -3,10 +3,11 @@
 // most five questions from the skill's lesson, src/lib/lessons) and the design page's made-up set
 // (no student signed in). Same quiz screen as everything else; when the last one is done the player
 // carries it into the ending.
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
+import { loadLocal, saveLocal } from "./resume";
 
 /** One made-up or lesson question: its words, four choices, the right one, why. */
 export type LocalQuestion = {
@@ -58,11 +59,25 @@ function toQuestion(m: LocalQuestion, i: number, key: string, topic: string): St
   } as unknown as StudentQuizQuestion;
 }
 
+/** How a local question was answered, as its review. */
+function graded(m: LocalQuestion, answer: string): StudentQuizReview {
+  return {
+    correct_answer: LETTERS[m.right],
+    numeric_tolerance: null,
+    explanation_text: m.why,
+    explanation_per_choice: null,
+    desmos_strategy: null,
+    isCorrect: answer === LETTERS[m.right],
+    studentAnswer: answer,
+  } as unknown as StudentQuizReview;
+}
+
 export function LocalPlay({
   questions: made,
   section,
   topic,
   seed,
+  playKey,
   onFinished,
   onExit,
 }: {
@@ -70,18 +85,38 @@ export function LocalPlay({
   section: string;
   topic: string;
   seed?: string;
+  /** Kept for this tab (a strategy quiz, play/resume.ts): its answers and place survive a reload.
+   *  Without one (a made-up play) nothing is kept. */
+  playKey?: string;
   /** Which were right, and the letter chosen for each (null when skipped), first to last. */
   onFinished(right: boolean[], answers: (string | null)[]): void;
   onExit(): void;
 }) {
-  // a fresh key a play (a uuid's first block), so nothing saved from an earlier one comes back
-  const [key] = useState(() => Math.random().toString(16).slice(2, 10).padEnd(8, "0"));
+  // a fresh key a play (a uuid's first block), so nothing saved from an earlier one comes back;
+  // a kept play brings its own, and with it the answers and place from before a reload
+  const [key] = useState(() => playKey ?? Math.random().toString(16).slice(2, 10).padEnd(8, "0"));
   const questions = useMemo(
     () => made.map((m, i) => toQuestion(m, i, key, topic)),
     [made, key, topic]
   );
-  const [index, setIndex] = useState(0);
-  const [reviews, setReviews] = useState<Record<string, StudentQuizReview>>({});
+  const [kept] = useState(() =>
+    playKey ? loadLocal(playKey) : { answers: {} as Record<string, string>, index: 0 }
+  );
+  const [index, setIndex] = useState(() => Math.min(kept.index, Math.max(0, made.length - 1)));
+  const [reviews, setReviews] = useState<Record<string, StudentQuizReview>>(() => {
+    const out: Record<string, StudentQuizReview> = {};
+    questions.forEach((q, i) => {
+      const answer = kept.answers[q.id];
+      if (answer && made[i]) out[q.id] = graded(made[i], answer);
+    });
+    return out;
+  });
+  useEffect(() => {
+    if (!playKey) return;
+    const answers: Record<string, string> = {};
+    for (const [id, r] of Object.entries(reviews)) answers[id] = r.studentAnswer as string;
+    saveLocal(playKey, { answers, index });
+  }, [playKey, reviews, index]);
   return (
     <QuizShell
       mode={modeFor("skill", { hasTutor: false })}
@@ -100,18 +135,7 @@ export function LocalPlay({
         const i = questions.findIndex((q) => q.id === id);
         const m = made[i];
         if (!m) return;
-        setReviews((r) => ({
-          ...r,
-          [id]: {
-            correct_answer: LETTERS[m.right],
-            numeric_tolerance: null,
-            explanation_text: m.why,
-            explanation_per_choice: null,
-            desmos_strategy: null,
-            isCorrect: answer === LETTERS[m.right],
-            studentAnswer: answer,
-          } as unknown as StudentQuizReview,
-        }));
+        setReviews((r) => ({ ...r, [id]: graded(m, answer) }));
       }}
       onFinish={() =>
         onFinished(

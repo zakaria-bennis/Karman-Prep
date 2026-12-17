@@ -2,6 +2,8 @@
 // request time. Only whether each one is set (and, for keys, which Stripe or Clerk mode) is shown:
 // never a value. Listed in the order the launch checklist gives them (docs/launch-checklist.md).
 
+import { keyMode } from "@/lib/integrations/key-mode";
+
 export type SetupTone = "good" | "bad" | "warn";
 export interface SetupRow {
   label: string;
@@ -13,13 +15,6 @@ export interface SetupRow {
 type Env = Record<string, string | undefined>;
 
 const has = (v: string | undefined) => !!v?.trim();
-
-function keyMode(value: string | undefined, prefix: "sk" | "pk"): "live" | "test" | null {
-  if (!has(value)) return null;
-  if (value!.startsWith(`${prefix}_live_`)) return "live";
-  if (value!.startsWith(`${prefix}_test_`)) return "test";
-  return null;
-}
 
 /** One row per setting. `bad` blocks taking payments or sending email, `warn` is test mode or a
  *  default worth a look, `good` is ready. */

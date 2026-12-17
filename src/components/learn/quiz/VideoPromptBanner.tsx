@@ -23,7 +23,7 @@ export function VideoPromptBanner({
     >
       <button
         onClick={onDismiss}
-        className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full text-taupe hover:bg-surface/10 hover:text-ivory"
+        className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full text-taupe hover:bg-surface/10 hover:text-ivory active:bg-surface/10 active:text-ivory"
         aria-label="Dismiss"
       >
         <X className="h-5 w-5" />

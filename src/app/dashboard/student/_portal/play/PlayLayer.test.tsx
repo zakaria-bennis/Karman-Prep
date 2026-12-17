@@ -11,7 +11,7 @@ vi.mock("./useClerkWho", () => ({
   useClerkWho: () => clerk,
   waitsForClerk: (kind: string) => kind === "daily",
 }));
-vi.mock("./openActivity", () => ({ openActivity: open }));
+vi.mock("./openActivity", () => ({ openActivity: open, reopenActivity: vi.fn() }));
 vi.mock("./readPlay", () => ({ readPlay: vi.fn(async () => ({ ok: false })) }));
 vi.mock("@/app/learn/play-actions", () => ({ actionFinishStrategy: vi.fn() }));
 const resume = vi.hoisted(() => vi.fn());

@@ -26,7 +26,7 @@ function ExitButton() {
       type="submit"
       disabled={pending}
       aria-busy={pending || undefined}
-      className="ml-1 rounded-full bg-warning/20 p-0.5 hover:bg-warning/40 disabled:opacity-50"
+      className="ml-1 rounded-full bg-warning/20 p-0.5 hover:bg-warning/40 active:bg-warning/40 disabled:opacity-50"
       aria-label="Exit impersonation and return to admin"
     >
       {pending ? <Loader2 className="h-3 w-3 animate-spin" /> : <X className="h-3 w-3" />}

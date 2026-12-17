@@ -4,8 +4,11 @@ import "server-only";
  * places a Cohort student by itself (onboarding does not): the founder does, from here.
  *
  * Listed:
- * - a paid seat reservation for a program not yet over, whose student is in no class still running
- *   (an unclaimed seat stays listed: it has no account to place yet);
+ * - a paid seat reservation whose purchase still counts, the way the plan check counts it (resolve.ts
+ *   with cohort-sat.ts): until the cohort's SAT is over (its program's SAT, or a class's; the saved SAT
+ *   date only when neither is known), and not once the plan it wrote was revoked (a refund, a paused
+ *   installment); whose student is in no class still running (an unclaimed seat stays listed until its
+ *   SAT: it has no account to place yet);
  * - a Cohort plan with no seat reservation behind it (a signed-in checkout, an admin grant) whose
  *   student is in no class still running, counted the way the plan check counts it (resolve.ts): the
  *   grant has started, has not expired and is not revoked, and a purchase only until the SAT date on
@@ -19,7 +22,8 @@ import "server-only";
  *
  * Every read must succeed: on any error the list is null and the page shows a dash, never a wrong list.
  */
-import { cohortEnded, programEnded } from "@/lib/checkout/cohort-ended";
+import { cohortEnded } from "@/lib/checkout/cohort-ended";
+import { latestCohortSat, programSatDate } from "@/lib/plans/cohort-sat";
 import { isPurchaseAccessOpen } from "@/lib/plans/purchase-access";
 import { isGrantCurrent } from "@/lib/plans/resolve";
 import type { PlanGrant } from "@/lib/plans/plan-data";
@@ -49,6 +53,7 @@ type Seat = {
   paid_at: string | null;
   clerk_user_id: string | null;
   payment_option: string | null;
+  stripe_checkout_session_id: string | null;
 };
 type Grant = {
   id: string;
@@ -58,6 +63,7 @@ type Grant = {
   starts_at: string;
   expires_at: string | null;
   revoked_at: string | null;
+  source_ref: string | null;
 };
 type User = {
   id: string;
@@ -86,7 +92,7 @@ export async function seatsToPlace(now = new Date()): Promise<ToPlace[] | null> 
         db
           .from("seat_reservations")
           .select(
-            "id, status, program_id, student_first_name, parent_name, parent_email, start_score, paid_at, clerk_user_id, payment_option"
+            "id, status, program_id, student_first_name, parent_name, parent_email, start_score, paid_at, clerk_user_id, payment_option, stripe_checkout_session_id"
           )
           .in("status", ["paid", "placed"])
           .order("paid_at")
@@ -94,9 +100,9 @@ export async function seatsToPlace(now = new Date()): Promise<ToPlace[] | null> 
       strict<Grant>(
         db
           .from("plan_grants")
-          .select("id, user_id, source, created_at, starts_at, expires_at, revoked_at")
+          // revoked ones too: a seat whose plan was revoked (a refund) no longer counts
+          .select("id, user_id, source, created_at, starts_at, expires_at, revoked_at, source_ref")
           .eq("plan_id", "cohort")
-          .is("revoked_at", null)
           .order("created_at")
       ),
     ]);
@@ -167,17 +173,58 @@ export async function seatsToPlace(now = new Date()): Promise<ToPlace[] | null> 
       return !!u && placed.has(u.id);
     };
 
+    // the SAT a Cohort purchase ends with, as the plan check reads it (plans/resolve.ts, cohort-sat.ts):
+    // its own seat's program SAT always, and its student's Cohort classes (left_at empty) still on sale
+    // when it was bought (an old class never dates a Cohort bought again); else the saved SAT date
+    const satDayOf = (u: User | undefined, ownPrograms: (string | null)[], since: string | null) =>
+      latestCohortSat({
+        own: ownPrograms.map(programSatDate),
+        others: u
+          ? members
+              .filter((m) => m.user_id === u.id && !m.left_at)
+              .map(cohortOf)
+              .filter((c) => c?.tier === "small_group")
+              .map((c) => c?.sat_date)
+          : [],
+        startsAt: since,
+      }) ??
+      u?.sat_test_date?.slice(0, 10) ??
+      null;
+    const refOf = (s: Seat) =>
+      [`reservation:${s.id}`, s.stripe_checkout_session_id].filter(Boolean);
+    const isCurrent = (g: Grant) =>
+      isGrantCurrent(
+        { revokedAt: g.revoked_at, startsAt: g.starts_at, expiresAt: g.expires_at } as PlanGrant,
+        now
+      );
+    /** A paid seat still counts: its SAT is not over, and the plan it wrote (if written) is current. */
+    const seatCounts = (s: Seat) => {
+      const u = s.clerk_user_id ? byClerk.get(s.clerk_user_id) : undefined;
+      // a seat's purchase began when it was paid (unknown: every class counts, as for a plan)
+      if (!isPurchaseAccessOpen(satDayOf(u, [s.program_id], s.paid_at), now)) return false;
+      // matched by the seat's own reference: its own reservation first. On a checkout, a claimed seat
+      // uses only the plan its own student holds (none yet means "not written yet", so a sibling's
+      // refunded plan never drops it); an unclaimed seat has no student yet, so any plan on its
+      // checkout, whoever holds it (a refund still revokes the plan its checkout wrote)
+      const byReservation = grants.filter((g) => g.source_ref === `reservation:${s.id}`);
+      const byCheckout = grants.filter(
+        (g) => !!s.stripe_checkout_session_id && g.source_ref === s.stripe_checkout_session_id
+      );
+      const own = byCheckout.filter((g) => !!s.clerk_user_id && g.user_id === s.clerk_user_id);
+      const written = byReservation.length ? byReservation : s.clerk_user_id ? own : byCheckout;
+      // a plan not written yet (the claim link writes it again) keeps a paid seat listed
+      return written.length === 0 || written.some(isCurrent);
+    };
+
     const fromSeats: ToPlace[] = seats
-      .filter(
-        (s) =>
-          s.status === "paid" && !programEnded(s.program_id, today) && !inClass(s.clerk_user_id)
-      )
+      .filter((s) => s.status === "paid" && seatCounts(s) && !inClass(s.clerk_user_id))
       .map((s) => {
         const u = s.clerk_user_id ? byClerk.get(s.clerk_user_id) : undefined;
         return {
           id: s.id,
           who: u ? fullName(u) : (s.student_first_name ?? "A student"),
           parent: s.parent_name ?? s.parent_email,
+          // the score the family typed at registration: for grouping only, never the guarantee's start
           startScore: s.start_score,
           band: bandOf(s.start_score),
           paidAt: s.paid_at,
@@ -187,26 +234,32 @@ export async function seatsToPlace(now = new Date()): Promise<ToPlace[] | null> 
       });
 
     // a reserved seat speaks for its student; an unclaimed one under the student's email and first
-    // name too (a sibling on the parent's email is a different student)
-    const reserved = new Set(seats.map((s) => s.clerk_user_id).filter(Boolean));
+    // name too (a sibling on the parent's email is a different student). Only a seat that still
+    // counts: an old refunded or ended seat must not hide a later signed-in purchase.
+    const counting = seats.filter((s) => s.status === "paid" && seatCounts(s));
+    const reserved = new Set(counting.map((s) => s.clerk_user_id).filter(Boolean));
+    // a placed seat has had its class: the plan it wrote stays off the list. A later plan with no seat
+    // behind it (a retake, an admin grant) is listed unless the student is in a class (placed,
+    // placedSince below)
+    const placedRefs = new Set(seats.filter((s) => s.status === "placed").flatMap(refOf));
     const unclaimed = new Set(
-      seats
-        .filter((s) => !s.clerk_user_id && s.status === "paid")
+      counting
+        .filter((s) => !s.clerk_user_id)
         .map((s) => `${lower(s.parent_email)}|${lower(s.student_first_name)}`)
     );
     const seen = new Set<string>();
     const fromGrants: ToPlace[] = [];
     for (const g of grants) {
       if (seen.has(g.user_id) || reserved.has(g.user_id)) continue;
+      if (g.source_ref && placedRefs.has(g.source_ref)) continue;
       const u = byClerk.get(g.user_id);
       if (!u) continue;
-      const current = isGrantCurrent(
-        { revokedAt: g.revoked_at, startsAt: g.starts_at, expiresAt: g.expires_at } as PlanGrant,
-        now
-      );
-      if (!current) continue;
+      if (!isCurrent(g)) continue;
       const purchase = g.source === "purchase";
-      if (purchase && !isPurchaseAccessOpen(u.sat_test_date?.slice(0, 10) ?? null, now)) continue;
+      const programs = seats
+        .filter((s) => !!g.source_ref && refOf(s).includes(g.source_ref))
+        .map((s) => s.program_id);
+      if (purchase && !isPurchaseAccessOpen(satDayOf(u, programs, g.starts_at), now)) continue;
       if (placed.has(u.id) || placedSince(u.id, g.starts_at)) continue;
       if (u.email && unclaimed.has(`${lower(u.email)}|${lower(u.first_name)}`)) continue;
       seen.add(g.user_id);

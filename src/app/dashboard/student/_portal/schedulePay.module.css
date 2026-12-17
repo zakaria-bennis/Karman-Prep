@@ -33,7 +33,7 @@
   gap: 14px;
   width: 100%;
   max-width: 460px;
-  max-height: calc(100dvh - 24px);
+  max-height: calc(var(--win-h, 100dvh) - 24px);
   padding: 22px 18px calc(18px + env(safe-area-inset-bottom));
   border-radius: 28px 28px 0 0;
   background: color-mix(in srgb, var(--on-ink) 6%, #fffdf8);
@@ -296,11 +296,16 @@
   opacity: 0.5;
 }
 
-.bad {
+.bad,
+.told {
   margin: 0;
-  color: #d83a4a;
   font-weight: 700;
   text-align: center;
+}
+
+/* a failure in red; a payment that went through ("told") in the sheet's own ink */
+.bad {
+  color: #d83a4a;
 }
 
 :global([data-kp-mode="dark"]) .bad {

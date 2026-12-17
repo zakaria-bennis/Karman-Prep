@@ -132,7 +132,8 @@ export async function GET(req: NextRequest) {
     // own words, and nothing says the hours were added
     if (paid && "refused" in paid)
       return NextResponse.json({ paid: false, said: CHECKOUT_NOTICES[paid.refused] });
-    if (paid && "late" in paid) return NextResponse.json({ paid: false, said: PAID_LATE });
+    if (paid && "late" in paid)
+      return NextResponse.json({ paid: false, late: true, said: PAID_LATE });
     return NextResponse.json(paid ? { paid: true, hours: paid.hours } : { paid: false });
   } catch (error) {
     console.error("[api/schedule/hours] could not read a payment:", error);

@@ -16,7 +16,7 @@
 //   - Only work still to do is listed; done work is behind a Completed button. Missed work is marked
 //     with a sign, not a word; after a week it is closed.
 // What is mine: the names of the work, how much there is, and the class days and time.
-import { DAY } from "./progressData";
+import { addDays, daysBetween } from "@/lib/dates/calendar-days";
 
 export const KINDS = { rw: "Reading and Writing", math: "Math", mixed: "Mixed" } as const;
 export type Kind = keyof typeof KINDS;
@@ -90,10 +90,10 @@ export const CLASS = { hour: 19, minutes: 90, early: 5 };
 /** One week's days, Sunday to Saturday. `week` 0 is this week (the one holding `today`, from
  *  midnight), -1 the one before. */
 export function weekOf(week: number, today: Date): HomeworkDay[] {
-  const sunday = new Date(today.getTime() - today.getDay() * DAY + week * 7 * DAY);
+  const sunday = addDays(today, week * 7 - today.getDay());
   return Array.from({ length: 7 }, (_, i) => {
-    const date = new Date(sunday.getTime() + i * DAY);
-    const from = Math.round((date.getTime() - today.getTime()) / DAY);
+    const date = addDays(sunday, i);
+    const from = daysBetween(today, date);
     const seed = week * 7 + i + 100;
     const drafts: Omit<Work, "id" | "state">[] = [];
     if (i !== 6) {
@@ -165,10 +165,10 @@ export function realWeek(
   /** Today, from midnight (useToday). */
   today: Date
 ): HomeworkDay[] {
-  const sunday = new Date(today.getTime() - today.getDay() * DAY + week * 7 * DAY);
+  const sunday = addDays(today, week * 7 - today.getDay());
   return Array.from({ length: 7 }, (_, i) => {
-    const date = new Date(sunday.getTime() + i * DAY);
-    const from = Math.round((date.getTime() - today.getTime()) / DAY);
+    const date = addDays(sunday, i);
+    const from = daysBetween(today, date);
     const lesson = real.classes.find((c) => c.from === from);
     return {
       date,

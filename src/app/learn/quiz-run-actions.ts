@@ -38,13 +38,21 @@ async function paced(): Promise<string> {
 
 export type RunActionResult<T> =
   | { ok: true; value: T }
-  | { ok: false; error: string; limit?: boolean };
+  /** `gone`: the run is not this student's, or not there (play/openActivity.ts lets a kept one go). */
+  | { ok: false; error: string; limit?: boolean; gone?: true };
 
 /** Never show database or stack details to a student. */
-function failure(error: unknown): { ok: false; error: string; limit?: boolean } {
+function failure(error: unknown): { ok: false; error: string; limit?: boolean; gone?: true } {
   if (error instanceof PlanLimitError) return { ok: false, error: error.message, limit: true };
   const message = error instanceof Error ? error.message : "";
   console.error("[quiz runs]", message);
+  // no such run for this student (never theirs, or not there): a tab reopening it lets it go
+  if (message === "Practice session is unavailable")
+    return {
+      ok: false,
+      error: "We could not finish that. Your saved answers are safe. Try again.",
+      gone: true,
+    };
   if (error instanceof PaceError)
     return { ok: false, error: "That was very fast. Take a minute, then carry on." };
   if (message === "Student access required")
@@ -110,9 +118,11 @@ export async function actionStartDiagnostic() {
 }
 
 export async function actionResumeRun(input: { runId: string }) {
-  return wrap(async () =>
-    resumeRun(await studentId(), z.object({ runId: z.string().uuid() }).parse(input).runId)
-  );
+  return wrap(async () => {
+    const id = z.object({ runId: z.string().uuid() }).parse(input).runId;
+    // the server's clock beside the run, so a reopened time trial counts down from its real start
+    return { ...(await resumeRun(await studentId(), id)), serverNow: new Date().toISOString() };
+  });
 }
 
 export async function actionAnswerRunQuestion(input: z.input<typeof answerSchema>) {

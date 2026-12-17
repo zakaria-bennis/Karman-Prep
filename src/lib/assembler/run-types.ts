@@ -142,4 +142,10 @@ export type RunView = {
   answered: number;
   total: number;
   result: RunResult | null;
+  /** A skill set's question put right by a Second chance (form.play.rescued): a set reopened
+   *  after a reload shows it put right and never offers another. */
+  rescued?: string;
+  /** The server's clock when this view was sent (a time trial's start and resume): the device
+   *  measures its offset from it once, so the countdown runs from the server's start. */
+  serverNow?: string;
 };

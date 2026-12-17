@@ -28,6 +28,8 @@ let parked: {
 } | null = null;
 /** How long a carried landscape waits for the next screen before it is put away. */
 const PARK_MS = 1500;
+/** A quiz's world holds its last frame this long after the page last scrolled (engine `restAfter`). */
+export const QUIZ_REST_MS = 6000;
 
 /** The landscape now drawing on each canvas, and the canvases whose graphics context was given back. */
 const owner = new WeakMap<HTMLCanvasElement, object>();
@@ -154,6 +156,8 @@ export default function PortalFlight({
           world: worldNow.current,
           // a carried world is a quiz's, drawn over the portal: the portal's own landscape rests
           front: carry,
+          // and it rests while a question is read and answered: only scrolling wakes it
+          restAfter: carry ? QUIZ_REST_MS : undefined,
           // the canvas may have been carried to another screen's backdrop by then
           onReady: () => (on.parentElement ?? stage).setAttribute("data-painted", ""),
         });

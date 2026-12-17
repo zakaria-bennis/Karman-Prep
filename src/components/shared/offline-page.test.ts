@@ -14,9 +14,14 @@ describe("the offline page and its service worker", () => {
     expect(read("sw.js")).toContain(`const CACHE = "kp-offline-${hash}";`);
   });
 
-  it("loads nothing from the network", () => {
+  it("loads nothing from the network: its two fonts are inlined", () => {
     const page = read("offline.html");
-    expect(page).not.toMatch(/<link\b|<img\b|src=|@import|url\(/);
+    expect(page).not.toMatch(/<link\b|<img\b|src=|@import|url\((?!data:font\/woff2;base64,)/);
+    expect(page.match(/url\(data:font\/woff2;base64,/g)).toHaveLength(2);
+  });
+
+  it("keeps the page under its served address, not the .html one Cloudflare redirects", () => {
+    expect(read("sw.js")).toContain('const OFFLINE_URL = "/offline";');
   });
 
   it("only ever answers page loads", () => {

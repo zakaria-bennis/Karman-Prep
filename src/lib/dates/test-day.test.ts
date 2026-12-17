@@ -4,6 +4,8 @@ import {
   daysUntil,
   dayOf,
   endOfCentralDay,
+  lastTestDate,
+  nearestTestDate,
   savedTestDate,
   savedTestDatePassed,
   testDateOpen,
@@ -156,5 +158,44 @@ describe("daysUntil: whole Central days", () => {
   it("has no count for no date or a malformed one", () => {
     expect(daysUntil(null)).toBeNull();
     expect(daysUntil("2027-02-30")).toBeNull();
+  });
+});
+
+describe("nearestTestDate", () => {
+  const chosen = ["2027-05-01", "2027-03-06", "2026-12-05", "not a date"];
+
+  it("is the nearest chosen date still the student's, through its own test day", () => {
+    expect(nearestTestDate(chosen, at("2027-01-10T18:00:00Z"))).toBe("2027-03-06");
+    expect(nearestTestDate(chosen, at("2027-03-07T05:30:00Z"))).toBe("2027-03-06"); // Mar 6, 23:30 CST
+  });
+
+  it("moves to the next date at Central midnight, not UTC midnight", () => {
+    expect(nearestTestDate(chosen, at("2027-03-07T00:30:00Z"))).toBe("2027-03-06"); // Mar 6, 18:30 CST
+    expect(nearestTestDate(chosen, at("2027-03-07T06:30:00Z"))).toBe("2027-05-01"); // Mar 7, 00:30 CST
+  });
+
+  it("holds across the March clock change", () => {
+    const dates = ["2027-03-13", "2027-03-20"];
+    expect(nearestTestDate(dates, at("2027-03-14T05:30:00Z"))).toBe("2027-03-13"); // Mar 13, 23:30 CST
+    expect(nearestTestDate(dates, at("2027-03-14T06:30:00Z"))).toBe("2027-03-20"); // Mar 14, 00:30 CST
+  });
+
+  it("is null once every date has passed, or with none", () => {
+    expect(nearestTestDate(chosen, at("2027-05-02T06:30:00Z"))).toBeNull(); // May 2, 01:30 CDT
+    expect(nearestTestDate([], at("2027-01-10T18:00:00Z"))).toBeNull();
+  });
+});
+
+describe("lastTestDate", () => {
+  it("is the latest chosen date, passed or not, ignoring malformed ones", () => {
+    expect(lastTestDate(["2027-03-06", "2027-05-01", "2026-12-05", "2027-02-30"])).toBe(
+      "2027-05-01"
+    );
+    expect(lastTestDate(["2026-12-05"])).toBe("2026-12-05");
+  });
+
+  it("is null with none", () => {
+    expect(lastTestDate([])).toBeNull();
+    expect(lastTestDate([null, undefined, ""])).toBeNull();
   });
 });

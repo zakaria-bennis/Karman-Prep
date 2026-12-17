@@ -50,6 +50,9 @@ describe("the pricing page", () => {
   it("names each cohort by its SAT, in the same words as before", () => {
     const open = pricingData(new Date("2026-11-13T18:00:00Z")).tutor[0].cohorts ?? [];
     expect(open.map((c) => c.sat)).toEqual(["March 6", "May 1", "June 5"]);
+    // the start and close days, read from the shared cohort list, in the words the card always had
+    expect(open.map((c) => c.starts)).toEqual(["January 4", "March 1", "April 5"]);
+    expect(open.map((c) => c.closes)).toEqual(["December 28", "February 22", "March 29"]);
   });
 
   it("keeps the first cohort through its close day, until midnight Central", () => {

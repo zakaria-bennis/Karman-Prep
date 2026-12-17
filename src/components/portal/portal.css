@@ -122,15 +122,6 @@
 .kp-backdrop[data-painted] .kp-drawn {
   opacity: 1;
 }
-/* Paper grain over the painting, so flat color reads as paint on paper. */
-.kp-backdrop::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  opacity: 0.16;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
 .kp-credit {
   position: fixed;
   right: 18px;
@@ -366,9 +357,13 @@
     transform: translateY(-4px);
   }
 }
-.kp-menu-row:hover,
 .kp-menu-row:focus-visible {
   background: hsl(var(--hue) var(--hs) 50% / 0.14);
+}
+@media (hover: hover) and (pointer: fine) {
+  .kp-menu-row:hover {
+    background: hsl(var(--hue) var(--hs) 50% / 0.14);
+  }
 }
 .kp-menu-row:focus-visible {
   outline-offset: -2px;

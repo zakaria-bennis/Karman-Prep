@@ -78,16 +78,17 @@
 }
 
 /* ---- the frame: the phone's bar holds its items in a row of equal shares ---- */
-.items li[data-item] {
+.portal .items li[data-item] {
   position: relative;
 }
 
 @media not ((min-width: 960px) and (hover: hover)) {
+  /* one class only: the shell hides the other form's list (data-form) with two */
   .items {
     display: flex;
   }
 
-  .items li[data-item] {
+  .portal .items li[data-item] {
     flex: 1 1 0;
     min-width: 0;
   }
@@ -415,13 +416,22 @@
 /* reduced motion, from the device or Settings (data-kp-still): no press shrink and no arrow nudge; a
    press shows by its color alone (the :active fills above) */
 @media (prefers-reduced-motion: reduce) {
-  .portal :is(.go, .glassBtn):active,
-  .more:hover svg {
+  .portal :is(.go, .glassBtn):active {
     transform: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .more:hover svg {
+      transform: none;
+    }
   }
 }
 
-:global(:root[data-kp-still]) .portal :is(.go, .glassBtn):active,
-:global(:root[data-kp-still]) .more:hover svg {
+:global(:root[data-kp-still]) .portal :is(.go, .glassBtn):active {
   transform: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :global(:root[data-kp-still]) .more:hover svg {
+    transform: none;
+  }
 }

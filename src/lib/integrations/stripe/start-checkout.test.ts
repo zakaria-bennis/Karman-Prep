@@ -7,6 +7,7 @@ const db = vi.hoisted(() => ({
   links: [] as { student: { id: string; clerk_id: string } }[],
   /** The student's place in the cohort being paid for, with that class (cohort_members joined). */
   seat: null as null | { cohort_id: string; cohort: Record<string, string | null> },
+  seatError: null as null | { message: string },
 }));
 const client = vi.hoisted(() => ({
   createCheckoutSession: vi.fn(),
@@ -45,7 +46,7 @@ vi.mock("@/lib/supabase/server", () => ({
         order: () => query,
         maybeSingle: async () => ({
           data: table === "users" ? db.me : table === "cohort_members" ? db.seat : null,
-          error: null,
+          error: table === "cohort_members" ? db.seatError : null,
         }),
         then: (done: (value: unknown) => unknown) =>
           done({
@@ -89,6 +90,7 @@ beforeEach(() => {
   rules.cohort = new Set();
   rules.saleEnds = new Map();
   db.seat = null;
+  db.seatError = null;
   vi.useRealTimers();
 });
 
@@ -417,6 +419,8 @@ describe("an in-app Cohort seat (founder, 2026-12-08)", () => {
   const buy = () => startCheckout("user_1", { plan: "cohort", cohortId: COHORT });
   const ENDED =
     "This cohort has ended, so this seat can no longer be purchased. Book a call and we'll find your next one.";
+  /** The student's Plan screen, saying why (it shows the sentence and a "Book a call" link). */
+  const PLAN = "/dashboard/student?page=account&folder=plan&said=cohort-ended";
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
     db.me = { id: "u1", role: "student" };
@@ -438,10 +442,17 @@ describe("an in-app Cohort seat (founder, 2026-12-08)", () => {
     });
   });
 
+  it('a seat that could not be read is an error, never "apply first" to a placed family', async () => {
+    db.seat = null;
+    db.seatError = { message: "connection reset" };
+    await expect(buy()).rejects.toThrow("Cohort seat could not be read");
+    expect(client.createCheckoutSession).not.toHaveBeenCalled();
+  });
+
   it("inside the last 30 minutes before the SAT day: not opened", async () => {
     db.seat = klass();
     vi.setSystemTime(new Date("2027-03-06T05:40:00Z")); // Mar 5, 23:40 Central
-    expect(await buy()).toMatchObject({ ok: false, status: 409, error: ENDED });
+    expect(await buy()).toMatchObject({ ok: false, status: 409, error: ENDED, redirect: PLAN });
     expect(client.createCheckoutSession).not.toHaveBeenCalled();
   });
 
@@ -449,7 +460,7 @@ describe("an in-app Cohort seat (founder, 2026-12-08)", () => {
     db.seat = klass();
     for (const at of ["2027-03-06T06:30:00Z", "2027-04-01T12:00:00Z"]) {
       vi.setSystemTime(new Date(at));
-      expect(await buy()).toMatchObject({ ok: false, status: 409, error: ENDED });
+      expect(await buy()).toMatchObject({ ok: false, status: 409, error: ENDED, redirect: PLAN });
     }
     expect(client.createCheckoutSession).not.toHaveBeenCalled();
   });
@@ -463,7 +474,7 @@ describe("an in-app Cohort seat (founder, 2026-12-08)", () => {
     ];
     for (const over of overs) {
       db.seat = klass(over);
-      expect(await buy()).toMatchObject({ ok: false, error: ENDED });
+      expect(await buy()).toMatchObject({ ok: false, error: ENDED, redirect: PLAN });
     }
   });
 

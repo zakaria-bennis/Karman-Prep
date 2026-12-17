@@ -22,6 +22,7 @@
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { createAdminClient } from "@/lib/supabase/server";
+import { AccountReadError, readAccount } from "@/lib/auth/account-read";
 
 export type AppRole = "student" | "tutor" | "admin" | "parent" | "affiliate_tutor";
 
@@ -36,11 +37,10 @@ export const IMPERSONATE_USER_COOKIE = "karman_impersonate_user_id";
  *  cache() is per request on the server, and does nothing outside one). */
 export const fetchUserRole = cache(async (clerkId: string): Promise<AppRole | null> => {
   const supabase = createAdminClient();
-  const { data } = await supabase
-    .from("users")
-    .select("role")
-    .eq("clerk_id", clerkId)
-    .maybeSingle();
+  // a read that fails twice throws: null means "no account", never "could not read it"
+  const data = await readAccount<{ role: string | null }>(() =>
+    supabase.from("users").select("role").eq("clerk_id", clerkId).maybeSingle()
+  );
   return (data?.role as AppRole | null) ?? null;
 });
 
@@ -156,7 +156,16 @@ export function chooseEffectiveClerkId(input: {
 }
 
 export async function resolveEffectiveClerkId(realClerkId: string): Promise<EffectiveUser> {
-  const realRole = await fetchUserRole(realClerkId);
+  const realRole = await fetchUserRole(realClerkId).catch(async (error: unknown) => {
+    if (!(error instanceof AccountReadError)) throw error;
+    // With a "view as" cookie (only admins carry one) the failure stands: the error screen, or the
+    // action's own refusal. Treated as themselves, an admin pressing a control on a page drawn while
+    // viewing as a student would write to their own account instead of being refused (PR 514 review).
+    if ((await cookies()).get(IMPERSONATE_USER_COOKIE)?.value) throw error;
+    // Without one nobody is viewing as anyone, whatever their role: the visitor is themselves and the
+    // page's own reads decide, as before 2026-12-09, so this function's 29 callers do not start throwing.
+    return null;
+  });
   // Fast-path: non-admin callers can't impersonate, skip cookie + DB hop.
   if (realRole !== "admin") {
     return chooseEffectiveClerkId({

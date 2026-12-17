@@ -6,9 +6,11 @@
 //   ChallengeCard    once the banner is sent away, the question sits beside the Daily 10 in the
 //                    same row, with its own look, until it is done.
 // Coins are not spoken of here: they appear only on Rewards.
+import { utcDayKey } from "@/lib/daily-challenge/selection";
 import kit from "@/components/portal-kit/kit.module.css";
 import gsap from "gsap";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { usePinched } from "@/components/learn/quiz-shell/use-pinched";
 import { usePlay } from "./play/usePlay";
 import type { LocalQuestion } from "./play/LocalPlay";
 import { HeroFlight } from "./HomeworkHero";
@@ -68,6 +70,8 @@ export function ChallengeBanner({
     leave(finished ? onStart : onLater)
   );
   const busy = useRef(false);
+  /* pinched bigger: no blur, and no city under a quiz (homeworkChallenge.module.css) */
+  const pinched = usePinched();
   const playReal = () => play({ kind: "challenge", noWorld: true }, null);
   const playDemo = () => play({ kind: "demo", title: "Challenge", questions: TODAY }, null);
   /** Taken on: the card fills the screen, Karman speeds off to the right, and the quiz comes in from
@@ -81,6 +85,9 @@ export function ChallengeBanner({
     if (!going || !el) return;
     // a quick Take it on stops the entrance, which would otherwise keep bringing the words back
     entrance.current?.progress(1).kill();
+    // the page may be drawn larger (Settings, Text size): the window in the page's own measure
+    const k = parseFloat(getComputedStyle(el).getPropertyValue("--text-k")) || 1;
+    const [w, h] = [window.innerWidth / k, window.innerHeight / k];
     const root = document.documentElement;
     root.setAttribute("data-quiz-up", "");
     const down = () => root.removeAttribute("data-quiz-up");
@@ -99,10 +106,10 @@ export function ChallengeBanner({
       .to(
         card,
         {
-          width: window.innerWidth,
-          height: window.innerHeight,
+          width: w,
+          height: h,
           borderRadius: 0,
-          "--h": `${window.innerHeight}px`,
+          "--h": `${h}px`,
           duration: 0.6,
           ease: "power3.inOut",
         },
@@ -191,6 +198,7 @@ export function ChallengeBanner({
       ref={ref}
       className={styles.screen}
       data-going={going || undefined}
+      data-pinched={pinched || undefined}
       role="dialog"
       aria-modal="true"
       aria-label="Today's challenge question"
@@ -282,10 +290,12 @@ export function ChallengeCard({ onStart }: { onStart: () => void }) {
   );
 }
 
-/** True the first time this is asked on a day, in this browser (or when `again` asks for it). The
- *  challenge's banner comes up then, on whichever page the student lands. */
+/** True the first time this is asked on a challenge day, in this browser (or when `again` asks for
+ *  it). The challenge's banner comes up then, on whichever page the student lands. A challenge day
+ *  is the UTC day (utcDayKey: the same two questions for every student, new at midnight UTC), so
+ *  the banner turns over with the challenge, not at this browser's own midnight. */
 export function firstToday(again = false) {
-  const today = new Date().toDateString();
+  const today = utcDayKey(new Date());
   let seen = "";
   try {
     seen = window.localStorage.getItem("kp-challenge-day") ?? "";

@@ -34,6 +34,8 @@ import {
   type Pack,
 } from "@/lib/bookings/rules";
 import { DAY, STUDENTS, activity } from "./progressData";
+import { addDays, dayStart as midnightOf } from "@/lib/dates/calendar-days";
+import { centralDay } from "@/lib/dates/test-day";
 import { ledger, minSec } from "./progressStats";
 import { guessPlace, skyAt, type Place, type Sky } from "@/lib/schedule/sun";
 import { SECTIONS, SKILLS, type Domain, type Section } from "./skills72";
@@ -97,8 +99,8 @@ export interface Account {
 }
 
 export const TUTOR = "Jordan Ellis";
-/** The design page's SAT: 20 days after `today` (midnight, as a time). */
-export const standInSat = (today: number) => today + 20 * DAY;
+/** The design page's SAT: 20 calendar days after `today` (midnight, as a time). */
+export const standInSat = (today: number) => addDays(new Date(today), 20).getTime();
 
 export const endOf = (s: Session) => s.start + s.minutes * MIN;
 const dayStart = (t: number) => new Date(t).setHours(0, 0, 0, 0);
@@ -222,11 +224,11 @@ export function choices(
   const left = hours(account).left + (moving ? moving.minutes / 60 : 0);
   const days: DayChoice[] = [];
   // the student's own day, from its midnight to the next
-  const startsOn = (day: number) => tutorStarts(day, dayStart(day + DAY + HOUR), minutes);
+  const startsOn = (day: number) => tutorStarts(day, addDays(new Date(day), 1).getTime(), minutes);
   const shut = (day: number) => startsOn(day).map((t) => ({ t, open: false }));
-  for (let day = dayStart(first); day <= dayStart(last); day += DAY) {
-    // a day of 23 or 25 hours (the clocks changing) still begins at midnight
-    day = dayStart(day + HOUR);
+  // stepped by calendar days, so each day begins at its midnight even across a clock change
+  for (let d = new Date(dayStart(first)); d.getTime() <= dayStart(last); d = addDays(d, 1)) {
+    const day = d.getTime();
     if (left < minutes / 60) {
       days.push({ day, times: [], slots: shut(day), why: "hours" });
       continue;
@@ -422,7 +424,9 @@ export const lengthText = (minutes: number) =>
 
 // ---- stand-in accounts ----
 
-/** A stand-in session's time as an offset from midnight of the page's today (standIn adds that day). */
+/** A stand-in session's time as an offset from midnight of the page's today: whole days, then the
+ *  hour (0 to 24). standIn reads it back as calendar days and a clock time (`on`), so a session
+ *  keeps its hour across a daylight-saving change. */
 const at = (days: number, hour: number) => days * DAY + hour * HOUR;
 let n = 0;
 export const newId = () => `s${n++}`;
@@ -510,15 +514,24 @@ const HISTORY: Session[] = [
   ),
 ];
 
-/** A fresh stand-in account, its sessions counted from the day `now` falls on. `soon` puts the next
+/** A fresh stand-in account, its sessions counted from the Central day `now` falls on. `soon` puts the next
  *  session minutes from now, to see Join. */
 export function standIn(
   pack: Pack,
   now: number,
-  opts: { soon?: number; empty?: boolean } = {}
+  opts: { soon?: number; empty?: boolean } = {},
+  /** Midnight of the page's today: the Central day of `now`, as the design page's SAT counts from
+   *  (standInSat, useToday). */
+  today: Date = midnightOf(centralDay(now))
 ): Account {
-  const base = new Date(now).setHours(0, 0, 0, 0);
-  const on = (offset: number) => base + offset;
+  const base = today;
+  const on = (offset: number) => {
+    const days = Math.floor(offset / DAY);
+    const day = addDays(base, days);
+    // the clock time on that day (on the day the clocks change too)
+    day.setMinutes((offset - days * DAY) / MIN);
+    return day.getTime();
+  };
   const upcoming: Session[] =
     pack === "private-10"
       ? [

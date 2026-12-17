@@ -29,7 +29,7 @@ export function fakeSupabase(answer: (op: FakeOp) => FakeAnswer = () => ({})) {
     };
     for (const a of ["select", "insert", "upsert", "update", "delete"] as const)
       chain[a] = start(a);
-    for (const f of ["eq", "ilike", "in", "is", "limit", "order", "maybeSingle", "single"])
+    for (const f of ["eq", "gt", "ilike", "in", "is", "limit", "order", "maybeSingle", "single"])
       chain[f] = (...args: unknown[]) => (op.filters.push([f, ...args]), chain);
     chain.then = (ok: (v: unknown) => unknown, bad?: (e: unknown) => unknown) => {
       try {

@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { changeLabel, noteTimeline, sendMessageInput, weekStats } from "./messages-model";
-import { daysLeftLabel, officialScoreInput } from "./test-day";
 import {
   isAlertTick,
   pickAlerts,
@@ -52,23 +51,6 @@ describe("messages model", () => {
     expect(notes[1].answeredChange).toBeNull();
     expect(changeLabel(0, "pts")).toBe("No change");
     expect(changeLabel(-3, "pts")).toBe("−3 pts");
-  });
-});
-
-describe("test day", () => {
-  it("labels the days left", () => {
-    expect(daysLeftLabel(0)).toBe("Today");
-    expect(daysLeftLabel(1)).toBe("Tomorrow");
-    expect(daysLeftLabel(23)).toBe("In 23 days");
-  });
-
-  it("takes only real digital SAT scores", () => {
-    const input = officialScoreInput("2026-11-12");
-    const ok = { studentId: ID, testDate: "2026-10-04", readingWriting: "700", math: "710" };
-    expect(input.safeParse(ok).success).toBe(true);
-    expect(input.safeParse({ ...ok, math: "715" }).success).toBe(false);
-    expect(input.safeParse({ ...ok, testDate: "2023-10-04" }).success).toBe(false);
-    expect(input.safeParse({ ...ok, testDate: "2026-12-05" }).success).toBe(false);
   });
 });
 

@@ -76,12 +76,14 @@
 [data-transfer-control][data-reveal="coarse"] > button {
   opacity: 1;
 }
+/* The chip beside a chosen answer is a rounded rectangle, the corner of the quiz's Exit, clock,
+   Submit and Next, not a pill (founder, 2026-12-08). */
 [data-transfer-control][data-placement="cluster"] > button {
   position: static;
   width: auto;
   height: 32px;
   padding: 0 12px 0 10px;
-  border-radius: 16px;
+  border-radius: 10px;
   opacity: 1;
   font-family: inherit;
   font-size: 13px;
@@ -183,7 +185,7 @@
   [data-transfer-control][data-placement="cluster"] > button {
     height: 44px;
     padding: 0 16px 0 13px;
-    border-radius: 22px;
+    border-radius: 12px;
     font-size: 15px;
   }
   [data-transfer-control][data-placement="cluster"] [data-transfer-glyph] {
