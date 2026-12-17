@@ -67,19 +67,19 @@ export async function setMark(pageKey: string, mark: PageMark | null): Promise<v
 
 const VIEWABLE = ["student", "parent", "tutor", "affiliate_tutor"] as const;
 
-function isSample(r: { clerk_id: string; email: string | null }): boolean {
-  return (
-    r.clerk_id.startsWith("dev_seed") ||
-    /demo|test|sample|example\.com|karman\.local/i.test(r.email ?? "")
-  );
+/** The fixed sample accounts (scripts/seed-dev.mjs): the only accounts the studio views as
+ *  (founder's coordinator, 2026-12-16). The admin console's own View as is not limited by this. */
+export function isSampleAccount(clerkId: string | null | undefined): boolean {
+  return typeof clerkId === "string" && clerkId.startsWith("dev_seed_");
 }
 
-/** People the studio can view the site as (never admins), sample and test accounts first. */
+/** People the studio can view the site as: the fixed sample accounts only, never an admin. */
 export async function listAccounts(): Promise<StudioAccount[]> {
   const { data, error } = await db()
     .from("users")
     .select("id, clerk_id, role, first_name, last_name, email, created_at")
     .in("role", VIEWABLE as unknown as string[])
+    .like("clerk_id", "dev\\_seed\\_%")
     .order("created_at", { ascending: false })
     .limit(400);
   if (error) throw new Error(`accounts read failed: ${error.message}`);
@@ -92,23 +92,27 @@ export async function listAccounts(): Promise<StudioAccount[]> {
     email: string | null;
   };
   return ((data ?? []) as Row[])
+    .filter((r) => isSampleAccount(r.clerk_id))
     .map((r) => ({
       userId: r.id,
       role: r.role,
       name: [r.first_name, r.last_name].filter(Boolean).join(" ") || r.email || "No name",
       detail: r.email ?? "",
-      sample: isSample(r),
+      sample: true,
     }))
-    .sort((a, b) => Number(b.sample) - Number(a.sample) || a.name.localeCompare(b.name));
+    .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-export async function accountName(userId: string): Promise<{ name: string; role: string } | null> {
+export async function accountName(
+  userId: string
+): Promise<{ name: string; role: string; clerkId: string } | null> {
   const { data } = await db()
     .from("users")
-    .select("first_name, last_name, email, role")
+    .select("clerk_id, first_name, last_name, email, role")
     .eq("id", userId)
     .maybeSingle();
   const r = data as {
+    clerk_id: string;
     first_name: string | null;
     last_name: string | null;
     email: string | null;
@@ -118,5 +122,6 @@ export async function accountName(userId: string): Promise<{ name: string; role:
   return {
     name: [r.first_name, r.last_name].filter(Boolean).join(" ") || r.email || "No name",
     role: r.role,
+    clerkId: r.clerk_id,
   };
 }

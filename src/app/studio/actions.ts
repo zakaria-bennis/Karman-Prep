@@ -24,6 +24,7 @@ import {
 } from "@/lib/page-studio/schemas";
 import {
   accountName,
+  isSampleAccount,
   addMessage,
   deleteNote,
   insertNote,
@@ -173,7 +174,7 @@ export async function actionMarkPage(input: unknown): Promise<Result<{ mark: Pag
   });
 }
 
-/** Who the frame shows the site as: yourself, a role, or one account (never another admin). */
+/** Who the frame shows the site as: yourself, a role, or one sample account (never an admin). */
 export async function actionViewAs(
   input: unknown
 ): Promise<Result<{ role: string | null; name: string | null }>> {
@@ -201,6 +202,9 @@ export async function actionViewAs(
     const who = await accountName(v.userId);
     if (!who) throw new Refusal("That account wasn't found.");
     if (who.role === "admin") throw new Refusal("The studio can't view the site as another admin.");
+    // checked here, not only in the list: the studio views as the fixed sample accounts only
+    if (!isSampleAccount(who.clerkId))
+      throw new Refusal("The studio views the site only as the sample accounts.");
     await started({ userId: v.userId, role: who.role });
     await setViewAs(who.role as ViewAsRole, v.userId);
     return { role: who.role, name: who.name };
