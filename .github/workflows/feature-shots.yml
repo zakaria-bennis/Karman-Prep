@@ -16,9 +16,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { set: cmpmain, ref: main, db: false }
-          - { set: cmpvalley, ref: claude/site-valley, db: false }
-          - { set: claimpd, ref: claude/home-intro, db: false }
+          - { set: cmpafter, ref: claude/site-valley, db: false }
     env:
       NEXT_PUBLIC_APP_URL: http://localhost:3000
       NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_cGxhY2Vob2xkZXIuY2xlcmsuYWNjb3VudHMuZGV2JA
