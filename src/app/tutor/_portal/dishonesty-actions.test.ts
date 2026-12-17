@@ -72,10 +72,13 @@ beforeEach(() => {
 });
 
 describe("possible academic dishonesty", () => {
-  it("is off by default: nothing is read or written, for anyone, until the switch is on", async () => {
+  it("is on (founder, 2026-12-17)", async () => {
     const real =
       await vi.importActual<typeof import("@/lib/integrity/switch")>("@/lib/integrity/switch");
-    expect(real.DISHONESTY_CHECK_ON).toBe(false);
+    expect(real.DISHONESTY_CHECK_ON).toBe(true);
+  });
+
+  it("reads and writes nothing, for anyone, while the switch is off", async () => {
     sw.on = false;
     vi.mocked(mayTeach).mockResolvedValue(true);
     expect(await actionDishonesty({ clerkId: "s1", cohortId: ID })).toEqual({
