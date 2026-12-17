@@ -2,7 +2,8 @@
 // KARMAN SITE COPY: every word on the marketing pages.
 // First written 2026-10-25 with the Conversion Copywriter skill.
 //
-// Headings say plainly what the section offers, in one sentence. No punch lines (founder, 2026-12-17).
+// The founder went through every heading on 2026-12-17 and chose each one. Change one only when he asks.
+// A new heading says plainly what the section offers.
 // How to edit: change the words after a label ("headline:", "text:" ...)
 // and keep the label. Leave a line empty after the colon to hide it.
 // Lists use " | " between items; in pairs, " = " splits left from right.
@@ -142,8 +143,8 @@ claim: Within ${G.claimDays} days of the test, upload the College Board score re
 link: The guarantee, in full
 
 ## 9 Universities
-headline: Karman students are at all 12 of the top 12 universities.
-text: There is a Karman student on campus at each one, and at plenty of the schools right behind them.
+headline: We're twelve for twelve.
+text: The top 12 universities in the country have one thing in common: a Karman student on campus. Plenty of the schools right behind them do too.
 
 ## 10 Your number
 headline: ${UP_TO.private}, or your money back.
@@ -154,7 +155,7 @@ outcomes: They hit the target. = Say the target is +${G.bands[0].private}. The s
 link: The guarantee, in full
 
 ## 12 Tutors
-headline: Our tutors are PhD students, medical students and professors.
+headline: Our tutors are overqualified. They're PhD students, medical students and professors.
 credentials: PhD students = Research by day. Your student's algebra by night. | Medical students = They got through the MCAT. The SAT doesn't scare them. | Published writers = Edited by professionals. They fix a comma splice in their sleep. | Peer-reviewed researchers = Published in their own fields. | Professors = Teaching is already the day job.
 
 ## 13 Their doubts
@@ -167,7 +168,7 @@ read: Read
 asks: What if the score doesn't go up? = Then your money comes back. All of it if we miss by a lot, half if we miss by a little. Or your student keeps going with us for free. | Who's teaching my kid? = People who are overqualified on purpose. PhD students, medical students, published writers, peer-reviewed researchers and professors. | How much time does it take? = About ten minutes a day. In the cohort, add ${w(MP.classesPerWeek)} live classes a week. Get one wrong and your tutor is updated before you finish reading this sentence. | Can we try it first? = Yes, and it costs nothing. Start free. ${FREE.questionLimit} practice questions and a full-length practice test, with no card. | How many points do you promise? = It depends on where your student starts. ${UP_TO.private} on ${P20.name}, and ${UP_TO.cohort.toLowerCase()} on the cohort and ${P10.name}. From a start of ${G.noGuaranteeFrom} the promise is that the score rises, or your student gets ${w(G.highStartProMonths)} months of ${PRO.name} free. | What does it cost? = Nothing to start. ${PP.name} is ${$(PP.monthly)} a month, ${PRO.name} is ${$(PRO.monthly)}, the ${w(MP.weeks)}-week cohort is ${$(MP.price)}, and private tutoring starts at ${$(P10.price)}. | Does the tutor know what my kid gets wrong? = Every answer. Each one your student gives reaches their tutor before the next session. | What does my student have to do? = Four things. Attend at least ${G.minClassesAttended} of the ${MP.totalClasses} live classes, take all ${w(MP.fullLengthTests)} full-length tests, do ${G.practicePct}% of the weekly practice, and take the SAT their cohort ends on. | When does the next cohort start? = {next cohort}
 
 ## 14 Receipts
-headline: Score results from our students.
+headline: We keep the receipts.
 sample note: Sample rows for now. Real students, and the texts they really sent, go here once they say yes.
 
 ## 21 Program: opening
@@ -188,7 +189,7 @@ test: Test
 note: Drawn for a start of ${G.bands[0].upTo - 50}, where the promise is +${G.bands[0].cohort}. It shows the plan, not a student's result.
 
 ## 29 Program: the value
-headline: What's included, and what each part costs on its own.
+headline: What the seat is worth.
 rows: ${MP.totalClasses} live classes, ${MP.classMinutes} minutes each = Your student gets ${MP.totalClasses} hours of live instruction from an expert in the field. = ${$(MP.totalClasses * (P10.price / P10.hours))} | ${PRO.name}, for the whole program and the weeks before it = Every question, the Daily 10 and the weekly workshops. = ${$(PRO.threeMonths)} | ${W(MP.fullLengthTests)} full-length practice tests = One a week, gone through in class. = Complimentary | Cohort chat and after-hours support = Questions answered between classes. = Complimentary | A report for you, every day = Work done, predicted score, a note from the tutor. = Complimentary
 total: ${$(MP.totalClasses * (P10.price / P10.hours) + PRO.threeMonths)}
 price label: The ${w(MP.weeks)}-week cohort
@@ -211,7 +212,7 @@ student: Amira
 initials: A
 
 ## 24 Program: the promise
-headline: What we promise, and what your student needs to do.
+headline: What we bring to the table.
 ours title: Our side
 ours: A class of ${w(CLASS)} at your student's level | ${W(MP.classesPerWeek)} live classes every week | A full practice test every week | Homework built from their own mistakes | One tutor from start to finish | A report to you every day
 ask: Their latest SAT score
@@ -246,7 +247,7 @@ booked: You're booked.
 none: No open times this day
 
 ## 33 Private: packages
-headline: Our two private tutoring packages.
+headline: Two ways to work one-on-one.
 small package: ${P10.name} = ${$(P10.price)}
 large package: ${P20.name} = ${$(P20.price)}
 small lead: Everything in ${PRO.name}, plus
@@ -303,7 +304,7 @@ note: Or, instead of money, take the next cohort free, or on private tutoring ${
 
 ## 55 Guarantee: both sides, in the open
 sides: What we each do.
-headline: Check your guarantee any day in the parent portal.
+headline: You can see where the guarantee stands, any day.
 text: The guarantee is there to serve you, and to keep your student on track. So nothing about it is hidden.
 points: Live in your parent portal = Classes attended, homework done and practice tests taken, next to what the guarantee asks for. | Updates by email = The same numbers come to your inbox, so you never have to ask. | No surprises = If your student falls behind on the guarantee, you hear it from us first, while there is still time to catch up.
 
@@ -314,7 +315,7 @@ note: The guarantee covers a student's first Karman program, paid in full or wit
 proof: What we check, to keep it fair for every family
 
 ## 58 Pricing
-headline: Choose a plan for your student.
+headline: Choose a plan that suits your student.
 self: Self-study
 tutor: With a tutor
 month: a month
@@ -370,12 +371,12 @@ stat label: points, on average, for our 1:1 students
 stat source: ${TR.sourceLabel}
 
 ## 62 About: three things
-headline: Three things we never do.
+headline: Three things we refuse to do.
 rows: Keep tutors guessing = Every answer your student gives reaches their tutor before the next session. | Hide the rules = The guarantee's terms are one click from the home page, in full. | Go quiet after you pay = Parents get the same numbers the guarantee is measured on, every day.
 
 ## 63 About: how we teach
-headline: How we teach: a practice test, then a review of every mistake.
-text: We started as one-on-one tutoring. The method hasn't changed: a timed full-length test, then a review of every question missed. The programs add what research keeps backing: spaced review of mistakes, mixed practice and small groups.
+headline: How we teach: live lessons, full practice tests and daily practice.
+text: We started as one-on-one tutoring, and a tutor still teaches every lesson live. Around the lessons, your student takes timed full-length tests, reviews every question missed, and practices a little each day. The programs add what research keeps backing: spaced review of mistakes, mixed practice and small groups.
 proof: ${PROOF}
 loop: The test = Timed like the real SAT. | The review = Every missed question, one by one, until the method makes sense. | The practice = Their own misses, mixed with other skills, like the SAT does. | The comeback = A missed question comes back days later, then again after a longer gap.
 link: See the research we built it on
@@ -395,7 +396,7 @@ next start: The week of {start}.
 next closes: Registration closes {close}.
 next later: After that, cohorts start the weeks of {starts}.
 next later one: After that, a cohort starts the week of {start}.
-headline: Ask us a question.
+headline: Ask us anything. We won't leave you on read.
 text: Tap a question in the sky. We answer it the way we'd answer you on the phone: straight, short, and with the real numbers.
 label: Questions parents ask
 box: Pick a question out of the sky
@@ -447,12 +448,12 @@ tutoring source: Nickow, Oreopoulos and Quan, National Bureau of Economic Resear
 read link: Read the study
 
 ## 83 Research: close
-headline: Try the method for free.
+headline: See it working before you pay.
 text: The free plan runs on the same questions and the same feedback: ${FREE.questionLimit} practice questions and a full-length practice test. No card.
 button: Start free
 
 ## 101 Schools: opening
-headline: SAT prep for your whole school, free for the first year.
+headline: Real SAT prep for every student. The first year is on us.
 text: Every student gets a ${PP.name} plan of their own: the core question pool across all ${QB.skills} SAT skills, written explanations, the Daily 10 and full-length practice tests. Not a shared pool. Not a shared login. After the first year, ${$(SCHOOL.pricePerStudentPerYear)} per student a year.
 button: Book a call about your school
 button note: Free for the first year. No card.
@@ -467,7 +468,7 @@ headline: How to get your school started.
 rows: Book a call = Two short steps, under a minute: your school, then how to reach you | We set it up = Your students get a link to join with their own accounts | The first year = Free | After that = ${$(SCHOOL.pricePerStudentPerYear)} per student a year, billed once a year
 
 ## 104 Schools: close
-headline: Start your school's free year.
+headline: Start with a free year. Yes, free.
 text: Tell us about your school and how to reach you. We'll call, set it up and send your students their link.
 button: Book a call about your school
 
@@ -606,7 +607,7 @@ play: Let the painting move
 dark mode: Dark mode
 light mode: Light mode
 intro skip: Skip
-not found title: We can't find that page.
+not found title: Umm... where are we?
 not found text: This page does not exist.
 not found home: Go to the home page
 error title: Something went wrong on our side.
