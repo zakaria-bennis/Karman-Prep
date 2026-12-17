@@ -27,7 +27,11 @@
   --cream: #fffaf3;
   --solid: #1d1a22;
   --on-solid: #fffaf3;
-  --go: #2449b8;
+  /* the main button: the logo's yellow with dark brown words (src/app/brand-buttons.css). Cobalt, the main
+     button's colour before, stays for the links, ticks and the account button that used --go for it. */
+  --cobalt: #2449b8;
+  --go: var(--brand-go-light);
+  --on-go: var(--brand-on-go);
   --glow: rgba(255, 190, 140, 0.6);
 }
 :is(.ks.lit:not([data-mode="dark"]), :root[data-kp-mode="light"] .kp-plans) {
@@ -37,6 +41,7 @@
 :is(.ks.lit[data-mode="dark"], :root:not([data-kp-mode="light"]) .kp-plans) {
   --cream: var(--cream-night);
   --on-solid: var(--cream-night);
+  --go: var(--brand-go-dark);
 }
 
 /* ---------- the cards ---------- */

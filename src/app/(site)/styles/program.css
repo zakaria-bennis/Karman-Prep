@@ -87,7 +87,7 @@
   margin-top: 1px;
 }
 .ks .pg-tick circle {
-  fill: var(--a, var(--go));
+  fill: var(--a, var(--cobalt));
 }
 .ks .pg-tick path {
   fill: none;

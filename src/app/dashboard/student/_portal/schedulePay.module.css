@@ -26,8 +26,10 @@
 
 .sheet {
   --soft: color-mix(in srgb, var(--ink) 74%, transparent);
-  --go: #0a5a43;
-  --on-go: #fffdf8;
+  --ok: #0a5a43;
+  --go: var(--brand-go-light);
+  --on-ok: #fffdf8;
+  --on-go: var(--brand-on-go);
   position: relative;
   display: grid;
   gap: 14px;
@@ -42,8 +44,10 @@
 }
 
 :global([data-kp-mode="dark"]) .sheet {
-  --go: #8fe6c3;
-  --on-go: #0d241c;
+  --ok: #8fe6c3;
+  --go: var(--brand-go-dark);
+  --on-ok: #0d241c;
+  --on-go: var(--brand-on-go);
   background: #1b1e33;
   box-shadow:
     0 -18px 60px -20px rgb(0 0 0 / 0.8),

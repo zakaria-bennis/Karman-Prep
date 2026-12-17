@@ -238,15 +238,15 @@
 
 .choice path {
   fill: none;
-  stroke: var(--on-go);
+  stroke: var(--on-ok);
   stroke-width: 1.9;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
 .choice:not([aria-checked="false"]) rect {
-  fill: var(--go);
-  stroke: var(--go);
+  fill: var(--ok);
+  stroke: var(--ok);
   opacity: 1;
 }
 
@@ -270,8 +270,8 @@
   height: 22px;
   padding: 0 6px;
   border-radius: 11px;
-  background: var(--go);
-  color: var(--on-go);
+  background: var(--ok);
+  color: var(--on-ok);
   font-size: 13px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;

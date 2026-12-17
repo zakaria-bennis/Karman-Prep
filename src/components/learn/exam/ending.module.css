@@ -291,7 +291,7 @@ section.special {
   gap: 18px;
   padding: 22px;
   border-radius: 22px;
-  background: color-mix(in srgb, var(--go) 14%, transparent);
+  background: color-mix(in srgb, var(--ok) 14%, transparent);
 }
 /* a green light that travels round and round the plan's card, as its border (founder, 2026-11-28:
    asked for on this one card). Two rings, one sharp and one soft, each a sweep of light masked
@@ -318,8 +318,8 @@ section.special {
   background: conic-gradient(
     from var(--turn),
     transparent 0 55%,
-    color-mix(in srgb, var(--go) 70%, transparent) 78%,
-    var(--go) 92%,
+    color-mix(in srgb, var(--ok) 70%, transparent) 78%,
+    var(--ok) 92%,
     #fff 97%,
     transparent 100%
   );

@@ -25,8 +25,8 @@
   --soft: #f1e9dc;
   --line: rgba(29, 26, 34, 0.14);
   --go-edge: #000;
-  --accent: var(--go);
-  --marigold: var(--go);
+  --accent: var(--cobalt);
+  --marigold: var(--cobalt);
   --marigold-hi: #37313f;
   --marigold-ink: #1d1a22;
   --on-mari: #fffaf3;
@@ -201,7 +201,7 @@
   margin-left: 10px;
   border: 0;
   background: var(--go);
-  color: var(--cream);
+  color: var(--on-go);
   padding: 0 24px;
   min-height: 48px;
   font-weight: 600;
@@ -262,8 +262,8 @@
     transform: rotate(-3deg) scale(1.05);
   }
   .ks.lit .hd .cta:hover {
-    background: #3560d6;
-    color: var(--cream);
+    background: color-mix(in srgb, var(--go) 86%, #fff);
+    color: var(--on-go);
     transform: translateY(-2px);
   }
 }
@@ -411,7 +411,7 @@
       transparent 70%
     ),
     var(--go);
-  color: var(--cream);
+  color: var(--on-go);
   font-weight: 600;
   font-size: clamp(20px, 1.6vw, 23px);
   letter-spacing: -0.01em;
@@ -477,7 +477,7 @@
   width: 24px;
   height: 24px;
   background: none;
-  color: var(--cream);
+  color: var(--on-go);
   overflow: visible;
 }
 .ks.lit .btn .go svg {
@@ -4112,13 +4112,13 @@ html.claim-go .ks .claim .keep {
   color: var(--cream);
 }
 .ks.lit[data-mode="dark"] .hd .cta {
-  background: #e7cf9a;
-  color: var(--ink);
+  background: var(--go);
+  color: var(--on-go);
 }
 @media (hover: hover) and (pointer: fine) {
   .ks.lit[data-mode="dark"] .hd .cta:hover {
-    background: #f1dcab;
-    color: var(--ink);
+    background: color-mix(in srgb, var(--go) 86%, #fff);
+    color: var(--on-go);
   }
 }
 .ks.lit[data-mode="dark"] .hd .menu {
@@ -4157,11 +4157,11 @@ html.claim-go .ks .claim .keep {
       rgba(255, 255, 255, 0.4),
       transparent 70%
     ),
-    #e7cf9a;
-  color: #1d1a22;
+    var(--go);
+  color: var(--on-go);
 }
 .ks.lit[data-mode="dark"] .btn .go {
-  color: var(--ink);
+  color: var(--on-go);
 }
 /* anything that is a cream card keeps ink words */
 .ks.lit[data-mode="dark"] .sheet {
@@ -4304,7 +4304,7 @@ html.claim-go .ks .claim .keep {
   place-items: center;
   box-sizing: border-box;
   border: 2.5px solid #fffaf3;
-  background: var(--go, #2449b8);
+  background: var(--cobalt, #2449b8);
   color: #fffaf3;
   font: inherit;
   font-weight: 600;
@@ -4342,10 +4342,10 @@ html.claim-go .ks .claim .keep {
   box-shadow: 0 4px 10px -6px rgba(29, 26, 34, 0.7);
 }
 .ks .hd .acct-wrap button.acct[aria-expanded="true"] {
-  box-shadow: 0 0 0 3px var(--go, #2449b8);
+  box-shadow: 0 0 0 3px var(--cobalt, #2449b8);
 }
 .ks .hd .acct-wrap button.acct:focus-visible {
-  outline: var(--ring-w) solid var(--go, #2449b8);
+  outline: var(--ring-w) solid var(--cobalt, #2449b8);
   outline-offset: var(--ring-gap);
 }
 @media (hover: hover) and (pointer: fine) {
@@ -4466,7 +4466,7 @@ html.claim-go .ks .claim .keep {
   background: rgba(125, 125, 140, 0.24);
 }
 .ks .hd .acct-wrap .acct-menu :is(a, button):focus-visible {
-  outline: var(--ring-w) solid var(--go, #2449b8);
+  outline: var(--ring-w) solid var(--cobalt, #2449b8);
   outline-offset: -3px;
 }
 .ks .hd .acct-wrap .acct-menu button[disabled] {
