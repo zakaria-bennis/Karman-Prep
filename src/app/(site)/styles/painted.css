@@ -578,9 +578,9 @@
 /* the small print and the guarantee link sit low, where the valley's rock rises behind them as the page
    scrolls (measured over the real pixels, 2026-12-16): a soft glow of the mist behind the letters, no box,
    in either mode (--mist is the night's in dark mode); the same for every page's small print and side
-   links, which rest high in the same haze (SiteValley.tsx); on a card it is close to the card and barely
-   shows. */
-.ks.lit main :is(.fine, .more, .pg-small) {
+   links, and the other pages' opening words (by day; at night polish.css gives them a dusk halo), which
+   rest high in the same haze (SiteValley.tsx). On a card it is close to the card and barely shows. */
+.ks.lit main :is(.fine, .more, .pg-small, .pg-hero .pg-say :is(h1, .lede)) {
   text-shadow:
     0 0 2px var(--mist),
     0 0 8px var(--mist),
