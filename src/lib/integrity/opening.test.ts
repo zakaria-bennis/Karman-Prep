@@ -24,6 +24,12 @@ describe("a question's opening words", () => {
     expect(opening("Point $\\left(2, 3\\right)$ on $\\overline{AB}$")).toBe("Point (2, 3) on AB");
   });
 
+  it("joins math to the word beside it, as on paper", () => {
+    expect(opening("A line in the $xy$-plane has slope $m$.")).toBe(
+      "A line in the xy-plane has slope m."
+    );
+  });
+
   it("leaves no backslash, brace or math delimiter behind", () => {
     const out = opening("$\\mathrm{km}$ and $\\text{cost}$ with \\unknown{z} {braces} $$y$$");
     expect(out).not.toMatch(/[\\{}$]/);

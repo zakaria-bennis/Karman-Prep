@@ -126,7 +126,7 @@ export function opening(text: string, words = 12): string {
   const flat = plain(
     text
       .replace(/\\\$/g, DOLLAR) // money, written \$245
-      .replace(/\$+/g, " ") // math delimiters
+      .replace(/\$+/g, "") // math delimiters: "$xy$-plane" reads "xy-plane"
       .replaceAll(DOLLAR, "\\$")
   )
     .replace(/\s+([,.;:!?%)])/g, "$1")
