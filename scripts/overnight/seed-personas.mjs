@@ -315,8 +315,13 @@ async function main() {
   const fixtures = await sb("quiz_questions?source_pdf=eq.dev-fixture&select=id");
   if (fixtures.length > 0) {
     const ids = fixtures.map((f) => f.id);
-    await del(`answer_choices?question_id=${inList(ids)}`);
-    await del(`quiz_questions?id=${inList(ids)}`);
+    // in batches: seed-dev now adds fixtures for every skill, and one list of them all makes an
+    // address too long for the server (414)
+    for (let at = 0; at < ids.length; at += 50) {
+      const batch = ids.slice(at, at + 50);
+      await del(`answer_choices?question_id=${inList(batch)}`);
+      await del(`quiz_questions?id=${inList(batch)}`);
+    }
   }
   console.log("  ✓ base personas from scripts/seed-dev.mjs (its fake questions removed)");
 

@@ -5,7 +5,7 @@ The deployed `/learn/daily` route already mounts these two client components. Th
 ## Components
 
 - `@/components/vocabulary/DailyWordLab`: unprompted daily letter guessing, positional feedback, and a meaning reveal after a win or loss.
-- `@/components/vocabulary/Flashcards`: decks of prefixes, roots, suffixes, whole words and grammar rules, with a filter by prefix or root. The decks come from `src/lib/vocabulary/flashcards.ts` and `src/lib/vocabulary/grammar-deck.ts`; see `docs/vocabulary-content.md`.
+- `@/components/vocabulary/Flashcards`: three decks (word parts, vocabulary, grammar rules) with nothing to filter. The decks come from `src/lib/vocabulary/flashcards.ts`; see `docs/vocabulary-content.md`.
 
 `src/app/learn/daily/page.tsx` already supplies both components to `DailyLearningHub`, within the existing `LearnLayout` auth guard and navigation shell. The components use current Tailwind theme tokens and typefaces. This expansion needs no new props, action, database table, grant, credential, or paid service. Main engineering should apply this branch on top of live commit `682bd288`, request the same independent QA, and release only after that review.
 

@@ -4,13 +4,19 @@
 import { useClerk } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 
-export function SwitchAccount({ backTo }: { backTo: string }) {
+export function SwitchAccount({
+  backTo,
+  className = "kp-textbtn",
+}: {
+  backTo: string;
+  className?: string;
+}) {
   const clerk = useClerk();
   const router = useRouter();
   const signIn = `/auth/sign-in?redirect_url=${encodeURIComponent(backTo)}`;
   return (
     <button
-      className="kp-textbtn"
+      className={className}
       type="button"
       onClick={() => void clerk.signOut({ redirectUrl: signIn }).catch(() => router.push(signIn))}
     >
