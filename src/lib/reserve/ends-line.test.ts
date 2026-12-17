@@ -5,13 +5,15 @@ const s = vi.hoisted(() => ({
   asked: [] as unknown[][],
   children: [] as { clerk_id: string; first_name: string | null }[],
   fail: false,
+  /** no plan bills for the student */
+  none: false,
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/checkout/package-rules", () => ({
   endsOnPaymentLine: async (...args: unknown[]) => {
     if (s.fail) throw new Error("Synthetic read failure");
     s.asked.push(args);
-    return `line for ${args[0]}`;
+    return s.none ? null : `line for ${args[0]}`;
   },
 }));
 vi.mock("@/lib/supabase/server", () => ({
@@ -46,35 +48,51 @@ beforeEach(() => {
   s.asked = [];
   s.children = [{ clerk_id: "user_ava", first_name: "Ava" }];
   s.fail = false;
+  s.none = false;
 });
 
+const IF_AVA =
+  "If Ava already has a Practice or Pro plan, it ends when Ava opens their own link. Any time left on it isn't refunded.";
+
 describe("the reserved seat's line", () => {
-  it("a student reserving for themself hears about their own plan", async () => {
+  it("a student reserving for themself hears about their own plan, which ends once this is paid", async () => {
     expect(await seatEndsLine(seat({ filled_by: "student", details: { buyer: "user_kid" } }))).toBe(
       "line for user_kid"
     );
     expect(s.asked).toEqual([["user_kid", "cohort"]]);
   });
 
-  it("a parent hears about the connected student they named, by name", async () => {
+  it("a parent hears about the connected student they named, ending when that student opens their link", async () => {
     expect(await seatEndsLine(seat({ student_first_name: " ava " }))).toBe("line for user_ava");
-    expect(s.asked).toEqual([["user_ava", "cohort", "ava"]]);
+    expect(s.asked).toEqual([["user_ava", "cohort", "ava", "when ava opens their own link"]]);
   });
 
-  it("says nothing when the student is not connected, or two share the name", async () => {
+  it("any other parent hears the conditional line, by the typed name", async () => {
     s.children = [];
-    expect(await seatEndsLine(seat())).toBeNull();
+    expect(await seatEndsLine(seat())).toBe(IF_AVA);
     s.children = [
       { clerk_id: "user_ava", first_name: "Ava" },
       { clerk_id: "user_ava2", first_name: "Ava" },
     ];
-    expect(await seatEndsLine(seat())).toBeNull();
+    expect(await seatEndsLine(seat())).toBe(IF_AVA);
     expect(s.asked).toEqual([]);
   });
 
-  it("says nothing, and never stops the payment, when the plans cannot be read", async () => {
+  it("never says whether the student has a plan: a connected student with none hears the same line", async () => {
+    s.none = true;
+    expect(await seatEndsLine(seat())).toBe(IF_AVA);
+  });
+
+  it("with no name typed, or no account behind the seat, says 'your student'", async () => {
+    const plain =
+      "If your student already has a Practice or Pro plan, it ends when they open their own link. Any time left on it isn't refunded.";
+    expect(await seatEndsLine(seat({ student_first_name: null }))).toBe(plain);
+    expect(await seatEndsLine(seat({ student_first_name: "", details: {} }))).toBe(plain);
+  });
+
+  it("a parent still hears the line when the plans cannot be read; a student hears nothing", async () => {
     s.fail = true;
+    expect(await seatEndsLine(seat())).toBe(IF_AVA);
     expect(await seatEndsLine(seat({ filled_by: "student" }))).toBeNull();
-    expect(await seatEndsLine(seat({ details: {} }))).toBeNull();
   });
 });

@@ -142,6 +142,12 @@ describe("said before paying", () => {
     );
   });
 
+  it("says when a parent's reserved seat ends it: once the student opens their own link", async () => {
+    expect(await endsOnPaymentLine(STUDENT, "cohort", "Ava", "when Ava opens their own link")).toBe(
+      "Ava's Pro plan ends when Ava opens their own link, so you won't be billed for it again. The Cohort includes everything in it. Any time left on it isn't refunded."
+    );
+  });
+
   it("says nothing with no plan billing, or for a plan that ends nothing", async () => {
     m.subs = [pro("sub_old", "canceled")];
     expect(await endsOnPaymentLine(STUDENT, "cohort")).toBeNull();

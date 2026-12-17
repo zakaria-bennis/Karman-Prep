@@ -152,12 +152,14 @@ export function endedLine(
 }
 
 /** Said before paying for a package or a Cohort seat while a Practice or Pro plan bills: that plan
- *  ends once this is paid. Null when none bills, or for anything else. Said to the payer, as
- *  endedLine. Throws when the plans cannot be read. */
+ *  ends once this is paid (or `when`, for a seat a parent reserves: once the student takes it).
+ *  Null when none bills, or for anything else. Said to the payer, as endedLine. Throws when the
+ *  plans cannot be read. */
 export async function endsOnPaymentLine(
   studentClerkId: string,
   planId: string,
-  student: string | null = null
+  student: string | null = null,
+  when = "once this is paid"
 ): Promise<string | null> {
   if (!replacesRenewing(planId)) return null;
   const { data, error } = await db()
@@ -179,7 +181,7 @@ export async function endsOnPaymentLine(
     names.length > 1
       ? "Any time left on them isn't refunded."
       : "Any time left on it isn't refunded.";
-  return `${whose} ${names.join(" and ")} ${names.length > 1 ? "plans end" : "plan ends"} once this is paid, so you won't be billed for ${names.length > 1 ? "them" : "it"} again. ${capital(boughtName(planId))} includes everything in ${names.length > 1 ? "them" : "it"}. ${left}`;
+  return `${whose} ${names.join(" and ")} ${names.length > 1 ? "plans end" : "plan ends"} ${when}, so you won't be billed for ${names.length > 1 ? "them" : "it"} again. ${capital(boughtName(planId))} includes everything in ${names.length > 1 ? "them" : "it"}. ${left}`;
 }
 
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -649,10 +651,6 @@ export async function endPlansForSeat(
   }
 }
 
-/** Ends the plan a paid package or Cohort seat replaces (endReplacedPlans). A failure tells the
- *  founder, once, and is not thrown, so it never holds up the payment's other steps (review of PR
- *  406, 2026-12-17); the plan is then ended by hand. Only an alert that cannot be sent throws, so
- *  the webhook comes again (every step before it is safe twice). */
 /** A short Stripe hiccup (connection, rate limit, Stripe's own 5xx), worth another try. */
 function brief(e: unknown): boolean {
   const err = e as { type?: string; statusCode?: number } | null;
@@ -667,6 +665,10 @@ function brief(e: unknown): boolean {
 /** Waits between tries: 0.5 s, then 1.5 s (swapped in tests). */
 export const retryWait = { ms: (n: number): number => (n === 1 ? 500 : 1500) };
 
+/** Ends the plan a paid package or Cohort seat replaces (endReplacedPlans). A failure tells the
+ *  founder, once, and is not thrown, so it never holds up the payment's other steps (review of PR
+ *  406, 2026-12-17); the plan is then ended by hand. Only an alert that cannot be sent throws, so
+ *  the webhook comes again (every step before it is safe twice). */
 export async function endPlanOrAlert(studentClerkId: string, paid: PaidPackage): Promise<void> {
   try {
     // a short Stripe error is tried again (three tries in all) before the founder is told; a run

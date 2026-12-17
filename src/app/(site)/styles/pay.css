@@ -245,6 +245,14 @@
 .ks .co .co-msg {
   margin-left: 4px;
 }
+/* something to read before paying (a plan this payment ends): the page's own ink at the notice's
+   size, with room before the card box; problems keep the red of .rs-msg */
+.ks .co .co-info {
+  margin: 0 0 14px 4px;
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: inherit;
+}
 /* what it includes: plain lines, each with a small tick drawn in CSS */
 .ks .co-incl {
   margin: 0;

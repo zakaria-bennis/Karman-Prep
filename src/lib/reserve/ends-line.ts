@@ -3,9 +3,13 @@
  * pays for ends once the seat is theirs, and any time left on it is not refunded. The same words as
  * the Cohort checkout and our own payment page (endsOnPaymentLine). Server only.
  *
- * A student reserving for themself is the account that reserved. A parent reserving is heard about
- * the connected student with the first name they typed; with no such student (not connected yet,
- * or two with that name), nothing is said, because which plan would end is not known before paying.
+ * When the plan ends: a student reserving for themself takes the seat the moment it is paid
+ * (service.ts attachBuyer), so "once this is paid". A parent's seat goes to the student only when
+ * they open their own link (claimReservation, which ends the plan), so the line says that.
+ * - A parent with one connected student of the first name they typed hears that student's plan.
+ * - Any other parent (student not connected yet, two of that name, or none bills) hears the same
+ *   conditional line, which never says whether the student has a plan (the wording is the
+ *   orchestrator's, review of PR 406, 2026-12-17).
  */
 import "server-only";
 import { endsOnPaymentLine } from "@/lib/checkout/package-rules";
@@ -36,17 +40,32 @@ async function childNamed(parentClerkId: string, firstName: string): Promise<str
   return matches.length === 1 ? matches[0].clerk_id : null;
 }
 
-/** Null when no plan would end, or when it cannot be read (the payment still goes on). */
+/** The conditional line a parent hears when the student's plans cannot be named. */
+export function ifPlanLine(firstName: string | null): string {
+  const name = firstName?.trim();
+  return name
+    ? `If ${name} already has a Practice or Pro plan, it ends when ${name} opens their own link. Any time left on it isn't refunded.`
+    : "If your student already has a Practice or Pro plan, it ends when they open their own link. Any time left on it isn't refunded.";
+}
+
+/** Null only for a student whose own plans show none would end (or cannot be read: the payment
+ *  still goes on). A parent always hears a line. */
 export async function seatEndsLine(seat: Seat): Promise<string | null> {
   const buyer = typeof seat.details?.buyer === "string" ? seat.details.buyer : null;
-  if (!buyer) return null;
+  const name = seat.student_first_name?.trim() || null;
+  if (seat.filled_by === "student") {
+    if (!buyer) return null;
+    return endsOnPaymentLine(buyer, "cohort").catch(() => null);
+  }
   try {
-    if (seat.filled_by === "student") return await endsOnPaymentLine(buyer, "cohort");
-    const name = seat.student_first_name?.trim();
-    if (!name) return null;
-    const child = await childNamed(buyer, name);
-    return child ? await endsOnPaymentLine(child, "cohort", name) : null;
+    const child = buyer && name ? await childNamed(buyer, name) : null;
+    const exact = child
+      ? await endsOnPaymentLine(child, "cohort", name, `when ${name} opens their own link`)
+      : null;
+    // a connected student with no plan billing hears the conditional line too, so whether the
+    // line names a plan never says more than the parent can already see
+    return exact ?? ifPlanLine(name);
   } catch {
-    return null;
+    return ifPlanLine(name);
   }
 }

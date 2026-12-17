@@ -78,7 +78,8 @@ export default async function ReservePayPage({
               { href: ROUTES.terms, label: SITE["terms link"] },
               { href: ROUTES.privacy, label: SITE["privacy link"] },
             ]}
-            notice={pay.retried ? RESERVE.payPage.bankFailed : (ends ?? undefined)}
+            notice={pay.retried ? RESERVE.payPage.bankFailed : undefined}
+            info={ends}
             paid={paid}
           />
         ) : (
