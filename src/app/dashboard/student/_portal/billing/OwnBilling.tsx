@@ -143,14 +143,13 @@ export function OwnBilling({
   const live = view.status !== "canceled";
 
   return (
-    <AnimatePresence initial={false} mode="popLayout">
+    <AnimatePresence initial={false}>
       {step === "cancel" ? (
         <motion.div
           key="cancel"
           className={own.stack}
           initial={still ? false : { x: 36, opacity: 0 }}
           animate={{ x: 0, opacity: 1 }}
-          exit={{ opacity: 0, transition: { duration: 0 } }}
           transition={still ? { duration: 0 } : SLIDE}
         >
           <Group>
@@ -185,7 +184,6 @@ export function OwnBilling({
           className={own.stack}
           initial={still ? false : { x: -36, opacity: 0 }}
           animate={{ x: 0, opacity: 1 }}
-          exit={{ opacity: 0, transition: { duration: 0 } }}
           transition={still ? { duration: 0 } : SLIDE}
         >
           <Group title={WORDS.plan}>
