@@ -230,6 +230,9 @@
 }
 
 .keys button {
+  /* the letter, Enter and the delete icon each sit in the middle of their key */
+  display: grid;
+  place-items: center;
   flex: 1 1 0;
   max-width: 48px;
   min-width: 0;
