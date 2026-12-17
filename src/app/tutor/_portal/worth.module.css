@@ -22,8 +22,10 @@
   display: none;
 }
 
-.item summary:hover {
-  background: var(--hover);
+@media (hover: hover) and (pointer: fine) {
+  .item summary:hover {
+    background: var(--hover);
+  }
 }
 
 .item summary:focus-visible {
