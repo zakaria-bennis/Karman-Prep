@@ -132,11 +132,10 @@ export function CalculatorLayout(props: CalculatorLayoutProps): JSX.Element {
         minimized: phoneKeypad.minimized,
       })}
       style={
-        props.layout === "desktop"
-          ? listWidth.style
-          : keyHeight === null
-            ? undefined
-            : ({ "--kc-key-h": `${keyHeight}px` } as CSSProperties)
+        {
+          ...(props.layout === "desktop" ? listWidth.style : undefined),
+          ...(keyHeight === null ? undefined : { "--kc-key-h": `${keyHeight}px` }),
+        } as CSSProperties
       }
     >
       <div

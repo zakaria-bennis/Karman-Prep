@@ -67,7 +67,7 @@ export const PHONE_KEYS = {
  * The key height for an upright phone whose calculator is `calculatorHeight` px tall: the
  * tallest from 49 down to 44 that leaves the list its toolbar and one whole row above the
  * keypad. Under 540 px tall the keys stay 44 and the graph gives up the difference
- * (styles/base.css keeps the list's 105 px), down to SHORTEST, where the graph would be too
+ * (styles/base.css keeps the list's 108 px), down to SHORTEST, where the graph would be too
  * small. Null there, or where the height is not known yet: the keypad keeps its 36 px keys.
  */
 export function phoneKeyHeight(calculatorHeight: number | undefined): number | null {

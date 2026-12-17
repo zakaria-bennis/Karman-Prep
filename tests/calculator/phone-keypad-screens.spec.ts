@@ -87,19 +87,24 @@ function expectKeypad(m: Measured, size: KeypadSize, at: string) {
     size.space
   );
   expect(m.tray!.height, `tray at ${at}`).toBe(size.tray);
+  expect(m.tray!.y + m.tray!.height, `the whole tray shows at ${at}`).toBeLessThanOrEqual(
+    m.calculator!.y + m.calculator!.height + 0.5
+  );
 }
 
 const openKeypad = (page: Page) =>
   page.evaluate(() => globalThis.__calculatorHarness!.engine.updateSettings({ keypad: true }));
 
-/** The tray's height eases for 300 ms: wait until two readings agree. */
+/** The tray's height eases for 300 ms, and over the graph (a tablet) it slides up: wait until two
+ *  readings of its place and height agree. */
 async function settled(page: Page, key = "7") {
   const keypad = page.locator("#calc").getByRole("region", { name: "Keypad" });
   await expect(keypad.getByRole("button", { name: key, exact: true })).toBeVisible();
-  let last = -1;
+  let last = "";
   await expect
     .poll(async () => {
-      const now = (await keypad.boundingBox())!.height;
+      const { y, height } = (await keypad.boundingBox())!;
+      const now = `${y} ${height}`;
       const same = now === last;
       last = now;
       return same;

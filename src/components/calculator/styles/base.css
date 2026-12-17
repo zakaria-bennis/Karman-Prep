@@ -122,10 +122,15 @@ textarea {
 .kc-app[data-kc-layout="stacked"][data-phone-keypad]:not([data-collapsed="true"]) {
   grid-template-rows: minmax(0, 1fr) max(0px, calc(58% - var(--kc-keypad-tray))) auto;
 }
-/* with tall keys on a short phone the list still holds its toolbar and one whole row (105 px,
-   PHONE_KEYS.listNeeds); the graph gives up the difference */
+/* with tall keys on a short phone the list still holds its toolbar and one whole row (105.7 px)
+   with a pixel to spare on each side; the graph gives up the difference */
 .kc-app[data-kc-layout="stacked"][data-phone-keypad][data-tall-keys]:not([data-collapsed="true"]) {
-  grid-template-rows: minmax(0, 1fr) max(105px, calc(58% - var(--kc-keypad-tray))) auto;
+  grid-template-rows: minmax(0, 1fr) max(108px, calc(58% - var(--kc-keypad-tray))) auto;
+}
+/* a browser scrolls by whole pixels and rows are 56.23 tall, so a row scrolled into view
+   (reveal-row.ts) could stop a fraction under the keypad: it comes one pixel clear of it */
+.kc-app [data-row-id] {
+  scroll-margin-block-end: 1px;
 }
 /* The list paints over the graph's edge for its shadow strip and the Expand list button. */
 .kc-list-region {
