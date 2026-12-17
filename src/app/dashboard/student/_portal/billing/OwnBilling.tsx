@@ -9,7 +9,7 @@
  * on the signed-in student's own plan. On the design page (no real account) a made-up Practice plan
  * moves through the same steps and nothing reaches Stripe.
  */
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useStill } from "@/lib/painting/useStill";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
@@ -63,6 +63,8 @@ export function OwnBilling({
   const [busy, setBusy] = useState(false);
   // a second tap before the screen redraws still finds the first one under way
   const inFlight = useRef(false);
+  // the page shows still on arrival; only a change of step slides
+  const moved = useRef(false);
 
   useEffect(() => {
     if (!real) return;
@@ -90,6 +92,7 @@ export function OwnBilling({
   // the last day of paid time: the set end, else the day the next payment would be taken
   const day = dayOf(view.endsOn ?? view.renewsOn ?? new Date().toISOString());
   const open = (next: typeof step) => {
+    moved.current = true;
     setSaid(null);
     setStep(next);
   };
@@ -143,12 +146,14 @@ export function OwnBilling({
   const live = view.status !== "canceled";
 
   return (
-    <AnimatePresence initial={false}>
+    // the old view leaves at once (a new key mounts the new one, which slides in), so the pane is
+    // never empty and never holds both
+    <>
       {step === "cancel" ? (
         <motion.div
           key="cancel"
           className={own.stack}
-          initial={still ? false : { x: 36, opacity: 0 }}
+          initial={still || !moved.current ? false : { x: 36, opacity: 0 }}
           animate={{ x: 0, opacity: 1 }}
           transition={still ? { duration: 0 } : SLIDE}
         >
@@ -182,7 +187,7 @@ export function OwnBilling({
         <motion.div
           key="page"
           className={own.stack}
-          initial={still ? false : { x: -36, opacity: 0 }}
+          initial={still || !moved.current ? false : { x: -36, opacity: 0 }}
           animate={{ x: 0, opacity: 1 }}
           transition={still ? { duration: 0 } : SLIDE}
         >
@@ -285,6 +290,6 @@ export function OwnBilling({
           )}
         </motion.div>
       )}
-    </AnimatePresence>
+    </>
   );
 }
