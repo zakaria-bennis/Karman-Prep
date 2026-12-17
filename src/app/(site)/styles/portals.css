@@ -99,7 +99,10 @@
   font-weight: 650;
 }
 .ks .kpw .kpw-total {
-  font: 400 clamp(52px, 6vw, 72px) / 1 var(--font-young-serif), Georgia, serif;
+  font:
+    400 clamp(52px, 6vw, 72px) / 1 var(--font-young-serif),
+    Georgia,
+    serif;
   letter-spacing: -0.02em;
 }
 .ks .kpw-ticker {
@@ -191,7 +194,10 @@
   background: var(--sp-hover);
 }
 .ks .kpw .kpw-stats b {
-  font: 400 26px/1.1 var(--font-young-serif), Georgia, serif;
+  font:
+    400 26px/1.1 var(--font-young-serif),
+    Georgia,
+    serif;
 }
 .ks .kpw-stats span,
 .ks .kpw-meter-say {
@@ -298,7 +304,10 @@
   text-align: left;
 }
 .ks .kpw .kpw-figs b {
-  font: 400 38px/1.05 var(--font-young-serif), Georgia, serif;
+  font:
+    400 38px/1.05 var(--font-young-serif),
+    Georgia,
+    serif;
 }
 .ks .kpw-figs span {
   font-size: 14px;
@@ -360,7 +369,10 @@
   text-overflow: ellipsis;
 }
 .ks .kpw .kpw-pred {
-  font: 400 21px/1 var(--font-young-serif), Georgia, serif;
+  font:
+    400 21px/1 var(--font-young-serif),
+    Georgia,
+    serif;
 }
 .ks .kpw-t3 {
   font-size: 13px;
@@ -493,15 +505,30 @@
     display: block;
   }
 }
+/* the narrowest phones: a full name and a tutor's score share 136px, so both step down a size */
+@media (max-width: 379px) {
+  .ks .kpw-tile {
+    padding: 10px 8px;
+  }
+  .ks .kpw-t1 {
+    gap: 4px;
+  }
+  .ks .kpw-t1 b {
+    font-size: 13px;
+  }
+  .ks .kpw .kpw-pred {
+    font-size: 16px;
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .ks .kpw-tile[data-lit] {
     animation: none;
   }
   .ks .kpw-meter[data-none] {
-  visibility: hidden;
-}
-.ks .kpw-meter i {
+    visibility: hidden;
+  }
+  .ks .kpw-meter i {
     transition: none;
   }
 }
