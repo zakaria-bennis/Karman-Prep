@@ -665,7 +665,7 @@ if (set === "libfilm")
     await wait(5000);
   });
 
-/* "Possible academic dishonesty detected" (run 2): the tutor's card, "See the questions", the roster note and
+/* "Possible academic dishonesty detected" (run 3): the tutor's card, "See the questions", the roster note and
    "Not an issue", on a phone and a laptop, light and dark. The sample student is renamed Sofia Reyes
    and given made-up answers by scripts/dev/seed-dishonesty.sql; the switch is turned on only on the
    runner's copy. */
@@ -689,7 +689,29 @@ if (set === "dishonesty") {
         await page.getByRole("dialog").waitFor();
         await wait(1200);
         await shot("questions");
-        await page.getByRole("dialog").evaluate((d) => d.scrollTo(0, d.scrollHeight));
+        // the sheet's body scrolls under a title row that stays put: scroll it to the last row and
+        // log where the title, the last row and the phone's bar of five sit
+        const where = await page.getByRole("dialog").evaluate((d) => {
+          const body = [...d.querySelectorAll("*")].find(
+            (x) => getComputedStyle(x).overflowY === "auto" && x.scrollHeight > x.clientHeight
+          );
+          (body ?? d).scrollTo(0, (body ?? d).scrollHeight);
+          const rows = d.querySelectorAll("li");
+          const last = rows[rows.length - 1]?.getBoundingClientRect();
+          const box = d.getBoundingClientRect();
+          const title = d.querySelector("h2")?.getBoundingClientRect();
+          const bar = document.querySelector("nav")?.getBoundingClientRect();
+          const top = document.elementFromPoint(box.left + 20, box.bottom - 8);
+          return {
+            view: innerHeight,
+            sheet: [Math.round(box.top), Math.round(box.bottom)],
+            title: title && [Math.round(title.top), Math.round(title.bottom)],
+            lastRow: last && [Math.round(last.top), Math.round(last.bottom)],
+            bar: bar && [Math.round(bar.top), Math.round(bar.bottom)],
+            barOverSheet: !!top?.closest("nav"),
+          };
+        });
+        console.log("SHEET", tag, JSON.stringify(where));
         await wait(600);
         await shot("questions-end");
         await page.keyboard.press("Escape");
