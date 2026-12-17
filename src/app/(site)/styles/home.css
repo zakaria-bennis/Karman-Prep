@@ -161,6 +161,9 @@
   font-size: 14px;
   line-height: 1.4;
 }
+.ks.lit[data-mode="dark"] .askbar-note {
+  color: var(--cream-night);
+}
 @media (max-width: 860px) {
   .ks .askbar-view .chat-q,
   .ks .askbar-view .chat-a {
