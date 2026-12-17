@@ -16,11 +16,12 @@
 //
 // Hidden on portal and quiz screens and on the guided forms (see NO_CARD).
 //
-// Visibility is driven by a server-resolved `ConsentState` passed
-// in as a prop: only renders when state === "banner_show". Once
-// the user picks, we POST /api/consent (which sets the cookie)
-// and slide the banner out optimistically — the next navigation
-// reads the cookie and skips the banner entirely.
+// Visibility is driven by the `ConsentState` that ConsentGate finds
+// after the page loads (the cookie, else GET /api/consent): only
+// renders when state === "banner_show". Once the user picks, we
+// POST /api/consent (which sets the cookie) and slide the banner
+// out optimistically; the next page load reads the cookie and
+// skips the banner entirely.
 // ============================================================
 
 import { Fox } from "@/components/portal/Fox";
