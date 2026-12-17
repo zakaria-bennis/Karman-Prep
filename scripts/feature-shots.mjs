@@ -122,4 +122,38 @@ if (set === "parentlock")
         await shot("2");
       }
     );
+if (set === "satdates")
+  for (const [size, dark] of [
+    ["phone", false],
+    ["phone", true],
+    ["desktop", false],
+  ])
+    await run(
+      `satdates-${size}-${dark ? "dark" : "light"}`,
+      { size, dark, film: true },
+      async (page, shot) => {
+        await calm(page);
+        await go(page, `/dashboard/student?page=settings&folder=sat&night=${dark ? 1 : 0}`);
+        const boxes = page.getByRole("checkbox");
+        await boxes.first().waitFor({ timeout: 90000 });
+        await wait(2500);
+        await shot("1");
+        // tick the first two dates not yet ticked, one after the other, then untick the first
+        const ticked = [];
+        for (let i = 0; i < (await boxes.count()) && ticked.length < 2; i++) {
+          const b = boxes.nth(i);
+          if ((await b.isChecked()) || (await b.isDisabled())) continue;
+          await b.scrollIntoViewIfNeeded();
+          await b.click();
+          ticked.push(i);
+          await wait(2200);
+        }
+        await shot("2");
+        if (ticked.length) {
+          await boxes.nth(ticked[0]).click();
+          await wait(2200);
+        }
+        await shot("3");
+      }
+    );
 await browser.close();
