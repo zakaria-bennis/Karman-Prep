@@ -59,7 +59,7 @@ function course(next: OpenProgram | undefined) {
 export default function ProgramPage() {
   const cohorts = openPrograms(new Date());
   return (
-    <SitePage kind="lit" route={[0.2, 0.56]} className={`${litFonts} ${fraunces.variable}`}>
+    <SitePage kind="lit" className={`${litFonts} ${fraunces.variable}`}>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(course(cohorts[0]))} />
       <ProgramSections cohorts={cohorts} />
     </SitePage>

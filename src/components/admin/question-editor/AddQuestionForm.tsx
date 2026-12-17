@@ -43,7 +43,8 @@ export function AddQuestionForm({
   subject: Subject;
   topicCluster: string;
   currentCount: number;
-  onAdded: (q: QuizQuestionWithChoices) => void;
+  /** imageFailed: the question was saved but its image did not go through. */
+  onAdded: (q: QuizQuestionWithChoices, imageFailed?: boolean) => void;
   onCancel: () => void;
 }) {
   const [questionText, setQuestionText] = useState("");
@@ -80,6 +81,8 @@ export function AddQuestionForm({
   const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
   const [imageAlt, setImageAlt] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  // a failure says so with the admin portal's failure line (_portal/client.tsx useAction)
+  const [failed, setFailed] = useState(false);
   const imageInputRef = useRef<HTMLInputElement>(null);
 
   // Revoke the blob URL when it changes or the form unmounts to avoid leaks.
@@ -112,6 +115,8 @@ export function AddQuestionForm({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSubmitting(true);
+    setFailed(false);
+    let imageFailed = false;
     const questionType: QuizQuestionType =
       subject === "reading" ? "evidence_based" : "math_computation";
     // Per-choice explanations are available for ANY multiple-choice
@@ -174,16 +179,14 @@ export function AddQuestionForm({
           q.image_alt = imageAlt.trim() || null;
         } catch (imgErr) {
           console.error(imgErr);
-          alert(
-            "Question saved but image upload failed. You can attach it later from the expanded view."
-          );
+          imageFailed = true;
         }
       }
 
-      onAdded(q);
+      onAdded(q, imageFailed);
     } catch (err) {
       console.error(err);
-      alert("Failed to add question. Check console for details.");
+      setFailed(true);
     } finally {
       setSubmitting(false);
     }
@@ -486,6 +489,11 @@ export function AddQuestionForm({
         </Field>
       )}
 
+      {failed && (
+        <p className="wb-alert" role="alert">
+          That did not go through. Try again.
+        </p>
+      )}
       <div className="flex justify-end gap-2 pt-2">
         <button
           type="button"

@@ -218,9 +218,10 @@ export default function InspectorDetailClient({
         setEditMode(false);
         router.refresh();
       } catch (err) {
+        console.error(err);
         setFeedback({
           kind: "error",
-          message: `Save failed: ${err instanceof Error ? err.message : String(err)}`,
+          message: "That did not go through. Try again.",
         });
       } finally {
         setTopAction("idle");
@@ -246,9 +247,10 @@ export default function InspectorDetailClient({
         setFeedback({ kind: "success", message: `Finding resolved.` });
         router.refresh();
       } catch (err) {
+        console.error(err);
         setFeedback({
           kind: "error",
-          message: `Resolve failed: ${err instanceof Error ? err.message : String(err)}`,
+          message: "That did not go through. Try again.",
         });
       } finally {
         setBusyId(null);
@@ -267,9 +269,10 @@ export default function InspectorDetailClient({
         // with a success banner that the next page render will surface.
         router.push("/admin/questions/inspect?accepted=" + encodeURIComponent(question.id));
       } catch (err) {
+        console.error(err);
         setFeedback({
           kind: "error",
-          message: `Accept failed: ${err instanceof Error ? err.message : String(err)}`,
+          message: "That did not go through. Try again.",
         });
         setTopAction("idle");
       }
@@ -288,9 +291,10 @@ export default function InspectorDetailClient({
         });
         router.refresh();
       } catch (err) {
+        console.error(err);
         setFeedback({
           kind: "error",
-          message: `Flag failed: ${err instanceof Error ? err.message : String(err)}`,
+          message: "That did not go through. Try again.",
         });
       } finally {
         setTopAction("idle");
@@ -320,9 +324,10 @@ export default function InspectorDetailClient({
         });
         router.refresh();
       } catch (err) {
+        console.error(err);
         setFeedback({
           kind: "error",
-          message: `Re-audit failed: ${err instanceof Error ? err.message : String(err)}`,
+          message: "That did not go through. Try again.",
         });
       } finally {
         setTopAction("idle");
@@ -346,9 +351,10 @@ export default function InspectorDetailClient({
         });
         router.refresh();
       } catch (err) {
+        console.error(err);
         setFeedback({
           kind: "error",
-          message: `Apply failed: ${err instanceof Error ? err.message : String(err)}`,
+          message: "That did not go through. Try again.",
         });
       } finally {
         setApplyingFindingId(null);

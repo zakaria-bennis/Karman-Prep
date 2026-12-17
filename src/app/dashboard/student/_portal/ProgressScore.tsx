@@ -22,6 +22,7 @@
 //     month away, gold within a month, red within a week (founder, 2026-11-16).
 // Every number is a stand-in (progressData.ts). The demo bar switches between four made-up students so
 // the scaling can be seen.
+import { addDays } from "@/lib/dates/calendar-days";
 import { useMemo, useState } from "react";
 import lib from "./library.module.css";
 import { GoButton, Tile } from "./practice";
@@ -29,7 +30,6 @@ import styles from "./progress.module.css";
 import { Graph, Spans, niceMarks, spanFor, type SpanKey } from "./ProgressGraph";
 import {
   CHIPS,
-  DAY,
   NAMES,
   dateOf,
   long,
@@ -57,13 +57,11 @@ function Countdown({ days }: { days: number }) {
   // ("2027-03-13"), so it never moves a day either.
   const written = usePortalData()?.testDate?.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   const today = useToday();
-  const on = written
-    ? new Date(+written[1], +written[2] - 1, +written[3])
-    : new Date(today.getTime() + days * DAY);
+  const on = written ? new Date(+written[1], +written[2] - 1, +written[3]) : addDays(today, days);
   // the SAT is behind them: no countdown at all, never "-1 days"
   if (days < 0) return null;
   // this year, as the count's own today: the SAT's day less the days left
-  const year = new Date(on.getTime() - days * DAY).getFullYear();
+  const year = addDays(on, -days).getFullYear();
   return (
     <p className={styles.countdown} data-near={nearness(days)}>
       <span>

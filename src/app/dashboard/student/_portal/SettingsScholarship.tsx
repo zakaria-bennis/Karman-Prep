@@ -3,6 +3,7 @@
 // Settings, Scholarship (Cohort students only): the rules in a line, where each claim stands, and the
 // upload of the official SAT score report. Figures come from COHORT_SCHOLARSHIP in offer.ts. The old
 // /dashboard/student/scholarship page opens this folder. The design page shows an empty stand-in.
+import { centralDay } from "@/lib/dates/test-day";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { COHORT_SCHOLARSHIP, formatPrice } from "@/lib/marketing/offer";
@@ -31,7 +32,8 @@ function Upload({
   const [fileName, setFileName] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<{ tone: "done" | "problem"; text: string } | null>(null);
-  const today = new Date().toISOString().slice(0, 10);
+  // the latest test date that can be picked: today in Central, as the server checks it
+  const today = centralDay();
 
   const send = async (data: FormData) => {
     setSaid(null);

@@ -76,10 +76,9 @@ const usd = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits
 
 const [P10, P20] = PRIVATE_PACKAGES;
 const CLASS = MP.paidSeats;
-/** The FAQ's price question, as the site says it today ("What does the January cohort cost, all in?").
- *  It reaches /faq, its JSON-LD and the chat assistant, and goes stale after December 28, when the
- *  January cohort closes. A month-free wording awaits the founder (claude/faq-cost-question). */
-const COHORT_COST_ASK = `What does the ${MP.shortName} cost, all in?`;
+/** The FAQ's price question names no month, so it stays true as each cohort closes (it reaches /faq,
+ *  its JSON-LD and the chat assistant). Founder's wording: awaiting his yes (asked 2026-12-09). */
+const COHORT_COST_ASK = "What does the cohort cost, all in?";
 /** The most each track promises. The target itself depends on the starting score (offer.ts, GUARANTEE). */
 const UP_TO = {
   cohort: `Up to +${guaranteeMax("cohort")} points`,
@@ -356,6 +355,9 @@ award refund: Your full program, refunded
 award bonus: Extra, for your student's hard work
 award how: Send us the score report within one month of scores coming out. | Within ${SCH.payWithinDays} days of approval, the program price is refunded to the original payment method and the bonus goes to the parent who paid, by bank transfer. | Open to the ${MP.shortName}.
 award close: Close
+every: Every plan
+fits: Fits you best
+included: Included in {plan}.
 
 ## 61 About: opening
 headline: We show our work. All of it.
@@ -467,6 +469,17 @@ rows: Book a call = Two short steps, under a minute: your school, then how to re
 headline: Start with a free year. Yes, free.
 text: Tell us about your school and how to reach you. We'll call, set it up and send your students their link.
 button: Book a call about your school
+
+## 105 Schools: partner map
+headline: districts already use Karman.
+text: Across {states} states, from Seattle to Boston. Pick a state and we'll fly you in.
+search: Find your district
+search hint: Type a district's name
+all: All states
+back: Back to the whole map
+one: district
+many: districts
+none: Not on the map yet. Book a call and yours can be next.
 
 ## 111 Tutors: opening
 headline: One code puts up to ${TA.maxStudents} of your students on Karman.

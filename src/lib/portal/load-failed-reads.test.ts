@@ -42,6 +42,8 @@ describe("the student portal when an answer read fails", () => {
       showCalendar: false,
     });
     expect(Object.values(data.skills).every((s) => s.level === 0)).toBe(true);
+    // and Progress says it didn't load, never "0 of 2 taken" (sweep, 2026-12-09)
+    expect(data.unread).toContain("progress");
     expect(quiet).toHaveBeenCalledWith(
       expect.stringContaining("could not be read"),
       expect.any(Error)

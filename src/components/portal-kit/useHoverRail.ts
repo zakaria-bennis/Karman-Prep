@@ -4,7 +4,7 @@
 // the same icons; it opens over the page while the pointer rests on it or the keyboard is in it, and
 // closes when either leaves (founder, 2026-12-05: "save horizontal real estate ... expandable on hover
 // only"); Escape closes it from the keyboard and gives focus back to the page. The page never moves: it starts beside the closed rail and the open rail lies over it.
-// Touch screens never get the rail (useRail in useShellEffects.ts); they keep the bar at the bottom.
+// Touch screens never get the rail (useRailNow in useShellEffects.ts); they keep the bar at the bottom.
 import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
 
 /** The closed rail's width (one 48 px icon with 12 px all round) and the open rail's. */

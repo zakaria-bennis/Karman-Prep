@@ -26,6 +26,7 @@ import { payNeedsApproval } from "@/lib/tutor-pay/setting";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { safeAuth } from "@/lib/auth/dev-auth";
+import { viewingAs } from "@/lib/tutor-portal/viewing";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
   transferToConnectedAccount,
@@ -61,6 +62,8 @@ export async function actionRequestPayout(input: PayoutMethod): Promise<PayoutRe
   const method = parsed.data;
   const { userId: clerkId } = await safeAuth();
   if (!clerkId) throw new Error("not_signed_in");
+  // an admin only viewing as a tutor would be paid out from their own record: refused
+  if (await viewingAs(clerkId)) throw new Error("viewing");
 
   const supabase = createAdminClient();
 
@@ -383,3 +386,37 @@ function errMessage(err: unknown): string {
 function round2(n: number): number {
   return Math.round(n * 100) / 100;
 }
+
+/** What a payout refusal is, without its details: a production build hides a thrown server error's
+ *  message from the browser, so Pay could never say "Set up payouts in Account first". The Pay
+ *  button calls this, which answers with the reason's code instead of throwing. */
+export async function actionPayOut(
+  input: PayoutMethod
+): Promise<{ ok: true; value: PayoutResult } | { ok: false; code: string }> {
+  try {
+    return { ok: true, value: await actionRequestPayout(input) };
+  } catch (err) {
+    const code = errMessage(err).split(":")[0];
+    // only this file's own refusal codes go back; any other error's text stays on the server
+    return { ok: false, code: REFUSALS.has(code) ? code : "" };
+  }
+}
+
+/** Every code actionRequestPayout refuses with (the part before any ":" detail). */
+const REFUSALS = new Set([
+  "bad_method",
+  "viewing",
+  "not_signed_in",
+  "user_not_found",
+  "forbidden",
+  "not_onboarded",
+  "payouts_not_enabled",
+  "instant_not_available",
+  "no_eligible_sessions",
+  "zero_amount",
+  "request_insert_failed",
+  "payout_in_progress",
+  "transfer_failed",
+  "transfer_unclear",
+  "payout_failed",
+]);

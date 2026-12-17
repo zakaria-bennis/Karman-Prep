@@ -26,7 +26,7 @@ export const dynamic = "force-dynamic";
 
 export default function Pricing() {
   return (
-    <SitePage kind="lit" route={[0.56, 0.72]} className={`${litFonts} ${fraunces.variable}`}>
+    <SitePage kind="lit" className={`${litFonts} ${fraunces.variable}`}>
       <PricingPage {...pricingData(new Date())} />
     </SitePage>
   );

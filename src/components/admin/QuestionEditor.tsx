@@ -36,6 +36,9 @@ export default function QuestionEditor({ nodeId, subject, topicCluster, initialQ
   const [filter, setFilter] = useState<QuizDifficulty | "all">("all");
   const [viewMode, setViewMode] = useState<ViewMode>("list");
   const [activeTabId, setActiveTabId] = useState<string | null>(null);
+  // a failed delete says so with the admin portal's failure line (_portal/client.tsx useAction)
+  const [failed, setFailed] = useState(false);
+  const [imageMissed, setImageMissed] = useState(false);
   const [, startTransition] = useTransition();
 
   const counts = useMemo(() => {
@@ -81,21 +84,34 @@ export default function QuestionEditor({ nodeId, subject, topicCluster, initialQ
   async function handleDelete(qid: string) {
     if (!confirm("Delete this question? This cannot be undone.")) return;
     setQuestions((qs) => qs.filter((q) => q.id !== qid));
+    setFailed(false);
     try {
       await actionDeleteQuestion(qid, nodeId);
     } catch (err) {
       console.error(err);
       setQuestions(initialQuestions);
+      setFailed(true);
     }
   }
 
-  function handleQuestionAdded(q: QuizQuestionWithChoices) {
+  function handleQuestionAdded(q: QuizQuestionWithChoices, imageFailed = false) {
     setQuestions((qs) => [...qs, q]);
     setShowAddForm(false);
+    setImageMissed(imageFailed);
   }
 
   return (
     <section>
+      {failed && (
+        <p className="wb-alert mb-4" role="alert">
+          That did not go through. Try again.
+        </p>
+      )}
+      {imageMissed && (
+        <p className="wb-alert mb-4" role="alert">
+          The question was saved, but its image did not go through. Attach it from the question.
+        </p>
+      )}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-bold text-[color:var(--ink)]">

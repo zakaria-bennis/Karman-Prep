@@ -39,6 +39,7 @@ import {
   type Found,
   type PacePart,
 } from "./progressBreakdowns";
+import { addDays } from "@/lib/dates/calendar-days";
 import { dateOf, streak, type DayLog, type Student } from "./progressData";
 import styles from "./progressDetails.module.css";
 import { clock, minSec, type StatKey } from "./progressStats";
@@ -416,7 +417,7 @@ export default function Details({
   const shownDays = daysShown(student);
   const firstDay = to - (shownDays.many - 1);
   // squares before the first day only fill out its week, so the columns line up; they are not drawn
-  const lead = new Date(dateOf(student, to).getTime() - (shownDays.many - 1) * 86_400_000).getDay();
+  const lead = addDays(dateOf(student, to), 1 - shownDays.many).getDay();
   const cells = [
     ...Array.from({ length: lead }, () => -2),
     ...Array.from({ length: shownDays.many }, (_, i) => {

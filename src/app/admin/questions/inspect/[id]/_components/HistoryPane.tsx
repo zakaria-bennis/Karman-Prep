@@ -63,9 +63,10 @@ export default function HistoryPane({ questionId, history }: Props) {
         });
         router.refresh();
       } catch (err) {
+        console.error(err);
         setFeedback({
           kind: "error",
-          message: `Restore failed: ${err instanceof Error ? err.message : String(err)}`,
+          message: "That did not go through. Try again.",
         });
       } finally {
         setRestoringId(null);

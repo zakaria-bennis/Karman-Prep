@@ -8,8 +8,7 @@
 // exactly one Karman event-type.
 //
 // All actions:
-//   · Require Clerk auth.
-//   · Require role tutor or admin.
+//   · Require the Karman tutor themself (tutorWriter): signed in, and not an admin only viewing.
 //   · Validate the input via Zod.
 //   · Re-fetch the tutor's event-types using their stored access
 //     token so a client can't fabricate an event-type-id we'd
@@ -18,10 +17,8 @@
 // ============================================================
 
 import { revalidatePath } from "next/cache";
-import { safeAuth } from "@/lib/auth/dev-auth";
 import { z } from "zod";
-import { fetchUserRole } from "@/lib/supabase/queries/admin";
-import { getUserUuidByClerkId } from "@/lib/supabase/queries/bookings";
+import { tutorWriter } from "@/lib/tutor-portal/access";
 import { getValidCalAccessToken, setCalEventType } from "@/lib/supabase/queries/cal-oauth";
 import { listEventTypes } from "@/lib/integrations/cal/oauth";
 
@@ -30,15 +27,14 @@ const pickEventTypeSchema = z.object({
 });
 
 export async function pickCalEventTypeAction(input: { eventTypeId: number }): Promise<void> {
-  const { userId } = await safeAuth();
-  if (!userId) throw new Error("Unauthorized");
-  const role = await fetchUserRole(userId);
-  if (role !== "tutor" && role !== "admin") throw new Error("Forbidden");
+  // the tutor themself: an admin only viewing as them changes nothing (before, this used the
+  // admin's own sign-in, so the pick was saved to the admin's own calendar)
+  const caller = await tutorWriter();
+  if (typeof caller === "string") throw new Error(caller);
+  if (caller.kind !== "staff") throw new Error("Forbidden");
 
   const parsed = pickEventTypeSchema.parse(input);
-
-  const tutorUuid = await getUserUuidByClerkId(userId);
-  if (!tutorUuid) throw new Error("Profile not found");
+  const tutorUuid = caller.userId;
 
   const accessToken = await getValidCalAccessToken(tutorUuid);
   if (!accessToken) throw new Error("Your Cal connection expired. Connect again.");
@@ -56,6 +52,5 @@ export async function pickCalEventTypeAction(input: { eventTypeId: number }): Pr
     eventTypeId: target.id,
     eventTypeTitle: target.title,
   });
-  revalidatePath("/tutor/settings/booking");
   revalidatePath("/tutor");
 }

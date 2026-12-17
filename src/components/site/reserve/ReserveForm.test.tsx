@@ -3,7 +3,7 @@
 // picks the cohort only when it is that very SAT (year and day), never by month name alone; a passed
 // saved date picks nothing, so the date question is asked.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 const m = vi.hoisted(() => ({ track: vi.fn() }));
 vi.mock("@/app/(site)/reserve/actions", () => ({
@@ -15,6 +15,8 @@ vi.mock("@/lib/analytics/client", () => ({ track: m.track }));
 vi.mock("./RolePictures", () => ({ ParentPicture: () => null, StudentPicture: () => null }));
 
 import ReserveForm from "./ReserveForm";
+import { payForSeat } from "@/app/(site)/reserve/actions";
+import { RESERVE } from "@/lib/marketing/reserve-copy";
 import { openPrograms } from "@/lib/reserve/programs";
 
 const NOW = new Date("2026-12-10T18:00:00Z"); // the March 2027 cohort is open
@@ -62,5 +64,26 @@ describe("the SAT already saved on the account", () => {
 
   it("a different day in the same month places no one either", () => {
     expect(firstStep("2027-03-13")).toBe("date");
+  });
+});
+
+describe("a save that never reaches the server", () => {
+  it("shows the form's own line and keeps the form, where it used to put up the error screen", async () => {
+    // a dropped connection: the server action's request rejects instead of answering
+    vi.mocked(payForSeat).mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    render(
+      <ReserveForm
+        programs={openPrograms(NOW)}
+        me={{ who: "student", firstName: "Maya", fullName: "Maya Doe", satDate: "2027-03-06" }}
+        open={open}
+      />
+    );
+    const choice = document.querySelector<HTMLInputElement>('input[name="pay"]');
+    expect(choice).not.toBeNull();
+    fireEvent.click(choice!);
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toBe(RESERVE.errors.server));
+    expect(payForSeat).toHaveBeenCalledTimes(1);
+    // still on the form: the payment choices are there to try again
+    expect(document.querySelector('input[name="pay"]')).not.toBeNull();
   });
 });

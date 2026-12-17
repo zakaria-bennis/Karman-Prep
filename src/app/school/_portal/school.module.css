@@ -83,7 +83,7 @@
 
 .accountWho small {
   color: var(--soft);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
 }
 
@@ -190,7 +190,7 @@
 
 .whereText small {
   color: var(--soft);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
 }
 
@@ -701,4 +701,13 @@ button.row:active {
   font-size: 13px;
   font-weight: 600;
   color: var(--soft);
+}
+
+/* on a touch screen anything pressed is at least 44 tall (DESIGN.md section 13); with a mouse the quiet
+   buttons and the chips keep their smaller look */
+@media (pointer: coarse) {
+  .frame .minor,
+  .frame .chip {
+    min-height: 44px;
+  }
 }

@@ -13,7 +13,7 @@
 // sending the question live in a specific Learn quiz pool).
 // ============================================================
 
-import { useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   actionAcceptFlaggedQuestion,
@@ -67,24 +67,28 @@ export default function ReviewClient({
   // from a different filtered view don't follow the admin around.
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkRejecting, setBulkRejecting] = useState(false);
+  // a failed action says so with the admin portal's failure line (_portal/client.tsx useAction)
+  const [failed, setFailed] = useState(false);
 
-  function toggleExpanded(id: string) {
+  // The card handlers below stay the same between draws, so a memoised QuestionCard draws again only
+  // when its own question, tick or state changes (reviewCardRenders.test.tsx).
+  const toggleExpanded = useCallback((id: string) => {
     setExpandedIds((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
     });
-  }
+  }, []);
 
-  function toggleSelected(id: string) {
+  const toggleSelected = useCallback((id: string) => {
     setSelectedIds((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
     });
-  }
+  }, []);
 
   function setTab(tab: Tab) {
     const params = new URLSearchParams(searchParams);
@@ -100,29 +104,45 @@ export default function ReviewClient({
     router.push(`/admin/questions/review?${params.toString()}`);
   }
 
-  async function handleAccept(questionId: string, nodeId: string | null) {
-    setPendingId(questionId);
-    try {
-      await actionAcceptFlaggedQuestion(questionId, { nodeId });
-      startTransition(() => router.refresh());
-    } finally {
-      setPendingId(null);
-    }
-  }
+  const handleAccept = useCallback(
+    async (questionId: string, nodeId: string | null) => {
+      setPendingId(questionId);
+      setFailed(false);
+      try {
+        await actionAcceptFlaggedQuestion(questionId, { nodeId });
+        startTransition(() => router.refresh());
+      } catch (err) {
+        console.error(err);
+        setFailed(true);
+      } finally {
+        setPendingId(null);
+      }
+    },
+    [router]
+  );
 
-  async function handleReject(questionId: string) {
-    if (
-      !confirm("Reject this question? It will be DELETED from the database. This can't be undone.")
-    )
-      return;
-    setPendingId(questionId);
-    try {
-      await actionRejectFlaggedQuestion(questionId);
-      startTransition(() => router.refresh());
-    } finally {
-      setPendingId(null);
-    }
-  }
+  const handleReject = useCallback(
+    async (questionId: string) => {
+      if (
+        !confirm(
+          "Reject this question? It will be DELETED from the database. This can't be undone."
+        )
+      )
+        return;
+      setPendingId(questionId);
+      setFailed(false);
+      try {
+        await actionRejectFlaggedQuestion(questionId);
+        startTransition(() => router.refresh());
+      } catch (err) {
+        console.error(err);
+        setFailed(true);
+      } finally {
+        setPendingId(null);
+      }
+    },
+    [router]
+  );
 
   async function handleBulkReject() {
     const ids = Array.from(selectedIds);
@@ -135,13 +155,14 @@ export default function ReviewClient({
     )
       return;
     setBulkRejecting(true);
+    setFailed(false);
     try {
       await actionBulkRejectQuestions(ids);
       setSelectedIds(new Set());
       startTransition(() => router.refresh());
     } catch (err) {
       console.error(err);
-      alert(`Bulk reject failed: ${err instanceof Error ? err.message : "unknown"}`);
+      setFailed(true);
     } finally {
       setBulkRejecting(false);
     }
@@ -169,6 +190,7 @@ export default function ReviewClient({
     }
     setBulkAccepting(true);
     setBulkResult(null);
+    setFailed(false);
     try {
       const r = await actionAcceptAllBank();
       setBulkResult({
@@ -179,7 +201,7 @@ export default function ReviewClient({
       startTransition(() => router.refresh());
     } catch (err) {
       console.error(err);
-      alert(`Bulk accept failed: ${err instanceof Error ? err.message : "unknown"}`);
+      setFailed(true);
     } finally {
       setBulkAccepting(false);
     }
@@ -296,6 +318,12 @@ export default function ReviewClient({
         </div>
       )}
 
+      {failed && (
+        <p className="wb-alert" role="alert">
+          That did not go through. Try again.
+        </p>
+      )}
+
       {/* Bulk-accept result banner (Bank tab only, after a run) */}
       {bulkResult && activeTab === "bank" && (
         <div
@@ -400,11 +428,11 @@ export default function ReviewClient({
                 expanded={expandedIds.has(q.id)}
                 selectable={showBulkSelect}
                 selected={selectedIds.has(q.id)}
-                onToggleSelected={() => toggleSelected(q.id)}
-                onToggleExpanded={() => toggleExpanded(q.id)}
-                onAccept={(nodeId) => handleAccept(q.id, nodeId)}
-                onReject={() => handleReject(q.id)}
-                onPreview={() => setPreviewQuestion(q)}
+                onToggleSelected={toggleSelected}
+                onToggleExpanded={toggleExpanded}
+                onAccept={handleAccept}
+                onReject={handleReject}
+                onPreview={setPreviewQuestion}
               />
             ))}
           </div>

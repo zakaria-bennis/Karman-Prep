@@ -1,5 +1,10 @@
 # Portal rebuild: where it stands (2026-11-14)
 
+> **2026-12-09:** the public site's live landscape (`SiteFlight`, `/dev/world`) is replaced by the filmed
+> descent (`src/components/footage/`, PR 469). Behind the portals, the quizzes and the exams the film was
+> tried the same day and taken out again at the founder's word: they keep the live landscape
+> (`src/lib/flight/`, `PortalFlight`) described below.
+
 Read this before any work on the student or parent portal. The founder's answers, in his words and in
 order, are in the memory note `project_student_portal_spec.md`; this page is the short version plus the
 state of the work.

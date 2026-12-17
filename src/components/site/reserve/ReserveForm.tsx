@@ -237,11 +237,13 @@ export default function ReserveForm({
       () =>
         start(async () => {
           track("form_step", { form: "reserve", step: "pay", kind: "choice", value: how });
-          const res = await payForSeat({
-            reservationId: id,
-            programId: program || UNDECIDED,
-            payment: how,
-          });
+          const res = await reach(
+            payForSeat({
+              reservationId: id,
+              programId: program || UNDECIDED,
+              payment: how,
+            })
+          );
           if (res.ok) return window.location.assign(res.url);
           setPay(null);
           failed(res.error);
@@ -274,6 +276,11 @@ export default function ReserveForm({
     }
     return !first;
   };
+  /** A save that never reached the server (the connection dropped, or the server did not answer)
+   *  fails like one the server refused: the form keeps what was typed and shows its "didn't go through"
+   *  line, where an uncaught error in the transition would put up the error screen instead. */
+  const reach = <T,>(call: Promise<T>) =>
+    call.catch(() => ({ ok: false as const, error: "server" as const }));
   const failed = (error: string) =>
     setBad({
       form:
@@ -282,11 +289,13 @@ export default function ReserveForm({
   /** The reservation, made the first time something is saved (a parent's needs no email typed). */
   const reservation = async (filledBy: Who): Promise<string | null> => {
     if (id && filledBy === "parent") return id;
-    const res = await saveEmail({
-      filledBy,
-      email: v.email,
-      company: trap.current?.value ?? "",
-    });
+    const res = await reach(
+      saveEmail({
+        filledBy,
+        email: v.email,
+        company: trap.current?.value ?? "",
+      })
+    );
     if (!res.ok) {
       failed(res.error);
       return null;
@@ -320,12 +329,14 @@ export default function ReserveForm({
       start(async () => {
         const seat = await reservation(who);
         if (!seat) return;
-        const res = await saveNames({
-          reservationId: seat,
-          parentName: v.name,
-          studentFirst: v.student,
-          phone: v.phone,
-        });
+        const res = await reach(
+          saveNames({
+            reservationId: seat,
+            parentName: v.name,
+            studentFirst: v.student,
+            phone: v.phone,
+          })
+        );
         if (!res.ok) return failed(res.error);
         go(next("parent"));
       });

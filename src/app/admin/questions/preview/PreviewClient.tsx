@@ -259,9 +259,10 @@ export default function PreviewClient({ initial }: { initial: PreviewQuestionWit
       setBanner({ kind: "ok", text: "Approved." });
       refresh();
     } catch (err) {
+      console.error(err);
       setBanner({
         kind: "err",
-        text: err instanceof Error ? err.message : "Approve failed.",
+        text: "That did not go through. Try again.",
       });
     } finally {
       setPending((p) => ({ ...p, approve: false }));
@@ -277,9 +278,10 @@ export default function PreviewClient({ initial }: { initial: PreviewQuestionWit
       setBanner({ kind: "ok", text: `Flagged: "${note.slice(0, 80)}"` });
       refresh();
     } catch (err) {
+      console.error(err);
       setBanner({
         kind: "err",
-        text: err instanceof Error ? err.message : "Flag failed.",
+        text: "That did not go through. Try again.",
       });
     } finally {
       setPending((p) => ({ ...p, flag: false }));
@@ -306,9 +308,10 @@ export default function PreviewClient({ initial }: { initial: PreviewQuestionWit
         setBanner({ kind: "err", text: "Reject failed — row not found." });
       }
     } catch (err) {
+      console.error(err);
       setBanner({
         kind: "err",
-        text: err instanceof Error ? err.message : "Reject failed.",
+        text: "That did not go through. Try again.",
       });
     } finally {
       setPending((p) => ({ ...p, reject: false }));
@@ -330,9 +333,10 @@ export default function PreviewClient({ initial }: { initial: PreviewQuestionWit
       clearSelection();
       refresh();
     } catch (err) {
+      console.error(err);
       setBanner({
         kind: "err",
-        text: err instanceof Error ? err.message : "Bulk approve failed.",
+        text: "That did not go through. Try again.",
       });
     } finally {
       setBulkPending((p) => ({ ...p, approving: false }));
@@ -360,9 +364,10 @@ export default function PreviewClient({ initial }: { initial: PreviewQuestionWit
       clearSelection();
       refresh();
     } catch (err) {
+      console.error(err);
       setBanner({
         kind: "err",
-        text: err instanceof Error ? err.message : "Bulk reject failed.",
+        text: "That did not go through. Try again.",
       });
     } finally {
       setBulkPending((p) => ({ ...p, rejecting: false }));

@@ -72,6 +72,13 @@ export default function Schedule({ onGo }: { onGo: Go }) {
               </b>
               {mine.map((s) => {
                 const student = find(s.studentId);
+                // a student no longer on the roster has no page to open
+                const to =
+                  s.kind === "class" && s.cohortId
+                    ? { class: s.cohortId }
+                    : student
+                      ? { student: student.clerkId }
+                      : null;
                 return (
                   <button
                     key={s.id}
@@ -79,13 +86,8 @@ export default function Schedule({ onGo }: { onGo: Go }) {
                     className={t.slot}
                     data-kind={s.kind}
                     data-past={Date.parse(s.end) < now || undefined}
-                    onClick={() =>
-                      s.kind === "class" && s.cohortId
-                        ? onGo({ class: s.cohortId })
-                        : student
-                          ? onGo({ student: student.clerkId })
-                          : undefined
-                    }
+                    disabled={!to}
+                    onClick={() => to && onGo(to)}
                   >
                     {clock(s.start)}
                     <span>{s.kind === "class" ? s.who : (student?.first ?? s.who)}</span>

@@ -133,3 +133,36 @@ describe("a Cohort seat that can no longer be bought (founder, 2026-12-08, W2)",
     ).toBeTruthy();
   });
 });
+
+describe("a checkout that broke on the way to payment (website sweep, 2026-12-09)", () => {
+  it("says the portal's billing line, keeps the plan picked, and leaves the address clean", async () => {
+    q.real = { planId: "free", schedule: null };
+    vi.mocked(actionPlanState).mockResolvedValue({
+      ok: true,
+      planId: "free",
+      source: null,
+      endsAt: null,
+      status: null,
+      hasBilling: false,
+      renewing: false,
+      testing: false,
+      hoursOffered: false,
+      hoursNotice: null,
+      receipts: [],
+    } as never);
+    q.search = "page=account&folder=plan&plan=pro&term=quarter&said=checkout-failed";
+    window.history.replaceState(null, "", `/dashboard/student?${q.search}`);
+    pane("practice");
+    expect(await screen.findByRole("alert")).toHaveTextContent(/^Billing didn't open\. Email /);
+    const left = new URL(window.location.href).searchParams;
+    expect(left.has("said")).toBe(false);
+    expect(left.get("plan")).toBe("pro");
+    expect(left.get("term")).toBe("quarter");
+  });
+
+  it("says nothing for an unknown code", () => {
+    q.search = "said=stripe-says-hello";
+    pane("practice");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+});

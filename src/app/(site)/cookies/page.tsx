@@ -66,7 +66,7 @@ const CONTENTS: LegalPart[] = [
 
 export default function CookiesPage() {
   return (
-    <SitePage kind="lit" route={[0.9, 1]} className={`${litFonts} rl-legal`}>
+    <SitePage kind="lit" className={`${litFonts} rl-legal`}>
       <LegalFrame
         title="Cookie Policy"
         intro={

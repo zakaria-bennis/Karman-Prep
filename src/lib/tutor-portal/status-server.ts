@@ -287,7 +287,18 @@ export async function sendStatus(
       status: "completed",
     });
     if (payError) return { ok: false, error: "This session's pay record wasn't made. Try again." };
-    await d.from("bookings").update({ session_id: made }).eq("id", bookingId);
+    // attached only if no other send attached one first: two sends at once must not leave two
+    // payable records for one session
+    const { data: claimed } = await d
+      .from("bookings")
+      .update({ session_id: made })
+      .eq("id", bookingId)
+      .is("session_id", null)
+      .select("id");
+    if ((claimed ?? []).length === 0) {
+      await d.from("sessions").delete().eq("id", made);
+      return { ok: false, error: "This session's status already went out." };
+    }
     st.session_id = made;
   }
   const now = new Date().toISOString();

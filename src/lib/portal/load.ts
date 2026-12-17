@@ -26,9 +26,9 @@ import {
 import { subSkillQuestionCount } from "@/lib/subskills/map";
 import { createAdminClient } from "@/lib/supabase/server";
 import { quizAccessFor } from "@/lib/assembler/plan-gate";
-import { CHALLENGE_SUBJECTS, getUsage } from "@/lib/plans";
+import { CHALLENGE_SUBJECTS, getClaimState, getUsage } from "@/lib/plans";
 import { SECTIONS, SKILLS } from "@/app/dashboard/student/_portal/skills72";
-import type { PortalData } from "./data";
+import type { PortalData, Unread } from "./data";
 import { portalPlanOf } from "./plan";
 import { loadEntry } from "@/lib/score-reports/entry";
 import { dayKey } from "@/lib/student/streak";
@@ -40,6 +40,13 @@ import { payUnpaidRunCoins } from "@/lib/play/server/unpaid-coins";
 import { generatedAdminView, type GeneratedAdminView } from "@/lib/generator/admin";
 import { loadSchedule } from "./schedule";
 import { between, buildStudent, type ProgressInput } from "./progress";
+import {
+  challengeCounted,
+  challengeDaysCentral,
+  examAnswersCounted,
+  type ChallengeRow,
+  type ExamResponseRow,
+} from "./progress-counted";
 import { bridgedLevel, bridgedQuestions } from "./skill-bridge";
 import { readStored72 } from "@/lib/play/server/levels72";
 import { level72 } from "@/lib/skills/level72";
@@ -74,32 +81,43 @@ type RunRow = {
   } | null;
 };
 
-/** A read that may fail (a table not there yet) and then counts as empty. */
-async function rows<T>(q: PromiseLike<{ data: unknown; error: unknown }>): Promise<T[]> {
+/** A read that may fail (a table not there yet) and then counts as empty; `lost` hears of a
+ *  failure, so the screen can say it didn't load rather than show nothing. */
+async function rows<T>(
+  q: PromiseLike<{ data: unknown; error: unknown }>,
+  lost?: () => void
+): Promise<T[]> {
   try {
     const { data, error } = await q;
+    if (error) lost?.();
     return error || !data ? [] : (data as T[]);
   } catch {
+    lost?.();
     return [];
   }
 }
 
 /** Every row of a paged read (readAll), or none when it fails, as `rows` reads one page. */
 function everyRow<T>(
-  page: (from: number, to: number) => PromiseLike<{ data: unknown; error: unknown }>
+  page: (from: number, to: number) => PromiseLike<{ data: unknown; error: unknown }>,
+  lost?: () => void
 ): Promise<T[]> {
   return readAll<T>(
     page as (
       from: number,
       to: number
     ) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>
-  ).catch(() => [] as T[]);
+  ).catch(() => {
+    lost?.();
+    return [] as T[];
+  });
 }
 
 /** A read the page opens without: a failure is logged and counts as `none`. */
-function orNone<T>(read: Promise<T>, none: T, what: string): Promise<T> {
+function orNone<T>(read: Promise<T>, none: T, what: string, lost?: () => void): Promise<T> {
   return read.catch((e: unknown) => {
     console.error(`[portal] ${what} could not be read:`, e);
+    lost?.();
     return none;
   });
 }
@@ -197,9 +215,13 @@ export function startPortalReads(
   const db = createAdminClient() as unknown as SupabaseClient;
   const today = dayKey(nowMs);
   let byAccount: AccountReads | undefined;
+  // a Progress read that failed: the page says it didn't load, never "0 of 2 taken"
+  const unread = new Set<Unread>();
+  const lost = () => unread.add("progress");
   return {
     clerkId,
     nowMs,
+    unread,
     /** Starts the reads that need the account id and plan (loadStudentContext's onAccount). */
     onAccount: (account: StudentAccount) => {
       byAccount = startAccountReads(db, clerkId, account);
@@ -207,8 +229,8 @@ export function startPortalReads(
     accountReads: () => byAccount,
     // these throw rather than hand back part of the answers; the portal still opens without them,
     // with levels at Not started, as it did before (data audit review, 2026-12-04)
-    answers: orNone(loadSkillAnswers(clerkId), [], "practice answers"),
-    runAnswers: orNone(loadRunAnswers(clerkId), [], "run answers"),
+    answers: orNone(loadSkillAnswers(clerkId), [], "practice answers", lost),
+    runAnswers: orNone(loadRunAnswers(clerkId), [], "run answers", lost),
     stored: quiet(loadStoredLevels(clerkId, nowMs)),
     // the 72 skills' levels the skill set and Daily 10 rules saved (src/lib/play/mastery.ts)
     saved72: quiet(readStored72(clerkId)),
@@ -218,63 +240,94 @@ export function startPortalReads(
     // predicted score (data audit, 2026-12-04). Only full tests and diagnostics carry a score
     // worth reading, so the large `result` is read for those alone (data audit review).
     runs: Promise.all([
-      everyRow<RunRow>((from, to) =>
-        db
-          .from("quiz_runs")
-          .select("kind, completed_at")
-          .eq("student_id", clerkId)
-          .not("completed_at", "is", null)
-          .order("id", { ascending: true })
-          .range(from, to)
+      everyRow<RunRow>(
+        (from, to) =>
+          db
+            .from("quiz_runs")
+            .select("kind, completed_at")
+            .eq("student_id", clerkId)
+            .not("completed_at", "is", null)
+            .order("id", { ascending: true })
+            .range(from, to),
+        lost
       ),
-      everyRow<RunRow>((from, to) =>
-        db
-          .from("quiz_runs")
-          .select("kind, completed_at, result")
-          .eq("student_id", clerkId)
-          .in("kind", SCORED_KINDS)
-          .not("completed_at", "is", null)
-          .order("id", { ascending: true })
-          .range(from, to)
+      everyRow<RunRow>(
+        (from, to) =>
+          db
+            .from("quiz_runs")
+            .select("kind, completed_at, result")
+            .eq("student_id", clerkId)
+            .in("kind", SCORED_KINDS)
+            .not("completed_at", "is", null)
+            .order("id", { ascending: true })
+            .range(from, to),
+        lost
       ),
     ]).then(([all, scored]) => [
       ...all.filter((r) => !SCORED_KINDS.includes(r.kind)).map((r) => ({ ...r, result: null })),
       ...scored,
     ]),
-    challenges: everyRow<{ day: string }>((from, to) =>
-      db
-        .from("daily_challenge_answers")
-        .select("day")
-        .eq("student_id", clerkId)
-        .order("day", { ascending: true })
-        .order("subject", { ascending: true })
-        .range(from, to)
+    challenges: everyRow<ChallengeRow>(
+      (from, to) =>
+        db
+          .from("daily_challenge_answers")
+          .select("day, is_correct, answered_at, active_ms")
+          .eq("student_id", clerkId)
+          .order("day", { ascending: true })
+          .order("subject", { ascending: true })
+          .range(from, to),
+      lost
     ),
-    sessions: everyRow<{ completed_at: string | null }>((from, to) =>
-      db
-        .from("catalog_practice_sessions")
-        .select("completed_at")
-        .eq("student_id", clerkId)
-        .not("completed_at", "is", null)
-        .order("id", { ascending: true })
-        .range(from, to)
+    sessions: everyRow<{ completed_at: string | null }>(
+      (from, to) =>
+        db
+          .from("catalog_practice_sessions")
+          .select("completed_at")
+          .eq("student_id", clerkId)
+          .not("completed_at", "is", null)
+          .order("id", { ascending: true })
+          .range(from, to),
+      lost
     ),
-    trials: everyRow<{ started_at: string }>((from, to) =>
-      db
-        .from("time_trial_runs")
-        .select("started_at")
-        .eq("student_id", clerkId)
-        .order("id", { ascending: true })
-        .range(from, to)
+    trials: everyRow<{ started_at: string }>(
+      (from, to) =>
+        db
+          .from("time_trial_runs")
+          .select("started_at")
+          .eq("student_id", clerkId)
+          .order("id", { ascending: true })
+          .range(from, to),
+      lost
     ),
     // The full-length exams (src/lib/exams): each finished one is a scored exam for the prediction.
-    examSittings: rows<{ completed_at: string; form: number; result: ExamResult | null }>(
+    examSittings: rows<{
+      id: string;
+      completed_at: string;
+      form: number;
+      result: ExamResult | null;
+    }>(
       db
         .from("exam_sittings")
-        .select("completed_at, form, result")
+        .select("id, completed_at, form, result")
         .eq("student_id", clerkId)
         .not("completed_at", "is", null)
-        .limit(200)
+        .limit(200),
+      lost
+    ),
+    // every answered question of the student's finished exams: they count as questions, time and
+    // pacing on Progress (src/lib/portal/progress-counted.ts), never toward a skill
+    examResponses: everyRow<ExamResponseRow>(
+      (from, to) =>
+        db
+          .from("exam_responses")
+          .select("sitting_id, answer, is_correct, seconds, exam_sittings!inner(student_id)")
+          .eq("exam_sittings.student_id", clerkId)
+          .not("exam_sittings.completed_at", "is", null)
+          .not("answer", "is", null)
+          .order("sitting_id", { ascending: true })
+          .order("question_id", { ascending: true })
+          .range(from, to),
+      lost
     ),
     // every skill's questions by level and set; filtered by the student's plan once it is known
     reach: quiet(loadSkill72Reach(db)),
@@ -342,18 +395,34 @@ export async function loadPortalData(
     plan === "private"
       ? quiet(calendarRead.then((calendar) => loadSchedule(db, ctx, calendar, nowMs)))
       : null;
-  // a taught plan's way in: the score report, or the placement exam
+  // a taught plan's way in: the score report, or the placement exam. Once the Cohort or Private plan
+  // has ended, the report that claims the guarantee still goes in while the claim window is open
+  // (plans/claim-window.ts; GUARANTEE.claimDays), so the upload stays.
+  const entryOf = (taught: "cohort" | "private") =>
+    loadEntry(
+      db,
+      { clerkId: ctx.clerkId, firstName: ctx.firstName },
+      taught,
+      utcDayKey(new Date(nowMs))
+    );
+  // never fails the page: without the read, the upload and the folder are simply not shown. Read off
+  // the Cohort only (a Private student may have bought the Cohort before, for the Scholarship folder).
+  const claimRead =
+    plan !== "cohort"
+      ? quiet(getClaimState(ctx.clerkId, undefined, new Date(nowMs)).catch(() => null))
+      : null;
   const entryRead =
     plan === "practice"
-      ? null
-      : quiet(
-          loadEntry(
-            db,
-            { clerkId: ctx.clerkId, firstName: ctx.firstName },
-            plan,
-            utcDayKey(new Date(nowMs))
-          )
-        );
+      ? (claimRead?.then((claim) =>
+          claim?.plan
+            ? entryOf(claim.plan === "cohort" ? "cohort" : "private")
+                // after the plan the way in is over: the reports stay listed in Settings, but the
+                // starting-score dialog (Entry.tsx useEntryAsk) never opens
+                .then((e) => ({ ...e, done: true }))
+                .catch(() => null)
+            : null
+        ) ?? null)
+      : quiet(entryOf(plan));
 
   const [
     answers,
@@ -366,6 +435,7 @@ export async function loadPortalData(
     sessions,
     trials,
     examSittings,
+    examResponses,
     reach,
   ] = await Promise.all([
     early.answers,
@@ -378,6 +448,7 @@ export async function loadPortalData(
     early.sessions,
     early.trials,
     early.examSittings,
+    early.examResponses,
     early.reach,
   ]);
   // the questions this student can reach behind each of the 72, from the bank's real tags: never a
@@ -413,6 +484,7 @@ export async function loadPortalData(
   const diagnosticRuns = new Set(
     runs.filter((r) => r.kind === "diagnostic").map((r) => Date.parse(r.completed_at))
   );
+  const examCounted = examAnswersCounted(examResponses, examSittings);
   const exams: ProgressInput["exams"][number][] = [
     ...runs
       .filter((r) => (r.kind === "full-test" || r.kind === "diagnostic") && r.result?.predicted)
@@ -426,6 +498,8 @@ export async function loadPortalData(
       })),
     // a result missing a section reads as not yet scored, never a failed page (scored-result.ts)
     ...examSittings.flatMap((x) => {
+      // a sitting whose answers are read counts them one by one (examCounted), not as a total
+      const own = examCounted.answered.has(x.id);
       const r = scoredResult(x.result, { form: x.form, at: x.completed_at, where: "portal" });
       return r
         ? [
@@ -434,8 +508,8 @@ export async function loadPortalData(
               total: r.total,
               rw: r.reading.score,
               math: r.math.score,
-              right: r.reading.right + r.math.right,
-              asked: r.reading.scored + r.math.scored,
+              ...(own ? {} : { right: r.reading.right + r.math.right }),
+              ...(own ? {} : { asked: r.reading.scored + r.math.scored }),
               form: x.form,
             },
           ]
@@ -451,9 +525,10 @@ export async function loadPortalData(
   const student = buildStudent({
     nowMs,
     answers: every,
+    counted: [...examCounted.counted, ...challengeCounted(challenges)],
     exams,
     dailyDays: daily,
-    challengeDays: [...new Set(challenges.map((c) => c.day))],
+    challengeDays: challengeDaysCentral(challenges),
     sets: [
       ...runs
         .filter((r) => r.kind === "practice-set" || r.kind === "domain-quiz")
@@ -537,7 +612,25 @@ export async function loadPortalData(
     generatedAdmin,
     reinforce: lastReinforce(examSittings),
     entry,
+    // the Settings Scholarship folder: on the Cohort, or after it for a student who bought it
+    // (visibility only, no closing day yet; plans/claim-window.ts heldCohortPurchase)
+    heldCohort: plan === "cohort" || Boolean((await claimRead)?.heldCohort),
+    ...unreadOf(early.unread, drawSittings.failed, rewards.failed, homework?.failed),
   };
+}
+
+/** The parts whose read failed, for the screens to say so (absent when all were read). */
+function unreadOf(
+  progress: ReadonlySet<Unread>,
+  mistakes: boolean,
+  rewards: boolean | undefined,
+  homework: boolean | undefined
+): { unread?: Unread[] } {
+  const all: Unread[] = [...progress];
+  if (mistakes) all.push("mistakes");
+  if (rewards) all.push("rewards");
+  if (homework) all.push("homework");
+  return all.length ? { unread: all } : {};
 }
 
 /** The latest finished exam's three costliest Reinforce skills (src/lib/exams/reinforce.ts). */

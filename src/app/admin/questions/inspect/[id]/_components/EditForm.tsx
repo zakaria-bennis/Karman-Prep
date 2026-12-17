@@ -381,9 +381,10 @@ function FigureReplaceBlock({
         });
         router.refresh();
       } catch (err) {
+        console.error(err);
         setFeedback({
           kind: "error",
-          message: `Replace failed: ${err instanceof Error ? err.message : String(err)}`,
+          message: "That did not go through. Try again.",
         });
       } finally {
         setBusy(null);
@@ -402,9 +403,10 @@ function FigureReplaceBlock({
         setFeedback({ kind: "success", message: "Figure removed." });
         router.refresh();
       } catch (err) {
+        console.error(err);
         setFeedback({
           kind: "error",
-          message: `Remove failed: ${err instanceof Error ? err.message : String(err)}`,
+          message: "That did not go through. Try again.",
         });
       } finally {
         setBusy(null);

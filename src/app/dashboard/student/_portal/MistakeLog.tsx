@@ -35,7 +35,7 @@ import {
   type Asked,
   type Sift,
 } from "./mistakeLogData";
-import { saveMark } from "./saveMark";
+import { NOT_SAVED, saveMark } from "./saveMark";
 import styles from "./mistakeLog.module.css";
 import { Sifts } from "./MistakeLogSift";
 import {
@@ -403,8 +403,14 @@ export default function MistakeLog({
                     // a bookmark taken off takes its kept calculator with it
                     if (!next.bookmarked && question.questionId)
                       forgetSavedCalculator(question.questionId);
-                    saveMark(question, marks[question.id] ?? question, next);
-                    setMarks({ ...marks, [question.id]: next });
+                    const was = marks[question.id] ?? question;
+                    setMarks((m) => ({ ...m, [question.id]: next }));
+                    // not saved: the mark goes back to what it was, and the page says so
+                    void saveMark(question, was, next).then((kept) => {
+                      if (kept) return;
+                      setMarks((m) => ({ ...m, [question.id]: was }));
+                      window.alert(NOT_SAVED);
+                    });
                   }}
                   onStep={{ before: step(-1), after: step(1) }}
                   onSkill={onSkill}

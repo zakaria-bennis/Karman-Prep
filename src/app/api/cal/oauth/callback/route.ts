@@ -26,6 +26,7 @@ import {
   pickEventTypeByKeyword,
 } from "@/lib/integrations/cal/oauth";
 import { storeCalConnection } from "@/lib/supabase/queries/cal-oauth";
+import { viewingAs } from "@/lib/tutor-portal/viewing";
 
 export const runtime = "nodejs";
 
@@ -53,6 +54,14 @@ export async function GET(req: NextRequest) {
   if (role !== "tutor" && role !== "admin") {
     return redirectToSettings(req, { cal_error: "forbidden" });
   }
+  // an admin only viewing as a tutor would store the tokens on their own record: refused before the
+  // code is exchanged (a Cal.com sign-in begun before viewing started can still land here)
+  const viewing = await viewingAs(userId).catch((error: unknown) => {
+    if (error instanceof AccountReadError) return "unread" as const;
+    throw error;
+  });
+  if (viewing === "unread") return redirectToSettings(req, { cal_error: "account_unread" });
+  if (viewing) return redirectToSettings(req, { cal_error: "viewing" });
 
   const code = req.nextUrl.searchParams.get("code");
   const state = req.nextUrl.searchParams.get("state");

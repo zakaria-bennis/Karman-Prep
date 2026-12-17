@@ -66,7 +66,8 @@ export function EditedChip({ questionId, fieldKey, fieldLabel }: Props) {
       const rows = await actionGetFieldHistory(questionId, fieldKey);
       setEntries(rows);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load history.");
+      console.error(err);
+      setError("That did not go through. Try again.");
     } finally {
       setLoading(false);
     }

@@ -5,6 +5,7 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
+import { formItemsFrom } from "./form-items";
 import {
   ACCOMMODATION,
   sittingPlanSchema,
@@ -12,6 +13,7 @@ import {
   type ModuleKey,
   type SittingPlan,
 } from "./plan";
+import type { FormItemRow } from "./rebuild";
 import type { ExamResult } from "./result";
 import { validTimeZone } from "./window";
 
@@ -19,28 +21,6 @@ import { validTimeZone } from "./window";
 const db = () => createAdminClient() as unknown as SupabaseClient;
 
 export type FormRecord = { form: number; level: "standard" | "hard"; items: FormItems };
-
-type ItemRow = {
-  form: number;
-  section: "reading" | "math";
-  module: "module1" | "easier" | "harder";
-  position: number;
-  question_id: string;
-  trial: boolean;
-};
-
-const emptyItems = (): FormItems => ({
-  reading: {
-    module1: { questionIds: [], trialIds: [] },
-    easier: { questionIds: [], trialIds: [] },
-    harder: { questionIds: [], trialIds: [] },
-  },
-  math: {
-    module1: { questionIds: [], trialIds: [] },
-    easier: { questionIds: [], trialIds: [] },
-    harder: { questionIds: [], trialIds: [] },
-  },
-});
 
 export async function loadForm(form: number): Promise<FormRecord | null> {
   const [{ data: head, error: headError }, { data: items, error: itemError }] = await Promise.all([
@@ -53,13 +33,11 @@ export async function loadForm(form: number): Promise<FormRecord | null> {
   ]);
   if (headError || itemError) throw new Error("Exam form could not be loaded");
   if (!head) return null;
-  const out = emptyItems();
-  for (const row of (items ?? []) as ItemRow[]) {
-    const slot = out[row.section][row.module];
-    slot.questionIds.push(row.question_id);
-    if (row.trial) slot.trialIds.push(row.question_id);
-  }
-  return { form: head.form as number, level: head.level as "standard" | "hard", items: out };
+  return {
+    form: head.form as number,
+    level: head.level as "standard" | "hard",
+    items: formItemsFrom((items ?? []) as FormItemRow[]),
+  };
 }
 
 /** When the exam was last built or rebuilt: a start compares it before and after, so a sitting never
@@ -259,6 +237,44 @@ export async function writeResponses(sittingId: string, rows: readonly ResponseR
       { onConflict: "sitting_id,question_id" }
     );
   if (error) throw new Error("Exam answers could not be saved");
+}
+
+export type AnswerSave = { state: "saved" | "late" | "missing"; saved: number };
+
+/**
+ * Saves answers while the student works, in one statement that also checks the module is still open
+ * (started, not ended, within its time plus grace, in an unfinished sitting the student owns). An
+ * answer already graded is never changed, so a save that lands late never touches a score
+ * (migration 20261209140000_exam_answers_late_save.sql).
+ */
+export async function saveOpenAnswers(input: {
+  studentId: string;
+  sittingId: string;
+  module: string;
+  rows: readonly ResponseRow[];
+  now: Date;
+  graceSeconds: number;
+}): Promise<AnswerSave> {
+  const { data, error } = await db().rpc("save_exam_answers", {
+    p_student: input.studentId,
+    p_sitting: input.sittingId,
+    p_module: input.module,
+    p_rows: input.rows.map(
+      ({ position, question_id, answer, trial, seconds, changes, flagged }) => ({
+        position,
+        question_id,
+        answer,
+        trial,
+        seconds,
+        changes,
+        flagged,
+      })
+    ),
+    p_now: input.now.toISOString(),
+    p_grace_seconds: input.graceSeconds,
+  });
+  if (error || !data) throw new Error("Exam answers could not be saved");
+  return data as AnswerSave;
 }
 
 export type StudentFacts = {
