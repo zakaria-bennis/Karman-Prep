@@ -1,0 +1,44 @@
+# Worker H: the checks CI would run, for branches whose pull requests do not target main. Never merged.
+name: Worker H checks
+on:
+  push:
+    branches: ["claude/shots-h"]
+    paths: [.github/workflows/h-checks.yml]
+permissions:
+  contents: read
+jobs:
+  checks:
+    name: ${{ matrix.ref }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: [claude/site-valley, claude/home-ask-bar]
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder
+      SUPABASE_SERVICE_ROLE_KEY: placeholder
+      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_cGxhY2Vob2xkZXIuY2xlcmsuYWNjb3VudHMuZGV2JA
+      CLERK_SECRET_KEY: sk_test_placeholder
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ matrix.ref }}" }
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc }
+      - run: npm install --no-audit --no-fund
+      - name: tsc
+        if: always()
+        run: npx tsc --noEmit
+      - name: lint
+        if: always()
+        run: npm run lint
+      - name: format
+        if: always()
+        run: npm run format:check
+      - name: sizes
+        if: always()
+        run: npm run check:sizes
+      - name: vitest
+        if: always()
+        run: npm test

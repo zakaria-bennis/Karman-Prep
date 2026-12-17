@@ -342,6 +342,72 @@ if (set === "valley") {
   writeFileSync(`${OUT}/valley-contrast.json`, JSON.stringify(report, null, 1));
 }
 
+
+/* where should the subpages rest? the worst pages, measured with the landscape drawn at each candidate place */
+const CANDIDATES = (process.env.REST_CANDIDATES || "0,0.03,0.07").split(",").map(Number);
+if (set === "rest") {
+  const PAGES = ["/schools", "/for-tutors", "/program", "/pricing", "/private-tutoring"];
+  await warm(PAGES);
+  const fails = {};
+  for (const path of PAGES)
+    for (const [size, dark] of [
+      ["desktop", false],
+      ["desktop", true],
+      ["phone", false],
+      ["phone", true],
+    ]) {
+      const key = `${path} ${size} ${dark ? "dark" : "light"}`;
+      await run(`rest${path.replace(/\W/g, "-")}-${size}-${dark ? "dark" : "light"}`, { size, dark }, async (page, shot) => {
+        await go(page, path);
+        await page.waitForSelector("[data-backdrop][data-painted]", { timeout: 40000 }).catch(() => say(`${key}: valley NOT drawn`));
+        await wait(2500);
+        const H = await page.evaluate(() => document.documentElement.scrollHeight);
+        const vh = SIZES[size].height;
+        let n = 0;
+        for (let y = 0; y < H - vh / 2 && n < 9; y += Math.round(vh * 0.8), n++) {
+          await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), y);
+          await wait(700);
+          for (const p of CANDIDATES) {
+            await page.evaluate(([p, night]) => {
+              const ks = document.getElementById("ks");
+              if (ks) ks.dataset.light = night ? "night" : p < 0.13 ? "dawn" : "day";
+              window.__flight?.(p, night);
+            }, [p, dark ? 1 : 0]);
+            await wait(350);
+            if (y === 0) await shot(`p${p}`);
+            for (const r of await measure(page, "#main", size))
+              if (r.ratio < r.need) {
+                const k = `${p}`;
+                fails[k] ??= {};
+                fails[k][`${key} | ${r.text}`] = Math.min(fails[k][`${key} | ${r.text}`] ?? 99, r.ratio) + ` @${y} need ${r.need}`;
+              }
+          }
+        }
+      });
+    }
+  for (const p of CANDIDATES) {
+    const f = fails[`${p}`] ?? {};
+    say(`== rest ${p}: ${Object.keys(f).length} failing lines`);
+    for (const [k, v] of Object.entries(f)) say(`   ${k}: ${v}`);
+  }
+}
+if (set === "claimpd") {
+  await warm(["/"]);
+  for (const [size, dark] of [["phone", true], ["phone", false], ["desktop", true]])
+    await run(`claim2-${size}-${dark ? "dark" : "light"}`, { size, dark }, async (page, shot) => {
+      await go(page, "/");
+      await page.waitForSelector("[data-backdrop][data-painted]", { timeout: 60000 }).catch(() => {});
+      await wait(2500);
+      const vh = SIZES[size].height;
+      for (let y = 0; y <= 640; y += Math.round(vh / 8)) {
+        await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), y);
+        await hold(page, dark);
+        for (const r of await measure(page, ".claim .fine, .claim .more", size))
+          say(`claim ${size} ${dark ? "dark" : "light"} @${y}: ${r.ratio} (need ${r.need}) "${r.text}"${r.ratio < r.need ? "  UNDER" : ""}`);
+        if (y === 0) await shot();
+      }
+    });
+}
 if (set === "ask") {
   /* the robot answers for Claude: a clearly sample reply, taken from the FAQ (no call is made) */
   const SAMPLE =
