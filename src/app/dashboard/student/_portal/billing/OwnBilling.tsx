@@ -5,7 +5,8 @@
  * Stripe's hosted page: the plan and its next payment or last day, the card, the receipts, change
  * the card, cancel with a reason, and keep the plan after all. Billing reads as more Settings rows.
  * The cancel step takes the folder's place (it slides in, as a folder does) and Keep my plan brings
- * the rows back. Every action is the server's (src/lib/portal/billing-actions.ts), which acts only
+ * the rows back. The slide moves the content only: it is never hidden, so a slide that never runs
+ * (reduced motion, a slow phone, a test browser) still shows the whole page. Every action is the server's (src/lib/portal/billing-actions.ts), which acts only
  * on the signed-in student's own plan. On the design page (no real account) a made-up Practice plan
  * moves through the same steps and nothing reaches Stripe.
  */
@@ -40,6 +41,7 @@ const STAND_IN: BillingView = {
   card: { brand: "visa", last4: "4242", expMonth: 8, expYear: 2028 },
   receipts: [],
   trouble: false,
+  dueCents: null,
 };
 
 type Said = { tone: "done" | "problem" | "note"; text: string } | null;
@@ -153,14 +155,14 @@ export function OwnBilling({
         <motion.div
           key="cancel"
           className={own.stack}
-          initial={still || !moved.current ? false : { x: 36, opacity: 0 }}
-          animate={{ x: 0, opacity: 1 }}
+          initial={still || !moved.current ? false : { x: 36 }}
+          animate={{ x: 0 }}
           transition={still ? { duration: 0 } : SLIDE}
         >
           <Group>
             <div className={own.sad}>
               <h2 className={own.serif}>{WORDS.sadTitle}</h2>
-              <p>{WORDS.sadLine(day)}</p>
+              <p>{view.dueCents ? WORDS.sadLineOwing(day, view.dueCents) : WORDS.sadLine(day)}</p>
             </div>
           </Group>
           <Group title={WORDS.why}>
@@ -187,8 +189,8 @@ export function OwnBilling({
         <motion.div
           key="page"
           className={own.stack}
-          initial={still || !moved.current ? false : { x: -36, opacity: 0 }}
-          animate={{ x: 0, opacity: 1 }}
+          initial={still || !moved.current ? false : { x: -36 }}
+          animate={{ x: 0 }}
           transition={still ? { duration: 0 } : SLIDE}
         >
           <Group title={WORDS.plan}>
@@ -222,20 +224,33 @@ export function OwnBilling({
           {view.trouble && <Say tone="problem">{WORDS.trouble}</Say>}
           {said && <Say tone={said.tone}>{said.text}</Say>}
 
-          {card && live && (
+          {live && !view.trouble && (
             <Group title={WORDS.card}>
               <Row
-                name={WORDS.cardName(card.brand, card.last4)}
-                note={WORDS.expires(card.expMonth, card.expYear)}
+                name={card ? WORDS.cardName(card.brand, card.last4) : WORDS.noCard}
+                note={card ? WORDS.expires(card.expMonth, card.expYear) : undefined}
                 below={
                   step === "card" ? (
                     <CardForm
                       dark={dark}
+                      dueCents={view.dueCents}
                       onClose={() => open("page")}
-                      onSaved={(next) => {
-                        if (next) setView({ ...view, card: next });
+                      onSaved={(saved) => {
+                        const paid = saved.due === "paid";
+                        setView({
+                          ...view,
+                          card: saved.card ?? view.card,
+                          ...(paid ? { status: "active", dueCents: null } : {}),
+                        });
                         open("page");
-                        setSaid({ tone: "done", text: WORDS.cardSaved });
+                        setSaid(
+                          saved.due === "declined"
+                            ? { tone: "problem", text: WORDS.dueDeclined(saved.dueCents ?? 0) }
+                            : {
+                                tone: "done",
+                                text: paid ? WORDS.duePaid(saved.dueCents ?? 0) : WORDS.cardSaved,
+                              }
+                        );
                       }}
                     />
                   ) : undefined
@@ -254,7 +269,7 @@ export function OwnBilling({
                           })
                     }
                   >
-                    {WORDS.change}
+                    {card ? WORDS.change : WORDS.add}
                   </button>
                 )}
               </Row>

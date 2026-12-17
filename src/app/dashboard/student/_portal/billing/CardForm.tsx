@@ -4,17 +4,19 @@
  * A new card, typed into Stripe's own card fields, so a card number never touches Karman's site.
  * actionCardSetup opens a set-up for this student's own customer; Save confirms it in Stripe's
  * frame, then actionCardSaved checks it with Stripe on the server and makes it the plan's card
- * (src/lib/portal/billing-actions.ts). Nothing is charged.
+ * (src/lib/portal/billing-actions.ts). Nothing is charged, except on a plan whose last payment
+ * failed: there the button says "Save and pay $X now", and the server pays that open payment.
  */
 import { loadStripe, type Stripe, type StripeElements } from "@stripe/stripe-js";
 import { useEffect, useRef, useState } from "react";
 import { actionCardSaved, actionCardSetup } from "@/lib/portal/billing-actions";
+import type { DuePaid } from "@/lib/portal/billing-actions";
 import type { BillingCard } from "@/lib/portal/billing-model";
 import kit from "@/components/portal-kit/kit.module.css";
 import { look } from "../stripeLook";
 import styles from "../settings.module.css";
 import own from "./billing.module.css";
-import { WORDS } from "./words";
+import { WORDS, money } from "./words";
 
 const FONTS = [
   {
@@ -24,11 +26,14 @@ const FONTS = [
 
 export function CardForm({
   dark,
+  dueCents,
   onSaved,
   onClose,
 }: {
   dark: boolean;
-  onSaved: (card: BillingCard | null) => void;
+  /** What a failed payment still owes, paid with this card on Save; null when nothing is owed. */
+  dueCents: number | null;
+  onSaved: (saved: { card: BillingCard | null; due: DuePaid; dueCents: number | null }) => void;
   onClose: () => void;
 }) {
   const slot = useRef<HTMLDivElement>(null);
@@ -82,7 +87,7 @@ export function CardForm({
       if (error || !setupIntent) return setBad(error?.message ?? WORDS.cardNotSaved);
       const saved = await actionCardSaved({ setupIntentId: setupIntent.id }).catch(() => null);
       if (!saved?.ok) return setBad(saved?.error ?? WORDS.cardNotSaved);
-      onSaved(saved.card);
+      onSaved({ card: saved.card, due: saved.due, dueCents: saved.dueCents });
     } catch {
       setBad(WORDS.cardNotSaved);
     } finally {
@@ -110,7 +115,7 @@ export function CardForm({
           aria-busy={busy || undefined}
           onClick={() => void save()}
         >
-          {WORDS.saveCard}
+          {dueCents ? WORDS.saveAndPay(money(dueCents)) : WORDS.saveCard}
         </button>
       </div>
     </div>

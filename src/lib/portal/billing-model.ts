@@ -90,6 +90,8 @@ export interface BillingView {
   receipts: BillingReceipt[];
   /** Stripe could not be read: the card and receipts are missing, not empty. */
   trouble: boolean;
+  /** What is owed on a plan whose last payment failed, in cents; null when nothing is. */
+  dueCents: number | null;
 }
 
 export interface CancelState {
@@ -112,10 +114,15 @@ export function planPrice(planId: string, term: string): string | null {
   return spec ? priceLabel(spec) : null;
 }
 
-/** What the page shows, from the saved row and what Stripe said. */
+/** What the page shows, from the plan's state (Stripe's when it answered) and what Stripe said. */
 export function billingView(
   row: CancelState & { plan_id: string; billing_term: string },
-  stripeSide: { card: BillingCard | null; receipts: BillingReceipt[]; trouble?: boolean }
+  stripeSide: {
+    card: BillingCard | null;
+    receipts: BillingReceipt[];
+    trouble?: boolean;
+    dueCents?: number | null;
+  }
 ): BillingView {
   const ends = endsAt(row);
   return {
@@ -128,5 +135,6 @@ export function billingView(
     card: stripeSide.card,
     receipts: stripeSide.receipts,
     trouble: stripeSide.trouble ?? false,
+    dueCents: stripeSide.dueCents ?? null,
   };
 }

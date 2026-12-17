@@ -9,7 +9,15 @@
  * read but not change anything (own-student.ts). Only the student's own `subscriptions` row is ever
  * touched, found by their Clerk id, never by an id sent from the page, and only a Practice or Pro
  * one (RENEWING_PLAN_IDS): a plan bought once (Cohort, Private) or given by a school has no row and
- * so no cancel, no card and nothing to change here. Nothing here charges a card.
+ * so no cancel, no card and nothing to change here. Nothing here charges a card, except one thing
+ * the student asks for by name: on a plan whose last payment failed, saving a new card pays that
+ * open payment with it (the button says "Save and pay $X now"), once, with Stripe's idempotency key.
+ *
+ * Whose word wins: Stripe's. The page and both actions read the plan's end, period and status from
+ * Stripe itself, because webhook events can arrive out of order and a plan set to end on Stripe's
+ * own page may never have reached our table. Our table is the fallback only when Stripe can't be
+ * reached (reading), and is brought up to date after each change. Once Stripe has made a change, a
+ * failed save to our table is logged and never reported as a failed change.
  *
  * Twice in a row: cancelling a plan already set to end, or keeping one that renews, changes nothing
  * and says the same; the page also waits for each answer before another tap counts.
@@ -80,11 +88,34 @@ function cardOf(pm: string | Stripe.PaymentMethod | null | undefined): BillingCa
   };
 }
 
-/** The card the plan is charged to: the subscription's own, else the customer's default. */
-async function cardOnFile(row: Row): Promise<BillingCard | null> {
-  const sub = await stripe.subscriptions.retrieve(row.stripe_subscription_id, {
-    expand: ["default_payment_method"],
+/** What Stripe says about the plan's end, period and status, on top of our saved row. */
+function stateOf(row: Row, sub: Stripe.Subscription): Row {
+  return {
+    ...row,
+    status: sub.status,
+    cancel_at_period_end: sub.cancel_at_period_end ?? false,
+    cancel_at: iso(sub.cancel_at),
+    current_period_end: iso(sub.items?.data?.[0]?.current_period_end) ?? row.current_period_end,
+  };
+}
+
+/** The open payment of a plan whose last payment failed: Stripe's invoice id and what is owed. */
+function openPayment(sub: Stripe.Subscription): { id: string; cents: number } | null {
+  if (sub.status !== "past_due") return null;
+  const inv = sub.latest_invoice;
+  if (!inv || typeof inv === "string" || inv.status !== "open" || !inv.id) return null;
+  return inv.amount_remaining > 0 ? { id: inv.id, cents: inv.amount_remaining } : null;
+}
+
+/** The subscription as Stripe has it now, with its card and its latest invoice. */
+function liveSub(row: Row) {
+  return stripe.subscriptions.retrieve(row.stripe_subscription_id, {
+    expand: ["default_payment_method", "latest_invoice"],
   });
+}
+
+/** The card the plan is charged to: the subscription's own, else the customer's default. */
+async function cardOnFile(row: Row, sub: Stripe.Subscription): Promise<BillingCard | null> {
   const own = cardOf(sub.default_payment_method);
   if (own) return own;
   const customer = await stripe.customers.retrieve(row.stripe_customer_id, {
@@ -111,7 +142,9 @@ async function receiptsOf(row: Row): Promise<BillingReceipt[]> {
     }));
 }
 
-/** Saves what Stripe now says about the plan's end, without waiting for the webhook. */
+/** Saves what Stripe now says about the plan's end, without waiting for the webhook. Stripe has
+ *  already made the change, so a failed save is logged (the webhook brings the row up to date)
+ *  and never reported to the student as a failed change. */
 async function saveCancelState(row: Row, sub: Stripe.Subscription) {
   const { error } = await portalDb()
     .from("subscriptions")
@@ -122,7 +155,7 @@ async function saveCancelState(row: Row, sub: Stripe.Subscription) {
     })
     .eq("stripe_subscription_id", row.stripe_subscription_id)
     .eq("user_id", row.user_id);
-  if (error) throw error;
+  if (error) console.error("[billing] plan end not saved after Stripe's change:", error.message);
 }
 
 // ---------------------------------------------------------------- read
@@ -140,21 +173,28 @@ export async function actionBillingDetails(
     if (!row) return { ok: true, view: null };
     if (isDev(row.stripe_subscription_id) || isDev(row.stripe_customer_id))
       return { ok: true, view: billingView(row, { card: null, receipts: [] }) };
-    // Stripe not answering leaves the plan readable: the page says the rest didn't load
+    // Stripe not answering leaves the plan readable from our table: the page says the rest didn't load
     let trouble = false;
-    const [card, receipts] = await Promise.all([
-      cardOnFile(row).catch((e) => {
-        console.error("[billing] card read failed:", e instanceof Error ? e.message : e);
-        trouble = true;
-        return null;
-      }),
-      receiptsOf(row).catch((e) => {
-        console.error("[billing] receipts read failed:", e instanceof Error ? e.message : e);
-        trouble = true;
-        return [];
-      }),
+    const failed = (what: string) => (e: unknown) => {
+      console.error(`[billing] ${what} read failed:`, e instanceof Error ? e.message : e);
+      trouble = true;
+      return null;
+    };
+    const [sub, receipts] = await Promise.all([
+      liveSub(row).catch(failed("plan")),
+      receiptsOf(row).catch(failed("receipts")),
     ]);
-    return { ok: true, view: billingView(row, { card, receipts, trouble }) };
+    const card = sub ? await cardOnFile(row, sub).catch(failed("card")) : null;
+    const now = sub ? stateOf(row, sub) : row;
+    return {
+      ok: true,
+      view: billingView(now, {
+        card,
+        receipts: receipts ?? [],
+        trouble,
+        dueCents: sub ? (openPayment(sub)?.cents ?? null) : null,
+      }),
+    };
   } catch (e) {
     console.error("[billing] read failed:", e instanceof Error ? e.message : e);
     return { ok: false, error: "Your billing didn't load. Try again in a moment." };
@@ -173,7 +213,12 @@ export async function actionCancelPlan(
   const who = await ownStudent();
   if (!who.ok) return who;
   try {
-    const row = await planRow(who.student.clerkId);
+    const saved = await planRow(who.student.clerkId);
+    // Stripe's word on whether the plan already ends, not our table's (it can lag)
+    const row =
+      saved && !isDev(saved.stripe_subscription_id)
+        ? stateOf(saved, await stripe.subscriptions.retrieve(saved.stripe_subscription_id))
+        : saved;
     if (!row || !LIVE.has(row.status))
       return { ok: false, error: "There's no plan to cancel on this account." };
     if (endsAt(row)) return { ok: true, endsOn: endsAt(row) };
@@ -230,7 +275,12 @@ export async function actionKeepPlan(
   const who = await ownStudent();
   if (!who.ok) return who;
   try {
-    const row = await planRow(who.student.clerkId);
+    const saved = await planRow(who.student.clerkId);
+    // Stripe's word on whether and how the plan is set to end, not our table's (it can lag)
+    const row =
+      saved && !isDev(saved.stripe_subscription_id)
+        ? stateOf(saved, await stripe.subscriptions.retrieve(saved.stripe_subscription_id))
+        : saved;
     if (!row || !LIVE.has(row.status))
       return { ok: false, error: "This plan has already ended. Pick a plan to start again." };
     if (!endsAt(row)) return { ok: true, renewsOn: row.current_period_end };
@@ -305,11 +355,18 @@ export async function actionCardSetup(
   }
 }
 
+/** What happened to an open payment when the card was saved: none was open, it is paid now, or the
+ *  bank declined it (the card is saved all the same). */
+export type DuePaid = "none" | "paid" | "declined";
+
 /** After Stripe's frame says the card is saved: checks it with Stripe, then charges the plan to it
- *  from the next payment on. */
+ *  from the next payment on. On a plan whose last payment failed, pays that open payment with the
+ *  new card, as the button said; once only (Stripe's idempotency key, and only an open invoice). */
 export async function actionCardSaved(
   input: unknown
-): Promise<{ ok: true; card: BillingCard | null } | Failure> {
+): Promise<
+  { ok: true; card: BillingCard | null; due: DuePaid; dueCents: number | null } | Failure
+> {
   const parsed = cardSavedSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "That card wasn't saved. Try again." };
   const who = await ownStudent();
@@ -334,10 +391,28 @@ export async function actionCardSaved(
     await stripe.subscriptions.update(row.stripe_subscription_id, {
       default_payment_method: pm.id,
     });
-    await stripe.customers.update(row.stripe_customer_id, {
-      invoice_settings: { default_payment_method: pm.id },
-    });
-    return { ok: true, card: cardOf(pm) };
+    // the plan already charges the new card; the customer's default only matters for later plans
+    try {
+      await stripe.customers.update(row.stripe_customer_id, {
+        invoice_settings: { default_payment_method: pm.id },
+      });
+    } catch (e) {
+      console.error("[billing] customer default card not set:", e instanceof Error ? e.message : e);
+    }
+    const card = cardOf(pm);
+    const owed = row.status === "past_due" ? openPayment(await liveSub(row)) : null;
+    if (!owed) return { ok: true, card, due: "none", dueCents: null };
+    try {
+      await stripe.invoices.pay(
+        owed.id,
+        { payment_method: pm.id },
+        { idempotencyKey: `karman-pay-${owed.id}-${pm.id}` }
+      );
+      return { ok: true, card, due: "paid", dueCents: owed.cents };
+    } catch (e) {
+      console.error("[billing] open payment declined:", e instanceof Error ? e.message : e);
+      return { ok: true, card, due: "declined", dueCents: owed.cents };
+    }
   } catch (e) {
     console.error("[billing] card save failed:", e instanceof Error ? e.message : e);
     return { ok: false, error: "That card wasn't saved. Try again in a moment." };

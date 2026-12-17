@@ -50,6 +50,8 @@ export const WORDS = {
   cardName: (brand: string, last4: string) => `${BRANDS[brand] ?? "Card"} ending in ${last4}`,
   expires: (month: number, year: number) => `Expires ${MONTHS[month - 1]} ${year}`,
   change: "Change",
+  noCard: "No card on file",
+  add: "Add",
   receipts: "Receipts",
   receipt: "Receipt",
   paid: (cents: number) => `Paid ${money(cents)}`,
@@ -58,6 +60,9 @@ export const WORDS = {
 
   sadTitle: "We're sad to see you go",
   sadLine: (day: string) => `Your plan stays on until ${day}, and you won't be charged again.`,
+  /** A plan whose last payment failed: that payment is still owed, so "never again" would be untrue. */
+  sadLineOwing: (day: string, cents: number) =>
+    `Your plan stays on until ${day}. Your last payment of ${money(cents)} didn't go through and is still owed. You won't be charged for any time after that.`,
   why: "Why are you leaving?",
   note: "Anything else? (optional)",
   keep: "Keep my plan",
@@ -70,6 +75,10 @@ export const WORDS = {
   doneKeep: (day: string) => `Kept. Your plan renews on ${day}.`,
 
   saveCard: "Save card",
+  saveAndPay: (amount: string) => `Save and pay ${amount} now`,
+  duePaid: (cents: number) => `Card saved, and your ${money(cents)} payment went through.`,
+  dueDeclined: (cents: number) =>
+    `Your card is saved, but your bank declined the ${money(cents)} payment. Try another card, or call your bank.`,
   neverMind: "Never mind",
   cardSaved: "Card saved.",
   cardNotOpened: "The card form didn't open. Try again in a moment.",

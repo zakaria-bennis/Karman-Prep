@@ -16,9 +16,23 @@ vi.mock("@/lib/portal/billing-actions", () => ({
   actionBillingDetails: m.details,
   actionCancelPlan: m.cancel,
   actionKeepPlan: m.keep,
-  actionCardSetup: vi.fn(),
+  actionCardSetup: vi.fn(async () => ({ ok: false, error: "The card form didn't open." })),
   actionCardSaved: vi.fn(),
 }));
+// The worst case for a slide: it never runs. Each view is drawn exactly as its first frame
+// (`initial`), so anything that starts hidden stays hidden. The page must still show.
+const motionState = vi.hoisted(() => ({ still: false }));
+vi.mock("@/lib/painting/useStill", () => ({ useStill: () => motionState.still }));
+vi.mock("framer-motion", async () => {
+  const { createElement } = await import("react");
+  type P = { initial?: unknown; animate?: unknown; transition?: unknown } & Record<string, unknown>;
+  return {
+    motion: {
+      div: ({ initial, animate: _a, transition: _t, ...rest }: P) =>
+        createElement("div", { ...rest, style: initial || undefined }),
+    },
+  };
+});
 
 const { OwnBilling } = await import("./OwnBilling");
 
@@ -32,13 +46,22 @@ const VIEW: BillingView = {
   card: { brand: "visa", last4: "4242", expMonth: 8, expYear: 2028 },
   receipts: [],
   trouble: false,
+  dueCents: null,
 };
 
 const show = () => render(<OwnBilling real dark={false} fallback={<p>Plan card</p>} />);
 
 beforeEach(() => {
+  motionState.still = false;
   m.details.mockResolvedValue({ ok: true, view: VIEW });
 });
+
+/** Whether anything around this text is drawn see-through. */
+const hidden = (text: string) => {
+  for (let el: HTMLElement | null = screen.getByText(text); el; el = el.parentElement)
+    if (el.style?.opacity === "0") return true;
+  return false;
+};
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
@@ -88,5 +111,44 @@ describe("own billing page", () => {
     show();
     expect(await screen.findByText("Your billing didn't load.")).toBeTruthy();
     expect(screen.getByText("Plan card")).toBeTruthy();
+  });
+
+  it.each([
+    ["when the slide never starts", false],
+    ["with reduced motion", true],
+  ])("shows the cancel step and the page after it %s", async (_name, still) => {
+    motionState.still = still;
+    m.cancel.mockResolvedValue({ ok: true, endsOn: VIEW.renewsOn });
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    expect(hidden("We're sad to see you go")).toBe(false);
+    fireEvent.click(screen.getByText("My SAT is done"));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel my plan" }));
+    expect(await screen.findByText("Done. Your plan ends on January 4, 2027.")).toBeTruthy();
+    expect(hidden("Done. Your plan ends on January 4, 2027.")).toBe(false);
+    expect(hidden("Visa ending in 4242")).toBe(false);
+  });
+
+  it("offers Add when Stripe shows no card", async () => {
+    m.details.mockResolvedValue({ ok: true, view: { ...VIEW, card: null } });
+    show();
+    expect(await screen.findByText("No card on file")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Add" })).toBeTruthy();
+  });
+
+  it("on a plan whose last payment failed, says what Save pays and never 'won't be charged again'", async () => {
+    m.details.mockResolvedValue({
+      ok: true,
+      view: { ...VIEW, status: "past_due", dueCents: 3900 },
+    });
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Change" }));
+    expect(await screen.findByRole("button", { name: "Save and pay $39 now" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Never mind" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(
+      screen.getByText(/Your last payment of \$39 didn't go through and is still owed/)
+    ).toBeTruthy();
+    expect(screen.queryByText(/you won't be charged again/)).toBeNull();
   });
 });

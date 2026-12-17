@@ -13,6 +13,8 @@ type Rec = { table: string; op: string; values?: unknown; filters: [string, stri
 const writes: Rec[] = [];
 let rows: Record<string, unknown>[] = [];
 let openCancels: { id: string }[] = [];
+/** Our table refuses writes to `subscriptions` (Stripe still answers). */
+const db = { failWrite: false };
 
 /** A tiny stand-in for the Supabase query builder: reads return the rows above, writes are kept. */
 function from(table: string) {
@@ -38,8 +40,9 @@ function from(table: string) {
       writes.push(rec),
       chain
     ),
-    then: (done: (r: { data: unknown; error: null }) => unknown) =>
-      done({
+    then: (done: (r: { data: unknown; error: unknown }) => unknown) => {
+      const refused = db.failWrite && rec.op === "update" && table === "subscriptions";
+      return done({
         data:
           rec.op !== "select"
             ? null
@@ -48,8 +51,9 @@ function from(table: string) {
               : table === "plan_cancellations"
                 ? openCancels
                 : [],
-        error: null,
-      }),
+        error: refused ? { message: "synthetic write failure" } : null,
+      });
+    },
   });
   return chain;
 }
@@ -70,6 +74,8 @@ const row = (over: Record<string, unknown> = {}) => ({
 
 const stripeSub = (over: Record<string, unknown> = {}) => ({
   id: "sub_real",
+  status: "active",
+  latest_invoice: null as unknown,
   cancel_at_period_end: false,
   cancel_at: null,
   items: { data: [{ current_period_end: PERIOD_END }] },
@@ -83,7 +89,7 @@ const stripeSub = (over: Record<string, unknown> = {}) => ({
 const stripe = {
   subscriptions: { retrieve: vi.fn(), update: vi.fn() },
   customers: { retrieve: vi.fn(), update: vi.fn() },
-  invoices: { list: vi.fn() },
+  invoices: { list: vi.fn(), pay: vi.fn() },
   setupIntents: { create: vi.fn(), retrieve: vi.fn() },
 };
 const who = { ok: true as boolean, error: "" };
@@ -112,6 +118,7 @@ beforeEach(() => {
   rows = [row()];
   openCancels = [{ id: "c1" }];
   who.ok = true;
+  db.failWrite = false;
   stripe.subscriptions.retrieve.mockResolvedValue(stripeSub());
   stripe.subscriptions.update.mockImplementation(async (_id: string, p: Record<string, unknown>) =>
     stripeSub({
@@ -190,8 +197,35 @@ describe("reading billing", () => {
           },
         ],
         trouble: false,
+        dueCents: null,
       },
     });
+  });
+
+  it("takes the plan's end from Stripe, not from a table that lags behind", async () => {
+    // set to end on Stripe's own page; the webhook never reached our table
+    stripe.subscriptions.retrieve.mockResolvedValue(stripeSub({ cancel_at_period_end: true }));
+    const r = await actionBillingDetails({});
+    expect(r.ok && r.view).toMatchObject({ renewsOn: null, endsOn: PERIOD_END_ISO });
+  });
+
+  it("falls back to the table only when Stripe can't be reached", async () => {
+    rows = [row({ cancel_at_period_end: true })];
+    stripe.subscriptions.retrieve.mockRejectedValueOnce(new Error("down"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const r = await actionBillingDetails({});
+    expect(r.ok && r.view).toMatchObject({ endsOn: PERIOD_END_ISO, trouble: true });
+  });
+
+  it("says what a plan whose last payment failed still owes", async () => {
+    stripe.subscriptions.retrieve.mockResolvedValue(
+      stripeSub({
+        status: "past_due",
+        latest_invoice: { id: "in_open", status: "open", amount_remaining: 3900 },
+      })
+    );
+    const r = await actionBillingDetails({});
+    expect(r.ok && r.view).toMatchObject({ status: "past_due", dueCents: 3900 });
   });
 
   it("still shows the plan when Stripe does not answer, and says the rest didn't load", async () => {
@@ -254,7 +288,7 @@ describe("cancelling", () => {
   });
 
   it("does not cancel twice", async () => {
-    rows = [row({ cancel_at_period_end: true })];
+    stripe.subscriptions.retrieve.mockResolvedValue(stripeSub({ cancel_at_period_end: true }));
     expect(await actionCancelPlan({ reason: "other" })).toEqual({
       ok: true,
       endsOn: PERIOD_END_ISO,
@@ -264,6 +298,7 @@ describe("cancelling", () => {
 
   it("says so when there is no live plan", async () => {
     rows = [row({ status: "canceled" })];
+    stripe.subscriptions.retrieve.mockResolvedValue(stripeSub({ status: "canceled" }));
     const r = await actionCancelPlan({ reason: "other" });
     expect(r.ok).toBe(false);
   });
@@ -278,11 +313,19 @@ describe("cancelling", () => {
     });
     expect(writes).toHaveLength(0);
   });
+
+  it("reports the cancel Stripe made even when our table can't be saved", async () => {
+    db.failWrite = true;
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const r = await actionCancelPlan({ reason: "other" });
+    expect(r).toEqual({ ok: true, endsOn: PERIOD_END_ISO });
+    expect(stripe.subscriptions.update).toHaveBeenCalledOnce();
+  });
 });
 
 describe("keeping the plan after all", () => {
   it("turns the renewal back on and marks the reason as kept", async () => {
-    rows = [row({ cancel_at_period_end: true })];
+    stripe.subscriptions.retrieve.mockResolvedValue(stripeSub({ cancel_at_period_end: true }));
     expect(await actionKeepPlan({})).toEqual({ ok: true, renewsOn: PERIOD_END_ISO });
     expect(stripe.subscriptions.update).toHaveBeenCalledWith("sub_real", {
       cancel_at_period_end: false,
@@ -292,9 +335,17 @@ describe("keeping the plan after all", () => {
   });
 
   it("clears an end time Stripe set on its own page", async () => {
-    rows = [row({ cancel_at: "2027-01-04T00:00:00Z" })];
+    // our table still says it renews: Stripe's word decides
+    stripe.subscriptions.retrieve.mockResolvedValue(stripeSub({ cancel_at: PERIOD_END }));
     await actionKeepPlan({});
     expect(stripe.subscriptions.update).toHaveBeenCalledWith("sub_real", { cancel_at: "" });
+  });
+
+  it("reports the keep Stripe made even when our table can't be saved", async () => {
+    stripe.subscriptions.retrieve.mockResolvedValue(stripeSub({ cancel_at_period_end: true }));
+    db.failWrite = true;
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await actionKeepPlan({})).toEqual({ ok: true, renewsOn: PERIOD_END_ISO });
   });
 
   it("does nothing for a plan that still renews", async () => {
@@ -321,7 +372,10 @@ describe("a new card", () => {
     expect(r).toEqual({
       ok: true,
       card: { brand: "mastercard", last4: "4444", expMonth: 3, expYear: 2030 },
+      due: "none",
+      dueCents: null,
     });
+    expect(stripe.invoices.pay).not.toHaveBeenCalled();
     expect(stripe.subscriptions.update).toHaveBeenCalledWith("sub_real", {
       default_payment_method: "pm_new",
     });
@@ -341,6 +395,62 @@ describe("a new card", () => {
     expect(r.ok).toBe(false);
     expect(stripe.subscriptions.update).not.toHaveBeenCalled();
     expect(stripe.customers.update).not.toHaveBeenCalled();
+  });
+
+  it("still saves the card when the customer's default can't be set", async () => {
+    stripe.setupIntents.retrieve.mockResolvedValue(intent());
+    stripe.customers.update.mockRejectedValueOnce(new Error("stripe busy"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect((await actionCardSaved({ setupIntentId: "seti_123" })).ok).toBe(true);
+  });
+
+  describe("on a plan whose last payment failed", () => {
+    const owing = () => {
+      rows = [row({ status: "past_due" })];
+      stripe.setupIntents.retrieve.mockResolvedValue(intent());
+      stripe.subscriptions.retrieve.mockResolvedValue(
+        stripeSub({
+          status: "past_due",
+          latest_invoice: { id: "in_open", status: "open", amount_remaining: 3900 },
+        })
+      );
+    };
+
+    it("pays the open payment with the new card, once, with an idempotency key", async () => {
+      owing();
+      stripe.invoices.pay.mockResolvedValue({ id: "in_open", status: "paid" });
+      const r = await actionCardSaved({ setupIntentId: "seti_123" });
+      expect(r).toMatchObject({ ok: true, due: "paid", dueCents: 3900 });
+      expect(stripe.invoices.pay).toHaveBeenCalledOnce();
+      expect(stripe.invoices.pay).toHaveBeenCalledWith(
+        "in_open",
+        { payment_method: "pm_new" },
+        { idempotencyKey: "karman-pay-in_open-pm_new" }
+      );
+    });
+
+    it("says plainly when the bank declines, and keeps the card", async () => {
+      owing();
+      stripe.invoices.pay.mockRejectedValue(new Error("card_declined"));
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      const r = await actionCardSaved({ setupIntentId: "seti_123" });
+      expect(r).toMatchObject({ ok: true, due: "declined", dueCents: 3900 });
+      expect(stripe.subscriptions.update).toHaveBeenCalledWith("sub_real", {
+        default_payment_method: "pm_new",
+      });
+    });
+
+    it("pays nothing once the invoice is no longer open", async () => {
+      owing();
+      stripe.subscriptions.retrieve.mockResolvedValue(
+        stripeSub({
+          status: "past_due",
+          latest_invoice: { id: "in_open", status: "paid", amount_remaining: 0 },
+        })
+      );
+      expect(await actionCardSaved({ setupIntentId: "seti_123" })).toMatchObject({ due: "none" });
+      expect(stripe.invoices.pay).not.toHaveBeenCalled();
+    });
   });
 
   it("refuses an id that is not a card set-up", async () => {
