@@ -22,6 +22,8 @@ import { STATIC_SAT_DATES } from "@/lib/sat-dates-static";
 import { withCronInstrumentation } from "@/lib/observability/cron";
 import { takeRevenueSnapshot } from "@/lib/admin/money/snapshot";
 import { rollPassedSatDates } from "@/lib/student/sat-dates";
+import { dropOldQuestions } from "@/lib/site-ask/limit";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 // Force Node runtime — we use `@supabase/supabase-js` with the
 // service role key, which needs Node APIs (edge runtime would
@@ -74,6 +76,14 @@ export const GET = withCronInstrumentation("sync-sat-dates", async (req: Request
     await rollPassedSatDates();
   } catch (err) {
     console.error("[sync-sat-dates] rolling students' next SAT date threw:", err);
+  }
+
+  // The home page's question bar keeps a row per question only to cap spending; rows older than two
+  // days are deleted (src/lib/site-ask/limit.ts). Its own failure never stops the SAT dates sync.
+  try {
+    await dropOldQuestions(supabase as unknown as SupabaseClient);
+  } catch (err) {
+    console.error("[sync-sat-dates] deleting old question-bar rows threw:", err);
   }
 
   // 2. Try the live scraper. Failure is non-fatal: the seed above

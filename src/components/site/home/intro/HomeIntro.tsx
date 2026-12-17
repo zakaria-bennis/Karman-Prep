@@ -1,6 +1,6 @@
 // The home page's intro (founder, 2026-12-11: "an insane looking intro to the actual homepage"): a cover
 // over the whole page that plays for a few seconds, once per visit, then fades into the drawn valley's own
-// opening, where the sun climbs as the mist drains (HomeValley.tsx) and the headline arrives (painted.css,
+// opening, where the sun climbs as the mist drains (SiteValley.tsx) and the headline arrives (painted.css,
 // claim-go). It is silent: the music was scrapped for now (founder, 2026-12-16; kept on claude/intro-music).
 //
 // "First light" (his pick, 2026-12-16): night above the clouds, a line of light on the horizon, the sky

@@ -3,6 +3,11 @@
 > **2026-12-09:** the live landscape described below (`src/lib/flight/`, `SiteFlight`, `PortalFlight`,
 > `/dev/world`) is replaced by the filmed descent (`src/components/footage/`, PR 469) and deleted. Only
 > `src/lib/flight/hold.ts` (the pinch-zoom hold) remains. Take no direction from those parts below.
+>
+> **2026-12-16:** the filmed descent is gone from every page but the two guided forms (onboarding and the
+> reserve welcome, which place their words on its frames). The home page flies the drawn valley
+> (`src/lib/valley/`, `src/components/site/SiteValley.tsx`) and every other page rests in it: one world, no
+> space (founder). The intro is "First light" (`src/components/site/home/intro/`), silent.
 
 For the next session working on the home page. Read this, `PRODUCT.md` (Brand Commitments) and
 `.impeccable/surfaces/src-app-site-page-tsx.md` before touching anything. Load the `impeccable` skill.
@@ -23,7 +28,7 @@ clouds to the sea as the page scrolls (see "Travelling background"). The founder
 | 3 | The offer: "Up to +200 points, or your money back." | `Guarantee.tsx`, `GUARANTEE` in `offer.ts` | One sentence; a +200 ring stamp brought down hard at the top right, level with the headline (the headline jolts and leaves burst); three outcome cards slide in from the side; his own "Karman" signature, kept low, right above the link to the full guarantee |
 | 4 | Who: "Our tutors are overqualified. That's the point." | `TutorArc.tsx`, `src/lib/marketing/tutors.ts` | Photos wait in a stack at the left, fan out along a half circle that turns slowly like a wheel with its lower half out of sight; the title of whoever is at the top pops up in the middle |
 | 5 | How: "Seven ways we make a skill stick, because one would be lazy." | `Ways.tsx`, `WayArt.tsx` | Seven detailed pictures that move; layout being chosen |
-| 6 | Doubts: "Go on. Ask us the hard ones." | `Doubts.tsx` | Floating question bubbles; tap one and its answer springs in |
+| 6 | Ask: a message bar across the page | `AskBar.tsx` | Type any question; Karman's automated assistant answers like a text |
 
 Everywhere: the landscape (`SiteFlight.tsx`, `src/lib/flight/`), a button that leans toward the cursor
 and a marker that slides along the top menu (`SiteTouches.tsx`). All styles are in
@@ -216,13 +221,17 @@ layouts and asked for the links in columns: a last full view, a huge "Karman" on
 columns under it. Pages he agreed to add but that do not exist yet, so are not linked: Contact, Results,
 Free tools, For parents, Guides. Other pages keep the plain black footer.
 
-## Questions section (10 Nov 2026)
+## Questions section (replaced 16 Dec 2026)
 
-"Go on. Ask us the hard ones." (`Doubts.tsx`): nine questions drift up the left as clouds, about six in
-view, and come round again from the bottom. A picked cloud bursts into puffs, its words fly to the message
-box, are typed in and sent, and Karman's answer is typed back in a text conversation on the right. The
-founder rejected topic tabs and answers with drawings attached. The nine are in `site-copy.ts` section 13,
-built from `offer.ts`; he will supply more questions and answers of his own.
+The heading "Go on. Ask us the hard ones." and the question clouds are gone from the home page (founder,
+2026-12-16: the heading did not fit the brand, and he wanted no preset questions). In their place one
+message bar runs across the page (`AskBar.tsx`). A visitor types any question, and the answer comes back
+as a text bubble, written by Claude Haiku 5.5 from Karman's own facts (`src/lib/site-ask`, the facts in
+`src/lib/chat-assistant/facts.ts`). It opens under the heading "FAQ" with one real FAQ question and answer already in the conversation, so it never looks empty; the founder had the line about the automated assistant taken out (2026-12-16). The conversation grows on the page, with no scroll box of its own: a scroll box trapped the wheel. `/api/ask` caps
+questions at 3 a minute, 10 an hour and 25 a day per visitor, and 600 a day for the whole site
+(`site_ask_log`). It answers only questions about Karman: no tutoring, homework or general chat
+(founder, 2026-12-16). The FAQ page still has its
+clouds (`Doubts.tsx`); he spoke only of the home page.
 
 ## Phones (11 Nov 2026, founder's list after trying the live site on an iPhone in Safari)
 
