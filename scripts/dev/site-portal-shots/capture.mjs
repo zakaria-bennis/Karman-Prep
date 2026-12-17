@@ -58,9 +58,11 @@ const SHOTS = {
   ],
 };
 
-// No WebGL: the portals then show their own still landscape, the same calm one in every picture. The live one
-// is at a different place and light in each shot, and is too slow to draw in software on a runner.
-const browser = await chromium.launch({ args: ["--disable-3d-apis"] });
+// The landscape drawn in software where there is no graphics chip (a runner). Reduced motion, below, holds it
+// still: one picture, at full day or full night, instead of a new place and light in every shot.
+const browser = await chromium.launch({
+  args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
+});
 
 async function portal() {
   const dir = "public/site/portal";
@@ -71,6 +73,7 @@ async function portal() {
         viewport: { width: 960, height: 560 },
         deviceScaleFactor: 2,
         colorScheme: scheme,
+        reducedMotion: "reduce",
       });
       await ctx.addCookies([{ name: "kp-dev-as", value: clerk, url: base }]);
       await ctx.addInitScript((m) => localStorage.setItem("karman-portal-mode", m), scheme);
@@ -83,14 +86,14 @@ async function portal() {
           await page.addStyleTag({ content: HIDE });
           // a view inside the page: the tutor's student page picks Plan, Skills or Statuses by a radio group
           if (tab) await page.getByRole("radio", { name: tab, exact: true }).click();
-          await page.waitForTimeout(6000);
+          await page.waitForTimeout(9000);
           log.push(`${name}: at ${page.url()}`);
           if (process.env.SHOT_TEXT)
             writeFileSync(
               `${process.env.SHOT_TEXT}/${name}.txt`,
               await page.evaluate(() => document.body.innerText)
             );
-          const png = await page.screenshot();
+          const png = await page.screenshot({ timeout: 120000 });
           await sharp(png).webp({ quality: 82 }).toFile(`${dir}/${name}.webp`);
         } catch (e) {
           log.push(`${name}: FAILED ${String(e).slice(0, 300)}`);
