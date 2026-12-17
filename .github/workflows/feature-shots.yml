@@ -3,7 +3,7 @@
 name: Feature pictures
 on:
   push:
-    branches: [claude/duet-pictures]
+    branches: [claude/duet-pictures, "claude/shots-*"]
     paths: [scripts/feature-shots.mjs, .github/workflows/feature-shots.yml]
 permissions:
   contents: read
@@ -16,7 +16,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { set: words, ref: claude/wordline-flashcards-simple, db: true, who: dev_seed_student_mid }
+          - {
+              set: words,
+              ref: claude/wordline-flashcards-simple,
+              db: true,
+              who: dev_seed_student_mid,
+            }
           - { set: words-now, ref: main, db: true, who: dev_seed_student_mid }
           - { set: studio, ref: claude/page-studio, db: true, who: dev_seed_admin }
           - { set: ask, ref: claude/home-ask-bar, db: false }
