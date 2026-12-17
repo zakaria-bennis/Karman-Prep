@@ -580,7 +580,18 @@
    in either mode (--mist is the night's in dark mode); the same for every page's small print and side
    links, and the other pages' opening words (by day; at night polish.css gives them a dusk halo), which
    rest high in the same haze (SiteValley.tsx). On a card it is close to the card and barely shows. */
-.ks.lit main :is(.fine, .more, .pg-small, .pg-hero .pg-say :is(h1, .lede)) {
+.ks.lit
+  main
+  :is(
+    .fine,
+    .more,
+    .pg-small,
+    .pg-hero .pg-say :is(h1, .lede),
+    .hx-w[data-num],
+    .pm-say :is(h2, .lede),
+    .au-sample,
+    .pz-foot a
+  ) {
   text-shadow:
     0 0 2px var(--mist),
     0 0 8px var(--mist),
@@ -589,8 +600,9 @@
 }
 /* at night the small print is the full cream, not the quieter secondary ink, and its glow is the deep night:
    on a phone its second line crossed a lit ridge at 3.7 to 1, then 4.2 with a lighter glow (robot, 2026-12-16). `main` lifts this over
-   polish.css's dusk halo for the same line. */
-.ks.lit[data-mode="dark"] main .claim .say .fine {
+   polish.css's dusk halo for the same line. The same deep night for Pricing's guarantee link over the orange
+   dusk (2.2 to 1) and the sample screens' made-up note (2.5 to 1). */
+.ks.lit[data-mode="dark"] main :is(.claim .say .fine, .pz-foot a, .au-sample) {
   color: var(--cream);
   text-shadow:
     0 1px 2px rgb(8 10 30 / 0.9),
@@ -4471,4 +4483,10 @@ html.claim-go .ks .claim .keep {
   .ks .hd .acct-wrap .acct-menu :is(a, button) {
     transition: none;
   }
+}
+
+/* the sample screens' made-up note sits under the pictures, over the haze: the full ink, not the quieter
+   secondary, read 2.5 to 3.5:1 there (robot, 2026-12-16) */
+.ks.lit:not([data-mode="dark"]) main .au-sample {
+  color: var(--ink);
 }
