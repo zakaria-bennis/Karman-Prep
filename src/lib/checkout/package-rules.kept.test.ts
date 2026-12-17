@@ -1,4 +1,4 @@
-// A later SAT date ends the Pro a late package kept (package-rules.ts, endKeptPlans). Split from
+// Once a package counts, the Pro it kept ends (package-rules.ts, endKeptPlans). Split from
 // package-rules.test.ts for size; the shared stand-ins are in package-rules.fake.ts.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -18,17 +18,15 @@ import { PAID, STUDENT, m, pro, resetFake } from "./package-rules.fake";
 
 beforeEach(resetFake);
 
-describe("a later SAT date ends the Pro a late package kept (review of PR 477, 2026-12-08)", () => {
+describe("once a package counts, the Pro it kept ends (review of PR 477, 2026-12-08)", () => {
   const ended = () => m.events.filter((e) => e.source === "package-plan-end");
-  /** The payment lands on the SAT day (Pro kept); then the student saves the next SAT. */
+  /** The package does not count when paid (Pro kept); then it does. */
   async function keptThenNewDate(paid = PAID) {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2027-03-06T08:00:00Z")); // 02:00 Central on the SAT day
-    m.users[0].sat_test_date = "2027-03-06";
+    m.planIds = ["pro"];
     expect(await endReplacedPlans(STUDENT, paid)).toEqual([]);
     expect(m.cancel).not.toHaveBeenCalled();
     m.alert.mockClear();
-    m.users[0].sat_test_date = "2027-05-01";
+    m.planIds = ["private-10", "pro"];
   }
   afterEach(() => vi.useRealTimers());
 
@@ -44,9 +42,9 @@ describe("a later SAT date ends the Pro a late package kept (review of PR 477, 2
     expect(m.alert).not.toHaveBeenCalled();
   });
 
-  it("asks Stripe nothing while the saved date has still passed (each portal load)", async () => {
+  it("asks Stripe nothing while the package still does not count (each portal load)", async () => {
     await keptThenNewDate();
-    m.users[0].sat_test_date = "2027-03-06";
+    m.planIds = ["pro"];
     m.sessionRetrieve.mockClear();
     expect(await endKeptPlans(STUDENT)).toEqual([]);
     expect(m.sessionRetrieve).not.toHaveBeenCalled();
@@ -176,19 +174,6 @@ describe("a later SAT date ends the Pro a late package kept (review of PR 477, 2
       m.events.some((e) => e.source === "package-plan-end" && e.external_event_id === id)
     ).toBe(settles);
     vi.unstubAllEnvs();
-  });
-
-  it("paid in the last half hour before the SAT day: in time, so Pro ends at once and nothing is kept", async () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2027-03-06T05:45:00Z")); // 23:45 Central the evening before
-    m.users[0].sat_test_date = "2027-03-06";
-    expect(await endReplacedPlans(STUDENT, PAID)).toEqual(["Pro"]);
-    expect(m.events.some((e) => e.source === "package-plan-kept")).toBe(false);
-    // just after midnight the date has passed, and nothing is left to end
-    vi.setSystemTime(new Date("2027-03-06T06:15:00Z"));
-    m.cancel.mockClear();
-    expect(await endKeptPlans(STUDENT)).toEqual([]);
-    expect(m.cancel).not.toHaveBeenCalled();
   });
 
   it("one checkout that fails does not stop the student's other checkouts", async () => {

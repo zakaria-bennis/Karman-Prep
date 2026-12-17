@@ -1,0 +1,184 @@
+import "server-only";
+/*
+ * A student's several SAT dates (part D-5; founder's My SAT, mockup A, the checklist). Every date the
+ * student holds is a live row in student_test_dates; users.sat_test_date stays "the next date", the
+ * nearest one whose test day has not passed, so everything that reads that one field (countdown,
+ * pacing, plan access, parent, tutor and school views, emails, the guarantee) goes on as before.
+ *
+ * Rules, all on the server:
+ * - a date is offered and accepted only if it is one of College Board's SAT dates still ahead (the
+ *   same check as one date, sat-date-check.ts); a passed date is never listed or accepted;
+ * - the next date is always the nearest chosen one: saved through the one writer (save-sat-date.ts),
+ *   so its rules hold too (no clearing once the SAT day has begun; a later date ends a kept plan);
+ * - once the next date's test day is behind the student, the following chosen date becomes next
+ *   (rollNextSatDate) on its own: every night in the daily SAT dates job just after midnight Central
+ *   (rollPassedSatDates, /api/cron/sync-sat-dates), on the student's own portal load, and when My
+ *   SAT is opened. No new infrastructure.
+ *
+ * Which date decides when a plan ends (2026-12-16):
+ * - Cohort: its own SAT (cohort-sat.ts, cohortSatFor), never the student's dates; the saved date only
+ *   when the Cohort's own SAT is not known.
+ * - Private hours: never end with an SAT while any of their hours are not yet held (founder,
+ *   2026-12-17: "they're going to get what they paid for"; plans/resolve.ts). Once every hour is held,
+ *   the package ends when the saved next date's SAT day is over (purchase-access.ts).
+ */
+import {
+  centralDay,
+  nearestTestDate,
+  savedTestDatePassed,
+  testDateOpen,
+} from "@/lib/dates/test-day";
+import { savedTestDateProblem } from "@/lib/onboarding/sat-date-check";
+import { untypedAdmin } from "@/lib/school/db";
+import { keepTestDate, saveSatDate } from "./save-sat-date";
+
+/** The most dates one student may hold at once. */
+export const MAX_SAT_DATES = 8;
+
+/** The student's chosen dates still ahead or on their test day, nearest first, and the saved next. */
+export async function readSatDates(
+  userId: string,
+  now: Date | number = Date.now()
+): Promise<{ chosen: string[]; next: string | null; saved: string | null }> {
+  const db = untypedAdmin();
+  const [{ data: rows, error }, { data: me, error: meError }] = await Promise.all([
+    db.from("student_test_dates").select("test_date").eq("user_id", userId).is("removed_at", null),
+    db.from("users").select("sat_test_date").eq("id", userId).maybeSingle(),
+  ]);
+  if (error) throw error;
+  if (meError) throw meError;
+  const saved = ((me as { sat_test_date?: string | null } | null)?.sat_test_date ?? null)?.slice(
+    0,
+    10
+  );
+  // the saved field counts too: a date saved before the table held it is still the student's
+  const all = [
+    ...((rows ?? []) as { test_date: string }[]).map((r) => r.test_date.slice(0, 10)),
+    ...(saved ? [saved] : []),
+  ];
+  const chosen = [...new Set(all.filter((d) => !savedTestDatePassed(d, now)))].sort();
+  return { chosen, next: nearestTestDate(chosen, now), saved: saved ?? null };
+}
+
+export type SatDatesSave =
+  | { ok: true; chosen: string[]; next: string | null }
+  | { ok: false; why: "invalid" | "passed" | "read" | "write" | "many"; problem?: string };
+
+/**
+ * Saves the full list of dates the student holds. Each must be an SAT date still ahead; the nearest
+ * becomes users.sat_test_date. An empty list is "not sure yet", refused by the one writer once the
+ * saved date's SAT day has begun. Never throws.
+ */
+export async function saveSatDates(
+  clerkId: string,
+  dates: readonly string[],
+  now: Date | number = Date.now()
+): Promise<SatDatesSave> {
+  const db = untypedAdmin();
+  const { data: me, error: meError } = await db
+    .from("users")
+    .select("id, sat_test_date")
+    .eq("clerk_id", clerkId)
+    .maybeSingle();
+  if (meError || !me) return { ok: false, why: "read" };
+  const held = ((me as { sat_test_date?: string | null }).sat_test_date ?? null)?.slice(0, 10);
+  // the next date on its own test day: still the student's, but no longer one that can be saved
+  const today = held && !savedTestDatePassed(held, now) && !testDateOpen(held, now) ? held : null;
+  const chosen = [...new Set(dates.map((d) => d.slice(0, 10)))].filter((d) => d !== today).sort();
+  if (chosen.length > MAX_SAT_DATES) return { ok: false, why: "many" };
+  for (const day of chosen) {
+    let problem: string | null;
+    try {
+      problem = testDateOpen(day, now) ? await savedTestDateProblem("sat", day, now) : "passed";
+    } catch {
+      return { ok: false, why: "read" };
+    }
+    if (problem === "passed") return { ok: false, why: "passed" };
+    if (problem) return { ok: false, why: "invalid", problem };
+  }
+  if (today) {
+    // it stays next through its day: only the list changes, the saved date does not
+    await keepTestDate(db, (me as { id: string }).id, today, "student", [...chosen, today]);
+    return { ok: true, chosen: [...chosen, today].sort(), next: today };
+  }
+  const next = nearestTestDate(chosen, now);
+  const saved = await saveSatDate(clerkId, {
+    testType: "sat",
+    testDate: next,
+    source: "student",
+    chosen,
+  });
+  if (!saved.ok) return saved;
+  return { ok: true, chosen, next };
+}
+
+/**
+ * When the saved next date's test day is behind the student and they chose a later one, that one
+ * becomes next. Returns the next date as it now stands. Never throws: a failed write keeps the old.
+ */
+export async function rollNextSatDate(
+  clerkId: string,
+  userId: string,
+  now: Date | number = Date.now()
+): Promise<{ chosen: string[]; next: string | null }> {
+  const { chosen, next, saved } = await readSatDates(userId, now);
+  if (next && saved !== next && (!saved || savedTestDatePassed(saved, now))) {
+    // a one-date save: it adds and moves "next", and removes no date, so a save made at the same
+    // moment is never lost (save-sat-date.ts)
+    const r = await saveSatDate(clerkId, { testType: "sat", testDate: next, source: "student" });
+    if (!r.ok) console.error("[sat-dates] the next date did not move on:", r.why);
+  }
+  return { chosen, next };
+}
+
+/** rollNextSatDate for the student with this Clerk id (their own portal load). Never throws. */
+export async function rollNextSatDateFor(clerkId: string, now: Date | number = Date.now()) {
+  try {
+    const { data, error } = await untypedAdmin()
+      .from("users")
+      .select("id")
+      .eq("clerk_id", clerkId)
+      .maybeSingle();
+    if (error) throw error;
+    const id = (data as { id?: string } | null)?.id;
+    if (id) await rollNextSatDate(clerkId, id, now);
+  } catch (e) {
+    console.error("[sat-dates] roll on load failed:", (e as { message?: string })?.message ?? e);
+  }
+}
+
+const ROLL_CHUNK = 200;
+
+/**
+ * The nightly roll: every student holding a date still ahead whose saved next date is behind them
+ * (or empty) gets the following chosen date as next. Returns how many were looked at. Throws only
+ * when the first read fails, so the job's log shows it.
+ */
+export async function rollPassedSatDates(now: Date | number = Date.now()): Promise<number> {
+  const db = untypedAdmin();
+  const { data: ahead, error } = await db
+    .from("student_test_dates")
+    .select("user_id")
+    .is("removed_at", null)
+    .gte("test_date", centralDay(now));
+  if (error) throw error;
+  const ids = [...new Set(((ahead ?? []) as { user_id: string }[]).map((r) => r.user_id))];
+  let looked = 0;
+  for (let i = 0; i < ids.length; i += ROLL_CHUNK) {
+    const { data: users, error: usersError } = await db
+      .from("users")
+      .select("id, clerk_id, sat_test_date")
+      .in("id", ids.slice(i, i + ROLL_CHUNK));
+    if (usersError) throw usersError;
+    for (const u of (users ?? []) as {
+      id: string;
+      clerk_id: string | null;
+      sat_test_date: string | null;
+    }[]) {
+      if (!u.clerk_id || (u.sat_test_date && !savedTestDatePassed(u.sat_test_date, now))) continue;
+      looked++;
+      await rollNextSatDate(u.clerk_id, u.id, now);
+    }
+  }
+  return looked;
+}

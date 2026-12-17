@@ -27,7 +27,7 @@ import {
 const DAY = 86_400_000;
 /** How far back moves are read for the month's count: any zone's month has begun by then. */
 const MOVES_BACK_DAYS = 40;
-/** How far back sessions are read when no package start is known (hours last 12 months). */
+/** How far back sessions are read when no package start is known. */
 const SESSIONS_BACK_DAYS = 400;
 
 export interface BookingRecord {
