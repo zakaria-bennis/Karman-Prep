@@ -58,6 +58,30 @@ const EMBEDS: Record<string, { table: string; many: boolean; local: string; remo
     local: "question_id",
     remote: "id",
   },
+  "exam_responses.exam_sittings": {
+    table: "exam_sittings",
+    many: false,
+    local: "sitting_id",
+    remote: "id",
+  },
+  "catalog_practice_responses.catalog_practice_sessions": {
+    table: "catalog_practice_sessions",
+    many: false,
+    local: "session_id",
+    remote: "id",
+  },
+  "question_responses.quiz_attempts": {
+    table: "quiz_attempts",
+    many: false,
+    local: "attempt_id",
+    remote: "id",
+  },
+  "integrity_dismissals.users": {
+    table: "users",
+    many: false,
+    local: "dismissed_by",
+    remote: "id",
+  },
 };
 
 /** One select item ("col", "alias:col->a->>b"): its name and value. */

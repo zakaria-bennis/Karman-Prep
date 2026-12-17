@@ -112,6 +112,24 @@ describe("possible academic dishonesty", () => {
     expect((await actionDishonestyRoster({ clerkIds: Array(61).fill("s") })).ok).toBe(false);
   });
 
+  it("checks a few roster students at once, keeping the roster's order", async () => {
+    vi.mocked(mayTeach).mockResolvedValue(true);
+    let open = 0;
+    let most = 0;
+    vi.mocked(loadDishonesty).mockImplementation(async (id) => {
+      most = Math.max(most, ++open);
+      await new Promise((r) => setTimeout(r, Number(id.slice(1)) % 3));
+      open--;
+      return Number(id.slice(1)) % 2 === 0 ? card : null;
+    });
+    const ids = Array.from({ length: 10 }, (_, i) => `s${i}`);
+    expect(await actionDishonestyRoster({ clerkIds: ids })).toEqual({
+      ok: true,
+      value: ["s0", "s2", "s4", "s6", "s8"],
+    });
+    expect(most).toBe(4);
+  });
+
   it("keeps a dismissal for the student's tutor only, and not while viewing as them", async () => {
     expect((await actionDismissDishonesty({ clerkId: "s1", through: 5 })).ok).toBe(false);
     vi.mocked(mayTeach).mockResolvedValue(true);

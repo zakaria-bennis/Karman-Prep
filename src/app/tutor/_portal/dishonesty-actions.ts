@@ -22,6 +22,8 @@ const clerkId = z.string().trim().min(1).max(128);
 const uuid = z.string().uuid();
 /** The roster asks about this many students at most. */
 const ROSTER_MAX = 60;
+/** Students checked at once on the roster (a Worker opens six connections at a time). */
+const ROSTER_GROUP = 4;
 
 /** The card for one student, or null when there is nothing to tell. Classmates are compared only
  *  for a tutor who leads the student's class (or an admin). */
@@ -52,10 +54,21 @@ export async function actionDishonestyRoster(input: {
   const caller = await tutorCaller();
   if (!caller) return { ok: false, error: "Sign in as a tutor to see this." };
   if (!SEES_ALERT.has(caller.role)) return { ok: true, value: [] };
+  // a few students at once, not one after another: each check waits on several reads in turn
+  const ids = [...new Set(parsed.data.clerkIds)];
   const flagged: string[] = [];
-  for (const id of [...new Set(parsed.data.clerkIds)]) {
-    if (!(await mayTeach(caller, id))) continue;
-    if (await loadDishonesty(id, { classmates: false, viewer: viewer(caller) })) flagged.push(id);
+  for (let i = 0; i < ids.length; i += ROSTER_GROUP) {
+    const shown = await Promise.all(
+      ids
+        .slice(i, i + ROSTER_GROUP)
+        .map(async (id) =>
+          (await mayTeach(caller, id)) &&
+          (await loadDishonesty(id, { classmates: false, viewer: viewer(caller) }))
+            ? id
+            : null
+        )
+    );
+    for (const id of shown) if (id) flagged.push(id);
   }
   return { ok: true, value: flagged };
 }

@@ -36,7 +36,12 @@ The rule is `verdict()` in `src/lib/integrity/verdict.ts`; every number is in `R
   dismissed comes in. Another tutor and every admin still see it, and an admin's card says who
   pressed **Not an issue** and when (`integrity_dismissals`, one row a dismissal, never
   overwritten).
-- On the Students roster the student's row says **Possible dishonesty**.
+- On the Students roster the student's row says **Possible dishonesty**. The roster checks four
+  students at a time.
+
+Every read the check makes fails closed (`reads.ts`): a read that fails, or comes back cut at the
+database's 1,000 rows, means no alert for that student this time, never "nothing found", since a lost
+row could be the one that excuses them. Long reads go a page at a time to the end.
 
 It is for the student's own Karman tutor and admins only. Outside tutors on the affiliate plan do not
 see it (one line, `SEES_ALERT` in `dishonesty-actions.ts`). Students and parents never see it. Nothing changes a
@@ -70,9 +75,12 @@ under 3 seconds each".
 ## Innocent causes taken out first
 
 - **Questions met before**: only the first time a question is met counts, across the student's whole
-  history on Karman, not only the 60 days read. One lookup per 150 questions in the window, on the
-  student's own answers, through the existing `question_id` indexes. Not timed against the live
-  database (workers never run queries on it).
+  history on Karman, not only the 60 days read, and in every place an answer is kept: practice sets,
+  Daily 10s, Domain quizzes, full tests, time trials and homework runs (`quiz_run_responses`), exams
+  (`exam_responses`), the older skill practice (`catalog_practice_responses`), the older lesson
+  quizzes (`question_responses`) and the daily challenge (`daily_challenge_answers`). Homework tables
+  hold assignments, not answers. One lookup per 150 questions in the window, read to the end a page
+  of 1,000 at a time (`met-before.ts`).
 - **Released official tests**: the bank records only whether a question is original or generated, not
   which originals come from a released official test, so these cannot be left out yet. A note in
   `load.ts` marks where to add it when the bank records it.

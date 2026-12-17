@@ -7,10 +7,12 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { skill72 } from "@/lib/skills/ids72";
-import { allPages, chunks } from "@/lib/tutor-portal/paged";
+import { chunks } from "@/lib/tutor-portal/paged";
 import { RULES, readingFloorMs, type Answer, type Device, type Shown } from "./signals";
 import { readReport, type Report } from "./verdict";
-import { classmateMisses, readMany } from "./classmates";
+import { classmateMisses } from "./classmates";
+import { firstMet } from "./met-before";
+import { pages, ReadFailed, rows } from "./reads";
 import { opening } from "./opening";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
@@ -109,87 +111,113 @@ type Dismissal = {
   users: { first_name: string | null; last_name: string | null } | null;
 };
 
-export async function loadDishonesty(
-  clerkId: string,
-  opts: { classmates: boolean; viewer: Viewer; nowMs?: number }
-): Promise<Dishonesty | null> {
+type Opts = { classmates: boolean; viewer: Viewer; nowMs?: number };
+
+/** The card for one student, or null. Any read that fails or comes back cut stops the check: that
+ *  student gets no alert this time (reads.ts), and the next look tries again. */
+export async function loadDishonesty(clerkId: string, opts: Opts): Promise<Dishonesty | null> {
+  try {
+    return await check(clerkId, opts);
+  } catch (e) {
+    if (!(e instanceof ReadFailed)) throw e;
+    console.warn("[integrity] no alert this time, a read failed:", e.message);
+    return null;
+  }
+}
+
+async function check(clerkId: string, opts: Opts): Promise<Dishonesty | null> {
   const d = db();
   const nowMs = opts.nowMs ?? Date.now();
   const since = new Date(nowMs - READ_DAYS * DAY).toISOString();
 
   const me = (
-    await readMany<{
+    await rows<{
       id: string;
       first_name: string | null;
       last_name: string | null;
-    }>(d.from("users").select("id, first_name, last_name").eq("clerk_id", clerkId).limit(1))
+    }>(d.from("users").select("id, first_name, last_name").eq("clerk_id", clerkId).limit(1), "student")
   )[0];
   if (!me) return null;
 
   const [runAnswers, kept, examAnswers, settings, dismissal, bookings, cohorts] = await Promise.all(
     [
-      allPages<RunAnswer>((from, to) =>
-        d
-          .from("quiz_run_responses")
-          .select(
-            "run_id, ordinal, question_id, skill_id, difficulty, student_answer, is_correct, used_hint, response_time_seconds, answered_at, quiz_runs!inner(kind, started_at)"
-          )
-          .eq("quiz_runs.student_id", clerkId)
-          .gte("answered_at", since)
-          .order("answered_at")
-          .range(from, to)
+      pages<RunAnswer>(
+        (from, to) =>
+          d
+            .from("quiz_run_responses")
+            .select(
+              "run_id, ordinal, question_id, skill_id, difficulty, student_answer, is_correct, used_hint, response_time_seconds, answered_at, quiz_runs!inner(kind, started_at)"
+            )
+            .eq("quiz_runs.student_id", clerkId)
+            .gte("answered_at", since)
+            .order("answered_at")
+            .order("id")
+            .range(from, to),
+        "answers"
       ),
-      allPages<Kept>((from, to) =>
-        d
-          .from("quiz_response_signals")
-          .select(
-            "run_id, question_id, active_ms, away_ms, aways, answered_ms, first_pick, last_pick, pastes, copies, screenshot_keys, tool_keys, device"
-          )
-          .eq("student_id", clerkId)
-          .gte("updated_at", since)
-          .order("updated_at")
-          .range(from, to)
+      pages<Kept>(
+        (from, to) =>
+          d
+            .from("quiz_response_signals")
+            .select(
+              "run_id, question_id, active_ms, away_ms, aways, answered_ms, first_pick, last_pick, pastes, copies, screenshot_keys, tool_keys, device"
+            )
+            .eq("student_id", clerkId)
+            .gte("updated_at", since)
+            .order("updated_at")
+            .order("run_id")
+            .order("question_id")
+            .range(from, to),
+        "what the page kept"
       ),
-      allPages<ExamAnswer>((from, to) =>
-        d
-          .from("exam_responses")
-          .select(
-            "sitting_id, module, position, question_id, answer, is_correct, seconds, updated_at, exam_sittings!inner(form, started_at)"
-          )
-          .eq("exam_sittings.student_id", clerkId)
-          .not("is_correct", "is", null)
-          .gte("updated_at", since)
-          .order("updated_at")
-          .range(from, to)
+      pages<ExamAnswer>(
+        (from, to) =>
+          d
+            .from("exam_responses")
+            .select(
+              "sitting_id, module, position, question_id, answer, is_correct, seconds, updated_at, exam_sittings!inner(form, started_at)"
+            )
+            .eq("exam_sittings.student_id", clerkId)
+            .not("is_correct", "is", null)
+            .gte("updated_at", since)
+            .order("updated_at")
+            .order("sitting_id")
+            .order("question_id")
+            .range(from, to),
+        "exam answers"
       ),
-      readMany<{ prefs: { extraTime?: unknown } | null }>(
-        d.from("student_settings").select("prefs").eq("user_id", me.id).limit(1)
+      rows<{ prefs: { extraTime?: unknown } | null }>(
+        d.from("student_settings").select("prefs").eq("user_id", me.id).limit(1),
+        "extra time"
       ),
-      readMany<Dismissal>(
+      rows<Dismissal>(
         d
           .from("integrity_dismissals")
           .select("through, dismissed_by, dismissed_at, users(first_name, last_name)")
           .eq("student_id", clerkId)
           .order("dismissed_at", { ascending: false })
-          .limit(50)
+          .limit(50),
+        "dismissals"
       ),
-      readMany<{ scheduled_start: string; scheduled_end: string }>(
+      rows<{ scheduled_start: string; scheduled_end: string }>(
         d
           .from("bookings")
           .select("scheduled_start, scheduled_end")
           .eq("student_id", me.id)
           .neq("status", "cancelled")
-          .gte("scheduled_end", since)
+          .gte("scheduled_end", since),
+        "lessons"
       ),
-      readMany<{ cohort_id: string }>(
-        d.from("cohort_members").select("cohort_id").eq("user_id", me.id).is("left_at", null)
+      rows<{ cohort_id: string }>(
+        d.from("cohort_members").select("cohort_id").eq("user_id", me.id).is("left_at", null),
+        "classes"
       ),
     ]
   );
   if (runAnswers.length === 0) return null;
 
   const classes = cohorts.length
-    ? await readMany<{ scheduled_start: string; scheduled_end: string }>(
+    ? await rows<{ scheduled_start: string; scheduled_end: string }>(
         d
           .from("sessions")
           .select("scheduled_start, scheduled_end")
@@ -198,7 +226,8 @@ export async function loadDishonesty(
             cohorts.map((c) => c.cohort_id)
           )
           .neq("status", "cancelled")
-          .gte("scheduled_end", since)
+          .gte("scheduled_end", since),
+        "class sessions"
       )
     : [];
   const live = [...bookings, ...classes].map((s) => [
@@ -217,11 +246,13 @@ export async function loadDishonesty(
   const skillOf = new Map<string, string>();
   for (const part of chunks(lightIds, 150)) {
     const [qs, bound] = await Promise.all([
-      readMany<{ id: string; difficulty_level: number; answer_format: string }>(
-        d.from("quiz_questions").select("id, difficulty_level, answer_format").in("id", part)
+      rows<{ id: string; difficulty_level: number; answer_format: string }>(
+        d.from("quiz_questions").select("id, difficulty_level, answer_format").in("id", part),
+        "question levels"
       ),
-      readMany<{ question_id: string; skill_id: string }>(
-        d.from("question_skills72").select("question_id, skill_id").in("question_id", part)
+      rows<{ question_id: string; skill_id: string }>(
+        d.from("question_skills72").select("question_id, skill_id").in("question_id", part),
+        "question skills"
       ),
     ]);
     for (const q of qs) light.set(q.id, q);
@@ -287,33 +318,10 @@ export async function loadDishonesty(
     ),
   ];
 
-  // met before the 60 days read: a question seen at any time in the student's history is no
-  // longer a first meeting, so knowing it is never evidence. One lookup per 150 of the questions
-  // in the window, on the student's own answers only
-  const ids = [...new Set(answers.map((a) => a.questionId))];
-  const metBefore = new Set<string>();
-  for (const part of chunks(ids, 150)) {
-    const [runs, exams] = await Promise.all([
-      readMany<{ question_id: string }>(
-        d
-          .from("quiz_run_responses")
-          .select("question_id, quiz_runs!inner(student_id)")
-          .eq("quiz_runs.student_id", clerkId)
-          .lt("answered_at", since)
-          .in("question_id", part)
-      ),
-      readMany<{ question_id: string }>(
-        d
-          .from("exam_responses")
-          .select("question_id, exam_sittings!inner(student_id)")
-          .eq("exam_sittings.student_id", clerkId)
-          .lt("updated_at", since)
-          .in("question_id", part)
-      ),
-    ]);
-    for (const r of [...runs, ...exams]) metBefore.add(r.question_id);
-  }
-  for (const a of answers) if (metBefore.has(a.questionId)) a.excused = true;
+  // met before: a question the student answered earlier, before the 60 days read or anywhere else
+  // answers are kept, is no longer a first meeting, so knowing it is never evidence (met-before.ts)
+  const met = await firstMet(d, clerkId, [...new Set(answers.map((a) => a.questionId))], since);
+  for (const a of answers) if ((met.get(a.questionId) ?? Infinity) < a.at) a.excused = true;
 
   // words are read only for answers that could be faster than reading: hard, timed by the
   // browser, and quicker than the longest question could be read
@@ -380,7 +388,7 @@ async function questionTexts(
 ): Promise<Map<string, { words: number; opening: string }>> {
   const out = new Map<string, { words: number; opening: string }>();
   for (const part of chunks(ids, 100))
-    for (const q of await readMany<{
+    for (const q of await rows<{
       id: string;
       question_text: string;
       passage: string | null;
@@ -391,7 +399,8 @@ async function questionTexts(
       d
         .from("quiz_questions")
         .select("id, question_text, passage, passage_a, passage_b, passage_intro")
-        .in("id", part)
+        .in("id", part),
+      "question words"
     )) {
       out.set(q.id, {
         words: wordsIn(q.question_text, q.passage, q.passage_a, q.passage_b, q.passage_intro),
