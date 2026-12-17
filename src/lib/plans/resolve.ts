@@ -17,7 +17,6 @@ import {
   type SubscriptionPlanId,
 } from "./catalog";
 import { cohortSatFor, NO_COHORT_SATS, type CohortSats } from "./cohort-sat";
-import { testDateOpen } from "@/lib/dates/test-day";
 import { isPurchaseAccessOpen, purchaseAccessEndsAt } from "./purchase-access";
 import {
   testerPlanInputSchema,
@@ -361,14 +360,9 @@ export async function grantPlan(
  * until its SAT day is over: the Cohort's own SAT, or the student's saved date
  * for Private hours.
  *
- * A Private package is also tied to the SAT it was sold for (2026-12-16): the
- * saved date when it is paid becomes the grant's expiry, so a later date ticked
- * or rolled into place afterwards (My SAT holds several, sat-dates.ts) never
- * extends it. An earlier date still ends it sooner (resolvePlan takes the
- * earlier). With no date yet, or one whose SAT day had already begun in Central
- * when the payment landed (a bank payment that cleared late), there is no expiry
- * here: the package follows the next saved date (founder, 2026-12-08) and is
- * tied to it once that date is saved (tie-purchases.ts).
+ * A package with no end of its own is given one when its SAT has passed and the
+ * student's date moves on (tie-purchases.ts), not here: while the SAT is ahead
+ * the date stays freely changeable, as before.
  */
 export async function recordPurchaseGrant(
   input: PurchaseGrantInput,
@@ -376,8 +370,6 @@ export async function recordPurchaseGrant(
   now: Date = new Date()
 ): Promise<GrantResult> {
   const p = purchaseGrantInputSchema.parse(input);
-  const paidAt = p.purchasedAt ? new Date(p.purchasedAt) : now;
-  const soldFor = p.planId === "cohort" ? null : await soldForDay(p.userId, paidAt, source);
   return grantPlan(
     {
       userId: p.userId,
@@ -385,30 +377,10 @@ export async function recordPurchaseGrant(
       source: "purchase",
       sourceRef: p.checkoutSessionId,
       startsAt: p.purchasedAt ?? now,
-      ...(soldFor ? { expiresAt: new Date(soldFor) } : {}),
     },
     source,
     now
   );
-}
-
-/** The end of the SAT a Private package is sold for: the saved date, while its SAT day is not over
- *  when the payment lands. Null otherwise, and when the date cannot be read (the package then
- *  follows the saved date, which never loses a purchase). */
-async function soldForDay(
-  userId: string,
-  paidAt: Date,
-  source: PlanDataSource
-): Promise<string | null> {
-  try {
-    const day = await source.satTestDate(userId);
-    // the sale rule (package-rules.ts): from midnight Central as the SAT day starts, a payment is
-    // for the next SAT, so it is left untied and follows the next saved date
-    return day && testDateOpen(day, paidAt) ? purchaseAccessEndsAt(day) : null;
-  } catch (e) {
-    console.error("[plans] SAT date for a purchase not read:", e instanceof Error ? e.message : e);
-    return null;
-  }
 }
 
 /** Withdraw a grant by id, or by (source, sourceRef, userId). Returns how many were revoked. */

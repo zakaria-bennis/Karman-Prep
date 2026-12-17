@@ -337,52 +337,13 @@ describe("purchase grants", () => {
     expect(result.grant).toMatchObject({ startsAt: "2026-10-01T00:00:00.000Z", expiresAt: null });
   });
 
-  it("ties a Private package to the SAT it was sold for: a later date never extends it", async () => {
-    const { source, user } = fakeSource({ satTestDate: "2026-12-05" });
+  it("records a Private package with no end: its date stays freely changeable while the SAT is ahead", async () => {
     const sold = await recordPurchaseGrant(
       { userId: STUDENT, planId: "private-10", checkoutSessionId: "cs_test_5" },
-      source,
-      NOW
-    );
-    expect(sold.grant.expiresAt).toBe("2026-12-06T12:00:00.000Z");
-    // the student ticks the March SAT too, and it rolls into place after December's
-    user.satTestDate = "2027-03-06";
-    expect((await getPlan(STUDENT, source, new Date("2026-12-06T11:59:00Z"))).planId).toBe(
-      "private-10"
-    );
-    expect((await getPlan(STUDENT, source, new Date("2026-12-06T12:00:00Z"))).planId).toBe("free");
-  });
-
-  it("leaves a Cohort, a Private bought with no date, and one paid after its SAT untied", async () => {
-    const cohortBuy = await recordPurchaseGrant(
-      { userId: STUDENT, planId: "cohort", checkoutSessionId: "cs_test_6" },
       fakeSource({ satTestDate: "2026-12-05" }).source,
       NOW
     );
-    expect(cohortBuy.grant.expiresAt).toBeNull();
-    const noDate = await recordPurchaseGrant(
-      { userId: STUDENT, planId: "private-20", checkoutSessionId: "cs_test_7" },
-      fakeSource({ satTestDate: null }).source,
-      NOW
-    );
-    expect(noDate.grant.expiresAt).toBeNull();
-    // a bank payment that cleared after the Nov 7 SAT: it counts again once a later date is set
-    const late = await recordPurchaseGrant(
-      { userId: STUDENT, planId: "private-10", checkoutSessionId: "cs_test_8" },
-      fakeSource({ satTestDate: "2026-11-07" }).source,
-      NOW
-    );
-    expect(late.grant.expiresAt).toBeNull();
-  });
-
-  it("(e) a payment on the SAT day itself is for the next SAT, as the sale rule says: left untied", async () => {
-    // 6 am Central on the Nov 8 SAT day: the sale for Nov 8 closed at midnight Central
-    const onTheDay = await recordPurchaseGrant(
-      { userId: STUDENT, planId: "private-10", checkoutSessionId: "cs_test_9" },
-      fakeSource({ satTestDate: "2026-11-08" }).source,
-      NOW
-    );
-    expect(onTheDay.grant.expiresAt).toBeNull();
+    expect(sold.grant.expiresAt).toBeNull();
   });
 
   it.each(["pro", "practice", "free", "platinum", ""])(

@@ -7,8 +7,12 @@
 -- 1. a live row whose date is not the account's saved date (an old date, or one left when the date was
 --    cleared) is marked removed. Marked only, never deleted: the row stays as history;
 -- 2. every saved date that has no live row gets one (D-1's copy, for dates saved since).
--- Changes no column, table or policy, and can run twice. Merging applies this before the code that lets
--- a student hold several dates is deployed, so no row a student chose on My SAT can exist yet. The Worker live today (main 1d9eb7a4d) already writes the table on every save and never
+-- Changes no column, table or policy.
+--
+-- SAFE ONLY BEFORE THE NEW CODE IS LIVE. Step 1 assumes every account holds one date. Merging applies
+-- this before the code that lets a student hold several dates is deployed, so none exist yet. Run again
+-- after that deploy, step 1 would mark removed every extra date students chose on My SAT. Never re-run
+-- it then. The Worker live today (main 1d9eb7a4d) already writes the table on every save and never
 -- reads it, so it behaves the same with or without this.
 
 update public.student_test_dates t

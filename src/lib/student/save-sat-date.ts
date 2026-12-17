@@ -21,8 +21,9 @@ import "server-only";
  * nearest of them all is saved as next. Only "not sure yet" (null) clears the list, and a PSAT date
  * replaces it, as before.
  *
- * A date still ahead also ties any package that has no end of its own to that SAT (tie-purchases.ts),
- * so nothing follows the student's dates forever.
+ * A saved date whose SAT has passed, about to be replaced, first ends every package with no end of
+ * its own that started before that SAT (tie-purchases.ts). If that fails, the date is not replaced.
+ * Nothing is tied while a date is still ahead, so dates stay freely changeable until their SAT.
  * A failed write to the table is logged and never fails the save.
  *
  * The browser cannot write the users table itself: UPDATE on public.users is revoked from anon and
@@ -31,7 +32,7 @@ import "server-only";
 import { savedTestDateProblem } from "@/lib/onboarding/sat-date-check";
 import { nearestTestDate, savedTestDatePassed, testDateOpen } from "@/lib/dates/test-day";
 import { endKeptPlans } from "@/lib/checkout/package-rules";
-import { tieOpenPurchases } from "@/lib/plans/tie-purchases";
+import { tiePassedSat } from "@/lib/plans/tie-purchases";
 import { untypedAdmin } from "@/lib/school/db";
 import type { TestType } from "@/components/student-portal/settings/test-dates";
 
@@ -72,25 +73,30 @@ export async function saveSatDate(
   }
   if (problem) return { ok: false, why: "invalid", problem };
   const db = untypedAdmin();
+  const me = await accountOf(db, clerkId);
+  if (me === undefined) return { ok: false, why: "read" };
   let addOnly = false;
   if (testDate && !chosen && testType === "sat") {
     // one SAT date adds to the student's list and removes none; the nearest of them all is next
-    const held = await heldDates(db, clerkId);
+    const held = me ? await heldDates(db, me) : [];
     if (held) {
       chosen = [...new Set([...held, testDate])].sort();
       testDate = nearestTestDate(chosen) ?? testDate;
       addOnly = true;
     }
   }
-  if (testDate === null) {
-    const { data, error } = await db
-      .from("users")
-      .select("sat_test_date")
-      .eq("clerk_id", clerkId)
-      .maybeSingle();
-    if (error) return { ok: false, why: "read" };
-    const saved = (data as { sat_test_date?: string | null } | null)?.sat_test_date ?? null;
-    if (saved && !testDateOpen(saved)) return { ok: false, why: "passed" };
+  if (testDate === null && me?.saved && !testDateOpen(me.saved))
+    return { ok: false, why: "passed" };
+  // the passed date this save replaces first ends the packages bought for it (tie-purchases.ts); if
+  // that fails, the date is not replaced, so neither half is done
+  const before = me?.saved ?? null;
+  if (before && savedTestDatePassed(before) && before !== testDate) {
+    try {
+      await tiePassedSat(clerkId, before);
+    } catch (e) {
+      console.error("[sat-date] ending packages at the passed SAT failed:", e);
+      return { ok: false, why: "write" };
+    }
   }
   const { data: saved, error } = await db
     .from("users")
@@ -104,42 +110,46 @@ export async function saveSatDate(
   const userId = ((saved ?? []) as { id?: string }[])[0]?.id ?? null;
   await keepTestDate(db, userId, testDate, source, chosen, addOnly);
   let ended: string[] = [];
-  if (testDate && testDateOpen(testDate)) {
+  if (testDate && testDateOpen(testDate))
     ended = await endKeptPlans(clerkId).catch((e: unknown) => {
       console.error("[sat-date] ending a kept plan failed:", e);
       return [];
     });
-    await tieOpenPurchases(clerkId, testDate).catch((e: unknown) =>
-      console.error("[sat-date] tying a package to the SAT failed:", e)
-    );
-  }
   return { ok: true, ended };
+}
+
+/** The account's id and saved date (YYYY-MM-DD); null with no account, undefined when it cannot be
+ *  read. */
+async function accountOf(
+  db: ReturnType<typeof untypedAdmin>,
+  clerkId: string
+): Promise<{ id: string; saved: string | null } | null | undefined> {
+  const { data, error } = await db
+    .from("users")
+    .select("id, sat_test_date")
+    .eq("clerk_id", clerkId)
+    .maybeSingle();
+  if (error) return undefined;
+  const user = data as { id: string; sat_test_date: string | null } | null;
+  return user ? { id: user.id, saved: user.sat_test_date?.slice(0, 10) ?? null } : null;
 }
 
 /** The dates a student holds that are not behind them (their next date on its test day counts), or
  *  null when they cannot be read: the one date is then saved on its own, as before. */
 async function heldDates(
   db: ReturnType<typeof untypedAdmin>,
-  clerkId: string
+  me: { id: string; saved: string | null }
 ): Promise<string[] | null> {
   try {
-    const { data: me, error } = await db
-      .from("users")
-      .select("id, sat_test_date")
-      .eq("clerk_id", clerkId)
-      .maybeSingle();
-    if (error) throw error;
-    const user = me as { id: string; sat_test_date: string | null } | null;
-    if (!user) return [];
-    const { data: rows, error: rowsError } = await db
+    const { data: rows, error } = await db
       .from("student_test_dates")
       .select("test_date")
-      .eq("user_id", user.id)
+      .eq("user_id", me.id)
       .is("removed_at", null);
-    if (rowsError) throw rowsError;
+    if (error) throw error;
     const all = [
       ...((rows ?? []) as { test_date: string }[]).map((r) => r.test_date.slice(0, 10)),
-      ...(user.sat_test_date ? [user.sat_test_date.slice(0, 10)] : []),
+      ...(me.saved ? [me.saved] : []),
     ];
     return [...new Set(all.filter((d) => !savedTestDatePassed(d)))];
   } catch (e) {

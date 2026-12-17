@@ -6,6 +6,8 @@ const updates = vi.hoisted(() => [] as Record<string, unknown>[]);
 const account = vi.hoisted(() => ({
   row: { role: "student", sat_test_date: null, goal_sat_score: null } as Record<string, unknown>,
 }));
+// a passed date replaced first ends the packages bought for it: its own tests are tie-purchases.test.ts
+vi.mock("@/lib/plans/tie-purchases", () => ({ tiePassedSat: async () => [] }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/checkout/package-rules", () => ({ endKeptPlans: async () => [] }));
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: "user_1" }) }));
