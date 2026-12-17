@@ -872,6 +872,15 @@
   line-height: 1.7;
   text-wrap: pretty;
 }
+/* Text with drawn math wraps line by line. Chrome's "pretty" wrapping froze the whole page on a
+   Math question whose setup (a function in display math, then a sentence of inline math) sits in
+   the left pane at desktop width: the exam's Math question 12 in CI, and the "interpret the slope"
+   questions in Endless. With math drawn as plain text, or wrapping set to wrap, it did not freeze. */
+.passageText:has(:global(.katex)),
+.stemRead:has(:global(.katex)),
+.prompt:has(:global(.katex)) {
+  text-wrap: wrap;
+}
 /* with the passage above the question on one page, the two start at the same left edge */
 .page[data-quiz-page="one"] .passageText {
   max-width: 44rem;
