@@ -83,7 +83,8 @@
 }
 
 @media not ((min-width: 960px) and (hover: hover)) {
-  .portal .items {
+  /* one class only: the shell hides the other form's list (data-form) with two */
+  .items {
     display: flex;
   }
 
