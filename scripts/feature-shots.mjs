@@ -220,7 +220,10 @@ if (set.startsWith("notice"))
     });
 
 /* ---- Word Line and the flashcards ---- */
-const openPractice = async (page, rx, dark) => {
+const openPractice = async (page, rx, dark, reduced = false) => {
+  // a runner draws WebGL in software, about one frame a second, and the sky's opening then takes
+  // minutes: it is skipped here as reduced motion skips it, and motion comes back for the page itself
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await go(page, `${PORTAL}?page=library&night=${dark ? 1 : 0}`);
   await page
     .locator("[data-ready]")
@@ -228,6 +231,7 @@ const openPractice = async (page, rx, dark) => {
     .first()
     .click();
   await wait(3000);
+  await page.emulateMedia({ reducedMotion: reduced ? "reduce" : "no-preference" });
   await page
     .getByRole("button", { name: "Practice", exact: true })
     .click({ timeout: 15000 })
@@ -390,7 +394,7 @@ if (set === "words") {
   });
   await run("cards-phone-reduced", { size: "phone", reduced: true }, async (page, shot) => {
     await calm(page);
-    await openPractice(page, /^Flashcards/, false);
+    await openPractice(page, /^Flashcards/, false, true);
     await page.locator("button[aria-labelledby]").first().click();
     await wait(800);
     await shot();

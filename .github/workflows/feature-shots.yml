@@ -16,11 +16,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { set: gap-after, ref: claude/library-gap, db: true, who: dev_seed_student_mid }
-          - { set: notice-before, ref: main, db: true, who: dev_seed_student_mid }
           - {
-              set: notice-after,
-              ref: claude/settings-notice-dark,
+              set: words,
+              ref: claude/wordline-flashcards-simple,
               db: true,
               who: dev_seed_student_mid,
             }
