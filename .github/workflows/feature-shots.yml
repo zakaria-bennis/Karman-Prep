@@ -16,7 +16,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { set: studio, ref: claude/page-studio, db: true, who: dev_seed_admin }
           - { set: worth, ref: claude/cheating-signals, db: true, who: dev_seed_tutor_david, worth: true }
     env:
       NEXT_PUBLIC_APP_URL: http://localhost:3000
@@ -65,6 +64,8 @@ jobs:
         run: |
           sed -i 's/export const WORTH_A_LOOK_ON = false;/export const WORTH_A_LOOK_ON = true;/' src/lib/integrity/switch.ts
           grep -n "WORTH_A_LOOK_ON = true" src/lib/integrity/switch.ts
+          # runner copy only: the fixture clean-up sends every id in one address (414 at this size)
+          sed -i '/await del(`answer_choices?question_id=${inList(ids)}`);/d; /await del(`quiz_questions?id=${inList(ids)}`);/d' scripts/overnight/seed-personas.mjs
           KARMAN_LOCAL_STACK=$PWD node scripts/overnight/seed-personas.mjs
           docker exec -i supabase_db_karman-local psql -U postgres -v ON_ERROR_STOP=1 < scripts/dev/seed-worth-a-look.sql
       - name: Dev server
