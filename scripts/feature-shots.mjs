@@ -106,6 +106,8 @@ if (set === "billing")
         await wait(1200);
         await page.getByRole("button", { name: "Cancel my plan" }).click();
         await page.getByText("Plan ends").first().waitFor({ timeout: 30000 });
+        // at once, before any slide could finish: the page must already show (never blank)
+        await shot("3a");
         await wait(2200);
         await shot("3");
         await page.getByRole("button", { name: "Keep my plan" }).click();
