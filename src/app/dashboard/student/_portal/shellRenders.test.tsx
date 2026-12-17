@@ -162,3 +162,22 @@ describe("the student portal's menu leaves the page alone", () => {
     expect(screen.getByRole("region", { name: "hero" })).toBeTruthy();
   });
 });
+
+// An admin viewing as a student sees the student's light or dark, but keeps their own in this browser:
+// the portal's useMode stores nothing then (portal-mode.ts, keepMode).
+describe("the portal's light or dark, kept in this browser", () => {
+  beforeEach(() => localStorage.clear());
+  it("is kept for the student's own portal", () => {
+    render(<Portal data={null} />);
+    expect(localStorage.getItem("karman-portal-mode")).toBe("dark");
+    expect(localStorage.getItem("karman-site-theme")).toBe("dark");
+  });
+  it("is not kept while an admin views as the student: the admin's own stays", () => {
+    localStorage.setItem("karman-portal-mode", "light");
+    localStorage.setItem("karman-site-theme", "light");
+    render(<Portal data={null} viewingAs />);
+    expect(document.documentElement.getAttribute("data-kp-mode")).toBe("dark");
+    expect(localStorage.getItem("karman-portal-mode")).toBe("light");
+    expect(localStorage.getItem("karman-site-theme")).toBe("light");
+  });
+});

@@ -17,6 +17,9 @@ import { getPlan } from "@/lib/plans/resolve";
 import { isTesterPlan } from "@/lib/plans/tester";
 import { ensureUserRow } from "@/lib/auth/ensure-user";
 import ViewAsBanner from "@/components/admin/ViewAsBanner";
+import { startsDark } from "@/lib/portal/prefs";
+import { studentSettings } from "@/lib/portal/student-settings";
+import { StudentModeScript } from "./_portal/StudentModeScript";
 
 // The portal fills the whole screen of a phone, under the status bar and round the home line, so
 // that its bottom bar can keep clear of them itself (env(safe-area-inset-bottom)).
@@ -33,7 +36,11 @@ export default async function StudentDashboardLayout({ children }: { children: R
   const who = await signedInStudent();
   if (!who) redirect("/auth/sign-in");
   const { clerkId: userId, isImpersonating } = who;
+  // the student's own light or dark, read beside the account and shared with the page: it goes on the
+  // page before the loading frame paints, so the frame and the portal agree (StudentModeScript)
+  const settings = studentSettings(userId);
   const row = await accountRow(userId);
+  const mode = async () => <StudentModeScript dark={startsDark(null, (await settings)?.prefs)} />;
   const user = row
     ? {
         role: row.role as string | null,
@@ -53,6 +60,7 @@ export default async function StudentDashboardLayout({ children }: { children: R
   if (isImpersonating) {
     return (
       <>
+        {await mode()}
         <ViewAsBanner />
         {children}
       </>
@@ -74,6 +82,7 @@ export default async function StudentDashboardLayout({ children }: { children: R
   // the admin's "view as" notice: a real admin may also look with the role cookie alone
   return (
     <>
+      {await mode()}
       <ViewAsBanner />
       {children}
     </>

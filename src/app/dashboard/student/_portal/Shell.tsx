@@ -65,7 +65,7 @@ import type { FaceKind } from "./characters";
 import { useStill } from "@/lib/painting/useStill";
 /** Where a flick would come to rest (Apple's projection, deceleration 0.99). */
 
-function Shell() {
+function Shell({ viewingAs }: { viewingAs: boolean }) {
   const q = useSearchParams();
   const planQ = q.get("plan");
   const still = useStill();
@@ -190,7 +190,9 @@ function Shell() {
   );
   useSkillLink(q.get("skill"), openSkill);
 
-  useMode(dark, q.get("night") === null);
+  // kept in this browser only for the student's own look: never for ?night=, nor while an admin views
+  // as the student (the admin's own portal and the website keep the admin's choice)
+  useMode(dark, q.get("night") === null && !viewingAs);
 
   const [menu, setMenu] = useState(false);
   // speed: a menu tab is on screen once the browser has painted it
@@ -346,12 +348,19 @@ function Shell() {
   );
 }
 
-/** The portal, given the signed-in student's data (null shows the stand-ins). */
-export default function Portal({ data }: { data: PortalData | null }) {
+/** The portal, given the signed-in student's data (null shows the stand-ins). `viewingAs`: an admin
+ *  is looking as the student. */
+export default function Portal({
+  data,
+  viewingAs = false,
+}: {
+  data: PortalData | null;
+  viewingAs?: boolean;
+}) {
   return (
     <PortalDataProvider data={data}>
       <Suspense>
-        <Shell />
+        <Shell viewingAs={viewingAs} />
       </Suspense>
     </PortalDataProvider>
   );
