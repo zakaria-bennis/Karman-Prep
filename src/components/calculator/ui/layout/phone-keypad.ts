@@ -48,7 +48,7 @@ export function phoneKeypadState(o: {
 /**
  * A phone's key height (founder, 2026-12-09), in CSS px. PHONE_KEYS.tall is the height he
  * measured on his own phone (440 x 956) and asked for; the 5 px between rows and the 8 px above
- * and below the keys are in styles/base.css ([data-phone-keys]).
+ * and below the keys are in styles/base.css ([data-tall-keys]).
  */
 export const PHONE_KEYS = {
   tall: 49,
@@ -66,15 +66,30 @@ export const PHONE_KEYS = {
 /**
  * The key height for an upright phone whose calculator is `calculatorHeight` px tall: the
  * tallest from 49 down to 44 that leaves the list its toolbar and one whole row above the
- * keypad. Null where even 44 does not fit (a calculator under 540 px tall) or the height is not
- * known yet: there the keypad keeps its usual 36 px keys, as do a phone on its side, tablets and
- * desktop, which never ask.
+ * keypad. Under 540 px tall the keys stay 44 and the graph gives up the difference
+ * (styles/base.css keeps the list's 105 px), down to SHORTEST, where the graph would be too
+ * small. Null there, or where the height is not known yet: the keypad keeps its 36 px keys.
  */
 export function phoneKeyHeight(calculatorHeight: number | undefined): number | null {
   if (calculatorHeight === undefined || !Number.isFinite(calculatorHeight)) return null;
   const { tall, least, trayExtra, listShare, listNeeds } = PHONE_KEYS;
   const fits = Math.floor((listShare * calculatorHeight - listNeeds - trayExtra) / 4);
-  return fits < least ? null : Math.min(tall, fits);
+  if (fits >= least) return Math.min(tall, fits);
+  return calculatorHeight >= SHORTEST ? least : null;
+}
+
+/** The shortest phone calculator (px) with 44 px keys: the graph keeps about 150 px of it. */
+const SHORTEST = 460;
+/** The shortest tablet calculator (px) with tall keys. */
+const TABLET_LEAST = 600;
+
+/**
+ * A tablet's key height (founder, 2026-12-16: easier to press): the phone's 49 px for a finger,
+ * wherever the calculator is tall enough to spare them. Null (36 px keys) otherwise.
+ */
+export function tabletKeyHeight(calculatorHeight: number | undefined): number | null {
+  if (calculatorHeight === undefined || !Number.isFinite(calculatorHeight)) return null;
+  return calculatorHeight >= TABLET_LEAST ? PHONE_KEYS.tall : null;
 }
 
 /** CSS px of `graph`'s height that `cover` overlaps. */

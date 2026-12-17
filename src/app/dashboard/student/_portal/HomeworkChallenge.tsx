@@ -82,6 +82,9 @@ export function ChallengeBanner({
     if (!going || !el) return;
     // a quick Take it on stops the entrance, which would otherwise keep bringing the words back
     entrance.current?.progress(1).kill();
+    // the page may be drawn larger (Settings, Text size): the window in the page's own measure
+    const k = parseFloat(getComputedStyle(el).getPropertyValue("--text-k")) || 1;
+    const [w, h] = [window.innerWidth / k, window.innerHeight / k];
     const root = document.documentElement;
     root.setAttribute("data-quiz-up", "");
     const down = () => root.removeAttribute("data-quiz-up");
@@ -100,10 +103,10 @@ export function ChallengeBanner({
       .to(
         card,
         {
-          width: window.innerWidth,
-          height: window.innerHeight,
+          width: w,
+          height: h,
           borderRadius: 0,
-          "--h": `${window.innerHeight}px`,
+          "--h": `${h}px`,
           duration: 0.6,
           ease: "power3.inOut",
         },

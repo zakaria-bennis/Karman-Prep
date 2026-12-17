@@ -817,7 +817,7 @@
   .homework {
     grid-template-columns: 320px minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
-    min-height: calc(100dvh - 88px);
+    min-height: calc(var(--win-h, 100dvh) - 88px);
   }
 
   .exam,

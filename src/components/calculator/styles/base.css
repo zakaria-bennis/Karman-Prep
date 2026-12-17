@@ -84,13 +84,12 @@ textarea {
   height: 100%;
   overflow: hidden;
 }
-/* Founder, 2026-12-09: on a phone the keys are taller, so a thumb does not miss. Upright on a
-   phone the layout sets --kc-key-h itself (phoneKeyHeight in ui/layout/phone-keypad.ts: 49 px
-   where the list still holds its toolbar and one whole row above the keypad, and never under
-   44). With it rows sit 5 px apart, 54 px from one to the next, with 8 px of room above the
+/* Founder, 2026-12-09 and 2026-12-16: for a finger the keys are taller, so it does not miss. On an
+   upright phone and on a tablet the layout sets --kc-key-h itself (phoneKeyHeight and
+   tabletKeyHeight in ui/layout/phone-keypad.ts: 49 px, and 44 at the least on a short phone). With it rows sit 5 px apart, 54 px from one to the next, with 8 px of room above the
    first key and under the last (5.5 px of padding and half a gap): a 228 px tray at 49.
-   Tablets, desktop and a mouse never get the attribute. */
-.kc-app[data-phone-keys] {
+   A mouse and a phone on its side never get the attribute. */
+.kc-app[data-tall-keys] {
   --kc-key-gap: 5px;
   --kc-keypad-pad: 5.5px;
 }
@@ -122,6 +121,11 @@ textarea {
    (keypad.css) animates it; reduced motion makes it instant. */
 .kc-app[data-kc-layout="stacked"][data-phone-keypad]:not([data-collapsed="true"]) {
   grid-template-rows: minmax(0, 1fr) max(0px, calc(58% - var(--kc-keypad-tray))) auto;
+}
+/* with tall keys on a short phone the list still holds its toolbar and one whole row (105 px,
+   PHONE_KEYS.listNeeds); the graph gives up the difference */
+.kc-app[data-kc-layout="stacked"][data-phone-keypad][data-tall-keys]:not([data-collapsed="true"]) {
+  grid-template-rows: minmax(0, 1fr) max(105px, calc(58% - var(--kc-keypad-tray))) auto;
 }
 /* The list paints over the graph's edge for its shadow strip and the Expand list button. */
 .kc-list-region {

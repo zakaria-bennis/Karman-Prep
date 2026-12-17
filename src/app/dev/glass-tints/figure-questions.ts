@@ -1,9 +1,10 @@
-// Two made-up Math questions for the exam figure pictures (tests/e2e/exam-figures.spec.ts), written
+// Made-up Math questions for the exam figure pictures (tests/e2e/exam-figures.spec.ts), written
 // for this page and not from the bank (the repository is public). Each shows one of the figure faults
 // the founder hit in a placement exam on 2026-12-09:
 //   triangle    a figure marked not to scale with a short side of 2 and a long side of 30 on one line,
 //               whose small right triangle at the tip was crushed when drawn true to its numbers;
-//   histograms  two histograms (Data Set A and Data Set B) that should sit side by side.
+//   histograms  two histograms (Data Set A and Data Set B) that should sit side by side;
+//   tables      two tables that should too (founder, 2026-12-16), each with its own title.
 // "triangle-traced" is the same triangle drawn as its points were traced (marked to scale, so the
 // engine leaves it as it is): the picture of how the not-to-scale figure was drawn before.
 import { FIGURE_SPEC_VERSION, type FigureSpec } from "@/lib/figures/engine/spec";
@@ -66,6 +67,32 @@ const histogram = (title: string, counts: number[]): FigureSpec => ({
   marks: [],
 });
 
+const table = (title: string, rows: string[][]): FigureSpec => ({
+  version: FIGURE_SPEC_VERSION,
+  type: "table",
+  title,
+  parts: [{ kind: "table", id: "t", header: ["Value", "Frequency"], rows }],
+  labels: [],
+  marks: [],
+});
+
+const tablesText =
+  "The tables show the number of plants on each shelf in two shops, Data Set A and Data Set B. Which statement about the means is true?";
+const tablesChoices = [
+  "The mean of Data Set A is greater.",
+  "The mean of Data Set B is greater.",
+  "The means are equal.",
+  "There is not enough information.",
+];
+const tablesWhy = [
+  "What it asks: which data set has the larger mean.",
+  "",
+  "1. Data Set A: (3 × 4 + 6 × 5 + 9 × 1) ÷ 10 = 5.1.",
+  "2. Data Set B: (3 × 1 + 6 × 5 + 9 × 4) ÷ 10 = 6.9.",
+  "",
+  "The mean of Data Set B is greater.",
+].join("\n");
+
 const triangleText =
   "In the figure shown, points P, Q and R lie on a line, and point S lies on segment PT. What is the length of segment RT?";
 const triangleChoices = ["24", "32", "48", "64"];
@@ -116,6 +143,23 @@ export const FIGURE_SAMPLES = {
     why: histogramsWhy,
     spec: [histogram("Data Set A", [2, 6, 8, 4, 1]), histogram("Data Set B", [5, 3, 2, 7, 9])],
   },
+  tables: {
+    text: tablesText,
+    choices: tablesChoices,
+    why: tablesWhy,
+    spec: [
+      table("Data Set A", [
+        ["3", "4"],
+        ["6", "5"],
+        ["9", "1"],
+      ]),
+      table("Data Set B", [
+        ["3", "1"],
+        ["6", "5"],
+        ["9", "4"],
+      ]),
+    ],
+  },
 } satisfies Record<
   string,
   { text: string; choices: string[]; why: string; spec: StudentQuizQuestion["figure_spec"] }
@@ -126,4 +170,5 @@ export const FIGURE_ANSWERS = {
   triangle: { correct: "C", wrong: "B" },
   "triangle-traced": { correct: "C", wrong: "B" },
   histograms: { correct: "B", wrong: "C" },
+  tables: { correct: "B", wrong: "A" },
 } as const;

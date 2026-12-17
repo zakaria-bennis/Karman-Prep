@@ -143,6 +143,37 @@ for (const size of SIZES) {
         await page.waitForTimeout(800);
         await page.screenshot({ path: `${OUT}/histograms-before-${size.name}-${mode.name}.png` });
       });
+
+      test("two tables: side by side where both fit, whole either way", async ({ page }) => {
+        await open(page, "tables", mode.night, 0);
+        const tables = page.locator('[data-figure-stack="tables"] > figure');
+        await expect(tables).toHaveCount(2, { timeout: 30_000 });
+        await page.waitForTimeout(800);
+        await page.screenshot({ path: `${OUT}/tables-${size.name}-${mode.name}.png` });
+        const [a, b] = await tables.evaluateAll((els) =>
+          els.map((el) => {
+            const r = el.getBoundingClientRect();
+            const scroll = el.querySelector('[role="region"]')!;
+            return {
+              top: r.top,
+              left: r.left,
+              right: r.right,
+              bottom: r.bottom,
+              cut: scroll.scrollWidth - scroll.clientWidth,
+            };
+          })
+        );
+        for (const t of [a, b]) {
+          expect(t.cut, "no column hidden").toBeLessThanOrEqual(1);
+          expect(t.left).toBeGreaterThanOrEqual(0);
+          expect(t.right).toBeLessThanOrEqual(size.width);
+        }
+        if (size.phone) expect(b.top).toBeGreaterThanOrEqual(a.bottom);
+        else {
+          expect(Math.abs(a.top - b.top), "on one row").toBeLessThanOrEqual(2);
+          expect(b.left).toBeGreaterThanOrEqual(a.right);
+        }
+      });
     });
   }
 }

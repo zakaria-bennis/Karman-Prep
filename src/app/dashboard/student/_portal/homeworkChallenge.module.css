@@ -17,7 +17,7 @@
 
 .card {
   /* the picture fills the whole card; --h is its height, which the city is sized from */
-  --h: min(580px, calc(100dvh - 40px));
+  --h: min(580px, calc(var(--win-h, 100dvh) - 40px));
   position: relative;
   display: flex;
   flex-direction: column;
@@ -205,7 +205,7 @@
     padding: 12px 12px var(--bar);
   }
   .card {
-    --h: min(580px, calc(100dvh - 12px - var(--bar)));
+    --h: min(580px, calc(var(--win-h, 100dvh) - 12px - var(--bar)));
     padding: 22px 20px 20px;
   }
 }

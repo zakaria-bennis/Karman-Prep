@@ -206,7 +206,7 @@
 
   .things,
   .fitting {
-    height: calc(100dvh - 88px);
+    height: calc(var(--win-h, 100dvh) - 88px);
     min-height: 420px;
   }
 
@@ -255,7 +255,7 @@
   .rack {
     grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
     flex: none;
-    height: max(150px, calc(100dvh - 590px));
+    height: max(150px, calc(var(--win-h, 100dvh) - 590px));
   }
 }
 

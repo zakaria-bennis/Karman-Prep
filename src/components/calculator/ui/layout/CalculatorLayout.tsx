@@ -23,7 +23,7 @@ import { Keypad } from "../keypad/Keypad";
 import { ExpressionPanel } from "../list/ExpressionPanel";
 import { SettingsPopover } from "../settings/SettingsPopover";
 import { ListResizer, useListWidth } from "./ListResizer";
-import { phoneKeyHeight, phoneKeypadState, usePhoneKeypad } from "./phone-keypad";
+import { phoneKeyHeight, phoneKeypadState, tabletKeyHeight, usePhoneKeypad } from "./phone-keypad";
 import { revealRow } from "./reveal-row";
 
 export interface CalculatorLayoutProps {
@@ -92,9 +92,14 @@ export function CalculatorLayout(props: CalculatorLayoutProps): JSX.Element {
   const phone =
     props.pointer === "coarse" &&
     (props.containerWidth < 450 || (props.containerHeight ?? Infinity) < 495);
-  // Founder, 2026-12-09: taller keys on an upright phone, where they fit (phone-keypad.ts).
+  // Founder, 2026-12-09 and 2026-12-16: taller keys for a finger, where they fit (phone-keypad.ts).
+  const tablet = props.pointer === "coarse" && !phone;
   const keyHeight =
-    phone && props.layout === "stacked" ? phoneKeyHeight(props.containerHeight) : null;
+    phone && props.layout === "stacked"
+      ? phoneKeyHeight(props.containerHeight)
+      : tablet
+        ? tabletKeyHeight(props.containerHeight)
+        : null;
   const engine = useEngine();
   const graphRegion = useRef<HTMLDivElement>(null);
   const keypadRegion = useRef<HTMLDivElement>(null);
@@ -119,7 +124,7 @@ export function CalculatorLayout(props: CalculatorLayoutProps): JSX.Element {
       data-collapsed={String(props.collapsed)}
       data-keypad={String(props.keypadOpen)}
       data-compact-touch={phone ? "true" : undefined}
-      data-phone-keys={keyHeight ?? undefined}
+      data-tall-keys={keyHeight ?? undefined}
       data-phone-keypad={phoneKeypadState({
         phone,
         layout: props.layout,

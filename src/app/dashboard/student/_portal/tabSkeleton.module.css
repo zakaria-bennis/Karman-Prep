@@ -40,7 +40,7 @@
 
 @media (min-width: 960px) and (hover: hover) {
   .tall {
-    min-height: calc(100dvh - 140px);
+    min-height: calc(var(--win-h, 100dvh) - 140px);
   }
 }
 
