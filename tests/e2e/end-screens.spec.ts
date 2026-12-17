@@ -173,7 +173,9 @@ async function playToTheEnd(page: Page) {
     if (await ending.isVisible()) return ending;
     if (await choices.isVisible())
       await press(page, choices.getByRole("radio").first(), `question ${q + 1}'s first answer`);
-    else await typed.fill("7", STEP);
+    else if (await typed.isVisible()) await typed.fill("7", STEP);
+    // the ending came between two looks: look again
+    else continue;
     await press(page, page.getByRole("button", { name: "Submit", exact: true }), "Submit");
     const next = page.getByRole("button", { name: /^(Next|Finish|Review)$/ });
     await expect(next.or(ending).first()).toBeVisible({ timeout: 30_000 });
@@ -185,6 +187,8 @@ async function playToTheEnd(page: Page) {
       { timeout: 10_000 }
     );
     await press(page, next, `Next after question ${q + 1}`);
+    // the answered question leaves before the next one, or the ending, is looked for
+    await expect(next).toBeHidden({ timeout: 30_000 });
   }
   throw new Error("no ending after 40 questions");
 }
