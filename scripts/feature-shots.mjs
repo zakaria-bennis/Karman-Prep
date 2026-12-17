@@ -665,7 +665,7 @@ if (set === "libfilm")
     await wait(5000);
   });
 
-/* "Possible academic dishonesty detected": the tutor's card, "See the questions", the roster note and
+/* "Possible academic dishonesty detected" (run 2): the tutor's card, "See the questions", the roster note and
    "Not an issue", on a phone and a laptop, light and dark. The sample student is renamed Sofia Reyes
    and given made-up answers by scripts/dev/seed-dishonesty.sql; the switch is turned on only on the
    runner's copy. */
