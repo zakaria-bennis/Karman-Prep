@@ -169,7 +169,7 @@ send: Send
 typing: Karman is typing
 busy: That's as many questions as we can answer for now. Try again later, or email us and a person will reply:
 broke: Our assistant couldn't answer just now. Email us and a person will reply.
-opener: My daughter got an ${OPEN_START} on her last SAT, and she has swim practice most weeknights. Which plan fits her, and what happens if her score doesn't go up? = The ${w(MP.weeks)}-week cohort: ${w(MP.classesPerWeek)} live classes a week, ${$(MP.price)}, and from ${OPEN_START} we promise +${OPEN_GAIN} points. Half of that or more and you get half the price back, or the next cohort free; under half, all of it back, or the next cohort free. Her side: ${G.minClassesAttended} of the ${MP.totalClasses} classes, all ${w(MP.fullLengthTests)} practice tests, ${G.practicePct}% of the weekly practice, and the SAT the cohort ends on.
+opener: My daughter has an ${OPEN_START} and swims most weeknights. Which plan fits, and what if her score doesn't go up? = The ${w(MP.weeks)}-week cohort: ${w(MP.classesPerWeek)} classes a week, ${$(MP.price)}, and from ${OPEN_START} we promise +${OPEN_GAIN} points. Short of that, money back or the next cohort free, if she keeps her side.
 
 ## 14 Receipts
 headline: We keep the receipts.
