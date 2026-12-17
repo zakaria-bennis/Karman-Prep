@@ -109,6 +109,7 @@ export default function InviteHelpers({ say }: { say: (text: string) => void }) 
             <button
               type="button"
               className={styles.quiet}
+              aria-label={`Remove ${h.firstName}`}
               onClick={async () => {
                 const res = await actionRemoveHelper({ id: h.id }).catch(() => null);
                 if (!res?.ok) return say(res?.error ?? "That didn't work. Check your internet.");

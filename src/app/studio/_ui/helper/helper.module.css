@@ -75,10 +75,8 @@
   outline-offset: var(--ring-gap, 2px);
 }
 
-.root button,
-.root input,
-.root textarea,
-.root select {
+/* :where keeps this at no weight, so a button's own class (.go and the rest) sets its color */
+.root :where(button, input, textarea, select) {
   font: inherit;
   color: inherit;
 }
@@ -350,19 +348,6 @@
   font-size: 16px;
   line-height: 1.3;
 }
-.hintLink {
-  border: 0;
-  background: none;
-  padding: 0 4px;
-  min-height: 44px;
-  color: var(--ink);
-  font-weight: 600;
-  text-decoration: underline;
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-
 /* ── The dock: the two big choices ─────────── */
 .dock {
   margin: 0 auto max(12px, env(safe-area-inset-bottom));
@@ -855,9 +840,10 @@
 }
 
 /* ── Toast ─────────────────────────────────── */
+/* Just above the two big choices, where her eyes already are, clear of the hint at the top. */
 .toast {
   position: fixed;
-  top: calc(max(12px, env(safe-area-inset-top)) + 68px);
+  bottom: calc(max(12px, env(safe-area-inset-bottom)) + 96px);
   left: 50%;
   z-index: 6;
   transform: translateX(-50%);
@@ -877,7 +863,7 @@
 @starting-style {
   .toast {
     opacity: 0;
-    transform: translateX(-50%) translateY(-8px);
+    transform: translateX(-50%) translateY(8px);
   }
 }
 .toast svg {

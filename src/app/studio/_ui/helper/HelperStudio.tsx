@@ -408,7 +408,7 @@ export default function HelperStudio({
           <div className={`${styles.hint} ${styles.glass}`}>
             <span className={styles.hintText} aria-live="polite">
               {choice === "note"
-                ? "Tap anything on the page"
+                ? "Tap anything"
                 : bridge.isEditing
                   ? "Type your new words"
                   : "Tap any words to change them"}
@@ -416,7 +416,7 @@ export default function HelperStudio({
             {choice === "note" && (
               <button
                 type="button"
-                className={styles.hintLink}
+                className={styles.quiet}
                 onClick={() => {
                   const note = base({});
                   if (!note)
@@ -425,7 +425,7 @@ export default function HelperStudio({
                   setPanel("note");
                 }}
               >
-                or the whole page
+                The whole page
               </button>
             )}
             {bridge.isEditing ? (
