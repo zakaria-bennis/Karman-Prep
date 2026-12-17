@@ -535,6 +535,18 @@ if (set === "opener") {
         return { top: Math.round(r.top), h: Math.round(r.height) };
       });
       say(`opener ${size} ${dark ? "dark" : "light"}: section top ${box.top}, height ${box.h}`);
+      const fit = await page.evaluate(() => {
+        const r = (q) => document.querySelector(q)?.getBoundingClientRect();
+        const note = document.querySelector(".askbar-note");
+        return {
+          vh: innerHeight,
+          form: Math.round(r(".askbar-box")?.bottom ?? -1),
+          note: Math.round(r(".askbar-note")?.bottom ?? -1),
+          lines: note ? Math.round(note.getBoundingClientRect().height / parseFloat(getComputedStyle(note).lineHeight)) : 0,
+          color: note ? getComputedStyle(note).color : "none",
+        };
+      });
+      say(`note ${size} ${dark ? "dark" : "light"}: screen ${fit.vh}, bar bottom ${fit.form}, line bottom ${fit.note}, ${fit.lines} line(s), color ${fit.color}`);
     });
 }
 

@@ -16,7 +16,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { set: sendhit, ref: claude/home-ask-bar, db: false }
+          - { set: opener, ref: claude/approved-1217c, db: false }
+          - { set: sendhit, ref: claude/approved-1217c, db: false }
     env:
       NEXT_PUBLIC_APP_URL: http://localhost:3000
       NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_cGxhY2Vob2xkZXIuY2xlcmsuYWNjb3VudHMuZGV2JA
