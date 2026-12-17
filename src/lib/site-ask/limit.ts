@@ -1,23 +1,58 @@
 import "server-only";
 /*
  * The spending cap on the home page's question bar: so many questions a visitor may ask a minute, an
- * hour and a day, and the whole site a day (model.ts). A visitor is a one-way hash of their address and the
- * day, so no address is stored. When the count cannot be read, the question is refused: an open bar with no
- * cap could run up the bill.
+ * hour and a day, and the whole site a day (model.ts). A visitor is a keyed one-way hash of their address
+ * (an IPv6 address by its /64 network) and the day, so no address is stored. When the count cannot be
+ * read, the question is refused: an open bar with no cap could run up the bill.
  *
  * The question is written down before it is counted, so a burst of questions sent at the same moment
  * cannot all slip under the cap: each one sees the others. A refused question is taken off again, so one
- * visitor hammering the bar fills only their own allowance, never the whole site's.
+ * visitor hammering the bar fills only their own allowance, never the whole site's. Rows older than two
+ * days are deleted by the daily job (dropOldQuestions, /api/cron/sync-sat-dates).
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
-import { SITE_PER_DAY, visitorOverLimit } from "./model";
+import { SITE_PER_DAY, networkOf, visitorOverLimit } from "./model";
 
-export async function visitorKey(address: string, now = new Date()): Promise<string> {
-  const salt = process.env.SITE_ASK_SALT || "karman-site-ask";
-  const bytes = new TextEncoder().encode(`${salt}:${now.toISOString().slice(0, 10)}:${address}`);
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+/** On a developer's own computer with no CRON_SECRET: a key made up once per run, never written down. */
+let devKey: string | null = null;
+
+/** The key the visitor hash is made with. It comes from the Worker's own CRON_SECRET with a label of its
+ *  own, so there is no new setting to add and no key in the code. Null on the live site when the secret
+ *  is missing: the bar then refuses rather than hash with a key anyone could read. */
+export function visitorSecret(env: NodeJS.ProcessEnv = process.env): string | null {
+  const cron = env.CRON_SECRET;
+  if (cron) return `karman-site-ask-visitor:${cron}`;
+  if (env.NODE_ENV === "production") return null;
+  devKey ??= Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) =>
+    b.toString(16).padStart(2, "0")
+  ).join("");
+  return devKey;
+}
+
+export async function visitorKey(
+  address: string,
+  secret: string,
+  now = new Date()
+): Promise<string> {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const day = now.toISOString().slice(0, 10);
+  const mac = await crypto.subtle.sign("HMAC", key, enc.encode(`${day}:${networkOf(address)}`));
+  return Array.from(new Uint8Array(mac), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** Deletes questions older than two days: the cap reads one day back, so nothing older is needed. */
+export async function dropOldQuestions(db: SupabaseClient, now = new Date()): Promise<void> {
+  const twoDaysAgo = new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000).toISOString();
+  const { error } = await db.from("site_ask_log").delete().lt("created_at", twoDaysAgo);
+  if (error) throw new Error(error.message);
 }
 
 export type Allowance = "ok" | "busy" | "error";

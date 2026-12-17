@@ -189,6 +189,7 @@ export default function HomePage() {
             typing: askWords.typing,
             busy: askWords.busy,
             broke: askWords.broke,
+            note: askWords.note,
           }}
         />
       </section>

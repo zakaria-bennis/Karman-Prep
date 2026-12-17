@@ -128,16 +128,11 @@
   background: linear-gradient(#1a86f7, #0a6fe6);
   color: #fff;
   cursor: pointer;
-  transition:
-    opacity 0.2s,
-    scale 0.16s ease-out;
+  transition: opacity 0.2s;
 }
 .ks .askbar-box button:disabled {
   opacity: 0.4;
   cursor: default;
-}
-.ks .askbar-box button:not(:disabled):active {
-  scale: 0.94;
 }
 .ks .askbar-box svg {
   width: 21px;
@@ -157,6 +152,14 @@
 }
 .ks.lit[data-mode="dark"] .askbar-box input::placeholder {
   color: rgba(255, 250, 243, 0.6);
+}
+/* the one line under the bar (reviewer, 2026-12-17): plain words in the page's own ink, no card */
+.ks .askbar-note {
+  margin: -4px 0 0;
+  padding: 0 24px;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.4;
 }
 @media (max-width: 860px) {
   .ks .askbar-view .chat-q,

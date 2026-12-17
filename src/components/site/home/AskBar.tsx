@@ -16,6 +16,8 @@ interface Words {
   typing: string;
   busy: string;
   broke: string;
+  /** The one line under the bar: answers are automated, leave out personal details. */
+  note: string;
 }
 
 interface Msg {
@@ -153,6 +155,7 @@ export default function AskBar({
           </svg>
         </button>
       </form>
+      <p className="askbar-note">{words.note}</p>
     </div>
   );
 }

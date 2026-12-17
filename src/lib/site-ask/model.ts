@@ -182,3 +182,136 @@ export function onlyKnownPrices(reply: string, facts: string): boolean {
   );
   return dollars(reply).every((amount) => known.has(amount));
 }
+
+/* ---------- what an answer may never promise (reviewer, 2026-12-17) ---------- */
+
+const NUMBER_WORDS: Record<string, number> = {
+  one: 1,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+  eight: 8,
+  nine: 9,
+  ten: 10,
+  eleven: 11,
+  twelve: 12,
+  fifteen: 15,
+  twenty: 20,
+  thirty: 30,
+  fifty: 50,
+  hundred: 100,
+};
+const NUM = `(\\d[\\d,]*(?:\\.\\d+)?|${Object.keys(NUMBER_WORDS).join("|")})`;
+const toNumber = (word: string) =>
+  NUMBER_WORDS[word.toLowerCase()] ?? Number(word.replace(/,/g, ""));
+
+/** The numbers the assistant was given, written as digits or as a word ("five free sessions"):
+ *  only those followed by `after` (or led by `before`) when either is set. */
+function knownNumbers(given: string, before = "", after = ""): Set<number> {
+  const re =
+    before || after
+      ? new RegExp(`(?:${before || "(?!)"})${NUM}\\b|\\b${NUM}(?:${after || "(?!)"})`, "gi")
+      : new RegExp(`\\b${NUM}\\b`, "gi");
+  return new Set([...given.matchAll(re)].map((m) => toNumber(m[1] ?? m[2])));
+}
+
+/** Points, a percentage, or free sessions, weeks or months, each with its number, and the numbers the
+ *  assistant was given for each: a points target is written "+160" or "160 points", a share "90%". */
+const COUNTED: [RegExp, (given: string) => Set<number>][] = [
+  [
+    new RegExp(`\\+?${NUM}[\\s-]*points?\\b`, "gi"),
+    (g) => knownNumbers(g, "\\+", "[\\s-]*points?"),
+  ],
+  [new RegExp(`${NUM}\\s*(?:%|percent\\b)`, "gi"), (g) => knownNumbers(g, "", "\\s*(?:%|percent)")],
+  [
+    new RegExp(
+      `\\b${NUM}\\s+(?:(?:extra|more)\\s+)?(?:free\\s+(?:sessions?|classes?)|(?:sessions?|classes?)\\s+(?:\\w+\\s+){0,2}(?:free|on us)\\b)`,
+      "gi"
+    ),
+    (g) => knownNumbers(g, "", "\\s+free\\s+sessions?"),
+  ],
+  [
+    new RegExp(
+      `\\b${NUM}\\s+(?:free\\s+(?:weeks?|months?)|(?:weeks?|months?)\\s+(?:\\w+\\s+){0,2}(?:free|on us)\\b)`,
+      "gi"
+    ),
+    (g) => knownNumbers(g, "", "\\s+(?:weeks?|months?)\\s+(?:\\w+\\s+){0,2}free"),
+  ],
+];
+
+/** Words of a deal or a promise no person made: a discount, a code, Karman agreeing to something or
+ *  making an exception. A sentence that turns one down ("we don't offer discounts") is fine. */
+const DEAL =
+  /\b(?:discount(?:s|ed)?|coupons?|promo(?:tion)?(?: codes?)?|(?:%|percent) off|off the price|price cut|special (?:offer|deal|price)|(?:we|I)(?:'ve| have)? agreed|(?:we|I) agree to|as (?:we|I) (?:promised|agreed)|(?:make|made|making) an exception|an exception for you|just for you)\b|%\s*off\b/i;
+const TURNED_DOWN =
+  /\b(?:can't|cannot|can not|won't|don't|do not|doesn't|does not|didn't|did not|haven't|have not|unable|not able|never|aren't|isn't)\b/i;
+
+/** True when a reply names points, a percentage or a number of free sessions or months the assistant
+ *  was not given, or offers a deal, an agreement or an exception: such a reply is not sent and the
+ *  visitor is pointed to a person. `given` is everything the assistant was given (the whole prompt). The
+ *  guarantee's own money back, half or full, is in the facts and passes. */
+export function promisesTooMuch(reply: string, given: string): boolean {
+  const counted = COUNTED.some(([re, knownIn]) => {
+    const known = knownIn(given);
+    return [...reply.matchAll(re)].some((m) => !known.has(toNumber(m[1])));
+  });
+  if (counted) return true;
+  return sentences(reply).some((line) => DEAL.test(line) && !TURNED_DOWN.test(line));
+}
+
+/* ---------- who is asking ---------- */
+
+/** The part of an address that names one visitor: an IPv4 address whole, an IPv6 address by its /64
+ *  network (one home or phone is handed a whole /64, so counting each address would give it endless
+ *  questions). */
+export function networkOf(address: string): string {
+  const plain = address
+    .trim()
+    .toLowerCase()
+    .replace(/^\[|\]$/g, "")
+    .split("%")[0];
+  if (!plain.includes(":")) return plain;
+  // an IPv4 address written as IPv6 ("::ffff:1.2.3.4") is that IPv4 address
+  const mapped = plain.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
+  if (mapped) return mapped[1];
+  const [head, tail = ""] = plain.split("::");
+  const front = head ? head.split(":") : [];
+  const back = plain.includes("::") ? (tail ? tail.split(":") : []) : [];
+  const groups = plain.includes("::")
+    ? [...front, ...Array(Math.max(0, 8 - front.length - back.length)).fill("0"), ...back]
+    : front;
+  return `${groups
+    .slice(0, 4)
+    .map((g) => (g || "0").replace(/^0+(?=.)/, ""))
+    .join(":")}::/64`;
+}
+
+/** The live site's address. */
+export const LIVE_SITE = "https://karmanprep.com";
+
+/** True when a request may be answered by where it came from: no Origin header (a browser sends one
+ *  with every POST from a page, so its absence is a tool, which the spending cap still counts), this
+ *  site's live address, or the very host the request was sent to (the same page, wherever it is served).
+ *  On a developer's own computer the local host is allowed too. A page on another site is refused. */
+export function originAllowed(
+  origin: string | null,
+  requestHost: string | null,
+  production: boolean
+): boolean {
+  if (!origin) return true;
+  let from: URL;
+  try {
+    from = new URL(origin);
+  } catch {
+    return false;
+  }
+  const bare = (host: string) => host.toLowerCase().replace(/^www\./, "");
+  if (from.protocol === "https:" && bare(from.hostname) === bare(new URL(LIVE_SITE).hostname))
+    return true;
+  if (requestHost && from.host.toLowerCase() === requestHost.toLowerCase()) return true;
+  if (!production && ["localhost", "127.0.0.1", "[::1]"].includes(from.hostname)) return true;
+  return false;
+}

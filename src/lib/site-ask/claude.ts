@@ -13,6 +13,7 @@ import {
   fitReply,
   onlyKnownPrices,
   plainReply,
+  promisesTooMuch,
   type AskBody,
 } from "./model";
 
@@ -55,7 +56,8 @@ export async function answerVisitor(
 ): Promise<string | null> {
   try {
     const facts = karmanFacts();
-    const reply = await ask(buildSiteAskPrompt(facts), buildMessages(body));
+    const system = buildSiteAskPrompt(facts);
+    const reply = await ask(system, buildMessages(body));
     if (!reply) return null;
     // no talk of the facts behind it, and never longer than the house rule (cut at a full sentence)
     const text = fitReply(dropMetaTalk(plainReply(reply)));
@@ -63,6 +65,11 @@ export async function answerVisitor(
     // a price the facts do not give never reaches a visitor: they are pointed to a person instead
     if (!onlyKnownPrices(text, facts)) {
       console.error("[site-ask] reply named a price the facts do not give");
+      return null;
+    }
+    // nor points, a percentage or free sessions it was not given, a discount, or a deal it agreed to
+    if (promisesTooMuch(text, system)) {
+      console.error("[site-ask] reply promised what the facts do not give");
       return null;
     }
     return text;

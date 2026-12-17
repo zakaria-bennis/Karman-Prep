@@ -1,6 +1,7 @@
 -- The home page's question bar (founder, 2026-12-16): one row per question asked, kept only to cap
 -- how many a visitor may ask an hour and the whole site a day. No question text and no IP address
--- is stored: the visitor is a one-way hash of their address and the day.
+-- is stored: the visitor is a keyed one-way hash of their address (an IPv6 address by its /64
+-- network) and the day. The daily job deletes rows older than two days (src/lib/site-ask/limit.ts).
 create table if not exists public.site_ask_log (
   id bigint generated always as identity primary key,
   visitor text not null,

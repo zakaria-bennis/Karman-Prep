@@ -245,6 +245,7 @@ export default function PreviewHomePage() {
             typing: askWords.typing,
             busy: askWords.busy,
             broke: askWords.broke,
+            note: askWords.note,
           }}
         />
       </section>
