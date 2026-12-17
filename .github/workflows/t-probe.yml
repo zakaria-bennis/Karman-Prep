@@ -39,7 +39,8 @@ jobs:
       - name: Keep the chunks and manifests
         run: |
           mkdir -p keep/ssr
-          grep -rl "preloadTabs" .next/server | head -20 | while read f; do cp "$f" keep/ssr/; done
+          grep -rl "preloadTabs" .next/server | head -20 | while read f; do cp "$f" keep/ssr/; cp "${f%.map}" keep/ssr/ 2>/dev/null || true; done
+          grep -rl "loadableGenerated" .next/server/chunks/ssr | head -20 | while read f; do cp "$f" keep/ssr/; done
           cp .next/server/app/dashboard/student/page/react-loadable-manifest.json keep/ssr/ || true
           ls -la keep/ssr
           mkdir -p keep
@@ -63,6 +64,7 @@ jobs:
           retention-days: 7
 
   main:
+    if: false
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
