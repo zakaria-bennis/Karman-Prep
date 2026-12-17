@@ -6,6 +6,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 
 const m = vi.hoisted(() => ({ role: "parent" as string, redirectedTo: null as string | null }));
+vi.mock("@/lib/live-words/load", () => ({ liveWords: async () => {} }));
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => {
     m.redirectedTo = to;

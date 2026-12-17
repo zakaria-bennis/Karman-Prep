@@ -133,4 +133,49 @@ describe("chooseEffectiveClerkId", () => {
       realClerkId: null,
     });
   });
+
+  describe("a Page Studio helper", () => {
+    const HELPER = "user_helper_789";
+    const base = { realClerkId: HELPER, realRole: "student" as const, targetUserId: "any-uuid" };
+
+    it("sees a sample account, flagged as viewing as", () => {
+      expect(
+        chooseEffectiveClerkId({
+          ...base,
+          helper: true,
+          target: { clerk_id: "dev_seed_parent_maya", role: "parent" },
+        })
+      ).toEqual({ clerkId: "dev_seed_parent_maya", isImpersonating: true, realClerkId: HELPER });
+    });
+
+    it("never sees a real account", () => {
+      expect(
+        chooseEffectiveClerkId({
+          ...base,
+          helper: true,
+          target: { clerk_id: STUDENT, role: "student" },
+        })
+      ).toEqual({ clerkId: HELPER, isImpersonating: false, realClerkId: null });
+    });
+
+    it("never sees an admin, not even a sample one", () => {
+      expect(
+        chooseEffectiveClerkId({
+          ...base,
+          helper: true,
+          target: { clerk_id: "dev_seed_admin", role: "admin" },
+        })
+      ).toEqual({ clerkId: HELPER, isImpersonating: false, realClerkId: null });
+    });
+
+    it("is nobody else once no longer a helper (removed or expired)", () => {
+      expect(
+        chooseEffectiveClerkId({
+          ...base,
+          helper: false,
+          target: { clerk_id: "dev_seed_parent_maya", role: "parent" },
+        })
+      ).toEqual({ clerkId: HELPER, isImpersonating: false, realClerkId: null });
+    });
+  });
 });

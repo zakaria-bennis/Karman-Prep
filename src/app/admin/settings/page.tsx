@@ -17,6 +17,7 @@ export const metadata: Metadata = { title: "Settings | Karman admin" };
 export const dynamic = "force-dynamic";
 
 const TOOLS: Array<[string, string, string]> = [
+  ["/studio", "Page Studio", "Every page, with notes and word changes"],
   ["/admin/moderation", "Chat moderation", "Flagged messages and paused students"],
   ["/admin/questions/preview", "Question preview", "Every question, as the quiz draws it"],
   ["/admin/questions/inspect", "Question inspector", "Audit findings, one question in depth"],

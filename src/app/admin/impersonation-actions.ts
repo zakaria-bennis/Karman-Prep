@@ -25,17 +25,17 @@
 // admin SEES.
 // ============================================================
 
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { createAdminClient } from "@/lib/supabase/server";
-import { untypedAdmin } from "@/lib/school/db";
 import {
-  fetchUserRole,
-  IMPERSONATE_COOKIE,
-  IMPERSONATE_USER_COOKIE,
-  type AppRole,
-} from "@/lib/supabase/queries/admin";
+  clearViewAs,
+  readViewAs,
+  recordViewAs as record,
+  setViewAs,
+  type ViewAsRole,
+} from "@/lib/admin/impersonation-cookies";
+import { fetchUserRole } from "@/lib/supabase/queries/admin";
 import { impersonateUserInputSchema, setImpersonationInputSchema } from "./schemas";
 
 async function guardRealAdmin(): Promise<string> {
@@ -46,38 +46,7 @@ async function guardRealAdmin(): Promise<string> {
   return userId;
 }
 
-/** Writes who viewed whom (admin_view_as_log). Viewing as someone does not start unless it is
- *  recorded; stopping always goes ahead, and a failed record of it is only logged. */
-async function record(
-  adminClerkId: string,
-  event: "start" | "stop",
-  target: { userId?: string | null; role?: string | null }
-): Promise<boolean> {
-  try {
-    const db = createAdminClient();
-    const { data: admin } = await db
-      .from("users")
-      .select("id")
-      .eq("clerk_id", adminClerkId)
-      .maybeSingle();
-    // admin_view_as_log is newer than the generated types, so it is written through the untyped client
-    const { error } = await untypedAdmin()
-      .from("admin_view_as_log")
-      .insert({
-        admin_user_id: (admin?.id as string | undefined) ?? null,
-        target_user_id: target.userId ?? null,
-        target_role: target.role ?? null,
-        event,
-      });
-    if (error) console.error("[view-as] could not record", event, error.message);
-    return !error;
-  } catch (err) {
-    console.error("[view-as] could not record", event, err);
-    return false;
-  }
-}
-
-type ImpersonateRole = Exclude<AppRole, "admin">;
+type ImpersonateRole = ViewAsRole;
 
 function landingFor(role: ImpersonateRole): string {
   if (role === "tutor") return "/tutor";
@@ -85,23 +54,13 @@ function landingFor(role: ImpersonateRole): string {
   return "/dashboard/student";
 }
 
-const COOKIE_OPTS = {
-  httpOnly: true,
-  sameSite: "lax" as const,
-  secure: process.env.NODE_ENV === "production",
-  path: "/",
-  maxAge: 60 * 60 * 2, // 2 hours — long enough to debug, short enough that you can't forget it
-};
-
 export async function actionSetImpersonation(role: ImpersonateRole) {
   setImpersonationInputSchema.parse({ role });
   const admin = await guardRealAdmin();
   if (!(await record(admin, "start", { role })))
     throw new Error("Viewing as someone could not be recorded, so it did not start.");
-  const store = await cookies();
-  store.set(IMPERSONATE_COOKIE, role, COOKIE_OPTS);
-  // Clear any granular impersonation so the two modes don't stack.
-  store.delete(IMPERSONATE_USER_COOKIE);
+  // No account id: clears any granular impersonation so the two modes don't stack.
+  await setViewAs(role, null);
   redirect(landingFor(role));
 }
 
@@ -125,20 +84,14 @@ export async function actionImpersonateUser(userId: string) {
   const role = target.role as ImpersonateRole;
   if (!(await record(admin, "start", { userId: target.id as string, role })))
     throw new Error("Viewing as someone could not be recorded, so it did not start.");
-  const store = await cookies();
-  store.set(IMPERSONATE_COOKIE, role, COOKIE_OPTS);
-  store.set(IMPERSONATE_USER_COOKIE, target.id as string, COOKIE_OPTS);
+  await setViewAs(role, target.id as string);
   redirect(landingFor(role));
 }
 
 export async function actionClearImpersonation() {
   const admin = await guardRealAdmin();
-  const store = await cookies();
-  await record(admin, "stop", {
-    userId: store.get(IMPERSONATE_USER_COOKIE)?.value ?? null,
-    role: store.get(IMPERSONATE_COOKIE)?.value ?? null,
-  });
-  store.delete(IMPERSONATE_COOKIE);
-  store.delete(IMPERSONATE_USER_COOKIE);
+  const now = await readViewAs();
+  await record(admin, "stop", { userId: now?.userId ?? null, role: now?.role ?? null });
+  await clearViewAs();
   redirect("/admin/people");
 }

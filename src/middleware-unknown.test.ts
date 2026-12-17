@@ -149,6 +149,7 @@ it("keeps every folder of pages under the backstop except the marketing ones", a
     "portal",
     "reserve",
     "school",
+    "studio",
     "tutor",
     "tutors",
   ]);

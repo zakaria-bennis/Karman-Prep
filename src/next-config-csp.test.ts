@@ -49,6 +49,8 @@ describe("the security headers", () => {
       "/reserve/:path*",
       "/join/:path*",
       "/auth/:path*",
+      // a Page Studio invite carries its secret in the address
+      "/studio/join/:path*",
     ]);
     for (const rule of quiet) {
       expect(rule.headers).toHaveLength(1);
