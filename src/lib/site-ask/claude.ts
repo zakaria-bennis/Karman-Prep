@@ -9,6 +9,8 @@ import {
   SITE_ASK_MODEL,
   buildMessages,
   buildSiteAskPrompt,
+  dropMetaTalk,
+  fitReply,
   onlyKnownPrices,
   plainReply,
   type AskBody,
@@ -25,8 +27,10 @@ const askClaude: AskSite = async (system, messages) => {
   client ??= new Anthropic({ timeout: 25_000, maxRetries: 1 });
   const response = await client.messages.create({
     model: SITE_ASK_MODEL,
-    // a reply is a few sentences; the cap keeps a runaway answer from costing more
-    max_tokens: 600,
+    // a reply is a few sentences (cut to MAX_REPLY_WORDS after); the cap keeps a runaway answer from
+    // costing more. It counts the model's thinking too: at 600 a two-plan question ran out before it
+    // answered (2026-12-17), so 1000
+    max_tokens: 1000,
     // a short answer from a fixed list of facts: low effort keeps it quick
     output_config: { effort: "low" },
     // the instructions and facts are the same for every visitor, so they are cached
@@ -53,7 +57,9 @@ export async function answerVisitor(
     const facts = karmanFacts();
     const reply = await ask(buildSiteAskPrompt(facts), buildMessages(body));
     if (!reply) return null;
-    const text = plainReply(reply);
+    // no talk of the facts behind it, and never longer than the house rule (cut at a full sentence)
+    const text = fitReply(dropMetaTalk(plainReply(reply)));
+    if (!text) return null;
     // a price the facts do not give never reaches a visitor: they are pointed to a person instead
     if (!onlyKnownPrices(text, facts)) {
       console.error("[site-ask] reply named a price the facts do not give");

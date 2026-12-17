@@ -99,9 +99,10 @@ const PRIVATE_SESSIONS = `${w(PRIVATE_BONUS[P10.id].freeSessions)} free sessions
 /** Where a family uploads a score report in the portal (src/app/dashboard/student/_portal/SettingsScores.tsx). */
 const UPLOAD_PLACE = "in the portal, under Settings, New scores";
 /* the home page's question bar opens on a parent's real situation (founder, 2026-12-17: "slightly longer",
-   "more intricate"); every number comes from offer.ts, and no date that can pass */
+   "more intricate"); a swimmer is not sold fixed class times, so the honest fit is Private 10, which she
+   books herself (coordinator, 2026-12-17). Every number comes from offer.ts, and no date that can pass. */
 const OPEN_START = 1150;
-const OPEN_GAIN = guaranteedGain(OPEN_START, "cohort");
+const OPEN_GAIN = guaranteedGain(OPEN_START, G.trackOf["private-10"]);
 
 export const SITE_COPY = `
 ## 1 Opening
@@ -169,7 +170,7 @@ send: Send
 typing: Karman is typing
 busy: That's as many questions as we can answer for now. Try again later, or email us and a person will reply:
 broke: Our assistant couldn't answer just now. Email us and a person will reply.
-opener: My daughter has an ${OPEN_START} and swims most weeknights. Which plan fits, and what if her score doesn't go up? = The ${w(MP.weeks)}-week cohort: ${w(MP.classesPerWeek)} classes a week, ${$(MP.price)}, and from ${OPEN_START} we promise +${OPEN_GAIN} points. Short of that, money back or the next cohort free, if she keeps her side.
+opener: My daughter has an ${OPEN_START} and swims most weeknights. Which plan fits, and what if her score doesn't go up? = ${P10.name} fits around swimming: ${P10.hours} one-on-one sessions that she books herself, for ${$(P10.price)}. Starting at ${OPEN_START}, we guarantee +${OPEN_GAIN} points. If she attends, takes the practice tests and practices each week but still falls short, you choose: money back or ${PRIVATE_BONUS[P10.id].freeSessions} free sessions.
 
 ## 14 Receipts
 headline: We keep the receipts.

@@ -56,6 +56,39 @@ export default function AskBar({
     box.current?.scrollIntoView({ block: "nearest", behavior: still ? "auto" : "smooth" });
   }, [msgs, waiting]);
 
+  /* the light and dark switch is pinned to the bottom corner, where it sat on the Send button on a phone
+     (coordinator, 2026-12-17): while the bar is on screen, or its field has the keyboard, the switch
+     steps aside (home.css, [data-ask-near]) */
+  useEffect(() => {
+    const ks = document.getElementById("ks");
+    const form = box.current;
+    if (!ks || !form) return;
+    let seen = false;
+    let typing = false;
+    const paint = () => ks.toggleAttribute("data-ask-near", seen || typing);
+    const watch = new IntersectionObserver(([entry]) => {
+      seen = entry.isIntersecting;
+      paint();
+    });
+    watch.observe(form);
+    const focus = () => {
+      typing = true;
+      paint();
+    };
+    const blur = () => {
+      typing = false;
+      paint();
+    };
+    form.addEventListener("focusin", focus);
+    form.addEventListener("focusout", blur);
+    return () => {
+      watch.disconnect();
+      form.removeEventListener("focusin", focus);
+      form.removeEventListener("focusout", blur);
+      ks.removeAttribute("data-ask-near");
+    };
+  }, []);
+
   const add = (from: Msg["from"], text: string) =>
     setMsgs((was) => [...was, { id: next.current++, from, text }]);
 

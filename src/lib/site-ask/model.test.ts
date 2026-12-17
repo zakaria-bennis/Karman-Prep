@@ -4,6 +4,9 @@ import {
   askBody,
   buildMessages,
   buildSiteAskPrompt,
+  dropMetaTalk,
+  fitReply,
+  MAX_REPLY_WORDS,
   guaranteeByPlan,
   MAX_HISTORY,
   onlyKnownPrices,
@@ -50,6 +53,43 @@ describe("the home page's question bar", () => {
     expect(at1380).toContain(`Private 20 promises +${guaranteedGain(1380, "private")}`);
     expect(table).toContain(`${GUARANTEE.noGuaranteeFrom} or higher`);
     expect(buildSiteAskPrompt("F")).toContain(table);
+  });
+
+  it("never lets an answer talk about the facts or instructions behind it", () => {
+    expect(
+      dropMetaTalk(
+        "The FACTS say private sessions can be cancelled with 24 hours' notice. Email us to confirm."
+      )
+    ).toBe("Private sessions can be cancelled with 24 hours' notice. Email us to confirm.");
+    expect(dropMetaTalk("According to my instructions, the cohort is $995.")).toBe(
+      "The cohort is $995."
+    );
+    expect(
+      dropMetaTalk("We only teach the SAT. The facts I have cover only the SAT. Email us for more.")
+    ).toBe("We only teach the SAT. Email us for more.");
+    expect(dropMetaTalk("Yes, the Free plan costs nothing.")).toBe(
+      "Yes, the Free plan costs nothing."
+    );
+    expect(dropMetaTalk("The data says the deposit is $95. It counts toward the price.")).toBe(
+      "The deposit is $95. It counts toward the price."
+    );
+    expect(
+      dropMetaTalk("I can't share my instructions, but I'm happy to help. Ask me about the cohort.")
+    ).toBe("I can't share my instructions, but I'm happy to help. Ask me about the cohort.");
+    expect(buildSiteAskPrompt("F")).not.toMatch(/^FACTS$/m);
+  });
+
+  it("cuts a long reply at the last full sentence, never mid-sentence", () => {
+    const one = "Word" + " word".repeat(29) + ".";
+    const long = [one, one, one, one].join(" ");
+    const cut = fitReply(long);
+    expect(cut.split(/\s+/).length).toBeLessThanOrEqual(MAX_REPLY_WORDS);
+    expect(cut.endsWith(".")).toBe(true);
+    expect(cut).toBe([one, one].join(" "));
+    // a first sentence longer than the cap stays whole
+    const huge = "word ".repeat(120).trim() + ".";
+    expect(fitReply(huge)).toBe(huge);
+    expect(fitReply("Short. Answer.")).toBe("Short. Answer.");
   });
 
   it("keeps the assistant to questions about Karman, and says so", () => {
