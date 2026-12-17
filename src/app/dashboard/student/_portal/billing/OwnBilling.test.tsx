@@ -64,6 +64,7 @@ const VIEW: BillingView = {
   trouble: false,
   dueCents: null,
   dueInvoice: null,
+  payer: true,
 };
 
 const show = () => render(<OwnBilling real dark={false} fallback={<p>Plan card</p>} />);
@@ -167,5 +168,66 @@ describe("own billing page", () => {
       screen.getByText(/Your last payment of \$39 didn't go through and is still owed/)
     ).toBeTruthy();
     expect(screen.queryByText(/you won't be charged again/)).toBeNull();
+  });
+
+  it("a plan a parent pays for: the plan and its dates, one line, and nothing of theirs", async () => {
+    m.details.mockResolvedValue({
+      ok: true,
+      view: { ...VIEW, price: null, card: null, payer: false },
+    });
+    show();
+    expect(await screen.findByText("January 4, 2027")).toBeTruthy();
+    expect(screen.getByText("Your parent pays for this plan. Ask them to change it.")).toBeTruthy();
+    for (const gone of ["Card", "Receipts", "Change plan", "Cancel plan"])
+      expect(screen.queryByText(gone)).toBeNull();
+    expect(screen.queryByText(/\$/)).toBeNull();
+    expect(pc.state).not.toHaveBeenCalled();
+  });
+
+  it("in the parent portal, names the child in every action", async () => {
+    m.cancel.mockResolvedValue({ ok: true, endsOn: VIEW.renewsOn });
+    m.keep.mockResolvedValue({ ok: true, renewsOn: VIEW.renewsOn, switchOn: null });
+    const child = "6f1c1f0e-8f9a-4c7e-9a51-0d2b2f9b8d11";
+    render(<OwnBilling child={child} real dark={false} fallback={<p>Plan card</p>} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByText("My SAT is done"));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel my plan" }));
+    await screen.findByText("Done. Your plan ends on January 4, 2027.");
+    fireEvent.click(screen.getByRole("button", { name: "Keep my plan" }));
+    await screen.findByText("Kept. Your plan renews on January 4, 2027.");
+    expect(m.details).toHaveBeenCalledWith({ child });
+    expect(pc.state).toHaveBeenCalledWith({ child });
+    expect(m.cancel).toHaveBeenCalledWith({ reason: "test_done", child });
+    expect(m.keep).toHaveBeenCalledWith({ child });
+  });
+
+  it("a parent who does not pay is told who can change it", async () => {
+    m.details.mockResolvedValue({ ok: true, view: { ...VIEW, payer: false } });
+    render(
+      <OwnBilling
+        child="6f1c1f0e-8f9a-4c7e-9a51-0d2b2f9b8d11"
+        real
+        dark={false}
+        fallback={<p>Plan card</p>}
+      />
+    );
+    expect(
+      await screen.findByText("Only the person who pays for this plan can change it.")
+    ).toBeTruthy();
+  });
+
+  it("keeping a cancelled plan says the switch to Practice is back", async () => {
+    m.details.mockResolvedValue({
+      ok: true,
+      view: { ...VIEW, planId: "pro", renewsOn: null, endsOn: VIEW.renewsOn },
+    });
+    m.keep.mockResolvedValue({ ok: true, renewsOn: VIEW.renewsOn, switchOn: VIEW.renewsOn });
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Keep my plan" }));
+    expect(
+      await screen.findByText(
+        "Kept. Your plan changes to Practice on January 4, 2027, as you set before."
+      )
+    ).toBeTruthy();
   });
 });

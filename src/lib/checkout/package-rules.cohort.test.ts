@@ -15,6 +15,7 @@ vi.mock("@/lib/supabase/server", async () =>
 vi.mock("./cohort-now", () => ({ holdsCohort: vi.fn(), holdsCohortCached: vi.fn() }));
 
 import {
+  endPlanOrAlert,
   endKeptPlans,
   endPlansForSeat,
   endReplacedPlans,
@@ -51,6 +52,15 @@ describe("a paid Cohort seat ends the renewing plan", () => {
     expect(m.piUpdate).toHaveBeenCalledWith("pi_1", {
       description:
         "9-week Cohort. Your Pro plan has ended, so you won't be billed for it again. The Cohort includes everything in it.",
+    });
+  });
+
+  it("keeps the deposit's own receipt words, then says the plan ended", async () => {
+    m.piDescription = "9-week Cohort, deposit";
+    expect(await endReplacedPlans(STUDENT, SEAT)).toEqual(["Pro"]);
+    expect(m.piUpdate).toHaveBeenCalledWith("pi_1", {
+      description:
+        "9-week Cohort, deposit. Your Pro plan has ended, so you won't be billed for it again. The Cohort includes everything in it.",
     });
   });
 
@@ -134,6 +144,21 @@ describe("said before paying", () => {
   it("the paid screen's line names what was bought", () => {
     expect(endedLine(["Practice"], null, "cohort")).toBe(
       "Your Practice plan has ended, so you won't be billed for it again. The Cohort includes everything in it."
+    );
+  });
+});
+
+describe("a plan that will not end (review of PR 406, 2026-12-17)", () => {
+  it("tells the founder once and does not throw, so the payment's other steps go on", async () => {
+    // Stripe cannot be read at all: endReplacedPlans throws
+    m.retrieve.mockRejectedValue(new Error("Synthetic Stripe outage"));
+    await expect(endPlanOrAlert(STUDENT, SEAT)).resolves.toBeUndefined();
+    expect(m.alert).toHaveBeenCalledWith(
+      "end-plan-failed:cs_seat",
+      "end-plan-failed",
+      expect.objectContaining({
+        subject: "The Cohort paid, but the student's Practice or Pro plan did not end",
+      })
     );
   });
 });

@@ -4,9 +4,10 @@
  * Changing a renewing plan on Karman's own billing page, not Stripe's (billing test, 2026-12-17).
  * The rules and words that need no server are plan-change-model.ts.
  *
- * Who may act: the signed-in student whose plan it is (ownStudent); an admin previewing can read
- * where the plan stands but change nothing. Only the student's own `subscriptions` row is used,
- * found by their Clerk id, never by an id sent from the page.
+ * Who may act: whoever pays for the plan (billing-payer.ts): the student paying for themself, or
+ * the paying parent from the parent portal, naming the child. Anyone else, and an admin
+ * previewing, changes nothing. Only the student's own `subscriptions` row is used, found by their
+ * Clerk id (a child is checked against the parent's links), never by an id sent from the page.
  *
  * Practice to Pro, today:
  *   1. The quote: Stripe's own preview of the invoice the swap makes now (proration "always
@@ -17,33 +18,48 @@
  *      once the payment is paid, so Pro never opens on an unpaid payment. Our row says Pro only
  *      after Stripe does.
  *   3. A declined payment: its invoice is voided, which drops the pending swap; nothing is charged
- *      and the plan stays Practice. A payment the bank wants approved stays open on Stripe's page
- *      (its pending swap lasts about a day); once approved Stripe applies the swap and the webhook
- *      records Pro.
+ *      and the plan stays Practice. A payment being processed is waiting, never voided. A payment
+ *      the bank wants approved stays open on Stripe's page (its pending swap lasts about a day);
+ *      once approved Stripe applies the swap and the webhook records Pro. Never approved, its
+ *      invoice is voided once the swap is gone (upgrade-payment.ts).
+ *   Only a plan paid by card (or Link) is upgraded here: a bank payment takes days, so the page
+ *   asks for a card first.
  *   Twice: Stripe's idempotency key is the plan and its latest invoice, so a double press or a
  *   second tab with the same quote gets the first answer, and a second tab with another quote is
  *   refused by Stripe and then told where the plan stands. A plan set to end, or owing a payment,
  *   is not changed: the page says to keep it, or pay, first.
  *
  * Pro to Practice, from the next payment: a subscription schedule keeps Pro to the end of the
- * paid time, then bills Practice. Nothing is charged or refunded now. Undo lets the schedule go,
- * and Pro renews as before.
+ * paid time, then bills Practice, keeping any discount. Nothing is charged or refunded now. Undo
+ * lets the schedule go, and Pro renews as before.
  */
 import type Stripe from "stripe";
-import { getCheckoutPrice, stripe } from "@/lib/integrations/stripe/client";
-import { findStripePrice, type BillingTerm } from "@/lib/integrations/stripe/prices";
-import { ownStudent, portalDb, viewedStudent, type Failure } from "./own-student";
-import { emptySchema } from "./settings-schemas";
-import { LIVE, dropSchedule, isDev, iso, planRow, type Row } from "./billing-stripe";
+import { stripe } from "@/lib/integrations/stripe/client";
+import type { BillingTerm } from "@/lib/integrations/stripe/prices";
+import { portalDb, type Failure } from "./own-student";
+import { billingFor, notPayer, pays } from "./billing-payer";
+import {
+  LIVE,
+  dropSchedule,
+  isDev,
+  iso,
+  planRow,
+  priceOf,
+  scheduleSwitchDown,
+  type Row,
+} from "./billing-stripe";
+import { paymentOf, voidAbandonedUpgrade, type UpgradePayment } from "./upgrade-payment";
 import {
   blockedBy,
   quoteFresh,
+  UPGRADE_BLOCK_WORDS,
+  upgradeBlock,
   upgradeInputSchema,
   type ChangeState,
   type UpgradeAnswer,
   type UpgradeQuote,
 } from "./plan-change-model";
-import type { RenewingPlanId } from "./billing-model";
+import { childSchema, type RenewingPlanId } from "./billing-model";
 
 const NO_PLAN = "There's no plan to change on this account.";
 const FAILED = "That didn't go through, and your plan hasn't changed. Try again.";
@@ -63,7 +79,7 @@ async function current(clerkId: string): Promise<Plan | null> {
   const row = await planRow(clerkId);
   if (!row || isDev(row.stripe_subscription_id) || isDev(row.stripe_customer_id)) return null;
   const sub = await stripe.subscriptions.retrieve(row.stripe_subscription_id, {
-    expand: ["latest_invoice", "schedule"],
+    expand: ["latest_invoice", "schedule", "default_payment_method"],
   });
   const item = sub.items?.data?.[0];
   if (!item || !LIVE.has(sub.status)) return null;
@@ -75,11 +91,37 @@ async function current(clerkId: string): Promise<Plan | null> {
   return { row, sub, item, planId, term };
 }
 
-/** Stripe's price for a plan and term, checked against offer.ts. */
-async function priceOf(planId: RenewingPlanId, term: BillingTerm): Promise<Stripe.Price> {
-  const spec = findStripePrice(planId, term);
-  if (!spec) throw new Error(`no ${planId} price for ${term}`);
-  return getCheckoutPrice(spec);
+/** The plan, once the server has checked the signed-in account pays for it. `change`: refused
+ *  while an admin previews. Null with no plan Stripe knows. */
+async function planFor(
+  child: string | undefined,
+  change: boolean
+): Promise<{ ok: true; plan: Plan | null } | Failure> {
+  const who = await billingFor(child, change);
+  if (!who.ok) return who;
+  const plan = await current(who.student.clerkId);
+  if (plan && !(await pays(plan.row, who.viewer))) return notPayer(who.viewer);
+  return { ok: true, plan };
+}
+
+/** How the plan pays (Stripe's type name: "card", "link", "us_bank_account"...): its own way to
+ *  pay, else the customer's default. Null with none. */
+async function payType(plan: Plan): Promise<string | null> {
+  const legacy = (id: string | { id: string } | null | undefined) => {
+    const ref = typeof id === "string" ? id : id?.id;
+    return ref ? (ref.startsWith("card_") ? "card" : "bank_account") : null;
+  };
+  const own = plan.sub.default_payment_method;
+  if (own)
+    return typeof own === "string" ? (await stripe.paymentMethods.retrieve(own)).type : own.type;
+  if (plan.sub.default_source) return legacy(plan.sub.default_source);
+  const customer = await stripe.customers.retrieve(plan.row.stripe_customer_id, {
+    expand: ["invoice_settings.default_payment_method"],
+  });
+  if (customer.deleted) return null;
+  const pm = customer.invoice_settings?.default_payment_method;
+  if (pm) return typeof pm === "string" ? (await stripe.paymentMethods.retrieve(pm)).type : pm.type;
+  return legacy(customer.default_source);
 }
 
 const invoiceOf = (sub: Stripe.Subscription) =>
@@ -118,24 +160,23 @@ async function switchOn(plan: Plan): Promise<string | null> {
   return next ? iso(next.start_date) : null;
 }
 
-/** The pending upgrade's payment, when there is one: the bank wants it approved ("confirm"), or
- *  it failed ("declined"). Read from Stripe's payment, never guessed. */
+/** The pending upgrade's payment, when there is one: the bank wants it approved ("confirm"), it
+ *  is being processed ("waiting"), or it failed ("declined"). Read from Stripe, never guessed. */
 async function pendingPayment(
   sub: Stripe.Subscription
-): Promise<{ state: "confirm" | "declined"; invoice: Stripe.Invoice } | null> {
+): Promise<{ state: UpgradePayment; invoice: Stripe.Invoice } | null> {
   const invoice = invoiceOf(sub);
   if (!sub.pending_update || !invoice?.id || invoice.status !== "open") return null;
-  const payments = await stripe.invoicePayments.list({
-    invoice: invoice.id,
-    expand: ["data.payment.payment_intent"],
+  return { state: await paymentOf(invoice.id), invoice };
+}
+
+/** A declined upgrade: voiding its unpaid invoice drops the pending swap. Nothing is charged, and
+ *  the plan stays Practice. */
+async function voidDeclined(invoice: Stripe.Invoice) {
+  if (!invoice.id) return;
+  await stripe.invoices.voidInvoice(invoice.id).catch((e) => {
+    console.error("[plan-change] declined upgrade not voided:", e?.message ?? e);
   });
-  const intent = payments.data
-    .map((p) => p.payment?.payment_intent)
-    .find((pi): pi is Stripe.PaymentIntent => !!pi && typeof pi !== "string");
-  return {
-    state: intent?.status === "requires_action" ? "confirm" : "declined",
-    invoice,
-  };
 }
 
 /** Pro is on in Stripe: our row and the plan's own notes say so too, without waiting for the
@@ -164,16 +205,22 @@ const onPro = (sub: Stripe.Subscription, pro: Stripe.Price) =>
 // ---------------------------------------------------------------- read
 
 /** Where the plan stands for changing it: what may change, a switch set for later, an upgrade
- *  waiting for the bank. Null with no renewing plan Stripe knows. */
+ *  waiting for the bank. Null with no renewing plan Stripe knows, or one someone else pays for. */
 export async function actionChangeState(
   input: unknown
 ): Promise<{ ok: true; state: ChangeState | null } | Failure> {
-  if (!emptySchema.safeParse(input).success) return { ok: false, error: "Try that again." };
-  const who = await viewedStudent();
-  if (!who.ok) return who;
+  const parsed = childSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Try that again." };
   try {
+    const who = await billingFor(parsed.data.child, false);
+    if (!who.ok) return who;
     const plan = await current(who.student.clerkId);
-    if (!plan) return { ok: true, state: null };
+    if (!plan || !(await pays(plan.row, who.viewer))) return { ok: true, state: null };
+    // an upgrade the bank never approved: its swap is gone, so its invoice goes too
+    if (!plan.sub.pending_update)
+      await voidAbandonedUpgrade(plan.sub).catch((e) =>
+        console.error("[plan-change] abandoned upgrade not voided:", e?.message ?? e)
+      );
     const pending = await pendingPayment(plan.sub);
     return {
       ok: true,
@@ -184,6 +231,8 @@ export async function actionChangeState(
         switchOn: await switchOn(plan),
         approveUrl:
           pending?.state === "confirm" ? (pending.invoice.hosted_invoice_url ?? null) : null,
+        waiting: pending?.state === "waiting",
+        upgradeBlocked: plan.planId === "practice" ? upgradeBlock(await payType(plan)) : null,
       },
     };
   } catch (e) {
@@ -194,27 +243,31 @@ export async function actionChangeState(
 
 // ---------------------------------------------------------------- Practice to Pro
 
+/** Why this Practice plan cannot move to Pro now, in words, or null. */
+async function upgradeRefusal(plan: Plan): Promise<string | null> {
+  const blocked = blockedBy(plan.sub);
+  if (blocked === "ending") return "Your plan is set to end. Keep it first, then upgrade.";
+  if (blocked === "owing")
+    return "Your last payment didn't go through. Pay it first, then upgrade.";
+  if (plan.sub.pending_update) return "An upgrade is already waiting for your bank.";
+  const pay = upgradeBlock(await payType(plan));
+  return pay ? UPGRADE_BLOCK_WORDS[pay] : null;
+}
+
 /** What Stripe would charge today to move this Practice plan to Pro, and Pro's price after. */
 export async function actionUpgradeQuote(
   input: unknown
 ): Promise<{ ok: true; quote: UpgradeQuote } | Failure> {
-  if (!emptySchema.safeParse(input).success) return { ok: false, error: "Try that again." };
-  const who = await ownStudent();
-  if (!who.ok) return who;
+  const parsed = childSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Try that again." };
   try {
-    const plan = await current(who.student.clerkId);
+    const found = await planFor(parsed.data.child, true);
+    if (!found.ok) return found;
+    const plan = found.plan;
     if (!plan) return { ok: false, error: NO_PLAN };
     if (plan.planId === "pro") return { ok: false, error: "You're already on Pro." };
-    const blocked = blockedBy(plan.sub);
-    if (blocked === "ending")
-      return { ok: false, error: "Your plan is set to end. Keep it first, then upgrade." };
-    if (blocked === "owing")
-      return {
-        ok: false,
-        error: "Your last payment didn't go through. Pay it first, then upgrade.",
-      };
-    if (plan.sub.pending_update)
-      return { ok: false, error: "An upgrade is already waiting for your bank's approval." };
+    const refused = await upgradeRefusal(plan);
+    if (refused) return { ok: false, error: refused };
     const pro = await priceOf("pro", plan.term);
     return { ok: true, quote: await quote(plan, pro, now()) };
   } catch (e) {
@@ -228,14 +281,14 @@ export async function actionUpgradeQuote(
 export async function actionUpgrade(input: unknown): Promise<UpgradeAnswer | Failure> {
   const parsed = upgradeInputSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Try that again." };
-  const who = await ownStudent();
-  if (!who.ok) return who;
   const answer = (
     result: UpgradeAnswer["result"],
     more: Partial<Omit<UpgradeAnswer, "ok" | "result">> = {}
   ): UpgradeAnswer => ({ ok: true, result, approveUrl: null, quote: null, ...more });
   try {
-    const plan = await current(who.student.clerkId);
+    const found = await planFor(parsed.data.child, true);
+    if (!found.ok) return found;
+    const plan = found.plan;
     if (!plan) return { ok: false, error: NO_PLAN };
     const pro = await priceOf("pro", plan.term);
     // already done (a second tab, a press after the first answer): Stripe's word
@@ -243,8 +296,10 @@ export async function actionUpgrade(input: unknown): Promise<UpgradeAnswer | Fai
     const waiting = await pendingPayment(plan.sub);
     if (waiting?.state === "confirm")
       return answer("confirm", { approveUrl: waiting.invoice.hosted_invoice_url ?? null });
+    if (waiting?.state === "waiting") return answer("waiting");
     if (plan.planId !== "practice") return { ok: false, error: NO_PLAN };
-    if (blockedBy(plan.sub)) return { ok: false, error: FAILED };
+    const refused = await upgradeRefusal(plan);
+    if (refused) return { ok: false, error: refused };
     const { at, todayCents } = parsed.data;
     // the price shown, at the moment shown, only while it is fresh; otherwise the new one is shown
     const fresh = quoteFresh(at, now()) ? await quote(plan, pro, at) : null;
@@ -279,11 +334,9 @@ export async function actionUpgrade(input: unknown): Promise<UpgradeAnswer | Fai
     const pending = await pendingPayment(after);
     if (pending?.state === "confirm")
       return answer("confirm", { approveUrl: pending.invoice.hosted_invoice_url ?? null });
-    if (pending?.state === "declined" && pending.invoice.id) {
-      // voiding the unpaid invoice drops the pending swap: nothing charged, still Practice
-      await stripe.invoices.voidInvoice(pending.invoice.id).catch((e) => {
-        console.error("[plan-change] declined upgrade not voided:", e?.message ?? e);
-      });
+    if (pending?.state === "waiting") return answer("waiting");
+    if (pending?.state === "declined") {
+      await voidDeclined(pending.invoice);
       return answer("declined");
     }
     return answer("unknown");
@@ -294,13 +347,15 @@ export async function actionUpgrade(input: unknown): Promise<UpgradeAnswer | Fai
 }
 
 /** After the bank's approval on Stripe's page: whether Pro is on now. "paid" once Stripe says so
- *  (and our row is brought up to date), "confirm" while the payment still waits. */
+ *  (and our row is brought up to date), "confirm" or "waiting" while the payment still waits, and
+ *  "declined" (its invoice voided) once the bank said no. */
 export async function actionUpgradeCheck(input: unknown): Promise<UpgradeAnswer | Failure> {
-  if (!emptySchema.safeParse(input).success) return { ok: false, error: "Try that again." };
-  const who = await ownStudent();
-  if (!who.ok) return who;
+  const parsed = childSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Try that again." };
   try {
-    const plan = await current(who.student.clerkId);
+    const found = await planFor(parsed.data.child, true);
+    if (!found.ok) return found;
+    const plan = found.plan;
     if (!plan) return { ok: false, error: NO_PLAN };
     const pro = await priceOf("pro", plan.term);
     const base = { ok: true as const, approveUrl: null, quote: null };
@@ -317,7 +372,14 @@ export async function actionUpgradeCheck(input: unknown): Promise<UpgradeAnswer 
         result: "confirm",
         approveUrl: pending.invoice.hosted_invoice_url ?? null,
       };
-    return { ...base, result: pending ? "declined" : "unknown" };
+    if (pending?.state === "waiting") return { ...base, result: "waiting" };
+    if (pending?.state === "declined") {
+      await voidDeclined(pending.invoice);
+      return { ...base, result: "declined" };
+    }
+    // the swap is gone (it expired unapproved): its invoice goes too
+    await voidAbandonedUpgrade(plan.sub);
+    return { ...base, result: "unknown" };
   } catch (e) {
     console.error("[plan-change] check failed:", e instanceof Error ? e.message : e);
     return { ok: false, error: "We couldn't check just now. Try again in a minute." };
@@ -330,11 +392,12 @@ export async function actionUpgradeCheck(input: unknown): Promise<UpgradeAnswer 
 export async function actionSwitchDown(
   input: unknown
 ): Promise<{ ok: true; on: string } | Failure> {
-  if (!emptySchema.safeParse(input).success) return { ok: false, error: "Try that again." };
-  const who = await ownStudent();
-  if (!who.ok) return who;
+  const parsed = childSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Try that again." };
   try {
-    const plan = await current(who.student.clerkId);
+    const found = await planFor(parsed.data.child, true);
+    if (!found.ok) return found;
+    const plan = found.plan;
     if (!plan || plan.planId !== "pro") return { ok: false, error: NO_PLAN };
     const set = await switchOn(plan);
     if (set) return { ok: true, on: set };
@@ -347,32 +410,7 @@ export async function actionSwitchDown(
         error: "Your last payment didn't go through. Pay it first, then switch.",
       };
     if (plan.sub.schedule) return { ok: false, error: FAILED };
-    const [pro, practice] = await Promise.all([
-      priceOf("pro", plan.term),
-      priceOf("practice", plan.term),
-    ]);
-    // twice at once: Stripe refuses a second schedule on the same plan
-    const schedule = await stripe.subscriptionSchedules.create({ from_subscription: plan.sub.id });
-    const first = schedule.phases[0];
-    if (!first) throw new Error("the schedule has no current phase");
-    const updated = await stripe.subscriptionSchedules.update(schedule.id, {
-      end_behavior: "release",
-      phases: [
-        {
-          items: [{ price: pro.id, quantity: 1 }],
-          start_date: first.start_date,
-          end_date: first.end_date,
-          proration_behavior: "none",
-        },
-        {
-          items: [{ price: practice.id, quantity: 1 }],
-          duration: { interval: "month", interval_count: plan.term === "quarter" ? 3 : 1 },
-          proration_behavior: "none",
-          metadata: { userId: plan.row.user_id, planId: "practice", term: plan.term },
-        },
-      ],
-    });
-    return { ok: true, on: iso(updated.phases[1]?.start_date ?? first.end_date) ?? "" };
+    return { ok: true, on: await scheduleSwitchDown(plan.sub, plan.term, plan.row.user_id) };
   } catch (e) {
     console.error("[plan-change] switch failed:", e instanceof Error ? e.message : e);
     return { ok: false, error: FAILED };
@@ -381,11 +419,12 @@ export async function actionSwitchDown(
 
 /** Undoes a switch to Practice: the plan stays Pro and renews as before. */
 export async function actionKeepPro(input: unknown): Promise<{ ok: true } | Failure> {
-  if (!emptySchema.safeParse(input).success) return { ok: false, error: "Try that again." };
-  const who = await ownStudent();
-  if (!who.ok) return who;
+  const parsed = childSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Try that again." };
   try {
-    const plan = await current(who.student.clerkId);
+    const found = await planFor(parsed.data.child, true);
+    if (!found.ok) return found;
+    const plan = found.plan;
     if (!plan || plan.planId !== "pro") return { ok: false, error: NO_PLAN };
     await dropSchedule(plan.sub);
     return { ok: true };

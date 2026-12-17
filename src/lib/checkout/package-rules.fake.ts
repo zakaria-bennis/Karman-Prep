@@ -41,6 +41,8 @@ export const m = {
   retrieve: vi.fn(),
   cancel: vi.fn(),
   piUpdate: vi.fn(async () => ({})),
+  /** What the payment's receipt says before a plan is ended ("Karman Cohort, deposit"). */
+  piDescription: null as string | null,
   alert: vi.fn(async () => {}),
 };
 
@@ -110,7 +112,10 @@ export const stripeModule = () => ({
     subscriptions: { retrieve: m.retrieve, cancel: m.cancel, list: m.list },
     checkout: { sessions: { retrieve: m.sessionRetrieve } },
     paymentIntents: {
-      retrieve: async () => ({ latest_charge: { id: "ch_1", ...m.charge } }),
+      retrieve: async () => ({
+        description: m.piDescription,
+        latest_charge: { id: "ch_1", ...m.charge },
+      }),
       update: m.piUpdate,
     },
   },
@@ -137,6 +142,7 @@ export const pro = (id = "sub_pro", status = "active") => ({
 /** Every row and stand-in back to the start: one student with a Pro plan and a paid package. */
 export function resetFake() {
   vi.clearAllMocks();
+  m.piDescription = null;
   m.subs = [pro()];
   m.grants = [
     {

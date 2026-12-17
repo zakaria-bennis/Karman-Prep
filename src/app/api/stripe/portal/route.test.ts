@@ -12,6 +12,8 @@ const m = vi.hoisted(() => ({
   update: vi.fn(),
   stripeUpdate: vi.fn(),
   portalSession: vi.fn(),
+  /** The signed-in account pays for the plan (else a parent does). */
+  payer: true,
 }));
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: "synthetic" }) }));
 vi.mock("@/lib/integrations/stripe/client", () => ({
@@ -22,6 +24,7 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
 }));
 vi.mock("@/lib/billing-portal/stripe", () => ({
   noCancelConfiguration: async () => "bpc_fixture",
+  isPayer: async () => m.payer,
 }));
 // A small `subscriptions` table: eq() filters, order() sorts and limit() cuts, so the tests prove
 // the query the route sends as well as the row it picks.
@@ -30,6 +33,7 @@ vi.mock("@/lib/supabase/server", () => ({
     from: () => ({
       select: () => ({
         eq: (column: keyof Row, value: string) => ({
+          maybeSingle: async () => ({ data: { email: "student@example.invalid" }, error: null }),
           order: (by: keyof Row, { ascending }: { ascending: boolean }) => ({
             limit: async (n: number) => {
               const data = m.rows
@@ -59,6 +63,7 @@ beforeEach(() => {
   vi.stubEnv("NODE_ENV", "production");
   day = 0;
   m.lookupError = null;
+  m.payer = true;
   m.rows = [row("sub_fixture", "active")];
   m.portalSession.mockResolvedValue({ url: "https://billing.example.invalid/session" });
   vi.stubGlobal("fetch", () => {
@@ -125,4 +130,14 @@ it("no row at all is still a 404", async () => {
 it("a read error is a 500", async () => {
   m.lookupError = new Error("Synthetic database rejection");
   expect((await POST()).status).toBe(500);
+});
+// review of PR 406 (2026-12-17): a plan a parent pays for opens nothing of theirs for the student
+it("a student whose parent pays gets no Stripe page: the card and receipts are the parent's", async () => {
+  m.payer = false;
+  const res = await POST();
+  expect(res.status).toBe(403);
+  expect(await res.json()).toEqual({
+    error: "Your parent pays for this plan. Ask them to change it.",
+  });
+  expect(m.portalSession).not.toHaveBeenCalled();
 });

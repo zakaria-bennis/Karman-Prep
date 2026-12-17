@@ -17,11 +17,16 @@ const TAKEN = "23505";
 
 /** True the first time a key is claimed, false every time after (or when it cannot be recorded, so a
  *  database fault never turns into a flood of alerts). */
-export async function claimOnce(key: string, kind: string, text?: AlertText): Promise<boolean> {
+export async function claimOnce(
+  key: string,
+  kind: string,
+  text?: AlertText,
+  source: string = SOURCE
+): Promise<boolean> {
   const { error } = await createAdminClient()
     .from("webhook_events")
     .insert({
-      source: SOURCE,
+      source,
       external_event_id: key,
       event_type: kind,
       // the alert's words are kept with it, so the admin portal's Today can list what came in
@@ -38,6 +43,27 @@ export async function claimOnce(key: string, kind: string, text?: AlertText): Pr
 export async function alertOnce(key: string, kind: string, text: AlertText): Promise<void> {
   try {
     if (!(await claimOnce(key, kind, text))) return;
+    await tellFounder(text.subject, text.lines);
+  } catch (e) {
+    console.error("[billing] alert failed", e);
+  }
+}
+
+/** Where the email of a grouped alert is claimed: kept apart, so it never lists on Today. */
+const GROUP_SOURCE = "alert-group";
+
+/** One alert per item, recorded under `source`, but one email per `group` (a window of time): a
+ *  burst of the same kind is one email, whose words say where the rest are. Never throws. */
+export async function alertGrouped(
+  key: string,
+  group: string,
+  kind: string,
+  text: AlertText,
+  source: string = SOURCE
+): Promise<void> {
+  try {
+    if (!(await claimOnce(key, kind, text, source))) return;
+    if (!(await claimOnce(group, `${kind}-email`, undefined, GROUP_SOURCE))) return;
     await tellFounder(text.subject, text.lines);
   } catch (e) {
     console.error("[billing] alert failed", e);

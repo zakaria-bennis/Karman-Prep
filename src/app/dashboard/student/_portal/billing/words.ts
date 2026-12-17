@@ -73,6 +73,9 @@ export const WORDS = {
   endsLine: (day: string) => `Changed your mind? Keep it and it renews on ${day}.`,
   doneCancel: (day: string) => `Done. Your plan ends on ${day}.`,
   doneKeep: (day: string) => `Kept. Your plan renews on ${day}.`,
+  /** Kept, and the switch to Practice set before the cancel comes back. */
+  doneKeepSwitch: (day: string) =>
+    `Kept. Your plan changes to Practice on ${day}, as you set before.`,
 
   saveCard: "Save card",
   saveAndPay: (amount: string) => `Save and pay ${amount} now`,
@@ -110,6 +113,9 @@ export const WORDS = {
   upgradeWaiting:
     "Your bank wants you to approve the upgrade's payment. Pro opens once it's approved.",
   approved: "I've approved it",
+  upgradeProcessing: "Your upgrade's payment is being processed. Pro opens once it clears.",
+  upgradeDeclinedLater:
+    "Your bank declined the payment. Nothing was charged, and you're still on Practice.",
   notYet: "It isn't approved yet. Approve it on the payment page, then check again.",
   upgradeUnknown: "We couldn't confirm the upgrade yet. Check again in a minute.",
   checkAgain: "Check again",

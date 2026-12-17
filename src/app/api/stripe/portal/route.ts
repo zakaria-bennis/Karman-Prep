@@ -2,13 +2,15 @@
 // POST /api/stripe/portal
 // Opens the Stripe Customer Portal for card and invoices only (the /billing page's button). Ending
 // or changing a plan happens on Karman's own billing page (billing-actions.ts,
-// plan-change-actions.ts), so this portal offers no "Cancel plan" and no plan switch.
+// plan-change-actions.ts), so this portal offers no "Cancel plan" and no plan switch. Only for the
+// account that pays: a plan a parent pays for opens nothing here for the student (billing-payer.ts).
 // ============================================================
 
 import { NextResponse } from "next/server";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { stripe } from "@/lib/integrations/stripe/client";
-import { noCancelConfiguration } from "@/lib/billing-portal/stripe";
+import { isPayer, noCancelConfiguration } from "@/lib/billing-portal/stripe";
+import { PARENT_PAYS } from "@/lib/portal/billing-model";
 import { createAdminClient } from "@/lib/supabase/server";
 import { pickSubscription } from "@/lib/billing/subscription-pick";
 
@@ -38,6 +40,14 @@ export async function POST() {
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 
     try {
+      const { data: me, error: meError } = await supabase
+        .from("users")
+        .select("email")
+        .eq("clerk_id", userId)
+        .maybeSingle();
+      if (meError) throw meError;
+      if (!(await isPayer(sub.stripe_customer_id, { clerkId: userId, email: me?.email ?? null })))
+        return NextResponse.json({ error: PARENT_PAYS }, { status: 403 });
       const session = await stripe.billingPortal.sessions.create({
         customer: sub.stripe_customer_id,
         return_url: `${appUrl}/billing`,

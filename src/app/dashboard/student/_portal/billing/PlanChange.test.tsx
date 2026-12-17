@@ -32,6 +32,8 @@ const PRACTICE: ChangeState = {
   blocked: null,
   switchOn: null,
   approveUrl: null,
+  waiting: false,
+  upgradeBlocked: null,
 };
 const QUOTE: UpgradeQuote = {
   todayCents: 1548,
@@ -147,6 +149,32 @@ describe("Practice to Pro", () => {
     expect(
       await screen.findByText("Your plan is set to end. Keep it first, then upgrade.")
     ).toBeTruthy();
+  });
+
+  it("a payment still being processed is waiting: no void, no second upgrade", async () => {
+    pc.upgrade.mockResolvedValue({ ok: true, result: "waiting", approveUrl: null, quote: null });
+    fireEvent.click(await openStep());
+    expect(
+      (
+        await screen.findAllByText(
+          "Your upgrade's payment is being processed. Pro opens once it clears."
+        )
+      ).length
+    ).toBeGreaterThan(0);
+    expect(screen.queryByRole("button", { name: "Upgrade" })).toBeNull();
+    expect(onChanged).not.toHaveBeenCalled();
+  });
+
+  it("a plan paid from a bank account is asked for a card first, in one sentence", async () => {
+    pc.state.mockResolvedValue({ ok: true, state: { ...PRACTICE, upgradeBlocked: "bank" } });
+    show("practice", "pro");
+    fireEvent.click(await screen.findByRole("button", { name: "Upgrade" }));
+    expect(
+      screen.getByText(
+        "Your plan is paid from a bank account, which takes days to clear. Change it to a card under Card, then upgrade."
+      )
+    ).toBeTruthy();
+    expect(pc.quote).not.toHaveBeenCalled();
   });
 
   it("Pro picked on the pricing page opens the step by itself", async () => {

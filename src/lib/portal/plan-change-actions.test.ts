@@ -12,14 +12,15 @@ const PERIOD_END = 1_799_020_800; // 2027-01-04T00:00:00Z
 
 type Writes = { table: string; values: Record<string, unknown> }[];
 const writes: Writes = [];
-const who = { ok: true };
+/** ok false: an admin previewing (changes refused). payer false: someone else pays (a parent). */
+const who = { ok: true, payer: true };
 
 /** The row our table holds. */
 let row: Record<string, unknown>;
 /** Stripe's subscription as it stands, changed by the stand-ins below. */
 let sub: Record<string, unknown>;
 /** What Stripe's payment does with the next upgrade. */
-let bank: "pays" | "declines" | "approve" = "pays";
+let bank: "pays" | "declines" | "approve" | "processing" = "pays";
 
 const PRICES: Record<string, { id: string; unit_amount: number }> = {
   practice_monthly: { id: "price_practice", unit_amount: 3900 },
@@ -37,7 +38,9 @@ const item = (price: string) => ({
 
 const stripe = {
   subscriptions: { retrieve: vi.fn(), update: vi.fn() },
-  invoices: { createPreview: vi.fn(), voidInvoice: vi.fn() },
+  invoices: { createPreview: vi.fn(), voidInvoice: vi.fn(), retrieve: vi.fn() },
+  paymentMethods: { retrieve: vi.fn() },
+  customers: { retrieve: vi.fn() },
   invoicePayments: { list: vi.fn() },
   subscriptionSchedules: { create: vi.fn(), update: vi.fn(), release: vi.fn() },
 };
@@ -47,12 +50,19 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
   stripe,
   getCheckoutPrice: async (spec: { lookupKey: string }) => PRICES[spec.lookupKey],
 }));
+vi.mock("./billing-payer", () => ({
+  billingFor: async (_child: string | undefined, change: boolean) =>
+    change && !who.ok
+      ? { ok: false, error: "You're previewing this student, so changes are off." }
+      : {
+          ok: true,
+          student: { id: "u1", clerkId: CLERK, role: "student" },
+          viewer: { clerkId: CLERK, email: null, parent: false },
+        },
+  pays: async () => who.payer,
+  notPayer: () => ({ ok: false, error: "Your parent pays for this plan. Ask them to change it." }),
+}));
 vi.mock("./own-student", () => ({
-  ownStudent: async () =>
-    who.ok
-      ? { ok: true, student: { id: "u1", clerkId: CLERK, role: "student" } }
-      : { ok: false, error: "You're previewing this student, so changes are off." },
-  viewedStudent: async () => ({ ok: true, student: { id: "u1", clerkId: CLERK } }),
   portalDb: () => ({
     from: (table: string) => {
       const q: Record<string, unknown> = {};
@@ -89,6 +99,7 @@ beforeEach(() => {
   vi.setSystemTime(NOW * 1000);
   writes.length = 0;
   who.ok = true;
+  who.payer = true;
   bank = "pays";
   row = {
     user_id: CLERK,
@@ -109,6 +120,8 @@ beforeEach(() => {
     cancel_at: null,
     pending_update: null,
     schedule: null,
+    default_payment_method: { id: "pm_card", type: "card" },
+    discounts: [],
     latest_invoice: { id: "in_renewal", status: "paid" },
     items: { data: [item("price_practice")] },
   };
@@ -140,7 +153,12 @@ beforeEach(() => {
       {
         payment: {
           payment_intent: {
-            status: bank === "approve" ? "requires_action" : "requires_payment_method",
+            status:
+              bank === "approve"
+                ? "requires_action"
+                : bank === "processing"
+                  ? "processing"
+                  : "requires_payment_method",
           },
         },
       },
@@ -363,11 +381,13 @@ describe("Pro to Practice", () => {
           start_date: NOW - 86400,
           end_date: PERIOD_END,
           proration_behavior: "none",
+          discounts: [],
         },
         {
           items: [{ price: "price_practice", quantity: 1 }],
           duration: { interval: "month", interval_count: 1 },
           proration_behavior: "none",
+          discounts: [],
           metadata: { userId: CLERK, planId: "practice", term: "month" },
         },
       ],
@@ -424,5 +444,119 @@ describe("reading where the plan stands", () => {
     row = { ...row, stripe_subscription_id: "sub_dev_1" };
     expect(await actionChangeState({})).toEqual({ ok: true, state: null });
     expect(stripe.subscriptions.retrieve).not.toHaveBeenCalled();
+  });
+});
+
+describe("review of PR 406: who pays, payment states, bank accounts, discounts", () => {
+  it("someone else pays (a parent): every change is refused and nothing reaches Stripe", async () => {
+    who.payer = false;
+    const refused = { ok: false, error: "Your parent pays for this plan. Ask them to change it." };
+    expect(await actionUpgradeQuote({})).toEqual(refused);
+    expect(await actionUpgrade({ at: NOW, todayCents: prorated(NOW) })).toEqual(refused);
+    expect(await actionUpgradeCheck({})).toEqual(refused);
+    expect(await actionSwitchDown({})).toEqual(refused);
+    expect(await actionKeepPro({})).toEqual(refused);
+    // the read shows no options at all
+    expect(await actionChangeState({})).toEqual({ ok: true, state: null });
+    expect(stripe.subscriptions.update).not.toHaveBeenCalled();
+    expect(stripe.subscriptionSchedules.create).not.toHaveBeenCalled();
+    expect(stripe.subscriptionSchedules.release).not.toHaveBeenCalled();
+    expect(stripe.invoices.createPreview).not.toHaveBeenCalled();
+  });
+
+  it("names a child only as a uuid, and an unknown field is refused", async () => {
+    expect(await actionUpgradeQuote({ child: "not-a-uuid" })).toMatchObject({ ok: false });
+    expect(await actionKeepPro({ child: "6f1c1f0e-8f9a-4c7e-9a51-0d2b2f9b8d11" })).toMatchObject({
+      ok: false, // a Practice plan has no switch to undo; the input itself was accepted
+      error: "There's no plan to change on this account.",
+    });
+  });
+
+  it("a payment being processed is waiting: never voided, and Pro waits for it", async () => {
+    bank = "processing";
+    const r = await actionUpgradeQuote({});
+    if (!r.ok) throw new Error(r.error);
+    const answer = await actionUpgrade({ at: r.quote.at, todayCents: r.quote.todayCents });
+    expect(answer).toMatchObject({ ok: true, result: "waiting" });
+    expect(await actionUpgradeCheck({})).toMatchObject({ result: "waiting" });
+    expect(await actionChangeState({})).toMatchObject({ state: { waiting: true } });
+    // pressed again: still waiting, no second swap
+    expect(await actionUpgrade({ at: r.quote.at, todayCents: r.quote.todayCents })).toMatchObject({
+      result: "waiting",
+    });
+    expect(stripe.subscriptions.update.mock.calls.filter(([, p]) => p.items)).toHaveLength(1);
+    expect(stripe.invoices.voidInvoice).not.toHaveBeenCalled();
+    expect(writes).toEqual([]);
+  });
+
+  it("a plan paid from a bank account, or with no card, is asked for a card first", async () => {
+    sub = { ...sub, default_payment_method: { id: "pm_bank", type: "us_bank_account" } };
+    const bankWords =
+      "Your plan is paid from a bank account, which takes days to clear. Change it to a card under Card, then upgrade.";
+    expect(await actionUpgradeQuote({})).toEqual({ ok: false, error: bankWords });
+    expect(await actionUpgrade({ at: NOW, todayCents: prorated(NOW) })).toEqual({
+      ok: false,
+      error: bankWords,
+    });
+    expect(await actionChangeState({})).toMatchObject({ state: { upgradeBlocked: "bank" } });
+    // no way to pay on the plan: the customer's default decides
+    sub = { ...sub, default_payment_method: null };
+    stripe.customers.retrieve.mockResolvedValue({ invoice_settings: {} });
+    expect(await actionUpgradeQuote({})).toEqual({
+      ok: false,
+      error: "Your plan has no card. Add one under Card, then upgrade.",
+    });
+    // Link pays by card
+    stripe.customers.retrieve.mockResolvedValue({
+      invoice_settings: { default_payment_method: { type: "link" } },
+    });
+    expect(await actionUpgradeQuote({})).toMatchObject({ ok: true });
+    expect(stripe.subscriptions.update).not.toHaveBeenCalled();
+  });
+
+  it("the switch to Practice keeps a lasting discount on both phases", async () => {
+    row = { ...row, plan_id: "pro" };
+    sub = { ...sub, items: { data: [item("price_pro")] } };
+    stripe.subscriptionSchedules.create.mockResolvedValue({
+      id: "sub_sched_1",
+      phases: [
+        {
+          start_date: NOW - 86400,
+          end_date: PERIOD_END,
+          discounts: [{ coupon: null, discount: "di_forever", promotion_code: null }],
+        },
+      ],
+    });
+    stripe.subscriptionSchedules.update.mockResolvedValue({
+      id: "sub_sched_1",
+      phases: [{ start_date: NOW - 86400 }, { start_date: PERIOD_END }],
+    });
+    await actionSwitchDown({});
+    const [, params] = stripe.subscriptionSchedules.update.mock.calls[0];
+    expect(params.phases.map((p: { discounts: unknown }) => p.discounts)).toEqual([
+      [{ discount: "di_forever" }],
+      [{ discount: "di_forever" }],
+    ]);
+  });
+
+  it("an upgrade never approved: once its swap is gone, opening the page voids its invoice", async () => {
+    sub = {
+      ...sub,
+      pending_update: null,
+      latest_invoice: {
+        id: "in_upgrade",
+        status: "open",
+        billing_reason: "subscription_update",
+        lines: {
+          data: [
+            { amount: -3000, pricing: { price_details: { price: "price_practice" } } },
+            { amount: 6000, pricing: { price_details: { price: "price_pro" } } },
+          ],
+        },
+      },
+    };
+    bank = "approve";
+    await actionChangeState({});
+    expect(stripe.invoices.voidInvoice).toHaveBeenCalledWith("in_upgrade");
   });
 });

@@ -24,11 +24,14 @@ const FONTS = [
 ];
 
 export function CardForm({
+  child,
   dark,
   due,
   onSaved,
   onClose,
 }: {
+  /** The connected student whose plan it is, from the parent portal; unset for the student's own. */
+  child?: string;
   dark: boolean;
   /** The open payment the button names, paid with this card on Save; null when nothing is owed.
    *  The server pays it only if Stripe still has exactly this invoice and amount open. */
@@ -46,7 +49,7 @@ export function CardForm({
   useEffect(() => {
     let live = true;
     (async () => {
-      const opened = await actionCardSetup({}).catch(() => null);
+      const opened = await actionCardSetup(child ? { child } : {}).catch(() => null);
       if (!live) return;
       if (!opened?.ok) return setBad(opened?.error ?? WORDS.cardNotOpened);
       const stripe = await loadStripe(opened.publishableKey).catch(() => null);
@@ -68,7 +71,7 @@ export function CardForm({
       at.current?.elements.getElement("payment")?.destroy();
       at.current = null;
     };
-  }, [dark]);
+  }, [dark, child]);
 
   const save = async () => {
     const now = at.current;
@@ -88,6 +91,7 @@ export function CardForm({
       const saved = await actionCardSaved({
         setupIntentId: setupIntent.id,
         ...(due ? { pay: due } : {}),
+        ...(child ? { child } : {}),
       }).catch(() => null);
       if (!saved?.ok) return setBad(saved?.error ?? WORDS.cardNotSaved);
       onSaved(saved);

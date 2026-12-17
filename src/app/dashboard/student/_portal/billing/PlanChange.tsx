@@ -18,7 +18,12 @@ import {
   actionUpgradeCheck,
   actionUpgradeQuote,
 } from "@/lib/portal/plan-change-actions";
-import type { ChangeState, UpgradeAnswer, UpgradeQuote } from "@/lib/portal/plan-change-model";
+import {
+  UPGRADE_BLOCK_WORDS,
+  type ChangeState,
+  type UpgradeAnswer,
+  type UpgradeQuote,
+} from "@/lib/portal/plan-change-model";
 import { planPrice, type RenewingPlanId } from "@/lib/portal/billing-model";
 import type { BillingTerm } from "@/lib/integrations/stripe/prices";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
@@ -40,6 +45,7 @@ const STAND_IN_QUOTE = (term: BillingTerm, renewsOn: string | null): UpgradeQuot
 });
 
 export function PlanChange({
+  child,
   real,
   planId,
   term,
@@ -47,6 +53,8 @@ export function PlanChange({
   want,
   onChanged,
 }: {
+  /** The connected student whose plan it is, from the parent portal; unset for the student's own. */
+  child?: string;
   real: boolean;
   /** The plan as the billing page read it. */
   planId: RenewingPlanId;
@@ -59,7 +67,17 @@ export function PlanChange({
   onChanged: () => void;
 }) {
   const [state, setState] = useState<ChangeState | null>(
-    real ? null : { planId, term, blocked: null, switchOn: null, approveUrl: null }
+    real
+      ? null
+      : {
+          planId,
+          term,
+          blocked: null,
+          switchOn: null,
+          approveUrl: null,
+          waiting: false,
+          upgradeBlocked: null,
+        }
   );
   const [step, setStep] = useState<"rows" | "up" | "down">("rows");
   const [quote, setQuote] = useState<UpgradeQuote | null>(null);
@@ -68,11 +86,13 @@ export function PlanChange({
   // a second press before the screen redraws still finds the first one under way
   const inFlight = useRef(false);
   const asked = useRef(false);
+  // every action names the child when the paying parent acts from the parent portal
+  const as = child ? { child } : {};
 
   useEffect(() => {
     if (!real) return;
     let live = true;
-    actionChangeState({})
+    actionChangeState(child ? { child } : {})
       .then((r) => {
         if (!live) return;
         if (r.ok) setState(r.state);
@@ -81,7 +101,7 @@ export function PlanChange({
     return () => {
       live = false;
     };
-  }, [real, planId]);
+  }, [real, planId, child]);
 
   /** One press at a time: the button waits for the server. */
   const once = async (work: () => Promise<void>) => {
@@ -106,7 +126,7 @@ export function PlanChange({
         setQuote(STAND_IN_QUOTE(term, renewsOn));
         return setStep("up");
       }
-      const r = await actionUpgradeQuote({});
+      const r = await actionUpgradeQuote(as);
       if (!r.ok) return setSaid({ tone: "problem", text: r.error });
       setQuote(r.quote);
       setStep("up");
@@ -115,7 +135,7 @@ export function PlanChange({
   // a plan picked on the pricing page opens its step once
   useEffect(() => {
     if (asked.current || want !== "pro" || !state || state.planId !== "practice") return;
-    if (state.blocked || state.approveUrl) return;
+    if (state.blocked || state.approveUrl || state.waiting || state.upgradeBlocked) return;
     asked.current = true;
     void openUp();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the state first arrives
@@ -138,6 +158,11 @@ export function PlanChange({
       setState((s) => (s ? { ...s, approveUrl: r.approveUrl } : s));
       return setSaid({ tone: "problem", text: WORDS.upgradeConfirm(cents) });
     }
+    if (r.result === "waiting") {
+      setStep("rows");
+      setState((s) => (s ? { ...s, waiting: true } : s));
+      return setSaid({ tone: "note", text: WORDS.upgradeProcessing });
+    }
     if (r.result === "declined") {
       setStep("rows");
       setQuote(null);
@@ -151,7 +176,7 @@ export function PlanChange({
       if (!quote) return;
       setSaid(null);
       if (!real) return show({ ok: true, result: "paid", approveUrl: null, quote: null }, 0);
-      const r = await actionUpgrade({ at: quote.at, todayCents: quote.todayCents });
+      const r = await actionUpgrade({ at: quote.at, todayCents: quote.todayCents, ...as });
       if (!r.ok) return setSaid({ tone: "problem", text: r.error });
       show(r, quote.todayCents);
     });
@@ -159,7 +184,7 @@ export function PlanChange({
   /** After approving on Stripe's page: is Pro on now? */
   const check = () =>
     once(async () => {
-      const r = await actionUpgradeCheck({});
+      const r = await actionUpgradeCheck(as);
       if (!r.ok) return setSaid({ tone: "problem", text: r.error });
       if (r.result === "paid") {
         setState((s) => (s ? { ...s, approveUrl: null } : s));
@@ -167,6 +192,11 @@ export function PlanChange({
         return onChanged();
       }
       if (r.result === "confirm") return setSaid({ tone: "problem", text: WORDS.notYet });
+      if (r.result === "waiting") return setSaid({ tone: "note", text: WORDS.upgradeProcessing });
+      if (r.result === "declined") {
+        setState((s) => (s ? { ...s, approveUrl: null } : s));
+        return setSaid({ tone: "problem", text: WORDS.upgradeDeclinedLater });
+      }
       setState((s) => (s ? { ...s, approveUrl: null } : s));
       setSaid({ tone: "problem", text: WORDS.upgradeUnknown });
     });
@@ -174,7 +204,7 @@ export function PlanChange({
   const switchDown = () =>
     once(async () => {
       setSaid(null);
-      const r = real ? await actionSwitchDown({}) : { ok: true as const, on: renewsOn ?? "" };
+      const r = real ? await actionSwitchDown(as) : { ok: true as const, on: renewsOn ?? "" };
       if (!r.ok) return setSaid({ tone: "problem", text: r.error });
       setStep("rows");
       setState((s) => (s ? { ...s, switchOn: r.on } : s));
@@ -184,7 +214,7 @@ export function PlanChange({
   const keepPro = () =>
     once(async () => {
       setSaid(null);
-      const r = real ? await actionKeepPro({}) : { ok: true as const };
+      const r = real ? await actionKeepPro(as) : { ok: true as const };
       if (!r.ok) return setSaid({ tone: "problem", text: r.error });
       setState((s) => (s ? { ...s, switchOn: null } : s));
       setSaid({ tone: "done", text: WORDS.doneKeepPro });
@@ -260,18 +290,25 @@ export function PlanChange({
             ) : undefined
           }
         >
-          {step === "rows" && !state.approveUrl && (
+          {step === "rows" && !state.approveUrl && !state.waiting && (
             <button
               type="button"
               className={kit.quiet}
               disabled={busy}
-              onClick={() => (other === "pro" ? void openUp() : (setSaid(null), setStep("down")))}
+              onClick={() =>
+                other === "pro"
+                  ? state.upgradeBlocked
+                    ? setSaid({ tone: "note", text: UPGRADE_BLOCK_WORDS[state.upgradeBlocked] })
+                    : void openUp()
+                  : (setSaid(null), setStep("down"))
+              }
             >
               {other === "pro" ? WORDS.upgrade : WORDS.switchDown}
             </button>
           )}
         </Row>
       )}
+      {state.waiting && <Row name={WORDS.upgradeProcessing} />}
       {state.approveUrl && (
         <Row
           name={WORDS.upgradeWaiting}

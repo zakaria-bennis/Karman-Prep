@@ -17,6 +17,9 @@ const m = vi.hoisted(() => ({
   cohort: new Set<string>(),
   order: [] as string[],
   endPlans: vi.fn(),
+  /** Stripe's plan as it is now, when it differs from what the event carried. */
+  fresh: null as null | Record<string, unknown>,
+  voidUpgrade: vi.fn(async () => true),
   overPrivate: vi.fn(async () => {}),
   cohortAlert: vi.fn(async () => {}),
   billing: {
@@ -34,8 +37,12 @@ vi.mock("@sentry/nextjs", () => ({
   captureMessage: m.sentryMessage,
 }));
 vi.mock("@/lib/integrations/stripe/client", () => ({
-  stripe: { webhooks: { constructEventAsync: async () => m.event } },
+  stripe: {
+    webhooks: { constructEventAsync: async () => m.event },
+    subscriptions: { retrieve: async () => m.fresh ?? m.event.data.object },
+  },
 }));
+vi.mock("@/lib/portal/upgrade-payment", () => ({ voidAbandonedUpgrade: m.voidUpgrade }));
 vi.mock("@/lib/integrations/resend/emails", () => ({ sendWelcomeEmail: m.welcome }));
 vi.mock("@/lib/plans", () => ({ recordPurchaseGrant: m.grant }));
 vi.mock("@/lib/schedule/hours", () => ({ recordHoursPayment: m.hours }));
@@ -49,7 +56,7 @@ vi.mock("@/lib/integrations/stripe/installment-schedule", () => ({
 vi.mock("@/lib/billing/stripe-events", () => m.billing);
 vi.mock("@/lib/checkout/package-rules", () => ({
   holdsCohort: async (clerkId: string) => m.cohort.has(clerkId),
-  endReplacedPlans: m.endPlans,
+  endPlanOrAlert: m.endPlans,
   replacesRenewing: (planId: string) => ["cohort", "private-10", "private-20"].includes(planId),
   alertCohortOverPrivate: m.overPrivate,
 }));
@@ -156,6 +163,7 @@ beforeEach(() => {
   m.clientError = false;
   m.email = null;
   m.store = null;
+  m.fresh = null;
   m.grant.mockResolvedValue(undefined);
   setEvent(events[0]);
   vi.stubGlobal("fetch", () => {
@@ -449,7 +457,9 @@ describe("Private hours (founder, 2026-12-02)", () => {
     );
   });
 
-  it("asks Stripe to send the event again when the cancel fails; the hours stay granted", async () => {
+  // a failed cancel tells the founder and is not thrown (endPlanOrAlert); only an alert that cannot be
+  // sent throws, and then Stripe sends the event again
+  it("asks Stripe to send the event again when the founder cannot be told; the hours stay granted", async () => {
     setEvent("checkout.session.completed", packFor("synthetic"));
     m.endPlans.mockRejectedValue(new Error("Synthetic Stripe failure"));
     expect((await POST(request())).status).toBe(500);
@@ -620,4 +630,40 @@ it("schedules nothing for a reservation it cannot find, or for a seat paid in fu
   );
   await POST(request());
   expect(m.schedule).not.toHaveBeenCalled();
+});
+
+describe("review of PR 406 (2026-12-17)", () => {
+  it("saves Stripe's plan as it is now: a late older event never puts Pro back to Practice", async () => {
+    m.store = new Map();
+    const pro = subscription(
+      { userId: "synthetic", planId: "pro", term: "month" },
+      { plan_id: "pro", term: "month" }
+    );
+    // the upgrade's event lands first, then an older one still saying Practice
+    setEvent("customer.subscription.updated", pro);
+    await POST(request());
+    m.fresh = pro;
+    setEvent("customer.subscription.updated", subscription());
+    expect((await POST(request())).status).toBe(200);
+    expect(m.store.get("sub_fixture")?.plan_id).toBe("pro");
+  });
+
+  it("schedules a Cohort's payments before ending the old plan", async () => {
+    m.order = [];
+    m.schedule.mockImplementation(async () => (m.order.push("schedule"), "sub_sched"));
+    m.endPlans.mockImplementation(async () => void m.order.push("end"));
+    setEvent(
+      "checkout.session.completed",
+      session({ metadata: { userId: "synthetic", planId: "cohort", term: "installments" } })
+    );
+    expect((await POST(request())).status).toBe(200);
+    expect(m.order).toEqual(["schedule", "end"]);
+    expect(m.billing.alertCheckoutSale).toHaveBeenCalledTimes(1);
+  });
+
+  it("an upgrade's swap that expired unapproved has its invoice voided", async () => {
+    setEvent("customer.subscription.pending_update_expired", subscription());
+    expect((await POST(request())).status).toBe(200);
+    expect(m.voidUpgrade).toHaveBeenCalledWith(expect.objectContaining({ id: "sub_fixture" }));
+  });
 });

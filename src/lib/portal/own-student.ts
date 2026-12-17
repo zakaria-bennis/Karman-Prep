@@ -28,7 +28,8 @@ export interface Student {
  *  generated types. */
 export const portalDb = () => createAdminClient() as unknown as SupabaseClient;
 
-async function find(clerkId: string): Promise<Student | null> {
+/** An account by its Clerk id, or null. */
+export async function find(clerkId: string): Promise<Student | null> {
   const { data } = await portalDb()
     .from("users")
     .select("id, clerk_id, role, first_name, last_name, email")

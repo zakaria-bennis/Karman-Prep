@@ -175,11 +175,11 @@ describe("openBillingAction for a Cohort seat (the plan has no subscription row)
       url: "https://billing.stripe.test/seat",
     });
     // Stripe's return lands back on Account (sweep, 2026-12-09)
-    // card and invoices only: Stripe's page never offers its own "Cancel plan" (2026-12-17)
+    // Stripe's own cancel stays on for the paying parent (review of PR 406, 2026-12-17)
     expect(customerPortalUrl).toHaveBeenCalledWith(
       "cus_seat",
       `/dashboard/parent?child=${LINKED}&page=account`,
-      { cancel: false }
+      { cancel: true }
     );
   });
 
@@ -339,7 +339,7 @@ describe("openSeatBillingAction (review S7: the payer keeps billing before the s
     const r = await actions.openSeatBillingAction(SEAT);
     expect(r).toEqual({ ok: true, text: "Opening Stripe", url: "https://stripe.test/portal" });
     expect(customerPortalUrl).toHaveBeenCalledWith("cus_seat", "/dashboard/parent", {
-      cancel: false,
+      cancel: true,
     });
   });
 

@@ -7,6 +7,7 @@ import shell from "./quiz-shell.module.css";
 import { MoreIcon } from "./icons";
 import { BarButton } from "./TopBar";
 import { SPRING, useShellMotion } from "./motion";
+import { REPORT_REASONS } from "@/lib/quiz/report-reasons";
 
 export const TEXT_SIZES = [100, 125, 150, 175, 200] as const;
 
@@ -45,15 +46,6 @@ const SHORTCUT_GROUPS: { title: string; items: Shortcut[] }[] = [
     ],
   },
 ];
-
-/** One tap names the problem; a note is optional (founder, 2026-11-08). */
-const REPORT_REASONS = [
-  "The answer key looks wrong",
-  "Typo or wording",
-  "Figure or graph problem",
-  "The explanation is unclear",
-  "Something else",
-] as const;
 
 /** Text size, animations, ask my tutor, report a problem, shortcuts (spec: More menu).
  *  Exit is in the bar. */

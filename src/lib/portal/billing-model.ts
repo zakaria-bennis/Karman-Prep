@@ -35,6 +35,17 @@ export const STRIPE_FEEDBACK = {
 
 export const NOTE_MAX = 500;
 
+/** Every billing read and action may name a connected student (users.id): the paying parent acts
+ *  from the parent portal. Without one it is the signed-in student's own plan. Who may act is the
+ *  server's to decide (billing-payer.ts), never this field's. */
+export const childField = { child: z.string().uuid().optional() };
+export const childSchema = z.object(childField).strict();
+
+/** What someone who does not pay for the plan is told: the student a parent pays for, and another
+ *  connected parent. */
+export const PARENT_PAYS = "Your parent pays for this plan. Ask them to change it.";
+export const OTHER_PAYS = "Only the person who pays for this plan can change it.";
+
 /** One reason, picked from the list, and an optional note. */
 export const cancelInputSchema = z
   .object({
@@ -45,6 +56,7 @@ export const cancelInputSchema = z
       .max(NOTE_MAX)
       .optional()
       .transform((v) => (v ? v : undefined)),
+    ...childField,
   })
   .strict();
 
@@ -60,6 +72,7 @@ export const cardSavedSchema = z
       })
       .strict()
       .optional(),
+    ...childField,
   })
   .strict();
 
@@ -104,6 +117,9 @@ export interface BillingView {
   dueCents: number | null;
   /** Stripe's id for that open payment, sent back to pay exactly it. */
   dueInvoice: string | null;
+  /** The signed-in account pays for this plan. Someone else's plan (a parent pays) shows only the
+   *  plan and its dates: no price, card, receipts or changes. */
+  payer: boolean;
 }
 
 export interface CancelState {
@@ -134,13 +150,15 @@ export function billingView(
     receipts: BillingReceipt[];
     trouble?: boolean;
     due?: { id: string; cents: number } | null;
+    payer?: boolean;
   }
 ): BillingView {
   const ends = endsAt(row);
+  const payer = stripeSide.payer ?? true;
   return {
     planId: row.plan_id as RenewingPlanId,
     term: row.billing_term as BillingTerm,
-    price: planPrice(row.plan_id, row.billing_term),
+    price: payer ? planPrice(row.plan_id, row.billing_term) : null,
     status: row.status,
     renewsOn: ends ? null : row.current_period_end,
     endsOn: ends,
@@ -149,5 +167,6 @@ export function billingView(
     trouble: stripeSide.trouble ?? false,
     dueCents: stripeSide.due?.cents ?? null,
     dueInvoice: stripeSide.due?.id ?? null,
+    payer,
   };
 }

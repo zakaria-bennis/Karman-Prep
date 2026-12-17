@@ -268,16 +268,18 @@ async function grantStands(studentClerkId: string, checkoutId: string): Promise<
  *  (seconds; null when Stripe does not say). */
 async function paymentOf(
   pi: PaidPackage["paymentIntent"]
-): Promise<{ takenBack: boolean; paidAt: number | null }> {
-  if (!pi) return { takenBack: false, paidAt: null };
+): Promise<{ takenBack: boolean; paidAt: number | null; description: string | null }> {
+  if (!pi) return { takenBack: false, paidAt: null, description: null };
   const intent = await stripe.paymentIntents.retrieve(typeof pi === "string" ? pi : pi.id, {
     expand: ["latest_charge"],
   });
+  const description = intent.description?.trim() || null;
   const charge = intent.latest_charge;
-  if (!charge || typeof charge === "string") return { takenBack: false, paidAt: null };
+  if (!charge || typeof charge === "string") return { takenBack: false, paidAt: null, description };
   return {
     takenBack: charge.refunded || charge.amount_refunded > 0 || charge.disputed,
     paidAt: charge.created ?? null,
+    description,
   };
 }
 
@@ -422,9 +424,9 @@ export async function endReplacedPlans(
     const name = byParent ? ((await firstNameOf(studentClerkId)) ?? "Your student") : null;
     const pi = typeof paid.paymentIntent === "string" ? paid.paymentIntent : paid.paymentIntent.id;
     await stripe.paymentIntents
-      // the receipt names what was bought first, then the plan that ended
+      // the receipt keeps what it already said ("Karman Cohort, deposit"), then the plan that ended
       .update(pi, {
-        description: `${PLAN_NAMES[paid.planId as PlanId] ?? bought}. ${endedLine(ended, name, paid.planId)}`,
+        description: `${(payment.description ?? PLAN_NAMES[paid.planId as PlanId] ?? bought).replace(/\.$/, "")}. ${endedLine(ended, name, paid.planId)}`,
       })
       .catch(() => null);
   }
@@ -629,7 +631,7 @@ export async function endPlansForSeat(
   if (!checkoutId?.startsWith("cs_")) return;
   try {
     const session = await stripe.checkout.sessions.retrieve(checkoutId);
-    await endReplacedPlans(studentClerkId, {
+    await endPlanOrAlert(studentClerkId, {
       id: session.id,
       created: session.created,
       planId: "cohort",
@@ -639,5 +641,26 @@ export async function endPlansForSeat(
     });
   } catch (e) {
     console.error("[package] a plan did not end after a seat was claimed", e);
+  }
+}
+
+/** Ends the plan a paid package or Cohort seat replaces (endReplacedPlans). A failure tells the
+ *  founder, once, and is not thrown, so it never holds up the payment's other steps (review of PR
+ *  406, 2026-12-17); the plan is then ended by hand. Only an alert that cannot be sent throws, so
+ *  the webhook comes again (every step before it is safe twice). */
+export async function endPlanOrAlert(studentClerkId: string, paid: PaidPackage): Promise<void> {
+  try {
+    await endReplacedPlans(studentClerkId, paid);
+  } catch (e) {
+    console.error(`[package] plan not ended for ${paid.id}:`, e instanceof Error ? e.message : e);
+    const bought = boughtName(paid.planId);
+    await alertUntilSent(`end-plan-failed:${paid.id}`, "end-plan-failed", {
+      subject: `${capital(bought)} paid, but the student's Practice or Pro plan did not end`,
+      lines: [
+        `The payment went through and ${bought} is open, but ending their renewing plan failed.`,
+        "Cancel it in Stripe so they are not billed twice.",
+        `Checkout ${paid.id}. Student ${studentClerkId}.`,
+      ],
+    });
   }
 }

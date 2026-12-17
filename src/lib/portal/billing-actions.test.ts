@@ -88,25 +88,49 @@ const stripeSub = (over: Record<string, unknown> = {}) => ({
 
 const stripe = {
   subscriptions: { retrieve: vi.fn(), update: vi.fn() },
+  subscriptionSchedules: {
+    create: vi.fn(async () => ({
+      id: "sub_sched_2",
+      phases: [{ start_date: PERIOD_END - 2592000, end_date: PERIOD_END }],
+    })),
+    update: vi.fn(async () => ({
+      id: "sub_sched_2",
+      phases: [{ start_date: PERIOD_END - 2592000 }, { start_date: PERIOD_END }],
+    })),
+    release: vi.fn(async () => ({})),
+  },
   customers: { retrieve: vi.fn(), update: vi.fn() },
   invoices: { list: vi.fn(), pay: vi.fn(), retrieve: vi.fn() },
   setupIntents: { create: vi.fn(), retrieve: vi.fn() },
 };
-const who = { ok: true as boolean, error: "" };
+/** ok false: an admin previewing (changes refused). payer false: someone else pays (a parent). */
+const who = { ok: true as boolean, error: "", payer: true, parent: false };
 
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/integrations/stripe/client", () => ({ stripe }));
-vi.mock("./own-student", () => ({
-  ownStudent: vi.fn(async () =>
-    who.ok
-      ? { ok: true, student: { id: "u1", clerkId: CLERK, role: "student" } }
-      : { ok: false, error: who.error }
+vi.mock("@/lib/integrations/stripe/client", () => ({
+  stripe,
+  getCheckoutPrice: async (spec: { lookupKey: string }) => ({
+    id: spec.lookupKey.startsWith("pro") ? "price_pro" : "price_practice",
+  }),
+}));
+vi.mock("./own-student", () => ({ portalDb: () => ({ from }) }));
+vi.mock("./billing-payer", () => ({
+  billingFor: vi.fn(async (_child: string | undefined, change: boolean) =>
+    change && !who.ok
+      ? { ok: false, error: who.error }
+      : {
+          ok: true,
+          student: { id: "u1", clerkId: CLERK, role: "student" },
+          viewer: { clerkId: who.parent ? "user_parent" : CLERK, email: null, parent: who.parent },
+        }
   ),
-  viewedStudent: vi.fn(async () => ({
-    ok: true,
-    student: { id: "u1", clerkId: CLERK, role: "student" },
-  })),
-  portalDb: () => ({ from }),
+  pays: vi.fn(async () => who.payer),
+  notPayer: (viewer: { parent: boolean }) => ({
+    ok: false,
+    error: viewer.parent
+      ? "Only the person who pays for this plan can change it."
+      : "Your parent pays for this plan. Ask them to change it.",
+  }),
 }));
 
 const { actionBillingDetails, actionCancelPlan, actionKeepPlan, actionCardSaved, actionCardSetup } =
@@ -118,6 +142,8 @@ beforeEach(() => {
   rows = [row()];
   openCancels = [{ id: "c1" }];
   who.ok = true;
+  who.payer = true;
+  who.parent = false;
   db.failWrite = false;
   stripe.subscriptions.retrieve.mockResolvedValue(stripeSub());
   stripe.subscriptions.update.mockImplementation(async (_id: string, p: Record<string, unknown>) =>
@@ -556,5 +582,113 @@ describe("opening the card form", () => {
     expect(asked.payment_method_types).toEqual(["card"]);
     expect(asked).not.toHaveProperty("automatic_payment_methods");
     vi.unstubAllEnvs();
+  });
+});
+
+describe("who pays, decides (review of PR 406, 2026-12-17)", () => {
+  const CHILD = "6f1c1f0e-8f9a-4c7e-9a51-0d2b2f9b8d11";
+
+  it("a student whose parent pays reads the plan and its dates: no price, card, receipts or amounts", async () => {
+    who.payer = false;
+    stripe.subscriptions.retrieve.mockResolvedValue(
+      stripeSub({
+        status: "past_due",
+        latest_invoice: { id: "in_open", status: "open", amount_remaining: 3900 },
+      })
+    );
+    const r = await actionBillingDetails({});
+    expect(r).toMatchObject({
+      ok: true,
+      view: {
+        planId: "practice",
+        price: null,
+        renewsOn: PERIOD_END_ISO,
+        card: null,
+        receipts: [],
+        dueCents: null,
+        dueInvoice: null,
+        payer: false,
+      },
+    });
+    expect(stripe.invoices.list).not.toHaveBeenCalled();
+    expect(stripe.customers.retrieve).not.toHaveBeenCalled();
+  });
+
+  it("refuses every change, the card and the payment to anyone who does not pay", async () => {
+    who.payer = false;
+    const refused = { ok: false, error: "Your parent pays for this plan. Ask them to change it." };
+    expect(await actionCancelPlan({ reason: "too_expensive" })).toEqual(refused);
+    expect(await actionKeepPlan({})).toEqual(refused);
+    expect(await actionCardSetup({})).toEqual(refused);
+    expect(
+      await actionCardSaved({ setupIntentId: "seti_1", pay: { invoiceId: "in_1", cents: 3900 } })
+    ).toEqual(refused);
+    expect(stripe.subscriptions.update).not.toHaveBeenCalled();
+    expect(stripe.setupIntents.create).not.toHaveBeenCalled();
+    expect(stripe.invoices.pay).not.toHaveBeenCalled();
+    expect(writes).toEqual([]);
+    // a connected parent who does not pay is told who can
+    who.parent = true;
+    expect(await actionCancelPlan({ reason: "other", child: CHILD })).toEqual({
+      ok: false,
+      error: "Only the person who pays for this plan can change it.",
+    });
+  });
+
+  it("the paying parent acts for the child they name", async () => {
+    who.parent = true;
+    expect(await actionCancelPlan({ reason: "too_expensive", child: CHILD })).toMatchObject({
+      ok: true,
+    });
+    const { billingFor } = await import("./billing-payer");
+    expect(billingFor).toHaveBeenCalledWith(CHILD, true);
+    expect(await actionCancelPlan({ reason: "too_expensive", child: "user_other" })).toMatchObject({
+      ok: false,
+    });
+  });
+
+  it("lists only this plan's receipts (one parent, two children, one customer)", async () => {
+    await actionBillingDetails({});
+    expect(stripe.invoices.list).toHaveBeenCalledWith(
+      expect.objectContaining({ subscription: "sub_real" })
+    );
+    expect(stripe.invoices.list.mock.calls[0][0]).not.toHaveProperty("customer");
+  });
+
+  it("switch to Practice, cancel, keep: the switch comes back, discounts and all", async () => {
+    rows = [row({ plan_id: "pro" })];
+    stripe.subscriptions.retrieve.mockResolvedValueOnce(stripeSub({ schedule: "sub_sched_1" }));
+    stripe.subscriptions.update.mockImplementation(
+      async (_id: string, p: Record<string, unknown>) =>
+        stripeSub({ cancel_at_period_end: p.cancel_at_period_end === true, metadata: p.metadata })
+    );
+    expect(await actionCancelPlan({ reason: "too_expensive" })).toMatchObject({ ok: true });
+    expect(stripe.subscriptionSchedules.release).toHaveBeenCalledWith("sub_sched_1");
+    expect(stripe.subscriptions.update).toHaveBeenCalledWith(
+      "sub_real",
+      expect.objectContaining({ metadata: { switch_after_keep: "practice" } })
+    );
+    // kept: the renewal is back on, and so is the switch
+    stripe.subscriptions.retrieve.mockResolvedValueOnce(
+      stripeSub({
+        cancel_at_period_end: true,
+        metadata: { switch_after_keep: "practice" },
+        discounts: ["di_forever"],
+      })
+    );
+    stripe.subscriptions.update.mockImplementation(async () =>
+      stripeSub({ discounts: ["di_forever"] })
+    );
+    const kept = await actionKeepPlan({});
+    expect(kept).toEqual({ ok: true, renewsOn: PERIOD_END_ISO, switchOn: PERIOD_END_ISO });
+    expect(stripe.subscriptions.update).toHaveBeenLastCalledWith("sub_real", {
+      cancel_at_period_end: false,
+      metadata: { switch_after_keep: "" },
+    });
+    const [, params] = stripe.subscriptionSchedules.update.mock.calls[0];
+    expect(params.phases[1]).toMatchObject({
+      items: [{ price: "price_practice", quantity: 1 }],
+      discounts: [{ discount: "di_forever" }],
+    });
   });
 });

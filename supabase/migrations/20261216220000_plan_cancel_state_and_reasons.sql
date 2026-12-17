@@ -44,4 +44,7 @@ create index if not exists plan_cancellations_user_idx
   on public.plan_cancellations (user_id, created_at desc);
 
 alter table public.plan_cancellations enable row level security;
--- no policies: only the service role (the server) reads or writes these rows
+-- no policies: only the service role (the server) reads or writes these rows. Row security alone
+-- already shuts out the signed-in and anonymous roles; the grants are taken away too, so a policy
+-- added by mistake later still opens nothing (review of PR 406, 2026-12-17).
+revoke all on table public.plan_cancellations from public, anon, authenticated;

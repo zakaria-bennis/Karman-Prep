@@ -6,9 +6,12 @@
  * the card, cancel with a reason, and keep the plan after all. Billing reads as more Settings rows.
  * The cancel step takes the folder's place (it slides in, as a folder does) and Keep my plan brings
  * the rows back. The slide moves the content only: it is never hidden, so a slide that never runs
- * (reduced motion, a slow phone, a test browser) still shows the whole page. Every action is the server's (src/lib/portal/billing-actions.ts), which acts only
- * on the signed-in student's own plan. On the design page (no real account) a made-up Practice plan
- * moves through the same steps and nothing reaches Stripe.
+ * (reduced motion, a slow phone, a test browser) still shows the whole page. Every action is the
+ * server's (src/lib/portal/billing-actions.ts), which acts only for whoever pays for the plan. A
+ * plan someone else pays for (a parent) shows its name and dates and one line, nothing more. The
+ * paying parent gets these same rows in the parent portal, for each child (`child`). On the design
+ * page (no real account) a made-up Practice plan moves through the same steps and nothing reaches
+ * Stripe.
  */
 import { motion } from "framer-motion";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -19,7 +22,13 @@ import {
   actionCancelPlan,
   actionKeepPlan,
 } from "@/lib/portal/billing-actions";
-import { planPrice, type BillingView, type CancelReason } from "@/lib/portal/billing-model";
+import {
+  OTHER_PAYS,
+  PARENT_PAYS,
+  planPrice,
+  type BillingView,
+  type CancelReason,
+} from "@/lib/portal/billing-model";
 import kit from "@/components/portal-kit/kit.module.css";
 import { Group, Row, Say } from "../settingsControls";
 import styles from "../settings.module.css";
@@ -45,17 +54,21 @@ const STAND_IN: BillingView = {
   trouble: false,
   dueCents: null,
   dueInvoice: null,
+  payer: true,
 };
 
 type Said = { tone: "done" | "problem" | "note"; text: ReactNode } | null;
 
 export function OwnBilling({
+  child,
   real,
   dark,
   fallback,
   want,
   onChanged,
 }: {
+  /** The connected student whose plan it is, in the parent portal; unset on the student's own. */
+  child?: string;
   real: boolean;
   dark: boolean;
   /** The plain Plan card: shown while the billing loads, and when there is none to show. */
@@ -78,11 +91,13 @@ export function OwnBilling({
   const moved = useRef(false);
   // read again once the plan changes
   const [reads, setReads] = useState(0);
+  // every action names the child when the paying parent acts from the parent portal
+  const as = child ? { child } : {};
 
   useEffect(() => {
     if (!real) return;
     let live = true;
-    actionBillingDetails({})
+    actionBillingDetails(child ? { child } : {})
       .then((r) => {
         if (!live) return;
         if (r.ok) setView(r.view);
@@ -92,7 +107,7 @@ export function OwnBilling({
     return () => {
       live = false;
     };
-  }, [real, reads]);
+  }, [real, reads, child]);
 
   if (!view)
     return (
@@ -123,7 +138,9 @@ export function OwnBilling({
     setBusy(true);
     try {
       const r = real
-        ? await actionCancelPlan({ reason, ...(note.trim() ? { note } : {}) }).catch(() => null)
+        ? await actionCancelPlan({ reason, ...(note.trim() ? { note } : {}), ...as }).catch(
+            () => null
+          )
         : { ok: true as const, endsOn: view.renewsOn };
       if (!r?.ok) return setSaid({ tone: "problem", text: r?.error ?? WORDS.failed });
       const ends = r.endsOn ?? view.renewsOn;
@@ -143,12 +160,19 @@ export function OwnBilling({
     setBusy(true);
     try {
       const r = real
-        ? await actionKeepPlan({}).catch(() => null)
-        : { ok: true as const, renewsOn: view.endsOn };
+        ? await actionKeepPlan(as).catch(() => null)
+        : { ok: true as const, renewsOn: view.endsOn, switchOn: null };
       if (!r?.ok) return setSaid({ tone: "problem", text: r?.error ?? WORDS.failed });
       const renews = r.renewsOn ?? view.endsOn;
       setView({ ...view, renewsOn: renews, endsOn: null });
-      setSaid({ tone: "done", text: WORDS.doneKeep(renews ? dayOf(renews) : day) });
+      // a switch to Practice set before the cancel is back: the change rows read it again
+      if (r.switchOn) setReads((n) => n + 1);
+      setSaid({
+        tone: "done",
+        text: r.switchOn
+          ? WORDS.doneKeepSwitch(dayOf(r.switchOn))
+          : WORDS.doneKeep(renews ? dayOf(renews) : day),
+      });
     } finally {
       inFlight.current = false;
       setBusy(false);
@@ -201,6 +225,20 @@ export function OwnBilling({
 
   const card = view.card;
   const live = view.status !== "canceled";
+
+  // someone else pays: the plan and its dates, and who to ask. No price, card, receipts or changes
+  if (!view.payer)
+    return (
+      <Group title={WORDS.plan}>
+        <Row name={PLAN_NAMES[view.planId]} />
+        {view.endsOn ? (
+          <Row name={WORDS.endsShort} value={dayOf(view.endsOn)} />
+        ) : (
+          <Row name={WORDS.next} value={view.renewsOn ? dayOf(view.renewsOn) : undefined} />
+        )}
+        <Say tone="note">{child ? OTHER_PAYS : PARENT_PAYS}</Say>
+      </Group>
+    );
 
   return (
     // the old view leaves at once (a new key mounts the new one, which slides in), so the pane is
@@ -277,6 +315,8 @@ export function OwnBilling({
           </Group>
           {live && !view.trouble && (
             <PlanChange
+              key={reads}
+              child={child}
               real={real}
               planId={view.planId}
               term={view.term}
@@ -301,6 +341,7 @@ export function OwnBilling({
                 below={
                   step === "card" ? (
                     <CardForm
+                      child={child}
                       dark={dark}
                       due={
                         view.dueCents && view.dueInvoice

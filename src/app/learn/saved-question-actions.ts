@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { flagQuestion, removeFlag } from "@/lib/supabase/queries/quiz/flags";
+import { alertQuizReport } from "@/lib/quiz/report-alert";
 import {
   getSavedFor,
   getSavedQuestion,
@@ -71,13 +72,15 @@ export async function actionReportProblem(input: {
     .object({ questionId, nodeId, note: z.string().trim().min(1).max(2000) })
     .parse(input);
   const userId = await student();
-  await flagQuestion({
+  const id = await flagQuestion({
     question_id: parsed.questionId,
     student_id: userId,
     // Filed apart from tutor flags so a content problem never reads as a request to the tutor.
     node_id: "problem-report",
     flag_note: `Problem report: ${parsed.note}`,
   });
+  // the founder hears of it: the reason, the question and the reports page (never the student)
+  if (id) await alertQuizReport({ id, questionId: parsed.questionId, note: parsed.note });
 }
 
 /** What the quiz shell needs about the signed-in student: tutor link and saved markers. */
