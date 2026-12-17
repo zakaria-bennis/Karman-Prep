@@ -86,6 +86,21 @@ binding = "R2"
 bucket_name = "karmanprep-question-images"
 preview_bucket_name = "karmanprep-question-images-preview"
 
+# ── Rate limits (src/lib/security/rate-limit.ts) ──────────────
+# Per visitor per minute. FORM_LIMITER: the public forms (stay in touch, book a call, schools), keyed
+# by the visitor's address. AI_LIMITER: calls that ask an AI model (chat messages, score reports),
+# keyed by account or address. Keep the numbers in step with LIMITS in that file. namespace_id is any
+# number unique within the Cloudflare account.
+[[ratelimits]]
+name = "FORM_LIMITER"
+namespace_id = "4101"
+simple = { limit = 5, period = 60 }
+
+[[ratelimits]]
+name = "AI_LIMITER"
+namespace_id = "4102"
+simple = { limit = 20, period = 60 }
+
 # ── Observability — basic CF logs ─────────────────────────────
 [observability]
 enabled = true
