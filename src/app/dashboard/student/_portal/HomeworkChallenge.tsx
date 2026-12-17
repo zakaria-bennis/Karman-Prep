@@ -10,6 +10,7 @@ import { utcDayKey } from "@/lib/daily-challenge/selection";
 import kit from "@/components/portal-kit/kit.module.css";
 import gsap from "gsap";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { usePinched } from "@/components/learn/quiz-shell/use-pinched";
 import { usePlay } from "./play/usePlay";
 import type { LocalQuestion } from "./play/LocalPlay";
 import { HeroFlight } from "./HomeworkHero";
@@ -69,6 +70,8 @@ export function ChallengeBanner({
     leave(finished ? onStart : onLater)
   );
   const busy = useRef(false);
+  /* pinched bigger: no blur, and no city under a quiz (homeworkChallenge.module.css) */
+  const pinched = usePinched();
   const playReal = () => play({ kind: "challenge", noWorld: true }, null);
   const playDemo = () => play({ kind: "demo", title: "Challenge", questions: TODAY }, null);
   /** Taken on: the card fills the screen, Karman speeds off to the right, and the quiz comes in from
@@ -192,6 +195,7 @@ export function ChallengeBanner({
       ref={ref}
       className={styles.screen}
       data-going={going || undefined}
+      data-pinched={pinched || undefined}
       role="dialog"
       aria-modal="true"
       aria-label="Today's challenge question"
