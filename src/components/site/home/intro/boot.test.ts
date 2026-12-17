@@ -18,6 +18,8 @@ const html = document.documentElement;
 let added: [string, EventListenerOrEventListenerObject][] = [];
 /** The flights the script started: the keyframes it gave the flying logo. */
 let flights: Keyframe[][] = [];
+/** The flights' animations, so a test can finish one. */
+let anims: { onfinish: null | (() => void) }[] = [];
 
 function boot({ reduce = false }: { reduce?: boolean } = {}) {
   window.matchMedia = ((q: string) => ({ matches: reduce, media: q })) as typeof window.matchMedia;
@@ -40,11 +42,14 @@ beforeEach(() => {
   html.className = "";
   html.removeAttribute("style");
   flights = [];
+  anims = [];
   document.body.innerHTML = `<div id="ks" data-valley="ready"><header class="hd"><a class="mark"><svg class="k-logo"></svg></a></header><div id="ki-fly"><svg></svg></div><button id="skip">Skip</button></div>`;
   const fly = document.getElementById("ki-fly")!;
   fly.animate = ((frames: Keyframe[]) => {
     flights.push(frames);
-    return {} as Animation;
+    const a = { onfinish: null };
+    anims.push(a);
+    return a as unknown as Animation;
   }) as typeof fly.animate;
   box(fly.querySelector("svg"), { left: 330, top: 200, width: 620, height: 188 });
   box(document.querySelector(".hd .k-logo"), { left: 64, top: 30, width: 120, height: 36 });
@@ -93,6 +98,9 @@ describe("home intro boot", () => {
     expect(has("claim-wait")).toBe(false);
     expect(has("intro-landed")).toBe(false);
     vi.advanceTimersByTime(INTRO_FLY_MS - INTRO_CLAIM_MS);
+    // it lands when its flight has finished, not before
+    expect(has("intro-landed")).toBe(false);
+    anims[0].onfinish?.();
     expect(has("intro-landed")).toBe(true);
     vi.advanceTimersByTime(INTRO_OUT_MS - INTRO_FLY_MS);
     expect(has("intro-on")).toBe(false);
@@ -103,6 +111,12 @@ describe("home intro boot", () => {
     expect(done).toHaveBeenCalledTimes(1);
     document.removeEventListener("karman:intro", asked);
     document.removeEventListener("karman:intro-done", done);
+  });
+
+  it("lands on time even if the flight never reports its end", () => {
+    boot();
+    vi.advanceTimersByTime(INTRO_FLY_AT + INTRO_FLY_MS + 120);
+    expect(has("intro-landed")).toBe(true);
   });
 
   it("is over in under 4 seconds", () => {
@@ -195,6 +209,7 @@ describe("home intro boot", () => {
     // every letter is at rest before the logo lands
     vi.advanceTimersByTime(INTRO_FLY_MS);
     expect(has("intro-hold")).toBe(false);
+    anims[0].onfinish?.();
     expect(has("intro-landed")).toBe(true);
   });
 

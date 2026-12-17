@@ -1,0 +1,123 @@
+# ============================================================
+# Logo motion evidence: films of the home page's intro and the loading logo, from CI only.
+#
+# Two jobs, the same spec (tests/evidence/logo-motion.spec.ts) and the same Playwright config:
+#   before  the branch this pull request goes into (the earlier intro, the plain placeholder shapes)
+#   after   this branch (the logo intro and the jumping loading logo)
+# Each: a fresh local Supabase stack, the dev fixtures (invented questions only), `next dev`, Chromium
+# with WebGL drawn in software (SwiftShader; a runner has no graphics card), so frame counts are a floor
+# for a phone, not a match. Then a production build (`next build`, `next start`) for the load times and
+# the HTML's size (tests/evidence/home-load.mjs). Nothing here reaches Clerk, Stripe or Resend, and the
+# only database is the runner's own.
+#
+# Films and numbers go to the `logo-motion-evidence-before` and `logo-motion-evidence-after` artifacts.
+# Runs on pull requests that touch the intro, the logo or the loading screens, and by hand.
+# ============================================================
+
+name: Logo motion evidence
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "src/components/site/home/intro/**"
+      - "src/components/shared/LoadingLogo.tsx"
+      - "src/components/shared/logoMotion.module.css"
+      - "src/components/shared/loadingLogo.module.css"
+      - "src/lib/brand/**"
+      - "tests/evidence/logo-motion.spec.ts"
+      - "tests/evidence/home-load.mjs"
+      - ".github/workflows/logo-motion-evidence.yml"
+
+concurrency:
+  group: logo-motion-evidence-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  evidence:
+    name: Logo motion evidence (${{ matrix.side }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [before, after]
+    env:
+      # the same placeholders as e2e.yml and portal-evidence.yml: Clerk is bypassed by
+      # DEV_IMPERSONATE_CLERK_ID, and nothing here reaches Stripe or Resend
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_cGxhY2Vob2xkZXIuY2xlcmsuYWNjb3VudHMuZGV2JA
+      CLERK_SECRET_KEY: sk_test_placeholder
+      STRIPE_SECRET_KEY: sk_test_placeholder
+      RESEND_API_KEY: re_placeholder
+      RESEND_FROM_EMAIL: hello@karmanprep.com
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: The base branch's app, this branch's spec (before)
+        if: matrix.side == 'before'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || 'origin/main' }}
+        run: |
+          mkdir -p /tmp/kp-evidence
+          cp tests/evidence/logo-motion.spec.ts tests/evidence/home-load.mjs /tmp/kp-evidence/
+          cp -r tests/reporters /tmp/kp-evidence/reporters # the config names one of them
+          cp playwright.config.ts /tmp/kp-evidence/
+          git checkout --quiet "$BASE"
+          mkdir -p tests/evidence
+          cp /tmp/kp-evidence/logo-motion.spec.ts /tmp/kp-evidence/home-load.mjs tests/evidence/
+          rm -rf tests/reporters && cp -r /tmp/kp-evidence/reporters tests/reporters
+          cp /tmp/kp-evidence/playwright.config.ts playwright.config.ts
+          git log -1 --format='before: %h %s'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.0
+
+      - run: npm install --no-audit --no-fund
+
+      - name: Start Supabase stack
+        run: supabase start --workdir .
+
+      - name: Export Supabase URL + keys to runner env
+        run: |
+          STATUS=$(supabase status -o json)
+          echo "NEXT_PUBLIC_SUPABASE_URL=$(echo "$STATUS" | jq -r .API_URL)" >> $GITHUB_ENV
+          echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$(echo "$STATUS" | jq -r .ANON_KEY)" >> $GITHUB_ENV
+          echo "SUPABASE_SERVICE_ROLE_KEY=$(echo "$STATUS" | jq -r .SERVICE_ROLE_KEY)" >> $GITHUB_ENV
+
+      - name: Seed dev fixtures
+        run: npm run seed:dev
+
+      - name: Install Playwright's Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Film the intro and the loading logo
+        run: npx playwright test --project=evidence tests/evidence/logo-motion.spec.ts
+
+      - name: Build for production
+        if: always()
+        run: npx next build
+
+      - name: Load times and the HTML's size
+        if: always()
+        run: |
+          npx next start -p 3100 > /tmp/next-start.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3100/ && break; sleep 2; done
+          node tests/evidence/home-load.mjs http://localhost:3100 logo-motion-evidence/home-load.json
+
+      - name: Upload the films and numbers
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logo-motion-evidence-${{ matrix.side }}
+          path: logo-motion-evidence/
+          if-no-files-found: warn
+          retention-days: 7
