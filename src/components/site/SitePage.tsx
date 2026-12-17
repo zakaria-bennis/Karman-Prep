@@ -11,7 +11,7 @@ import { hanken } from "./hanken-font";
 import { Btn } from "./parts";
 import { ROUTES } from "./routes";
 import ShellBehaviour from "./ShellBehaviour";
-import HomeValley from "./home/HomeValley";
+import SiteValley from "./SiteValley";
 import SiteFootage from "./SiteFootage";
 import SiteTouches from "./SiteTouches";
 
@@ -263,10 +263,10 @@ export default function SitePage({
         </div>
       )}
       {lit && footage ? (
-        kind === "home" ? (
-          <HomeValley />
+        drive === "steps" ? (
+          <SiteFootage stay="journey" drive={drive} />
         ) : (
-          <SiteFootage stay={drive === "steps" ? "journey" : "rest"} drive={drive} />
+          <SiteValley rest={kind !== "home"} />
         )
       ) : null}
       {lit ? <SiteTouches /> : null}

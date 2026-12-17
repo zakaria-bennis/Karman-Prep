@@ -3,6 +3,11 @@
 > **2026-12-09:** the live landscape described below (`src/lib/flight/`, `SiteFlight`, `PortalFlight`,
 > `/dev/world`) is replaced by the filmed descent (`src/components/footage/`, PR 469) and deleted. Only
 > `src/lib/flight/hold.ts` (the pinch-zoom hold) remains. Take no direction from those parts below.
+>
+> **2026-12-16:** the filmed descent is gone from every page but the two guided forms (onboarding and the
+> reserve welcome, which place their words on its frames). The home page flies the drawn valley
+> (`src/lib/valley/`, `src/components/site/SiteValley.tsx`) and every other page rests in it: one world, no
+> space (founder). The intro is "First light" (`src/components/site/home/intro/`), silent.
 
 For the next session working on the home page. Read this, `PRODUCT.md` (Brand Commitments) and
 `.impeccable/surfaces/src-app-site-page-tsx.md` before touching anything. Load the `impeccable` skill.
