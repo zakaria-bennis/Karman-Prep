@@ -21,6 +21,7 @@ import { fetchSatDatesFromCollegeBoard, SAT_DATES_SOURCE_URL } from "@/lib/sat-d
 import { STATIC_SAT_DATES } from "@/lib/sat-dates-static";
 import { withCronInstrumentation } from "@/lib/observability/cron";
 import { takeRevenueSnapshot } from "@/lib/admin/money/snapshot";
+import { rollPassedSatDates } from "@/lib/student/sat-dates";
 
 // Force Node runtime — we use `@supabase/supabase-js` with the
 // service role key, which needs Node APIs (edge runtime would
@@ -64,6 +65,15 @@ export const GET = withCronInstrumentation("sync-sat-dates", async (req: Request
     await takeRevenueSnapshot(supabase);
   } catch (err) {
     console.error("[sync-sat-dates] revenue snapshot threw:", err);
+  }
+
+  // Each student whose next SAT is now behind them gets the following date they chose (My SAT,
+  // src/lib/student/sat-dates.ts). This job runs just after midnight Central, when a SAT day ends.
+  // Its own failure never stops the SAT dates sync.
+  try {
+    await rollPassedSatDates();
+  } catch (err) {
+    console.error("[sync-sat-dates] rolling students' next SAT date threw:", err);
   }
 
   // 2. Try the live scraper. Failure is non-fatal: the seed above

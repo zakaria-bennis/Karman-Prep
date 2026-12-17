@@ -356,9 +356,17 @@ export async function grantPlan(
 
 /**
  * The Stripe webhook's call after a one-time payment (cohort, private-10,
- * private-20). Idempotent on the checkout session id. The grant has no
- * expiry: `getPlan` keeps it open until its SAT day is over (the Cohort's own
- * SAT, or the student's saved date for Private hours).
+ * private-20). Idempotent on the checkout session id. `getPlan` keeps it open
+ * until its SAT day is over: the Cohort's own SAT, or the student's saved date
+ * for Private hours.
+ *
+ * A Private package is also tied to the SAT it was sold for (2026-12-16): the
+ * saved date when it is paid becomes the grant's expiry, so a later date ticked
+ * or rolled into place afterwards (My SAT holds several, sat-dates.ts) never
+ * extends it. An earlier date still ends it sooner (resolvePlan takes the
+ * earlier). With no date yet, or one whose SAT day was already over when the
+ * payment landed (a bank payment that cleared late), there is no expiry and the
+ * package follows the next saved date, as before (founder, 2026-12-08).
  */
 export async function recordPurchaseGrant(
   input: PurchaseGrantInput,
@@ -366,6 +374,8 @@ export async function recordPurchaseGrant(
   now: Date = new Date()
 ): Promise<GrantResult> {
   const p = purchaseGrantInputSchema.parse(input);
+  const paidAt = p.purchasedAt ? new Date(p.purchasedAt) : now;
+  const soldFor = p.planId === "cohort" ? null : await soldForDay(p.userId, paidAt, source);
   return grantPlan(
     {
       userId: p.userId,
@@ -373,10 +383,28 @@ export async function recordPurchaseGrant(
       source: "purchase",
       sourceRef: p.checkoutSessionId,
       startsAt: p.purchasedAt ?? now,
+      ...(soldFor ? { expiresAt: new Date(soldFor) } : {}),
     },
     source,
     now
   );
+}
+
+/** The end of the SAT a Private package is sold for: the saved date, while its SAT day is not over
+ *  when the payment lands. Null otherwise, and when the date cannot be read (the package then
+ *  follows the saved date, which never loses a purchase). */
+async function soldForDay(
+  userId: string,
+  paidAt: Date,
+  source: PlanDataSource
+): Promise<string | null> {
+  try {
+    const day = await source.satTestDate(userId);
+    return day && isPurchaseAccessOpen(day, paidAt) ? purchaseAccessEndsAt(day) : null;
+  } catch (e) {
+    console.error("[plans] SAT date for a purchase not read:", e instanceof Error ? e.message : e);
+    return null;
+  }
 }
 
 /** Withdraw a grant by id, or by (source, sourceRef, userId). Returns how many were revoked. */

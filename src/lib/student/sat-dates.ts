@@ -11,9 +11,23 @@ import "server-only";
  * - the next date is always the nearest chosen one: saved through the one writer (save-sat-date.ts),
  *   so its rules hold too (no clearing once the SAT day has begun; a later date ends a kept plan);
  * - once the next date's test day is behind the student, the following chosen date becomes next
- *   (rollNextSatDate), read and written here when My SAT is opened or saved.
+ *   (rollNextSatDate) on its own: every night in the daily SAT dates job just after midnight Central
+ *   (rollPassedSatDates, /api/cron/sync-sat-dates), on the student's own portal load, and when My
+ *   SAT is opened. No new infrastructure.
+ *
+ * Which date decides when a plan ends (2026-12-16):
+ * - Cohort: its own SAT (cohort-sat.ts, cohortSatFor), never the student's dates; the saved date only
+ *   when the Cohort's own SAT is not known.
+ * - Private hours: the saved next date (purchase-access.ts), but never past the SAT the package was
+ *   sold for (its grant's expiry, recordPurchaseGrant in plans/resolve.ts). So ticking a later date,
+ *   and the roll onto it, never extends a Private package for free.
  */
-import { nearestTestDate, savedTestDatePassed, testDateOpen } from "@/lib/dates/test-day";
+import {
+  centralDay,
+  nearestTestDate,
+  savedTestDatePassed,
+  testDateOpen,
+} from "@/lib/dates/test-day";
 import { savedTestDateProblem } from "@/lib/onboarding/sat-date-check";
 import { untypedAdmin } from "@/lib/school/db";
 import { keepTestDate, saveSatDate } from "./save-sat-date";
@@ -118,4 +132,56 @@ export async function rollNextSatDate(
     if (!r.ok) console.error("[sat-dates] the next date did not move on:", r.why);
   }
   return { chosen, next };
+}
+
+/** rollNextSatDate for the student with this Clerk id (their own portal load). Never throws. */
+export async function rollNextSatDateFor(clerkId: string, now: Date | number = Date.now()) {
+  try {
+    const { data, error } = await untypedAdmin()
+      .from("users")
+      .select("id")
+      .eq("clerk_id", clerkId)
+      .maybeSingle();
+    if (error) throw error;
+    const id = (data as { id?: string } | null)?.id;
+    if (id) await rollNextSatDate(clerkId, id, now);
+  } catch (e) {
+    console.error("[sat-dates] roll on load failed:", (e as { message?: string })?.message ?? e);
+  }
+}
+
+const ROLL_CHUNK = 200;
+
+/**
+ * The nightly roll: every student holding a date still ahead whose saved next date is behind them
+ * (or empty) gets the following chosen date as next. Returns how many were looked at. Throws only
+ * when the first read fails, so the job's log shows it.
+ */
+export async function rollPassedSatDates(now: Date | number = Date.now()): Promise<number> {
+  const db = untypedAdmin();
+  const { data: ahead, error } = await db
+    .from("student_test_dates")
+    .select("user_id")
+    .is("removed_at", null)
+    .gte("test_date", centralDay(now));
+  if (error) throw error;
+  const ids = [...new Set(((ahead ?? []) as { user_id: string }[]).map((r) => r.user_id))];
+  let looked = 0;
+  for (let i = 0; i < ids.length; i += ROLL_CHUNK) {
+    const { data: users, error: usersError } = await db
+      .from("users")
+      .select("id, clerk_id, sat_test_date")
+      .in("id", ids.slice(i, i + ROLL_CHUNK));
+    if (usersError) throw usersError;
+    for (const u of (users ?? []) as {
+      id: string;
+      clerk_id: string | null;
+      sat_test_date: string | null;
+    }[]) {
+      if (!u.clerk_id || (u.sat_test_date && !savedTestDatePassed(u.sat_test_date, now))) continue;
+      looked++;
+      await rollNextSatDate(u.clerk_id, u.id, now);
+    }
+  }
+  return looked;
 }

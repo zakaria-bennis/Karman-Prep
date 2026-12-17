@@ -27,6 +27,8 @@ const m = {
   dup: false,
   /** every call on the users table, by kind */
   users: [] as string[],
+  /** user_a's users.sat_test_date */
+  saved: null as string | null,
 };
 
 /** Just the calls saveSatDate and keepTestDate make, on an in-memory users row and
@@ -36,8 +38,9 @@ function fakeDb() {
     from(table: string) {
       if (table === "users")
         return {
-          update: () => {
+          update: (patch: { sat_test_date?: string | null }) => {
             m.users.push("update");
+            if ("sat_test_date" in patch) m.saved = patch.sat_test_date ?? null;
             return {
               eq: (_k: string, clerk: string) => ({
                 select: async () => ({
@@ -49,7 +52,14 @@ function fakeDb() {
           },
           select: () => {
             m.users.push("select");
-            throw new Error("saveSatDate read the account again");
+            return {
+              eq: (_k: string, clerk: string) => ({
+                maybeSingle: async () => ({
+                  data: clerk === "user_a" ? { id: USER, sat_test_date: m.saved } : null,
+                  error: null,
+                }),
+              }),
+            };
           },
         };
       return {
@@ -90,6 +100,7 @@ beforeEach(() => {
   m.fail = null;
   m.dup = false;
   m.users = [];
+  m.saved = null;
   vi.restoreAllMocks();
   errors = vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -176,14 +187,14 @@ describe("keepTestDate", () => {
 });
 
 describe("saveSatDate", () => {
-  it("keeps the date for the account its own update matched, with no second read", async () => {
+  it("reads the dates held once, then keeps the date for the account its own update matched", async () => {
     const r = await saveSatDate("user_a", {
       testType: "sat",
       testDate: "2027-03-06",
       source: "onboarding",
     });
     expect(r).toEqual({ ok: true, ended: [] });
-    expect(m.users).toEqual(["update"]);
+    expect(m.users).toEqual(["select", "update"]);
     expect(m.rows).toEqual([
       expect.objectContaining({ user_id: USER, source: "onboarding", added_by: USER }),
     ]);
@@ -198,5 +209,45 @@ describe("saveSatDate", () => {
     expect(r).toEqual({ ok: true, ended: [] });
     expect(m.rows).toEqual([]);
     expect(errors).toHaveBeenCalledWith("[sat-date] student_test_dates not updated:", "no account");
+  });
+
+  describe("one date from a form adds to the dates the student holds", () => {
+    const holds = (...days: string[]) => {
+      m.rows = days.map((d, i) => ({
+        id: `h${i}`,
+        user_id: USER,
+        test_date: d,
+        source: "student",
+        added_by: USER,
+        removed_by: null,
+        removed_at: null,
+      }));
+      m.saved = [...days].sort()[0] ?? null;
+    };
+
+    it.each(["onboarding", "student", "reserve"] as const)(
+      "%s: a later date joins the list and the nearest stays next",
+      async (source) => {
+        holds("2027-03-13");
+        const r = await saveSatDate("user_a", { testType: "sat", testDate: "2027-06-05", source });
+        expect(r.ok).toBe(true);
+        expect(live().sort()).toEqual(["2027-03-13", "2027-06-05"]);
+        expect(m.saved).toBe("2027-03-13");
+      }
+    );
+
+    it("an earlier date joins the list and becomes next", async () => {
+      holds("2027-06-05");
+      await saveSatDate("user_a", { testType: "sat", testDate: "2027-03-13", source: "student" });
+      expect(live().sort()).toEqual(["2027-03-13", "2027-06-05"]);
+      expect(m.saved).toBe("2027-03-13");
+    });
+
+    it("only 'not sure yet' clears the list", async () => {
+      holds("2027-03-13", "2027-06-05");
+      await saveSatDate("user_a", { testType: "sat", testDate: null, source: "onboarding" });
+      expect(live()).toEqual([]);
+      expect(m.saved).toBeNull();
+    });
   });
 });

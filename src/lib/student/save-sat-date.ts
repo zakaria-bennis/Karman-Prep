@@ -16,13 +16,16 @@ import "server-only";
  * It also keeps the date in student_test_dates (migration 20261209120000), where a student holds
  * several dates (part D-5, My SAT; src/lib/student/sat-dates.ts). users.sat_test_date stays "the next
  * date": with several, the caller passes them all (`chosen`) and the nearest is the one saved here.
+ * A caller with one date (onboarding, Welcome, the sign-up answers, a claimed Cohort reservation)
+ * ADDS it to the dates the student already holds, and the nearest of them all is saved as next; only
+ * "not sure yet" (null) clears the list.
  * A failed write to the table is logged and never fails the save.
  *
  * The browser cannot write the users table itself: UPDATE on public.users is revoked from anon and
  * authenticated (migration 20261005203921), and no INSERT policy exists on it.
  */
 import { savedTestDateProblem } from "@/lib/onboarding/sat-date-check";
-import { testDateOpen } from "@/lib/dates/test-day";
+import { nearestTestDate, savedTestDatePassed, testDateOpen } from "@/lib/dates/test-day";
 import { endKeptPlans } from "@/lib/checkout/package-rules";
 import { untypedAdmin } from "@/lib/school/db";
 import type { TestType } from "@/components/student-portal/settings/test-dates";
@@ -49,12 +52,13 @@ export async function saveSatDate(
     testDate: string | null;
     source: SatDateSource;
     /** Every date the student holds (My SAT), `testDate` being the nearest. Absent: the one date
-     *  replaces any other. Each one is checked by the caller (sat-dates.ts). */
+     *  is added to those the student holds. Each one is checked by the caller (sat-dates.ts). */
     chosen?: readonly string[];
   },
   also: Record<string, unknown> = {}
 ): Promise<SatDateSave> {
-  const { testType, testDate, source, chosen } = change;
+  const { testType, source } = change;
+  let { testDate, chosen } = change;
   let problem: string | null;
   try {
     problem = await savedTestDateProblem(testType, testDate);
@@ -63,6 +67,14 @@ export async function saveSatDate(
   }
   if (problem) return { ok: false, why: "invalid", problem };
   const db = untypedAdmin();
+  if (testDate && !chosen) {
+    // one date from a form adds to the student's list; the nearest of them all is next
+    const held = await heldDates(db, clerkId);
+    if (held) {
+      chosen = [...new Set([...held, testDate])].sort();
+      testDate = nearestTestDate(chosen) ?? testDate;
+    }
+  }
   if (testDate === null) {
     const { data, error } = await db
       .from("users")
@@ -91,6 +103,38 @@ export async function saveSatDate(
       return [];
     });
   return { ok: true, ended };
+}
+
+/** The dates a student holds that are not behind them (their next date on its test day counts), or
+ *  null when they cannot be read: the one date is then saved on its own, as before. */
+async function heldDates(
+  db: ReturnType<typeof untypedAdmin>,
+  clerkId: string
+): Promise<string[] | null> {
+  try {
+    const { data: me, error } = await db
+      .from("users")
+      .select("id, sat_test_date")
+      .eq("clerk_id", clerkId)
+      .maybeSingle();
+    if (error) throw error;
+    const user = me as { id: string; sat_test_date: string | null } | null;
+    if (!user) return [];
+    const { data: rows, error: rowsError } = await db
+      .from("student_test_dates")
+      .select("test_date")
+      .eq("user_id", user.id)
+      .is("removed_at", null);
+    if (rowsError) throw rowsError;
+    const all = [
+      ...((rows ?? []) as { test_date: string }[]).map((r) => r.test_date.slice(0, 10)),
+      ...(user.sat_test_date ? [user.sat_test_date.slice(0, 10)] : []),
+    ];
+    return [...new Set(all.filter((d) => !savedTestDatePassed(d)))];
+  } catch (e) {
+    console.error("[sat-date] held dates not read:", (e as { message?: string })?.message ?? e);
+    return null;
+  }
 }
 
 /**

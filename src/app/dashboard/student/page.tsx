@@ -8,6 +8,7 @@ import { after } from "next/server";
 import { endKeptPlans } from "@/lib/checkout/package-rules";
 import { loadPortalData, startPortalReads, type PortalReads } from "@/lib/portal/load";
 import { loadStudentContext } from "@/lib/student/context";
+import { rollNextSatDateFor } from "@/lib/student/sat-dates";
 import Portal from "./_portal/Shell";
 
 export const metadata: Metadata = { title: "Your portal" };
@@ -31,6 +32,9 @@ export default async function StudentPortalPage() {
             (e: unknown) => console.error("[portal] ending a kept plan failed:", e)
           )
         );
+      // once their next SAT is behind them, the following date they chose becomes next (the
+      // nightly job does the same for everyone; sat-dates.ts). Never throws.
+      if (!isImpersonating) after(() => rollNextSatDateFor(clerkId));
     },
     (account) => early?.onAccount(account)
   );
