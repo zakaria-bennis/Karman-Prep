@@ -42,6 +42,10 @@ name = "karmanprep"
 main = ".open-next/worker.js"
 compatibility_date = "2025-03-25"
 compatibility_flags = ["nodejs_compat"]
+# The Worker's own source maps stay out of the upload. Since Wrangler 4.175 they go along by default
+# when [observability] is on, and Cloudflare refuses more than 60 MiB of them (ours came to 69 on
+# 2026-12-17, and that deploy failed).
+upload_source_maps = false
 
 # Custom domains — CF auto-creates the DNS records since
 # karmanprep.com is already in this account. SSL issues automatically.
