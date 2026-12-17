@@ -54,6 +54,21 @@ describe("a real student's Progress record", () => {
     expect(log.map((l) => l.proficient)).toEqual([1, 1, 1, 4]);
   });
 
+  it("keeps each day's minutes up to this time of day, so today is set beside like with like", () => {
+    // now is noon in Central; a day a week back had a morning answer and an evening one
+    const s = buildStudent({
+      ...base,
+      answers: [
+        { at: at("2026-11-14", 15), correct: true, seconds: 120 },
+        { at: at("2026-11-14", 23), correct: true, seconds: 120 },
+        { at: at("2026-11-21", 16), correct: true, seconds: 60 },
+      ],
+    });
+    const log = activity(s);
+    expect(log[0]).toMatchObject({ minutes: 4, byNow: 2 });
+    expect(log[7]).toMatchObject({ minutes: 1, byNow: 1 });
+  });
+
   it("draws the score straight between real exams, with their own sections", () => {
     const s = buildStudent({
       ...base,

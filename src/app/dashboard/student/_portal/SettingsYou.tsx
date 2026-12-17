@@ -1,17 +1,18 @@
 "use client";
 
-// Settings, the You set: Profile (picture, name, email, ways to sign in) and My SAT (the test date
-// and extra time). A signed-in student's name goes to their account (users and Clerk), the picture
-// to Clerk and their account, the date to users.sat_test_date. The local sign-in bypass has no Clerk
+// Settings, the You set: Profile (picture, name, email, ways to sign in) and My SAT (the test dates,
+// SettingsSatDates.tsx, and extra time). A signed-in student's name goes to their account (users and
+// Clerk), the picture to Clerk and their account. The local sign-in bypass has no Clerk
 // session, so there the picture and the ways to sign in are left out. The design page shows
 // stand-ins.
 import { useClerk, useUser } from "@clerk/nextjs";
 import { useRef, useState } from "react";
-import { actionSaveName, actionSaveTest, actionSyncPhoto } from "@/lib/portal/settings-actions";
+import { actionSaveName, actionSyncPhoto } from "@/lib/portal/settings-actions";
 import { usePortalData } from "./portalData";
-import { Group, Pick, Row, Say, Seg } from "./settingsControls";
+import { Group, Row, Say, Seg } from "./settingsControls";
 import { ScoreReports } from "./SettingsScores";
-import { dayName, designSatDates, satChoices, setSetting, useSettings } from "./settingsStore";
+import { SatDates } from "./SettingsSatDates";
+import { setSetting, useSettings } from "./settingsStore";
 import { Me } from "./shellBits";
 import kit from "@/components/portal-kit/kit.module.css";
 import styles from "./settings.module.css";
@@ -201,38 +202,9 @@ export function Profile() {
 
 export function Sat() {
   const s = useSettings();
-  const real = usePortalData();
-  const [said, setSaid] = useState<Said>(null);
-  const { dates, picked } = satChoices(real ? real.satDates : designSatDates(), s.testDate);
   return (
     <>
-      <Group title="Test date">
-        <Pick
-          label="Test date"
-          value={picked}
-          options={[
-            ...dates.map((day) => ({ value: day, label: dayName(day) })),
-            { value: null, label: "Not sure yet" },
-          ]}
-          onChange={(day) => {
-            // the date already picked: nothing to save (on its own test day the server would refuse it)
-            if (day === picked) return;
-            const was = s.testDate;
-            setSaid(null);
-            setSetting("testDate", day);
-            if (real)
-              void actionSaveTest({ testType: "sat", testDate: day })
-                // the network dropped: the date goes back, so it never shows one not saved
-                .catch(() => ({ ok: false as const, error: "That didn't work. Try again." }))
-                .then((r) => {
-                  if (r.ok) return setSaid({ tone: "done", text: "Test date saved." });
-                  setSetting("testDate", was);
-                  setSaid({ tone: "problem", text: r.error });
-                });
-          }}
-        />
-        {said && <Say tone={said.tone}>{said.text}</Say>}
-      </Group>
+      <SatDates />
       <ScoreReports />
       <Group title="Extra time on the SAT">
         <Seg

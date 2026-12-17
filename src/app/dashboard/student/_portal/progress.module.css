@@ -325,6 +325,24 @@
   animation: draw var(--t-figure) var(--out) both;
 }
 
+/* the last piece of line while its point is still filling up (today so far): dotted, after the
+   solid line has drawn, to a hollow point */
+.lineOpen {
+  fill: none;
+  stroke: var(--trend);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 7;
+  animation: show 0.4s var(--out) var(--t-figure) both;
+}
+
+.openEnd {
+  fill: none;
+  stroke: var(--trend);
+  stroke-width: 2.5;
+  animation: show 0.4s var(--out) var(--t-figure) both;
+}
+
 /* a full-length exam at its real score: a small point with no edge, and a ring that breathes out
    from it */
 .exam {
@@ -598,6 +616,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .line,
+  .lineOpen,
+  .openEnd,
   .area {
     animation: none;
   }

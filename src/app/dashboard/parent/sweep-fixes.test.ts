@@ -31,14 +31,8 @@ vi.mock("@/lib/parent/server", () => ({
 }));
 vi.mock("@/lib/parent/view-server", () => ({ loadParentView: h.loadParentView }));
 vi.mock("./_portal/Portal", () => ({ default: () => null }));
-// the invite page's shell loads fonts through next/font, which only the Next build provides
-vi.mock("@/components/portal", () => ({
-  Card: () => null,
-  Cta: () => null,
-  Panel: () => null,
-  PortalShell: () => null,
-  SectionHeader: () => null,
-}));
+// the invite page's frame loads fonts through next/font, which only the Next build provides
+vi.mock("@/components/portal-kit/JoinFrame", () => ({ JoinFrame: () => null }));
 vi.mock("@/components/parent/SwitchAccount", () => ({ SwitchAccount: () => null }));
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: "user_real" }) }));
 vi.mock("@/lib/supabase/queries/admin", () => ({

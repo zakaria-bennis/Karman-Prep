@@ -3,9 +3,8 @@
  * data, safe on the client. Parents see counts, time, sessions, skill levels and one predicted score;
  * they never see a question, an answer or the Mistake Log (founder, 2026-11-07 and 2026-11-16).
  *
- * The pure parts live here too: the week in three lines and the one-word answer at the top of Home.
+ * The pure parts live here too: the predicted score as Home and Progress show it.
  */
-import { dayKey } from "@/lib/student/streak";
 import type { PlanId } from "@/lib/plans/catalog";
 import type { Student } from "@/app/dashboard/student/_portal/progressData";
 import type { FamilyMessage } from "./messages-model";
@@ -14,13 +13,6 @@ import type { PromiseStatus } from "./promise";
 import type { DailyEmailChoice } from "./daily-email-schedule";
 import type { InviteStatus } from "./student-invite-model";
 import type { DailyReport } from "./daily-report-build";
-
-/** The weekdays (0 is Sunday) of the last seven days, today last, as the practice log counts days:
- *  Central-time calendar days (src/lib/student/streak.ts, dayKey), whatever the parent's clock says. */
-export function lastSevenWeekdays(nowMs: number): number[] {
-  const noon = Date.parse(`${dayKey(nowMs)}T12:00:00Z`);
-  return Array.from({ length: 7 }, (_, i) => new Date(noon - (6 - i) * 86_400_000).getUTCDay());
-}
 
 /** Said when an admin viewing as a parent tries to change something: viewing changes nothing. */
 export const VIEWING_AS = "You're viewing as this parent, so nothing can be changed here.";
@@ -145,29 +137,6 @@ export function seatLinkWaiting(seats: Pick<ParentView["seats"][number], "path">
   return seats.some((s) => s.path !== null);
 }
 
-// ---------------------------------------------------------------- the week, worked out
-
-export interface Week {
-  minutes: number;
-  days: number;
-  questions: number;
-  lastMinutes: number;
-}
-
-/** The last seven days of the student's own log, and the seven before. */
-export function weekOf(student: Pick<Student, "log" | "days">): Week {
-  const log = student.log ?? [];
-  const span = (from: number, to: number) => log.filter((d) => d.day > from && d.day <= to);
-  const now = span(student.days - 7, student.days);
-  const before = span(student.days - 14, student.days - 7);
-  return {
-    minutes: now.reduce((n, d) => n + d.minutes, 0),
-    days: now.filter((d) => d.questions > 0 || d.minutes > 0).length,
-    questions: now.reduce((n, d) => n + d.questions, 0),
-    lastMinutes: before.reduce((n, d) => n + d.minutes, 0),
-  };
-}
-
 /** The predicted score as the student's Progress page has it: two exams make a prediction. */
 export function scoreOf(student: Pick<Student, "exams" | "now">): {
   now: number | null;
@@ -179,21 +148,3 @@ export function scoreOf(student: Pick<Student, "exams" | "now">): {
   const now = student.now || exams[exams.length - 1].score;
   return { now, first: exams[0].score };
 }
-
-export type Verdict = "on-track" | "attention" | "quiet" | "new";
-
-/** The one answer at the top of Home. */
-export function verdictOf(child: Pick<ChildView, "student" | "promise">): Verdict {
-  if (child.promise && (child.promise.state === "lost" || child.promise.state === "attention"))
-    return "attention";
-  const week = weekOf(child.student);
-  if (child.student.blank || (!child.student.exams.length && week.questions === 0)) return "new";
-  return week.days >= 3 ? "on-track" : "quiet";
-}
-
-export const VERDICT: Record<Verdict, string> = {
-  "on-track": "On track",
-  attention: "Needs you",
-  quiet: "Quiet",
-  new: "Just starting",
-};

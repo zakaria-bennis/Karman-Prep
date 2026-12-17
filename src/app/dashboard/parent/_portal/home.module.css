@@ -1,7 +1,8 @@
 /*
- * Home: four even modules, two by two from a tablet up, one column on a phone. The figures are the
- * portals' shared kit (src/components/portal-kit); this file only lays them out. Meaning is carried
- * by a pill, a mark or the bar's own color, on plain glass (never a tinted card or an edge).
+ * Home: the practice line across the page, then three even modules, side by side from a laptop up,
+ * one column on a phone. The figures are the portals' shared kit (src/components/portal-kit); this
+ * file only lays them out. Meaning is carried by a pill, a mark or the line's own color, on plain
+ * glass (never a tinted card or an edge).
  */
 .modules {
   display: grid;
@@ -14,6 +15,21 @@
   .modules {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-auto-rows: 1fr;
+  }
+
+  /* two by two leaves the third alone: it takes the row */
+  .modules > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 1100px) {
+  .modules {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .modules > :last-child:nth-child(odd) {
+    grid-column: auto;
   }
 }
 
@@ -312,4 +328,87 @@
 
 :global(:root[data-kp-still]) .startLine:active {
   transform: none;
+}
+
+/* Home's practice line: the student's Progress score piece (progress.module.css .score, which gives
+   it the green and the red) across the page */
+.homeStack .study {
+  max-width: none;
+  /* the portal's thicker glass (shell.module.css, the opened rail): its small words sit straight over
+     the painting, and on the thin glass they measured under 4.5 to 1 on the real pixels (2026-12-17) */
+  --glass: rgb(255 251 244 / 0.8);
+}
+
+:global([data-kp-mode="dark"]) .homeStack .study {
+  --glass: rgb(14 16 34 / 0.8);
+}
+
+/* the graph is a little lower than on Progress: three modules wait under it */
+.study [role="slider"] {
+  min-height: 240px;
+}
+
+/* before a second day there is no line: the graph's own room, with one line in it */
+.studyWait {
+  display: grid;
+  place-items: center;
+  min-height: 240px;
+  border-radius: var(--r-lens);
+  background: var(--hover);
+  color: var(--soft);
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* the day's own page, in the top left corner (the right one is under the light and dark switch on
+   a laptop). Named with its piece: on a touch screen `.portal .more` is position relative, which
+   would push the link out of its place */
+.homeStack .study .studyDay {
+  position: absolute;
+  top: calc(var(--pad) * 2);
+  left: calc(var(--pad) * 2);
+  min-height: 44px;
+  z-index: 1;
+}
+
+/* what was answered and what it was made of: two lines that are always there, so nothing below them
+   moves when a day is pointed at */
+.studyFacts {
+  display: grid;
+  min-height: 40px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.studyFacts span:last-child {
+  color: var(--soft);
+  font-weight: 500;
+}
+
+/* on the narrowest phones the line under the number is one size smaller, so the longest it can say
+   ("+125h 5m vs the 6 months before") stays on one line at 360 wide */
+@media (max-width: 379px) {
+  .homeStack .study [data-way] {
+    font-size: 18px;
+  }
+}
+
+@media (max-width: 599px) {
+  .study [role="slider"],
+  .studyWait {
+    min-height: 200px;
+  }
+
+  /* on a phone the corner is the light and dark switch's: the link goes under the graph */
+  .homeStack .study .studyDay {
+    position: relative;
+    top: auto;
+    left: auto;
+    order: 1;
+    align-self: center;
+    /* the piece's gap (8) and this make the room above the link the same as the room under it */
+    margin-top: 10px;
+  }
 }
