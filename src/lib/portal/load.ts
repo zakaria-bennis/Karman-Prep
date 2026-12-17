@@ -25,6 +25,7 @@ import {
 } from "@/lib/student/skill-levels-server";
 import { subSkillQuestionCount } from "@/lib/subskills/map";
 import { createAdminClient } from "@/lib/supabase/server";
+import { studentSettings } from "./student-settings";
 import { quizAccessFor } from "@/lib/assembler/plan-gate";
 import { CHALLENGE_SUBJECTS, getClaimState, getUsage } from "@/lib/plans";
 import { SECTIONS, SKILLS } from "@/app/dashboard/student/_portal/skills72";
@@ -184,16 +185,7 @@ function startAccountReads(db: SupabaseClient, clerkId: string, account: Student
         .eq("user_id", account.userId)
         .limit(100)
     ),
-    settings: db
-      .from("student_settings")
-      .select("prefs, welcomed_at")
-      .eq("user_id", account.userId)
-      .maybeSingle()
-      .then(
-        (r) =>
-          r.data as { prefs: Record<string, unknown> | null; welcomed_at: string | null } | null,
-        () => null
-      ),
+    settings: studentSettings(account.userId),
     usage: limited ? getUsage(clerkId).catch(() => undefined) : undefined,
   };
 }

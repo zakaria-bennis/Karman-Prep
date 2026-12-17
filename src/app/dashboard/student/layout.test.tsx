@@ -5,13 +5,18 @@ const mock = vi.hoisted(() => ({
   effective: vi.fn(),
   user: vi.fn(),
   plan: vi.fn(),
+  settings: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: mock.auth }));
 vi.mock("@/lib/supabase/queries/admin", () => ({ resolveEffectiveClerkId: mock.effective }));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
-    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: mock.user }) }) }),
+    from: (table: string) => ({
+      select: () => ({
+        eq: () => ({ maybeSingle: table === "student_settings" ? mock.settings : mock.user }),
+      }),
+    }),
   }),
 }));
 vi.mock("@/lib/plans/resolve", () => ({ getPlan: mock.plan }));
@@ -22,16 +27,26 @@ vi.mock("next/navigation", () => ({
   },
 }));
 import ViewAsBanner from "@/components/admin/ViewAsBanner";
+import { StudentModeScript } from "./_portal/StudentModeScript";
 import StudentDashboardLayout from "./layout";
 
 /** Let in: the page, under the admin's "viewing as" notice (drawn only while an admin views as someone). */
 const LETS_IN = {
-  props: { children: [expect.objectContaining({ type: ViewAsBanner }), "student"] },
+  props: {
+    children: [
+      expect.objectContaining({ type: StudentModeScript }),
+      expect.objectContaining({ type: ViewAsBanner }),
+      "student",
+    ],
+  },
 };
 beforeEach(() => {
   mock.auth.mockResolvedValue({ userId: "synthetic" });
   mock.effective.mockResolvedValue({ clerkId: "synthetic", isImpersonating: false });
-  mock.user.mockResolvedValue({ data: { role: "student", onboarding_completed_at: "2026-10-06" } });
+  mock.user.mockResolvedValue({
+    data: { id: "u1", role: "student", onboarding_completed_at: "2026-10-06" },
+  });
+  mock.settings.mockResolvedValue({ data: null });
   mock.plan.mockResolvedValue({ planId: "cohort", sources: [{ kind: "purchase" }] });
 });
 describe("student portal boundary", () => {
@@ -67,5 +82,36 @@ describe("student portal boundary", () => {
     mock.user.mockResolvedValue({ data: { role: "student", onboarding_completed_at: null } });
     mock.plan.mockResolvedValue({ planId: "cohort", sources: [{ kind: "tester" }] });
     await expect(StudentDashboardLayout({ children: "student" })).resolves.toMatchObject(LETS_IN);
+  });
+});
+
+/** the light or dark the layout puts on the page before the loading frame paints */
+const modeOf = async () => {
+  const out = (await StudentDashboardLayout({ children: "student" })) as {
+    props: { children: { type: unknown; props: { dark: boolean } }[] };
+  };
+  const script = out.props.children.find((c) => c?.type === StudentModeScript);
+  return script?.props.dark;
+};
+describe("the student's light or dark, ahead of the loading frame", () => {
+  it("takes a light choice kept only in the account (a new device, nothing in this browser)", async () => {
+    mock.settings.mockResolvedValue({ data: { prefs: { theme: "light" }, welcomed_at: null } });
+    expect(await modeOf()).toBe(false);
+  });
+  it("takes a dark choice from the account", async () => {
+    mock.settings.mockResolvedValue({ data: { prefs: { theme: "dark" }, welcomed_at: null } });
+    expect(await modeOf()).toBe(true);
+  });
+  it("is dark when the account keeps no choice, as the portal is", async () => {
+    expect(await modeOf()).toBe(true);
+  });
+  it("is dark when the settings cannot be read, as the portal is", async () => {
+    mock.settings.mockRejectedValue(new Error("down"));
+    expect(await modeOf()).toBe(true);
+  });
+  it("follows the student's account while an admin views as them", async () => {
+    mock.effective.mockResolvedValue({ clerkId: "synthetic", isImpersonating: true });
+    mock.settings.mockResolvedValue({ data: { prefs: { theme: "light" }, welcomed_at: null } });
+    expect(await modeOf()).toBe(false);
   });
 });
