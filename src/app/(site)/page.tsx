@@ -21,6 +21,12 @@ import { SCHOOLS } from "@/lib/marketing/schools";
 import { TUTOR_PHOTOS } from "@/lib/marketing/tutors";
 import { pairs, section, SITE } from "@/lib/marketing/site-copy";
 
+/* Drawn on every visit: the next cohort's answer below changes when a cohort's registration closes. Built
+   once, it would keep a closed cohort until the next deploy. A `revalidate` that ends before each close
+   (lib/marketing/next-cohort.ts nextCohortAnswers lists the instants) needs a writable page cache, which
+   the Worker does not have yet (open-next.config.ts). */
+export const dynamic = "force-dynamic";
+
 export const metadata = pageMeta(
   ROUTES.home,
   "Karman Prep: SAT prep with a score guarantee",
@@ -37,8 +43,13 @@ const ORG = {
 };
 
 /* The opening plays once per visit: hide the words before they are drawn, then let them arrive when the
-   typefaces are in (painted.css, claim-wait and claim-go). Three seconds is the longest it will wait. */
-const CLAIM_BOOT = `try{var d=document.documentElement,k="karman:claim-seen";if(sessionStorage.getItem(k)!=="1"&&!matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("claim-wait");var go=function(){if(d.classList.contains("claim-wait")){d.classList.replace("claim-wait","claim-go");try{sessionStorage.setItem(k,"1")}catch(e){}}};document.fonts.ready.then(function(){setTimeout(go,150)});setTimeout(go,3000)}}catch(e){}`;
+   headline's typeface is in (painted.css, claim-wait and claim-go). Three seconds is the longest it will
+   wait. It asks for the headline's own face (--font-young-serif, set on the page's .ks): document.fonts.ready
+   alone is already settled when this runs, before any word asks for a face, so the words used to arrive in
+   the stand-in face and jump when the real one came, about 3 s in on a phone (2026-12-09). Only the first
+   family is asked for: the variable also names the "Fallback" face, a local() font that fails where the
+   device lacks it (Linux, most Android), and one failure ends the whole load at once (QA, 2026-12-10). */
+const CLAIM_BOOT = `try{var d=document.documentElement,k="karman:claim-seen";if(sessionStorage.getItem(k)!=="1"&&!matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("claim-wait");var go=function(){if(d.classList.contains("claim-wait")){d.classList.replace("claim-wait","claim-go");try{sessionStorage.setItem(k,"1")}catch(e){}}},s=document.currentScript,ks=s&&s.closest(".ks"),face=ks?getComputedStyle(ks).getPropertyValue("--font-young-serif").split(",")[0].trim():"";(face?document.fonts.load("1em "+face):document.fonts.ready).then(function(){setTimeout(go,150)},go);setTimeout(go,3000)}}catch(e){}`;
 
 /** The headline in three pieces: the words before the number, the number's phrase, the words after. */
 function splitClaim(headline: string): [string, string, string] {
@@ -67,11 +78,8 @@ export default function HomePage() {
   const how = section(6);
   const doubts = section(13);
   /* the next cohort's answer: the one true when this page is drawn, and the ones after it, picked in the
-     browser when asked. Today every page is drawn per visit, because the root layout reads cookies
-     (src/app/layout.tsx, the admin View-as check and the consent state). If that read ever leaves the root
-     layout, this page turns static and its server-drawn answer (what no-script visitors and crawlers see)
-     freezes at build time: give it `force-dynamic`, or a `revalidate` that ends before each close
-     (lib/marketing/next-cohort.ts nextCohortAnswers lists the instants). */
+     browser when asked. The server-drawn answer is what no-script visitors and crawlers see, so the page
+     is drawn per visit (`dynamic` above), never once at build time, when it would freeze. */
   const asks = pairs(doubts.asks);
   const cohortAnswers = nextCohortAnswers(new Date());
   const cohortQuestion = nextCohortQuestion(asks);

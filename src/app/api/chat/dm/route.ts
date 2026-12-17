@@ -37,6 +37,7 @@ import { after } from "next/server";
 import { pairOf, questionOf, reactionsFor, type ReactionSummary } from "@/lib/chat/extras";
 import { questionText, type SharedQuestion } from "@/lib/chat/shared";
 import { answerInTutorChat, assistantAnswersNow } from "@/lib/chat-assistant/answer";
+import { withinLimit } from "@/lib/security/rate-limit";
 
 /** DM equivalent of chat-send's insertOrFindExisting — collapses a
  *  rapid double-click into a single DM row via the partial unique
@@ -83,6 +84,9 @@ interface PublicDirectMessage {
 export async function POST(req: NextRequest) {
   const { userId } = await auth();
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  // every message is checked by a moderation model: one account cannot send a flood of them
+  if (!(await withinLimit("ai", userId)))
+    return NextResponse.json({ error: "Too many messages. Wait a minute." }, { status: 429 });
 
   const parsed = sendDmBodySchema.safeParse(await req.json().catch(() => ({})));
   if (!parsed.success) {

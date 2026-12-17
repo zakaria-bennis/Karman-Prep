@@ -1,49 +1,55 @@
 "use client";
-// Every plan, side by side in a pop-up, with the one that fits marked (the exam's result and the
-// plan-finder's last step). Each plan's own way on: its checkout, a seat, or a call.
-import { planSummary, type RecommendedPlanId } from "@/lib/onboarding/recommend-plan";
+// Every plan, as the Pricing page shows them (founder, 2026-12-09: "take from that pricing page, not
+// make your own"), on a card that slides over the page: the same cards (PlanCards.tsx), with the plan
+// that fits named on its card and opened on its side, and a plan the account already has in place of
+// its button. Each plan's own way on: its checkout, a seat, or the free call. Opened from the exam's
+// ending and the plan-finder's last step. The plans come from the server (everyPlanData), so a price
+// can never differ from the Pricing page's.
+//   In the portal nothing is under the site's .ks, so the card brings the site's faces and its own
+// frame (.kp-plans, plan-world.css); on the site (the plan-finder) the site's frame is already there.
+import "@/components/site/deal/plan-cards.css";
+import "@/components/site/deal/plan-world.css";
+import PlanCards from "@/components/site/deal/PlanCards";
+import type { PriceProps } from "@/components/site/deal/pricing-data";
+import { fraunces } from "@/components/site/display-font";
+import { hanken } from "@/components/site/hanken-font";
+import { youngSerif } from "@/components/site/home/fonts";
 import { Sheet } from "./Sheet";
-import s from "./sheet.module.css";
-
-const PLANS: RecommendedPlanId[] = ["practice", "pro", "cohort", "private-10", "private-20"];
 
 export function EveryPlan({
+  plans,
   best,
+  owned = null,
   open,
   onClose,
   onPick,
+  portal = false,
 }: {
-  /** The plan that fits, marked. */
-  best: RecommendedPlanId;
+  /** Every plan, worked out on the server (everyPlanData in pricing-data.ts). */
+  plans: PriceProps;
+  /** The plan that fits, named on its card. */
+  best: string;
+  /** The plan the account is on: its card says so instead of offering it again. */
+  owned?: string | null;
   open: boolean;
   onClose: () => void;
   /** Where a plan's button goes, when the page has its own way on (the plan-finder: a call opens in
    *  its own pop-up, and an account comes first). Left out, the buttons are plain links. */
-  onPick?: (id: RecommendedPlanId, href: string) => void;
+  onPick?: (id: string, href: string) => void;
+  /** Over the portal, outside the site's frame. */
+  portal?: boolean;
 }) {
+  const { headline: _headline, ...cards } = plans;
+  const body = <PlanCards {...cards} best={best} owned={owned} onPick={onPick} inSheet />;
   return (
-    <Sheet open={open} onClose={onClose} title="Every plan">
-      <ul className={s.plans}>
-        {PLANS.map((id) => {
-          const p = planSummary(id);
-          return (
-            <li key={id} data-best={id === best || undefined}>
-              {id === best ? <em>Fits you best</em> : null}
-              <strong>{p.name}</strong>
-              <span>{p.price}</span>
-              {onPick ? (
-                <button type="button" className={s.go} onClick={() => onPick(id, p.href)}>
-                  {p.action}
-                </button>
-              ) : (
-                <a className={s.go} href={p.href}>
-                  {p.action}
-                </a>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+    <Sheet open={open} onClose={onClose} title={plans.words.every} side>
+      {portal ? (
+        <div className={`kp-plans ${hanken.variable} ${youngSerif.variable} ${fraunces.variable}`}>
+          {body}
+        </div>
+      ) : (
+        body
+      )}
     </Sheet>
   );
 }

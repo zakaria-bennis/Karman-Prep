@@ -11,7 +11,7 @@
 //   · Flag selected as needs-review (leaves findings open)
 // ============================================================
 
-import { useState, useTransition } from "react";
+import { memo, useCallback, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { WbPill, type Tone } from "@/components/admin/workbench";
@@ -84,14 +84,16 @@ export default function InspectorClient({ rows, filterOptions, activeFilters }: 
   const allVisibleSelected = visibleIds.length > 0 && visibleIds.every((id) => selectedIds.has(id));
   const someVisibleSelected = visibleIds.some((id) => selectedIds.has(id));
 
-  function toggleRow(id: string) {
+  // The same function on every draw, so ticking one row redraws that row alone (InspectorRowView is
+  // memoised; launch checklist, "Unnecessary React re-renders removed", 2026-12-10).
+  const toggleRow = useCallback((id: string) => {
     setSelectedIds((s) => {
       const next = new Set(s);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
     });
-  }
+  }, []);
 
   function toggleAllVisible() {
     setSelectedIds((s) => {
@@ -397,82 +399,14 @@ export default function InspectorClient({ rows, filterOptions, activeFilters }: 
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => {
-                const worst = SEVERITY_TONE[r.worst_severity] ?? SEVERITY_TONE.NOTICE;
-                const isSelected = selectedIds.has(r.question_id);
-                return (
-                  <tr
-                    key={r.question_id}
-                    style={
-                      isSelected
-                        ? { background: "color-mix(in srgb, var(--accent) 6%, transparent)" }
-                        : undefined
-                    }
-                  >
-                    <td data-label="Select">
-                      <input
-                        type="checkbox"
-                        aria-label={`Select row ${r.question_id}`}
-                        checked={isSelected}
-                        onChange={() => toggleRow(r.question_id)}
-                        style={{ accentColor: "var(--accent)" }}
-                      />
-                    </td>
-                    <td data-label="Question">
-                      <span style={{ minWidth: 0, overflowWrap: "anywhere", textAlign: "left" }}>
-                        <span
-                          title={r.question_text}
-                          style={{ fontWeight: r.worst_severity === "BLOCKING" ? 600 : 400 }}
-                        >
-                          {r.question_text.slice(0, 140)}
-                          {r.question_text.length > 140 && "…"}
-                        </span>
-                        <small>
-                          {r.concept_slug ?? "(no concept)"}
-                          {r.latest_category ? ` · last: ${r.latest_category}` : ""}
-                        </small>
-                      </span>
-                    </td>
-                    <td data-label="Source">
-                      {r.source_pdf ? (
-                        <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>
-                          {r.source_pdf}
-                          <small>p {r.source_page ?? "?"}</small>
-                        </span>
-                      ) : (
-                        <span className="wb-note">unknown</span>
-                      )}
-                    </td>
-                    <td data-label="Domain">{r.domain ?? "—"}</td>
-                    <td data-label="Findings">
-                      <span style={{ display: "inline-flex", flexWrap: "wrap", gap: 4 }}>
-                        <WbPill tone={worst.tone}>
-                          {r.total_count} · {worst.label}
-                        </WbPill>
-                        {r.blocking_count > 0 && r.worst_severity !== "BLOCKING" && (
-                          <WbPill tone="fail">{r.blocking_count} blocking</WbPill>
-                        )}
-                        {r.warning_count > 0 && r.worst_severity === "BLOCKING" && (
-                          <WbPill tone="warn">{r.warning_count} warning</WbPill>
-                        )}
-                        {r.notice_count > 0 && r.worst_severity !== "NOTICE" && (
-                          <WbPill tone="neutral">{r.notice_count} notice</WbPill>
-                        )}
-                      </span>
-                    </td>
-                    <td data-label="Status">
-                      {r.is_live ? (
-                        <WbPill tone="ok">live</WbPill>
-                      ) : (
-                        <WbPill tone="warn">{r.import_status ?? "draft"}</WbPill>
-                      )}
-                    </td>
-                    <td data-label="">
-                      <Link href={`/admin/questions/inspect/${r.question_id}`}>Inspect</Link>
-                    </td>
-                  </tr>
-                );
-              })}
+              {rows.map((r) => (
+                <InspectorRowView
+                  key={r.question_id}
+                  row={r}
+                  selected={selectedIds.has(r.question_id)}
+                  onToggle={toggleRow}
+                />
+              ))}
             </tbody>
           </table>
         </div>
@@ -480,6 +414,88 @@ export default function InspectorClient({ rows, filterOptions, activeFilters }: 
     </>
   );
 }
+
+/** One question's row. Memoised: it draws again only when its own question or tick changes. */
+const InspectorRowView = memo(function InspectorRowView({
+  row: r,
+  selected,
+  onToggle,
+}: {
+  row: InspectorRow;
+  selected: boolean;
+  onToggle: (id: string) => void;
+}) {
+  const worst = SEVERITY_TONE[r.worst_severity] ?? SEVERITY_TONE.NOTICE;
+  return (
+    <tr
+      style={
+        selected ? { background: "color-mix(in srgb, var(--accent) 6%, transparent)" } : undefined
+      }
+    >
+      <td data-label="Select">
+        <input
+          type="checkbox"
+          aria-label={`Select row ${r.question_id}`}
+          checked={selected}
+          onChange={() => onToggle(r.question_id)}
+          style={{ accentColor: "var(--accent)" }}
+        />
+      </td>
+      <td data-label="Question">
+        <span style={{ minWidth: 0, overflowWrap: "anywhere", textAlign: "left" }}>
+          <span
+            title={r.question_text}
+            style={{ fontWeight: r.worst_severity === "BLOCKING" ? 600 : 400 }}
+          >
+            {r.question_text.slice(0, 140)}
+            {r.question_text.length > 140 && "…"}
+          </span>
+          <small>
+            {r.concept_slug ?? "(no concept)"}
+            {r.latest_category ? ` · last: ${r.latest_category}` : ""}
+          </small>
+        </span>
+      </td>
+      <td data-label="Source">
+        {r.source_pdf ? (
+          <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>
+            {r.source_pdf}
+            <small>p {r.source_page ?? "?"}</small>
+          </span>
+        ) : (
+          <span className="wb-note">unknown</span>
+        )}
+      </td>
+      <td data-label="Domain">{r.domain ?? "—"}</td>
+      <td data-label="Findings">
+        <span style={{ display: "inline-flex", flexWrap: "wrap", gap: 4 }}>
+          <WbPill tone={worst.tone}>
+            {r.total_count} · {worst.label}
+          </WbPill>
+          {r.blocking_count > 0 && r.worst_severity !== "BLOCKING" && (
+            <WbPill tone="fail">{r.blocking_count} blocking</WbPill>
+          )}
+          {r.warning_count > 0 && r.worst_severity === "BLOCKING" && (
+            <WbPill tone="warn">{r.warning_count} warning</WbPill>
+          )}
+          {r.notice_count > 0 && r.worst_severity !== "NOTICE" && (
+            <WbPill tone="neutral">{r.notice_count} notice</WbPill>
+          )}
+        </span>
+      </td>
+      <td data-label="Status">
+        {r.is_live ? (
+          <WbPill tone="ok">live</WbPill>
+        ) : (
+          <WbPill tone="warn">{r.import_status ?? "draft"}</WbPill>
+        )}
+      </td>
+      <td data-label="">
+        <Link href={`/admin/questions/inspect/${r.question_id}`}>Inspect</Link>
+      </td>
+    </tr>
+  );
+});
 
 function FilterSelect({
   label,

@@ -29,9 +29,6 @@ export function sizeFor(width: number, height: number): Size {
 export const frameUrl = (mode: Mode, size: Size, i: number) =>
   `${BASE}/${mode}-${size}/${String(i + 1).padStart(4, "0")}.webp`;
 
-/** The dark portals' resting picture: the valley's last frame graded as night (scripts/dev/footage-night.mjs). */
-export const nightUrl = (size: Size) => `${BASE}/night-${size}.webp`;
-
 /** The frame at a point of the descent, from 0 (space, or the upper air) to 1 (the valley). */
 export const frameAt = (mode: Mode, at: number) =>
   Math.round(Math.min(1, Math.max(0, at)) * (COUNTS[mode] - 1));

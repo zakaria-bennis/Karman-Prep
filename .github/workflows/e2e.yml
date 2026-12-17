@@ -47,7 +47,13 @@ concurrency:
 
 jobs:
   e2e:
-    name: Playwright E2E
+    # Three parts, each with its own database and server: the suite outgrew one job's 20 minutes
+    # (2026-12-16), and a stuck page now stops one part, not all of them.
+    name: Playwright E2E (${{ matrix.part }} of 3)
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     # Pinned: ubuntu-latest began serving 26.04, which this Playwright version has no Chromium build for.
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -107,15 +113,27 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run E2E tests
-        run: npm run test:e2e
+        # `timeout` ends a run whose browser no longer answers even Playwright's own stop, so the log
+        # names the stuck test and the pictures still upload.
+        run: timeout --signal=INT --kill-after=30s 14m npm run test:e2e -- --global-timeout=720000 --shard=${{ matrix.part }}/3
 
-      - name: Upload the portal background pictures
-        # tests/e2e/portal-night-screens.spec.ts: the student home's resting background, night and day
+      - name: Upload the portal pictures
+        # first-paint, progress-stat-lone and portal-landscape specs write portal-screens/
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: portal-screens
+          name: portal-screens-${{ matrix.part }}
           path: portal-screens/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload the exam pane pictures
+        # tests/e2e/exam-panes.spec.ts: reading, math with and without a figure, the divider at 25, 50, 75
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exam-panes-${{ matrix.part }}
+          path: exam-panes/
           if-no-files-found: ignore
           retention-days: 7
 
@@ -124,8 +142,38 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: end-screens
+          name: end-screens-${{ matrix.part }}
           path: end-screens/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload the plans card's pictures
+        # tests/e2e/plans-card.spec.ts: the "Every plan" slide-over, pictures and two videos
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: plans-card-${{ matrix.part }}
+          path: plans-card/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload the quiz tool pictures
+        # tests/e2e/quiz-*.spec.ts: pictures and videos of the quiz's tools (pencil, highlighter)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quiz-screens-${{ matrix.part }}
+          path: quiz-screens/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload the exam figure pictures
+        # tests/e2e/exam-figures.spec.ts: a not-to-scale triangle and two histograms, before and after
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exam-figures-${{ matrix.part }}
+          path: exam-figures/
           if-no-files-found: ignore
           retention-days: 7
 
@@ -134,7 +182,7 @@ jobs:
         if: failure() || cancelled()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.part }}
           path: |
             playwright-report/
             test-results/
