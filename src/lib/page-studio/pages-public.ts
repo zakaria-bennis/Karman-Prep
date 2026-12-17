@@ -30,7 +30,6 @@ function tab(id: string, title: string, hint?: string): StudioPage {
 }
 
 export const PUBLIC_PAGES: readonly StudioPage[] = [
-  site("preview-home", "Next home page (preview)", "/preview/home", "/preview/home"),
   // ── Marketing site ───────────────────────────────────────────
   site("home", "Home", "/", ""),
   site("program", "The program", "/program", "/program"),
@@ -63,6 +62,7 @@ export const PUBLIC_PAGES: readonly StudioPage[] = [
   site("refunds", "Refunds", "/refunds", "/refunds"),
   site("cookies", "Cookies", "/cookies", "/cookies"),
   site("missing", "Page not found", "/this-page-does-not-exist", "/[...missing]"),
+  site("preview-home", "Next home page (preview)", "/preview/home", "/preview/home"),
   {
     id: "site.coming-soon",
     area: "site",

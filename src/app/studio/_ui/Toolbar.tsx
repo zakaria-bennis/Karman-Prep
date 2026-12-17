@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 // The studio's top bar: which page, the next and previous ones, how you're using it (Use, Comment,
 // Edit words), screen size, who you're viewing the site as, and your verdict on the page.
 import {
@@ -15,6 +17,7 @@ import {
   Monitor,
   NotebookPen,
   RotateCw,
+  SlidersHorizontal,
   Smartphone,
   Tablet,
 } from "lucide-react";
@@ -71,6 +74,8 @@ interface Props {
 }
 
 export default function Toolbar(p: Props) {
+  // on a phone, screen size and "View as" fold behind one button so the page keeps the room
+  const [more, setMore] = useState(false);
   return (
     <header className={styles.toolbar}>
       <div className={styles.toolRow}>
@@ -171,77 +176,91 @@ export default function Toolbar(p: Props) {
           ))}
         </div>
 
-        <div className={styles.segmented} role="radiogroup" aria-label="Screen size">
-          {(Object.keys(DEVICES) as Viewport[]).map((v) => {
-            const Icon = DEVICE_ICON[v];
-            return (
-              <button
-                key={v}
-                type="button"
-                role="radio"
-                aria-checked={p.viewport === v}
-                aria-label={DEVICES[v].label}
-                title={`${DEVICES[v].label} (${DEVICES[v].width}px)`}
-                className={p.viewport === v ? styles.segOn : styles.seg}
-                onClick={() => p.onViewport(v)}
-              >
-                <Icon size={15} />
-              </button>
-            );
-          })}
-        </div>
-
-        <label className={styles.viewAs}>
-          <span>View as</span>
-          <select
-            value={viewValue(p.viewing)}
-            onChange={(e) => p.onViewAs(e.target.value)}
-            disabled={p.busy}
-          >
-            <option value="self">Yourself (admin)</option>
-            <optgroup label="A role, no account">
-              <option value="role:student">Any student (empty)</option>
-              <option value="role:parent">Any parent (empty)</option>
-              <option value="role:tutor">Any tutor (empty)</option>
-            </optgroup>
-            {ROLE_GROUPS.map((g) => {
-              const list = p.accounts.filter((a) => a.role === g.role);
-              if (!list.length) return null;
-              return (
-                <optgroup key={g.role} label={g.label}>
-                  {list.map((a) => (
-                    <option key={a.userId} value={`user:${a.userId}`}>
-                      {a.name}
-                      {a.sample ? " (sample)" : ""}
-                      {a.detail ? `, ${a.detail}` : ""}
-                    </option>
-                  ))}
-                </optgroup>
-              );
-            })}
-          </select>
-        </label>
-        <label
-          className={styles.toggle}
-          title="Switch to a student, parent or tutor account to match each page you open"
-        >
-          <input
-            type="checkbox"
-            checked={p.matchPage}
-            onChange={(e) => p.onMatchPage(e.target.checked)}
-          />
-          Match each page
-        </label>
         <button
           type="button"
-          className={styles.toggleButton}
-          onClick={() => p.onShowEdits(!p.showEdits)}
-          aria-pressed={p.showEdits}
-          title="Show your copy edits on the page, or the words as they are now"
+          className={`${styles.iconButton} ${styles.onlyNarrow}`}
+          onClick={() => setMore(!more)}
+          aria-expanded={more}
+          aria-controls="studio-more"
+          aria-label="Screen size and View as"
+          title="Screen size and View as"
         >
-          {p.showEdits ? <Eye size={14} aria-hidden /> : <EyeOff size={14} aria-hidden />}
-          {p.showEdits ? "Showing my edits" : "Showing the live words"}
+          <SlidersHorizontal size={16} />
         </button>
+
+        <div id="studio-more" className={more ? styles.moreOpen : styles.more}>
+          <div className={styles.segmented} role="radiogroup" aria-label="Screen size">
+            {(Object.keys(DEVICES) as Viewport[]).map((v) => {
+              const Icon = DEVICE_ICON[v];
+              return (
+                <button
+                  key={v}
+                  type="button"
+                  role="radio"
+                  aria-checked={p.viewport === v}
+                  aria-label={DEVICES[v].label}
+                  title={`${DEVICES[v].label} (${DEVICES[v].width}px)`}
+                  className={p.viewport === v ? styles.segOn : styles.seg}
+                  onClick={() => p.onViewport(v)}
+                >
+                  <Icon size={15} />
+                </button>
+              );
+            })}
+          </div>
+
+          <label className={styles.viewAs}>
+            <span>View as</span>
+            <select
+              value={viewValue(p.viewing)}
+              onChange={(e) => p.onViewAs(e.target.value)}
+              disabled={p.busy}
+            >
+              <option value="self">Yourself (admin)</option>
+              <optgroup label="A role, no account">
+                <option value="role:student">Any student (empty)</option>
+                <option value="role:parent">Any parent (empty)</option>
+                <option value="role:tutor">Any tutor (empty)</option>
+              </optgroup>
+              {ROLE_GROUPS.map((g) => {
+                const list = p.accounts.filter((a) => a.role === g.role);
+                if (!list.length) return null;
+                return (
+                  <optgroup key={g.role} label={g.label}>
+                    {list.map((a) => (
+                      <option key={a.userId} value={`user:${a.userId}`}>
+                        {a.name}
+                        {a.sample ? " (sample)" : ""}
+                        {a.detail ? `, ${a.detail}` : ""}
+                      </option>
+                    ))}
+                  </optgroup>
+                );
+              })}
+            </select>
+          </label>
+          <label
+            className={styles.toggle}
+            title="Switch to a student, parent or tutor account to match each page you open"
+          >
+            <input
+              type="checkbox"
+              checked={p.matchPage}
+              onChange={(e) => p.onMatchPage(e.target.checked)}
+            />
+            Match each page
+          </label>
+          <button
+            type="button"
+            className={styles.toggleButton}
+            onClick={() => p.onShowEdits(!p.showEdits)}
+            aria-pressed={p.showEdits}
+            title="Show your copy edits on the page, or the words as they are now"
+          >
+            {p.showEdits ? <Eye size={14} aria-hidden /> : <EyeOff size={14} aria-hidden />}
+            {p.showEdits ? "Showing my edits" : "Showing the live words"}
+          </button>
+        </div>
       </div>
     </header>
   );

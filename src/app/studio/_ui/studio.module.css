@@ -670,6 +670,11 @@
 .onlyMid {
   display: none !important;
 }
+/* screen size, View as and the toggles: in the row on wide screens, behind a button on a phone */
+.more,
+.moreOpen {
+  display: contents;
+}
 
 /* Notes slide in from the right on smaller screens. */
 @media (max-width: 1200px) {
@@ -728,6 +733,16 @@
   }
   .onlyNarrow {
     display: inline-grid !important;
+  }
+  .more {
+    display: none;
+  }
+  .moreOpen {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    flex-basis: 100%;
   }
   .markGroup button {
     padding: 0 8px;
