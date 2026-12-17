@@ -16,7 +16,7 @@ const ROWS = { page: [28, 64, 64, 64, 64, 64], sheet: [28, 44, 44, 44, 44, 44, 4
 export function PageLoading({ kind = "page" }: { kind?: keyof typeof ROWS }) {
   return (
     <>
-      <div className={s.page} data-kind={kind} aria-hidden="true">
+      <div className={s.page} data-kind={kind} aria-hidden="true" data-wait-fade>
         {ROWS[kind].map((height, i) => (
           <i key={i} className={s.bar} style={{ height }} />
         ))}
@@ -32,7 +32,7 @@ export function PortalLoading() {
     <div className={s.frame}>
       <div className={s.menu} aria-hidden="true" />
       <div className={s.main}>
-        <span className={s.title} aria-hidden="true" />
+        <span className={s.title} aria-hidden="true" data-wait-fade />
         <PageLoading />
       </div>
     </div>

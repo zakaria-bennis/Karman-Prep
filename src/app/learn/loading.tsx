@@ -12,7 +12,7 @@ export default function Loading() {
     <div className={`${portalFontVars} ${stage.stage}`} data-flow-stage>
       <QuizWorld />
       <main className={stage.main}>
-        <div className={l.pane} aria-hidden="true">
+        <div className={l.pane} aria-hidden="true" data-wait-fade>
           <i className={l.bar} style={{ width: "55%", height: 30 }} />
           <i className={l.bar} style={{ width: "80%", height: 16 }} />
           <i className={l.bar} style={{ width: "70%", height: 16 }} />

@@ -13,7 +13,12 @@ const rows = (heights: number[]) =>
 export function TabSkeleton({ tab }: { tab: string }) {
   if (tab === "homework")
     return (
-      <div className={`${lib.library} ${hw.homework}`} role="status" aria-label="Loading">
+      <div
+        className={`${lib.library} ${hw.homework}`}
+        role="status"
+        aria-label="Loading"
+        data-wait-fade
+      >
         <div className={`${lib.glass} ${hw.side}`}>
           <i className={`${s.dot} ${s.ring}`} />
           <div className={s.words}>
@@ -25,7 +30,7 @@ export function TabSkeleton({ tab }: { tab: string }) {
       </div>
     );
   return (
-    <div className={lib.library} role="status" aria-label="Loading">
+    <div className={lib.library} role="status" aria-label="Loading" data-wait-fade>
       <div className={`${lib.glass} ${s.tall}`}>{rows([28, 64, 64, 64, 64, 64])}</div>
     </div>
   );

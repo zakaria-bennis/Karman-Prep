@@ -7,11 +7,11 @@ import l from "../_portal/loading.module.css";
 export default function Loading() {
   return (
     <div className={s.page} aria-busy="true">
-      <div className={s.head}>
+      <div className={s.head} data-wait-fade>
         <span className={l.title} />
       </div>
-      <div className={`${glass} ${l.block}`} style={{ height: 120 }} />
-      <div className={s.duo}>
+      <div className={`${glass} ${l.block}`} style={{ height: 120 }} data-wait-fade />
+      <div className={s.duo} data-wait-fade>
         <div className={`${glass} ${l.block}`} style={{ height: 320 }} />
         <div className={`${glass} ${l.block}`} style={{ height: 220 }} />
       </div>

@@ -1,5 +1,5 @@
 /* The loading logo (LoadingLogo.tsx): over the whole screen, out of the flow, with a soft wash so the
-   logo reads on the placeholder shapes in light and in dark. It comes in only when a load takes longer
+   logo reads on the page's world in light and in dark. It comes in only when a load takes longer
    than 0.7 s. The wash and the light or dark follow the same rule as the logo's colors
    (lib/brand/logo.ts, LOGO_STYLE). */
 .wait {
@@ -22,6 +22,16 @@
   .wait[data-tone="device"],
   :global(html:not([data-kp-mode="light"])) .wait[data-tone="portal"] {
     --wash: rgb(18 20 36 / 0.7), rgb(18 20 36 / 0.45) 50%, rgb(18 20 36 / 0.1);
+  }
+}
+/* When the logo comes in, the placeholder shapes beside it (each marked data-wait-fade) fade right out, so
+   no edge of a box runs behind the letters; the frame, the menu and the bottom bar stay */
+:global(*):has(> .wait) :global([data-wait-fade]) {
+  animation: away 0.2s ease-out 0.7s both;
+}
+@keyframes away {
+  to {
+    opacity: 0;
   }
 }
 @keyframes arrive {

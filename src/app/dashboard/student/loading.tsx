@@ -15,7 +15,7 @@ export default function Loading() {
       <div className={`${lib.glass} ${l.menu}`} aria-hidden="true" />
       <main className={shell.main}>
         <div className={shell.crumbs}>
-          <span className={`${shell.title} ${l.title}`} aria-hidden="true" />
+          <span className={`${shell.title} ${l.title}`} aria-hidden="true" data-wait-fade />
         </div>
         <TabSkeleton tab="page" />
       </main>
