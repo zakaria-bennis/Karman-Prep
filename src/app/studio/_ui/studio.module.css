@@ -113,8 +113,10 @@
   background: none;
   cursor: pointer;
 }
-.chip:hover {
-  background: var(--raise);
+@media (hover: hover) and (pointer: fine) {
+  .chip:hover {
+    background: var(--raise);
+  }
 }
 .chipOn {
   background: var(--text);
@@ -147,8 +149,10 @@
   text-align: left;
   cursor: pointer;
 }
-.pageRow:hover {
-  background: var(--raise);
+@media (hover: hover) and (pointer: fine) {
+  .pageRow:hover {
+    background: var(--raise);
+  }
 }
 .pageRowOn {
   background: rgba(59, 130, 246, 0.18) !important;
@@ -244,8 +248,10 @@
   cursor: pointer;
   color: var(--text);
 }
-.iconButton:hover {
-  border-color: var(--dim);
+@media (hover: hover) and (pointer: fine) {
+  .iconButton:hover {
+    border-color: var(--dim);
+  }
 }
 .badge {
   position: absolute;
@@ -281,8 +287,10 @@
 .seg {
   color: var(--dim) !important;
 }
-.seg:hover {
-  color: var(--text) !important;
+@media (hover: hover) and (pointer: fine) {
+  .seg:hover {
+    color: var(--text) !important;
+  }
 }
 .segOn {
   background: var(--text);
@@ -603,9 +611,11 @@
   background: none;
   color: var(--dim) !important;
 }
-.ghost:hover {
-  border-color: var(--line);
-  color: var(--text) !important;
+@media (hover: hover) and (pointer: fine) {
+  .ghost:hover {
+    border-color: var(--line);
+    color: var(--text) !important;
+  }
 }
 
 /* ── New note ──────────────────────────────── */
