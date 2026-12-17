@@ -277,7 +277,11 @@ export async function actionKeepPlan(
     const row = saved && live ? stateOf(saved, live) : saved;
     if (!row || !LIVE.has(row.status))
       return { ok: false, error: "This plan has already ended. Pick a plan to start again." };
-    if (!endsAt(row)) return { ok: true, renewsOn: row.current_period_end, switchOn: null };
+    // a switch to Practice that a cancel dropped, still to be set again (its note stays until it is,
+    // so a Keep whose switch failed is finished by the next try)
+    const switched = !!live && live.metadata?.[SWITCH_NOTE] === "practice" && !live.schedule;
+    if (!endsAt(row) && !switched)
+      return { ok: true, renewsOn: row.current_period_end, switchOn: null };
     let renews = row.current_period_end;
     let switchOn: string | null = null;
     if (isDev(row.stripe_subscription_id) || !live) {
@@ -290,19 +294,26 @@ export async function actionKeepPlan(
         .eq("user_id", row.user_id);
       if (error) throw error;
     } else {
-      // Stripe clears a set end time with an empty value, and the period-end flag with false; a
-      // switch to Practice dropped by the cancel comes back (its note goes)
-      const switched = live.metadata?.[SWITCH_NOTE] === "practice";
-      const sub = await stripe.subscriptions.update(row.stripe_subscription_id, {
-        ...(row.cancel_at && !row.cancel_at_period_end
-          ? { cancel_at: "" }
-          : { cancel_at_period_end: false }),
-        ...(switched ? { metadata: { [SWITCH_NOTE]: "" } } : {}),
-      });
+      // Stripe clears a set end time with an empty value, and the period-end flag with false
+      const sub = endsAt(row)
+        ? await stripe.subscriptions.update(row.stripe_subscription_id, {
+            ...(row.cancel_at && !row.cancel_at_period_end
+              ? { cancel_at: "" }
+              : { cancel_at_period_end: false }),
+          })
+        : live;
       await saveCancelState(row, sub);
       renews = iso(sub.items?.data?.[0]?.current_period_end) ?? renews;
-      if (switched && row.plan_id === "pro")
-        switchOn = await scheduleSwitchDown(sub, row.billing_term as BillingTerm, row.user_id);
+      // the switch to Practice the cancel dropped comes back; its note goes only once it has
+      if (switched) {
+        if (row.plan_id === "pro")
+          switchOn = await scheduleSwitchDown(sub, row.billing_term as BillingTerm, row.user_id);
+        await stripe.subscriptions
+          .update(row.stripe_subscription_id, { metadata: { [SWITCH_NOTE]: "" } })
+          .catch((e) =>
+            console.error("[billing] switch note not cleared:", e instanceof Error ? e.message : e)
+          );
+      }
     }
     const { data: open } = await portalDb()
       .from("plan_cancellations")

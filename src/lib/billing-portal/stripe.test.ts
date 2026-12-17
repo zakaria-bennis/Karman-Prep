@@ -9,7 +9,7 @@ const stripe = vi.hoisted(() => ({
     sessions: { create: vi.fn(async () => ({ url: "https://billing.stripe.test/s" })) },
   },
 }));
-let configs: { id: string; metadata: Record<string, string> }[] = [];
+let configs: { id: string; metadata: Record<string, string>; is_default?: boolean }[] = [];
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/integrations/stripe/client", () => ({ stripe }));
@@ -62,5 +62,28 @@ describe("a family's billing link", () => {
     expect(stripe.billingPortal.sessions.create).toHaveBeenCalledWith(
       expect.objectContaining({ configuration: "bpc_default" })
     );
+  });
+
+  it("a cancel link never takes the family's no-cancel setup, even listed first; the default wins", async () => {
+    configs = [
+      { id: "bpc_family", metadata: { karman_portal: "no-cancel" } },
+      { id: "bpc_other", metadata: {} },
+      { id: "bpc_default", metadata: {}, is_default: true },
+    ];
+    const { customerPortalUrl } = await import("./stripe");
+    await customerPortalUrl("cus_1", "/dashboard/parent", { cancel: false });
+    await customerPortalUrl("cus_school", "/school/billing", { cancel: true });
+    expect(stripe.billingPortal.sessions.create.mock.calls.map((c) => c[0].configuration)).toEqual([
+      "bpc_family",
+      "bpc_default",
+    ]);
+  });
+
+  it("with only the family's setup, a cancel link gets a new one with its cancel", async () => {
+    configs = [{ id: "bpc_family", metadata: { karman_portal: "no-cancel" } }];
+    const { portalConfiguration } = await import("./stripe");
+    expect(await portalConfiguration()).toBe("bpc_new");
+    const made = stripe.billingPortal.configurations.create.mock.calls[0][0];
+    expect(made.features.subscription_cancel).toMatchObject({ enabled: true });
   });
 });

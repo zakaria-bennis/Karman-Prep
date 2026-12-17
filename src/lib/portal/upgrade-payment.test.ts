@@ -70,6 +70,14 @@ describe("an abandoned upgrade", () => {
     expect(isUnappliedUpgrade(upgrade() as never, onPro as never)).toBe(false);
   });
 
+  it("checks every item's price: a plan with several items never has a valid invoice voided", () => {
+    const several = {
+      ...onPractice,
+      items: { data: [{ price: { id: "price_seat" } }, { price: { id: "price_pro" } }] },
+    };
+    expect(isUnappliedUpgrade(upgrade() as never, several as never)).toBe(false);
+  });
+
   it("is voided once its swap is gone, also when the bank still waits for approval", async () => {
     intent("requires_action");
     expect(await voidAbandonedUpgrade(onPractice as never, upgrade() as never)).toBe(true);

@@ -648,9 +648,33 @@ export async function endPlansForSeat(
  *  founder, once, and is not thrown, so it never holds up the payment's other steps (review of PR
  *  406, 2026-12-17); the plan is then ended by hand. Only an alert that cannot be sent throws, so
  *  the webhook comes again (every step before it is safe twice). */
+/** A short Stripe hiccup (connection, rate limit, Stripe's own 5xx), worth another try. */
+function brief(e: unknown): boolean {
+  const err = e as { type?: string; statusCode?: number } | null;
+  return (
+    err?.type === "StripeConnectionError" ||
+    err?.type === "StripeRateLimitError" ||
+    err?.type === "StripeAPIError" ||
+    (typeof err?.statusCode === "number" && (err.statusCode === 429 || err.statusCode >= 500))
+  );
+}
+
+/** Waits between tries: 0.5 s, then 1.5 s (swapped in tests). */
+export const retryWait = { ms: (n: number) => (n === 1 ? 500 : 1500) };
+
 export async function endPlanOrAlert(studentClerkId: string, paid: PaidPackage): Promise<void> {
   try {
-    await endReplacedPlans(studentClerkId, paid);
+    // a short Stripe error is tried again (three tries in all) before the founder is told; a run
+    // that got through checks what is already done (alreadyRan), so a retry never ends twice
+    for (let n = 1; ; n++) {
+      try {
+        await endReplacedPlans(studentClerkId, paid);
+        break;
+      } catch (e) {
+        if (n >= 3 || !brief(e)) throw e;
+        await new Promise((done) => setTimeout(done, retryWait.ms(n)));
+      }
+    }
   } catch (e) {
     console.error(`[package] plan not ended for ${paid.id}:`, e instanceof Error ? e.message : e);
     const bought = boughtName(paid.planId);

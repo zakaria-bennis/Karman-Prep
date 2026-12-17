@@ -22,6 +22,7 @@ import {
   endedLine,
   endsOnPaymentLine,
   replacesRenewing,
+  retryWait,
 } from "./package-rules";
 import { STUDENT, m, pro, resetFake } from "./package-rules.fake";
 
@@ -160,5 +161,34 @@ describe("a plan that will not end (review of PR 406, 2026-12-17)", () => {
         subject: "The Cohort paid, but the student's Practice or Pro plan did not end",
       })
     );
+  });
+
+  it("tries a short Stripe error again before telling anyone, and ends the plan", async () => {
+    retryWait.ms = () => 0;
+    m.subs = [pro()];
+    const busy = Object.assign(new Error("Synthetic connection drop"), {
+      type: "StripeConnectionError",
+    });
+    const real = m.retrieve.getMockImplementation();
+    m.retrieve.mockRejectedValueOnce(busy).mockRejectedValueOnce(busy);
+    if (real) m.retrieve.mockImplementation(real);
+    await endPlanOrAlert(STUDENT, SEAT);
+    expect(m.cancel).toHaveBeenCalledTimes(1);
+    expect(m.alert).not.toHaveBeenCalled();
+  });
+
+  it("after three short errors, or at once for any other error, the founder is told", async () => {
+    retryWait.ms = () => 0;
+    const busy = Object.assign(new Error("Synthetic 503"), { statusCode: 503 });
+    m.retrieve.mockRejectedValue(busy);
+    await endPlanOrAlert(STUDENT, SEAT);
+    expect(m.retrieve).toHaveBeenCalledTimes(3);
+    expect(m.alert).toHaveBeenCalledTimes(1);
+    m.retrieve.mockClear();
+    m.alert.mockClear();
+    m.retrieve.mockRejectedValue(new Error("No such subscription"));
+    await endPlanOrAlert(STUDENT, SEAT);
+    expect(m.retrieve).toHaveBeenCalledTimes(1);
+    expect(m.alert).toHaveBeenCalledTimes(1);
   });
 });

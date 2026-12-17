@@ -51,9 +51,13 @@ const priceOfLine = (line: Stripe.InvoiceLineItem): string | null => {
  *  and what it charges for is a price the plan does not bill. */
 export function isUnappliedUpgrade(invoice: Stripe.Invoice, sub: Stripe.Subscription): boolean {
   if (invoice.status !== "open" || invoice.billing_reason !== "subscription_update") return false;
-  const billed = sub.items?.data?.[0]?.price?.id;
+  // every price the plan bills (a school's plan can have several items), so a line for any of them
+  // is a change that happened and is never voided
+  const billed = new Set(
+    (sub.items?.data ?? []).map((i) => i.price?.id).filter((id): id is string => !!id)
+  );
   const charged = invoice.lines?.data?.filter((l) => l.amount > 0).map(priceOfLine) ?? [];
-  return !!billed && charged.length > 0 && charged.every((p) => !!p && p !== billed);
+  return billed.size > 0 && charged.length > 0 && charged.every((p) => !!p && !billed.has(p));
 }
 
 /** Voids the open invoice of an upgrade whose swap is gone (expired or dropped), so it can never be

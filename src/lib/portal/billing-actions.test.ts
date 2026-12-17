@@ -670,7 +670,6 @@ describe("who pays, decides (review of PR 406, 2026-12-17)", () => {
       "sub_real",
       expect.objectContaining({ metadata: { switch_after_keep: "practice" } })
     );
-    // kept: the renewal is back on, and so is the switch
     stripe.subscriptions.retrieve.mockResolvedValueOnce(
       stripeSub({
         cancel_at_period_end: true,
@@ -686,8 +685,10 @@ describe("who pays, decides (review of PR 406, 2026-12-17)", () => {
       renewsOn: PERIOD_END_ISO,
       switchOn: PERIOD_END_ISO,
     });
-    expect(stripe.subscriptions.update).toHaveBeenLastCalledWith("sub_real", {
+    expect(stripe.subscriptions.update).toHaveBeenCalledWith("sub_real", {
       cancel_at_period_end: false,
+    });
+    expect(stripe.subscriptions.update).toHaveBeenLastCalledWith("sub_real", {
       metadata: { switch_after_keep: "" },
     });
     const [, params] = stripe.subscriptionSchedules.update.mock.calls[0];

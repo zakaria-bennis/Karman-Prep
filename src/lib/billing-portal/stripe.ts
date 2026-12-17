@@ -58,13 +58,20 @@ export async function isPayer(
 let cachedConfiguration: string | null = null;
 let cachedNoCancel: string | null = null;
 
-/** The portal configuration a school's link uses (made once if the account has none). Without
- *  one, a live account with no default configuration refuses the link. */
+/** The portal configuration a school's link (and any link that keeps "Cancel plan") uses: the
+ *  account's default, else another active one, never Karman's own no-cancel setup (it would take
+ *  the cancel button away; review of PR 406). Made once if none is left. Without one, a live
+ *  account with no default configuration refuses the link. */
 export async function portalConfiguration(): Promise<string> {
   if (cachedConfiguration) return cachedConfiguration;
-  const existing = await stripe.billingPortal.configurations.list({ active: true, limit: 1 });
-  if (existing.data[0]) {
-    cachedConfiguration = existing.data[0].id;
+  const existing = (
+    await stripe.billingPortal.configurations
+      .list({ active: true, limit: 100 })
+      .autoPagingToArray({ limit: 500 })
+  ).filter((c) => !c.metadata?.karman_portal);
+  const found = existing.find((c) => c.is_default) ?? existing[0];
+  if (found) {
+    cachedConfiguration = found.id;
     return cachedConfiguration;
   }
   const created = await stripe.billingPortal.configurations.create({
