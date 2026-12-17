@@ -4,7 +4,9 @@
 // Its one sheet is its own, and it imports no portal sheet. A loading.tsx that imports a sheet the page
 // uses too changes the order the page's sheets load in, and two rules of the same strength then swap
 // winners: the parent's phone menu fell into its corner that way (2026-12-16, first-paint-navs.spec.ts).
-// loading-sheets.test.ts holds the rule.
+// loading-sheets.test.ts holds the rule. When a load runs long, the jumping logo comes in over it
+// (LoadingLogo, which brings only sheets of its own).
+import { LoadingLogo } from "@/components/shared/LoadingLogo";
 import s from "./portalLoading.module.css";
 
 const ROWS = { page: [28, 64, 64, 64, 64, 64], sheet: [28, 44, 44, 44, 44, 44, 44] };
@@ -13,11 +15,14 @@ const ROWS = { page: [28, 64, 64, 64, 64, 64], sheet: [28, 44, 44, 44, 44, 44, 4
  *  `sheet` the rows alone, for a page that sits inside a pane of glass already. */
 export function PageLoading({ kind = "page" }: { kind?: keyof typeof ROWS }) {
   return (
-    <div className={s.page} data-kind={kind} role="status" aria-label="Loading">
-      {ROWS[kind].map((height, i) => (
-        <i key={i} className={s.bar} style={{ height }} />
-      ))}
-    </div>
+    <>
+      <div className={s.page} data-kind={kind} aria-hidden="true">
+        {ROWS[kind].map((height, i) => (
+          <i key={i} className={s.bar} style={{ height }} />
+        ))}
+      </div>
+      <LoadingLogo />
+    </>
   );
 }
 

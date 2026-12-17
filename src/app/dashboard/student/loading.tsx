@@ -3,6 +3,7 @@
 // student's light or dark from the page's own `data-kp-mode`, set before the first paint (portal-mode.ts);
 // no script of its own, which React would warn about when it draws this on the browser side.
 import { portalFontVars } from "@/components/portal/fonts";
+import { LoadingLogo } from "@/components/shared/LoadingLogo";
 import lib from "./_portal/library.module.css";
 import shell from "./_portal/shell.module.css";
 import { TabSkeleton } from "./_portal/TabSkeleton";
@@ -18,6 +19,7 @@ export default function Loading() {
         </div>
         <TabSkeleton tab="page" />
       </main>
+      <LoadingLogo />
     </div>
   );
 }

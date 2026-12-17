@@ -1,0 +1,40 @@
+/* The loading logo (LoadingLogo.tsx): over the whole screen, out of the flow, with a soft wash so the
+   logo reads on the placeholder shapes in light and in dark. It comes in only when a load takes longer
+   than 0.7 s. The wash and the light or dark follow the same rule as the logo's colors
+   (lib/brand/logo.ts, LOGO_STYLE). */
+.wait {
+  --wash: rgb(255 248 236 / 0.82), rgb(255 248 236 / 0.5) 50%, rgb(255 248 236 / 0.12);
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  background: radial-gradient(farthest-corner at 50% 50%, var(--wash));
+  animation: arrive 0.45s cubic-bezier(0.23, 1, 0.32, 1) 0.7s both;
+}
+.wait[data-tone="dark"],
+:global(html[data-kp-mode="dark"]) .wait[data-tone="portal"],
+:global(html.dark) .wait[data-tone="app"] {
+  --wash: rgb(18 20 36 / 0.7), rgb(18 20 36 / 0.45) 50%, rgb(18 20 36 / 0.1);
+}
+@media (prefers-color-scheme: dark) {
+  .wait[data-tone="device"],
+  :global(html:not([data-kp-mode="light"])) .wait[data-tone="portal"] {
+    --wash: rgb(18 20 36 / 0.7), rgb(18 20 36 / 0.45) 50%, rgb(18 20 36 / 0.1);
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+.logo {
+  width: min(58vw, 280px);
+}
+.logo :global(.k-logo) {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
