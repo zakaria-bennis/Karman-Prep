@@ -211,8 +211,6 @@ export function FlashcardsPage() {
     };
   }, [forward, backward]);
 
-  const progress = cards.length ? (index + 1) / cards.length : 0;
-
   return (
     <div className={`${lib.library} ${styles.page}`}>
       <section
@@ -230,10 +228,6 @@ export function FlashcardsPage() {
               {d.label}
             </button>
           ))}
-        </div>
-
-        <div className={styles.bar} aria-hidden="true">
-          <i style={{ transform: `scaleX(${progress})` }} />
         </div>
 
         {card && (

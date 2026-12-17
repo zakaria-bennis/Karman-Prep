@@ -93,7 +93,27 @@ export function WordlinePage() {
   const [shake, setShake] = useState(0);
   const side = useRef<HTMLElement>(null);
 
-  useEffect(() => setGame(loadDay(localDay(new Date()))), []);
+  /* the puzzle changes at the player's own midnight: a page left open overnight, or a phone woken the
+     next morning, turns to the new day's word when it is looked at again */
+  useEffect(() => {
+    let shown = "";
+    const today = () => {
+      const day = localDay(new Date());
+      if (day === shown) return;
+      shown = day;
+      setGame(loadDay(day));
+      setDraft("");
+      setNote("");
+    };
+    today();
+    const seen = () => document.visibilityState === "visible" && today();
+    document.addEventListener("visibilitychange", seen);
+    window.addEventListener("focus", today);
+    return () => {
+      document.removeEventListener("visibilitychange", seen);
+      window.removeEventListener("focus", today);
+    };
+  }, []);
   const answer: VocabWord | null = useMemo(() => (game ? dailyAnswer(game.day) : null), [game]);
   const guesses = useMemo(() => game?.guesses ?? [], [game]);
   const hint = useMemo(
@@ -201,6 +221,8 @@ export function WordlinePage() {
 
   const rows = Array.from({ length: MAX_GUESSES }, (_, r) => r);
   const open = hintOpen(guesses.length);
+  /* one line under the board: what just went wrong, else what the hint asks */
+  const line = note || (hint || over ? "" : open ? "Take one hint" : "Hint after two guesses");
 
   return (
     <div className={`${lib.library} ${styles.page}`}>
@@ -257,8 +279,8 @@ export function WordlinePage() {
           })}
         </div>
 
-        <p className={styles.note} aria-live="polite">
-          {note}
+        <p className={styles.note} data-ask={note ? undefined : ""} aria-live="polite">
+          {line}
         </p>
 
         <div className={styles.hint}>
@@ -274,16 +296,13 @@ export function WordlinePage() {
               )}
             </p>
           ) : (
-            <>
-              <p className={styles.ask}>{open ? "Take one hint" : "Hint after two guesses"}</p>
-              <div className={styles.picks}>
-                {(["prefix", "root", "suffix"] as const).map((k) => (
-                  <button key={k} type="button" disabled={!open || over} onClick={() => take(k)}>
-                    {KIND[k]}
-                  </button>
-                ))}
-              </div>
-            </>
+            <div className={styles.picks} role="group" aria-label="Hint">
+              {(["prefix", "root", "suffix"] as const).map((k) => (
+                <button key={k} type="button" disabled={!open || over} onClick={() => take(k)}>
+                  {KIND[k]}
+                </button>
+              ))}
+            </div>
           )}
         </div>
 

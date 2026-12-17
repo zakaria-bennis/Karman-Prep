@@ -1,7 +1,9 @@
 /*
  * Word Line (Wordline.tsx), on the Library's glass (library.module.css). The tile colors are the ones the
  * More practice icon already uses (practice.tsx): green, yellow and grey, each with ink that reads on it.
- * Tiles size themselves to the word, 5 to 15 letters, so a long word still fits a phone.
+ * Tiles size themselves to the word, 5 to 15 letters, so a long word still fits a phone. On a phone or a
+ * tablet the board and the keyboard always fit between the page's name and the menu bar: the keys keep
+ * their height and the tiles take the room that is left.
  */
 .page {
   --right: #3f8f47;
@@ -73,8 +75,9 @@
   place-items: center;
   aspect-ratio: 1;
   border-radius: clamp(5px, 1.4cqw, 10px);
-  background: var(--hover);
-  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  /* an empty box is drawn in the page's own ink, so it shows on pale glass as well as dark */
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 30%, transparent);
   font-size: clamp(13px, calc(62cqw / var(--n)), 30px);
   font-weight: 750;
   line-height: 1;
@@ -144,18 +147,18 @@
   font-weight: 650;
 }
 
+/* nothing went wrong: the line says what the hint asks, quieter */
+.note[data-ask] {
+  font-size: 14px;
+  font-weight: 600;
+  opacity: 0.75;
+}
+
 /* ---- the hint ---- */
 .hint {
   display: grid;
   gap: 8px;
   justify-items: center;
-}
-
-.ask {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-  opacity: 0.75;
 }
 
 .picks {
@@ -174,11 +177,7 @@
     inset 0 0 0 1px var(--lens-edge),
     0 3px 8px -4px rgb(0 0 0 / 0.35);
   font-weight: 700;
-  transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.45, 1);
-}
-
-.picks button:active {
-  transform: scale(0.96);
+  touch-action: manipulation;
 }
 
 .picks button:disabled {
@@ -246,11 +245,8 @@
   font-size: 17px;
   font-weight: 700;
   text-transform: uppercase;
-  transition: transform 0.18s cubic-bezier(0.3, 1.6, 0.45, 1);
-}
-
-.keys button:active {
-  transform: scale(0.94);
+  /* quick taps are letters, never a double-tap zoom; pinch zoom stays */
+  touch-action: manipulation;
 }
 
 .keys .wide {
@@ -408,8 +404,73 @@
   }
 
   .keys button {
-    height: 50px;
     font-size: 15px;
+  }
+}
+
+/* ---- a phone or a tablet: board and keyboard fit above the menu bar, with no scrolling ----
+   --room is the window less the page's name above (20 + 56 + the 20 gap, shell.module.css .crumbs)
+   and the bar's clearance below (.main's bottom padding). The keys take their height first, 40 to
+   54 px by the room; the board takes what is left, its tiles as large as both its width and its
+   height allow. */
+@media (max-width: 959px), (hover: none) {
+  .play {
+    --room: calc(var(--win-h, 100dvh) - 96px - max(12px, env(safe-area-inset-bottom)) - 88px);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    height: var(--room);
+    min-height: 380px;
+  }
+
+  .top,
+  .note,
+  .hint,
+  .keys {
+    flex: none;
+  }
+
+  .board {
+    flex: 1 1 0;
+    min-height: 0;
+    container-type: size;
+    align-content: center;
+    gap: clamp(3px, 1.2cqh, 6px);
+  }
+
+  .row {
+    --t: min(
+      (100cqw - (var(--n) - 1) * 5px) / var(--n),
+      (100cqh - 5 * clamp(3px, 1.2cqh, 6px)) / 6,
+      58px
+    );
+    grid-template-columns: repeat(var(--n), var(--t));
+    gap: 5px;
+    width: auto;
+  }
+
+  .tile {
+    font-size: calc(var(--t) * 0.52);
+  }
+
+  .picks button {
+    min-height: 40px;
+  }
+
+  .said {
+    padding: 8px 14px;
+    font-size: 15px;
+  }
+
+  .keys button {
+    height: clamp(40px, calc(var(--room) * 0.085), 54px);
+  }
+}
+
+/* a short phone: the line of letters and guesses left gives its room to the board */
+@media ((max-width: 959px) or (hover: none)) and (max-height: 720px) {
+  .top {
+    display: none;
   }
 }
 

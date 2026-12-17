@@ -1,6 +1,6 @@
 /*
  * The flashcards (Flashcards.tsx), on the Library's glass (library.module.css). One column, like Quizlet's:
- * the deck picker, a thin bar for how far through the deck, one big card (a lens on the glass, lit from
+ * the deck picker, one big card (a lens on the glass, lit from
  * above, turned over in 3D), then Back, the count and Next. On a computer it fits the screen.
  */
 .page {
@@ -11,7 +11,7 @@
 
 .stage {
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 16px;
   width: min(100%, 880px);
   min-height: 0;
@@ -55,24 +55,6 @@
   opacity: 1;
 }
 
-/* how far through the deck */
-.bar {
-  height: 6px;
-  overflow: hidden;
-  border-radius: 3px;
-  background: var(--hover);
-  box-shadow: inset 0 0 0 1px var(--lens-edge);
-}
-
-.bar i {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--p2);
-  transform-origin: left;
-  transition: transform 0.4s var(--out);
-}
-
 /* ---- the card ---- */
 .card {
   position: relative;
@@ -81,7 +63,9 @@
   padding: 0;
   perspective: 1600px;
   text-align: center;
-  touch-action: pan-y;
+  /* a sideways swipe changes the card; scrolling and pinch zoom stay the browser's (and a quick second
+     tap turns the card back rather than zooming) */
+  touch-action: pan-y pinch-zoom;
   animation: arrive 0.32s var(--out) both;
 }
 
@@ -130,10 +114,6 @@
 
 .card[data-flipped] .back {
   transform: rotateY(0deg);
-}
-
-.card:active .face {
-  scale: 0.99;
 }
 
 /* reduced motion: no turn and no slide, the faces swap in place softly */
@@ -327,7 +307,6 @@
     0 3px 8px -4px rgb(0 0 0 / 0.35);
   font-size: 17px !important;
   font-weight: 700 !important;
-  transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.45, 1);
 }
 
 .nav > .step:last-child {
@@ -340,10 +319,6 @@
   stroke-width: 2.4;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-.step:active {
-  transform: scale(0.97);
 }
 
 .step:disabled {
@@ -424,8 +399,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bar i,
-  .step,
   .decks button {
     transition: none;
   }
