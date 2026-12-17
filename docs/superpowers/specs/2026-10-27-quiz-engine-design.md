@@ -709,8 +709,7 @@ the diagnostic, full tests) or locked mode.
 
 ### Sound
 
-- **None.** The quiz is silent (founder, 2026-12-07), and the portals' music fades out while it is
-  open (2026-12-10, useMusicHush in QuizShell). The
+- **None.** The quiz is silent (founder, 2026-12-07: the whole site is silent). The
   tick, the bar and the screen-reader announcement carry the result.
 
 ### Limits

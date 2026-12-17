@@ -26,7 +26,7 @@ beforeEach(() => {
   sessionStorage.clear();
   localStorage.clear();
   html.className = "";
-  document.body.innerHTML = `<div id="ks"><button data-intro-keep>Sound</button><button id="skip">Skip</button></div>`;
+  document.body.innerHTML = `<div id="ks"><button id="skip">Skip</button></div>`;
   const add = window.addEventListener.bind(window);
   vi.spyOn(window, "addEventListener").mockImplementation((type, fn, opts) => {
     if (fn) added.push([type, fn]);
@@ -125,14 +125,9 @@ describe("home intro boot", () => {
     expect(has("intro-skip")).toBe(true);
   });
 
-  it("the sound button does not skip, and turning sound on starts the pictures again", () => {
+  it("plays once: the typeface arriving after the start does not start it again", () => {
     boot();
-    vi.advanceTimersByTime(INTRO_FONT_WAIT + INTRO_MS - 200);
-    const sound = document.querySelector("[data-intro-keep]");
-    sound?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    expect(has("intro-skip")).toBe(false);
-    document.dispatchEvent(new Event("karman:intro-replay"));
-    vi.advanceTimersByTime(INTRO_MS - 100);
+    vi.advanceTimersByTime(INTRO_FONT_WAIT + INTRO_MS - 100);
     expect(has("intro-play")).toBe(true);
     expect(has("intro-out")).toBe(false);
     vi.advanceTimersByTime(100);

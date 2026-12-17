@@ -21,7 +21,6 @@ import {
 import "@/components/portal/portal.css";
 import "@/components/portal/portal-lit.css";
 import PortalFlight from "@/components/portal/PortalFlight";
-import PortalMusic from "@/components/music/PortalMusic";
 import { portalFontVars } from "@/components/portal/fonts";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import { AccountMenu } from "@/app/dashboard/student/_portal/More";
@@ -211,7 +210,6 @@ export default function Portal({
       >
         <KeptModeScript />
         <PortalFlight world={WORLD} />
-        <PortalMusic dark={dark} />
 
         <motion.nav
           className={shell.nav}

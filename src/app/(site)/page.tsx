@@ -11,7 +11,6 @@ import Ways from "@/components/site/home/Ways";
 import { artWords } from "@/components/site/home/WayArt";
 import TutorArc from "@/components/site/home/TutorArc";
 import SitePage from "@/components/site/SitePage";
-import SiteMusic from "@/components/music/SiteMusic";
 import { litFonts } from "@/components/site/home/fonts";
 import { jsonLd, pageMeta } from "@/components/site/meta";
 import { Arrow, Btn, TextLink } from "@/components/site/parts";
@@ -81,9 +80,6 @@ export default function HomePage() {
   return (
     <SitePage kind="home" className={litFonts} opening={<HomeIntro />}>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(ORG)} />
-      {/* the arrival theme: on by default and soft, from the visitor's first tap; the speaker button turns
-          it off (founder, 2026-12-11) */}
-      <SiteMusic />
 
       {/* 1. The claim */}
       <section className="claim" id="claim">

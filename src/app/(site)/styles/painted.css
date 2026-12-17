@@ -575,6 +575,16 @@
   align-items: center;
   gap: 14px 30px;
 }
+/* the small print and the guarantee link sit low, where the valley's rock rises behind them as the page
+   scrolls (measured over the real pixels, 2026-12-16): a soft glow of the mist behind the letters, no box,
+   in either mode (--mist is the night's in dark mode) */
+.ks.lit .claim .say :is(.fine, .more) {
+  text-shadow:
+    0 0 2px var(--mist),
+    0 0 8px var(--mist),
+    0 0 18px color-mix(in srgb, var(--mist) 85%, transparent),
+    0 0 36px color-mix(in srgb, var(--mist) 60%, transparent);
+}
 /* the order of arrival, once per visit: the headline is there in the morning haze and comes into focus word
    by word, the number's shape slams down, then the sentence, the button and the small print. The intro's
    script (components/site/home/intro/boot.ts) puts claim-wait on <html> before the words are drawn and

@@ -49,7 +49,7 @@
   flood-color: var(--mist);
 }
 
-/* ---------- the two buttons: Skip in the top corner, sound under the name ---------- */
+/* ---------- Skip, in the top corner ---------- */
 .veil .pill {
   position: absolute;
   z-index: 2;
@@ -86,34 +86,6 @@
   top: max(16px, env(safe-area-inset-top));
   right: max(16px, env(safe-area-inset-right));
 }
-.sound {
-  left: 50%;
-  bottom: max(13%, calc(env(safe-area-inset-bottom) + 72px));
-  translate: -50% 0;
-  white-space: nowrap;
-  opacity: 0;
-}
-/* it can do nothing until the page's scripts are in, so it waits unseen until then */
-.sound:not([data-ready]) {
-  visibility: hidden;
-}
-:global(html.intro-play) .sound {
-  animation: soundIn 0.5s ease 0.25s both;
-}
-@keyframes soundIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-.sound svg {
-  width: 20px;
-  height: 20px;
-  flex: none;
-}
-
 /* ============ "First light": night above the clouds, a line of light on the horizon, the sky
    warms, the name comes into focus, and the cloud rises until the whole screen is mist. In dark mode the
    light is the moon's and the sky stays night. ============ */
