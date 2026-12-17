@@ -17,12 +17,14 @@ jobs:
       matrix:
         include:
           - {
-              set: dishonesty,
+              set: dishonesty-admin,
               ref: claude/cheating-signals,
               db: true,
-              who: dev_seed_tutor,
+              who: dev_seed_admin,
               integrity: true,
+              admin: true,
             }
+          - { set: roster-timing, ref: claude/cheating-signals, db: true, timing: true, file: true }
     env:
       NEXT_PUBLIC_APP_URL: http://localhost:3000
       NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_cGxhY2Vob2xkZXIuY2xlcmsuYWNjb3VudHMuZGV2JA
@@ -71,11 +73,24 @@ jobs:
           docker exec -i supabase_db_karman-local psql -v ON_ERROR_STOP=1 -U postgres < scripts/dev/seed-dishonesty.sql
           sed -i 's/DISHONESTY_CHECK_ON = false/DISHONESTY_CHECK_ON = true/' src/lib/integrity/switch.ts
           grep -n "DISHONESTY_CHECK_ON" src/lib/integrity/switch.ts
+      - name: A tutor's earlier "Not an issue", for the admin's line
+        if: matrix.admin
+        run: |
+          docker exec -i supabase_db_karman-local psql -v ON_ERROR_STOP=1 -U postgres -c "insert into public.integrity_dismissals (student_id, through, dismissed_by, dismissed_at) select 'dev_seed_student_mid', now() - interval '5 days', id, now() - interval '1 day' from public.users where clerk_id = 'dev_seed_tutor'"
+      - name: Time the roster's check for 60 students
+        if: matrix.timing
+        working-directory: app
+        run: |
+          docker exec -i supabase_db_karman-local psql -v ON_ERROR_STOP=1 -U postgres < ../tool/scripts/dev/seed-roster-timing.sql | tee ../timing.log
+          cp ../tool/scripts/dev/roster-timing.mts roster-timing.mts
+          NODE_OPTIONS=--conditions=react-server npx tsx roster-timing.mts 2>&1 | tee -a ../timing.log
+          DELAY_MS=30 NODE_OPTIONS=--conditions=react-server npx tsx roster-timing.mts 2>&1 | tee -a ../timing.log
       - name: Dev server
         if: ${{ !matrix.file }}
         working-directory: app
         run: nohup npx next dev -p 3000 > ../next.log 2>&1 &
       - name: Take them
+        if: ${{ !matrix.timing }}
         run: |
           cp tool/scripts/feature-shots.mjs app/feature-shots.mjs
           cd app && timeout 25m node feature-shots.mjs ${{ matrix.set }}
@@ -86,4 +101,5 @@ jobs:
           path: |
             app/shots-out/
             next.log
+            timing.log
           retention-days: 7

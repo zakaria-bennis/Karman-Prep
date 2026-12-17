@@ -19,7 +19,7 @@ const browser = await chromium.launch({
   channel: "chrome",
   // the films that judge motion run with no WebGL: the portal shows its plain ground and the page
   // runs at full speed (a runner draws WebGL in software, about one frame a second)
-  args: ["final", "libfilm", "dishonesty"].includes(set)
+  args: ["final", "libfilm", "dishonesty", "dishonesty-admin"].includes(set)
     ? ["--disable-3d-apis"]
     : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
 });
@@ -734,6 +734,34 @@ if (set === "dishonesty") {
     console.log("AFTER RELOAD CARD", await page.getByRole("heading", { name: TITLE }).count());
     await shot("after-reload");
   });
+}
+
+/* The admin's view of the card (run 5): an admin sees who said "Not an issue" and when. The tutor
+   dev_seed_tutor's earlier dismissal is put in by feature-shots.yml; the robot signs in as the
+   sample admin dev_seed_admin. */
+if (set === "dishonesty-admin") {
+  const STUDENT = "dev_seed_student_mid";
+  const TITLE = "Possible academic dishonesty detected";
+  for (const [size, dark] of [
+    ["desktop", false],
+    ["phone", true],
+  ])
+    await run(
+      `dishonesty-admin-${size}-${dark ? "dark" : "light"}`,
+      { size, dark },
+      async (page, shot) => {
+        await go(page, `/tutor?student=${STUDENT}&night=${dark ? 1 : 0}`);
+        await page.getByRole("heading", { name: TITLE }).waitFor({ timeout: 120000 });
+        await wait(1500);
+        const card = page
+          .locator("section", { has: page.getByRole("heading", { name: TITLE }) })
+          .first();
+        await card.scrollIntoViewIfNeeded();
+        await wait(600);
+        await shot("card");
+        console.log("ADMIN CARD", size, JSON.stringify(await card.innerText()));
+      }
+    );
 }
 
 await browser.close();
