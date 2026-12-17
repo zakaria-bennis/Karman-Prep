@@ -11,7 +11,6 @@
 // takes it in; under reduced motion, or with the painting held still, it stays as it is. On a phone
 // the wall shows its first twelve until asked for all.
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { SLIP_WORDS } from "@/lib/tutor-portal/rules";
 import { practice, rosterOf, weekTrend, type RosterStudent } from "./sample";
 
 const still = () =>
@@ -36,8 +35,11 @@ const agoIn = (days: number) => (days <= 1 ? ago(days).toLowerCase() : ago(days)
 /** A student's place in the school's groups (lib/school/insights.ts needOf): stuck first, then no
  *  practice for seven days, then on track. */
 const need = (s: RosterStudent) => (s.stuck ? "Stuck" : s.since > 7 ? "Quiet" : "On track");
-/** The tutor's slip (rules.ts slipOf): only "Quiet" can be read from practice alone. */
-const slip = (s: RosterStudent) => (s.since > 5 ? SLIP_WORDS.quiet : "On track");
+/** The tutor's slip (rules.ts slipOf): only quiet can be read from practice alone. The word is the
+ *  tutor portal's own (SLIP_WORDS.quiet, held equal in sample.test.ts), written here so the page does
+ *  not load the portal's rules and prices. */
+export const TUTOR_QUIET = "Quiet";
+const slip = (s: RosterStudent) => (s.since > 5 ? TUTOR_QUIET : "On track");
 
 const FILTERS: Record<Kind, Filter[]> = {
   school: [

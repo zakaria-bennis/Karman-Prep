@@ -4,7 +4,7 @@
 // portal keeps it (progressData.ts), the parent's practice line (studyLine.ts), the tutor's "Quiet"
 // (QUIET_DAYS in lib/tutor-portal/rules.ts) and the school's "Quiet" (needOf in lib/school/insights.ts).
 import type { DayLog, Student } from "@/app/dashboard/student/_portal/progressData";
-import { compare, daysOf } from "@/app/dashboard/parent/_portal/studyLine";
+import { compare, daysOf } from "@/app/dashboard/parent/_portal/studyDays";
 
 /** The same "random" number every time for the same place and purpose. */
 const noise = (n: number, k: number) => {

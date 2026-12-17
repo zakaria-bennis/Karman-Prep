@@ -9,11 +9,11 @@ import { useMemo, useState } from "react";
 import lib from "@/app/dashboard/student/_portal/library.module.css";
 import {
   Graph,
-  Spans,
   niceMarks,
   spanFor,
   type SpanKey,
 } from "@/app/dashboard/student/_portal/ProgressGraph";
+import { Spans } from "@/app/dashboard/student/_portal/ProgressSpans";
 import {
   NAMES,
   dateOf as dayDate,

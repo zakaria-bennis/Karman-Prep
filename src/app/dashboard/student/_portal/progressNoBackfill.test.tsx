@@ -13,9 +13,9 @@ vi.mock("./portalData", () => ({
   useStudent: () => null,
   useToday: () => new Date(new Date().setHours(0, 0, 0, 0)),
 }));
+vi.mock("./ProgressSpans", () => ({ Spans: () => null }));
 vi.mock("./ProgressGraph", async (actual) => ({
   ...(await actual<typeof import("./ProgressGraph")>()),
-  Spans: () => null,
   Graph: ({ points, from }: { points: { day: number; value: number }[]; from: number }) => {
     m.points = points;
     return <div data-testid="graph" data-from={from} />;

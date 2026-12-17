@@ -16,12 +16,8 @@
 import { useState } from "react";
 import lib from "@/app/dashboard/student/_portal/library.module.css";
 import progress from "@/app/dashboard/student/_portal/progress.module.css";
-import {
-  Graph,
-  Spans,
-  spansFor,
-  type SpanKey,
-} from "@/app/dashboard/student/_portal/ProgressGraph";
+import { Graph, spansFor, type SpanKey } from "@/app/dashboard/student/_portal/ProgressGraph";
+import { Spans } from "@/app/dashboard/student/_portal/ProgressSpans";
 import { clock } from "@/app/dashboard/student/_portal/progressStats";
 import type { ChildView } from "@/lib/parent/view";
 import { NO_SPANS, minuteMark, minuteMarks, studyModel, studyRead, way } from "./studyLine";

@@ -5,14 +5,15 @@
 // green when it ended better than it began over the span shown and red when it ended worse (the color
 // is --trend, set by the piece of glass it sits on).
 //   Spans   today, 7 days, 2 weeks, 1 month, 3 months, 6 months, 1 year, all time. One appears only
-//           once the student has that much history; nothing is ever greyed out.
+//           once the student has that much history; nothing is ever greyed out. The bar itself is
+//           ProgressSpans.tsx, apart, so a page that draws only the graph (the website) loads no
+//           animation library.
 //   Graph   both axes fit what is shown. Pointing at, dragging along or arrowing through the line
 //           reports the day to the caller, which shows that day's value above the graph: nothing
 //           floats over it, and there is no key. Marked days (full-length exams) are small points
 //           with a ring breathing out; the day being looked at is a gray dot. Points may stand a
 //           week apart (a parent's long spans of study time, one point a week) as well as a day.
 //           A last point still filling up (today, half done) is drawn dotted, to a hollow point.
-import { motion } from "framer-motion";
 import {
   useEffect,
   useMemo,
@@ -22,11 +23,9 @@ import {
   type KeyboardEvent,
   type PointerEvent,
 } from "react";
-import lib from "./library.module.css";
 import styles from "./progress.module.css";
 import { daysBetween } from "@/lib/dates/calendar-days";
 import { dateOf, long, short, todayOf, type Student } from "./progressData";
-import { useStill } from "@/lib/painting/useStill";
 
 /** The spans of time a graph can show. `said` follows the number on a ticker: "+150 all time",
  *  "−30 past 7 days". It is not a sentence (founder, 2026-11-15). */
@@ -63,54 +62,6 @@ export const spanFor = (
   const open = spansFor(history, all, skip);
   return open.find((s) => s.key === wanted) ?? open[open.length - 1];
 };
-
-/** The bar of spans, with a lens on the chosen one. `id` keeps one bar's lens apart from another's. */
-export function Spans({
-  id,
-  history,
-  all = true,
-  skip = [],
-  span,
-  onPick,
-}: {
-  id: string;
-  /** Whether all time is offered. */
-  all?: boolean;
-  /** Spans never offered here (a parent's practice line has no one-day span: a day is one point). */
-  skip?: readonly SpanKey[];
-  /** How many days of history there are: longer spans stay hidden until it reaches them. */
-  history: number;
-  span: Span;
-  onPick: (key: SpanKey) => void;
-}) {
-  const still = useStill();
-  return (
-    <div className={`${lib.filter} ${styles.spans}`} role="group" aria-label="Span of time">
-      {spansFor(history, all, skip).map((s) => (
-        <button
-          key={s.key}
-          type="button"
-          aria-label={s.label}
-          aria-pressed={span.key === s.key}
-          onClick={() => {
-            onPick(s.key);
-          }}
-        >
-          {span.key === s.key && (
-            <motion.span
-              layoutId={id}
-              className={lib.lens}
-              transition={still ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 34 }}
-            />
-          )}
-          {/* the short name is what is shown everywhere, so up to eight fit any pane; the full
-              name is the button's label for a screen reader */}
-          <span>{s.brief}</span>
-        </button>
-      ))}
-    </div>
-  );
-}
 
 /** Marks along the days shown: days for a week or two, weeks for a couple of months, then months. */
 function dayMarks(student: Student, from: number): { day: number; label: string }[] {

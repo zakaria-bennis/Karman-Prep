@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { studyModel, studyRead } from "@/app/dashboard/parent/_portal/studyLine";
+import { SLIP_WORDS } from "@/lib/tutor-portal/rules";
+import { TUTOR_QUIET } from "./Roster";
 import { parentStudent, practice, rosterOf, skillsOn, weekTrend } from "./sample";
 
 // The website's portal pictures are drawn from made-up students, but every figure on them must be one
@@ -71,4 +73,8 @@ describe("the sample rosters", () => {
     expect(after.days[13]).toBe(12);
     expect(weekTrend(after)).toBe(weekTrend(s) + 12);
   });
+});
+
+it("calls a quiet student what the tutor portal calls one", () => {
+  expect(TUTOR_QUIET).toBe(SLIP_WORDS.quiet);
 });
