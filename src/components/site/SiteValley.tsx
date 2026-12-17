@@ -1,17 +1,23 @@
 "use client";
 
-// The home page's background: the drawn valley it flew before the filmed descent, a little cleaner
-// (lib/valley; founder, 2026-12-11: "the version prior to changing to the space one"), flown as the page
-// scrolls from above the clouds, down through them and along the valley to the sea. Every other page keeps
-// the film (SiteFootage). It follows the page's light or dark switch (data-mode on #ks) and the footer's
-// "Hold the painting still"; reduced motion holds it still. The engine loads in its own chunk after the page
-// is up, so the words never wait for it. A browser that cannot draw it keeps the plain sky behind.
+// The background of the site: the drawn valley the home page flew before the filmed descent, a little
+// cleaner (lib/valley; founder, 2026-12-11: "the version prior to changing to the space one"). The home page
+// flies it as the page scrolls, from above the clouds, down through them and along the valley to the sea;
+// every other page rests in the valley (`rest`, founder, 2026-12-16: one world, no space), where only the
+// water, the clouds and the mist move. The guided forms still fly the filmed descent (SiteFootage).
+// It follows the page's light or dark switch (data-mode on #ks) and the footer's "Hold the painting still";
+// reduced motion holds it still. It stops while the tab is hidden and holds its last picture while the page
+// is pinched bigger (lib/flight/hold.ts). The engine loads in its own chunk after the page is up, so the
+// words never wait for it. A browser that cannot draw it keeps the still sky behind (SiteValley.module.css).
 import { useEffect, useRef, useState } from "react";
 import { keepCanvas, letCanvasGo } from "@/lib/flight/gl";
-import { motionPaused } from "../live/motion";
-import styles from "./HomeValley.module.css";
+import { motionPaused } from "./live/motion";
+import styles from "./SiteValley.module.css";
 
-export default function HomeValley() {
+/** Where a page other than home rests on the route: down in the valley, in the day's light. */
+const REST_AT = 0.42;
+
+export default function SiteValley({ rest = false }: { rest?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [painted, setPainted] = useState(false);
 
@@ -32,12 +38,19 @@ export default function HomeValley() {
     mark();
     let gone = false;
     let dispose: (() => void) | null = null;
+    // a page's opening (HeroLab.tsx) waits for the background to begin; a resting valley is there at once
+    const opened = () => document.dispatchEvent(new Event("karman:opened"));
+    if (rest) {
+      if (ks.dataset.intro) opened();
+      document.addEventListener("karman:intro", opened);
+    }
     void import("@/lib/valley/engine").then(({ Flight }) => {
       if (gone) return;
       const flight = new Flight(el, {
         still,
         night: () => ks.dataset.mode === "dark",
         onReady: () => setPainted(true),
+        rest: rest ? REST_AT : undefined,
         onLight: (now) => {
           light = now === "night" ? "night" : "day";
           ks.dataset.light = light;
@@ -47,7 +60,7 @@ export default function HomeValley() {
       // the page's intro asks for it with data-intro as it hands over (intro/boot.ts): the sun climbs as
       // the mist drains
       const open = () => {
-        if (!ks.dataset.intro) return;
+        if (rest || !ks.dataset.intro) return;
         flight.open();
       };
       open();
@@ -70,10 +83,11 @@ export default function HomeValley() {
     });
     return () => {
       gone = true;
+      document.removeEventListener("karman:intro", opened);
       dispose?.();
       letCanvasGo(el);
     };
-  }, []);
+  }, [rest]);
 
   return (
     <div

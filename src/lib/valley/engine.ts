@@ -1,10 +1,12 @@
 /*
- * The home page's live landscape: the drawn valley it flew before the filmed descent (this file at commit
- * 378042d3^1; founder, 2026-12-11: "the version prior to changing to the space one"), cut down to the home
- * page's own route: the portals' endless world, its photographs and its carry between pages are left out.
+ * The site's live landscape: the drawn valley the home page flew before the filmed descent (this file at
+ * commit 378042d3^1; founder, 2026-12-11: "the version prior to changing to the space one"), cut down to
+ * one route: the portals' endless world, its photographs and its carry between pages are left out.
  *
- * - Scrolling flies the camera: how far down the page is how far along the route, from above the clouds,
- *   down through them, past the snow peaks and along the valley to the sea.
+ * - On the home page, scrolling flies the camera: how far down the page is how far along the route, from
+ *   above the clouds, down through them, past the snow peaks and along the valley to the sea.
+ * - Every other page rests at one place in the valley (`rest`, founder, 2026-12-16: the whole site is one
+ *   world, no space) and draws fewer pictures a second: only the water, the clouds and the mist move.
  * - The mode is read from the page (light or dark). When it changes, the sun sets or rises where the
  *   visitor is, over about a second and a half; the page never moves.
  * - A little cleaner than before (shader.ts, the K_ numbers), and it never stops moving slightly (founder,
@@ -30,12 +32,16 @@ export interface FlightOptions {
   onReady?: () => void;
   /** The light now on screen, for the page's own colours. */
   onLight?: (light: FlightLight) => void;
+  /** A place on the route (0 to 1) to rest at, whatever the scroll: the pages other than home. */
+  rest?: number;
 }
 
 const FRAME_MS = 1000 / 30;
 /** Untouched this long, it draws less often, but never stops. */
 const IDLE_MS = 60_000;
 const IDLE_FRAME_MS = 1000 / 20;
+/** A page that rests draws this often: the view does not fly, so fewer pictures look the same. */
+const REST_FRAME_MS = 1000 / 15;
 const TURN_MS = 1500;
 const STOPS = 6;
 const STILL_TIME = 40;
@@ -268,7 +274,8 @@ export class Flight {
     if (this.resting() || (this.ready && zoomed())) return;
     const still = this.o.still();
     const max = document.documentElement.scrollHeight - innerHeight;
-    const goal = max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 0;
+    const rest = this.o.rest;
+    const goal = rest !== undefined ? rest : max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 0;
     const want = this.o.night() ? 1 : 0;
     const light: FlightLight = want
       ? goal > 0.86
@@ -286,7 +293,7 @@ export class Flight {
 
     if (still) {
       /* no flying and no drifting: step between the stops, each change a short fade */
-      const stop = Math.round(goal * STOPS) / STOPS;
+      const stop = rest !== undefined ? rest : Math.round(goal * STOPS) / STOPS;
       this.turn = null;
       this.opening = null;
       if (!this.fading && (stop !== this.shown.p || want !== this.shown.night)) {
@@ -309,7 +316,8 @@ export class Flight {
     }
 
     const idle = now - this.touched >= IDLE_MS;
-    if (now - this.last >= (idle ? IDLE_FRAME_MS : FRAME_MS) - 2) {
+    const every = rest !== undefined ? REST_FRAME_MS : idle ? IDLE_FRAME_MS : FRAME_MS;
+    if (now - this.last >= every - 2) {
       this.last = now;
       if (this.p < 0) this.p = goal;
       this.p += (goal - this.p) * 0.14;

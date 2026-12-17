@@ -7,7 +7,7 @@
 // footer's "Hold the painting still" on. Classes on <html>:
 //   intro-on    the cover is up
 //   intro-play  its pictures are moving (set when the typefaces are in, or after INTRO_FONT_WAIT)
-//   intro-out   the hand-off: the cover fades while the valley's own opening plays (HomeValley.tsx)
+//   intro-out   the hand-off: the cover fades while the valley's own opening plays (SiteValley.tsx)
 //   intro-skip  the visitor skipped: the cover leaves at once and the page is simply there
 //   claim-wait / claim-go  the headline waits, then arrives (painted.css)
 // Events on document: "karman:intro" asks the valley for its opening; "karman:intro-done" when it is over.

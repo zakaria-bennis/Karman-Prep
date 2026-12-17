@@ -1,4 +1,4 @@
-/* The home page's drawn valley (HomeValley.tsx), fixed behind the page. */
+/* The site's drawn valley (SiteValley.tsx), fixed behind the page. */
 .stage {
   position: fixed;
   inset: 0 0 auto;
