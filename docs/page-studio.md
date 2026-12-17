@@ -43,7 +43,7 @@ Claude, Claude asked, Claude is on it, In a pull request, Done. When Claude asks
 it on the note.
 
 The notes live in three tables: `page_review_notes`, `page_review_messages` and
-`page_review_marks` (migration `20261124230000_page_studio.sql`). Row-level security is on with no
+`page_review_marks` (migration `20261216210000_page_studio.sql`). Row-level security is on with no
 policies, so only server code with the service key reads them.
 
 ## For Claude

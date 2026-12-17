@@ -1,6 +1,6 @@
 import "server-only";
 
-// Reading and writing the Page Studio's tables (supabase/migrations/20261124230000_page_studio.sql).
+// Reading and writing the Page Studio's tables (supabase/migrations/20261216210000_page_studio.sql).
 // Server only, behind the admin check in src/app/studio/actions.ts.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";

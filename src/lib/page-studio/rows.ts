@@ -1,4 +1,4 @@
-// The Page Studio's notes as stored (supabase/migrations/20261124230000_page_studio.sql), shared by
+// The Page Studio's notes as stored (supabase/migrations/20261216210000_page_studio.sql), shared by
 // the studio's server code and the `npm run studio` command that Claude runs. Both pass in their own
 // service-role client; nothing here reads keys.
 import type { SupabaseClient } from "@supabase/supabase-js";

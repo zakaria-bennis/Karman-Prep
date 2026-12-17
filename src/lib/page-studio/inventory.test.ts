@@ -62,14 +62,14 @@ describe("page studio routes", () => {
   });
 
   it("reads params from a real address", () => {
-    const m = matchRoute("/dashboard/parent/abc-123/progress");
-    expect(m?.page.id).toBe("parent.progress");
+    const m = matchRoute("/dashboard/parent/abc-123/report");
+    expect(m?.page.id).toBe("parent.report");
     expect(m?.params).toEqual({ studentId: "abc-123" });
   });
 
   it("prefers fixed words over params", () => {
-    expect(matchRoute("/dashboard/parent/settings")?.page.id).toBe("parent.settings");
-    expect(matchRoute("/tutor/schedule")?.page.id).toBe("tutor.schedule");
+    expect(matchRoute("/admin/bank/review")?.page.id).toBe("admin.bank-review");
+    expect(matchRoute("/tutor?page=schedule")?.page.id).toBe("tutor.schedule");
     expect(matchRoute("/admin/questions/preview/rapid")?.page.id).toBe("admin.q-rapid");
   });
 
