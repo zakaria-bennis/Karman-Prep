@@ -11,8 +11,12 @@
 // column headed "Last on"; a tile has no columns, so it says it as the school does ("Practiced
 // today"). Every student is made up (sample.ts).
 // While the wall is in view, now and then a student who has not practiced today starts, and the wall
-// takes it in; under reduced motion, or with the painting held still, it stays as it is. On a phone
-// the wall shows its first twelve until asked for all.
+// takes it in; under reduced motion, or with the painting held still, it stays as it is.
+//   A figure is also a filter that moves nothing (coordinator, 2026-12-17: nothing jumps or changes
+// size): every tile keeps its place, the ones it names stay as they are and the rest fade back, and a
+// screen reader is told the same by hiding the faded ones. Pressing it again, or All, brings everyone
+// back. On a phone the wall shows twelve until asked for all, and those twelve always hold every
+// student a figure singles out (stuck, quiet, slipping), so a press always has someone to show.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { practice, rosterOf, type RosterStudent } from "./sample";
 
@@ -21,6 +25,8 @@ const still = () =>
   !!document.getElementById("ks")?.classList.contains("still-motion");
 
 type Kind = "school" | "tutor";
+/** Tiles a phone shows before "Show all". */
+const PHONE = 12;
 type Filter = { key: string; label: string; keep: (s: RosterStudent) => boolean };
 
 /** Days since the last practice, as both portals write them (tutorData.tsx ago; the school writes
@@ -172,8 +178,16 @@ export default function Roster({
   }, [kind]);
 
   const keep = filters.find((f) => f.key === filter)!.keep;
-  const shown = list.filter(keep);
-  const place = new Map(shown.map((s, i) => [s.id, i]));
+  const wordOf = (s: RosterStudent) => (kind === "school" ? need(s) : slip(s));
+  // the phone's twelve: everyone singled out, then the rest in the wall's order
+  const flagged = list.filter((s) => wordOf(s) !== "On track");
+  const phone = new Set([
+    ...flagged.map((s) => s.id),
+    ...list
+      .filter((s) => wordOf(s) === "On track")
+      .slice(0, Math.max(0, PHONE - flagged.length))
+      .map((s) => s.id),
+  ]);
   return (
     <div className="kpw kpw-roster" ref={host} data-kind={kind}>
       <div className="kpw-top">
@@ -187,7 +201,7 @@ export default function Roster({
                   key={f.key}
                   type="button"
                   aria-pressed={filter === f.key}
-                  onClick={() => setFilter(f.key)}
+                  onClick={() => setFilter(filter === f.key ? "all" : f.key)}
                 >
                   <b className="num">{list.filter(f.keep).length}</b>
                   <span>{f.label}</span>
@@ -200,13 +214,15 @@ export default function Roster({
       </div>
       <ul className="kpw-wall" data-cut={cut || undefined}>
         {list.map((s) => {
-          const word = kind === "school" ? need(s) : slip(s);
+          const word = wordOf(s);
+          const out = !keep(s);
           return (
             <li
               key={s.id}
               className="kpw-tile kpw-glass"
-              hidden={!place.has(s.id)}
-              data-later={(place.get(s.id) ?? 0) >= 12 || undefined}
+              aria-hidden={out || undefined}
+              data-dim={out || undefined}
+              data-later={!phone.has(s.id) || undefined}
               data-lit={lit === s.id || undefined}
               data-way={toneOf(word)}
               onAnimationEnd={() => setLit(null)}
@@ -252,9 +268,9 @@ export default function Roster({
           );
         })}
       </ul>
-      {cut && shown.length > 12 && (
+      {cut && list.length > PHONE && (
         <button type="button" className="kpw-all kpw-glass" onClick={() => setCut(false)}>
-          {showAll.replace("{n}", String(shown.length))}
+          {showAll.replace("{n}", String(list.length))}
         </button>
       )}
     </div>

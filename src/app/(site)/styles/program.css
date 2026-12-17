@@ -650,6 +650,10 @@
 .ks.lit[data-mode="dark"] .pg-sum span {
   color: var(--cream);
 }
+/* the price in the night: the pale gold every other dark price and button uses, not the day's blue */
+.ks.lit[data-mode="dark"] .pg-bill {
+  --a: #e7cf9a;
+}
 
 /* ---------- 4. two sides: ours is the longer list ---------- */
 .ks .pg-deal {

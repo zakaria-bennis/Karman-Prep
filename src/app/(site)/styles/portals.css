@@ -332,8 +332,12 @@
   padding: 12px 12px 10px;
   border-radius: 14px;
 }
-.ks .kpw-tile[hidden] {
-  display: none;
+/* a figure pressed: the students it does not name fade back in place, so nothing on the page moves */
+.ks .kpw-tile {
+  transition: opacity 0.2s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.ks .kpw-tile[data-dim] {
+  opacity: 0.25;
 }
 .ks .kpw-tile[data-way="up"] {
   --c: var(--up);
@@ -525,6 +529,9 @@
   .ks .kpw-tile[data-lit] {
     animation: none;
   }
+  .ks .kpw-tile {
+    transition: none;
+  }
   .ks .kpw-meter[data-none] {
     visibility: hidden;
   }
@@ -534,4 +541,7 @@
 }
 .ks.still-motion .kpw-tile[data-lit] {
   animation: none;
+}
+.ks.still-motion .kpw-tile {
+  transition: none;
 }
