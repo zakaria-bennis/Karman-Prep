@@ -579,8 +579,13 @@ if (set === "sendhit") {
         await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
         await page.locator(".askbar input").blur();
         await wait(700);
-        const back = await page.evaluate(() => getComputedStyle(document.querySelector(".theme")).visibility);
-        say(`sendhit ${size} ${dark ? "dark" : "light"} at the top: switch ${back}`);
+        await wait(1500);
+        const back = await page.evaluate(() => ({
+          vis: getComputedStyle(document.querySelector(".theme")).visibility,
+          near: document.getElementById("ks").hasAttribute("data-ask-near"),
+          note: !!document.querySelector(".kc"),
+        }));
+        say(`sendhit ${size} ${dark ? "dark" : "light"} at the top: switch ${back.vis}, ask-near ${back.near}, cookie note ${back.note}`);
       });
   say(`== sendhit covered points: ${covered}`);
 }
