@@ -3,7 +3,7 @@
    only. The classes on <html> come from boot.ts: intro-on (cover up), intro-play (pictures moving),
    intro-out (the hand-off), intro-skip (skipped). Without them, and without scripts, the cover is never
    shown.
-   Every picture runs on one clock, --T; the hand-off (INTRO_MS in boot.ts) comes at 84% of it. */
+   Every picture runs on one clock, --T; the hand-off (INTRO_MS in boot.ts) comes at 71% of it. */
 .veil {
   display: none;
   --T: 3.8s;
