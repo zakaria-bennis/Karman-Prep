@@ -218,8 +218,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .buy:hover:not([data-lead]) {
-    background: var(--ok);
-    color: var(--on-ok);
+    background: color-mix(in srgb, currentColor 10%, transparent);
   }
 
   .buy[data-lead]:hover {

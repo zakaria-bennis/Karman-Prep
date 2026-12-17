@@ -124,8 +124,8 @@
 }
 
 .go {
-  background: #2fd27a;
-  color: #06331b;
+  background: var(--brand-go);
+  color: var(--brand-on-go);
 }
 
 .back {

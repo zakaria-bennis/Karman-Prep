@@ -86,20 +86,20 @@
 }
 
 .next .overActions > :is(a, button)[data-go] {
-  background: #8fe6c3;
-  color: #0d241c;
+  background: var(--brand-go-dark);
+  color: var(--brand-on-go);
   box-shadow: none;
 }
 
 /* pressed, the buttons on the photo keep their own look: the glass ones take a stronger white, and
-   Join now a darker mint under its dark label (about 7:1), in both modes */
+   Join now a darker logo yellow under its dark label (about 6:1), in both modes */
 /* (.next twice: these must outrank the portal's own pressed glass and main button, dark mode included) */
 .next.next .overActions > :is(a, button):active:not(:disabled) {
   background: rgb(255 255 255 / 0.3);
 }
 
 .next.next .overActions > :is(a, button)[data-go]:active:not(:disabled) {
-  background: color-mix(in srgb, #8fe6c3 80%, #000);
+  background: color-mix(in srgb, var(--brand-go-dark) 80%, #000);
 }
 
 @keyframes settle {

@@ -172,66 +172,6 @@
   color: var(--accent-ink);
 }
 
-/* ---------- The rail, the tab bar and the app bar: words on mist, a soft tint for the current tab ---------- */
-:root:not([data-kp-look="painted"]) .kp-shell :is(.kp-nav, .kp-appbar, .kp-brand-m) {
-  --ink: inherit;
-  color: var(--ink);
-  background: color-mix(in srgb, var(--mist) 80%, transparent);
-  backdrop-filter: blur(16px) saturate(1.3);
-  -webkit-backdrop-filter: blur(16px) saturate(1.3);
-  box-shadow: 0 16px 40px -24px rgb(29 26 34 / 0.6);
-}
-:root:not([data-kp-look="painted"]) .kp-shell .kp-nav {
-  border-radius: 30px;
-}
-:root:not([data-kp-look="painted"]) .kp-shell .kp-nav a {
-  border-radius: 999px;
-  color: var(--mute);
-  transition:
-    color 0.25s var(--out),
-    background-color 0.25s var(--out),
-    transform 0.5s var(--spring);
-}
-:root:not([data-kp-look="painted"]) .kp-shell .kp-nav a[aria-current="page"] {
-  color: var(--ink);
-  background: color-mix(in srgb, var(--ink) 11%, transparent);
-}
-:root:not([data-kp-look="painted"]) .kp-shell .kp-nav a:active {
-  transform: scale(0.94);
-  transition-duration: 0.08s;
-}
-:root:not([data-kp-look="painted"]) .kp-shell .kp-avatar {
-  background: color-mix(in srgb, var(--ink) 8%, transparent);
-}
-:root:not([data-kp-look="painted"]) .kp-shell .kp-streak svg {
-  fill: var(--accent);
-}
-:root:not([data-kp-look="painted"]) .kp-shell .kp-badge {
-  background: var(--accent);
-  color: var(--accent-ink);
-}
-
-/* The account menu: a rounded cream sheet. */
-:root:not([data-kp-look="painted"]) .kp-shell .kp-menu {
-  border: 0;
-  border-radius: 22px;
-  background: var(--card);
-  box-shadow:
-    0 26px 50px -24px rgb(29 26 34 / 0.6),
-    0 0 0 1px var(--line);
-}
-:root:not([data-kp-look="painted"]) .kp-shell .kp-menu-row {
-  border-radius: 14px;
-}
-:root:not([data-kp-look="painted"]) .kp-shell .kp-menu-row:focus-visible {
-  background: color-mix(in srgb, var(--ink) 8%, transparent);
-}
-@media (hover: hover) and (pointer: fine) {
-  :root:not([data-kp-look="painted"]) .kp-shell .kp-menu-row:hover {
-    background: color-mix(in srgb, var(--ink) 8%, transparent);
-  }
-}
-
 /* ---------- The heading: Young Serif, ink on a soft glow of mist, as on the home page ---------- */
 :root:not([data-kp-look="painted"]) .kp-shell .kp-top,
 :root:not([data-kp-look="painted"]) .kp-shell[data-picture="light"] .kp-top {
@@ -239,6 +179,18 @@
   text-shadow:
     0 0 26px var(--mist),
     0 0 10px var(--mist);
+}
+/* Sign out: the site bar's ink, kept readable on bright snow or a dark slope by a close glow of mist */
+:root:not([data-kp-look="painted"]) .kp-shell .kp-out {
+  color: var(--ink);
+  text-shadow:
+    0 0 1px var(--mist),
+    0 0 3px var(--mist),
+    0 0 3px var(--mist),
+    0 0 8px var(--mist),
+    0 0 8px var(--mist),
+    0 0 16px var(--mist),
+    0 0 28px var(--mist);
 }
 :root:not([data-kp-look="painted"]) .kp-shell .kp-greet {
   font-size: clamp(32px, 3.2vw, 48px);
@@ -257,60 +209,13 @@
   color: var(--cream);
 }
 
-/* ---------- The light and dark switch, as on the site: one round button showing the sky ---------- */
-.kp-theme {
-  display: none;
-}
-:root:not([data-kp-look="painted"]) .kp-shell .kp-theme {
-  position: relative;
-  flex: none;
-  display: inline-block;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  overflow: hidden;
-  cursor: pointer;
-  background: color-mix(in srgb, var(--ink) 9%, transparent);
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 20%, transparent);
-  transition: transform 0.45s var(--spring);
-}
-:root:not([data-kp-look="painted"]) .kp-shell .kp-theme:active {
-  transform: scale(0.92);
-  transition-duration: 0.08s;
-}
-:root:not([data-kp-look="painted"]) .kp-shell .kp-theme svg {
-  position: absolute;
-  left: 11px;
-  top: 11px;
-  width: 22px;
-  height: 22px;
-  transition:
-    transform 0.8s var(--spring),
-    opacity 0.45s var(--out);
-}
-/* By day the sun shows and the moon waits below the rim; at night the other way round. */
-:root:not([data-kp-look="painted"]) .kp-shell .kp-theme .moon {
-  transform: translateY(34px) rotate(-70deg);
-  opacity: 0;
-}
-:root[data-kp-mode="dark"]:not([data-kp-look="painted"]) .kp-shell .kp-theme .sun {
-  transform: translateY(34px) rotate(70deg);
-  opacity: 0;
-}
-:root[data-kp-mode="dark"]:not([data-kp-look="painted"]) .kp-shell .kp-theme .moon {
-  transform: none;
-  opacity: 1;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  :root:not([data-kp-look="painted"]) .kp-shell :is(.kp-card, .kp-cta, .kp-nav a, .kp-theme, .kp-theme svg) {
+  :root:not([data-kp-look="painted"]) .kp-shell :is(.kp-card, .kp-cta) {
     transition: none;
   }
 }
 @media (prefers-reduced-transparency: reduce) {
-  :root:not([data-kp-look="painted"]) .kp-shell :is(.kp-panel, .kp-nav, .kp-appbar, .kp-brand-m) {
+  :root:not([data-kp-look="painted"]) .kp-shell .kp-panel {
     background: var(--bg);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;

@@ -47,15 +47,21 @@
 .ks.lit .ft .mark {
   display: block;
   margin-bottom: clamp(30px, 5vh, 56px);
-  color: var(--cream);
-  font-family: var(--font-young-serif), Georgia, serif;
-  font-weight: 400;
-  font-size: min(19vw, 300px);
-  line-height: 0.9;
-  letter-spacing: -0.02em;
-  text-align: center;
-  white-space: nowrap;
-  text-shadow: 0 4px 60px rgba(8, 10, 30, 0.5);
+}
+/* Karman's logo, sitting on the horizon in the last of the day's light: the warm glow below. Always the
+   night colors: the footer is night mist. Three fifths of the footer's width on a big screen, so at the
+   very bottom of the page it sits clear of the top bar's fade with air above it, and no taller than the old
+   word was (246px); near the full width on a phone. */
+.ks.lit .ft .mark .k-logo {
+  display: block;
+  width: min(60%, 780px);
+  height: auto;
+  margin: 0 auto;
+}
+@media (max-width: 760px) {
+  .ks.lit .ft .mark .k-logo {
+    width: 100%;
+  }
 }
 .ks.lit .ft nav {
   display: grid;
@@ -109,64 +115,23 @@
     mask-image: linear-gradient(transparent 6%, #000 26%);
   }
 }
-/* the name rises letter by letter as the footer comes into view, and a sunrise climbs through it */
+/* the name rises with the footer as it comes into view (the site's reveal, .rv then .on) */
 .ks .ft .mark.rv {
   opacity: 1;
   transform: none;
 }
-/* the rising letters pass over the links for a moment: they must never take a click meant for a link */
+/* it never takes a click meant for a link */
 .ks .ft .mark {
   pointer-events: none;
 }
-.ks.lit .ft .mark span {
-  display: inline-block;
-  color: transparent;
-  background: linear-gradient(0deg, #ff9d4d 0%, #ffcf8a 22%, #fffaf3 46%, #fffaf3 100%) 0 100% /
-    100% 320% no-repeat;
-  -webkit-background-clip: text;
-  background-clip: text;
-  transform: translateY(0.42em);
-  opacity: 0;
-  transition:
-    transform 1.3s var(--spring),
-    opacity 0.9s var(--out);
-  transition-delay: calc(var(--i) * 95ms);
-}
-.ks.lit .ft .mark.on span {
-  transform: none;
-  opacity: 1;
-  animation: foot-sunrise 9s ease-in-out infinite alternate;
-  animation-delay: calc(1.2s + var(--i) * 0.16s);
-}
-@keyframes foot-sunrise {
-  from {
-    background-position: 0 100%;
-  }
-  to {
-    background-position: 0 6%;
-  }
-}
 .ks.lit .ft .mark {
-  text-shadow: none;
   filter: drop-shadow(0 6px 44px rgba(255, 160, 90, 0.28));
 }
-/* a soft shadow under moving letters is redrawn on every frame: phones go without it */
+/* a soft shadow is costly on a phone: phones go without it */
 @media (pointer: coarse), (max-width: 760px) {
   .ks.lit .ft .mark {
     filter: none;
   }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ks.lit .ft .mark span {
-    transform: none;
-    opacity: 1;
-    transition: none;
-    animation: none !important;
-    background-position: 0 100%;
-  }
-}
-.ks.still-motion .ft .mark span {
-  animation: none !important;
 }
 /* Karman's pages elsewhere, as each platform's own mark */
 .ks .ft .ft-social {
@@ -198,13 +163,4 @@
     transform: translateY(-3px);
     text-decoration: none;
   }
-}
-
-/* The wordmark's sunset glow belongs to the home page, whose landscape ends at sunset. On every other page in
-   this look it is plain cream (founder, 2026-11-13). */
-.ks.lit:not(.page-home) .ft .mark span {
-  color: var(--cream);
-  background: none;
-  -webkit-background-clip: border-box;
-  background-clip: border-box;
 }

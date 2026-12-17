@@ -43,7 +43,7 @@ const view = (t: TrialRoundResult): RunView => ({
   result: { right: t.correct, total: 27, sections: [], skills: [], tokens: 0, trial: t },
 });
 
-const user = { name: "Sam", email: null, streak: 0, nav: [], menu: [] };
+const user = { name: "Sam", email: null, streak: 0 };
 
 describe("TrialEnd", () => {
   it("shows accuracy, time used, this round's and next round's pace, and one main action", () => {

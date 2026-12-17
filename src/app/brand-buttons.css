@@ -8,4 +8,9 @@
   --brand-go-light: #e88e1a;
   --brand-go-dark: #f9b548;
   --brand-on-go: #24160a;
+  /* the one to use where a sheet has no light and dark blocks of its own: it follows the portal's mode */
+  --brand-go: var(--brand-go-light);
+}
+:root[data-kp-mode="dark"] {
+  --brand-go: var(--brand-go-dark);
 }

@@ -32,6 +32,7 @@ import { Me, Unread } from "./shellBits";
 import { OPEN, POP, SLIDE, STILL, TURN } from "./shellMotion";
 import { Sticker, type StickerName } from "./stickers";
 import { useBarLens, useBarWidth } from "./useBar";
+import { RailBrand } from "@/components/portal-kit/PortalBrand";
 
 type Form = NavForm;
 
@@ -305,6 +306,7 @@ export function StudentNav({
         setHover(null);
       }}
     >
+      <RailBrand />
       {formsFor(railNow).map(list)}
       <button
         type="button"

@@ -30,6 +30,7 @@ import ui from "./admin.module.css";
 import fr from "./frame.module.css";
 import "@/components/admin/workbench/tokens.css";
 import "../admin-shell.css";
+import { RailBrand } from "@/components/portal-kit/PortalBrand";
 
 export default function AdminPortal({
   name,
@@ -160,6 +161,7 @@ export default function AdminPortal({
         {...hoverRail.navProps}
         transition={still ? STILL : OPEN}
       >
+        <RailBrand />
         {formsFor(railNow).map((form) => {
           const onBar = form === "bar";
           const { items, lit, at } = formOf(form);

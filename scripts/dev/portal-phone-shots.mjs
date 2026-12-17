@@ -12,8 +12,7 @@ const SCREENS = { today: "/dashboard/student", progress: "/dashboard/student?pag
 const INSET = 50;
 const CSS = `
   nextjs-portal { display: none !important; }
-  .kp-brand, .kp-brand-m { display: none !important; }
-  .kp-appbar, .kp-main { transform: translateY(${INSET}px) !important; }
+  .kp-main { transform: translateY(${INSET}px) !important; }
   [role="dialog"][aria-labelledby="replay-consent-title"] { display: none !important; }
 `;
 const browser = await chromium.launch(process.env.PW_BUNDLED ? {} : { channel: "chrome" });

@@ -216,12 +216,16 @@
   box-shadow: 0 4px 10px -8px rgba(29, 26, 34, 0.7);
   transition-duration: var(--t-press);
 }
+/* the menu button is three bare lines, no circle, fill, edge or shadow (founder, 2026-12-17): they start at one
+   left edge and step down in length, longest on top, and the top line ends on the page's margin. Black by day,
+   white at night. While the menu is open the outer two cross into an X; the same button closes it. */
 .ks.lit .hd .menu {
   border: 0;
-  background: var(--cream);
-  box-shadow: 0 10px 22px -14px rgba(29, 26, 34, 0.6);
+  border-radius: 10px;
+  background: none;
+  box-shadow: none;
+  color: #000;
 }
-/* the menu button is three lines that cross into an X while the menu is open: the same button closes it */
 .ks.lit .hd .menu i {
   display: block;
 }
@@ -230,22 +234,34 @@
 .ks.lit .hd .menu::after {
   content: "";
   position: absolute;
-  left: 50%;
+  left: 20px;
   top: 50%;
-  width: 18px;
-  height: 2px;
-  margin: -1px 0 0 -9px;
+  width: 24px;
+  height: 2.5px;
+  margin-top: -1.25px;
   border-radius: 2px;
   background: currentColor;
+  transform-origin: center;
   transition:
     transform 0.45s var(--spring),
+    width 0.3s var(--out),
+    left 0.3s var(--out),
     opacity 0.2s var(--out);
 }
 .ks.lit .hd .menu::before {
-  transform: translateY(-6px);
+  transform: translateY(-7px);
+}
+.ks.lit .hd .menu i {
+  width: 17px;
 }
 .ks.lit .hd .menu::after {
-  transform: translateY(6px);
+  width: 11px;
+  transform: translateY(7px);
+}
+.ks.lit .hd .menu[aria-expanded="true"]::before,
+.ks.lit .hd .menu[aria-expanded="true"]::after {
+  left: 21px;
+  width: 22px;
 }
 .ks.lit .hd .menu[aria-expanded="true"]::before {
   transform: rotate(45deg);
@@ -255,7 +271,9 @@
 }
 .ks.lit .hd .menu[aria-expanded="true"] i {
   opacity: 0;
-  transform: scaleX(0.2);
+}
+.ks.lit .hd .menu:focus-visible {
+  outline-offset: 2px;
 }
 @media (hover: hover) and (pointer: fine) {
   .ks.lit .hd .mark:hover {
@@ -281,8 +299,8 @@
   .ks.lit .hd .menu {
     display: inline-block;
     flex: none;
-    width: 46px;
-    height: 46px;
+    width: 44px;
+    height: 44px;
     min-height: 0;
     padding: 0;
     margin-left: 8px;
@@ -4122,7 +4140,7 @@ html.claim-go .ks .claim .keep {
   }
 }
 .ks.lit[data-mode="dark"] .hd .menu {
-  color: var(--ink);
+  color: #fff;
 }
 .ks.lit[data-mode="dark"] .nav-mark {
   background: rgba(255, 250, 243, 0.16);
@@ -4353,20 +4371,19 @@ html.claim-go .ks .claim .keep {
     filter: brightness(1.08);
   }
 }
-/* on a phone the picture sits beside the menu button: the two are the same size and the same round shape, with
-   a clear gap between them, so they read as a pair and neither is pressed by mistake */
+/* on a phone the picture sits beside the menu button: the two are the same size, with a clear gap between them,
+   so neither is pressed by mistake */
 @media (max-width: 960px) {
   .ks.lit[data-in] .hd .acct-wrap {
     margin: 0 12px 0 8px;
   }
   .ks.lit[data-in] .hd .menu {
     box-sizing: border-box;
-    width: 46px;
-    height: 46px;
-    min-height: 46px;
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
     padding: 0;
     margin-left: 0;
-    border-radius: 50%;
   }
 }
 /* the menu under the picture: who is signed in, then where they can go, then Sign out */
