@@ -21,7 +21,8 @@ import { PACE_GOAL, PACE_PARTS, paceOf, type Found, type PacePart } from "./prog
 import { dateOf, long, short, type DayLog, type Student } from "./progressData";
 import Details, { Only, panesOf } from "./ProgressDetails";
 import page from "./progressDetails.module.css";
-import { Graph, Spans, niceMarks, spanFor, type SpanKey } from "./ProgressGraph";
+import { Graph, niceMarks, spanFor, type SpanKey } from "./ProgressGraph";
+import { Spans } from "./ProgressSpans";
 import { STATS, ledger, minSec, startIn, wayOf, type StatKey } from "./progressStats";
 import { usePortalData } from "./portalData";
 import { useStill } from "@/lib/painting/useStill";

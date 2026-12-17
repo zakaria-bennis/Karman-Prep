@@ -166,8 +166,8 @@ and mid-toned (dark mode, cream). Headings, ledes, `a.more` links, `pg-moves`, `
 (`.pg-hero .mist`, `.pg-sect > .mist`) are too light to carry them; the founder chose the lighter veil on
 2026-11-13, so strengthening them is his call. The rest:
 
-- Moving pictures, measured mid-motion: the score pills on the home receipts (`.gain`), the TurnDeck "Your
-  plan" tab, the school code letters, the Private 20 card's moving sheen (the still card reads 5:1; the sheen
+- Moving pictures, measured mid-motion: the score pills on the home receipts (`.gain`), the Private 20 card's
+  moving sheen (the still card reads 5:1; the sheen
   dips its words to about 3:1 as it passes).
 - The Messages phone mock on home uses Apple's own colours (white on Apple blue reads about 3:1).
 - Not a real failure: the struck-through headings on /about read 1.9 because the strike line itself sits in

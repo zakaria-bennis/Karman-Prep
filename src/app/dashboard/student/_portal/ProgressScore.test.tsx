@@ -14,9 +14,9 @@ vi.mock("./portalData", () => ({
   // today from midnight, as the portal gives it (the page's own day)
   useToday: () => new Date(new Date().setHours(0, 0, 0, 0)),
 }));
+vi.mock("./ProgressSpans", () => ({ Spans: () => null }));
 vi.mock("./ProgressGraph", async (actual) => ({
   ...(await actual<typeof import("./ProgressGraph")>()),
-  Spans: () => null,
   // the graph's spoken text for each day, as a list to read
   Graph: ({ points, say }: { points: unknown[]; say: (i: number) => string }) => (
     <ol data-testid="spoken">
