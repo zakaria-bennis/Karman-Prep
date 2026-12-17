@@ -20,6 +20,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@clerk/nextjs/server", () => ({ clerkClient: vi.fn() }));
 vi.mock("@/lib/plans/resolve", () => ({ getPlan }));
+vi.mock("@/lib/student/save-sat-date", () => ({ saveSatDate: vi.fn() }));
 vi.mock("@/lib/parent/invites", () => ({
   createInvite,
   confirmInvite,

@@ -12,6 +12,8 @@ import { ActionMessage } from "@/components/school/SchoolShell";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { ensureUserRow } from "@/lib/auth/ensure-user";
 import { INVITE_TOKEN_PATTERN } from "@/lib/parent/invite-core";
+import { PARENT_PLAN_WORDS } from "@/lib/parent/plan-rule";
+import { mayConnectParent } from "@/lib/parent/plan-gate";
 import { signUpForInvite } from "@/lib/parent/invite-resume";
 import {
   STUDENT_INVITE_LIMITS,
@@ -70,6 +72,9 @@ export default async function JoinStudentPage({
   ]);
   const own = invite.state === "open" && invite.parent.id === me?.id;
   const student = me?.role === "student";
+  // Free and Practice have no parent portal: the student reads why instead of a Connect button
+  // (the action refuses too). Asked only when there is something to connect.
+  const locked = invite.state === "open" && student && !own && !(await mayConnectParent(clerkId));
 
   return (
     <PortalShell
@@ -82,7 +87,7 @@ export default async function JoinStudentPage({
     >
       <Panel>
         {/* a closed or unknown link is explained by its own card below */}
-        {invite.state === "open" && error && ERRORS[error] ? (
+        {invite.state === "open" && !locked && error && ERRORS[error] ? (
           <ActionMessage error={ERRORS[error]} />
         ) : null}
         {own ? (
@@ -102,6 +107,14 @@ export default async function JoinStudentPage({
               connect with {invite.parent.firstName}.
             </p>
             <SwitchAccount backTo={studentInvitePath(token)} />
+          </Card>
+        ) : invite.state === "open" && locked ? (
+          <Card>
+            <SectionHeader title={PARENT_PLAN_WORDS.title} />
+            <p className="kp-meta">{PARENT_PLAN_WORDS.say(invite.parent.firstName)}</p>
+            <Link className="kp-link" href={STUDENT_INVITE_NEXT}>
+              {PARENT_PLAN_WORDS.go}
+            </Link>
           </Card>
         ) : invite.state === "open" ? (
           <section aria-labelledby="invite-main">

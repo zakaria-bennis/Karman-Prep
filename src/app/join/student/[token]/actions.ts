@@ -9,6 +9,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { ensureUserRow } from "@/lib/auth/ensure-user";
+import { mayConnectParent } from "@/lib/parent/plan-gate";
 import { acceptStudentInvite, declineStudentInvite } from "@/lib/parent/student-invites";
 import { INVITE_TOKEN_PATTERN } from "@/lib/parent/invite-core";
 import { INVITE_COOKIE, signUpForInvite } from "@/lib/parent/invite-resume";
@@ -32,7 +33,7 @@ async function answering(token: string) {
     .eq("clerk_id", clerkId)
     .maybeSingle();
   if (!data) redirect(`${studentInvitePath(token)}?error=account`);
-  return { id: data.id as string, role: (data.role as string | null) ?? null };
+  return { id: data.id as string, role: (data.role as string | null) ?? null, clerkId };
 }
 
 export async function acceptStudentInviteAction(formData: FormData) {
@@ -40,6 +41,9 @@ export async function acceptStudentInviteAction(formData: FormData) {
   if (!parsed.success) redirect(STUDENT_INVITE_NEXT);
   const token = parsed.data;
   const me = await answering(token);
+  // a parent portal comes with Pro, Cohort and Private only (src/lib/parent/plan-rule.ts): on Free
+  // or Practice nothing connects, and the invite stays open, so it still works after an upgrade
+  if (!(await mayConnectParent(me.clerkId))) redirect(`${studentInvitePath(token)}?error=plan`);
   const { outcome } = await acceptStudentInvite(token, me);
   (await cookies()).delete(INVITE_COOKIE);
   if (outcome !== "linked") redirect(`${studentInvitePath(token)}?error=${outcome}`);

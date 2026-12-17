@@ -19,8 +19,8 @@ import {
   type StudentClaim,
 } from "@/lib/parent/invites";
 import { formatLinkCode, PARENT_INVITE_LIMITS } from "@/lib/parent/parent-invite-model";
-import { PARENT_PLAN_PROBLEM, planHasParentPortal } from "@/lib/parent/plan-rule";
-import { getPlan } from "@/lib/plans/resolve";
+import { PARENT_PLAN_PROBLEM } from "@/lib/parent/plan-rule";
+import { mayConnectParent } from "@/lib/parent/plan-gate";
 import { connectedParents, disconnectParentStudent } from "@/lib/parent/student-invites";
 import {
   TEST_TYPES,
@@ -143,17 +143,6 @@ export async function actionSaveTest(
 
 // ---------------------------------------------------------------- a parent's invite
 
-/** Only Pro, Cohort and Private come with a parent portal (founder, 2026-12-05). Read on the server
- *  every time, so the rule holds whatever the screen shows. A plan that cannot be read says no. */
-async function mayHaveParents(clerkId: string): Promise<boolean> {
-  try {
-    return planHasParentPortal((await getPlan(clerkId)).planId);
-  } catch (e) {
-    console.error("[account] plan read for a parent failed:", e instanceof Error ? e.message : e);
-    return false;
-  }
-}
-
 /** Makes a fresh link and code that invite a parent (any older open one stops working). The student
  *  sends the link from their own email; a parent can type the code in the parent portal instead.
  *  The code is shown only now: the database keeps a hash of it, never the code itself. */
@@ -162,7 +151,7 @@ export async function actionParentInviteLink(): Promise<
 > {
   const who = await ownStudent();
   if (!who.ok) return who;
-  if (!(await mayHaveParents(who.student.clerkId)))
+  if (!(await mayConnectParent(who.student.clerkId)))
     return { ok: false, error: PARENT_PLAN_PROBLEM };
   try {
     const invite = await createInvite(who.student.id);
@@ -223,7 +212,7 @@ export async function actionAnswerParentClaim(input: unknown): Promise<{ ok: tru
       return { ok: true };
     }
     // saying no is always allowed; saying yes connects a parent, which only some plans have
-    if (!(await mayHaveParents(who.student.clerkId)))
+    if (!(await mayConnectParent(who.student.clerkId)))
       return { ok: false, error: PARENT_PLAN_PROBLEM };
     const outcome = await confirmInvite(parsed.data.inviteId, who.student.id);
     return outcome === "linked"
