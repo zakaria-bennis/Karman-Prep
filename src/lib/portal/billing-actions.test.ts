@@ -89,7 +89,7 @@ const stripeSub = (over: Record<string, unknown> = {}) => ({
 const stripe = {
   subscriptions: { retrieve: vi.fn(), update: vi.fn() },
   customers: { retrieve: vi.fn(), update: vi.fn() },
-  invoices: { list: vi.fn(), pay: vi.fn() },
+  invoices: { list: vi.fn(), pay: vi.fn(), retrieve: vi.fn() },
   setupIntents: { create: vi.fn(), retrieve: vi.fn() },
 };
 const who = { ok: true as boolean, error: "" };
@@ -198,6 +198,7 @@ describe("reading billing", () => {
         ],
         trouble: false,
         dueCents: null,
+        dueInvoice: null,
       },
     });
   });
@@ -225,7 +226,11 @@ describe("reading billing", () => {
       })
     );
     const r = await actionBillingDetails({});
-    expect(r.ok && r.view).toMatchObject({ status: "past_due", dueCents: 3900 });
+    expect(r.ok && r.view).toMatchObject({
+      status: "past_due",
+      dueCents: 3900,
+      dueInvoice: "in_open",
+    });
   });
 
   it("still shows the plan when Stripe does not answer, and says the rest didn't load", async () => {
@@ -373,7 +378,9 @@ describe("a new card", () => {
       ok: true,
       card: { brand: "mastercard", last4: "4444", expMonth: 3, expYear: 2030 },
       due: "none",
-      dueCents: null,
+      paidCents: null,
+      owed: null,
+      approveUrl: null,
     });
     expect(stripe.invoices.pay).not.toHaveBeenCalled();
     expect(stripe.subscriptions.update).toHaveBeenCalledWith("sub_real", {
@@ -405,22 +412,32 @@ describe("a new card", () => {
   });
 
   describe("on a plan whose last payment failed", () => {
-    const owing = () => {
+    const OPEN = { id: "in_open", status: "open", amount_remaining: 3900 };
+    const SHOWN = { invoiceId: "in_open", cents: 3900 };
+    const save = (pay?: unknown) =>
+      actionCardSaved({ setupIntentId: "seti_123", ...(pay ? { pay } : {}) });
+    const owing = (invoice: Record<string, unknown> = OPEN) => {
       rows = [row({ status: "past_due" })];
       stripe.setupIntents.retrieve.mockResolvedValue(intent());
       stripe.subscriptions.retrieve.mockResolvedValue(
-        stripeSub({
-          status: "past_due",
-          latest_invoice: { id: "in_open", status: "open", amount_remaining: 3900 },
-        })
+        stripeSub({ status: "past_due", latest_invoice: invoice })
       );
     };
+    const openLeft = (left: Record<string, unknown>[]) =>
+      stripe.invoices.list.mockImplementation(async (q: { status?: string }) =>
+        q.status === "open" ? { data: left } : { data: [] }
+      );
 
-    it("pays the open payment with the new card, once, with an idempotency key", async () => {
+    it("pays the payment the page showed, once, with an idempotency key", async () => {
       owing();
+      openLeft([]);
       stripe.invoices.pay.mockResolvedValue({ id: "in_open", status: "paid" });
-      const r = await actionCardSaved({ setupIntentId: "seti_123" });
-      expect(r).toMatchObject({ ok: true, due: "paid", dueCents: 3900 });
+      expect(await save(SHOWN)).toMatchObject({
+        ok: true,
+        due: "paid",
+        paidCents: 3900,
+        owed: null,
+      });
       expect(stripe.invoices.pay).toHaveBeenCalledOnce();
       expect(stripe.invoices.pay).toHaveBeenCalledWith(
         "in_open",
@@ -429,26 +446,80 @@ describe("a new card", () => {
       );
     });
 
+    it("(a) only saves the card when the page showed plain Save card, and says what is owed now", async () => {
+      owing();
+      expect(await save()).toMatchObject({ ok: true, due: "none", owed: SHOWN });
+      expect(stripe.invoices.pay).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["another invoice", { invoiceId: "in_other", cents: 3900 }],
+      ["another amount", { invoiceId: "in_open", cents: 6900 }],
+    ])("(a) pays nothing when the page showed %s", async (_name, pay) => {
+      owing();
+      expect(await save(pay)).toMatchObject({ due: "none", owed: SHOWN });
+      expect(stripe.invoices.pay).not.toHaveBeenCalled();
+    });
+
+    it("(b) goes by Stripe's status, not our table: a renewal that failed after the table was written", async () => {
+      owing();
+      rows = [row({ status: "active" })];
+      openLeft([]);
+      stripe.invoices.pay.mockResolvedValue({ id: "in_open", status: "paid" });
+      expect(await save(SHOWN)).toMatchObject({ due: "paid" });
+    });
+
+    it("(c) a failed answer on a payment that went through: Stripe's invoice says paid", async () => {
+      owing();
+      openLeft([]);
+      stripe.invoices.pay.mockRejectedValue(new Error("timeout"));
+      stripe.invoices.retrieve.mockResolvedValue({ id: "in_open", status: "paid" });
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      expect(await save(SHOWN)).toMatchObject({ due: "paid", paidCents: 3900 });
+    });
+
+    it("(c) a bank check is handed back for approval, not called declined", async () => {
+      owing();
+      stripe.invoices.pay.mockRejectedValue(
+        Object.assign(new Error("needs approval"), { code: "authentication_required" })
+      );
+      stripe.invoices.retrieve.mockResolvedValue({
+        id: "in_open",
+        status: "open",
+        hosted_invoice_url: "https://invoice.stripe.com/i/open",
+      });
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      expect(await save(SHOWN)).toMatchObject({
+        due: "confirm",
+        approveUrl: "https://invoice.stripe.com/i/open",
+        owed: SHOWN,
+      });
+    });
+
     it("says plainly when the bank declines, and keeps the card", async () => {
       owing();
       stripe.invoices.pay.mockRejectedValue(new Error("card_declined"));
+      stripe.invoices.retrieve.mockResolvedValue({ id: "in_open", status: "open" });
       vi.spyOn(console, "error").mockImplementation(() => {});
-      const r = await actionCardSaved({ setupIntentId: "seti_123" });
-      expect(r).toMatchObject({ ok: true, due: "declined", dueCents: 3900 });
+      expect(await save(SHOWN)).toMatchObject({ ok: true, due: "declined", owed: SHOWN });
       expect(stripe.subscriptions.update).toHaveBeenCalledWith("sub_real", {
         default_payment_method: "pm_new",
       });
     });
 
-    it("pays nothing once the invoice is no longer open", async () => {
+    it("(c) an older open payment left over: never says all is paid", async () => {
       owing();
-      stripe.subscriptions.retrieve.mockResolvedValue(
-        stripeSub({
-          status: "past_due",
-          latest_invoice: { id: "in_open", status: "paid", amount_remaining: 0 },
-        })
-      );
-      expect(await actionCardSaved({ setupIntentId: "seti_123" })).toMatchObject({ due: "none" });
+      openLeft([{ id: "in_older", amount_remaining: 6900, created: 1 }]);
+      stripe.invoices.pay.mockResolvedValue({ id: "in_open", status: "paid" });
+      expect(await save(SHOWN)).toMatchObject({
+        due: "paid",
+        owed: { invoiceId: "in_older", cents: 6900 },
+      });
+    });
+
+    it("pays nothing once the invoice is no longer open", async () => {
+      owing({ id: "in_open", status: "paid", amount_remaining: 0 });
+      expect(await save(SHOWN)).toMatchObject({ due: "none", owed: null });
       expect(stripe.invoices.pay).not.toHaveBeenCalled();
     });
   });

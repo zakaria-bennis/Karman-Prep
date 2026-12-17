@@ -192,7 +192,7 @@ export async function actionBillingDetails(
         card,
         receipts: receipts ?? [],
         trouble,
-        dueCents: sub ? (openPayment(sub)?.cents ?? null) : null,
+        due: sub ? openPayment(sub) : null,
       }),
     };
   } catch (e) {
@@ -355,18 +355,59 @@ export async function actionCardSetup(
   }
 }
 
-/** What happened to an open payment when the card was saved: none was open, it is paid now, or the
- *  bank declined it (the card is saved all the same). */
-export type DuePaid = "none" | "paid" | "declined";
+/** What happened to an open payment when the card was saved: none was paid (none was open, or
+ *  the page did not show the one Stripe has now), it is paid, the bank declined it, or the bank
+ *  wants the student to approve it on Stripe's payment page. The card is saved in every case. */
+export type DuePaid = "none" | "paid" | "declined" | "confirm";
+
+/** An open payment, as the page shows it and sends it back. */
+export interface Owed {
+  invoiceId: string;
+  cents: number;
+}
+
+export type CardSaved = {
+  ok: true;
+  card: BillingCard | null;
+  due: DuePaid;
+  /** What was paid, when `due` is "paid". */
+  paidCents: number | null;
+  /** What Stripe says is still owed now, after all of this; null when nothing is. */
+  owed: Owed | null;
+  /** Stripe's payment page, where the student approves a payment their bank wants to check. */
+  approveUrl: string | null;
+};
+
+/** The subscription's open invoices, oldest first: what is still owed after a payment. */
+async function stillOwed(subscriptionId: string): Promise<Owed | null> {
+  const open = await stripe.invoices.list({
+    subscription: subscriptionId,
+    status: "open",
+    limit: 10,
+  });
+  const left = open.data
+    .filter((inv) => inv.id && inv.amount_remaining > 0)
+    .sort((x, y) => x.created - y.created);
+  return left[0] ? { invoiceId: left[0].id ?? "", cents: left[0].amount_remaining } : null;
+}
+
+/** A payment the bank wants the cardholder to approve (3D Secure), rather than a decline. */
+function needsApproval(e: unknown): boolean {
+  const err = e as { code?: string; raw?: { payment_intent?: { status?: string } } };
+  return (
+    err?.code === "authentication_required" ||
+    err?.code === "invoice_payment_intent_requires_action" ||
+    err?.raw?.payment_intent?.status === "requires_action"
+  );
+}
 
 /** After Stripe's frame says the card is saved: checks it with Stripe, then charges the plan to it
  *  from the next payment on. On a plan whose last payment failed, pays that open payment with the
- *  new card, as the button said; once only (Stripe's idempotency key, and only an open invoice). */
-export async function actionCardSaved(
-  input: unknown
-): Promise<
-  { ok: true; card: BillingCard | null; due: DuePaid; dueCents: number | null } | Failure
-> {
+ *  new card, but only when the page showed it ("Save and pay $X now") and sent back the same
+ *  invoice and amount Stripe has open now; once only (Stripe's idempotency key, and only an open
+ *  invoice). Stripe's status decides, never our table. Otherwise the card is only saved and the
+ *  page is told what is owed now. */
+export async function actionCardSaved(input: unknown): Promise<CardSaved | Failure> {
   const parsed = cardSavedSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "That card wasn't saved. Try again." };
   const who = await ownStudent();
@@ -400,19 +441,36 @@ export async function actionCardSaved(
       console.error("[billing] customer default card not set:", e instanceof Error ? e.message : e);
     }
     const card = cardOf(pm);
-    const owed = row.status === "past_due" ? openPayment(await liveSub(row)) : null;
-    if (!owed) return { ok: true, card, due: "none", dueCents: null };
+    const saved = { ok: true as const, card, paidCents: null, approveUrl: null };
+    const owed = openPayment(await liveSub(row));
+    const asked = parsed.data.pay;
+    const now = owed && { invoiceId: owed.id, cents: owed.cents };
+    // pay only what the page showed, and only while Stripe still has exactly that open
+    if (!owed || !asked || asked.invoiceId !== owed.id || asked.cents !== owed.cents)
+      return { ...saved, due: "none", owed: now };
     try {
       await stripe.invoices.pay(
         owed.id,
         { payment_method: pm.id },
         { idempotencyKey: `karman-pay-${owed.id}-${pm.id}` }
       );
-      return { ok: true, card, due: "paid", dueCents: owed.cents };
     } catch (e) {
-      console.error("[billing] open payment declined:", e instanceof Error ? e.message : e);
-      return { ok: true, card, due: "declined", dueCents: owed.cents };
+      console.error("[billing] open payment not taken:", e instanceof Error ? e.message : e);
+      // a timeout can hide a payment that went through: Stripe's invoice says what is true
+      const inv = await stripe.invoices.retrieve(owed.id).catch(() => null);
+      if (inv?.status !== "paid") {
+        if (needsApproval(e))
+          return {
+            ...saved,
+            due: "confirm",
+            owed: now,
+            approveUrl: inv?.hosted_invoice_url ?? null,
+          };
+        return { ...saved, due: "declined", owed: now };
+      }
     }
+    const left = await stillOwed(row.stripe_subscription_id).catch(() => null);
+    return { ...saved, due: "paid", paidCents: owed.cents, owed: left };
   } catch (e) {
     console.error("[billing] card save failed:", e instanceof Error ? e.message : e);
     return { ok: false, error: "That card wasn't saved. Try again in a moment." };

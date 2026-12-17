@@ -10,8 +10,7 @@
 import { loadStripe, type Stripe, type StripeElements } from "@stripe/stripe-js";
 import { useEffect, useRef, useState } from "react";
 import { actionCardSaved, actionCardSetup } from "@/lib/portal/billing-actions";
-import type { DuePaid } from "@/lib/portal/billing-actions";
-import type { BillingCard } from "@/lib/portal/billing-model";
+import type { CardSaved, Owed } from "@/lib/portal/billing-actions";
 import kit from "@/components/portal-kit/kit.module.css";
 import { look } from "../stripeLook";
 import styles from "../settings.module.css";
@@ -26,14 +25,15 @@ const FONTS = [
 
 export function CardForm({
   dark,
-  dueCents,
+  due,
   onSaved,
   onClose,
 }: {
   dark: boolean;
-  /** What a failed payment still owes, paid with this card on Save; null when nothing is owed. */
-  dueCents: number | null;
-  onSaved: (saved: { card: BillingCard | null; due: DuePaid; dueCents: number | null }) => void;
+  /** The open payment the button names, paid with this card on Save; null when nothing is owed.
+   *  The server pays it only if Stripe still has exactly this invoice and amount open. */
+  due: Owed | null;
+  onSaved: (saved: CardSaved) => void;
   onClose: () => void;
 }) {
   const slot = useRef<HTMLDivElement>(null);
@@ -85,9 +85,12 @@ export function CardForm({
       });
       // Stripe's own sentence says what is wrong with the card (declined, wrong number...)
       if (error || !setupIntent) return setBad(error?.message ?? WORDS.cardNotSaved);
-      const saved = await actionCardSaved({ setupIntentId: setupIntent.id }).catch(() => null);
+      const saved = await actionCardSaved({
+        setupIntentId: setupIntent.id,
+        ...(due ? { pay: due } : {}),
+      }).catch(() => null);
       if (!saved?.ok) return setBad(saved?.error ?? WORDS.cardNotSaved);
-      onSaved({ card: saved.card, due: saved.due, dueCents: saved.dueCents });
+      onSaved(saved);
     } catch {
       setBad(WORDS.cardNotSaved);
     } finally {
@@ -115,7 +118,7 @@ export function CardForm({
           aria-busy={busy || undefined}
           onClick={() => void save()}
         >
-          {dueCents ? WORDS.saveAndPay(money(dueCents)) : WORDS.saveCard}
+          {due ? WORDS.saveAndPay(money(due.cents)) : WORDS.saveCard}
         </button>
       </div>
     </div>

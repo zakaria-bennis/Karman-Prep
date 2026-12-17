@@ -23,6 +23,7 @@ import { planPrice, type BillingView, type CancelReason } from "@/lib/portal/bil
 import kit from "@/components/portal-kit/kit.module.css";
 import { Group, Row, Say } from "../settingsControls";
 import styles from "../settings.module.css";
+import type { CardSaved } from "@/lib/portal/billing-actions";
 import { CardForm } from "./CardForm";
 import { Note, Reasons } from "./CancelBits";
 import own from "./billing.module.css";
@@ -42,9 +43,10 @@ const STAND_IN: BillingView = {
   receipts: [],
   trouble: false,
   dueCents: null,
+  dueInvoice: null,
 };
 
-type Said = { tone: "done" | "problem" | "note"; text: string } | null;
+type Said = { tone: "done" | "problem" | "note"; text: ReactNode } | null;
 
 export function OwnBilling({
   real,
@@ -144,6 +146,48 @@ export function OwnBilling({
     }
   };
 
+  /** A card was saved: show what Stripe says now, and what happened to any payment owed. */
+  const afterSave = (saved: CardSaved) => {
+    const owed = saved.owed;
+    setView({
+      ...view,
+      card: saved.card ?? view.card,
+      status: owed ? "past_due" : saved.due === "paid" ? "active" : view.status,
+      dueCents: owed?.cents ?? null,
+      dueInvoice: owed?.invoiceId ?? null,
+    });
+    open("page");
+    const asked = view.dueCents ?? 0;
+    setSaid(
+      saved.due === "declined"
+        ? { tone: "problem", text: WORDS.dueDeclined(asked) }
+        : saved.due === "confirm"
+          ? {
+              tone: "problem",
+              text: saved.approveUrl ? (
+                <>
+                  {WORDS.dueConfirm(asked)}{" "}
+                  <a href={saved.approveUrl} target="_blank" rel="noreferrer">
+                    {WORDS.approve}
+                  </a>
+                </>
+              ) : (
+                WORDS.dueConfirm(asked)
+              ),
+            }
+          : saved.due === "paid"
+            ? {
+                tone: owed ? "problem" : "done",
+                text: owed
+                  ? WORDS.duePaidMore(saved.paidCents ?? 0, owed.cents)
+                  : WORDS.duePaid(saved.paidCents ?? 0),
+              }
+            : owed
+              ? { tone: "problem", text: WORDS.dueNow(owed.cents) }
+              : { tone: "done", text: WORDS.cardSaved }
+    );
+  };
+
   const card = view.card;
   const live = view.status !== "canceled";
 
@@ -233,25 +277,13 @@ export function OwnBilling({
                   step === "card" ? (
                     <CardForm
                       dark={dark}
-                      dueCents={view.dueCents}
+                      due={
+                        view.dueCents && view.dueInvoice
+                          ? { invoiceId: view.dueInvoice, cents: view.dueCents }
+                          : null
+                      }
                       onClose={() => open("page")}
-                      onSaved={(saved) => {
-                        const paid = saved.due === "paid";
-                        setView({
-                          ...view,
-                          card: saved.card ?? view.card,
-                          ...(paid ? { status: "active", dueCents: null } : {}),
-                        });
-                        open("page");
-                        setSaid(
-                          saved.due === "declined"
-                            ? { tone: "problem", text: WORDS.dueDeclined(saved.dueCents ?? 0) }
-                            : {
-                                tone: "done",
-                                text: paid ? WORDS.duePaid(saved.dueCents ?? 0) : WORDS.cardSaved,
-                              }
-                        );
-                      }}
+                      onSaved={afterSave}
                     />
                   ) : undefined
                 }

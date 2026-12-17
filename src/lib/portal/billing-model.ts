@@ -50,7 +50,17 @@ export const cancelInputSchema = z
 
 /** Stripe's id for a finished card set-up, handed back by the page after Stripe's own frame. */
 export const cardSavedSchema = z
-  .object({ setupIntentId: z.string().regex(/^seti_[A-Za-z0-9]+$/) })
+  .object({
+    setupIntentId: z.string().regex(/^seti_[A-Za-z0-9]+$/),
+    /** The open payment the page showed on its button ("Save and pay $X now"), to pay with it. */
+    pay: z
+      .object({
+        invoiceId: z.string().regex(/^in_[A-Za-z0-9]+$/),
+        cents: z.number().int().positive(),
+      })
+      .strict()
+      .optional(),
+  })
   .strict();
 
 export interface BillingCard {
@@ -92,6 +102,8 @@ export interface BillingView {
   trouble: boolean;
   /** What is owed on a plan whose last payment failed, in cents; null when nothing is. */
   dueCents: number | null;
+  /** Stripe's id for that open payment, sent back to pay exactly it. */
+  dueInvoice: string | null;
 }
 
 export interface CancelState {
@@ -121,7 +133,7 @@ export function billingView(
     card: BillingCard | null;
     receipts: BillingReceipt[];
     trouble?: boolean;
-    dueCents?: number | null;
+    due?: { id: string; cents: number } | null;
   }
 ): BillingView {
   const ends = endsAt(row);
@@ -135,6 +147,7 @@ export function billingView(
     card: stripeSide.card,
     receipts: stripeSide.receipts,
     trouble: stripeSide.trouble ?? false,
-    dueCents: stripeSide.dueCents ?? null,
+    dueCents: stripeSide.due?.cents ?? null,
+    dueInvoice: stripeSide.due?.id ?? null,
   };
 }

@@ -47,6 +47,7 @@ const VIEW: BillingView = {
   receipts: [],
   trouble: false,
   dueCents: null,
+  dueInvoice: null,
 };
 
 const show = () => render(<OwnBilling real dark={false} fallback={<p>Plan card</p>} />);
@@ -139,7 +140,7 @@ describe("own billing page", () => {
   it("on a plan whose last payment failed, says what Save pays and never 'won't be charged again'", async () => {
     m.details.mockResolvedValue({
       ok: true,
-      view: { ...VIEW, status: "past_due", dueCents: 3900 },
+      view: { ...VIEW, status: "past_due", dueCents: 3900, dueInvoice: "in_open" },
     });
     show();
     fireEvent.click(await screen.findByRole("button", { name: "Change" }));

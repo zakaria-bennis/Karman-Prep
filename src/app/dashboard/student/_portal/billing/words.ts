@@ -77,6 +77,13 @@ export const WORDS = {
   saveCard: "Save card",
   saveAndPay: (amount: string) => `Save and pay ${amount} now`,
   duePaid: (cents: number) => `Card saved, and your ${money(cents)} payment went through.`,
+  duePaidMore: (paid: number, left: number) =>
+    `Card saved, and your ${money(paid)} payment went through. An earlier payment of ${money(left)} is still owed.`,
+  dueNow: (cents: number) =>
+    `Card saved. A payment of ${money(cents)} is now due. Change your card again to pay it.`,
+  dueConfirm: (cents: number) =>
+    `Your card is saved. Your bank wants you to approve the ${money(cents)} payment.`,
+  approve: "Approve it",
   dueDeclined: (cents: number) =>
     `Your card is saved, but your bank declined the ${money(cents)} payment. Try another card, or call your bank.`,
   neverMind: "Never mind",
