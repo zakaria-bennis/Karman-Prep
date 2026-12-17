@@ -9,7 +9,9 @@
 //   Graph   both axes fit what is shown. Pointing at, dragging along or arrowing through the line
 //           reports the day to the caller, which shows that day's value above the graph: nothing
 //           floats over it, and there is no key. Marked days (full-length exams) are small points
-//           with a ring breathing out; the day being looked at is a gray dot.
+//           with a ring breathing out; the day being looked at is a gray dot. Points may stand a
+//           week apart (a parent's long spans of study time, one point a week) as well as a day.
+//           A last point still filling up (today, half done) is drawn dotted, to a hollow point.
 import { motion } from "framer-motion";
 import {
   useEffect,
@@ -44,14 +46,21 @@ export type Span = (typeof SPANS)[number];
 /** The spans a student can choose from: each appears once they have that much history. `all` says
  *  whether all time is one of them. It is not for a count that only ever adds up (time, questions,
  *  skills, exams): there "all time" is just the number again (founder, 2026-11-16). */
-export const spansFor = (history: number, all = true): Span[] => {
-  const open = SPANS.filter((s) => (s.days === Infinity ? all : history >= s.days));
+export const spansFor = (history: number, all = true, skip: readonly SpanKey[] = []): Span[] => {
+  const open = SPANS.filter(
+    (s) => !skip.includes(s.key) && (s.days === Infinity ? all : history >= s.days)
+  );
   return open.length ? open : [SPANS[0]];
 };
 
 /** The span to show: the one wanted if it can be chosen, otherwise the longest that can. */
-export const spanFor = (wanted: SpanKey | null, history: number, all = true): Span => {
-  const open = spansFor(history, all);
+export const spanFor = (
+  wanted: SpanKey | null,
+  history: number,
+  all = true,
+  skip: readonly SpanKey[] = []
+): Span => {
+  const open = spansFor(history, all, skip);
   return open.find((s) => s.key === wanted) ?? open[open.length - 1];
 };
 
@@ -60,12 +69,15 @@ export function Spans({
   id,
   history,
   all = true,
+  skip = [],
   span,
   onPick,
 }: {
   id: string;
   /** Whether all time is offered. */
   all?: boolean;
+  /** Spans never offered here (a parent's practice line has no one-day span: a day is one point). */
+  skip?: readonly SpanKey[];
   /** How many days of history there are: longer spans stay hidden until it reaches them. */
   history: number;
   span: Span;
@@ -74,7 +86,7 @@ export function Spans({
   const still = useStill();
   return (
     <div className={`${lib.filter} ${styles.spans}`} role="group" aria-label="Span of time">
-      {spansFor(history, all).map((s) => (
+      {spansFor(history, all, skip).map((s) => (
         <button
           key={s.key}
           type="button"
@@ -159,6 +171,7 @@ export function Graph({
   marked = [],
   goal,
   flip = false,
+  open = false,
   label,
   say,
   at,
@@ -180,6 +193,9 @@ export function Graph({
   /** Draws the graph upside down, the lowest value at the top: for a number that is better when it
    *  is smaller (pacing), so that getting better rises. */
   flip?: boolean;
+  /** The last point is not finished yet (today's study so far): its piece of line is dotted and it
+   *  ends in a hollow point, so a half day never reads as a drop. */
+  open?: boolean;
   /** What the graph is of, for a screen reader. */
   label: string;
   /** What to say about one of the `points`, for a screen reader. */
@@ -214,9 +230,13 @@ export function Graph({
     const share = (value - ticks[0]) / (ticks[ticks.length - 1] - ticks[0]);
     return pad.top + (flip ? share : 1 - share) * (height - pad.top - pad.bottom);
   };
-  const line = points
-    .map((p, i) => `${i ? "L" : "M"}${x(p.day).toFixed(1)} ${y(p.value).toFixed(1)}`)
-    .join("");
+  const toPoint = (p: Dot, i: number) =>
+    `${i ? "L" : "M"}${x(p.day).toFixed(1)} ${y(p.value).toFixed(1)}`;
+  const line = points.map(toPoint).join("");
+  // an unfinished last point: the solid line stops a point short and a dotted piece carries on
+  const unfinished = open && points.length > 1;
+  const solid = unfinished ? points.slice(0, -1).map(toPoint).join("") : line;
+  const tail = unfinished ? points.slice(-2).map(toPoint).join("") : "";
   const floor = height - pad.bottom;
   const area = `${line}L${x(points[points.length - 1].day)} ${floor}L${x(points[0].day)} ${floor}Z`;
   const shown = at === null ? null : (points[at] ?? null);
@@ -243,8 +263,9 @@ export function Graph({
   const find = (e: PointerEvent<HTMLDivElement>) => {
     const left = e.currentTarget.getBoundingClientRect().left;
     const day = from + ((e.clientX - left - pad.left) / inner) * (student.days - from);
-    // there is one point a day, so the nearest one is found by counting, not by searching
-    setAt(Math.min(points.length - 1, Math.max(0, Math.round(day - points[0].day))));
+    // the points stand evenly, a day or a week apart, so the nearest one is found by counting
+    const step = points.length > 1 ? points[1].day - points[0].day : 1;
+    setAt(Math.min(points.length - 1, Math.max(0, Math.round((day - points[0].day) / step))));
   };
   const key = (e: KeyboardEvent<HTMLDivElement>) => {
     const last = points.length - 1;
@@ -356,7 +377,20 @@ export function Graph({
               </text>
             </>
           )}
-          <path className={styles.line} d={line} pathLength={1} clipPath="url(#kp-graph-plot)" />
+          <path className={styles.line} d={solid} pathLength={1} clipPath="url(#kp-graph-plot)" />
+          {unfinished && (
+            <>
+              <path className={styles.lineOpen} d={tail} clipPath="url(#kp-graph-plot)" />
+              {!shown && (
+                <circle
+                  className={styles.openEnd}
+                  cx={x(points[points.length - 1].day)}
+                  cy={y(points[points.length - 1].value)}
+                  r="4.500"
+                />
+              )}
+            </>
+          )}
           {marked.map((mark, i) => (
             <g key={mark.day}>
               <circle

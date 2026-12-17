@@ -218,7 +218,8 @@ describe("a parent pays for the seat", () => {
   it("ignored, the parent stays unconnected", async () => {
     await pay();
     await claimReservation(CLAIM, "c-kid");
-    const later = new Date(now.getTime() + 30 * 86_400_000);
+    // the question's last day is counted from the real clock when the seat is claimed, so "later" is too
+    const later = new Date(Date.now() + 30 * 86_400_000);
     expect(links()).toEqual([]);
     expect(await claimsToAnswer("kid", db(), later)).toEqual([]);
   });
