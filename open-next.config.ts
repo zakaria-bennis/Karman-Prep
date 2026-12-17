@@ -15,7 +15,10 @@
 //
 // Future upgrade path (each needs the founder in Cloudflare):
 //   - Pages that change with the date (the Program, pricing, the
-//     FAQ, private tutoring) are drawn per visit. To build them
+//     FAQ, private tutoring) and the home page, whose words can be
+//     put live from the Page Studio (src/lib/live-words), are drawn
+//     per visit. Live words read the database on their own and do
+//     not need this cache. To build the date pages
 //     once and refresh them on a timer (ISR), swap this for the R2
 //     adapter (`r2IncrementalCache`, a bucket bound as
 //     NEXT_INC_CACHE_R2_BUCKET) with a queue (`memoryQueue` and a

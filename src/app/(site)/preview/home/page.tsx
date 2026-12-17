@@ -29,9 +29,13 @@ import { RECEIPTS, RECEIPTS_ARE_SAMPLES } from "@/lib/marketing/receipts";
 import { SCHOOLS } from "@/lib/marketing/schools";
 import { TUTOR_PHOTOS } from "@/lib/marketing/tutors";
 import { pairs, section, SITE } from "@/lib/marketing/site-copy";
+import { liveWords } from "@/lib/live-words/load";
 import "./preview.css";
 
 const PATH = "/preview/home";
+
+/* Drawn on every visit, like the home page, so its live words match (src/lib/live-words). */
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   ...pageMeta(
@@ -59,7 +63,9 @@ function Cut({ children }: { children: string }) {
   );
 }
 
-export default function PreviewHomePage() {
+export default async function PreviewHomePage() {
+  // words put live from the Page Studio (src/lib/live-words): read before anything is drawn
+  await liveWords();
   const claim = section(1);
   const gain = String(TRACK_RECORD.averageGain);
   /* "Our average student gains" | "280" | "points. Yours doesn't have to be average." */

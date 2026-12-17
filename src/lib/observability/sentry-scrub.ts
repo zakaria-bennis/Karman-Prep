@@ -7,6 +7,7 @@
 //   - URL query strings (sign-in tickets, invite tokens, webhook
 //     ?token= secrets, search terms) — the path is kept.
 //   - Email addresses, anywhere in the text — replaced by "[email]".
+//   - The secret in a Page Studio invite's path (/studio/join/<secret>), replaced by "[secret]".
 // ============================================================
 
 import type { Breadcrumb, ErrorEvent } from "@sentry/nextjs";
@@ -15,14 +16,23 @@ const EMAIL = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
 // A URL (absolute, or a path starting with "/") followed by "?query".
 const URL_QUERY = /((?:\bhttps?:\/\/|\/)[^\s?#"'<>]*)\?[^\s#"'<>]*/gi;
 
-/** Free text: drop the query string of any URL in it and mask emails. */
+// A Page Studio invite: the secret is the last part of the path (src/lib/page-studio/token.ts).
+const INVITE_SECRET = /(\/studio\/join\/)[^\s/?#"'<>]+/gi;
+
+/** Free text: drop the query string of any URL in it, hide invite secrets, and mask emails. */
 export function scrubText(text: string): string {
-  return text.replace(URL_QUERY, "$1").replace(EMAIL, "[email]");
+  return text
+    .replace(URL_QUERY, "$1")
+    .replace(INVITE_SECRET, "$1[secret]")
+    .replace(EMAIL, "[email]");
 }
 
-/** A single URL: keep everything before "?" (and the #fragment), mask emails. */
+/** A single URL: keep everything before "?" (and the #fragment), hide invite secrets, mask emails. */
 export function scrubUrl(url: string): string {
-  return url.replace(/\?[^#]*/, "").replace(EMAIL, "[email]");
+  return url
+    .replace(/\?[^#]*/, "")
+    .replace(INVITE_SECRET, "$1[secret]")
+    .replace(EMAIL, "[email]");
 }
 
 function scrubRecord<T extends Record<string, unknown>>(data: T): T {
@@ -41,6 +51,7 @@ export function scrubBreadcrumb(crumb: Breadcrumb): Breadcrumb {
 
 export function scrubEvent(event: ErrorEvent): ErrorEvent {
   if (event.message) event.message = scrubText(event.message);
+  if (event.transaction) event.transaction = scrubText(event.transaction);
   for (const ex of event.exception?.values ?? []) {
     if (ex.value) ex.value = scrubText(ex.value);
   }

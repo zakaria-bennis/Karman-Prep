@@ -9,6 +9,7 @@ import { RESERVE } from "@/lib/marketing/reserve-copy";
 import { section } from "@/lib/marketing/site-copy";
 import { siteOrigin } from "@/lib/marketing/public-pages";
 import { openPrograms, type OpenProgram } from "@/lib/reserve/programs";
+import { liveWords } from "@/lib/live-words/load";
 
 export const metadata = pageMeta(
   ROUTES.program,
@@ -56,7 +57,9 @@ function course(next: OpenProgram | undefined) {
 
 /* The page is being rebuilt in the home page's world, one section at a time (founder, 2026-11-11). It flies
    the mountain valleys of the route, in full daylight. Its sections are in ProgramSections.tsx. */
-export default function ProgramPage() {
+export default async function ProgramPage() {
+  // words put live from the Page Studio (src/lib/live-words): read before anything is drawn
+  await liveWords();
   const cohorts = openPrograms(new Date());
   return (
     <SitePage kind="lit" className={`${litFonts} ${fraunces.variable}`}>

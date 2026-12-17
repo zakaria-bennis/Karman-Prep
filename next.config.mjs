@@ -62,7 +62,7 @@ const CSP_REPORT_ONLY = [
 /** Pages whose address can carry a private link (a paid seat's, an invitation's, or a way back to one).
  *  A browser's report quotes the page's whole address, and goes to Sentry without passing the scrubbing
  *  in sentry.client.config.ts, so these pages have the same policy and send no report. */
-const NO_CSP_REPORT = ["/reserve/:path*", "/join/:path*", "/auth/:path*"];
+const NO_CSP_REPORT = ["/reserve/:path*", "/join/:path*", "/auth/:path*", "/studio/join/:path*"];
 
 /** @type {import('next').NextConfig} */
 // Security headers on every page and API response (the 2026-11-08 site audit). The

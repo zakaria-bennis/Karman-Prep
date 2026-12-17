@@ -20,6 +20,13 @@ import { RECEIPTS, RECEIPTS_ARE_SAMPLES } from "@/lib/marketing/receipts";
 import { SCHOOLS } from "@/lib/marketing/schools";
 import { TUTOR_PHOTOS } from "@/lib/marketing/tutors";
 import { pairs, section, SITE } from "@/lib/marketing/site-copy";
+import { liveWords } from "@/lib/live-words/load";
+
+/* Drawn on every visit, so words put live from the Page Studio reach the next visitor (src/lib/live-words:
+   LIVE_PAGES, guarded by slots-pages.test.ts). Built once, the page would keep the words of the last
+   deploy until the next one: the Worker's page cache is read only (open-next.config.ts). The cost per
+   visit was measured on the built Worker (PR 328). */
+export const dynamic = "force-dynamic";
 
 export const metadata = pageMeta(
   ROUTES.home,
@@ -27,14 +34,15 @@ export const metadata = pageMeta(
   "SAT prep taught by PhD students, medical students and university professors, with a score guarantee and tutors who see every answer. Start free: the student portal opens the moment you sign up."
 );
 
-const ORG = {
+/** Built per visit, after the live words are read, so the description matches the page. */
+const org = () => ({
   "@context": "https://schema.org",
   "@type": "Organization",
   name: "Karman Prep",
   url: siteOrigin(),
   email: CONTACT.general,
   description: section(1).text,
-};
+});
 
 /** The headline in three pieces: the words before the number, the number's phrase, the words after. */
 function splitClaim(headline: string): [string, string, string] {
@@ -42,7 +50,9 @@ function splitClaim(headline: string): [string, string, string] {
   return m ? [m[1].trim(), m[2], m[3].trim()] : [headline, "", ""];
 }
 
-export default function HomePage() {
+export default async function HomePage() {
+  // words put live from the Page Studio (src/lib/live-words): read before anything is drawn
+  await liveWords();
   const claim = section(1);
   const [before, number, after] = splitClaim(claim.headline);
   /* the full stop after the number stays with the pill, so it can never start a line */
@@ -68,7 +78,7 @@ export default function HomePage() {
   const receipts = section(14);
   return (
     <SitePage kind="home" className={litFonts} opening={<HomeIntro />}>
-      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(ORG)} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(org())} />
 
       {/* 1. The claim */}
       <section className="claim" id="claim">
