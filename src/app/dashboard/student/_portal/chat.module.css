@@ -841,7 +841,7 @@
 @media (min-width: 960px) and (hover: hover) {
   .chat {
     grid-template-columns: 340px minmax(0, 1fr);
-    height: calc(100dvh - 88px);
+    height: calc(var(--win-h, 100dvh) - 88px);
     min-height: 420px;
   }
 
@@ -854,7 +854,7 @@
 @media (max-width: 959px) {
   .chat[data-open] .pane,
   .chat[data-alone] .pane {
-    height: calc(100dvh - 190px - env(safe-area-inset-bottom, 0px));
+    height: calc(var(--win-h, 100dvh) - 190px - env(safe-area-inset-bottom, 0px));
     min-height: 320px;
   }
 

@@ -85,10 +85,11 @@ for (const [size, width, height, mode] of [
           if (r.width < 8 || r.top < under || r.bottom > innerHeight) continue;
           out.push({
             text: n.textContent.trim().slice(0, 28),
+            // "rgb(r g b)" counts 0 to 255; "color(srgb r g b / a)" counts 0 to 1
             color: cs.color
               .match(/[\d.]+/g)
               .slice(0, 3)
-              .map(Number),
+              .map((v) => (cs.color.startsWith("color(") ? +v * 255 : +v)),
             need: size >= 24 || (size >= 18.66 && +cs.fontWeight >= 700) ? 3 : 4.5,
             x: Math.max(0, r.left),
             y: r.top,

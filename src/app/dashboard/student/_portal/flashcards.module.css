@@ -360,7 +360,7 @@
 /* ---- on a computer: the card fills the screen's height ---- */
 @media (min-width: 960px) and (hover: hover) {
   .page {
-    height: calc(100dvh - 112px);
+    height: calc(var(--win-h, 100dvh) - 112px);
     min-height: 600px;
     align-content: stretch;
   }

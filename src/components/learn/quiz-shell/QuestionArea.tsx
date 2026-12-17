@@ -2,14 +2,25 @@
 import { AnimatePresence, motion, useIsPresent } from "framer-motion";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import styles from "./quiz-shell.module.css";
-import { Divider } from "./Divider";
+import { Divider, clampSplit } from "./Divider";
+import { useLeadDrop } from "./use-lead-drop";
 import { InkLayer } from "./InkLayer";
 import { AnnotationLayer } from "./AnnotationLayer";
 import { DUR, useShellMotion } from "./motion";
 import type { QuizLayout } from "./use-quiz-layout";
 
-/** Neither pane of a side-by-side question gets narrower than this. */
-const MIN_PANE = 360;
+/** Where the divider was left stays for the rest of this visit (sessionStorage), on every
+ *  question (founder, 2026-12-09). */
+const SPLIT_KEY = "karman:quiz-split";
+function storedSplit(): number {
+  if (typeof window === "undefined") return 0.5;
+  try {
+    const v = window.sessionStorage.getItem(SPLIT_KEY);
+    return v === null ? 0.5 : clampSplit(Number(v));
+  } catch {
+    return 0.5;
+  }
+}
 
 /** Passage and question panes for one question, in the layout for this device. */
 export function QuestionArea({
@@ -32,9 +43,18 @@ export function QuestionArea({
    *  right (founder, 2026-11-08). */
   aside?: ReactNode;
 }) {
-  const frame = useRef<HTMLDivElement>(null);
   const area = useRef<HTMLDivElement>(null);
-  const [split, setSplit] = useState(0.5);
+  const [split, setSplitState] = useState(0.5);
+  // read after mount, so the server's page and the first paint agree
+  useLayoutEffect(() => setSplitState(storedSplit()), []);
+  const setSplit = (next: number) => {
+    setSplitState(next);
+    try {
+      window.sessionStorage.setItem(SPLIT_KEY, String(next));
+    } catch {
+      // private mode: the split still moves, it just is not kept
+    }
+  };
   // On a phone or a tablet the explanation comes up from the bottom to just under the answers,
   // never less than a quarter of the screen (founder, 2026-11-17), and the line between the two
   // can be dragged. `rise` is where the explanation's top sits, as a share of the area.
@@ -68,6 +88,7 @@ export function QuestionArea({
   // Two panes side by side only on a wide screen (a computer, or a tablet held sideways); a phone
   // and a tablet held upright show one pane, the passage above the question (founder, 2026-12-03).
   const split2 = !!passage && layout === "wide";
+  useLeadDrop(area, split2, [questionKey, split, !!aside]);
 
   const passagePane = passage && (
     <div data-quiz-pane="passage" className={styles.pane}>
@@ -103,7 +124,7 @@ export function QuestionArea({
       <AnimatePresence initial={false} custom={direction} mode="popLayout">
         <motion.div
           key={questionKey}
-          ref={frame}
+          data-quiz-split-frame
           className={styles.frame}
           style={
             {
@@ -127,7 +148,7 @@ export function QuestionArea({
                       {passagePane}
                     </div>
                   </div>
-                  <Divider fraction={split} minPx={MIN_PANE} frame={frame} onChange={setSplit} />
+                  <Divider fraction={split} onChange={setSplit} />
                   <div data-quiz-scroll className={styles.scroll}>
                     <div data-quiz-page="right" className={styles.page}>
                       {questionPane}

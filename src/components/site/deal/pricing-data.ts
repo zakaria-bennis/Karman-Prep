@@ -70,7 +70,19 @@ export interface PriceProps {
   sides: { self: string; tutor: string };
   self: PricePlan[];
   tutor: PricePlan[];
-  words: { sat: string; starts: string; closes: string; link: string };
+  words: {
+    sat: string;
+    starts: string;
+    closes: string;
+    link: string;
+    /** The "Every plan" slide-over: its title, the plan that fits, and a plan the account already
+     *  has ("You're on {plan}.", in place of its button), and a self-study plan theirs already
+     *  includes ("Included in {plan}.", named for the plan they hold). */
+    every: string;
+    fits: string;
+    yours: string;
+    included: string;
+  };
   links: { guarantee: string };
 }
 
@@ -131,6 +143,11 @@ export function pricingData(now: Date): PriceProps {
       starts: s.starts,
       closes: s.closes,
       link: s.link,
+      every: s.every,
+      fits: s.fits,
+      // /billing's line without its price (billing/page.tsx drops the ", ." the same way)
+      yours: s["plan now"].replace("{price}", "").replace(/, \.$/, "."),
+      included: s.included,
     },
     links: { guarantee: ROUTES.guarantee },
     self: [
@@ -200,5 +217,18 @@ export function pricingData(now: Date): PriceProps {
         ribbon: `${s.save} ${saved}`,
       },
     ],
+  };
+}
+
+/** The same plans for the "Every plan" slide-over (EveryPlan.tsx), which opens over the portal and the
+ *  plan-finder: a private plan's button books the free call by itself (/call), as the slide-over's
+ *  always did, instead of the call form at the foot of the Private page. */
+export function everyPlanData(now: Date): PriceProps {
+  const data = pricingData(now);
+  return {
+    ...data,
+    tutor: data.tutor.map((p) =>
+      p.href === `${ROUTES.private}#call` ? { ...p, href: ROUTES.call } : p
+    ),
   };
 }

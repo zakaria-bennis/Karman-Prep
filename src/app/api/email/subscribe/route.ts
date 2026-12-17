@@ -10,6 +10,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { addToWaitlist } from "@/lib/integrations/resend/emails";
 import { createAdminClient } from "@/lib/supabase/server";
+import { clientIp, withinLimit } from "@/lib/security/rate-limit";
 import { emailSubscribeBodySchema } from "../schemas";
 
 const SUPABASE_CONFIGURED = Boolean(
@@ -17,6 +18,11 @@ const SUPABASE_CONFIGURED = Boolean(
 );
 
 export async function POST(req: NextRequest) {
+  if (!(await withinLimit("form", clientIp(req.headers))))
+    return NextResponse.json(
+      { error: "Too many requests. Try again in a minute." },
+      { status: 429 }
+    );
   try {
     const parsed = emailSubscribeBodySchema.safeParse(await req.json().catch(() => ({})));
     if (!parsed.success) {

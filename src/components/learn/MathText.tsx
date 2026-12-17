@@ -38,6 +38,10 @@ interface Props {
    *  stems and answer choices, so we only enable this on passages,
    *  where authors use it as a placeholder. */
   treatBlankWord?: boolean;
+  /** This text is one part of a longer stem shown in two places. The calculator reads the whole
+   *  stem, so "f(5)" in the question still finds f in the setup, and no two parts share an item.
+   *  `before` is the part of the stem that comes ahead of this text. */
+  partOf?: { whole: string; before: string };
 }
 
 /** Fill-in-the-blank markers (patterns in dash-blank-display.ts):
@@ -103,6 +107,7 @@ export default function MathText({
   treatBlankWord = false,
   serializedFunctionLines = false,
   calculator = false,
+  partOf,
 }: Props) {
   const runs = useMemo(
     () =>
@@ -127,15 +132,24 @@ export default function MathText({
   // Transfer (14): the k-th rendered math segment maps to the k-th non-text segment of the
   // whole-text split, the key classifyStem uses (TR-6). A source marker inside a math delimiter
   // pair can shift later ordinals; the wrapper's run-shift guard then renders nothing.
-  const stem = useMemo(() => ({ text, serializedFunctionLines }), [text, serializedFunctionLines]);
+  const whole = partOf?.whole ?? text;
+  const before = partOf?.before ?? "";
+  const stem = useMemo(
+    () => ({ text: whole, serializedFunctionLines }),
+    [whole, serializedFunctionLines]
+  );
   const mathKeys = useMemo(
     () =>
       calculator
-        ? splitMathText(text, serializedFunctionLines, true, true).flatMap((s, i) =>
-            s.kind === "text" ? [] : [i]
-          )
+        ? splitMathText(whole, serializedFunctionLines, true, true)
+            .flatMap((s, i) => (s.kind === "text" ? [] : [i]))
+            .slice(
+              splitMathText(before, serializedFunctionLines, true, true).filter(
+                (s) => s.kind !== "text"
+              ).length
+            )
         : [],
-    [calculator, text, serializedFunctionLines]
+    [calculator, whole, before, serializedFunctionLines]
   );
   let mathOrdinal = 0;
   const sourceAction = (latex: string) => (
