@@ -61,26 +61,29 @@ export function Dishonesty({ clerkId, cohortId }: { clerkId: string; cohortId: s
     else setError(r?.error ?? "That didn't save. Try again.");
   };
 
+  // the sheet sits beside the card, not in it: the card's glass would hold a fixed sheet inside it
   return (
-    <section className={`${t.glass} ${d.card}`} aria-labelledby="dishonesty">
-      <h2 id="dishonesty">Possible academic dishonesty detected</h2>
-      <p className={d.name}>{card.name}</p>
-      <ul className={d.lines}>
-        {card.lines.map((line) => (
-          <li key={line}>{line}</li>
-        ))}
-      </ul>
-      <div className={d.actions}>
-        <button type="button" className={t.go} onClick={() => setOpen(true)}>
-          See the questions
-        </button>
-        {!data.readOnly && (
-          <button type="button" className={t.plain} onClick={dismiss}>
-            Not an issue
+    <>
+      <section className={`${t.glass} ${d.card}`} aria-labelledby="dishonesty">
+        <h2 id="dishonesty">Possible academic dishonesty detected</h2>
+        <p className={d.name}>{card.name}</p>
+        <ul className={d.lines}>
+          {card.lines.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+        <div className={d.actions}>
+          <button type="button" className={t.go} onClick={() => setOpen(true)}>
+            See the questions
           </button>
-        )}
-        {error && <span className={t.err}>{error}</span>}
-      </div>
+          {!data.readOnly && (
+            <button type="button" className={t.plain} onClick={dismiss}>
+              Not an issue
+            </button>
+          )}
+          {error && <span className={t.err}>{error}</span>}
+        </div>
+      </section>
       <Sheet open={open} title={card.name} onClose={() => setOpen(false)}>
         <div className={d.all}>
           {card.findings.map((f) => (
@@ -95,6 +98,6 @@ export function Dishonesty({ clerkId, cohortId }: { clerkId: string; cohortId: s
           ))}
         </div>
       </Sheet>
-    </section>
+    </>
   );
 }

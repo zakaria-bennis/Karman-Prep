@@ -84,7 +84,8 @@ BEGIN
     INSERT INTO public.quiz_run_responses (run_id, ordinal, section_key, question_id, skill_id, difficulty, student_answer, is_correct, response_time_seconds, answered_at)
     VALUES (r_away, i, 'seed', qs[i + 37], skill, 6, 'B', true, 75, t);
     INSERT INTO public.quiz_response_signals (run_id, question_id, student_id, position, active_ms, away_ms, idle_ms, aways, answered_ms, first_pick, last_pick, changes, device, updated_at)
-    VALUES (r_away, qs[i + 37], sofia, i, 15000 + i * 700, 35000 + i * 2400, 0, 1, 15000 + i * 700,
+    VALUES (r_away, qs[i + 37], sofia, i, 12000 + (i * 7) % 11 * 6000, 35000 + i * 2400, 0, 1,
+            12000 + (i * 7) % 11 * 6000,
             CASE WHEN i < 6 THEN 'A' ELSE 'B' END, 'B', CASE WHEN i < 6 THEN 1 ELSE 0 END, laptop, t);
   END LOOP;
 END $$;

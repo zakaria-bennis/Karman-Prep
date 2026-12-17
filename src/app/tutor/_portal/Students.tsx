@@ -61,9 +61,11 @@ export function StudentRow({
           {mounted ? ago(s.lastActive) : ""}
         </span>
         <span className={t.cellEnd}>
-          {flagged && <Pill tone="warn">Possible dishonesty</Pill>}
           {s.flags > 0 && <Pill>{s.flags} flagged</Pill>}
-          {s.slip ? (
+          {/* it outranks how they are doing, which stays on their page */}
+          {flagged ? (
+            <Pill tone="warn">Possible dishonesty</Pill>
+          ) : s.slip ? (
             <Pill tone="warn">{SLIP_WORDS[s.slip]}</Pill>
           ) : (
             <Pill tone="good">On track</Pill>
