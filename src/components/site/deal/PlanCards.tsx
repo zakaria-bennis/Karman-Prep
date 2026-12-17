@@ -17,6 +17,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Fox } from "@/components/portal/Fox";
 import { Arrow } from "@/components/site/parts";
 import { Confetti } from "@/components/site/private/FoxCheer";
+import { compareGenerosity, isPlanId } from "@/lib/plans/catalog";
 import type { PriceAward, PricePlan, PriceProps } from "./pricing-data";
 
 function Check() {
@@ -166,7 +167,8 @@ export default function PlanCards({
   start?: { side: "self" | "tutor"; plan?: string | null; term?: number };
   /** The plan that fits (the slide-over): named on its card, the one card marked, and its side first. */
   best?: string;
-  /** A plan the account already has: its card says so in place of its button. */
+  /** A plan the account already has: its card says so in place of its button, and a self-study plan
+   *  it already includes (the platform's own order, lib/plans/catalog.ts) says that instead. */
   owned?: string | null;
   /** The page's own way on (the plan-finder: an account first, a private plan's call in its own
    *  pop-up). Left out, each button is a plain link. */
@@ -188,6 +190,15 @@ export default function PlanCards({
     setPop(null);
     opener.current?.focus();
   };
+
+  // the plan held, if it is one of these cards; a self-study plan it is more generous than comes with it
+  const held = [...self, ...tutor].find((p) => p.id === owned);
+  const comesWith = (id: string) =>
+    !!held &&
+    isPlanId(held.id) &&
+    isPlanId(id) &&
+    self.some((p) => p.id === id) &&
+    compareGenerosity(held.id, id) < 0;
 
   const card = (p: PricePlan, i: number) => {
     const picked = term[p.id] ?? 0;
@@ -303,6 +314,8 @@ export default function PlanCards({
         ) : null}
         {owned === p.id ? (
           <p className="pz-yours">{words.yours.replace("{plan}", p.name)}</p>
+        ) : held && comesWith(p.id) ? (
+          <p className="pz-yours">{words.included.replace("{plan}", held.name)}</p>
         ) : onPick ? (
           <button type="button" className="btn pz-go" onClick={() => onPick(p.id, href)}>
             {go}

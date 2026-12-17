@@ -76,10 +76,12 @@ export interface PriceProps {
     closes: string;
     link: string;
     /** The "Every plan" slide-over: its title, the plan that fits, and a plan the account already
-     *  has ("You're on {plan}.", in place of its button). */
+     *  has ("You're on {plan}.", in place of its button), and a self-study plan theirs already
+     *  includes ("Included in {plan}.", named for the plan they hold). */
     every: string;
     fits: string;
     yours: string;
+    included: string;
   };
   links: { guarantee: string };
 }
@@ -145,6 +147,7 @@ export function pricingData(now: Date): PriceProps {
       fits: s.fits,
       // /billing's line without its price (billing/page.tsx drops the ", ." the same way)
       yours: s["plan now"].replace("{price}", "").replace(/, \.$/, "."),
+      included: s.included,
     },
     links: { guarantee: ROUTES.guarantee },
     self: [

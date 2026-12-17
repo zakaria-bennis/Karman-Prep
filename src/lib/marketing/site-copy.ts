@@ -357,6 +357,7 @@ award how: Send us the score report within one month of scores coming out. | Wit
 award close: Close
 every: Every plan
 fits: Fits you best
+included: Included in {plan}.
 
 ## 61 About: opening
 headline: We show our work. All of it.
