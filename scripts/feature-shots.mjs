@@ -166,8 +166,11 @@ if (set === "studio")
         .first()
         .click();
       await wait(1200);
-      const pro = frame.getByText(/\$69/).first();
-      await ((await pro.count()) ? pro : frame.getByText(/\$\d/).first()).click({ force: true });
+      // prices on Pricing read Practice first, then Pro
+      await frame
+        .getByText(/^\$\d+$/)
+        .nth(1)
+        .click({ force: true });
       await wait(1500);
       const note = page.getByRole("textbox", { name: "Note" });
       await note.pressSequentially("Make this price bigger.", { delay: 60 });
