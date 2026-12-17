@@ -4,7 +4,7 @@ name: Feature pictures
 on:
   push:
     branches: [claude/duet-pictures, "claude/shots-*"]
-    paths: [scripts/feature-shots.mjs, .github/workflows/feature-shots.yml]
+    paths: [scripts/feature-shots.mjs, scripts/t-worth-questions.sql, .github/workflows/feature-shots.yml]
 permissions:
   contents: read
 jobs:
@@ -67,6 +67,7 @@ jobs:
           # runner copy only: the fixture clean-up sends every id in one address (414 at this size)
           sed -i '/await del(`answer_choices?question_id=${inList(ids)}`);/d; /await del(`quiz_questions?id=${inList(ids)}`);/d' scripts/overnight/seed-personas.mjs
           KARMAN_LOCAL_STACK=$PWD node scripts/overnight/seed-personas.mjs
+          docker exec -i supabase_db_karman-local psql -U postgres -v ON_ERROR_STOP=1 < ../tool/scripts/t-worth-questions.sql
           docker exec -i supabase_db_karman-local psql -U postgres -v ON_ERROR_STOP=1 < scripts/dev/seed-worth-a-look.sql
       - name: Dev server
         if: ${{ !matrix.file }}
