@@ -53,6 +53,8 @@
 .ks .askbar-view > * {
   flex: none;
   margin: 0;
+  /* no lone word on a bubble's last line (the opening question left "up?" alone on a laptop) */
+  text-wrap: pretty;
 }
 .ks .askbar-view .chat-q {
   margin: 12px 0 8px;
