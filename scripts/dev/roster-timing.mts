@@ -4,7 +4,10 @@
 // it: one after another (as the roster did) and a few at once (as it does now). With DELAY_MS set,
 // every database request first waits that long, to stand in for the trip from a Worker to the
 // database; that run is a stand-in, not a measurement of production. Invented students only.
-import { loadDishonesty } from "./src/lib/integrity/load";
+// the app's code is CommonJS to tsx here, so its exports arrive on the default export
+type Load = typeof import("./src/lib/integrity/load");
+const mod = (await import("./src/lib/integrity/load")) as Load & { default?: Load };
+const loadDishonesty = mod.loadDishonesty ?? mod.default!.loadDishonesty;
 
 const delay = Number(process.env.DELAY_MS ?? 0);
 if (delay > 0) {
