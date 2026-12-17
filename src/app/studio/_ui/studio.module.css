@@ -735,6 +735,20 @@
   }
 }
 
+/* On a phone (he reviews on an iPhone): fields at 16px, which Safari does not zoom into, and every
+   button a full finger's height. */
+@media (max-width: 820px) and (pointer: coarse) {
+  .shell textarea,
+  .shell input,
+  .shell select {
+    font-size: 16px;
+  }
+  .shell button,
+  .shell select {
+    min-height: 44px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .notes,
   .pageList,
