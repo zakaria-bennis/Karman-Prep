@@ -22,7 +22,7 @@ vi.mock("@/components/site/display-font", () => ({ fraunces: { variable: "" } })
 // the drawn pieces have nothing to do with dates
 vi.mock("@/components/site/hero/HeroLab", () => ({ default: () => null }));
 vi.mock("@/components/site/program/ScoreClimb", () => ({ default: () => null }));
-vi.mock("@/components/site/program/PortalDeck", () => ({ default: () => null }));
+vi.mock("@/components/site/portals/ParentLine", () => ({ default: () => null }));
 vi.mock("@/components/site/program/ProgramPromise", () => ({ default: () => null }));
 import ProgramPage from "./page";
 import ReservePage from "../reserve/page";

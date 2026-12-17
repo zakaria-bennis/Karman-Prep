@@ -21,7 +21,8 @@ import lib from "./library.module.css";
 import { Icon } from "./practice";
 import styles from "./progressActivity.module.css";
 import { dateOf, proficientOn, streak, todayOf, type DayLog, type Student } from "./progressData";
-import { Spans, spanFor, type SpanKey } from "./ProgressGraph";
+import { spanFor, type SpanKey } from "./ProgressGraph";
+import { Spans } from "./ProgressSpans";
 import {
   STATS,
   STAT_ORDER,
