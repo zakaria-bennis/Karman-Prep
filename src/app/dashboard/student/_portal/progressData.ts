@@ -197,8 +197,14 @@ export type DayLog = {
   day: number;
   questions: number;
   correct: number;
-  /** Minutes spent actively answering, reading or watching. Idle time is never counted. */
+  /** Minutes spent answering questions: each answer's own time, at most two minutes of it
+   *  (src/lib/student/progress.ts). Lessons read or watched leave no record yet, so they are not in
+   *  it, and idle time is never counted. */
   minutes: number;
+  /** The same minutes, counting only answers given before this time of day (Central): a finished
+   *  day measured the way today so far is, so today can be set beside "this time last week". A real
+   *  student's log only. */
+  byNow?: number;
   /** A day counts toward the streak only if the Daily 10 was done. */
   daily10: boolean;
   /** Which full-length exam was taken that day, counted from 1; 0 for none. */

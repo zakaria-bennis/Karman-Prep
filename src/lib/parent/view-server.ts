@@ -157,16 +157,19 @@ async function loadChild(ctx: ParentContext, child: Child, now: Date): Promise<C
   const guaranteed = isPromisePlan(planId);
   const nowMs = now.getTime();
 
-  // the student's record, as their Progress page has it, with every answer left out
+  // the student's record, as their Progress page has it, with every answer left out: a day's counts
+  // only (questions, how many were right, minutes), which the Day page shows the parent already. Its
+  // today is the server's, so the practice line dates its days as the student's own page does.
   const s = data.student;
   const student: Student = {
     label: s.label,
     days: s.days,
+    today: s.today,
     exams: s.exams,
     now: s.now,
     testIn: s.testIn,
     blank: s.blank,
-    log: s.log?.map((d) => ({ ...d, correct: 0 })),
+    log: s.log,
   };
 
   const toView = (x: (typeof sessions.upcoming)[number]): SessionView => ({

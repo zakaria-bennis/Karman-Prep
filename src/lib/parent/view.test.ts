@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
-import { lastSevenWeekdays, scoreOf, seatLinkWaiting, verdictOf, weekOf } from "./view";
+import { scoreOf, seatLinkWaiting } from "./view";
 
 const log = (days: [number, number, number][]) =>
   days.map(([day, questions, minutes]) => ({
@@ -34,33 +34,13 @@ const student = {
   ]),
 };
 
-describe("the week", () => {
-  it("counts the last seven days and the seven before", () => {
-    expect(weekOf(student)).toEqual({ minutes: 175, days: 4, questions: 117, lastMinutes: 40 });
-  });
-
+describe("the predicted score", () => {
   it("predicts only after two exams, as the student's own page does", () => {
     expect(scoreOf(student)).toEqual({ now: 1230, first: 1150 });
     expect(scoreOf({ exams: [{ day: 1, score: 1100 }], now: 0 })).toEqual({
       now: null,
       first: 1100,
     });
-  });
-
-  it("puts the guarantee first when it needs the parent", () => {
-    const promise = { state: "attention" as const, requirements: [], missing: [] };
-    expect(verdictOf({ student, promise })).toBe("attention");
-    expect(verdictOf({ student, promise: null })).toBe("on-track");
-    expect(verdictOf({ student: { ...student, exams: [], log: [] }, promise: null })).toBe("new");
-  });
-});
-
-describe("lastSevenWeekdays (review: the week strip's day letters)", () => {
-  it("names the days as the log counts them, in Central time", () => {
-    // Sunday 9 pm in Chicago is already Monday in UTC: today is still Sunday
-    expect(lastSevenWeekdays(Date.parse("2026-11-30T03:00:00Z"))).toEqual([1, 2, 3, 4, 5, 6, 0]);
-    // Monday noon in Chicago
-    expect(lastSevenWeekdays(Date.parse("2026-11-30T18:00:00Z"))).toEqual([2, 3, 4, 5, 6, 0, 1]);
   });
 });
 

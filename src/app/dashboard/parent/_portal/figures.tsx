@@ -1,26 +1,11 @@
 // The parent portal's figures, each one the portals' shared kit (src/components/portal-kit) fed with
-// this child's numbers: the week as bars by day, the road from the starting score to the target as
-// the one bar, and the 72 skills as the Library's own ring. Only the state mark is drawn here.
-import { DayBars, Meter } from "@/components/portal-kit/kit";
+// this child's numbers: the road from the starting score to the target as the one bar, and the 72
+// skills as the Library's own ring. Only the state mark is drawn here. Practice time is the student's
+// own Progress graph (StudyTime.tsx).
+import { Meter } from "@/components/portal-kit/kit";
 import { LevelKey, LevelRing } from "@/components/portal-kit/levels";
-import { clock } from "@/app/dashboard/student/_portal/progressStats";
-import { lastSevenWeekdays, type ChildView } from "@/lib/parent/view";
+import type { ChildView } from "@/lib/parent/view";
 import styles from "./styles";
-
-const LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
-
-/** The last seven days, today last: each bar as tall as that day's minutes. */
-export function WeekBars({ child }: { child: ChildView }) {
-  const log = child.student.log ?? [];
-  const weekdays = lastSevenWeekdays(Date.now());
-  const bars = Array.from({ length: 7 }, (_, i) => {
-    const entry = log.find((d) => d.day === child.student.days - 6 + i);
-    // a day with answers and no clocked minute still counts as a minute of practice
-    const minutes = entry?.minutes || (entry?.questions ? 1 : 0);
-    return { name: LETTERS[weekdays[i]], value: minutes, say: minutes ? clock(minutes) : "" };
-  });
-  return <DayBars tall bars={bars} label="Minutes practiced, last 7 days" />;
-}
 
 /** The road from the starting score to the target, with today's score on it. */
 export function ScoreRoad({

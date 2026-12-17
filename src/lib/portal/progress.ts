@@ -54,6 +54,8 @@ export interface ProgressInput {
 }
 
 const MS_DAY = 86_400_000;
+/** The first moment of a Central day (23 or 25 hours long when the clocks change). */
+const startOfCentralDay = (day: string) => endOfCentralDay(addDayKey(day, -1)).getTime();
 /** Whole days from one YYYY-MM-DD to another. */
 export const between = (from: string, to: string) =>
   Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / MS_DAY);
@@ -86,22 +88,28 @@ export function buildStudent(input: ProgressInput): Student {
     challenge: false,
   }));
   const seconds = new Array<number>(days + 1).fill(0);
-  for (const a of answers) {
+  // the same seconds, only from answers given before this time of day: a past day cut where today is
+  const early = new Array<number>(days + 1).fill(0);
+  const clockNow = input.nowMs - startOfCentralDay(today);
+  const dayStarts = new Map<number, number>();
+  const byClock = (day: number, at: string | number) => {
+    if (!dayStarts.has(day)) dayStarts.set(day, startOfCentralDay(addDayKey(today, day - days)));
+    return time(at) - (dayStarts.get(day) as number) <= clockNow;
+  };
+  const add = (a: ProgressAnswer, s: number) => {
     const l = log[indexOf(a.at)];
-    if (!l) continue;
+    if (!l) return;
     l.questions++;
     if (a.correct) l.correct++;
-    seconds[l.day] += activeSeconds(a.seconds);
-  }
-  for (const a of input.counted ?? []) {
-    const l = log[indexOf(a.at)];
-    if (!l) continue;
-    l.questions++;
-    if (a.correct) l.correct++;
-    seconds[l.day] += Math.max(0, Number.isFinite(a.seconds) ? a.seconds : 0);
-  }
+    seconds[l.day] += s;
+    if (byClock(l.day, a.at)) early[l.day] += s;
+  };
+  for (const a of answers) add(a, activeSeconds(a.seconds));
+  for (const a of input.counted ?? [])
+    add(a, Math.max(0, Number.isFinite(a.seconds) ? a.seconds : 0));
   for (const l of log) {
     l.minutes = Math.round(seconds[l.day] / 60);
+    l.byNow = Math.round(early[l.day] / 60);
     l.pace = l.questions ? Math.round(seconds[l.day] / l.questions) : 0;
     l.timed = l.questions;
   }
