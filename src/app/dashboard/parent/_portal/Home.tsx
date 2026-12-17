@@ -1,8 +1,9 @@
 "use client";
 
-// Home: a ten-second read (founder, 2026-11-30: "less is more ... less scattering"). Four even
-// modules, each one figure from the portals' shared kit:
-//   This week  on track or not, days practiced, and the week as bars of minutes
+// Home: a ten-second read (founder, 2026-11-30: "less is more ... less scattering"). First, across
+// the page, the practice line (StudyTime.tsx, the student's own Progress graph: minutes a day, green
+// when more than the span before and red when less, on the ground on a day with no practice). Under
+// it three even modules, each one figure from the portals' shared kit:
 //   Score      the predicted score, the road from the start to the target, and the guarantee in a line
 //   Skills     the 72 skills as the Library's ring
 //   Tutor      the next session on its painted photo, the latest note, and Write
@@ -10,20 +11,14 @@ import type { ReactNode } from "react";
 import { Pill, Stat, glass } from "@/components/portal-kit/kit";
 import { startMissingLine } from "@/lib/guarantee/start-words";
 import { signed } from "@/components/portal-kit/format";
-import { scoreOf, verdictOf, weekOf, VERDICT, type Verdict } from "@/lib/parent/view";
+import { scoreOf } from "@/lib/parent/view";
 import { Empty, NextSession, Piece } from "./bits";
 import { useChild, useParent } from "./context";
 import { STATE_TONE, STATE_WORD, alertsOf } from "./Guarantee";
-import { RoadFact, ScoreRoad, SkillRing, StateMark, WeekBars, type Tone } from "./figures";
+import { RoadFact, ScoreRoad, SkillRing, StateMark } from "./figures";
+import { StudyTime } from "./StudyTime";
 import { roadOf } from "@/lib/parent/guarantee";
 import styles from "./styles";
-
-const VERDICT_TONE: Record<Verdict, Tone> = {
-  "on-track": "good",
-  attention: "warn",
-  quiet: "calm",
-  new: "calm",
-};
 
 function Module({
   title,
@@ -61,8 +56,6 @@ function More({ onClick, children }: { onClick: () => void; children: ReactNode 
 export function Home() {
   const child = useChild();
   const { go, ask } = useParent();
-  const verdict = verdictOf(child);
-  const week = weekOf(child.student);
   const score = scoreOf(child.student);
   const next = child.upcoming[0];
   const note = child.notes[0];
@@ -89,21 +82,8 @@ export function Home() {
           {ARROW}
         </button>
       ) : null}
+      <StudyTime child={child} onToday={child.daily ? () => go("day") : undefined} />
       <div className={styles.modules}>
-        <Module
-          label="This week"
-          title={
-            <span className={styles.titled}>
-              This week
-              <Pill tone={VERDICT_TONE[verdict]}>{VERDICT[verdict]}</Pill>
-            </span>
-          }
-          action={child.daily ? <More onClick={() => go("day")}>Today</More> : undefined}
-        >
-          <Stat hero value={week.days} unit="of 7 days" label="Practiced" />
-          <WeekBars child={child} />
-        </Module>
-
         <Module
           label="Score"
           title={
