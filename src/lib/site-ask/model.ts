@@ -99,3 +99,16 @@ export function plainReply(text: string): string {
     .replace(/^\s*[-*•]\s+/gm, "")
     .trim();
 }
+
+/** The amounts of money a text names ("$1,495", "$39.00"), as plain numbers. */
+const dollars = (text: string) =>
+  [...text.matchAll(/\$\s?(\d[\d,]*(?:\.\d+)?)/g)].map((m) => Number(m[1].replace(/,/g, "")));
+
+/** True when every amount of money in a reply is a number the FACTS give (as "$995" or as 995 in the
+ *  offer's data), so the bar can never quote an invented or worked-out price. */
+export function onlyKnownPrices(reply: string, facts: string): boolean {
+  const known = new Set(
+    [...facts.matchAll(/\d[\d,]*(?:\.\d+)?/g)].map((m) => Number(m[0].replace(/,/g, "")))
+  );
+  return dollars(reply).every((amount) => known.has(amount));
+}

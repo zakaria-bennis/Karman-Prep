@@ -9,6 +9,7 @@ import {
   SITE_ASK_MODEL,
   buildMessages,
   buildSiteAskPrompt,
+  onlyKnownPrices,
   plainReply,
   type AskBody,
 } from "./model";
@@ -25,7 +26,7 @@ const askClaude: AskSite = async (system, messages) => {
   const response = await client.messages.create({
     model: SITE_ASK_MODEL,
     // a reply is a few sentences; the cap keeps a runaway answer from costing more
-    max_tokens: 1200,
+    max_tokens: 600,
     // a short answer from a fixed list of facts: low effort keeps it quick
     output_config: { effort: "low" },
     // the instructions and facts are the same for every visitor, so they are cached
@@ -49,8 +50,16 @@ export async function answerVisitor(
   ask: AskSite = askClaude
 ): Promise<string | null> {
   try {
-    const reply = await ask(buildSiteAskPrompt(karmanFacts()), buildMessages(body));
-    return reply ? plainReply(reply) : null;
+    const facts = karmanFacts();
+    const reply = await ask(buildSiteAskPrompt(facts), buildMessages(body));
+    if (!reply) return null;
+    const text = plainReply(reply);
+    // a price the facts do not give never reaches a visitor: they are pointed to a person instead
+    if (!onlyKnownPrices(text, facts)) {
+      console.error("[site-ask] reply named a price the facts do not give");
+      return null;
+    }
+    return text;
   } catch (error) {
     if (error instanceof Anthropic.RateLimitError) console.error("[site-ask] rate limited");
     else if (error instanceof Anthropic.AuthenticationError)

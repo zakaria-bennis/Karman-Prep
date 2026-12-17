@@ -9,8 +9,22 @@ import { answerVisitor } from "@/lib/site-ask/claude";
 import { takeQuestion, visitorKey } from "@/lib/site-ask/limit";
 import { askBody } from "@/lib/site-ask/model";
 
+/** The largest body read: six earlier messages and a question fit in well under this. */
+const MAX_BODY = 12_000;
+
 export async function POST(req: NextRequest) {
-  const parsed = askBody.safeParse(await req.json().catch(() => null));
+  // a body too large to be a question is refused before it is read in full
+  if (Number(req.headers.get("content-length") ?? 0) > MAX_BODY)
+    return NextResponse.json({ error: "bad" }, { status: 413 });
+  const raw = await req.text().catch(() => "");
+  if (raw.length > MAX_BODY) return NextResponse.json({ error: "bad" }, { status: 413 });
+  let json: unknown = null;
+  try {
+    json = JSON.parse(raw);
+  } catch {
+    // not JSON: refused below
+  }
+  const parsed = askBody.safeParse(json);
   if (!parsed.success) return NextResponse.json({ error: "bad" }, { status: 400 });
   if (!chatAssistantEnabled(process.env))
     return NextResponse.json({ error: "off" }, { status: 503 });

@@ -5,6 +5,7 @@ import {
   buildMessages,
   buildSiteAskPrompt,
   MAX_HISTORY,
+  onlyKnownPrices,
   plainReply,
   visitorOverLimit,
 } from "./model";
@@ -64,5 +65,15 @@ describe("the home page's question bar", () => {
 
   it("strips markdown a model slips into a text bubble", () => {
     expect(plainReply("**Yes.**\n- one\n# Two")).toBe("Yes.\none\nTwo");
+  });
+
+  it("lets through only prices the facts give", () => {
+    const facts =
+      'Cohort program:\n{ "price": 995 }\nQ: Refund?\nA: Half the price back ($497.50).\nPrivate: $1,495';
+    expect(onlyKnownPrices("The cohort is $995.", facts)).toBe(true);
+    expect(onlyKnownPrices("Half back, $497.50, or $1,495 for Private 10.", facts)).toBe(true);
+    expect(onlyKnownPrices("No price here, just 3 classes.", facts)).toBe(true);
+    expect(onlyKnownPrices("It is $795 this week only.", facts)).toBe(false);
+    expect(onlyKnownPrices("About $ 83 a week.", facts)).toBe(false);
   });
 });
