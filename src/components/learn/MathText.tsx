@@ -19,6 +19,7 @@ import { Fragment, useMemo, type ReactNode } from "react";
 import { CalculatorSourceAction } from "@/components/calculator/CalculatorSourceAction";
 import katex from "katex";
 import "katex/dist/katex.min.css";
+import "./equation-line.css";
 import { parseSourceUnderlining } from "./source-underlining";
 import { parseSourceItalics } from "./source-italics";
 import { splitMathText, type MathSegment } from "./math-segments";
@@ -32,6 +33,8 @@ interface Props {
   blockClassName?: string;
   /** Math stems/choices only: display narrowly specified reviewed serialized math. */
   serializedFunctionLines?: boolean;
+  /** Math stems only: an equation alone on its line is centered and larger (equation-lines.ts). */
+  equationLines?: boolean;
   /** When true, also treat the literal word "blank" (alone or wrapped
    *  in `_` / `-` chars) as a fill-in-the-blank marker. Default false
    *  — the word "blank" is a perfectly normal English word in question
@@ -106,6 +109,7 @@ export default function MathText({
   blockClassName = "",
   treatBlankWord = false,
   serializedFunctionLines = false,
+  equationLines = false,
   calculator = false,
   partOf,
 }: Props) {
@@ -123,11 +127,12 @@ export default function MathText({
               : italicRuns[italicIndex - 1].text.endsWith("\n"),
             italicIndex === italicRuns.length - 1
               ? index === sourceRuns.length - 1 || sourceRuns[index + 1].text.startsWith("\n")
-              : italicRuns[italicIndex + 1].text.startsWith("\n")
+              : italicRuns[italicIndex + 1].text.startsWith("\n"),
+            equationLines
           ),
         })),
       })),
-    [text, serializedFunctionLines]
+    [text, serializedFunctionLines, equationLines]
   );
   // Transfer (14): the k-th rendered math segment maps to the k-th non-text segment of the
   // whole-text split, the key classifyStem uses (TR-6). A source marker inside a math delimiter
@@ -141,15 +146,15 @@ export default function MathText({
   const mathKeys = useMemo(
     () =>
       calculator
-        ? splitMathText(whole, serializedFunctionLines, true, true)
+        ? splitMathText(whole, serializedFunctionLines, true, true, equationLines)
             .flatMap((s, i) => (s.kind === "text" ? [] : [i]))
             .slice(
-              splitMathText(before, serializedFunctionLines, true, true).filter(
+              splitMathText(before, serializedFunctionLines, true, true, equationLines).filter(
                 (s) => s.kind !== "text"
               ).length
             )
         : [],
-    [calculator, whole, before, serializedFunctionLines]
+    [calculator, whole, before, serializedFunctionLines, equationLines]
   );
   let mathOrdinal = 0;
   const sourceAction = (latex: string) => (
@@ -179,9 +184,11 @@ export default function MathText({
         );
       }
       return (
+        // An equation on its own line (equation-line.css): centered, a size up, the calculator
+        // button in the room kept at its right, so it sits beside the equation.
         <Fragment key={i}>
           <span
-            className={`my-3 block text-center ${blockClassName}`}
+            className={`math-equation-line block ${blockClassName}`}
             dangerouslySetInnerHTML={{ __html: renderKaTeX(s.latex, true) }}
           />
           {calculator && sourceAction(s.latex)}

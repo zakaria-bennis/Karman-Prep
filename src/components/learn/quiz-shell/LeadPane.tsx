@@ -30,6 +30,7 @@ export function LeadPane({
           text={split?.lead ?? ""}
           partOf={split ? { whole: split.whole, before: "" } : undefined}
           serializedFunctionLines
+          equationLines
           calculator={calculator}
         />
       </div>

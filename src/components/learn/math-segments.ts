@@ -3,6 +3,7 @@
 // Framework-free, so the eager classifier can key items by one whole-text call.
 
 import { currencyDollarDelimiters } from "./currency-dollar-delimiters";
+import { splitEquationLines } from "./equation-lines";
 import { parseSerializedFunctionLines } from "./serialized-function-math";
 
 export type MathSegment =
@@ -14,7 +15,9 @@ export function splitMathText(
   text: string,
   serializedFunctionLines: boolean,
   atLineStart: boolean,
-  atLineEnd: boolean
+  atLineEnd: boolean,
+  /** Math stems only: an equation alone on its line becomes a centered block (equation-lines.ts). */
+  equationLines = false
 ): MathSegment[] {
   // Extract $$…$$ first (greedy block), then remaining $…$ inline.
   //
@@ -39,10 +42,25 @@ export function splitMathText(
     segmentsAfterBlock.push({ kind: "block", latex: c.latex });
   }
   if (rest) segmentsAfterBlock.push({ kind: "text", value: rest });
+  const segmentsAfterLines: MathSegment[] = equationLines
+    ? segmentsAfterBlock.flatMap<MathSegment>((seg, index) =>
+        seg.kind === "text"
+          ? splitEquationLines(
+              seg.value,
+              index === 0 ? atLineStart : true,
+              index === segmentsAfterBlock.length - 1 ? atLineEnd : true
+            ).map((run) =>
+              run.kind === "text"
+                ? { kind: "text", value: run.value }
+                : { kind: "block", latex: run.latex }
+            )
+          : [seg]
+      )
+    : segmentsAfterBlock;
 
   // Explicit source \(…\) delimiters and $…$ use the same KaTeX path.
   // Preserve prose and unmatched delimiters rather than guessing bare commands.
-  for (const seg of segmentsAfterBlock) {
+  for (const seg of segmentsAfterLines) {
     if (seg.kind !== "text") {
       out.push(seg);
       continue;

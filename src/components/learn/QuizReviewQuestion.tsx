@@ -66,7 +66,11 @@ export default function QuizReviewQuestion({ question: q }: { question: QuizRevi
         </div>
       )}
       {!figureFirst && figure}
-      <MathText text={q.question_text} serializedFunctionLines={q.subject === "math"} />
+      <MathText
+        text={q.question_text}
+        serializedFunctionLines={q.subject === "math"}
+        equationLines={q.subject === "math"}
+      />
       {q.answer_format !== "numeric_entry" && figureChoices ? (
         <FigureChoices choices={choices} serializedFunctionLines={q.subject === "math"} />
       ) : q.answer_format !== "numeric_entry" ? (
