@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { DayLog } from "@/app/dashboard/student/_portal/progressData";
-import { compare, dayChange, madeOf, minuteMarks, studyModel, weekChange } from "./studyLine";
+import { compare, dayChange, weekChange } from "./studyDays";
+import { madeOf, minuteMarks, studyModel } from "./studyLine";
 
 /** A log from minutes a day, day 0 first; `byNow` for a day is half its minutes unless given. */
 const logOf = (minutes: number[], byNow: Record<number, number> = {}): DayLog[] =>

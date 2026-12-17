@@ -103,7 +103,9 @@
 :is(.ks.lit[data-mode="dark"], :root:not([data-kp-mode="light"]) .kp-plans) .pz-switch i {
   background: var(--cream);
 }
-:is(.ks.lit[data-mode="dark"], :root:not([data-kp-mode="light"]) .kp-plans) .pz-switch button[aria-selected="true"] {
+:is(.ks.lit[data-mode="dark"], :root:not([data-kp-mode="light"]) .kp-plans)
+  .pz-switch
+  button[aria-selected="true"] {
   color: #17151c;
 }
 
@@ -309,7 +311,9 @@
 :is(.ks.lit[data-mode="dark"], :root:not([data-kp-mode="light"]) .kp-plans) .pz-term i {
   background: var(--cream);
 }
-:is(.ks.lit[data-mode="dark"], :root:not([data-kp-mode="light"]) .kp-plans) .pz-term button[aria-checked="true"] {
+:is(.ks.lit[data-mode="dark"], :root:not([data-kp-mode="light"]) .kp-plans)
+  .pz-term
+  button[aria-checked="true"] {
   color: #17151c;
 }
 :is(.ks, .kp-plans) .pz-card:has(.pz-term) .pz-head {
@@ -353,7 +357,9 @@
 :is(.ks.lit[data-mode="dark"], :root:not([data-kp-mode="light"]) .kp-plans) .pz-dates i {
   background: var(--cream);
 }
-:is(.ks.lit[data-mode="dark"], :root:not([data-kp-mode="light"]) .kp-plans) .pz-dates button[aria-checked="true"] {
+:is(.ks.lit[data-mode="dark"], :root:not([data-kp-mode="light"]) .kp-plans)
+  .pz-dates
+  button[aria-checked="true"] {
   color: #17151c;
 }
 :is(.ks, .kp-plans) .pz-head {
@@ -422,7 +428,10 @@
   background: var(--ink);
   color: var(--cream);
 }
-:is(.ks.lit[data-mode="dark"], :root:not([data-kp-mode="light"]) .kp-plans) .pz-card:not([data-best]) .pz-go .go {
+:is(.ks.lit[data-mode="dark"], :root:not([data-kp-mode="light"]) .kp-plans)
+  .pz-card:not([data-best])
+  .pz-go
+  .go {
   background: var(--cream);
   color: #17151c;
 }

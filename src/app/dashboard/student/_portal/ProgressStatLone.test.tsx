@@ -12,9 +12,9 @@ vi.mock("./portalData", () => ({
   useStudent: () => null,
   useToday: () => new Date(new Date().setHours(0, 0, 0, 0)),
 }));
+vi.mock("./ProgressSpans", () => ({ Spans: () => null }));
 vi.mock("./ProgressGraph", async (actual) => ({
   ...(await actual<typeof import("./ProgressGraph")>()),
-  Spans: () => null,
   Graph: () => <div data-testid="graph" />,
 }));
 vi.mock("./ProgressDetails", async (actual) => ({
