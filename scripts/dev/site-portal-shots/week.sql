@@ -142,6 +142,9 @@ WHERE tutor_user_id = (SELECT id FROM public.users WHERE clerk_id = 'dev_seed_af
 -- Maya takes her weekly test. Without one for every week since her first session, her parent's home page
 -- says "Off track" and counts the missed weeks, which is a story about a family that stopped, not this one.
 -- One finished sitting a week, with no result of its own: her score line already comes from her history.
+-- (a database with no exams built gets empty ones to point at)
+INSERT INTO public.exam_forms (form, level, seed)
+SELECT f, 'standard', 'site-capture' FROM generate_series(2, 13) AS f ON CONFLICT (form) DO NOTHING;
 DELETE FROM public.exam_sittings
 WHERE student_id = 'dev_seed_student_private' AND plan ->> 'seed' = 'site-capture';
 INSERT INTO public.exam_sittings (student_id, form, time_zone, opened_by, started_at, plan, completed_at)
