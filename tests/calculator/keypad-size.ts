@@ -12,11 +12,11 @@ export interface KeypadSize {
   tray: number;
 }
 
-/** Tablets, desktop, a mouse, and a phone too short for taller keys. */
+/** A mouse, and a phone on its side. */
 export const KEYPAD: KeypadSize = { key: 36, pitch: 40, space: 6, tray: 169 };
 /**
  * An upright phone (founder, 2026-12-09, measured by him on a 440 x 956 phone): wherever the
- * calculator is at least 575 px tall (phoneKeyHeight in ui/layout/phone-keypad.ts).
+ * calculator is at least 575 px tall, and a tablet (phone-keypad.ts in ui/layout).
  */
 export const PHONE_KEYPAD: KeypadSize = { key: 49, pitch: 54, space: 8, tray: 228 };
 /** A phone's keypad with keys `key` tall (44 to 49): rows 5 px apart, 8 px above and below. */

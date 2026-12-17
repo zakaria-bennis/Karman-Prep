@@ -17,7 +17,7 @@
 
 .card {
   /* the picture fills the whole card; --h is its height, which the city is sized from */
-  --h: min(580px, calc(100dvh - 40px));
+  --h: min(580px, calc(var(--win-h, 100dvh) - 40px));
   position: relative;
   display: flex;
   flex-direction: column;
@@ -205,7 +205,7 @@
     padding: 12px 12px var(--bar);
   }
   .card {
-    --h: min(580px, calc(100dvh - 12px - var(--bar)));
+    --h: min(580px, calc(var(--win-h, 100dvh) - 12px - var(--bar)));
     padding: 22px 20px 20px;
   }
 }
@@ -244,6 +244,19 @@
   opacity: 0;
   pointer-events: none;
   transition: visibility 0s linear 0.2s;
+}
+
+/* Pinched bigger (data-pinched, use-pinched.ts), as the quiz is (quiz-shell/pinched.css): no blur over
+   the page, and under a quiz no city at all. The quiz then lies over it as one solid color, so nothing
+   that shows changes, and Safari keeps no layer of the city at the zoomed size: with it there, a
+   pinched challenge reloaded the founder's iPhone tab (2026-12-10). It comes back on zooming out. */
+.screen[data-pinched] {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.screen[data-going][data-pinched] .card {
+  display: none;
 }
 
 /* Reduce motion, from the device or from Settings: presses and fades finish at once (DESIGN.md 11) */
