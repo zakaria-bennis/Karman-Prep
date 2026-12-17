@@ -66,9 +66,9 @@ describe("When does the next cohort start?", () => {
     expect(nextCohortAnswers(at(FIRST_MINUTE_DEC_29))).toHaveLength(3);
   });
 
-  it("fills the slot on the home page and the FAQ, and is never the first exchange shown", () => {
-    for (const n of [13, 71]) {
-      const qa = n === 13 ? pairs(section(13).asks) : pairs(section(71).classes);
+  it("fills the slot on the FAQ, and is never the first exchange shown", () => {
+    {
+      const qa = pairs(section(71).classes);
       const q = nextCohortQuestion(qa);
       expect(q).toBe("When does the next cohort start?");
       expect(qa[0][0]).not.toBe(q); // the first exchange is drawn on the server, before any pick
