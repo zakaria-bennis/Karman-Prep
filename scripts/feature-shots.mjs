@@ -70,6 +70,18 @@ const calm = async (page) => {
     page.getByRole("dialog", { name: "Today's challenge question" }),
     (d) => d.getByRole("button", { name: "Later" }).click()
   );
+  // a new account's first visit asks for the SAT month: "Not sure yet" closes it
+  await page.addLocatorHandler(page.getByRole("dialog", { name: /^Welcome/ }), (d) =>
+    d.getByRole("radio", { name: /Not sure yet/ }).click()
+  );
+};
+const settle = async (page) => {
+  await wait(3000);
+  const w = page.getByRole("dialog", { name: /^Welcome/ });
+  if (await w.isVisible().catch(() => false)) {
+    await w.getByRole("radio", { name: /Not sure yet/ }).click();
+    await wait(2500);
+  }
 };
 if (set === "billing")
   for (const [size, dark] of [
@@ -85,7 +97,7 @@ if (set === "billing")
         await calm(page);
         await go(page, `/dashboard/student?page=settings&folder=plan&night=${dark ? 1 : 0}`);
         await page.getByText("Next payment").first().waitFor({ timeout: 90000 });
-        await wait(2500);
+        await settle(page);
         await shot("1");
         await page.getByRole("button", { name: "Cancel", exact: true }).click();
         await wait(1800);
@@ -115,7 +127,7 @@ if (set === "parentlock")
         await calm(page);
         await go(page, `/dashboard/student?page=settings&folder=people&night=${dark ? 1 : 0}`);
         await page.getByText("Comes with Pro, Cohort and Private").waitFor({ timeout: 90000 });
-        await wait(2500);
+        await settle(page);
         await shot("1");
         await page.getByRole("button", { name: "Upgrade", exact: true }).first().click();
         await wait(3000);
@@ -136,7 +148,7 @@ if (set === "satdates")
         await go(page, `/dashboard/student?page=settings&folder=sat&night=${dark ? 1 : 0}`);
         const boxes = page.getByRole("checkbox");
         await boxes.first().waitFor({ timeout: 90000 });
-        await wait(2500);
+        await settle(page);
         await shot("1");
         // tick the first two dates not yet ticked, one after the other, then untick the first
         const ticked = [];
