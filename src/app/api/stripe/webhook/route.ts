@@ -23,6 +23,7 @@ import { recordPurchaseGrant } from "@/lib/plans";
 import {
   alertCohortOverPrivate,
   endReplacedPlans,
+  replacesRenewing,
   holdsCohort,
 } from "@/lib/checkout/package-rules";
 import { alertCohortPackage } from "@/lib/checkout/plan-pay";
@@ -235,9 +236,10 @@ export const POST = withWebhookInstrumentation(
             planId: meta.data.planId,
             checkoutSessionId: session.id,
           });
-          // Private includes all of Pro: the renewing plan ends now that the hours are paid. A cancel
+          // Private and the Cohort include all of Pro: the renewing plan ends now that they are paid
+          // (a Cohort deposit too: its grant opens the Cohort, Pro included, at once). A cancel
           // Stripe refuses throws, so this event comes again (the grant above is idempotent).
-          if (pack)
+          if (replacesRenewing(meta.data.planId))
             await endReplacedPlans(meta.data.userId, {
               id: session.id,
               created: session.created,

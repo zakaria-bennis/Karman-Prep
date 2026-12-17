@@ -12,6 +12,10 @@ const cohort = vi.hoisted(() => ({
   alert: vi.fn(async () => {}),
   buyer: vi.fn(async () => {}),
   user: { id: "uuid-1", email: "student@example.test" } as { id: string; email: string } | null,
+  /** the founder's sale alert */
+  sale: vi.fn(
+    async (_key: string, _kind: string, _text: { subject: string; lines: string[] }) => {}
+  ),
   /** private_hour_purchases already kept for the payment */
   kept: null as { hours: number; created_at?: string } | null,
 }));
@@ -22,6 +26,8 @@ vi.mock("@/lib/checkout/package-rules", () => ({
 vi.mock("@/lib/billing/alerts", () => ({
   alertUntilSent: cohort.alert,
   emailBuyerUntilSent: cohort.buyer,
+  alertOnce: cohort.sale,
+  buyerOf: async () => ({ name: "Pat Lee", email: "pat@example.com", phone: null, role: "parent" }),
 }));
 vi.mock("@/lib/integrations/stripe/client", () => ({
   stripe: { paymentIntents: { create, retrieve, update }, paymentMethods: { list } },
@@ -262,6 +268,17 @@ describe("a finished payment", () => {
       expect(upsert).toHaveBeenCalled();
       expect(cohort.alert).not.toHaveBeenCalled();
       expect(cohort.buyer).not.toHaveBeenCalled();
+    });
+
+    // billing test, 2026-12-17: hours sold sent the founder nothing, unlike a package
+    it("tell the founder of the sale, once per payment, as a package sale does", async () => {
+      cohort.sale.mockClear();
+      await recordHoursPayment(intent() as never);
+      expect(cohort.sale).toHaveBeenCalledTimes(1);
+      const [key, kind, text] = cohort.sale.mock.calls[0];
+      expect([key, kind]).toEqual(["sale:pi_1", "sale"]);
+      expect(text.subject).toMatch(/^SALE: Private hours, 5 hours, \$\S+, Pat Lee$/);
+      expect(text.lines[1]).toBe("Paid by card or wallet. The money is in.");
     });
 
     it("the page says the hours were added, however long after the SAT it asks", async () => {

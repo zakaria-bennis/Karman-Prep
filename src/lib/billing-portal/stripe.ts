@@ -56,8 +56,9 @@ export async function isPayer(
 }
 
 let cachedConfiguration: string | null = null;
+let cachedNoCancel: string | null = null;
 
-/** The portal configuration every portal link uses (made once if the account has none). Without
+/** The portal configuration a school's link uses (made once if the account has none). Without
  *  one, a live account with no default configuration refuses the link. */
 export async function portalConfiguration(): Promise<string> {
   if (cachedConfiguration) return cachedConfiguration;
@@ -79,12 +80,45 @@ export async function portalConfiguration(): Promise<string> {
   return created.id;
 }
 
-/** A one-time link into Stripe's customer portal that returns to `returnPath`. */
-export async function customerPortalUrl(customerId: string, returnPath: string): Promise<string> {
+/** Marks the configuration that offers no "Cancel plan" (and no plan switch), in Stripe's notes. */
+const NO_CANCEL = "no-cancel";
+
+/** The portal configuration for a student's family: card, invoices and details only. A Practice or
+ *  Pro plan is ended or changed on Karman's own billing page, which keeps the reason and says what
+ *  happens; Stripe's page must never offer its own "Cancel plan" beside it (billing test,
+ *  2026-12-17). Made once, in the mode of the key in use, and found again by its note. */
+export async function noCancelConfiguration(): Promise<string> {
+  if (cachedNoCancel) return cachedNoCancel;
+  const existing = await stripe.billingPortal.configurations
+    .list({ active: true, limit: 100 })
+    .autoPagingToArray({ limit: 500 });
+  const found = existing.find((c) => c.metadata?.karman_portal === NO_CANCEL);
+  if (found) return (cachedNoCancel = found.id);
+  const created = await stripe.billingPortal.configurations.create({
+    business_profile: { headline: "Karman billing" },
+    features: {
+      invoice_history: { enabled: true },
+      payment_method_update: { enabled: true },
+      customer_update: { enabled: true, allowed_updates: ["email", "name", "address"] },
+      subscription_cancel: { enabled: false },
+      subscription_update: { enabled: false },
+    },
+    metadata: { karman_portal: NO_CANCEL },
+  });
+  return (cachedNoCancel = created.id);
+}
+
+/** A one-time link into Stripe's customer portal that returns to `returnPath`. A family's link
+ *  (`cancel: false`) offers no "Cancel plan"; a school's keeps it (its plan has no other page). */
+export async function customerPortalUrl(
+  customerId: string,
+  returnPath: string,
+  { cancel }: { cancel: boolean }
+): Promise<string> {
   const session = await stripe.billingPortal.sessions.create({
     customer: customerId,
     return_url: `${appUrl()}${returnPath}`,
-    configuration: await portalConfiguration(),
+    configuration: cancel ? await portalConfiguration() : await noCancelConfiguration(),
   });
   return session.url;
 }

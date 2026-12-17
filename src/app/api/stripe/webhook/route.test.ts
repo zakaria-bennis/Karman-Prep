@@ -50,6 +50,7 @@ vi.mock("@/lib/billing/stripe-events", () => m.billing);
 vi.mock("@/lib/checkout/package-rules", () => ({
   holdsCohort: async (clerkId: string) => m.cohort.has(clerkId),
   endReplacedPlans: m.endPlans,
+  replacesRenewing: (planId: string) => ["cohort", "private-10", "private-20"].includes(planId),
   alertCohortOverPrivate: m.overPrivate,
 }));
 vi.mock("@/lib/checkout/plan-pay", () => ({ alertCohortPackage: m.cohortAlert }));
@@ -455,12 +456,28 @@ describe("Private hours (founder, 2026-12-02)", () => {
     expect(m.grant).toHaveBeenCalled();
   });
 
-  it("ends no plan for a Cohort seat or a bank payment still on its way", async () => {
-    setEvent("checkout.session.completed", session());
-    await POST(request());
+  it("ends no plan for a bank payment still on its way", async () => {
     setEvent("checkout.session.completed", { ...packFor("synthetic"), payment_status: "unpaid" });
     await POST(request());
     expect(m.endPlans).not.toHaveBeenCalled();
+  });
+
+  // billing test, 2026-12-17: the Cohort includes everything in Pro (offer.ts), so billing both is
+  // double billing; a seat ends the plan as Private does, its deposit included
+  it.each([
+    ["paid in full", "once"],
+    ["by its deposit", "installments"],
+  ])("ends the student's Practice or Pro plan once a Cohort seat is paid %s", async (_, term) => {
+    setEvent(
+      "checkout.session.completed",
+      session({ metadata: { userId: "synthetic", planId: "cohort", term } })
+    );
+    expect((await POST(request())).status).toBe(200);
+    expect(m.order).toEqual(["grant", "cancel"]);
+    expect(m.endPlans).toHaveBeenCalledWith(
+      "synthetic",
+      expect.objectContaining({ id: "cs_fixture", planId: "cohort" })
+    );
   });
 
   it("MEDIUM 3: answers 500 so Stripe resends when the refund alert could not be sent", async () => {

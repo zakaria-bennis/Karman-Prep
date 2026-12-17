@@ -31,8 +31,17 @@
  */
 import type Stripe from "stripe";
 import { stripe } from "@/lib/integrations/stripe/client";
-import { pickSubscription } from "@/lib/billing/subscription-pick";
 import { ownStudent, portalDb, viewedStudent, type Failure } from "./own-student";
+import {
+  LIVE,
+  dropSchedule,
+  isDev,
+  iso,
+  liveSub,
+  planRow,
+  stateOf,
+  type Row,
+} from "./billing-stripe";
 import { emptySchema } from "./settings-schemas";
 import {
   STRIPE_FEEDBACK,
@@ -43,40 +52,7 @@ import {
   type BillingCard,
   type BillingReceipt,
   type BillingView,
-  RENEWING_PLAN_IDS,
 } from "./billing-model";
-
-const COLUMNS =
-  "user_id, stripe_customer_id, stripe_subscription_id, plan_id, billing_term, status, current_period_end, cancel_at_period_end, cancel_at, created_at";
-
-interface Row {
-  user_id: string;
-  stripe_customer_id: string;
-  stripe_subscription_id: string;
-  plan_id: string;
-  billing_term: string;
-  status: string;
-  current_period_end: string | null;
-  cancel_at_period_end: boolean | null;
-  cancel_at: string | null;
-}
-
-const LIVE = new Set(["active", "trialing", "past_due"]);
-const isDev = (id: string) => id.startsWith("sub_dev") || id.startsWith("cus_dev");
-const iso = (s: number | null | undefined) => (s ? new Date(s * 1000).toISOString() : null);
-
-/** The student's renewing plan: the newest live row, else the newest. */
-async function planRow(clerkId: string): Promise<Row | null> {
-  const { data, error } = await portalDb()
-    .from("subscriptions")
-    .select(COLUMNS)
-    .eq("user_id", clerkId)
-    .in("plan_id", [...RENEWING_PLAN_IDS])
-    .order("created_at", { ascending: false })
-    .limit(20);
-  if (error) throw error;
-  return pickSubscription((data ?? []) as Row[]);
-}
 
 function cardOf(pm: string | Stripe.PaymentMethod | null | undefined): BillingCard | null {
   if (!pm || typeof pm === "string" || !pm.card) return null;
@@ -88,30 +64,12 @@ function cardOf(pm: string | Stripe.PaymentMethod | null | undefined): BillingCa
   };
 }
 
-/** What Stripe says about the plan's end, period and status, on top of our saved row. */
-function stateOf(row: Row, sub: Stripe.Subscription): Row {
-  return {
-    ...row,
-    status: sub.status,
-    cancel_at_period_end: sub.cancel_at_period_end ?? false,
-    cancel_at: iso(sub.cancel_at),
-    current_period_end: iso(sub.items?.data?.[0]?.current_period_end) ?? row.current_period_end,
-  };
-}
-
 /** The open payment of a plan whose last payment failed: Stripe's invoice id and what is owed. */
 function openPayment(sub: Stripe.Subscription): { id: string; cents: number } | null {
   if (sub.status !== "past_due") return null;
   const inv = sub.latest_invoice;
   if (!inv || typeof inv === "string" || inv.status !== "open" || !inv.id) return null;
   return inv.amount_remaining > 0 ? { id: inv.id, cents: inv.amount_remaining } : null;
-}
-
-/** The subscription as Stripe has it now, with its card and its latest invoice. */
-function liveSub(row: Row) {
-  return stripe.subscriptions.retrieve(row.stripe_subscription_id, {
-    expand: ["default_payment_method", "latest_invoice"],
-  });
 }
 
 /** The card the plan is charged to: the subscription's own, else the customer's default. */
@@ -215,10 +173,11 @@ export async function actionCancelPlan(
   try {
     const saved = await planRow(who.student.clerkId);
     // Stripe's word on whether the plan already ends, not our table's (it can lag)
-    const row =
+    const live =
       saved && !isDev(saved.stripe_subscription_id)
-        ? stateOf(saved, await stripe.subscriptions.retrieve(saved.stripe_subscription_id))
-        : saved;
+        ? await stripe.subscriptions.retrieve(saved.stripe_subscription_id)
+        : null;
+    const row = saved && live ? stateOf(saved, live) : saved;
     if (!row || !LIVE.has(row.status))
       return { ok: false, error: "There's no plan to cancel on this account." };
     if (endsAt(row)) return { ok: true, endsOn: endsAt(row) };
@@ -235,6 +194,8 @@ export async function actionCancelPlan(
       if (error) throw error;
       ends = endsAt(dev);
     } else {
+      // a switch to Practice set for the next payment goes: the plan ends instead
+      if (live) await dropSchedule(live);
       const sub = await stripe.subscriptions.update(row.stripe_subscription_id, {
         cancel_at_period_end: true,
         cancellation_details: {
@@ -351,7 +312,9 @@ export async function actionCardSetup(
     const intent = await stripe.setupIntents.create({
       customer: row.stripe_customer_id,
       usage: "off_session",
-      automatic_payment_methods: { enabled: true, allow_redirects: "never" },
+      // cards only, and the wallets that pay by card (Apple Pay, Google Pay): never BLIK, Pix or
+      // the other ways Stripe's settings may switch on (billing test, 2026-12-17)
+      payment_method_types: ["card"],
       metadata: { userId: row.user_id, subscription: row.stripe_subscription_id },
     });
     if (!intent.client_secret) throw new Error("No client secret");

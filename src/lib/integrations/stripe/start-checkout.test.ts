@@ -22,6 +22,8 @@ const rules = vi.hoisted(() => ({
   cohort: new Set<string>(),
   /** when each student's package sale ends (midnight Central as their SAT day starts) */
   saleEnds: new Map<string, Date>(),
+  /** what the checkout says before paying about a plan the purchase ends */
+  ends: null as string | null,
 }));
 
 vi.mock("./client", () => client);
@@ -35,6 +37,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/checkout/package-rules", () => ({
   holdsCohort: async (clerkId: string) => rules.cohort.has(clerkId),
   packageSaleEndsFor: async (clerkId: string) => rules.saleEnds.get(clerkId) ?? null,
+  endsOnPaymentLine: async () => rules.ends,
 }));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
@@ -431,6 +434,18 @@ describe("an in-app Cohort seat (founder, 2026-12-08)", () => {
     vi.setSystemTime(new Date("2027-03-05T05:00:00Z")); // Mar 4, 23:00 Central
     expect((await buy()).ok).toBe(true);
     expect(client.createCheckoutSession.mock.calls[0][0]).not.toHaveProperty("expiresAt");
+  });
+
+  // billing test, 2026-12-17: the seat ends a running Practice or Pro plan, said before paying
+  it("says above Stripe's Pay button that a running plan ends once the seat is paid", async () => {
+    db.seat = klass();
+    vi.setSystemTime(new Date("2027-03-01T17:00:00Z"));
+    rules.ends = "Your Pro plan ends once this is paid.";
+    expect((await buy()).ok).toBe(true);
+    expect(client.createCheckoutSession.mock.calls[0][0]).toMatchObject({
+      notice: "Your Pro plan ends once this is paid.",
+    });
+    rules.ends = null;
   });
 
   it("the night before: opened, and the page stops taking payment as the SAT day starts", async () => {

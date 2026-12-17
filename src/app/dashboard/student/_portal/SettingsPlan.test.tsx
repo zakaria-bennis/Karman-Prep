@@ -20,6 +20,22 @@ vi.mock("@/lib/portal/billing-actions", () => ({
   actionCardSetup: vi.fn(),
   actionCardSaved: vi.fn(),
 }));
+const pc = vi.hoisted(() => ({
+  state: vi.fn(async () => ({ ok: true, state: null }) as unknown),
+  quote: vi.fn(),
+  upgrade: vi.fn(),
+  check: vi.fn(),
+  down: vi.fn(),
+  keepPro: vi.fn(),
+}));
+vi.mock("@/lib/portal/plan-change-actions", () => ({
+  actionChangeState: pc.state,
+  actionUpgradeQuote: pc.quote,
+  actionUpgrade: pc.upgrade,
+  actionUpgradeCheck: pc.check,
+  actionSwitchDown: pc.down,
+  actionKeepPro: pc.keepPro,
+}));
 vi.mock("./SettingsTester", () => ({ TesterSwitch: () => null }));
 vi.mock("./SettingsTestAccounts", () => ({ TestAccounts: () => null }));
 vi.mock("@/lib/analytics/speed", () => ({ speedStart: vi.fn() }));

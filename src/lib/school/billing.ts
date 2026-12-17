@@ -94,5 +94,5 @@ export async function recordRenewal(
 }
 
 export async function schoolPortalUrl(ctx: SchoolContext): Promise<string> {
-  return customerPortalUrl(await schoolCustomer(ctx), "/school/billing");
+  return customerPortalUrl(await schoolCustomer(ctx), "/school/billing", { cancel: true });
 }

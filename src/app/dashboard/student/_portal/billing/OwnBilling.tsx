@@ -25,6 +25,7 @@ import { Group, Row, Say } from "../settingsControls";
 import styles from "../settings.module.css";
 import type { CardSaved } from "@/lib/portal/billing-actions";
 import { CardForm } from "./CardForm";
+import { PlanChange } from "./PlanChange";
 import { Note, Reasons } from "./CancelBits";
 import own from "./billing.module.css";
 import { WORDS, dayOf } from "./words";
@@ -52,11 +53,17 @@ export function OwnBilling({
   real,
   dark,
   fallback,
+  want,
+  onChanged,
 }: {
   real: boolean;
   dark: boolean;
   /** The plain Plan card: shown while the billing loads, and when there is none to show. */
   fallback: ReactNode;
+  /** A plan picked on the pricing page, offered as a change of this one. */
+  want?: "practice" | "pro" | null;
+  /** Called once the plan changed (Practice to Pro), so the rest of Settings reads it again. */
+  onChanged?: () => void;
 }) {
   const still = useStill();
   const [view, setView] = useState<BillingView | null>(real ? null : STAND_IN);
@@ -69,6 +76,8 @@ export function OwnBilling({
   const inFlight = useRef(false);
   // the page shows still on arrival; only a change of step slides
   const moved = useRef(false);
+  // read again once the plan changes
+  const [reads, setReads] = useState(0);
 
   useEffect(() => {
     if (!real) return;
@@ -83,7 +92,7 @@ export function OwnBilling({
     return () => {
       live = false;
     };
-  }, [real]);
+  }, [real, reads]);
 
   if (!view)
     return (
@@ -266,6 +275,20 @@ export function OwnBilling({
               <Row name={WORDS.next} value={view.renewsOn ? dayOf(view.renewsOn) : undefined} />
             )}
           </Group>
+          {live && !view.trouble && (
+            <PlanChange
+              real={real}
+              planId={view.planId}
+              term={view.term}
+              renewsOn={view.renewsOn}
+              want={want}
+              onChanged={() => {
+                if (!real) setView({ ...view, planId: "pro", price: planPrice("pro", view.term) });
+                setReads((n) => n + 1);
+                onChanged?.();
+              }}
+            />
+          )}
           {view.status === "past_due" && <Say tone="problem">{WORDS.pastDue}</Say>}
           {view.trouble && <Say tone="problem">{WORDS.trouble}</Say>}
           {said && <Say tone={said.tone}>{said.text}</Say>}

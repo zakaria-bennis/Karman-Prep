@@ -21,7 +21,7 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
   },
 }));
 vi.mock("@/lib/billing-portal/stripe", () => ({
-  portalConfiguration: async () => "bpc_fixture",
+  noCancelConfiguration: async () => "bpc_fixture",
 }));
 // A small `subscriptions` table: eq() filters, order() sorts and limit() cuts, so the tests prove
 // the query the route sends as well as the row it picks.

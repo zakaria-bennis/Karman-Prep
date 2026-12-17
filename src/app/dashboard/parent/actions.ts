@@ -52,8 +52,8 @@ function ownChild(ctx: ParentContext, id: unknown) {
 const NOT_PAYER =
   "Billing opens only for the person who paid. Ask them, or write to us in Messages.";
 
-/** Opens Stripe's customer portal (card, invoices, cancelling) for the parent who paid, and for no
- *  other linked parent. */
+/** Opens Stripe's customer portal (card and invoices, never its own "Cancel plan") for the parent
+ *  who paid, and for no other linked parent. */
 export async function openBillingAction(id: string): Promise<Result> {
   const ctx = await requireParentContext();
   const refused = viewingAs(ctx);
@@ -84,9 +84,11 @@ export async function openBillingAction(id: string): Promise<Result> {
       if (error) throw error;
       if (!(await isPayer(customerId, ctx.viewer))) return { ok: false, text: NOT_PAYER };
     } else if (!source.payer) return { ok: false, text: NOT_PAYER };
+    // card and invoices only: the plan is ended on the student's own billing page
     const url = await customerPortalUrl(
       customerId,
-      `/dashboard/parent?child=${child.id}&page=account`
+      `/dashboard/parent?child=${child.id}&page=account`,
+      { cancel: false }
     );
     return { ok: true, text: "Opening Stripe", url };
   } catch (error) {
@@ -111,7 +113,9 @@ export async function openSeatBillingAction(id: string): Promise<Result> {
     .maybeSingle();
   if (!data || !paidBy(data, ctx.viewer.clerkId)) return { ok: false, text: NOT_PAYER };
   try {
-    const url = await customerPortalUrl(data.stripe_customer_id as string, "/dashboard/parent");
+    const url = await customerPortalUrl(data.stripe_customer_id as string, "/dashboard/parent", {
+      cancel: false,
+    });
     return { ok: true, text: "Opening Stripe", url };
   } catch (error) {
     console.error("[parent] seat billing portal failed", error);

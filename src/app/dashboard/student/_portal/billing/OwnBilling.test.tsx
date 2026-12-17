@@ -19,6 +19,22 @@ vi.mock("@/lib/portal/billing-actions", () => ({
   actionCardSetup: vi.fn(async () => ({ ok: false, error: "The card form didn't open." })),
   actionCardSaved: vi.fn(),
 }));
+const pc = vi.hoisted(() => ({
+  state: vi.fn(async () => ({ ok: true, state: null }) as unknown),
+  quote: vi.fn(),
+  upgrade: vi.fn(),
+  check: vi.fn(),
+  down: vi.fn(),
+  keepPro: vi.fn(),
+}));
+vi.mock("@/lib/portal/plan-change-actions", () => ({
+  actionChangeState: pc.state,
+  actionUpgradeQuote: pc.quote,
+  actionUpgrade: pc.upgrade,
+  actionUpgradeCheck: pc.check,
+  actionSwitchDown: pc.down,
+  actionKeepPro: pc.keepPro,
+}));
 // The worst case for a slide: it never runs. Each view is drawn exactly as its first frame
 // (`initial`), so anything that starts hidden stays hidden. The page must still show.
 const motionState = vi.hoisted(() => ({ still: false }));

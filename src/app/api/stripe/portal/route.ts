@@ -1,14 +1,14 @@
 // ============================================================
 // POST /api/stripe/portal
-// Opens the Stripe Customer Portal. Ending a plan happens on Karman's own billing page
-// (actionCancelPlan in src/lib/portal/billing-actions.ts), which keeps the reason; this
-// route no longer cancels anything.
+// Opens the Stripe Customer Portal for card and invoices only (the /billing page's button). Ending
+// or changing a plan happens on Karman's own billing page (billing-actions.ts,
+// plan-change-actions.ts), so this portal offers no "Cancel plan" and no plan switch.
 // ============================================================
 
 import { NextResponse } from "next/server";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { stripe } from "@/lib/integrations/stripe/client";
-import { portalConfiguration } from "@/lib/billing-portal/stripe";
+import { noCancelConfiguration } from "@/lib/billing-portal/stripe";
 import { createAdminClient } from "@/lib/supabase/server";
 import { pickSubscription } from "@/lib/billing/subscription-pick";
 
@@ -41,7 +41,7 @@ export async function POST() {
       const session = await stripe.billingPortal.sessions.create({
         customer: sub.stripe_customer_id,
         return_url: `${appUrl}/billing`,
-        configuration: await portalConfiguration(),
+        configuration: await noCancelConfiguration(),
       });
       return NextResponse.json({ url: session.url });
     } catch (stripeErr) {

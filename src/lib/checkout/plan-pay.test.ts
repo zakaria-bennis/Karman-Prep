@@ -16,6 +16,8 @@ const grants = vi.hoisted(() => ({ recordPurchaseGrant: vi.fn(async () => ({})) 
 const rules = vi.hoisted(() => ({
   cohort: new Set<string>(),
   ended: [] as string[],
+  /** what the page says before paying about a plan the package ends */
+  ends: null as string | null,
   order: [] as string[],
   endReplacedPlans: vi.fn(),
   alert: vi.fn(async () => {}),
@@ -39,6 +41,7 @@ vi.mock("@/lib/checkout/package-rules", () => ({
       ? `${student ? `${student}'s` : "Your"} ${names.join(" and ")} plan has ended.`
       : null,
   endReplacedPlans: rules.endReplacedPlans,
+  endsOnPaymentLine: async () => rules.ends,
 }));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
@@ -120,6 +123,18 @@ describe("the plan payment page", () => {
       tap: true,
       returnUrl: `${APP}/checkout/pay?s={CHECKOUT_SESSION_ID}`,
     });
+  });
+
+  // billing test, 2026-12-17: as on the Cohort's checkout, a package says before paying that it
+  // ends the student's running Practice or Pro plan
+  it("says before paying that a running plan ends once this is paid", async () => {
+    rules.ends = "Your Pro plan ends once this is paid.";
+    expect(await planPayment("user_1", ID, APP)).toMatchObject({
+      state: "open",
+      ends: "Your Pro plan ends once this is paid.",
+    });
+    rules.ends = null;
+    expect(await planPayment("user_1", ID, APP)).toMatchObject({ state: "open", ends: null });
   });
 
   it("the one-tap checkout sends the buyer's Stripe receipt, as the card checkout does", async () => {

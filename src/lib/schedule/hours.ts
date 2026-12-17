@@ -8,7 +8,8 @@ import "server-only";
 //   A paid purchase is kept once in private_hour_purchases, whether the page or Stripe's webhook
 //   reports it first.
 import { holdsCohort } from "@/lib/checkout/package-rules";
-import { alertUntilSent, emailBuyerUntilSent } from "@/lib/billing/alerts";
+import { alertOnce, alertUntilSent, buyerOf, emailBuyerUntilSent } from "@/lib/billing/alerts";
+import { money, saleText } from "@/lib/billing/alert-text";
 import { CHECKOUT_NOTICES } from "@/lib/checkout/notices";
 import type Stripe from "stripe";
 import { getOrCreateCustomer, stripe } from "@/lib/integrations/stripe/client";
@@ -160,6 +161,19 @@ export async function recordHoursPayment(intent: Stripe.PaymentIntent): Promise<
     { onConflict: "stripe_payment_intent_id", ignoreDuplicates: true }
   );
   if (error) throw error;
+  // the founder hears of hours sold as of a package sold (billing test, 2026-12-17): once per
+  // payment, whether the page or the webhook keeps it first (alertOnce logs a failed send)
+  await alertOnce(
+    `sale:${intent.id}`,
+    "sale",
+    saleText({
+      what: `Private hours, ${paid.hours} ${paid.hours === 1 ? "hour" : "hours"}`,
+      amount: money(paid.amountCents),
+      buyer: await buyerOf(clerkId),
+      bank: false,
+      call: false,
+    })
+  );
   return `${paid.hours} hours`;
 }
 

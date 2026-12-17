@@ -645,7 +645,10 @@
   animation: say 0.28s var(--out) both;
 }
 
+/* inside a card, as much room below as the card has at its sides (14 px with the card's own 2 px);
+   two classes, so a page's own "p { margin: 0 }" (the library's) cannot pull it onto the edge */
 .rows .say {
+  margin: 2px 0 12px;
   padding: 10px 12px;
   border-radius: 12px;
   background: var(--tray);

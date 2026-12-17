@@ -3,11 +3,12 @@
 // Settings: Plan and billing. A signed-in student sees their exact plan (Free, Practice, Pro, the
 // Cohort...) and how it is held (paid through a date, from a school or a tutor, ending after the
 // SAT), and the plans above it. A renewing plan (Practice or Pro) shows Karman's own billing page
-// in place of the Plan card (billing/OwnBilling.tsx): next payment, card, receipts, cancel and keep.
-// Stripe's hosted page is left only for switching a renewing plan to another (Upgrade while one
-// renews). Last, the support rows and "Delete my account" (Help in SettingsAccount.tsx).
+// in place of the Plan card (billing/OwnBilling.tsx): next payment, card, receipts, change plan,
+// cancel and keep. No link leads to Stripe's own billing page. Last, the support rows and "Delete
+// my account" (Help in SettingsAccount.tsx).
 // /billing sends a student here, carrying a plan picked on the pricing page (?plan=&term=), which
-// is then offered with one "Continue to payment". Checkout is /checkout/start. The design page
+// is then offered with one "Continue to payment", or, on a renewing plan, opens its change step.
+// Checkout is /checkout/start. The design page
 // shows made-up ones.
 // While the site password is on, the testing switch (SettingsTester.tsx) comes first and the
 // Upgrade offers step aside.
@@ -90,6 +91,8 @@ export function PlanPane({ plan, onGo, dark }: PaneProps) {
   const [problem, setProblem] = useState<string | null>(null);
   const [term, setTerm] = useState<BillingTerm>(choice?.term ?? "month");
   const [busy, setBusy] = useState(false);
+  // read again once the plan changes on its billing page
+  const [reads, setReads] = useState(0);
   // a refused purchase lands here saying why (?said=, src/lib/checkout/notices.ts)
   const [said, setSaid] = useState<string | null>(() => noticeOf(q.get("said")));
   // once said, the notice leaves the address, so a reload or a shared link does not say it again
@@ -113,28 +116,14 @@ export function PlanPane({ plan, onGo, dark }: PaneProps) {
     return () => {
       live = false;
     };
-  }, [real]);
+  }, [real, reads]);
 
-  /* Stripe's own billing page, now only for switching a renewing plan to another one */
-  const openBilling = async () => {
-    setSaid(null);
-    if (!real) return setSaid("On a real account this opens Stripe's billing page.");
-    setBusy(true);
-    try {
-      const res = await fetch("/api/stripe/portal", { method: "POST" });
-      const json = (await res.json().catch(() => ({}))) as { url?: string };
-      if (json.url) return void (window.location.href = json.url);
-    } catch {
-      // said below
-    }
-    setBusy(false);
-    setSaid(CHECKOUT_NOTICES["checkout-failed"]);
-  };
-  /* a new plan is bought at Stripe Checkout; a live renewing plan is changed on the billing page */
+  /* a new plan is bought on our payment page; a renewing plan changes on its own billing page
+     (billing/PlanChange.tsx), never on Stripe's, which has its own "Cancel plan" */
   const upgrade = (planId: "practice" | "pro", t: BillingTerm) => {
     setSaid(null);
     if (!real) return setSaid("On a real account this opens checkout.");
-    if (state?.renewing) return void openBilling();
+    setBusy(true);
     speedStart("checkout");
     window.location.href = checkoutHref(planId, t);
   };
@@ -147,7 +136,8 @@ export function PlanPane({ plan, onGo, dark }: PaneProps) {
     : plan === "private"
       ? 12
       : null;
-  const upgrades = state ? upgradesFor(planId) : [];
+  // a renewing plan's change is on its own billing page (PlanChange), not offered again here
+  const upgrades = state && !state.renewing ? upgradesFor(planId) : [];
   const offer =
     choice && choice.planId !== planId && upgrades.includes(choice.planId) ? choice : null;
   const line = state ? planStateLine(state) : null;
@@ -186,7 +176,13 @@ export function PlanPane({ plan, onGo, dark }: PaneProps) {
       {state?.renewing ? (
         // Karman's own billing page holds the plan, its next payment, card, receipts and cancel;
         // the Plan card stands in while it loads, or if Stripe's side cannot be read
-        <OwnBilling real={!!real} dark={dark} fallback={planCard} />
+        <OwnBilling
+          real={!!real}
+          dark={dark}
+          fallback={planCard}
+          want={choice?.planId ?? null}
+          onChanged={() => setReads((n) => n + 1)}
+        />
       ) : (
         planCard
       )}
@@ -204,7 +200,7 @@ export function PlanPane({ plan, onGo, dark }: PaneProps) {
               disabled={busy}
               onClick={() => upgrade(offer.planId, offer.term)}
             >
-              {state?.renewing ? "Change in billing" : "Continue to payment"}
+              Continue to payment
             </button>
           </div>
         </Group>

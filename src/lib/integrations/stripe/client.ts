@@ -98,6 +98,9 @@ async function fetchCheckoutPrice(spec: StripePriceSpec): Promise<Stripe.Price> 
 /** The expiry every dated payment page gets (Unix seconds, from sale-window.ts pageExpiry): a seat
  *  or package page stops taking payment at its cutoff. None means Stripe's own 24 hours. */
 const expiry = (expiresAt?: number) => (expiresAt ? { expires_at: expiresAt } : {});
+/** A line above Stripe's Pay button (Stripe allows 1,200 characters). */
+const said = (notice?: string | null) =>
+  notice ? { custom_text: { submit: { message: notice.slice(0, 1200) } } } : {};
 
 export async function createCheckoutSession({
   customerId,
@@ -108,10 +111,13 @@ export async function createCheckoutSession({
   successUrl,
   cancelUrl,
   expiresAt,
+  notice,
 }: {
   customerId: string;
   spec: StripePriceSpec;
   userId: string;
+  /** Said above Stripe's Pay button: a Practice or Pro plan this payment ends (endsOnPaymentLine). */
+  notice?: string | null;
   /** The cohort a Cohort seat is for, when the family picked one. */
   cohortId?: string;
   /** Cohort only: "installments" for the $95 deposit and three payments two weeks apart. */
@@ -143,6 +149,7 @@ export async function createCheckoutSession({
       cancel_url: cancelUrl,
       metadata,
       ...expiry(expiresAt),
+      ...said(notice),
     });
   }
 
@@ -157,6 +164,7 @@ export async function createCheckoutSession({
     metadata,
     allow_promotion_codes: true,
     ...expiry(expiresAt),
+    ...said(notice),
   };
 
   if (spec.intervalMonths) {

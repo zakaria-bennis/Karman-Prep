@@ -21,6 +21,7 @@ vi.mock("@/lib/plans/resolve", () => ({ recordPurchaseGrant: m.grant }));
 vi.mock("@/lib/checkout/package-rules", () => ({
   alertCohortOverPrivate: vi.fn(async () => {}),
   endKeptPlans: vi.fn(async () => []),
+  endPlansForSeat: vi.fn(async () => {}),
 }));
 vi.mock("@/lib/onboarding/sat-date-check", () => ({ savedTestDateProblem: async () => null }));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => m.db }));

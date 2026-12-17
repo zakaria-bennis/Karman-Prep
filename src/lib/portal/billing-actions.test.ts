@@ -109,7 +109,7 @@ vi.mock("./own-student", () => ({
   portalDb: () => ({ from }),
 }));
 
-const { actionBillingDetails, actionCancelPlan, actionKeepPlan, actionCardSaved } =
+const { actionBillingDetails, actionCancelPlan, actionKeepPlan, actionCardSaved, actionCardSetup } =
   await import("./billing-actions");
 
 beforeEach(() => {
@@ -543,5 +543,18 @@ describe("a new card", () => {
   it("refuses an id that is not a card set-up", async () => {
     expect((await actionCardSaved({ setupIntentId: "pi_123" })).ok).toBe(false);
     expect(stripe.setupIntents.retrieve).not.toHaveBeenCalled();
+  });
+});
+
+describe("opening the card form", () => {
+  // billing test, 2026-12-17: Stripe's settings offered BLIK and Pix for a new card
+  it("asks Stripe for cards only (wallets that pay by card included), never its other ways", async () => {
+    vi.stubEnv("NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY", "pk_test_x");
+    stripe.setupIntents.create.mockResolvedValue({ client_secret: "seti_1_secret" });
+    expect(await actionCardSetup({})).toMatchObject({ ok: true });
+    const asked = stripe.setupIntents.create.mock.calls[0][0];
+    expect(asked.payment_method_types).toEqual(["card"]);
+    expect(asked).not.toHaveProperty("automatic_payment_methods");
+    vi.unstubAllEnvs();
   });
 });

@@ -27,7 +27,7 @@ import { trackServer } from "@/lib/analytics/server";
 import { settingsHref } from "@/lib/portal/settings-rules";
 import { TUTOR_PLAN_REFUSED, tutorPlanRefused } from "@/lib/tutor-affiliate/buyer";
 import { connectedStudents, pickStudent } from "@/lib/checkout/for-student";
-import { holdsCohort, packageSaleEndsFor } from "@/lib/checkout/package-rules";
+import { endsOnPaymentLine, holdsCohort, packageSaleEndsFor } from "@/lib/checkout/package-rules";
 import { packageSaleEnds, pageExpiry, saleDatePassed } from "@/lib/checkout/sale-window";
 import { cohortEnded } from "@/lib/checkout/cohort-ended";
 import { centralDay, testDateOpen } from "@/lib/dates/test-day";
@@ -286,10 +286,14 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
     after(() => trackServer("checkout_started", userId, { plan, term }));
     return { ok: true, url: planPayPath(own.id) };
   }
+  // a Cohort seat ends a Practice or Pro plan the student pays for: said before they pay. A failed
+  // read says nothing rather than stop the payment (the plan still ends once it is paid)
+  const notice = await endsOnPaymentLine(student, plan).catch(() => null);
   const session = await createCheckoutSession({
     customerId,
     spec,
     userId,
+    notice,
     cohortId: parsed.data.cohortId,
     payment: parsed.data.payment,
     ...(seatExpiresAt ? { expiresAt: seatExpiresAt } : {}),

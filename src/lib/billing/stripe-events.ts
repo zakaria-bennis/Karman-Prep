@@ -9,13 +9,7 @@
 
 import type Stripe from "stripe";
 import { stripe } from "@/lib/integrations/stripe/client";
-import {
-  MARCH_PROGRAM,
-  PRACTICE_PLAN,
-  PRIVATE_PACKAGES,
-  PRO_PLAN,
-  formatPrice,
-} from "@/lib/marketing/offer";
+import { MARCH_PROGRAM, PRACTICE_PLAN, PRIVATE_PACKAGES, PRO_PLAN } from "@/lib/marketing/offer";
 import { createAdminClient } from "@/lib/supabase/server";
 import { HOURS_KIND } from "@/lib/schedule/hours-shared";
 import { hoursStillPaid } from "@/lib/bookings/rules";
@@ -24,6 +18,7 @@ import {
   bankFailedText,
   installmentFailedText,
   installmentPaidText,
+  money,
   refundText,
   saleText,
   type Buyer,
@@ -40,12 +35,6 @@ import {
 
 const idOf = (x: string | { id: string } | null | undefined) =>
   typeof x === "string" ? x : (x?.id ?? null);
-
-/** "$69", or "$34.50" when there are cents. */
-export function money(cents: number): string {
-  const n = cents / 100;
-  return Number.isInteger(n) ? formatPrice(n) : `$${n.toFixed(2)}`;
-}
 
 /** What a plan id and term are called in an alert. */
 export function planLabel(planId: string, term?: string | null): string {

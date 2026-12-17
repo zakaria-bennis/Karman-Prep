@@ -13,6 +13,9 @@ export function look(dark: boolean): Appearance {
       colorPrimary: dark ? "#8fe6c3" : "#0a5a43",
       colorText: ink,
       colorTextSecondary: ink,
+      // the examples in empty fields (1234 1234..., MM / YY) in the portal's hint ink, the --soft of
+      // settings.module.css (ink 84% on the field): 9.8:1 at night, Stripe's own olive read poorly
+      colorTextPlaceholder: dark ? "#d4d0cc" : "#413e44",
       colorBackground: dark ? "#23263d" : "#fffdf8",
       colorDanger: dark ? "#ffb4a6" : "#b23a26",
       borderRadius: "16px",

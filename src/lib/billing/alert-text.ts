@@ -4,6 +4,14 @@
 // text, one email per event. Pure: alerts.ts sends them, once each.
 // ============================================================
 
+import { formatPrice } from "@/lib/marketing/offer";
+
+/** "$69", or "$34.50" when there are cents. */
+export function money(cents: number): string {
+  const n = cents / 100;
+  return Number.isInteger(n) ? formatPrice(n) : `$${n.toFixed(2)}`;
+}
+
 /** Who paid, as the alert shows them. */
 export interface Buyer {
   name: string | null;
