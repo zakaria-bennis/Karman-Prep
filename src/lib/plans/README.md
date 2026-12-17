@@ -130,6 +130,8 @@ The quiz flows read this through `src/lib/assembler/plan-gate.ts`.
     newer seat, and a move to a later class extends it. The date the student
     saves neither extends it nor cuts it short. Only when none is known does the
     saved date rule, as before.
-  - Private 10 and Private 20 end with the student's SAT date, the one given at
-    onboarding or saved later. With no date, access stays open until the
-    student sets one.
+  - Private 10 and Private 20 never end with an SAT while any of their hours
+    are not yet held (founder, 2026-12-17: "they're going to get what they paid
+    for"): unbooked, or booked for a session still to come. Once every hour is
+    held, they end with the student's saved SAT date, as before. With no date,
+    access stays open. A revoked package still ends.

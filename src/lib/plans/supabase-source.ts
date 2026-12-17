@@ -317,6 +317,25 @@ export function supabasePlanDataSource(
         ],
       });
     },
+    async privateHoursLeft(userId) {
+      // the same count the Schedule and the booking endpoints use (bookings/state.ts); a failed read
+      // throws, and getPlan then keeps the package open
+      const me = await readAccount(() =>
+        db.from("users").select("id").eq("clerk_id", userId).maybeSingle()
+      );
+      if (!me) return false;
+      const [{ loadStudentBookings }, { hoursNotHeld }] = await Promise.all([
+        import("@/lib/bookings/state"),
+        import("@/lib/bookings/rules"),
+      ]);
+      const { hours } = await loadStudentBookings(
+        db,
+        { studentUuid: idRow.parse(me).id, clerkId: userId, pack: "private-10" },
+        Date.now(),
+        { strict: true }
+      );
+      return hoursNotHeld(hours);
+    },
     async testerPlan(userId) {
       const [{ data, error }, who] = await Promise.all([
         db.from("tester_plans").select("plan_id").eq("user_id", userId).maybeSingle(),

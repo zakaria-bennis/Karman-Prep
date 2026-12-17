@@ -33,7 +33,7 @@ const state = (over: Record<string, unknown>) => ({
 });
 const pane = () => render(<PlanPane plan="practice" dark onDark={() => {}} onGo={() => {}} />);
 const PASSED =
-  "Private hours count until the SAT, and the SAT date on the profile has passed. Set the next SAT date in My SAT first.";
+  "Packages are sold for an SAT that's still ahead, and the SAT date on the profile has passed. Set the next SAT date in My SAT first.";
 
 describe("Private hours on the Plan screen", () => {
   it("offers the packages while the SAT date is ahead", async () => {
