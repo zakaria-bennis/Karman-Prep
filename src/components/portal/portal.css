@@ -391,11 +391,7 @@
   scroll-behavior: auto !important;
 }
 
-/* The Karman wordmark, as in the site header. */
-.kp-wordmark {
-  font: 800 17px/1 var(--font-sans);
-  letter-spacing: -0.035em;
-}
+/* The Karman logo (KarmanLogo): the fox icon on the rail, the whole logo in the phone's top corner. */
 .kp-brand-m {
   display: none;
 }
@@ -414,8 +410,8 @@
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
   }
-  .kp-brand-m .kp-wordmark {
-    font-size: 21px;
+  .kp-brand-m .k-logo {
+    height: 32px;
   }
 }
 

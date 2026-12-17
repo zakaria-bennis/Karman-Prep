@@ -9,7 +9,7 @@
  *   - one main action per screen: a cobalt pill by day (#2449b8), soft gold at night (#e7cf9a);
  *   - rounded shapes, never hard-edged, blurred or ragged boxes: a soft band of mist behind the
  *     content and cream cards on it, lifted by a soft shadow;
- *   - Young Serif for the wordmark and headings, Hanken Grotesk for everything else;
+ *   - Young Serif for headings, Hanken Grotesk for everything else (the logo is KarmanLogo);
  *   - springy movement that settles when pressed.
  * The painted landscape stays behind the portals (PRODUCT.md); the founder decides whether the
  * home page's flown landscape should replace it.
@@ -192,13 +192,6 @@
 :root:not([data-kp-look="painted"]) .kp-shell .kp-nav a:active {
   transform: scale(0.94);
   transition-duration: 0.08s;
-}
-:root:not([data-kp-look="painted"]) .kp-shell .kp-wordmark {
-  font: 400 21px/1 var(--font-serif);
-  letter-spacing: -0.01em;
-}
-:root:not([data-kp-look="painted"]) .kp-shell .kp-brand-m .kp-wordmark {
-  font-size: 26px;
 }
 :root:not([data-kp-look="painted"]) .kp-shell .kp-avatar {
   background: color-mix(in srgb, var(--ink) 8%, transparent);

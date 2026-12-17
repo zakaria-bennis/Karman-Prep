@@ -5,6 +5,7 @@ import type { CSSProperties, ReactNode } from "react";
 import localFont from "next/font/local";
 import { SOCIALS } from "@/lib/marketing/offer";
 import { SITE } from "@/lib/marketing/site-copy";
+import { KarmanLogo } from "@/components/shared/KarmanLogo";
 import { TEXT_SIZE_BOOT } from "./text-size";
 import AccountSpot from "./AccountSpot";
 import { hanken } from "./hanken-font";
@@ -222,8 +223,8 @@ export default function SitePage({
         Skip to content
       </a>
       <header className="hd">
-        <a className="mark" href={ROUTES.home}>
-          {SITE.logo}
+        <a className="mark" href={ROUTES.home} aria-label={SITE.logo}>
+          <KarmanLogo tone="site" />
         </a>
         {bare ? null : (
           <nav aria-label="Main">

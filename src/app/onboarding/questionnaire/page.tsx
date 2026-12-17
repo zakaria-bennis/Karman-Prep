@@ -58,7 +58,7 @@ export default async function OnboardingQuestionnairePage() {
     <div className="relative flex min-h-screen flex-col items-center overflow-hidden px-4 py-10">
       <AuthBackdrop />
       <Link href="/" className="relative z-10 mb-8" aria-label="Karman home">
-        <KarmanLogo size={56} variant="stacked" />
+        <KarmanLogo tone="app" className="h-16" />
       </Link>
 
       <QuestionnaireClient

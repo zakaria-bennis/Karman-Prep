@@ -38,7 +38,7 @@ describe("the film's cache rule", () => {
 
 // The other folders of named pictures and files (launch checklist, 2026-12-10): the same day-long rule.
 describe("the other public folders' cache rules", () => {
-  for (const folder of ["scenes", "figures", "question-figures", "vocabulary", "images"]) {
+  for (const folder of ["scenes", "figures", "question-figures", "vocabulary", "images", "brand"]) {
     it(`caches /${folder}/* the way /site/* is cached`, () => {
       expect(rule(`/${folder}/*`)).toEqual(rule("/site/*"));
     });

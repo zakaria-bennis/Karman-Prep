@@ -11,7 +11,7 @@ import { ThemeSelector } from "@/components/shared/ThemeSelector";
 import { ThemedUserButton as UserButton } from "@/components/shared/ThemedClerkWidgets";
 import { ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { KarmanLogoMark } from "@/components/shared/KarmanLogo";
+import { KarmanIcon } from "@/components/shared/KarmanLogo";
 
 export { LEARN_HEADER_CLEARANCE } from "./learn-header";
 
@@ -35,16 +35,12 @@ export default function LearnLayout({ children }: { children: React.ReactNode })
       >
         <div
           className={cn(
-            "pointer-events-auto inline-flex items-center gap-3 rounded-full px-3 py-1.5",
+            "pointer-events-auto inline-flex items-center gap-3 rounded-full px-3 py-1",
             "border border-ivory/10 bg-night/35 shadow-lg backdrop-blur-md"
           )}
         >
-          <Link
-            href="/"
-            aria-label="Karman home"
-            className="opacity-80 transition-opacity hover:opacity-100 active:opacity-100"
-          >
-            <KarmanLogoMark size={20} />
+          <Link href="/" aria-label="Karman home" className="transition-transform active:scale-95">
+            <KarmanIcon size={24} />
           </Link>
           <span className="h-4 w-px bg-surface/10" />
           <Link

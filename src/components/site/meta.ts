@@ -1,5 +1,6 @@
 // Search and share details for each marketing page: a unique title, description and canonical address,
-// and the share picture: the site's own landscape with the Karman name on it (public/site/share.jpg).
+// and the share picture: the site's own landscape with Karman's logo on it (public/site/share-logo.jpg; a new
+// name, so the sites that keep a copy of a link's picture fetch the new one).
 import type { Metadata } from "next";
 
 export function pageMeta(path: string, title: string, description: string): Metadata {
@@ -13,9 +14,9 @@ export function pageMeta(path: string, title: string, description: string): Meta
       url: path,
       title,
       description,
-      images: [{ url: "/site/share.jpg", width: 1200, height: 630, alt: "Karman Prep" }],
+      images: [{ url: "/site/share-logo.jpg", width: 1200, height: 630, alt: "Karman Prep" }],
     },
-    twitter: { card: "summary_large_image", title, description, images: ["/site/share.jpg"] },
+    twitter: { card: "summary_large_image", title, description, images: ["/site/share-logo.jpg"] },
     /* The site draws its own light and dark. "darkreader-lock" tells the Dark Reader extension to leave
        the page alone, and declaring both colour schemes stops a browser's forced dark mode from
        inverting the painting (founder, 2026-11-11). */

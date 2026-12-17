@@ -22,7 +22,8 @@ import AccountMenu, { type AccountMenuItem } from "./AccountMenu";
 import { portalFontVars } from "./fonts";
 import Greeting from "./Greeting";
 import { pickGreeting } from "./greetings";
-import { Flame, KarmanWordmark, PortalIcon, type PortalIconName } from "./icons";
+import { KarmanIcon, KarmanLogo } from "@/components/shared/KarmanLogo";
+import { Flame, PortalIcon, type PortalIconName } from "./icons";
 import PaintedBackdrop, { COLORS_KEY, PAINTED_IN_KEY } from "./PaintedBackdrop";
 import PortalFlight from "./PortalFlight";
 import { daysUntil } from "@/lib/dates/test-day";
@@ -251,7 +252,7 @@ export default function PortalShell({
       )}
       <nav className="kp-nav" aria-label={`${portal} portal`} data-paint-keepout="">
         <Link className="kp-brand" href={homeHref} aria-label={`${portal} home`}>
-          <KarmanWordmark />
+          <KarmanIcon size={40} />
         </Link>
         {nav.map((n) => (
           <Link key={n.href} href={n.href} aria-current={active === n.href ? "page" : undefined}>
@@ -271,7 +272,7 @@ export default function PortalShell({
         aria-label={`${portal} home`}
         data-paint-keepout=""
       >
-        <KarmanWordmark />
+        <KarmanLogo tone="portal" />
       </Link>
       <div className="kp-appbar" data-paint-keepout="">
         {streak && (

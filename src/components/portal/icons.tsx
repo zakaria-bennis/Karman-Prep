@@ -137,8 +137,3 @@ export function Flame() {
     </svg>
   );
 }
-
-/** Karman's wordmark, as in the site header (src/components/site/SitePage.tsx: SITE.logo). */
-export function KarmanWordmark() {
-  return <span className="kp-wordmark">Karman</span>;
-}
