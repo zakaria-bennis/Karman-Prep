@@ -109,6 +109,16 @@ describe("the student's light or dark, ahead of the loading frame", () => {
     mock.settings.mockRejectedValue(new Error("down"));
     expect(await modeOf()).toBe(true);
   });
+  it("starts the settings read beside the account read, not after it", async () => {
+    let answer: (v: unknown) => void = () => {};
+    mock.settings.mockClear();
+    mock.user.mockReturnValue(new Promise((r) => (answer = r)));
+    const out = StudentDashboardLayout({ children: "student" });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(mock.settings).toHaveBeenCalled();
+    answer({ data: { id: "u1", role: "student", onboarding_completed_at: "2026-10-06" } });
+    await expect(out).resolves.toMatchObject(LETS_IN);
+  });
   it("follows the student's account while an admin views as them", async () => {
     mock.effective.mockResolvedValue({ clerkId: "synthetic", isImpersonating: true });
     mock.settings.mockResolvedValue({ data: { prefs: { theme: "light" }, welcomed_at: null } });

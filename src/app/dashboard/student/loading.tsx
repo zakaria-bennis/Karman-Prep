@@ -17,7 +17,7 @@ export default function Loading() {
         <div className={shell.crumbs}>
           <span className={`${shell.title} ${l.title}`} aria-hidden="true" data-wait-fade />
         </div>
-        <TabSkeleton tab="page" />
+        <TabSkeleton tab="page" quiet />
       </main>
       <LoadingLogo />
     </div>

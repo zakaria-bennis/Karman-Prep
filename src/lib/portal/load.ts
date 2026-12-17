@@ -185,7 +185,7 @@ function startAccountReads(db: SupabaseClient, clerkId: string, account: Student
         .eq("user_id", account.userId)
         .limit(100)
     ),
-    settings: studentSettings(account.userId),
+    settings: studentSettings(clerkId),
     usage: limited ? getUsage(clerkId).catch(() => undefined) : undefined,
   };
 }

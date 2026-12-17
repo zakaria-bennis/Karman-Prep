@@ -36,12 +36,10 @@ export default async function StudentDashboardLayout({ children }: { children: R
   const who = await signedInStudent();
   if (!who) redirect("/auth/sign-in");
   const { clerkId: userId, isImpersonating } = who;
+  // the student's own light or dark, read beside the account and shared with the page: it goes on the
+  // page before the loading frame paints, so the frame and the portal agree (StudentModeScript)
+  const settings = studentSettings(userId);
   const row = await accountRow(userId);
-  // the student's own light or dark, read beside the checks below and shared with the page: it goes on
-  // the page before the loading frame paints, so the frame and the portal agree (StudentModeScript)
-  const settings = row?.id
-    ? studentSettings(row.id as string).catch(() => null)
-    : Promise.resolve(null);
   const mode = async () => <StudentModeScript dark={startsDark(null, (await settings)?.prefs)} />;
   const user = row
     ? {

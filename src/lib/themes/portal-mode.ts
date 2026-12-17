@@ -72,12 +72,15 @@ export function shellModeScript(look: "dark" | "light" | null = null): string {
  * student layout, StudentModeScript.tsx). The student portal takes its choice from the account
  * (startsDark, lib/portal/prefs.ts), but the head script below can only read this browser's copy, which a
  * new device, a cleared browser or a choice made on another device leaves missing or out of date. This
- * puts the account's choice on the page, and keeps it in this browser, before the loading frame
- * (dashboard/student/loading.tsx) or the portal paints, so the two never disagree.
+ * puts the account's choice on the page before the loading frame (dashboard/student/loading.tsx) or the
+ * portal paints, so the two never disagree. It writes nothing to this browser: the copy is the portal's
+ * to keep, when the student's own portal shows or switches (useMode), so an admin viewing as a student,
+ * or a parent on the same computer, keeps their own. ?night=0 (the design page's pictures) asks for
+ * light, as startsDark does.
  */
 export function savedModeScript(dark: boolean): string {
   const m = dark ? "dark" : "light";
-  return `(()=>{try{var r=document.documentElement,m=${JSON.stringify(m)},d=m==="dark";r.setAttribute("data-kp-mode",m);if(r.classList.contains("dark")!==d){r.dataset.theme=d?"observatory":"ivory";r.classList.toggle("dark",d)}try{localStorage.setItem(${JSON.stringify(MODE_KEY)},m);localStorage.setItem(${JSON.stringify(SITE_KEY)},m)}catch(e){}}catch(e){}})();`;
+  return `(()=>{try{var r=document.documentElement,m=${JSON.stringify(m)};if(new URLSearchParams(location.search).get("night")==="0")m="light";var d=m==="dark";r.setAttribute("data-kp-mode",m);if(r.classList.contains("dark")!==d){r.dataset.theme=d?"observatory":"ivory";r.classList.toggle("dark",d)}}catch(e){}})();`;
 }
 
 /**
