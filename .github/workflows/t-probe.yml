@@ -38,6 +38,10 @@ jobs:
           cp docs/calculator-bundle-baseline.json baseline-new.json
       - name: Keep the chunks and manifests
         run: |
+          mkdir -p keep/ssr
+          grep -rl "preloadTabs" .next/server | head -20 | while read f; do cp "$f" keep/ssr/; done
+          cp .next/server/app/dashboard/student/page/react-loadable-manifest.json keep/ssr/ || true
+          ls -la keep/ssr
           mkdir -p keep
           cp -r .open-next/assets/_next/static/chunks keep/chunks
           (cd .open-next/server-functions/default/.next/server/app && find . -name '*client-reference-manifest.js' | tar cf - -T -) | (mkdir -p keep/manifests && tar xf - -C keep/manifests)
@@ -47,7 +51,8 @@ jobs:
         with:
           name: t-probe
           path: |
-            keep/
+            keep/ssr/
+            keep/manifests/dashboard/
             audit-prod.txt
             audit-all.txt
             opennext-routecache.txt
@@ -55,4 +60,37 @@ jobs:
             lazy-css.txt
             baseline-update.txt
             baseline-new.json
+          retention-days: 7
+
+  main:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      NEXT_PUBLIC_APP_URL: https://karmanprep.com
+      NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder
+      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_cGxhY2Vob2xkZXIuY2xlcmsuYWNjb3VudHMuZGV2JA
+      CLERK_SECRET_KEY: sk_test_placeholder
+      STRIPE_SECRET_KEY: sk_test_placeholder
+      RESEND_API_KEY: re_placeholder
+      RESEND_FROM_EMAIL: hello@karmanprep.com
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: npm run cf:build
+      - name: main's calculator sizes today, Next 16.3.8
+        run: |
+          node scripts/build/check-calculator-bundle.mjs --update-baseline > main-bundle.txt 2>&1 || true
+          cp docs/calculator-bundle-baseline.json main-baseline.json
+          cat main-bundle.txt main-baseline.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: t-probe-main
+          path: |
+            main-bundle.txt
+            main-baseline.json
           retention-days: 7
