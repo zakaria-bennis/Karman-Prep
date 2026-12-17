@@ -17,7 +17,7 @@
 //
 //   node scripts/build/check-lazy-css.mjs
 //
-// It reads Turbopack's minified output (Next 16.3.8), so a Next or Turbopack upgrade can turn it red
+// It reads Turbopack's minified output (Next 16.5.1), so a Next or Turbopack upgrade can turn it red
 // with no fault in the portal. Then open the chunk it names, find how the new build writes a
 // dynamic() call's modules and its exports, and fix the two patterns below; keep the check.
 // It runs in CI only, never in the deploy build.
@@ -51,34 +51,95 @@ const next = JSON.parse(readFileSync("node_modules/next/package.json", "utf8")).
 const manifest = JSON.parse(readFileSync(MANIFEST, "utf8"));
 console.log(`check-lazy-css: Next ${next}; ${MANIFEST}: ${Object.keys(manifest).length} entries`);
 
-// the server's copy of lazyTabs.tsx: the module that exports preloadTabs
+// the server's copy of lazyTabs.tsx: the chunk whose source map lists it. Next 16.5.1 shortens the
+// names a server chunk exports ("Rewards" is written as a letter), so each dynamic() call is named
+// by its place in the source, read through the chunk's source map, never by its order in the chunk.
+const LAZY_TABS = "src/app/dashboard/student/_portal/lazyTabs.tsx";
+const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+/** Base64 VLQ, as source maps write each mapping segment. */
+function vlq(segment) {
+  const out = [];
+  let value = 0;
+  let shift = 0;
+  for (const ch of segment) {
+    const digit = B64.indexOf(ch);
+    value += (digit & 31) << shift;
+    if (digit & 32) shift += 5;
+    else {
+      out.push(value & 1 ? -(value >>> 1) : value >>> 1);
+      value = 0;
+      shift = 0;
+    }
+  }
+  return out;
+}
+
+/** Every mapped position of a source map (plain or in sections): generated line and column, source, original line. */
+function positions(map) {
+  const sections = map.sections ?? [{ offset: { line: 0, column: 0 }, map }];
+  const out = [];
+  for (const { offset, map: m } of sections) {
+    let source = 0;
+    let line = 0;
+    let column = 0;
+    m.mappings.split(";").forEach((row, i) => {
+      let genColumn = 0;
+      for (const segment of row.split(",")) {
+        if (!segment) continue;
+        const [g, s, l, c] = vlq(segment);
+        genColumn += g;
+        if (s === undefined) continue;
+        source += s;
+        line += l;
+        column += c;
+        out.push({
+          line: offset.line + i,
+          column: (i === 0 ? offset.column : 0) + genColumn,
+          source: m.sources[source],
+          sourceLine: line,
+        });
+      }
+    });
+  }
+  return out;
+}
+
 let body = null;
 for (const name of readdirSync(SSR)) {
-  if (!name.endsWith(".js")) continue;
-  const source = readFileSync(join(SSR, name), "utf8");
-  const at = source.indexOf('"preloadTabs",0,');
-  if (at < 0) continue;
-  const start = source.lastIndexOf('"use strict"', at);
-  body = { file: name, text: source.slice(start < 0 ? 0 : start, at) };
+  if (!name.endsWith(".js") || !existsSync(join(SSR, `${name}.map`))) continue;
+  const map = JSON.parse(readFileSync(join(SSR, `${name}.map`), "utf8"));
+  const all = positions(map);
+  if (!all.some((p) => p.source?.endsWith(LAZY_TABS))) continue;
+  body = { file: name, text: readFileSync(join(SSR, name), "utf8"), positions: all };
   break;
 }
-if (!body) fail(`no server chunk under ${SSR} exports preloadTabs`);
+if (!body) fail(`no server chunk under ${SSR} has ${LAZY_TABS} in its source map`);
 
-// each dynamic() call's variable and module, named by the module's export list ("Rewards",0,j)
-const calls = [
-  ...body.text.matchAll(
-    /([\w$]+)=\(0,[\w$]+\.default\)\([^;]*?loadableGenerated:\{modules:\[([^\]]*)\]\}/g
-  ),
-].map((m) => ({ local: m[1], id: m[2].replace(/["\s]/g, "") }));
-const exported = new Map(
-  [...body.text.matchAll(/"(\w+)",0,([\w$]+)[,\]]/g)].map((m) => [m[2], m[1]])
+// the tab each line of lazyTabs.tsx declares
+const declared = new Map(
+  readFileSync(LAZY_TABS, "utf8")
+    .split("\n")
+    .map((line, i) => [i, /^export const (\w+) = dynamic\(/.exec(line)?.[1]])
+    .filter(([, tab]) => tab)
 );
+const lines = body.text.split("\n");
+// each dynamic() call with its module, named by the source line its variable comes from
+const calls = [];
+lines.forEach((text, line) => {
+  for (const m of text.matchAll(
+    /([\w$]+)=\(0,[\w$]+\.default\)\([^;]*?loadableGenerated:\{modules:\[([^\]]*)\]\}/g
+  )) {
+    const at = body.positions
+      .filter((p) => p.line === line && p.column <= m.index && p.source?.endsWith(LAZY_TABS))
+      .sort((a, b) => b.column - a.column)[0];
+    calls.push({ tab: at ? declared.get(at.sourceLine) : undefined, id: m[2].replace(/["\s]/g, "") });
+  }
+});
 console.log(`  lazyTabs.tsx on the server: ${body.file}, ${calls.length} dynamic() calls with modules`);
-// a call is named only by the export list: a guess by position could pass Rewards on another tab's entry
-const unnamed = calls.filter((call) => !exported.has(call.local)).map((call) => call.local);
-if (unnamed.length)
-  fail(`no export name for the dynamic() call(s) in ${unnamed.join(", ")}: read ${body.file}`);
-const byTab = new Map(calls.map((call) => [exported.get(call.local), call.id]));
+const unnamed = calls.filter((call) => !call.tab);
+if (unnamed.length) fail(`${unnamed.length} dynamic() call(s) not traced to a tab of ${LAZY_TABS}: read ${body.file}`);
+const byTab = new Map(calls.map((call) => [call.tab, call.id]));
 if (!TABS.every((tab) => byTab.has(tab)))
   fail(`expected a dynamic() call with loadableGenerated modules for each of ${TABS.join(", ")}`);
 

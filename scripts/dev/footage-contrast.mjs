@@ -135,7 +135,7 @@ for (const url of urls) {
     );
     await page.addInitScript((m) => {
       try {
-        sessionStorage.setItem("karman:claim-seen", "1");
+        sessionStorage.setItem("karman:intro-seen", "1");
         localStorage.setItem("karman-site-theme", m);
         // the portals keep their own switch (lib/themes/portal-mode.ts)
         localStorage.setItem("karman-portal-mode", m);

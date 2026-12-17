@@ -24,15 +24,15 @@ import {
 } from "../../../scripts/build/turbopack-output.mjs";
 
 const read = (name: string) =>
-  readFileSync(`scripts/build/__fixtures__/turbopack-16.3.8/${name}`, "utf8");
+  readFileSync(`scripts/build/__fixtures__/turbopack-16.5.1/${name}`, "utf8");
 const expected = JSON.parse(read("expected.json"));
 
-it("AR-66 the output format is pinned to Next 16.3.8 and another version fails loudly", () => {
-  expect(TURBOPACK_FORMAT_NEXT).toBe("16.3.8");
-  expect(JSON.parse(readFileSync("node_modules/next/package.json", "utf8")).version).toBe("16.3.8");
-  expect(() => assertPinnedNext("16.3.8")).not.toThrow();
-  expect(() => assertPinnedNext("16.4.0")).toThrow(
-    "Turbopack output format is pinned to Next 16.3.8; installed 16.4.0: re-capture scripts/build/__fixtures__/turbopack-16.4.0/ and update turbopack-output.mjs"
+it("AR-66 the output format is pinned to Next 16.5.1 and another version fails loudly", () => {
+  expect(TURBOPACK_FORMAT_NEXT).toBe("16.5.1");
+  expect(JSON.parse(readFileSync("node_modules/next/package.json", "utf8")).version).toBe("16.5.1");
+  expect(() => assertPinnedNext("16.5.1")).not.toThrow();
+  expect(() => assertPinnedNext("16.5.2")).toThrow(
+    "Turbopack output format is pinned to Next 16.5.1; installed 16.5.2: re-capture scripts/build/__fixtures__/turbopack-16.5.2/ and update turbopack-output.mjs"
   );
 });
 
@@ -55,23 +55,25 @@ it("AR-66 workerUrl appends the chunk list after #params= as the runtime helper 
 });
 
 it("AR-32 eagerFiles lists the route's entry JS and CSS and none of the lazy group", () => {
-  const eager = eagerFiles(read("page_client-reference-manifest.js"), "/turbopack-probe/page");
+  const eager = eagerFiles(read("page_client-reference-manifest.js"), "/learn/diagnostic/page");
   expect(eager).toEqual(expected.eagerFiles);
   expect(eager).toContain(expected.probeChunk);
+  // the deployment id 16.5.1 adds to each chunk's address (?dpl=) is not part of the file
+  expect(eager.every((f: string) => !f.includes("?"))).toBe(true);
   for (const file of expected.asyncChunkGroups.flat()) expect(eager).not.toContain(file);
 });
 
 const noise = (bytes: number) => randomBytes(bytes).toString("base64");
 const asset = (file: string) => `.open-next/assets/_next/${file}`;
 
-/** A temp dir holding the recorded Turbopack 16.3.8 output shapes as an OpenNext build. */
+/** A temp dir holding the recorded Turbopack 16.5.1 output shapes as an OpenNext build. */
 function syntheticBuild(edit?: (files: Map<string, string>) => void): string {
   const files = new Map<string, string>();
   const manifest = read("page_client-reference-manifest.js");
   for (const route of EAGER_ROUTES) {
     files.set(
       `.open-next/server-functions/default/.next/server/app${route}_client-reference-manifest.js`,
-      manifest.replaceAll("/turbopack-probe/page", route)
+      manifest.replaceAll("/learn/diagnostic/page", route)
     );
   }
   for (const file of expected.eagerFiles as string[]) {
@@ -99,7 +101,7 @@ function syntheticBuild(edit?: (files: Map<string, string>) => void): string {
 }
 
 const lax: BundleBaseline = {
-  next: "16.3.8",
+  next: "16.5.1",
   eagerGzipBytes: 1e9,
   lazyGzipBytes: 1e9,
   workerGzipBytes: 1e9,
@@ -237,7 +239,7 @@ it("AR-66 a missing bootstrap or a missing worker marker fails and static/media 
   ).toContain("AR-66 no worker chunk contains karman-compute");
 });
 
-it("AR-33 the committed baseline is script-formatted and pinned to Next 16.3.8", async () => {
+it("AR-33 the committed baseline is script-formatted and pinned to Next 16.5.1", async () => {
   const text = readFileSync("docs/calculator-bundle-baseline.json", "utf8");
   const baseline = JSON.parse(text);
   expect(Object.keys(baseline)).toEqual([
@@ -247,7 +249,7 @@ it("AR-33 the committed baseline is script-formatted and pinned to Next 16.3.8",
     "workerGzipBytes",
     "perf",
   ]);
-  expect(baseline.next).toBe("16.3.8");
+  expect(baseline.next).toBe("16.5.1");
   expect(await formatBaseline(baseline)).toBe(text);
 });
 

@@ -60,7 +60,16 @@ const clear = async () => {
   made.length = 0;
 };
 
-/** Writes a practice set of four answers on each day given (days ago; 0 is half an hour ago) and
+/** When today began in Central time, the day the portal counts by. */
+function centralMidnight() {
+  const [h, m, s] = new Date()
+    .toLocaleTimeString("en-GB", { timeZone: "America/Chicago" })
+    .split(":")
+    .map(Number);
+  return Date.now() - ((h * 60 + m) * 60 + s) * 1000;
+}
+
+/** Writes a practice set of four answers on each day given (days ago; 0 is half an hour ago, or today's first minutes) and
  *  keeps the ids of what it wrote. Throws on any refusal, so a failed seed fails loudly. */
 async function seed(daysAgo: number[]) {
   const stamp = Date.now();
@@ -69,7 +78,9 @@ async function seed(daysAgo: number[]) {
   for (const [i, ago] of daysAgo.entries()) {
     const at = new Date(Date.now() - ago * 86_400_000);
     if (ago > 0) at.setUTCHours(16, 0, 0, 0);
-    else at.setTime(Date.now() - 30 * 60_000);
+    else at.setTime(Math.max(Date.now() - 30 * 60_000, centralMidnight()));
+    // just after midnight the answers sit closer together, so "today" never begins yesterday
+    const step = ago > 0 ? 60_000 : Math.min(60_000, (Date.now() - at.getTime()) / 6);
     const [run] = (await (
       await rest("quiz_runs", {
         method: "POST",
@@ -81,7 +92,7 @@ async function seed(daysAgo: number[]) {
           form: {},
           snapshots: [{}],
           started_at: at.toISOString(),
-          completed_at: new Date(at.getTime() + 10 * 60_000).toISOString(),
+          completed_at: new Date(at.getTime() + 5 * step).toISOString(),
         }),
       })
     ).json()) as { id: string }[];
@@ -101,7 +112,7 @@ async function seed(daysAgo: number[]) {
           student_answer: "C",
           is_correct: (i + ordinal) % 3 !== 0,
           response_time_seconds: 50 + ((i * 7 + ordinal * 13) % 60),
-          answered_at: new Date(at.getTime() + (ordinal + 1) * 60_000).toISOString(),
+          answered_at: new Date(at.getTime() + (ordinal + 1) * step).toISOString(),
         }))
       ),
     });

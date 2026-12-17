@@ -1,0 +1,71 @@
+/* An invite page's one pane, in the middle of the screen (JoinFrame.tsx). DESIGN.md: type 13, 16 and
+   20 at 500 and 600; spacing 8, 12, 16, 24; buttons are the kit's own. */
+.main {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: max(24px, env(safe-area-inset-top)) 12px max(24px, env(safe-area-inset-bottom));
+}
+
+.pane {
+  display: grid;
+  gap: 12px;
+  width: min(480px, 100%);
+  padding: 24px;
+  /* the portal's frame stops text being selected; here a student may copy the inviter's email to
+     check it */
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
+.pane h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.pane p {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+/* the quieter lines: who sent it, what they will see, what comes next */
+.pane .meta {
+  font-size: 13px;
+  opacity: 0.8;
+}
+
+/* the way on, and the quiet way out beside it */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.actions form {
+  display: contents;
+}
+
+/* the kit keeps a button on one line; here a long first name or a narrow phone wraps it instead of
+   pushing it out of the pane (doubled class to pass the kit's own) */
+.actions.actions :is(a, button) {
+  max-width: 100%;
+  padding-block: 10px;
+  line-height: 1.25;
+  text-align: center;
+  white-space: normal;
+}
+
+/* a link that did not work, said plainly above the choice */
+.problem {
+  color: var(--down);
+}
