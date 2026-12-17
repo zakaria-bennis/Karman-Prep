@@ -435,15 +435,11 @@
     min-height: 0;
     container-type: size;
     align-content: center;
-    gap: clamp(3px, 1.2cqh, 6px);
+    gap: 5px;
   }
 
   .row {
-    --t: min(
-      (100cqw - (var(--n) - 1) * 5px) / var(--n),
-      (100cqh - 5 * clamp(3px, 1.2cqh, 6px)) / 6,
-      58px
-    );
+    --t: min((100cqw - (var(--n) - 1) * 5px) / var(--n), (100cqh - 5 * 5px) / 6, 58px);
     grid-template-columns: repeat(var(--n), var(--t));
     gap: 5px;
     width: auto;
