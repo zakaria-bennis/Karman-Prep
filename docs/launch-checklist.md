@@ -43,7 +43,7 @@ merges.
 
 - [ ] Terms of Service, Privacy Policy and Cookie Policy pages live and linked from the footer. 2026-12-10: all three pages exist and the site footer links them (`src/components/site/SitePage.tsx`). The Cookie Policy was missing six cookies the code sets; the full list is in a draft pull request (`claude/cookie-policy-list`) with a test that fails when a new cookie is not listed. Needs founder: the lawyer's read of all three pages before this is ticked.
 - [x] Cookie consent banner, only if any non-essential cookie is set; declining is one click. 2026-12-10, checked in code: every cookie the site sets is needed for sign-in, security or remembering the visitor's choice (listed on the Cookie Policy). The only optional tracking is Karman's own visit counting, kept in browser storage, and Sentry session replay, which is off; both wait for "Allow all" wherever the banner (`src/components/consent/ReplayConsentBanner.tsx`) is shown, and "Essentials only" is one click. Where the banner is shown is decided by the visitor's region (`src/lib/consent/server.ts`).
-- [ ] Light and dark mode on every page, with AA contrast checked by calculation in both. 2026-12-10: not measured. The run needs a production build in a browser, and the shared build machine ran out of memory and disk that night. Next step: run `node scripts/dev/home-journey-check.mjs` for the home page, and the same pixel method on the other 14 public pages, against `npm run build && npm start`.
+- [ ] Light and dark mode on every page, with AA contrast checked by calculation in both. Measured 2026-12-10 on the 15 public pages (see "Public page audit" at the end): 23 of the 60 page, mode and width checks pass. Most failures are dark words straight on the painting in light mode. Not done until those pass.
 
 ## Performance
 
@@ -66,7 +66,7 @@ merges.
 - [ ] Expensive computed results cached (score predictions, skill catalogs, dashboards). 2026-12-10: partly. The skill catalog counts and the day's challenge are kept in the Worker's shared cache. Score predictions and dashboards are worked out per person on each visit; caching them safely needs a per-person key and clearing on every new answer, which is not done yet.
 - [x] N+1 database queries fixed. 2026-12-10: searched `src/` for database calls inside loops. None is on a page a student, parent or tutor opens: the loops left are the admin's four answer choices, a Stripe refund's few rows, and attendance updates that already run in parallel.
 - [ ] Server-side caching enabled for public pages. 2026-12-10: not yet. The root layout reads cookies (the admin's "view as" banner) and the visitor's region (the cookie banner), so every public page is drawn fresh on each visit. Making them cacheable means moving those two reads out of the root layout into the parts that need them: a careful change of its own, to test with a production build.
-- [ ] Lighthouse audit run on mobile for every public page, with results recorded here. 2026-12-10: not run. A local production build was killed twice for lack of memory on the shared machine, and its disk filled up. Run it on a computer with room: `npm run build && npm start`, then Lighthouse (mobile) on the 15 public pages in `SITE_PAGES` (`src/components/site/routes.ts`).
+- [x] Lighthouse audit run on mobile for every public page, with results recorded here. 2026-12-10: all 15 public pages, in GitHub Actions; the numbers are under "Public page audit" at the end.
 
 ## Marketing site rebuild (2026-10-26, branch `claude/musing-kare-59cd6e`)
 
