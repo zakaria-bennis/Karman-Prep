@@ -36,6 +36,12 @@ vi.mock("@/lib/tutor-portal/access", () => ({
 vi.mock("@/lib/tutor-portal/student", () => ({ loadStudentView: vi.fn() }));
 vi.mock("@/lib/tutor-portal/class", () => ({ loadClassView: vi.fn() }));
 vi.mock("@/lib/integrity/load", () => ({ loadSignals: vi.fn(async () => []) }));
+const worth = vi.hoisted(() => ({ on: true }));
+vi.mock("@/lib/integrity/switch", () => ({
+  get WORTH_A_LOOK_ON() {
+    return worth.on;
+  },
+}));
 vi.mock("@/lib/tutor-affiliate/server", () => ({ affiliateDeps: {} }));
 vi.mock("@/lib/tutor-affiliate/service", () => ({ resolveAffiliateManagement: vi.fn() }));
 
@@ -92,6 +98,26 @@ const nothingWritten = () => {
 };
 
 describe("worth a look", () => {
+  it("is off by default: nothing is read, for anyone, until the switch is turned on", async () => {
+    const real =
+      await vi.importActual<typeof import("@/lib/integrity/switch")>("@/lib/integrity/switch");
+    expect(real.WORTH_A_LOOK_ON).toBe(false);
+    worth.on = false;
+    try {
+      vi.mocked(tutorCaller).mockResolvedValue(tutor);
+      vi.mocked(mayTeach).mockResolvedValue(true);
+      vi.mocked(leadsClass).mockResolvedValue(true);
+      expect(await actionWorthALook({ clerkId: "s1", cohortId: ID })).toEqual({
+        ok: true,
+        value: [],
+      });
+      expect(tutorCaller).not.toHaveBeenCalled();
+      expect(loadSignals).not.toHaveBeenCalled();
+    } finally {
+      worth.on = true;
+    }
+  });
+
   it("is read for no one but the student's tutor", async () => {
     vi.mocked(tutorCaller).mockResolvedValue(null);
     expect((await actionWorthALook({ clerkId: "s1", cohortId: null })).ok).toBe(false);

@@ -14,6 +14,7 @@ import { loadStudentView } from "@/lib/tutor-portal/student";
 import { loadClassView, type ClassView } from "@/lib/tutor-portal/class";
 import type { StudentView } from "@/lib/tutor-portal/types";
 import { loadSignals } from "@/lib/integrity/load";
+import { WORTH_A_LOOK_ON } from "@/lib/integrity/switch";
 import type { Signal } from "@/lib/integrity/signals";
 
 export type Done<T = undefined> = { ok: true; value: T } | { ok: false; error: string };
@@ -46,11 +47,13 @@ export async function actionStudentView(input: { clerkId: string }): Promise<Don
 }
 
 /** "Worth a look" on a student's page: patterns in how they answered, for the tutor only. A
- *  classmate is named only to a tutor who leads the student's class (or an admin). */
+ *  classmate is named only to a tutor who leads the student's class (or an admin). While the switch
+ *  is off (src/lib/integrity/switch.ts) nothing is read and the page draws nothing. */
 export async function actionWorthALook(input: {
   clerkId: string;
   cohortId: string | null;
 }): Promise<Done<Signal[]>> {
+  if (!WORTH_A_LOOK_ON) return { ok: true, value: [] };
   const parsed = z.object({ clerkId: clerkIdSchema, cohortId: uuid.nullable() }).safeParse(input);
   if (!parsed.success) return { ok: false, error: "That student wasn't found." };
   const caller = await tutorCaller();

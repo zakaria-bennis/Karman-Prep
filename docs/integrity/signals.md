@@ -3,6 +3,12 @@
 Built 2026-12-01. Founder, 2026-11-17: "know with as much information as possible if the student is
 cheating."
 
+## Off for now
+
+One switch turns it on: `WORTH_A_LOOK_ON` in `src/lib/integrity/switch.ts`. It is off (2026-12-16): to be
+turned on after the first real students. While it is off, the tutor's action reads nothing and the
+student page draws nothing.
+
 ## Principles
 
 - A signal is evidence for a tutor to look at. It is never proof and never an accusation.
