@@ -76,7 +76,8 @@ const deps: DailyEmailDeps = {
       childFirstName: link.student.firstName,
       parentFirstName: link.parentFirstName,
       report,
-      portalUrl: `${appUrl()}/dashboard/parent/${link.student.id}/report`,
+      // the day the email describes, so a link opened the next morning still shows that day
+      portalUrl: `${appUrl()}/dashboard/parent/${link.student.id}/report?day=${report.day}`,
     };
     return {
       to: link.parentEmail ?? "",

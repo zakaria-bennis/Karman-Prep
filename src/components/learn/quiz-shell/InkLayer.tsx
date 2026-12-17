@@ -9,7 +9,7 @@ import { strokesUnder, TwoFingerTap } from "@/lib/quiz/ink/gestures";
 import { nextRoutingState, route, TapClassifier, type PointerKind } from "@/lib/quiz/ink/routing";
 import type { InkPoint } from "@/lib/quiz/ink/types";
 import styles from "./ink.module.css";
-import { createDomLayout, hitTest } from "./dom-anchors";
+import { createDomLayout, hitTest, paneBlock } from "./dom-anchors";
 import { usePencil } from "./pencil-context";
 
 const BASE_WIDTH = 2.5;
@@ -358,8 +358,11 @@ export function InkLayer({ pane }: { pane: "passage" | "question" }) {
           return;
         }
       }
-      if (e.type === "pointercancel") return;
-      if (s.classifier.up(e.timeStamp) === "tap") {
+      const cancelled = e.type === "pointercancel";
+      // The browser can take a finger's stroke over partway (a system swipe, a long press): what
+      // was drawn by then stays. A cancelled press that had not moved yet is nothing.
+      if (cancelled && !s.classifier.moved) return;
+      if (!cancelled && s.classifier.up(e.timeStamp) === "tap") {
         // A tap activates what is underneath. Mouse and finger taps click natively.
         if (s.kind === "pen") {
           const target = document
@@ -369,11 +372,12 @@ export function InkLayer({ pane }: { pane: "passage" | "question" }) {
         }
         return;
       }
-      suppressNextClick();
+      if (!cancelled) suppressNextClick();
       if (p.tool === "eraser") return;
       const layout = createDomLayout(el);
       const points = simplifyStroke(capStroke(s.points));
-      const anchored = toAnchored(s.hit, layout, points);
+      // whatever it began on, the stroke stays where it was drawn (at worst, on the pane itself)
+      const anchored = toAnchored(s.hit, layout, points, { kind: "block", blockId: paneBlock(el) });
       strokeSerial = Math.max(strokeSerial + 1, ...p.ink.strokes.map((x) => x.id + 1));
       p.apply({ kind: "add", stroke: { id: strokeSerial, pen: p.pen, ...anchored } });
       if (p.allowPick) {
@@ -397,6 +401,8 @@ export function InkLayer({ pane }: { pane: "passage" | "question" }) {
       // Apple Pencil strokes never scroll. A palm that lands while the Pencil is writing does not
       // scroll the pane either (that would smear the stroke). Otherwise fingers scroll natively.
       const stylus = (t: Touch) => (t as Touch & { touchType?: string }).touchType === "stylus";
+      // With the highlighter on, the Pencil selects words: the browser keeps the touch.
+      if (ctxRef.current?.routing.current.highlighting) return;
       if (
         ctxRef.current?.routing.current.activePenId != null ||
         Array.from(e.touches).some(stylus) ||

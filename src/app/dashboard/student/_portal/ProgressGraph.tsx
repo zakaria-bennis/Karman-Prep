@@ -379,6 +379,16 @@ export function Graph({
               )}
             </g>
           ))}
+          {/* a single day is a line of one point, which draws nothing: it is shown as a dot */}
+          {points.length === 1 && !shown && (
+            <circle
+              className={styles.dot}
+              data-only
+              cx={x(points[0].day)}
+              cy={y(points[0].value)}
+              r="5"
+            />
+          )}
           {shown && (
             <>
               <path className={styles.hair} d={`M${x(shown.day)} ${pad.top - 8}V${floor}`} />

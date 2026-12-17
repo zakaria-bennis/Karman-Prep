@@ -19,6 +19,8 @@ interface Props {
 export default function TextbookEditor({ nodeId, initial }: Props) {
   const [markdown, setMarkdown] = useState(initial);
   const [saved, setSaved] = useState(true);
+  // a failure says so with the admin portal's failure line (_portal/client.tsx useAction)
+  const [failed, setFailed] = useState(false);
   const [pending, startTransition] = useTransition();
   const [mobileView, setMobileView] = useState<"edit" | "preview">("edit");
   const [pasteUploading, setPasteUploading] = useState(false);
@@ -105,18 +107,24 @@ export default function TextbookEditor({ nodeId, initial }: Props) {
 
   function handleSave() {
     startTransition(async () => {
+      setFailed(false);
       try {
         await actionSaveTextbook(nodeId, markdown);
         setSaved(true);
       } catch (err) {
         console.error(err);
-        alert("Save failed — check console.");
+        setFailed(true);
       }
     });
   }
 
   return (
     <div>
+      {failed && (
+        <p className="wb-alert mb-4" role="alert">
+          That did not go through. Try again.
+        </p>
+      )}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-bold text-[color:var(--ink)]">Textbook page</h2>

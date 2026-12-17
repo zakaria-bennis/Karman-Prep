@@ -8,9 +8,9 @@ import "server-only";
  * - the Cohort plan is in force (getPlan);
  * - or paused for a failed installment: a purchased Cohort grant revoked by the pause
  *   (billing/stripe-events.ts setCohortPaused) and not refunded, while the purchase would still count
- *   (until the SAT date on the profile, purchase-access.ts). "Refunded" is read from that grant's own
- *   checkout: its seat reservation cancelled (stripe-events.ts removeCheckoutGrant), or money given
- *   back on its charge. Never from any refund of the student's (one Pro month is not the seat), and a
+ *   (until the Cohort's own SAT, cohort-sat.ts, or the SAT date on the profile when that is not
+ *   known). "Refunded" is read from that grant's own checkout: its seat reservation cancelled
+ *   (stripe-events.ts removeCheckoutGrant), or money given back on its charge. Never from any refund of the student's (one Pro month is not the seat), and a
  *   comp an admin ended (source "admin") is not a pause;
  * - or a seat reserved and paid (paid, placed) for a cohort that has not ended, a cohort not yet
  *   started included; a seat with no settled cohort counts too. A seat not yet claimed by an account
@@ -28,7 +28,8 @@ import "server-only";
  * reservation cancelled), a cohort whose dates have passed, a membership in a finished cohort (nothing
  * closes those), or a membership in a retired seminar ("group") class.
  */
-import { getPlan } from "@/lib/plans";
+import { getPlan, supabasePlanDataSource } from "@/lib/plans";
+import { cohortSatFor, NO_COHORT_SATS } from "@/lib/plans/cohort-sat";
 import { isPurchaseAccessOpen } from "@/lib/plans/purchase-access";
 import { createAdminClient } from "@/lib/supabase/server";
 import { stripe } from "@/lib/integrations/stripe/client";
@@ -110,7 +111,7 @@ export async function holdsCohort(studentClerkId: string, now = new Date()): Pro
       .in("status", SEAT_HELD),
     db
       .from("plan_grants")
-      .select("source_ref")
+      .select("source_ref, starts_at")
       .eq("user_id", studentClerkId)
       .eq("plan_id", "cohort")
       .eq("source", "purchase")
@@ -123,8 +124,8 @@ export async function holdsCohort(studentClerkId: string, now = new Date()): Pro
     user as Read<{ id: string; sat_test_date: string | null; email: string | null }>,
     "the account"
   );
-  const revokedRows = (must(revoked as Read<{ source_ref: string | null }[]>, "Cohort grants") ??
-    []) as { source_ref: string | null }[];
+  type Paused = { source_ref: string | null; starts_at: string | null };
+  const revokedRows = (must(revoked as Read<Paused[]>, "Cohort grants") ?? []) as Paused[];
   // with no account row yet, the seats made by this student still count
   if (await unclaimedSeat(studentClerkId, me?.email ?? null, now)) return true;
   if (!me?.id) {
@@ -133,9 +134,18 @@ export async function holdsCohort(studentClerkId: string, now = new Date()): Pro
     return false;
   }
   if (revokedRows.length) {
-    const sat = me.sat_test_date ? me.sat_test_date.slice(0, 10) : null;
-    if (isPurchaseAccessOpen(sat, now))
-      for (const g of revokedRows) if (g.source_ref && !(await refunded(g.source_ref))) return true; // paused, still on it
+    // each paused Cohort ends with its own SAT, like the plan (cohort-sat.ts, cohortSatFor); the saved
+    // date only when no cohort SAT of its own is known
+    const refs = revokedRows.map((g) => g.source_ref).filter((r): r is string => !!r);
+    const sats = refs.length
+      ? await supabasePlanDataSource().cohortSats(studentClerkId, refs)
+      : NO_COHORT_SATS;
+    const saved = me.sat_test_date ? me.sat_test_date.slice(0, 10) : null;
+    for (const g of revokedRows) {
+      const sat = cohortSatFor(sats, { startsAt: g.starts_at, sourceRef: g.source_ref }) ?? saved;
+      if (isPurchaseAccessOpen(sat, now) && g.source_ref && !(await refunded(g.source_ref)))
+        return true; // paused, still on it
+    }
   }
   const members = must(
     (await db

@@ -17,14 +17,19 @@ import { defineConfig, devices } from "@playwright/test";
 // CI: .github/workflows/e2e.yml, against a fresh local Supabase stack.
 // ============================================================
 
-// Every portal and admin page draws the live WebGL landscape behind it (src/lib/flight), and it
-// redraws on every pointer move, key press and scroll. A CI machine has no graphics card, so Chromium
-// drew it in software, under frosted glass, after every click: the suite went from one minute
-// (2026-11-10) to past its 20-minute limit. With WebGL off the landscape keeps its plain sky, as it
-// does in any browser that cannot draw it, and reduced motion holds the rest of the page still.
-// No test here checks the landscape or the motion; scripts/dev/motion-sheet.mjs watches those.
+// A CI machine has no graphics card, so Chromium draws WebGL in software, under frosted glass: with every
+// portal page drawing its WebGL landscape (PortalFlight) the suite went from one minute to past its
+// 20-minute limit. So the E2E suite runs with WebGL off: the landscape, the Library's sky and the exam's
+// last-question transitions keep their plain fallback, and reduced motion holds the rest of the page still.
+// No test here checks the motion; scripts/dev/motion-sheet.mjs watches it. The `evidence` project below
+// (tests/evidence, run by portal-evidence.yml) turns WebGL on, in software, to photograph the landscape.
 const STILL = { reducedMotion: "reduce" } as const;
 const NO_WEBGL = { launchOptions: { args: ["--disable-webgl", "--disable-webgl2"] } };
+const SOFTWARE_WEBGL = {
+  launchOptions: {
+    args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
+  },
+};
 
 const PORT = Number(process.env.E2E_PORT ?? 3000);
 const BASE_URL = process.env.E2E_BASE_URL ?? `http://localhost:${PORT}`;
@@ -42,7 +47,14 @@ export default defineConfig({
   // truly broken test burned.
   retries: process.env.CI ? 1 : 0,
   workers: 1,
-  reporter: "list",
+  // On CI a second reporter prints a line as each test starts, so a run stopped at its time limit still
+  // names the test it was in (tests/reporters/started.ts).
+  reporter: process.env.CI ? [["list"], ["./tests/reporters/started.ts"]] : "list",
+  // GitHub stops an E2E job at 20 minutes (e2e.yml) and a stopped job keeps no log and uploads no
+  // pictures or report (PR 603, Dec 9 and 10). Playwright ends the run itself first (at 12 minutes in e2e.yml), so
+  // the slow or stuck tests are named, the run fails with its log, and the upload steps still run. CI
+  // runs the suite in three parts; a hard stop at 14 minutes in e2e.yml covers a browser that hangs.
+  globalTimeout: process.env.CI ? 17 * 60_000 : 0,
   // Every route compiles on its first visit under `next dev`: up to about 20 seconds for the student
   // portal on a CI runner (2026-11-23), and the slowest test took 14 seconds. 90 seconds leaves room
   // for a few first compiles in one test without letting a broken test burn minutes.
@@ -68,6 +80,12 @@ export default defineConfig({
         ...NO_WEBGL,
         ...(process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {}),
       },
+    },
+    // Pictures and frame counts of the portals' landscape, with WebGL on (portal-evidence.yml).
+    {
+      name: "evidence",
+      testDir: "./tests/evidence",
+      use: { ...devices["Desktop Chrome"], ...SOFTWARE_WEBGL },
     },
     {
       name: "visual",

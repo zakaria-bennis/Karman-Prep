@@ -425,7 +425,7 @@ export default function ChatThread({
               type="submit"
               className={styles.send}
               aria-label="Send"
-              disabled={!draft.trim()}
+              disabled={!draft.trim() && !held}
             >
               <svg viewBox="0 0 24 24" width="20" height="20">
                 <path d="M12 19V5.500M6 11l6-6 6 6" />

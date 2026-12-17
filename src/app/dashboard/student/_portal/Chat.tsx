@@ -9,8 +9,9 @@ import { useAuth } from "@clerk/nextjs";
 import gsap from "gsap";
 import { useEffect, useRef, useState } from "react";
 import ChatThread, { Face, Here, gist } from "./ChatThread";
-import { classFaces, chat, personOf, useChat, type Presence, type Thread } from "./chatStore";
+import { classFaces, chat, meet, personOf, useChat, type Presence, type Thread } from "./chatStore";
 import { connectLive } from "./chatLive";
+import DidntLoad from "./DidntLoad";
 import { usePortalData } from "./portalData";
 import styles from "./chat.module.css";
 import { Scold } from "./ChatScold";
@@ -118,16 +119,23 @@ export default function Chat({
   rail,
   alone,
   onTrail,
+  openWith = null,
 }: {
   rail: boolean;
   /** A Private student: one chat, with their tutor. */
   alone: boolean;
   onTrail: (trail: Trail | null) => void;
+  /** Open on the private chat with this person (clerk id, and the name to show if the chat is new),
+   *  begun if there is none yet: the tutor portal's Message on a student's page. */
+  openWith?: { id: string; name: string } | null;
 }) {
   const { threads, presence, paused, warning, inQuiz, live, peers } = useChat();
   // signed in, with a class chat: the messages are the real ones. Otherwise the stand-ins stay.
   const signedIn = usePortalData() !== null;
   const [tried, setTried] = useState(false);
+  // the first read failed: said with a way to read again (attempt), never "No chats yet"
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const { isLoaded, userId } = useAuth();
   useEffect(() => {
     // the chats are this account's: connected only once Clerk knows who is signed in
@@ -135,18 +143,36 @@ export default function Chat({
     chat.account(userId ?? null);
     let stop: (() => void) | null = null;
     let gone = false;
-    void connectLive().then((s) => {
-      if (gone) s?.();
-      else stop = s;
-      if (!gone) setTried(true);
-    });
+    setFailed(false);
+    void connectLive()
+      .catch(() => "failed" as const)
+      .then((s) => {
+        if (s === "failed") {
+          if (!gone) setFailed(true);
+          return;
+        }
+        if (gone) s?.();
+        else stop = s;
+        if (!gone) setTried(true);
+      });
     return () => {
       gone = true;
       stop?.();
     };
-  }, [isLoaded, userId]);
+  }, [isLoaded, userId, attempt]);
   const [openId, setOpenId] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
+  // asked to open one person's chat: once the live chats are in, so an existing chat is found
+  // rather than a second begun
+  // keyed on the person, so a second Message for another student opens that student's chat
+  const wanted = openWith?.id ?? null;
+  const wantedName = openWith?.name ?? null;
+  useEffect(() => {
+    if (!wanted || !tried) return;
+    // a chat begun here takes the roster's name, not the raw id, when Chat has not met the person
+    if (wantedName && !personOf(wanted)) meet(wanted, wantedName);
+    setOpenId(chat.open(wanted));
+  }, [wanted, wantedName, tried]);
   // with room a chat is always open: the one chosen, or the class chat to begin with
   const shown = alone
     ? threads[0]
@@ -175,6 +201,12 @@ export default function Chat({
 
   const strangers = peers.filter((id) => !threads.some((t) => t.with === id));
 
+  if (signedIn && failed)
+    return (
+      <div className={`${lib.library} ${styles.chat}`}>
+        <DidntLoad onRetry={() => setAttempt((n) => n + 1)} />
+      </div>
+    );
   // a signed-in student with no class chat and no tutor yet: say so plainly
   if (signedIn && tried && threads.length === 0)
     return (

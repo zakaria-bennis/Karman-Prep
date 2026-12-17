@@ -28,6 +28,8 @@ export interface RealHomework {
   /** The cohort's week now, and how many it has; a Private student has no count of weeks. */
   weekNow: number;
   weeks: number | null;
+  /** The tutor's work or review sets could not be read: Homework says so, never "Nothing due". */
+  failed?: boolean;
 }
 
 const COHORT_WEEKS = 9;
@@ -116,10 +118,15 @@ export async function loadHomework(
   nowMs: number
 ): Promise<RealHomework> {
   const today = dayKey(nowMs);
+  let failed = false;
+  const lost = <T>(none: T) => {
+    failed = true;
+    return none;
+  };
   const [homework, cohort, reviews] = await Promise.all([
     ctx.hasTutor
-      ? loadStudentHomework({ userId: ctx.userId, clerkId: ctx.clerkId }, { nowMs }).catch(
-          () => null
+      ? loadStudentHomework({ userId: ctx.userId, clerkId: ctx.clerkId }, { nowMs }).catch(() =>
+          lost(null)
         )
       : null,
     db
@@ -134,7 +141,7 @@ export async function loadHomework(
         () => null
       ),
     getsReviewSets(ctx.plan.id, ctx.hasTutor)
-      ? studentSets(ctx.clerkId, today).catch(() => [])
+      ? studentSets(ctx.clerkId, today).catch(() => lost([]))
       : Promise.resolve([]),
   ]);
 
@@ -164,6 +171,7 @@ export async function loadHomework(
     ...done,
     weekNow,
     weeks: cohort ? COHORT_WEEKS : null,
+    failed,
   };
 }
 

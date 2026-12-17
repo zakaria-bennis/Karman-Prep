@@ -223,7 +223,7 @@
   .canvas,
   .picks {
     inset: 0 0 auto;
-    height: 100svh;
+    height: calc(100svh / var(--text-k, 1));
   }
 
   .hero .pick {

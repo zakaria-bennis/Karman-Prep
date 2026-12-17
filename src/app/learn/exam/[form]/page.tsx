@@ -4,6 +4,7 @@
 // its own time.
 import { notFound, redirect } from "next/navigation";
 import { safeAuth } from "@/lib/auth/dev-auth";
+import { everyPlanData } from "@/components/site/deal/pricing-data";
 import { examAccess, userIdOf } from "@/lib/exams/access";
 import { ExamError, sittingState, startInfo } from "@/lib/exams/service";
 import { ExamFlow } from "@/components/learn/exam/ExamFlow";
@@ -35,6 +36,8 @@ export default async function ExamPage({ params }: { params: Promise<{ form: str
     goal: (me?.goal_sat_score as number | null) ?? null,
     weeks: days !== null && days > 0 ? Math.ceil(days / 7) : null,
     free: access.planId === "free",
+    // every plan, for the "Every plan" card the ending offers a Free student
+    plans: access.planId === "free" ? everyPlanData(now) : null,
     setsStart:
       isPlacement(form) &&
       !!official &&

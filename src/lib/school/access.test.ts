@@ -27,6 +27,8 @@ type Call = { table: string; op: string; filters: string[]; values?: unknown };
 const calls: Call[] = [];
 /** Answers by "table.op" (op is select unless a write was made); default: no rows. */
 const answers: Record<string, { data: unknown; error: unknown }> = {};
+/** Rows a table holds, for reads that must honor their filters (a test sets them). */
+const stores: Record<string, Record<string, unknown>[]> = {};
 function query(table: string) {
   const call: Call = { table, op: "select", filters: [] };
   calls.push(call);
@@ -43,7 +45,26 @@ function query(table: string) {
       call.values = values;
       return q;
     };
-  const answer = () => answers[`${table}.${call.op}`] ?? { data: null, error: null };
+  const answer = () => {
+    // a table given rows answers a read by applying the read's own filters, as Postgres would
+    const rows = stores[table];
+    if (rows && call.op === "select") {
+      const keep = rows.filter((r) =>
+        call.filters.every((f) => {
+          const [m, col, val] = f.split(":");
+          const v = r[col];
+          if (m === "eq") return String(v) === val;
+          if (m === "is") return String(v ?? null) === val;
+          if (m === "gt") return String(v) > f.slice(`gt:${col}:`.length);
+          if (m === "ilike")
+            return String(v).toLowerCase() === val.replace(/\\(.)/g, "$1").toLowerCase();
+          return true;
+        })
+      );
+      return { data: keep[0] ?? null, error: null };
+    }
+    return answers[`${table}.${call.op}`] ?? { data: null, error: null };
+  };
   q.maybeSingle = async () => answer();
   q.then = (ok: (v: unknown) => unknown) => Promise.resolve(answer()).then(ok);
   return q;
@@ -58,6 +79,7 @@ const writes = () => calls.filter((c) => c.op !== "select");
 
 beforeEach(() => {
   calls.length = 0;
+  for (const k of Object.keys(stores)) delete stores[k];
   for (const k of Object.keys(answers)) delete answers[k];
   auth.isImpersonating = false;
   clerkUser.primaryEmailAddressId = "e1";
@@ -135,6 +157,46 @@ describe("taking up an invite", () => {
     const release = writes()[2];
     expect(release.values).toEqual({ accepted_at: null, accepted_user_id: null });
     expect(release.filters).toEqual(expect.arrayContaining(["eq:accepted_user_id:u1"]));
+  });
+
+  it("takes up nothing for a revoked or expired invite", async () => {
+    const at = "2026-11-20T00:00:00Z";
+    for (const bad of [{ revoked_at: at }, { expires_at: at }]) {
+      calls.length = 0;
+      stores.school_invites = [
+        {
+          ...INVITE,
+          email: "t@school.org",
+          accepted_at: null,
+          revoked_at: null,
+          expires_at: "2026-12-14T00:00:00Z",
+          created_at: at,
+          ...bad,
+        },
+      ];
+      expect(await acceptInvite("u1", "t@school.org", NOW)).toBe(false);
+      expect(writes()).toEqual([]);
+    }
+  });
+
+  it("adds nothing for an unverified email: it never reaches acceptInvite as an email", async () => {
+    const unverified = {
+      primaryEmailAddressId: "e1",
+      emailAddresses: [
+        { id: "e1", emailAddress: "t@school.org", verification: { status: "unverified" } },
+      ],
+    };
+    stores.school_invites = [
+      {
+        ...INVITE,
+        email: "t@school.org",
+        accepted_at: null,
+        revoked_at: null,
+        expires_at: "2026-12-14T00:00:00Z",
+      },
+    ];
+    expect(await acceptInvite("u1", verifiedPrimaryEmail(unverified), NOW)).toBe(false);
+    expect(calls).toEqual([]);
   });
 
   it("does nothing without an email", async () => {

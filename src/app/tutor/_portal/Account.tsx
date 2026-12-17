@@ -10,6 +10,7 @@ import { Pill } from "@/components/portal-kit/kit";
 import { Chev, Head, Seg } from "./Bits";
 import { actionAccount, type AccountState } from "./actions";
 import { AccountLinks } from "./AccountLinks";
+import { returnNotice } from "./returnNotice";
 import { pickCalEventTypeAction } from "./booking-actions";
 import { actionGetExpressDashboardLink, actionStartOnboarding } from "./payment-actions";
 import type { Go } from "./go";
@@ -32,9 +33,18 @@ export default function Account({
   const [error, setError] = useState<string | null>(null);
   const staff = data.kind === "staff";
   const [tab, setTab] = useState<"you" | "links">("you");
-  // back from linking Zoom or an email account: open on the links
+  // back from connecting an account: open on the links after Zoom or email, and say a failure once,
+  // with the portal's existing words; the said parameter is then dropped from the address (no new
+  // history entry), so a reload does not say it again
+  const [notice, setNotice] = useState<{ cal: string | null; link: string | null }>({
+    cal: null,
+    link: null,
+  });
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).has("linked")) setTab("links");
+    const back = returnNotice(window.location.search, window.location.pathname);
+    if (back.openLinks) setTab("links");
+    if (back.cal || back.link) setNotice({ cal: back.cal, link: back.link });
+    if (back.cleaned) window.history.replaceState(window.history.state, "", back.cleaned);
   }, []);
   // a failed read says so, with a way to try again, instead of leaving the cards loading for good
   const [acctFailed, setAcctFailed] = useState(false);
@@ -127,7 +137,14 @@ export default function Account({
                   <p className={t.mute} style={{ padding: "0 4px" }}>
                     Students book the times open on your Cal.com calendar.
                   </p>
-                  <a className={t.go} href="/api/cal/oauth/start">
+                  <a
+                    className={t.go}
+                    // while an admin only views as the tutor there is nothing to connect
+                    href={data.readOnly ? undefined : "/api/cal/oauth/start"}
+                    // without an href a screen reader reads plain text: still a link, disabled
+                    role={data.readOnly ? "link" : undefined}
+                    aria-disabled={data.readOnly || undefined}
+                  >
                     Connect Cal.com
                   </a>
                 </>
@@ -141,7 +158,7 @@ export default function Account({
                       key={e.id}
                       type="button"
                       className={t.pick}
-                      disabled={busy !== null}
+                      disabled={busy !== null || data.readOnly}
                       onClick={async () => {
                         setBusy("cal");
                         await pickCalEventTypeAction({ eventTypeId: e.id }).catch(() =>
@@ -167,6 +184,12 @@ export default function Account({
                   <Pill tone="good">Open for booking</Pill>
                 </div>
               )}
+              {/* last in its card, so the buttons above never move */}
+              {notice.cal && (
+                <p className={t.error} role="alert" style={{ padding: "0 4px" }}>
+                  {notice.cal}
+                </p>
+              )}
             </section>
           )}
           {staff && (
@@ -178,7 +201,7 @@ export default function Account({
                 <button
                   type="button"
                   className={t.soft}
-                  disabled={busy !== null}
+                  disabled={busy !== null || data.readOnly}
                   onClick={() => open("dash", actionGetExpressDashboardLink)}
                 >
                   {busy === "dash" ? "Opening" : "Open Stripe"}
@@ -205,6 +228,11 @@ export default function Account({
             </section>
           )}
         </div>
+      )}
+      {tab === "links" && notice.link && (
+        <p className={t.error} role="alert" style={{ padding: "0 6px" }}>
+          {notice.link}
+        </p>
       )}
       {tab === "links" && <AccountLinks />}
       {error && (

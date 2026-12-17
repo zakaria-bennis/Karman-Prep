@@ -27,6 +27,7 @@ import {
   type OfficialStart,
 } from "@/lib/guarantee/official-start";
 import { centralDay } from "@/lib/dates/test-day";
+import { personStripeUrl, stripeTestMode } from "@/lib/admin/stripe-link";
 import { startChoicesFor, type StartChoice } from "./start-choices";
 
 export const ROLES = ["student", "parent", "tutor", "admin"] as const;
@@ -185,6 +186,8 @@ export interface Person {
   charges: Charge[];
   refunds: Array<{ amount: number; issuedAt: string; reason: string | null }>;
   hourPurchases: Array<{ hours: number; amount: number; at: string }>;
+  /** This person's page on Stripe's dashboard, where refunds are made; null with no Stripe id. */
+  stripeUrl: string | null;
   score: { current: number | null; first: number | null; tests: number };
   /** The guarantee's official start (official-start.ts); null with none, never practice. */
   start: OfficialStart | null;
@@ -207,6 +210,28 @@ export interface Person {
   /** Tutors: the students they teach. */
   students: Array<{ id: string; name: string }>;
   retakes: number;
+}
+
+const newest = <T>(list: T[], at: (t: T) => string | null | undefined): T[] =>
+  [...list].sort((a, b) => String(at(b) ?? "").localeCompare(String(at(a) ?? "")));
+
+/** Every Stripe id we hold for a person, newest first within each kind. */
+function stripeIds(
+  subRows: Row[],
+  grants: GrantInfo[],
+  hours: Array<{ created_at: string; stripe_payment_intent_id: string | null }>
+) {
+  const subs = newest(subRows, (r) => r.created_at as string | null);
+  const text = (v: unknown) => (typeof v === "string" && v ? [v] : []);
+  return {
+    customers: subs.flatMap((r) => text(r.stripe_customer_id)),
+    subscriptions: subs.flatMap((r) => text(r.stripe_subscription_id)),
+    payments: newest(hours, (h) => h.created_at).flatMap((h) => text(h.stripe_payment_intent_id)),
+    checkouts: newest(
+      grants.filter((g) => g.source === "purchase"),
+      (g) => g.startsAt
+    ).flatMap((g) => text(g.sourceRef)),
+  };
 }
 
 const isUuid = (s: string) => /^[0-9a-f-]{36}$/i.test(s);
@@ -241,8 +266,16 @@ export async function loadPerson(id: string): Promise<Person | null> {
     rows<{ amount_cents: number; issued_at: string; reason: string | null }>(
       db.from("refunds").select("amount_cents, issued_at, reason").eq("user_id", id)
     ),
-    rows<{ hours: number; amount_cents: number; created_at: string }>(
-      db.from("private_hour_purchases").select("hours, amount_cents, created_at").eq("user_id", id)
+    rows<{
+      hours: number;
+      amount_cents: number;
+      created_at: string;
+      stripe_payment_intent_id: string | null;
+    }>(
+      db
+        .from("private_hour_purchases")
+        .select("hours, amount_cents, created_at, stripe_payment_intent_id")
+        .eq("user_id", id)
     ),
     loadScoreHistory([id], db).catch(
       () => new Map<string, { takenAt: string; low: number; high: number }[]>()
@@ -391,6 +424,7 @@ export async function loadPerson(id: string): Promise<Person | null> {
       amount: h.amount_cents / 100,
       at: h.created_at,
     })),
+    stripeUrl: personStripeUrl(stripeIds(subRows, grants, hours), stripeTestMode()),
     score: {
       current: history.at(-1)?.score ?? null,
       first: history[0]?.score ?? null,
@@ -446,6 +480,27 @@ export async function loadPerson(id: string): Promise<Person | null> {
     })),
     retakes: Number(u.diagnostic_retakes_remaining ?? 0),
   };
+}
+
+/** Everyone who can be a Private student's tutor: role tutor only (the booking function accepts no
+ *  other), by name, with whether their calendar is connected with a booking type. */
+export async function tutorChoices(): Promise<
+  Array<{ id: string; name: string; calendar: boolean }>
+> {
+  const list = await rows<Row>(
+    adb()
+      .from("users")
+      .select("id, first_name, last_name, email, cal_connected_at, cal_event_type_id")
+      .eq("role", "tutor")
+      .limit(500)
+  );
+  return list
+    .map((u) => ({
+      id: String(u.id),
+      name: fullName(u),
+      calendar: !!u.cal_connected_at && !!u.cal_event_type_id,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /** Classes a student can be placed in: not finished (cohortEnded: closed, archived, completed or its

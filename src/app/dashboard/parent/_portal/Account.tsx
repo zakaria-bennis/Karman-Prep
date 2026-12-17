@@ -34,6 +34,10 @@ import styles from "./styles";
 import lib from "@/app/dashboard/student/_portal/library.module.css";
 import settings from "@/app/dashboard/student/_portal/settings.module.css";
 
+/** A server action that threw (the network, the database): said on the page, never the error page. */
+const AGAIN = "That didn't go through. Try again in a minute.";
+const failed = () => ({ ok: false as const, text: AGAIN, url: undefined });
+
 const STATUS: Record<string, string> = {
   active: "Active",
   trialing: "Active",
@@ -139,7 +143,7 @@ function Plan() {
           disabled={opening}
           onClick={() =>
             start(async () => {
-              const r = await openBillingAction(child.id);
+              const r = await openBillingAction(child.id).catch(failed);
               if (r.ok && r.url) window.location.assign(r.url);
               else say(r.text, false);
             })
@@ -176,7 +180,14 @@ function Students() {
             onClick={() => {
               if (sure !== c.id) return setSure(c.id);
               start(async () => {
-                const r = await disconnectStudentAction(c.id);
+                const r = await disconnectStudentAction(c.id).catch(failed);
+                // the address no longer names the child just disconnected, so the page that
+                // follows does not say they aren't connected
+                if (r.ok) {
+                  const url = new URL(window.location.href);
+                  url.searchParams.delete("child");
+                  window.history.replaceState(null, "", url);
+                }
                 say(r.text, r.ok);
                 setSure(null);
                 refresh();
@@ -202,7 +213,7 @@ function Students() {
             disabled={busy}
             onClick={() =>
               start(async () => {
-                const r = await cancelStudentInviteAction(i.id);
+                const r = await cancelStudentInviteAction(i.id).catch(failed);
                 say(r.text, r.ok);
                 refresh();
               })
@@ -269,14 +280,22 @@ function Updates() {
   const zones: string[] = (DAILY_EMAIL_ZONES as readonly string[]).includes(zone)
     ? [...DAILY_EMAIL_ZONES]
     : [zone, ...DAILY_EMAIL_ZONES];
+  // a save that fails puts the control back, so it never shows a setting that was not kept
   const saveEmail = async (next: { time: string; zone: string }) => {
-    const r = await saveDailyEmailAction(next);
+    const before = { time, zone };
+    const r = await saveDailyEmailAction(next).catch(failed);
     say(r.text, r.ok);
+    if (!r.ok) {
+      setTime(before.time);
+      setZone(before.zone);
+    }
   };
   const saveAlerts = async (next: typeof alerts) => {
+    const before = alerts;
     setAlerts(next);
-    const r = await saveAlertsAction(next);
+    const r = await saveAlertsAction(next).catch(failed);
     say(r.text, r.ok);
+    if (!r.ok) setAlerts(before);
   };
   return (
     <Group title="Updates">

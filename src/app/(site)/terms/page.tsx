@@ -137,7 +137,7 @@ const SECTIONS = [
 
 export default function TermsPage() {
   return (
-    <SitePage kind="lit" route={[0.9, 1]} className={`${litFonts} rl-legal`}>
+    <SitePage kind="lit" className={`${litFonts} rl-legal`}>
       <LegalFrame
         title="Terms of Service"
         intro={<p>Effective November 8, 2026. Governing law: Texas, United States.</p>}

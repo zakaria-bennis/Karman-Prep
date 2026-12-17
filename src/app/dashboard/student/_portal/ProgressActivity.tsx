@@ -22,7 +22,16 @@ import { Icon } from "./practice";
 import styles from "./progressActivity.module.css";
 import { dateOf, proficientOn, streak, todayOf, type DayLog, type Student } from "./progressData";
 import { Spans, spanFor, type SpanKey } from "./ProgressGraph";
-import { STATS, STAT_ORDER, clock, ledger, wayOf, type Stat, type StatKey } from "./progressStats";
+import {
+  STATS,
+  STAT_ORDER,
+  clock,
+  ledger,
+  startIn,
+  wayOf,
+  type Stat,
+  type StatKey,
+} from "./progressStats";
 
 /** A number's small stock line over the span shown, with a fill that fades out under it. */
 export function Spark({
@@ -40,9 +49,11 @@ export function Spark({
   const h = 36;
   const low = Math.min(...values);
   const high = Math.max(...values);
-  const line = values
+  // one value alone is drawn level across, so a single day still shows
+  const drawn = values.length === 1 ? [values[0], values[0]] : values;
+  const line = drawn
     .map((v, i) => {
-      const x = (i / Math.max(1, values.length - 1)) * w;
+      const x = (i / Math.max(1, drawn.length - 1)) * w;
       const share = high === low ? 0.5 : (v - low) / (high - low);
       const y = 4 + (flip ? share : 1 - share) * (h - 8);
       return `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`;
@@ -96,7 +107,9 @@ export function Stats({
         {STAT_ORDER.map((key) => {
           const stat: Stat = STATS[key];
           const series = book[key];
-          const moved = series[to] - series[from];
+          // a rate (accuracy, pacing) is compared from its first answer, never from before it
+          const start = startIn(key, logs, to, from);
+          const moved = series[to] - series[start];
           const way = wayOf(moved, stat.lessIsBetter);
           return (
             <li key={key}>
@@ -119,7 +132,7 @@ export function Stats({
                 {/* a count of exams has no line worth drawing: its place is kept, empty */}
                 {key !== "exams" && (
                   <Spark
-                    values={thin(series.slice(from, to + 1))}
+                    values={thin(series.slice(start, to + 1))}
                     way={way === "flat" ? "up" : way}
                     flip={stat.lessIsBetter}
                   />
