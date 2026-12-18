@@ -50,6 +50,14 @@
   }
 }
 
+/* a short window (a laptop with its browser bars, under 700px tall): the admin's ten rows and the
+   profile need the whole height, so the head row steps aside rather than push the profile off the rail */
+@media (min-width: 960px) and (hover: hover) and (max-height: 699px) {
+  .rail {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .icon,
   .logo {

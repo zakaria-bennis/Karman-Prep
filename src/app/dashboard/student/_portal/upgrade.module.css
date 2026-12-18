@@ -25,7 +25,6 @@
   /* the Library's green (library.module.css), for the plans' marks and buttons */
   --ok: #0a5a43;
   --go: var(--brand-go-light);
-  --on-ok: #fffdf8;
   --on-go: var(--brand-on-go);
   --p2: #38a47b;
   position: relative;
@@ -49,7 +48,6 @@
 :global([data-kp-mode="dark"]) .sheet {
   --ok: #8fe6c3;
   --go: var(--brand-go-dark);
-  --on-ok: #0d241c;
   --on-go: var(--brand-on-go);
   --p2: #45b48a;
 }
@@ -132,11 +130,11 @@
   box-shadow: inset 0 0 0 1px var(--glass-edge);
 }
 
+/* the plan we lead with: flat glass with a quiet warm tint of the logo's yellow, and the same neutral
+   edge as every card. Its yellow button says the rest (a card never carries a colored edge, outline or
+   glow: founder, 2026-11-28 and 2026-12-17) */
 .plan[data-lead] {
-  background: color-mix(in srgb, var(--ok) 15%, transparent);
-  box-shadow:
-    inset 0 0 0 1.5px color-mix(in srgb, var(--ok) 55%, transparent),
-    0 14px 30px -18px color-mix(in srgb, var(--ok) 70%, transparent);
+  background: color-mix(in srgb, var(--go) 14%, transparent);
 }
 
 .plan h3 {
@@ -200,11 +198,11 @@
   align-items: center;
   justify-content: center;
   border-radius: 14px;
-  color: var(--ok);
+  color: var(--ink);
   font-size: 16px;
   font-weight: 700;
   text-decoration: none;
-  box-shadow: inset 0 0 0 2px var(--ok);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, currentColor 32%, transparent);
   transition:
     transform 0.25s cubic-bezier(0.3, 1.6, 0.45, 1),
     background-color 0.2s var(--out),
@@ -212,6 +210,7 @@
 }
 
 .buy[data-lead] {
+  box-shadow: none;
   background: var(--go);
   color: var(--on-go);
 }

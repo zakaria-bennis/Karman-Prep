@@ -45,9 +45,9 @@
   --quiz-pen-3: #a5372c;
   --quiz-pen-4: #1f5fd0;
   --quiz-pen-5: #1f6b45;
-  /* the one button to press, in the portal's own green */
-  --quiz-go: #0a5a43;
-  --quiz-on-go: #fffdf8;
+  /* the one button to press, in the brand yellow (green is kept for right answers) */
+  --quiz-go: var(--brand-go-light, #e88e1a);
+  --quiz-on-go: var(--brand-on-go, #24160a);
   --quiz-frost: blur(20px) saturate(1.6) brightness(1.06);
   --quiz-edge: rgb(255 255 255 / 0.6);
   /* behind the landscape until it has drawn */
@@ -98,8 +98,8 @@
     --quiz-pen-3: #ff9d8c;
     --quiz-pen-4: #8fbcff;
     --quiz-pen-5: #9be0c0;
-    --quiz-go: #8fe6c3;
-    --quiz-on-go: #0d241c;
+    --quiz-go: var(--brand-go-dark, #f9b548);
+    --quiz-on-go: var(--brand-on-go, #24160a);
     --quiz-frost: blur(20px) saturate(1.5) brightness(0.8);
     --quiz-edge: rgb(255 255 255 / 0.16);
     --quiz-sky: #141627;
@@ -135,8 +135,8 @@
   --quiz-pen-3: #ff9d8c;
   --quiz-pen-4: #8fbcff;
   --quiz-pen-5: #9be0c0;
-  --quiz-go: #8fe6c3;
-  --quiz-on-go: #0d241c;
+  --quiz-go: var(--brand-go-dark, #f9b548);
+  --quiz-on-go: var(--brand-on-go, #24160a);
   --quiz-frost: blur(20px) saturate(1.5) brightness(0.8);
   --quiz-edge: rgb(255 255 255 / 0.16);
   --quiz-sky: #141627;
