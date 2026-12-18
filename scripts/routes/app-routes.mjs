@@ -9,7 +9,8 @@
 //   (group) folders and @slot folders: left out of the path
 //   _private folders: not addresses at all, nor anything inside them
 //   [id], [...rest], [[...rest]]: kept as written; the matcher reads them
-//   sitemap, robots, manifest and favicon.ico at the top of src/app: the address each one serves
+//   sitemap, robots, manifest, favicon.ico and apple-icon.png at the top of src/app: the address each one
+//   serves
 // Any shape this script does not know stops it with an error rather than being skipped, since a page left
 // off the list would go out without Clerk: intercepting routes, icon and social-image files, a page or route
 // file with another extension (route.tsx, page.md), a folder name with % in it or a malformed [segment],
@@ -38,6 +39,7 @@ const TOP_META = {
   "manifest.json": "/manifest.json",
   "manifest.webmanifest": "/manifest.webmanifest",
   "favicon.ico": "/favicon.ico",
+  "apple-icon.png": "/apple-icon.png",
 };
 const UNKNOWN_META = /^(icon|apple-icon|opengraph-image|twitter-image)\b/;
 const isTest = (name) => /\.test\.|\.spec\./.test(name);

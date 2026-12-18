@@ -7,6 +7,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { portalFontVars } from "@/components/portal/fonts";
+import { KarmanLogo } from "@/components/shared/KarmanLogo";
 import { count, outOf, pct } from "@/components/portal-kit/format";
 import { LEVELS } from "@/app/dashboard/student/_portal/skills72";
 import { classForMember, requireSchoolContext } from "@/lib/school/access";
@@ -47,7 +48,7 @@ export default async function ReportPage({ params }: { params: Promise<{ classId
       <article className={r.sheet}>
         <header className={r.top}>
           <div>
-            <span className={r.word}>Karman</span>
+            <KarmanLogo tone="light" className={r.word} />
             <h1>{cls.name}</h1>
             <p>
               {ctx.school.name}

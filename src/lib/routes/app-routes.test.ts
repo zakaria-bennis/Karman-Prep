@@ -34,7 +34,13 @@ describe("the generated list", () => {
       const dirs = path.relative(app, path.dirname(f)).split(path.sep).filter(Boolean);
       return "/" + dirs.filter((d) => !/^\(.+\)$/.test(d) && !d.startsWith("@")).join("/");
     });
-    const metadata = ["/sitemap.xml", "/robots.txt", "/favicon.ico"];
+    const metadata = [
+      "/sitemap.xml",
+      "/robots.txt",
+      "/favicon.ico",
+      "/apple-icon.png",
+      "/manifest.webmanifest",
+    ];
     // the catch-all is the one page file the list leaves out
     expect(addresses).toContain("/[...missing]");
     expect(files.length - 1 + metadata.length).toBe(APP_ROUTES.length);

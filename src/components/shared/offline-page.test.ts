@@ -14,9 +14,11 @@ describe("the offline page and its service worker", () => {
     expect(read("sw.js")).toContain(`const CACHE = "kp-offline-${hash}";`);
   });
 
-  it("loads nothing from the network: its two fonts are inlined", () => {
+  it("loads nothing from the network: its two fonts are inlined, and the logo's mask is in the page", () => {
     const page = read("offline.html");
-    expect(page).not.toMatch(/<link\b|<img\b|src=|@import|url\((?!data:font\/woff2;base64,)/);
+    expect(page).not.toMatch(
+      /<link\b|<img\b|src=|@import|url\((?!data:font\/woff2;base64,|#kl-offline\))/
+    );
     expect(page.match(/url\(data:font\/woff2;base64,/g)).toHaveLength(2);
   });
 

@@ -68,6 +68,22 @@ export function shellModeScript(look: "dark" | "light" | null = null): string {
 }
 
 /**
+ * The student portal's light or dark, from the student's account, run as the HTML is parsed (the
+ * student layout, StudentModeScript.tsx). The student portal takes its choice from the account
+ * (startsDark, lib/portal/prefs.ts), but the head script below can only read this browser's copy, which a
+ * new device, a cleared browser or a choice made on another device leaves missing or out of date. This
+ * puts the account's choice on the page before the loading frame (dashboard/student/loading.tsx) or the
+ * portal paints, so the two never disagree. It writes nothing to this browser: the copy is the portal's
+ * to keep, when the student's own portal shows or switches (useMode), so an admin viewing as a student,
+ * or a parent on the same computer, keeps their own. ?night=0 (the design page's pictures) asks for
+ * light, as startsDark does.
+ */
+export function savedModeScript(dark: boolean): string {
+  const m = dark ? "dark" : "light";
+  return `(()=>{try{var r=document.documentElement,m=${JSON.stringify(m)};if(new URLSearchParams(location.search).get("night")==="0")m="light";var d=m==="dark";r.setAttribute("data-kp-mode",m);if(r.classList.contains("dark")!==d){r.dataset.theme=d?"observatory":"ivory";r.classList.toggle("dark",d)}}catch(e){}})();`;
+}
+
+/**
  * Runs while the HTML is parsed, before the first paint, on every page (app/layout.tsx), after the
  * palette scripts: on a signed-in screen it sets `data-kp-mode` (the portal's and the quiz's light or
  * dark) from the portal's kept choice, and marks Settings' Reduce motion (`data-kp-still`) so a quiz

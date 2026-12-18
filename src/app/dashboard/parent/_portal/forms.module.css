@@ -131,8 +131,8 @@
 }
 
 .joined circle[data-far] {
-  fill: var(--go);
-  filter: drop-shadow(0 0 10px var(--go));
+  fill: var(--ok);
+  filter: drop-shadow(0 0 10px var(--ok));
 }
 
 /* ---- the message sheet ---- */

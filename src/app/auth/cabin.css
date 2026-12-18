@@ -18,10 +18,6 @@
 .ks.cb-page[data-mode="dark"] {
   background: #0b0f26;
 }
-.ks.cb-page .hd .mark {
-  color: #ffffff;
-  text-shadow: 0 2px 22px rgba(10, 8, 30, 0.6);
-}
 .ks .cb {
   --ink: #2a1c16;
   /* white, not cream or gold (founder, 2026-11-14): gold is for nothing here, and the button is the site's blue */

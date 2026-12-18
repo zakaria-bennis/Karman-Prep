@@ -27,7 +27,7 @@
 .ks .legal a {
   color: inherit;
   text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--a, var(--go)) 75%, transparent);
+  text-decoration-color: color-mix(in srgb, var(--a, var(--cobalt)) 75%, transparent);
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
   overflow-wrap: anywhere;
@@ -35,7 +35,7 @@
 @media (hover: hover) and (pointer: fine) {
   .ks .lg-intro a:hover,
   .ks .legal a:hover {
-    text-decoration-color: var(--a, var(--go));
+    text-decoration-color: var(--a, var(--cobalt));
   }
 }
 /* the contents: numbered entries that arrive one after another, two columns when there are many */

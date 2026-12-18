@@ -1,10 +1,11 @@
 // The frame around every marketing page: skip link, header, phone menu, footer and the page's behaviour
 // (ShellBehaviour). Ported from the approved mock's site.js (2026-10-25). Links are plain <a> on purpose:
 // each page is a full load, so the loaders follow the mock's rules exactly.
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import localFont from "next/font/local";
 import { SOCIALS } from "@/lib/marketing/offer";
 import { SITE } from "@/lib/marketing/site-copy";
+import { KarmanLogo } from "@/components/shared/KarmanLogo";
 import { TEXT_SIZE_BOOT } from "./text-size";
 import AccountSpot from "./AccountSpot";
 import { hanken } from "./hanken-font";
@@ -222,8 +223,8 @@ export default function SitePage({
         Skip to content
       </a>
       <header className="hd">
-        <a className="mark" href={ROUTES.home}>
-          {SITE.logo}
+        <a className="mark" href={ROUTES.home} aria-label={SITE.logo}>
+          <KarmanLogo tone="site" />
         </a>
         {bare ? null : (
           <nav aria-label="Main">
@@ -276,12 +277,8 @@ export default function SitePage({
         <footer className="ft">
           <div className="ft-in">
             <div className="cols">
-              <span className="mark rv" role="img" aria-label={SITE.logo}>
-                {[...SITE.logo].map((ch, i) => (
-                  <span key={i} aria-hidden="true" style={{ "--i": i } as CSSProperties}>
-                    {ch}
-                  </span>
-                ))}
+              <span className="mark rv">
+                <KarmanLogo tone="dark" />
               </span>
               <nav aria-label="Footer">
                 {FOOTER.map(([h, links]) => (

@@ -1,0 +1,58 @@
+/* PortalBrand.tsx. The rail's measures are shell.module.css's: a --cell square with --pad all round. */
+.rail {
+  display: none;
+}
+
+@media (min-width: 960px) and (hover: hover) {
+  .rail {
+    position: relative;
+    display: block;
+    flex: none;
+    height: var(--cell, 48px);
+  }
+
+  /* closed: the icon in the middle of the rail's square, where every row's picture sits */
+  .icon {
+    position: absolute;
+    top: 50%;
+    left: calc(var(--cell, 48px) / 2);
+    translate: -50% -50%;
+    border-radius: 9px;
+    transition:
+      opacity 0.16s var(--out, ease-out),
+      scale 0.16s var(--out, ease-out);
+  }
+
+  /* open: the whole logo, its first letter where the icon was; it comes in as the names do */
+  .logo {
+    position: absolute;
+    top: 50%;
+    left: 8px;
+    height: 30px;
+    translate: 0 -50%;
+    opacity: 0;
+    filter: blur(6px);
+    transition:
+      opacity 0.16s var(--out, ease-out),
+      filter 0.16s var(--out, ease-out);
+  }
+
+  :global(nav[data-open]) .icon {
+    opacity: 0;
+    scale: 0.8;
+  }
+
+  :global(nav[data-open]) .logo {
+    opacity: 1;
+    filter: none;
+    transition-duration: 0.32s;
+    transition-delay: 0.05s;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .icon,
+  .logo {
+    transition: none !important;
+  }
+}

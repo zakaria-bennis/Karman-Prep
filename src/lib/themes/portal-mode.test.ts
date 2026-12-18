@@ -8,6 +8,7 @@ import {
   keptMode,
   MODE_KEY,
   portalModeBootScript,
+  savedModeScript,
   SITE_KEY,
 } from "./portal-mode";
 
@@ -121,4 +122,59 @@ it("marks Reduce motion before the first paint on a signed-in screen only", () =
   root.removeAttribute("data-kp-still");
   boot("/pricing");
   expect(root.hasAttribute("data-kp-still")).toBe(false);
+});
+
+// The student portal's own choice lives in the account. The student layout runs savedModeScript after the
+// head scripts, so the loading frame (which wears data-kp-mode) and the portal agree from the first paint.
+// It sets the page alone and writes nothing to this browser.
+const studentPage = (accountDark: boolean, path = "/dashboard/student") => {
+  boot(path);
+  new Function(savedModeScript(accountDark))();
+};
+it("a new device: nothing kept in this browser, light in the account, the page is light first", () => {
+  studentPage(false);
+  expect(root.getAttribute("data-kp-mode")).toBe("light");
+  expect(root.classList.contains("dark")).toBe(false);
+  expect(localStorage.getItem(MODE_KEY)).toBeNull();
+  expect(localStorage.getItem(SITE_KEY)).toBeNull();
+});
+it("a browser copy left dark by another device: the account's light wins before the first paint", () => {
+  localStorage.setItem(MODE_KEY, "dark");
+  studentPage(false);
+  expect(root.getAttribute("data-kp-mode")).toBe("light");
+});
+it("a browser copy left light: the account's dark wins, palette included", () => {
+  localStorage.setItem(MODE_KEY, "light");
+  studentPage(true);
+  expect(root.getAttribute("data-kp-mode")).toBe("dark");
+  expect(root.classList.contains("dark")).toBe(true);
+  expect(root.dataset.theme).toBe("observatory");
+});
+it("an admin viewing as a light student keeps their own dark, and the website's", () => {
+  localStorage.setItem(MODE_KEY, "dark");
+  localStorage.setItem(SITE_KEY, "dark");
+  studentPage(false);
+  expect(localStorage.getItem(MODE_KEY)).toBe("dark");
+  expect(localStorage.getItem(SITE_KEY)).toBe("dark");
+  root.removeAttribute("data-kp-mode");
+  boot("/admin");
+  expect(root.getAttribute("data-kp-mode")).toBe("dark");
+});
+it("a parent after a student on one computer: the parent's portal keeps the parent's choice", () => {
+  localStorage.setItem(MODE_KEY, "light");
+  studentPage(true);
+  root.removeAttribute("data-kp-mode");
+  boot("/dashboard/parent");
+  expect(root.getAttribute("data-kp-mode")).toBe("light");
+});
+it("?night=0 asks for light, as the portal does", () => {
+  studentPage(true, "/dashboard/student?night=0");
+  expect(root.getAttribute("data-kp-mode")).toBe("light");
+});
+it("a switch made in this tab is kept, so the next screen's head script already agrees", () => {
+  studentPage(true);
+  keepMode(false); // the portal's switch (useMode keeps it, and saves it to the account)
+  root.removeAttribute("data-kp-mode");
+  boot("/dashboard/student");
+  expect(root.getAttribute("data-kp-mode")).toBe("light");
 });

@@ -16,8 +16,10 @@
   --field: rgb(255 255 255 / 0.72);
   --lift: 0 18px 44px -18px rgb(24 28 58 / 0.5), 0 2px 8px rgb(24 28 58 / 0.1);
   --frost: blur(16px) saturate(1.6) brightness(1.05);
-  --go: #0a5a43;
-  --on-go: #fffdf8;
+  --ok: #0a5a43;
+  --go: var(--brand-go-light);
+  --on-ok: #fffdf8;
+  --on-go: var(--brand-on-go);
   --warm: #9a5108;
   --down: #c0392b;
   --scrim: rgb(20 22 40 / 0.32);
@@ -56,8 +58,10 @@
   --field: rgb(255 255 255 / 0.07);
   --lift: 0 18px 44px -18px rgb(0 0 0 / 0.7), 0 2px 8px rgb(0 0 0 / 0.3);
   --frost: blur(16px) saturate(1.4) brightness(0.9);
-  --go: #8fe6c3;
-  --on-go: #0d241c;
+  --ok: #8fe6c3;
+  --go: var(--brand-go-dark);
+  --on-ok: #0d241c;
+  --on-go: var(--brand-on-go);
   --warm: #ffb054;
   --down: #ff8d7e;
   --scrim: rgb(0 0 0 / 0.5);
@@ -67,7 +71,7 @@
 }
 
 .root ::selection {
-  background: color-mix(in srgb, var(--go) 30%, transparent);
+  background: color-mix(in srgb, var(--ok) 30%, transparent);
 }
 
 .root :focus-visible {
@@ -403,12 +407,12 @@
   color: var(--soft);
 }
 .choice[aria-pressed="true"] {
-  background: var(--go);
-  color: var(--on-go);
+  background: var(--ok);
+  color: var(--on-ok);
   box-shadow: none;
 }
 .choice[aria-pressed="true"] .choiceSub {
-  color: color-mix(in srgb, var(--on-go) 84%, transparent);
+  color: color-mix(in srgb, var(--on-ok) 84%, transparent);
 }
 @media (hover: hover) and (pointer: fine) {
   .choice:hover:not([aria-pressed="true"]) {
@@ -549,7 +553,7 @@
   font-size: 16px;
   line-height: 1.5;
   resize: vertical;
-  caret-color: var(--go);
+  caret-color: var(--ok);
 }
 .field::placeholder {
   color: color-mix(in srgb, var(--ink) 60%, transparent);
@@ -575,7 +579,7 @@
   color: var(--ink);
 }
 .savedOk svg {
-  color: var(--go);
+  color: var(--ok);
 }
 .savedWait {
   color: var(--warm);
@@ -953,7 +957,7 @@
 .toast svg {
   width: 20px;
   height: 20px;
-  color: var(--go);
+  color: var(--ok);
   flex: none;
 }
 

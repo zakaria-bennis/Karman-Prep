@@ -11,8 +11,10 @@
 .portal {
   --pad: 12px;
   --r-piece: 16px;
-  --go: #0a5a43;
-  --on-go: #fffdf8;
+  --ok: #0a5a43;
+  --go: var(--brand-go-light);
+  --on-ok: #fffdf8;
+  --on-go: var(--brand-on-go);
   --good: rgb(47 158 111 / 0.16);
   --warn: rgb(227 162 26 / 0.18);
   --bad: rgb(200 60 70 / 0.16);
@@ -32,8 +34,10 @@
 }
 
 .portal[data-mode="dark"] {
-  --go: #8fe6c3;
-  --on-go: #0d241c;
+  --ok: #8fe6c3;
+  --go: var(--brand-go-dark);
+  --on-ok: #0d241c;
+  --on-go: var(--brand-on-go);
   --good: rgb(120 230 190 / 0.13);
   --warn: rgb(231 207 154 / 0.16);
   --bad: rgb(255 120 120 / 0.14);

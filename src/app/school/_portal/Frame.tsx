@@ -36,6 +36,7 @@ import { useCalm } from "./useCalm";
 import { Celebration } from "./Celebrate";
 import { SchoolIcon, type SchoolIconName } from "./icons";
 import s from "./school.module.css";
+import { RailBrand } from "@/components/portal-kit/PortalBrand";
 
 export interface NavItem {
   href: string;
@@ -174,6 +175,7 @@ export default function Frame({
             {...hoverRail.navProps}
             transition={still ? STILL : OPEN}
           >
+            <RailBrand />
             {formsFor(railNow).map((form) => {
               const onBar = form === "bar";
               // on a phone the profile picture is the bar's last cell

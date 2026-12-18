@@ -100,8 +100,8 @@
 }
 
 .buy[data-lead] {
-  color: #0d241c;
-  background: #8fe6c3;
+  color: var(--on-go, var(--brand-on-go));
+  background: var(--go, var(--brand-go));
   box-shadow: none;
 }
 

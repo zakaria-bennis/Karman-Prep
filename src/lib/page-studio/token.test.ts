@@ -15,7 +15,8 @@ describe("invite link secret", () => {
     expect(h).toMatch(/^[0-9a-f]{64}$/);
     expect(h).not.toContain(t);
     expect(await hashToken(t)).toBe(h);
-    expect(await hashToken(`${t.slice(0, -1)}A`)).not.toBe(h);
+    // change the last character to one it is not: a token that already ends in A would hash the same
+    expect(await hashToken(`${t.slice(0, -1)}${t.endsWith("A") ? "B" : "A"}`)).not.toBe(h);
   });
 
   it("turns away addresses that are not a secret at all", () => {

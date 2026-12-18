@@ -13,8 +13,8 @@
 :global(.ks[data-mode="dark"]) .stage {
   background: linear-gradient(#060a16, #24345a);
 }
-/* under the intro the sky is the intro's own last mist, so the hand-off never shows a different colour while
-   the landscape is still being drawn (HomeIntro.module.css, --mist) */
+/* under the intro the sky is the mist the valley's opening starts in, so if the landscape is still being
+   drawn when the intro's sky fades (home/intro), the screen shows that mist, not a different colour */
 :global(html:is(.intro-on, .intro-out)) .stage {
   background: #efe7de;
 }

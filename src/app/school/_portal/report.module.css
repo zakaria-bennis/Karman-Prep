@@ -44,13 +44,9 @@
   border-bottom: 1px solid var(--line);
 }
 
+/* Karman's logo (KarmanLogo), at the top of the sheet */
 .word {
-  font:
-    400 18px/1 var(--font-young-serif),
-    Georgia,
-    serif;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  height: 30px;
 }
 
 .top h1 {

@@ -479,12 +479,12 @@
    (`.shell button`), and a single class would lose to that reset. It is the one button every start,
    ending and page uses (founder, 2026-12-05: "calm it down ... in line with all the normal
    buttons"); where a page has not set the portal's colors (an exam page, a pop-up outside the
-   Library), it brings its own, the Library's green. */
+   Library), it brings its own, the logo's yellow (src/app/brand-buttons.css). */
 .go.go,
 .quiet.quiet,
 .danger.danger {
-  --kit-go: var(--go, #0a5a43);
-  --kit-on-go: var(--on-go, #fffdf8);
+  --kit-go: var(--go, var(--brand-go-light));
+  --kit-on-go: var(--on-go, var(--brand-on-go));
   --kit-ink: var(--ink, #1d1a17);
   --kit-edge: var(--lens-edge, rgb(29 26 23 / 0.28));
   /* quiet's fills, one visible step apart: at rest, under the mouse, pressed. In light mode the white
@@ -514,8 +514,8 @@
 :global([data-kp-mode="dark"]) .go.go,
 :global([data-kp-mode="dark"]) .quiet.quiet,
 :global([data-kp-mode="dark"]) .danger.danger {
-  --kit-go: var(--go, #8fe6c3);
-  --kit-on-go: var(--on-go, #0d241c);
+  --kit-go: var(--go, var(--brand-go-dark));
+  --kit-on-go: var(--on-go, var(--brand-on-go));
   --kit-ink: var(--ink, #f6f1e8);
   --kit-edge: var(--lens-edge, rgb(255 255 255 / 0.32));
   --kit-quiet-rest: transparent;

@@ -1,11 +1,25 @@
 // ============================================================
 // Shared layout for all React Email templates.
 // Light theme, inline styles, conservative HTML — email clients
-// hate everything fancy. Brand color (Karman blue) only on
-// header + buttons.
+// hate everything fancy. Karman blue only on buttons.
+//
+// The logo at the top is a PNG served from the site (public/brand/
+// karman-logo-email.png, drawn by scripts/design/brand-icons.mts): many
+// mail apps refuse SVG. Where pictures are off, its alt text shows the
+// name instead.
 // ============================================================
 
-import { Body, Container, Head, Hr, Html, Preview, Section, Text } from "@react-email/components";
+import {
+  Body,
+  Container,
+  Head,
+  Hr,
+  Html,
+  Img,
+  Preview,
+  Section,
+  Text,
+} from "@react-email/components";
 import * as React from "react";
 
 interface LayoutProps {
@@ -14,6 +28,8 @@ interface LayoutProps {
 }
 
 const FONT = "'Inter', -apple-system, BlinkMacSystemFont, Arial, sans-serif";
+/** Always the live site's address: a mail app cannot reach a developer's computer. */
+const LOGO = "https://karmanprep.com/brand/karman-logo-email.png";
 
 export function Layout({ preview, children }: LayoutProps) {
   return (
@@ -32,17 +48,13 @@ export function Layout({ preview, children }: LayoutProps) {
           }}
         >
           <Section>
-            <Text
-              style={{
-                fontSize: 22,
-                fontWeight: 800,
-                color: "#3B82F6",
-                margin: "0 0 24px 0",
-                letterSpacing: "0.08em",
-              }}
-            >
-              KARMAN
-            </Text>
+            <Img
+              src={LOGO}
+              alt="Karman"
+              width={160}
+              height={49}
+              style={{ display: "block", margin: "0 0 24px 0", border: 0 }}
+            />
           </Section>
           {children}
           <Hr style={{ borderColor: "#e2e8f0", marginTop: 32, marginBottom: 16 }} />

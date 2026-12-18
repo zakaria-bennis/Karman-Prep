@@ -39,5 +39,5 @@ export default async function StudentPortalPage() {
     (account) => early?.onAccount(account)
   );
   const data = await loadPortalData(ctx, early);
-  return <Portal data={data} />;
+  return <Portal data={data} viewingAs={ctx.isImpersonating} />;
 }

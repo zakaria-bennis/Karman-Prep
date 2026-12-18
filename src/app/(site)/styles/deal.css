@@ -58,7 +58,7 @@
   white-space: nowrap;
 }
 .ks .dl-pick input:focus-visible + span {
-  outline: var(--ring-w) solid var(--a, var(--go));
+  outline: var(--ring-w) solid var(--a, var(--cobalt));
   outline-offset: var(--ring-gap);
 }
 .ks .dl-plan .dl-pick {

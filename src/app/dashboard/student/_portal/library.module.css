@@ -19,8 +19,10 @@
   --p3: #0a5a43;
   --sq-edge: rgb(10 70 52 / 0.6);
   --pglow: rgb(10 90 67 / 0.3);
-  --go: #0a5a43;
-  --on-go: #fffdf8;
+  --ok: #0a5a43;
+  --go: var(--brand-go-light);
+  --on-ok: #fffdf8;
+  --on-go: var(--brand-on-go);
   display: grid;
   gap: var(--pad);
   font-size: 16px;
@@ -33,8 +35,10 @@
   --p3: #0e6f53;
   --sq-edge: rgb(255 255 255 / 0.62);
   --pglow: rgb(120 230 190 / 0.35);
-  --go: #8fe6c3;
-  --on-go: #0d241c;
+  --ok: #8fe6c3;
+  --go: var(--brand-go-dark);
+  --on-ok: #0d241c;
+  --on-go: var(--brand-on-go);
 }
 
 .library h2,
@@ -286,7 +290,7 @@
 .name small {
   font-size: 13px;
   font-weight: 600;
-  color: var(--go);
+  color: var(--ok);
 }
 
 /* the weakest domain lies on its own piece of glass, stacked on the piece beneath */

@@ -1,0 +1,108 @@
+# ============================================================
+# Home load: how fast the home page loads and how big its HTML is, before and after a change to its
+# intro, its logo or the loading screens, from CI only (no production build runs on the founder's Mac).
+#
+# Two jobs, the same script (tests/evidence/home-load.mjs):
+#   before  the branch this pull request goes into
+#   after   this branch
+# Each: a fresh local Supabase stack (the only database here is the runner's own), a production build
+# (`next build`, `next start`), then the HTML's size and Largest Contentful Paint, median of five loads,
+# on a phone with its CPU slowed four times and on a laptop, first visit and return visit. Nothing here
+# reaches Clerk, Stripe or Resend. Numbers go to the `home-load-before` and `home-load-after` artifacts.
+# ============================================================
+
+name: Home load
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "src/components/site/home/intro/**"
+      - "src/components/shared/LoadingLogo.tsx"
+      - "src/components/shared/logoMotion.module.css"
+      - "src/components/shared/loadingLogo.module.css"
+      - "src/lib/brand/**"
+      - "tests/evidence/home-load.mjs"
+      - ".github/workflows/home-load.yml"
+
+concurrency:
+  group: home-load-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  evidence:
+    name: Home load (${{ matrix.side }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [before, after]
+    env:
+      # the same placeholders as e2e.yml and portal-evidence.yml: nothing here reaches Clerk, Stripe or
+      # Resend
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_cGxhY2Vob2xkZXIuY2xlcmsuYWNjb3VudHMuZGV2JA
+      CLERK_SECRET_KEY: sk_test_placeholder
+      STRIPE_SECRET_KEY: sk_test_placeholder
+      RESEND_API_KEY: re_placeholder
+      RESEND_FROM_EMAIL: hello@karmanprep.com
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: The base branch's app, this branch's script (before)
+        if: matrix.side == 'before'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || 'origin/main' }}
+        run: |
+          cp tests/evidence/home-load.mjs /tmp/home-load.mjs
+          git checkout --quiet "$BASE"
+          mkdir -p tests/evidence && cp /tmp/home-load.mjs tests/evidence/home-load.mjs
+          git log -1 --format='before: %h %s'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.0
+
+      - run: npm install --no-audit --no-fund
+
+      - name: Start Supabase stack
+        run: supabase start --workdir .
+
+      - name: Export Supabase URL + keys to runner env
+        run: |
+          STATUS=$(supabase status -o json)
+          echo "NEXT_PUBLIC_SUPABASE_URL=$(echo "$STATUS" | jq -r .API_URL)" >> $GITHUB_ENV
+          echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$(echo "$STATUS" | jq -r .ANON_KEY)" >> $GITHUB_ENV
+          echo "SUPABASE_SERVICE_ROLE_KEY=$(echo "$STATUS" | jq -r .SERVICE_ROLE_KEY)" >> $GITHUB_ENV
+
+      - name: Install Playwright's Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Build for production
+        run: npx next build
+
+      - name: Load times and the HTML's size
+        run: |
+          mkdir -p home-load
+          npx next start -p 3100 > /tmp/next-start.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3100/ && break; sleep 2; done
+          node tests/evidence/home-load.mjs http://localhost:3100 home-load/home-load.json
+
+      - name: Upload the numbers
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: home-load-${{ matrix.side }}
+          path: |
+            home-load/
+            /tmp/next-start.log
+          if-no-files-found: warn
+          retention-days: 7

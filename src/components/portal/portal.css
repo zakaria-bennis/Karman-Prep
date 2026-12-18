@@ -141,247 +141,6 @@
   }
 }
 
-/* ---------- Navigation: a rail on desktop, a tab bar on phone ---------- */
-.kp-nav {
-  position: fixed;
-  z-index: 10;
-  display: flex;
-}
-.kp-nav a {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  min-width: 44px;
-  min-height: 52px;
-  font-size: 12px;
-  line-height: 14px;
-  font-weight: 600;
-  color: var(--mute);
-  border-radius: 14px;
-  text-align: center;
-}
-.kp-nav a[aria-current="page"] {
-  color: var(--ink);
-  background: rgb(255 255 255 / 0.12);
-}
-.kp-nav svg {
-  flex: none;
-}
-.kp-brand {
-  display: none;
-}
-.kp-badge {
-  position: absolute;
-  top: 4px;
-  left: calc(50% + 8px);
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
-  border-radius: 8px;
-  background: var(--late);
-  color: #16181d;
-  font: 600 11px/16px var(--font-sans);
-  font-variant-numeric: lining-nums tabular-nums;
-  text-align: center;
-}
-@media (max-width: 767px) {
-  .kp-nav {
-    left: 10px;
-    right: 10px;
-    bottom: calc(10px + env(safe-area-inset-bottom));
-    padding: 4px;
-    border-radius: 22px;
-    justify-content: space-around;
-    background: color-mix(in srgb, var(--bg) 86%, transparent);
-    backdrop-filter: blur(18px) saturate(1.5);
-    -webkit-backdrop-filter: blur(18px) saturate(1.5);
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.18),
-      0 10px 30px rgb(0 0 0 / 0.35);
-  }
-  .kp-nav a {
-    flex: 1;
-    font-size: 11px;
-  }
-}
-@media (min-width: 768px) {
-  .kp-nav {
-    left: 12px;
-    top: 12px;
-    bottom: 12px;
-    width: 76px;
-    flex-direction: column;
-    gap: 6px;
-    padding: 12px 6px;
-    border-radius: 24px;
-    background: color-mix(in srgb, var(--bg) 40%, transparent);
-    backdrop-filter: blur(18px) saturate(1.5);
-    -webkit-backdrop-filter: blur(18px) saturate(1.5);
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.22),
-      0 14px 40px rgb(0 0 0 / 0.35);
-    overflow-y: auto;
-  }
-  .kp-brand {
-    display: grid;
-    place-items: center;
-    min-height: 44px;
-    margin-bottom: 6px;
-    border-radius: 14px;
-  }
-}
-@media (prefers-color-scheme: light) {
-  .kp-nav a[aria-current="page"] {
-    background: rgb(0 0 0 / 0.07);
-  }
-}
-
-/* ---------- App bar: streak and the fox, top right. It scrolls away, so it never covers text. ---------- */
-.kp-appbar {
-  position: absolute;
-  z-index: 12;
-  top: 12px;
-  right: 16px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 4px 4px 4px 12px;
-  border-radius: 30px;
-  background: color-mix(in srgb, var(--bg) 55%, transparent);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-}
-.kp-streak {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  font-weight: 600;
-  font-variant-numeric: lining-nums tabular-nums;
-}
-.kp-streak svg {
-  fill: var(--accent);
-}
-.kp-avatar {
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: rgb(255 255 255 / 0.1);
-  overflow: hidden;
-  cursor: pointer;
-  display: grid;
-  place-items: center;
-}
-@media (prefers-color-scheme: light) {
-  .kp-avatar {
-    background: rgb(0 0 0 / 0.06);
-  }
-}
-/* The account menu: a drop-down list that springs down from the fox. It lives in the shell,
-   outside the app bar, so it keeps the shell's own ink and its own solid background. */
-.kp-menu {
-  position: fixed;
-  z-index: 30;
-  width: 272px;
-  max-width: calc(100vw - 24px);
-  padding: 6px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  color: var(--ink);
-  background: color-mix(in srgb, var(--bg) 97%, hsl(var(--hue) var(--hs) 50%));
-  box-shadow:
-    0 20px 50px rgb(0 0 0 / 0.32),
-    0 2px 8px rgb(0 0 0 / 0.16);
-  transform-origin: calc(100% - 22px) -8px;
-  animation: kp-menu-in 0.42s
-    linear(0, 0.25 7%, 0.7 17%, 0.98 27%, 1.04 35%, 1.03 45%, 1.005 60%, 1);
-}
-@keyframes kp-menu-in {
-  from {
-    opacity: 0;
-    transform: translateY(-10px) scaleY(0.82);
-  }
-  25% {
-    opacity: 1;
-  }
-}
-.kp-menu-who {
-  padding: 10px 12px 12px;
-  margin-bottom: 4px;
-  border-bottom: 1px solid var(--line);
-}
-.kp-menu-who b {
-  display: block;
-  font-size: 17px;
-  line-height: 22px;
-  font-weight: 700;
-}
-.kp-menu-who small {
-  display: block;
-  color: var(--mute);
-  font-size: 14px;
-  line-height: 20px;
-  overflow-wrap: anywhere;
-}
-.kp-menu-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 4px;
-  background: none;
-  color: var(--ink);
-  text-align: left;
-  font-size: 16px;
-  line-height: 20px;
-  font-weight: 500;
-  cursor: pointer;
-  animation: kp-row-in 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.1) backwards;
-  animation-delay: calc(var(--i, 0) * 18ms + 40ms);
-}
-.kp-menu-row svg {
-  flex: none;
-  color: var(--mute);
-}
-@keyframes kp-row-in {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-}
-.kp-menu-row:focus-visible {
-  background: hsl(var(--hue) var(--hs) 50% / 0.14);
-}
-@media (hover: hover) and (pointer: fine) {
-  .kp-menu-row:hover {
-    background: hsl(var(--hue) var(--hs) 50% / 0.14);
-  }
-}
-.kp-menu-row:focus-visible {
-  outline-offset: -2px;
-}
-.kp-menu-rule {
-  height: 1px;
-  margin: 4px 6px;
-  background: var(--line);
-}
-.kp-menu-quiet {
-  color: var(--mute);
-}
-@media (prefers-reduced-motion: reduce) {
-  .kp-menu,
-  .kp-menu-row {
-    animation: none;
-  }
-}
 /* Settings, Reduce motion: every spring, slide and fade in the portal finishes at once. */
 :root[data-kp-still] .kp-shell :is(*, *::before, *::after) {
   animation-duration: 0.01ms !important;
@@ -391,68 +150,84 @@
   scroll-behavior: auto !important;
 }
 
-/* The Karman wordmark, as in the site header. */
-.kp-wordmark {
-  font: 800 17px/1 var(--font-sans);
-  letter-spacing: -0.035em;
+/* ---------- The top bar: the logo where the website keeps it, and one way out ---------- */
+/* No rail, no switch, no account menu (founder, 2026-12-17): the logo alone at the website header's size
+   and place (painted.css, .ks.lit .hd .mark), and a plain "Sign out" on the right. It scrolls with the page. */
+.kp-bar {
+  position: absolute;
+  z-index: 12;
+  top: 22px;
+  left: var(--kp-gutter);
+  right: var(--kp-gutter);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 46px;
 }
-.kp-brand-m {
-  display: none;
+.kp-bar .k-logo {
+  display: block;
+  height: calc(1.3 * clamp(28px, 2.4vw, 34px));
+  width: auto;
 }
-@media (max-width: 767px) {
-  .kp-brand-m {
-    position: absolute;
-    z-index: 12;
-    top: 12px;
-    left: 16px;
-    display: inline-flex;
-    align-items: center;
-    min-height: 52px;
-    padding: 0 16px;
-    border-radius: 30px;
-    background: color-mix(in srgb, var(--bg) 55%, transparent);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+@media (max-width: 480px) {
+  .kp-bar .k-logo {
+    height: calc(1.3 * 26px);
   }
-  .kp-brand-m .kp-wordmark {
-    font-size: 21px;
+}
+@media (max-width: 410px) {
+  .kp-bar .k-logo {
+    height: calc(1.3 * 23px);
+  }
+}
+.kp-out {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: 600 17px/1 var(--font-sans);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+@media (max-width: 480px) {
+  .kp-out {
+    font-size: 15.5px;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .kp-out:hover {
+    text-decoration: underline;
   }
 }
 
 /* ---------- Page ---------- */
+.kp-shell {
+  --kp-gutter: clamp(18px, 5vw, 80px);
+}
 .kp-main {
   position: relative;
   z-index: 1;
-  padding: 72px 16px 120px;
+  padding: 112px var(--kp-gutter) 64px;
 }
 @media (max-width: 767px) {
   /* On phone the painting shows above the box. */
   .kp-main {
-    padding-top: max(76px, 22vh);
-  }
-}
-@media (min-width: 768px) {
-  .kp-main {
-    padding: 28px 40px 24px 112px;
+    padding: max(96px, 22vh) 16px 48px;
   }
 }
 .kp-col {
   max-width: clamp(760px, 46vw, 960px);
+  margin: 0 auto;
 }
 .kp-top {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
   gap: 16px;
-  padding-right: 120px;
   text-shadow:
     0 2px 22px rgb(0 0 0 / 0.75),
     0 1px 3px rgb(0 0 0 / 0.5);
-}
-@media (max-width: 767px) {
-  .kp-top {
-    padding-right: 0;
-  }
 }
 @media (prefers-color-scheme: light) {
   .kp-top {
@@ -463,23 +238,6 @@
 .kp-shell[data-picture="light"] .kp-top {
   color: #14161b;
   text-shadow: 0 1px 16px rgb(255 255 255 / 0.75);
-}
-/* The rail, the app bar and the phone logo follow the device theme, whatever the picture
-   (founder, 2026-11-08: a white rail beside a dark box looked broken). In light mode over a
-   light picture they turn white with dark ink; in dark mode they stay dark and thicken their
-   glass so light ink keeps its contrast over bright paint. */
-@media (prefers-color-scheme: light) {
-  .kp-shell[data-picture="light"] :is(.kp-nav, .kp-appbar, .kp-brand-m) {
-    --ink: #14161b;
-    --mute: #3c3f46;
-    color: #14161b;
-    background: rgb(255 255 255 / 0.62);
-  }
-}
-@media (prefers-color-scheme: dark) {
-  .kp-shell[data-picture="light"] :is(.kp-nav, .kp-appbar, .kp-brand-m) {
-    background: color-mix(in srgb, var(--bg) 84%, transparent);
-  }
 }
 .kp-greet {
   margin: 0;

@@ -13,18 +13,26 @@ import Loading from "./loading";
 afterEach(cleanup);
 
 describe("the admin's loading frame", () => {
+  it("says it is loading once, with the jumping logo, and hides the placeholder shapes", () => {
+    at.path = "/admin";
+    const { container } = render(<Loading />);
+    expect(screen.getAllByRole("status")).toHaveLength(1);
+    expect(screen.getByRole("status", { name: "Loading" }).querySelector(".k-logo")).not.toBeNull();
+    expect(container.querySelector("[data-kind]")?.getAttribute("aria-hidden")).toBe("true");
+  });
+
   it("stands one pane of glass where a rebuilt page's first panel goes", () => {
     at.path = "/admin/bank";
-    render(<Loading />);
-    const frame = screen.getByRole("status", { name: "Loading" });
+    const { container } = render(<Loading />);
+    const frame = container.querySelector<HTMLElement>("[data-kind]")!;
     expect(frame.dataset.kind).toBe("page");
     expect(frame.querySelectorAll("i").length).toBeGreaterThan(3);
   });
 
   it("draws the rows alone inside a workshop page's own pane", () => {
     at.path = "/admin/questions/inspect";
-    render(<Loading />);
-    const frame = screen.getByRole("status", { name: "Loading" });
+    const { container } = render(<Loading />);
+    const frame = container.querySelector<HTMLElement>("[data-kind]")!;
     expect(frame.dataset.kind).toBe("sheet");
     expect(frame.querySelectorAll("i").length).toBeGreaterThan(3);
   });
