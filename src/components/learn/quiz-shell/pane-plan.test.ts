@@ -55,12 +55,16 @@ describe("panePlan: Math", () => {
       kind: "single",
     });
   });
-  it("splits a question with a drawn figure: setup and figure left, question right", () => {
+  it("splits a question with a drawn figure: the figure left, the words whole on the right", () => {
     expect(panePlan(PANE_QUESTIONS["math-figure"], "wide")).toEqual({
       kind: "lead",
       figure: true,
-      text: true,
+      text: false,
     });
+  });
+  it("keeps a figure question's words whole on a phone or an upright tablet", () => {
+    expect(panePlan(PANE_QUESTIONS["math-figure"], "compact")).toEqual({ kind: "single" });
+    expect(panePlan(PANE_QUESTIONS["math-figure"], "medium")).toEqual({ kind: "single" });
   });
   it("splits a question with a table", () => {
     const t = q({
@@ -68,7 +72,7 @@ describe("panePlan: Math", () => {
       figure_kind: "table",
       figure_table_data: { header_row: ["Week", "Sign-ups"], rows: [["1", "4"]] },
     } as Partial<StudentQuizQuestion>);
-    expect(panePlan(t, "wide")).toEqual({ kind: "lead", figure: true, text: true });
+    expect(panePlan(t, "wide")).toEqual({ kind: "lead", figure: true, text: false });
   });
   it("splits a question with an image, even with no setup to move", () => {
     const t = q({ question_text: "What is the area of the shaded region?", image_url: "x.png" });

@@ -4,6 +4,7 @@
 
 import { currencyDollarDelimiters } from "./currency-dollar-delimiters";
 import { splitEquationLines } from "./equation-lines";
+import { joinMathPieces } from "./math-pieces";
 import { parseSerializedFunctionLines } from "./serialized-function-math";
 
 export type MathSegment =
@@ -17,7 +18,9 @@ export function splitMathText(
   atLineStart: boolean,
   atLineEnd: boolean,
   /** Math stems only: an equation alone on its line becomes a centered block (equation-lines.ts). */
-  equationLines = false
+  equationLines = false,
+  /** Math only: an equation stored in pieces is joined into one piece of math (math-pieces.ts). */
+  joinPieces = serializedFunctionLines
 ): MathSegment[] {
   // Extract $$…$$ first (greedy block), then remaining $…$ inline.
   //
@@ -37,9 +40,12 @@ export function splitMathText(
     rest = rest.slice((m.index ?? 0) + m[0].length);
   }
   const segmentsAfterBlock: MathSegment[] = [];
+  const displayBlocks = new Set<MathSegment>(); // "$$…$$": a block, but stored mid-line
   for (const c of blockChunks) {
     if (c.before) segmentsAfterBlock.push({ kind: "text", value: c.before });
-    segmentsAfterBlock.push({ kind: "block", latex: c.latex });
+    const block: MathSegment = { kind: "block", latex: c.latex };
+    displayBlocks.add(block);
+    segmentsAfterBlock.push(block);
   }
   if (rest) segmentsAfterBlock.push({ kind: "text", value: rest });
   const segmentsAfterLines: MathSegment[] = equationLines
@@ -93,7 +99,7 @@ export function splitMathText(
     if (remaining) out.push({ kind: "text", value: remaining });
   }
 
-  return serializedFunctionLines
+  const withFunctions = serializedFunctionLines
     ? out.flatMap<MathSegment>((seg, index) =>
         seg.kind === "text"
           ? parseSerializedFunctionLines(seg.value, {
@@ -103,4 +109,7 @@ export function splitMathText(
           : [seg]
       )
     : out;
+  return joinPieces
+    ? joinMathPieces(withFunctions, { equationLines, atLineStart, atLineEnd, displayBlocks })
+    : withFunctions;
 }

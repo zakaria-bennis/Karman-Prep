@@ -41,10 +41,6 @@ interface Props {
    *  stems and answer choices, so we only enable this on passages,
    *  where authors use it as a placeholder. */
   treatBlankWord?: boolean;
-  /** This text is one part of a longer stem shown in two places. The calculator reads the whole
-   *  stem, so "f(5)" in the question still finds f in the setup, and no two parts share an item.
-   *  `before` is the part of the stem that comes ahead of this text. */
-  partOf?: { whole: string; before: string };
 }
 
 /** Fill-in-the-blank markers (patterns in dash-blank-display.ts):
@@ -111,11 +107,13 @@ export default function MathText({
   serializedFunctionLines = false,
   equationLines = false,
   calculator = false,
-  partOf,
 }: Props) {
+  // Both the drawing and the calculator's keys split the text as it is shown, after the
+  // line-start hyphen pass, so the k-th drawn piece of math is the k-th keyed one.
+  const shown = useMemo(() => displayLineHyphens(text), [text]);
   const runs = useMemo(
     () =>
-      parseSourceUnderlining(displayLineHyphens(text)).map((run, index, sourceRuns) => ({
+      parseSourceUnderlining(shown).map((run, index, sourceRuns) => ({
         ...run,
         italicRuns: parseSourceItalics(run.text).map((italicRun, italicIndex, italicRuns) => ({
           ...italicRun,
@@ -132,29 +130,23 @@ export default function MathText({
           ),
         })),
       })),
-    [text, serializedFunctionLines, equationLines]
+    [shown, serializedFunctionLines, equationLines]
   );
   // Transfer (14): the k-th rendered math segment maps to the k-th non-text segment of the
   // whole-text split, the key classifyStem uses (TR-6). A source marker inside a math delimiter
   // pair can shift later ordinals; the wrapper's run-shift guard then renders nothing.
-  const whole = partOf?.whole ?? text;
-  const before = partOf?.before ?? "";
   const stem = useMemo(
-    () => ({ text: whole, serializedFunctionLines }),
-    [whole, serializedFunctionLines]
+    () => ({ text: shown, serializedFunctionLines }),
+    [shown, serializedFunctionLines]
   );
   const mathKeys = useMemo(
     () =>
       calculator
-        ? splitMathText(whole, serializedFunctionLines, true, true, equationLines)
-            .flatMap((s, i) => (s.kind === "text" ? [] : [i]))
-            .slice(
-              splitMathText(before, serializedFunctionLines, true, true, equationLines).filter(
-                (s) => s.kind !== "text"
-              ).length
-            )
+        ? splitMathText(shown, serializedFunctionLines, true, true, equationLines).flatMap(
+            (s, i) => (s.kind === "text" ? [] : [i])
+          )
         : [],
-    [calculator, whole, before, serializedFunctionLines, equationLines]
+    [calculator, shown, serializedFunctionLines, equationLines]
   );
   let mathOrdinal = 0;
   const sourceAction = (latex: string) => (
