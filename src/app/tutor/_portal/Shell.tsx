@@ -48,7 +48,6 @@ import Code from "./Code";
 import Account from "./Account";
 import TutorChat from "./TutorChat";
 import t from "./tutor.module.css";
-import { RailBrand } from "@/components/portal-kit/PortalBrand";
 
 const LABEL: Record<TutorPage, string> = {
   today: "Today",
@@ -241,7 +240,6 @@ function Shell({ data }: { data: TutorData }) {
         {...hoverRail.navProps}
         transition={still ? STILL : OPEN}
       >
-        <RailBrand />
         {formsFor(railNow).map((form) => {
           const onBar = form === "bar";
           const { items, at } = formOf(form);
