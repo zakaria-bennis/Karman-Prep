@@ -163,7 +163,15 @@ class StemContext {
   private readonly verdicts = new Map<number, SegmentVerdict>();
 
   constructor(stem: StemInput | null) {
-    const split = stem ? splitMathText(stem.text, stem.serializedFunctionLines, true, true) : [];
+    const split = stem
+      ? splitMathText(
+          stem.text,
+          stem.serializedFunctionLines,
+          true,
+          true,
+          stem.serializedFunctionLines
+        )
+      : [];
     this.split = split;
     const math = split.flatMap((s, index) =>
       s.kind === "text" ? [] : [{ index, latex: normalizeQuestionMath(s.latex, "math") }]

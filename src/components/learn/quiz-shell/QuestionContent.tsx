@@ -109,6 +109,7 @@ function MathStem({
     <MathText
       text={text}
       serializedFunctionLines
+      equationLines
       calculator={calculator}
       partOf={split && before !== undefined ? { whole: split.whole, before } : undefined}
     />
