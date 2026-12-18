@@ -1,7 +1,9 @@
-// Karman's logo (founder's pick, 2026-12-17): the word "karman" in jumping letters with the fox's head
-// in front of the first a, and the app icon, the fox's head on a yellow square. Drawn by
-// Karman-Prep-ops/finish-1217/logos-8/draw.py and icons.py (logo-final/karman-logo-light.svg,
-// karman-logo-dark.svg, icon-yellow.svg); the shapes here are copied from those files unchanged.
+// Karman's logo (founder's pick, 2026-12-17; straightened at his word the same day: "if it's just the
+// straight logo, it would look at least somewhat similar to a high school SAT prep program"): the word
+// "karman" with every letter on one baseline and the fox's head in front of the first a, and the app icon, the fox's head on a yellow square. Drawn by
+// Karman-Prep-ops/finish-1217/logos-8/draw.py and icons.py; the letterforms and their spacing are
+// those files' unchanged, only the per-letter offsets and tilts are gone (the jumping files are kept in
+// logo-final/jumping-old).
 //
 // The light and dark logos differ only in three colors, so one drawing reads them from CSS variables
 // (--kl-ink, --kl-shade, --kl-tip), and LOGO_STYLE, carried inside each logo, picks them from the theme
@@ -14,7 +16,7 @@
 // (ear1, ear2) and his eyes (lid).
 
 /** The logo's frame, as in the drawn files. */
-export const LOGO_VIEWBOX = "-14 -178 656 199";
+export const LOGO_VIEWBOX = "-14 -181.5 656 199";
 /** Width over height, for CSS (aspect-ratio). */
 export const LOGO_RATIO = "656 / 199";
 
@@ -53,7 +55,7 @@ const HEAD =
 /** The logo's inner markup, its rules first. `id` names this copy's mask: letters, digits, "-" and "_"
  *  only. */
 export function logoMarkup(id: string): string {
-  return `<style>${LOGO_STYLE}</style><g fill="none" style="stroke:var(--kl-ink,#E88E1A)" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"><g data-part="k"><g transform="translate(0.00 2) rotate(-4 44.0 -52)"><path d="M13.0,-151.0 V-13.0"/><path d="M73,-91.0 L17.0,-46"/><path d="M36,-61 L75,-13.0"/></g></g><g data-part="a1"><g transform="translate(94.00 -26) rotate(5 52.0 -52)"><path d="M13.0,-52 a39.0,39.0 0 1,0 78.0,0 a39.0,39.0 0 1,0 -78.0,0"/><path d="M91.0,-52 V-13.0"/></g></g><g data-part="r"><g transform="translate(207.00 4) rotate(-5 30.0 -52)"><path d="M13.0,-13.0 V-54.96 C13.0,-74.86 28.22,-91.0 47.0,-91.0"/></g></g><g data-part="m"><g transform="translate(271.00 -17) rotate(3 70.0 -52)"><path d="M13.0,-13.0 V-60.79 C13.0,-77.47 25.76,-91.0 41.5,-91.0 C57.24,-91.0 70.0,-77.47 70.0,-60.79 V-13.0"/><path d="M70.0,-13.0 V-60.79 C70.0,-77.47 82.76,-91.0 98.5,-91.0 C114.24,-91.0 127.0,-77.47 127.0,-60.79 V-13.0"/></g></g><g data-part="a2"><g transform="translate(420.00 5) rotate(6 52.0 -52)"><path d="M13.0,-52 a39.0,39.0 0 1,0 78.0,0 a39.0,39.0 0 1,0 -78.0,0"/><path d="M91.0,-52 V-13.0"/></g></g><g data-part="n"><g transform="translate(534.00 -12) rotate(-5 47.0 -52)"><path d="M13.0,-13.0 V-54.96 C13.0,-74.86 28.22,-91.0 47.0,-91.0 C65.78,-91.0 81.0,-74.86 81.0,-54.96 V-13.0"/></g></g></g><mask id="${id}" maskUnits="userSpaceOnUse" x="-20" y="-140" width="160" height="170"><rect x="-20" y="-140" width="160" height="170" fill="#000"/><g fill="none" stroke="#fff" stroke-width="26" stroke-linecap="round"><path d="M13.0,-52 a39.0,39.0 0 1,0 78.0,0 a39.0,39.0 0 1,0 -78.0,0"/><path d="M91.0,-52 V-13.0"/></g><circle cx="52" cy="-52" r="40" fill="#fff"/></mask><g data-part="bowl"><g transform="translate(94.00 -26) rotate(5 52.0 -52)"><circle cx="52" cy="-52" r="40" style="fill:var(--kl-ink,#E88E1A)"/><g mask="url(#${id})"><path d="${OUTLINE}" transform="translate(2.5 5) translate(50.5 -23.5) scale(1.17)" style="fill:var(--kl-shade,#A9570A);stroke:var(--kl-shade,#A9570A)" stroke-width="4.5" stroke-linejoin="round" opacity=".8"/></g></g></g><g data-part="fox"><g transform="translate(94.00 -26) rotate(5 52.0 -52)"><g transform="translate(50.5 -23.5) scale(1.17)">${HEAD}</g></g></g>`;
+  return `<style>${LOGO_STYLE}</style><g fill="none" style="stroke:var(--kl-ink,#E88E1A)" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"><g data-part="k"><g transform="translate(0.00 0)"><path d="M13.0,-151.0 V-13.0"/><path d="M73,-91.0 L17.0,-46"/><path d="M36,-61 L75,-13.0"/></g></g><g data-part="a1"><g transform="translate(94.00 0)"><path d="M13.0,-52 a39.0,39.0 0 1,0 78.0,0 a39.0,39.0 0 1,0 -78.0,0"/><path d="M91.0,-52 V-13.0"/></g></g><g data-part="r"><g transform="translate(207.00 0)"><path d="M13.0,-13.0 V-54.96 C13.0,-74.86 28.22,-91.0 47.0,-91.0"/></g></g><g data-part="m"><g transform="translate(271.00 0)"><path d="M13.0,-13.0 V-60.79 C13.0,-77.47 25.76,-91.0 41.5,-91.0 C57.24,-91.0 70.0,-77.47 70.0,-60.79 V-13.0"/><path d="M70.0,-13.0 V-60.79 C70.0,-77.47 82.76,-91.0 98.5,-91.0 C114.24,-91.0 127.0,-77.47 127.0,-60.79 V-13.0"/></g></g><g data-part="a2"><g transform="translate(420.00 0)"><path d="M13.0,-52 a39.0,39.0 0 1,0 78.0,0 a39.0,39.0 0 1,0 -78.0,0"/><path d="M91.0,-52 V-13.0"/></g></g><g data-part="n"><g transform="translate(534.00 0)"><path d="M13.0,-13.0 V-54.96 C13.0,-74.86 28.22,-91.0 47.0,-91.0 C65.78,-91.0 81.0,-74.86 81.0,-54.96 V-13.0"/></g></g></g><mask id="${id}" maskUnits="userSpaceOnUse" x="-20" y="-140" width="160" height="170"><rect x="-20" y="-140" width="160" height="170" fill="#000"/><g fill="none" stroke="#fff" stroke-width="26" stroke-linecap="round"><path d="M13.0,-52 a39.0,39.0 0 1,0 78.0,0 a39.0,39.0 0 1,0 -78.0,0"/><path d="M91.0,-52 V-13.0"/></g><circle cx="52" cy="-52" r="40" fill="#fff"/></mask><g data-part="bowl"><g transform="translate(94.00 0)"><circle cx="52" cy="-52" r="40" style="fill:var(--kl-ink,#E88E1A)"/><g mask="url(#${id})"><path d="${OUTLINE}" transform="translate(2.5 5) translate(50.5 -23.5) scale(1.17)" style="fill:var(--kl-shade,#A9570A);stroke:var(--kl-shade,#A9570A)" stroke-width="4.5" stroke-linejoin="round" opacity=".8"/></g></g></g><g data-part="fox"><g transform="translate(94.00 0)"><g transform="translate(50.5 -23.5) scale(1.17)">${HEAD}</g></g></g>`;
 }
 
 /** The logo as SVG markup, for HTML built as text (the site password page). Size it with CSS. */
@@ -66,20 +68,17 @@ export function logoSvg(id: string, tone: LogoTone, attrs = ""): string {
 export type IconShape = "round" | "square";
 
 /**
- * The app icon (icon-yellow.svg) on a 100 by 100 frame. `zoom` draws the head larger (above 1) around
- * the point `focus`, for the 16 px tab icon, where the whole head is too small to read; below 1 it draws
- * it smaller around the middle, for maskable icons, whose safe zone is the middle 80%.
+ * The app icon (icon-yellow.svg) on a 100 by 100 frame: the fox's head on the yellow square. Only the
+ * Apple home screen icon and the maskable icon use it now, since iOS and Android fill a transparent icon
+ * themselves. `zoom` below 1 draws the head smaller around the middle, for maskable icons, whose safe zone
+ * is the middle 80%.
  */
 export function iconMarkup({
   shape = "round",
   zoom = 1,
-  focus = [50, 50],
-}: { shape?: IconShape; zoom?: number; focus?: readonly [number, number] } = {}): string {
+}: { shape?: IconShape; zoom?: number } = {}): string {
   const at = "translate(50 77) rotate(5 0 -33) scale(.9)";
-  const frame =
-    zoom === 1
-      ? ""
-      : ` transform="translate(50 50) scale(${zoom}) translate(${-focus[0]} ${-focus[1]})"`;
+  const frame = zoom === 1 ? "" : ` transform="translate(50 50) scale(${zoom}) translate(-50 -50)"`;
   return (
     `<rect width="100" height="100" rx="${shape === "round" ? 22.5 : 0}" fill="#FBC55C"/>` +
     `<g${frame}>` +
@@ -88,7 +87,14 @@ export function iconMarkup({
   );
 }
 
-/** The app icon as a whole SVG document (the tab, home screen and manifest pictures are drawn from it). */
+/** The app icon as a whole SVG document (the Apple home screen and maskable pictures). */
 export function iconSvg(opts?: Parameters<typeof iconMarkup>[0]): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${iconMarkup(opts)}</svg>`;
+}
+
+/** The fox's head alone, upright, filling a 100 by 100 frame on no background (founder, 2026-12-17: "just
+ *  have the fox there for the Chrome tab logo"): the tab icon and the manifest's ordinary icons. The head
+ *  spans 80 by 88 of its own units, so it is drawn 1.1 times larger, centred. */
+export function foxSvg(): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g transform="translate(50 89.6) scale(1.1)" style="--kl-tip:#2A2A2A">${HEAD}</g></svg>`;
 }

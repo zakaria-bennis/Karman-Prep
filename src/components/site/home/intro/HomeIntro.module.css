@@ -272,9 +272,9 @@
   transition: opacity 0.5s var(--out);
 }
 /* each letter falls from above the screen (--ki-far, set by boot.ts in the drawing's units), lands soft,
-   hops once and settles; the fox lands on the a and the whole word feels it */
+   hops once, a little, and settles on the one straight line; the fox lands on the a and the whole word feels it */
 :global(html.intro-on) .fly :global([data-part="k"]) {
-  --k: -20px;
+  --k: -8px;
   animation:
     drop 0.95s 0.08s both,
     knock 0.52s 1.45s forwards;
@@ -286,25 +286,25 @@
     squash 0.42s 1.42s forwards;
 }
 :global(html.intro-on) .fly :global([data-part="r"]) {
-  --k: -22px;
+  --k: -8px;
   animation:
     drop 0.95s 0.25s both,
     knock 0.52s 1.45s forwards;
 }
 :global(html.intro-on) .fly :global([data-part="m"]) {
-  --k: -16px;
+  --k: -6px;
   animation:
     drop 0.95s 0.335s both,
     knock 0.52s 1.5s forwards;
 }
 :global(html.intro-on) .fly :global([data-part="a2"]) {
-  --k: -12px;
+  --k: -5px;
   animation:
     drop 0.95s 0.42s both,
     knock 0.52s 1.55s forwards;
 }
 :global(html.intro-on) .fly :global([data-part="n"]) {
-  --k: -9px;
+  --k: -4px;
   animation:
     drop 0.95s 0.505s both,
     knock 0.52s 1.6s forwards;
@@ -334,15 +334,15 @@
     animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
   }
   56% {
-    transform: translateY(0) scale(1.14, 0.8);
+    transform: translateY(0) scale(1.06, 0.92);
     animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
   }
   74% {
-    transform: translateY(-26px) scale(0.97, 1.04);
+    transform: translateY(-10px) scale(0.98, 1.02);
     animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.5);
   }
   88% {
-    transform: translateY(0) scale(1.06, 0.94);
+    transform: translateY(0) scale(1.03, 0.97);
     animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
   }
   100% {
@@ -351,7 +351,7 @@
 }
 @keyframes foxdrop {
   0% {
-    transform: translateY(var(--ki-far)) rotate(-14deg);
+    transform: translateY(var(--ki-far)) rotate(-8deg);
     animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.5);
   }
   52% {
@@ -359,11 +359,11 @@
     animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
   }
   62% {
-    transform: translateY(7px) scale(1.12, 0.84);
+    transform: translateY(3px) scale(1.06, 0.92);
     animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
   }
   78% {
-    transform: translateY(-20px) rotate(-4deg) scale(0.98, 1.04);
+    transform: translateY(-8px) rotate(-2deg) scale(0.99, 1.02);
     animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.5);
   }
   90% {
@@ -384,7 +384,7 @@
     animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.5);
   }
   66% {
-    transform: translateY(0) scale(1.07, 0.92);
+    transform: translateY(0) scale(1.03, 0.96);
     animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
   }
   100% {
@@ -396,7 +396,7 @@
     transform: none;
   }
   30% {
-    transform: scale(1.12, 0.84);
+    transform: scale(1.06, 0.92);
   }
   62% {
     transform: scale(0.98, 1.04);

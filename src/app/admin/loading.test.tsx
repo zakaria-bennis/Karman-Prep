@@ -13,7 +13,7 @@ import Loading from "./loading";
 afterEach(cleanup);
 
 describe("the admin's loading frame", () => {
-  it("says it is loading once, with the jumping logo, and hides the placeholder shapes", () => {
+  it("says it is loading once, with the hopping logo, and hides the placeholder shapes", () => {
     at.path = "/admin";
     const { container } = render(<Loading />);
     expect(screen.getAllByRole("status")).toHaveLength(1);

@@ -1,6 +1,6 @@
 // The loading logo (founder, 2026-12-17: "Yes, build them"; the draft is wait.mp4 in
-// Karman-Prep-ops/finish-1217/logo-motion): the letters of Karman's logo take turns jumping, the fox's
-// letter highest. The loading.tsx files draw it over their soft placeholder shapes. It stays out of sight
+// Karman-Prep-ops/finish-1217/logo-motion): the letters of Karman's logo take turns with a small,
+// calm hop and land back on their straight line. The loading.tsx files draw it over their soft placeholder shapes. It stays out of sight
 // for the first 0.7 s, so a quick load never flashes it, and it sits over the page out of the flow, so
 // nothing moves when it comes or when the real page replaces it. No script: the delay and the motion are
 // CSS (logoMotion.module.css). Under reduced motion it stands still and fades in softly.
