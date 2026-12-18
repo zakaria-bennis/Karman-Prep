@@ -40,9 +40,23 @@ const PROSE_WORDS = new Set([
   "do", "up", "my", "me", "he", "us", "am",
 ]); // prettier-ignore
 const FUNCTION_WORDS = new Set(["sin", "cos", "tan", "log", "ln"]);
+// Units are words, never variables: "100 km − \(x\) km" holds no "km − x".
+const UNITS = new Set([
+  "mm", "cm", "km", "mg", "kg", "ml", "mL", "kL", "ft", "yd", "mi", "lb", "oz", "hr", "hrs", "min",
+  "sec", "mph", "kph", "gal", "qt", "pt", "lbs", "in",
+]); // prettier-ignore
+// A name before a number or a capital letter makes a label ("Step 1 - ...", "Option A - ..."),
+// not math. Words that introduce math ("equation", "expression", "line", "point") are not here:
+// "the equation 0.3\(t\) + 3 = 5" is one equation.
+const LABEL_WORDS = new Set([
+  "step", "option", "figure", "table", "choice", "part", "answer", "question", "case", "row",
+  "column", "statement", "item", "example", "section", "chapter", "page", "problem", "exercise",
+  "method", "plan", "store", "group", "student", "team", "machine", "type", "company", "class",
+  "trial", "week", "day", "month", "year", "round", "level", "stage", "phase", "version", "box",
+]); // prettier-ignore
 
 const TOKEN =
-  /[ \t]+|\uE000|\d+(?:,\d{3}(?!\d))*(?:\.\d+)?|[A-Za-z]+|[+\-−×·÷/]|[=<>≤≥≠]|[²³%]|\(|\)|,|[\s\S]/g;
+  /<\/?[iu]>|\[\[\/?[iu]\]\]|[ \t]+|\uE000|\d+(?:,\d{3}(?!\d))*(?:\.\d+)?|[A-Za-z]+|[+\-−×·÷/]|[=<>≤≥≠]|[²³%]|\(|\)|,|[\s\S]/g;
 
 function tokenize(src: string, spans: Token[]): Token[] {
   const out: Token[] = [];
@@ -59,7 +73,10 @@ function tokenize(src: string, spans: Token[]): Token[] {
       continue;
     }
     let kind: Kind;
-    if (/^[ \t]+$/.test(text)) kind = "ws";
+    // italic and underline source markers: MathText draws each marked run on its own
+    if (/^(?:<\/?[iu]>|\[\[\/?[iu]\]\])$/.test(text)) kind = "stop";
+    else if (UNITS.has(text)) kind = "stop";
+    else if (/^[ \t]+$/.test(text)) kind = "ws";
     else if (/^\d/.test(text)) kind = "num";
     else if (/^[A-Za-z]+$/.test(text))
       kind = FUNCTION_WORDS.has(text)
@@ -76,8 +93,29 @@ function tokenize(src: string, spans: Token[]): Token[] {
     else kind = "stop"; // a line break, a full stop, a dollar sign, a word: the run ends there
     out.push({ kind, text });
   }
+  const solidBefore = (i: number) => {
+    let j = i - 1;
+    while (out[j]?.kind === "ws") j--;
+    return j;
+  };
   out.forEach((t, i) => {
     if (t.kind === "var" && out[i + 1]?.kind === "lp") t.call = true;
+    const prev = out[solidBefore(i)];
+    // a letter after a number and a space is a unit ("5 m", "12 g"), not a variable
+    if (t.kind === "var" && prev?.kind === "num" && out[i - 1]?.kind === "ws") t.kind = "stop";
+    // a number or a capital after a label word is a label ("Step 1", "Option A")
+    if (
+      (t.kind === "num" || (t.kind === "var" && /^[A-Z]$/.test(t.text))) &&
+      prev?.kind === "stop" &&
+      LABEL_WORDS.has(prev.text.toLowerCase())
+    )
+      t.kind = "stop";
+  });
+  // A hyphen glued to a word is part of the word ("non-\(x\)", "\(x\)-intercept"), never a minus.
+  out.forEach((t, i) => {
+    if (t.kind !== "op" || t.text !== "-") return;
+    const glued = (u: Token | undefined) => u?.kind === "stop" && /^[A-Za-z]/.test(u.text);
+    if (glued(out[i - 1]) || glued(out[i + 1])) t.kind = "stop";
   });
   return out;
 }
@@ -91,7 +129,7 @@ const isSign = (t: Token) => t.kind === "op" && /^[+\-−]$/.test(t.text);
 
 /** May token `b` follow token `a` inside one equation, with or without space between them? */
 function joins(a: Token, b: Token, spaced: boolean): boolean {
-  if (!spaced && numbersTouch(a, b)) return false;
+  if (!spaced && badTouch(a, b)) return false;
   if (b.kind === "post") return !spaced && endsOperand(a);
   if (a.kind === "fn") return startsOperand(b) && b.kind !== "fn";
   // A word run onto math ("\(n\)th", "\(y\)f(x)") is not one equation.
@@ -108,15 +146,19 @@ function joins(a: Token, b: Token, spaced: boolean): boolean {
 
 const lastChar = (t: Token) => (t.latex ?? t.text).trim().slice(-1);
 const firstChar = (t: Token) => (t.latex ?? t.text).trim().charAt(0);
-/** Neighbours with no space between them where a number would run into a number. */
-function numbersTouch(a: Token | undefined, b: Token | undefined): boolean {
-  if (!a || !b || !/\d/.test(lastChar(a))) return false;
+/** Neighbours with no space between them that cannot be read as one: a number running into a
+ *  number ("1,400\(0.5^x\)"), or a span running into a span that starts with a sign
+ *  ("\(a\)\(-b\)"). Such a run is left as stored. */
+function badTouch(a: Token | undefined, b: Token | undefined): boolean {
+  if (!a || !b) return false;
+  if (a.latex !== undefined && b.latex !== undefined && /^[-−+]/.test(firstChar(b))) return true;
+  if (!/\d/.test(lastChar(a))) return false;
   // a full stop after a number ends a sentence; only math can start with a decimal point
   return b.latex !== undefined ? /[\d.]/.test(firstChar(b)) : /\d/.test(firstChar(b));
 }
 
 /** The widest stretch of tokens around `anchor` that reads as one equation or expression. */
-function widestRun(tokens: Token[], anchor: number): [number, number] | null {
+function widestRun(tokens: Token[], anchor: number, afterBlock: boolean): [number, number] | null {
   // Words, line breaks and other text end the run; so does a pair of neighbours that cannot join.
   const nextSolid = (i: number, step: 1 | -1) => {
     let j = i + step;
@@ -135,15 +177,22 @@ function widestRun(tokens: Token[], anchor: number): [number, number] | null {
     hi = j;
   }
   if (lo === anchor && hi === anchor) return null;
-  // Two numbers stored touching ("1,400\(0.5^x\)") cannot be read: leave that run as stored.
-  if (numbersTouch(tokens[lo - 1], tokens[lo]) || numbersTouch(tokens[hi], tokens[hi + 1]))
-    return null;
+  // Neighbours stored touching that cannot be read as one: leave that run as stored.
+  if (badTouch(tokens[lo - 1], tokens[lo]) || badTouch(tokens[hi], tokens[hi + 1])) return null;
   const starts: number[] = [];
   const ends: number[] = [];
   for (let i = lo; i <= anchor; i++) {
     const t = tokens[i];
     if (t.kind === "ws") continue;
-    if (startsOperand(t) || (isSign(t) && i < anchor)) starts.push(i);
+    // A run opens with a sign only when the sign is written onto its number ("−\(x\) + 3"). A
+    // spaced sign after words is a binary minus whose other side is not math ("100 km - \(x\)",
+    // "Option A - \(x\)"), and a sign first after a "$$" block belongs to that block.
+    const signStarts =
+      isSign(t) &&
+      i < anchor &&
+      tokens[i + 1]?.kind !== "ws" &&
+      !(afterBlock && nextSolid(i, -1) < 0);
+    if (startsOperand(t) || signStarts) starts.push(i);
   }
   for (let i = hi; i >= anchor; i--)
     if (tokens[i].kind !== "ws" && endsOperand(tokens[i])) ends.push(i);
@@ -223,36 +272,53 @@ function runLatex(tokens: Token[]): string {
  */
 export function joinMathPieces(
   segments: MathSegment[],
-  { equationLines = false, atLineStart = true, atLineEnd = true } = {}
+  {
+    equationLines = false,
+    atLineStart = true,
+    atLineEnd = true,
+    displayBlocks = new Set<MathSegment>(),
+  }: {
+    equationLines?: boolean;
+    atLineStart?: boolean;
+    atLineEnd?: boolean;
+    /** "$$…$$" blocks: drawn apart but stored on the same line as the text around them. */
+    displayBlocks?: ReadonlySet<MathSegment>;
+  } = {}
 ): MathSegment[] {
   if (!segments.some((s) => s.kind === "inline")) return segments;
   const out: MathSegment[] = [];
   // Blocks are lines of their own: a stretch between them is joined on its own.
   let stretch: MathSegment[] = [];
-  const flush = (last: boolean) => {
-    if (stretch.length)
+  let before: MathSegment | undefined;
+  const flush = (after: MathSegment | undefined) => {
+    if (stretch.length) {
+      // next to a "$$" block, the text is on the block's own stored line: never a line of its own
+      const afterDisplay = before !== undefined && displayBlocks.has(before);
       out.push(
         ...joinStretch(stretch, {
           equationLines,
-          atLineStart: out.length === 0 ? atLineStart : true,
-          atLineEnd: last ? atLineEnd : true,
+          atLineStart: before === undefined ? atLineStart : !afterDisplay,
+          atLineEnd: after === undefined ? atLineEnd : !displayBlocks.has(after),
+          afterBlock: afterDisplay,
         })
       );
+    }
     stretch = [];
   };
   segments.forEach((s) => {
     if (s.kind === "block") {
-      flush(false);
+      flush(s);
       out.push(s);
+      before = s;
     } else stretch.push(s);
   });
-  flush(true);
+  flush(undefined);
   return out;
 }
 
 function joinStretch(
   segments: MathSegment[],
-  opts: { equationLines: boolean; atLineStart: boolean; atLineEnd: boolean }
+  opts: { equationLines: boolean; atLineStart: boolean; atLineEnd: boolean; afterBlock: boolean }
 ): MathSegment[] {
   if (!segments.some((s) => s.kind === "inline")) return segments;
   const spans: Token[] = [];
@@ -275,7 +341,7 @@ function joinStretch(
   const runs: [number, number][] = [];
   tokens.forEach((t, i) => {
     if (t.text !== SPAN || runs.some(([s, e]) => i >= s && i <= e)) return;
-    const run = widestRun(tokens, i);
+    const run = widestRun(tokens, i, opts.afterBlock);
     if (run) runs.push(run);
   });
   if (!runs.length) return segments;
@@ -301,6 +367,8 @@ function joinStretch(
   for (const [s, e] of runs.sort((a, b) => a[0] - b[0])) {
     for (; i < s; i++) pushToken(tokens[i]);
     const latex = runLatex(tokens.slice(s, e + 1));
+    // a reviewed function line inside the run keeps its style
+    const sourceFunction = tokens.slice(s, e + 1).some((t) => t.sourceFunction);
     const prev = out[out.length - 1];
     const lineStart =
       prev?.kind === "block"
@@ -321,7 +389,9 @@ function joinStretch(
       i = next < tokens.length ? next + 1 : next;
       continue;
     }
-    out.push({ kind: "inline", latex });
+    out.push(
+      sourceFunction ? { kind: "inline", latex, sourceFunction } : { kind: "inline", latex }
+    );
     i = e + 1;
   }
   for (; i < tokens.length; i++) pushToken(tokens[i]);

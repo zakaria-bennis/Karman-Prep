@@ -108,9 +108,12 @@ export default function MathText({
   equationLines = false,
   calculator = false,
 }: Props) {
+  // Both the drawing and the calculator's keys split the text as it is shown, after the
+  // line-start hyphen pass, so the k-th drawn piece of math is the k-th keyed one.
+  const shown = useMemo(() => displayLineHyphens(text), [text]);
   const runs = useMemo(
     () =>
-      parseSourceUnderlining(displayLineHyphens(text)).map((run, index, sourceRuns) => ({
+      parseSourceUnderlining(shown).map((run, index, sourceRuns) => ({
         ...run,
         italicRuns: parseSourceItalics(run.text).map((italicRun, italicIndex, italicRuns) => ({
           ...italicRun,
@@ -127,20 +130,23 @@ export default function MathText({
           ),
         })),
       })),
-    [text, serializedFunctionLines, equationLines]
+    [shown, serializedFunctionLines, equationLines]
   );
   // Transfer (14): the k-th rendered math segment maps to the k-th non-text segment of the
   // whole-text split, the key classifyStem uses (TR-6). A source marker inside a math delimiter
   // pair can shift later ordinals; the wrapper's run-shift guard then renders nothing.
-  const stem = useMemo(() => ({ text, serializedFunctionLines }), [text, serializedFunctionLines]);
+  const stem = useMemo(
+    () => ({ text: shown, serializedFunctionLines }),
+    [shown, serializedFunctionLines]
+  );
   const mathKeys = useMemo(
     () =>
       calculator
-        ? splitMathText(text, serializedFunctionLines, true, true, equationLines).flatMap((s, i) =>
-            s.kind === "text" ? [] : [i]
+        ? splitMathText(shown, serializedFunctionLines, true, true, equationLines).flatMap(
+            (s, i) => (s.kind === "text" ? [] : [i])
           )
         : [],
-    [calculator, text, serializedFunctionLines, equationLines]
+    [calculator, shown, serializedFunctionLines, equationLines]
   );
   let mathOrdinal = 0;
   const sourceAction = (latex: string) => (

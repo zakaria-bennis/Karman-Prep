@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { classifyChoice, classifyStem } from "@/lib/calculator-transfer/classify";
+import { joinMathPieces } from "./math-pieces";
 import { splitMathText, type MathSegment } from "./math-segments";
 
 // One equation, one piece of math (founder, 2026-12-17). Invented stems only: the repository is
@@ -129,6 +130,70 @@ describe("what is left as stored", () => {
       { kind: "text", value: "Pay " },
       { kind: "inline", latex: "5" },
       { kind: "text", value: " + 2 now." },
+    ]);
+  });
+});
+
+describe("never joined (review, 2026-12-18)", () => {
+  it("across italic and underline markers", () => {
+    expect(pieces(math("If \\(y = 3x + 2\\) <i>and</i> \\(x = 1\\), what?"))).toEqual([
+      { kind: "inline", latex: "y = 3x + 2" },
+      { kind: "inline", latex: "x = 1" },
+    ]);
+    expect(pieces(math("Is [[u]]\\(k\\)[[/u]] + 2 more?")).map((s) => s.latex)).toEqual(["k"]);
+  });
+  it("with a unit word", () => {
+    for (const unit of ["km", "kg", "ft", "in", "mi", "m", "g"])
+      expect(pieces(math(`It is 100 ${unit} - \\(x\\) ${unit} long.`))).toEqual([
+        { kind: "inline", latex: "x" },
+      ]);
+  });
+  it("with a hyphen glued to a word", () => {
+    expect(pieces(math("Pick a non-\\(x\\) value."))).toEqual([{ kind: "inline", latex: "x" }]);
+  });
+  it("with a label (Option A, Step 1)", () => {
+    expect(pieces(math("Option A - \\(x\\) and Step 1 - \\(y\\) and Figure 2 + \\(z\\)."))).toEqual(
+      [
+        { kind: "inline", latex: "x" },
+        { kind: "inline", latex: "y" },
+        { kind: "inline", latex: "z" },
+      ]
+    );
+  });
+  it("when the second of two touching spans starts with a sign", () => {
+    expect(pieces(math("The sum 3 + \\(a\\)\\(-b\\) is shown."))).toEqual([
+      { kind: "inline", latex: "a" },
+      { kind: "inline", latex: "-b" },
+    ]);
+  });
+  it("onto a $$ block, and never hoisted beside one", () => {
+    expect(math("$$x$$ + \\(y\\) is it")).toEqual([
+      { kind: "block", latex: "x" },
+      { kind: "text", value: " + " },
+      { kind: "inline", latex: "y" },
+      { kind: "text", value: " is it" },
+    ]);
+    expect(math("$$x$$ \\(y\\) = 2").filter((s) => s.kind === "block")).toHaveLength(1);
+  });
+  it("keeps a reviewed function line's style when it is part of the run", () => {
+    expect(
+      joinMathPieces([
+        { kind: "inline", latex: "f(x) = 2x", sourceFunction: true },
+        { kind: "text", value: " + 3 is it" },
+      ])
+    ).toEqual([
+      { kind: "inline", latex: "f(x) = 2x + 3", sourceFunction: true },
+      { kind: "text", value: " is it" },
+    ]);
+  });
+  it("still joins a number after a word that introduces math", () => {
+    expect(pieces(math("The equation 0.4\\(r\\) + 2 = 6 holds."))).toEqual([
+      { kind: "inline", latex: "0.4r + 2 = 6" },
+    ]);
+  });
+  it("still joins a sign written onto its number", () => {
+    expect(pieces(math("If −\\(x\\) − \\(2y\\) = 5, what?"))).toEqual([
+      { kind: "inline", latex: "-x - 2y = 5" },
     ]);
   });
 });
