@@ -885,17 +885,14 @@
 .page[data-quiz-page="one"] .passageText {
   max-width: 44rem;
 }
+/* A math question's words: one block in stored order, one size and weight, as on the real test
+   (founder, 2026-12-17). An equation alone on its line sits centered inside it (equation-line.css). */
 .stem {
   margin: 0 0 20px;
   font-size: 1.1rem;
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1.55;
   white-space: pre-line;
-}
-/* a math setup above its question in one pane: a clear gap, then the question (2026-12-09) */
-.stemSetup {
-  margin-bottom: 1.3em;
-  font-weight: 400;
 }
 
 /* A reading question set like the real test (StemText.tsx): the passage reads as body text, its

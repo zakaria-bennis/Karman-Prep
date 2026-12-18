@@ -1,7 +1,7 @@
 // /dev/exam-panes: the real quiz screen with one made-up question of each pane layout
 // (pane-plan.ts), for the pictures in tests/e2e/exam-panes.spec.ts. Never the bank: the
 // repository is public.
-//   ?q=rw|rw-blank|math-plain|math-note|math-figure   which question
+//   ?q=rw|rw-blank|math-plain|math-note|math-figure|math-equation|math-inline   which question
 //   ?night=0                                          light mode (dark is the default)
 // Production builds return 404.
 import type { Metadata } from "next";

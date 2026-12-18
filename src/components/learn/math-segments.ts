@@ -4,6 +4,7 @@
 
 import { currencyDollarDelimiters } from "./currency-dollar-delimiters";
 import { splitEquationLines } from "./equation-lines";
+import { joinMathPieces } from "./math-pieces";
 import { parseSerializedFunctionLines } from "./serialized-function-math";
 
 export type MathSegment =
@@ -17,7 +18,9 @@ export function splitMathText(
   atLineStart: boolean,
   atLineEnd: boolean,
   /** Math stems only: an equation alone on its line becomes a centered block (equation-lines.ts). */
-  equationLines = false
+  equationLines = false,
+  /** Math only: an equation stored in pieces is joined into one piece of math (math-pieces.ts). */
+  joinPieces = serializedFunctionLines
 ): MathSegment[] {
   // Extract $$…$$ first (greedy block), then remaining $…$ inline.
   //
@@ -93,7 +96,7 @@ export function splitMathText(
     if (remaining) out.push({ kind: "text", value: remaining });
   }
 
-  return serializedFunctionLines
+  const withFunctions = serializedFunctionLines
     ? out.flatMap<MathSegment>((seg, index) =>
         seg.kind === "text"
           ? parseSerializedFunctionLines(seg.value, {
@@ -103,4 +106,7 @@ export function splitMathText(
           : [seg]
       )
     : out;
+  return joinPieces
+    ? joinMathPieces(withFunctions, { equationLines, atLineStart, atLineEnd })
+    : withFunctions;
 }

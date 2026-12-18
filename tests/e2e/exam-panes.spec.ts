@@ -5,8 +5,9 @@ import { expect, test, type Page } from "@playwright/test";
 //   - every Reading and Writing question splits: the passage left, the question right, even when
 //     the two are stored in one field with only a line break between them;
 //   - the left pane's first line sits level with the question's first line, not centered;
-//   - a Math question with no figure is one pane, setup then question, in a readable column;
-//   - a Math question with a figure keeps two panes;
+//   - a Math question with no figure is one pane, its words one block in a readable column
+//     (founder, 2026-12-17: never cut into setup and question);
+//   - a Math question with a figure keeps two panes: the figure left, the whole words right;
 //   - the divider drags from 25% to 75% either way, by mouse and by arrow keys, after a question
 //     has changed too, and keeps its place for the visit.
 // Pictures go to exam-panes/ (the `exam-panes` artifact of the E2E workflow).
@@ -93,20 +94,17 @@ for (const size of SIZES) {
         expect(Math.abs(a - b)).toBeLessThanOrEqual(3);
       });
 
-      test("Math with no figure: one pane, setup then question, a readable column", async ({
+      test("Math with no figure: one pane, the words one block, a readable column", async ({
         page,
       }) => {
         await open(page, "math-plain", mode.night);
         await shot(page, `math-no-figure-${size.name}-${mode.name}`);
         await expect(page.locator(`${present} [data-quiz-page]`)).toHaveCount(1);
         await expect(page.locator(`${present} [data-quiz-pane="passage"]`)).toHaveCount(0);
-        const setup = page.locator(`${present} [data-ink-block="stem-setup"]`);
-        const ask = page.locator(`${present} h2[data-ink-block="stem"]`);
-        await expect(ask).toContainText("How many large pots");
-        await expect(setup).toContainText("A garden center sells");
-        const s = (await setup.boundingBox())!;
-        const q = (await ask.boundingBox())!;
-        expect(q.y).toBeGreaterThan(s.y + s.height + 12); // a clear gap between them
+        const words = page.locator(`${present} [data-ink-block="stem"]`);
+        await expect(words).toHaveCount(1);
+        await expect(words).toContainText(/A garden center sells[\s\S]*How many large pots/);
+        const q = (await words.boundingBox())!;
         expect(q.width).toBeLessThanOrEqual(44 * 16 + 1); // never text across the whole screen
       });
 
@@ -120,12 +118,15 @@ for (const size of SIZES) {
         );
       });
 
-      test("Math with a figure: two panes, the graph left", async ({ page }) => {
+      test("Math with a figure: two panes, the graph left, the words whole right", async ({
+        page,
+      }) => {
         await open(page, "math-figure", mode.night);
         await shot(page, `math-figure-${size.name}-${mode.name}`);
         if (!size.wide) return;
         await expect(page.locator(`${left} [data-ink-figure]`)).toHaveCount(1);
-        await expect(page.locator(right)).toContainText("For what value of");
+        await expect(page.locator(left)).not.toContainText("The graph of");
+        await expect(page.locator(right)).toContainText(/The graph of[\s\S]*For what value of/);
       });
     });
   }

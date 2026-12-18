@@ -397,7 +397,8 @@ const CHOICE_PROSE = /^(?:[\s,;]|\band\b)*$/i;
 
 /** TR-40: the verdict for a whole answer choice, resolved against the stem's definitions only. */
 export function explainChoice(choice: ChoiceInput, stem: StemInput | null): SegmentVerdict {
-  const segments = splitMathText(choice.text, false, true, true);
+  // joined like the drawn choice, so "\(y\) = \(3x\)" is one equation (math-pieces.ts)
+  const segments = splitMathText(choice.text, false, true, true, false, true);
   const math = segments.flatMap((s) => (s.kind === "text" ? [] : [s.latex]));
   if (math.length === 0) {
     const plain = choice.text.trim();
