@@ -1,12 +1,12 @@
 // Renders Karman's tab, home screen and manifest icons and the email logo from src/lib/brand/logo.ts
-// (founder's pick, 2026-12-17), and checks the inline logo against his files pixel by pixel.
+// (founder's pick, 2026-12-17; straight letters and a fox-only tab icon, the same day), and checks the inline logo against his files pixel by pixel.
 //   npx tsx scripts/design/brand-icons.mts --check           only the comparison
 //   npx tsx scripts/design/brand-icons.mts [sheet folder]    write the icons, and a sheet to look at
 // The founder's files are in Karman-Prep-ops/finish-1217/logo-final (FINAL below).
 import { chromium } from "playwright";
 import sharp from "sharp";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
-import { iconSvg, logoSvg, LOGO_TONES } from "../../src/lib/brand/logo";
+import { foxSvg, iconSvg, logoSvg, LOGO_TONES } from "../../src/lib/brand/logo";
 
 const REPO = new URL("../..", import.meta.url).pathname.replace(/\/$/, "");
 const FINAL =
@@ -55,16 +55,18 @@ if (CHECK) {
   process.exit(0);
 }
 
-// 2. the icons. The tab icon at 16 px is drawn closer, around the face.
-const FACE = { zoom: 1.32, focus: [50, 52] as const };
+// 2. the icons. The tab and the manifest's ordinary icons are the fox alone on no background (founder,
+// 2026-12-17); only Apple's home screen icon and the maskable icon keep the yellow square, because iOS and
+// Android fill a transparent icon with a color of their own.
 const png = (svg: string, s: number) => shot(svg, s, s);
-const p16 = await png(iconSvg(FACE), 16);
-const p32 = await png(iconSvg(), 32);
-const p48 = await png(iconSvg(), 48);
+const p16 = await png(foxSvg(), 16);
+const p32 = await png(foxSvg(), 32);
+const p48 = await png(foxSvg(), 48);
+writeFileSync(`${FINAL}/icon-fox.svg`, foxSvg());
 writeFileSync(`${REPO}/src/app/apple-icon.png`, await png(iconSvg({ shape: "square" }), 180));
 mkdirSync(`${REPO}/public/brand`, { recursive: true });
-writeFileSync(`${REPO}/public/brand/icon-192.png`, await png(iconSvg(), 192));
-writeFileSync(`${REPO}/public/brand/icon-512.png`, await png(iconSvg(), 512));
+writeFileSync(`${REPO}/public/brand/icon-192.png`, await png(foxSvg(), 192));
+writeFileSync(`${REPO}/public/brand/icon-512.png`, await png(foxSvg(), 512));
 writeFileSync(
   `${REPO}/public/brand/icon-maskable-512.png`,
   await png(iconSvg({ shape: "square", zoom: 0.8 }), 512)

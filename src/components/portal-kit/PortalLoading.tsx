@@ -4,7 +4,7 @@
 // Its one sheet is its own, and it imports no portal sheet. A loading.tsx that imports a sheet the page
 // uses too changes the order the page's sheets load in, and two rules of the same strength then swap
 // winners: the parent's phone menu fell into its corner that way (2026-12-16, first-paint-navs.spec.ts).
-// loading-sheets.test.ts holds the rule. When a load runs long, the jumping logo comes in over it
+// loading-sheets.test.ts holds the rule. When a load runs long, the hopping logo comes in over it
 // (LoadingLogo, which brings only sheets of its own).
 import { LoadingLogo } from "@/components/shared/LoadingLogo";
 import s from "./portalLoading.module.css";

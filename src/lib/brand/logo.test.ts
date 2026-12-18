@@ -37,11 +37,23 @@ function stillDrawing(markup: string): string[] {
 const digest = (lines: string[]) => createHash("sha256").update(lines.join("\n")).digest("hex");
 
 describe("the logo's still drawing", () => {
-  it("is the founder's pick, unchanged by the motion hooks", () => {
+  it("is the founder's straight logo, unchanged by the motion hooks", () => {
     const lines = stillDrawing(logoMarkup("m"));
     expect(lines.length).toBe(39);
-    // the drawing as committed before the hooks (claude/new-logo 374fba17d), read the same way
-    expect(digest(lines)).toBe("9ab5623549b4c09fb63787b26537851c6b7eb0f1d867e6baf2a421dda976579d");
+    // the straight drawing (founder, 2026-12-17), the same as logo-final/karman-logo-light.svg
+    expect(digest(lines)).toBe("89b80c4840573f1ec342450d6d73a0d952aa03aab55f16b269694ae018236302");
+  });
+
+  it("stands every letter on one straight line: no letter is lifted, dropped or tilted", () => {
+    const doc = new DOMParser().parseFromString(
+      `<svg xmlns="http://www.w3.org/2000/svg">${logoMarkup("m")}</svg>`,
+      "image/svg+xml"
+    );
+    const places = [...doc.querySelectorAll("[data-part] > g[transform]")].map((g) =>
+      g.getAttribute("transform")
+    );
+    expect(places.length).toBe(8);
+    for (const at of places) expect(at).toMatch(/^translate\([\d.]+ 0\)$/);
   });
 
   it("names every moving piece once, and none of them carries a transform of its own", () => {

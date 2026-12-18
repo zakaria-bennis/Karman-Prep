@@ -46,7 +46,6 @@ import { Day } from "./Day";
 import { LinkFirst } from "./LinkFirst";
 import { Sheet } from "./Sheet";
 import { ChildSwitch } from "./ChildSwitch";
-import { RailBrand } from "@/components/portal-kit/PortalBrand";
 
 export default function Portal({
   data,
@@ -218,7 +217,6 @@ export default function Portal({
           {...hoverRail.navProps}
           transition={still ? STILL : OPEN}
         >
-          <RailBrand />
           {formsFor(railNow).map((form) => {
             const onBar = form === "bar";
             const { items, at } = formOf(form);
