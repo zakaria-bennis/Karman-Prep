@@ -197,3 +197,12 @@ describe("never joined (review, 2026-12-18)", () => {
     ]);
   });
 });
+
+describe("a typed caret", () => {
+  it("leaves the exponent of words as stored instead of joining it to the next span", () => {
+    expect(math("g(t) = 9(4)^(t/3)\\(w\\)", false)).toEqual([
+      { kind: "text", value: "g(t) = 9(4)^(t/3)" },
+      { kind: "inline", latex: "w" },
+    ]);
+  });
+});

@@ -15,7 +15,7 @@
 // and space-split compounds joined (hyphen-spacing-display.ts).
 // ============================================================
 
-import { Fragment, useMemo, type ReactNode } from "react";
+import { Fragment, useContext, useMemo, type ReactNode } from "react";
 import { CalculatorSourceAction } from "@/components/calculator/CalculatorSourceAction";
 import katex from "katex";
 import "katex/dist/katex.min.css";
@@ -23,6 +23,7 @@ import "./equation-line.css";
 import { parseSourceUnderlining } from "./source-underlining";
 import { parseSourceItalics } from "./source-italics";
 import { splitMathText, type MathSegment } from "./math-segments";
+import { MathFractions } from "./math-fractions-context";
 import { blankSegments } from "./dash-blank-display";
 import { displayLineHyphens, joinAfterMath } from "./hyphen-spacing-display";
 
@@ -111,6 +112,7 @@ export default function MathText({
   // Both the drawing and the calculator's keys split the text as it is shown, after the
   // line-start hyphen pass, so the k-th drawn piece of math is the k-th keyed one.
   const shown = useMemo(() => displayLineHyphens(text), [text]);
+  const fractions = useContext(MathFractions) || serializedFunctionLines;
   const runs = useMemo(
     () =>
       parseSourceUnderlining(shown).map((run, index, sourceRuns) => ({
@@ -126,11 +128,13 @@ export default function MathText({
             italicIndex === italicRuns.length - 1
               ? index === sourceRuns.length - 1 || sourceRuns[index + 1].text.startsWith("\n")
               : italicRuns[italicIndex + 1].text.startsWith("\n"),
-            equationLines
+            equationLines,
+            serializedFunctionLines,
+            fractions
           ),
         })),
       })),
-    [shown, serializedFunctionLines, equationLines]
+    [shown, serializedFunctionLines, equationLines, fractions]
   );
   // Transfer (14): the k-th rendered math segment maps to the k-th non-text segment of the
   // whole-text split, the key classifyStem uses (TR-6). A source marker inside a math delimiter

@@ -132,7 +132,9 @@ describe("practice identity and reading order", () => {
     } as StudentQuizQuestion;
     const original = JSON.stringify(q);
     showQuestion(q, vi.fn());
-    expect(screen.getByText("The fraction 2/11 is between 0 and 1.")).toBeTruthy();
+    // the number stays whole, drawn as a stacked fraction (math-fractions.ts)
+    expect(screen.getByText(/The fraction/)).toBeTruthy();
+    expect(document.querySelector("annotation")?.textContent).toBe("\\frac{2}{11}");
     const counter = screen.queryByText(
       (_, element) => element?.tagName === "SPAN" && element.textContent === "Question 2 of 11"
     );
