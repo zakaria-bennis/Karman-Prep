@@ -5,6 +5,7 @@ import { modeFor } from "@/lib/quiz/mode";
 import { emptyWorkspace } from "@/lib/quiz/workspace";
 import {
   filtersFor,
+  GridKey,
   NavigatorGrid,
   QuestionPicker,
   squareMatches,
@@ -124,5 +125,45 @@ describe("the expanded question selector", () => {
     expect(onJump).toHaveBeenCalledWith(1);
     expect(squareMatches(squares[1], "open")).toBe(true);
     expect(squareMatches(squares[0], "open")).toBe(false);
+  });
+});
+
+describe("the grid's colors (founder, 2026-12-18)", () => {
+  const sq = (over: Partial<SquareInfo>): SquareInfo => ({
+    index: 0,
+    locked: false,
+    answered: false,
+    marked: false,
+    bookmarked: false,
+    verdict: null,
+    ...over,
+  });
+  it("tells unanswered, answered and bookmarked apart, and a bookmark keeps its sign", () => {
+    const squares = [
+      sq({ index: 0 }),
+      sq({ index: 1, answered: true }),
+      sq({ index: 2, answered: true, bookmarked: true, marked: true }),
+    ];
+    render(<NavigatorGrid squares={squares} current={-1} onJump={() => {}} />);
+    const [open, answered, saved] = screen.getAllByRole("button");
+    expect(open).toHaveAttribute("data-state", "open");
+    expect(open).not.toHaveAttribute("data-saved");
+    expect(answered).toHaveAttribute("data-state", "answered");
+    expect(saved).toHaveAttribute("data-saved", "true");
+    // both signs: marked for review and the bookmark
+    expect(saved.querySelectorAll("svg")).toHaveLength(2);
+  });
+  it("a grid not graded yet has a key; a graded one does not", () => {
+    const { unmount } = render(
+      <GridKey squares={[sq({ answered: true }), sq({ index: 1, marked: true })]} />
+    );
+    const key = screen.getByRole("list", { name: "Key" });
+    expect(key.textContent).toContain("Unanswered");
+    expect(key.textContent).toContain("Answered");
+    expect(key.textContent).toContain("Bookmarked");
+    expect(key.textContent).toContain("Marked for review");
+    unmount();
+    render(<GridKey squares={[sq({ answered: true, verdict: "correct" })]} />);
+    expect(screen.queryByRole("list", { name: "Key" })).toBeNull();
   });
 });

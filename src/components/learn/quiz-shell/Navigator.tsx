@@ -84,7 +84,7 @@ const FILTER_WORD: Record<SquareFilter, string> = {
   open: "Unanswered",
   missed: "Missed",
   marked: "Marked",
-  saved: "Saved",
+  saved: "Bookmarked",
 };
 
 /** The filters worth offering: All, then each kind that has at least one question in it. A quiz
@@ -133,7 +133,39 @@ export function QuestionPicker({
         </div>
       )}
       <NavigatorGrid squares={squares} current={current} filter={shown} onJump={onJump} />
+      <GridKey squares={squares} />
     </>
+  );
+}
+
+/** What the tints mean (founder, 2026-12-18), under a grid that is not graded yet: a section or
+ *  an exam before it is submitted. A graded grid says right and wrong instead, and needs no key. */
+export function GridKey({ squares }: { squares: SquareInfo[] }) {
+  if (squares.some((s) => s.verdict)) return null;
+  const marked = squares.some((s) => s.marked);
+  return (
+    <ul className={styles.key} aria-label="Key">
+      <li>
+        <span className={styles.swatch} aria-hidden="true" />
+        Unanswered
+      </li>
+      <li>
+        <span className={styles.swatch} data-kind="answered" aria-hidden="true" />
+        Answered
+      </li>
+      <li>
+        <span className={styles.swatch} data-kind="saved" aria-hidden="true" />
+        Bookmarked
+      </li>
+      {marked && (
+        <li>
+          <span className={styles.keySign} aria-hidden="true">
+            <ReviewMarkIcon state="on" size={16} />
+          </span>
+          Marked for review
+        </li>
+      )}
+    </ul>
   );
 }
 
@@ -165,6 +197,7 @@ export function NavigatorGrid({
             className={styles.square}
             data-state={s.locked ? "locked" : (s.verdict ?? (s.answered ? "answered" : "open"))}
             data-rescued={s.rescued || undefined}
+            data-saved={s.bookmarked || undefined}
             aria-current={i === current ? "true" : undefined}
             aria-label={squareName(s)}
             disabled={s.locked}
@@ -189,8 +222,8 @@ export function NavigatorGrid({
                 <ReviewMarkIcon state="on" size={12} />
               </span>
             )}
-            {s.bookmarked && !s.marked && (
-              <span className={styles.flagMark} aria-hidden="true">
+            {s.bookmarked && (
+              <span className={styles.savedMark} aria-hidden="true">
                 <BookmarkIcon state="on" size={12} />
               </span>
             )}
