@@ -12,6 +12,9 @@ const FOX_FACE = "M-16 -14L0 -24L16 -14L0 8Z";
 const FOX_BROW = "M-40 -32L0 -26L40 -32";
 
 const LEATHER = [106, 46, 32];
+/** The cover's canvas is 1072 tall; the medallion's centre sits this far down it. */
+export const MEDALLION_FROM_TOP = 640 / 1072;
+const MEDALLION_Y = 640;
 const GOLD = [222, 176, 92];
 
 type Pen = CanvasRenderingContext2D;
@@ -83,9 +86,16 @@ function gilt(g: Pen, face: Face, w: number, h: number) {
     g.save();
     g.translate(w / 2, h / 2);
     g.rotate(Math.PI / 2);
-    g.font = "600 34px Georgia, 'Times New Roman', serif";
     g.textBaseline = "middle";
-    spaced(g, "READING & WRITING", 0, 2, 5);
+    // as large as fits between the second band and the third
+    let size = 34;
+    const room = h * 0.38;
+    const title = "A GUIDE TO LITERATURE";
+    do {
+      g.font = `600 ${size}px Georgia, 'Times New Roman', serif`;
+      size -= 1;
+    } while (g.measureText(title).width + 3 * (title.length - 1) > room && size > 12);
+    spaced(g, title, 0, 2, 3);
     g.restore();
     for (const k of [0.21, 0.79]) diamond(g, w / 2, k * h, 14);
     return;
@@ -109,17 +119,16 @@ function gilt(g: Pen, face: Face, w: number, h: number) {
   }
   g.textAlign = "left";
   g.textBaseline = "alphabetic";
-  g.font = "600 66px Georgia, 'Times New Roman', serif";
-  spaced(g, "READING", w / 2, 236, 12);
-  g.font = "italic 44px Georgia, 'Times New Roman', serif";
-  spaced(g, "&", w / 2, 300, 0);
-  g.font = "600 66px Georgia, 'Times New Roman', serif";
-  spaced(g, "WRITING", w / 2, 376, 12);
-  g.fillRect(w / 2 - 150, 410, 120, 2);
-  g.fillRect(w / 2 + 30, 410, 120, 2);
-  diamond(g, w / 2, 411, 11);
+  // the title (founder, 2026-12-19: "A Guide to Literature")
+  g.font = "italic 46px Georgia, 'Times New Roman', serif";
+  spaced(g, "A Guide to", w / 2, 262, 2);
+  g.font = "600 60px Georgia, 'Times New Roman', serif";
+  spaced(g, "LITERATURE", w / 2, 346, 8);
+  g.fillRect(w / 2 - 150, 392, 120, 2);
+  g.fillRect(w / 2 + 30, 392, 120, 2);
+  diamond(g, w / 2, 393, 11);
   // the medallion: two rings, a wreath, and the fox
-  const cy = 640;
+  const cy = MEDALLION_Y;
   g.lineWidth = 6;
   g.beginPath();
   g.arc(w / 2, cy, 160, 0, Math.PI * 2);
@@ -148,7 +157,7 @@ function blind(g: Pen, face: Face, w: number, h: number) {
   if (face === "front") {
     // the fox's face is pressed into the gold
     g.save();
-    g.translate(w / 2, 640 + 34);
+    g.translate(w / 2, MEDALLION_Y + 34);
     g.scale(1.25, 1.25);
     g.lineWidth = 2.4;
     g.stroke(new Path2D(FOX_FACE));

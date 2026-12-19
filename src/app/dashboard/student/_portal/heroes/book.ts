@@ -5,7 +5,7 @@
 import { gsap } from "gsap";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { boundLeather } from "./bookCover";
+import { boundLeather, MEDALLION_FROM_TOP } from "./bookCover";
 import type { Stage } from "./stage";
 
 const W = 1.55;
@@ -163,13 +163,6 @@ function glyph(char: string): THREE.CanvasTexture {
 
 /** How far a page stands above the flat at a distance u (0 at the spine, 1 at the edge): the open arch. */
 const arch = (u: number) => 0.085 * Math.sin(Math.PI * u ** 0.72);
-
-/** Three ways the book can take you into Reading and Writing, to be shown to the founder; one stays. */
-export type LeaveStyle = "doors" | "medallion" | "door";
-let leaveStyle: LeaveStyle = "medallion";
-export function setLeaveStyle(style: LeaveStyle) {
-  leaveStyle = style;
-}
 
 export interface Book {
   /** The book and all that belongs to it; the stage positions this. */
@@ -576,19 +569,13 @@ export function buildBook(stage: Stage, clip: THREE.Plane): Book {
       flip.pause();
       const S = 1.15;
       const shut = Math.PI / 2 - 0.015;
-      const turn = leaveStyle === "doors" ? 0 : Math.PI / 2 + 0.3;
+      // it turns its front cover to you in the same movement, centred, its spine a little to the left
+      const turn = Math.PI / 2 + 0.3;
       const half = (W + 0.16) / 2;
-      const [frontHinge] = hinges.filter(({ side }) => side < 0);
       // where the book will be once it has turned to you: the camera flies to that spot
       const end = {
-        rotation: { x: leaveStyle === "doors" ? -0.08 : -0.05, y: turn, z: 0 },
+        rotation: { x: -0.05, y: turn, z: 0 },
         position: { x: -half * S * Math.sin(turn), z: -half * S * Math.cos(turn) },
-        hinge: (side: number) =>
-          leaveStyle === "doors"
-            ? -side * 0.05
-            : leaveStyle === "door" && side < 0
-              ? -1.2
-              : -side * shut,
       };
 
       const tl = gsap
@@ -615,13 +602,8 @@ export function buildBook(stage: Stage, clip: THREE.Plane): Book {
         0.96
       );
 
-      // what the camera flies into: the fox on the cover, the page beyond the cover, or the gutter
-      const into =
-        leaveStyle === "medallion"
-          ? { on: medallion, at: new THREE.Vector3(0, (0.5 - 640 / 1072) * (H + 0.13), 0) }
-          : leaveStyle === "door"
-            ? { on: hinges[1].hinge, at: new THREE.Vector3(W / 2, 0, z0 + 0.1) }
-            : { on: book, at: new THREE.Vector3(0, 0, z0 + 0.1) };
+      // the camera flies into the gilt fox in the cover's medallion
+      const fox = new THREE.Vector3(0, (0.5 - MEDALLION_FROM_TOP) * (H + 0.13), 0);
       const target = (() => {
         // pose the book as it will end, read the spot, and put everything back
         const was = {
@@ -637,11 +619,11 @@ export function buildBook(stage: Stage, clip: THREE.Plane): Book {
         book.rotation.set(end.rotation.x, end.rotation.y, end.rotation.z);
         book.position.set(end.position.x, book.position.y, end.position.z);
         hinges.forEach(({ hinge, side }) => {
-          hinge.rotation.y = end.hinge(side);
-          hinge.position.x = leaveStyle === "doors" ? 0 : side * (T + 0.05);
+          hinge.rotation.y = -side * shut;
+          hinge.position.x = side * (T + 0.05);
         });
         station.updateMatrixWorld(true);
-        const at = into.on.localToWorld(into.at.clone());
+        const at = medallion.localToWorld(fox);
         station.position.copy(was.st);
         book.scale.copy(was.sc);
         book.rotation.copy(was.ro);
@@ -673,21 +655,8 @@ export function buildBook(stage: Stage, clip: THREE.Plane): Book {
       station.parent?.add(glow);
 
       const cam = stage.camera.position;
-      const go = leaveStyle === "door" ? 1.3 : leaveStyle === "doors" ? 1.25 : 0.9;
+      const go = 0.9;
       const fly = 0.95;
-      if (leaveStyle === "door") {
-        // once shut, the front cover swings open towards you like a door
-        tl.to(frontHinge.hinge.rotation, { y: -1.2, duration: 0.85, ease: "power2.inOut" }, 1.0);
-      } else if (leaveStyle === "doors") {
-        // it shuts, then both halves open wide to you at once, and the light pours out between them
-        hinges.forEach(({ hinge, side }) =>
-          tl
-            .to(hinge.rotation, { y: -side * 0.05, duration: 0.8, ease: "power2.inOut" }, 1.0)
-            .to(hinge.position, { x: 0, duration: 0.8, ease: "power2.inOut" }, 1.0)
-        );
-        tl.to(spine.scale, { x: 1, duration: 0.8, ease: "power2.inOut" }, 1.0);
-        tl.to(aura.scale, { x: 6.4, y: 4.6, duration: 0.6, ease: "power2.out" }, 1.1);
-      }
       tl.to(glow.material, { opacity: 0.85, duration: 0.5, ease: "power2.inOut" }, go - 0.25)
         .to(glow.scale, { x: 1.2, y: 1.2, duration: 0.5, ease: "power2.out" }, go - 0.25)
         .to(
