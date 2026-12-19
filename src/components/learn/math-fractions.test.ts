@@ -1,6 +1,6 @@
 // Division drawn as a stacked fraction (math-fractions.ts). Every question here is invented.
 import { describe, expect, it } from "vitest";
-import { processLatex, slashesDrawn, stackFractions } from "./math-fractions";
+import { fullSizeFractions, processLatex, slashesDrawn, stackFractions } from "./math-fractions";
 import { splitMathText, type MathSegment } from "./math-segments";
 
 const shown = (segments: MathSegment[]) =>
@@ -36,7 +36,7 @@ describe("slashes inside math become stacked fractions", () => {
 
   it("the photographed kind: both fractions, the 7 stays on top", () => {
     expect(stem("If \\((2-w)/5 - 31 = 4(2-w)/11\\), what is the value of \\(4 - 2w\\)?")).toBe(
-      "If [\\frac{2-w}{5} - 31 = \\frac{4(2-w)}{11}], what is the value of [4 - 2w]?"
+      "If [\\dfrac{2-w}{5} - 31 = \\dfrac{4(2-w)}{11}], what is the value of [4 - 2w]?"
     );
   });
 });
@@ -47,15 +47,13 @@ describe("a slash stays when top or bottom cannot be told for certain", () => {
     ["two slashes in a row", "p/q/r"],
     ["a function before the top: sin(x/2) or (sin x)/2?", "\\sin w/2"],
     ["a call below: g(t) is not one thing for certain", "f(t)/g(t)"],
-    ["a mixed number keeps its whole part", "3 4/5"],
+    ["a mixed number or a product: 3 and 4/5, or 3 times 4/5?", "3 4/5"],
+    ["sin without its backslash", "sin w/2"],
     ["letters written onto the bottom", "6m / kn = 12"],
   ])("%s", (_why, latex) => {
     const r = processLatex(latex);
-    if (latex === "3 4/5") expect(r.latex).toBe("3 \\frac{4}{5}");
-    else {
-      expect(r.latex).toBe(latex);
-      expect(r.left).toBeGreaterThan(0);
-    }
+    expect(r.latex).toBe(latex);
+    expect(r.left).toBeGreaterThan(0);
   });
 
   it("units in words stay as written", () => {
@@ -73,13 +71,13 @@ describe("plain-word fractions in a math question", () => {
     [
       "a fraction of something",
       "About 2/3 of the jars are full.",
-      "About [\\frac{2}{3}] of the jars are full.",
+      "About [\\dfrac{2}{3}] of the jars are full.",
     ],
-    ["an equation in words", "If n/4 = 6, what is n?", "If [\\frac{n}{4} = 6], what is n?"],
-    ["π", "The angle is π/6 radians.", "The angle is [\\frac{\\pi}{6}] radians."],
-    ["a square", "What is the value of k² / 20?", "What is the value of [\\frac{k^{2}}{20}]?"],
-    ["two brackets on top", "so v = (u + 2)(u − 4)/7.", "so [v = \\frac{(u + 2)(u - 4)}{7}]."],
-    ["lowered marks", "the ratio y₃/y₂ is", "the ratio [\\frac{y_{3}}{y_{2}}] is"],
+    ["an equation in words", "If n/4 = 6, what is n?", "If [\\dfrac{n}{4} = 6], what is n?"],
+    ["π", "The angle is π/6 radians.", "The angle is [\\dfrac{\\pi}{6}] radians."],
+    ["a square", "What is the value of k² / 20?", "What is the value of [\\dfrac{k^{2}}{20}]?"],
+    ["two brackets on top", "so v = (u + 2)(u − 4)/7.", "so [v = \\dfrac{(u + 2)(u - 4)}{7}]."],
+    ["lowered marks", "the ratio y₃/y₂ is", "the ratio [\\dfrac{y_{3}}{y_{2}}] is"],
   ])("%s", (_kind, text, drawn) => {
     expect(stem(text)).toBe(drawn);
   });
@@ -109,5 +107,67 @@ describe("plain-word fractions in a math question", () => {
   it("reading and writing text is never touched", () => {
     const text = "Roughly 1/2 of the class read the poem; n/4 = 6 is not math here.";
     expect(shown(splitMathText(text, false, true, true))).toBe(text);
+  });
+});
+
+describe("review of 2026-12-18", () => {
+  it.each([
+    ["1,500/3 = 500", "\\frac{1{,}500}{3} = 500"],
+    ["1,000/2", "\\frac{1{,}000}{2}"],
+    ["1{,}200/12", "\\frac{1{,}200}{12}"],
+    ["5\\,000/2", "\\frac{5\\,000}{2}"],
+  ])("a number with thousands separators is one number: %s", (latex, drawn) => {
+    expect(stackFractions(latex)).toBe(drawn);
+  });
+
+  it("plain thousands stay whole, and money in front is left as written", () => {
+    expect(stem("The 1,500/3 = 500 seats")).toBe("The [\\dfrac{1{,}500}{3} = 500] seats");
+    expect(stem("Each pays $1,200/12 a month.")).toBe("Each pays $1,200/12 a month.");
+    expect(stackFractions("\\$1{,}200/12")).toBe("\\$1{,}200/12");
+  });
+
+  it.each([
+    ["x = 4 \\quad y/2 = 3", "x = 4 \\quad \\frac{y}{2} = 3"],
+    ["x \\to 1/2", "x \\to \\frac{1}{2}"],
+    ["a \\in 1/2", "a \\in \\frac{1}{2}"],
+    ["p \\Rightarrow q/2", "p \\Rightarrow \\frac{q}{2}"],
+    ["1, \\ldots 1/2", "1, \\ldots \\frac{1}{2}"],
+    ["\\displaystyle a/b", "\\displaystyle \\frac{a}{b}"],
+    ["n \\cdots 1/2", "n \\cdots \\frac{1}{2}"],
+    ["\\{n \\mid n/2 > 1\\}", "\\{n \\mid \\frac{n}{2} > 1\\}"],
+    ["A \\cup b/2", "A \\cup \\frac{b}{2}"],
+    ["f \\colon x/2", "f \\colon \\frac{x}{2}"],
+  ])("a relation, arrow or spacing command ends the top like =: %s", (latex, drawn) => {
+    expect(stackFractions(latex)).toBe(drawn);
+  });
+
+  it("an unknown command is never part of a side: the slash stays", () => {
+    expect(stackFractions("\\widget a/b")).toBe("\\widget a/b");
+    expect(stackFractions("a/\\widget")).toBe("a/\\widget");
+  });
+
+  it("greek letters are allowed in a side", () => {
+    expect(stackFractions("\\theta/2")).toBe("\\frac{\\theta}{2}");
+  });
+
+  it.each([
+    "Note that 7/2 and 3.5 are examples of ways to enter a correct answer.",
+    "Note that \\(7/2\\) and 3.5 are examples of ways to enter a correct answer.",
+    "Grid in 9/4 or 2.25.",
+  ])("a sentence about entering the answer keeps its slash: %s", (text) => {
+    expect(words(text)).not.toContain("frac");
+  });
+
+  it("units in brackets stay words", () => {
+    expect(words("the speed (m/s) of the cart")).toBe("the speed (m/s) of the cart");
+    expect(words("the rate (km/h) at noon")).toBe("the rate (km/h) at noon");
+  });
+
+  it("fractions stand full size in the line, small in an exponent or inside another", () => {
+    expect(fullSizeFractions("y = \\frac{a}{b} + 2^{\\frac{x}{3}}")).toBe(
+      "y = \\dfrac{a}{b} + 2^{\\frac{x}{3}}"
+    );
+    expect(fullSizeFractions("\\frac{\\frac{1}{2}}{3}")).toBe("\\dfrac{\\frac{1}{2}}{3}");
+    expect(fullSizeFractions("e^\\frac{1}{2}")).toBe("e^\\frac{1}{2}");
   });
 });

@@ -19,3 +19,9 @@
 .math-equation-line .katex-display {
   margin: 0;
 }
+
+/* Text with a full-size fraction in a line (math-fractions.ts): every line gets the fraction's
+   height, so the gaps stay even and no line touches it. */
+.math-fraction-lines {
+  line-height: 2.45;
+}

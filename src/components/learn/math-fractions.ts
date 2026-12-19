@@ -36,11 +36,29 @@ type Item = {
 };
 
 const SPACING = /^(?:\\[,;:! ]|~|\s+)/;
+const NUMBER = /^\d{1,3}(?:(?:\{,\}|,|\\,)\d{3}(?!\d))+(?:\.\d+)?|^\d+(?:\.\d+)?|^\.\d+/;
 const FUNCTIONS = new Set([
   "sin", "cos", "tan", "sec", "csc", "cot", "log", "ln", "exp", "arcsin", "arccos", "arctan",
 ]); // prettier-ignore
 const RELATIONS = new Set(["le", "ge", "leq", "geq", "ne", "neq", "lt", "gt", "approx", "equiv"]);
 const OPERATORS = new Set(["pm", "mp", "cdot", "times"]);
+/** The only commands that may stand inside a side of a fraction as a letter. */
+const LETTERS = new Set([
+  "alpha", "beta", "gamma", "delta", "epsilon", "varepsilon", "zeta", "eta", "theta", "vartheta",
+  "iota", "kappa", "lambda", "mu", "nu", "xi", "pi", "rho", "sigma", "tau", "upsilon", "phi",
+  "varphi", "chi", "psi", "omega", "Gamma", "Delta", "Theta", "Lambda", "Xi", "Pi", "Sigma",
+  "Phi", "Psi", "Omega",
+]); // prettier-ignore
+/** Commands that set two things apart the way "=" does: arrows, set signs, wide spaces, dots. */
+const BOUNDARIES = new Set([
+  "quad", "qquad", "to", "rightarrow", "Rightarrow", "leftarrow", "Leftarrow", "leftrightarrow",
+  "Leftrightarrow", "implies", "iff", "mapsto", "in", "notin", "ni", "subset", "subseteq",
+  "supset", "supseteq", "mid", "colon", "cup", "cap", "setminus", "ldots", "cdots", "dots",
+  "vdots", "ddots", "displaystyle", "textstyle", "sim", "simeq", "cong", "propto", "parallel",
+  "perp", "land", "lor", "wedge", "vee", "forall", "exists", "neg", "lnot",
+]); // prettier-ignore
+/** Function names written without a backslash ("sin x/2"). */
+const BARE_FUNCTION = /^(?:arcsin|arccos|arctan|sin|cos|tan|sec|csc|cot|log|ln|exp)(?![A-Za-z])/;
 /** Commands whose braced arguments go with them, and how many. */
 const ARITY: Record<string, number> = {
   frac: 2, dfrac: 2, tfrac: 2, sqrt: 1, overline: 1, bar: 1, hat: 1, vec: 1, mathbf: 1,
@@ -69,6 +87,20 @@ function parse(s: string, tally: Tally): Item[] | null {
   const attach = (item: Item) => out.push(item);
   while (i < s.length) {
     const rest = s.slice(i);
+    // one number, its thousands kept together: 1,500  1{,}500  5\,000
+    const num = NUMBER.exec(rest);
+    if (num && !/[\d.]/.test(s[i - 1] ?? "")) {
+      out.push({ kind: "num", src: num[0] });
+      i += num[0].length;
+      continue;
+    }
+    // a function name written without its backslash
+    const bare = /[A-Za-z]/.test(s[i - 1] ?? "") ? null : BARE_FUNCTION.exec(rest);
+    if (bare) {
+      out.push({ kind: "fn", src: bare[0] });
+      i += bare[0].length;
+      continue;
+    }
     const space = SPACING.exec(rest);
     if (space) {
       out.push({ kind: "ws", src: space[0] });
@@ -192,25 +224,20 @@ function parse(s: string, tally: Tally): Item[] | null {
         i = j;
         continue;
       }
+      // unknown commands stop a side: only the allow-listed ones are letters
       const kind: Kind = FUNCTIONS.has(name)
         ? "fn"
-        : RELATIONS.has(name)
+        : RELATIONS.has(name) || BOUNDARIES.has(name)
           ? "rel"
           : OPERATORS.has(name)
             ? "op"
             : name === "div"
               ? "div"
-              : /^[A-Za-z]+$/.test(name) && !/^(?:left|right|begin|end)$/.test(name)
+              : LETTERS.has(name)
                 ? "var"
                 : "other";
       out.push({ kind, src });
       i = j;
-      continue;
-    }
-    const num = /^\d+(?:\{,\}\d{3})*(?:\.\d+)?|^\.\d+/.exec(rest);
-    if (num) {
-      out.push({ kind: "num", src: num[0] });
-      i += num[0].length;
       continue;
     }
     const c = s[i];
@@ -251,6 +278,10 @@ const OPERAND: ReadonlySet<Kind> = new Set(["num", "var", "atom", "group", "pare
 
 /** The inside of one side of a fraction: brackets alone around it go (the bar groups it). */
 function side(items: Item[]): string {
+  // "1,500" stays one number when drawn (KaTeX spaces a bare comma)
+  items = items.map((x) =>
+    x.kind === "num" ? { ...x, src: x.src.replace(/(?<![\\{]),(?=\d{3})/g, "{,}") } : x
+  );
   const solid = items.filter((x) => x.kind !== "ws");
   if (
     solid.length === 1 &&
@@ -279,17 +310,18 @@ function stack(items: Item[], tally: Tally): Item[] {
     let a = s - 1;
     while (out[a]?.kind === "ws") a--;
     let start = a;
+    let mixed = false;
     for (;;) {
       if (start > 0 && OPERAND.has(out[start - 1].kind)) start--;
-      else if (
-        // "(x-5) (x-9)/(x-2)": a product written with a space is all on top,
-        // but "3 4/5" keeps the 3 beside the fraction
-        out[start - 1]?.kind === "ws" &&
-        OPERAND.has(out[start - 2]?.kind) &&
-        !(out[start - 2].kind === "num" && out[start].kind === "num")
-      )
+      else if (out[start - 1]?.kind === "ws" && OPERAND.has(out[start - 2]?.kind)) {
+        // "(x-5) (x-9)/(x-2)": a product written with a space is all on top; but "3 4/5" may be
+        // a mixed number or a product, so it stays as stored
+        if (out[start - 2].kind === "num" && out[start].kind === "num") {
+          mixed = true;
+          break;
+        }
         start -= 2;
-      else break;
+      } else break;
     }
     const before = start > 0 ? out[start - 1] : undefined;
     const beforeSolid = solidBefore(start - 1);
@@ -311,6 +343,7 @@ function stack(items: Item[], tally: Tally): Item[] {
     const bottomEnd = after - 1;
     while (out[after]?.kind === "ws") after++;
     const certain =
+      !mixed &&
       a >= 0 &&
       OPERAND.has(out[a].kind) &&
       OPERAND.has(out[b]?.kind) &&
@@ -369,8 +402,8 @@ export function stackFractions(latex: string): string {
 // ("BC").
 const MARKS = "[\u00b2\u00b3\u2070\u00b9\u2074-\u2079\u207b\u2080-\u2089\u00b0]*";
 const GROUP = String.raw`(?:\((?:[^()\n]|\([^()\n]*\)){1,40}\)|\[[^[\]\n]{1,30}\]|\|\s?[A-Za-z0-9]{1,3}\s?\|)`;
-const SIDE = String.raw`(?:[A-Z]{2}(?![A-Za-z])|(?:\d+(?:\.\d+)?${MARKS})?(?:[A-Za-z\u03c0\u03b8]${MARKS})?(?:${GROUP}${MARKS}){0,2})`;
-const PLAIN_FRACTION = String.raw`(?<![\w/.:@])(${SIDE})[ \t]*\/[ \t]*(${SIDE})(?![\w/(.]\w|[\w/(\u00b2\u00b3\u2070\u00b9\u2074-\u2079\u207b\u2080-\u2089\u00b0])`;
+const SIDE = String.raw`(?:[A-Z]{2}(?![A-Za-z])|(?:(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?${MARKS})?(?:[A-Za-z\u03c0\u03b8]${MARKS})?(?:${GROUP}${MARKS}){0,2})`;
+const PLAIN_FRACTION = String.raw`(?<![\w/.:@$\u00a3\u20ac])(?<!\d,)(${SIDE})[ \t]*\/[ \t]*(${SIDE})(?![\w/(.]\w|[\w/(\u00b2\u00b3\u2070\u00b9\u2074-\u2079\u207b\u2080-\u2089\u00b0])`;
 // a power written with a caret, its exponent a fraction: "ab^(x/n)"
 const PLAIN_POWER = String.raw`(?<![\w^])([A-Za-z0-9]{1,3})\^\(([^()\n]{1,20}\/[^()\n]{1,20})\)`;
 const PLAIN = new RegExp(`${PLAIN_POWER}|${PLAIN_FRACTION}`, "g");
@@ -398,18 +431,34 @@ function plain(s: string): string {
     .trimEnd();
 }
 
-/** What to type ("You can enter 3/2 or 1.5", "Type `y = 3/2x`") stays as it is typed. */
-function typed(text: string, at: number): boolean {
+/** What to type stays as it is typed: the whole sentence around it, before and after, speaks of
+ *  entering, typing or the grid ("You can enter 3/2 or 1.5", "Note that 7/2 and 3.5 are ways to
+ *  enter a correct answer"), or it sits inside `backticks`. */
+export function typed(text: string, at: number): boolean {
   const lead = text.slice(0, at);
-  const sentence = lead.split(/[!?\n]|\.\s/).pop() ?? "";
-  if (/\b(?:enter|enters|entered|entering|type|types|typed|typing)\b/i.test(sentence)) return true;
-  return (lead.match(/`/g) ?? []).length % 2 === 1;
+  if ((lead.match(/`/g) ?? []).length % 2 === 1) return true;
+  const end = /[.!?](?=\s|$)|\n/.exec(text.slice(at));
+  const sentence =
+    (lead.split(/[.!?](?=\s)|\n/).pop() ?? "") + text.slice(at, end ? at + end.index : undefined);
+  return /\b(?:enter|enters|entered|entering|entry|type|types|typed|typing|grid|grids|gridded|gridding|grid-in)\b/i.test(
+    sentence
+  );
 }
+
+const UNIT =
+  /^(?:m|s|g|h|L|l|kg|km|cm|mm|mg|mL|ml|ft|mi|min|hr|yd|in|lb|oz|gal|sec|kWh|W|J|N|K|mol)$/;
 
 /** Is "A/B" in these words certainly math? Words, units, dates and "and/or" are not. */
 function plainIsMath(text: string, at: number, whole: string, top: string, bottom: string) {
   const letters = (x: string) => /^[A-Za-z]$/.test(x);
   if (top === "" || bottom === "") return false;
+  // units, even alone in brackets: "(m/s)", "(km/h)"
+  if (UNIT.test(top) && UNIT.test(bottom)) return false;
+  // "sin x/2" without its backslash: sin(x/2) or (sin x)/2?
+  if (
+    /\b(?:arcsin|arccos|arctan|sin|cos|tan|sec|csc|cot|log|ln|exp)[ \t]*$/.test(text.slice(0, at))
+  )
+    return false;
   if (`${top}/${bottom}` === "24/7") return false; // "open 24/7"
   // a mixed number, "2 1/2", stays as written: drawn stacked it would read as 2 times a half
   if (/\d[ \t]+$/.test(text.slice(0, at))) return false;
@@ -438,14 +487,16 @@ function plainIsMath(text: string, at: number, whole: string, top: string, botto
  */
 export function textFractions(segments: MathSegment[]): MathSegment[] {
   if (!segments.some((s) => s.kind === "text" && s.value.includes("/"))) return segments;
-  return segments.flatMap<MathSegment>((seg) => {
+  const { whole, offsets } = context(segments);
+  return segments.flatMap<MathSegment>((seg, index) => {
     if (seg.kind !== "text" || !seg.value.includes("/")) return [seg];
     const out: MathSegment[] = [];
     let cursor = 0;
     for (const m of seg.value.matchAll(PLAIN)) {
       const at = m.index ?? 0;
       const power = m[1] !== undefined;
-      if (power ? typed(seg.value, at) : !plainIsMath(seg.value, at, m[0], m[3], m[4])) continue;
+      if (typed(whole, offsets[index] + at)) continue;
+      if (!power && !plainIsMath(seg.value, at, m[0], m[3], m[4])) continue;
       // inside a power typed with a caret on a bracket, "24(2)^(x/6)", the whole power stays
       // as written rather than half drawn
       if (/\^\(?$/.test(seg.value.slice(0, at))) continue;
@@ -462,11 +513,59 @@ export function textFractions(segments: MathSegment[]): MathSegment[] {
   });
 }
 
-/** Every piece of math with its slashes stacked. */
+/**
+ * Fractions drawn full size (founder reads on a phone: small digits in a choice are hard to read).
+ * A fraction standing in the line becomes `\\dfrac`; one inside an exponent, a subscript or
+ * another fraction stays `\\frac`, as on the printed test.
+ */
+export function fullSizeFractions(latex: string): string {
+  if (!latex.includes("\\frac")) return latex;
+  let out = "";
+  // per open brace: is what it holds small (an exponent, a subscript, a fraction's top or bottom)?
+  const small: boolean[] = [];
+  let pending: boolean[] = []; // the small flags of the next braces to open
+  let i = 0;
+  while (i < latex.length) {
+    const c = latex[i];
+    const inSmall = small.length > 0 && small[small.length - 1];
+    if (c === "\\") {
+      const m = /^\\(?:[A-Za-z]+|.)/.exec(latex.slice(i))!;
+      if (m[0] === "\\frac" || m[0] === "\\dfrac" || m[0] === "\\tfrac") {
+        out += m[0] === "\\frac" && !inSmall && !pending[0] ? "\\dfrac" : m[0];
+        pending = [true, true];
+      } else out += m[0];
+      i += m[0].length;
+      continue;
+    }
+    if (c === "^" || c === "_") pending = [true];
+    else if (c === "{") small.push(pending.length ? pending.shift()! || inSmall : inSmall);
+    else if (c === "}") {
+      small.pop();
+    } else if (!/\s/.test(c) && pending.length && c !== "{") pending = [];
+    out += c;
+    i++;
+  }
+  return out;
+}
+
+/** The segments as one text, math as a mark, and where each segment starts in it. */
+function context(segments: MathSegment[]) {
+  let whole = "";
+  const offsets: number[] = [];
+  for (const s of segments) {
+    offsets.push(whole.length);
+    whole += s.kind === "text" ? s.value : s.kind === "block" ? "\n\u0001\n" : "\u0001";
+  }
+  return { whole, offsets };
+}
+
+/** Every piece of math with its slashes stacked, but not what a sentence says to type. */
 export function stackSegments(segments: MathSegment[]): MathSegment[] {
-  return segments.map((s) => {
-    if (s.kind === "text" || !s.latex.includes("/")) return s;
-    const latex = stackFractions(s.latex);
+  const { whole, offsets } = context(segments);
+  return segments.map((s, index) => {
+    if (s.kind === "text") return s;
+    if (s.kind === "inline" && typed(whole, offsets[index])) return s;
+    const latex = fullSizeFractions(stackFractions(s.latex));
     return latex === s.latex ? s : { ...s, latex };
   });
 }

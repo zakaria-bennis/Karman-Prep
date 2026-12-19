@@ -205,10 +205,20 @@ export default function MathText({
     );
   }
 
+  // A full-size fraction in the line (math-fractions.ts): every line of this text is spaced for
+  // it, so lines keep an even gap and never touch it (equation-line.css).
+  const tall = runs.some((run) =>
+    run.italicRuns.some((it) =>
+      it.segments.some((seg) => seg.kind === "inline" && seg.latex.includes("\\dfrac"))
+    )
+  );
   // overflow-wrap: anywhere lets an unbroken run (a long URL, "transportation/warehousing",
   // "9(4n)+8n+3(15)=100") wrap inside a narrow choice or column instead of running past it.
   return (
-    <span className={className} style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+    <span
+      className={tall ? `${className} math-fraction-lines` : className}
+      style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
+    >
       {runs.map((run, index) =>
         run.underlined ? (
           <Fragment key={index}>
