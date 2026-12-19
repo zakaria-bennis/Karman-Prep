@@ -6,7 +6,6 @@ describe("modeFor", () => {
     expect(modeFor("skill", { hasTutor: false })).toEqual({
       grading: "instant",
       clock: { kind: "up" },
-      markForReview: false,
       showTutorFlag: false,
       canBookmark: true,
       hints: true,
@@ -18,11 +17,10 @@ describe("modeFor", () => {
     expect(modeFor("daily", { hasTutor: false }).hints).toBe(false);
     expect(modeFor("skill", { hasTutor: false, hints: false }).hints).toBe(false);
   });
-  it("the diagnostic grades at the end with a countdown and review marks", () => {
+  it("the diagnostic grades at the end with a countdown", () => {
     const mode = modeFor("diagnostic", { baseSeconds: 1920, hasTutor: true });
     expect(mode.grading).toBe("end");
     expect(mode.clock).toEqual({ kind: "down", baseSeconds: 1920 });
-    expect(mode.markForReview).toBe(true);
     expect(mode.showTutorFlag).toBe(true);
   });
   it("admin preview is locked, clockless and cannot bookmark", () => {

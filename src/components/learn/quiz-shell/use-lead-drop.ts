@@ -2,7 +2,7 @@
 // Side by side, the left pane's first line sits level with the question's first line on the right
 // (founder, 2026-12-09: "I want the top line of whatever passage is on the left pane to be
 // vertically in line with the question on the right-hand pane"). The question pane starts with
-// its header (number, mark for review), so the left pane's content drops by the difference,
+// its header (number, bookmark), so the left pane's content drops by the difference,
 // measured after layout and again whenever either pane changes size.
 import { useLayoutEffect, type RefObject } from "react";
 

@@ -94,7 +94,8 @@ export function QuizShell(props: QuizShellProps) {
     question: q ? { id: q.id, order: letters } : undefined,
     answer: working?.answer ?? null,
     crossedOut: working?.crossedOut ?? [],
-    marked: working?.markedForReview ?? false,
+    // the bookmark is the student's mark to come back to (founder, 2026-12-18)
+    marked: !!(q && s.saved[q.id]),
     calculatorOpen: calcOpen,
     answered: mode.grading === "instant" && !!review,
     onSignals: props.onSignals,
@@ -225,7 +226,6 @@ export function QuizShell(props: QuizShellProps) {
       if (s.workspaces[q.id]?.crossedOut.includes(toOriginal(shuffled, letter))) return;
       answerWith(letter);
     },
-    mark: () => mode.markForReview && s.act({ type: "toggleReview", allowed: true }),
     bookmark: toggleBookmark,
     pencil: togglePencil,
     eraser: () => {
@@ -509,9 +509,6 @@ export function QuizShell(props: QuizShellProps) {
                           onAnswer={answerWith}
                           onCross={(letter) =>
                             s.act({ type: "toggleCross", letter: toOriginal(shuffled, letter) })
-                          }
-                          onToggleReview={() =>
-                            s.act({ type: "toggleReview", allowed: mode.markForReview })
                           }
                           onToggleBookmark={toggleBookmark}
                         />

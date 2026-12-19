@@ -34,6 +34,8 @@
   /* a picked answer: its letter is white on this blue, 4.9:1 (#0a6cff was 4.4) */
   --quiz-pick: #0a64f0;
   --quiz-correct: #12834a;
+  /* the question grid's answered green: a little deeper by day, to read on a light sky */
+  --quiz-grid-answered: #22b25f;
   --quiz-correct-soft: rgb(31 107 69 / 0.16);
   --quiz-wrong: #c9302c;
   /* by day the pen is black and the first highlighter blue; by night white and yellow */
@@ -88,6 +90,7 @@
     --quiz-accent: #a9c1ff;
     --quiz-pick: #2e8bff;
     --quiz-correct: #3ddc84;
+    --quiz-grid-answered: #3ddc84;
     --quiz-correct-soft: rgb(143 224 176 / 0.18);
     --quiz-wrong: #ff6b5b;
     --quiz-highlight-1: rgb(242 182 50 / 0.38);
@@ -125,6 +128,7 @@
   --quiz-accent: #a9c1ff;
   --quiz-pick: #2e8bff;
   --quiz-correct: #3ddc84;
+  --quiz-grid-answered: #3ddc84;
   --quiz-correct-soft: rgb(143 224 176 / 0.18);
   --quiz-wrong: #ff6b5b;
   --quiz-highlight-1: rgb(242 182 50 / 0.38);

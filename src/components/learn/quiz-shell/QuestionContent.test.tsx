@@ -23,7 +23,6 @@ function words(key: keyof typeof PANE_QUESTIONS, stemPart: "all" | "ask" = "all"
       pickOffer={null}
       onAnswer={vi.fn()}
       onCross={vi.fn()}
-      onToggleReview={vi.fn()}
       onToggleBookmark={vi.fn()}
     />
   );

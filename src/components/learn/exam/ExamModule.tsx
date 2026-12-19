@@ -1,11 +1,13 @@
 "use client";
 // One module of a full-length exam on the quiz screen (QuizShell, unchanged): its countdown with hide and
-// show, the question navigator, mark for review, the check-your-work page, and the calculator and
+// show, the question navigator, the bookmark (which saves the question to the Library and marks it
+// to come back to; founder, 2026-12-18), the check-your-work page, and the calculator and
 // reference sheet in Math. The clock comes from the server's deadline, so a reload or another device
 // shows the same time left. Every answer and the time spent on each question are saved as the student
 // works (every few seconds) and when the module is submitted or runs out.
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { actionSetBookmark } from "@/app/learn/saved-question-actions";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { usePinched } from "@/components/learn/quiz-shell/use-pinched";
 import { modeFor } from "@/lib/quiz/mode";
@@ -121,11 +123,22 @@ export function ExamModule({
     for (const q of module.questions) {
       const saved = module.saved[q.id];
       if (!saved || stored[q.id]) continue;
-      stored[q.id] = { ...emptyWorkspace(), answer: saved.answer, markedForReview: saved.flagged };
+      stored[q.id] = { ...emptyWorkspace(), answer: saved.answer };
       changed = true;
     }
     if (changed) saveWorkspaces(attemptKey, stored);
   }, [attemptKey, module.questions, module.saved]);
+
+  // what this module already had bookmarked when it opened (the server keeps it as "flagged")
+  const bookmarked = useMemo(
+    () =>
+      Object.fromEntries(
+        module.questions
+          .filter((q) => module.saved[q.id]?.flagged)
+          .map((q) => [q.id, "bookmark" as const])
+      ),
+    [module.questions, module.saved]
+  );
 
   const list = () =>
     Object.entries(entries.current).map(([questionId, e]) => ({ questionId, ...e }));
@@ -216,6 +229,8 @@ export function ExamModule({
         section={module.title}
         unit="module"
         reviews={{}}
+        saved={bookmarked}
+        onToggleBookmark={(id, on) => actionSetBookmark({ questionId: id, on })}
         startedAtMs={startedAtMs}
         hasCalculator={module.section === "math"}
         onNavigate={setIndex}

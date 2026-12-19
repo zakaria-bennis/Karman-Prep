@@ -77,7 +77,6 @@ const SHORTCUTS: readonly [string, string][] = [
   ["H", "Highlighter"],
   ["P", "Pencil"],
   ["E", "Eraser"],
-  ["M", "Mark for review"],
   ["S", "Bookmark"],
   ["+ −", "Text size"],
   ["?", "This list"],

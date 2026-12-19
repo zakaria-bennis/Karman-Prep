@@ -107,16 +107,13 @@ describe("answer choices", () => {
 });
 
 describe("question header", () => {
-  it("shows mark for review only when grading waits until the end", () => {
-    setup();
-    expect(screen.queryByRole("button", { name: "Mark for review" })).toBeNull();
-  });
-  it("end mode has mark for review as a toggle", () => {
+  it("a timed section has no Mark for review: the bookmark does that job", () => {
     setup({ mode: modeFor("diagnostic", { baseSeconds: 60, hasTutor: false }) });
-    const mark = screen.getByRole("button", { name: "Mark for review" });
-    expect(mark).toHaveAttribute("aria-pressed", "false");
-    fireEvent.click(mark);
-    expect(mark).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("button", { name: "Mark for review" })).toBeNull();
+    const bookmark = screen.getByRole("button", { name: "Bookmark" });
+    expect(bookmark).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(bookmark);
+    expect(bookmark).toHaveAttribute("aria-pressed", "true");
   });
   it("Send to tutor is only under the explanation, and only for tutored students", () => {
     const graded = { math: { ...FIXTURE[1].key, isCorrect: false, studentAnswer: "A" } };
@@ -254,7 +251,6 @@ describe("restoring after a reload", () => {
         math: {
           answer: "C",
           crossedOut: [],
-          markedForReview: false,
           ink: { strokes: [] },
           undo: [],
           redo: [],
@@ -288,7 +284,6 @@ describe("restoring after a reload", () => {
         math: {
           answer: "D",
           crossedOut: [],
-          markedForReview: false,
           ink: { strokes: [] },
           undo: [],
           redo: [],

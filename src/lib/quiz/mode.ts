@@ -5,8 +5,6 @@ export type QuizMode = {
   /** "locked" is read-only review or preview. */
   grading: "instant" | "end" | "locked";
   clock: QuizClock;
-  /** Bluebook's section-only marker; only when grading waits until the end. */
-  markForReview: boolean;
   /** Only students with a cohort or 1:1 tutor see "Send to tutor" (under the explanation). */
   showTutorFlag: boolean;
   canBookmark: boolean;
@@ -35,7 +33,6 @@ export function modeFor(
       return {
         grading: "instant",
         clock: { kind: "up" },
-        markForReview: false,
         showTutorFlag: opts.hasTutor,
         canBookmark: true,
         hints: opts.hints ?? host !== "daily",
@@ -47,7 +44,6 @@ export function modeFor(
       return {
         grading: "end",
         clock: { kind: "down", baseSeconds: opts.baseSeconds },
-        markForReview: true,
         showTutorFlag: opts.hasTutor,
         canBookmark: true,
         hints: false,
@@ -57,7 +53,6 @@ export function modeFor(
       return {
         grading: "locked",
         clock: { kind: "none" },
-        markForReview: false,
         showTutorFlag: opts.hasTutor,
         canBookmark: true,
         hints: false,
@@ -66,7 +61,6 @@ export function modeFor(
       return {
         grading: "locked",
         clock: { kind: "none" },
-        markForReview: false,
         showTutorFlag: false,
         canBookmark: false,
         hints: false,

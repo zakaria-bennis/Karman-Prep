@@ -353,7 +353,6 @@ const practice = (
       pickOffer={null}
       onAnswer={(v) => v && onSelect(v)}
       onCross={h.onCross}
-      onToggleReview={noop}
       onToggleBookmark={noop}
     />
   </>

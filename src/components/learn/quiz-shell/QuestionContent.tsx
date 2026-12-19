@@ -37,7 +37,6 @@ export type QuestionContentProps = {
   generated?: boolean;
   onAnswer(value: string | null): void;
   onCross(letter: string): void;
-  onToggleReview(): void;
   onToggleBookmark(): void;
 };
 
@@ -61,10 +60,8 @@ export function QuestionContent(p: QuestionContentProps) {
         number={p.number}
         generated={p.generated ? q.id : undefined}
         mode={mode}
-        markedForReview={!!ws?.markedForReview}
         bookmarked={p.bookmarked}
         bookmarkInBar={!!p.bookmarkInBar}
-        onToggleReview={p.onToggleReview}
         onToggleBookmark={p.onToggleBookmark}
       />
       {p.figureHere && <FigureSlot q={q} calculator={p.hasCalculator} />}

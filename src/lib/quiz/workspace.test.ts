@@ -24,12 +24,6 @@ describe("workspaceReducer", () => {
     ws = workspaceReducer(ws, "q1", { type: "toggleCross", letter: "B" });
     expect(ws.q1.crossedOut).toEqual([]);
   });
-  it("mark for review is ignored unless allowed", () => {
-    let ws = workspaceReducer({}, "q1", { type: "toggleReview", allowed: false });
-    expect(ws.q1?.markedForReview ?? false).toBe(false);
-    ws = workspaceReducer(ws, "q1", { type: "toggleReview", allowed: true });
-    expect(ws.q1.markedForReview).toBe(true);
-  });
   it("leaves other questions untouched", () => {
     const before = { q2: emptyWorkspace() };
     const after = workspaceReducer(before, "q1", { type: "answer", value: "A" });
