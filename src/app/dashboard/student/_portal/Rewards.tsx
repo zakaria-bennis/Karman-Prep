@@ -20,7 +20,7 @@
 //                its square for how far along it is; the three hardest are black shapes named "???".
 //                The card above the faces tells the pressed one's story and how to unlock it.
 // With room, the three pieces stand side by side on one screen. On a phone each is a page of its own,
-// under a slim line that always shows the coins held.
+// The coins held are a counter at the top right of the page, which stays in sight as it scrolls.
 // Coins are spent only here: they appear nowhere else in the portal (founder, 2026-11-07).
 // Themes are tints of the quiz's glass (his word, 2026-11-17). Skins are off the page.
 import { motion } from "framer-motion";
@@ -97,6 +97,14 @@ export default function Rewards({
     [data, skills]
   );
   const [coins, setCoins] = useState(real?.coins ?? COINS);
+  // once the page has scrolled, the counter draws back: smaller, off its glass (rewards.module.css)
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const read = () => setScrolled(window.scrollY > 24);
+    read();
+    window.addEventListener("scroll", read, { passive: true });
+    return () => window.removeEventListener("scroll", read);
+  }, []);
   /** The things to wear that have been won from boxes, by id, newest last. */
   const [owned, setOwned] = useState<string[]>(real?.owned ?? []);
   /** What the fox has on: one thing, or none, in each place. */
@@ -214,14 +222,16 @@ export default function Rewards({
     );
   return (
     <div className={`${lib.library} ${styles.rewards}`}>
+      {/* the coins held, in the one place they are counted: a counter at the top right of the page,
+          on the line of the page's name, which stays in sight while the page scrolls so the
+          student sees what they hold as they choose what to buy. Scrolled, it is smaller and has
+          no glass, so it covers less of what they are reading (founder, 2026-12-18) */}
+      <p className={styles.purse} data-scrolled={scrolled || undefined} aria-label="Coins held">
+        <Coin size={rail === true ? 28 : 24} />
+        <b>{count(coins)}</b>
+      </p>
       {rail !== true && (
         <>
-          {/* the coins held are always in sight on a phone, whatever page is open */}
-          <p className={`${styles.purse} ${lib.onPhone}`}>
-            <Coin size={24} />
-            <b>{count(coins)}</b>
-            <span>{times(multiplier)} multiplier</span>
-          </p>
           <div
             className={`${lib.pager} ${styles.tabs} ${lib.onPhone}`}
             role="group"
@@ -256,11 +266,6 @@ export default function Rewards({
         <div className={styles.left} {...on("Coins")}>
           <section className={`${lib.glass} ${styles.coins}`} aria-label="Coins">
             <h2>Coins</h2>
-            {/* a long number is set smaller, so it stays inside the pane */}
-            <p className={styles.held} data-long={coins >= 10000 || undefined}>
-              <Coin size={52} />
-              {count(coins)}
-            </p>
 
             <div className={styles.part}>
               <p className={styles.figure}>
