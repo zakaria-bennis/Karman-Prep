@@ -96,20 +96,34 @@
   text-shadow: none;
 }
 
+/* with the desktop rail: a counter at the top right of the page, on the line of the page's name
+   and cut from the same glass (shell.module.css, .title), so it takes no room from the panes */
+.rewards:has(> .purse[data-rail]) {
+  position: relative;
+}
+
+.purse[data-rail] {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 16px);
+  gap: 10px;
+  height: 56px;
+  padding: 0 18px 0 12px;
+  border-radius: 14px;
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
+  box-shadow:
+    var(--lift),
+    inset 0 0 0 1px var(--glass-edge);
+  text-shadow: none;
+}
+
+.purse[data-rail] b {
+  font-size: 30px;
+}
+
 /* ---- coins ---- */
-.held {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font: 400 64px/1 var(--font-serif);
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums lining-nums;
-}
-
-.held[data-long] {
-  font-size: 46px;
-}
-
 .part {
   display: grid;
   gap: 8px;
@@ -484,10 +498,9 @@
     align-self: start;
   }
 
-  /* the Coins page on a phone: the line above already shows the coins held, so the pane begins
-     at the multiplier; this week's sources and the records sit three to a row, so nothing scrolls */
-  .coins > h2,
-  .held {
+  /* the Coins page on a phone: the pane begins at the multiplier; this week's sources and the
+     records sit three to a row, so nothing scrolls */
+  .coins > h2 {
     display: none;
   }
 
@@ -521,10 +534,6 @@
 
   .records dd {
     font-size: 20px;
-  }
-
-  .held {
-    font-size: 52px;
   }
 
   /* four pages, one of them a long word: the names are a little smaller */
