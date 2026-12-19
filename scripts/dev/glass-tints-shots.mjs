@@ -241,6 +241,8 @@ for (const tint of tints) {
         colorScheme: mode,
         reducedMotion: film ? "no-preference" : "reduce",
       });
+      // a driven browser keeps the film's still picture unless the page asks (lib/film/stage.ts)
+      if (film) await ctx.addInitScript(() => (window.kpFilmInTests = true));
       if (film)
         await ctx.route(/\/film\/(day|night)-(desktop|phone)-\d\d\.mp4/, (route) =>
           route.continue({

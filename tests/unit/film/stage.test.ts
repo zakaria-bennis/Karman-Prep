@@ -139,4 +139,19 @@ describe("the page's one film", () => {
     expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled();
     expect(stageIn(host)?.hasAttribute("data-still")).toBe(true);
   });
+
+  it("keeps the still picture in a browser driven by a test, unless the test asks for the film", async () => {
+    vi.stubGlobal("navigator", { webdriver: true });
+    const showFilm = await film();
+    const host = backdrop();
+    showFilm(host);
+    vi.advanceTimersByTime(100);
+    expect(stageIn(host)).toBeNull();
+
+    vi.stubGlobal("kpFilmInTests", true);
+    const asked = backdrop();
+    showFilm(asked);
+    vi.advanceTimersByTime(100);
+    expect(videos(asked)[0].src).toContain("/film/day-desktop-01.mp4");
+  });
 });

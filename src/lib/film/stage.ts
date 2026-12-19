@@ -56,6 +56,19 @@ function saveData(): boolean {
   return c?.saveData === true;
 }
 
+/** The page flag a test sets (before the page loads) to see the film play. */
+export const FILM_IN_TESTS = "kpFilmInTests";
+
+/**
+ * A browser driven by a test keeps the still picture, unless the test asks for the film. A playing
+ * film holds its connection open, so Playwright's "network idle" never comes, and its "reduced
+ * motion" setting was seen to drop after a second page load (2026-12-18), so it cannot be relied on.
+ */
+function driven(): boolean {
+  if (navigator.webdriver !== true) return false;
+  return (window as unknown as Record<string, unknown>)[FILM_IN_TESTS] !== true;
+}
+
 function makeVideo(): HTMLVideoElement {
   const v = document.createElement("video");
   v.muted = true;
@@ -79,7 +92,8 @@ function later(s: Stage, fn: () => void, ms: number) {
 
 function play(v: HTMLVideoElement) {
   // a browser that blocks autoplay (Low Power Mode) leaves the still picture; the next press tries again
-  v.play().catch(() => {});
+  // (an old browser's play() returns nothing)
+  v.play()?.catch(() => {});
 }
 
 /** Loads a clip behind the one playing. */
@@ -284,6 +298,8 @@ function adopt() {
  * the page (a quiz over the portal) the one mounted last shows it.
  */
 export function showFilm(host: HTMLElement): () => void {
+  // nowhere to ask about the screen (a test page, a very old browser): the still picture stays
+  if (typeof matchMedia !== "function" || driven()) return () => {};
   hosts.push(host);
   adopt();
   return () => {
