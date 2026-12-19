@@ -15,6 +15,13 @@ export function examOrder(forms: readonly number[]): number[] {
   return [...forms].sort((a, b) => Number(!isPlacement(a)) - Number(!isPlacement(b)) || a - b);
 }
 
+/** Standard or Hard, as the twenty are built (build-twenty.ts: odd Standard, even Hard). The
+ *  placement exam shows neither. */
+export function examLevel(form: number): "standard" | "hard" | null {
+  if (isPlacement(form)) return null;
+  return form % 2 === 1 ? "standard" : "hard";
+}
+
 /** "Placement exam", "Full-length exam 3", or "Exam 3" where there is little room. */
 export function examName(form: number, short = false): string {
   if (isPlacement(form)) return "Placement exam";

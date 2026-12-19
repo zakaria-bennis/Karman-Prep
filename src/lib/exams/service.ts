@@ -59,7 +59,7 @@ import {
   validTimeZone,
   type ExamWindow,
 } from "./window";
-import { examName, examOrder, isPlacement } from "./placement";
+import { examLevel, examName, examOrder, isPlacement } from "./placement";
 import { examsOnPlan } from "./plan-exams";
 import { examLimitWords } from "@/lib/portal/locks";
 import type { PlanId } from "@/lib/plans/catalog";
@@ -396,6 +396,11 @@ export type ExamListItem = {
   /** "upgrade": not started, and beyond the student's plan. */
   status: "done" | "in-progress" | "next" | "later" | "upgrade";
   total: number | null;
+  /** The two section scores of a scored exam, for the bars under its total. */
+  reading: number | null;
+  math: number | null;
+  /** Standard or Hard; the placement exam shows neither. */
+  level: "standard" | "hard" | null;
   completedAt: string | null;
 };
 
@@ -438,6 +443,11 @@ export async function examList(studentId: string, access: Access, now: Date): Pr
   return {
     exams: forms.map((form) => {
       const s = byForm.get(form);
+      const scored = scoredResult(s?.result, {
+        form,
+        at: s?.completedAt ?? null,
+        where: "exam-list",
+      });
       return {
         form,
         status: s
@@ -449,12 +459,10 @@ export async function examList(studentId: string, access: Access, now: Date): Pr
             : form === next
               ? "next"
               : "later",
-        total:
-          scoredResult(s?.result, {
-            form,
-            at: s?.completedAt ?? null,
-            where: "exam-list",
-          })?.total ?? null,
+        total: scored?.total ?? null,
+        reading: scored?.reading.score ?? null,
+        math: scored?.math.score ?? null,
+        level: examLevel(form),
         completedAt: s?.completedAt ?? null,
       };
     }),

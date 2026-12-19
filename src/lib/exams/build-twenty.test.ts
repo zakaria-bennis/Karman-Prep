@@ -212,3 +212,13 @@ describe("the placement exam", () => {
       );
   });
 });
+
+describe("the level the Exams page shows", () => {
+  it("is the level each of the twenty is built at", async () => {
+    const { LEVELS } = await import("./build-twenty");
+    const { examLevel, PLACEMENT_FORM } = await import("./placement");
+    for (let form = 1; form <= 20; form++)
+      expect(examLevel(form)).toBe(LEVELS[(form - 1) % LEVELS.length]);
+    expect(examLevel(PLACEMENT_FORM)).toBeNull();
+  });
+});

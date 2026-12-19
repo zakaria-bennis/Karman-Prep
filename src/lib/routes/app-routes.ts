@@ -135,6 +135,7 @@ export const APP_ROUTES: readonly string[] = [
   "/dashboard/student/scholarship",
   "/dev/as",
   "/dev/eval-question",
+  "/dev/exam-list",
   "/dev/exam-panes",
   "/dev/explanation-figures",
   "/dev/figure-choices",

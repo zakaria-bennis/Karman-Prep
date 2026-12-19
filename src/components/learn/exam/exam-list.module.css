@@ -1,0 +1,461 @@
+/*
+ * The Exams page (ExamList.tsx) and its first-visit card (ExamDayIntro.tsx), on the stage every
+ * activity shares (FlowStage: the live landscape under frosted glass). Flat tinted glass, no stripe,
+ * outline or glow on a card's edge. The logo's yellow is the only accent (founder, 2026-12-18): the
+ * main button, the Saturday label, the date and the score bars. On light glass the yellow words use
+ * the logo's darker shade (src/lib/brand/logo.ts), so they stay readable; the bars keep the yellow.
+ * Big numbers and the exam's name are Young Serif with lining figures; the rest is Hanken Grotesk.
+ * (The -webkit- line of a backdrop filter comes first: the other way round the build drops both.)
+ * The stage zeroes the margins of headings, paragraphs and lists (.stage p), so a rule that sets one
+ * is written ".page .name": one class more, to outrank it.
+ */
+.page {
+  --acc: var(--go);
+  --acc-ink: #a9570a;
+  --acc-bg: color-mix(in srgb, var(--go) 16%, transparent);
+  --serif: var(--font-young-serif), Georgia, serif;
+  width: min(1240px, 100%);
+  display: grid;
+  gap: 16px;
+  padding: 0 clamp(0px, 2vw, 16px) 24px;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+:global(:root[data-kp-mode="dark"]) .page {
+  --acc-ink: var(--go);
+}
+.title {
+  font-size: clamp(34px, 4.4vw, 44px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  padding-left: 4px;
+  /* it sits on the landscape itself: a soft halo of the sky's own color keeps it readable */
+  text-shadow: 0 1px 18px var(--sky);
+}
+.glass {
+  border-radius: 24px;
+  background: var(--pane);
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
+  box-shadow:
+    inset 0 1px 0 var(--edge),
+    inset 0 0 0 1px color-mix(in srgb, var(--edge) 50%, transparent),
+    0 24px 60px -24px rgb(10 12 30 / 0.55);
+  color: var(--ink);
+}
+
+/* ---- the next exam ---- */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "about when"
+    "act when";
+  gap: 24px 40px;
+  align-items: center;
+  padding: 30px 34px;
+  border-radius: 28px;
+}
+.about {
+  grid-area: about;
+  min-width: 0;
+}
+.page .chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: var(--acc-bg);
+  color: var(--acc-ink);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.page .name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 16px 0 14px;
+  font-family: var(--serif);
+  font-size: clamp(50px, 6vw, 72px);
+  font-weight: 400;
+  line-height: 0.95;
+  letter-spacing: -0.01em;
+}
+.page .name:first-child {
+  margin-top: 0;
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 0 11px;
+  border-radius: 13px;
+  background: var(--tray);
+  font-family: var(--font-hanken), "Hanken Grotesk", system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1;
+}
+.page .facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  color: var(--soft);
+  font-weight: 600;
+}
+.facts li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.when {
+  grid-area: when;
+  text-align: center;
+}
+.page .day {
+  margin-bottom: 14px;
+  color: var(--acc-ink);
+  font-family: var(--serif);
+  font-size: 26px;
+  line-height: 1.1;
+}
+.count {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.count div {
+  min-width: 104px;
+  padding: 16px 10px 12px;
+  border-radius: 18px;
+  background: var(--tray);
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+}
+.count b {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 60px;
+  font-weight: 400;
+  line-height: 1;
+}
+.act {
+  grid-area: act;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+}
+/* the stage's one button fills its row (flex: 1); here it is as wide as its words, and a size up */
+.act > :first-child {
+  flex: none;
+  min-height: 52px;
+  padding: 0 26px;
+  border-radius: 26px;
+}
+.wait {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--tray);
+  color: var(--soft);
+  font-weight: 700;
+}
+.note {
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 600;
+}
+.note a {
+  /* a full-height touch target around one line of words */
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---- the exams taken ---- */
+.page .taken {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  height: 100%;
+  padding: 20px;
+  color: var(--ink);
+  text-decoration: none;
+  transition: transform var(--t-press) var(--out);
+}
+.card:active {
+  transform: scale(0.98);
+}
+.cardName {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 18px;
+  font-weight: 800;
+}
+.cardLevel {
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 600;
+}
+.cardDate {
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 600;
+}
+.cardScore {
+  margin: 10px 0 12px;
+  font-family: var(--serif);
+  font-size: 46px;
+  line-height: 1;
+}
+.bars {
+  display: grid;
+  gap: 7px;
+}
+.bar {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr) 34px;
+  align-items: center;
+  gap: 8px;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 700;
+}
+.bar i {
+  display: block;
+  height: 7px;
+  border-radius: 4px;
+  background: var(--tray);
+  overflow: hidden;
+}
+.bar u {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--acc);
+}
+.bar b {
+  color: var(--ink);
+  font-weight: 800;
+  text-align: right;
+}
+
+/* ---- the exams beyond the plan ---- */
+.locked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 16px 20px;
+  border-radius: 22px;
+}
+.round {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 20px;
+  background: var(--tray);
+  color: var(--soft);
+}
+.lockedName {
+  font-size: 17px;
+  font-weight: 800;
+}
+.see {
+  margin-left: auto;
+}
+.offer {
+  padding: clamp(20px, 3vw, 32px);
+}
+.page .error {
+  padding: 18px 20px;
+  color: var(--miss);
+  font-weight: 600;
+}
+.test {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px;
+  border-radius: 18px;
+  color: var(--soft);
+  font-size: 14px;
+}
+.test button {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 22px;
+  background: var(--tray);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* one ring, the stage's own: not the site's gold Tailwind ring (globals.css, a box-shadow) as well */
+.card:focus-visible,
+.note a:focus-visible,
+.test button:focus-visible {
+  outline: var(--ring-w) solid var(--focus-ink, var(--ink));
+  outline-offset: var(--ring-gap);
+  --tw-ring-offset-shadow: 0 0 #0000;
+  --tw-ring-shadow: 0 0 #0000;
+}
+
+/* ---- the first visit: the Saturday rule, said once ---- */
+.intro {
+  width: min(520px, calc(100vw - 32px));
+  max-height: calc(100dvh - 48px);
+  padding: 34px 34px 30px;
+  border: 0;
+  border-radius: 28px;
+  background: color-mix(in srgb, var(--sky) 94%, var(--ink));
+  color: var(--ink);
+  box-shadow: 0 30px 80px -30px rgb(10 12 30 / 0.7);
+}
+.intro[open] {
+  animation: intro-in 0.28s var(--out);
+}
+.intro::backdrop {
+  background: rgb(10 12 30 / 0.45);
+}
+@keyframes intro-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+}
+.page .eyebrow {
+  color: var(--soft);
+  font-weight: 700;
+}
+.page .introDay {
+  margin-top: 10px;
+  color: var(--acc-ink);
+  font-family: var(--serif);
+  font-size: clamp(52px, 12vw, 64px);
+  line-height: 0.95;
+}
+.page .introHours {
+  margin-top: 8px;
+  font-size: 20px;
+  font-weight: 700;
+}
+.page .introList {
+  display: grid;
+  gap: 16px;
+  margin: 24px 0 26px;
+  font-weight: 600;
+}
+.introList li {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+}
+.introList .round {
+  border-radius: 12px;
+}
+.intro > button {
+  width: 100%;
+  min-height: 52px;
+  border-radius: 26px;
+}
+
+@media (max-width: 1080px) {
+  .page .taken {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "about"
+      "when"
+      "act";
+    gap: 18px;
+    padding: 20px 18px;
+  }
+  .count div {
+    flex: 1;
+    min-width: 0;
+  }
+  .count b {
+    font-size: 46px;
+  }
+  .page .day {
+    font-size: 22px;
+  }
+  .act > :first-child {
+    flex: 1 1 100%;
+  }
+  .page .taken {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  /* a phone's card is one row: the name and date at the left, the score at the right, bars under */
+  .card {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 12px;
+    padding: 16px 18px;
+  }
+  .cardName,
+  .cardDate {
+    grid-column: 1;
+  }
+  .cardScore {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+    margin: 0;
+    font-size: 34px;
+  }
+  .bars {
+    grid-column: 1 / -1;
+    margin-top: 10px;
+  }
+  .bar {
+    grid-template-columns: 58px minmax(0, 1fr) 34px;
+  }
+  .page {
+    padding-inline: 0;
+  }
+  /* the button already names the plan: without the tag the row stays on one line */
+  .locked:has(.see) .tag {
+    display: none;
+  }
+  .intro {
+    padding: 24px 22px 22px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .intro[open] {
+    animation: none;
+  }
+  .card {
+    transition: none;
+  }
+}

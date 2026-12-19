@@ -113,6 +113,24 @@ describe("the exam list", () => {
     for (let form = 6; form <= 20; form++) expect(status.get(form)).toBe("upgrade");
   });
 
+  it("gives each exam its level, and a scored exam its two section scores", async () => {
+    const scored = {
+      ...sitting(1),
+      result: {
+        total: 1210,
+        reading: { score: 600, right: 40, scored: 50 },
+        math: { score: 610, right: 32, scored: 40 },
+      } as unknown as SittingRecord["result"],
+    };
+    store.sittingsOf.mockResolvedValue([sitting(99), scored]);
+    const list = await examList("student", pro, NOW);
+    const exam = new Map(list.exams.map((e) => [e.form, e]));
+    expect(exam.get(1)).toMatchObject({ total: 1210, reading: 600, math: 610, level: "standard" });
+    expect(exam.get(2)).toMatchObject({ total: null, reading: null, math: null, level: "hard" });
+    // the placement exam shows no level
+    expect(exam.get(99)?.level).toBeNull();
+  });
+
   it("keeps an exam started on an earlier plan open to finish and review", async () => {
     // started exam 7 while on Pro, now on Practice
     store.sittingsOf.mockResolvedValue([...finished(6), sitting(7, false)]);
