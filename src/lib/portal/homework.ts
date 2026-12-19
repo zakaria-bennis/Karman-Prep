@@ -12,6 +12,8 @@ import { loadStudentHomework, type StudentHomeworkItem } from "@/lib/student/hom
 import { dayKey } from "@/lib/student/streak";
 import { SKILLS } from "@/app/dashboard/student/_portal/skills72";
 import type { Kind, Sort, Work } from "@/app/dashboard/student/_portal/homeworkData";
+import { sessionStarts } from "@/lib/exams/store";
+import { FALLBACK_TIME_ZONE, hasSessions, sessionHold } from "@/lib/exams/start-rule";
 import { between } from "./progress";
 import { getsReviewSets } from "./review-set-rules";
 import { studentSets } from "./review-sets";
@@ -28,6 +30,9 @@ export interface RealHomework {
   /** The cohort's week now, and how many it has; a Private student has no count of weeks. */
   weekNow: number;
   weeks: number | null;
+  /** A class or session is today, so no full-length exam is started today: the first day without
+   *  one (YYYY-MM-DD, the student's own calendar). Null when today is free (lib/exams/start-rule.ts). */
+  examOpensOn: string | null;
   /** The tutor's work or review sets could not be read: Homework says so, never "Nothing due". */
   failed?: boolean;
 }
@@ -84,7 +89,7 @@ export function workOf(item: StudentHomeworkItem, todayKey: string): RealWork | 
   };
 }
 
-/** A sent review set as Homework shows it: Mixed work, due the Friday before the exam. */
+/** A sent review set as Homework shows it: Mixed work, due on the Friday of its week. */
 export function reviewWorkOf(
   r: { id: string; dueOn: string; size: number; done: boolean },
   todayKey: string
@@ -123,7 +128,7 @@ export async function loadHomework(
     failed = true;
     return none;
   };
-  const [homework, cohort, reviews] = await Promise.all([
+  const [homework, cohort, reviews, held] = await Promise.all([
     ctx.hasTutor
       ? loadStudentHomework({ userId: ctx.userId, clerkId: ctx.clerkId }, { nowMs }).catch(() =>
           lost(null)
@@ -143,11 +148,24 @@ export async function loadHomework(
     getsReviewSets(ctx.plan.id, ctx.hasTutor)
       ? studentSets(ctx.clerkId, today).catch(() => lost([]))
       : Promise.resolve([]),
+    // a class or session today holds the week's exam until the next free day; the exam list asks
+    // the same question again where the exam starts, so a failed read here only hides the wait
+    hasSessions(ctx.plan.id)
+      ? sessionStarts(
+          ctx.userId,
+          new Date(nowMs - 36 * 3_600_000),
+          new Date(nowMs + 15 * 24 * 3_600_000)
+        ).then(
+          (starts) =>
+            sessionHold(starts, new Date(nowMs), calendar?.timeZone ?? FALLBACK_TIME_ZONE),
+          () => null
+        )
+      : null,
   ]);
 
   const work = [
     ...(homework?.items ?? []).map((i) => workOf(i, today)),
-    // the curated review sets the tutor sent, due the Friday before the exam
+    // the curated review sets the tutor sent, due on the Friday of their week
     ...reviews.map((r) => reviewWorkOf(r, today)),
   ].filter((w): w is RealWork => w !== null);
   const classes = (calendar?.booked ?? [])
@@ -171,6 +189,7 @@ export async function loadHomework(
     ...done,
     weekNow,
     weeks: cohort ? COHORT_WEEKS : null,
+    examOpensOn: held?.opensOn ?? null,
     failed,
   };
 }

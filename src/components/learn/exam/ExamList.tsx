@@ -1,31 +1,30 @@
 "use client";
 // The Exams page (founder, 2026-12-18: "I just don't like how it's a massive list. It doesn't tell
 // you much"). One wide card holds the next exam: its name, Standard or Hard, how long it is, and when
-// it opens (Saturday, 6 am to midnight, in the student's own time zone) with a countdown. Under it,
-// one card for each exam taken: the score with Reading and Math under it. The exams beyond the plan
+// it opens: any day, three at most in any 7 days, and for Cohort and Private not on a class or session
+// day (founder, 2026-12-19; src/lib/exams/start-rule.ts). The card says how many of the week's three
+// are left and, when one is held back, when it opens. Under it, one card for each exam taken: the score with Reading and Math under it. The exams beyond the plan
 // (Practice has 5, Pro 20; src/lib/exams/plan-exams.ts) are one row that opens the upgrade prompt.
 // The logo's yellow is the only accent. For an admin or development there is a test switch.
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { actionExamList, actionExamReset, actionExamTestSwitch } from "@/app/learn/exam-actions";
-import { PASSES } from "@/app/dashboard/student/_portal/rewardsData";
 import kit from "@/components/portal-kit/kit.module.css";
 import { Go } from "@/components/quiz-flows/FlowStage";
 import { UpgradePrompt } from "@/components/quiz-flows/UpgradePrompt";
 import { examName, isPlacement } from "@/lib/exams/placement";
 import { BREAK_SECONDS, MODULE_INFO, MODULE_ORDER } from "@/lib/exams/plan";
 import type { ExamList as ExamListData, ExamListItem } from "@/lib/exams/service";
+import { dayKey, dayTime, dayWord, hasSessions } from "@/lib/exams/start-rule";
 import { upgradesFor } from "@/lib/portal/locks";
-import { ExamDayIntro } from "./ExamDayIntro";
+import { ExamIntro } from "./ExamIntro";
 import { ClockIcon, CupIcon, ListIcon, LockIcon } from "./exam-icons";
-import { browserZone, dayDate, dayTime, until, untilParts } from "./format";
+import { browserZone, dayDate, until, untilParts } from "./format";
 import s from "./exam-list.module.css";
 
 const MINUTES = MODULE_ORDER.reduce((sum, key) => sum + MODULE_INFO[key].minutes, 0);
 const QUESTIONS = MODULE_ORDER.reduce((sum, key) => sum + MODULE_INFO[key].size, 0);
 const LENGTH = `${Math.floor(MINUTES / 60)} h ${MINUTES % 60} min`;
-const PASS_PRICE = PASSES.find((p) => p.icon === "exam")?.price ?? 0;
-const REWARDS = "/dashboard/student?page=rewards";
 
 /** "Exam 4" or "Placement": the short name the big type and the cards use. */
 const shortName = (form: number) => (isPlacement(form) ? "Placement" : examName(form, true));
@@ -128,10 +127,7 @@ export function ExamList({
       </div>
     );
 
-  const zone = data.window.zone;
-  const opens = new Date(data.window.opensAt).getTime();
-  const closes = new Date(data.window.closesAt).getTime();
-  const windowOpen = data.window.open && now < closes;
+  const { hold, week, zone } = data;
   const item = (form: number) => data.exams.find((e) => e.form === form);
   // the exam the big card is about: one still running, or else the next in order
   const form = data.running ?? data.next;
@@ -139,10 +135,22 @@ export function ExamList({
   // the next exam is beyond the plan
   const limitReached = !running && data.next !== null && item(data.next)?.status === "upgrade";
   const offers = upgradesFor(data.access.planId, "exam");
-  // a first exam opens on any day, so nothing is said about Saturday
-  const saturday = !data.window.anyDay && !running;
-  const canStart = !running && !limitReached && data.next !== null && data.opensWith !== null;
-  const byPass = canStart && data.opensWith === "pass";
+  // the week's count held it when the page was read; once that moment passes it reads as open (the
+  // server decides again at the start)
+  const waiting = hold?.why === "week" ? new Date(hold.opensAt).getTime() - now : 0;
+  const held = hold !== null && !(hold.why === "week" && waiting <= 0);
+  const left = hold?.why === "week" && !held ? 1 : week.left;
+  // the placement exam is never held back, so nothing is said of the week before it; nor when the
+  // next exam is beyond the plan, or one is still running
+  const weekly = !running && !limitReached && data.next !== null && !isPlacement(data.next);
+  // Cohort and Private: the tutor says when each exam is taken
+  const tutored = weekly && hasSessions(data.access.planId);
+  /** "Monday at 4:10 pm", "tomorrow", "Thursday": when a held exam opens. */
+  const opens = !hold
+    ? ""
+    : hold.why === "week"
+      ? dayTime(hold.opensAt, zone).replace(", ", " at ")
+      : dayWord(hold.opensOn, dayKey(now, zone)).replace(/^on /, "");
   const taken = data.exams
     .filter((e) => (e.status === "done" || e.status === "in-progress") && e.form !== data.running)
     .reverse();
@@ -167,7 +175,7 @@ export function ExamList({
       {form !== null && (
         <section className={`${s.glass} ${s.hero}`} aria-label={examName(form)}>
           <div className={s.about}>
-            {saturday && <p className={s.chip}>Saturdays · 6 am to midnight</p>}
+            {tutored && <p className={s.chip}>Scheduled by your tutor</p>}
             <h2 className={s.name}>
               {shortName(form)}
               {level && <span className={s.tag}>{LEVEL[level]}</span>}
@@ -188,18 +196,26 @@ export function ExamList({
             </ul>
           </div>
 
-          {saturday && !limitReached && (
+          {weekly && (
             <div className={s.when}>
               <p className={s.day}>
-                {windowOpen ? "Open today" : dayDate(data.window.opensAt, zone)}
+                {!held
+                  ? "Open today"
+                  : hold.why === "week"
+                    ? "Opens in"
+                    : hold.kind === "class"
+                      ? "Class today"
+                      : "Session today"}
               </p>
-              {windowOpen ? (
-                <Countdown
-                  ms={closes - now}
-                  label={`Open until midnight, ${until(closes - now)} left to start`}
-                />
+              {held && hold.why === "week" ? (
+                <Countdown ms={waiting} label={`Opens in ${until(waiting)}`} />
               ) : (
-                <Countdown ms={opens - now} label={`Opens in ${until(opens - now)}`} />
+                <p className={s.week}>
+                  <b>
+                    {left} of {week.limit}
+                  </b>
+                  left this week
+                </p>
               )}
             </div>
           )}
@@ -212,7 +228,7 @@ export function ExamList({
               </>
             ) : limitReached ? (
               <Go onClick={ask}>{offers.length > 1 ? "See plans" : "See Pro"}</Go>
-            ) : canStart && !byPass ? (
+            ) : !held ? (
               <>
                 <Go href={`/learn/exam/${form}`}>
                   {isPlacement(form) ? "Start the placement exam" : `Start ${examName(form, true)}`}
@@ -225,21 +241,13 @@ export function ExamList({
               <>
                 <span className={s.wait}>
                   <LockIcon size={16} />
-                  Opens {dayTime(data.window.opensAt, zone).replace(", ", " at ")}
+                  Opens {opens}
                 </span>
-                <span className={s.note}>
-                  {byPass ? (
-                    <>
-                      <Link href={`/learn/exam/${form}`}>Use an Exam pass</Link> · {data.passes}{" "}
-                      left
-                    </>
-                  ) : (
-                    <>
-                      <Link href={REWARDS}>Get an Exam pass</Link> ·{" "}
-                      {PASS_PRICE.toLocaleString("en-US")} coins
-                    </>
-                  )}
-                </span>
+                {hold.why === "week" && (
+                  <span className={s.note}>
+                    {week.limit} of {week.limit} started this week
+                  </span>
+                )}
               </>
             )}
           </div>
@@ -283,7 +291,7 @@ export function ExamList({
 
       {canTest && (
         <div className={`${s.glass} ${s.test}`}>
-          <span>Admin test switch: {data.access.testSwitch ? "exams open every day" : "off"}</span>
+          <span>Admin test switch: {data.access.testSwitch ? "no limits on starting" : "off"}</span>
           <button
             type="button"
             onClick={async () => {
@@ -291,7 +299,7 @@ export function ExamList({
               await load();
             }}
           >
-            {data.access.testSwitch ? "Turn off" : "Open exams today"}
+            {data.access.testSwitch ? "Turn off" : "Lift the limits"}
           </button>
           {data.exams
             .filter((e) => e.status === "done" || e.status === "in-progress")
@@ -311,7 +319,7 @@ export function ExamList({
         </div>
       )}
 
-      {saturday && !limitReached && <ExamDayIntro />}
+      {weekly && <ExamIntro tutored={tutored} />}
     </div>
   );
 }

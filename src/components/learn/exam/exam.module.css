@@ -38,7 +38,7 @@
   max-width: 60ch;
   text-wrap: pretty;
 }
-.windowNote {
+.note {
   color: var(--soft);
   font-weight: 500;
 }

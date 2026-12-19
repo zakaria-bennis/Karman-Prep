@@ -21,8 +21,7 @@ vi.mock("./store", async (original) => ({ ...(await original<object>()), ...stor
 
 import { startInfo } from "./service";
 
-const SATURDAY = new Date("2026-11-28T15:00:00Z");
-const TUESDAY = new Date("2026-12-01T15:00:00Z");
+const NOW = new Date("2026-12-01T15:00:00Z");
 const pro: Access = { testSwitch: false, planId: "pro", limit: QUESTION_BANK.proTests };
 const free: Access = { testSwitch: false, planId: "free", limit: 0 };
 
@@ -52,9 +51,9 @@ beforeEach(() => {
   store.formNumbers.mockResolvedValue([1, 2, 3, 99]);
   store.sittingsOf.mockResolvedValue([]);
   store.studentFacts.mockResolvedValue({
+    userId: "user-1",
     timeZone: "America/New_York",
     accommodation: 1,
-    examPasses: 0,
   });
   store.loadForm.mockImplementation(async (form: number) => ({
     form,
@@ -65,20 +64,20 @@ beforeEach(() => {
 
 describe("the placement exam comes first", () => {
   it("opens for a new student on any day", async () => {
-    await expect(startInfo("student", 99, pro, TUESDAY)).resolves.toMatchObject({ form: 99 });
+    await expect(startInfo("student", 99, pro, NOW)).resolves.toMatchObject({ form: 99 });
   });
 
   it("still opens after a numbered exam taken before it existed", async () => {
     store.sittingsOf.mockResolvedValue([sat(1)]);
-    await expect(startInfo("student", 99, pro, TUESDAY)).resolves.toMatchObject({ form: 99 });
+    await expect(startInfo("student", 99, pro, NOW)).resolves.toMatchObject({ form: 99 });
   });
 
   it("opens on the Free plan, which has no numbered exams", async () => {
-    await expect(startInfo("student", 99, free, TUESDAY)).resolves.toMatchObject({ form: 99 });
+    await expect(startInfo("student", 99, free, NOW)).resolves.toMatchObject({ form: 99 });
   });
 
   it("comes before the first numbered exam", async () => {
-    await expect(startInfo("student", 1, pro, SATURDAY)).rejects.toMatchObject({
+    await expect(startInfo("student", 1, pro, NOW)).rejects.toMatchObject({
       kind: "order",
       message: expect.stringContaining("Placement exam"),
     });
@@ -86,11 +85,11 @@ describe("the placement exam comes first", () => {
 
   it("comes before the next numbered exam for a student who began without it", async () => {
     store.sittingsOf.mockResolvedValue([sat(1)]);
-    await expect(startInfo("student", 2, pro, SATURDAY)).rejects.toMatchObject({ kind: "order" });
+    await expect(startInfo("student", 2, pro, NOW)).rejects.toMatchObject({ kind: "order" });
   });
 
   it("once taken, the numbered exams follow in order", async () => {
     store.sittingsOf.mockResolvedValue([sat(99)]);
-    await expect(startInfo("student", 1, pro, SATURDAY)).resolves.toMatchObject({ form: 1 });
+    await expect(startInfo("student", 1, pro, NOW)).resolves.toMatchObject({ form: 1 });
   });
 });

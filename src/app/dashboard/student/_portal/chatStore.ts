@@ -122,7 +122,7 @@ const cohort = (): Thread[] => [
     name: "Announcements",
     unread: 0,
     msgs: [
-      made("tutor", 60 * 26, "Welcome to week 3. Exam 3 opens Saturday at 6 AM."),
+      made("tutor", 60 * 26, "Welcome to week 3. Take Exam 3 any day this week but a class day."),
       made(
         "tutor",
         60 * 5,

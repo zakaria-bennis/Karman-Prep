@@ -1,12 +1,14 @@
 // A made-up student's exams for /dev/exam-list. Every score and date is invented.
 import { PLACEMENT_FORM, examLevel } from "@/lib/exams/placement";
 import type { ExamList, ExamListItem } from "@/lib/exams/service";
-import { examWindow } from "@/lib/exams/window";
+import { EXAMS_PER_WEEK, dayKey, holdWords, type StartHold } from "@/lib/exams/start-rule";
 
 export const EXAM_LIST_STATES = [
-  "weekday",
-  "saturday",
-  "pass",
+  "open",
+  "last",
+  "week",
+  "tutor",
+  "class",
   "free",
   "pro",
   "placement",
@@ -15,6 +17,7 @@ export const EXAM_LIST_STATES = [
 export type ExamListState = (typeof EXAM_LIST_STATES)[number];
 
 const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
 const ZONE = "America/Chicago";
 const SCORES: Record<number, [number, number]> = {
   [PLACEMENT_FORM]: [580, 600],
@@ -23,9 +26,14 @@ const SCORES: Record<number, [number, number]> = {
   3: [610, 650],
 };
 const FORMS = [PLACEMENT_FORM, ...Array.from({ length: 20 }, (_, i) => i + 1)];
+/** How many days ago each exam taken was finished, oldest first. */
+const SPREAD = [23, 16, 9, 2];
+const BUSY = [6, 4, 2, 1];
 
 export function examListFixture(state: ExamListState, now: Date): ExamList {
-  const limit = state === "free" || state === "placement" ? 0 : state === "pro" ? 20 : 5;
+  const sessions = state === "tutor" || state === "class";
+  const limit =
+    state === "free" || state === "placement" ? 0 : state === "pro" || sessions ? 20 : 5;
   const done = state === "placement" ? -1 : state === "free" ? 0 : 3;
   const taken = (form: number) =>
     done >= 0 && (form === PLACEMENT_FORM || (form <= done && form >= 1));
@@ -33,11 +41,9 @@ export function examListFixture(state: ExamListState, now: Date): ExamList {
   // an exam still running has its sitting, so the next in order is the one after it
   const running = state === "running" ? first : null;
   const next = running === null ? first : running + 1;
-  const open = state === "saturday" || state === "pro";
   const at = now.getTime();
-  // closed: the real next Saturday (the one after, when today is Saturday)
-  const real = examWindow(now, ZONE);
-  const coming = real.open ? examWindow(new Date(real.closesAt.getTime() + HOUR), ZONE) : real;
+  // three started in the last 7 days: the oldest leaves the count in 1 day 5 h 20 min
+  const ago = state === "week" || state === "last" ? BUSY : SPREAD;
   const exams: ExamListItem[] = FORMS.map((form, index) => {
     const split = taken(form) ? SCORES[form] : undefined;
     return {
@@ -55,35 +61,39 @@ export function examListFixture(state: ExamListState, now: Date): ExamList {
       reading: split?.[0] ?? null,
       math: split?.[1] ?? null,
       level: examLevel(form),
-      // the Saturdays before the coming one; the placement exam a few days before the first
-      completedAt: split
-        ? new Date(
-            coming.opensAt.getTime() -
-              ((done - index + 1) * 7 * 24 - 4) * HOUR -
-              (index ? 0 : 96 * HOUR)
-          ).toISOString()
-        : null,
+      completedAt: split ? new Date(at - ago[index] * DAY + 3 * HOUR).toISOString() : null,
     };
   });
+  const used = state === "week" ? EXAMS_PER_WEEK : state === "last" ? 2 : done > 0 ? 1 : 0;
+  const hold: StartHold | null =
+    state === "week"
+      ? { why: "week", opensAt: new Date(at + DAY + 5 * HOUR + 20 * 60_000) }
+      : state === "class"
+        ? { why: "session", kind: "class", opensOn: dayKey(at + DAY, ZONE) }
+        : null;
+  // the words the server would say, made the way it makes them
+  const say = hold ? holdWords(hold, now, ZONE) : "";
   return {
     exams,
     next,
-    window: {
-      open,
-      opensAt: open ? new Date(at - 5 * HOUR).toISOString() : coming.opensAt.toISOString(),
-      closesAt: open
-        ? new Date(at + 13 * HOUR + 20 * 60_000).toISOString()
-        : coming.closesAt.toISOString(),
-      zone: ZONE,
-      anyDay: state === "placement",
-    },
-    zoneKnown: true,
-    passes: state === "pass" ? 2 : 0,
-    opensWith: open || state === "placement" ? "window" : state === "pass" ? "pass" : null,
+    week: { limit: EXAMS_PER_WEEK, used, left: EXAMS_PER_WEEK - used },
+    hold: !hold
+      ? null
+      : hold.why === "week"
+        ? { why: "week", opensAt: hold.opensAt.toISOString(), say }
+        : { ...hold, say },
+    zone: ZONE,
+    opensWith: hold ? null : "open",
     access: {
       testSwitch: false,
       planId:
-        state === "free" || state === "placement" ? "free" : state === "pro" ? "pro" : "practice",
+        state === "free" || state === "placement"
+          ? "free"
+          : state === "pro"
+            ? "pro"
+            : sessions
+              ? "cohort"
+              : "practice",
       limit,
     },
     running,

@@ -47,7 +47,7 @@ Score. Start. Target. Skills: Proficient, Understanding, Learning, Not started, 
 "+N of +N". "Every requirement kept". "Write to {tutor}". Details. Progress. All. Today. Chat.
 Guarantee: Starts soon. On track. Needs attention. Off track. Done. Missed. Not yet. "Ask a question".
 Requirement lines: "No starting score yet". "N weeks with no test". "1 week missed: test this week to
-make it up". "This week's test due Saturday". "First test due this week". "No more classes can be
+make it up". "This week's test still due". "First test due this week". "No more classes can be
 missed". "N classes missed, N allowed". "Practice at N%, 90% needed".
 Progress: "SAT in N days". "The graph starts after two full exams". "Each full exam shows here with its score".
 Chat: "The tutor's note after each session". "{Name} knows you can read this". "We answer within a day".

@@ -1,7 +1,7 @@
 // One full-length exam: its start page, its modules, the break and the ending. The start page is
-// unreachable outside the Saturday window (6 am to midnight in the student's own time zone) unless an
-// Exam pass or the admin test switch opens it; an exam already started always opens, since it keeps
-// its own time.
+// unreachable when the week's three exams are used or a class or session is today
+// (src/lib/exams/start-rule.ts), unless the admin test switch opens it; an exam already started
+// always opens, since it keeps its own time.
 import { notFound, redirect } from "next/navigation";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { everyPlanData } from "@/components/site/deal/pricing-data";

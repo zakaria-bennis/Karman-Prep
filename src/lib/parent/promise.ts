@@ -153,7 +153,7 @@ export function promiseStatus(input: PromiseInput): PromiseStatus {
             ? "1 week missed: test this week to make it up"
             : tests.thisWeek
               ? ""
-              : "This week's test due Saturday",
+              : "This week's test still due",
     });
   }
 

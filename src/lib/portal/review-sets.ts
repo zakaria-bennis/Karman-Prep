@@ -24,7 +24,7 @@ import type { PlanId } from "@/lib/plans/catalog";
 import { skill72 } from "@/lib/skills/ids72";
 import {
   dueOnFor,
-  examSaturday,
+  weekEnd,
   getsReviewSets,
   reviewSetSize,
   shareOut,
@@ -36,7 +36,7 @@ const db = () => createAdminClient() as unknown as SupabaseClient;
 export type ReviewSet = {
   id: string;
   studentId: string;
-  /** The Saturday exam it is due before; due the Friday before. */
+  /** The Saturday that ends its week; it is due the Friday before. */
   weekOf: string;
   dueOn: string;
   skillIds: string[];
@@ -77,7 +77,7 @@ export async function weekSet(
   today: string
 ): Promise<ReviewSet | null> {
   if (!getsReviewSets(student.planId, student.hasTutor)) return null;
-  const weekOf = examSaturday(today);
+  const weekOf = weekEnd(today);
   const found = await db()
     .from("review_sets")
     .select(COLUMNS)
@@ -131,7 +131,7 @@ export async function studentSets(
   clerkId: string,
   today: string
 ): Promise<(ReviewSet & { done: boolean })[]> {
-  const since = examSaturday(today);
+  const since = weekEnd(today);
   const from = new Date(Date.parse(`${since}T00:00:00Z`) - 35 * 86_400_000)
     .toISOString()
     .slice(0, 10);

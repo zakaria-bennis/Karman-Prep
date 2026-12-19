@@ -26,8 +26,7 @@ vi.mock("./questions", async (original) => ({ ...(await original<object>()), ...
 
 import { startExam } from "./service";
 
-const SATURDAY = new Date("2026-11-28T15:00:00Z");
-const TUESDAY = new Date("2026-12-01T15:00:00Z");
+const NOW = new Date("2026-12-01T15:00:00Z");
 const pro: Access = { testSwitch: false, planId: "pro", limit: QUESTION_BANK.proTests };
 
 const ids = (prefix: string, n: number) => Array.from({ length: n }, (_, i) => `${prefix}-${i}`);
@@ -40,7 +39,7 @@ const whole = (): FormItems => ({
   math: { module1: part("m1", 22), easier: part("me", 22), harder: part("mh", 22) },
 });
 
-const start = (now = SATURDAY) =>
+const start = (now = NOW) =>
   startExam({ studentId: "student", form: 1, access: pro, timeZone: null, now });
 
 beforeEach(() => {
@@ -54,17 +53,17 @@ beforeEach(() => {
       form: 99,
       timeZone: "America/New_York",
       openedBy: "window",
-      startedAt: SATURDAY.toISOString(),
+      startedAt: NOW.toISOString(),
       plan: { modules: [] },
-      completedAt: SATURDAY.toISOString(),
+      completedAt: NOW.toISOString(),
       result: null,
       coins: 0,
     },
   ]);
   store.studentFacts.mockResolvedValue({
+    userId: "user-1",
     timeZone: "America/New_York",
     accommodation: 1,
-    examPasses: 1,
   });
   store.loadForm.mockResolvedValue({ form: 1, level: "standard", items: whole() });
   store.formBuiltAt.mockResolvedValue("2026-12-06T10:00:00Z");
@@ -107,21 +106,10 @@ describe("starting an exam", () => {
     expect(store.deleteSitting).toHaveBeenCalledWith("sitting-1");
   });
 
-  it("keeps a sitting paid for with an Exam pass, so the pass is never lost", async () => {
-    store.formBuiltAt
-      .mockResolvedValueOnce("2026-12-06T10:00:00Z")
-      .mockResolvedValueOnce("2026-12-06T10:00:00Z")
-      .mockResolvedValue("2026-12-07T09:00:00Z");
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    await start(TUESDAY).catch(() => undefined);
-    expect(store.insertSitting.mock.calls[0][0].openedBy).toBe("pass");
-    expect(store.deleteSitting).not.toHaveBeenCalled();
-    warn.mockRestore();
-  });
-
   it("starts a whole exam with every question live, once", async () => {
     await start().catch(() => undefined);
     expect(store.insertSitting).toHaveBeenCalledTimes(1);
+    expect(store.insertSitting.mock.calls[0][0].testSwitch).toBe(false);
     expect(store.deleteSitting).not.toHaveBeenCalled();
   });
 });

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // The Exams page (founder, 2026-12-18): the next exam with when it opens, a card for each exam taken,
-// one row for the exams beyond the plan, and the Saturday rule said once. Invented scores only.
+// one row for the exams beyond the plan, and the rule for starting one (any day, three in any 7 days;
+// founder, 2026-12-19) said once. Invented scores only.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ExamList as Data, ExamListItem } from "@/lib/exams/service";
@@ -39,16 +40,10 @@ function data(over: Partial<Data> & { done: number; limit: number }): Data {
   return {
     exams: exams(done, limit),
     next: done + 1,
-    window: {
-      open: false,
-      opensAt: "2026-12-26T12:00:00Z",
-      closesAt: "2026-12-27T06:00:00Z",
-      zone: ZONE,
-      anyDay: false,
-    },
-    zoneKnown: true,
-    passes: 0,
-    opensWith: null,
+    week: { limit: 3, used: 1, left: 2 },
+    hold: null,
+    zone: ZONE,
+    opensWith: "open",
     access: { testSwitch: false, planId: limit === 20 ? "pro" : "practice", limit },
     running: null,
     ...rest,
@@ -78,7 +73,7 @@ afterEach(() => {
 });
 
 describe("the Exams page", () => {
-  it("names the next exam, its level and length, and counts down to Saturday", () => {
+  it("names the next exam, its level and length, and says it is open with two of three left", () => {
     show(data({ done: 3, limit: 5 }));
     const hero = screen.getByRole("region", { name: "Full-length exam 4" });
     expect(hero.textContent).toContain("Exam 4");
@@ -86,45 +81,94 @@ describe("the Exams page", () => {
     expect(hero.textContent).toContain("2 h 14 min");
     expect(hero.textContent).toContain("98 questions");
     expect(hero.textContent).toContain("10-minute break");
-    expect(hero.textContent).toContain("Saturdays · 6 am to midnight");
-    expect(hero.textContent).toContain("Saturday, Dec 26");
-    expect(screen.getByRole("timer").getAttribute("aria-label")).toBe("Opens in 2 days 19 h");
-    // closed, and no pass: it says when it opens and where a pass comes from; nothing starts it
-    expect(hero.textContent).toContain("Opens Saturday at 6:00 am");
-    expect(screen.getByRole("link", { name: "Get an Exam pass" }).getAttribute("href")).toBe(
-      "/dashboard/student?page=rewards"
+    expect(hero.textContent).toContain("Open today");
+    expect(hero.textContent).toContain("2 of 3left this week");
+    expect(screen.getByRole("link", { name: "Start Exam 4" }).getAttribute("href")).toBe(
+      "/learn/exam/4"
     );
+    // nothing counts down while an exam can be started, and a self-study plan has no tutor line
+    expect(screen.queryByRole("timer")).toBeNull();
+    expect(screen.queryByText("Scheduled by your tutor")).toBeNull();
+  });
+
+  it("says nothing of Saturday or an Exam pass in any state", () => {
+    const week = {
+      why: "week" as const,
+      opensAt: "2026-12-24T22:10:00Z",
+      say: "",
+    };
+    for (const list of [
+      data({ done: 3, limit: 5 }),
+      data({
+        done: 3,
+        limit: 5,
+        opensWith: null,
+        hold: week,
+        week: { limit: 3, used: 3, left: 0 },
+      }),
+      data({ done: 5, limit: 5 }),
+    ]) {
+      const page = show(list);
+      expect(document.body.textContent).not.toMatch(/Saturday|Exam pass|midnight/);
+      page.unmount();
+    }
+  });
+
+  it("with all three started, says when the next one opens and counts down to it", () => {
+    show(
+      data({
+        done: 3,
+        limit: 5,
+        opensWith: null,
+        week: { limit: 3, used: 3, left: 0 },
+        hold: { why: "week", opensAt: "2026-12-24T22:10:00Z", say: "" },
+      })
+    );
+    const hero = screen.getByRole("region", { name: "Full-length exam 4" });
+    expect(hero.textContent).toContain("Opens Thursday at 4:10 pm");
+    expect(hero.textContent).toContain("3 of 3 started this week");
+    expect(screen.getByRole("timer").getAttribute("aria-label")).toBe("Opens in 1 day 5 h");
     expect(screen.queryByRole("link", { name: /Start/ })).toBeNull();
   });
 
-  it("starts the exam on Saturday", () => {
+  it("reads as open again once the week's hold has passed", () => {
+    show(
+      data({
+        done: 3,
+        limit: 5,
+        opensWith: null,
+        week: { limit: 3, used: 3, left: 0 },
+        hold: { why: "week", opensAt: "2026-12-23T16:00:00Z", say: "" },
+      })
+    );
+    expect(screen.getByRole("link", { name: "Start Exam 4" })).toBeTruthy();
+    expect(screen.getByText("1 of 3")).toBeTruthy();
+  });
+
+  it("tells a Cohort student their tutor schedules the exam", () => {
+    show(data({ done: 3, limit: 20, access: { testSwitch: false, planId: "cohort", limit: 20 } }));
+    expect(screen.getByText("Scheduled by your tutor")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Start Exam 4" })).toBeTruthy();
+    // Cohort has all twenty: no locked row
+    expect(screen.queryByRole("region", { name: "Exams on a larger plan" })).toBeNull();
+  });
+
+  it("holds a Cohort student's exam on a class day and says when it opens", () => {
     show(
       data({
         done: 3,
         limit: 20,
-        opensWith: "window",
-        window: {
-          open: true,
-          opensAt: "2026-12-19T12:00:00Z",
-          closesAt: "2026-12-24T06:00:00Z",
-          zone: ZONE,
-          anyDay: false,
-        },
+        opensWith: null,
+        access: { testSwitch: false, planId: "cohort", limit: 20 },
+        hold: { why: "session", kind: "class", opensOn: "2026-12-24", say: "" },
       })
     );
-    expect(screen.getByRole("link", { name: "Start Exam 4" }).getAttribute("href")).toBe(
-      "/learn/exam/4"
-    );
-    expect(screen.getByText("Open today")).toBeTruthy();
-    // Pro has all twenty: no locked row
-    expect(screen.queryByRole("region", { name: "Exams on a larger plan" })).toBeNull();
-  });
-
-  it("offers an Exam pass the student holds", () => {
-    show(data({ done: 3, limit: 5, opensWith: "pass", passes: 2 }));
-    expect(screen.getByRole("link", { name: "Use an Exam pass" }).getAttribute("href")).toBe(
-      "/learn/exam/4"
-    );
+    const hero = screen.getByRole("region", { name: "Full-length exam 4" });
+    expect(hero.textContent).toContain("Opens tomorrow");
+    expect(hero.textContent).toContain("Class today");
+    expect(hero.textContent).toContain("2 of 3left this week");
+    expect(screen.queryByRole("timer")).toBeNull();
+    expect(screen.queryByRole("link", { name: /Start/ })).toBeNull();
   });
 
   it("shows each exam taken with its score, newest first, and one row for the locked ones", () => {
@@ -147,24 +191,28 @@ describe("the Exams page", () => {
     expect(screen.getByRole("alert")).toBeTruthy();
   });
 
-  it("asks for a plan when the next exam is beyond it, and says nothing of a countdown", () => {
+  it("asks for a plan when the next exam is beyond it, and says nothing of the week", () => {
     show(data({ done: 5, limit: 5 }));
-    expect(screen.queryByRole("timer")).toBeNull();
+    expect(screen.queryByText("left this week")).toBeNull();
+    expect(HTMLDialogElement.prototype.showModal).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "See Pro" }));
     expect(screen.getByRole("alert")).toBeTruthy();
   });
 
-  it("says the Saturday rule once", () => {
+  it("says the rule for starting an exam once", () => {
     const first = show(data({ done: 3, limit: 5 }));
     expect(HTMLDialogElement.prototype.showModal).toHaveBeenCalledTimes(1);
+    const card = document.querySelector("dialog");
+    expect(card?.textContent).toContain("Any day");
+    expect(card?.textContent).toContain("3 in any 7 days");
     fireEvent.click(screen.getByRole("button", { name: "Got it", hidden: true }));
     first.unmount();
     show(data({ done: 3, limit: 5 }));
     expect(HTMLDialogElement.prototype.showModal).toHaveBeenCalledTimes(1);
   });
 
-  it("leaves Saturday out for the placement exam, which opens any day", () => {
-    const list = data({ done: 0, limit: 5, opensWith: "window" });
+  it("leaves the week out for the placement exam, which is never held back", () => {
+    const list = data({ done: 0, limit: 5 });
     list.exams = list.exams.map((e) =>
       e.form === 99
         ? { ...e, status: "next", total: null, reading: null, math: null, completedAt: null }
@@ -173,10 +221,9 @@ describe("the Exams page", () => {
           : e
     );
     list.next = 99;
-    list.window.anyDay = true;
     show(list);
     expect(screen.getByRole("link", { name: "Start the placement exam" })).toBeTruthy();
-    expect(screen.queryByText("Saturdays · 6 am to midnight")).toBeNull();
+    expect(screen.queryByText("left this week")).toBeNull();
     expect(HTMLDialogElement.prototype.showModal).not.toHaveBeenCalled();
   });
 });

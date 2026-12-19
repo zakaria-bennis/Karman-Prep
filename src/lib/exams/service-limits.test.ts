@@ -21,7 +21,9 @@ vi.mock("./store", async (original) => ({ ...(await original<object>()), ...stor
 
 import { ExamError, examList, startExam, startInfo } from "./service";
 
-const NOW = new Date("2026-11-28T15:00:00Z"); // a Saturday afternoon
+const NOW = new Date("2026-11-28T15:00:00Z");
+// taken well before the last 7 days, so the week's count is not what these tests are about
+const EARLIER = "2026-10-20T15:00:00Z";
 const FORMS = [99, ...Array.from({ length: 20 }, (_, i) => i + 1)];
 const practice: Access = {
   testSwitch: true,
@@ -36,9 +38,9 @@ const sitting = (form: number, done = true): SittingRecord => ({
   form,
   timeZone: "America/New_York",
   openedBy: "window",
-  startedAt: NOW.toISOString(),
+  startedAt: EARLIER,
   plan: { modules: [] } as unknown as SittingRecord["plan"],
-  completedAt: done ? NOW.toISOString() : null,
+  completedAt: done ? EARLIER : null,
   result: null,
   coins: 0,
 });
@@ -50,9 +52,9 @@ beforeEach(() => {
   vi.clearAllMocks();
   store.formNumbers.mockResolvedValue(FORMS);
   store.studentFacts.mockResolvedValue({
+    userId: "user-1",
     timeZone: "America/New_York",
     accommodation: 1,
-    examPasses: 0,
   });
   store.loadForm.mockResolvedValue({ form: 6, level: "standard", items: [] });
 });

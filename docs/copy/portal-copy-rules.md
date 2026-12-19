@@ -48,7 +48,7 @@ errors. Read this before adding or changing any text in `src/app/dashboard/stude
 10. **Write like you talk to the student.** Plain words, contractions ("didn't", "you're"), second
     person. _Microsoft, "Write like you speak" and "Project friendliness"; GOV.UK, plain English._
 11. **Sentence case everywhere.** Capitalize only the first word and names (Daily 10, Mistake Log,
-    Exam pass). _Microsoft, "When in doubt, don't capitalize"; Material Design._
+    Streak saver). _Microsoft, "When in doubt, don't capitalize"; Material Design._
 12. **No end period on headings, buttons, labels or single-phrase notes.** Use a period only when
     there are full sentences. _Microsoft, "Use end punctuation in the right places"; Apple HIG._
 13. **One term for one thing.** A skill set is always a skill set; coins are never tokens. _Apple

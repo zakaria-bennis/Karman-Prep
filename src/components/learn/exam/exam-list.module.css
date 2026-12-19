@@ -1,8 +1,8 @@
 /*
- * The Exams page (ExamList.tsx) and its first-visit card (ExamDayIntro.tsx), on the stage every
+ * The Exams page (ExamList.tsx) and its first-visit card (ExamIntro.tsx), on the stage every
  * activity shares (FlowStage: the live landscape under frosted glass). Flat tinted glass, no stripe,
  * outline or glow on a card's edge. The logo's yellow is the only accent (founder, 2026-12-18): the
- * main button, the Saturday label, the date and the score bars. On light glass the yellow words use
+ * main button, the small label, the line that says when it opens and the score bars. On light glass the yellow words use
  * the logo's darker shade (src/lib/brand/logo.ts), so they stay readable; the bars keep the yellow.
  * Big numbers and the exam's name are Young Serif with lining figures; the rest is Hanken Grotesk.
  * (The -webkit- line of a backdrop filter comes first: the other way round the build drops both.)
@@ -140,6 +140,26 @@
   text-align: center;
 }
 .count b {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 60px;
+  font-weight: 400;
+  line-height: 1;
+}
+/* how many of the week's three are left: one box, in the countdown's own look */
+.page .week {
+  display: inline-block;
+  min-width: 220px;
+  padding: 16px 22px 12px;
+  border-radius: 18px;
+  background: var(--tray);
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 700;
+}
+.week b {
   display: block;
   margin-bottom: 4px;
   color: var(--ink);
@@ -324,7 +344,7 @@
   --tw-ring-shadow: 0 0 #0000;
 }
 
-/* ---- the first visit: the Saturday rule, said once ---- */
+/* ---- the first visit: the rule for starting an exam, said once ---- */
 .intro {
   width: min(520px, calc(100vw - 32px));
   max-height: calc(100dvh - 48px);

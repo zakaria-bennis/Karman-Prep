@@ -1,20 +1,5 @@
 // Times and names for the exam screens, in the student's own time zone. Pure, safe on the client.
 
-/** "Saturday, 6:00 am" in `zone`. */
-export function dayTime(iso: string, zone: string): string {
-  const d = new Date(iso);
-  const day = new Intl.DateTimeFormat("en-US", { timeZone: zone, weekday: "long" }).format(d);
-  const time = new Intl.DateTimeFormat("en-US", {
-    timeZone: zone,
-    hour: "numeric",
-    minute: "2-digit",
-  })
-    .format(d)
-    .replace(" AM", " am")
-    .replace(" PM", " pm");
-  return `${day}, ${time}`;
-}
-
 /** "Central Standard Time", or the zone's id when the runtime has no long name. */
 export function zoneName(zone: string): string {
   try {
@@ -53,7 +38,7 @@ export function untilParts(ms: number): { n: string; unit: string }[] {
   return parts;
 }
 
-/** "Saturday, Dec 26" (or "Sat, Dec 26" when short) in `zone`. */
+/** "Monday, Dec 21" (or "Mon, Dec 21" when short) in `zone`. */
 export function dayDate(iso: string, zone: string, short = false): string {
   return new Intl.DateTimeFormat("en-US", {
     timeZone: zone,

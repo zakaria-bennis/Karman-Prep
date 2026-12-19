@@ -45,13 +45,17 @@ export const CalendarIcon = () => (
     <path d="M4 10h16M8.500 3.500v4M15.500 3.500v4" />
   </Icon>
 );
-export const MoonIcon = () => (
+/** Three marks in a row: the week's three exams. */
+export const ThreeIcon = () => (
   <Icon size={20}>
-    <path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z" />
+    <rect x="3.500" y="8" width="4.500" height="8" rx="1.500" />
+    <rect x="9.750" y="8" width="4.500" height="8" rx="1.500" />
+    <rect x="16" y="8" width="4.500" height="8" rx="1.500" />
   </Icon>
 );
-export const PassIcon = () => (
+export const TutorIcon = () => (
   <Icon size={20}>
-    <path d="M4 8.500A1.500 1.500 0 0 1 5.500 7h13A1.500 1.500 0 0 1 20 8.500v1.700a1.900 1.900 0 0 0 0 3.600v1.700a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 15.500v-1.700a1.900 1.900 0 0 0 0-3.600zM14 7v10" />
+    <circle cx="12" cy="8.500" r="3.500" />
+    <path d="M5 19.500a7 7 0 0 1 14 0" />
   </Icon>
 );
