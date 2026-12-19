@@ -20,7 +20,7 @@ import {
 } from "react";
 import "@/components/portal/portal.css";
 import "@/components/portal/portal-lit.css";
-import PortalFlight from "@/components/portal/PortalFlight";
+import PortalFilm from "@/components/portal/PortalFilm";
 import { portalFontVars } from "@/components/portal/fonts";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import { AccountMenu } from "@/app/dashboard/student/_portal/More";
@@ -209,7 +209,7 @@ export default function Portal({
         style={{ "--frost-k": 0.7 } as CSSProperties}
       >
         <KeptModeScript />
-        <PortalFlight world={WORLD} />
+        <PortalFilm />
 
         <motion.nav
           className={shell.nav}
@@ -373,6 +373,3 @@ export default function Portal({
     </Ctx.Provider>
   );
 }
-
-/* the landscape's flight is kept across every page and child of the visit */
-const WORLD = {};

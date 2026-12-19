@@ -2,8 +2,8 @@
 # Portal evidence: pictures, contrast and frame counts of the portals' background, from CI only.
 #
 # Two jobs, the same spec (tests/evidence/portal-landscape.spec.ts) and the same Playwright config:
-#   before  main, where the portals rest on the film's still frame
-#   after   this branch, where they draw the live landscape (PortalFlight, src/lib/flight)
+#   before  main
+#   after   this branch, where they show the filmed world (PortalFilm, src/lib/film)
 # Each: a fresh local Supabase stack, the dev fixtures (invented questions only), `next dev`, Chromium
 # with WebGL drawn in software (SwiftShader; a runner has no graphics card). Frame counts are therefore
 # a floor for a phone, not a match, and say nothing about Safari.
@@ -19,7 +19,8 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - "src/components/portal/PortalFlight.tsx"
+      - "src/components/portal/PortalFilm.tsx"
+      - "src/lib/film/**"
       - "src/lib/flight/**"
       - "tests/evidence/**"
       - ".github/workflows/portal-evidence.yml"

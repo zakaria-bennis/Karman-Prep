@@ -1498,33 +1498,24 @@
   padding-bottom: calc(var(--pane-gap) + 14px);
 }
 
-/* One continuous world (lib/flight/carry.ts): a page opened from another page of the world shows
-   that page's last picture until its own landscape has drawn, then fades it in over the top. */
-.world,
-.world :global(.kp-backdrop) {
-  background:
-    var(--kp-still, linear-gradient(transparent, transparent)) center / cover no-repeat,
-    var(--bg, var(--quiz-floor));
-}
-/* Until the landscape has drawn, the world is a solid floor in the look's own sky, never see-through:
+/* Under the film's still picture the world is a solid floor in the look's own sky, never see-through:
    the quiz is portaled over the page, and through clear glass the page's cards and Start buttons showed
-   under the questions, then vanished when the landscape popped in (founder, 2026-12-07: flicker). */
+   under the questions (founder, 2026-12-07: flicker). */
 .world {
   --quiz-floor: #0c1222;
+  background: var(--quiz-floor);
 }
 :global(:root[data-kp-mode="light"]) .world {
   --quiz-floor: #e9e5dd;
 }
-.world :global(.kp-backdrop canvas) {
-  opacity: 0;
-  transition: opacity 0.5s linear;
+
+/* A quiz page with no mode yet is dark (QuizWorld sets it a moment later), and so is its picture. */
+:global(:root:not([data-kp-mode])) .world :global(.kp-film) {
+  background-image: url("/film/night-desktop.webp");
 }
-.world :global(.kp-backdrop[data-painted] canvas) {
-  opacity: 1;
-}
-@media (prefers-reduced-motion: reduce) {
-  .world :global(.kp-backdrop canvas) {
-    transition: none;
+@media (max-width: 700px) and (orientation: portrait) {
+  :global(:root:not([data-kp-mode])) .world :global(.kp-film) {
+    background-image: url("/film/night-phone.webp");
   }
 }
 

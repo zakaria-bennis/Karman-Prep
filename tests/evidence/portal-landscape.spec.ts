@@ -2,8 +2,9 @@
 // home (Today) and a quiz question, in dark and in light, at a laptop (1440x900), an
 // iPad on its side (1180x820) and a phone (390x844); the words' contrast measured on the real pixels;
 // a phone recording of the home scrolled down and back; and how many screen frames came late during
-// that scroll. Run on this branch (the live landscape, PortalFlight) and on main (the film's still
-// frame) so the two can be set side by side.
+// that scroll. Run on this branch and on main so the two can be set side by side. The background is
+// the filmed world (PortalFilm); the runner's Chromium plays no H.264, so there it is the film's still
+// picture.
 //
 // Unlike the E2E suite (playwright.config.ts NO_WEBGL), WebGL is on here, drawn in software
 // (SwiftShader): a CI runner has no graphics card. So the frame counts are a floor for a phone, not a
@@ -62,8 +63,8 @@ async function signIn(page: Page, look: Look) {
   );
 }
 
-/** The background has drawn: the live landscape's first picture (PortalFlight marks data-painted), or
- *  on main the film's stage. Up to 30 s; software WebGL is slow to compile its first program. */
+/** The background has drawn: the film's first frame (PortalFilm marks data-painted), or its still
+ *  picture after the wait. Up to 30 s; software WebGL is slow to compile its first program. */
 async function backgroundIn(page: Page) {
   await page
     .waitForFunction(
