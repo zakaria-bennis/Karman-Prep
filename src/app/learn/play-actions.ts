@@ -16,7 +16,7 @@ import { startAnswerReads } from "@/lib/student/skill-levels-server";
 import type { RunView } from "@/lib/assembler/run-types";
 import { loadDailySlot, reviewDailyAnswer } from "@/lib/daily-challenge/server";
 import { spendStreakSaver } from "@/lib/play/server/saver";
-import { utcDayKey } from "@/lib/daily-challenge/selection";
+import { challengeDayKey } from "@/lib/daily-challenge/selection";
 import {
   challengeAnswersOf,
   challengeCrowd,
@@ -245,7 +245,7 @@ export async function actionChallengeToday() {
     timedStart("challenge", async (): Promise<ChallengeToday> => {
       const id = await studentId();
       const now = new Date();
-      const day = utcDayKey(now);
+      const day = challengeDayKey(now);
       const [reading, math, open, rows, savedRead] = await Promise.all([
         loadDailySlot("reading", now),
         loadDailySlot("math", now),

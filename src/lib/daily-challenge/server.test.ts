@@ -235,8 +235,13 @@ describe("the day's pick is found once a day", () => {
 
   it("a new day finds a new pick", async () => {
     mock.pools.set(catalogSkillId, [hard(id(1))]);
+    // the challenge's day is the Central day: the UTC date changing at 6 pm Central is not a new day
     await servedId(new Date("2026-12-03T23:59:00Z"));
     await servedId(new Date("2026-12-04T00:01:00Z"));
+    expect(wholeSkillReads()).toBe(1);
+    await servedId(new Date("2026-12-04T05:59:00Z"));
+    expect(wholeSkillReads()).toBe(1);
+    await servedId(new Date("2026-12-04T06:01:00Z")); // one minute past midnight Central
     expect(wholeSkillReads()).toBe(2);
   });
 
@@ -261,7 +266,8 @@ describe("the day's pick is found once a day", () => {
     vi.setSystemTime(start);
     mock.pools.set(catalogSkillId, [hard(id(1)), hard(id(2))]);
     const first = await servedId(start);
-    expect([...store.values()][0].maxAge).toBe("public, max-age=21600");
+    // noon Central: twelve hours of the Central day are left
+    expect([...store.values()][0].maxAge).toBe("public, max-age=43200");
 
     forgetDailyPicks(); // a fresh server, within ten minutes of the check: no read at all
     const calls = mock.pool.mock.calls.length;

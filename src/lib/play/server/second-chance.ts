@@ -19,7 +19,7 @@ import { getOwnedRun, loadResponses } from "@/lib/assembler/run-store";
 import type { RunRecord, RunResponse, RunResult, RunView } from "@/lib/assembler/run-types";
 import { buildView } from "@/lib/assembler/run-view";
 import { coinsFor, withMultiplier } from "@/lib/coins/earn";
-import { utcDayKey } from "@/lib/daily-challenge/selection";
+import { challengeDayKey } from "@/lib/daily-challenge/selection";
 import { setAnswersOf, setMove } from "../mastery";
 import type { Level72 } from "../types";
 import { bankCoins, coinsBanked, runMultiplier } from "./coins";
@@ -167,7 +167,7 @@ async function applyRescue(
       ? { held: earned.total }
       : {
           kept: base.lines,
-          day: runCoins.unpaid?.day ?? utcDayKey(new Date(run.completedAt!)),
+          day: runCoins.unpaid?.day ?? challengeDayKey(new Date(run.completedAt!)),
         };
     await saveLevels72(clerkId, [
       { skillId, level: move.to as Level72, sets: now.stored.get(skillId)?.sets ?? 1 },

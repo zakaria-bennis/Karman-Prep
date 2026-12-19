@@ -80,8 +80,10 @@ vi.mock("@/lib/play/server/coins", async (real) => {
 
 import { actionAnswerChallenge, actionChallengeToday } from "./play-actions";
 import { coinBalance } from "@/lib/play/server/coins";
+import { challengeDayKey } from "@/lib/daily-challenge/selection";
 
-const DAY = new Date().toISOString().slice(0, 10);
+// the challenge's own day (Central), not the UTC date: the two differ every evening
+const DAY = challengeDayKey(new Date());
 const QID = "00000000-0000-4000-8000-000000000001";
 const answer = (subject: "math" | "reading", a = "B") =>
   actionAnswerChallenge({ subject, day: DAY, questionId: QID, answer: a });
