@@ -1,6 +1,6 @@
 // The reserve welcome's gap line ("From 1180 to 1400…") and the small "Change the scores" link under it sit
 // straight on the filmed descent, with no card behind them (components/footage, PR 469). They hold still at
-// their own film's point (RESERVE_GAP_AT in app/onboarding/_steps/shared.ts: 0.33 dark, 0.34 light), where
+// their own film's point (RESERVE_GAP_AT in app/onboarding/_steps/shared.ts: 0.33 dark, 0.38 light), where
 // both read. This reads them against the real pixels the way scripts/dev/footage-contrast.mjs does: the words
 // are hidden (and their halo, so the halo is extra margin, never the proof), the screen is photographed, and
 // each line's ink is compared with the darkest and the lightest tenth of the pixels under it. The headline is

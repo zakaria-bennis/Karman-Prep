@@ -1,0 +1,251 @@
+# ============================================================
+# Film evidence: how the filmed descent behind the home page moves and loads, recorded in a real browser
+# (tests/e2e/film-motion-evidence.spec.ts). Videos of a steady scroll on a phone (Chromium and WebKit) and a
+# computer, fast and on an LTE-like line; the frame and loading numbers; a picture of each home section and
+# how much of the film shows behind it; and the words' contrast measured on the real pixels
+# (scripts/dev/home-journey-check.mjs). Uploaded as the `film-evidence` artifact.
+#
+# Runs when the film or its player changes, and by hand from the Actions tab. It asserts nothing that the
+# E2E suite does not: it is there to be watched before the film goes live.
+# ============================================================
+
+name: Film evidence
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "public/footage/**"
+      - "src/components/footage/**"
+      - "src/lib/footage/**"
+      - "src/app/(site)/styles/painted.css"
+      - "tests/e2e/film-motion-evidence.spec.ts"
+      - ".github/workflows/film-evidence.yml"
+  workflow_dispatch:
+    # a short proof run: one side, one recording (for example cuts ["after"] and grep "phone, dark, lte")
+    inputs:
+      cuts:
+        description: 'Which sides, as JSON: ["before","after"], ["after"] or ["before"]'
+        default: '["before","after"]'
+      grep:
+        description: "Only the recordings whose title matches (Playwright --grep); empty for all"
+        default: ""
+      trial:
+        description: "The frames against one video file, WebKit (scripts/dev/film-video-trial.mjs): no, also, only"
+        default: "no"
+      prod:
+        description: "The home page from a production build, WebKit phone dark, fast and LTE: no, also, only"
+        default: "no"
+      variants:
+        description: "Production-build recordings to make: 3x (as a phone), 1x (one pixel density), noglass (glass and blur off), space-separated"
+        default: "3x"
+
+concurrency:
+  group: film-evidence-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  film:
+    # before: the film and its player as they are on main; after: this branch's. Both on the dev server, as
+    # the E2E suite runs: a production build needs real Clerk keys (with CI's placeholders every page is
+    # Clerk's "Invalid host" error), so motion is judged on the dev server and the bytes from the files.
+    name: Film evidence (${{ matrix.cut }})
+    if: inputs.trial != 'only' && inputs.prod != 'only'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        cut: ${{ fromJSON(inputs.cuts || '["before","after"]') }}
+
+    env:
+      # the same placeholders as the E2E suite (.github/workflows/e2e.yml)
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_cGxhY2Vob2xkZXIuY2xlcmsuYWNjb3VudHMuZGV2JA
+      CLERK_SECRET_KEY: sk_test_placeholder
+      STRIPE_SECRET_KEY: sk_test_placeholder
+      RESEND_API_KEY: re_placeholder
+      RESEND_FROM_EMAIL: hello@karmanprep.com
+      FILM_EVIDENCE: "1"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.0
+
+      - run: npm install --no-audit --no-fund
+
+      - name: Start Supabase stack
+        run: supabase start --workdir .
+
+      - name: Export Supabase URL + keys to runner env
+        run: |
+          STATUS=$(supabase status -o json)
+          echo "NEXT_PUBLIC_SUPABASE_URL=$(echo "$STATUS" | jq -r .API_URL)" >> $GITHUB_ENV
+          echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$(echo "$STATUS" | jq -r .ANON_KEY)" >> $GITHUB_ENV
+          echo "SUPABASE_SERVICE_ROLE_KEY=$(echo "$STATUS" | jq -r .SERVICE_ROLE_KEY)" >> $GITHUB_ENV
+
+      - name: Seed dev fixtures
+        run: npm run seed:dev
+
+      - name: Use main's film and player (before)
+        if: matrix.cut == 'before'
+        run: |
+          git fetch --depth=1 origin main
+          git checkout FETCH_HEAD -- src/components/footage src/lib/footage public/footage tests/unit/footage "src/app/(site)/styles/painted.css"
+          echo "FILM_LANDS_AT=0.82" >> $GITHUB_ENV
+
+      - name: Install Playwright browsers (Chromium and WebKit)
+        run: npx playwright install --with-deps chromium webkit
+
+      - name: Start the site and build the home page once
+        run: |
+          mkdir -p film-evidence
+          DEV_IMPERSONATE_CLERK_ID=dev_seed_admin npm run dev:next > film-evidence/server.log 2>&1 &
+          for i in $(seq 1 120); do curl -sf -o /dev/null --max-time 120 http://localhost:3000/ && break; sleep 2; done
+          curl -s --max-time 120 http://localhost:3000/ | grep -q 'id="ks"' || { echo "the home page did not render"; tail -40 film-evidence/server.log; exit 1; }
+
+      - name: Record the film (Chromium, then WebKit)
+        # CI empty: Playwright uses the site started above instead of starting its own dev server
+        env:
+          CI: ""
+          GREP: ${{ inputs.grep || '' }}
+        run: npx playwright test tests/e2e/film-motion-evidence.spec.ts --project=e2e --project=e2e-webkit --workers=1 --reporter=line ${GREP:+--grep "$GREP"}
+
+      - name: Measure the words' contrast on the real pixels
+        if: always()
+        run: PW_BUNDLED=1 CONTRAST_OUT=film-evidence/contrast-lines.json node scripts/dev/home-journey-check.mjs http://localhost:3000 | tee film-evidence/contrast.txt
+
+      - name: Upload the film evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: film-evidence-${{ matrix.cut }}
+          path: film-evidence/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  trial:
+    # the dark phone film as frames (today) against the same film as one video scrubbed by scroll, in WebKit,
+    # on the same LTE-like line. On Linux, WebKit may not play H.264 (Safari does), so the page offers H.264
+    # and VP9 and reports which one played. (macOS runners are not used: they cost money.)
+    name: Film trial (frames against video, WebKit)
+    if: inputs.trial == 'also' || inputs.trial == 'only'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps webkit
+      - name: Make the video (H.264 and VP9, a key frame every 6 frames, no audio)
+        run: |
+          command -v ffmpeg || { sudo apt-get update -q && sudo apt-get install -y -q ffmpeg; }
+          mkdir -p film-evidence/trial
+          ffmpeg -v error -y -framerate 24 -start_number 1 -i public/footage/film-2/dark-phone/%04d.webp \
+            -c:v libvpx-vp9 -g 6 -b:v 650k -deadline good -cpu-used 2 -row-mt 1 -pix_fmt yuv420p -an \
+            film-evidence/trial/dark-phone.webm
+          ffmpeg -v error -y -framerate 24 -start_number 1 -i public/footage/film-2/dark-phone/%04d.webp \
+            -c:v libx264 -preset slow -profile:v high -g 6 -keyint_min 6 -sc_threshold 0 \
+            -b:v 650k -maxrate 900k -bufsize 1300k -pix_fmt yuv420p -movflags +faststart -an \
+            film-evidence/trial/dark-phone.mp4
+          ls -l film-evidence/trial
+      - name: Scroll both, down and back up
+        run: node scripts/dev/film-video-trial.mjs public/footage/film-2/dark-phone film-evidence/trial/dark-phone.mp4 film-evidence/trial/trial.json film-evidence/trial/dark-phone.webm
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: film-trial
+          path: film-evidence/trial/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  prod:
+    # The home page from a production build (next build, then next start on this runner's localhost only),
+    # recorded in WebKit on a phone in dark mode, fast and on the LTE-like line: the dev server's own weight
+    # out of the way. Nothing is deployed or uploaded anywhere but this run's artifact.
+    # Two differences from karmanprep.com, so these numbers are a floor for how heavy the real page is, not a
+    # match: clerk-js does not run (its host does not exist), and the server is Node, not the Cloudflare
+    # Worker (the HTML and the JavaScript bundles are the same production ones).
+    name: Film evidence (production build, WebKit)
+    if: inputs.prod == 'also' || inputs.prod == 'only'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      # DUMMY, not a real key: "pk_live_" + base64("clerk.film-proof.invalid$"), a host that cannot exist
+      # (.invalid), tied to no Clerk account. A live-style key keeps Clerk from sending a signed-out visitor
+      # to a development handshake host (what a pk_test placeholder does), so the page renders as it does in
+      # production. It lives only in this job's env.
+      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_live_Y2xlcmsuZmlsbS1wcm9vZi5pbnZhbGlkJA
+      CLERK_SECRET_KEY: sk_live_dummy_not_a_real_key
+      # the pre-launch gate (src/middleware.ts) shows signed-out visitors /coming-soon until this is "true";
+      # set here only so this throwaway localhost build serves the home page. Nothing from it is deployed.
+      NEXT_PUBLIC_KARMAN_LAUNCHED: "true"
+      STRIPE_SECRET_KEY: sk_test_placeholder
+      RESEND_API_KEY: re_placeholder
+      RESEND_FROM_EMAIL: hello@karmanprep.com
+      FILM_EVIDENCE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.0
+      - run: npm install --no-audit --no-fund
+      - name: Start Supabase stack
+        run: supabase start --workdir .
+      - name: Export Supabase URL + keys to runner env
+        run: |
+          STATUS=$(supabase status -o json)
+          echo "NEXT_PUBLIC_SUPABASE_URL=$(echo "$STATUS" | jq -r .API_URL)" >> $GITHUB_ENV
+          echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$(echo "$STATUS" | jq -r .ANON_KEY)" >> $GITHUB_ENV
+          echo "SUPABASE_SERVICE_ROLE_KEY=$(echo "$STATUS" | jq -r .SERVICE_ROLE_KEY)" >> $GITHUB_ENV
+      - name: Production build
+        run: npx next build
+      - run: npx playwright install --with-deps webkit
+      - name: Serve it on localhost and check the home page renders signed out
+        run: |
+          mkdir -p film-evidence
+          npx next start -p 3000 > film-evidence/server.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf -o /dev/null --max-time 30 http://localhost:3000/ && break; sleep 2; done
+          curl -s --max-time 30 http://localhost:3000/ > film-evidence/home.html
+          grep -q 'id="ks"' film-evidence/home.html || { echo "the home page did not render signed out"; head -c 2000 film-evidence/home.html; tail -40 film-evidence/server.log; exit 1; }
+      - name: Record the film (WebKit, phone, dark), once per variant
+        env:
+          CI: ""
+          VARIANTS: ${{ inputs.variants || '3x' }}
+        run: |
+          for v in $VARIANTS; do
+            case $v in
+              3x) export FILM_DPR=3; unset FILM_NO_GLASS ;;
+              1x) export FILM_DPR=1; unset FILM_NO_GLASS ;;
+              noglass) export FILM_DPR=3 FILM_NO_GLASS=1 ;;
+              *) echo "unknown variant $v"; exit 1 ;;
+            esac
+            npx playwright test tests/e2e/film-motion-evidence.spec.ts --project=e2e-webkit --workers=1 --reporter=line --grep "phone-dark" || true
+            mkdir -p "film-evidence/$v"
+            for f in film-evidence/*; do case $f in film-evidence/home.html|film-evidence/server.log|film-evidence/3x|film-evidence/1x|film-evidence/noglass) ;; *) mv "$f" "film-evidence/$v/" ;; esac; done
+          done
+          ls -R film-evidence | head -40
+      - name: Upload the production-build evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: film-evidence-prod
+          path: film-evidence/
+          if-no-files-found: ignore
+          retention-days: 14

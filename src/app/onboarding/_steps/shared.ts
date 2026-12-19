@@ -203,15 +203,17 @@ export const GAP_STEP = 5;
  *  from where it arrives to where it stops. Its hello drifts RESERVE_DRIFT, 0.13 to 0.17 (the light film's
  *  sky is too grey before 0.12, the dark film's turns bright at 0.19). Its gap line carries a small link
  *  ("Change the scores", body text: 4.5 to 1) as well as the headline, and on a phone no one point passes
- *  the link in both films (dark reads it only up to 0.33, light only from 0.34), so the gap line holds still
+ *  the link in both films (dark reads it only up to 0.33, light only from 0.36), so the gap line holds still
  *  at its own film's point, RESERVE_GAP_AT. The questions after keep RESERVE_LEG. Measured 2026-12-09,
- *  PR 469; the readings are in tests/unit/footage/onboarding-rest.test.ts. */
+ *  PR 469; the light point moved from 0.34 to 0.38 with the re-cut film (PR 596), where the light film
+ *  passes through bright cloud: under the line it is brighter than the old film was at 0.34. The readings
+ *  are in tests/unit/footage/onboarding-rest.test.ts. */
 export type Film = "dark" | "light";
 export const RESERVE_LEG = 0.065;
 export const RESERVE_DRIFT = 0.04;
 export const RESERVE_HELLO_FROM = 0.13;
 export const RESERVE_GAP_STEP = 3;
-export const RESERVE_GAP_AT: Record<Film, number> = { dark: 0.33, light: 0.34 };
+export const RESERVE_GAP_AT: Record<Film, number> = { dark: 0.33, light: 0.38 };
 export function reserveBaseAt(step: number, film: Film): number {
   const hello = RESERVE_HELLO_FROM;
   const gap = RESERVE_GAP_AT[film];

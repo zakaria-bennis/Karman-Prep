@@ -62,10 +62,12 @@ const MOMENTS: Record<string, Moment> = {
   // holds still at its own film's point, so the "Change the scores" link under it reads too. Link, plain
   // method (no halo), desktop / phone: dark 0.33 6.09 / 4.92 (0.34 fails on a phone, 3.93); light 0.34
   // 5.72 / 5.36, 0.35 and 0.36 pass (0.33 fails on a phone, 3.06). Headline at rest: dark 5.25 / 5.53,
-  // light 5.83 / 5.79.
+  // light 5.83 / 5.79. Re-cut film (PR 596): light moved to 0.38, the middle of its bright cloud (0.37 to
+  // 0.40): the darkest tenth under the line is 193 to 198 there, against 176 to 180 for the old film at 0.34;
+  // tests/e2e/footage-gap-contrast.spec.ts measures it on the real pixels.
   "reserve gap line": {
     at: (f) => [reserveBaseAt(RESERVE_GAP_STEP, f), reserveBaseAt(RESERVE_GAP_STEP, f)],
-    readable: { dark: [0.33, 0.33], light: [0.34, 0.36] },
+    readable: { dark: [0.33, 0.33], light: [0.37, 0.4] },
     dark: [{ ink: "dawn", head: 5.25, body: 4.92 }],
     light: [{ ink: "day", head: 5.79, body: 5.36 }],
   },
