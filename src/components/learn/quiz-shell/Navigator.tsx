@@ -6,14 +6,13 @@ import type { QuestionWorkspace } from "@/lib/quiz/workspace";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 import styles from "./nav.module.css";
 import shell from "./quiz-shell.module.css";
-import { BookmarkIcon, CloseIcon, ReviewMarkIcon } from "./icons";
+import { BookmarkIcon, CloseIcon } from "./icons";
 import { BOUNCE, SPRING, useShellMotion } from "./motion";
 
 export type SquareInfo = {
   index: number;
   locked: boolean;
   answered: boolean;
-  marked: boolean;
   bookmarked: boolean;
   verdict: "correct" | "wrong" | null;
   /** Put right with a second chance. */
@@ -24,7 +23,6 @@ export function squareName(s: SquareInfo): string {
   const parts = [`Question ${s.index + 1}`];
   if (s.locked) parts.push("locked");
   else parts.push(s.answered ? "answered" : "unanswered");
-  if (s.marked) parts.push("marked for review");
   if (s.bookmarked) parts.push("bookmarked");
   if (s.verdict) parts.push(s.verdict);
   if (s.rescued) parts.push("put right");
@@ -48,7 +46,6 @@ export function squaresFor(
       index,
       locked: !q,
       answered: !!ws?.answer || !!review,
-      marked: !!ws?.markedForReview,
       bookmarked: !!(q && saved[q.id]),
       verdict:
         mode.grading === "instant" && review ? (review.isCorrect ? "correct" : "wrong") : null,
@@ -69,12 +66,11 @@ export function columnsFor(total: number): number {
 }
 
 /** Which squares the picker is looking for; the rest stay in place, dimmed. */
-export type SquareFilter = "all" | "open" | "missed" | "marked" | "saved";
+export type SquareFilter = "all" | "open" | "missed" | "saved";
 
 export function squareMatches(s: SquareInfo, filter: SquareFilter): boolean {
   if (filter === "open") return !s.locked && !s.answered;
   if (filter === "missed") return s.verdict === "wrong";
-  if (filter === "marked") return s.marked;
   if (filter === "saved") return s.bookmarked;
   return true;
 }
@@ -83,7 +79,6 @@ const FILTER_WORD: Record<SquareFilter, string> = {
   all: "All",
   open: "Unanswered",
   missed: "Missed",
-  marked: "Marked",
   saved: "Bookmarked",
 };
 
@@ -91,7 +86,7 @@ const FILTER_WORD: Record<SquareFilter, string> = {
  *  that grades as it goes has nothing unanswered behind the student, so it offers Missed. */
 export function filtersFor(squares: SquareInfo[]): { filter: SquareFilter; count: number }[] {
   const graded = squares.some((s) => s.verdict);
-  const kinds: SquareFilter[] = [graded ? "missed" : "open", "marked", "saved"];
+  const kinds: SquareFilter[] = [graded ? "missed" : "open", "saved"];
   const found = kinds
     .map((filter) => ({ filter, count: squares.filter((s) => squareMatches(s, filter)).length }))
     .filter((f) => f.count > 0);
@@ -185,11 +180,6 @@ export function NavigatorGrid({
             }
           >
             <span aria-hidden="true">{i + 1}</span>
-            {s.marked && (
-              <span className={styles.flagMark} aria-hidden="true">
-                <ReviewMarkIcon state="on" size={12} />
-              </span>
-            )}
             {s.bookmarked && (
               <span className={styles.savedMark} aria-hidden="true">
                 <BookmarkIcon state="on" size={12} />

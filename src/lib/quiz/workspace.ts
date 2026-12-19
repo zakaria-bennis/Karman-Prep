@@ -15,7 +15,6 @@ export type Highlight = {
 export type QuestionWorkspace = {
   answer: string | null;
   crossedOut: string[];
-  markedForReview: boolean;
   ink: InkDocument;
   undo: InkOp[];
   redo: InkOp[];
@@ -25,7 +24,6 @@ export type QuestionWorkspace = {
 export type WorkspaceAction =
   | { type: "answer"; value: string | null }
   | { type: "toggleCross"; letter: string }
-  | { type: "toggleReview"; allowed: boolean }
   | { type: "inkOp"; op: InkOp }
   | { type: "undo" }
   | { type: "redo" }
@@ -38,7 +36,6 @@ export function emptyWorkspace(): QuestionWorkspace {
   return {
     answer: null,
     crossedOut: [],
-    markedForReview: false,
     ink: { strokes: [] },
     undo: [],
     redo: [],
@@ -60,8 +57,6 @@ function reduceOne(ws: QuestionWorkspace, action: WorkspaceAction): QuestionWork
         answer: !on && ws.answer === action.letter ? null : ws.answer,
       };
     }
-    case "toggleReview":
-      return action.allowed ? { ...ws, markedForReview: !ws.markedForReview } : ws;
     case "inkOp":
     case "undo":
     case "redo":

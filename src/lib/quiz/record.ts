@@ -63,7 +63,8 @@ export interface QuestionRecord {
   explanationMs: number;
   /** Times the question was opened (more than 1 means it was come back to). */
   visits: number;
-  /** Marked to come back to (the test's own "mark for review"). */
+  /** Bookmarked: the student's mark to come back to (it took Mark for review's place; founder,
+   *  2026-12-18). */
   marked: boolean;
   pastes: number;
   copies: number;

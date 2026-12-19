@@ -62,8 +62,7 @@
   color: #2e2002;
 }
 /* on a colored pane the corner signs take its ink */
-.square:is([data-state="answered"], [data-saved]):not([aria-current="true"])
-  :is(.flagMark, .savedMark) {
+.square:is([data-state="answered"], [data-saved]):not([aria-current="true"]) .savedMark {
   color: inherit;
 }
 .square[data-state="correct"] {
@@ -98,30 +97,18 @@
   /* the site-wide gold ring is not the quiz's; its own outline is enough */
   box-shadow: none;
 }
-/* marked for review (top right) and bookmarked (top left): small signs in the tile's corners, so
-   the tile says it without its color too */
-.flagMark,
+/* bookmarked: a small sign in the tile's corner, so the tile says it without its color too */
 .savedMark {
   position: absolute;
   top: 4px;
+  left: 4px;
   display: grid;
   color: var(--quiz-text);
 }
-.flagMark {
-  right: 4px;
-  color: var(--quiz-accent);
-}
-.savedMark {
-  left: 4px;
-}
-.square[aria-current="true"] :is(.flagMark, .savedMark) {
+.square[aria-current="true"] .savedMark {
   color: inherit;
 }
 @media (max-width: 520px) {
-  .flagMark {
-    top: 2px;
-    right: 2px;
-  }
   .savedMark {
     top: 2px;
     left: 2px;

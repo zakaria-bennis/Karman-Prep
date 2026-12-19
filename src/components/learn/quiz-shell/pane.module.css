@@ -47,22 +47,6 @@
   color: var(--quiz-bg);
   font-weight: 800;
 }
-.marker {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 8px;
-  border: 0;
-  background: none;
-  color: var(--quiz-text);
-  font: inherit;
-  font-size: 0.9rem;
-  cursor: pointer;
-}
-.marker[aria-pressed="true"] {
-  color: var(--quiz-accent);
-}
 .spacer {
   flex: 1;
 }

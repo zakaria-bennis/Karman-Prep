@@ -37,7 +37,6 @@ const SHORTCUT_GROUPS: { title: string; items: Shortcut[] }[] = [
   {
     title: "Your page",
     items: [
-      { keys: ["M"], does: "Mark for review" },
       { keys: ["S"], does: "Bookmark" },
       { keys: ["⌘ or Ctrl", "Z"], does: "Undo ink" },
       { keys: ["⌘ or Ctrl", "Shift", "Z"], does: "Redo ink" },

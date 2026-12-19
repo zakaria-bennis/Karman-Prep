@@ -3,7 +3,6 @@ import { useEffect, useRef } from "react";
 
 export type ShortcutHandlers = {
   pick?(letter: "A" | "B" | "C" | "D"): void;
-  mark?(): void;
   bookmark?(): void;
   pencil?(): void;
   eraser?(): void;
@@ -55,7 +54,6 @@ export function useShortcuts(handlers: ShortcutHandlers) {
         fn();
       };
       if (/^[abcd]$/.test(key)) return run(h.pick && (() => h.pick!(key.toUpperCase() as "A")));
-      if (key === "m") return run(h.mark);
       if (key === "s") return run(h.bookmark);
       if (key === "p") return run(h.pencil);
       if (key === "e") return run(h.eraser);
