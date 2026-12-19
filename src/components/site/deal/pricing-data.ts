@@ -47,7 +47,7 @@ export interface PriceCohort {
 export interface PricePlan {
   id: string;
   name: string;
-  /** The guarantee, shown with a shield at the top of the card. Self-study plans carry none. */
+  /** The guarantee, shown with a shield at the top of the card. Practice carries none. */
   promise?: string;
   price?: string;
   unit?: string;
@@ -162,6 +162,7 @@ export function pricingData(now: Date): PriceProps {
       {
         id: PRO.id,
         name: PRO.name,
+        promise: s["pro line"],
         terms: terms(PRO),
         bullets: planBullets(PRO.id),
         cta: s["pro button"],

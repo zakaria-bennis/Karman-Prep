@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { NO_STANDING } from "@/lib/pro-guarantee/rules";
 import { barOf, railOf } from "./nav";
 
 // the facts railOf reads, for a child with no tutor, no notes and no daily report unless set
 const child = (over: Partial<Parameters<typeof railOf>[0] & object> = {}) => ({
   guaranteed: false,
+  pro: null,
   private: false,
   tutor: null,
   notes: [],
@@ -12,6 +14,11 @@ const child = (over: Partial<Parameters<typeof railOf>[0] & object> = {}) => ({
 });
 
 describe("the parent menu", () => {
+  it("shows the Guarantee page for a child on the Pro guarantee", () => {
+    expect(railOf(child({ pro: NO_STANDING }))).toContain("guarantee");
+    expect(railOf(child())).not.toContain("guarantee");
+  });
+
   it("shows the Guarantee page for a guaranteed child", () => {
     expect(railOf(child({ guaranteed: true }))).toContain("guarantee");
   });

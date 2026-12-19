@@ -35,6 +35,9 @@ export const PRO_TARGETS = G.bands
 /** The most Pro promises, for a headline number. */
 export const PRO_MAX_GAIN = G.bands[0].gain;
 
+/** The line on the Pro plan card and above the pay button. */
+export const PRO_CARD_LINE = `Up to +${PRO_MAX_GAIN} points, or your money back.`;
+
 /** What a Pro student does, as the site lists it. */
 export const PRO_REQUIREMENTS = [
   `Upload an official SAT score report from the last ${GUARANTEE.baselineMonths} months. That day your ${G.windowDays} days begin.`,
@@ -58,6 +61,7 @@ export const PRO_WORDS = {
   targetLabel: "Target",
   daysLeft: "{n} days left",
   dayLeft: "1 day left",
+  ended: "Last day",
   lastDay: "Last day: {date}",
   satBy: "Take the SAT by {date}",
   items: {
@@ -76,6 +80,19 @@ export const PRO_WORDS = {
     "no-target": `A start of ${PRO_NO_TARGET_FROM} or higher has no points target.`,
     working: "Everything here is counted for you as you practice.",
     ready: "Every box is ticked. Take the SAT, then upload your new score report here.",
+    lapsed: `Pro stopped during the ${G.windowDays} days, so this guarantee ended.`,
+    missed: `The ${G.windowDays} days ended with a box open, so this guarantee ended.`,
+    closed: "The time to send a final score has passed.",
+    claimed: "",
+  } satisfies Record<Phase, string>,
+  /** The same moments, said to a parent (who reads, and sends nothing). */
+  parentPhase: {
+    "no-start": `Starts when your student uploads an SAT score report from the last ${GUARANTEE.baselineMonths} months, in their Settings.`,
+    review: "The score report is in review. This will update once it has been reviewed.",
+    "no-target": `A start of ${PRO_NO_TARGET_FROM} or higher has no points target.`,
+    working: "Everything here is counted from your student's own practice.",
+    ready:
+      "Every box is ticked. Next is the SAT, then the new score report, sent from the student portal.",
     lapsed: `Pro stopped during the ${G.windowDays} days, so this guarantee ended.`,
     missed: `The ${G.windowDays} days ended with a box open, so this guarantee ended.`,
     closed: "The time to send a final score has passed.",

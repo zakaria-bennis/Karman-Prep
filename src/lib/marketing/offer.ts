@@ -239,7 +239,8 @@ export const PRACTICE_PLAN = {
   explanations: "written",
 } as const;
 
-/** Every question, the hard mastery pool included, with video explanations. No guarantee. */
+/** Every question, the hard mastery pool included, with video explanations. Carries the Pro
+ *  guarantee (PRO_GUARANTEE below). */
 export const PRO_PLAN = {
   id: "pro",
   name: "Pro",
@@ -315,6 +316,7 @@ export const DIAGNOSTIC = {
 
 /**
  * The guarantee (see docs/business/guarantee.md). The Cohort, Private 10 and Private 20 carry it.
+ * Pro has its own, smaller one: PRO_GUARANTEE below.
  *
  * - The rules (who is covered, what the student does, what comes back, how to claim) are the founder's
  *   of 2026-11-08, reviewed by a lawyer (founder, 2026-11-09).

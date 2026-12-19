@@ -37,7 +37,7 @@ const UNREAD_TABS: readonly UnreadPart[] = ["progress", "mistakes", "rewards"];
 import { useEndlessTrail } from "./EndlessStart";
 import { closeEndless } from "./endless";
 import { accountEarly } from "./Heading";
-import { hasCohort } from "./settingsFolders";
+import { hasCohort, hasGuarantee } from "./settingsFolders";
 import type { Trail } from "./MistakeLog";
 import { AccountMenu, tuckedIn } from "./More";
 import { TEXT_SIZES, frostOf, setSetting, useSettings } from "./settingsStore";
@@ -134,9 +134,10 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
   const early = page === "account" && railNow !== false && !trail;
   const folder = q.get("folder");
   const cohort = hasCohort(real, plan);
+  const guarantee = hasGuarantee(real, plan);
   const named = useMemo(
-    () => (early ? accountEarly(folder, plan, cohort) : null),
-    [early, folder, plan, cohort]
+    () => (early ? accountEarly(folder, plan, cohort, guarantee) : null),
+    [early, folder, plan, cohort, guarantee]
   );
   const shownTrail = trail ?? named?.trail ?? null;
   const inLib = inSkill ? skill.name : page === "library" && section ? (domain ?? section) : null;
