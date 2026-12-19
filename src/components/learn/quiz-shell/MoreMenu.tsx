@@ -47,13 +47,12 @@ const SHORTCUT_GROUPS: { title: string; items: Shortcut[] }[] = [
   },
 ];
 
-/** Text size, animations, ask my tutor, report a problem, shortcuts (spec: More menu).
+/** Text size, animations, report a problem, shortcuts (spec: More menu).
  *  Exit is in the bar. */
 export function MoreMenu({
   textSize,
   onTextSize,
   onReport,
-  tutor,
   onShortcuts,
   onOpenChange,
   active,
@@ -61,8 +60,6 @@ export function MoreMenu({
   textSize: number;
   onTextSize(size: number): void;
   onReport?(note: string): Promise<unknown>;
-  /** Tutored students can flag this question for their tutor, and take the flag down again. */
-  tutor?: { asked: boolean; onAsk(note: string): void; onRemove(): void };
   /** Opens the list of keyboard shortcuts, a pop-up of its own. */
   onShortcuts(): void;
   /** The menu opened or closed: the bar marks More as the tool in use while it is open. */
@@ -77,13 +74,6 @@ export function MoreMenu({
   const [reason, setReason] = useState<(typeof REPORT_REASONS)[number] | null>(null);
   const [sending, setSending] = useState(false);
   const [pressing, setPressing] = useState(false);
-  // the flag's short show: going up or coming down, then nothing
-  const [flagShow, setFlagShow] = useState<"up" | "down" | null>(null);
-  useEffect(() => {
-    if (!flagShow) return;
-    const t = setTimeout(() => setFlagShow(null), 1900);
-    return () => clearTimeout(t);
-  }, [flagShow]);
   const told = useRef(onOpenChange);
   useEffect(() => {
     told.current = onOpenChange;
@@ -167,37 +157,6 @@ export function MoreMenu({
                     onChange={(e) => savePreference(preferenceKey, e.target.checked)}
                   />
                 </label>
-                {tutor && (
-                  // Pressed, a flag runs up a pole at the right, waves and is gone; taken down,
-                  // it comes down the pole the same way. Nothing is drawn there otherwise.
-                  <button
-                    type="button"
-                    className={styles.item}
-                    onClick={() => {
-                      setFlagShow(tutor.asked ? "down" : "up");
-                      if (tutor.asked) tutor.onRemove();
-                      else tutor.onAsk("");
-                    }}
-                  >
-                    <span>{tutor.asked ? "Remove flag" : "Flag for my tutor"}</span>
-                    <span className={styles.itemArt} aria-hidden="true">
-                      {flagShow && (
-                        <svg
-                          key={flagShow}
-                          className={styles.pole}
-                          data-way={flagShow}
-                          viewBox="0 0 24 24"
-                        >
-                          <path d="M6 21.500V3" />
-                          <path d="M3.500 21.500h5" />
-                          <g className={styles.lift}>
-                            <path className={styles.flag} d="M6 4h10.500l-2.300 3 2.300 3H6z" />
-                          </g>
-                        </svg>
-                      )}
-                    </span>
-                  </button>
-                )}
                 {onReport && (
                   <button type="button" className={styles.item} onClick={() => setPanel("report")}>
                     <span>Report a problem</span>

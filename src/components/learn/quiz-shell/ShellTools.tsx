@@ -94,8 +94,6 @@ export function ShellTools({
   setMoreOpen,
   onShortcuts,
   tools,
-  onFlagForTutor,
-  onRemoveTutorFlag,
   onReportProblem,
 }: {
   s: ShellState;
@@ -109,8 +107,6 @@ export function ShellTools({
   setMoreOpen(open: boolean): void;
   onShortcuts(): void;
   tools: ReturnType<typeof useShellTools>;
-  onFlagForTutor?(questionId: string, note: string): void | Promise<unknown>;
-  onRemoveTutorFlag?(questionId: string): void | Promise<unknown>;
   onReportProblem?(questionId: string, note: string): void | Promise<unknown>;
 }) {
   return (
@@ -163,22 +159,6 @@ export function ShellTools({
           s.setHighlighterOn(false);
         }}
         active={moreOpen}
-        tutor={
-          mode.showTutorFlag && onFlagForTutor
-            ? {
-                asked: s.saved[q.id] === "tutor_flag",
-                onAsk: (note) => {
-                  s.setSaved((all) => ({ ...all, [q.id]: "tutor_flag" }));
-                  onFlagForTutor?.(q.id, note);
-                },
-                onRemove: () => {
-                  // the flag comes down; the question stays bookmarked
-                  s.setSaved((all) => ({ ...all, [q.id]: "bookmark" }));
-                  onRemoveTutorFlag?.(q.id);
-                },
-              }
-            : undefined
-        }
         onReport={onReportProblem && ((note) => Promise.resolve(onReportProblem(q.id, note)))}
       />
     </>

@@ -133,70 +133,6 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-/* The flag's show: the pole appears, the flag runs up it and waves, and all of it goes; taken
-   down, the flag waves at the top and comes down. */
-.pole {
-  /* the pole stands over the dot of the question mark in the row below */
-  position: relative;
-  left: 6.5px;
-  overflow: visible;
-  animation: poleShow 1900ms ease both;
-}
-@keyframes poleShow {
-  0% {
-    opacity: 0;
-    transform: translateY(5px) scale(0.8);
-  }
-  10%,
-  86% {
-    opacity: 1;
-    transform: none;
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(-2px);
-  }
-}
-.lift {
-  animation: flagUp 640ms cubic-bezier(0.3, 1.5, 0.5, 1) 120ms both;
-}
-.pole[data-way="down"] .lift {
-  animation: flagDown 700ms cubic-bezier(0.5, 0, 0.7, 0.4) 700ms both;
-}
-@keyframes flagUp {
-  from {
-    transform: translateY(11.5px);
-  }
-  to {
-    transform: none;
-  }
-}
-@keyframes flagDown {
-  from {
-    transform: none;
-  }
-  to {
-    transform: translateY(11.5px);
-  }
-}
-.flag {
-  fill: var(--quiz-wrong);
-  stroke: var(--quiz-wrong);
-  transform-box: fill-box;
-  transform-origin: left center;
-  animation: wave 460ms ease-in-out 3 alternate;
-}
-.pole[data-way="up"] .flag {
-  animation-delay: 620ms;
-}
-@keyframes wave {
-  from {
-    transform: skewY(-9deg) scaleX(0.94);
-  }
-  to {
-    transform: skewY(9deg) scaleX(1.04);
-  }
-}
 /* three question marks, stacked; under the pointer they spin out from one another */
 .marks {
   position: relative;
@@ -286,8 +222,6 @@
   .fnKey {
     transition: none;
   }
-  .lift,
-  .flag,
   .fnKey[data-pressed] {
     animation: none;
   }

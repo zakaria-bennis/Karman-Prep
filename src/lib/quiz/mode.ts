@@ -7,7 +7,7 @@ export type QuizMode = {
   clock: QuizClock;
   /** Bluebook's section-only marker; only when grading waits until the end. */
   markForReview: boolean;
-  /** Only students with a cohort or 1:1 tutor see "Ask my tutor". */
+  /** Only students with a cohort or 1:1 tutor see "Send to tutor" (under the explanation). */
   showTutorFlag: boolean;
   canBookmark: boolean;
   /** A Hint button before the answer is in (practice only; an answer after a hint does not count
