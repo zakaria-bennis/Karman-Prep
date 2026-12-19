@@ -32,7 +32,7 @@ describe("(a) math spans joined only by operators, digits and spaces", () => {
   });
   it("joins two fractions and the sign between them", () => {
     expect(pieces(math("The sum \\(\\frac{p}{5}\\) − \\(\\frac{q}{3}\\) is shown."))).toEqual([
-      { kind: "inline", latex: "\\frac{p}{5} - \\frac{q}{3}" },
+      { kind: "inline", latex: "\\dfrac{p}{5} - \\dfrac{q}{3}" },
     ]);
   });
 });
@@ -45,12 +45,12 @@ describe("(b) a relation with one side stored as plain text", () => {
   });
   it("joins a plain right side to a math left side", () => {
     expect(pieces(math("Each value meets \\(\\frac{w}{4}\\) > 11 in the study."))).toEqual([
-      { kind: "inline", latex: "\\frac{w}{4} > 11" },
+      { kind: "inline", latex: "\\dfrac{w}{4} > 11" },
     ]);
   });
   it("reads a trigonometric name as part of the equation", () => {
     expect(pieces(math("In the triangle, cosP = \\(\\frac{5}{13}\\). What is sinP?"))).toEqual([
-      { kind: "inline", latex: "\\cos P = \\frac{5}{13}" },
+      { kind: "inline", latex: "\\cos P = \\dfrac{5}{13}" },
     ]);
   });
 });
@@ -194,6 +194,15 @@ describe("never joined (review, 2026-12-18)", () => {
   it("still joins a sign written onto its number", () => {
     expect(pieces(math("If −\\(x\\) − \\(2y\\) = 5, what?"))).toEqual([
       { kind: "inline", latex: "-x - 2y = 5" },
+    ]);
+  });
+});
+
+describe("a typed caret", () => {
+  it("leaves the exponent of words as stored instead of joining it to the next span", () => {
+    expect(math("g(t) = 9(4)^(t/3)\\(w\\)", false)).toEqual([
+      { kind: "text", value: "g(t) = 9(4)^(t/3)" },
+      { kind: "inline", latex: "w" },
     ]);
   });
 });

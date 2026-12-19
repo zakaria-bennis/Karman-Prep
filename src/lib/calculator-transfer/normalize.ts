@@ -108,11 +108,12 @@ function rewriteRadicals(s: string): string {
   }
 }
 
-/** Pass 4 (decision 2): plain `a b/c` and `a/b` with integer literals. */
+/** Pass 4 (decision 2): plain `a b/c` and `a/b` with integer literals. Never inside a chain of
+ *  slashes: `x/2/3` is (x/2)/3, left to right, so it stays as written for the calculator. */
 function rewritePlainFractions(s: string): string {
   return s
-    .replace(/(?<![A-Za-z0-9.^_}\\])(\d+) +(\d+)\/(\d+)(?![\d.^])/g, "$1\\frac{$2}{$3}")
-    .replace(/(?<![A-Za-z0-9.^_}\\])(\d+)\/(\d+)(?![\d.^])/g, "\\frac{$1}{$2}");
+    .replace(/(?<![A-Za-z0-9.^_}\\/])(\d+) +(\d+)\/(\d+)(?![\d.^/])/g, "$1\\frac{$2}{$3}")
+    .replace(/(?<![A-Za-z0-9.^_}\\/])(\d+)\/(\d+)(?![\d.^/])/g, "\\frac{$1}{$2}");
 }
 
 const gcd = (a: bigint, b: bigint): bigint => (b === BigInt(0) ? a : gcd(b, a % b));

@@ -22,6 +22,7 @@ import styles from "./mistakeLog.module.css";
 import { clock, minSecWords, timeOfDay } from "./progressStats";
 import GeneratedMark from "@/components/admin/GeneratedMark";
 import MathText from "@/components/learn/MathText";
+import { MathFractions } from "@/components/learn/math-fractions-context";
 import QuestionTable from "@/components/learn/QuestionTable";
 import FigureChoices from "@/components/learn/figures/FigureChoices";
 import { ExplanationFigure } from "@/components/learn/quiz-shell/ExplanationFigure";
@@ -432,8 +433,10 @@ export function QuestionView({
   const made = useGenerated(q.questionId ?? "");
   const { sample } = q;
   const drawn = useDrawnChoices(sample.figure);
+  // a math question looks as it does in the quiz: equations whole, division stacked
+  const math = q.found.section === "Math";
   return (
-    <>
+    <MathFractions.Provider value={math}>
       {ways.back && <BackIn back={ways.back} />}
       <header className={styles.qhead}>
         <div className={styles.head}>
@@ -514,7 +517,7 @@ export function QuestionView({
       {/* the figure leads the words, as it does in the quiz */}
       {sample.figure && <FigureSlot q={sample.figure} calculator={false} />}
       <div className={styles.prompt}>
-        <MathText text={sample.prompt} />
+        <MathText text={sample.prompt} serializedFunctionLines={math} equationLines={math} />
       </div>
       {sample.typed && (
         <ol className={styles.choices}>
@@ -558,7 +561,7 @@ export function QuestionView({
                       className="my-1 w-auto max-w-full shadow-none"
                     />
                   ) : (
-                    <MathText text={choice} />
+                    <MathText text={choice} serializedFunctionLines={math} />
                   )}
                 </span>
                 {(mine || answer) && <b>{mine ? "Your answer" : "Right answer"}</b>}
@@ -574,6 +577,6 @@ export function QuestionView({
           <MathText text={raisePowers(sample.why)} />
         </div>
       </div>
-    </>
+    </MathFractions.Provider>
   );
 }

@@ -216,6 +216,8 @@ function widestRun(tokens: Token[], anchor: number, afterBlock: boolean): [numbe
     tokens[comma]?.kind === "comma" &&
     tokens[nextSolid(comma, step)]?.kind === "num";
   if (listy(best[1], after, 1) || listy(best[0], before, -1)) return null;
+  // A run right after a typed caret is the exponent of words ("24(2)^(x/6)\(y\)"): left as stored.
+  if (tokens[best[0] - 1]?.text === "^") return null;
   return best;
 }
 
