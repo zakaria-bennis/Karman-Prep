@@ -247,7 +247,10 @@ describe("Math order", () => {
   const panel = assembleSection(items, {
     section: "math",
     level: "standard",
-    seed: "math-order",
+    // a seed whose three modules each draw some typed answers from the made-up pool, so the order
+    // test below has something to check (assembleSection alone does not promise typed answers; the
+    // real build adds them, build-twenty.ts balanceFormats)
+    seed: "math-order-3",
     pretestPool: items.map((i) => ({ ...i, id: `trial-${i.id}`, family: `trial-${i.family}` })),
   });
 
