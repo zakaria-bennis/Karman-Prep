@@ -106,7 +106,7 @@ for (const size of SIZES) {
       }
       // nothing sideways, in the page or in the card; the page behind is held
       const read = await page.evaluate(() => {
-        const body = document.querySelector("dialog[open] [class*='body']") as HTMLElement;
+        const body = document.querySelector("dialog[open] div[class*='__body']") as HTMLElement;
         return {
           page: document.documentElement.scrollWidth - window.innerWidth,
           card: body.scrollWidth - body.clientWidth,
@@ -121,7 +121,7 @@ for (const size of SIZES) {
       // the other side, scrolled to its foot inside the card
       await box.getByRole("tab", { selected: false }).click();
       await landed(page);
-      if (read.tall) await box.locator("[class*='body']").evaluate((b) => b.scrollTo(0, 1e6));
+      if (read.tall) await box.locator("div[class*='__body']").evaluate((b) => b.scrollTo(0, 1e6));
       await page.screenshot({ path: `${OUT}/${mode}-${size.name}-other-side.png` });
 
       // Esc closes, and focus goes back to the button that opened it
