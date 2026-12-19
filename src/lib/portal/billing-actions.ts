@@ -223,12 +223,14 @@ export async function actionCancelPlan(
       ends = endsAt(dev);
     } else {
       // a switch to Practice set for the next payment goes: the plan ends instead. The plan's
-      // notes remember it, so keeping the plan brings the switch back (actionKeepPlan)
+      // notes remember it for this paid period only, so keeping the plan brings the switch back
+      // (actionKeepPlan); every cancel writes the note, so an older one never lingers
       const switched = !!live?.schedule;
       if (live) await dropSchedule(live);
+      const period = live?.items?.data?.[0]?.current_period_end;
       const sub = await stripe.subscriptions.update(row.stripe_subscription_id, {
         cancel_at_period_end: true,
-        ...(switched ? { metadata: { [SWITCH_NOTE]: "practice" } } : {}),
+        metadata: { [SWITCH_NOTE]: switched ? `practice:${period}` : "" },
         cancellation_details: {
           feedback: STRIPE_FEEDBACK[parsed.data.reason],
           ...(parsed.data.note ? { comment: parsed.data.note } : {}),
@@ -277,9 +279,15 @@ export async function actionKeepPlan(
     const row = saved && live ? stateOf(saved, live) : saved;
     if (!row || !LIVE.has(row.status))
       return { ok: false, error: "This plan has already ended. Pick a plan to start again." };
-    // a switch to Practice that a cancel dropped, still to be set again (its note stays until it is,
-    // so a Keep whose switch failed is finished by the next try)
-    const switched = !!live && live.metadata?.[SWITCH_NOTE] === "practice" && !live.schedule;
+    // a switch to Practice that a cancel dropped, still to be set again. The note counts only in
+    // the paid period it was written in (a plan renewed since never switches on an old note); a
+    // note from before it carried the period ("practice") only while that cancel stands
+    const note = live?.metadata?.[SWITCH_NOTE] ?? "";
+    const period = live?.items?.data?.[0]?.current_period_end;
+    const switched =
+      !!live &&
+      !live.schedule &&
+      (note === `practice:${period}` || (note === "practice" && !!endsAt(row)));
     if (!endsAt(row) && !switched)
       return { ok: true, renewsOn: row.current_period_end, switchOn: null };
     let renews = row.current_period_end;
@@ -307,7 +315,19 @@ export async function actionKeepPlan(
       // the switch to Practice the cancel dropped comes back; its note goes only once it has
       if (switched) {
         if (row.plan_id === "pro")
-          switchOn = await scheduleSwitchDown(sub, row.billing_term as BillingTerm, row.user_id);
+          switchOn = await scheduleSwitchDown(
+            sub,
+            row.billing_term as BillingTerm,
+            row.user_id
+          ).catch(async (e: unknown) => {
+            // the end goes back on, so nothing has changed and the page still offers Keep
+            if (endsAt(row))
+              await stripe.subscriptions
+                .update(row.stripe_subscription_id, { cancel_at_period_end: true })
+                .then((back) => saveCancelState(row, back))
+                .catch((err) => console.error("[billing] end not put back:", err));
+            throw e;
+          });
         await stripe.subscriptions
           .update(row.stripe_subscription_id, { metadata: { [SWITCH_NOTE]: "" } })
           .catch((e) =>

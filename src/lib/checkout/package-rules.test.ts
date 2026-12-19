@@ -135,14 +135,10 @@ describe("a paid package ends the renewing plan", () => {
     }
   });
 
-  it("throws and alerts when Stripe refuses, recording nothing", async () => {
+  it("throws when Stripe refuses, recording nothing and leaving the email to the last try", async () => {
     m.cancel.mockRejectedValue(new Error("Synthetic Stripe failure"));
     await expect(endReplacedPlans(STUDENT, PAID)).rejects.toThrow("Synthetic Stripe failure");
-    expect(m.alert).toHaveBeenCalledWith(
-      "plan-cancel:sub_pro",
-      "plan-cancel-failed",
-      expect.anything()
-    );
+    expect(m.alert).not.toHaveBeenCalled();
     expect(m.updates).toEqual([]);
     expect(m.events).toEqual([]);
   });

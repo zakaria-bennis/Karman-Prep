@@ -294,6 +294,7 @@ describe("cancelling", () => {
     expect(r).toEqual({ ok: true, endsOn: PERIOD_END_ISO });
     expect(stripe.subscriptions.update).toHaveBeenCalledWith("sub_real", {
       cancel_at_period_end: true,
+      metadata: { switch_after_keep: "" },
       cancellation_details: { feedback: "too_expensive", comment: "money is tight" },
     });
     // never cancelled on the spot
@@ -668,12 +669,12 @@ describe("who pays, decides (review of PR 406, 2026-12-17)", () => {
     expect(stripe.subscriptionSchedules.release).toHaveBeenCalledWith("sub_sched_1");
     expect(stripe.subscriptions.update).toHaveBeenCalledWith(
       "sub_real",
-      expect.objectContaining({ metadata: { switch_after_keep: "practice" } })
+      expect.objectContaining({ metadata: { switch_after_keep: `practice:${PERIOD_END}` } })
     );
     stripe.subscriptions.retrieve.mockResolvedValueOnce(
       stripeSub({
         cancel_at_period_end: true,
-        metadata: { switch_after_keep: "practice" },
+        metadata: { switch_after_keep: `practice:${PERIOD_END}` },
         discounts: ["di_forever"],
       })
     );

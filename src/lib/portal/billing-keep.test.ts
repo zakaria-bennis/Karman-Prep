@@ -1,6 +1,6 @@
-// Keep after "switch to Practice, then cancel" (review of PR 406, 2026-12-17): the switch's note
-// stays on the plan until the switch is set again, so a Keep whose switch failed is finished by
-// the next try, and the note goes only once the switch is back.
+// Keep after "switch to Practice, then cancel" (reviews of PR 406, 2026-12-17): a Keep whose switch
+// fails puts the end back, so nothing has changed and the page still offers Keep; the note goes
+// only once the switch is back, and counts only in the paid period it was written in.
 import { beforeEach, expect, it, vi } from "vitest";
 
 const PERIOD_END = 1_798_761_600;
@@ -60,7 +60,7 @@ const sub = (over: Record<string, unknown> = {}) => ({
   cancel_at_period_end: false,
   cancel_at: null,
   schedule: null,
-  metadata: { switch_after_keep: "practice" },
+  metadata: { switch_after_keep: `practice:${PERIOD_END}` },
   items: { data: [{ current_period_end: PERIOD_END }] },
   ...over,
 });
@@ -70,27 +70,48 @@ beforeEach(() => {
   stripe.subscriptions.update.mockImplementation(async () => sub());
 });
 
-it("a failed switch keeps its note, and the next Keep sets the switch and clears the note", async () => {
-  // first try: the renewal comes back on, then setting the switch again fails
+it("a failed switch puts the end back, and the next Keep sets the switch and clears the note", async () => {
+  // first try: the renewal comes back on, setting the switch again fails, so the end goes back on
   stripe.subscriptions.retrieve.mockResolvedValueOnce(sub({ cancel_at_period_end: true }));
   switchDown.mockRejectedValueOnce(new Error("Stripe was busy"));
   expect((await actionKeepPlan({})).ok).toBe(false);
-  expect(stripe.subscriptions.update).toHaveBeenCalledTimes(1);
-  expect(stripe.subscriptions.update).toHaveBeenCalledWith("sub_1", {
-    cancel_at_period_end: false,
-  });
+  expect(stripe.subscriptions.update.mock.calls).toEqual([
+    ["sub_1", { cancel_at_period_end: false }],
+    ["sub_1", { cancel_at_period_end: true }],
+  ]);
 
-  // the retry: nothing ends any more, but the note is still there, so the switch is finished
+  // the retry: still set to end, with the note, so Keep runs again and finishes the switch
   vi.clearAllMocks();
-  stripe.subscriptions.retrieve.mockResolvedValueOnce(sub());
+  stripe.subscriptions.retrieve.mockResolvedValueOnce(sub({ cancel_at_period_end: true }));
   switchDown.mockResolvedValueOnce(new Date(PERIOD_END * 1000).toISOString());
   const kept = await actionKeepPlan({});
   expect(kept).toMatchObject({ ok: true, switchOn: new Date(PERIOD_END * 1000).toISOString() });
   expect(switchDown).toHaveBeenCalledTimes(1);
-  expect(stripe.subscriptions.update).toHaveBeenCalledTimes(1);
-  expect(stripe.subscriptions.update).toHaveBeenCalledWith("sub_1", {
+  expect(stripe.subscriptions.update).toHaveBeenLastCalledWith("sub_1", {
     metadata: { switch_after_keep: "" },
   });
+});
+
+it("a switch still unset after a failed Keep is finished by the next Keep", async () => {
+  // the end is already off (putting it back failed), the note is there
+  stripe.subscriptions.retrieve.mockResolvedValueOnce(sub());
+  switchDown.mockResolvedValueOnce(new Date(PERIOD_END * 1000).toISOString());
+  expect(await actionKeepPlan({})).toMatchObject({ ok: true });
+  expect(switchDown).toHaveBeenCalledTimes(1);
+});
+
+it("an old note from a paid period since renewed never sets a switch", async () => {
+  stripe.subscriptions.retrieve.mockResolvedValueOnce(
+    sub({ metadata: { switch_after_keep: `practice:${PERIOD_END - 2_592_000}` } })
+  );
+  expect(await actionKeepPlan({})).toMatchObject({ ok: true, switchOn: null });
+  expect(switchDown).not.toHaveBeenCalled();
+  // a note written before notes carried their period counts only while that cancel stands
+  stripe.subscriptions.retrieve.mockResolvedValueOnce(
+    sub({ metadata: { switch_after_keep: "practice" } })
+  );
+  expect(await actionKeepPlan({})).toMatchObject({ ok: true, switchOn: null });
+  expect(switchDown).not.toHaveBeenCalled();
 });
 
 it("a plan whose switch is already back (a schedule) is left alone", async () => {
