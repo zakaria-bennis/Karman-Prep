@@ -98,6 +98,11 @@ export const PRO_WORDS = {
     closed: "The time to send a final score has passed.",
     claimed: "",
   } satisfies Record<Phase, string>,
+  /** The final report as it was read. */
+  read: "We read a {total}.",
+  readDate: "Test date: {date}.",
+  /** The headline once the final report is in. */
+  missedTarget: "Your new score is under the target.",
   noStartButton: "Upload score report",
   claim: {
     title: "Your claim",

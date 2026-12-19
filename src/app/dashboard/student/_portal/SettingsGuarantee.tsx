@@ -8,7 +8,7 @@
 //   ?g=a|b|c          MOCKUP ROUND (2026-12-19): three layouts for the founder to pick from
 //   ?gstate=...       the stand-in's state on the design page: none, working, ready, paid
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState, useTransition } from "react";
+import { type ReactNode, useState, useTransition } from "react";
 import ScoreReportUpload from "@/components/score-report/ScoreReportUpload";
 import { actionSendProClaim } from "@/lib/pro-guarantee/actions";
 import type { Item, Remedy, Standing } from "@/lib/pro-guarantee/rules";
@@ -157,7 +157,7 @@ function RoadLayout({ s }: { s: Standing }) {
 }
 
 /* C: what is left, said in one sentence, then the boxes as short ticked lines. */
-function LeftLayout({ s }: { s: Standing }) {
+function LeftLayout({ s, done }: { s: Standing; done?: string }) {
   const open = s.items.filter((i) => !i.done && i.key !== "pro");
   const left = open.map(
     (i) => `${i.of - i.count} more ${i.key === "daily" ? "Daily 10 days" : "full-length exams"}`
@@ -168,7 +168,7 @@ function LeftLayout({ s }: { s: Standing }) {
         <p className={styles.say}>
           {left.length
             ? `${left.join(" and ")} by ${s.lastDay ? sayDay(s.lastDay).replace(/, \d{4}$/, "") : ""}.`
-            : W.phase.ready}
+            : (done ?? W.phase.ready)}
         </p>
         <p className={styles.promise}>
           {s.start} to {s.target}, or your money back.
@@ -219,15 +219,15 @@ function Claim({ view, real }: { view: ProGuaranteeView; real: boolean }) {
   return (
     <Group title="New score">
       <div className={styles.block}>
-        <p className={styles.note}>{W.phase.ready}</p>
-        {s.satBy && <p className={styles.note}>{fill(W.satBy, { date: sayDay(s.satBy) })}</p>}
-        {real ? (
-          <ScoreReportUpload kind="after" onReceived={() => router.refresh()} />
-        ) : (
+        {report?.total ? (
           <p className={styles.note}>
-            <b>We read a {report?.total}.</b>
+            <b>{fill(W.read, { total: report.total })}</b>
+            {report.testDate ? ` ${fill(W.readDate, { date: sayDay(report.testDate) })}` : ""}
           </p>
+        ) : (
+          s.satBy && <p className={styles.note}>{fill(W.satBy, { date: sayDay(s.satBy) })}</p>
         )}
+        {real && <ScoreReportUpload kind="after" onReceived={() => router.refresh()} />}
       </div>
       {report && view.finalWhy && <Say>{W.why[view.finalWhy]}</Say>}
       {owed && (
@@ -304,7 +304,17 @@ export function Guarantee() {
         </div>
       </Group>
     );
-  const Layout = variant === "b" ? RoadLayout : variant === "c" ? LeftLayout : ListLayout;
+  const Layout: (p: { s: Standing; done?: string }) => ReactNode =
+    variant === "b" ? RoadLayout : variant === "c" ? LeftLayout : ListLayout;
+  // once the final report is in, the headline says how it came out
+  const done =
+    s.phase === "ready" && view.finalReport
+      ? view.finalWhy === null
+        ? W.missedTarget
+        : view.finalWhy === "kept"
+          ? W.why.kept
+          : undefined
+      : undefined;
   const ended = s.phase === "lapsed" || s.phase === "missed" || s.phase === "closed";
   return (
     <>
@@ -314,7 +324,7 @@ export function Guarantee() {
           <Say>{W.phase["no-target"]}</Say>
         </Group>
       ) : (
-        <Layout s={s} />
+        <Layout s={s} done={done} />
       )}
       {ended && <Say tone="problem">{W.phase[s.phase]}</Say>}
       <Claim view={view} real={real} />
