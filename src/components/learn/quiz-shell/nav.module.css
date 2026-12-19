@@ -48,10 +48,11 @@
     background-color 80ms ease,
     translate 120ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-/* the same bright green and yellow by day and by night, each with dark ink on it */
+/* green and the logo's yellow, each with dark ink on it: vivid by night, a little deeper by day so
+   they read on a light sky (founder, 2026-12-18) */
 .grid {
-  --grid-answered: #3ddc84;
-  --grid-saved: #f9c548;
+  --grid-answered: var(--quiz-grid-answered);
+  --grid-saved: var(--quiz-go);
 }
 .square[data-state="answered"] {
   background: color-mix(in srgb, var(--grid-answered) 92%, transparent);
