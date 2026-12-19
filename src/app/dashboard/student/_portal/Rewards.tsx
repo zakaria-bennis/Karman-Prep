@@ -20,8 +20,7 @@
 //                its square for how far along it is; the three hardest are black shapes named "???".
 //                The card above the faces tells the pressed one's story and how to unlock it.
 // With room, the three pieces stand side by side on one screen. On a phone each is a page of its own,
-// under a slim line that always shows the coins held. With the rail, the coins held are a counter
-// at the top right of the page.
+// The coins held are a counter at the top right of the page, which stays in sight as it scrolls.
 // Coins are spent only here: they appear nowhere else in the portal (founder, 2026-11-07).
 // Themes are tints of the quiz's glass (his word, 2026-11-17). Skins are off the page.
 import { motion } from "framer-motion";
@@ -215,13 +214,12 @@ export default function Rewards({
     );
   return (
     <div className={`${lib.library} ${styles.rewards}`}>
-      {/* the coins held, in the one place they are counted: at the top of the page, on the right
-          with the desktop rail (founder, 2026-12-18), and across the top on a phone, where the
-          multiplier rides beside them */}
-      <p className={styles.purse} data-rail={rail === true || undefined} aria-label="Coins held">
+      {/* the coins held, in the one place they are counted: a counter at the top right of the page,
+          on the line of the page's name, which stays in sight while the page scrolls so the
+          student sees what they hold as they choose what to buy (founder, 2026-12-18) */}
+      <p className={styles.purse} aria-label="Coins held">
         <Coin size={rail === true ? 28 : 24} />
         <b>{count(coins)}</b>
-        <span className={lib.onPhone}>{times(multiplier)} multiplier</span>
       </p>
       {rail !== true && (
         <>

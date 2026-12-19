@@ -71,44 +71,30 @@
   flex: none;
 }
 
-/* ---- a phone's line of coins, always in sight ---- */
-.purse {
+/* The coins held: a counter at the top right, on the line of the page's name and cut from the same
+   glass (shell.module.css, .title). It is lifted out of the panes' grid onto that line (its row is
+   empty, and the page gives the row's gap back), and it sticks under the top of the screen while
+   the page scrolls. */
+.rewards {
+  --purse-h: 44px;
+  /* from the bottom of the page's name to the first pane */
+  --purse-gap: 20px;
+  margin-top: calc(-1 * var(--pad));
+}
+
+.rewards .purse {
+  position: sticky;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  z-index: 3;
+  grid-column: 1 / -1;
+  justify-self: end;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0 4px;
-  font-size: 13px;
-  font-weight: 600;
-  text-shadow: 0 0 12px var(--halo);
-}
-
-.purse b {
-  font: 400 26px/1 var(--font-serif);
-  font-variant-numeric: tabular-nums lining-nums;
-}
-
-.purse span {
-  margin-left: auto;
-  padding: 6px 10px;
-  border-radius: 14px;
-  background: var(--glass);
-  box-shadow: inset 0 0 0 1px var(--glass-edge);
-  text-shadow: none;
-}
-
-/* with the desktop rail: a counter at the top right of the page, on the line of the page's name
-   and cut from the same glass (shell.module.css, .title), so it takes no room from the panes */
-.rewards:has(> .purse[data-rail]) {
-  position: relative;
-}
-
-.purse[data-rail] {
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + 16px);
-  gap: 10px;
-  height: 56px;
-  padding: 0 18px 0 12px;
+  height: var(--purse-h);
+  margin-top: calc(var(--pad) - var(--purse-gap) - var(--purse-h));
+  margin-bottom: calc(var(--purse-gap) - var(--pad));
+  padding: 0 14px 0 10px;
   border-radius: 14px;
   background: var(--glass);
   -webkit-backdrop-filter: var(--frost);
@@ -116,11 +102,27 @@
   box-shadow:
     var(--lift),
     inset 0 0 0 1px var(--glass-edge);
-  text-shadow: none;
 }
 
-.purse[data-rail] b {
-  font-size: 30px;
+.rewards .purse b {
+  font: 400 24px/1 var(--font-serif);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+@media (min-width: 960px) and (hover: hover) {
+  .rewards {
+    --purse-h: 56px;
+    --purse-gap: 16px;
+  }
+
+  .rewards .purse {
+    gap: 10px;
+    padding: 0 18px 0 12px;
+  }
+
+  .rewards .purse b {
+    font-size: 30px;
+  }
 }
 
 /* ---- coins ---- */
