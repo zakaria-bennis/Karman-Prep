@@ -5,7 +5,6 @@ import { modeFor } from "@/lib/quiz/mode";
 import { emptyWorkspace } from "@/lib/quiz/workspace";
 import {
   filtersFor,
-  GridKey,
   NavigatorGrid,
   QuestionPicker,
   squareMatches,
@@ -152,18 +151,5 @@ describe("the grid's colors (founder, 2026-12-18)", () => {
     expect(saved).toHaveAttribute("data-saved", "true");
     // both signs: marked for review and the bookmark
     expect(saved.querySelectorAll("svg")).toHaveLength(2);
-  });
-  it("a grid not graded yet has a key; a graded one does not", () => {
-    const { unmount } = render(
-      <GridKey squares={[sq({ answered: true }), sq({ index: 1, marked: true })]} />
-    );
-    const key = screen.getByRole("list", { name: "Key" });
-    expect(key.textContent).toContain("Unanswered");
-    expect(key.textContent).toContain("Answered");
-    expect(key.textContent).toContain("Bookmarked");
-    expect(key.textContent).toContain("Marked for review");
-    unmount();
-    render(<GridKey squares={[sq({ answered: true, verdict: "correct" })]} />);
-    expect(screen.queryByRole("list", { name: "Key" })).toBeNull();
   });
 });

@@ -4,13 +4,7 @@
 import nav from "./nav.module.css";
 import styles from "./quiz-shell.module.css";
 import { ShortcutsList } from "./MoreMenu";
-import {
-  GridKey,
-  NavigatorDialog,
-  NavigatorGrid,
-  QuestionPicker,
-  type SquareInfo,
-} from "./Navigator";
+import { NavigatorDialog, NavigatorGrid, QuestionPicker, type SquareInfo } from "./Navigator";
 import { ReferenceSheet } from "./ReferenceSheet";
 
 export type ShellDialog = "nav" | "reference" | "shortcuts" | "exit" | null;
@@ -97,7 +91,6 @@ export function CheckPage({
       <h2 className={nav.checkTitle}>Check your work</h2>
       <p>Go back to any question before you submit this {unit}.</p>
       <NavigatorGrid squares={squares} current={-1} checkPage onJump={onJump} />
-      <GridKey squares={squares} />
     </div>
   );
 }

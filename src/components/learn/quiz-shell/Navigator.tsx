@@ -133,39 +133,7 @@ export function QuestionPicker({
         </div>
       )}
       <NavigatorGrid squares={squares} current={current} filter={shown} onJump={onJump} />
-      <GridKey squares={squares} />
     </>
-  );
-}
-
-/** What the tints mean (founder, 2026-12-18), under a grid that is not graded yet: a section or
- *  an exam before it is submitted. A graded grid says right and wrong instead, and needs no key. */
-export function GridKey({ squares }: { squares: SquareInfo[] }) {
-  if (squares.some((s) => s.verdict)) return null;
-  const marked = squares.some((s) => s.marked);
-  return (
-    <ul className={styles.key} aria-label="Key">
-      <li>
-        <span className={styles.swatch} aria-hidden="true" />
-        Unanswered
-      </li>
-      <li>
-        <span className={styles.swatch} data-kind="answered" aria-hidden="true" />
-        Answered
-      </li>
-      <li>
-        <span className={styles.swatch} data-kind="saved" aria-hidden="true" />
-        Bookmarked
-      </li>
-      {marked && (
-        <li>
-          <span className={styles.keySign} aria-hidden="true">
-            <ReviewMarkIcon state="on" size={16} />
-          </span>
-          Marked for review
-        </li>
-      )}
-    </ul>
   );
 }
 
