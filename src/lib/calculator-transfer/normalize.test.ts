@@ -134,3 +134,9 @@ it("PR-6, TR-28 a question mixed number is a parenthesised sum in math and an im
   for (const [input, context, output] of rows)
     expect(N(input, context), `${input} ${context}`).toBe(output);
 });
+
+it("a chain of slashes stays as written, so the calculator divides left to right", () => {
+  expect(N("y = x/2/3")).toBe("y = x/2/3");
+  expect(N("1/2/3")).toBe("1/2/3");
+  expect(N("y = 5/8 + k")).toBe("y = \\frac{5}{8} + k");
+});

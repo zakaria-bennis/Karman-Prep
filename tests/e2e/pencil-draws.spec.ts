@@ -124,9 +124,11 @@ const inkAt = (page: Page, p: Pt) =>
     return painted;
   }, p);
 
-/** Just right of the question's last line of words: where the browser's caret falls past the end
- *  of the text, the place a stroke used to vanish from. Brought into view first. The stroke runs
- *  right where there is room, and back over the words where there is not (a phone). */
+/** Just past the end of the question's last line of words: where the browser's caret falls past
+ *  the end of the text, the place a stroke used to vanish from. Brought into view first. When the
+ *  last line leaves room, the stroke begins a little to its right; when it fills the width (how it
+ *  wraps depends on the font and the screen), it begins right at the end of the text. Either way
+ *  it then runs right where there is room, and back over the words where there is not. */
 async function besideLastLine(page: Page): Promise<Start> {
   await stem(page).evaluate((el) => el.scrollIntoView({ block: "center" }));
   await page.waitForTimeout(200);
@@ -134,12 +136,15 @@ async function besideLastLine(page: Page): Promise<Start> {
     const range = document.createRange();
     range.selectNodeContents(el);
     const lines = Array.from(range.getClientRects()).filter((r) => r.width > 0);
-    const last = lines[lines.length - 1];
-    const box = el.getBoundingClientRect();
-    const room = box.right - last.right;
-    return { x: last.right + Math.min(12, room / 2), y: last.top + last.height / 2, room };
+    const bottom = Math.max(...lines.map((r) => r.bottom));
+    // the last line: every box on it, its end the rightmost
+    const last = lines.filter((r) => r.bottom > bottom - 4);
+    const end = Math.max(...last.map((r) => r.right));
+    const top = Math.min(...last.map((r) => r.top));
+    const room = el.getBoundingClientRect().right - end;
+    return { x: end + Math.max(0.5, Math.min(12, room / 2)), y: (top + bottom) / 2, end, room };
   });
-  expect(spot.room, "room beside the question's last line to begin a stroke").toBeGreaterThan(8);
+  expect(spot.x, "the stroke begins past the end of the text").toBeGreaterThan(spot.end);
   return { x: spot.x, y: spot.y, dir: spot.room > 140 ? 1 : -1 };
 }
 

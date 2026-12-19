@@ -4,6 +4,7 @@
 
 import { currencyDollarDelimiters } from "./currency-dollar-delimiters";
 import { splitEquationLines } from "./equation-lines";
+import { stackSegments, textFractions } from "./math-fractions";
 import { joinMathPieces } from "./math-pieces";
 import { parseSerializedFunctionLines } from "./serialized-function-math";
 
@@ -20,7 +21,9 @@ export function splitMathText(
   /** Math stems only: an equation alone on its line becomes a centered block (equation-lines.ts). */
   equationLines = false,
   /** Math only: an equation stored in pieces is joined into one piece of math (math-pieces.ts). */
-  joinPieces = serializedFunctionLines
+  joinPieces = serializedFunctionLines,
+  /** Math only: division written with a slash is drawn as a stacked fraction (math-fractions.ts). */
+  fractions = joinPieces
 ): MathSegment[] {
   // Extract $$…$$ first (greedy block), then remaining $…$ inline.
   //
@@ -109,7 +112,9 @@ export function splitMathText(
           : [seg]
       )
     : out;
-  return joinPieces
-    ? joinMathPieces(withFunctions, { equationLines, atLineStart, atLineEnd, displayBlocks })
-    : withFunctions;
+  const withFractions = fractions ? textFractions(withFunctions) : withFunctions;
+  const joined = joinPieces
+    ? joinMathPieces(withFractions, { equationLines, atLineStart, atLineEnd, displayBlocks })
+    : withFractions;
+  return fractions ? stackSegments(joined) : joined;
 }

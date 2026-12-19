@@ -201,7 +201,10 @@ ______[[/i]]`}
     );
     expect(container.querySelectorAll(".katex")).toHaveLength(1);
     expect(container.querySelector(".source-function-math")).toBeNull();
-    expect(container.querySelector("annotation")?.textContent).toBe(latex);
+    // the stored math is drawn as it is, its slash as a stacked fraction (math-fractions.ts)
+    expect(container.querySelector("annotation")?.textContent).toBe(
+      String.raw`f(x) = 24(2)^{\frac{x}{6}}`
+    );
     expect(container.textContent).toContain("Explain f(x) = 24(2)^(x/6).");
   });
   it.each(["$y$f(x) = 24(2)^(x/6)", "f(x) = 24(2)^(x/6)$y$", "Before <u>f(x) = 24(2)^(x/6)</u>"])(
