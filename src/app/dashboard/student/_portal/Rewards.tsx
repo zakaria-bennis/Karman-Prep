@@ -97,6 +97,14 @@ export default function Rewards({
     [data, skills]
   );
   const [coins, setCoins] = useState(real?.coins ?? COINS);
+  // once the page has scrolled, the counter draws back: smaller, off its glass (rewards.module.css)
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const read = () => setScrolled(window.scrollY > 24);
+    read();
+    window.addEventListener("scroll", read, { passive: true });
+    return () => window.removeEventListener("scroll", read);
+  }, []);
   /** The things to wear that have been won from boxes, by id, newest last. */
   const [owned, setOwned] = useState<string[]>(real?.owned ?? []);
   /** What the fox has on: one thing, or none, in each place. */
@@ -216,8 +224,9 @@ export default function Rewards({
     <div className={`${lib.library} ${styles.rewards}`}>
       {/* the coins held, in the one place they are counted: a counter at the top right of the page,
           on the line of the page's name, which stays in sight while the page scrolls so the
-          student sees what they hold as they choose what to buy (founder, 2026-12-18) */}
-      <p className={styles.purse} aria-label="Coins held">
+          student sees what they hold as they choose what to buy. Scrolled, it is smaller and has
+          no glass, so it covers less of what they are reading (founder, 2026-12-18) */}
+      <p className={styles.purse} data-scrolled={scrolled || undefined} aria-label="Coins held">
         <Coin size={rail === true ? 28 : 24} />
         <b>{count(coins)}</b>
       </p>

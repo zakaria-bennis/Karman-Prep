@@ -96,12 +96,46 @@
   margin-bottom: calc(var(--purse-gap) - var(--pad));
   padding: 0 14px 0 10px;
   border-radius: 14px;
+  transform-origin: top right;
+  transition:
+    transform 0.24s var(--out),
+    text-shadow 0.24s var(--out);
+}
+
+/* the glass is a layer of its own, so it can fade without the number fading */
+.rewards .purse::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
   background: var(--glass);
   -webkit-backdrop-filter: var(--frost);
   backdrop-filter: var(--frost);
   box-shadow:
     var(--lift),
     inset 0 0 0 1px var(--glass-edge);
+  transition: opacity 0.2s var(--out);
+}
+
+/* the page has scrolled: the counter draws back into the corner, smaller and off its glass, with
+   a soft halo so the number still reads over whatever passes under it */
+.rewards .purse[data-scrolled] {
+  transform: scale(0.72);
+  text-shadow:
+    0 0 10px var(--halo),
+    0 0 3px var(--halo);
+}
+
+.rewards .purse[data-scrolled]::before {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rewards .purse,
+  .rewards .purse::before {
+    transition: none;
+  }
 }
 
 .rewards .purse b {
