@@ -15,6 +15,8 @@ import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import { useMode } from "@/app/dashboard/student/_portal/useShellEffects";
 import { HeroFlight } from "@/app/dashboard/student/_portal/HomeworkHero";
 import challenge from "@/app/dashboard/student/_portal/homeworkChallenge.module.css";
+import { BackgroundOption } from "./BackgroundOption";
+import type { BgOption } from "./bg-options";
 import { GLASS_QUESTIONS, reviewFor, type GlassQuestionKey } from "./questions";
 
 export default function GlassTintsQuiz({
@@ -23,6 +25,7 @@ export default function GlassTintsQuiz({
   question,
   state,
   city,
+  bg,
 }: {
   tint: TintId;
   night: boolean;
@@ -31,6 +34,8 @@ export default function GlassTintsQuiz({
   /** The challenge question: its city fills the screen behind thinner glass (HomeworkChallenge.tsx
    *  grows its card to the whole screen and the quiz comes in over it). */
   city: boolean;
+  /** Which background option to show behind the quiz (BackgroundOption.tsx). */
+  bg: BgOption;
 }) {
   useMode(night, false);
   useGlassTint(tint, { [tintPassKey(tint)]: 1 });
@@ -43,6 +48,7 @@ export default function GlassTintsQuiz({
   return (
     // Inside the portal's own type (kp-shell), as the quiz is when a student opens it there.
     <div className={`kp-shell ${portalFontVars}`}>
+      <BackgroundOption option={bg} />
       {city && (
         <div
           className={challenge.card}
