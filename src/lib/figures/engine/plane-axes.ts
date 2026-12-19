@@ -339,8 +339,9 @@ function axes(frame: PlaneFrame, m: Mapper, yMode: YAxisMode, c: Corners = {}): 
   const cy = yAxis ? c.y : undefined;
   // The x-axis sits at y = 0, or the nearer frame edge, or a broken y-axis's corner; a
   // number line sits at the bottom. The y-axis likewise.
-  const ax = cy ?? (yAxis ? clamp(0, frame.y) : frame.y[0]);
-  const ay = c.x ?? clamp(0, frame.x);
+  // frame.xAxisAt and frame.yAxisAt put an axis on the window's bottom or left edge.
+  const ax = cy ?? (yAxis && frame.xAxisAt !== "bottom" ? clamp(0, frame.y) : frame.y[0]);
+  const ay = c.x ?? (frame.yAxisAt === "left" ? frame.x[0] : clamp(0, frame.x));
   const font = HOUSE.font;
   const off = HOUSE.labelOffset;
   const arrows = arrowEnds(frame);
