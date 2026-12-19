@@ -75,6 +75,41 @@
   outline-offset: 3px;
   /* no corner of its own: the ring follows the focused control's shape (a round button stays round) */
 }
+/* a box you type in wears its ring on its own edge, inside the box: the ring above stands 5 to 7px
+   outside a control, which on a text box ran over the label above it and the button beside it
+   (founder, 2026-12-18). The second selector outranks the lit look's ring (portal-lit.css). */
+.kp-shell
+  :is(
+    input:not(
+      [type="checkbox"],
+      [type="radio"],
+      [type="range"],
+      [type="file"],
+      [type="button"],
+      [type="submit"],
+      [type="color"]
+    ),
+    textarea,
+    select
+  ):focus-visible,
+:root:not([data-kp-look="painted"])
+  .kp-shell
+  :is(
+    input:not(
+      [type="checkbox"],
+      [type="radio"],
+      [type="range"],
+      [type="file"],
+      [type="button"],
+      [type="submit"],
+      [type="color"]
+    ),
+    textarea,
+    select
+  ):focus-visible {
+  outline-width: 2px;
+  outline-offset: -2px;
+}
 /* the site's gold focus ring (globals.css, Tailwind's ring) is a box-shadow drawn under the outline
    above; in the portals the ink outline is the one ring. Emptying Tailwind's two ring variables takes
    the gold away and leaves every control's own box-shadow as it was. The calculator keeps its own. */

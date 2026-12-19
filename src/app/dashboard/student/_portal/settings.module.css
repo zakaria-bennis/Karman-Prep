@@ -452,7 +452,7 @@
 /* ---- fields ---- */
 .field {
   display: grid;
-  gap: 2px;
+  gap: 6px;
   padding: 10px 0;
 }
 
@@ -475,11 +475,6 @@
   caret-color: #23a26d;
   -webkit-user-select: text;
   user-select: text;
-}
-
-.field input:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 1px;
 }
 
 .field input[readonly] {
