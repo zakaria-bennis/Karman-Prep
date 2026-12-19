@@ -35,6 +35,7 @@ import { QuizWorld } from "./QuizWorld";
 import { usePinched } from "./use-pinched";
 import "./pinched.css";
 import { Explanation } from "./Explanation";
+import { SendToTutor } from "./SendToTutor";
 import { RunProgress } from "./RunProgress";
 import { SecondChance } from "./SecondChance";
 import { LevelUpCard } from "./LevelUpCard";
@@ -46,6 +47,7 @@ import { useAnswerRecord } from "./use-answer-record";
 import { useSecondChance } from "./use-second-chance";
 import { shownWorkspace, useShuffle } from "./use-shuffle";
 import { traceMark, useGuard, type GuardEvent } from "./use-guard";
+import { useQuizGuardOff } from "./guard-off";
 import { useBarHeight, useEscape, useMissHold, useNotice } from "./use-shell-effects";
 import { MathFractions } from "../math-fractions-context";
 
@@ -98,8 +100,10 @@ export function QuizShell(props: QuizShellProps) {
     onSignals: props.onSignals,
   });
   // Keeping the question from being lifted off the screen (use-guard.ts). A preview or a
-  // finished question that is only being looked at is not guarded.
-  const guarded = !props.loading && mode.grading !== "locked";
+  // finished question that is only being looked at is not guarded, nor is an account the server
+  // lets off (guard-off.tsx).
+  const guardOff = useQuizGuardOff();
+  const guarded = !guardOff && !props.loading && mode.grading !== "locked";
   const onGuard = useCallback((event: GuardEvent) => noteRecord({ type: event }), [noteRecord]);
   const masked = useGuard({ enabled: guarded, onEvent: onGuard });
   // pinched bigger: drawn plainer so Safari's memory stays small (pinched.css)
@@ -280,6 +284,22 @@ export function QuizShell(props: QuizShellProps) {
   // from the bottom and the question draws up into the top half, each scrolling on its own.
   const explained = instant && !!review;
   const missAside = explained;
+  // Send to tutor closes the explanation, for a tutored student only (founder, 2026-12-18). Sent,
+  // the question is also bookmarked; undone, it stays bookmarked.
+  const tutorAsk =
+    mode.showTutorFlag && props.onFlagForTutor ? (
+      <SendToTutor
+        sent={s.saved[q.id] === "tutor_flag"}
+        onSend={() => {
+          s.setSaved((all) => ({ ...all, [q.id]: "tutor_flag" }));
+          void props.onFlagForTutor?.(q.id, "");
+        }}
+        onUndo={() => {
+          s.setSaved((all) => ({ ...all, [q.id]: "bookmark" }));
+          void props.onRemoveTutorFlag?.(q.id);
+        }}
+      />
+    ) : null;
   // the run of dots (Endless: hearts, a strip of ten that scrolls, and the run's length)
   const progress =
     props.progress ??
@@ -407,8 +427,6 @@ export function QuizShell(props: QuizShellProps) {
                         setMoreOpen={setMoreOpen}
                         onShortcuts={() => setDialog("shortcuts")}
                         tools={tools}
-                        onFlagForTutor={props.onFlagForTutor}
-                        onRemoveTutorFlag={props.onRemoveTutorFlag}
                         onReportProblem={props.onReportProblem}
                       />
                     </>
@@ -427,6 +445,7 @@ export function QuizShell(props: QuizShellProps) {
                         <Explanation
                           q={q}
                           review={review}
+                          footer={tutorAsk}
                           action={
                             <SecondChance
                               state={chance.state}
@@ -486,6 +505,7 @@ export function QuizShell(props: QuizShellProps) {
                           hasCalculator={!!props.hasCalculator}
                           pickOffer={s.pickOffer}
                           explanationAside={explained}
+                          explanationFooter={tutorAsk}
                           onAnswer={answerWith}
                           onCross={(letter) =>
                             s.act({ type: "toggleCross", letter: toOriginal(shuffled, letter) })

@@ -773,7 +773,7 @@ a.row:active {
 }
 
 .session [aria-label="Bookmark"],
-.session [aria-label="Flag for your tutor"] {
+.session [aria-label="Send to tutor"] {
   display: none;
 }
 

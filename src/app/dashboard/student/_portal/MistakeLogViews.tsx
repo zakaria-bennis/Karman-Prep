@@ -78,9 +78,19 @@ export const Bookmark = ({ size = 16 }: { size?: number }) => (
     <path d="M7 4.500h10v15.500l-5-3.800-5 3.800z" />
   </svg>
 );
-export const Flag = ({ size = 16 }: { size?: number }) => (
-  <svg className={styles.sign} viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
-    <path d="M6.500 20.500v-16M6.500 5h11l-2.400 3.600 2.400 3.600h-11" />
+/** Sent to the tutor: the quiz's raised hand (founder, 2026-11-08; "Send to tutor", 2026-12-18). */
+export const Hand = ({ size = 16 }: { size?: number }) => (
+  <svg
+    className={`${styles.sign} ${styles.hand}`}
+    viewBox="0 0 24 24"
+    width={size}
+    height={size}
+    aria-hidden="true"
+  >
+    <path d="M8.5 12.5V7a1.5 1.5 0 0 1 3 0v5" />
+    <path d="M11.5 11.5V5a1.5 1.5 0 0 1 3 0v6.5" />
+    <path d="M14.5 11.5V6.5a1.5 1.5 0 0 1 3 0v7" />
+    <path d="M17.5 10a1.5 1.5 0 0 1 3 0v4.5a7 7 0 0 1-7 7h-.8a6 6 0 0 1-4.5-2l-3.5-4a1.6 1.6 0 0 1 2.4-2.1l1.4 1.5V12.5" />
   </svg>
 );
 
@@ -143,8 +153,8 @@ export function QuestionRow({
         </span>
         <span className={styles.signs}>
           {flags && marked.flagged && (
-            <span role="img" aria-label="Flagged for your tutor">
-              <Flag />
+            <span role="img" aria-label="Sent to your tutor">
+              <Hand />
             </span>
           )}
           {marked.bookmarked && (
@@ -443,8 +453,8 @@ export function QuestionView({
             <button
               type="button"
               className={styles.tool}
-              aria-label="Flag for your tutor"
-              title="Flag for your tutor"
+              aria-label="Send to tutor"
+              title={marked.flagged ? "Sent to your tutor" : "Send to tutor"}
               aria-pressed={marked.flagged}
               onClick={() => {
                 // a flag keeps the question as a bookmark too
@@ -455,7 +465,7 @@ export function QuestionView({
                 );
               }}
             >
-              <Flag size={20} />
+              <Hand size={20} />
             </button>
           )}
           <button

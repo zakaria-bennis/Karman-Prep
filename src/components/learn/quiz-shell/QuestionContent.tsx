@@ -1,4 +1,5 @@
 "use client";
+import type { ReactNode } from "react";
 import type { QuizMode } from "@/lib/quiz/mode";
 import type { QuestionWorkspace } from "@/lib/quiz/workspace";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
@@ -30,6 +31,8 @@ export type QuestionContentProps = {
   pickOffer: string | null;
   /** The explanation is shown beside the question instead (a miss on a wide screen). */
   explanationAside?: boolean;
+  /** Closes the explanation (Send to tutor, for a tutored student). */
+  explanationFooter?: ReactNode;
   /** The admin-only "Generated" mark (the host checked the viewer is an admin). */
   generated?: boolean;
   onAnswer(value: string | null): void;
@@ -95,7 +98,9 @@ export function QuestionContent(p: QuestionContentProps) {
           pickOffer={p.pickOffer}
         />
       )}
-      {graded && review && !p.explanationAside && <Explanation q={q} review={review} />}
+      {graded && review && !p.explanationAside && (
+        <Explanation q={q} review={review} footer={p.explanationFooter} />
+      )}
     </>
   );
 }
