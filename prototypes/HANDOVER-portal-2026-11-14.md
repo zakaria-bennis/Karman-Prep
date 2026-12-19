@@ -808,8 +808,8 @@ stands.
 - **Passes take their place: things of real use**, each with the limit he set. **Product rule
   (his, 2026-12-19): a full-length exam can be started on any day, at most three in any 7 days;
   Cohort and Private never on the day of a class or session** (`src/lib/exams/start-rule.ts`).
-  - **Exam pass:** on hold since 2026-12-19 (shown, not sold, never spent; held ones are kept)
-    until he says what it does now; once a month.
+  - **Exam pass:** removed on 2026-12-19 by his word, since exams open on any day. A held one is
+    paid back at 3,000 coins (migration `20261219230000_exam_pass_refund.sql`). Do not bring it back.
   - **Streak saver:** keeps a streak through one missed day; once a week. He saw it and said it is
     fine.
   - **Second chance:** inside a skill set, after a miss, the student corrects the mistake and
@@ -817,7 +817,7 @@ stands.
     example: three right, one wrong, corrected, and on to Understanding). **They are bought on
     Rewards ahead of time and kept; they cannot be bought in the middle of a skill set.** One may
     be used in a skill set. The skill set screen that uses them is not built.
-  - The prices are mine (3,000, 1,200, 300). An exam pass or a streak saver is held one at a time;
+  - The prices are mine (1,200, 300). A streak saver is held one at a time;
     second chances can be held in number.
   - Each has a small picture that moves when its row is hovered (`RewardsPassIcon.tsx`): the
     flame sinks to an ember and flares back; the circle with a cross pops into a green circle with
@@ -901,7 +901,7 @@ engine and each activity's beginning and end screens. Do not start it until he s
   right, the page's back pill and Escape leave it. Over the character are the faces to try things on;
   a mystery character is left out until unlocked. "Unlock all 100 for testing" is for design only.
 - **Once all 100 are won, no box can be opened**: the Open button goes and the note says "You have all 100".
-- **Passes**: Exam pass, 1 a month, keep up to 3 (on hold since 2026-12-19). Streak saver, 1 every 2 weeks, keep up to 3. Second
+- **Passes**: Streak saver, 1 every 2 weeks, keep up to 3. Second
   chance: buy any number, use 1 per skill (he corrected himself on this the same day). No time passes on
   the dev page, so a limited pass can be bought once.
 - **The coin**: Karman as George Washington is on a dollar bill: the wig over the whole head, a roll at
@@ -1022,7 +1022,7 @@ on the Homework page has its hexagon mark back (he asked for that).
 small bobblehead body: a blue suit with a gold K, red trunks and boots, short thick arms and legs, one
 fist out, his tail behind (`HomeworkHero.tsx`). By day the Daily 10 fades from orange into light, not
 dark. A finished piece shows Review with no check beside it. **Prices are his now:** mystery box 250,
-second chance 500, streak saver 1,500, exam pass 3,000 (`rewardsData.ts`). **Next, by his word: Chat.**
+second chance 500, streak saver 1,500 (`rewardsData.ts`; the exam pass, 3,000, was removed 2026-12-19). **Next, by his word: Chat.**
 
 **Icons and last Homework touches (2026-11-16).** The challenge's banner shows **once a day** (the
 first time Homework opens that day; `kp-challenge-day` in this browser; the demo bar's "Challenge intro"

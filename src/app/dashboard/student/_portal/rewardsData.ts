@@ -7,9 +7,7 @@
 //   are 16 characters, each unlocked by its own challenge and by nothing else, each with a name of
 //   its own and a little story, not just its animal's name; the fox is every student's first, and
 //   its name is Karman.
-//   Coins should also buy things that are of real use (2026-11-16): an exam pass (it let a student
-//   start a full-length exam outside a set day; exams open on any day since 2026-12-19, so the pass
-//   is on hold until he says what it does now),
+//   Coins should also buy things that are of real use (2026-11-16):
 //   a way to keep a streak through a missed day (he has seen the Streak saver and said it is fine),
 //   and a second chance inside a skill set: after a miss the student corrects it and pays coins so
 //   the run of right answers still counts and the skill can still level up (his example: three
@@ -47,10 +45,11 @@ export const EARNED = [
 
 export const BOX_PRICE = 250;
 
-/** Things of real use that coins buy. His rules (2026-11-16): an exam pass may be bought once a
- *  month and a streak saver once every two weeks, and three of each may be kept. Second chances
- *  may be bought in any number, but only one may be used in a skill. The prices are his (2026-11-16): a box 250, a second chance 500, a streak saver 1,500, an exam
- *  pass 3,000. */
+/** Things of real use that coins buy. His rules (2026-11-16): a streak saver may be bought once
+ *  every two weeks, and three may be kept. Second chances may be bought in any number, but only one
+ *  may be used in a skill. The prices are his (2026-11-16): a box 250, a second chance 500, a streak
+ *  saver 1,500. A Second chance puts a skill set's miss right and a Streak saver keeps a missed day
+ *  (src/lib/play). */
 export type Pass = {
   name: string;
   does: string;
@@ -63,24 +62,7 @@ export type Pass = {
   bank?: number;
   icon: PassKind;
 };
-/** Passes that are shown but not sold, and never spent. The Exam pass: exams open on any day since
- *  2026-12-19 (src/lib/exams/start-rule.ts), so it has nothing to open, and the founder has not yet
- *  said what it does now. A pass a student already holds stays theirs, untouched, in portal_rewards.
- *  A Second chance puts a skill set's miss right and a Streak saver keeps a missed day
- *  (src/lib/play). */
-export const PASSES_ON_HOLD: readonly string[] = ["Exam pass"];
-
 export const PASSES: Pass[] = [
-  {
-    // on hold (PASSES_ON_HOLD): these words say so until its new use is decided
-    name: "Exam pass",
-    does: "Exams now open on any day, so this pass is on hold",
-    price: 3000,
-    limit: "1 a month",
-    next: "in a month",
-    bank: 3,
-    icon: "exam",
-  },
   {
     name: "Streak saver",
     does: "Keeps your streak through one missed day",
