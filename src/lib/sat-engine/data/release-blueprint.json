@@ -1,5 +1,6 @@
 {
   "measured_from": "nov-rows.json",
+  "math_difficulty_note": "Math difficulty_mix re-measured 2026-12-19 (founder: 'Fix Math only') from the bank's real Math questions that keep their exam, module and route (2,565 Module 1, 968 easier and 990 harder Module 2), then tilted so a standard exam's modules average what the real ones do on the editors' own 1-7 rating (difficulty_editorial: Module 1 2.0, harder Module 2 3.1; the easier Module 2 is held at Module 1's level, though the real ones measure 2.3). The November mix was measured before the ratings were re-anchored and its easier mix was derived, not measured. Reading and Writing is unchanged.",
   "sections": {
     "reading": {
       "exams": [
@@ -235,11 +236,11 @@
         }
       },
       "difficulty_mix": {
-        "module1": [0.2475, 0.3636, 0.2121, 0.1061, 0.0606, 0.0101, 0.0],
-        "harder": [0.0355, 0.1371, 0.3503, 0.1878, 0.1929, 0.0863, 0.0102],
-        "easier": [0.5208, 0.3547, 0.0959, 0.0222, 0.0059, 0.0005, 0.0]
+        "module1": [0.1462, 0.2344, 0.2048, 0.1901, 0.1482, 0.0646, 0.0116],
+        "harder": [0.0, 0.1184, 0.1483, 0.1608, 0.1848, 0.2129, 0.1748],
+        "easier": [0.1582, 0.2523, 0.1976, 0.1628, 0.1158, 0.0787, 0.0346]
       },
-      "easier_mix_derived": true
+      "easier_mix_derived": false
     }
   }
 }

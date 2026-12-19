@@ -5,6 +5,9 @@
  * or easier Module 2. The order and count of question types in each module are in
  * module-blueprint.ts.
  *
+ * The Math difficulty mixes were re-measured on 2026-12-19 (the file's `math_difficulty_note` says
+ * how): the November ones left Math easier than the real exams.
+ *
  * Founder rules (2026-11-12): every form has roughly the same mix of question types; no form is
  * easy; each form is "standard" (matches the real test) or "hard" (shifted harder).
  */

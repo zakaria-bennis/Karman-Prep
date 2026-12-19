@@ -28,7 +28,8 @@
   justify-content: space-between;
   gap: 10px;
   min-height: 44px;
-  padding: 0 12px;
+  /* a long skill name wraps onto a second line and keeps room above and below */
+  padding: 6px 12px;
   border-radius: var(--r-lens);
   background: color-mix(in srgb, currentColor 8%, transparent);
   color: inherit;
@@ -51,6 +52,9 @@
   outline-offset: var(--ring-gap);
 }
 .box b {
+  /* the points stay on one line at the right, whatever the name beside them does */
+  flex: none;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
   opacity: 0.75;
 }
