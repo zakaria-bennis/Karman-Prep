@@ -46,6 +46,7 @@ import { useAnswerRecord } from "./use-answer-record";
 import { useSecondChance } from "./use-second-chance";
 import { shownWorkspace, useShuffle } from "./use-shuffle";
 import { traceMark, useGuard, type GuardEvent } from "./use-guard";
+import { useQuizGuardOff } from "./guard-off";
 import { useBarHeight, useEscape, useMissHold, useNotice } from "./use-shell-effects";
 
 export type { QuizShellProps } from "./quiz-shell-props";
@@ -97,8 +98,10 @@ export function QuizShell(props: QuizShellProps) {
     onSignals: props.onSignals,
   });
   // Keeping the question from being lifted off the screen (use-guard.ts). A preview or a
-  // finished question that is only being looked at is not guarded.
-  const guarded = !props.loading && mode.grading !== "locked";
+  // finished question that is only being looked at is not guarded, nor is an account the server
+  // lets off (guard-off.tsx).
+  const guardOff = useQuizGuardOff();
+  const guarded = !guardOff && !props.loading && mode.grading !== "locked";
   const onGuard = useCallback((event: GuardEvent) => noteRecord({ type: event }), [noteRecord]);
   const masked = useGuard({ enabled: guarded, onEvent: onGuard });
   // pinched bigger: drawn plainer so Safari's memory stays small (pinched.css)

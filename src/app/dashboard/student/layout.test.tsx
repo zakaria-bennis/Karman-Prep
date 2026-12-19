@@ -21,12 +21,14 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 vi.mock("@/lib/plans/resolve", () => ({ getPlan: mock.plan }));
 vi.mock("@/lib/auth/ensure-user", () => ({ ensureUserRow: vi.fn() }));
+vi.mock("@/lib/integrity/guard-off", () => ({ quizGuardOff: async () => false }));
 vi.mock("next/navigation", () => ({
   redirect: (path: string) => {
     throw new Error(`redirect:${path}`);
   },
 }));
 import ViewAsBanner from "@/components/admin/ViewAsBanner";
+import { QuizGuardOff } from "@/components/learn/quiz-shell/guard-off";
 import { StudentModeScript } from "./_portal/StudentModeScript";
 import StudentDashboardLayout from "./layout";
 
@@ -36,7 +38,11 @@ const LETS_IN = {
     children: [
       expect.objectContaining({ type: StudentModeScript }),
       expect.objectContaining({ type: ViewAsBanner }),
-      "student",
+      // the page, inside the quiz's screenshot guard switch (guarded unless the server lets it off)
+      expect.objectContaining({
+        type: QuizGuardOff,
+        props: expect.objectContaining({ off: false, children: "student" }),
+      }),
     ],
   },
 };

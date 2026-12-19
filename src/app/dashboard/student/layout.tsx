@@ -20,6 +20,8 @@ import ViewAsBanner from "@/components/admin/ViewAsBanner";
 import { startsDark } from "@/lib/portal/prefs";
 import { studentSettings } from "@/lib/portal/student-settings";
 import { StudentModeScript } from "./_portal/StudentModeScript";
+import { quizGuardOff } from "@/lib/integrity/guard-off";
+import { QuizGuardOff } from "@/components/learn/quiz-shell/guard-off";
 
 // The portal fills the whole screen of a phone, under the status bar and round the home line, so
 // that its bottom bar can keep clear of them itself (env(safe-area-inset-bottom)).
@@ -39,6 +41,8 @@ export default async function StudentDashboardLayout({ children }: { children: R
   // the student's own light or dark, read beside the account and shared with the page: it goes on the
   // page before the loading frame paints, so the frame and the portal agree (StudentModeScript)
   const settings = studentSettings(userId);
+  // an account the quiz lets off its screenshot guard (guard-off.ts), read beside the account
+  const guardOff = quizGuardOff(userId);
   const row = await accountRow(userId);
   const mode = async () => <StudentModeScript dark={startsDark(null, (await settings)?.prefs)} />;
   const user = row
@@ -62,7 +66,7 @@ export default async function StudentDashboardLayout({ children }: { children: R
       <>
         {await mode()}
         <ViewAsBanner />
-        {children}
+        <QuizGuardOff off={await guardOff}>{children}</QuizGuardOff>
       </>
     );
   }
@@ -84,7 +88,7 @@ export default async function StudentDashboardLayout({ children }: { children: R
     <>
       {await mode()}
       <ViewAsBanner />
-      {children}
+      <QuizGuardOff off={await guardOff}>{children}</QuizGuardOff>
     </>
   );
 }
