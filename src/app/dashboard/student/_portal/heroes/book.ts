@@ -5,6 +5,7 @@
 import { gsap } from "gsap";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { boundLeather, MEDALLION_FROM_TOP } from "./bookCover";
 import type { Stage } from "./stage";
 
 const W = 1.55;
@@ -167,8 +168,9 @@ export interface Book {
   /** The book and all that belongs to it; the stage positions this. */
   root: THREE.Group;
   lively(on: boolean): void;
-  /** Chosen: the book opens towards the reader and lifts away. */
-  leave(station: THREE.Group): gsap.core.Timeline;
+  /** Chosen: the book closes in the middle of the screen and takes you in. The timeline's label "open"
+   *  is when the sky should open onto the page, and `focus` is where, in world units. */
+  leave(station: THREE.Group): { tl: gsap.core.Timeline; focus: THREE.Vector2 };
 }
 
 export function buildBook(stage: Stage, clip: THREE.Plane): Book {
@@ -213,9 +215,19 @@ export function buildBook(stage: Stage, clip: THREE.Plane): Book {
     roughness: 0.32,
     clippingPlanes,
   });
-  const edge = new THREE.MeshStandardMaterial({ map: edges(), roughness: 0.9, clippingPlanes });
+  // gilt page edges, as a fine binding has
+  const edge = new THREE.MeshStandardMaterial({
+    map: edges(),
+    color: 0xf0cf86,
+    metalness: 0.7,
+    roughness: 0.4,
+    clippingPlanes,
+  });
+  const front = boundLeather("front", clippingPlanes, 7);
+  const back = boundLeather("back", clippingPlanes, 11);
   const plain = new THREE.MeshStandardMaterial({ color: 0xf1e5cd, roughness: 0.9, clippingPlanes });
   const z0 = 0.04 + T;
+  let medallion!: THREE.Mesh;
   const hinges: { hinge: THREE.Group; side: number }[] = [];
 
   for (const side of [-1, 1]) {
@@ -226,6 +238,16 @@ export function buildBook(stage: Stage, clip: THREE.Plane): Book {
       new THREE.Mesh(new RoundedBoxGeometry(W + 0.16, H + 0.18, 0.08, 3, 0.028), leather)
     );
     cover.position.x = (side * (W + 0.16)) / 2;
+    // the tooled outside of the cover: the front is the left half, as in any book read left to right
+    const plate = new THREE.Mesh(
+      new THREE.PlaneGeometry(W + 0.11, H + 0.13),
+      side < 0 ? front : back
+    );
+    plate.rotation.y = Math.PI;
+    plate.position.z = -0.0412;
+    plate.receiveShadow = true;
+    cover.add(plate);
+    if (side < 0) medallion = plate;
     // gilt corners on the cover, where they show past the pages
     for (const up of [-1, 1]) {
       const corner = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.15, 0.086), gilt);
@@ -266,6 +288,13 @@ export function buildBook(stage: Stage, clip: THREE.Plane): Book {
     new THREE.Mesh(new RoundedBoxGeometry(0.2, H + 0.18, 0.13, 3, 0.03), leather)
   );
   spine.position.z = -0.015;
+  const spineFace = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.17, H + 0.1),
+    boundLeather("spine", clippingPlanes, 3)
+  );
+  spineFace.rotation.y = Math.PI;
+  spineFace.position.z = -0.0655;
+  spine.add(spineFace);
   book.add(spine);
 
   // the light of the book: a warm glow that lies on the open pages and breathes
@@ -534,33 +563,112 @@ export function buildBook(stage: Stage, clip: THREE.Plane): Book {
       gsap.to(rush, { v: on ? 3.2 : 1, duration: 0.5 });
     },
     leave(station) {
-      // the book comes to the middle and shuts, its two halves folding together with the pages inside;
-      // only once it is shut does it turn its front cover to you, and the page arrives then
+      // the book comes to the middle of the screen and shuts evenly, both halves at once, in one
+      // movement that breathes in first; then it takes you in
       leaves.forEach((leaf) => (leaf.group.visible = false));
       flip.pause();
+      const S = 1.15;
+      const shut = Math.PI / 2 - 0.015;
+      // it turns its front cover to you in the same movement, centred, its spine a little to the left
+      const turn = Math.PI / 2 + 0.3;
+      const half = (W + 0.16) / 2;
+      // where the book will be once it has turned to you: the camera flies to that spot
+      const end = {
+        rotation: { x: -0.05, y: turn, z: 0 },
+        position: { x: -half * S * Math.sin(turn), z: -half * S * Math.cos(turn) },
+      };
+
       const tl = gsap
         .timeline()
         .to(rush, { v: 0.2, duration: 0.3 }, 0)
-        .to(station.position, { x: 0, y: 0, duration: 0.5, ease: "power3.inOut" }, 0)
-        .to(book.scale, { x: 1.15, y: 1.15, z: 1.15, duration: 0.5, ease: "power3.inOut" }, 0)
-        .to(aura.scale, { x: 0.01, y: 0.01, duration: 0.35 }, 0.15);
+        .to(station.position, { x: 0, y: 0, duration: 0.95, ease: "power3.inOut" }, 0)
+        .to(aura.scale, { x: 0.01, y: 0.01, duration: 0.35 }, 0.1)
+        .to(book.scale, { x: 0.95, y: 0.95, z: 0.95, duration: 0.16, ease: "power2.out" }, 0)
+        .to(book.scale, { x: S, y: S, z: S, duration: 0.8, ease: "power3.inOut" }, 0.16)
+        .to(spine.scale, { x: 2.95, duration: 0.7, ease: "power3.inOut" }, 0.14)
+        .to(ribbon.scale, { y: 0.001, duration: 0.4, ease: "power2.in" }, 0.1)
+        .to(book.rotation, { ...end.rotation, duration: 0.95, ease: "power3.inOut" }, 0.1)
+        .to(book.position, { ...end.position, duration: 0.95, ease: "power3.inOut" }, 0.1);
       hinges.forEach(({ hinge, side }) => {
-        tl.to(
-          hinge.rotation,
-          { y: -side * (Math.PI / 2 - 0.015), duration: 0.55, ease: "power2.inOut" },
-          0.25
-        );
+        tl.to(hinge.rotation, { y: -side * shut, duration: 0.7, ease: "power3.inOut" }, 0.14);
         // each half stands the thickness of its pages away from the middle, as a spine holds them, so
         // the two blocks of pages meet face to face and neither passes through the other
-        tl.to(hinge.position, { x: side * (T + 0.05), duration: 0.55, ease: "power2.inOut" }, 0.25);
+        tl.to(hinge.position, { x: side * (T + 0.05), duration: 0.7, ease: "power3.inOut" }, 0.14);
       });
-      return tl
+      // a little settle as the two halves meet
+      tl.to(book.scale, { x: S * 1.03, y: S * 0.985, duration: 0.12, ease: "power2.out" }, 0.84).to(
+        book.scale,
+        { x: S, y: S, duration: 0.3, ease: "power2.out" },
+        0.96
+      );
+
+      // the camera flies into the gilt fox in the cover's medallion
+      const fox = new THREE.Vector3(0, (0.5 - MEDALLION_FROM_TOP) * (H + 0.13), 0);
+      const target = (() => {
+        // pose the book as it will end, read the spot, and put everything back
+        const was = {
+          st: station.position.clone(),
+          sc: book.scale.clone(),
+          ro: book.rotation.clone(),
+          po: book.position.clone(),
+          sp: spine.scale.clone(),
+          hs: hinges.map(({ hinge }) => [hinge.rotation.y, hinge.position.x]),
+        };
+        station.position.set(0, 0, station.position.z);
+        book.scale.setScalar(S);
+        book.rotation.set(end.rotation.x, end.rotation.y, end.rotation.z);
+        book.position.set(end.position.x, book.position.y, end.position.z);
+        hinges.forEach(({ hinge, side }) => {
+          hinge.rotation.y = -side * shut;
+          hinge.position.x = side * (T + 0.05);
+        });
+        station.updateMatrixWorld(true);
+        const at = medallion.localToWorld(fox);
+        station.position.copy(was.st);
+        book.scale.copy(was.sc);
+        book.rotation.copy(was.ro);
+        book.position.copy(was.po);
+        spine.scale.copy(was.sp);
+        hinges.forEach(({ hinge }, k) => {
+          hinge.rotation.y = was.hs[k][0];
+          hinge.position.x = was.hs[k][1];
+        });
+        station.updateMatrixWorld(true);
+        return at;
+      })();
+      const focus = new THREE.Vector2(target.x, target.y);
+
+      // a warm light that blooms where you go in and covers the moment the book passes you
+      const glow = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: glowTex,
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+          depthTest: false,
+          blending: THREE.AdditiveBlending,
+        })
+      );
+      glow.renderOrder = 10;
+      glow.position.copy(target);
+      glow.scale.set(0.3, 0.3, 1);
+      station.parent?.add(glow);
+
+      const cam = stage.camera.position;
+      const go = 0.9;
+      const fly = 0.95;
+      tl.to(glow.material, { opacity: 0.85, duration: 0.5, ease: "power2.inOut" }, go - 0.25)
+        .to(glow.scale, { x: 1.2, y: 1.2, duration: 0.5, ease: "power2.out" }, go - 0.25)
         .to(
-          book.rotation,
-          { x: -0.1, y: -Math.PI / 2 + 0.3, z: 0, duration: 0.55, ease: "power2.inOut" },
-          0.7
+          cam,
+          { x: target.x, y: target.y, z: target.z + 0.35, duration: fly, ease: "power2.in" },
+          go
         )
-        .to(book.scale, { x: 0.001, y: 0.001, z: 0.001, duration: 0.3, ease: "power2.in" }, 1.5);
+        .to(glow.material, { opacity: 0, duration: 0.2, ease: "power1.in" }, go + fly - 0.2)
+        // the book passes behind you as the sky opens onto the page, once the book fills the screen
+        .set(root, { visible: false }, go + fly)
+        .addLabel("open", go + fly - 0.2);
+      return { tl, focus };
     },
   };
 }

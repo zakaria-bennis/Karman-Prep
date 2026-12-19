@@ -601,45 +601,43 @@ export function build(stage: Stage, options: { mathShare: number }): Hero {
     },
     choose(side, done) {
       const { halfW, halfH, portrait } = stage.layout;
-      // the iris opens from the heart of the chosen half
-      const focus =
-        side === 0
-          ? stage.stations[0].position
-          : new THREE.Vector3(portrait ? 0 : halfW * 0.5, portrait ? -halfH * 0.4 : 0, 0);
-      uniforms.uFocus.value.set(focus.x, focus.y);
-      const tl = gsap
-        .timeline({ onComplete: done })
-        .to(
-          state,
-          {
-            s: (side === 0 ? 1 : -1) * state.range * 1.25,
-            duration: 0.65,
-            ease: "power3.inOut",
-            overwrite: true,
-          },
-          0
-        )
-        .to(
-          stage.camera.position,
-          { z: stage.camera.position.z * 0.94, duration: 1.2, ease: "power2.inOut" },
-          0
-        )
-        .to(
+      const tl = gsap.timeline({ onComplete: done }).to(
+        state,
+        {
+          s: (side === 0 ? 1 : -1) * state.range * 1.25,
+          duration: 0.65,
+          ease: "power3.inOut",
+          overwrite: true,
+        },
+        0
+      );
+      if (side === 0) {
+        // the book closes in the middle and takes you in; the sky opens from where it went
+        const leave = book.leave(stage.stations[0]);
+        uniforms.uFocus.value.copy(leave.focus);
+        tl.add(leave.tl, 0).to(
           uniforms.uOpen,
-          { value: 1, duration: 0.7, ease: "power2.inOut" },
-          side === 0 ? 1.25 : 0.5
+          { value: 1, duration: 0.45, ease: "power2.out" },
+          leave.tl.labels.open
         );
-      if (side === 0) tl.add(book.leave(stage.stations[0]), 0);
-      else {
-        // the vectors brighten and the figures swell towards you as the night opens
-        tl.to(shared.uSurge, { value: 2.2, duration: 0.5 }, 0)
-          .to(
-            slots.map((s) => s.group.scale),
-            { x: "*=1.3", y: "*=1.3", duration: 1.3, ease: "power2.in" },
-            0.4
-          )
-          .to(shared.uFade, { value: 0, duration: 0.6, ease: "power2.in" }, 1.05);
+        return;
       }
+      // the iris opens from the heart of the Math half
+      uniforms.uFocus.value.set(portrait ? 0 : halfW * 0.5, portrait ? -halfH * 0.4 : 0);
+      // the vectors brighten and the figures swell towards you as the night opens
+      tl.to(
+        stage.camera.position,
+        { z: stage.camera.position.z * 0.94, duration: 1.2, ease: "power2.inOut" },
+        0
+      )
+        .to(uniforms.uOpen, { value: 1, duration: 0.7, ease: "power2.inOut" }, 0.5)
+        .to(shared.uSurge, { value: 2.2, duration: 0.5 }, 0)
+        .to(
+          slots.map((s) => s.group.scale),
+          { x: "*=1.3", y: "*=1.3", duration: 1.3, ease: "power2.in" },
+          0.4
+        )
+        .to(shared.uFade, { value: 0, duration: 0.6, ease: "power2.in" }, 1.05);
     },
   };
 }
