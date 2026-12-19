@@ -49,7 +49,6 @@ node --env-file=.env.local scripts/seed/seed-test-payout-data.mjs [--reset]
 | Command                                        | When                                                      |
 | ---------------------------------------------- | --------------------------------------------------------- |
 | `scripts/maintenance/recover-domain-bug.mjs`   | Older bug where 48 rows got domain-normalized incorrectly |
-| `scripts/maintenance/fix-smoke-test-rows.mjs`  | One-off fixup from an earlier smoke test                  |
 | `scripts/maintenance/migrate-images-to-r2.mjs` | One-off migration of inline-base64 images to R2 storage   |
 
 ### Reviewed question workflow
