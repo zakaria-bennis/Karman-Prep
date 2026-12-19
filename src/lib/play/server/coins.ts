@@ -7,7 +7,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { readAll } from "@/lib/db/read-all";
-import { utcDayKey } from "@/lib/daily-challenge/selection";
+import { challengeDayKey } from "@/lib/daily-challenge/selection";
 import { earnedOf, loadAwards, loadOldBoxes, loadRewardRow } from "@/lib/portal/rewards";
 import type { CoinActivity, Earned } from "@/lib/coins/earn";
 import { challengeDaysOf, multiplierOn, type ChallengeDay } from "@/lib/coins/multiplier";
@@ -187,7 +187,7 @@ export async function currentMultiplierRead(
   now = new Date()
 ): Promise<number | null> {
   const facts = await multiplierFacts(clerkId);
-  return facts && multiplierOn(facts.days, utcDayKey(now), facts.saved);
+  return facts && multiplierOn(facts.days, challengeDayKey(now), facts.saved);
 }
 
 /** A finished run's multiplier: the one it banked at, or, its coins still unpaid, its day's (null

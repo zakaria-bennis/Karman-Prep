@@ -47,7 +47,7 @@ export default function DailyChallenge({ math, reading }: DailyChallengeProps) {
               Difficulty 5–7 on Karman&apos;s 1–7 scale.
             </p>
           </div>
-          <p className="text-xs text-taupe">Changes at midnight UTC</p>
+          <p className="text-xs text-taupe">Changes at midnight Central</p>
         </div>
         <div className="mt-6 grid items-start gap-6 lg:grid-cols-2">
           <DailySlotCard subject="math" slot={math} />

@@ -10,7 +10,7 @@ import type { SkillLevel } from "@/components/portal/skill-levels";
 import type { StudentAccount, StudentContext } from "@/lib/student/context";
 import { loadCalendar } from "@/components/student-portal/calendar/load";
 import { challengeAnsweredCount } from "@/lib/daily-ten/challenge";
-import { utcDayKey } from "@/lib/daily-challenge/selection";
+import { challengeDayKey } from "@/lib/daily-challenge/selection";
 import { dailyTenDays, doneToday } from "@/lib/student/daily-ten";
 import { predictedFromRange } from "@/lib/student/progress";
 import type { ExamResult } from "@/lib/exams/result";
@@ -333,7 +333,9 @@ export function startPortalReads(
         (r) => ((r.data ?? []) as { day: string }[]).map((d) => d.day),
         () => [] as string[]
       ),
-    challengeToday: challengeAnsweredCount(clerkId, utcDayKey(new Date(nowMs))).catch(() => 0),
+    challengeToday: challengeAnsweredCount(clerkId, challengeDayKey(new Date(nowMs))).catch(
+      () => 0
+    ),
     satDates: rows<{ test_date: string }>(
       db.from("sat_dates").select("test_date").gte("test_date", today).order("test_date")
     ),
@@ -395,7 +397,7 @@ export async function loadPortalData(
       db,
       { clerkId: ctx.clerkId, firstName: ctx.firstName },
       taught,
-      utcDayKey(new Date(nowMs))
+      challengeDayKey(new Date(nowMs))
     );
   // never fails the page: without the read, the upload and the folder are simply not shown. Read off
   // the Cohort only (a Private student may have bought the Cohort before, for the Scholarship folder).

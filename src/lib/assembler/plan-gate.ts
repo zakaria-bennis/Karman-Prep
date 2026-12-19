@@ -79,7 +79,7 @@ export async function assertNotProOnly(
 
 /**
  * Today's challenge subjects the student has not answered yet. The challenge is free on every plan
- * (founder, 2026-11-23). `day` is the challenge's own day key (src/lib/daily-challenge `utcDayKey`).
+ * (founder, 2026-11-23). `day` is the challenge's own day key (src/lib/daily-challenge `challengeDayKey`).
  * Call this before saving a challenge answer: a subject not in the list was already answered.
  */
 export async function challengeSubjectsLeft(
