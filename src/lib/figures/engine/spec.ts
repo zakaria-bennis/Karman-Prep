@@ -320,6 +320,18 @@ export const PlaneFrameSchema = z
     xBreak: z.boolean().optional(),
     yBreak: z.boolean().optional(),
     /**
+     * "left": the y-axis and its tick numbers sit on the window's left edge, as an
+     * original prints them when x = 0 is outside the window (x from −12 to −3). Unset,
+     * the y-axis sits at x = 0 or the frame edge nearer it.
+     */
+    yAxisAt: z.literal("left").optional(),
+    /**
+     * "bottom": the x-axis and its tick numbers sit on the window's bottom edge, as an
+     * original prints them under a boxed plot. Unset, the x-axis sits at y = 0 or the
+     * frame edge nearer it. A line at y = 0, if printed, is then a line part.
+     */
+    xAxisAt: z.literal("bottom").optional(),
+    /**
      * Where the ticks count from: ticks, grid lines and tick labels sit at
      * origin + k·step instead of at multiples of the step ("3, 7, 11, 15"; bins from 51
      * every 4). The y-axis uses yTickOrigin.
@@ -385,6 +397,12 @@ export const PlaneFrameSchema = z
   })
   .refine((f) => !f.yBreak || f.y[0] > 0, {
     message: "a y-axis break needs a y range that starts above 0",
+  })
+  .refine((f) => f.yAxisAt !== "left" || !f.xBreak, {
+    message: 'yAxisAt "left" and xBreak cannot be used together',
+  })
+  .refine((f) => f.xAxisAt !== "bottom" || !f.yBreak, {
+    message: 'xAxisAt "bottom" and yBreak cannot be used together',
   });
 
 export const FigureSpecSchema = z
