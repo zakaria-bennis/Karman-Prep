@@ -1,15 +1,16 @@
 "use client";
 // The twenty full-length exams (founder, 2026-11-22: "Full-length exam 1" to "20", "Exam 1" on phones),
-// whether one can be started now (Saturday, 6 am to midnight, in the student's own time zone), an Exam
-// pass when the window is closed, and for an admin or development a test switch. An exam beyond the
-// student's plan (Practice has 5, Pro 20; src/lib/exams/plan-exams.ts) is locked, and tapping it opens
+// how many of the week's three are left and, with none left or a class or session today, when the next
+// one opens (src/lib/exams/start-rule.ts), and for an admin or development a test switch. An exam
+// beyond the student's plan (Practice has 5, Pro 20; src/lib/exams/plan-exams.ts) is locked, and tapping it opens
 // the upgrade prompt.
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Go } from "@/components/quiz-flows/FlowStage";
 import { actionExamList, actionExamReset, actionExamTestSwitch } from "@/app/learn/exam-actions";
 import type { ExamList as ExamListData } from "@/lib/exams/service";
-import { browserZone, dayTime, until, zoneName } from "./format";
+import { browserZone, until, zoneName } from "./format";
+import { dayKey, dayTime, dayWord } from "@/lib/exams/start-rule";
 import s from "./exam.module.css";
 import { examName, isPlacement } from "@/lib/exams/placement";
 import { upgradesFor } from "@/lib/portal/locks";
@@ -58,10 +59,18 @@ export function ExamList({
       </section>
     );
 
-  const zone = data.window.zone;
-  const opens = new Date(data.window.opensAt).getTime();
-  const closes = new Date(data.window.closesAt).getTime();
-  const open = data.window.anyDay || (data.window.open && now < closes);
+  const { hold, week, zone } = data;
+  // the week's count held it when the page was read; once that moment passes it reads as open (the
+  // server decides again at the start)
+  const waiting = hold?.why === "week" ? new Date(hold.opensAt).getTime() - now : 0;
+  const held = hold !== null && !(hold.why === "week" && waiting <= 0);
+  const left = hold?.why === "week" && !held ? 1 : week.left;
+  /** "tomorrow", "Thursday": the day the next exam opens, for the list. */
+  const opensDay = !hold
+    ? ""
+    : hold.why === "week"
+      ? dayTime(hold.opensAt, zone).split(",")[0]
+      : dayWord(hold.opensOn, dayKey(now, zone)).replace(/^on /, "");
   // the next exam is beyond the plan
   const limitReached =
     data.next !== null && data.exams.some((e) => e.form === data.next && e.status === "upgrade");
@@ -73,45 +82,51 @@ export function ExamList({
         <h1 className={s.title}>Full-length exams</h1>
       </div>
 
-      {/* a first exam opens on any day, so nothing is said about Saturday; nor when the next exam is
-          beyond the plan */}
-      {data.window.anyDay || limitReached ? null : (
-        <div className={`${s.window} ${open ? s.windowOpen : ""}`} role="status">
+      {/* the placement exam is never held back, so nothing is said of the week before it; nor when
+          the next exam is beyond the plan, or every exam is taken */}
+      {data.next === null || isPlacement(data.next) || limitReached ? null : (
+        <div className={`${s.week} ${held ? "" : s.weekOpen}`} role="status">
           <span className={s.dot} aria-hidden="true" />
-          {open ? (
-            <span>Open until midnight, {until(closes - now)} left to start</span>
+          {!held ? (
+            <>
+              <span>
+                {left} of {week.limit} exams left this week
+              </span>
+              <span className={s.note}>{week.limit} in any 7 days</span>
+            </>
+          ) : hold.why === "week" ? (
+            <>
+              <span>
+                No exams left this week. Your next one opens {dayTime(hold.opensAt, zone)}, in{" "}
+                {until(waiting)}
+              </span>
+              <span className={s.note}>{zoneName(zone)}</span>
+            </>
           ) : (
             <span>
-              Opens {dayTime(data.window.opensAt, zone)}, in {until(opens - now)}
+              You have a {hold.kind} today. Exams open again{" "}
+              {dayWord(hold.opensOn, dayKey(now, zone))}
             </span>
           )}
-          <span className={s.windowNote}>{zoneName(zone)}</span>
         </div>
       )}
 
       {data.running !== null && (
         <div className={`${s.actions} ${s.dock}`}>
           <Go href={`/learn/exam/${data.running}`}>Back to {examName(data.running, true)}</Go>
-          <span className={s.windowNote}>Its clock is still running.</span>
+          <span className={s.note}>Its clock is still running.</span>
         </div>
       )}
 
-      {data.running === null && data.next !== null && !limitReached && data.opensWith && (
+      {data.running === null && data.next !== null && !limitReached && !held && (
         <div className={`${s.actions} ${s.dock}`}>
           <Go href={`/learn/exam/${data.next}`}>
-            {data.opensWith === "pass"
-              ? `Use an Exam pass for ${examName(data.next, true)}`
-              : isPlacement(data.next)
-                ? "Start the placement exam"
-                : `Start ${examName(data.next, true)}`}
+            {isPlacement(data.next)
+              ? "Start the placement exam"
+              : `Start ${examName(data.next, true)}`}
           </Go>
-          {data.opensWith === "pass" && (
-            <span className={s.windowNote}>
-              You have {data.passes} Exam pass{data.passes === 1 ? "" : "es"}.
-            </span>
-          )}
           {data.opensWith === "test-switch" && (
-            <span className={s.windowNote}>Open by the test switch.</span>
+            <span className={s.note}>Open by the test switch.</span>
           )}
         </div>
       )}
@@ -123,7 +138,7 @@ export function ExamList({
 
       {/* the words the server uses when an exam is opened out of turn (lib/exams/service.ts) */}
       {told && data.next !== null && (
-        <p className={s.windowNote} role="status">
+        <p className={s.note} role="status">
           Exams go in order. Your next one is {examName(data.next, true)}.
         </p>
       )}
@@ -143,9 +158,9 @@ export function ExamList({
                   {exam.status === "in-progress"
                     ? "In progress"
                     : exam.status === "next"
-                      ? open || data.opensWith
-                        ? "Next"
-                        : "Next, on Saturday"
+                      ? held
+                        ? `Next, ${opensDay}`
+                        : "Next"
                       : "Locked"}
                 </span>
               )}
@@ -203,7 +218,7 @@ export function ExamList({
 
       {canTest && (
         <div className={s.test}>
-          <span>Admin test switch: {data.access.testSwitch ? "exams open every day" : "off"}</span>
+          <span>Admin test switch: {data.access.testSwitch ? "no limits on starting" : "off"}</span>
           <button
             type="button"
             onClick={async () => {
@@ -211,7 +226,7 @@ export function ExamList({
               await load();
             }}
           >
-            {data.access.testSwitch ? "Turn off" : "Open exams today"}
+            {data.access.testSwitch ? "Turn off" : "Lift the limits"}
           </button>
           {data.exams
             .filter((e) => e.status === "done" || e.status === "in-progress")

@@ -7,8 +7,9 @@
 //   are 16 characters, each unlocked by its own challenge and by nothing else, each with a name of
 //   its own and a little story, not just its animal's name; the fox is every student's first, and
 //   its name is Karman.
-//   Coins should also buy things that are of real use (2026-11-16): a pass to start a full-length
-//   exam outside its window (he plans for exams to be started only on Saturday, 6 am to midnight),
+//   Coins should also buy things that are of real use (2026-11-16): an exam pass (it let a student
+//   start a full-length exam outside a set day; exams open on any day since 2026-12-19, so the pass
+//   is on hold until he says what it does now),
 //   a way to keep a streak through a missed day (he has seen the Streak saver and said it is fine),
 //   and a second chance inside a skill set: after a miss the student corrects it and pays coins so
 //   the run of right answers still counts and the skill can still level up (his example: three
@@ -62,16 +63,18 @@ export type Pass = {
   bank?: number;
   icon: PassKind;
 };
-/** Passes whose effect is not built yet: shown, but not sold to a signed-in student. Every pass
- *  works now: the Exam pass opens an exam outside Saturday (src/lib/exams/window.ts), a Second
- *  chance puts a skill set's miss right and a Streak saver keeps a missed day (src/lib/play). */
-export const PASSES_COMING_SOON: readonly string[] = [];
+/** Passes that are shown but not sold, and never spent. The Exam pass: exams open on any day since
+ *  2026-12-19 (src/lib/exams/start-rule.ts), so it has nothing to open, and the founder has not yet
+ *  said what it does now. A pass a student already holds stays theirs, untouched, in portal_rewards.
+ *  A Second chance puts a skill set's miss right and a Streak saver keeps a missed day
+ *  (src/lib/play). */
+export const PASSES_ON_HOLD: readonly string[] = ["Exam pass"];
 
 export const PASSES: Pass[] = [
   {
-    // one pass for both, the early start and the late one (he asked for them to be one)
+    // on hold (PASSES_ON_HOLD): these words say so until its new use is decided
     name: "Exam pass",
-    does: "Start a full-length exam before or after Saturday",
+    does: "Exams now open on any day, so this pass is on hold",
     price: 3000,
     limit: "1 a month",
     next: "in a month",

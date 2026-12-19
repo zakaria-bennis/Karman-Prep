@@ -2,7 +2,7 @@
  * The placement exam (founder, 2026-11-28): one exam beside the twenty, built like them but from
  * questions rated 5, 6 and 7 (scripts/exams/build-forms.ts --placement). It is the first exam every
  * student takes: the Free plan's one exam, the test the plan-finder ends on, and the cohort's placement
- * exam. It can be started on any day; the twenty keep to Saturday.
+ * exam. It is never held back by the week's count or by a class day (start-rule.ts).
  */
 
 /** Its number in exam_forms. The table allows 1 to 99, and the twenty exams are 1 to 20. */

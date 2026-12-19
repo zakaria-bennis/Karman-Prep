@@ -48,7 +48,7 @@
     display: inline;
   }
 }
-.window {
+.week {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -65,10 +65,10 @@
   background: var(--soft);
   flex: none;
 }
-.windowOpen .dot {
+.weekOpen .dot {
   background: var(--ok);
 }
-.windowNote {
+.note {
   color: var(--soft);
   font-weight: 500;
 }

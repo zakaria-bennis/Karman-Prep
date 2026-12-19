@@ -20,8 +20,9 @@ His answers to the questions asked before he slept are in the memory note
 - **Generated questions are used in all practice, never in exams.** The admin can tell original from
   generated; students never see the difference.
 - **20 full-length exams from real bank questions held back** from all practice.
-- **Exam window:** Saturday, 6 am to midnight, in the student's own time zone; once started an exam runs
-  its full time, even past midnight. A test switch (admin or development only) opens it on other days.
+- **When an exam starts (changed 2026-12-19):** any day, at most three in any 7 days counted from each
+  start; Cohort and Private never on the day of a class or session, in the student's own time zone. Once
+  started an exam runs its full time. A test switch (admin or development only) lifts the limits.
 - **Video lessons:** animated walk-throughs drawn in code with AI voiceover from VoiceStudio (local, free).
   Teach the skill, then walk through questions (three per video preferred). Voices: some videos a calm,
   friendly male voice, some a calm, friendly female one. Videos come last.

@@ -297,7 +297,7 @@ export const PUBLIC_PAGES: readonly StudioPage[] = [
     file: "src/app/learn/exam/[form]/page.tsx",
     as: "student",
     samples: { form: "examForm" },
-    hint: "Opens on Saturdays, or with an Exam pass or the admin test switch",
+    hint: "Three in any 7 days; the admin test switch lifts the limit",
   },
   {
     id: "quiz.lesson",

@@ -11,7 +11,7 @@ import { z } from "zod";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { fetchUserRole, resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
 import { createAdminClient } from "@/lib/supabase/server";
-import { BOX_PRICE, PASSES, PASSES_COMING_SOON } from "@/app/dashboard/student/_portal/rewardsData";
+import { BOX_PRICE, PASSES, PASSES_ON_HOLD } from "@/app/dashboard/student/_portal/rewardsData";
 import { nextPrize } from "./box-order";
 import { DEFAULT_TINT, TINT_IDS, TINT_PRICE, tintPassKey } from "./glass-tints";
 import { loadRewardRow } from "./rewards";
@@ -89,7 +89,7 @@ export async function actionBuyPass(input: { name: string }): Promise<SpendResul
   const { name } = z.object({ name: z.string().min(1).max(60) }).parse(input);
   const pass = PASSES.find((p) => p.name === name);
   if (!pass) return { ok: false, error: "No such pass." };
-  if (PASSES_COMING_SOON.includes(name)) return { ok: false, error: "This pass is coming soon." };
+  if (PASSES_ON_HOLD.includes(name)) return { ok: false, error: "This pass is on hold." };
   const clerkId = await student();
   if (!clerkId) return { ok: false, error: "Sign in as a student to spend coins." };
   return spend(clerkId, pass.price, { pass: name, passMax: pass.bank });

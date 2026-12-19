@@ -30,7 +30,8 @@ describe("the facts", () => {
     expect(facts).toContain(String(MARCH_PROGRAM.price));
     expect(facts).toContain(formatPrice(MARCH_PROGRAM.price));
     expect(facts).toMatch(/Q: .+\nA: .+/);
-    expect(facts).toMatch(/Saturday, from 6 AM to midnight/);
+    expect(facts).toMatch(/started on any day\. A student can start at most 3 in any 7 days/);
+    expect(facts).not.toMatch(/only on Saturday/);
   });
   it("name only the SAT dates still ahead, each with its year", () => {
     // the day before the March SAT, 23:30 Central: March is still ahead

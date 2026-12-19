@@ -9,10 +9,10 @@
 //                (RewardsBox.tsx, accessories.tsx). Once all 100 are won, no more can be opened.
 //                The wardrobe, opened from the box, is a screen of its own (Wardrobe.tsx).
 //   Records      little things worth knowing (lifetime coins, best day and so on), under Coins.
-//   Passes       things of real use: starting a full-length exam outside Saturday's window,
-//                keeping a streak through a missed day, and a second chance after a miss inside a
-//                skill set (bought here ahead of time, used there). Each may be bought once in
-//                its own stretch of time, and up to three kept.
+//   Passes       things of real use: keeping a streak through a missed day, and a second chance
+//                after a miss inside a skill set (bought here ahead of time, used there). Each may
+//                be bought once in its own stretch of time, and up to three kept. The Exam pass is
+//                on hold (rewardsData.ts): shown, not sold.
 //   Glass        tints of the quiz's frosted glass, under the passes: owned ones are picked in a
 //                tap, the others bought for coins (RewardsGlass.tsx).
 //   Characters   the 16, each with its own name under its square and a little story, each unlocked
@@ -43,7 +43,7 @@ import {
   DAYS_TO_TOP,
   EARNED,
   PASSES,
-  PASSES_COMING_SOON,
+  PASSES_ON_HOLD,
   RECORDS,
   COINS,
   multiplierFor,
@@ -374,7 +374,7 @@ export default function Rewards({
               <ul>
                 {PASSES.map((pass) => {
                   const mine = held[pass.name] ?? 0;
-                  const soon = !!real && PASSES_COMING_SOON.includes(pass.name);
+                  const onHold = PASSES_ON_HOLD.includes(pass.name);
                   return (
                     <li key={pass.name} className={styles.pass}>
                       <PassIcon kind={pass.icon} />
@@ -388,7 +388,7 @@ export default function Rewards({
                         <button
                           type="button"
                           className={styles.price}
-                          disabled={soon || (mine > 0 && !!pass.next) || coins < pass.price}
+                          disabled={onHold || (mine > 0 && !!pass.next) || coins < pass.price}
                           aria-label={`Buy ${pass.name} for ${pass.price} coins`}
                           onClick={() => buy(pass)}
                         >
@@ -396,8 +396,8 @@ export default function Rewards({
                           {count(pass.price)}
                         </button>
                         <small>
-                          {soon
-                            ? "Coming soon"
+                          {onHold
+                            ? "On hold"
                             : mine > 0 && pass.next
                               ? `Next ${pass.next}`
                               : pass.limit}

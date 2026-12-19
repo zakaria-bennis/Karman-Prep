@@ -2,8 +2,8 @@
 
 // Homework: where a Cohort or Private student lands (founder, 2026-11-16; the rules are in
 // homeworkData.ts). It opens on the day.
-//   The banner   the week's full-length exam: a clock counting down to when it opens, then a Start
-//                exam button and a clock counting down to when it closes.
+//   The banner   the week's full-length exam: a Start exam button on any day but the day of a class
+//                or session, when a clock counts down to the day it opens.
 //   The left     the student's own character, in what they have on, inside a ring that fills as the
 //                day's work is done. It watches the pointer, and pressing it plays a trick. Under
 //                it, a line of words that changes (what is left, about how long), and the next
@@ -19,9 +19,8 @@
 // Pressing a piece of work leads nowhere yet: each activity's beginning screen is still to come.
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
-import { Dressed } from "./accessories";
 import type { FaceKind } from "./characters";
-import { setEquipped, useEquipped } from "./equipped";
+import { setEquipped } from "./equipped";
 import { DailyStart } from "./DailyStart";
 import { DailyTen, ExamBanner, Item, wearing } from "./HomeworkBits";
 import { HomeworkReinforce } from "./HomeworkReinforce";
@@ -43,7 +42,7 @@ import { usePlay } from "./play/usePlay";
 import styles from "./homework.module.css";
 import lib from "./library.module.css";
 import type { Trail } from "./MistakeLog";
-import { addDays } from "@/lib/dates/calendar-days";
+import { addDays, dayStart } from "@/lib/dates/calendar-days";
 import { useStill } from "@/lib/painting/useStill";
 
 const DONE = { kind: "mixed", sort: "skill", state: "done" } as const;
@@ -96,14 +95,10 @@ function Work({
   extra: WorkPiece[];
   onFinish: (id: string) => void;
 }) {
-  const { face } = useEquipped();
   const still = useStill();
   const [open, setOpen] = useState(false);
   const left = day.work.filter((w) => w.state !== "done");
   const done = [...extra, ...day.work.filter((w) => w.state === "done")];
-  // the words beside the ring already say Nothing due or All done, so the day's own card is drawn
-  // only on an exam day with nothing else set, where those words would not say why
-  const examOnly = day.work.length === 0 && Boolean(day.exam);
   return (
     <>
       {/* today's Daily 10 and the challenge question lead the day, side by side, until each is done;
@@ -120,14 +115,6 @@ function Work({
             <Item key={work.id} work={work} onFinish={onFinish} />
           ))}
         </ul>
-      ) : examOnly ? (
-        // an exam day: the character in a party hat, hopping
-        <div className={styles.clear} data-in>
-          <span className={styles.hop}>
-            <Dressed face={face} outfit={wearing("Party hat")} size={96} />
-          </span>
-          <p>Exam day</p>
-        </div>
       ) : null}
       {/* opened, the done work rises to sit right under what is left, the same width */}
       {done.length > 0 && (
@@ -250,7 +237,16 @@ export default function Homework({
     }));
   const days = mark(weekFor(week));
   const day = days[addDays(today, at).getDay()];
-  const exam = days[6];
+  // the week's exam: any day of its week, but not the day of a class or session. A real student's
+  // held day is the server's word (classes earlier today count too); the design page reads its own
+  // made-up classes.
+  const weekStart = days[0].date.getTime();
+  const heldToday = real ? real.examOpensOn !== null : Boolean(weekFor(0)[today.getDay()].class);
+  const freeDay = real?.examOpensOn
+    ? dayStart(real.examOpensOn)
+    : ([...weekFor(0), ...weekFor(1)].find((d) => d.from > 0 && !d.class)?.date ??
+      addDays(today, 1));
+  const examOpens = week === 0 && heldToday ? freeDay.getTime() : weekStart;
   const { all, done } = tally(day);
   const left = all - done;
   // the next class from now, whatever day is being looked at
@@ -304,7 +300,13 @@ export default function Homework({
   return (
     <div className={`${lib.library} ${styles.homework}`} data-whole={whole || undefined}>
       {layer}
-      <ExamBanner day={exam} now={now} number={weekNow + week} open={examOpen} />
+      <ExamBanner
+        opens={examOpens}
+        closes={addDays(days[6].date, 1).getTime()}
+        now={now}
+        number={weekNow + week}
+        open={examOpen}
+      />
       {(challenge === "banner" || challenge === "go") && (
         <ChallengeBanner
           now={challenge === "go"}
