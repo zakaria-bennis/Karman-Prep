@@ -4,6 +4,8 @@
  * "simulate the taking of several different tests with several different scores").
  *
  *   npx tsx --env-file=.env.local scripts/exams/simulate-grading.ts [form ...]     (default 99 1 2)
+ *   ... --rows <forms.json>   sit a build that is not stored yet (the rows build-forms.ts writes to
+ *                             scripts/exams/out/forms.json in report-only mode)
  *
  * What it can and cannot show. A simulated student answers each question right with the chance the
  * scoring model itself gives it (from Karman's 1 to 7 rating), so "a 500 student scores about 500" shows
@@ -13,7 +15,10 @@
  *
  * Prints counts and scores only, never a question.
  */
+import { readFileSync } from "node:fs";
+import { formItemsFrom } from "@/lib/exams/form-items";
 import { loadExamQuestions } from "@/lib/exams/questions";
+import type { FormItemRow } from "@/lib/exams/rebuild";
 import { buildResult, chooseRoute, type ExamResult, type GradedAnswer } from "@/lib/exams/result";
 import type { ExamSection, ModuleKey } from "@/lib/exams/plan";
 import { loadForm, skill72Tags } from "@/lib/exams/store";
@@ -69,8 +74,18 @@ const pct = (xs: number[], p: number) =>
 const mean = (xs: number[]) => xs.reduce((n, x) => n + x, 0) / xs.length;
 const pad = (x: string | number, n: number) => String(x).padStart(n);
 
+const rowsFile = process.argv.includes("--rows")
+  ? process.argv[process.argv.indexOf("--rows") + 1]
+  : null;
+const fileRows = rowsFile ? (JSON.parse(readFileSync(rowsFile, "utf8")) as FormItemRow[]) : null;
+
 async function load(form: number): Promise<FormQs | null> {
-  const record = await loadForm(form);
+  const mine = fileRows?.filter((row) => row.form === form);
+  const record = mine
+    ? mine.length
+      ? { items: formItemsFrom(mine) }
+      : null
+    : await loadForm(form);
   if (!record) return null;
   const ids = SECTIONS.flatMap((s) =>
     (["module1", "easier", "harder"] as const).flatMap((m) => record.items[s][m].questionIds)
@@ -242,7 +257,11 @@ function report(form: number, qs: FormQs) {
 }
 
 async function main() {
-  const forms = process.argv.slice(2).map(Number).filter(Boolean);
+  const forms = process.argv
+    .slice(2)
+    .filter((arg) => arg !== rowsFile)
+    .map(Number)
+    .filter(Boolean);
   for (const form of forms.length ? forms : [99, 1, 2]) {
     const qs = await load(form);
     if (!qs) console.log(`Exam ${form}: not stored`);
