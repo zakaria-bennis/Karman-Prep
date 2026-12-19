@@ -26,7 +26,7 @@ export const ROUTES = {
   signIn: "/auth/sign-in",
   signUp: "/auth/sign-up",
   billing: "/billing",
-  /** Book a free placement call, by itself (the "Every plan" slide-over's private plans). */
+  /** Book a free call, by itself. Optional: a private package is bought with no call. */
   call: "/call",
   /** A plan button: sign-up if needed, then straight to the payment page. */
   checkout: "/checkout/start",

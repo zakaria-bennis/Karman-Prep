@@ -126,8 +126,8 @@ export function planSummary(planId: RecommendedPlanId): PlanSummary {
       return {
         name: pkg.name,
         price: `${formatPrice(pkg.price)} for ${pkg.hours} hours`,
-        href: "/call",
-        action: "Book a free placement call",
+        href: `/checkout/start?plan=${pkg.id}`,
+        action: `Buy ${pkg.name}`,
       };
     }
   }

@@ -7,6 +7,7 @@
 import { Arrow } from "@/components/site/parts";
 
 export interface Plan {
+  id: "private-10" | "private-20";
   name: string;
   price: string;
   each: string;
@@ -30,12 +31,15 @@ export default function PlanPicker({
   small,
   large,
   per,
-  call,
+  buy,
+  buyHref,
 }: {
   small: Plan;
   large: Plan;
   per: string;
-  call: string;
+  /** "Buy {plan}", and where it goes, with "{id}" where the package's id goes. */
+  buy: string;
+  buyHref: string;
 }) {
   const card = (k: "small" | "large", p: Plan) => (
     <article className="pl" data-plan={k}>
@@ -60,12 +64,8 @@ export default function PlanPicker({
           </li>
         ))}
       </ul>
-      <a
-        className="btn"
-        href="#call"
-        onClick={() => window.dispatchEvent(new CustomEvent("karman:plan", { detail: p.name }))}
-      >
-        <span className="lb">{call}</span>
+      <a className="btn" href={buyHref.replace("{id}", p.id)}>
+        <span className="lb">{buy.replace("{plan}", p.name)}</span>
         <span className="go">
           <Arrow />
         </span>
