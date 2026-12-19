@@ -23,7 +23,7 @@ import {
 } from "react";
 import "@/components/portal/portal.css";
 import "@/components/portal/portal-lit.css";
-import PortalFlight from "@/components/portal/PortalFlight";
+import PortalFilm from "@/components/portal/PortalFilm";
 import { portalFontVars } from "@/components/portal/fonts";
 import styles from "./shell.module.css";
 import type { Section } from "./Library";
@@ -288,7 +288,7 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
         { "--frost-k": frostOf(kept.clear), "--text-k": TEXT_SIZES[kept.textStep] } as CSSProperties
       }
     >
-      <PortalFlight world={{}} />
+      <PortalFilm />
 
       <StudentNav
         railNow={railNow}

@@ -21,7 +21,7 @@ import Greeting from "./Greeting";
 import { pickGreeting } from "./greetings";
 import { KarmanLogo } from "@/components/shared/KarmanLogo";
 import PaintedBackdrop, { COLORS_KEY, PAINTED_IN_KEY } from "./PaintedBackdrop";
-import PortalFlight from "./PortalFlight";
+import PortalFilm from "./PortalFilm";
 import { daysUntil } from "@/lib/dates/test-day";
 
 export interface PortalShellProps {
@@ -140,7 +140,7 @@ export default function PortalShell({ children, title, name, satDate }: PortalSh
         Skip to content
       </a>
       {lit ? (
-        <PortalFlight />
+        <PortalFilm />
       ) : choice ? (
         <PaintedBackdrop choice={choice} events={events} />
       ) : (

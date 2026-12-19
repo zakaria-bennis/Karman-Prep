@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { takeCard } from "@/app/dashboard/student/_portal/play/intro/introKit";
 
 // The exam's last-question transition hides the quiz's glass once it is drawn on the shards' canvas.
-// The landscape behind it (PortalFlight, marked kp-backdrop) must stay, or the world blinks out.
+// The landscape behind it (PortalFilm, marked kp-backdrop) must stay, or the world blinks out.
 function quiz(world: string) {
   const card = document.createElement("div");
   card.innerHTML = `${world}<main class="glass">Question</main>`;
@@ -13,7 +13,7 @@ function quiz(world: string) {
 
 describe("taking the quiz card off the screen", () => {
   it("keeps the quiz's landscape in view", () => {
-    const card = quiz('<div class="world"><div class="kp-backdrop kp-flight"></div></div>');
+    const card = quiz('<div class="world"><div class="kp-backdrop kp-film"></div></div>');
     takeCard(card);
     const [world, glass] = Array.from(card.children) as HTMLElement[];
     expect(world.style.visibility).toBe("");

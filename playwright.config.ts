@@ -18,7 +18,7 @@ import { defineConfig, devices } from "@playwright/test";
 // ============================================================
 
 // A CI machine has no graphics card, so Chromium draws WebGL in software, under frosted glass: with every
-// portal page drawing its WebGL landscape (PortalFlight) the suite went from one minute to past its
+// portal page drawing a WebGL landscape the suite went from one minute to past its
 // 20-minute limit. So the E2E suite runs with WebGL off: the landscape, the Library's sky and the exam's
 // last-question transitions keep their plain fallback, and reduced motion holds the rest of the page still.
 // No test here checks the motion; scripts/dev/motion-sheet.mjs watches it. The `evidence` project below

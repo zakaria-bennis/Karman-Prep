@@ -15,6 +15,12 @@
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
   X-Content-Type-Options: nosniff
 
+# The film behind the portals and the quiz (public/film): a place of it is asked for again each time the
+# film comes round, so it must come from the browser's own copy, with no question to the network
+/film/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+  X-Content-Type-Options: nosniff
+
 # The portal's painted scenes, question figures, the word lists of the daily word game and the other
 # pictures: named files that rarely change, so the same day-long rule as the site's photos. Without a
 # rule, Cloudflare asks the browser to check each one again on every visit (launch checklist, 2026-12-10).

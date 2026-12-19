@@ -106,9 +106,12 @@ Existing portal data plumbing is kept; redesign replaces the look and flows.
     scrolls (founder, 2026-12-08, approved 2026-12-09, replacing the live, lit
     landscape of 2026-11-11): in dark mode from space, in light mode from the upper
     air, down through the cloud into a river valley with mountains at sunset. Every
-    other page rests in that valley. The portals, the quizzes and the exams keep the
-    live, lit landscape (`src/lib/flight/`, `PortalFlight`): the founder rejected the
-    film behind them on 2026-12-09 ("I don't like the space theme at all"). Free footage only (NASA, Pexels), credited in
+    other page rests in that valley. Behind the portals, the quizzes and the exams is
+    a second film (founder, 2026-12-18; `src/lib/film/`, `PortalFilm`, files in
+    `public/film/`): a slow bird's flight through real places, bright and colorful by
+    day and vivid by night, one place dissolving into the next with no end, so a long
+    exam never sees a jump. He rejected the space film behind them on 2026-12-09 ("I
+    don't like the space theme at all") and the code-drawn landscape on 2026-12-18. Free footage only (NASA, Pexels), credited in
     `public/footage/CREDITS.md`; cut by `scripts/dev/footage-build.sh`; played by
     `src/components/footage/`. Nothing man-made in view: a far town and a gravel pit
     in the valley shot sit under a band of evening mist, and the village is cropped

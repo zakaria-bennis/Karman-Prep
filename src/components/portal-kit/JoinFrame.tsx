@@ -7,7 +7,7 @@
 import "@/components/portal/portal.css";
 import "@/components/portal/portal-lit.css";
 import type { ReactNode } from "react";
-import PortalFlight from "@/components/portal/PortalFlight";
+import PortalFilm from "@/components/portal/PortalFilm";
 import { portalFontVars } from "@/components/portal/fonts";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import { useKeptMode } from "@/app/dashboard/student/_portal/useShellEffects";
@@ -24,7 +24,7 @@ export function JoinFrame({ title, children }: { title: string; children: ReactN
       suppressHydrationWarning
     >
       <KeptModeScript />
-      <PortalFlight />
+      <PortalFilm />
       <main className={frame.main}>
         <section className={`${glass} ${frame.pane}`} aria-labelledby="join-title">
           <h1 id="join-title">{title}</h1>

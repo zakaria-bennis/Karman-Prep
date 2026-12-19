@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
-// A quiz's world rests while a question is read and answered (engine `restAfter`, PortalFlight's
-// QUIZ_REST_MS): it holds its last frame that long after the page last scrolled, and taps and typing do
+// A quiz's world rests while a question is read and answered (engine `restAfter`): it holds its last frame that long after the page last scrolled, and taps and typing do
 // not wake it. The page's own landscape keeps its minute after any touch.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { Flight } from "@/lib/flight/engine";
