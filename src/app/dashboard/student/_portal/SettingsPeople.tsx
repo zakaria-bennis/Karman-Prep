@@ -3,7 +3,7 @@
 // Settings, Parent, tutor and class: the parents who can see the student's progress (each can be
 // disconnected), invite a parent (a fresh link, sent from the student's own
 // email, and the code a parent can type in the parent portal instead), where the student stands with a tutor's group (join with a code, leave, or read that the
-// tutor removed them), and a school class code. /join, /join/[code] and /join/class send a student
+// tutor removed them), a school class code, and an access code the founder gave a tester. /join, /join/[code] and /join/class send a student
 // here with the code filled in (?code= for a tutor, ?class= for a class). The design page shows
 // stand-ins.
 import { useRouter, useSearchParams } from "next/navigation";
@@ -23,6 +23,7 @@ import {
 } from "@/lib/portal/settings-actions";
 import type { StudentClaim } from "@/lib/parent/invites";
 import { redeemMessage } from "@/lib/portal/settings-rules";
+import { actionRedeemAccessCode } from "@/lib/portal/access-code-actions";
 import { planHasParentPortal } from "@/lib/parent/plan-rule";
 import type { Plan } from "./plans";
 import { usePortalData } from "./portalData";
@@ -246,12 +247,15 @@ function CodeBox({
   max,
   busy,
   onJoin,
+  go = "Join",
 }: {
   label: string;
   start: string;
   max: number;
   busy: boolean;
   onJoin: (code: string) => void;
+  /** The button's word; "Join" for a tutor's group or a class. */
+  go?: string;
 }) {
   const [code, setCode] = useState(start);
   return (
@@ -274,7 +278,7 @@ function CodeBox({
         />
       </label>
       <button type="submit" className={kit.go} disabled={busy || !code.trim()}>
-        {busy ? "Checking" : "Join"}
+        {busy ? "Checking" : go}
       </button>
     </form>
   );
@@ -429,6 +433,29 @@ function SchoolClass({ state, onChange }: { state: PeopleState | null; onChange:
   );
 }
 
+/** A code the founder gave a tester: it turns a plan on for free (access-code-actions.ts). */
+function AccessCode({ onChange }: { onChange: () => void }) {
+  const real = usePortalData() !== null;
+  const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState<Said>(null);
+  const use = async (code: string) => {
+    setSaid(null);
+    if (!real) return setSaid({ tone: "done", text: "Your Pro plan is on." });
+    setBusy(true);
+    const r = await actionRedeemAccessCode({ code }).catch(() => null);
+    setBusy(false);
+    if (!r) return setSaid({ tone: "problem", text: AGAIN });
+    setSaid({ tone: r.ok ? "done" : "problem", text: r.text });
+    if (r.ok) onChange();
+  };
+  return (
+    <Group title="Access code">
+      <CodeBox label="Code" start="" max={64} busy={busy} onJoin={use} go="Use code" />
+      {said && <Say tone={said.tone}>{said.text}</Say>}
+    </Group>
+  );
+}
+
 export function People({ plan }: { plan?: Plan }) {
   const data = usePortalData();
   const real = data !== null;
@@ -468,6 +495,7 @@ export function People({ plan }: { plan?: Plan }) {
           <SchoolClass state={state} onChange={changed} />
         </>
       )}
+      <AccessCode onChange={changed} />
     </>
   );
 }
