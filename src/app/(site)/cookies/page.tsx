@@ -1,6 +1,7 @@
 // The Cookie Policy (founder, 8 November): what karmanprep.com keeps in a visitor's browser, in the
 // short plain style of the first-pass draft (.impeccable/mocks/fresh/morning/cookies.html), written to
-// match what the site really stores. Update it whenever a cookie or storage key is added.
+// match what the site really stores. Update it whenever a cookie or storage key is added; every cookie
+// the code sets was listed against src/ on 2026-12-10 (cookies-page.test.ts keeps the list honest).
 import SitePage from "@/components/site/SitePage";
 import LegalFrame, { type LegalPart } from "@/components/site/company/LegalFrame";
 import { litFonts } from "@/components/site/home/fonts";
@@ -25,6 +26,22 @@ const COOKIES: [string, string][] = [
     CONSENT_COOKIE,
     "Remembers your choice in the cookie note: Allow all (we count visits and may replay a session to fix bugs) or Essentials only. Kept so we don't ask again.",
   ],
+  [
+    "kp-student-invite",
+    "Set when you open an invite link from a parent or a school, so the invite is still waiting after you create your account. Lasts one day.",
+  ],
+  [
+    "cal_oauth_state and kp-link-state",
+    "Tutors only: a one-time check while a tutor connects a calendar or another account, so the connection cannot be forged. Lasts ten minutes.",
+  ],
+  [
+    "karman_impersonate_role, karman_impersonate_user_id and kp-exam-test",
+    "Karman staff only: let an admin see the portal as a given account, to help with support (two hours), or open practice exams on any day to test them (a week).",
+  ],
+  [
+    "kp_site_lock",
+    "Only while karmanprep.com asks for a password before launch: remembers that you typed it, for 30 days. It holds a check value, never the password.",
+  ],
 ];
 
 const STORAGE: [string, string][] = [
@@ -37,8 +54,16 @@ const STORAGE: [string, string][] = [
   ["karman-portal-mode", "Your light or dark choice in the portal, copied from your account."],
   ["karman-motion", "Whether you paused the film on the home page."],
   [
+    "karman:known",
+    "Your answers to the sign-up questions (who it is for, your SAT date, your score and goal), so a later form does not ask them again.",
+  ],
+  [
     "karman-theme and the calculator and quiz settings",
     "Your display and calculator settings inside your account.",
+  ],
+  [
+    "karman:claim-seen, karman:pv-sunrise and karman-signin-bounces",
+    "Kept only until you close the tab: whether the home page's opening has played, and a guard that stops sign-in from bouncing back and forth.",
   ],
 ];
 
