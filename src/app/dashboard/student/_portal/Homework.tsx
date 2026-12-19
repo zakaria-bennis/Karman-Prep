@@ -269,9 +269,11 @@ export default function Homework({
     if (from.current !== 0) arrive(body.current, from.current);
   }, [at, whole]);
   // the words under the character: what is left, about how long it will take, and the class
+  // (a piece that does not say how many questions it has, like a cohort post, adds no time; with no
+  // piece that says, the line is left out: it once read "About NaN minutes")
   const minutes = day.work
     .filter((w) => w.state !== "done")
-    .reduce((n, w) => n + (w.sort === "cards" ? 4 : parseInt(w.much, 10) * 1.3), 0);
+    .reduce((n, w) => n + (w.sort === "cards" ? 4 : (parseInt(w.much, 10) || 0) * 1.3), 0);
   const lines =
     all === 0
       ? // nothing was ever set for this day: say so, without praise for work that never existed
@@ -284,7 +286,7 @@ export default function Homework({
         ? [day.from < 0 ? "Nothing missed" : "All done", "Nice work"]
         : [
             `${left} ${day.from < 0 ? "missed" : day.from === 0 ? "left today" : "to do"}`,
-            `About ${Math.max(5, Math.round(minutes / 5) * 5)} minutes`,
+            ...(minutes > 0 ? [`About ${Math.max(5, Math.round(minutes / 5) * 5)} minutes`] : []),
             ...(day.class ? [`Class at ${day.class}`] : []),
           ];
   const R = 74;

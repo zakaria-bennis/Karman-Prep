@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { EngineItem } from "@/lib/sat-engine/params";
+import { mle } from "@/lib/sat-engine/irt";
+import { paramsOf, type EngineItem } from "@/lib/sat-engine/params";
+import { clampScale, rawScale } from "@/lib/sat-engine/scale";
 import { buildPacing, expectedSeconds, markOf, median } from "./pacing";
 import { missCosts, reinforceSkills, type ScoredAnswer } from "./reinforce";
 
@@ -42,25 +44,45 @@ describe("Reinforce", () => {
   });
 });
 
-describe("Reinforce at the bottom of the scale", () => {
-  it("never says the misses cost more points than the section has left", () => {
-    // 22 answers, nearly all wrong: a 200 on the section, so at most 600 points were there to lose
-    const list = answers("0000100000000001000000", [
-      "m-circles",
-      "m-percentages",
-      "m-linear-functions",
-    ]);
-    const total = missCosts(list).reduce((sum, cost) => sum + cost, 0);
-    expect(total).toBeGreaterThan(0);
-    expect(total).toBeLessThanOrEqual(600 + 1e-6);
-    const shown = reinforceSkills(list).reduce((sum, skill) => sum + skill.points, 0);
-    expect(shown).toBeLessThanOrEqual(602); // three skills, each rounded
+describe("Reinforce points add up", () => {
+  const sum = (xs: number[]) => xs.reduce((n, x) => n + x, 0);
+  const score = (list: ScoredAnswer[]) =>
+    clampScale(
+      rawScale("math", mle(list.map((a) => ({ item: paramsOf(a.item), correct: a.correct }))).theta)
+    );
+
+  it("charges a section's misses exactly its gap to 800, at any score", () => {
+    for (const pattern of [
+      "0000000000000000000000", // a blank section
+      "0000100000000001000000",
+      "1101101110011101101101",
+      "1111111111111111111101",
+    ]) {
+      const list = answers(pattern, ["m-circles", "m-percentages", "m-linear-functions"]);
+      expect(Math.abs(sum(missCosts(list)) - (800 - score(list)))).toBeLessThan(3);
+    }
   });
 
-  it("leaves a middling student's costs as they were", () => {
-    const list = answers("1101101110011101101101", ["m-linear-functions"]);
-    const total = missCosts(list).reduce((sum, cost) => sum + cost, 0);
-    expect(total).toBeLessThan(600);
+  it("on a blank section, charges a skill with more misses more", () => {
+    // every answer wrong: m-circles has 12 of the 24 misses, the other three skills 4 each
+    const list = answers("000000000000000000000000", [
+      "m-circles",
+      "m-percentages",
+      "m-circles",
+      "m-linear-functions",
+      "m-circles",
+      "m-triangles",
+    ]);
+    const skills = reinforceSkills(list);
+    expect(skills[0].skillId).toBe("m-circles");
+    expect(skills[0].points).toBeGreaterThan(skills[1].points * 2);
+    expect(sum(skills.map((s) => s.points))).toBeGreaterThan(590);
+    expect(sum(skills.map((s) => s.points))).toBeLessThan(610);
+  });
+
+  it("gives the same numbers every time", () => {
+    const list = answers("0000100000000001000000", ["m-circles", "m-percentages"]);
+    expect(missCosts(list)).toEqual(missCosts(list));
   });
 });
 
