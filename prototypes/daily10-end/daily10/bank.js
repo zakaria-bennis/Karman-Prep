@@ -1,18 +1,19 @@
-// Ten questions exported read-only from the Karman question bank (quiz_questions + answer_choices) for this local prototype.
+// Ten invented SAT-style questions in the Karman question-bank shape (quiz_questions + answer_choices) for this local prototype.
+// None of them is a real bank question: the repository is public, so real questions never go here.
 window.BANK = [
  {
-  "id": "528e4c13-2c98-4429-8f00-412236b4d7fe",
+  "id": "00000000-0000-4000-8000-000000000001",
   "subject": "reading",
   "topic_cluster": "Craft & Structure",
   "question_type": "evidence_based",
   "answer_format": "multiple_choice",
   "difficulty_level": 2,
-  "question_text": "Which choice completes the text with the most logical and precise word or phrase?\n\nPortoviejo, Ecuador, was named a City of Gastronomy by UNESCO in 2019, a title that ______ that Portoviejo has a unique and vibrant food culture worthy of celebration.",
+  "question_text": "Which choice completes the text with the most logical and precise word or phrase?\n\nThe orchard town of Fernhollow held its first cider festival in 2015, an event that ______ how proud the town is of its apple growers and their long harvest season.",
   "passage": null,
   "passage_intro": null,
   "correct_answer": "D",
   "verified_answer": "D",
-  "explanation_text": "The title indicates or denotes that Portoviejo has a distinctive food culture worthy of celebration; the other verbs do not express that relationship.",
+  "explanation_text": "The festival shows, or reflects, the town's pride in its growers; the other verbs do not express that relationship.",
   "explanation_v2": null,
   "figure_kind": null,
   "figure_table_data": null,
@@ -28,39 +29,39 @@ window.BANK = [
   "choices": [
    {
     "letter": "A",
-    "text": "discovers",
+    "text": "conceals",
     "table": null
    },
    {
     "letter": "B",
-    "text": "renounces",
+    "text": "postpones",
     "table": null
    },
    {
     "letter": "C",
-    "text": "complains",
+    "text": "questions",
     "table": null
    },
    {
     "letter": "D",
-    "text": "denotes",
+    "text": "reflects",
     "table": null
    }
   ]
  },
  {
-  "id": "d44db33a-94d1-4387-ae09-ff87940ab649",
+  "id": "00000000-0000-4000-8000-000000000002",
   "subject": "math",
   "topic_cluster": "Advanced Math",
   "question_type": "math_computation",
   "answer_format": "multiple_choice",
   "difficulty_level": 2,
-  "question_text": "The graph gives the estimated population y, in thousands, of a town x years since 2001, where 0 ≤ x ≤ 5. Which of the following best describes the increase in the estimated population from x = 0 to x = 1?",
+  "question_text": "The graph gives the estimated number of birds y, in hundreds, at a lake x years since 2010, where 0 ≤ x ≤ 5. Which of the following best describes the increase in the estimated number of birds from x = 0 to x = 1?",
   "passage": null,
   "passage_intro": null,
-  "correct_answer": "B",
-  "verified_answer": "B",
-  "explanation_text": "The correct answer is B. Solved independently from the approved figure; matches the printed key.",
+  "correct_answer": "C",
+  "verified_answer": "C",
+  "explanation_text": "The graph rises from 4 at x = 0 to 8 at x = 1, so the number at x = 1 is 2 times the number at x = 0, choice C.",
   "explanation_v2": null,
   "figure_kind": "chart",
   "figure_table_data": null,
@@ -75,27 +76,27 @@ window.BANK = [
      "points": [
       [
        0,
-       5
+       4
       ],
       [
        1,
-       7.5
+       8
       ],
       [
        2,
-       8.75
-      ],
-      [
-       3,
        9.5
       ],
       [
+       3,
+       10.2
+      ],
+      [
        4,
-       9.95
+       10.6
       ],
       [
        5,
-       10.3
+       10.8
       ]
      ]
     }
@@ -116,10 +117,6 @@ window.BANK = [
     "label_step": 2
    },
    "show_grid": true,
-   "confidence": 1,
-   "extracted_at": "2026-10-21T00:00:00Z",
-   "extracted_by": "manual source-pixel reading (r2)",
-   "extractor_note": "Curve read from source pixels at x=0..5; y gridlines every 1, labelled every 2.",
    "hide_origin_label": false
   },
   "figure_geometry_data": null,
@@ -133,28 +130,28 @@ window.BANK = [
   "choices": [
    {
     "letter": "A",
-    "text": "The estimated population at x = 1 is 0.5 times the estimated population at x = 0.",
+    "text": "The estimated number at x = 1 is 0.5 times the estimated number at x = 0.",
     "table": null
    },
    {
     "letter": "B",
-    "text": "The estimated population at x = 1 is 1.5 times the estimated population at x = 0.",
+    "text": "The estimated number at x = 1 is 1.5 times the estimated number at x = 0.",
     "table": null
    },
    {
     "letter": "C",
-    "text": "The estimated population at x = 1 is 2.5 times the estimated population at x = 0.",
+    "text": "The estimated number at x = 1 is 2 times the estimated number at x = 0.",
     "table": null
    },
    {
     "letter": "D",
-    "text": "The estimated population at x = 1 is 3.5 times the estimated population at x = 0.",
+    "text": "The estimated number at x = 1 is 4 times the estimated number at x = 0.",
     "table": null
    }
   ]
  },
  {
-  "id": "2358dfbe-8d23-4aa9-b2cc-107708d0f06b",
+  "id": "00000000-0000-4000-8000-000000000003",
   "subject": "math",
   "topic_cluster": "Algebra",
   "question_type": "math_computation",
@@ -163,24 +160,24 @@ window.BANK = [
   "question_text": "The table shows three values of x and their corresponding values of y. There is a linear relationship between x and y. Which of the following equations represents this relationship?",
   "passage": null,
   "passage_intro": null,
-  "correct_answer": "D",
-  "verified_answer": "D",
-  "explanation_text": "The table increases y by 1 for each increase of 1 in x and gives y = 8 when x = 0. Therefore y = x + 8, corresponding to D.",
+  "correct_answer": "A",
+  "verified_answer": "A",
+  "explanation_text": "y rises by 3 for each increase of 1 in x and is 5 when x = 0, so y = 3x + 5, choice A.",
   "explanation_v2": null,
   "figure_kind": "table",
   "figure_table_data": {
    "rows": [
     [
      "0",
-     "8"
+     "5"
     ],
     [
      "1",
-     "9"
+     "8"
     ],
     [
      "2",
-     "10"
+     "11"
     ]
    ],
    "caption": null,
@@ -202,39 +199,39 @@ window.BANK = [
   "choices": [
    {
     "letter": "A",
-    "text": "y = 8x",
+    "text": "y = 3x + 5",
     "table": null
    },
    {
     "letter": "B",
-    "text": "y = 10x + 2",
+    "text": "y = 5x + 3",
     "table": null
    },
    {
     "letter": "C",
-    "text": "y = 10x",
+    "text": "y = 3x",
     "table": null
    },
    {
     "letter": "D",
-    "text": "y = x + 8",
+    "text": "y = x + 5",
     "table": null
    }
   ]
  },
  {
-  "id": "516d88e0-8b1f-4810-bdd1-fb7e87a6e7fc",
+  "id": "00000000-0000-4000-8000-000000000004",
   "subject": "reading",
   "topic_cluster": "Standard English Conventions",
   "question_type": "evidence_based",
   "answer_format": "multiple_choice",
   "difficulty_level": 2,
-  "question_text": "Which choice completes the text so that it conforms to the conventions of Standard English?\n\nThe film Une Fille Étrange was directed by the Seneca filmmaker ZsaZsa K. This short drama was praised by critics when it ______ back in 2022.",
+  "question_text": "Which choice completes the text so that it conforms to the conventions of Standard English?\n\nThe documentary Salt and Silver was filmed by the photographer Ines Varga over two winters. The film was shown to a full theater when it ______ at a small coastal festival in 2021.",
   "passage": null,
   "passage_intro": null,
   "correct_answer": "B",
   "verified_answer": "B",
-  "explanation_text": "The premiere was in 2022, so \"premiered\", choice B.",
+  "explanation_text": "The showing happened in 2021, so the past tense \"debuted\", choice B.",
   "explanation_v2": null,
   "figure_kind": null,
   "figure_table_data": null,
@@ -250,28 +247,28 @@ window.BANK = [
   "choices": [
    {
     "letter": "A",
-    "text": "will premiere",
+    "text": "will debut",
     "table": null
    },
    {
     "letter": "B",
-    "text": "premiered",
+    "text": "debuted",
     "table": null
    },
    {
     "letter": "C",
-    "text": "will be premiering",
+    "text": "will be debuting",
     "table": null
    },
    {
     "letter": "D",
-    "text": "premieres",
+    "text": "debuts",
     "table": null
    }
   ]
  },
  {
-  "id": "0d7f87bc-6f63-4060-ab6c-b3447b9f5af1",
+  "id": "00000000-0000-4000-8000-000000000005",
   "subject": "math",
   "topic_cluster": "Problem-Solving & Data Analysis",
   "question_type": "math_computation",
@@ -282,7 +279,7 @@ window.BANK = [
   "passage_intro": null,
   "correct_answer": "C",
   "verified_answer": "C",
-  "explanation_text": "The correct answer is C. Solved independently from the approved figure; matches the printed key.",
+  "explanation_text": "The line runs from (0, 1.5) to (10, 6.5), a rise of 5 over 10, so the slope is about 0.5, choice C.",
   "explanation_v2": null,
   "figure_kind": "chart",
   "figure_table_data": null,
@@ -297,31 +294,31 @@ window.BANK = [
      "points": [
       [
        1,
-       3.05
-      ],
-      [
-       2.5,
        2.4
       ],
       [
-       4,
-       3.5
+       2,
+       1.9
+      ],
+      [
+       3.5,
+       3.6
       ],
       [
        5,
-       3.65
+       3.8
       ],
       [
-       6.45,
-       3.2
+       6,
+       4.9
       ],
       [
-       7,
-       4.35
+       7.5,
+       5.1
       ],
       [
-       8.9,
-       4.5
+       9,
+       6.2
       ]
      ]
     },
@@ -333,8 +330,8 @@ window.BANK = [
       10
      ],
      "expression": {
-      "b": 2.42,
-      "m": 0.22,
+      "b": 1.5,
+      "m": 0.5,
       "kind": "linear"
      }
     }
@@ -356,10 +353,6 @@ window.BANK = [
     "label_step": 2
    },
    "show_grid": true,
-   "confidence": 1,
-   "extracted_at": "2026-10-21T00:00:00Z",
-   "extracted_by": "manual source-pixel reading (r2)",
-   "extractor_note": "Seven points read from source pixels; line from (0, 2.4) to (10, 4.6).",
    "hide_origin_label": false
   },
   "figure_geometry_data": null,
@@ -373,63 +366,63 @@ window.BANK = [
   "choices": [
    {
     "letter": "A",
-    "text": "−2.42",
+    "text": "−1.5",
     "table": null
    },
    {
     "letter": "B",
-    "text": "−0.22",
+    "text": "−0.5",
     "table": null
    },
    {
     "letter": "C",
-    "text": "0.22",
+    "text": "0.5",
     "table": null
    },
    {
     "letter": "D",
-    "text": "2.42",
+    "text": "1.5",
     "table": null
    }
   ]
  },
  {
-  "id": "f5088496-7aa3-4480-938d-3472711f95c8",
+  "id": "00000000-0000-4000-8000-000000000006",
   "subject": "reading",
   "topic_cluster": "Information & Ideas",
   "question_type": "evidence_based",
   "answer_format": "multiple_choice",
   "difficulty_level": 1,
-  "question_text": "In the table, the city with the lowest number of residents who often biked to work in 2016 is ______\n\nWhich choice most effectively uses data from the table to complete the statement?",
+  "question_text": "In the table, the town with the lowest number of residents who often walked to work in 2019 is ______\n\nWhich choice most effectively uses data from the table to complete the statement?",
   "passage": null,
   "passage_intro": null,
-  "correct_answer": "C",
-  "verified_answer": "C",
-  "explanation_text": "Phoenix has the lowest number (4,709). The correct answer is C.",
+  "correct_answer": "B",
+  "verified_answer": "B",
+  "explanation_text": "Millbrook has the lowest number (1,215). The correct answer is B.",
   "explanation_v2": null,
   "figure_kind": "table",
   "figure_table_data": {
    "rows": [
     [
-     "Phoenix, Arizona",
-     "4,709"
+     "Ashford",
+     "3,402"
     ],
     [
-     "Seattle, Washington",
-     "14,801"
+     "Millbrook",
+     "1,215"
     ],
     [
-     "Madison, Wisconsin",
-     "7,186"
+     "Cedar Falls",
+     "2,078"
     ],
     [
-     "Boulder, Colorado",
-     "5,314"
+     "Lakeview",
+     "1,960"
     ]
    ],
-   "caption": "Number of City Residents Who Often Biked to Work in 2016",
+   "caption": "Number of Town Residents Who Often Walked to Work in 2019",
    "header_row": [
-    "City",
+    "Town",
     "Number of residents"
    ],
    "footer_note": null
@@ -446,28 +439,28 @@ window.BANK = [
   "choices": [
    {
     "letter": "A",
-    "text": "Madison, Wisconsin.",
+    "text": "Lakeview.",
     "table": null
    },
    {
     "letter": "B",
-    "text": "Seattle, Washington",
+    "text": "Millbrook.",
     "table": null
    },
    {
     "letter": "C",
-    "text": "Phoenix, Arizona.",
+    "text": "Ashford.",
     "table": null
    },
    {
     "letter": "D",
-    "text": "Boulder, Colorado.",
+    "text": "Cedar Falls.",
     "table": null
    }
   ]
  },
  {
-  "id": "4ed70c18-b25c-41c7-a706-4d00d4419cab",
+  "id": "00000000-0000-4000-8000-000000000007",
   "subject": "math",
   "topic_cluster": "Geometry & Trigonometry",
   "question_type": "math_computation",
@@ -478,7 +471,7 @@ window.BANK = [
   "passage_intro": null,
   "correct_answer": "B",
   "verified_answer": "B",
-  "explanation_text": "In the right triangle the hypotenuse AB is 43 and the side AC adjacent to A is 42, so cos A = 42/43.",
+  "explanation_text": "In the right triangle the hypotenuse AB is 25 and the side AC adjacent to A is 24, so cos A = 24/25.",
   "explanation_v2": null,
   "figure_kind": "geometric",
   "figure_table_data": null,
@@ -523,14 +516,14 @@ window.BANK = [
    "layout_version": "balanced-v1",
    "length_markings": [
     {
-     "value": "43",
+     "value": "25",
      "on_segment": [
       "A",
       "B"
      ]
     },
     {
-     "value": "42",
+     "value": "24",
      "on_segment": [
       "A",
       "C"
@@ -548,39 +541,39 @@ window.BANK = [
   "choices": [
    {
     "letter": "A",
-    "text": "\\(\\frac{43}{42}\\)",
+    "text": "\\(\\frac{25}{24}\\)",
     "table": null
    },
    {
     "letter": "B",
-    "text": "\\(\\frac{42}{43}\\)",
+    "text": "\\(\\frac{24}{25}\\)",
     "table": null
    },
    {
     "letter": "C",
-    "text": "\\(\\frac{1}{43}\\)",
+    "text": "\\(\\frac{7}{25}\\)",
     "table": null
    },
    {
     "letter": "D",
-    "text": "\\(\\frac{1}{42}\\)",
+    "text": "\\(\\frac{7}{24}\\)",
     "table": null
    }
   ]
  },
  {
-  "id": "30ae7039-9b32-421f-9496-8ddb4363291f",
+  "id": "00000000-0000-4000-8000-000000000008",
   "subject": "reading",
   "topic_cluster": "Expression of Ideas",
   "question_type": "evidence_based",
   "answer_format": "multiple_choice",
   "difficulty_level": 2,
-  "question_text": "While researching a topic, a student has taken the following notes:\n• The Colorado River is the eighth longest river in North America.\n• It passes through the country of Mexico.\n• It passes through the country of the United States.\n• It ranks No. 46 among the longest rivers in the world.\n• It is 2,333 kilometers long.\n\nThe student wants to specify which countries the Colorado River passes through. Which choice most effectively uses relevant information from the notes to accomplish this goal?",
+  "question_text": "While researching a topic, a student has taken the following notes:\n• The Pellow River is the third longest river in the Marrow Valley.\n• It passes through the town of Dunmore.\n• It passes through the town of Westgate.\n• It ranks No. 12 among the longest rivers in the region.\n• It is 318 kilometers long.\n\nThe student wants to specify which towns the Pellow River passes through. Which choice most effectively uses relevant information from the notes to accomplish this goal?",
   "passage": null,
   "passage_intro": null,
   "correct_answer": "A",
   "verified_answer": "A",
-  "explanation_text": "A specifies both countries through which the Colorado River passes: Mexico and the United States. B and C discuss world length ranking, and D discusses length and North American ranking; none of those specifies the countries.",
+  "explanation_text": "A names both towns the river passes through, Dunmore and Westgate. B and C discuss its regional ranking, and D discusses its length; none of those names the towns.",
   "explanation_v2": null,
   "figure_kind": null,
   "figure_table_data": null,
@@ -596,39 +589,39 @@ window.BANK = [
   "choices": [
    {
     "letter": "A",
-    "text": "The eighth longest river in North America, the Colorado River passes through both Mexico and the United States.",
+    "text": "The third longest river in the Marrow Valley, the Pellow River passes through both Dunmore and Westgate.",
     "table": null
    },
    {
     "letter": "B",
-    "text": "The Colorado River is not the longest river in the world.",
+    "text": "The Pellow River is not the longest river in the region.",
     "table": null
    },
    {
     "letter": "C",
-    "text": "Among the longest rivers in the world, the Colorado River ranks No. 46.",
+    "text": "Among the longest rivers in the region, the Pellow River ranks No. 12.",
     "table": null
    },
    {
     "letter": "D",
-    "text": "At 2,333 kilometers long, the Colorado River is the eighth longest river in North America.",
+    "text": "At 318 kilometers long, the Pellow River is the third longest river in the Marrow Valley.",
     "table": null
    }
   ]
  },
  {
-  "id": "e887bf46-ca85-4075-bbd8-b6baa7a8e4f0",
+  "id": "00000000-0000-4000-8000-000000000009",
   "subject": "math",
   "topic_cluster": "Problem-Solving & Data Analysis",
   "question_type": "math_computation",
   "answer_format": "multiple_choice",
   "difficulty_level": 1,
-  "question_text": "The bar graph shows the distribution of the number of students in each of four sports programs at a high school. How many more students are in the hockey program than the volleyball program?",
+  "question_text": "The bar graph shows the number of students in each of four clubs at a high school. How many more students are in the robotics club than the chess club?",
   "passage": null,
   "passage_intro": null,
   "correct_answer": "A",
-  "verified_answer": null,
-  "explanation_text": "Step 1: Read the volleyball bar.\n$$\\text{volleyball}=30$$\nThe volleyball bar reaches 30 students.\n\nStep 2: Read the hockey bar.\n$$\\text{hockey}=40$$\nThe hockey bar reaches 40 students.\n\nStep 3: Find how many more hockey has.\n$$40-30=10$$\n\nCHECK: The difference between the two bar heights is one tick interval of 10 students.",
+  "verified_answer": "A",
+  "explanation_text": "Step 1: Read the chess bar.\n$$\\text{chess}=20$$\n\nStep 2: Read the robotics bar.\n$$\\text{robotics}=35$$\n\nStep 3: Find how many more robotics has.\n$$35-20=15$$",
   "explanation_v2": null,
   "figure_kind": "chart",
   "figure_table_data": null,
@@ -639,20 +632,20 @@ window.BANK = [
     {
      "bars": [
       {
-       "value": 30,
-       "category": "volleyball"
+       "value": 20,
+       "category": "chess"
       },
       {
-       "value": 40,
-       "category": "hockey"
+       "value": 35,
+       "category": "robotics"
       },
       {
-       "value": 57,
-       "category": "basketball"
+       "value": 50,
+       "category": "drama"
       },
       {
-       "value": 43,
-       "category": "soccer"
+       "value": 25,
+       "category": "debate"
       }
      ],
      "kind": "bar",
@@ -662,13 +655,13 @@ window.BANK = [
    "x_axis": {
     "max": null,
     "min": null,
-    "label": "Program",
+    "label": "Club",
     "tick_step": null,
     "categories": [
-     "volleyball",
-     "hockey",
-     "basketball",
-     "soccer"
+     "chess",
+     "robotics",
+     "drama",
+     "debate"
     ]
    },
    "y_axis": {
@@ -678,16 +671,12 @@ window.BANK = [
     "tick_step": 10,
     "categories": null
    },
-   "show_grid": true,
-   "confidence": 0.9,
-   "extracted_at": "2026-06-01T23:35:54.906Z",
-   "extracted_by": "gemini-2.5-pro@2026-05-31",
-   "extractor_note": "The values for volleyball and hockey align perfectly with the grid lines. The values for basketball and soccer are estimated based on their position between the grid lines."
+   "show_grid": true
   },
   "figure_geometry_data": null,
   "figure_svg": null,
-  "image_url": "https://pub-53937525e14a4862b821ca2035ea1bd1.r2.dev/question-images/bulk/202603usv1/93a452d58790368e-6913f6ab1241.png",
-  "image_alt": "Bar graph of four sports programs: volleyball has 30 students, hockey has 40, basketball is just under 60, and soccer is a little over 40.",
+  "image_url": null,
+  "image_alt": null,
   "publish_status": "draft",
   "is_live": false,
   "concept_slug": "interpreting-complex-data",
@@ -695,39 +684,39 @@ window.BANK = [
   "choices": [
    {
     "letter": "A",
-    "text": "$10$",
+    "text": "$15$",
     "table": null
    },
    {
     "letter": "B",
-    "text": "$30$",
+    "text": "$20$",
     "table": null
    },
    {
     "letter": "C",
-    "text": "$40$",
+    "text": "$35$",
     "table": null
    },
    {
     "letter": "D",
-    "text": "$70$",
+    "text": "$55$",
     "table": null
    }
   ]
  },
  {
-  "id": "bb953e26-602e-458d-9b0c-8ce8e169b5f3",
+  "id": "00000000-0000-4000-8000-000000000010",
   "subject": "math",
   "topic_cluster": "Advanced Math",
   "question_type": "math_computation",
   "answer_format": "multiple_choice",
   "difficulty_level": 4,
-  "question_text": "The function h is defined by h(x) = aˣ + b, where a and b are positive constants. The graph of y = h(x) in the xy-plane passes through the points (0, 10) and (2, 13). What is the value of ab?",
+  "question_text": "The function g is defined by g(x) = aˣ + b, where a and b are positive constants. The graph of y = g(x) in the xy-plane passes through the points (0, 6) and (2, 14). What is the value of ab?",
   "passage": null,
   "passage_intro": null,
-  "correct_answer": "B",
-  "verified_answer": "B",
-  "explanation_text": "h(0) = 1 + b = 10 gives b = 9, and h(2) = a² + 9 = 13 gives a = 2, so ab = 18, choice B.",
+  "correct_answer": "C",
+  "verified_answer": "C",
+  "explanation_text": "g(0) = 1 + b = 6 gives b = 5, and g(2) = a² + 5 = 14 gives a = 3, so ab = 15, choice C.",
   "explanation_v2": null,
   "figure_kind": null,
   "figure_table_data": null,
@@ -743,22 +732,22 @@ window.BANK = [
   "choices": [
    {
     "letter": "A",
-    "text": "13",
+    "text": "8",
     "table": null
    },
    {
     "letter": "B",
-    "text": "18",
+    "text": "14",
     "table": null
    },
    {
     "letter": "C",
-    "text": "20",
+    "text": "15",
     "table": null
    },
    {
     "letter": "D",
-    "text": "26",
+    "text": "20",
     "table": null
    }
   ]
