@@ -83,7 +83,8 @@ function Key({ skills, onLevel }: { skills: Skill[]; onLevel?: (level: number) =
       {[3, 2, 1, 0].map((level) => {
         const inner = (
           <>
-            <i data-level={level} />
+            {/* the level's own gem, as drawn everywhere else (founder, 2026-12-20) */}
+            <LevelGem level={level} size={22} />
             {LEVELS[level]}
             <b>{counts[level]}</b>
           </>
