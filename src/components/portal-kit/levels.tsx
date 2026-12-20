@@ -1,5 +1,5 @@
 // The level marks every portal shares: the student Library's own band, ring and key, with its
-// four names and three greens. The classes are the Library's (library.module.css), so there is one
+// four names and the gem's three colours. The classes are the Library's (library.module.css), so there is one
 // definition of each mark. They need the Library's `library` class on an ancestor (kitRoot in kit.tsx).
 import type { ReactNode } from "react";
 import lib from "@/app/dashboard/student/_portal/library.module.css";
@@ -22,7 +22,7 @@ export function ringOf(counts: number[]): string {
     const end = at + (counts[level] / total) * 360;
     stops.push(
       `var(--sq-edge) ${at}deg ${at + line}deg`,
-      `var(--p${level}) ${at + line}deg ${end}deg`
+      `var(${level ? `--lv${level}` : "--p0"}) ${at + line}deg ${end}deg`
     );
     at = end;
   });

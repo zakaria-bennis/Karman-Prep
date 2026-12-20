@@ -7,7 +7,7 @@
 //   DomainPage   one domain: a filter, then its skills. Choosing a skill opens the skill's page.
 // On a phone the first page is itself split into three, with buttons to move between them, so nobody
 // scrolls a long way: Skills, Today, Practice.
-// Progress is one green, dark for Proficient and light for Learning in both modes, and every mark has a
+// A level takes its gem's colour (blue, green, gold) in both modes, and every mark has a
 // thin edge so it stands clear of the glass. Bands are cut clean where two levels meet: no blending.
 // The levels and question counts are the student's own (useSkills); signed out, the stand-ins.
 import { motion } from "framer-motion";
