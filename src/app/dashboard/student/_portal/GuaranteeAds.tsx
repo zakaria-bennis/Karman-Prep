@@ -70,7 +70,7 @@ export function sectionGains(points: number, roll: () => number = Math.random) {
   return roll() < 0.5 ? { rw: big, math: points - big } : { rw: points - big, math: big };
 }
 
-/** The gains shown right now: nothing at first, then counted up in tens to the guaranteed gain,
+/** The gains shown right now: nothing at first, then counted up point by point to the guaranteed gain,
  *  `wait` ms after `key` changes. With reduced motion they are simply there. */
 function useTicking(key: string, points: number, wait: number) {
   const [gain, setGain] = useState({ rw: 0, math: 0 });
@@ -85,10 +85,10 @@ function useTicking(key: string, points: number, wait: number) {
     const timer = window.setTimeout(() => {
       const from = performance.now();
       const step = (now: number) => {
-        const t = Math.min(1, (now - from) / 1500);
+        const t = Math.min(1, (now - from) / 1800);
+        // point by point, so the count is smooth; slower at the end, landing on the exact gain
         const eased = 1 - (1 - t) ** 3;
-        const ten = (n: number) => Math.round((n * eased) / 10) * 10;
-        setGain({ rw: ten(goal.rw), math: ten(goal.math) });
+        setGain({ rw: Math.round(goal.rw * eased), math: Math.round(goal.math * eased) });
         if (t < 1) frame = requestAnimationFrame(step);
       };
       frame = requestAnimationFrame(step);
@@ -143,7 +143,7 @@ export function GuaranteeAd({ score }: { score: number }) {
   const gain = useTicking(
     program.key,
     Math.min(program.points, 1600 - score),
-    swapped ? 350 : 2100
+    swapped ? 350 : 2700
   );
   const gained = gain.rw + gain.math;
   const first = (s.name || "there").split(" ")[0];
