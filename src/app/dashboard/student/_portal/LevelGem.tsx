@@ -54,6 +54,7 @@ export function LevelGem({
       style={{ width: size, height: size }}
       role={label ? "img" : undefined}
       aria-label={label ? LEVELS[at] : undefined}
+      title={label ? LEVELS[at] : undefined}
       aria-hidden={label ? undefined : true}
     >
       <i className={g.aura} />

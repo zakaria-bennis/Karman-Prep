@@ -12,7 +12,7 @@
 //                      layout and means to build the quiz engine on it (2026-11-16).
 // The words are "correct" and "missed", never "incorrect" (founder, 2026-11-15).
 import { motion } from "framer-motion";
-import { Pips } from "./Library";
+import { LevelGem } from "./LevelGem";
 import lib from "./library.module.css";
 import type { Found } from "./progressBreakdowns";
 import { dateOf, type Student } from "./progressData";
@@ -286,7 +286,7 @@ export function SessionOverview({
           <h3>Skill</h3>
           <button type="button" className={styles.link} onClick={() => onSkill(one)}>
             <span>{one.skill.name}</span>
-            <Pips level={one.skill.level} />
+            <LevelGem level={one.skill.level} size={26} label />
             <Chevron />
           </button>
         </div>
@@ -299,7 +299,7 @@ export function SessionOverview({
                 <li key={found.skill.name}>
                   <button type="button" className={styles.link} onClick={() => onSkill(found)}>
                     <span>{found.skill.name}</span>
-                    <Pips level={found.skill.level} />
+                    <LevelGem level={found.skill.level} size={26} label />
                     <Chevron />
                   </button>
                 </li>

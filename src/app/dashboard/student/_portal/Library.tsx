@@ -13,6 +13,7 @@
 import { motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { Empty } from "@/components/portal-kit/kit";
+import { LevelGem } from "./LevelGem";
 import styles from "./library.module.css";
 import { EndlessButton, Modes, Today, TrialButton } from "./practice";
 import { WorkshopBanner } from "./Workshops";
@@ -22,10 +23,10 @@ import { useOriginCount, useSkills } from "./portalData";
 import { buzz } from "./buzz";
 import { panel } from "./panels";
 import { useStill } from "@/lib/painting/useStill";
-import { Pips, ringOf } from "@/components/portal-kit/levels";
+import { ringOf } from "@/components/portal-kit/levels";
 
-// the pips and the ring are drawn in the portals' shared kit; the Library hands them on as before
-export { Pips, ringOf };
+// the ring is drawn in the portals' shared kit; the Library hands it on as before
+export { ringOf };
 
 export { SECTIONS, type Section };
 const TOP = LEVELS.length - 1;
@@ -360,7 +361,7 @@ export function DomainPage({
               >
                 <span className={styles.label}>{skill.name}</span>
                 <Qty name={skill.name} questions={skill.questions} />
-                <Pips level={skill.level} />
+                <LevelGem level={skill.level} size={26} label />
                 <svg
                   className={styles.go}
                   viewBox="0 0 24 24"
@@ -423,7 +424,7 @@ export function LevelPage({
                 >
                   <span className={styles.label}>{skill.name}</span>
                   <Qty name={skill.name} questions={skill.questions} />
-                  <Pips level={skill.level} />
+                  <LevelGem level={skill.level} size={26} label />
                   <svg
                     className={styles.go}
                     viewBox="0 0 24 24"
