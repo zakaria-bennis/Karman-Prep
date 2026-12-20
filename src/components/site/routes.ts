@@ -1,4 +1,4 @@
-// Every address the marketing pages link to. Sitemap, middleware and the floating theme toggle
+// Every address the marketing pages link to. Sitemap and middleware
 // read the public list below, so a new page is added in one place.
 
 export const ROUTES = {

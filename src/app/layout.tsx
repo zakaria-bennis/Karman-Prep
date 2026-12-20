@@ -9,7 +9,6 @@ import { ClerkProvider } from "@clerk/nextjs";
 import { karmanClerkAppearance } from "@/lib/clerkAppearance";
 import { KARMAN_AUTH_ROUTES } from "@/lib/auth/routes";
 import { ThemeProvider } from "@/components/shared/ThemeProvider";
-import { ThemeToggle } from "@/components/shared/ThemeToggle";
 import { themeBootstrapScript, themeStyleSheet } from "@/lib/themes/palettes";
 import { deviceThemeBootstrapScript } from "@/lib/themes/device-mode";
 import { portalModeBootScript } from "@/lib/themes/portal-mode";
@@ -212,7 +211,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             <ConfirmProvider>
               <ViewAsBannerLater />
               {children}
-              <ThemeToggle floating />
               <ConsentGate />
             </ConfirmProvider>
           </ThemeProvider>
