@@ -324,6 +324,13 @@
 :is(.ks, .kp-plans) .pz-card:has(.pz-term) .pz-head {
   margin-top: 54px;
 }
+/* a guarantee on a card with the pill sits under the pill, just above the plan's name */
+:is(.ks, .kp-plans) .pz-card:has(.pz-term) .pz-promise {
+  margin-top: 54px;
+}
+:is(.ks, .kp-plans) .pz-card:has(.pz-term) .pz-promise + .pz-head {
+  margin-top: 14px;
+}
 /* which SAT: one pill across the card, its highlight slides to the date picked (up to four) */
 :is(.ks, .kp-plans) .pz-dates {
   position: relative;
