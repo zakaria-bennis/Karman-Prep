@@ -13,7 +13,8 @@ import { actionSendProClaim } from "@/lib/pro-guarantee/actions";
 import type { Item, Remedy, Standing } from "@/lib/pro-guarantee/rules";
 import type { ProGuaranteeView } from "@/lib/pro-guarantee/store";
 import { PRO_WORDS as W, sayDay } from "@/lib/pro-guarantee/words";
-import { GuaranteeRings, GuaranteeSell, type Look } from "./GuaranteeLooks";
+import { GuaranteeAd, type AdLook } from "./GuaranteeAds";
+import { GuaranteeRings } from "./GuaranteeLooks";
 import { usePortalData } from "./portalData";
 import { Group, Pick, Row, Say } from "./settingsControls";
 import kit from "@/components/portal-kit/kit.module.css";
@@ -162,8 +163,8 @@ export function Guarantee() {
     : (STAND_INS[params.get("gstate") ?? "working"] ?? STAND_INS.working!);
   if (!view) return null;
   const s = view.standing;
-  const look = (params.get("g") ?? "a") as Look;
-  if (!real && params.get("gstate") === "sell") return <GuaranteeSell look={look} />;
+  if (!real && params.get("gstate") === "sell")
+    return <GuaranteeAd look={(params.get("g") ?? "a") as AdLook} />;
   if (s.phase === "no-start" || s.phase === "review")
     return (
       <Group title={W.title}>

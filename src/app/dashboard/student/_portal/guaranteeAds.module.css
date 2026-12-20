@@ -1,0 +1,286 @@
+/* MOCKUPS (GuaranteeAds.tsx): the advertisement a Free or Practice student sees under Settings,
+   Guarantee. Flat tinted glass on the Settings tokens (settings.module.css): no edges, no stripes. */
+.ads {
+  display: grid;
+  gap: 12px;
+  color: var(--ink);
+}
+
+.ads section {
+  border-radius: var(--r-piece);
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
+  box-shadow: var(--lift);
+}
+
+.ads h2 {
+  margin: 0;
+  font-size: clamp(28px, 6.4vw, 44px);
+  font-weight: 800;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+.kicker {
+  margin: 0;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.over {
+  margin: 0;
+  padding: 2px 4px 4px;
+  font-size: clamp(22px, 5vw, 30px);
+  font-weight: 800;
+  line-height: 1.15;
+  text-wrap: balance;
+  text-shadow: 0 1px 14px rgb(0 0 0 / 0.35);
+}
+
+.points {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  margin: 0;
+  line-height: 1;
+}
+
+.points small {
+  flex-basis: 100%;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.points b {
+  font-size: clamp(40px, 9vw, 56px);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.points span {
+  color: var(--soft);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.lines {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--soft);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.go {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.go button,
+.riseGo button {
+  min-height: 48px;
+  padding-inline: 24px;
+}
+
+.go small {
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.ads button.quiet {
+  border: 0;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--ink) 18%, transparent);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ---- A: the banner ---- */
+.hero {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 20px;
+  padding: clamp(20px, 4vw, 34px);
+  /* the brand color washed over the glass: a banner, not a settings pane */
+  background:
+    linear-gradient(120deg, color-mix(in srgb, var(--go) 34%, transparent), transparent 62%),
+    var(--glass) !important;
+}
+
+.hero > div:first-child {
+  display: grid;
+  gap: 16px;
+}
+
+.stamp {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  width: clamp(120px, 22vw, 190px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--go);
+  color: var(--on-go);
+  text-align: center;
+  transform: rotate(-8deg);
+}
+
+.stamp b {
+  font-size: clamp(34px, 7vw, 60px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.stamp span {
+  max-width: 9ch;
+  font-size: clamp(11px, 1.6vw, 14px);
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.small {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 20px;
+}
+
+/* ---- B: the posters ---- */
+.posters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.poster {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  gap: 14px;
+  padding: 20px;
+}
+
+.poster[data-lead] {
+  background: var(--go) !important;
+  color: var(--on-go);
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+.poster[data-lead] .kicker,
+.poster[data-lead] .lines,
+.poster[data-lead] .points span,
+.poster[data-lead] .go small {
+  color: color-mix(in srgb, var(--on-go) 82%, transparent);
+}
+
+.poster[data-lead] .quiet {
+  background: var(--on-go);
+  color: var(--go);
+}
+
+.poster .go {
+  display: grid;
+  justify-items: start;
+}
+
+/* ---- C: the steps ---- */
+.rise {
+  display: grid;
+  gap: 16px;
+  padding: clamp(20px, 4vw, 34px);
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 10px;
+}
+
+.step {
+  display: grid;
+  gap: 6px;
+}
+
+.step i {
+  display: block;
+  border-radius: 14px 14px 4px 4px;
+  background: var(--tray);
+}
+
+.step[data-lead] i {
+  background: var(--go);
+}
+
+.step > b {
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.step > small {
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.step .points b {
+  font-size: clamp(28px, 7.4vw, 46px);
+}
+
+.riseGo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.trio {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 720px) {
+  .pair,
+  .posters,
+  .trio {
+    grid-template-columns: 1fr;
+  }
+
+  .hero {
+    grid-template-columns: 1fr;
+  }
+
+  .stamp {
+    display: none;
+  }
+
+  .poster {
+    grid-template-rows: none;
+  }
+}

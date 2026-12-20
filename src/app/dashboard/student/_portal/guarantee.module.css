@@ -23,26 +23,6 @@
 }
 
 /* ---- the rings (GuaranteeLooks.tsx) ---- */
-.check {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.big {
-  margin: 0;
-  color: var(--ink);
-  font-size: clamp(26px, 5vw, 34px);
-  font-weight: 800;
-  line-height: 1.15;
-  text-wrap: balance;
-}
-
 .foot {
   margin: 0;
   padding: 12px 0 14px;
@@ -217,92 +197,4 @@
 .then output {
   color: var(--soft);
   font-variant-numeric: tabular-nums;
-}
-
-/* the invitation for a Free or Practice student */
-.sell {
-  display: grid;
-  gap: 14px;
-  padding: 18px 0 16px;
-}
-
-.tag {
-  margin: 0;
-  color: var(--soft);
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.sellNote {
-  margin: 0;
-  color: var(--soft);
-  font-size: 15px;
-  line-height: 1.45;
-}
-
-.sellList,
-.sellNums {
-  display: grid;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  color: var(--ink);
-}
-
-.sellList li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  font-weight: 600;
-}
-
-.sellList .check {
-  align-self: center;
-  color: #23a26d;
-}
-
-.sellNums {
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  text-align: center;
-}
-
-.sellNums li {
-  display: grid;
-  gap: 2px;
-  padding: 14px 6px;
-  border-radius: 16px;
-  background: var(--tray);
-}
-
-.sellNums b {
-  font-size: clamp(26px, 6vw, 36px);
-  font-weight: 800;
-  line-height: 1;
-}
-
-.sellNums span {
-  color: var(--soft);
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1.25;
-}
-
-.sellGo {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 14px;
-}
-
-.sellGo button {
-  min-height: 48px;
-  padding-inline: 28px;
-}
-
-.sellGo small {
-  color: var(--soft);
-  font-size: 14px;
-  font-weight: 600;
 }
