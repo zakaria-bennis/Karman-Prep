@@ -180,7 +180,7 @@ export function ExamList({
       {form !== null && (
         <section className={`${s.glass} ${s.hero}`} aria-label={examName(form)}>
           <div className={s.about}>
-            {tutored && <p className={s.chip}>Scheduled by your tutor</p>}
+            {data.picked && <p className={s.chip}>Scheduled by your tutor</p>}
             <h2 className={s.name}>
               {shortName(form)}
               {level && <span className={s.tag}>{LEVEL_NAME[level]}</span>}

@@ -11,7 +11,9 @@ import { isPlacement, shownNumber } from "./placement";
 
 /** The exams the plan opens, out of every exam that exists. `limit` null opens them all. */
 export function examsOnPlan(forms: readonly number[], limit: number | null): Set<number> {
-  const numbered = forms.filter((form) => !isPlacement(form)).sort((a, b) => shownNumber(a) - shownNumber(b));
+  const numbered = forms
+    .filter((form) => !isPlacement(form))
+    .sort((a, b) => shownNumber(a) - shownNumber(b));
   return new Set([
     ...forms.filter(isPlacement),
     ...(limit === null ? numbered : numbered.slice(0, Math.max(0, limit))),

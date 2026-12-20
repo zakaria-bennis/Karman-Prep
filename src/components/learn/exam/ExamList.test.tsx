@@ -43,6 +43,7 @@ function data(over: Partial<Data> & { done: number; limit: number }): Data {
   return {
     exams: exams(done, limit),
     next: formOfShown(done + 1),
+    picked: false,
     week: { limit: 3, used: 1, left: 2 },
     hold: null,
     zone: ZONE,
@@ -149,8 +150,12 @@ describe("the Exams page", () => {
     expect(screen.getByText("1 of 3")).toBeTruthy();
   });
 
-  it("tells a Cohort student their tutor schedules the exam", () => {
-    show(data({ done: 3, limit: 20, access: { testSwitch: false, planId: "cohort", limit: 20 } }));
+  it("says the tutor scheduled the exam only when the tutor chose it", () => {
+    const cohort = { testSwitch: false, planId: "cohort", limit: 20 } as const;
+    const plain = show(data({ done: 3, limit: 20, access: cohort }));
+    expect(screen.queryByText("Scheduled by your tutor")).toBeNull();
+    plain.unmount();
+    show(data({ done: 3, limit: 20, access: cohort, picked: true }));
     expect(screen.getByText("Scheduled by your tutor")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Start Exam 4" })).toBeTruthy();
     // Cohort has all twenty: no locked row

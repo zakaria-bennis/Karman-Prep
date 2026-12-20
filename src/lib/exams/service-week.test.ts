@@ -9,6 +9,8 @@ import type { SittingRecord } from "./store";
 const store = vi.hoisted(() => ({
   formNumbers: vi.fn(),
   sittingsOf: vi.fn(),
+  openPicks: vi.fn(),
+  completePicks: vi.fn(),
   studentFacts: vi.fn(),
   sessionStarts: vi.fn(),
   loadForm: vi.fn(),
@@ -76,6 +78,7 @@ const start = (form: number, access: Access, now = NOW) =>
 
 beforeEach(() => {
   vi.clearAllMocks();
+  store.openPicks.mockResolvedValue([]);
   store.formNumbers.mockResolvedValue(FORMS);
   store.sittingsOf.mockResolvedValue(taken());
   store.studentFacts.mockResolvedValue({

@@ -47,7 +47,11 @@ export function examOrder(forms: readonly number[]): number[] {
 }
 
 export type ExamLevel = "easy" | "medium" | "hard";
-export const LEVEL_NAME: Record<ExamLevel, string> = { easy: "Easy", medium: "Medium", hard: "Hard" };
+export const LEVEL_NAME: Record<ExamLevel, string> = {
+  easy: "Easy",
+  medium: "Medium",
+  hard: "Hard",
+};
 
 /** Easy, Medium or Hard, by the exam's place among the twenty (founder, 2026-12-19: the easier exams
  *  green, the harder red, and in between "the easiest of the hard exams and the hardest of the easy

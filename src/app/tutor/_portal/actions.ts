@@ -9,7 +9,20 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { skill72 } from "@/lib/skills/ids72";
 import { affiliateDeps } from "@/lib/tutor-affiliate/server";
 import { resolveAffiliateManagement } from "@/lib/tutor-affiliate/service";
-import { leadsClass, mayTeach, tutorCaller, type TutorCaller } from "@/lib/tutor-portal/access";
+import {
+  leadsClass,
+  mayTeach,
+  teachable,
+  tutorCaller,
+  type TutorCaller,
+} from "@/lib/tutor-portal/access";
+import { ASSIGN_MAX, assignPeople, loadAssignView } from "@/lib/tutor-portal/assign";
+import type { AssignView } from "@/lib/tutor-portal/assign-view";
+import { examName, examOrder, isPlacement } from "@/lib/exams/placement";
+import { examsOnPlan } from "@/lib/exams/plan-exams";
+import { formNumbers } from "@/lib/exams/store";
+import { cannotAssign } from "@/lib/exams/tutor-pick";
+import { getPlan, PLAN_ENTITLEMENTS } from "@/lib/plans";
 import { loadStudentView } from "@/lib/tutor-portal/student";
 import { loadClassView, type ClassView } from "@/lib/tutor-portal/class";
 import type { StudentView } from "@/lib/tutor-portal/types";
@@ -53,21 +66,110 @@ export async function actionClassView(input: { cohortId: string }): Promise<Done
   return view ? { ok: true, value: view } : { ok: false, error: "That class wasn't found." };
 }
 
-// ---------------------------------------------------------------------------------------------
-// Homework: one of the 72 skills, for one student
+/** The Assign screen: a class's students, or these students of the tutor's own. */
+export async function actionAssignView(
+  input: { cohortId: string } | { clerkIds: string[] }
+): Promise<Done<AssignView>> {
+  const parsed = z
+    .union([
+      z.object({ cohortId: uuid }),
+      z.object({ clerkIds: z.array(clerkIdSchema).min(1).max(ASSIGN_MAX) }),
+    ])
+    .safeParse(input);
+  if (!parsed.success) return { ok: false, error: "That page wasn't found." };
+  const caller = await tutorCaller();
+  if (!caller) return { ok: false, error: "Sign in as a tutor to do that." };
+  if ("cohortId" in parsed.data) {
+    if (!(await leadsClass(caller, parsed.data.cohortId)))
+      return { ok: false, error: "This class isn't one of yours." };
+    return {
+      ok: true,
+      value: await loadAssignView(await assignPeople({ cohortId: parsed.data.cohortId }), true),
+    };
+  }
+  const mine = await teachable(caller, parsed.data.clerkIds);
+  if (mine.length === 0) return { ok: false, error: NOT_YOURS };
+  return { ok: true, value: await loadAssignView(await assignPeople({ clerkIds: mine }), false) };
+}
 
-const assignSchema = z.object({
-  studentClerkId: clerkIdSchema,
-  skillIds: z.array(z.string().min(1).max(80)).min(1).max(3),
-  dueOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-});
+// ---------------------------------------------------------------------------------------------
+// Homework: skills from the 72, an exam, or both, for one student
+
+/** Up to three skills, an exam (its stored form), or both: at least one of them. */
+const workSchema = z
+  .object({
+    skillIds: z.array(z.string().min(1).max(80)).max(3),
+    examForm: z.number().int().min(1).max(98).optional(),
+    dueOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  })
+  .refine((w) => w.skillIds.length > 0 || w.examForm !== undefined);
+const assignSchema = workSchema.and(z.object({ studentClerkId: clerkIdSchema }));
+
+const NOTHING = "Pick a skill or an exam, and a due date.";
+
+/** The words for an exam a tutor cannot assign (src/lib/exams/tutor-pick.ts). */
+const examRefusal = (why: "missing" | "taken" | "plan", form: number, first: string) =>
+  why === "missing"
+    ? "That exam wasn't found."
+    : why === "taken"
+      ? `${first} has already taken ${examName(form, true)}.`
+      : `${first}'s plan doesn't include ${examName(form, true)}.`;
+
+/** One row of tutor_homework naming an exam. The student's earlier open choice is taken back first,
+ *  so a student has one chosen exam at a time. */
+async function setExam(students: readonly string[], form: number, by: string, dueOn: string) {
+  const now = new Date().toISOString();
+  const { error: cleared } = await db()
+    .from("tutor_homework")
+    .update({ status: "cancelled", cancelled_at: now, updated_at: now })
+    .in("student_user_id", [...students])
+    .eq("status", "assigned")
+    .not("exam_form", "is", null);
+  if (cleared) return false;
+  const { error } = await db()
+    .from("tutor_homework")
+    .insert(
+      students.map((student) => ({
+        student_user_id: student,
+        assigned_by_user_id: by,
+        kind: "full_length_test",
+        target_id: null,
+        exam_form: form,
+        title: examName(form),
+        note: null,
+        due_on: dueOn,
+        status: "assigned",
+      }))
+    );
+  return !error;
+}
+
+/** The exams that exist, in order, and what one student has started and may start. */
+async function examFacts(clerkId: string) {
+  const [forms, sittings, plan] = await Promise.all([
+    formNumbers().then(examOrder),
+    db().from("exam_sittings").select("form").eq("student_id", clerkId),
+    getPlan(clerkId).then(
+      (p) => p.entitlements.fullLengthTestLimit,
+      () => PLAN_ENTITLEMENTS.free.fullLengthTestLimit
+    ),
+  ]);
+  return {
+    forms,
+    // a read that fails refuses the exam rather than assign one already taken
+    started: sittings.error
+      ? null
+      : ((sittings.data ?? []) as { form: number }[]).map((x) => x.form),
+    onPlan: examsOnPlan(forms, plan),
+  };
+}
 
 export async function actionAssign(input: z.infer<typeof assignSchema>): Promise<Done<number>> {
   const parsed = assignSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "Pick a skill and a due date." };
+  if (!parsed.success) return { ok: false, error: NOTHING };
   const caller = await writer();
   if (typeof caller === "string") return { ok: false, error: caller };
-  const { studentClerkId, skillIds, dueOn } = parsed.data;
+  const { studentClerkId, skillIds, examForm, dueOn } = parsed.data;
   const today = new Date().toISOString().slice(0, 10);
   const yearOut = new Date(Date.now() + 365 * 86_400_000).toISOString().slice(0, 10);
   if (dueOn < today || dueOn > yearOut)
@@ -86,10 +188,24 @@ export async function actionAssign(input: z.infer<typeof assignSchema>): Promise
   }
   const { data: student } = await db()
     .from("users")
-    .select("id")
+    .select("id, first_name")
     .eq("clerk_id", studentClerkId)
     .maybeSingle();
   if (!student) return { ok: false, error: NOT_YOURS };
+  if (examForm !== undefined) {
+    const facts = await examFacts(studentClerkId);
+    if (!facts.started) return { ok: false, error: "The exam wasn't saved. Try again." };
+    const why = cannotAssign({ form: examForm, ...facts, started: facts.started });
+    if (why)
+      return {
+        ok: false,
+        error: examRefusal(why, examForm, (student.first_name as string | null) || "This student"),
+      };
+    if (!(await setExam([student.id as string], examForm, caller.userId, dueOn)))
+      return { ok: false, error: "The exam wasn't saved. Try again." };
+  }
+  const exam = examForm === undefined ? 0 : 1;
+  if (skills.length === 0) return { ok: true, value: exam };
   const { error } = await db()
     .from("tutor_homework")
     .insert(
@@ -105,10 +221,10 @@ export async function actionAssign(input: z.infer<typeof assignSchema>): Promise
       }))
     );
   if (error) return { ok: false, error: "The homework wasn't saved. Try again." };
-  return { ok: true, value: skills.length };
+  return { ok: true, value: skills.length + exam };
 }
 
-const classAssignSchema = assignSchema.omit({ studentClerkId: true }).extend({ cohortId: uuid });
+const classAssignSchema = workSchema.and(z.object({ cohortId: uuid }));
 
 /** The same skill sets for every student in a class, each tracked on its own, so the class page
  *  shows who did the practice. */
@@ -116,10 +232,10 @@ export async function actionAssignClass(
   input: z.infer<typeof classAssignSchema>
 ): Promise<Done<number>> {
   const parsed = classAssignSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "Pick a skill and a due date." };
+  if (!parsed.success) return { ok: false, error: NOTHING };
   const caller = await writer();
   if (typeof caller === "string") return { ok: false, error: caller };
-  const { cohortId, skillIds, dueOn } = parsed.data;
+  const { cohortId, skillIds, examForm, dueOn } = parsed.data;
   if (!(await leadsClass(caller, cohortId)))
     return { ok: false, error: "This class isn't one of yours." };
   const today = new Date().toISOString().slice(0, 10);
@@ -133,6 +249,32 @@ export async function actionAssignClass(
     .is("left_at", null);
   const ids = ((members ?? []) as { user_id: string }[]).map((m) => m.user_id);
   if (ids.length === 0) return { ok: false, error: "Nobody is in this class yet." };
+  if (examForm !== undefined) {
+    // the class takes the same exam together; a student who already took it is left out
+    const forms = examOrder(await formNumbers());
+    if (isPlacement(examForm) || !forms.includes(examForm))
+      return { ok: false, error: "That exam wasn't found." };
+    const { data: people } = await db().from("users").select("id, clerk_id").in("id", ids);
+    const clerkOf = new Map(
+      ((people ?? []) as { id: string; clerk_id: string }[]).map((p) => [p.clerk_id, p.id])
+    );
+    const { data: sat, error: unread } = await db()
+      .from("exam_sittings")
+      .select("student_id")
+      .eq("form", examForm)
+      .in("student_id", [...clerkOf.keys()]);
+    if (unread) return { ok: false, error: "The exam wasn't saved. Try again." };
+    const took = new Set(
+      ((sat ?? []) as { student_id: string }[]).map((x) => clerkOf.get(x.student_id))
+    );
+    const left = ids.filter((id) => !took.has(id));
+    if (left.length === 0)
+      return { ok: false, error: `Everyone in this class has taken ${examName(examForm, true)}.` };
+    if (!(await setExam(left, examForm, caller.userId, dueOn)))
+      return { ok: false, error: "The exam wasn't saved. Try again." };
+  }
+  const exam = examForm === undefined ? 0 : 1;
+  if (skills.length === 0) return { ok: true, value: exam };
   const { error } = await db()
     .from("tutor_homework")
     .insert(
@@ -150,7 +292,7 @@ export async function actionAssignClass(
       )
     );
   if (error) return { ok: false, error: "The homework wasn't saved. Try again." };
-  return { ok: true, value: skills.length };
+  return { ok: true, value: skills.length + exam };
 }
 
 export async function actionCancelHomework(input: { id: string }): Promise<Done> {

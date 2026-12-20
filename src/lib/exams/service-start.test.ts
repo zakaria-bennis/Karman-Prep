@@ -8,6 +8,8 @@ import type { FormItems } from "./plan";
 const store = vi.hoisted(() => ({
   formNumbers: vi.fn(),
   sittingsOf: vi.fn(),
+  openPicks: vi.fn(),
+  completePicks: vi.fn(),
   studentFacts: vi.fn(),
   loadForm: vi.fn(),
   formBuiltAt: vi.fn(),
@@ -45,6 +47,7 @@ const start = (now = NOW) =>
 
 beforeEach(() => {
   vi.clearAllMocks();
+  store.openPicks.mockResolvedValue([]);
   store.formNumbers.mockResolvedValue([99, ...Array.from({ length: 20 }, (_, i) => i + 1)]);
   // the placement exam is done, so exam 1 is next
   store.sittingsOf.mockResolvedValue([

@@ -9,6 +9,8 @@ import type { FormItems } from "./plan";
 const store = vi.hoisted(() => ({
   formNumbers: vi.fn(),
   sittingsOf: vi.fn(),
+  openPicks: vi.fn(),
+  completePicks: vi.fn(),
   studentFacts: vi.fn(),
   loadForm: vi.fn(),
 }));
@@ -49,6 +51,7 @@ const sat = (form: number) => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
+  store.openPicks.mockResolvedValue([]);
   store.formNumbers.mockResolvedValue([E(1), E(2), E(3), 99]);
   store.sittingsOf.mockResolvedValue([]);
   store.studentFacts.mockResolvedValue({
@@ -91,6 +94,22 @@ describe("the placement exam comes first", () => {
 
   it("once taken, the numbered exams follow in order", async () => {
     store.sittingsOf.mockResolvedValue([sat(E(99))]);
+    await expect(startInfo("student", E(1), pro, NOW)).resolves.toMatchObject({ form: E(1) });
+  });
+
+  it("puts the tutor's choice ahead of the usual order, and nothing else", async () => {
+    store.sittingsOf.mockResolvedValue([sat(E(99))]);
+    store.openPicks.mockResolvedValue([{ exam_form: E(3), created_at: "2026-11-20T00:00:00Z" }]);
+    await expect(startInfo("student", E(3), pro, NOW)).resolves.toMatchObject({ form: E(3) });
+    await expect(startInfo("student", E(1), pro, NOW)).rejects.toMatchObject({
+      kind: "order",
+      message: "Exams go in order. Your next one is Exam 3.",
+    });
+  });
+
+  it("goes back to the usual order once the chosen exam is started", async () => {
+    store.sittingsOf.mockResolvedValue([sat(E(99)), sat(E(3))]);
+    store.openPicks.mockResolvedValue([{ exam_form: E(3), created_at: "2026-11-20T00:00:00Z" }]);
     await expect(startInfo("student", E(1), pro, NOW)).resolves.toMatchObject({ form: E(1) });
   });
 });
