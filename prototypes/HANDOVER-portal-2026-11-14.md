@@ -809,7 +809,7 @@ stands.
   (his, 2026-12-19): a full-length exam can be started on any day, at most three in any 7 days;
   Cohort and Private never on the day of a class or session** (`src/lib/exams/start-rule.ts`).
   - **Exam pass:** removed on 2026-12-19 by his word, since exams open on any day. A held one is
-    paid back at 3,000 coins (migration `20261219230000_exam_pass_refund.sql`). Do not bring it back.
+    paid back at 3,000 coins (migration `20261219233000_exam_pass_refund.sql`). Do not bring it back.
   - **Streak saver:** keeps a streak through one missed day; once a week. He saw it and said it is
     fine.
   - **Second chance:** inside a skill set, after a miss, the student corrects the mistake and
