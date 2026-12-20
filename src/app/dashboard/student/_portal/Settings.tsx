@@ -98,8 +98,8 @@ export default function Settings({
               >
                 <Icon name={key} />
                 <b>{NAMES[key]}</b>
-                {/* MOCKUP: a student the guarantee does not cover yet is invited to a plan that has one */}
-                {key === "guarantee" && !real && <GoChip />}
+                {/* a student no guarantee covers yet is invited to a plan that has one */}
+                {key === "guarantee" && <GoChip />}
               </button>
             ))}
           </div>

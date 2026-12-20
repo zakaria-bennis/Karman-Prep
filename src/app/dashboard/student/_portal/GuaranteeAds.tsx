@@ -1,6 +1,6 @@
 "use client";
 
-// MOCKUP (founder, 2026-12-19): what a Free or Practice student sees under Settings, Guarantee.
+// What a Free or Practice student sees under Settings, Guarantee (founder, 2026-12-19).
 // It copies the screen a student sees when they open their scores online (founder's own
 // screenshot, 2026-12-19): the top bar with "Hi, name", the blue band "Your Latest Test" with the
 // sitting and the test day, and the white card on it: TOTAL SCORE with the big number at the left,
@@ -10,41 +10,35 @@
 // sections never gain the same amount (sectionGains).
 // The pill menu on top picks Pro, Cohort or Private; the plan's card beside the screen is the
 // website's card for that plan, in a color of its own, and holds the only button. It carries no
-// College Board name or acorn and says it is an example. Design page only (?gstate=sell).
+// College Board name or acorn. The numbers are in guaranteeAdScore.ts. On the design page:
+// ?gstate=sell.
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useSearchParams } from "next/navigation";
 import { fraunces } from "@/components/site/display-font";
 import { everyPlanData } from "@/components/site/deal/pricing-data";
 import { savedTestDate } from "@/lib/dates/test-day";
-import { PRO_GUARANTEE as PG, guaranteeMax } from "@/lib/marketing/offer";
+import {
+  programGain,
+  programMax,
+  sectionGains,
+  type Program,
+  type Start,
+} from "./guaranteeAdScore";
+import { usePortalData } from "./portalData";
 import { Seg } from "./settingsControls";
-import { designSatDates, useSettings } from "./settingsStore";
+import { sellsGuarantee } from "./settingsFolders";
+import { useSettings } from "./settingsStore";
 import kit from "@/components/portal-kit/kit.module.css";
 import styles from "./guaranteeAds.module.css";
 
-type Key = "pro" | "cohort" | "private";
+type Key = Program;
 
-/** Each program: its card on the website, a color of its own, and the points it guarantees. */
-const PROGRAMS: { key: Key; id: string; tab: string; go: string; tint: string; points: number }[] =
-  [
-    { key: "pro", id: "pro", tab: "Pro", go: "Go Pro", tint: "#2e5fe0", points: PG.bands[0].gain },
-    {
-      key: "cohort",
-      id: "cohort",
-      tab: "Cohort",
-      go: "Go Cohort",
-      tint: "#f07a2e",
-      points: guaranteeMax("cohort"),
-    },
-    {
-      key: "private",
-      id: "private-20",
-      tab: "Private",
-      go: "Go Private",
-      tint: "#1c9aa6",
-      points: guaranteeMax("private"),
-    },
-  ];
+/** Each program: its card on the website and a color of its own. */
+const PROGRAMS: { key: Key; id: string; tab: string; go: string; tint: string }[] = [
+  { key: "pro", id: "pro", tab: "Pro", go: "Go Pro", tint: "#2e5fe0" },
+  { key: "cohort", id: "cohort", tab: "Cohort", go: "Go Cohort", tint: "#f07a2e" },
+  { key: "private", id: "private-20", tab: "Private", go: "Go Private", tint: "#1c9aa6" },
+];
 const TABS = PROGRAMS.map((p) => ({ value: p.key, label: p.tab }));
 
 const SHORT = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
@@ -61,21 +55,12 @@ function printed(day: string) {
   };
 }
 
-/** How a guaranteed gain is shared between the two sections: never evenly. The larger share is
- *  half plus 10 or 20 (and, from 200 points, sometimes 30): 100 is 60/40 or 70/30, 200 is 110/90,
- *  120/80 or 130/70. Either section may take the larger share. */
-export function sectionGains(points: number, roll: () => number = Math.random) {
-  const extras = points >= 200 ? [10, 20, 30] : [10, 20];
-  const big = Math.round(points / 20) * 10 + extras[Math.floor(roll() * extras.length)]!;
-  return roll() < 0.5 ? { rw: big, math: points - big } : { rw: points - big, math: big };
-}
-
 /** The gains shown right now: nothing at first, then counted up point by point to the guaranteed gain,
  *  `wait` ms after `key` changes. With reduced motion they are simply there. */
-function useTicking(key: string, points: number, wait: number) {
+function useTicking(key: string, points: number, start: Start, wait: number) {
   const [gain, setGain] = useState({ rw: 0, math: 0 });
   useEffect(() => {
-    const goal = sectionGains(points);
+    const goal = sectionGains(points, start);
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setGain(goal);
       return;
@@ -97,7 +82,7 @@ function useTicking(key: string, points: number, wait: number) {
       window.clearTimeout(timer);
       cancelAnimationFrame(frame);
     };
-  }, [key, points, wait]);
+  }, [key, points, start, wait]);
   return gain;
 }
 
@@ -109,8 +94,10 @@ export function GoChip() {
     const t = window.setInterval(() => setN((x) => (x + 1) % PROGRAMS.length), 3000);
     return () => window.clearInterval(t);
   }, []);
-  // the design page shows it only beside the advertisement (?gstate=sell)
-  if (useSearchParams()?.get("gstate") !== "sell") return null;
+  // a Free or Practice student; the design page shows it beside the advertisement (?gstate=sell)
+  const real = usePortalData();
+  const asked = useSearchParams()?.get("gstate") === "sell";
+  if (real ? !sellsGuarantee(real) : !asked) return null;
   return (
     <span
       className={styles.chip}
@@ -126,7 +113,7 @@ export function GoChip() {
   );
 }
 
-export function GuaranteeAd({ score }: { score: number }) {
+export function GuaranteeAd({ start, satDates }: { start: Start; satDates: readonly string[] }) {
   const s = useSettings();
   const [sel, setSel] = useState<Key>("pro");
   const program = PROGRAMS.find((p) => p.key === sel) ?? PROGRAMS[0]!;
@@ -134,17 +121,20 @@ export function GuaranteeAd({ score }: { score: number }) {
     const all = everyPlanData(new Date());
     return [...all.self, ...all.tutor].find((p) => p.id === program.id);
   }, [program.id]);
-  const day = savedTestDate(s.testDate) ?? designSatDates()[0] ?? null;
+  const day = savedTestDate(s.testDate) ?? satDates[0] ?? null;
   const test = day ? printed(day) : null;
-  const half = Math.round(score / 20) * 10;
+  const score = start.total;
+  const half = start.rw;
+  // the same start as long as its numbers are the same, so the count never restarts on its own
+  const from = useMemo(
+    () => ({ total: start.total, rw: start.rw, math: start.math }),
+    [start.total, start.rw, start.math]
+  );
   // the first time, the scores wait for the screen to slide in and settle; once another program
   // has been picked, a beat
   const [swapped, setSwapped] = useState(false);
-  const gain = useTicking(
-    program.key,
-    Math.min(program.points, 1600 - score),
-    swapped ? 350 : 2700
-  );
+  const points = programGain(program.key, score) ?? programMax(program.key);
+  const gain = useTicking(program.key, Math.min(points, 1600 - score), from, swapped ? 350 : 2700);
   const gained = gain.rw + gain.math;
   const first = (s.name || "there").split(" ")[0];
   const term = plan?.terms?.[0];

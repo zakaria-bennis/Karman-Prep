@@ -5,7 +5,8 @@
 // their own Daily 10s, exams and subscription; nothing here is typed in by the student. The
 // starting and the final score reports use the same upload as the Cohort's (ScoreReportUpload).
 // Words: src/lib/pro-guarantee/words.ts. The design page (no student) shows a stand-in.
-//   ?gstate=...       the stand-in's state on the design page: none, working, ready, paid
+// A Free or Practice student is shown the advertisement (GuaranteeAds.tsx).
+//   ?gstate=...       the stand-in's state on the design page: none, working, ready, paid, sell
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
 import ScoreReportUpload from "@/components/score-report/ScoreReportUpload";
@@ -14,8 +15,11 @@ import type { Item, Remedy, Standing } from "@/lib/pro-guarantee/rules";
 import type { ProGuaranteeView } from "@/lib/pro-guarantee/store";
 import { PRO_WORDS as W, sayDay } from "@/lib/pro-guarantee/words";
 import { GuaranteeAd } from "./GuaranteeAds";
+import { adStart } from "./guaranteeAdScore";
 import { GuaranteeRings } from "./GuaranteeLooks";
 import { usePortalData } from "./portalData";
+import { sellsGuarantee } from "./settingsFolders";
+import { designSatDates } from "./settingsStore";
 import { Group, Pick, Row, Say } from "./settingsControls";
 import kit from "@/components/portal-kit/kit.module.css";
 import styles from "./guarantee.module.css";
@@ -161,9 +165,10 @@ export function Guarantee() {
   const view = real
     ? (data.proGuarantee ?? null)
     : (STAND_INS[params.get("gstate") ?? "working"] ?? STAND_INS.working!);
+  if (real ? sellsGuarantee(data) : params.get("gstate") === "sell")
+    return <GuaranteeAd start={adStart(data)} satDates={real ? data.satDates : designSatDates()} />;
   if (!view) return null;
   const s = view.standing;
-  if (!real && params.get("gstate") === "sell") return <GuaranteeAd score={1180} />;
   if (s.phase === "no-start" || s.phase === "review")
     return (
       <Group title={W.title}>
