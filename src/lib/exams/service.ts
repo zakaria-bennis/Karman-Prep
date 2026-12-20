@@ -32,6 +32,7 @@ import { loadExamQuestions, unservableIds, type ExamQuestion } from "./questions
 import { MODULE_SHAPE } from "@/lib/sat-engine/blueprint";
 import { buildResult, chooseRoute, type ExamResult, type GradedAnswer } from "./result";
 import {
+  completePicks,
   completeSitting,
   deleteSitting,
   findSitting,
@@ -39,6 +40,7 @@ import {
   formNumbers,
   insertSitting,
   loadForm,
+  openPicks,
   otherScoredExams,
   readResponses,
   savePlan,
@@ -53,7 +55,8 @@ import {
 } from "./store";
 import { FALLBACK_TIME_ZONE, holdWords, validTimeZone } from "./start-rule";
 import { holdView, startState, weekView, type HoldView, type WeekView } from "./start-state";
-import { examLevel, examName, examOrder } from "./placement";
+import { examLevel, examName, examOrder, type ExamLevel } from "./placement";
+import { nextExam, tutorPick } from "./tutor-pick";
 import { examsOnPlan } from "./plan-exams";
 import { examLimitWords } from "@/lib/portal/locks";
 import type { PlanId } from "@/lib/plans/catalog";
@@ -253,6 +256,8 @@ async function finish(sitting: SittingRecord, plan: SittingPlan, userId: string 
     norms: await paceNorms(),
   });
   await completeSitting(sitting.id, result, result.coins);
+  // a tutor's choice of this exam is homework: it ticks itself off here
+  await completePicks(userId, sitting.form, now);
   return result;
 }
 
@@ -396,13 +401,15 @@ export type ExamListItem = {
   reading: number | null;
   math: number | null;
   /** Standard or Hard; the placement exam shows neither. */
-  level: "standard" | "hard" | null;
+  level: ExamLevel | null;
   completedAt: string | null;
 };
 
 export type ExamList = {
   exams: ExamListItem[];
   next: number | null;
+  /** The next exam is one the student's tutor chose for them. */
+  picked: boolean;
   /** The week's count: three exams in any 7 days (start-rule.ts). */
   week: WeekView;
   /** Why the next exam cannot be started now; null when it can, or when the test switch opens it. */
@@ -422,7 +429,10 @@ export async function examList(studentId: string, access: Access, now: Date): Pr
     studentFacts(studentId),
   ]);
   const byForm = new Map(sittings.map((s) => [s.form, s]));
-  const next = forms.find((form) => !byForm.has(form)) ?? null;
+  const started = sittings.map((s) => s.form);
+  // a tutor's choice comes ahead of the usual order (tutor-pick.ts)
+  const pick = tutorPick(await openPicks(facts.userId), forms, started);
+  const next = nextExam(forms, started, pick);
   const state = await startState({ form: next, sittings, facts, access, now });
   const running = sittings.find((s) => !s.completedAt && stageOf(s.plan, now).stage !== "done");
   const onPlan = examsOnPlan(forms, access.limit);
@@ -453,6 +463,7 @@ export async function examList(studentId: string, access: Access, now: Date): Pr
       };
     }),
     next,
+    picked: pick !== null && next === pick,
     week: weekView(state.week),
     hold: holdView(state.hold, now, state.zone),
     zone: state.zone,
@@ -464,7 +475,7 @@ export async function examList(studentId: string, access: Access, now: Date): Pr
 
 export type StartInfo = {
   form: number;
-  level: "standard" | "hard";
+  level: ExamLevel | null;
   opensWith: "open" | "test-switch";
   /** The week's count before this exam is started. */
   week: WeekView;
@@ -482,10 +493,12 @@ async function checkStart(studentId: string, form: number, access: Access, now: 
   if (!forms.includes(form)) throw new ExamError("This exam is not available", "missing");
   if (sittings.some((s) => s.form === form))
     throw new ExamError("This exam was already started", "state");
-  const next = forms.find((f) => !sittings.some((s) => s.form === f));
+  const started = sittings.map((s) => s.form);
+  // the usual order, unless the student's tutor chose another exam (tutor-pick.ts)
+  const next = nextExam(forms, started, tutorPick(await openPicks(facts.userId), forms, started));
   if (form !== next)
     throw new ExamError(
-      `Exams go in order. Your next one is ${next === undefined ? "none" : examName(next, true)}.`,
+      `Exams go in order. Your next one is ${next === null ? "none" : examName(next, true)}.`,
       "order"
     );
   // the plan limit: Practice opens exams 1 to 5, Pro 1 to 20, Free only the placement exam
@@ -508,7 +521,7 @@ export async function startInfo(
   if (!stored) throw new ExamError("This exam is not available", "missing");
   return {
     form,
-    level: stored.level,
+    level: examLevel(form),
     opensWith,
     week: weekView(week),
     accommodation: facts.accommodation,

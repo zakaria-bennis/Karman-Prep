@@ -7,6 +7,8 @@ import type { SittingRecord } from "./store";
 const store = vi.hoisted(() => ({
   formNumbers: vi.fn(),
   sittingsOf: vi.fn(),
+  openPicks: vi.fn(),
+  completePicks: vi.fn(),
   studentFacts: vi.fn(),
   loadForm: vi.fn(),
   insertSitting: vi.fn(),
@@ -20,6 +22,7 @@ vi.mock("@/lib/supabase/server", () => ({
 vi.mock("./store", async (original) => ({ ...(await original<object>()), ...store }));
 
 import { ExamError, examList, startExam, startInfo } from "./service";
+import { formOfShown as E } from "./placement";
 
 const NOW = new Date("2026-11-28T15:00:00Z");
 // taken well before the last 7 days, so the week's count is not what these tests are about
@@ -46,17 +49,18 @@ const sitting = (form: number, done = true): SittingRecord => ({
 });
 /** The placement exam and exams 1 to n, all finished. */
 const finished = (n: number) =>
-  [99, ...Array.from({ length: n }, (_, i) => i + 1)].map((f) => sitting(f));
+  [99, ...Array.from({ length: n }, (_, i) => i + 1)].map((f) => sitting(E(f)));
 
 beforeEach(() => {
   vi.clearAllMocks();
+  store.openPicks.mockResolvedValue([]);
   store.formNumbers.mockResolvedValue(FORMS);
   store.studentFacts.mockResolvedValue({
     userId: "user-1",
     timeZone: "America/New_York",
     accommodation: 1,
   });
-  store.loadForm.mockResolvedValue({ form: 6, level: "standard", items: [] });
+  store.loadForm.mockResolvedValue({ form: E(6), level: "standard", items: [] });
 });
 
 describe("the exam limit, where a sitting starts", () => {
@@ -64,45 +68,49 @@ describe("the exam limit, where a sitting starts", () => {
     store.sittingsOf.mockResolvedValue(finished(5));
     const asked = startExam({
       studentId: "student",
-      form: 6,
+      form: E(6),
       access: practice,
       timeZone: null,
       now: NOW,
     });
     await expect(asked).rejects.toBeInstanceOf(ExamError);
     await expect(
-      startExam({ studentId: "student", form: 6, access: practice, timeZone: null, now: NOW })
+      startExam({ studentId: "student", form: E(6), access: practice, timeZone: null, now: NOW })
     ).rejects.toMatchObject({
       kind: "limit",
       message: `Practice includes ${QUESTION_BANK.practiceTests} full-length exams. Pro has ${QUESTION_BANK.proTests}.`,
     });
-    await expect(startInfo("student", 6, practice, NOW)).rejects.toMatchObject({ kind: "limit" });
+    await expect(startInfo("student", E(6), practice, NOW)).rejects.toMatchObject({
+      kind: "limit",
+    });
     expect(store.insertSitting).not.toHaveBeenCalled();
   });
 
   it("refuses a later exam out of order on any plan", async () => {
     store.sittingsOf.mockResolvedValue(finished(5));
-    await expect(startInfo("student", 12, pro, NOW)).rejects.toMatchObject({ kind: "order" });
+    await expect(startInfo("student", E(12), pro, NOW)).rejects.toMatchObject({ kind: "order" });
   });
 
   it("lets Pro start exam 6", async () => {
     store.sittingsOf.mockResolvedValue(finished(5));
-    await expect(startInfo("student", 6, pro, NOW)).resolves.toMatchObject({ form: 6 });
+    await expect(startInfo("student", E(6), pro, NOW)).resolves.toMatchObject({ form: E(6) });
   });
 
   it("lets a Practice student start exam 5 and the placement exam", async () => {
     store.sittingsOf.mockResolvedValue(finished(4));
-    await expect(startInfo("student", 5, practice, NOW)).resolves.toMatchObject({ form: 5 });
+    await expect(startInfo("student", E(5), practice, NOW)).resolves.toMatchObject({ form: E(5) });
     store.sittingsOf.mockResolvedValue([]);
-    await expect(startInfo("student", 99, practice, NOW)).resolves.toMatchObject({ form: 99 });
+    await expect(startInfo("student", E(99), practice, NOW)).resolves.toMatchObject({
+      form: E(99),
+    });
   });
 
   it("refuses Free every numbered exam, with the placement exam left open", async () => {
     const free: Access = { testSwitch: true, planId: "free", limit: 0 };
     store.sittingsOf.mockResolvedValue([]);
-    await expect(startInfo("student", 99, free, NOW)).resolves.toMatchObject({ form: 99 });
+    await expect(startInfo("student", E(99), free, NOW)).resolves.toMatchObject({ form: E(99) });
     store.sittingsOf.mockResolvedValue(finished(0));
-    await expect(startInfo("student", 1, free, NOW)).rejects.toMatchObject({ kind: "limit" });
+    await expect(startInfo("student", E(1), free, NOW)).rejects.toMatchObject({ kind: "limit" });
   });
 });
 
@@ -111,35 +119,35 @@ describe("the exam list", () => {
     store.sittingsOf.mockResolvedValue(finished(5));
     const list = await examList("student", practice, NOW);
     const status = new Map(list.exams.map((e) => [e.form, e.status]));
-    expect(status.get(5)).toBe("done");
-    for (let form = 6; form <= 20; form++) expect(status.get(form)).toBe("upgrade");
+    expect(status.get(E(5))).toBe("done");
+    for (let form = 6; form <= 20; form++) expect(status.get(E(form))).toBe("upgrade");
   });
 
   it("gives each exam its level, and a scored exam its two section scores", async () => {
     const scored = {
-      ...sitting(1),
+      ...sitting(E(1)),
       result: {
         total: 1210,
         reading: { score: 600, right: 40, scored: 50 },
         math: { score: 610, right: 32, scored: 40 },
       } as unknown as SittingRecord["result"],
     };
-    store.sittingsOf.mockResolvedValue([sitting(99), scored]);
+    store.sittingsOf.mockResolvedValue([sitting(E(99)), scored]);
     const list = await examList("student", pro, NOW);
     const exam = new Map(list.exams.map((e) => [e.form, e]));
-    expect(exam.get(1)).toMatchObject({ total: 1210, reading: 600, math: 610, level: "standard" });
-    expect(exam.get(2)).toMatchObject({ total: null, reading: null, math: null, level: "hard" });
+    expect(exam.get(E(1))).toMatchObject({ total: 1210, reading: 600, math: 610, level: "easy" });
+    expect(exam.get(E(2))).toMatchObject({ total: null, reading: null, math: null, level: "easy" });
     // the placement exam shows no level
-    expect(exam.get(99)?.level).toBeNull();
+    expect(exam.get(E(99))?.level).toBeNull();
   });
 
   it("keeps an exam started on an earlier plan open to finish and review", async () => {
     // started exam 7 while on Pro, now on Practice
-    store.sittingsOf.mockResolvedValue([...finished(6), sitting(7, false)]);
+    store.sittingsOf.mockResolvedValue([...finished(6), sitting(E(7), false)]);
     const list = await examList("student", practice, NOW);
     const status = new Map(list.exams.map((e) => [e.form, e.status]));
-    expect(status.get(6)).toBe("done");
-    expect(status.get(7)).toBe("in-progress");
-    expect(status.get(8)).toBe("upgrade");
+    expect(status.get(E(6))).toBe("done");
+    expect(status.get(E(7))).toBe("in-progress");
+    expect(status.get(E(8))).toBe("upgrade");
   });
 });

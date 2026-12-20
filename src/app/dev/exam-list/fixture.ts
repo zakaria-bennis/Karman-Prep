@@ -76,6 +76,8 @@ export function examListFixture(state: ExamListState, now: Date): ExamList {
   return {
     exams,
     next,
+    // the made-up Cohort student's next exam is one their tutor chose
+    picked: state === "tutor",
     week: { limit: EXAMS_PER_WEEK, used, left: EXAMS_PER_WEEK - used },
     hold: !hold
       ? null

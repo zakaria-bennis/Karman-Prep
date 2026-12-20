@@ -47,7 +47,7 @@ export interface PriceCohort {
 export interface PricePlan {
   id: string;
   name: string;
-  /** The guarantee, shown with a shield at the top of the card. Self-study plans carry none. */
+  /** The guarantee, shown with a shield at the top of the card. Practice carries none. */
   promise?: string;
   price?: string;
   unit?: string;
@@ -125,7 +125,6 @@ export function pricingData(now: Date): PriceProps {
       href: `${ROUTES.checkout}?plan=${plan.id}&term=month`,
     },
   ];
-  const call = `${ROUTES.private}#call`;
   // the cohorts still open, from the same list Reserve sells from and the Program page names
   // (lib/reserve/programs.ts): the SAT each ends on, its start, and the day its enrollment closes
   const cohorts = openPrograms(now).map((p) => ({
@@ -162,6 +161,7 @@ export function pricingData(now: Date): PriceProps {
       {
         id: PRO.id,
         name: PRO.name,
+        promise: s["pro line"],
         terms: terms(PRO),
         bullets: planBullets(PRO.id),
         cta: s["pro button"],
@@ -202,8 +202,8 @@ export function pricingData(now: Date): PriceProps {
         price: $(P10.price),
         unit: `${money(each(P10))} ${s["a session"]}`,
         bullets: planBullets(P10.id),
-        cta: s["private button"],
-        href: call,
+        cta: s["private button"].replace("{plan}", P10.name),
+        href: `${ROUTES.checkout}?plan=${P10.id}`,
       },
       {
         id: P20.id,
@@ -212,8 +212,8 @@ export function pricingData(now: Date): PriceProps {
         price: $(P20.price),
         unit: `${money(each(P20))} ${s["a session"]}`,
         bullets: planBullets(P20.id),
-        cta: s["private button"],
-        href: call,
+        cta: s["private button"].replace("{plan}", P20.name),
+        href: `${ROUTES.checkout}?plan=${P20.id}`,
         ribbon: `${s.save} ${saved}`,
       },
     ],
@@ -221,14 +221,5 @@ export function pricingData(now: Date): PriceProps {
 }
 
 /** The same plans for the "Every plan" slide-over (EveryPlan.tsx), which opens over the portal and the
- *  plan-finder: a private plan's button books the free call by itself (/call), as the slide-over's
- *  always did, instead of the call form at the foot of the Private page. */
-export function everyPlanData(now: Date): PriceProps {
-  const data = pricingData(now);
-  return {
-    ...data,
-    tutor: data.tutor.map((p) =>
-      p.href === `${ROUTES.private}#call` ? { ...p, href: ROUTES.call } : p
-    ),
-  };
-}
+ *  plan-finder. A private package's button goes to checkout there too (2026-12-19: no call needed). */
+export const everyPlanData = (now: Date): PriceProps => pricingData(now);

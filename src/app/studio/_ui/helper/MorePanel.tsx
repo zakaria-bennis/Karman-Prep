@@ -1,14 +1,15 @@
 "use client";
 
-// "More": everything she rarely needs, out of the way. Phone or laptop view (on a phone), who the
+// "More": everything she rarely needs, out of the way. The four screen sizes, who the
 // portals are shown as, light or dark, the welcome again, and the keys. The founder also gets his
 // verdict on the page, the invite, and the detailed view.
 import Link from "next/link";
 import { useId } from "react";
 import type { Viewport } from "@/lib/page-studio/schemas";
 import type { PageMark, StudioAccount, ViewingAs } from "@/lib/page-studio/types";
-import { Close, Laptop, Phone } from "./icons";
+import { Close } from "./icons";
 import InviteHelpers from "./InviteHelpers";
+import Views from "./Views";
 import WhoCanPutLive from "./WhoCanPutLive";
 import styles from "./helper.module.css";
 
@@ -58,24 +59,7 @@ export default function MorePanel(p: Props) {
 
       <div className={styles.group}>
         <h3 className={styles.groupTitle}>See the page on</h3>
-        <div className={styles.views} style={{ display: "inline-flex", justifySelf: "start" }}>
-          <button
-            type="button"
-            className={styles.view}
-            aria-pressed={p.viewport === "phone"}
-            onClick={() => p.onViewport("phone")}
-          >
-            <Phone /> A phone
-          </button>
-          <button
-            type="button"
-            className={styles.view}
-            aria-pressed={p.viewport !== "phone"}
-            onClick={() => p.onViewport("laptop")}
-          >
-            <Laptop /> A laptop
-          </button>
-        </div>
+        <Views place="panel" viewport={p.viewport} onViewport={p.onViewport} />
       </div>
 
       {p.accounts.length > 0 && (

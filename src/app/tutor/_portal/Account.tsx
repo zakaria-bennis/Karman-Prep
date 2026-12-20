@@ -21,10 +21,13 @@ export default function Account({
   dark,
   onDark,
   onGo,
+  onTour,
 }: {
   dark: boolean;
   onDark: (dark: boolean) => void;
   onGo: Go;
+  /** Start the first-visit tour; absent once it has been taken. */
+  onTour?: () => void;
 }) {
   const data = useTutor();
   const { signOut, leaving } = useSignOut();
@@ -118,6 +121,14 @@ export default function Account({
                 ]}
               />
             </div>
+            {onTour && (
+              <button type="button" className={t.row} onClick={onTour}>
+                <span className={t.rowText}>
+                  <b>Take the tour</b>
+                </span>
+                <Chev />
+              </button>
+            )}
             {staff && (
               <button type="button" className={t.row} onClick={() => onGo({ page: "pay" })}>
                 <span className={t.rowText}>

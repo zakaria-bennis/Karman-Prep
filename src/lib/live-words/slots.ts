@@ -51,7 +51,7 @@ export const ALSO_DRAWS_LIVE: Record<string, readonly number[]> = {
 };
 
 const LEGAL_PATHS = ["/privacy", "/terms", "/cookies", "/refunds"];
-const GUARANTEE_SECTIONS = [8, 10, 24, 51, 52, 53, 55, 56];
+const GUARANTEE_SECTIONS = [8, 10, 24, 51, 52, 53, 54, 55, 56];
 const CLAIM_SECTIONS = [9, 14];
 
 /** Words that make a promise, a price or a results claim: nobody changes these live. "Official" is

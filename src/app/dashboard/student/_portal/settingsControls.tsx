@@ -319,6 +319,12 @@ export function Say({
 }
 
 const ICONS = {
+  guarantee: (
+    <>
+      <path d="M12 3.500l7 2.600v5.400c0 4.300-2.900 7.600-7 9-4.100-1.400-7-4.700-7-9V6.100Z" />
+      <path d="M8.800 12.200l2.300 2.300 4.200-4.600" />
+    </>
+  ),
   scholarship: (
     <>
       <circle cx="12" cy="9.500" r="5.500" />

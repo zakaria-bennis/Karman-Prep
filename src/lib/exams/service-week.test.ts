@@ -9,6 +9,8 @@ import type { SittingRecord } from "./store";
 const store = vi.hoisted(() => ({
   formNumbers: vi.fn(),
   sittingsOf: vi.fn(),
+  openPicks: vi.fn(),
+  completePicks: vi.fn(),
   studentFacts: vi.fn(),
   sessionStarts: vi.fn(),
   loadForm: vi.fn(),
@@ -27,6 +29,7 @@ vi.mock("./store", async (original) => ({ ...(await original<object>()), ...stor
 vi.mock("./questions", async (original) => ({ ...(await original<object>()), ...questions }));
 
 import { examList, startExam, startInfo } from "./service";
+import { formOfShown as E } from "./placement";
 
 const NOW = new Date("2026-12-16T20:00:00Z"); // Wednesday, 2 pm Central
 const ago = (days: number, hours = 0) =>
@@ -67,14 +70,15 @@ const sitting = (form: number, startedAt: string): SittingRecord => ({
 });
 /** The placement exam long ago, then exams 1, 2, ... started at these times. */
 const taken = (...starts: string[]) => [
-  sitting(99, "2026-10-01T15:00:00Z"),
-  ...starts.map((at, i) => sitting(i + 1, at)),
+  sitting(E(99), "2026-10-01T15:00:00Z"),
+  ...starts.map((at, i) => sitting(E(i + 1), at)),
 ];
 const start = (form: number, access: Access, now = NOW) =>
   startExam({ studentId: "student", form, access, timeZone: null, now });
 
 beforeEach(() => {
   vi.clearAllMocks();
+  store.openPicks.mockResolvedValue([]);
   store.formNumbers.mockResolvedValue(FORMS);
   store.sittingsOf.mockResolvedValue(taken());
   store.studentFacts.mockResolvedValue({
@@ -98,8 +102,8 @@ describe("any day of the week", () => {
   it("starts an exam on every day, Monday to Sunday", async () => {
     for (let day = 0; day < 7; day++) {
       const now = new Date(NOW.getTime() + day * 24 * 3_600_000);
-      await expect(startInfo("student", 1, plan("pro"), now)).resolves.toMatchObject({
-        form: 1,
+      await expect(startInfo("student", E(1), plan("pro"), now)).resolves.toMatchObject({
+        form: E(1),
         opensWith: "open",
       });
     }
@@ -107,19 +111,19 @@ describe("any day of the week", () => {
 
   it("starts at any hour, 3 am included", async () => {
     const night = new Date("2026-12-16T09:00:00Z"); // 3 am Central
-    await expect(startInfo("student", 1, plan("practice"), night)).resolves.toMatchObject({
-      form: 1,
+    await expect(startInfo("student", E(1), plan("practice"), night)).resolves.toMatchObject({
+      form: E(1),
     });
   });
 });
 
 describe("three in any 7 days", () => {
   it("starts the first, second and third, and counts them on the start page", async () => {
-    await expect(startInfo("student", 1, plan("pro"), NOW)).resolves.toMatchObject({
+    await expect(startInfo("student", E(1), plan("pro"), NOW)).resolves.toMatchObject({
       week: { limit: 3, used: 0, left: 3 },
     });
     store.sittingsOf.mockResolvedValue(taken(ago(2), ago(1)));
-    await expect(startInfo("student", 3, plan("pro"), NOW)).resolves.toMatchObject({
+    await expect(startInfo("student", E(3), plan("pro"), NOW)).resolves.toMatchObject({
       week: { limit: 3, used: 2, left: 1 },
     });
   });
@@ -127,13 +131,13 @@ describe("three in any 7 days", () => {
   it("refuses the fourth, even asked for directly, and says when the next opens", async () => {
     store.sittingsOf.mockResolvedValue(taken(ago(6, 22), ago(2), ago(1)));
     for (const planId of ["practice", "pro"] as const) {
-      await expect(start(4, plan(planId))).rejects.toMatchObject({
+      await expect(start(E(4), plan(planId))).rejects.toMatchObject({
         kind: "week",
         // the oldest was started last Wednesday at 4 pm Central: the next opens today at 4 pm
         message:
           "You have started 3 full-length exams in the last 7 days. Your next one opens Wednesday, 4:00 pm.",
       });
-      await expect(startInfo("student", 4, plan(planId), NOW)).rejects.toMatchObject({
+      await expect(startInfo("student", E(4), plan(planId), NOW)).rejects.toMatchObject({
         kind: "week",
       });
     }
@@ -143,47 +147,49 @@ describe("three in any 7 days", () => {
   it("starts the fourth once the oldest is 7 days old", async () => {
     store.sittingsOf.mockResolvedValue(taken(ago(6, 22), ago(2), ago(1)));
     const later = new Date(NOW.getTime() + 2 * 3_600_000);
-    await start(4, plan("pro"), later).catch(() => undefined);
+    await start(E(4), plan("pro"), later).catch(() => undefined);
     expect(store.insertSitting).toHaveBeenCalledTimes(1);
   });
 
   it("counts the placement exam as one of the three", async () => {
     store.sittingsOf.mockResolvedValue([
-      sitting(99, ago(3)),
-      sitting(1, ago(2)),
-      sitting(2, ago(1)),
+      sitting(E(99), ago(3)),
+      sitting(E(1), ago(2)),
+      sitting(E(2), ago(1)),
     ]);
-    await expect(start(3, plan("pro"))).rejects.toMatchObject({ kind: "week" });
+    await expect(start(E(3), plan("pro"))).rejects.toMatchObject({ kind: "week" });
   });
 
   it("counts an exam still running", async () => {
     store.sittingsOf.mockResolvedValue([
       ...taken(ago(3), ago(2)),
-      { ...sitting(3, ago(0, 1)), completedAt: null },
+      { ...sitting(E(3), ago(0, 1)), completedAt: null },
     ]);
-    await expect(start(4, plan("pro"))).rejects.toMatchObject({ kind: "week" });
+    await expect(start(E(4), plan("pro"))).rejects.toMatchObject({ kind: "week" });
   });
 
   it("never holds the placement exam", async () => {
     // three numbered exams this week from before the placement exam existed
     store.sittingsOf.mockResolvedValue([
-      sitting(1, ago(3)),
-      sitting(2, ago(2)),
-      sitting(3, ago(1)),
+      sitting(E(1), ago(3)),
+      sitting(E(2), ago(2)),
+      sitting(E(3), ago(1)),
     ]);
-    await expect(startInfo("student", 99, plan("free"), NOW)).resolves.toMatchObject({ form: 99 });
+    await expect(startInfo("student", E(99), plan("free"), NOW)).resolves.toMatchObject({
+      form: E(99),
+    });
   });
 
   it("lets the test switch past the count, and marks the sitting", async () => {
     store.sittingsOf.mockResolvedValue(taken(ago(3), ago(2), ago(1)));
-    await start(4, plan("pro", true)).catch(() => undefined);
+    await start(E(4), plan("pro", true)).catch(() => undefined);
     expect(store.insertSitting.mock.calls[0][0].testSwitch).toBe(true);
   });
 
   it("holds the same for Cohort and Private", async () => {
     store.sittingsOf.mockResolvedValue(taken(ago(3), ago(2), ago(1)));
     for (const planId of ["cohort", "private-10", "private-20"] as const)
-      await expect(start(4, plan(planId))).rejects.toMatchObject({ kind: "week" });
+      await expect(start(E(4), plan(planId))).rejects.toMatchObject({ kind: "week" });
   });
 });
 
@@ -214,7 +220,7 @@ describe("Cohort and Private: not on the day of a class or session", () => {
 
   it("refuses an exam on a class day and says when exams open again", async () => {
     store.sessionStarts.mockResolvedValue(classTonight);
-    await expect(start(1, plan("cohort"))).rejects.toMatchObject({
+    await expect(start(E(1), plan("cohort"))).rejects.toMatchObject({
       kind: "session",
       message: "You have a class today. Full-length exams open again tomorrow.",
     });
@@ -225,7 +231,7 @@ describe("Cohort and Private: not on the day of a class or session", () => {
 
   it("refuses a Private student on the day of a tutoring session", async () => {
     store.sessionStarts.mockResolvedValue([{ at: "2026-12-16T15:00:00Z", kind: "session" }]);
-    await expect(start(1, plan("private-10"))).rejects.toMatchObject({
+    await expect(start(E(1), plan("private-10"))).rejects.toMatchObject({
       kind: "session",
       message: "You have a session today. Full-length exams open again tomorrow.",
     });
@@ -233,28 +239,30 @@ describe("Cohort and Private: not on the day of a class or session", () => {
 
   it("starts on a day with no class", async () => {
     store.sessionStarts.mockResolvedValue([{ at: "2026-12-18T01:00:00Z", kind: "class" }]);
-    await start(1, plan("cohort")).catch(() => undefined);
+    await start(E(1), plan("cohort")).catch(() => undefined);
     expect(store.insertSitting).toHaveBeenCalledTimes(1);
   });
 
   it("never asks about classes for a self-study plan", async () => {
     store.sessionStarts.mockResolvedValue(classTonight);
     for (const planId of ["practice", "pro"] as const)
-      await expect(startInfo("student", 1, plan(planId), NOW)).resolves.toMatchObject({ form: 1 });
+      await expect(startInfo("student", E(1), plan(planId), NOW)).resolves.toMatchObject({
+        form: E(1),
+      });
     expect(store.sessionStarts).not.toHaveBeenCalled();
   });
 
   it("does not hold the placement exam on a class day", async () => {
     store.sittingsOf.mockResolvedValue([]);
     store.sessionStarts.mockResolvedValue(classTonight);
-    await expect(startInfo("student", 99, plan("cohort"), NOW)).resolves.toMatchObject({
-      form: 99,
+    await expect(startInfo("student", E(99), plan("cohort"), NOW)).resolves.toMatchObject({
+      form: E(99),
     });
   });
 
   it("refuses the start when the classes cannot be read, rather than guess", async () => {
     store.sessionStarts.mockRejectedValue(new Error("Sessions could not be loaded"));
-    await expect(start(1, plan("cohort"))).rejects.toThrow("Sessions could not be loaded");
+    await expect(start(E(1), plan("cohort"))).rejects.toThrow("Sessions could not be loaded");
     expect(store.insertSitting).not.toHaveBeenCalled();
   });
 });

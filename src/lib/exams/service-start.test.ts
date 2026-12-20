@@ -8,6 +8,8 @@ import type { FormItems } from "./plan";
 const store = vi.hoisted(() => ({
   formNumbers: vi.fn(),
   sittingsOf: vi.fn(),
+  openPicks: vi.fn(),
+  completePicks: vi.fn(),
   studentFacts: vi.fn(),
   loadForm: vi.fn(),
   formBuiltAt: vi.fn(),
@@ -25,6 +27,7 @@ vi.mock("./store", async (original) => ({ ...(await original<object>()), ...stor
 vi.mock("./questions", async (original) => ({ ...(await original<object>()), ...questions }));
 
 import { startExam } from "./service";
+import { formOfShown as E } from "./placement";
 
 const NOW = new Date("2026-12-01T15:00:00Z");
 const pro: Access = { testSwitch: false, planId: "pro", limit: QUESTION_BANK.proTests };
@@ -40,17 +43,18 @@ const whole = (): FormItems => ({
 });
 
 const start = (now = NOW) =>
-  startExam({ studentId: "student", form: 1, access: pro, timeZone: null, now });
+  startExam({ studentId: "student", form: E(1), access: pro, timeZone: null, now });
 
 beforeEach(() => {
   vi.clearAllMocks();
+  store.openPicks.mockResolvedValue([]);
   store.formNumbers.mockResolvedValue([99, ...Array.from({ length: 20 }, (_, i) => i + 1)]);
   // the placement exam is done, so exam 1 is next
   store.sittingsOf.mockResolvedValue([
     {
       id: "s99",
       studentId: "student",
-      form: 99,
+      form: E(99),
       timeZone: "America/New_York",
       openedBy: "window",
       startedAt: NOW.toISOString(),
@@ -65,7 +69,7 @@ beforeEach(() => {
     timeZone: "America/New_York",
     accommodation: 1,
   });
-  store.loadForm.mockResolvedValue({ form: 1, level: "standard", items: whole() });
+  store.loadForm.mockResolvedValue({ form: E(1), level: "standard", items: whole() });
   store.formBuiltAt.mockResolvedValue("2026-12-06T10:00:00Z");
   store.insertSitting.mockResolvedValue("sitting-1");
   store.findSitting.mockResolvedValue(null);
@@ -76,7 +80,7 @@ describe("starting an exam", () => {
   it("does not start when a module is short", async () => {
     const items = whole();
     items.reading.harder.questionIds.pop();
-    store.loadForm.mockResolvedValue({ form: 1, level: "standard", items });
+    store.loadForm.mockResolvedValue({ form: E(1), level: "standard", items });
     await expect(start()).rejects.toMatchObject({ kind: "missing" });
     expect(store.insertSitting).not.toHaveBeenCalled();
   });

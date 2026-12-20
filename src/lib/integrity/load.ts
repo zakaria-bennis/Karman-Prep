@@ -4,6 +4,7 @@
 // and writes nothing; saved.ts keeps the result. The caller has checked that the tutor may see this
 // student; classmates are compared only when `classmates` is true (the tutor leads the class).
 import "server-only";
+import { examName } from "@/lib/exams/placement";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { skill72 } from "@/lib/skills/ids72";
@@ -314,7 +315,7 @@ export async function check(
     ...examAnswers.map(
       (e): Answer => ({
         setId: e.sitting_id,
-        setName: `Exam ${e.exam_sittings.form}`,
+        setName: examName(e.exam_sittings.form, true),
         setAt: Date.parse(e.exam_sittings.started_at),
         number: e.position + 1,
         part: MODULES[e.module] ?? null,

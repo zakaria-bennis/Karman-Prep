@@ -6,11 +6,7 @@ import { EveryPlan } from "@/components/plans/EveryPlan";
 import { Sheet } from "@/components/plans/Sheet";
 import type { PriceProps } from "@/components/site/deal/pricing-data";
 import CallForm, { type CallMe, type CallWords } from "@/components/site/private/CallForm";
-import {
-  planSummary,
-  type Recommendation,
-  type RecommendedPlanId,
-} from "@/lib/onboarding/recommend-plan";
+import { planSummary, type Recommendation } from "@/lib/onboarding/recommend-plan";
 import { FINDER, FINDER_PARENT } from "./shared";
 
 /** Where the free full-length test is started: the portal's list of exams. */
@@ -38,7 +34,7 @@ export function RecommendationStep({
   signedIn = false,
   call,
 }: {
-  /** "Book a free placement call" and "See every plan" open over this page, on its landscape, instead
+  /** "Or book a free call first" and "See every plan" open over this page, on its landscape, instead
    *  of leaving for another page in another land (founder, 2026-11-29). */
   call: CallSetup;
   recommendation: Recommendation;
@@ -64,12 +60,9 @@ export function RecommendationStep({
     setSheet(null);
     opener.current?.focus();
   };
-  /** A call is booked right here; every other plan goes on its own way, as before. */
-  const go = (id: string, href: string) => {
-    if (!href.startsWith("/call")) return void onContinue(href);
-    setCallFor(id.startsWith("private") ? planSummary(id as RecommendedPlanId).name : "");
-    setSheet("call");
-  };
+  /** Every plan goes on its own way: checkout, or a seat. */
+  const go = (_id: string, href: string) => void onContinue(href);
+  const isPrivate = recommendation.planId.startsWith("private");
   return (
     <div className="ob-plan">
       <h1>{W.title}</h1>
@@ -131,6 +124,20 @@ export function RecommendationStep({
         >
           {W.all}
         </button>
+        {/* a private package is bought with no call; the free call stays, for a family that wants one */}
+        {isPrivate && (
+          <button
+            type="button"
+            className="ob-quiet"
+            onClick={(e) => {
+              opener.current = e.currentTarget;
+              setCallFor(plan.name);
+              setSheet("call");
+            }}
+          >
+            {W.call}
+          </button>
+        )}
       </p>
       <EveryPlan
         plans={call.plans}

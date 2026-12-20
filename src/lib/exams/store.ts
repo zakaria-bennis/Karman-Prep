@@ -16,6 +16,7 @@ import {
 import type { FormItemRow } from "./rebuild";
 import type { ExamResult } from "./result";
 import { validTimeZone, type SessionStart } from "./start-rule";
+import type { PickRow } from "./tutor-pick";
 
 /** The exam tables are newer than the generated types. */
 const db = () => createAdminClient() as unknown as SupabaseClient;
@@ -266,6 +267,44 @@ export async function saveOpenAnswers(input: {
   });
   if (error || !data) throw new Error("Exam answers could not be saved");
   return data as AnswerSave;
+}
+
+/**
+ * The open exam choices a tutor made for a student (tutor-pick.ts). A read that fails is no choice:
+ * the student keeps the usual order rather than being stopped.
+ */
+export async function openPicks(userId: string | null): Promise<PickRow[]> {
+  if (!userId) return [];
+  const { data, error } = await db()
+    .from("tutor_homework")
+    .select("exam_form, created_at")
+    .eq("student_user_id", userId)
+    .eq("status", "assigned")
+    .not("exam_form", "is", null)
+    .order("created_at", { ascending: false })
+    .limit(20);
+  if (error) {
+    console.error("[exams] tutor choice not read:", error.code ?? error.message);
+    return [];
+  }
+  return (data ?? []) as PickRow[];
+}
+
+/** Marks a tutor's choice of this exam done, once the student finishes it. Returns how many rows. */
+export async function completePicks(userId: string | null, form: number, at: Date) {
+  if (!userId) return 0;
+  const { data, error } = await db()
+    .from("tutor_homework")
+    .update({ status: "completed", completed_at: at.toISOString(), updated_at: at.toISOString() })
+    .eq("student_user_id", userId)
+    .eq("status", "assigned")
+    .eq("exam_form", form)
+    .select("id");
+  if (error) {
+    console.error("[exams] tutor choice not marked done:", error.code ?? error.message);
+    return 0;
+  }
+  return (data ?? []).length;
 }
 
 export type StudentFacts = {

@@ -15,21 +15,24 @@ vi.mock("@/app/learn/exam-actions", () => actions);
 vi.mock("@/components/portal/fonts", () => ({ portalFontVars: "" }));
 vi.mock("@/components/learn/quiz-shell/QuizWorld", () => ({ QuizWorld: () => null }));
 
+import { examLevel, formOfShown } from "@/lib/exams/placement";
 import { ExamList } from "./ExamList";
 
 const WED = new Date("2026-12-23T17:00:00Z"); // a Wednesday, 11 am in Chicago
 const ZONE = "America/Chicago";
 
 function exams(done: number, limit: number): ExamListItem[] {
-  return [99, ...Array.from({ length: 20 }, (_, i) => i + 1)].map((form) => {
-    const taken = form === 99 || form <= done;
+  // the numbers here are the ones shown (Exam 1 is the easiest); `form` is the stored exam behind each
+  return [99, ...Array.from({ length: 20 }, (_, i) => i + 1)].map((shown) => {
+    const form = formOfShown(shown);
+    const taken = shown === 99 || shown <= done;
     return {
       form,
-      status: taken ? "done" : form > limit ? "upgrade" : form === done + 1 ? "next" : "later",
+      status: taken ? "done" : shown > limit ? "upgrade" : shown === done + 1 ? "next" : "later",
       total: taken ? 1200 : null,
       reading: taken ? 590 : null,
       math: taken ? 610 : null,
-      level: form === 99 ? null : form % 2 ? "standard" : "hard",
+      level: examLevel(form),
       completedAt: taken ? "2026-12-19T20:00:00Z" : null,
     };
   });
@@ -39,7 +42,8 @@ function data(over: Partial<Data> & { done: number; limit: number }): Data {
   const { done, limit, ...rest } = over;
   return {
     exams: exams(done, limit),
-    next: done + 1,
+    next: formOfShown(done + 1),
+    picked: false,
     week: { limit: 3, used: 1, left: 2 },
     hold: null,
     zone: ZONE,
@@ -77,7 +81,7 @@ describe("the Exams page", () => {
     show(data({ done: 3, limit: 5 }));
     const hero = screen.getByRole("region", { name: "Full-length exam 4" });
     expect(hero.textContent).toContain("Exam 4");
-    expect(hero.textContent).toContain("Hard");
+    expect(hero.textContent).toContain("Easy");
     expect(hero.textContent).toContain("2 h 14 min");
     expect(hero.textContent).toContain("98 questions");
     expect(hero.textContent).toContain("10-minute break");
@@ -146,8 +150,12 @@ describe("the Exams page", () => {
     expect(screen.getByText("1 of 3")).toBeTruthy();
   });
 
-  it("tells a Cohort student their tutor schedules the exam", () => {
-    show(data({ done: 3, limit: 20, access: { testSwitch: false, planId: "cohort", limit: 20 } }));
+  it("says the tutor scheduled the exam only when the tutor chose it", () => {
+    const cohort = { testSwitch: false, planId: "cohort", limit: 20 } as const;
+    const plain = show(data({ done: 3, limit: 20, access: cohort }));
+    expect(screen.queryByText("Scheduled by your tutor")).toBeNull();
+    plain.unmount();
+    show(data({ done: 3, limit: 20, access: cohort, picked: true }));
     expect(screen.getByText("Scheduled by your tutor")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Start Exam 4" })).toBeTruthy();
     // Cohort has all twenty: no locked row
@@ -223,7 +231,7 @@ describe("the Exams page", () => {
     list.exams = list.exams.map((e) =>
       e.form === 99
         ? { ...e, status: "next", total: null, reading: null, math: null, completedAt: null }
-        : e.form === 1
+        : e.form === formOfShown(1)
           ? { ...e, status: "later" }
           : e
     );

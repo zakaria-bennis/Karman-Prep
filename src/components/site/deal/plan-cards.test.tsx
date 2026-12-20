@@ -89,13 +89,14 @@ describe("the plan cards in the Every plan card", () => {
     expect(card(view("cohort", "cohort"), "private-10")).not.toContain("Included in");
   });
 
-  it("keeps each plan's own way on: checkout, a seat, or the free call", () => {
+  it("keeps each plan's own way on: checkout or a seat, and no call before a private package", () => {
     const self = renderToStaticMarkup(<PlanCards {...plans} best="pro" inSheet />);
     expect(card(self, "pro")).toContain('href="/checkout/start?plan=pro&amp;term=quarter"');
     const tutor = renderToStaticMarkup(<PlanCards {...plans} best="cohort" inSheet />);
     expect(card(tutor, "cohort")).toContain('href="/reserve"');
-    expect(card(tutor, "private-10")).toContain('href="/call"');
-    expect(card(tutor, "private-20")).toContain('href="/call"');
+    expect(card(tutor, "private-10")).toContain('href="/checkout/start?plan=private-10"');
+    expect(card(tutor, "private-20")).toContain('href="/checkout/start?plan=private-20"');
+    expect(tutor).not.toContain('href="/call"');
   });
 
   it("hands each button to the page when it has its own way on", () => {
@@ -108,11 +109,12 @@ describe("the plan cards in the Every plan card", () => {
 });
 
 describe("the Pricing page around the same cards", () => {
-  it("keeps the call form on the Private page, and its own picks marked", () => {
+  it("sends a private package straight to checkout, and keeps its own picks marked", () => {
     const html = renderToStaticMarkup(<PricingPage {...pricingData(NOW)} />);
     expect(html).toContain('class="pg-hero pz"');
     expect(html).toContain('class="pz pz-plans" data-side="tutor"');
-    expect(card(html, "private-10")).toContain('href="/private-tutoring#call"');
+    expect(card(html, "private-10")).toContain('href="/checkout/start?plan=private-10"');
+    expect(card(html, "private-10")).toContain("Buy Private 10");
     expect(card(html, "cohort")).toContain("data-best");
     expect(html).not.toContain(words.fits);
     expect(html).not.toContain("pz-yours");

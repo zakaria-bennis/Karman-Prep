@@ -32,6 +32,7 @@ import { SECTIONS, SKILLS } from "@/app/dashboard/student/_portal/skills72";
 import type { PortalData, Unread } from "./data";
 import { portalPlanOf } from "./plan";
 import { loadEntry } from "@/lib/score-reports/entry";
+import { loadProGuarantee } from "@/lib/pro-guarantee/store";
 import { dayKey } from "@/lib/student/streak";
 import { challengeRun } from "@/lib/daily-challenge/streak-run";
 import { loadHomework, workshopOf } from "./homework";
@@ -554,17 +555,22 @@ export async function loadPortalData(
     dailyDone: doneToday(daily, nowMs),
     challengeDone: challengeToday >= CHALLENGE_SUBJECTS.length,
   };
-  const [drawSittings, homework, schedule, rewards, generatedAdmin, entry] = await Promise.all([
-    early.sittings,
-    // a Practice-menu student with a teacher or tutor (school seat, tutor code) has homework too
-    plan === "practice" && !ctx.hasTutor
-      ? null
-      : loadHomework(db, ctx, calendar, done, student.days, nowMs),
-    scheduleRead,
-    early.rewards,
-    early.generatedAdmin,
-    entryRead,
-  ]);
+  const [drawSittings, homework, schedule, rewards, generatedAdmin, entry, proGuarantee] =
+    await Promise.all([
+      early.sittings,
+      // a Practice-menu student with a teacher or tutor (school seat, tutor code) has homework too
+      plan === "practice" && !ctx.hasTutor
+        ? null
+        : loadHomework(db, ctx, calendar, done, student.days, nowMs),
+      scheduleRead,
+      early.rewards,
+      early.generatedAdmin,
+      entryRead,
+      // only a student whose own plan is Pro can be covered; the read never fails the portal
+      ["pro", "free", "practice"].includes(ctx.plan.id)
+        ? loadProGuarantee(ctx.clerkId, new Date(nowMs)).catch(() => null)
+        : null,
+    ]);
   const sittings = drawSittings((at) => student.days - between(dayKey(at), today));
   const working = NAMES.filter((n) => skills[n].level === 1 || skills[n].level === 2);
   const workshops = (calendar?.events ?? [])
@@ -606,6 +612,7 @@ export async function loadPortalData(
     generatedAdmin,
     reinforce: lastReinforce(examSittings),
     entry,
+    proGuarantee: proGuarantee?.covered ? proGuarantee : null,
     // the Settings Scholarship folder: on the Cohort, or after it for a student who bought it
     // (visibility only, no closing day yet; plans/claim-window.ts heldCohortPurchase)
     heldCohort: plan === "cohort" || Boolean((await claimRead)?.heldCohort),

@@ -23,6 +23,7 @@ export function ThemeToggle({ floating = false }: { floating?: boolean }) {
       "/school",
       "/learn",
       "/dev/shell",
+      "/dev/tutor-tour",
       // the quiz sample page is the portal's quiz, which has its own switch in More; the floating one
       // sat on the cross-out button (QA, 2026-12-10)
       "/dev/exam-panes",
