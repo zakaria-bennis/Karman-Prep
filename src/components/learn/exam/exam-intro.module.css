@@ -1,0 +1,262 @@
+/*
+ * The Exams page's first-visit card (ExamIntro.tsx): a heading, four colored tiles and Karman the fox
+ * hanging in upside down from the top right corner (founder, 2026-12-19: no list, no generic icons,
+ * "a lot more color and liveliness", the fox peeking in "like an animation"). The tiles are flat
+ * tinted glass, with no stripe, outline or glow on an edge. The card sits inside the page's own
+ * element, so it reads the page's --acc-ink and --serif. The stage zeroes the margins of headings and
+ * paragraphs (.stage p), so a rule that sets one is written ".intro .title": one class more.
+ */
+.intro {
+  --out: cubic-bezier(0.23, 1, 0.32, 1);
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100dvh - 48px);
+  padding: 30px 30px 28px;
+  border: 0;
+  border-radius: 28px;
+  background: color-mix(in srgb, var(--sky) 94%, var(--ink));
+  color: var(--ink);
+  box-shadow: 0 30px 80px -30px rgb(10 12 30 / 0.7);
+}
+.intro[open] {
+  animation: intro-in 0.28s var(--out);
+}
+.intro::backdrop {
+  background: rgb(10 12 30 / 0.45);
+}
+@keyframes intro-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+}
+.intro .title {
+  /* room for the fox on the right */
+  max-width: calc(100% - 128px);
+  min-height: 62px;
+  padding-top: 6px;
+  color: var(--acc-ink);
+  font-family: var(--serif);
+  font-size: clamp(30px, 7.6vw, 38px);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+
+/* ---- Karman, upside down, looking in over the top edge ---- */
+.peek {
+  position: absolute;
+  top: 0;
+  right: 26px;
+  width: 116px;
+  height: 96px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.peek svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  transform: rotate(180deg);
+}
+.fox {
+  transform-origin: 50% 0;
+}
+.intro[open] .fox {
+  animation:
+    fox-in 0.7s 0.35s cubic-bezier(0.34, 1.4, 0.5, 1) backwards,
+    fox-look 5s 1.6s ease-in-out infinite;
+}
+@keyframes fox-in {
+  from {
+    transform: translateY(-100%);
+  }
+}
+@keyframes fox-look {
+  0%,
+  58%,
+  100% {
+    transform: none;
+  }
+  66% {
+    transform: translateY(5px) rotate(-5deg);
+  }
+  78% {
+    transform: translateY(5px) rotate(4deg);
+  }
+  88% {
+    transform: translateY(-3px);
+  }
+}
+/* he blinks, and an ear twitches */
+.peek :global(.m-lid) {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fox-blink 4.2s 2s infinite;
+}
+@keyframes fox-blink {
+  0%,
+  94%,
+  100% {
+    transform: none;
+  }
+  97% {
+    transform: scaleY(0.1);
+  }
+}
+.peek :global(.m-ear):first-child {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: fox-ear 5s 2.6s infinite;
+}
+@keyframes fox-ear {
+  0%,
+  84%,
+  100% {
+    transform: none;
+  }
+  90% {
+    transform: rotate(-12deg);
+  }
+}
+
+/* ---- the four tiles ---- */
+.intro .tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 18px 0 22px;
+  padding: 0;
+  list-style: none;
+}
+.tile {
+  --tint: #4c8df6;
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 16px 16px 18px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--tint) 22%, transparent);
+}
+.intro[open] .tile {
+  animation: tile-in 0.42s var(--out) backwards;
+}
+.tile:nth-child(2) {
+  --tint: #f0716a;
+}
+.tile:nth-child(3) {
+  --tint: #38a47b;
+}
+.tile:nth-child(4) {
+  --tint: #8e6be8;
+}
+.intro[open] .tile:nth-child(1) {
+  animation-delay: 0.08s;
+}
+.intro[open] .tile:nth-child(2) {
+  animation-delay: 0.13s;
+}
+.intro[open] .tile:nth-child(3) {
+  animation-delay: 0.17s;
+}
+.intro[open] .tile:nth-child(4) {
+  animation-delay: 0.2s;
+}
+@keyframes tile-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.art {
+  display: block;
+  width: 120px;
+  height: 80px;
+  margin-bottom: 8px;
+  overflow: visible;
+}
+.intro .tile b {
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.intro .tile span {
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+
+/* the pictures draw themselves once, as the card opens */
+.intro[open] .art [data-part="route"],
+.intro[open] .art [data-part="line"] {
+  stroke-dasharray: 1;
+  animation: draw 0.8s 0.3s var(--out) backwards;
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.intro[open] .art [data-part="bar"] {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: grow 0.5s var(--out) backwards;
+}
+@keyframes grow {
+  from {
+    transform: scaleY(0.2);
+  }
+}
+
+.intro > button {
+  width: 100%;
+  min-height: 52px;
+  border-radius: 26px;
+}
+
+@media (max-width: 560px) {
+  .intro {
+    padding: 24px 18px 20px;
+  }
+  .peek {
+    right: 14px;
+    width: 88px;
+    height: 73px;
+  }
+  .intro .title {
+    max-width: calc(100% - 96px);
+    min-height: 62px;
+    padding-top: 0;
+  }
+  .intro .tiles {
+    gap: 10px;
+    margin: 14px 0 18px;
+  }
+  .tile {
+    padding: 12px 12px 14px;
+    border-radius: 18px;
+  }
+  .art {
+    width: 84px;
+    height: 56px;
+    margin-bottom: 6px;
+  }
+  .intro .tile b {
+    font-size: 16px;
+  }
+  .intro .tile span {
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro[open],
+  .intro[open] .fox,
+  .intro[open] .tile,
+  .intro[open] .art [data-part],
+  .peek :global(.m-lid),
+  .peek :global(.m-ear):first-child {
+    animation: none;
+  }
+}

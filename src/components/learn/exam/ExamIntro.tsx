@@ -1,19 +1,18 @@
 "use client";
-// What a full-length exam is and is for, said once (founder, 2026-12-19: what exams are for, what ours
-// are, the skills they cover, the predicted score, and three per week). The first time a student who
-// can take a numbered exam opens the Exams page, this card tells them. "Got it" (or Esc) puts it away
-// for good on this device. The limit itself is src/lib/exams/start-rule.ts.
+// What a full-length exam is and is for, said once (founder, 2026-12-19): four tiles (adaptive and
+// graded the way the SAT is, many skills at once and the weakest shown, the predicted score, three
+// per week), each with a picture drawn in code, and Karman the fox looking in upside down from the
+// top right corner. The first time a student who can take a numbered exam opens the Exams page, this
+// card tells them. "Got it" (or Esc) puts it away for good on this device. The limit itself is
+// src/lib/exams/start-rule.ts; the grading is the engine in src/lib/sat-engine.
 import { useEffect, useRef } from "react";
+import { Fox } from "@/components/portal/Fox";
 import kit from "@/components/portal-kit/kit.module.css";
-import { MODULE_INFO, MODULE_ORDER } from "@/lib/exams/plan";
 import { EXAMS_PER_WEEK } from "@/lib/exams/start-rule";
-import { CalendarIcon, ChartIcon, ClockIcon, FlagIcon, SkillsIcon, TutorIcon } from "./exam-icons";
-import s from "./exam-list.module.css";
+import { AdaptiveArt, ScoreArt, SkillsArt, WeekArt } from "./ExamIntroArt";
+import s from "./exam-intro.module.css";
 
 export const EXAM_INTRO_SEEN = "kp:exam-rule-seen";
-
-const MINUTES = MODULE_ORDER.reduce((sum, key) => sum + MODULE_INFO[key].minutes, 0);
-const QUESTIONS = MODULE_ORDER.reduce((sum, key) => sum + MODULE_INFO[key].size, 0);
 
 export function ExamIntro({
   tutored,
@@ -43,41 +42,38 @@ export function ExamIntro({
 
   return (
     <dialog ref={sheet} className={s.intro} aria-labelledby="exam-intro-title" onClose={remember}>
-      <p className={s.eyebrow}>Exams</p>
-      <p className={s.introDay} id="exam-intro-title">
-        Full-length
-      </p>
-      <ul className={s.introList}>
-        <li>
-          <span className={s.round}>
-            <FlagIcon />
-          </span>
-          A full practice run of test day, start to finish.
+      <div className={s.peek} aria-hidden="true">
+        <div className={s.fox}>
+          <Fox size={116} />
+        </div>
+      </div>
+      <h2 className={s.title} id="exam-intro-title">
+        Full-length exams
+      </h2>
+      <ul className={s.tiles}>
+        <li className={s.tile}>
+          <AdaptiveArt />
+          <b>Adaptive</b>
+          <span>Graded the way the real SAT is.</span>
         </li>
-        <li>
-          <span className={s.round}>
-            <ClockIcon size={20} />
-          </span>
-          Timed and adaptive: {QUESTIONS} questions in {Math.floor(MINUTES / 60)} h {MINUTES % 60}{" "}
-          min.
+        <li className={s.tile}>
+          <SkillsArt />
+          <b>Many skills</b>
+          <span>Improve many at once and see your greatest weaknesses.</span>
         </li>
-        <li>
-          <span className={s.round}>
-            <SkillsIcon />
-          </span>
-          It covers many skills at once and shows which to reinforce.
+        <li className={s.tile}>
+          <ScoreArt />
+          <b>Predicted score</b>
+          <span>Each exam updates it.</span>
         </li>
-        <li>
-          <span className={s.round}>
-            <ChartIcon />
+        <li className={s.tile}>
+          <WeekArt />
+          <b>{EXAMS_PER_WEEK} per week</b>
+          <span>
+            {tutored
+              ? `Your tutor schedules up to ${EXAMS_PER_WEEK} exams per week.`
+              : `Start up to ${EXAMS_PER_WEEK} exams per week.`}
           </span>
-          Each exam updates your predicted score.
-        </li>
-        <li>
-          <span className={s.round}>{tutored ? <TutorIcon /> : <CalendarIcon />}</span>
-          {tutored
-            ? `Your tutor schedules yours, up to ${EXAMS_PER_WEEK} exams per week.`
-            : `You can start ${EXAMS_PER_WEEK} exams per week.`}
         </li>
       </ul>
       <button

@@ -204,8 +204,10 @@ describe("the Exams page", () => {
     const first = show(data({ done: 3, limit: 5 }));
     expect(HTMLDialogElement.prototype.showModal).toHaveBeenCalledTimes(1);
     const card = document.querySelector("dialog");
-    expect(card?.textContent).toContain("Full-length");
-    expect(card?.textContent).toContain("predicted score");
+    expect(card?.textContent).toContain("Full-length exams");
+    expect(card?.textContent).toContain("Adaptive");
+    expect(card?.textContent).toContain("greatest weaknesses");
+    expect(card?.textContent).toContain("Predicted score");
     expect(card?.textContent).toContain("3 exams per week");
     expect(card?.textContent).not.toContain("7 days");
     fireEvent.click(screen.getByRole("button", { name: "Got it", hidden: true }));

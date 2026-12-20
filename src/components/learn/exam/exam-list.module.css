@@ -1,5 +1,5 @@
 /*
- * The Exams page (ExamList.tsx) and its first-visit card (ExamIntro.tsx), on the stage every
+ * The Exams page (ExamList.tsx; its first-visit card has its own sheet, exam-intro.module.css), on the stage every
  * activity shares (FlowStage: the live landscape under frosted glass). Flat tinted glass, no stripe,
  * outline or glow on a card's edge. The logo's yellow is the only accent (founder, 2026-12-18): the
  * main button, the small label, the line that says when it opens and the score bars. On light glass the yellow words use
@@ -344,62 +344,6 @@
   --tw-ring-shadow: 0 0 #0000;
 }
 
-/* ---- the first visit: what a full-length exam is and is for, said once ---- */
-.intro {
-  width: min(520px, calc(100vw - 32px));
-  max-height: calc(100dvh - 48px);
-  padding: 34px 34px 30px;
-  border: 0;
-  border-radius: 28px;
-  background: color-mix(in srgb, var(--sky) 94%, var(--ink));
-  color: var(--ink);
-  box-shadow: 0 30px 80px -30px rgb(10 12 30 / 0.7);
-}
-.intro[open] {
-  animation: intro-in 0.28s var(--out);
-}
-.intro::backdrop {
-  background: rgb(10 12 30 / 0.45);
-}
-@keyframes intro-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.98);
-  }
-}
-.page .eyebrow {
-  color: var(--soft);
-  font-weight: 700;
-}
-.page .introDay {
-  margin-top: 10px;
-  color: var(--acc-ink);
-  font-family: var(--serif);
-  font-size: clamp(44px, 12vw, 64px);
-  line-height: 0.95;
-  white-space: nowrap;
-}
-.page .introList {
-  display: grid;
-  gap: 14px;
-  margin: 22px 0 26px;
-  font-weight: 600;
-}
-.introList li {
-  display: grid;
-  grid-template-columns: 40px minmax(0, 1fr);
-  align-items: center;
-  gap: 14px;
-}
-.introList .round {
-  border-radius: 12px;
-}
-.intro > button {
-  width: 100%;
-  min-height: 52px;
-  border-radius: 26px;
-}
-
 @media (max-width: 1080px) {
   .page .taken {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -463,14 +407,8 @@
   .locked:has(.see) .tag {
     display: none;
   }
-  .intro {
-    padding: 24px 22px 22px;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .intro[open] {
-    animation: none;
-  }
   .card {
     transition: none;
   }
