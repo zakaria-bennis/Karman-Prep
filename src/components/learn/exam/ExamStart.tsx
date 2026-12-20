@@ -1,14 +1,13 @@
 "use client";
 // The start of a full-length exam (founder, 2026-11-20): the module plan and its times, the reference
 // sheet, a checklist, the rules and the time available, then a get-ready screen. Pressing Start begins
-// the exam and its clock. Calm, professional and focused. Never reachable outside the Saturday window
-// (the page checks that on the server before this renders).
+// the exam and its clock. Calm, professional and focused. Never reachable when the week's three exams
+// are used or a class or session is today (the page checks that on the server before this renders).
 import { useRef, useState } from "react";
 import { Go } from "@/components/quiz-flows/FlowStage";
 import { ReferenceSheet } from "@/components/learn/quiz-shell/ReferenceSheet";
 import type { StartInfo } from "@/lib/exams/service";
-import { dayTime, zoneName } from "./format";
-import { examName } from "@/lib/exams/placement";
+import { examName, isPlacement } from "@/lib/exams/placement";
 import s from "./exam.module.css";
 
 // (founder, 2026-11-28: the checklist comes already ticked; his words for both lists)
@@ -78,14 +77,12 @@ export function ExamStart({
         <h1 id="start" className={s.title}>
           {examName(info.form)}
         </h1>
-        {info.window.anyDay ? null : (
+        {isPlacement(info.form) ? null : (
           <p className={s.lead}>
-            {info.opensWith === "pass"
-              ? "Opened with an Exam pass. "
-              : info.opensWith === "test-switch"
-                ? "Open today by the test switch. "
-                : `Open until ${dayTime(info.window.closesAt, info.window.zone)} (${zoneName(info.window.zone)}). `}
-            Once started, it runs its full time, even past midnight.
+            {info.opensWith === "test-switch"
+              ? "Open by the test switch. "
+              : `Exam ${info.week.used + 1} of ${info.week.limit} this week. `}
+            Once started, it runs its full time.
           </p>
         )}
       </div>

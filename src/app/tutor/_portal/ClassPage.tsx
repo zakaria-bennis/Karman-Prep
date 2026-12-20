@@ -10,8 +10,8 @@ import { Pill } from "@/components/portal-kit/kit";
 import { CLASSES_MAY_MISS } from "@/lib/marketing/offer";
 import { SLIP_WORDS } from "@/lib/tutor-portal/rules";
 import { Chev, Empty, Head, Seg } from "./Bits";
-import { actionAssignClass, actionClassView, actionMarkAttendance } from "./actions";
-import { AssignSheet } from "./AssignSheet";
+import { actionClassView, actionMarkAttendance } from "./actions";
+import Assign from "./Assign";
 import { ClassPlanView } from "./ClassBrief";
 import type { Go } from "./go";
 import { Face, clock, dayIn, dayWord, useTutor } from "./tutorData";
@@ -39,6 +39,19 @@ export default function ClassPage({ cohortId, onGo }: { cohortId: string; onGo: 
   }, [cohortId]);
   useEffect(load, [load]);
   const back = { label: "Students", go: () => onGo({ page: "students" }) };
+
+  // Assign is a page of its own, over the class: the whole class first, then any student in it
+  if (assign !== null && view)
+    return (
+      <Assign
+        title="Assign"
+        back={{ label: view.name, go: () => setAssign(null) }}
+        source={{ cohortId }}
+        start="all"
+        picked={assign}
+        onChanged={load}
+      />
+    );
 
   if (error)
     return (
@@ -220,18 +233,6 @@ export default function ClassPage({ cohortId, onGo }: { cohortId: string; onGo: 
           )}
         </section>
       )}
-      <AssignSheet
-        open={assign !== null}
-        student={{
-          first: "the class",
-          whose: "every student's",
-          next: nextClass ? { at: nextClass.start } : null,
-          submit: (skillIds, dueOn) => actionAssignClass({ cohortId, skillIds, dueOn }),
-        }}
-        picked={assign ?? []}
-        onClose={() => setAssign(null)}
-        onDone={load}
-      />
     </div>
   );
 }

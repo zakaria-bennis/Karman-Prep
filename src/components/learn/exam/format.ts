@@ -1,20 +1,5 @@
 // Times and names for the exam screens, in the student's own time zone. Pure, safe on the client.
 
-/** "Saturday, 6:00 am" in `zone`. */
-export function dayTime(iso: string, zone: string): string {
-  const d = new Date(iso);
-  const day = new Intl.DateTimeFormat("en-US", { timeZone: zone, weekday: "long" }).format(d);
-  const time = new Intl.DateTimeFormat("en-US", {
-    timeZone: zone,
-    hour: "numeric",
-    minute: "2-digit",
-  })
-    .format(d)
-    .replace(" AM", " am")
-    .replace(" PM", " pm");
-  return `${day}, ${time}`;
-}
-
 /** "Central Standard Time", or the zone's id when the runtime has no long name. */
 export function zoneName(zone: string): string {
   try {
@@ -37,6 +22,31 @@ export function until(ms: number): string {
   if (hours) return `${hours} h ${minutes} min`;
   if (minutes) return `${minutes} min`;
   return `0:${String(s).padStart(2, "0")}`;
+}
+
+/** The same wait as boxes to count down in: days, hours and minutes, or hours and minutes on the
+ *  day itself. Every box keeps two digits: 01 day, 05 hours, 20 min (founder, 2026-12-19). */
+export function untilParts(ms: number): { n: string; unit: string }[] {
+  const s = Math.max(0, Math.round(ms / 1000));
+  const days = Math.floor(s / 86400);
+  const hours = Math.floor((s % 86400) / 3600);
+  const minutes = Math.floor((s % 3600) / 60);
+  const two = (n: number) => String(n).padStart(2, "0");
+  const parts: { n: string; unit: string }[] = [];
+  if (days) parts.push({ n: two(days), unit: days === 1 ? "day" : "days" });
+  if (days || hours) parts.push({ n: two(hours), unit: hours === 1 ? "hour" : "hours" });
+  parts.push({ n: two(minutes), unit: "min" });
+  return parts;
+}
+
+/** "Monday, Dec 21" (or "Mon, Dec 21" when short) in `zone`. */
+export function dayDate(iso: string, zone: string, short = false): string {
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: zone,
+    weekday: short ? "short" : "long",
+    month: "short",
+    day: "numeric",
+  }).format(new Date(iso));
 }
 
 /** 9:58 */

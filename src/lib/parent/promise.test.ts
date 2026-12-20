@@ -190,7 +190,7 @@ describe("the first days (founder, 2026-12-08: a new student is never off track)
     expect(req(weekTwo, "tests")).toMatchObject({
       value: "1 of 1",
       state: "later",
-      say: "This week's test due Saturday",
+      say: "This week's test still due",
     });
     expect(weekTwo.state).toBe("on-track");
     expect(weekTwo.missing).toEqual([]);
@@ -249,7 +249,7 @@ describe("weeklyTestTimes (review B2)", () => {
   });
 
   it("gives the same answer in the morning and the evening of the same day", () => {
-    // first session Saturday 10:00; the weekly test that Saturday at 14:00
+    // first session at 10:00; the weekly test the same day at 14:00
     const firstAt = "2027-02-06T16:00:00Z";
     const exams = weeklyTestTimes([{ form: 1, completed_at: "2027-02-06T20:00:00Z" }], []);
     const at = (iso: string) =>

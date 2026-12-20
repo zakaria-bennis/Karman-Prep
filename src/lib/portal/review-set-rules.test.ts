@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   dueOnFor,
-  examSaturday,
+  weekEnd,
   getsReviewSets,
   reviewSetSize,
   shareOut,
@@ -21,12 +21,12 @@ describe("who gets a curated review set", () => {
 });
 
 describe("the week", () => {
-  it("is due the Friday before the next Saturday exam", () => {
+  it("is due the Friday of its week, the week named by its Saturday", () => {
     // 2026-11-22 is a Sunday
-    expect(examSaturday("2026-11-22")).toBe("2026-11-28");
-    expect(examSaturday("2026-11-27")).toBe("2026-11-28");
-    // on a Saturday the exam has begun: next week's
-    expect(examSaturday("2026-11-28")).toBe("2026-12-05");
+    expect(weekEnd("2026-11-22")).toBe("2026-11-28");
+    expect(weekEnd("2026-11-27")).toBe("2026-11-28");
+    // on a Saturday the week's set is past due: next week's
+    expect(weekEnd("2026-11-28")).toBe("2026-12-05");
     expect(dueOnFor("2026-11-28")).toBe("2026-11-27");
   });
 });
@@ -40,7 +40,7 @@ describe("the size", () => {
     expect(reviewSetSize(30)).toBe(20);
   });
 
-  it("takes the skills due by the exam, the most overdue first", () => {
+  it("takes the skills due by the end of the week, the most overdue first", () => {
     const due = skillsDueBy(
       [
         { skillId: "b", dueOn: "2026-11-25" },

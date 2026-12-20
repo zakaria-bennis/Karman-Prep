@@ -88,7 +88,7 @@ export function ExamNext({ result, student }: { result: ExamResult; student: Exa
                         href={skillHref(skill.skillId)}
                       >
                         <span className={s.stepName}>{skill.name}</span>
-                        <span className={s.windowNote}>{skill.points} points</span>
+                        <span className={s.note}>{skill.points} points</span>
                         <span className={e.press}>Reinforce</span>
                       </Link>
                     </li>

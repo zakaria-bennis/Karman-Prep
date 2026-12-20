@@ -123,7 +123,7 @@ export function ExamEnding({ result, student }: { result: ExamResult; student: E
                     href={`/dashboard/student?page=library&skill=${encodeURIComponent(skill.skillId)}`}
                   >
                     <span className={s.stepName}>{skill.name}</span>
-                    <span className={s.windowNote}>
+                    <span className={s.note}>
                       {skill.points} points, {skill.missed} missed of {skill.total}
                     </span>
                     <span className={e.press}>Reinforce</span>
