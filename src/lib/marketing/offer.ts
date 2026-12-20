@@ -465,8 +465,10 @@ export function guaranteeBandLabel(i: number): string {
  *   the start locks and the `windowDays` days begin; work done before that day does not count.
  * - Work, inside those days: Pro the whole time with no gap, the Daily 10 on `dailyTenDays` different
  *   days, and `fullExams` full-length exams finished.
- * - Final score: an official SAT taken after the work is done and within `satWithinDays` days of the
- *   last day, its report sent within `GUARANTEE.claimDays` days of the test.
+ * - Final score: an official SAT taken after the work is done, while still on Pro or within
+ *   `satAfterProDays` days of Pro ending (founder, 2026-12-19: he does not want a student to stop,
+ *   forget it all, and then claim; and a student can always stay on Pro until a test date). Its
+ *   report is sent within `GUARANTEE.claimDays` days of the test.
  * - Missed target with every box ticked: the family chooses the Pro payments of those days back
  *   (what Stripe shows was paid for them and never more; no ceiling of its own, founder
  *   2026-12-19) or
@@ -486,7 +488,9 @@ export const PRO_GUARANTEE = {
   windowDays: 90,
   dailyTenDays: 60,
   fullExams: 8,
-  satWithinDays: 60,
+  /** The SAT is taken while Pro is still active, with no gap since the start, or at most this
+   *  many days after Pro ends. */
+  satAfterProDays: 14,
   freeProMonths: 3,
   claimEmail: GUARANTEE.claimEmail,
 } as const;

@@ -23,10 +23,11 @@ const start = (over: Partial<ProStart> = {}): ProStart => ({
   score: 1100,
   startDay: START_DAY,
   lapsedDay: null,
+  proEndedDay: null,
   ...over,
 });
 const days = (n: number, from = START_DAY) => Array.from({ length: n }, (_, i) => addDays(from, i));
-const { lastDay, satBy } = windowOf(START_DAY);
+const { lastDay } = windowOf(START_DAY);
 const worked = (today: string): ProFacts => ({
   dailyTenDays: days(PRO_GUARANTEE.dailyTenDays),
   examDays: days(PRO_GUARANTEE.fullExams, addDays(START_DAY, 7)),
@@ -127,14 +128,32 @@ describe("claimOf", () => {
     expect(claimOf(ready, report({ testDate: addDays(lastDay, -1) }))).toMatchObject({
       why: "sat-early",
     });
-    expect(claimOf(ready, report({ testDate: addDays(satBy, 1) }))).toMatchObject({
-      why: "sat-late",
-    });
     expect(
       claimOf(ready, report({ sentDay: addDays(report().testDate, GUARANTEE.claimDays + 1) }))
     ).toMatchObject({ why: "sent-late" });
     const high = standingOf(start({ score: 1500 }), worked(lastDay));
     expect(claimOf(high, report())).toMatchObject({ why: "no-target" });
+  });
+
+  it("wants the SAT while on Pro, or within 14 days of Pro ending", () => {
+    // still on Pro the day the report came in: any test day so far counts, however late
+    const late = addDays(lastDay, 120);
+    const sent = { testDate: late, sentDay: addDays(late, 14) };
+    expect(claimOf(ready, report(sent))).toEqual({ owed: true, gained: 50 });
+    const ended = (day: string) => standingOf(start({ proEndedDay: day }), worked(lastDay));
+    const within = addDays(late, -PRO_GUARANTEE.satAfterProDays);
+    expect(ended(within).satBy).toBe(late);
+    expect(claimOf(ended(within), report(sent))).toEqual({ owed: true, gained: 50 });
+    expect(claimOf(ended(addDays(within, -1)), report(sent))).toMatchObject({ why: "sat-late" });
+  });
+
+  it("closes once the time to send a score after Pro ended has passed", () => {
+    const day = addDays(lastDay, 5);
+    const last = addDays(day, PRO_GUARANTEE.satAfterProDays + GUARANTEE.claimDays);
+    expect(standingOf(start({ proEndedDay: day }), worked(last)).phase).toBe("ready");
+    expect(standingOf(start({ proEndedDay: day }), worked(addDays(last, 1))).phase).toBe("closed");
+    // still on Pro: it never closes on its own
+    expect(standingOf(start(), worked(addDays(lastDay, 400))).phase).toBe("ready");
   });
 
   it("is paid once: a second claim is refused", () => {
