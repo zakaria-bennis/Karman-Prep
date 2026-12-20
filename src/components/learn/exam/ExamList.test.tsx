@@ -206,9 +206,9 @@ describe("the Exams page", () => {
     const card = document.querySelector("dialog");
     expect(card?.textContent).toContain("Full-length exams");
     expect(card?.textContent).toContain("Adaptive");
-    expect(card?.textContent).toContain("greatest weaknesses");
+    expect(card?.textContent).toContain("Weak skills");
     expect(card?.textContent).toContain("Predicted score");
-    expect(card?.textContent).toContain("3 exams per week");
+    expect(card?.textContent).toContain("up to 3 exams per week");
     expect(card?.textContent).not.toContain("7 days");
     fireEvent.click(screen.getByRole("button", { name: "Got it", hidden: true }));
     first.unmount();

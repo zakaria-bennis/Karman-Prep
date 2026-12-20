@@ -1,8 +1,8 @@
 "use client";
-// What a full-length exam is and is for, said once (founder, 2026-12-19): four tiles (adaptive and
-// graded the way the SAT is, many skills at once and the weakest shown, the predicted score, three
-// per week), each with a picture drawn in code, and Karman the fox looking in upside down from the
-// top right corner. The first time a student who can take a numbered exam opens the Exams page, this
+// What a full-length exam is and is for, said once (founder, 2026-12-19: clear and short, an overview,
+// not sales copy): four tiles (adaptive and scored like the SAT, the weak skills it shows, the
+// predicted score, three per week), each with a small copy of one of Karman's own marks, and Karman
+// the fox looking in upside down from the top right corner. The first time a student who can take a numbered exam opens the Exams page, this
 // card tells them. "Got it" (or Esc) puts it away for good on this device. The limit itself is
 // src/lib/exams/start-rule.ts; the grading is the engine in src/lib/sat-engine.
 import { useEffect, useRef } from "react";
@@ -54,26 +54,27 @@ export function ExamIntro({
         <li className={s.tile}>
           <AdaptiveArt />
           <b>Adaptive</b>
-          <span>Graded the way the real SAT is.</span>
+          <p>Module 2 gets harder or easier based on Module 1. Scored 400 to 1600, like the SAT.</p>
         </li>
         <li className={s.tile}>
           <SkillsArt />
-          <b>Many skills</b>
-          <span>Improve many at once and see your greatest weaknesses.</span>
+          <b>Weak skills</b>
+          <p>Your results list the skills that cost you the most points.</p>
         </li>
         <li className={s.tile}>
           <ScoreArt />
           <b>Predicted score</b>
-          <span>Each exam updates it.</span>
+          <p>It starts after two exams. Each exam after that updates it.</p>
         </li>
         <li className={s.tile}>
           <WeekArt />
           <b>{EXAMS_PER_WEEK} per week</b>
-          <span>
+          <p>
             {tutored
-              ? `Your tutor schedules up to ${EXAMS_PER_WEEK} exams per week.`
-              : `Start up to ${EXAMS_PER_WEEK} exams per week.`}
-          </span>
+              ? `Your tutor schedules them, up to ${EXAMS_PER_WEEK} exams per week.`
+              : `Start on any day, up to ${EXAMS_PER_WEEK} exams per week.`}{" "}
+            Once started, the clock runs to the end.
+          </p>
         </li>
       </ul>
       <button

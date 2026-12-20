@@ -2,7 +2,8 @@
  * The Exams page's first-visit card (ExamIntro.tsx): a heading, four colored tiles and Karman the fox
  * hanging in upside down from the top right corner (founder, 2026-12-19: no list, no generic icons,
  * "a lot more color and liveliness", the fox peeking in "like an animation"). The tiles are flat
- * tinted glass, with no stripe, outline or glow on an edge. The card sits inside the page's own
+ * glass, with no stripe, outline or glow on an edge; their pictures are small copies of Karman's own
+ * marks (the exam's modules, the Library's level bars, the Progress score line, a week of days). The card sits inside the page's own
  * element, so it reads the page's --acc-ink and --serif. The stage zeroes the margins of headings and
  * paragraphs (.stage p), so a rule that sets one is written ".intro .title": one class more.
  */
@@ -129,25 +130,15 @@
   list-style: none;
 }
 .tile {
-  --tint: #4c8df6;
   display: grid;
-  align-content: start;
+  grid-template-rows: 64px auto 1fr;
   gap: 4px;
   padding: 16px 16px 18px;
   border-radius: 20px;
-  background: color-mix(in srgb, var(--tint) 22%, transparent);
+  background: var(--tray);
 }
 .intro[open] .tile {
   animation: tile-in 0.42s var(--out) backwards;
-}
-.tile:nth-child(2) {
-  --tint: #f0716a;
-}
-.tile:nth-child(3) {
-  --tint: #38a47b;
-}
-.tile:nth-child(4) {
-  --tint: #8e6be8;
 }
 .intro[open] .tile:nth-child(1) {
   animation-delay: 0.08s;
@@ -167,46 +158,163 @@
     transform: translateY(10px);
   }
 }
-.art {
-  display: block;
-  width: 120px;
-  height: 80px;
-  margin-bottom: 8px;
-  overflow: visible;
-}
 .intro .tile b {
+  margin-top: 8px;
   font-size: 17px;
   font-weight: 800;
   line-height: 1.2;
 }
-.intro .tile span {
+.intro .tile p {
   color: var(--soft);
   font-size: 14px;
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 1.4;
   text-wrap: pretty;
 }
 
-/* the pictures draw themselves once, as the card opens */
-.intro[open] .art [data-part="route"],
-.intro[open] .art [data-part="line"] {
+/* ---- the pictures: small copies of Karman's own marks ---- */
+.art {
+  align-self: center;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Module 1, then the harder or the easier Module 2: the page's own small tags */
+.route {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--soft);
+}
+.fork {
+  display: grid;
+  gap: 6px;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 9px;
+  border-radius: 12px;
+  background: var(--tray);
+  color: var(--ink);
+  white-space: nowrap;
+}
+.chip[data-on] {
+  background: var(--go);
+  color: var(--on-go);
+}
+
+/* three skills with the Library's level bars (library.module.css: three greens, three bars) */
+.skills {
+  --p1: #86d0ac;
+  --p2: #38a47b;
+  --p3: #0a5a43;
+  --edge: rgb(10 70 52 / 0.6);
+  display: grid;
+  gap: 5px;
+}
+:global(:root[data-kp-mode="dark"]) .skills {
+  --p1: #9be0c0;
+  --p2: #45b48a;
+  --p3: #0e6f53;
+  --edge: rgb(255 255 255 / 0.62);
+}
+.skill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--soft);
+}
+.skill[data-weak] {
+  color: var(--ink);
+}
+.pips {
+  display: grid;
+  grid-template-columns: repeat(3, 14px);
+  gap: 3px;
+  flex: none;
+}
+.pips i {
+  height: 6px;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px var(--edge);
+}
+.pips[data-level="1"] i[data-on] {
+  background: var(--p1);
+}
+.pips[data-level="2"] i[data-on] {
+  background: var(--p2);
+}
+.pips[data-level="3"] i[data-on] {
+  background: var(--p3);
+}
+
+/* the Progress page's score line: green, a fading fill, a point for each exam */
+.score {
+  --trend: #0a5a43;
+  width: 100%;
+  max-width: 170px;
+  height: 60px;
+  overflow: visible;
+  fill: var(--trend);
+}
+:global(:root[data-kp-mode="dark"]) .score {
+  --trend: #9be0c0;
+}
+.score [data-part="fill"] {
+  fill-opacity: 0.16;
+}
+.score [data-part="line"] {
+  fill: none;
+  stroke: var(--trend);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.score [data-part="ring"] {
+  fill-opacity: 0.3;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.intro[open] .score [data-part="line"] {
   stroke-dasharray: 1;
   animation: draw 0.8s 0.3s var(--out) backwards;
+}
+.intro[open] .score [data-part="ring"] {
+  animation: breathe 2.4s 1.2s ease-in-out infinite;
 }
 @keyframes draw {
   from {
     stroke-dashoffset: 1;
   }
 }
-.intro[open] .art [data-part="bar"] {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-  animation: grow 0.5s var(--out) backwards;
-}
-@keyframes grow {
-  from {
-    transform: scaleY(0.2);
+@keyframes breathe {
+  50% {
+    transform: scale(1.5);
+    fill-opacity: 0.08;
   }
+}
+
+/* a week of days, three of them with an exam */
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 24px));
+  gap: 4px;
+}
+.days span {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--tray);
+  color: var(--soft);
+}
+.days span[data-on] {
+  background: var(--go);
+  color: var(--on-go);
 }
 
 .intro > button {
@@ -237,16 +345,29 @@
     padding: 12px 12px 14px;
     border-radius: 18px;
   }
-  .art {
-    width: 84px;
-    height: 56px;
-    margin-bottom: 6px;
-  }
   .intro .tile b {
     font-size: 16px;
   }
-  .intro .tile span {
+  .intro .tile p {
     font-size: 13px;
+  }
+  .art {
+    font-size: 11px;
+  }
+  .route {
+    gap: 2px;
+    font-size: 10.5px;
+  }
+  .route svg {
+    width: 16px;
+  }
+  .chip {
+    min-height: 22px;
+    padding: 0 6px;
+  }
+  .pips {
+    grid-template-columns: repeat(3, 10px);
+    gap: 2px;
   }
 }
 
@@ -254,7 +375,7 @@
   .intro[open],
   .intro[open] .fox,
   .intro[open] .tile,
-  .intro[open] .art [data-part],
+  .intro[open] .score [data-part],
   .peek :global(.m-lid),
   .peek :global(.m-ear):first-child {
     animation: none;
