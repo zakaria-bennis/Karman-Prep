@@ -19,6 +19,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type ReactNode,
 } from "react";
 import "@/components/portal/portal.css";
 import "@/components/portal/portal-lit.css";
@@ -97,7 +98,7 @@ function Initial({ name }: { name: string }) {
   );
 }
 
-function Shell({ data }: { data: TutorData }) {
+function Shell({ data, mock }: { data: TutorData; mock?: ReactNode }) {
   const q = useSearchParams();
   const router = useRouter();
   // the portal's own address: /tutor, or a sample page of it (src/app/dev/tutor-tour)
@@ -210,38 +211,35 @@ function Shell({ data }: { data: TutorData }) {
 
   const chooseDark = setDark;
 
-  const body =
-    session && student ? (
-      <SessionMode
-        clerkId={student}
-        bookingId={session}
-        openNote={q.get("note") === "1"}
-        onGo={go}
-      />
-    ) : student ? (
-      <StudentPage clerkId={student} onGo={go} />
-    ) : klass ? (
-      <ClassPage cohortId={klass} onGo={go} />
-    ) : page === "today" ? (
-      <Today onGo={go} />
-    ) : page === "students" ? (
-      <Students onGo={go} />
-    ) : page === "schedule" ? (
-      <Schedule onGo={go} />
-    ) : page === "chat" ? (
-      <TutorChat rail={rail} with={q.get("with")} />
-    ) : page === "pay" ? (
-      <Pay />
-    ) : page === "code" ? (
-      <Code />
-    ) : (
-      <Account
-        dark={dark}
-        onDark={chooseDark}
-        onGo={go}
-        onTour={toured ? undefined : () => setTour("run")}
-      />
-    );
+  // a sample page drawn in the real portal (src/app/dev/tutor-statuses), never on /tutor
+  const body = mock ? (
+    mock
+  ) : session && student ? (
+    <SessionMode clerkId={student} bookingId={session} openNote={q.get("note") === "1"} onGo={go} />
+  ) : student ? (
+    <StudentPage clerkId={student} onGo={go} />
+  ) : klass ? (
+    <ClassPage cohortId={klass} onGo={go} />
+  ) : page === "today" ? (
+    <Today onGo={go} />
+  ) : page === "students" ? (
+    <Students onGo={go} />
+  ) : page === "schedule" ? (
+    <Schedule onGo={go} />
+  ) : page === "chat" ? (
+    <TutorChat rail={rail} with={q.get("with")} />
+  ) : page === "pay" ? (
+    <Pay />
+  ) : page === "code" ? (
+    <Code />
+  ) : (
+    <Account
+      dark={dark}
+      onDark={chooseDark}
+      onGo={go}
+      onTour={toured ? undefined : () => setTour("run")}
+    />
+  );
 
   return (
     <div
@@ -403,11 +401,11 @@ function Shell({ data }: { data: TutorData }) {
 }
 
 /** The tutor portal, given everything the server read for the signed-in tutor. */
-export default function TutorPortal({ data }: { data: TutorData }) {
+export default function TutorPortal({ data, mock }: { data: TutorData; mock?: ReactNode }) {
   return (
     <TutorProvider data={data}>
       <Suspense>
-        <Shell data={data} />
+        <Shell data={data} mock={mock} />
       </Suspense>
     </TutorProvider>
   );
