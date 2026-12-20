@@ -82,7 +82,7 @@ export function GoChip() {
   }, []);
   const p = PROGRAMS[n]!;
   // the design page shows it only beside the advertisement (?gstate=sell)
-  if (useSearchParams().get("gstate") !== "sell") return null;
+  if (useSearchParams()?.get("gstate") !== "sell") return null;
   return (
     <span className={styles.chip} style={{ "--tint": p.tint } as CSSProperties} aria-hidden="true">
       <span key={p.key}>{p.go}</span>
