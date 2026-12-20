@@ -3,9 +3,10 @@
 // 2026-11-20: a metamorphosis from one stage to the next, the celebration as big as the step, and
 // the skill's name, not the run, in front). A skill goes up a level after a run of right answers in
 // a row (3, 4 or 5, by the level reached). The world behind blurs and a soft pool of shade gathers
-// in the middle; in it, out in the open with no box round them (founder, 2026-11-20), stand Karman,
-// the skill's name and its stage. Karman grows his tails (TailsStage.tsx), the stage's name turns
-// over, and it is celebrated by the size of the step:
+// in the middle; in it, out in the open with no box round them (founder, 2026-11-20), stand the
+// level's gem, the skill's name and its stage. The gem's next sides light up, its stone clears and
+// its aura grows (LevelGem.tsx; founder, 2026-12-20, in place of the fox's tails), the stage's name
+// turns over, and it is celebrated by the size of the step:
 //   to Learning       a burst of confetti
 //   to Understanding  more, and it all jumps
 //   to Proficient     the most, in two waves, a gold aura, and the screen shakes
@@ -18,8 +19,11 @@ import { confetti } from "@/components/quiz-flows/stage-motion";
 import { prefersStill } from "@/lib/painting/motion";
 import { LEVELS } from "../skills72";
 import type { Level } from "./end-view";
-import { TailsStage } from "./fox/TailsStage";
+import { LevelGem } from "../LevelGem";
 import l from "./levelUp.module.css";
+
+/** How long the gem takes to change, in seconds (levelGem.module.css). */
+const CHANGE = 0.9;
 
 /** How long the new stage is held once complete, by the size of the step, before the pane flies
  *  down into its row. */
@@ -122,8 +126,9 @@ export function LevelUp({
         { y: 0, opacity: 1, duration: 0.35, stagger: 0.07, ease: "power3.out" },
         0.3
       )
-      // the stage changes once the pane has settled; it says when it is complete (burst)
-      .add(() => setChanging(true), 0.6);
+      // the gem changes once the pane has settled, and bursts when the change is complete
+      .add(() => setChanging(true), 0.6)
+      .add(burst, 0.6 + CHANGE);
     // then, after a moment to take it in, into the level row it belongs to
     const away = gsap.timeline({ paused: true, delay: HOLD[step] ?? 1.6, onComplete: finish });
     away
@@ -157,20 +162,14 @@ export function LevelUp({
       leftovers.forEach((u) => u?.());
       v.removeEventListener("click", skip);
     };
-  }, [on, step, target]);
+  }, [on, step, target, burst]);
 
   if (!on) return null;
   return (
     <div className={l.veil} ref={veil} role="status" aria-live="polite" data-step={step}>
       <div className={l.pane} ref={pane} data-step={step}>
         <span className={l.stage} data-in>
-          <TailsStage
-            from={from}
-            to={to}
-            play={changing}
-            size={window.innerWidth < 600 ? 320 : 400}
-            onPeak={burst}
-          />
+          <LevelGem level={changing ? to : from} size={window.innerWidth < 600 ? 168 : 208} />
         </span>
         <h2 className={l.title} data-in>
           {skill}

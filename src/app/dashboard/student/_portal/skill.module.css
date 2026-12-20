@@ -22,7 +22,7 @@
   opacity: 0.8;
 }
 
-/* ---- the right: the character, the trail of Karman's tails, the last set, Start ---- */
+/* ---- the right: the character, the trail of level gems, the last set, Start ---- */
 .level {
   display: grid;
   align-content: start;

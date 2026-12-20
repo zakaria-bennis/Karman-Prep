@@ -17,7 +17,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { prefersStill } from "@/lib/painting/motion";
 import type { DailyPick } from "@/app/learn/play-actions";
 import { useDailyMix } from "./play/useDailyMix";
-import { TailsMark } from "./play/fox/TailsStage";
+import { LevelGem } from "./LevelGem";
 import { usePlay } from "./play/usePlay";
 import { DailyWorld } from "./DailyWorld";
 import { Buddy } from "./HomeworkBuddy";
@@ -204,7 +204,7 @@ export function DailyStart({
               <ul>
                 {m.picks.map((p) => (
                   <li key={p.skill} data-pick>
-                    <TailsMark level={p.level} size={32} />
+                    <LevelGem level={p.level} size={32} />
                     <span>{p.skill}</span>
                     {p.review && <small className={styles.review}>Review</small>}
                     {p.n > 1 && <b>×{p.n}</b>}
