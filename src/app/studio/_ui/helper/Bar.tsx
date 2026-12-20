@@ -1,9 +1,10 @@
 "use client";
 
-// The helper screen's top bar: back, the page's plain name (tap for every page), next, phone or
-// laptop view (on a laptop), what you've done, and More.
+// The helper screen's top bar: back, the page's plain name (tap for every page), next, the four
+// screen sizes (on a wide screen), what you've done, and More.
 import type { Viewport } from "@/lib/page-studio/schemas";
-import { Back, Laptop, List, More, Next, Phone } from "./icons";
+import { Back, List, More, Next } from "./icons";
+import Views from "./Views";
 import styles from "./helper.module.css";
 
 export type BarPanel = "pages" | "done" | "more";
@@ -41,24 +42,7 @@ export default function Bar(p: Props) {
       <button type="button" className={styles.iconBtn} onClick={p.onNext} aria-label="Next page">
         <Next />
       </button>
-      <div className={styles.views} role="group" aria-label="See the page on">
-        <button
-          type="button"
-          className={styles.view}
-          aria-pressed={p.viewport === "phone"}
-          onClick={() => p.onViewport("phone")}
-        >
-          <Phone /> Phone
-        </button>
-        <button
-          type="button"
-          className={styles.view}
-          aria-pressed={p.viewport !== "phone"}
-          onClick={() => p.onViewport("laptop")}
-        >
-          <Laptop /> Laptop
-        </button>
-      </div>
+      <Views place="bar" viewport={p.viewport} onViewport={p.onViewport} />
       <button
         type="button"
         className={`${styles.iconBtn} ${styles.listBtn}`}
