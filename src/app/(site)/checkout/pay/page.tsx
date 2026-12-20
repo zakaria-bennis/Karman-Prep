@@ -1,3 +1,4 @@
+import { PRO_CARD_LINE } from "@/lib/pro-guarantee/words";
 import { redirect } from "next/navigation";
 import { CHECKOUT_NOTICES, withNotice } from "@/lib/checkout/notices";
 import SitePage from "@/components/site/SitePage";
@@ -46,7 +47,7 @@ function about(planId: string) {
   return {
     name: plan.name,
     includes: planBullets(plan.id),
-    promise: PLAN_RENEWAL,
+    promise: plan.id === PRO_PLAN.id ? `${PRO_CARD_LINE} ${PLAN_RENEWAL}` : PLAN_RENEWAL,
     line: W.planLine[plan.id],
     call: undefined,
   };

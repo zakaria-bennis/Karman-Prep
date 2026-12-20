@@ -1,3 +1,4 @@
+import { PRO_REMEDY } from "@/lib/pro-guarantee/words";
 import SitePage from "@/components/site/SitePage";
 import LegalFrame, { type LegalPart } from "@/components/site/company/LegalFrame";
 import { litFonts } from "@/components/site/home/fonts";
@@ -64,6 +65,11 @@ export default function RefundsPage() {
             month or {$(PRO_PLAN.threeMonths)} for 3 months. {PLAN_RENEWAL} The time you have
             already paid for is not refunded. There is no free trial; the Free plan is the way to
             try Karman first.
+          </p>
+          <p>
+            {PRO_PLAN.name} carries a score guarantee. {PRO_REMEDY}{" "}
+            <a href={`${ROUTES.guarantee}#pro`}>What your student does for it</a>.{" "}
+            {PRACTICE_PLAN.name} has no guarantee.
           </p>
         </section>
 

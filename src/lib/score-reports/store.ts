@@ -6,7 +6,9 @@ import type { ReviewOutcome } from "./review-words";
  *
  * Two ways in:
  * - the signed-in student, on the Cohort or a Private plan, or after it while its guarantee claim is
- *   still open (the portal; plans/claim-window.ts);
+ *   still open (the portal; plans/claim-window.ts); or paying for Pro, whose guarantee starts with an
+ *   official score report and is claimed with one (pro-guarantee/store.ts), or after Pro with a Pro
+ *   start saved (the final report only);
  * - the seat's own link (/reserve/welcome?r=…), so a parent can upload before the student has an
  *   account. The link is the same key the seat page already trusts.
  */
@@ -19,6 +21,12 @@ import { findReservation } from "@/lib/reserve/service";
 import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
 import { createAdminClient } from "@/lib/supabase/server";
 import { readPdfFacts } from "@/lib/scholarship/pdf-read";
+import {
+  hasProStart,
+  lockStartFromReport,
+  onPaidPro,
+  voidStartOfReport,
+} from "@/lib/pro-guarantee/store";
 import { readReport, SCORE_REPORT_MODEL } from "./check";
 import {
   fileFlags,
@@ -85,13 +93,15 @@ export async function ownerFor(seat?: string | null, now: Date = new Date()): Pr
   if (!userId) return { ok: false, error: "signin" };
   const { clerkId, isImpersonating } = await resolveEffectiveClerkId(userId);
   if (isImpersonating) return { ok: false, error: "signin" };
-  const [user, plan, claim, seats] = await Promise.all([
+  const [user, plan, claim, seats, paidPro, proStart] = await Promise.all([
     db().from("users").select("role, first_name, last_name").eq("clerk_id", clerkId).maybeSingle(),
     getPlan(clerkId).catch(() => null),
     // the report that claims the guarantee comes after the SAT, once the plan itself has ended:
     // a taught purchase whose claim window is still open counts too (plans/claim-window.ts)
     getClaimPlan(clerkId).catch(() => null),
     db().from("seat_reservations").select("id, start_score").eq("clerk_user_id", clerkId),
+    onPaidPro(clerkId, now),
+    hasProStart(clerkId),
   ]);
   const row = user.data as {
     role: string | null;
@@ -100,8 +110,8 @@ export async function ownerFor(seat?: string | null, now: Date = new Date()): Pr
   } | null;
   const seatRows = (seats.data ?? []) as { id: string; start_score: number | null }[];
   if (!row || row.role !== "student") return { ok: false, error: "signin" };
-  const onPlan = !!plan && TAUGHT.has(plan.planId);
-  if (!claim && !onPlan) return { ok: false, error: "plan" };
+  const onPlan = (!!plan && TAUGHT.has(plan.planId)) || paidPro;
+  if (!claim && !onPlan && !proStart) return { ok: false, error: "plan" };
   return {
     ok: true,
     owner: {
@@ -233,6 +243,10 @@ export async function saveReport(input: {
     })
     .single();
   if (checked.error) console.error("[score-report] check not saved:", checked.error.message);
+  // a Pro student's starting report locks the Pro guarantee's start the same moment (it does nothing
+  // for anyone else, or for a report that does not count)
+  else if (kind === "before" && owner.studentClerkId)
+    await lockStartFromReport(row.id, { now }).catch(() => "none");
   return { ok: true, report: forStudent((checked.data as Row | null) ?? row) };
 }
 
@@ -440,5 +454,10 @@ export async function reviewReport(
     score?: number;
     is_start?: boolean;
   };
+  // the Pro guarantee follows the same verdict: real may lock its start on the total the admin saw,
+  // fake voids the start this report set
+  if (r.ok && verdict === "real")
+    await lockStartFromReport(id, { adminTotal: shownTotal }).catch(() => "none");
+  if (r.ok && verdict === "fake") await voidStartOfReport(id, adminClerkId).catch(() => {});
   return { ok: r.ok, start: r.start, why: r.why, score: r.score, isStart: r.is_start };
 }

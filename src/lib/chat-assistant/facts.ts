@@ -5,6 +5,7 @@
  * from the founder's own answers. Nothing is invented: what is not here, the assistant says it
  * does not know and leaves for the tutor.
  */
+import { PRO_ONE_LINE, PRO_REMEDY, PRO_REQUIREMENTS } from "@/lib/pro-guarantee/words";
 import {
   CALL_MINUTES,
   COHORT_SCHOLARSHIP,
@@ -113,6 +114,7 @@ export function karmanFacts(now = new Date()): string {
     lines("Free practice test", FREE_PRACTICE_TEST),
     lines("Question bank", QUESTION_BANK),
     lines("Score guarantee", GUARANTEE),
+    `Pro guarantee: ${PRO_ONE_LINE} What the student does: ${PRO_REQUIREMENTS.join(" ")} ${PRO_REMEDY} The Practice and Free plans have no guarantee.`,
     `Who the program takes: ${INTAKE_NOTE}`,
     lines("Cohort scholarship", COHORT_SCHOLARSHIP),
     `A first call with Karman is ${CALL_MINUTES} minutes and free.`,

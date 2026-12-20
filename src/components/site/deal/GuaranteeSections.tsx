@@ -1,7 +1,7 @@
 // The guarantee page (founder, 2026-11-13: clear, short and calm; nothing on it that is not the guarantee).
 // 1: the promise, under a seal. 2: the points we guarantee by starting score, beside what comes back if we
 // miss. 3: what each side does, and how a parent watches the guarantee in the open. 4: how to claim, in three
-// steps. Words: site-copy.ts sections 51 to 53, 55 and 56, and section 8 for the two lists the home page also shows. Numbers: offer.ts. Styles: guarantee.css.
+// steps. Words: site-copy.ts sections 51 to 56, and section 8 for the two lists the home page also shows. Numbers: offer.ts. Styles: guarantee.css.
 import { Arrow, Btn } from "@/components/site/parts";
 import { ROUTES } from "@/components/site/routes";
 import { Tick } from "@/components/site/company/parts";
@@ -30,6 +30,7 @@ export default function GuaranteeSections() {
   const open = section(51);
   const points = section(52);
   const miss = section(53);
+  const pro = section(54);
   const seen = section(55);
   const claim = section(56);
   const home = section(8);
@@ -98,6 +99,23 @@ export default function GuaranteeSections() {
             </dl>
             <p className="gq-note">{miss.note}</p>
           </div>
+        </div>
+      </section>
+
+      <section className="sect pg-sect gq" id="pro" aria-labelledby="pro-h">
+        <div className="mist" aria-hidden="true" />
+        <div className="pg-in co-in gq-stack rv">
+          <h2 id="pro-h">{pro.headline}</h2>
+          <p className="gq-sub">{pro.text}</p>
+          <ol className="gq-steps">
+            {list(pro.steps).map((what, i) => (
+              <li className="gq-card" key={what}>
+                <b className="num">{i + 1}</b>
+                <p>{what}</p>
+              </li>
+            ))}
+          </ol>
+          <p className="gq-note">{pro.note}</p>
         </div>
       </section>
 
