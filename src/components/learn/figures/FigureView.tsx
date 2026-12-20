@@ -31,7 +31,7 @@ function renderItem(item: SceneItem, index: number, markerId: string) {
         y={px(item.y)}
         textAnchor={item.anchor}
         fill={paint(item.role)}
-        fontSize={HOUSE.font}
+        fontSize={item.size ?? HOUSE.font}
         fontFamily="inherit"
         fontStyle={item.italic ? "italic" : undefined}
         transform={item.rotate ? `rotate(${item.rotate} ${px(item.x)} ${px(item.y)})` : undefined}

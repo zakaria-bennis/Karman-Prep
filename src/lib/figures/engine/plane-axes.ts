@@ -346,7 +346,15 @@ function axes(frame: PlaneFrame, m: Mapper, yMode: YAxisMode, c: Corners = {}): 
   const off = HOUSE.labelOffset;
   const arrows = arrowEnds(frame);
   const run = arrows ? ARROW_RUN : 0;
-  const back = arrows === "both" ? ARROW_RUN : 0;
+  // With arrows at both ends, an axis gets its back arrow only where it runs past 0 into the
+  // negatives: an axis that starts at 0 (or at a break) starts at the corner, with no arrow
+  // pointing back (founder, 2026-12-20: axes look like they go on forever, but only one way
+  // when the graph is the first quadrant).
+  const backward = (range: readonly [number, number], broken: boolean) =>
+    arrows === "both" && !broken && range[0] < 0;
+  const xBack = backward(frame.x, c.x !== undefined);
+  const yBack = backward(frame.y, cy !== undefined);
+  const ends = (both: boolean) => (both ? "both" : "end") as "both" | "end";
   // A break's zig-zag sits halfway between its corner and the range's start.
   const xZig = c.x === undefined ? undefined : (px(c.x) + px(frame.x[0])) / 2;
   const yZig = cy === undefined ? undefined : (py(cy) + py(frame.y[0])) / 2;
@@ -354,24 +362,24 @@ function axes(frame: PlaneFrame, m: Mapper, yMode: YAxisMode, c: Corners = {}): 
   const yFrom = cy ?? frame.y[0];
   const xAxis: SceneItem = {
     t: "path",
-    d: axisPath(px(xFrom) - back, px(frame.x[1]) + run, py(ax), true, xZig),
+    d: axisPath(px(xFrom) - (xBack ? ARROW_RUN : 0), px(frame.x[1]) + run, py(ax), true, xZig),
     role: "ink",
     weight: "line",
     partId: "axis",
   };
-  if (arrows) xAxis.arrows = arrows;
+  if (arrows) xAxis.arrows = arrows === "both" ? ends(xBack) : arrows;
   const items: SceneItem[] = [xAxis];
   const issues: SceneIssue[] = [];
   const thinned: Thinned[] = [];
   if (yAxis) {
     const yLine: SceneItem = {
       t: "path",
-      d: axisPath(py(yFrom) + back, py(frame.y[1]) - run, px(ay), false, yZig),
+      d: axisPath(py(yFrom) + (yBack ? ARROW_RUN : 0), py(frame.y[1]) - run, px(ay), false, yZig),
       role: "ink",
       weight: "line",
       partId: "axis",
     };
-    if (arrows) yLine.arrows = arrows;
+    if (arrows) yLine.arrows = arrows === "both" ? ends(yBack) : arrows;
     items.push(yLine);
   }
   const tick = HOUSE.tickLength / 2;

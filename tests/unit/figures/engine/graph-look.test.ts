@@ -1,6 +1,6 @@
 // Founder, 2026-12-20: graphs read as full lines and curves, the same way in every question.
 import { describe, expect, it } from "vitest";
-import { choiceScenes } from "@/lib/figures/engine/choices";
+import { choiceLook, choiceScenes } from "@/lib/figures/engine/choices";
 import { buildPlane } from "@/lib/figures/engine/plane";
 import type { FigureSpec } from "@/lib/figures/engine/spec";
 import { sampleSpec } from "../../../../scripts/figures/sample-functions";
@@ -72,5 +72,18 @@ describe("answer graphs that keep their own scale", () => {
     const second = scenes[1]![0].description;
     expect(first).toContain("y from 0 to 3");
     expect(second).toContain("y from 10 to 13");
+  });
+});
+
+describe("the answer-choice look (founder, 2026-12-20)", () => {
+  it("axes run on with arrows, no x or y letters, one 0, smaller point labels", () => {
+    const look = choiceLook({ x: [-4, 4], y: [-4, 4], originLabel: "both", xLabel: "x" });
+    expect(look.arrows).toBe("both");
+    expect(look.xLabel).toBe("");
+    expect(look.yLabel).toBe("");
+    expect(look.originLabel).toBe(true);
+    expect(look.pointLabelSize).toBeLessThan(15);
+    // A title with units stays.
+    expect(choiceLook({ x: [0, 1], y: [0, 1], xLabel: "time (s)" }).xLabel).toBe("time (s)");
   });
 });

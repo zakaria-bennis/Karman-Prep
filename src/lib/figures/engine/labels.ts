@@ -22,6 +22,8 @@ export type PendingLabel = {
   partId: string;
   /** A variable (r, h, A) prints in italic. */
   italic?: boolean;
+  /** Font size in px, when smaller than the house size (a point's label in an answer graph). */
+  size?: number;
   /** When given, a spot counts only if its box [left, right, top, bottom] passes (inside a region). */
   within?: (box: [number, number, number, number]) => boolean;
 };
@@ -50,10 +52,10 @@ const DISTANCE_FACTORS = [1, 1.8, 2.6];
 const GAP = 1.5;
 
 /** Estimated advance width of `text` in px: the one text-width estimate every builder uses. */
-export function textWidth(text: string): number {
+export function textWidth(text: string, font: number = HOUSE.font): number {
   let em = 0;
   for (const ch of text) em += WIDE[ch] ?? (NARROW.has(ch) ? NARROW_EM : HOUSE.charWidthEm);
-  return em * HOUSE.font;
+  return em * font;
 }
 
 /** A number as a tick prints it: digits with an optional minus, thousands commas and a point. */
@@ -64,10 +66,10 @@ const NUMBER = /^[\u2212-]?\d[\d,]*(\.\d+)?$/;
  * (0.495em measured), the minus at 0.72em, comma and point narrow. textWidth stays
  * the generous estimate for every other text.
  */
-export function numberWidth(text: string): number {
+export function numberWidth(text: string, font: number = HOUSE.font): number {
   let em = 0;
   for (const ch of text) em += ch === "\u2212" ? 0.72 : /\d/.test(ch) ? 0.5 : 0.35;
-  return em * HOUSE.font;
+  return em * font;
 }
 
 /** Digits' height above the baseline in the figure font (0.68em measured), rounded up. */
@@ -82,18 +84,20 @@ const DIGIT_PAD = 1;
  */
 function digitBox(t: TextItem): Rect | null {
   if (t.rotate || !NUMBER.test(t.text)) return null;
-  const w = numberWidth(t.text);
+  const font = t.size ?? HOUSE.font;
+  const w = numberWidth(t.text, font);
   const x0 = t.anchor === "start" ? t.x : t.anchor === "middle" ? t.x - w / 2 : t.x - w;
-  const top = t.y - DIGIT_HEIGHT_EM * HOUSE.font;
+  const top = t.y - DIGIT_HEIGHT_EM * font;
   return [x0 - DIGIT_PAD, x0 + w + DIGIT_PAD, top - DIGIT_PAD, t.y + DIGIT_PAD];
 }
 
 /** The box [left, right, top, bottom] of a text item before any rotation. */
 function uprightBox(t: TextItem): Rect {
-  const w = textWidth(t.text);
+  const font = t.size ?? HOUSE.font;
+  const w = textWidth(t.text, font);
   const x0 = t.anchor === "start" ? t.x : t.anchor === "middle" ? t.x - w / 2 : t.x - w;
   // Cap height above the baseline, a descender's room below it.
-  return [x0, x0 + w, t.y - HOUSE.font, t.y + 0.25 * HOUSE.font];
+  return [x0, x0 + w, t.y - font, t.y + 0.25 * font];
 }
 
 /** p turned `deg` degrees (clockwise on screen, as SVG rotate) about c. */
@@ -317,9 +321,10 @@ export function placeLabels(
   for (const label of labels) {
     const len = Math.hypot(label.preferred.dx, label.preferred.dy) || 1;
     const base = Math.atan2(label.preferred.dy / len, label.preferred.dx / len);
-    const w = textWidth(label.text);
+    const font = label.size ?? HOUSE.font;
+    const w = textWidth(label.text, font);
     const hw = w / 2;
-    const hh = (1.25 * HOUSE.font) / 2;
+    const hh = (1.25 * font) / 2;
 
     /** The label centred near (x, y), slid inside the box, when that spot is free. */
     const at = (x: number, y: number): TextItem | null => {
@@ -329,13 +334,14 @@ export function placeLabels(
       const item: TextItem = {
         t: "text",
         x: cx,
-        y: cy + hh - 0.25 * HOUSE.font,
+        y: cy + hh - 0.25 * font,
         text: label.text,
         role: "ink",
         anchor: "middle",
         partId: label.partId,
       };
       if (label.italic) item.italic = true;
+      if (label.size) item.size = label.size;
       const r = textBox(item);
       if (r[0] < 0 || r[1] > box.width || r[2] < 0 || r[3] > box.height) return null;
       const padded = pad(r, GAP);

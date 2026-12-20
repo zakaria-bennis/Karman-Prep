@@ -60,7 +60,7 @@ const nameLines = (e: LegendEntry) => e.lines ?? [e.name];
 const legendWidth = (e: LegendEntry) =>
   swatchWidth(e) +
   HOUSE.labelOffset +
-  Math.max(...nameLines(e).map(textWidth)) +
+  Math.max(...nameLines(e).map((l) => textWidth(l))) +
   3 * HOUSE.labelOffset;
 
 /** Text lines in each legend row: its most wrapped name. */

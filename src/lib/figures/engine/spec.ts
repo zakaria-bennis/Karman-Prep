@@ -351,6 +351,12 @@ export const PlaneFrameSchema = z
      * choice, or it is ignored.
      */
     ownScale: z.boolean().optional(),
+    /**
+     * The font size, in px, of the labels on points ("(0.3, 5.0)"). Answer-choice graphs set it
+     * smaller than the tick numbers (choices.ts choiceLook), so a label reads as belonging to its
+     * point in a small graph (founder, 2026-12-20). Unset: the house size.
+     */
+    pointLabelSize: num.positive().optional(),
     /** One unit is the same length on both axes, so a circle stays a circle. */
     equalUnits: z.boolean().optional(),
     /** Category names along x, one band each (bar charts). */

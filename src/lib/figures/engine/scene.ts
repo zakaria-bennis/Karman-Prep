@@ -54,6 +54,8 @@ export type SceneItem =
        * top (a y-axis title), -45 slopes up to the right (crowded category names).
        */
       rotate?: number;
+      /** Font size in px when it is not the house size (a point's label in an answer graph). */
+      size?: number;
       partId?: string;
     }
   | {

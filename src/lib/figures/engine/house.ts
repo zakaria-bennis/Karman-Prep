@@ -29,6 +29,8 @@ export const HOUSE = {
   /** Half the width of a line chart's series marker (triangle, square, circle, diamond). */
   markerSize: 4.5,
   font: 15,
+  /** A point's coordinate label in an answer-choice graph: smaller than the tick numbers. */
+  choicePointFont: 11,
   minFontOnScreen: 12,
   labelOffset: 6,
   arrowLength: 8,
