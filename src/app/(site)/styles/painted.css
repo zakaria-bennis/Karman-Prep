@@ -1,7 +1,7 @@
 /* The painted home page (founder's direction, 2026-11-09; the contract is in
    .impeccable/surfaces/src-app-site-page-tsx.md). One sales argument told across one journey: a filmed
    descent sits behind everything, from space through the cloud into a valley, as the page scrolls
-   (SiteFootage.tsx, components/footage). Words sit straight on the scene, on a soft band of mist with no edge, never
+   (SiteValley.tsx, lib/valley). Words sit straight on the scene, on a soft band of mist with no edge, never
    in a box. Light mode is one day: ink on cream mist. Dark mode is one night: cream on night mist (the
    rules are at the end of this file). Every action is ink, never a bright colour: the painting is the colour.
    Rounded, soft shapes that settle when pressed. The feeling is hand-painted and quiet, like a Ghibli

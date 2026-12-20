@@ -2,7 +2,7 @@
 
 // Right after payment (founder, 2026-11-13: "pay first"): the few questions that get the student started,
 // asked as a flight seen through a bird's eyes, from high above the clouds down through the valley. The
-// filmed descent moves down with each answer (karman:fly, SiteFootage). Karman the fox
+// valley moves on with each answer (karman:fly, SiteValley). Karman the fox
 // does the talking; he is the earnable fox face from the quiz engine. The buyer has already paid, so this
 // is a welcome, not a hurdle: four short questions, saved once at the end. The last step is the way in
 // (founder, 2026-11-28): the SAT score report to upload, or the placement exam and the day it is due
@@ -94,10 +94,8 @@ export default function RegistrationFlight({
   // The flight: each answer is a leg, and between answers the view keeps drifting forward, so the
   // landscape is never still. Each step is measured (never what was answered).
   useEffect(() => {
-    // the film shown (the site's light or dark look): the gap line rests at its own film's point
     const ks = document.getElementById("ks");
-    const film = () => (ks?.dataset.mode === "light" ? "light" : "dark");
-    let base = reserveBaseAt(step, film());
+    const base = reserveBaseAt(step);
     const most = reserveDriftAt(step);
     let drift = 0;
     const fly = (p: number) => {
@@ -105,11 +103,6 @@ export default function RegistrationFlight({
       document.dispatchEvent(new CustomEvent("karman:fly", { detail: p }));
     };
     fly(base);
-    const watch = new MutationObserver(() => {
-      base = reserveBaseAt(step, film());
-      fly(base + drift);
-    });
-    if (ks) watch.observe(ks, { attributes: true, attributeFilter: ["data-mode"] });
     const still = () =>
       matchMedia("(prefers-reduced-motion: reduce)").matches ||
       !!document.getElementById("ks")?.classList.contains("still-motion");
@@ -122,7 +115,6 @@ export default function RegistrationFlight({
     if (step > 0) card.current?.querySelector<HTMLElement>("input[type='text']")?.focus();
     return () => {
       clearInterval(t);
-      watch.disconnect();
     };
   }, [step]);
 
