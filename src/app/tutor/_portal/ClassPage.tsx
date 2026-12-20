@@ -44,7 +44,7 @@ export default function ClassPage({ cohortId, onGo }: { cohortId: string; onGo: 
   if (assign !== null && view)
     return (
       <Assign
-        title={view.name}
+        title="Assign"
         back={{ label: view.name, go: () => setAssign(null) }}
         source={{ cohortId }}
         start="all"

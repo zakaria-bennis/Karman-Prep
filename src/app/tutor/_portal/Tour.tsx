@@ -248,8 +248,8 @@ export function TourRun({ onNext, onEnd }: { onNext: () => void; onEnd: () => vo
   return (
     <TourFrame guide={guide}>
       <Assign
-        title={CLASS}
-        back={{ label: "Students", go: () => setStep("open") }}
+        title="Assign"
+        back={{ label: CLASS, go: () => setStep("open") }}
         source={{ clerkIds: [] }}
         start="all"
         demo={{

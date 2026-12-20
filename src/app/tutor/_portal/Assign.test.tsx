@@ -74,8 +74,8 @@ const view = (): AssignView => ({
 const show = (start = "all") =>
   render(
     <Assign
-      title="Tuesday class"
-      back={{ label: "Students", go: () => {} }}
+      title="Assign"
+      back={{ label: "Tuesday class", go: () => {} }}
       source={{ cohortId: COHORT }}
       start={start}
     />

@@ -12,13 +12,7 @@ import { actionExamList, actionExamReset, actionExamTestSwitch } from "@/app/lea
 import kit from "@/components/portal-kit/kit.module.css";
 import { Go } from "@/components/quiz-flows/FlowStage";
 import { UpgradePrompt } from "@/components/quiz-flows/UpgradePrompt";
-import {
-  examName,
-  examPath,
-  isPlacement,
-  LEVEL_NAME,
-  shownNumber,
-} from "@/lib/exams/placement";
+import { examName, examPath, isPlacement, LEVEL_NAME, shownNumber } from "@/lib/exams/placement";
 import { BREAK_SECONDS, MODULE_INFO, MODULE_ORDER } from "@/lib/exams/plan";
 import type { ExamList as ExamListData, ExamListItem } from "@/lib/exams/service";
 import { dayKey, dayTime, dayWord, hasSessions } from "@/lib/exams/start-rule";

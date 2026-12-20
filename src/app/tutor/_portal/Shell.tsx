@@ -10,7 +10,7 @@
 // A Karman tutor's menu: Today, Students, Schedule, Chat, Pay. An affiliate tutor's: Students, Code.
 import { useHoverRail } from "@/components/portal-kit/useHoverRail";
 import { animate, motion, useMotionValue, useTransform } from "framer-motion";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   Suspense,
   useCallback,
@@ -100,6 +100,8 @@ function Initial({ name }: { name: string }) {
 function Shell({ data }: { data: TutorData }) {
   const q = useSearchParams();
   const router = useRouter();
+  // the portal's own address: /tutor, or a sample page of it (src/app/dev/tutor-tour)
+  const path = usePathname() || "/tutor";
   const still = useStill();
   const menu = MENUS[data.kind];
   // null until the screen is known: both menus are drawn meanwhile and CSS shows one (navForms.ts)
@@ -142,10 +144,10 @@ function Shell({ data }: { data: TutorData }) {
       if (to.chatWith) next.set("with", to.chatWith);
       if (q.get("night") === "0") next.set("night", "0");
       const s = next.toString();
-      router.push(s ? `/tutor?${s}` : "/tutor", { scroll: false });
+      router.push(s ? `${path}?${s}` : path, { scroll: false });
       window.scrollTo({ top: 0 });
     },
-    [router, q, menu.home]
+    [router, q, menu.home, path]
   );
 
   const lit: TutorPage = student || klass ? "students" : page;
@@ -367,7 +369,7 @@ function Shell({ data }: { data: TutorData }) {
                 line={
                   data.kind === "affiliate"
                     ? "Press Share link and send it to them."
-                    : "Your own classes and students are here."
+                    : "Your own classes and students appear here."
                 }
                 button={{
                   name: "Done",

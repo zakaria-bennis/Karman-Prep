@@ -126,6 +126,8 @@
 .fact b[data-long] {
   font-size: 18px;
   line-height: 1.5;
+  /* never "pm" alone on the second line */
+  text-wrap: balance;
 }
 
 .fact span {
