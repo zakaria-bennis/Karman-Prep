@@ -489,7 +489,11 @@ export async function decideClaim(
           startDay: claim.pro_guarantees?.start_day ?? "",
         });
       } catch (e) {
-        console.error("[pro-guarantee] refund failed:", e instanceof Error ? e.message : e);
+        console.error(
+          "[pro-guarantee] refund failed:",
+          e instanceof Error ? e.message : e,
+          (e as { detail?: unknown }).detail ?? ""
+        );
         return {
           ok: false,
           error: "Stripe did not make the refund. Nothing was changed. Try again.",

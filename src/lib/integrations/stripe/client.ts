@@ -39,8 +39,22 @@ export const CARD_METHODS = ["card", "link"] as const;
 export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
   apiVersion: "2026-03-25.dahlia",
   typescript: true,
-  httpClient: Stripe.createFetchHttpClient(),
+  httpClient: Stripe.createFetchHttpClient(
+    process.env.NODE_ENV === "development" ? devFetch : undefined
+  ),
 });
+
+/**
+ * Local dev only. Under `next dev` on Node 25, the fetch Next wraps refuses the Content-Length
+ * header Stripe's library sets on a POST ("invalid content-length header", measured 2026-12-19:
+ * the header said 41 for a 41-character body), so every Stripe write failed locally. fetch sets
+ * the length itself, so the header is dropped here. Production (Workers) keeps Stripe's own client.
+ */
+function devFetch(url: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const headers = new Headers(init?.headers);
+  headers.delete("content-length");
+  return fetch(url, { ...init, headers });
+}
 
 /**
  * The active Stripe price for a plan, found by its lookup key. Throws when
