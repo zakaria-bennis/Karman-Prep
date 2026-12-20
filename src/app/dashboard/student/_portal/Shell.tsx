@@ -105,9 +105,10 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
   const planMenu = menuOf(plan, real?.school ?? false);
   const away = tuckedIn(planMenu);
   /* ?page= opens a tab this plan has (the quiz screens send a student back with it) */
-  const [page, setPage] = useState<Page>(() => {
+  // only a tab this student has: anything else in the address opens their home tab
+  const pageFrom = (raw: string | null): Page => {
     // Settings is the Account page (older links say ?page=settings)
-    const asked = (q.get("page") === "settings" ? "account" : q.get("page")) as Page | null;
+    const asked = (raw === "settings" ? "account" : raw) as Page | null;
     // a Practice-menu student's tutor homework opens from its link (?page=homework)
     const has: readonly Page[] = [
       ...planMenu.rail,
@@ -115,7 +116,8 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
       ...(real?.homework ? (["homework"] as const) : []),
     ];
     return asked && has.includes(asked) ? asked : planMenu.home;
-  });
+  };
+  const [page, setPage] = useState<Page>(() => pageFrom(q.get("page")));
   const [skill, setSkill] = useState<OpenSkill | null>(null);
   const [section, setSection] = useState<Section | null>(null);
   /* the student's settings: text size and the glass follow them */
@@ -222,6 +224,40 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
     },
     [page, setAim, setPage, setViaProgress, setSkill, setSection, setDomain, setStat]
   );
+
+  /* Back and forward (founder, 2026-12-20): each tab the student moves to is a step in the browser's
+     history (?page=), so Back returns to the tab before, and leaves the portal only from the first.
+     A page change from inside a page (Progress opening the Mistake Log) is a step too. */
+  const asked = q.get("page");
+  const firstPage = useRef(true);
+  useEffect(() => {
+    if (firstPage.current) {
+      firstPage.current = false;
+      return;
+    }
+    const url = new URL(window.location.href);
+    if (pageFrom(url.searchParams.get("page")) === page) return; // came here by Back or forward
+    // what belonged to the page left behind stays behind
+    for (const k of ["page", "folder", "skill", "said", "welcome"]) url.searchParams.delete(k);
+    url.searchParams.set("page", page);
+    window.history.pushState(null, "", url);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the page changes, and only then
+  }, [page]);
+  useEffect(() => {
+    const back = pageFrom(asked);
+    if (back === page) return;
+    // Back or forward moved the address: show its tab, as a press on it would
+    dir.current = -1;
+    startTransition(() => {
+      setPage(back);
+      setViaProgress(false);
+      setSkill(null);
+      setSection(null);
+      setDomain(null);
+      setStat(null);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- follows the address only
+  }, [asked]);
 
   const choosePlan = (next: Plan) => {
     // as go does: plan, bar and page change together once the plan's home has loaded
