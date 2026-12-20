@@ -11,6 +11,7 @@
 // College Board name or acorn and says it is an example. Design page only (?gstate=sell).
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useSearchParams } from "next/navigation";
+import { fraunces } from "@/components/site/display-font";
 import { everyPlanData } from "@/components/site/deal/pricing-data";
 import { savedTestDate } from "@/lib/dates/test-day";
 import { PRO_GUARANTEE as PG, guaranteeMax } from "@/lib/marketing/offer";
@@ -107,7 +108,11 @@ export function GuaranteeAd({ score }: { score: number }) {
 
   return (
     // data-wide: the settings page gives this pane the rest of the screen's width
-    <section className={styles.ad} data-wide="" style={{ "--tint": program.tint } as CSSProperties}>
+    <section
+      className={`${styles.ad} ${fraunces.variable}`}
+      data-wide=""
+      style={{ "--tint": program.tint } as CSSProperties}
+    >
       <Seg value={sel} options={TABS} onChange={setSel} label="Program" />
 
       <div className={styles.report}>

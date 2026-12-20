@@ -24,6 +24,20 @@
   margin: 0;
 }
 
+/* the three programs are named in the website's plan lettering (Fraunces italic), on the pill
+   menu and on the plan's card */
+.ad > [role="radiogroup"] [role="radio"],
+.ad .plan h3 {
+  font-family: var(--font-fraunces), Georgia, serif;
+  font-style: italic;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.ad > [role="radiogroup"] [role="radio"] {
+  font-size: 19px;
+}
+
 /* a laptop: the report at the left, wide like the printed page, and the plan's card beside it */
 @media (min-width: 1240px) {
   .ad.ad {
