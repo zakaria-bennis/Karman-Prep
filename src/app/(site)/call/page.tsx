@@ -15,7 +15,7 @@ export const metadata = {
 export const dynamic = "force-dynamic";
 
 /** Booking a free call, by itself: where the plan-finder sends a student whose plan is private tutoring,
- *  and where the package picker (/private-tutoring/start) sends its main button with ?plan=private-20.
+ *  and where the package picker (/private-tutoring/start) sends its quieter link with ?plan=private-20.
  *  The same form as the one that closes the Private tutoring page, with nothing else around it. */
 export default async function CallPage({
   searchParams,

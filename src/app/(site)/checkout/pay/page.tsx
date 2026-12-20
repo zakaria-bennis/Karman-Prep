@@ -11,7 +11,6 @@ import { safeAuth } from "@/lib/auth/dev-auth";
 import { isPackage, planPayment } from "@/lib/checkout/plan-pay";
 import { priceLabel } from "@/lib/integrations/stripe/prices";
 import { cancelPath } from "@/lib/integrations/stripe/start-checkout";
-import { showPhone } from "@/lib/marketing/lead-rules";
 import {
   PLAN_RENEWAL,
   PRACTICE_PLAN,
@@ -40,7 +39,6 @@ function about(planId: string) {
       includes: planBullets(pkg.id),
       promise: `${words[pkg.id === "private-10" ? "small promise" : "large promise"]}.`,
       line: W.packageLine,
-      call: W.packageCall,
     };
   }
   const plan = planId === "practice" ? PRACTICE_PLAN : PRO_PLAN;
@@ -49,7 +47,6 @@ function about(planId: string) {
     includes: planBullets(plan.id),
     promise: plan.id === PRO_PLAN.id ? `${PRO_CARD_LINE} ${PLAN_RENEWAL}` : PLAN_RENEWAL,
     line: W.planLine[plan.id],
-    call: undefined,
   };
 }
 
@@ -91,7 +88,6 @@ export default async function PlanPayPage({
       cheer: W.planCheer,
       line: plan.line,
       clearing: W.planClearingText,
-      call: plan.call,
     },
     what: plan.name,
     amount,
@@ -134,7 +130,6 @@ export default async function PlanPayPage({
           <Paid
             {...paid}
             state={pay.state === "refused" ? "paid" : pay.state}
-            phone={showPhone("phone" in pay ? pay.phone : "")}
             ended={"ended" in pay ? pay.ended : null}
             instead={pay.state === "refused" ? CHECKOUT_NOTICES["cohort-refund"] : null}
             late={"late" in pay && pay.late === true}

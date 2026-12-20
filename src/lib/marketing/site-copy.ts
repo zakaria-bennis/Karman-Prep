@@ -240,8 +240,8 @@ later one: Can't start in {month}? The next cohort starts the week of {start}.
 
 ## 31 Private: opening
 headline: Up to ${guaranteeMax("private")} points higher, with a tutor who works around your week.
-button: Schedule a free call
-second button: See our packages
+button: See our packages
+second button: Schedule a free call
 
 ## 32 Private: booking
 headline: Your student books their own sessions.
@@ -264,10 +264,10 @@ large lead: Everything in ${P10.name}, plus
 large bullets: ${P20.hours} sessions | No limit on sessions per week | Our best guarantee: ${UP_TO.private.charAt(0).toLowerCase()}${UP_TO.private.slice(1)} | Money back or ${PRIVATE_BONUS[P20.id].freeSessions} free sessions if we miss
 save: Save
 per: a session
-call: Schedule a free call
+buy: Buy {plan}
 rules title: Your student's side
 link: The guarantee, in full
-buy link: Buy without a call
+call link: Or schedule a free call first
 
 ## 34 Private: choose a package
 headline: Private tutoring
@@ -277,10 +277,10 @@ large sessions: ${P20.hours} one-hour sessions
 small promise: ${UP_TO.cohort}, or your money back
 large promise: ${UP_TO.private}, or your money back
 per: a session
-call: Book a free placement call
-call note: Free, ${CALL_MINUTES} minutes. We place your student and answer your questions.
-buy: Or buy {plan} now
-buy note: After you pay, your tutor calls you to plan the first session.
+buy: Buy {plan}
+buy note: After you pay, we match your student with a tutor and they book their sessions in the portal.
+call: Or book a free call first
+call note: Free, ${CALL_MINUTES} minutes, and optional. We answer your questions.
 
 ## 36 Private: close
 headline: Schedule a free call.
@@ -362,7 +362,7 @@ large line: Our best guarantee: ${UP_TO.private.charAt(0).toLowerCase()}${UP_TO.
 large bullets: Everything in ${P10.name} | ${P20.hours} hours one-on-one, no limit on sessions per week | A personalized study plan | Priority booking | Money back or ${PRIVATE_BONUS[P20.id].freeSessions} free sessions if we miss
 save: Save
 a session: a session
-private button: Schedule a free call
+private button: Buy {plan}
 link: The guarantee, in full
 award badge: scholarship
 award badge sub: One student per cohort wins it
