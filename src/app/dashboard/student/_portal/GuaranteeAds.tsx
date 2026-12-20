@@ -1,12 +1,15 @@
 "use client";
 
 // MOCKUP (founder, 2026-12-19): what a Free or Practice student sees under Settings, Guarantee.
-// A score report laid out like College Board's printed one (black on white, "Your Score Report",
-// the "SAT Scores" card, seven-step Knowledge and Skills bars), with the student's name and their
-// SAT date. The printed score is cut in two, falls away, and the guaranteed score takes its place.
-// The pill menu on top picks Pro, Cohort or Private; the plan's card beside the report is the
-// website's card for that plan, in that plan's color, and holds the only button. It carries no
-// College Board name or mark and says it is an example. Design page only (?gstate=sell).
+// A score report copied from College Board's own sample (the "SAT Sample Score Report" in their
+// "Understanding SAT Scores" flyer; a crop is kept at
+// .impeccable/mocks/pro-guarantee-2026-12-19/real-sample-report.png): the mark and "Your Score
+// Report", the name and test lines at the right, the "SAT Scores" card with the scores at the left
+// and Knowledge and Skills beside them. The printed score is cut in two, falls away, and the
+// guaranteed score takes its place. The pill menu on top picks Pro, Cohort or Private; the plan's
+// card beside the report is the website's card for that plan, in a color of its own, and holds the
+// only button. It carries no College Board name or acorn and says it is an example. Design page
+// only (?gstate=sell).
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useSearchParams } from "next/navigation";
 import { everyPlanData } from "@/components/site/deal/pricing-data";
@@ -19,7 +22,7 @@ import styles from "./guaranteeAds.module.css";
 
 type Key = "pro" | "cohort" | "private";
 
-/** Each program: its card on the website, its color there, and the points it guarantees. */
+/** Each program: its card on the website, a color of its own, and the points it guarantees. */
 const PROGRAMS: { key: Key; id: string; tab: string; go: string; tint: string; points: number }[] =
   [
     { key: "pro", id: "pro", tab: "Pro", go: "Go Pro", tint: "#2e5fe0", points: PG.bands[0].gain },
@@ -42,18 +45,18 @@ const PROGRAMS: { key: Key; id: string; tab: string; go: string; tint: string; p
   ];
 const TABS = PROGRAMS.map((p) => ({ value: p.key, label: p.tab }));
 
-const HIGH = 1600;
-const MONTHS = ["Jan.", "Feb.", "Mar.", "Apr.", "May", "June", "July", "Aug.", "Sept.", "Oct."];
-const LONG = ["January", "February", "March", "April", "May", "June", "July", "August"];
-/** "2027-03-13" as the report prints it: "Mar. 13, 2027", and its sitting, "SAT March 2027". */
+const SHORT = "Jan. Feb. Mar. Apr. May June July Aug. Sept. Oct. Nov. Dec.".split(" ");
+const LONG =
+  "January February March April May June July August September October November December".split(
+    " "
+  );
+/** "2027-03-06" as the report prints it: "Mar. 6, 2027", and its sitting, "SAT March 2027". */
 function printed(day: string) {
   const [y, m, d] = day.split("-").map(Number) as [number, number, number];
-  const short = [...MONTHS, "Nov.", "Dec."][m - 1];
-  const long = [...LONG, "September", "October", "November", "December"][m - 1];
-  return { on: `${short} ${d}, ${y}`, sitting: `SAT ${long} ${y}` };
+  return { on: `${SHORT[m - 1]} ${d}, ${y}`, sitting: `SAT ${LONG[m - 1]} ${y}` };
 }
 
-/** The eight content areas, as the report names them, with stand-in levels out of seven. */
+/** The eight content domains as the report names them, with stand-in levels out of seven. */
 const AREAS: { section: string; rows: [string, string, number][] }[] = [
   {
     section: "Reading and Writing",
@@ -69,26 +72,51 @@ const AREAS: { section: string; rows: [string, string, number][] }[] = [
     rows: [
       ["Algebra", "35% of test section, 13-15 questions", 5],
       ["Advanced Math", "35% of test section, 13-15 questions", 4],
-      ["Problem-Solving and Data Analysis", "15% of test section, 5-7 questions", 4],
-      ["Geometry and Trigonometry", "15% of test section, 5-7 questions", 3],
+      ["Problem Solving & Data Analysis", "15% of test section, 5-7 questions", 4],
+      ["Geometry & Trigonometry", "15% of test section, 5-7 questions", 3],
     ],
   },
 ];
 
-/** A printed number that is cut in two and falls away, and the number that takes its place. */
-function Swap({ was, now, upTo }: { was: number; now: number; upTo: boolean }) {
+/** One score as the report prints it: the number, its scale on two lines, and the rounded box
+ *  beside it. The printed number is cut in two and falls away; the guaranteed one lands, and the
+ *  box says what was added. */
+function Score({
+  was,
+  now,
+  scale,
+  spread,
+  range,
+}: {
+  was: number;
+  now: number;
+  scale: [number, number];
+  spread: number;
+  range: string;
+}) {
+  const top = Math.min(scale[1], now);
   return (
-    <span className={styles.swap}>
-      <span className={styles.old} aria-hidden="true">
-        <b data-half="top">{was}</b>
-        <b data-half="low">{was}</b>
-        <i />
-      </span>
-      <span className={styles.new}>
-        {upTo && <small>Up to</small>}
-        <b>{now}</b>
-      </span>
-    </span>
+    <>
+      <p className={styles.score}>
+        <span className={styles.swap}>
+          <span className={styles.old} aria-hidden="true">
+            <b data-half="top">{was}</b>
+            <b data-half="low">{was}</b>
+            <i />
+          </span>
+          <b className={styles.new}>{top}</b>
+        </span>
+        <em>
+          {scale[0]}&ndash;
+          <br />
+          {scale[1]}
+        </em>
+        <span className={styles.box}>+{top - was}*</span>
+      </p>
+      <p className={styles.range}>
+        <b>{range}:</b> {Math.max(scale[0], top - spread)}-{Math.min(scale[1], top + spread)}
+      </p>
+    </>
   );
 }
 
@@ -121,31 +149,33 @@ export function GuaranteeAd({ score }: { score: number }) {
   const test = day ? printed(day) : null;
   const half = Math.round(score / 20) * 10;
   const add = Math.round(program.points / 20) * 10;
-  const upTo = program.key !== "pro";
   const term = plan?.terms?.[0];
 
   return (
-    <section className={styles.ad} style={{ "--tint": program.tint } as CSSProperties}>
+    // data-wide: the settings page gives this pane the rest of the screen's width
+    <section className={styles.ad} data-wide="" style={{ "--tint": program.tint } as CSSProperties}>
       <Seg value={sel} options={TABS} onChange={setSel} label="Program" />
 
       <div className={styles.report}>
         <header>
           <div>
-            <b className={styles.mark}>SAT</b>
+            <p className={styles.mark}>
+              <i />
+              <b>SAT</b>
+            </p>
             <h3>Your Score Report</h3>
           </div>
-          <dl>
-            <dt>Name:</dt>
-            <dd>{s.name || "Your name"}</dd>
+          <p className={styles.who}>
+            Name: <b>{s.name || "Your name"}</b>
             {test && (
               <>
-                <dt>Test administration:</dt>
-                <dd>{test.sitting}</dd>
-                <dt>Test date:</dt>
-                <dd>{test.on}</dd>
+                <br />
+                Test administration: <b>{test.sitting}</b>
+                <br />
+                Test date: <b>{test.on}</b>
               </>
             )}
-          </dl>
+          </p>
         </header>
 
         <div className={styles.card}>
@@ -153,41 +183,52 @@ export function GuaranteeAd({ score }: { score: number }) {
           <div className={styles.cols} key={program.key}>
             <div className={styles.scores}>
               <small>Total score</small>
-              <p className={styles.total}>
-                <Swap was={score} now={Math.min(HIGH, score + program.points)} upTo={upTo} />
-                <em>
-                  400&ndash;
-                  <br />
-                  1600
-                </em>
-              </p>
-              <small>Section scores</small>
-              <p className={styles.sectionScore}>
-                <span>Reading and Writing</span>
-                <Swap was={half} now={Math.min(800, half + add)} upTo={false} />
-                <em>200&ndash;800</em>
-              </p>
-              <p className={styles.sectionScore}>
-                <span>Math</span>
-                <Swap
-                  was={score - half}
-                  now={Math.min(800, score - half + program.points - add)}
-                  upTo={false}
+              <div data-total="">
+                <Score
+                  was={score}
+                  now={score + program.points}
+                  scale={[400, 1600]}
+                  spread={40}
+                  range="Score Range"
                 />
-                <em>200&ndash;800</em>
+              </div>
+              <small>Section scores</small>
+              <span>Reading and Writing</span>
+              <Score
+                was={half}
+                now={half + add}
+                scale={[200, 800]}
+                spread={30}
+                range="Your Score Range"
+              />
+              <span data-next="">Math</span>
+              <Score
+                was={score - half}
+                now={score - half + program.points - add}
+                scale={[200, 800]}
+                spread={30}
+                range="Your Score Range"
+              />
+              <p className={styles.fine}>
+                *{program.key === "pro" ? "The" : "Up to the"} points {plan?.name ?? program.tab}{" "}
+                guarantees, or your money back.
+              </p>
+              <p className={styles.fine}>
+                <b>Example.</b> Not a College Board score report.
               </p>
             </div>
             <div className={styles.areas}>
-              <b>Knowledge and Skills</b>
+              <h5>Knowledge and Skills</h5>
+              <p>View your performance across the 8 content domains measured on the SAT.</p>
               <div>
                 {AREAS.map((a) => (
                   <dl key={a.section}>
                     <dt>{a.section}</dt>
                     {a.rows.map(([name, share, level]) => (
                       <dd key={name}>
-                        <b>{name}</b>
-                        <small>({share})</small>
-                        <span data-level={level}>
+                        {name}
+                        <br />({share})
+                        <span>
                           {[1, 2, 3, 4, 5, 6, 7].map((k) => (
                             <i key={k} data-on={k <= level || undefined} />
                           ))}
@@ -200,7 +241,6 @@ export function GuaranteeAd({ score }: { score: number }) {
             </div>
           </div>
         </div>
-        <p className={styles.fine}>Example. Not a College Board score report.</p>
       </div>
 
       {plan && (
