@@ -19,6 +19,7 @@ import { actionAssign } from "./actions";
 import { actionDraftStatus, actionKeepStatus, actionSendStatus } from "./status-actions";
 import { HomeworkTile, inAWeek, NotesTile, skillIds } from "./StatusTiles";
 import { useTutor } from "./tutorData";
+import st from "./statuses.module.css";
 import t from "./tutor.module.css";
 
 type Channel = "portal" | "chat" | "email" | "linked";
@@ -27,10 +28,16 @@ export default function StatusPage({
   bookingId,
   reviewed,
   onDone,
+  onSent,
+  stacked = false,
 }: {
   bookingId: string;
   reviewed: number;
   onDone: () => void;
+  /** Told once it has gone out, so Chat's lists move it to Sent. */
+  onSent?: () => void;
+  /** One column, beside Chat's list of statuses (Statuses.tsx), not the page's two. */
+  stacked?: boolean;
 }) {
   const { readOnly } = useTutor();
   const [draft, setDraft] = useState<StatusDraft | null>(null);
@@ -92,7 +99,7 @@ export default function StatusPage({
     );
   if (!draft)
     return (
-      <div className={t.split}>
+      <div className={stacked ? st.stack : t.split}>
         <div className={t.skeleton} />
         <div className={t.skeleton} />
       </div>
@@ -119,6 +126,7 @@ export default function StatusPage({
     setBusy(null);
     if (!res.ok) return setSaid(res.error);
     setSent(res.value);
+    onSent?.();
     if (draft.autoHomework && draft.picks.length > 0) {
       const a = await actionAssign({
         studentClerkId: draft.studentClerkId,
@@ -139,7 +147,7 @@ export default function StatusPage({
   };
 
   return (
-    <div className={t.split}>
+    <div className={stacked ? st.stack : t.split}>
       <section className={`${t.glass} ${t.tall}`} aria-labelledby="status">
         <h2 id="status">
           Status

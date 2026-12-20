@@ -9,6 +9,7 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ownsBooking, tutorCaller, tutorWriter } from "@/lib/tutor-portal/access";
 import { firefliesNear } from "@/lib/tutor-portal/fireflies";
+import { groupStatuses, type StatusLists } from "@/lib/tutor-portal/status-list";
 import { unseal } from "@/lib/tutor-portal/secrets";
 import {
   buildStatusDraft,
@@ -217,4 +218,83 @@ export async function actionStartLink(input: { bookingId: string }): Promise<Don
   return link
     ? { ok: true, value: link }
     : { ok: false, error: "Add your Zoom link in Account, then Start opens it." };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chat's Statuses view: every finished Private session of the tutor's, to review, waiting or sent
+
+/** The tutor's own sessions of the last three weeks, grouped (status-list.ts). Read-only, so an
+ *  admin viewing as the tutor sees the same lists. */
+export async function actionStatusList(): Promise<Done<StatusLists>> {
+  const caller = await tutorCaller();
+  if (!caller) return { ok: false, error: "Sign in as a tutor to see this." };
+  const d = db();
+  const now = Date.now();
+  const [{ data: rows, error }, { data: settings }] = await Promise.all([
+    d
+      .from("bookings")
+      .select(
+        "id, student_id, scheduled_start, scheduled_end, status, recap_email_sent, recap_sent_at, draft_by:status_pending->>by, draft_from:status_pending->>fromTranscript"
+      )
+      .eq("tutor_id", caller.userId)
+      .is("cohort_id", null)
+      .gte("scheduled_start", new Date(now - 21 * 86_400_000).toISOString())
+      .lte("scheduled_start", new Date(now).toISOString())
+      .order("scheduled_start", { ascending: false })
+      .limit(200),
+    d
+      .from("tutor_settings")
+      .select("zoom_user_id")
+      .eq("tutor_user_id", caller.userId)
+      .maybeSingle(),
+  ]);
+  if (error) return { ok: false, error: "Your statuses didn't load. Try again." };
+  type Row = {
+    id: string;
+    student_id: string;
+    scheduled_start: string;
+    scheduled_end: string;
+    status: string;
+    recap_email_sent: boolean | null;
+    recap_sent_at: string | null;
+    draft_by: string | null;
+    draft_from: string | null;
+  };
+  const list = (rows ?? []) as Row[];
+  const ids = [...new Set(list.map((r) => r.student_id))];
+  const { data: people } = ids.length
+    ? await d.from("users").select("id, first_name, last_name, email").in("id", ids)
+    : { data: [] };
+  type Person = {
+    id: string;
+    first_name: string | null;
+    last_name: string | null;
+    email: string | null;
+  };
+  const name = new Map(
+    ((people ?? []) as Person[]).map((p) => [
+      p.id,
+      [p.first_name, p.last_name].filter(Boolean).join(" ") || p.email?.split("@")[0] || "Student",
+    ])
+  );
+  const zoom = !!(settings as { zoom_user_id: string | null } | null)?.zoom_user_id;
+  return {
+    ok: true,
+    value: groupStatuses(
+      list.map((r) => ({
+        id: r.id,
+        who: name.get(r.student_id) ?? "Student",
+        studentId: r.student_id,
+        start: r.scheduled_start,
+        end: r.scheduled_end,
+        status: r.status,
+        sent: !!r.recap_email_sent,
+        sentAt: r.recap_sent_at,
+        draft: r.draft_by === "auto" || r.draft_by === "tutor" ? r.draft_by : null,
+        fromTranscript: r.draft_from === "true",
+      })),
+      now,
+      zoom
+    ),
+  };
 }
