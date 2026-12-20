@@ -163,6 +163,11 @@
     row-gap: 12px;
     align-content: start;
   }
+  /* a card shorter above its button keeps its price just above the button; the room falls between the
+     name and the price (founder, 2026-12-20) */
+  :is(.ks, .kp-plans) .pz-top > .pz-price:last-child {
+    margin-top: auto;
+  }
 }
 :is(.ks.lit[data-mode="dark"], :root:not([data-kp-mode="light"]) .kp-plans) .pz-card {
   color: var(--cream);
