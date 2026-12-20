@@ -157,6 +157,21 @@ function straight(
   return item;
 }
 
+/** Whether a straight part lies along the plane's x-axis or y-axis, where the axis is drawn. */
+function onAxis(
+  part: Extract<Part, { kind: "segment" | "ray" | "line" }>,
+  points: Map<string, Pt>,
+  frame: PlaneFrame
+): boolean {
+  const a = points.get(part.from);
+  const b = points.get(part.to);
+  if (!a || !b) return false;
+  const inside = (v: number, [lo, hi]: [number, number]) => v > lo && v < hi;
+  const yAxisAtZero = frame.yAxisAt !== "left" && inside(0, frame.x);
+  const xAxisAtZero = frame.xAxisAt !== "bottom" && inside(0, frame.y);
+  return (yAxisAtZero && a[0] === 0 && b[0] === 0) || (xAxisAtZero && a[1] === 0 && b[1] === 0);
+}
+
 /** A dot of radius `r` centred on pixel (X, Y): filled, or open (outline only). */
 export function dotAt(
   X: number,
@@ -275,6 +290,9 @@ export function buildPlane(spec: FigureSpec, box: Box): Scene {
       case "segment":
       case "ray":
       case "line": {
+        // A dashed line on an axis (an asymptote at x = 0 or y = 0) is the axis itself: the
+        // axis draws it, and a second line with its own arrowheads on top of it reads as a notch.
+        if (dashed.has(part.id) && onAxis(part, points, frame)) break;
         const item = straight(part, points, frame, m, issues);
         if (item) lines.push(item);
         break;
@@ -312,11 +330,14 @@ export function buildPlane(spec: FigureSpec, box: Box): Scene {
   }
   // A region's edge is drawn bold, so the line between shaded and unshaded is plain to see.
   const edges = new Set(spec.parts.flatMap((p) => (p.kind === "region" ? (p.boundary ?? []) : [])));
+  const kinds = new Map(spec.parts.map((p) => [p.id, p.kind]));
   for (const item of lines) {
     if (item.t !== "path" || !item.partId) continue;
     const edge = edges.has(item.partId);
+    const plain = (item.weight ?? "line") === "line";
     if (dashed.has(item.partId)) item.weight = edge ? "edgeDashed" : "dashed";
-    else if (edge && (item.weight ?? "line") === "line") item.weight = "edge";
+    else if (edge && plain) item.weight = "edge";
+    else if (plain && kinds.get(item.partId) !== "dimension") item.weight = "graph";
   }
   // Fills go under the axes and every line, right after the grid.
   const firstInk = items.findIndex((i) => !(i.t === "path" && i.role === "grid"));

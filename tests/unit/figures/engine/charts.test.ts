@@ -210,8 +210,11 @@ describe("buildChart", () => {
       expect(a[k].x + a[k].width).toBeCloseTo(b[k].x, 6);
       expect(b[k].x + b[k].width).toBeCloseTo(c[k].x, 6);
     }
-    // The space between the two groups stays.
-    expect(a[1].x - (c[0].x + c[0].width)).toBeGreaterThan(a[0].width);
+    // The space between the two groups stays, half what it was before 2026-12-20 (founder:
+    // the bars were too far apart): a group fills 80% of its band.
+    const gap = a[1].x - (c[0].x + c[0].width);
+    expect(gap).toBeGreaterThan(0);
+    expect(gap).toBeCloseTo((a[1].x - a[0].x) * 0.2, 6);
     const lines = paths(scene, "separator");
     expect(lines).toHaveLength(4);
     for (const line of lines) {

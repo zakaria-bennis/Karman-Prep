@@ -30,6 +30,12 @@ function frameOf(spec: FigureSpec): PlaneFrame | null {
 export const isFramed = (spec: FigureSpec) =>
   spec.type !== "table" && spec.type !== "geometry2d" && spec.type !== "solid3d";
 
+/** True when every framed choice keeps its own window (frame.ownScale on each). */
+export function keepsOwnFrames(specs: FigureSpec[]): boolean {
+  const frames = specs.map(frameOf).filter((f): f is PlaneFrame => f !== null);
+  return frames.length > 0 && frames.every((f) => f.ownScale === true);
+}
+
 /**
  * One frame for all the choices: the union of their ranges. Steps, labels and
  * axis titles come from the first choice that sets them; bar categories from the
@@ -104,7 +110,7 @@ const sameRange = (a: [number, number], b: [number, number]) => a[0] === b[0] &&
 export function choiceFrameIssues(choices: unknown[]): SceneIssue[] {
   const { specs: drawn, owner } = flatten(choices);
   const valid = drawn.filter((s): s is FigureSpec => s !== null);
-  if (!valid.some((s) => frameOf(s) !== null)) return [];
+  if (!valid.some((s) => frameOf(s) !== null) || keepsOwnFrames(valid)) return [];
   const shared = sharedFrame(valid);
   const issues: SceneIssue[] = [];
   drawn.forEach((spec, i) => {
@@ -178,7 +184,7 @@ export function choiceScenes(choices: unknown[]): (Scene[] | null)[] {
   const { specs: drawn, owner } = flatten(choices);
   const valid = drawn.filter((s): s is FigureSpec => s !== null);
   const framed = valid.some((s) => frameOf(s) !== null);
-  const frame = framed ? sharedFrame(valid) : null;
+  const frame = framed && !keepsOwnFrames(valid) ? sharedFrame(valid) : null;
   const own = drawn.map((spec) => (spec && frame && frameOf(spec) ? { ...spec, frame } : spec));
   let scenes = own.map((spec) => tryBuild(spec));
   // Each shape's own fit scale is the most it can take; the smallest of those fits them all.

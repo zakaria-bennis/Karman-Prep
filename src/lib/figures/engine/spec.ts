@@ -344,6 +344,13 @@ export const PlaneFrameSchema = z
      */
     xDecimals: z.number().int().min(0).max(6).optional(),
     yDecimals: z.number().int().min(0).max(6).optional(),
+    /**
+     * Answer choices only: each choice keeps its own window instead of the four sharing one,
+     * as an original draws them when each graph zooms in on its own curve (2026-06 Asia v4
+     * M1 Q6: four parabolas at heights 3 to 6, 4 to 7, 8 to 11 and 13 to 16). Set on every
+     * choice, or it is ignored.
+     */
+    ownScale: z.boolean().optional(),
     /** One unit is the same length on both axes, so a circle stays a circle. */
     equalUnits: z.boolean().optional(),
     /** Category names along x, one band each (bar charts). */

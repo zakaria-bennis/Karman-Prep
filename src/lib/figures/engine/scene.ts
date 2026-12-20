@@ -16,7 +16,15 @@ export type Role =
  * Stroke weights. "dashed", "dotted" and "dashdot" are the line patterns that tell
  * the series of a line chart apart without color, as Bluebook does.
  */
-export type Weight = "line" | "grid" | "dashed" | "dotted" | "dashdot" | "edge" | "edgeDashed";
+export type Weight =
+  | "line"
+  | "grid"
+  | "dashed"
+  | "dotted"
+  | "dashdot"
+  | "edge"
+  | "edgeDashed"
+  | "graph";
 
 export type SceneItem =
   | {
@@ -77,7 +85,9 @@ export type SceneIssue = {
     /** Tick labels the spec asked for were too crowded to draw; some were left out. */
     | "crowded_ticks"
     /** A label drawn away from what it names (outside its angle). */
-    | "label_drift";
+    | "label_drift"
+    /** An x and f(x) table laid on its side: it stands upright, x and f(x) as the header. */
+    | "sideways_table";
   partId?: string;
   detail: string;
 };

@@ -55,14 +55,30 @@
 <text x="15" y="154.73" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" transform="rotate(-90 15 154.73)">Average humility</text>
 <text x="33" y="154.73" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" transform="rotate(-90 33 154.73)">score (higher values</text>
 <text x="51" y="154.73" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" transform="rotate(-90 51 154.73)">= more humility)</text>
-<rect x="141.46" y="71.43" width="61.75" height="191.29" fill="var(--figure-ink-muted)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
+<g>
+<rect x="122.93" y="71.43" width="98.8" height="191.29" fill="var(--figure-paper)" stroke="none" data-underlay="">
 </rect>
-<rect x="306.13" y="99.2" width="61.75" height="163.52" fill="var(--figure-ink-muted)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
+<rect x="122.93" y="71.43" width="98.8" height="191.29" fill="var(--figure-ink-muted)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
 </rect>
-<rect x="470.79" y="86.86" width="61.75" height="175.86" fill="var(--figure-ink-muted)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
+</g>
+<g>
+<rect x="287.6" y="99.2" width="98.8" height="163.52" fill="var(--figure-paper)" stroke="none" data-underlay="">
 </rect>
+<rect x="287.6" y="99.2" width="98.8" height="163.52" fill="var(--figure-ink-muted)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
+</rect>
+</g>
+<g>
+<rect x="452.27" y="86.86" width="98.8" height="175.86" fill="var(--figure-paper)" stroke="none" data-underlay="">
+</rect>
+<rect x="452.27" y="86.86" width="98.8" height="175.86" fill="var(--figure-ink-muted)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
+</rect>
+</g>
 <text x="300" y="31" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="title">Humility Scores for Participants’ Scenario Responses</text>
-<rect x="265.5" y="434" width="12" height="12" fill="var(--figure-ink-muted)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="legend">
+<g>
+<rect x="265.5" y="434" width="12" height="12" fill="var(--figure-paper)" stroke="none" data-underlay="">
 </rect>
+<rect x="265.5" y="434" width="12" height="12" fill="var(--figure-ink-muted)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="legend">
+</rect>
+</g>
 <text x="283.5" y="445" text-anchor="start" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="legend">group</text>
 </svg>

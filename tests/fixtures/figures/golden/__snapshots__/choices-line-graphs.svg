@@ -81,7 +81,7 @@
 <text x="126" y="108" text-anchor="start" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">0</text>
 <text x="218" y="84" text-anchor="end" fill="var(--figure-ink)" font-size="15" font-family="inherit" font-style="italic">x</text>
 <text x="126" y="31" text-anchor="start" fill="var(--figure-ink)" font-size="15" font-family="inherit" font-style="italic">y</text>
-<path d="M99.2 164 L203.2 16" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" marker-start="url(#figure-arrow-_R_0_)" marker-end="url(#figure-arrow-_R_0_)" data-part="l">
+<path d="M99.2 164 L203.2 16" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" marker-start="url(#figure-arrow-_R_0_)" marker-end="url(#figure-arrow-_R_0_)" data-part="l">
 </path>
 </svg>
 <!-- choice B -->
@@ -167,7 +167,7 @@
 <text x="126" y="108" text-anchor="start" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">0</text>
 <text x="218" y="84" text-anchor="end" fill="var(--figure-ink)" font-size="15" font-family="inherit" font-style="italic">x</text>
 <text x="126" y="31" text-anchor="start" fill="var(--figure-ink)" font-size="15" font-family="inherit" font-style="italic">y</text>
-<path d="M36.8 16 L140.8 164" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" marker-start="url(#figure-arrow-_R_0_)" marker-end="url(#figure-arrow-_R_0_)" data-part="l">
+<path d="M36.8 16 L140.8 164" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" marker-start="url(#figure-arrow-_R_0_)" marker-end="url(#figure-arrow-_R_0_)" data-part="l">
 </path>
 </svg>
 <!-- choice C -->
@@ -253,7 +253,7 @@
 <text x="126" y="108" text-anchor="start" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">0</text>
 <text x="218" y="84" text-anchor="end" fill="var(--figure-ink)" font-size="15" font-family="inherit" font-style="italic">x</text>
 <text x="126" y="31" text-anchor="start" fill="var(--figure-ink)" font-size="15" font-family="inherit" font-style="italic">y</text>
-<path d="M36.8 164 L224 97.4" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" marker-start="url(#figure-arrow-_R_0_)" marker-end="url(#figure-arrow-_R_0_)" data-part="l">
+<path d="M36.8 164 L224 97.4" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" marker-start="url(#figure-arrow-_R_0_)" marker-end="url(#figure-arrow-_R_0_)" data-part="l">
 </path>
 </svg>
 <!-- choice D -->
@@ -339,6 +339,6 @@
 <text x="126" y="108" text-anchor="start" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">0</text>
 <text x="218" y="84" text-anchor="end" fill="var(--figure-ink)" font-size="15" font-family="inherit" font-style="italic">x</text>
 <text x="126" y="31" text-anchor="start" fill="var(--figure-ink)" font-size="15" font-family="inherit" font-style="italic">y</text>
-<path d="M36.8 164 L140.8 16" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" marker-start="url(#figure-arrow-_R_0_)" marker-end="url(#figure-arrow-_R_0_)" data-part="l">
+<path d="M36.8 164 L140.8 16" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" marker-start="url(#figure-arrow-_R_0_)" marker-end="url(#figure-arrow-_R_0_)" data-part="l">
 </path>
 </svg>

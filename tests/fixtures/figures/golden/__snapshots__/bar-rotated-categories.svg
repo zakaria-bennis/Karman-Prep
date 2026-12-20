@@ -68,34 +68,90 @@
 <text x="33.75" y="63" text-anchor="end" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">9</text>
 <text x="311.88" y="438.25" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit">Percent of maximal speed</text>
 <text x="15" y="210.83" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" transform="rotate(-90 15 210.83)">Number of lizard species</text>
-<rect x="55.3" y="363.66" width="23.33" height="0" fill="var(--figure-ink-muted)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
+<g>
+<rect x="47.53" y="363.66" width="31.1" height="0" fill="var(--figure-paper)" stroke="none" data-underlay="">
 </rect>
-<rect x="133.05" y="363.66" width="23.33" height="0" fill="var(--figure-ink-muted)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
+<rect x="47.53" y="363.66" width="31.1" height="0" fill="var(--figure-ink-muted)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
 </rect>
-<rect x="210.8" y="295.74" width="23.33" height="67.93" fill="var(--figure-ink-muted)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
+</g>
+<g>
+<rect x="125.28" y="363.66" width="31.1" height="0" fill="var(--figure-paper)" stroke="none" data-underlay="">
 </rect>
-<rect x="288.55" y="329.7" width="23.33" height="33.96" fill="var(--figure-ink-muted)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
+<rect x="125.28" y="363.66" width="31.1" height="0" fill="var(--figure-ink-muted)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
 </rect>
-<rect x="366.3" y="295.74" width="23.33" height="67.93" fill="var(--figure-ink-muted)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
+</g>
+<g>
+<rect x="203.03" y="295.74" width="31.1" height="67.93" fill="var(--figure-paper)" stroke="none" data-underlay="">
 </rect>
-<rect x="444.05" y="261.78" width="23.33" height="101.89" fill="var(--figure-ink-muted)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
+<rect x="203.03" y="295.74" width="31.1" height="67.93" fill="var(--figure-ink-muted)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
 </rect>
-<rect x="521.8" y="91.96" width="23.33" height="271.7" fill="var(--figure-ink-muted)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
+</g>
+<g>
+<rect x="280.77" y="329.7" width="31.1" height="33.96" fill="var(--figure-paper)" stroke="none" data-underlay="">
 </rect>
-<rect x="78.63" y="329.7" width="23.33" height="33.96" fill="var(--figure-ink)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s2">
+<rect x="280.77" y="329.7" width="31.1" height="33.96" fill="var(--figure-ink-muted)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
 </rect>
-<rect x="156.38" y="363.66" width="23.33" height="0" fill="var(--figure-ink)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s2">
+</g>
+<g>
+<rect x="358.53" y="295.74" width="31.1" height="67.93" fill="var(--figure-paper)" stroke="none" data-underlay="">
 </rect>
-<rect x="234.13" y="329.7" width="23.33" height="33.96" fill="var(--figure-ink)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s2">
+<rect x="358.53" y="295.74" width="31.1" height="67.93" fill="var(--figure-ink-muted)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
 </rect>
-<rect x="311.88" y="329.7" width="23.33" height="33.96" fill="var(--figure-ink)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s2">
+</g>
+<g>
+<rect x="436.28" y="261.78" width="31.1" height="101.89" fill="var(--figure-paper)" stroke="none" data-underlay="">
 </rect>
-<rect x="389.63" y="363.66" width="23.33" height="0" fill="var(--figure-ink)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s2">
+<rect x="436.28" y="261.78" width="31.1" height="101.89" fill="var(--figure-ink-muted)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
 </rect>
-<rect x="467.38" y="329.7" width="23.33" height="33.96" fill="var(--figure-ink)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s2">
+</g>
+<g>
+<rect x="514.03" y="91.96" width="31.1" height="271.7" fill="var(--figure-paper)" stroke="none" data-underlay="">
 </rect>
-<rect x="545.13" y="261.78" width="23.33" height="101.89" fill="var(--figure-ink)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s2">
+<rect x="514.03" y="91.96" width="31.1" height="271.7" fill="var(--figure-ink-muted)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
 </rect>
+</g>
+<g>
+<rect x="78.63" y="329.7" width="31.1" height="33.96" fill="var(--figure-paper)" stroke="none" data-underlay="">
+</rect>
+<rect x="78.63" y="329.7" width="31.1" height="33.96" fill="var(--figure-ink)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s2">
+</rect>
+</g>
+<g>
+<rect x="156.38" y="363.66" width="31.1" height="0" fill="var(--figure-paper)" stroke="none" data-underlay="">
+</rect>
+<rect x="156.38" y="363.66" width="31.1" height="0" fill="var(--figure-ink)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s2">
+</rect>
+</g>
+<g>
+<rect x="234.13" y="329.7" width="31.1" height="33.96" fill="var(--figure-paper)" stroke="none" data-underlay="">
+</rect>
+<rect x="234.13" y="329.7" width="31.1" height="33.96" fill="var(--figure-ink)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s2">
+</rect>
+</g>
+<g>
+<rect x="311.88" y="329.7" width="31.1" height="33.96" fill="var(--figure-paper)" stroke="none" data-underlay="">
+</rect>
+<rect x="311.88" y="329.7" width="31.1" height="33.96" fill="var(--figure-ink)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s2">
+</rect>
+</g>
+<g>
+<rect x="389.63" y="363.66" width="31.1" height="0" fill="var(--figure-paper)" stroke="none" data-underlay="">
+</rect>
+<rect x="389.63" y="363.66" width="31.1" height="0" fill="var(--figure-ink)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s2">
+</rect>
+</g>
+<g>
+<rect x="467.38" y="329.7" width="31.1" height="33.96" fill="var(--figure-paper)" stroke="none" data-underlay="">
+</rect>
+<rect x="467.38" y="329.7" width="31.1" height="33.96" fill="var(--figure-ink)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s2">
+</rect>
+</g>
+<g>
+<rect x="545.13" y="261.78" width="31.1" height="101.89" fill="var(--figure-paper)" stroke="none" data-underlay="">
+</rect>
+<rect x="545.13" y="261.78" width="31.1" height="101.89" fill="var(--figure-ink)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s2">
+</rect>
+</g>
 <path d="M234.13 329.7 L234.13 363.66" fill="none" stroke="var(--figure-paper)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" data-part="separator">
 </path>
 <path d="M311.88 329.7 L311.88 363.66" fill="none" stroke="var(--figure-paper)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" data-part="separator">
@@ -106,10 +162,18 @@
 </path>
 <text x="300" y="31" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="title">Number of Lizard Species by Average Percent of Maximal Speed</text>
 <text x="300" y="49" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="title">Used When Pursuing Prey or Escaping Predators</text>
-<rect x="201.75" y="452" width="12" height="12" fill="var(--figure-ink-muted)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="legend">
+<g>
+<rect x="201.75" y="452" width="12" height="12" fill="var(--figure-paper)" stroke="none" data-underlay="">
 </rect>
+<rect x="201.75" y="452" width="12" height="12" fill="var(--figure-ink-muted)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="legend">
+</rect>
+</g>
 <text x="219.75" y="463" text-anchor="start" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="legend">escaping</text>
-<rect x="306" y="452" width="12" height="12" fill="var(--figure-ink)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="legend">
+<g>
+<rect x="306" y="452" width="12" height="12" fill="var(--figure-paper)" stroke="none" data-underlay="">
 </rect>
+<rect x="306" y="452" width="12" height="12" fill="var(--figure-ink)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="legend">
+</rect>
+</g>
 <text x="324" y="463" text-anchor="start" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="legend">pursuing</text>
 </svg>

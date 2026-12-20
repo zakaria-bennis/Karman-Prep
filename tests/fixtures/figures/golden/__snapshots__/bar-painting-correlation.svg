@@ -43,34 +43,70 @@
 <text x="23.25" y="65" text-anchor="end" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">0.5</text>
 <text x="306.63" y="420.25" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit">Painting style</text>
 <text x="0" y="39" text-anchor="start" fill="var(--figure-ink)" font-size="15" font-family="inherit">Correlation</text>
-<rect x="84.73" y="276.41" width="55.47" height="101.84" fill="var(--figure-ink-muted)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
+<g>
+<rect x="56.99" y="276.41" width="73.97" height="101.84" fill="var(--figure-paper)" stroke="none" data-underlay="">
 </rect>
-<rect x="362.1" y="180.94" width="55.47" height="197.32" fill="var(--figure-ink-muted)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
+<rect x="56.99" y="276.41" width="73.97" height="101.84" fill="var(--figure-ink-muted)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
 </rect>
-<rect x="140.2" y="193.67" width="55.47" height="184.58" fill="var(--figure-ink)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s2">
+</g>
+<g>
+<rect x="334.36" y="180.94" width="73.97" height="197.32" fill="var(--figure-paper)" stroke="none" data-underlay="">
 </rect>
-<rect x="417.58" y="206.4" width="55.47" height="171.86" fill="var(--figure-ink)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s2">
+<rect x="334.36" y="180.94" width="73.97" height="197.32" fill="var(--figure-ink-muted)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
 </rect>
-<rect x="195.68" y="104.56" width="55.47" height="273.7" fill="var(--figure-highlight)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s3">
+</g>
+<g>
+<rect x="130.95" y="193.67" width="73.97" height="184.58" fill="var(--figure-paper)" stroke="none" data-underlay="">
 </rect>
-<rect x="473.05" y="206.4" width="55.47" height="171.86" fill="var(--figure-highlight)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s3">
+<rect x="130.95" y="193.67" width="73.97" height="184.58" fill="var(--figure-ink)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s2">
 </rect>
-<path d="M140.2 276.41 L140.2 378.25" fill="none" stroke="var(--figure-paper)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" data-part="separator">
+</g>
+<g>
+<rect x="408.33" y="206.4" width="73.97" height="171.86" fill="var(--figure-paper)" stroke="none" data-underlay="">
+</rect>
+<rect x="408.33" y="206.4" width="73.97" height="171.86" fill="var(--figure-ink)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s2">
+</rect>
+</g>
+<g>
+<rect x="204.92" y="104.56" width="73.97" height="273.7" fill="var(--figure-paper)" stroke="none" data-underlay="">
+</rect>
+<rect x="204.92" y="104.56" width="73.97" height="273.7" fill="var(--figure-highlight)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s3">
+</rect>
+</g>
+<g>
+<rect x="482.3" y="206.4" width="73.97" height="171.86" fill="var(--figure-paper)" stroke="none" data-underlay="">
+</rect>
+<rect x="482.3" y="206.4" width="73.97" height="171.86" fill="var(--figure-highlight)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s3">
+</rect>
+</g>
+<path d="M130.95 276.41 L130.95 378.25" fill="none" stroke="var(--figure-paper)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" data-part="separator">
 </path>
-<path d="M195.68 193.67 L195.68 378.25" fill="none" stroke="var(--figure-paper)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" data-part="separator">
+<path d="M204.92 193.67 L204.92 378.25" fill="none" stroke="var(--figure-paper)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" data-part="separator">
 </path>
-<path d="M417.58 206.4 L417.58 378.25" fill="none" stroke="var(--figure-paper)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" data-part="separator">
+<path d="M408.33 206.4 L408.33 378.25" fill="none" stroke="var(--figure-paper)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" data-part="separator">
 </path>
-<path d="M473.05 206.4 L473.05 378.25" fill="none" stroke="var(--figure-paper)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" data-part="separator">
+<path d="M482.3 206.4 L482.3 378.25" fill="none" stroke="var(--figure-paper)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" data-part="separator">
 </path>
 <text x="300" y="31" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="title">Ratings, by Painting Style</text>
-<rect x="225" y="434" width="12" height="12" fill="var(--figure-ink-muted)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="legend">
+<g>
+<rect x="225" y="434" width="12" height="12" fill="var(--figure-paper)" stroke="none" data-underlay="">
 </rect>
+<rect x="225" y="434" width="12" height="12" fill="var(--figure-ink-muted)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="legend">
+</rect>
+</g>
 <text x="243" y="445" text-anchor="start" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="legend">P3</text>
-<rect x="279" y="434" width="12" height="12" fill="var(--figure-ink)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="legend">
+<g>
+<rect x="279" y="434" width="12" height="12" fill="var(--figure-paper)" stroke="none" data-underlay="">
 </rect>
+<rect x="279" y="434" width="12" height="12" fill="var(--figure-ink)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="legend">
+</rect>
+</g>
 <text x="297" y="445" text-anchor="start" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="legend">P7</text>
-<rect x="333" y="434" width="12" height="12" fill="var(--figure-highlight)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="legend">
+<g>
+<rect x="333" y="434" width="12" height="12" fill="var(--figure-paper)" stroke="none" data-underlay="">
 </rect>
+<rect x="333" y="434" width="12" height="12" fill="var(--figure-highlight)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="legend">
+</rect>
+</g>
 <text x="351" y="445" text-anchor="start" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="legend">P6</text>
 </svg>

@@ -17,8 +17,14 @@ export const HOUSE = {
    * it, so the line between shaded and unshaded reads at a glance (founder, 2026-12-20: the
    * thin dashed edge was not visible on the shading).
    */
-  edge: 2.75,
-  edgeDashed: 2.75,
+  edge: 3,
+  /**
+   * A graph on a coordinate plane (a line, a curve, a circle, a shape): bold, as Bluebook draws
+   * it, so a line or a parabola reads as the graph and not as a thin wire or a short segment
+   * (founder, 2026-12-20). Axes and grid stay thin.
+   */
+  graph: 3,
+  edgeDashed: 3,
   edgeDashPattern: "9 6",
   /** Half the width of a line chart's series marker (triangle, square, circle, diamond). */
   markerSize: 4.5,
