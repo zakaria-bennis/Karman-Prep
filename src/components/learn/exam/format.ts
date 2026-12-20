@@ -24,6 +24,31 @@ export function until(ms: number): string {
   return `0:${String(s).padStart(2, "0")}`;
 }
 
+/** The same wait as boxes to count down in: days, hours and minutes, or hours and minutes on the
+ *  day itself. Every box keeps two digits: 01 day, 05 hours, 20 min (founder, 2026-12-19). */
+export function untilParts(ms: number): { n: string; unit: string }[] {
+  const s = Math.max(0, Math.round(ms / 1000));
+  const days = Math.floor(s / 86400);
+  const hours = Math.floor((s % 86400) / 3600);
+  const minutes = Math.floor((s % 3600) / 60);
+  const two = (n: number) => String(n).padStart(2, "0");
+  const parts: { n: string; unit: string }[] = [];
+  if (days) parts.push({ n: two(days), unit: days === 1 ? "day" : "days" });
+  if (days || hours) parts.push({ n: two(hours), unit: hours === 1 ? "hour" : "hours" });
+  parts.push({ n: two(minutes), unit: "min" });
+  return parts;
+}
+
+/** "Monday, Dec 21" (or "Mon, Dec 21" when short) in `zone`. */
+export function dayDate(iso: string, zone: string, short = false): string {
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: zone,
+    weekday: short ? "short" : "long",
+    month: "short",
+    day: "numeric",
+  }).format(new Date(iso));
+}
+
 /** 9:58 */
 export function clock(ms: number): string {
   const s = Math.max(0, Math.ceil(ms / 1000));

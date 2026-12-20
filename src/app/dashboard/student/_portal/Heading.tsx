@@ -18,8 +18,13 @@ type Back = { from: string; onBack: () => void } | null;
 
 /** Account's heading before the screen is known: the folder ?folder= opens on any screen, or, with
  *  none asked for, Profile beside the list on a desktop. */
-export function accountEarly(folder: string | null, plan: Plan, cohort: boolean) {
-  const asked = askedFolder(folder, plan, cohort);
+export function accountEarly(
+  folder: string | null,
+  plan: Plan,
+  cohort: boolean,
+  guarantee = false
+) {
+  const asked = askedFolder(folder, plan, cohort, guarantee);
   const back = { back: "Account", go: () => undefined };
   return {
     trail: asked ? ({ name: NAMES[asked], ...back } satisfies Trail) : null,

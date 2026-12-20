@@ -23,6 +23,12 @@
 // ============================================================
 
 import {
+  PRO_CARD_LINE,
+  PRO_REMEDY,
+  PRO_REQUIREMENTS,
+  PRO_TARGETS,
+} from "@/lib/pro-guarantee/words";
+import {
   CALL_MINUTES,
   COHORT_SCHOLARSHIP as SCH,
   CONTACT,
@@ -38,6 +44,7 @@ import {
   PLAN_RENEWAL,
   PRACTICE_PLAN as PP,
   PRIVATE_PACKAGES,
+  PRO_GUARANTEE as PG,
   PRO_PLAN as PRO,
   QUESTION_BANK as QB,
   SCHOOL_PLAN as SCHOOL,
@@ -79,6 +86,8 @@ const W = (n: number) => w(n).charAt(0).toUpperCase() + w(n).slice(1);
 export const numberWord = (n: number, capital = false) => (capital ? W(n) : w(n));
 const usd = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
 
+/** The Pro guarantee's own sentences (src/lib/pro-guarantee/words.ts), built from offer.ts. */
+const PRO_STEPS = PRO_REQUIREMENTS.join(" | ");
 const [P10, P20] = PRIVATE_PACKAGES;
 const CLASS = MP.paidSeats;
 /** The FAQ's price question names no month, so it stays true as each cohort closes (it reaches /faq,
@@ -231,8 +240,8 @@ later one: Can't start in {month}? The next cohort starts the week of {start}.
 
 ## 31 Private: opening
 headline: Up to ${guaranteeMax("private")} points higher, with a tutor who works around your week.
-button: Schedule a free call
-second button: See our packages
+button: See our packages
+second button: Schedule a free call
 
 ## 32 Private: booking
 headline: Your student books their own sessions.
@@ -255,10 +264,10 @@ large lead: Everything in ${P10.name}, plus
 large bullets: ${P20.hours} sessions | No limit on sessions per week | Our best guarantee: ${UP_TO.private.charAt(0).toLowerCase()}${UP_TO.private.slice(1)} | Money back or ${PRIVATE_BONUS[P20.id].freeSessions} free sessions if we miss
 save: Save
 per: a session
-call: Schedule a free call
+buy: Buy {plan}
 rules title: Your student's side
 link: The guarantee, in full
-buy link: Buy without a call
+call link: Or schedule a free call first
 
 ## 34 Private: choose a package
 headline: Private tutoring
@@ -268,10 +277,10 @@ large sessions: ${P20.hours} one-hour sessions
 small promise: ${UP_TO.cohort}, or your money back
 large promise: ${UP_TO.private}, or your money back
 per: a session
-call: Book a free placement call
-call note: Free, ${CALL_MINUTES} minutes. We place your student and answer your questions.
-buy: Or buy {plan} now
-buy note: After you pay, your tutor calls you to plan the first session.
+buy: Buy {plan}
+buy note: After you pay, we match your student with a tutor and they book their sessions in the portal.
+call: Or book a free call first
+call note: Free, ${CALL_MINUTES} minutes, and optional. We answer your questions.
 
 ## 36 Private: close
 headline: Schedule a free call.
@@ -300,6 +309,12 @@ headline: If we miss, you get your money back.
 text: On the cohort and private tutoring:
 rows: Half the points or more = Half your money back | Less than half the points = All your money back
 note: Or, instead of money, take the next cohort free, or on private tutoring ${PRIVATE_SESSIONS}. You choose.
+
+## 54 Guarantee: Pro
+headline: ${PRO.name} is guaranteed too.
+text: ${PRO.name} is self-study, so the promise is smaller and the portal does the counting. On the official SAT: ${PRO_TARGETS}.
+steps: ${PRO_STEPS}
+note: ${PRO_REMEDY} ${PP.name} and the free plan have no guarantee.
 
 ## 55 Guarantee: both sides, in the open
 sides: What we each do.
@@ -332,6 +347,7 @@ practice bullets: ${QB.practiceCount.toLocaleString("en-US")}+ questions coverin
 practice button: Start ${PP.name}
 pro bullets: Everything in ${PP.name} | ${QB.proExtraCount.toLocaleString("en-US")}+ more questions, the hardest included | ${W(QB.proTests)} full-length practice tests | Workshops and live office hours every week
 pro button: Start ${PRO.name}
+pro line: ${PRO_CARD_LINE}
 cohort line: ${UP_TO.cohort}, or your money back.
 cohort bullets: Everything in ${PRO.name} | A group of ${w(CLASS)} at your student's level | ${MP.totalClasses} hours of live class | A full practice test every week | A cohort chat, answered by a tutor every day | A report for you every day
 cohort unit: ${w(MP.weeks)} weeks
@@ -346,7 +362,7 @@ large line: Our best guarantee: ${UP_TO.private.charAt(0).toLowerCase()}${UP_TO.
 large bullets: Everything in ${P10.name} | ${P20.hours} hours one-on-one, no limit on sessions per week | A personalized study plan | Priority booking | Money back or ${PRIVATE_BONUS[P20.id].freeSessions} free sessions if we miss
 save: Save
 a session: a session
-private button: Schedule a free call
+private button: Buy {plan}
 link: The guarantee, in full
 award badge: scholarship
 award badge sub: One student per cohort wins it
@@ -406,7 +422,7 @@ all headline: All questions and answers.
 all text: For the parents who'd rather read it all than chase clouds. Same answers, nothing hidden.
 groups: The money | The promise | The classes | Getting started
 money: ${COHORT_COST_ASK} = ${$(MP.price)}, or ${SPLIT}. There is no materials fee and no platform fee. | Is the ${$(MP.depositAmount)} deposit refundable? = Yes. It holds the seat and counts toward the ${$(MP.price)}. You can reserve and pay right away. A call with ${FOUNDER.firstName} is there if you want one, but you don't need it. | What's the difference between ${PP.name} and ${PRO.name}? = ${PP.name} (${$(PP.monthly)} a month) is the core question pool with written explanations. ${PRO.name} (${$(PRO.monthly)} a month) adds the hard mastery questions, and video explanations, added as they're recorded. | Can we pay for three months at once? = Yes. ${PP.name} is ${$(PP.threeMonths)} for three months and ${PRO.name} is ${$(PRO.threeMonths)}. ${PLAN_RENEWAL} | Is there a scholarship? = Yes. The student with the top SAT score in every cohort gets a ${$(SCH.amount)} scholarship: the ${$(SCH.refund)} back, plus ${$(SCH.meritBonus)}.
-promise: How many points do you promise? = It depends on where your student starts. ${UP_TO.private} on ${P20.name}, and ${UP_TO.cohort.toLowerCase()} on the cohort and ${P10.name}. | What if the score doesn't go up enough? = Then money comes back. Half the target or more, and half the price comes back. Under half, the full price comes back. Instead of money, you can take the next cohort free, or on private tutoring ${PRIVATE_SESSIONS}. You choose. | What does my student have to do? = Four things. Attend at least ${G.minClassesAttended} of the ${MP.totalClasses} live classes, take all ${w(MP.fullLengthTests)} full-length tests, do ${G.practicePct}% of the weekly practice, and take the SAT their cohort ends on. | Which SAT counts for the guarantee? = On the cohort, the SAT the cohort ends on. On private tutoring, within ${G.private.satWithinDays} days of the last session. | My student already scores high. Is that covered? = Up to ${TOP.upTo}, yes. From a start of ${BAND_LABELS[3]} the target is +${TOP.cohort} points on the cohort and ${P10.name}, and +${TOP.private} on ${P20.name}. From ${G.noGuaranteeFrom} the promise is that the score rises, or your student gets ${w(G.highStartProMonths)} months of ${PRO.name} free. | How do I claim the guarantee? = Upload the College Board score report ${UPLOAD_PLACE}, within ${G.claimDays} days of the test. Or email it to ${G.claimEmail}.
+promise: How many points do you promise? = It depends on where your student starts. ${UP_TO.private} on ${P20.name}, and ${UP_TO.cohort.toLowerCase()} on the cohort and ${P10.name}. | What if the score doesn't go up enough? = Then money comes back. Half the target or more, and half the price comes back. Under half, the full price comes back. Instead of money, you can take the next cohort free, or on private tutoring ${PRIVATE_SESSIONS}. You choose. | What does my student have to do? = Four things. Attend at least ${G.minClassesAttended} of the ${MP.totalClasses} live classes, take all ${w(MP.fullLengthTests)} full-length tests, do ${G.practicePct}% of the weekly practice, and take the SAT their cohort ends on. | Which SAT counts for the guarantee? = On the cohort, the SAT the cohort ends on. On private tutoring, within ${G.private.satWithinDays} days of the last session. | Does ${PRO.name} have a guarantee? = Yes. On the official SAT: ${PRO_TARGETS}. Your student uploads a score report, keeps ${PRO.name} for ${PG.windowDays} days, finishes the Daily 10 on ${PG.dailyTenDays} of them and takes ${w(PG.fullExams)} full-length exams. ${PRO_REMEDY} ${PP.name} has no guarantee. | My student already scores high. Is that covered? = Up to ${TOP.upTo}, yes. From a start of ${BAND_LABELS[3]} the target is +${TOP.cohort} points on the cohort and ${P10.name}, and +${TOP.private} on ${P20.name}. From ${G.noGuaranteeFrom} the promise is that the score rises, or your student gets ${w(G.highStartProMonths)} months of ${PRO.name} free. | How do I claim the guarantee? = Upload the College Board score report ${UPLOAD_PLACE}, within ${G.claimDays} days of the test. Or email it to ${G.claimEmail}.
 classes: Who teaches the classes? = A Karman tutor teaches the live classes. The cohort has no one-on-one sessions; private tutoring does. | How big are the classes? = ${W(MP.paidSeats)} students at most. Each cohort is one score band (${MP.scoreBands.join(", ")}), so the whole class works at the same level. | What if my student misses a class? = The guarantee counts live attendance: at least ${G.minClassesAttended} of the ${MP.totalClasses} classes. A recording doesn't count toward it. One class can be made up at a workshop, and one test can be a week late. | When does the next cohort start? = {next cohort} | What do I see as a parent? = A report every day on the cohort: the practice done, the predicted score and a note from the tutor.
 start: Can we try it first? = Yes, and it costs nothing. Start free. ${FREE.questionLimit} practice questions and a full-length practice test, with no card. | Do you use real College Board questions? = The starting score is a real SAT score report from the last ${G.baselineMonths} months, or our placement exam. It's not a Bluebook test, and Bluebook scores still don't count. | My student is already at ${INTAKE.scoreFrom}. Should we buy a program? = Honestly, maybe not. If your student is already scoring ${INTAKE.scoreFrom} or higher, or the SAT is less than ${w(INTAKE.minWeeks)} weeks away, we'll tell you a program probably isn't the best use of your money.
 close headline: Still deciding? Try Karman for free.

@@ -4,6 +4,7 @@
  * the same facts the after-hours assistant reads (chat-assistant/facts.ts), so a price or a date can
  * never drift from the site. The Claude call is in ./claude.ts; this file is pure and unit-tested.
  */
+import { PRO_ONE_LINE, PRO_REMEDY, PRO_REQUIREMENTS } from "@/lib/pro-guarantee/words";
 import { z } from "zod";
 import { CHAT_ASSISTANT_MODEL } from "@/lib/chat-assistant/model";
 import { CONTACT, GUARANTEE, PRO_PLAN, guaranteeBandLabel } from "@/lib/marketing/offer";
@@ -62,7 +63,10 @@ export function guaranteeByPlan(): string {
     `If the score falls short of the target: ${half.result.toLowerCase()}, half the price back; ${under.result.toLowerCase()}, the full price back. Instead of money the family may choose the next cohort free (cohort), ${p10} free sessions (Private 10) or ${p20} free sessions (Private 20).`
   );
   rows.push(
-    `Starting score ${GUARANTEE.noGuaranteeFrom} or higher: no points target on any plan. The promise is that the score rises, or ${GUARANTEE.highStartProMonths} months of ${PRO_PLAN.name} free.`
+    `Starting score ${GUARANTEE.noGuaranteeFrom} or higher: no points target on the cohort or private tutoring. The promise is that the score rises, or ${GUARANTEE.highStartProMonths} months of ${PRO_PLAN.name} free.`
+  );
+  rows.push(
+    `${PRO_ONE_LINE} What the student does: ${PRO_REQUIREMENTS.join(" ")} ${PRO_REMEDY} Practice and Free have no guarantee.`
   );
   return rows.join("\n");
 }

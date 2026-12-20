@@ -194,6 +194,19 @@ test.describe("tutor portal on a phone", () => {
   test("every page fits, every field is 16px, every control presses 44 tall", async ({ page }) => {
     const problems: string[] = [];
     await signInAsTutor(page);
+    // the first visit opens the welcome over the page: it fits a phone too, and one answer closes
+    // it for good (tutor_settings.tour_offered_at), so the pages after this open without it
+    await settle(page);
+    const welcome = page.getByRole("dialog", { name: /Welcome to Karman/ });
+    if (await welcome.isVisible().catch(() => false)) {
+      await checkPage(page, "welcome", problems);
+      const saved = page.waitForResponse((r) => r.request().method() === "POST", {
+        timeout: 30_000,
+      });
+      await page.getByRole("button", { name: "I'll look around myself" }).click();
+      await saved;
+      await expect(welcome).toBeHidden();
+    }
     for (const view of ["today", "students", "schedule", "pay"]) {
       await page.goto(`/tutor?page=${view}`);
       if (view === "today") {
@@ -228,10 +241,10 @@ test.describe("tutor portal on a phone", () => {
     await expect(page).toHaveURL(/student=/);
     await checkPage(page, "student", problems);
 
-    // the Assign sheet: its search field
+    // the Assign screen, opened on this student: its search field and every control
     await page.getByRole("button", { name: "Assign", exact: true }).first().click();
-    await expect(page.getByRole("dialog")).toBeVisible();
-    for (const f of await smallFields(page)) problems.push(`assign sheet: field under 16px: ${f}`);
+    await expect(page.getByPlaceholder("Find any skill")).toBeVisible({ timeout: 30_000 });
+    await checkPage(page, "assign", problems);
 
     // every page's problems at once, so one run finds everything
     expect(problems, "tutor portal on a phone").toEqual([]);

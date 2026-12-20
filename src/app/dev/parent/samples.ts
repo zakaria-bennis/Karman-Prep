@@ -100,6 +100,7 @@ function childOf(key: SampleCase): ChildView {
     chat: [],
     thread: [],
     guarantee: null,
+    pro: null,
     start: null,
     startWhy: null,
     promise: null,

@@ -9,6 +9,7 @@ export const NAMES: Record<FolderKey, string> = {
   people: "Parent, tutor and class",
   sat: "My SAT",
   scholarship: "Scholarship",
+  guarantee: "Guarantee",
   look: "Display",
   quiz: "Quizzes and calculator",
   notify: "Notifications",
@@ -18,11 +19,21 @@ export const NAMES: Record<FolderKey, string> = {
 
 /* The folders in three sets, so a student looks in the right place first: who they are, how the
    portal looks, and the account itself. */
-export function setsFor(plan: Plan, cohort: boolean): { name: string; keys: FolderKey[] }[] {
+export function setsFor(
+  plan: Plan,
+  cohort: boolean,
+  guarantee = false
+): { name: string; keys: FolderKey[] }[] {
   return [
     {
       name: "You",
-      keys: ["profile", "people", "sat", ...(cohort ? ["scholarship" as const] : [])],
+      keys: [
+        "profile",
+        "people",
+        "sat",
+        ...(guarantee ? ["guarantee" as const] : []),
+        ...(cohort ? ["scholarship" as const] : []),
+      ],
     },
     { name: "Preferences", keys: ["look", "quiz", "notify"] },
     {
@@ -37,12 +48,18 @@ export function setsFor(plan: Plan, cohort: boolean): { name: string; keys: Fold
 export const hasCohort = (real: PortalData | null, plan: Plan) =>
   real ? real.planId === "cohort" || real.heldCohort === true : plan === "cohort";
 
+/** Whether the Guarantee folder shows: a student the Pro guarantee covers (pro-guarantee/store.ts);
+ *  on the design page, the Free, Practice and Pro menu. */
+export const hasGuarantee = (real: PortalData | null, plan: Plan) =>
+  real ? real.proGuarantee?.covered === true : plan === "practice";
+
 /** The folder ?folder= opens first, if this student has it. */
 export function askedFolder(
   folder: string | null | undefined,
   plan: Plan,
-  cohort: boolean
+  cohort: boolean,
+  guarantee = false
 ): FolderKey | null {
-  const keys: string[] = setsFor(plan, cohort).flatMap((set) => set.keys);
+  const keys: string[] = setsFor(plan, cohort, guarantee).flatMap((set) => set.keys);
   return folder && keys.includes(folder) ? (folder as FolderKey) : null;
 }

@@ -105,6 +105,10 @@ export interface TutorData {
   pay: { rate: number | null; months: PayMonth[]; ready: number } | null;
   /** Affiliate only. */
   seats: AffiliateSeats | null;
+  /** The first-visit tour (tutor_settings): "new" until the welcome is answered, "offered" until the
+   *  tour is finished (Account offers it), then "done". Unknown reads as done, so a failed read never
+   *  puts the welcome over the page. */
+  tour: "new" | "offered" | "done";
   /** Server time when read, so every "today" on the page agrees. */
   now: string;
 }

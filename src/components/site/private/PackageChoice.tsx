@@ -2,8 +2,8 @@
 
 // Choosing a private package (founder, 2026-11-28: "a page with both the 10-hour and 20-hour options,
 // pick one", and two ways on from there). One frosted sheet on the landscape, the checkout's glass:
-// both packages side by side as two choices, the main way on (a free placement call, the plan going
-// along to the call form) and under it the quieter one, buying the chosen package now. Buying needs an
+// both packages side by side as two choices, the main way on (buying the chosen package now, no call
+// needed) and under it the quieter one, an optional free call first. Buying needs an
 // account first: /checkout/start sends a visitor without one through Get started and back, then on to
 // our own payment page, where the mobile number the tutor calls is asked.
 // Words: site-copy.ts section 34. Numbers: facts.ts. Styles: styles/pick.css.
@@ -83,18 +83,18 @@ export default function PackageChoice({
         ))}
       </fieldset>
       <div className="pk-ways">
-        <a className="btn pk-call" href={callHref.replace("{id}", chosen.id)}>
-          <span className="lb">{w.call}</span>
+        <a className="btn pk-main" href={buyHref.replace("{id}", chosen.id)}>
+          <span className="lb">{w.buy.replace("{plan}", chosen.name)}</span>
           <span className="go">
             <Arrow />
           </span>
         </a>
-        <p className="pk-note">{w.callNote}</p>
-        <a className="pk-buy" href={buyHref.replace("{id}", chosen.id)}>
-          {w.buy.replace("{plan}", chosen.name)}
+        <p className="pk-note">{w.buyNote}</p>
+        <a className="pk-other" href={callHref.replace("{id}", chosen.id)}>
+          {w.call}
           <Arrow />
         </a>
-        <p className="pk-note">{w.buyNote}</p>
+        <p className="pk-note">{w.callNote}</p>
       </div>
     </div>
   );

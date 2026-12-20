@@ -1,5 +1,6 @@
 /*
- * The full-length exam's own screens (the list, the start, get ready, the break and the ending), on the
+ * The full-length exam's own screens (the start, get ready, the break and the ending; the Exams page
+ * has its own sheet, exam-list.module.css), on the
  * stage every activity shares (FlowStage: the live landscape under frosted glass). Calm and professional
  * (founder, 2026-11-20): one quiet green for the way forward, heavy numbers, nothing that shouts. Colors
  * and glass come from the stage's tokens, so light and dark follow it.
@@ -37,121 +38,15 @@
   max-width: 60ch;
   text-wrap: pretty;
 }
-.short {
-  display: none;
-}
-@media (max-width: 560px) {
-  .long {
-    display: none;
-  }
-  .short {
-    display: inline;
-  }
-}
-.week {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 16px;
-  padding: 14px 18px;
-  border-radius: 16px;
-  background: var(--tray);
-  font-weight: 600;
-}
-.dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--soft);
-  flex: none;
-}
-.weekOpen .dot {
-  background: var(--ok);
-}
 .note {
   color: var(--soft);
   font-weight: 500;
-}
-.list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
-  gap: 10px;
-}
-@media (max-width: 560px) {
-  .list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-.exam {
-  display: grid;
-  gap: 6px;
-  min-height: 92px;
-  align-content: space-between;
-  padding: 14px 16px;
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--pane) 70%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--edge) 60%, transparent);
-  color: var(--ink);
-  text-decoration: none;
-  text-align: left;
-}
-.exam[data-status="later"] {
-  opacity: 0.55;
-}
-/* an exam beyond the plan: a button that opens the upgrade prompt */
-button.exam {
-  width: 100%;
-  border: 0;
-  font: inherit;
-  cursor: pointer;
-}
-/* the next exam is a flat tint of the go color, never a colored ring on the card's edge (founder,
-   2026-11-28) */
-.exam[data-status="next"] {
-  background: color-mix(in srgb, var(--ok) 18%, var(--pane));
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--edge) 60%, transparent),
-    0 12px 28px -18px rgb(10 12 30 / 0.6);
-}
-.examName {
-  font-weight: 700;
-}
-.examState {
-  color: var(--soft);
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-}
-.examScore {
-  font-size: 26px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
 }
 .actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-}
-/* the list's one button stays at the foot of the screen while the exams scroll under it (founder,
-   2026-11-28). It is last in the pane, so the pane's own padding keeps the last row clear of it. */
-.dock {
-  position: sticky;
-  bottom: max(16px, env(safe-area-inset-bottom));
-  z-index: 3;
-  order: 99;
-  justify-content: center;
-  width: fit-content;
-  max-width: 100%;
-  margin: 8px auto 0;
-  padding: 10px 12px;
-  border-radius: 38px;
-  background: color-mix(in srgb, var(--pane) 82%, transparent);
-  -webkit-backdrop-filter: blur(18px) saturate(1.3);
-  backdrop-filter: blur(18px) saturate(1.3);
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--edge) 70%, transparent),
-    0 18px 40px -20px rgb(6 8 24 / 0.8);
 }
 @media (max-width: 560px) {
   .actions > :first-child {
@@ -177,9 +72,7 @@ button.exam {
   align-items: center;
   gap: 8px;
 }
-.quiet:focus-visible,
-.exam:focus-visible,
-.test button:focus-visible {
+.quiet:focus-visible {
   outline: var(--ring-w) solid var(--focus-ink, var(--ink));
   outline-offset: var(--ring-gap);
   /* one ring: not the site's gold Tailwind ring (globals.css, a box-shadow) under it as well */
@@ -415,23 +308,6 @@ button.exam {
     transform: translateY(14px);
     filter: blur(6px);
   }
-}
-.test {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-items: center;
-  padding-top: 12px;
-  border-top: 1px dashed color-mix(in srgb, var(--ink) 20%, transparent);
-  font-size: 14px;
-  color: var(--soft);
-}
-.pane .test button {
-  min-height: 40px;
-  padding: 0 14px;
-  border-radius: 20px;
-  background: var(--tray);
-  font-weight: 600;
 }
 .veil {
   position: fixed;

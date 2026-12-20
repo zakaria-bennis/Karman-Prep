@@ -98,7 +98,8 @@ describe("a real student's Progress record", () => {
     expect(activity(s)[10]).toMatchObject({ exam: 2, examForm: 4 });
     expect(s.exams.map((e) => e.form)).toEqual([99, 4]);
     expect(takenExamName(activity(s)[0].examForm)).toBe("Placement exam");
-    expect(takenExamName(activity(s)[10].examForm)).toBe("Full-length exam 4");
+    // stored exam 4 is shown as Exam 12 (placement.ts)
+    expect(takenExamName(activity(s)[10].examForm)).toBe("Full-length exam 12");
     expect(takenExamName(undefined)).toBe("Full-length exam");
   });
 

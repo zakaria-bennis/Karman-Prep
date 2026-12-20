@@ -77,7 +77,8 @@ describe("planSummary", () => {
   it("sends each plan to its real next step", () => {
     expect(planSummary("pro").href).toBe("/checkout/start?plan=pro&term=month");
     expect(planSummary("cohort").href).toBe("/reserve");
-    expect(planSummary("private-10").href).toBe("/call");
-    expect(planSummary("private-20").action).toContain("call");
+    // a private package is bought with no call first (2026-12-19)
+    expect(planSummary("private-10").href).toBe("/checkout/start?plan=private-10");
+    expect(planSummary("private-20").action).toBe("Buy Private 20");
   });
 });

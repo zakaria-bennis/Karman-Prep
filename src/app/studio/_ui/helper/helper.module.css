@@ -246,7 +246,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Phone or laptop view: a sunk tray with a lens on the choice. */
+/* Phone, tablet, laptop or desktop view: a sunk tray with a lens on the choice. */
 .views {
   display: none;
   padding: 3px;
@@ -282,12 +282,25 @@
   width: 20px;
   height: 20px;
 }
+/* In the bar only the chosen screen shows its name until there is room for all four. */
+.viewsBar .view:not([aria-pressed="true"]) {
+  padding: 0 10px;
+}
+.viewsBar .view:not([aria-pressed="true"]) .viewName {
+  display: none;
+}
+/* Under More: two by two, so four names fit a phone. */
+.viewsPanel {
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  justify-self: start;
+}
 .listLabel {
   display: none;
 }
 
 @media (min-width: 900px) {
-  .views {
+  .viewsBar {
     display: inline-flex;
     margin: 0 8px;
   }
@@ -304,6 +317,14 @@
   }
   .listBtn .count {
     position: static;
+  }
+}
+@media (min-width: 1240px) {
+  .viewsBar .view:not([aria-pressed="true"]) {
+    padding: 0 14px;
+  }
+  .viewsBar .view:not([aria-pressed="true"]) .viewName {
+    display: inline;
   }
 }
 

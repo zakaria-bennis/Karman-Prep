@@ -3,7 +3,8 @@
 //   2 Booking: the student books their own sessions, beside a booking demo that plays once and can be used
 //   3 The two packages, the same size: Private 10 in black, Private 20 in blue with its badges; under
 //     them, what the student does for the guarantee (offer.ts, GUARANTEE.private.requirements; the Terms
-//     point here), the way to buy one without a call (/private-tutoring/start) and the guarantee
+//     point here), the quieter link to the optional free call (each card buys its package at
+//     checkout, with no call) and the guarantee
 //   4 The free-call form: a name, a number, an email and a time
 // Words: site-copy.ts sections 31, 32, 33 and 36; numbers: facts.ts.
 import { Arrow } from "@/components/site/parts";
@@ -64,8 +65,8 @@ export default function PrivateSections({ today }: { today: string }) {
       <HeroLab
         page="private"
         headline={top.headline}
-        primary={{ label: top.button, href: "#call" }}
-        secondary={{ label: top["second button"], href: "#packages" }}
+        primary={{ label: top.button, href: "#packages" }}
+        secondary={{ label: top["second button"], href: "#call" }}
       />
 
       <section className="sect pg-sect pv-book" id="session" aria-labelledby="session-h">
@@ -92,6 +93,7 @@ export default function PrivateSections({ today }: { today: string }) {
           <h2 id="packages-h">{packs.headline}</h2>
           <PlanPicker
             small={{
+              id: "private-10",
               name: F.small.name,
               price: F.small.price,
               each: F.small.each,
@@ -99,6 +101,7 @@ export default function PrivateSections({ today }: { today: string }) {
               bullets: list(packs["small bullets"]),
             }}
             large={{
+              id: "private-20",
               name: F.large.name,
               price: F.large.price,
               each: F.large.each,
@@ -107,7 +110,8 @@ export default function PrivateSections({ today }: { today: string }) {
               badge: `${packs.save} ${F.saved}`,
             }}
             per={packs.per}
-            call={packs.call}
+            buy={packs.buy}
+            buyHref={`${ROUTES.checkout}?plan={id}`}
           />
           <ul className="pv-points">
             <li>
@@ -118,8 +122,8 @@ export default function PrivateSections({ today }: { today: string }) {
             </li>
           </ul>
           <p className="pv-links">
-            <a className="more" href={ROUTES.privateStart}>
-              {packs["buy link"]}
+            <a className="more" href="#call">
+              {packs["call link"]}
               <Arrow />
             </a>
             <a className="more" href={ROUTES.guarantee}>

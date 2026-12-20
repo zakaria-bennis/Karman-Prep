@@ -24,12 +24,12 @@ founder and his helpers. The page fills the screen. Under it are two big choices
   Enter, Done or tapping elsewhere keeps them.
 
 Tap a choice again (or Stop) to just look around and click the page as a visitor would. Also on the
-screen: the page's plain name (tap it for every page), back and next, phone or laptop view,
+screen: the page's plain name (tap it for every page), back and next, the four screen sizes (phone, tablet, laptop, desktop),
 **Undo** for every change (notes, word changes, removals), and **What you've done**: every note and
 word change with where it stands ("Sent to Zakaria", "A question for you", "Being worked on",
 "Ready for Zakaria to approve", "Done"), Show me, and Undo. A question from Claude is answered there.
 
-Everything else is under **More**: phone or laptop (on a phone), who the portals are shown as,
+Everything else is under **More**: the four screen sizes (on a phone), who the portals are shown as,
 light or dark, the welcome again, and the keys (← → pages, N note, W words, Esc stop). The founder
 also gets Good / Needs work for the page, **Invite a helper**, and "Open the detailed view"
 (`/studio?view=full`, the screen described under "The detailed view" below). On a note, what it is

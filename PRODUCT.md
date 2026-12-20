@@ -27,8 +27,12 @@ Free (100 questions and one full-length test), Practice ($39 a month or $89 for
 3 months), Pro ($69 a month or $149 for 3 months), a 9-week live Cohort ($995,
 at most six students, by score band), Private 10 ($1,495) and Private 20
 ($2,495), Schools ($8 per student a year, first year free) and a Tutor
-affiliate plan ($199 a month for up to 40 students). Only the Cohort and both
-Private packages carry the guarantee. It is tiered by starting score (founder,
+affiliate plan ($199 a month for up to 40 students). The Cohort and both
+Private packages carry the guarantee, and Pro carries a smaller one of its own
+(founder, 2026-12-19; `PRO_GUARANTEE` in `offer.ts`: an official SAT score report
+starts 90 days, the portal counts the Daily 10 days and full-length exams, and a
+missed target returns the Pro payments or three more months; not yet read by a
+lawyer). Practice and Free carry none. The taught guarantee is tiered by starting score (founder,
 2026-11-13; `GUARANTEE` in `offer.ts`, which is the source to trust): Private 20 promises +200 up to a
 1200 start, +160 to 1300, +120 to 1400, +60 to 1450; the Cohort and Private 10
 promise +160, +120, +80 and +40 for the same bands; from 1460 the promise is a higher score, or three
@@ -102,20 +106,21 @@ Existing portal data plumbing is kept; redesign replaces the look and flows.
   claims still hold everywhere.
 - Founder direction for the marketing site, 2026-11-09, replacing the 2026-10-19
   "professional and serious first" note and the Jack Westin reference:
-  - The world behind the home page is real filmed footage, played as the page
-    scrolls (founder, 2026-12-08, approved 2026-12-09, replacing the live, lit
-    landscape of 2026-11-11): in dark mode from space, in light mode from the upper
-    air, down through the cloud into a river valley with mountains at sunset. Every
-    other page rests in that valley. Behind the portals, the quizzes and the exams is
-    a second film (founder, 2026-12-18; `src/lib/film/`, `PortalFilm`, files in
-    `public/film/`): a slow bird's flight through real places, bright and colorful by
-    day and vivid by night, one place dissolving into the next with no end, so a long
-    exam never sees a jump. He rejected the space film behind them on 2026-12-09 ("I
-    don't like the space theme at all") and the code-drawn landscape on 2026-12-18. Free footage only (NASA, Pexels), credited in
-    `public/footage/CREDITS.md`; cut by `scripts/dev/footage-build.sh`; played by
-    `src/components/footage/`. Nothing man-made in view: a far town and a gravel pit
-    in the valley shot sit under a band of evening mist, and the village is cropped
-    out. No video-game or AI look.
+  - The world behind the marketing site is the drawn valley (`src/lib/valley/`,
+    `SiteValley`; founder, 2026-12-11, replacing the filmed descent of 2026-12-08:
+    "the version prior to changing to the space one"). The home page flies it as the
+    page scrolls, from above the clouds, down through them and along the valley to
+    the sea. Every other page rests high in its haze (founder, 2026-12-16: one world,
+    no space). The guided forms (the sign-up questions, the reserve welcome) fly the
+    same valley one answer at a time (founder, 2026-12-19: no break from the home
+    page). Behind the portals, the quizzes and the exams is a film (founder,
+    2026-12-18; `src/lib/film/`, `PortalFilm`, files in `public/film/`): a slow
+    bird's flight through real places, bright and colorful by day and vivid by
+    night, one place dissolving into the next with no end, so a long exam never sees
+    a jump. He rejected the space film behind them on 2026-12-09 ("I don't like the
+    space theme at all") and the code-drawn landscape there on 2026-12-18. Free
+    footage only, credited in `public/film/CREDITS.md`. Nothing man-made in view. No
+    video-game or AI look.
   - The feeling is Studio Ghibli (founder, 2026-11-09, after first choosing Duolingo and
     finding the result childish): hand-painted, soft, quietly magical. No bright orange,
     no toy-like chunky shapes. Actions are ink on the painting; the painting is the colour.

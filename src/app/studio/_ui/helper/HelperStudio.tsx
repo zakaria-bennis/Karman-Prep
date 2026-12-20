@@ -3,7 +3,7 @@
 // The simple Page Studio screen (founder, 2026-12-17): for the helpers he invites (his sister first),
 // and his own default. The page fills the screen; two big choices sit under it, "Leave a note" and
 // "Change words". Tap something, type, done: it saves by itself and goes straight to Zakaria and
-// Claude. Pages go by their plain names, with next and back; a phone or laptop view; Undo for every
+// Claude. Pages go by their plain names, with next and back; phone, tablet, laptop and desktop views; Undo for every
 // change; and a list of what you've done. Everything else is under "More". See docs/page-studio.md.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { hanken } from "@/components/site/hanken-font";

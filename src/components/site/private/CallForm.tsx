@@ -131,9 +131,6 @@ export default function CallForm({
   useEffect(() => {
     track("form_step", { form: "call", step: "book", kind: "view" });
     setLocal(true);
-    const on = (e: Event) => (plan.current = String((e as CustomEvent).detail ?? ""));
-    window.addEventListener("karman:plan", on);
-    return () => window.removeEventListener("karman:plan", on);
   }, []);
   useEffect(() => {
     if (done) doneBox.current?.focus();

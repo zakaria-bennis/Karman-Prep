@@ -124,3 +124,26 @@ export async function actionUnlink(input: { service: "zoom" | "mail" }): Promise
       : { mail_provider: null, mail_address: null, mail_token_enc: null }
   );
 }
+
+/** The first-visit tour: "offered" once the welcome is answered (it opens once), "seen" once the
+ *  tour is finished (Account stops offering it). */
+export async function actionTour(input: { mark: "offered" | "seen" }): Promise<Done> {
+  const parsed = z.object({ mark: z.enum(["offered", "seen"]) }).safeParse(input);
+  if (!parsed.success) return { ok: false, error: "That wasn't saved. Try again." };
+  const caller = await tutorWriter();
+  if (typeof caller === "string") return { ok: false, error: caller };
+  const now = new Date().toISOString();
+  const { error } = await db()
+    .from("tutor_settings")
+    .upsert(
+      {
+        tutor_user_id: caller.userId,
+        tour_offered_at: now,
+        ...(parsed.data.mark === "seen" ? { tour_seen_at: now } : {}),
+      },
+      { onConflict: "tutor_user_id" }
+    );
+  return error
+    ? { ok: false, error: "That wasn't saved. Try again." }
+    : { ok: true, value: undefined };
+}

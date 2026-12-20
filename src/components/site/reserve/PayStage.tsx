@@ -401,7 +401,6 @@ export default function PayStage(p: PayStageProps) {
         {...p.paid}
         amount={done.amount}
         state={done.state}
-        phone={done.phone}
         ended={done.ended}
         instead={done.refused ? CHECKOUT_NOTICES["cohort-refund"] : null}
         late={done.late}
