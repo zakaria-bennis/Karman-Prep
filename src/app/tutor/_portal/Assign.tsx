@@ -40,6 +40,7 @@ export default function Assign({
   start,
   picked = [],
   onChanged,
+  demo,
 }: {
   title: string;
   back: { label: string; go: () => void };
@@ -49,6 +50,13 @@ export default function Assign({
   /** Skills in hand on arrival (from "Teach today"). */
   picked?: string[];
   onChanged?: () => void;
+  /** The first-visit tour (Tour.tsx): practice students held in the page and never saved. Nothing is
+   *  read from or sent to the server; each step the tutor takes is reported. */
+  demo?: {
+    view: AssignView;
+    nextAt: string;
+    onStep: (step: "who" | "tick" | "sent") => void;
+  };
 }) {
   const tutor = useTutor();
   const cohortId = "cohortId" in source ? source.cohortId : null;
@@ -70,11 +78,14 @@ export default function Assign({
   const [sent, setSent] = useState<{ lines: string[] } | null>(null);
 
   const load = useCallback(() => {
+    if (demo) return Promise.resolve(setView(demo.view));
     const ask = cohortId ? { cohortId } : { clerkIds: key.split(",").filter(Boolean) };
     return actionAssignView(ask)
       .then((r) => (r.ok ? setView(r.value) : setError(r.error)))
       .catch(() => setError("This page didn't load. Check the connection and try again."));
-  }, [cohortId, key]);
+    // the tour's practice class is one object for the whole tour
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cohortId, key, demo?.view]);
   useEffect(() => {
     void load();
   }, [load]);
@@ -88,6 +99,7 @@ export default function Assign({
     setFind("");
     setProblem(null);
     setSent(null);
+    if (id !== ALL) demo?.onStep("who");
   };
 
   const now = useMemo(() => Date.parse(tutor.now), [tutor.now]);
@@ -147,10 +159,12 @@ export default function Assign({
   const locked = whole ? [] : (student?.locked ?? []);
   const usual = whole ? group.next : (student?.next ?? null);
   const examForm = exam ?? usual;
-  const nextAt = whole
-    ? nextClass
-    : (tutor.students.find((s) => s.id === student?.id)?.nextAt ?? nextClass);
-  const nextName = cohortId ? "Next class" : "Next session";
+  const nextAt = demo
+    ? demo.nextAt
+    : whole
+      ? nextClass
+      : (tutor.students.find((s) => s.id === student?.id)?.nextAt ?? nextClass);
+  const nextName = cohortId || demo ? "Next class" : "Next session";
   const due = when ?? (nextAt ? "next" : "three");
   const dueOn =
     due === "next" && nextAt
@@ -180,6 +194,7 @@ export default function Assign({
       return;
     }
     setProblem(null);
+    if (!skills.includes(id)) demo?.onStep("tick");
     setSkills((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   };
 
@@ -195,12 +210,16 @@ export default function Assign({
     setProblem(null);
     const work = { skillIds: skills, examForm: withExam ? examForm : undefined, dueOn };
     const res = await (
-      whole && cohortId
-        ? actionAssignClass({ cohortId, ...work })
-        : actionAssign({ studentClerkId: student?.clerkId ?? "", ...work })
+      demo
+        ? // the tour's practice students: nothing is sent
+          Promise.resolve({ ok: true as const, value: what.length })
+        : whole && cohortId
+          ? actionAssignClass({ cohortId, ...work })
+          : actionAssign({ studentClerkId: student?.clerkId ?? "", ...work })
     ).catch(() => ({ ok: false as const, error: "That didn't send. Check the connection." }));
     setBusy(false);
     if (!res.ok) return setProblem(res.error);
+    demo?.onStep("sent");
     setSent({ lines: [`${what.join(" and ")} for ${whom}`, `Due ${dayIn(`${dueOn}T12:00:00`)}`] });
     setSkills([]);
     setExamOn(false);

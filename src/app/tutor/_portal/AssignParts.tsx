@@ -185,6 +185,28 @@ const pieces = Array.from({ length: 34 }, (_, i) => {
   };
 });
 
+/** A burst of confetti from the middle of its box. Still with reduced motion (assign.module.css). */
+export function Confetti() {
+  return (
+    <div className={a.confetti} aria-hidden="true">
+      {pieces.map((p, i) => (
+        <i
+          key={i}
+          style={
+            {
+              "--dx": `${p.dx}px`,
+              "--up": `${p.up}px`,
+              "--r": `${p.r}deg`,
+              background: p.color,
+              animationDelay: `${p.delay}s`,
+            } as CSSProperties
+          }
+        />
+      ))}
+    </div>
+  );
+}
+
 /** The stamp and the confetti, once work is assigned. With reduced motion the stamp is simply
  *  there and nothing flies. */
 export function Stamped({
@@ -203,22 +225,7 @@ export function Stamped({
   }, []);
   return (
     <div className={a.stamped} role="status" aria-labelledby={id}>
-      <div className={a.confetti} aria-hidden="true">
-        {pieces.map((p, i) => (
-          <i
-            key={i}
-            style={
-              {
-                "--dx": `${p.dx}px`,
-                "--up": `${p.up}px`,
-                "--r": `${p.r}deg`,
-                background: p.color,
-                animationDelay: `${p.delay}s`,
-              } as CSSProperties
-            }
-          />
-        ))}
-      </div>
+      <Confetti />
       <span className={a.stamp} aria-hidden="true">
         <svg viewBox="0 0 24 24" width="48" height="48">
           <path d="M5 12.5l4.5 4.5L19 7" />

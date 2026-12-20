@@ -1,0 +1,161 @@
+/* The first-visit tour (Tour.tsx): the welcome card over the page, and the guide card that sits at
+   the top right on a wide screen and above the page on a narrow one. */
+.veil {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  overflow-y: auto;
+  background: rgb(8 10 22 / 0.62);
+  animation: fade 0.24s var(--out, ease-out) both;
+}
+
+/* both cards are the portal's own glass (tutor.module.css .glass); only the size is set here */
+.card.card {
+  position: relative;
+  gap: 12px;
+  width: min(100%, 440px);
+  padding: 24px;
+  animation: rise 0.32s var(--out, ease-out) both;
+}
+
+.card h2 {
+  font: 700 24px/1.2 var(--font-sans);
+}
+
+.card p {
+  font: 500 16px/1.4 var(--font-sans);
+}
+
+.card p.mute,
+.guide p {
+  color: var(--mute);
+}
+
+.four {
+  display: grid;
+  gap: 8px;
+  margin: 4px 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.four li {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 14px;
+  align-items: center;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--lens, rgb(255 255 255 / 0.07));
+}
+
+/* the icon sits in the true middle of its square */
+.four li > span:first-child {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--lens, rgb(255 255 255 / 0.08));
+}
+
+.four li > span:first-child svg {
+  display: block;
+}
+
+.four b {
+  display: block;
+  font: 650 16px/1.3 var(--font-sans);
+}
+
+.four small {
+  font: 500 14px/1.35 var(--font-sans);
+  color: var(--mute);
+}
+
+.card button {
+  width: 100%;
+  min-height: 48px;
+}
+
+.burst {
+  position: absolute;
+  top: 0;
+  left: 50%;
+}
+
+/* ---- the guide ---- */
+.guide.guide {
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 16px 18px;
+  animation: rise 0.28s var(--out, ease-out) both;
+}
+
+.guide h2 {
+  font: 700 19px/1.2 var(--font-sans);
+}
+
+.guide p {
+  font: 500 15px/1.4 var(--font-sans);
+}
+
+.dots {
+  display: flex;
+  gap: 6px;
+}
+
+.dots i {
+  width: 18px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--lens, rgb(255 255 255 / 0.14));
+}
+
+.dots i[data-on] {
+  background: var(--go, #ffc83d);
+}
+
+.guide button {
+  justify-self: start;
+}
+
+@media (min-width: 1100px) {
+  .guide.guide {
+    position: fixed;
+    top: 24px;
+    right: 24px;
+    z-index: 40;
+    width: 300px;
+    margin: 0;
+  }
+
+  /* the page keeps clear of the card */
+  .frame {
+    padding-right: 324px;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .veil,
+  .card.card,
+  .guide.guide {
+    animation: none;
+  }
+}
