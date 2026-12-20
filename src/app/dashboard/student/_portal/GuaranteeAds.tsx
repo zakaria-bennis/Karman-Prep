@@ -175,7 +175,7 @@ export function GuaranteeAd({ score }: { score: number }) {
             <span>{term?.unit ?? plan.unit}</span>
           </p>
           <ul>
-            {plan.bullets.slice(0, 4).map((b) => (
+            {plan.bullets.map((b) => (
               <li key={b}>{b}</li>
             ))}
           </ul>
