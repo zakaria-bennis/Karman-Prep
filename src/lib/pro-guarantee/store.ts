@@ -190,6 +190,30 @@ export async function lockStartFromReport(
   return "locked";
 }
 
+/**
+ * The Stripe webhook's word that a Pro plan ended: inside the 90 days, with no other paid Pro plan
+ * standing, today is saved as the gap. The same mark loadProGuarantee makes when the page is read;
+ * this one does not wait for a visit. Never throws.
+ */
+export async function markProLapse(clerkId: string, now: Date = new Date()): Promise<boolean> {
+  try {
+    const row = await liveStart(clerkId);
+    const today = centralDay(now);
+    if (!row || row.lapsed_day || today > windowOf(row.start_day).lastDay) return false;
+    if (await onPaidPro(clerkId, now)) return false;
+    const { data } = await db()
+      .from("pro_guarantees")
+      .update({ lapsed_day: today })
+      .eq("id", row.id)
+      .is("lapsed_day", null)
+      .select("id");
+    return !!data?.length;
+  } catch (e) {
+    console.error("[pro-guarantee] lapse not marked:", e instanceof Error ? e.message : e);
+    return false;
+  }
+}
+
 /** A report judged fake voids the Pro start it set. */
 export async function voidStartOfReport(reportId: string, adminClerkId: string): Promise<void> {
   await db()
@@ -427,8 +451,9 @@ export async function adminClaims(): Promise<ClaimForAdmin[]> {
 
 /**
  * An admin pays or refuses a waiting claim; the reason is recorded. Paying "more months of Pro"
- * grants them here, from today. Paying a refund records the amount and the Stripe refund the admin
- * made by hand in Stripe: this never moves money by itself.
+ * grants them here, from today. Paying a refund sends the money back through Stripe (pay.ts): what
+ * Stripe says was paid for Pro in the 90 days, and only the figure the admin confirmed. Only when Stripe has nothing to read
+ * does the admin enter the amount and the refund made by hand.
  */
 export async function decideClaim(
   d: Decision,
@@ -437,23 +462,60 @@ export async function decideClaim(
 ): Promise<{ ok: boolean; error?: string }> {
   const { data } = await db()
     .from("pro_guarantee_claims")
-    .select("id, status, remedy, student_clerk_id")
+    .select("id, status, remedy, student_clerk_id, pro_guarantees ( start_day )")
     .eq("id", d.id)
     .maybeSingle();
-  const claim = data as {
+  const claim = data as unknown as {
     id: string;
     status: string;
     remedy: Remedy;
     student_clerk_id: string;
+    pro_guarantees: { start_day: string } | null;
   } | null;
   if (!claim) return { ok: false, error: "That claim was not found." };
   if (claim.status !== "submitted") return { ok: false, error: "That claim is already decided." };
-  if (
-    d.decision === "paid" &&
-    claim.remedy === "refund" &&
-    (d.amount === undefined || !d.reference)
-  )
-    return { ok: false, error: "Enter the amount refunded and the Stripe refund." };
+  let refund: { cents: number; reference: string } | null = null;
+  if (d.decision === "paid" && claim.remedy === "refund") {
+    if (d.amount !== undefined && d.reference) {
+      refund = { cents: Math.round(d.amount * 100), reference: d.reference };
+    } else {
+      // Stripe first, the save second: a failed save is pressed again and finds the same refunds
+      try {
+        // loaded here: Stripe's client is not needed to read a standing
+        const { refundClaim } = await import("./pay");
+        if (d.confirmed === undefined) return { ok: false, error: "Confirm the amount first." };
+        const sent = await refundClaim(
+          {
+            id: claim.id,
+            studentClerkId: claim.student_clerk_id,
+            startDay: claim.pro_guarantees?.start_day ?? "",
+          },
+          Math.round(d.confirmed * 100)
+        );
+        if (sent === "changed")
+          return {
+            ok: false,
+            error: "Stripe now shows a different amount. Nothing was sent. Reload and look again.",
+          };
+        refund = sent;
+      } catch (e) {
+        console.error(
+          "[pro-guarantee] refund failed:",
+          e instanceof Error ? e.message : e,
+          (e as { detail?: unknown }).detail ?? ""
+        );
+        return {
+          ok: false,
+          error: "Stripe did not make the refund. Nothing was changed. Try again.",
+        };
+      }
+      if (!refund)
+        return {
+          ok: false,
+          error: "Stripe shows no Pro payment to refund. Refund by hand, then enter the amount.",
+        };
+    }
+  }
   const { data: saved, error } = await db()
     .from("pro_guarantee_claims")
     .update({
@@ -461,14 +523,18 @@ export async function decideClaim(
       reason: d.reason || null,
       decided_by: adminClerkId,
       decided_at: now.toISOString(),
-      ...(d.decision === "paid" && claim.remedy === "refund"
-        ? { amount_cents: Math.round((d.amount ?? 0) * 100), reference: d.reference }
-        : {}),
+      ...(refund ? { amount_cents: refund.cents, reference: refund.reference.slice(0, 200) } : {}),
     })
     .eq("id", d.id)
     .eq("status", "submitted")
     .select("id");
-  if (error || !saved?.length) return { ok: false, error: "That didn't save. Try again." };
+  if (error || !saved?.length)
+    return {
+      ok: false,
+      error: refund
+        ? "The refund went through, but it was not saved here. Press it again."
+        : "That didn't save. Try again.",
+    };
   if (d.decision === "paid" && claim.remedy === "pro-months") {
     const today = centralDay(now);
     try {

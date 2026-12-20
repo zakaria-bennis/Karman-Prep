@@ -38,6 +38,7 @@ import {
   onRefund,
   onSchoolSubscription,
 } from "@/lib/billing/stripe-events";
+import { PRO_GUARANTEE } from "@/lib/marketing/offer";
 import Stripe from "stripe";
 import * as Sentry from "@sentry/nextjs";
 
@@ -157,9 +158,14 @@ export const POST = withWebhookInstrumentation(
             .from("subscriptions")
             .update({ status: "canceled", canceled_at: new Date().toISOString() })
             .eq("stripe_subscription_id", sub.id)
-            .select("id")
+            .select("id, user_id, plan_id")
             .maybeSingle();
           if (saveError) throw saveError;
+          // a Pro plan that ends inside its guarantee's 90 days is a gap, marked now
+          if (saved?.plan_id === PRO_GUARANTEE.planId && saved.user_id) {
+            const { markProLapse } = await import("@/lib/pro-guarantee/store");
+            await markProLapse(saved.user_id);
+          }
           if (saved || hasNoRowByDesign(sub)) break;
           // Its created event never landed, or has not landed yet: save the plan as canceled so a
           // late one cannot start it again (the guard above), and tell Sentry, by Stripe id only.
