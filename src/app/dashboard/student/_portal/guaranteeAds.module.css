@@ -1,10 +1,10 @@
-/* MOCKUPS (GuaranteeAds.tsx): the illustrated advertisement a Free or Practice student sees under
-   Settings, Guarantee. Flat tinted glass on the Settings tokens (settings.module.css). The brand
-   color is only on the button and the chosen bar. */
+/* MOCKUP (GuaranteeAds.tsx): the advertisement a Free or Practice student sees under Settings,
+   Guarantee. A printed score report with the guaranteed score penciled in. The brand color is only
+   on the button and the stretch of the scale the guarantee adds. */
 .ad {
   display: grid;
-  gap: 14px;
-  padding: clamp(18px, 3.4vw, 30px);
+  gap: 12px;
+  padding: clamp(14px, 3vw, 26px);
   border-radius: var(--r-piece);
   background: var(--glass);
   -webkit-backdrop-filter: var(--frost);
@@ -14,26 +14,292 @@
   overflow: clip;
 }
 
-.ad h2 {
-  margin: -8px 0 0;
-  font-size: clamp(26px, 5.6vw, 40px);
-  font-weight: 800;
-  line-height: 1.08;
-  text-wrap: balance;
-}
-
-.kicker {
+.ad > [role="radiogroup"] {
   margin: 0;
-  color: var(--soft);
-  font-size: 13px;
-  font-weight: 800;
-  letter-spacing: 0.02em;
 }
 
-/* ---- the chosen program ---- */
+.ad > * {
+  min-width: 0;
+}
+
+/* ---- the report: white paper, print colors ---- */
+.report {
+  --print: #1b2740;
+  --blue: #1f5fbf;
+  --rule: #d9dee8;
+  --lead: #4a4a52;
+  display: grid;
+  gap: 14px;
+  padding: 0 clamp(14px, 3.4vw, 26px) 16px;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--print);
+  box-shadow: 0 10px 26px rgb(0 0 0 / 0.28);
+}
+
+.report header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-inline: calc(clamp(14px, 3.4vw, 26px) * -1);
+  padding: 12px clamp(14px, 3.4vw, 26px);
+  border-radius: 8px 8px 0 0;
+  background: var(--print);
+  color: #fff;
+}
+
+.report header b {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
+.report header span {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+
+.who {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 28px;
+  margin: 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.who dt,
+.was small,
+.section small {
+  color: #5b6577;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.who dd {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.total {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.was {
+  display: grid;
+  white-space: nowrap;
+}
+
+.was b {
+  font-size: clamp(40px, 13vw, 76px);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.was span,
+.section span {
+  color: #5b6577;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* ---- the pencil ---- */
+.pencil {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-bottom: 14px;
+  color: var(--lead);
+}
+
+.pencil path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw 420ms ease-out forwards;
+}
+
+.arrow {
+  flex: none;
+  width: clamp(24px, 9vw, 74px);
+}
+
+.arrow [data-head] {
+  animation-duration: 180ms;
+  animation-delay: 400ms;
+}
+
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.now {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  margin: 0;
+  padding: 6px clamp(8px, 3.4vw, 16px) 8px;
+  font-family: "Noteworthy", "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive;
+  line-height: 1;
+  transform: rotate(-4deg);
+}
+
+.now i {
+  font-size: 14px;
+  font-weight: 700;
+  animation: write 300ms ease-out 520ms backwards;
+}
+
+.now b {
+  font-size: clamp(30px, 9.6vw, 56px);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  /* written left to right */
+  animation: write 520ms cubic-bezier(0.3, 0, 0.3, 1) 600ms backwards;
+}
+
+@keyframes write {
+  from {
+    clip-path: inset(-10% 100% -10% 0);
+  }
+
+  to {
+    clip-path: inset(-10% -6% -10% 0);
+  }
+}
+
+.now svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.now svg path {
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+  animation-duration: 620ms;
+  animation-delay: 1080ms;
+}
+
+/* ---- the 400 to 1600 scale ---- */
+.scale {
+  position: relative;
+  height: 30px;
+}
+
+.scale::before,
+.scale i,
+.scale b {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 10px;
+  border-radius: 5px;
+}
+
+.scale::before {
+  width: 100%;
+  background: var(--rule);
+}
+
+.scale i {
+  width: var(--from);
+  background: var(--blue);
+}
+
+/* what the guarantee adds: the brand color */
+.scale b {
+  left: var(--from);
+  width: calc(var(--to) - var(--from));
+  border-radius: 0 5px 5px 0;
+  background: var(--go, #f5b23f);
+  transition: width 620ms cubic-bezier(0.2, 0.8, 0.2, 1) 500ms;
+}
+
+.scale span {
+  position: absolute;
+  bottom: 0;
+  color: #5b6577;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.scale span:last-child {
+  right: 0;
+}
+
+.sections {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
+}
+
+.section {
+  display: grid;
+  gap: 1px;
+}
+
+.section b {
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.section i {
+  height: 6px;
+  margin-top: 5px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--blue) var(--at), var(--rule) var(--at));
+}
+
+.note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 14px;
+  margin: 0;
+  color: var(--lead);
+  font-family: "Noteworthy", "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive;
+  font-size: clamp(17px, 4.2vw, 21px);
+  font-weight: 700;
+  line-height: 1.2;
+  transform: rotate(-1deg);
+  animation: write 700ms ease-out 1500ms backwards;
+}
+
+.note em {
+  font-family: "Snell Roundhand", "Apple Chancery", "Segoe Script", cursive;
+  font-size: 22px;
+}
+
+/* ---- what the program brings, and the button ---- */
 .detail {
   display: grid;
   gap: 10px;
+  padding-inline: 4px;
   animation: arrive 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -42,14 +308,6 @@
     opacity: 0;
     transform: translateY(6px);
   }
-}
-
-.promise {
-  margin: 0;
-  font-size: clamp(18px, 3.6vw, 22px);
-  font-weight: 800;
-  line-height: 1.25;
-  text-wrap: balance;
 }
 
 .lines {
@@ -83,404 +341,17 @@
   font-weight: 700;
 }
 
-/* ---- A: promises on paper ---- */
-.desk {
-  position: relative;
-  height: clamp(232px, 44vw, 290px);
-  margin-block: 4px;
-}
-
-.ad .paper {
-  --paper: #f6eedd;
-  --pen: #2b2622;
-  position: absolute;
-  inset: 6px 0 auto;
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  gap: 2px;
-  width: min(62%, 290px);
-  height: calc(100% - 22px);
-  margin: 0 auto;
-  padding: 18px 14px;
-  border: 0;
-  border-radius: 6px;
-  background:
-    repeating-linear-gradient(0deg, transparent 0 23px, rgb(43 38 34 / 0.05) 23px 24px),
-    var(--paper);
-  color: var(--pen);
-  font: inherit;
-  text-align: center;
-  cursor: pointer;
-  box-shadow: 0 10px 24px rgb(0 0 0 / 0.28);
-  transition:
-    transform 460ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    filter 300ms;
-}
-
-.ad .paper[data-slot="front"] {
-  z-index: 3;
-  transform: rotate(-2deg);
-}
-
-.ad .paper[data-slot="left"] {
-  z-index: 1;
-  transform: translate(-46%, 12px) rotate(-10deg) scale(0.86);
-  filter: brightness(0.78);
-}
-
-.ad .paper[data-slot="right"] {
-  z-index: 2;
-  transform: translate(46%, 12px) rotate(9deg) scale(0.86);
-  filter: brightness(0.78);
-}
-
-.ad .paper small {
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  opacity: 0.7;
-}
-
-.ad .paper > b {
-  font-size: 17px;
-  font-weight: 800;
-}
-
-.ad .paper > i {
-  margin-top: 4px;
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1;
-}
-
-.ad .paper strong {
-  font-size: clamp(44px, 9.6vw, 64px);
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
-}
-
-.ad .paper > span {
-  max-width: 15ch;
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 1.2;
-}
-
-.ad .paper em {
-  position: absolute;
-  left: 16px;
-  bottom: 12px;
-  padding-top: 2px;
-  border-top: 1.5px solid rgb(43 38 34 / 0.5);
-  font-family: "Snell Roundhand", "Apple Chancery", "Segoe Script", cursive;
-  font-size: 20px;
-  line-height: 1;
-}
-
-.seal {
-  position: absolute;
-  right: -10px;
-  bottom: -12px;
-  display: grid;
-  place-items: center;
-  width: 66px;
-  height: 66px;
-  transform: rotate(8deg);
-  filter: drop-shadow(0 3px 4px rgb(0 0 0 / 0.3));
-}
-
-.seal > svg {
-  grid-area: 1 / 1;
-}
-
-.seal > svg:first-child {
-  width: 100%;
-  height: 100%;
-}
-
-.seal [data-beads] {
-  fill: none;
-  stroke: #9c2f2f;
-  stroke-width: 9;
-  stroke-linecap: round;
-  stroke-dasharray: 0.1 11.3;
-}
-
-.seal [data-wax] {
-  fill: #b53a36;
-}
-
-.seal [data-ring] {
-  fill: none;
-  stroke: rgb(255 255 255 / 0.22);
-  stroke-width: 1.5;
-}
-
-/* ---- B: lanterns ---- */
-.night {
-  position: relative;
-  height: clamp(236px, 46vw, 300px);
-  border-radius: 20px;
-  background: linear-gradient(180deg, #171a3d 0%, #2c2552 58%, #4a2f57 100%);
-  overflow: hidden;
-}
-
-.star {
-  position: absolute;
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: #fff;
-  opacity: 0.7;
-  animation: twinkle 3.6s ease-in-out infinite;
-}
-
-.star:nth-child(3n) {
-  width: 2px;
-  height: 2px;
-  animation-delay: -1.4s;
-}
-
-.star:nth-child(4n) {
-  animation-delay: -2.5s;
-}
-
-@keyframes twinkle {
-  50% {
-    opacity: 0.25;
-  }
-}
-
-.hills {
-  position: absolute;
-  inset: auto 0 0;
-  width: 100%;
-  height: 34%;
-  fill: #1c1b3a;
-}
-
-.hills [data-near] {
-  fill: #121229;
-}
-
-.watcher {
-  position: absolute;
-  left: 6%;
-  bottom: 7%;
-  transform: rotate(-10deg);
-}
-
-.ad .lantern {
-  position: absolute;
-  display: grid;
-  justify-items: center;
-  width: clamp(70px, 17vw, 96px);
-  margin-left: calc(clamp(70px, 17vw, 96px) / -2);
-  padding: 0;
-  border: 0;
-  background: none;
-  color: #fff;
-  font: inherit;
-  cursor: pointer;
-  opacity: 0.72;
-  animation: float 5.2s ease-in-out infinite;
-  animation-delay: var(--wait);
-  transition:
-    opacity 300ms,
-    scale 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-.ad .lantern[aria-pressed="true"] {
-  opacity: 1;
-  scale: 1.14;
-}
-
-@keyframes float {
-  50% {
-    transform: translateY(-9px) rotate(1.5deg);
-  }
-}
-
-.ad .lantern svg {
-  grid-area: 1 / 1;
-  width: 100%;
-  filter: drop-shadow(0 0 14px rgb(255 221 180 / 0.5));
-}
-
-.ad .lantern[aria-pressed="true"] svg {
-  filter: drop-shadow(0 0 22px rgb(255 226 190 / 0.85));
-}
-
-.ad .lantern [data-cord] {
-  stroke: #d9c6b0;
-  stroke-width: 1.5;
-}
-
-.ad .lantern [data-cap] {
-  fill: #5a3d32;
-}
-
-.ad .lantern [data-body] {
-  fill: #f6d9b8;
-}
-
-.ad .lantern [data-rib] {
-  fill: none;
-  stroke: rgb(120 70 50 / 0.28);
-  stroke-width: 1.2;
-}
-
-.ad .lantern [data-light] {
-  fill: #fff6e6;
-  opacity: 0.75;
-}
-
-.ad .lantern b {
-  position: absolute;
-  inset: 0 0 22px;
-  place-content: center;
-  display: grid;
-  justify-items: center;
-  color: #3a2618;
-  font-size: clamp(19px, 4.4vw, 25px);
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.02em;
-}
-
-.ad .lantern b i {
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0;
-}
-
-.ad .lantern small {
-  margin-top: 2px;
-  font-size: 13px;
-  font-weight: 800;
-  text-shadow: 0 1px 6px rgb(0 0 0 / 0.6);
-}
-
-/* ---- C: the score ruler ---- */
-.ruler {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: start;
-  gap: 10px;
-  padding-block: 6px 2px;
-}
-
-.today {
-  display: grid;
-  justify-items: center;
-  align-self: center;
-  margin-top: -18px;
-  color: var(--soft);
-  font-size: 12px;
-  font-weight: 800;
-}
-
-.bars {
-  position: relative;
-  display: grid;
-  gap: 8px;
-  padding-bottom: 30px;
-  /* the ruler's marks, every 25 points */
-  background: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px calc(100% / 8))
-    bottom 14px left / 100% 10px no-repeat;
-}
-
-.ad .bar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.ad .bar > i {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  width: var(--reach);
-  height: 46px;
-  padding-inline: 14px;
-  border-radius: 6px 23px 23px 6px;
-  background: color-mix(in srgb, var(--ink) 16%, transparent);
-  font-style: normal;
-  transform-origin: left;
-  animation: reach 720ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
-  animation-delay: calc(var(--n) * 110ms);
-  transition:
-    background 240ms,
-    color 240ms;
-}
-
-@keyframes reach {
-  from {
-    transform: scaleX(0.08);
-    opacity: 0;
-  }
-}
-
-.ad .bar[aria-pressed="true"] > i {
-  background: var(--go);
-  color: var(--on-go);
-}
-
-.ad .bar {
-  width: 100%;
-}
-
-.ad .bar small {
-  font-size: 15px;
-  font-weight: 800;
-}
-
-.ad .bar b {
-  font-size: clamp(17px, 3.8vw, 24px);
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.ticks span {
-  position: absolute;
-  bottom: 0;
-  translate: -50% 0;
-  color: var(--soft);
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.ticks span:first-child {
-  translate: 0 0;
-}
-
-.ticks span:last-child {
-  translate: -100% 0;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .detail,
-  .star,
-  .lantern,
-  .bar > i {
+  .pencil path,
+  .now i,
+  .now b,
+  .note,
+  .detail {
     animation: none;
+    stroke-dashoffset: 0;
   }
 
-  .paper,
-  .lantern {
+  .scale b {
     transition: none;
   }
 }

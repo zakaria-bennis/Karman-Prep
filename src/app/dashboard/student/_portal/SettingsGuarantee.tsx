@@ -13,7 +13,7 @@ import { actionSendProClaim } from "@/lib/pro-guarantee/actions";
 import type { Item, Remedy, Standing } from "@/lib/pro-guarantee/rules";
 import type { ProGuaranteeView } from "@/lib/pro-guarantee/store";
 import { PRO_WORDS as W, sayDay } from "@/lib/pro-guarantee/words";
-import { GuaranteeAd, type AdLook } from "./GuaranteeAds";
+import { GuaranteeAd } from "./GuaranteeAds";
 import { GuaranteeRings } from "./GuaranteeLooks";
 import { usePortalData } from "./portalData";
 import { Group, Pick, Row, Say } from "./settingsControls";
@@ -164,7 +164,7 @@ export function Guarantee() {
   if (!view) return null;
   const s = view.standing;
   if (!real && params.get("gstate") === "sell")
-    return <GuaranteeAd look={(params.get("g") ?? "a") as AdLook} />;
+    return <GuaranteeAd name="Maya Okafor" score={1180} />;
   if (s.phase === "no-start" || s.phase === "review")
     return (
       <Group title={W.title}>
