@@ -1,6 +1,6 @@
 "use client";
 // The Exams page (founder, 2026-12-18: "I just don't like how it's a massive list. It doesn't tell
-// you much"). One wide card holds the next exam: its name, Standard or Hard, how long it is, and when
+// you much"). One wide card holds the next exam: its name, Easy, Medium or Hard, how long it is, and when
 // it opens: any day, three at most in any 7 days, and for Cohort and Private not on a class or session
 // day (founder, 2026-12-19; src/lib/exams/start-rule.ts). The card says how many of the week's three
 // are left and, when one is held back, when it opens. Under it, one card for each exam taken: the score with Reading and Math under it. The exams beyond the plan
@@ -12,7 +12,13 @@ import { actionExamList, actionExamReset, actionExamTestSwitch } from "@/app/lea
 import kit from "@/components/portal-kit/kit.module.css";
 import { Go } from "@/components/quiz-flows/FlowStage";
 import { UpgradePrompt } from "@/components/quiz-flows/UpgradePrompt";
-import { examName, isPlacement } from "@/lib/exams/placement";
+import {
+  examName,
+  examPath,
+  isPlacement,
+  LEVEL_NAME,
+  shownNumber,
+} from "@/lib/exams/placement";
 import { BREAK_SECONDS, MODULE_INFO, MODULE_ORDER } from "@/lib/exams/plan";
 import type { ExamList as ExamListData, ExamListItem } from "@/lib/exams/service";
 import { dayKey, dayTime, dayWord, hasSessions } from "@/lib/exams/start-rule";
@@ -28,7 +34,6 @@ const LENGTH = `${Math.floor(MINUTES / 60)} h ${MINUTES % 60} min`;
 
 /** "Exam 4" or "Placement": the short name the big type and the cards use. */
 const shortName = (form: number) => (isPlacement(form) ? "Placement" : examName(form, true));
-const LEVEL = { standard: "Standard", hard: "Hard" } as const;
 
 /** A section score as a share of its bar: 200 is empty, 800 is full. */
 const share = (score: number) => `${Math.min(100, Math.max(0, ((score - 200) / 600) * 100))}%`;
@@ -52,10 +57,10 @@ function Countdown({ ms, label }: { ms: number; label: string }) {
 function Taken({ exam, zone }: { exam: ExamListItem; zone: string }) {
   return (
     <li>
-      <Link className={`${s.glass} ${s.card}`} href={`/learn/exam/${exam.form}`}>
+      <Link className={`${s.glass} ${s.card}`} href={examPath(exam.form)}>
         <span className={s.cardName}>
           {shortName(exam.form)}
-          {exam.level && <span className={s.cardLevel}>{LEVEL[exam.level]}</span>}
+          {exam.level && <span className={s.cardLevel}>{LEVEL_NAME[exam.level]}</span>}
         </span>
         <span className={s.cardDate}>
           {exam.completedAt ? dayDate(exam.completedAt, zone, true) : "In progress"}
@@ -178,7 +183,7 @@ export function ExamList({
             {tutored && <p className={s.chip}>Scheduled by your tutor</p>}
             <h2 className={s.name}>
               {shortName(form)}
-              {level && <span className={s.tag}>{LEVEL[level]}</span>}
+              {level && <span className={s.tag}>{LEVEL_NAME[level]}</span>}
             </h2>
             <ul className={s.facts}>
               <li>
@@ -223,14 +228,14 @@ export function ExamList({
           <div className={s.act}>
             {running ? (
               <>
-                <Go href={`/learn/exam/${form}`}>Back to {examName(form, true)}</Go>
+                <Go href={examPath(form)}>Back to {examName(form, true)}</Go>
                 <span className={s.note}>Its clock is still running.</span>
               </>
             ) : limitReached ? (
               <Go onClick={ask}>{offers.length > 1 ? "See plans" : "See Pro"}</Go>
             ) : !held ? (
               <>
-                <Go href={`/learn/exam/${form}`}>
+                <Go href={examPath(form)}>
                   {isPlacement(form) ? "Start the placement exam" : `Start ${examName(form, true)}`}
                 </Go>
                 {data.opensWith === "test-switch" && (
@@ -270,7 +275,7 @@ export function ExamList({
           <span className={s.lockedName}>
             {locked.length === 1
               ? examName(locked[0].form, true)
-              : `Exams ${locked[0].form} to ${locked[locked.length - 1].form}`}
+              : `Exams ${shownNumber(locked[0].form)} to ${shownNumber(locked[locked.length - 1].form)}`}
           </span>
           {offers.length > 0 && (
             <span className={s.tag}>{offers.length > 1 ? "Practice and Pro" : "Pro"}</span>

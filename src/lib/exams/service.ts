@@ -53,7 +53,7 @@ import {
 } from "./store";
 import { FALLBACK_TIME_ZONE, holdWords, validTimeZone } from "./start-rule";
 import { holdView, startState, weekView, type HoldView, type WeekView } from "./start-state";
-import { examLevel, examName, examOrder } from "./placement";
+import { examLevel, examName, examOrder, type ExamLevel } from "./placement";
 import { examsOnPlan } from "./plan-exams";
 import { examLimitWords } from "@/lib/portal/locks";
 import type { PlanId } from "@/lib/plans/catalog";
@@ -396,7 +396,7 @@ export type ExamListItem = {
   reading: number | null;
   math: number | null;
   /** Standard or Hard; the placement exam shows neither. */
-  level: "standard" | "hard" | null;
+  level: ExamLevel | null;
   completedAt: string | null;
 };
 
@@ -464,7 +464,7 @@ export async function examList(studentId: string, access: Access, now: Date): Pr
 
 export type StartInfo = {
   form: number;
-  level: "standard" | "hard";
+  level: ExamLevel | null;
   opensWith: "open" | "test-switch";
   /** The week's count before this exam is started. */
   week: WeekView;
@@ -508,7 +508,7 @@ export async function startInfo(
   if (!stored) throw new ExamError("This exam is not available", "missing");
   return {
     form,
-    level: stored.level,
+    level: examLevel(form),
     opensWith,
     week: weekView(week),
     accommodation: facts.accommodation,

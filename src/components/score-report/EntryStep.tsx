@@ -9,7 +9,7 @@
 import { useState } from "react";
 import kit from "@/components/portal-kit/kit.module.css";
 import { formatDueDay } from "@/lib/exams/placement-due";
-import { PLACEMENT_FORM } from "@/lib/exams/placement";
+import { examPath, PLACEMENT_FORM } from "@/lib/exams/placement";
 import { SCORE_REPORT } from "@/lib/score-reports/copy";
 import type { ReportForStudent } from "@/lib/score-reports/rules";
 import ScoreReportUpload, { fillFor } from "./ScoreReportUpload";
@@ -75,7 +75,7 @@ export default function EntryStep({
           {due ? <p className={styles.due}>{W.due.replace("{date}", formatDueDay(due))}</p> : null}
           <p className={styles.text}>{fill(seat ? W.placementTextSeat : W.placementText)}</p>
           {seat ? null : (
-            <a className={`${kit.go} ${styles.go}`} href={`/learn/exam/${PLACEMENT_FORM}`}>
+            <a className={`${kit.go} ${styles.go}`} href={examPath(PLACEMENT_FORM)}>
               {placementOpen ? W.resume : W.start}
             </a>
           )}
