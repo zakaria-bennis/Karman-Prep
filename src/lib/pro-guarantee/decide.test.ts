@@ -34,8 +34,9 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 vi.mock("./pay", () => ({
-  refundClaim: async () => {
+  refundClaim: async (_claim: unknown, confirmedCents: number) => {
     if (m.refund instanceof Error) throw m.refund;
+    if (m.refund && m.refund.cents !== confirmedCents) return "changed";
     return m.refund;
   },
 }));
@@ -65,6 +66,8 @@ const waiting = (remedy: "refund" | "pro-months") => ({
   pro_guarantees: { start_day: "2026-09-01" },
 });
 const NOW = new Date("2026-12-19T18:00:00Z");
+/** The admin agreed to the $207.00 that was on the screen. */
+const PAID = { id: ID, decision: "paid", confirmed: 207 } as const;
 
 beforeEach(() => {
   Object.assign(m, {
@@ -82,9 +85,7 @@ beforeEach(() => {
 
 describe("an admin decides a Pro claim", () => {
   it("refunds through Stripe, then saves the amount and the refund ids", async () => {
-    expect(await store.decideClaim({ id: ID, decision: "paid" }, "user_admin", NOW)).toEqual({
-      ok: true,
-    });
+    expect(await store.decideClaim(PAID, "user_admin", NOW)).toEqual({ ok: true });
     expect(m.updates[0]).toMatchObject({
       status: "paid",
       amount_cents: 20700,
@@ -96,16 +97,30 @@ describe("an admin decides a Pro claim", () => {
 
   it("changes nothing when Stripe fails", async () => {
     m.refund = new Error("card network down");
-    const r = await store.decideClaim({ id: ID, decision: "paid" }, "user_admin", NOW);
+    const r = await store.decideClaim(PAID, "user_admin", NOW);
     expect(r.ok).toBe(false);
     expect(m.updates).toEqual([]);
   });
 
   it("asks for the amount by hand when Stripe has no payment to refund", async () => {
     m.refund = null;
-    const r = await store.decideClaim({ id: ID, decision: "paid" }, "user_admin", NOW);
+    const r = await store.decideClaim(PAID, "user_admin", NOW);
     expect(r).toMatchObject({ ok: false });
     expect(r.error).toMatch(/by hand/);
+    expect(m.updates).toEqual([]);
+  });
+
+  it("sends nothing when the press carries no confirmed amount, or Stripe now says another", async () => {
+    expect((await store.decideClaim({ id: ID, decision: "paid" }, "user_admin", NOW)).ok).toBe(
+      false
+    );
+    const r = await store.decideClaim(
+      { id: ID, decision: "paid", confirmed: 138 },
+      "user_admin",
+      NOW
+    );
+    expect(r.ok).toBe(false);
+    expect(r.error).toMatch(/different amount/);
     expect(m.updates).toEqual([]);
   });
 
@@ -120,7 +135,7 @@ describe("an admin decides a Pro claim", () => {
 
   it("says so when the refund went through and the save did not", async () => {
     m.saved = [];
-    const r = await store.decideClaim({ id: ID, decision: "paid" }, "user_admin", NOW);
+    const r = await store.decideClaim(PAID, "user_admin", NOW);
     expect(r.ok).toBe(false);
     expect(r.error).toMatch(/refund went through/);
   });

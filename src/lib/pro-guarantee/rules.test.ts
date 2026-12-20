@@ -2,9 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   GUARANTEE,
   PRO_GUARANTEE,
-  PRO_GUARANTEE_REFUND_CAP,
   PRO_NO_TARGET_FROM,
-  PRO_PLAN,
   guaranteedGain,
   proGuaranteedGain,
 } from "@/lib/marketing/offer";
@@ -13,7 +11,6 @@ import {
   claimOf,
   claimSchema,
   decisionSchema,
-  refundCents,
   standingOf,
   windowOf,
   type ProFacts,
@@ -156,41 +153,6 @@ describe("claimOf", () => {
   });
 });
 
-describe("refundCents", () => {
-  const monthly = PRO_PLAN.monthly * 100;
-  it("gives a three-month payer the one payment back", () => {
-    const paid = [
-      {
-        paidDay: START_DAY,
-        cents: PRO_PLAN.threeMonths * 100,
-        periodEndDay: addDays(START_DAY, 91),
-      },
-    ];
-    expect(refundCents(paid, START_DAY)).toBe(PRO_PLAN.threeMonths * 100);
-  });
-
-  it("gives a monthly payer the payments of those days, never more than the cap", () => {
-    const paid = [0, 30, 60, 90, 120].map((d) => ({
-      paidDay: addDays(START_DAY, d),
-      cents: monthly,
-      periodEndDay: addDays(START_DAY, d + 30),
-    }));
-    expect(refundCents(paid, START_DAY)).toBe(PRO_GUARANTEE_REFUND_CAP * 100);
-  });
-
-  it("counts the payment that was covering the start day", () => {
-    const paid = [
-      { paidDay: addDays(START_DAY, -5), cents: 14900, periodEndDay: addDays(START_DAY, 86) },
-      { paidDay: addDays(START_DAY, -200), cents: 14900, periodEndDay: addDays(START_DAY, -110) },
-    ];
-    expect(refundCents(paid, START_DAY)).toBe(14900);
-  });
-
-  it("is nothing when nothing was paid (a free grant)", () => {
-    expect(refundCents([], START_DAY)).toBe(0);
-  });
-});
-
 describe("the schemas", () => {
   const id = "3f0e0a52-6f0b-4c53-9d0c-0d5c2e1f7a11";
   it("take only a known remedy", () => {
@@ -199,14 +161,18 @@ describe("the schemas", () => {
     expect(claimSchema.safeParse({ reportId: id, remedy: "refund", x: 1 }).success).toBe(false);
   });
 
-  it("need a reason to refuse, and cap a refund", () => {
+  it("need a reason to refuse, and a real amount", () => {
     expect(decisionSchema.safeParse({ id, decision: "refused", reason: "" }).success).toBe(false);
     expect(
       decisionSchema.safeParse({ id, decision: "refused", reason: "SAT taken too early" }).success
     ).toBe(true);
     expect(
-      decisionSchema.safeParse({ id, decision: "paid", amount: PRO_GUARANTEE_REFUND_CAP + 1 })
-        .success
+      decisionSchema.safeParse({ id, decision: "paid", amount: 0, reference: "re_1" }).success
     ).toBe(false);
+    // no ceiling of its own: a Cohort-sized refund is a valid amount
+    expect(
+      decisionSchema.safeParse({ id, decision: "paid", amount: 995, reference: "re_1" }).success
+    ).toBe(true);
+    expect(decisionSchema.safeParse({ id, decision: "paid", confirmed: 276 }).success).toBe(true);
   });
 });

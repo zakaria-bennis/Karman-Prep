@@ -468,7 +468,8 @@ export function guaranteeBandLabel(i: number): string {
  * - Final score: an official SAT taken after the work is done and within `satWithinDays` days of the
  *   last day, its report sent within `GUARANTEE.claimDays` days of the test.
  * - Missed target with every box ticked: the family chooses the Pro payments of those days back
- *   (never more than was paid, and never more than `refundMonths` monthly payments) or
+ *   (what Stripe shows was paid for them and never more; no ceiling of its own, founder
+ *   2026-12-19) or
  *   `freeProMonths` more months of Pro. Once per student.
  */
 export const PRO_GUARANTEE = {
@@ -486,7 +487,6 @@ export const PRO_GUARANTEE = {
   dailyTenDays: 60,
   fullExams: 8,
   satWithinDays: 60,
-  refundMonths: 3,
   freeProMonths: 3,
   claimEmail: GUARANTEE.claimEmail,
 } as const;
@@ -507,9 +507,6 @@ export function proGuaranteeBandLabel(i: number): string {
     ? `${band.upTo} or lower`
     : `${PRO_GUARANTEE.bands[i - 1].upTo + SCORE_STEP} to ${band.upTo}`;
 }
-
-/** The most a refund can be: `refundMonths` monthly payments. A three-month payer paid less. */
-export const PRO_GUARANTEE_REFUND_CAP = PRO_PLAN.monthly * PRO_GUARANTEE.refundMonths;
 
 /** Who we tell, before they pay, that a program probably isn't worth their money. */
 export const INTAKE = { scoreFrom: 1500, minWeeks: 4 } as const;

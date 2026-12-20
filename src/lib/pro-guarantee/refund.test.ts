@@ -83,7 +83,6 @@ const window = {
   subscriptionIds: ["sub_1"],
   startDay: "2026-09-01",
   lastDay: "2026-11-29",
-  capCents: 20700,
 };
 
 describe("the Pro refund, read from Stripe", () => {
@@ -101,7 +100,7 @@ describe("the Pro refund, read from Stripe", () => {
     expect(q.cents).toBe(20700);
   });
 
-  it("never sends back more than the cap, newest payment first", async () => {
+  it("sends back every payment that covers the days, newest first, and no more", async () => {
     const { stripe, made } = fake([
       { id: "in_a", paid: "2026-08-31", ends: "2026-09-30", cents: 6900 },
       { id: "in_b", paid: "2026-09-30", ends: "2026-10-30", cents: 6900 },
@@ -109,10 +108,11 @@ describe("the Pro refund, read from Stripe", () => {
       { id: "in_d", paid: "2026-11-29", ends: "2026-12-29", cents: 6900 },
     ]);
     const q = await quoteProRefund(stripe, window);
-    expect(q.cents).toBe(20700);
+    expect(q.cents).toBe(27600);
     const done = await payProRefund(stripe, "claim-1", q);
-    expect(done.cents).toBe(20700);
-    expect(made.map((m) => m.pi)).toEqual(["pi_in_d", "pi_in_c", "pi_in_b"]);
+    expect(done.cents).toBe(27600);
+    expect(made.map((m) => m.pi)).toEqual(["pi_in_d", "pi_in_c", "pi_in_b", "pi_in_a"]);
+    expect(made.every((m) => m.cents === 6900)).toBe(true);
     expect(
       made.every((m) => m.claim === "claim-1" && m.key?.startsWith("pro-guarantee:claim-1:"))
     ).toBe(true);

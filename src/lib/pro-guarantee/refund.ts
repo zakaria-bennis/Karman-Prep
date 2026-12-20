@@ -3,7 +3,7 @@
  * typing of amounts; the admin approves and the rest is automatic).
  *
  * What comes back: the student's paid Pro invoices whose paid-for time touches the 90 days, newest
- * first, up to the cap in offer.ts (three months of Pro). Each refund is tagged with the claim, so
+ * first, and never more than was paid on them. Each refund is tagged with the claim, so
  * a second press finds the first one's refunds and makes no more.
  *
  * A payment refunded in full ends the Pro plan it paid for (billing/rules.ts, refundRule): money
@@ -67,7 +67,6 @@ export async function quoteProRefund(
     subscriptionIds: string[];
     startDay: string;
     lastDay: string;
-    capCents: number;
   }
 ): Promise<RefundQuote> {
   const payments: ProPayment[] = [];
@@ -101,7 +100,7 @@ export async function quoteProRefund(
   return {
     payments,
     doneCents,
-    cents: Math.max(0, Math.min(left, input.capCents - doneCents)),
+    cents: Math.max(0, left),
   };
 }
 

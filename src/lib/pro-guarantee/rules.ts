@@ -8,12 +8,7 @@
  * last day is day `windowDays`.
  */
 import { z } from "zod";
-import {
-  GUARANTEE,
-  PRO_GUARANTEE,
-  PRO_GUARANTEE_REFUND_CAP,
-  proGuaranteedGain,
-} from "@/lib/marketing/offer";
+import { GUARANTEE, PRO_GUARANTEE, proGuaranteedGain } from "@/lib/marketing/offer";
 
 const DAY = 86_400_000;
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -251,38 +246,21 @@ export function claimOf(
   return { owed: true, gained };
 }
 
-/**
- * "What was paid" (founder's worry, 2026-12-19: the payout is capped). The Pro payments whose
- * invoice was paid from the start day through the last day, plus the latest one paid before the
- * start day when it covers the start (a three-month payer who uploads their report a week in still
- * paid for those days). Never more than `refundMonths` monthly payments. Cents.
- */
-export function refundCents(
-  paid: readonly { paidDay: string; cents: number; periodEndDay: string | null }[],
-  startDay: string
-): number {
-  const { lastDay } = windowOf(startDay);
-  const within = paid.filter((p) => inside(p.paidDay, startDay, lastDay));
-  const covering = paid
-    .filter((p) => p.paidDay < startDay && p.periodEndDay !== null && p.periodEndDay > startDay)
-    .sort((a, b) => b.paidDay.localeCompare(a.paidDay))[0];
-  const sum = [...within, ...(covering ? [covering] : [])].reduce((n, p) => n + p.cents, 0);
-  return Math.max(0, Math.min(sum, PRO_GUARANTEE_REFUND_CAP * 100));
-}
-
 /** The student's claim: the final report they sent and what they choose. */
 export const claimSchema = z
   .object({ reportId: z.string().uuid(), remedy: z.enum(REMEDIES) })
   .strict();
 
-/** An admin's decision on a claim. A refusal always carries its reason; a paid refund its amount
- *  in dollars and the Stripe refund it was paid with. */
+/** An admin's decision on a claim. A refusal always carries its reason. A refund sent through
+ *  Stripe carries `confirmed`, the dollars the admin saw and agreed to; one made by hand carries
+ *  its amount in dollars and the Stripe refund it was paid with. */
 export const decisionSchema = z.discriminatedUnion("decision", [
   z
     .object({
       id: z.string().uuid(),
       decision: z.literal("paid"),
-      amount: z.number().min(0).max(PRO_GUARANTEE_REFUND_CAP).optional(),
+      amount: z.number().finite().positive().optional(),
+      confirmed: z.number().finite().positive().optional(),
       reference: z.string().trim().max(200).optional(),
       reason: z.string().trim().max(1000).optional(),
     })

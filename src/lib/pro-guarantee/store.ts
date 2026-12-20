@@ -452,7 +452,7 @@ export async function adminClaims(): Promise<ClaimForAdmin[]> {
 /**
  * An admin pays or refuses a waiting claim; the reason is recorded. Paying "more months of Pro"
  * grants them here, from today. Paying a refund sends the money back through Stripe (pay.ts): what
- * Stripe says was paid for Pro in the 90 days, up to the cap. Only when Stripe has nothing to read
+ * Stripe says was paid for Pro in the 90 days, and only the figure the admin confirmed. Only when Stripe has nothing to read
  * does the admin enter the amount and the refund made by hand.
  */
 export async function decideClaim(
@@ -483,11 +483,21 @@ export async function decideClaim(
       try {
         // loaded here: Stripe's client is not needed to read a standing
         const { refundClaim } = await import("./pay");
-        refund = await refundClaim({
-          id: claim.id,
-          studentClerkId: claim.student_clerk_id,
-          startDay: claim.pro_guarantees?.start_day ?? "",
-        });
+        if (d.confirmed === undefined) return { ok: false, error: "Confirm the amount first." };
+        const sent = await refundClaim(
+          {
+            id: claim.id,
+            studentClerkId: claim.student_clerk_id,
+            startDay: claim.pro_guarantees?.start_day ?? "",
+          },
+          Math.round(d.confirmed * 100)
+        );
+        if (sent === "changed")
+          return {
+            ok: false,
+            error: "Stripe now shows a different amount. Nothing was sent. Reload and look again.",
+          };
+        refund = sent;
       } catch (e) {
         console.error(
           "[pro-guarantee] refund failed:",

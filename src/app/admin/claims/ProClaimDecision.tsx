@@ -1,12 +1,13 @@
 "use client";
 
 // Pay or refuse a Pro guarantee claim (the action checks the admin role). A refund is read from
-// Stripe and sent back through Stripe on one press; only when Stripe has nothing to read are the
-// amount and the refund made by hand typed in. "More months" are added on Pay.
+// Stripe and sent back through Stripe; only when Stripe has nothing to read are the amount and the
+// refund made by hand typed in. "More months" are added on Pay. Anything that pays asks once more
+// in a sheet that names the family and the amount (founder, 2026-12-19: no refund by accident).
 // A refusal always carries its reason, which the family sees.
 import { useState } from "react";
 import { actionDecideProClaim } from "@/lib/pro-guarantee/actions";
-import { Toast, useAction } from "../_portal/client";
+import { Sheet, Toast, useAction } from "../_portal/client";
 import ui from "../_portal/admin.module.css";
 
 const usd = (n: number) => `$${n.toFixed(2)}`;
@@ -20,31 +21,35 @@ const day = (d: string) =>
 
 export default function ProClaimDecision({
   id,
+  who,
   remedy,
-  cap,
+  months,
   auto,
 }: {
   id: string;
+  /** The student's name, for the confirmation. */
+  who: string;
   remedy: "refund" | "pro-months";
-  /** The most a refund can be, in dollars. */
-  cap: number;
+  /** How many free months of Pro a "more months" claim adds. */
+  months: number;
   /** What Stripe says a refund sends back; null when the amount is entered by hand. */
-  auto: {
-    amount: number;
-    payments: { day: string; paid: number; back: number }[];
-    capped: boolean;
-  } | null;
+  auto: { amount: number; payments: { day: string; paid: number; back: number }[] } | null;
 }) {
   const { run, pending, said } = useAction();
   const [amount, setAmount] = useState("");
   const [reference, setReference] = useState("");
   const [reason, setReason] = useState("");
-  const pay = () =>
+  const [asking, setAsking] = useState(false);
+  const byHand = remedy === "refund" && !auto;
+  const pay = () => {
+    setAsking(false);
     run(async () => {
       const r = await actionDecideProClaim({
         id,
         decision: "paid",
-        ...(remedy === "refund" && !auto ? { amount: Number(amount), reference } : {}),
+        ...(byHand ? { amount: Number(amount), reference } : {}),
+        // the figure that was on the screen: the server refuses if Stripe now says another
+        ...(remedy === "refund" && auto ? { confirmed: auto.amount } : {}),
         ...(reason.trim() ? { reason } : {}),
       });
       return r.ok
@@ -55,6 +60,7 @@ export default function ProClaimDecision({
           }
         : { ok: false, error: r.error ?? "That didn't save." };
     });
+  };
   const refuse = () =>
     run(async () => {
       const r = await actionDecideProClaim({ id, decision: "refused", reason });
@@ -62,6 +68,8 @@ export default function ProClaimDecision({
         ? { ok: true, message: "Refused, with the reason recorded." }
         : { ok: false, error: r.error ?? "That didn't save." };
     });
+  const label =
+    remedy !== "refund" ? "Pay: add the months" : auto ? `Refund ${usd(auto.amount)}` : "Mark paid";
   return (
     <div className={ui.stack}>
       {remedy === "refund" && auto && (
@@ -71,24 +79,20 @@ export default function ProClaimDecision({
             {auto.payments.map((p) => (
               <li key={p.day + p.paid}>
                 {day(p.day)}: paid {usd(p.paid)},{" "}
-                {p.back > 0 ? `${usd(p.back)} back` : "not needed"}
+                {p.back > 0 ? `${usd(p.back)} back` : "already refunded"}
               </li>
             ))}
           </ul>
-          <p>
-            Refund sends {usd(auto.amount)} back to the card and ends their Pro plan.
-            {auto.capped ? ` The most a refund can be is ${usd(cap)}.` : ""}
-          </p>
         </div>
       )}
-      {remedy === "refund" && !auto && (
+      {byHand && (
         <>
           <p className={ui.note}>
             Stripe has no Pro payment we could read for this student. Refund in Stripe by hand, then
             enter the amount and the refund id here.
           </p>
           <label className={ui.field}>
-            <span>Amount refunded in Stripe (up to ${cap})</span>
+            <span>Amount refunded in Stripe</span>
             <input
               className={ui.textarea}
               inputMode="decimal"
@@ -119,17 +123,10 @@ export default function ProClaimDecision({
         <button
           type="button"
           className={ui.btn}
-          disabled={
-            pending ||
-            (remedy === "refund" && !auto && (!(Number(amount) >= 0) || !amount || !reference))
-          }
-          onClick={pay}
+          disabled={pending || (byHand && (!(Number(amount) > 0) || !reference.trim()))}
+          onClick={() => setAsking(true)}
         >
-          {remedy !== "refund"
-            ? "Pay: add the months"
-            : auto
-              ? `Refund ${usd(auto.amount)}`
-              : "Mark paid"}
+          {label}
         </button>
         <button
           type="button"
@@ -142,6 +139,44 @@ export default function ProClaimDecision({
         </button>
         <Toast said={said} />
       </span>
+      <Sheet open={asking} close={() => setAsking(false)} title="Confirm">
+        <div className={ui.stack}>
+          {remedy === "refund" && auto && (
+            <p>
+              Send {usd(auto.amount)} back to {who}&rsquo;s card? This is real money. It also ends
+              their Pro plan, and it cannot be undone here.
+            </p>
+          )}
+          {byHand && (
+            <p>
+              Mark {who}&rsquo;s claim as paid, with {usd(Number(amount) || 0)} already refunded in
+              Stripe? This sends no money. It records the refund you made.
+            </p>
+          )}
+          {remedy !== "refund" && (
+            <p>
+              Add {months} free months of Pro for {who}? They start today.
+            </p>
+          )}
+          <span className={ui.actions}>
+            <button type="button" className={ui.btn} onClick={pay}>
+              {remedy !== "refund"
+                ? "Yes, add them"
+                : auto
+                  ? `Yes, refund ${usd(auto.amount)}`
+                  : "Yes, mark paid"}
+            </button>
+            <button
+              type="button"
+              className={ui.btn}
+              data-kind="small"
+              onClick={() => setAsking(false)}
+            >
+              Cancel
+            </button>
+          </span>
+        </div>
+      </Sheet>
     </div>
   );
 }

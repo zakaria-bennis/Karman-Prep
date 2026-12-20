@@ -1,6 +1,7 @@
 // /admin/claims: the guarantee and the scholarship. Three lists: claims waiting on a decision, score
 // reports to check, and every guaranteed student with where they stand. A claim opens its full
 // review (check, decision, payout) on its own page.
+import { Fragment } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { adminPage } from "@/lib/admin/portal/guard";
@@ -27,9 +28,9 @@ import {
 } from "../_portal/ui";
 import ReportVerdict from "./ReportVerdict";
 import ProClaimDecision from "./ProClaimDecision";
+import { PRO_GUARANTEE } from "@/lib/marketing/offer";
 import { refundForAdmin } from "@/lib/pro-guarantee/pay";
 import { adminClaims } from "@/lib/pro-guarantee/store";
-import { PRO_GUARANTEE_REFUND_CAP } from "@/lib/marketing/offer";
 import { PRO_WORDS } from "@/lib/pro-guarantee/words";
 
 export const metadata: Metadata = { title: "Claims | Karman admin" };
@@ -229,33 +230,36 @@ export default async function ClaimsPage({
                   undefined,
                 ];
                 return (
-                  <Row
-                    key={c.id}
-                    title={c.studentName ?? c.email ?? "A student"}
-                    detail={[
-                      `${c.startScore} to ${c.finalScore} (target ${c.target ?? "none"})`,
-                      c.remedy === "refund" ? "wants money back" : "wants more months",
-                      ...c.items.map((i) => `${PRO_WORDS.items[i.key]} ${i.count} of ${i.of}`),
-                      `started ${day(c.startDay)}`,
-                      `sent ${day(c.sentAt)}`,
-                      c.amount !== null ? `refunded ${money(c.amount)}` : null,
-                      c.reason,
-                    ]
-                      .filter(Boolean)
-                      .join(", ")}
-                    end={
-                      c.status === "submitted" ? (
+                  <Fragment key={c.id}>
+                    <Row
+                      title={c.studentName ?? c.email ?? "A student"}
+                      detail={[
+                        `${c.startScore} to ${c.finalScore} (target ${c.target ?? "none"})`,
+                        c.remedy === "refund" ? "wants money back" : "wants more months",
+                        ...c.items.map((i) => `${PRO_WORDS.items[i.key]} ${i.count} of ${i.of}`),
+                        `started ${day(c.startDay)}`,
+                        `sent ${day(c.sentAt)}`,
+                        c.amount !== null ? `refunded ${money(c.amount)}` : null,
+                        c.reason,
+                      ]
+                        .filter(Boolean)
+                        .join(", ")}
+                      end={<Chip tone={tone}>{word}</Chip>}
+                    />
+                    {/* the decision sits under the row, full width: beside it, a phone squeezed
+                      the row's words into a one-letter column */}
+                    {c.status === "submitted" && (
+                      <li className={ui.rowUnder}>
                         <ProClaimDecision
                           id={c.id}
                           remedy={c.remedy}
-                          cap={PRO_GUARANTEE_REFUND_CAP}
+                          who={c.studentName ?? c.email ?? "this student"}
+                          months={PRO_GUARANTEE.freeProMonths}
                           auto={quotes.get(c.id) ?? null}
                         />
-                      ) : (
-                        <Chip tone={tone}>{word}</Chip>
-                      )
-                    }
-                  />
+                      </li>
+                    )}
+                  </Fragment>
                 );
               })}
             </Rows>

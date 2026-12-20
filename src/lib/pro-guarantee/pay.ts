@@ -4,7 +4,7 @@ import "server-only";
  * what Stripe says was paid in the 90 days, and the refund itself (refund.ts holds the rules).
  */
 import { stripe } from "@/lib/integrations/stripe/client";
-import { PRO_GUARANTEE, PRO_GUARANTEE_REFUND_CAP } from "@/lib/marketing/offer";
+import { PRO_GUARANTEE } from "@/lib/marketing/offer";
 import { isDev } from "@/lib/portal/billing-stripe";
 import { createAdminClient } from "@/lib/supabase/server";
 import { payProRefund, quoteProRefund, type RefundDone, type RefundQuote } from "./refund";
@@ -17,8 +17,6 @@ export interface RefundForAdmin {
   amount: number;
   /** The payments it comes from, newest first: the day paid, dollars paid, dollars coming back. */
   payments: { day: string; paid: number; back: number }[];
-  /** True when the cap in offer.ts held the figure under what was paid. */
-  capped: boolean;
 }
 
 async function proSubscriptions(clerkId: string): Promise<string[]> {
@@ -44,7 +42,6 @@ async function quoteFor(claim: {
     subscriptionIds,
     startDay: claim.startDay,
     lastDay: windowOf(claim.startDay).lastDay,
-    capCents: PRO_GUARANTEE_REFUND_CAP * 100,
   });
 }
 
@@ -65,21 +62,24 @@ export async function refundForAdmin(claim: {
       left -= now;
       return { day: p.paidDay, paid: p.paidCents / 100, back: (mine + now) / 100 };
     });
-    const open = q.payments.reduce((n, p) => n + Math.max(0, p.paidCents - p.refundedCents), 0);
-    return { amount: (q.cents + q.doneCents) / 100, payments, capped: open > q.cents };
+    return { amount: (q.cents + q.doneCents) / 100, payments };
   } catch (e) {
     console.error("[pro-guarantee] Stripe quote failed:", e instanceof Error ? e.message : e);
     return null;
   }
 }
 
-/** Pays a claim's refund through Stripe. Null when there is nothing in Stripe to refund. */
-export async function refundClaim(claim: {
-  id: string;
-  studentClerkId: string;
-  startDay: string;
-}): Promise<RefundDone | null> {
+/**
+ * Pays a claim's refund through Stripe. Null when there is nothing in Stripe to refund; "changed"
+ * when Stripe's figure is no longer the one the admin confirmed (a payment was refunded elsewhere
+ * in the meantime), and then nothing is sent.
+ */
+export async function refundClaim(
+  claim: { id: string; studentClerkId: string; startDay: string },
+  confirmedCents: number
+): Promise<RefundDone | "changed" | null> {
   const q = await quoteFor(claim);
   if (!q || q.cents + q.doneCents <= 0) return null;
+  if (q.cents + q.doneCents !== confirmedCents) return "changed";
   return payProRefund(stripe, claim.id, q);
 }
