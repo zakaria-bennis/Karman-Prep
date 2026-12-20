@@ -1,5 +1,5 @@
-// The full-length exams: twenty adaptive exams, opening on Saturdays from 6 am to midnight in the
-// student's own time zone (founder, 2026-11-22). Replaces the old list of four practice tests.
+// The full-length exams: twenty adaptive exams, started on any day, three at most in any 7 days
+// (founder, 2026-12-19; src/lib/exams/start-rule.ts). Replaces the old list of four practice tests.
 import type { Metadata } from "next";
 import { FlowStage } from "@/components/quiz-flows/FlowStage";
 import { ExamList } from "@/components/learn/exam/ExamList";

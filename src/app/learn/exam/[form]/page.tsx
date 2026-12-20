@@ -1,7 +1,7 @@
 // One full-length exam: its start page, its modules, the break and the ending. The start page is
-// unreachable outside the Saturday window (6 am to midnight in the student's own time zone) unless an
-// Exam pass or the admin test switch opens it; an exam already started always opens, since it keeps
-// its own time.
+// unreachable when the week's three exams are used or a class or session is today
+// (src/lib/exams/start-rule.ts), unless the admin test switch opens it; an exam already started
+// always opens, since it keeps its own time.
 import { notFound, redirect } from "next/navigation";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { everyPlanData } from "@/components/site/deal/pricing-data";
@@ -10,16 +10,18 @@ import { ExamError, sittingState, startInfo } from "@/lib/exams/service";
 import { ExamFlow } from "@/components/learn/exam/ExamFlow";
 import { createAdminClient } from "@/lib/supabase/server";
 import { loadOfficialStart } from "@/lib/guarantee/official-start";
-import { isPlacement } from "@/lib/exams/placement";
+import { examPath, formOfShown, isPlacement } from "@/lib/exams/placement";
 import { daysUntil } from "@/lib/dates/test-day";
 
 export const dynamic = "force-dynamic";
 
 export default async function ExamPage({ params }: { params: Promise<{ form: string }> }) {
-  const form = Number((await params).form);
-  if (!Number.isInteger(form) || form < 1 || form > 99) notFound();
+  // the address carries the number shown (Exam 1 is the easiest); `form` is the stored exam behind it
+  const shown = Number((await params).form);
+  if (!Number.isInteger(shown) || shown < 1 || shown > 99) notFound();
+  const form = formOfShown(shown);
   const { userId } = await safeAuth();
-  if (!userId) redirect(`/sign-in?redirect_url=/learn/exam/${form}`);
+  if (!userId) redirect(`/sign-in?redirect_url=${examPath(form)}`);
   const now = new Date();
   // what the ending says beside the exam's own numbers: the goal, the weeks left, and whether the
   // student is on the Free plan (then their practice is the free questions, and a plan is offered)

@@ -363,23 +363,6 @@
   overflow: visible;
 }
 
-/* the exam pass: golden papers, and a glint of light that crosses them every few seconds */
-.gold [data-part="glint"] {
-  animation: glint 3.4s ease-in-out infinite;
-}
-
-@keyframes glint {
-  0%,
-  55% {
-    transform: translateX(-22px);
-  }
-
-  85%,
-  100% {
-    transform: translateX(26px);
-  }
-}
-
 /* the flame is alive: hovered, it sinks to an ember and flares back up */
 .passIcon [data-part="flame"] {
   transform-box: fill-box;

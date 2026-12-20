@@ -118,7 +118,11 @@ export function SectionReviews({ run }: { run: RunView }) {
                       {q.passage && (
                         <MathText text={q.passage} className={`block ${s.reviewText}`} />
                       )}
-                      <MathText text={q.question_text} className={`block ${s.reviewText}`} />
+                      <MathText
+                        text={q.question_text}
+                        equationLines={q.subject === "math"}
+                        className={`block ${s.reviewText}`}
+                      />
                       {review && (
                         <>
                           <p>

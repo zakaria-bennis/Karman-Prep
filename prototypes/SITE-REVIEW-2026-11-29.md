@@ -51,13 +51,13 @@ could not tell which side is right.
    scores. Terms: the refund goes back to the card, the bonus by bank transfer, within 30 days of approval.
    - a. Use the Terms wording on Pricing.
    - b. Use the Pricing wording in the Terms.
-10. **The ninth weekly test lands on SAT day (check).** Exams open only on Saturdays. The January cohort's
-    ninth Saturday is March 6, which is the SAT. The guarantee requires all nine tests in their week.
+10. **The ninth weekly test lands on SAT day (check).** Settled 2026-12-19: exams now start on any
+    day, so the ninth test no longer has to fall on March 6, which is the SAT. The guarantee requires all nine tests in their week.
     - a. Eight weekly tests plus the real SAT; guarantee says eight.
     - b. The last test opens on a weekday that week.
     - c. Leave it; you will handle it by hand.
-11. **"Minus the Saturday morning panic" (check).** A home page line, while every full-length exam is
-    Saturday only.
+11. **"Minus the Saturday morning panic" (check).** A home page line. Settled 2026-12-19: exams
+    start on any day, so the line no longer clashes with a rule.
     - a. Reword the line.
     - b. Keep it.
 

@@ -249,6 +249,22 @@ export const people = (ids: string[], by: "id" | "clerk_id") =>
 const monthOf = (iso: string) => iso.slice(0, 7);
 
 /** A Karman tutor: their classes, Private students, sessions, flags and pay. */
+/** Where the tutor stands with the tour. A read that fails says done: no welcome on a guess. */
+async function tourState(userId: string): Promise<TutorData["tour"]> {
+  try {
+    const { data, error } = await db()
+      .from("tutor_settings")
+      .select("tour_offered_at, tour_seen_at")
+      .eq("tutor_user_id", userId)
+      .maybeSingle();
+    if (error) return "done";
+    const row = data as { tour_offered_at?: string | null; tour_seen_at?: string | null } | null;
+    return row?.tour_seen_at ? "done" : row?.tour_offered_at ? "offered" : "new";
+  } catch {
+    return "done";
+  }
+}
+
 async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData> {
   const d = db();
   const scope = await fetchTutorScope(caller.clerkId);
@@ -448,6 +464,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
       ready: Math.round(payable.reduce((n, p) => n + Number(p.payout_amount ?? 0), 0) * 100) / 100,
     },
     seats: null,
+    tour: await tourState(caller.userId),
     now: new Date(nowMs).toISOString(),
   };
 }
@@ -513,6 +530,7 @@ async function loadAffiliate(caller: TutorCaller, nowMs: number): Promise<TutorD
           renews: overview.subscription?.currentPeriodEnd ?? null,
         }
       : { code: null, used: 0, limit: 0, active: false, status: null, renews: null, unread: true },
+    tour: await tourState(caller.userId),
     now: new Date(nowMs).toISOString(),
   };
 }

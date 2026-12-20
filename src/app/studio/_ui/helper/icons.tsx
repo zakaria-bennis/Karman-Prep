@@ -88,10 +88,24 @@ export const Phone = () => (
   </Icon>
 );
 
+export const Tablet = () => (
+  <Icon>
+    <rect x="5" y="3" width="14" height="18" rx="2" />
+    <path d="M11 18h2" />
+  </Icon>
+);
+
 export const Laptop = () => (
   <Icon>
     <rect x="4.5" y="5" width="15" height="10.5" rx="1.5" />
     <path d="M2.5 19h19" />
+  </Icon>
+);
+
+export const Desktop = () => (
+  <Icon>
+    <rect x="3" y="4" width="18" height="12" rx="1.5" />
+    <path d="M12 16v4M8 20h8" />
   </Icon>
 );
 

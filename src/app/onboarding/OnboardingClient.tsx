@@ -5,7 +5,7 @@
 //
 // - It starts before any account exists: the questions come first, and the account is asked for at the
 //   end, to save the plan.
-// - Karman the fox guides it. It is a flight seen through a bird's eyes: the filmed descent moves forward
+// - Karman the fox guides it. It is a flight seen through a bird's eyes: the home page's valley moves on
 //   with each answer.
 // - One question to a screen, centred, with a segmented progress and the main button in reach of the thumb.
 // - Every question is one a test prep company needs to place a student, and every answer feeds the plan
@@ -332,7 +332,7 @@ export default function OnboardingClient({
   const moment = MOMENTS.includes(at);
   const isLast = at === "plan";
 
-  // The filmed descent goes down with each answer (SiteFootage), and lands in the valley the exam rests in.
+  // The valley is flown on with each answer (SiteValley), from the home page's haze down to the sea.
   const flown = flownAt(step, STEPS.length);
   useEffect(() => {
     const ks = document.getElementById("ks");

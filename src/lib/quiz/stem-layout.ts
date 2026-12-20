@@ -6,6 +6,8 @@
 // list, verse kept line by line, "Text 1" and "Text 2" labels, and the question last.
 // Display only: the stored text is never changed.
 
+import { equationLineLatex } from "@/components/learn/equation-lines";
+
 export type StemBlock =
   | { kind: "prose"; text: string }
   | { kind: "verse"; text: string }
@@ -170,12 +172,71 @@ export function layoutStem(text: string, { prompt: findPrompt = true } = {}): St
   return blocks.map((b, i) => (i === at ? prompt : b));
 }
 
-/** Math stems keep their lines (equations sit on their own), but a sentence the PDF broke between
- *  two words is joined. Same length as the source, so nothing that counts characters moves. */
+// A line that must stay a line of its own in a math stem or choice: a list item ("I. ...",
+// "• ...", "(A) ...", "1. ..."), a table row, or display math.
+const OWN_LINE = /^\s*(?:[•●▪◦·]|[-–*]\s|\(?(?:[IVX]{1,4}|[A-Da-d])[.)]\s|\$\$|\\\[)|\t|\|| {3,}\S/;
+const NUMBERED = /^\s*\(?\d{1,2}[.)]\s/;
+// A sentence that has ended: the break after it may be meant.
+const SENTENCE_END = /[.?!:]["”’')\]]*\s*$/;
+// Words a sentence cannot end on: a line that stops at one was cut by the page's edge.
+const CANNOT_END =
+  /(?:^|[\s(])(?:a|an|the|of|is|are|was|were|be|by|to|in|at|on|for|from|with|and|or|that|than|as|if|per|each|what|which)\s*$/i;
+
+const LOWER_START = /^\s*[a-z]{2,}[\s,]/;
+
+/** A line with its math spans taken out: the words it is made of. */
+function wordsOnly(line: string): string {
+  return line.replace(/\\\(.*?\\\)|\$[^$]*\$/g, " ");
+}
+function proseWords(line: string): number {
+  return wordsOnly(line).match(/[A-Za-z]{2,}/g)?.length ?? 0;
+}
+/** A label and its values ("Data set A: 8, 11, 12", "Circle B: (x + 7)² + y² = 21"). */
+function isLabelLine(line: string): boolean {
+  const words = wordsOnly(line);
+  const colon = words.lastIndexOf(":");
+  return colon >= 0 && !/[A-Za-z]{2,}/.test(words.slice(colon + 1));
+}
+function staysApart(line: string): boolean {
+  return OWN_LINE.test(line) || isLabelLine(line) || equationLineLatex(line) !== null;
+}
+
+/** True when the break between two lines fell inside a sentence: the PDF or the importer wrapped
+ *  the line there, the author did not end it. */
+function brokeMidSentence(before: string, after: string, next: string | undefined): boolean {
+  if (!before.trim() || !after.trim()) return false; // a blank line is a paragraph break
+  if (staysApart(before) || staysApart(after) || NUMBERED.test(before)) return false;
+  if (SENTENCE_END.test(before)) return false;
+  // the next line starts in lower case, mid-sentence ("... \(P(x) = 533(1.011)^x\)" / "models the")
+  if (LOWER_START.test(after)) return true;
+  // a bare expression between two halves of one sentence ("... is defined by" / "h(x) = aˣ + b" /
+  // "where a and b are constants"): the three lines are one sentence
+  const words = proseWords(after);
+  if (!words && next !== undefined && LOWER_START.test(next)) return true;
+  // the line before is a sentence still open, and the line after carries on with it: more words,
+  // or the sentence's last few symbols ("... the value of" / "\(k\)?")
+  const open = proseWords(before) >= 3 || CANNOT_END.test(wordsOnly(before));
+  return open && (words > 0 || SENTENCE_END.test(after));
+}
+
+/** What stands between two lines: the break, a space, or (a word hyphenated across the break,
+ *  "8-\ninch") nothing to see. Always one character. */
+function joint(before: string, after: string, next: string | undefined): string {
+  if (!brokeMidSentence(before, after, next)) return "\n";
+  return /[A-Za-z0-9]-$/.test(before) && /^[a-z]/.test(after) ? "\u2060" : " ";
+}
+
+/** Math stems keep their lines (equations sit on their own), but a sentence the PDF broke in the
+ *  middle is joined: "hours after a\nstudy began", "increase by\n50% every". Same length as the
+ *  source, so nothing that counts characters moves. Every screen that shows a math question's
+ *  words or choices goes through this (founder, 2026-12-20: a question showed with a one-word
+ *  line, "a", then "by"). */
 export function unwrapMathProse(text: string): string {
-  // Only word to word: "According\nto". A line that ends in math ("37x") or a next line that starts
-  // with a variable ("y = ...") stays its own line.
-  return text.replace(/(^|[\s(])([A-Za-z]{2,}[,;]?)\n(?=[a-z]{2,}[\s,.;:?])/g, "$1$2 ");
+  const lines = text.split("\n");
+  let out = lines[0];
+  for (let i = 1; i < lines.length; i++)
+    out += joint(lines[i - 1], lines[i], lines[i + 1]) + lines[i];
+  return out;
 }
 
 /** Which part of a reading question's words a pane shows when the question is split across two

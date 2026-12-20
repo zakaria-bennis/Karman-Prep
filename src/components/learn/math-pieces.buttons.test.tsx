@@ -50,3 +50,12 @@ it("keeps the button when a line starts with a spaced minus", async () => {
   stem("Solve the equation.\n- 3 + \\(x\\) = 4");
   expect(await names()).toEqual(["Transfer to Calculator: -3 + x = 4"]);
 });
+
+it("draws a stem's sentence as one flowing line when its source broke it mid-sentence", () => {
+  const { container } = stem(
+    "\\(F(t) = 4{,}000(1.25)^{t}\\)\nThe function gives the number of fish in a pond \\(t\\) weeks after a\ncount began. The number is estimated to grow by\n25% every \\(d\\) days."
+  );
+  const words = container.textContent ?? "";
+  expect(words).toMatch(/weeks after a count began/);
+  expect(words).toMatch(/grow by 25% every/);
+});

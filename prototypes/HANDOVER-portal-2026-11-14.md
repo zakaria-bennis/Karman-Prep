@@ -805,9 +805,11 @@ stands.
 - **Themes and skins are off the page.** His words: they "definitely might need to be rethought";
   he may base themes on places such as countries; light and dark stay tied to day and night. Do not
   put the first version's four themes and four skins back.
-- **Passes take their place: things of real use**, each with the limit he set. **New product rule
-  he stated: full-length exams can only be started on Saturday, from 6 am to midnight.**
-  - **Exam pass:** one pass for both an early and a late start; once a month.
+- **Passes take their place: things of real use**, each with the limit he set. **Product rule
+  (his, 2026-12-19): a full-length exam can be started on any day, at most three in any 7 days;
+  Cohort and Private never on the day of a class or session** (`src/lib/exams/start-rule.ts`).
+  - **Exam pass:** removed on 2026-12-19 by his word, since exams open on any day. A held one is
+    paid back at 3,000 coins (migration `20261219233000_exam_pass_refund.sql`). Do not bring it back.
   - **Streak saver:** keeps a streak through one missed day; once a week. He saw it and said it is
     fine.
   - **Second chance:** inside a skill set, after a miss, the student corrects the mistake and
@@ -815,7 +817,7 @@ stands.
     example: three right, one wrong, corrected, and on to Understanding). **They are bought on
     Rewards ahead of time and kept; they cannot be bought in the middle of a skill set.** One may
     be used in a skill set. The skill set screen that uses them is not built.
-  - The prices are mine (3,000, 1,200, 300). An exam pass or a streak saver is held one at a time;
+  - The prices are mine (1,200, 300). A streak saver is held one at a time;
     second chances can be held in number.
   - Each has a small picture that moves when its row is hovered (`RewardsPassIcon.tsx`): the
     flame sinks to an ember and flares back; the circle with a cross pops into a green circle with
@@ -899,7 +901,7 @@ engine and each activity's beginning and end screens. Do not start it until he s
   right, the page's back pill and Escape leave it. Over the character are the faces to try things on;
   a mystery character is left out until unlocked. "Unlock all 100 for testing" is for design only.
 - **Once all 100 are won, no box can be opened**: the Open button goes and the note says "You have all 100".
-- **Passes**: Exam pass, 1 a month, keep up to 3. Streak saver, 1 every 2 weeks, keep up to 3. Second
+- **Passes**: Streak saver, 1 every 2 weeks, keep up to 3. Second
   chance: buy any number, use 1 per skill (he corrected himself on this the same day). No time passes on
   the dev page, so a limited pass can be bought once.
 - **The coin**: Karman as George Washington is on a dollar bill: the wig over the whole head, a roll at
@@ -933,7 +935,7 @@ Class (next class and Join, the nine weeks, workshops, tutor and attendance), th
 
 **Homework, second version (same day), after his verdict.** Three colors only (Reading and Writing
 fuchsia, Math blue, Mixed green), no key, no bar, no done count. Work is shaded glass on the day's
-glass, as bright by night as by day. The exam leads Saturday as a tall gold card. A day lists only what
+glass, as bright by night as by day. The exam led the week as a tall gold card (now the banner). A day lists only what
 is left; a Completed button at its foot opens done work. Columns are one height on desktop. The phone
 strip shows dots in three fixed rows. (The music banner built that day was removed on 2026-12-07,
 when the site went silent.)
@@ -948,9 +950,9 @@ says its sort. Work is "liquid glass" in fuchsia, blue or green. Missed work is 
 done a check, closed a lock. Files: `Homework.tsx`, `HomeworkBits.tsx`, `homeworkData.ts`,
 `homework.module.css`. `/dev/shell` is now dark unless `?night=0`. He also asked for ideas for Settings.
 
-**Homework, fourth version (same day).** The exam banner has a days, hours, minutes, seconds clock to
-Saturday 6 AM; then a Start exam button pops up with a clock to midnight under it (demo bar: "Exam open"
-shows that state). By day the banner is a dawn sky, by night the deep one. The week bars are gone. The
+**Homework, fourth version (same day).** The exam banner has a Start exam button on any day of its
+week; on the day of a class or session it shows a days, hours, minutes, seconds clock to the day it
+opens instead (changed 2026-12-19; demo bar: "Exam open" shows the open state). By day the banner is a dawn sky, by night the deep one. The week bars are gone. The
 character is the student's own (`equipped.ts`, set by Rewards), leans toward the pointer, perks at a
 press, and plays a trick when pressed (every fifth a somersault with stars). The next class is a big
 button with a self-drawing chalkboard and a countdown; a class day's list is led by a lit pill with
@@ -1020,7 +1022,7 @@ on the Homework page has its hexagon mark back (he asked for that).
 small bobblehead body: a blue suit with a gold K, red trunks and boots, short thick arms and legs, one
 fist out, his tail behind (`HomeworkHero.tsx`). By day the Daily 10 fades from orange into light, not
 dark. A finished piece shows Review with no check beside it. **Prices are his now:** mystery box 250,
-second chance 500, streak saver 1,500, exam pass 3,000 (`rewardsData.ts`). **Next, by his word: Chat.**
+second chance 500, streak saver 1,500 (`rewardsData.ts`; the exam pass, 3,000, was removed 2026-12-19). **Next, by his word: Chat.**
 
 **Icons and last Homework touches (2026-11-16).** The challenge's banner shows **once a day** (the
 first time Homework opens that day; `kp-challenge-day` in this browser; the demo bar's "Challenge intro"

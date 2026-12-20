@@ -3,7 +3,7 @@
 /*
  * Server actions for the full-length exams (src/lib/exams/service.ts does the work). Every input is checked
  * with Zod; the student is the signed-in student (or an admin trying it on their own account). The test
- * switch that opens exams on other days works only for an admin or in development.
+ * switch that lifts the limits on starting works only for an admin or in development.
  */
 import { after } from "next/server";
 import { cookies } from "next/headers";
@@ -178,7 +178,8 @@ export async function actionExamEndBreak(input: {
   });
 }
 
-/** Admin or development only: open exams on any day (a cookie on this browser). */
+/** Admin or development only: start an exam past the week's count or on a class day (a cookie on
+ *  this browser). */
 export async function actionExamTestSwitch(input: {
   on: boolean;
 }): Promise<ExamActionResult<boolean>> {

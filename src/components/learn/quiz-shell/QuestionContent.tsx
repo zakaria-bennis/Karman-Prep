@@ -11,7 +11,6 @@ import { FigureSlot } from "./FigureSlot";
 import { NumericEntry } from "./NumericEntry";
 import { QuestionHeader } from "./QuestionHeader";
 import { StemText } from "./StemText";
-import { unwrapMathProse } from "@/lib/quiz/stem-layout";
 
 export type QuestionContentProps = {
   q: StudentQuizQuestion;
@@ -68,7 +67,7 @@ export function QuestionContent(p: QuestionContentProps) {
       {q.subject === "math" ? (
         <h2 data-ink-block="stem" className={shell.stem}>
           <MathText
-            text={unwrapMathProse(q.question_text)}
+            text={q.question_text}
             serializedFunctionLines
             equationLines
             calculator={p.hasCalculator}

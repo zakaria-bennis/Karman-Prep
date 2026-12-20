@@ -8,8 +8,9 @@
 //   - Work is Reading and Writing (fuchsia), Math (blue) or Mixed (green). No key explains it.
 //   - A piece of work says its name and how much there is ("8 questions"), not what sort it is: a
 //     small picture says that.
-//   - The week's full-length exam is a banner of its own with a clock counting down to when it
-//     opens (Saturday, 6 AM); then a Start exam button, and a clock counting down to midnight.
+//   - The week's full-length exam is a banner of its own with a Start exam button. It can be
+//     started on any day but the day of a class or session (founder, 2026-12-19); on such a day a
+//     clock counts down to the day it opens.
 //   - Pacing is not homework. Strategy quizzes are: five questions at most, under a compass.
 //   - Every piece has a Start button. Today's Daily 10, if not yet done, leads the day as a card of
 //     its own (it is not assigned homework, but it is started from here).
@@ -51,8 +52,6 @@ export type HomeworkDay = {
   classAt?: number;
   /** A real class's meeting link (Zoom), when it has one. */
   classJoin?: string | null;
-  /** The week's full-length exam is taken this day. */
-  exam: boolean;
   work: Work[];
 };
 
@@ -81,8 +80,6 @@ const MATH = [
   "Circle equations",
 ];
 
-/** When the exam may be begun (his rule: Saturday only, 6 AM to midnight), in hours of the day. */
-export const EXAM = { opens: 6, closes: 24 };
 /** The live class: when it begins, how long it runs (mine), and how early its door opens: the
  *  countdown ends five minutes before the class, at 6:55 for a class at 7 (founder, 2026-11-16). */
 export const CLASS = { hour: 19, minutes: 90, early: 5 };
@@ -130,7 +127,6 @@ export function weekOf(week: number, today: Date): HomeworkDay[] {
       date,
       from,
       class: i === 2 || i === 4 ? "7:00 PM" : undefined,
-      exam: i === 6,
       work: drafts.map((draft, n) => {
         const missed = noise(seed, 10 + n) < 0.16;
         const state: Work["state"] =
@@ -176,7 +172,6 @@ export function realWeek(
       class: lesson?.time,
       classAt: lesson?.at,
       classJoin: lesson?.joinUrl ?? null,
-      exam: i === 6,
       work: real.work.filter((w) => w.from === from).map(({ from: _from, ...w }) => w),
     };
   });

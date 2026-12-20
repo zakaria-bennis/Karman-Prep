@@ -4,13 +4,16 @@
 // cleaner (lib/valley; founder, 2026-12-11: "the version prior to changing to the space one"). The home page
 // flies it as the page scrolls, from above the clouds, down through them and along the valley to the sea;
 // every other page rests high in the haze (`rest`, founder, 2026-12-16: one world, no space), where only the
-// water, the clouds and the mist move. The guided forms still fly the filmed descent (SiteFootage).
+// water, the clouds and the mist move. The guided forms (the sign-up questions, the reserve welcome) fly the
+// same valley one answer at a time (`drive="steps"`, founder, 2026-12-19: no break from the home page): they
+// send `karman:fly` with a place on the route, from 0 to 1, and leave it on the page as data-flown.
 // It follows the page's light or dark switch (data-mode on #ks) and the footer's "Hold the painting still";
 // reduced motion holds it still. It stops while the tab is hidden and holds its last picture while the page
 // is pinched bigger (lib/flight/hold.ts). The engine loads in its own chunk after the page is up, so the
 // words never wait for it. A browser that cannot draw it keeps the still sky behind (SiteValley.module.css).
 import { useEffect, useRef, useState } from "react";
 import { keepCanvas, letCanvasGo } from "@/lib/flight/gl";
+import { HELLO_AT } from "@/app/onboarding/_steps/shared";
 import { motionPaused } from "./live/motion";
 import styles from "./SiteValley.module.css";
 
@@ -20,7 +23,14 @@ import styles from "./SiteValley.module.css";
  *  light and dark: the fewest lines under 4.5 to 1 (2026-12-16). */
 const REST_AT = 0.03;
 
-export default function SiteValley({ rest = false }: { rest?: boolean }) {
+export default function SiteValley({
+  rest = false,
+  drive = "scroll",
+}: {
+  rest?: boolean;
+  /** "steps" when the page flies the valley itself, one answer at a time (a guided form). */
+  drive?: "scroll" | "steps";
+}) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [painted, setPainted] = useState(false);
 
@@ -48,7 +58,13 @@ export default function SiteValley({ rest = false }: { rest?: boolean }) {
     let dispose: (() => void) | null = null;
     // a page's opening (HeroLab.tsx) waits for the background to begin; a resting valley is there at once
     const opened = () => document.dispatchEvent(new Event("karman:opened"));
-    if (rest) {
+    const steps = drive === "steps";
+    /* where a guided form is now: its last word (data-flown), or its hello until it has spoken */
+    const flownNow = () => {
+      const p = Number(ks.dataset.flown);
+      return ks.dataset.flown && Number.isFinite(p) ? p : HELLO_AT;
+    };
+    if (rest || steps) {
       if (ks.dataset.intro) opened();
       document.addEventListener("karman:intro", opened);
     }
@@ -67,11 +83,17 @@ export default function SiteValley({ rest = false }: { rest?: boolean }) {
           ks.dataset.light = light;
         },
       });
+      if (steps) flight.fly(flownNow());
       if (!flight.start()) return ready();
+      const onFly = (e: Event) => {
+        const p = (e as CustomEvent<number>).detail;
+        flight.fly(typeof p === "number" && Number.isFinite(p) ? p : flownNow());
+      };
+      if (steps) document.addEventListener("karman:fly", onFly);
       // the page's intro asks for it with data-intro as it hands over (intro/boot.ts): the sun climbs as
       // the mist drains
       const open = () => {
-        if (rest || !ks.dataset.intro) return;
+        if (rest || steps || !ks.dataset.intro) return;
         flight.open();
       };
       open();
@@ -88,6 +110,7 @@ export default function SiteValley({ rest = false }: { rest?: boolean }) {
         mode.disconnect();
         document.removeEventListener("karman:motion", wake);
         document.removeEventListener("karman:intro", open);
+        document.removeEventListener("karman:fly", onFly);
         reduce.removeEventListener("change", wake);
         flight.dispose();
       };
@@ -98,7 +121,7 @@ export default function SiteValley({ rest = false }: { rest?: boolean }) {
       dispose?.();
       letCanvasGo(el);
     };
-  }, [rest]);
+  }, [rest, drive]);
 
   return (
     <div

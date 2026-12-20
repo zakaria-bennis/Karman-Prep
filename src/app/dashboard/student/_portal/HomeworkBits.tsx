@@ -8,15 +8,13 @@ import gsap from "gsap";
 import { useEffect, useRef, useState } from "react";
 import { ACCESSORIES, Dressed, type Outfit } from "./accessories";
 import { useEquipped } from "./equipped";
-import { EXAM, KINDS, SORTS, type HomeworkDay, type Sort, type Work } from "./homeworkData";
+import { KINDS, SORTS, type Sort, type Work } from "./homeworkData";
 import { calm, cut, finish, stir, two } from "./homeworkMotion";
 import { Shore } from "./HomeworkShore";
 import styles from "./homework.module.css";
 import { usePortalData } from "./portalData";
 import type { RealWork } from "@/lib/portal/homework";
 import { fullLengthTest } from "@/lib/student/quiz-routes";
-
-const HOUR = 3_600_000;
 
 /** A small picture for each sort of work, so its name need not be written. */
 export function SortIcon({ sort }: { sort: Sort }) {
@@ -268,11 +266,11 @@ export function DailyTen({ onStart }: { onStart: () => void }) {
   );
 }
 
-function Clock({ ms, days = true }: { ms: number; days?: boolean }) {
+function Clock({ ms }: { ms: number }) {
   const t = cut(ms);
   const cells: [number, string][] = [
-    ...(days ? ([[t.days, "days"]] as [number, string][]) : []),
-    [days ? t.hours : t.hours + t.days * 24, "hours"],
+    [t.days, "days"],
+    [t.hours, "hours"],
     [t.minutes, "min"],
     [t.seconds, "sec"],
   ];
@@ -289,16 +287,22 @@ function Clock({ ms, days = true }: { ms: number; days?: boolean }) {
   );
 }
 
-/** The week's full-length exam: a banner of its own, with the student's character in a cap. A
- *  clock counts down to when it opens. Then a Start exam button pops up, and under it a clock
- *  counts down to when it closes. `open` shows that state now, to look at it. */
+/** The week's full-length exam: a banner of its own, with the student's character in a cap. It
+ *  can be started on any day of its week but the day of a class or session (founder, 2026-12-19):
+ *  then a clock counts down to the day it opens, as it does to a week still ahead. Otherwise a
+ *  Start exam button shows. `open` shows that state now, to look at it. */
 export function ExamBanner({
-  day,
+  opens,
+  closes,
   now,
   number,
   open: forced,
 }: {
-  day: HomeworkDay;
+  /** When the exam may be started: the start of its week, or of the day after a class or session
+   *  today. */
+  opens: number;
+  /** The end of the exam's week. */
+  closes: number;
   /** Which of the nine weekly exams it is. */
   number: number;
   now: number;
@@ -306,9 +310,6 @@ export function ExamBanner({
 }) {
   const { face, outfit } = useEquipped();
   const real = usePortalData() !== null;
-  const midnight = new Date(day.date).setHours(0, 0, 0, 0);
-  const opens = midnight + EXAM.opens * HOUR;
-  const closes = midnight + EXAM.closes * HOUR;
   const open = forced || (now >= opens && now < closes);
   const over = !forced && now >= closes;
   const start = useRef<HTMLButtonElement>(null);
@@ -362,13 +363,6 @@ export function ExamBanner({
           >
             Start exam
           </button>
-          <p>
-            Closes in{" "}
-            <Clock
-              ms={forced && now < opens ? 18 * HOUR - (now % HOUR) : closes - now}
-              days={false}
-            />
-          </p>
         </div>
       ) : (
         <Clock ms={opens - now} />

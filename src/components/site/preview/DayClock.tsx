@@ -1,13 +1,13 @@
 "use client";
 
-// The preview home page's clock (2026-12-04). The page's hour also drives the filmed descent behind it
-// (SiteFootage's "steps" mode), which replaced the live landscape's one day on 2026-12-09. The
+// The preview home page's clock (2026-12-04). The page's hour also flies the valley behind it
+// (SiteValley's "steps" mode). The
 // live home page flies it at an even pace; here each section sets the hour it sits at, so the sun touches
 // the sea exactly as the guarantee arrives. A section says its hour with `data-hour`: one number for the
 // moment it is in the middle of the screen, or two ("0.8 0.88") for the hour when it reaches the top and the
 // hour when it leaves. The page's top is hour 0 and its bottom hour 1.
 //
-// It tells the landscape the hour through SiteFootage's "steps" mode (karman:fly), so the engine is shared,
+// It tells the landscape the hour through SiteValley's "steps" mode (karman:fly), so the engine is shared,
 // unchanged. Positions are measured on load and on resize, never while scrolling. On a first visit it also
 // asks the landscape for its opening: the sun rises behind the paper's cut.
 import { useEffect } from "react";
