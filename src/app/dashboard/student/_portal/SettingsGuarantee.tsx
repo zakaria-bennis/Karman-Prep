@@ -13,7 +13,7 @@ import { actionSendProClaim } from "@/lib/pro-guarantee/actions";
 import type { Item, Remedy, Standing } from "@/lib/pro-guarantee/rules";
 import type { ProGuaranteeView } from "@/lib/pro-guarantee/store";
 import { PRO_WORDS as W, sayDay } from "@/lib/pro-guarantee/words";
-import { GuaranteeLook, GuaranteeSell, type Look } from "./GuaranteeLooks";
+import { GuaranteeRings, GuaranteeSell, type Look } from "./GuaranteeLooks";
 import { usePortalData } from "./portalData";
 import { Group, Pick, Row, Say } from "./settingsControls";
 import kit from "@/components/portal-kit/kit.module.css";
@@ -60,53 +60,6 @@ const STAND_INS: Record<string, ProGuaranteeView> = {
 
 const fill = (text: string, values: Record<string, string | number>) =>
   text.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? ""));
-
-function Tick({ done }: { done: boolean }) {
-  return (
-    <svg
-      className={styles.tick}
-      data-done={done || undefined}
-      viewBox="0 0 22 22"
-      aria-hidden="true"
-    >
-      <circle cx="11" cy="11" r="9.5" />
-      {done && <path d="M6.8 11.4l2.8 2.8 5.6-6" />}
-    </svg>
-  );
-}
-
-/* What is left, said in one sentence, then the boxes as short ticked lines. */
-function LeftLayout({ s, done }: { s: Standing; done?: string }) {
-  const open = s.items.filter((i) => !i.done && i.key !== "pro");
-  const left = open.map(
-    (i) => `${i.of - i.count} more ${i.key === "daily" ? "Daily 10 days" : "full-length exams"}`
-  );
-  return (
-    <Group>
-      <div className={styles.left}>
-        <p className={styles.say}>
-          {left.length
-            ? `${left.join(" and ")} by ${s.lastDay ? sayDay(s.lastDay).replace(/, \d{4}$/, "") : ""}.`
-            : (done ?? W.phase.ready)}
-        </p>
-        <p className={styles.promise}>
-          {s.start} to {s.target}, or your money back.
-        </p>
-      </div>
-      <ul className={styles.ticks}>
-        {s.items.map((i) => (
-          <li key={i.key}>
-            <Tick done={i.done} />
-            <span>{W.items[i.key]}</span>
-            <output>
-              {i.count} of {i.of}
-            </output>
-          </li>
-        ))}
-      </ul>
-    </Group>
-  );
-}
 
 function Claim({ view, real }: { view: ProGuaranteeView; real: boolean }) {
   const router = useRouter();
@@ -241,10 +194,8 @@ export function Guarantee() {
           <Row name={W.startLabel} value={String(s.start)} />
           <Say>{W.phase["no-target"]}</Say>
         </Group>
-      ) : !real ? (
-        <GuaranteeLook look={look} s={s} />
       ) : (
-        <LeftLayout s={s} done={done} />
+        <GuaranteeRings s={s} note={done} />
       )}
       {ended && <Say tone="problem">{W.phase[s.phase]}</Say>}
       <Claim view={view} real={real} />

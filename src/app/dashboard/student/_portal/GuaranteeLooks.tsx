@@ -1,8 +1,8 @@
 "use client";
 
 // MOCKUPS (founder, 2026-12-19: show the requirements better, a progress bar, and an invitation to
-// Pro for Free and Practice students). Three looks for him to choose from on the design page
-// (?g=a|b|c, with ?gstate=sell for the invitation). The one he picks replaces the others.
+// Pro for Free and Practice students). He chose the rings (2026-12-19). The invitation still has two
+// styles on the design page (?gstate=sell&g=a|b) until he picks one.
 import {
   PRO_GUARANTEE as G,
   PRO_PLAN,
@@ -15,7 +15,7 @@ import { Group } from "./settingsControls";
 import kit from "@/components/portal-kit/kit.module.css";
 import styles from "./guarantee.module.css";
 
-export type Look = "a" | "b" | "c";
+export type Look = "a" | "b";
 
 const NAME: Record<Item["key"], string> = {
   pro: "Days on Pro",
@@ -33,143 +33,68 @@ function Check() {
   );
 }
 
-function Bar({ item }: { item: Item }) {
-  return (
-    <span
-      className={styles.bar}
-      data-done={item.done || undefined}
-      role="progressbar"
-      aria-label={NAME[item.key]}
-      aria-valuemin={0}
-      aria-valuemax={item.of}
-      aria-valuenow={item.count}
-    >
-      <i style={{ width: `${pct(item)}%` }} />
-    </span>
-  );
-}
-
-/** The score promise as a small track: where they started, where the target is. */
-function Promise({ s }: { s: Standing }) {
+/** The score promise as a track: where they started, where the target is, and a light that
+ *  travels toward the target. */
+function Goal({ s }: { s: Standing }) {
   return (
     <div className={styles.goal}>
-      <span>
-        <small>Start</small>
-        <b>{s.start}</b>
-      </span>
+      <small>Start</small>
+      <small>Target</small>
+      <b>{s.start}</b>
       <i aria-hidden="true" />
-      <span>
-        <small>Target</small>
-        <b>{s.target}</b>
-      </span>
-      <p>or your money back</p>
+      <b>{s.target}</b>
     </div>
   );
 }
 
-/* A: bars. One row per requirement, its count, and a bar under it. */
-function Bars({ s }: { s: Standing }) {
-  return (
-    <Group>
-      <div className={styles.head}>
-        <p className={styles.big}>{s.daysLeft ? `${s.daysLeft} days left` : "All done"}</p>
-        <p>
-          {s.start} to {s.target}, or your money back. Last day {short(s.lastDay)}.
-        </p>
-      </div>
-      <ul className={styles.bars}>
-        {s.items.map((i) => (
-          <li key={i.key}>
-            <span className={styles.barName}>
-              {i.done && <Check />}
-              {NAME[i.key]}
-            </span>
-            <output>
-              <b>{i.count}</b> of {i.of}
-            </output>
-            <Bar item={i} />
-          </li>
-        ))}
-      </ul>
-    </Group>
-  );
-}
-
-/* B: rings. Three round gauges side by side, the score track above them. */
-function Rings({ s }: { s: Standing }) {
+/* Three round gauges side by side under the score track, then the test that closes it. */
+export function GuaranteeRings({ s, note }: { s: Standing; note?: string }) {
   const R = 34;
   const C = 2 * Math.PI * R;
   return (
     <Group>
-      <Promise s={s} />
+      <Goal s={s} />
       <ul className={styles.rings}>
         {s.items.map((i) => (
           <li key={i.key} data-done={i.done || undefined}>
-            <svg viewBox="0 0 80 80" aria-hidden="true">
-              <circle cx="40" cy="40" r={R} />
-              <circle
-                cx="40"
-                cy="40"
-                r={R}
-                strokeDasharray={C}
-                strokeDashoffset={C * (1 - pct(i) / 100)}
-                transform="rotate(-90 40 40)"
-              />
-            </svg>
-            <b>{i.count}</b>
-            <small>of {i.of}</small>
-            <span>{NAME[i.key]}</span>
+            <span
+              className={styles.ring}
+              role="progressbar"
+              aria-label={NAME[i.key]}
+              aria-valuemin={0}
+              aria-valuemax={i.of}
+              aria-valuenow={i.count}
+            >
+              <svg viewBox="0 0 80 80" aria-hidden="true">
+                <circle cx="40" cy="40" r={R} />
+                <circle
+                  cx="40"
+                  cy="40"
+                  r={R}
+                  strokeDasharray={C}
+                  strokeDashoffset={C * (1 - pct(i) / 100)}
+                  transform="rotate(-90 40 40)"
+                />
+              </svg>
+              <b>{i.count}</b>
+              <small>of {i.of}</small>
+            </span>
+            <span className={styles.ringName}>{NAME[i.key]}</span>
           </li>
         ))}
       </ul>
-      <p className={styles.foot}>
-        {s.daysLeft ? `${s.daysLeft} days left. Last day ${short(s.lastDay)}.` : "All done."}
-      </p>
+      {note ? (
+        <p className={styles.foot}>{note}</p>
+      ) : (
+        s.satBy && (
+          <p className={styles.then}>
+            <span>Then the official SAT</span>
+            <output>by {short(s.satBy)}</output>
+          </p>
+        )
+      )}
     </Group>
   );
-}
-
-/* C: the path. Every step of the guarantee in order, the ones still ahead included. */
-function Path({ s }: { s: Standing }) {
-  const all = s.items.every((i) => i.done);
-  return (
-    <Group>
-      <div className={styles.head}>
-        <p className={styles.big}>
-          {s.start} to {s.target}
-        </p>
-        <p>Or your money back. Five steps.</p>
-      </div>
-      <ol className={styles.path}>
-        <li data-done>
-          <em>
-            <Check />
-          </em>
-          <span>Starting score</span>
-          <output>{s.start}</output>
-        </li>
-        {s.items.map((i) => (
-          <li key={i.key} data-done={i.done || undefined} data-now={!i.done || undefined}>
-            <em>{i.done && <Check />}</em>
-            <span>{NAME[i.key]}</span>
-            <output>
-              <b>{i.count}</b> of {i.of}
-            </output>
-            <Bar item={i} />
-          </li>
-        ))}
-        <li data-now={all || undefined}>
-          <em />
-          <span>Official SAT</span>
-          <output>by {short(s.satBy)}</output>
-        </li>
-      </ol>
-    </Group>
-  );
-}
-
-export function GuaranteeLook({ look, s }: { look: Look; s: Standing }) {
-  return look === "a" ? <Bars s={s} /> : look === "b" ? <Rings s={s} /> : <Path s={s} />;
 }
 
 const LINE: Record<string, string> = {
