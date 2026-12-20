@@ -211,7 +211,7 @@ export function checkRegions(spec: FigureSpec, strictMeansDashed: boolean): Regi
   const {
     x: [x0, x1],
     y: [y0, y1],
-  } = spec.frame;
+  } = spec.frame ?? { x: [-10, 10], y: [-10, 10] }; // the plane's own default frame
   for (const part of spec.parts) {
     if (part.kind !== "region") continue;
     const say = (problem: string) => problems.push({ partId: part.id, problem });

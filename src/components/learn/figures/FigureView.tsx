@@ -15,6 +15,7 @@ const DASHES: Partial<Record<Weight, string>> = {
   dashed: HOUSE.dashPattern,
   dotted: HOUSE.dotPattern,
   dashdot: HOUSE.dashDotPattern,
+  edgeDashed: HOUSE.edgeDashPattern,
 };
 
 function strokeProps(weight: Weight) {

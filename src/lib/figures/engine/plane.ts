@@ -310,8 +310,13 @@ export function buildPlane(spec: FigureSpec, box: Box): Scene {
         });
     }
   }
+  // A region's edge is drawn bold, so the line between shaded and unshaded is plain to see.
+  const edges = new Set(spec.parts.flatMap((p) => (p.kind === "region" ? (p.boundary ?? []) : [])));
   for (const item of lines) {
-    if (item.t === "path" && item.partId && dashed.has(item.partId)) item.weight = "dashed";
+    if (item.t !== "path" || !item.partId) continue;
+    const edge = edges.has(item.partId);
+    if (dashed.has(item.partId)) item.weight = edge ? "edgeDashed" : "dashed";
+    else if (edge && (item.weight ?? "line") === "line") item.weight = "edge";
   }
   // Fills go under the axes and every line, right after the grid.
   const firstInk = items.findIndex((i) => !(i.t === "path" && i.role === "grid"));

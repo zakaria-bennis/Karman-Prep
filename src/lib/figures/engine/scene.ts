@@ -16,7 +16,7 @@ export type Role =
  * Stroke weights. "dashed", "dotted" and "dashdot" are the line patterns that tell
  * the series of a line chart apart without color, as Bluebook does.
  */
-export type Weight = "line" | "grid" | "dashed" | "dotted" | "dashdot";
+export type Weight = "line" | "grid" | "dashed" | "dotted" | "dashdot" | "edge" | "edgeDashed";
 
 export type SceneItem =
   | {

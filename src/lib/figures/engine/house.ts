@@ -12,6 +12,14 @@ export const HOUSE = {
   dotPattern: "0.5 3.5",
   dashdot: 1.25,
   dashDotPattern: "7 3 1 3",
+  /**
+   * The edge of a shaded region (an inequality's line), solid or dashed: bold, as the SAT draws
+   * it, so the line between shaded and unshaded reads at a glance (founder, 2026-12-20: the
+   * thin dashed edge was not visible on the shading).
+   */
+  edge: 2.75,
+  edgeDashed: 2.75,
+  edgeDashPattern: "9 6",
   /** Half the width of a line chart's series marker (triangle, square, circle, diamond). */
   markerSize: 4.5,
   font: 15,
