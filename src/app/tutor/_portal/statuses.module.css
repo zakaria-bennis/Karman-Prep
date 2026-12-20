@@ -39,3 +39,8 @@
     var(--lens-shade),
     inset 0 0 0 1px var(--lens-edge);
 }
+
+/* the status beside the list: short enough that Send shows on a laptop without scrolling */
+.text.text {
+  min-height: 340px;
+}

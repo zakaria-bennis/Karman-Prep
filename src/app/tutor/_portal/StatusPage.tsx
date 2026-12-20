@@ -30,6 +30,7 @@ export default function StatusPage({
   onDone,
   onSent,
   stacked = false,
+  title,
 }: {
   bookingId: string;
   reviewed: number;
@@ -38,6 +39,8 @@ export default function StatusPage({
   onSent?: () => void;
   /** One column, beside Chat's list of statuses (Statuses.tsx), not the page's two. */
   stacked?: boolean;
+  /** The student's name, heading the status beside Chat's list. */
+  title?: string;
 }) {
   const { readOnly } = useTutor();
   const [draft, setDraft] = useState<StatusDraft | null>(null);
@@ -148,9 +151,9 @@ export default function StatusPage({
 
   return (
     <div className={stacked ? st.stack : t.split}>
-      <section className={`${t.glass} ${t.tall}`} aria-labelledby="status">
+      <section className={stacked ? t.glass : `${t.glass} ${t.tall}`} aria-labelledby="status">
         <h2 id="status">
-          Status
+          {title ?? "Status"}
           <small>
             {draft.edited
               ? "Your edits are kept"
@@ -164,7 +167,7 @@ export default function StatusPage({
         <label className={t.field}>
           Status
           <textarea
-            className={t.statusText}
+            className={stacked ? `${t.statusText} ${st.text}` : t.statusText}
             value={text}
             onChange={(e) => setText(e.target.value)}
             maxLength={3800}

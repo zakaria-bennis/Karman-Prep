@@ -124,6 +124,7 @@ export default function Statuses({
       </section>
     );
 
+  const all = lists ? [...lists.review, ...lists.waiting, ...lists.sent] : [];
   // on a desktop the first to review is open until another is chosen
   const shown = open ?? (wide ? (lists?.review[0]?.id ?? null) : null);
 
@@ -133,6 +134,7 @@ export default function Statuses({
       bookingId={shown}
       reviewed={shown === open ? reviewed : 0}
       stacked
+      title={all.find((i) => i.id === shown)?.who}
       onSent={load}
       onDone={() => {
         const next = lists?.review.find((r) => r.id !== shown);
@@ -144,7 +146,7 @@ export default function Statuses({
   // a phone with a status open: the status alone (Chat's heading leads back)
   if (!wide && open) return status;
 
-  const total = lists ? lists.review.length + lists.waiting.length + lists.sent.length : 0;
+  const total = all.length;
   const section = (list: "review" | "waiting" | "sent", items: StatusItem[]) =>
     items.length > 0 && (
       <ul className={t.rows}>
