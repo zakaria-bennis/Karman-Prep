@@ -1,22 +1,39 @@
 "use client";
 
-// Pay or refuse a Pro guarantee claim (the action checks the admin role). A refund is made by hand in
-// Stripe first; here its amount and Stripe refund id are recorded. "More months" are added on Pay.
+// Pay or refuse a Pro guarantee claim (the action checks the admin role). A refund is read from
+// Stripe and sent back through Stripe on one press; only when Stripe has nothing to read are the
+// amount and the refund made by hand typed in. "More months" are added on Pay.
 // A refusal always carries its reason, which the family sees.
 import { useState } from "react";
 import { actionDecideProClaim } from "@/lib/pro-guarantee/actions";
 import { Toast, useAction } from "../_portal/client";
 import ui from "../_portal/admin.module.css";
 
+const usd = (n: number) => `$${n.toFixed(2)}`;
+const day = (d: string) =>
+  new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+
 export default function ProClaimDecision({
   id,
   remedy,
   cap,
+  auto,
 }: {
   id: string;
   remedy: "refund" | "pro-months";
   /** The most a refund can be, in dollars. */
   cap: number;
+  /** What Stripe says a refund sends back; null when the amount is entered by hand. */
+  auto: {
+    amount: number;
+    payments: { day: string; paid: number; back: number }[];
+    capped: boolean;
+  } | null;
 }) {
   const { run, pending, said } = useAction();
   const [amount, setAmount] = useState("");
@@ -27,11 +44,15 @@ export default function ProClaimDecision({
       const r = await actionDecideProClaim({
         id,
         decision: "paid",
-        ...(remedy === "refund" ? { amount: Number(amount), reference } : {}),
+        ...(remedy === "refund" && !auto ? { amount: Number(amount), reference } : {}),
         ...(reason.trim() ? { reason } : {}),
       });
       return r.ok
-        ? { ok: true, message: remedy === "refund" ? "Marked paid." : "Paid: months added." }
+        ? {
+            ok: true,
+            message:
+              remedy !== "refund" ? "Paid: months added." : auto ? "Refunded." : "Marked paid.",
+          }
         : { ok: false, error: r.error ?? "That didn't save." };
     });
   const refuse = () =>
@@ -43,8 +64,29 @@ export default function ProClaimDecision({
     });
   return (
     <div className={ui.stack}>
-      {remedy === "refund" && (
+      {remedy === "refund" && auto && (
+        <div className={ui.note}>
+          <p>From Stripe, the Pro payments that cover the 90 days:</p>
+          <ul>
+            {auto.payments.map((p) => (
+              <li key={p.day + p.paid}>
+                {day(p.day)}: paid {usd(p.paid)},{" "}
+                {p.back > 0 ? `${usd(p.back)} back` : "not needed"}
+              </li>
+            ))}
+          </ul>
+          <p>
+            Refund sends {usd(auto.amount)} back to the card and ends their Pro plan.
+            {auto.capped ? ` The most a refund can be is ${usd(cap)}.` : ""}
+          </p>
+        </div>
+      )}
+      {remedy === "refund" && !auto && (
         <>
+          <p className={ui.note}>
+            Stripe has no Pro payment we could read for this student. Refund in Stripe by hand, then
+            enter the amount and the refund id here.
+          </p>
           <label className={ui.field}>
             <span>Amount refunded in Stripe (up to ${cap})</span>
             <input
@@ -78,11 +120,16 @@ export default function ProClaimDecision({
           type="button"
           className={ui.btn}
           disabled={
-            pending || (remedy === "refund" && (!(Number(amount) >= 0) || !amount || !reference))
+            pending ||
+            (remedy === "refund" && !auto && (!(Number(amount) >= 0) || !amount || !reference))
           }
           onClick={pay}
         >
-          {remedy === "refund" ? "Mark paid" : "Pay: add the months"}
+          {remedy !== "refund"
+            ? "Pay: add the months"
+            : auto
+              ? `Refund ${usd(auto.amount)}`
+              : "Mark paid"}
         </button>
         <button
           type="button"

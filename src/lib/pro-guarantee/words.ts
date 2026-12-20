@@ -1,7 +1,7 @@
 /*
  * Every word about the Pro guarantee: the portal checklist and claim, the refusal reasons, and the
  * sentences the site and the Terms build from offer.ts. Pure. Every number comes from offer.ts.
- * NOT read by a lawyer yet: `PRO_TERMS` is the text to send (flagged in the pull request).
+ * `PRO_TERMS` goes live without a lawyer's read (founder, 2026-12-19).
  */
 import {
   GUARANTEE,
@@ -110,13 +110,14 @@ export const PRO_WORDS = {
     reached: "You reached your target. Well done.",
     owed: "Your score missed the target and every box is ticked. Choose what you'd like back.",
     refund: "Money back",
-    refundNote: `Your Pro payments for the ${G.windowDays} days, up to ${formatPrice(PRO_GUARANTEE_REFUND_CAP)}.`,
+    refundNote: `Your Pro payments for the ${G.windowDays} days, up to ${formatPrice(PRO_GUARANTEE_REFUND_CAP)}. Your Pro plan ends.`,
     months: `${G.freeProMonths} more months of Pro`,
     monthsNote: "Free, starting the day we approve it.",
     send: "Send claim",
     sending: "Sending",
     submitted: "Claim received. We check the score report and answer by email.",
-    paidRefund: "Paid. Your refund went back to your original payment method.",
+    paidRefund:
+      "Paid. Your refund went back to your original payment method, and your Pro plan has ended.",
     paidMonths: `Approved. ${G.freeProMonths} more months of Pro are on your account.`,
     refused: "Not approved: {reason}",
     errors: {
@@ -139,9 +140,9 @@ export const PRO_WORDS = {
 } as const;
 
 /**
- * The Terms section. FOR THE LAWYER: new text, not yet reviewed (2026-12-19).
+ * The Terms section. Live without a lawyer's read, by the founder's choice (2026-12-19).
  */
 export const PRO_TERMS = {
   title: "Pro Score Guarantee",
-  content: `The ${PRO_PLAN.name} plan carries a score guarantee. The Free and Practice plans do not. Targets, in points gained on the official SAT over the starting score: ${PRO_TARGETS}. A starting score of ${PRO_NO_TARGET_FROM} or higher has no target and no guarantee. Starting score: an official SAT score from the last ${GUARANTEE.baselineMonths} months, shown by the College Board score report PDF uploaded in the portal. A practice test, a PSAT or Karman's placement exam does not count. The guarantee period is the ${G.windowDays} days beginning the day we accept that report; work done before that day does not count. During the period the student must: keep a paid ${PRO_PLAN.name} subscription active without a gap; finish the Daily 10 on at least ${G.dailyTenDays} different days; and finish ${G.fullExams} full-length exams in the portal. The portal counts each of these and shows the count to the student; if every count is met, the requirements are met. Final score: an official SAT taken on or after the last day of the period and within ${G.satWithinDays} days after it, with its score report uploaded within ${GUARANTEE.claimDays} days of the test. If the final score is below the target and the requirements are met, the family chooses one remedy: a refund of the ${PRO_PLAN.name} payments made for the guarantee period, never more than was paid and never more than ${formatPrice(PRO_GUARANTEE_REFUND_CAP)}; or ${G.freeProMonths} more months of ${PRO_PLAN.name} at no charge. A score of ${GUARANTEE.topScore} always meets the target. Refunds go back to the original payment method. The guarantee applies once per student, cannot be combined with the guarantee of a Cohort or Private purchase, and does not apply to a plan received free of charge. We check every score report for edits, the name on each report must match the student, and we may ask the student to show the score in their College Board account on a short video call. A report found to be altered ends the guarantee. Claims and questions: ${G.claimEmail}.`,
+  content: `The ${PRO_PLAN.name} plan carries a score guarantee. The Free and Practice plans do not. Targets, in points gained on the official SAT over the starting score: ${PRO_TARGETS}. A starting score of ${PRO_NO_TARGET_FROM} or higher has no target and no guarantee. Starting score: an official SAT score from the last ${GUARANTEE.baselineMonths} months, shown by the College Board score report PDF uploaded in the portal. A practice test, a PSAT or Karman's placement exam does not count. The guarantee period is the ${G.windowDays} days beginning the day we accept that report; work done before that day does not count. During the period the student must: keep a paid ${PRO_PLAN.name} subscription active without a gap; finish the Daily 10 on at least ${G.dailyTenDays} different days; and finish ${G.fullExams} full-length exams in the portal. The portal counts each of these and shows the count to the student; if every count is met, the requirements are met. Final score: an official SAT taken on or after the last day of the period and within ${G.satWithinDays} days after it, with its score report uploaded within ${GUARANTEE.claimDays} days of the test. If the final score is below the target and the requirements are met, the family chooses one remedy: a refund of the ${PRO_PLAN.name} payments made for the guarantee period, never more than was paid and never more than ${formatPrice(PRO_GUARANTEE_REFUND_CAP)}; or ${G.freeProMonths} more months of ${PRO_PLAN.name} at no charge. A score of ${GUARANTEE.topScore} always meets the target. Refunds go back to the original payment method, and a refund ends the ${PRO_PLAN.name} subscription. The guarantee applies once per student, cannot be combined with the guarantee of a Cohort or Private purchase, and does not apply to a plan received free of charge. We check every score report for edits, the name on each report must match the student, and we may ask the student to show the score in their College Board account on a short video call. A report found to be altered ends the guarantee. Claims and questions: ${G.claimEmail}.`,
 } as const;

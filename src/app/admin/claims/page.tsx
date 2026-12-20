@@ -27,6 +27,7 @@ import {
 } from "../_portal/ui";
 import ReportVerdict from "./ReportVerdict";
 import ProClaimDecision from "./ProClaimDecision";
+import { refundForAdmin } from "@/lib/pro-guarantee/pay";
 import { adminClaims } from "@/lib/pro-guarantee/store";
 import { PRO_GUARANTEE_REFUND_CAP } from "@/lib/marketing/offer";
 import { PRO_WORDS } from "@/lib/pro-guarantee/words";
@@ -74,6 +75,16 @@ export default async function ClaimsPage({
     adminClaims().catch(() => []),
   ]);
   const proWaiting = proClaims.filter((c) => c.status === "submitted");
+  // what Stripe says each waiting refund would send back (read only on this tab)
+  const quotes = new Map(
+    tab === "pro"
+      ? await Promise.all(
+          proWaiting
+            .filter((c) => c.remedy === "refund")
+            .map(async (c) => [c.id, await refundForAdmin(c)] as const)
+        )
+      : []
+  );
   const waiting = claims.filter((c) => c.status === "submitted");
   const toCheck = reports.filter((r) => !r.reviewVerdict);
 
@@ -203,8 +214,8 @@ export default async function ClaimsPage({
         <Pane title="Pro guarantee claims">
           <p className={ui.note}>
             A claim is saved only when the portal&rsquo;s counts were all met and the final score
-            missed the target. Check both score reports (Score reports tab), then refund in Stripe
-            and mark it paid, or refuse it with the reason.
+            missed the target. Check both score reports (Score reports tab), then press Refund or
+            Pay, or refuse it with the reason. A refund is read from Stripe and sent through Stripe.
           </p>
           {proClaims.length === 0 ? (
             <Empty title="No Pro claims yet">
@@ -238,6 +249,7 @@ export default async function ClaimsPage({
                           id={c.id}
                           remedy={c.remedy}
                           cap={PRO_GUARANTEE_REFUND_CAP}
+                          auto={quotes.get(c.id) ?? null}
                         />
                       ) : (
                         <Chip tone={tone}>{word}</Chip>
