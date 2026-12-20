@@ -26,11 +26,14 @@ export function sayDay(day: string): string {
   });
 }
 
-/** "+100 from a start of 1300 or lower, +50 from 1310 to 1400". */
+/** "+100 points from a start of 1200 or lower, and +50 from 1210 to 1400". */
 export const PRO_TARGETS = G.bands
-  .map((b, i) => `+${b.gain} from a start of ${proGuaranteeBandLabel(i)}`)
-  .join(", ")
-  .replace(/, \+(\d+) from a start of /g, ", +$1 from ");
+  .map((b, i) =>
+    i === 0
+      ? `+${b.gain} points from a start of ${proGuaranteeBandLabel(i)}`
+      : `+${b.gain} from ${proGuaranteeBandLabel(i)}`
+  )
+  .join(", and ");
 
 /** The most Pro promises, for a headline number. */
 export const PRO_MAX_GAIN = G.bands[0].gain;
@@ -51,7 +54,7 @@ export const PRO_REQUIREMENTS = [
 export const PRO_REMEDY = `If the score misses the target, you choose: your Pro payments for those ${G.windowDays} days back, or ${G.freeProMonths} more months of Pro free.`;
 
 /** One line for a plan card or a FAQ answer. */
-export const PRO_ONE_LINE = `Pro carries a score guarantee: ${PRO_TARGETS} points on the official SAT, or your Pro payments back.`;
+export const PRO_ONE_LINE = `Pro carries a score guarantee on the official SAT: ${PRO_TARGETS}. If the score misses, your Pro payments come back.`;
 
 export const PRO_WORDS = {
   title: "Guarantee",
@@ -59,8 +62,6 @@ export const PRO_WORDS = {
   promise: "+{gain} points, to {target}",
   startLabel: "Starting score",
   targetLabel: "Target",
-  daysLeft: "{n} days left",
-  dayLeft: "1 day left",
   ended: "Last day",
   lastDay: "Last day: {date}",
   satBy: "Take the SAT by {date}",

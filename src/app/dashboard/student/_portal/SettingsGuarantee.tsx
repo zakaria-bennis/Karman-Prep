@@ -5,10 +5,9 @@
 // their own Daily 10s, exams and subscription; nothing here is typed in by the student. The
 // starting and the final score reports use the same upload as the Cohort's (ScoreReportUpload).
 // Words: src/lib/pro-guarantee/words.ts. The design page (no student) shows a stand-in.
-//   ?g=a|b|c          MOCKUP ROUND (2026-12-19): three layouts for the founder to pick from
 //   ?gstate=...       the stand-in's state on the design page: none, working, ready, paid
 import { useRouter, useSearchParams } from "next/navigation";
-import { type ReactNode, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import ScoreReportUpload from "@/components/score-report/ScoreReportUpload";
 import { actionSendProClaim } from "@/lib/pro-guarantee/actions";
 import type { Item, Remedy, Standing } from "@/lib/pro-guarantee/rules";
@@ -61,9 +60,6 @@ const STAND_INS: Record<string, ProGuaranteeView> = {
 const fill = (text: string, values: Record<string, string | number>) =>
   text.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? ""));
 
-const leftOf = (s: Standing) =>
-  s.daysLeft === 0 ? W.ended : s.daysLeft === 1 ? W.dayLeft : fill(W.daysLeft, { n: s.daysLeft });
-
 function Tick({ done }: { done: boolean }) {
   return (
     <svg
@@ -78,85 +74,7 @@ function Tick({ done }: { done: boolean }) {
   );
 }
 
-function Bar({ i }: { i: Item }) {
-  return (
-    <span className={styles.bar} data-done={i.done || undefined} aria-hidden="true">
-      <i style={{ width: `${Math.round((i.count / i.of) * 100)}%` }} />
-    </span>
-  );
-}
-
-/* A: a plain list, like the rest of Settings: one row per box, its count and a thin bar. */
-function ListLayout({ s }: { s: Standing }) {
-  return (
-    <>
-      <Group title={W.title}>
-        <Row name={W.startLabel} value={String(s.start)} />
-        <Row name={W.targetLabel} value={`${s.target} (+${s.gain})`} />
-        {s.lastDay && <Row name={leftOf(s)} value={sayDay(s.lastDay)} />}
-      </Group>
-      <Group title="Checklist">
-        {s.items.map((i) => (
-          <Row
-            key={i.key}
-            name={W.items[i.key]}
-            value={`${i.count} of ${i.of}`}
-            below={<Bar i={i} />}
-          >
-            <Tick done={i.done} />
-          </Row>
-        ))}
-      </Group>
-    </>
-  );
-}
-
-/* B: the 90 days as one road from the starting score to the target, the three counts under it. */
-function RoadLayout({ s }: { s: Standing }) {
-  const pro = s.items.find((i) => i.key === "pro");
-  const at = pro ? Math.round((pro.count / pro.of) * 100) : 0;
-  return (
-    <Group>
-      <div className={styles.road}>
-        <div className={styles.ends}>
-          <p>
-            <small>{W.startLabel}</small>
-            <b>{s.start}</b>
-          </p>
-          <p>
-            <small>{W.targetLabel}</small>
-            <b>{s.target}</b>
-          </p>
-        </div>
-        <div className={styles.track} role="img" aria-label={`Day ${pro?.count} of ${pro?.of}`}>
-          <i style={{ width: `${at}%` }} />
-          <span style={{ left: `${at}%` }} />
-        </div>
-        <div className={styles.ends}>
-          <small>{s.startDay && sayDay(s.startDay)}</small>
-          <small>{leftOf(s)}</small>
-          <small>{s.lastDay && sayDay(s.lastDay)}</small>
-        </div>
-      </div>
-      <div className={styles.figures}>
-        {s.items
-          .filter((i) => i.key !== "pro")
-          .map((i) => (
-            <p key={i.key} data-done={i.done || undefined}>
-              <b>
-                {i.count}
-                <span> / {i.of}</span>
-              </b>
-              <small>{W.items[i.key]}</small>
-              <Bar i={i} />
-            </p>
-          ))}
-      </div>
-    </Group>
-  );
-}
-
-/* C: what is left, said in one sentence, then the boxes as short ticked lines. */
+/* What is left, said in one sentence, then the boxes as short ticked lines. */
 function LeftLayout({ s, done }: { s: Standing; done?: string }) {
   const open = s.items.filter((i) => !i.done && i.key !== "pro");
   const left = open.map(
@@ -287,7 +205,6 @@ export function Guarantee() {
     : (STAND_INS[params.get("gstate") ?? "working"] ?? STAND_INS.working!);
   if (!view) return null;
   const s = view.standing;
-  const variant = params.get("g") ?? "c";
   if (s.phase === "no-start" || s.phase === "review")
     return (
       <Group title={W.title}>
@@ -304,8 +221,6 @@ export function Guarantee() {
         </div>
       </Group>
     );
-  const Layout: (p: { s: Standing; done?: string }) => ReactNode =
-    variant === "b" ? RoadLayout : variant === "c" ? LeftLayout : ListLayout;
   // once the final report is in, the headline says how it came out
   const done =
     s.phase === "ready" && view.finalReport
@@ -324,7 +239,7 @@ export function Guarantee() {
           <Say>{W.phase["no-target"]}</Say>
         </Group>
       ) : (
-        <Layout s={s} done={done} />
+        <LeftLayout s={s} done={done} />
       )}
       {ended && <Say tone="problem">{W.phase[s.phase]}</Say>}
       <Claim view={view} real={real} />

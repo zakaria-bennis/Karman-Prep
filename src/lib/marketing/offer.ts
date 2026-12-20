@@ -474,10 +474,12 @@ export function guaranteeBandLabel(i: number): string {
 export const PRO_GUARANTEE = {
   planId: "pro",
   /** Starting score up to `upTo`: points promised. Above the last band there is no target, and the
-   *  family is told before paying. Every band stays at or under the Cohort's number for the same
-   *  start (rules.test.ts checks it), so the last band ends at 1400, where the Cohort drops to 40. */
+   *  family is told before paying. Founder, 2026-12-19: Pro must stay weaker than the Cohort and
+   *  Private guarantees, and +100 covers a start up to 1200 only. Every band stays under the
+   *  Cohort's number for the same start (rules.test.ts checks it), so the last band ends at 1400,
+   *  where the Cohort drops to 40. */
   bands: [
-    { upTo: 1300, gain: 100 },
+    { upTo: 1200, gain: 100 },
     { upTo: 1400, gain: 50 },
   ],
   windowDays: 90,
@@ -498,7 +500,7 @@ export function proGuaranteedGain(start: number): number | null {
 export const PRO_NO_TARGET_FROM =
   PRO_GUARANTEE.bands[PRO_GUARANTEE.bands.length - 1].upTo + SCORE_STEP;
 
-/** "1300 or lower", "1310 to 1450": the starting scores Pro band `i` covers. */
+/** "1200 or lower", "1210 to 1400": the starting scores Pro band `i` covers. */
 export function proGuaranteeBandLabel(i: number): string {
   const band = PRO_GUARANTEE.bands[i];
   return i === 0
