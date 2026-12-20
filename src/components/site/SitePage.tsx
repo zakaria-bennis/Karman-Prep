@@ -13,7 +13,6 @@ import { Btn } from "./parts";
 import { ROUTES } from "./routes";
 import ShellBehaviour from "./ShellBehaviour";
 import SiteValley from "./SiteValley";
-import SiteFootage from "./SiteFootage";
 import SiteTouches from "./SiteTouches";
 
 /** The Impact-style headline face, on trial: only pages opened with ?type=impact use it (film.css). */
@@ -176,7 +175,7 @@ export type SiteKind = "home" | "lit" | "inner";
 export default function SitePage({
   kind,
   children,
-  footage = true,
+  valley = true,
   bare = false,
   noTheme = false,
   drive = "scroll",
@@ -191,12 +190,12 @@ export default function SitePage({
   bare?: boolean;
   /** Leave out the light and dark switch (the sign-up questions: nothing there but the question). */
   noTheme?: boolean;
-  /** "steps" when the page flies the filmed descent itself, one answer at a time (SiteFootage). */
+  /** "steps" when the page flies the valley itself, one answer at a time (SiteValley). */
   drive?: "scroll" | "steps";
   kind: SiteKind;
   children: ReactNode;
-  /** False when the page brings its own world in place of the film (the sign-in pages' cabin). */
-  footage?: boolean;
+  /** False when the page brings its own world in place of the valley (the sign-in pages' cabin). */
+  valley?: boolean;
   /** Extra classes for the page's root. A page in the filmed world passes `litFonts` here: importing
    *  those typefaces in this file would bundle the marketing site's whole font list into the student app
    *  (the build's bundle guard catches it). */
@@ -263,12 +262,8 @@ export default function SitePage({
           <Btn label={SITE["start free"]} href={ROUTES.signUp} />
         </div>
       )}
-      {lit && footage ? (
-        drive === "steps" ? (
-          <SiteFootage stay="journey" drive={drive} />
-        ) : (
-          <SiteValley rest={kind !== "home"} />
-        )
+      {lit && valley ? (
+        <SiteValley rest={kind !== "home" && drive !== "steps"} drive={drive} />
       ) : null}
       {lit ? <SiteTouches /> : null}
       <main id="main">{children}</main>

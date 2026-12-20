@@ -1,10 +1,10 @@
 "use client";
 
 // The opening of the SAT Program page and of the Private tutoring page (founder's pick, 2026-11-13).
-// The filmed valley rests behind it (SiteFootage.tsx). The headline starts hidden in fog, which
+// The valley rests behind it (SiteValley.tsx). The headline starts hidden in fog, which
 // clears off it to either side in about two seconds, and each word warms as the light reaches it. The fog
 // takes the colour of the hour: warm white by day, blue-grey by night.
-// This component asks for the opening with data-intro on the page, and SiteFootage answers at once
+// This component asks for the opening with data-intro on the page, and SiteValley answers at once
 // (karman:opened); if nothing answers, the headline arrives anyway after a moment.
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Arrow } from "@/components/site/parts";
@@ -53,7 +53,7 @@ export default function HeroLab({
       setGo(true);
     };
     document.addEventListener("karman:opened", begin);
-    // nothing may answer (a page without the film): the headline does not wait long for it
+    // nothing may answer (a page without the valley): the headline does not wait long for it
     const fallback = setTimeout(() => !begun && begin(), 1400);
     document.dispatchEvent(new Event("karman:intro"));
     return () => {

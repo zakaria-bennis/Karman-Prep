@@ -23,7 +23,7 @@ export default async function Page({
   return (
     <SitePage
       kind="lit"
-      footage={false}
+      valley={false}
       noTheme
       className={`${litFonts} ${cabinFont.variable} cb-page`}
     >
