@@ -135,7 +135,6 @@
 :root:not([data-kp-look="painted"]) .kp-shell .kp-row {
   border-radius: 14px;
 }
-:root:not([data-kp-look="painted"]) .kp-shell .kp-sq,
 :root:not([data-kp-look="painted"]) .kp-shell .kp-legend i {
   border-radius: 5px;
 }

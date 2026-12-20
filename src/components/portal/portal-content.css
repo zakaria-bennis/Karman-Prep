@@ -353,35 +353,6 @@
   margin: 6px 0 8px;
 }
 
-/* ---------- Skill squares: outline, then New, Learning, Understanding, Conquered ---------- */
-.kp-sqs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-.kp-sq {
-  display: inline-block;
-  width: 14px;
-  height: 14px;
-  border-radius: 3px;
-  flex: none;
-}
-.kp-sq[data-level="0"] {
-  box-shadow: inset 0 0 0 1.5px var(--line);
-}
-.kp-sq[data-level="1"] {
-  background: var(--l1);
-}
-.kp-sq[data-level="2"] {
-  background: var(--l2);
-}
-.kp-sq[data-level="3"] {
-  background: var(--l3);
-}
-.kp-sq[data-level="4"] {
-  background: var(--l4);
-}
-
 /* ---------- Legend ---------- */
 .kp-legend {
   display: flex;
