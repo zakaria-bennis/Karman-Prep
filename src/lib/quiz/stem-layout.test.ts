@@ -196,3 +196,61 @@ describe("unwrapMathProse equations", () => {
     expect(unwrapMathProse("where a is a constant\nb = 4")).toBe("where a is a constant\nb = 4");
   });
 });
+
+// Invented stems only: the repository is public. Each one copies the shape of a live question.
+describe("unwrapMathProse sentences broken mid-line", () => {
+  // the shape of the question in the founder's screenshot (2026-12-20): lines ending "a" and "by"
+  const pond =
+    "\\(F(t) = 4{,}000\\left(\\frac{5}{4}\\right)^{\\frac{3t}{7}}\\)\nThe function \\(F\\) gives the estimated number of fish in a pond \\(t\\) weeks after a\ncount began. According to the function, the number of fish is estimated to grow by\n25% every \\(d\\) days. What is the value of \\(d\\)?";
+  it("joins a break after a one-letter word and before a number, and keeps the equation line", () => {
+    const out = unwrapMathProse(pond);
+    expect(out.split("\n")).toHaveLength(2);
+    expect(out).toContain("weeks after a count began");
+    expect(out).toContain("grow by 25% every");
+    expect(out.length).toBe(pond.length);
+  });
+  it.each([
+    [
+      "The club has a budget of\n$310. How many shirts can it buy?",
+      "The club has a budget of $310. How many shirts can it buy?",
+    ],
+    ["What is the value of\n\\(\\cos(M)\\)?", "What is the value of \\(\\cos(M)\\)?"],
+    [
+      "in square yards, of this garden? (1 yard =\n3 feet)",
+      "in square yards, of this garden? (1 yard = 3 feet)",
+    ],
+    [
+      "one of the triangle’s sides is\n9. What is its perimeter?",
+      "one of the triangle’s sides is 9. What is its perimeter?",
+    ],
+    [
+      "The function \\(R(x) = 240(1.03)^{x}\\)\nmodels the rent of a shop",
+      "The function \\(R(x) = 240(1.03)^{x}\\) models the rent of a shop",
+    ],
+    [
+      "The function g is defined by\ng(x) = cˣ + d\nwhere c and d are positive constants.",
+      "The function g is defined by g(x) = cˣ + d where c and d are positive constants.",
+    ],
+  ])("joins %j", (src, want) => {
+    expect(unwrapMathProse(src)).toBe(want);
+  });
+  it("closes up a word hyphenated across the break without changing the length", () => {
+    const src = "the number of 6-\nfoot boards that the mill cuts";
+    const out = unwrapMathProse(src);
+    expect(out).toBe("the number of 6-\u2060foot boards that the mill cuts");
+    expect(out.length).toBe(src.length);
+  });
+  it.each([
+    "The table shows the number of pens of each color.\nIf one of these pens is picked at random, what is the probability?",
+    "Which of the following must be true?\nI. The mean height\nII. The median height",
+    "Data set P: 4, 7, 9, 12, 18\nData set Q: 5, 8, 10, 13, m\nData sets P and Q each consist of 5 values.",
+    "31, 44, 45, 52, 27, 29\nWhat is the median of the data set shown?",
+    "$$5x + 6y = 2$$\n$$kx + 18y = 9$$\nIn the given system, k is a constant.",
+    "The given expression can be rewritten as\nc(2x² + 5x + 11)",
+    "Average rainfall\nBased on the frequency table, what is the greatest value?",
+    "A system:\nx + 4y = 2\nx − 4y = 8\nWhat is x?",
+    "First paragraph of words here\n\nsecond paragraph",
+  ])("keeps the lines of %j", (src) => {
+    expect(unwrapMathProse(src)).toBe(src);
+  });
+});
