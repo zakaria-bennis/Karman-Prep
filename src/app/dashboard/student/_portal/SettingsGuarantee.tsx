@@ -13,6 +13,7 @@ import { actionSendProClaim } from "@/lib/pro-guarantee/actions";
 import type { Item, Remedy, Standing } from "@/lib/pro-guarantee/rules";
 import type { ProGuaranteeView } from "@/lib/pro-guarantee/store";
 import { PRO_WORDS as W, sayDay } from "@/lib/pro-guarantee/words";
+import { GuaranteeLook, GuaranteeSell, type Look } from "./GuaranteeLooks";
 import { usePortalData } from "./portalData";
 import { Group, Pick, Row, Say } from "./settingsControls";
 import kit from "@/components/portal-kit/kit.module.css";
@@ -205,6 +206,8 @@ export function Guarantee() {
     : (STAND_INS[params.get("gstate") ?? "working"] ?? STAND_INS.working!);
   if (!view) return null;
   const s = view.standing;
+  const look = (params.get("g") ?? "a") as Look;
+  if (!real && params.get("gstate") === "sell") return <GuaranteeSell look={look} />;
   if (s.phase === "no-start" || s.phase === "review")
     return (
       <Group title={W.title}>
@@ -238,6 +241,8 @@ export function Guarantee() {
           <Row name={W.startLabel} value={String(s.start)} />
           <Say>{W.phase["no-target"]}</Say>
         </Group>
+      ) : !real ? (
+        <GuaranteeLook look={look} s={s} />
       ) : (
         <LeftLayout s={s} done={done} />
       )}
