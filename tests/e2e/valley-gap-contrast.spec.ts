@@ -74,12 +74,14 @@ async function toGapLine(page: Page, look: "dark" | "light") {
     (at) => Math.abs(Number(document.getElementById("ks")?.dataset.flown) - at) < 1e-6,
     RESERVE_GAP_AT
   );
-  // the valley is drawn (or this browser cannot draw it, and the plain sky stays), and has arrived
+  // the valley is drawn, or this browser cannot draw it and the plain sky stays (SiteValley marks the page
+  // either way), and it has arrived. The wait is short: a machine with no graphics chip must not spend the
+  // suite's time here (the cloud run of 2026-12-19 timed out on a 30 second wait per case)
   await page
-    .locator("[data-backdrop][data-painted]")
-    .waitFor({ timeout: 30_000 })
+    .locator('#ks[data-valley="ready"]')
+    .waitFor({ timeout: 8_000 })
     .catch(() => undefined);
-  await page.waitForTimeout(2500);
+  await page.waitForTimeout(1500);
   await expect(page.locator("#ks")).toHaveAttribute(
     "data-light",
     look === "light" ? "day" : "night"
