@@ -1,0 +1,203 @@
+// @vitest-environment jsdom
+// The tutor's Assign screen (founder, 2026-12-19): the whole class or one student from the list,
+// their numbers and weak spots, any of the twenty exams, and the stamp once it is assigned.
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { SKILLS72 } from "@/lib/skills/ids72";
+import { formOfShown as E } from "@/lib/exams/placement";
+import type { AssignStudent, AssignView } from "@/lib/tutor-portal/assign-view";
+
+const calls = vi.hoisted(() => ({ view: vi.fn(), one: vi.fn(), klass: vi.fn() }));
+vi.mock("./actions", () => ({
+  actionAssignView: calls.view,
+  actionAssign: calls.one,
+  actionAssignClass: calls.klass,
+}));
+vi.mock("@/app/dashboard/student/_portal/Where", () => ({
+  Where: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
+const COHORT = "11111111-1111-4111-8111-111111111111";
+// 7:00 pm on Tuesday, December 22, on this computer's own clock
+const CLASS_AT = new Date(2026, 11, 22, 19, 0).toISOString();
+vi.mock("./tutorData", async (real) => ({
+  ...(await real<typeof import("./tutorData")>()),
+  useTutor: () => ({
+    kind: "staff",
+    readOnly: false,
+    now: new Date(2026, 11, 19, 12, 0).toISOString(),
+    students: [],
+    sessions: [{ id: "s", kind: "class", cohortId: COHORT, start: CLASS_AT }],
+  }),
+}));
+
+import Assign, { whenLong } from "./Assign";
+
+const [A, B, C, D] = SKILLS72;
+const skill = (s: { id: string; name: string }, level: number | null, students: number | null) => ({
+  id: s.id,
+  name: s.name,
+  level,
+  students,
+});
+const student = (over: Partial<AssignStudent>): AssignStudent => ({
+  id: "u",
+  clerkId: "c",
+  name: "Leo Martinez",
+  first: "Leo",
+  last: { total: 1190, form: E(3) },
+  start: 1050,
+  weak: [skill(A, 1, null), skill(B, 2, null), skill(C, 0, null), skill(D, 1, null)],
+  weakFrom: E(3),
+  taken: [E(1), E(2), E(3)],
+  locked: [],
+  next: E(4),
+  open: [{ id: "h1", title: "Transitions", dueOn: "2026-12-22" }],
+  ...over,
+});
+const forms = Array.from({ length: 20 }, (_, i) => E(i + 1));
+const view = (): AssignView => ({
+  forms,
+  students: [
+    student({ id: "u-amara", clerkId: "c-amara", name: "Amara Okafor", first: "Amara", open: [] }),
+    student({ id: "u-leo", clerkId: "c-leo" }),
+  ],
+  group: {
+    lastForm: E(3),
+    average: 1280,
+    finished: 2,
+    weak: [skill(A, null, 2)],
+    next: E(4),
+    taken: [E(1), E(2), E(3)],
+  },
+});
+
+const show = (start = "all") =>
+  render(
+    <Assign
+      title="Tuesday class"
+      back={{ label: "Students", go: () => {} }}
+      source={{ cohortId: COHORT }}
+      start={start}
+    />
+  );
+const pressed = () => screen.queryAllByRole("button", { pressed: true });
+
+beforeEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+  // jsdom has no canvas: the initials stay where the box's middle puts them
+  HTMLCanvasElement.prototype.getContext = (() => null) as never;
+  // a mouse and keyboard, as the sheet asks
+  window.matchMedia = ((query: string) => ({
+    matches: false,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  })) as never;
+  calls.view.mockResolvedValue({ ok: true, value: view() });
+  calls.klass.mockResolvedValue({ ok: true, value: 1 });
+  calls.one.mockResolvedValue({ ok: true, value: 2 });
+});
+
+describe("the Assign screen", () => {
+  it("writes the next class as the day, the date and the hour, with no time zone", () => {
+    expect(whenLong(CLASS_AT)).toBe("Tuesday, December 22, 7:00 pm");
+  });
+
+  it("opens on the whole class with nothing ticked", async () => {
+    show();
+    expect(await screen.findByRole("heading", { name: "Whole class" })).toBeTruthy();
+    expect(screen.getByText("1280")).toBeTruthy();
+    expect(screen.getByText("Exam 3 average")).toBeTruthy();
+    expect(screen.getByText("2 of 2")).toBeTruthy();
+    expect(screen.getByText("Tuesday, December 22, 7:00 pm")).toBeTruthy();
+    expect(pressed()).toHaveLength(0);
+    expect(screen.getByRole("button", { name: "Assign" })).toBeDisabled();
+  });
+
+  it("shows a student's latest score, start score, open work and weak spots", async () => {
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: /Leo Martinez/ }));
+    expect(screen.getByRole("heading", { name: "Leo Martinez" })).toBeTruthy();
+    const detail = screen.getByRole("region", { name: "Leo" });
+    expect(within(detail).getByText("1190")).toBeTruthy();
+    expect(within(detail).getByText("1050")).toBeTruthy();
+    expect(within(detail).getByText("Start score")).toBeTruthy();
+    expect(within(detail).getByText("Assigned now")).toBeTruthy();
+    // no comma, and no length of the exam
+    expect(within(detail).getByText("Weak spots from Exam 3")).toBeTruthy();
+    expect(detail.textContent).not.toMatch(/min\b|your time/i);
+    expect(pressed()).toHaveLength(0);
+  });
+
+  it("puts two letters in each circle", async () => {
+    const { container } = show();
+    await screen.findByRole("heading", { name: "Whole class" });
+    const letters = [...container.querySelectorAll("svg text")].map((x) => x.textContent);
+    expect(letters).toEqual(expect.arrayContaining(["All", "AO", "LM"]));
+  });
+
+  it("ticks and unticks a skill, keeps focus on it, and stops at three", async () => {
+    show("u-leo");
+    const rows = await screen.findAllByRole("button", { pressed: false });
+    const skills = rows.filter((r) => SKILLS72.some((s) => r.textContent?.includes(s.name)));
+    skills[0].focus();
+    fireEvent.click(skills[0]);
+    expect(skills[0]).toHaveAttribute("aria-pressed", "true");
+    expect(document.activeElement).toBe(skills[0]);
+    fireEvent.click(skills[0]);
+    expect(skills[0]).toHaveAttribute("aria-pressed", "false");
+    for (const row of skills.slice(0, 4)) fireEvent.click(row);
+    expect(screen.getByRole("alert")).toHaveTextContent("3 skills at most");
+    expect(skills[3]).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("lets the tutor pick another exam, but not one already taken", async () => {
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Change" }));
+    expect(screen.getByRole("radio", { name: "Exam 3, Taken" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("radio", { name: "Exam 17, Hard" }));
+    fireEvent.click(screen.getByRole("button", { name: "Use Exam 17" }));
+    expect(screen.getByRole("button", { name: /Exam 17/, pressed: true })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Assign Exam 17 to the class" }));
+    await waitFor(() =>
+      expect(calls.klass).toHaveBeenCalledWith(
+        expect.objectContaining({ cohortId: COHORT, skillIds: [], examForm: E(17) })
+      )
+    );
+    // assigned: the stamp, and the screen is ready for more
+    expect(await screen.findByRole("status")).toHaveTextContent("Assigned");
+    expect(screen.getByRole("status")).toHaveTextContent("Exam 17 for the class");
+    fireEvent.click(screen.getByRole("button", { name: "Assign more" }));
+    expect(pressed()).toHaveLength(0);
+  });
+
+  it("sends one student their skills and exam together", async () => {
+    show("u-leo");
+    const detail = await screen.findByRole("region", { name: "Leo" });
+    fireEvent.click(within(detail).getByRole("button", { name: new RegExp(A.name) }));
+    fireEvent.click(within(detail).getByRole("button", { name: /^Exam 4/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Assign Exam 4 and 1 skill to Leo" }));
+    await waitFor(() =>
+      expect(calls.one).toHaveBeenCalledWith(
+        expect.objectContaining({ studentClerkId: "c-leo", skillIds: [A.id], examForm: E(4) })
+      )
+    );
+  });
+
+  it("says what went wrong and keeps the choices", async () => {
+    calls.klass.mockResolvedValue({ ok: false, error: "The exam wasn't saved. Try again." });
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: /^Exam 4/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Assign Exam 4 to the class" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("wasn't saved");
+    expect(screen.getByRole("button", { name: /^Exam 4/, pressed: true })).toBeTruthy();
+  });
+
+  it("says when the page did not load, and tries again", async () => {
+    calls.view.mockResolvedValueOnce({ ok: false, error: "This class isn't one of yours." });
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("heading", { name: "Whole class" })).toBeTruthy();
+  });
+});

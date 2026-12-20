@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 // The tutor sweep's fixes (2026-12-09): Start on Zoom when the browser blocks a new tab, one tab per
-// press; the Assign sheet keeps keyboard focus and says why a fourth skill won't go in; a sheet on a
-// touch screen does not raise the keyboard; Account says when it didn't load.
+// press; Account says when it didn't load. (The Assign screen's own tests are in Assign.test.tsx.)
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
@@ -34,7 +33,6 @@ vi.mock("./tutorData", async (real) => ({
 }));
 
 import { StartZoom } from "./StartZoom";
-import { AssignSheet } from "./AssignSheet";
 import Account from "./Account";
 
 const touch = (coarse: boolean) =>
@@ -85,49 +83,6 @@ describe("Start on Zoom", () => {
     expect(open).toHaveBeenCalledTimes(1);
     await act(async () => done({ ok: true, value: "https://zoom.us/j/1" }));
     expect(win.location.href).toBe("https://zoom.us/j/1");
-  });
-});
-
-const sheet = (picked: string[] = []) => (
-  <AssignSheet
-    open
-    student={{ first: "Maya", whose: "Maya's", next: null, submit: vi.fn() }}
-    picked={picked}
-    onClose={() => {}}
-    onDone={() => {}}
-  />
-);
-
-describe("the Assign sheet", () => {
-  it("keeps keyboard focus on a skill after it is pressed", async () => {
-    const { SKILLS72 } = await import("@/lib/skills/ids72");
-    render(sheet([SKILLS72[0].id]));
-    const first = screen.getAllByRole("button", { pressed: true })[0];
-    first.focus();
-    fireEvent.click(first);
-    expect(document.activeElement).toBe(first);
-    expect(first).toHaveAttribute("aria-pressed", "false");
-  });
-
-  it("says why a fourth skill won't go in", async () => {
-    const { SKILLS72 } = await import("@/lib/skills/ids72");
-    render(sheet(SKILLS72.slice(0, 4).map((s) => s.id)));
-    const off = screen.getAllByRole("button", { pressed: false })[0];
-    fireEvent.click(off);
-    expect(screen.getByRole("alert")).toHaveTextContent("3 skills at most");
-    expect(off).toHaveAttribute("aria-pressed", "false");
-  });
-
-  it("does not raise the keyboard on a touch screen: focus goes to a button, not the search", async () => {
-    touch(true);
-    const { SKILLS72 } = await import("@/lib/skills/ids72");
-    render(sheet([SKILLS72[0].id]));
-    await waitFor(() => expect(document.activeElement?.tagName).toBe("BUTTON"));
-  });
-
-  it("puts focus in the search with a mouse and keyboard", async () => {
-    render(sheet());
-    await waitFor(() => expect(document.activeElement?.tagName).toBe("INPUT"));
   });
 });
 

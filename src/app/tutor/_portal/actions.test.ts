@@ -30,10 +30,16 @@ vi.mock("@/lib/supabase/server", () => {
 vi.mock("@/lib/tutor-portal/access", () => ({
   tutorCaller: vi.fn(),
   mayTeach: vi.fn(),
+  teachable: vi.fn(),
   leadsClass: vi.fn(),
   ownsBooking: vi.fn(),
 }));
 vi.mock("@/lib/tutor-portal/student", () => ({ loadStudentView: vi.fn() }));
+vi.mock("@/lib/tutor-portal/assign", () => ({
+  ASSIGN_MAX: 30,
+  assignPeople: vi.fn(),
+  loadAssignView: vi.fn(),
+}));
 vi.mock("@/lib/tutor-portal/class", () => ({ loadClassView: vi.fn() }));
 vi.mock("@/lib/tutor-affiliate/server", () => ({ affiliateDeps: {} }));
 vi.mock("@/lib/tutor-affiliate/service", () => ({ resolveAffiliateManagement: vi.fn() }));
