@@ -220,10 +220,6 @@ function SideBySide() {
             <small>{open.from}</small>
           </h2>
           <label className={t.field}>
-            Subject
-            <input defaultValue={open.subject} key={`s${open.id}`} />
-          </label>
-          <label className={t.field}>
             Status
             <textarea
               className={`${t.statusText} ${m.text}`}

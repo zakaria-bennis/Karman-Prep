@@ -35,8 +35,10 @@ export default function StatusPage({
   const { readOnly } = useTutor();
   const [draft, setDraft] = useState<StatusDraft | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [subject, setSubject] = useState("");
   const [text, setText] = useState("");
+  // the email's subject is always the portal's own ("Maya Status (12/18)"): not edited (founder,
+  // 2026-12-20)
+  const subject = draft?.subject ?? "";
   const [via, setVia] = useState<Set<Channel>>(new Set(["portal", "chat"]));
   const [busy, setBusy] = useState<string | null>(null);
   const [sent, setSent] = useState<Channel[] | null>(null);
@@ -51,7 +53,6 @@ export default function StatusPage({
         if (!r.ok) return setError(r.error);
         keptWords.current = `${r.value.subject}\n${r.value.text}`;
         setDraft(r.value);
-        setSubject(r.value.subject);
         setText(r.value.text);
         setVia(
           new Set<Channel>([
@@ -152,15 +153,6 @@ export default function StatusPage({
                   : "From the session"}
           </small>
         </h2>
-        <label className={t.field}>
-          Subject
-          <input
-            value={subject}
-            onChange={(e) => setSubject(e.target.value)}
-            maxLength={120}
-            disabled={!!sent}
-          />
-        </label>
         <label className={t.field}>
           Status
           <textarea
