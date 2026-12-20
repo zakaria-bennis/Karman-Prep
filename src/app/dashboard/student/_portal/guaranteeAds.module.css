@@ -1,10 +1,10 @@
 /* MOCKUP (GuaranteeAds.tsx): the advertisement a Free or Practice student sees under Settings,
-   Guarantee. A printed score report with the guaranteed score penciled in. The brand color is only
-   on the button and the stretch of the scale the guarantee adds. */
+   Guarantee. A printed score report, black on white like the real one; the guaranteed score and the
+   plan's card take the plan's own color (--tint); the brand color is only on the button. */
 .ad {
   display: grid;
   gap: 12px;
-  padding: clamp(14px, 3vw, 26px);
+  padding: clamp(12px, 2.6vw, 22px);
   border-radius: var(--r-piece);
   background: var(--glass);
   -webkit-backdrop-filter: var(--frost);
@@ -14,24 +14,44 @@
   overflow: clip;
 }
 
-.ad > [role="radiogroup"] {
-  margin: 0;
-}
-
 .ad > * {
   min-width: 0;
 }
 
-/* ---- the report: white paper, print colors ---- */
+.ad > [role="radiogroup"] {
+  margin: 0;
+}
+
+@media (min-width: 1180px) {
+  .ad.ad {
+    grid-template-columns: minmax(0, 1fr) 236px;
+    align-items: start;
+  }
+
+  /* beside the plan's card the report is a tall page: the scores, then the skills under them */
+  .ad .cols {
+    grid-template-columns: 1fr;
+  }
+
+  .ad .areas {
+    border-left: 0;
+    border-top: 1px solid var(--rule);
+  }
+
+  .ad > [role="radiogroup"] {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---- the report ---- */
 .report {
-  --print: #1b2740;
-  --blue: #1f5fbf;
-  --rule: #d9dee8;
-  --lead: #4a4a52;
+  --print: #111;
+  --grey: #5c5c5c;
+  --rule: #c9c9c9;
   display: grid;
-  gap: 14px;
-  padding: 0 clamp(14px, 3.4vw, 26px) 16px;
-  border-radius: 8px;
+  gap: 12px;
+  padding: clamp(14px, 3vw, 22px);
+  border-radius: 4px;
   background: #fff;
   color: var(--print);
   box-shadow: 0 10px 26px rgb(0 0 0 / 0.28);
@@ -39,319 +59,444 @@
 
 .report header {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 10px;
-  margin-inline: calc(clamp(14px, 3.4vw, 26px) * -1);
-  padding: 12px clamp(14px, 3.4vw, 26px);
-  border-radius: 8px 8px 0 0;
+  gap: 10px 18px;
+}
+
+.mark {
+  display: inline-block;
+  padding: 3px 9px;
   background: var(--print);
   color: #fff;
-}
-
-.report header b {
-  font-size: 16px;
-  font-weight: 800;
-  letter-spacing: 0.01em;
-}
-
-.report header span {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  opacity: 0.75;
-}
-
-.who {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 28px;
-  margin: 0;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--rule);
-}
-
-.who dt,
-.was small,
-.section small {
-  color: #5b6577;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.who dd {
-  margin: 0;
   font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.report h3 {
+  margin: 6px 0 0;
+  font-size: clamp(21px, 4.6vw, 27px);
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.report header dl {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 1px 6px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.report header dt {
+  color: var(--grey);
+}
+
+.report header dd {
+  margin: 0;
   font-weight: 700;
+}
+
+.card {
+  border: 1.5px solid var(--print);
+  border-radius: 6px;
+}
+
+.card h4 {
+  margin: 0;
+  padding: 7px 12px;
+  border-bottom: 1.5px solid var(--print);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.cols {
+  display: grid;
+  grid-template-columns: minmax(0, 0.6fr) minmax(0, 1fr);
+}
+
+.scores {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 12px;
+}
+
+.scores > small {
+  color: var(--print);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.scores > small + p + small {
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--rule);
 }
 
 .total {
   display: flex;
-  align-items: flex-end;
-  gap: 4px;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: clamp(42px, 10.5vw, 60px);
 }
 
-.was {
+.ad .total > em {
+  color: var(--grey);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.sectionScore {
   display: grid;
-  white-space: nowrap;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0 8px;
+  margin: 0;
+  font-size: clamp(24px, 6vw, 30px);
 }
 
-.was b {
-  font-size: clamp(40px, 13vw, 76px);
+.sectionScore > span:first-child {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.sectionScore em {
+  color: var(--grey);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 600;
+}
+
+/* ---- the cut: the printed number splits along a slash and drops; the new one lands ---- */
+.ad .swap {
+  display: inline-grid;
   font-weight: 800;
-  line-height: 0.95;
-  letter-spacing: -0.03em;
+  line-height: 1;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
 
-.was span,
-.section span {
-  color: #5b6577;
-  font-size: 12px;
-  font-weight: 600;
+.ad .swap > * {
+  grid-area: 1 / 1;
 }
 
-/* ---- the pencil ---- */
-.pencil {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding-bottom: 14px;
-  color: var(--lead);
-}
-
-.pencil path {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: draw 420ms ease-out forwards;
-}
-
-.arrow {
-  flex: none;
-  width: clamp(24px, 9vw, 74px);
-}
-
-.arrow [data-head] {
-  animation-duration: 180ms;
-  animation-delay: 400ms;
-}
-
-@keyframes draw {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-.now {
+.ad .old {
   position: relative;
   display: grid;
-  justify-items: center;
-  margin: 0;
-  padding: 6px clamp(8px, 3.4vw, 16px) 8px;
-  font-family: "Noteworthy", "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive;
-  line-height: 1;
-  transform: rotate(-4deg);
 }
 
-.now i {
-  font-size: 14px;
-  font-weight: 700;
-  animation: write 300ms ease-out 520ms backwards;
+.ad .old b {
+  grid-area: 1 / 1;
+  font: inherit;
+  animation-duration: 760ms;
+  animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.4);
+  animation-delay: 620ms;
+  animation-fill-mode: forwards;
 }
 
-.now b {
-  font-size: clamp(30px, 9.6vw, 56px);
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  /* written left to right */
-  animation: write 520ms cubic-bezier(0.3, 0, 0.3, 1) 600ms backwards;
+.ad .old b[data-half="top"] {
+  clip-path: polygon(0 0, 100% 0, 100% 34%, 0 66%);
+  animation-name: fall-top;
 }
 
-@keyframes write {
-  from {
-    clip-path: inset(-10% 100% -10% 0);
+.ad .old b[data-half="low"] {
+  clip-path: polygon(0 66%, 100% 34%, 100% 100%, 0 100%);
+  animation-name: fall-low;
+}
+
+@keyframes fall-top {
+  18% {
+    transform: translate(-0.04em, -0.05em) rotate(-2deg);
+    opacity: 1;
   }
 
   to {
-    clip-path: inset(-10% -6% -10% 0);
+    transform: translate(-0.3em, 1.3em) rotate(-16deg);
+    opacity: 0;
   }
 }
 
-.now svg {
+@keyframes fall-low {
+  18% {
+    transform: translate(0.04em, 0.05em) rotate(2deg);
+    opacity: 1;
+  }
+
+  to {
+    transform: translate(0.34em, 1.5em) rotate(13deg);
+    opacity: 0;
+  }
+}
+
+/* the blade: one clean stroke, in the plan's color */
+.ad .old i {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  left: -6%;
+  top: 50%;
+  width: 112%;
+  height: 0.05em;
+  border-radius: 1em;
+  background: var(--tint);
+  transform: rotate(-9.5deg) scaleX(0);
+  transform-origin: left;
+  animation: slash 520ms cubic-bezier(0.7, 0, 0.2, 1) 280ms forwards;
 }
 
-.now svg path {
-  stroke-width: 2;
-  vector-effect: non-scaling-stroke;
-  animation-duration: 620ms;
-  animation-delay: 1080ms;
+@keyframes slash {
+  55% {
+    transform: rotate(-9.5deg) scaleX(1);
+    opacity: 1;
+  }
+
+  to {
+    transform: rotate(-9.5deg) scaleX(1);
+    opacity: 0;
+  }
 }
 
-/* ---- the 400 to 1600 scale ---- */
-.scale {
-  position: relative;
-  height: 30px;
+.ad .new {
+  display: grid;
+  color: color-mix(in srgb, var(--tint) 78%, #000);
+  animation: land 460ms cubic-bezier(0.2, 0.9, 0.2, 1) 980ms backwards;
 }
 
-.scale::before,
-.scale i,
-.scale b {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  height: 10px;
-  border-radius: 5px;
-}
-
-.scale::before {
-  width: 100%;
-  background: var(--rule);
-}
-
-.scale i {
-  width: var(--from);
-  background: var(--blue);
-}
-
-/* what the guarantee adds: the brand color */
-.scale b {
-  left: var(--from);
-  width: calc(var(--to) - var(--from));
-  border-radius: 0 5px 5px 0;
-  background: var(--go, #f5b23f);
-  transition: width 620ms cubic-bezier(0.2, 0.8, 0.2, 1) 500ms;
-}
-
-.scale span {
-  position: absolute;
-  bottom: 0;
-  color: #5b6577;
+.ad .new small {
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
 }
 
-.scale span:last-child {
-  right: 0;
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: translateY(-0.22em) scale(0.94);
+  }
 }
 
-.sections {
+/* ---- Knowledge and Skills ---- */
+.areas {
+  padding: 12px;
+  border-left: 1px solid var(--rule);
+}
+
+.areas > b {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.areas > div {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  padding-top: 12px;
-  border-top: 1px solid var(--rule);
+  gap: 10px;
+  margin-top: 6px;
 }
 
-.section {
+.areas dl {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: 7px;
+  margin: 0;
+}
+
+.areas dt {
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.areas dd {
   display: grid;
   gap: 1px;
-}
-
-.section b {
-  font-size: 26px;
-  font-weight: 800;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
-}
-
-.section i {
-  height: 6px;
-  margin-top: 5px;
-  border-radius: 3px;
-  background: linear-gradient(90deg, var(--blue) var(--at), var(--rule) var(--at));
-}
-
-.note {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 2px 14px;
   margin: 0;
-  color: var(--lead);
-  font-family: "Noteworthy", "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive;
-  font-size: clamp(17px, 4.2vw, 21px);
+}
+
+.areas dd b {
+  font-size: 10.5px;
   font-weight: 700;
   line-height: 1.2;
-  transform: rotate(-1deg);
-  animation: write 700ms ease-out 1500ms backwards;
 }
 
-.note em {
-  font-family: "Snell Roundhand", "Apple Chancery", "Segoe Script", cursive;
-  font-size: 22px;
+.areas dd small {
+  color: var(--grey);
+  font-size: 8.5px;
+  line-height: 1.2;
 }
 
-/* ---- what the program brings, and the button ---- */
-.detail {
+.areas dd span {
   display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  margin-top: 2px;
+}
+
+.areas dd i {
+  height: 7px;
+  border: 1px solid var(--print);
+}
+
+.areas dd i[data-on] {
+  background: var(--print);
+}
+
+.fine {
+  margin: 0;
+  color: var(--grey);
+  font-size: 10px;
+}
+
+/* ---- the plan's card: the website's card for it, in its color ---- */
+.plan {
+  display: grid;
+  align-content: start;
   gap: 10px;
-  padding-inline: 4px;
-  animation: arrive 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  padding: 16px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--tint) 46%, var(--glass));
+  color: #fff;
+  animation: arrive 360ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 @keyframes arrive {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(8px);
   }
 }
 
-.lines {
+.promise {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.promise svg {
+  flex: none;
+  width: 18px;
+  fill: #fff;
+}
+
+.promise [data-tick] {
+  fill: none;
+  stroke: var(--tint);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.plan h3 {
+  margin: 2px 0 0;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.price {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 18px;
+  align-items: baseline;
+  gap: 2px 6px;
+  margin: 0;
+}
+
+.price b {
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.price span {
+  font-size: 13px;
+  font-weight: 700;
+  opacity: 0.9;
+}
+
+.plan ul {
+  display: grid;
+  gap: 5px;
   margin: 0;
   padding: 0;
   list-style: none;
-  color: var(--soft);
-  font-size: 15px;
+  font-size: 13.5px;
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 1.3;
 }
 
-.go {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
-}
-
-.go button {
+.plan a {
+  display: grid;
+  place-items: center;
   min-height: 48px;
-  padding-inline: 26px;
+  margin-top: 4px;
+  text-decoration: none;
 }
 
-.go small {
-  color: var(--soft);
-  font-size: 14px;
-  font-weight: 700;
+/* ---- the small card beside Guarantee in the settings list ---- */
+.chip {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  translate: 0 -50%;
+  display: grid;
+  height: 26px;
+  padding-inline: 10px;
+  border-radius: 13px;
+  background: var(--tint);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 26px;
+  white-space: nowrap;
+  overflow: hidden;
+  transition: background 400ms;
+}
+
+.chip span {
+  animation: roll 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes roll {
+  from {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+}
+
+@media (max-width: 620px) {
+  .cols {
+    grid-template-columns: 1fr;
+  }
+
+  .areas {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pencil path,
-  .now i,
-  .now b,
-  .note,
-  .detail {
-    animation: none;
-    stroke-dashoffset: 0;
+  .old {
+    display: none;
   }
 
-  .scale b {
-    transition: none;
+  .new,
+  .plan,
+  .chip span {
+    animation: none;
   }
+}
+
+.ad .new b {
+  font: inherit;
 }

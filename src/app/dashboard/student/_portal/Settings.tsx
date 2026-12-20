@@ -14,6 +14,7 @@ import { PLANS } from "./plans";
 import { usePortalData } from "./portalData";
 import { PANES, type FolderKey, type PaneProps } from "./SettingsPanes";
 import { Icon, Say } from "./settingsControls";
+import { GoChip } from "./GuaranteeAds";
 import { useSettings, useSettingsFailed } from "./settingsStore";
 import { Me } from "./shellBits";
 import { useSignOut } from "./useSignOut";
@@ -97,6 +98,8 @@ export default function Settings({
               >
                 <Icon name={key} />
                 <b>{NAMES[key]}</b>
+                {/* MOCKUP: a student the guarantee does not cover yet is invited to a plan that has one */}
+                {key === "guarantee" && !real && <GoChip />}
               </button>
             ))}
           </div>

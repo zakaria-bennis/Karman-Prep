@@ -163,8 +163,7 @@ export function Guarantee() {
     : (STAND_INS[params.get("gstate") ?? "working"] ?? STAND_INS.working!);
   if (!view) return null;
   const s = view.standing;
-  if (!real && params.get("gstate") === "sell")
-    return <GuaranteeAd name="Maya Okafor" score={1180} />;
+  if (!real && params.get("gstate") === "sell") return <GuaranteeAd score={1180} />;
   if (s.phase === "no-start" || s.phase === "review")
     return (
       <Group title={W.title}>
