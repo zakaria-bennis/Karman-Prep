@@ -86,12 +86,10 @@ export function GuaranteeRings({ s, note }: { s: Standing; note?: string }) {
       {note ? (
         <p className={styles.foot}>{note}</p>
       ) : (
-        s.satBy && (
-          <p className={styles.then}>
-            <span>Then the official SAT</span>
-            <output>by {short(s.satBy)}</output>
-          </p>
-        )
+        <p className={styles.then}>
+          <span>Then the official SAT</span>
+          <output>{s.satBy ? `by ${short(s.satBy)}` : "while on Pro"}</output>
+        </p>
       )}
     </Group>
   );

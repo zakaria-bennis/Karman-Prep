@@ -31,6 +31,9 @@ export interface ProStart {
   startDay: string;
   /** The Central day Pro was found not active inside the days, or null. A gap ends the guarantee. */
   lapsedDay: string | null;
+  /** The Central day Pro was found ended after the window, or null while it has run on
+   *  without a gap. Read only by the SAT's last day (satAfterProDays). */
+  proEndedDay: string | null;
 }
 
 /** What the portal counted. Days and exam days are Central days; any day may be passed in, only
@@ -96,8 +99,11 @@ export interface Standing {
   lastDay: string | null;
   /** Days left in the window, today included; 0 once it is over. */
   daysLeft: number;
-  /** The last day the SAT may be taken, and null before a start. */
+  /** The last day the SAT may be taken: `satAfterProDays` days after Pro ended. Null while Pro
+   *  is still on (any test day so far is fine) and before a start. */
   satBy: string | null;
+  /** The day Pro ended after the window; null while it is still on, or before a start. */
+  proEndedDay: string | null;
   items: Item[];
   claim: ProClaim | null;
 }
@@ -117,14 +123,15 @@ export const NO_STANDING: Standing = {
   lastDay: null,
   daysLeft: 0,
   satBy: null,
+  proEndedDay: null,
   items: EMPTY_ITEMS,
   claim: null,
 };
 
 /** The window of a start: its last day and the last SAT day. */
-export function windowOf(startDay: string): { lastDay: string; satBy: string } {
+export function windowOf(startDay: string): { lastDay: string } {
   const lastDay = addDays(startDay, PRO_GUARANTEE.windowDays - 1);
-  return { lastDay, satBy: addDays(lastDay, PRO_GUARANTEE.satWithinDays) };
+  return { lastDay };
 }
 
 const inside = (day: string, from: string, to: string) => day >= from && day <= to;
@@ -135,7 +142,10 @@ export function standingOf(
   facts: ProFacts,
   claim: ProClaim | null = null
 ): Standing {
-  const { lastDay, satBy } = windowOf(start.startDay);
+  const { lastDay } = windowOf(start.startDay);
+  const satBy = start.proEndedDay
+    ? addDays(start.proEndedDay, PRO_GUARANTEE.satAfterProDays)
+    : null;
   const gain = proGuaranteedGain(start.score);
   // Pro counts day by day until it lapses or the window ends
   const proUntil = [facts.today, lastDay, ...(start.lapsedDay ? [start.lapsedDay] : [])].sort()[0]!;
@@ -177,7 +187,7 @@ export function standingOf(
       : start.lapsedDay
         ? "lapsed"
         : allDone
-          ? facts.today > addDays(satBy, GUARANTEE.claimDays)
+          ? satBy !== null && facts.today > addDays(satBy, GUARANTEE.claimDays)
             ? "closed"
             : "ready"
           : over
@@ -192,6 +202,7 @@ export function standingOf(
     lastDay,
     daysLeft: over ? 0 : daysBetween(facts.today, lastDay) + 1,
     satBy,
+    proEndedDay: start.proEndedDay,
     items,
     claim,
   };
@@ -231,7 +242,7 @@ export function claimOf(
     gained,
   });
   if (standing.claim) return no("claimed");
-  if (standing.target === null || standing.start === null || !standing.lastDay || !standing.satBy)
+  if (standing.target === null || standing.start === null || !standing.lastDay)
     return no("no-target");
   if (!standing.items.every((i) => i.done)) return no("work");
   if (report.fake) return no("fake");
@@ -239,7 +250,9 @@ export function claimOf(
     return no("unread");
   const gained = report.total - standing.start;
   if (report.testDate < standing.lastDay) return no("sat-early", gained);
-  if (report.testDate > standing.satBy) return no("sat-late", gained);
+  // On Pro for the test, or within `satAfterProDays` days of Pro ending. A student still on Pro
+  // the day the report came in was on it for the test.
+  if (report.testDate > (standing.satBy ?? report.sentDay)) return no("sat-late", gained);
   if (report.sentDay > addDays(report.testDate, GUARANTEE.claimDays))
     return no("sent-late", gained);
   if (report.total >= standing.target) return no("kept", gained);

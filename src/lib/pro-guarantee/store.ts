@@ -52,13 +52,16 @@ interface StartRow {
   start_report_id: string;
   start_day: string;
   lapsed_day: string | null;
+  pro_ended_day: string | null;
 }
-const START_COLUMNS = "id, student_clerk_id, start_score, start_report_id, start_day, lapsed_day";
+const START_COLUMNS =
+  "id, student_clerk_id, start_score, start_report_id, start_day, lapsed_day, pro_ended_day";
 const startOf = (r: StartRow): ProStart => ({
   id: r.id,
   score: r.start_score,
   startDay: r.start_day,
   lapsedDay: r.lapsed_day,
+  proEndedDay: r.pro_ended_day,
 });
 
 async function liveStart(clerkId: string): Promise<StartRow | null> {
@@ -199,13 +202,15 @@ export async function markProLapse(clerkId: string, now: Date = new Date()): Pro
   try {
     const row = await liveStart(clerkId);
     const today = centralDay(now);
-    if (!row || row.lapsed_day || today > windowOf(row.start_day).lastDay) return false;
+    if (!row || row.lapsed_day || row.pro_ended_day) return false;
     if (await onPaidPro(clerkId, now)) return false;
+    // inside the days it is a gap; after them it is only the day Pro ended
+    const column = today > windowOf(row.start_day).lastDay ? "pro_ended_day" : "lapsed_day";
     const { data } = await db()
       .from("pro_guarantees")
-      .update({ lapsed_day: today })
+      .update({ [column]: today })
       .eq("id", row.id)
-      .is("lapsed_day", null)
+      .is(column, null)
       .select("id");
     return !!data?.length;
   } catch (e) {
@@ -311,6 +316,14 @@ export async function loadProGuarantee(
         .eq("id", row.id)
         .is("lapsed_day", null);
       start = { ...start, lapsedDay: today };
+    }
+    if (!paid && !start.lapsedDay && !start.proEndedDay && today > lastDay) {
+      await db()
+        .from("pro_guarantees")
+        .update({ pro_ended_day: today })
+        .eq("id", row.id)
+        .is("pro_ended_day", null);
+      start = { ...start, proEndedDay: today };
     }
     const [daily, exams] = await Promise.all([dailyTenDays(clerkId), examDays(clerkId)]);
     const standing = standingOf(

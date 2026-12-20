@@ -33,7 +33,8 @@ const WORKING: Standing = {
   startDay: "2027-01-04",
   lastDay: "2027-04-03",
   daysLeft: 43,
-  satBy: "2027-06-02",
+  satBy: null,
+  proEndedDay: null,
   items: [item("pro", 47, 90), item("daily", 41, 60), item("exams", 5, 8)],
   claim: null,
 };
@@ -97,7 +98,9 @@ function Claim({ view, real }: { view: ProGuaranteeView; real: boolean }) {
             {report.testDate ? ` ${fill(W.readDate, { date: sayDay(report.testDate) })}` : ""}
           </p>
         ) : (
-          s.satBy && <p className={styles.note}>{fill(W.satBy, { date: sayDay(s.satBy) })}</p>
+          <p className={styles.note}>
+            {s.satBy ? fill(W.satByDate, { date: sayDay(s.satBy) }) : W.satBy}
+          </p>
         )}
         {real && <ScoreReportUpload kind="after" onReceived={() => router.refresh()} />}
       </div>
