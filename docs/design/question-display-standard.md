@@ -1,0 +1,57 @@
+# How a question looks on the quiz screen
+
+The founder's standard for every question on the student quiz screen (QuizShell), set on 2026-12-20
+from his review of 57 layouts: one real live question of each layout, in dark mode, on a computer
+and a phone. Bluebook is the reference when a case is not covered here. Every rule below is meant to
+become an automatic check that runs across the whole live bank.
+
+## Every question
+
+1. **Space before the answers.** A clear gap, about one line, between the question and the first
+   answer choice. Today they sit too close.
+2. **Answer text matches Bluebook.** Same font and weight as the official test; not bold. One
+   answer has one weight throughout (a number and its unit, such as "cubic units", match).
+3. **No stray line breaks.** No break in the middle of a sentence. Where a break is right, the two
+   parts get proper paragraph space, never cramped.
+4. **No lone punctuation.** A question mark or other mark never sits alone on a line.
+
+## Phone
+
+5. **Use the width.** Answer choices and math spread across the screen. Never one or two words per
+   line, never "V =" alone on its line, never a phrase like "infinitely many" split for no reason.
+6. **Scrolling stops at the end of the answers.** No empty scroll past the question.
+7. **The question number sits at the top**, above the passage, on every layout.
+8. **Normal line spacing.** Only a line holding a tall piece of math (a fraction) gets extra space.
+
+## Math
+
+9. **Equations and lists are centered above the question; the question comes last.** This covers
+   a system of equations and statements I, II and III. With a figure on a phone: the figure, then
+   the equations, then the question.
+10. **The lines of a system sit close together.**
+11. **A word problem's context and question are merged** when the context is short (layout 8).
+    A long setup may keep its question as its own paragraph ("Based on the design ...", layout 12).
+    _To confirm with the founder: the exact rule for when a break stays._
+12. **Two figures sit side by side** (a table and a graph).
+13. **Tables are real tables.** A table typed into the question's words is a broken question.
+14. **Answer choices that are tables** stand upright, and the shaded answer card holds the whole
+    table.
+
+## Figures
+
+15. **Bars are less opaque**, in bar graphs and histograms.
+16. **Bars sit closer together**: about half today's gap.
+17. **A shaded region is clearly visible** when a graph has one.
+18. **Table headings are centered** in their column (for example "y" and "Frequency").
+
+## Reading and Writing
+
+19. **The question sits with the answers, never in the passage.** That includes the student's
+    goal in a notes question ("The student wants to compare ..."): it belongs with the question, on
+    the right on a computer and below the passage on a phone.
+
+## Layouts he approved as they are
+
+2, 3, 7, 9, 13, 14, 19, 26, 30, 35, and 36 to 57 except where a rule above applies (the answer
+weight applies to all). The approved pictures are kept on the founder's Mac only, since the repo is
+public.
