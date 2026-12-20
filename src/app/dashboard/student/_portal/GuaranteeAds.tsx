@@ -112,7 +112,6 @@ export function GuaranteeAd({ score }: { score: number }) {
 
       <div className={styles.report}>
         <p className={styles.bar}>
-          <i />
           <b>SAT Scores</b>
           <span>
             Hi, <b>{first}</b>
