@@ -1,20 +1,24 @@
 "use client";
-// The rule for starting an exam, said once (founder, 2026-12-18: nobody introduced students to it;
-// 2026-12-19: any day, three in any 7 days, src/lib/exams/start-rule.ts). The first time a student
-// who can take a numbered exam opens the Exams page, this card tells them. "Got it" (or Esc) puts it
-// away for good on this device.
+// What a full-length exam is and is for, said once (founder, 2026-12-19: what exams are for, what ours
+// are, the skills they cover, the predicted score, and three per week). The first time a student who
+// can take a numbered exam opens the Exams page, this card tells them. "Got it" (or Esc) puts it away
+// for good on this device. The limit itself is src/lib/exams/start-rule.ts.
 import { useEffect, useRef } from "react";
 import kit from "@/components/portal-kit/kit.module.css";
+import { MODULE_INFO, MODULE_ORDER } from "@/lib/exams/plan";
 import { EXAMS_PER_WEEK } from "@/lib/exams/start-rule";
-import { CalendarIcon, ClockIcon, ThreeIcon, TutorIcon } from "./exam-icons";
+import { CalendarIcon, ChartIcon, ClockIcon, FlagIcon, SkillsIcon, TutorIcon } from "./exam-icons";
 import s from "./exam-list.module.css";
 
 export const EXAM_INTRO_SEEN = "kp:exam-rule-seen";
 
+const MINUTES = MODULE_ORDER.reduce((sum, key) => sum + MODULE_INFO[key].minutes, 0);
+const QUESTIONS = MODULE_ORDER.reduce((sum, key) => sum + MODULE_INFO[key].size, 0);
+
 export function ExamIntro({
   tutored,
 }: {
-  /** Cohort and Private: the tutor says when each exam is taken, never on a class or session day. */
+  /** Cohort and Private: the tutor says when each exam is taken. */
   tutored: boolean;
 }) {
   const sheet = useRef<HTMLDialogElement>(null);
@@ -39,39 +43,42 @@ export function ExamIntro({
 
   return (
     <dialog ref={sheet} className={s.intro} aria-labelledby="exam-intro-title" onClose={remember}>
-      <p className={s.eyebrow} id="exam-intro-title">
-        Full-length exams
+      <p className={s.eyebrow}>Exams</p>
+      <p className={s.introDay} id="exam-intro-title">
+        Full-length
       </p>
-      <p className={s.introDay}>Any day</p>
-      <p className={s.introHours}>{EXAMS_PER_WEEK} in any 7 days</p>
       <ul className={s.introList}>
         <li>
           <span className={s.round}>
-            <CalendarIcon />
+            <FlagIcon />
           </span>
-          Start an exam on any day of the week.
+          A full practice run of test day, start to finish.
         </li>
         <li>
           <span className={s.round}>
-            <ThreeIcon />
+            <ClockIcon size={20} />
           </span>
-          You can start {EXAMS_PER_WEEK} in any 7 days.
+          Timed and adaptive: {QUESTIONS} questions in {Math.floor(MINUTES / 60)} h {MINUTES % 60}{" "}
+          min.
         </li>
-        {tutored ? (
-          <li>
-            <span className={s.round}>
-              <TutorIcon />
-            </span>
-            Your tutor schedules yours, never on a class or session day.
-          </li>
-        ) : (
-          <li>
-            <span className={s.round}>
-              <ClockIcon />
-            </span>
-            Once you start, the clock runs to the end.
-          </li>
-        )}
+        <li>
+          <span className={s.round}>
+            <SkillsIcon />
+          </span>
+          It covers many skills at once and shows which to reinforce.
+        </li>
+        <li>
+          <span className={s.round}>
+            <ChartIcon />
+          </span>
+          Each exam updates your predicted score.
+        </li>
+        <li>
+          <span className={s.round}>{tutored ? <TutorIcon /> : <CalendarIcon />}</span>
+          {tutored
+            ? `Your tutor schedules yours, up to ${EXAMS_PER_WEEK} exams per week.`
+            : `You can start ${EXAMS_PER_WEEK} exams per week.`}
+        </li>
       </ul>
       <button
         type="button"

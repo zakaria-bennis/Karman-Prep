@@ -17,8 +17,8 @@ const Icon = ({ children, size = 18 }: { children: ReactNode; size?: number }) =
   </svg>
 );
 
-export const ClockIcon = () => (
-  <Icon>
+export const ClockIcon = ({ size }: { size?: number }) => (
+  <Icon size={size}>
     <circle cx="12" cy="12" r="8.5" />
     <path d="M12 7.500V12l3 2" />
   </Icon>
@@ -45,12 +45,19 @@ export const CalendarIcon = () => (
     <path d="M4 10h16M8.500 3.500v4M15.500 3.500v4" />
   </Icon>
 );
-/** Three marks in a row: the week's three exams. */
-export const ThreeIcon = () => (
+export const FlagIcon = () => (
   <Icon size={20}>
-    <rect x="3.500" y="8" width="4.500" height="8" rx="1.500" />
-    <rect x="9.750" y="8" width="4.500" height="8" rx="1.500" />
-    <rect x="16" y="8" width="4.500" height="8" rx="1.500" />
+    <path d="M6 20.500V4.500M6 5.500h10.500l-2 3.500 2 3.500H6" />
+  </Icon>
+);
+export const SkillsIcon = () => (
+  <Icon size={20}>
+    <path d="M12 4l8 4-8 4-8-4zM4 12l8 4 8-4M4 16l8 4 8-4" />
+  </Icon>
+);
+export const ChartIcon = () => (
+  <Icon size={20}>
+    <path d="M4 18.500l5-5 3.500 3.500L20 9.500M15 9.500h5v5" />
   </Icon>
 );
 export const TutorIcon = () => (

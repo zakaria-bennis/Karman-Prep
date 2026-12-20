@@ -344,7 +344,7 @@
   --tw-ring-shadow: 0 0 #0000;
 }
 
-/* ---- the first visit: the rule for starting an exam, said once ---- */
+/* ---- the first visit: what a full-length exam is and is for, said once ---- */
 .intro {
   width: min(520px, calc(100vw - 32px));
   max-height: calc(100dvh - 48px);
@@ -375,18 +375,14 @@
   margin-top: 10px;
   color: var(--acc-ink);
   font-family: var(--serif);
-  font-size: clamp(52px, 12vw, 64px);
+  font-size: clamp(44px, 12vw, 64px);
   line-height: 0.95;
-}
-.page .introHours {
-  margin-top: 8px;
-  font-size: 20px;
-  font-weight: 700;
+  white-space: nowrap;
 }
 .page .introList {
   display: grid;
-  gap: 16px;
-  margin: 24px 0 26px;
+  gap: 14px;
+  margin: 22px 0 26px;
   font-weight: 600;
 }
 .introList li {

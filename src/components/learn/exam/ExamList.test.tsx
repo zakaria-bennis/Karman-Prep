@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // The Exams page (founder, 2026-12-18): the next exam with when it opens, a card for each exam taken,
-// one row for the exams beyond the plan, and the rule for starting one (any day, three in any 7 days;
+// one row for the exams beyond the plan, and the rule for starting one (any day, three per week;
 // founder, 2026-12-19) said once. Invented scores only.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -128,6 +128,7 @@ describe("the Exams page", () => {
     expect(hero.textContent).toContain("Opens Thursday at 4:10 pm");
     expect(hero.textContent).toContain("3 of 3 started this week");
     expect(screen.getByRole("timer").getAttribute("aria-label")).toBe("Opens in 1 day 5 h");
+    expect(screen.getByRole("timer").textContent).toBe("01day05hours10min");
     expect(screen.queryByRole("link", { name: /Start/ })).toBeNull();
   });
 
@@ -203,8 +204,10 @@ describe("the Exams page", () => {
     const first = show(data({ done: 3, limit: 5 }));
     expect(HTMLDialogElement.prototype.showModal).toHaveBeenCalledTimes(1);
     const card = document.querySelector("dialog");
-    expect(card?.textContent).toContain("Any day");
-    expect(card?.textContent).toContain("3 in any 7 days");
+    expect(card?.textContent).toContain("Full-length");
+    expect(card?.textContent).toContain("predicted score");
+    expect(card?.textContent).toContain("3 exams per week");
+    expect(card?.textContent).not.toContain("7 days");
     fireEvent.click(screen.getByRole("button", { name: "Got it", hidden: true }));
     first.unmount();
     show(data({ done: 3, limit: 5 }));
