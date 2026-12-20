@@ -5,8 +5,11 @@
 // included, must carry a valid signature made with ZOOM_OAUTH_WEBHOOK_SECRET
 // (src/lib/tutor-portal/zoom-webhook.ts answerWebhook). On recording.transcript_completed the
 // transcript is fetched with that tutor's own token after answering (Zoom wants an answer within
-// three seconds). With no secret set the route does nothing.
+// three seconds), and the session's status is drafted from it and kept for the tutor to review
+// (src/lib/tutor-portal/status-server.ts draftForBooking). Nothing is sent. With no secret set the
+// route does nothing.
 import { after, NextResponse } from "next/server";
+import { draftForBooking } from "@/lib/tutor-portal/status-server";
 import { onTranscriptReady } from "@/lib/tutor-portal/zoom";
 import { answerWebhook } from "@/lib/tutor-portal/zoom-webhook";
 
@@ -22,6 +25,15 @@ export async function POST(req: Request) {
     timestamp: req.headers.get("x-zm-request-timestamp"),
   });
   const ready = answer.transcript;
-  if (ready) after(() => onTranscriptReady(ready).catch(() => false));
+  if (ready)
+    after(async () => {
+      try {
+        const kept = await onTranscriptReady(ready);
+        if (kept && !(await draftForBooking(kept.tutorUserId, kept.bookingId)))
+          console.warn("[tutor-zoom] transcript kept, but the status draft wasn't written");
+      } catch (e) {
+        console.error("[tutor-zoom] transcript or draft failed", e);
+      }
+    });
   return NextResponse.json(answer.body, { status: answer.status });
 }

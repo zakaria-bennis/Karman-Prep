@@ -12,6 +12,7 @@ import { firefliesNear } from "@/lib/tutor-portal/fireflies";
 import { unseal } from "@/lib/tutor-portal/secrets";
 import {
   buildStatusDraft,
+  keepEdits,
   sendStatus,
   type Channel,
   type StatusDraft,
@@ -27,9 +28,15 @@ const bookingId = z.string().uuid();
 export async function actionDraftStatus(input: {
   bookingId: string;
   reviewed?: number;
+  /** Write the draft again from what is known now, over the kept one. */
+  fresh?: boolean;
 }): Promise<Done<StatusDraft>> {
   const parsed = z
-    .object({ bookingId, reviewed: z.number().int().min(0).max(200).optional() })
+    .object({
+      bookingId,
+      reviewed: z.number().int().min(0).max(200).optional(),
+      fresh: z.boolean().optional(),
+    })
     .safeParse(input);
   if (!parsed.success) return { ok: false, error: "That session wasn't found." };
   const caller = await tutorCaller();
@@ -40,9 +47,31 @@ export async function actionDraftStatus(input: {
     caller,
     parsed.data.bookingId,
     booking,
-    parsed.data.reviewed ?? 0
+    parsed.data.reviewed ?? 0,
+    // an admin only viewing reads the kept draft and never replaces it
+    { fresh: !!parsed.data.fresh && !caller.readOnly }
   );
   return draft ? { ok: true, value: draft } : { ok: false, error: "That student wasn't found." };
+}
+
+const keepSchema = z.object({
+  bookingId,
+  subject: z.string().max(120),
+  text: z.string().max(3800),
+  picks: z.array(z.string().max(120)).max(10).optional(),
+});
+
+/** Keeps the tutor's edits to a status not yet sent, so a refresh or another device shows them. */
+export async function actionKeepStatus(input: z.infer<typeof keepSchema>): Promise<Done> {
+  const parsed = keepSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "That status is too long to keep." };
+  const caller = await tutorWriter();
+  if (typeof caller === "string") return { ok: false, error: caller };
+  if (!(await ownsBooking(caller, parsed.data.bookingId))) return { ok: false, error: NOT_YOURS };
+  const { bookingId: id, ...edit } = parsed.data;
+  return (await keepEdits(id, edit))
+    ? { ok: true, value: undefined }
+    : { ok: false, error: "Your edits weren't kept. Copy them before leaving." };
 }
 
 const sendSchema = z.object({

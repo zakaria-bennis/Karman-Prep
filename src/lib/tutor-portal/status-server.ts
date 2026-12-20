@@ -8,6 +8,13 @@
 // costs nothing. When the session ended on the tutor's connected Zoom and no transcript is kept
 // yet, it is fetched first (./zoom.ts).
 //
+// The draft is kept on the booking (bookings.status_pending) as soon as it is written, so the
+// model is asked once, a refresh shows the same words, and the tutor's edits survive. When the
+// tutor's Zoom says a transcript is ready, the draft is written and kept right then
+// (draftForBooking, from the webhook), so it waits for the tutor to review. A kept draft is
+// written again only when asked (Write again) or when a transcript arrives for a draft made
+// without one; never over the tutor's own edits.
+//
 // Homework is chosen for the tutor to confirm (./homework-rec.ts): from what was taught and the
 // student's last 7 days in the portal; with a key, the model may choose among those candidates
 // only.
@@ -23,7 +30,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { computePayout } from "@/lib/payouts/compute-amount";
 import { EMAIL_ON, FROM, resend } from "@/lib/integrations/resend/client";
 import { createAdminClient } from "@/lib/supabase/server";
-import type { TutorCaller } from "./access";
+import { tutorById, type TutorCaller } from "./access";
 import { askModel } from "./ai";
 import { choosePicks, homeworkCandidates, type Pick } from "./homework-rec";
 import { linkReady, sendFromLinkedMail } from "./links";
@@ -65,7 +72,20 @@ export interface StatusDraft extends Status {
   /** The two summary paragraphs were rewritten by the model from the transcript. */
   polished: boolean;
   alreadySent: boolean;
+  /** The tutor has edited this draft; their words are kept. */
+  edited: boolean;
 }
+
+/** What is kept on the booking while the status waits to be sent. */
+type Kept = {
+  subject: string;
+  text: string;
+  picks: string[];
+  polished: boolean;
+  fromTranscript: boolean;
+  by: "auto" | "tutor";
+};
+const NOT_SENT = "recap_email_sent.is.null,recap_email_sent.eq.false";
 
 type Booking = { studentId: string; start: string; end: string; minutes: number };
 
@@ -85,7 +105,8 @@ export async function buildStatusDraft(
   caller: TutorCaller,
   bookingId: string,
   booking: Booking,
-  reviewed: number
+  reviewed: number,
+  opts: { fresh?: boolean } = {}
 ): Promise<StatusDraft | null> {
   const d = db();
   // a session that ended on the tutor's connected Zoom: fetch its transcript first
@@ -109,7 +130,7 @@ export async function buildStatusDraft(
       .select("mail_provider, zoom_connected_at, fireflies_key_enc")
       .eq("tutor_user_id", caller.userId)
       .maybeSingle(),
-    d.from("bookings").select("recap_email_sent").eq("id", bookingId).maybeSingle(),
+    d.from("bookings").select("recap_email_sent, status_pending").eq("id", bookingId).maybeSingle(),
   ]);
   const s = student as {
     clerk_id: string;
@@ -123,6 +144,13 @@ export async function buildStatusDraft(
   const zone = parents.find((p) => p.time_zone)?.time_zone || s.time_zone || caller.zone;
   const kept = ((transcriptRows.data ?? []) as { body: string; source: string }[])[0] ?? null;
   const transcript = kept?.body ?? null;
+  const st = state.data as { recap_email_sent: boolean | null; status_pending: Kept | null } | null;
+  const stored = st?.status_pending ?? null;
+  // the kept draft stands unless asked to write again, or a transcript has come since it was made
+  const reuse =
+    !opts.fresh && stored && (stored.by === "tutor" || stored.fromTranscript || !transcript)
+      ? stored
+      : null;
 
   // what was taught: marked covered in session mode, else the plan, else what the transcript names
   const marked = view.plan.filter((p) => p.covered).map((p) => p.skill);
@@ -144,7 +172,13 @@ export async function buildStatusDraft(
     open: openHomework.map((h) => h.title),
   });
   const overdue = openHomework.filter((h) => h.state === "late").length;
-  const picks = choosePicks(candidates, overdue, await modelChoice(candidates, first, transcript));
+  const picks = reuse
+    ? choosePicks(
+        candidates,
+        overdue,
+        reuse.picks.map((skill) => candidates.findIndex((c) => c.skill === skill))
+      )
+    : choosePicks(candidates, overdue, await modelChoice(candidates, first, transcript));
   const draft = draftStatus({
     first,
     tutorName: caller.name,
@@ -162,7 +196,22 @@ export async function buildStatusDraft(
         }
       : null,
   });
-  const polished = transcript ? await polish(draft.text, transcript, first) : null;
+  const polished = !reuse && transcript ? await polish(draft.text, transcript, first) : null;
+  if (!reuse && !st?.recap_email_sent) {
+    const fresh: Kept = {
+      subject: draft.subject,
+      text: polished ?? draft.text,
+      picks: picks.map((p) => p.skill),
+      polished: !!polished,
+      fromTranscript: !!transcript,
+      by: "auto",
+    };
+    await d
+      .from("bookings")
+      .update({ status_pending: fresh, status_pending_at: new Date().toISOString() })
+      .eq("id", bookingId)
+      .or(NOT_SENT);
+  }
   const mine = settings.data as {
     mail_provider: "google" | "microsoft" | null;
     zoom_connected_at: string | null;
@@ -172,7 +221,8 @@ export async function buildStatusDraft(
 
   return {
     ...draft,
-    text: polished ?? draft.text,
+    subject: reuse?.subject ?? draft.subject,
+    text: reuse?.text ?? polished ?? draft.text,
     bookingId,
     first,
     studentClerkId: s.clerk_id,
@@ -192,9 +242,74 @@ export async function buildStatusDraft(
     zoom: !!mine?.zoom_connected_at,
     fireflies: !!mine?.fireflies_key_enc,
     fromTranscript: !!transcript,
-    polished: !!polished,
-    alreadySent: !!(state.data as { recap_email_sent: boolean | null } | null)?.recap_email_sent,
+    polished: reuse ? reuse.polished : !!polished,
+    alreadySent: !!st?.recap_email_sent,
+    edited: reuse?.by === "tutor",
   };
+}
+
+/** Keeps the tutor's edits to a draft not yet sent, so they survive a refresh. */
+export async function keepEdits(
+  bookingId: string,
+  edit: { subject: string; text: string; picks?: readonly string[] }
+): Promise<boolean> {
+  const d = db();
+  const { data } = await d
+    .from("bookings")
+    .select("recap_email_sent, status_pending")
+    .eq("id", bookingId)
+    .maybeSingle();
+  const row = data as { recap_email_sent: boolean | null; status_pending: Kept | null } | null;
+  if (!row || row.recap_email_sent) return false;
+  const was = row.status_pending;
+  const kept: Kept = {
+    subject: edit.subject,
+    text: edit.text,
+    picks: edit.picks ? [...edit.picks] : (was?.picks ?? []),
+    polished: was?.polished ?? false,
+    fromTranscript: was?.fromTranscript ?? false,
+    by: "tutor",
+  };
+  const { error } = await d
+    .from("bookings")
+    .update({ status_pending: kept, status_pending_at: new Date().toISOString() })
+    .eq("id", bookingId)
+    .or(NOT_SENT);
+  return !error;
+}
+
+/** Writes and keeps the draft for a session with no one signed in: when the tutor's Zoom says
+ *  its transcript is ready. Never sends. Answers whether a draft is kept now. */
+export async function draftForBooking(tutorUserId: string, bookingId: string): Promise<boolean> {
+  const caller = await tutorById(tutorUserId);
+  if (!caller) return false;
+  const { data } = await db()
+    .from("bookings")
+    .select("tutor_id, student_id, scheduled_start, scheduled_end, duration_minutes, status")
+    .eq("id", bookingId)
+    .maybeSingle();
+  const b = data as {
+    tutor_id: string;
+    student_id: string;
+    scheduled_start: string;
+    scheduled_end: string;
+    duration_minutes: number | null;
+    status: string | null;
+  } | null;
+  if (!b || b.tutor_id !== tutorUserId) return false;
+  if (b.status === "cancelled" || b.status === "no_show") return false;
+  const draft = await buildStatusDraft(
+    caller,
+    bookingId,
+    {
+      studentId: b.student_id,
+      start: b.scheduled_start,
+      end: b.scheduled_end,
+      minutes: b.duration_minutes ?? 60,
+    },
+    0
+  );
+  return !!draft;
 }
 
 /** Rewrites the Session Summary from the transcript, keeping every other line. Null with no key,
@@ -271,11 +386,27 @@ export async function sendStatus(
     status: string | null;
     tutor_id: string | null;
   } | null;
-  if (st?.recap_email_sent) return { ok: false, error: "This session's status already went out." };
-  // a status makes the session payable: only for one that took place and has its pay record
-  if (st?.status === "cancelled" || st?.status === "no_show")
-    return { ok: false, error: "This session didn't take place, so it has no status." };
   if (!st) return { ok: false, error: "That session wasn't found." };
+  if (st.recap_email_sent) return { ok: false, error: "This session's status already went out." };
+  // a status makes the session payable: only for one that took place and has its pay record
+  if (st.status === "cancelled" || st.status === "no_show")
+    return { ok: false, error: "This session didn't take place, so it has no status." };
+
+  // Claim the send before anything goes out: only one press, tab or retry gets past here, so a
+  // parent never receives two copies. Every early return below hands the claim back.
+  const { data: claim } = await d
+    .from("bookings")
+    .update({ recap_email_sent: true })
+    .eq("id", bookingId)
+    .or("recap_email_sent.is.null,recap_email_sent.eq.false")
+    .select("id");
+  if ((claim ?? []).length === 0)
+    return { ok: false, error: "This session's status already went out." };
+  const release = async (error: string) => {
+    await d.from("bookings").update({ recap_email_sent: false }).eq("id", bookingId);
+    return { ok: false as const, error };
+  };
+
   // booking a Private session makes no pay record, so the first status makes it
   if (!st.session_id) {
     const made = crypto.randomUUID();
@@ -286,9 +417,8 @@ export async function sendStatus(
       scheduled_end: booking.end,
       status: "completed",
     });
-    if (payError) return { ok: false, error: "This session's pay record wasn't made. Try again." };
-    // attached only if no other send attached one first: two sends at once must not leave two
-    // payable records for one session
+    if (payError) return release("This session's pay record wasn't made. Try again.");
+    // attached only if the booking has none: a session never ends up with two payable records
     const { data: claimed } = await d
       .from("bookings")
       .update({ session_id: made })
@@ -297,22 +427,85 @@ export async function sendStatus(
       .select("id");
     if ((claimed ?? []).length === 0) {
       await d.from("sessions").delete().eq("id", made);
-      return { ok: false, error: "This session's status already went out." };
+      return release("This session's status already went out.");
     }
     st.session_id = made;
   }
   const now = new Date().toISOString();
+  const tutorId = st.tutor_id ?? caller.userId;
   const [parents, rate] = await Promise.all([
     parentsOf(booking.studentId),
-    d.from("users").select("hourly_rate").eq("id", caller.userId).maybeSingle(),
+    // the session's own tutor's rate, even when an admin sends it for them
+    d.from("users").select("hourly_rate").eq("id", tutorId).maybeSingle(),
   ]);
   const body = `${status.subject}\n\n${status.text}`;
+
+  // email first: if the parents' email was asked for and can't go out, nothing goes out, the send
+  // is handed back, and the tutor can press Send again. A failed email never counts as sent.
+  const to = parents.map((p) => p.email).filter((e): e is string => !!e);
+  const wantsEmail =
+    to.length > 0 && (via.includes("linked") || (via.includes("email") && EMAIL_ON));
+  let emailStatus = "skipped";
+  let messageId: string | null = null;
+  let emailError: string | null = null;
+  const mailed: Channel[] = [];
+  if (via.includes("linked") && to.length > 0) {
+    const { data: s } = await d
+      .from("tutor_settings")
+      .select("mail_provider")
+      .eq("tutor_user_id", caller.userId)
+      .maybeSingle();
+    const provider = (s as { mail_provider: "google" | "microsoft" | null } | null)?.mail_provider;
+    if (provider && (await sendFromLinkedMail(caller.userId, provider, { to, ...status }))) {
+      mailed.push("linked");
+      emailStatus = "sent";
+    } else emailError = "linked send failed";
+  }
+  if (via.includes("email") && mailed.length === 0 && to.length > 0 && EMAIL_ON) {
+    const res = await resend.emails
+      .send({
+        from: `${caller.name} via Karman <${FROM}>`,
+        to,
+        subject: status.subject,
+        text: status.text,
+        ...(caller.email ? { replyTo: caller.email } : {}),
+      })
+      .catch((e: unknown) => ({ data: null, error: { message: String(e) } }));
+    if (res.data?.id) {
+      mailed.push("email");
+      emailStatus = "sent";
+      messageId = res.data.id;
+    } else emailError = res.error?.message?.slice(0, 300) ?? "send failed";
+  }
+  if (wantsEmail && mailed.length === 0) {
+    await d.from("status_email_log").insert({
+      booking_id: bookingId,
+      tutor_user_id: caller.userId,
+      student_user_id: booking.studentId,
+      recipient_emails: to,
+      channels_used: [],
+      status: "failed",
+      error_message: emailError,
+      sent_at: now,
+    });
+    return release(
+      "The email to the parents didn't go out, so nothing was sent. Press Send to try again."
+    );
+  }
 
   // portal: the parent portal's notes and the daily email's tutor note
   const { error } = await d
     .from("parent_session_notes")
     .insert({ student_user_id: booking.studentId, tutor_user_id: caller.userId, body });
-  if (error) return { ok: false, error: "The status wasn't saved. Try again." };
+  if (error) {
+    // the parents' email has gone, so the send stays claimed: a retry would email them twice
+    if (mailed.length > 0)
+      return {
+        ok: false,
+        error: "The email went out, but the portal copy wasn't saved. Tell Karman.",
+      };
+    return release("The status wasn't saved. Try again.");
+  }
   const { data: kept } = await d
     .from("tutor_notes")
     .select("id")
@@ -348,41 +541,7 @@ export async function sendStatus(
     );
     if (!chatError) sent.push("chat");
   }
-
-  // email: Karman's sender, replies to the tutor; or the tutor's own linked account
-  const to = parents.map((p) => p.email).filter((e): e is string => !!e);
-  let emailStatus = "skipped";
-  let messageId: string | null = null;
-  let emailError: string | null = null;
-  if (via.includes("linked") && to.length > 0) {
-    const { data: s } = await d
-      .from("tutor_settings")
-      .select("mail_provider")
-      .eq("tutor_user_id", caller.userId)
-      .maybeSingle();
-    const provider = (s as { mail_provider: "google" | "microsoft" | null } | null)?.mail_provider;
-    if (provider && (await sendFromLinkedMail(caller.userId, provider, { to, ...status }))) {
-      sent.push("linked");
-      emailStatus = "sent";
-    } else emailError = "linked send failed";
-  }
-  if (via.includes("email") && !sent.includes("linked") && to.length > 0 && EMAIL_ON) {
-    const res = await resend.emails.send({
-      from: `${caller.name} via Karman <${FROM}>`,
-      to,
-      subject: status.subject,
-      text: status.text,
-      ...(caller.email ? { replyTo: caller.email } : {}),
-    });
-    if (res.data?.id) {
-      sent.push("email");
-      emailStatus = "sent";
-      messageId = res.data.id;
-    } else {
-      emailStatus = "failed";
-      emailError = res.error?.message?.slice(0, 300) ?? "send failed";
-    }
-  }
+  sent.push(...mailed);
 
   // the session's own record: the status is its recap; the next brief opens with the priority
   const priority =

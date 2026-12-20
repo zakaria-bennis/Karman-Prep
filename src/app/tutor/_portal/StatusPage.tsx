@@ -7,13 +7,16 @@
 //   Homework       chosen from the session and the last 7 days, confirmed in one press; with
 //                  "Always assign after each session" it is set as the status goes out
 //   Session notes  the session's transcript, word for word; the draft is made again from it
+// The draft is kept on the session as it is written (by the webhook when Zoom's transcript
+// arrives, or on first open), and the tutor's edits are kept as they type, so a refresh or another
+// device shows the same words.
 // The lower two tiles are in StatusTiles.tsx.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { mailtoLink, withHomework } from "@/lib/tutor-portal/status";
 import type { StatusDraft } from "@/lib/tutor-portal/status-server";
 import { Empty } from "./Bits";
 import { actionAssign } from "./actions";
-import { actionDraftStatus, actionSendStatus } from "./status-actions";
+import { actionDraftStatus, actionKeepStatus, actionSendStatus } from "./status-actions";
 import { HomeworkTile, inAWeek, NotesTile, skillIds } from "./StatusTiles";
 import { useTutor } from "./tutorData";
 import t from "./tutor.module.css";
@@ -39,27 +42,46 @@ export default function StatusPage({
   const [sent, setSent] = useState<Channel[] | null>(null);
   const [said, setSaid] = useState<string | null>(null);
 
-  const load = useCallback(() => {
-    actionDraftStatus({ bookingId, reviewed }).then((r) => {
-      if (!r.ok) return setError(r.error);
-      setDraft(r.value);
-      setSubject(r.value.subject);
-      setText(r.value.text);
-      setVia(
-        new Set<Channel>([
-          "portal",
-          ...(r.value.can.chat ? (["chat"] as const) : []),
-          ...(r.value.can.linked
-            ? (["linked"] as const)
-            : r.value.can.email
-              ? (["email"] as const)
-              : []),
-        ])
-      );
-      if (r.value.alreadySent) setSent(["portal"]);
-    });
-  }, [bookingId, reviewed]);
-  useEffect(load, [load]);
+  // the words as last loaded or kept: an edit differing from them is kept after a pause
+  const keptWords = useRef("");
+
+  const load = useCallback(
+    (fresh = false) => {
+      actionDraftStatus({ bookingId, reviewed, fresh }).then((r) => {
+        if (!r.ok) return setError(r.error);
+        keptWords.current = `${r.value.subject}\n${r.value.text}`;
+        setDraft(r.value);
+        setSubject(r.value.subject);
+        setText(r.value.text);
+        setVia(
+          new Set<Channel>([
+            "portal",
+            ...(r.value.can.chat ? (["chat"] as const) : []),
+            ...(r.value.can.linked
+              ? (["linked"] as const)
+              : r.value.can.email
+                ? (["email"] as const)
+                : []),
+          ])
+        );
+        if (r.value.alreadySent) setSent(["portal"]);
+      });
+    },
+    [bookingId, reviewed]
+  );
+  useEffect(() => load(), [load]);
+
+  // keep the tutor's edits a second after they stop typing
+  useEffect(() => {
+    const words = `${subject}\n${text}`;
+    if (!draft || sent || readOnly || words === keptWords.current) return;
+    const id = window.setTimeout(() => {
+      actionKeepStatus({ bookingId, subject, text }).then((r) => {
+        if (r.ok) keptWords.current = words;
+      });
+    }, 1000);
+    return () => window.clearTimeout(id);
+  }, [subject, text, draft, sent, readOnly, bookingId]);
 
   if (error)
     return (
@@ -121,11 +143,13 @@ export default function StatusPage({
         <h2 id="status">
           Status
           <small>
-            {draft.polished
-              ? "Written from your notes"
-              : draft.fromTranscript
-                ? "Uses your notes"
-                : "From the session"}
+            {draft.edited
+              ? "Your edits are kept"
+              : draft.polished
+                ? "Written from your notes"
+                : draft.fromTranscript
+                  ? "Uses your notes"
+                  : "From the session"}
           </small>
         </h2>
         <label className={t.field}>
@@ -250,7 +274,7 @@ export default function StatusPage({
         onPicks={(skills) => setText((now) => withHomework(now, draft.first, skills))}
       />
 
-      <NotesTile draft={draft} readOnly={readOnly || !!sent} onSaved={load} />
+      <NotesTile draft={draft} readOnly={readOnly || !!sent} onSaved={() => load(true)} />
     </div>
   );
 }
