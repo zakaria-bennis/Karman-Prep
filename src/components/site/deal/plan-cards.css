@@ -149,6 +149,21 @@
     translate 0.45s var(--spring),
     box-shadow 0.3s;
 }
+:is(.ks, .kp-plans) .pz-top {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+/* side by side, every card's button sits on one line: the cards share three rows (top, button, list) */
+@media (min-width: 901px) {
+  :is(.ks, .kp-plans) .pz-card {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    row-gap: 12px;
+    align-content: start;
+  }
+}
 :is(.ks.lit[data-mode="dark"], :root:not([data-kp-mode="light"]) .kp-plans) .pz-card {
   color: var(--cream);
   background:

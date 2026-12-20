@@ -221,97 +221,99 @@ export default function PlanCards({
         data-best={(best ? p.id === best : p.best) || undefined}
         style={{ "--i": i } as CSSProperties}
       >
-        {p.ribbon ? (
-          <em className="pl-rib">
-            <span>{p.ribbon}</span>
-          </em>
-        ) : null}
-        {p.terms ? (
-          <div className="pz-term" role="radiogroup" aria-label={p.name} data-on={picked}>
-            <i aria-hidden="true" />
-            {p.terms.map((x, k) => (
-              <button
-                key={x.label}
-                type="button"
-                role="radio"
-                aria-checked={picked === k}
-                onClick={() => setTerm((m) => ({ ...m, [p.id]: k }))}
-              >
-                {x.label}
-              </button>
-            ))}
-          </div>
-        ) : null}
-        {best === p.id ? <p className="pz-fits">{words.fits}</p> : null}
-        {p.award ? (
-          <button
-            className="pz-award"
-            type="button"
-            aria-haspopup="dialog"
-            // a cohort without the scholarship keeps the badge's room, so the card never jumps
-            data-off={cohort?.award ? undefined : ""}
-            aria-hidden={cohort?.award ? undefined : true}
-            disabled={!cohort?.award}
-            onClick={(e) => {
-              opener.current = e.currentTarget;
-              setPop(p.award ?? null);
-            }}
-          >
-            <Medal />
-            <span>
-              <b>{p.award.badge}</b>
-              <i>{p.award.badgeSub}</i>
-            </span>
-          </button>
-        ) : null}
-        {p.promise ? (
-          <p className="pz-promise">
-            <Shield />
-            {p.promise}
-          </p>
-        ) : null}
-        <div className="pz-head">
-          <h2>{p.name}</h2>
-        </div>
-        <p className="pz-price" key={t?.label} aria-live="polite">
-          <b className="num">{t?.price ?? p.price}</b>
-          <span>{t?.unit ?? p.unit}</span>
-          {(t?.note ?? p.note) ? <small>{t?.note ?? p.note}</small> : null}
-        </p>
-        {p.cohorts && cohort ? (
-          <div className="pz-when">
-            <span>{words.sat}</span>
-            <div
-              className="pz-dates"
-              role="radiogroup"
-              aria-label={words.sat}
-              style={
-                { "--n": p.cohorts.length, "--at": p.cohorts.indexOf(cohort) } as CSSProperties
-              }
-            >
+        <div className="pz-top">
+          {p.ribbon ? (
+            <em className="pl-rib">
+              <span>{p.ribbon}</span>
+            </em>
+          ) : null}
+          {p.terms ? (
+            <div className="pz-term" role="radiogroup" aria-label={p.name} data-on={picked}>
               <i aria-hidden="true" />
-              {p.cohorts.map((c, k) => (
+              {p.terms.map((x, k) => (
                 <button
-                  key={c.sat}
+                  key={x.label}
                   type="button"
                   role="radio"
-                  aria-checked={c === cohort}
-                  onClick={() => setWhen(k)}
+                  aria-checked={picked === k}
+                  onClick={() => setTerm((m) => ({ ...m, [p.id]: k }))}
                 >
-                  {c.sat}
+                  {x.label}
                 </button>
               ))}
             </div>
-            <p aria-live="polite">
-              <small>
-                {words.starts} {cohort.starts}
-              </small>
-              <small>
-                {words.closes} {cohort.closes}
-              </small>
+          ) : null}
+          {best === p.id ? <p className="pz-fits">{words.fits}</p> : null}
+          {p.award ? (
+            <button
+              className="pz-award"
+              type="button"
+              aria-haspopup="dialog"
+              // a cohort without the scholarship keeps the badge's room, so the card never jumps
+              data-off={cohort?.award ? undefined : ""}
+              aria-hidden={cohort?.award ? undefined : true}
+              disabled={!cohort?.award}
+              onClick={(e) => {
+                opener.current = e.currentTarget;
+                setPop(p.award ?? null);
+              }}
+            >
+              <Medal />
+              <span>
+                <b>{p.award.badge}</b>
+                <i>{p.award.badgeSub}</i>
+              </span>
+            </button>
+          ) : null}
+          {p.promise ? (
+            <p className="pz-promise">
+              <Shield />
+              {p.promise}
             </p>
+          ) : null}
+          <div className="pz-head">
+            <h2>{p.name}</h2>
           </div>
-        ) : null}
+          <p className="pz-price" key={t?.label} aria-live="polite">
+            <b className="num">{t?.price ?? p.price}</b>
+            <span>{t?.unit ?? p.unit}</span>
+            {(t?.note ?? p.note) ? <small>{t?.note ?? p.note}</small> : null}
+          </p>
+          {p.cohorts && cohort ? (
+            <div className="pz-when">
+              <span>{words.sat}</span>
+              <div
+                className="pz-dates"
+                role="radiogroup"
+                aria-label={words.sat}
+                style={
+                  { "--n": p.cohorts.length, "--at": p.cohorts.indexOf(cohort) } as CSSProperties
+                }
+              >
+                <i aria-hidden="true" />
+                {p.cohorts.map((c, k) => (
+                  <button
+                    key={c.sat}
+                    type="button"
+                    role="radio"
+                    aria-checked={c === cohort}
+                    onClick={() => setWhen(k)}
+                  >
+                    {c.sat}
+                  </button>
+                ))}
+              </div>
+              <p aria-live="polite">
+                <small>
+                  {words.starts} {cohort.starts}
+                </small>
+                <small>
+                  {words.closes} {cohort.closes}
+                </small>
+              </p>
+            </div>
+          ) : null}
+        </div>
         {owned === p.id ? (
           <p className="pz-yours">{words.yours.replace("{plan}", p.name)}</p>
         ) : held && comesWith(p.id) ? (
