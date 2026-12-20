@@ -54,7 +54,10 @@ export function ExamIntro({
         <li className={s.tile}>
           <AdaptiveArt />
           <b>Adaptive</b>
-          <p>Module 2 gets harder or easier based on Module 1. Scored 400 to 1600, like the SAT.</p>
+          <p>
+            Module 2 gets harder or easier based on Module 1. Scored using the same algorithm as the
+            SAT.
+          </p>
         </li>
         <li className={s.tile}>
           <SkillsArt />

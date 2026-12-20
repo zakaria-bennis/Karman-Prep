@@ -206,6 +206,8 @@ describe("the Exams page", () => {
     const card = document.querySelector("dialog");
     expect(card?.textContent).toContain("Full-length exams");
     expect(card?.textContent).toContain("Adaptive");
+    expect(card?.textContent).toContain("same algorithm as the SAT");
+    expect(card?.textContent).not.toContain("400 to 1600");
     expect(card?.textContent).toContain("Weak skills");
     expect(card?.textContent).toContain("Predicted score");
     expect(card?.textContent).toContain("up to 3 exams per week");

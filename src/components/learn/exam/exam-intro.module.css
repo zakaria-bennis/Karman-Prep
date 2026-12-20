@@ -1,9 +1,10 @@
 /*
  * The Exams page's first-visit card (ExamIntro.tsx): a heading, four colored tiles and Karman the fox
- * hanging in upside down from the top right corner (founder, 2026-12-19: no list, no generic icons,
- * "a lot more color and liveliness", the fox peeking in "like an animation"). The tiles are flat
- * glass, with no stripe, outline or glow on an edge; their pictures are small copies of Karman's own
- * marks (the exam's modules, the Library's level bars, the Progress score line, a week of days). The card sits inside the page's own
+ * lowering himself in upside down at the top right corner (founder, 2026-12-19: no list, no generic icons,
+ * "a lot more color and liveliness", the fox peeking in "like an animation"). Each tile is flat
+ * glass in a tint of its own, with no stripe, outline or glow on an edge; the pictures are small copies
+ * of Karman's own marks (the exam's modules, the Reinforce rows from an exam's end, the Progress score
+ * line, a week of days), and each moves a little, once, as the card opens. The card sits inside the page's own
  * element, so it reads the page's --acc-ink and --serif. The stage zeroes the margins of headings and
  * paragraphs (.stage p), so a rule that sets one is written ".intro .title": one class more.
  */
@@ -14,7 +15,8 @@
   padding: 30px 30px 28px;
   border: 0;
   border-radius: 28px;
-  background: color-mix(in srgb, var(--sky) 94%, var(--ink));
+  --card: color-mix(in srgb, var(--sky) 94%, var(--ink));
+  background: var(--card);
   color: var(--ink);
   box-shadow: 0 30px 80px -30px rgb(10 12 30 / 0.7);
 }
@@ -64,12 +66,19 @@
 }
 .intro[open] .fox {
   animation:
-    fox-in 0.7s 0.35s cubic-bezier(0.34, 1.4, 0.5, 1) backwards,
-    fox-look 5s 1.6s ease-in-out infinite;
+    fox-in 1.3s 0.55s cubic-bezier(0.3, 1.25, 0.45, 1) backwards,
+    fox-look 5s 2.6s ease-in-out infinite;
 }
+/* he lowers himself in from above the card's top edge, slowly enough to be watched, and sways once */
 @keyframes fox-in {
   from {
-    transform: translateY(-100%);
+    transform: translateY(-104%);
+  }
+  70% {
+    transform: translateY(3%) rotate(3deg);
+  }
+  86% {
+    transform: translateY(-1%) rotate(-2deg);
   }
 }
 @keyframes fox-look {
@@ -92,7 +101,7 @@
 .peek :global(.m-lid) {
   transform-box: fill-box;
   transform-origin: center;
-  animation: fox-blink 4.2s 2s infinite;
+  animation: fox-blink 4.2s 3s infinite;
 }
 @keyframes fox-blink {
   0%,
@@ -107,7 +116,7 @@
 .peek :global(.m-ear):first-child {
   transform-box: fill-box;
   transform-origin: 50% 100%;
-  animation: fox-ear 5s 2.6s infinite;
+  animation: fox-ear 5s 3.6s infinite;
 }
 @keyframes fox-ear {
   0%,
@@ -129,13 +138,24 @@
   padding: 0;
   list-style: none;
 }
+/* each tile has a tint of its own, flat, with no edge; its picture's accent is the same color */
 .tile {
+  --tint: #4c8df6;
   display: grid;
-  grid-template-rows: 64px auto 1fr;
+  grid-template-rows: 82px auto 1fr;
   gap: 4px;
   padding: 16px 16px 18px;
   border-radius: 20px;
-  background: var(--tray);
+  background: color-mix(in srgb, var(--tint) 20%, transparent);
+}
+.tile:nth-child(2) {
+  --tint: #f0716a;
+}
+.tile:nth-child(3) {
+  --tint: #38a47b;
+}
+.tile:nth-child(4) {
+  --tint: #8e6be8;
 }
 .intro[open] .tile {
   animation: tile-in 0.42s var(--out) backwards;
@@ -180,12 +200,36 @@
   line-height: 1;
 }
 
-/* Module 1, then the harder or the easier Module 2: the page's own small tags */
+/* Module 1 is the same set for everyone; how it went picks Module 2: the harder set or the easier */
 .route {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto 32px auto;
+  grid-template-rows: auto auto;
+  justify-content: start;
   align-items: center;
-  gap: 4px;
+  gap: 7px 5px;
   color: var(--soft);
+}
+.route small {
+  font-size: 0.85em;
+  font-weight: 700;
+}
+/* Module 1's answers: three right, one missed */
+.answers {
+  display: flex;
+  gap: 5px;
+  padding: 10px 11px;
+  border-radius: 14px;
+  background: var(--tray);
+}
+.answers i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+.answers i[data-miss] {
+  opacity: 0.28;
 }
 .fork {
   display: grid;
@@ -194,62 +238,131 @@
 .chip {
   display: inline-flex;
   align-items: center;
-  min-height: 24px;
-  padding: 0 9px;
-  border-radius: 12px;
+  min-height: 25px;
+  padding: 0 11px;
+  border-radius: 13px;
   background: var(--tray);
-  color: var(--ink);
+  color: var(--soft);
   white-space: nowrap;
 }
 .chip[data-on] {
-  background: var(--go);
-  color: var(--on-go);
+  background: var(--tint);
+  color: #10122a;
+}
+/* once, as the card opens: the answers come in one by one, the line reaches Module 2, Harder lights */
+.intro[open] .answers i {
+  animation: dot-in 0.3s var(--out) backwards;
+}
+.intro[open] .answers i:nth-child(1) {
+  animation-delay: 0.5s;
+}
+.intro[open] .answers i:nth-child(2) {
+  animation-delay: 0.68s;
+}
+.intro[open] .answers i:nth-child(3) {
+  animation-delay: 0.86s;
+}
+.intro[open] .answers i:nth-child(4) {
+  animation-delay: 1.04s;
+}
+.intro[open] .route path[pathLength] {
+  stroke-dasharray: 1;
+  animation: route-draw 0.5s 1.3s var(--out) backwards;
+}
+.intro[open] .chip[data-on] {
+  animation: chip-on 0.4s 1.7s var(--out) backwards;
+}
+/* hidden until it starts: a round line end would show as a dot */
+@keyframes route-draw {
+  from {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+}
+@keyframes dot-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@keyframes chip-on {
+  from {
+    background: var(--tray);
+    color: var(--soft);
+  }
 }
 
-/* three skills with the Library's level bars (library.module.css: three greens, three bars) */
-.skills {
-  --p1: #86d0ac;
-  --p2: #38a47b;
-  --p3: #0a5a43;
-  --edge: rgb(10 70 52 / 0.6);
+/* the Reinforce rows from the end of an exam (exam.module.css .step, ending.module.css .press and the
+   severity tints): the skill, the points it cost, the button */
+.reinforce {
   display: grid;
   gap: 5px;
 }
-:global(:root[data-kp-mode="dark"]) .skills {
-  --p1: #9be0c0;
-  --p2: #45b48a;
-  --p3: #0e6f53;
-  --edge: rgb(255 255 255 / 0.62);
-}
-.skill {
+.step {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  color: var(--soft);
+  gap: 6px;
+  padding: 5px 6px 5px 10px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--sev) 24%, var(--card));
 }
-.skill[data-weak] {
-  color: var(--ink);
+.step[data-sev="high"] {
+  --sev: #ff4f64;
 }
-.pips {
+.step[data-sev="mid"] {
+  --sev: #ff8a1c;
+}
+.step > span:first-child {
   display: grid;
-  grid-template-columns: repeat(3, 14px);
   gap: 3px;
+  min-width: 0;
+}
+/* one class more than ".intro .tile b", the tile's own heading */
+.intro .tile .step b {
+  margin: 0;
+  font-size: 1em;
+  font-weight: 700;
+  line-height: 1;
+}
+.step small {
+  color: var(--soft);
+  font-size: 0.82em;
+  font-weight: 600;
+}
+.press {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   flex: none;
+  min-height: 24px;
+  padding: 0 9px;
+  border-radius: 12px;
+  background: var(--go);
+  color: var(--on-go);
+  font-size: 0.9em;
+  font-weight: 750;
 }
-.pips i {
-  height: 6px;
-  border-radius: 3px;
-  box-shadow: 0 0 0 1px var(--edge);
+/* a chevron, drawn */
+.press::after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-top: 1.5px solid currentColor;
+  border-right: 1.5px solid currentColor;
+  transform: rotate(45deg);
 }
-.pips[data-level="1"] i[data-on] {
-  background: var(--p1);
+.intro[open] .step {
+  animation: tile-in 0.4s var(--out) backwards;
 }
-.pips[data-level="2"] i[data-on] {
-  background: var(--p2);
+.intro[open] .step:nth-child(1) {
+  animation-delay: 0.6s;
 }
-.pips[data-level="3"] i[data-on] {
-  background: var(--p3);
+.intro[open] .step:nth-child(2) {
+  animation-delay: 0.72s;
 }
 
 /* the Progress page's score line: green, a fading fill, a point for each exam */
@@ -281,10 +394,10 @@
 }
 .intro[open] .score [data-part="line"] {
   stroke-dasharray: 1;
-  animation: draw 0.8s 0.3s var(--out) backwards;
+  animation: draw 0.9s 0.7s var(--out) backwards;
 }
 .intro[open] .score [data-part="ring"] {
-  animation: breathe 2.4s 1.2s ease-in-out infinite;
+  animation: breathe 2.4s 1.8s ease-in-out infinite;
 }
 @keyframes draw {
   from {
@@ -313,8 +426,21 @@
   color: var(--soft);
 }
 .days span[data-on] {
-  background: var(--go);
-  color: var(--on-go);
+  background: var(--tint);
+  color: #10122a;
+}
+/* the three exam days come in one after another */
+.intro[open] .days span[data-on] {
+  animation: dot-in 0.35s var(--out) backwards;
+}
+.intro[open] .days span:nth-child(2) {
+  animation-delay: 0.8s;
+}
+.intro[open] .days span:nth-child(4) {
+  animation-delay: 0.95s;
+}
+.intro[open] .days span:nth-child(6) {
+  animation-delay: 1.1s;
 }
 
 .intro > button {
@@ -342,7 +468,7 @@
     margin: 14px 0 18px;
   }
   .tile {
-    padding: 12px 12px 14px;
+    padding: 12px 10px 14px;
     border-radius: 18px;
   }
   .intro .tile b {
@@ -354,20 +480,35 @@
   .art {
     font-size: 11px;
   }
+  .tile {
+    grid-template-rows: 74px auto 1fr;
+  }
   .route {
-    gap: 2px;
+    grid-template-columns: auto 16px auto;
+    gap: 5px 2px;
     font-size: 10.5px;
   }
   .route svg {
     width: 16px;
   }
+  .answers {
+    gap: 3px;
+    padding: 7px;
+  }
+  .answers i {
+    width: 6px;
+    height: 6px;
+  }
   .chip {
     min-height: 22px;
-    padding: 0 6px;
+    padding: 0 7px;
   }
-  .pips {
-    grid-template-columns: repeat(3, 10px);
-    gap: 2px;
+  .step {
+    padding: 4px 5px 4px 8px;
+  }
+  .press {
+    min-height: 22px;
+    padding: 0 7px;
   }
 }
 
@@ -376,6 +517,11 @@
   .intro[open] .fox,
   .intro[open] .tile,
   .intro[open] .score [data-part],
+  .intro[open] .answers i,
+  .intro[open] .route path,
+  .intro[open] .chip,
+  .intro[open] .step,
+  .intro[open] .days span,
   .peek :global(.m-lid),
   .peek :global(.m-ear):first-child {
     animation: none;

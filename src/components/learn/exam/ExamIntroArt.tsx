@@ -1,20 +1,38 @@
 // The four small pictures on the Exams page's first-visit card. Each is a small copy of something the
 // student meets in Karman itself (founder, 2026-12-19: the pictures must reflect the portal and say
-// what the words under them say): the exam's own modules, the Library's level bars, the Progress
-// page's score line with its exam points, and a week of days. Styles are in exam-intro.module.css.
+// what the words under them say): Module 1 deciding Module 2, the Reinforce rows from the end of an
+// exam, the Progress page's score line with its exam points, and a week of days. Styles and the small
+// movements are in exam-intro.module.css.
 import s from "./exam-intro.module.css";
 
-/** Module 1, then the harder or the easier Module 2. */
+/** Module 1 is one set for everyone; how it went picks the harder or the easier Module 2. */
 export const AdaptiveArt = () => (
   <div className={`${s.art} ${s.route}`} aria-hidden="true">
-    <span className={s.chip}>Module 1</span>
-    <svg viewBox="0 0 28 44" width="28" height="44">
+    <small>Module 1</small>
+    <i />
+    <small>Module 2</small>
+    <span className={s.answers}>
+      <i />
+      <i />
+      <i />
+      <i data-miss />
+    </span>
+    <svg viewBox="0 0 28 50" width="32" height="56" preserveAspectRatio="none">
       <path
-        d="M2 22H10C18 22 14 8 26 8M10 22C18 22 14 36 26 36"
+        pathLength="1"
+        d="M1 25H9C17 25 13 11 27 11"
         fill="none"
         stroke="currentColor"
         strokeWidth="2"
         strokeLinecap="round"
+      />
+      <path
+        d="M9 25C17 25 13 39 27 39"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        opacity="0.35"
       />
     </svg>
     <span className={s.fork}>
@@ -26,23 +44,22 @@ export const AdaptiveArt = () => (
   </div>
 );
 
-/** Three skills with the Library's level bars, the weakest first. */
+/** The Reinforce rows from the end of an exam (ExamEnding.tsx): the skill, the points it cost, and
+ *  the button, on the same red and orange tints. */
 export const SkillsArt = () => (
-  <div className={`${s.art} ${s.skills}`} aria-hidden="true">
+  <div className={`${s.art} ${s.reinforce}`} aria-hidden="true">
     {(
       [
-        ["Linear equations", 1],
-        ["Commas", 2],
-        ["Main idea", 3],
+        ["Ratios", 40, "high"],
+        ["Commas", 30, "mid"],
       ] as const
-    ).map(([name, level]) => (
-      <span key={name} className={s.skill} data-weak={level === 1 || undefined}>
-        <span>{name}</span>
-        <span className={s.pips} data-level={level}>
-          {[1, 2, 3].map((n) => (
-            <i key={n} data-on={level >= n || undefined} />
-          ))}
+    ).map(([name, points, sev]) => (
+      <span key={name} className={s.step} data-sev={sev}>
+        <span>
+          <b>{name}</b>
+          <small>{points} points</small>
         </span>
+        <span className={s.press}>Reinforce</span>
       </span>
     ))}
   </div>
