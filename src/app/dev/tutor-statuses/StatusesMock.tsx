@@ -1,13 +1,14 @@
 "use client";
 
-// Three sample designs for the tutor's Statuses page (page.tsx). Built from the portal's own
+// Three sample designs for Statuses, inside the Chat tab (founder, 2026-12-20: statuses live under
+// Chat; a switch at the top moves between the chats and the statuses) (page.tsx). Built from the portal's own
 // pieces (tutor.module.css, the kit's Pill, Face) so each reads as the real portal would.
 //   a  Sections      one list per state, the way an inbox groups what needs you (Graphite)
 //   b  Side by side  the list, and the chosen status open beside it to edit and send (Evernote)
 //   c  Cards         each status waiting is read in full where it sits (Buffer's drafts)
 import { useState } from "react";
-import { Pill, type Tone } from "@/components/portal-kit/kit";
-import { Chev, Head } from "@/app/tutor/_portal/Bits";
+import { kitRoot, Pill, type Tone } from "@/components/portal-kit/kit";
+import { Chev, Head, Seg } from "@/app/tutor/_portal/Bits";
 import { Face } from "@/app/tutor/_portal/tutorData";
 import t from "@/app/tutor/_portal/tutor.module.css";
 import m from "./mock.module.css";
@@ -119,6 +120,24 @@ const textOf = (i: Item) =>
     "\n\n"
   )}\n\nNext Steps\n${i.next.join("\n")}\n\n${sig}`;
 
+/** The Chat tab's own heading, with the switch between its chats and its statuses. */
+function Top() {
+  const [on, setOn] = useState<"chat" | "statuses">("statuses");
+  return (
+    <Head title="Chat">
+      <Seg
+        label="Show"
+        options={[
+          { id: "chat", name: "Chat" },
+          { id: "statuses", name: `Statuses ${review.length}` },
+        ]}
+        value={on}
+        onChange={setOn}
+      />
+    </Head>
+  );
+}
+
 function Row({ i, chosen, onPick }: { i: Item; chosen?: boolean; onPick?: () => void }) {
   return (
     <li>
@@ -148,7 +167,7 @@ function Row({ i, chosen, onPick }: { i: Item; chosen?: boolean; onPick?: () => 
 function Sections() {
   return (
     <div className={t.page}>
-      <Head title="Statuses" />
+      <Top />
       <section className={t.glass} aria-labelledby="review">
         <h2 id="review">
           To review <span className={t.count}>{review.length}</span>
@@ -190,7 +209,7 @@ function SideBySide() {
   const open = ITEMS.find((i) => i.id === at)!;
   return (
     <div className={t.page}>
-      <Head title="Statuses" />
+      <Top />
       <div className={m.side}>
         <section className={t.glass} aria-labelledby="list">
           <h2 id="list">
@@ -245,7 +264,7 @@ function SideBySide() {
 function Cards() {
   return (
     <div className={t.page}>
-      <Head title="Statuses" />
+      <Top />
       <div className={m.feed}>
         {review.map((i) => (
           <article key={i.id} className={`${t.glass} ${m.card}`} aria-label={`${i.who}'s status`}>
@@ -294,5 +313,10 @@ function Cards() {
 }
 
 export default function StatusesMock({ v }: { v: "a" | "b" | "c" }) {
-  return v === "b" ? <SideBySide /> : v === "c" ? <Cards /> : <Sections />;
+  // the Chat tab is drawn without the kit's tokens (Shell.tsx), so Statuses brings its own
+  return (
+    <div className={kitRoot}>
+      {v === "b" ? <SideBySide /> : v === "c" ? <Cards /> : <Sections />}
+    </div>
+  );
 }
