@@ -7,6 +7,8 @@
  *   above the clouds, down through them, past the snow peaks and along the valley to the sea.
  * - Every other page rests at one place high on the route (`rest`, founder, 2026-12-16: the whole site is one
  *   world, no space) and draws fewer pictures a second: only the water, the clouds and the mist move.
+ * - A guided form (the sign-up questions, the reserve welcome) flies the same route itself, one answer at a
+ *   time (`fly`, founder, 2026-12-19: the forms keep the home page's valley), and rests between answers.
  * - The mode is read from the page (light or dark). When it changes, the sun sets or rises where the
  *   visitor is, over about a second and a half; the page never moves.
  * - A little cleaner than before (shader.ts, the K_ numbers), and it never stops moving slightly (founder,
@@ -94,6 +96,8 @@ export class Flight {
   private shown = { p: -1, night: -1 };
   private fading = false;
   private frozen = false;
+  /** Where the page itself has flown to (a guided form); null follows the scroll. */
+  private flown: number | null = null;
   /** The way to say it is no longer up (hold.ts). */
   private down = () => {};
 
@@ -161,6 +165,12 @@ export class Flight {
     const t = Math.min(1, Math.max(0, (now - o.at) / o.ms));
     if (t >= 1) this.opening = null;
     return t;
+  }
+
+  /** A guided form flies the route itself: go to this place (0 to 1) and rest there, whatever the scroll. */
+  fly(p: number) {
+    this.flown = Math.min(1, Math.max(0, p));
+    this.wake();
   }
 
   /** Something changed (the mode, the still button, the page): look again. */
@@ -274,7 +284,8 @@ export class Flight {
     if (this.resting() || (this.ready && zoomed())) return;
     const still = this.o.still();
     const max = document.documentElement.scrollHeight - innerHeight;
-    const rest = this.o.rest;
+    /* a place the page chose (a resting page, or a guided form's step) wins over the scroll */
+    const rest = this.o.rest ?? this.flown ?? undefined;
     const goal = rest !== undefined ? rest : max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 0;
     const want = this.o.night() ? 1 : 0;
     const light: FlightLight = want
@@ -316,7 +327,9 @@ export class Flight {
     }
 
     const idle = now - this.touched >= IDLE_MS;
-    const every = rest !== undefined ? REST_FRAME_MS : idle ? IDLE_FRAME_MS : FRAME_MS;
+    /* resting (not on the way to a form's next step): fewer pictures look the same */
+    const arrived = rest !== undefined && (this.p < 0 || this.p === rest);
+    const every = arrived ? REST_FRAME_MS : idle ? IDLE_FRAME_MS : FRAME_MS;
     if (now - this.last >= every - 2) {
       this.last = now;
       if (this.p < 0) this.p = goal;
