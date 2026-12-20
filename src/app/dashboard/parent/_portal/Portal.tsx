@@ -89,14 +89,32 @@ export default function Portal({
     if (!pagesOf(child).includes(page)) setPage("home");
   }, [child, page]);
 
-  // the page is kept in the address, so a reload or a shared link opens the same place
+  // the page is kept in the address, so a reload or a shared link opens the same place, and each page
+  // moved to is a step in the browser's history: Back returns to the page before (founder, 2026-12-20)
+  const firstPage = useRef(true);
   useEffect(() => {
     const url = new URL(window.location.href);
+    const was = url.searchParams.get("page") ?? "home";
     if (page === "home") url.searchParams.delete("page");
     else url.searchParams.set("page", page);
     if (page !== "day") url.searchParams.delete("day");
-    window.history.replaceState(null, "", url);
+    // the first page, or one Back or forward brought, is already where the address says
+    if (firstPage.current || was === page)
+      window.history.replaceState(window.history.state, "", url);
+    else window.history.pushState(null, "", url);
+    firstPage.current = false;
   }, [page]);
+  // Back or forward: the page the address names, if this child has it
+  useEffect(() => {
+    const back = () => {
+      const next = pageOf(new URL(window.location.href).searchParams.get("page"), child);
+      dir.current = -1;
+      setPage(next);
+      setMenu(false);
+    };
+    window.addEventListener("popstate", back);
+    return () => window.removeEventListener("popstate", back);
+  }, [child]);
 
   const openDay = useCallback(
     (day?: string) => {
