@@ -163,8 +163,21 @@ export function layoutStem(text: string, { prompt: findPrompt = true } = {}): St
     .filter((i) => i >= 0);
   if (!proseIdx.length) return blocks;
   const at = proseIdx[proseIdx.length - 1] === blocks.length - 1 ? blocks.length - 1 : proseIdx[0];
-  const prompt: StemBlock = { kind: "prompt", text: (blocks[at] as { text: string }).text };
-  const rest = blocks.filter((_, i) => i !== at);
+  // The student's goal ("The student wants to compare ...") is part of the question: it goes with
+  // it, never with the notes (founder, 2026-12-20).
+  const goal = at > 0 ? blocks[at - 1] : undefined;
+  const goalAt =
+    goal?.kind === "prose" &&
+    /^(?:The|A) student wants\b/.test(goal.text) &&
+    at === blocks.length - 1
+      ? at - 1
+      : -1;
+  const asked = (blocks[at] as { text: string }).text;
+  const prompt: StemBlock = {
+    kind: "prompt",
+    text: goalAt >= 0 ? `${(goal as { text: string }).text} ${asked}` : asked,
+  };
+  const rest = blocks.filter((_, i) => i !== at && i !== goalAt);
   // Only a question that opens the text moves; one in the middle (rare) keeps its place.
   if (at === 0 || at === blocks.length - 1) return [...rest, prompt];
   return blocks.map((b, i) => (i === at ? prompt : b));
@@ -173,9 +186,13 @@ export function layoutStem(text: string, { prompt: findPrompt = true } = {}): St
 /** Math stems keep their lines (equations sit on their own), but a sentence the PDF broke between
  *  two words is joined. Same length as the source, so nothing that counts characters moves. */
 export function unwrapMathProse(text: string): string {
-  // Only word to word: "According\nto". A line that ends in math ("37x") or a next line that starts
-  // with a variable ("y = ...") stays its own line.
-  return text.replace(/(^|[\s(])([A-Za-z]{2,}[,;]?)\n(?=[a-z]{2,}[\s,.;:?])/g, "$1$2 ");
+  // Word to word ("According\nto", "after a\nstudy") or word to number ("by\n50% every"). A line
+  // that ends in math ("37x") or a next line that starts with a variable ("y = ...") stays its own
+  // line (founder, 2026-12-20: never an Enter in the middle of a sentence).
+  return text.replace(
+    /(^|[\s(])([A-Za-z]+[,;]?)\n(?=(?:[a-z]{2,}|\d[\d,.]*%?)[\s,.;:?])/g,
+    "$1$2 "
+  );
 }
 
 /** Which part of a reading question's words a pane shows when the question is split across two

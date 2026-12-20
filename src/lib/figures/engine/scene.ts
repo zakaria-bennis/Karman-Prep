@@ -57,6 +57,9 @@ export type SceneItem =
       role: Role;
       weight?: Weight;
       fill?: Role;
+      /** A bar's fill is see-through so it never reads as a solid block (founder, 2026-12-20);
+       *  its outline stays full strength. */
+      fillOpacity?: number;
       partId?: string;
     };
 

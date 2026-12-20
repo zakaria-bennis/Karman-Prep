@@ -55,3 +55,24 @@ become an automatic check that runs across the whole live bank.
 2, 3, 7, 9, 13, 14, 19, 26, 30, 35, and 36 to 57 except where a rule above applies (the answer
 weight applies to all). The approved pictures are kept on the founder's Mac only, since the repo is
 public.
+
+## Round 2 (2026-12-20)
+
+20. **Statements I, II and III are listed under the question,** left-aligned and apart from any
+    equation, on every screen size, with or without an equation.
+21. **An italic f or j after a word gets a little room**, so "the function f is" reads cleanly.
+22. **A table beside a graph is as tall as the graph.** Two tables side by side fill the pane.
+23. **Two triangles (or other drawn shapes) sit side by side.**
+24. **Answers have the same margin on the left and right** on a computer.
+25. **Crossing out on a phone is a switch beside the bookmark:** turn it on, tap answers to cross
+    them out, turn it off to answer again.
+26. **Table answers are centered in their card.**
+27. **A figure that cannot be drawn properly is redrawn by hand or the question is removed.**
+
+## Round 3 (2026-12-20)
+
+28. **Parentheses grow to fit a fraction** inside them, everywhere math is shown.
+29. **Every shaded region is checked by a script**, `scripts/figures/check-regions.ts`, run on the
+    live bank: shading on the right side, each edge exactly on its inequality's line, a strict
+    inequality's edge dashed and any other solid, and no question that says a region is shown
+    without one. Graphs and charts can be answer choices; no live question has them yet.

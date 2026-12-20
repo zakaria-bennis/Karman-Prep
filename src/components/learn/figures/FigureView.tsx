@@ -41,7 +41,7 @@ function renderItem(item: SceneItem, index: number, markerId: string) {
     );
   }
   if (item.t === "rect") {
-    return (
+    const rect = (
       <rect
         key={index}
         x={px(item.x)}
@@ -49,10 +49,29 @@ function renderItem(item: SceneItem, index: number, markerId: string) {
         width={px(item.width)}
         height={px(item.height)}
         fill={item.fill ? paint(item.fill) : "none"}
+        fillOpacity={item.fillOpacity}
         stroke={paint(item.role)}
         {...strokeProps(item.weight ?? "line")}
         data-part={item.partId}
       />
+    );
+    // A lighter bar sits on an opaque underlay in the figure's own background, so no gridline
+    // shows through it.
+    return item.fillOpacity === undefined ? (
+      rect
+    ) : (
+      <g key={index}>
+        <rect
+          x={px(item.x)}
+          y={px(item.y)}
+          width={px(item.width)}
+          height={px(item.height)}
+          fill={paint("paper")}
+          stroke="none"
+          data-underlay=""
+        />
+        {rect}
+      </g>
     );
   }
   const arrows = item.arrows;

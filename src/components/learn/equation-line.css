@@ -20,8 +20,18 @@
   margin: 0;
 }
 
-/* Text with a full-size fraction in a line (math-fractions.ts): every line gets the fraction's
-   height, so the gaps stay even and no line touches it. */
-.math-fraction-lines {
-  line-height: 2.45;
+/* Text with a full-size fraction in a line (math-fractions.ts): only the line that holds the
+   fraction grows, with air above and below so no line touches it; the other lines keep their
+   normal spacing (founder, 2026-12-20: no double spacing on a line without a fraction). */
+.math-fraction-lines .katex:has(.mfrac) {
+  display: inline-block;
+  padding-block: 0.35em;
+  vertical-align: middle;
+}
+
+/* Math inside a sentence that starts with an italic f or j: a little room in front, so the tail of
+   an italic f (or j, y) does not reach back into the word before it ("The function f is", founder
+   2026-12-20: the f sat against "function", not "is"). */
+.math-lead-tail > .katex {
+  padding-left: 0.14em;
 }

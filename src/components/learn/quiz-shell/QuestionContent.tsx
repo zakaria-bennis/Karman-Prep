@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 import type { QuizMode } from "@/lib/quiz/mode";
 import type { QuestionWorkspace } from "@/lib/quiz/workspace";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
-import MathText from "../MathText";
 import shell from "./quiz-shell.module.css";
 import { Choices } from "./Choices";
 import { Explanation } from "./Explanation";
@@ -11,7 +10,7 @@ import { FigureSlot } from "./FigureSlot";
 import { NumericEntry } from "./NumericEntry";
 import { QuestionHeader } from "./QuestionHeader";
 import { StemText } from "./StemText";
-import { unwrapMathProse } from "@/lib/quiz/stem-layout";
+import { MathStem } from "./MathStem";
 
 export type QuestionContentProps = {
   q: StudentQuizQuestion;
@@ -22,6 +21,8 @@ export type QuestionContentProps = {
   bookmarked: boolean;
   /** A wide layout: the bookmark is up in the bar, not in the question's header. */
   bookmarkInBar?: boolean;
+  /** The number is shown above the passage instead (one page, passage first). */
+  headerAbove?: boolean;
   /** Draw the figure in the question pane (math); reading questions draw it with the passage. */
   figureHere: boolean;
   /** A reading question split across two panes shows only its question here ("ask"); see
@@ -56,23 +57,20 @@ export function QuestionContent(p: QuestionContentProps) {
   };
   return (
     <>
-      <QuestionHeader
-        number={p.number}
-        generated={p.generated ? q.id : undefined}
-        mode={mode}
-        bookmarked={p.bookmarked}
-        bookmarkInBar={!!p.bookmarkInBar}
-        onToggleBookmark={p.onToggleBookmark}
-      />
+      {!p.headerAbove && (
+        <QuestionHeader
+          number={p.number}
+          generated={p.generated ? q.id : undefined}
+          mode={mode}
+          bookmarked={p.bookmarked}
+          bookmarkInBar={!!p.bookmarkInBar}
+          onToggleBookmark={p.onToggleBookmark}
+        />
+      )}
       {p.figureHere && <FigureSlot q={q} calculator={p.hasCalculator} />}
       {q.subject === "math" ? (
         <h2 data-ink-block="stem" className={shell.stem}>
-          <MathText
-            text={unwrapMathProse(q.question_text)}
-            serializedFunctionLines
-            equationLines
-            calculator={p.hasCalculator}
-          />
+          <MathStem text={q.question_text} calculator={p.hasCalculator} />
         </h2>
       ) : (
         <div data-ink-block="stem" className={shell.stemRead}>

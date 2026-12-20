@@ -8,7 +8,7 @@ import {
 } from "@/components/calculator/CalculatorSourceAction";
 import { useCalculator } from "@/components/calculator/CalculatorScope";
 import { useMemo, useRef, useState } from "react";
-import { describeChoiceTable } from "@/lib/question-bank/choice-table";
+import { describeChoiceTable, uprightChoiceTable } from "@/lib/question-bank/choice-table";
 import { hasFigureChoices, withSpecTables } from "@/lib/figures/engine/choice-routing";
 import type { StudentQuizQuestion } from "@/types/quiz";
 import MathText from "../MathText";
@@ -17,6 +17,7 @@ import FigureChoices from "../figures/FigureChoices";
 import { useSpecParser } from "../figures/engine-loader";
 import styles from "./pane.module.css";
 import ink from "./ink.module.css";
+import { useCrossMode } from "./cross-mode";
 import cross from "./cross-out.module.css";
 import { CrossOutIcon } from "./icons";
 import { BOUNCE, useShellMotion } from "./motion";
@@ -61,6 +62,9 @@ export function Choices({
   pickOffer?: string | null;
 }) {
   const hasCalculator = useCalculator() !== null;
+  // A phone's cross-out switch (cross-mode.tsx): on, a tap on an answer crosses it out.
+  const crossMode = useCrossMode();
+  const crossing = !!crossMode?.on && !state.locked;
   const { reduced } = useShellMotion();
   // Answer feedback plays when the answer is graded in front of the student, not when a graded
   // question is opened again in review (each question mounts its own choices).
@@ -92,7 +96,7 @@ export function Choices({
           radio
           choices={choices}
           selected={state.answer}
-          onSelect={(letter) => !state.locked && onPick(letter)}
+          onSelect={(letter) => !state.locked && (crossing ? onCross(letter) : onPick(letter))}
           disabled={state.locked}
           submitted={!!state.correct}
           correctLetter={state.correct ?? undefined}
@@ -118,9 +122,10 @@ export function Choices({
         const isCorrect = state.correct === letter;
         const isWrong = !!state.correct && selected && !isCorrect;
         const disabled = state.locked;
-        const pick = () => !disabled && !crossed && onPick(letter);
+        const pick = () => !disabled && (crossing ? onCross(letter) : !crossed && onPick(letter));
         // Its own button beside the answer, never inside it: crossing out never picks.
-        const crossButton = !state.locked && (
+        // On a phone the switch beside the bookmark crosses out instead (cross-mode.tsx).
+        const crossButton = !state.locked && !crossMode && (
           <button
             type="button"
             className={cross.button}
@@ -138,11 +143,12 @@ export function Choices({
           </button>
         );
         if (c.choice_table_data) {
-          const table = c.choice_table_data;
+          const table = uprightChoiceTable(c.choice_table_data);
           return (
             <div
               key={letter}
               data-ink-choice={letter}
+              data-selected={selected || undefined}
               className={`${styles.tableChoice} ${crossed ? styles.crossed : ""} ${
                 isCorrect ? styles.correct : isWrong ? styles.wrong : ""
               }`}
@@ -156,8 +162,7 @@ export function Choices({
                   role="radio"
                   aria-checked={selected}
                   disabled={disabled || crossed}
-                  className={styles.choice}
-                  style={{ flex: "0 1 auto", minHeight: 44 }}
+                  className={`${styles.choice} ${styles.tableChoiceButton}`}
                   onClick={pick}
                 >
                   <span data-choice-badge className={styles.badge}>
@@ -196,7 +201,8 @@ export function Choices({
                 <QuestionTable
                   data={table}
                   ariaLabel={`Choice ${letter} data table`}
-                  className="my-2 w-auto max-w-full shadow-none"
+                  // centered in its card (founder, 2026-12-20)
+                  className="mx-auto my-2 block w-fit max-w-full shadow-none"
                 />
               </div>
             </div>
@@ -257,6 +263,17 @@ export function Choices({
                 <span className={styles.badgeLetter}>{letter}</span>
               </span>
               <span className={styles.choiceText}>
+                {/* The tools take room on the first line only, so the words use the full width
+                    below them, with even margins (founder, 2026-12-20: never one or two words a
+                    line; the same air on both sides on a computer) */}
+                {(crossButton || hasCalculator) && (
+                  <span
+                    aria-hidden="true"
+                    className={styles.toolRoom}
+                    data-cross={crossButton ? "1" : "0"}
+                    data-calc={hasCalculator && q.subject === "math" ? "1" : "0"}
+                  />
+                )}
                 <MathText
                   text={
                     q.subject === "math"

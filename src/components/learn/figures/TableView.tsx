@@ -40,11 +40,12 @@ const ALIGN = {
 
 /**
  * Two tables in one question (founder, 2026-12-16: "Two tables should sit side by side, not
- * stacked"): one row when both fit at their narrowest (words never break), each at most its own
- * width; where they do not fit, the second goes under the first.
+ * stacked"): one row when both fit at their narrowest (words never break), sharing the row's width
+ * equally so together they fill the pane (founder, 2026-12-20); where they do not fit, the second
+ * goes under the first.
  */
 export const TABLE_PAIR = "my-4 flex flex-row flex-wrap items-start gap-4";
-export const TABLE_OF_PAIR = "my-0 max-w-max [flex:1_1_min-content]";
+export const TABLE_OF_PAIR = "my-0 min-w-min [flex:1_1_0]";
 /** The gap between the two (gap-4), and the least room (px) in which a title is held to half. */
 const TABLE_PAIR_GAP = 16;
 const TABLE_PAIR_MIN = 400;
@@ -207,8 +208,10 @@ export default function TableView({
   // so the button never covers a heading or a value.
   const roomRow =
     !actionRoom || table.title ? null : groups ? "groups" : header ? "header" : "body";
+  // A heading keeps the room on both sides, so it stays centered over its column (founder,
+  // 2026-12-20: "y" and "Frequency" sat left of center).
   const room = (row: typeof roomRow, ci: number, count: number) =>
-    roomRow === row && ci === count - 1 && "pr-10";
+    roomRow === row && ci === count - 1 && (row === "body" ? "pr-10" : "px-10");
 
   const bodyCell = (cell: TableCell, ri: number, ci: number, row: readonly TableCell[]) => {
     const layout = decimal[ci];

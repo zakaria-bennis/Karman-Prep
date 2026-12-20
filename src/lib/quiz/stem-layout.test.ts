@@ -196,3 +196,24 @@ describe("unwrapMathProse equations", () => {
     expect(unwrapMathProse("where a is a constant\nb = 4")).toBe("where a is a constant\nb = 4");
   });
 });
+
+describe("the student's goal goes with the question", () => {
+  it("joins the goal to the question, never the notes", () => {
+    const blocks = layoutStem(
+      "While researching a topic, a student has taken the following notes:\n• Maple trees turn red in fall.\n• Oak trees turn brown in fall.\n\nThe student wants to contrast the two trees.\n\nWhich choice most effectively uses relevant information from the notes to accomplish this goal?"
+    );
+    expect(blocks.at(-1)).toEqual({
+      kind: "prompt",
+      text: "The student wants to contrast the two trees. Which choice most effectively uses relevant information from the notes to accomplish this goal?",
+    });
+    expect(blocks.some((b) => b.kind === "prose" && /student wants/.test(b.text))).toBe(false);
+  });
+});
+
+describe("unwrapMathProse joins after a one-letter word and before a number", () => {
+  it("joins 'after a\\nstudy' and 'by\\n50%'", () => {
+    expect(unwrapMathProse("hours after a\nstudy began, rising by\n50% every day")).toBe(
+      "hours after a study began, rising by 50% every day"
+    );
+  });
+});

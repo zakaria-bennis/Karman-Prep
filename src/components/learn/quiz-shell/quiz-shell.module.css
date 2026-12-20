@@ -892,7 +892,8 @@
 /* A math question's words: one block in stored order, one size and weight, as on the real test
    (founder, 2026-12-17). An equation alone on its line sits centered inside it (equation-line.css). */
 .stem {
-  margin: 0 0 20px;
+  /* about a line of air before the answers, as Bluebook leaves (founder, 2026-12-20) */
+  margin: 0 0 32px;
   font-size: 1.1rem;
   font-weight: 400;
   line-height: 1.55;
@@ -901,8 +902,38 @@
 
 /* A reading question set like the real test (StemText.tsx): the passage reads as body text, its
    paragraphs apart; the question comes last, a step heavier, with room above it. */
+.stem .mathDisplay {
+  /* equations, statements and number lists: centered above the question, lines close together
+     (founder, 2026-12-20) */
+  display: block;
+  margin: 0.2em 0 1em;
+  text-align: center;
+}
+.stem .mathDisplay :global(.math-equation-line) {
+  margin: 0.1em auto;
+}
+.mathDisplayLine {
+  display: block;
+  margin: 0.2em 0;
+}
+.mathPara {
+  display: block;
+}
+.mathPara + .mathPara {
+  margin-top: 0.9em;
+}
+/* Statements I, II and III: the question's options, listed under its words and set left. */
+.mathOptions {
+  display: block;
+  margin-top: 0.9em;
+  text-align: left;
+}
+.mathOption {
+  display: block;
+  margin: 0.35em 0;
+}
 .stemRead {
-  margin: 0 0 22px;
+  margin: 0 0 32px;
   font-size: 1.06rem;
   font-weight: 400;
   line-height: 1.7;

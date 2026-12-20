@@ -20,6 +20,8 @@ import { CalculatorSourceAction } from "@/components/calculator/CalculatorSource
 import katex from "katex";
 import "katex/dist/katex.min.css";
 import "./equation-line.css";
+import { cn } from "@/lib/utils";
+import { stretchParens } from "./stretch-parens";
 import { parseSourceUnderlining } from "./source-underlining";
 import { parseSourceItalics } from "./source-italics";
 import { splitMathText, type MathSegment } from "./math-segments";
@@ -87,9 +89,14 @@ function renderTextWithBlanks(text: string, segKey: number, treatBlankWord: bool
   );
 }
 
+/** Punctuation that closes a sentence or clause right after a piece of math: it stays with it. */
+function trailingMark(text: string): string {
+  return /^[?.,;:!)\]%”’'"]+/.exec(text)?.[0] ?? "";
+}
+
 function renderKaTeX(latex: string, displayMode: boolean): string {
   try {
-    return katex.renderToString(latex, {
+    return katex.renderToString(stretchParens(latex), {
       throwOnError: false,
       displayMode,
       output: "htmlAndMathml",
@@ -160,21 +167,38 @@ export default function MathText({
   function renderSegments(segs: MathSegment[]) {
     return segs.map((s, i) => {
       if (s.kind === "text") {
-        const value = segs[i - 1]?.kind === "inline" ? joinAfterMath(s.value) : s.value;
+        let value = segs[i - 1]?.kind === "inline" ? joinAfterMath(s.value) : s.value;
+        // its leading punctuation went with the math before it (below)
+        if (segs[i - 1]?.kind === "inline") value = value.slice(trailingMark(value).length);
         return <span key={i}>{renderTextWithBlanks(value, i, treatBlankWord)}</span>;
       }
       if (s.kind === "inline") {
         // Baseline alignment + inheriting color/size keeps the
         // math inline with prose. The CSS override on .katex in
-        // globals.css does the heavy lifting here.
+        // globals.css does the heavy lifting here. The punctuation right after the math
+        // ("... of x?") is kept on its line, never left alone on the next (founder, 2026-12-20).
+        const next = segs[i + 1];
+        const mark = next?.kind === "text" ? trailingMark(joinAfterMath(next.value)) : "";
+        const math = (
+          <span
+            className={cn(
+              s.sourceFunction ? "source-function-math align-baseline" : "align-baseline",
+              // An italic f or j leans its tail back into the word before it (equation-line.css).
+              /^\s*[fj](?![a-z])/.test(s.latex) && "math-lead-tail"
+            )}
+            dangerouslySetInnerHTML={{ __html: renderKaTeX(s.latex, false) }}
+          />
+        );
         return (
           <Fragment key={i}>
-            <span
-              className={
-                s.sourceFunction ? "source-function-math align-baseline" : "align-baseline"
-              }
-              dangerouslySetInnerHTML={{ __html: renderKaTeX(s.latex, false) }}
-            />
+            {mark ? (
+              <span style={{ whiteSpace: "nowrap" }}>
+                {math}
+                {mark}
+              </span>
+            ) : (
+              math
+            )}
             {calculator && sourceAction(s.latex)}
           </Fragment>
         );

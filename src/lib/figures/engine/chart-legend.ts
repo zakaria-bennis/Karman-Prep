@@ -14,6 +14,8 @@ import type { ChartKind } from "./spec-types";
 
 /** Opaque fills, one per series in turn: grid lines never show through. */
 export const FILLS: Role[] = ["ink-muted", "ink", "highlight"];
+/** How see-through a bar's fill is (founder, 2026-12-20: the bars were too opaque). */
+export const BAR_FILL_OPACITY = 0.5;
 const SWATCH = 12;
 
 export const seg = (x1: number, y1: number, x2: number, y2: number) =>
@@ -90,6 +92,7 @@ export function legendItems(rows: LegendEntry[][], width: number, top: number): 
           height: SWATCH,
           role: "ink",
           fill: FILLS[e.index % FILLS.length],
+          fillOpacity: BAR_FILL_OPACITY,
           partId: "legend",
         });
       } else if (e.kind === "line" && e.style) {
