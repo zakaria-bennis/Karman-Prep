@@ -5,6 +5,8 @@ import { actionPlanState } from "@/lib/portal/settings-plan-actions";
 import { PANES } from "./SettingsPanes";
 import { PlanPane } from "./SettingsPlan";
 
+// the Guarantee advertisement names the plans in the website's lettering; no font files in a test
+vi.mock("@/components/site/display-font", () => ({ fraunces: { variable: "" } }));
 vi.mock("server-only", () => ({}));
 // the Stripe client needs its secret key the moment it is imported (through the server actions)
 vi.mock("@/lib/integrations/stripe/client", () => ({ stripe: {}, CARD_METHODS: [], PAY_WAYS: [] }));
