@@ -106,7 +106,7 @@ async function Intake({
         : as === "parent" || as === "student"
           ? as
           : null;
-  // "Book a free placement call" opens the free-call form over this page (as on /call): a signed-in
+  // "Or book a free call first" opens the free-call form over this page (as on /call): a signed-in
   // visitor is not asked their name and email again
   const account = signedIn ? await reserveProfile().catch(() => null) : null;
   const call = {

@@ -9,6 +9,7 @@ import type { PlanId } from "@/lib/plans/catalog";
 import type { Student } from "@/app/dashboard/student/_portal/progressData";
 import type { FamilyMessage } from "./messages-model";
 import type { GuaranteeStatus } from "./guarantee";
+import type { Standing as ProStanding } from "@/lib/pro-guarantee/rules";
 import type { PromiseStatus } from "./promise";
 import type { DailyEmailChoice } from "./daily-email-schedule";
 import type { InviteStatus } from "./student-invite-model";
@@ -98,6 +99,9 @@ export interface ChildView {
   chat: ChatLine[];
   thread: FamilyMessage[];
   guarantee: GuaranteeStatus | null;
+  /** A student paying for Pro: where the Pro guarantee stands (pro-guarantee/rules.ts), the same
+   *  counts the student sees. Null for everyone else. */
+  pro: ProStanding | null;
   /** The guarantee's official start (official-start.ts): in, a sent report in review, none yet, or
    *  unknown (a read failed, so nothing is claimed). Null on a plan without the guarantee. */
   start: "in" | "review" | "none" | "unknown" | null;
