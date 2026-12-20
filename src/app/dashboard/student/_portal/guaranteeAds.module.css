@@ -50,6 +50,11 @@
   .ad .plan {
     gap: 14px;
     padding: 22px;
+    animation-name: out-side;
+  }
+
+  .ad .plan[data-swap] {
+    animation-name: arrive;
   }
 
   .ad .plan h3 {
@@ -89,6 +94,16 @@
   color: var(--print);
   overflow: hidden;
   box-shadow: 0 10px 26px rgb(0 0 0 / 0.28);
+  /* opening the folder: the screen slides down into place, over the plan's card */
+  z-index: 1;
+  animation: drop 620ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(-56px);
+  }
 }
 
 .ad .bar {
@@ -203,122 +218,27 @@
   font-size: clamp(15px, 1.7vw, 18px);
   font-weight: 500;
   line-height: 1.45;
-  animation: land 460ms cubic-bezier(0.2, 0.9, 0.2, 1) 1250ms backwards;
+  opacity: 0;
+  transition: opacity 500ms ease-out;
+}
+
+.ad .improved[data-on] {
+  opacity: 1;
 }
 
 .ad .improved b {
-  font-weight: 800;
+  font-variant-numeric: tabular-nums;
 }
 
-.ad .fine {
-  margin: 12px 0 0;
-  color: #555;
-  font-size: 11px;
-  line-height: 1.4;
-}
-
-/* ---- the cut: the printed number splits along a slash and drops; the new one lands ---- */
-.ad .swap {
-  display: inline-grid;
+.ad .scores b {
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
 
-.ad .swap > * {
-  grid-area: 1 / 1;
-}
-
-.ad .old {
-  position: relative;
-  display: grid;
-}
-
-.ad .old b {
-  grid-area: 1 / 1;
-  font: inherit;
-  animation-duration: 760ms;
-  animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.4);
-  animation-delay: 620ms;
-  animation-fill-mode: forwards;
-}
-
-.ad .old b[data-half="top"] {
-  clip-path: polygon(0 0, 100% 0, 100% 34%, 0 66%);
-  animation-name: fall-top;
-}
-
-.ad .old b[data-half="low"] {
-  clip-path: polygon(0 66%, 100% 34%, 100% 100%, 0 100%);
-  animation-name: fall-low;
-}
-
-@keyframes fall-top {
-  18% {
-    transform: translate(-0.04em, -0.05em) rotate(-2deg);
-    opacity: 1;
-  }
-
-  to {
-    transform: translate(-0.3em, 1.3em) rotate(-16deg);
-    opacity: 0;
-  }
-}
-
-@keyframes fall-low {
-  18% {
-    transform: translate(0.04em, 0.05em) rotate(2deg);
-    opacity: 1;
-  }
-
-  to {
-    transform: translate(0.34em, 1.5em) rotate(13deg);
-    opacity: 0;
-  }
-}
-
-/* the blade: one clean stroke, in the plan's color */
-.ad .old i {
-  position: absolute;
-  left: -6%;
-  top: 50%;
-  width: 112%;
-  height: 0.05em;
-  border-radius: 1em;
-  background: var(--tint);
-  transform: rotate(-9.5deg) scaleX(0);
-  transform-origin: left;
-  animation-name: slash;
-  animation-duration: 520ms;
-  animation-timing-function: cubic-bezier(0.7, 0, 0.2, 1);
-  animation-delay: 280ms;
-  animation-fill-mode: forwards;
-}
-
-@keyframes slash {
-  55% {
-    transform: rotate(-9.5deg) scaleX(1);
-    opacity: 1;
-  }
-
-  to {
-    transform: rotate(-9.5deg) scaleX(1);
-    opacity: 0;
-  }
-}
-
-/* the new score is printed as the screen prints a score: in its own black */
-.ad .new {
-  font: inherit;
-  animation: land 460ms cubic-bezier(0.2, 0.9, 0.2, 1) 980ms backwards;
-}
-
-@keyframes land {
-  from {
-    opacity: 0;
-    transform: translateY(-0.22em) scale(0.94);
-  }
+.ad .improved b {
+  font-weight: 800;
 }
 
 /* ---- the plan's card: the website's card for it, in its color ---- */
@@ -330,6 +250,26 @@
   border-radius: 18px;
   background: color-mix(in srgb, var(--tint) 46%, var(--glass));
   color: #fff;
+  /* it slides out from behind the screen: downward on a phone, sideways beside it */
+  animation: out-down 640ms cubic-bezier(0.22, 1, 0.36, 1) 520ms backwards;
+}
+
+@keyframes out-down {
+  from {
+    opacity: 0;
+    transform: translateY(-70%);
+  }
+}
+
+@keyframes out-side {
+  from {
+    opacity: 0;
+    transform: translateX(-100%);
+  }
+}
+
+/* another program picked: its card simply arrives */
+.ad .plan[data-swap] {
   animation: arrive 360ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -427,46 +367,58 @@
   text-decoration: none;
 }
 
-/* ---- the small card beside Guarantee in the settings list ---- */
+/* ---- the small glass badge beside Guarantee in the settings list: tinted glass, and the three
+   names stacked in one place so each fades up into the last one's ---- */
 .chip {
   position: absolute;
   right: 10px;
   top: 50%;
   translate: 0 -50%;
   display: grid;
-  height: 26px;
-  padding-inline: 10px;
-  border-radius: 13px;
-  background: var(--tint);
+  place-items: center;
+  height: 30px;
+  padding-inline: 13px;
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--tint) 34%, rgb(255 255 255 / 0.12));
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
   color: #fff;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 800;
-  line-height: 26px;
+  letter-spacing: 0.01em;
   white-space: nowrap;
   overflow: hidden;
-  transition: background 400ms;
+  transition: background 700ms ease;
 }
 
 .chip span {
-  animation: roll 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  grid-area: 1 / 1;
+  opacity: 0;
+  transform: translateY(70%);
+  transition:
+    opacity 480ms ease,
+    transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-@keyframes roll {
-  from {
-    transform: translateY(100%);
-    opacity: 0;
-  }
+.chip span[data-on] {
+  opacity: 1;
+  transform: none;
+}
+
+/* the one that just left goes on upward; the one to come waits below */
+.chip span[data-gone] {
+  transform: translateY(-70%);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ad .old {
-    display: none;
+  .report,
+  .ad .plan,
+  .ad .plan[data-swap] {
+    animation: none;
   }
 
-  .ad .new,
   .ad .improved,
-  .plan,
   .chip span {
-    animation: none;
+    transition: none;
   }
 }

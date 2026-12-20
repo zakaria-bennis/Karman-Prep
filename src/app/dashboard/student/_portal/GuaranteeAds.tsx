@@ -5,7 +5,9 @@
 // screenshot, 2026-12-19): the top bar with "Hi, name", the blue band "Your Latest Test" with the
 // sitting and the test day, and the white card on it: TOTAL SCORE with the big number at the left,
 // the two sections at the right, and under them "You've improved N points since your last SAT
-// test!". The printed score is cut in two, falls away, and the guaranteed score takes its place.
+// test!". Opening the folder, the screen slides down into place and the plan's card slides out
+// from behind it; a second later the three scores tick upward to the guaranteed score. The two
+// sections never gain the same amount (sectionGains).
 // The pill menu on top picks Pro, Cohort or Private; the plan's card beside the screen is the
 // website's card for that plan, in a color of its own, and holds the only button. It carries no
 // College Board name or acorn and says it is an example. Design page only (?gstate=sell).
@@ -38,7 +40,7 @@ const PROGRAMS: { key: Key; id: string; tab: string; go: string; tint: string; p
       key: "private",
       id: "private-20",
       tab: "Private",
-      go: "Go One-on-One",
+      go: "Go Private",
       tint: "#1c9aa6",
       points: guaranteeMax("private"),
     },
@@ -59,33 +61,67 @@ function printed(day: string) {
   };
 }
 
-/** One score: the printed number is cut in two and falls away; the guaranteed one lands. */
-function Swap({ was, now }: { was: number; now: number }) {
-  return (
-    <span className={styles.swap}>
-      <span className={styles.old} aria-hidden="true">
-        <b data-half="top">{was}</b>
-        <b data-half="low">{was}</b>
-        <i />
-      </span>
-      <b className={styles.new}>{now}</b>
-    </span>
-  );
+/** How a guaranteed gain is shared between the two sections: never evenly. The larger share is
+ *  half plus 10 or 20 (and, from 200 points, sometimes 30): 100 is 60/40 or 70/30, 200 is 110/90,
+ *  120/80 or 130/70. Either section may take the larger share. */
+export function sectionGains(points: number, roll: () => number = Math.random) {
+  const extras = points >= 200 ? [10, 20, 30] : [10, 20];
+  const big = Math.round(points / 20) * 10 + extras[Math.floor(roll() * extras.length)]!;
+  return roll() < 0.5 ? { rw: big, math: points - big } : { rw: points - big, math: big };
 }
 
-/** The small card in the settings list, beside Guarantee: it rolls through the three programs. */
+/** The gains shown right now: nothing at first, then counted up in tens to the guaranteed gain,
+ *  `wait` ms after `key` changes. With reduced motion they are simply there. */
+function useTicking(key: string, points: number, wait: number) {
+  const [gain, setGain] = useState({ rw: 0, math: 0 });
+  useEffect(() => {
+    const goal = sectionGains(points);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setGain(goal);
+      return;
+    }
+    setGain({ rw: 0, math: 0 });
+    let frame = 0;
+    const timer = window.setTimeout(() => {
+      const from = performance.now();
+      const step = (now: number) => {
+        const t = Math.min(1, (now - from) / 1500);
+        const eased = 1 - (1 - t) ** 3;
+        const ten = (n: number) => Math.round((n * eased) / 10) * 10;
+        setGain({ rw: ten(goal.rw), math: ten(goal.math) });
+        if (t < 1) frame = requestAnimationFrame(step);
+      };
+      frame = requestAnimationFrame(step);
+    }, wait);
+    return () => {
+      window.clearTimeout(timer);
+      cancelAnimationFrame(frame);
+    };
+  }, [key, points, wait]);
+  return gain;
+}
+
+/** The small glass badge in the settings list, beside Guarantee: the three programs, one over the
+ *  other, each fading up into the last one's place in a tint of its own. */
 export function GoChip() {
   const [n, setN] = useState(0);
   useEffect(() => {
-    const t = window.setInterval(() => setN((x) => (x + 1) % PROGRAMS.length), 2600);
+    const t = window.setInterval(() => setN((x) => (x + 1) % PROGRAMS.length), 3000);
     return () => window.clearInterval(t);
   }, []);
-  const p = PROGRAMS[n]!;
   // the design page shows it only beside the advertisement (?gstate=sell)
   if (useSearchParams()?.get("gstate") !== "sell") return null;
   return (
-    <span className={styles.chip} style={{ "--tint": p.tint } as CSSProperties} aria-hidden="true">
-      <span key={p.key}>{p.go}</span>
+    <span
+      className={styles.chip}
+      style={{ "--tint": PROGRAMS[n]!.tint } as CSSProperties}
+      aria-hidden="true"
+    >
+      {PROGRAMS.map((p, k) => (
+        <span key={p.key} data-on={k === n || undefined} data-gone={k === (n + 2) % 3 || undefined}>
+          {p.go}
+        </span>
+      ))}
     </span>
   );
 }
@@ -101,8 +137,15 @@ export function GuaranteeAd({ score }: { score: number }) {
   const day = savedTestDate(s.testDate) ?? designSatDates()[0] ?? null;
   const test = day ? printed(day) : null;
   const half = Math.round(score / 20) * 10;
-  const add = Math.round(program.points / 20) * 10;
-  const total = Math.min(1600, score + program.points);
+  // the first time, the scores wait for the screen to slide in and settle; once another program
+  // has been picked, a beat
+  const [swapped, setSwapped] = useState(false);
+  const gain = useTicking(
+    program.key,
+    Math.min(program.points, 1600 - score),
+    swapped ? 350 : 2100
+  );
+  const gained = gain.rw + gain.math;
   const first = (s.name || "there").split(" ")[0];
   const term = plan?.terms?.[0];
 
@@ -113,7 +156,15 @@ export function GuaranteeAd({ score }: { score: number }) {
       data-wide=""
       style={{ "--tint": program.tint } as CSSProperties}
     >
-      <Seg value={sel} options={TABS} onChange={setSel} label="Program" />
+      <Seg
+        value={sel}
+        options={TABS}
+        onChange={(key) => {
+          setSel(key);
+          setSwapped(true);
+        }}
+        label="Program"
+      />
 
       <div className={styles.report}>
         <p className={styles.bar}>
@@ -133,38 +184,34 @@ export function GuaranteeAd({ score }: { score: number }) {
             </p>
           )}
         </div>
-        <div className={styles.card} key={program.key}>
+        <div className={styles.card}>
           <div className={styles.scores}>
             <p className={styles.total}>
               <small>Total score</small>
-              <Swap was={score} now={total} />
+              <b>{score + gained}</b>
               <em>400 - 1600</em>
             </p>
             <div>
               <p>
                 <small>Reading and Writing</small>
-                <Swap was={half} now={half + add} />
+                <b>{half + gain.rw}</b>
                 <em>200 - 800</em>
               </p>
               <p>
                 <small>Math</small>
-                <Swap was={score - half} now={total - half - add} />
+                <b>{score - half + gain.math}</b>
                 <em>200 - 800</em>
               </p>
             </div>
           </div>
-          <p className={styles.improved}>
-            You&rsquo;ve improved <b>{total - score} points</b> since your last SAT test!*
-          </p>
-          <p className={styles.fine}>
-            *{program.key === "pro" ? "The" : "Up to the"} points {plan?.name ?? program.tab}{" "}
-            guarantees, or your money back. Example. Not a College Board score report.
+          <p className={styles.improved} data-on={gained > 0 || undefined}>
+            You&rsquo;ve improved <b>{gained} points</b> since your last SAT test!
           </p>
         </div>
       </div>
 
       {plan && (
-        <aside className={styles.plan} key={plan.id}>
+        <aside className={styles.plan} key={plan.id} data-swap={swapped || undefined}>
           {plan.promise && (
             <p className={styles.promise}>
               <svg viewBox="0 0 20 22" aria-hidden="true">
