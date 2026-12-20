@@ -1,9 +1,11 @@
 "use client";
 
 // MOCKUPS (founder, 2026-12-19): what a Free or Practice student sees under Settings, Guarantee.
-// An advertisement, not a list: Pro's guarantee first, then the Cohort's and Private's, each with
-// what comes with it. Three looks on the design page (?gstate=sell&g=a|b|c); the one he picks stays
-// and the others go. Every number is from offer.ts.
+// An illustrated advertisement for the three guarantees, drawn in code: Pro's first, then the
+// Cohort's and Private's, each with what comes with it. Three looks on the design page
+// (?gstate=sell&g=a|b|c); the one he picks stays and the others go. The brand color is kept for the
+// button and the chosen bar. Every number is from offer.ts.
+import { useState, type CSSProperties } from "react";
 import {
   MARCH_PROGRAM as MP,
   PRIVATE_PACKAGES,
@@ -13,18 +15,19 @@ import {
   formatPrice,
   guaranteeMax,
 } from "@/lib/marketing/offer";
+import { Fox } from "@/components/portal/Fox";
 import kit from "@/components/portal-kit/kit.module.css";
 import styles from "./guaranteeAds.module.css";
 
 export type AdLook = "a" | "b" | "c";
+type Key = "pro" | "cohort" | "private";
 
 interface Offer {
-  key: "pro" | "cohort" | "private";
+  key: Key;
   name: string;
   points: number;
   upTo: boolean;
   price: string;
-  per: string;
   lines: string[];
   go: string;
 }
@@ -35,8 +38,7 @@ const OFFERS: Offer[] = [
     name: PRO_PLAN.name,
     points: PG.bands[0].gain,
     upTo: false,
-    price: formatPrice(PRO_PLAN.monthly),
-    per: "a month",
+    price: `${formatPrice(PRO_PLAN.monthly)} a month`,
     lines: [
       `${QB.verifiedCount} questions, the hardest included`,
       `${QB.proTests} full-length exams`,
@@ -49,8 +51,7 @@ const OFFERS: Offer[] = [
     name: "Cohort",
     points: guaranteeMax("cohort"),
     upTo: true,
-    price: formatPrice(MP.price),
-    per: `${MP.weeks} weeks`,
+    price: `${formatPrice(MP.price)} for ${MP.weeks} weeks`,
     lines: [
       `${MP.classesPerWeek} live classes a week`,
       `${MP.fullLengthTests} full-length tests`,
@@ -64,143 +65,207 @@ const OFFERS: Offer[] = [
     points: guaranteeMax("private"),
     upTo: true,
     price: `From ${formatPrice(PRIVATE_PACKAGES[0].price)}`,
-    per: `${PRIVATE_PACKAGES[0].hours} or ${PRIVATE_PACKAGES[1].hours} hours`,
     lines: ["Your own tutor, one on one", "Sessions around your week", "Everything in Pro"],
     go: "See Private",
   },
 ];
-const [PRO, COHORT, PRIVATE] = OFFERS as [Offer, Offer, Offer];
+const TOP = Math.max(...OFFERS.map((o) => o.points));
+const gain = (o: Offer) => `${o.upTo ? "up to " : ""}+${o.points}`;
 
-function Points({ o }: { o: Offer }) {
+/** What the chosen program promises and brings, with the one gold button. */
+function Detail({ o }: { o: Offer }) {
   return (
-    <p className={styles.points}>
-      {o.upTo && <small>up to</small>}
-      <b>+{o.points}</b>
-      <span>points</span>
-    </p>
+    <div className={styles.detail} key={o.key}>
+      <p className={styles.promise}>
+        {o.name}: {gain(o)} points, or your money back.
+      </p>
+      <ul className={styles.lines}>
+        {o.lines.map((l) => (
+          <li key={l}>{l}</li>
+        ))}
+      </ul>
+      <div className={styles.go}>
+        <button type="button" className={kit.go}>
+          {o.go}
+        </button>
+        <small>{o.price}</small>
+      </div>
+    </div>
   );
 }
 
-function Lines({ o }: { o: Offer }) {
+/** A wax seal pressed with the fox. */
+function Seal() {
   return (
-    <ul className={styles.lines}>
-      {o.lines.map((l) => (
-        <li key={l}>{l}</li>
+    <span className={styles.seal} aria-hidden="true">
+      <svg viewBox="-34 -34 68 68">
+        <circle r="29" data-beads />
+        <circle r="26" data-wax />
+        <circle r="20" data-ring />
+      </svg>
+      <Fox size={30} />
+    </span>
+  );
+}
+
+/* A: three signed promises on paper. The chosen one comes to the front. */
+function Papers({ sel, pick }: { sel: Key; pick: (k: Key) => void }) {
+  const rest = OFFERS.filter((o) => o.key !== sel);
+  const slot = (o: Offer) => (o.key === sel ? "front" : o === rest[0] ? "left" : "right");
+  return (
+    <div className={styles.desk}>
+      {OFFERS.map((o) => (
+        <button
+          key={o.key}
+          type="button"
+          className={styles.paper}
+          data-slot={slot(o)}
+          aria-pressed={o.key === sel}
+          onClick={() => pick(o.key)}
+        >
+          <small>Karman guarantee</small>
+          <b>{o.name}</b>
+          {o.upTo && <i>up to</i>}
+          <strong>+{o.points}</strong>
+          <span>points, or your money back</span>
+          <em>Karman</em>
+          <Seal />
+        </button>
       ))}
-    </ul>
-  );
-}
-
-function Go({ o, lead }: { o: Offer; lead?: boolean }) {
-  return (
-    <div className={styles.go}>
-      <button type="button" className={lead ? kit.go : styles.quiet}>
-        {o.go}
-      </button>
-      <small>
-        {o.price}, {o.per}
-      </small>
     </div>
   );
 }
 
-/* A: one wide banner for Pro, and two smaller ones under it. */
-function Banner() {
+/** One paper lantern. */
+function Lantern() {
   return (
-    <div className={styles.ads} data-look="a">
-      <section className={styles.hero}>
-        <div>
-          <p className={styles.kicker}>The Pro guarantee</p>
-          <h2>
-            +{PRO.points} points,
-            <br />
-            or your money back.
-          </h2>
-          <Lines o={PRO} />
-          <Go o={PRO} lead />
-        </div>
-        <div className={styles.stamp} aria-hidden="true">
-          <b>+{PRO.points}</b>
-          <span>or your money back</span>
-        </div>
-      </section>
-      <div className={styles.pair}>
-        {[COHORT, PRIVATE].map((o) => (
-          <section key={o.key} className={styles.small}>
-            <p className={styles.kicker}>{o.name}</p>
-            <Points o={o} />
-            <Lines o={o} />
-            <Go o={o} />
-          </section>
+    <svg viewBox="0 0 80 112" aria-hidden="true">
+      <path d="M40 0V8" data-cord />
+      <rect x="27" y="8" width="26" height="7" rx="2.5" data-cap />
+      <path d="M24 15H56C70 32 71 74 59 96H21C9 74 10 32 24 15Z" data-body />
+      <path d="M40 15V96M30 15C22 40 22 72 29 96M50 15C58 40 58 72 51 96" data-rib />
+      <ellipse cx="40" cy="62" rx="15" ry="24" data-light />
+      <rect x="25" y="96" width="30" height="6" rx="2.5" data-cap />
+      <path d="M40 102V112" data-cord />
+    </svg>
+  );
+}
+
+const STARS: [number, number][] = [
+  [6, 14],
+  [14, 40],
+  [22, 8],
+  [31, 26],
+  [38, 12],
+  [47, 34],
+  [55, 6],
+  [63, 22],
+  [71, 44],
+  [79, 10],
+  [88, 30],
+  [94, 16],
+  [10, 62],
+  [44, 56],
+  [84, 58],
+];
+
+/* B: three lanterns over the hills, the fox watching them. Each rises as high as its promise. */
+function Lanterns({ sel, pick }: { sel: Key; pick: (k: Key) => void }) {
+  return (
+    <div className={styles.night}>
+      {STARS.map(([x, y]) => (
+        <i key={`${x}-${y}`} className={styles.star} style={{ left: `${x}%`, top: `${y}%` }} />
+      ))}
+      <svg
+        className={styles.hills}
+        viewBox="0 0 600 120"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <path d="M0 120V78C70 40 150 46 220 74C300 104 380 60 470 52C530 47 570 60 600 72V120Z" />
+        <path d="M0 120V96C90 70 170 92 260 100C360 108 460 84 600 96V120Z" data-near />
+      </svg>
+      <span className={styles.watcher} aria-hidden="true">
+        <Fox size={64} />
+      </span>
+      {OFFERS.map((o, i) => (
+        <button
+          key={o.key}
+          type="button"
+          className={styles.lantern}
+          aria-pressed={o.key === sel}
+          onClick={() => pick(o.key)}
+          style={
+            {
+              left: `${38 + i * 23}%`,
+              bottom: `${(o.points / TOP) * 34 - 4}%`,
+              "--wait": `${i * -1.3}s`,
+            } as CSSProperties
+          }
+        >
+          <Lantern />
+          <b>
+            {o.upTo && <i>up to</i>}+{o.points}
+          </b>
+          <small>{o.name}</small>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/* C: the score ruler. The fox sits at today's score; each bar reaches as far as its promise. */
+function Ruler({ sel, pick }: { sel: Key; pick: (k: Key) => void }) {
+  return (
+    <div className={styles.ruler}>
+      <span className={styles.today} aria-hidden="true">
+        <Fox size={54} />
+        <small>Today</small>
+      </span>
+      <div className={styles.bars}>
+        {OFFERS.map((o, i) => (
+          <button
+            key={o.key}
+            type="button"
+            className={styles.bar}
+            aria-pressed={o.key === sel}
+            onClick={() => pick(o.key)}
+            style={{ "--reach": `${(o.points / TOP) * 100}%`, "--n": i } as CSSProperties}
+          >
+            <i>
+              <small>{o.name}</small>
+              <b>{gain(o)}</b>
+            </i>
+          </button>
         ))}
-      </div>
-    </div>
-  );
-}
-
-/* B: three posters side by side, Pro in the brand color. */
-function Posters() {
-  return (
-    <div className={styles.ads} data-look="b">
-      <p className={styles.over}>Your score goes up, or your money comes back.</p>
-      <div className={styles.posters}>
-        {OFFERS.map((o) => (
-          <section key={o.key} className={styles.poster} data-lead={o.key === "pro" || undefined}>
-            <p className={styles.kicker}>{o.name}</p>
-            <Points o={o} />
-            <Lines o={o} />
-            <Go o={o} lead={o.key !== "pro"} />
-          </section>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/* C: one banner, three steps that rise with the promise. */
-function Steps() {
-  const top = PRIVATE.points;
-  return (
-    <div className={styles.ads} data-look="c">
-      <section className={styles.rise}>
-        <p className={styles.kicker}>Guaranteed</p>
-        <h2>The more help, the bigger the promise.</h2>
-        <div className={styles.steps}>
-          {OFFERS.map((o) => (
-            <div key={o.key} className={styles.step} data-lead={o.key === "pro" || undefined}>
-              <Points o={o} />
-              <i style={{ height: `${Math.round((o.points / top) * 120)}px` }} aria-hidden="true" />
-              <b>{o.name}</b>
-              <small>
-                {o.price}, {o.per}
-              </small>
-            </div>
+        <div className={styles.ticks} aria-hidden="true">
+          {[0, 50, 100, 150, 200].map((t) => (
+            <span key={t} style={{ left: `${(t / TOP) * 100}%` }}>
+              {t === 0 ? "0" : `+${t}`}
+            </span>
           ))}
         </div>
-        <div className={styles.riseGo}>
-          <button type="button" className={kit.go}>
-            Get Pro
-          </button>
-          <button type="button" className={styles.quiet}>
-            See the Cohort
-          </button>
-          <button type="button" className={styles.quiet}>
-            See Private
-          </button>
-        </div>
-      </section>
-      <div className={styles.trio}>
-        {OFFERS.map((o) => (
-          <section key={o.key} className={styles.small}>
-            <p className={styles.kicker}>{o.name}</p>
-            <Lines o={o} />
-          </section>
-        ))}
       </div>
     </div>
   );
 }
 
+const HEAD: Record<AdLook, string> = {
+  a: "A promise, in writing.",
+  b: "Watch your score rise.",
+  c: "How far we promise.",
+};
+
 export function GuaranteeAd({ look }: { look: AdLook }) {
-  return look === "a" ? <Banner /> : look === "b" ? <Posters /> : <Steps />;
+  const [sel, setSel] = useState<Key>("pro");
+  const o = OFFERS.find((x) => x.key === sel) ?? OFFERS[0]!;
+  const Scene = look === "a" ? Papers : look === "b" ? Lanterns : Ruler;
+  return (
+    <section className={styles.ad} data-look={look}>
+      <p className={styles.kicker}>Guaranteed</p>
+      <h2>{HEAD[look]}</h2>
+      <Scene sel={sel} pick={setSel} />
+      <Detail o={o} />
+    </section>
+  );
 }
