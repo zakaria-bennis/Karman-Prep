@@ -125,7 +125,7 @@ describe("a sale", () => {
     expect(alerts.sent).toHaveLength(1);
     expect(alerts.sent[0].key).toBe("sale:cs_pack");
     expect(alerts.sent[0].subject).toBe("SALE: Private 20, $2,495, Pat Lee");
-    expect(alerts.sent[0].lines).toContain("Call them to plan the first session.");
+    expect(alerts.sent[0].lines).toContain("Next: assign their tutor in Admin, under Private.");
   });
 
   it("says nothing of an unpaid checkout or the tutor plan", async () => {

@@ -171,7 +171,7 @@ export async function recordHoursPayment(intent: Stripe.PaymentIntent): Promise<
       amount: money(paid.amountCents),
       buyer: await buyerOf(clerkId),
       bank: false,
-      call: false,
+      tutor: false,
     })
   );
   return `${paid.hours} hours`;
