@@ -30,7 +30,7 @@ const SIZES = [
   ["phone", 390, 844, true],
 ];
 const HIDE_DEV =
-  "nextjs-portal,[data-floating-mode],[role='dialog'][aria-labelledby='replay-consent-title']{display:none!important}";
+  "nextjs-portal,[role='dialog'][aria-labelledby='replay-consent-title']{display:none!important}";
 // the words go, and so do a figure's lines: a label sits on the glass, not on its own axis
 const HIDE_WORDS =
   "*{color:transparent!important;-webkit-text-fill-color:transparent!important;text-decoration-color:transparent!important;caret-color:transparent!important}" +
@@ -67,12 +67,7 @@ const findLines = (page) =>
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
       const el = n.parentElement;
       if (!el || !n.textContent.trim()) continue;
-      if (
-        el.closest(
-          "nextjs-portal,[data-floating-mode],script,style,[hidden],.sr-only,.katex-mathml"
-        )
-      )
-        continue;
+      if (el.closest("nextjs-portal,script,style,[hidden],.sr-only,.katex-mathml")) continue;
       // a control that cannot be used yet needs no contrast (WCAG 1.4.3)
       if (el.closest("[disabled],[aria-disabled='true']")) continue;
       const cs = getComputedStyle(el);

@@ -80,7 +80,7 @@ export async function alertCheckoutSale(
       amount: money(session.amount_total ?? 0),
       buyer,
       bank,
-      call: planId.startsWith("private-"),
+      tutor: planId.startsWith("private-"),
       late: await landedLate(session, bank, landedAt),
     })
   );

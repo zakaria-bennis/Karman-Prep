@@ -8,12 +8,7 @@
  * last day is day `windowDays`.
  */
 import { z } from "zod";
-import {
-  GUARANTEE,
-  PRO_GUARANTEE,
-  PRO_GUARANTEE_REFUND_CAP,
-  proGuaranteedGain,
-} from "@/lib/marketing/offer";
+import { GUARANTEE, PRO_GUARANTEE, proGuaranteedGain } from "@/lib/marketing/offer";
 
 const DAY = 86_400_000;
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -36,6 +31,9 @@ export interface ProStart {
   startDay: string;
   /** The Central day Pro was found not active inside the days, or null. A gap ends the guarantee. */
   lapsedDay: string | null;
+  /** The Central day Pro was found ended after the window, or null while it has run on
+   *  without a gap. Read only by the SAT's last day (satAfterProDays). */
+  proEndedDay: string | null;
 }
 
 /** What the portal counted. Days and exam days are Central days; any day may be passed in, only
@@ -101,8 +99,11 @@ export interface Standing {
   lastDay: string | null;
   /** Days left in the window, today included; 0 once it is over. */
   daysLeft: number;
-  /** The last day the SAT may be taken, and null before a start. */
+  /** The last day the SAT may be taken: `satAfterProDays` days after Pro ended. Null while Pro
+   *  is still on (any test day so far is fine) and before a start. */
   satBy: string | null;
+  /** The day Pro ended after the window; null while it is still on, or before a start. */
+  proEndedDay: string | null;
   items: Item[];
   claim: ProClaim | null;
 }
@@ -122,14 +123,15 @@ export const NO_STANDING: Standing = {
   lastDay: null,
   daysLeft: 0,
   satBy: null,
+  proEndedDay: null,
   items: EMPTY_ITEMS,
   claim: null,
 };
 
 /** The window of a start: its last day and the last SAT day. */
-export function windowOf(startDay: string): { lastDay: string; satBy: string } {
+export function windowOf(startDay: string): { lastDay: string } {
   const lastDay = addDays(startDay, PRO_GUARANTEE.windowDays - 1);
-  return { lastDay, satBy: addDays(lastDay, PRO_GUARANTEE.satWithinDays) };
+  return { lastDay };
 }
 
 const inside = (day: string, from: string, to: string) => day >= from && day <= to;
@@ -140,7 +142,10 @@ export function standingOf(
   facts: ProFacts,
   claim: ProClaim | null = null
 ): Standing {
-  const { lastDay, satBy } = windowOf(start.startDay);
+  const { lastDay } = windowOf(start.startDay);
+  const satBy = start.proEndedDay
+    ? addDays(start.proEndedDay, PRO_GUARANTEE.satAfterProDays)
+    : null;
   const gain = proGuaranteedGain(start.score);
   // Pro counts day by day until it lapses or the window ends
   const proUntil = [facts.today, lastDay, ...(start.lapsedDay ? [start.lapsedDay] : [])].sort()[0]!;
@@ -182,7 +187,7 @@ export function standingOf(
       : start.lapsedDay
         ? "lapsed"
         : allDone
-          ? facts.today > addDays(satBy, GUARANTEE.claimDays)
+          ? satBy !== null && facts.today > addDays(satBy, GUARANTEE.claimDays)
             ? "closed"
             : "ready"
           : over
@@ -197,6 +202,7 @@ export function standingOf(
     lastDay,
     daysLeft: over ? 0 : daysBetween(facts.today, lastDay) + 1,
     satBy,
+    proEndedDay: start.proEndedDay,
     items,
     claim,
   };
@@ -236,7 +242,7 @@ export function claimOf(
     gained,
   });
   if (standing.claim) return no("claimed");
-  if (standing.target === null || standing.start === null || !standing.lastDay || !standing.satBy)
+  if (standing.target === null || standing.start === null || !standing.lastDay)
     return no("no-target");
   if (!standing.items.every((i) => i.done)) return no("work");
   if (report.fake) return no("fake");
@@ -244,30 +250,13 @@ export function claimOf(
     return no("unread");
   const gained = report.total - standing.start;
   if (report.testDate < standing.lastDay) return no("sat-early", gained);
-  if (report.testDate > standing.satBy) return no("sat-late", gained);
+  // On Pro for the test, or within `satAfterProDays` days of Pro ending. A student still on Pro
+  // the day the report came in was on it for the test.
+  if (report.testDate > (standing.satBy ?? report.sentDay)) return no("sat-late", gained);
   if (report.sentDay > addDays(report.testDate, GUARANTEE.claimDays))
     return no("sent-late", gained);
   if (report.total >= standing.target) return no("kept", gained);
   return { owed: true, gained };
-}
-
-/**
- * "What was paid" (founder's worry, 2026-12-19: the payout is capped). The Pro payments whose
- * invoice was paid from the start day through the last day, plus the latest one paid before the
- * start day when it covers the start (a three-month payer who uploads their report a week in still
- * paid for those days). Never more than `refundMonths` monthly payments. Cents.
- */
-export function refundCents(
-  paid: readonly { paidDay: string; cents: number; periodEndDay: string | null }[],
-  startDay: string
-): number {
-  const { lastDay } = windowOf(startDay);
-  const within = paid.filter((p) => inside(p.paidDay, startDay, lastDay));
-  const covering = paid
-    .filter((p) => p.paidDay < startDay && p.periodEndDay !== null && p.periodEndDay > startDay)
-    .sort((a, b) => b.paidDay.localeCompare(a.paidDay))[0];
-  const sum = [...within, ...(covering ? [covering] : [])].reduce((n, p) => n + p.cents, 0);
-  return Math.max(0, Math.min(sum, PRO_GUARANTEE_REFUND_CAP * 100));
 }
 
 /** The student's claim: the final report they sent and what they choose. */
@@ -275,14 +264,16 @@ export const claimSchema = z
   .object({ reportId: z.string().uuid(), remedy: z.enum(REMEDIES) })
   .strict();
 
-/** An admin's decision on a claim. A refusal always carries its reason; a paid refund its amount
- *  in dollars and the Stripe refund it was paid with. */
+/** An admin's decision on a claim. A refusal always carries its reason. A refund sent through
+ *  Stripe carries `confirmed`, the dollars the admin saw and agreed to; one made by hand carries
+ *  its amount in dollars and the Stripe refund it was paid with. */
 export const decisionSchema = z.discriminatedUnion("decision", [
   z
     .object({
       id: z.string().uuid(),
       decision: z.literal("paid"),
-      amount: z.number().min(0).max(PRO_GUARANTEE_REFUND_CAP).optional(),
+      amount: z.number().finite().positive().optional(),
+      confirmed: z.number().finite().positive().optional(),
       reference: z.string().trim().max(200).optional(),
       reason: z.string().trim().max(1000).optional(),
     })

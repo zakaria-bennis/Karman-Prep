@@ -5,7 +5,8 @@
 // their own Daily 10s, exams and subscription; nothing here is typed in by the student. The
 // starting and the final score reports use the same upload as the Cohort's (ScoreReportUpload).
 // Words: src/lib/pro-guarantee/words.ts. The design page (no student) shows a stand-in.
-//   ?gstate=...       the stand-in's state on the design page: none, working, ready, paid
+// A Free or Practice student is shown the advertisement (GuaranteeAds.tsx).
+//   ?gstate=...       the stand-in's state on the design page: none, working, ready, paid, sell
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
 import ScoreReportUpload from "@/components/score-report/ScoreReportUpload";
@@ -13,7 +14,12 @@ import { actionSendProClaim } from "@/lib/pro-guarantee/actions";
 import type { Item, Remedy, Standing } from "@/lib/pro-guarantee/rules";
 import type { ProGuaranteeView } from "@/lib/pro-guarantee/store";
 import { PRO_WORDS as W, sayDay } from "@/lib/pro-guarantee/words";
+import { GuaranteeAd } from "./GuaranteeAds";
+import { adStart } from "./guaranteeAdScore";
+import { GuaranteeRings } from "./GuaranteeLooks";
 import { usePortalData } from "./portalData";
+import { sellsGuarantee } from "./settingsFolders";
+import { designSatDates } from "./settingsStore";
 import { Group, Pick, Row, Say } from "./settingsControls";
 import kit from "@/components/portal-kit/kit.module.css";
 import styles from "./guarantee.module.css";
@@ -32,7 +38,8 @@ const WORKING: Standing = {
   startDay: "2027-01-04",
   lastDay: "2027-04-03",
   daysLeft: 43,
-  satBy: "2027-06-02",
+  satBy: null,
+  proEndedDay: null,
   items: [item("pro", 47, 90), item("daily", 41, 60), item("exams", 5, 8)],
   claim: null,
 };
@@ -59,53 +66,6 @@ const STAND_INS: Record<string, ProGuaranteeView> = {
 
 const fill = (text: string, values: Record<string, string | number>) =>
   text.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? ""));
-
-function Tick({ done }: { done: boolean }) {
-  return (
-    <svg
-      className={styles.tick}
-      data-done={done || undefined}
-      viewBox="0 0 22 22"
-      aria-hidden="true"
-    >
-      <circle cx="11" cy="11" r="9.5" />
-      {done && <path d="M6.8 11.4l2.8 2.8 5.6-6" />}
-    </svg>
-  );
-}
-
-/* What is left, said in one sentence, then the boxes as short ticked lines. */
-function LeftLayout({ s, done }: { s: Standing; done?: string }) {
-  const open = s.items.filter((i) => !i.done && i.key !== "pro");
-  const left = open.map(
-    (i) => `${i.of - i.count} more ${i.key === "daily" ? "Daily 10 days" : "full-length exams"}`
-  );
-  return (
-    <Group>
-      <div className={styles.left}>
-        <p className={styles.say}>
-          {left.length
-            ? `${left.join(" and ")} by ${s.lastDay ? sayDay(s.lastDay).replace(/, \d{4}$/, "") : ""}.`
-            : (done ?? W.phase.ready)}
-        </p>
-        <p className={styles.promise}>
-          {s.start} to {s.target}, or your money back.
-        </p>
-      </div>
-      <ul className={styles.ticks}>
-        {s.items.map((i) => (
-          <li key={i.key}>
-            <Tick done={i.done} />
-            <span>{W.items[i.key]}</span>
-            <output>
-              {i.count} of {i.of}
-            </output>
-          </li>
-        ))}
-      </ul>
-    </Group>
-  );
-}
 
 function Claim({ view, real }: { view: ProGuaranteeView; real: boolean }) {
   const router = useRouter();
@@ -143,7 +103,9 @@ function Claim({ view, real }: { view: ProGuaranteeView; real: boolean }) {
             {report.testDate ? ` ${fill(W.readDate, { date: sayDay(report.testDate) })}` : ""}
           </p>
         ) : (
-          s.satBy && <p className={styles.note}>{fill(W.satBy, { date: sayDay(s.satBy) })}</p>
+          <p className={styles.note}>
+            {s.satBy ? fill(W.satByDate, { date: sayDay(s.satBy) }) : W.satBy}
+          </p>
         )}
         {real && <ScoreReportUpload kind="after" onReceived={() => router.refresh()} />}
       </div>
@@ -203,6 +165,8 @@ export function Guarantee() {
   const view = real
     ? (data.proGuarantee ?? null)
     : (STAND_INS[params.get("gstate") ?? "working"] ?? STAND_INS.working!);
+  if (real ? sellsGuarantee(data) : params.get("gstate") === "sell")
+    return <GuaranteeAd start={adStart(data)} satDates={real ? data.satDates : designSatDates()} />;
   if (!view) return null;
   const s = view.standing;
   if (s.phase === "no-start" || s.phase === "review")
@@ -239,7 +203,7 @@ export function Guarantee() {
           <Say>{W.phase["no-target"]}</Say>
         </Group>
       ) : (
-        <LeftLayout s={s} done={done} />
+        <GuaranteeRings s={s} note={done} />
       )}
       {ended && <Say tone="problem">{W.phase[s.phase]}</Say>}
       <Claim view={view} real={real} />

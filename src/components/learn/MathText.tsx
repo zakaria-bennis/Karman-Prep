@@ -28,6 +28,7 @@ import { splitMathText, type MathSegment } from "./math-segments";
 import { MathFractions } from "./math-fractions-context";
 import { blankSegments } from "./dash-blank-display";
 import { displayLineHyphens, joinAfterMath } from "./hyphen-spacing-display";
+import { unwrapMathProse } from "@/lib/quiz/stem-layout";
 
 interface Props {
   text: string;
@@ -36,7 +37,8 @@ interface Props {
   blockClassName?: string;
   /** Math stems/choices only: display narrowly specified reviewed serialized math. */
   serializedFunctionLines?: boolean;
-  /** Math stems only: an equation alone on its line is centered and larger (equation-lines.ts). */
+  /** Math stems only: an equation alone on its line is centered and larger (equation-lines.ts),
+   *  and a sentence broken mid-line is joined (unwrapMathProse). */
   equationLines?: boolean;
   /** When true, also treat the literal word "blank" (alone or wrapped
    *  in `_` / `-` chars) as a fill-in-the-blank marker. Default false
@@ -118,7 +120,12 @@ export default function MathText({
 }: Props) {
   // Both the drawing and the calculator's keys split the text as it is shown, after the
   // line-start hyphen pass, so the k-th drawn piece of math is the k-th keyed one.
-  const shown = useMemo(() => displayLineHyphens(text), [text]);
+  // A math stem first has the sentences its source broke mid-line joined (stem-layout.ts), on
+  // every screen that draws one: the quiz, the review, the Mistake Log.
+  const shown = useMemo(
+    () => displayLineHyphens(equationLines ? unwrapMathProse(text) : text),
+    [text, equationLines]
+  );
   const fractions = useContext(MathFractions) || serializedFunctionLines;
   const runs = useMemo(
     () =>

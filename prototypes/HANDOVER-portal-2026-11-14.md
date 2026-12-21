@@ -129,7 +129,7 @@ Known faults and gaps:
      sticker stirs).
    - No light and dark switch at the top right. The profile at the bottom of the rail opens a small
      menu: Settings, Light or Dark, Sign out. Settings is not a row in the rail. The site's floating
-     theme button is hidden on `/dev/shell` (`ThemeToggle.tsx`).
+     theme button was deleted everywhere on 2026-12-20 (founder).
    - On the phone the lens holds the whole item, picture and word, and is always wider than the word.
    **Fourth pass, same day.** He confirmed the rail stays on the left. Three more rules:
    - The filled sticker pictures did "not look professional enough". The icons are now one custom

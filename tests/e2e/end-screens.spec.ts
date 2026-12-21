@@ -168,7 +168,9 @@ async function playToTheEnd(page: Page) {
   for (let q = 0; q < 40; q++) {
     if (await ending.isVisible()) return ending;
     const choices = page.getByRole("radiogroup", { name: "Answer choices" });
-    const typed = page.locator("#quiz-numeric-answer");
+    // while one question slides out and the next slides in, both boxes are on the page:
+    // the one to type in is the one that is not read-only
+    const typed = page.locator("#quiz-numeric-answer:not([readonly])").last();
     await expect(choices.or(typed).or(ending).first()).toBeVisible({ timeout: 30_000 });
     if (await ending.isVisible()) return ending;
     if (await choices.isVisible())

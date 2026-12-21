@@ -359,6 +359,12 @@ button.row {
   white-space: nowrap;
 }
 
+/* a form that belongs to the row above it, at the row's own inset */
+.rowUnder {
+  padding: 4px calc(var(--pad) * 0.5 + 4px) 16px;
+  min-width: 0;
+}
+
 .avatar {
   flex: none;
   display: grid;

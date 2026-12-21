@@ -30,6 +30,11 @@
     gap: 20px;
   }
 
+  /* a pane that asks for the rest of the screen (data-wide: the Guarantee advertisement's report) */
+  .settings.settings:has([data-wide]) {
+    grid-template-columns: minmax(260px, 300px) minmax(0, 1fr);
+  }
+
   /* the open folder, before the screen is known (data-here): marked as it will be (aria-current) */
   .settings .folders button[data-here] {
     background: var(--lens);

@@ -68,9 +68,8 @@ export const THEMES = [
 
 const MIN_TEXT_PX = 12;
 
-/** Page chrome that floats over content (the theme toggle, Next's dev badge), hidden in shots. */
-const CHROME =
-  'nextjs-portal, button[aria-label="Toggle light and dark mode"] { visibility: hidden !important; }';
+/** Page chrome that floats over content (Next's dev badge), hidden in shots. */
+const CHROME = "nextjs-portal { visibility: hidden !important; }";
 
 type Figure = {
   id: string;
