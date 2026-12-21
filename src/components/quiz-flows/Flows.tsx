@@ -181,7 +181,7 @@ export function DiagnosticFlow({
               ) : (
                 <Message
                   title="Diagnostic"
-                  text="35 questions from Karman's question bank: Reading and Writing (18 questions, 22 minutes), then a break, then Math (17 questions, 27 minutes). It shows where to start."
+                  text="22 questions from Karman's question bank: Reading and Writing (12 questions, 15 minutes), then a break, then Math (10 questions, 16 minutes). It shows where to start."
                   action={{ onClick: start, label: pending ? "Loading" : "Start the diagnostic" }}
                   back={{ href: "/dashboard/student", label: "Back" }}
                 />
