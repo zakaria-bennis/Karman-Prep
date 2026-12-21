@@ -20,7 +20,20 @@ vi.mock("@/app/appearance/actions", () => ({
   saveModePreference: mock.mode,
 }));
 import { ThemeProvider, useTheme } from "./ThemeProvider";
-import { ThemeToggle } from "./ThemeToggle";
+// the light and dark switches the portals and the site header draw, reduced to what this provider gives them
+function ThemeToggle() {
+  const { toggleMode, saving } = useTheme();
+  return (
+    <button
+      type="button"
+      disabled={saving}
+      onClick={toggleMode}
+      aria-label="Toggle light and dark mode"
+    >
+      Mode
+    </button>
+  );
+}
 function Controls() {
   const { theme, setTheme, notice, saving } = useTheme();
   return (
@@ -212,9 +225,8 @@ it("keeps the darkness the switch picked as the light or dark choice", () => {
   window.history.replaceState(null, "", "/");
 });
 
-// One choice, whichever switch made it: the floating switch saves a student's light or dark with the
-// account, where the portal's own switch keeps it.
-it("saves the floating switch's light or dark with the account", async () => {
+// One choice, whichever switch made it: a light or dark switch saves a student's choice with the account.
+it("saves the switch's light or dark with the account", async () => {
   render(
     <ThemeProvider>
       <ThemeToggle />

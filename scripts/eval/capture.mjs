@@ -37,8 +37,7 @@ for (const q of list) {
     await page.waitForTimeout(1500);
     // The Next.js dev badge and the public site's light/dark switch are not part of the portal quiz.
     await page.addStyleTag({
-      content:
-        "nextjs-portal{display:none!important} button[aria-label='Toggle light and dark mode']{display:none!important}",
+      content: "nextjs-portal{display:none!important}",
     });
     // Grow the window to the content so nothing is hidden behind a scroll.
     const h = await page.evaluate(() =>
