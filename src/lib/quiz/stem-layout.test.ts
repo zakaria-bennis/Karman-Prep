@@ -299,3 +299,29 @@ describe("unwrapMathProse sentences broken mid-line", () => {
     expect(unwrapMathProse(src)).toBe(src);
   });
 });
+
+describe("faults the live check found (2026-12-20)", () => {
+  it("makes a sentence broken by an empty line whole again", () => {
+    expect(
+      layoutStem("The otter swam to the far\n\nbank of the river.\n\nWhich choice is best?")[0]
+    ).toEqual({ kind: "prose", text: "The otter swam to the far bank of the river." });
+  });
+  it("keeps two real paragraphs, and a poem, apart", () => {
+    expect(layoutStem("The otter swam.\n\nit was cold.\n\nWhich choice is best?")).toHaveLength(3);
+    expect(
+      layoutStem("A poem.\n\nThe river runs\nand runs and\n\nruns away\nand on\n\nWhat is it?")
+        .length
+    ).toBeGreaterThan(3);
+  });
+  it("underlines words a line names instead of printing the line", () => {
+    const claim = layoutStem(
+      "Otters play. They play to learn.\nUnderlined claim: They play to learn.\n\nWhich finding supports the underlined claim?"
+    );
+    expect(claim[0]).toMatchObject({ text: "Otters play. <u>They play to learn.</u>" });
+    const word = layoutStem(
+      "She placed him near forty.\n\nThe word placed is underlined in the excerpt.\n\nWhat does “placed” mean?"
+    );
+    expect(word[0]).toMatchObject({ text: "She <u>placed</u> him near forty." });
+    expect(word).toHaveLength(2);
+  });
+});

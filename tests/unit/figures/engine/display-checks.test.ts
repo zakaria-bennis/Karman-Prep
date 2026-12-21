@@ -6,6 +6,8 @@ import {
   lookAlikes,
   ovalCircle,
 } from "@/lib/figures/engine/display-checks";
+import { HOUSE } from "@/lib/figures/engine/house";
+import { boxForWidth } from "@/lib/figures/engine/index";
 import type { Scene, SceneItem } from "@/lib/figures/engine/scene";
 import { parseFigureSpecs } from "@/lib/figures/engine/spec";
 
@@ -86,5 +88,43 @@ describe("a circle on a grid", () => {
   it("has nothing wrong with it", () => {
     if (!parsed.ok) throw new Error(parsed.errors.join("; "));
     expect(figureProblems(parsed.specs[0]).filter((p) => p.code !== "crossed_text")).toEqual([]);
+  });
+});
+
+describe("a drawn shape on the narrowest phone", () => {
+  // An inscribed angle and the central angle on the same arc, each with its measure.
+  const shape = parseFigureSpecs({
+    version: "figure-spec/1",
+    type: "geometry2d",
+    parts: [
+      { kind: "point", id: "O", x: 200, y: 200 },
+      { kind: "point", id: "A", x: 151, y: 287 },
+      { kind: "point", id: "B", x: 249, y: 287 },
+      { kind: "point", id: "C", x: 163, y: 107 },
+      { kind: "circle", id: "c", center: "O", radius: 100 },
+      { kind: "segment", id: "oa", from: "O", to: "A" },
+      { kind: "segment", id: "ob", from: "O", to: "B" },
+      { kind: "segment", id: "ca", from: "C", to: "A" },
+      { kind: "segment", id: "cb", from: "C", to: "B" },
+      { kind: "angle", id: "o", from: "A", vertex: "O", to: "B" },
+      { kind: "angle", id: "i", from: "A", vertex: "C", to: "B" },
+    ],
+    labels: [
+      { on: "A", text: "A" },
+      { on: "B", text: "B" },
+      { on: "C", text: "C" },
+      { on: "o", text: "58°" },
+      { on: "i", text: "y°" },
+    ],
+    marks: [],
+  });
+  it("keeps every label, each inside its angle", () => {
+    if (!shape.ok) throw new Error(shape.errors.join("; "));
+    expect(figureProblems(shape.specs[0])).toEqual([]);
+  });
+  it("keeps its text at 12px or more", () => {
+    if (!shape.ok) throw new Error(shape.errors.join("; "));
+    const box = boxForWidth(shape.specs[0], 274);
+    expect((HOUSE.font * 274) / box.width).toBeGreaterThanOrEqual(HOUSE.minFontOnScreen);
   });
 });

@@ -146,7 +146,7 @@ function wordProblems(q: CheckedQuestion, figure: boolean): DisplayProblem[] {
   for (const p of paras)
     if (/^[\s?.,;:!)\]”’"']+$/.test(p.text) && p.text.trim())
       out.push({ code: "lone_mark", detail: `"${p.text.trim()}" sits alone on a line` });
-  // A paragraph that starts in lower case after one that stopped in the middle of a sentence.
+  // A sentence still in two halves: the layouts join them, so this fires only if they stop doing so.
   paras.forEach((p, i) => {
     const before = paras[i - 1]?.text;
     if (!before || p.kind !== "prose" || paras[i - 1].kind !== "prose") return;

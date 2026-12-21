@@ -72,6 +72,14 @@ describe("questions that look right", () => {
   });
 });
 
+it("passes a sentence stored in two halves, which the screen joins", () => {
+  const ask = "\n\nWhich choice completes the text?";
+  expect(codes(reading(`The museum bought the\n\npainting last year.${ask}`))).toEqual([]);
+  expect(
+    codes(question({ question_text: "It sold the\n\npainting for $x$. What is $x$?" }))
+  ).toEqual([]);
+});
+
 describe("the words", () => {
   const cases: [string, string, CheckedQuestion][] = [
     [
@@ -88,11 +96,6 @@ describe("the words", () => {
       "a table typed with bars",
       "typed_table",
       question({ question_text: "| x | y |\n| 1 | 2 |\n\nWhat is y?" }),
-    ],
-    [
-      "a sentence broken across paragraphs",
-      "broken_sentence",
-      reading("The museum bought the\n\npainting last year.\n\nWhich choice completes the text?"),
     ],
     [
       "underlined words that are not",

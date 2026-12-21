@@ -88,6 +88,16 @@ public.
 - **Circle on a grid:** the grid boxes are always square, so the circle is round.
 - **Underlined words:** underlined in the passage, never named on a line of their own.
 
+## What the first check led to (2026-12-20)
+
+- **A long equation is set smaller until all of it shows** (`EquationLine.tsx`). Its end is never
+  hidden past a phone's edge.
+- **A drawn shape on a narrow phone keeps every label**, text at 12px or more, and an angle's measure
+  is written inside its angle wherever there is room.
+- **No word in a table is broken in two.**
+- **A sentence the source broke with an empty line is joined.** Words a line names as underlined
+  ("Underlined claim: ...", "The word placed is underlined in the excerpt.") are underlined instead.
+
 ## How the standard is kept (2026-12-20)
 
 The rules run by themselves, so a question cannot drift from the standard unseen.
