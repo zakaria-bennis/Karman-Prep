@@ -120,7 +120,7 @@
 <text x="312.9" y="469" text-anchor="end" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">−16</text>
 <path d="M315.9 436.75 L321.9 436.75" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
 </path>
-<text x="312.9" y="441.75" text-anchor="end" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">−14</text>
+<text x="325.9" y="441.75" text-anchor="start" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">−14</text>
 <path d="M315.9 409.5 L321.9 409.5" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
 </path>
 <text x="312.9" y="414.5" text-anchor="end" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">−12</text>

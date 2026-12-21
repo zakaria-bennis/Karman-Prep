@@ -10,13 +10,14 @@
  * of them and of every line (plane-labels.ts). Region fills sit under every
  * line; a part marked hidden_dashed draws dashed.
  */
+import { clearNumbers } from "./clear-numbers";
 import { planeDetail } from "./describe-detail";
 import { HOUSE } from "./house";
 import { dimensionItem, isShaded, shadeItem } from "./fills";
 import { freeTexts, noteBand, noteItems, specNote } from "./notes";
 import { planeLabels } from "./plane-labels";
 import { helperPoints, pathOf, regionItems, shapeItems } from "./plane-shapes";
-import { fmt, planeAxes, type Box, type Mapper } from "./plane-axes";
+import { fmt, planeAxes, type AxisNumber, type Box, type Mapper } from "./plane-axes";
 import type { Scene, SceneIssue, SceneItem } from "./scene";
 import type { FigureSpec, Part, PlaneFrame } from "./spec";
 
@@ -279,13 +280,43 @@ export function planeAxesBox(spec: FigureSpec, box: Box): Box {
   return { width: box.width, height: box.height - noteBand(specNote(spec, box.width)) };
 }
 
+/**
+ * Moves the axes' numbers clear of the graph, then places the parts' labels (added to `items`). When
+ * a moved number would cost a part its label, the labels are placed first and the numbers move
+ * around them.
+ */
+function labelsAndNumbers(
+  spec: FigureSpec,
+  items: SceneItem[],
+  numbers: AxisNumber[],
+  plot: Box,
+  toPx: (p: Pt) => Pt
+): SceneIssue[] {
+  const usual = numbers.map((n) => ({ ...n.label }));
+  const all = [...items];
+  const cleared = clearNumbers(items, numbers, plot);
+  const labels = planeLabels(spec, items, plot, toPx);
+  if (labels.issues.length) {
+    const moved = numbers.map((n) => ({ ...n.label }));
+    numbers.forEach((n, i) => Object.assign(n.label, usual[i]));
+    const first = planeLabels(spec, all, plot, toPx);
+    if (first.issues.length < labels.issues.length) {
+      items.splice(0, items.length, ...all, ...first.items);
+      return [...clearNumbers(items, numbers, plot), ...first.issues];
+    }
+    numbers.forEach((n, i) => Object.assign(n.label, moved[i]));
+  }
+  items.push(...labels.items);
+  return [...cleared, ...labels.issues];
+}
+
 /** The Scene of a `plane` FigureSpec drawn in `box`. */
 export function buildPlane(spec: FigureSpec, box: Box): Scene {
   const issues: SceneIssue[] = [];
   const frame: PlaneFrame = planeFrame(spec);
   if (!spec.frame) issues.push({ code: "clipped", detail: "no frame given; using -10 to 10" });
   const plot = planeAxesBox(spec, box);
-  const { items, map: m, issues: frameIssues, thinned } = planeAxes(frame, plot);
+  const { items, map: m, issues: frameIssues, thinned, numbers } = planeAxes(frame, plot);
   const toPx = ([x, y]: Pt): Pt => [m.px(x), m.py(y)];
   const inFrame = (p: Pt) => clipParam(p, [0, 0], frame, 0, 0) !== null;
   issues.push(...frameIssues);
@@ -364,9 +395,9 @@ export function buildPlane(spec: FigureSpec, box: Box): Scene {
   items.push(...lines);
   items.push(...dots); // points draw on top of the lines through them
   items.push(...freeTexts(spec, toPx));
-  const labels = planeLabels(spec, items, plot, toPx);
-  items.push(...labels.items, ...noteItems(specNote(spec, box.width), box));
-  issues.push(...labels.issues);
+  const labels = labelsAndNumbers(spec, items, numbers, plot, toPx);
+  items.push(...noteItems(specNote(spec, box.width), box));
+  issues.push(...labels);
   const scene: Scene = {
     width: box.width,
     height: box.height,

@@ -211,12 +211,11 @@ function choiceProblems(q: CheckedQuestion): DisplayProblem[] {
 }
 
 /**
- * Would this fault stop a question from being published? All but two kinds: a number under an axis
- * that a curve passes through (the answer can still be read, and the founder has not ruled on it),
- * and a fault only the narrowest phones show (the drawing code's to mend, not the question's).
+ * Would this fault stop a question from being published? All but one kind: a fault only the
+ * narrowest phones show (the drawing code's to mend, not the question's).
  */
 export const isBlocking = (p: DisplayProblem): boolean =>
-  p.code !== "crossed_text" && !(p.at?.length === 1 && p.at[0] === "small phone");
+  !(p.at?.length === 1 && p.at[0] === "small phone");
 
 /** Everything about a question that breaks the display standard; [] when it is right. */
 export function questionDisplayProblems(raw: CheckedQuestion): DisplayProblem[] {

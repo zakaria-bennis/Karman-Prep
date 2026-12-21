@@ -13,7 +13,8 @@
 import { drawingIssues, edges, overlaps } from "./checks";
 import { choiceFrameIssues, choiceScenes, choiceSpecs } from "./choices";
 import { boxForWidth, buildScene, type Box } from "./index";
-import { pathSegments, segHitsRect, textBox } from "./labels";
+import { HOUSE } from "./house";
+import { numberBox, pathSegments, segHitsRect } from "./labels";
 import { drawsCircle, planeAxesBox, planeFrame } from "./plane";
 import { planeAxes } from "./plane-axes";
 import { checkRegions } from "./region-check";
@@ -48,11 +49,12 @@ export function crossedTexts(scene: Scene): DisplayProblem[] {
   const out: DisplayProblem[] = [];
   for (const t of scene.items) {
     if (t.t !== "text" || t.rotate || !t.text.trim()) continue;
-    const [l, r, top, bottom] = textBox(t);
-    if (r - l <= 2 * TOUCH) continue;
-    const hit = lines.find((x) =>
-      segHitsRect(x.s, [l + TOUCH, r - TOUCH, top + TOUCH, bottom - TOUCH])
-    );
+    // A number by its own digits, with half a graph's width around them; any other text by its
+    // roomier box, less TOUCH.
+    const g = /^(O|[\d.,\u2212-]+)$/.test(t.text) ? -HOUSE.graph / 2 : TOUCH;
+    const [l, r, top, bottom] = numberBox(t);
+    if (r - l <= 2 * g) continue;
+    const hit = lines.find((x) => segHitsRect(x.s, [l + g, r - g, top + g, bottom - g]));
     if (hit)
       out.push({
         code: "crossed_text",

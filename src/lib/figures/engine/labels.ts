@@ -94,6 +94,15 @@ function digitBox(t: TextItem): Rect | null {
   return [x0 - DIGIT_PAD, x0 + w + DIGIT_PAD, top - DIGIT_PAD, t.y + DIGIT_PAD];
 }
 
+/** The box of the glyphs of an axis number or the origin's "O"; any other text's box as textBox gives it. */
+export function numberBox(t: TextItem): Rect {
+  const b = digitBox(t);
+  if (b) return [b[0] + DIGIT_PAD, b[1] - DIGIT_PAD, b[2] + DIGIT_PAD, b[3] - DIGIT_PAD];
+  const box = textBox(t);
+  // A capital stands on the baseline: the room for a descender is empty.
+  return t.text === "O" && !t.rotate ? [box[0], box[1], t.y - 0.74 * HOUSE.font, t.y] : box;
+}
+
 /** The box [left, right, top, bottom] of a text item before any rotation. */
 function uprightBox(t: TextItem): Rect {
   const font = t.size ?? HOUSE.font;

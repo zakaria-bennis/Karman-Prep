@@ -87,7 +87,7 @@ describe("a circle on a grid", () => {
   });
   it("has nothing wrong with it", () => {
     if (!parsed.ok) throw new Error(parsed.errors.join("; "));
-    expect(figureProblems(parsed.specs[0]).filter((p) => p.code !== "crossed_text")).toEqual([]);
+    expect(figureProblems(parsed.specs[0])).toEqual([]);
   });
 });
 

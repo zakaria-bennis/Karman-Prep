@@ -131,7 +131,13 @@ describe("choiceScenes", () => {
       expect([scene!.width, scene!.height]).toEqual([CHOICE_BOX.width, CHOICE_BOX.height]);
     });
     // One frame: every choice draws the same axes, grid and tick labels.
-    const axes = (i: number) => JSON.stringify(scenes[i]!.items.filter((it) => !it.partId));
+    const axes = (i: number) =>
+      JSON.stringify(
+        scenes[i]!.items.filter((it) => !it.partId).map((it) =>
+          // A number may stand aside for its own choice's graph (clear-numbers.ts).
+          it.t === "text" ? it.text : it
+        )
+      );
     for (const i of [1, 2, 3]) expect(axes(i)).toBe(axes(0));
 
     const { container } = render(<FigureChoices choices={items(GRAPHS)} onSelect={() => {}} />);
