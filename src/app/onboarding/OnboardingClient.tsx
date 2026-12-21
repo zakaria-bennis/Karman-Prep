@@ -114,8 +114,9 @@ export default function OnboardingClient({
   const [dir, setDir] = useState<1 | -1>(1);
   const [bad, setBad] = useState("");
   const [ready, setReady] = useState(false);
-  /** Which look of the welcome is shown, while the founder compares them (?look=c, d, e or f). */
-  const [look, setLook] = useState<"c" | "d" | "e" | "f" | null>(null);
+  /** The welcome asks who this is (founder, 2026-12-21): true once it was answered there, so Back
+   *  returns to the welcome's two cards and "who is this for" is never a screen of its own. */
+  const [chose, setChose] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [parentBusy, startParent] = useTransition();
   // a choice was just tapped and the flow is about to move on
@@ -167,14 +168,8 @@ export default function OnboardingClient({
     } catch {
       // a private window may refuse storage: the plan-finder still works, it just starts fresh
     }
-    const asked = new URLSearchParams(window.location.search).get("look");
-    if (asked === "c" || asked === "d" || asked === "e" || asked === "f") setLook(asked);
     setReady(true);
   }, [who, signedIn]);
-  // look c has no welcome screen: the fox says hello above the first question
-  useEffect(() => {
-    if (look === "c" && step === 0) setStep(sure && role ? 2 : 1);
-  }, [look, step, sure, role]);
   useEffect(() => {
     if (!ready) return;
     try {
@@ -258,10 +253,10 @@ export default function OnboardingClient({
     setDir(to > step ? 1 : -1);
     setStep(to);
   };
-  const beParent = () =>
+  const beParent = (to = step + 1) =>
     startParent(async () => {
       // no account yet: the choice is remembered, and the account made at the end becomes a parent's
-      if (!signedIn) return move(step + 1);
+      if (!signedIn) return move(to);
       // a request that never reached the server fails like a refused one, not with the error screen
       const result = await startParentAccountAction().catch(() => ({
         error: RESERVE.errors.server,
@@ -272,7 +267,7 @@ export default function OnboardingClient({
         return;
       }
       // a parent now: the same questions follow, asked about their student
-      move(step + 1);
+      move(to);
     });
   /** A tapped choice: it shows as picked for a moment, then the flow moves on. */
   const pick = (apply: () => void, parent = false) => {
@@ -286,7 +281,7 @@ export default function OnboardingClient({
     if (!answered[at]) return;
     if (at === "score" && !noScore && !okScore(score, 400)) return;
     if (at === "goal" && !okScore(goal, 400)) return;
-    if (at === "role" && role === "parent") return beParent();
+    if (at === "role" && role === "parent") return void beParent();
     // who they are is already known: the question after the opening is not asked
     if (at === "hello" && sure && role) return move(step + 2);
     if (step < STEPS.length - 1) move(step + 1);
@@ -337,9 +332,9 @@ export default function OnboardingClient({
     prior: W.prior.say,
     plan: W.plan.say,
   };
-  if (look === "d" || look === "e" || look === "f") said.hello = W.looks[look].say;
-  if (look === "c" && step <= 2) said[at] = `${W.looks.c.hi} ${said[at]}`;
   const moment = MOMENTS.includes(at);
+  /** The welcome carries the two cards unless who this is was already known on arrival. */
+  const askWho = at === "hello" && (!sure || chose);
   const isLast = at === "plan";
 
   // The valley is flown on with each answer (SiteValley), from the home page's haze down to the sea.
@@ -392,32 +387,32 @@ export default function OnboardingClient({
           }}
         >
           {moment ? (
-            <Guide say={said[at]} big look={at === "hello" ? look : null}>
-              {at === "hello" && look === "d" ? (
-                <div className="ob-doors">
+            <Guide say={said[at]} big>
+              {askWho ? (
+                <div className="ob-roles" role="radiogroup" aria-label={W.role.headline}>
                   {(["student", "parent"] as const).map((r) => (
                     <button
                       type="button"
+                      role="radio"
+                      aria-checked={lit && role === r}
                       key={r}
-                      className={r === "student" ? "btn" : "ob-door"}
                       onClick={() => {
-                        // the comparison's short way: the chosen look sends a parent through beParent
+                        if (picking || parentBusy) return;
                         setRole(r);
-                        move(2);
+                        setSure(true);
+                        setChose(true);
+                        setBad("");
+                        setPicking(true);
+                        const to = STEPS.indexOf("month");
+                        // the tap is the answer: the first question follows by itself
+                        window.setTimeout(() => (r === "parent" ? beParent(to) : move(to)), 200);
                       }}
                     >
-                      <span className="lb">{W.looks.d[r]}</span>
+                      {r === "parent" ? <ParentPicture /> : <StudentPicture />}
+                      <b>{W.role[r][0]}</b>
+                      <span>{W.role[r][1]}</span>
                     </button>
                   ))}
-                </div>
-              ) : null}
-              {at === "hello" && look === "e" ? <p className="ob-lede">{W.looks.e.text}</p> : null}
-              {at === "hello" && look === "f" ? (
-                <div className="ob-note">
-                  {W.looks.f.note.map((line) => (
-                    <p key={line}>{line}</p>
-                  ))}
-                  <p className="ob-sign">{W.looks.f.sign}</p>
                 </div>
               ) : null}
             </Guide>
@@ -558,9 +553,7 @@ export default function OnboardingClient({
             </div>
           )}
           {/* the opening has no card, so its button stands alone under the fox */}
-          {moment && !isLast && !(at === "hello" && look === "d") ? (
-            <div className="ob-go">{go}</div>
-          ) : null}
+          {moment && !isLast && !askWho ? <div className="ob-go">{go}</div> : null}
         </form>
       </div>
     </div>

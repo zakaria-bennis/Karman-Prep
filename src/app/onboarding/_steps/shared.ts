@@ -12,35 +12,8 @@ export const goalStart = (score: number | null): number =>
  *  prep company needs answered to place a student (founder, 2026-11-14), and each feeds the plan
  *  (lib/onboarding/recommend-plan.ts). */
 export const FINDER = {
-  hello: "Hi, I'm Karman. A few quick questions and I'll build your SAT plan.",
+  hello: "Hi, I'm Karman. Let's build your SAT plan.",
   helloButton: "Get started",
-  /** Looks of the welcome, to compare (/onboarding?look=c, d, e or f). The founder picks one; the
-   *  others are then deleted. */
-  looks: {
-    /** No welcome screen: the fox says hello above the first question. */
-    c: { hi: "Hi, I'm Karman." },
-    /** Two doors on the welcome itself, so "who is this for" is not a screen of its own. */
-    d: {
-      say: "Hi, I'm Karman. Let's build your SAT plan.",
-      student: "I'm a student",
-      parent: "I'm a parent",
-    },
-    /** One large line low on the landscape, set to the left, with a short paragraph. */
-    e: {
-      say: "Your SAT plan starts with a few questions.",
-      text: "Tell me your test date, your score and how you like to study. I'll build the plan around you.",
-    },
-    /** A short note from the founder, signed. Draft words: he has not approved them. */
-    f: {
-      say: "A quick note before we start.",
-      note: [
-        "Hey, I'm Zakaria. I started Karman.",
-        "We built the SAT prep we wish we'd had. The next few questions tell us where you are and where you want to be, so your plan fits you and not an average student.",
-        "It takes a couple of minutes. Glad you're here.",
-      ],
-      sign: "Zakaria Bennis, founder",
-    },
-  },
   next: "Continue",
   role: {
     say: "Nice to meet you. Quick one first.",
