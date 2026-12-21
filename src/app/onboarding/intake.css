@@ -446,6 +446,29 @@
   height: 24px;
   accent-color: rgb(var(--k-info));
 }
+/* "I haven't taken the SAT yet": a quiet line under the wheel; a tap answers and moves on */
+.ks .ob-skip {
+  display: block;
+  min-height: 44px;
+  margin: 6px auto 0;
+  padding: 0 18px;
+  background: none;
+  color: inherit;
+  font-size: 15.5px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  opacity: 0.8;
+  transition: opacity var(--t-ui) var(--out);
+}
+.ks .ob-skip:hover,
+.ks .ob-skip[aria-pressed="true"] {
+  opacity: 1;
+}
+.ks .ob-skip:focus-visible {
+  outline: var(--ring-w) solid rgb(var(--k-info));
+  outline-offset: var(--ring-gap);
+}
 .ks.lit .ob .rs-pill input:is(:focus, :focus-visible) {
   outline: 0;
   box-shadow: none;
@@ -453,11 +476,12 @@
   background: none;
 }
 
-/* a score on a wheel (Parts.tsx ScoreWheel): three scores show, the middle one is the answer and sits in
-   the picked colour's band; the ones above and below fade. Each row is 64px, the same as ROW there. */
+/* a score on a wheel (Parts.tsx ScoreWheel), in the manner of a phone's own picker (founder,
+   2026-12-21: cleaner): the middle score is the answer and rests on one soft band of glass, with no
+   outline; two scores show above and below it and fade away. Each row is 64px, the same as ROW there. */
 .ks .ob-wheel {
   position: relative;
-  width: min(100%, 300px);
+  width: 100%;
   margin-inline: auto;
 }
 .ks .ob-wheel[data-off] {
@@ -467,24 +491,23 @@
 .ks .ob-wheel::before {
   content: "";
   position: absolute;
-  inset: 64px 0;
-  border-radius: 22px;
-  background: rgb(var(--k-info) / 0.14);
-  box-shadow: inset 0 0 0 2.5px rgb(var(--k-info));
+  inset: 76px 0;
+  border-radius: 18px;
+  background: rgb(var(--k-ivory) / 0.1);
   pointer-events: none;
 }
 .ks .ob-wheel > div {
   position: relative;
-  height: 192px;
-  padding-block: 64px;
+  height: 216px;
+  padding-block: 76px;
   overflow-y: auto;
   overscroll-behavior: contain;
   scroll-snap-type: y mandatory;
   scrollbar-width: none;
   touch-action: pan-y pinch-zoom; /* two fingers still zoom the page */
-  border-radius: 22px;
-  -webkit-mask-image: linear-gradient(transparent, #000 26%, #000 74%, transparent);
-  mask-image: linear-gradient(transparent, #000 26%, #000 74%, transparent);
+  border-radius: 18px;
+  -webkit-mask-image: linear-gradient(transparent, #000 32%, #000 68%, transparent);
+  mask-image: linear-gradient(transparent, #000 32%, #000 68%, transparent);
 }
 .ks .ob-wheel > div::-webkit-scrollbar {
   display: none;
@@ -502,20 +525,20 @@
   background: none;
   color: inherit;
   font-family: var(--font-hanken), system-ui, sans-serif;
-  font-size: 46px;
+  font-size: 44px;
   font-weight: 600;
   line-height: 1;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums lining-nums;
   scroll-snap-align: center;
-  scale: 0.5;
-  opacity: 0.3;
+  scale: 0.56;
+  opacity: 0.22;
   transition:
     scale var(--t-ui) var(--out),
     opacity var(--t-ui) var(--out);
 }
 .ks .ob-wheel button[data-near="1"] {
-  scale: 0.62;
+  scale: 0.74;
   opacity: 0.5;
 }
 .ks .ob-wheel button[data-near="0"] {

@@ -29,9 +29,9 @@ export const FINDER = {
   },
   score: {
     say: "No judgment here. I just need a starting point.",
-    headline: "Your latest SAT score",
+    headline: "What's your latest SAT score?",
     field: "SAT score",
-    none: "No SAT yet",
+    none: "I haven't taken the SAT yet",
   },
   goal: {
     say: "Now the fun part. What score would make you proud?",

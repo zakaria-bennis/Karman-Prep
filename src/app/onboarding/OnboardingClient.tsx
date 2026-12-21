@@ -279,7 +279,9 @@ export default function OnboardingClient({
   };
   function next() {
     if (!answered[at]) return;
-    if (at === "score" && !noScore && !okScore(score, 400)) return;
+    if (at === "score" && !okScore(score, 400)) return;
+    // Continue answers with the score on the wheel, even after an earlier "not yet"
+    if (at === "score" && noScore) setNoScore(false);
     if (at === "goal" && !okScore(goal, 400)) return;
     if (at === "role" && role === "parent") return void beParent();
     // who they are is already known: the question after the opening is not asked
@@ -456,21 +458,22 @@ export default function OnboardingClient({
                   <ScoreWheel
                     label={W.score.field}
                     value={score}
-                    start={1200}
-                    off={noScore}
-                    onChange={setScore}
+                    start={1000}
+                    onChange={(v) => {
+                      setScore(v);
+                      // a score chosen on the wheel takes back an earlier "not yet"
+                      if (noScore && v !== score) setNoScore(false);
+                    }}
                   />
-                  <label className="ob-tick">
-                    <input
-                      type="checkbox"
-                      checked={noScore}
-                      onChange={(e) => {
-                        setNoScore(e.target.checked);
-                        setBad("");
-                      }}
-                    />
-                    <span>{W.score.none}</span>
-                  </label>
+                  {/* no score yet: a tap is the answer, and the flow moves on (2026-12-21) */}
+                  <button
+                    type="button"
+                    className="ob-skip"
+                    aria-pressed={noScore}
+                    onClick={() => pick(() => setNoScore(true))}
+                  >
+                    {W.score.none}
+                  </button>
                 </>
               )}
               {at === "goal" && (
