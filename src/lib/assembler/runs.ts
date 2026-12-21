@@ -15,13 +15,7 @@ import { creditOf, subSkillOfItem } from "@/lib/subskills/map";
 import { getSubSkill, subSkillTitle, subSkillsOfSkill } from "@/lib/subskills/taxonomy";
 import { targetDifficulty } from "@/lib/daily-ten/select";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
-import {
-  catalogSkill,
-  loadAdmittedBank,
-  questionFamily,
-  skillsInDomain,
-  skillsInSection,
-} from "./bank";
+import { catalogSkill, loadAdmittedBank, questionFamily, skillsInDomain } from "./bank";
 import { DIAGNOSTIC_BLUEPRINT, assembleDiagnostic, assembleDomainQuiz, routeHarder } from "./forms";
 import { assertNotProOnly, assertQuestionsLeft } from "./plan-gate";
 import { COUNTED_RUN_KINDS } from "@/lib/plans";
@@ -45,6 +39,8 @@ import { nextEndless, playOver } from "@/lib/play/server/play-runs";
 import { finishIfDue, finishRun, isDue, viewAfterFinish } from "./finish-run";
 import { sourceInRun } from "./variant-source";
 import { topUpEndless } from "@/lib/play/server/generated";
+import { pool72 } from "@/lib/play/server/pool72";
+import { SKILLS72 } from "@/lib/skills/ids72";
 import {
   buildView,
   gradeAgainst,
@@ -254,18 +250,32 @@ export async function startDomainQuiz(clerkId: string, domainId: string): Promis
 }
 
 /** The diagnostic, drawn from the bank: one timed module per section. Resumes or shows its report. */
+/** How many questions of each of the 72 skills the level check chooses from. */
+const DIAGNOSTIC_SAMPLE_PER_SKILL = 3;
+
 export async function startDiagnostic(clerkId: string): Promise<RunView> {
   const latest = await latestRunOfKind(clerkId, "diagnostic");
   const runKey = await nextDiagnosticRun(clerkId, latest);
   if (!runKey) return view(latest!);
   const seed = `${clerkId}:${runKey}`;
-  const bank = await loadAdmittedBank(
-    [...skillsInSection("reading"), ...skillsInSection("math")],
-    5,
-    false,
-    undefined,
-    { seed }
+  // a sample of every skill, not every question of every skill: the whole bank could not be read
+  // inside the read limit, so the check never started (seen 2026-12-20). One read a section, side
+  // by side, the size a time trial's read is; six a skill leaves the 22 plenty to choose from.
+  const halves = await Promise.all(
+    (["Reading and Writing", "Math"] as const).map((section) =>
+      pool72(
+        SKILLS72.filter((s) => s.section === section).map((s) => s.id),
+        5,
+        false,
+        DIAGNOSTIC_SAMPLE_PER_SKILL,
+        { seed }
+      )
+    )
   );
+  const bank = {
+    items: halves.flatMap((h) => h.items),
+    snapshots: new Map(halves.flatMap((h) => [...h.snapshots])),
+  };
   const built = assembleDiagnostic(bank.items, { seed });
   const parts = built.map((s) => ({
     section: s.section,
