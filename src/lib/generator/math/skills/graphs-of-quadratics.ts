@@ -204,14 +204,14 @@ export const features: Template = {
           label: "Square first, then multiply",
           work:
             form === "vertex"
-              ? m(`${coefTex(a)}${paren(K.sub(h))}^2 ${signed(k)} = ${num(val)}`)
+              ? m(`${times(a, K.sub(h))}^2 ${signed(k)} = ${num(val)}`)
               : m(`${num(A)}(${num(K.mul(K))}) ${signed(B.mul(K))} ${signed(C)} = ${num(val)}`),
         },
       ];
       check =
         form === "vertex"
           ? `Expanded, ${m(`${fn}(x) = ${poly(coeffs, "x")}`)}, and ${m(`${num(A)}(${num(K.mul(K))}) ${signed(B.mul(K))} ${signed(C)} = ${num(val)}`)}`
-          : `In vertex form ${m(`${fn}(x) = ${vertexTex(a, h, k)}`)}, so ${m(`${fn}(${num(K)}) = ${coefTex(a)}${paren(K.sub(h))}^2 ${signed(k)} = ${num(val)}`)}`;
+          : `In vertex form ${m(`${fn}(x) = ${vertexTex(a, h, k)}`)}, so ${m(`${fn}(${num(K)}) = ${times(a, K.sub(h))}^2 ${signed(k)} = ${num(val)}`)}`;
       difficulty = K.sign() < 0 || form === "vertex" ? 2 : 1;
       isCorrect = (cand) => {
         const x = valueOf(cand);

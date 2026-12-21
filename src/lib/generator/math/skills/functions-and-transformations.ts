@@ -519,7 +519,7 @@ export const compose: Template = {
         {
           label: "Use that as the input of f",
           work: m(
-            `f(${int(gk.n)}) = ${p === -1 ? "-" : p}${paren(gk)} ${q < 0 ? "-" : "+"} ${Math.abs(q)} = ${int(val.n)}`
+            `f(${int(gk.n)}) = ${times(p, gk)} ${q < 0 ? "-" : "+"} ${Math.abs(q)} = ${int(val.n)}`
           ),
         },
       ],
