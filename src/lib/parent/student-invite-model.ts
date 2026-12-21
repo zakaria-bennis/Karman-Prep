@@ -18,7 +18,7 @@ export const STUDENT_INVITE_LIMITS = {
 } as const;
 
 /** Where the student goes after saying yes or no. Fixed here: never read from the link. */
-export const STUDENT_INVITE_NEXT = "/learn/tests";
+export const STUDENT_INVITE_NEXT = "/learn/diagnostic";
 
 export const studentInvitePath = (token: string) => `/join/student/${token}`;
 

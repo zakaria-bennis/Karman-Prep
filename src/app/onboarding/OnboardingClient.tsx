@@ -46,6 +46,8 @@ import { RESERVE } from "@/lib/marketing/reserve-copy";
 import { daysUntil } from "@/lib/dates/test-day";
 
 const KEEP = "karman:finder";
+/** Where the tap before sign-up was headed (a path on this site). */
+const GO_NEXT = "karman:finder:next";
 const NOT_SURE = "not_sure";
 const STEPS = ONBOARDING_STEPS;
 type StepName = (typeof STEPS)[number];
@@ -300,6 +302,12 @@ export default function OnboardingClient({
     setSubmitting(true);
     if (!signedIn) {
       track("form_step", { form: "onboarding", step: "plan", kind: "choice", value: "sign_up" });
+      // where they were going is kept, so the new account lands there with no second tap
+      try {
+        sessionStorage.setItem(GO_NEXT, href);
+      } catch {
+        // storage refused: they come back to this screen and tap once more
+      }
       window.location.assign("/auth/sign-up?redirect_url=/onboarding");
       return;
     }
@@ -320,6 +328,26 @@ export default function OnboardingClient({
       role === "parent" && href.startsWith("/checkout") ? "/dashboard/parent" : href
     );
   }
+
+  // Back from making the account: go on to where the tap before sign-up was headed (never asked twice,
+  // founder 2026-11-25). Only a path on this site is followed.
+  const resumed = useRef(false);
+  useEffect(() => {
+    if (!ready || !signedIn || STEPS[step] !== "plan" || resumed.current) return;
+    let next: string | null = null;
+    try {
+      next = sessionStorage.getItem(GO_NEXT);
+      sessionStorage.removeItem(GO_NEXT);
+    } catch {
+      // nothing kept
+    }
+    // a parent stays here: their next step is sending the link, not taking the level check
+    if (role === "parent" || !next || !next.startsWith("/") || next.startsWith("//")) return;
+    resumed.current = true;
+    void continueTo(next);
+    // continueTo reads only what this effect already waits on
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, signedIn, step]);
 
   const said: Record<StepName, string> = {
     hello: W.hello,

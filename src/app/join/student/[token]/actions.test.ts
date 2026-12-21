@@ -48,7 +48,7 @@ beforeEach(() => vi.clearAllMocks());
 
 describe("a parent of a Free student, from the parent's own side", () => {
   it("connects the student and never asks the plan", async () => {
-    await expect(acceptStudentInviteAction(form())).rejects.toThrow("redirect:/learn/tests");
+    await expect(acceptStudentInviteAction(form())).rejects.toThrow("redirect:/learn/diagnostic");
     expect(acceptStudentInvite).toHaveBeenCalledWith(TOKEN, { id: KID.id, role: "student" });
     expect(mayConnectParent).not.toHaveBeenCalled();
     expect(getPlan).not.toHaveBeenCalled();

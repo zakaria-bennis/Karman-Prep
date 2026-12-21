@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { goalStart } from "./shared";
 
 describe("where the goal wheel opens", () => {
-  it("opens a little above the score the student gave", () => {
-    expect(goalStart(1090)).toBe(1240);
+  it("opens 200 above the score the student gave", () => {
+    expect(goalStart(1090)).toBe(1290);
     expect(goalStart(1550)).toBe(1600);
   });
 

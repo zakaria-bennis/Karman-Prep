@@ -1,9 +1,10 @@
 export type Role = "student" | "parent";
 
-/** Where the goal wheel opens. With a score, a little above it. With none ("No SAT yet") the lowest
+/** Where the goal wheel opens. With a score, 200 above it (2026-12-21: an opening number worth aiming
+ *  for; the student can still turn it down). With none ("No SAT yet") the lowest
  *  score on the wheel is 400, and 150 above that is no one's goal: the wheel opens in the middle of
  *  the scale, where the score wheel opens too. */
-export const GOAL_STEP_UP = 150;
+export const GOAL_STEP_UP = 200;
 export const GOAL_START_NO_SCORE = 1200;
 export const goalStart = (score: number | null): number =>
   score === null ? GOAL_START_NO_SCORE : Math.min(1600, score + GOAL_STEP_UP);
@@ -34,12 +35,12 @@ export const FINDER = {
     none: "I haven't taken the SAT yet",
   },
   goal: {
-    say: "Now the fun part. What score would make you proud?",
-    headline: "Your goal score",
+    say: "Now the fun part. Aim high, the plan is built to get you there.",
+    headline: "What score are you aiming for?",
     field: "Goal score",
   },
   time: {
-    say: "A College Board and Khan Academy study linked 20 hours of practice to a 115-point average gain.",
+    say: "20 hours of practice is linked to a 115-point average gain (College Board and Khan Academy study).",
     headline: "How much time can you give the SAT each week?",
     options: [
       [2, "2 to 3 hours"],
@@ -49,8 +50,8 @@ export const FINDER = {
     ] as [number, string][],
   },
   study: {
-    say: "Be honest. There's no wrong answer.",
-    headline: "How do you study for the SAT best?",
+    say: "Be honest. There's no wrong answer here.",
+    headline: "How do you study best?",
     options: {
       on_my_own: "On my own. I stick to a plan.",
       with_checkins: "With a teacher and a set class time.",
@@ -67,7 +68,7 @@ export const FINDER = {
     },
   },
   prior: {
-    say: "Last one.",
+    say: "Last one, promise.",
     headline: "Have you prepped for the SAT before?",
     options: {
       first_time: "No, this is my first time.",
@@ -75,19 +76,20 @@ export const FINDER = {
       didnt_move: "Yes, but my score didn't improve.",
     },
   },
-  /** The last screen gives something back before anything is sold (founder, 2026-11-28: ending on a
-   *  price was "way too harsh"): the Free plan's own full-length test, taken in the portal, which
-   *  tracks everything and gives advice. The plan that fits is one quiet line under it, with no price. */
+  /** The last screen opens the level check (founder, 2026-12-20: 12 Reading and Writing and 10 Math,
+   *  ending in an estimated SAT score), free, before anything is sold. The plan that fits is one quiet
+   *  line under it, with no price. */
   plan: {
-    say: "That's everything. Thanks for sticking with me.",
-    title: "A free full-length practice test",
-    text: "It's on us. You take it inside the Karman portal, the same one our students use, so you see how we work before you spend anything.",
+    say: "Got it. Your plan is ready to build.",
+    title: "First, let's find your real score",
+    text: "22 questions, about 30 minutes. You'll see your estimated SAT score and the exact skills costing you points.",
     gets: [
-      "Your score breakdown",
-      "Pacing and accuracy for each section, domain and skill",
-      "Your weakest skills and how to improve them",
+      "Your estimated SAT score",
+      "Your level in Reading and Writing and in Math",
+      "The skills costing you the most points",
     ],
-    start: "Start my free test",
+    start: "Find my score",
+    free: "Free. It takes one account, so your score is saved.",
     fits: "Based on your answers, the plan that fits you the best is",
     all: "See every plan",
     /** Beside a private package: the optional free call, booked in its pop-up. */
@@ -104,7 +106,7 @@ export const FINDER = {
     /** Account before anything that matters: a signed-out parent makes theirs first, so the link
      *  can connect the student's account to it. */
     first: "You'll make your parent account first, so the link connects to you.",
-    message: "Here is your free Karman placement exam. Make your account, then start it:",
+    message: "Here is your free Karman level check. Make your account, then start it:",
     busy: "One moment",
   },
 } as const;
@@ -114,11 +116,15 @@ export const FINDER = {
 export const FINDER_PARENT = {
   ...FINDER,
   month: { ...FINDER.month, headline: "Which SAT is your student taking?" },
-  score: { ...FINDER.score, headline: "Your student's latest SAT score" },
+  score: {
+    ...FINDER.score,
+    headline: "What's your student's latest SAT score?",
+    none: "They haven't taken the SAT yet",
+  },
   goal: {
     ...FINDER.goal,
-    say: "And where should they land?",
-    headline: "Your student's goal score",
+    say: "Now the fun part. Aim high, the plan is built to get them there.",
+    headline: "What score should your student aim for?",
   },
   time: {
     ...FINDER.time,
@@ -135,7 +141,7 @@ export const FINDER_PARENT = {
   },
   miss: {
     ...FINDER.miss,
-    say: "This tells me how to teach them.",
+    say: "This helps us explain things the way that works best for them.",
     headline: "When your student misses an SAT question, what helps?",
   },
   prior: {
@@ -149,21 +155,22 @@ export const FINDER_PARENT = {
   },
   plan: {
     ...FINDER.plan,
-    text: "It's on us. Your student takes it inside the Karman portal, the same one our students use, so you both see how we work before you spend anything.",
+    title: "First, let's find their real score",
+    text: "22 questions, about 30 minutes. Your student sees an estimated SAT score and the exact skills costing them points.",
     gets: [
-      "Their score breakdown",
-      "Pacing and accuracy for each section, domain and skill",
-      "Their weakest skills and how to improve them",
+      "Their estimated SAT score",
+      "Their level in Reading and Writing and in Math",
+      "The skills costing them the most points",
     ],
   },
 } as const;
 
 /** Karman's answer to the scores: the distance, said plainly. */
 export function gapLine(baseline: number | null, goal: number): string {
-  if (baseline === null) return `A ${goal}. Good place to land.`;
+  if (baseline === null) return `A ${goal}. Love it. Next, we find where you start.`;
   const gap = goal - baseline;
-  if (gap <= 0) return `You're already at ${baseline}. Let's climb past ${goal}.`;
-  return `From ${baseline} to ${goal}. That's ${gap} points to gain.`;
+  if (gap <= 0) return `You're already at ${baseline}. Let's push past ${goal}.`;
+  return `From ${baseline} to ${goal}. That's ${gap} points. Let's go get them.`;
 }
 
 /** Where the fox's two moments rest on the valley (lib/valley, the home page's landscape; founder,

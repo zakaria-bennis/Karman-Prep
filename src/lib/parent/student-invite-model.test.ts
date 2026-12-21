@@ -31,7 +31,7 @@ function row(over: Partial<InviteRow> = {}): InviteRow {
 describe("where the link goes", () => {
   it("opens the join page and ends at a fixed address", () => {
     expect(studentInvitePath("x".repeat(43))).toBe(`/join/student/${"x".repeat(43)}`);
-    expect(STUDENT_INVITE_NEXT).toBe("/learn/tests");
+    expect(STUDENT_INVITE_NEXT).toBe("/learn/diagnostic");
   });
 });
 
