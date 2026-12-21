@@ -665,6 +665,9 @@
   margin-top: 12px;
   text-shadow: none;
 }
+.ks .ob-moment .ob-roles .rs-pic {
+  width: min(100%, 200px);
+}
 .ks .ob-moment .ob-roles button {
   justify-items: center;
   text-align: center;
