@@ -76,3 +76,14 @@ public.
     live bank: shading on the right side, each edge exactly on its inequality's line, a strict
     inequality's edge dashed and any other solid, and no question that says a region is shown
     without one. Graphs and charts can be answer choices; no live question has them yet.
+
+## Wide tables, grouped bars, circles, underlined words (founder, 2026-12-20)
+
+- **Wide table on a phone:** same text size. A line above says "Swipe for more columns", a bar below
+  shows how much is left, and the first column stays in place, solid once swiped.
+- **Wide table on a tablet or laptop:** the text shrinks, from 18px down to 13px at the least, until
+  every column fits (`src/components/learn/figures/table-fit.ts`). Only a table too wide even then
+  scrolls, with the same line above it.
+- **Grouped bars:** each group differs by pattern, not only by shade: gray, stripes, blue.
+- **Circle on a grid:** the grid boxes are always square, so the circle is round.
+- **Underlined words:** underlined in the passage, never named on a line of their own.
