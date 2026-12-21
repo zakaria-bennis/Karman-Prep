@@ -114,8 +114,8 @@ export default function OnboardingClient({
   const [dir, setDir] = useState<1 | -1>(1);
   const [bad, setBad] = useState("");
   const [ready, setReady] = useState(false);
-  /** Which look of the welcome is shown, while the founder compares them (?look=a, b or c). */
-  const [look, setLook] = useState<"a" | "b" | "c" | null>(null);
+  /** Which look of the welcome is shown, while the founder compares them (?look=c, d, e or f). */
+  const [look, setLook] = useState<"c" | "d" | "e" | "f" | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [parentBusy, startParent] = useTransition();
   // a choice was just tapped and the flow is about to move on
@@ -168,7 +168,7 @@ export default function OnboardingClient({
       // a private window may refuse storage: the plan-finder still works, it just starts fresh
     }
     const asked = new URLSearchParams(window.location.search).get("look");
-    if (asked === "a" || asked === "b" || asked === "c") setLook(asked);
+    if (asked === "c" || asked === "d" || asked === "e" || asked === "f") setLook(asked);
     setReady(true);
   }, [who, signedIn]);
   // look c has no welcome screen: the fox says hello above the first question
@@ -337,7 +337,7 @@ export default function OnboardingClient({
     prior: W.prior.say,
     plan: W.plan.say,
   };
-  if (look === "a" || look === "b") said.hello = W.looks[look].say;
+  if (look === "d" || look === "e" || look === "f") said.hello = W.looks[look].say;
   if (look === "c" && step <= 2) said[at] = `${W.looks.c.hi} ${said[at]}`;
   const moment = MOMENTS.includes(at);
   const isLast = at === "plan";
@@ -392,23 +392,33 @@ export default function OnboardingClient({
           }}
         >
           {moment ? (
-            <Guide say={said[at]} big>
-              {at === "hello" && look === "a" ? (
-                <ol className="ob-steps">
-                  {W.looks.a.steps.map((line, i) => (
-                    <li key={line}>
-                      <b>{i + 1}</b>
-                      {line}
-                    </li>
+            <Guide say={said[at]} big look={at === "hello" ? look : null}>
+              {at === "hello" && look === "d" ? (
+                <div className="ob-doors">
+                  {(["student", "parent"] as const).map((r) => (
+                    <button
+                      type="button"
+                      key={r}
+                      className={r === "student" ? "btn" : "ob-door"}
+                      onClick={() => {
+                        // the comparison's short way: the chosen look sends a parent through beParent
+                        setRole(r);
+                        move(2);
+                      }}
+                    >
+                      <span className="lb">{W.looks.d[r]}</span>
+                    </button>
                   ))}
-                </ol>
+                </div>
               ) : null}
-              {at === "hello" && look === "b" ? (
-                <ul className="ob-facts">
-                  {W.looks.b.facts.map((fact) => (
-                    <li key={fact}>{fact}</li>
+              {at === "hello" && look === "e" ? <p className="ob-lede">{W.looks.e.text}</p> : null}
+              {at === "hello" && look === "f" ? (
+                <div className="ob-note">
+                  {W.looks.f.note.map((line) => (
+                    <p key={line}>{line}</p>
                   ))}
-                </ul>
+                  <p className="ob-sign">{W.looks.f.sign}</p>
+                </div>
               ) : null}
             </Guide>
           ) : (
@@ -548,7 +558,9 @@ export default function OnboardingClient({
             </div>
           )}
           {/* the opening has no card, so its button stands alone under the fox */}
-          {moment && !isLast ? <div className="ob-go">{go}</div> : null}
+          {moment && !isLast && !(at === "hello" && look === "d") ? (
+            <div className="ob-go">{go}</div>
+          ) : null}
         </form>
       </div>
     </div>

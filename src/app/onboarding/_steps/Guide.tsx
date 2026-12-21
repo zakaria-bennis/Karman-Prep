@@ -21,10 +21,13 @@ export function Guide({
   say,
   big = false,
   children,
+  look = null,
 }: {
   say: string;
   big?: boolean;
   children?: ReactNode;
+  /** A look of the welcome being compared (OnboardingClient): styled in intake.css. */
+  look?: string | null;
 }) {
   const fox = useRef<PetHandle>(null);
   const mounted = useMounted();
@@ -32,7 +35,7 @@ export function Guide({
     fox.current?.cheer();
   }, [say, mounted]);
   return (
-    <div className={big ? "ob-moment" : "ob-guide"}>
+    <div className={big ? "ob-moment" : "ob-guide"} data-look={look ?? undefined}>
       <div key={big ? "big-pets" : `${say}-pet`}>
         {mounted ? (
           <Pet ref={fox} animal="fox" size={big ? 132 : 64} />
