@@ -62,7 +62,8 @@ export function Choices({
   pickOffer?: string | null;
 }) {
   const hasCalculator = useCalculator() !== null;
-  // A phone's cross-out switch (cross-mode.tsx): on, a tap on an answer crosses it out.
+  // A phone's cross-out switch (cross-mode.tsx): on, a tap on an answer crosses it out, and a tap
+  // on a crossed-out one brings it back, so that one stays pressable.
   const crossMode = useCrossMode();
   const crossing = !!crossMode?.on && !state.locked;
   const { reduced } = useShellMotion();
@@ -101,6 +102,7 @@ export function Choices({
           submitted={!!state.correct}
           correctLetter={state.correct ?? undefined}
           crossed={(letter) => state.crossedOut.includes(letter)}
+          crossedPressable={crossing}
           onToggleCrossed={state.locked ? undefined : onCross}
           serializedFunctionLines={q.subject === "math"}
         />
@@ -161,7 +163,7 @@ export function Choices({
                   type="button"
                   role="radio"
                   aria-checked={selected}
-                  disabled={disabled || crossed}
+                  disabled={disabled || (crossed && !crossing)}
                   className={`${styles.choice} ${styles.tableChoiceButton}`}
                   onClick={pick}
                 >
@@ -215,7 +217,7 @@ export function Choices({
               type="button"
               role="radio"
               aria-checked={selected}
-              disabled={disabled || crossed}
+              disabled={disabled || (crossed && !crossing)}
               className={`${styles.choice} ${crossed ? styles.crossed : ""} ${
                 isCorrect ? styles.correct : isWrong ? styles.wrong : ""
               }`}

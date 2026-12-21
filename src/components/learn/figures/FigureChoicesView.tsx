@@ -69,6 +69,8 @@ export type FigureChoicesProps = {
   correctLetter?: string;
   /** Whether a choice is crossed out. */
   crossed?: (letter: string) => boolean;
+  /** A crossed-out choice still takes a press (a phone's cross-out switch: it brings it back). */
+  crossedPressable?: boolean;
   /** Shows each choice's cross-out tool. */
   onToggleCrossed?: (letter: string) => void;
   /** The selected look: the quiz's info blue, or the daily challenge's gold. */
@@ -92,6 +94,7 @@ export default function FigureChoicesView({
   submitted = false,
   correctLetter,
   crossed,
+  crossedPressable = false,
   onToggleCrossed,
   accent = "info",
   serializedFunctionLines = false,
@@ -113,7 +116,8 @@ export default function FigureChoicesView({
   }, [refused]);
   const interactive = !!onSelect;
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
-  const isOff = (letter: string) => disabled || submitted || !!crossed?.(letter);
+  const isOff = (letter: string) =>
+    disabled || submitted || (!!crossed?.(letter) && !crossedPressable);
   const enabled = choices.flatMap((c, i) => (isOff(c.letter) ? [] : [i]));
   // The one Tab stop of the radio group: the selected choice, else the first enabled one.
   const selectedIndex = choices.findIndex((c) => c.letter === selected);
