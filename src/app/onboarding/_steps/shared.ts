@@ -71,7 +71,7 @@ export const FINDER = {
     },
   },
   miss: {
-    say: "This helps me explain things the way you like.",
+    say: "This helps us explain things the way that works best for you.",
     headline: "When you miss an SAT question, what helps?",
     options: {
       quick: "Reading the explanation is enough.",
