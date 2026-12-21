@@ -3,12 +3,15 @@
  * and the serve-time path (serve.ts). Each question gets its quiz_questions and answer_choices rows,
  * is read back and sealed (catalogQuestionPayloadHash of the stored rows), then gets its evidence row
  * and its 72-skill binding, and goes through the same gate every student pool uses
- * (buildCatalogDeliverySnapshot). A question the gate refuses is hidden; a write that fails part way
- * is deleted again. Generated questions always go to the practice pool, never an exam pool.
+ * (buildCatalogDeliverySnapshot), then the display check (question-bank/display-check.ts), which
+ * refuses a question that would look wrong on the quiz screen. A question either refuses is hidden;
+ * a write that fails part way is deleted again. Generated questions always go to the practice pool,
+ * never an exam pool.
  */
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { buildCatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
+import { isBlocking, questionDisplayProblems } from "@/lib/question-bank/display-check";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
 import { evidenceFor, rowsFor, sealOf, type StorableQuestion } from "./store";
 
@@ -72,11 +75,13 @@ export async function insertQuestions(
     if (r.error) throw new Error(`answer_key_entries: ${r.error.message}`);
     r = await db.from("question_skills72").insert(rows.map((x) => x.binding));
     if (r.error) throw new Error(`question_skills72: ${r.error.message}`);
-    // The same gate every student lane uses.
+    // The same gate every student lane uses, and the display check.
     const hidden: string[] = [];
     for (const e of evidence) {
       try {
-        buildCatalogDeliverySnapshot(byId.get(e.question_id)!, e.raw_model_response);
+        const row = byId.get(e.question_id)!;
+        buildCatalogDeliverySnapshot(row, e.raw_model_response);
+        if (questionDisplayProblems(row).some(isBlocking)) hidden.push(e.question_id);
       } catch {
         hidden.push(e.question_id);
       }

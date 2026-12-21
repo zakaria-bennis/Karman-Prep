@@ -84,14 +84,7 @@ export function checkSpecs(
     }
     const at = box ?? defaultBox(spec);
     const scene = buildScene(spec, at);
-    const own: SceneIssue[] = [...scene.issues];
-    own.push(...arrowRule(spec, scene));
-    const at2 = placed(spec, scene, at);
-    if (at2) own.push(...offLine(at2));
-    if (scene.points) own.push(...labelDrift(spec, scene, new Map(Object.entries(scene.points))));
-    own.push(...edges(scene), ...overlaps(scene), ...labelsOnLines(spec, scene));
-    own.push(...droppedLabels(spec, scene, own));
-    own.forEach(addHere);
+    drawingIssues(spec, scene, at).forEach(addHere);
     thinned.push(...(scene.thinned ?? []));
     drawn.push(
       ...scene.items
@@ -101,6 +94,17 @@ export function checkSpecs(
   });
   labelIssues(specs, drawn, transcribedLabels, out, thinned).forEach(add);
   return out;
+}
+
+/** Every issue of one drawn figure on its own, with no original to compare its labels against. */
+export function drawingIssues(spec: FigureSpec, scene: Scene, box: Box): SceneIssue[] {
+  const own: SceneIssue[] = [...scene.issues, ...arrowRule(spec, scene)];
+  const at = placed(spec, scene, box);
+  if (at) own.push(...offLine(at));
+  if (scene.points) own.push(...labelDrift(spec, scene, new Map(Object.entries(scene.points))));
+  own.push(...edges(scene), ...overlaps(scene), ...labelsOnLines(spec, scene));
+  own.push(...droppedLabels(spec, scene, own));
+  return own;
 }
 
 // ---------------------------------------------------------------- labels
@@ -481,7 +485,7 @@ export function pathPoints(d: string): Pt[] {
   return out;
 }
 
-function edges(scene: Scene): SceneIssue[] {
+export function edges(scene: Scene): SceneIssue[] {
   const [ox, oy] = scene.offset ?? [0, 0];
   const l = -ox - EDGE_SLACK;
   const r = scene.width - ox + EDGE_SLACK;
@@ -511,7 +515,7 @@ function edges(scene: Scene): SceneIssue[] {
   return issues;
 }
 
-function overlaps(scene: Scene): SceneIssue[] {
+export function overlaps(scene: Scene): SceneIssue[] {
   const texts = scene.items.filter((i): i is TextItem => i.t === "text" && i.text.trim() !== "");
   const issues: SceneIssue[] = [];
   for (let i = 0; i < texts.length; i++) {
