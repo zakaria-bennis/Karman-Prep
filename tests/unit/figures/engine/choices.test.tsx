@@ -7,7 +7,7 @@ import QuizReviewQuestion from "@/components/learn/QuizReviewQuestion";
 import DailyChallenge from "@/components/learn/DailyChallenge";
 import { ActiveQuizScreen } from "@/components/learn/quiz/ActiveQuizScreen";
 import type { MappedNode } from "@/components/learn/mapped-node";
-import { CHOICE_BOX, choiceScenes, sharedFrame } from "@/lib/figures/engine/choices";
+import { CHOICE_BOX, choiceLook, choiceScenes, sharedFrame } from "@/lib/figures/engine/choices";
 import { hasFigureChoices, withSpecTables } from "@/lib/figures/engine/choice-routing";
 import { buildScene } from "@/lib/figures/engine/index";
 import { FIGURE_SPEC_VERSION, parseFigureSpecs, type FigureSpec } from "@/lib/figures/engine/spec";
@@ -126,7 +126,8 @@ describe("choiceScenes", () => {
     const scenes = oneScenes(GRAPHS);
     const frame = sharedFrame(GRAPHS);
     scenes.forEach((scene, i) => {
-      expect(scene).toEqual(buildScene({ ...GRAPHS[i], frame }, CHOICE_BOX));
+      // The shared frame in the answer-choice look (founder, 2026-12-20).
+      expect(scene).toEqual(buildScene({ ...GRAPHS[i], frame: choiceLook(frame!) }, CHOICE_BOX));
       expect([scene!.width, scene!.height]).toEqual([CHOICE_BOX.width, CHOICE_BOX.height]);
     });
     // One frame: every choice draws the same axes, grid and tick labels.

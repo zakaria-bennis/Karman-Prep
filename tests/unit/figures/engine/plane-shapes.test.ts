@@ -93,12 +93,12 @@ function regionPlane(labels: Label[] = [], boundary = true): FigureSpec {
 }
 
 describe("buildPlane regions", () => {
-  it("region with samples draws one fill-faint evenodd path behind all ink paths", () => {
+  it("region with samples draws one fill-shade evenodd path behind all ink paths", () => {
     const scene = buildPlane(regionPlane(), BOX);
     expect(scene.issues).toEqual([]);
     const fills = byPart(scene.items, "R");
     expect(fills).toHaveLength(1);
-    expect(fills[0].fill).toBe("fill-faint");
+    expect(fills[0].fill).toBe("fill-shade");
     expect(fills[0].fillRule).toBe("evenodd");
     const at = scene.items.indexOf(fills[0]);
     const firstInk = scene.items.findIndex((i) => i.t === "path" && i.role === "ink");
@@ -171,12 +171,13 @@ describe("buildPlane regions", () => {
     expect(missing.ok).toBe(false);
   });
 
-  it("a boundary keeps its own styling: dashed only when its part is marked hidden_dashed", () => {
+  it("a boundary is bold, and dashed only when its part is marked hidden_dashed", () => {
+    // founder, 2026-12-20: the line between shaded and unshaded must be plain to see
     const solid = buildPlane(regionPlane(), BOX);
-    expect(byPart(solid.items, "l").every((p) => p.weight === "line")).toBe(true);
+    expect(byPart(solid.items, "l").every((p) => p.weight === "edge")).toBe(true);
     const spec = regionPlane();
     const dashed = buildPlane({ ...spec, marks: [{ kind: "hidden_dashed", on: ["l"] }] }, BOX);
-    expect(byPart(dashed.items, "l").every((p) => p.weight === "dashed")).toBe(true);
+    expect(byPart(dashed.items, "l").every((p) => p.weight === "edgeDashed")).toBe(true);
   });
 });
 
@@ -191,7 +192,7 @@ describe("buildPlane circles, arcs and polygons", () => {
     expect(own.length).toBeGreaterThan(0);
     for (const p of own) {
       expect(p.role).toBe("ink");
-      expect(p.weight).toBe("line");
+      expect(p.weight).toBe("graph");
       for (const v of vertices(p.d)) {
         const [x, y] = worldOf(v);
         expect(Math.abs(Math.hypot(x - 1, y - 2) - 3)).toBeLessThan(0.01);

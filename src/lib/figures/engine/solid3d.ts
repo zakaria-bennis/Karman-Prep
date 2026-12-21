@@ -304,7 +304,7 @@ export function buildSolid3d(spec: FigureSpec, box: Box, opts: ScaleOptions = {}
   const font = HOUSE.font;
   const note = specNote(spec, box.width);
   const noteBand = note.length ? note.length * 1.25 * font + HOUSE.labelOffset : 0;
-  const widest = Math.max(0, ...[...labeled.values()].map(textWidth));
+  const widest = Math.max(0, ...[...labeled.values()].map((t) => textWidth(t)));
   const roomX = labeled.size ? HOUSE.labelOffset + widest : 0;
   const roomY = labeled.size ? HOUSE.labelOffset + 1.25 * font : 0;
   const availW = Math.max(1, box.width - 2 * (HOUSE.margin + roomX));

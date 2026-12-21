@@ -50,9 +50,9 @@
 </path>
 <path d="M16 16 L224 16" fill="none" stroke="var(--figure-grid)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1">
 </path>
-<path d="M16 90 L224 90" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" data-part="axis">
+<path d="M6 90 L234 90" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" marker-start="url(#figure-arrow-_R_0_)" marker-end="url(#figure-arrow-_R_0_)" data-part="axis">
 </path>
-<path d="M120 164 L120 16" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" data-part="axis">
+<path d="M120 174 L120 6" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" marker-start="url(#figure-arrow-_R_0_)" marker-end="url(#figure-arrow-_R_0_)" data-part="axis">
 </path>
 <path d="M36.8 87 L36.8 93" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
 </path>
@@ -79,9 +79,7 @@
 </path>
 <text x="114" y="35.8" text-anchor="end" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">4</text>
 <text x="126" y="108" text-anchor="start" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">0</text>
-<text x="218" y="84" text-anchor="end" fill="var(--figure-ink)" font-size="15" font-family="inherit" font-style="italic">x</text>
-<text x="126" y="31" text-anchor="start" fill="var(--figure-ink)" font-size="15" font-family="inherit" font-style="italic">y</text>
-<path d="M99.2 164 L203.2 16" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" marker-start="url(#figure-arrow-_R_0_)" marker-end="url(#figure-arrow-_R_0_)" data-part="l">
+<path d="M99.2 164 L203.2 16" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" marker-start="url(#figure-arrow-_R_0_)" marker-end="url(#figure-arrow-_R_0_)" data-part="l">
 </path>
 </svg>
 <!-- choice B -->
@@ -136,9 +134,9 @@
 </path>
 <path d="M16 16 L224 16" fill="none" stroke="var(--figure-grid)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1">
 </path>
-<path d="M16 90 L224 90" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" data-part="axis">
+<path d="M6 90 L234 90" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" marker-start="url(#figure-arrow-_R_0_)" marker-end="url(#figure-arrow-_R_0_)" data-part="axis">
 </path>
-<path d="M120 164 L120 16" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" data-part="axis">
+<path d="M120 174 L120 6" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" marker-start="url(#figure-arrow-_R_0_)" marker-end="url(#figure-arrow-_R_0_)" data-part="axis">
 </path>
 <path d="M36.8 87 L36.8 93" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
 </path>
@@ -165,9 +163,7 @@
 </path>
 <text x="114" y="35.8" text-anchor="end" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">4</text>
 <text x="126" y="108" text-anchor="start" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">0</text>
-<text x="218" y="84" text-anchor="end" fill="var(--figure-ink)" font-size="15" font-family="inherit" font-style="italic">x</text>
-<text x="126" y="31" text-anchor="start" fill="var(--figure-ink)" font-size="15" font-family="inherit" font-style="italic">y</text>
-<path d="M36.8 16 L140.8 164" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" marker-start="url(#figure-arrow-_R_0_)" marker-end="url(#figure-arrow-_R_0_)" data-part="l">
+<path d="M36.8 16 L140.8 164" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" marker-start="url(#figure-arrow-_R_0_)" marker-end="url(#figure-arrow-_R_0_)" data-part="l">
 </path>
 </svg>
 <!-- choice C -->
@@ -222,9 +218,9 @@
 </path>
 <path d="M16 16 L224 16" fill="none" stroke="var(--figure-grid)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1">
 </path>
-<path d="M16 90 L224 90" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" data-part="axis">
+<path d="M6 90 L234 90" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" marker-start="url(#figure-arrow-_R_0_)" marker-end="url(#figure-arrow-_R_0_)" data-part="axis">
 </path>
-<path d="M120 164 L120 16" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" data-part="axis">
+<path d="M120 174 L120 6" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" marker-start="url(#figure-arrow-_R_0_)" marker-end="url(#figure-arrow-_R_0_)" data-part="axis">
 </path>
 <path d="M36.8 87 L36.8 93" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
 </path>
@@ -251,9 +247,7 @@
 </path>
 <text x="114" y="35.8" text-anchor="end" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">4</text>
 <text x="126" y="108" text-anchor="start" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">0</text>
-<text x="218" y="84" text-anchor="end" fill="var(--figure-ink)" font-size="15" font-family="inherit" font-style="italic">x</text>
-<text x="126" y="31" text-anchor="start" fill="var(--figure-ink)" font-size="15" font-family="inherit" font-style="italic">y</text>
-<path d="M36.8 164 L224 97.4" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" marker-start="url(#figure-arrow-_R_0_)" marker-end="url(#figure-arrow-_R_0_)" data-part="l">
+<path d="M36.8 164 L224 97.4" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" marker-start="url(#figure-arrow-_R_0_)" marker-end="url(#figure-arrow-_R_0_)" data-part="l">
 </path>
 </svg>
 <!-- choice D -->
@@ -308,9 +302,9 @@
 </path>
 <path d="M16 16 L224 16" fill="none" stroke="var(--figure-grid)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1">
 </path>
-<path d="M16 90 L224 90" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" data-part="axis">
+<path d="M6 90 L234 90" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" marker-start="url(#figure-arrow-_R_0_)" marker-end="url(#figure-arrow-_R_0_)" data-part="axis">
 </path>
-<path d="M120 164 L120 16" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" data-part="axis">
+<path d="M120 174 L120 6" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" marker-start="url(#figure-arrow-_R_0_)" marker-end="url(#figure-arrow-_R_0_)" data-part="axis">
 </path>
 <path d="M36.8 87 L36.8 93" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
 </path>
@@ -337,8 +331,6 @@
 </path>
 <text x="114" y="35.8" text-anchor="end" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">4</text>
 <text x="126" y="108" text-anchor="start" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">0</text>
-<text x="218" y="84" text-anchor="end" fill="var(--figure-ink)" font-size="15" font-family="inherit" font-style="italic">x</text>
-<text x="126" y="31" text-anchor="start" fill="var(--figure-ink)" font-size="15" font-family="inherit" font-style="italic">y</text>
-<path d="M36.8 164 L140.8 16" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" marker-start="url(#figure-arrow-_R_0_)" marker-end="url(#figure-arrow-_R_0_)" data-part="l">
+<path d="M36.8 164 L140.8 16" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" marker-start="url(#figure-arrow-_R_0_)" marker-end="url(#figure-arrow-_R_0_)" data-part="l">
 </path>
 </svg>

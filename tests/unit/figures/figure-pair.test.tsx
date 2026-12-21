@@ -67,14 +67,16 @@ beforeEach(() => vi.unstubAllGlobals());
 afterEach(() => vi.unstubAllGlobals());
 
 describe("two graphs side by side", () => {
-  it("pairs two graphs only when both fit, never tables or drawn shapes", () => {
+  it("pairs two graphs or two drawn shapes only when both fit, never tables", () => {
     const fits = 2 * PAIR_MIN_WIDTH + 16;
     expect(sideBySide(["histogram", "histogram"], fits)).toBe(true);
     expect(sideBySide(["dot_plot", "plane"], fits)).toBe(true);
     expect(sideBySide(["histogram", "histogram"], fits - 1)).toBe(false);
     expect(sideBySide(["histogram", "histogram"], null)).toBe(false);
     expect(sideBySide(["table", "histogram"], fits)).toBe(false);
-    expect(sideBySide(["geometry2d", "geometry2d"], fits)).toBe(false);
+    // founder, 2026-12-20: two triangles sit side by side
+    expect(sideBySide(["geometry2d", "geometry2d"], fits)).toBe(true);
+    expect(sideBySide(["geometry2d", "histogram"], fits)).toBe(false);
     expect(sideBySide(["histogram", "histogram", "histogram"], 2000)).toBe(false);
   });
 

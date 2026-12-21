@@ -29,7 +29,7 @@ import { HOUSE } from "./house";
 import { buildScene, defaultBox, type Box } from "./index";
 import { svgArcPoints, textBox, textOverlap } from "./labels";
 import { droppedLabels, labelDrift, labelsOnLines, tickHint } from "./label-checks";
-import { DEFAULT_PLANE_FRAME, planeAxesBox } from "./plane";
+import { planeAxesBox, planeFrame } from "./plane";
 import { fmt, planeAxes } from "./plane-axes";
 import type { Scene, SceneIssue, SceneItem, ThinnedTicks } from "./scene";
 import type { FigureSpec, Part } from "./spec";
@@ -115,11 +115,34 @@ const norm = (s: string) =>
     .replace(/[−‐-―]/g, "-")
     .replace(/\s+/g, "");
 
+/** A variable or a function of one ("x", "t", "f(x)", "h(t)"), as typed, with or without math marks. */
+const VARIABLE = /^[a-zA-Z](\s*\(\s*[a-zA-Z]\s*\))?$/;
+const bare = (cell: string) => cell.replace(/\\[()]|\$/g, "").trim();
+
+/** Two rows, no header, each starting with a variable's name: the x / f(x) table on its side. */
+export function isSidewaysFunctionTable(part: { rows: string[][]; header?: string[] }): boolean {
+  return (
+    !part.header?.length &&
+    part.rows.length === 2 &&
+    part.rows[0].length >= 3 &&
+    part.rows.every((row) => VARIABLE.test(bare(row[0] ?? "")))
+  );
+}
+
 function tableTexts(spec: FigureSpec, add: (i: SceneIssue) => void): Drawn[] {
   const part = spec.parts.find((p) => p.kind === "table");
   if (!part || part.kind !== "table") {
     add({ code: "clipped", detail: "a table figure needs a table part" });
     return [];
+  }
+  if (isSidewaysFunctionTable(part)) {
+    add({
+      code: "sideways_table",
+      partId: part.id,
+      detail:
+        "an x and f(x) table stands upright: header [x, f(x)] and one row per x value " +
+        "(founder, 2026-12-20), not two rows that start with the names",
+    });
   }
   const model = layoutTable(spec);
   const out: Drawn[] = [];
@@ -323,7 +346,7 @@ function placed(spec: FigureSpec, scene: Scene, box: Box): Placed | null {
     };
   }
   if (spec.type === "plane") {
-    const { map } = planeAxes(spec.frame ?? DEFAULT_PLANE_FRAME, planeAxesBox(spec, box));
+    const { map } = planeAxes(planeFrame(spec), planeAxesBox(spec, box));
     const px = ([x, y]: Pt): Pt => [map.px(x), map.py(y)];
     return { world: pointsOf(spec, (p) => p), points: pointsOf(spec, px), px, parts: spec.parts };
   }

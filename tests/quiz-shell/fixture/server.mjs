@@ -2,6 +2,7 @@
 // modules are replaced. No test route ships in Next. QUIZ_FIXTURE_HOST=0.0.0.0 serves it on the
 // local network so a real iPhone or iPad can open it.
 import { createViteServer as createServer } from "vitest/node";
+import { realpathSync } from "node:fs";
 import path from "node:path";
 const root = process.cwd();
 const fixture = path.join(root, "tests/quiz-shell/fixture");
@@ -14,7 +15,9 @@ const server = await createServer({
     host: process.env.QUIZ_FIXTURE_HOST ?? "127.0.0.1",
     port: Number(process.env.QUIZ_FIXTURE_PORT ?? 4319),
     strictPort: true,
-    fs: { allow: [root] },
+    // node_modules may be a link to another checkout's (a worktree): its real place is allowed
+    // too, or the math fonts are refused and every piece of math falls back to a plain font.
+    fs: { allow: [root, realpathSync(path.join(root, "node_modules"))] },
   },
   resolve: {
     alias: [

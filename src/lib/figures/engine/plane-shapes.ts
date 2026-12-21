@@ -216,9 +216,11 @@ export function regionItems(
     {
       t: "path",
       d: rings.map((r) => pathOf(r, m, true)).join(" "),
-      role: "fill-faint",
+      // the SAT's mid gray, plain on the glass in dark mode as in light (founder, 2026-12-20:
+      // a faint fill left an inequality's solutions unreadable)
+      role: "fill-shade",
       weight: "line",
-      fill: "fill-faint",
+      fill: "fill-shade",
       fillRule: "evenodd",
       stroke: false,
       partId: part.id,

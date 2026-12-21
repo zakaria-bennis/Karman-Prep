@@ -12,8 +12,22 @@ import { fmt } from "./plane-axes";
 import type { Role, SceneItem } from "./scene";
 import type { ChartKind } from "./spec-types";
 
-/** Opaque fills, one per series in turn: grid lines never show through. */
-export const FILLS: Role[] = ["ink-muted", "ink", "highlight"];
+/** How see-through a bar's fill is (founder, 2026-12-20: the bars were too opaque). */
+export const BAR_FILL_OPACITY = 0.5;
+
+/**
+ * How each series of bars is filled, in turn. Every look differs from its neighbours by
+ * more than a shade (founder, 2026-12-20: in dark mode two grays read as one): a gray,
+ * diagonal stripes, then the blue highlight. A lone series is always the gray.
+ */
+export const BAR_LOOKS: { fill: Role; fillOpacity?: number; pattern?: "hatch" }[] = [
+  { fill: "ink-muted", fillOpacity: BAR_FILL_OPACITY },
+  { fill: "paper", pattern: "hatch" },
+  { fill: "highlight", fillOpacity: BAR_FILL_OPACITY },
+];
+
+/** The fill of the series at `index`, for a bar, a histogram bin or a legend swatch. */
+export const barLook = (index: number) => BAR_LOOKS[index % BAR_LOOKS.length];
 const SWATCH = 12;
 
 export const seg = (x1: number, y1: number, x2: number, y2: number) =>
@@ -58,7 +72,7 @@ const nameLines = (e: LegendEntry) => e.lines ?? [e.name];
 const legendWidth = (e: LegendEntry) =>
   swatchWidth(e) +
   HOUSE.labelOffset +
-  Math.max(...nameLines(e).map(textWidth)) +
+  Math.max(...nameLines(e).map((l) => textWidth(l))) +
   3 * HOUSE.labelOffset;
 
 /** Text lines in each legend row: its most wrapped name. */
@@ -89,7 +103,7 @@ export function legendItems(rows: LegendEntry[][], width: number, top: number): 
           width: SWATCH,
           height: SWATCH,
           role: "ink",
-          fill: FILLS[e.index % FILLS.length],
+          ...barLook(e.index),
           partId: "legend",
         });
       } else if (e.kind === "line" && e.style) {

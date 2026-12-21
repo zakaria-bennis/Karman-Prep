@@ -157,6 +157,21 @@ function straight(
   return item;
 }
 
+/** Whether a straight part lies along the plane's x-axis or y-axis, where the axis is drawn. */
+function onAxis(
+  part: Extract<Part, { kind: "segment" | "ray" | "line" }>,
+  points: Map<string, Pt>,
+  frame: PlaneFrame
+): boolean {
+  const a = points.get(part.from);
+  const b = points.get(part.to);
+  if (!a || !b) return false;
+  const inside = (v: number, [lo, hi]: [number, number]) => v > lo && v < hi;
+  const yAxisAtZero = frame.yAxisAt !== "left" && inside(0, frame.x);
+  const xAxisAtZero = frame.xAxisAt !== "bottom" && inside(0, frame.y);
+  return (yAxisAtZero && a[0] === 0 && b[0] === 0) || (xAxisAtZero && a[1] === 0 && b[1] === 0);
+}
+
 /** A dot of radius `r` centred on pixel (X, Y): filled, or open (outline only). */
 export function dotAt(
   X: number,
@@ -237,6 +252,25 @@ function describePlane(spec: FigureSpec, frame: PlaneFrame): string {
 /** The frame a plane spec without one is drawn in. */
 export const DEFAULT_PLANE_FRAME: PlaneFrame = { x: [-10, 10], y: [-10, 10] };
 
+/** Half a circle as a graphed function: y = ±√(r² − (x − h)²) (+ k). */
+const SEMICIRCLE = /\\sqrt\{\s*[\d.]+\s*-\s*\(?\s*x\s*(?:[+-]\s*[\d.]+)?\s*\)?\s*\^\{?2\}?\s*\}/;
+
+/** Does the plane draw a circle: a circle part, or a circle graphed as two half-circle functions? */
+export const drawsCircle = (spec: FigureSpec) =>
+  spec.parts.some(
+    (p) => p.kind === "circle" || (p.kind === "function" && SEMICIRCLE.test(p.latex ?? ""))
+  );
+
+/**
+ * The frame a plane spec is drawn in. A plane that draws a circle always has equal units,
+ * so the circle is round and never an oval (founder, 2026-12-20: a circle on a grid with
+ * wider-than-tall squares read as an oval).
+ */
+export function planeFrame(spec: FigureSpec): PlaneFrame {
+  const frame = spec.frame ?? DEFAULT_PLANE_FRAME;
+  return drawsCircle(spec) && !frame.equalUnits ? { ...frame, equalUnits: true } : frame;
+}
+
 /**
  * The box a plane's axes are laid out in: `box` less the band its not-to-scale note
  * takes at the foot (the checks map points through the same box).
@@ -248,7 +282,7 @@ export function planeAxesBox(spec: FigureSpec, box: Box): Box {
 /** The Scene of a `plane` FigureSpec drawn in `box`. */
 export function buildPlane(spec: FigureSpec, box: Box): Scene {
   const issues: SceneIssue[] = [];
-  const frame: PlaneFrame = spec.frame ?? DEFAULT_PLANE_FRAME;
+  const frame: PlaneFrame = planeFrame(spec);
   if (!spec.frame) issues.push({ code: "clipped", detail: "no frame given; using -10 to 10" });
   const plot = planeAxesBox(spec, box);
   const { items, map: m, issues: frameIssues, thinned } = planeAxes(frame, plot);
@@ -275,6 +309,9 @@ export function buildPlane(spec: FigureSpec, box: Box): Scene {
       case "segment":
       case "ray":
       case "line": {
+        // A dashed line on an axis (an asymptote at x = 0 or y = 0) is the axis itself: the
+        // axis draws it, and a second line with its own arrowheads on top of it reads as a notch.
+        if (dashed.has(part.id) && onAxis(part, points, frame)) break;
         const item = straight(part, points, frame, m, issues);
         if (item) lines.push(item);
         break;
@@ -310,8 +347,16 @@ export function buildPlane(spec: FigureSpec, box: Box): Scene {
         });
     }
   }
+  // A region's edge is drawn bold, so the line between shaded and unshaded is plain to see.
+  const edges = new Set(spec.parts.flatMap((p) => (p.kind === "region" ? (p.boundary ?? []) : [])));
+  const kinds = new Map(spec.parts.map((p) => [p.id, p.kind]));
   for (const item of lines) {
-    if (item.t === "path" && item.partId && dashed.has(item.partId)) item.weight = "dashed";
+    if (item.t !== "path" || !item.partId) continue;
+    const edge = edges.has(item.partId);
+    const plain = (item.weight ?? "line") === "line";
+    if (dashed.has(item.partId)) item.weight = edge ? "edgeDashed" : "dashed";
+    else if (edge && plain) item.weight = "edge";
+    else if (plain && kinds.get(item.partId) !== "dimension") item.weight = "graph";
   }
   // Fills go under the axes and every line, right after the grid.
   const firstInk = items.findIndex((i) => !(i.t === "path" && i.role === "grid"));

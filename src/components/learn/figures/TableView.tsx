@@ -6,29 +6,43 @@
 // one header style, one rule weight (1px, --figure-ink-muted), numbers on
 // the decimal point, text left-aligned, a blank top-left corner when the exam
 // has one, merged headings, and cell math typeset by MathText exactly like
-// question text. Words never break: cells wrap only at spaces. A table wider
-// than its column scrolls sideways inside its own frame with the first column
-// pinned, a fade on each edge with more content past it, and the title and note
-// kept in view; the page never scrolls sideways. The frame is always a focusable,
+// question text. Words never break: cells wrap only at spaces. On a tablet or
+// laptop a table wider than its column is drawn a little smaller to fit
+// (table-fit.ts). One that still does not fit, or any on a phone, scrolls
+// sideways inside its own frame with the first column pinned, a line above that
+// says to swipe, a bar below that shows how much is left, a fade on the right
+// edge while there is more past it, and the title and note kept in view; the page
+// never scrolls sideways. The frame is always a focusable,
 // named region, so a keyboard can scroll it. Colors come only from theme roles.
 // ============================================================
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import MathText from "@/components/learn/MathText";
 import { displayProse } from "@/components/learn/dash-blank-display";
 import type { FigureSpec } from "@/lib/figures/engine/spec";
 import { layoutTable, plainWords, scrollEdges, type TableCell } from "@/lib/figures/engine/table";
 import { cn } from "@/lib/utils";
+import { fitTable } from "./table-fit";
 import "./figure-roles.css";
 
 /** Wrap only at spaces: no breaks inside a word, no hyphenation. */
 const WORD_WRAP = "[word-break:normal] [overflow-wrap:normal] [hyphens:none]";
 const RULE = "border-[color:var(--figure-ink-muted)]";
 const SURFACE = "bg-[color:var(--figure-surface)]";
+const TEXT = cn("py-2.5 leading-snug text-[color:var(--figure-ink)]", RULE, WORD_WRAP);
+const CAPTION = cn(TEXT, "text-base md:text-lg");
+/** A cell's text and side padding shrink together where the table is fitted (table-fit.ts). */
 const CELL = cn(
-  "px-4 py-2.5 text-base leading-snug md:text-lg text-[color:var(--figure-ink)]",
-  RULE,
-  WORD_WRAP
+  TEXT,
+  "px-[var(--table-pad,1rem)] text-[length:calc(1rem*var(--table-text,1))] md:text-[length:calc(1.125rem*var(--table-text,1))]"
 );
 /** The one header style, for column headings and merged headings alike. */
 const HEAD = cn(CELL, "border-b text-center align-bottom font-semibold");
@@ -40,11 +54,12 @@ const ALIGN = {
 
 /**
  * Two tables in one question (founder, 2026-12-16: "Two tables should sit side by side, not
- * stacked"): one row when both fit at their narrowest (words never break), each at most its own
- * width; where they do not fit, the second goes under the first.
+ * stacked"): one row when both fit at their narrowest (words never break), sharing the row's width
+ * equally so together they fill the pane (founder, 2026-12-20); where they do not fit, the second
+ * goes under the first.
  */
 export const TABLE_PAIR = "my-4 flex flex-row flex-wrap items-start gap-4";
-export const TABLE_OF_PAIR = "my-0 max-w-max [flex:1_1_min-content]";
+export const TABLE_OF_PAIR = "my-0 min-w-min [flex:1_1_0]";
 /** The gap between the two (gap-4), and the least room (px) in which a title is held to half. */
 const TABLE_PAIR_GAP = 16;
 const TABLE_PAIR_MIN = 400;
@@ -52,31 +67,45 @@ const TABLE_PAIR_MIN = 400;
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 /**
- * Tracks which edges of the scroll frame hide content, and the frame's width while
- * the table overflows (the title and note are pinned to that width, so they stay in view).
+ * Fits the table to its frame (table-fit.ts), then tracks which edges of the frame hide content,
+ * and the frame's width while the table overflows (the title and note are pinned to that width,
+ * so they stay in view). The swipe bar's thumb is moved directly: a swipe never redraws the table.
  */
-function useScrollEdges() {
+function useScrollEdges(figureRef: RefObject<HTMLElement | null>) {
   const frameRef = useRef<HTMLDivElement>(null);
+  const thumbRef = useRef<HTMLDivElement>(null);
   const [state, setState] = useState({ left: false, right: false, view: 0 });
   const update = useCallback(() => {
     const el = frameRef.current;
     if (!el) return;
     const edges = scrollEdges(el.scrollLeft, el.clientWidth, el.scrollWidth);
     const view = el.scrollWidth > el.clientWidth + 1 ? el.clientWidth : 0;
+    if (thumbRef.current && el.scrollWidth > 0) {
+      thumbRef.current.style.width = `${(100 * el.clientWidth) / el.scrollWidth}%`;
+      thumbRef.current.style.left = `${(100 * el.scrollLeft) / el.scrollWidth}%`;
+    }
     setState((s) =>
       s.left === edges.left && s.right === edges.right && s.view === view ? s : { ...edges, view }
     );
   }, []);
   useIsomorphicLayoutEffect(() => {
-    update();
     const el = frameRef.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(update);
+    const table = el?.firstElementChild;
+    if (!el || !(table instanceof HTMLElement)) return;
+    const layout = () => {
+      fitTable(el, table);
+      update();
+    };
+    layout();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(layout);
     observer.observe(el);
-    if (el.firstElementChild) observer.observe(el.firstElementChild);
+    observer.observe(table);
+    // A fitted table can be narrower than its frame's room, so the room itself is watched too.
+    if (figureRef.current?.parentElement) observer.observe(figureRef.current.parentElement);
     return () => observer.disconnect();
-  }, [update]);
-  return { frameRef, ...state, update };
+  }, [update, figureRef]);
+  return { frameRef, thumbRef, ...state, update };
 }
 
 /**
@@ -111,19 +140,40 @@ function useTitleWidth(room: boolean, pair: boolean) {
   return { figureRef, max };
 }
 
-/** A fade over one edge of the frame; with the partly cut column it shows there is more. */
-function EdgeFade({ side, shown }: { side: "left" | "right"; shown: boolean }) {
+/** A fade over the right edge; with the partly cut column it shows there is more. (The left edge
+ *  has none: it would dim the pinned first column's words.) */
+function EdgeFade({ shown }: { shown: boolean }) {
   return (
     <div
       aria-hidden
-      data-fade={side}
+      data-fade="right"
       data-shown={shown ? "true" : "false"}
       className={cn(
-        "pointer-events-none absolute inset-y-0 z-[2] w-8 from-[color:var(--figure-surface)] to-transparent transition-opacity",
-        side === "right" ? "right-0 bg-gradient-to-l" : "left-0 bg-gradient-to-r",
+        "pointer-events-none absolute inset-y-0 right-0 z-[2] w-8 bg-gradient-to-l from-[color:var(--figure-surface)] to-transparent transition-opacity",
         shown ? "opacity-100" : "opacity-0"
       )}
     />
+  );
+}
+
+/** Above a table too wide for its frame: how to see the rest. Gone from sight at the last column,
+ *  its room kept, so the table never jumps under the finger. */
+function SwipeLine({ shown }: { shown: boolean }) {
+  return (
+    <p
+      aria-hidden
+      data-swipe-line=""
+      data-shown={shown ? "true" : "false"}
+      className={cn(
+        "mt-4 w-full pb-2 text-center text-sm font-semibold text-[color:var(--figure-ink-muted)] transition-opacity [[data-figure-stack]>&]:!-mb-4 [[data-figure-stack]>&]:mt-0",
+        shown ? "opacity-100" : "opacity-0"
+      )}
+    >
+      <span className="[@media(pointer:fine)]:hidden">Swipe for more columns →</span>
+      <span className="hidden [@media(pointer:fine)]:inline">
+        Scroll sideways for more columns →
+      </span>
+    </p>
   );
 }
 
@@ -190,8 +240,8 @@ export default function TableView({
 }) {
   const table = layoutTable(spec);
   const { header, groups, rows, columnCount, decimal } = table;
-  const { frameRef, left, right, view, update } = useScrollEdges();
   const title = useTitleWidth(actionRoom, pair);
+  const { frameRef, thumbRef, left, right, view, update } = useScrollEdges(title.figureRef);
   const name = ariaLabel ?? table.title ?? "Question data table";
   // The title and note stay in view while the table scrolls: pinned to the frame's width.
   const inView = "sticky left-0 block px-4";
@@ -207,8 +257,10 @@ export default function TableView({
   // so the button never covers a heading or a value.
   const roomRow =
     !actionRoom || table.title ? null : groups ? "groups" : header ? "header" : "body";
+  // A heading keeps the room on both sides, so it stays centered over its column (founder,
+  // 2026-12-20: "y" and "Frequency" sat left of center).
   const room = (row: typeof roomRow, ci: number, count: number) =>
-    roomRow === row && ci === count - 1 && "pr-10";
+    roomRow === row && ci === count - 1 && (row === "body" ? "pr-10" : "px-10");
 
   const bodyCell = (cell: TableCell, ri: number, ci: number, row: readonly TableCell[]) => {
     const layout = decimal[ci];
@@ -242,124 +294,149 @@ export default function TableView({
   const groupStarts = (groups ?? []).map((_, i) =>
     groups!.slice(0, i).reduce((sum, g) => sum + g.span, 0)
   );
+  const wide = view > 0;
   return (
-    <figure
-      ref={title.figureRef}
-      aria-label={ariaLabel ?? (table.title ? undefined : "Question data table")}
-      className={cn(
-        "themed-question-figure themed-question-table my-4 inline-block min-w-0 max-w-full overflow-hidden rounded-lg border",
-        actionRoom && "relative",
-        RULE,
-        SURFACE,
-        className
-      )}
-    >
-      <div className="relative">
-        <div
-          ref={frameRef}
-          onScroll={update}
-          tabIndex={0}
-          role="region"
-          aria-label={`${name}, scrollable table`}
-          className="max-w-full overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--figure-highlight)]"
-        >
-          {/* border-separate: each cell owns its rules, so the pinned column keeps them. */}
-          <table className="w-full border-separate border-spacing-0">
-            {table.title && (
-              <caption className={cn(CELL, "caption-top border-b px-0 text-center font-semibold")}>
-                <span className={cn(inView, actionRoom && "pr-10")} style={inViewStyle}>
-                  <span
-                    data-table-title=""
-                    className="mx-auto block w-max"
-                    style={title.max !== null ? { maxWidth: `${title.max}px` } : undefined}
-                  >
-                    {renderText(table.title, renderMath)}
-                  </span>
-                </span>
-              </caption>
-            )}
-            {(header || groups) && (
-              <thead>
-                {groups && (
-                  <tr>
-                    {groups.map((group, i) => {
-                      const start = groupStarts[i];
-                      const rule = group.span === 1 || start > 0 ? columnRule(start) : undefined;
-                      const end = room("groups", i, groups.length);
-                      if (!group.label)
-                        return <td key={i} colSpan={group.span} className={cn(CELL, rule, end)} />;
-                      return (
-                        <th
-                          key={i}
-                          scope="colgroup"
-                          colSpan={group.span}
-                          className={cn(HEAD, rule, end)}
-                        >
-                          {renderText(group.label, renderMath)}
-                        </th>
-                      );
-                    })}
-                  </tr>
-                )}
-                {header && (
-                  <tr>
-                    {header.map((h, i) =>
-                      i === 0 && table.blankCorner ? (
-                        // A two-way table's blank corner keeps its rules but is not a heading.
-                        <td key={i} data-table-corner="" className={cn(HEAD, columnRule(0))} />
-                      ) : (
-                        <th
-                          key={i}
-                          scope="col"
-                          className={cn(HEAD, columnRule(i), room("header", i, header.length))}
-                        >
-                          {renderText(h.text, renderMath)}
-                        </th>
-                      )
-                    )}
-                  </tr>
-                )}
-              </thead>
-            )}
-            <tbody>
-              {rows.map((row, ri) => (
-                <tr key={ri}>{row.map((cell, ci) => bodyCell(cell, ri, ci, row))}</tr>
-              ))}
-              {rows.length === 0 && (
-                <tr>
-                  <td
-                    colSpan={columnCount}
-                    data-table-empty=""
-                    className={cn(CELL, "text-center italic text-[color:var(--figure-ink-muted)]")}
-                  >
-                    No data
-                  </td>
-                </tr>
-              )}
-            </tbody>
-            {table.note && (
-              <tfoot>
-                <tr>
-                  <td
-                    colSpan={columnCount}
-                    className={cn(
-                      "py-3 text-center text-sm italic text-[color:var(--figure-ink-muted)]",
-                      WORD_WRAP
-                    )}
-                  >
-                    <span className={inView} style={inViewStyle}>
-                      {renderText(table.note, renderMath)}
+    <>
+      {wide && <SwipeLine shown={right} />}
+      <figure
+        ref={title.figureRef}
+        data-scrolled={left ? "" : undefined}
+        aria-label={ariaLabel ?? (table.title ? undefined : "Question data table")}
+        className={cn(
+          "themed-question-figure themed-question-table my-4 inline-block min-w-0 max-w-full overflow-hidden rounded-lg border",
+          actionRoom && "relative",
+          RULE,
+          SURFACE,
+          className,
+          wide && "mt-0"
+        )}
+      >
+        <div className="relative">
+          <div
+            ref={frameRef}
+            onScroll={update}
+            tabIndex={0}
+            role="region"
+            aria-label={`${name}, scrollable table`}
+            className="max-w-full overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--figure-highlight)] [@media(pointer:coarse)]:[scrollbar-width:none]"
+          >
+            {/* border-separate: each cell owns its rules, so the pinned column keeps them. */}
+            <table className="w-full border-separate border-spacing-0">
+              {table.title && (
+                <caption className={cn(CAPTION, "caption-top border-b text-center font-semibold")}>
+                  <span className={cn(inView, actionRoom && "pr-10")} style={inViewStyle}>
+                    <span
+                      data-table-title=""
+                      className="mx-auto block w-max"
+                      style={title.max !== null ? { maxWidth: `${title.max}px` } : undefined}
+                    >
+                      {renderText(table.title, renderMath)}
                     </span>
-                  </td>
-                </tr>
-              </tfoot>
-            )}
-          </table>
+                  </span>
+                </caption>
+              )}
+              {(header || groups) && (
+                <thead>
+                  {groups && (
+                    <tr>
+                      {groups.map((group, i) => {
+                        const start = groupStarts[i];
+                        const rule = group.span === 1 || start > 0 ? columnRule(start) : undefined;
+                        const end = room("groups", i, groups.length);
+                        if (!group.label)
+                          return (
+                            <td key={i} colSpan={group.span} className={cn(CELL, rule, end)} />
+                          );
+                        return (
+                          <th
+                            key={i}
+                            scope="colgroup"
+                            colSpan={group.span}
+                            className={cn(HEAD, rule, end)}
+                          >
+                            {renderText(group.label, renderMath)}
+                          </th>
+                        );
+                      })}
+                    </tr>
+                  )}
+                  {header && (
+                    <tr>
+                      {header.map((h, i) =>
+                        i === 0 && table.blankCorner ? (
+                          // A two-way table's blank corner keeps its rules but is not a heading.
+                          <td key={i} data-table-corner="" className={cn(HEAD, columnRule(0))} />
+                        ) : (
+                          <th
+                            key={i}
+                            scope="col"
+                            className={cn(HEAD, columnRule(i), room("header", i, header.length))}
+                          >
+                            {renderText(h.text, renderMath)}
+                          </th>
+                        )
+                      )}
+                    </tr>
+                  )}
+                </thead>
+              )}
+              <tbody>
+                {rows.map((row, ri) => (
+                  <tr key={ri}>{row.map((cell, ci) => bodyCell(cell, ri, ci, row))}</tr>
+                ))}
+                {rows.length === 0 && (
+                  <tr>
+                    <td
+                      colSpan={columnCount}
+                      data-table-empty=""
+                      className={cn(
+                        CELL,
+                        "text-center italic text-[color:var(--figure-ink-muted)]"
+                      )}
+                    >
+                      No data
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+              {table.note && (
+                <tfoot>
+                  <tr>
+                    <td
+                      colSpan={columnCount}
+                      className={cn(
+                        "py-3 text-center text-sm italic text-[color:var(--figure-ink-muted)]",
+                        WORD_WRAP
+                      )}
+                    >
+                      <span className={inView} style={inViewStyle}>
+                        {renderText(table.note, renderMath)}
+                      </span>
+                    </td>
+                  </tr>
+                </tfoot>
+              )}
+            </table>
+          </div>
+          <EdgeFade shown={right} />
         </div>
-        <EdgeFade side="left" shown={left} />
-        <EdgeFade side="right" shown={right} />
-      </div>
-      {children}
-    </figure>
+        {/* The swipe bar, on touch screens; a mouse has the frame's own scroll bar. */}
+        <div
+          aria-hidden
+          data-swipe-bar=""
+          className={cn(
+            "relative h-1.5 border-t bg-[color:var(--figure-grid)]",
+            RULE,
+            wide ? "[@media(pointer:fine)]:hidden" : "hidden"
+          )}
+        >
+          <div
+            ref={thumbRef}
+            className="absolute inset-y-0 rounded-full bg-[color:var(--figure-ink-muted)]"
+          />
+        </div>
+        {children}
+      </figure>
+    </>
   );
 }

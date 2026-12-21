@@ -5,9 +5,11 @@
  *
  * - Each `series` part draws as its own seriesKind, else as the spec's type, so
  *   a scatterplot can carry a line of best fit (a `function` part).
- * - Bars rise from 0, one band per category; a lone series fills 40% of its
- *   band, several stand side by side filling 60%, and no bar is wider than an
- *   eighth of the plot (founder review, 2026-10-22/23). Bars in a group touch,
+ * - Bars rise from 0, one band per category; a lone series fills 70% of its
+ *   band, several side by side 80% (the 2026-10-22 shares of 40% and 60% with the
+ *   space between halved, founder 2026-12-20), and no bar is wider than a fifth
+ *   of the plot. Bar fills are lighter, over an opaque underlay so no gridline
+ *   shows through. Bars in a group touch,
  *   as histogram bins do, and a separator line in the `paper` role (the figure's
  *   own background) is drawn on every shared edge, so neighbours stay distinct
  *   in light and dark without relying on fill color (founder, 2026-11-01). Bar
@@ -20,7 +22,7 @@ import { chartDetail } from "./describe-detail";
 import { HOUSE } from "./house";
 import { textWidth } from "./labels";
 import {
-  FILLS,
+  barLook,
   legendHeight,
   legendItems,
   legendRows,
@@ -56,8 +58,9 @@ const GROUP_SHARE = 0.6;
 /** The least height a chart's plot area keeps, in px; the figure grows taller to keep it. */
 const MIN_PLOT_HEIGHT = 120;
 
-/** No bar is wider than this share of the plot. */
-const MAX_BAR_SHARE = 1 / 8;
+/** No bar is wider than this share of the plot (an eighth until 2026-12-20, when the founder asked
+ *  for the space between bars to be halved). */
+const MAX_BAR_SHARE = 1 / 5;
 const BOX_HEIGHT = 40;
 
 /** A clean [min, max] covering lo..hi, on multiples of the automatic tick step. */
@@ -142,7 +145,10 @@ function bars(s: Series, c: Ctx): Rect[] {
   const n = c.frame.categories?.length ?? 1;
   const band = c.m.w / n;
   const fit = c.count > 1 ? (band * GROUP_SHARE) / c.count : band * BAR_SHARE;
-  const barW = Math.min(fit, c.m.w * MAX_BAR_SHARE);
+  // The space between bars (or groups) is half what the shares alone leave (founder, 2026-12-20:
+  // the bars were too far apart): a lone bar fills 70% of its band, a group 80%.
+  const closer = (band - (band - fit * c.count) / 2) / c.count;
+  const barW = Math.min(closer, c.m.w * MAX_BAR_SHARE);
   // Bars in a group touch: no gap inside a group; the space between groups stays.
   const groupW = barW * c.count;
   const items: Rect[] = [];
@@ -162,7 +168,7 @@ function bars(s: Series, c: Ctx): Rect[] {
       width: barW,
       height: bottom - top,
       role: "ink",
-      fill: FILLS[c.index % FILLS.length],
+      ...barLook(c.index),
       partId: s.id,
     });
   });
@@ -189,7 +195,7 @@ function histogram(s: Series, c: Ctx): Rect[] {
       width: c.m.px(left + width) - c.m.px(left),
       height: c.m.py(Math.max(0, c.frame.y[0])) - top,
       role: "ink",
-      fill: FILLS[c.index % FILLS.length],
+      ...barLook(c.index),
       partId: s.id,
     };
   });

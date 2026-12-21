@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { layoutStem, readingPart, unwrapMathProse, unwrapProse } from "./stem-layout";
+import {
+  layoutStem,
+  readingPart,
+  underlineNamedPortion,
+  unwrapMathProse,
+  unwrapProse,
+} from "./stem-layout";
 
 describe("unwrapProse", () => {
   it("joins a sentence the PDF broke across lines", () => {
@@ -194,6 +200,45 @@ describe("unwrapMathProse equations", () => {
   });
   it("keeps a line that starts with a variable", () => {
     expect(unwrapMathProse("where a is a constant\nb = 4")).toBe("where a is a constant\nb = 4");
+  });
+});
+
+describe("the student's goal goes with the question", () => {
+  it("joins the goal to the question, never the notes", () => {
+    const blocks = layoutStem(
+      "While researching a topic, a student has taken the following notes:\n• Maple trees turn red in fall.\n• Oak trees turn brown in fall.\n\nThe student wants to contrast the two trees.\n\nWhich choice most effectively uses relevant information from the notes to accomplish this goal?"
+    );
+    expect(blocks.at(-1)).toEqual({
+      kind: "prompt",
+      text: "The student wants to contrast the two trees. Which choice most effectively uses relevant information from the notes to accomplish this goal?",
+    });
+    expect(blocks.some((b) => b.kind === "prose" && /student wants/.test(b.text))).toBe(false);
+  });
+});
+
+describe("unwrapMathProse joins after a one-letter word and before a number", () => {
+  it("joins 'after a\\nstudy' and 'by\\n50%'", () => {
+    expect(unwrapMathProse("hours after a\nstudy began, rising by\n50% every day")).toBe(
+      "hours after a study began, rising by 50% every day"
+    );
+  });
+});
+
+describe("a named underlined portion", () => {
+  const ask =
+    "Which choice best describes the function of the underlined portion in the text as a whole?";
+  it("underlines the words in the passage and drops the line that named them", () => {
+    const text = `Bees dance. Some studies say the dance maps food, but others disagree.\n\nUnderlined portion: “Some studies say the dance maps food,”\n${ask}`;
+    expect(underlineNamedPortion(text)).toBe(
+      `Bees dance. <u>Some studies say the dance maps food,</u> but others disagree.\n\n${ask}`
+    );
+    const blocks = layoutStem(text);
+    expect(blocks.map((b) => b.kind)).toEqual(["prose", "prompt"]);
+    expect(JSON.stringify(blocks)).not.toContain("Underlined portion");
+  });
+  it("leaves the text as stored when the words are not in the passage exactly once", () => {
+    const text = `Bees dance.\n\nUnderlined portion: “Wasps sing,”\n\n${ask}`;
+    expect(underlineNamedPortion(text)).toBe(text);
   });
 });
 
