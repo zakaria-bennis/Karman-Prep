@@ -120,6 +120,13 @@
   transform-origin: left;
   transition: transform var(--t-figure) var(--bounce);
 }
+/* the filled part takes the main button's color (founder, 2026-12-21) */
+.ks .ob-seg i::after {
+  background: var(--brand-go-light);
+}
+.ks[data-mode="dark"] .ob-seg i::after {
+  background: var(--brand-go-dark);
+}
 .ks .ob-seg i[data-s="done"]::after {
   transform: scaleX(1);
 }
