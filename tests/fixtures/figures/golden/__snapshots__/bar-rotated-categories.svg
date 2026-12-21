@@ -4,6 +4,10 @@
 <path d="M0 0 L8 3 L0 6 Z" fill="context-stroke">
 </path>
 </marker>
+<pattern id="figure-hatch-_R_0_" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+<line x1="0" y1="0" x2="0" y2="5" stroke="var(--figure-ink)" stroke-width="1.25">
+</line>
+</pattern>
 </defs>
 <path d="M39.75 363.66 L584 363.66" fill="none" stroke="var(--figure-grid)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1">
 </path>
@@ -113,43 +117,43 @@
 <g>
 <rect x="78.63" y="329.7" width="31.1" height="33.96" fill="var(--figure-paper)" stroke="none" data-underlay="">
 </rect>
-<rect x="78.63" y="329.7" width="31.1" height="33.96" fill="var(--figure-ink)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s2">
+<rect x="78.63" y="329.7" width="31.1" height="33.96" fill="url(#figure-hatch-_R_0_)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s2" data-pattern="hatch">
 </rect>
 </g>
 <g>
 <rect x="156.38" y="363.66" width="31.1" height="0" fill="var(--figure-paper)" stroke="none" data-underlay="">
 </rect>
-<rect x="156.38" y="363.66" width="31.1" height="0" fill="var(--figure-ink)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s2">
+<rect x="156.38" y="363.66" width="31.1" height="0" fill="url(#figure-hatch-_R_0_)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s2" data-pattern="hatch">
 </rect>
 </g>
 <g>
 <rect x="234.13" y="329.7" width="31.1" height="33.96" fill="var(--figure-paper)" stroke="none" data-underlay="">
 </rect>
-<rect x="234.13" y="329.7" width="31.1" height="33.96" fill="var(--figure-ink)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s2">
+<rect x="234.13" y="329.7" width="31.1" height="33.96" fill="url(#figure-hatch-_R_0_)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s2" data-pattern="hatch">
 </rect>
 </g>
 <g>
 <rect x="311.88" y="329.7" width="31.1" height="33.96" fill="var(--figure-paper)" stroke="none" data-underlay="">
 </rect>
-<rect x="311.88" y="329.7" width="31.1" height="33.96" fill="var(--figure-ink)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s2">
+<rect x="311.88" y="329.7" width="31.1" height="33.96" fill="url(#figure-hatch-_R_0_)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s2" data-pattern="hatch">
 </rect>
 </g>
 <g>
 <rect x="389.63" y="363.66" width="31.1" height="0" fill="var(--figure-paper)" stroke="none" data-underlay="">
 </rect>
-<rect x="389.63" y="363.66" width="31.1" height="0" fill="var(--figure-ink)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s2">
+<rect x="389.63" y="363.66" width="31.1" height="0" fill="url(#figure-hatch-_R_0_)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s2" data-pattern="hatch">
 </rect>
 </g>
 <g>
 <rect x="467.38" y="329.7" width="31.1" height="33.96" fill="var(--figure-paper)" stroke="none" data-underlay="">
 </rect>
-<rect x="467.38" y="329.7" width="31.1" height="33.96" fill="var(--figure-ink)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s2">
+<rect x="467.38" y="329.7" width="31.1" height="33.96" fill="url(#figure-hatch-_R_0_)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s2" data-pattern="hatch">
 </rect>
 </g>
 <g>
 <rect x="545.13" y="261.78" width="31.1" height="101.89" fill="var(--figure-paper)" stroke="none" data-underlay="">
 </rect>
-<rect x="545.13" y="261.78" width="31.1" height="101.89" fill="var(--figure-ink)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s2">
+<rect x="545.13" y="261.78" width="31.1" height="101.89" fill="url(#figure-hatch-_R_0_)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s2" data-pattern="hatch">
 </rect>
 </g>
 <path d="M234.13 329.7 L234.13 363.66" fill="none" stroke="var(--figure-paper)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" data-part="separator">
@@ -172,7 +176,7 @@
 <g>
 <rect x="306" y="452" width="12" height="12" fill="var(--figure-paper)" stroke="none" data-underlay="">
 </rect>
-<rect x="306" y="452" width="12" height="12" fill="var(--figure-ink)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="legend">
+<rect x="306" y="452" width="12" height="12" fill="url(#figure-hatch-_R_0_)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="legend" data-pattern="hatch">
 </rect>
 </g>
 <text x="324" y="463" text-anchor="start" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="legend">pursuing</text>

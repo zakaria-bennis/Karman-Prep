@@ -12,6 +12,9 @@ export const HOUSE = {
   dotPattern: "0.5 3.5",
   dashdot: 1.25,
   dashDotPattern: "7 3 1 3",
+  /** A striped bar (the second series of a grouped bar chart): line gap and line width. */
+  hatchGap: 5,
+  hatchWidth: 1.25,
   /**
    * The edge of a shaded region (an inequality's line), solid or dashed: bold, as the SAT draws
    * it, so the line between shaded and unshaded reads at a glance (founder, 2026-12-20: the

@@ -14,7 +14,7 @@ import { HOUSE } from "./house";
 import { chartSpecFrame } from "./charts";
 import { geometryDetail, solidDetail } from "./describe-detail";
 import { buildScene } from "./index";
-import { DEFAULT_PLANE_FRAME } from "./plane";
+import { planeFrame } from "./plane";
 import type { Scene, SceneIssue } from "./scene";
 import { parseFigureSpecs, type FigureSpec, type PlaneFrame } from "./spec";
 import { CHOICE_BOX } from "./spec-types";
@@ -23,7 +23,7 @@ export { CHOICE_BOX };
 
 /** The frame a plane or chart spec is drawn in, or null for shapes, solids and tables. */
 function frameOf(spec: FigureSpec): PlaneFrame | null {
-  if (spec.type === "plane") return spec.frame ?? DEFAULT_PLANE_FRAME;
+  if (spec.type === "plane") return planeFrame(spec);
   return chartSpecFrame(spec);
 }
 

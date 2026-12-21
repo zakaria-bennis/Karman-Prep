@@ -29,7 +29,7 @@ import { HOUSE } from "./house";
 import { buildScene, defaultBox, type Box } from "./index";
 import { svgArcPoints, textBox, textOverlap } from "./labels";
 import { droppedLabels, labelDrift, labelsOnLines, tickHint } from "./label-checks";
-import { DEFAULT_PLANE_FRAME, planeAxesBox } from "./plane";
+import { planeAxesBox, planeFrame } from "./plane";
 import { fmt, planeAxes } from "./plane-axes";
 import type { Scene, SceneIssue, SceneItem, ThinnedTicks } from "./scene";
 import type { FigureSpec, Part } from "./spec";
@@ -346,7 +346,7 @@ function placed(spec: FigureSpec, scene: Scene, box: Box): Placed | null {
     };
   }
   if (spec.type === "plane") {
-    const { map } = planeAxes(spec.frame ?? DEFAULT_PLANE_FRAME, planeAxesBox(spec, box));
+    const { map } = planeAxes(planeFrame(spec), planeAxesBox(spec, box));
     const px = ([x, y]: Pt): Pt => [map.px(x), map.py(y)];
     return { world: pointsOf(spec, (p) => p), points: pointsOf(spec, px), px, parts: spec.parts };
   }

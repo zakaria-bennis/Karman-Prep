@@ -22,7 +22,7 @@ function strokeProps(weight: Weight) {
   return { strokeWidth: HOUSE[weight], strokeDasharray: DASHES[weight] };
 }
 
-function renderItem(item: SceneItem, index: number, markerId: string) {
+function renderItem(item: SceneItem, index: number, markerId: string, hatchId: string) {
   if (item.t === "text") {
     return (
       <text
@@ -49,16 +49,17 @@ function renderItem(item: SceneItem, index: number, markerId: string) {
         y={px(item.y)}
         width={px(item.width)}
         height={px(item.height)}
-        fill={item.fill ? paint(item.fill) : "none"}
+        fill={item.pattern ? `url(#${hatchId})` : item.fill ? paint(item.fill) : "none"}
         fillOpacity={item.fillOpacity}
         stroke={paint(item.role)}
         {...strokeProps(item.weight ?? "line")}
         data-part={item.partId}
+        data-pattern={item.pattern}
       />
     );
-    // A lighter bar sits on an opaque underlay in the figure's own background, so no gridline
-    // shows through it.
-    return item.fillOpacity === undefined ? (
+    // A lighter or striped bar sits on an opaque underlay in the figure's own background, so
+    // no gridline shows through it.
+    return item.fillOpacity === undefined && !item.pattern ? (
       rect
     ) : (
       <g key={index}>
@@ -103,7 +104,10 @@ export default function FigureView({
   className?: string;
   title?: string;
 }) {
-  const markerId = `figure-arrow-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const markerId = `figure-arrow-${uid}`;
+  const hatchId = `figure-hatch-${uid}`;
+  const hatched = scene.items.some((item) => item.t === "rect" && item.pattern === "hatch");
   // A scene padded to a larger box (figure choices) keeps its drawing centered in it.
   const [ox, oy] = scene.offset ?? [0, 0];
   return (
@@ -132,8 +136,26 @@ export default function FigureView({
             fill="context-stroke"
           />
         </marker>
+        {hatched ? (
+          <pattern
+            id={hatchId}
+            width={HOUSE.hatchGap}
+            height={HOUSE.hatchGap}
+            patternUnits="userSpaceOnUse"
+            patternTransform="rotate(45)"
+          >
+            <line
+              x1={0}
+              y1={0}
+              x2={0}
+              y2={HOUSE.hatchGap}
+              stroke={paint("ink")}
+              strokeWidth={HOUSE.hatchWidth}
+            />
+          </pattern>
+        ) : null}
       </defs>
-      {scene.items.map((item, i) => renderItem(item, i, markerId))}
+      {scene.items.map((item, i) => renderItem(item, i, markerId, hatchId))}
     </svg>
   );
 }

@@ -22,8 +22,7 @@ import { chartDetail } from "./describe-detail";
 import { HOUSE } from "./house";
 import { textWidth } from "./labels";
 import {
-  BAR_FILL_OPACITY,
-  FILLS,
+  barLook,
   legendHeight,
   legendItems,
   legendRows,
@@ -169,8 +168,7 @@ function bars(s: Series, c: Ctx): Rect[] {
       width: barW,
       height: bottom - top,
       role: "ink",
-      fill: FILLS[c.index % FILLS.length],
-      fillOpacity: BAR_FILL_OPACITY,
+      ...barLook(c.index),
       partId: s.id,
     });
   });
@@ -197,8 +195,7 @@ function histogram(s: Series, c: Ctx): Rect[] {
       width: c.m.px(left + width) - c.m.px(left),
       height: c.m.py(Math.max(0, c.frame.y[0])) - top,
       role: "ink",
-      fill: FILLS[c.index % FILLS.length],
-      fillOpacity: BAR_FILL_OPACITY,
+      ...barLook(c.index),
       partId: s.id,
     };
   });

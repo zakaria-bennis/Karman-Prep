@@ -70,6 +70,9 @@ export type SceneItem =
       /** A bar's fill is see-through so it never reads as a solid block (founder, 2026-12-20);
        *  its outline stays full strength. */
       fillOpacity?: number;
+      /** Diagonal stripes in the outline's color over the figure's background: the second
+       *  series of a grouped bar chart, told apart by pattern and not only by shade. */
+      pattern?: "hatch";
       partId?: string;
     };
 

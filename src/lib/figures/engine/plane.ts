@@ -252,6 +252,25 @@ function describePlane(spec: FigureSpec, frame: PlaneFrame): string {
 /** The frame a plane spec without one is drawn in. */
 export const DEFAULT_PLANE_FRAME: PlaneFrame = { x: [-10, 10], y: [-10, 10] };
 
+/** Half a circle as a graphed function: y = ±√(r² − (x − h)²) (+ k). */
+const SEMICIRCLE = /\\sqrt\{\s*[\d.]+\s*-\s*\(?\s*x\s*(?:[+-]\s*[\d.]+)?\s*\)?\s*\^\{?2\}?\s*\}/;
+
+/** Does the plane draw a circle: a circle part, or a circle graphed as two half-circle functions? */
+export const drawsCircle = (spec: FigureSpec) =>
+  spec.parts.some(
+    (p) => p.kind === "circle" || (p.kind === "function" && SEMICIRCLE.test(p.latex ?? ""))
+  );
+
+/**
+ * The frame a plane spec is drawn in. A plane that draws a circle always has equal units,
+ * so the circle is round and never an oval (founder, 2026-12-20: a circle on a grid with
+ * wider-than-tall squares read as an oval).
+ */
+export function planeFrame(spec: FigureSpec): PlaneFrame {
+  const frame = spec.frame ?? DEFAULT_PLANE_FRAME;
+  return drawsCircle(spec) && !frame.equalUnits ? { ...frame, equalUnits: true } : frame;
+}
+
 /**
  * The box a plane's axes are laid out in: `box` less the band its not-to-scale note
  * takes at the foot (the checks map points through the same box).
@@ -263,7 +282,7 @@ export function planeAxesBox(spec: FigureSpec, box: Box): Box {
 /** The Scene of a `plane` FigureSpec drawn in `box`. */
 export function buildPlane(spec: FigureSpec, box: Box): Scene {
   const issues: SceneIssue[] = [];
-  const frame: PlaneFrame = spec.frame ?? DEFAULT_PLANE_FRAME;
+  const frame: PlaneFrame = planeFrame(spec);
   if (!spec.frame) issues.push({ code: "clipped", detail: "no frame given; using -10 to 10" });
   const plot = planeAxesBox(spec, box);
   const { items, map: m, issues: frameIssues, thinned } = planeAxes(frame, plot);
