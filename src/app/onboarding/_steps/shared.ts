@@ -12,42 +12,42 @@ export const goalStart = (score: number | null): number =>
  *  prep company needs answered to place a student (founder, 2026-11-14), and each feeds the plan
  *  (lib/onboarding/recommend-plan.ts). */
 export const FINDER = {
-  hello: "A few questions about your SAT. Then a study plan built for you.",
+  hello: "Hi, I'm Karman. A few quick questions and I'll build your SAT plan.",
   helloButton: "Get started",
   /** Three looks of the welcome, to compare (/onboarding?look=a, b or c). The founder picks one; the
    *  other two are then deleted. */
   looks: {
     a: {
-      say: "Three steps to your SAT study plan.",
+      say: "Hi, I'm Karman. Here's how this works.",
       steps: ["Answer a few questions", "Take a short level check", "Get your score and your plan"],
     },
     b: {
       say: "Your SAT plan, in about two minutes.",
       facts: ["About 2 minutes", "No account needed", "Free"],
     },
-    c: { hi: "Welcome to Karman." },
+    c: { hi: "Hi, I'm Karman." },
   },
   next: "Continue",
   role: {
-    say: "Tell us who is signing up.",
+    say: "Nice to meet you. Quick one first.",
     headline: "Who is this for?",
     student: ["I'm the student", "I'm taking the SAT."],
     parent: ["I'm a parent", "My child is taking the SAT."],
     parentBusy: "Setting up your parent account",
   },
   month: {
-    say: "Your test date sets your schedule.",
+    say: "Your test date tells me how much time we have.",
     headline: "Which SAT are you taking?",
     notSure: "Not sure yet",
   },
   score: {
-    say: "Your latest score is where your plan starts.",
+    say: "No judgment here. I just need a starting point.",
     headline: "Your latest SAT score",
     field: "SAT score",
     none: "No SAT yet",
   },
   goal: {
-    say: "Your goal sets how many points the plan aims for.",
+    say: "Now the fun part. What score would make you proud?",
     headline: "Your goal score",
     field: "Goal score",
   },
@@ -71,7 +71,7 @@ export const FINDER = {
     },
   },
   miss: {
-    say: "This sets how you get help after a wrong answer.",
+    say: "This helps me explain things the way you like.",
     headline: "When you miss an SAT question, what helps?",
     options: {
       quick: "Reading the explanation is enough.",
@@ -92,7 +92,7 @@ export const FINDER = {
    *  price was "way too harsh"): the Free plan's own full-length test, taken in the portal, which
    *  tracks everything and gives advice. The plan that fits is one quiet line under it, with no price. */
   plan: {
-    say: "Done. Here is your free practice test.",
+    say: "That's everything. Thanks for sticking with me.",
     title: "A free full-length practice test",
     text: "It's on us. You take it inside the Karman portal, the same one our students use, so you see how we work before you spend anything.",
     gets: [
