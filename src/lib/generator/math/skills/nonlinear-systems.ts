@@ -395,7 +395,7 @@ export const lineCircle: Template = {
                 {
                   label: `Find ${m("y")}`,
                   work: m(
-                    `y = ${k}${paren(xs)} ${signed(B)} = ${ys}`
+                    `y = ${times(k, xs)} ${signed(B)} = ${ys}`
                       .replace(" + 0 ", " ")
                       .replace(" - 0 ", " ")
                   ),

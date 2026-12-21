@@ -5,14 +5,17 @@
 import { need } from "../core/build";
 import { frame, plane } from "../core/figures";
 import { F, Frac } from "../core/frac";
-import { m, num, paren } from "../core/tex";
+import { m, num, paren, times } from "../core/tex";
 import type { Draft, Template } from "../core/types";
 import { ans, byValue, fitsBox, keep, pickW, sv } from "./_funcpct-common";
 
 const SKILL = "m-functions-and-transformations";
 const nn = (v: Frac) => num(v);
 
-/** A piecewise-linear graph with integer vertices and integer slopes, so every integer x reads cleanly. */
+/**
+ * A piecewise-linear graph with integer vertices and integer slopes, so every integer x reads
+ * cleanly. No flat piece lies on the x-axis, where the axis would hide it.
+ */
 function zigzag(rng: Parameters<Template["make"]>[0]): [number, number][] {
   for (let tries = 0; tries < 50; tries++) {
     const x0 = rng.int(-7, -5);
@@ -28,7 +31,8 @@ function zigzag(rng: Parameters<Template["make"]>[0]): [number, number][] {
     const ok = pts.every(([, y]) => y >= -6 && y <= 6) && pts.length >= 4;
     const slopes = pts.slice(1).map(([x, y], i) => (y - pts[i][1]) / (x - pts[i][0]));
     const turns = slopes.slice(1).every((s, i) => s !== slopes[i]);
-    if (ok && turns) return pts;
+    const hidden = pts.slice(1).some(([, y], i) => y === 0 && pts[i][1] === 0);
+    if (ok && turns && !hidden) return pts;
   }
   throw new RangeError("no graph");
 }
@@ -159,7 +163,7 @@ export const graphRead: Template = {
           {
             label: "Combine them",
             work: m(
-              `${twice ? `2${paren(at(p))} - ${paren(at(q))}` : `${at(p)} + ${paren(at(q))}`} = ${val}`
+              `${twice ? `${times(2, at(p))} - ${paren(at(q))}` : `${at(p)} + ${paren(at(q))}`} = ${val}`
             ),
           },
         ],
