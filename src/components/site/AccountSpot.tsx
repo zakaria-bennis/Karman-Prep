@@ -9,6 +9,7 @@
 // their initial is shown instead, or a plain figure when there is no name yet.
 import { useEffect, useRef, useState } from "react";
 import { useClerk, useUser } from "@clerk/nextjs";
+import { signOutFully } from "@/lib/auth/sign-out";
 import { ROUTES } from "./routes";
 
 /** Kept here, not in site-copy.ts, because that file is at its size limit. */
@@ -128,7 +129,7 @@ export default function AccountSpot({ label }: { label: string }) {
             disabled={leaving}
             onClick={() => {
               setLeaving(true);
-              void clerk.signOut({ redirectUrl: "/" });
+              void signOutFully(clerk);
             }}
           >
             <Icon d={ICONS.signOut} />
