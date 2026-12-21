@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { layoutStem, readingPart, unwrapMathProse, unwrapProse } from "./stem-layout";
+import {
+  layoutStem,
+  readingPart,
+  underlineNamedPortion,
+  unwrapMathProse,
+  unwrapProse,
+} from "./stem-layout";
 
 describe("unwrapProse", () => {
   it("joins a sentence the PDF broke across lines", () => {
@@ -215,5 +221,23 @@ describe("unwrapMathProse joins after a one-letter word and before a number", ()
     expect(unwrapMathProse("hours after a\nstudy began, rising by\n50% every day")).toBe(
       "hours after a study began, rising by 50% every day"
     );
+  });
+});
+
+describe("a named underlined portion", () => {
+  const ask =
+    "Which choice best describes the function of the underlined portion in the text as a whole?";
+  it("underlines the words in the passage and drops the line that named them", () => {
+    const text = `Bees dance. Some studies say the dance maps food, but others disagree.\n\nUnderlined portion: “Some studies say the dance maps food,”\n${ask}`;
+    expect(underlineNamedPortion(text)).toBe(
+      `Bees dance. <u>Some studies say the dance maps food,</u> but others disagree.\n\n${ask}`
+    );
+    const blocks = layoutStem(text);
+    expect(blocks.map((b) => b.kind)).toEqual(["prose", "prompt"]);
+    expect(JSON.stringify(blocks)).not.toContain("Underlined portion");
+  });
+  it("leaves the text as stored when the words are not in the passage exactly once", () => {
+    const text = `Bees dance.\n\nUnderlined portion: “Wasps sing,”\n\n${ask}`;
+    expect(underlineNamedPortion(text)).toBe(text);
   });
 });

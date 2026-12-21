@@ -150,10 +150,28 @@ function blocksOfParagraph(para: string, wholeText: string): StemBlock[] {
   return out;
 }
 
+/** A line naming the underlined words instead of underlining them: Underlined portion: “...” */
+const UNDERLINED_LINE = /\n+[ \t]*Underlined portion:[ \t]*“([^”\n]+)”[ \t]*(?=\n|$)/;
+
+/**
+ * The underlined words underlined in the passage, where a source named them on a line of their
+ * own ("Underlined portion: “...”") instead (founder, 2026-12-20: three questions printed the
+ * line). Only when the words appear exactly once above it; otherwise the text stays as stored.
+ */
+export function underlineNamedPortion(text: string): string {
+  const m = UNDERLINED_LINE.exec(text);
+  if (!m) return text;
+  const quote = m[1];
+  const before = text.slice(0, m.index);
+  if (before.split(quote).length !== 2 || /<u>|\[\[u\]\]/.test(before)) return text;
+  const after = text.slice(m.index + m[0].length).replace(/^\n+/, "");
+  return `${before.replace(quote, `<u>${quote}</u>`)}\n\n${after}`;
+}
+
 /** A reading question's stored words as blocks to set. The question is marked and placed last;
  *  a passage field (`prompt: false`) has no question to find. */
 export function layoutStem(text: string, { prompt: findPrompt = true } = {}): StemBlock[] {
-  const clean = text.replace(/\r\n?/g, "\n").trim();
+  const clean = underlineNamedPortion(text.replace(/\r\n?/g, "\n")).trim();
   if (!clean) return [];
   const blocks = clean.split(/\n[ \t]*\n+/).flatMap((p) => blocksOfParagraph(p, clean));
   if (!findPrompt) return blocks;
