@@ -130,3 +130,67 @@ student counts, planted posts.
 - Acely's and ArborBridge's real conversion numbers. Nobody publishes them.
 - ArborBridge's call script, contract and refund terms.
 - Reddit pages (blocked).
+
+## 7. The rest of the market (added the same day)
+
+Khan Academy and College Board left out at the founder's word. Prices read from each seller's own
+pricing page on 2026-12-20 unless marked "third party". Not opened: Reddit threads and most review
+pages, so praise and complaints are leads, not proof.
+
+### Self-study, by the cost of three months
+
+| Band | Who | What the price buys |
+| --- | --- | --- |
+| Free | Preppinbee (15,000+ questions, all free), free tiers of OnePrep, Lumist, Piqosity, LearnQ | Question banks, one to five tests |
+| $50 to $150 | 1600.io $60, Piqosity $89, Albert $98, Achievable $99, Lumist $99, LearnQ $100, Magoosh $129, OnePrep Lite $147, UWorld question bank $149, **Karman Pro $149** | Software only, often a whole year for one payment |
+| $150 to $400 | TestNinjas $159, Kaplan On Demand $199, OnePrep Pro $207, **Acely $297**, Princeton Review Self-Paced $299, UWorld course $349, PrepScholar $397, Testive $399 | A video course, a study plan, many full tests, a known name, a guarantee |
+
+OnePrep Pro sells at $99 a month, $207 for 3 months, $468 a year.
+
+**My reading:** Karman Pro is priced in the software-only band but includes what the upper band
+charges for (a lesson and a video for each skill, 20 exams, a guarantee, a parent report). Free
+question banks are everywhere, so the count of questions is not what families pay for.
+
+### Live classes, by price per live hour
+
+| Seller | Price | Live hours | Class size | Per hour |
+| --- | --- | --- | --- | --- |
+| Kaplan Live Online (third party) | $799 | 18 | not stated | $44 |
+| PrepMaven | $895 | 18 | "capped" | $50 |
+| Compass | from $1,045 | 20 | up to 15 | $52 |
+| Princeton Review Essentials (third party) | $949 | 18 | not stated | $53 |
+| **Karman Cohort** | **$995** | **18** | **up to 6** | **$55** |
+| Test Innovators | $1,299 | 20 | up to 8 | $65 |
+| PrepScholar | $895 | 9 | up to 9 | $99 |
+
+Every class at or under Karman's price has nine to fifteen students or does not state its size.
+
+### Private tutoring, by hourly rate
+
+| Seller | Per hour |
+| --- | --- |
+| Wyzant average (third party), SoFlo, Prep Expert, Varsity Tutors, Huntington | $60 to $100 |
+| **Karman** (Private 20, Private 10) | **$125 to $150** |
+| Kaplan (third party), PrepScholar, Princeton Review | $150 to $200 and up |
+| ArborBridge, Compass, Revolution Prep Premium | $240 to $300 |
+
+### What the higher-priced sellers do
+
+A free call before buying. A free diagnostic as the opening. Packages where the hourly rate falls as
+hours rise. A guarantee only on the bigger package. Installments or financing. Class students offered
+tutoring at a lower rate. A short refund window (7 days at Magoosh and Princeton Review). Promo codes
+tied to the season.
+
+**Evidence is thin.** Nerdy (Varsity Tutors) told shareholders in its third-quarter 2026 letter that
+it has sold by turning leads into customers on sales calls. Stripe's own marketing claims more sales
+on purchases over $250 when financing is offered. No test prep company publishes how many calls or
+diagnostics turn into sales.
+
+**What not to copy:** "Only 3 spots left" that is not true, a countdown that never ends (one seller's
+Black Friday banner was still up on December 20), and prices hidden behind a call.
+
+### One number from Karman's own prices
+
+A full Cohort is 6 seats at $995 for 18 teaching hours: about $332 per teaching hour. Private tutoring
+brings $125 to $150 per hour. With one tutor, a full Cohort earns more than twice as much per hour
+taught.
