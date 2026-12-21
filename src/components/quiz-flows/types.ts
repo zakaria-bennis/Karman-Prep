@@ -3,4 +3,6 @@ export type ShellUser = {
   name: string | null;
   email: string | null;
   streak: number;
+  /** On the Free plan: the level check's result offers the free trial. */
+  free?: boolean;
 };

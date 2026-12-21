@@ -304,7 +304,7 @@ export async function startDiagnostic(clerkId: string): Promise<RunView> {
       kind: "diagnostic",
       runKey,
       scope: null,
-      form: { title: "Diagnostic", grading: "end", sections: timedSections(parts, false) },
+      form: { title: "Level check", grading: "end", sections: timedSections(parts, false) },
       snapshots: ids.map((id) => bank.snapshots.get(id)!),
       sequence: [],
       items: bank.items,

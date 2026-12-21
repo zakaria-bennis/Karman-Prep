@@ -7,6 +7,7 @@ import { Card, Cta, Num, Ring, SectionHeader, SkillSquares, levelName } from "@/
 import type { RunView, SkillMove } from "@/lib/assembler/run-types";
 import { AnswerShapes, LevelChanges, type LevelChange } from "./LevelBanner";
 import { FlowFrame } from "./FlowFrame";
+import { LevelCheckReport } from "./LevelCheckReport";
 import { SetEnd } from "./SetScreens";
 import { TestReport } from "./TestReport";
 import { TrialEnd } from "./TrialEnd";
@@ -120,8 +121,9 @@ export function RunEnd({
   const result = run.result;
   if (!result) return null;
   if (run.kind === "daily-ten") return <DailyTenEnd user={user} run={run} changes={changes} />;
-  if (run.kind === "full-test" || run.kind === "diagnostic")
-    return <TestReport user={user} run={run} exitHref={exitHref} />;
+  if (run.kind === "diagnostic")
+    return <LevelCheckReport user={user} run={run} exitHref={exitHref} />;
+  if (run.kind === "full-test") return <TestReport user={user} run={run} exitHref={exitHref} />;
   if (run.kind === "time-trial")
     return <TrialEnd user={user} run={run} exitHref={exitHref} nextHref={againHref ?? exitHref} />;
   if (run.kind === "practice-set")
