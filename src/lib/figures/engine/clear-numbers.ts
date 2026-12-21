@@ -37,46 +37,90 @@ const MAX_OUT = 26;
 
 const grow = ([l, r, t, b]: Rect, g: number): Rect => [l - g, r + g, t - g, b + g];
 
-/** Every spot a number may take, the nearest to its usual one first. */
-function spots({ label, axis, at: [X, Y], pitch }: AxisNumber): Spot[] {
-  const out: { spot: Spot; cost: number }[] = [];
-  const add = (x: number, y: number, anchor: Spot["anchor"], cost: number) =>
-    out.push({ spot: { x, y, anchor }, cost });
-  // Where a number starts on the axis's other side, and the origin's label at any corner.
-  const clear = (HOUSE.tickLength + HOUSE.labelOffset) / 2;
-  const below = Y + HOUSE.tickLength / 2 + HOUSE.font;
+const overlap = (a: Rect, b: Rect) => a[0] < b[1] && b[0] < a[1] && a[2] < b[3] && b[2] < a[3];
+/** Could the segment touch the rect? A quick no for one that lies wholly to one side. */
+const meets = ([x0, y0, x1, y1]: Seg, [l, r, t, b]: Rect) =>
+  Math.min(x0, x1) <= r && Math.max(x0, x1) >= l && Math.min(y0, y1) <= b && Math.max(y0, y1) >= t;
+
+/** A move from a number's usual place: along (or right) and away (or down), and on which side. */
+type Move = { d: number; away: number; side: 0 | 1 | 2 | 3; cost: number };
+
+/** Every move, the nearest first. Built once for each kind of number and reach. */
+const moves = new Map<string, Move[]>();
+function movesFor(axis: AxisNumber["axis"], reach: number): Move[] {
+  const key = `${axis === "y" ? "x" : axis} ${reach}`;
+  const known = moves.get(key);
+  if (known) return known;
+  const out: Move[] = [];
   if (axis === "origin") {
-    for (let out = 0; out <= MAX_OUT; out++) {
-      for (let down = 0; down <= MAX_OUT; down++) {
-        const far = out + down;
-        add(X - clear - out, below + down, "end", far);
-        add(X + clear + out, below + down, "start", far + 1);
-        add(X - clear - out, Y - clear - down, "end", far + 2);
-        add(X + clear + out, Y - clear - down, "start", far + 3);
-      }
-    }
+    for (let d = 0; d <= MAX_OUT; d++)
+      for (let away = 0; away <= MAX_OUT; away++)
+        for (const side of [0, 1, 2, 3] as const)
+          out.push({ d, away, side, cost: d + away + side });
   } else if (axis === "name") {
-    for (let dx = -MAX_SLIDE; dx <= MAX_SLIDE; dx++) {
-      for (let dy = -MAX_SLIDE; dy <= MAX_SLIDE; dy++) {
-        add(label.x + dx, label.y + dy, label.anchor, Math.hypot(dx, dy));
-      }
-    }
+    for (let d = -reach; d <= reach; d++)
+      for (let away = -reach; away <= reach; away++)
+        out.push({ d, away, side: 0, cost: Math.hypot(d, away) });
   } else {
-    const reach = Math.min(MAX_SLIDE, pitch * SLIDE_SHARE);
-    for (let d = -Math.floor(reach); d <= reach; d++) {
+    for (let d = -reach; d <= reach; d++)
       for (let away = 0; away <= MAX_OUT; away++) {
         const cost = Math.abs(d) + 1.5 * away;
-        if (axis === "x") {
-          add(label.x + d, label.y + away, "middle", cost);
-          add(label.x + d, Y - clear - away, "middle", OTHER_SIDE + cost);
-        } else {
-          add(label.x - away, label.y + d, "end", cost);
-          add(X + clear + away, label.y + d, "start", OTHER_SIDE + cost);
-        }
+        out.push({ d, away, side: 0, cost }, { d, away, side: 1, cost: OTHER_SIDE + cost });
       }
-    }
   }
-  return out.sort((a, b) => a.cost - b.cost).map((o) => o.spot);
+  out.sort((p, q) => p.cost - q.cost);
+  moves.set(key, out);
+  return out;
+}
+
+/** The furthest number of whole px a number may slide along its axis. */
+const reachOf = ({ axis, pitch }: AxisNumber) =>
+  axis === "x" || axis === "y" ? Math.floor(Math.min(MAX_SLIDE, pitch * SLIDE_SHARE)) : MAX_SLIDE;
+
+/** Where a move puts a number. */
+function spotAt({ label, axis, at: [X, Y] }: AxisNumber, { d, away, side }: Move): Spot {
+  // Where a number starts on the axis's other side, and the origin's label at any corner.
+  const clear = (HOUSE.tickLength + HOUSE.labelOffset) / 2;
+  if (axis === "name") return { x: label.x + d, y: label.y + away, anchor: label.anchor };
+  if (axis === "origin") {
+    // Corners in order: below left, below right, above left, above right.
+    const right = side % 2 === 1;
+    const below = side < 2;
+    return {
+      x: right ? X + clear + d : X - clear - d,
+      y: below ? Y + HOUSE.tickLength / 2 + HOUSE.font + away : Y - clear - away,
+      anchor: right ? "start" : "end",
+    };
+  }
+  if (axis === "x") {
+    return { x: label.x + d, y: side ? Y - clear - away : label.y + away, anchor: "middle" };
+  }
+  return side
+    ? { x: X + clear + away, y: label.y + d, anchor: "start" }
+    : { x: label.x - away, y: label.y + d, anchor: "end" };
+}
+
+/** Pieces of lines by where they are, so a spot is tried only against what is drawn there. */
+const CELL = 24;
+function pieceMap(segs: Seg[]): (b: Rect) => boolean {
+  const cells = new Map<number, Seg[]>();
+  const cell = (v: number) => Math.floor(v / CELL);
+  const key = (cx: number, cy: number) => cx * 4096 + cy;
+  for (const s of segs) {
+    const [x0, y0, x1, y1] = s;
+    for (let cx = cell(Math.min(x0, x1)); cx <= cell(Math.max(x0, x1)); cx++)
+      for (let cy = cell(Math.min(y0, y1)); cy <= cell(Math.max(y0, y1)); cy++) {
+        const own = cells.get(key(cx, cy));
+        if (own) own.push(s);
+        else cells.set(key(cx, cy), [s]);
+      }
+  }
+  return (b) => {
+    for (let cx = cell(b[0]); cx <= cell(b[1]); cx++)
+      for (let cy = cell(b[2]); cy <= cell(b[3]); cy++)
+        if (cells.get(key(cx, cy))?.some((s) => meets(s, b) && segHitsRect(s, b))) return true;
+    return false;
+  };
 }
 
 /**
@@ -88,32 +132,40 @@ export function clearNumbers(items: SceneItem[], numbers: AxisNumber[], box: Box
     i.t === "path" && i.weight !== "grid" && i.stroke !== false ? pathSegments(i.d) : []
   );
   const texts = items.filter((i): i is TextItem => i.t === "text");
+  const hit = pieceMap(segs);
   const crossed = (n: AxisNumber, t: TextItem, line: number) => {
     // A name's box is roomier than its letter, and it sits close to its own axis.
     const b = grow(numberBox(t), n.axis === "name" ? line - NAME_SLACK : line);
-    return segs.some((s) => segHitsRect(s, b));
-  };
-  const free = (n: AxisNumber, s: Spot, room: (typeof TIERS)[number], but?: TextItem) => {
-    const t = { ...n.label, ...s };
-    const [l, r, top, bottom] = textBox(t);
-    if (l < 0 || r > box.width || top < 0 || bottom > box.height) return false;
-    if (crossed(n, t, room.line)) return false;
-    return texts.every((o) => {
-      if (o === n.label || o === but) return true;
-      const [w, h] = textOverlap(t, o);
-      return w <= -room.text || h <= -room.text;
-    });
+    return hit(b);
   };
   const place = (n: AxisNumber, but?: TextItem): boolean => {
-    const all = spots(n);
-    for (const room of TIERS) {
-      const spot = all.find((s) => free(n, s, room, but));
-      if (spot) {
-        Object.assign(n.label, spot);
-        return true;
-      }
+    const others = texts
+      .filter((o) => o !== n.label && o !== but)
+      .map((o) => ({ o, zone: grow(textBox(o), TIERS[0].text + 4) }));
+    // One pass, the nearest spot first: the first that keeps the best room wins; else the nearest
+    // that keeps the next best.
+    const best: (Spot | undefined)[] = TIERS.map(() => undefined);
+    for (const move of movesFor(n.axis, reachOf(n))) {
+      const s = spotAt(n, move);
+      const t = { ...n.label, ...s };
+      const own = textBox(t);
+      const [l, r, top, bottom] = own;
+      if (l < 0 || r > box.width || top < 0 || bottom > box.height) continue;
+      if (crossed(n, t, ROOM)) continue;
+      const gaps = others.filter((x) => overlap(own, x.zone)).map((x) => textOverlap(t, x.o));
+      let wide: boolean | undefined;
+      const k = TIERS.findIndex(
+        (room, i) =>
+          !best[i] &&
+          gaps.every(([w, h]) => w <= -room.text || h <= -room.text) &&
+          (room.line === ROOM || (wide ??= !crossed(n, t, room.line)))
+      );
+      if (k >= 0) best[k] = s;
+      if (k === 0) break;
     }
-    return false;
+    const spot = best.find(Boolean);
+    if (spot) Object.assign(n.label, spot);
+    return Boolean(spot);
   };
   // The room asked of a number where it stands is the least one: near is not crossed.
   const inTheWay = numbers.filter((n) => crossed(n, n.label, ROOM));
