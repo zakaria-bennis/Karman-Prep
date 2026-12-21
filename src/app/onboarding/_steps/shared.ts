@@ -13,7 +13,7 @@ export const goalStart = (score: number | null): number =>
  *  (lib/onboarding/recommend-plan.ts). */
 export const FINDER = {
   hello: "Welcome. I'm Karman. Let's find your plan.",
-  helloButton: "Take off",
+  helloButton: "Get started",
   next: "Continue",
   role: {
     say: "Who's flying with us?",
