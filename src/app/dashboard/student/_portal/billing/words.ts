@@ -46,6 +46,8 @@ export const money = (cents: number) =>
 export const WORDS = {
   plan: "Plan",
   next: "Next payment",
+  /** The 12-month plan is one payment that does not renew: its day is the last one paid for. */
+  paidThrough: "Paid through",
   card: "Card",
   cardName: (brand: string, last4: string) => `${BRANDS[brand] ?? "Card"} ending in ${last4}`,
   expires: (month: number, year: number) => `Expires ${MONTHS[month - 1]} ${year}`,
@@ -73,9 +75,6 @@ export const WORDS = {
   endsLine: (day: string) => `Changed your mind? Keep it and it renews on ${day}.`,
   doneCancel: (day: string) => `Done. Your plan ends on ${day}.`,
   doneKeep: (day: string) => `Kept. Your plan renews on ${day}.`,
-  /** Kept, and the switch to Practice set before the cancel comes back. */
-  doneKeepSwitch: (day: string) =>
-    `Kept. Your plan changes to Practice on ${day}, as you set before.`,
 
   saveCard: "Save card",
   saveAndPay: (amount: string) => `Save and pay ${amount} now`,
@@ -95,39 +94,6 @@ export const WORDS = {
   cardSaved: "Card saved.",
   cardNotOpened: "The card form didn't open. Try again in a moment.",
   cardNotSaved: "That card wasn't saved. Try again.",
-
-  /* changing the plan (PlanChange.tsx): every amount charged today is Stripe's own preview */
-  changeTitle: "Change plan",
-  upgrade: "Upgrade",
-  switchDown: "Switch",
-  today: "Today",
-  todayNote: "For Pro until your next payment, less what's left of Practice",
-  then: "Then",
-  thenLine: (price: string, day: string) => `${price} from ${day}`,
-  payAndUpgrade: (cents: number) => (cents > 0 ? `Pay ${money(cents)} and upgrade` : "Upgrade now"),
-  upgraded: "Done. You're on Pro now.",
-  upgradeDeclined: (cents: number) =>
-    `Your bank declined the ${money(cents)} payment. Nothing was charged, and you're still on Practice.`,
-  upgradeConfirm: (cents: number) =>
-    `Your bank wants you to approve the ${money(cents)} payment. Pro opens once it's approved.`,
-  upgradeWaiting:
-    "Your bank wants you to approve the upgrade's payment. Pro opens once it's approved.",
-  approved: "I've approved it",
-  upgradeProcessing: "Your upgrade's payment is being processed. Pro opens once it clears.",
-  upgradeDeclinedLater:
-    "Your bank declined the payment. Nothing was charged, and you're still on Practice.",
-  notYet: "It isn't approved yet. Approve it on the payment page, then check again.",
-  upgradeUnknown: "We couldn't confirm the upgrade yet. Check again in a minute.",
-  checkAgain: "Check again",
-  priceMoved: (cents: number) => `The amount changed to ${money(cents)}. Check it, then pay.`,
-  downLine: (price: string, day: string) =>
-    `Your plan changes to Practice on ${day}, at ${price}. Nothing is charged or refunded now, and Pro stays on until then.`,
-  downConfirm: "Switch to Practice",
-  downSet: "Changes to Practice",
-  downSetLine: "Pro stays on until then. Changed your mind?",
-  keepPro: "Keep Pro",
-  doneDown: (day: string) => `Done. Your plan changes to Practice on ${day}.`,
-  doneKeepPro: "Kept. Your plan stays Pro.",
 
   /** Stripe could not be read: the plan still shows, and nothing is changed. */
   trouble: "Your card and receipts didn't load. Try again in a moment.",

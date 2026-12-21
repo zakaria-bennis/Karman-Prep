@@ -18,7 +18,7 @@ describe("the bank-failed email", () => {
     expect(html).toContain("Choose another way to pay");
   });
 
-  it("says a Practice or Pro plan is paused until the payment is made", () => {
+  it("says a Pro plan is paused until the payment is made", () => {
     expect(bankFailedLines({ ...base, what: "Pro", pausedPlan: "Pro" })).toContain(
       "Your Pro plan was open while your bank sent the money. It's paused until the payment is made."
     );

@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  MARCH_PROGRAM,
-  PRACTICE_PLAN,
-  PRO_PLAN,
-  TUTOR_AFFILIATE_PLAN,
-} from "@/lib/marketing/offer";
+import { MARCH_PROGRAM, PRO_PLAN, TUTOR_AFFILIATE_PLAN } from "@/lib/marketing/offer";
+import { isRenewingPlan, monthlyValue, paymentFor, planBreakdown, renewingMrr } from "./economics";
 import {
   installmentDates,
   ledger,
@@ -25,7 +21,7 @@ const DAY = 86_400_000;
 function sub(over: Partial<RawSub>): RawSub {
   return {
     userId: "u1",
-    planId: "practice",
+    planId: "pro",
     term: "month",
     status: "active",
     createdAt: "2026-09-01T15:00:00Z",
@@ -51,20 +47,61 @@ function input(over: Partial<RevenueInput>): RevenueInput {
 describe("MRR from mixed billing intervals", () => {
   it("counts a 3-month plan at a third of its price a month", () => {
     const subs = [
-      sub({ userId: "a", planId: "practice", term: "month" }),
+      sub({ userId: "a", planId: "pro", term: "month" }),
       sub({ userId: "b", planId: "pro", term: "quarter" }),
       sub({ userId: "c", planId: "tutor-affiliate", term: "month" }),
     ];
     const expected = Math.round(
-      PRACTICE_PLAN.monthly + PRO_PLAN.threeMonths / 3 + TUTOR_AFFILIATE_PLAN.monthly
+      PRO_PLAN.monthly + PRO_PLAN.threeMonths / 3 + TUTOR_AFFILIATE_PLAN.monthly
     );
     expect(mrrAt(subs, NOW, NOW)).toBe(expected);
+  });
+
+  it("counts the 12-month plan at a twelfth of its one payment a month", () => {
+    expect(paymentFor("pro", "year")).toBe(PRO_PLAN.year);
+    expect(monthlyValue("pro", "year")).toBe(PRO_PLAN.year / 12);
+    expect(paymentFor("pro", "quarter")).toBe(PRO_PLAN.threeMonths);
+    expect(monthlyValue("pro", "month")).toBe(PRO_PLAN.monthly);
+    expect(mrrAt([sub({ term: "year" })], NOW, NOW)).toBe(Math.round(PRO_PLAN.year / 12));
+    // the tutor plan is monthly only, whatever term its row names
+    expect(paymentFor("tutor-affiliate", "year")).toBe(TUTOR_AFFILIATE_PLAN.monthly);
+  });
+
+  it("names each term in a plan's breakdown", () => {
+    const rows = planBreakdown(
+      [
+        { plan_id: "pro", billing_term: "year" },
+        { plan_id: "pro", billing_term: "quarter" },
+        { plan_id: "pro", billing_term: "month" },
+      ],
+      [],
+      []
+    );
+    const pro = rows.find((r) => r.tier === "pro");
+    expect(pro?.unitsLabel).toBe(
+      `1 monthly × $${PRO_PLAN.monthly}, 1 every 3 months × $${PRO_PLAN.threeMonths}, 1 for 12 months × $${PRO_PLAN.year}`
+    );
+    expect(pro?.revenue).toBe(
+      Math.round(PRO_PLAN.year / 12 + PRO_PLAN.threeMonths / 3 + PRO_PLAN.monthly)
+    );
+  });
+
+  it("treats a Practice subscription from before 2026-12-20 as an unknown plan", () => {
+    const old = sub({ planId: "practice" });
+    expect(mrrAt([old], NOW, NOW)).toBe(0);
+    expect(subscriptionCharges(old, NOW)).toEqual([]);
+    expect(isRenewingPlan("practice")).toBe(false);
+    expect(renewingMrr([{ plan_id: "practice", billing_term: "quarter" }])).toBe(0);
+    expect(planBreakdown([{ plan_id: "practice", billing_term: "month" }], [], [])).toEqual(
+      planBreakdown([], [], [])
+    );
+    expect(() => buildPeriod(input({ subs: [old] }), "30d", NOW)).not.toThrow();
   });
 
   it("drops past-due subscriptions from today's MRR but keeps them in history", () => {
     const subs = [sub({ status: "past_due" })];
     expect(mrrAt(subs, NOW, NOW)).toBe(0);
-    expect(mrrAt(subs, Date.parse("2026-10-01T00:00:00Z"), NOW)).toBe(PRACTICE_PLAN.monthly);
+    expect(mrrAt(subs, Date.parse("2026-10-01T00:00:00Z"), NOW)).toBe(PRO_PLAN.monthly);
   });
 
   it("ignores subscriptions that were never paid", () => {
@@ -81,7 +118,13 @@ describe("charges rebuilt from subscriptions", () => {
       "2026-10-01",
       "2026-11-01",
     ]);
-    expect(charges.every((c) => c.amount === PRACTICE_PLAN.monthly)).toBe(true);
+    expect(charges.every((c) => c.amount === PRO_PLAN.monthly)).toBe(true);
+  });
+
+  it("charges the 12-month plan once, and never again", () => {
+    const year = subscriptionCharges(sub({ term: "year", createdAt: "2025-06-01T15:00:00Z" }), NOW);
+    expect(year).toHaveLength(1);
+    expect(year[0].amount).toBe(PRO_PLAN.year);
   });
 
   it("charges a 3-month plan once per quarter, and stops at the cancel date", () => {
@@ -214,11 +257,11 @@ describe("period view", () => {
     });
     const view = buildPeriod(data, "30d", NOW);
     // The window runs from Oct 14 (Austin) to now: both renewed on Nov 1, nothing else.
-    expect(view.gross).toBe(2 * PRACTICE_PLAN.monthly);
-    expect(view.kpis.net.value).toBe(2 * PRACTICE_PLAN.monthly - 20);
+    expect(view.gross).toBe(2 * PRO_PLAN.monthly);
+    expect(view.kpis.net.value).toBe(2 * PRO_PLAN.monthly - 20);
     expect(view.refunds.count).toBe(1);
-    expect(view.kpis.mrr.value).toBe(PRACTICE_PLAN.monthly);
-    expect(view.kpis.mrr.prior).toBe(2 * PRACTICE_PLAN.monthly);
+    expect(view.kpis.mrr.value).toBe(PRO_PLAN.monthly);
+    expect(view.kpis.mrr.prior).toBe(2 * PRO_PLAN.monthly);
     // Exposure: a lived the whole window, b until Nov 3; one cancellation over that.
     const from = zonedMidnight(2026, 10, 14);
     const months = (NOW - from + (Date.parse("2026-11-03T15:00:00Z") - from)) / (30 * DAY);
@@ -232,7 +275,6 @@ describe("period view", () => {
     const view = buildPeriod(input({ freeStudents: 7 }), "12m", NOW);
     expect(view.plans.map((p) => p.id)).toEqual([
       "free",
-      "practice",
       "pro",
       "cohort",
       "private-10",
@@ -241,7 +283,9 @@ describe("period view", () => {
       "schools",
     ]);
     expect(view.plans[0].customers).toBe(7);
-    expect(view.plans[1].price).toContain(`$${PRACTICE_PLAN.monthly}`);
+    expect(view.plans[1].price).toBe(
+      `$${PRO_PLAN.monthly} a month, $${PRO_PLAN.threeMonths} every 3 months or $${PRO_PLAN.year} for 12 months`
+    );
   });
 });
 

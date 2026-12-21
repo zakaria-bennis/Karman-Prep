@@ -1,11 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { FREE_PLAN, PRACTICE_PLAN, PRO_PLAN, QUESTION_BANK } from "@/lib/marketing/offer";
 import {
+  FREE_PLAN,
+  PRO_DEFAULT_TERM,
+  PRO_PLAN,
+  PRO_TERMS,
+  QUESTION_BANK,
+} from "@/lib/marketing/offer";
+import {
+  DEFAULT_TERM,
+  TERM_CHOICES,
   checkoutHref,
   examLimitWords,
   isLocked,
-  planCard,
-  upgradesFor,
+  offersPro,
+  proCard,
   upgradeWords,
 } from "./locks";
 
@@ -13,28 +21,14 @@ const open = { questionsLeft: null };
 const freeFresh = { questionsLeft: 100 };
 const freeSpent = { questionsLeft: 0 };
 
-describe("which plans the portal offers", () => {
-  it("offers Free both plans, a Practice plan Pro, and nothing beyond Pro", () => {
-    expect(upgradesFor("free")).toEqual(["practice", "pro"]);
-    expect(upgradesFor("practice")).toEqual(["pro"]);
-    expect(upgradesFor("school")).toEqual(["pro"]);
-    expect(upgradesFor("pro")).toEqual([]);
-    expect(upgradesFor("cohort")).toEqual([]);
-    expect(upgradesFor("private-20")).toEqual([]);
-  });
-
-  it("offers only Pro for workshops, which Practice does not have", () => {
-    expect(upgradesFor("free", "workshops")).toEqual(["pro"]);
-    expect(upgradesFor("free", "questions")).toEqual(["practice", "pro"]);
-    expect(upgradesFor("practice", "workshops")).toEqual(["pro"]);
-  });
-
-  it("offers only Pro for level 7, and Free both plans for an exam", () => {
-    expect(upgradesFor("free", "hardest")).toEqual(["pro"]);
-    expect(upgradesFor("school", "hardest")).toEqual(["pro"]);
-    expect(upgradesFor("free", "exam")).toEqual(["practice", "pro"]);
-    expect(upgradesFor("practice", "exam")).toEqual(["pro"]);
-    expect(upgradesFor("pro", "exam")).toEqual([]);
+describe("who the portal offers Pro to", () => {
+  it("offers Pro to Free and to a student given Practice, and nothing beyond Pro", () => {
+    expect(offersPro("free")).toBe(true);
+    expect(offersPro("practice")).toBe(true);
+    expect(offersPro("school")).toBe(true);
+    expect(offersPro("pro")).toBe(false);
+    expect(offersPro("cohort")).toBe(false);
+    expect(offersPro("private-20")).toBe(false);
   });
 });
 
@@ -64,7 +58,7 @@ describe("what is locked", () => {
   });
 });
 
-describe("the sheet's words and plans", () => {
+describe("the sheet's words and Pro's terms", () => {
   it("names each plan's exams from offer.ts", () => {
     const { practiceTests, proTests } = QUESTION_BANK;
     expect(examLimitWords("practice")).toEqual({
@@ -72,50 +66,62 @@ describe("the sheet's words and plans", () => {
       say: `Practice includes ${practiceTests} full-length exams. Pro has ${proTests}.`,
     });
     expect(examLimitWords("school")).toEqual(examLimitWords("practice"));
-    expect(examLimitWords("free").say).toContain("placement exam");
-    expect(upgradeWords("exam", ["pro"])).toEqual(examLimitWords("practice"));
-    expect(upgradeWords("exam", ["practice", "pro"])).toEqual(examLimitWords("free"));
+    expect(examLimitWords("free")).toEqual({
+      title: "Full-length exams come with Pro",
+      say: `Free includes the placement exam. Pro has ${proTests} full-length exams.`,
+    });
+    expect(upgradeWords("exam", "practice")).toEqual(examLimitWords("practice"));
+    expect(upgradeWords("exam", "free")).toEqual(examLimitWords("free"));
   });
 
   it("names Free's limit from offer.ts", () => {
-    expect(upgradeWords("questions", ["practice", "pro"]).title).toContain(
-      String(FREE_PLAN.questionLimit)
-    );
+    expect(upgradeWords("questions", "free").title).toContain(String(FREE_PLAN.questionLimit));
   });
 
-  it("speaks of Pro alone when Pro is the only way up", () => {
-    expect(upgradeWords("score", ["pro"]).title).toBe("Your predicted score comes with Pro");
-    expect(upgradeWords("score", ["practice", "pro"]).title).toBe(
-      "Your predicted score comes with Practice or Pro"
-    );
+  it("speaks of Pro alone, the one plan sold", () => {
+    expect(upgradeWords("score", "free").title).toBe("Your predicted score comes with Pro");
+    for (const what of ["questions", "exam", "hardest", "score", "workshops", "parent"] as const) {
+      const { title, say } = upgradeWords(what, "free");
+      expect(`${title} ${say}`).not.toMatch(/Practice (or|and) Pro|with Practice/);
+    }
   });
 
-  it("prices each plan by term from offer.ts", () => {
-    expect(planCard("practice", "month").price).toBe(`$${PRACTICE_PLAN.monthly}`);
-    expect(planCard("practice", "quarter").price).toBe(`$${PRACTICE_PLAN.threeMonths}`);
-    expect(planCard("pro", "month").price).toBe(`$${PRO_PLAN.monthly}`);
-    expect(planCard("pro", "quarter").per).toBe("for 3 months");
+  it("lists three terms, 12 months first, with 3 months chosen", () => {
+    expect(TERM_CHOICES).toEqual([
+      { value: "year", label: "12 months" },
+      { value: "quarter", label: "3 months" },
+      { value: "month", label: "Monthly" },
+    ]);
+    expect(DEFAULT_TERM).toBe("quarter");
+    expect(DEFAULT_TERM).toBe(PRO_DEFAULT_TERM);
+    expect(TERM_CHOICES.map((c) => c.value)).toEqual(PRO_TERMS.map((t) => t.term));
   });
 
-  it("counts exams and questions from offer.ts", () => {
-    expect(planCard("pro", "month").lines.join(" ")).toContain(String(QUESTION_BANK.proTests));
-    expect(planCard("practice", "month").lines.join(" ")).toContain(
-      String(QUESTION_BANK.practiceTests)
-    );
+  it("prices Pro by term from offer.ts", () => {
+    expect(proCard("month")).toMatchObject({ price: `$${PRO_PLAN.monthly}`, per: "a month" });
+    expect(proCard("quarter")).toMatchObject({
+      price: `$${PRO_PLAN.threeMonths}`,
+      per: "every 3 months",
+    });
+    expect(proCard("year")).toMatchObject({ price: `$${PRO_PLAN.year}`, per: "for 12 months" });
+    expect(proCard("year").name).toBe(PRO_PLAN.name);
   });
 
-  it("sends each plan to checkout with its term", () => {
-    expect(checkoutHref("pro", "quarter")).toBe("/checkout/start?plan=pro&term=quarter");
+  it("counts Pro's exams from offer.ts", () => {
+    expect(proCard("month").lines.join(" ")).toContain(String(QUESTION_BANK.proTests));
   });
 
-  it("locks the parent portal on Free and Practice and offers Pro for it", () => {
+  it("sends Pro to checkout with its term", () => {
+    expect(checkoutHref("quarter")).toBe("/checkout/start?plan=pro&term=quarter");
+    expect(checkoutHref("year")).toBe("/checkout/start?plan=pro&term=year");
+  });
+
+  it("locks the parent portal on Free and Practice and says Pro has it", () => {
     expect(isLocked("parent", "free", freeFresh)).toBe(true);
     expect(isLocked("parent", "practice", freeFresh)).toBe(true);
     expect(isLocked("parent", "school", freeFresh)).toBe(true);
     expect(isLocked("parent", "pro", freeFresh)).toBe(false);
     expect(isLocked("parent", "cohort", freeFresh)).toBe(false);
-    expect(upgradesFor("free", "parent")).toEqual(["pro"]);
-    expect(upgradesFor("practice", "parent")).toEqual(["pro"]);
-    expect(upgradeWords("parent", ["pro"]).title).toBe("A parent portal comes with Pro");
+    expect(upgradeWords("parent", "practice").title).toBe("A parent portal comes with Pro");
   });
 });

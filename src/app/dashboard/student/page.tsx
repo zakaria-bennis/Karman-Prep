@@ -22,7 +22,7 @@ export default async function StudentPortalPage() {
     // the student's own load banks their unpaid run coins; an admin viewing as them writes nothing
     (clerkId, isImpersonating) => {
       early = startPortalReads(clerkId, Date.now(), !isImpersonating);
-      // a Practice or Pro plan a late Private package kept, and that a later SAT date should have
+      // a Pro plan a late Private package kept, and that a later SAT date should have
       // ended but Stripe refused then, is tried again on each of the student's own loads, after the
       // page is sent (package-rules.ts; one read when there is nothing to do)
       if (!isImpersonating)

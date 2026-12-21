@@ -58,7 +58,7 @@ export interface BucketRow {
 export interface PlanRow {
   id: string;
   label: string;
-  /** "$39 a month or $89 for 3 months", from offer.ts. */
+  /** "$99 a month, $199 every 3 months or $399 for 12 months", from offer.ts. */
   price: string;
   /** Who holds the plan now (students, seats or subscribers). */
   customers: number;

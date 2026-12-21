@@ -130,7 +130,7 @@ export async function createCheckoutSession({
   customerId: string;
   spec: StripePriceSpec;
   userId: string;
-  /** Said above Stripe's Pay button: a Practice or Pro plan this payment ends (endsOnPaymentLine). */
+  /** Said above Stripe's Pay button: a Pro plan this payment ends (endsOnPaymentLine). */
   notice?: string | null;
   /** The cohort a Cohort seat is for, when the family picked one. */
   cohortId?: string;
@@ -300,7 +300,7 @@ async function offered(tap: boolean, ways: PayWay[]) {
 
 /**
  * Checkout for a student's plan paid on our own page (/checkout/pay), the way a cohort seat is
- * (founder, 2026-11-26): a renewing plan (Practice, Pro), or a private package bought without a call
+ * (founder, 2026-11-26): a renewing plan (Pro), or a private package bought without a call
  * (Private 10, Private 20; founder, 2026-11-28). Stripe's fields go inside our page, so the session is
  * made in ui_mode "elements". The page opens two, as a seat's does: the list of ways (for a renewing
  * plan every way that can renew; Affirm cannot), and `tap` for the one-tap buttons. Whichever is paid

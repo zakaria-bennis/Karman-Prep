@@ -19,7 +19,6 @@ const m = vi.hoisted(() => ({
   endPlans: vi.fn(),
   /** Stripe's plan as it is now, when it differs from what the event carried. */
   fresh: null as null | Record<string, unknown>,
-  voidUpgrade: vi.fn(async () => true),
   overPrivate: vi.fn(async () => {}),
   cohortAlert: vi.fn(async () => {}),
   billing: {
@@ -42,7 +41,6 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
     subscriptions: { retrieve: async () => m.fresh ?? m.event.data.object },
   },
 }));
-vi.mock("@/lib/portal/upgrade-payment", () => ({ voidAbandonedUpgrade: m.voidUpgrade }));
 vi.mock("@/lib/integrations/resend/emails", () => ({ sendWelcomeEmail: m.welcome }));
 vi.mock("@/lib/plans", () => ({ recordPurchaseGrant: m.grant }));
 vi.mock("@/lib/schedule/hours", () => ({ recordHoursPayment: m.hours }));
@@ -115,8 +113,8 @@ vi.mock("@/lib/supabase/server", () => ({
 import { POST } from "./route";
 const PERIOD_END = 1798761600; // 2027-01-01T00:00:00Z
 const subscription = (
-  meta: Record<string, string> = { userId: "synthetic", planId: "practice", term: "month" },
-  priceMeta: Record<string, string> = { plan_id: "practice", term: "month" }
+  meta: Record<string, string> = { userId: "synthetic", planId: "pro", term: "month" },
+  priceMeta: Record<string, string> = { plan_id: "pro", term: "month" }
 ) => ({
   id: "sub_fixture",
   customer: "cus_fixture",
@@ -312,7 +310,7 @@ it("stores the plan id, billing term, status and period end", async () => {
       user_id: "synthetic",
       stripe_customer_id: "cus_fixture",
       stripe_subscription_id: "sub_fixture",
-      plan_id: "practice",
+      plan_id: "pro",
       billing_term: "month",
       status: "active",
       current_period_end: "2027-01-01T00:00:00.000Z",
@@ -341,11 +339,11 @@ it("stores a plan set to end at the close of its paid time, still active until t
     { onConflict: "stripe_subscription_id" }
   );
 });
-it("takes the plan from the price after a plan switch in the Stripe portal", async () => {
+it("takes the term from the price when it differs from the subscription's own note", async () => {
   setEvent(
     "customer.subscription.updated",
     subscription(
-      { userId: "synthetic", planId: "practice", term: "month" },
+      { userId: "synthetic", planId: "pro", term: "month" },
       { plan_id: "pro", term: "quarter" }
     )
   );
@@ -358,7 +356,12 @@ it("takes the plan from the price after a plan switch in the Stripe portal", asy
   );
 });
 it.each([
-  ["no userId", { planId: "practice", term: "month" }, {}],
+  ["no userId", { planId: "pro", term: "month" }, {}],
+  [
+    "a Practice plan, which is no longer sold",
+    { userId: "synthetic", planId: "practice", term: "month" },
+    { plan_id: "practice", term: "month" },
+  ],
   ["an old tier id", { userId: "synthetic", tier: "group" }, {}],
   ["a one-time plan", { userId: "synthetic", planId: "cohort", term: "month" }, {}],
   ["no term", { userId: "synthetic", planId: "pro" }, {}],
@@ -447,7 +450,7 @@ describe("Private hours (founder, 2026-12-02)", () => {
     });
   });
 
-  it("ends the student's Practice or Pro plan after the hours are granted, never before", async () => {
+  it("ends the student's Pro plan after the hours are granted, never before", async () => {
     setEvent("checkout.session.completed", packFor("synthetic"));
     expect((await POST(request())).status).toBe(200);
     expect(m.order).toEqual(["grant", "cancel"]);
@@ -477,7 +480,7 @@ describe("Private hours (founder, 2026-12-02)", () => {
   it.each([
     ["paid in full", "once"],
     ["by its deposit", "installments"],
-  ])("ends the student's Practice or Pro plan once a Cohort seat is paid %s", async (_, term) => {
+  ])("ends the student's Pro plan once a Cohort seat is paid %s", async (_, term) => {
     setEvent(
       "checkout.session.completed",
       session({ metadata: { userId: "synthetic", planId: "cohort", term } })
@@ -633,19 +636,19 @@ it("schedules nothing for a reservation it cannot find, or for a seat paid in fu
 });
 
 describe("review of PR 406 (2026-12-17)", () => {
-  it("saves Stripe's plan as it is now: a late older event never puts Pro back to Practice", async () => {
+  it("saves Stripe's plan as it is now: a late older event never puts an old term back", async () => {
     m.store = new Map();
-    const pro = subscription(
-      { userId: "synthetic", planId: "pro", term: "month" },
-      { plan_id: "pro", term: "month" }
+    const year = subscription(
+      { userId: "synthetic", planId: "pro", term: "year" },
+      { plan_id: "pro", term: "year" }
     );
-    // the upgrade's event lands first, then an older one still saying Practice
-    setEvent("customer.subscription.updated", pro);
+    // the newer event lands first, then an older one still saying monthly
+    setEvent("customer.subscription.updated", year);
     await POST(request());
-    m.fresh = pro;
+    m.fresh = year;
     setEvent("customer.subscription.updated", subscription());
     expect((await POST(request())).status).toBe(200);
-    expect(m.store.get("sub_fixture")?.plan_id).toBe("pro");
+    expect(m.store.get("sub_fixture")?.billing_term).toBe("year");
   });
 
   it("schedules a Cohort's payments before ending the old plan", async () => {
@@ -659,11 +662,5 @@ describe("review of PR 406 (2026-12-17)", () => {
     expect((await POST(request())).status).toBe(200);
     expect(m.order).toEqual(["schedule", "end"]);
     expect(m.billing.alertCheckoutSale).toHaveBeenCalledTimes(1);
-  });
-
-  it("an upgrade's swap that expired unapproved has its invoice voided", async () => {
-    setEvent("customer.subscription.pending_update_expired", subscription());
-    expect((await POST(request())).status).toBe(200);
-    expect(m.voidUpgrade).toHaveBeenCalledWith(expect.objectContaining({ id: "sub_fixture" }));
   });
 });

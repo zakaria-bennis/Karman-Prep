@@ -1,4 +1,4 @@
-// /billing: choosing or managing a renewing plan, for an account that is not a student's (a student's
+// /billing: choosing or managing a paid plan, for an account that is not a student's (a student's
 // plan lives in the portal's Settings). It is the Pricing page's own cards (PricingPage.tsx), in the
 // same world, so the prices here can never differ from the ones a visitor was shown (founder,
 // 2026-11-25). A plan carried in the address (?plan=pro&term=month, from checkout when it could not
@@ -16,13 +16,14 @@ import { pricingData } from "@/components/site/deal/pricing-data";
 import { fraunces } from "@/components/site/display-font";
 import { litFonts } from "@/components/site/home/fonts";
 import { safeAuth } from "@/lib/auth/dev-auth";
+import { findStripePrice, isBillingTerm, priceLabel } from "@/lib/integrations/stripe/prices";
 import {
-  BILLING_TERMS,
-  findStripePrice,
-  priceLabel,
-  type BillingTerm,
-} from "@/lib/integrations/stripe/prices";
-import { CONTACT, PRACTICE_PLAN, PRO_PLAN, TUTOR_AFFILIATE_PLAN } from "@/lib/marketing/offer";
+  CONTACT,
+  PRO_DEFAULT_TERM,
+  PRO_PLAN,
+  PRO_TERMS,
+  TUTOR_AFFILIATE_PLAN,
+} from "@/lib/marketing/offer";
 import { section } from "@/lib/marketing/site-copy";
 import { settingsHref } from "@/lib/portal/settings-rules";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -39,12 +40,11 @@ export const dynamic = "force-dynamic";
 type SearchParams = Record<string, string | string[] | undefined>;
 
 const NAMES: Record<string, string> = {
-  [PRACTICE_PLAN.id]: PRACTICE_PLAN.name,
   [PRO_PLAN.id]: PRO_PLAN.name,
   [TUTOR_AFFILIATE_PLAN.id]: TUTOR_AFFILIATE_PLAN.name,
 };
-/** The self-study cards list 3 months first, then monthly (pricing-data.ts). */
-const TERM_AT: Record<string, number> = { quarter: 0, month: 1 };
+/** Where a term sits on Pro's card, which lists them in PRO_TERMS' order (pricing-data.ts). */
+const termAt = (term: string) => PRO_TERMS.findIndex((t) => t.term === term);
 
 export default async function BillingPage({
   searchParams,
@@ -55,10 +55,7 @@ export default async function BillingPage({
   // words put live from the Page Studio (src/lib/live-words): read before anything is drawn
   await liveWords();
   const plan = typeof params.plan === "string" && params.plan in NAMES ? params.plan : null;
-  const term =
-    typeof params.term === "string" && (BILLING_TERMS as readonly string[]).includes(params.term)
-      ? params.term
-      : "month";
+  const term = isBillingTerm(params.term) ? params.term : PRO_DEFAULT_TERM;
 
   const { userId } = await safeAuth();
   if (!userId) {
@@ -87,15 +84,18 @@ export default async function BillingPage({
     .limit(20)
     .then(({ data }) => ({ data: pickSubscription(data) }));
   const live = sub && LIVE_SUBSCRIPTION_STATUSES.has(sub.status) ? sub : null;
-  const price = live ? findStripePrice(live.plan_id, live.billing_term as BillingTerm) : null;
+  const price =
+    live && isBillingTerm(live.billing_term)
+      ? findStripePrice(live.plan_id, live.billing_term)
+      : null;
 
   const s = section(58);
-  const selfStudy = plan === PRACTICE_PLAN.id || plan === PRO_PLAN.id;
+  const selfStudy = plan === PRO_PLAN.id;
   return (
     <SitePage kind="lit" noTheme className={`${litFonts} ${fraunces.variable}`}>
       <PricingPage
         {...pricingData(new Date())}
-        start={selfStudy || live ? { side: "self", plan, term: TERM_AT[term] } : undefined}
+        start={selfStudy || live ? { side: "self", plan, term: termAt(term) } : undefined}
         top={
           live && NAMES[live.plan_id] ? (
             <PlanNow
@@ -105,7 +105,8 @@ export default async function BillingPage({
                 .replace(/, \.$/, ".")}
               due={live.status === "past_due" ? s["plan due"] : ""}
               renews={
-                live.current_period_end
+                // a 12-month plan is one payment that does not renew, so no renewal day is named
+                live.current_period_end && live.billing_term !== "year"
                   ? `${s["plan renews"]} ${new Date(live.current_period_end).toLocaleDateString(
                       "en-US",
                       // the server runs in UTC: name the Central day, the site's one clock

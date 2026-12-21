@@ -93,16 +93,17 @@ export interface BillingReceipt {
   url: string | null;
 }
 
-/** The student plans that renew. Cohort, Private and a school's plan are bought once or given, so
- *  they never reach this page: they have no `subscriptions` row (a Cohort paid in instalments
- *  neither, subscription-row.ts), and the billing page reads only these two. */
-export const RENEWING_PLAN_IDS = ["practice", "pro"] as const;
-export type RenewingPlanId = (typeof RENEWING_PLAN_IDS)[number];
+/** The student plan Stripe bills as a subscription: Pro, on any of its terms. Cohort, Private and
+ *  the Practice plan a school or a tutor gives are bought once or given, so they never reach this
+ *  page: they have no `subscriptions` row (a Cohort paid in instalments neither,
+ *  subscription-row.ts), and the billing page reads only this one. */
+export const RENEWING_PLAN_ID = "pro";
+export type RenewingPlanId = typeof RENEWING_PLAN_ID;
 
 export interface BillingView {
   planId: RenewingPlanId;
   term: BillingTerm;
-  /** "$39 a month", from offer.ts. Null for a price we no longer sell. */
+  /** "$199 every 3 months", from offer.ts. Null for a price we no longer sell. */
   price: string | null;
   status: string;
   /** The next payment, while the plan renews. */
@@ -136,7 +137,7 @@ export function endsAt(row: CancelState): string | null {
   return row.cancel_at_period_end ? row.current_period_end : null;
 }
 
-/** "$39 a month" for the plan and term, or null. */
+/** "$199 every 3 months" for the plan and term, or null. */
 export function planPrice(planId: string, term: string): string | null {
   const spec = findStripePrice(planId, term as BillingTerm);
   return spec ? priceLabel(spec) : null;

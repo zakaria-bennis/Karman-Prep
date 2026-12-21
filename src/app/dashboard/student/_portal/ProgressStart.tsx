@@ -8,7 +8,7 @@
 //           one (a small name, one large line in the serif, a button), with no line under it.
 //   right   what comes of it, in order: the first answers fill Progress in; 100 questions is a good
 //           time for a first full-length exam; two exams give a predicted score (on the Free plan,
-//           the score comes with Practice or Pro).
+//           the score comes with Pro).
 // On a phone the two sit one over the other and the page does not scroll.
 import lib from "./library.module.css";
 import { GoButton, Tile } from "./practice";
@@ -33,7 +33,7 @@ export default function ProgressStart({ free }: { free: boolean }) {
     },
     {
       name: "2 full-length exams",
-      gives: free ? "Predicted score, with Practice or Pro" : "Predicted score",
+      gives: free ? "Predicted score, with Pro" : "Predicted score",
       far: "0 of 2",
     },
   ];

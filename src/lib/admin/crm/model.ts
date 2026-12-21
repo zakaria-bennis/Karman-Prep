@@ -11,6 +11,7 @@
 // joins the first contact with its email.
 // ============================================================
 
+import { TERM_LABEL, isBillingTerm } from "@/lib/integrations/stripe/prices";
 import {
   PLAN_LABEL,
   activeAffiliateSponsors,
@@ -309,7 +310,6 @@ export function mergeContacts(raw: CrmRaw): Contact[] {
   return out;
 }
 
-const TERM: Readonly<Record<string, string>> = { month: "monthly", quarter: "every 3 months" };
 const planName = (p: PlanId | null) => (p ? PLAN_LABEL[p] : "Unknown plan");
 
 /** The whole CRM list: merged contacts with stages, money, events, links and the admins' additions. */
@@ -562,7 +562,7 @@ function addLead(l: RawLead, sources: string[], ev: CrmEvent[]) {
 }
 
 function addSubscription(s: CrmSubscription, now: Date, ev: CrmEvent[], pay: CrmPayment[]) {
-  const name = `${planName(s.planId)}${s.billingTerm ? `, ${TERM[s.billingTerm] ?? s.billingTerm}` : ""}`;
+  const name = `${planName(s.planId)}${s.billingTerm ? `, ${isBillingTerm(s.billingTerm) ? TERM_LABEL[s.billingTerm] : s.billingTerm}` : ""}`;
   if (s.createdAt) ev.push({ at: s.createdAt, kind: "subscription", title: `Started ${name}` });
   if (s.canceledAt) ev.push({ at: s.canceledAt, kind: "subscription", title: `Cancelled ${name}` });
   const per = subscriptionPeriodCents(s.planId, s.billingTerm);

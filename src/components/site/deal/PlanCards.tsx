@@ -6,7 +6,8 @@
 // (EveryPlan.tsx) shows them on their own, with the plan that fits named and a plan the account
 // already has in place of its button.
 //   A plan with a guarantee shows it at the top of the card, beside a shield.
-//   Self-study plans carry one sliding pill in the top corner: 3 months (the default) or Monthly.
+//   Pro carries one sliding pill in the top corner: 12 months, 3 months (picked to begin with) or
+//   Monthly. Its price is what the term comes to a month, with what is billed on the line under it.
 //   Private 20's saving is a ribbon that is pulled across its corner.
 //   The cohort card holds the choice of SAT date (one sliding pill, up to four dates; each cohort ends on
 //   one), its two dates on two lines, and the scholarship badge (its room is kept when a cohort has none). Pressing
@@ -201,7 +202,7 @@ export default function PlanCards({
     compareGenerosity(held.id, id) < 0;
 
   const card = (p: PricePlan, i: number) => {
-    const picked = term[p.id] ?? 0;
+    const picked = term[p.id] ?? p.defaultTerm ?? 0;
     const t = p.terms?.[picked];
     const cohort = p.cohorts?.[Math.min(when, p.cohorts.length - 1)];
     const href = t?.href ?? p.href;
@@ -227,7 +228,12 @@ export default function PlanCards({
           </em>
         ) : null}
         {p.terms ? (
-          <div className="pz-term" role="radiogroup" aria-label={p.name} data-on={picked}>
+          <div
+            className="pz-term"
+            role="radiogroup"
+            aria-label={p.name}
+            style={{ "--n": p.terms.length, "--at": picked } as CSSProperties}
+          >
             <i aria-hidden="true" />
             {p.terms.map((x, k) => (
               <button
@@ -276,7 +282,19 @@ export default function PlanCards({
         <p className="pz-price" key={t?.label} aria-live="polite">
           <b className="num">{t?.price ?? p.price}</b>
           <span>{t?.unit ?? p.unit}</span>
-          {(t?.note ?? p.note) ? <small>{t?.note ?? p.note}</small> : null}
+          {t?.tag ? <em className="pz-tag">{t.tag}</em> : null}
+          {(t?.note ?? p.note) ? (
+            <small>
+              {t?.was ? (
+                <>
+                  <span className="pz-sr">{words.was} </span>
+                  <s>{t.was}</s>{" "}
+                </>
+              ) : null}
+              {t?.note ?? p.note}
+            </small>
+          ) : null}
+          {t?.more ? <small>{t.more}</small> : null}
         </p>
         {p.cohorts && cohort ? (
           <div className="pz-when">

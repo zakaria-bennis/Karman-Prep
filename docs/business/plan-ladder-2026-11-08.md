@@ -1,5 +1,13 @@
 # Plan ladder (founder, 8 November 2026)
 
+> **Changed on 20 December 2026 (founder).** Pro is the one self-study plan a family buys: $99 a
+> month, $199 every 3 months, or $399 for 12 months. The 12-month plan is one payment and does not
+> renew. The 3-month term is the one chosen by default. Practice is no longer sold and has no price;
+> it is still the plan a school license or a tutor's code gives each student, and one an admin can
+> grant. The Stripe lookup keys for Pro are `pro_monthly`, `pro_3_months` and `pro_12_months`; the
+> Practice keys are gone. The Practice and Pro rows and prices below are the 8 November ones, kept
+> as history. `src/lib/marketing/offer.ts` is the source to trust.
+
 Replaces the 30 October ladder (Free, Platform $29, Plus $49, Cohort, Private, School $10). Platform
 and Plus no longer exist. Every number below is in `src/lib/marketing/offer.ts`; the server-side
 access rules are in `src/lib/plans/` (see its README); Stripe test prices are created by

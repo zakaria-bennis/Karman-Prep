@@ -48,6 +48,12 @@ All numbers here are mirrored in `src/lib/marketing/offer.ts`. Plan ids are
 the same everywhere (site, Stripe lookup keys, the `subscriptions` table and
 `src/lib/plans/`).
 
+**Changed on 20 December 2026 (founder):** Practice is no longer sold and has no
+price; a school license or a tutor's code still gives it to each student. Pro
+is $99 a month, $199 every 3 months, or $399 for 12 months (one payment that
+does not renew). The Practice and Pro prices in this document are the 8
+November ones.
+
 | Plan            | Price                                  | What it includes                                                                                                               |
 | --------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | Free            | $0                                     | 100 questions in total, plus one free full-length test.                                                                        |

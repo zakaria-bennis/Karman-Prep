@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { PRO_PLAN } from "@/lib/marketing/offer";
 import { actionPlanState } from "@/lib/portal/settings-plan-actions";
 import { PANES } from "./SettingsPanes";
 import { PlanPane } from "./SettingsPlan";
@@ -21,22 +22,6 @@ vi.mock("@/lib/portal/billing-actions", () => ({
   actionKeepPlan: vi.fn(),
   actionCardSetup: vi.fn(),
   actionCardSaved: vi.fn(),
-}));
-const pc = vi.hoisted(() => ({
-  state: vi.fn(async () => ({ ok: true, state: null }) as unknown),
-  quote: vi.fn(),
-  upgrade: vi.fn(),
-  check: vi.fn(),
-  down: vi.fn(),
-  keepPro: vi.fn(),
-}));
-vi.mock("@/lib/portal/plan-change-actions", () => ({
-  actionChangeState: pc.state,
-  actionUpgradeQuote: pc.quote,
-  actionUpgrade: pc.upgrade,
-  actionUpgradeCheck: pc.check,
-  actionSwitchDown: pc.down,
-  actionKeepPro: pc.keepPro,
 }));
 vi.mock("./SettingsTester", () => ({ TesterSwitch: () => null }));
 vi.mock("./SettingsTestAccounts", () => ({ TestAccounts: () => null }));
@@ -157,6 +142,47 @@ describe("a Cohort seat that can no longer be bought (founder, 2026-12-08, W2)",
     expect(
       card.compareDocumentPosition(screen.getByRole("alert")) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
+  });
+});
+
+describe("upgrading from Settings (founder, 2026-12-20: Pro is the one plan sold)", () => {
+  const holding = (planId: "free" | "practice", source: string | null) => {
+    q.real = { planId, schedule: null };
+    vi.mocked(actionPlanState).mockResolvedValue({
+      ok: true,
+      planId,
+      source,
+      endsAt: null,
+      status: null,
+      hasBilling: false,
+      renewing: false,
+      testing: false,
+      hoursOffered: false,
+      hoursNotice: null,
+      receipts: [],
+    } as never);
+  };
+
+  it.each([
+    ["free", null],
+    ["practice", "school"],
+  ] as const)("offers %s Pro on three terms, with 3 months chosen", async (planId, source) => {
+    holding(planId, source);
+    pane("practice");
+    const terms = within(await screen.findByRole("radiogroup", { name: "How to pay" }));
+    expect(terms.getAllByRole("radio").map((r) => r.textContent)).toEqual([
+      "12 months",
+      "3 months",
+      "Monthly",
+    ]);
+    expect(terms.getByRole("radio", { name: "3 months" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByText(`$${PRO_PLAN.threeMonths} every 3 months`)).toBeInTheDocument();
+    fireEvent.click(terms.getByRole("radio", { name: "12 months" }));
+    expect(screen.getByText(`$${PRO_PLAN.year} for 12 months`)).toBeInTheDocument();
+    fireEvent.click(terms.getByRole("radio", { name: "Monthly" }));
+    expect(screen.getByText(`$${PRO_PLAN.monthly} a month`)).toBeInTheDocument();
+    // one plan to buy, and it is Pro
+    expect(screen.getAllByRole("button", { name: "Upgrade" })).toHaveLength(1);
   });
 });
 

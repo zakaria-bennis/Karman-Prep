@@ -2,17 +2,18 @@
 // What each plan brings in, for the admin Revenue dashboard.
 // Prices come from src/lib/marketing/offer.ts (plan ladder,
 // founder 2026-11-08):
-//   · Renewing plans: a `subscriptions` row with plan_id
-//     (practice, pro, tutor-affiliate) and billing_term (month,
-//     quarter). Counted at their monthly value: the monthly
-//     price, or the 3-month price over 3.
+//   · Subscription plans: a `subscriptions` row with plan_id
+//     (pro, tutor-affiliate) and billing_term (month, quarter,
+//     year). Counted at their monthly value: the monthly price,
+//     the 3-month price over 3, or the 12-month price over 12.
+//     Practice is not sold (founder, 2026-12-20), so an old
+//     `practice` row counts as an unknown plan.
 //   · One-time plans: a `plan_grants` row with source 'purchase'
 //     (cohort, private-10, private-20). Counted when bought.
 // ============================================================
 
 import {
   MARCH_PROGRAM,
-  PRACTICE_PLAN,
   PRIVATE_PACKAGES,
   PRO_PLAN,
   TUTOR_AFFILIATE_PLAN,
@@ -31,6 +32,8 @@ interface RenewingPlan {
   monthly: number;
   /** One payment for 3 months, or null when the plan is monthly only. */
   threeMonths: number | null;
+  /** One payment for 12 months that does not renew, or null when the plan has no such term. */
+  year: number | null;
   color: string;
 }
 
@@ -49,22 +52,18 @@ function privatePackage(id: "private-10" | "private-20") {
 }
 
 export const RENEWING_PLANS: Record<SubscriptionPlanId, RenewingPlan> = {
-  practice: {
-    label: PRACTICE_PLAN.name,
-    monthly: PRACTICE_PLAN.monthly,
-    threeMonths: PRACTICE_PLAN.threeMonths,
-    color: "#2FA8FF",
-  },
   pro: {
     label: PRO_PLAN.name,
     monthly: PRO_PLAN.monthly,
     threeMonths: PRO_PLAN.threeMonths,
+    year: PRO_PLAN.year,
     color: "#8BA86A",
   },
   "tutor-affiliate": {
     label: TUTOR_AFFILIATE_PLAN.name,
     monthly: TUTOR_AFFILIATE_PLAN.monthly,
     threeMonths: null,
+    year: null,
     color: "#E0A24A",
   },
 };
@@ -98,16 +97,29 @@ export function isOneTimePlan(id: string): id is OneTimePlanId {
   return (ONE_TIME_PLAN_IDS as readonly string[]).includes(id);
 }
 
-/** What one renewing subscription bills, per payment. */
-export function paymentFor(planId: SubscriptionPlanId, term: string): number {
+/** The term a subscription row really bills on. A term the plan does not offer counts as monthly. */
+export function termOf(planId: SubscriptionPlanId, term: string): "month" | "quarter" | "year" {
   const plan = RENEWING_PLANS[planId];
-  return term === "quarter" && plan.threeMonths !== null ? plan.threeMonths : plan.monthly;
+  if (term === "quarter" && plan.threeMonths !== null) return "quarter";
+  if (term === "year" && plan.year !== null) return "year";
+  return "month";
 }
 
-/** One renewing subscription's monthly value: the monthly price, or the 3-month price over 3. */
-export function monthlyValue(planId: SubscriptionPlanId, term: string): number {
+/** What one subscription bills, per payment. */
+export function paymentFor(planId: SubscriptionPlanId, term: string): number {
   const plan = RENEWING_PLANS[planId];
-  return term === "quarter" && plan.threeMonths !== null ? plan.threeMonths / 3 : plan.monthly;
+  const billed = termOf(planId, term);
+  if (billed === "quarter") return plan.threeMonths ?? plan.monthly;
+  if (billed === "year") return plan.year ?? plan.monthly;
+  return plan.monthly;
+}
+
+/** One subscription's monthly value: the monthly price, the 3-month price over 3, or the 12-month
+ *  price over 12. */
+export function monthlyValue(planId: SubscriptionPlanId, term: string): number {
+  const billed = termOf(planId, term);
+  const payment = paymentFor(planId, term);
+  return billed === "quarter" ? payment / 3 : billed === "year" ? payment / 12 : payment;
 }
 
 export interface SubscriptionLine {
@@ -141,11 +153,15 @@ export function planBreakdown(
   const renewing = SUBSCRIPTION_PLAN_IDS.map((planId): TierBreakdown => {
     const plan = RENEWING_PLANS[planId];
     const subs = activeSubs.filter((s) => s.plan_id === planId);
-    const quarterly = subs.filter((s) => s.billing_term === "quarter" && plan.threeMonths !== null);
-    const monthly = subs.length - quarterly.length;
-    const parts = [`${monthly} monthly × ${formatPrice(plan.monthly)}`];
-    if (plan.threeMonths !== null && quarterly.length > 0) {
-      parts.push(`${quarterly.length} every 3 months × ${formatPrice(plan.threeMonths)}`);
+    const count = (term: string) => subs.filter((s) => termOf(planId, s.billing_term) === term);
+    const quarterly = count("quarter").length;
+    const yearly = count("year").length;
+    const parts = [`${count("month").length} monthly × ${formatPrice(plan.monthly)}`];
+    if (plan.threeMonths !== null && quarterly > 0) {
+      parts.push(`${quarterly} every 3 months × ${formatPrice(plan.threeMonths)}`);
+    }
+    if (plan.year !== null && yearly > 0) {
+      parts.push(`${yearly} for 12 months × ${formatPrice(plan.year)}`);
     }
     return {
       tier: planId,

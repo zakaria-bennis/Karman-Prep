@@ -81,7 +81,7 @@ export const FINDER = {
   plan: {
     say: "Thanks. Here's something for your time.",
     title: "A free full-length practice test",
-    text: "It's on us, with no card. You take it inside the Karman portal, the same one our students use, so you see how we work before you spend anything.",
+    text: "It's on us. You take it inside the Karman portal, the same one our students use, so you see how we work before you spend anything.",
     gets: [
       "Your score breakdown",
       "Pacing and accuracy for each section, domain and skill",
@@ -149,7 +149,7 @@ export const FINDER_PARENT = {
   },
   plan: {
     ...FINDER.plan,
-    text: "It's on us, with no card. Your student takes it inside the Karman portal, the same one our students use, so you both see how we work before you spend anything.",
+    text: "It's on us. Your student takes it inside the Karman portal, the same one our students use, so you both see how we work before you spend anything.",
     gets: [
       "Their score breakdown",
       "Pacing and accuracy for each section, domain and skill",

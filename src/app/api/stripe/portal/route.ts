@@ -1,8 +1,8 @@
 // ============================================================
 // POST /api/stripe/portal
 // Opens the Stripe Customer Portal for card and invoices only (the /billing page's button). Ending
-// or changing a plan happens on Karman's own billing page (billing-actions.ts,
-// plan-change-actions.ts), so this portal offers no "Cancel plan" and no plan switch. Only for the
+// a plan happens on Karman's own billing page (billing-actions.ts), so this portal offers no
+// "Cancel plan" and no plan switch. Only for the
 // account that pays: a plan a parent pays for opens nothing here for the student (billing-payer.ts).
 // ============================================================
 

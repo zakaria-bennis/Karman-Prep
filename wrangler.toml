@@ -76,11 +76,9 @@ binding = "ASSETS"
 #                     (Cal webhook email retry — audit issue #3).
 #   "0 14 * * *"    — 14:00 UTC (~9am ET) daily, remind admins about
 #                     cohorts still needing Cal/Zoom setup (#4).
-#   "0 7 * * *"     — 07:00 UTC daily, void the open invoice of a Pro
-#                     upgrade the bank never approved (upgrade-payment.ts).
 # Each schedule is dispatched to a route by scripts/build/patch-cf-worker.mjs.
 [triggers]
-crons = ["0 6 * * *", "*/2 * * * *", "0 14 * * *", "0 7 * * *"]
+crons = ["0 6 * * *", "*/2 * * * *", "0 14 * * *"]
 
 # ── R2 binding for question-image storage ─────────────────────
 # When code runs INSIDE the worker, you can use this binding

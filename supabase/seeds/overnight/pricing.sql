@@ -10,3 +10,11 @@ SELECT u.clerk_id, g.plan_id, 'purchase', g.source_ref, now() - interval '30 day
   ) AS g (clerk_id, plan_id, source_ref)
   JOIN public.users u ON u.clerk_id = g.clerk_id
 ON CONFLICT (source, source_ref, user_id) DO NOTHING;
+
+-- Practice is not sold (founder, 2026-12-20): a school, a tutor's code or an admin gives it. The
+-- Practice test student holds it as an admin grant.
+INSERT INTO public.plan_grants (user_id, plan_id, source, source_ref)
+SELECT u.clerk_id, 'practice', 'admin', 'dev_seed_practice_ava'
+  FROM public.users u
+ WHERE u.clerk_id = 'dev_seed_student_practice'
+ON CONFLICT (source, source_ref, user_id) DO NOTHING;

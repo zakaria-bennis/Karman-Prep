@@ -8,6 +8,7 @@ import { fetchHomeworkForStudent } from "@/lib/admin/students";
 import { adminPage } from "@/lib/admin/portal/guard";
 import { loadPerson, openClasses, roleWord, tutorChoices } from "@/lib/admin/portal/people";
 import { PLAN_LABEL } from "@/lib/admin/plans";
+import { isBillingTerm } from "@/lib/integrations/stripe/prices";
 import { centralDay } from "@/lib/dates/test-day";
 import { StartSet } from "./StartSet";
 import { StartVoid } from "./StartVoid";
@@ -266,11 +267,10 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                   label: c.planId ? PLAN_LABEL[c.planId] : "Plan",
                 }))}
                 subscription={
-                  sub && (sub.planId === "practice" || sub.planId === "pro")
+                  sub && sub.planId === "pro"
                     ? {
                         id: sub.id,
-                        planId: sub.planId,
-                        term: sub.billingTerm === "quarter" ? "quarter" : "month",
+                        term: isBillingTerm(sub.billingTerm) ? sub.billingTerm : "month",
                       }
                     : null
                 }

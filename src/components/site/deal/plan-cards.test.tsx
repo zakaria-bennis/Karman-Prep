@@ -29,14 +29,13 @@ const card = (html: string, id: string) => {
 
 describe("the plan cards in the Every plan card", () => {
   it("names the plan that fits on its card, and opens on its side", () => {
-    const html = renderToStaticMarkup(<PlanCards {...plans} best="practice" inSheet />);
+    const html = renderToStaticMarkup(<PlanCards {...plans} best="pro" inSheet />);
     expect(html).toContain('data-side="self"');
     expect(html).toContain('data-in="sheet"');
-    expect(card(html, "practice")).toContain(words.fits);
-    expect(card(html, "practice")).toContain("data-best");
-    expect(card(html, "pro")).not.toContain(words.fits);
-    // only the fitting plan is marked, not the Pricing page's own picks
-    expect(card(html, "pro")).not.toContain("data-best");
+    expect(card(html, "pro")).toContain(words.fits);
+    expect(card(html, "pro")).toContain("data-best");
+    // self-study is one plan: Practice is not sold
+    expect(html).not.toContain('data-plan="practice"');
   });
 
   it("opens on the tutor side for a tutor plan", () => {
@@ -46,15 +45,14 @@ describe("the plan cards in the Every plan card", () => {
   });
 
   it("does not offer a student the plan they are on", () => {
-    const html = renderToStaticMarkup(<PlanCards {...plans} best="pro" owned="practice" inSheet />);
-    const mine = card(html, "practice");
-    expect(mine).toContain("You&#x27;re on Practice.");
+    const html = renderToStaticMarkup(<PlanCards {...plans} best="pro" owned="pro" inSheet />);
+    const mine = card(html, "pro");
+    expect(mine).toContain("You&#x27;re on Pro.");
     expect(mine).not.toContain("pz-go");
     expect(mine).not.toContain("/checkout");
-    expect(card(html, "pro")).toContain("pz-go");
   });
 
-  it("says a self-study plan comes with the plan held, in place of its button", () => {
+  it("says Pro comes with the plan held, in place of its button", () => {
     // the self-study side, and the tutor side, as a student holding each plan sees them
     const view = (owned: string | null, best: string) =>
       renderToStaticMarkup(<PlanCards {...plans} best={best} owned={owned} inSheet />);
@@ -62,31 +60,39 @@ describe("the plan cards in the Every plan card", () => {
     const said = (html: string, id: string) =>
       card(html, id).match(/class="pz-yours">([^<]*)</)?.[1];
 
-    // free: everything is offered
-    expect(offered(view("free", "practice"), "practice")).toBe(true);
-    expect(offered(view("free", "practice"), "pro")).toBe(true);
-    expect(offered(view(null, "practice"), "practice")).toBe(true);
+    // free, and a student on the Practice plan a school or a tutor gave them: Pro is offered
+    expect(offered(view("free", "pro"), "pro")).toBe(true);
+    expect(offered(view(null, "pro"), "pro")).toBe(true);
+    expect(offered(view("practice", "pro"), "pro")).toBe(true);
 
-    // practice: their own card says so, Pro is still offered
-    expect(said(view("practice", "practice"), "practice")).toBe("You&#x27;re on Practice.");
-    expect(offered(view("practice", "practice"), "pro")).toBe(true);
-
-    // pro: Practice comes with it
-    expect(said(view("pro", "practice"), "practice")).toBe("Included in Pro.");
-    expect(said(view("pro", "practice"), "pro")).toBe("You&#x27;re on Pro.");
+    // pro: their own card says so, and a tutor plan is still offered
+    expect(said(view("pro", "pro"), "pro")).toBe("You&#x27;re on Pro.");
     expect(offered(view("pro", "cohort"), "cohort")).toBe(true);
 
-    // cohort and private: both self-study plans come with them, named for the plan held
+    // cohort and private: Pro comes with them, named for the plan held
     for (const id of ["cohort", "private-10", "private-20"]) {
       const name = [...plans.tutor].find((p) => p.id === id)!.name;
-      const self = view(id, "practice");
-      expect(said(self, "practice")).toBe(`Included in ${name}.`);
+      const self = view(id, "pro");
       expect(said(self, "pro")).toBe(`Included in ${name}.`);
-      expect(offered(self, "practice") || offered(self, "pro")).toBe(false);
+      expect(offered(self, "pro")).toBe(false);
       expect(said(view(id, "cohort"), id)).toBe(`You&#x27;re on ${name}.`);
     }
     // a tutor plan is never "included": a Cohort student is not told a Private package is theirs
     expect(card(view("cohort", "cohort"), "private-10")).not.toContain("Included in");
+  });
+
+  it("opens Pro on 3 months, with 12 months and monthly beside it", () => {
+    const html = card(renderToStaticMarkup(<PlanCards {...plans} best="pro" inSheet />), "pro");
+    const pro = plans.self[0];
+    expect(plans.self).toHaveLength(1);
+    expect(pro.terms?.map((t) => t.label)).toEqual(["12 months", "3 months", "Monthly"]);
+    expect(pro.defaultTerm).toBe(1);
+    expect(html.match(/role="radio"/g)).toHaveLength(3);
+    expect(html).toMatch(/aria-checked="true"[^>]*>3 months</);
+    expect(html).toContain("--n:3;--at:1");
+    // the launch price: the regular one crossed out, and read out as "was"
+    expect(html).toMatch(/was <\/span><s>\$249<\/s>/);
+    expect(html).toContain("Launch price until March 6.");
   });
 
   it("keeps each plan's own way on: checkout or a seat, and no call before a private package", () => {
@@ -137,7 +143,6 @@ describe("the Every plan card", () => {
     expect(html).toContain('data-side="true"');
     expect(html).toContain(`aria-label="${words.every}"`);
     expect(html).toContain('class="kp-plans');
-    expect(html).toContain('data-plan="practice"');
     expect(html).toContain('data-plan="pro"');
   });
 });

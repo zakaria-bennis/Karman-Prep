@@ -52,8 +52,12 @@ rules (`./access`, `./catalog`) are safe anywhere.
 
 ## Where access comes from
 
-- `public.subscriptions` (Stripe): practice, pro, tutor-affiliate. Active and
-  trialing count; past_due counts until `current_period_end`.
+- `public.subscriptions` (Stripe): pro, tutor-affiliate. Active and trialing
+  count; past_due counts until `current_period_end`. Pro's `billing_term` is
+  `month`, `quarter` or `year`; `year` is one payment for 12 months that does not
+  renew. Practice is not sold (founder, 2026-12-20): it comes only from a grant
+  (a school seat, a tutor's code, an admin), and a `practice` subscription row
+  from before then is ignored.
 - `public.plan_grants` (migration `20261108110000_plan_grants.sql`): one-time
   purchases, school seats, tutor-affiliate seats, admin grants. A grant counts
   when started, not expired and not revoked. A tutor-affiliate grant also needs

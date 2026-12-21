@@ -54,6 +54,8 @@ import { PLANS, menuOf, type Page, type Plan } from "./plans";
 import { DemoSwitches } from "./DemoSwitches";
 import { useEntryAsk } from "./Entry";
 import { ShellOverlays } from "./ShellOverlays";
+import Tour from "./tour/Tour";
+import TrialBar from "./trial/TrialBar";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
 import { useChatPlan } from "./shellBits";
 import { preloadTabs } from "./lazyTabs";
@@ -365,6 +367,13 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
           url.searchParams.delete("welcome");
           window.history.replaceState(null, "", url);
         }}
+      />
+
+      {(real ? real.planId === "free" && !viewingAs : free) && !welcome && <TrialBar />}
+
+      <Tour
+        enabled={real !== null && !viewingAs && !welcome && !entering}
+        showTrial={real?.planId === "free"}
       />
 
       {!real && q.get("demo") !== "0" && (

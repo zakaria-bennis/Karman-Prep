@@ -138,6 +138,10 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 12px;
 }
+/* a sum with one tile (the tutors page): it takes the whole row */
+.ks .au-tiles > :only-child {
+  grid-column: 1 / -1;
+}
 .ks .au-tile {
   margin: 0;
   display: grid;

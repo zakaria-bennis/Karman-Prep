@@ -17,6 +17,8 @@ import {
   unlinkFamily,
 } from "../actions";
 import { actionChangePlan, actionCompPlan, actionEndComp } from "../plan-actions";
+import type { BillingTerm } from "@/lib/integrations/stripe/prices";
+import { PRO_DEFAULT_TERM } from "@/lib/marketing/offer";
 
 export function PlanControls({
   userId,
@@ -25,17 +27,15 @@ export function PlanControls({
 }: {
   userId: string;
   comps: Array<{ id: string; label: string }>;
-  subscription: { id: string; planId: "practice" | "pro"; term: "month" | "quarter" } | null;
+  /** The person's Pro subscription: the one plan whose term can change. */
+  subscription: { id: string; term: BillingTerm } | null;
 }) {
   const { run, pending, said } = useAction();
   const [open, setOpen] = useState(false);
   const [plan, setPlan] = useState<"practice" | "pro">("pro");
   const [endsOn, setEndsOn] = useState("");
   const [reason, setReason] = useState("");
-  const [term, setTerm] = useState(subscription?.term ?? "month");
-  const [next, setNext] = useState<"practice" | "pro">(
-    subscription?.planId === "pro" ? "practice" : "pro"
-  );
+  const [term, setTerm] = useState<BillingTerm>(subscription?.term ?? PRO_DEFAULT_TERM);
   return (
     <div className={ui.stack}>
       <div className={ui.actions}>
@@ -111,31 +111,22 @@ export function PlanControls({
           className={ui.actions}
           onSubmit={(e) => {
             e.preventDefault();
-            run(() => actionChangePlan({ subscriptionId: subscription.id, planId: next, term }));
+            run(() => actionChangePlan({ subscriptionId: subscription.id, planId: "pro", term }));
           }}
         >
           <select
             className={ui.select}
             style={{ width: "auto" }}
-            value={next}
-            onChange={(e) => setNext(e.target.value as "practice" | "pro")}
-            aria-label="Change to"
-          >
-            <option value="practice">Practice</option>
-            <option value="pro">Pro</option>
-          </select>
-          <select
-            className={ui.select}
-            style={{ width: "auto" }}
             value={term}
-            onChange={(e) => setTerm(e.target.value as "month" | "quarter")}
-            aria-label="Billing"
+            onChange={(e) => setTerm(e.target.value as BillingTerm)}
+            aria-label="Pro billing"
           >
-            <option value="month">Monthly</option>
-            <option value="quarter">Every 3 months</option>
+            <option value="year">Pro, for 12 months</option>
+            <option value="quarter">Pro, every 3 months</option>
+            <option value="month">Pro, monthly</option>
           </select>
           <button className={ui.btn} data-kind="small" disabled={pending}>
-            Change subscription
+            Change term
           </button>
         </form>
       )}

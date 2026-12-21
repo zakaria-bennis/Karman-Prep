@@ -9,6 +9,7 @@
 // ============================================================
 
 import type { CohortPayment } from "@/lib/integrations/stripe/cohort-installments";
+import { isRenewingPlan, paymentFor } from "./economics";
 import type { RawPurchase, RawRefund, RawSub } from "./ledger";
 import type { RawBooking, RawSchool, RevenueInput } from "./metrics";
 import { addMonths } from "./time";
@@ -28,7 +29,7 @@ function rng(seed: number) {
 }
 
 /** Monthly chance a subscriber cancels, by plan (made up, for the sample only). */
-const HAZARD: Record<string, number> = { practice: 0.11, pro: 0.07, "tutor-affiliate": 0.05 };
+const HAZARD: Record<string, number> = { pro: 0.07, "tutor-affiliate": 0.05 };
 
 export function sampleInput(now: number, seed = 20261112): RevenueInput {
   const r = rng(seed);
@@ -49,8 +50,7 @@ export function sampleInput(now: number, seed = 20261112): RevenueInput {
     const monthStart = addMonths(now, -back) - 15 * DAY;
     const growth = 13 - back;
     const plans: Array<[string, number]> = [
-      ["practice", 3 + growth * 1.1],
-      ["pro", 2 + growth * 0.8],
+      ["pro", 5 + growth * 1.9],
       ["tutor-affiliate", growth > 6 ? 0.6 : 0.2],
     ];
     for (const [planId, rate] of plans) {
@@ -58,7 +58,9 @@ export function sampleInput(now: number, seed = 20261112): RevenueInput {
       for (let i = 0; i < count; i++) {
         const created = monthStart + r() * 30 * DAY;
         if (created > now) continue;
-        const term = planId !== "tutor-affiliate" && r() < 0.35 ? "quarter" : "month";
+        const roll = r();
+        const term =
+          planId === "tutor-affiliate" || roll >= 0.5 ? "month" : roll < 0.15 ? "year" : "quarter";
         let months = 0;
         while (r() > HAZARD[planId] && months < 40) months += 1;
         const cancelAt = addMonths(created, months + 1) - r() * 20 * DAY;
@@ -115,13 +117,12 @@ export function sampleInput(now: number, seed = 20261112): RevenueInput {
   });
 
   // Refunds: about one charge in forty, often part of it.
-  const prices: Record<string, number> = { practice: 39, pro: 69, "tutor-affiliate": 199 };
   for (const s of subs) {
     if (r() < 0.06) {
       const at = Date.parse(s.createdAt) + r() * 10 * DAY;
-      if (at < now) {
+      if (at < now && isRenewingPlan(s.planId)) {
         refunds.push({
-          amountCents: Math.round(prices[s.planId] * (r() < 0.5 ? 1 : 0.5) * 100),
+          amountCents: Math.round(paymentFor(s.planId, s.term) * (r() < 0.5 ? 1 : 0.5) * 100),
           issuedAt: iso(at),
           reason: pick(["requested_by_customer", "duplicate", "requested_by_customer", null]),
         });

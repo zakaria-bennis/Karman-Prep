@@ -23,8 +23,10 @@ web
 
 Karman Prep helps students raise their SAT scores, measurably. It sells a
 ladder of plans (founder, 2026-11-08; `docs/business/plan-ladder-2026-11-08.md`):
-Free (100 questions and one full-length test), Practice ($39 a month or $89 for
-3 months), Pro ($69 a month or $149 for 3 months), a 9-week live Cohort ($995,
+Free (100 questions and one full-length test), Pro, the one self-study plan a
+family buys (founder, 2026-12-20: $99 a month, $199 every 3 months, or $399 for
+12 months, one payment that does not renew; the 3-month term is the one chosen
+by default), a 9-week live Cohort ($995,
 at most six students, by score band), Private 10 ($1,495) and Private 20
 ($2,495), Schools ($8 per student a year, first year free) and a Tutor
 affiliate plan ($199 a month for up to 40 students). The Cohort and both
@@ -32,7 +34,9 @@ Private packages carry the guarantee, and Pro carries a smaller one of its own
 (founder, 2026-12-19; `PRO_GUARANTEE` in `offer.ts`: an official SAT score report
 starts 90 days, the portal counts the Daily 10 days and full-length exams, and a
 missed target returns the Pro payments or three more months; not yet read by a
-lawyer). Practice and Free carry none. The taught guarantee is tiered by starting score (founder,
+lawyer). Practice is no longer sold and has no price (founder, 2026-12-20): it
+is the plan a school license or a tutor's code gives each student, and one an
+admin can grant. Practice and Free carry no guarantee. The taught guarantee is tiered by starting score (founder,
 2026-11-13; `GUARANTEE` in `offer.ts`, which is the source to trust): Private 20 promises +200 up to a
 1200 start, +160 to 1300, +120 to 1400, +60 to 1450; the Cohort and Private 10
 promise +160, +120, +80 and +40 for the same bands; from 1460 the promise is a higher score, or three

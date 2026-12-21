@@ -1,16 +1,20 @@
 /*
- * The portal's plan gates, as the student sees them (founder, 2026-11-14): Free sees Practice
- * features locked, Practice sees Pro features locked, and a locked thing says Upgrade when it is
- * tapped. The server still enforces every limit (src/lib/plans, src/lib/assembler/plan-gate.ts); this
- * file only decides what the portal shows as locked and which plans the Upgrade sheet offers.
- * Pure, safe on the client. Every figure comes from src/lib/marketing/offer.ts.
+ * The portal's plan gates, as the student sees them (founder, 2026-11-14): a locked thing says
+ * Upgrade when it is tapped. Pro is the one plan a student can buy from the portal (founder,
+ * 2026-12-20): Free moves up to Pro, and so does a student whose school or tutor gave them the
+ * Practice plan. The server still enforces every limit (src/lib/plans,
+ * src/lib/assembler/plan-gate.ts); this file only decides what the portal shows as locked and what
+ * the Upgrade sheet says. Pure, safe on the client. Every figure comes from
+ * src/lib/marketing/offer.ts.
  */
 import {
-  PRACTICE_PLAN,
+  PRO_DEFAULT_TERM,
   PRO_PLAN,
+  PRO_TERMS,
   QUESTION_BANK,
   FREE_PLAN,
   formatPrice,
+  type ProTerm,
 } from "@/lib/marketing/offer";
 import type { PlanId } from "@/lib/plans/catalog";
 import { planHasParentPortal } from "@/lib/parent/plan-rule";
@@ -32,23 +36,14 @@ export type Locked =
   /** Opened from Settings, with nothing locked. */
   | "plan";
 
-export type UpgradeTo = "practice" | "pro";
-
 export interface Access {
   questionsLeft: number | null;
 }
 
-/** The plans a student on `planId` can move up to from the portal: Free to Practice or Pro, a
- *  Practice plan (bought or from a school) to Pro, nothing beyond Pro. Only plans that open what was
- *  tapped are offered: Workshops and the hardest questions come with Pro, so Practice is never
- *  offered for them. */
-export function upgradesFor(planId: PlanId, why?: Locked | null): UpgradeTo[] {
-  if (planId === "free")
-    return why === "workshops" || why === "hardest" || why === "parent"
-      ? ["pro"]
-      : ["practice", "pro"];
-  if (planId === "practice" || planId === "school") return ["pro"];
-  return [];
+/** Whether a student on `planId` can move up to Pro from the portal: Free can, and so can a student
+ *  on the Practice plan a school or a tutor's code gave them. Nothing is offered beyond Pro. */
+export function offersPro(planId: PlanId): boolean {
+  return planId === "free" || planId === "practice" || planId === "school";
 }
 
 /** Whether this feature is locked for the student, and so opens the Upgrade sheet. */
@@ -71,21 +66,17 @@ export function isLocked(what: Locked, planId: PlanId, access: Access): boolean 
   }
 }
 
-/** The sheet's heading and, where it adds something, one line under it, for each reason. */
-export function upgradeWords(
-  what: Locked,
-  offers: readonly UpgradeTo[]
-): { title: string; say: string } {
-  const both = offers.length > 1;
-  const with_ = both ? "Practice or Pro" : "Pro";
+/** The sheet's heading and, where it adds something, one line under it, for each reason. The exam
+ *  line depends on the plan the student is on. */
+export function upgradeWords(what: Locked, planId: PlanId): { title: string; say: string } {
   switch (what) {
     case "questions":
       return {
         title: `That's your ${FREE_PLAN.questionLimit} free questions`,
-        say: `Keep your streak going with ${with_}.`,
+        say: "Keep your streak going with Pro.",
       };
     case "exam":
-      return both ? examLimitWords("free") : examLimitWords("practice");
+      return examLimitWords(planId);
     case "hardest":
       return {
         title: "The hardest questions come with Pro",
@@ -93,7 +84,7 @@ export function upgradeWords(
       };
     case "score":
       return {
-        title: `Your predicted score comes with ${with_}`,
+        title: "Your predicted score comes with Pro",
         say: "Two full-length exams, and it shows on Progress.",
       };
     case "workshops":
@@ -116,8 +107,8 @@ export function examLimitWords(planId: PlanId): { title: string; say: string } {
   const { practiceTests, proTests } = QUESTION_BANK;
   if (planId === "free")
     return {
-      title: "Full-length exams come with Practice or Pro",
-      say: `Free includes the placement exam. Practice has ${practiceTests} full-length exams, Pro has ${proTests}.`,
+      title: "Full-length exams come with Pro",
+      say: `Free includes the placement exam. Pro has ${proTests} full-length exams.`,
     };
   return {
     title: `Exams ${practiceTests + 1} to ${proTests} come with Pro`,
@@ -125,41 +116,43 @@ export function examLimitWords(planId: PlanId): { title: string; say: string } {
   };
 }
 
-export type Term = "month" | "quarter";
+export type Term = ProTerm;
+export const DEFAULT_TERM: Term = PRO_DEFAULT_TERM;
 
-/** One plan as the sheet shows it: its name, its price for the chosen term, and what it adds. */
-export function planCard(
-  to: UpgradeTo,
-  term: Term
-): {
+/** The terms Pro is sold on, in the order every picker lists them, with the word on each choice. */
+export const TERM_CHOICES: readonly { value: Term; label: string }[] = PRO_TERMS.map((t) => ({
+  value: t.term,
+  label: t.term === "month" ? "Monthly" : `${t.months} months`,
+}));
+
+/** How a term's price reads after the number: "$99 a month", "$199 every 3 months", "$399 for 12
+ *  months". The 12-month plan is one payment that does not renew. */
+const PER: Readonly<Record<Term, string>> = {
+  month: "a month",
+  quarter: "every 3 months",
+  year: "for 12 months",
+};
+
+/** Pro as the sheet shows it: its name, its price for the chosen term, and what it adds. */
+export function proCard(term: Term): {
   name: string;
   price: string;
   per: string;
   lines: string[];
 } {
-  const plan = to === "pro" ? PRO_PLAN : PRACTICE_PLAN;
-  const lines =
-    to === "pro"
-      ? [
-          `${QUESTION_BANK.verifiedCount} questions, the hardest included`,
-          "Video explanations as they're recorded",
-          `${QUESTION_BANK.proTests} full-length exams`,
-          "Your predicted score",
-        ]
-      : [
-          `${QUESTION_BANK.practiceCount.toLocaleString("en-US")} questions`,
-          "Written explanations",
-          `${QUESTION_BANK.practiceTests} full-length exams`,
-          "Your predicted score",
-        ];
+  const chosen = PRO_TERMS.find((t) => t.term === term) ?? PRO_TERMS[0];
   return {
-    name: plan.name,
-    price: formatPrice(term === "month" ? plan.monthly : plan.threeMonths),
-    per: term === "month" ? "a month" : "for 3 months",
-    lines,
+    name: PRO_PLAN.name,
+    price: formatPrice(chosen.price),
+    per: PER[chosen.term],
+    lines: [
+      `${QUESTION_BANK.verifiedCount} questions, the hardest included`,
+      "Video explanations as they're recorded",
+      `${QUESTION_BANK.proTests} full-length exams`,
+      "Your predicted score",
+    ],
   };
 }
 
-/** Where a plan's button goes: checkout, which sends a signed-in student straight to payment. */
-export const checkoutHref = (to: UpgradeTo, term: Term) =>
-  `/checkout/start?plan=${to}&term=${term}`;
+/** Where Pro's button goes: checkout, which sends a signed-in student straight to payment. */
+export const checkoutHref = (term: Term) => `/checkout/start?plan=${PRO_PLAN.id}&term=${term}`;

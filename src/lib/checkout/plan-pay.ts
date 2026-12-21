@@ -1,4 +1,4 @@
-// A renewing plan (Practice, Pro) paid on our own page, /checkout/pay (founder, 2026-11-26: the same
+// A renewing plan (Pro) paid on our own page, /checkout/pay (founder, 2026-11-26: the same
 // payment screen as a cohort seat, not Stripe's page), and a private package bought without a call
 // (Private 10, Private 20; founder, 2026-11-28). startCheckout opens the checkout and sends the
 // buyer to that page with its id; this file is what the page asks: what is to be paid, and whether it
@@ -52,7 +52,7 @@ export type PlanPayment =
       /** The buyer's email and mobile number as Stripe holds them, shown on the page. */
       email: string;
       phone: string;
-      /** A package ends the student's Practice or Pro plan once paid: said before they pay. */
+      /** A package ends the student's Pro plan once paid: said before they pay. */
       ends: string | null;
     }
   /** "clearing": paid from a bank, which takes a few days to arrive. The plan is on meanwhile. */
@@ -61,7 +61,7 @@ export type PlanPayment =
       spec: StripePriceSpec;
       /** The mobile number given with the payment, "" when Stripe has none. */
       phone: string;
-      /** A package that ended the student's Practice or Pro plan: the line saying so, else null. */
+      /** A package that ended the student's Pro plan: the line saying so, else null. */
       ended?: string | null;
       /** A package paid after the SAT day began: the page shows a plain receipt in place of the
        *  welcome, and says nothing about hours (they count once the next SAT date is set). */
@@ -119,7 +119,7 @@ type Recorded = { ok: true; ended: string | null; late?: true } | { ok: false; r
 /** Writes the plan to the account from a finished checkout. The webhook writes the same row. The
  *  mobile number given on the page is kept on the Stripe customer, where the founder reads it (he
  *  calls a family who bought a package without a call). A paid package then ends the student's
- *  Practice or Pro plan (package-rules.ts); if Stripe refuses, the webhook tries again. */
+ *  Pro plan (package-rules.ts); if Stripe refuses, the webhook tries again. */
 async function record(session: Stripe.Checkout.Session, spec: StripePriceSpec): Promise<Recorded> {
   const customer = customerOf(session);
   const phone = session.customer_details?.phone;

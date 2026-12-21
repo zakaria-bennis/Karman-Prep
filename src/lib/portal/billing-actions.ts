@@ -10,8 +10,8 @@
  * paying parent reads and changes it from the parent portal, naming the child; another connected
  * parent changes nothing. An admin previewing reads what that account reads and changes nothing.
  * Only the student's own `subscriptions` row is ever touched, found by their Clerk id (the child is
- * checked against the parent's links), and only a Practice or Pro one (RENEWING_PLAN_IDS): a plan
- * bought once (Cohort, Private) or given by a school has no row and so no cancel, no card and
+ * checked against the parent's links), and only a Pro one (RENEWING_PLAN_ID): a plan bought once
+ * (Cohort, Private) or given by a school or a tutor has no row and so no cancel, no card and
  * nothing to change here. Nothing here charges a card, except one thing
  * the student asks for by name: on a plan whose last payment failed, saving a new card pays that
  * open payment with it (the button says "Save and pay $X now"), once, with Stripe's idempotency key.
@@ -36,21 +36,7 @@ import type Stripe from "stripe";
 import { stripe } from "@/lib/integrations/stripe/client";
 import { portalDb, type Failure } from "./own-student";
 import { billingFor, notPayer, pays } from "./billing-payer";
-import {
-  LIVE,
-  dropSchedule,
-  isDev,
-  iso,
-  liveSub,
-  planRow,
-  scheduleSwitchDown,
-  stateOf,
-  type Row,
-} from "./billing-stripe";
-import type { BillingTerm } from "@/lib/integrations/stripe/prices";
-
-/** The plan's note that a switch to Practice was set when it was cancelled. */
-const SWITCH_NOTE = "switch_after_keep";
+import { LIVE, isDev, iso, liveSub, planRow, stateOf, type Row } from "./billing-stripe";
 import {
   STRIPE_FEEDBACK,
   billingView,
@@ -222,13 +208,8 @@ export async function actionCancelPlan(
       if (error) throw error;
       ends = endsAt(dev);
     } else {
-      // a switch to Practice set for the next payment goes: the plan ends instead. The plan's
-      // notes remember it, so keeping the plan brings the switch back (actionKeepPlan)
-      const switched = !!live?.schedule;
-      if (live) await dropSchedule(live);
       const sub = await stripe.subscriptions.update(row.stripe_subscription_id, {
         cancel_at_period_end: true,
-        ...(switched ? { metadata: { [SWITCH_NOTE]: "practice" } } : {}),
         cancellation_details: {
           feedback: STRIPE_FEEDBACK[parsed.data.reason],
           ...(parsed.data.note ? { comment: parsed.data.note } : {}),
@@ -262,7 +243,7 @@ export async function actionCancelPlan(
 /** Keeps a plan that was set to end: it renews again as before. */
 export async function actionKeepPlan(
   input: unknown
-): Promise<{ ok: true; renewsOn: string | null; switchOn: string | null } | Failure> {
+): Promise<{ ok: true; renewsOn: string | null } | Failure> {
   const parsed = childSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Try that again." };
   try {
@@ -277,13 +258,8 @@ export async function actionKeepPlan(
     const row = saved && live ? stateOf(saved, live) : saved;
     if (!row || !LIVE.has(row.status))
       return { ok: false, error: "This plan has already ended. Pick a plan to start again." };
-    // a switch to Practice that a cancel dropped, still to be set again (its note stays until it is,
-    // so a Keep whose switch failed is finished by the next try)
-    const switched = !!live && live.metadata?.[SWITCH_NOTE] === "practice" && !live.schedule;
-    if (!endsAt(row) && !switched)
-      return { ok: true, renewsOn: row.current_period_end, switchOn: null };
+    if (!endsAt(row)) return { ok: true, renewsOn: row.current_period_end };
     let renews = row.current_period_end;
-    let switchOn: string | null = null;
     if (isDev(row.stripe_subscription_id) || !live) {
       if (process.env.NODE_ENV === "production")
         return { ok: false, error: "That plan can't be changed here." };
@@ -295,25 +271,13 @@ export async function actionKeepPlan(
       if (error) throw error;
     } else {
       // Stripe clears a set end time with an empty value, and the period-end flag with false
-      const sub = endsAt(row)
-        ? await stripe.subscriptions.update(row.stripe_subscription_id, {
-            ...(row.cancel_at && !row.cancel_at_period_end
-              ? { cancel_at: "" }
-              : { cancel_at_period_end: false }),
-          })
-        : live;
+      const sub = await stripe.subscriptions.update(row.stripe_subscription_id, {
+        ...(row.cancel_at && !row.cancel_at_period_end
+          ? { cancel_at: "" }
+          : { cancel_at_period_end: false }),
+      });
       await saveCancelState(row, sub);
       renews = iso(sub.items?.data?.[0]?.current_period_end) ?? renews;
-      // the switch to Practice the cancel dropped comes back; its note goes only once it has
-      if (switched) {
-        if (row.plan_id === "pro")
-          switchOn = await scheduleSwitchDown(sub, row.billing_term as BillingTerm, row.user_id);
-        await stripe.subscriptions
-          .update(row.stripe_subscription_id, { metadata: { [SWITCH_NOTE]: "" } })
-          .catch((e) =>
-            console.error("[billing] switch note not cleared:", e instanceof Error ? e.message : e)
-          );
-      }
     }
     const { data: open } = await portalDb()
       .from("plan_cancellations")
@@ -329,7 +293,7 @@ export async function actionKeepPlan(
         .from("plan_cancellations")
         .update({ kept_at: new Date().toISOString() })
         .eq("id", last.id);
-    return { ok: true, renewsOn: renews, switchOn };
+    return { ok: true, renewsOn: renews };
   } catch (e) {
     console.error("[billing] keep failed:", e instanceof Error ? e.message : e);
     return { ok: false, error: "That didn't go through. Try again in a moment." };

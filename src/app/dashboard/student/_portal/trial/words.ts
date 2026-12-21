@@ -1,0 +1,96 @@
+// The free-trial offer's words and numbers (TrialOffer.tsx, TrialBar.tsx), worked out from offer.ts so
+// no price or day is written twice. The selling words never mention a card either way (founder,
+// 2026-12-20); the line under the terms states the amount and the day it is charged.
+import {
+  PLAN_RENEWAL,
+  PRO_DEFAULT_TERM,
+  PRO_LAUNCH,
+  PRO_PLAN,
+  PRO_TERMS,
+  PRO_TRIAL,
+  QUESTION_BANK,
+  formatPrice,
+  proLaunchOn,
+  type ProTerm,
+} from "@/lib/marketing/offer";
+import { PRO_CARD_LINE } from "@/lib/pro-guarantee/words";
+
+export { PRO_DEFAULT_TERM, type ProTerm };
+
+const DAY = 24 * 60 * 60 * 1000;
+
+/** The day the trial ends and the first payment is taken: "December 23", in the reader's own zone. */
+export function chargeDay(now: Date, timeZone?: string): string {
+  return new Date(now.getTime() + PRO_TRIAL.days * DAY).toLocaleDateString("en-US", {
+    month: "long",
+    day: "numeric",
+    timeZone,
+  });
+}
+
+export interface TermRow {
+  term: ProTerm;
+  label: string;
+  /** What the term comes to a month: "$66". */
+  perMonth: string;
+  /** What is billed: "$199 every 3 months". */
+  billed: string;
+  /** The regular price, crossed out before `billed` while the launch price is on. */
+  was?: string;
+  tag?: string;
+  href: string;
+}
+
+const LABEL: Record<ProTerm, string> = { year: "12 months", quarter: "3 months", month: "Monthly" };
+const TAG: Partial<Record<ProTerm, string>> = { year: "Best value", quarter: "Recommended" };
+const BILLED: Record<ProTerm, (price: string) => string> = {
+  year: (p) => `${p} once`,
+  quarter: (p) => `${p} every 3 months`,
+  month: (p) => `${p} every month`,
+};
+
+/** The three ways to pay, in the picker's order. */
+export function termRows(now: Date): TermRow[] {
+  const launch = proLaunchOn(now);
+  return PRO_TERMS.map((t) => ({
+    term: t.term,
+    label: LABEL[t.term],
+    perMonth: formatPrice(Math.round(t.price / t.months)),
+    billed: BILLED[t.term](formatPrice(t.price)),
+    was: launch && t.term === PRO_LAUNCH.term ? formatPrice(PRO_LAUNCH.regularPrice) : undefined,
+    tag: TAG[t.term],
+    href: `/checkout/start?plan=${PRO_PLAN.id}&term=${t.term}`,
+  }));
+}
+
+/** Under the terms: nothing today, then what is charged, on which day, and how it ends. */
+export function chargeLine(term: ProTerm, now: Date, timeZone?: string): string {
+  const t = PRO_TERMS.find((x) => x.term === term) ?? PRO_TERMS[0];
+  const price = formatPrice(t.price);
+  const day = chargeDay(now, timeZone);
+  if (!t.renews) return `$0 today. Then ${price} once on ${day}, for 12 months. It doesn't renew.`;
+  const every = t.months === 1 ? "a month" : `every ${t.months} months`;
+  return `$0 today. Then ${price} ${every}, starting ${day}. ${PLAN_RENEWAL}`;
+}
+
+export const TRIAL_WORDS = {
+  title: `Try ${PRO_PLAN.name} free for ${PRO_TRIAL.days} days`,
+  /** What the trial opens, most wanted first. */
+  gets: [
+    `${QUESTION_BANK.verifiedCount} questions, the hardest included`,
+    `${QUESTION_BANK.proTests} full-length exams`,
+    "Your predicted SAT score",
+    "Workshops and live office hours every week",
+    "A parent portal for your family",
+  ],
+  guarantee: PRO_CARD_LINE,
+  pick: "How to pay after the trial",
+  go: "Start my free trial",
+  going: "Opening checkout",
+  close: "Close",
+  was: "was",
+  month: "a month",
+  /** The bar across the portal for a student on the free plan. */
+  bar: `Unlock all of Karman with a ${PRO_TRIAL.days}-day free trial.`,
+  barGo: "Start free trial",
+} as const;

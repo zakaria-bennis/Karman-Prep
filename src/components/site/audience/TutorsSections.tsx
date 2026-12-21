@@ -5,7 +5,7 @@
 // get beside the close. Every price comes from offer.ts; words from site-copy.ts sections 111 to 114 and
 // 142 to 144.
 import { Arrow, Btn } from "@/components/site/parts";
-import { CONTACT, PRACTICE_PLAN as PP, TUTOR_AFFILIATE_PLAN as TA } from "@/lib/marketing/offer";
+import { CONTACT, TUTOR_AFFILIATE_PLAN as TA } from "@/lib/marketing/offer";
 import { list, pairs, section } from "@/lib/marketing/site-copy";
 import { Moves, TickCard } from "./bits";
 import Roster from "@/components/site/portals/Roster";
@@ -42,15 +42,12 @@ export default function TutorsSections({ start }: { start: string }) {
           </div>
           <TutorMath
             monthly={TA.monthly}
-            practiceMonthly={PP.monthly}
             max={TA.maxStudents}
             start={Math.min(20, TA.maxStudents)}
             w={{
               ask: sum.ask,
               unit: sum.unit,
               per: sum.per,
-              alone: sum.alone,
-              aloneUnit: sum["alone unit"],
               note: sum.note,
             }}
           />

@@ -38,7 +38,7 @@ export interface PaidProps {
   email?: string;
   /** The seat's own page, or the portal. */
   next: string;
-  /** A package that ended the student's Practice or Pro plan: the line saying so. */
+  /** A package that ended the student's Pro plan: the line saying so. */
   ended?: string | null;
   /** Said instead of the welcome: no hours could be added (a Cohort seat; notices.ts). */
   instead?: string | null;

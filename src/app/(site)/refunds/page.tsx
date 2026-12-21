@@ -20,7 +20,7 @@ import {
 export const metadata = pageMeta(
   ROUTES.refunds,
   "Karman Prep: Refund Policy",
-  `Refunds and cancellation at Karman Prep: ${PRACTICE_PLAN.name} and ${PRO_PLAN.name}, the ${$(MP.price)} cohort and its deposit, private tutoring, school licenses and tutor affiliates.`
+  `Refunds and cancellation at Karman Prep: ${PRO_PLAN.name}, the ${$(MP.price)} cohort and its deposit, private tutoring, school licenses and tutor affiliates.`
 );
 
 const [P10, P20] = PRIVATE_PACKAGES;
@@ -31,7 +31,7 @@ const halfOf = (price: number) =>
 
 /** The parts of the page, for the contents card (each is a section's heading below). */
 const CONTENTS: LegalPart[] = [
-  { id: "plans", title: `${PRACTICE_PLAN.name} and ${PRO_PLAN.name}` },
+  { id: "plans", title: PRO_PLAN.name },
   { id: "cohort", title: `The ${MP.planName}` },
   { id: "private", title: "Private tutoring" },
   { id: "schools", title: "School licenses" },
@@ -56,20 +56,19 @@ export default function RefundsPage() {
         contents={CONTENTS}
       >
         <section id="plans">
-          <h2>
-            {PRACTICE_PLAN.name} and {PRO_PLAN.name}
-          </h2>
+          <h2>{PRO_PLAN.name}</h2>
           <p>
-            {PRACTICE_PLAN.name} is {$(PRACTICE_PLAN.monthly)} a month or{" "}
-            {$(PRACTICE_PLAN.threeMonths)} for 3 months. {PRO_PLAN.name} is {$(PRO_PLAN.monthly)} a
-            month or {$(PRO_PLAN.threeMonths)} for 3 months. {PLAN_RENEWAL} The time you have
-            already paid for is not refunded. There is no free trial; the Free plan is the way to
-            try Karman first.
+            {PRO_PLAN.name} is {$(PRO_PLAN.monthly)} a month, {$(PRO_PLAN.threeMonths)} every 3
+            months, or {$(PRO_PLAN.year)} for 12 months. The monthly and 3-month plans renew until
+            cancelled. {PLAN_RENEWAL} The 12-month plan is one payment for twelve months and does
+            not renew. The time you have already paid for is not refunded. There is no free trial;
+            the Free plan is the way to try Karman first.
           </p>
           <p>
             {PRO_PLAN.name} carries a score guarantee. {PRO_REMEDY}{" "}
-            <a href={`${ROUTES.guarantee}#pro`}>What your student does for it</a>.{" "}
-            {PRACTICE_PLAN.name} has no guarantee.
+            <a href={`${ROUTES.guarantee}#pro`}>What your student does for it</a>. The{" "}
+            {PRACTICE_PLAN.name} plan, which a school or a tutor&apos;s code gives a student, is not
+            sold on its own and has no guarantee.
           </p>
         </section>
 

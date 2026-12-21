@@ -60,14 +60,24 @@ describe("effectivePlan", () => {
   });
 
   it("picks the most generous source", () => {
-    const plan = effectivePlan([sub({ plan_id: "practice" })], [grant({ planId: "pro" })], NOW);
-    expect(plan.planId).toBe("pro");
+    const plan = effectivePlan([sub({ plan_id: "pro" })], [grant({ planId: "private-10" })], NOW);
+    expect(plan.planId).toBe("private-10");
     expect(plan.source).toBe("admin");
   });
 
   it("prefers the subscription on a tie", () => {
-    const plan = effectivePlan([sub({ plan_id: "practice" })], [grant()], NOW);
+    const plan = effectivePlan([sub({ plan_id: "pro" })], [grant({ planId: "pro" })], NOW);
     expect(plan.source).toBe("subscription");
+  });
+
+  it("gives nothing for a Practice subscription, which is no longer sold", () => {
+    const old = sub({ plan_id: "practice" });
+    expect(old.planId).toBe("practice");
+    expect(effectivePlan([old], [], NOW).planId).toBe("free");
+    // Practice still comes from a grant: a school, a tutor's code or an admin
+    const granted = effectivePlan([old], [grant()], NOW);
+    expect(granted.planId).toBe("practice");
+    expect(granted.source).toBe("admin");
   });
 
   it("ignores revoked, expired and future grants", () => {

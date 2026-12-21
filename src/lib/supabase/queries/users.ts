@@ -15,8 +15,8 @@ export interface AdminUserRow {
   created_at: string;
   /** Count of linked students. Only set when role === 'parent'. */
   linked_student_count: number;
-  /** Most-recent live renewing plan (Practice, Pro, Tutor affiliate); null if none. */
-  plan_id: "practice" | "pro" | "tutor-affiliate" | null;
+  /** Most-recent live renewing plan (Pro, Tutor affiliate); null if none. */
+  plan_id: "pro" | "tutor-affiliate" | null;
   /** All cohort_ids the user is currently an active member of. */
   cohort_ids: string[];
   /** Pending diagnostic retake grants. Admin clicks "Allow retake" to
