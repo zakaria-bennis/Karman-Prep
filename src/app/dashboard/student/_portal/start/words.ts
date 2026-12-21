@@ -4,13 +4,13 @@ import type { StartStep } from "./startStore";
 
 export const START_WORDS = {
   title: "Start here",
-  say: "Two questions, about two minutes. You'll see how Karman works.",
+  say: "Start with your score. 22 questions, about 30 minutes.",
   later: "Later",
   chip: "Getting started",
   allDone: "You're set up.",
   close: "Close",
   steps: [
-    { key: "first", name: "Answer your first two questions", much: "2 minutes", go: "Start" },
+    { key: "first", name: "Find your estimated SAT score", much: "About 30 minutes", go: "Start" },
     { key: "exam", name: "Take your free full-length exam", much: "About 2 hours", go: "Open" },
     {
       key: "trial",

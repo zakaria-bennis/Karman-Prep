@@ -461,9 +461,13 @@
   opacity: 0.8;
   transition: opacity var(--t-ui) var(--out);
 }
-.ks .ob-skip:hover,
 .ks .ob-skip[aria-pressed="true"] {
   opacity: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ks .ob-skip:hover {
+    opacity: 1;
+  }
 }
 .ks .ob-skip:focus-visible {
   outline: var(--ring-w) solid rgb(var(--k-info));

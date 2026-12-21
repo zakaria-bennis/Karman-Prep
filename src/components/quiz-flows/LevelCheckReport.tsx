@@ -8,6 +8,7 @@
 // called official. Every question's review sits under it, as on a practice test's report.
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { markStartDone } from "@/app/dashboard/student/_portal/start/startStore";
 import TrialOffer from "@/app/dashboard/student/_portal/trial/TrialOffer";
 import { Card, Cta, Num, SectionHeader } from "@/components/portal";
 import type { RunView } from "@/lib/assembler/run-types";
@@ -37,6 +38,7 @@ export function LevelCheckReport({
   const [asked, setAsked] = useState<"sent" | "copied" | null>(null);
   // the goal was given before the account existed, so it is read after the first paint
   useEffect(() => {
+    markStartDone("first");
     const kept = Number(readKnown().goal);
     setGoal(Number.isFinite(kept) && kept > 0 ? kept : null);
   }, []);
