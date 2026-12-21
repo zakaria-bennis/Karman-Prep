@@ -15,7 +15,13 @@ import { creditOf, subSkillOfItem } from "@/lib/subskills/map";
 import { getSubSkill, subSkillTitle, subSkillsOfSkill } from "@/lib/subskills/taxonomy";
 import { targetDifficulty } from "@/lib/daily-ten/select";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
-import { catalogSkill, loadAdmittedBank, questionFamily, skillsInDomain } from "./bank";
+import {
+  catalogSkill,
+  loadAdmittedBank,
+  loadAdmittedByIds,
+  questionFamily,
+  skillsInDomain,
+} from "./bank";
 import { DIAGNOSTIC_BLUEPRINT, assembleDiagnostic, assembleDomainQuiz, routeHarder } from "./forms";
 import { assertNotProOnly, assertQuestionsLeft } from "./plan-gate";
 import { COUNTED_RUN_KINDS } from "@/lib/plans";
@@ -39,7 +45,7 @@ import { nextEndless, playOver } from "@/lib/play/server/play-runs";
 import { finishIfDue, finishRun, isDue, viewAfterFinish } from "./finish-run";
 import { sourceInRun } from "./variant-source";
 import { topUpEndless } from "@/lib/play/server/generated";
-import { pool72 } from "@/lib/play/server/pool72";
+import { pool72, sampleTagged } from "@/lib/play/server/pool72";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import {
   buildView,
@@ -251,31 +257,39 @@ export async function startDomainQuiz(clerkId: string, domainId: string): Promis
 
 /** The diagnostic, drawn from the bank: one timed module per section. Resumes or shows its report. */
 /** How many questions of each of the 72 skills the level check chooses from. */
-const DIAGNOSTIC_SAMPLE_PER_SKILL = 3;
+const DIAGNOSTIC_SAMPLE_PER_SKILL = 5;
 
 export async function startDiagnostic(clerkId: string): Promise<RunView> {
   const latest = await latestRunOfKind(clerkId, "diagnostic");
   const runKey = await nextDiagnosticRun(clerkId, latest);
   if (!runKey) return view(latest!);
   const seed = `${clerkId}:${runKey}`;
-  // a sample of every skill, not every question of every skill: the whole bank could not be read
-  // inside the read limit, so the check never started (seen 2026-12-20). One read a section, side
-  // by side, the size a time trial's read is; six a skill leaves the 22 plenty to choose from.
-  const halves = await Promise.all(
-    (["Reading and Writing", "Math"] as const).map((section) =>
-      pool72(
-        SKILLS72.filter((s) => s.section === section).map((s) => s.id),
-        5,
-        false,
-        DIAGNOSTIC_SAMPLE_PER_SKILL,
-        { seed }
-      )
-    )
+  // Two short steps, not one grouped read: a few question ids of every skill (primary-key reads),
+  // then one read of only those questions, which runs the full gate on each. The grouped read of a
+  // whole section took 3 to 8.5 s against the live database and was cancelled at its 8 s limit, so
+  // the check never started; this way took 0.4 to 2.6 s and then 1.0 to 1.6 s (timed 2026-12-21,
+  // four runs, from a laptop).
+  const sampled = await sampleTagged(
+    SKILLS72.map((s) => s.id),
+    DIAGNOSTIC_SAMPLE_PER_SKILL
   );
-  const bank = {
-    items: halves.flatMap((h) => h.items),
-    snapshots: new Map(halves.flatMap((h) => [...h.snapshots])),
-  };
+  const bank = sampled
+    ? await loadAdmittedByIds([...sampled.keys()], 5, false, { seed })
+    : // no question is tagged yet: the sampled pool of each section, as before
+      await Promise.all(
+        (["Reading and Writing", "Math"] as const).map((section) =>
+          pool72(
+            SKILLS72.filter((s) => s.section === section).map((s) => s.id),
+            5,
+            false,
+            3,
+            { seed }
+          )
+        )
+      ).then((halves) => ({
+        items: halves.flatMap((h) => h.items),
+        snapshots: new Map(halves.flatMap((h) => [...h.snapshots])),
+      }));
   const built = assembleDiagnostic(bank.items, { seed });
   const parts = built.map((s) => ({
     section: s.section,
