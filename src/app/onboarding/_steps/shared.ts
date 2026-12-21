@@ -90,7 +90,7 @@ export const FINDER = {
     ],
     start: "Find my score",
     free: "Free. It takes one account, so your score is saved.",
-    fits: "Based on your answers, the plan that fits you the best is",
+    fits: "Your answers point to the",
     all: "See every plan",
     /** Beside a private package: the optional free call, booked in its pop-up. */
     call: "Or book a free call first",
