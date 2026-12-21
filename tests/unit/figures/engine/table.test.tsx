@@ -245,25 +245,33 @@ describe("tables", () => {
     );
   });
 
-  it("fades the edge with more content past it, and keeps the title and note in view", () => {
+  it("says to swipe a table wider than its frame, shows how much is left, and keeps the title and note in view", () => {
     const { container } = render(<TableView spec={oneTable(fixture(LAKES))} />);
     const frame = container.querySelector<HTMLElement>("[role=region]")!;
     const fade = (side: string) =>
       container.querySelector(`[data-fade=${side}]`)!.getAttribute("data-shown");
+    const line = () => container.querySelector("[data-swipe-line]");
+    const thumb = container.querySelector<HTMLElement>("[data-swipe-bar] > div")!;
     expect(fade("right")).toBe("false");
+    expect(line()).toBeNull();
     const size = { scrollLeft: 0, clientWidth: 300, scrollWidth: 600 };
     for (const key of Object.keys(size) as (keyof typeof size)[])
       Object.defineProperty(frame, key, { configurable: true, get: () => size[key] });
     act(() => void fireEvent.scroll(frame));
     expect(fade("right")).toBe("true");
-    expect(fade("left")).toBe("false");
+    expect(line()!.getAttribute("data-shown")).toBe("true");
+    expect(line()!.textContent).toContain("Swipe for more columns");
+    expect([thumb.style.left, thumb.style.width]).toEqual(["0%", "50%"]);
     const title = container.querySelector<HTMLElement>("caption > span")!;
     expect(title.className).toContain("sticky");
     expect(title.style.width).toBe("300px");
     size.scrollLeft = 300;
     act(() => void fireEvent.scroll(frame));
     expect(fade("right")).toBe("false");
-    expect(fade("left")).toBe("true");
+    // At the last column the line goes quiet but keeps its room, so the table never jumps.
+    expect(line()!.getAttribute("data-shown")).toBe("false");
+    expect(thumb.style.left).toBe("50%");
+    expect(container.querySelector("figure")!.hasAttribute("data-scrolled")).toBe(true);
     // The note stays in view the same way.
     const { container: noted } = render(
       <TableView spec={oneTable(fixture("53478b9e-852b-4a01-86b7-f4f57f510b67"))} />

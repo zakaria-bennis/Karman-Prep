@@ -151,7 +151,7 @@ describe("QuestionTable — wide tables", () => {
   it("keeps one type size and lets headings wrap, scrolling inside the frame", () => {
     const { container } = render(<QuestionTable data={wide(8)} renderMath={false} />);
     const th = container.querySelector("thead th") as HTMLElement;
-    expect(th.className).toContain("text-base");
+    expect(th.className).toContain("text-[length:calc(1rem*var(--table-text,1))]");
     expect(th.className).not.toContain("whitespace-nowrap");
     // The sideways scroll lives inside the frame, not on the frame itself.
     expect(container.querySelector("[role=region]")?.className).toContain("overflow-x-auto");
@@ -242,7 +242,9 @@ describe("QuestionTable — founder review 2026-10-22", () => {
     );
     const figure = container.querySelector("figure")!;
     expect(figure.className).not.toMatch(/(^|\s)p[xy]?-\d/);
-    expect(container.querySelector("td")?.className).toContain("md:text-lg");
+    expect(container.querySelector("td")?.className).toContain(
+      "md:text-[length:calc(1.125rem*var(--table-text,1))]"
+    );
   });
 });
 
