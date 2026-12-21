@@ -54,6 +54,7 @@ import { PLANS, menuOf, type Page, type Plan } from "./plans";
 import { DemoSwitches } from "./DemoSwitches";
 import { useEntryAsk } from "./Entry";
 import { ShellOverlays } from "./ShellOverlays";
+import StartGuide from "./start/StartGuide";
 import Tour from "./tour/Tour";
 import TrialBar from "./trial/TrialBar";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
@@ -70,6 +71,7 @@ import { useStill } from "@/lib/painting/useStill";
 function Shell({ viewingAs }: { viewingAs: boolean }) {
   const q = useSearchParams();
   const planQ = q.get("plan");
+  const guided = q.get("start") === "guide";
   const still = useStill();
   /* a signed-in student: their own plan, and no demo switches */
   const real = usePortalData();
@@ -302,6 +304,7 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
       desk={named?.desk}
       mistakesOnMenu={mistakesOnMenu}
       homeIsLibrary={homeIsLibrary}
+      guided={guided && (real ? real.planId === "free" : free)}
       welcome={welcome}
       entering={entering}
       intro={intro}
@@ -371,10 +374,17 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
 
       {(real ? real.planId === "free" && !viewingAs : free) && !welcome && <TrialBar />}
 
-      <Tour
-        enabled={real !== null && !viewingAs && !welcome && !entering}
-        showTrial={real?.planId === "free"}
-      />
+      {/* two first runs to compare (founder, 2026-12-20): ?start=guide is the guided start, else the tour */}
+      {guided ? (
+        <StartGuide
+          enabled={(real ? real.planId === "free" && !viewingAs : free) && !welcome && !entering}
+        />
+      ) : (
+        <Tour
+          enabled={real !== null && !viewingAs && !welcome && !entering}
+          showTrial={real?.planId === "free"}
+        />
+      )}
 
       {!real && q.get("demo") !== "0" && (
         <DemoSwitches

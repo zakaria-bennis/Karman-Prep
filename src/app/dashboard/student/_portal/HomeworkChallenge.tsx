@@ -34,7 +34,7 @@ function Mark({ size }: { size: number }) {
 
 /** The design page's two (stand-ins): one Reading and Writing question and one Math question. A
  *  signed-in student's are today's real two, answered over the city (play/ChallengePlay.tsx). */
-const TODAY: LocalQuestion[] = [
+export const TODAY: LocalQuestion[] = [
   {
     subject: "reading_writing",
     text: "The scientist's early results were promising; ______, she repeated the experiment twice before publishing. Which choice completes the text with the most logical transition?",

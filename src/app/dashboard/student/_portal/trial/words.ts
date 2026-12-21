@@ -74,7 +74,7 @@ export function chargeLine(term: ProTerm, now: Date, timeZone?: string): string 
 }
 
 export const TRIAL_WORDS = {
-  title: `Try ${PRO_PLAN.name} free for ${PRO_TRIAL.days} days`,
+  title: `Your next ${PRO_TRIAL.days} days of SAT prep are on us`,
   /** What the trial opens, most wanted first. */
   gets: [
     `${QUESTION_BANK.verifiedCount} questions, the hardest included`,
