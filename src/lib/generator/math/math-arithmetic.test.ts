@@ -94,8 +94,11 @@ function valueOf(tex: string): number | null {
 
 const BARE = /^\s*-?[\d.]+\s*$/;
 
-/** The equations in a text whose two sides are plain arithmetic and do not agree. */
-function falseSums(text: string): string[] {
+/**
+ * The equations in a text whose two sides are plain arithmetic and do not agree. `bareAllowed`
+ * lets two bare numbers differ, for work that calls them false: "0 = 5, so no solution".
+ */
+function falseSums(text: string, bareAllowed = false): string[] {
   const out: string[] = [];
   for (const [, math] of text.matchAll(/\$((?:\\.|[^$\\])+)\$/g)) {
     const sides = math.split("=");
@@ -103,8 +106,7 @@ function falseSums(text: string): string[] {
     for (let i = 1; i < sides.length; i++) {
       const [a, b] = [values[i - 1], values[i]];
       if (a === null || b === null) continue;
-      // Two bare numbers are a statement the work calls false on purpose: "0 = 5, so no solution".
-      if (BARE.test(sides[i - 1]) && BARE.test(sides[i])) continue;
+      if (bareAllowed && BARE.test(sides[i - 1]) && BARE.test(sides[i])) continue;
       if (Math.abs(a - b) > 1e-6 * Math.max(1, Math.abs(a), Math.abs(b))) out.push(math);
     }
   }
@@ -114,6 +116,7 @@ function falseSums(text: string): string[] {
 describe("the arithmetic reader", () => {
   it("catches a product printed without its brackets", () => {
     expect(falseSums("$21 - 0 = 2$")).toHaveLength(1);
+    expect(falseSums("$y = 66 = 36$")).toHaveLength(1);
     expect(falseSums("so $f(5) = 35 + 2 = 17$")).toHaveLength(1);
     expect(falseSums("$23^2 + 1 = 19$")).toHaveLength(1);
   });
@@ -138,10 +141,11 @@ describe.each(
 )("template %s", (_id, template) => {
   it(`writes only true sums over ${SEEDS} seeds`, () => {
     const bad: string[] = [];
+    const bareAllowed = template.skill === "m-number-of-solutions";
     for (let seed = 1; seed <= SEEDS; seed++) {
       const item = buildItem(template, seed);
       if (!isItem(item)) continue;
-      for (const sum of falseSums(item.explanation)) bad.push(`seed ${seed}: ${sum}`);
+      for (const sum of falseSums(item.explanation, bareAllowed)) bad.push(`seed ${seed}: ${sum}`);
     }
     expect(bad, bad.slice(0, 8).join("\n")).toEqual([]);
   });
