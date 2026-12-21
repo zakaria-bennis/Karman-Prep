@@ -14,6 +14,19 @@ export const goalStart = (score: number | null): number =>
 export const FINDER = {
   hello: "Welcome. I'm Karman. Let's find your plan.",
   helloButton: "Get started",
+  /** Three looks of the welcome, to compare (/onboarding?look=a, b or c). The founder picks one; the
+   *  other two are then deleted. */
+  looks: {
+    a: {
+      say: "Welcome. I'm Karman. Here's how this goes.",
+      steps: ["Answer a few questions", "Take a short level check", "Get your score and your plan"],
+    },
+    b: {
+      say: "Your SAT plan, in about two minutes.",
+      facts: ["About 2 minutes", "No account needed", "Free"],
+    },
+    c: { hi: "Welcome. I'm Karman." },
+  },
   next: "Continue",
   role: {
     say: "Who's flying with us?",

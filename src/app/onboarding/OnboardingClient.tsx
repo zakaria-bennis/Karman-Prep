@@ -114,6 +114,8 @@ export default function OnboardingClient({
   const [dir, setDir] = useState<1 | -1>(1);
   const [bad, setBad] = useState("");
   const [ready, setReady] = useState(false);
+  /** Which look of the welcome is shown, while the founder compares them (?look=a, b or c). */
+  const [look, setLook] = useState<"a" | "b" | "c" | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [parentBusy, startParent] = useTransition();
   // a choice was just tapped and the flow is about to move on
@@ -165,8 +167,14 @@ export default function OnboardingClient({
     } catch {
       // a private window may refuse storage: the plan-finder still works, it just starts fresh
     }
+    const asked = new URLSearchParams(window.location.search).get("look");
+    if (asked === "a" || asked === "b" || asked === "c") setLook(asked);
     setReady(true);
   }, [who, signedIn]);
+  // look c has no welcome screen: the fox says hello above the first question
+  useEffect(() => {
+    if (look === "c" && step === 0) setStep(sure && role ? 2 : 1);
+  }, [look, step, sure, role]);
   useEffect(() => {
     if (!ready) return;
     try {
@@ -329,6 +337,8 @@ export default function OnboardingClient({
     prior: W.prior.say,
     plan: W.plan.say,
   };
+  if (look === "a" || look === "b") said.hello = W.looks[look].say;
+  if (look === "c" && step <= 2) said[at] = `${W.looks.c.hi} ${said[at]}`;
   const moment = MOMENTS.includes(at);
   const isLast = at === "plan";
 
@@ -382,7 +392,25 @@ export default function OnboardingClient({
           }}
         >
           {moment ? (
-            <Guide say={said[at]} big />
+            <Guide say={said[at]} big>
+              {at === "hello" && look === "a" ? (
+                <ol className="ob-steps">
+                  {W.looks.a.steps.map((line, i) => (
+                    <li key={line}>
+                      <b>{i + 1}</b>
+                      {line}
+                    </li>
+                  ))}
+                </ol>
+              ) : null}
+              {at === "hello" && look === "b" ? (
+                <ul className="ob-facts">
+                  {W.looks.b.facts.map((fact) => (
+                    <li key={fact}>{fact}</li>
+                  ))}
+                </ul>
+              ) : null}
+            </Guide>
           ) : (
             <div className="ob-card rs-start">
               {at === "role" && (
