@@ -8,8 +8,9 @@
  *   QUIZ_BANK_FILE=/outside/bank.jsonl node tests/quiz-shell/fixture/server.mjs     (another terminal)
  *   QUIZ_BANK_FILE=/outside/bank.jsonl node scripts/question-display/screen-check.mjs [--all] [--out f]
  *
- * Without --all it opens only the questions that can fail this way: a table, graph answers, or math
- * too long for a phone's line. Exits 1 when it finds something.
+ * It opens the questions that can fail this way: a table, graph answers, or a long piece of math.
+ * --all opens every question, and --only <file> the ones an earlier --out file names. Exits 1 when it
+ * finds something.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
@@ -40,9 +41,11 @@ const canFail = (q) =>
   q.answer_choices.some((c) => c.choice_table_data || c.choice_figure_spec) ||
   (q.subject === "math" &&
     (longMath(q.question_text) || q.answer_choices.some((c) => longMath(c.choice_text))));
+const only = args.includes("--only") ? args[args.indexOf("--only") + 1] : null;
+const again = only && new Set(JSON.parse(readFileSync(only, "utf8")).map((b) => b.id));
 const picked = bank
   .map((q, i) => ({ q, i }))
-  .filter(({ q }) => args.includes("--all") || canFail(q));
+  .filter(({ q }) => (again ? again.has(q.id) : args.includes("--all") || canFail(q)));
 
 /** Runs in the page: what is wrong with the question on screen. */
 function measure() {
@@ -71,10 +74,13 @@ function measure() {
       const flow = getComputedStyle(a).overflowX;
       if (flow === "visible") continue;
       const box = a.getBoundingClientRect();
+      if (box.width <= 2) break; // words kept for screen readers only
       const over = r.right > box.right + 2 || r.left < box.left - 2;
       // A table that slides says so (TableView's swipe line).
       if (over && (flow === "auto" || flow === "scroll")) {
-        const told = a.parentElement?.parentElement?.querySelector("[data-swipe-line]");
+        let near = a;
+        for (let up = 0; up < 4 && near.parentElement; up++) near = near.parentElement;
+        const told = near.querySelector("[data-swipe-line][data-shown='true']");
         if (!told) cut.add(`"${n.textContent.trim().slice(0, 30)}" needs an unannounced slide`);
       } else if (over) cut.add(`"${n.textContent.trim().slice(0, 30)}" is cut off`);
       if (over) break;
