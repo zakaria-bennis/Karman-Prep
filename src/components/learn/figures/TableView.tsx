@@ -179,7 +179,7 @@ function SwipeLine({ shown }: { shown: boolean }) {
 
 function renderText(text: string, renderMath: boolean): ReactNode {
   const words = plainWords(text) && plainWords(displayProse(text));
-  if (!words) return renderMath ? <MathText text={text} /> : displayProse(text);
+  if (!words) return renderMath ? <MathText text={text} wholeWords /> : displayProse(text);
   return (
     <span>
       {words.map((w, i) =>

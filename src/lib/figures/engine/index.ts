@@ -54,9 +54,17 @@ export const MIN_FIGURE_SCALE = HOUSE.minFontOnScreen / HOUSE.font;
  * keep the house font size: relative to its text the figure grows taller
  * rather than shrinking its text (spec §2 Devices). The default aspect is
  * kept, so a plane's units stay square and its circles round.
+ *
+ * A drawn shape is different: its labels must fit inside it, and one pixel a unit left a phone
+ * 320 px wide with a shape too small to hold them (460 live figures lost a label or drew it outside
+ * its angle). It keeps its default height and is laid out as wide as its text can bear, at
+ * minFontOnScreen.
  */
 export function boxForWidth(spec: FigureSpec, width?: number | null): Box {
-  return fitBox(defaultBox(spec), width);
+  const box = defaultBox(spec);
+  const fitted = fitBox(box, width);
+  if (spec.type !== "geometry2d" || fitted === box) return fitted;
+  return { width: Math.floor(width! / MIN_FIGURE_SCALE), height: box.height };
 }
 
 /** `box`, or in a container too narrow for it a box at the container's width (see boxForWidth). */

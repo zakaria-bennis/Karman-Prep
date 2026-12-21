@@ -87,3 +87,32 @@ public.
 - **Grouped bars:** each group differs by pattern, not only by shade: gray, stripes, blue.
 - **Circle on a grid:** the grid boxes are always square, so the circle is round.
 - **Underlined words:** underlined in the passage, never named on a line of their own.
+
+## What the first check led to (2026-12-20)
+
+- **A long equation is set smaller until all of it shows** (`EquationLine.tsx`). Its end is never
+  hidden past a phone's edge.
+- **A drawn shape on a narrow phone keeps every label**, text at 12px or more, and an angle's measure
+  is written inside its angle wherever there is room.
+- **No word in a table is broken in two.**
+- **A sentence the source broke with an empty line is joined.** Words a line names as underlined
+  ("Underlined claim: ...", "The word placed is underlined in the excerpt.") are underlined instead.
+
+## How the standard is kept (2026-12-20)
+
+The rules run by themselves, so a question cannot drift from the standard unseen.
+
+- **The rules:** `src/lib/question-bank/display-check.ts` (words and answers) and
+  `src/lib/figures/engine/display-checks.ts` (drawings, at a laptop's, a phone's and the narrowest
+  phone's width). They lay a question out with the quiz screen's own code. A new display rule gets
+  its check here, and a test with an invented fault.
+- **Before a generated question goes live:** `src/lib/generator/persist.ts` hides one with a fault.
+- **Every night, every live question:** `.github/workflows/question-display-nightly.yml` runs
+  `scripts/question-display/check-bank.ts`, and fails when a live question has a fault. This is what
+  catches an imported or hand-edited question. Run it by hand after any bank change. The repository
+  is public, so its log names ids and faults, never a question's words.
+- **On the real screen:** `scripts/question-display/screen-check.mjs` opens questions in the quiz at
+  three sizes and measures cut-off words, sideways scroll and broken math. Run it by hand after a
+  change to the quiz screen, tables or math.
+- **Noted, not a fault:** a tick number a curve passes through (the founder has not ruled on it), and
+  what only a phone 320 wide shows.

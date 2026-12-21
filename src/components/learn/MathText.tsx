@@ -21,6 +21,7 @@ import katex from "katex";
 import "katex/dist/katex.min.css";
 import "./equation-line.css";
 import { cn } from "@/lib/utils";
+import { EquationLine } from "./EquationLine";
 import { stretchParens } from "./stretch-parens";
 import { parseSourceUnderlining } from "./source-underlining";
 import { parseSourceItalics } from "./source-italics";
@@ -46,6 +47,8 @@ interface Props {
    *  stems and answer choices, so we only enable this on passages,
    *  where authors use it as a placeholder. */
   treatBlankWord?: boolean;
+  /** A table cell: its column is made as wide as its longest word, so no word is ever broken. */
+  wholeWords?: boolean;
 }
 
 /** Fill-in-the-blank markers (patterns in dash-blank-display.ts):
@@ -117,6 +120,7 @@ export default function MathText({
   serializedFunctionLines = false,
   equationLines = false,
   calculator = false,
+  wholeWords = false,
 }: Props) {
   // Both the drawing and the calculator's keys split the text as it is shown, after the
   // line-start hyphen pass, so the k-th drawn piece of math is the k-th keyed one.
@@ -214,9 +218,9 @@ export default function MathText({
         // An equation on its own line (equation-line.css): centered, a size up, the calculator
         // button in the room kept at its right, so it sits beside the equation.
         <Fragment key={i}>
-          <span
+          <EquationLine
             className={`math-equation-line block ${blockClassName}`}
-            dangerouslySetInnerHTML={{ __html: renderKaTeX(s.latex, true) }}
+            html={renderKaTeX(s.latex, true)}
           />
           {calculator && sourceAction(s.latex)}
         </Fragment>
@@ -248,7 +252,7 @@ export default function MathText({
   return (
     <span
       className={tall ? `${className} math-fraction-lines` : className}
-      style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
+      style={{ whiteSpace: "pre-wrap", overflowWrap: wholeWords ? "normal" : "anywhere" }}
     >
       {runs.map((run, index) =>
         run.underlined ? (

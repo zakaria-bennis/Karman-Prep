@@ -152,8 +152,10 @@ function blocksOfParagraph(para: string, wholeText: string): StemBlock[] {
   return out;
 }
 
-/** A line naming the underlined words instead of underlining them: Underlined portion: “...” */
-const UNDERLINED_LINE = /\n+[ \t]*Underlined portion:[ \t]*“([^”\n]+)”[ \t]*(?=\n|$)/;
+/** A line naming the underlined words instead of underlining them: Underlined portion: “...”,
+ *  Underlined claim: ..., or "The word placed is underlined in the excerpt." */
+const UNDERLINED_LINE =
+  /\n+[ \t]*(?:Underlined (?:portion|claim|sentence|text|word|phrase):[ \t]*(?:“([^”\n]+)”|([^“\n]+?))|The (?:word|phrase) [“"]?([^”"\n]+?)[”"]? is underlined in the (?:excerpt|text|passage)\.)[ \t]*(?=\n|$)/;
 
 /**
  * The underlined words underlined in the passage, where a source named them on a line of their
@@ -163,11 +165,29 @@ const UNDERLINED_LINE = /\n+[ \t]*Underlined portion:[ \t]*“([^”\n]+)”[ \t
 export function underlineNamedPortion(text: string): string {
   const m = UNDERLINED_LINE.exec(text);
   if (!m) return text;
-  const quote = m[1];
+  const quote = m[1] ?? m[2] ?? m[3];
   const before = text.slice(0, m.index);
   if (before.split(quote).length !== 2 || /<u>|\[\[u\]\]/.test(before)) return text;
   const after = text.slice(m.index + m[0].length).replace(/^\n+/, "");
   return `${before.replace(quote, `<u>${quote}</u>`)}\n\n${after}`;
+}
+
+/** A sentence the source broke in two with an empty line ("graphic art\n\nof his own tribe") made
+ *  whole: the first half ends on a word or comma, the second starts in lower case, and both are
+ *  prose (founder, 2026-12-20: nine questions showed half a sentence, then a gap). */
+function joinHalves(blocks: StemBlock[]): StemBlock[] {
+  return blocks.reduce<StemBlock[]>((out, b) => {
+    const last = out[out.length - 1];
+    if (
+      last?.kind === "prose" &&
+      b.kind === "prose" &&
+      /[A-Za-z,]$/.test(last.text) &&
+      /^[a-z]{2,}\s/.test(b.text)
+    )
+      out[out.length - 1] = { kind: "prose", text: `${last.text} ${b.text}` };
+    else out.push(b);
+    return out;
+  }, []);
 }
 
 /** A reading question's stored words as blocks to set. The question is marked and placed last;
@@ -175,7 +195,7 @@ export function underlineNamedPortion(text: string): string {
 export function layoutStem(text: string, { prompt: findPrompt = true } = {}): StemBlock[] {
   const clean = underlineNamedPortion(text.replace(/\r\n?/g, "\n")).trim();
   if (!clean) return [];
-  const blocks = clean.split(/\n[ \t]*\n+/).flatMap((p) => blocksOfParagraph(p, clean));
+  const blocks = joinHalves(clean.split(/\n[ \t]*\n+/).flatMap((p) => blocksOfParagraph(p, clean)));
   if (!findPrompt) return blocks;
   // The question is the last prose block that asks; when the source put it first, it moves last.
   const proseIdx = blocks

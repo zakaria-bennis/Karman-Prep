@@ -408,14 +408,17 @@ function angleLabel(part: Extract<Part, { kind: "angle" }>, label: Label, ctx: L
     Math.abs(bis[1]) < EPS ? Infinity : hh / Math.abs(bis[1])
   );
   const r0 = Math.max(0, need - HOUSE.labelOffset - inside);
-  return { anchor: add(v, mul(bis, r0)), preferred: bis };
+  /** The label's middle lies between the two rays. */
+  const rather = ([l, r, t, bottom]: [number, number, number, number]) =>
+    dot(unit(sub([(l + r) / 2, (t + bottom) / 2], v)), bis) >= Math.cos(half);
+  return { anchor: add(v, mul(bis, r0)), preferred: bis, rather };
 }
 
 function pendingLabels(ctx: LabelContext, issues: SceneIssue[]): PendingLabel[] {
   const out: PendingLabel[] = [];
   for (const label of ctx.spec.labels) {
     const part = ctx.parts.get(label.on);
-    let spot: { anchor: Pt; preferred: Pt } | null = null;
+    let spot: (Pick<PendingLabel, "rather"> & { anchor: Pt; preferred: Pt }) | null = null;
     if (part?.kind === "text") continue; // set at its spot (freeTexts)
     if (part?.kind === "point") spot = pointLabel(part.id, ctx);
     else if (part?.kind === "dimension") {
@@ -452,6 +455,7 @@ function pendingLabels(ctx: LabelContext, issues: SceneIssue[]): PendingLabel[] 
       anchor: { x: spot.anchor[0], y: spot.anchor[1] },
       preferred: { dx: spot.preferred[0], dy: spot.preferred[1] },
       partId: label.on,
+      rather: spot.rather,
     });
   }
   return out;

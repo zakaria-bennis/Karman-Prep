@@ -26,6 +26,9 @@ export type PendingLabel = {
   size?: number;
   /** When given, a spot counts only if its box [left, right, top, bottom] passes (inside a region). */
   within?: (box: [number, number, number, number]) => boolean;
+  /** Where the label should be when there is room (inside its angle), even further out; only when
+   *  no such spot is free does it take one outside. */
+  rather?: (box: [number, number, number, number]) => boolean;
 };
 
 type Box = { width: number; height: number };
@@ -327,7 +330,7 @@ export function placeLabels(
     const hh = (1.25 * font) / 2;
 
     /** The label centred near (x, y), slid inside the box, when that spot is free. */
-    const at = (x: number, y: number): TextItem | null => {
+    const at = (x: number, y: number, strict: boolean): TextItem | null => {
       // Near an edge the box slides inward rather than leaving the figure.
       const cx = clamp(x, hw, box.width - hw);
       const cy = clamp(y, hh, box.height - hh);
@@ -354,30 +357,30 @@ export function placeLabels(
         return null;
       if (taken.some((o) => rectsOverlap(padded, o))) return null;
       if (label.within && !label.within(r)) return null;
+      if (strict && !label.rather?.(r)) return null;
       if (lines.some((sg) => segHitsRect(sg, padded))) return null;
       return item;
     };
 
-    let found: TextItem | null = null;
-    search: for (const factor of DISTANCE_FACTORS) {
-      for (let k = 0; k < ANGLE_STEPS; k++) {
-        // 0, +45, -45, +90, -90, +135, -135, 180 degrees from the preferred side.
-        const step = k === 0 ? 0 : Math.ceil(k / 2) * (k % 2 === 1 ? 1 : -1);
-        const a = base + (step * 2 * Math.PI) / ANGLE_STEPS;
-        const ux = Math.cos(a);
-        const uy = Math.sin(a);
-        // The ray from the anchor runs through the box center and enters the
-        // box at exactly the offset distance.
-        const inside = Math.min(
-          Math.abs(ux) < 1e-9 ? Infinity : hw / Math.abs(ux),
-          Math.abs(uy) < 1e-9 ? Infinity : hh / Math.abs(uy)
-        );
-        const dist = HOUSE.labelOffset * factor + inside;
-        found = at(label.anchor.x + ux * dist, label.anchor.y + uy * dist);
-        if (found) break search;
+    const search = (strict: boolean): TextItem | null => {
+      for (const factor of DISTANCE_FACTORS) {
+        for (let k = 0; k < ANGLE_STEPS; k++) {
+          // 0, +45, -45, +90, -90, +135, -135, 180 degrees from the preferred side.
+          const step = k === 0 ? 0 : Math.ceil(k / 2) * (k % 2 === 1 ? 1 : -1);
+          const a = base + (step * 2 * Math.PI) / ANGLE_STEPS;
+          const ux = Math.cos(a);
+          const uy = Math.sin(a);
+          // The ray from the anchor runs through the box center and enters the
+          // box at exactly the offset distance.
+          const inside = Math.min(
+            Math.abs(ux) < 1e-9 ? Infinity : hw / Math.abs(ux),
+            Math.abs(uy) < 1e-9 ? Infinity : hh / Math.abs(uy)
+          );
+          const dist = HOUSE.labelOffset * factor + inside;
+          const spot = at(label.anchor.x + ux * dist, label.anchor.y + uy * dist, strict);
+          if (spot) return spot;
+        }
       }
-    }
-    if (!found) {
       const corners = [
         [1, -1],
         [-1, -1],
@@ -388,14 +391,16 @@ export function placeLabels(
           Math.abs(angleBetween(Math.atan2(p[1], p[0]), base)) -
           Math.abs(angleBetween(Math.atan2(q[1], q[0]), base))
       );
-      corner: for (const factor of DISTANCE_FACTORS) {
+      for (const factor of DISTANCE_FACTORS) {
         const d = (HOUSE.labelOffset * factor) / Math.SQRT2 + GAP;
         for (const [sx, sy] of corners) {
-          found = at(label.anchor.x + sx * (d + hw), label.anchor.y + sy * (d + hh));
-          if (found) break corner;
+          const spot = at(label.anchor.x + sx * (d + hw), label.anchor.y + sy * (d + hh), strict);
+          if (spot) return spot;
         }
       }
-    }
+      return null;
+    };
+    const found = (label.rather ? search(true) : null) ?? search(false);
 
     if (found) {
       placed.push(found);

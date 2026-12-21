@@ -2,7 +2,7 @@
    question, centered, and sendable to the calculator). Centered and a size up, like the real
    test. The box hugs the equation with equal room each side, so the equation stays centered and
    the calculator button (placed in the box's top-right corner, TransferControl.tsx) sits just
-   beside it. A long equation scrolls inside its own box on a phone, never the page. */
+   beside it. A long equation is set smaller until it fits (EquationLine.tsx). */
 .math-equation-line {
   box-sizing: border-box;
   width: fit-content;
@@ -15,6 +15,9 @@
   line-height: 1.4;
   text-align: center;
   white-space: normal;
+}
+.math-equation-line[data-tight] {
+  padding-left: 0;
 }
 .math-equation-line .katex-display {
   margin: 0;
