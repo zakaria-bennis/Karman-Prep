@@ -146,7 +146,7 @@ describe("the figure", () => {
     });
     expect(codes(drawn(spec))).toContain("clipped");
   });
-  it("notes a number crossed by a curve, and does not stop the question for it", () => {
+  it("passes a line through an axis number, which the drawing moves out of the way", () => {
     const found = questionDisplayProblems(
       drawn(
         plane([
@@ -156,8 +156,7 @@ describe("the figure", () => {
         ])
       )
     );
-    expect(found.map((p) => p.code)).toContain("crossed_text");
-    expect(found.filter(isBlocking)).toEqual([]);
+    expect(found).toEqual([]);
   });
 });
 
@@ -165,4 +164,5 @@ it("stops a question for a fault on an ordinary phone, not for one only the narr
   expect(isBlocking({ code: "clipped", detail: "", at: ["phone", "small phone"] })).toBe(true);
   expect(isBlocking({ code: "clipped", detail: "", at: ["small phone"] })).toBe(false);
   expect(isBlocking({ code: "underline", detail: "" })).toBe(true);
+  expect(isBlocking({ code: "crossed_text", detail: "", at: ["laptop"] })).toBe(true);
 });

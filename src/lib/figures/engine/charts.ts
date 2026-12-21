@@ -18,6 +18,7 @@
  * - A title wraps above the plot; with two or more named series a legend
  *   wraps below it. The figure grows taller for both, so the plot keeps its size.
  */
+import { clearNumbers } from "./clear-numbers";
 import { chartDetail } from "./describe-detail";
 import { HOUSE } from "./house";
 import { textWidth } from "./labels";
@@ -541,6 +542,7 @@ export function buildChart(spec: FigureSpec, box: Box): Scene {
     }
   }
   items.push(...dots); // points draw on top of the lines through them
+  issues.push(...clearNumbers(items, axes.numbers, full));
   titleLines.forEach((text, k) => {
     items.push({
       t: "text",

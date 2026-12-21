@@ -93,7 +93,7 @@
 <text x="314" y="424.2" text-anchor="end" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">−4</text>
 <path d="M317 374.4 L323 374.4" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
 </path>
-<text x="314" y="379.4" text-anchor="end" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">−3</text>
+<text x="314" y="389.4" text-anchor="end" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">−3</text>
 <path d="M317 329.6 L323 329.6" fill="none" stroke="var(--figure-ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
 </path>
 <text x="314" y="334.6" text-anchor="end" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">−2</text>

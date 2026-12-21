@@ -98,6 +98,11 @@ public.
 - **A sentence the source broke with an empty line is joined.** Words a line names as underlined
   ("Underlined claim: ...", "The word placed is underlined in the excerpt.") are underlined instead.
 
+- **No line or curve runs through a number on a graph's axis** (founder, 2026-12-21), nor through
+  "O", x or y. The number moves to the nearest clear spot beside its own tick: along the axis, to its
+  other side, or a little further off (`src/lib/figures/engine/clear-numbers.ts`). One with no clear
+  spot at all, seen only on the narrowest phones, is left out; its tick stays.
+
 ## How the standard is kept (2026-12-20)
 
 The rules run by themselves, so a question cannot drift from the standard unseen.
@@ -114,5 +119,4 @@ The rules run by themselves, so a question cannot drift from the standard unseen
 - **On the real screen:** `scripts/question-display/screen-check.mjs` opens questions in the quiz at
   three sizes and measures cut-off words, sideways scroll and broken math. Run it by hand after a
   change to the quiz screen, tables or math.
-- **Noted, not a fault:** a tick number a curve passes through (the founder has not ruled on it), and
-  what only a phone 320 wide shows.
+- **Noted, not a fault:** what only a phone 320 wide shows.
