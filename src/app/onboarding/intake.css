@@ -54,6 +54,15 @@
   align-items: center;
   gap: 6px;
 }
+/* the top bar's dark strip (z-index 50) lay over the progress bars and hid them (2026-12-21): the
+   questions sit above the strip; the logo stays clickable because nothing of theirs covers it */
+.ks .ob:has(.ob-seg) {
+  z-index: 51;
+  pointer-events: none;
+}
+.ks .ob:has(.ob-seg) > * {
+  pointer-events: auto;
+}
 .ks .ob-seg button {
   flex: none;
   width: 44px;
@@ -71,6 +80,22 @@
 }
 .ks .ob-seg button[disabled] {
   opacity: 0;
+}
+/* over the night sky the bars and the arrow were too faint to see (founder, 2026-12-21): ivory, and
+   the arrow on its own small disc of glass */
+.ks.lit[data-mode="dark"] .ob-seg {
+  color: rgb(var(--k-ivory));
+}
+.ks.lit[data-mode="dark"] .ob-seg button {
+  background: rgb(var(--k-ivory) / 0.14);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  margin-left: 0;
+  margin-right: 6px;
+}
+.ks.lit[data-mode="dark"] .ob-seg i {
+  background: rgb(var(--k-ivory) / 0.3);
+  box-shadow: none;
 }
 .ks .ob-seg button:focus-visible {
   outline: var(--ring-w) solid rgb(var(--k-info));
@@ -354,9 +379,20 @@
   font-weight: 600;
   opacity: 0.7;
 }
+/* "Not sure yet" is the answer wanted least, so it is the quietest thing on the card (founder,
+   2026-12-21): a small line of text under the dates, not a full-width button */
 .ks .ob-row button[data-wide] {
   grid-column: 1 / -1;
-  min-height: 52px;
+  justify-self: center;
+  min-height: 44px;
+  padding: 0 18px;
+  background: none;
+  box-shadow: none;
+  font-size: 15.5px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  opacity: 0.8;
 }
 @media (max-width: 640px) {
   .ks .ob-opts.ob-row {
