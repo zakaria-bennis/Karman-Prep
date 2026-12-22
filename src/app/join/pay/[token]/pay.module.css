@@ -116,7 +116,8 @@
 
 .promise {
   font: 400 28px/1.2 var(--font-serif);
-  font-variant-numeric: lining-nums;
+  /* the same figures as the price: the face's own "100" reads as "1oo" */
+  font-variant-numeric: tabular-nums lining-nums;
   text-wrap: balance;
 }
 
@@ -126,9 +127,19 @@
   align-items: center;
   min-height: 44px;
   margin: -8px 0;
+  gap: 4px;
   color: inherit;
   font-weight: 600;
-  text-underline-offset: 4px;
+  text-decoration: none;
+}
+
+.link svg {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* ---- the three terms: the portal's own bar of choices, here real radio buttons ---- */
@@ -266,7 +277,8 @@
 @media (hover: hover) and (pointer: fine) {
   .legal a:hover,
   .link:hover {
-    text-decoration-thickness: 2px;
+    text-decoration: underline;
+    text-underline-offset: 4px;
   }
 }
 
