@@ -122,7 +122,7 @@ describe("a run", () => {
     const send = vi.fn(async () => {}).mockRejectedValueOnce(new Error("down"));
     const d = made({ send });
     expect(await runReminders(d, NOW, ON)).toMatchObject({ sent: 1, failed: 1 });
-    expect(d.mark.mock.calls.map((c) => (c as unknown[])[1])).toEqual(["failed", "sent"]);
-    expect(JSON.stringify(d.log.mock.calls)).not.toMatch(/maya|Sam/i);
+    expect(vi.mocked(d.mark).mock.calls.map((c) => c[1])).toEqual(["failed", "sent"]);
+    expect(JSON.stringify(vi.mocked(d.log).mock.calls)).not.toMatch(/maya|Sam/i);
   });
 });

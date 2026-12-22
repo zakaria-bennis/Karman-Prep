@@ -3,6 +3,7 @@
 // student would see. The ask bar's answers come from this page (madeUpAnswer): nothing is sent anywhere,
 // and a production build holds neither the page nor the answers.
 import Link from "next/link";
+import { SKILLS72 } from "@/lib/skills/ids72";
 import { useMemo } from "react";
 import "@/components/portal/portal.css";
 import "@/components/portal/portal-lit.css";
@@ -42,7 +43,7 @@ function askedOf(key: SampleKey, s: LayoutSample, how: { parts: boolean; right: 
   const q = sampleQuestion(key, s);
   const review = sampleReview(s, how);
   const found =
-    everySkill.find((f) => f.skill.id === s.skill) ??
+    everySkill.find((f) => f.skill.name === SKILLS72.find((x) => x.id === s.skill)?.name) ??
     everySkill.find((f) => (f.section === "Math") === (s.subject === "math")) ??
     everySkill[0];
   return {

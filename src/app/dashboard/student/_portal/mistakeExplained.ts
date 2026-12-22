@@ -28,7 +28,7 @@ export function questionOf({ id, sample, found, picked, right }: Asked): {
     review: {
       correct_answer: typed ? typed.correct : ("ABCD"[sample.answer] ?? ""),
       numeric_tolerance: null,
-      explanation_text: sample.why || null,
+      explanation_text: sample.why,
       explanation_per_choice: more.explanation_per_choice ?? null,
       desmos_strategy: more.desmos_strategy ?? null,
       ...(sample.whyFigure != null ? { explanation_figure: sample.whyFigure } : {}),

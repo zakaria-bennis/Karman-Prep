@@ -11,6 +11,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/integrations/cal", () => {
   class CalAdapterError extends Error {
     constructor(
+      public operation: string,
       public statusCode: number,
       public body: unknown
     ) {
@@ -85,13 +86,13 @@ describe("carrying out a cancel", () => {
   });
 
   it("leaves the session booked when Cal refuses", async () => {
-    m.calFails = new CalAdapterError(500, "down");
+    m.calFails = new CalAdapterError("cancel", 500, "down");
     expect((await carryOutCancel(db, byTutor, NOW)).ok).toBe(false);
     expect(updateBooking).not.toHaveBeenCalled();
   });
 
   it("catches up when it was already canceled on Cal", async () => {
-    m.calFails = new CalAdapterError(400, { message: "Booking already cancelled" });
+    m.calFails = new CalAdapterError("cancel", 400, { message: "Booking already cancelled" });
     expect((await carryOutCancel(db, byTutor, NOW)).ok).toBe(true);
     expect(updateBooking).toHaveBeenCalled();
   });

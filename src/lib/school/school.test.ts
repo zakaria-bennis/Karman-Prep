@@ -71,7 +71,7 @@ describe("school homework", () => {
   });
 
   it("is the whole class's, or only the students' it was sent to", () => {
-    expect(isFor(assignment, "u1")).toBe(true);
+    expect(isFor({ ...assignment, student_user_ids: undefined }, "u1")).toBe(true);
     expect(isFor({ student_user_ids: null }, "u1")).toBe(true);
     expect(isFor({ student_user_ids: ["u1", "u2"] }, "u1")).toBe(true);
     expect(isFor({ student_user_ids: ["u2"] }, "u1")).toBe(false);
