@@ -1,83 +1,77 @@
-// /admin/bank/reports: questions students reported from the quiz, generated questions reported in the
-// portal, and the import team's open flags. Each opens the question as a student sees it.
+// /admin/bank/reports: questions students reported from the quiz, generated ones reported in the portal,
+// and the import team's open flags. A row opens to the question as the student sees it.
 import type { Metadata } from "next";
-import Link from "next/link";
+import DidntLoad from "@/app/dashboard/student/_portal/DidntLoad";
 import { flagReasonLabel, listOpenFlags } from "@/lib/admin/bank";
-import { adminPage } from "@/lib/admin/portal/guard";
 import { loadReports } from "@/lib/admin/portal/bank";
-import { Chip, Empty, Fold, Pane, Row, Rows, show, ui, when } from "../../_portal/ui";
-import ResolveButton from "./ResolveButton";
+import { adb, fullName, rows } from "@/lib/admin/portal/db";
+import { adminPage } from "@/lib/admin/portal/guard";
+import { Pane, ui, when } from "../../_portal/ui";
+import BankTabs from "../BankTabs";
+import ReportList from "./ReportList";
 
 export const metadata: Metadata = { title: "Reports | Karman admin" };
 export const dynamic = "force-dynamic";
 
 export default async function ReportsPage() {
   await adminPage();
-  const [reports, flags] = await Promise.all([
-    loadReports(),
-    listOpenFlags(100).catch(() => ({ flags: [], total: 0 })),
-  ]);
+  const [reports, flags] = await Promise.all([loadReports(), listOpenFlags(100).catch(() => null)]);
   const now = Date.now();
-  const students = reports.filter((r) => r.kind === "student");
-  const generated = reports.filter((r) => r.kind === "generated");
+  const told = [...new Set((reports ?? []).flatMap((r) => (r.who ? [r.who] : [])))];
+  const names = new Map(
+    (told.length
+      ? await rows<{ clerk_id: string } & Parameters<typeof fullName>[0]>(
+          adb()
+            .from("users")
+            .select("clerk_id, first_name, last_name, email")
+            .in("clerk_id", told.slice(0, 200))
+        )
+      : []
+    ).map((u) => [u.clerk_id, fullName(u)])
+  );
+  const of = (kind: "student" | "generated") =>
+    (reports ?? [])
+      .filter((r) => r.kind === kind)
+      .map((r) => ({
+        id: r.id,
+        questionId: r.questionId,
+        title: r.note,
+        who: r.who ? (names.get(r.who) ?? "A student") : null,
+        when: when(r.at, now),
+      }));
+  const generated = of("generated");
   return (
-    <div className={ui.cols}>
-      <Pane title="Students" more={["/admin/bank", "Questions"]}>
-        {students.length === 0 ? (
-          <Empty title="No reports">
-            When a student reports a question from the quiz, it shows here.
-          </Empty>
-        ) : (
-          <Rows label="Reported by students">
-            {students.map((r) => (
-              <Row
-                key={r.id}
-                title={
-                  <Link className={ui.link} href={`/admin/bank/${r.questionId}`}>
-                    {r.note}
-                  </Link>
-                }
-                detail={when(r.at, now)}
-                end={<ResolveButton id={r.id} kind="student" questionId={r.questionId} />}
-              />
-            ))}
-          </Rows>
-        )}
-      </Pane>
-      <Pane title="Flags">
-        {flags.flags.length === 0 ? (
-          <Empty title="No open flags">Questions flagged for the import team show here.</Empty>
-        ) : (
-          <Rows label="Open import flags">
-            {flags.flags.map((f) => (
-              <Row
-                key={f.id}
-                title={
-                  <Link className={ui.link} href={`/admin/bank/${f.questionId}`}>
-                    {flagReasonLabel(f.reason)}
-                  </Link>
-                }
-                detail={f.note ?? when(f.createdAt, now)}
-                end={<ResolveButton id={f.id} kind="import" questionId={f.questionId} />}
-              />
-            ))}
-          </Rows>
-        )}
-      </Pane>
+    <div className={ui.stack}>
+      <BankTabs here="/admin/bank/reports" />
+      {reports ? (
+        <Pane title="From students">
+          <ReportList kind="student" list={of("student")} />
+        </Pane>
+      ) : (
+        <DidntLoad />
+      )}
+      {!flags ? (
+        <DidntLoad />
+      ) : (
+        flags.flags.length > 0 && (
+          <Pane title="From imports">
+            <ReportList
+              kind="import"
+              list={flags.flags.map((f) => ({
+                id: f.id,
+                questionId: f.questionId,
+                title: f.note ?? flagReasonLabel(f.reason),
+                who: f.note ? flagReasonLabel(f.reason) : null,
+                when: when(f.createdAt, now),
+              }))}
+            />
+          </Pane>
+        )
+      )}
       {generated.length > 0 && (
-        <Fold title="Generated" hint={show(generated.length)} wide>
-          <Rows label="Generated questions reported">
-            {generated.map((r) => (
-              <Row
-                key={r.id}
-                href={`/admin/bank/${r.questionId}`}
-                title={r.note}
-                detail={when(r.at, now)}
-                end={<Chip>Hidden</Chip>}
-              />
-            ))}
-          </Rows>
-        </Fold>
+        <Pane title="Generated">
+          <ReportList kind="generated" list={generated} />
+        </Pane>
       )}
     </div>
   );

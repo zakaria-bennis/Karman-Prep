@@ -4,13 +4,13 @@ import "server-only";
  * two readers said before it was handed out, and how students did. Reading only; pulling one or putting
  * it back is in src/app/admin/bank/remixes/actions.ts, and nothing here writes to the bank.
  */
-import { loadExamQuestions } from "@/lib/exams/questions";
 import type { BlindSolve, SideBySide } from "@/lib/remix/draft";
 import type { Remix } from "@/lib/remix/check";
 import { remixReview } from "@/lib/remix/review";
 import { remixOn } from "@/lib/remix/settings";
 import { skill72 } from "@/lib/skills/ids72";
-import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
+import type { StudentQuizQuestion } from "@/types/quiz";
+import { loadAsStudent, type Shown } from "./as-student";
 import { adb, DAY, fullName } from "./db";
 
 export type RemixStatus = "making" | "ready" | "failed" | "pulled";
@@ -28,11 +28,6 @@ export interface AdminRemix {
   right: number;
   /** What students said is wrong with it. */
   problems: Array<{ who: string; said: string }>;
-}
-/** One side of the pair, as the student is shown it once answered. */
-export interface Shown {
-  question: StudentQuizQuestion;
-  review: StudentQuizReview;
 }
 export interface RemixPair {
   id: string;
@@ -183,10 +178,6 @@ export async function loadRemixPair(id: string): Promise<RemixPair | null> {
     explanation: Remix["explanation"] | null;
     record: RemixPair["record"];
   };
-  const found = await loadExamQuestions([row.source_question_id], { gate: false }).catch(
-    () => null
-  );
-  const s = found?.get(row.source_question_id)?.snapshot;
   return {
     id: row.id,
     sourceId: row.source_question_id,
@@ -203,17 +194,6 @@ export async function loadRemixPair(id: string): Promise<RemixPair | null> {
             ),
           }
         : null,
-    source: s
-      ? {
-          question: s.student,
-          review: {
-            ...s.review,
-            correct_answer: s.answer.correctAnswer,
-            numeric_tolerance: s.answer.numericTolerance,
-            isCorrect: true,
-            studentAnswer: s.answer.correctAnswer,
-          },
-        }
-      : null,
+    source: await loadAsStudent(row.source_question_id),
   };
 }

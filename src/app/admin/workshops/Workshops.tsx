@@ -38,7 +38,8 @@ const long = (iso: string) => said(iso, { weekday: "long", month: "long", day: "
 const short = (iso: string) => said(iso, { weekday: "short", hour: "numeric", minute: "2-digit" });
 const coming = (n: number) => (n === 1 ? "1 student" : `${n} students`);
 const whichOf = (e: AdminWorkshop) => (e.id ? { id: e.id } : { key: e.key! });
-const idOf = (e: AdminWorkshop) => e.id ?? e.key!;
+/** A Sunday keeps its key when it is saved for the first time and gets its row: it stays open then. */
+const idOf = (e: AdminWorkshop) => e.key ?? e.id!;
 
 export default function Workshops({ ahead, past, hosts }: WorkshopsData) {
   const now = useClock();
@@ -101,7 +102,11 @@ export default function Workshops({ ahead, past, hosts }: WorkshopsData) {
                     i={i}
                     lead={<DayTile iso={e.startsAt} dim={e.cancelled} />}
                     title={<span data-off={e.cancelled || undefined}>{e.title}</span>}
-                    detail={[e.hostName, `${e.people.length} signed up`].filter(Boolean).join(", ")}
+                    detail={
+                      [e.hostName, e.people.length ? `${e.people.length} signed up` : null]
+                        .filter(Boolean)
+                        .join(", ") || "Nobody signed up"
+                    }
                     end={<Pill tone={TONE[need]}>{NEED_WORDS[need]}</Pill>}
                   >
                     <Past event={e} />
@@ -255,8 +260,6 @@ function Ahead({ event: e, hosts }: { event: AdminWorkshop; hosts: Host[] }) {
   return (
     <>
       <WorkshopFields
-        // a save comes back with new words: the form starts again from them
-        key={`${e.title}|${e.hostId}|${e.joinUrl}`}
         which={whichOf(e)}
         title={e.title}
         hostId={e.hostId}

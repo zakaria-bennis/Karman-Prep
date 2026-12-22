@@ -19,6 +19,7 @@ import { inOrder, type Need, type Needs } from "./needs-types";
 import { broken, chats, newPeople, payments, tutors } from "./needs-work";
 import { slotWords } from "./slot";
 import { loadStartsToSet } from "./start-choices";
+import { leadWords } from "./today";
 import { seatsToPlace } from "./to-place";
 import { NEED_WORDS, needOf } from "./workshop-rules";
 import { workshopsToSet } from "./workshops";
@@ -41,7 +42,7 @@ async function calls(now: number): Promise<Need[]> {
     adb()
       .from("marketing_leads")
       .select("id, email, name, source, details, updated_at")
-      .in("source", ["private", SCHOOL_CALL_SOURCE])
+      .or(`source.eq.private,source.eq.${SCHOOL_CALL_SOURCE},source.like.cohort-%`)
       .gte("updated_at", new Date(now - LOOK_BACK).toISOString())
       .order("updated_at", { ascending: false })
       .limit(200)
@@ -75,7 +76,11 @@ async function calls(now: number): Promise<Need[]> {
         kind: "call",
         id: `call:${l.id}`,
         title: l.name ?? l.email,
-        detail: slot ? `Call ${slot.words}` : "Asked for a call",
+        detail: slot
+          ? `Call ${slot.words}`
+          : l.source === "private"
+            ? "Asked for a call"
+            : leadWords(l.source),
         late: slot?.passed,
         facts: facts([
           ["About", d.plan],
@@ -125,12 +130,16 @@ const VERDICT: Record<string, string> = {
 
 async function scholarship(): Promise<Need[]> {
   return (await listClaimsForAdmin())
-    .filter((c) => c.status === "submitted")
+    .filter((c) => c.status === "submitted" || c.status === "approved")
     .map((c) => ({
       kind: "claim",
       id: `claim:${c.id}`,
       title: c.studentName,
-      detail: `${c.cohortName}, scored ${c.extracted_total_score ?? c.declared_total_score ?? "not read"}`,
+      decided: c.status === "approved",
+      detail:
+        c.status === "approved"
+          ? `Approved, ${c.payout_status === "refunded" ? "bank transfer" : "refund"} next`
+          : `${c.cohortName}, scored ${c.extracted_total_score ?? c.declared_total_score ?? "not read"}`,
       at: c.submitted_at,
       claimId: c.id,
       facts: facts([
@@ -268,17 +277,6 @@ async function questions(): Promise<Need[]> {
       .limit(200)
   );
   if (!flags.length) return [];
-  // reading only: the bank is never written from here
-  const stems = new Map(
-    (
-      await must<{ id: string; question_text: string | null }>(
-        db
-          .from("quiz_questions")
-          .select("id, question_text")
-          .in("id", [...new Set(flags.map((f) => f.question_id))].slice(0, 200))
-      )
-    ).map((q) => [q.id, q.question_text])
-  );
   return flags.map((f) => ({
     kind: "question",
     id: `question:${f.id}`,
@@ -287,8 +285,6 @@ async function questions(): Promise<Need[]> {
     at: f.created_at,
     reportId: f.id,
     questionId: f.question_id,
-    note: f.flag_note ?? "",
-    stem: stems.get(f.question_id) ?? null,
   }));
 }
 

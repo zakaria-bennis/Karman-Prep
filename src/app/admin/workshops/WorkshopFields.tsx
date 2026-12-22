@@ -2,7 +2,7 @@
 
 // A workshop's topic, host and Zoom link, and Save: on the Workshops page and in Today's list. Save
 // lights up once something changed. A pasted Zoom invitation is fine: the link is taken out of it.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import { kit } from "@/components/portal-kit/kit";
 import { op, usePress } from "../_portal/opens";
@@ -59,6 +59,12 @@ export default function WorkshopFields({
   const [link, setLink] = useState(joinUrl ?? "");
   const { busy, problem, press } = usePress();
   const [saved, setSaved] = useState(false);
+  // what was saved, as it was kept (the link out of a pasted invitation)
+  useEffect(() => {
+    setTopic(title);
+    setHost(hostId ?? "");
+    setLink(joinUrl ?? "");
+  }, [title, hostId, joinUrl]);
   const changed = topic !== title || host !== (hostId ?? "") || link !== (joinUrl ?? "");
   const edit = (set: (v: string) => void) => (v: string) => {
     setSaved(false);

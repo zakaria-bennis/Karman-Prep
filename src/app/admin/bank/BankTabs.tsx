@@ -1,6 +1,7 @@
 // The four pages of Questions, on each of them.
 import Link from "next/link";
-import { ui } from "../_portal/ui";
+import lib from "@/app/dashboard/student/_portal/library.module.css";
+import bt from "./bankTabs.module.css";
 
 const PAGES = [
   ["/admin/bank", "Bank"],
@@ -11,10 +12,11 @@ const PAGES = [
 
 export default function BankTabs({ here }: { here: (typeof PAGES)[number][0] }) {
   return (
-    <nav className={ui.seg} aria-label="Questions" style={{ justifySelf: "start" }}>
+    <nav className={`${lib.filter} ${bt.tabs}`} aria-label="Questions">
       {PAGES.map(([href, label]) => (
         <Link key={href} href={href} aria-current={href === here ? "page" : undefined}>
-          {label}
+          {href === here && <span className={lib.lens} />}
+          <span>{label}</span>
         </Link>
       ))}
     </nav>

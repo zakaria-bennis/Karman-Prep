@@ -24,7 +24,6 @@ const TOOLS: Array<[string, string, string]> = [
   ["/admin/questions/review", "Imported questions", "Questions waiting after an import"],
   ["/admin/questions/import", "Import", "Add questions from a file"],
   ["/admin/curriculum", "Curriculum", "Lessons, videos and questions by node"],
-  ["/admin/jobs", "Jobs", "Background work and imports"],
 ];
 
 export default async function SettingsPage() {
@@ -184,7 +183,7 @@ export default async function SettingsPage() {
         title="Health"
         id="health"
         action={
-          (waiting.broken ?? 0) > 0 ? (
+          failedEmails.length + failedHooks.length > 0 ? (
             <Chip tone="bad">Needs you</Chip>
           ) : (
             <Chip tone="good">On track</Chip>
@@ -241,7 +240,7 @@ export default async function SettingsPage() {
         )}
       </Pane>
 
-      <Fold title="Workshop" hint={show(TOOLS.length)}>
+      <Fold title="Older tools" hint={show(TOOLS.length)}>
         <Rows label="Older tools">
           {TOOLS.map(([href, title, detail]) => (
             <Row key={href} href={href} title={title} detail={detail} />

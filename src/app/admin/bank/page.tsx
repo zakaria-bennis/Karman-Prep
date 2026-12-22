@@ -15,6 +15,7 @@ import {
 } from "@/lib/admin/portal/bank";
 import { skill72 } from "@/lib/skills/ids72";
 import SearchBox from "../_portal/SearchBox";
+import BankTabs from "./BankTabs";
 import {
   Chip,
   Empty,
@@ -84,6 +85,7 @@ export default async function BankPage({
 
   return (
     <div className={ui.stack}>
+      <BankTabs here="/admin/bank" />
       <Pane
         title="The bank"
         action={
@@ -123,7 +125,9 @@ export default async function BankPage({
             },
             {
               label: "Reported",
-              value: reports.length ? (
+              value: !reports ? (
+                "Not read"
+              ) : reports.length ? (
                 <Chip tone="warn">{show(reports.length)}</Chip>
               ) : (
                 show(reports.length)
