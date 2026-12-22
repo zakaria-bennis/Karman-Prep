@@ -201,6 +201,13 @@ function partsForDisplay(parts: unknown, map: LetterMap): unknown {
     short: say(p.short),
     ...("tip" in p ? { tip: say(p.tip) } : {}),
     steps: each(p.steps, ["title", "text"]),
+    ...(Array.isArray(p.missed)
+      ? {
+          missed: (each(p.missed, ["text"]) as Record<string, unknown>[]).map((m) =>
+            m && typeof m.answer === "string" ? { ...m, answer: toDisplay(map, m.answer) } : m
+          ),
+        }
+      : {}),
     ...("calculator" in p ? { calculator: each(p.calculator, ["why"]) } : {}),
     ...(p.wrong && typeof p.wrong === "object"
       ? {

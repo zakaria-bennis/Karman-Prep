@@ -23,10 +23,15 @@ function viewOf(q: ExplainedQuestion, review: StudentQuizReview): ExplanationVie
 export type Explained = {
   q: ExplainedQuestion;
   correct: string;
+  /** The student's own answer, when it was wrong. */
+  mine: string | null;
   view: ExplanationView;
   /** The full step by step is open. */
   open: boolean;
   setOpen(open: boolean): void;
+  /** Why each of the other choices is wrong is showing, on the choices. */
+  others: boolean;
+  setOthers(others: boolean): void;
   /** The stop the student is on, while it is open. */
   stop: number | null;
   setStop(stop: number): void;
@@ -35,7 +40,8 @@ export type Explained = {
   show(quote: string): void;
   /** While the student works through it on a phone, the sheet it is on comes up to make room: where its
    *  top should sit, as a share of the screen (QuestionArea). The steps leave some of the question in
-   *  sight; the calculator needs nearly all of it. */
+   *  sight, unless a figure builds with them, for that figure is the question's own drawn again; the
+   *  calculator needs nearly all of it. */
   top: number | null;
   raise(top: number): void;
 };
@@ -45,10 +51,20 @@ export const useExplained = () => useContext(Context);
 export const ExplainedProvider = Context.Provider;
 
 export const FOR_STEPS = 0.34;
+const FOR_FIGURE = 0.1;
 export const FOR_CALCULATOR = 0.2;
 
-type Place = { id: string } & Pick<Explained, "open" | "asked" | "top"> & { stop: number };
-const start = (id: string): Place => ({ id, open: false, stop: 0, asked: null, top: null });
+type Place = { id: string } & Pick<Explained, "open" | "others" | "asked" | "top"> & {
+    stop: number;
+  };
+const start = (id: string): Place => ({
+  id,
+  open: false,
+  others: false,
+  stop: 0,
+  asked: null,
+  top: null,
+});
 
 /** What ExplainedProvider is given: null when there is nothing to explain yet, or the explanation is
  *  not one a drawing can be made of (it is then shown as plain text). Another question starts with its
@@ -67,9 +83,17 @@ export function useExplainedQuestion(
     return {
       q,
       correct: review.correct_answer,
+      mine: review.isCorrect ? null : review.studentAnswer || null,
       view,
       open: here.open,
-      setOpen: (open) => setPlace({ ...here, open, top: open ? higher(FOR_STEPS) : here.top }),
+      setOpen: (open) =>
+        setPlace({
+          ...here,
+          open,
+          top: open ? higher(view.stages.length ? FOR_FIGURE : FOR_STEPS) : here.top,
+        }),
+      others: here.others,
+      setOthers: (others) => setPlace({ ...here, others }),
       stop: here.open ? here.stop : null,
       setStop: (stop) => setPlace({ ...here, stop, asked: null }),
       asked: here.asked,

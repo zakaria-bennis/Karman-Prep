@@ -160,7 +160,12 @@ function Work({ work, from }: { work: WorkLine[]; from: number }) {
   );
 }
 
-export function ShortView({ short }: { short: Short }) {
+/** A first line this short is said like a headline; anything longer is a paragraph, set as one. */
+const HEADLINE = 120;
+
+/** `figure` is the explanation's own, finished: it comes after the words, and the lines of work are then
+ *  left to the steps, so the words, the picture and the student's own answer are all in view. */
+export function ShortView({ short, figure }: { short: Short; figure?: ReactNode }) {
   const explained = useExplained();
   const lit = explained?.view.words ?? [];
   // the rule leads a grammar explanation; what it means here comes after the sentence
@@ -178,7 +183,7 @@ export function ShortView({ short }: { short: Short }) {
   if (first)
     parts.push(
       <Rise key="first" i={i++}>
-        <p className={styles.say}>
+        <p className={first.length <= HEADLINE ? styles.say : undefined}>
           <Words text={first} lit={lit} />
         </p>
       </Rise>
@@ -206,7 +211,13 @@ export function ShortView({ short }: { short: Short }) {
     i += 3;
   }
   if (short.values.length) parts.push(<Values key="values" values={short.values} from={i++} />);
-  if (short.work.length) {
+  if (figure)
+    parts.push(
+      <Rise key="figure" i={i++}>
+        {figure}
+      </Rise>
+    );
+  if (short.work.length && !figure) {
     parts.push(<Work key="work" work={short.work} from={i} />);
     i += short.work.length;
   }
@@ -225,6 +236,17 @@ export function ShortView({ short }: { short: Short }) {
         <strong>
           <MathText text={short.answer} />
         </strong>
+      </Rise>
+    );
+  // what this student's own answer gets wrong, said to them and to nobody else
+  const missed = explained?.mine ? explained.view.missed[explained.mine] : undefined;
+  if (missed)
+    parts.push(
+      <Rise key="missed" i={i++} className={styles.missed}>
+        <b>Your answer</b>
+        <p>
+          <Words text={missed} lit={lit} />
+        </p>
       </Rise>
     );
   return (

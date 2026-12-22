@@ -17,7 +17,9 @@ import {
 } from "./explain/explained";
 import view from "./explain/explain.module.css";
 import { ShortView } from "./explain/ShortView";
+import { StagedFigure } from "./explain/StagedFigure";
 import { Walk } from "./explain/Walk";
+import { ChevronIcon } from "./icons";
 import { ExplanationBody } from "./ExplanationBody";
 import { ExplanationFigure } from "./ExplanationFigure";
 import styles from "./pane.module.css";
@@ -60,7 +62,7 @@ export function Explanation({
           <h3 className={styles.explanationTitle}>Explanation</h3>
         )}
         <div className={view.view}>
-          <ExplanationFigure spec={review.explanation_figure} />
+          {!explained?.view.stages.length && <ExplanationFigure spec={review.explanation_figure} />}
           {explained ? (
             <Drawn key={`view-${q.id}`} explained={explained} />
           ) : (
@@ -75,29 +77,56 @@ export function Explanation({
   );
 }
 
-/** The short view, the calculator when the answer is worked on it, and the full steps, closed. */
+/** A part that opens in place when it is asked for. */
+function Fold({ name, children }: { name: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className={view.walk} data-open={open || undefined}>
+      <button
+        type="button"
+        className={view.toggle}
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <span>{name}</span>
+        <span className={view.chevron}>
+          <ChevronIcon size={18} />
+        </span>
+      </button>
+      {open && <div className={view.fold}>{children}</div>}
+    </div>
+  );
+}
+
+/** What is read before anything is pressed: the short view. Under it, each closed until it is asked for:
+ *  the full steps, the same answer on the calculator, and why the other choices are wrong. */
 function Drawn({ explained }: { explained: Explained }) {
   const { view: v, open, setOpen, setStop } = explained;
   const [keys, setKeys] = useState({ open: false, stop: 0 });
   const walked = v.calculator.length > 0;
+  const staged = v.stages.length > 0;
+  const told = explained.mine !== null && !!v.slips[explained.mine];
+  const others = Object.keys(v.slips).length - (told ? 1 : 0);
   return (
     <>
-      {/* worked on the calculator, the lines worked by hand stay closed under it */}
-      <ShortView short={walked ? { ...v.short, work: [] } : v.short} />
-      {walked && (
-        <CalculatorWalk lines={v.calculator} onStart={() => explained.raise(FOR_CALCULATOR)} />
-      )}
+      <ShortView short={v.short} figure={staged ? <StagedFigure stages={v.stages} /> : null} />
       <div>
         {v.stops.length > 0 && (
           <Walk
-            name={walked ? "By hand" : "Step by step"}
+            name="Step by step"
             stops={v.stops}
             words={v.words}
+            figure={staged ? <StagedFigure stages={v.stages} stop={explained.stop ?? 0} /> : null}
             open={open}
             stop={explained.stop ?? 0}
             onOpen={setOpen}
             onStop={setStop}
           />
+        )}
+        {walked && (
+          <Fold name="On the calculator">
+            <CalculatorWalk lines={v.calculator} onStart={() => explained.raise(FOR_CALCULATOR)} />
+          </Fold>
         )}
         {!walked && v.calculatorStops.length > 0 && (
           <Walk
@@ -111,6 +140,21 @@ function Drawn({ explained }: { explained: Explained }) {
             }}
             onStop={(stop) => setKeys((k) => ({ ...k, stop }))}
           />
+        )}
+        {others > 0 && (
+          <div className={view.walk} data-open={explained.others || undefined}>
+            <button
+              type="button"
+              className={view.toggle}
+              aria-expanded={explained.others}
+              onClick={() => explained.setOthers(!explained.others)}
+            >
+              <span>Why the others are wrong</span>
+              <span className={view.chevron}>
+                <ChevronIcon size={18} />
+              </span>
+            </button>
+          </div>
         )}
       </div>
     </>

@@ -134,25 +134,31 @@
   cursor: pointer;
 }
 
-/* numbers off a table or a graph, side by side */
+/* numbers off a table or a graph, side by side: one grid for all of them, so that every bar starts on
+   the same line and only its length differs */
 .values {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+  display: grid;
+  grid-template-columns: fit-content(50%) minmax(0, 1fr) auto;
+  gap: 14px 12px;
   padding: 12px 14px;
   border-radius: 10px;
   background: var(--quiz-lens);
 }
+.group,
+.value {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+.group {
+  row-gap: 2px;
+}
 .group b {
-  display: block;
-  margin-bottom: 2px;
+  grid-column: 1 / -1;
   font-weight: 600;
 }
 .value {
-  display: grid;
-  grid-template-columns: minmax(3em, max-content) minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
 }
 .value > span {
   color: var(--quiz-text-muted);
@@ -227,6 +233,93 @@
 .answer strong {
   font-size: 1.25em;
   font-weight: 600;
+}
+
+/* the student's own answer, answered */
+.missed {
+  display: grid;
+  gap: 4px;
+}
+.missed b {
+  font-size: 0.8125em;
+  font-weight: 600;
+}
+
+/* a figure that builds with the steps: it stays in sight above them, on the pane's own glass with no
+   plate behind it, and the steps fade out just before they reach it (use-step-view.ts). The next
+   stage comes up over the one before, so what they share stays put. */
+.building {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  padding: 8px 0 2px;
+}
+.steps ol {
+  --fade: linear-gradient(
+    transparent var(--under, 0px),
+    #000 calc(var(--under, 0px) + min(var(--under, 0px), 22px)),
+    #000 calc(100% - var(--over, 0px) - min(var(--over, 0px), 22px)),
+    transparent calc(100% - var(--over, 0px))
+  );
+  -webkit-mask-image: var(--fade);
+  mask-image: var(--fade);
+}
+.steps li > button {
+  scroll-margin: calc(var(--figure, 0px) + 24px) 0 calc(var(--foot, 0px) + 24px);
+}
+/* Back and Next stay in reach at the foot of the pane while the steps are read */
+.foot {
+  position: sticky;
+  z-index: 2;
+  bottom: 0;
+}
+.building .stages [data-explanation-figure] {
+  margin: 0;
+}
+.building .stages [data-explanation-figure] svg {
+  max-height: 16rem;
+}
+.building figure {
+  max-width: 24rem;
+}
+.stages {
+  display: grid;
+}
+.stages > div {
+  grid-area: 1 / 1;
+  opacity: 0;
+  visibility: hidden;
+  /* the last one stays until the next has come up over it */
+  transition:
+    opacity 0.12s linear 0.3s,
+    visibility 0s linear 0.42s;
+}
+.stages > div[data-on] {
+  z-index: 1;
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.3s ease-out;
+}
+/* between two paragraphs the finished figure gives up a little height, so that both are in view with it */
+.short .stages [data-explanation-figure] {
+  margin: 0;
+}
+.short .stages [data-explanation-figure] svg {
+  max-height: 17.5rem;
+}
+.fold {
+  padding-bottom: 16px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .stages > div,
+  .stages > div[data-on] {
+    transition: none;
+  }
+}
+@media (max-width: 700px) {
+  .building figure {
+    max-width: 17rem;
+  }
 }
 
 /* ---- the full steps ---- */

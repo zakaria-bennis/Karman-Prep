@@ -112,7 +112,10 @@ export function Choices({
           notes={
             slips &&
             Object.fromEntries(
-              choices.map((c) => [c.letter, <SlipNote key={c.letter} slip={slips[c.letter]} />])
+              choices.map((c) => [
+                c.letter,
+                <SlipNote key={c.letter} letter={c.letter} slip={slips[c.letter]} />,
+              ])
             )
           }
           serializedFunctionLines={q.subject === "math"}
@@ -218,7 +221,7 @@ export function Choices({
                   className="mx-auto my-2 block w-fit max-w-full shadow-none"
                 />
               </div>
-              <SlipNote slip={slips?.[letter]} />
+              <SlipNote letter={letter} slip={slips?.[letter]} />
             </div>
           );
         }
@@ -299,7 +302,7 @@ export function Choices({
                   />
                 </span>
                 <span className={styles.srOnly}>{suffix(letter, state)}</span>
-                <SlipNote slip={slips?.[letter]} />
+                <SlipNote letter={letter} slip={slips?.[letter]} />
               </span>
             </motion.button>
             <AnimatePresence>

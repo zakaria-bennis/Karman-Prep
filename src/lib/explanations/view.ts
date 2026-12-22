@@ -76,6 +76,10 @@ export type ExplanationView = {
   slips: Partial<Record<string, Slip>>;
   words: LitWords[];
   values: LitValue[];
+  /** What a student who gave this answer is told, by the letter on screen or the answer as typed. */
+  missed: Readonly<Record<string, string>>;
+  /** The figure from each stop on; the last is the finished one. */
+  stages: { stop: number; figure: unknown }[];
   calculator: CalculatorStop[];
   /** The calculator in words only (the bank's desmos_strategy), as stops. */
   calculatorStops: Stop[];
@@ -145,6 +149,12 @@ export function readParts(input: unknown): StructuredExplanation | null {
     wrong: rec(input.wrong)
       ? Object.fromEntries(Object.entries(input.wrong).filter((x) => str(x[1])))
       : {},
+    missed: rows(input.missed).flatMap((m) =>
+      str(m.answer) && str(m.text) ? [{ answer: m.answer, text: m.text }] : []
+    ),
+    stages: rows(input.stages).flatMap((s) =>
+      typeof s.step === "number" && rec(s.figure) ? [{ step: s.step, figure: s.figure }] : []
+    ),
     calculator: rows(input.calculator).flatMap((c) =>
       str(c.why)
         ? [

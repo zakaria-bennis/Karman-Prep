@@ -59,6 +59,8 @@ function show(key: SampleKey, over: Partial<QuizShellProps> & { parts?: boolean 
   return screen.getByRole("region", { name: "Explanation" });
 }
 const steps = (pane: HTMLElement) => within(pane).getByRole("button", { name: "Step by step" });
+const others = (pane: HTMLElement) =>
+  within(pane).getByRole("button", { name: "Why the others are wrong" });
 const slipOn = (letter: string) =>
   document.querySelector(`[data-ink-choice="${letter}"] [data-slip]`)?.textContent ?? null;
 
@@ -74,16 +76,48 @@ describe("the short view", () => {
     expect(pane.querySelector("ol[class*='steps'], [class*='steps'] ol")).toBeNull();
   });
 
-  it("says where each wrong choice goes wrong, on the choice, and nothing on the right one", () => {
-    show("word");
-    const { correct, parts } = LAYOUT_SAMPLES.word;
+  it("says where the student's own choice goes wrong, and the others' when they ask", () => {
+    const pane = show("word");
+    const { correct, picked, parts } = LAYOUT_SAMPLES.word;
+    for (const letter of ["A", "B", "C", "D"] as const)
+      expect(slipOn(letter)).toBe(letter === picked ? parts!.wrong![letter] : null);
+    fireEvent.click(others(pane));
     for (const letter of ["A", "B", "C", "D"] as const)
       expect(slipOn(letter)).toBe(letter === correct ? null : parts!.wrong![letter]);
   });
 
+  it("says nothing of the wrong choices to a student who was right, until they ask", () => {
+    const sample = LAYOUT_SAMPLES.word;
+    const reviews = {
+      [sampleQuestion("word", sample).id]: sampleReview(sample, { parts: true, right: true }),
+    };
+    const pane = show("word", { reviews });
+    expect(document.querySelector("[data-slip]")).toBeNull();
+    fireEvent.click(others(pane));
+    expect(document.querySelectorAll("[data-slip]")).toHaveLength(3);
+  });
+
+  it("answers the student's own answer, wherever its choice is shown, and nobody else's", () => {
+    const sample = LAYOUT_SAMPLES.word;
+    const { id } = sampleQuestion("word", sample);
+    const told = {
+      ...sample.parts!,
+      missed: [
+        { answer: "A", text: "You read it as slow." },
+        { answer: "C", text: "You read it as well known." },
+      ],
+    };
+    const review = sampleReview({ ...sample, parts: told }, { parts: true, right: false });
+    const pane = show("word", { reviews: { [id]: review }, shuffleSeed: "someone" });
+    expect(pane).toHaveTextContent("Your answerYou read it as well known.");
+    expect(pane).not.toHaveTextContent("You read it as slow.");
+    // said in full there, so not a second time on the choice
+    expect(document.querySelector("[data-slip]")).toBeNull();
+  });
+
   it("follows the letters on screen when the choices are shuffled", () => {
     const { choices, correct, parts } = LAYOUT_SAMPLES.word;
-    show("word", { shuffleSeed: "someone" });
+    fireEvent.click(others(show("word", { shuffleSeed: "someone" })));
     const seen = ["A", "B", "C", "D"].map((letter) => {
       const words = document.querySelector(
         `[data-ink-choice="${letter}"] [data-choice-words]`
@@ -103,6 +137,32 @@ describe("the short view", () => {
 });
 
 describe("the full steps", () => {
+  it("build the figure up to the step in hand, under the finished one", () => {
+    const sample = LAYOUT_SAMPLES.triangle;
+    const { id } = sampleQuestion("triangle", sample);
+    const step = (title: string) => ({ title, text: "One thing is done here." });
+    const parts = {
+      v: 1 as const,
+      short: "The ladder is the longest side.",
+      steps: [step("Draw the wall"), step("Mark the corner"), step("Find the ladder")],
+      stages: [1, 3].map((n) => ({ step: n, figure: sample.figure as Record<string, unknown> })),
+    };
+    const review = sampleReview({ ...sample, parts }, { parts: true, right: false });
+    const pane = show("triangle", { reviews: { [id]: review } });
+    const stage = () => pane.querySelector("[data-stage]")?.getAttribute("data-stage") ?? null;
+    // closed: every stage lies there, and the finished one shows
+    const shown = pane.querySelectorAll("[data-on]");
+    expect(shown).toHaveLength(1);
+    expect(shown[0].nextElementSibling).toBeNull();
+    expect(stage()).toBeNull();
+    fireEvent.click(steps(pane));
+    expect(stage()).toBe("1");
+    fireEvent.click(within(pane).getByRole("button", { name: "Next step" }));
+    expect(stage()).toBe("1");
+    fireEvent.click(within(pane).getByRole("button", { name: "Next step" }));
+    expect(stage()).toBe("2");
+  });
+
   it("open in place and are walked one at a time", () => {
     const pane = show("word");
     fireEvent.click(steps(pane));
@@ -124,6 +184,7 @@ describe("the full steps", () => {
   it("hold every word of the bank's own text, on the steps or on the choice it is about", () => {
     const pane = show("boundaries", { parts: false });
     fireEvent.click(steps(pane));
+    fireEvent.click(others(pane));
     const page = document.body.textContent!.toLowerCase();
     const words = LAYOUT_SAMPLES.boundaries.plain.toLowerCase().match(/[a-z]{4,}/g)!;
     for (const w of words.filter((x) => !["others", "wrong", "asks"].includes(x)))
@@ -140,10 +201,9 @@ describe("the calculator", () => {
     // a slow machine types slowly
     const slow = { timeout: 20_000 };
     const last = (call: string) => waitFor(() => expect(typed.calls.at(-1)).toBe(call), slow);
-    expect(within(pane).getByRole("button", { name: "By hand" })).toHaveAttribute(
-      "aria-expanded",
-      "false"
-    );
+    // closed, and nothing of it is loaded, until it is asked for
+    expect(typed.calls).toEqual([]);
+    press("On the calculator");
     // the line it opens with is cleared, and nothing is typed until Next
     expect(typed.calls).toEqual(["blank away"]);
     press("Next line");

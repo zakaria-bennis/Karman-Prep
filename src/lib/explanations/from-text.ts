@@ -451,6 +451,8 @@ export function viewFromText(
     slips,
     words,
     values,
+    missed: {},
+    stages: [],
     calculator: [],
     calculatorStops: calculatorStops(review.desmos_strategy),
   };

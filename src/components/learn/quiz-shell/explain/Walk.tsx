@@ -3,13 +3,14 @@
 // read at once; a pane of glass rests on one of them and moves on with Next, Back or a press, and the
 // words that step points at stand out in the passage.
 import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
-import { useId } from "react";
+import { useId, useRef, type ReactNode } from "react";
 import { SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import type { LitWords, Stop } from "@/lib/explanations/view";
 import MathText from "../../MathText";
 import { ChevronIcon } from "../icons";
 import { useShellMotion } from "../motion";
 import styles from "./explain.module.css";
+import { useStepView } from "./use-step-view";
 import { Words } from "./Words";
 
 /** A boxed answer's TeX, with no \( \) of its own. */
@@ -55,6 +56,7 @@ export function Walk({
   name,
   stops,
   words = [],
+  figure,
   open,
   stop,
   onOpen,
@@ -64,6 +66,8 @@ export function Walk({
   name: string;
   stops: readonly Stop[];
   words?: readonly LitWords[];
+  /** A figure that builds with the steps: it stays at the top of the pane while they are read. */
+  figure?: ReactNode;
   open: boolean;
   stop: number;
   onOpen(open: boolean): void;
@@ -72,14 +76,32 @@ export function Walk({
   const { reduced } = useShellMotion();
   const id = useId();
   const last = stops.length - 1;
+  const root = useRef<HTMLDivElement>(null);
+  const top = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLOListElement>(null);
+  const move = useRef<HTMLDivElement>(null);
+  useStepView({ figure: top, list, move }, { open, stop, reduced: Boolean(reduced) });
+  // opened, the first step is in sight; a figure that builds needs the room, so with one the steps come up
+  // to the top of the pane
+  const toggle = () => {
+    onOpen(!open);
+    if (open) return;
+    requestAnimationFrame(() => {
+      const at = figure ? root.current : list.current?.querySelector("[aria-current]");
+      at?.scrollIntoView?.({
+        block: figure ? "start" : "nearest",
+        behavior: reduced ? "auto" : "smooth",
+      });
+    });
+  };
   return (
-    <div className={styles.walk} data-open={open || undefined}>
+    <div ref={root} className={styles.walk} data-open={open || undefined}>
       <button
         type="button"
         className={styles.toggle}
         aria-expanded={open}
         aria-controls={`${id}-steps`}
-        onClick={() => onOpen(!open)}
+        onClick={toggle}
       >
         <span>{name}</span>
         <span className={styles.chevron}>
@@ -96,8 +118,13 @@ export function Walk({
             exit={reduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
             transition={{ duration: open ? 0.22 : 0.16, ease: [0.16, 1, 0.3, 1] }}
           >
+            {figure && (
+              <div ref={top} className={styles.building}>
+                {figure}
+              </div>
+            )}
             <LayoutGroup id={id}>
-              <ol>
+              <ol ref={list}>
                 {stops.map((s, i) => (
                   <motion.li
                     key={i}
@@ -128,7 +155,7 @@ export function Walk({
                 ))}
               </ol>
               {last > 0 && (
-                <div className={styles.move}>
+                <div ref={move} className={`${styles.move} ${styles.foot}`}>
                   <button type="button" disabled={stop === 0} onClick={() => onStop(stop - 1)}>
                     <ChevronIcon dir="left" size={18} />
                     <span>Back</span>

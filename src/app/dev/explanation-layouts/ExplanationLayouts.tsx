@@ -28,6 +28,8 @@ import styles from "./layouts.module.css";
 
 type Props = {
   sample: SampleKey;
+  /** One skill's own question, in place of the sample. */
+  given?: LayoutSample;
   view: "quiz" | "log";
   parts: boolean;
   right: boolean;
@@ -88,10 +90,10 @@ const madeUpAnswer = (how: Props["ask"]): AskHost | undefined => {
 };
 
 function Switches(props: Props) {
-  const { sample, view, parts, right, ask, night } = props;
+  const { sample, given, view, parts, right, ask, night } = props;
   const to = (next: Partial<Record<keyof Props, string>>) =>
     `/dev/explanation-layouts?${new URLSearchParams({
-      sample,
+      ...(given ? { skill: given.skill } : { sample }),
       view,
       parts: parts ? "1" : "0",
       right: right ? "1" : "0",
@@ -102,8 +104,22 @@ function Switches(props: Props) {
   return (
     <nav className={styles.bar} aria-label="Sample switches">
       {SAMPLE_KEYS.map((key) => (
-        <Link key={key} href={to({ sample: key })} aria-current={key === sample || undefined}>
+        <Link
+          key={key}
+          href={`/dev/explanation-layouts?sample=${key}`}
+          aria-current={(!given && key === sample) || undefined}
+        >
           {LAYOUT_SAMPLES[key].title}
+        </Link>
+      ))}
+      <i aria-hidden="true" />
+      {SKILLS72.map(({ id, name }) => (
+        <Link
+          key={id}
+          href={`/dev/explanation-layouts?skill=${id}`}
+          aria-current={given?.skill === id || undefined}
+        >
+          {name}
         </Link>
       ))}
       <i aria-hidden="true" />
@@ -121,11 +137,12 @@ function Switches(props: Props) {
 }
 
 export default function ExplanationLayouts(props: Props) {
-  const { sample, view, parts, right, ask, night, bar } = props;
+  const { given, view, parts, right, ask, night, bar } = props;
+  const sample = (given?.skill ?? props.sample) as SampleKey;
   useMode(night);
   // the quiz keeps its own clock, so it is drawn in the browser only, as a student's quiz is
   const mounted = useMounted();
-  const s = LAYOUT_SAMPLES[sample];
+  const s = given ?? LAYOUT_SAMPLES[sample];
   const questions = useMemo(() => [sampleQuestion(sample, s)], [sample, s]);
   const reviews = useMemo(
     () => ({ [questions[0].id]: sampleReview(s, { parts, right }) }),

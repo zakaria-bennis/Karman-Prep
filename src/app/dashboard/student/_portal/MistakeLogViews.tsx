@@ -568,7 +568,7 @@ export function QuestionView({
               Object.fromEntries(
                 drawn.choices.map((c) => [
                   c.letter,
-                  <SlipNote key={c.letter} slip={slips[c.letter]} />,
+                  <SlipNote key={c.letter} letter={c.letter} slip={slips[c.letter]} />,
                 ])
               )
             }
@@ -593,7 +593,7 @@ export function QuestionView({
                     ) : (
                       <MathText text={choice} serializedFunctionLines={math} />
                     )}
-                    <SlipNote slip={slips?.["ABCD"[i]]} />
+                    <SlipNote letter={"ABCD"[i]} slip={slips?.["ABCD"[i]]} />
                   </span>
                   {(mine || answer) && <b>{mine ? "Your answer" : "Right answer"}</b>}
                 </li>

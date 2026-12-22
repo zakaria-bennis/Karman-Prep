@@ -95,6 +95,8 @@ export function viewFromParts(
     slips,
     words,
     values,
+    missed: Object.fromEntries((e.missed ?? []).map((m) => [m.answer, capital(m.text)])),
+    stages: (e.stages ?? []).map((s) => ({ stop: s.step - 1, figure: s.figure })),
     calculator: q.subject === "math" ? (e.calculator ?? []) : [],
     calculatorStops: e.calculator?.length ? [] : calculatorStops(strategy),
   };
