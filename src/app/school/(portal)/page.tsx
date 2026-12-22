@@ -149,8 +149,12 @@ export default async function TodayPage() {
                     <Way href={`/school/classes/${v.cls.id}`} className={t.class}>
                       <span>{v.cls.name}</span>
                       <small>
-                        {v.students.filter((p) => p.week.answered > 0).length} of{" "}
-                        {v.students.length}
+                        {v.students.length
+                          ? outOf(
+                              v.students.filter((p) => p.week.answered > 0).length,
+                              v.students.length
+                            )
+                          : "No students yet"}
                       </small>
                     </Way>
                   </li>

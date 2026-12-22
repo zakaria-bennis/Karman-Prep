@@ -121,13 +121,16 @@ export function Done({ done, of, late }: { done: number; of: number; late?: bool
     >
       <svg viewBox="0 0 44 44" aria-hidden="true">
         <circle cx="22" cy="22" r="19" />
-        <circle
-          cx="22"
-          cy="22"
-          r="19"
-          pathLength={1}
-          style={{ "--v": of ? done / of : 0 } as CSSProperties}
-        />
+        {/* a round end draws a dot even at nothing */}
+        {done > 0 && (
+          <circle
+            cx="22"
+            cy="22"
+            r="19"
+            pathLength={1}
+            style={{ "--v": of ? done / of : 0 } as CSSProperties}
+          />
+        )}
       </svg>
       <b>{done}</b>
     </span>

@@ -26,6 +26,13 @@ export function yearlyCost(students: number): number {
   return Math.max(0, students) * SCHOOL_PLAN.pricePerStudentPerYear;
 }
 
+/** The bill as the school reads it: this many students' year, or one student's while there are none. */
+export function yearlyBill(students: number): { dollars: number; per: string } {
+  return students > 0
+    ? { dollars: yearlyCost(students), per: "a year" }
+    : { dollars: SCHOOL_PLAN.pricePerStudentPerYear, per: "a student each year" };
+}
+
 /** Join codes: six letters and digits without look-alikes (no I, O, 0 or 1). */
 export const JOIN_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 export const JOIN_CODE_PATTERN = /^[A-HJ-NP-Z2-9]{6}$/;

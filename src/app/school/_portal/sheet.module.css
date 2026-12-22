@@ -16,13 +16,15 @@
 
 .sheet {
   --glass: rgb(255 251 244 / 0.86);
+  /* the same, solid: under what stays put while the rest scrolls */
+  --sheet: rgb(252 248 243);
   position: relative;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   width: 100%;
   max-height: min(88dvh, 760px);
   padding: 4px 0 calc(env(safe-area-inset-bottom, 0px) + 8px);
-  border-radius: 24px 24px 0 0;
+  border-radius: 16px 16px 0 0;
   background: var(--glass);
   -webkit-backdrop-filter: blur(34px) saturate(1.7);
   backdrop-filter: blur(34px) saturate(1.7);
@@ -34,6 +36,7 @@
 
 :global([data-kp-mode="dark"]) .sheet {
   --glass: rgb(18 20 40 / 0.9);
+  --sheet: rgb(20 21 42);
 }
 
 @media (min-width: 720px) {
@@ -44,7 +47,7 @@
 
   .sheet {
     width: min(560px, 100%);
-    border-radius: 24px;
+    border-radius: 16px;
     padding-bottom: 8px;
   }
 

@@ -21,6 +21,14 @@
 .classes {
   grid-column: 1 / -1;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* a phone goes straight to who needs them: the classes are one press away in the bar */
+@media (max-width: 719px) {
+  .side .classes {
+    display: none;
+  }
 }
 
 .classes .class {
@@ -90,6 +98,10 @@
     height: 132px;
   }
 
+  .side > :first-child b {
+    font-size: 34px;
+  }
+
   .next button {
     width: 100%;
   }
@@ -109,7 +121,7 @@
   }
 
   /* many classes scroll in the room between the week and what to assign next */
-  .classes {
+  .side .classes {
     flex: 0 1 auto;
     min-height: 88px;
     margin: 0 -8px;

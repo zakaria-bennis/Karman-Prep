@@ -266,6 +266,26 @@ li[data-open] > .question .stem > span {
   font-weight: 500;
 }
 
+/* a phone: the score ends the name's line, the answers have the next */
+@media (max-width: 699px) {
+  .doers li {
+    padding: 12px 0;
+  }
+
+  .doers li > :nth-child(2) {
+    flex: 1 1 0;
+  }
+
+  .end {
+    order: 1;
+  }
+
+  .marks {
+    flex: 1 0 100%;
+    order: 2;
+  }
+}
+
 /* ---- a test, by Domain ---- */
 .domains {
   display: grid;

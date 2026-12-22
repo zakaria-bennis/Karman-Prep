@@ -21,3 +21,9 @@
   top: calc(28px + clamp(20px, 3vw, 48px));
   right: calc(clamp(12px, 2vw, 24px) + clamp(20px, 3vw, 48px));
 }
+
+@media (max-width: 719px) {
+  .frame .exit {
+    top: calc(24px + clamp(20px, 3vw, 48px));
+  }
+}

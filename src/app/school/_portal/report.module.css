@@ -74,7 +74,7 @@
     400 30px/1.1 var(--font-young-serif),
     Georgia,
     serif;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .glance span {
