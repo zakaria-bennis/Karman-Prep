@@ -1,0 +1,161 @@
+import "server-only";
+/*
+ * The workshops the founder runs (live_events): the weekly Sundays the daily job keeps on the calendar
+ * (src/lib/workshops/weekly.ts), any extra ones he added, and the ones that are over. A coming Sunday the
+ * job has not written yet is listed too, by its key, so he never waits a day to change one.
+ */
+import { weeklyWorkshops } from "@/lib/workshops/weekly";
+import { adb, DAY, fullName, rows } from "./db";
+import type { WorkshopFacts } from "./workshop-rules";
+
+export interface AdminWorkshop extends WorkshopFacts {
+  /** The row's id, or null for a Sunday the daily job has not written yet. */
+  id: string | null;
+  /** The Sunday's own key; null for one the founder added. */
+  key: string | null;
+  kind: "workshop" | "office_hours";
+  title: string;
+  hostName: string | null;
+  people: Array<{ id: string; name: string; at: string }>;
+}
+
+export interface WorkshopsData {
+  ahead: AdminWorkshop[];
+  past: AdminWorkshop[];
+  hosts: Array<{ id: string; name: string }>;
+}
+
+type EventRow = {
+  id: string;
+  kind: "workshop" | "office_hours";
+  title: string;
+  host_user_id: string | null;
+  starts_at: string;
+  ends_at: string;
+  join_url: string | null;
+  recording_url: string | null;
+  cancelled_at: string | null;
+  series_key: string | null;
+};
+type Name = {
+  id: string;
+  first_name: string | null;
+  last_name: string | null;
+  email: string | null;
+};
+const COLUMNS =
+  "id, kind, title, host_user_id, starts_at, ends_at, join_url, recording_url, cancelled_at, series_key";
+
+/** Who can host: admins, and tutors who teach for Karman (a school's own staff are tutors too). */
+export async function hostsList(): Promise<Array<{ id: string; name: string }>> {
+  const db = adb();
+  const [people, staff] = await Promise.all([
+    rows<Name & { role: string }>(
+      db
+        .from("users")
+        .select("id, first_name, last_name, email, role")
+        .in("role", ["admin", "tutor"])
+        .order("first_name")
+    ),
+    rows<{ user_id: string }>(db.from("school_members").select("user_id")),
+  ]);
+  const school = new Set(staff.map((s) => s.user_id));
+  return people
+    .filter((p) => p.role === "admin" || !school.has(p.id))
+    .sort((a, b) => Number(b.role === "admin") - Number(a.role === "admin"))
+    .map((p) => ({ id: p.id, name: fullName(p) }));
+}
+
+/** Null when the calendar could not be read: never shown as "no workshops". */
+export async function loadWorkshops(now = Date.now()): Promise<WorkshopsData | null> {
+  const db = adb();
+  const nowIso = new Date(now).toISOString();
+  const [ahead, past, hosts] = await Promise.all([
+    db.from("live_events").select(COLUMNS).gt("ends_at", nowIso).order("starts_at").limit(60),
+    db
+      .from("live_events")
+      .select(COLUMNS)
+      .lte("ends_at", nowIso)
+      .order("starts_at", { ascending: false })
+      .limit(30),
+    hostsList(),
+  ]);
+  if (ahead.error || past.error) return null;
+  const events = [...(ahead.data ?? []), ...(past.data ?? [])] as EventRow[];
+  const ids = events.map((e) => e.id);
+  const saved = ids.length
+    ? await rows<{ event_id: string; user_id: string; created_at: string }>(
+        db
+          .from("live_event_rsvps")
+          .select("event_id, user_id, created_at")
+          .in("event_id", ids)
+          .order("created_at")
+          .limit(5000)
+      )
+    : [];
+  const known = new Map(hosts.map((h) => [h.id, h.name]));
+  const wanted = [
+    ...new Set([
+      ...saved.map((s) => s.user_id),
+      ...events.flatMap((e) => (e.host_user_id ? [e.host_user_id] : [])),
+    ]),
+  ].filter((id) => !known.has(id));
+  for (let i = 0; i < wanted.length; i += 200)
+    for (const u of await rows<Name>(
+      db
+        .from("users")
+        .select("id, first_name, last_name, email")
+        .in("id", wanted.slice(i, i + 200))
+    ))
+      known.set(u.id, fullName(u));
+  const drawn = (e: EventRow): AdminWorkshop => ({
+    id: e.id,
+    key: e.series_key,
+    kind: e.kind,
+    title: e.title,
+    startsAt: e.starts_at,
+    endsAt: e.ends_at,
+    hostId: e.host_user_id,
+    hostName: e.host_user_id ? (known.get(e.host_user_id) ?? "Someone") : null,
+    joinUrl: e.join_url,
+    recordingUrl: e.recording_url,
+    cancelled: !!e.cancelled_at,
+    people: saved
+      .filter((s) => s.event_id === e.id)
+      .map((s) => ({ id: s.user_id, name: known.get(s.user_id) ?? "Someone", at: s.created_at })),
+  });
+  const list = ((ahead.data ?? []) as EventRow[]).map(drawn);
+  const there = new Set(events.map((e) => e.series_key));
+  for (const w of weeklyWorkshops(now))
+    if (!there.has(w.key))
+      list.push({
+        id: null,
+        key: w.key,
+        kind: "workshop",
+        title: w.title,
+        startsAt: w.startsAt,
+        endsAt: w.endsAt,
+        hostId: null,
+        hostName: null,
+        joinUrl: null,
+        recordingUrl: null,
+        cancelled: false,
+        people: [],
+      });
+  list.sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  return { ahead: list, past: ((past.data ?? []) as EventRow[]).map(drawn), hosts };
+}
+
+/** The workshops of the next two weeks that cannot run yet: no host, or no link. */
+export async function workshopsToSet(
+  now = Date.now()
+): Promise<{ list: AdminWorkshop[]; hosts: WorkshopsData["hosts"] }> {
+  const all = await loadWorkshops(now);
+  if (!all) return { list: [], hosts: [] };
+  return {
+    list: all.ahead.filter(
+      (w) => !w.cancelled && (!w.hostId || !w.joinUrl) && Date.parse(w.startsAt) < now + 14 * DAY
+    ),
+    hosts: all.hosts,
+  };
+}

@@ -12,6 +12,7 @@ const GOLD = "#e3a21a";
 const BLUE = "#4f7fc4";
 const RED = "#c8553d";
 const PURPLE = "#7a5cc4";
+const ORANGE = "#d9772b";
 const TEAL = "#2a9d9a";
 
 const ART: Partial<Record<AdminPlace, ReactNode>> = {
@@ -68,6 +69,17 @@ const ART: Partial<Record<AdminPlace, ReactNode>> = {
         stroke={PURPLE}
       />
       <circle cx="17" cy="7.5" r="2" />
+    </>
+  ),
+  // a lesson on a screen, with someone in it teaching
+  workshops: (
+    <>
+      <rect x="3.5" y="4.500" width="17" height="12" rx="2.4" {...WASH} />
+      <path d="M8.500 20h7M12 16.500V20" />
+      <g data-move="pop">
+        <circle cx="12" cy="8.900" r="1.900" fill={ORANGE} fillOpacity="0.3" stroke={ORANGE} />
+        <path d="M8.600 14.200a3.400 3.400 0 0 1 6.800 0" stroke={ORANGE} />
+      </g>
     </>
   ),
   // one chair facing one chair: 1:1

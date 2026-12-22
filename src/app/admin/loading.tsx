@@ -7,9 +7,9 @@
 // a pane of glass, gets the rows alone.
 import { usePathname } from "next/navigation";
 import { PageLoading } from "@/components/portal-kit/PortalLoading";
-import { isWorkshop } from "./_portal/nav";
+import { isOldTool } from "./_portal/nav";
 
 export default function Loading() {
   const pathname = usePathname() ?? "/admin";
-  return <PageLoading kind={isWorkshop(pathname) ? "sheet" : "page"} />;
+  return <PageLoading kind={isOldTool(pathname) ? "sheet" : "page"} />;
 }

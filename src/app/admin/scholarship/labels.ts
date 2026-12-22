@@ -1,6 +1,6 @@
-import type { Tone } from "@/components/admin/workbench";
+import type { Tone } from "@/components/portal-kit/kit";
 
-export const VERDICT_TONE: Record<string, Tone> = { pass: "ok", warn: "warn", fail: "fail" };
+export const VERDICT_TONE: Record<string, Tone> = { pass: "good", warn: "warn", fail: "bad" };
 export const VERDICT_LABEL: Record<string, string> = {
   pass: "Passed",
   warn: "Look closely",
@@ -15,11 +15,11 @@ export function claimStage(c: { status: string; payout_status: string }): Stage 
 }
 
 export const STATUS_TONE: Record<Stage, Tone> = {
-  submitted: "info",
+  submitted: "warn",
   approved: "warn",
   transfer: "warn",
-  paid: "ok",
-  rejected: "neutral",
+  paid: "good",
+  rejected: "calm",
 };
 export const STATUS_LABEL: Record<Stage, string> = {
   submitted: "Waiting",
@@ -28,8 +28,8 @@ export const STATUS_LABEL: Record<Stage, string> = {
   paid: "Paid",
   rejected: "Rejected",
 };
-export const REASON_TONE: Record<string, Tone> = { ok: "ok", warn: "warn", fail: "fail" };
-export const REASON_LABEL: Record<string, string> = { ok: "OK", warn: "Check", fail: "Fail" };
+export const REASON_TONE: Record<string, Tone> = { ok: "good", warn: "warn", fail: "bad" };
+export const REASON_LABEL: Record<string, string> = { ok: "Fine", warn: "Look", fail: "Wrong" };
 
 export const EVENT_LABEL: Record<string, string> = {
   submitted: "Uploaded by the student",
