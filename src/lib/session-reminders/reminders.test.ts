@@ -120,9 +120,16 @@ describe("a run", () => {
 
   it("carries on past one that failed, and nothing about anyone goes in the log", async () => {
     const send = vi.fn(async () => {}).mockRejectedValueOnce(new Error("down"));
-    const d = made({ send });
+    const marks: string[] = [];
+    const logged: unknown[] = [];
+    const d = made({
+      send,
+      mark: async (_, status) => void marks.push(status),
+      log: (...line) => void logged.push(line),
+    });
     expect(await runReminders(d, NOW, ON)).toMatchObject({ sent: 1, failed: 1 });
-    expect(vi.mocked(d.mark).mock.calls.map((c) => c[1])).toEqual(["failed", "sent"]);
-    expect(JSON.stringify(vi.mocked(d.log).mock.calls)).not.toMatch(/maya|Sam/i);
+    expect(marks).toEqual(["failed", "sent"]);
+    expect(logged).toHaveLength(2);
+    expect(JSON.stringify(logged)).not.toMatch(/maya|Sam/i);
   });
 });
