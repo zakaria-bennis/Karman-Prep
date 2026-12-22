@@ -1,25 +1,27 @@
 "use client";
 
 // The free-trial offer (founder, 2026-12-21: "just have the pricing page pop up as a smaller
-// version"; the first one was a column of words). It is the Pricing page's own cards, the same
-// component (PlanCards), over a veil: from the bottom on a phone, in the middle on a wide screen.
-// The cards are a deck (founder, 2026-12-22): Pro on top, the Cohort behind it on the left and
-// Private on the right. Under a pointer the deck fans out a little; on a phone it is always a
-// little fanned. A press on a card behind, a swipe, or the arrow keys brings that card to the top.
-// The Private card has a pill that swaps Private 10 and Private 20.
+// version"). It is the Pricing page's own card (PlanCards), over a veil: from the bottom on a
+// phone, in the middle on a wide screen.
+// TWO LOOKS ARE HERE FOR THE FOUNDER TO PICK FROM (2026-12-22; the deck of cards was dropped):
+//   rows  three plans in a column, Pro, the Cohort and Private. Each shows its name, one line and
+//         its price; one is open as its full card (Pro to begin with), a press opens another.
+//   line  Pro's card alone, and under it one link to the Pricing page for the tutor plans.
+// /dev/level-check?look=line shows the second. Delete the one he does not pick, and `look`.
 // Pro's term switch picks 12 months, 3 months or monthly, its button goes straight to checkout,
 // and under it one line says what is paid today (nothing) and what is charged on which day.
-// "Not now" closes it. A locked thing opens it too, with the reason above the deck (`why`).
+// "Not now" closes it. A locked thing opens it too, with the reason above the plans (`why`).
 // Words and numbers: words.ts and pricing-data.ts, from offer.ts. Escape, Not now or a press
 // outside closes it; focus stays inside while it is open and goes back where it was after.
 import { AnimatePresence, motion } from "framer-motion";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import "@/components/site/deal/plan-cards.css";
 import PlanCards from "@/components/site/deal/PlanCards";
 import { pricingData } from "@/components/site/deal/pricing-data";
 import { fraunces } from "@/components/site/display-font";
 import { hanken } from "@/components/site/hanken-font";
 import { youngSerif } from "@/components/site/home/fonts";
+import { ROUTES } from "@/components/site/routes";
 import { PRIVATE_PACKAGES, PRO_PLAN, PRO_TERMS } from "@/lib/marketing/offer";
 import { useStill } from "@/lib/painting/useStill";
 import styles from "./trial.module.css";
@@ -42,13 +44,10 @@ export default function TrialOffer({
   const [term, setTerm] = useState<ProTerm>(PRO_DEFAULT_TERM);
   const [phone, setPhone] = useState(false);
   const sheet = useRef<HTMLElement>(null);
-  const deck = useRef<HTMLUListElement>(null);
-  // which card is on top (its place in `slots`; null = Pro, to begin with), how tall it is (the
-  // words under the deck sit right under it), and which Private package its card shows
-  const [top, setTop] = useState<number | null>(null);
-  const [tall, setTall] = useState(0);
+  // which plan is open as its full card, and which Private package that card shows
+  const [at, setAt] = useState<"pro" | "cohort" | "private">("pro");
   const [hours, setHours] = useState<string>(PRIVATE_PACKAGES[0].id);
-  const touch = useRef<number | null>(null);
+  const [look, setLook] = useState<"rows" | "line">("rows");
   const back = useRef<Element | null>(null);
 
   useEffect(() => {
@@ -96,48 +95,58 @@ export default function TrialOffer({
     return { ...all, self: all.self.map((p) => (p.id === PRO_PLAN.id ? { ...p, cta: W.go } : p)) };
   }, [now]);
 
-  // the deck, left to right: the Cohort (while one is open), Pro, Private
-  const slots = useMemo(() => {
+  // the three plans, Pro first: what a closed row says, and the card it opens
+  const rows = useMemo(() => {
     const priv = PRIVATE_PACKAGES.map((x) => x.id as string);
+    const pro = cards.self.find((x) => x.id === PRO_PLAN.id);
     const cohort = cards.tutor.find((x) => !priv.includes(x.id));
+    const first = cards.tutor.find((x) => x.id === priv[0]);
+    const t = pro?.terms?.[PRO_TERMS.findIndex((x) => x.term === term)];
     return [
-      ...(cohort ? [{ key: "cohort", id: cohort.id }] : []),
-      { key: "pro", id: PRO_PLAN.id as string },
-      { key: "private", id: hours },
+      {
+        key: "pro" as const,
+        id: PRO_PLAN.id as string,
+        name: PRO_PLAN.name,
+        price: t?.price,
+        unit: t?.unit,
+      },
+      ...(cohort
+        ? [
+            {
+              key: "cohort" as const,
+              id: cohort.id,
+              name: cohort.name,
+              price: cohort.price,
+              unit: cohort.unit,
+            },
+          ]
+        : []),
+      { key: "private" as const, id: hours, name: W.private, price: first?.price, unit: W.from },
     ];
-  }, [cards, hours]);
-  const pro = slots.findIndex((x) => x.key === "pro");
-  const front = top ?? pro;
-  const step = useCallback(
-    (by: number) => setTop((now) => Math.max(0, Math.min(slots.length - 1, (now ?? pro) + by))),
-    [slots.length, pro]
+  }, [cards, hours, term]);
+  useEffect(() => {
+    if (!open) return setAt("pro");
+    setLook(new URLSearchParams(location.search).get("look") === "line" ? "line" : "rows");
+  }, [open]);
+
+  const card = (row: (typeof rows)[number]) => (
+    <PlanCards
+      {...cards}
+      only={row.id}
+      swap={
+        row.key === "private"
+          ? { label: W.hours, plans: PRIVATE_PACKAGES.map((x) => x.id), onSwap: setHours }
+          : undefined
+      }
+      start={{
+        side: "self",
+        plan: PRO_PLAN.id,
+        term: PRO_TERMS.findIndex((t) => t.term === term),
+      }}
+      onTerm={(_plan, k) => setTerm(PRO_TERMS[k]?.term ?? PRO_DEFAULT_TERM)}
+    />
   );
-  // the top card's height, kept as it grows and shrinks with its term and its SAT date
-  const read = useCallback(() => {
-    const card = deck.current?.children[front]?.firstElementChild as HTMLElement | null;
-    setTall(card?.offsetHeight ?? 0);
-  }, [front]);
-  useEffect(() => {
-    if (!open) {
-      setTop(null);
-      return setTall(0);
-    }
-    read();
-    const el = deck.current;
-    if (!el || !("ResizeObserver" in window)) return;
-    const watch = new ResizeObserver(read);
-    [...el.children].forEach((c) => c.firstElementChild && watch.observe(c.firstElementChild));
-    return () => watch.disconnect();
-  }, [open, read, hours]);
-  useEffect(() => {
-    if (!open) return;
-    const key = (e: KeyboardEvent) => {
-      if (e.key === "ArrowLeft") step(-1);
-      if (e.key === "ArrowRight") step(1);
-    };
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
-  }, [open, step]);
+  const fonts = `${hanken.variable} ${youngSerif.variable} ${fraunces.variable}`;
 
   return (
     <AnimatePresence>
@@ -161,64 +170,52 @@ export default function TrialOffer({
             animate={{ y: 0, opacity: 1, scale: 1 }}
             exit={still ? undefined : phone ? { y: "100%" } : { y: 16, opacity: 0, scale: 0.98 }}
             transition={still ? STILL : UP}
-            // the sheet is as wide as the screen, for the fanned deck: a press beside it closes it
-            onClick={(e) => {
-              if (e.target !== e.currentTarget) e.stopPropagation();
-            }}
+            onClick={(e) => e.stopPropagation()}
           >
             <h2 id="trial-title" className={why?.title ? styles.why : styles.sr}>
               {why?.title || W.title}
             </h2>
             {why?.say ? <p className={styles.say}>{why.say}</p> : null}
-            <ul
-              ref={deck}
-              className={`kp-plans ${styles.deck} ${hanken.variable} ${youngSerif.variable} ${fraunces.variable}`}
-              aria-label={W.plans}
-              style={tall ? { height: tall } : undefined}
-              onTouchStart={(e) => {
-                touch.current = e.touches[0]?.clientX ?? null;
-              }}
-              onTouchEnd={(e) => {
-                const moved = (e.changedTouches[0]?.clientX ?? 0) - (touch.current ?? 0);
-                if (touch.current !== null && Math.abs(moved) > 44) step(moved < 0 ? 1 : -1);
-                touch.current = null;
-              }}
-            >
-              {slots.map((slot, i) => (
-                <li
-                  key={slot.key}
-                  data-off={i - front}
-                  onClick={i === front ? undefined : () => setTop(i)}
-                >
-                  {/* a card behind is a way to itself, not yet a set of buttons */}
-                  <div inert={i !== front}>
-                    <PlanCards
-                      {...cards}
-                      only={slot.id}
-                      swap={
-                        slot.key === "private"
-                          ? {
-                              label: W.hours,
-                              plans: PRIVATE_PACKAGES.map((x) => x.id),
-                              onSwap: setHours,
-                            }
-                          : undefined
-                      }
-                      start={{
-                        side: "self",
-                        plan: PRO_PLAN.id,
-                        term: PRO_TERMS.findIndex((t) => t.term === term),
-                      }}
-                      onTerm={(_plan, k) => setTerm(PRO_TERMS[k]?.term ?? PRO_DEFAULT_TERM)}
-                    />
-                  </div>
-                </li>
-              ))}
-            </ul>
-            {/* Pro's own line; its room is kept under the other cards so Not now stays put */}
-            <p className={styles.charge} aria-live="polite" data-off={front !== pro || undefined}>
-              {chargeLine(term, now)}
-            </p>
+            {look === "line" ? (
+              <div className={`kp-plans ${styles.one} ${fonts}`}>{card(rows[0])}</div>
+            ) : (
+              <ul className={`kp-plans ${styles.rows} ${fonts}`} aria-label={W.plans}>
+                {rows.map((row) => (
+                  <li key={row.key} data-plan={row.key}>
+                    {row.key === at ? (
+                      <>
+                        {card(row)}
+                        {row.key === "pro" ? (
+                          <p className={styles.charge} aria-live="polite">
+                            {chargeLine(term, now)}
+                          </p>
+                        ) : null}
+                      </>
+                    ) : (
+                      <button type="button" className={styles.row} onClick={() => setAt(row.key)}>
+                        <span className={styles.name}>{row.name}</span>
+                        <span className={styles.what}>{W.rows[row.key]}</span>
+                        <span className={styles.cost}>
+                          {row.key === "private" ? <small>{row.unit} </small> : null}
+                          <b>{row.price}</b>
+                          {row.key === "pro" ? <small> {row.unit}</small> : null}
+                        </span>
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {look === "line" ? (
+              <p className={styles.charge} aria-live="polite">
+                {chargeLine(term, now)}
+              </p>
+            ) : null}
+            {look === "line" ? (
+              <a className={styles.more} href={ROUTES.pricing}>
+                {W.more}
+              </a>
+            ) : null}
             <button type="button" className={styles.later} onClick={onClose}>
               {W.later}
             </button>

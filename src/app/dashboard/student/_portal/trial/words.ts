@@ -73,9 +73,19 @@ export const TRIAL_WORDS = {
   under: "$0 today. Cancel any time.",
   /** Under the offer's card: closes it. */
   later: "Not now",
-  /** The deck of plan cards, and the Private card's switch, for a screen reader. */
+  /** The column of plans, and the Private card's switch, for a screen reader. */
   plans: "Plans",
   hours: "Private plan",
+  /** A closed plan's row: its one line, and Private's name and "from" before its lowest price. */
+  rows: {
+    pro: "Practice on your own",
+    cohort: "A live class with a tutor",
+    private: "Your own tutor, one on one",
+  },
+  private: "Private",
+  from: "from",
+  /** The other look: one link under Pro's card, to the Pricing page. */
+  more: "Want a tutor? See Cohort and Private",
   /** The bar across the portal for a student on the free plan. */
   bar: `Unlock all of Karman with a ${PRO_TRIAL.days}-day free trial.`,
   barGo: "Start free trial",

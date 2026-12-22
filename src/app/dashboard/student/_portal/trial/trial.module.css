@@ -20,133 +20,149 @@
   background: rgb(36 30 56 / 0.24);
 }
 
-/* as wide as the screen, so the cards behind the top one can fan out past its edges */
 .sheet {
   --soft: rgb(255 255 255 / 0.82);
-  --card-w: min(420px, 100vw - 64px);
-  --card-h: calc(var(--win-h, 100dvh) - 32px - 110px);
   display: grid;
   justify-items: center;
   gap: 12px;
-  width: 100%;
+  width: min(420px, 100% - 24px);
   max-height: calc(var(--win-h, 100dvh) - 32px);
   overflow: hidden auto;
   overscroll-behavior: contain;
+  scrollbar-width: none;
   color: #fff;
 }
-.sheet > :not(.deck) {
-  max-width: min(420px, 100% - 32px);
-}
 
-/* The deck: the cards lie on one another, Pro on top. The ones behind are turned a little about
-   their foot and pushed aside by --fan: a sliver at rest, more under a pointer.
+/* The plans in a column: one is open as its full card, the others are a row each.
    (two classes: the level check's result page clears the padding of every ul inside it) */
-.sheet .deck {
-  --fan: 20px;
-  --tilt: 2deg;
-  position: relative;
-  width: var(--card-w);
-  min-height: 200px;
-  max-height: var(--card-h);
+.sheet .rows {
+  display: grid;
+  gap: 10px;
+  width: 100%;
   margin: 0;
   padding: 0;
   list-style: none;
-  transition: height 240ms ease-out;
+}
+.one {
+  width: 100%;
+}
+.rows > li[data-plan="pro"] {
+  --tint: #2e5fe0;
+}
+.rows > li[data-plan="cohort"] {
+  --tint: #f07a2e;
+}
+.rows > li[data-plan="private"] {
+  --tint: #1c9aa6;
+}
+/* a closed plan: the card's own tinted glass, flat, its name and line at the left, its price right */
+.sheet .rows .row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 14px;
+  align-items: center;
+  width: 100%;
+  min-height: 72px;
+  padding: 12px 22px;
+  border-radius: 22px;
+  text-align: left;
+  color: #fff;
+  background:
+    linear-gradient(
+      165deg,
+      color-mix(in srgb, var(--tint) 38%, transparent),
+      color-mix(in srgb, var(--tint) 16%, transparent) 70%
+    ),
+    rgb(15 14 32 / 0.86);
+  transition: filter 160ms ease-out;
 }
 @media (hover: hover) and (pointer: fine) {
-  .sheet .deck:hover {
-    --fan: 84px;
-    --tilt: 5deg;
+  .row:hover {
+    filter: brightness(1.18);
   }
 }
-.deck > li {
-  position: absolute;
-  inset: 0 0 auto;
-  z-index: 3;
-  border-radius: 32px;
-  transform-origin: 50% 100%;
-  transition:
-    transform 340ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    filter 340ms ease-out;
+.row:active {
+  filter: brightness(0.92);
 }
-/* glass on glass would show the card under it: each card lies on its own dark sheet */
-.deck > li::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: rgb(15 14 32);
+.name {
+  font:
+    italic 400 22px / 1.15 var(--font-fraunces),
+    serif;
 }
-.deck > li > div {
-  position: relative;
-  max-height: var(--card-h);
-  border-radius: inherit;
-  overflow: hidden auto;
-  overscroll-behavior: contain;
-  scrollbar-width: none;
+.what {
+  grid-column: 1;
+  color: var(--soft);
+  font-size: 14.5px;
+  font-weight: 500;
 }
-/* a card behind is cut to the top card's size, whatever its own height, like a card in a deck */
-.deck > li:not([data-off="0"]) {
-  inset: 0;
-  cursor: pointer;
-  filter: brightness(0.78);
+.cost {
+  grid-area: 1 / 2 / span 2;
+  text-align: right;
+  white-space: nowrap;
 }
-.deck > li:not([data-off="0"]) > div {
-  height: 100%;
-  max-height: none;
-  overflow: hidden;
+.cost b {
+  font:
+    700 24px / 1 var(--font-hanken),
+    var(--font-sans);
 }
-.deck > li:not([data-off="0"]) :global(:is(.pz, .pz-cards, .pz-card)) {
-  height: 100%;
+.cost small {
+  color: var(--soft);
+  font-size: 13.5px;
+  font-weight: 500;
 }
-.deck > li[data-off="1"],
-.deck > li[data-off="-1"] {
-  z-index: 2;
+/* a plan opens at once: the Pricing page's drop-in is for a page that loads, not for a press */
+.sheet :global(.pz-card) {
+  animation: none;
 }
-.deck > li[data-off="2"],
-.deck > li[data-off="-2"] {
-  z-index: 1;
+.sheet :global(.pl-rib span) {
+  animation: none;
 }
-.deck > li[data-off="1"] {
-  transform: translateX(var(--fan)) rotate(var(--tilt)) scale(0.95);
-}
-.deck > li[data-off="-1"] {
-  transform: translateX(calc(-1 * var(--fan))) rotate(calc(-1 * var(--tilt))) scale(0.95);
-}
-.deck > li[data-off="2"] {
-  transform: translateX(calc(1.8 * var(--fan))) rotate(calc(1.8 * var(--tilt))) scale(0.9);
-}
-.deck > li[data-off="-2"] {
-  transform: translateX(calc(-1.8 * var(--fan))) rotate(calc(-1.8 * var(--tilt))) scale(0.9);
-}
-/* the Private card's switch sits at the left, clear of the saving's ribbon across the corner */
-.deck :global(.pz-term[data-swap]) {
+/* Private's switch sits at the left, clear of the saving's ribbon across the corner */
+.sheet :global(.pz-term[data-swap]) {
   right: auto;
   left: 16px;
 }
-/* a phone: always a little fanned, so the cards behind show at both edges and can be tapped */
+.more {
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* three plans share one screen's height: on a phone or a short window an open card keeps its
+   first three facts, and the rows are a little slimmer */
+@media (max-width: 640px), (max-height: 880px) {
+  .rows :global(.pz-list li:nth-child(n + 4)) {
+    display: none;
+  }
+  .one :global(.pz-list li:nth-child(n + 5)) {
+    display: none;
+  }
+  .sheet .rows {
+    gap: 8px;
+  }
+  .sheet .rows .row {
+    min-height: 58px;
+    padding: 8px 18px;
+  }
+}
+/* a phone: Pro's term switch runs the card's whole width, so its three terms fit */
 @media (max-width: 640px) {
-  .sheet {
-    --card-w: calc(100vw - 84px);
-    --card-h: calc(var(--win-h, 100dvh) - 32px - 130px);
-  }
-  .sheet .deck {
-    --fan: 30px;
-    --tilt: 3deg;
-  }
-  /* Pro's term switch runs the card's whole width, so its three terms fit */
-  .deck :global(.pz-term:not([data-swap])) {
+  .sheet :global(.pz-term:not([data-swap])) {
     left: 16px;
   }
-  .deck :global(.pz-term) button {
+  .sheet :global(.pz-term) button {
     padding: 0 6px;
     font-size: 13.5px;
   }
-}
-@media (prefers-reduced-motion: reduce) {
-  .sheet .deck,
-  .deck > li {
-    transition: none;
+  .sheet {
+    gap: 8px;
+  }
+  .charge {
+    font-size: 13.5px;
+  }
+  .later {
+    min-height: 40px;
   }
 }
 
@@ -173,17 +189,16 @@
 }
 
 /* nothing today, then what and when: two lines kept, so the button never moves between terms */
+.rows .charge {
+  margin: 8px 0 4px;
+}
 .charge {
-  min-height: 2.8em;
   margin: 0;
   text-align: center;
   font-size: 14.5px;
   font-weight: 600;
   line-height: 1.4;
   text-wrap: pretty;
-}
-.charge[data-off] {
-  visibility: hidden;
 }
 
 .later {
