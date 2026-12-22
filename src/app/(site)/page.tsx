@@ -14,7 +14,7 @@ import { litFonts } from "@/components/site/home/fonts";
 import { jsonLd, pageMeta } from "@/components/site/meta";
 import { Btn, TextLink } from "@/components/site/parts";
 import { ROUTES } from "@/components/site/routes";
-import { CONTACT, GUARANTEE, TRACK_RECORD } from "@/lib/marketing/offer";
+import { CONTACT, GUARANTEE, TRACK_RECORD, SOCIALS } from "@/lib/marketing/offer";
 import { siteOrigin } from "@/lib/marketing/public-pages";
 import { RECEIPTS, RECEIPTS_ARE_SAMPLES } from "@/lib/marketing/receipts";
 import { SCHOOLS } from "@/lib/marketing/schools";
@@ -35,14 +35,28 @@ export const metadata = pageMeta(
 );
 
 /** Built per visit, after the live words are read, so the description matches the page. */
-const org = () => ({
-  "@context": "https://schema.org",
-  "@type": "Organization",
-  name: "Karman Prep",
-  url: siteOrigin(),
-  email: CONTACT.general,
-  description: section(1).text,
-});
+const org = () => {
+  const url = siteOrigin();
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "EducationalOrganization",
+        "@id": `${url}/#karman`,
+        name: "Karman Prep",
+        alternateName: "Karman",
+        url,
+        // the picture beside the name in a search, and the pages that are ours elsewhere
+        logo: `${url}/brand/icon-512.png`,
+        sameAs: Object.values(SOCIALS),
+        email: CONTACT.general,
+        description: section(1).text,
+      },
+      // the name a search shows above the address
+      { "@type": "WebSite", name: "Karman Prep", url, publisher: { "@id": `${url}/#karman` } },
+    ],
+  };
+};
 
 /** The headline in three pieces: the words before the number, the number's phrase, the words after. */
 function splitClaim(headline: string): [string, string, string] {

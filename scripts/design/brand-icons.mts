@@ -5,8 +5,11 @@
 // The founder's files are in Karman-Prep-ops/finish-1217/logo-final (FINAL below).
 import { chromium } from "playwright";
 import sharp from "sharp";
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
-import { foxSvg, iconSvg, logoSvg, LOGO_TONES } from "../../src/lib/brand/logo";
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import * as brand from "../../src/lib/brand/logo";
+
+// a .ts file read from an .mts one arrives whole under `default` in some versions of tsx
+const { foxSvg, iconSvg, logoSvg, LOGO_TONES } = ("default" in brand ? brand.default : brand) as typeof brand;
 
 const REPO = new URL("../..", import.meta.url).pathname.replace(/\/$/, "");
 const FINAL =
@@ -15,7 +18,7 @@ const OUT = process.argv.slice(2).find((a) => !a.startsWith("--")) ?? "/tmp";
 const CHECK = process.argv.includes("--check");
 mkdirSync(OUT, { recursive: true });
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: process.env.CHROME });
 const page = await browser.newPage({ deviceScaleFactor: 1 });
 
 async function shot(svg: string, w: number, h: number, bg = "transparent"): Promise<Buffer> {
@@ -31,8 +34,10 @@ async function shot(svg: string, w: number, h: number, bg = "transparent"): Prom
 const vars = (t: keyof typeof LOGO_TONES) =>
   ` style="--kl-ink:${LOGO_TONES[t].ink};--kl-shade:${LOGO_TONES[t].shade};--kl-tip:${LOGO_TONES[t].tip}"`;
 
-// 1. the inline logo against the files
-for (const t of ["light", "dark"] as const) {
+// 1. the inline logo against the files, where they are on this computer
+const HERE = existsSync(FINAL);
+if (!HERE) console.log(`No ${FINAL} here: the drawing was not compared with the founder's files.`);
+for (const t of HERE ? (["light", "dark"] as const) : []) {
   const a = await shot(readFileSync(`${FINAL}/karman-logo-${t}.svg`, "utf8"), 1312, 398, "#808080");
   const b = await shot(logoSvg("x1", t, vars(t)), 1312, 398, "#808080");
   const ra = await sharp(a).raw().toBuffer();
@@ -41,7 +46,7 @@ for (const t of ["light", "dark"] as const) {
   for (let i = 0; i < ra.length; i++) if (Math.abs(ra[i] - rb[i]) > 2) diff++;
   console.log(`logo ${t}: ${diff} channel values differ out of ${ra.length}`);
 }
-{
+if (HERE) {
   const a = await shot(readFileSync(`${FINAL}/icon-yellow.svg`, "utf8"), 400, 400, "#808080");
   const b = await shot(iconSvg(), 400, 400, "#808080");
   const ra = await sharp(a).raw().toBuffer();
@@ -55,14 +60,14 @@ if (CHECK) {
   process.exit(0);
 }
 
-// 2. the icons. The tab and the manifest's ordinary icons are the fox alone on no background (founder,
-// 2026-12-17); only Apple's home screen icon and the maskable icon keep the yellow square, because iOS and
-// Android fill a transparent icon with a color of their own.
+// 2. the icons. The tab and the manifest's ordinary icons are the fox on a yellow circle (founder,
+// 2026-12-22); Apple's home screen icon and the maskable icon keep the yellow square, because iOS and
+// Android fill what is transparent with a color of their own.
 const png = (svg: string, s: number) => shot(svg, s, s);
 const p16 = await png(foxSvg(), 16);
 const p32 = await png(foxSvg(), 32);
 const p48 = await png(foxSvg(), 48);
-writeFileSync(`${FINAL}/icon-fox.svg`, foxSvg());
+if (HERE) writeFileSync(`${FINAL}/icon-fox.svg`, foxSvg());
 writeFileSync(`${REPO}/src/app/apple-icon.png`, await png(iconSvg({ shape: "square" }), 180));
 mkdirSync(`${REPO}/public/brand`, { recursive: true });
 writeFileSync(`${REPO}/public/brand/icon-192.png`, await png(foxSvg(), 192));

@@ -194,7 +194,7 @@ it("numbers each visit to a signed-in screen, and keeps it through a reload", ()
   sessionStorage.clear();
   boot("/dashboard/student");
   expect(at()).toBe("2");
-  localStorage.setItem("karman-visit", "29");
+  localStorage.setItem("karman-place", "29");
   sessionStorage.clear();
   boot("/dashboard/student");
   expect(at()).toBe("0");

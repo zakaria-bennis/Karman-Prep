@@ -16,6 +16,9 @@ export default function robots(): MetadataRoute.Robots {
         "/dashboard",
         "/learn",
         "/onboarding",
+        // the school portal, and not the public /schools page
+        "/school$",
+        "/school/",
         "/tutor",
       ],
     },

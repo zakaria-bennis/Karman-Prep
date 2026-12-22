@@ -92,9 +92,14 @@ export function iconSvg(opts?: Parameters<typeof iconMarkup>[0]): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${iconMarkup(opts)}</svg>`;
 }
 
-/** The fox's head alone, upright, filling a 100 by 100 frame on no background (founder, 2026-12-17: "just
- *  have the fox there for the Chrome tab logo"): the tab icon and the manifest's ordinary icons. The head
- *  spans 80 by 88 of its own units, so it is drawn 1.1 times larger, centred. */
+/** The fox's head on the logo's yellow circle, filling a 100 by 100 frame with nothing outside the circle:
+ *  the tab icon and the manifest's ordinary icons (founder, 2026-12-22: a circle behind the fox, so his dark
+ *  ear tips no longer disappear on a dark tab). */
 export function foxSvg(): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g transform="translate(50 89.6) scale(1.1)" style="--kl-tip:#2A2A2A">${HEAD}</g></svg>`;
+  const at = "translate(50 80) scale(.86)";
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#FBC55C"/>` +
+    `<path d="${OUTLINE}" transform="translate(1.5 3) ${at}" fill="#B4690F" opacity=".5"/>` +
+    `<g transform="${at}" style="--kl-tip:#2A2A2A">${HEAD}</g></svg>`
+  );
 }

@@ -1,6 +1,6 @@
 // The web manifest: Karman's name and icons for a phone's home screen and the browser's app lists. The
-// icons are drawn by scripts/design/brand-icons.mts (lib/brand/logo.ts): the "any" ones are the fox alone on
-// no background, the maskable one keeps the yellow square that Android crops. It opens in the
+// icons are drawn by scripts/design/brand-icons.mts (lib/brand/logo.ts): the "any" ones are the fox on
+// a yellow circle, the maskable one keeps the yellow square that Android crops. It opens in the
 // browser as the site does today; whether Karman should open as its own app from the home screen is the
 // founder's call.
 import type { MetadataRoute } from "next";

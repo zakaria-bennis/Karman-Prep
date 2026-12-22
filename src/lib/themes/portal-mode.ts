@@ -18,8 +18,9 @@ export const MODE_KEY = "karman-portal-mode";
 export const SITE_KEY = "karman-site-theme";
 /** Settings, Reduce motion, kept in this browser (lib/painting/motion.ts, MOTION_KEY). */
 const STILL_KEY = "karman-motion";
-/** The number of the last visit, and this tab's own, so a reload stays in the same place. */
-const VISIT_KEY = "karman-visit";
+/** The number of the last visit, and this tab's own, so a reload stays in the same place. (Not
+ *  "karman-visit", which is the visit counter's: src/lib/analytics/client.ts.) */
+const VISIT_KEY = "karman-place";
 
 /** The signed-in screens, as a regular expression source for the boot scripts and as a test. */
 export const APP_PATHS =
