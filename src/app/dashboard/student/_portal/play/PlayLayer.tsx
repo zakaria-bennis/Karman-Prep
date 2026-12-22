@@ -57,9 +57,9 @@ const askRun = (runId: string) => async (): Promise<RunView | null> => {
   return r.ok ? r.value : null;
 };
 
-/** Already begun: some answers are in, or a time trial's clock is running. */
-const underway = (view: RunView) =>
-  view.trial ? !view.trial.waiting : Object.keys(view.reviews ?? {}).length > 0;
+/** A time trial whose clock is running already. Anything else half done waits for its placard's Start, so
+ *  the placard never leaves by itself as the student reaches for it. */
+const underway = (view: RunView) => !!view.trial && !view.trial.waiting;
 const waitingTrial = (o: Opened) => o.kind === "run" && !!o.view.trial?.waiting;
 
 /** Tells the server the round has begun, asked twice. Should neither get through, the round still counts:
@@ -229,7 +229,7 @@ export function PlayLayer({
           });
           return;
         }
-        // one the student was in the middle of goes straight on
+        // a clock already running waits for no press
         if (!placard || (r.kind === "run" && underway(r.view))) setBegun(true);
         setPhase({ at: "playing", opened: r });
         // a skill set's second chances, once its first question is on screen (a GET, so the first

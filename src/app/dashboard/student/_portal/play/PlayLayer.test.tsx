@@ -244,6 +244,16 @@ describe("under its placard", () => {
     expect(begin).not.toHaveBeenCalled();
   });
 
+  it("one left half done waits for Start too: the placard never leaves by itself", async () => {
+    const half = { trial: undefined, grading: "instant", reviews: { q1: {} } };
+    open.mockReturnValue(run(view(half)));
+    render(<PlayLayer request={{ kind: "endless", scope: math }} onClose={() => {}} />);
+    await act(async () => {});
+    expect(screen.queryByText("playing run")).toBeNull();
+    await press("Start endless");
+    expect(screen.getByText("playing run")).toBeTruthy();
+  });
+
   it("endless shows three hearts, no best run when there is none, and Escape leaves", async () => {
     open.mockReturnValue(run(view({ trial: undefined, grading: "instant" })));
     const onClose = vi.fn();
