@@ -70,24 +70,22 @@
 }
 
 /* four stops, Karman at each: the ones passed in full color, his own big and lit, the ones ahead dim
-   and waiting, joined by a dotted path */
+   and waiting */
 .page .trail {
   position: relative;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
+  column-gap: 6px;
   align-items: end;
   padding: 0;
   list-style: none;
 }
 
-.trail::before {
-  content: "";
-  position: absolute;
-  left: 12.5%;
-  right: 12.5%;
-  bottom: 44px;
-  border-top: 2px dotted currentColor;
-  opacity: 0.25;
+/* on a phone the four names sat touching ("LearningUnderstandingProficient") */
+@media (max-width: 480px) {
+  .trail small {
+    font-size: 12px;
+  }
 }
 
 .trail li {
