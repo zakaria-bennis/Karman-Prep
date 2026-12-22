@@ -75,7 +75,7 @@ export function foxSays(weak: readonly SkillMove[]): string[] {
     weak.length
       ? `Start with ${listed(weak.map((k) => k.label))}. That's where you lost the most points.`
       : "You missed almost nothing. The hardest questions are where your next points are.",
-    "Then take a full-length exam. It gives you a more exact score.",
+    "Then take a full-length exam. It turns this estimate into your real score.",
   ];
 }
 

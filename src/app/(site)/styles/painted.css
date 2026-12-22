@@ -995,6 +995,17 @@ html.claim-go .ks .claim .keep {
   line-height: 1.4;
   font-weight: 600;
 }
+/* the guarantee the three cards are worked out for */
+.ks .gua-out {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+.ks .gua-example {
+  margin: 0;
+  font-size: clamp(17px, 1.5vw, 21px);
+  font-weight: 700;
+}
 .ks .gua-sig {
   grid-column: 1 / -1;
   margin-top: clamp(4px, 1vw, 14px);
@@ -1004,7 +1015,7 @@ html.claim-go .ks .claim .keep {
     grid-column: 1;
     grid-row: 1;
   }
-  .ks .gua-cards {
+  .ks .gua-out {
     grid-column: 2;
     grid-row: 1 / span 2;
   }
@@ -1700,7 +1711,7 @@ html.claim-go .ks .claim .keep {
 }
 /* beside the words on a wide screen the cards start below the stamp */
 @media (min-width: 901px) {
-  .ks .gua-cards {
+  .ks .gua-out {
     margin-top: clamp(30px, 5.5vw, 84px);
   }
 }
@@ -2958,296 +2969,6 @@ html.claim-go .ks .claim .keep {
 .ks.still-motion .ways * {
   animation: none !important;
 }
-
-/* ---------- 6. their doubts: questions as clouds drifting up the left, and a text conversation with
-   Karman in the sky on the right (Doubts.tsx). A picked cloud bursts and its words fly to the message box. ---------- */
-.ks .chat {
-  --skyh: clamp(440px, 64vh, 640px);
-  --lane: 104px;
-  --dur: 26s;
-  position: relative;
-  width: 100%;
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-  gap: clamp(24px, 4vw, 64px);
-  align-items: start;
-}
-/* the sky: every cloud makes the same slow climb, one lane apart, so about six are in view and none touch */
-.ks .chat {
-  --fog: 255 255 255;
-}
-.ks .sky {
-  --pad: 110px;
-  position: relative;
-  height: calc(var(--skyh) + 78px);
-  margin: 0 calc(var(--pad) * -1);
-  padding: 0;
-  list-style: none;
-  overflow: hidden;
-  -webkit-mask-image: linear-gradient(transparent, #000 16%, #000 84%, transparent);
-  mask-image: linear-gradient(transparent, #000 16%, #000 84%, transparent);
-}
-.ks .sky li {
-  position: absolute;
-  top: 0;
-  left: var(--pad);
-  width: calc(100% - var(--pad) * 2);
-  display: flex;
-  animation: sky-rise var(--dur) linear infinite;
-  animation-delay: calc(var(--i) * var(--dur) / var(--n) * -1);
-}
-.ks .sky li:nth-child(even) {
-  justify-content: flex-end;
-}
-.ks .sky li:nth-child(3n) {
-  padding-inline: 7%;
-}
-@keyframes sky-rise {
-  from {
-    transform: translateY(calc(var(--skyh) + 78px));
-  }
-  to {
-    transform: translateY(calc(var(--skyh) + 78px - var(--n) * var(--lane)));
-  }
-}
-.ks .sky:focus-within li {
-  animation-play-state: paused;
-}
-@media (hover: hover) and (pointer: fine) {
-  .ks .sky:hover li {
-    animation-play-state: paused;
-  }
-}
-.ks .cloud {
-  position: relative;
-  isolation: isolate;
-  max-width: 76%;
-  min-height: 62px;
-  padding: 20px 34px 22px;
-  background: none;
-  color: var(--ink);
-  font-weight: 700;
-  font-size: clamp(16px, 1.35vw, 19px);
-  line-height: 1.22;
-  text-align: left;
-  text-shadow:
-    0 0 10px rgb(var(--fog)),
-    0 0 4px rgb(var(--fog));
-  animation: cloud-sway 7s ease-in-out infinite;
-  animation-delay: calc(var(--i) * -1.7s);
-  transition:
-    scale 0.45s var(--spring),
-    opacity 0.3s,
-    filter 0.3s;
-}
-@keyframes cloud-sway {
-  50% {
-    transform: translateX(14px) rotate(0.6deg);
-  }
-}
-/* the mist: six soft puffs that swell and thin on their own time, a dense heart behind the words, a cool
-   underside, and four specks drifting off the top. No hard edge anywhere. */
-.ks .cloud-mist {
-  position: absolute;
-  inset: -46px -40px -24px;
-  z-index: -1;
-  pointer-events: none;
-}
-.ks .cloud-mist::before {
-  content: "";
-  position: absolute;
-  inset: 38% 8% 14%;
-  border-radius: 50%;
-  background: radial-gradient(
-    closest-side,
-    rgb(var(--fog) / 0.97) 0 55%,
-    rgb(var(--fog) / 0.7) 78%,
-    transparent
-  );
-}
-.ks .cloud-mist::after {
-  content: "";
-  position: absolute;
-  inset: 62% 12% -4%;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(104, 96, 140, 0.2), rgba(104, 96, 140, 0));
-  z-index: -1;
-}
-.ks .cloud-mist i {
-  position: absolute;
-  border-radius: 50%;
-  background: radial-gradient(
-    closest-side,
-    rgb(var(--fog) / 0.95) 0 34%,
-    rgb(var(--fog) / 0.62) 60%,
-    rgb(var(--fog) / 0.18) 84%,
-    transparent
-  );
-  animation: cloud-breathe 9s ease-in-out infinite;
-}
-.ks .cloud-mist i:nth-child(1) {
-  left: 3%;
-  top: 30%;
-  width: 34%;
-  aspect-ratio: 1.25;
-  animation-duration: 11s;
-}
-.ks .cloud-mist i:nth-child(2) {
-  left: 20%;
-  top: 2%;
-  width: 36%;
-  aspect-ratio: 1.15;
-  animation-delay: -3s;
-}
-.ks .cloud-mist i:nth-child(3) {
-  left: 44%;
-  top: 12%;
-  width: 34%;
-  aspect-ratio: 1.2;
-  animation-duration: 13s;
-  animation-delay: -6s;
-}
-.ks .cloud-mist i:nth-child(4) {
-  left: 64%;
-  top: 32%;
-  width: 32%;
-  aspect-ratio: 1.3;
-  animation-delay: -1.5s;
-}
-.ks .cloud-mist i:nth-child(5) {
-  left: -6%;
-  top: 52%;
-  width: 30%;
-  aspect-ratio: 1.7;
-  opacity: 0.7;
-  animation-duration: 15s;
-  animation-delay: -8s;
-}
-.ks .cloud-mist i:nth-child(6) {
-  left: 78%;
-  top: 54%;
-  width: 28%;
-  aspect-ratio: 1.8;
-  opacity: 0.75;
-  animation-duration: 10s;
-  animation-delay: -4.5s;
-}
-/* every third cloud is built a little differently, so no two beside each other match */
-.ks .sky li:nth-child(3n + 1) .cloud-mist i:nth-child(2) {
-  left: 34%;
-  top: -2%;
-  width: 32%;
-}
-.ks .sky li:nth-child(3n + 1) .cloud-mist i:nth-child(3) {
-  left: 56%;
-  top: 20%;
-}
-.ks .sky li:nth-child(3n + 2) .cloud-mist i:nth-child(3) {
-  left: 50%;
-  top: 0;
-  width: 38%;
-}
-.ks .sky li:nth-child(3n + 2) .cloud-mist i:nth-child(2) {
-  left: 14%;
-  top: 16%;
-  width: 32%;
-}
-@keyframes cloud-breathe {
-  50% {
-    transform: translate(6px, -5px) scale(1.14);
-    opacity: 0.62;
-  }
-}
-.ks .cloud-mist b {
-  position: absolute;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgb(var(--fog)), transparent);
-  opacity: 0;
-  animation: cloud-speck 7s linear infinite;
-}
-.ks .cloud-mist b:nth-child(7) {
-  left: 18%;
-  top: 22%;
-}
-.ks .cloud-mist b:nth-child(8) {
-  left: 44%;
-  top: 6%;
-  width: 8px;
-  height: 8px;
-  animation-delay: -2.2s;
-  animation-duration: 9s;
-}
-.ks .cloud-mist b:nth-child(9) {
-  left: 70%;
-  top: 18%;
-  animation-delay: -4.1s;
-}
-.ks .cloud-mist b:nth-child(10) {
-  left: 86%;
-  top: 44%;
-  width: 9px;
-  height: 9px;
-  animation-delay: -5.6s;
-  animation-duration: 8s;
-}
-@keyframes cloud-speck {
-  0% {
-    transform: none;
-    opacity: 0;
-  }
-  20% {
-    opacity: 0.9;
-  }
-  100% {
-    transform: translate(18px, -46px) scale(0.4);
-    opacity: 0;
-  }
-}
-@media (hover: hover) and (pointer: fine) {
-  .ks .cloud:not(:disabled):hover {
-    scale: 1.07;
-  }
-}
-.ks .cloud:not(:disabled):active {
-  scale: 0.94;
-  transition-duration: var(--t-press);
-}
-.ks .cloud[data-burst] {
-  scale: 1.5;
-  opacity: 0;
-  filter: blur(14px);
-  transition:
-    scale 0.45s var(--out),
-    opacity 0.4s,
-    filter 0.4s;
-  pointer-events: none;
-}
-/* the burst: puffs thrown out of the cloud, and its words on their way to the message box */
-.ks .sky-fx {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 3;
-}
-.ks .sky-fx i {
-  position: absolute;
-  border-radius: 50%;
-  background: radial-gradient(
-    closest-side,
-    rgb(var(--fog) / 0.95) 0 30%,
-    rgb(var(--fog) / 0.5) 62%,
-    transparent
-  );
-}
-.ks .sky-fx b {
-  position: absolute;
-  font-weight: 700;
-  font-size: clamp(16px, 1.35vw, 19px);
-  white-space: nowrap;
-  transform-origin: 0 50%;
-}
 /* the conversation */
 .ks .chat-win {
   display: grid;
@@ -3255,28 +2976,6 @@ html.claim-go .ks .claim .keep {
   min-width: 0;
   font-family:
     -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-hanken), system-ui, sans-serif;
-}
-.ks .chat-view {
-  height: var(--skyh);
-  overflow-y: hidden;
-  scrollbar-width: none;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 26px 20px 14px;
-  margin: 0 -20px;
-  -webkit-mask-image: linear-gradient(transparent, #000 46px);
-  mask-image: linear-gradient(transparent, #000 46px);
-}
-.ks .chat-view::-webkit-scrollbar {
-  display: none;
-}
-.ks .chat-view > :first-child {
-  margin-top: auto;
-}
-.ks .chat-view > * {
-  flex: none;
-  margin: 0;
 }
 /* the two kinds of bubble, as on a phone: the parent's in blue on the right, Karman's in grey on the left,
    each popping up from the corner it hangs by */
@@ -3390,136 +3089,11 @@ html.claim-go .ks .claim .keep {
   }
 }
 /* the message field: a picked question is typed here before it is sent */
-.ks .chat-box {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 52px;
-  margin: 0;
-  padding: 6px 6px 6px 22px;
-  border-radius: 999px;
-  border: 0;
-  background: #e9e9eb;
-}
-.ks .chat-box span {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  color: #000;
-  font-size: clamp(16px, 1.35vw, 19px);
-}
-.ks .chat-box[data-empty] span {
-  color: #5b5b5f;
-}
-.ks .chat-box:not([data-empty]) span::after {
-  content: "";
-  display: inline-block;
-  width: 2px;
-  height: 1.15em;
-  margin-left: 2px;
-  vertical-align: -3px;
-  background: #0a6fe6;
-  animation: chat-caret 1s steps(2) infinite;
-}
-@keyframes chat-caret {
-  50% {
-    opacity: 0;
-  }
-}
-.ks .chat-box i {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  background: linear-gradient(#1a86f7, #0a6fe6);
-  color: #fff;
-  transition:
-    scale 0.4s cubic-bezier(0.25, 1.7, 0.45, 1),
-    opacity 0.3s;
-}
-.ks .chat-box[data-empty] i {
-  opacity: 0.4;
-}
-.ks .chat-box:not([data-empty]) i {
-  scale: 1.12;
-}
-.ks .chat-box svg {
-  width: 19px;
-  height: 19px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
 @media (max-width: 860px) {
-  .ks .chat {
-    --skyh: min(54vh, 480px);
-    --lane: 92px;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
-  }
-  .ks .sky {
-    --pad: var(--gutter);
-    height: 330px;
-  }
-  .ks .sky li,
-  .ks .sky li:nth-child(3n) {
-    padding-inline: 0;
-  }
-  @keyframes sky-rise {
-    from {
-      transform: translateY(330px);
-    }
-    to {
-      transform: translateY(calc(330px - var(--n) * var(--lane)));
-    }
-  }
-  .ks .cloud {
-    max-width: none;
-    padding: 18px 22px 20px;
-    font-size: 15.5px;
-    white-space: nowrap;
-  }
-  .ks .cloud-mist {
-    inset: -40px -18px -22px;
-  }
   .ks .chat-q,
   .ks .chat-a {
     max-width: 84%;
   }
-}
-/* held still: the clouds sit in a plain list and nothing drifts, bursts or types */
-.ks.still-motion .chat *,
-.ks.still-motion .chat *::before,
-.ks.still-motion .chat *::after {
-  animation: none !important;
-}
-.ks.still-motion .sky {
-  height: auto;
-  overflow: visible;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 26px 14px;
-  padding-top: 18px;
-  -webkit-mask-image: none;
-  mask-image: none;
-}
-.ks.still-motion .sky {
-  margin: 0;
-  gap: 60px 50px;
-  padding: 40px 30px;
-}
-.ks.still-motion .sky li {
-  position: static;
-  width: auto;
-}
-.ks.still-motion .cloud {
-  max-width: none;
 }
 
 /* ---------- the footer's line about the painting, with the still button ---------- */
@@ -3547,37 +3121,12 @@ html.claim-go .ks .claim .keep {
   .ks .gua-sig path,
   .ks .gua-pic *,
   .ks .ways *,
-  .ks .chat *,
-  .ks .chat *::before,
-  .ks .chat *::after,
   .ks .gua-stamp,
   .ks .gua-stamp::after,
   .ks .offer h2,
   .ks .arc-title b,
   .ks .arc-title span {
     animation: none !important;
-  }
-  .ks .sky {
-    height: auto;
-    overflow: visible;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 26px 14px;
-    padding-top: 18px;
-    -webkit-mask-image: none;
-    mask-image: none;
-  }
-  .ks .sky {
-    margin: 0;
-    gap: 60px 50px;
-    padding: 40px 30px;
-  }
-  .ks .sky li {
-    position: static;
-    width: auto;
-  }
-  .ks .cloud {
-    max-width: none;
   }
   .ks .gua.rv .gua-stamp,
   .ks .gua.rv .gua-cards li {
@@ -3618,16 +3167,6 @@ html.claim-go .ks .claim .keep {
   padding-bottom: clamp(12px, 1.6vw, 22px);
 }
 /* the line that says the rows are samples: it sits close under the heading, in the page's ink */
-.ks .rcp-side h2:has(+ .rcp-note) {
-  padding-bottom: 6px;
-}
-.ks .rcp-note {
-  margin: 0;
-  padding-bottom: clamp(10px, 1.3vw, 18px);
-  font-size: clamp(13px, 1vw, 15px);
-  line-height: 1.4;
-  font-weight: 600;
-}
 .ks .rcp-list {
   --n: var(--rows);
   position: relative;
@@ -4276,19 +3815,6 @@ html.claim-go .ks .claim .keep {
 .ks.lit[data-mode="dark"] .rcp-list button:not(.on):active {
   background: rgba(255, 250, 243, 0.12);
 }
-/* the question clouds turn to dark fog with white words (founder, 2026-11-11) */
-.ks.lit[data-mode="dark"] .chat {
-  --fog: 78 86 130;
-}
-.ks.lit[data-mode="dark"] .cloud {
-  color: var(--cream);
-}
-.ks.lit[data-mode="dark"] .cloud-mist::after {
-  background: radial-gradient(closest-side, rgba(6, 8, 20, 0.5), rgba(6, 8, 20, 0));
-}
-.ks.lit[data-mode="dark"] .sky-fx b {
-  color: var(--cream);
-}
 /* the school logos sit on dark lanterns: one-colour logos turn white, the others swap to their dark-mode
    picture, and a logo whose own colour reads on dark (Caltech's orange) stays as it is */
 .ks.lit[data-mode="dark"] .lanterns li {
@@ -4318,15 +3844,6 @@ html.claim-go .ks .claim .keep {
 /* "Read" sits on the dark sky at night: dark ink read 1.3:1 there */
 .ks.lit[data-mode="dark"] .chat-q small {
   color: var(--cream);
-}
-.ks.lit[data-mode="dark"] .chat-box {
-  background: #262629;
-}
-.ks.lit[data-mode="dark"] .chat-box span {
-  color: #fff;
-}
-.ks.lit[data-mode="dark"] .chat-box[data-empty] span {
-  color: #98989f;
 }
 .ks.lit[data-mode="dark"] .lanterns li > span {
   color: var(--cream);

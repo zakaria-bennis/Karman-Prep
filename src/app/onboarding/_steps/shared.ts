@@ -80,7 +80,7 @@ export const FINDER = {
     },
   },
   prior: {
-    say: "Last question.",
+    say: "Last one, promise.",
     headline: "Have you prepped for the SAT before?",
     options: {
       first_time: "No, this is my first time.",
@@ -93,8 +93,8 @@ export const FINDER = {
    *  line under it, with no price. */
   plan: {
     say: "Got it. Your plan is ready to build.",
-    title: "First, find out where you stand",
-    text: "It's 22 questions and takes about 30 minutes. At the end you get your estimated SAT score, the skills costing you the most points, and your study plan.",
+    title: "First, let's find your real score",
+    text: "It's 22 questions and takes about 30 minutes. At the end, you see your estimated SAT score, the skills costing you the most points, and your study plan.",
     gets: [
       "Your estimated SAT score",
       "Your level in Reading and Writing and in Math",
@@ -228,7 +228,7 @@ export const FINDER_PARENT = {
   plan: {
     ...FINDER.plan,
     title: "First, find out where they stand",
-    text: "It's 22 questions and takes about 30 minutes. At the end your student gets an estimated SAT score, the skills costing them the most points, and a study plan.",
+    text: "It's 22 questions and takes about 30 minutes. At the end, your student sees an estimated SAT score, the skills costing them the most points, and a study plan.",
     gets: [
       "Their estimated SAT score",
       "Their level in Reading and Writing and in Math",

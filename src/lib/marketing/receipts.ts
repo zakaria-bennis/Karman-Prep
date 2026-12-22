@@ -19,13 +19,17 @@ export interface Receipt {
 }
 
 /**
- * True while the rows below are made-up samples that stand in for real students. The section is on the
- * live site (founder, 2026-11-11: "keep as is for right now and put on live"), so while this is true the
- * home page prints the "sample note" line from site-copy.ts under the heading, and a sample is never read
- * as a real result. Set it to false only when every row is a real student who agreed to be shown, with the
- * words they really sent; the note then goes away by itself.
+ * True while the rows below are made-up samples that stand in for real students. Set it to false only when
+ * every row is a real student who agreed to be shown, with the words they really sent.
  */
-export const RECEIPTS_ARE_SAMPLES = true;
+export const RECEIPTS_ARE_SAMPLES: boolean = true;
+
+/**
+ * The founder took the "sample rows" line off the page (2026-12-22), because real rows are coming. A made-up
+ * score shown as a real one is a false testimonial, so until then the section is drawn on a developer's
+ * machine only, never on the live site.
+ */
+export const SHOW_RECEIPTS = !RECEIPTS_ARE_SAMPLES || process.env.NODE_ENV !== "production";
 
 const sample = (name: string, start: number, end: number): ReceiptText[] => [
   { from: "them", text: `Sample message from ${name}. The real one goes here.` },

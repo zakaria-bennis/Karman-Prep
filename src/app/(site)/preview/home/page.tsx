@@ -7,7 +7,7 @@
 // Every word, link and component is the live home page's; only the opening, the order, the light and the
 // motion are new.
 import type { Metadata } from "next";
-import AskBar from "@/components/site/home/AskBar";
+import AskBar from "@/components/site/ask/AskBar";
 import { Signature } from "@/components/site/home/Guarantee";
 import { nums } from "@/components/site/home/Head";
 import Lanterns from "@/components/site/home/Lanterns";
@@ -25,7 +25,7 @@ import { pageMeta } from "@/components/site/meta";
 import { Arrow, Btn, TextLink } from "@/components/site/parts";
 import { ROUTES } from "@/components/site/routes";
 import { CONTACT, TRACK_RECORD } from "@/lib/marketing/offer";
-import { RECEIPTS, RECEIPTS_ARE_SAMPLES } from "@/lib/marketing/receipts";
+import { RECEIPTS, SHOW_RECEIPTS } from "@/lib/marketing/receipts";
 import { SCHOOLS } from "@/lib/marketing/schools";
 import { TUTOR_PHOTOS } from "@/lib/marketing/tutors";
 import { pairs, section, SITE } from "@/lib/marketing/site-copy";
@@ -181,22 +181,19 @@ export default async function PreviewHomePage() {
       </section>
 
       {/* 5. The receipts, in the afternoon on the coast */}
-      <section
-        className="sect receipts"
-        id="receipts"
-        aria-labelledby="receipts-h"
-        data-hour="0.68"
-      >
-        <div className="mist" aria-hidden="true" />
-        <div className="inner fly">
-          <Receipts
-            headline={receipts.headline}
-            note={RECEIPTS_ARE_SAMPLES ? receipts["sample note"] : undefined}
-            headingId="receipts-h"
-            rows={RECEIPTS}
-          />
-        </div>
-      </section>
+      {SHOW_RECEIPTS ? (
+        <section
+          className="sect receipts"
+          id="receipts"
+          aria-labelledby="receipts-h"
+          data-hour="0.68"
+        >
+          <div className="mist" aria-hidden="true" />
+          <div className="inner fly">
+            <Receipts headline={receipts.headline} headingId="receipts-h" rows={RECEIPTS} />
+          </div>
+        </section>
+      ) : null}
 
       {/* 6. The offer at sunset: the paper again, its number cut out to the sun going down. The live page has
           it third; to put it back there, move this section up to just after #proof and set the hours: offer

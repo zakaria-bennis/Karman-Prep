@@ -49,7 +49,7 @@ async function toGapLine(page: Page, look: "dark" | "light") {
   await page.evaluate(() => document.addEventListener("submit", (e) => e.preventDefault(), true));
   // a first-time visitor's cookie note: on a phone it sits over the form's button and the link under the
   // line, so it is answered first, as a visitor would and as portals-mvp.spec.ts does (Essentials only)
-  const note = page.getByRole("dialog").filter({ hasText: "Can we use cookies?" });
+  const note = page.getByRole("dialog").filter({ hasText: "Cookie Monster" });
   const shown = await note
     .waitFor({ state: "visible", timeout: 10_000 })
     .then(() => true)

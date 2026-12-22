@@ -97,7 +97,7 @@ export default function ProgramSections({ cohorts }: { cohorts: readonly OpenPro
             start={G.bands[0].upTo - 50}
             gain={G.bands[0].cohort}
             weeks={MP.weeks}
-            words={{ start: climb.start, goal: climb.goal, test: climb.test, note: climb.note }}
+            words={{ start: climb.start, goal: climb.goal, test: climb.test }}
           />
         </div>
       </section>

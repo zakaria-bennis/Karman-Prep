@@ -29,7 +29,7 @@ export default function ScoreClimb({
   start: number;
   gain: number;
   weeks: number;
-  words: { start: string; goal: string; test: string; note: string };
+  words: { start: string; goal: string; test: string };
 }) {
   const host = useRef<HTMLElement>(null);
   const path = useRef<SVGPathElement>(null);
@@ -94,7 +94,11 @@ export default function ScoreClimb({
   const score = Math.round((start + ((Y0 - at[1]) / (Y0 - Y1)) * gain) / 10) * 10;
   return (
     <figure className="sc" ref={host}>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={words.note}>
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        role="img"
+        aria-label={`${words.start} ${start}. ${words.goal} ${start + gain}.`}
+      >
         <defs>
           <linearGradient id="sc-fill" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="var(--a)" stopOpacity=".34" />
@@ -143,7 +147,6 @@ export default function ScoreClimb({
         <em>{t > 0.985 ? words.goal : passed ? `${words.test} ${passed}` : words.start}</em>
         <b className="num">{score}</b>
       </span>
-      <figcaption>{words.note}</figcaption>
     </figure>
   );
 }

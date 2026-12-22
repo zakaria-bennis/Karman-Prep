@@ -1,5 +1,5 @@
 import ClaimPill from "@/components/site/home/ClaimPill";
-import AskBar from "@/components/site/home/AskBar";
+import AskBar from "@/components/site/ask/AskBar";
 import Flock from "@/components/site/home/Flock";
 import Guarantee from "@/components/site/home/Guarantee";
 import HomeIntro from "@/components/site/home/intro/HomeIntro";
@@ -16,7 +16,7 @@ import { Btn, TextLink } from "@/components/site/parts";
 import { ROUTES } from "@/components/site/routes";
 import { CONTACT, GUARANTEE, TRACK_RECORD, SOCIALS } from "@/lib/marketing/offer";
 import { siteOrigin } from "@/lib/marketing/public-pages";
-import { RECEIPTS, RECEIPTS_ARE_SAMPLES } from "@/lib/marketing/receipts";
+import { RECEIPTS, SHOW_RECEIPTS } from "@/lib/marketing/receipts";
 import { SCHOOLS } from "@/lib/marketing/schools";
 import { TUTOR_PHOTOS } from "@/lib/marketing/tutors";
 import { pairs, section, SITE } from "@/lib/marketing/site-copy";
@@ -91,7 +91,6 @@ export default async function HomePage() {
   const askWords = section(13);
   /* the conversation opens on a student's real situation and its answer, so the bar never sits empty */
   const askSample = pairs(askWords.opener)[0];
-  /* while the rows are samples, the section says so under its heading (receipts.ts) */
   const receipts = section(14);
   return (
     <SitePage kind="home" className={litFonts} opening={<HomeIntro />}>
@@ -160,6 +159,7 @@ export default async function HomePage() {
             outcomes={pairs(offer.outcomes)}
             words={{
               line: offer.text,
+              example: offer.example,
               signed: SITE.logo,
               stamp: `+${GUARANTEE.bands[0].private}`,
               stampUnit: offer["stamp unit"],
@@ -170,18 +170,16 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 5. The receipts: what students scored, and the texts behind it */}
-      <section className="sect receipts" id="receipts" aria-labelledby="receipts-h">
-        <div className="mist" aria-hidden="true" />
-        <div className="inner">
-          <Receipts
-            headline={receipts.headline}
-            note={RECEIPTS_ARE_SAMPLES ? receipts["sample note"] : undefined}
-            headingId="receipts-h"
-            rows={RECEIPTS}
-          />
-        </div>
-      </section>
+      {/* 5. The receipts: what students scored, and the texts behind it. Hidden on the live site until
+          the rows are real students (receipts.ts) */}
+      {SHOW_RECEIPTS ? (
+        <section className="sect receipts" id="receipts" aria-labelledby="receipts-h">
+          <div className="mist" aria-hidden="true" />
+          <div className="inner">
+            <Receipts headline={receipts.headline} headingId="receipts-h" rows={RECEIPTS} />
+          </div>
+        </section>
+      ) : null}
 
       {/* 6. The tutors */}
       <section className="sect who" id="who" aria-labelledby="who-h">

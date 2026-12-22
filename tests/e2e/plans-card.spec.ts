@@ -42,7 +42,7 @@ async function toLastStep(page: Page, mode: "dark" | "light") {
     })
   );
   await page.addLocatorHandler(
-    page.getByRole("dialog").filter({ hasText: "Can we use cookies?" }),
+    page.getByRole("dialog").filter({ hasText: "Cookie Monster" }),
     (d) => d.getByRole("button", { name: "Essentials only" }).click()
   );
   await page.addLocatorHandler(page.getByRole("dialog", { name: /Help us debug/i }), (d) =>

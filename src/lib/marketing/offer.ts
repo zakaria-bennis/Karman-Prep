@@ -557,7 +557,7 @@ export function proGuaranteeBandLabel(i: number): string {
 export const INTAKE = { scoreFrom: 1500, minWeeks: 4 } as const;
 
 export const INTAKE_NOTE =
-  "If you're already scoring 1500 or higher, or your SAT is less than four weeks away, we'll tell you honestly that a program probably isn't the best use of your money.";
+  "Students at every score, 1500 and higher included: at that level a few small weaknesses are left, and the study plan in Pro or a private tutor works on those. If your SAT is less than four weeks away, a program can't finish in time, so start with Pro.";
 
 /**
  * The cohort scholarship (founder decision 2026-11-08): one award to the

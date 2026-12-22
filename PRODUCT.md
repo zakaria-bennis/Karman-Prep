@@ -109,7 +109,7 @@ Existing portal data plumbing is kept; redesign replaces the look and flows.
   tells the reader what they can already see, and none that is cute but unclear. It is a
   guarantee, never a "promise". Karman speaks as "we" and "our", in short sentences and the
   active voice, and says why it is worth paying for. No invented claims, testimonials or scarcity.
-- The main button on every marketing page is **Get my study plan**: sign up, take the free
+- The main button on every marketing page is **Get your study plan**: sign up, take the free
   30-minute level check, and see a score and a study plan. A signed-in visitor sees **Go to my
   portal** in its place. A sign-in link must be easy to find.
 - The old design rules (`docs/archive/design-rules.md`) are history, not law (founder, 2026-11-01 and again

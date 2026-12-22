@@ -1,0 +1,407 @@
+/* The three openings to pick from (page.tsx). Goes with the page once one is picked. */
+.ks .op {
+  --glass: rgba(255, 253, 248, 0.6);
+  --edge: rgba(255, 255, 255, 0.75);
+  --words: var(--ink);
+}
+.ks.lit[data-mode="dark"] .op {
+  --glass: rgba(22, 22, 40, 0.68);
+  --edge: rgba(255, 250, 243, 0.18);
+  --words: var(--cream-night);
+}
+@media (min-width: 1101px) {
+  .ks .op:not([data-o="3"]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(32px, 5vw, 88px);
+  }
+  .ks .op .say {
+    width: auto;
+  }
+}
+.ks.lit .op h1 {
+  font-size: clamp(38px, 4.7vw, 76px);
+  text-wrap: balance;
+}
+.ks .op .lede {
+  max-width: 31em;
+  text-wrap: pretty;
+}
+.ks .op .lede strong {
+  white-space: nowrap;
+}
+@keyframes op-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+.ks .op :is(ol, ul) {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ks .op p {
+  margin: 0;
+}
+
+/* 1. the trail: three cards on one line that is drawn from the first to the last */
+.ks .op-trail {
+  position: relative;
+  display: grid;
+  gap: 18px;
+  padding-left: 40px !important;
+}
+.ks .op-trail > li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: -29px;
+  top: 35px;
+  height: calc(100% + 18px);
+  width: 3px;
+  background: var(--go);
+  transform-origin: top;
+  animation: op-draw 0.6s calc(0.7s + var(--at) * 0.5s) var(--out) both;
+}
+@keyframes op-draw {
+  from {
+    transform: scaleY(0);
+  }
+}
+.ks .op-trail > li {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  padding: 22px 26px 24px;
+  border-radius: 26px;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(20px) saturate(1.5);
+  backdrop-filter: blur(20px) saturate(1.5);
+  box-shadow: inset 0 1.5px 0 var(--edge);
+  color: var(--words);
+  font-size: 17.5px;
+  line-height: 1.4;
+  animation: op-in 0.6s calc(0.45s + var(--at) * 0.5s) var(--out) both;
+}
+.ks .op-trail > li::before {
+  content: "";
+  position: absolute;
+  left: -37px;
+  top: 26px;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: var(--go);
+}
+.ks .op-trail b {
+  font-size: 19px;
+  line-height: 1.25;
+}
+.ks .op-trail u {
+  text-underline-offset: 4px;
+}
+.ks .op-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ks .op-picks li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px 0 11px;
+  border-radius: 999px;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--words) 12%, transparent);
+}
+.ks .op-picks svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ks .op-picks [data-wrong] svg {
+  color: #c43d2b;
+}
+.ks .op-picks [data-right] svg {
+  color: #23794f;
+}
+.ks.lit[data-mode="dark"] .op-picks [data-wrong] svg {
+  color: #ff9180;
+}
+.ks.lit[data-mode="dark"] .op-picks [data-right] svg {
+  color: #7fd3ad;
+}
+.ks .op-rows {
+  display: grid;
+  gap: 8px;
+}
+.ks .op-rows li {
+  text-wrap: balance;
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+}
+.ks .op-rows span {
+  flex: none;
+  font-weight: 700;
+}
+
+/* 2. the group chat */
+.ks .op-chat {
+  width: 100%;
+  max-width: 520px;
+  justify-self: end;
+  padding: 20px 22px 26px;
+  border-radius: 34px;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(20px) saturate(1.5);
+  backdrop-filter: blur(20px) saturate(1.5);
+  box-shadow: inset 0 1.5px 0 var(--edge);
+  color: var(--words);
+  font-family:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-hanken), system-ui, sans-serif;
+  animation: op-in 0.7s 0.2s var(--out) both;
+}
+.ks .op-chat header {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding-bottom: 14px;
+  font-size: 17px;
+}
+.ks .op-faces {
+  display: flex;
+}
+.ks .op-faces .op-face + .op-face {
+  margin-left: -10px;
+}
+.ks .op-face {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #ffb545;
+  color: #1d1a22;
+}
+.ks .op-face[data-of="plan"] {
+  background: #7fd3ad;
+}
+.ks .op-face[data-of="tutor"] {
+  background: #a9b8ff;
+}
+.ks .op-face svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ks .op-chat ol {
+  display: grid;
+  gap: 12px;
+}
+.ks .op-chat li {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  transform-origin: 0 100%;
+  animation: op-pop 0.45s calc(0.8s + var(--at) * 0.75s) var(--spring) both;
+}
+@keyframes op-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+.ks .op-chat li b {
+  display: block;
+  padding: 0 0 3px 14px;
+  font-size: 14px;
+}
+.ks .op-chat li p {
+  padding: 10px 16px 11px;
+  border-radius: 20px 20px 20px 6px;
+  background: #fffaf3;
+  color: #1d1a22;
+  font-size: 17px;
+  line-height: 1.32;
+}
+.ks.lit[data-mode="dark"] .op-chat li p {
+  background: #34364d;
+  color: var(--cream-night);
+}
+.ks .op-chat li[data-from="you"] {
+  justify-content: flex-end;
+  transform-origin: 100% 100%;
+}
+.ks.lit .op .op-chat li[data-from="you"] p {
+  border-radius: 20px 20px 6px;
+  background: linear-gradient(#1a76e0, #0a63cf);
+  color: #fff;
+}
+
+/* 3. the route: the words centred, and a path climbing across the mountains under them */
+.ks .op[data-o="3"] {
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: stretch;
+  gap: clamp(24px, 4vh, 60px);
+  padding-top: clamp(112px, 14vh, 160px);
+  padding-bottom: clamp(32px, 5vh, 72px);
+}
+.ks .op[data-o="3"] > .mist {
+  background: radial-gradient(
+    ellipse 66% 60% at 50% 34%,
+    color-mix(in srgb, var(--mist) 60%, transparent),
+    transparent 78%
+  );
+}
+.ks .op[data-o="3"] .say {
+  width: 100%;
+  max-width: none;
+  justify-items: center;
+  text-align: center;
+}
+.ks .op[data-o="3"] .go-row {
+  justify-content: center;
+}
+.ks .op[data-o="3"] .fine {
+  max-width: none;
+}
+.ks.lit .op[data-o="3"] h1 .keep {
+  display: block;
+  width: fit-content;
+  margin: 0.1em auto 0;
+  font-size: 1.7em;
+  line-height: 1.05;
+}
+.ks .op-route {
+  --step: 26px;
+  --rise: 32px;
+  position: relative;
+}
+.ks .op-route svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: calc(var(--step) * 3);
+  overflow: visible;
+}
+.ks .op-route path {
+  fill: none;
+  stroke: var(--go);
+  stroke-width: 4;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.ks .op-route ol {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: start;
+}
+.ks .op-route li {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  margin: calc((3 - var(--at)) * var(--step) + var(--rise)) 9px 0;
+  padding: 18px 22px 20px;
+  border-radius: 24px;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(20px) saturate(1.5);
+  backdrop-filter: blur(20px) saturate(1.5);
+  box-shadow: inset 0 1.5px 0 var(--edge);
+  color: var(--words);
+  font-size: 17px;
+  line-height: 1.4;
+  animation: op-in 0.6s calc(0.5s + var(--at) * 0.35s) var(--out) both;
+}
+/* the camp on the route, right over its card */
+.ks .op-route li i {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--rise) * -1);
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+  border-radius: 50%;
+  background: var(--go);
+}
+.ks .op-route li b {
+  font-family: var(--font-young-serif), Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(24px, 2vw, 30px);
+  line-height: 1.1;
+}
+
+@media (max-width: 1100px) {
+  .ks .op.claim {
+    display: grid;
+    align-content: start;
+    align-items: start;
+    gap: 40px;
+    padding-top: clamp(110px, 14svh, 150px);
+  }
+  .ks.lit .op h1 {
+    font-size: clamp(36px, 6.4vw, 58px);
+  }
+  .ks .op-trail,
+  .ks .op-chat {
+    width: 100%;
+    max-width: 620px;
+    justify-self: start;
+  }
+  .ks .op-route ol {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 14px;
+  }
+  .ks .op-route li {
+    margin: 0;
+  }
+  .ks .op-route li i {
+    display: none;
+  }
+  .ks .op-route svg {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .ks .op-route ol {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .ks .op-trail {
+    padding-left: 30px !important;
+  }
+  .ks .op-trail > li {
+    padding: 18px 20px 20px;
+  }
+  .ks .op-trail > li::before {
+    left: -29px;
+    width: 17px;
+    height: 17px;
+  }
+  .ks .op-trail > li:not(:last-child)::after {
+    left: -22px;
+  }
+  .ks .op-chat {
+    padding: 18px 14px 22px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ks .op * {
+    animation: none !important;
+  }
+}

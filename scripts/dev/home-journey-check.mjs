@@ -68,14 +68,6 @@ for (const [size, width, height, mode] of [
         /* text on its own solid surface is checked by colour pair below, not by the painting */
         /* the phone's screen is a picture of Messages in Apple's own colours, and it pans */
         if (el.closest(".btn, .claim-pill, .chat-q, .txt, .sr, [hidden]")) continue;
-        /* a cloud fading in at the bottom of its sky, or out at the top, is not yet meant to be read */
-        const cloud = el.closest(".cloud");
-        if (cloud) {
-          const sky = cloud.closest(".sky").getBoundingClientRect();
-          const c = cloud.getBoundingClientRect();
-          const at = (c.top + c.height / 2 - sky.top) / sky.height;
-          if (at < 0.24 || at > 0.76) continue;
-        }
         const range = document.createRange();
         range.selectNodeContents(n);
         const cs = getComputedStyle(el);
@@ -150,14 +142,6 @@ for (const [size, width, height, mode] of [
   say(gua.stamp === 1, `${name}: the guarantee's stamp is on the page`);
   say(gua.cards === 3, `${name}: the three outcomes have arrived (${gua.cards})`);
   say(gua.sig > 150, `${name}: the signature is drawn (${Math.round(gua.sig)} px wide)`);
-  /* a doubt opens into its answer */
-  await page.evaluate(() => document.querySelector("#ask").scrollIntoView({ block: "center" }));
-  await page.locator(".cloud", { hasText: "try it first" }).evaluate((el) => el.click());
-  await page.waitForTimeout(6500);
-  say(
-    (await page.locator(".chat-view").innerText()).includes("Start free"),
-    `${name}: picking a cloud sends its question and Karman answers`
-  );
   await page.evaluate(() => scrollTo(0, 0));
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.evaluate(() => scrollTo(0, 0));

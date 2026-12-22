@@ -94,7 +94,10 @@ export default function TutorsSections({ start }: { start: string }) {
             </div>
             <p className="au-teach">
               {teach.text}{" "}
-              <a className="more" href={`mailto:${CONTACT.general}`}>
+              <a
+                className="more"
+                href={`mailto:${CONTACT.general}?subject=${encodeURIComponent("Tutor application")}`}
+              >
                 {teach.link}
                 <Arrow />
               </a>

@@ -14,6 +14,8 @@ const IMPACT_MS = 390;
 export interface GuaranteeWords {
   /** The one sentence. */
   line: string;
+  /** The guarantee the three cards are worked out for. */
+  example?: string;
   /** What the signature says, for screen readers. */
   signed: string;
   /** The stamp: its number, the word under it, and the words round its edge. */
@@ -261,15 +263,18 @@ export default function Guarantee({
       <div className="gua-stamp" aria-hidden="true" onAnimationStart={landed}>
         <StampFace stamp={words.stamp} unit={words.stampUnit} ring={words.stampRing} />
       </div>
-      <ul className="gua-cards">
-        {outcomes.map(([name, line], i) => (
-          <li key={name} style={{ "--k": i } as CSSProperties}>
-            <OutcomePic k={i} />
-            <b>{name}</b>
-            <span>{line}</span>
-          </li>
-        ))}
-      </ul>
+      <div className="gua-out">
+        {words.example ? <p className="gua-example">{words.example}</p> : null}
+        <ul className="gua-cards">
+          {outcomes.map(([name, line], i) => (
+            <li key={name} style={{ "--k": i } as CSSProperties}>
+              <OutcomePic k={i} />
+              <b>{name}</b>
+              <span>{line}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
       {/* the signature closes the section, right above the link to the full guarantee */}
       <Signature name={words.signed} />
     </div>

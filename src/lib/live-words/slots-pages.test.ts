@@ -22,10 +22,12 @@ const READERS: Record<string, string[]> = {
   "app/(site)/page.tsx": ["/"],
   "app/(site)/billing/page.tsx": ["/billing"],
   "app/(site)/preview/home/page.tsx": ["/preview/home"],
+  "app/(site)/preview/opening/page.tsx": ["/preview/opening"],
   "app/(site)/program/page.tsx": ["/program"],
   "components/site/program/ProgramSections.tsx": ["/program"],
   "components/site/private/PrivateSections.tsx": ["/private-tutoring"],
   "components/site/deal/pricing-data.ts": ["/pricing", "/billing"],
+  "components/site/company/FaqSections.tsx": ["/faq"],
 };
 
 const pageFile = (path: string) => `app/(site)${path === "/" ? "" : path}/page.tsx`;

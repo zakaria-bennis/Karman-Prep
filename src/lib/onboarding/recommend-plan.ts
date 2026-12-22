@@ -6,8 +6,9 @@
 // only when there is no other way to the goal; founder, 2026-12-20: Pro is the one self-study plan, so
 // Practice is never recommended):
 //
-//   1. Honest intake (INTAKE in offer.ts): already at 1500 or higher, or the SAT under four weeks away.
-//      A program is not worth the money, so the answer is the platform alone.
+//   1. Already at 1500 or higher (INTAKE in offer.ts): the few weak spots left are what Pro's study plan
+//      finds (founder, 2026-12-22: a high score is no reason to turn a student away). The SAT under four
+//      weeks away: a program could not finish, so the answer is Pro too.
 //   2. Private tutoring, only when the cohort cannot get the student there:
 //        - the SAT comes before a cohort could finish, and there are real points to gain;
 //        - the gap is 300 points or more;
@@ -151,11 +152,11 @@ export function recommendPlan(input: RecommendationInput): Recommendation {
   const weeks = input.weeksToTest;
   const signals = signalsOf(input, gap);
 
-  // 1. honest intake
+  // 1. a high start, or an SAT too close for a program
   if (input.baselineScore != null && input.baselineScore >= INTAKE.scoreFrom)
     return selfPaced(
       signals,
-      `You're already at ${input.baselineScore}, so a program isn't worth your money.`
+      `You're already at ${input.baselineScore}. What's left is a few small weaknesses, and Pro's study plan finds them.`
     );
   if (weeks != null && weeks < INTAKE.minWeeks)
     return selfPaced(

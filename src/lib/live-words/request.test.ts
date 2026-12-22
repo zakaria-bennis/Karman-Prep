@@ -64,7 +64,7 @@ describe("section() with live words", () => {
         newText: "Doctoral students",
       })
     );
-    expect(section(12).credentials.startsWith("Doctoral students = They're earning")).toBe(true);
+    expect(section(12).credentials.startsWith("Doctoral students = Research by day.")).toBe(true);
   });
 
   it("lets the code's words win once they changed after the change was made", () => {
