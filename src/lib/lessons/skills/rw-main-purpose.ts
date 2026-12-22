@@ -2,14 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "rw-main-purpose",
-  tests:
-    "Saying why the author wrote a short text: the job the whole text does, not one fact in it.",
   spot: "The question asks which choice best states the main purpose of the text.",
-  idea: [
-    "The **main purpose** is why the author wrote the text. It is the job the whole text does, not a fact from inside it.",
-    "Every purpose answer has two parts: a **verb**, such as explain, argue, describe or show, and a **target**, what the whole text is about. Both parts must fit.",
-    "The purpose usually points to a **turn**, such as however or yet, or to the last sentence. In a story, the purpose is often to show how a character feels in one moment.",
-  ],
   rules: [
     "Purpose = verb + target",
     "Check the turn and the last line",
@@ -37,105 +30,57 @@ const lesson: Lesson = {
       "Pick the choice that matches both the verb and the target.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "Correcting a belief",
+      text: "Which choice best states the main purpose of the text?",
       passage:
-        "Many people believe that bats are blind. In fact, most bats can see quite well, and some can even see colors. Bats use echolocation, sending out calls and listening for the echoes, mainly when they hunt in total darkness, where eyes are of little use.",
-      problem: "Which choice best states the main purpose of the text?",
+        "Many people think goldfish can remember things for only a few seconds. In fact, studies have shown that goldfish can remember a feeding time or a color for months. Some have even been trained to push a lever to get food.",
       choices: [
-        "To argue that echolocation works better than eyesight in every setting",
-        "To correct a common belief about bats' eyesight and explain when bats rely on sound instead",
-        "To describe how bats produce the calls they use to hunt",
-        "To criticize scientists who once claimed that bats are blind",
+        "To describe how goldfish are fed in home tanks",
+        "To argue that goldfish are smarter than every other pet",
+        "To correct a common belief about goldfish memory and give evidence against it",
+        "To criticize pet stores for selling goldfish",
       ],
-      right: 1,
-      steps: [
-        { say: "Read the whole text. It opens with a belief, then turns at In fact." },
-        {
-          say: "The turn says the belief is wrong: bats see well and use sound mostly in the dark.",
-        },
-        { say: "Predict a verb and a target: to **correct** a belief about bats' eyes." },
-        {
-          say: "Match both parts. Describing how bats make calls blows up one detail, and argue and criticize are too strong.",
-        },
-      ],
-      answer:
-        "To correct a common belief about bats' eyesight and explain when bats rely on sound instead",
-      checkIn: {
+      right: 2,
+      why: "The text names a belief (goldfish forget in seconds), then shows it is wrong with evidence of months-long memory. Smarter than every other pet is the **Too strong** trap, and feeding is only a detail, the **Detail as purpose** trap.",
+      twin: {
         text: "Which choice best states the main purpose of the text?",
         passage:
-          "Many people think goldfish can remember things for only a few seconds. In fact, studies have shown that goldfish can remember a feeding time or a color for months. Some have even been trained to push a lever to get food.",
+          "Many people believe that lightning never strikes the same place twice. In fact, tall buildings are struck again and again: the Empire State Building is hit about twenty times a year.",
         choices: [
-          "To describe how goldfish are fed in home tanks",
-          "To argue that goldfish are smarter than every other pet",
-          "To correct a common belief about goldfish memory and give evidence against it",
-          "To criticize pet stores for selling goldfish",
+          "To correct a common belief about lightning and give an example that disproves it",
+          "To explain how the Empire State Building was built",
+          "To argue that tall buildings are too dangerous to live in",
+          "To criticize scientists for studying lightning",
         ],
-        right: 2,
-        why: "The text names a belief (goldfish forget in seconds), then shows it is wrong with evidence of months-long memory. Smarter than every other pet is the **Too strong** trap, and feeding is only a detail, the **Detail as purpose** trap.",
-        twin: {
-          text: "Which choice best states the main purpose of the text?",
-          passage:
-            "Many people believe that lightning never strikes the same place twice. In fact, tall buildings are struck again and again: the Empire State Building is hit about twenty times a year.",
-          choices: [
-            "To correct a common belief about lightning and give an example that disproves it",
-            "To explain how the Empire State Building was built",
-            "To argue that tall buildings are too dangerous to live in",
-            "To criticize scientists for studying lightning",
-          ],
-          right: 0,
-          why: "The text states a belief, then disproves it with a building that is struck again and again. Too dangerous to live in is the **Too strong** trap, and how the building was built is never discussed.",
-        },
+        right: 0,
+        why: "The text states a belief, then disproves it with a building that is struck again and again. Too dangerous to live in is the **Too strong** trap, and how the building was built is never discussed.",
       },
     },
     {
-      title: "A story moment",
+      text: "Which choice best states the main purpose of the text?",
       passage:
-        "Marisol had practiced the piano piece for months. When she sat down at the recital, the keys looked strange, as if they belonged to someone else. Then her hands began to move on their own, and the first notes rang out clear and sure. She let out a breath she had not known she was holding.",
-      problem: "Which choice best states the main purpose of the text?",
+        "Daniel stood at the edge of the high dive, his toes curled over the board. Below, the water looked very far away. He counted to three, then counted again. Finally, he stepped off, and when he came up laughing, he swam straight back to the ladder to climb up again.",
       choices: [
-        "To explain why months of practice always lead to success",
-        "To describe the piano Marisol plays at the recital",
-        "To show a character's nerves giving way to calm once she begins to play",
-        "To criticize recitals for putting young players under stress",
+        "To explain why diving is safer than it looks",
+        "To describe the pool where Daniel swims",
+        "To criticize parents who push children to take risks",
+        "To show a character's fear turning to joy once he takes the leap",
       ],
-      right: 2,
-      steps: [
-        { say: "Read the whole story. Marisol starts out nervous and ends relieved." },
-        { say: "Find the turn: Then her hands began to move. Her feeling changes there." },
-        { say: "Predict: to **show** her fear turning to calm as she plays." },
-        {
-          say: "Match. Explaining that practice always works is a lesson the story never states, the piano is a detail, and criticize is too strong.",
-        },
-      ],
-      answer: "To show a character's nerves giving way to calm once she begins to play",
-      tryFrom: 2,
-      checkIn: {
+      right: 3,
+      why: "Daniel moves from curled toes and counting to laughing and climbing back up, so the text shows fear turning to joy. The pool is only a detail, the **Detail as purpose** trap, and nothing criticizes parents.",
+      twin: {
         text: "Which choice best states the main purpose of the text?",
         passage:
-          "Daniel stood at the edge of the high dive, his toes curled over the board. Below, the water looked very far away. He counted to three, then counted again. Finally, he stepped off, and when he came up laughing, he swam straight back to the ladder to climb up again.",
+          "On her first day at the new school, Lena ate lunch alone at the end of a long table. Then a girl from her math class sat down across from her and asked to borrow a pencil. By the end of lunch, the two were laughing about their teacher's striped socks.",
         choices: [
-          "To explain why diving is safer than it looks",
-          "To describe the pool where Daniel swims",
-          "To criticize parents who push children to take risks",
-          "To show a character's fear turning to joy once he takes the leap",
+          "To show a character's loneliness easing as she makes a new friend",
+          "To describe the lunchroom at Lena's new school",
+          "To argue that every school should assign lunch partners",
+          "To explain why math teachers wear striped socks",
         ],
-        right: 3,
-        why: "Daniel moves from curled toes and counting to laughing and climbing back up, so the text shows fear turning to joy. The pool is only a detail, the **Detail as purpose** trap, and nothing criticizes parents.",
-        twin: {
-          text: "Which choice best states the main purpose of the text?",
-          passage:
-            "On her first day at the new school, Lena ate lunch alone at the end of a long table. Then a girl from her math class sat down across from her and asked to borrow a pencil. By the end of lunch, the two were laughing about their teacher's striped socks.",
-          choices: [
-            "To show a character's loneliness easing as she makes a new friend",
-            "To describe the lunchroom at Lena's new school",
-            "To argue that every school should assign lunch partners",
-            "To explain why math teachers wear striped socks",
-          ],
-          right: 0,
-          why: "Lena goes from eating alone to laughing with a new friend, so the text shows her loneliness easing. The lunchroom is only the setting, the **Detail as purpose** trap, and the text argues nothing about schools.",
-        },
+        right: 0,
+        why: "Lena goes from eating alone to laughing with a new friend, so the text shows her loneliness easing. The lunchroom is only the setting, the **Detail as purpose** trap, and the text argues nothing about schools.",
       },
     },
   ],
@@ -161,19 +106,6 @@ const lesson: Lesson = {
       "Pick one verb: explain, argue, describe, compare or show.",
       "Cross off every choice with the wrong verb, then check the target of the rest.",
     ],
-  },
-  check: {
-    passage:
-      "Most people think of honey as a simple sweetener. But honey also keeps for a remarkably long time. Because it holds very little water and is slightly acidic, bacteria cannot grow in it, so a sealed jar can stay safe to eat for years.",
-    text: "Which choice best states the main purpose of the text?",
-    choices: [
-      "To explain why honey can stay safe to eat for a very long time",
-      "To argue that honey is healthier than sugar",
-      "To describe how bees make honey",
-      "To point out that honey holds very little water",
-    ],
-    right: 0,
-    why: "The text turns at But and then gives the reasons honey lasts, so its job is to explain why honey stays safe for so long. Holding little water is one detail used as a reason. The text never compares honey with sugar, and it never says how bees make honey.",
   },
   quiz: [
     {

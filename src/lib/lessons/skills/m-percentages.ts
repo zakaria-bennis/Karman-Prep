@@ -2,15 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "m-percentages",
-  tests:
-    "Finding a percent of a number, a percent change, and the result of changes made one after another, forward or backward.",
   spot: "The word percent or a % sign, often with increase, decrease, discount, tax, tip, or grows each year.",
-  idea: [
-    "Percent means **out of 100**, so 40% is $0.40$. To find 40% of 250, multiply: $0.40 \\cdot 250 = 100$.",
-    "Turn every change into a **multiplier**. A 20% increase multiplies by $1.2$, and a 25% decrease leaves 75%, so it multiplies by $0.75$.",
-    "For changes one after another, multiply the multipliers; never add the percents. To go **backward** to the original, divide by the multiplier.",
-    "Percent change is the change divided by the **original**: $\\frac{\\text{new} - \\text{old}}{\\text{old}}$.",
-  ],
   rules: [
     "$+20\\%$: $\\times 1.2$",
     "$-25\\%$: $\\times 0.75$",
@@ -50,64 +42,29 @@ const lesson: Lesson = {
       "For a percent change, divide the change by the original.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "Two changes",
-      problem:
-        "A jacket costs 80 dollars. The price rises 20%, and then the new price falls 25%. What is the final price?",
-      steps: [
-        {
-          say: "Turn each change into a multiplier.",
-          show: "$+20\\% \\to 1.2, \\quad -25\\% \\to 0.75$",
-        },
-        {
-          say: "The second change works on the new price, so multiply the multipliers.",
-          show: "$1.2 \\cdot 0.75 = 0.9$",
-        },
-        { say: "Multiply the starting price.", show: "$80 \\cdot 0.9 = 72$" },
-      ],
-      answer: "$72$ dollars",
-      checkIn: {
-        text: "A lamp costs 50 dollars. The price rises 40%, and then the new price falls 20%. What is the final price?",
-        choices: ["$56$ dollars", "$60$ dollars", "$70$ dollars", "$6$ dollars"],
-        right: 0,
-        why: "The second change works on the new price, so multiply: $1.4 \\cdot 0.8 = 1.12$, and $50 \\cdot 1.12 = 56$ dollars. 60 dollars is the **Adding the percents** trap: up 40% then down 20% is not up 20%.",
-        twin: {
-          text: "A game costs 60 dollars. The price falls 25%, and then the new price rises 20%. What is the final price?",
-          choices: ["$57$ dollars", "$45$ dollars", "$54$ dollars", "$6$ dollars"],
-          right: 2,
-          why: "The second change works on the new price, so multiply: $0.75 \\cdot 1.2 = 0.9$, and $60 \\cdot 0.9 = 54$ dollars. 57 dollars is the **Adding the percents** trap: down 25% then up 20% is not down 5%.",
-        },
+      text: "A lamp costs 50 dollars. The price rises 40%, and then the new price falls 20%. What is the final price?",
+      choices: ["$56$ dollars", "$60$ dollars", "$70$ dollars", "$6$ dollars"],
+      right: 0,
+      why: "The second change works on the new price, so multiply: $1.4 \\cdot 0.8 = 1.12$, and $50 \\cdot 1.12 = 56$ dollars. 60 dollars is the **Adding the percents** trap: up 40% then down 20% is not up 20%.",
+      twin: {
+        text: "A game costs 60 dollars. The price falls 25%, and then the new price rises 20%. What is the final price?",
+        choices: ["$57$ dollars", "$45$ dollars", "$54$ dollars", "$6$ dollars"],
+        right: 2,
+        why: "The second change works on the new price, so multiply: $0.75 \\cdot 1.2 = 0.9$, and $60 \\cdot 0.9 = 54$ dollars. 57 dollars is the **Adding the percents** trap: down 25% then up 20% is not down 5%.",
       },
     },
     {
-      title: "Working backward",
-      problem:
-        "After a 15% discount, a bike costs 340 dollars. What was the price before the discount?",
-      steps: [
-        { say: "Turn the discount into a multiplier: 15% off leaves 85%.", show: "$0.85$" },
-        {
-          say: "Write the change forward, with $p$ for the old price.",
-          show: "$0.85p = 340$",
-        },
-        {
-          say: "Go backward: divide by the multiplier.",
-          show: "$p = \\frac{340}{0.85} = 400$",
-        },
-      ],
-      answer: "$400$ dollars",
-      tryFrom: 1,
-      checkIn: {
-        text: "After a 20% discount, a coat costs 96 dollars. What was the price before the discount?",
-        choices: ["$115.20$ dollars", "$120$ dollars", "$76.80$ dollars", "$116$ dollars"],
-        right: 1,
-        why: "20% off leaves 80%, so $0.8p = 96$ and $p = \\frac{96}{0.8} = 120$ dollars. 115.20 dollars is the **Wrong whole** trap: it takes 20% of the sale price, but the discount came off the original.",
-        twin: {
-          text: "After a 25% discount, a tent costs 150 dollars. What was the price before the discount?",
-          choices: ["$187.50$ dollars", "$112.50$ dollars", "$175$ dollars", "$200$ dollars"],
-          right: 3,
-          why: "25% off leaves 75%, so $0.75p = 150$ and $p = \\frac{150}{0.75} = 200$ dollars. 187.50 dollars is the **Wrong whole** trap: it takes 25% of the sale price, but the discount came off the original.",
-        },
+      text: "After a 20% discount, a coat costs 96 dollars. What was the price before the discount?",
+      choices: ["$115.20$ dollars", "$120$ dollars", "$76.80$ dollars", "$116$ dollars"],
+      right: 1,
+      why: "20% off leaves 80%, so $0.8p = 96$ and $p = \\frac{96}{0.8} = 120$ dollars. 115.20 dollars is the **Wrong whole** trap: it takes 20% of the sale price, but the discount came off the original.",
+      twin: {
+        text: "After a 25% discount, a tent costs 150 dollars. What was the price before the discount?",
+        choices: ["$187.50$ dollars", "$112.50$ dollars", "$175$ dollars", "$200$ dollars"],
+        right: 3,
+        why: "25% off leaves 75%, so $0.75p = 150$ and $p = \\frac{150}{0.75} = 200$ dollars. 187.50 dollars is the **Wrong whole** trap: it takes 25% of the sale price, but the discount came off the original.",
       },
     },
   ],
@@ -135,12 +92,6 @@ const lesson: Lesson = {
     ],
     type: ["80*1.2*0.75", "1500*1.04^6", "340/0.85"],
     note: "With friendly numbers, working by hand is just as fast. The calculator helps most with powers like $1.04^6$, about 1.265.",
-  },
-  check: {
-    text: "A savings account holds 500 dollars and earns 10% each year. How many dollars are in the account after 2 years?",
-    choices: ["$105$", "$550$", "$600$", "$605$"],
-    right: 3,
-    why: "Each year multiplies by 1.1, so two years multiply by $1.1^2 = 1.21$: $500 \\cdot 1.21 = 605$. $600$ is the **Adding the percents** trap: it adds 10% of 500 twice. $550$ stops after one year, and $105$ is the **Change, not total** trap: it is only the interest earned.",
   },
   quiz: [
     {

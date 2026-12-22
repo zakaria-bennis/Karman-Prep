@@ -2,14 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "m-solving-linear-equations",
-  tests:
-    "Solving an equation with one variable, often with fractions or parentheses, and sometimes finding the value of an expression like $x - 4$ instead of $x$.",
   spot: "One letter, an equals sign, and the words solve, what value of $x$, or what is the value of.",
-  idea: [
-    "An equation is a **balance**. Whatever you do to one side, do to the other, and it stays true.",
-    "Make it simple before you solve. **Clear the fractions** by multiplying every term by the common denominator. Then **clear the parentheses** by distributing.",
-    "Now **collect**: $x$ terms on one side, plain numbers on the other. Divide by the number in front of $x$.",
-  ],
   rules: [
     "Multiply every term by the denominator",
     "$-2(x + 1) = -2x - 2$",
@@ -35,58 +28,29 @@ const lesson: Lesson = {
       "Divide, then answer what the question asks.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "Parentheses",
-      problem: "Solve $5(x - 3) - 2(x + 1) = 4$.",
-      steps: [
-        {
-          say: "Distribute both. The $-2$ multiplies the $+1$ too, so it gives $-2$.",
-          show: "$5x - 15 - 2x - 2 = 4$",
-        },
-        { say: "Combine like terms on the left.", show: "$3x - 17 = 4$" },
-        { say: "Add 17 to both sides to get the $x$ term alone.", show: "$3x = 21$" },
-        { say: "Divide both sides by 3.", show: "$x = 7$" },
-      ],
-      answer: "$x = 7$",
-      checkIn: {
-        text: "Solve $6(x - 1) - 2(x + 3) = 8$.",
-        choices: ["$x = 5$", "$x = 2$", "$x = 3$", "$x = -1$"],
-        right: 0,
-        why: "Distribute both: $6x - 6 - 2x - 6 = 8$. Combine to get $4x - 12 = 8$, so $4x = 20$ and $x = 5$. $x = 2$ is the **Dropped negative** trap: $-2(x + 3)$ is $-2x - 6$, not $-2x + 6$.",
-        twin: {
-          text: "Solve $3(x + 4) - 5(x - 2) = 6$.",
-          choices: ["$x = -2$", "$x = -8$", "$x = 8$", "$x = 14$"],
-          right: 2,
-          why: "Distribute both: $3x + 12 - 5x + 10 = 6$. Combine to get $-2x + 22 = 6$, so $-2x = -16$ and $x = 8$. $x = -2$ is the **Dropped negative** trap: $-5(x - 2)$ is $-5x + 10$, not $-5x - 10$.",
-        },
+      text: "Solve $6(x - 1) - 2(x + 3) = 8$.",
+      choices: ["$x = 5$", "$x = 2$", "$x = 3$", "$x = -1$"],
+      right: 0,
+      why: "Distribute both: $6x - 6 - 2x - 6 = 8$. Combine to get $4x - 12 = 8$, so $4x = 20$ and $x = 5$. $x = 2$ is the **Dropped negative** trap: $-2(x + 3)$ is $-2x - 6$, not $-2x + 6$.",
+      twin: {
+        text: "Solve $3(x + 4) - 5(x - 2) = 6$.",
+        choices: ["$x = -2$", "$x = -8$", "$x = 8$", "$x = 14$"],
+        right: 2,
+        why: "Distribute both: $3x + 12 - 5x + 10 = 6$. Combine to get $-2x + 22 = 6$, so $-2x = -16$ and $x = 8$. $x = -2$ is the **Dropped negative** trap: $-5(x - 2)$ is $-5x + 10$, not $-5x - 10$.",
       },
     },
     {
-      title: "Fractions",
-      problem: "Solve $\\frac{x}{3} + \\frac{x + 1}{2} = 8$.",
-      steps: [
-        {
-          say: "The common denominator is 6. Multiply every term by 6, including the 8.",
-          show: "$2x + 3(x + 1) = 48$",
-        },
-        { say: "Distribute the 3.", show: "$2x + 3x + 3 = 48$" },
-        { say: "Combine and subtract 3 from both sides.", show: "$5x = 45$" },
-        { say: "Divide by 5. Check: $3 + 5 = 8$.", show: "$x = 9$" },
-      ],
-      answer: "$x = 9$",
-      tryFrom: 2,
-      checkIn: {
-        text: "Solve $\\frac{x}{2} + \\frac{x + 3}{4} = 6$.",
-        choices: ["$x = 1$", "$x = 7$", "$x = 9$", "$x = 21$"],
-        right: 1,
-        why: "Multiply every term by 4, including the 6: $2x + (x + 3) = 24$. Then $3x + 3 = 24$, so $3x = 21$ and $x = 7$. Check: $3.5 + 2.5 = 6$. $x = 1$ is the **Skipped term** trap: it leaves the 6 alone.",
-        twin: {
-          text: "Solve $\\frac{x}{3} + \\frac{x + 3}{6} = 5$.",
-          choices: ["$x = \\frac{2}{3}$", "$x = 11$", "$x = 27$", "$x = 9$"],
-          right: 3,
-          why: "Multiply every term by 6, including the 5: $2x + (x + 3) = 30$. Then $3x + 3 = 30$, so $3x = 27$ and $x = 9$. Check: $3 + 2 = 5$. $x = \\frac{2}{3}$ is the **Skipped term** trap: it leaves the 5 alone.",
-        },
+      text: "Solve $\\frac{x}{2} + \\frac{x + 3}{4} = 6$.",
+      choices: ["$x = 1$", "$x = 7$", "$x = 9$", "$x = 21$"],
+      right: 1,
+      why: "Multiply every term by 4, including the 6: $2x + (x + 3) = 24$. Then $3x + 3 = 24$, so $3x = 21$ and $x = 7$. Check: $3.5 + 2.5 = 6$. $x = 1$ is the **Skipped term** trap: it leaves the 6 alone.",
+      twin: {
+        text: "Solve $\\frac{x}{3} + \\frac{x + 3}{6} = 5$.",
+        choices: ["$x = \\frac{2}{3}$", "$x = 11$", "$x = 27$", "$x = 9$"],
+        right: 3,
+        why: "Multiply every term by 6, including the 5: $2x + (x + 3) = 30$. Then $3x + 3 = 30$, so $3x = 27$ and $x = 9$. Check: $3 + 2 = 5$. $x = \\frac{2}{3}$ is the **Skipped term** trap: it leaves the 5 alone.",
       },
     },
   ],
@@ -115,12 +79,6 @@ const lesson: Lesson = {
     ],
     type: ["y=(2x+1)/3", "y=(x-4)/5+2", "13/7"],
     note: "The lines cross at $x \\approx 1.857$, and $\\frac{13}{7}$ shows the same decimal. For a two-step equation like $3x + 5 = 20$, working by hand is faster.",
-  },
-  check: {
-    text: "Solve $4(x + 2) - 3 = 2x + 11$.",
-    choices: ["$x = 1$", "$x = 3$", "$x = 6$", "$x = 8$"],
-    right: 1,
-    why: "Distribute: $4x + 8 - 3 = 2x + 11$, so $4x + 5 = 2x + 11$. Subtract $2x$ and 5: $2x = 6$, so $x = 3$. 6 comes from multiplying only the $x$ by 4. 8 adds the 5 instead of subtracting it. 1 adds $2x$ to the left instead of subtracting it.",
   },
   quiz: [
     {

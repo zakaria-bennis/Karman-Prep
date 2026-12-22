@@ -5,14 +5,7 @@ const STEM =
 
 const lesson: Lesson = {
   id: "rw-essential-and-extra-details",
-  tests:
-    "Putting the right marks around a name, a title or a describing phrase, or leaving them out when the part is needed.",
   spot: "A name or describing phrase sits inside the sentence, and the choices differ only in the commas or parentheses around it.",
-  idea: [
-    "Some parts of a sentence are **extra**. They add a detail, but the sentence means the same thing without them.",
-    "An extra part gets **matching marks on both sides**: two commas or two parentheses. Whatever mark opens it must close it.",
-    "Other parts are **essential**. They tell you which one, so they take no commas. A title right before a name, like Doctor or Painter, is a **label** and takes no commas either.",
-  ],
   rules: ["Extra: a mark on both sides", "Essential: no marks", "Label before a name: no marks"],
   figure: {
     kind: "sentence",
@@ -35,93 +28,45 @@ const lesson: Lesson = {
       "It says which one, or it is a label before a name? No marks.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "A matching pair",
+      text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
       passage:
-        "Rosa Delgado, the town's only ______ fixes everything from tractors to toasters in a small shop behind the post office. Most of her customers have known her for decades.",
-      problem: STEM,
-      choices: ["mechanic;", "mechanic", "mechanic,", "mechanic:"],
-      right: 2,
-      steps: [
-        {
-          say: "Find the part that might be extra: **the town's only mechanic** renames Rosa Delgado.",
-        },
-        {
-          say: "Lift it out: Rosa Delgado fixes everything from tractors to toasters. The sentence still works and means the same, so the part is extra.",
-        },
-        { say: "A comma opened the extra part, so a comma must close it." },
-        {
-          say: "With no mark, the extra part never closes. A semicolon or a colon would cut the subject off from its verb, fixes.",
-        },
-      ],
-      answer: "mechanic,",
-      checkIn: {
+        "Dr. Amir Patel, the school's newest science ______ runs the robotics club on Tuesday afternoons.",
+      choices: ["teacher,", "teacher", "teacher;", "teacher:"],
+      right: 0,
+      why: '"The school\'s newest science teacher" is extra information about Dr. Patel. A comma opens it, so a matching comma must close it. Leaving the second comma out is the **Lost second comma** trap.',
+      twin: {
         text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
         passage:
-          "Dr. Amir Patel, the school's newest science ______ runs the robotics club on Tuesday afternoons.",
-        choices: ["teacher,", "teacher", "teacher;", "teacher:"],
-        right: 0,
-        why: '"The school\'s newest science teacher" is extra information about Dr. Patel. A comma opens it, so a matching comma must close it. Leaving the second comma out is the **Lost second comma** trap.',
-        twin: {
-          text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
-          passage:
-            "The Willow Creek Bridge, the oldest covered bridge in the ______ draws visitors from all over the region each fall.",
-          choices: ["county", "county;", "county:", "county,"],
-          right: 3,
-          why: '"The oldest covered bridge in the county" is extra information, opened by a comma after the bridge\'s name, so it needs a matching comma to close it. Without it, the sentence runs on, the **Lost second comma** trap.',
-        },
+          "The Willow Creek Bridge, the oldest covered bridge in the ______ draws visitors from all over the region each fall.",
+        choices: ["county", "county;", "county:", "county,"],
+        right: 3,
+        why: '"The oldest covered bridge in the county" is extra information, opened by a comma after the bridge\'s name, so it needs a matching comma to close it. Without it, the sentence runs on, the **Lost second comma** trap.',
       },
     },
     {
-      title: "Label before name",
-      passage:
-        "In 2019, ______ mapping the caves under the old mill. Her small team found three hidden chambers that no one had entered in over a century.",
-      problem: STEM,
+      text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
+      passage: "Last spring, ______ won the state science fair with a project on clean water.",
       choices: [
-        "geologist, Ines Marsh, began",
-        "geologist Ines Marsh began",
-        "geologist, Ines Marsh began",
-        "geologist Ines Marsh, began",
+        "student, Maya Chen,",
+        "student Maya Chen",
+        "student, Maya Chen",
+        "student Maya Chen,",
       ],
       right: 1,
-      steps: [
-        { say: "Look at what changes: the commas around the name Ines Marsh." },
-        {
-          say: "Lift out the name: In 2019, geologist began mapping the caves. That is broken, so the name is essential and takes no commas.",
-        },
-        {
-          say: "**Geologist** is a label right before the name, with no a or the in front. A label takes no comma after it.",
-        },
-        {
-          say: "Only geologist Ines Marsh began has no marks at all. The last choice puts a comma between the subject and its verb.",
-        },
-      ],
-      answer: "geologist Ines Marsh began",
-      tryFrom: 2,
-      checkIn: {
+      why: "Student is a label that comes right before the name and works like a title, so no commas go around the name. Putting commas around it is the **Commas around a label** trap.",
+      twin: {
         text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
-        passage: "Last spring, ______ won the state science fair with a project on clean water.",
+        passage: "In 1969, ______ became the first person to walk on the Moon.",
         choices: [
-          "student, Maya Chen,",
-          "student Maya Chen",
-          "student, Maya Chen",
-          "student Maya Chen,",
+          "astronaut, Neil Armstrong,",
+          "astronaut, Neil Armstrong",
+          "astronaut Neil Armstrong,",
+          "astronaut Neil Armstrong",
         ],
-        right: 1,
-        why: "Student is a label that comes right before the name and works like a title, so no commas go around the name. Putting commas around it is the **Commas around a label** trap.",
-        twin: {
-          text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
-          passage: "In 1969, ______ became the first person to walk on the Moon.",
-          choices: [
-            "astronaut, Neil Armstrong,",
-            "astronaut, Neil Armstrong",
-            "astronaut Neil Armstrong,",
-            "astronaut Neil Armstrong",
-          ],
-          right: 3,
-          why: "Astronaut is a label that comes right before the name, like a title, so no commas go around the name and none goes before the verb. Commas around the name are the **Commas around a label** trap.",
-        },
+        right: 3,
+        why: "Astronaut is a label that comes right before the name, like a title, so no commas go around the name and none goes before the verb. Commas around the name are the **Commas around a label** trap.",
       },
     },
   ],
@@ -147,19 +92,6 @@ const lesson: Lesson = {
       "Read the sentence without it. If it still makes sense and says the same thing, the part is extra.",
       "If the sentence breaks, or you can no longer tell which one, the part is essential.",
     ],
-  },
-  check: {
-    passage:
-      "Of all the paintings in the museum, the ______ the biggest crowds. Visitors often wait twenty minutes just to stand in front of it for a moment.",
-    text: STEM,
-    choices: [
-      "one that shows a sleeping fox draws",
-      "one, that shows a sleeping fox, draws",
-      "one, which shows a sleeping fox, draws",
-      "one that shows a sleeping fox, draws",
-    ],
-    right: 0,
-    why: "Lift out the fox part: the one draws the biggest crowds. Now you cannot tell which painting, so the part is essential and takes no commas. The two choices with a pair of commas treat it as extra, and the last one puts a comma between the subject and its verb.",
   },
   quiz: [
     {

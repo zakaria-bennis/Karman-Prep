@@ -2,14 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "rw-inferring-from-findings",
-  tests:
-    "Choosing the ending that says what a study's result shows, and no more. The right claim stays inside what was measured, in the group that was studied.",
   spot: "A text describes a study: what researchers did and what they found. It ends in a blank, and the question asks which choice most logically completes the text.",
-  idea: [
-    "A study supports claims only about **what it measured**, in the group it measured. The right answer stays inside those lines.",
-    "Two things happening together is a **link**, not proof that one causes the other. If a second difference could explain the result, the study cannot say which one did it.",
-    "One study **suggests**. Choices that say proves, all or always almost never fit.",
-  ],
   rules: ["Measured what? In whom? Found what?", "A link is not a cause", "Suggests, not proves"],
   figure: {
     kind: "passage",
@@ -30,110 +23,57 @@ const lesson: Lesson = {
       "Cross out choices that stretch to new groups, turn a link into a cause, or claim proof.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "A second difference",
+      text: "Which choice most logically completes the text?",
       passage:
-        "In a study of 150 students, those who ate breakfast every day scored higher on morning math quizzes. However, the students who ate breakfast also slept about an hour more each night than those who skipped it. Therefore, the study ______",
-      problem: "Which choice most logically completes the text?",
+        "In a survey of 200 adults, people who owned dogs walked more each day than people who did not. However, the dog owners also lived closer to parks than the other adults did. Therefore, the survey ______",
       choices: [
-        "shows that eating breakfast raises math scores.",
-        "proves that sleep has no effect on quiz scores.",
-        "cannot by itself show whether breakfast or sleep explains the higher scores.",
-        "shows that every student should eat breakfast before school.",
+        "shows that owning a dog makes people walk more.",
+        "cannot by itself show whether the dogs or the nearby parks explain the extra walking.",
+        "proves that living near a park has no effect on walking.",
+        "shows that everyone should get a dog.",
       ],
-      right: 2,
-      steps: [
-        {
-          say: "Note the study. Measured: breakfast and quiz scores. Group: 150 students. Found: breakfast eaters scored higher.",
-        },
-        {
-          say: "Ask what it does not show. The breakfast eaters also slept more, so the groups differ in two ways, not one.",
-        },
-        { say: "Predict: the study cannot tell which difference mattered." },
-        {
-          say: "Pick the choice that says it cannot show whether breakfast or sleep explains the scores. Breakfast raising scores turns a link into a cause, every student stretches the result, and the study never tested sleep alone.",
-        },
-      ],
-      answer: "cannot by itself show whether breakfast or sleep explains the higher scores.",
-      checkIn: {
+      right: 1,
+      why: "The dog owners differed in two ways, dogs and nearby parks, so the survey cannot tell which one explains the walking. Saying dogs cause it is the **Cause from a link** trap, and telling everyone to get a dog is the **Overreach** trap.",
+      twin: {
         text: "Which choice most logically completes the text?",
         passage:
-          "In a survey of 200 adults, people who owned dogs walked more each day than people who did not. However, the dog owners also lived closer to parks than the other adults did. Therefore, the survey ______",
+          "In a study of 120 workers, those who worked in offices with plants reported less stress. However, the offices with plants also had more windows than the offices without them. Therefore, the study ______",
         choices: [
-          "shows that owning a dog makes people walk more.",
-          "cannot by itself show whether the dogs or the nearby parks explain the extra walking.",
-          "proves that living near a park has no effect on walking.",
-          "shows that everyone should get a dog.",
+          "proves that windows have no effect on stress.",
+          "shows that every office should be filled with plants.",
+          "shows that plants lower workers' stress.",
+          "cannot by itself show whether the plants or the windows explain the lower stress.",
         ],
-        right: 1,
-        why: "The dog owners differed in two ways, dogs and nearby parks, so the survey cannot tell which one explains the walking. Saying dogs cause it is the **Cause from a link** trap, and telling everyone to get a dog is the **Overreach** trap.",
-        twin: {
-          text: "Which choice most logically completes the text?",
-          passage:
-            "In a study of 120 workers, those who worked in offices with plants reported less stress. However, the offices with plants also had more windows than the offices without them. Therefore, the study ______",
-          choices: [
-            "proves that windows have no effect on stress.",
-            "shows that every office should be filled with plants.",
-            "shows that plants lower workers' stress.",
-            "cannot by itself show whether the plants or the windows explain the lower stress.",
-          ],
-          right: 3,
-          why: "The offices with plants also had more windows, so the study cannot tell which one lowered stress. Saying plants did it is the **Cause from a link** trap, and filling every office with plants is the **Overreach** trap.",
-        },
+        right: 3,
+        why: "The offices with plants also had more windows, so the study cannot tell which one lowered stress. Saying plants did it is the **Cause from a link** trap, and filling every office with plants is the **Overreach** trap.",
       },
     },
     {
-      title: "One group",
+      text: "Which choice most logically completes the text?",
       passage:
-        "Researchers tested a new pain cream on 40 adult mice with sore paws. Mice given the new cream licked their paws far less over the next day than mice given a plain cream. The researchers concluded that the new cream ______",
-      problem: "Which choice most logically completes the text?",
+        "Researchers gave a new plant food to 30 tomato plants in a greenhouse. Over six weeks, those plants grew more fruit than 30 tomato plants given plain water. The researchers concluded that the new plant food ______",
       choices: [
-        "will ease pain in people as well as it did in mice.",
-        "may reduce soreness in mice, at least over a short time.",
-        "cures sore paws in all animals.",
-        "works better than every other pain cream.",
+        "will help every kind of plant grow more fruit.",
+        "works better than every other plant food sold today.",
+        "may help tomato plants in a greenhouse grow more fruit.",
+        "will work just as well on farms in any weather.",
       ],
-      right: 1,
-      steps: [
-        {
-          say: "Note the study. Measured: paw licking for one day. Group: 40 adult mice. Found: cream mice licked far less.",
-        },
-        {
-          say: "Ask what it does not show: only mice, only one day, compared only with a plain cream.",
-        },
-        { say: "Predict: the cream may ease soreness in mice over a short time." },
-        {
-          say: "Pick that choice. People and all animals stretch to new groups, and better than every other cream ignores that it was tested only against a plain cream.",
-        },
-      ],
-      answer: "may reduce soreness in mice, at least over a short time.",
-      tryFrom: 2,
-      checkIn: {
+      right: 2,
+      why: "The test used only tomato plants in a greenhouse for six weeks, so the safe conclusion stays inside those limits. Every kind of plant goes past what was tested, the **Overreach** trap, and farms in any weather ignore the greenhouse, the **Missed limit** trap.",
+      twin: {
         text: "Which choice most logically completes the text?",
         passage:
-          "Researchers gave a new plant food to 30 tomato plants in a greenhouse. Over six weeks, those plants grew more fruit than 30 tomato plants given plain water. The researchers concluded that the new plant food ______",
+          "A school tested a new reading app with 25 third graders for one month. Those students read faster at the end of the month than 25 third graders who did not use the app. The school concluded that the app ______",
         choices: [
-          "will help every kind of plant grow more fruit.",
-          "works better than every other plant food sold today.",
-          "may help tomato plants in a greenhouse grow more fruit.",
-          "will work just as well on farms in any weather.",
+          "may help third graders read faster, at least over a short time.",
+          "will help students of every age read faster.",
+          "is the best reading tool ever made.",
+          "will keep working for years after students stop using it.",
         ],
-        right: 2,
-        why: "The test used only tomato plants in a greenhouse for six weeks, so the safe conclusion stays inside those limits. Every kind of plant goes past what was tested, the **Overreach** trap, and farms in any weather ignore the greenhouse, the **Missed limit** trap.",
-        twin: {
-          text: "Which choice most logically completes the text?",
-          passage:
-            "A school tested a new reading app with 25 third graders for one month. Those students read faster at the end of the month than 25 third graders who did not use the app. The school concluded that the app ______",
-          choices: [
-            "may help third graders read faster, at least over a short time.",
-            "will help students of every age read faster.",
-            "is the best reading tool ever made.",
-            "will keep working for years after students stop using it.",
-          ],
-          right: 0,
-          why: "The app was tested only on third graders for one month, so the careful conclusion stays inside those limits. Every age goes past the group tested, the **Overreach** trap, and years later ignores the one-month limit, the **Missed limit** trap.",
-        },
+        right: 0,
+        why: "The app was tested only on third graders for one month, so the careful conclusion stays inside those limits. Every age goes past the group tested, the **Overreach** trap, and years later ignores the one-month limit, the **Missed limit** trap.",
       },
     },
   ],
@@ -159,19 +99,6 @@ const lesson: Lesson = {
       "Underline what was measured, and for how long.",
       "For each choice, ask: does it stay inside that group and that measure?",
     ],
-  },
-  check: {
-    passage:
-      "A survey of 500 adults in one city found that people who owned dogs walked more each day than people who did not. The survey did not track whether people walked more after getting a dog or got a dog because they already liked to walk. So the survey ______",
-    text: "Which choice most logically completes the text?",
-    choices: [
-      "shows a link between owning a dog and walking, but not which one leads to the other.",
-      "shows that owning a dog makes people walk more.",
-      "proves that people in every city walk more if they own dogs.",
-      "shows that people who walk a lot do not want dogs.",
-    ],
-    right: 0,
-    why: "The survey found that dog owners walked more, but it did not track which came first. So it shows a link and nothing more. Owning a dog making people walk more is cause from a link, the exact question the survey left open. Every city is overreach from one city, and proves is too strong for one survey. People who walk a lot not wanting dogs is the opposite of the finding.",
   },
   quiz: [
     {

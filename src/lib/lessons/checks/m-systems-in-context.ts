@@ -14,8 +14,6 @@ const q4p = (300 - 3 * 64) / (12 - 3);
 const q4m = 64 - q4p;
 
 const checks: LessonChecks = {
-  examples: [80 - ex0b, ex1k],
-  check: checkS,
   quiz: [
     q0k,
     { text: "b + p = 45 and 20b + 35p = 1200" },
@@ -25,7 +23,7 @@ const checks: LessonChecks = {
     q4m - q4p,
   ],
   // check-ins, worked out blind from the questions alone: [check-in, twin] per example
-  checkIns: [
+  tries: [
     // c + a = total and pc + qa = money, so c = (q * total - money) / (q - p)
     [(8 * 120 - 840) / (8 - 5), (15 * 50 - 620) / (15 - 10)],
     // no solution: the x and y coefficients are in the same ratio (and the constants are not)

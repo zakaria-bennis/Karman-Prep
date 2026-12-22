@@ -2,14 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "rw-pronoun-agreement",
-  tests:
-    "Choosing the pronoun that matches the noun it stands for, so one thing gets it or its and more than one gets they or their.",
   spot: "The choices are pronouns, such as it and they, or its and their, and the question asks which choice follows the conventions of Standard English.",
-  idea: [
-    "A pronoun stands in for a noun, so it must **match that noun**. One thing takes it or its. More than one takes they or their.",
-    "First find the **antecedent**: the noun the pronoun stands for. It may sit in the sentence before, or hide behind a phrase like <i>of the students</i>.",
-    "A group counts as **one thing**. A team, company, city or council takes it and its, even when it is made of many people.",
-  ],
   rules: [
     "One thing: it, its",
     "More than one: they, their",
@@ -36,80 +29,37 @@ const lesson: Lesson = {
       "Decide one or more than one, then pick the pronoun that matches.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "One group",
+      text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
       passage:
-        "The town's youth orchestra began with just twelve players and a borrowed rehearsal room. Today, ______ performs in a concert hall that seats eight hundred people.",
-      problem:
-        "Which choice completes the text so that it conforms to the conventions of Standard English?",
-      choices: ["they", "it", "these", "we"],
-      right: 1,
-      steps: [
-        { say: "The choices are pronouns, so find the noun the blank stands for." },
-        {
-          say: "The blank names who performs. That is the orchestra, from the sentence before.",
-        },
-        {
-          say: "An orchestra is **one group**, even with many players, so it needs a singular pronoun.",
-        },
-        {
-          say: "Only it fits. They treats the group as many, these is plural too, and we would put the writer in the orchestra.",
-        },
-      ],
-      answer: "it",
-      checkIn: {
+        "The school's robotics club won its first contest in 2019. Since then, ______ has entered every regional competition.",
+      choices: ["they", "them", "those", "it"],
+      right: 3,
+      why: "The robotics club is one group, so it takes the singular pronoun it. They treats the club as many people, the **Group as plural** trap.",
+      twin: {
         text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
         passage:
-          "The school's robotics club won its first contest in 2019. Since then, ______ has entered every regional competition.",
-        choices: ["they", "them", "those", "it"],
-        right: 3,
-        why: "The robotics club is one group, so it takes the singular pronoun it. They treats the club as many people, the **Group as plural** trap.",
-        twin: {
-          text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
-          passage:
-            "Our city's soccer league started with four teams in 1998. Now ______ includes more than forty teams and runs games every weekend.",
-          choices: ["it", "they", "we", "these"],
-          right: 0,
-          why: "The league is one group, so the singular it fits. They counts the teams instead of the league, the **Group as plural** trap.",
-        },
+          "Our city's soccer league started with four teams in 1998. Now ______ includes more than forty teams and runs games every weekend.",
+        choices: ["it", "they", "we", "these"],
+        right: 0,
+        why: "The league is one group, so the singular it fits. They counts the teams instead of the league, the **Group as plural** trap.",
       },
     },
     {
-      title: "Skip the phrase",
+      text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
       passage:
-        "After a month of meetings, the committee of five teachers will announce ______ decision about the new school schedule on Friday, in time for the spring term.",
-      problem:
-        "Which choice completes the text so that it conforms to the conventions of Standard English?",
-      choices: ["their", "it's", "they're", "its"],
-      right: 3,
-      steps: [
-        { say: "The choices are pronouns, so find the noun that owns the decision." },
-        {
-          say: "Skip the phrase <i>of five teachers</i>. It only describes the committee, so the real noun is committee.",
-        },
-        { say: "A committee is one group, so the pronoun must be singular." },
-        {
-          say: "Its shows that the decision belongs to the committee. It's means it is, and their and they're are plural.",
-        },
-      ],
-      answer: "its",
-      tryFrom: 2,
-      checkIn: {
+        "The box of old photographs had lost ______ lid, so the pictures inside were covered in dust.",
+      choices: ["their", "its", "it's", "they're"],
+      right: 1,
+      why: 'The pronoun refers to the box, not the photographs, so use the singular possessive its. Their matches photographs, the noun closest to the blank, the **Nearest noun** trap, and it\'s means "it is."',
+      twin: {
         text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
         passage:
-          "The box of old photographs had lost ______ lid, so the pictures inside were covered in dust.",
-        choices: ["their", "its", "it's", "they're"],
-        right: 1,
-        why: 'The pronoun refers to the box, not the photographs, so use the singular possessive its. Their matches photographs, the noun closest to the blank, the **Nearest noun** trap, and it\'s means "it is."',
-        twin: {
-          text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
-          passage:
-            "As the storm moved in over the lake, the flock of geese changed ______ direction and flew south.",
-          choices: ["their", "it's", "its", "they're"],
-          right: 2,
-          why: "The pronoun refers to the flock, one group, so use its. Their matches geese, the noun closest to the blank, the **Nearest noun** trap.",
-        },
+          "As the storm moved in over the lake, the flock of geese changed ______ direction and flew south.",
+        choices: ["their", "it's", "its", "they're"],
+        right: 2,
+        why: "The pronoun refers to the flock, one group, so use its. Their matches geese, the noun closest to the blank, the **Nearest noun** trap.",
       },
     },
   ],
@@ -136,14 +86,6 @@ const lesson: Lesson = {
       "What is left shows the real noun: <i>The committee ... ______ decision</i>.",
       "Now ask one or more than one, and the match is easy.",
     ],
-  },
-  check: {
-    passage:
-      "Sea otters spend most of their lives in the ocean. Before they sleep, they often wrap themselves in strands of kelp. The kelp keeps ______ from drifting away on the tide.",
-    text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
-    choices: ["it", "them", "him", "one"],
-    right: 1,
-    why: "The ones who might drift away are the sea otters, named in the sentence before, so the pronoun must be plural: them. It is the **Nearest noun** trap, matching kelp, but the kelp cannot keep itself from drifting. Him and one are both singular, and the otters are many.",
   },
   quiz: [
     {

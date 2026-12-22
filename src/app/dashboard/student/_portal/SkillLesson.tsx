@@ -187,6 +187,15 @@ export function SkillLesson({
         <Fold icon={<NotesMark />} title="Strategy">
           <h3>{data.strategy.name}</h3>
           <Steps steps={data.strategy.steps} />
+          {data.rules && (
+            <ul className={s.keys} aria-label="Rules">
+              {data.rules.map((r, i) => (
+                <li key={i}>
+                  <LessonText text={r} display />
+                </li>
+              ))}
+            </ul>
+          )}
           <ul className={s.traps}>
             {data.traps.map((t) => (
               <li key={t.name}>

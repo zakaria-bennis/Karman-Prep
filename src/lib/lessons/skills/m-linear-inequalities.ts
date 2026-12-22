@@ -2,15 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "m-linear-inequalities",
-  tests:
-    "Solving a linear inequality, and matching inequalities to number lines, shaded graphs and points that work.",
   spot: "The signs $<$, $>$, $\\le$ or $\\ge$, a shaded region or a ray on a number line, or words like at least, at most and no more than.",
-  idea: [
-    "Solve an inequality like an equation, with one change: when you **multiply or divide by a negative**, flip the sign.",
-    "On a number line, an **open dot** means the endpoint is not included ($<$ or $>$). A **closed dot** means it is ($\\le$ or $\\ge$).",
-    "On a graph, $y > mx + b$ is the region **above** the line and $y < mx + b$ is below it. A dashed line is not included; a solid line is.",
-    "To check any point, substitute it. If the statement comes out true, the point is a solution.",
-  ],
   rules: [
     "Times or divided by a negative: flip",
     "$<$ or $>$: open dot, dashed line",
@@ -36,92 +28,29 @@ const lesson: Lesson = {
       "Test one point in the original inequality to confirm the direction.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "Flip the sign",
-      problem: "Solve $5 - 3x \\ge 11$ and show the solutions on a number line.",
-      figure: {
-        kind: "numberLine",
-        from: -6,
-        to: 4,
-        points: [{ at: -2, label: "−2", tone: "green" }],
-        ray: { from: -2, dir: "left", tone: "green" },
-      },
-      steps: [
-        { say: "Subtract 5 from both sides.", show: "$-3x \\ge 6$" },
-        {
-          say: "Divide by $-3$. Dividing by a negative flips the sign.",
-          show: "$x \\le -2$",
-        },
-        {
-          say: "Test a point that should work, like $x = -3$, in the original.",
-          show: "$5 - 3(-3) = 14 \\ge 11$",
-        },
-        {
-          say: "The sign is $\\le$, so the dot at $-2$ is closed and the ray points left.",
-        },
-      ],
-      answer: "$x \\le -2$",
-      checkIn: {
-        text: "Solve $7 - 2x > 15$.",
-        choices: ["$x < -4$", "$x > -4$", "$x < 4$", "$x < -11$"],
-        right: 0,
-        why: "Subtract 7 to get $-2x > 8$. Dividing by $-2$ flips the sign: $x < -4$. $x > -4$ is the **Forgetting to flip** trap: test $x = 0$ and you get $7 > 15$, which is false.",
-        twin: {
-          text: "Solve $4 - 5x \\le 19$.",
-          choices: ["$x \\le -3$", "$x \\ge 3$", "$x \\ge -3$", "$x \\le 3$"],
-          right: 2,
-          why: "Subtract 4 to get $-5x \\le 15$. Dividing by $-5$ flips the sign: $x \\ge -3$. $x \\le -3$ is the **Forgetting to flip** trap: test $x = -5$ and you get $29 \\le 19$, which is false.",
-        },
+      text: "Solve $7 - 2x > 15$.",
+      choices: ["$x < -4$", "$x > -4$", "$x < 4$", "$x < -11$"],
+      right: 0,
+      why: "Subtract 7 to get $-2x > 8$. Dividing by $-2$ flips the sign: $x < -4$. $x > -4$ is the **Forgetting to flip** trap: test $x = 0$ and you get $7 > 15$, which is false.",
+      twin: {
+        text: "Solve $4 - 5x \\le 19$.",
+        choices: ["$x \\le -3$", "$x \\ge 3$", "$x \\ge -3$", "$x \\le 3$"],
+        right: 2,
+        why: "Subtract 4 to get $-5x \\le 15$. Dividing by $-5$ flips the sign: $x \\ge -3$. $x \\le -3$ is the **Forgetting to flip** trap: test $x = -5$ and you get $29 \\le 19$, which is false.",
       },
     },
     {
-      title: "Test the points",
-      problem: "Which point is a solution to the system $y > x - 2$ and $2x + y \\le 8$?",
-      choices: ["$(0, 9)$", "$(1, 3)$", "$(4, 2)$", "$(5, 1)$"],
+      text: "Which point is a solution to the system $y < x + 3$ and $x + y \\ge 4$?",
+      choices: ["$(1, 1)$", "$(3, 2)$", "$(1, 4)$", "$(2, 6)$"],
       right: 1,
-      figure: {
-        kind: "plane",
-        x: [-1, 6],
-        y: [-3, 10],
-        draw: [
-          { shade: [1, -2], side: "above", strict: true, tone: "blue" },
-          { shade: [-2, 8], side: "below", tone: "warm" },
-          { point: [0, 9], tone: "red" },
-          { point: [4, 2], tone: "red" },
-          { point: [5, 1], tone: "red" },
-          { point: [1, 3], label: "(1, 3)", tone: "green" },
-        ],
-      },
-      steps: [
-        { say: "A solution must make both inequalities true. Test each point in both." },
-        {
-          say: "Try $(0, 9)$. The first is true, $9 > -2$, but the second is false.",
-          show: "$2(0) + 9 = 9 \\le 8$ is false",
-        },
-        {
-          say: "Try $(4, 2)$. It sits on the dashed edge, which is not included.",
-          show: "$2 > 4 - 2$ is false",
-        },
-        { say: "Try $(5, 1)$.", show: "$1 > 5 - 2$ is false" },
-        {
-          say: "Try $(1, 3)$. Both come out true.",
-          show: "$3 > -1$ and $2(1) + 3 = 5 \\le 8$",
-        },
-      ],
-      answer: "$(1, 3)$",
-      tryFrom: 3,
-      checkIn: {
-        text: "Which point is a solution to the system $y < x + 3$ and $x + y \\ge 4$?",
-        choices: ["$(1, 1)$", "$(3, 2)$", "$(1, 4)$", "$(2, 6)$"],
-        right: 1,
-        why: "Test each point in both. For $(3, 2)$: $2 < 6$ and $3 + 2 = 5 \\ge 4$, so both are true. $(1, 4)$ sits on the dashed edge, since $4 < 4$ is false: the **Edge included or not** trap.",
-        twin: {
-          text: "Which point is a solution to the system $y \\ge 2x - 1$ and $x + y < 6$?",
-          choices: ["$(2, 4)$", "$(3, 1)$", "$(0, 7)$", "$(1, 3)$"],
-          right: 3,
-          why: "Test each point in both. For $(1, 3)$: $3 \\ge 1$ and $1 + 3 = 4 < 6$, so both are true. $(2, 4)$ sits on the dashed edge, since $6 < 6$ is false: the **Edge included or not** trap.",
-        },
+      why: "Test each point in both. For $(3, 2)$: $2 < 6$ and $3 + 2 = 5 \\ge 4$, so both are true. $(1, 4)$ sits on the dashed edge, since $4 < 4$ is false: the **Edge included or not** trap.",
+      twin: {
+        text: "Which point is a solution to the system $y \\ge 2x - 1$ and $x + y < 6$?",
+        choices: ["$(2, 4)$", "$(3, 1)$", "$(0, 7)$", "$(1, 3)$"],
+        right: 3,
+        why: "Test each point in both. For $(1, 3)$: $3 \\ge 1$ and $1 + 3 = 4 < 6$, so both are true. $(2, 4)$ sits on the dashed edge, since $6 < 6$ is false: the **Edge included or not** trap.",
       },
     },
   ],
@@ -149,12 +78,6 @@ const lesson: Lesson = {
     ],
     type: ["y>x-2", "2x+y<=8", "(1,3)"],
     note: "If a point seems to sit right on an edge, substitute it by hand. Testing four points by hand is often just as fast; the graph wins when the choices are graphs.",
-  },
-  check: {
-    text: "Which value of $x$ is a solution to $7 - 2x < 1$?",
-    choices: ["$-4$", "$2$", "$3$", "$4$"],
-    right: 3,
-    why: "Subtract 7: $-2x < -6$. Divide by $-2$ and flip: $x > 3$. Only 4 is greater than 3, and $7 - 8 = -1 < 1$ checks. $-4$ and 2 fit $x < 3$, the result of forgetting to flip. 3 gives $7 - 6 = 1$, and $1 < 1$ is false: the edge is not included.",
   },
   quiz: [
     {

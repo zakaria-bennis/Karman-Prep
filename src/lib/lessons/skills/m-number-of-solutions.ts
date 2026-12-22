@@ -2,14 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "m-number-of-solutions",
-  tests:
-    "Deciding whether a linear equation has no solution, exactly one, or infinitely many, and finding a constant that makes one of those happen.",
   spot: "The words no solution, infinitely many solutions, or how many solutions, often with a constant like $k$ or $a$.",
-  idea: [
-    "Simplify each side until it reads $ax + b$. Then **compare the two sides**, part by part.",
-    "If the $x$ coefficients are different, there is **exactly one** solution. It can be $x = 0$, and that still counts as one.",
-    "If the $x$ coefficients match, the $x$ terms cancel. Different constants leave a false line like $2 = -5$: **no solution**. The same constants leave a true line like $8 = 8$: **infinitely many**.",
-  ],
   rules: [
     "Different $x$ coefficients: one",
     "Same $x$, different constants: none",
@@ -35,57 +28,29 @@ const lesson: Lesson = {
       "For a constant like $k$, set equal the parts the question needs.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "Count them",
-      problem: "How many solutions does $3(2x - 4) + x = 7x - 12$ have?",
+      text: "How many solutions does $2(3x - 1) + 4 = 6x + 5$ have?",
       choices: ["Zero", "Exactly one", "Exactly two", "Infinitely many"],
-      right: 3,
-      steps: [
-        { say: "Distribute the 3 on the left.", show: "$6x - 12 + x = 7x - 12$" },
-        { say: "Combine the $x$ terms.", show: "$7x - 12 = 7x - 12$" },
-        { say: "Compare the $x$ coefficients: 7 and 7 match." },
-        {
-          say: "Compare the constants: $-12$ and $-12$ match too. Both sides are the same, so every $x$ works.",
-        },
-      ],
-      answer: "Infinitely many",
-      checkIn: {
-        text: "How many solutions does $2(3x - 1) + 4 = 6x + 5$ have?",
+      right: 0,
+      why: "Distribute and combine: the left side is $6x - 2 + 4 = 6x + 2$. The $x$ terms match, but 2 and 5 do not, so no $x$ works. Infinitely many is the **True versus false** trap: $2 = 5$ is false, so there are none.",
+      twin: {
+        text: "How many solutions does $5x - 2(x - 4) = 3x + 8$ have?",
         choices: ["Zero", "Exactly one", "Exactly two", "Infinitely many"],
-        right: 0,
-        why: "Distribute and combine: the left side is $6x - 2 + 4 = 6x + 2$. The $x$ terms match, but 2 and 5 do not, so no $x$ works. Infinitely many is the **True versus false** trap: $2 = 5$ is false, so there are none.",
-        twin: {
-          text: "How many solutions does $5x - 2(x - 4) = 3x + 8$ have?",
-          choices: ["Zero", "Exactly one", "Exactly two", "Infinitely many"],
-          right: 3,
-          why: "Distribute and combine: the left side is $5x - 2x + 8 = 3x + 8$, the same as the right. Every $x$ works. Zero is the **True versus false** trap: $8 = 8$ is true, so there are infinitely many.",
-        },
+        right: 3,
+        why: "Distribute and combine: the left side is $5x - 2x + 8 = 3x + 8$, the same as the right. Every $x$ works. Zero is the **True versus false** trap: $8 = 8$ is true, so there are infinitely many.",
       },
     },
     {
-      title: "Find the constant",
-      problem:
-        "In the equation $5(x + 2) - 3x = ax + 4$, $a$ is a constant. The equation has no solution. What is the value of $a$?",
-      steps: [
-        { say: "Distribute the 5.", show: "$5x + 10 - 3x = ax + 4$" },
-        { say: "Combine the $x$ terms.", show: "$2x + 10 = ax + 4$" },
-        { say: "No solution needs the same $x$ coefficient on both sides.", show: "$a = 2$" },
-        { say: "Check that the constants differ: 10 and 4 do, so there is no solution." },
-      ],
-      answer: "$a = 2$",
-      tryFrom: 2,
-      checkIn: {
-        text: "In the equation $4(x - 1) + 2x = ax + 7$, $a$ is a constant. The equation has no solution. What is the value of $a$?",
-        choices: ["$4$", "$6$", "$11$", "$-6$"],
-        right: 1,
-        why: "Distribute and combine: $6x - 4 = ax + 7$. No solution needs the same $x$ coefficient on both sides, so $a = 6$, and the constants $-4$ and 7 differ. 4 is the **Comparing too early** trap: it skips distributing and combining.",
-        twin: {
-          text: "In the equation $3(2x + 1) - x = ax - 5$, $a$ is a constant. The equation has no solution. What is the value of $a$?",
-          choices: ["$6$", "$2$", "$5$", "$-8$"],
-          right: 2,
-          why: "Distribute and combine: $6x + 3 - x = 5x + 3$, so $5x + 3 = ax - 5$. No solution needs the same $x$ coefficient on both sides, so $a = 5$. 6 is the **Comparing too early** trap: it forgets the $-x$.",
-        },
+      text: "In the equation $4(x - 1) + 2x = ax + 7$, $a$ is a constant. The equation has no solution. What is the value of $a$?",
+      choices: ["$4$", "$6$", "$11$", "$-6$"],
+      right: 1,
+      why: "Distribute and combine: $6x - 4 = ax + 7$. No solution needs the same $x$ coefficient on both sides, so $a = 6$, and the constants $-4$ and 7 differ. 4 is the **Comparing too early** trap: it skips distributing and combining.",
+      twin: {
+        text: "In the equation $3(2x + 1) - x = ax - 5$, $a$ is a constant. The equation has no solution. What is the value of $a$?",
+        choices: ["$6$", "$2$", "$5$", "$-8$"],
+        right: 2,
+        why: "Distribute and combine: $6x + 3 - x = 5x + 3$, so $5x + 3 = ax - 5$. No solution needs the same $x$ coefficient on both sides, so $a = 5$. 6 is the **Comparing too early** trap: it forgets the $-x$.",
       },
     },
   ],
@@ -113,12 +78,6 @@ const lesson: Lesson = {
     ],
     type: ["y=4(x-3)+2x", "y=6x+k"],
     note: "Here the lines merge only at $k = -12$, outside the slider's starting range. By hand it is faster: $6x - 12 = 6x + k$, so $k = -12$. Nearly parallel lines can fool the eye, so compare slopes.",
-  },
-  check: {
-    text: "How many solutions does $2(3x + 1) = 6x - 5$ have?",
-    choices: ["Zero", "Exactly one", "Exactly two", "Infinitely many"],
-    right: 0,
-    why: "Distribute: $6x + 2 = 6x - 5$. The $x$ coefficients match and the constants differ. Subtracting $6x$ leaves $2 = -5$, which is false, so no $x$ works. Infinitely many would need the constants to match too. Exactly one would need different $x$ coefficients, and a linear equation never has exactly two.",
   },
   quiz: [
     {

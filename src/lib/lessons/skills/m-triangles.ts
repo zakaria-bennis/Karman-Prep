@@ -2,14 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "m-triangles",
-  tests:
-    "Finding a missing angle from the angle sum, and a missing side of similar triangles from a scale factor.",
   spot: "Two triangles that share angles, a line drawn parallel to one side of a triangle, or the words similar or congruent.",
-  idea: [
-    "The three angles of any triangle add to **180°**. Know two of them and you know the third.",
-    "**Similar** triangles have the same three angles, so one is a stretched copy of the other. Every side grows by the same number, the **scale factor**.",
-    "Sides match when they sit across from equal angles. When a problem says triangle $ABC$ is similar to triangle $DEF$, the letter order tells you: $AB$ goes with $DE$. **Congruent** triangles are exact copies, with a scale factor of 1.",
-  ],
   rules: [
     "$A + B + C = 180^\\circ$",
     "Same angles $\\Rightarrow$ similar",
@@ -32,65 +25,29 @@ const lesson: Lesson = {
       "Multiply the other side by that factor.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "Letter order",
-      problem:
-        "Triangle $ABC$ is similar to triangle $DEF$, with $A$, $B$ and $C$ matching $D$, $E$ and $F$. $AB = 8$, $BC = 12$ and $DE = 6$. What is $EF$?",
-      figure: { kind: "triangle", angles: [82.82, 55.77, 41.41], sides: ["12", "", "8"] },
-      steps: [
-        { say: "Match by letter order: $AB$ goes with $DE$, and $BC$ goes with $EF$." },
-        {
-          say: "Find the scale factor from the pair where you know both sides.",
-          show: "$k = \\frac{DE}{AB} = \\frac{6}{8} = 0.75$",
-        },
-        {
-          say: "Every side shrinks by the same factor, so multiply $BC$ by it.",
-          show: "$EF = 0.75 \\cdot 12 = 9$",
-        },
-      ],
-      answer: "$9$",
-      checkIn: {
-        text: "Triangle $ABC$ is similar to triangle $DEF$, with $A$, $B$ and $C$ matching $D$, $E$ and $F$. $AB = 6$, $BC = 9$ and $DE = 10$. What is $EF$?",
-        choices: ["$13$", "$5.4$", "$10$", "$15$"],
-        right: 3,
-        why: "Match by letter order: $AB$ goes with $DE$, and $BC$ goes with $EF$. The scale factor is $\\frac{DE}{AB} = \\frac{10}{6} = \\frac{5}{3}$, so $EF = \\frac{5}{3} \\cdot 9 = 15$. 13 is the **Adding, not multiplying** trap: it adds 4 to 9.",
-        twin: {
-          text: "Triangle $PQR$ is similar to triangle $STU$, with $P$, $Q$ and $R$ matching $S$, $T$ and $U$. $PQ = 9$, $QR = 15$ and $ST = 6$. What is $TU$?",
-          choices: ["$12$", "$10$", "$22.5$", "$6$"],
-          right: 1,
-          why: "Match by letter order: $PQ$ goes with $ST$, and $QR$ goes with $TU$. The scale factor is $\\frac{ST}{PQ} = \\frac{6}{9} = \\frac{2}{3}$, so $TU = \\frac{2}{3} \\cdot 15 = 10$. 12 is the **Adding, not multiplying** trap: it takes 3 off 15.",
-        },
+      text: "Triangle $ABC$ is similar to triangle $DEF$, with $A$, $B$ and $C$ matching $D$, $E$ and $F$. $AB = 6$, $BC = 9$ and $DE = 10$. What is $EF$?",
+      choices: ["$13$", "$5.4$", "$10$", "$15$"],
+      right: 3,
+      why: "Match by letter order: $AB$ goes with $DE$, and $BC$ goes with $EF$. The scale factor is $\\frac{DE}{AB} = \\frac{10}{6} = \\frac{5}{3}$, so $EF = \\frac{5}{3} \\cdot 9 = 15$. 13 is the **Adding, not multiplying** trap: it adds 4 to 9.",
+      twin: {
+        text: "Triangle $PQR$ is similar to triangle $STU$, with $P$, $Q$ and $R$ matching $S$, $T$ and $U$. $PQ = 9$, $QR = 15$ and $ST = 6$. What is $TU$?",
+        choices: ["$12$", "$10$", "$22.5$", "$6$"],
+        right: 1,
+        why: "Match by letter order: $PQ$ goes with $ST$, and $QR$ goes with $TU$. The scale factor is $\\frac{ST}{PQ} = \\frac{6}{9} = \\frac{2}{3}$, so $TU = \\frac{2}{3} \\cdot 15 = 10$. 12 is the **Adding, not multiplying** trap: it takes 3 off 15.",
       },
     },
     {
-      title: "Triangle inside",
-      problem:
-        "In triangle $ABC$, point $D$ is on $AB$ and point $E$ is on $AC$, with $DE$ parallel to $BC$. $AD = 4$, $DB = 8$ and $DE = 5$. What is $BC$?",
-      steps: [
-        {
-          say: "$DE$ is parallel to $BC$, so angle $ADE$ equals angle $ABC$. Both triangles share angle $A$, so they are similar.",
-        },
-        {
-          say: "Match the sides. The small triangle's $AD$ goes with the whole side $AB$, not with $DB$.",
-          show: "$AB = 4 + 8 = 12$",
-        },
-        { say: "Find the scale factor, big over small.", show: "$k = \\frac{12}{4} = 3$" },
-        { say: "Multiply the small triangle's side by it.", show: "$BC = 3 \\cdot 5 = 15$" },
-      ],
-      answer: "$15$",
-      tryFrom: 2,
-      checkIn: {
-        text: "In triangle $ABC$, point $D$ is on $AB$ and point $E$ is on $AC$, with $DE$ parallel to $BC$. $AD = 5$, $DB = 10$ and $DE = 6$. What is $BC$?",
-        choices: ["$18$", "$12$", "$16$", "$9$"],
-        right: 0,
-        why: "The triangles share angle $A$ and $DE$ is parallel to $BC$, so they are similar. The big side is the whole $AB = 5 + 10 = 15$, so the scale factor is $\\frac{15}{5} = 3$ and $BC = 3 \\cdot 6 = 18$. 12 is the **Part for whole** trap: it uses $\\frac{10}{5}$.",
-        twin: {
-          text: "In triangle $ABC$, point $D$ is on $AB$ and point $E$ is on $AC$, with $DE$ parallel to $BC$. $AD = 2$, $DB = 6$ and $DE = 5$. What is $BC$?",
-          choices: ["$15$", "$11$", "$20$", "$10$"],
-          right: 2,
-          why: "The triangles share angle $A$ and $DE$ is parallel to $BC$, so they are similar. The big side is the whole $AB = 2 + 6 = 8$, so the scale factor is $\\frac{8}{2} = 4$ and $BC = 4 \\cdot 5 = 20$. 15 is the **Part for whole** trap: it uses $\\frac{6}{2}$.",
-        },
+      text: "In triangle $ABC$, point $D$ is on $AB$ and point $E$ is on $AC$, with $DE$ parallel to $BC$. $AD = 5$, $DB = 10$ and $DE = 6$. What is $BC$?",
+      choices: ["$18$", "$12$", "$16$", "$9$"],
+      right: 0,
+      why: "The triangles share angle $A$ and $DE$ is parallel to $BC$, so they are similar. The big side is the whole $AB = 5 + 10 = 15$, so the scale factor is $\\frac{15}{5} = 3$ and $BC = 3 \\cdot 6 = 18$. 12 is the **Part for whole** trap: it uses $\\frac{10}{5}$.",
+      twin: {
+        text: "In triangle $ABC$, point $D$ is on $AB$ and point $E$ is on $AC$, with $DE$ parallel to $BC$. $AD = 2$, $DB = 6$ and $DE = 5$. What is $BC$?",
+        choices: ["$15$", "$11$", "$20$", "$10$"],
+        right: 2,
+        why: "The triangles share angle $A$ and $DE$ is parallel to $BC$, so they are similar. The big side is the whole $AB = 2 + 6 = 8$, so the scale factor is $\\frac{8}{2} = 4$ and $BC = 4 \\cdot 5 = 20$. 15 is the **Part for whole** trap: it uses $\\frac{6}{2}$.",
       },
     },
   ],
@@ -118,12 +75,6 @@ const lesson: Lesson = {
     ],
     type: ["8x = 6*12"],
     note: "The line lands at $x = 9$. This is usually faster by hand: $\\frac{6}{8} = 0.75$, and $0.75 \\cdot 12 = 9$. Angle sums are mental math.",
-  },
-  check: {
-    text: "In triangle $JKL$, angle $J$ measures $38^\\circ$ and angle $K$ measures $64^\\circ$. Triangle $JKL$ is similar to triangle $MNP$, with $J$, $K$ and $L$ matching $M$, $N$ and $P$. What is the measure of angle $P$?",
-    choices: ["$38^\\circ$", "$64^\\circ$", "$78^\\circ$", "$102^\\circ$"],
-    right: 2,
-    why: "Angle $P$ matches angle $L$, and $L = 180 - 38 - 64 = 78$. Similar triangles have equal matching angles, so $P$ is 78°. 102° adds the two known angles instead of taking them from 180. 38° and 64° are the angles that match $M$ and $N$.",
   },
   quiz: [
     {

@@ -10,9 +10,6 @@ const r1 = rootOf(p1, [2, 1, -1, -3]);
 const r0 = rootOf(q0, [3, 1, -2, -3]);
 
 const checks: LessonChecks = {
-  examples: [p0(2), (x) => x - r1],
-  // the repeated factor (x - 2) touches
-  check: [2, 0],
   quiz: [
     (x) => x - r0,
     { text: "Find $p(-1)$" },
@@ -22,7 +19,7 @@ const checks: LessonChecks = {
     -(8 + 10 - 6) / 4,
   ],
   // check-ins, worked out blind from the questions alone: [check-in, twin] per example
-  checkIns: [
+  tries: [
     // the remainder theorem: the remainder on dividing by x - c is p(c)
     [
       ((x: number) => x ** 3 - 2 * x ** 2 - 4 * x + 6)(3),

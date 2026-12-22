@@ -2,14 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "rw-comparing-two-texts",
-  tests:
-    "Reading two short texts on one topic and saying where the authors agree or where they differ.",
   spot: "Text 1 and Text 2 sit side by side, and the question asks what both authors would most likely agree with, or how their views differ.",
-  idea: [
-    "Two texts on one topic do not always disagree. Often Text 2 **grants** part of Text 1 and adds a limit. A but in Text 2 may belong to its own argument, not attack Text 1.",
-    "For an **agree** question, find the smallest, plainest idea both authors would accept. Agreement answers are usually broad and modest.",
-    "For a **differ** question, name the exact point where the two split. Then check every part of a choice against both texts, not just one.",
-  ],
   rules: [
     "Sum up each text in one line",
     "Agree: the smallest shared idea",
@@ -34,108 +27,57 @@ const lesson: Lesson = {
       "Check every part of the choice against both texts.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "Shared ground",
+      text: "Based on the texts, both authors would most likely agree with which statement?",
       passage:
-        "**Text 1:** Many museums now let visitors photograph the art. Supporters say that photos shared online bring new visitors through the doors, especially young people who rarely came before.\n\n**Text 2:** Allowing photos can draw new visitors, but it has a cost. People who stop to take pictures spend less time looking at the art itself, and they often remember less of what they saw.",
-      problem: "Based on the texts, both authors would most likely agree with which statement?",
+        "**Text 1:** Four-day school weeks save districts money on buses and heating. Families in some towns also like the longer weekend for family time and part-time jobs.\n\n**Text 2:** A four-day week can cut costs, but the school days get longer, and younger students often struggle to stay focused through the extra hours.",
       choices: [
-        "Taking photos helps visitors remember the art they see.",
-        "Allowing photos can bring new visitors to museums.",
-        "Museums should ban photos in every gallery.",
-        "Visitors who take photos remember less of what they saw.",
+        "Younger students focus better during longer school days.",
+        "Every district should switch to a four-day week.",
+        "A four-day school week can save money.",
+        "Longer school days are hard for younger students.",
       ],
-      right: 1,
-      steps: [
-        { say: "Read the question first: it asks where the authors **agree**." },
-        { say: "Sum up Text 1: allowing photos brings in new visitors." },
-        {
-          say: "Sum up Text 2: photos can draw visitors, but people look less and remember less.",
-        },
-        {
-          say: "Both accept that photos can draw visitors. Remembering less is true of Text 2 alone, a ban goes beyond both, and the first choice contradicts Text 2.",
-        },
-      ],
-      answer: "Allowing photos can bring new visitors to museums.",
-      checkIn: {
+      right: 2,
+      why: "Both texts say a four-day week can cut costs. Only Text 2 says long days are hard on younger students, so that choice is the **Half right** trap, and neither text says every district should switch.",
+      twin: {
         text: "Based on the texts, both authors would most likely agree with which statement?",
         passage:
-          "**Text 1:** Four-day school weeks save districts money on buses and heating. Families in some towns also like the longer weekend for family time and part-time jobs.\n\n**Text 2:** A four-day week can cut costs, but the school days get longer, and younger students often struggle to stay focused through the extra hours.",
+          "**Text 1:** Self-driving cars could cut traffic crashes, since most crashes are caused by human mistakes. They may also give older people who no longer drive a way to get around.\n\n**Text 2:** Self-driving cars may well reduce crashes caused by human error. Still, their software can fail in snow or heavy rain, and no one yet knows how they will handle every road.",
         choices: [
-          "Younger students focus better during longer school days.",
-          "Every district should switch to a four-day week.",
-          "A four-day school week can save money.",
-          "Longer school days are hard for younger students.",
+          "Self-driving cars could reduce crashes caused by human mistakes.",
+          "Self-driving cars work well in snow and heavy rain.",
+          "Self-driving cars may help older people who no longer drive.",
+          "All cars should be self-driving within ten years.",
         ],
-        right: 2,
-        why: "Both texts say a four-day week can cut costs. Only Text 2 says long days are hard on younger students, so that choice is the **Half right** trap, and neither text says every district should switch.",
-        twin: {
-          text: "Based on the texts, both authors would most likely agree with which statement?",
-          passage:
-            "**Text 1:** Self-driving cars could cut traffic crashes, since most crashes are caused by human mistakes. They may also give older people who no longer drive a way to get around.\n\n**Text 2:** Self-driving cars may well reduce crashes caused by human error. Still, their software can fail in snow or heavy rain, and no one yet knows how they will handle every road.",
-          choices: [
-            "Self-driving cars could reduce crashes caused by human mistakes.",
-            "Self-driving cars work well in snow and heavy rain.",
-            "Self-driving cars may help older people who no longer drive.",
-            "All cars should be self-driving within ten years.",
-          ],
-          right: 0,
-          why: "Both texts say self-driving cars could reduce crashes caused by people's mistakes. Only Text 1 mentions older people, the **Half right** trap, and Text 2 says the software can fail in bad weather.",
-        },
+        right: 0,
+        why: "Both texts say self-driving cars could reduce crashes caused by people's mistakes. Only Text 1 mentions older people, the **Half right** trap, and Text 2 says the software can fail in bad weather.",
       },
     },
     {
-      title: "The exact split",
+      text: "Which choice best describes a difference in how the two texts explain the spread of new ideas?",
       passage:
-        "**Text 1:** Many scientists argue that the dinosaurs died out mainly because a huge asteroid struck Earth about 66 million years ago, throwing up dust that blocked sunlight.\n\n**Text 2:** Other scientists agree that an asteroid struck but point out that giant volcanic eruptions in India were already warming the planet and poisoning the seas. In their view, the dinosaurs were in trouble before the asteroid arrived.",
-      problem:
-        "Which choice best describes a difference in how the two texts explain the extinction of the dinosaurs?",
+        "**Text 1:** Some historians argue that the printing press spread new ideas across Europe mainly because books became cheap enough for ordinary people to buy.\n\n**Text 2:** Other historians agree that books became cheaper but argue that rising reading skills mattered more. In their view, cheap books would have changed little if most people still could not read.",
       choices: [
-        "Text 1 says volcanoes weakened the dinosaurs first, while Text 2 says the asteroid alone killed them.",
-        "Text 1 says an asteroid struck Earth, while Text 2 says no asteroid ever struck.",
-        "Text 1 says dust blocked sunlight, while Text 2 says the dust warmed the planet.",
-        "Text 1 treats the asteroid as the main cause, while Text 2 says volcanoes had already put the dinosaurs at risk.",
+        "Text 1 says reading skills mattered most, while Text 2 says cheap books mattered most.",
+        "Text 1 credits mainly cheaper books, while Text 2 says rising reading skills mattered more.",
+        "Text 1 says books became cheaper, while Text 2 says books became more expensive.",
+        "Text 1 says the printing press spread ideas, while Text 2 says it had no effect at all.",
       ],
-      right: 3,
-      steps: [
-        { say: "Read the question first: it asks for a **difference**." },
-        { say: "Sum up Text 1: the asteroid was the main cause." },
-        {
-          say: "Sum up Text 2: yes, an asteroid struck, but volcanoes had already put the dinosaurs at risk. The split is whether the asteroid acted alone.",
-        },
-        {
-          say: "Match. The first choice swaps the authors, Text 2 never denies the asteroid, and Text 2 says the volcanoes, not the dust, warmed the planet.",
-        },
-      ],
-      answer:
-        "Text 1 treats the asteroid as the main cause, while Text 2 says volcanoes had already put the dinosaurs at risk.",
-      tryFrom: 2,
-      checkIn: {
-        text: "Which choice best describes a difference in how the two texts explain the spread of new ideas?",
+      right: 1,
+      why: 'Both texts accept that books became cheaper; they split on what mattered most. Text 1 points to cheap books, Text 2 to reading skills. The first choice gives each text the other\'s view, the **Swapped authors** trap, and "no effect at all" is the **Too extreme** trap.',
+      twin: {
+        text: "Which choice best describes a difference in how the two texts explain the drop in honeybee numbers?",
         passage:
-          "**Text 1:** Some historians argue that the printing press spread new ideas across Europe mainly because books became cheap enough for ordinary people to buy.\n\n**Text 2:** Other historians agree that books became cheaper but argue that rising reading skills mattered more. In their view, cheap books would have changed little if most people still could not read.",
+          "**Text 1:** Many biologists think honeybee numbers are falling mainly because of a tiny mite that spreads disease through hives.\n\n**Text 2:** Other biologists agree the mite is harmful but argue that the loss of wildflowers matters more. Bees that cannot find enough food, they say, are too weak to fight off the mite in the first place.",
         choices: [
-          "Text 1 says reading skills mattered most, while Text 2 says cheap books mattered most.",
-          "Text 1 credits mainly cheaper books, while Text 2 says rising reading skills mattered more.",
-          "Text 1 says books became cheaper, while Text 2 says books became more expensive.",
-          "Text 1 says the printing press spread ideas, while Text 2 says it had no effect at all.",
+          "Text 1 says the mite is harmless, while Text 2 says it kills every hive.",
+          "Text 1 says lost wildflowers matter most, while Text 2 says the mite matters most.",
+          "Text 1 says bees eat wildflowers, while Text 2 says bees avoid them.",
+          "Text 1 treats the mite as the main cause, while Text 2 says lost wildflowers leave bees too weak to resist it.",
         ],
-        right: 1,
-        why: 'Both texts accept that books became cheaper; they split on what mattered most. Text 1 points to cheap books, Text 2 to reading skills. The first choice gives each text the other\'s view, the **Swapped authors** trap, and "no effect at all" is the **Too extreme** trap.',
-        twin: {
-          text: "Which choice best describes a difference in how the two texts explain the drop in honeybee numbers?",
-          passage:
-            "**Text 1:** Many biologists think honeybee numbers are falling mainly because of a tiny mite that spreads disease through hives.\n\n**Text 2:** Other biologists agree the mite is harmful but argue that the loss of wildflowers matters more. Bees that cannot find enough food, they say, are too weak to fight off the mite in the first place.",
-          choices: [
-            "Text 1 says the mite is harmless, while Text 2 says it kills every hive.",
-            "Text 1 says lost wildflowers matter most, while Text 2 says the mite matters most.",
-            "Text 1 says bees eat wildflowers, while Text 2 says bees avoid them.",
-            "Text 1 treats the mite as the main cause, while Text 2 says lost wildflowers leave bees too weak to resist it.",
-          ],
-          right: 3,
-          why: "Both texts agree the mite is harmful; they split on the main cause. Text 1 blames the mite, Text 2 the loss of wildflowers that weakens bees. The second choice swaps the two views, the **Swapped authors** trap.",
-        },
+        right: 3,
+        why: "Both texts agree the mite is harmful; they split on the main cause. Text 1 blames the mite, Text 2 the loss of wildflowers that weakens bees. The second choice swaps the two views, the **Swapped authors** trap.",
       },
     },
   ],
@@ -161,19 +103,6 @@ const lesson: Lesson = {
       "What Text 2 grants and Text 1 claims is usually the shared ground.",
       "What comes after the but is usually the point where they differ.",
     ],
-  },
-  check: {
-    passage:
-      "**Text 1:** Learning a second language is easier in childhood than in adulthood, because young children pick up the sounds and grammar of a language naturally.\n\n**Text 2:** Children do pick up the sounds of a new language more easily than adults. Adults, however, often learn vocabulary and grammar faster at first, because they can study the rules on purpose.",
-    text: "Based on the texts, both authors would most likely agree with which statement?",
-    choices: [
-      "Adults learn grammar faster than children do.",
-      "Adults can never learn a second language well.",
-      "Children pick up the sounds of a new language easily.",
-      "Children learn grammar faster than adults do.",
-    ],
-    right: 2,
-    why: "Text 1 says children pick up sounds naturally, and Text 2 grants that children pick up sounds more easily, so both accept that point. Adults learning grammar faster is only Text 2's view. Children learning grammar faster is only Text 1's view, and Text 2 disputes it. Never is too extreme for either text.",
   },
   quiz: [
     {

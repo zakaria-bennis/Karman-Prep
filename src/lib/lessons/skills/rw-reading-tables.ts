@@ -2,14 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "rw-reading-tables",
-  tests:
-    "Choosing the figures from a table that complete a statement or support a claim made in the text.",
   spot: "A table sits beside a short text, and the question asks which choice most effectively uses data from the table.",
-  idea: [
-    "Read the **claim first**, before the table. It tells you which rows and columns matter.",
-    "Treat the claim like a **checklist**: which group, which measure, which years, compared with what.",
-    "Often two or three choices are true to the table. The right one is also **about the claim** and checks every box.",
-  ],
   rules: ["Claim first, then table", "True is not enough", "Check every part of the claim"],
   figure: {
     kind: "data",
@@ -38,180 +31,98 @@ const lesson: Lesson = {
       "Test each choice twice: is it true to the table, and does it prove the claim?",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "Every box",
+      text: "Which choice most effectively uses data from the table to support the ranger's claim?",
       passage:
-        "A city counted yearly visits to its three libraries. A council member claims that from 2022 to 2024, both smaller branches became busier, even though the Central library lost visitors.",
-      problem:
-        "Which choice most effectively uses data from the table to support the council member's claim?",
+        "A state counted yearly visitors to three of its parks. A park ranger claims that from 2021 to 2023, both smaller parks drew more visitors, even though Lakeside, the largest, drew fewer.",
+      choices: [
+        "Hilltop rose from 8,000 to 12,000 visitors.",
+        "Lakeside had 30,000 visitors in 2021, more than Hilltop and Pinewood combined.",
+        "Pinewood had 9,000 visitors in 2021 and 5,000 in 2023.",
+        "Hilltop rose from 8,000 to 12,000 visitors and Pinewood from 5,000 to 9,000, while Lakeside fell from 30,000 to 26,000.",
+      ],
+      right: 3,
+      why: "The claim has three parts: both small parks rose and Lakeside fell. Only the last choice covers all three. The Hilltop choice covers one part, the **Half the claim** trap, and the Lakeside total is true but shows no change.",
       figure: {
         kind: "data",
         chart: "table",
-        head: ["Library", "Visits in 2022", "Visits in 2024"],
+        head: ["Park", "Visitors in 2021", "Visitors in 2023"],
         rows: [
-          ["Central", "41,000", "38,000"],
-          ["Eastside", "12,000", "19,000"],
-          ["Riverside", "9,000", "15,000"],
+          ["Lakeside", "30,000", "26,000"],
+          ["Hilltop", "8,000", "12,000"],
+          ["Pinewood", "5,000", "9,000"],
         ],
       },
-      choices: [
-        "Central had 41,000 visits in 2022, more than Eastside and Riverside combined.",
-        "Eastside rose from 12,000 to 19,000 visits and Riverside from 9,000 to 15,000, while Central fell from 41,000 to 38,000.",
-        "Eastside rose from 12,000 visits in 2022 to 19,000 in 2024.",
-        "Riverside had 15,000 visits in 2022 and 9,000 in 2024.",
-      ],
-      right: 1,
-      steps: [
-        {
-          say: "Read the claim as a checklist: both small branches **rose**, and Central **fell**, from 2022 to 2024.",
-        },
-        { say: "Read the table: one row per library, one column per year, counted in visits." },
-        {
-          say: "Find the cells: Eastside 12,000 to 19,000, Riverside 9,000 to 15,000, Central 41,000 to 38,000.",
-        },
-        {
-          say: "Only one choice checks all three boxes. Eastside alone is half the claim. The Central total is true but irrelevant. The Riverside choice reads the years backward (wrong row or column).",
-        },
-      ],
-      answer:
-        "Eastside rose from 12,000 to 19,000 visits and Riverside from 9,000 to 15,000, while Central fell from 41,000 to 38,000.",
-      checkIn: {
-        text: "Which choice most effectively uses data from the table to support the ranger's claim?",
+      twin: {
+        text: "Which choice most effectively uses data from the table to support the manager's claim?",
         passage:
-          "A state counted yearly visitors to three of its parks. A park ranger claims that from 2021 to 2023, both smaller parks drew more visitors, even though Lakeside, the largest, drew fewer.",
+          "A store counted how many of three items it sold in two months. The manager claims that from March to May, sales of both fans and sunscreen went up, even though sales of jackets went down.",
         choices: [
-          "Hilltop rose from 8,000 to 12,000 visitors.",
-          "Lakeside had 30,000 visitors in 2021, more than Hilltop and Pinewood combined.",
-          "Pinewood had 9,000 visitors in 2021 and 5,000 in 2023.",
-          "Hilltop rose from 8,000 to 12,000 visitors and Pinewood from 5,000 to 9,000, while Lakeside fell from 30,000 to 26,000.",
+          "Fans rose from 20 to 90 and sunscreen from 35 to 110, while jackets fell from 120 to 45.",
+          "Fans rose from 20 sold in March to 90 sold in May.",
+          "Jackets sold 120 in March, more than fans and sunscreen combined.",
+          "Sunscreen sold 110 in March and 35 in May.",
         ],
-        right: 3,
-        why: "The claim has three parts: both small parks rose and Lakeside fell. Only the last choice covers all three. The Hilltop choice covers one part, the **Half the claim** trap, and the Lakeside total is true but shows no change.",
+        right: 0,
+        why: "The claim needs all three items: fans up, sunscreen up, jackets down. Only the first choice gives all three. The fans choice is the **Half the claim** trap, and the last choice swaps the columns, the **Wrong row or column** trap.",
         figure: {
           kind: "data",
           chart: "table",
-          head: ["Park", "Visitors in 2021", "Visitors in 2023"],
+          head: ["Item", "Sold in March", "Sold in May"],
           rows: [
-            ["Lakeside", "30,000", "26,000"],
-            ["Hilltop", "8,000", "12,000"],
-            ["Pinewood", "5,000", "9,000"],
+            ["Jackets", "120", "45"],
+            ["Fans", "20", "90"],
+            ["Sunscreen", "35", "110"],
           ],
-        },
-        twin: {
-          text: "Which choice most effectively uses data from the table to support the manager's claim?",
-          passage:
-            "A store counted how many of three items it sold in two months. The manager claims that from March to May, sales of both fans and sunscreen went up, even though sales of jackets went down.",
-          choices: [
-            "Fans rose from 20 to 90 and sunscreen from 35 to 110, while jackets fell from 120 to 45.",
-            "Fans rose from 20 sold in March to 90 sold in May.",
-            "Jackets sold 120 in March, more than fans and sunscreen combined.",
-            "Sunscreen sold 110 in March and 35 in May.",
-          ],
-          right: 0,
-          why: "The claim needs all three items: fans up, sunscreen up, jackets down. Only the first choice gives all three. The fans choice is the **Half the claim** trap, and the last choice swaps the columns, the **Wrong row or column** trap.",
-          figure: {
-            kind: "data",
-            chart: "table",
-            head: ["Item", "Sold in March", "Sold in May"],
-            rows: [
-              ["Jackets", "120", "45"],
-              ["Fans", "20", "90"],
-              ["Sunscreen", "35", "110"],
-            ],
-          },
         },
       },
     },
     {
-      title: "Rise, then dip",
+      text: "Which choice most effectively uses data from the table to support the student's conclusion?",
       passage:
-        "A baking class let four batches of the same dough rise for different lengths of time before baking. One student concluded that a longer rise made taller loaves, but only up to a point.",
-      problem:
-        "Which choice most effectively uses data from the table to support the student's conclusion?",
+        "A student gave four pots of beans different amounts of water each day. The student concluded that more water made the plants grow taller, but only up to a point.",
+      choices: [
+        "Plant height grew from 12 cm to 22 cm as daily water went from 50 to 150 mL.",
+        "Plant height grew from 12 cm to 22 cm as daily water went from 50 to 150 mL, then fell to 16 cm at 200 mL.",
+        "Pot D got the most water, 200 mL a day, and grew the tallest plant.",
+        "Pot C got 150 mL a day and grew to 22 cm.",
+      ],
+      right: 1,
+      why: '"Only up to a point" means the height rises and then drops. Only the second choice shows both: up to 22 cm at 150 mL, then down to 16 cm at 200 mL. The first choice shows only the rise, the **Half the claim** trap.',
       figure: {
         kind: "data",
         chart: "table",
-        head: ["Batch", "Rise time (minutes)", "Loaf height (cm)"],
+        head: ["Pot", "Water each day (mL)", "Height after 3 weeks (cm)"],
         rows: [
-          ["A", "30", "8"],
-          ["B", "60", "11"],
-          ["C", "90", "13"],
-          ["D", "120", "12"],
-        ],
-        highlight: [
-          [0, 2],
-          [1, 2],
-          [2, 2],
-          [3, 2],
+          ["A", "50", "12"],
+          ["B", "100", "18"],
+          ["C", "150", "22"],
+          ["D", "200", "16"],
         ],
       },
-      choices: [
-        "Batch C rose for 90 minutes and reached a height of 13 cm.",
-        "Loaf height grew from 8 cm to 13 cm as rise time went from 30 to 90 minutes.",
-        "Loaf height grew from 8 cm to 13 cm as rise time went from 30 to 90 minutes, then dipped to 12 cm at 120 minutes.",
-        "Batch D rose the longest, for 120 minutes, and made the tallest loaf.",
-      ],
-      right: 2,
-      steps: [
-        {
-          say: "Read the claim as a checklist: height **grows** with rise time, then **stops** growing.",
-        },
-        { say: "Read the table: rise time in minutes, height in centimeters, one row per batch." },
-        { say: "Find the heights in order of time: 8, 11, 13, then 12. They climb, then dip." },
-        {
-          say: "Only the choice that climbs to 13 cm and dips to 12 cm checks both boxes. Stopping at 90 minutes is half the claim, Batch C alone is true but irrelevant, and Batch D was not the tallest.",
-        },
-      ],
-      answer:
-        "Loaf height grew from 8 cm to 13 cm as rise time went from 30 to 90 minutes, then dipped to 12 cm at 120 minutes.",
-      tryFrom: 2,
-      checkIn: {
+      twin: {
         text: "Which choice most effectively uses data from the table to support the student's conclusion?",
         passage:
-          "A student gave four pots of beans different amounts of water each day. The student concluded that more water made the plants grow taller, but only up to a point.",
+          "A science class tested paper airplanes with wings of different widths. One student concluded that wider wings made the planes fly farther, but only up to a point.",
         choices: [
-          "Plant height grew from 12 cm to 22 cm as daily water went from 50 to 150 mL.",
-          "Plant height grew from 12 cm to 22 cm as daily water went from 50 to 150 mL, then fell to 16 cm at 200 mL.",
-          "Pot D got the most water, 200 mL a day, and grew the tallest plant.",
-          "Pot C got 150 mL a day and grew to 22 cm.",
+          "Distance grew from 5 m to 10 m as wing width went from 4 cm to 8 cm, then fell to 7 m at 10 cm.",
+          "Plane D had the widest wings, 10 cm, and flew the farthest.",
+          "Distance grew from 5 m to 10 m as wing width went from 4 cm to 8 cm.",
+          "Plane B had 6 cm wings and flew 8 m.",
         ],
-        right: 1,
-        why: '"Only up to a point" means the height rises and then drops. Only the second choice shows both: up to 22 cm at 150 mL, then down to 16 cm at 200 mL. The first choice shows only the rise, the **Half the claim** trap.',
+        right: 0,
+        why: "The conclusion says farther, but only up to a point, so the answer must show a rise and then a drop. Only the first choice does: 5 m up to 10 m, then down to 7 m. The third choice shows only the rise, the **Half the claim** trap.",
         figure: {
           kind: "data",
           chart: "table",
-          head: ["Pot", "Water each day (mL)", "Height after 3 weeks (cm)"],
+          head: ["Plane", "Wing width (cm)", "Distance flown (m)"],
           rows: [
-            ["A", "50", "12"],
-            ["B", "100", "18"],
-            ["C", "150", "22"],
-            ["D", "200", "16"],
+            ["A", "4", "5"],
+            ["B", "6", "8"],
+            ["C", "8", "10"],
+            ["D", "10", "7"],
           ],
-        },
-        twin: {
-          text: "Which choice most effectively uses data from the table to support the student's conclusion?",
-          passage:
-            "A science class tested paper airplanes with wings of different widths. One student concluded that wider wings made the planes fly farther, but only up to a point.",
-          choices: [
-            "Distance grew from 5 m to 10 m as wing width went from 4 cm to 8 cm, then fell to 7 m at 10 cm.",
-            "Plane D had the widest wings, 10 cm, and flew the farthest.",
-            "Distance grew from 5 m to 10 m as wing width went from 4 cm to 8 cm.",
-            "Plane B had 6 cm wings and flew 8 m.",
-          ],
-          right: 0,
-          why: "The conclusion says farther, but only up to a point, so the answer must show a rise and then a drop. Only the first choice does: 5 m up to 10 m, then down to 7 m. The third choice shows only the rise, the **Half the claim** trap.",
-          figure: {
-            kind: "data",
-            chart: "table",
-            head: ["Plane", "Wing width (cm)", "Distance flown (m)"],
-            rows: [
-              ["A", "4", "5"],
-              ["B", "6", "8"],
-              ["C", "8", "10"],
-              ["D", "10", "7"],
-            ],
-          },
         },
       },
     },
@@ -238,19 +149,6 @@ const lesson: Lesson = {
       "Look only at those rows and columns, and read the units.",
       "Keep the choice that is true to the table and checks every box.",
     ],
-  },
-  check: {
-    passage:
-      "A school counted how its students got to school in fall and in winter. Walk: 120 in fall, 90 in winter. Bus: 200 in fall, 230 in winter. Car: 80 in fall, 80 in winter. The principal claims that in winter, fewer students walked and more rode the bus.",
-    text: "Which choice most effectively uses data from the table to support the principal's claim?",
-    choices: [
-      "Car riders stayed at 80 in both seasons.",
-      "Bus riders fell from 230 in fall to 200 in winter.",
-      "Walkers fell from 120 in fall to 90 in winter.",
-      "Walkers fell from 120 to 90, while bus riders rose from 200 to 230.",
-    ],
-    right: 3,
-    why: "The claim has two boxes: fewer walkers and more bus riders. Walkers falling from 120 to 90 while bus riders rose from 200 to 230 checks both. Walkers alone is half the claim. Bus riders falling reads the columns backward (wrong row or column). Car riders staying at 80 is true but irrelevant.",
   },
   quiz: [
     {

@@ -2,14 +2,6 @@ import type { LessonChecks } from "./types";
 
 // Solved blind by a second reader: the ending the text's facts lead to, no further.
 const checks: LessonChecks = {
-  examples: [
-    // morning-only plants did as well, so full sun may not be needed (claim stays cautious)
-    { index: 1 },
-    // pipes and pump ruled out, so the cause left is runoff
-    { index: 2 },
-  ],
-  // lab birds never heard adults yet sang the full song
-  check: { index: 3 },
   quiz: [
     // window covered (not sunlight), air dry (not damp), so heat from the lights is left
     { index: 2 },
@@ -23,7 +15,7 @@ const checks: LessonChecks = {
     { index: 2 },
   ],
   // check-ins, solved blind: [check-in, twin] per example
-  checkIns: [
+  tries: [
     [{ index: 3 }, { index: 0 }],
     [{ index: 3 }, { index: 0 }],
   ],

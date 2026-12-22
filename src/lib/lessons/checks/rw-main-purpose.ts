@@ -2,14 +2,6 @@ import type { LessonChecks } from "./types";
 
 // Solved blind by a second reader: what the whole text sets out to do, then the choice that names it.
 const checks: LessonChecks = {
-  examples: [
-    // "Many people believe ... In fact": corrects a belief, then says when bats use sound
-    { index: 1 },
-    // keys "looked strange", then notes "clear and sure" and a released breath: nerves to calm
-    { index: 2 },
-  ],
-  // the whole text explains why a sealed jar "can stay safe to eat for years"
-  check: { index: 0 },
   quiz: [
     // "dreaded" the test, then "grinning": fear giving way to joy
     { index: 3 },
@@ -23,7 +15,7 @@ const checks: LessonChecks = {
     { index: 2 },
   ],
   // check-ins, solved blind: [check-in, twin] per example
-  checkIns: [
+  tries: [
     [{ index: 2 }, { index: 0 }],
     [{ index: 3 }, { index: 0 }],
   ],

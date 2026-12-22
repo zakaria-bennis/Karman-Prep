@@ -2,14 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "m-ratios-and-proportions",
-  tests:
-    "Using a ratio or a rate to find a missing amount, and splitting a total in a given ratio.",
   spot: "Words like ratio, for every, per, at this rate, or in the same proportion, with three numbers given and a fourth to find.",
-  idea: [
-    "A **ratio** compares two amounts. Flour to sugar of 3 to 2 means 3 cups of flour for every 2 cups of sugar.",
-    "A **proportion** says two ratios are equal. Write both fractions with the same item on top, then cross multiply.",
-    "When the problem gives a total, think in **parts**: a ratio of 3 to 2 has $3 + 2 = 5$ parts. Find what one part is worth, then multiply.",
-  ],
   rules: [
     "$\\frac{a}{b} = \\frac{c}{d}$ means $ad = bc$",
     "Same item on top, both sides",
@@ -45,82 +38,29 @@ const lesson: Lesson = {
       "Given a total or a gap? Find what one part is worth, then multiply.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "Scaling a recipe",
-      problem:
-        "A recipe uses 3 cups of flour for every 2 cups of sugar. How many cups of flour go with 7 cups of sugar?",
-      steps: [
-        {
-          say: "Write the ratio with its words, flour on top.",
-          show: "$\\frac{\\text{flour}}{\\text{sugar}} = \\frac{3}{2}$",
-        },
-        {
-          say: "Write the second fraction the same way, flour on top, with $x$ for the unknown flour.",
-          show: "$\\frac{3}{2} = \\frac{x}{7}$",
-        },
-        { say: "Cross multiply.", show: "$2x = 3 \\cdot 7 = 21$" },
-        { say: "Divide by 2.", show: "$x = 10.5$" },
-      ],
-      answer: "$10.5$ cups",
-      checkIn: {
-        text: "A paint mix uses 5 cans of blue for every 2 cans of white. How many cans of blue go with 6 cans of white?",
-        choices: ["$15$", "$2.4$", "$9$", "$12$"],
-        right: 0,
-        why: "Keep blue on top on both sides: $\\frac{5}{2} = \\frac{x}{6}$. Cross multiply: $2x = 30$, so $x = 15$. 2.4 is the **Upside-down ratio** trap. 9 adds 4 cans instead of scaling.",
-        twin: {
-          text: "A punch recipe uses 4 cups of juice for every 3 cups of soda. How many cups of juice go with 9 cups of soda?",
-          choices: ["$6.75$", "$10$", "$12$", "$36$"],
-          right: 2,
-          why: "Keep juice on top on both sides: $\\frac{4}{3} = \\frac{x}{9}$. Cross multiply: $3x = 36$, so $x = 12$. 6.75 is the **Upside-down ratio** trap. 10 adds 6 cups instead of scaling.",
-        },
+      text: "A paint mix uses 5 cans of blue for every 2 cans of white. How many cans of blue go with 6 cans of white?",
+      choices: ["$15$", "$2.4$", "$9$", "$12$"],
+      right: 0,
+      why: "Keep blue on top on both sides: $\\frac{5}{2} = \\frac{x}{6}$. Cross multiply: $2x = 30$, so $x = 15$. 2.4 is the **Upside-down ratio** trap. 9 adds 4 cans instead of scaling.",
+      twin: {
+        text: "A punch recipe uses 4 cups of juice for every 3 cups of soda. How many cups of juice go with 9 cups of soda?",
+        choices: ["$6.75$", "$10$", "$12$", "$36$"],
+        right: 2,
+        why: "Keep juice on top on both sides: $\\frac{4}{3} = \\frac{x}{9}$. Cross multiply: $3x = 36$, so $x = 12$. 6.75 is the **Upside-down ratio** trap. 10 adds 6 cups instead of scaling.",
       },
     },
     {
-      title: "Splitting a total",
-      problem:
-        "A class of 35 students has 4 juniors for every 3 seniors. How many juniors are in the class?",
-      figure: {
-        kind: "tape",
-        bars: [
-          {
-            label: "Juniors",
-            parts: [
-              { n: 1, label: "5", tone: "warm" },
-              { n: 1, label: "5", tone: "warm" },
-              { n: 1, label: "5", tone: "warm" },
-              { n: 1, label: "5", tone: "warm" },
-            ],
-          },
-          {
-            label: "Seniors",
-            parts: [
-              { n: 1, label: "5", tone: "blue" },
-              { n: 1, label: "5", tone: "blue" },
-              { n: 1, label: "5", tone: "blue" },
-            ],
-          },
-        ],
-        note: "7 parts = 35 students, so 1 part = 5",
-      },
-      steps: [
-        { say: "Add the ratio's numbers to count the parts in the class.", show: "$4 + 3 = 7$" },
-        { say: "Split the total into 7 equal parts.", show: "$35 \\div 7 = 5$" },
-        { say: "Juniors are 4 of those parts.", show: "$4 \\cdot 5 = 20$" },
-      ],
-      answer: "$20$ juniors",
-      tryFrom: 1,
-      checkIn: {
-        text: "A club of 48 members has 5 girls for every 3 boys. How many girls are in the club?",
-        choices: ["$18$", "$30$", "$80$", "$24$"],
-        right: 1,
-        why: "There are $5 + 3 = 8$ parts, so one part is $48 \\div 8 = 6$. Girls are 5 parts: $5 \\cdot 6 = 30$. 80 is the **Part or whole** trap: girls are $\\frac{5}{8}$ of the club, not $\\frac{5}{3}$.",
-        twin: {
-          text: "A bag of 56 marbles has 3 red marbles for every 4 blue marbles. How many red marbles are in the bag?",
-          choices: ["$32$", "$42$", "$28$", "$24$"],
-          right: 3,
-          why: "There are $3 + 4 = 7$ parts, so one part is $56 \\div 7 = 8$. Red is 3 parts: $3 \\cdot 8 = 24$. 42 is the **Part or whole** trap: red is $\\frac{3}{7}$ of the bag, not $\\frac{3}{4}$.",
-        },
+      text: "A club of 48 members has 5 girls for every 3 boys. How many girls are in the club?",
+      choices: ["$18$", "$30$", "$80$", "$24$"],
+      right: 1,
+      why: "There are $5 + 3 = 8$ parts, so one part is $48 \\div 8 = 6$. Girls are 5 parts: $5 \\cdot 6 = 30$. 80 is the **Part or whole** trap: girls are $\\frac{5}{8}$ of the club, not $\\frac{5}{3}$.",
+      twin: {
+        text: "A bag of 56 marbles has 3 red marbles for every 4 blue marbles. How many red marbles are in the bag?",
+        choices: ["$32$", "$42$", "$28$", "$24$"],
+        right: 3,
+        why: "There are $3 + 4 = 7$ parts, so one part is $56 \\div 7 = 8$. Red is 3 parts: $3 \\cdot 8 = 24$. 42 is the **Part or whole** trap: red is $\\frac{3}{7}$ of the bag, not $\\frac{3}{4}$.",
       },
     },
   ],
@@ -147,12 +87,6 @@ const lesson: Lesson = {
     ],
     type: ["7*3/2"],
     note: "The screen shows 10.5. Most ratio questions are faster by hand. If you do type one, put the division last: in 3/2*7 the 7 lands under the 2.",
-  },
-  check: {
-    text: "A map uses 2 centimeters for every 15 kilometers. Two towns are 9 centimeters apart on the map. How many kilometers apart are the towns?",
-    choices: ["$1.2$", "$22$", "$67.5$", "$135$"],
-    right: 2,
-    why: "Keep kilometers on top on both sides: $\\frac{15}{2} = \\frac{x}{9}$, so $2x = 135$ and $x = 67.5$. $1.2$ is the Upside-down ratio. $22$ adds 7 to 15 instead of scaling, and $135$ forgets to divide by 2.",
   },
   quiz: [
     {

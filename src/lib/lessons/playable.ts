@@ -1,8 +1,8 @@
 // A lesson made ready for the player. A skill's lesson is its grammar rules (grammar/index.ts), then the
-// steps written for it (play/<id>.ts), then a question or two like the test's: the check-ins that were
-// written, and worked out by a second writer, with the skill's lesson (skills/<id>.ts).
+// steps written for it (play/<id>.ts), then two questions like the test's (skills/<id>.ts), whose answers a
+// second writer worked out blind.
 import { skill72 } from "@/lib/skills/ids72";
-import { GRAMMAR, RULES_OF, grammarLesson, grammarParts, lessonOfRule } from "./grammar";
+import { RULES_OF, grammarLesson, grammarParts, lessonOfRule } from "./grammar";
 import { lessonFor } from "./index";
 import { PLAY_LOADERS } from "./registry";
 import type { Part, Playable, TryStep } from "./steps";
@@ -11,19 +11,11 @@ import type { Lesson } from "./types";
 /** The last part of a skill's lesson: the student alone with a question. */
 export const ownPartId = (skillId: string) => `${skillId}-own`;
 
-/** At most this many questions at the end; each brings a second one after a miss. */
-const OWN = 2;
-
-export function ownPart(lesson: Pick<Lesson, "id" | "examples">): Part | null {
-  const steps = lesson.examples
-    .flatMap((e): TryStep[] => {
-      if (!e.checkIn) return [];
-      const { twin, ...q } = e.checkIn;
-      return [{ do: "try", q, twin }];
-    })
-    .slice(-OWN);
-  return steps.length ? { id: ownPartId(lesson.id), title: "On your own", steps } : null;
-}
+export const ownPart = (lesson: Pick<Lesson, "id" | "tries">): Part => ({
+  id: ownPartId(lesson.id),
+  title: "On your own",
+  steps: lesson.tries.map(({ twin, ...q }): TryStep => ({ do: "try", q, twin })),
+});
 
 async function rulesOf(skillId: string): Promise<Part[]> {
   const ids = RULES_OF[skillId] ?? [];
@@ -48,10 +40,6 @@ export async function playableFor(id: string): Promise<Playable | null> {
     rulesOf(id),
     PLAY_LOADERS[id]?.().then((m) => m.default) ?? [],
   ]);
-  const own = lesson && ownPart(lesson);
-  const parts = [...rules, ...written, ...(own ? [own] : [])];
+  const parts = [...rules, ...written, ...(lesson ? [ownPart(lesson)] : [])];
   return parts.length ? { id, name: skill.name, parts, quizSkill: id } : null;
 }
-
-/** The grammar lessons in order, for the Library. */
-export const grammarList = () => GRAMMAR;

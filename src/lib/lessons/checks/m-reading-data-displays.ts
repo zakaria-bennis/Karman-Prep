@@ -10,12 +10,6 @@ function median(a: number[]): number {
 }
 
 const checks: LessonChecks = {
-  examples: [
-    books.reduce((s, v) => s + v, 0) / books.length,
-    // 15 families (4, 5, 3, 2, 1): the 8th value falls in the 1-pet row
-    1,
-  ],
-  check: 97 - 52,
   quiz: [
     // 21 students; the 11th: cumulative 1, 3, 10, 16 -> 3 siblings
     3,
@@ -26,7 +20,7 @@ const checks: LessonChecks = {
     { text: "40 to 60 minutes" },
   ],
   // check-ins, worked out blind from the questions alone: [check-in, twin] per example
-  checkIns: [
+  tries: [
     [
       ((a: number[]) => a.reduce((s, v) => s + v, 0) / a.length)([
         0, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4,

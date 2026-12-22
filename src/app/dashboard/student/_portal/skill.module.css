@@ -249,6 +249,11 @@
   .more {
     grid-column: 2;
   }
+
+  /* with a row of the lesson open, the short list stays short instead of stretching beside it */
+  .page:has(.lesson [aria-expanded="true"]) .more {
+    align-self: start;
+  }
 }
 
 @media (max-width: 520px) {

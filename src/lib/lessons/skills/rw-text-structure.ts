@@ -2,14 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "rw-text-structure",
-  tests:
-    "Describing how a short passage is built: the job each sentence does, in order. The answer is a list of jobs, such as a claim and then evidence against it.",
   spot: "The question asks which choice best describes the overall structure of the text. Each choice reads like a recipe: it presents this, then does that.",
-  idea: [
-    "Every sentence has a **job**: background, claim, example, contrast or result. Label each one in two or three words.",
-    "Your labels, **in order**, are your prediction. The right choice lists the same jobs in the same order.",
-    "Check each choice **part by part**. One wrong part, or a verb like criticizes for a text that only describes, makes the whole choice wrong.",
-  ],
   rules: ["Label every sentence", "Same jobs, same order", "Describes is not criticizes"],
   figure: {
     kind: "passage",
@@ -37,106 +30,57 @@ const lesson: Lesson = {
       "Cross out any choice with one wrong part or a verb that is too strong.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "Problem, then fix",
+      text: "Which choice best describes the overall structure of the text?",
       passage:
-        "Many small towns lose their only grocery store when big chains open in nearby cities. In one farming town, residents responded by forming a cooperative: each family bought a small share, and together they reopened the store. Today the store employs twelve people and earns enough to stay open.",
-      problem: "Which choice best describes the overall structure of the text?",
+        "For years, the city's river was too polluted for swimming. In 2015, volunteers began planting trees along its banks and cleaning trash from the water every month. Last summer, for the first time in decades, the city opened a public swimming beach on the river.",
       choices: [
-        "It describes a problem, gives one community's response, and reports the result.",
-        "It criticizes big chains, then argues that every town should form a cooperative.",
         "It reports a result, then explains the problem that caused it.",
-        "It describes a problem, then explains why most solutions to it fail.",
+        "It describes a problem, explains how volunteers responded, and reports the result.",
+        "It describes a problem, then argues that cities cannot solve it alone.",
+        "It praises volunteers, then argues that every city should clean its rivers.",
       ],
-      right: 0,
-      steps: [
-        { say: "Label sentence 1: a problem, towns losing their grocery stores." },
-        {
-          say: "Label sentence 2: one town's response, the cooperative. Label sentence 3: the result, a store that stays open.",
-        },
-        { say: "Your prediction, in order: problem, response, result." },
-        {
-          say: "Only the choice with a problem, a response and a result matches every part in order. Criticizes and argues are too strong, the result comes last, not first, and nothing says solutions fail.",
-        },
-      ],
-      answer: "It describes a problem, gives one community's response, and reports the result.",
-      checkIn: {
+      right: 1,
+      why: "The text moves in three steps: the river was too polluted, volunteers planted trees and cleaned it, and now there is a swimming beach. The choice that starts with the result gets the order wrong, the **Wrong order** trap, and the arguing choices claim more than the text does.",
+      twin: {
         text: "Which choice best describes the overall structure of the text?",
         passage:
-          "For years, the city's river was too polluted for swimming. In 2015, volunteers began planting trees along its banks and cleaning trash from the water every month. Last summer, for the first time in decades, the city opened a public swimming beach on the river.",
+          "Many students at one high school skipped breakfast because the bus came too early to eat at home. The school began handing out free breakfast bags at the front door each morning. Within a year, teachers reported fewer students feeling tired in first-period classes.",
         choices: [
-          "It reports a result, then explains the problem that caused it.",
-          "It describes a problem, explains how volunteers responded, and reports the result.",
-          "It describes a problem, then argues that cities cannot solve it alone.",
-          "It praises volunteers, then argues that every city should clean its rivers.",
+          "It describes a problem, then explains why the school's plan failed.",
+          "It reports a result, then explains the problem behind it.",
+          "It criticizes the bus schedule, then argues that every school should serve breakfast.",
+          "It describes a problem, explains the school's response, and reports the result.",
         ],
-        right: 1,
-        why: "The text moves in three steps: the river was too polluted, volunteers planted trees and cleaned it, and now there is a swimming beach. The choice that starts with the result gets the order wrong, the **Wrong order** trap, and the arguing choices claim more than the text does.",
-        twin: {
-          text: "Which choice best describes the overall structure of the text?",
-          passage:
-            "Many students at one high school skipped breakfast because the bus came too early to eat at home. The school began handing out free breakfast bags at the front door each morning. Within a year, teachers reported fewer students feeling tired in first-period classes.",
-          choices: [
-            "It describes a problem, then explains why the school's plan failed.",
-            "It reports a result, then explains the problem behind it.",
-            "It criticizes the bus schedule, then argues that every school should serve breakfast.",
-            "It describes a problem, explains the school's response, and reports the result.",
-          ],
-          right: 3,
-          why: "The text moves from a problem (students skipped breakfast), to a response (free breakfast bags), to a result (fewer tired students). Starting with the result gets the order wrong, the **Wrong order** trap, and nothing in the text says the plan failed.",
-        },
+        right: 3,
+        why: "The text moves from a problem (students skipped breakfast), to a response (free breakfast bags), to a result (fewer tired students). Starting with the result gets the order wrong, the **Wrong order** trap, and nothing in the text says the plan failed.",
       },
     },
     {
-      title: "View, then pushback",
+      text: "Which choice best describes the overall structure of the text?",
       passage:
-        "Some critics call graphic novels a lesser form than books of plain text. Yet many graphic novels handle hard subjects, such as war and grief, with real depth. And the pictures, far from replacing the writing, often add a layer of meaning that words alone would miss.",
-      problem: "Which choice best describes the overall structure of the text?",
+        "Some people say video games only waste time. Yet many games ask players to plan ahead and solve hard puzzles. And team games often require players to talk clearly and work together to win.",
       choices: [
-        "It describes how graphic novels are made, then compares them with films.",
-        "It presents a view, then offers two points that push back against it.",
         "It presents a view, then offers two points that support it.",
-        "It proves that graphic novels are better than books of plain text.",
+        "It describes how video games are made, then compares them with board games.",
+        "It presents a view, then offers two points that push back against it.",
+        "It proves that video games are better than any other hobby.",
       ],
-      right: 1,
-      steps: [
-        { say: "Label sentence 1: a critics' view, that graphic novels are lesser." },
-        {
-          say: "Label sentences 2 and 3. Yet signals pushback: they handle hard subjects, and the pictures add meaning.",
-        },
-        { say: "Your prediction: a view, then two points against it." },
-        {
-          say: "Pick the view with two points that push back. Support gets the second half backward, proves is too strong, and the text never discusses films or how the books are made.",
-        },
-      ],
-      answer: "It presents a view, then offers two points that push back against it.",
-      tryFrom: 2,
-      checkIn: {
+      right: 2,
+      why: 'The text opens with a view (games only waste time), and "Yet" turns against it with two points: planning and teamwork. The support choice gets the direction wrong, since the points argue against the view. Proves is too strong, the **Strong verb** trap.',
+      twin: {
         text: "Which choice best describes the overall structure of the text?",
         passage:
-          "Some people say video games only waste time. Yet many games ask players to plan ahead and solve hard puzzles. And team games often require players to talk clearly and work together to win.",
+          "Many people believe that cities have no room for wildlife. However, peregrine falcons nest on tall buildings in dozens of American cities. And coyotes have been seen living quietly in city parks from Chicago to Los Angeles.",
         choices: [
-          "It presents a view, then offers two points that support it.",
-          "It describes how video games are made, then compares them with board games.",
-          "It presents a view, then offers two points that push back against it.",
-          "It proves that video games are better than any other hobby.",
+          "It presents a view, then offers two examples that push back against it.",
+          "It presents a view, then offers two examples that support it.",
+          "It describes how falcons and coyotes hunt, then compares the two animals.",
+          "It proves that wild animals prefer cities to the countryside.",
         ],
-        right: 2,
-        why: 'The text opens with a view (games only waste time), and "Yet" turns against it with two points: planning and teamwork. The support choice gets the direction wrong, since the points argue against the view. Proves is too strong, the **Strong verb** trap.',
-        twin: {
-          text: "Which choice best describes the overall structure of the text?",
-          passage:
-            "Many people believe that cities have no room for wildlife. However, peregrine falcons nest on tall buildings in dozens of American cities. And coyotes have been seen living quietly in city parks from Chicago to Los Angeles.",
-          choices: [
-            "It presents a view, then offers two examples that push back against it.",
-            "It presents a view, then offers two examples that support it.",
-            "It describes how falcons and coyotes hunt, then compares the two animals.",
-            "It proves that wild animals prefer cities to the countryside.",
-          ],
-          right: 0,
-          why: 'The text opens with a belief (cities have no room for wildlife), and "However" turns against it with two examples: falcons and coyotes living in cities. Saying the examples support the view gets the direction wrong, and proves is too strong, the **Strong verb** trap.',
-        },
+        right: 0,
+        why: 'The text opens with a belief (cities have no room for wildlife), and "However" turns against it with two examples: falcons and coyotes living in cities. Saying the examples support the view gets the direction wrong, and proves is too strong, the **Strong verb** trap.',
       },
     },
   ],
@@ -162,19 +106,6 @@ const lesson: Lesson = {
       "Watch for turn words such as yet, however and but: a new job almost always starts there.",
       "Read each choice as a list, and tick off one part at a time.",
     ],
-  },
-  check: {
-    passage:
-      "Hummingbirds are usually described as fierce loners that chase rivals away from flowers. At one mountain feeder, however, a birdwatcher recorded twenty hummingbirds feeding side by side for hours each day. Such sightings suggest that the birds may share food when it is plentiful.",
-    text: "Which choice best describes the overall structure of the text?",
-    choices: [
-      "It describes a common view, then gives an example that supports it.",
-      "It suggests a new idea, then describes the view it replaced.",
-      "It describes a common view, reports an observation that does not fit it, and suggests a new idea.",
-      "It criticizes birdwatchers, then explains how feeders work.",
-    ],
-    right: 2,
-    why: "Label the sentences: a common view (loners that chase rivals), an observation against it (twenty birds feeding together), and a new idea (they may share when food is plentiful). Only one choice lists all three in order. An example that supports the view is half right. Suggesting the new idea first is the wrong order. Criticizes birdwatchers is a strong verb, and the text never explains feeders.",
   },
   quiz: [
     {

@@ -2,14 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "rw-transitions-contrast",
-  tests:
-    "Choosing the transition that shows the next sentence turns against the one before it, or grants a point and then pushes back.",
   spot: "A blank at the start of a sentence, and the question asks for the most logical transition.",
-  idea: [
-    "A transition tells the reader which way the ideas move. A **contrast** transition says the next idea pushes against the last one.",
-    "Read the sentence before the blank and the sentence with the blank. Ask whether the second one **goes the same way** as the first or **turns** against it. Decide before you look at the choices.",
-    "Not every turn is the same. **By contrast** compares two different things. **Nevertheless**, **still** and **even so** grant that something is true, then say the next thing happens anyway.",
-  ],
   rules: [
     "Same way: moreover, similarly, in addition",
     "Turn: however, by contrast, nevertheless",
@@ -31,76 +24,37 @@ const lesson: Lesson = {
       "Pick the choice that matches, and cross off any that point the other way.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "A clear turn",
+      text: "Which choice completes the text with the most logical transition?",
       passage:
-        "Most desert plants store water in thick stems or leaves. ______ the creosote bush has thin, waxy leaves and survives by sending its roots deep underground.",
-      problem: "Which choice completes the text with the most logical transition?",
-      choices: ["Similarly,", "In contrast,", "As a result,", "For example,"],
-      right: 1,
-      steps: [
-        { say: "The sentence before the blank: most desert plants store water in thick parts." },
-        {
-          say: "The sentence with the blank: the creosote bush has thin leaves and uses deep roots instead.",
-        },
-        { say: "The bush does the opposite of most desert plants, so the idea **turns**." },
-        {
-          say: "Only In contrast turns. Similarly and For example go the same way, and As a result shows a cause.",
-        },
-      ],
-      answer: "In contrast,",
-      checkIn: {
+        "Most birds build nests out of twigs and grass. ______ the emperor penguin builds no nest at all and holds its egg on its feet.",
+      choices: ["Likewise,", "For instance,", "By contrast,", "Therefore,"],
+      right: 2,
+      why: "The second sentence shows a bird that does the opposite of most birds, so it calls for a contrast: By contrast. Likewise would say the penguin builds a nest too, **The wrong turn** trap.",
+      twin: {
         text: "Which choice completes the text with the most logical transition?",
         passage:
-          "Most birds build nests out of twigs and grass. ______ the emperor penguin builds no nest at all and holds its egg on its feet.",
-        choices: ["Likewise,", "For instance,", "By contrast,", "Therefore,"],
-        right: 2,
-        why: "The second sentence shows a bird that does the opposite of most birds, so it calls for a contrast: By contrast. Likewise would say the penguin builds a nest too, **The wrong turn** trap.",
-        twin: {
-          text: "Which choice completes the text with the most logical transition?",
-          passage:
-            "Most cats avoid water whenever they can. ______ the Turkish Van cat often swims in lakes and streams.",
-          choices: ["However,", "Similarly,", "As a result,", "In other words,"],
-          right: 0,
-          why: "Most cats avoid water, but this cat swims, so the second sentence turns the other way: However. Similarly would say the Turkish Van avoids water too, **The wrong turn** trap.",
-        },
+          "Most cats avoid water whenever they can. ______ the Turkish Van cat often swims in lakes and streams.",
+        choices: ["However,", "Similarly,", "As a result,", "In other words,"],
+        right: 0,
+        why: "Most cats avoid water, but this cat swims, so the second sentence turns the other way: However. Similarly would say the Turkish Van avoids water too, **The wrong turn** trap.",
       },
     },
     {
-      title: "Grant, then push",
+      text: "Which choice completes the text with the most logical transition?",
       passage:
-        "The new subway line cost far more than planners expected and opened two years late. ______ more people rode it in its first year than any forecast had predicted.",
-      problem: "Which choice completes the text with the most logical transition?",
-      choices: ["Therefore,", "Likewise,", "Nevertheless,", "In other words,"],
-      right: 2,
-      steps: [
-        { say: "The first sentence is bad news: over budget and late." },
-        { say: "The second sentence is good news: more riders than anyone expected." },
-        {
-          say: "The good news comes in spite of the bad news, which is still true. That grant-then-push turn is **nevertheless**.",
-        },
-        {
-          say: "Therefore would claim the bad news caused the good news. Likewise and In other words only repeat the idea.",
-        },
-      ],
-      answer: "Nevertheless,",
-      tryFrom: 2,
-      checkIn: {
+        "The new playground took a full year longer to build than the town had planned. ______ children filled it from the very first day it opened.",
+      choices: ["As a result,", "Nevertheless,", "Similarly,", "For example,"],
+      right: 1,
+      why: "A late playground might be expected to disappoint, yet children filled it at once. Nevertheless grants the delay and pushes past it. As a result would make the delay the reason the children came, **The wrong turn** trap.",
+      twin: {
         text: "Which choice completes the text with the most logical transition?",
         passage:
-          "The new playground took a full year longer to build than the town had planned. ______ children filled it from the very first day it opened.",
-        choices: ["As a result,", "Nevertheless,", "Similarly,", "For example,"],
-        right: 1,
-        why: "A late playground might be expected to disappoint, yet children filled it at once. Nevertheless grants the delay and pushes past it. As a result would make the delay the reason the children came, **The wrong turn** trap.",
-        twin: {
-          text: "Which choice completes the text with the most logical transition?",
-          passage:
-            "The movie got poor reviews from most critics. ______ it sold more tickets than any other film that summer.",
-          choices: ["Therefore,", "In other words,", "Likewise,", "Even so,"],
-          right: 3,
-          why: "Poor reviews would lead you to expect few tickets, but the movie sold the most. Even so grants the first point and pushes past it. Therefore would make the poor reviews the reason for the big sales, **The wrong turn** trap.",
-        },
+          "The movie got poor reviews from most critics. ______ it sold more tickets than any other film that summer.",
+        choices: ["Therefore,", "In other words,", "Likewise,", "Even so,"],
+        right: 3,
+        why: "Poor reviews would lead you to expect few tickets, but the movie sold the most. Even so grants the first point and pushes past it. Therefore would make the poor reviews the reason for the big sales, **The wrong turn** trap.",
       },
     },
   ],
@@ -126,14 +80,6 @@ const lesson: Lesson = {
       "And calls for a same-way word, but calls for a contrast word, and so calls for a result word.",
       "Then find the one choice from that group.",
     ],
-  },
-  check: {
-    passage:
-      "Early cameras needed people to sit still for minutes at a time. ______ a modern phone camera takes a sharp picture in a small fraction of a second.",
-    text: "Which choice completes the text with the most logical transition?",
-    choices: ["By contrast,", "Moreover,", "Consequently,", "For instance,"],
-    right: 0,
-    why: "The first sentence describes slow old cameras and the second describes fast new ones, set side by side as opposites, so By contrast fits. Moreover adds a similar point, Consequently claims a cause, and For instance would give an example of the first sentence.",
   },
   quiz: [
     {

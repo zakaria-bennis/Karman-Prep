@@ -1,6 +1,7 @@
-// Lessons for the 72 skills (shared contract 5, overnight build 2026-11-22). Each skill's lesson, strategy
-// quiz live in their own file and load on demand, so a skill's page carries only its own:
-//   lessonFor(skillId)        the written lesson, with its skill (name, section, domain)
+// Lessons for the 72 skills (shared contract 5, overnight build 2026-11-22). What a skill's page and quiz
+// need lives in its own file and loads on demand, so a page carries only its own; the lesson as it is
+// played, step by step, comes from playable.ts:
+//   lessonFor(skillId)        the picture, strategy, traps, tip and questions, with the skill's name
 //   strategyQuizFor(skillId)  at most five questions, each { text, choices, right, why, subject }
 // Skill IDs are the ones in src/lib/skills/ids72.ts. Both resolve to null or [] for a skill that has
 // none yet, so callers can show "coming soon" instead of failing.
@@ -17,12 +18,12 @@ export type SkillLessonData = Lesson & { skill: Skill72 };
 /** The most questions a strategy quiz holds (the founder's rule, 2026-11-16). */
 export const STRATEGY_QUIZ_MAX = 5;
 
-/** True when this skill has a written lesson. */
+/** True when this skill has a lesson. */
 export function hasLesson(skillId: string): boolean {
   return skillId in LESSON_LOADERS;
 }
 
-/** The skill's written lesson, or null when it has none yet. */
+/** What is written for the skill's lesson, or null when it has none yet. */
 export async function lessonFor(skillId: string): Promise<SkillLessonData | null> {
   const skill = skill72(skillId);
   const load = LESSON_LOADERS[skillId];

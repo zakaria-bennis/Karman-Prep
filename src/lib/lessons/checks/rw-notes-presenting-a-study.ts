@@ -3,14 +3,6 @@ import type { LessonChecks } from "./types";
 // Solved blind by a second reader: the goal's job (findings, aim, method, introduction), then the
 // choice that does that job with the notes.
 const checks: LessonChecks = {
-  examples: [
-    // findings: "scores were about the same" with music as in silence
-    { index: 3 },
-    // unfamiliar audience: names her as "Archaeologist Ji-woo Han" and what she studies
-    { index: 1 },
-  ],
-  // aim: "set out to learn whether traffic noise affects how often bees visit flowers"
-  check: { index: 0 },
   quiz: [
     // unfamiliar audience: "Engineer Kofi Mensah" plus what he designs
     { index: 3 },
@@ -24,7 +16,7 @@ const checks: LessonChecks = {
     { index: 1 },
   ],
   // check-ins, solved blind: [check-in, twin] per example
-  checkIns: [
+  tries: [
     [{ index: 2 }, { index: 1 }],
     [{ index: 2 }, { index: 0 }],
   ],
