@@ -36,6 +36,7 @@ import { loadProGuarantee } from "@/lib/pro-guarantee/store";
 import { dayKey } from "@/lib/student/streak";
 import { challengeRun } from "@/lib/daily-challenge/streak-run";
 import { loadHomework, workshopOf } from "./homework";
+import { remixOn } from "@/lib/remix/settings";
 import { loadStudyPlan } from "@/lib/study-plan/store";
 import { planExams } from "@/lib/study-plan/student";
 import { readSittings } from "./mistakes";
@@ -621,6 +622,7 @@ export async function loadPortalData(
     name: [ctx.firstName, ctx.lastName].filter(Boolean).join(" ") || ctx.firstName || "",
     today: done,
     testDate: ctx.testDate ? ctx.testDate.slice(0, 10) : null,
+    remix: remixOn(process.env),
     workshops,
     skills,
     student: { ...student, sittings },

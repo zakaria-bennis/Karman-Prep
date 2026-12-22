@@ -69,7 +69,9 @@ function inParts(e: RemixDraft["explanation"]) {
 function readFigure(json: string): { specs: FigureSpec[]; list: boolean } | { fault: string } {
   let raw: unknown;
   try {
-    raw = JSON.parse(json);
+    // LaTeX inside JSON inside JSON: a backslash is easily written once too few, and the figure's JSON has
+    // no use for \\f or \\t of its own
+    raw = JSON.parse(json.replace(/(?<!\\)\\(?=[a-zA-Z])(?!u[0-9a-fA-F]{4})/g, "\\\\"));
   } catch {
     return { fault: "is not valid JSON" };
   }

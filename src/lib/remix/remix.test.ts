@@ -122,6 +122,16 @@ describe("the code checks", () => {
     expect(faultsOf({ ...d, answer: "seven" }, typed).join()).toMatch(/cannot be typed/);
     expect(faultsOf({ ...d, answer: "7" }, typed).join()).toMatch(/same as the original/);
   });
+  it("reads a figure whose LaTeX lost a backslash on the way", () => {
+    const plane = (latex: string) =>
+      `{"version":"figure-spec/1","type":"plane","parts":[{"kind":"function","id":"f","latex":"${latex}"}],"labels":[],"marks":[],"frame":{"x":[-6,6],"y":[-6,6],"step":1,"labelStep":2,"equalUnits":true,"xLabel":"x","yLabel":"y","originLabel":"O","arrows":true}}`;
+    const source = { ...SOURCE, figure_spec: JSON.parse(plane("y=2x+1")) as unknown };
+    for (const latex of ["y=\\frac{1}{2}x+1", "y=\\\\frac{1}{2}x+1"]) {
+      const c = checkRemix(source, with_({ figure_json: plane(latex) }));
+      expect(c.ok ? [] : c.faults).toEqual([]);
+      expect(c.ok && JSON.stringify(c.remix.question.figure_spec)).toContain("\\\\frac{1}{2}");
+    }
+  });
   it("sees a passage that was copied", () => {
     const a = "the mill by the river turned slowly all winter and the town waited for its flour";
     expect(copied(a, a)).toBe(1);

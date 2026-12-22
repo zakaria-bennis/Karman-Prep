@@ -10,6 +10,8 @@ import {
   type ChallengeToday,
 } from "@/app/learn/play-actions";
 import { actionResumeRun } from "@/app/learn/quiz-run-actions";
+import { actionOpenRemix } from "@/app/learn/remix-actions";
+import type { RemixToPlay } from "@/lib/remix/remix";
 import type { RunView } from "@/lib/assembler/run-types";
 import { actionStartReviewSet } from "@/lib/portal/review-set-actions";
 import { takeDailyMix } from "./dailyMix";
@@ -24,6 +26,7 @@ export type Opened =
    *  time trial counts down from the server's start. */
   | { kind: "run"; view: RunView; seed: string; chances: number; offset: number }
   | { kind: "challenge"; today: ChallengeToday }
+  | { kind: "remix"; remix: RemixToPlay }
   /** `key`: where its answers and place are kept for this tab (resume.ts); none for a made-up play. */
   | { kind: "local"; questions: LocalQuestion[]; title: string; seed?: string; key?: string };
 
@@ -103,6 +106,12 @@ export async function openActivity(
       if (!today.questions.some((q) => today.open.includes(q.subject)))
         return { error: "Today's challenge isn't ready yet. Try again in a little while." };
       return { kind: "challenge", today };
+    }
+    case "remix": {
+      const remix = await actionOpenRemix(request.remixId);
+      return remix
+        ? { kind: "remix", remix }
+        : { error: "We couldn't open that question. Try again." };
     }
     case "strategy":
       return {

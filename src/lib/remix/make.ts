@@ -5,7 +5,14 @@
  * without them.
  */
 import { parseNumericAnswer } from "@/lib/numeric-answer";
-import { drawnChoices, figureOf, questionText, sourceText, type RemixSource } from "./brief";
+import {
+  bareChoice,
+  drawnChoices,
+  figureOf,
+  questionText,
+  sourceText,
+  type RemixSource,
+} from "./brief";
 import { checkRemix, type Remix } from "./check";
 import type { BlindSolve, RemixDraft, SideBySide } from "./draft";
 import { retryNote, writerFor } from "./prompt";
@@ -75,7 +82,7 @@ const asText = (d: Remix, withKey: boolean) => {
       choices: q.answer_choices.map((c) => ({
         letter: c.letter,
         text: c.choice_text ?? "",
-        figure: c.choice_figure_spec ?? null,
+        figure: bareChoice(c.choice_figure_spec),
       })),
     }),
     ...(withKey

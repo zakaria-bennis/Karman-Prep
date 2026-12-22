@@ -4,7 +4,6 @@
 // Second chance; and the admin-only "Generated" mark. Answers to runs go through the existing
 // actionAnswerRunQuestion and actionResumeRun (quiz-run-actions.ts). Every input is checked with Zod.
 // What a page reads when it opens is not here: GET /api/play/state (actions run one at a time).
-import { createHash } from "node:crypto";
 import { z } from "zod";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { fetchUserRole } from "@/lib/supabase/queries/admin";
@@ -50,6 +49,7 @@ import type { Level72, PlayScope, TrialScope } from "@/lib/play/types";
 import { sourceInRun } from "@/lib/assembler/variant-source";
 import { timedStart, timedStep } from "@/lib/perf/start-timing";
 import { scopeSchema, skill72IdSchema, trialScopeSchema } from "@/lib/play/scope-schema";
+import { seedOf } from "@/lib/play/server/shuffle-seed";
 import { studentId } from "@/lib/play/server/student-id";
 
 export type PlayActionResult<T> =
@@ -101,11 +101,6 @@ async function wrap<T>(work: () => Promise<T>): Promise<PlayActionResult<T>> {
 }
 
 const skillId = skill72IdSchema;
-
-/** A short value fixed per student that orders their answer choices (the same order every time). */
-function seedOf(clerkId: string): string {
-  return createHash("sha256").update(`karman-shuffle:${clerkId}`).digest("hex").slice(0, 16);
-}
 
 export type Started = { view: RunView; seed: string };
 

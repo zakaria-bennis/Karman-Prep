@@ -11,6 +11,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { skill72IdOfName } from "@/lib/bank/skills72";
 import { loadSkill72OfQuestions } from "@/lib/bank/skills72-read";
 import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
+import { seedOf } from "@/lib/play/server/shuffle-seed";
 import { evaluateQuizAnswer } from "@/lib/quiz-session";
 import type { QuizQuestionWithChoices, StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 import { canRemix, type RemixSource } from "./brief";
@@ -126,6 +127,8 @@ function isRight(remix: KeptRemix, answer: string): boolean {
 
 export interface RemixToPlay {
   question: StudentQuizQuestion;
+  /** What this student's choices are shuffled by, as in every quiz. */
+  seed: string;
   /** Once it is answered. */
   review: StudentQuizReview | null;
 }
@@ -140,6 +143,7 @@ export async function openRemix(
   if (!mine || !remix) return null;
   return {
     question: remix.question,
+    seed: seedOf(studentId),
     review: mine.answer === null ? null : remixReview(remix, mine.answer, mine.correct === true),
   };
 }

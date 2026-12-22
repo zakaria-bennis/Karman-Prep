@@ -55,6 +55,13 @@ const bare = (spec: FigureSpec): FigureSpec => ({
   ),
 });
 
+/** A stored choice figure without its curves' points; as it is when it is not one the engine knows. */
+export function bareChoice(stored: unknown): unknown {
+  if (stored == null) return null;
+  const parsed = parseFigureSpecs(stored);
+  return parsed.ok ? bare(parsed.specs[0]) : stored;
+}
+
 export function figureOf(q: RemixSource): SourceFigure {
   try {
     if (q.figure_spec != null) {
@@ -165,7 +172,7 @@ export function sourceText(q: RemixSource): string {
               .map((c) => ({
                 letter: c.letter,
                 text: c.choice_text ?? "",
-                figure: c.choice_figure_spec ?? null,
+                figure: bareChoice(c.choice_figure_spec),
               }))
           : [],
     }),

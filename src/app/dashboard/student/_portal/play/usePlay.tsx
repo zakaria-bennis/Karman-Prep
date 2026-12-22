@@ -41,6 +41,8 @@ export type PlayRequest =
   | { kind: "trial"; scope: TrialScope }
   | { kind: "challenge"; noWorld?: boolean }
   | { kind: "strategy"; skillId: string; skill: string; questions: LocalQuestion[] }
+  /** A new question like one that was missed (src/lib/remix), from the Mistake Log. */
+  | { kind: "remix"; remixId: string }
   /** The design page (no student signed in): made-up questions, a made-up ending. */
   | { kind: "demo"; title: string; questions: LocalQuestion[]; placard?: DemoPlacard };
 

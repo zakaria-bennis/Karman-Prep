@@ -30,6 +30,7 @@ import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 import { endFromRun } from "./end-from-run";
 import { holdFocus } from "./hold-focus";
 import type { EndActions, EndView } from "./end-view";
+import { RemixPlay } from "@/components/learn/remix/RemixPlay";
 import { LocalPlay } from "./LocalPlay";
 import { openActivity, reopenActivity, type Opened, type Opening } from "./openActivity";
 import { forget, putBack, remember, type Kept, type Reopen } from "./resume";
@@ -94,7 +95,9 @@ function localEnd(request: PlayRequest, right: boolean[], wallet: number): EndVi
 function reopenOf(request: PlayRequest, opened: Opened): Reopen | null {
   if (opened.kind === "run") return { kind: "run", runId: opened.view.id, seed: opened.seed };
   if (opened.kind === "challenge") return { kind: "challenge" };
-  return request.kind === "strategy" && opened.key ? { kind: "local", key: opened.key } : null;
+  return request.kind === "strategy" && opened.kind === "local" && opened.key
+    ? { kind: "local", key: opened.key }
+    : null;
 }
 
 export function PlayLayer({
@@ -434,6 +437,16 @@ export function PlayLayer({
             results,
           });
         }}
+      />
+    );
+  else if (opened?.kind === "remix")
+    // one question: its explanation is its ending, and Done goes back to where it was asked for
+    body = (
+      <RemixPlay
+        question={opened.remix.question}
+        review={opened.remix.review}
+        seed={opened.remix.seed}
+        onClose={close}
       />
     );
   else if (opened?.kind === "local")
