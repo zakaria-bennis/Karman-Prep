@@ -22,6 +22,7 @@ import "./styles/deal.css";
 import "./styles/guarantee.css";
 import "./styles/reserve.css";
 import "./styles/pay.css";
+import "./styles/pay-trial.css";
 import "./styles/pick.css";
 import "@/components/site/deal/plan-cards.css";
 import "@/components/site/deal/plan-world.css";

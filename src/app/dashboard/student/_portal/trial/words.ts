@@ -83,6 +83,23 @@ export function startedLine(term: ProTerm, now: Date, timeZone?: string): string
   return `Nothing was charged today. Your first payment is ${formatPrice(t.price)} on ${chargeDay(now, timeZone)}.`;
 }
 
+/** The payment page's three steps: what happens today, during the free days, and on the day the
+ *  first payment is taken. Only things that really happen (no reminder email is sent yet). */
+export function trialSteps(term: ProTerm, now: Date, timeZone?: string) {
+  const t = PRO_TERMS.find((x) => x.term === term) ?? PRO_TERMS[0];
+  return [
+    { when: "Today", what: `All of ${PRO_PLAN.name} opens. You pay $0.` },
+    {
+      when: `Your ${PRO_TRIAL.days} free days`,
+      what: "Take a full-length exam and see your predicted score.",
+    },
+    {
+      when: chargeDay(now, timeZone),
+      what: `Your first payment, ${formatPrice(t.price)}. Cancel before then and you pay nothing.`,
+    },
+  ];
+}
+
 export const TRIAL_WORDS = {
   title: `Your next ${PRO_TRIAL.days} days of SAT prep are on us`,
   /** What the trial opens, most wanted first. */
@@ -102,6 +119,11 @@ export const TRIAL_WORDS = {
   /** The payment page's heading when the plan starts with the free days. */
   payTitle: `${PRO_PLAN.name}, free for ${PRO_TRIAL.days} days`,
   starting: "Starting your trial",
+  /** Right under the payment page's button. */
+  under: "$0 today. Cancel any time.",
+  /** One version of the payment page says the free days where the others say "$0 today". */
+  daysFree: `${PRO_TRIAL.days} days free`,
+  tryTitle: `Try ${PRO_PLAN.name}`,
   close: "Close",
   was: "was",
   month: "a month",

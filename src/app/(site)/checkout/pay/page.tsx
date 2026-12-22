@@ -15,7 +15,12 @@ import { PLAN_RENEWAL, PRIVATE_PACKAGES, PRO_PLAN, formatPrice } from "@/lib/mar
 import { RESERVE } from "@/lib/marketing/reserve-copy";
 import { SITE, section } from "@/lib/marketing/site-copy";
 import { createAdminClient } from "@/lib/supabase/server";
-import { TRIAL_WORDS, startedLine, thenLine } from "@/app/dashboard/student/_portal/trial/words";
+import {
+  TRIAL_WORDS,
+  startedLine,
+  thenLine,
+  trialSteps,
+} from "@/app/dashboard/student/_portal/trial/words";
 import { isBillingTerm } from "@/lib/integrations/stripe/prices";
 import { planPaid } from "./actions";
 
@@ -53,9 +58,14 @@ function about(planId: string, term: string | null) {
 export default async function PlanPayPage({
   searchParams,
 }: {
-  searchParams: Promise<{ s?: string; retry?: string }>;
+  searchParams: Promise<{ s?: string; retry?: string; look?: string }>;
 }) {
-  const { s = "", retry } = await searchParams;
+  const { s = "", retry, look: asked } = await searchParams;
+  // three versions of the trial page for the founder to choose from: never on the live site
+  const look =
+    process.env.NODE_ENV !== "production" && (asked === "a" || asked === "b" || asked === "c")
+      ? asked
+      : undefined;
   const { userId } = await safeAuth();
   if (!userId) redirect(`/auth/sign-in?redirect_url=${encodeURIComponent(`/checkout/pay?s=${s}`)}`);
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
@@ -109,7 +119,10 @@ export default async function PlanPayPage({
             tapSecret={pay.tapSecret}
             publishableKey={process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ""}
             back={cancelPath(spec.planId, me?.role ?? null)}
-            title={trialOn ? TRIAL_WORDS.payTitle : plan.name}
+            title={
+              trialOn ? (look === "c" ? TRIAL_WORDS.tryTitle : TRIAL_WORDS.payTitle) : plan.name
+            }
+            look={trialOn ? look : undefined}
             what={plan.name}
             amount={amount}
             price={amount}
@@ -134,6 +147,9 @@ export default async function PlanPayPage({
                     go: TRIAL_WORDS.go,
                     going: TRIAL_WORDS.starting,
                     today: TRIAL_WORDS.today,
+                    ...(look === "c" ? { big: TRIAL_WORDS.daysFree } : {}),
+                    ...(look === "a" || look === "b" ? { steps: trialSteps(term, now, zone) } : {}),
+                    ...(look ? { under: TRIAL_WORDS.under } : {}),
                   }
                 : null
             }

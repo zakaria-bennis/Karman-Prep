@@ -162,7 +162,20 @@ export interface PayStageProps {
   info?: string | null;
   /** A plan that starts with free days: nothing is due today. `then` says what is charged after
    *  them and on which day; `go` and `going` are the button, `today` the word beside "$0". */
-  trial?: { then: string; go: string; going: string; today: string } | null;
+  trial?: {
+    then: string;
+    go: string;
+    going: string;
+    today: string;
+    /** Said big in place of "$0" (one version says "3 days free"). */
+    big?: string;
+    /** The trial's steps, as a short timeline. */
+    steps?: { when: string; what: string }[];
+    /** Right under the button: "$0 today. Cancel any time." */
+    under?: string;
+  } | null;
+  /** Which version of the trial page this is, while the founder chooses (page.tsx). */
+  look?: "a" | "b" | "c";
   /** What the "paid" screen shows once the payment is made. */
   paid: Omit<PaidProps, "state">;
 }
@@ -423,17 +436,33 @@ export default function PayStage(p: PayStageProps) {
           : W.pay.replace("{amount}", total);
 
   return (
-    <div className="gq-card co" data-ready={ready || undefined}>
+    <div className="gq-card co" data-ready={ready || undefined} data-look={p.look}>
       <aside className="co-sum">
         <a className="co-back" href={p.back}>
           {RESERVE.back}
         </a>
         <h1>{p.title}</h1>
         <p className="co-price">
-          <span className="num">{p.trial ? money(0) : p.amount}</span>
-          {p.trial ? <span>{p.trial.today}</span> : p.per ? <span>{p.per}</span> : null}
+          <span className="num">{p.trial ? (p.trial.big ?? money(0)) : p.amount}</span>
+          {p.trial ? (
+            p.trial.big ? null : (
+              <span>{p.trial.today}</span>
+            )
+          ) : p.per ? (
+            <span>{p.per}</span>
+          ) : null}
         </p>
         {p.trial ? <p className="co-then">{p.trial.then}</p> : null}
+        {p.trial?.steps ? (
+          <ol className="co-steps">
+            {p.trial.steps.map((step) => (
+              <li key={step.when}>
+                <b>{step.when}</b>
+                <span>{step.what}</span>
+              </li>
+            ))}
+          </ol>
+        ) : null}
         <div className="co-bill">
           <p>
             <span>{p.what}</span>
@@ -596,6 +625,7 @@ export default function PayStage(p: PayStageProps) {
         >
           <span className="lb">{busy ? (p.trial?.going ?? W.paying) : label}</span>
         </button>
+        {p.trial?.under ? <p className="co-under">{p.trial.under}</p> : null}
         {bad ? (
           <p className="rs-msg rs-form-msg" role="alert">
             {bad}

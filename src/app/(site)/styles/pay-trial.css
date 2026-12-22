@@ -1,0 +1,91 @@
+/* The payment page when a plan starts with free days (PayStage.tsx, trial): the three steps of the
+   trial, the line under the button, and the three versions the founder is choosing from
+   (data-look; page.tsx only sets it off the live site). One rule to a line, as pay.css. */
+
+.ks .co-steps {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 18px;
+}
+.ks .co-steps li {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding-left: 34px;
+}
+/* a rounded square for each step, and the line that joins them */
+.ks .co-steps li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 26%;
+  background: var(--a);
+}
+.ks .co-steps li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 7px;
+  top: 23px;
+  bottom: -17px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--line);
+}
+.ks .co-steps li:not(:first-child)::before {
+  background: color-mix(in srgb, var(--a) 34%, transparent);
+}
+.ks .co-steps b {
+  font-size: 17px;
+  font-weight: 700;
+}
+.ks .co-steps span {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  opacity: 0.86;
+}
+.ks .co-under {
+  margin: -10px 0 0;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* A: the steps on the left, three lines of what they get, the payment on the right */
+.ks .co[data-look="a"] .co-then,
+.ks .co[data-look="a"] .co-incl li:nth-child(n + 4) {
+  display: none;
+}
+
+/* B: one narrow column, nothing but the steps and the payment */
+.ks .co[data-look="b"] {
+  grid-template-columns: minmax(0, 1fr);
+  width: min(100%, 600px);
+}
+.ks .co[data-look="b"] .co-sum {
+  background: none;
+  box-shadow: none;
+  padding-bottom: 0;
+}
+.ks .co[data-look="b"] :is(.co-then, .co-bill, .co-incl, .co-promise) {
+  display: none;
+}
+
+/* C: the offer said once, large, on the button's color; the payment beside it */
+.ks .co[data-look="c"] .co-sum {
+  background: var(--a);
+  box-shadow: none;
+  color: var(--on-a);
+  --line: color-mix(in srgb, currentColor 22%, transparent);
+}
+.ks.lit .co[data-look="c"] .co-sum :is(h1, .co-price .num) {
+  color: inherit;
+}
+.ks .co[data-look="c"] .co-incl {
+  display: none;
+}
