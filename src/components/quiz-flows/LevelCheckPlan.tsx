@@ -21,11 +21,12 @@ import {
   type KnownSkill,
 } from "./level-check-plan";
 import p from "./level-check-plan.module.css";
-import { DaySky, DaySquares, ExamScreen, FoxMosaic } from "./PlanArt";
+import art from "./plan-art.module.css";
+import { ClockArt, DaySquares, HourSquares, WeekBars } from "./PlanArt";
+import { SkillWindows } from "./SkillWindows";
 
 export const PLAN_WORDS = {
   label: "Your study plan",
-  days: "Tap a day to rest on it.",
   calendar: "Add to my calendar",
   saved: "Saved. Open the file to add every day to your calendar.",
   before: "Week before",
@@ -88,6 +89,12 @@ export function LevelCheckPlan({
   const [studyDays, setStudyDays] = useState<number[]>(() => defaultStudyDays(hours));
   const [at, setAt] = useState(0);
   const [saved, setSaved] = useState(false);
+  // the founder is choosing the study-time picture: ?time=clock|week shows the other two (not in production)
+  const [timeArt, setTimeArt] = useState("hours");
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "production")
+      setTimeArt(new URLSearchParams(window.location.search).get("time") ?? "hours");
+  }, []);
   const rail = useRef<HTMLOListElement>(null);
   // the pictures move once the tiles are on screen
   const tiles = useRef<HTMLUListElement>(null);
@@ -200,7 +207,6 @@ export function LevelCheckPlan({
             days a week
           </p>
           <DaySquares days={studyDays} onToggle={toggle} />
-          <p className={p.hint}>{W.days}</p>
         </li>
         <li>
           <p className={p.num}>
@@ -209,8 +215,26 @@ export function LevelCheckPlan({
             </b>{" "}
             minutes a day
           </p>
-          <DaySky minutes={plan.average} says={minutesText(plan.average)} />
-          <p className={p.hint}>On average. A small slice of your day.</p>
+          {timeArt === "clock" ? (
+            <ClockArt minutes={plan.average} />
+          ) : timeArt === "week" ? (
+            <WeekBars
+              days={(plan.weeks[1] ?? plan.weeks[0]).days.map((d) => ({
+                letter: fmt(d.day, { weekday: "narrow" }),
+                minutes: d.minutes,
+                exam: d.kind === "exam",
+              }))}
+            />
+          ) : (
+            <HourSquares minutes={plan.average} />
+          )}
+          <p className={p.hint}>
+            {timeArt === "clock"
+              ? "About an hour on each study day."
+              : timeArt === "week"
+                ? "A normal week in your plan."
+                : "About one hour out of your 24."}
+          </p>
         </li>
         <li>
           <p className={p.num}>
@@ -219,7 +243,17 @@ export function LevelCheckPlan({
             </b>{" "}
             full-length {plan.exams === 1 ? "exam" : "exams"}
           </p>
-          <ExamScreen />
+          {/* the real quiz screen with a made-up question (scripts/dev: /dev/exam-panes) */}
+          {/* eslint-disable-next-line @next/next/no-img-element -- a small static picture; images are served unoptimized */}
+          <img
+            className={art.shot}
+            src="/site/quiz-screen.webp"
+            alt="A Karman exam question on screen"
+            width={960}
+            height={750}
+            loading="lazy"
+            decoding="async"
+          />
           <p className={p.hint}>Timed like the real one. The first is this week.</p>
         </li>
         <li>
@@ -229,8 +263,8 @@ export function LevelCheckPlan({
             </b>{" "}
             of {plan.toCover} skills
           </p>
-          <FoxMosaic covered={plan.covered} toCover={plan.toCover} />
-          <p className={p.hint}>One tile a skill. All 72 show the whole fox.</p>
+          <SkillWindows covered={plan.covered} toCover={plan.toCover} />
+          <p className={p.hint}>Each skill you reach opens a window.</p>
         </li>
       </ul>
 

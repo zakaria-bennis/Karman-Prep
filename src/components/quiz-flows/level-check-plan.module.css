@@ -31,7 +31,8 @@
   font-weight: 800;
   letter-spacing: -0.03em;
   line-height: 1;
-  color: var(--gold);
+  /* a cool white, barely violet: the button color is kept for buttons (founder, 2026-12-21) */
+  color: #f1eefc;
   font-variant-numeric: tabular-nums;
 }
 .hint {
