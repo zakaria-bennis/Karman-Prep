@@ -1,5 +1,6 @@
 /* The cookie note (founder, 2026-11-12: short, friendly, one big "Allow all"). A small card in the
-   bottom corner, in the site's lit look: cream by day, night ink by night. It sits outside the site's
+   bottom right corner, away from the page's own button on the left (founder, 2026-12-22), in the site's lit
+   look: cream by day, night ink by night. It sits outside the site's
    #ks root, so night follows the site's own switch through :has(), and the device otherwise. */
 .kc {
   --kc-ink: #1d1a22;
@@ -51,6 +52,43 @@ body:has(#ks[data-mode="dark"]) .kc {
   --kc-go: var(--brand-go-dark, #f9b548);
   --kc-on-go: var(--brand-on-go, #24160a);
   --kc-line: rgb(255 255 255 / 0.1);
+}
+@media (min-width: 700px) {
+  .kc {
+    left: auto;
+    /* beside the light and dark switch in the corner */
+    right: 80px;
+    width: 380px;
+  }
+}
+/* a phone: shorter, so the button above it stays clear */
+@media (max-width: 699px) {
+  .kc {
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    max-width: 460px;
+    margin-inline: auto;
+    padding: 12px 14px;
+    border-radius: 18px;
+  }
+  .kc .kc-more {
+    display: none;
+  }
+  .kc .kc-top {
+    gap: 6px;
+  }
+  .kc .kc-acts {
+    margin-top: 8px;
+  }
+  .kc h2 {
+    margin: 0 0 2px;
+    font-size: 16px;
+  }
+  .kc p {
+    font-size: 13px;
+    line-height: 1.4;
+  }
 }
 .kc[data-leaving] {
   animation: kc-out 0.35s cubic-bezier(0.5, 0, 0.75, 0) both;
