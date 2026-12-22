@@ -17,7 +17,7 @@ import { AssignmentTools } from "../../../_portal/AssignmentTools";
 import { BoardRefresh } from "../../../_portal/BoardRefresh";
 import { NudgeButton } from "../../../_portal/Nudge";
 import { Review, type Doer } from "../../../_portal/Review";
-import { testBoard } from "../../../_portal/board";
+import { testBoard } from "../../../_portal/board-rows";
 import { Way } from "../../../_portal/Way";
 import { Head } from "../../../_portal/bits";
 import { ON_SKY } from "../../../_portal/btn";

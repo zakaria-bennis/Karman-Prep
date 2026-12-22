@@ -11,7 +11,7 @@ import { qr, qrPath } from "@/lib/school/qr";
 import { loadClasses, type ClassAssignment } from "@/lib/school/roster";
 import { Board, type BoardPiece } from "../../_portal/Board";
 import BoardFrame from "../../_portal/BoardFrame";
-import { boardNames, testBoard } from "../../_portal/board";
+import { boardNames, testBoard } from "../../_portal/board-rows";
 import { today as dayToday } from "../../_portal/dates";
 import { joinLink, siteHost } from "../../_portal/load";
 import { isUuid } from "../../_portal/uuid";

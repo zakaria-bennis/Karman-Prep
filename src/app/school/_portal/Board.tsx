@@ -10,7 +10,7 @@ import { useEffect, useState } from "react";
 import { POP, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import { span } from "@/components/portal-kit/format";
 import { Ring } from "@/components/portal-kit/kit";
-import type { BoardRow } from "./board";
+import type { BoardRow } from "./board-rows";
 import { BoardRefresh } from "./BoardRefresh";
 import { Tray } from "./Tray";
 import { useCalm } from "./useCalm";
