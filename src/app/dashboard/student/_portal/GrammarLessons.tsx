@@ -17,7 +17,7 @@ export function GrammarLessons() {
   const done = new Set(partsDone(all));
   return (
     <section className={`${styles.glass} ${styles.skills}`}>
-      <h2 className={styles.group}>Grammar lessons</h2>
+      <h2 className={own.title}>Grammar lessons</h2>
       {failed && <Say tone="problem">This didn&rsquo;t load. Try again in a moment.</Say>}
       <ul className={own.list}>
         {GRAMMAR.map((g) => {
@@ -47,7 +47,7 @@ export function GrammarLessons() {
                     <path d="M7 12.500l3.400 3.400L17 9" />
                   </svg>
                 ) : (
-                  <span className={styles.qty}>
+                  <span className={own.count}>
                     {n > 0 ? `${n} of ${g.rules.length}` : `${g.rules.length} rules`}
                   </span>
                 )}

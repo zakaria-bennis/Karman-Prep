@@ -17,26 +17,18 @@ import {
   actionSetBookmark,
 } from "@/app/learn/saved-question-actions";
 import QuizResults from "./QuizResults";
-import { VideoPromptBanner } from "./quiz/VideoPromptBanner";
 import { QuizShell } from "./quiz-shell/QuizShell";
 import { bandRose } from "./quiz-shell/LevelUpCard";
 import { UpgradePrompt } from "@/components/quiz-flows/UpgradePrompt";
 
 interface Props {
   node: MappedNode;
-  videoUrl?: string | null;
   onClose: () => void;
   onGoToNext: (() => void) | null;
   resumeAttemptId?: string;
 }
 
-export default function QuizEngine({
-  node,
-  videoUrl,
-  onClose,
-  onGoToNext,
-  resumeAttemptId,
-}: Props) {
+export default function QuizEngine({ node, onClose, onGoToNext, resumeAttemptId }: Props) {
   const {
     state,
     planLimit,
@@ -44,7 +36,6 @@ export default function QuizEngine({
     selectAnswer,
     submitAnswer,
     nextQuestion,
-    dismissVideoPrompt,
     retakeQuiz,
     reset,
   } = useQuiz();
@@ -156,15 +147,6 @@ export default function QuizEngine({
           feedback={planLimit ? <UpgradePrompt text={planLimit} /> : undefined}
         />
       )}
-
-      <AnimatePresence>
-        {state.phase === "video_prompt" && (
-          <VideoPromptBanner
-            videoUrl={videoUrl ?? node.video_url ?? null}
-            onDismiss={() => dismissVideoPrompt()}
-          />
-        )}
-      </AnimatePresence>
 
       <AnimatePresence>
         {complete && !showShell && (

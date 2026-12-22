@@ -1,8 +1,5 @@
 import type { LessonChecks } from "./types";
 
-// Complete the square: x^2 + y^2 + Dx + Ey + F = 0 has center (-D/2, -E/2), r^2 = (D/2)^2 + (E/2)^2 - F.
-const r2 = (D: number, E: number, F: number) => (D / 2) ** 2 + (E / 2) ** 2 - F;
-
 const checks: LessonChecks = {
   quiz: [
     [-8 / 2, 6 / 2],

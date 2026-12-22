@@ -4,11 +4,6 @@ const { sqrt } = Math;
 // The larger root of ax^2 + bx + c = 0.
 const big = (a: number, b: number, c: number) => (-b + sqrt(b * b - 4 * a * c)) / (2 * a);
 const small = (a: number, b: number, c: number) => (-b - sqrt(b * b - 4 * a * c)) / (2 * a);
-
-// x^2 - 2x - 3 = x + 1 gives x^2 - 3x - 4 = 0
-const x0 = big(1, -3, -4);
-// x^2 + (x + 1)^2 = 25 gives 2x^2 + 2x - 24 = 0
-const x1 = big(2, 2, -24);
 // x^2 + 2x - 3 = 4x + 5 gives x^2 - 2x - 8 = 0
 const line4 = (x: number) => 4 * x + 5;
 

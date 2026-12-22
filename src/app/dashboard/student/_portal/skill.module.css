@@ -193,6 +193,11 @@
   gap: 4px;
 }
 
+/* in one column, the lesson comes first while it is the thing to do */
+.lesson[data-lead] {
+  order: -1;
+}
+
 /* ---- the other ways to practice it ---- */
 .page .row {
   display: grid;
@@ -220,8 +225,13 @@
   transform: scale(0.985);
 }
 
-.chev {
-  opacity: 0.5;
+.row .chev {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.6;
   transition: transform 0.4s cubic-bezier(0.3, 1.5, 0.45, 1);
 }
 
@@ -243,6 +253,7 @@
   .lesson {
     grid-column: 1;
     grid-row: 1 / span 2;
+    align-content: stretch;
   }
 
   .level,

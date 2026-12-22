@@ -1,8 +1,4 @@
 import type { LessonChecks } from "./types";
-
-// Solved blind by a second writer.
-const given = -3 / 4; // 3x + 4y = 8
-const perp = -1 / given;
 const slopeJ = (-1 - 5) / (4 - 1);
 
 const checks: LessonChecks = {

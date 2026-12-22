@@ -18,7 +18,6 @@ vi.mock("@/app/learn/saved-question-actions", () => ({
   actionReportProblem: vi.fn(),
 }));
 vi.mock("./QuizResults", () => ({ default: () => <div>Results</div> }));
-vi.mock("./quiz/VideoPromptBanner", () => ({ VideoPromptBanner: () => null }));
 
 const question: StudentQuizQuestion = {
   id: "equation-choice",
@@ -69,7 +68,6 @@ beforeEach(() => {
     questionStartedAt: 0,
     records: [],
     adaptivePath: [],
-    consecutiveWrong: 0,
     score: null,
     correctCount: 0,
     targetLength: 1,
@@ -84,7 +82,6 @@ beforeEach(() => {
     selectAnswer: vi.fn(),
     submitAnswer: vi.fn(async () => {}),
     nextQuestion: vi.fn(async () => {}),
-    dismissVideoPrompt: vi.fn(),
     flagCurrent: vi.fn(async () => {}),
     reset: vi.fn(),
     retakeQuiz: vi.fn(async () => {}),

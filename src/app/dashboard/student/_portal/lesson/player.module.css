@@ -138,6 +138,15 @@
   white-space: nowrap;
 }
 
+/* on a phone a long name is whole at the small size, on two lines if it must */
+@media (max-width: 520px) {
+  .where p {
+    font-size: 13px;
+    text-wrap: balance;
+    white-space: normal;
+  }
+}
+
 .bar {
   display: block;
   height: 8px;

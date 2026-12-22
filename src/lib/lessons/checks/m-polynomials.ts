@@ -1,12 +1,7 @@
 import type { LessonChecks } from "./types";
-
-const p0 = (x: number) => 2 * x ** 3 - 5 * x ** 2 + x + 7;
-const p1 = (x: number) => x ** 3 - 7 * x - 6;
 const q0 = (x: number) => x ** 3 + 2 * x ** 2 - 5 * x - 6;
 // The root r (from the listed factors x - r) where p is zero.
 const rootOf = (p: (x: number) => number, rs: number[]) => rs.find((r) => p(r) === 0)!;
-
-const r1 = rootOf(p1, [2, 1, -1, -3]);
 const r0 = rootOf(q0, [3, 1, -2, -3]);
 
 const checks: LessonChecks = {

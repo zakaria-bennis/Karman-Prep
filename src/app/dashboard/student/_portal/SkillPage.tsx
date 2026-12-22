@@ -244,7 +244,7 @@ export default function SkillPage({ skill }: { skill: OpenSkill }) {
       </section>
 
       {/* the lesson, with the strategy quiz at its end */}
-      <section className={`${lib.glass} ${styles.lesson}`}>
+      <section className={`${lib.glass} ${styles.lesson}`} data-lead={!learned || undefined}>
         {skillId && <SkillLesson id={skillId} name={skill.name} lead={!learned} />}
       </section>
 

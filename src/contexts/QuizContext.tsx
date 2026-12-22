@@ -46,7 +46,6 @@ export type QuizPhase =
   | "answering"
   | "submitted_correct"
   | "submitted_wrong"
-  | "video_prompt"
   | "completing"
   | "complete";
 
@@ -80,7 +79,6 @@ export interface QuizState {
 
   records: PerQuestionRecord[];
   adaptivePath: AdaptiveStep[];
-  consecutiveWrong: number;
 
   score: number | null;
   correctCount: number;
@@ -106,7 +104,6 @@ const initialState: QuizState = {
   questionStartedAt: 0,
   records: [],
   adaptivePath: [],
-  consecutiveWrong: 0,
   score: null,
   correctCount: 0,
   targetLength: QUIZ_LENGTH,
@@ -136,8 +133,6 @@ type Action =
       next: StudentQuizQuestion | null;
       nextLevel: QuizDifficultyLevel;
     }
-  | { type: "SHOW_VIDEO_PROMPT" }
-  | { type: "DISMISS_VIDEO_PROMPT" }
   | { type: "FLAG_CURRENT"; note?: string }
   | {
       type: "COMPLETE";
@@ -235,8 +230,6 @@ function reducer(state: QuizState, action: Action): QuizState {
         },
       ];
 
-      const consecutiveWrong = action.review.isCorrect ? 0 : state.consecutiveWrong + 1;
-
       return {
         ...state,
         phase: action.review.isCorrect ? "submitted_correct" : "submitted_wrong",
@@ -244,7 +237,6 @@ function reducer(state: QuizState, action: Action): QuizState {
         reviews: { ...state.reviews, [q.id]: action.review },
         selectedAnswer: action.review.studentAnswer,
         adaptivePath,
-        consecutiveWrong,
         correctCount: state.correctCount + (action.review.isCorrect ? 1 : 0),
       };
     }
@@ -267,16 +259,6 @@ function reducer(state: QuizState, action: Action): QuizState {
         usedQuestionIds: used,
       };
     }
-
-    case "SHOW_VIDEO_PROMPT":
-      return { ...state, phase: "video_prompt" };
-
-    case "DISMISS_VIDEO_PROMPT":
-      return {
-        ...state,
-        phase: state.selectedAnswer ? "submitted_wrong" : "answering",
-        consecutiveWrong: 0,
-      };
 
     case "FLAG_CURRENT": {
       const records = [...state.records];
@@ -318,7 +300,6 @@ interface QuizContextValue {
   selectAnswer: (answer: string) => void;
   submitAnswer: () => Promise<void>;
   nextQuestion: () => Promise<void>;
-  dismissVideoPrompt: () => void;
   flagCurrent: (note?: string) => Promise<void>;
   reset: () => void;
   retakeQuiz: () => Promise<void>;
@@ -399,9 +380,6 @@ export function QuizProvider({ children }: { children: ReactNode }) {
         return;
       }
       dispatch({ type: "SUBMIT_ANSWER", review, responseTimeSeconds });
-      if (!review.isCorrect && state.consecutiveWrong + 1 >= 3) {
-        setTimeout(() => dispatch({ type: "SHOW_VIDEO_PROMPT" }), 600);
-      }
     } catch (err) {
       Sentry.captureException(err, {
         tags: { feature: "quiz.record_response" },
@@ -448,10 +426,6 @@ export function QuizProvider({ children }: { children: ReactNode }) {
     dispatch({ type: "ADVANCE_TO_NEXT", next, nextLevel });
   }, [state]);
 
-  const dismissVideoPrompt = useCallback(() => {
-    dispatch({ type: "DISMISS_VIDEO_PROMPT" });
-  }, []);
-
   const flagCurrent = useCallback(
     async (note?: string) => {
       if (!state.selectedQuestions[state.currentIndex] || !state.nodeId) return;
@@ -494,7 +468,6 @@ export function QuizProvider({ children }: { children: ReactNode }) {
       selectAnswer,
       submitAnswer,
       nextQuestion,
-      dismissVideoPrompt,
       flagCurrent,
       reset,
       retakeQuiz,
@@ -506,7 +479,6 @@ export function QuizProvider({ children }: { children: ReactNode }) {
       selectAnswer,
       submitAnswer,
       nextQuestion,
-      dismissVideoPrompt,
       flagCurrent,
       reset,
       retakeQuiz,
