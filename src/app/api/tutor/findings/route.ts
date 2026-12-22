@@ -16,7 +16,7 @@ export interface FindingsReply {
   classes: Record<string, ClassFinding[] | null>;
 }
 
-const split = (max: number, id: z.ZodType<string>) =>
+const split = (max: number, id: z.ZodType<string, string>) =>
   z
     .string()
     .optional()

@@ -11,7 +11,14 @@ vi.mock("./payment-actions", () => ({
   actionGetExpressDashboardLink: vi.fn(),
   actionStartOnboarding: vi.fn(),
 }));
-vi.mock("./AccountLinks", () => ({ AccountLinks: () => <p>The links view</p> }));
+vi.mock("./AccountLinks", () => ({
+  AccountLinks: ({ notice, here }: { notice: string | null; here: boolean }) => (
+    <>
+      <p>{here ? "The links, brought into view" : "The links"}</p>
+      {notice && <p role="alert">{notice}</p>}
+    </>
+  ),
+}));
 vi.mock("@/app/dashboard/student/_portal/useSignOut", () => ({
   useSignOut: () => ({ signOut: vi.fn(), leaving: false }),
 }));
@@ -98,17 +105,17 @@ describe("Account after a connection", () => {
     expect(push).not.toHaveBeenCalled();
   });
 
-  it("says a failed Zoom or email link on the links tab", async () => {
+  it("says a failed Zoom or email link beside the links", async () => {
     visit("?page=account&linked=failed");
     render(<Account dark onDark={() => {}} onGo={() => {}} />);
-    expect(await screen.findByText("The links view")).toBeInTheDocument();
+    expect(await screen.findByText("The links, brought into view")).toBeInTheDocument();
     expect(screen.getAllByRole("alert").filter((a) => a.textContent === FAILED)).toHaveLength(1);
   });
 
-  it("opens the links tab after a successful link and says nothing new", async () => {
+  it("brings the links into view after a successful link and says nothing new", async () => {
     visit("?page=account&linked=google");
     render(<Account dark onDark={() => {}} onGo={() => {}} />);
-    expect(await screen.findByText("The links view")).toBeInTheDocument();
+    expect(await screen.findByText("The links, brought into view")).toBeInTheDocument();
     expect(screen.queryByText(FAILED)).not.toBeInTheDocument();
     expect(window.location.search).toBe("?page=account&linked=google");
   });

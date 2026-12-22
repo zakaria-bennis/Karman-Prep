@@ -15,6 +15,7 @@ import Assign from "./Assign";
 import { Confetti, Initials } from "./AssignParts";
 import { Head } from "./Bits";
 import a from "./assign.module.css";
+import kit from "@/components/portal-kit/kit.module.css";
 import t from "./tutor.module.css";
 import s from "./tour.module.css";
 
@@ -81,10 +82,10 @@ export function Welcome({
             </li>
           ))}
         </ul>
-        <button ref={start} type="button" className={t.go} onClick={onStart}>
+        <button ref={start} type="button" className={kit.go} onClick={onStart}>
           Show me around
         </button>
-        <button type="button" className={t.soft} onClick={onSkip}>
+        <button type="button" className={kit.quiet} onClick={onSkip}>
           I&apos;ll look around myself
         </button>
       </div>
@@ -117,12 +118,12 @@ export function Guide({
       <h2>{title}</h2>
       <p>{line}</p>
       {button && (
-        <button type="button" className={t.go} onClick={button.go}>
+        <button type="button" className={kit.go} onClick={button.go}>
           {button.name}
         </button>
       )}
       {onEnd && (
-        <button type="button" className={t.plain} onClick={onEnd}>
+        <button type="button" className={kit.quiet} onClick={onEnd}>
           End tour
         </button>
       )}
