@@ -4,28 +4,49 @@
 // calendar file come out. The same function serves the portal later: `known` then carries each
 // skill's level from everything the student has done, not only the level check.
 //   - It starts tomorrow and runs to the SAT (16 weeks at most); with no SAT date it is 8 weeks.
-//   - The hours a week they gave are shared over the days they study; they choose those days.
+//   - The hours a week they gave say how many new skills a study day takes (one to three); they choose the
+//     days. How long a day is comes from its work (minutes.ts), never from the hours.
 //   - Skills come in this order: the ones just missed (the most missed first), then the ones never
-//     tested, then the ones answered right. A skill already Proficient is left out. About half an
-//     hour goes to a skill, so a longer day holds more of them. When every skill has had its turn,
-//     the missed ones come round again.
-//   - A full-length exam (2 hours 15 minutes) is on Saturday, or their last study day, in week 1 and
+//     tested, then the ones answered right. A skill already Proficient is left out. When every skill
+//     has had its turn, the missed ones come round again.
+//   - A study day holds what the portal gives on it (engine.ts): the Daily 10, the Challenge, and up to
+//     three more: a lesson for each new skill, a set for one they already know, and the sets that
+//     follow the lessons of the days before.
+//   - A full-length exam (2 hours 25 minutes with its break) is on Saturday, or their last study day, in week 1 and
 //     every second week after; the next study day reviews it. The last week has no exam.
 //   - The two study days before the SAT are light review, and the day before it is rest.
 // Times are the student's own clock ("floating" in the calendar file), so no time zone is guessed.
 import { SKILLS72 } from "@/lib/skills/ids72";
+import {
+  CHALLENGE_MINUTES,
+  DAILY_MINUTES,
+  EXAM_MINUTES,
+  LESSON_MINUTES,
+  MOST_NEW,
+  REVIEW_MINUTES,
+  setMinutes,
+} from "./minutes";
 
 export interface PlanSkill {
   id: string;
   name: string;
 }
 export type PlanDayKind = "practice" | "exam" | "review" | "light" | "rest" | "sat";
+/** One piece of a day's work, and how long it takes. */
+export interface PlanWork {
+  type: "daily" | "challenge" | "lesson" | "set" | "review" | "exam";
+  skill?: PlanSkill;
+  minutes: number;
+}
 export interface PlanDay {
   /** Local day, YYYY-MM-DD. */
   day: string;
   kind: PlanDayKind;
+  /** The whole day: the sum of its work. */
   minutes: number;
+  /** The skills that are new that day. */
   skills: PlanSkill[];
+  work: PlanWork[];
 }
 export interface PlanWeek {
   n: number;
@@ -37,8 +58,6 @@ export interface StudyPlan {
   satDay: string | null;
   /** The weekdays they study, 0 (Sunday) to 6. */
   studyDays: number[];
-  /** Minutes of an ordinary study day. */
-  minutes: number;
   /** Minutes of a study day on average, exam days counted. */
   average: number;
   exams: number;
@@ -54,7 +73,7 @@ export interface KnownSkill {
   level?: number;
 }
 
-export const EXAM_MINUTES = 135;
+/** A new skill for each half hour they have: its lesson, then its set, beside the Daily 10. */
 const SKILL_MINUTES = 30;
 const MAX_WEEKS = 16;
 const NO_DATE_WEEKS = 8;
@@ -130,7 +149,6 @@ export function buildPlan(input: {
     .filter((d) => d >= 0 && d <= 6)
     .sort((a, b) => a - b);
   const studyDays = chosen.length ? chosen : defaultStudyDays(input.hours);
-  const minutes = Math.max(20, Math.min(150, five(weekly / studyDays.length)));
   const examDay = studyDays.includes(6) ? 6 : studyDays[studyDays.length - 1];
   const start = plus(input.today, 1);
   const sat = input.satDate && /^\d{4}-\d{2}-\d{2}$/.test(input.satDate) ? input.satDate : null;
@@ -162,33 +180,64 @@ export function buildPlan(input: {
   }
   const light = new Set(satDay ? studyDates.slice(-2) : []);
 
+  const right = new Set(input.known.filter((k) => k.total && k.right! >= k.total).map((k) => k.id));
+  const DAILY: PlanWork[] = [
+    { type: "daily", minutes: DAILY_MINUTES },
+    { type: "challenge", minutes: CHALLENGE_MINUTES },
+  ];
+  const REVIEW: PlanWork = { type: "review", minutes: REVIEW_MINUTES };
+  const setOn = (skill: PlanSkill): PlanWork => ({
+    type: "set",
+    skill,
+    minutes: setMinutes(skill.id),
+  });
+  // lessons whose set has not come yet, the oldest first
+  const toTry: PlanSkill[] = [];
+  /** The day's own work, filled up with sets for the lessons of the days before. */
+  const filled = (own: PlanWork[]) => {
+    const sets = toTry.splice(0, Math.max(0, MOST_NEW - own.length)).map(setOn);
+    toTry.push(...own.flatMap((x) => (x.type === "lesson" && x.skill ? [x.skill] : [])));
+    return [...DAILY, ...own, ...sets];
+  };
+  const dayWith = (
+    day: string,
+    kind: PlanDayKind,
+    work: PlanWork[] = [],
+    skills: PlanSkill[] = []
+  ): PlanDay => ({ day, kind, minutes: work.reduce((n, x) => n + x.minutes, 0), skills, work });
+
   const weeks: PlanWeek[] = [];
   let review = false;
   for (let w = 0; w < count; w++) {
     const hasExam = w % 2 === 0 && w < count - 1;
     // an exam week gives the exam its own day; the other days share what is left of the week
     const others = Math.max(1, studyDays.length - 1);
-    const dayMinutes = hasExam
-      ? Math.max(20, Math.min(150, five(Math.max(0, weekly - EXAM_MINUTES) / others)))
-      : minutes;
+    const time = hasExam ? (weekly - EXAM_MINUTES) / others : weekly / studyDays.length;
+    const fresh = Math.max(1, Math.min(MOST_NEW, Math.floor(time / SKILL_MINUTES)));
     const days: PlanDay[] = [];
     for (let i = 0; i < 7; i++) {
       const date = plus(start, w * 7 + i);
       const day = dayOf(date);
-      const rest: PlanDay = { day, kind: "rest", minutes: 0, skills: [] };
-      if (satDay && day === satDay) days.push({ ...rest, kind: "sat" });
+      if (satDay && day === satDay) days.push(dayWith(day, "sat"));
       else if (satDay && day > satDay) continue;
-      else if (!studyDays.includes(date.getDay()) || day === eve) days.push(rest);
-      else if (light.has(day)) days.push({ day, kind: "light", minutes: 30, skills: [] });
+      else if (!studyDays.includes(date.getDay()) || day === eve) days.push(dayWith(day, "rest"));
+      else if (light.has(day)) days.push(dayWith(day, "light", [...DAILY, REVIEW]));
       else if (hasExam && date.getDay() === examDay) {
-        days.push({ day, kind: "exam", minutes: EXAM_MINUTES, skills: [] });
+        days.push(dayWith(day, "exam", [{ type: "exam", minutes: EXAM_MINUTES }]));
         review = true;
       } else if (review) {
-        days.push({ day, kind: "review", minutes: Math.min(dayMinutes, 45), skills: [] });
+        days.push(dayWith(day, "review", filled([REVIEW])));
         review = false;
       } else {
-        const n = Math.max(1, Math.min(3, Math.floor(dayMinutes / SKILL_MINUTES)));
-        days.push({ day, kind: "practice", minutes: dayMinutes, skills: take(n) });
+        const secondTime = next >= list.length;
+        const skills = take(fresh);
+        const own = skills.map(
+          (k): PlanWork =>
+            secondTime || right.has(k.id)
+              ? setOn(k)
+              : { type: "lesson", skill: k, minutes: LESSON_MINUTES }
+        );
+        days.push(dayWith(day, "practice", filled(own), skills));
       }
     }
     weeks.push({ n: w + 1, days });
@@ -198,13 +247,29 @@ export function buildPlan(input: {
     weeks,
     satDay,
     studyDays,
-    minutes,
-    average: busy.length
-      ? five(busy.reduce((sum, d) => sum + d.minutes, 0) / busy.length)
-      : minutes,
+    average: five(busy.reduce((sum, d) => sum + d.minutes, 0) / Math.max(1, busy.length)),
     exams: weeks.flatMap((x) => x.days).filter((d) => d.kind === "exam").length,
     covered: Math.min(next, list.length),
     toCover: list.length,
+  };
+}
+
+/** The weeks a student sees before they pay (founder, 2026-12-22: "it should end at 2 weeks"). */
+export const FREE_WEEKS = 2;
+
+/** What the weeks after the free ones hold: how many, their full-length exams and their new skills. */
+export function afterFree(plan: StudyPlan) {
+  const days = plan.weeks.slice(FREE_WEEKS).flatMap((w) => w.days);
+  const seen = new Set(
+    plan.weeks.slice(0, FREE_WEEKS).flatMap((w) => w.days.flatMap((d) => d.skills.map((k) => k.id)))
+  );
+  const fresh = new Set(
+    days.flatMap((d) => d.skills.map((k) => k.id)).filter((id) => !seen.has(id))
+  );
+  return {
+    weeks: Math.max(0, plan.weeks.length - FREE_WEEKS),
+    exams: days.filter((d) => d.kind === "exam").length,
+    skills: fresh.size,
   };
 }
 
@@ -232,11 +297,11 @@ function clock(day: string, hhmm: string, minutes = 0) {
   return `${flat(dayOf(d))}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
 }
 
-/** The plan as a calendar file (iCalendar), which Google Calendar, Apple Calendar and Outlook open. */
-export function planIcs(plan: StudyPlan, origin: string): string {
+/** The weeks as a calendar file (iCalendar), which Google Calendar, Apple Calendar and Outlook open. */
+export function planIcs(weeks: readonly PlanWeek[], origin: string): string {
   const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Karman Prep//Study plan//EN"];
-  const made = clock(plan.weeks[0].days[0].day, "0000");
-  for (const week of plan.weeks)
+  const made = clock(weeks[0].days[0].day, "0000");
+  for (const week of weeks)
     for (const d of week.days) {
       if (d.kind === "rest") continue;
       if (d.kind === "sat") {

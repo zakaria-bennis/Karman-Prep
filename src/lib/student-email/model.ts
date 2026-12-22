@@ -6,14 +6,8 @@
 import type { PortalData } from "@/lib/portal/data";
 import { readStudyChoice } from "@/lib/portal/study-choice";
 import { studyChoice } from "@/lib/study-plan/student";
-import {
-  CHALLENGE_MINUTES,
-  DAILY_MINUTES,
-  EXAM_MINUTES,
-  about,
-  minutesOf,
-  weekSoFar,
-} from "@/lib/study-plan/summary";
+import { about, minutesOf, weekSoFar } from "@/lib/study-plan/summary";
+import { CHALLENGE_MINUTES, DAILY_MINUTES, EXAM_MINUTES } from "@/lib/study-plan/minutes";
 import { addDayKey, dayStart } from "@/lib/dates/calendar-days";
 import { between } from "@/lib/portal/progress";
 import { raised, raisedLately, type MoveRun } from "@/lib/skills/moves";

@@ -19,6 +19,7 @@ import { SKILLS72, skill72, type Section72 } from "@/lib/skills/ids72";
 import { addDayKey, dayStart } from "@/lib/dates/calendar-days";
 import { packsIn, type DeckId } from "@/lib/vocabulary/packs";
 import { notKnown, type SkillNow } from "./read";
+import { MOST_NEW } from "./minutes";
 import { UNDER } from "./skill-map";
 
 export type TaskType = "lesson" | "set" | "trial" | "review" | "cards";
@@ -77,7 +78,6 @@ export interface Student {
   packs?: readonly string[];
 }
 
-export const MOST_NEW = 3;
 /** The Daily 10 and the Challenge. */
 export const DAILY_THINGS = 2;
 export const MOST_THINGS = 8;

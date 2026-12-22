@@ -263,6 +263,25 @@
   padding: 16px 20px 0;
   list-style: none;
 }
+/* the last card a free student reaches: what the weeks after hold, and the way to open them */
+.rail > li[data-kind="more"] b {
+  text-transform: none;
+}
+.beyond {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding: 16px 20px 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+.beyond > button {
+  margin-top: 10px;
+}
+.beyond b {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
 .work {
   display: flex;
   align-items: flex-start;
@@ -340,9 +359,13 @@
   .rail > li {
     flex-basis: calc((100% - 2 * var(--gap)) / 2.3);
   }
+  .rail > li[data-kind="more"] {
+    flex-basis: 88%;
+  }
   .rail .when,
   .rail .works,
-  .rail .rest {
+  .rail .rest,
+  .beyond {
     padding-inline: 14px;
   }
 }

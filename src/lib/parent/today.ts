@@ -10,14 +10,8 @@ import { readStudyChoice } from "@/lib/portal/study-choice";
 import { between } from "@/lib/portal/progress";
 import { dayStart } from "@/lib/dates/calendar-days";
 import { studyChoice } from "@/lib/study-plan/student";
-import {
-  CHALLENGE_MINUTES,
-  DAILY_MINUTES,
-  EXAM_MINUTES,
-  about,
-  minutesOf,
-  weekSoFar,
-} from "@/lib/study-plan/summary";
+import { about, minutesOf, weekSoFar } from "@/lib/study-plan/summary";
+import { CHALLENGE_MINUTES, DAILY_MINUTES, EXAM_MINUTES } from "@/lib/study-plan/minutes";
 
 export interface DayTask {
   id: string;

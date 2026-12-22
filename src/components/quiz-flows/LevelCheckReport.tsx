@@ -246,6 +246,7 @@ export function LevelCheckReport({
             goal={ahead ? goal : null}
             onPlan={setSize}
             onDays={keepDays}
+            {...(user.free ? { onMore: () => setOffer(true), more: W.trial } : {})}
           />
         )}
 

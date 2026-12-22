@@ -5,18 +5,14 @@
  */
 import { dayStart } from "@/lib/dates/calendar-days";
 import type { RealWork } from "@/lib/portal/homework";
+import { taskMinutes } from "./minutes";
 
-/** About how long each takes at a steady pace, reading the explanations. */
-const MINUTES = { lesson: 10, set: 15, trial: 10, review: 10, cards: 5 } as const;
-export const DAILY_MINUTES = 15;
-export const CHALLENGE_MINUTES = 5;
-export const EXAM_MINUTES = 145;
 /** A minute and a half a question, for work a tutor or a teacher set. */
 const A_QUESTION = 1.5;
 
 /** About how long one piece of work takes. */
 export const minutesOf = (w: Pick<RealWork, "task" | "much">): number =>
-  w.task ? MINUTES[w.task.type] : Math.round((parseInt(w.much, 10) || 10) * A_QUESTION);
+  w.task ? taskMinutes(w.task) : Math.round((parseInt(w.much, 10) || 10) * A_QUESTION);
 
 /** To the nearest five, and never none. */
 export const about = (minutes: number) => Math.max(5, Math.round(minutes / 5) * 5);
