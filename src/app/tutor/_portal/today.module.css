@@ -247,6 +247,12 @@
   }
 }
 
+/* no day before and day after beside it here, as a student's Homework has: the name sits at the left */
+.today .waitHead h2 {
+  justify-content: flex-start;
+  text-align: left;
+}
+
 /* ---- a piece of work ---- */
 .today .task {
   --kind: var(--setup);

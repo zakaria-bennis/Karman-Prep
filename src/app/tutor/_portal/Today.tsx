@@ -469,7 +469,7 @@ export default function Today({ onGo }: { onGo: Go }) {
         </section>
 
         <section className={`${glass} ${hw.main}`} aria-label="Waiting for you">
-          <header>
+          <header className={s.waitHead}>
             <h2>
               Waiting for you
               <small>
