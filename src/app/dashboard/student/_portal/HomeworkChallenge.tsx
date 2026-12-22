@@ -258,7 +258,13 @@ export function ChallengeBanner({
   );
 }
 
-export function ChallengeCard({ onStart }: { onStart: () => void }) {
+export function ChallengeCard({
+  onStart,
+  quiet = false,
+}: {
+  onStart: () => void;
+  quiet?: boolean;
+}) {
   const streak = useStreak();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -288,7 +294,7 @@ export function ChallengeCard({ onStart }: { onStart: () => void }) {
       </p>
       <button
         type="button"
-        className={kit.go}
+        className={quiet ? kit.quiet : kit.go}
         aria-label="Start the challenge question"
         onClick={(e) => {
           e.currentTarget.disabled = true;

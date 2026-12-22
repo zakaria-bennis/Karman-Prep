@@ -31,7 +31,8 @@ function ctaTarget(href: string): "sign_up" | "checkout" | "sign_in" | null {
   } catch {
     return null;
   }
-  if (path.startsWith("/auth/sign-up")) return "sign_up";
+  // The home page's main button opens the plan questions, which end in the account.
+  if (path.startsWith("/auth/sign-up") || path.startsWith("/onboarding")) return "sign_up";
   if (path.startsWith("/checkout/start")) return "checkout";
   if (path.startsWith("/auth/sign-in")) return "sign_in";
   return null;

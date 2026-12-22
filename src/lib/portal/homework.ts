@@ -33,6 +33,9 @@ export interface RealHomework {
   /** A class or session is today, so no full-length exam is started today: the first day without
    *  one (YYYY-MM-DD, the student's own calendar). Null when today is free (lib/exams/start-rule.ts). */
   examOpensOn: string | null;
+  /** The student's own study plan (src/lib/study-plan): no tutor sets this work. The day the next
+   *  full-length exam is due (YYYY-MM-DD), and which one it is. */
+  plan?: { examDue: string | null; examNumber: number };
   /** The tutor's work or review sets could not be read: Homework says so, never "Nothing due". */
   failed?: boolean;
 }
