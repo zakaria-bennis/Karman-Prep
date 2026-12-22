@@ -173,9 +173,13 @@
 }
 
 /* ---- a mark being carried to its place ---- */
+/* the room around it stays once the mark is in: without it the lines would break in other places */
 .sentence[data-carry] {
   padding: 10px 14px;
   border-radius: 16px;
+}
+
+.sentence[data-carry="on"] {
   cursor: pointer;
   touch-action: none;
   user-select: none;

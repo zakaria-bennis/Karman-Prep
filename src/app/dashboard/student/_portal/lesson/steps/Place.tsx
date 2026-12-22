@@ -115,7 +115,7 @@ export function Place({ step, right, wrong }: StepProps<PlaceStep>) {
       <p
         ref={line}
         className={s.sentence}
-        data-carry={!done || undefined}
+        data-carry={done ? "done" : "on"}
         data-long={step.text.length > 150 || undefined}
         role="slider"
         tabIndex={done ? -1 : 0}
