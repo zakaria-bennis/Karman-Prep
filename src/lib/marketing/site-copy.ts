@@ -53,6 +53,7 @@ import {
   formatPrice as $,
 } from "./offer";
 import { BOOKING } from "@/lib/bookings/rules";
+import { comesBack } from "@/lib/play/reviews";
 import { withLiveWords } from "@/lib/live-words/request";
 import { copyWithFills, parseCopy, type CopySection, type ParsedCopy } from "./site-copy-format";
 
@@ -86,6 +87,8 @@ const W = (n: number) => w(n).charAt(0).toUpperCase() + w(n).slice(1);
 export const numberWord = (n: number, capital = false) => (capital ? W(n) : w(n));
 const usd = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
 
+/** The days a missed skill is asked again, when each answer is right: "Day 2", "Day 5", "Day 12". */
+const BACK = comesBack(3).map((day) => `Day ${day}`);
 /** The Pro guarantee's own sentences (src/lib/pro-guarantee/words.ts), built from offer.ts. */
 const PRO_STEPS = PRO_REQUIREMENTS.join(" | ");
 const [P10, P20] = PRIVATE_PACKAGES;
@@ -140,7 +143,7 @@ feature text: In private tutoring, your student's tutor opens the test they just
 headline: Seven ways we help your student remember what they learn.
 ways: Skill practice = A practice set for every skill on the SAT. A streak of right answers moves a skill up a level. | Written explanations = Every question shows the method, step by step. No "the answer is C, good luck." | The Daily 10 = Ten questions a day, pulled from whatever your student keeps missing. | The Challenge = Two hard questions a day, the same two for every student. Bragging rights included. | Time trials = Your student's skills against the clock. Level 1 is the real SAT time. Each level after gives less, as long as accuracy holds. | Full-length practice tests = Timed like the real thing and scored like the real thing, minus the Saturday morning panic. | Live teaching = Classes of ${w(CLASS)} and private one-on-one, with a tutor who has seen every answer before saying hello.
 research link: See the research we built it on
-art words: Today | Day 2 | Day 7 | Day 21 | 3 in a row | Got it right | Got it wrong | Most common slip | Level | Accuracy | Score | Reading and Writing | Math | Your turn
+art words: Today | ${BACK.join(" | ")} | 3 in a row | Got it right | Got it wrong | Most common slip | Level | Accuracy | Score | Reading and Writing | Math | Your turn
 
 ## 8 Guarantee
 headline: The score goes up, or we pay you back.

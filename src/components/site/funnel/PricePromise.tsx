@@ -6,6 +6,8 @@
 // told in that plan's own points and money. Nothing is hidden behind a choice: every plan, its price and
 // what it promises from that score are in the list the whole time.
 //   The stamp, the pictures, the signature and their arrival are the live section's own.
+//   `prices` off (founder, 2026-12-22: "give more first before I even show that I want money"): the same list
+// and promises without a dollar in them, and a link to the Pricing page in the prices' place.
 // Words and numbers arrive as props (deals.ts, the page's words.ts). Every state keeps the same height.
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { OutcomePic, Signature, StampFace } from "@/components/site/home/Guarantee";
@@ -35,6 +37,8 @@ export interface DealWords {
   more: string;
   sliderSay: string;
   points3: Three;
+  /** The same three with no price in them. */
+  plain3: Three;
   pro3: Three;
   rises3: Three;
   days: { done: number; of: number };
@@ -71,6 +75,7 @@ export default function PricePromise({
   from,
   action,
   link,
+  prices,
 }: {
   deals: Deal[];
   /** The section's one sentence. */
@@ -88,6 +93,8 @@ export default function PricePromise({
   action: ReactNode;
   /** The full guarantee. */
   link: ReactNode;
+  /** Each plan's price in the list, or else the link to them. */
+  prices: { show: true } | { show: false; label: string; href: string };
 }) {
   const [start, setStart] = useState(from);
   const [id, setId] = useState<DealId>(first);
@@ -138,7 +145,14 @@ export default function PricePromise({
     halfPrice: deal.halfPrice,
     price: deal.price,
   };
-  const three = promise.kind === "rises" ? w.rises3 : deal.id === "pro" ? w.pro3 : w.points3;
+  const three =
+    promise.kind === "rises"
+      ? w.rises3
+      : deal.id === "pro"
+        ? w.pro3
+        : prices.show
+          ? w.points3
+          : w.plain3;
   /* each outcome's picture: the live section's three; Pro asks for days instead of splitting a price, and
      a promise with no points in it has no target to draw */
   const pic = (k: number) => {
@@ -196,6 +210,7 @@ export default function PricePromise({
 
         <div
           className="fn-plans"
+          data-bare={prices.show ? undefined : ""}
           role="radiogroup"
           aria-label={w.plans}
           style={{ "--n": deals.length, "--at": at } as CSSProperties}
@@ -225,10 +240,12 @@ export default function PricePromise({
                   {p.kind === "points" ? `+${p.gain}` : none ? w.none : w.rises}
                   {p.kind === "points" ? <i> {w.points}</i> : null}
                 </span>
-                <span className="cost">
-                  <b className="num">{d.price}</b>
-                  {d.id === "pro" ? <small>{w.proUnit}</small> : null}
-                </span>
+                {prices.show ? (
+                  <span className="cost">
+                    <b className="num">{d.price}</b>
+                    {d.id === "pro" ? <small>{w.proUnit}</small> : null}
+                  </span>
+                ) : null}
               </button>
             );
           })}
@@ -248,8 +265,8 @@ export default function PricePromise({
       <div className="fn-close">
         {action}
         <p className="fn-links">
-          <a className="lk" href={deal.href}>
-            {fill(w.more, { plan: deal.name })}
+          <a className="lk" href={prices.show ? deal.href : prices.href}>
+            {prices.show ? fill(w.more, { plan: deal.name }) : prices.label}
             <Arrow />
           </a>
           {link}

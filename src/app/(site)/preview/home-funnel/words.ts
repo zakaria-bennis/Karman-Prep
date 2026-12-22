@@ -108,6 +108,8 @@ export const DEAL = {
   rises: "Higher",
   none: "No promise",
   more: "What {plan} includes",
+  /** The way to the prices, when they are not in the list. */
+  toPrices: "Plans and prices",
   /** The slider, read aloud. */
   sliderSay: "{start}. {plan} promises {goal}.",
   /** The live section's three outcomes, with this family's own numbers in them. */
@@ -120,6 +122,18 @@ export const DEAL = {
     [
       "They got less than halfway.",
       "The score goes up less than {half}. All {price} comes back. Our tutors eat instant noodles and think about what they did.",
+    ],
+  ],
+  /** The same, with no price in it: the live section's own words for the money. */
+  plain3: [
+    HIT,
+    [
+      "They got at least halfway.",
+      "The score goes up {half} to {last}. Half your money comes back. Our tutors still get to eat.",
+    ],
+    [
+      "They got less than halfway.",
+      "The score goes up less than {half}. All of your money comes back. Our tutors eat instant noodles and think about what they did.",
     ],
   ],
   pro3: [

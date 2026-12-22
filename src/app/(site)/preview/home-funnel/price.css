@@ -153,6 +153,9 @@
   text-align: left;
   cursor: pointer;
 }
+.ks.fnl .fn-plans[data-bare] button {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
 .ks.fnl .fn-plans button:last-child {
   border-bottom: 1.5px solid var(--fn-line);
 }

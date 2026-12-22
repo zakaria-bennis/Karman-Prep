@@ -17,7 +17,7 @@ signature. What changed is the order, plus two new sections and an ending.
 | 4. The tutors | 4. Seven ways | Will it stick? |
 | 5. Seven ways | 5. The tutors | Who teaches? |
 | 6. The receipts | 6. The receipts | Did it work for someone like mine? |
-| 7. FAQ | **7. The guarantee, with the prices in it** | What does it cost, and what if it doesn't work? |
+| 7. FAQ | **7. The guarantee, for their own score** | What if it doesn't work? |
 | Footer | 8. FAQ | What's the catch? |
 | | **9. Try Karman for free (new)** | How do we start? |
 
@@ -26,11 +26,13 @@ signature. What changed is the order, plus two new sections and an ending.
 - **A question to answer, right after the proof.** A family can try Karman in ten seconds, and then watch
   their own answer go to the Daily 10, the tutor and the parent's report. Today the page describes all of
   that and shows none of it working.
-- **The guarantee moved down, next to the prices.** Today a parent reads "your money back" before they know
-  what the money is for. The worry about money comes with the price, so the promise now sits beside it.
-- **The prices are on the page.** Today the only price on the home page is inside one FAQ answer. Now all
-  four plans are in one short list, each with what it promises. A parent slides to their student's score
-  and the stamp comes down again with their number.
+- **The guarantee moved down.** Today a parent reads "your money back" before they know what the money is
+  for. Now they have tried a question, met the tutors and seen the receipts first.
+- **It is about their own student.** A parent slides to their student's score, picks a plan, and the stamp
+  comes down again with their number.
+- **No prices, for now.** You want to give first and ask for money later (22 December). The list shows what
+  each plan promises, and "Plans and prices" goes to the Pricing page. To see the same section with the
+  prices in the list, open `/preview/home-funnel?prices=yes`.
 - **Seven ways before the tutors.** It follows the question they just answered, and the tutors then lead
   into the receipts.
 - **On a phone, the seven ways are one row to swipe.** Today they are more than two full screens.
@@ -42,12 +44,13 @@ signature. What changed is the order, plus two new sections and an ending.
 
 ## Two things to know before you look
 
-- You took a price section off this page on 11 November. That one was four plan cards on their own. This
-  one is a list inside the guarantee. If you still want no prices here, it can go back to your original
-  guarantee section in the same spot.
-- The receipts are still samples, and say so, as today. They sit right before the prices, where proof
-  matters most. Real ones would help this page more than any other change. Until they arrive, leaving the
-  section out would sell better than showing samples.
+- The research on prices, as far as we could check it on 22 December (search results, not the full
+  papers): showing the price later helped when shoppers already expected something expensive, and hurt when
+  they expected a bargain (Affonso and others, Journal of Consumer Research, 2025). In usability studies,
+  people left sites that showed no price at all (Nielsen Norman Group). Neither was about SAT prep. So: late
+  is fine, hidden is not.
+- The receipts are still samples, and say so, as today. You chose to keep them until
+  the real ones arrive (22 December). Real ones would help this page more than any other change.
 
 ## If you say yes
 

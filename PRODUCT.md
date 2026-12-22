@@ -51,7 +51,7 @@ it was buying.
 
 A platform with a method, not a lone tutor. Classes teach the skills most of
 the group missed, each student practices them at their own difficulty, and
-every missed question comes back in Your Daily 10 after 2, 7 and 21 days.
+every missed question comes back in Your Daily 10 on days 2, 5 and 12.
 Private 1:1 sessions go through every mistake on the latest full-length test.
 The question bank, the daily tools and the parent updates all serve the
 student's SAT date.

@@ -60,7 +60,13 @@ function splitClaim(headline: string): [string, string, string] {
   return m ? [m[1].trim(), m[2], m[3].trim()] : [headline, "", ""];
 }
 
-export default async function HomeFunnelPage() {
+export default async function HomeFunnelPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ prices?: string }>;
+}) {
+  // the founder compares the two: this address without prices, and ?prices=yes with them in the list
+  const showPrices = (await searchParams).prices === "yes";
   // words put live from the Page Studio (src/lib/live-words): read before anything is drawn
   await liveWords();
   const claim = section(1);
@@ -211,6 +217,11 @@ export default async function HomeFunnelPage() {
               </div>
             }
             link={<TextLink label={offer.link} href={ROUTES.guarantee} />}
+            prices={
+              showPrices
+                ? { show: true }
+                : { show: false, label: DEAL.toPrices, href: ROUTES.pricing }
+            }
           />
         </div>
       </section>
