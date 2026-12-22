@@ -181,16 +181,12 @@
 
 .reviewList {
   display: grid;
-  gap: 22px;
   margin: 16px 0 0;
   padding: 0;
   list-style: none;
 }
 
-.reviewList li {
-  display: grid;
-  gap: 8px;
-  padding-top: 14px;
+.reviewList > li {
   border-top: 1px solid var(--line);
   overflow-wrap: anywhere;
 }
@@ -199,14 +195,11 @@
   margin: 0;
 }
 
-.reviewHead {
-  color: var(--mute);
-  font-size: 14px;
-}
-
-.reviewText {
-  white-space: pre-wrap;
-  line-height: 1.55;
+.review .reviewHead {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.35em;
 }
 
 /* the level-up moment: a small banner under the question */

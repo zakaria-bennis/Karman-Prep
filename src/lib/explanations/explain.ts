@@ -5,7 +5,7 @@
  */
 import type { StudentQuizReview } from "@/types/quiz";
 import { filledSentence, goalOf, transitionIdeas, wordInSentence } from "./drawings";
-import { calculatorStops, viewFromText, type ExplainedQuestion } from "./from-text";
+import { calculatorStops, placed, viewFromText, type ExplainedQuestion } from "./from-text";
 import { layoutFor, type ExplanationLayout } from "./layouts";
 import type { StructuredExplanation } from "./schema";
 import { capital, emptyShort, readParts, type ExplanationView, type Slip } from "./view";
@@ -28,7 +28,11 @@ export function viewFromParts(
 ): ExplanationView {
   const right = q.answer_choices.find((c) => c.letter === correct)?.choice_text;
   const at = (step: number | null | undefined) => (step ? step - 1 : null);
-  const words = (e.marks ?? []).map((m) => ({ quote: m.quote, stop: at(m.step) }));
+  const words = placed(
+    (e.marks ?? []).map((m) => ({ quote: m.quote, stop: at(m.step) })),
+    q,
+    right
+  );
   const values = (e.data ?? []).map((d) => ({
     row: d.row,
     column: d.column ?? null,

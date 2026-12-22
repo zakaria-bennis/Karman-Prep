@@ -1,6 +1,6 @@
 "use client";
 import { AnimatePresence, motion, useIsPresent } from "framer-motion";
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import styles from "./quiz-shell.module.css";
 import { Divider, clampSplit } from "./Divider";
 import { useLeadDrop } from "./use-lead-drop";
@@ -32,6 +32,7 @@ export function QuestionArea({
   question,
   wrap = (c) => c,
   aside = null,
+  asideTop = null,
 }: {
   layout: QuizLayout;
   questionKey: string;
@@ -43,6 +44,9 @@ export function QuestionArea({
   /** The explanation after a miss, on wide screens: the question moves left and this fills the
    *  right (founder, 2026-11-08). */
   aside?: ReactNode;
+  /** The student is working through the explanation: on a phone or a tablet its top comes up to here (a
+   *  share of the area), unless they have made it taller themselves. */
+  asideTop?: number | null;
 }) {
   const area = useRef<HTMLDivElement>(null);
   const [split, setSplitState] = useState(0.5);
@@ -70,9 +74,17 @@ export function QuestionArea({
     const under = (column.getBoundingClientRect().bottom - top + 14) / box.clientHeight;
     setRise(Math.min(0.75, Math.max(0.3, under)));
   }, [stacked, questionKey]);
+  // moved for the student it glides; under their finger it keeps up with it
+  const [gliding, setGliding] = useState(false);
+  useEffect(() => {
+    if (!stacked || asideTop === null) return;
+    setGliding(true);
+    setRise((r) => (r === null ? r : Math.min(r, asideTop)));
+  }, [stacked, asideTop]);
   const drag = useRef<{ from: number; at: number } | null>(null);
   const grab = (e: React.PointerEvent<HTMLButtonElement>) => {
     e.currentTarget.setPointerCapture(e.pointerId);
+    setGliding(false);
     drag.current = { from: e.clientY, at: rise ?? 0.5 };
   };
   const pull = (e: React.PointerEvent<HTMLButtonElement>) => {
@@ -123,6 +135,7 @@ export function QuestionArea({
       ref={area}
       className={`${styles.area} ${styles[layout]} ${split2 ? styles.split : ""}`}
       data-aside={aside ? "" : undefined}
+      data-gliding={gliding || undefined}
     >
       <AnimatePresence initial={false} custom={direction} mode="popLayout">
         <motion.div

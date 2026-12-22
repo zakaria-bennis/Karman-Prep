@@ -111,7 +111,9 @@ export function Choices({
           onToggleCrossed={state.locked ? undefined : onCross}
           notes={
             slips &&
-            Object.fromEntries(choices.map((c) => [c.letter, <SlipNote slip={slips[c.letter]} />]))
+            Object.fromEntries(
+              choices.map((c) => [c.letter, <SlipNote key={c.letter} slip={slips[c.letter]} />])
+            )
           }
           serializedFunctionLines={q.subject === "math"}
         />

@@ -91,9 +91,10 @@ export function useAskAbout(questionId: string | undefined, host: AskHost | unde
       .catch(() => drop(question))
       .finally(() => busy.current.delete(id));
   }, []);
+  const here = on && !!host;
   return useMemo<AskAbout | undefined>(() => {
-    if (!on || !host || !questionId) return undefined;
+    if (!here || !questionId) return undefined;
     const talk = talks[questionId] ?? NONE;
     return { ...talk, left, ask: (question) => ask(questionId, question) };
-  }, [on, !!host, questionId, talks, left, ask]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [here, questionId, talks, left, ask]);
 }

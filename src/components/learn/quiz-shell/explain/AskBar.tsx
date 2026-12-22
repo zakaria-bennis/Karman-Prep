@@ -88,7 +88,7 @@ export function AskBar({ about }: { about: AskAbout }) {
           <div ref={end} className={styles.end} />
         </div>
       )}
-      <div className={styles.dock}>
+      <div>
         {about.failed && !about.asking && (
           <p className={styles.problem} role="alert">
             That did not go through. Try again.

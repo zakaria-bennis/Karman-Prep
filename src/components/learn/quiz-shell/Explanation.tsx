@@ -9,6 +9,8 @@ import type { AskAbout } from "./explain/ask-state";
 import { CalculatorWalk } from "./explain/CalculatorWalk";
 import {
   ExplainedProvider,
+  FOR_CALCULATOR,
+  FOR_STEPS,
   useExplained,
   useExplainedQuestion,
   type Explained,
@@ -82,7 +84,9 @@ function Drawn({ explained }: { explained: Explained }) {
     <>
       {/* worked on the calculator, the lines worked by hand stay closed under it */}
       <ShortView short={walked ? { ...v.short, work: [] } : v.short} />
-      {walked && <CalculatorWalk lines={v.calculator} />}
+      {walked && (
+        <CalculatorWalk lines={v.calculator} onStart={() => explained.raise(FOR_CALCULATOR)} />
+      )}
       <div>
         {v.stops.length > 0 && (
           <Walk
@@ -101,7 +105,10 @@ function Drawn({ explained }: { explained: Explained }) {
             stops={v.calculatorStops}
             open={keys.open}
             stop={keys.stop}
-            onOpen={(o) => setKeys((k) => ({ ...k, open: o }))}
+            onOpen={(o) => {
+              setKeys((k) => ({ ...k, open: o }));
+              if (o) explained.raise(FOR_STEPS);
+            }}
             onStop={(stop) => setKeys((k) => ({ ...k, stop }))}
           />
         )}

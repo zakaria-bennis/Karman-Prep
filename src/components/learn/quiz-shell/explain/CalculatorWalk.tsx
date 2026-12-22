@@ -22,17 +22,38 @@ const quiet = () => {};
 const lineId = (i: number) => `walk-${i}`;
 const KEYS = ["keydown", "keyup", "keypress"] as const;
 
-export function CalculatorWalk({ lines }: { lines: readonly CalculatorStop[] }) {
+export function CalculatorWalk({
+  lines,
+  onStart,
+}: {
+  lines: readonly CalculatorStop[];
+  /** The first line is typed. */
+  onStart?(): void;
+}) {
   const { reduced } = useShellMotion();
   const hostId = useId();
   const [frame, setFrame] = useState<HTMLDivElement | null>(null);
   const [chrome, setChrome] = useState<HTMLDivElement | null>(null);
   const [handle, setHandle] = useState<Handle>(null);
+  // a calculator is heavy, and a report can hold many questions: only one in sight is drawn. Out of
+  // sight and back, the lines typed so far are typed again.
+  const [near, setNear] = useState(typeof IntersectionObserver === "undefined");
+  useEffect(() => {
+    if (!frame || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver((seen) => setNear(seen[seen.length - 1].isIntersecting), {
+      rootMargin: "400px",
+    });
+    io.observe(frame);
+    return () => io.disconnect();
+  }, [frame]);
   // how many lines have been typed
   const [at, setAt] = useState(0);
   const typed = useRef(0);
   const onHandle = useCallback((h: Handle) => {
     typed.current = 0;
+    // it opens with an empty first line: the walk's own first line takes its place
+    if (h)
+      for (const { id } of h.calculator.getExpressions()) h.calculator.removeExpression({ id });
     setHandle(h);
   }, []);
 
@@ -109,7 +130,14 @@ export function CalculatorWalk({ lines }: { lines: readonly CalculatorStop[] }) 
           <ChevronIcon dir="left" size={18} />
           <span>Back</span>
         </button>
-        <button type="button" disabled={at === lines.length} onClick={() => setAt((n) => n + 1)}>
+        <button
+          type="button"
+          disabled={at === lines.length}
+          onClick={() => {
+            setAt((n) => n + 1);
+            onStart?.();
+          }}
+        >
           <span>Next</span>
           <ChevronIcon size={18} />
         </button>
@@ -118,7 +146,7 @@ export function CalculatorWalk({ lines }: { lines: readonly CalculatorStop[] }) 
         <div ref={setChrome} className={styles.chrome} />
         <CalculatorHostIdContext.Provider value={hostId}>
           <CalculatorLoader
-            active
+            active={near}
             frame={frame}
             chromeSlot={chrome}
             reducedMotion={reduced}
