@@ -4,10 +4,11 @@
 //     (seven rounded squares that are also the way to choose them: a press makes a day a rest day),
 //     the time a day, the full-length exams, and how many of the 72 skills it reaches.
 //   - The SAT has its own piece: the date as a calendar leaf, and the days left, counted.
-//   - The weeks read as a schedule (founder, 2026-12-22: "like a schedule rather than a list", no
-//     Start buttons, no date range): every day is a column with its weekday and date on top and its
-//     work under it, rest days too. About three days are on screen and the next one fades at the
-//     edge; a swipe or the arrows slide on through the days, and the heading says which week it is.
+//   - The weeks are a row of day cards on a carousel (founder, 2026-12-22: "like a schedule rather
+//     than a list", then "in a card format", no Start buttons, no date range): a card for every
+//     day, rest days too, with its weekday and date on top and its work under it. About three are
+//     on screen and the next fades at the edge; a swipe or the arrows slide on through the days,
+//     and the heading says which week it is.
 // Squares are rounded squares, as on the portal's calendar (founder, 2026-12-21: no circles).
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import s from "@/components/learn/exam/exam.module.css";
@@ -218,8 +219,9 @@ export function LevelCheckPlan({
   );
   const step = () => {
     const el = rail.current;
-    const col = el?.firstElementChild as HTMLElement | null;
-    return el && col ? { el, wide: col.getBoundingClientRect().width } : null;
+    const [one, two] = [el?.children[0], el?.children[1]] as (HTMLElement | undefined)[];
+    // a card and the gap after it
+    return el && one ? { el, wide: two ? two.offsetLeft - one.offsetLeft : one.offsetWidth } : null;
   };
   const read = useCallback(() => {
     const now = step();
@@ -384,7 +386,7 @@ export function LevelCheckPlan({
         tabIndex={0}
         aria-label="Your schedule, day by day"
         data-end={view.end || undefined}
-        style={view.tall ? { height: view.tall + 22 } : undefined}
+        style={view.tall ? { height: view.tall + 20 } : undefined}
       >
         {days.map(({ d }) => (
           <li key={d.day} data-kind={d.kind}>

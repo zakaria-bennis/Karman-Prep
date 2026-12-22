@@ -190,13 +190,16 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-/* The schedule: every day a column, its weekday and date on top, its work under it. No box round a
-   day (founder, 2026-12-21); one line under the dates and a hairline between days is all. About
-   three days show and the next fades at the edge, so it reads as "there is more this way". */
+/* The schedule: a row of day cards that slides (founder, 2026-12-22: "in a card format where the
+   cards are rotating on a carousel", with more height). A card holds the weekday, the date and the
+   day's work; a rest day's card is quieter. Three show and the next fades at the edge. */
 .rail {
-  --fade-r: 16%;
+  --fade-r: 14%;
+  --gap: 12px;
   display: flex;
-  margin: 12px 0 0;
+  gap: var(--gap);
+  min-height: 196px;
+  margin: 14px 0 0;
   padding: 0;
   list-style: none;
   overflow: auto hidden;
@@ -217,39 +220,38 @@
   outline-offset: var(--ring-gap);
 }
 .rail > li {
-  flex: 0 0 calc(100% / 3.45);
+  flex: 0 0 calc((100% - 3 * var(--gap)) / 3.4);
   min-width: 0;
   scroll-snap-align: start;
-  min-height: 124px;
+  border-radius: 20px;
+  background: var(--card);
 }
-.rail > li + li {
-  border-left: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+.rail > li[data-kind="rest"] {
+  background: color-mix(in srgb, var(--card) 45%, transparent);
 }
 .rail p {
   margin: 0;
 }
 /* two classes: the result page clears the padding of every p and ul inside it */
 .rail .when {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 4px 18px 10px;
-  border-bottom: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+  display: grid;
+  gap: 4px;
+  padding: 18px 20px 0;
   color: var(--soft);
   font-size: 13px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
 }
 .when b {
   color: var(--ink);
-  font-size: 24px;
+  font-size: 34px;
   font-weight: 800;
   line-height: 1;
   letter-spacing: 0;
 }
 .rail .rest {
-  padding: 16px 18px 0;
+  padding: 16px 20px 0;
   color: color-mix(in srgb, var(--soft) 70%, transparent);
   font-size: 15px;
   font-weight: 600;
@@ -258,7 +260,7 @@
   display: grid;
   gap: 12px;
   margin: 0;
-  padding: 14px 18px 0;
+  padding: 16px 20px 0;
   list-style: none;
 }
 .work {
@@ -331,14 +333,17 @@
     gap: 10px;
     justify-items: start;
   }
-  /* a phone shows two days and the edge of the third */
+  /* a phone shows two cards and the edge of the third */
+  .rail {
+    --gap: 10px;
+  }
   .rail > li {
-    flex-basis: calc(100% / 2.3);
+    flex-basis: calc((100% - 2 * var(--gap)) / 2.3);
   }
   .rail .when,
   .rail .works,
   .rail .rest {
-    padding-inline: 12px;
+    padding-inline: 14px;
   }
 }
 @media (max-width: 560px) {

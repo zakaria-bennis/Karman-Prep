@@ -73,8 +73,8 @@ export const TRIAL_WORDS = {
   under: "$0 today. Cancel any time.",
   /** Under the offer's card: closes it. */
   later: "Not now",
-  /** Beside it: the Pricing page, with Cohort and Private too (founder, 2026-12-22). */
-  all: "See all plans",
+  /** The row of plan cards, for a screen reader. */
+  plans: "Plans",
   /** The bar across the portal for a student on the free plan. */
   bar: `Unlock all of Karman with a ${PRO_TRIAL.days}-day free trial.`,
   barGo: "Start free trial",

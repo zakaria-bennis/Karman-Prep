@@ -1,15 +1,17 @@
 "use client";
 
 // The free-trial offer (founder, 2026-12-21: "just have the pricing page pop up as a smaller
-// version"; the first one was a column of words). It is the Pricing page's own Pro card, the same
-// component (PlanCards), over a veil: from the bottom on a phone, in the middle on a wide screen. Its
-// term switch picks 12 months, 3 months or monthly, its button goes straight to checkout, and under
-// it one line says what is paid today (nothing) and what is charged on which day, with "Not now".
-// A locked thing opens it too, with the reason above the card (`why`).
+// version"; the first one was a column of words). It is the Pricing page's own cards, the same
+// component (PlanCards), over a veil: from the bottom on a phone, in the middle on a wide screen.
+// Pro's card is in front. Cohort, Private 10 and Private 20 stand beside it, poking out from the
+// edge (founder, 2026-12-22): a swipe or a tap on one brings it to the middle. Pro's term switch
+// picks 12 months, 3 months or monthly, its button goes straight to checkout, and under it one line
+// says what is paid today (nothing) and what is charged on which day. "Not now" closes it.
+// A locked thing opens it too, with the reason above the cards (`why`).
 // Words and numbers: words.ts and pricing-data.ts, from offer.ts. Escape, Not now or a press
 // outside closes it; focus stays inside while it is open and goes back where it was after.
 import { AnimatePresence, motion } from "framer-motion";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "@/components/site/deal/plan-cards.css";
 import PlanCards from "@/components/site/deal/PlanCards";
 import { pricingData } from "@/components/site/deal/pricing-data";
@@ -38,6 +40,9 @@ export default function TrialOffer({
   const [term, setTerm] = useState<ProTerm>(PRO_DEFAULT_TERM);
   const [phone, setPhone] = useState(false);
   const sheet = useRef<HTMLElement>(null);
+  const rail = useRef<HTMLUListElement>(null);
+  // the card in the middle, and how tall it is: the words under the row sit right under that card
+  const [front, setFront] = useState({ at: 0, tall: 0 });
   const back = useRef<Element | null>(null);
 
   useEffect(() => {
@@ -85,6 +90,45 @@ export default function TrialOffer({
     return { ...all, self: all.self.map((p) => (p.id === PRO_PLAN.id ? { ...p, cta: W.go } : p)) };
   }, [now]);
 
+  const plans = useMemo(() => [...cards.self, ...cards.tutor].map((p) => p.id), [cards]);
+  const read = useCallback(() => {
+    const el = rail.current;
+    if (!el) return;
+    const box = el.getBoundingClientRect();
+    const mid = box.left + box.width / 2;
+    let at = 0;
+    let near = Infinity;
+    [...el.children].forEach((c, i) => {
+      const li = c.getBoundingClientRect();
+      const off = Math.abs(li.left + li.width / 2 - mid);
+      if (off < near) [near, at] = [off, i];
+    });
+    const tall = (el.children[at]?.firstElementChild as HTMLElement | null)?.offsetHeight ?? 0;
+    setFront((was) => (was.at === at && was.tall === tall ? was : { at, tall }));
+  }, []);
+  useEffect(() => {
+    if (!open) return setFront({ at: 0, tall: 0 });
+    read();
+    // a card grows and shrinks with its term and its SAT date
+    const el = rail.current;
+    if (!el || !("ResizeObserver" in window)) return;
+    const watch = new ResizeObserver(read);
+    [...el.children].forEach((c) => c.firstElementChild && watch.observe(c.firstElementChild));
+    return () => watch.disconnect();
+  }, [open, read]);
+  // the row alone moves (scrollIntoView would slide the page under it too)
+  function bring(i: number) {
+    const el = rail.current;
+    const li = el?.children[i]?.getBoundingClientRect();
+    if (!el || !li) return;
+    const box = el.getBoundingClientRect();
+    el.scrollBy({
+      left: li.left + li.width / 2 - (box.left + box.width / 2),
+      behavior: still ? "auto" : "smooth",
+    });
+  }
+  const onPro = plans[front.at] === PRO_PLAN.id;
+
   return (
     <AnimatePresence>
       {open && (
@@ -107,37 +151,52 @@ export default function TrialOffer({
             animate={{ y: 0, opacity: 1, scale: 1 }}
             exit={still ? undefined : phone ? { y: "100%" } : { y: 16, opacity: 0, scale: 0.98 }}
             transition={still ? STILL : UP}
-            onClick={(e) => e.stopPropagation()}
+            // the sheet is as wide as the screen, for the row of cards: a press beside them closes it
+            onClick={(e) => {
+              const on = e.target as HTMLElement;
+              if (on !== e.currentTarget && on !== rail.current) e.stopPropagation();
+            }}
           >
             <h2 id="trial-title" className={why?.title ? styles.why : styles.sr}>
               {why?.title || W.title}
             </h2>
             {why?.say ? <p className={styles.say}>{why.say}</p> : null}
-            <div
-              className={`kp-plans ${hanken.variable} ${youngSerif.variable} ${fraunces.variable}`}
+            <ul
+              ref={rail}
+              className={`kp-plans ${styles.rail} ${hanken.variable} ${youngSerif.variable} ${fraunces.variable}`}
+              aria-label={W.plans}
+              onScroll={read}
+              style={front.tall ? { height: front.tall } : undefined}
             >
-              <PlanCards
-                {...cards}
-                only={PRO_PLAN.id}
-                start={{
-                  side: "self",
-                  plan: PRO_PLAN.id,
-                  term: PRO_TERMS.findIndex((t) => t.term === term),
-                }}
-                onTerm={(_plan, k) => setTerm(PRO_TERMS[k]?.term ?? PRO_DEFAULT_TERM)}
-              />
-            </div>
-            <p className={styles.charge} aria-live="polite">
+              {plans.map((id, i) => (
+                <li
+                  key={id}
+                  data-front={i === front.at || undefined}
+                  onClick={i === front.at ? undefined : () => bring(i)}
+                >
+                  {/* a card at the edge is a way to itself, not yet a set of buttons */}
+                  <div inert={i !== front.at}>
+                    <PlanCards
+                      {...cards}
+                      only={id}
+                      start={{
+                        side: "self",
+                        plan: PRO_PLAN.id,
+                        term: PRO_TERMS.findIndex((t) => t.term === term),
+                      }}
+                      onTerm={(_plan, k) => setTerm(PRO_TERMS[k]?.term ?? PRO_DEFAULT_TERM)}
+                    />
+                  </div>
+                </li>
+              ))}
+            </ul>
+            {/* Pro's own line; its room is kept under the other cards so Not now stays put */}
+            <p className={styles.charge} aria-live="polite" data-off={!onPro || undefined}>
               {chargeLine(term, now)}
             </p>
-            <p className={styles.foot}>
-              <button type="button" className={styles.later} onClick={onClose}>
-                {W.later}
-              </button>
-              <a className={styles.later} href="/pricing">
-                {W.all}
-              </a>
-            </p>
+            <button type="button" className={styles.later} onClick={onClose}>
+              {W.later}
+            </button>
           </motion.section>
         </motion.div>
       )}

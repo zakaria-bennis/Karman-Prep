@@ -166,7 +166,7 @@ export default function PlanCards({
   only,
   onTerm,
 }: Omit<PriceProps, "headline"> & {
-  /** One plan's card alone, with no switch above it (the free-trial pop-up shows Pro's). */
+  /** One plan's card alone, with no switch above it (the free-trial pop-up shows each plan so). */
   only?: string;
   /** Told when a plan's term is picked, by its place in the plan's terms. */
   onTerm?: (plan: string, term: number) => void;
@@ -371,6 +371,7 @@ export default function PlanCards({
         <div className="pz-cards" style={{ "--n": 1 } as CSSProperties}>
           {card(alone, 0)}
         </div>
+        {pop ? <AwardCard a={pop} onClose={close} /> : null}
       </div>
     );
   return (
