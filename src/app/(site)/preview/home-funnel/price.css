@@ -262,47 +262,6 @@
 .ks.fnl .fn-deal .gua-cards li > span {
   align-self: start;
 }
-/* the arrow is thrown from nearer: the longer flight began on top of the card's own title. Only the name is set,
-   so the painting's "hold still" and reduced motion go on ruling the rest */
-.ks.fnl .fn-deal.gua.rv.on .p-arrow {
-  animation-name: fn-arrow;
-}
-@keyframes fn-arrow {
-  0%,
-  14% {
-    transform: translateX(26px);
-    opacity: 0;
-    animation-timing-function: cubic-bezier(0.6, 0, 1, 0.7);
-  }
-  16% {
-    opacity: 1;
-  }
-  24% {
-    transform: translateX(0);
-    animation-timing-function: ease-out;
-  }
-  28% {
-    transform: rotate(5deg);
-  }
-  32% {
-    transform: rotate(-3.5deg);
-  }
-  36% {
-    transform: rotate(2.2deg);
-  }
-  40% {
-    transform: rotate(-1.2deg);
-  }
-  44%,
-  90% {
-    transform: none;
-    opacity: 1;
-  }
-  100% {
-    transform: none;
-    opacity: 0;
-  }
-}
 .ks.fnl .fn-days circle {
   fill: none;
   stroke: color-mix(in srgb, currentColor 20%, transparent);
@@ -356,6 +315,11 @@
 }
 .ks.fnl .offer .fn-links .lk {
   margin: 0;
+}
+/* at night the ground here is already deep: the wide dark halo painted.css gives these lines on the open valley
+   reads as a smudge, so a thin edge is enough */
+.ks.lit.fnl[data-mode="dark"] main .offer :is(.fn-links .lk, .fn-act .fine) {
+  text-shadow: 0 1px 2px rgb(8 10 30 / 0.9);
 }
 .ks.fnl .fn-links .lk svg {
   fill: none;
@@ -420,8 +384,8 @@
   }
   /* the outcomes: the picture beside its words, not over them, so the three are one glance */
   .ks.fnl .fn-deal .gua-cards li:not([data-plain]) {
-    grid-template-columns: 54px minmax(0, 1fr);
-    column-gap: 16px;
+    grid-template-columns: 68px minmax(0, 1fr);
+    column-gap: 12px;
   }
   .ks.fnl .fn-deal .gua-cards li {
     min-height: 134px;
@@ -429,7 +393,7 @@
   }
   .ks.fnl .fn-deal .gua-pic {
     grid-row: span 2;
-    margin: 0;
+    margin: 0 0 0 8px;
   }
   /* the word is in the heading right above; here the number is enough */
   .ks.fnl .fn-plans .gain i {

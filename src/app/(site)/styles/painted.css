@@ -412,6 +412,8 @@
   font-weight: 600;
   color: var(--ink);
   max-width: 34em;
+  /* two even lines, never one word left alone */
+  text-wrap: balance;
 }
 
 /* ---------- the main button: ink on the painting, lit by the hour. A soft ring of the sky's light swells
@@ -1195,9 +1197,11 @@ html.claim-go .ks .claim .keep {
   background: var(--soft-card);
   box-shadow: var(--lift);
 }
+/* the picture's column holds everything that moves in it: the hands reach past the drawing's own box on both
+   sides, so the box sits inside a wider column, and nothing ever passes over the words */
 .ks .gua-cards li {
-  grid-template-columns: 72px minmax(0, 1fr);
-  column-gap: 18px;
+  grid-template-columns: 84px minmax(0, 1fr);
+  column-gap: 16px;
   align-items: center;
 }
 .ks .gua-pic {
@@ -1205,8 +1209,9 @@ html.claim-go .ks .claim .keep {
   --pr: #d8523f;
   --pp: #fffaf3;
   grid-row: span 2;
-  width: 72px;
-  height: 56px;
+  width: 66px;
+  height: 51px;
+  margin-left: 13px;
   overflow: visible;
   color: var(--ink);
 }
@@ -1298,12 +1303,12 @@ html.claim-go .ks .claim .keep {
 /* the arrow flies in along its own line, bites, and its tail shivers to a stop */
 @keyframes pic-arrow {
   0%,
-  12% {
-    transform: translateX(54px);
+  14% {
+    transform: translateX(26px);
     opacity: 0;
     animation-timing-function: cubic-bezier(0.6, 0, 1, 0.7);
   }
-  13% {
+  16% {
     opacity: 1;
   }
   24% {
@@ -1462,7 +1467,7 @@ html.claim-go .ks .claim .keep {
     animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.6);
   }
   78% {
-    transform: translateX(34px) rotate(6deg) skewY(3deg);
+    transform: translateX(20px) rotate(6deg) skewY(3deg);
     opacity: 0;
   }
   92% {
@@ -1478,7 +1483,7 @@ html.claim-go .ks .claim .keep {
 @keyframes pic-grab {
   0%,
   34% {
-    transform: translateX(-22px);
+    transform: translateX(-12px);
     opacity: 0;
     animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
   }
@@ -1493,7 +1498,7 @@ html.claim-go .ks .claim .keep {
   }
   78%,
   100% {
-    transform: translateX(-26px);
+    transform: translateX(-12px);
     opacity: 0;
   }
 }
@@ -1569,7 +1574,7 @@ html.claim-go .ks .claim .keep {
     animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.6);
   }
   90% {
-    transform: translate(40px, 0);
+    transform: translate(32px, 0);
     opacity: 0;
   }
   96% {
@@ -1598,7 +1603,7 @@ html.claim-go .ks .claim .keep {
   }
   90%,
   94% {
-    transform: translateX(-16px);
+    transform: translateX(-8px);
   }
   100% {
     transform: none;

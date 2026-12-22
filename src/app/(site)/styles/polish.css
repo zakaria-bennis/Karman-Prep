@@ -191,7 +191,7 @@
     grid-row: auto;
     width: 54px;
     height: 42px;
-    margin-bottom: 4px;
+    margin: 0 0 4px;
   }
   .ks .gua-cards b {
     font-size: 17px;
