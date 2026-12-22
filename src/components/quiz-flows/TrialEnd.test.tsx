@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { RunView } from "@/lib/assembler/run-types";
 import { scoreRound, type TrialRoundResult } from "@/lib/student/time-trial";
 
+vi.mock("server-only", () => ({}));
 vi.mock("next/font/local", () => ({
   default: () => ({ className: "", variable: "", style: { fontFamily: "" } }),
 }));

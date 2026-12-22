@@ -69,13 +69,12 @@
     background: var(--hover);
   }
 
-  .domain:hover > svg {
+  .domain:not([aria-expanded="true"]):hover > svg {
     transform: translateY(2px);
   }
 }
 
-.domain[aria-expanded="true"] > svg,
-.domain[aria-expanded="true"]:hover > svg {
+.domain[aria-expanded="true"] > svg {
   transform: rotate(180deg);
 }
 

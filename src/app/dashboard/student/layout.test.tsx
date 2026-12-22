@@ -28,9 +28,15 @@ vi.mock("next/navigation", () => ({
   },
 }));
 import ViewAsBanner from "@/components/admin/ViewAsBanner";
+import { AskBarOn } from "@/components/learn/quiz-shell/explain/ask-state";
 import { QuizGuardOff } from "@/components/learn/quiz-shell/guard-off";
+import { RemixOn } from "@/components/learn/remix/remix-on";
 import { StudentModeScript } from "./_portal/StudentModeScript";
 import StudentDashboardLayout from "./layout";
+
+/** What costs money per use is off here, as on any server that has not switched it on. */
+const told = (type: unknown, children: unknown) =>
+  expect.objectContaining({ type, props: expect.objectContaining({ on: false, children }) });
 
 /** Let in: the page, under the admin's "viewing as" notice (drawn only while an admin views as someone). */
 const LETS_IN = {
@@ -41,7 +47,10 @@ const LETS_IN = {
       // the page, inside the quiz's screenshot guard switch (guarded unless the server lets it off)
       expect.objectContaining({
         type: QuizGuardOff,
-        props: expect.objectContaining({ off: false, children: "student" }),
+        props: expect.objectContaining({
+          off: false,
+          children: told(AskBarOn, told(RemixOn, "student")),
+        }),
       }),
     ],
   },

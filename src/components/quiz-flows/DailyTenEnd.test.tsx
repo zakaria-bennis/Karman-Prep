@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { RunView } from "@/lib/assembler/run-types";
 import type { RewardState } from "@/lib/rewards/economy";
 
+vi.mock("server-only", () => ({}));
 vi.mock("next/font/local", () => ({
   default: () => ({ className: "", variable: "", style: { fontFamily: "" } }),
 }));

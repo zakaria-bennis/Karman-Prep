@@ -75,6 +75,11 @@ const NOT_STUDENT_READS: { file: string; read: string; why: string }[] = [
     read: "${QUESTION_ORIGIN}",
     why: ORIGIN_ONLY,
   },
+  {
+    file: "src/lib/school/review.ts",
+    read: "${QUESTION_ORIGIN}",
+    why: ORIGIN_ONLY,
+  },
 ];
 /** Whole folders that only admins and developers reach. */
 const ADMIN_FOLDERS = ["src/app/admin/", "src/lib/admin/", "src/app/dev/", "src/app/api/admin/"];

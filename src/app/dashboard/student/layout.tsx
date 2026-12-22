@@ -36,15 +36,13 @@ export const viewport: Viewport = {
 };
 
 /** What every quiz inside is told: the account's guard, and what the server has switched on. */
-function Quizzes({ guardOff, children }: { guardOff: boolean; children: React.ReactNode }) {
-  return (
-    <QuizGuardOff off={guardOff}>
-      <AskBarOn on={questionAskOn(process.env)}>
-        <RemixOn on={remixOn(process.env)}>{children}</RemixOn>
-      </AskBarOn>
-    </QuizGuardOff>
-  );
-}
+const quizzesTold = (guardOff: boolean, page: React.ReactNode) => (
+  <QuizGuardOff off={guardOff}>
+    <AskBarOn on={questionAskOn(process.env)}>
+      <RemixOn on={remixOn(process.env)}>{page}</RemixOn>
+    </AskBarOn>
+  </QuizGuardOff>
+);
 
 const TAUGHT_PLANS = ["cohort", "private-10", "private-20"] as const;
 
@@ -81,7 +79,7 @@ export default async function StudentDashboardLayout({ children }: { children: R
       <>
         {await mode()}
         <ViewAsBanner />
-        <Quizzes guardOff={await guardOff}>{children}</Quizzes>
+        {quizzesTold(await guardOff, children)}
       </>
     );
   }
@@ -103,7 +101,7 @@ export default async function StudentDashboardLayout({ children }: { children: R
     <>
       {await mode()}
       <ViewAsBanner />
-      <Quizzes guardOff={await guardOff}>{children}</Quizzes>
+      {quizzesTold(await guardOff, children)}
     </>
   );
 }

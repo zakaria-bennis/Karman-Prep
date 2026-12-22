@@ -57,13 +57,12 @@
     background: none;
   }
 
-  .row:hover > svg {
+  .one:not([data-open]) .row:hover > svg {
     transform: translateY(2px);
   }
 }
 
-.one[data-open] .row > svg,
-.one[data-open] .row:hover > svg {
+.one[data-open] .row > svg {
   transform: rotate(180deg);
 }
 

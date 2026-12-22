@@ -140,6 +140,15 @@ export const PUBLIC_PAGES: readonly StudioPage[] = [
     hint: "Needs a real invite code: type it in the address bar",
   },
   {
+    id: "start.join-pay",
+    area: "start",
+    title: "A parent pays for Pro",
+    path: "/join/pay/[token]",
+    file: "src/app/join/pay/[token]/page.tsx",
+    as: "visitor",
+    hint: "Needs a real link: a student sends one with Ask a parent to pay",
+  },
+  {
     id: "start.join-parent",
     area: "start",
     title: "Parent invite link",

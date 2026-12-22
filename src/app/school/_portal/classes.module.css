@@ -27,9 +27,14 @@
   transform: scale(0.985);
 }
 
-.card[data-going],
-.card:hover {
+.card[data-going] {
   background: color-mix(in srgb, var(--ink) 6%, var(--glass));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card:hover {
+    background: color-mix(in srgb, var(--ink) 6%, var(--glass));
+  }
 }
 
 .name {

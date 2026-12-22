@@ -455,7 +455,9 @@
   .ringTick path {
     animation: none;
   }
+}
 
+@media (prefers-reduced-motion: reduce) and (hover: hover) and (pointer: fine) {
   .task:hover [data-icon] [data-part] {
     animation: none;
   }
