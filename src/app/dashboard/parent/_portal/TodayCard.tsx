@@ -35,8 +35,7 @@ export function dayWords(d: DayView, practiced = false): string {
 const R = 74;
 
 /** The student's own ring: how much of the day is done, round their character. */
-function DayRing({ day, look, name }: { day: DayView; look: Equipped; name: string }) {
-  const share = day.of ? day.done / day.of : 0;
+export function DayRing({ share, look, label }: { share: number; look: Equipped; label: string }) {
   return (
     <div className={styles.dayRing}>
       <svg viewBox="0 0 168 168" aria-hidden="true">
@@ -52,7 +51,7 @@ function DayRing({ day, look, name }: { day: DayView; look: Equipped; name: stri
           transform="rotate(-90 84 84)"
         />
       </svg>
-      <Buddy size={92} cheer={0} look={look} label={`${name}'s character`} />
+      <Buddy size={92} cheer={0} look={look} label={label} />
     </div>
   );
 }
@@ -115,7 +114,11 @@ export function TodayCard() {
     >
       <div className={styles.todayBody}>
         <div className={styles.glance}>
-          <DayRing day={day} look={child.look as Equipped} name={name} />
+          <DayRing
+            share={day.of ? day.done / day.of : 0}
+            look={child.look as Equipped}
+            label={`${name}'s character`}
+          />
           <div className={styles.glanceWords}>
             <p className={styles.glanceBig} aria-live="polite">
               {dayWords(day, minutes > 0)}

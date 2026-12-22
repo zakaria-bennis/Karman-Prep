@@ -91,9 +91,7 @@
 .first {
   display: grid;
   gap: var(--pad);
-  justify-items: center;
   width: 100%;
-  padding-top: 4vh;
 }
 
 .first > * {
@@ -102,38 +100,14 @@
 }
 
 .firstPiece {
-  gap: 14px;
-  padding: 28px 24px 24px;
+  gap: 16px;
+  padding: 24px;
   justify-items: start;
 }
 
 .firstTitle {
   font: 400 40px/1.05 var(--font-serif);
   letter-spacing: -0.015em;
-}
-
-.joined {
-  width: 200px;
-  height: 75px;
-  overflow: visible;
-}
-
-.joined path {
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: 2.5;
-  stroke-linecap: round;
-  opacity: 0.5;
-}
-
-.joined circle {
-  fill: var(--near);
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-.joined circle[data-far] {
-  fill: var(--ok);
 }
 
 /* ---- the message sheet ---- */

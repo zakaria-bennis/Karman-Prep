@@ -216,6 +216,8 @@ function Tutor() {
 
 export function Home() {
   const child = useChild();
+  // a student who has not begun has no time to draw: Today says so already
+  const begun = child.student.log?.some((l) => l.minutes > 0);
   const taught = !!child.tutor || child.notes.length > 0 || child.failed.includes("notes");
   return (
     <div className={styles.home}>
@@ -232,7 +234,7 @@ export function Home() {
             <Tutor />
           </div>
         )}
-        {!child.failed.includes("progress") && <StudyTime child={child} />}
+        {begun && !child.failed.includes("progress") && <StudyTime child={child} />}
       </div>
     </div>
   );

@@ -356,6 +356,8 @@ function Parents() {
 function Updates() {
   const { data, child, say } = useParent();
   const [time, setTime] = useState<string>(data.settings.dailyTime ?? "off");
+  // switched off and on again, it goes back to the time they had
+  const [had, setHad] = useState<string>(data.settings.dailyTime ?? DEFAULT_DAILY_EMAIL_TIME);
   const [zone, setZone] = useState(data.settings.zone);
   const [alerts, setAlerts] = useState(data.settings.alerts);
   const zones: string[] = (DAILY_EMAIL_ZONES as readonly string[]).includes(zone)
@@ -394,7 +396,7 @@ function Updates() {
               label="Daily email"
               on={time !== "off"}
               onChange={(on) => {
-                const next = on ? DEFAULT_DAILY_EMAIL_TIME : "off";
+                const next = on ? had : "off";
                 setTime(next);
                 void saveEmail({ time: next, zone });
               }}
@@ -408,6 +410,7 @@ function Updates() {
                   value={time}
                   onChange={(e) => {
                     setTime(e.target.value);
+                    setHad(e.target.value);
                     void saveEmail({ time: e.target.value, zone });
                   }}
                 >

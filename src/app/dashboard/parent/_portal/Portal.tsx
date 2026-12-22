@@ -372,7 +372,9 @@ export default function Portal({
             )}
           </div>
           {!mounted ? null : !child && page !== "account" ? (
-            <LinkFirst />
+            <div className={styles.page}>
+              <LinkFirst />
+            </div>
           ) : (
             <AnimatePresence mode="wait" initial={false} custom={dir.current}>
               <motion.div
