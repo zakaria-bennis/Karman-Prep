@@ -13,7 +13,7 @@ import { GUARANTEE } from "@/lib/marketing/offer";
 import type { PromiseState, PromiseStatus, ReqState, Requirement } from "@/lib/parent/promise";
 import { Empty, More, Piece } from "./bits";
 import { useChild, useParent } from "./context";
-import { Pill, Stat, glass } from "@/components/portal-kit/kit";
+import { Pill, Stat, glass, kit } from "@/components/portal-kit/kit";
 import { ScoreRoad, StateMark, type Tone } from "./figures";
 import {
   START_STEP,
@@ -233,7 +233,7 @@ export function Guarantee() {
                 <p className={styles.startLead}>{startMissingLine(child.firstName)}</p>
                 <p className={styles.foot}>{START_STEP}</p>
               </div>
-              <button type="button" className={styles.go} onClick={() => ask({ kind: "message" })}>
+              <button type="button" className={kit.go} onClick={() => ask({ kind: "message" })}>
                 {child.tutor ? `Write to ${child.tutor}` : "Write to us"}
               </button>
             </>
