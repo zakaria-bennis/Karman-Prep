@@ -16,29 +16,46 @@ function tex(value: string, display: boolean): string {
   });
 }
 
+function drawn(r: Run, display: boolean): ReactNode {
+  let node: ReactNode =
+    r.kind === "math" ? (
+      <span className={styles.math} dangerouslySetInnerHTML={{ __html: tex(r.value, display) }} />
+    ) : r.kind === "blank" ? (
+      <span className={styles.blank} role="img" aria-label="blank" />
+    ) : (
+      r.value
+    );
+  if (r.i) node = <i>{node}</i>;
+  if (r.u) node = <u className={styles.under}>{node}</u>;
+  if (r.b) node = <b>{node}</b>;
+  return node;
+}
+
+/** What stands right against the math before it: "$80^\circ$." keeps its period on the same line. */
+const AGAINST = /^[^\s$]+/;
+
 /** Runs drawn one after another, with nothing around them. */
 export function Runs({ runs, display = false }: { runs: readonly Run[]; display?: boolean }) {
-  return (
-    <>
-      {runs.map((r, k) => {
-        let node: ReactNode =
-          r.kind === "math" ? (
-            <span
-              className={styles.math}
-              dangerouslySetInnerHTML={{ __html: tex(r.value, display) }}
-            />
-          ) : r.kind === "blank" ? (
-            <span className={styles.blank} role="img" aria-label="blank" />
-          ) : (
-            r.value
-          );
-        if (r.i) node = <i>{node}</i>;
-        if (r.u) node = <u className={styles.under}>{node}</u>;
-        if (r.b) node = <b>{node}</b>;
-        return <Fragment key={k}>{node}</Fragment>;
-      })}
-    </>
-  );
+  const out: ReactNode[] = [];
+  let rest: readonly Run[] = runs;
+  while (rest.length) {
+    const [r, next, ...more] = rest;
+    const tail = r.kind !== "text" && next?.kind === "text" ? next.value.match(AGAINST)?.[0] : null;
+    if (tail) {
+      out.push(
+        <span key={out.length} className={styles.whole}>
+          {drawn(r, display)}
+          {drawn({ ...next, value: tail }, display)}
+        </span>
+      );
+      const left = next.value.slice(tail.length);
+      rest = left ? [{ ...next, value: left }, ...more] : more;
+    } else {
+      out.push(<Fragment key={out.length}>{drawn(r, display)}</Fragment>);
+      rest = rest.slice(1);
+    }
+  }
+  return <>{out}</>;
 }
 
 /** `display` sets fractions full size (for a line of work), still inline with the words. */

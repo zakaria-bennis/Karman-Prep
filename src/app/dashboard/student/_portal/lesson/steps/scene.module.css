@@ -7,9 +7,32 @@
   font-family: var(--font-hanken, system-ui);
 }
 
+/* a picture and its numbers, side by side where there is room */
+@media (min-width: 641px) {
+  .scene[data-beside] {
+    grid-template-columns: minmax(0, 330px) 190px;
+    align-items: center;
+    justify-content: center;
+    gap: 44px;
+  }
+
+  .scene[data-beside] .read {
+    justify-self: start;
+    font-size: 26px;
+  }
+
+  .scene[data-beside="wide"] {
+    grid-template-columns: minmax(0, 330px) minmax(0, 310px);
+  }
+
+  .scene[data-beside] .words {
+    justify-items: start;
+  }
+}
+
 .plane {
   position: relative;
-  width: min(100%, 340px);
+  width: min(100%, 340px, 42vh);
 }
 
 .over {
@@ -28,7 +51,7 @@
 }
 
 .round {
-  width: min(100%, 270px);
+  width: min(100%, 290px, 38vh);
 }
 
 .wide {
@@ -43,14 +66,24 @@
   transition: color var(--t-ui, 200ms) var(--out);
 }
 
+.words {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+}
+
 .read[data-good] {
   color: var(--good);
 }
 
 /* ---- the handle ---- */
 .handle {
-  outline: none;
   cursor: grab;
+}
+
+/* its own ring is round (.reach) */
+.scene .handle:focus-visible {
+  outline: none;
 }
 
 .handle[data-down] {

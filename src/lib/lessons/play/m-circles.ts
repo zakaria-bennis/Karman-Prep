@@ -45,7 +45,7 @@ const parts: Part[] = [
   },
   {
     id: "m-circles-fraction",
-    title: "Fraction of the circle",
+    title: "Arcs, and angles on the edge",
     steps: [
       {
         do: "work",
@@ -76,16 +76,16 @@ const parts: Part[] = [
       {
         do: "choose",
         say: "An angle with its corner **on the circle** is half the one at the center.",
-        ask: "The angle at the center is $80^\\circ$. How big is the one on the circle?",
+        ask: "Say the one at the center is $130^\\circ$. How big is the one on the circle?",
         figure: { kind: "circle", angle: 80, show: "inscribed" },
-        options: ["$80^\\circ$", "$40^\\circ$", "$160^\\circ$"],
+        options: ["$130^\\circ$", "$65^\\circ$", "$260^\\circ$"],
         right: 1,
         no: [
           "It opens on the same arc, but from further away. It is smaller.",
           null,
           "From further away it looks smaller, not bigger.",
         ],
-        why: "The same arc, seen from the edge: half of 80.",
+        why: "The same arc, seen from the edge: half of 130.",
       },
     ],
   },

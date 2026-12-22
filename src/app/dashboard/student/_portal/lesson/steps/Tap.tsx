@@ -127,7 +127,9 @@ export function Tap({ step, right, wrong }: StepProps<TapStep>) {
                   ))
                 )}
               </AnimatePresence>
-            </motion.span>{" "}
+            </motion.span>
+            {/* a piece that opens with its comma stands right against the word before it */}
+            {/^[,.;:)]/.test(pieces[i + 1]?.words[0]?.runs[0]?.value ?? "") && !gone ? "" : " "}
           </span>
         );
       })}

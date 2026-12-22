@@ -104,7 +104,9 @@ export function CircleFig({ fig }: { fig: CircleFigure }) {
   if (fig.show === "inscribed") {
     // C sits on the larger arc, opposite the middle of the lit arc
     const [cx, cy] = onTop(deg / 2 + 180);
-    const [ix, iy] = [cx + (0 - cx) * 0.3, cy + (-R / 2 - cy) * 0.3];
+    // its label stands in the middle of the angle, far enough in that it clears both sides
+    const inside = Math.min(50, Math.max(30, 17 / Math.tan(rad(deg / 4)))) / R;
+    const [ix, iy] = [cx * (1 - inside), cy * (1 - inside)];
     return (
       <svg
         className={s.fig}

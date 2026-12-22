@@ -81,7 +81,7 @@ export function PlaneScene({
   onRest(ok: boolean): void;
 }) {
   const model = useModel(scene);
-  const { raw, at, move, settle } = useHeld(model.from, model.snap);
+  const { raw, at, stand, move, settle } = useHeld(model.from, model.snap);
   const svg = useRef<SVGSVGElement>(null);
   const px = unitsOn(svg, W, H);
   const [x0, x1] = scene.x;
@@ -146,7 +146,10 @@ export function PlaneScene({
         num(at[0]),
         // with only the crossing free, the whole line slides and keeps its slope
         (_, y) => (only === "b" ? [y, y + (c - b)] : [y, c]),
-        (_, dy) => (only === "b" ? [at[0] + dy, at[1] + dy] : [at[0] + dy * by, at[1]])
+        (_, dy) => {
+          const [b0, c0] = stand();
+          return only === "b" ? [b0 + dy, c0 + dy] : [b0 + dy * by, c0];
+        }
       );
     if (only !== "b")
       handle(
@@ -156,7 +159,7 @@ export function PlaneScene({
         "A second point on the line",
         num(at[1]),
         (_, y) => [b, y],
-        (_, dy) => [at[0], at[1] + dy * by]
+        (_, dy) => [stand()[0], stand()[1] + dy * by]
       );
   } else if (scene.kind === "point") {
     live = [{ point: [raw[0], raw[1]], tone }];
@@ -168,7 +171,7 @@ export function PlaneScene({
       "The point",
       `${num(at[0])}, ${num(at[1])}`,
       (x, y) => [x, y],
-      (dx, dy) => [at[0] + dx, at[1] + dy]
+      (dx, dy) => [stand()[0] + dx, stand()[1] + dy]
     );
   } else if (scene.kind === "parabola") {
     live = [{ parabola: [scene.a, raw[0], raw[1]], tone }];
@@ -180,7 +183,7 @@ export function PlaneScene({
       "The vertex",
       `${num(at[0])}, ${num(at[1])}`,
       (x, y) => [x, y],
-      (dx, dy) => [at[0] + dx, at[1] + dy]
+      (dx, dy) => [stand()[0] + dx, stand()[1] + dy]
     );
   } else {
     const [h, k, r] = raw;
@@ -196,7 +199,7 @@ export function PlaneScene({
       "The center",
       `${num(at[0])}, ${num(at[1])}`,
       (x, y) => [x, y, r],
-      (dx, dy) => [at[0] + dx, at[1] + dy, at[2]]
+      (dx, dy) => [stand()[0] + dx, stand()[1] + dy, stand()[2]]
     );
     handle(
       "r",
@@ -205,7 +208,7 @@ export function PlaneScene({
       "The edge",
       `radius ${num(at[2])}`,
       (x) => put(2, Math.max(0.5, x - h)),
-      (dx, dy) => [at[0], at[1], at[2] + (dx || dy)]
+      (dx, dy) => [stand()[0], stand()[1], stand()[2] + (dx || dy)]
     );
   }
 
@@ -215,7 +218,10 @@ export function PlaneScene({
       : ("draw" in scene && scene.draw) || [];
 
   return (
-    <div className={s.scene}>
+    <div
+      className={s.scene}
+      data-beside={read ? (scene.kind === "circle" ? "wide" : "") : undefined}
+    >
       <div className={s.plane}>
         <PlaneFig fig={{ kind: "plane", x: scene.x, y: scene.y, draw: [...still, ...live] }} />
         <svg ref={svg} viewBox={`0 0 ${W} ${H}`} className={s.over} aria-label="Drag to move">

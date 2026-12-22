@@ -687,9 +687,13 @@
     font-size: 17px;
   }
 
+  .work {
+    gap: 16px;
+  }
+
   .work li {
     grid-template-columns: minmax(0, 1fr);
-    gap: 2px;
+    gap: 6px;
     text-align: center;
   }
 
