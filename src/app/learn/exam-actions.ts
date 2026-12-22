@@ -83,6 +83,7 @@ const answersSchema = z
       changes: z.number().int().min(0).max(999),
       flagged: z.boolean(),
       path: examPathSchema.nullish(),
+      answeredAt: z.string().datetime({ offset: true }).nullish(),
     })
   )
   .max(40);

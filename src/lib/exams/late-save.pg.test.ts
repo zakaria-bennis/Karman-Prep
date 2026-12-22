@@ -137,6 +137,7 @@ describe.skipIf(!target)("an exam save never changes a graded answer", () => {
     for (const file of [
       "20261209140000_exam_answers_late_save.sql",
       "20261222120000_exam_answer_path.sql",
+      "20261222208100_exam_answer_time.sql",
     ])
       run(readFileSync(path.join(MIGRATIONS, file), "utf8"));
   });
@@ -221,6 +222,50 @@ describe.skipIf(!target)("an exam save never changes a graded answer", () => {
     expect(JSON.parse(run(`select path from exam_responses where question_id = '${Q1}'`))).toEqual(
       way
     );
+  });
+
+  describe("two devices (reliability A9)", () => {
+    const at = (minute: number) => `2026-12-12T15:0${minute}:00Z`;
+    const given = (answer: string | null, minute: number | null, changes = 1) => ({
+      ...row(Q1, answer as string),
+      changes,
+      answered_at: minute === null ? null : at(minute),
+    });
+    const kept = () => run(`select coalesce(answer, '-') || ' ' || changes from exam_responses`);
+
+    it("an older answer sent after a newer one changes nothing", () => {
+      save([given("A", 1)]);
+      save([given("B", 5, 2)]);
+      // the first tab, still holding A, saves everything it has
+      expect(save([given("A", 1)])).toEqual({ state: "saved", saved: 1 });
+      expect(kept()).toBe("B 2");
+      // a device that never answered it sends it empty
+      save([given(null, null, 0)]);
+      expect(kept()).toBe("B 2");
+    });
+
+    it("a newer answer always lands, a cleared one too", () => {
+      save([given("A", 1)]);
+      save([given("B", 5)]);
+      expect(kept()).toBe("B 1");
+      save([given(null, 6, 2)]);
+      expect(kept()).toBe("- 2");
+    });
+
+    it("a clock ahead of the server's counts as now, so it never locks later answers out", () => {
+      save([{ ...given("A", 1), answered_at: "2026-12-12T18:00:00Z" }]);
+      save([given("B", 5)], "2026-12-12T15:20:00Z");
+      expect(kept()).toBe("A 1");
+      save([{ ...given("C", 1), answered_at: "2026-12-12T15:21:00Z" }], "2026-12-12T15:21:00Z");
+      expect(kept()).toBe("C 1");
+    });
+
+    it("a save from before this change writes as it did, and time worked only grows", () => {
+      save([given("A", 5)]);
+      save([{ ...row(Q1, "B"), seconds: 12 }], "2026-12-12T15:20:00Z");
+      expect(kept()).toBe("B 1");
+      expect(run("select seconds from exam_responses")).toBe("30");
+    });
   });
 
   it("is for the service role only", () => {

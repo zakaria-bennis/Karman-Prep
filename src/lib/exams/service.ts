@@ -28,7 +28,7 @@ import {
   type PlannedModule,
   type SittingPlan,
 } from "./plan";
-import { rowsFor, saveOpen } from "./answers";
+import { laterOf, rowsFor, saveOpen } from "./answers";
 import { loadExamQuestions, unservableIds, type ExamQuestion } from "./questions";
 import { MODULE_SHAPE } from "@/lib/sat-engine/blueprint";
 import { buildResult, chooseRoute, type ExamResult, type GradedAnswer } from "./result";
@@ -81,6 +81,8 @@ export type ExamAnswerInput = {
   changes: number;
   flagged: boolean;
   path?: ExamPath | null;
+  /** When it was given, on the server's clock; null when never answered. */
+  answeredAt?: string | null;
 };
 
 export type ModuleView = {
@@ -91,7 +93,13 @@ export type ModuleView = {
   questions: StudentQuizQuestion[];
   saved: Record<
     string,
-    { answer: string | null; flagged: boolean; seconds: number; changes: number }
+    {
+      answer: string | null;
+      flagged: boolean;
+      seconds: number;
+      changes: number;
+      answeredAt?: string | null;
+    }
   >;
   deadline: string;
   seconds: number;
@@ -138,6 +146,7 @@ function graded(
       seconds: prior?.seconds ?? 0,
       changes: prior?.changes ?? 0,
       flagged: prior?.flagged ?? false,
+      answered_at: prior?.answered_at ?? null,
     });
     if (q)
       answers.push({
@@ -165,8 +174,9 @@ async function gradeModule(
     readResponses(sitting.id),
   ]);
   const saved = new Map(
-    [...responses.filter((r) => r.module === part.key), ...latest].map((r) => [r.question_id, r])
+    responses.filter((r) => r.module === part.key).map((r) => [r.question_id, r])
   );
+  for (const row of latest) saved.set(row.question_id, laterOf(saved.get(row.question_id), row));
   const { rows, answers } = graded(part, questions, saved);
   await writeResponses(sitting.id, rows);
   return answers;
@@ -350,6 +360,7 @@ async function moduleView(
         flagged: r.flagged,
         seconds: r.seconds,
         changes: r.changes,
+        answeredAt: r.answered_at ?? null,
       };
   return {
     key: part.key,
@@ -629,7 +640,7 @@ export async function saveAnswers(input: {
   const part = moduleOf(sitting.plan, input.module);
   if (!acceptsAnswers(part, input.now)) throw new ExamError("Time is up for this part.", "late");
   // checked again in the write's own statement: a stalled save landing after grading changes nothing
-  const rows = rowsFor(part, input.answers);
+  const rows = rowsFor(part, input.answers, input.now);
   const out = await saveOpen(sitting, part, rows, input.now);
   if (out.state === "missing") throw new ExamError("This exam is not available", "missing");
   if (out.state === "late") throw new ExamError("Time is up for this part.", "late");
@@ -650,7 +661,7 @@ export async function submitModule(input: {
 }) {
   const sitting = await owned(input.studentId, input.sittingId);
   const part = moduleOf(sitting.plan, input.module);
-  const latest = acceptsAnswers(part, input.now) ? rowsFor(part, input.answers) : [];
+  const latest = acceptsAnswers(part, input.now) ? rowsFor(part, input.answers, input.now) : [];
   if (latest.length) await saveOpen(sitting, part, latest, input.now);
   // read again: if another tab closed this module meanwhile, advance does not grade it again, so
   // that grading stands and nothing is laid over it

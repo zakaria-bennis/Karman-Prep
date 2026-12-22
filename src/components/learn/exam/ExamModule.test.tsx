@@ -34,7 +34,9 @@ vi.mock("@/components/learn/quiz-shell/QuizShell", () => ({
   ),
 }));
 
+import { emptyWorkspace, loadWorkspaces, saveWorkspaces } from "@/lib/quiz/workspace";
 import { ExamModule } from "./ExamModule";
+import { keepTabTime } from "./tab-times";
 
 const QID = "00000000-0000-4000-8000-000000000001";
 const SIGNALS = {
@@ -225,5 +227,71 @@ describe("the exam's autosave", () => {
       onSubmit.mock.calls[0] as unknown as [{ questionId: string; answer: string }[]]
     )[0];
     expect(sent.find((a) => a.questionId === QID)?.answer).toBe("B");
+  });
+});
+
+describe("a reload when another device was used (reliability A9)", () => {
+  const KEY = `${SITTING}:rw1`;
+  const NOW = Date.parse("2026-12-12T15:10:00Z");
+  const reload = (tabAt: string | null, savedAt: string) => {
+    vi.setSystemTime(NOW);
+    // what the tab kept: A, with a choice crossed out
+    saveWorkspaces(KEY, { [QID]: { ...emptyWorkspace(), answer: "A", crossedOut: ["D"] } });
+    if (tabAt) keepTabTime(KEY, QID, tabAt);
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(
+      <ExamModule
+        sittingId={SITTING}
+        serverNow={new Date(NOW).toISOString()}
+        module={
+          {
+            ...(view as object),
+            saved: {
+              [QID]: { answer: "B", seconds: 5, changes: 2, flagged: false, answeredAt: savedAt },
+            },
+          } as never
+        }
+        onSave={onSave}
+        onSubmit={vi.fn()}
+      />
+    );
+    return onSave;
+  };
+
+  it("shows and keeps the server's newer answer, not the tab's older one", async () => {
+    const onSave = reload("2026-12-12T15:01:00.000Z", "2026-12-12T15:05:00+00:00");
+    // what the quiz screen reads as it opens
+    expect(loadWorkspaces(KEY)[QID]).toMatchObject({ answer: "B", crossedOut: ["D"] });
+    await tick();
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it("keeps the tab's answer when it was given after the last save, and saves it", async () => {
+    const onSave = reload("2026-12-12T15:09:55.000Z", "2026-12-12T15:05:00+00:00");
+    expect(loadWorkspaces(KEY)[QID].answer).toBe("A");
+    await tick();
+    expect(onSave.mock.calls[0][0]).toEqual([
+      expect.objectContaining({ answer: "A", answeredAt: "2026-12-12T15:09:55.000Z", changes: 3 }),
+    ]);
+  });
+
+  it("sends the moment an answer was given, on the server's clock", async () => {
+    vi.setSystemTime(NOW);
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    // this device runs two minutes behind the server
+    render(
+      <ExamModule
+        sittingId={SITTING}
+        serverNow={new Date(NOW + 120_000).toISOString()}
+        module={view}
+        onSave={onSave}
+        onSubmit={vi.fn()}
+      />
+    );
+    fireEvent.click(screen.getByText("pick"));
+    await tick();
+    expect(onSave.mock.calls[0][0]).toEqual([
+      expect.objectContaining({ answer: "B", answeredAt: "2026-12-12T15:12:00.000Z" }),
+    ]);
   });
 });
