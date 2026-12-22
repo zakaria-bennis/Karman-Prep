@@ -13,6 +13,7 @@ import {
   PRACTICE_PLAN,
   PRIVATE_PACKAGES,
   PRO_PLAN,
+  PRO_TRIAL,
   SCHOOL_PLAN,
   TUTOR_AFFILIATE_PLAN as TA,
 } from "@/lib/marketing/offer";
@@ -61,8 +62,9 @@ export default function RefundsPage() {
             {PRO_PLAN.name} is {$(PRO_PLAN.monthly)} a month, {$(PRO_PLAN.threeMonths)} every 3
             months, or {$(PRO_PLAN.year)} for 12 months. The monthly and 3-month plans renew until
             cancelled. {PLAN_RENEWAL} The 12-month plan is one payment for twelve months and does
-            not renew. The time you have already paid for is not refunded. There is no free trial;
-            the Free plan is the way to try Karman first.
+            not renew. The time you have already paid for is not refunded. Your first{" "}
+            {PRO_PLAN.name} plan starts with a {PRO_TRIAL.days}-day free trial. Cancel before it
+            ends and you pay nothing.
           </p>
           <p>
             {PRO_PLAN.name} carries a score guarantee. {PRO_REMEDY}{" "}
