@@ -16,6 +16,7 @@ import {
 } from "@/lib/study-plan/summary";
 import { addDayKey, dayStart } from "@/lib/dates/calendar-days";
 import { between } from "@/lib/portal/progress";
+import { raised, raisedLately, type MoveRun } from "@/lib/skills/moves";
 
 export interface EmailTask {
   name: string;
@@ -40,9 +41,14 @@ const QUIET_DAYS = 2;
 /** How recent a win is still news. */
 const WIN_DAYS = 3;
 
-/** One true thing worth saying, the biggest first; null when there is none. */
-export function recentWin(data: Pick<PortalData, "student" | "streak">): string | null {
-  const { exams, days, log = [] } = data.student;
+/** One true thing worth saying, the biggest first; null when there is none. `runs` are the finished
+ *  quizzes that moved a level: the day log's own count is an estimate, so it is never praised. */
+export function recentWin(
+  data: Pick<PortalData, "student" | "streak" | "skills">,
+  runs: readonly MoveRun[],
+  today: string
+): string | null {
+  const { exams, days } = data.student;
   const sorted = [...exams].sort((a, b) => a.day - b.day);
   const last = sorted.at(-1);
   const before = sorted.slice(0, -1);
@@ -50,17 +56,23 @@ export function recentWin(data: Pick<PortalData, "student" | "streak">): string 
     const best = Math.max(...before.map((e) => e.score));
     if (last.score > best) return `${last.score} on your last exam, your best score yet.`;
   }
-  const proficientOn = (day: number) => log.find((l) => l.day === day)?.proficient;
-  const [now, then] = [proficientOn(days), proficientOn(days - WIN_DAYS)];
-  if (now !== undefined && then !== undefined && now > then)
-    return now - then === 1
-      ? "You brought a new skill up to Proficient."
-      : `You brought ${now - then} skills up to Proficient in the last few days.`;
+  const up = raisedLately(
+    raised(runs, (name) => data.skills[name]?.level),
+    today,
+    WIN_DAYS
+  );
+  if (up.length === 1) return `You brought ${up[0].name} up to Proficient.`;
+  if (up.length > 1)
+    return `You brought ${up.length} skills up to Proficient in the last few days.`;
   if (data.streak >= 3) return `You've done the Challenge ${data.streak} days in a row.`;
   return null;
 }
 
-export function studentEmail(data: PortalData, today: string): StudentEmail | NoEmail {
+export function studentEmail(
+  data: PortalData,
+  today: string,
+  runs: readonly MoveRun[] = []
+): StudentEmail | NoEmail {
   const plan = data.homework?.plan;
   if (!data.homework || !plan || (data.planId !== "pro" && data.planId !== "free")) return "plan";
   // an email built on half a list would be wrong
@@ -90,7 +102,7 @@ export function studentEmail(data: PortalData, today: string): StudentEmail | No
     tasks,
     minutes: about(minutes),
     week: weekSoFar(data.homework.work, today),
-    win: recentWin(data),
+    win: recentWin(data, runs, today),
     daysLeft: daysLeft !== null && daysLeft > 0 ? daysLeft : null,
   };
 }

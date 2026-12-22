@@ -8,7 +8,7 @@ import DidntLoad from "@/app/dashboard/student/_portal/DidntLoad";
 import { clock } from "@/app/dashboard/student/_portal/progressStats";
 import { outOf } from "@/components/portal-kit/format";
 import { Pill, Stat, Stats } from "@/components/portal-kit/kit";
-import type { DayTask } from "@/lib/parent/today";
+import { examOn, withEarly } from "@/lib/parent/today";
 import { addDayKey } from "@/lib/dates/calendar-days";
 import { Empty, Piece } from "./bits";
 import { useChild, useParent } from "./context";
@@ -61,19 +61,8 @@ export function Day({ onDay }: { onDay: (day: string) => void }) {
   const { report: r, work, today } = page;
   const name = child.firstName;
   const raised = new Set(child.raised.filter((x) => x.day === r.day).map((x) => x.name));
-  // class homework finished on this day though it was due on another
-  const listed = new Set(work.tasks.map((t) => t.name));
-  const early: DayTask[] = r.homework.completed
-    .filter((h) => !listed.has(h.title))
-    .map((h) => ({
-      id: `early ${h.title} ${h.dueOn}`,
-      name: h.title,
-      much: "",
-      kind: "mixed",
-      sort: "skill",
-      state: "done",
-    }));
-  const tasks = [...early, ...work.tasks];
+  const tasks = withEarly(work.tasks, r.early);
+  const exam = child.student.today ? examOn(child.student, child.student.today, r.day) : null;
   const step = (n: number) => onDay(addDayKey(r.day, n));
   const failed = work.failed;
 
@@ -105,7 +94,7 @@ export function Day({ onDay }: { onDay: (day: string) => void }) {
           <Piece title="Practiced">
             <ul className={styles.rows}>
               {r.skills.slice(0, 8).map((s) => (
-                <li key={s.id}>
+                <li key={s.label}>
                   <span>{s.label}</span>
                   <span className={styles.rowEnd}>
                     {raised.has(s.label) && <Pill tone="good">Proficient</Pill>}
@@ -116,11 +105,11 @@ export function Day({ onDay }: { onDay: (day: string) => void }) {
             </ul>
           </Piece>
         )}
-        {r.score.measuredThatDay && r.score.current !== null && (
+        {exam && (
           <Piece title="Exam">
-            <Stat hero value={r.score.current} />
-            {r.score.previous !== null && (
-              <p className={styles.small}>{r.score.previous} on the one before</p>
+            <Stat hero value={exam.score} />
+            {exam.before !== null && (
+              <p className={styles.small}>{exam.before} on the one before</p>
             )}
           </Piece>
         )}

@@ -15,7 +15,11 @@ import { studyChoice } from "@/lib/study-plan/student";
 import { appUrl } from "@/lib/billing-portal/stripe";
 import { untypedAdmin } from "@/lib/school/db";
 import { readAll } from "@/lib/db/read-all";
-import { dailyHtml, dailySubject } from "./daily-email";
+import { loadPortalData } from "@/lib/portal/load";
+import { readMoves } from "@/lib/skills/moves-server";
+import { studentContextFor } from "@/lib/student/context";
+import { dayKey } from "@/lib/student/streak";
+import { dailyEmail, dailyHtml, dailySubject, type DailyEmail } from "./daily-email";
 import { readDailyEmailTimes } from "./daily-email-settings";
 import {
   runDailyParentEmails,
@@ -24,6 +28,7 @@ import {
   type DailyEmailRunResult,
 } from "./daily-email-run";
 import { childHasDailyReport, loadDailyReport } from "./daily-report";
+import type { Child } from "./server";
 
 type User = {
   id: string;
@@ -65,12 +70,32 @@ export async function loadLinks(): Promise<DailyEmailLink[]> {
         student: {
           id: student.id,
           clerkId: student.clerk_id,
-          firstName: student.first_name || name.split(" ")[0],
+          // "Your student" whole, never its first word
+          firstName: student.first_name || student.last_name || name,
           name,
         },
       },
     ];
   });
+}
+
+/** The day as the email tells it. A day that only half loaded throws: the email would be wrong. */
+export async function loadDailyEmail(
+  parentUserId: string,
+  student: Child,
+  now: Date
+): Promise<{ email: DailyEmail; day: string }> {
+  const ctx = await studentContextFor(student.clerkId);
+  if (!ctx) throw new Error("the student could not be read");
+  const [data, moves, { report }] = await Promise.all([
+    loadPortalData(ctx),
+    readMoves(untypedAdmin(), student.clerkId),
+    loadDailyReport(parentUserId, student, undefined, now),
+  ]);
+  if (data.unread?.length || !data.homework || data.homework.failed)
+    throw new Error("part of the day could not be read");
+  const email = dailyEmail(student.firstName, data, report, moves, dayKey(now.getTime()));
+  return { email, day: report.day };
 }
 
 const deps: DailyEmailDeps = {
@@ -87,27 +112,21 @@ const deps: DailyEmailDeps = {
     return studyDays.includes(dayStart(dayKeyIn(now, link.parentTimeZone ?? "")).getDay());
   },
   async build(link, now) {
-    const { report } = await loadDailyReport(link.parentUserId, link.student, undefined, now);
+    const { email, day } = await loadDailyEmail(link.parentUserId, link.student, now);
     const stop = stopLink(
       appUrl(),
       "parent-daily",
       link.parentUserId,
       process.env.CRON_SECRET as string
     );
-    const input = {
-      childFirstName: link.student.firstName,
-      parentFirstName: link.parentFirstName,
-      report,
-      // the day the email describes, so a link opened the next morning still shows that day
-      stopUrl: stop,
-      portalUrl: `${appUrl()}/dashboard/parent/${link.student.id}/report?day=${report.day}`,
-    };
+    const home = `${appUrl()}/dashboard/parent?child=${link.student.id}`;
     return {
       headers: stopHeaders(stop),
       to: link.parentEmail ?? "",
-      subject: dailySubject(input),
-      html: dailyHtml(input),
-      day: report.day,
+      subject: dailySubject(email),
+      // the day the email describes, so a link opened the next morning still shows that day
+      html: dailyHtml(email, { day: `${home}&page=day&day=${day}`, home, stop }),
+      day,
     };
   },
   async claim(link, day) {
