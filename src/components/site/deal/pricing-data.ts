@@ -63,7 +63,7 @@ export interface PricePlan {
   price?: string;
   unit?: string;
   note?: string;
-  /** Pro: 12 months, 3 months, then monthly (PRO_TERMS). */
+  /** Pro: monthly, 3 months, then 12 months (PRO_TERMS). */
   terms?: PriceTerm[];
   /** The term picked until the family picks another. */
   defaultTerm?: number;

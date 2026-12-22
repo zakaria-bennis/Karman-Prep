@@ -33,94 +33,12 @@
   color: #fff;
 }
 
-/* The plans in a column: one is open as its full card, the others are a row each.
-   (two classes: the level check's result page clears the padding of every ul inside it) */
-.sheet .rows {
-  display: grid;
-  gap: 10px;
-  width: 100%;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.one {
+.card {
   width: 100%;
 }
-.rows > li[data-plan="pro"] {
-  --tint: #2e5fe0;
-}
-.rows > li[data-plan="cohort"] {
-  --tint: #f07a2e;
-}
-.rows > li[data-plan="private"] {
-  --tint: #1c9aa6;
-}
-/* a closed plan: the card's own tinted glass, flat, its name and line at the left, its price right */
-.sheet .rows .row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 2px 14px;
-  align-items: center;
-  width: 100%;
-  min-height: 72px;
-  padding: 12px 22px;
-  border-radius: 22px;
-  text-align: left;
-  color: #fff;
-  background:
-    linear-gradient(
-      165deg,
-      color-mix(in srgb, var(--tint) 38%, transparent),
-      color-mix(in srgb, var(--tint) 16%, transparent) 70%
-    ),
-    rgb(15 14 32 / 0.86);
-  transition: filter 160ms ease-out;
-}
-@media (hover: hover) and (pointer: fine) {
-  .row:hover {
-    filter: brightness(1.18);
-  }
-}
-.row:active {
-  filter: brightness(0.92);
-}
-.name {
-  font:
-    italic 400 22px / 1.15 var(--font-fraunces),
-    serif;
-}
-.what {
-  grid-column: 1;
-  color: var(--soft);
-  font-size: 14.5px;
-  font-weight: 500;
-}
-.cost {
-  grid-area: 1 / 2 / span 2;
-  text-align: right;
-  white-space: nowrap;
-}
-.cost b {
-  font:
-    700 24px / 1 var(--font-hanken),
-    var(--font-sans);
-}
-.cost small {
-  color: var(--soft);
-  font-size: 13.5px;
-  font-weight: 500;
-}
-/* a plan opens at once: the Pricing page's drop-in is for a page that loads, not for a press */
+/* the card opens at once: the Pricing page's drop-in is for a page that loads, not for a press */
 .sheet :global(.pz-card) {
   animation: none;
-}
-.sheet :global(.pl-rib span) {
-  animation: none;
-}
-/* Private's switch sits at the left, clear of the saving's ribbon across the corner */
-.sheet :global(.pz-term[data-swap]) {
-  right: auto;
-  left: 16px;
 }
 .more {
   color: #fff;
@@ -129,40 +47,11 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-/* three plans share one screen's height: on a phone or a short window an open card keeps its
-   first three facts, and the rows are a little slimmer */
+/* the card, its two lines and Not now share one screen's height: on a phone or a short window
+   the card keeps its first four facts (the Pricing page lists them all) */
 @media (max-width: 640px), (max-height: 880px) {
-  .rows :global(.pz-list li:nth-child(n + 4)) {
+  .card :global(.pz-list li:nth-child(n + 5)) {
     display: none;
-  }
-  .one :global(.pz-list li:nth-child(n + 5)) {
-    display: none;
-  }
-  .sheet .rows {
-    gap: 8px;
-  }
-  .sheet .rows .row {
-    min-height: 58px;
-    padding: 8px 18px;
-  }
-}
-/* a phone: Pro's term switch runs the card's whole width, so its three terms fit */
-@media (max-width: 640px) {
-  .sheet :global(.pz-term:not([data-swap])) {
-    left: 16px;
-  }
-  .sheet :global(.pz-term) button {
-    padding: 0 6px;
-    font-size: 13.5px;
-  }
-  .sheet {
-    gap: 8px;
-  }
-  .charge {
-    font-size: 13.5px;
-  }
-  .later {
-    min-height: 40px;
   }
 }
 
@@ -189,9 +78,6 @@
 }
 
 /* nothing today, then what and when: two lines kept, so the button never moves between terms */
-.rows .charge {
-  margin: 8px 0 4px;
-}
 .charge {
   margin: 0;
   text-align: center;

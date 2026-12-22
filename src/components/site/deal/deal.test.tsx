@@ -67,7 +67,7 @@ describe("the pricing page", () => {
   it("prices Pro by the month on every term, with what is billed under it", () => {
     const [pro, ...rest] = pricingData(new Date("2026-12-20T18:00:00Z")).self;
     expect(rest).toHaveLength(0);
-    const [year, quarter, month] = pro.terms ?? [];
+    const [month, quarter, year] = pro.terms ?? [];
     expect(year.price).toBe(formatPrice(Math.round(PRO_PLAN.year / 12)));
     expect(year.note).toContain(formatPrice(PRO_PLAN.year));
     expect(year.tag).toBe("Best value");

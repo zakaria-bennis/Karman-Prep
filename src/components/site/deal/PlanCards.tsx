@@ -6,8 +6,8 @@
 // (EveryPlan.tsx) shows them on their own, with the plan that fits named and a plan the account
 // already has in place of its button.
 //   A plan with a guarantee shows it at the top of the card, beside a shield.
-//   Pro carries one sliding pill in the top corner: 12 months, 3 months (picked to begin with) or
-//   Monthly. Its price is what the term comes to a month, with what is billed on the line under it.
+//   Pro carries one bar across its top: Monthly, 3 months (picked to begin with) or 12 months,
+//   with a highlight that slides. Its price is what the term comes to a month, with what is billed on the line under it.
 //   Private 20's saving is a ribbon that is pulled across its corner.
 //   The cohort card holds the choice of SAT date (one sliding pill, up to four dates; each cohort ends on
 //   one), its two dates on two lines, and the scholarship badge (its room is kept when a cohort has none). Pressing
@@ -164,14 +164,10 @@ export default function PlanCards({
   onPick,
   inSheet = false,
   only,
-  swap,
   onTerm,
 }: Omit<PriceProps, "headline"> & {
   /** One plan's card alone, with no switch above it (the free-trial pop-up shows each plan so). */
   only?: string;
-  /** With `only`: a pill in the card's top corner that swaps the card for another plan (the
-   *  free-trial pop-up's Private card: Private 10 or Private 20). */
-  swap?: { label: string; plans: string[]; onSwap: (id: string) => void };
   /** Told when a plan's term is picked, by its place in the plan's terms. */
   onTerm?: (plan: string, term: number) => void;
   /** Where to open (/billing): which side, and one plan's term already picked. */
@@ -257,28 +253,6 @@ export default function PlanCards({
                 }}
               >
                 {x.label}
-              </button>
-            ))}
-          </div>
-        ) : null}
-        {swap && swap.plans.includes(p.id) ? (
-          <div
-            className="pz-term"
-            data-swap=""
-            role="radiogroup"
-            aria-label={swap.label}
-            style={{ "--n": swap.plans.length, "--at": swap.plans.indexOf(p.id) } as CSSProperties}
-          >
-            <i aria-hidden="true" />
-            {swap.plans.map((id) => (
-              <button
-                key={id}
-                type="button"
-                role="radio"
-                aria-checked={id === p.id}
-                onClick={() => swap.onSwap(id)}
-              >
-                {[...self, ...tutor].find((x) => x.id === id)?.name ?? id}
               </button>
             ))}
           </div>
