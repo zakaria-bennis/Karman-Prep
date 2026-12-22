@@ -77,27 +77,31 @@ export function questionOf(value: unknown): SharedQuestion | null {
 
 /** A student's tutor: the tutor of their class, or their private tutor. */
 export async function tutorOf(
-  studentUuid: string
+  studentUuid: string,
+  /** The parent's page says when this didn't load, so there a failed read throws. */
+  { strict = false }: { strict?: boolean } = {}
 ): Promise<{ tutorUuid: string; cohortId: string | null } | null> {
   const supa = createAdminClient();
-  const { data: memberships } = await supa
+  const { data: memberships, error: classError } = await supa
     .from("cohort_members")
     .select("cohort_id, cohorts(tutor_user_id)")
     .eq("user_id", studentUuid)
     .is("left_at", null)
     .order("joined_at", { ascending: false })
     .limit(1);
+  if (strict && classError) throw classError;
   const first = (memberships ?? [])[0] as
     | { cohort_id: string; cohorts: { tutor_user_id: string | null } | null }
     | undefined;
   if (first?.cohorts?.tutor_user_id)
     return { tutorUuid: first.cohorts.tutor_user_id, cohortId: first.cohort_id };
-  const { data: own } = await supa
+  const { data: own, error: ownError } = await supa
     .from("tutor_assignments")
     .select("tutor_user_id")
     .eq("student_user_id", studentUuid)
     .is("ended_at", null)
     .maybeSingle();
+  if (strict && ownError) throw ownError;
   return own?.tutor_user_id ? { tutorUuid: own.tutor_user_id, cohortId: null } : null;
 }
 

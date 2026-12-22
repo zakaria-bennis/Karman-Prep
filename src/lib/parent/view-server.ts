@@ -392,7 +392,7 @@ export async function tutorChat(
   db: Db,
   studentUserId: string
 ): Promise<{ tutor: string | null; lines: ChatLine[] }> {
-  const found = await tutorOf(studentUserId);
+  const found = await tutorOf(studentUserId, { strict: true });
   if (!found) return { tutor: null, lines: [] };
   const [{ data: person }, { data, error }] = await Promise.all([
     db.from("users").select("first_name").eq("id", found.tutorUuid).maybeSingle(),
