@@ -50,6 +50,7 @@ export default function Schedule({ onGo }: { onGo: Go }) {
     return (
       <div className={t.page}>
         <Head title="Schedule" />
+        <section className={`${glass} ${s.board} ${s.blank}`} aria-busy="true" />
       </div>
     );
   const now = Date.now();

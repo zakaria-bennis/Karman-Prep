@@ -26,12 +26,20 @@
   min-width: 0;
 }
 
-.sub {
-  margin: 12px 0 0;
-  padding: 0 10px;
+.list h3,
+.list > p {
+  padding: 0 4px;
   font-size: 13px;
-  font-weight: 600;
   line-height: 1.4;
+}
+
+.list h3 {
+  margin: 12px 0 0;
+  font-weight: 600;
+}
+
+.list > p {
+  font-weight: 500;
 }
 
 /* the chosen status in the list: a lens, never a colored edge */
