@@ -258,3 +258,18 @@ it("PR-44 transferred inequalities and system lines are shaded regions, 3p+4>19 
     ["implicit", "implicit", []],
   ]);
 });
+
+it("a point in r brings r=1 as a value to slide, its row's circle off (RC-19)", () => {
+  const engine = seeded();
+  const result = applyTransfer(
+    engine,
+    P(["(r,\\frac{2r}{5}+\\frac{3}{5})"], { sourceId: "choice:B", dependencies: ["r=1"] }),
+    "mouse"
+  );
+  expect(result.status).toBe("added");
+  const rows = engine.getExpressions().filter((r) => r.latex);
+  expect(rows.map((r) => [r.latex, r.hidden ?? false])).toEqual([
+    ["r=1", true],
+    ["(r,\\frac{2r}{5}+\\frac{3}{5})", false],
+  ]);
+});
