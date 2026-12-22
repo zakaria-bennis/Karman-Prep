@@ -3,7 +3,8 @@
 // Answering a family (Leads, Messages, and Today): send a reply, mark their messages handled, and ask
 // the assistant to read again or redraft. Zod first, then the real admin role. Only Send posts a
 // message, and only a person presses it: the assistant drafts, never sends (founder, 2026-11-12).
-import { revalidatePath } from "next/cache";
+// Nothing is revalidated here: these pages are read fresh every time, and the screen that pressed asks
+// for them again itself. Doing it here would hold the answer until the whole page was drawn.
 import { z } from "zod";
 import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/admin-guard";
 import { logAdmin } from "@/lib/admin/portal/activity";
@@ -31,9 +32,6 @@ async function run<S extends z.ZodType>(
   try {
     const admin = await requireAdmin();
     const message = await work(v.data, admin);
-    revalidatePath("/admin/messages/[parentId]/[studentId]", "page");
-    revalidatePath("/admin/leads");
-    revalidatePath("/admin");
     return { ok: true, message };
   } catch (err) {
     if (err instanceof AdminRequiredError) return { ok: false, error: "Only admins can do this." };

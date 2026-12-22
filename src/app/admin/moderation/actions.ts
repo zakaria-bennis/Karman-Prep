@@ -3,7 +3,8 @@
 // The moderation queue's presses: let a held message through, keep it out, warn who sent it, lift a
 // paused student's chat, and read what else a sender has done. Zod first, then the real admin role. Each
 // decision is kept twice: on the message with who decided (moderation_actions), and in the founder's log.
-import { revalidatePath } from "next/cache";
+// Nothing is revalidated here: these pages are read fresh every time, and the screen that pressed asks
+// for them again itself. Doing it here would hold the answer until the whole page was drawn.
 import { z } from "zod";
 import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/admin-guard";
 import { logAdmin } from "@/lib/admin/portal/activity";
@@ -38,8 +39,6 @@ async function run<S extends z.ZodType>(
   try {
     const admin = await requireAdmin();
     const message = await work(v.data, admin);
-    revalidatePath("/admin/moderation");
-    revalidatePath("/admin");
     return { ok: true, message };
   } catch (err) {
     if (err instanceof AdminRequiredError) return { ok: false, error: "Only admins can do this." };

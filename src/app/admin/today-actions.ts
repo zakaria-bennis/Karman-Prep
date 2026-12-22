@@ -4,7 +4,8 @@
 // report, a seat, a reported question) go through that action, which checks and writes as it always
 // did; a call, a failed payment, a tutor or something broken is marked done in the founder's log. Every
 // one leaves a line there, which is what the ring counts. Zod first, then the real admin role.
-import { revalidatePath } from "next/cache";
+// Nothing is revalidated here: these pages are read fresh every time, and the screen that pressed asks
+// for them again itself. Doing it here would hold the answer until the whole page was drawn.
 import { z } from "zod";
 import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/admin-guard";
 import { SETTLED, logAdmin, unsettle } from "@/lib/admin/portal/activity";
@@ -116,7 +117,6 @@ export async function settleNeed(raw: unknown): Promise<SettleResult> {
   // a "done" lives only in the log: if it was not kept, the row would be back on the next visit
   if (how.do === "done" && !kept)
     return { ok: false, error: "That did not save. Try again in a minute." };
-  revalidatePath("/admin");
   return r;
 }
 
@@ -130,7 +130,6 @@ export async function unsettleNeed(raw: unknown): Promise<SettleResult> {
     return { ok: false, error: "Only admins can do this." };
   }
   if (!(await unsettle(v.data.id))) return { ok: false, error: "That did not go through." };
-  revalidatePath("/admin");
   return { ok: true };
 }
 

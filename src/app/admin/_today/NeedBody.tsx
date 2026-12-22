@@ -3,6 +3,7 @@
 // What a row on Today opens to: what he needs to know, and the buttons that settle it there. One main
 // button a row. Everything goes through settleNeed (today-actions.ts), which checks he is the admin.
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import { kit } from "@/components/portal-kit/kit";
@@ -445,6 +446,7 @@ function SeatBody({ need, onGone }: { need: Of<"seat">; onGone: Done }) {
 
 function WorkshopBody({ need, onGone }: { need: Of<"workshop">; onGone: Done }) {
   const leave = useLeave();
+  const router = useRouter();
   return (
     <WorkshopFields
       which={need.which}
@@ -453,7 +455,8 @@ function WorkshopBody({ need, onGone }: { need: Of<"workshop">; onGone: Done }) 
       joinUrl={need.joinUrl}
       hosts={need.hosts}
       onSaved={(ready) => {
-        if (ready) leave(() => onGone({ said: `${need.topic} is ready.` }));
+        if (ready) leave(() => onGone({ said: "Ready." }));
+        else router.refresh();
       }}
     >
       <Link className={kit.quiet} href="/admin/workshops">

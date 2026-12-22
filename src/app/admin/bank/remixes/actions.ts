@@ -2,7 +2,8 @@
 
 // Taking a remix out of use, and putting one back. Writes question_remixes.status only: never the bank,
 // never what a student was given or answered. Zod first, then the real admin role.
-import { revalidatePath } from "next/cache";
+// Nothing is revalidated here: these pages are read fresh every time, and the screen that pressed asks
+// for them again itself. Doing it here would hold the answer until the whole page was drawn.
 import { z } from "zod";
 import { AdminRequiredError, requireAdmin } from "@/lib/auth/admin-guard";
 import { logAdmin } from "@/lib/admin/portal/activity";
@@ -40,8 +41,6 @@ async function move(
       `remix:${v.data.remixId}`,
       to === "pulled" ? "Pulled a remix" : "Put a remix back"
     );
-    revalidatePath("/admin/bank/remixes");
-    revalidatePath("/admin");
     return {
       ok: true,
       message: to === "pulled" ? "Out. Nobody else gets it." : "Students can get it again.",
