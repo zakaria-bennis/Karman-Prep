@@ -3,7 +3,8 @@
 // Workshops: change one (topic, host, Zoom link), add an extra one, call one off, put it back, and
 // paste the recording afterwards. Zod first, then the real admin role; each change writes one line to
 // the founder's log (admin_activity). Only live_events is written; nobody is emailed.
-import { revalidatePath } from "next/cache";
+// Nothing is revalidated here: these pages are read fresh every time, and the screen that pressed asks
+// for them again itself. Doing it here would hold the answer until the whole page was drawn.
 import { z } from "zod";
 import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/admin-guard";
 import { logAdmin } from "@/lib/admin/portal/activity";
@@ -26,8 +27,6 @@ async function run<S extends z.ZodType>(
   try {
     const admin = await requireAdmin();
     const message = await work(v.data, admin);
-    revalidatePath("/admin/workshops");
-    revalidatePath("/admin");
     return { ok: true, message };
   } catch (err) {
     if (err instanceof AdminRequiredError) return { ok: false, error: "Only admins can do this." };

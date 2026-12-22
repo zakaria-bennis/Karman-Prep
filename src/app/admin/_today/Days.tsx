@@ -2,10 +2,10 @@
 
 // A day of the business, stepped through as the student steps through a day of homework: what came in,
 // who joined, how much was practiced and who was taught, then each of them by the time it happened. Week
-// lays seven days side by side; pressing one goes to it. Everything is real (src/lib/admin/portal/days.ts).
+// lays seven days side by side, showing whichever figure is chosen; pressing a day goes to it. Everything is real (src/lib/admin/portal/days.ts).
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import lib from "@/app/dashboard/student/_portal/library.module.css";
 import { arrive } from "@/app/dashboard/student/_portal/homeworkMotion";
 import { SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMotion";
@@ -198,7 +198,17 @@ function Happened({ item }: { item: DayItem }) {
   return <li data-in>{item.href ? <Link href={item.href}>{inner}</Link> : <div>{inner}</div>}</li>;
 }
 
-/** Seven days side by side: each day's money over a bar as tall as its answers, and who joined. */
+type Measure = "money" | "people" | "answers" | "sessions";
+const MEASURES: Array<[Measure, string]> = [
+  ["money", "Money in"],
+  ["people", "New people"],
+  ["answers", "Questions answered"],
+  ["sessions", "Sessions"],
+];
+const inWords = (m: Measure, n: number | null) =>
+  n === null ? "Not read" : m === "money" ? dollars(n) : count(n);
+
+/** Seven days side by side. The tile chosen above is what the bars show, one number under each. */
 function Week({
   days,
   today,
@@ -208,61 +218,68 @@ function Week({
   today: string;
   onDay: (key: string) => void;
 }) {
-  const top = Math.max(1, ...days.map((d) => d.answers ?? 0));
-  const sum = (of: (d: AdminDay) => number | null) => {
-    const all = days.map(of);
-    return all.includes(null) ? null : all.reduce<number>((n, x) => n + (x ?? 0), 0);
-  };
-  const totals: Array<[string, string | null]> = [
-    ["Money in", sum((d) => d.money) === null ? null : dollars(sum((d) => d.money) ?? 0)],
-    ["New people", count(sum((d) => d.people) ?? 0)],
-    [
-      "Questions answered",
-      sum((d) => d.answers) === null ? null : count(sum((d) => d.answers) ?? 0),
-    ],
-    ["Sessions", count(sum((d) => d.sessions) ?? 0)],
-  ];
+  const still = useStill();
+  const [shows, setShows] = useState<Measure>("money");
+  const top = Math.max(1, ...days.map((d) => d[shows] ?? 0));
+  const total = (m: Measure) =>
+    days.some((d) => d[m] === null) ? null : days.reduce((n, d) => n + (d[m] ?? 0), 0);
+  const name = MEASURES.find(([m]) => m === shows)![1];
   return (
     <div className={t.dayBody}>
-      <div className={t.facts} data-in>
-        {totals.map(([label, v]) => (
-          <div key={label}>
-            {v === null ? (
+      <div className={t.facts} role="group" aria-label="What the bars show" data-in>
+        {MEASURES.map(([m, label]) => (
+          <button
+            key={m}
+            type="button"
+            className={t.pick}
+            aria-pressed={shows === m}
+            onClick={() => setShows(m)}
+          >
+            {shows === m && (
+              <motion.span
+                layoutId="admin-week-shows"
+                className={t.lens}
+                transition={still ? STILL : SLIDE}
+              />
+            )}
+            {total(m) === null ? (
               <b className={t.unknown}>Not read</b>
             ) : (
               <span className={t.rolling}>
-                <b>{v}</b>
+                <b>{inWords(m, total(m))}</b>
               </span>
             )}
             <span>{label}</span>
-          </div>
+          </button>
         ))}
       </div>
-      <ul className={t.week}>
-        {days.map((d) => (
-          <li key={d.key} data-in data-today={d.key === today || undefined}>
-            <button
-              type="button"
-              onClick={() => onDay(d.key)}
-              aria-label={`${said(d.key, { weekday: "long", month: "long", day: "numeric" })}: ${d.money === null ? "money not read" : `${dollars(d.money)} in`}, ${d.people} new people, ${d.answers ?? "unknown"} answers, ${d.sessions} sessions`}
-            >
-              <span className={t.weekDay}>
-                <b>{d.key === today ? "Today" : said(d.key, { weekday: "short" })}</b>
-                <i>{said(d.key, { day: "numeric" })}</i>
-              </span>
-              <span className={t.column} aria-hidden="true">
-                <i style={{ height: `${Math.max(3, ((d.answers ?? 0) / top) * 100)}%` }} />
-              </span>
-              <span className={t.weekWords}>
-                <b>{d.money === null ? "?" : dollars(d.money)}</b>
-                <small>{d.people} new</small>
-                <small>
-                  {d.answers === null ? "?" : count(d.answers)} <span>answers</span>
-                </small>
-              </span>
-            </button>
-          </li>
-        ))}
+      <ul className={t.week} aria-label={`${name}, each day`}>
+        {days.map((d) => {
+          const n = d[shows];
+          return (
+            <li key={d.key} data-in data-today={d.key === today || undefined}>
+              <button
+                type="button"
+                onClick={() => onDay(d.key)}
+                aria-label={`${said(d.key, { weekday: "long", month: "long", day: "numeric" })}, ${name}: ${inWords(shows, n)}`}
+              >
+                <span className={t.weekDay}>
+                  <b>{d.key === today ? "Today" : said(d.key, { weekday: "short" })}</b>
+                  <i>{said(d.key, { day: "numeric" })}</i>
+                </span>
+                <span className={t.column} aria-hidden="true">
+                  {/* a new measure is a new bar, so it grows again */}
+                  <i
+                    key={shows}
+                    data-none={(n ?? 0) <= 0 || undefined}
+                    style={{ "--v": Math.max(0, n ?? 0) / top } as CSSProperties}
+                  />
+                </span>
+                <span className={t.weekValue}>{inWords(shows, n)}</span>
+              </button>
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

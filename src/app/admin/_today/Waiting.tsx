@@ -1,11 +1,11 @@
 "use client";
 
-// Today's first screen: what needs him. On the left the ring, which fills as he settles things, a line
-// that changes, and what is next on the calendar; on the right each thing as a row that opens in place
+// Today's first screen: what needs him. On the left the ring, which fills as he settles things, and
+// what is next on the calendar; on the right each thing as a row that opens in place
 // and is settled there (NeedBody.tsx). It is the student's Today, with his work in it.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState, useTransition, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { cut, useClock } from "@/app/dashboard/student/_portal/homeworkMotion";
 import { Pill, glass, kit } from "@/components/portal-kit/kit";
@@ -42,35 +42,38 @@ const PERSON: ReadonlySet<NeedKind> = new Set<NeedKind>([
 export default function Waiting({
   needs,
   doneToday,
-  lines,
   next,
 }: {
   needs: Needs;
   /** What he settled today, in words, newest first. */
   doneToday: string[];
-  /** The changing line under the ring (Lines.tsx): it comes when the days have been read. */
-  lines: ReactNode;
   next: NextUp[];
 }) {
   const router = useRouter();
-  const [gone, setGone] = useState<ReadonlySet<string>>(new Set());
+  // what he settled here, by the row's id, with the words for it
+  const [gone, setGone] = useState<ReadonlyMap<string, string>>(new Map());
   const [said, setSaid] = useState<Gone | null>(null);
   const [wide, setWide] = useState<ReadonlySet<NeedKind>>(new Set());
   const [reading, reread] = useTransition();
   const list = useMemo(() => needs.list.filter((n) => !gone.has(n.id)), [needs, gone]);
-  // a row the server still lists after it was settled here stays away; one that comes back later (it
-  // happened again) is a new visit
-  const done = doneToday.length + needs.list.filter((n) => gone.has(n.id)).length;
+  // settled here and not read again yet: they count, and are listed, before the ones the server knows of
+  const did = [...needs.list.flatMap((n) => gone.get(n.id) ?? []).reverse(), ...doneToday];
+  const done = did.length;
   const left = list.length;
 
+  // The menu's numbers and the day under this follow once he pauses: reading the page again after every
+  // press would make the next press wait behind it.
+  const pause = useRef(0);
   const leave = useCallback(
-    (id: string, g: Gone) => {
-      setGone((s) => new Set(s).add(id));
+    (id: string, title: string, g: Gone) => {
+      setGone((s) => new Map(s).set(id, `${title}: ${g.said}`));
       setSaid(g);
-      router.refresh();
+      window.clearTimeout(pause.current);
+      pause.current = window.setTimeout(() => router.refresh(), 3000);
     },
     [router]
   );
+  useEffect(() => () => window.clearTimeout(pause.current), []);
   useEffect(() => {
     if (!said) return;
     const timer = window.setTimeout(() => setSaid(null), 9000);
@@ -83,7 +86,6 @@ export default function Waiting({
     <div className={t.today}>
       <section className={`${glass} ${t.side}`} aria-label="At a glance">
         <Ring left={left} done={done} />
-        {lines}
         <ComingUp next={next} />
       </section>
 
@@ -127,7 +129,7 @@ export default function Waiting({
                     detail={n.detail}
                     end={<Pill tone={n.late ? "warn" : "calm"}>{KIND_WORD[n.kind]}</Pill>}
                   >
-                    <NeedBody need={n} onGone={(g) => leave(n.id, g)} />
+                    <NeedBody need={n} onGone={(g) => leave(n.id, n.title, g)} />
                   </OpenRow>
                 )),
                 ...(all.length > shown.length
@@ -148,7 +150,7 @@ export default function Waiting({
           </OpenList>
         )}
         <Follows className={t.foot}>
-          <Finished words={doneToday} />
+          <Finished words={did} />
           <AnimatePresence>
             {said && (
               <motion.p
@@ -170,7 +172,7 @@ export default function Waiting({
                       void unsettleNeed({ id }).then((r) => {
                         if (!r.ok) return setSaid({ said: r.error });
                         setGone((s) => {
-                          const back = new Set(s);
+                          const back = new Map(s);
                           back.delete(id);
                           return back;
                         });
@@ -210,34 +212,30 @@ const ROUND = 2 * Math.PI * R;
 function Ring({ left, done }: { left: number; done: number }) {
   const all = left + done;
   return (
-    <div
-      className={t.ring}
-      role="img"
-      aria-label={left ? `${left} left, ${done} done today` : `All clear, ${done} done today`}
-    >
-      <svg viewBox="0 0 168 168" width="168" height="168" aria-hidden="true">
-        <circle cx="84" cy="84" r={R} className={t.track} />
-        <circle
-          cx="84"
-          cy="84"
-          r={R}
-          className={t.fill}
-          data-none={all > 0 && !done ? "" : undefined}
-          strokeDasharray={ROUND}
-          strokeDashoffset={ROUND * (1 - (all ? done / all : 1))}
-          transform="rotate(-90 84 84)"
-        />
-      </svg>
-      {left === 0 ? (
-        <svg className={t.tick} viewBox="0 0 24 24" width="64" height="64" aria-hidden="true">
-          <path d="M5.500 12.500l4.200 4.200L18.500 8" pathLength={1} />
+    <div className={t.left}>
+      <div className={t.ring}>
+        <svg viewBox="0 0 168 168" width="168" height="168" aria-hidden="true">
+          <circle cx="84" cy="84" r={R} className={t.track} />
+          <circle
+            cx="84"
+            cy="84"
+            r={R}
+            className={t.fill}
+            data-none={all > 0 && !done ? "" : undefined}
+            strokeDasharray={ROUND}
+            strokeDashoffset={ROUND * (1 - (all ? done / all : 1))}
+            transform="rotate(-90 84 84)"
+          />
         </svg>
-      ) : (
-        <p>
+        {left === 0 ? (
+          <svg className={t.tick} viewBox="0 0 24 24" width="64" height="64" aria-hidden="true">
+            <path d="M5.500 12.500l4.200 4.200L18.500 8" pathLength={1} />
+          </svg>
+        ) : (
           <Rolling value={left} />
-          <span>left</span>
-        </p>
-      )}
+        )}
+      </div>
+      <p>{left ? "Left today" : "All done"}</p>
     </div>
   );
 }
