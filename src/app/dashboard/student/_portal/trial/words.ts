@@ -83,15 +83,15 @@ export function startedLine(term: ProTerm, now: Date, timeZone?: string): string
   return `Nothing was charged today. Your first payment is ${formatPrice(t.price)} on ${chargeDay(now, timeZone)}.`;
 }
 
-/** The payment page's three steps: what happens today, during the free days, and on the day the
- *  first payment is taken. Only things that really happen (no reminder email is sent yet). */
+/** The payment page's three steps: today, the reminder the day before the first payment
+ *  (src/lib/billing/trial-reminder.ts sends it), and the day that payment is taken. */
 export function trialSteps(term: ProTerm, now: Date, timeZone?: string) {
   const t = PRO_TERMS.find((x) => x.term === term) ?? PRO_TERMS[0];
   return [
     { when: "Today", what: `All of ${PRO_PLAN.name} opens. You pay $0.` },
     {
-      when: `Your ${PRO_TRIAL.days} free days`,
-      what: "Take a full-length exam and see your predicted score.",
+      when: chargeDay(new Date(now.getTime() - DAY), timeZone),
+      what: "We email you a reminder.",
     },
     {
       when: chargeDay(now, timeZone),
