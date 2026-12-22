@@ -403,7 +403,7 @@ const TASKS = [
   },
 ] as const;
 
-/** Free's questions, said plainly at the top of Today: how many of the 100 are left, as a count and
+/** Free's questions, said plainly at the top of Today: how many of the 50 are left, as a count and
  *  a thin band. Pressing it opens the Upgrade sheet; once none are left it says so. */
 function FreeLeft({ left }: { left: number }) {
   const total = FREE_PLAN.questionLimit;
@@ -497,7 +497,7 @@ export function Today() {
                     askUpgrade("questions");
                     return false;
                   }
-                  // the challenge question never uses up Free's 100 (founder, 2026-11-14)
+                  // the challenge question never uses up Free's 50 (founder, 2026-11-14)
                   return playTask(task.key);
                 }}
               >
@@ -564,7 +564,7 @@ export function Modes({
               type="button"
               className={styles.mode}
               onClick={() => {
-                // Free's 100 questions used up: what asks new questions opens the Upgrade sheet
+                // Free's 50 questions used up: what asks new questions opens the Upgrade sheet
                 const out = gate !== null && isLocked("questions", gate.planId, gate.access);
                 if (mode.icon === "endless" && section)
                   return out

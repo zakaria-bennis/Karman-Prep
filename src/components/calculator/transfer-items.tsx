@@ -33,7 +33,13 @@ export function stemControl(
 ): TransferControlView | null {
   let segments = segmentCache.get(stem);
   if (segments === undefined) {
-    segments = splitMathText(stem.text, stem.serializedFunctionLines, true, true);
+    segments = splitMathText(
+      stem.text,
+      stem.serializedFunctionLines,
+      true,
+      true,
+      stem.serializedFunctionLines
+    );
     segmentCache.set(stem, segments);
   }
   // The run-shift guard: the rendered math must be the whole-text segment it maps to.

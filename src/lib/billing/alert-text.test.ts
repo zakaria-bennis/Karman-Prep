@@ -16,10 +16,10 @@ describe("the founder's alerts", () => {
       amount: "$2,495",
       buyer: parent,
       bank: false,
-      call: true,
+      tutor: true,
     });
     expect(t.subject).toBe("SALE: Private 20, $2,495, Pat Lee");
-    expect(t.lines).toContain("Call them to plan the first session.");
+    expect(t.lines).toContain("Next: assign their tutor in Admin, under Private.");
     expect(t.lines).toContain("Phone: +15125550142");
     expect(t.lines).toContain("Account: parent");
   });
@@ -30,7 +30,7 @@ describe("the founder's alerts", () => {
       amount: "$69",
       buyer: { name: null, email: "kid@example.com", phone: null, role: "student" },
       bank: true,
-      call: false,
+      tutor: false,
     });
     expect(t.subject).toBe("SALE: Pro, monthly, $69, kid@example.com");
     expect(t.lines).toContain("Paid by bank transfer. The money has arrived.");

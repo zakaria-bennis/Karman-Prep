@@ -6,7 +6,7 @@
 // ============================================================
 
 import { appUrl, captured } from "@/lib/reserve/notify";
-import { MARCH_PROGRAM, PRACTICE_PLAN, PRIVATE_PACKAGES, PRO_PLAN } from "@/lib/marketing/offer";
+import { MARCH_PROGRAM, PRIVATE_PACKAGES, PRO_PLAN } from "@/lib/marketing/offer";
 import {
   BANK_FAILED_BUTTON,
   BANK_FAILED_FOOT,
@@ -20,7 +20,6 @@ import { claimOnce } from "./alerts";
 export function buyerWhat(planId: string): string {
   const pkg = PRIVATE_PACKAGES.find((p) => p.id === planId);
   if (pkg) return pkg.name;
-  if (planId === "practice") return PRACTICE_PLAN.name;
   if (planId === "pro") return PRO_PLAN.name;
   if (planId === "cohort") return `the ${MARCH_PROGRAM.planName}`;
   return "your Karman plan";

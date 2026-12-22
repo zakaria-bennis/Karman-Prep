@@ -10,7 +10,7 @@ import type { SkillLevel } from "@/components/portal/skill-levels";
 import type { StudentAccount, StudentContext } from "@/lib/student/context";
 import { loadCalendar } from "@/components/student-portal/calendar/load";
 import { challengeAnsweredCount } from "@/lib/daily-ten/challenge";
-import { utcDayKey } from "@/lib/daily-challenge/selection";
+import { challengeDayKey } from "@/lib/daily-challenge/selection";
 import { dailyTenDays, doneToday } from "@/lib/student/daily-ten";
 import { predictedFromRange } from "@/lib/student/progress";
 import type { ExamResult } from "@/lib/exams/result";
@@ -25,15 +25,18 @@ import {
 } from "@/lib/student/skill-levels-server";
 import { subSkillQuestionCount } from "@/lib/subskills/map";
 import { createAdminClient } from "@/lib/supabase/server";
+import { studentSettings } from "./student-settings";
 import { quizAccessFor } from "@/lib/assembler/plan-gate";
 import { CHALLENGE_SUBJECTS, getClaimState, getUsage } from "@/lib/plans";
 import { SECTIONS, SKILLS } from "@/app/dashboard/student/_portal/skills72";
 import type { PortalData, Unread } from "./data";
 import { portalPlanOf } from "./plan";
 import { loadEntry } from "@/lib/score-reports/entry";
+import { loadProGuarantee } from "@/lib/pro-guarantee/store";
 import { dayKey } from "@/lib/student/streak";
 import { challengeRun } from "@/lib/daily-challenge/streak-run";
 import { loadHomework, workshopOf } from "./homework";
+import { loadStudyPlan } from "@/lib/study-plan/store";
 import { readSittings } from "./mistakes";
 import { loadRewards } from "./rewards";
 import { payUnpaidRunCoins } from "@/lib/play/server/unpaid-coins";
@@ -184,16 +187,7 @@ function startAccountReads(db: SupabaseClient, clerkId: string, account: Student
         .eq("user_id", account.userId)
         .limit(100)
     ),
-    settings: db
-      .from("student_settings")
-      .select("prefs, welcomed_at")
-      .eq("user_id", account.userId)
-      .maybeSingle()
-      .then(
-        (r) =>
-          r.data as { prefs: Record<string, unknown> | null; welcomed_at: string | null } | null,
-        () => null
-      ),
+    settings: studentSettings(clerkId),
     usage: limited ? getUsage(clerkId).catch(() => undefined) : undefined,
   };
 }
@@ -221,6 +215,7 @@ export function startPortalReads(
   return {
     clerkId,
     nowMs,
+    own,
     unread,
     /** Starts the reads that need the account id and plan (loadStudentContext's onAccount). */
     onAccount: (account: StudentAccount) => {
@@ -341,7 +336,9 @@ export function startPortalReads(
         (r) => ((r.data ?? []) as { day: string }[]).map((d) => d.day),
         () => [] as string[]
       ),
-    challengeToday: challengeAnsweredCount(clerkId, utcDayKey(new Date(nowMs))).catch(() => 0),
+    challengeToday: challengeAnsweredCount(clerkId, challengeDayKey(new Date(nowMs))).catch(
+      () => 0
+    ),
     satDates: rows<{ test_date: string }>(
       db.from("sat_dates").select("test_date").gte("test_date", today).order("test_date")
     ),
@@ -403,7 +400,7 @@ export async function loadPortalData(
       db,
       { clerkId: ctx.clerkId, firstName: ctx.firstName },
       taught,
-      utcDayKey(new Date(nowMs))
+      challengeDayKey(new Date(nowMs))
     );
   // never fails the page: without the read, the upload and the folder are simply not shown. Read off
   // the Cohort only (a Private student may have bought the Cohort before, for the Scholarship folder).
@@ -560,17 +557,38 @@ export async function loadPortalData(
     dailyDone: doneToday(daily, nowMs),
     challengeDone: challengeToday >= CHALLENGE_SUBJECTS.length,
   };
-  const [drawSittings, homework, schedule, rewards, generatedAdmin, entry] = await Promise.all([
-    early.sittings,
-    // a Practice-menu student with a teacher or tutor (school seat, tutor code) has homework too
-    plan === "practice" && !ctx.hasTutor
-      ? null
-      : loadHomework(db, ctx, calendar, done, student.days, nowMs),
-    scheduleRead,
-    early.rewards,
-    early.generatedAdmin,
-    entryRead,
-  ]);
+  const [drawSittings, homework, schedule, rewards, generatedAdmin, entry, proGuarantee] =
+    await Promise.all([
+      early.sittings,
+      // a Practice-menu student with a teacher or tutor (school seat, tutor code) has homework too
+      plan === "practice" && !ctx.hasTutor
+        ? // Pro and Free have their own study plan; a school seat or a tutor's code has neither
+          ctx.plan.id === "pro" || ctx.plan.id === "free"
+          ? loadStudyPlan(
+              db,
+              {
+                userId: ctx.userId,
+                clerkId: ctx.clerkId,
+                own: early.own,
+                free: ctx.plan.id === "free",
+                satDate: ctx.testDate ? ctx.testDate.slice(0, 10) : null,
+                levels: Object.fromEntries(NAMES.map((n) => [n, skills[n].level])),
+                exams: examSittings.map((x) => x.completed_at),
+                done,
+              },
+              nowMs
+            )
+          : null
+        : loadHomework(db, ctx, calendar, done, student.days, nowMs),
+      scheduleRead,
+      early.rewards,
+      early.generatedAdmin,
+      entryRead,
+      // only a student whose own plan is Pro can be covered; the read never fails the portal
+      ["pro", "free", "practice"].includes(ctx.plan.id)
+        ? loadProGuarantee(ctx.clerkId, new Date(nowMs)).catch(() => null)
+        : null,
+    ]);
   const sittings = drawSittings((at) => student.days - between(dayKey(at), today));
   const working = NAMES.filter((n) => skills[n].level === 1 || skills[n].level === 2);
   const workshops = (calendar?.events ?? [])
@@ -612,6 +630,7 @@ export async function loadPortalData(
     generatedAdmin,
     reinforce: lastReinforce(examSittings),
     entry,
+    proGuarantee: proGuarantee?.covered ? proGuarantee : null,
     // the Settings Scholarship folder: on the Cohort, or after it for a student who bought it
     // (visibility only, no closing day yet; plans/claim-window.ts heldCohortPurchase)
     heldCohort: plan === "cohort" || Boolean((await claimRead)?.heldCohort),

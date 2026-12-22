@@ -7,8 +7,7 @@
 //   are 16 characters, each unlocked by its own challenge and by nothing else, each with a name of
 //   its own and a little story, not just its animal's name; the fox is every student's first, and
 //   its name is Karman.
-//   Coins should also buy things that are of real use (2026-11-16): a pass to start a full-length
-//   exam outside its window (he plans for exams to be started only on Saturday, 6 am to midnight),
+//   Coins should also buy things that are of real use (2026-11-16):
 //   a way to keep a streak through a missed day (he has seen the Streak saver and said it is fine),
 //   and a second chance inside a skill set: after a miss the student corrects it and pays coins so
 //   the run of right answers still counts and the skill can still level up (his example: three
@@ -46,10 +45,11 @@ export const EARNED = [
 
 export const BOX_PRICE = 250;
 
-/** Things of real use that coins buy. His rules (2026-11-16): an exam pass may be bought once a
- *  month and a streak saver once every two weeks, and three of each may be kept. Second chances
- *  may be bought in any number, but only one may be used in a skill. The prices are his (2026-11-16): a box 250, a second chance 500, a streak saver 1,500, an exam
- *  pass 3,000. */
+/** Things of real use that coins buy. His rules (2026-11-16): a streak saver may be bought once
+ *  every two weeks, and three may be kept. Second chances may be bought in any number, but only one
+ *  may be used in a skill. The prices are his (2026-11-16): a box 250, a second chance 500, a streak
+ *  saver 1,500. A Second chance puts a skill set's miss right and a Streak saver keeps a missed day
+ *  (src/lib/play). */
 export type Pass = {
   name: string;
   does: string;
@@ -62,22 +62,7 @@ export type Pass = {
   bank?: number;
   icon: PassKind;
 };
-/** Passes whose effect is not built yet: shown, but not sold to a signed-in student. Every pass
- *  works now: the Exam pass opens an exam outside Saturday (src/lib/exams/window.ts), a Second
- *  chance puts a skill set's miss right and a Streak saver keeps a missed day (src/lib/play). */
-export const PASSES_COMING_SOON: readonly string[] = [];
-
 export const PASSES: Pass[] = [
-  {
-    // one pass for both, the early start and the late one (he asked for them to be one)
-    name: "Exam pass",
-    does: "Start a full-length exam before or after Saturday",
-    price: 3000,
-    limit: "1 a month",
-    next: "in a month",
-    bank: 3,
-    icon: "exam",
-  },
   {
     name: "Streak saver",
     does: "Keeps your streak through one missed day",

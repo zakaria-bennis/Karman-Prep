@@ -40,8 +40,9 @@ export interface PlanEntitlements {
   maxSponsoredStudents?: number;
 }
 
-/** Plans Stripe bills as a recurring subscription (rows in `public.subscriptions`). */
-export const SUBSCRIPTION_PLAN_IDS = ["practice", "pro", "tutor-affiliate"] as const;
+/** Plans Stripe bills as a subscription (rows in `public.subscriptions`). Practice is not among them
+ *  (founder, 2026-12-20): it is never sold, only given by a school or a tutor's code. */
+export const SUBSCRIPTION_PLAN_IDS = ["pro", "tutor-affiliate"] as const;
 export type SubscriptionPlanId = (typeof SUBSCRIPTION_PLAN_IDS)[number];
 
 /** Plans bought with one payment. They become a `purchase` grant. */

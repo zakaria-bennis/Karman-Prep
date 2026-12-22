@@ -9,7 +9,6 @@ const shellDir = path.resolve(__dirname, "..");
 const names = [
   "BookmarkIcon",
   "RaiseHandIcon",
-  "ReviewMarkIcon",
   "CrossOutIcon",
   "PenIcon",
   "EraserIcon",

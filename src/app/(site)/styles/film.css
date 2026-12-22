@@ -148,6 +148,12 @@
   display: inline-flex;
   align-items: center;
 }
+/* the logo (KarmanLogo) in the bar: the fox's ears rise above its letters, so it stands a
+   little taller than the word it replaced, to look as big. It follows the bar's font size, which each
+   screen width sets (painted.css). */
+.ks .hd .mark .k-logo {
+  height: 1.3em;
+}
 .ks .hd nav {
   display: flex;
   align-items: center;

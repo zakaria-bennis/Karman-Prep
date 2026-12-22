@@ -1117,6 +1117,73 @@
     transition-delay: 0.05s;
   }
 
+  /* Closed, the rail is two pieces of glass with the scenery between them, unblurred: a pill that hugs
+     the icons at the top and one around the profile at the foot (founder, 2026-12-17). Open, it is one
+     panel, as before. The glass is drawn behind the rail (pseudo-elements), never on the rows, so the icons
+     stay exactly where they are and only the glass changes; the gap between the pills takes no pointer. */
+  .nav[data-rail] {
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+    pointer-events: none;
+    /* its entrance must not stay applied once over: an opacity held by an animation cuts the rail off
+       from the page behind it, and the glass drawn inside it would then have nothing to blur */
+    animation-fill-mode: backwards;
+  }
+
+  .nav[data-rail] > *,
+  .nav[data-rail][data-open] {
+    pointer-events: auto;
+  }
+
+  .nav[data-rail]::before,
+  .nav[data-rail] .items::before,
+  .nav[data-rail] .who::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--glass);
+    -webkit-backdrop-filter: var(--frost);
+    backdrop-filter: var(--frost);
+    box-shadow:
+      var(--lift),
+      inset 0 0 0 1px var(--glass-edge),
+      inset 0 1px 0 1px var(--glass-shine);
+    pointer-events: none;
+    transition: opacity 0.2s var(--out);
+  }
+
+  /* open: the one panel */
+  .nav[data-rail]::before {
+    inset: 0;
+    opacity: 0;
+  }
+
+  .nav[data-rail][data-open]::before {
+    opacity: 1;
+  }
+
+  /* closed: the two pills, each the closed rail's width, so a --pad of glass lies round every icon */
+  .nav[data-rail] .items::before,
+  .nav[data-rail] .who::before {
+    top: calc(-1 * var(--pad));
+    bottom: calc(-1 * var(--pad));
+    left: calc(-1 * var(--pad));
+    width: calc(var(--cell) + 2 * var(--pad));
+    border-radius: calc(var(--r-lens) + var(--pad));
+  }
+
+  .nav[data-rail] .who {
+    position: relative;
+  }
+
+  .nav[data-rail][data-open] .items::before,
+  .nav[data-rail][data-open] .who::before {
+    opacity: 0;
+  }
+
   /* the page starts one gap to the right of the closed rail; the open rail lies over it, so nothing
      on the page moves */
   .main {
@@ -1216,6 +1283,9 @@
   }
 
   .nav .word,
+  .nav::before,
+  .nav .items::before,
+  .nav .who::before,
   .art svg,
   .art [data-move] {
     transition: none;

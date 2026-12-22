@@ -154,10 +154,11 @@
   color: #06281a;
 }
 
-/* a link to join, once it opens: the same green as a saved spot */
+/* a link to join, once it opens: the main action, in the logo's yellow (a saved spot above stays green:
+   it marks a state, not an action) */
 a.join {
-  background: #22c36b;
-  color: #06281a;
+  background: var(--brand-go);
+  color: var(--brand-on-go);
   text-decoration: none;
 }
 

@@ -283,12 +283,12 @@ const P = {
 const STUDENTS = Object.values(P).filter((p) => p.role === "student");
 const ALL_CLERK = Object.values(P).map((p) => p.clerk_id);
 
-// Recurring plans. Plan model (pricing): Practice, Pro and the tutor-affiliate
+// Recurring plans. Plan model (pricing): Pro and the tutor-affiliate
 // plan are subscriptions; Cohort and Private are one-time purchases recorded as
-// plan_grants by supabase/seeds/overnight/pricing.sql. Free has nothing.
+// plan_grants by supabase/seeds/overnight/pricing.sql. Practice is not sold: Ava's
+// is a grant in the same file. Free has nothing.
 // Old tier model: Cohort is tier small_group and Private is tier private.
 const PLAN_MODEL = {
-  practice: ["practice", "month"],
   pro: ["pro", "quarter"],
   affiliate: ["tutor-affiliate", "month"],
 };
@@ -360,7 +360,9 @@ async function main() {
   await del(`learn_node_status?user_id=${inList(ALL_CLERK)}`);
   await del(`quiz_attempts?student_id=${inList(ALL_CLERK)}`);
 
-  // Subscriptions (fake Stripe ids sub_<clerk_id>, so re-runs merge)
+  // Subscriptions (fake Stripe ids sub_<clerk_id>, so re-runs merge). An older seed gave Ava a
+  // Practice subscription; Practice is no longer sold, so that row goes.
+  await del(`subscriptions?stripe_subscription_id=eq.sub_${P.practice.clerk_id}`);
   const subRow = (k) => ({
     user_id: P[k].clerk_id,
     stripe_subscription_id: `sub_${P[k].clerk_id}`,
@@ -393,7 +395,7 @@ async function main() {
   console.log(`  ✓ ${subs.length} subscriptions: ${who.join(", ") || "none"}`);
   if (!subs.some((r) => r.plan_id))
     console.log(
-      "  · Practice, Pro and tutor-affiliate wait for the pricing migration (plan_id + billing_term)"
+      "  · Pro and tutor-affiliate wait for the pricing migration (plan_id + billing_term)"
     );
 
   // Parent → Maya

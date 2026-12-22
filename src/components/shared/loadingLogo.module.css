@@ -1,0 +1,62 @@
+/* The loading logo (LoadingLogo.tsx): over the whole screen, out of the flow, with a soft wash so the
+   logo reads on the page's world in light and in dark. It comes in only when a load takes longer
+   than 0.7 s. The wash and the light or dark follow the same rule as the logo's colors
+   (lib/brand/logo.ts, LOGO_STYLE). */
+.wait {
+  --wash: rgb(255 248 236 / 0.82), rgb(255 248 236 / 0.5) 50%, rgb(255 248 236 / 0.12);
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  background: radial-gradient(farthest-corner at 50% 50%, var(--wash));
+  animation: arrive 0.45s cubic-bezier(0.23, 1, 0.32, 1) 0.7s both;
+}
+/* Centered in the room the portal's menu and title leave (the student portal's shell.module.css, which
+   the other portals share): on a phone the title's place at the top (20 px above a 44 px title) and the
+   bar at the foot (a 60 px icon cell in 8 px of glass all round, 12 px or the home line up); with a
+   mouse and room, the rail down the left (72 px wide, 12 px in) */
+.wait[data-frame="portal"] {
+  padding: 64px 0 calc(76px + max(12px, env(safe-area-inset-bottom)));
+}
+@media (min-width: 960px) and (hover: hover) {
+  .wait[data-frame="portal"] {
+    padding: 0 0 0 84px;
+  }
+}
+.wait[data-tone="dark"],
+:global(html[data-kp-mode="dark"]) .wait[data-tone="portal"],
+:global(html.dark) .wait[data-tone="app"] {
+  --wash: rgb(18 20 36 / 0.7), rgb(18 20 36 / 0.45) 50%, rgb(18 20 36 / 0.1);
+}
+@media (prefers-color-scheme: dark) {
+  .wait[data-tone="device"],
+  :global(html:not([data-kp-mode="light"])) .wait[data-tone="portal"] {
+    --wash: rgb(18 20 36 / 0.7), rgb(18 20 36 / 0.45) 50%, rgb(18 20 36 / 0.1);
+  }
+}
+/* When the logo comes in, the placeholder shapes beside it (each marked data-wait-fade) fade right out, so
+   no edge of a box runs behind the letters; the frame, the menu and the bottom bar stay */
+:global(*):has(> .wait) :global([data-wait-fade]) {
+  animation: away 0.2s ease-out 0.7s both;
+}
+@keyframes away {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+.logo {
+  width: min(58vw, 280px);
+}
+.logo :global(.k-logo) {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}

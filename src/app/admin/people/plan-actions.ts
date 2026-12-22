@@ -2,7 +2,7 @@
 
 // ============================================================
 // Server actions: comp a plan, end a comp, and change a Stripe
-// TEST subscription's plan. Each action Zod-validates its input,
+// TEST subscription's term (Pro is the one plan with terms). Each action Zod-validates its input,
 // checks the admin role on the server, and returns a plain
 // message. Nothing here throws to the page.
 // ============================================================
@@ -11,6 +11,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/admin-guard";
 import { stripe } from "@/lib/integrations/stripe/client";
+import { BILLING_TERMS, findStripePrice } from "@/lib/integrations/stripe/prices";
 import { isStripeTestKey } from "@/lib/scholarship/payout";
 import { COMPS_MISSING_MESSAGE, PLAN_LABEL, adminDb, isMissingTable } from "@/lib/admin/plans";
 
@@ -50,7 +51,8 @@ const compSchema = z.object({
     .max(200, "Keep the reason under 200 characters."),
 });
 
-/** Grants Practice or Pro for free (plan_grants, source 'admin'). */
+/** Grants Practice or Pro for free (plan_grants, source 'admin'). Practice is not sold, but an admin
+ *  can still give it. */
 export async function actionCompPlan(input: unknown): Promise<PlanActionResult> {
   const v = compSchema.safeParse(input);
   if (!v.success) return invalid(v.error);
@@ -121,11 +123,15 @@ export async function actionEndComp(input: unknown): Promise<PlanActionResult> {
 
 const changeSchema = z.object({
   subscriptionId: z.guid(),
-  planId: z.enum(["practice", "pro"]),
-  term: z.enum(["month", "quarter"]),
+  planId: z.literal("pro"),
+  term: z.enum(BILLING_TERMS),
 });
 
-const TERM_LABEL = { month: "every month", quarter: "every 3 months" } as const;
+const TERM_LABEL = {
+  month: "billed every month",
+  quarter: "billed every 3 months",
+  year: "one payment for 12 months",
+} as const;
 
 function stripeCode(err: unknown): { code?: string; statusCode?: number; message: string } {
   const e = err as { code?: string; statusCode?: number; message?: string };
@@ -146,7 +152,7 @@ async function retrieveSubscription(stripeId: string) {
   }
 }
 
-/** Swaps a Stripe TEST subscription to another plan and term by price lookup key. */
+/** Swaps a Stripe TEST subscription to Pro on another term, by price lookup key. */
 export async function actionChangePlan(input: unknown): Promise<PlanActionResult> {
   const v = changeSchema.safeParse(input);
   if (!v.success) return invalid(v.error);
@@ -181,7 +187,8 @@ export async function actionChangePlan(input: unknown): Promise<PlanActionResult
     const item = sub.items.data[0];
     if (!item) throw new PlanActionError("This Stripe subscription has no item to change.");
 
-    const lookupKey = `${planId}_${term === "month" ? "monthly" : "3_months"}`;
+    const lookupKey = findStripePrice(planId, term)?.lookupKey;
+    if (!lookupKey) throw new PlanActionError("Pro isn't sold on that term.");
     let priceId: string | undefined;
     try {
       const prices = await stripe.prices.list({ lookup_keys: [lookupKey], active: true, limit: 1 });
@@ -192,7 +199,7 @@ export async function actionChangePlan(input: unknown): Promise<PlanActionResult
     if (!priceId) {
       throw new PlanActionError(`Stripe has no active price with the lookup key ${lookupKey} yet.`);
     }
-    const label = `${PLAN_LABEL[planId]}, billed ${TERM_LABEL[term]}`;
+    const label = `${PLAN_LABEL[planId]}, ${TERM_LABEL[term]}`;
     if (item.price.id !== priceId) {
       try {
         await stripe.subscriptions.update(sub.id, { items: [{ id: item.id, price: priceId }] });

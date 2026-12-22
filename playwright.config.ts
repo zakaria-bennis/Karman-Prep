@@ -18,7 +18,7 @@ import { defineConfig, devices } from "@playwright/test";
 // ============================================================
 
 // A CI machine has no graphics card, so Chromium draws WebGL in software, under frosted glass: with every
-// portal page drawing its WebGL landscape (PortalFlight) the suite went from one minute to past its
+// portal page drawing a WebGL landscape the suite went from one minute to past its
 // 20-minute limit. So the E2E suite runs with WebGL off: the landscape, the Library's sky and the exam's
 // last-question transitions keep their plain fallback, and reduced motion holds the rest of the page still.
 // No test here checks the motion; scripts/dev/motion-sheet.mjs watches it. The `evidence` project below
@@ -65,6 +65,13 @@ export default defineConfig({
   use: {
     baseURL: BASE_URL,
     trace: "on-first-retry",
+    // The student portal's first-run tour (tour/Tour.tsx) covers the page until it is closed, and it
+    // opens in every new browser. Each test starts as a student who has already seen it (the key is
+    // TOUR_KEY in tour/tourStore.ts); the tour's own behavior is covered by Tour.test.tsx.
+    storageState: {
+      cookies: [],
+      origins: [{ origin: BASE_URL, localStorage: [{ name: "kp:tour-done", value: "1" }] }],
+    },
   },
   projects: [
     // ── Default projects (fast, run on `npm run test:e2e` /

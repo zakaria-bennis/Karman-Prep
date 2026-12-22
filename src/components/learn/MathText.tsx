@@ -15,15 +15,21 @@
 // and space-split compounds joined (hyphen-spacing-display.ts).
 // ============================================================
 
-import { Fragment, useMemo, type ReactNode } from "react";
+import { Fragment, useContext, useMemo, type ReactNode } from "react";
 import { CalculatorSourceAction } from "@/components/calculator/CalculatorSourceAction";
 import katex from "katex";
 import "katex/dist/katex.min.css";
+import "./equation-line.css";
+import { cn } from "@/lib/utils";
+import { EquationLine } from "./EquationLine";
+import { stretchParens } from "./stretch-parens";
 import { parseSourceUnderlining } from "./source-underlining";
 import { parseSourceItalics } from "./source-italics";
 import { splitMathText, type MathSegment } from "./math-segments";
+import { MathFractions } from "./math-fractions-context";
 import { blankSegments } from "./dash-blank-display";
 import { displayLineHyphens, joinAfterMath } from "./hyphen-spacing-display";
+import { unwrapMathProse } from "@/lib/quiz/stem-layout";
 
 interface Props {
   text: string;
@@ -32,16 +38,17 @@ interface Props {
   blockClassName?: string;
   /** Math stems/choices only: display narrowly specified reviewed serialized math. */
   serializedFunctionLines?: boolean;
+  /** Math stems only: an equation alone on its line is centered and larger (equation-lines.ts),
+   *  and a sentence broken mid-line is joined (unwrapMathProse). */
+  equationLines?: boolean;
   /** When true, also treat the literal word "blank" (alone or wrapped
    *  in `_` / `-` chars) as a fill-in-the-blank marker. Default false
    *  — the word "blank" is a perfectly normal English word in question
    *  stems and answer choices, so we only enable this on passages,
    *  where authors use it as a placeholder. */
   treatBlankWord?: boolean;
-  /** This text is one part of a longer stem shown in two places. The calculator reads the whole
-   *  stem, so "f(5)" in the question still finds f in the setup, and no two parts share an item.
-   *  `before` is the part of the stem that comes ahead of this text. */
-  partOf?: { whole: string; before: string };
+  /** A table cell: its column is made as wide as its longest word, so no word is ever broken. */
+  wholeWords?: boolean;
 }
 
 /** Fill-in-the-blank markers (patterns in dash-blank-display.ts):
@@ -87,9 +94,14 @@ function renderTextWithBlanks(text: string, segKey: number, treatBlankWord: bool
   );
 }
 
+/** Punctuation that closes a sentence or clause right after a piece of math: it stays with it. */
+function trailingMark(text: string): string {
+  return /^[?.,;:!)\]%”’'"]+/.exec(text)?.[0] ?? "";
+}
+
 function renderKaTeX(latex: string, displayMode: boolean): string {
   try {
-    return katex.renderToString(latex, {
+    return katex.renderToString(stretchParens(latex), {
       throwOnError: false,
       displayMode,
       output: "htmlAndMathml",
@@ -106,12 +118,22 @@ export default function MathText({
   blockClassName = "",
   treatBlankWord = false,
   serializedFunctionLines = false,
+  equationLines = false,
   calculator = false,
-  partOf,
+  wholeWords = false,
 }: Props) {
+  // Both the drawing and the calculator's keys split the text as it is shown, after the
+  // line-start hyphen pass, so the k-th drawn piece of math is the k-th keyed one.
+  // A math stem first has the sentences its source broke mid-line joined (stem-layout.ts), on
+  // every screen that draws one: the quiz, the review, the Mistake Log.
+  const shown = useMemo(
+    () => displayLineHyphens(equationLines ? unwrapMathProse(text) : text),
+    [text, equationLines]
+  );
+  const fractions = useContext(MathFractions) || serializedFunctionLines;
   const runs = useMemo(
     () =>
-      parseSourceUnderlining(displayLineHyphens(text)).map((run, index, sourceRuns) => ({
+      parseSourceUnderlining(shown).map((run, index, sourceRuns) => ({
         ...run,
         italicRuns: parseSourceItalics(run.text).map((italicRun, italicIndex, italicRuns) => ({
           ...italicRun,
@@ -123,33 +145,30 @@ export default function MathText({
               : italicRuns[italicIndex - 1].text.endsWith("\n"),
             italicIndex === italicRuns.length - 1
               ? index === sourceRuns.length - 1 || sourceRuns[index + 1].text.startsWith("\n")
-              : italicRuns[italicIndex + 1].text.startsWith("\n")
+              : italicRuns[italicIndex + 1].text.startsWith("\n"),
+            equationLines,
+            serializedFunctionLines,
+            fractions
           ),
         })),
       })),
-    [text, serializedFunctionLines]
+    [shown, serializedFunctionLines, equationLines, fractions]
   );
   // Transfer (14): the k-th rendered math segment maps to the k-th non-text segment of the
   // whole-text split, the key classifyStem uses (TR-6). A source marker inside a math delimiter
   // pair can shift later ordinals; the wrapper's run-shift guard then renders nothing.
-  const whole = partOf?.whole ?? text;
-  const before = partOf?.before ?? "";
   const stem = useMemo(
-    () => ({ text: whole, serializedFunctionLines }),
-    [whole, serializedFunctionLines]
+    () => ({ text: shown, serializedFunctionLines }),
+    [shown, serializedFunctionLines]
   );
   const mathKeys = useMemo(
     () =>
       calculator
-        ? splitMathText(whole, serializedFunctionLines, true, true)
-            .flatMap((s, i) => (s.kind === "text" ? [] : [i]))
-            .slice(
-              splitMathText(before, serializedFunctionLines, true, true).filter(
-                (s) => s.kind !== "text"
-              ).length
-            )
+        ? splitMathText(shown, serializedFunctionLines, true, true, equationLines).flatMap(
+            (s, i) => (s.kind === "text" ? [] : [i])
+          )
         : [],
-    [calculator, whole, before, serializedFunctionLines]
+    [calculator, shown, serializedFunctionLines, equationLines]
   );
   let mathOrdinal = 0;
   const sourceAction = (latex: string) => (
@@ -159,30 +178,49 @@ export default function MathText({
   function renderSegments(segs: MathSegment[]) {
     return segs.map((s, i) => {
       if (s.kind === "text") {
-        const value = segs[i - 1]?.kind === "inline" ? joinAfterMath(s.value) : s.value;
+        let value = segs[i - 1]?.kind === "inline" ? joinAfterMath(s.value) : s.value;
+        // its leading punctuation went with the math before it (below)
+        if (segs[i - 1]?.kind === "inline") value = value.slice(trailingMark(value).length);
         return <span key={i}>{renderTextWithBlanks(value, i, treatBlankWord)}</span>;
       }
       if (s.kind === "inline") {
         // Baseline alignment + inheriting color/size keeps the
         // math inline with prose. The CSS override on .katex in
-        // globals.css does the heavy lifting here.
+        // globals.css does the heavy lifting here. The punctuation right after the math
+        // ("... of x?") is kept on its line, never left alone on the next (founder, 2026-12-20).
+        const next = segs[i + 1];
+        const mark = next?.kind === "text" ? trailingMark(joinAfterMath(next.value)) : "";
+        const math = (
+          <span
+            className={cn(
+              s.sourceFunction ? "source-function-math align-baseline" : "align-baseline",
+              // An italic f or j leans its tail back into the word before it (equation-line.css).
+              /^\s*[fj](?![a-z])/.test(s.latex) && "math-lead-tail"
+            )}
+            dangerouslySetInnerHTML={{ __html: renderKaTeX(s.latex, false) }}
+          />
+        );
         return (
           <Fragment key={i}>
-            <span
-              className={
-                s.sourceFunction ? "source-function-math align-baseline" : "align-baseline"
-              }
-              dangerouslySetInnerHTML={{ __html: renderKaTeX(s.latex, false) }}
-            />
+            {mark ? (
+              <span style={{ whiteSpace: "nowrap" }}>
+                {math}
+                {mark}
+              </span>
+            ) : (
+              math
+            )}
             {calculator && sourceAction(s.latex)}
           </Fragment>
         );
       }
       return (
+        // An equation on its own line (equation-line.css): centered, a size up, the calculator
+        // button in the room kept at its right, so it sits beside the equation.
         <Fragment key={i}>
-          <span
-            className={`my-3 block text-center ${blockClassName}`}
-            dangerouslySetInnerHTML={{ __html: renderKaTeX(s.latex, true) }}
+          <EquationLine
+            className={`math-equation-line block ${blockClassName}`}
+            html={renderKaTeX(s.latex, true)}
           />
           {calculator && sourceAction(s.latex)}
         </Fragment>
@@ -202,10 +240,20 @@ export default function MathText({
     );
   }
 
+  // A full-size fraction in the line (math-fractions.ts): every line of this text is spaced for
+  // it, so lines keep an even gap and never touch it (equation-line.css).
+  const tall = runs.some((run) =>
+    run.italicRuns.some((it) =>
+      it.segments.some((seg) => seg.kind === "inline" && seg.latex.includes("\\dfrac"))
+    )
+  );
   // overflow-wrap: anywhere lets an unbroken run (a long URL, "transportation/warehousing",
   // "9(4n)+8n+3(15)=100") wrap inside a narrow choice or column instead of running past it.
   return (
-    <span className={className} style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+    <span
+      className={tall ? `${className} math-fraction-lines` : className}
+      style={{ whiteSpace: "pre-wrap", overflowWrap: wholeWords ? "normal" : "anywhere" }}
+    >
       {runs.map((run, index) =>
         run.underlined ? (
           <Fragment key={index}>

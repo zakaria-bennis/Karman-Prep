@@ -45,7 +45,7 @@ Key: **works**, **problems** (works with problems), **broken**, **locked** (lock
 | Endless mode | works | works | problems | not walked | not walked |
 | Time trial | works | works | problems | not walked | not walked |
 | Workshops | locked | locked | works (none scheduled) | not walked | not walked |
-| Full-length exams list and Saturday window | works | problems | works | works | works |
+| Full-length exams list and start rule (then one set day; any day since 2026-12-19) | works | problems | works | works | works |
 | Placement exam (start, questions, leave) | not walked | not walked | works | not walked | not walked |
 | Homework | hidden | hidden | hidden | works (empty) | works (empty) |
 | Progress | problems | problems | problems | problems | problems |
@@ -171,9 +171,9 @@ Known gaps, confirmed:
 - **The full-length exam calculator and the Math module.** Reaching Math means sitting the 32-minute
   Reading and Writing module. The calculator was opened inside the daily challenge, and it is offered
   in the time trial.
-- **The Saturday window from the inside.** The placement exam opens any day, by design. With it
-  started, the list showed "Opens Saturday, 6:00 am, in 6 days 3 h" and "Full-length exam 1, Next,
-  on Saturday", which is the window working.
+- **The start rule from the inside.** The placement exam opens any day, by design. With it
+  started, the list held exam 1 until its set day, which was the rule of the time working. (Since
+  2026-12-19 exams start on any day, three at most in any 7 days.)
 - **Opening a mystery box.** It costs 250 coins and the student had 53.
 - **Paying for hours** (Private, Add hours). The sheet opened with the test card ready; Pay was not pressed.
 - **Real Cohort and Private data.** No test student is in a real class or has a real tutor on the live

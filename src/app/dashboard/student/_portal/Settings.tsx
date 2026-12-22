@@ -14,11 +14,12 @@ import { PLANS } from "./plans";
 import { usePortalData } from "./portalData";
 import { PANES, type FolderKey, type PaneProps } from "./SettingsPanes";
 import { Icon, Say } from "./settingsControls";
+import { GoChip } from "./GuaranteeAds";
 import { useSettings, useSettingsFailed } from "./settingsStore";
 import { Me } from "./shellBits";
 import { useSignOut } from "./useSignOut";
 import { panel } from "./panels";
-import { NAMES, askedFolder, hasCohort, setsFor } from "./settingsFolders";
+import { NAMES, askedFolder, hasCohort, hasGuarantee, setsFor } from "./settingsFolders";
 import styles from "./settings.module.css";
 import { useStill } from "@/lib/painting/useStill";
 
@@ -42,8 +43,11 @@ export default function Settings({
   const { signOut, leaving } = useSignOut();
   const still = useStill();
   const cohort = hasCohort(real, props.plan);
-  const sets = setsFor(props.plan, cohort);
-  const [open, setOpen] = useState<FolderKey | null>(() => askedFolder(folder, props.plan, cohort));
+  const guarantee = hasGuarantee(real, props.plan);
+  const sets = setsFor(props.plan, cohort, guarantee);
+  const [open, setOpen] = useState<FolderKey | null>(() =>
+    askedFolder(folder, props.plan, cohort, guarantee)
+  );
   /* with room, a folder is always open beside the list (drawn too before the screen is known) */
   const shown = rail === false ? open : (open ?? "profile");
 
@@ -94,6 +98,8 @@ export default function Settings({
               >
                 <Icon name={key} />
                 <b>{NAMES[key]}</b>
+                {/* a student no guarantee covers yet is invited to a plan that has one */}
+                {key === "guarantee" && <GoChip />}
               </button>
             ))}
           </div>

@@ -268,21 +268,26 @@ test("K-4 the Functions popover is a 312 x 346 scrolling box 12 px above the Fun
     const panel = page.locator(".kc-functions-panel");
     await expect(panel).toBeVisible();
     await expect(panel).toHaveCSS("overflow-y", "auto");
-    const p = (await panel.boundingBox())!;
-    const k = (await key.boundingBox())!;
-    const pad = (await keypad.boundingBox())!;
-    expect([Math.round(p.width), Math.round(p.height)]).toEqual([312, 346]);
-    // VIS-KEYPAD-25: the cell is 2 px outside the key face, and the popover sits 12 px above it.
-    expect(Math.abs(p.y + p.height - (k.y - 2 - 12))).toBeLessThanOrEqual(1.5);
-    if (width >= 450)
-      expect(Math.abs(p.x + p.width - (k.x + k.width + 2))).toBeLessThanOrEqual(1.5);
-    else {
-      // VIS-KEYPAD-41: right-aligned to the funcs key, clamped inside the calculator.
-      expect(p.x).toBeGreaterThanOrEqual(pad.x);
-      expect(p.x + p.width).toBeLessThanOrEqual(pad.x + pad.width);
-    }
-    const arrow = (await page.locator(".kc-functions-arrow").boundingBox())!;
-    expect(Math.abs(arrow.x + arrow.width / 2 - (k.x + k.width / 2))).toBeLessThanOrEqual(1.5);
+    // The key, the popover and its arrow are read together, and read again until they agree: the
+    // keypad can still be settling into its width right after the click, and a key read a moment
+    // before the arrow then sits a few pixels off it (seen in GitHub, 2026-12-19: 9 px, some runs).
+    await expect(async () => {
+      const p = (await panel.boundingBox())!;
+      const k = (await key.boundingBox())!;
+      const pad = (await keypad.boundingBox())!;
+      const arrow = (await page.locator(".kc-functions-arrow").boundingBox())!;
+      expect([Math.round(p.width), Math.round(p.height)]).toEqual([312, 346]);
+      // VIS-KEYPAD-25: the cell is 2 px outside the key face, and the popover sits 12 px above it.
+      expect(Math.abs(p.y + p.height - (k.y - 2 - 12))).toBeLessThanOrEqual(1.5);
+      if (width >= 450)
+        expect(Math.abs(p.x + p.width - (k.x + k.width + 2))).toBeLessThanOrEqual(1.5);
+      else {
+        // VIS-KEYPAD-41: right-aligned to the funcs key, clamped inside the calculator.
+        expect(p.x).toBeGreaterThanOrEqual(pad.x);
+        expect(p.x + p.width).toBeLessThanOrEqual(pad.x + pad.width);
+      }
+      expect(Math.abs(arrow.x + arrow.width / 2 - (k.x + k.width / 2))).toBeLessThanOrEqual(1.5);
+    }).toPass({ timeout: 4000 });
   }
 });
 

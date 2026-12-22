@@ -111,8 +111,10 @@
 /* the card is night in either look, so the portal's main button (kit.module.css .go) wears its night
    colors on it; the small card's glass follows the look, and so does its button */
 .card {
-  --go: #8fe6c3;
-  --on-go: #0d241c;
+  --ok: #8fe6c3;
+  --go: var(--brand-go-dark);
+  --on-ok: #0d241c;
+  --on-go: var(--brand-on-go);
   /* the keyboard ring on the card's night: light, in either look */
   --focus-ink: #f6f1e8;
 }
@@ -244,6 +246,23 @@
   opacity: 0;
   pointer-events: none;
   transition: visibility 0s linear 0.2s;
+}
+
+/* the questions are up over the city (data-up): the screen is solid night and the city fills it, so
+   nothing of the Library can show through the quiz's see-through glass, at any scroll speed or window
+   size (founder, 2026-12-21: scrolling fast on the challenge flashed the Library behind it) */
+.screen[data-up] {
+  padding: 0;
+  background: #0a0c2e;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.screen[data-up] .card {
+  --h: var(--win-h, 100dvh);
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
 }
 
 /* Pinched bigger (data-pinched, use-pinched.ts), as the quiz is (quiz-shell/pinched.css): no blur over

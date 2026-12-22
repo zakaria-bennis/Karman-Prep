@@ -27,7 +27,11 @@
   --cream: #fffaf3;
   --solid: #1d1a22;
   --on-solid: #fffaf3;
-  --go: #2449b8;
+  /* the main button: the logo's yellow with dark brown words (src/app/brand-buttons.css). Cobalt, the main
+     button's colour before, stays for the links, ticks and the account button that used --go for it. */
+  --cobalt: #2449b8;
+  --go: var(--brand-go-light);
+  --on-go: var(--brand-on-go);
   --glow: rgba(255, 190, 140, 0.6);
 }
 :is(.ks.lit:not([data-mode="dark"]), :root[data-kp-mode="light"] .kp-plans) {
@@ -37,6 +41,7 @@
 :is(.ks.lit[data-mode="dark"], :root:not([data-kp-mode="light"]) .kp-plans) {
   --cream: var(--cream-night);
   --on-solid: var(--cream-night);
+  --go: var(--brand-go-dark);
 }
 
 /* ---------- the cards ---------- */
@@ -269,35 +274,34 @@
 :is(.ks, .kp-plans) .pz-card:has(.pl-rib) .pz-promise {
   margin-right: 92px;
 }
-/* 3 months or monthly: one pill in the card's top corner, its highlight slides */
+/* Monthly, 3 months or 12 months: one bar across the top of the card, edge to edge, rounded like
+   the guarantee under it. Its highlight is a squarer block that slides to the term picked
+   (founder, 2026-12-22). */
 :is(.ks, .kp-plans) .pz-term {
-  position: absolute;
-  right: 16px;
-  top: 16px;
+  position: relative;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
   padding: 4px;
-  border-radius: 999px;
+  border-radius: 18px;
   background: color-mix(in srgb, currentColor 10%, transparent);
 }
+/* the highlight is one term wide and slides to the term picked */
 :is(.ks, .kp-plans) .pz-term i {
   position: absolute;
   left: 4px;
   top: 4px;
   bottom: 4px;
-  width: calc(50% - 4px);
-  border-radius: 999px;
+  width: calc((100% - 8px) / var(--n));
+  border-radius: 14px;
   background: var(--ink);
+  translate: calc(var(--at) * 100%) 0;
   transition: translate 0.45s var(--spring);
-}
-:is(.ks, .kp-plans) .pz-term[data-on="1"] i {
-  translate: 100% 0;
 }
 :is(.ks, .kp-plans) .pz-term button {
   position: relative;
   min-height: 40px;
-  padding: 0 14px;
-  border-radius: 999px;
+  padding: 0 6px;
+  border-radius: 14px;
   background: none;
   color: inherit;
   font-size: 14px;
@@ -315,9 +319,6 @@
   .pz-term
   button[aria-checked="true"] {
   color: #17151c;
-}
-:is(.ks, .kp-plans) .pz-card:has(.pz-term) .pz-head {
-  margin-top: 54px;
 }
 /* which SAT: one pill across the card, its highlight slides to the date picked (up to four) */
 :is(.ks, .kp-plans) .pz-dates {
@@ -409,6 +410,31 @@
   font-weight: 600;
   /* 0.75 read 4.1 to 4.4:1 on the glass card; 0.9 clears 4.5:1 (measured 2026-12-10) */
   opacity: 0.9;
+}
+/* a crossed-out regular price, in the billed line: the line through it sets it apart, so it keeps the
+   note's own ink (dimmer, it fell under 4.5:1 on the glass) */
+:is(.ks, .kp-plans) .pz-price s {
+  text-decoration-thickness: 1.5px;
+}
+/* "Best value": a flat tint of the card's own ink, level with the price */
+:is(.ks, .kp-plans) .pz-tag {
+  align-self: center;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+:is(.ks, .kp-plans) .pz-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 :is(.ks, .kp-plans) .pz .pz-go {
   margin-top: 2px;
@@ -639,14 +665,6 @@
   font-weight: 700;
   line-height: 1.2;
   color: color-mix(in srgb, var(--tint) 62%, currentColor);
-}
-:is(.ks, .kp-plans) .pz-card:has(.pz-term) .pz-fits {
-  /* level with the term pill (16px down, 48px tall), and the plan's name where it always is */
-  --pad: clamp(22px, 2.2vw, 30px);
-  min-height: 48px;
-  display: flex;
-  align-items: center;
-  margin: calc(16px - var(--pad)) 0 calc(var(--pad) - 76px);
 }
 :is(.ks, .kp-plans) .pz-card:has(.pl-rib) .pz-fits {
   margin-right: 92px;

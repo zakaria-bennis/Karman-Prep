@@ -326,7 +326,7 @@ export default function SchoolCallForm({
             </div>
             <p className="help">
               {step === 0
-                ? "Two short steps, under a minute. No card."
+                ? "Two short steps, under a minute."
                 : "We use this only to set up the call. No mailing list."}
             </p>
           </form>

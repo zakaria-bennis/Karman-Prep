@@ -9,7 +9,12 @@ import { toStudentQuizQuestion, toStudentQuizReview } from "@/lib/student-quiz-p
 import { evaluateQuizAnswer } from "@/lib/quiz-session";
 import type { QuizQuestionWithChoices, StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 import { MAX_DIFFICULTY } from "@/lib/plans/catalog";
-import { rankDailySkills, selectDailyQuestionId, utcDayKey, type DailySubject } from "./selection";
+import {
+  rankDailySkills,
+  selectDailyQuestionId,
+  challengeDayKey,
+  type DailySubject,
+} from "./selection";
 import { readShared, writeShared } from "@/lib/cache/shared";
 
 export interface DailyQuestion {
@@ -72,9 +77,13 @@ function isCheckedPick(value: unknown, subject: DailySubject): value is CheckedP
   );
 }
 
-/** Seconds left in the pick's UTC day (at least a minute), so the shared copy ends with its day. */
+/** Seconds left in the pick's day (at least a minute), so the shared copy ends with its day. The day
+ *  is a Central day: it ends 5 hours after the same UTC date does in summer, 6 in winter. */
 function secondsLeftInDay(day: string, now: number): number {
-  return Math.max(60, Math.round((Date.parse(`${day}T00:00:00Z`) + 86_400_000 - now) / 1000));
+  const utcEnd = Date.parse(`${day}T00:00:00Z`) + 86_400_000;
+  const summerEnd = utcEnd + 5 * 3_600_000;
+  const end = challengeDayKey(new Date(summerEnd)) === day ? utcEnd + 6 * 3_600_000 : summerEnd;
+  return Math.max(60, Math.round((end - now) / 1000));
 }
 
 async function keepPick(
@@ -183,7 +192,7 @@ async function checkDailyQuestion(
 
 /**
  * Today's hard question for a subject, drawn from the live catalog pools.
- * Skills are tried in today's rotating order; the first with an eligible question from
+ * Skills are tried in today's order (the day's domain first); the first with an eligible question from
  * difficulty 5 to 7 supplies it.
  * Eligibility is the same admission check practice uses.
  */
@@ -202,7 +211,7 @@ async function findDailyQuestion(subject: DailySubject, day: string): Promise<Da
 
 /** Today's challenge question for a subject: the same for every student. */
 export async function loadDailySlot(subject: DailySubject, asOf = new Date()): Promise<DailySlot> {
-  const day = utcDayKey(asOf);
+  const day = challengeDayKey(asOf);
   try {
     const found = await loadDailyQuestion(subject, day);
     if (!found) return { state: "empty" };
@@ -224,7 +233,7 @@ export async function reviewDailyAnswer(
   questionId: string,
   answer: string
 ): Promise<{ review: StudentQuizReview; difficulty: number; skillId: string | null }> {
-  if (day !== utcDayKey(new Date()))
+  if (day !== challengeDayKey(new Date()))
     throw new Error("A new daily question is available. Refresh the page.");
   const found = await loadDailyQuestion(subject, day);
   if (!found || found.question.id !== questionId) {

@@ -13,7 +13,7 @@ export interface BankPaymentFailedProps {
   amount: string;
   /** The payment page to choose another way on. */
   payUrl: string;
-  /** Practice or Pro was open while the bank sent the money: its name. Null for anything else. */
+  /** Pro was open while the bank sent the money: its name. Null for anything else. */
   pausedPlan: string | null;
 }
 

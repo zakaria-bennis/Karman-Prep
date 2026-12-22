@@ -84,7 +84,7 @@ export const RESERVE = {
     contact: "Contact information",
     email: "Email",
     method: "Payment method",
-    /** A promotion code, on the bill. {percent} is "50"; {amount} {per} is "$69 a month". */
+    /** A promotion code, on the bill. {percent} is "50"; {amount} {per} is "$99 a month". */
     code: {
       add: "Add promotion code",
       field: "Promotion code",
@@ -116,17 +116,13 @@ export const RESERVE = {
       "Your bank payment didn't go through, so nothing was charged. Choose a way to pay again.",
     paid: {
       title: "Paid. {name}'s seat is reserved.",
-      /** A renewing plan paid on the same screen (/checkout/pay): first the congratulation, then the
+      /** Pro paid on the same screen (/checkout/pay): first the congratulation, then the
        *  plan's own line (founder, 2026-11-26 and 2026-11-28). */
       planCheer: "Congratulations. That's a real step toward conquering the SAT.",
-      planLine: {
-        pro: "You're on the way to becoming an SAT Pro!",
-        practice: "Let's show them why practice makes perfect!",
-      },
-      /** A private package bought without a call (founder, 2026-11-28): the founder calls the number
-       *  given on the payment page. {phone} is that number. */
-      packageLine: "Your tutor will call you to plan the first session.",
-      packageCall: "We'll call {phone}.",
+      planLine: "You're on the way to becoming an SAT Pro!",
+      /** A private package, bought with no call (2026-12-19): a tutor is matched by hand in Admin,
+       *  then the student books sessions on the Schedule page. */
+      packageLine: "Next, we match your student with a tutor. Sessions are booked in the portal.",
       /** The plan paid from a bank: on from today, while the bank sends the payment. */
       planClearingText: "Your bank is sending the payment. It takes a few business days to arrive.",
       amount: "Paid today",

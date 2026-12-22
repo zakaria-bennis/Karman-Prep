@@ -42,7 +42,7 @@ export const chargeMetadataSchema = z.object({
   userId: z.string().min(1, "userId required"),
 });
 
-/** Body for POST /api/stripe/checkout. Practice and Pro need a term; every
+/** Body for POST /api/stripe/checkout. Pro needs a term; every
  *  other plan has one price and ignores it. A Cohort seat may name its cohort. */
 export const createCheckoutBodySchema = z
   .object({
@@ -56,7 +56,7 @@ export const createCheckoutBodySchema = z
     forStudent: z.uuid().optional(),
   })
   .refine((body) => !hasTermChoice(body.plan) || body.term !== undefined, {
-    message: "term is required for practice and pro",
+    message: "term is required for pro",
     path: ["term"],
   });
 

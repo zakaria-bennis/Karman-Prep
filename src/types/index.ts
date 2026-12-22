@@ -17,15 +17,16 @@ export interface User {
   sat_test_date: string | null;
 }
 
-/** A renewing plan (Practice, Pro or Tutor affiliate), kept in step with
+/** A renewing plan (Pro or Tutor affiliate), kept in step with
  *  Stripe by /api/stripe/webhook. One-time purchases are plan grants. */
 export interface Subscription {
   id: string;
   user_id: string;
   stripe_customer_id: string;
   stripe_subscription_id: string;
-  plan_id: "practice" | "pro" | "tutor-affiliate";
-  billing_term: "month" | "quarter";
+  plan_id: "pro" | "tutor-affiliate";
+  /** "year" is Pro's 12-month plan: one payment that does not renew. */
+  billing_term: "month" | "quarter" | "year";
   status: SubscriptionStatus;
   current_period_end: string | null;
 }

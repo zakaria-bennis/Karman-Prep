@@ -117,7 +117,7 @@ function functionHeads(latex: string): string[] {
 /** The kind of an accepted segment, its description and its payload rows. */
 function itemFor(
   sourceId: string,
-  kind: Exclude<SegmentKind, "pair" | "functionCoordinate">,
+  kind: Exclude<SegmentKind, "pair" | "functionCoordinate" | "letterPoint">,
   rows: readonly SegmentRow[],
   dependencies: string[]
 ): TransferItem {
@@ -163,7 +163,15 @@ class StemContext {
   private readonly verdicts = new Map<number, SegmentVerdict>();
 
   constructor(stem: StemInput | null) {
-    const split = stem ? splitMathText(stem.text, stem.serializedFunctionLines, true, true) : [];
+    const split = stem
+      ? splitMathText(
+          stem.text,
+          stem.serializedFunctionLines,
+          true,
+          true,
+          stem.serializedFunctionLines
+        )
+      : [];
     this.split = split;
     const math = split.flatMap((s, index) =>
       s.kind === "text" ? [] : [{ index, latex: normalizeQuestionMath(s.latex, "math") }]
@@ -241,7 +249,7 @@ class StemContext {
           : {
               item: itemFor(
                 `stem:${index}`,
-                kind as Exclude<SegmentKind, "pair" | "functionCoordinate">,
+                kind as Exclude<SegmentKind, "pair" | "functionCoordinate" | "letterPoint">,
                 rows,
                 resolution.dependencies.map((d) => d.latex)
               ),
@@ -389,7 +397,8 @@ const CHOICE_PROSE = /^(?:[\s,;]|\band\b)*$/i;
 
 /** TR-40: the verdict for a whole answer choice, resolved against the stem's definitions only. */
 export function explainChoice(choice: ChoiceInput, stem: StemInput | null): SegmentVerdict {
-  const segments = splitMathText(choice.text, false, true, true);
+  // joined like the drawn choice, so "\(y\) = \(3x\)" is one equation (math-pieces.ts)
+  const segments = splitMathText(choice.text, false, true, true, false, true);
   const math = segments.flatMap((s) => (s.kind === "text" ? [] : [s.latex]));
   if (math.length === 0) {
     const plain = choice.text.trim();
@@ -416,6 +425,34 @@ export function explainChoice(choice: ChoiceInput, stem: StemInput | null): Segm
   }
   const sourceId = `choice:${choice.letter}`;
   const description = describeChoice(choice.letter);
+  if (kinds.includes("letterPoint")) {
+    if (kinds.length !== 1) return { rule: "TR-15", detail: "a point in letters among other math" };
+    // the letters the stem gives no value get 1, written once before the point (TR-37); the
+    // student can then change it and watch the point move
+    const resolution = context.resolveRows(rows.map((r) => ({ ...r, pointNames: [] })));
+    if ("rule" in resolution) return resolution;
+    const given = new Set(resolution.dependencies.flatMap((d) => d.defines?.name ?? []));
+    const free = rows[0].names.filter((n) => !given.has(n));
+    return {
+      item: {
+        sourceId,
+        kind: "choice",
+        ruleId: ACCEPTING_RULE.choice,
+        description,
+        payload: {
+          version: 1,
+          sourceId,
+          description,
+          format: "rows",
+          dependencies: [
+            ...resolution.dependencies.map((d) => d.latex),
+            ...free.map((n) => `${n}=1`),
+          ],
+          rows: rows.map((r) => r.latex),
+        },
+      },
+    };
+  }
   // TR-40: several pairs make a coordinate-pair item; a function coordinate stands alone.
   if (kinds.every((k) => k === "pair")) {
     const pairs = math.map(pairCoordinates);

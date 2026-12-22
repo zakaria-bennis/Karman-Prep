@@ -50,7 +50,8 @@ const __KARMAN_CRON_ROUTES = {
     "0 6 * * *":    { path: "/api/cron/sync-sat-dates",         method: "GET"  },
     "*/2 * * * *":  { path: "/api/cron/retry-failed-emails",    method: "POST" },
     "0 14 * * *":   { path: "/api/cron/cohort-setup-reminder",  method: "POST" },
-    "0 7 * * *":    { path: "/api/cron/void-abandoned-upgrades", method: "POST" },
+    "0 * * * *":    { path: "/api/cron/trial-reminders",        method: "POST" },
+    "0 7 * * *":    { path: "/api/cron/pause-ended-installments", method: "POST" },
 };
 
 const __karmanScheduledHandler = async (event, env, ctx) => {

@@ -1,0 +1,40 @@
+/* An equation on its own line in a math stem (founder, 2026-12-17: the function apart from the
+   question, centered, and sendable to the calculator). Centered and a size up, like the real
+   test. The box hugs the equation with equal room each side, so the equation stays centered and
+   the calculator button (placed in the box's top-right corner, TransferControl.tsx) sits just
+   beside it. A long equation is set smaller until it fits (EquationLine.tsx). */
+.math-equation-line {
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0.8em auto;
+  padding: 0.15em 34px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  font-size: 1.2em;
+  line-height: 1.4;
+  text-align: center;
+  white-space: normal;
+}
+.math-equation-line[data-tight] {
+  padding-left: 0;
+}
+.math-equation-line .katex-display {
+  margin: 0;
+}
+
+/* Text with a full-size fraction in a line (math-fractions.ts): only the line that holds the
+   fraction grows, with air above and below so no line touches it; the other lines keep their
+   normal spacing (founder, 2026-12-20: no double spacing on a line without a fraction). */
+.math-fraction-lines .katex:has(.mfrac) {
+  display: inline-block;
+  padding-block: 0.35em;
+  vertical-align: middle;
+}
+
+/* Math inside a sentence that starts with an italic f or j: a little room in front, so the tail of
+   an italic f (or j, y) does not reach back into the word before it ("The function f is", founder
+   2026-12-20: the f sat against "function", not "is"). */
+.math-lead-tail > .katex {
+  padding-left: 0.14em;
+}

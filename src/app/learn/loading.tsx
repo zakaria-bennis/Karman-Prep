@@ -3,6 +3,7 @@
 // pages steps away for it, as it does for every stage (data-flow-stage, LearnLayout.tsx).
 import { portalFontVars } from "@/components/portal/fonts";
 import { QuizWorld } from "@/components/learn/quiz-shell/QuizWorld";
+import { LoadingLogo } from "@/components/shared/LoadingLogo";
 import stage from "@/components/quiz-flows/stage.module.css";
 import l from "./loading.module.css";
 
@@ -11,13 +12,14 @@ export default function Loading() {
     <div className={`${portalFontVars} ${stage.stage}`} data-flow-stage>
       <QuizWorld />
       <main className={stage.main}>
-        <div className={l.pane} role="status" aria-label="Loading">
+        <div className={l.pane} aria-hidden="true" data-wait-fade>
           <i className={l.bar} style={{ width: "55%", height: 30 }} />
           <i className={l.bar} style={{ width: "80%", height: 16 }} />
           <i className={l.bar} style={{ width: "70%", height: 16 }} />
           <i className={`${l.bar} ${l.go}`} />
         </div>
       </main>
+      <LoadingLogo frame="plain" />
     </div>
   );
 }

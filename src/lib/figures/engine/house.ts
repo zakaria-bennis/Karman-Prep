@@ -12,9 +12,28 @@ export const HOUSE = {
   dotPattern: "0.5 3.5",
   dashdot: 1.25,
   dashDotPattern: "7 3 1 3",
+  /** A striped bar (the second series of a grouped bar chart): line gap and line width. */
+  hatchGap: 5,
+  hatchWidth: 1.25,
+  /**
+   * The edge of a shaded region (an inequality's line), solid or dashed: bold, as the SAT draws
+   * it, so the line between shaded and unshaded reads at a glance (founder, 2026-12-20: the
+   * thin dashed edge was not visible on the shading).
+   */
+  edge: 3,
+  /**
+   * A graph on a coordinate plane (a line, a curve, a circle, a shape): bold, as Bluebook draws
+   * it, so a line or a parabola reads as the graph and not as a thin wire or a short segment
+   * (founder, 2026-12-20). Axes and grid stay thin.
+   */
+  graph: 3,
+  edgeDashed: 3,
+  edgeDashPattern: "9 6",
   /** Half the width of a line chart's series marker (triangle, square, circle, diamond). */
   markerSize: 4.5,
   font: 15,
+  /** A point's coordinate label in an answer-choice graph: smaller than the tick numbers. */
+  choicePointFont: 11,
   minFontOnScreen: 12,
   labelOffset: 6,
   arrowLength: 8,

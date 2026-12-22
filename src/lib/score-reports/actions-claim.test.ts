@@ -25,7 +25,7 @@ describe("actionCorrectReport in the claim window", () => {
   it("says the existing sentence for a starting report", async () => {
     expect(await actionCorrectReport(input)).toEqual({
       ok: false,
-      error: "Score reports are for Cohort and Private students.",
+      error: "Score reports are for Cohort, Private and Pro students.",
     });
   });
 

@@ -8,15 +8,17 @@ import { ExplanationFigure } from "./ExplanationFigure";
 import styles from "./pane.module.css";
 
 /** The explanation after grading (instant mode) or in review (locked mode). `action` sits at the
- *  right of its title (the second chance, after a miss). */
+ *  right of its title (the second chance, after a miss); `footer` closes it (Send to tutor). */
 export function Explanation({
   q,
   review,
   action,
+  footer,
 }: {
   q: StudentQuizQuestion;
   review: StudentQuizReview;
   action?: ReactNode;
+  footer?: ReactNode;
 }) {
   const perChoice = (review.explanation_per_choice ?? null) as Record<
     string,
@@ -50,6 +52,7 @@ export function Explanation({
           <MathText text={review.desmos_strategy} className="block whitespace-pre-wrap" />
         </div>
       )}
+      {footer}
     </section>
   );
 }

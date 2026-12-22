@@ -7,6 +7,8 @@ import { scoreRound, type TrialRoundResult } from "@/lib/student/time-trial";
 vi.mock("next/font/local", () => ({
   default: () => ({ className: "", variable: "", style: { fontFamily: "" } }),
 }));
+// the level check's result (RunEnd) saves the plan's days with the account: no server here
+vi.mock("@/lib/portal/settings-actions", () => ({ actionSaveStudyChoice: vi.fn() }));
 vi.mock("./FlowFrame", () => ({
   FlowFrame: ({ children }: { children: React.ReactNode }) => <main>{children}</main>,
 }));
@@ -43,7 +45,7 @@ const view = (t: TrialRoundResult): RunView => ({
   result: { right: t.correct, total: 27, sections: [], skills: [], tokens: 0, trial: t },
 });
 
-const user = { name: "Sam", email: null, streak: 0, nav: [], menu: [] };
+const user = { name: "Sam", email: null, streak: 0 };
 
 describe("TrialEnd", () => {
   it("shows accuracy, time used, this round's and next round's pace, and one main action", () => {

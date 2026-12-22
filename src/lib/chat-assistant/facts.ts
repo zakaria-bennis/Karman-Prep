@@ -5,6 +5,7 @@
  * from the founder's own answers. Nothing is invented: what is not here, the assistant says it
  * does not know and leaves for the tutor.
  */
+import { PRO_ONE_LINE, PRO_REMEDY, PRO_REQUIREMENTS } from "@/lib/pro-guarantee/words";
 import {
   CALL_MINUTES,
   COHORT_SCHOLARSHIP,
@@ -19,19 +20,22 @@ import {
   PRIVATE_INCLUDES,
   PRIVATE_PACKAGES,
   PRO_PLAN,
+  PRO_TERMS,
   QUESTION_BANK,
+  formatPrice,
 } from "@/lib/marketing/offer";
 import { pairs, section } from "@/lib/marketing/site-copy";
 import { endOfCentralDay, testDateOpen } from "@/lib/dates/test-day";
 import { allPrograms, openPrograms, satLabel } from "@/lib/reserve/programs";
 import { nextCohortAnswer, withNextCohort } from "@/lib/marketing/next-cohort";
 import { formatTestDate } from "@/components/student-portal/settings/test-dates";
+import { EXAMS_PER_WEEK } from "@/lib/exams/start-rule";
 
 /** How the student portal works (founder's answers, November 2026). */
 export const PORTAL_FACTS = [
   "Tutors answer chat from 9 AM to 9 PM Central time. Outside those hours an automated assistant answers and the tutor follows up in the morning.",
-  "Full-length practice exams can be started only on Saturday, from 6 AM to midnight. An exam pass, bought with coins on the Rewards page, lets a student start one on another day.",
-  "Cohort and private students take one full-length practice exam every week.",
+  `A full-length practice exam can be started on any day. A student can start at most ${EXAMS_PER_WEEK} in any 7 days, counted from the time each one was started. The placement exam can always be started.`,
+  "Cohort and private students take one full-length practice exam every week. They cannot start one on the day of a live class or tutoring session.",
   "A skill has four levels: Not started, Learning, Understanding, Proficient. A skill set is 8 questions and can move a skill up one level at a time.",
   "The Daily 10 is ten questions a day across a student's skills. The challenge question is one hard question a day.",
   "Homework is assigned by the tutor: skill sets, strategy quizzes, flashcards and time trials. Late homework closes and shows as missing.",
@@ -107,12 +111,14 @@ export function karmanFacts(now = new Date()): string {
     lines("Private tutoring packages", PRIVATE_PACKAGES),
     lines("Private tutoring includes", PRIVATE_INCLUDES),
     lines("Free plan", FREE_PLAN),
-    lines("Practice plan", PRACTICE_PLAN),
+    `${PRACTICE_PLAN.name} plan: not sold and has no price. A school license or a tutor's code gives it to each student. A family buys ${PRO_PLAN.name}.`,
     lines("Pro plan", PRO_PLAN),
-    `Plan renewal: ${PLAN_RENEWAL}`,
+    `Ways to pay for ${PRO_PLAN.name}: ${PRO_TERMS.map((t) => `${formatPrice(t.price)} ${t.term === "month" ? "a month" : t.renews ? `every ${t.months} months` : `for ${t.months} months, one payment that does not renew`}`).join("; ")}.`,
+    `Plan renewal: the monthly and 3-month plans renew until cancelled. ${PLAN_RENEWAL}`,
     lines("Free practice test", FREE_PRACTICE_TEST),
     lines("Question bank", QUESTION_BANK),
     lines("Score guarantee", GUARANTEE),
+    `Pro guarantee: ${PRO_ONE_LINE} What the student does: ${PRO_REQUIREMENTS.join(" ")} ${PRO_REMEDY} The Practice and Free plans have no guarantee.`,
     `Who the program takes: ${INTAKE_NOTE}`,
     lines("Cohort scholarship", COHORT_SCHOLARSHIP),
     `A first call with Karman is ${CALL_MINUTES} minutes and free.`,

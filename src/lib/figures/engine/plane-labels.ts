@@ -250,6 +250,7 @@ export function planeLabels(
       preferred: { dx: spot.preferred[0], dy: spot.preferred[1] },
       partId: label.on,
       within: spot.within,
+      ...(spec.frame?.pointLabelSize ? { size: spec.frame.pointLabelSize } : {}),
     });
   }
   const placed = placeLabels(items, pending, box);

@@ -9,10 +9,9 @@
 //                (RewardsBox.tsx, accessories.tsx). Once all 100 are won, no more can be opened.
 //                The wardrobe, opened from the box, is a screen of its own (Wardrobe.tsx).
 //   Records      little things worth knowing (lifetime coins, best day and so on), under Coins.
-//   Passes       things of real use: starting a full-length exam outside Saturday's window,
-//                keeping a streak through a missed day, and a second chance after a miss inside a
-//                skill set (bought here ahead of time, used there). Each may be bought once in
-//                its own stretch of time, and up to three kept.
+//   Passes       things of real use: keeping a streak through a missed day, and a second chance
+//                after a miss inside a skill set (bought here ahead of time, used there). A streak
+//                saver may be bought once in its own stretch of time, and up to three kept.
 //   Glass        tints of the quiz's frosted glass, under the passes: owned ones are picked in a
 //                tap, the others bought for coins (RewardsGlass.tsx).
 //   Characters   the 16, each with its own name under its square and a little story, each unlocked
@@ -20,7 +19,7 @@
 //                its square for how far along it is; the three hardest are black shapes named "???".
 //                The card above the faces tells the pressed one's story and how to unlock it.
 // With room, the three pieces stand side by side on one screen. On a phone each is a page of its own,
-// under a slim line that always shows the coins held.
+// The coins held are a counter at the top right of the page, which stays in sight as it scrolls.
 // Coins are spent only here: they appear nowhere else in the portal (founder, 2026-11-07).
 // Themes are tints of the quiz's glass (his word, 2026-11-17). Skins are off the page.
 import { motion } from "framer-motion";
@@ -43,7 +42,6 @@ import {
   DAYS_TO_TOP,
   EARNED,
   PASSES,
-  PASSES_COMING_SOON,
   RECORDS,
   COINS,
   multiplierFor,
@@ -97,6 +95,14 @@ export default function Rewards({
     [data, skills]
   );
   const [coins, setCoins] = useState(real?.coins ?? COINS);
+  // once the page has scrolled, the counter draws back: smaller, off its glass (rewards.module.css)
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const read = () => setScrolled(window.scrollY > 24);
+    read();
+    window.addEventListener("scroll", read, { passive: true });
+    return () => window.removeEventListener("scroll", read);
+  }, []);
   /** The things to wear that have been won from boxes, by id, newest last. */
   const [owned, setOwned] = useState<string[]>(real?.owned ?? []);
   /** What the fox has on: one thing, or none, in each place. */
@@ -214,14 +220,16 @@ export default function Rewards({
     );
   return (
     <div className={`${lib.library} ${styles.rewards}`}>
+      {/* the coins held, in the one place they are counted: a counter at the top right of the page,
+          on the line of the page's name, which stays in sight while the page scrolls so the
+          student sees what they hold as they choose what to buy. Scrolled, it is smaller and has
+          no glass, so it covers less of what they are reading (founder, 2026-12-18) */}
+      <p className={styles.purse} data-scrolled={scrolled || undefined} aria-label="Coins held">
+        <Coin size={rail === true ? 28 : 24} />
+        <b>{count(coins)}</b>
+      </p>
       {rail !== true && (
         <>
-          {/* the coins held are always in sight on a phone, whatever page is open */}
-          <p className={`${styles.purse} ${lib.onPhone}`}>
-            <Coin size={24} />
-            <b>{count(coins)}</b>
-            <span>{times(multiplier)} multiplier</span>
-          </p>
           <div
             className={`${lib.pager} ${styles.tabs} ${lib.onPhone}`}
             role="group"
@@ -256,11 +264,6 @@ export default function Rewards({
         <div className={styles.left} {...on("Coins")}>
           <section className={`${lib.glass} ${styles.coins}`} aria-label="Coins">
             <h2>Coins</h2>
-            {/* a long number is set smaller, so it stays inside the pane */}
-            <p className={styles.held} data-long={coins >= 10000 || undefined}>
-              <Coin size={52} />
-              {count(coins)}
-            </p>
 
             <div className={styles.part}>
               <p className={styles.figure}>
@@ -369,7 +372,6 @@ export default function Rewards({
               <ul>
                 {PASSES.map((pass) => {
                   const mine = held[pass.name] ?? 0;
-                  const soon = !!real && PASSES_COMING_SOON.includes(pass.name);
                   return (
                     <li key={pass.name} className={styles.pass}>
                       <PassIcon kind={pass.icon} />
@@ -383,20 +385,14 @@ export default function Rewards({
                         <button
                           type="button"
                           className={styles.price}
-                          disabled={soon || (mine > 0 && !!pass.next) || coins < pass.price}
+                          disabled={(mine > 0 && !!pass.next) || coins < pass.price}
                           aria-label={`Buy ${pass.name} for ${pass.price} coins`}
                           onClick={() => buy(pass)}
                         >
                           <Coin size={20} />
                           {count(pass.price)}
                         </button>
-                        <small>
-                          {soon
-                            ? "Coming soon"
-                            : mine > 0 && pass.next
-                              ? `Next ${pass.next}`
-                              : pass.limit}
-                        </small>
+                        <small>{mine > 0 && pass.next ? `Next ${pass.next}` : pass.limit}</small>
                         <small>
                           {mine > 0
                             ? `You have ${mine}${pass.bank ? ` of ${pass.bank}` : ""}`

@@ -2,6 +2,7 @@
 // Terms of Service page
 // ============================================================
 
+import { PRO_TERMS } from "@/lib/pro-guarantee/words";
 import SitePage from "@/components/site/SitePage";
 import LegalFrame from "@/components/site/company/LegalFrame";
 import { litFonts } from "@/components/site/home/fonts";
@@ -19,6 +20,7 @@ import {
   PRACTICE_PLAN,
   PRIVATE_PACKAGES,
   PRO_PLAN,
+  PRO_TRIAL,
   SCHOOL_PLAN,
   TUTOR_AFFILIATE_PLAN as TA,
 } from "@/lib/marketing/offer";
@@ -52,9 +54,10 @@ const SECTIONS = [
     title: "2. Plans & Billing",
     content: null,
     list: [
-      `Karman's plans: ${FREE_PLAN.name} (${FREE_PLAN.questionLimit} practice questions in total and one full-length practice test, no card); ${PRACTICE_PLAN.name}, ${$(PRACTICE_PLAN.monthly)} a month or ${$(PRACTICE_PLAN.threeMonths)} for 3 months; ${PRO_PLAN.name}, ${$(PRO_PLAN.monthly)} a month or ${$(PRO_PLAN.threeMonths)} for 3 months; the ${MP.planName}, ${$(MP.price)}; ${P10.name}, ${P10.hours} hours for ${$(P10.price)}; ${P20.name}, ${P20.hours} hours for ${$(P20.price)}; ${SCHOOL_PLAN.name}, ${$(SCHOOL_PLAN.pricePerStudentPerYear)} per student a year, the first year free; ${TA.name}, ${$(TA.monthly)} a month per tutor. There are no free trials; the ${FREE_PLAN.name} plan is how to try Karman.`,
+      `Karman's plans: ${FREE_PLAN.name} (${FREE_PLAN.questionLimit} practice questions in total and one full-length practice test, no card); ${PRO_PLAN.name}, ${$(PRO_PLAN.monthly)} a month, ${$(PRO_PLAN.threeMonths)} every 3 months, or ${$(PRO_PLAN.year)} for 12 months; the ${MP.planName}, ${$(MP.price)}; ${P10.name}, ${P10.hours} hours for ${$(P10.price)}; ${P20.name}, ${P20.hours} hours for ${$(P20.price)}; ${SCHOOL_PLAN.name}, ${$(SCHOOL_PLAN.pricePerStudentPerYear)} per student a year, the first year free; ${TA.name}, ${$(TA.monthly)} a month per tutor. A first ${PRO_PLAN.name} plan starts with a ${PRO_TRIAL.days}-day free trial. Unless it is cancelled before the trial ends, the plan is then charged at the price shown at checkout.`,
       "The amount and the charge date are shown at checkout before you pay.",
-      `${PLAN_RENEWAL} The ${MP.planName} and the private packages are one-time payments and do not renew.`,
+      `The monthly and 3-month ${PRO_PLAN.name} plans renew until cancelled. ${PLAN_RENEWAL} The 12-month ${PRO_PLAN.name} plan is one payment for twelve months and does not renew. The ${MP.planName} and the private packages are one-time payments and do not renew.`,
+      `The ${PRACTICE_PLAN.name} plan is not sold on its own. A school license or a tutor's code gives it to each student.`,
       `The ${MP.planName} is paid in full, or with a ${$(MP.depositAmount)} refundable deposit and ${MP.installments.count} payments of ${$(MP.installments.amount)}. The deposit is part of the ${$(MP.price)}, not extra. Private packages are paid in full before the first session.`,
       `A school license gives every enrolled student a ${PRACTICE_PLAN.name} plan of their own. It is not a shared pool of questions or seats. The first year is free; after that the school is invoiced ${$(SCHOOL_PLAN.pricePerStudentPerYear)} per student a year.`,
       `A ${TA.name} subscription comes with one code. Up to ${TA.maxStudents} students who redeem it get the ${PRACTICE_PLAN.name} plan free while the tutor's subscription is active; when it ends, those students move to the ${FREE_PLAN.name} plan unless they buy a plan of their own. The tutor can see each redeemed student's progress, assign work, manage the roster and remove a student. A student can leave a tutor's roster at any time.`,
@@ -67,7 +70,7 @@ const SECTIONS = [
     title: "3. Cancellation",
     content: null,
     list: [
-      `You may cancel a ${PRACTICE_PLAN.name}, ${PRO_PLAN.name} or ${TA.name} subscription at any time in Settings, under Plan, or by emailing ${CONTACT.billing}.`,
+      `You may cancel a ${PRO_PLAN.name} or ${TA.name} subscription at any time in Settings, under Plan, or by emailing ${CONTACT.billing}.`,
       "Cancellation stops future billing. You retain full platform access through the end of your current billing period.",
       "Cancellation does not automatically generate a refund for the current billing period. See our Refund Policy for details.",
     ],
@@ -90,6 +93,7 @@ const SECTIONS = [
     content: `The ${MP.planName}, ${P10.name} and ${P20.name} carry the Karman guarantee. The target depends on the baseline score and the plan. On ${P20.name}: ${targets("private")}. On the ${MP.planName} and ${P10.name}: ${targets("cohort")}. From a baseline of ${G.noGuaranteeFrom} or higher there is no points target: the promise is that the score rises, and if it does not, the student receives ${G.highStartProMonths} months of Pro at no charge. A ${G.topScore} always counts. If every requirement is met and the SAT falls short, the family gets the remedy shown at karmanprep.com/guarantee, on every plan that carries the guarantee: with half the target or more, half of the price back; with less than half the target, all of the price back. Instead of money, the family may choose the next cohort free on the ${MP.planName}, ${G.private.packages[P10.id].freeSessions} free sessions on ${P10.name}, or ${G.private.packages[P20.id].freeSessions} free sessions on ${P20.name}. On private tutoring the requirements are: ${G.private.requirements.map((r) => r.charAt(0).toLowerCase() + r.slice(1, -1)).join("; ")}. ${PRACTICE_PLAN.name}, ${PRO_PLAN.name}, ${FREE_PLAN.name}, school licenses and ${TA.name} plans carry no guarantee. The baseline is ${G.baseline}; a PSAT score is not accepted. The requirements, eligibility and how to claim are listed in full on the guarantee page, and for private tutoring on the private tutoring page. Before a claim is paid:`,
     list: [...G.proof],
   },
+  { id: "pro-guarantee", title: `5a. ${PRO_TERMS.title}`, content: PRO_TERMS.content },
   {
     id: "acceptable-use",
     title: "6. Acceptable Use",

@@ -82,7 +82,17 @@ export const PAIR_MIN_WIDTH = 200;
 /** The gap between the two graphs of a pair (gap-4), counted in the room they need. */
 const PAIR_GAP = 16;
 
-/** The figures that pair: graphs (charts and coordinate planes), not drawn shapes; two tables have their own row (TABLE_PAIR). */
+/** A table and a graph: one row (founder, 2026-12-20: render the table and the graph side by
+ *  side), the two the same height (round 2: the graph a little smaller, the table larger, until
+ *  their tops and bottoms match). The graph takes 60% of the row; the table fills the rest and is
+ *  stretched to the graph's height, its rows sharing the height. */
+const TABLE_GRAPH = "my-4 flex flex-row items-stretch gap-4";
+const TABLE_IN_ROW = "my-0 block min-w-0 flex-1 [&>div]:h-full [&>div>div]:h-full [&_table]:h-full";
+const GRAPH_IN_ROW = "my-0 flex min-w-0 flex-none basis-[60%] items-center";
+/** The least room (px) a table and a graph share a row in; narrower, they stack. */
+const TABLE_GRAPH_MIN = 480;
+
+/** The graphs that pair (charts and coordinate planes); two drawn shapes pair with each other (sideBySide), and two tables have their own row (TABLE_PAIR). */
 const PAIRED: readonly string[] = [...CHART_TYPES, "plane"];
 
 /**
@@ -95,7 +105,7 @@ export const PAIR_MIN_HEIGHT = 240;
 /** The box one graph of a pair is laid out in, in a column `width` px wide. */
 export function pairBox(spec: FigureSpec, width: number | null): Box {
   const box = boxForWidth(spec, width);
-  if (spec.type === "plane") return box;
+  if (spec.type === "plane" || spec.type === "geometry2d") return box;
   return { width: box.width, height: Math.max(box.height, PAIR_MIN_HEIGHT) };
 }
 
@@ -103,7 +113,8 @@ export function pairBox(spec: FigureSpec, width: number | null): Box {
 export function sideBySide(types: string[], width: number | null): boolean {
   return (
     types.length === 2 &&
-    types.every((t) => PAIRED.includes(t)) &&
+    // two graphs, or two drawn shapes (founder, 2026-12-20: two triangles side by side)
+    (types.every((t) => PAIRED.includes(t)) || types.every((t) => t === "geometry2d")) &&
     width !== null &&
     width >= 2 * PAIR_MIN_WIDTH + PAIR_GAP
   );
@@ -147,6 +158,11 @@ export default function SpecFigure({
   // Every table gets its own table button (c-transfer TR-91): "table", "table:2", … in order.
   const tables = figures.flatMap((f) => ("table" in f ? [f.table] : []));
   const bothTables = figures.length === 2 && tables.length === 2;
+  const tableGraph =
+    figures.length === 2 &&
+    tables.length === 1 &&
+    stackWidth !== null &&
+    stackWidth >= TABLE_GRAPH_MIN;
   const ids = tableItemIds(tables.length);
   const labels = tableLabels(tables);
   const one = (figure: Drawing, key: number) => {
@@ -159,7 +175,15 @@ export default function SpecFigure({
           calculatorItemId={ids[tables.indexOf(figure.table)] ?? undefined}
           calculatorLabel={labels[tables.indexOf(figure.table)]}
           pair={bothTables}
-          className={bothTables ? TABLE_OF_PAIR : many ? "my-0 self-start" : className}
+          className={
+            bothTables
+              ? TABLE_OF_PAIR
+              : tableGraph
+                ? TABLE_IN_ROW
+                : many
+                  ? "my-0 self-start"
+                  : className
+          }
         />
       );
     // The description generated from the spec's named parts names what is actually drawn.
@@ -168,7 +192,7 @@ export default function SpecFigure({
       <figure
         key={key}
         ref={key === measured ? frame : undefined}
-        className={cn(FIGURE_FRAME, many ? "my-0" : className)}
+        className={cn(FIGURE_FRAME, many ? "my-0" : className, tableGraph && GRAPH_IN_ROW)}
       >
         <FigureView
           scene={{ ...figure.scene, description }}
@@ -181,8 +205,11 @@ export default function SpecFigure({
   return (
     <div
       ref={stack}
-      data-figure-stack={pair ? "pair" : bothTables ? "tables" : ""}
-      className={cn(pair ? PAIR : bothTables ? TABLE_PAIR : STACK, className)}
+      data-figure-stack={pair ? "pair" : bothTables ? "tables" : tableGraph ? "table-graph" : ""}
+      className={cn(
+        pair ? PAIR : bothTables ? TABLE_PAIR : tableGraph ? TABLE_GRAPH : STACK,
+        className
+      )}
     >
       {figures.map(one)}
     </div>

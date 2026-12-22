@@ -34,6 +34,8 @@
   /* a picked answer: its letter is white on this blue, 4.9:1 (#0a6cff was 4.4) */
   --quiz-pick: #0a64f0;
   --quiz-correct: #12834a;
+  /* the question grid's answered green: a little deeper by day, to read on a light sky */
+  --quiz-grid-answered: #22b25f;
   --quiz-correct-soft: rgb(31 107 69 / 0.16);
   --quiz-wrong: #c9302c;
   /* by day the pen is black and the first highlighter blue; by night white and yellow */
@@ -45,9 +47,9 @@
   --quiz-pen-3: #a5372c;
   --quiz-pen-4: #1f5fd0;
   --quiz-pen-5: #1f6b45;
-  /* the one button to press, in the portal's own green */
-  --quiz-go: #0a5a43;
-  --quiz-on-go: #fffdf8;
+  /* the one button to press, in the brand yellow (green is kept for right answers) */
+  --quiz-go: var(--brand-go-light, #e88e1a);
+  --quiz-on-go: var(--brand-on-go, #24160a);
   --quiz-frost: blur(20px) saturate(1.6) brightness(1.06);
   --quiz-edge: rgb(255 255 255 / 0.6);
   /* behind the landscape until it has drawn */
@@ -88,6 +90,7 @@
     --quiz-accent: #a9c1ff;
     --quiz-pick: #2e8bff;
     --quiz-correct: #3ddc84;
+    --quiz-grid-answered: #3ddc84;
     --quiz-correct-soft: rgb(143 224 176 / 0.18);
     --quiz-wrong: #ff6b5b;
     --quiz-highlight-1: rgb(242 182 50 / 0.38);
@@ -98,8 +101,8 @@
     --quiz-pen-3: #ff9d8c;
     --quiz-pen-4: #8fbcff;
     --quiz-pen-5: #9be0c0;
-    --quiz-go: #8fe6c3;
-    --quiz-on-go: #0d241c;
+    --quiz-go: var(--brand-go-dark, #f9b548);
+    --quiz-on-go: var(--brand-on-go, #24160a);
     --quiz-frost: blur(20px) saturate(1.5) brightness(0.8);
     --quiz-edge: rgb(255 255 255 / 0.16);
     --quiz-sky: #141627;
@@ -125,6 +128,7 @@
   --quiz-accent: #a9c1ff;
   --quiz-pick: #2e8bff;
   --quiz-correct: #3ddc84;
+  --quiz-grid-answered: #3ddc84;
   --quiz-correct-soft: rgb(143 224 176 / 0.18);
   --quiz-wrong: #ff6b5b;
   --quiz-highlight-1: rgb(242 182 50 / 0.38);
@@ -135,8 +139,8 @@
   --quiz-pen-3: #ff9d8c;
   --quiz-pen-4: #8fbcff;
   --quiz-pen-5: #9be0c0;
-  --quiz-go: #8fe6c3;
-  --quiz-on-go: #0d241c;
+  --quiz-go: var(--brand-go-dark, #f9b548);
+  --quiz-on-go: var(--brand-on-go, #24160a);
   --quiz-frost: blur(20px) saturate(1.5) brightness(0.8);
   --quiz-edge: rgb(255 255 255 / 0.16);
   --quiz-sky: #141627;
@@ -885,23 +889,51 @@
 .page[data-quiz-page="one"] .passageText {
   max-width: 44rem;
 }
+/* A math question's words: one block in stored order, one size and weight, as on the real test
+   (founder, 2026-12-17). An equation alone on its line sits centered inside it (equation-line.css). */
 .stem {
-  margin: 0 0 20px;
+  /* about a line of air before the answers, as Bluebook leaves (founder, 2026-12-20) */
+  margin: 0 0 32px;
   font-size: 1.1rem;
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1.55;
   white-space: pre-line;
-}
-/* a math setup above its question in one pane: a clear gap, then the question (2026-12-09) */
-.stemSetup {
-  margin-bottom: 1.3em;
-  font-weight: 400;
 }
 
 /* A reading question set like the real test (StemText.tsx): the passage reads as body text, its
    paragraphs apart; the question comes last, a step heavier, with room above it. */
+.stem .mathDisplay {
+  /* equations, statements and number lists: centered above the question, lines close together
+     (founder, 2026-12-20) */
+  display: block;
+  margin: 0.2em 0 1em;
+  text-align: center;
+}
+.stem .mathDisplay :global(.math-equation-line) {
+  margin: 0.1em auto;
+}
+.mathDisplayLine {
+  display: block;
+  margin: 0.2em 0;
+}
+.mathPara {
+  display: block;
+}
+.mathPara + .mathPara {
+  margin-top: 0.9em;
+}
+/* Statements I, II and III: the question's options, listed under its words and set left. */
+.mathOptions {
+  display: block;
+  margin-top: 0.9em;
+  text-align: left;
+}
+.mathOption {
+  display: block;
+  margin: 0.35em 0;
+}
 .stemRead {
-  margin: 0 0 22px;
+  margin: 0 0 32px;
   font-size: 1.06rem;
   font-weight: 400;
   line-height: 1.7;
@@ -1497,33 +1529,24 @@
   padding-bottom: calc(var(--pane-gap) + 14px);
 }
 
-/* One continuous world (lib/flight/carry.ts): a page opened from another page of the world shows
-   that page's last picture until its own landscape has drawn, then fades it in over the top. */
-.world,
-.world :global(.kp-backdrop) {
-  background:
-    var(--kp-still, linear-gradient(transparent, transparent)) center / cover no-repeat,
-    var(--bg, var(--quiz-floor));
-}
-/* Until the landscape has drawn, the world is a solid floor in the look's own sky, never see-through:
+/* Under the film's still picture the world is a solid floor in the look's own sky, never see-through:
    the quiz is portaled over the page, and through clear glass the page's cards and Start buttons showed
-   under the questions, then vanished when the landscape popped in (founder, 2026-12-07: flicker). */
+   under the questions (founder, 2026-12-07: flicker). */
 .world {
   --quiz-floor: #0c1222;
+  background: var(--quiz-floor);
 }
 :global(:root[data-kp-mode="light"]) .world {
   --quiz-floor: #e9e5dd;
 }
-.world :global(.kp-backdrop canvas) {
-  opacity: 0;
-  transition: opacity 0.5s linear;
+
+/* A quiz page with no mode yet is dark (QuizWorld sets it a moment later), and so is its picture. */
+:global(:root:not([data-kp-mode])) .world :global(.kp-film) {
+  background-image: url("/film/night-desktop.webp");
 }
-.world :global(.kp-backdrop[data-painted] canvas) {
-  opacity: 1;
-}
-@media (prefers-reduced-motion: reduce) {
-  .world :global(.kp-backdrop canvas) {
-    transition: none;
+@media (max-width: 700px) and (orientation: portrait) {
+  :global(:root:not([data-kp-mode])) .world :global(.kp-film) {
+    background-image: url("/film/night-phone.webp");
   }
 }
 

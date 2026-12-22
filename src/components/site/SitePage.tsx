@@ -1,10 +1,11 @@
 // The frame around every marketing page: skip link, header, phone menu, footer and the page's behaviour
 // (ShellBehaviour). Ported from the approved mock's site.js (2026-10-25). Links are plain <a> on purpose:
 // each page is a full load, so the loaders follow the mock's rules exactly.
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import localFont from "next/font/local";
 import { SOCIALS } from "@/lib/marketing/offer";
 import { SITE } from "@/lib/marketing/site-copy";
+import { KarmanLogo } from "@/components/shared/KarmanLogo";
 import { TEXT_SIZE_BOOT } from "./text-size";
 import AccountSpot from "./AccountSpot";
 import { hanken } from "./hanken-font";
@@ -12,7 +13,6 @@ import { Btn } from "./parts";
 import { ROUTES } from "./routes";
 import ShellBehaviour from "./ShellBehaviour";
 import SiteValley from "./SiteValley";
-import SiteFootage from "./SiteFootage";
 import SiteTouches from "./SiteTouches";
 
 /** The Impact-style headline face, on trial: only pages opened with ?type=impact use it (film.css). */
@@ -175,7 +175,7 @@ export type SiteKind = "home" | "lit" | "inner";
 export default function SitePage({
   kind,
   children,
-  footage = true,
+  valley = true,
   bare = false,
   noTheme = false,
   drive = "scroll",
@@ -190,12 +190,12 @@ export default function SitePage({
   bare?: boolean;
   /** Leave out the light and dark switch (the sign-up questions: nothing there but the question). */
   noTheme?: boolean;
-  /** "steps" when the page flies the filmed descent itself, one answer at a time (SiteFootage). */
+  /** "steps" when the page flies the valley itself, one answer at a time (SiteValley). */
   drive?: "scroll" | "steps";
   kind: SiteKind;
   children: ReactNode;
-  /** False when the page brings its own world in place of the film (the sign-in pages' cabin). */
-  footage?: boolean;
+  /** False when the page brings its own world in place of the valley (the sign-in pages' cabin). */
+  valley?: boolean;
   /** Extra classes for the page's root. A page in the filmed world passes `litFonts` here: importing
    *  those typefaces in this file would bundle the marketing site's whole font list into the student app
    *  (the build's bundle guard catches it). */
@@ -222,8 +222,8 @@ export default function SitePage({
         Skip to content
       </a>
       <header className="hd">
-        <a className="mark" href={ROUTES.home}>
-          {SITE.logo}
+        <a className="mark" href={ROUTES.home} aria-label={SITE.logo}>
+          <KarmanLogo tone="site" />
         </a>
         {bare ? null : (
           <nav aria-label="Main">
@@ -262,12 +262,8 @@ export default function SitePage({
           <Btn label={SITE["start free"]} href={ROUTES.signUp} />
         </div>
       )}
-      {lit && footage ? (
-        drive === "steps" ? (
-          <SiteFootage stay="journey" drive={drive} />
-        ) : (
-          <SiteValley rest={kind !== "home"} />
-        )
+      {lit && valley ? (
+        <SiteValley rest={kind !== "home" && drive !== "steps"} drive={drive} />
       ) : null}
       {lit ? <SiteTouches /> : null}
       <main id="main">{children}</main>
@@ -276,12 +272,8 @@ export default function SitePage({
         <footer className="ft">
           <div className="ft-in">
             <div className="cols">
-              <span className="mark rv" role="img" aria-label={SITE.logo}>
-                {[...SITE.logo].map((ch, i) => (
-                  <span key={i} aria-hidden="true" style={{ "--i": i } as CSSProperties}>
-                    {ch}
-                  </span>
-                ))}
+              <span className="mark rv">
+                <KarmanLogo tone="dark" />
               </span>
               <nav aria-label="Footer">
                 {FOOTER.map(([h, links]) => (

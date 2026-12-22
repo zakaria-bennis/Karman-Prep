@@ -1,74 +1,47 @@
-/** Original monochrome Karman rocket. Uses currentColor in every theme. */
-export function KarmanLogoMark({
-  size = 32,
-  className = "",
+// Karman's logo and app icon (founder's pick, 2026-12-17), drawn inline: no extra request and no
+// flash. The drawing, and the rules that give it the light or dark colors, are in lib/brand/logo.ts.
+import { useId } from "react";
+import { iconMarkup, logoMarkup, LOGO_VIEWBOX, type LogoTone } from "@/lib/brand/logo";
+
+export type { LogoTone };
+
+/** The word "karman" with the fox's head, named "Karman" for screen readers. Size it with CSS
+ *  (height; the width follows). */
+export function KarmanLogo({ tone, className }: { tone: LogoTone; className?: string }) {
+  const id = `kl${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  return (
+    <svg
+      className={className ? `k-logo ${className}` : "k-logo"}
+      data-tone={tone}
+      viewBox={LOGO_VIEWBOX}
+      role="img"
+      aria-label="Karman"
+      focusable="false"
+      dangerouslySetInnerHTML={{ __html: logoMarkup(id) }}
+    />
+  );
+}
+
+/** The app icon: the fox's head on a yellow rounded square. The same in light and dark. */
+export function KarmanIcon({
+  size,
+  className,
+  label,
 }: {
-  size?: number;
+  size: number;
   className?: string;
+  /** A name for screen readers; leave it out where the icon sits beside its own label. */
+  label?: string;
 }) {
   return (
     <svg
+      className={className}
+      viewBox="0 0 100 100"
       width={size}
       height={size}
-      viewBox="0 0 32 32"
-      fill="none"
-      aria-hidden="true"
-      className={`shrink-0 text-ivory ${className}`}
-    >
-      <path
-        fill="currentColor"
-        fillRule="evenodd"
-        d="M16 2C10.8 6.8 8.8 13.3 9.2 21.2L13.2 19.4H18.8L22.8 21.2C23.2 13.3 21.2 6.8 16 2ZM16 9.1A2.6 2.6 0 1 0 16 14.3A2.6 2.6 0 0 0 16 9.1Z"
-        clipRule="evenodd"
-      />
-      <path
-        d="M7.8 16.3L3.8 22.4V26.1L10.2 22.7M24.2 16.3L28.2 22.4V26.1L21.8 22.7M13.5 23.4L16 30L18.5 23.4"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-export function KarmanWordmark({
-  fontSize,
-  letterSpacing = "-0.045em",
-}: {
-  fontSize: number;
-  letterSpacing?: string;
-}) {
-  return (
-    <span
-      className="select-none font-plex-sans font-semibold leading-none text-ivory"
-      style={{ fontSize, letterSpacing }}
-    >
-      Karman
-      <span className="ml-1.5 align-baseline text-[0.52em] font-normal tracking-normal">Prep</span>
-    </span>
-  );
-}
-
-export function KarmanLogo({
-  size = 32,
-  markOnly = false,
-  variant = "inline",
-  className = "",
-}: {
-  size?: number;
-  theme?: "dark" | "light" | "auto";
-  markOnly?: boolean;
-  variant?: "inline" | "stacked";
-  className?: string;
-}) {
-  if (markOnly) return <KarmanLogoMark size={size} className={className} />;
-  return (
-    <span
-      className={`inline-flex items-center gap-2.5 ${variant === "stacked" ? "flex-col gap-4" : ""} ${className}`}
-    >
-      <KarmanLogoMark size={size} />
-      <KarmanWordmark fontSize={size * 0.78} />
-    </span>
+      focusable="false"
+      {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}
+      dangerouslySetInnerHTML={{ __html: iconMarkup() }}
+    />
   );
 }

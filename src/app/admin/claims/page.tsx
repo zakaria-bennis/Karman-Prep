@@ -1,6 +1,7 @@
 // /admin/claims: the guarantee and the scholarship. Three lists: claims waiting on a decision, score
 // reports to check, and every guaranteed student with where they stand. A claim opens its full
 // review (check, decision, payout) on its own page.
+import { Fragment } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { adminPage } from "@/lib/admin/portal/guard";
@@ -26,6 +27,11 @@ import {
   type Tone,
 } from "../_portal/ui";
 import ReportVerdict from "./ReportVerdict";
+import ProClaimDecision from "./ProClaimDecision";
+import { PRO_GUARANTEE } from "@/lib/marketing/offer";
+import { refundForAdmin } from "@/lib/pro-guarantee/pay";
+import { adminClaims } from "@/lib/pro-guarantee/store";
+import { PRO_WORDS } from "@/lib/pro-guarantee/words";
 
 export const metadata: Metadata = { title: "Claims | Karman admin" };
 export const dynamic = "force-dynamic";
@@ -34,6 +40,7 @@ const TABS = [
   ["claims", "Scholarship"],
   ["reports", "Score reports"],
   ["guarantee", "Guarantee"],
+  ["pro", "Pro claims"],
 ] as const;
 type Tab = (typeof TABS)[number][0];
 
@@ -61,12 +68,24 @@ export default async function ClaimsPage({
   const sp = await searchParams;
   const tab: Tab = TABS.some(([k]) => k === sp.tab) ? (sp.tab as Tab) : "claims";
   const now = Date.now();
-  const [claims, reports, guaranteed, toSet] = await Promise.all([
+  const [claims, reports, guaranteed, toSet, proClaims] = await Promise.all([
     listClaimsForAdmin().catch(() => []),
     adminReports().catch(() => []),
     tab === "guarantee" ? loadGuaranteed() : Promise.resolve([]),
     tab === "guarantee" ? loadStartsToSet().catch(() => null) : Promise.resolve([]),
+    adminClaims().catch(() => []),
   ]);
+  const proWaiting = proClaims.filter((c) => c.status === "submitted");
+  // what Stripe says each waiting refund would send back (read only on this tab)
+  const quotes = new Map(
+    tab === "pro"
+      ? await Promise.all(
+          proWaiting
+            .filter((c) => c.remedy === "refund")
+            .map(async (c) => [c.id, await refundForAdmin(c)] as const)
+        )
+      : []
+  );
   const waiting = claims.filter((c) => c.status === "submitted");
   const toCheck = reports.filter((r) => !r.reviewVerdict);
 
@@ -76,9 +95,9 @@ export default async function ClaimsPage({
         <Figures n={3}>
           <Figure
             label="Claims waiting"
-            value={show(waiting.length)}
-            href="/admin/claims"
-            tone={waiting.length ? "warn" : undefined}
+            value={show(waiting.length + proWaiting.length)}
+            href={!waiting.length && proWaiting.length ? "/admin/claims?tab=pro" : "/admin/claims"}
+            tone={waiting.length + proWaiting.length ? "warn" : undefined}
           />
           <Figure
             label="Reports to check"
@@ -187,6 +206,62 @@ export default async function ClaimsPage({
                   }
                 />
               ))}
+            </Rows>
+          )}
+        </Pane>
+      )}
+
+      {tab === "pro" && (
+        <Pane title="Pro guarantee claims">
+          <p className={ui.note}>
+            A claim is saved only when the portal&rsquo;s counts were all met and the final score
+            missed the target. Check both score reports (Score reports tab), then press Refund or
+            Pay, or refuse it with the reason. A refund is read from Stripe and sent through Stripe.
+          </p>
+          {proClaims.length === 0 ? (
+            <Empty title="No Pro claims yet">
+              When a Pro student sends a guarantee claim, it shows here.
+            </Empty>
+          ) : (
+            <Rows label="Pro guarantee claims">
+              {proClaims.map((c) => {
+                const [word, tone] = STAGE[c.status === "refused" ? "rejected" : c.status] ?? [
+                  c.status,
+                  undefined,
+                ];
+                return (
+                  <Fragment key={c.id}>
+                    <Row
+                      title={c.studentName ?? c.email ?? "A student"}
+                      detail={[
+                        `${c.startScore} to ${c.finalScore} (target ${c.target ?? "none"})`,
+                        c.remedy === "refund" ? "wants money back" : "wants more months",
+                        ...c.items.map((i) => `${PRO_WORDS.items[i.key]} ${i.count} of ${i.of}`),
+                        `started ${day(c.startDay)}`,
+                        `sent ${day(c.sentAt)}`,
+                        c.amount !== null ? `refunded ${money(c.amount)}` : null,
+                        c.reason,
+                      ]
+                        .filter(Boolean)
+                        .join(", ")}
+                      end={<Chip tone={tone}>{word}</Chip>}
+                    />
+                    {/* the decision sits under the row, full width: beside it, a phone squeezed
+                      the row's words into a one-letter column */}
+                    {c.status === "submitted" && (
+                      <li className={ui.rowUnder}>
+                        <ProClaimDecision
+                          id={c.id}
+                          remedy={c.remedy}
+                          who={c.studentName ?? c.email ?? "this student"}
+                          months={PRO_GUARANTEE.freeProMonths}
+                          auto={quotes.get(c.id) ?? null}
+                        />
+                      </li>
+                    )}
+                  </Fragment>
+                );
+              })}
             </Rows>
           )}
         </Pane>

@@ -17,8 +17,10 @@
   --frost: blur(20px) saturate(1.6) brightness(1.06);
   --edge: rgb(255 255 255 / 0.6);
   --tray: rgb(29 26 34 / 0.09);
-  --go: #0a5a43;
-  --on-go: #fffdf8;
+  --ok: #0a5a43;
+  --go: var(--brand-go-light);
+  --on-ok: #fffdf8;
+  --on-go: var(--brand-on-go);
   --right: #1a7d50;
   --miss: #c2402f;
   --on-mark: #fffdf8;
@@ -50,8 +52,10 @@
   --frost: blur(20px) saturate(1.5) brightness(0.8);
   --edge: rgb(255 255 255 / 0.16);
   --tray: rgb(255 255 255 / 0.09);
-  --go: #8fe6c3;
-  --on-go: #0d241c;
+  --ok: #8fe6c3;
+  --go: var(--brand-go-dark);
+  --on-ok: #0d241c;
+  --on-go: var(--brand-on-go);
   --right: #6fd9a4;
   --miss: #ff8f7e;
   --on-mark: #10131f;
@@ -59,7 +63,7 @@
 }
 
 .stage ::selection {
-  background: color-mix(in srgb, var(--go) 40%, transparent);
+  background: color-mix(in srgb, var(--ok) 40%, transparent);
 }
 
 .stage h1,

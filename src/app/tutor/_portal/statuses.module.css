@@ -1,0 +1,46 @@
+/* Chat's Statuses view (Statuses.tsx): the list beside the open status (founder, 2026-12-20,
+   option B). On a phone the list fills the page and a status opens on its own. */
+
+.side {
+  display: grid;
+  gap: var(--pad);
+}
+
+@media (min-width: 960px) {
+  .side {
+    grid-template-columns: minmax(320px, 440px) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  /* the list stays in view while a long status scrolls */
+  .side > :first-child {
+    position: sticky;
+    top: var(--pad);
+  }
+}
+
+/* a status beside the list: its tiles in one column */
+.stack {
+  display: grid;
+  gap: var(--pad);
+  min-width: 0;
+}
+
+.sub {
+  margin: 12px 0 0;
+  font: 600 13px/1.2 var(--font-sans);
+  color: var(--mute);
+}
+
+/* the chosen status in the list: a lens, never a colored edge */
+.chosen {
+  background: var(--lens);
+  box-shadow:
+    var(--lens-shade),
+    inset 0 0 0 1px var(--lens-edge);
+}
+
+/* the status beside the list: short enough that Send shows on a laptop without scrolling */
+.text.text {
+  min-height: 340px;
+}

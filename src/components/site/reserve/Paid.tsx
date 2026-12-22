@@ -5,7 +5,7 @@
 // its one way on is the family's portal.
 // A renewing plan (/checkout/pay) gets a welcome instead of a receipt card (founder, 2026-11-28):
 // fireworks over the landscape, the fox, a word of congratulation and the plan's own line. A private
-// package bought without a call gets the same welcome, saying the tutor will call, and the number.
+// package gets the same welcome: a tutor is matched next, and sessions are booked in the portal.
 // Words: reserve-copy.ts (payPage.paid). Styles: styles/pay.css. The fox and the confetti: private.css.
 import { Fox } from "@/components/portal/Fox";
 import FoxCheer, { Confetti } from "@/components/site/private/FoxCheer";
@@ -27,11 +27,7 @@ export interface PaidProps {
     cheer: string;
     line: string;
     clearing: string;
-    /** A package: "We'll call {phone}.", shown when the number is known. */
-    call?: string;
   };
-  /** The mobile number given with the payment, as it is typed here: "(555) 123-4567". */
-  phone?: string;
   /** "The 9-week SAT cohort, March" */
   what: string;
   /** What was paid today: "$995". */
@@ -42,8 +38,10 @@ export interface PaidProps {
   email?: string;
   /** The seat's own page, or the portal. */
   next: string;
-  /** A package that ended the student's Practice or Pro plan: the line saying so. */
+  /** A package that ended the student's Pro plan: the line saying so. */
   ended?: string | null;
+  /** A plan that began with free days: nothing was charged, and when the first payment comes. */
+  note?: string | null;
   /** Said instead of the welcome: no hours could be added (a Cohort seat; notices.ts). */
   instead?: string | null;
   /** A package paid after its SAT day began: a plain receipt (what, paid today, where the details
@@ -60,9 +58,9 @@ export default function Paid({
   amount,
   reference,
   email,
-  phone,
   next,
   ended,
+  note,
   instead,
   late,
 }: PaidProps) {
@@ -114,10 +112,8 @@ export default function Paid({
               </span>
             ))}
           </h1>
-          {welcome.call && phone ? (
-            <p className="pw-paid">{welcome.call.replace("{phone}", phone)}</p>
-          ) : null}
           {paid ? null : <p className="pw-paid">{welcome.clearing}</p>}
+          {note ? <p className="pw-paid">{note}</p> : null}
           {ended ? <p className="pw-paid">{ended}</p> : null}
           <a className="btn pw-go" href={next} suppressHydrationWarning>
             <span className="lb">{W.button}</span>

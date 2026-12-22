@@ -99,7 +99,11 @@ export default async function HomePage() {
           </h1>
           <p className="lede">{claim.text}</p>
           <div className="go-row">
-            <Btn label={claim.button} href={ROUTES.signUp} />
+            <Btn label={claim.button} href="/onboarding?as=student" />
+            <a className="more" href="/onboarding?as=parent">
+              {claim["parent link"]}
+              <Arrow />
+            </a>
             <a className="more" href={ROUTES.guarantee}>
               {SITE["guarantee link"]}
               <Arrow />

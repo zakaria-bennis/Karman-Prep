@@ -15,13 +15,13 @@ export const LABEL: Record<Page, string> = {
 
 export const PAGES = Object.keys(LABEL) as Page[];
 
-type Facts = Pick<ChildView, "guaranteed" | "private" | "tutor" | "notes" | "daily"> | null;
+type Facts = Pick<ChildView, "guaranteed" | "pro" | "private" | "tutor" | "notes" | "daily"> | null;
 
 /** The rail (desktop): every page the family has. */
 export function railOf(child: Facts): Page[] {
   if (!child) return ["home", "account"];
   const pages: Page[] = ["home", "progress"];
-  if (child.guaranteed) pages.push("guarantee");
+  if (child.guaranteed || child.pro) pages.push("guarantee");
   // the tutor chat, the tutor's notes and the family's own messages: every taught plan, and any
   // student with a tutor or a note
   if (child.guaranteed || child.tutor || child.notes.length) pages.push("chat");

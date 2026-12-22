@@ -257,7 +257,7 @@ picture at the left edge matches at the same screen position before and after (d
 in the middle and lower bands, and no shift matches better). The top band changes only because the header
 turns solid once the page scrolls.
 
-**Not checked:** the exam's real module-to-break screen. Full-length exams start only on Saturdays, and a
+**Not checked:** the exam's real module-to-break screen. Full-length exams started only on one set day then (any day since 2026-12-19), and a
 sitting writes rows to the live database. The quiz stage letting go is covered by
 `tests/unit/footage/footage-hold.test.tsx` and `exam-backdrop.test.ts`. Safari's frame timing was not
 measurable in the simulator.

@@ -12,7 +12,7 @@ import { dailyTenDays } from "@/lib/assembler/run-store";
 import type { RunRecord, RunResponse, RunResult } from "@/lib/assembler/run-types";
 import { sourceInRun } from "@/lib/assembler/variant-source";
 import { coinsFor, type CoinActivity } from "@/lib/coins/earn";
-import { utcDayKey } from "@/lib/daily-challenge/selection";
+import { challengeDayKey } from "@/lib/daily-challenge/selection";
 import { skill72 } from "@/lib/skills/ids72";
 import { streaks } from "@/lib/student/streak";
 import { dailyMoves, setAnswersOf, setMove } from "../mastery";
@@ -133,14 +133,14 @@ export async function planPlay(
       const today = run.scope ?? "";
       const run_ = streaks([...new Set([...days, ...saved, today])].filter(Boolean).sort(), today);
       // the Daily 10 days unread when the run finished (finishRun): no streak shown, coins kept unpaid
-      if (result.streak === undefined) streakUnread = run.scope ?? utcDayKey(new Date());
+      if (result.streak === undefined) streakUnread = run.scope ?? challengeDayKey(new Date());
       else out.streak = { days: result.streak, best: run_.longest };
     }
     // every skill touched moves along its spaced-review schedule (a miss: back tomorrow)
     writes.reviews = await reviewRowsFor(
       clerkId,
       answers.map((a) => ({ skillId: a.skillId, ok: a.ok || a.rescued })),
-      play.mode === "daily" && run.scope ? run.scope : utcDayKey(new Date())
+      play.mode === "daily" && run.scope ? run.scope : challengeDayKey(new Date())
     ).catch(() => []);
     if (play.mode === "endless") {
       out.endless = {
@@ -166,7 +166,7 @@ export async function planPlay(
       ACTIVITY[play.mode],
       earned,
       streakUnread ? null : multiplier,
-      utcDayKey(new Date())
+      challengeDayKey(new Date())
     );
     if (shown.unpaid && streakUnread) shown.unpaid.streakDay = streakUnread;
     out.coins = { ...shown, multiplier: multiplier ?? 1, walletBefore };

@@ -157,7 +157,7 @@ describe("finishing a purchase paid before having an account", () => {
     expect(rules.overPrivate).toHaveBeenCalledWith("user_1", ID);
   });
 
-  it("ends the claiming student's Practice or Pro plan after granting a package", async () => {
+  it("ends the claiming student's Pro plan after granting a package", async () => {
     stripe.checkout.sessions.retrieve.mockResolvedValue(
       paid({ metadata: { guest: "1", planId: "private-20", term: "once" }, subscription: null })
     );

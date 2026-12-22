@@ -11,6 +11,8 @@
 // Everything is answered here, inside the middleware, with no page, layout, Clerk call or database query:
 // a locked visitor costs one HMAC.
 
+import { logoSvg } from "@/lib/brand/logo";
+
 export const LOCK_COOKIE = "kp_site_lock";
 export const LOCK_PATH = "/site-lock";
 const LABEL = "karman-site-lock-v1";
@@ -162,7 +164,7 @@ body{font-family:ui-sans-serif,-apple-system,"SF Pro Text","Segoe UI",Roboto,"He
 main{position:relative;width:100%;max-width:380px;padding:32px 28px 28px;border-radius:24px;background:var(--glass);box-shadow:inset 0 0 0 1px var(--edge),0 24px 60px -24px rgb(10 14 30 / .35);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}}
 @media (prefers-reduced-motion:reduce){main{animation:none}}
-.mark{font-size:15px;font-weight:700;letter-spacing:.32em;text-transform:uppercase;margin:0 0 22px}
+main .k-logo{height:36px;margin:0 0 22px}
 h1{font-size:26px;line-height:1.2;font-weight:650;margin:0 0 6px;letter-spacing:-.01em}
 p{margin:0 0 22px;color:var(--soft);font-size:15px;line-height:1.45}
 label{display:block;font-size:13px;font-weight:600;margin:0 0 8px;color:var(--soft)}
@@ -176,7 +178,7 @@ button:focus-visible{outline:3px solid color-mix(in srgb,var(--go) 45%,transpare
 <body>
 <div class="glow" aria-hidden="true"></div>
 <main>
-<p class="mark">Karman</p>
+${logoSvg("kl-lock", "device")}
 <h1>Private for now</h1>
 <p>Karman is being tested before launch. Enter the password to come in.</p>
 <form method="post" action="${LOCK_PATH}">

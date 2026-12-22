@@ -22,10 +22,12 @@
 .card {
   --tray: color-mix(in srgb, var(--ink) 8%, transparent);
   --soft: color-mix(in srgb, var(--ink) 76%, transparent);
-  --go: #0a5a43;
+  --ok: #0a5a43;
+  --go: var(--brand-go-light);
   /* a picked month: the blue by day (founder, 2026-11-25), the portal's own mint at night */
   --pick: #2449b8;
-  --on-go: #fffdf8;
+  --on-ok: #fffdf8;
+  --on-go: var(--brand-on-go);
   --p2: #38a47b;
   position: relative;
   z-index: 4;
@@ -50,9 +52,11 @@
 }
 
 :global([data-kp-mode="dark"]) .card {
-  --go: #8fe6c3;
-  --pick: var(--go);
-  --on-go: #0d241c;
+  --ok: #8fe6c3;
+  --go: var(--brand-go-dark);
+  --pick: var(--ok);
+  --on-ok: #0d241c;
+  --on-go: var(--brand-on-go);
   --p2: #45b48a;
 }
 

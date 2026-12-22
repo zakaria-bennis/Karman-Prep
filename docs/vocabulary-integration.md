@@ -5,7 +5,7 @@ The deployed `/learn/daily` route already mounts these two client components. Th
 ## Components
 
 - `@/components/vocabulary/DailyWordLab`: unprompted daily letter guessing, positional feedback, and a meaning reveal after a win or loss.
-- `@/components/vocabulary/Flashcards`: three decks (word parts, vocabulary, grammar rules) with nothing to filter. The decks come from `src/lib/vocabulary/flashcards.ts`; see `docs/vocabulary-content.md`.
+- `@/components/vocabulary/Flashcards`: four decks (prefixes, roots, vocabulary, transitions) with nothing to filter. The decks come from `src/lib/vocabulary/flashcards.ts`; see `docs/vocabulary-content.md`.
 
 `src/app/learn/daily/page.tsx` already supplies both components to `DailyLearningHub`, within the existing `LearnLayout` auth guard and navigation shell. The components use current Tailwind theme tokens and typefaces. This expansion needs no new props, action, database table, grant, credential, or paid service. Main engineering should apply this branch on top of live commit `682bd288`, request the same independent QA, and release only after that review.
 
@@ -15,4 +15,4 @@ The puzzle day is the UTC calendar date; it rolls over at 00:00 UTC. The compone
 
 `src/data/vocabulary/content.ts` exports `DailyWord { id, word, meaning, sourceUrl, partOfSpeech?, caution?, satSourceUrl?, observedForm?, evidenceLevel? }`. The daily answers are 73 official-practice answer-choice records plus 11 distinct original starters. Full answer provenance and the generator are in `docs/vocabulary-source/` and `scripts/vocabulary/build-daily-deck.mjs`. Word guesses are checked against same-origin `/vocabulary/guesses-{length}.txt` for lengths 5–15, loaded only for the current answer length. A missing list blocks submission and offers retry; it never silently accepts a nonword. The answer set is separate from the much broader accepted-guess lists. Long boards use one horizontally scrollable, keyboard-focusable grid with 32-pixel tiles; the input and on-screen keyboard remain in view. See `docs/vocabulary-content.md` for coverage and limitations.
 
-The grammar deck lives in the flashcards; there is no grammar game.
+Grammar is not on cards: it is to be taught in lessons (founder, 2026-12-22).

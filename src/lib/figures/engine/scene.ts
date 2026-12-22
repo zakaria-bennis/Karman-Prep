@@ -16,7 +16,15 @@ export type Role =
  * Stroke weights. "dashed", "dotted" and "dashdot" are the line patterns that tell
  * the series of a line chart apart without color, as Bluebook does.
  */
-export type Weight = "line" | "grid" | "dashed" | "dotted" | "dashdot";
+export type Weight =
+  | "line"
+  | "grid"
+  | "dashed"
+  | "dotted"
+  | "dashdot"
+  | "edge"
+  | "edgeDashed"
+  | "graph";
 
 export type SceneItem =
   | {
@@ -46,6 +54,8 @@ export type SceneItem =
        * top (a y-axis title), -45 slopes up to the right (crowded category names).
        */
       rotate?: number;
+      /** Font size in px when it is not the house size (a point's label in an answer graph). */
+      size?: number;
       partId?: string;
     }
   | {
@@ -57,6 +67,12 @@ export type SceneItem =
       role: Role;
       weight?: Weight;
       fill?: Role;
+      /** A bar's fill is see-through so it never reads as a solid block (founder, 2026-12-20);
+       *  its outline stays full strength. */
+      fillOpacity?: number;
+      /** Diagonal stripes in the outline's color over the figure's background: the second
+       *  series of a grouped bar chart, told apart by pattern and not only by shade. */
+      pattern?: "hatch";
       partId?: string;
     };
 
@@ -74,7 +90,9 @@ export type SceneIssue = {
     /** Tick labels the spec asked for were too crowded to draw; some were left out. */
     | "crowded_ticks"
     /** A label drawn away from what it names (outside its angle). */
-    | "label_drift";
+    | "label_drift"
+    /** An x and f(x) table laid on its side: it stands upright, x and f(x) as the header. */
+    | "sideways_table";
   partId?: string;
   detail: string;
 };

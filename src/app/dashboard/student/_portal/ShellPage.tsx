@@ -23,7 +23,7 @@ import type { Trail } from "./MistakeLog";
 import type { StudentKey } from "./Progress";
 import { STATS, type StatKey } from "./progressStats";
 import SkillPage, { type OpenSkill } from "./SkillPage";
-import { LABEL, type Page, type Plan } from "./plans";
+import { LABEL, labelOf, type Menu, type Page, type Plan } from "./plans";
 import { Chat, MistakeLog, Progress, Rewards, Schedule, Settings } from "./lazyTabs";
 import { useRailNow } from "./useShellEffects";
 import { useMounted } from "./useMounted";
@@ -51,7 +51,11 @@ type Props = {
   inLib: string | null;
   desk: ComponentProps<typeof Heading>["desk"];
   mistakesOnMenu: boolean;
+  /** The student's menu: whether Homework is their own study plan, called Today. */
+  menu: Menu;
   homeIsLibrary: boolean;
+  /** The guided start is up: its first step is the challenge, so the banner stays away. */
+  guided: boolean;
   welcome: boolean;
   entering: boolean;
   intro: number;
@@ -94,7 +98,9 @@ export const ShellPage = memo(function ShellPage({
   inLib,
   desk,
   mistakesOnMenu,
+  menu,
   homeIsLibrary,
+  guided,
   welcome,
   entering,
   intro,
@@ -167,14 +173,14 @@ export const ShellPage = memo(function ShellPage({
                 else setStat(null);
               },
             }}
-            name={shownTrail?.name ?? (inStat ? STATS[stat].name : LABEL[view])}
+            name={shownTrail?.name ?? (inStat ? STATS[stat].name : labelOf(view, menu))}
             nameKey={shownTrail?.name ?? (inStat ? stat : view)}
           />
         ) : (
           !(view === "library" && !section) && (
             <Heading
               back={null}
-              name={inLib ?? LABEL[view]}
+              name={inLib ?? labelOf(view, menu)}
               nameKey={inLib ?? view}
               long={view === "library" && (inSkill || section !== null)}
               desk={desk}
@@ -206,7 +212,7 @@ export const ShellPage = memo(function ShellPage({
       {page === "library" && !section && (
         <LibraryHero onPick={setSection} onReady={() => setHeld(null)} />
       )}
-      {homeIsLibrary && view === "library" && !section && !welcome && !entering && (
+      {homeIsLibrary && !guided && view === "library" && !section && !welcome && !entering && (
         <LibraryChallenge intro={intro} />
       )}
       {/* opening a skill slides its page in from the right, over the Library; going back slides it away */}
@@ -299,7 +305,13 @@ export const ShellPage = memo(function ShellPage({
           <Chat key={plan} rail={rail} alone={plan === "private"} onTrail={setTrail} />
         )}
         {view === "homework" && !welcome && !entering && mounted && (
-          <Homework examOpen={examOpen} intro={intro} onTrail={setTrail} />
+          <Homework
+            examOpen={examOpen}
+            intro={intro}
+            onTrail={setTrail}
+            planned={menu.today === true}
+            onSkill={openSkill}
+          />
         )}
         {view === "schedule" && plan === "private" && <Schedule onGo={go} />}
         {view === "rewards" && !unread && <Rewards rail={railNow} onTrail={setTrail} />}

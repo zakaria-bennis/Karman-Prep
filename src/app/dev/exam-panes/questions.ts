@@ -11,6 +11,10 @@ export const PANE_QUESTION_KEYS = [
   "math-plain",
   "math-note",
   "math-figure",
+  "math-equation",
+  "math-inline",
+  "math-fraction",
+  "math-fraction-choices",
 ] as const;
 export type PaneQuestionKey = (typeof PANE_QUESTION_KEYS)[number];
 
@@ -109,5 +113,34 @@ export const PANE_QUESTIONS: Record<PaneQuestionKey, StudentQuizQuestion> = {
     "The graph of $y = g(x)$ is shown, where $g$ is a quadratic function. For what value of $x$ does $g(x)$ reach its minimum?",
     ["−3", "0", "2", "4"],
     { figure_spec: curveFigure }
+  ),
+  // An equation on a line of its own, stored as math spans with plain text between them, as much
+  // of the bank is: drawn centered as one piece, copied to the calculator whole (math-pieces.ts).
+  "math-equation": question(
+    "panes-math-equation",
+    "math",
+    "\\(h(t)\\) = −4.9\\(t^2\\) + 18\\(t\\) + 2\nA ball is thrown upward from a balcony. The function h gives the ball's height, in meters, t seconds after it is thrown. What is the height of the balcony, in meters?",
+    ["2", "4.9", "18", "20"]
+  ),
+  // An equation inside a sentence, stored in pieces: it stays in the sentence, one piece.
+  "math-inline": question(
+    "panes-math-inline",
+    "math",
+    "A kite store sells each kite for 14 dollars. The equation \\(y\\) = 14\\(x\\) + 6 gives the total cost y, in dollars, of x kites and one spool of string. What is the cost of the spool of string, in dollars?",
+    ["6", "14", "20", "84"]
+  ),
+  // Division stored with a slash, drawn stacked (math-fractions.ts). Numeric entry.
+  "math-fraction": question(
+    "panes-math-fraction",
+    "math",
+    "If \\((2-w)/5 - 31 = 4(2-w)/11\\), what is the value of \\(4 - 2w\\)?",
+    []
+  ),
+  // A tall fraction inside a sentence of several lines, and fractions in the choices.
+  "math-fraction-choices": question(
+    "panes-math-fraction-choices",
+    "math",
+    "A tank drains so that the fraction of water left after t hours is \\((3t + 1)^{2}/((t^{2} + 2)(t + 5))\\) of what it held at the start, for t between 0 and 4. About 2/3 of the tank was full when the drain opened. Which expression is equivalent to \\((m+4)/(m-2) - 6/(m-2)\\), where \\(m > 2\\)?",
+    ["\\((m-2)/(m-2)\\)", "\\((m+2)/(m-2)\\)", "\\((m-2)^{2}/(m+4)\\)", "\\(1/2\\)"]
   ),
 };

@@ -7,8 +7,10 @@
 .wrap,
 .done {
   --u-ink: var(--ink, currentColor);
-  --u-go: var(--go, #0a5a43);
-  --u-on-go: var(--on-go, #fffdf8);
+  --u-go: var(--go, var(--brand-go-light));
+  --u-on-go: var(--on-go, var(--brand-on-go));
+  /* the tick that says it arrived keeps the green of "done" */
+  --u-ok: var(--ok, #0a5a43);
   --u-lens: color-mix(in srgb, var(--u-ink) 7%, transparent);
   display: grid;
   gap: 10px;
@@ -43,7 +45,7 @@
 }
 
 .drop:has(.file:focus-visible) {
-  outline: 3px solid color-mix(in srgb, var(--u-go) 70%, transparent);
+  outline: 3px solid color-mix(in srgb, var(--u-ok) 70%, transparent);
   outline-offset: 3px;
 }
 
@@ -166,7 +168,7 @@
   width: 26px;
   height: 26px;
   fill: none;
-  stroke: var(--u-go);
+  stroke: var(--u-ok);
   stroke-width: 2.6;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -238,7 +240,7 @@
 }
 
 .fix input:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--u-go) 70%, transparent);
+  outline: 3px solid color-mix(in srgb, var(--u-ok) 70%, transparent);
   outline-offset: 2px;
 }
 

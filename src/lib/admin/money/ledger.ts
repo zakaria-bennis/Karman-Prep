@@ -1,10 +1,11 @@
 // ============================================================
 // The money ledger behind /admin/revenue, rebuilt from what the
 // Stripe webhook writes to Supabase:
-//   · subscriptions (Practice, Pro, Tutor affiliate): one charge
-//     at the start and at every renewal (monthly, or every 3
-//     months) until cancelled; the latest cycle of a past-due
-//     subscription is unpaid and left out.
+//   · subscriptions (Pro, Tutor affiliate): one charge at the
+//     start and at every renewal (monthly, or every 3 months)
+//     until cancelled; the latest cycle of a past-due
+//     subscription is unpaid and left out. Pro's 12-month term
+//     is one charge and never renews.
 //   · plan_grants purchases (Cohort, Private 10, Private 20): one
 //     charge on the day bought, or for a Cohort seat on the
 //     instalment plan, the deposit and each $300 payment on its
@@ -28,17 +29,18 @@ import {
   isRenewingPlan,
   monthlyValue,
   paymentFor,
+  termOf,
 } from "./economics";
 import { addMonths } from "./time";
 
 /** Plan families the revenue chart is split by (Private 10 and 20 share one). */
-export const FAMILIES = ["practice", "pro", "tutor-affiliate", "cohort", "private"] as const;
+export const FAMILIES = ["pro", "tutor-affiliate", "cohort", "private"] as const;
 export type Family = (typeof FAMILIES)[number];
 
 export interface RawSub {
   userId: string;
   planId: string;
-  /** "month" or "quarter" */
+  /** "month", "quarter" or "year" */
   term: string;
   status: string;
   createdAt: string;
@@ -102,10 +104,13 @@ export function subscriptionCharges(sub: RawSub, now: number): Charge[] {
   const first = Number.isFinite(trialEnd) && trialEnd > created ? trialEnd : created;
   const canceled = ms(sub.canceledAt);
   const end = Math.min(now, Number.isFinite(canceled) ? canceled : Infinity);
-  const every = sub.term === "quarter" ? 3 : 1;
+  const term = termOf(sub.planId, sub.term);
+  const every = term === "quarter" ? 3 : 1;
+  // The 12-month term is paid once and does not renew.
+  const payments = term === "year" ? 1 : Infinity;
   const amount = paymentFor(sub.planId, sub.term);
   const out: Charge[] = [];
-  for (let k = 0; ; k++) {
+  for (let k = 0; k < payments; k++) {
     const at = addMonths(first, k * every);
     // A charge on the cancel instant itself never happened.
     if (at > end || (Number.isFinite(canceled) && at >= canceled)) break;
@@ -171,7 +176,8 @@ export function liveAt(sub: RawSub, t: number, now: number): boolean {
   return ms(sub.createdAt) <= t && (!Number.isFinite(canceled) || canceled > t);
 }
 
-/** Monthly recurring revenue at instant t, in dollars (quarterly plans count a third a month). */
+/** Monthly recurring revenue at instant t, in dollars (a 3-month plan counts a third a month, a
+ *  12-month plan a twelfth). */
 export function mrrAt(subs: RawSub[], t: number, now: number): number {
   let total = 0;
   for (const s of subs) {

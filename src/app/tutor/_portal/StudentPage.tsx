@@ -12,8 +12,7 @@ import { SECTIONS } from "@/app/dashboard/student/_portal/skills72";
 import { LevelSquares } from "@/components/portal-kit/levels";
 import type { StudentView } from "@/lib/tutor-portal/types";
 import { Chev, Empty, Head, Seg } from "./Bits";
-import { AssignSheet } from "./AssignSheet";
-import { actionAssign } from "./actions";
+import Assign from "./Assign";
 import { ExamTile, MissedTile, PlanTile, usePlan } from "./BriefTiles";
 import type { Go } from "./go";
 import { HomeworkList } from "./HomeworkList";
@@ -71,7 +70,7 @@ function Notes({ v, onGo }: { v: StudentView; onGo: Go }) {
               <button
                 type="button"
                 className={t.row}
-                onClick={() => onGo({ student: v.clerkId, session: n.id, note: true })}
+                onClick={() => onGo({ page: "chat", view: "statuses", status: n.id })}
               >
                 <span className={t.rowText}>
                   <b>Status for {v.first}&apos;s parents</b>
@@ -220,6 +219,31 @@ export default function StudentPage({ clerkId, onGo }: { clerkId: string; onGo: 
     );
   const v = got.view;
 
+  // Assign is a page of its own. A class student opens their class's list with them chosen; a
+  // Private or code student opens the tutor's other students of the same kind.
+  if (assign !== null)
+    return (
+      <Assign
+        title="Assign"
+        back={{ label: v.name, go: () => setAssign(null) }}
+        source={
+          v.cohortId
+            ? { cohortId: v.cohortId }
+            : {
+                clerkIds: [
+                  v.clerkId,
+                  ...data.students
+                    .filter((s) => !s.cohortId && s.clerkId !== v.clerkId)
+                    .map((s) => s.clerkId),
+                ].slice(0, 30),
+              }
+        }
+        start={v.id}
+        picked={assign}
+        onChanged={again}
+      />
+    );
+
   return (
     <div className={t.page}>
       <Head title={v.name} back={back}>
@@ -251,19 +275,6 @@ export default function StudentPage({ clerkId, onGo }: { clerkId: string; onGo: 
       ) : (
         <Notes v={v} onGo={onGo} />
       )}
-      <AssignSheet
-        open={assign !== null}
-        student={{
-          first: v.first,
-          whose: `${v.first}'s`,
-          skills: v.skills,
-          next: v.next,
-          submit: (skillIds, dueOn) => actionAssign({ studentClerkId: v.clerkId, skillIds, dueOn }),
-        }}
-        picked={assign ?? []}
-        onClose={() => setAssign(null)}
-        onDone={again}
-      />
     </div>
   );
 }

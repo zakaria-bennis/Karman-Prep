@@ -128,17 +128,3 @@ export function Chevron({ size = 18 }: { size?: number }) {
     </svg>
   );
 }
-
-/** The streak flame, filled with the painting's accent. */
-export function Flame() {
-  return (
-    <svg viewBox="0 0 24 30" width="15" height="19" aria-hidden="true">
-      <path d="M12 1C14 8 21 11 21 19C21 25 17 29 12 29C7 29 3 25 3 19C3 13 8 11 9 5C11 9 11 11 12 13C13 9 12 5 12 1Z" />
-    </svg>
-  );
-}
-
-/** Karman's wordmark, as in the site header (src/components/site/SitePage.tsx: SITE.logo). */
-export function KarmanWordmark() {
-  return <span className="kp-wordmark">Karman</span>;
-}

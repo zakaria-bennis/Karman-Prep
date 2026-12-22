@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const signOut = vi.hoisted(() => vi.fn());
+const signOut = vi.hoisted(() => vi.fn(async () => {}));
 const openUserProfile = vi.hoisted(() => vi.fn());
 const who = vi.hoisted(() => ({
   user: null as null | { firstName: string; hasImage: boolean; imageUrl: string },
@@ -15,7 +15,7 @@ vi.mock("@clerk/nextjs", () => ({
 import AccountSpot from "./AccountSpot";
 
 beforeEach(() => {
-  signOut.mockReset();
+  signOut.mockClear();
   who.user = { firstName: "Mari", hasImage: false, imageUrl: "https://img.example/stand-in.png" };
 });
 afterEach(cleanup);
@@ -45,7 +45,8 @@ describe("the picture at the top right of the site", () => {
     );
     expect(screen.getByRole("menuitem", { name: "Billing" }).getAttribute("href")).toBe("/billing");
     fireEvent.click(screen.getByRole("menuitem", { name: "Sign out" }));
-    expect(signOut).toHaveBeenCalledWith({ redirectUrl: "/" });
+    // Clerk ends the session, then the home page loads afresh (lib/auth/sign-out.ts)
+    expect(signOut).toHaveBeenCalledWith(expect.any(Function));
   });
 
   it("closes on Escape", () => {

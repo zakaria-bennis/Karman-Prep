@@ -11,6 +11,8 @@ import type { RewardState } from "@/lib/rewards/economy";
 vi.mock("next/font/local", () => ({
   default: () => ({ className: "", variable: "", style: { fontFamily: "" } }),
 }));
+// the level check's result (RunEnd) saves the plan's days with the account: no server here
+vi.mock("@/lib/portal/settings-actions", () => ({ actionSaveStudyChoice: vi.fn() }));
 vi.mock("./FlowFrame", () => ({
   FlowFrame: ({ children }: { children: React.ReactNode }) => <main>{children}</main>,
 }));
@@ -40,7 +42,7 @@ const run: RunView = {
   result: { right: 8, total: 10, sections: [], skills: [], tokens: 90, streak: 7 },
 } as unknown as RunView;
 
-const user = { name: "Sam", email: null, streak: 6, nav: [], menu: [] };
+const user = { name: "Sam", email: null, streak: 6 };
 
 const rewards = (over: Partial<RewardState> = {}): RewardState => ({
   earned: 420,

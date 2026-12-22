@@ -5,7 +5,7 @@
 //              student and parent, in all three portals), and, for transcripts, the tutor's own
 //              Zoom connected with a line for each thing it needs (src/lib/tutor-portal/zoom-setup.ts)
 //   Email      statuses from the tutor's own Gmail or Outlook, once Karman registers those apps
-//   Notetaker  a Fireflies key; any other notetaker's notes are pasted on the status page
+//   Notetaker  a Fireflies key; any other notetaker's notes are pasted on a session's status
 // Anything not yet registered says "Coming soon" instead of offering a button that does nothing.
 import { useCallback, useEffect, useState } from "react";
 import { Pill } from "@/components/portal-kit/kit";
@@ -199,7 +199,8 @@ export function AccountLinks() {
       <section className={t.glass} aria-labelledby="notetaker">
         <h2 id="notetaker">Notetaker</h2>
         <p className={t.mute} style={{ padding: "0 4px" }}>
-          Any other notetaker: drop or paste its transcript on a session&apos;s status page.
+          Any other notetaker: drop or paste its transcript on a session&apos;s status, in Chat
+          under Statuses.
         </p>
         {links.fireflies.canStore ? (
           <>

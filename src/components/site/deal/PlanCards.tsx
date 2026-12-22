@@ -6,7 +6,8 @@
 // (EveryPlan.tsx) shows them on their own, with the plan that fits named and a plan the account
 // already has in place of its button.
 //   A plan with a guarantee shows it at the top of the card, beside a shield.
-//   Self-study plans carry one sliding pill in the top corner: 3 months (the default) or Monthly.
+//   Pro carries one bar across its top: Monthly, 3 months (picked to begin with) or 12 months,
+//   with a highlight that slides. Its price is what the term comes to a month, with what is billed on the line under it.
 //   Private 20's saving is a ribbon that is pulled across its corner.
 //   The cohort card holds the choice of SAT date (one sliding pill, up to four dates; each cohort ends on
 //   one), its two dates on two lines, and the scholarship badge (its room is kept when a cohort has none). Pressing
@@ -162,7 +163,13 @@ export default function PlanCards({
   owned,
   onPick,
   inSheet = false,
+  only,
+  onTerm,
 }: Omit<PriceProps, "headline"> & {
+  /** One plan's card alone, with no switch above it (the free-trial pop-up shows each plan so). */
+  only?: string;
+  /** Told when a plan's term is picked, by its place in the plan's terms. */
+  onTerm?: (plan: string, term: number) => void;
   /** Where to open (/billing): which side, and one plan's term already picked. */
   start?: { side: "self" | "tutor"; plan?: string | null; term?: number };
   /** The plan that fits (the slide-over): named on its card, the one card marked, and its side first. */
@@ -201,7 +208,7 @@ export default function PlanCards({
     compareGenerosity(held.id, id) < 0;
 
   const card = (p: PricePlan, i: number) => {
-    const picked = term[p.id] ?? 0;
+    const picked = term[p.id] ?? p.defaultTerm ?? 0;
     const t = p.terms?.[picked];
     const cohort = p.cohorts?.[Math.min(when, p.cohorts.length - 1)];
     const href = t?.href ?? p.href;
@@ -227,7 +234,12 @@ export default function PlanCards({
           </em>
         ) : null}
         {p.terms ? (
-          <div className="pz-term" role="radiogroup" aria-label={p.name} data-on={picked}>
+          <div
+            className="pz-term"
+            role="radiogroup"
+            aria-label={p.name}
+            style={{ "--n": p.terms.length, "--at": picked } as CSSProperties}
+          >
             <i aria-hidden="true" />
             {p.terms.map((x, k) => (
               <button
@@ -235,7 +247,10 @@ export default function PlanCards({
                 type="button"
                 role="radio"
                 aria-checked={picked === k}
-                onClick={() => setTerm((m) => ({ ...m, [p.id]: k }))}
+                onClick={() => {
+                  setTerm((m) => ({ ...m, [p.id]: k }));
+                  onTerm?.(p.id, k);
+                }}
               >
                 {x.label}
               </button>
@@ -276,7 +291,19 @@ export default function PlanCards({
         <p className="pz-price" key={t?.label} aria-live="polite">
           <b className="num">{t?.price ?? p.price}</b>
           <span>{t?.unit ?? p.unit}</span>
-          {(t?.note ?? p.note) ? <small>{t?.note ?? p.note}</small> : null}
+          {t?.tag ? <em className="pz-tag">{t.tag}</em> : null}
+          {(t?.note ?? p.note) ? (
+            <small>
+              {t?.was ? (
+                <>
+                  <span className="pz-sr">{words.was} </span>
+                  <s>{t.was}</s>{" "}
+                </>
+              ) : null}
+              {t?.note ?? p.note}
+            </small>
+          ) : null}
+          {t?.more ? <small>{t.more}</small> : null}
         </p>
         {p.cohorts && cohort ? (
           <div className="pz-when">
@@ -337,6 +364,16 @@ export default function PlanCards({
     );
   };
 
+  const alone = only ? [...self, ...tutor].find((p) => p.id === only) : null;
+  if (alone)
+    return (
+      <div className="pz pz-plans" data-in="sheet">
+        <div className="pz-cards" style={{ "--n": 1 } as CSSProperties}>
+          {card(alone, 0)}
+        </div>
+        {pop ? <AwardCard a={pop} onClose={close} /> : null}
+      </div>
+    );
   return (
     // on the Pricing page this frame draws nothing (pricing.css: display: contents)
     <div className="pz pz-plans" data-side={side} data-in={inSheet ? "sheet" : undefined}>

@@ -47,22 +47,6 @@
   color: var(--quiz-bg);
   font-weight: 800;
 }
-.marker {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 8px;
-  border: 0;
-  background: none;
-  color: var(--quiz-text);
-  font: inherit;
-  font-size: 0.9rem;
-  cursor: pointer;
-}
-.marker[aria-pressed="true"] {
-  color: var(--quiz-accent);
-}
 .spacer {
   flex: 1;
 }
@@ -134,7 +118,8 @@
   background: var(--quiz-lens);
   color: var(--quiz-text);
   font: inherit;
-  font-weight: 560;
+  /* the answer's words in the question's own weight, as on Bluebook (founder, 2026-12-20) */
+  font-weight: 400;
   text-align: left;
   cursor: pointer;
   transition:
@@ -277,22 +262,16 @@
   align-items: center;
   gap: 4px;
 }
-/* Beside an answer the tools sit inside the pill, at its right (founder, 2026-11-17): the
-   calculator chip, then the cross-out button at the edge. The pill keeps their room at all times, so the
-   words never move when a tool slides out under the pointer. */
+/* Beside an answer the tools sit inside the pill, at its top right (founder, 2026-11-17): the
+   calculator chip, then the cross-out button at the edge. The words flow round them: the tools take
+   room on the first line only (toolRoom, a float their size at the start of the words), so a long
+   answer has the same air on its right as on its left (founder, 2026-12-20). The room is kept at all
+   times, so the words never move when a tool slides out under the pointer. */
 .choiceRow > .tools {
   position: absolute;
-  top: 50%;
+  top: 8px;
   right: 8px;
   z-index: 1;
-  transform: translateY(-50%);
-}
-.choiceRow:has(> .tools) > .choice {
-  padding-right: 64px;
-}
-.choiceRow:has(> .tools[data-tools="2"]) > .choice {
-  /* the chip with its word (114), the cross-out (40), the gap (4), the edge (8) and air (12) */
-  padding-right: 178px;
 }
 /* Only the tools take a press: a press between or beside them is a press on the answer. */
 .choiceRow > .tools {
@@ -301,16 +280,54 @@
 .choiceRow > .tools button {
   pointer-events: auto;
 }
-/* Under a finger the cross-out is 44 px at the right edge (cross-out.module.css), and the
-   calculator pill, at the coarse size, is to its left. Each answer keeps room for both, so the
-   words wrap before them and never move when the pill shows on the picked answer. On a phone the
-   pill is its icon alone, a 44 px square like the cross-out; its name still says what it does. */
-@media not all and (hover: hover) and (pointer: fine) {
-  .choiceRow:has(> .tools) > .choice {
-    padding-right: 60px;
+.toolRoom {
+  display: none;
+  float: right;
+  /* one line of the answer: only the first line makes room for the tools */
+  height: 24px;
+  height: 1lh;
+  margin-left: 8px;
+}
+/* A mouse: the tools are one line tall (30 px), so they sit beside the first line only; the
+   cross-out is 30 px wide, the calculator chip with its word 114, a 4 px gap between. */
+@media (hover: hover) and (pointer: fine) {
+  .choiceRow > .tools {
+    top: 9px;
   }
-  .choiceRow:has(> .tools[data-tools="2"]) > .choice {
-    padding-right: 194px;
+  .choiceRow > .tools :global([data-transfer-control]) > button,
+  .choiceRow > .tools > button {
+    width: auto;
+    min-width: 30px;
+    height: 30px;
+    border-radius: 9px;
+  }
+}
+.toolRoom[data-cross="1"] {
+  display: block;
+  width: 24px;
+}
+.toolRoom[data-calc="1"] {
+  display: block;
+  width: 108px;
+}
+.toolRoom[data-cross="1"][data-calc="1"] {
+  width: 142px;
+}
+/* Under a finger the cross-out is 44 px (cross-out.module.css) and the calculator chip is larger;
+   on a phone the chip is its icon alone, a 44 px square, and crossing out is the switch beside the
+   bookmark (cross-mode.tsx). */
+@media not all and (hover: hover) and (pointer: fine) {
+  .choiceRow > .tools {
+    top: 6px;
+  }
+  .toolRoom[data-cross="1"] {
+    width: 38px;
+  }
+  .toolRoom[data-calc="1"] {
+    width: 116px;
+  }
+  .toolRoom[data-cross="1"][data-calc="1"] {
+    width: 164px;
   }
 }
 @media (any-pointer: coarse) and (max-width: 599px) {
@@ -322,12 +339,16 @@
   .choiceRow :global([data-transfer-control][data-placement="cluster"] [data-transfer-label]) {
     display: none;
   }
-}
-@media (max-width: 599px) {
-  @media not all and (hover: hover) and (pointer: fine) {
-    .choiceRow:has(> .tools[data-tools="2"]) > .choice {
-      padding-right: 108px;
-    }
+  .toolRoom[data-calc="1"] {
+    width: 30px;
+  }
+  /* a phone: the chip is one line tall too, so only the first line makes room */
+  .choiceRow > .tools {
+    top: 8px;
+  }
+  .choiceRow :global([data-transfer-control][data-placement="cluster"]) > button {
+    height: 36px;
+    width: 36px;
   }
 }
 /* The "send to the calculator" control the quiz hosts: here it is a small piece of the quiz's
@@ -366,11 +387,42 @@
 }
 /* Under a mouse it is seen only while the pointer is on its own answer (founder, 2026-11-17);
    under a finger, where nothing hovers, it is always there. */
+/* An answer that is a table: the whole card is the answer. Picked, the whole card takes the pick's
+   ring and tint, table and all; the letter sits in its circle with no box of its own (founder,
+   2026-12-20: the shading did not hold the table). */
 .tableChoice {
   min-width: 0;
   padding: 10px 12px;
-  border: 1.5px solid var(--quiz-line);
-  border-radius: 10px;
+  border: 1.5px solid var(--quiz-choice-edge);
+  border-radius: 16px;
+  background: var(--quiz-lens);
+  cursor: pointer;
+}
+.tableChoice[data-selected] {
+  border-color: var(--quiz-pick);
+  background: color-mix(in srgb, var(--quiz-pick) 16%, var(--quiz-lens));
+  box-shadow: inset 0 0 0 1px var(--quiz-pick);
+}
+.tableChoice.correct {
+  border-color: var(--quiz-correct);
+  background: color-mix(in srgb, var(--quiz-correct) 30%, var(--quiz-lens));
+  box-shadow:
+    inset 0 0 0 1px var(--quiz-correct),
+    0 0 22px -6px var(--quiz-correct);
+}
+.tableChoice.wrong {
+  border-color: color-mix(in srgb, var(--quiz-wrong) 80%, transparent);
+  background: color-mix(in srgb, var(--quiz-wrong) 12%, var(--quiz-lens));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--quiz-wrong) 70%, transparent);
+}
+.choice.tableChoiceButton,
+.choice.tableChoiceButton[aria-checked="true"] {
+  flex: 0 1 auto;
+  min-height: 44px;
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
 }
 .tableChoiceHead {
   display: flex;

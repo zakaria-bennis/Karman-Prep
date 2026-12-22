@@ -6,7 +6,9 @@
 .special {
   position: relative;
   isolation: isolate;
-  overflow: hidden;
+  /* clip, not hidden: the rows that slide in from the right wait past the edge, and a hidden box can
+     still be scrolled sideways by a focus or a script, which shifted the whole page on a phone */
+  overflow: clip;
   /* light mode: a pastel orange day, dark words on it (founder, 2026-11-28) */
   --card: rgb(150 70 10 / 0.08);
   --gold: #b85300;
@@ -291,7 +293,7 @@ section.special {
   gap: 18px;
   padding: 22px;
   border-radius: 22px;
-  background: color-mix(in srgb, var(--go) 14%, transparent);
+  background: color-mix(in srgb, var(--ok) 14%, transparent);
 }
 /* a green light that travels round and round the plan's card, as its border (founder, 2026-11-28:
    asked for on this one card). Two rings, one sharp and one soft, each a sweep of light masked
@@ -318,8 +320,8 @@ section.special {
   background: conic-gradient(
     from var(--turn),
     transparent 0 55%,
-    color-mix(in srgb, var(--go) 70%, transparent) 78%,
-    var(--go) 92%,
+    color-mix(in srgb, var(--ok) 70%, transparent) 78%,
+    var(--ok) 92%,
     #fff 97%,
     transparent 100%
   );

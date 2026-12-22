@@ -104,13 +104,13 @@
 .player input[type="range"]::-webkit-slider-runnable-track {
   height: 6px;
   border-radius: 3px;
-  background: linear-gradient(90deg, var(--go) var(--at), var(--lens-edge) var(--at));
+  background: linear-gradient(90deg, var(--ok) var(--at), var(--lens-edge) var(--at));
 }
 
 .player input[type="range"]::-moz-range-track {
   height: 6px;
   border-radius: 3px;
-  background: linear-gradient(90deg, var(--go) var(--at), var(--lens-edge) var(--at));
+  background: linear-gradient(90deg, var(--ok) var(--at), var(--lens-edge) var(--at));
 }
 
 .player input[type="range"]::-webkit-slider-thumb {

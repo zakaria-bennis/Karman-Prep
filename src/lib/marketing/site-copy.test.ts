@@ -37,7 +37,6 @@ describe("site copy", () => {
   });
 
   it("names the founder's plan ladder and nothing older", () => {
-    expect(SITE["pricing practice button"]).toBe("Start Practice");
     expect(SITE["pricing pro button"]).toBe("Start Pro");
     expect(SITE_COPY).not.toMatch(
       /Self-paced|self-paced|\$29\b|\$49\b|or a 1450|1,295|1,950|3,600|\$195/

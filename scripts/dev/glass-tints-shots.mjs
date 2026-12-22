@@ -10,7 +10,9 @@
 //
 // Usage: node scripts/dev/glass-tints-shots.mjs [baseUrl] [outDir] [tints]
 //   tints: a comma list (default all six). MODES, SIZES narrow the run; CITY=1 measures the
-//   challenge question's thinner glass over its city instead. Writes <outDir>/<tint>-<mode>-<size>-<shot>.png and
+//   challenge question's thinner glass over its city instead. FILM=03 plays that one place of the
+//   film behind the glass (public/film/<mode>-<size>-03.mp4) with motion left on, so the glass is
+//   measured over every place and not only over the film's still picture. Writes <outDir>/<tint>-<mode>-<size>-<shot>.png and
 //   <outDir>/contrast.json; exits 1 if any line is under WCAG AA.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
@@ -19,6 +21,7 @@ import sharp from "sharp";
 const base = process.argv[2] ?? "http://localhost:3466";
 const out = process.argv[3] ?? "tmp/glass-tints";
 const tints = (process.argv[4] ?? "frost,blue,rose,green,purple,teal").split(",");
+const film = process.env.FILM;
 mkdirSync(out, { recursive: true });
 
 const SIZES = [
@@ -27,7 +30,7 @@ const SIZES = [
   ["phone", 390, 844, true],
 ];
 const HIDE_DEV =
-  "nextjs-portal,[data-floating-mode],[role='dialog'][aria-labelledby='replay-consent-title']{display:none!important}";
+  "nextjs-portal,[role='dialog'][aria-labelledby='replay-consent-title']{display:none!important}";
 // the words go, and so do a figure's lines: a label sits on the glass, not on its own axis
 const HIDE_WORDS =
   "*{color:transparent!important;-webkit-text-fill-color:transparent!important;text-decoration-color:transparent!important;caret-color:transparent!important}" +
@@ -64,12 +67,7 @@ const findLines = (page) =>
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
       const el = n.parentElement;
       if (!el || !n.textContent.trim()) continue;
-      if (
-        el.closest(
-          "nextjs-portal,[data-floating-mode],script,style,[hidden],.sr-only,.katex-mathml"
-        )
-      )
-        continue;
+      if (el.closest("nextjs-portal,script,style,[hidden],.sr-only,.katex-mathml")) continue;
       // a control that cannot be used yet needs no contrast (WCAG 1.4.3)
       if (el.closest("[disabled],[aria-disabled='true']")) continue;
       const cs = getComputedStyle(el);
@@ -220,7 +218,8 @@ async function open(page, query) {
   }
   await page.waitForSelector("[data-quiz-shell]", { timeout: 60000 });
   await page.addStyleTag({ content: HIDE_DEV });
-  // the landscape behind the glass is drawn and settled
+  // the world behind the glass is up: the film's still picture, or with FILM its first frame
+  if (film) await page.waitForSelector(".kp-backdrop[data-painted]", { timeout: 30000 });
   await page.waitForTimeout(2600);
 }
 
@@ -235,8 +234,19 @@ for (const tint of tints) {
         isMobile: size === "phone",
         deviceScaleFactor: size === "desktop" ? 1 : 2,
         colorScheme: mode,
-        reducedMotion: "reduce",
+        reducedMotion: film ? "no-preference" : "reduce",
       });
+      // a driven browser keeps the film's still picture unless the page asks (lib/film/stage.ts)
+      if (film) await ctx.addInitScript(() => (window.kpFilmInTests = true));
+      if (film)
+        await ctx.route(/\/film\/(day|night)-(desktop|phone)-\d\d\.mp4/, (route) =>
+          route.continue({
+            url: route
+              .request()
+              .url()
+              .replace(/\d\d\.mp4/, `${film}.mp4`),
+          })
+        );
       const page = await ctx.newPage();
       const night = mode === "dark" ? "1" : "0";
       // CITY=1: the challenge question's thinner glass over its city, the answering screens only

@@ -6,10 +6,6 @@
  */
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import {
-  markAdminAlerted,
-  shouldAlertAdminAboutMissingSetup,
-} from "@/lib/supabase/queries/cal-oauth";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
   dayIn,
@@ -26,12 +22,10 @@ import type { StudentContext } from "@/lib/student/context";
 import { canUse } from "@/lib/student/plan-gate";
 
 export interface BookingTutor {
-  uuid: string;
   clerkId: string;
   name: string;
   /** The Cal event type the tutor bound on their portal's account page, or null. */
   eventTypeId: number | null;
-  calConnected: boolean;
 }
 
 export interface CalendarData {
@@ -76,38 +70,6 @@ async function namesById(db: Db, ids: (string | null)[]): Promise<Map<string, Na
   return new Map(((data ?? []) as NameRow[]).map((u) => [u.id, u]));
 }
 
-/** Best-effort: tell the team when a student can't book because their tutor hasn't set up Cal.
- *  Deduped per tutor for 24 hours. Never blocks the page; no-ops without an admin email. */
-async function alertMissingTutorSetup(tutor: BookingTutor, studentName: string | null) {
-  const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL;
-  if (!adminEmail) return;
-  try {
-    if (!(await shouldAlertAdminAboutMissingSetup(tutor.uuid))) return;
-    // Loaded here, not at the top: the email client throws on import when email is switched off.
-    const { resend, FROM } = await import("@/lib/integrations/resend/client");
-    const headline = tutor.calConnected
-      ? `${tutor.name} hasn't picked their Karman event type yet`
-      : `${tutor.name} hasn't connected Cal yet`;
-    const next = tutor.calConnected
-      ? "Ask them to visit /tutor/settings/booking and pick their event type from the dropdown."
-      : 'Ask them to visit /tutor/settings/booking and click "Connect Cal.com".';
-    await resend.emails.send({
-      from: FROM,
-      to: adminEmail,
-      subject: `[Karman] Tutor setup needed: ${tutor.name}`,
-      html: `<div style="font-family: sans-serif; max-width: 560px; margin: auto; padding: 24px;">
-        <h2>${headline}</h2>
-        <p>A student${studentName ? ` (${studentName})` : ""} tried to book a session, but their
-        tutor hasn't finished setting up their Cal.com link in Karman.</p>
-        <p><strong>Next step:</strong> ${next}</p>
-        <p style="color: #777; font-size: 12px;">One of these per tutor every 24 hours.</p></div>`,
-    });
-    await markAdminAlerted(tutor.uuid);
-  } catch (err) {
-    console.warn("[student calendar] admin alert email failed (non-fatal):", err);
-  }
-}
-
 async function loadTutor(db: Db, userId: string): Promise<BookingTutor | null> {
   const { data } = await db
     .from("tutor_assignments")
@@ -120,23 +82,20 @@ async function loadTutor(db: Db, userId: string): Promise<BookingTutor | null> {
   if (!tutorId) return null;
   const { data: t } = await db
     .from("users")
-    .select("id, clerk_id, first_name, last_name, email, cal_event_type_id, cal_connected_at")
+    .select("id, clerk_id, first_name, last_name, email, cal_event_type_id")
     .eq("id", tutorId)
     .maybeSingle();
   const row = t as
     | (NameRow & {
         clerk_id: string;
         cal_event_type_id: number | string | null;
-        cal_connected_at: string | null;
       })
     | null;
   if (!row) return null;
   return {
-    uuid: row.id,
     clerkId: row.clerk_id,
     name: fullName(row) ?? "your tutor",
     eventTypeId: row.cal_event_type_id === null ? null : Number(row.cal_event_type_id),
-    calConnected: !!row.cal_connected_at,
   };
 }
 
@@ -363,13 +322,7 @@ export async function loadCalendar(ctx: StudentContext, nowMs = Date.now()): Pro
     for (const t of (tutorTests.data ?? []) as { due_on: string }[]) mark(marks, t.due_on, "test");
   }
 
-  let tutor: BookingTutor | null = null;
-  if (canUse(ctx.plan, "live:private")) {
-    tutor = await loadTutor(db, ctx.userId);
-    if (tutor && tutor.eventTypeId === null && !ctx.isImpersonating) {
-      await alertMissingTutorSetup(tutor, ctx.firstName);
-    }
-  }
+  const tutor = canUse(ctx.plan, "live:private") ? await loadTutor(db, ctx.userId) : null;
 
   return { timeZone, booked, events, recordings, marks, tutor };
 }

@@ -1,0 +1,236 @@
+// @vitest-environment jsdom
+// Making an account from inside a form of ours (use-account-flow.ts): what each press asks of Clerk,
+// and what the form is told. Clerk is played by a stand-in with the same calls.
+import { act, cleanup, renderHook } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const ok = { error: null };
+const clerk = { loaded: true, isSignedIn: false };
+const signUp = {
+  status: "missing_requirements",
+  missingFields: ["password"] as string[],
+  create: vi.fn(),
+  password: vi.fn(),
+  finalize: vi.fn(),
+  verifications: { sendEmailCode: vi.fn(), verifyEmailCode: vi.fn() },
+};
+const signIn = {
+  status: "needs_first_factor",
+  sso: vi.fn(),
+  finalize: vi.fn(),
+  emailCode: { sendCode: vi.fn(), verifyCode: vi.fn() },
+};
+vi.mock("@clerk/nextjs", () => ({
+  useClerk: () => clerk,
+  useSignIn: () => ({ signIn }),
+  useSignUp: () => ({ signUp }),
+}));
+
+import { accountProblem, useAccountFlow } from "./use-account-flow";
+
+const GOOD_PASSWORD = "Correct-horse-42-battery";
+const leave = vi.fn();
+const flow = () =>
+  renderHook(() =>
+    useAccountFlow({ after: "/onboarding?saved=1", callback: "/onboarding/sso-callback", leave })
+  );
+/** Clerk hands finalize a way to dress the address; the stand-in leaves it as it is. */
+const finishes = (attempt: { finalize: ReturnType<typeof vi.fn> }) =>
+  attempt.finalize.mockImplementation(
+    async ({ navigate }: { navigate: (p: { decorateUrl: (u: string) => string }) => void }) => {
+      navigate({ decorateUrl: (u) => u });
+      return ok;
+    }
+  );
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  clerk.loaded = true;
+  clerk.isSignedIn = false;
+  signUp.status = "missing_requirements";
+  signUp.missingFields = ["password"];
+  signIn.status = "needs_first_factor";
+  for (const f of [
+    signUp.create,
+    signUp.password,
+    signUp.verifications.sendEmailCode,
+    signUp.verifications.verifyEmailCode,
+    signIn.sso,
+    signIn.emailCode.sendCode,
+    signIn.emailCode.verifyCode,
+  ])
+    f.mockResolvedValue(ok);
+  finishes(signUp);
+  finishes(signIn);
+});
+afterEach(cleanup);
+
+describe("a new email", () => {
+  it("is asked for a password, then the emailed code, then lands signed in", async () => {
+    const { result } = flow();
+    await act(() => result.current.submitEmail("  maya@example.com "));
+    expect(signUp.create).toHaveBeenCalledWith({ emailAddress: "maya@example.com" });
+    expect(result.current.stage).toBe("password");
+    expect(result.current.returning).toBe(false);
+
+    await act(() => result.current.submitPassword(GOOD_PASSWORD));
+    expect(signUp.password).toHaveBeenCalledWith({
+      emailAddress: "maya@example.com",
+      password: GOOD_PASSWORD,
+    });
+    expect(signUp.verifications.sendEmailCode).toHaveBeenCalledTimes(1);
+    expect(result.current.stage).toBe("code");
+
+    signUp.verifications.verifyEmailCode.mockImplementation(async () => {
+      signUp.status = "complete";
+      return ok;
+    });
+    await act(() => result.current.submitCode("123456"));
+    expect(signUp.verifications.verifyEmailCode).toHaveBeenCalledWith({ code: "123456" });
+    expect(leave).toHaveBeenCalledWith("/onboarding?saved=1");
+    // the page is leaving: the button stays busy, so it cannot be pressed again
+    expect(result.current.busy).toBe("code");
+  });
+
+  it("skips the password when Clerk does not require one", async () => {
+    signUp.missingFields = [];
+    const { result } = flow();
+    await act(() => result.current.submitEmail("maya@example.com"));
+    expect(signUp.verifications.sendEmailCode).toHaveBeenCalledTimes(1);
+    expect(result.current.stage).toBe("code");
+  });
+
+  it("holds a password that misses a rule, and never sends it", async () => {
+    const { result } = flow();
+    await act(() => result.current.submitEmail("maya@example.com"));
+    await act(() => result.current.submitPassword("tooshort"));
+    expect(signUp.password).not.toHaveBeenCalled();
+    expect(result.current.problem).toBe("password");
+    expect(result.current.stage).toBe("password");
+  });
+
+  it("never asks Clerk about something that is not an email", async () => {
+    const { result } = flow();
+    await act(() => result.current.submitEmail("maya"));
+    expect(signUp.create).not.toHaveBeenCalled();
+    expect(result.current.problem).toBe("email");
+  });
+});
+
+describe("an email that already has an account", () => {
+  it("signs in on the same step, with an emailed code", async () => {
+    signUp.create.mockResolvedValue({ error: { code: "form_identifier_exists" } });
+    const { result } = flow();
+    await act(() => result.current.submitEmail("maya@example.com"));
+    expect(signIn.emailCode.sendCode).toHaveBeenCalledWith({ emailAddress: "maya@example.com" });
+    expect(result.current.stage).toBe("code");
+    expect(result.current.returning).toBe(true);
+
+    signIn.emailCode.verifyCode.mockImplementation(async () => {
+      signIn.status = "complete";
+      return ok;
+    });
+    await act(() => result.current.submitCode("654321"));
+    expect(signUp.verifications.verifyEmailCode).not.toHaveBeenCalled();
+    expect(leave).toHaveBeenCalledWith("/onboarding?saved=1");
+  });
+
+  it("hands a sign-in with a step this form lacks to the sign-in page, to come back after", async () => {
+    signUp.create.mockResolvedValue({ error: { code: "form_identifier_exists" } });
+    signIn.emailCode.verifyCode.mockImplementation(async () => {
+      signIn.status = "needs_second_factor";
+      return ok;
+    });
+    const { result } = flow();
+    await act(() => result.current.submitEmail("maya@example.com"));
+    await act(() => result.current.submitCode("654321"));
+    expect(leave).toHaveBeenCalledWith("/auth/sign-in?redirect_url=%2Fonboarding%3Fsaved%3D1");
+  });
+});
+
+describe("the emailed code", () => {
+  const atCode = async () => {
+    signUp.missingFields = [];
+    const hook = flow();
+    await act(() => hook.result.current.submitEmail("maya@example.com"));
+    return hook;
+  };
+
+  it("says a wrong code, an expired one and too many tries apart, and stays on the step", async () => {
+    const { result } = await atCode();
+    for (const [code, problem] of [
+      ["form_code_incorrect", "code"],
+      ["verification_expired", "expired"],
+      ["verification_failed", "tries"],
+    ] as const) {
+      signUp.verifications.verifyEmailCode.mockResolvedValue({ error: { code } });
+      await act(() => result.current.submitCode("111111"));
+      expect(result.current.problem).toBe(problem);
+      expect(result.current.stage).toBe("code");
+      expect(result.current.busy).toBeNull();
+    }
+    expect(leave).not.toHaveBeenCalled();
+  });
+
+  it("sends a new one, and says so", async () => {
+    const { result } = await atCode();
+    await act(() => result.current.sendAgain());
+    expect(signUp.verifications.sendEmailCode).toHaveBeenCalledTimes(2);
+    expect(result.current.sentAgain).toBe(true);
+    expect(result.current.problem).toBeNull();
+  });
+
+  it("goes back to the ways in for a different email", async () => {
+    const { result } = await atCode();
+    act(() => result.current.startOver());
+    expect(result.current.stage).toBe("start");
+  });
+});
+
+describe("Google and Microsoft", () => {
+  it("leave for the provider and come back to the flow's own page, never the sign-in pages", async () => {
+    const { result } = flow();
+    await act(() => result.current.withProvider("google"));
+    expect(signIn.sso).toHaveBeenCalledWith({
+      strategy: "oauth_google",
+      redirectUrl: "/onboarding?saved=1",
+      redirectCallbackUrl: "/onboarding/sso-callback",
+    });
+    expect(result.current.busy).toBe("google");
+  });
+
+  it("say so when the provider could not be opened", async () => {
+    signIn.sso.mockResolvedValue({ error: { code: "oauth_access_denied" } });
+    const { result } = flow();
+    await act(() => result.current.withProvider("microsoft"));
+    expect(result.current.problem).toBe("provider");
+    expect(result.current.busy).toBeNull();
+  });
+});
+
+describe("when something goes wrong", () => {
+  it("a request that never reached Clerk is said, not thrown at the page", async () => {
+    signUp.create.mockRejectedValue(new TypeError("Failed to fetch"));
+    const { result } = flow();
+    await act(() => result.current.submitEmail("maya@example.com"));
+    expect(result.current.problem).toBe("offline");
+    expect(result.current.busy).toBeNull();
+  });
+
+  it("names Clerk's errors as our own problems", () => {
+    expect(accountProblem({ code: "form_password_pwned" })).toBe("leaked");
+    expect(accountProblem({ code: "form_password_length_too_short" })).toBe("password");
+    expect(accountProblem({ code: "too_many_requests" })).toBe("slow");
+    expect(accountProblem({ code: "form_param_format_invalid" })).toBe("email");
+    expect(accountProblem({ code: "something_new" })).toBe("other");
+    expect(accountProblem(null)).toBe("other");
+  });
+
+  it("someone already signed in goes straight on", async () => {
+    clerk.isSignedIn = true;
+    const { result } = flow();
+    await act(() => result.current.submitEmail("maya@example.com"));
+    expect(signUp.create).not.toHaveBeenCalled();
+    expect(leave).toHaveBeenCalledWith("/onboarding?saved=1");
+  });
+});

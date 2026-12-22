@@ -22,7 +22,7 @@ import {
 } from "react";
 import "@/components/portal/portal.css";
 import "@/components/portal/portal-lit.css";
-import PortalFlight from "@/components/portal/PortalFlight";
+import PortalFilm from "@/components/portal/PortalFilm";
 import { portalFontVars } from "@/components/portal/fonts";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import { OPEN, POP, SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMotion";
@@ -167,7 +167,7 @@ export default function Frame({
           data-school-frame
         >
           <KeptModeScript />
-          <PortalFlight />
+          <PortalFilm />
           <motion.nav
             className={shell.nav}
             aria-label="School portal"

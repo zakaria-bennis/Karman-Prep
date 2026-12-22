@@ -9,11 +9,16 @@ import s from "./tabSkeleton.module.css";
 const rows = (heights: number[]) =>
   heights.map((h, i) => <i key={i} className={s.bar} style={{ height: h }} />);
 
-/** `tab` picks the layout: Homework's side panel and day; any other tab one tall panel of rows. */
-export function TabSkeleton({ tab }: { tab: string }) {
+/** `tab` picks the layout: Homework's side panel and day; any other tab one tall panel of rows.
+ *  `quiet` when something else on screen already says "Loading" (the loading logo, in loading.tsx), so
+ *  a screen reader hears it once. */
+export function TabSkeleton({ tab, quiet = false }: { tab: string; quiet?: boolean }) {
+  const say = quiet
+    ? ({ "aria-hidden": true } as const)
+    : ({ role: "status", "aria-label": "Loading" } as const);
   if (tab === "homework")
     return (
-      <div className={`${lib.library} ${hw.homework}`} role="status" aria-label="Loading">
+      <div className={`${lib.library} ${hw.homework}`} {...say} data-wait-fade>
         <div className={`${lib.glass} ${hw.side}`}>
           <i className={`${s.dot} ${s.ring}`} />
           <div className={s.words}>
@@ -25,7 +30,7 @@ export function TabSkeleton({ tab }: { tab: string }) {
       </div>
     );
   return (
-    <div className={lib.library} role="status" aria-label="Loading">
+    <div className={lib.library} {...say} data-wait-fade>
       <div className={`${lib.glass} ${s.tall}`}>{rows([28, 64, 64, 64, 64, 64])}</div>
     </div>
   );

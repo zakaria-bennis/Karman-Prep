@@ -9,7 +9,8 @@
 
 import type Stripe from "stripe";
 import { stripe } from "@/lib/integrations/stripe/client";
-import { MARCH_PROGRAM, PRACTICE_PLAN, PRIVATE_PACKAGES, PRO_PLAN } from "@/lib/marketing/offer";
+import { MARCH_PROGRAM, PRIVATE_PACKAGES, PRO_PLAN } from "@/lib/marketing/offer";
+import { termLabel } from "@/lib/integrations/stripe/prices";
 import { createAdminClient } from "@/lib/supabase/server";
 import { HOURS_KIND } from "@/lib/schedule/hours-shared";
 import { hoursStillPaid } from "@/lib/bookings/rules";
@@ -44,13 +45,12 @@ export function planLabel(planId: string, term?: string | null): string {
     return term === "installments"
       ? `${MARCH_PROGRAM.planName} deposit (${MARCH_PROGRAM.installments.count} installments to follow)`
       : `${MARCH_PROGRAM.planName}, paid in full`;
-  const plan = planId === "practice" ? PRACTICE_PLAN : planId === "pro" ? PRO_PLAN : null;
-  if (!plan) return planId;
-  return `${plan.name}, ${term === "quarter" ? "every 3 months" : "monthly"}`;
+  if (planId !== PRO_PLAN.id) return planId;
+  return `${PRO_PLAN.name}, ${termLabel(term)}`;
 }
 
 /** The plans the founder asked to hear about: not the tutor plan, not a school. */
-const ALERTED = new Set(["practice", "pro", "cohort", "private-10", "private-20"]);
+const ALERTED = new Set(["pro", "cohort", "private-10", "private-20"]);
 
 /**
  * A signed-in purchase is paid (a plan, a package, a cohort seat bought on the site): one alert, sent
@@ -80,7 +80,7 @@ export async function alertCheckoutSale(
       amount: money(session.amount_total ?? 0),
       buyer,
       bank,
-      call: planId.startsWith("private-"),
+      tutor: planId.startsWith("private-"),
       late: await landedLate(session, bank, landedAt),
     })
   );
@@ -272,7 +272,7 @@ export async function onRefund(charge: Stripe.Charge) {
     const { data } = await stripe.checkout.sessions.list({ payment_intent: piId, limit: 1 });
     checkoutSession = data[0]?.id ?? null;
   } else {
-    // a renewing payment: Practice, Pro, or a cohort installment
+    // a renewing payment: Pro, or a cohort installment
     const { data } = await stripe.invoicePayments.list({
       payment: { type: "payment_intent", payment_intent: piId },
       limit: 1,

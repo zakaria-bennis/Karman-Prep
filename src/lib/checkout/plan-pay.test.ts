@@ -126,7 +126,7 @@ describe("the plan payment page", () => {
   });
 
   // billing test, 2026-12-17: as on the Cohort's checkout, a package says before paying that it
-  // ends the student's running Practice or Pro plan
+  // ends the student's running Pro plan
   it("says before paying that a running plan ends once this is paid", async () => {
     rules.ends = "Your Pro plan ends once this is paid.";
     expect(await planPayment("user_1", ID, APP)).toMatchObject({
@@ -273,7 +273,7 @@ describe("a private package bought without a call", () => {
   });
 });
 
-describe("Private hours end a Practice or Pro plan (founder, 2026-12-02)", () => {
+describe("Private hours end a Pro plan (founder, 2026-12-02)", () => {
   const paidPack = () =>
     pack({ status: "complete", payment_status: "paid", customer_details: { phone: null } });
 

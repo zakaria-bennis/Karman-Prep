@@ -15,7 +15,8 @@ import {
 } from "./plan";
 import type { FormItemRow } from "./rebuild";
 import type { ExamResult } from "./result";
-import { validTimeZone } from "./window";
+import { validTimeZone, type SessionStart } from "./start-rule";
+import type { PickRow } from "./tutor-pick";
 
 /** The exam tables are newer than the generated types. */
 const db = () => createAdminClient() as unknown as SupabaseClient;
@@ -64,6 +65,9 @@ export type SittingRecord = {
   studentId: string;
   form: number;
   timeZone: string;
+  /** The stored word for how it was started: "window" is an ordinary start, "test-switch" an admin's
+   *  or development's, and "pass" a start bought with an Exam pass under the Saturday rule that ended
+   *  on 2026-12-19 (old sittings only). */
   openedBy: "window" | "pass" | "test-switch";
   startedAt: string;
   plan: SittingPlan;
@@ -140,29 +144,17 @@ export async function insertSitting(input: {
   studentId: string;
   form: number;
   timeZone: string;
-  openedBy: SittingRecord["openedBy"];
+  /** Started by the admin or development test switch, past the limits. */
+  testSwitch: boolean;
   plan: SittingPlan;
 }): Promise<string> {
-  if (input.openedBy === "pass") {
-    const { data, error } = await db().rpc("exam_start_with_pass", {
-      p_student: input.studentId,
-      p_form: input.form,
-      p_time_zone: input.timeZone,
-      p_plan: input.plan,
-    });
-    if (error)
-      throw new Error(
-        error.message.includes("no exam pass") ? "No exam pass" : "Exam could not be started"
-      );
-    return data as string;
-  }
   const { data, error } = await db()
     .from("exam_sittings")
     .insert({
       student_id: input.studentId,
       form: input.form,
       time_zone: input.timeZone,
-      opened_by: input.openedBy,
+      opened_by: input.testSwitch ? "test-switch" : "window",
       started_at: input.plan.modules[0].startedAt,
       plan: input.plan,
     })
@@ -277,29 +269,111 @@ export async function saveOpenAnswers(input: {
   return data as AnswerSave;
 }
 
+/**
+ * The open exam choices a tutor made for a student (tutor-pick.ts). A read that fails is no choice:
+ * the student keeps the usual order rather than being stopped.
+ */
+export async function openPicks(userId: string | null): Promise<PickRow[]> {
+  if (!userId) return [];
+  const { data, error } = await db()
+    .from("tutor_homework")
+    .select("exam_form, created_at")
+    .eq("student_user_id", userId)
+    .eq("status", "assigned")
+    .not("exam_form", "is", null)
+    .order("created_at", { ascending: false })
+    .limit(20);
+  if (error) {
+    console.error("[exams] tutor choice not read:", error.code ?? error.message);
+    return [];
+  }
+  return (data ?? []) as PickRow[];
+}
+
+/** Marks a tutor's choice of this exam done, once the student finishes it. Returns how many rows. */
+export async function completePicks(userId: string | null, form: number, at: Date) {
+  if (!userId) return 0;
+  const { data, error } = await db()
+    .from("tutor_homework")
+    .update({ status: "completed", completed_at: at.toISOString(), updated_at: at.toISOString() })
+    .eq("student_user_id", userId)
+    .eq("status", "assigned")
+    .eq("exam_form", form)
+    .select("id");
+  if (error) {
+    console.error("[exams] tutor choice not marked done:", error.code ?? error.message);
+    return 0;
+  }
+  return (data ?? []).length;
+}
+
 export type StudentFacts = {
+  /** The student's row id (classes and sessions are kept under it); null with no row yet. */
+  userId: string | null;
   timeZone: string | null;
   accommodation: number;
-  examPasses: number;
 };
 
 export async function studentFacts(clerkId: string): Promise<StudentFacts> {
-  const [{ data: user }, { data: rewards }] = await Promise.all([
-    db()
-      .from("users")
-      .select("time_zone, timing_accommodation")
-      .eq("clerk_id", clerkId)
-      .maybeSingle(),
-    db().from("portal_rewards").select("passes").eq("student_id", clerkId).maybeSingle(),
-  ]);
-  const passes = (rewards as { passes?: Record<string, unknown> } | null)?.passes ?? {};
-  const held = Number(passes["Exam pass"] ?? 0);
-  const row = user as { time_zone?: string | null; timing_accommodation?: string | null } | null;
+  const { data: user } = await db()
+    .from("users")
+    .select("id, time_zone, timing_accommodation")
+    .eq("clerk_id", clerkId)
+    .maybeSingle();
+  const row = user as {
+    id?: string;
+    time_zone?: string | null;
+    timing_accommodation?: string | null;
+  } | null;
   return {
+    userId: row?.id ?? null,
     timeZone: validTimeZone(row?.time_zone ?? null),
     accommodation: ACCOMMODATION[row?.timing_accommodation ?? "standard"] ?? 1,
-    examPasses: Number.isFinite(held) && held > 0 ? Math.floor(held) : 0,
   };
+}
+
+/**
+ * A student's live classes (their cohorts' `sessions`) and tutoring sessions (`bookings`) that begin
+ * between two moments, canceled ones left out: a full-length exam is not started on such a day
+ * (start-rule.ts). A read that fails throws, so a start is never let through on a guess.
+ */
+export async function sessionStarts(userId: string, from: Date, to: Date): Promise<SessionStart[]> {
+  const range = [from.toISOString(), to.toISOString()] as const;
+  const [bookings, memberships] = await Promise.all([
+    db()
+      .from("bookings")
+      .select("scheduled_start")
+      .eq("student_id", userId)
+      .neq("status", "cancelled")
+      .gte("scheduled_start", range[0])
+      .lt("scheduled_start", range[1])
+      .limit(100),
+    db().from("cohort_members").select("cohort_id").eq("user_id", userId).is("left_at", null),
+  ]);
+  if (bookings.error || memberships.error) throw new Error("Sessions could not be loaded");
+  const cohortIds = ((memberships.data ?? []) as { cohort_id: string }[]).map((m) => m.cohort_id);
+  const classes = cohortIds.length
+    ? await db()
+        .from("sessions")
+        .select("scheduled_start")
+        .in("cohort_id", cohortIds)
+        .neq("status", "cancelled")
+        .gte("scheduled_start", range[0])
+        .lt("scheduled_start", range[1])
+        .limit(100)
+    : { data: [], error: null };
+  if (classes.error) throw new Error("Classes could not be loaded");
+  type Row = { scheduled_start: string };
+  return [
+    ...((classes.data ?? []) as Row[]).map((r) => ({
+      at: r.scheduled_start,
+      kind: "class" as const,
+    })),
+    ...((bookings.data ?? []) as Row[]).map((r) => ({
+      at: r.scheduled_start,
+      kind: "session" as const,
+    })),
+  ];
 }
 
 /** Stores the student's own time zone the first time it is known; later changes go through Settings. */

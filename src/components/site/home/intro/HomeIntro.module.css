@@ -1,20 +1,36 @@
-/* The home page's intro (HomeIntro.tsx): a cover over the whole page that plays once per visit, then fades
-   into the valley's own opening. Everything here is drawn in CSS and SVG and moves by transform and opacity
-   only. The classes on <html> come from boot.ts: intro-on (cover up), intro-play (pictures moving),
-   intro-out (the hand-off), intro-skip (skipped). Without them, and without scripts, the cover is never
-   shown.
-   Every picture runs on one clock, --T; the hand-off (INTRO_MS in boot.ts) comes at 71% of it. */
+/* The home page's intro (HomeIntro.tsx), from the approved draft (Karman-Prep-ops/finish-1217/logo-motion,
+   build.py: its keyframes, timings and colours). Everything moves by transform and opacity, plus the
+   flying logo's two colours as it lands. The classes on <html> come from boot.ts: intro-on (cover up and
+   playing), intro-hold (waiting for the valley), intro-out (the hand-off), intro-landed, intro-skip.
+   Without them, and without scripts, the cover is never shown.
+   The clock, in seconds: the letters fall from 0.08, one every 0.085; the fox from 0.925; he lands at 1.42
+   and the word feels it; ears at 1.48, a blink at 2.04; the flight leaves at 2.37 (INTRO_FLY_AT). */
 .veil {
   display: none;
-  --T: 3.8s;
   --swing: cubic-bezier(0.45, 0, 0.25, 1);
-  /* the colour it ends on: the mist the valley's opening starts in */
-  --mist: #efe7de;
-  --pill-ink: #fffaf3;
-  --pill-bg: rgba(24, 21, 32, 0.74);
+  --out: cubic-bezier(0.23, 1, 0.32, 1);
+  /* the clouds, far to near, lit edge and body; the dawn; the sun; the stars that stay */
+  --c4a: #ffdcae;
+  --c4b: #c79aa6;
+  --c9a: #ffe6c4;
+  --c9b: #dcb9b0;
+  --c12a: #fff1dc;
+  --c12b: #efe0d4;
+  --dawn: #33407a, #6d6aa6 34%, #c98f9a 58%, #f3b48a 76%, #fbe0b8;
+  --sun: rgb(255 244 214), rgb(255 206 140 / 0.75) 20%, rgb(255 170 110 / 0.2) 46%, transparent 66%;
+  --stars-late: 0.12;
 }
+/* dark mode: the sky stays night and the light is the moon's */
 :global(.ks[data-mode="dark"]) .veil {
-  --mist: #1f2947;
+  --c4a: #8f9fd6;
+  --c4b: #3b4778;
+  --c9a: #6d7db8;
+  --c9b: #2c3761;
+  --c12a: #4d5b92;
+  --c12b: #232d52;
+  --dawn: #070c1c, #14204a 36%, #2c3c6d 60%, #4a5a92 78%, #6f7fb4;
+  --sun: rgb(206 218 255 / 0.85), rgb(150 172 240 / 0.35) 22%, transparent 62%;
+  --stars-late: 0.7;
 }
 :global(html.intro-on) .veil {
   display: block;
@@ -24,43 +40,420 @@
   z-index: 150;
   overflow: hidden;
   isolation: isolate;
-  background: #0a0f20;
-}
-:global(html.intro-out) .veil {
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 1.1s ease-in-out;
-}
-/* the valley is not drawn yet: every picture waits where it is, on the sunrise and the name (boot.ts) */
-:global(html.intro-hold) .veil * {
-  animation-play-state: paused;
 }
 :global(html.intro-skip) .veil {
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.22s linear;
 }
-.art {
+:global(html.intro-out) .veil {
+  pointer-events: none;
+}
+
+/* ---------- the sky ---------- */
+.sky {
   position: absolute;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
+  background: linear-gradient(#060a18, #121a36 58%, #262b50);
 }
-.art > * {
+.sky > * {
   position: absolute;
 }
-.fogInk {
-  flood-color: var(--mist);
+/* the hand-off: the sky gives way to the valley's own opening, which starts in the same mist */
+:global(html.intro-out) .sky {
+  opacity: 0;
+  transition: opacity 0.8s cubic-bezier(0.4, 0, 0.4, 1) 0.12s;
+}
+/* the valley is not drawn yet: the sky waits where it is while the letters hop (boot.ts) */
+:global(html.intro-hold) .sky * {
+  animation-play-state: paused;
+}
+.stars {
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  border-radius: 50%;
+  box-shadow:
+    37.7vw 28.3vh 0 0.6px rgb(255 255 255 / 0.8),
+    75.4vw 56.6vh 0 1px rgb(255 255 255 / 1),
+    13.1vw 26.9vh 0 0.2px rgb(255 255 255 / 0.5),
+    50.8vw 55.2vh 0 0.6px rgb(255 255 255 / 0.8),
+    88.5vw 25.5vh 0 1px rgb(255 255 255 / 1),
+    26.2vw 53.8vh 0 0.2px rgb(255 255 255 / 0.5),
+    63.9vw 47.1vh 0 0.6px rgb(255 255 255 / 0.8),
+    1.6vw 17.4vh 0 1px rgb(255 255 255 / 1),
+    39.3vw 45.7vh 0 0.2px rgb(255 255 255 / 0.5),
+    77vw 16vh 0 0.6px rgb(255 255 255 / 0.8),
+    14.7vw 44.3vh 0 1px rgb(255 255 255 / 1),
+    52.4vw 14.6vh 0 0.2px rgb(255 255 255 / 0.5),
+    90.1vw 42.9vh 0 0.6px rgb(255 255 255 / 0.8),
+    27.8vw 36.2vh 0 1px rgb(255 255 255 / 1),
+    65.5vw 6.5vh 0 0.2px rgb(255 255 255 / 0.5),
+    3.2vw 34.8vh 0 0.6px rgb(255 255 255 / 0.8),
+    40.9vw 5.1vh 0 1px rgb(255 255 255 / 1),
+    78.6vw 33.4vh 0 0.2px rgb(255 255 255 / 0.5),
+    16.3vw 3.7vh 0 0.6px rgb(255 255 255 / 0.8),
+    54vw 32vh 0 1px rgb(255 255 255 / 1),
+    91.7vw 25.3vh 0 0.2px rgb(255 255 255 / 0.5),
+    29.4vw 53.6vh 0 0.6px rgb(255 255 255 / 0.8),
+    67.1vw 23.9vh 0 1px rgb(255 255 255 / 1),
+    4.8vw 52.2vh 0 0.2px rgb(255 255 255 / 0.5),
+    42.5vw 22.5vh 0 0.6px rgb(255 255 255 / 0.8),
+    80.2vw 50.8vh 0 1px rgb(255 255 255 / 1),
+    17.9vw 21.1vh 0 0.2px rgb(255 255 255 / 0.5),
+    55.6vw 14.4vh 0 0.6px rgb(255 255 255 / 0.8),
+    93.3vw 42.7vh 0 1px rgb(255 255 255 / 1),
+    31vw 13vh 0 0.2px rgb(255 255 255 / 0.5),
+    68.7vw 41.3vh 0 0.6px rgb(255 255 255 / 0.8),
+    6.4vw 11.6vh 0 1px rgb(255 255 255 / 1),
+    44.1vw 39.9vh 0 0.2px rgb(255 255 255 / 0.5),
+    81.8vw 10.2vh 0 0.6px rgb(255 255 255 / 0.8),
+    19.5vw 3.5vh 0 1px rgb(255 255 255 / 1),
+    57.2vw 31.8vh 0 0.2px rgb(255 255 255 / 0.5),
+    94.9vw 2.1vh 0 0.6px rgb(255 255 255 / 0.8),
+    32.6vw 30.4vh 0 1px rgb(255 255 255 / 1),
+    70.3vw 0.7vh 0 0.2px rgb(255 255 255 / 0.5),
+    8vw 29vh 0 0.6px rgb(255 255 255 / 0.8),
+    45.7vw 57.3vh 0 1px rgb(255 255 255 / 1),
+    83.4vw 50.6vh 0 0.2px rgb(255 255 255 / 0.5),
+    21.1vw 20.9vh 0 0.6px rgb(255 255 255 / 0.8),
+    58.8vw 49.2vh 0 1px rgb(255 255 255 / 1),
+    96.5vw 19.5vh 0 0.2px rgb(255 255 255 / 0.5),
+    34.2vw 47.8vh 0 0.6px rgb(255 255 255 / 0.8),
+    71.9vw 18.1vh 0 1px rgb(255 255 255 / 1),
+    9.6vw 46.4vh 0 0.2px rgb(255 255 255 / 0.5),
+    47.3vw 39.7vh 0 0.6px rgb(255 255 255 / 0.8),
+    85vw 10vh 0 1px rgb(255 255 255 / 1),
+    22.7vw 38.3vh 0 0.2px rgb(255 255 255 / 0.5),
+    60.4vw 8.6vh 0 0.6px rgb(255 255 255 / 0.8),
+    98.1vw 36.9vh 0 1px rgb(255 255 255 / 1),
+    35.8vw 7.2vh 0 0.2px rgb(255 255 255 / 0.5),
+    73.5vw 35.5vh 0 0.6px rgb(255 255 255 / 0.8),
+    11.2vw 28.8vh 0 1px rgb(255 255 255 / 1),
+    48.9vw 57.1vh 0 0.2px rgb(255 255 255 / 0.5),
+    86.6vw 27.4vh 0 0.6px rgb(255 255 255 / 0.8),
+    24.3vw 55.7vh 0 1px rgb(255 255 255 / 1),
+    62vw 26vh 0 0.2px rgb(255 255 255 / 0.5),
+    99.7vw 54.3vh 0 0.6px rgb(255 255 255 / 0.8),
+    37.4vw 24.6vh 0 1px rgb(255 255 255 / 1),
+    75.1vw 17.9vh 0 0.2px rgb(255 255 255 / 0.5);
+}
+.dawn {
+  inset: 0;
+  background: linear-gradient(var(--dawn));
+}
+.sun {
+  left: 50%;
+  bottom: -62vmax;
+  width: 150vmax;
+  height: 124vmax;
+  margin-left: -75vmax;
+  background: radial-gradient(closest-side, var(--sun));
+}
+.fog {
+  left: -8%;
+  bottom: 0;
+  width: 116%;
+  height: 75%;
+}
+.f4 {
+  --from: 78%;
+  --to: 30%;
+}
+.f9 {
+  --from: 96%;
+  --to: 47%;
+}
+.f12 {
+  --from: 116%;
+  --to: 66%;
+}
+.night {
+  inset: 0;
+  opacity: 0;
+  background: #0b1226;
+}
+:global(html.intro-on) .stars {
+  animation: stars 2.2s both;
+}
+:global(html.intro-on) .dawn {
+  animation: show 1.75s var(--swing) 0.45s both;
+}
+:global(html.intro-on) .sun {
+  animation: sunrise 2.1s var(--out) 0.5s both;
+}
+:global(html.intro-on) .fog {
+  animation: rise 2.9s var(--swing) 0.2s both;
+}
+:global(html.intro-on) .f9 {
+  animation-delay: 0.4s;
+}
+:global(html.intro-on) .f12 {
+  animation-delay: 0.6s;
+}
+:global(html.intro-on) .night {
+  animation: night 1.5s var(--swing) 0.1s both;
+}
+@keyframes stars {
+  0% {
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  55% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: var(--stars-late);
+  }
+}
+@keyframes show {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes sunrise {
+  from {
+    opacity: 0;
+    transform: translateY(22vh) scale(0.8);
+  }
+}
+@keyframes rise {
+  from {
+    transform: translate(-2%, var(--from));
+  }
+  to {
+    transform: translate(2%, var(--to));
+  }
+}
+@keyframes night {
+  from {
+    opacity: 0.62;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* ---------- the logo: the site's own, big, above the clouds; boot.ts places it (--ki-top) and flies it to
+   the header's logo, measured as it leaves ---------- */
+.fly {
+  position: absolute;
+  left: calc(50% - min(39vw, 310px));
+  top: var(--ki-top, 37%);
+  width: min(78vw, 620px);
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+.fly :global(.k-logo) {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  /* the night's colours ease into the page's own while it flies (the header's logo is the page's) */
+  transition:
+    --kl-ink 0.5s ease 0.2s,
+    --kl-shade 0.5s ease 0.2s;
+}
+:global(html:not(.intro-out)) .fly :global(.k-logo) {
+  --kl-ink: #f9b548;
+  --kl-shade: #b4690f;
+}
+/* landed: the header's own logo is in its place, in the same frame (INTRO_PAGE_STYLE in boot.ts) */
+:global(html.intro-landed) .fly {
+  visibility: hidden;
+}
+/* the header's logo could not be measured: the logo simply fades where it is */
+.fly[data-fade] {
+  opacity: 0;
+  transition: opacity 0.5s var(--out);
+}
+/* each letter falls from above the screen (--ki-far, set by boot.ts in the drawing's units), lands soft,
+   hops once, a little, and settles on the one straight line; the fox lands on the a and the whole word feels it */
+:global(html.intro-on) .fly :global([data-part="k"]) {
+  --k: -8px;
+  animation:
+    drop 0.95s 0.08s both,
+    knock 0.52s 1.45s forwards;
+}
+:global(html.intro-on) .fly :global([data-part="a1"]),
+:global(html.intro-on) .fly :global([data-part="bowl"]) {
+  animation:
+    drop 0.95s 0.165s both,
+    squash 0.42s 1.42s forwards;
+}
+:global(html.intro-on) .fly :global([data-part="r"]) {
+  --k: -8px;
+  animation:
+    drop 0.95s 0.25s both,
+    knock 0.52s 1.45s forwards;
+}
+:global(html.intro-on) .fly :global([data-part="m"]) {
+  --k: -6px;
+  animation:
+    drop 0.95s 0.335s both,
+    knock 0.52s 1.5s forwards;
+}
+:global(html.intro-on) .fly :global([data-part="a2"]) {
+  --k: -5px;
+  animation:
+    drop 0.95s 0.42s both,
+    knock 0.52s 1.55s forwards;
+}
+:global(html.intro-on) .fly :global([data-part="n"]) {
+  --k: -4px;
+  animation:
+    drop 0.95s 0.505s both,
+    knock 0.52s 1.6s forwards;
+}
+:global(html.intro-on) .fly :global([data-part="bowl"] > g) {
+  animation: pop 0.12s 1.37s both;
+}
+:global(html.intro-on) .fly :global([data-part="fox"]) {
+  animation: foxdrop 0.9s 0.925s both;
+}
+:global(html.intro-on) .fly :global([data-part="ear1"]) {
+  animation: flick1 0.5s 1.48s both;
+}
+:global(html.intro-on) .fly :global([data-part="ear2"]) {
+  animation: flick2 0.5s 1.52s both;
+}
+:global(html.intro-on) .fly :global([data-part="lid"]) {
+  animation: blink 0.2s 2.04s both;
+}
+@keyframes drop {
+  0% {
+    transform: translateY(var(--ki-far));
+    animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.5);
+  }
+  46% {
+    transform: translateY(0) scale(0.95, 1.06);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+  56% {
+    transform: translateY(0) scale(1.06, 0.92);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+  74% {
+    transform: translateY(-10px) scale(0.98, 1.02);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.5);
+  }
+  88% {
+    transform: translateY(0) scale(1.03, 0.97);
+    animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes foxdrop {
+  0% {
+    transform: translateY(var(--ki-far)) rotate(-8deg);
+    animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.5);
+  }
+  52% {
+    transform: translateY(0) rotate(3deg) scale(0.96, 1.05);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+  62% {
+    transform: translateY(3px) scale(1.06, 0.92);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+  78% {
+    transform: translateY(-8px) rotate(-2deg) scale(0.99, 1.02);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.5);
+  }
+  90% {
+    transform: translateY(2px) scale(1.04, 0.96);
+    animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes knock {
+  0% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+  32% {
+    transform: translateY(var(--k)) scale(0.97, 1.05);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.5);
+  }
+  66% {
+    transform: translateY(0) scale(1.03, 0.96);
+    animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes squash {
+  0% {
+    transform: none;
+  }
+  30% {
+    transform: scale(1.06, 0.92);
+  }
+  62% {
+    transform: scale(0.98, 1.04);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes flick1 {
+  0%,
+  100% {
+    transform: none;
+  }
+  35% {
+    transform: rotate(-13deg);
+  }
+  70% {
+    transform: rotate(6deg);
+  }
+}
+@keyframes flick2 {
+  0%,
+  100% {
+    transform: none;
+  }
+  35% {
+    transform: rotate(13deg);
+  }
+  70% {
+    transform: rotate(-6deg);
+  }
+}
+@keyframes blink {
+  0%,
+  100% {
+    transform: none;
+  }
+  45%,
+  55% {
+    transform: scaleY(0.08);
+  }
 }
 
 /* ---------- Skip, in the top corner ---------- */
-.veil .pill {
+.skip {
   position: absolute;
   z-index: 2;
+  top: max(16px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
   min-height: 46px;
   padding: 0 20px;
   border: 0;
@@ -70,393 +463,25 @@
     system-ui,
     sans-serif;
   letter-spacing: 0.01em;
-  color: var(--pill-ink);
-  background: var(--pill-bg);
-  box-shadow: inset 0 0 0 1.5px rgba(255, 250, 243, 0.26);
+  color: #fffaf3;
+  background: rgb(24 21 32 / 0.74);
+  box-shadow: inset 0 0 0 1.5px rgb(255 250 243 / 0.26);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: transform 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    opacity 0.3s ease;
 }
-.veil .pill:active {
+.skip:active {
   transform: scale(0.95);
 }
-.veil .pill.pill:focus-visible {
+.skip:focus-visible {
   outline: 2px solid #fffaf3;
   outline-offset: 3px;
 }
-.skip {
-  top: max(16px, env(safe-area-inset-top));
-  right: max(16px, env(safe-area-inset-right));
-}
-/* ============ "First light": night above the clouds, a line of light on the horizon, the sky
-   warms, the name comes into focus, and the cloud rises until the whole screen is mist. In dark mode the
-   light is the moon's and the sky stays night. ============ */
-.a {
-  --a-word: #24182e;
-  --a-halo: rgba(255, 238, 206, 0.7);
-  --a-stars-late: 0;
-  --d1: #5b6aa8;
-  --d2: #a58fbe;
-  --d3: #f0a888;
-  --d4: #f8d3a2;
-  --d5: #fcecd6;
-  --sun-core: rgba(255, 246, 220, 0.98);
-  --sun-mid: rgba(255, 216, 156, 0.7);
-  --sun-far: rgba(255, 176, 120, 0.22);
-  --ray: rgba(255, 214, 160, 0.9);
-  background: linear-gradient(180deg, #060a18 0%, #121a36 58%, #262b50 100%);
-}
-:global(.ks[data-mode="dark"]) .a {
-  --a-word: #f3efe6;
-  --a-halo: rgba(150, 170, 240, 0.5);
-  --a-stars-late: 0.8;
-  --d1: #070c1c;
-  --d2: #111b3c;
-  --d3: #25345f;
-  --d4: #37477a;
-  --d5: #46568a;
-  --sun-core: rgba(228, 234, 255, 0.8);
-  --sun-mid: rgba(170, 188, 244, 0.34);
-  --sun-far: rgba(120, 142, 214, 0.12);
-  --ray: rgba(190, 206, 255, 0.85);
-}
-.aStars {
-  left: 0;
-  top: 0;
-  width: 1px;
-  height: 1px;
-  border-radius: 50%;
+/* in flight there is nothing left to skip */
+:global(html.intro-out) .skip {
   opacity: 0;
-  box-shadow:
-    33.1vw 11vh 0 0px rgba(255, 255, 255, 0.55),
-    80.8vw 8vh 0 0.8px rgba(255, 255, 255, 0.55),
-    89.3vw 14.4vh 0 0px rgba(255, 255, 255, 1),
-    42.1vw 15.8vh 0 0.8px rgba(255, 255, 255, 1),
-    7.7vw 33vh 0 0px rgba(255, 255, 255, 0.55),
-    57.4vw 24vh 0 0px rgba(255, 255, 255, 0.55),
-    55.4vw 10.1vh 0 0.5px rgba(255, 255, 255, 0.7),
-    53.9vw 33.3vh 0 0.8px rgba(255, 255, 255, 0.7),
-    11.9vw 33.3vh 0 0px rgba(255, 255, 255, 0.85),
-    11.4vw 40.7vh 0 0.8px rgba(255, 255, 255, 0.55),
-    61.4vw 29.3vh 0 0.8px rgba(255, 255, 255, 1),
-    76.6vw 27.7vh 0 0.5px rgba(255, 255, 255, 0.85),
-    30.8vw 45.1vh 0 0px rgba(255, 255, 255, 0.55),
-    57.1vw 30.8vh 0 0.3px rgba(255, 255, 255, 1),
-    29.6vw 54.9vh 0 0px rgba(255, 255, 255, 1),
-    17.8vw 21.1vh 0 0.5px rgba(255, 255, 255, 1),
-    5.8vw 38.4vh 0 0.8px rgba(255, 255, 255, 0.85),
-    34.7vw 21.6vh 0 0.5px rgba(255, 255, 255, 1),
-    8.6vw 8vh 0 0.3px rgba(255, 255, 255, 1),
-    68.9vw 6.4vh 0 0.3px rgba(255, 255, 255, 1),
-    29.3vw 23.4vh 0 0.3px rgba(255, 255, 255, 0.55),
-    92.3vw 21.8vh 0 0.8px rgba(255, 255, 255, 0.55);
-}
-.aStars + .aStars {
-  box-shadow:
-    49.4vw 13.7vh 0 0.3px rgba(255, 255, 255, 0.7),
-    72.9vw 22.5vh 0 0.5px rgba(255, 255, 255, 0.55),
-    18vw 22.7vh 0 0.3px rgba(255, 255, 255, 0.7),
-    80.7vw 45.3vh 0 0.3px rgba(255, 255, 255, 1),
-    96.7vw 36.5vh 0 0.5px rgba(255, 255, 255, 0.7),
-    16.5vw 11.6vh 0 0px rgba(255, 255, 255, 0.7),
-    3.2vw 43.7vh 0 0px rgba(255, 255, 255, 0.85),
-    29.1vw 10.1vh 0 0.8px rgba(255, 255, 255, 0.85),
-    60.5vw 18.6vh 0 0px rgba(255, 255, 255, 0.55),
-    45.8vw 45.7vh 0 0.8px rgba(255, 255, 255, 1),
-    40.2vw 22.3vh 0 0.5px rgba(255, 255, 255, 1),
-    8vw 6.3vh 0 0px rgba(255, 255, 255, 1),
-    17.6vw 19.7vh 0 0px rgba(255, 255, 255, 0.55),
-    2vw 10.4vh 0 0px rgba(255, 255, 255, 0.85),
-    60.9vw 6.4vh 0 0px rgba(255, 255, 255, 1),
-    16.3vw 15.4vh 0 0.3px rgba(255, 255, 255, 0.85),
-    47.5vw 8.7vh 0 0.5px rgba(255, 255, 255, 1),
-    48.1vw 18.3vh 0 0px rgba(255, 255, 255, 0.55);
-}
-:global(html.intro-play) .aStars {
-  animation: aStars var(--T) linear both;
-}
-:global(html.intro-play) .aStars + .aStars {
-  animation-name: aStarsB;
-}
-@keyframes aStars {
-  0% {
-    opacity: 0;
-  }
-  6% {
-    opacity: 0.95;
-  }
-  16% {
-    opacity: 0.6;
-  }
-  26% {
-    opacity: 0.9;
-  }
-  44% {
-    opacity: var(--a-stars-late);
-  }
-  100% {
-    opacity: var(--a-stars-late);
-  }
-}
-@keyframes aStarsB {
-  0% {
-    opacity: 0;
-  }
-  8% {
-    opacity: 0.7;
-  }
-  14% {
-    opacity: 1;
-  }
-  24% {
-    opacity: 0.55;
-  }
-  44% {
-    opacity: var(--a-stars-late);
-  }
-  100% {
-    opacity: var(--a-stars-late);
-  }
-}
-.aDawn {
-  inset: 0;
-  opacity: 0;
-  background: linear-gradient(
-    180deg,
-    var(--d1) 0%,
-    var(--d2) 36%,
-    var(--d3) 60%,
-    var(--d4) 76%,
-    var(--d5) 100%
-  );
-}
-:global(html.intro-play) .aDawn {
-  animation: aDawn var(--T) var(--swing) both;
-}
-@keyframes aDawn {
-  0%,
-  4% {
-    opacity: 0;
-  }
-  36%,
-  100% {
-    opacity: 1;
-  }
-}
-/* the sun (or the moon): a soft disc of light that comes up to the horizon line and rests on it */
-.aSun {
-  left: 50%;
-  top: 60%;
-  width: 150vmin;
-  height: 150vmin;
-  margin: -75vmin 0 0 -75vmin;
-  border-radius: 50%;
-  opacity: 0;
-  transform: translateY(14%) scale(0.6);
-  background: radial-gradient(
-    closest-side,
-    var(--sun-core) 0%,
-    var(--sun-mid) 13%,
-    var(--sun-far) 40%,
-    transparent 72%
-  );
-}
-:global(html.intro-play) .aSun {
-  animation: aSun var(--T) var(--swing) both;
-}
-@keyframes aSun {
-  0%,
-  5% {
-    opacity: 0;
-    transform: translateY(14%) scale(0.6);
-  }
-  48% {
-    opacity: 1;
-    transform: translateY(1%) scale(1);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(-2%) scale(1.06);
-  }
-}
-/* the first thing to happen: a line of light opens along the horizon */
-.aRay {
-  left: 0;
-  right: 0;
-  top: 60%;
-  height: 2px;
-  margin-top: -1px;
-  opacity: 0;
-  transform: scaleX(0);
-  background: linear-gradient(
-    90deg,
-    transparent,
-    var(--ray) 22%,
-    #fff 50%,
-    var(--ray) 78%,
-    transparent
-  );
-  box-shadow: 0 0 26px 5px var(--ray);
-}
-:global(html.intro-play) .aRay {
-  animation: aRay var(--T) var(--swing) both;
-}
-@keyframes aRay {
-  0%,
-  2% {
-    opacity: 0;
-    transform: scaleX(0);
-  }
-  8% {
-    opacity: 1;
-  }
-  28% {
-    opacity: 1;
-    transform: scaleX(1);
-  }
-  52%,
-  100% {
-    opacity: 0;
-    transform: scaleX(1);
-  }
-}
-/* the name, above the horizon: each letter comes out of the haze into focus, then the cloud takes it */
-.aWord {
-  left: 0;
-  right: 0;
-  top: 40%;
-  margin: 0;
-  translate: 0 -50%;
-  text-align: center;
-  white-space: nowrap;
-  font-family: var(--font-young-serif), Georgia, serif;
-  font-weight: 400;
-  font-size: clamp(64px, 15vw, 210px);
-  line-height: 1;
-  letter-spacing: 0.02em;
-  color: var(--a-word);
-  text-shadow: 0 0 0.5em var(--a-halo);
-}
-:global(html.intro-play) .aWord {
-  animation: aWord var(--T) var(--swing) both;
-}
-@keyframes aWord {
-  0% {
-    opacity: 1;
-    transform: scale(0.965);
-  }
-  70% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  86%,
-  100% {
-    opacity: 0;
-    transform: scale(1.05);
-  }
-}
-.aWord span {
-  display: inline-block;
-  opacity: 0;
-}
-:global(html.intro-play) .aWord span {
-  animation: aLetter calc(var(--T) * 0.18) cubic-bezier(0.2, 0.7, 0.2, 1)
-    calc(var(--T) * 0.26 + var(--i) * 60ms) both;
-}
-@keyframes aLetter {
-  from {
-    opacity: 0;
-    filter: blur(16px);
-    transform: translateY(0.2em) scale(1.12);
-  }
-  to {
-    opacity: 1;
-    filter: blur(0);
-    transform: none;
-  }
-}
-/* the cloud: two ragged banks lead, a solid bank follows, and by the end the screen is one even mist */
-.aFog {
-  left: -20%;
-  top: 0;
-  width: 140%;
-  height: 100%;
-  transform: translate(0, 106%);
-  /* a bank's top thins out: the noise is cut square, and its edge crossed the screen as a straight line */
-  -webkit-mask-image: linear-gradient(180deg, transparent 2%, #000 38%);
-  mask-image: linear-gradient(180deg, transparent 2%, #000 38%);
-}
-:global(html.intro-play) .aFog {
-  animation: aFogL var(--T) var(--swing) both;
-}
-:global(html.intro-play) .aFog + .aFog {
-  animation-name: aFogR;
-}
-@keyframes aFogL {
-  0%,
-  46% {
-    transform: translate(0, 106%);
-  }
-  92%,
-  100% {
-    transform: translate(-5%, -8%);
-  }
-}
-@keyframes aFogR {
-  0%,
-  54% {
-    transform: translate(0, 106%);
-  }
-  98%,
-  100% {
-    transform: translate(6%, -4%);
-  }
-}
-.aRise {
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 200%;
-  transform: translateY(51%);
-  background: linear-gradient(180deg, transparent 0%, var(--mist) 42%, var(--mist) 100%);
-}
-:global(html.intro-play) .aRise {
-  animation: rise var(--T) var(--swing) both;
-}
-@keyframes rise {
-  0%,
-  52% {
-    transform: translateY(51%);
-  }
-  96%,
-  100% {
-    transform: translateY(-50%);
-  }
-}
-.mist {
-  inset: 0;
-  opacity: 0;
-  background: var(--mist);
-}
-:global(html.intro-play) .mist {
-  animation: mist var(--T) linear both;
-}
-@keyframes mist {
-  0%,
-  80% {
-    opacity: 0;
-  }
-  97%,
-  100% {
-    opacity: 1;
-  }
-}
-
-/* on a phone held upright the name is as wide as the screen allows */
-@media (max-width: 520px) {
-  .aWord {
-    font-size: 21vw;
-  }
 }

@@ -1,5 +1,6 @@
 // What the Pricing page shows, worked out on the server from offer.ts (numbers) and site-copy.ts section 58
 // (words), then handed to PricingPage.tsx.
+// Self-study is one plan, Pro, with three terms (founder, 2026-12-20).
 // Each plan is written the way the trade writes them (Princeton Review, PrepScholar): its
 // name, the result it promises, the price, the button, then the facts with numbers in them.
 import { ROUTES } from "@/components/site/routes";
@@ -7,9 +8,13 @@ import {
   COHORT_SCHOLARSHIP as AWARD,
   formatPrice as $,
   MARCH_PROGRAM as MP,
-  PRACTICE_PLAN as PP,
   PRIVATE_PACKAGES,
+  PRO_DEFAULT_TERM,
+  PRO_LAUNCH,
   PRO_PLAN as PRO,
+  PRO_TERMS,
+  proLaunchOn,
+  type ProTerm,
 } from "@/lib/marketing/offer";
 import { openPrograms, satLabel } from "@/lib/reserve/programs";
 import { list, section } from "@/lib/marketing/site-copy";
@@ -26,12 +31,18 @@ export interface PriceAward {
   close: string;
 }
 
-/** One way to pay for a self-study plan. */
+/** One way to pay for Pro: the price is what it comes to a month, the note what is billed. */
 export interface PriceTerm {
   label: string;
   price: string;
   unit: string;
   note: string;
+  /** The regular price, crossed out before the note's own price while the launch price is on. */
+  was?: string;
+  /** A second line under the note: what happens at the end of the term. */
+  more: string;
+  /** A small tag beside the price: "Best value". */
+  tag?: string;
   href: string;
 }
 
@@ -47,13 +58,15 @@ export interface PriceCohort {
 export interface PricePlan {
   id: string;
   name: string;
-  /** The guarantee, shown with a shield at the top of the card. Self-study plans carry none. */
+  /** The guarantee, shown with a shield at the top of the card. */
   promise?: string;
   price?: string;
   unit?: string;
   note?: string;
-  /** Self-study: 3 months first (the default), then monthly. */
+  /** Pro: monthly, 3 months, then 12 months (PRO_TERMS). */
   terms?: PriceTerm[];
+  /** The term picked until the family picks another. */
+  defaultTerm?: number;
   bullets: string[];
   cta: string;
   href: string;
@@ -75,6 +88,8 @@ export interface PriceProps {
     starts: string;
     closes: string;
     link: string;
+    /** Read out before a crossed-out price: "was". */
+    was: string;
     /** The "Every plan" slide-over: its title, the plan that fits, and a plan the account already
      *  has ("You're on {plan}.", in place of its button), and a self-study plan theirs already
      *  includes ("Included in {plan}.", named for the plan they hold). */
@@ -87,7 +102,6 @@ export interface PriceProps {
 }
 
 const BULLETS = {
-  practice: "practice bullets",
   pro: "pro bullets",
   cohort: "cohort bullets",
   "private-10": "small bullets",
@@ -109,23 +123,35 @@ export function pricingData(now: Date): PriceProps {
   const money = (n: number) =>
     Number.isInteger(n) ? $(n) : `$${n.toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
   const saved = $(each(P10) * P20.hours - P20.price);
-  const terms = (plan: { id: string; monthly: number; threeMonths: number }): PriceTerm[] => [
-    {
+  const launch = proLaunchOn(now);
+  const WORDS: Record<ProTerm, { label: string; billed: string; more: string; tag?: string }> = {
+    year: {
+      label: s["term year"],
+      billed: s["billed year"],
+      more: s["more year"],
+      tag: s["tag year"],
+    },
+    quarter: {
       label: s["term three"],
-      price: $(Math.round(plan.threeMonths / 3)),
-      unit: s.month,
-      note: s["billed three"].replace("{total}", $(plan.threeMonths)),
-      href: `${ROUTES.checkout}?plan=${plan.id}&term=quarter`,
+      billed: s["billed three"],
+      more: launch
+        ? s["more launch"].replace("{date}", satLabel(PRO_LAUNCH.lastDay))
+        : s["more renews"],
+      tag: s["tag three"],
     },
-    {
-      label: s["term one"],
-      price: $(plan.monthly),
-      unit: s.month,
-      note: s["billed one"],
-      href: `${ROUTES.checkout}?plan=${plan.id}&term=month`,
-    },
-  ];
-  const call = `${ROUTES.private}#call`;
+    month: { label: s["term one"], billed: s["billed one"], more: s["more renews"] },
+  };
+  const terms: PriceTerm[] = PRO_TERMS.map((t) => ({
+    label: WORDS[t.term].label,
+    price: $(Math.round(t.price / t.months)),
+    unit: s.month,
+    note: WORDS[t.term].billed.replace("{total}", $(t.price)),
+    was: launch && t.term === PRO_LAUNCH.term ? $(PRO_LAUNCH.regularPrice) : undefined,
+    more: WORDS[t.term].more,
+    tag: WORDS[t.term].tag,
+    href: `${ROUTES.checkout}?plan=${PRO.id}&term=${t.term}`,
+  }));
+  const defaultTerm = PRO_TERMS.findIndex((t) => t.term === PRO_DEFAULT_TERM);
   // the cohorts still open, from the same list Reserve sells from and the Program page names
   // (lib/reserve/programs.ts): the SAT each ends on, its start, and the day its enrollment closes
   const cohorts = openPrograms(now).map((p) => ({
@@ -143,6 +169,7 @@ export function pricingData(now: Date): PriceProps {
       starts: s.starts,
       closes: s.closes,
       link: s.link,
+      was: s.was,
       every: s.every,
       fits: s.fits,
       // /billing's line without its price (billing/page.tsx drops the ", ." the same way)
@@ -152,20 +179,14 @@ export function pricingData(now: Date): PriceProps {
     links: { guarantee: ROUTES.guarantee },
     self: [
       {
-        id: PP.id,
-        name: PP.name,
-        terms: terms(PP),
-        bullets: planBullets(PP.id),
-        cta: s["practice button"],
-        href: `${ROUTES.checkout}?plan=${PP.id}&term=quarter`,
-      },
-      {
         id: PRO.id,
         name: PRO.name,
-        terms: terms(PRO),
+        promise: s["pro line"],
+        terms,
+        defaultTerm,
         bullets: planBullets(PRO.id),
         cta: s["pro button"],
-        href: `${ROUTES.checkout}?plan=${PRO.id}&term=quarter`,
+        href: terms[defaultTerm].href,
         best: true,
       },
     ],
@@ -202,8 +223,8 @@ export function pricingData(now: Date): PriceProps {
         price: $(P10.price),
         unit: `${money(each(P10))} ${s["a session"]}`,
         bullets: planBullets(P10.id),
-        cta: s["private button"],
-        href: call,
+        cta: s["private button"].replace("{plan}", P10.name),
+        href: `${ROUTES.checkout}?plan=${P10.id}`,
       },
       {
         id: P20.id,
@@ -212,8 +233,8 @@ export function pricingData(now: Date): PriceProps {
         price: $(P20.price),
         unit: `${money(each(P20))} ${s["a session"]}`,
         bullets: planBullets(P20.id),
-        cta: s["private button"],
-        href: call,
+        cta: s["private button"].replace("{plan}", P20.name),
+        href: `${ROUTES.checkout}?plan=${P20.id}`,
         ribbon: `${s.save} ${saved}`,
       },
     ],
@@ -221,14 +242,5 @@ export function pricingData(now: Date): PriceProps {
 }
 
 /** The same plans for the "Every plan" slide-over (EveryPlan.tsx), which opens over the portal and the
- *  plan-finder: a private plan's button books the free call by itself (/call), as the slide-over's
- *  always did, instead of the call form at the foot of the Private page. */
-export function everyPlanData(now: Date): PriceProps {
-  const data = pricingData(now);
-  return {
-    ...data,
-    tutor: data.tutor.map((p) =>
-      p.href === `${ROUTES.private}#call` ? { ...p, href: ROUTES.call } : p
-    ),
-  };
-}
+ *  plan-finder. A private package's button goes to checkout there too (2026-12-19: no call needed). */
+export const everyPlanData = (now: Date): PriceProps => pricingData(now);

@@ -8,6 +8,8 @@
  *                         a call after 8 s); SUPABASE_WORKDIR names the linked checkout
  *   npx tsx --env-file=.env.local scripts/exams/build-forms.ts --placement   # the placement exam instead
  *   ... --pool <file.json>   reuse a pool saved by an earlier run (report only, never with --write)
+ *   ... --math-only   rebuild only the Math modules of the twenty; every Reading and Writing module
+ *                     stays exactly as stored (founder, 2026-12-19: "Fix Math only")
  *
  * Rules:
  * - Only questions that pass the same checks practice uses (fetchCatalogQuestionPool + the delivery
@@ -72,6 +74,8 @@ const write = args.includes("--write") || viaCli;
 const poolFile = args.includes("--pool") ? args[args.indexOf("--pool") + 1] : null;
 /** --placement builds one more exam beside the twenty and leaves them as they are (see placement()). */
 const placementOnly = args.includes("--placement");
+/** --math-only keeps the stored Reading and Writing modules of the twenty and replaces only Math. */
+const mathOnly = args.includes("--math-only");
 
 /** Counts a founder can read: forms, modules, and how many break each rule. */
 function tally(checks: readonly ModuleCheck[]) {
@@ -283,6 +287,7 @@ async function placement(eligible: readonly PoolItem[], pool: readonly PoolItem[
 
 async function main() {
   mkdirSync(OUT, { recursive: true });
+  if (mathOnly && placementOnly) throw new Error("--math-only is for the twenty, not --placement");
   if (write && poolFile) throw new Error("--write always reads the bank fresh; drop --pool");
   console.log(poolFile ? `pool from ${poolFile}` : "reading the bank (every skill)…");
   const raw = poolFile
@@ -311,8 +316,25 @@ async function main() {
   const kept = stored.items.filter((row) => scope.keep.includes(row.form));
   const keptFamilies = await familiesOf(kept.map((row) => row.question_id));
   const forms = buildForms(withoutKept(eligible, kept, keptFamilies), scope.build);
-  const next = formRows(forms);
-  const verdict = review(stored, wanted, scope, next, pool, loweredOf(forms));
+  const built = formRows(forms);
+  // Math only: each rebuilt exam keeps its stored Reading and Writing rows, and their stored report
+  const storedReading = stored.items.filter(
+    (row) => scope.build.includes(row.form) && row.section === "reading"
+  );
+  const next = mathOnly
+    ? [...storedReading, ...built.filter((row) => row.section === "math")]
+    : built;
+  const lowered = loweredOf(forms);
+  if (mathOnly)
+    for (const key of [...lowered.keys()]) if (!key.includes("|math|")) lowered.delete(key);
+  const reportOf = (form: (typeof forms)[number]) => {
+    if (!mathOnly) return form.report;
+    const kept = stored.forms.find((f) => f.form === form.form)?.report as
+      | (typeof forms)[number]["report"]
+      | undefined;
+    return { ...form.report, reading: kept?.reading ?? form.report.reading };
+  };
+  const verdict = review(stored, wanted, scope, next, pool, lowered);
   const summary = {
     builtAt: new Date().toISOString(),
     seed: SEED,
@@ -325,7 +347,8 @@ async function main() {
     changes: verdict.changes,
     byExam: verdict.byExam,
     sittings: verdict.sittings,
-    forms: forms.map((form) => ({ form: form.form, level: form.level, report: form.report })),
+    mathOnly,
+    forms: forms.map((form) => ({ form: form.form, level: form.level, report: reportOf(form) })),
   };
   writeFileSync(path.join(OUT, "forms-report.json"), JSON.stringify(summary, null, 1));
   writeFileSync(path.join(OUT, "forms.json"), JSON.stringify(next));
@@ -336,12 +359,12 @@ async function main() {
   if (verdict.problems.length) throw new Error("refused: the forms have problems");
   await commit(
     stored,
-    "--write",
+    mathOnly ? "--math-only --write" : "--write",
     forms.map((form) => ({
       form: form.form,
       level: form.level,
       seed: `${SEED}:${form.form}`,
-      report: form.report,
+      report: reportOf(form),
     })),
     next,
     viaCli ? "cli" : "api"

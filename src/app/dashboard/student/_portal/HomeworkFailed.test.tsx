@@ -13,6 +13,8 @@ vi.mock("./portalData", () => ({
   useToday: () => new Date(2026, 11, 9),
 }));
 vi.mock("./play/usePlay", () => ({ usePlay: () => ({ layer: null, play: vi.fn() }) }));
+vi.mock("./TodayParts", () => ({ NextWorkshop: () => null }));
+vi.mock("@/lib/study-plan/actions", () => ({ planTaskDoneAction: vi.fn() }));
 vi.mock("./HomeworkBuddy", () => ({
   Buddy: () => null,
   ClassButton: () => null,
@@ -97,5 +99,19 @@ describe("Homework when a side read failed", () => {
     draw();
     expect(screen.getByTestId("ticker").textContent).toBe("Nothing due");
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
+describe("Homework's time estimate", () => {
+  it("leaves the time out when no piece says how many questions it has", () => {
+    data = homework([{ ...piece, much: "" }], false);
+    draw();
+    expect(screen.getByTestId("ticker").textContent).toBe("1 left today");
+  });
+
+  it("counts only the pieces that say how many questions they have", () => {
+    data = homework([piece, { ...piece, id: "w2", much: "" }], false);
+    draw();
+    expect(screen.getByTestId("ticker").textContent).toBe("2 left today|About 10 minutes");
   });
 });

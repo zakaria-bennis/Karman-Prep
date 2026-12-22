@@ -36,8 +36,12 @@ function itemsFromMix(section: Section, mix: number[], count: number, shift = 0)
  * How much harder (in theta) the paper practice tests are than the release-exam blueprint mix
  * suggests. Tuned by tune-bluebook.ts so that the scale fitted on the paper tables also matches
  * published Bluebook adaptive results.
+ *
+ * Math went from 0.1 to 0 on 2026-12-19, when the Math difficulty mixes were re-measured from the
+ * real exams in today's ratings (release-blueprint.json): tune-bluebook.ts then put the best
+ * agreement at no shift (Bluebook 20 points off on average, lean under 1; paper tables 8).
  */
-export const PAPER_FORM_SHIFT: Record<Section, number> = { reading: 0.3, math: 0.1 };
+export const PAPER_FORM_SHIFT: Record<Section, number> = { reading: 0.3, math: 0 };
 
 /** A linear (non-adaptive) form: Module 1 mix plus both Module 2 mixes, like the paper tests. */
 export function linearForm(

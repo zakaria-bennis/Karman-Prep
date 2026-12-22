@@ -10,7 +10,7 @@
 // A Karman tutor's menu: Today, Students, Schedule, Chat, Pay. An affiliate tutor's: Students, Code.
 import { useHoverRail } from "@/components/portal-kit/useHoverRail";
 import { animate, motion, useMotionValue, useTransform } from "framer-motion";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   Suspense,
   useCallback,
@@ -22,7 +22,7 @@ import {
 } from "react";
 import "@/components/portal/portal.css";
 import "@/components/portal/portal-lit.css";
-import PortalFlight from "@/components/portal/PortalFlight";
+import PortalFilm from "@/components/portal/PortalFilm";
 import { portalFontVars } from "@/components/portal/fonts";
 import styles from "@/app/dashboard/student/_portal/shell.module.css";
 import { AccountMenu } from "@/app/dashboard/student/_portal/More";
@@ -46,6 +46,8 @@ import Schedule from "./Schedule";
 import Pay from "./Pay";
 import Code from "./Code";
 import Account from "./Account";
+import { Guide, TourFrame, TourRun, Welcome } from "./Tour";
+import { actionTour } from "./settings-actions";
 import TutorChat from "./TutorChat";
 import t from "./tutor.module.css";
 
@@ -98,6 +100,8 @@ function Initial({ name }: { name: string }) {
 function Shell({ data }: { data: TutorData }) {
   const q = useSearchParams();
   const router = useRouter();
+  // the portal's own address: /tutor, or a sample page of it (src/app/dev/tutor-tour)
+  const path = usePathname() || "/tutor";
   const still = useStill();
   const menu = MENUS[data.kind];
   // null until the screen is known: both menus are drawn meanwhile and CSS shows one (navForms.ts)
@@ -109,6 +113,15 @@ function Shell({ data }: { data: TutorData }) {
   const look = night === null ? null : night === "0" ? "light" : "dark";
   const [dark, setDark] = useKeptMode(look);
   const [account, setAccount] = useState(false);
+  // the first-visit tour (Tour.tsx): the welcome opens once; the tour is taken once
+  const [tour, setTour] = useState<"welcome" | "run" | "last" | null>(
+    data.tour === "new" && !data.readOnly ? "welcome" : null
+  );
+  const [toured, setToured] = useState(data.tour === "done" || data.readOnly);
+  const answer = (start: boolean) => {
+    void actionTour({ mark: "offered" }).catch(() => {});
+    setTour(start ? "run" : null);
+  };
   /* the desktop rail: closed to its icons, open over the page on hover (useHoverRail.ts) */
   const hoverRail = useHoverRail(rail, account);
 
@@ -126,15 +139,17 @@ function Shell({ data }: { data: TutorData }) {
       if (to.page && to.page !== menu.home) next.set("page", to.page);
       if (to.student) next.set("student", to.student);
       if (to.session) next.set("session", to.session);
-      if (to.note) next.set("note", "1");
       if (to.class) next.set("class", to.class);
       if (to.chatWith) next.set("with", to.chatWith);
+      if (to.view) next.set("view", to.view);
+      if (to.status) next.set("status", to.status);
+      if (to.reviewed) next.set("reviewed", String(to.reviewed));
       if (q.get("night") === "0") next.set("night", "0");
       const s = next.toString();
-      router.push(s ? `/tutor?${s}` : "/tutor", { scroll: false });
+      router.push(s ? `${path}?${s}` : path, { scroll: false });
       window.scrollTo({ top: 0 });
     },
-    [router, q, menu.home]
+    [router, q, menu.home, path]
   );
 
   const lit: TutorPage = student || klass ? "students" : page;
@@ -195,17 +210,11 @@ function Shell({ data }: { data: TutorData }) {
     };
   }, [account]);
 
-  const [world] = useState(() => ({}));
   const chooseDark = setDark;
 
   const body =
     session && student ? (
-      <SessionMode
-        clerkId={student}
-        bookingId={session}
-        openNote={q.get("note") === "1"}
-        onGo={go}
-      />
+      <SessionMode clerkId={student} bookingId={session} onGo={go} />
     ) : student ? (
       <StudentPage clerkId={student} onGo={go} />
     ) : klass ? (
@@ -217,13 +226,25 @@ function Shell({ data }: { data: TutorData }) {
     ) : page === "schedule" ? (
       <Schedule onGo={go} />
     ) : page === "chat" ? (
-      <TutorChat rail={rail} with={q.get("with")} />
+      <TutorChat
+        rail={rail}
+        with={q.get("with")}
+        statuses={q.get("view") === "statuses"}
+        open={q.get("status")}
+        reviewed={Number(q.get("reviewed")) || 0}
+        onGo={go}
+      />
     ) : page === "pay" ? (
       <Pay />
     ) : page === "code" ? (
       <Code />
     ) : (
-      <Account dark={dark} onDark={chooseDark} onGo={go} />
+      <Account
+        dark={dark}
+        onDark={chooseDark}
+        onGo={go}
+        onTour={toured ? undefined : () => setTour("run")}
+      />
     );
 
   return (
@@ -233,7 +254,7 @@ function Shell({ data }: { data: TutorData }) {
       suppressHydrationWarning
     >
       <KeptModeScript look={look} />
-      <PortalFlight world={world} />
+      <PortalFilm />
       <motion.nav
         className={styles.nav}
         aria-label="Tutor portal"
@@ -333,8 +354,54 @@ function Shell({ data }: { data: TutorData }) {
 
       <main className={styles.main} style={{ "--text-k": 1 } as CSSProperties}>
         {/* the shared kit's tokens (levels, tones) for every page but Chat, which is the student's own */}
-        {!student && !klass && page === "chat" ? body : <div className={kitRoot}>{body}</div>}
+        {tour === "run" ? (
+          <div className={kitRoot}>
+            <TourRun
+              onEnd={() => setTour(null)}
+              onNext={() => {
+                setTour("last");
+                go({ page: data.kind === "affiliate" ? "code" : "students" });
+              }}
+            />
+          </div>
+        ) : tour === "last" ? (
+          <TourFrame
+            guide={
+              <Guide
+                step={5}
+                title={data.kind === "affiliate" ? "Bring your students" : "Your students"}
+                line={
+                  data.kind === "affiliate"
+                    ? "Press Share link and send it to them."
+                    : "Your own classes and students appear here."
+                }
+                button={{
+                  name: "Done",
+                  go: () => {
+                    void actionTour({ mark: "seen" }).catch(() => {});
+                    setToured(true);
+                    setTour(null);
+                  },
+                }}
+              />
+            }
+          >
+            <div className={kitRoot}>{body}</div>
+          </TourFrame>
+        ) : !student && !klass && page === "chat" ? (
+          body
+        ) : (
+          <div className={kitRoot}>{body}</div>
+        )}
       </main>
+      {tour === "welcome" && (
+        <Welcome
+          first={data.first}
+          kind={data.kind}
+          onStart={() => answer(true)}
+          onSkip={() => answer(false)}
+        />
+      )}
     </div>
   );
 }

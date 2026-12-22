@@ -23,17 +23,15 @@ describe("navigator", () => {
         index: 3,
         locked: false,
         answered: true,
-        marked: true,
-        bookmarked: false,
+        bookmarked: true,
         verdict: null,
       })
-    ).toBe("Question 4, answered, marked for review");
+    ).toBe("Question 4, answered, bookmarked");
     expect(
       squareName({
         index: 0,
         locked: false,
         answered: true,
-        marked: false,
         bookmarked: true,
         verdict: "correct",
       })
@@ -75,7 +73,6 @@ describe("the expanded question selector", () => {
     index,
     locked: false,
     answered: false,
-    marked: false,
     bookmarked: false,
     verdict: null,
     ...over,
@@ -83,17 +80,17 @@ describe("the expanded question selector", () => {
   it("offers nothing to look for when every question is the same", () => {
     expect(filtersFor([square(0), square(1), square(2)])).toEqual([]);
   });
-  it("a timed section offers Unanswered and Marked, with how many", () => {
+  it("a timed section offers Unanswered and Bookmarked, with how many", () => {
     const squares = [
       square(0, { answered: true }),
-      square(1, { marked: true }),
-      square(2, { answered: true, marked: true }),
+      square(1, { bookmarked: true }),
+      square(2, { answered: true, bookmarked: true }),
       square(3, { locked: true }),
     ];
     expect(filtersFor(squares)).toEqual([
       { filter: "all", count: 4 },
       { filter: "open", count: 1 },
-      { filter: "marked", count: 2 },
+      { filter: "saved", count: 2 },
     ]);
   });
   it("a quiz that grades as it goes offers Missed instead", () => {
@@ -107,12 +104,12 @@ describe("the expanded question selector", () => {
   it("choosing a filter dims the rest and leaves every tile where it was", () => {
     const squares = [
       square(0, { answered: true }),
-      square(1, { marked: true }),
+      square(1, { bookmarked: true }),
       square(2, { answered: true }),
     ];
     const onJump = vi.fn();
     render(<QuestionPicker squares={squares} current={0} onJump={onJump} />);
-    fireEvent.click(screen.getByRole("button", { name: /Marked/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Bookmarked/ }));
     const tiles = screen.getAllByRole("button", { name: /^Question/ });
     expect(tiles).toHaveLength(3);
     expect(tiles.map((t) => t.closest("li")!.hasAttribute("data-dim"))).toEqual([
@@ -124,5 +121,31 @@ describe("the expanded question selector", () => {
     expect(onJump).toHaveBeenCalledWith(1);
     expect(squareMatches(squares[1], "open")).toBe(true);
     expect(squareMatches(squares[0], "open")).toBe(false);
+  });
+});
+
+describe("the grid's colors (founder, 2026-12-18)", () => {
+  const sq = (over: Partial<SquareInfo>): SquareInfo => ({
+    index: 0,
+    locked: false,
+    answered: false,
+    bookmarked: false,
+    verdict: null,
+    ...over,
+  });
+  it("tells unanswered, answered and bookmarked apart, and a bookmark keeps its sign", () => {
+    const squares = [
+      sq({ index: 0 }),
+      sq({ index: 1, answered: true }),
+      sq({ index: 2, answered: true, bookmarked: true }),
+    ];
+    render(<NavigatorGrid squares={squares} current={-1} onJump={() => {}} />);
+    const [open, answered, saved] = screen.getAllByRole("button");
+    expect(open).toHaveAttribute("data-state", "open");
+    expect(open).not.toHaveAttribute("data-saved");
+    expect(answered).toHaveAttribute("data-state", "answered");
+    expect(saved).toHaveAttribute("data-saved", "true");
+    // the bookmark's sign
+    expect(saved.querySelectorAll("svg")).toHaveLength(1);
   });
 });

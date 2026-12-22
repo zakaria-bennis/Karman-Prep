@@ -6,6 +6,8 @@
 // list, verse kept line by line, "Text 1" and "Text 2" labels, and the question last.
 // Display only: the stored text is never changed.
 
+import { equationLineLatex } from "@/components/learn/equation-lines";
+
 export type StemBlock =
   | { kind: "prose"; text: string }
   | { kind: "verse"; text: string }
@@ -150,12 +152,50 @@ function blocksOfParagraph(para: string, wholeText: string): StemBlock[] {
   return out;
 }
 
+/** A line naming the underlined words instead of underlining them: Underlined portion: “...”,
+ *  Underlined claim: ..., or "The word placed is underlined in the excerpt." */
+const UNDERLINED_LINE =
+  /\n+[ \t]*(?:Underlined (?:portion|claim|sentence|text|word|phrase):[ \t]*(?:“([^”\n]+)”|([^“\n]+?))|The (?:word|phrase) [“"]?([^”"\n]+?)[”"]? is underlined in the (?:excerpt|text|passage)\.)[ \t]*(?=\n|$)/;
+
+/**
+ * The underlined words underlined in the passage, where a source named them on a line of their
+ * own ("Underlined portion: “...”") instead (founder, 2026-12-20: three questions printed the
+ * line). Only when the words appear exactly once above it; otherwise the text stays as stored.
+ */
+export function underlineNamedPortion(text: string): string {
+  const m = UNDERLINED_LINE.exec(text);
+  if (!m) return text;
+  const quote = m[1] ?? m[2] ?? m[3];
+  const before = text.slice(0, m.index);
+  if (before.split(quote).length !== 2 || /<u>|\[\[u\]\]/.test(before)) return text;
+  const after = text.slice(m.index + m[0].length).replace(/^\n+/, "");
+  return `${before.replace(quote, `<u>${quote}</u>`)}\n\n${after}`;
+}
+
+/** A sentence the source broke in two with an empty line ("graphic art\n\nof his own tribe") made
+ *  whole: the first half ends on a word or comma, the second starts in lower case, and both are
+ *  prose (founder, 2026-12-20: nine questions showed half a sentence, then a gap). */
+function joinHalves(blocks: StemBlock[]): StemBlock[] {
+  return blocks.reduce<StemBlock[]>((out, b) => {
+    const last = out[out.length - 1];
+    if (
+      last?.kind === "prose" &&
+      b.kind === "prose" &&
+      /[A-Za-z,]$/.test(last.text) &&
+      /^[a-z]{2,}\s/.test(b.text)
+    )
+      out[out.length - 1] = { kind: "prose", text: `${last.text} ${b.text}` };
+    else out.push(b);
+    return out;
+  }, []);
+}
+
 /** A reading question's stored words as blocks to set. The question is marked and placed last;
  *  a passage field (`prompt: false`) has no question to find. */
 export function layoutStem(text: string, { prompt: findPrompt = true } = {}): StemBlock[] {
-  const clean = text.replace(/\r\n?/g, "\n").trim();
+  const clean = underlineNamedPortion(text.replace(/\r\n?/g, "\n")).trim();
   if (!clean) return [];
-  const blocks = clean.split(/\n[ \t]*\n+/).flatMap((p) => blocksOfParagraph(p, clean));
+  const blocks = joinHalves(clean.split(/\n[ \t]*\n+/).flatMap((p) => blocksOfParagraph(p, clean)));
   if (!findPrompt) return blocks;
   // The question is the last prose block that asks; when the source put it first, it moves last.
   const proseIdx = blocks
@@ -163,24 +203,96 @@ export function layoutStem(text: string, { prompt: findPrompt = true } = {}): St
     .filter((i) => i >= 0);
   if (!proseIdx.length) return blocks;
   const at = proseIdx[proseIdx.length - 1] === blocks.length - 1 ? blocks.length - 1 : proseIdx[0];
-  const prompt: StemBlock = { kind: "prompt", text: (blocks[at] as { text: string }).text };
-  const rest = blocks.filter((_, i) => i !== at);
+  // The student's goal ("The student wants to compare ...") is part of the question: it goes with
+  // it, never with the notes (founder, 2026-12-20).
+  const goal = at > 0 ? blocks[at - 1] : undefined;
+  const goalAt =
+    goal?.kind === "prose" &&
+    /^(?:The|A) student wants\b/.test(goal.text) &&
+    at === blocks.length - 1
+      ? at - 1
+      : -1;
+  const asked = (blocks[at] as { text: string }).text;
+  const prompt: StemBlock = {
+    kind: "prompt",
+    text: goalAt >= 0 ? `${(goal as { text: string }).text} ${asked}` : asked,
+  };
+  const rest = blocks.filter((_, i) => i !== at && i !== goalAt);
   // Only a question that opens the text moves; one in the middle (rare) keeps its place.
   if (at === 0 || at === blocks.length - 1) return [...rest, prompt];
   return blocks.map((b, i) => (i === at ? prompt : b));
 }
 
-/** Math stems keep their lines (equations sit on their own), but a sentence the PDF broke between
- *  two words is joined. Same length as the source, so nothing that counts characters moves. */
-export function unwrapMathProse(text: string): string {
-  // Only word to word: "According\nto". A line that ends in math ("37x") or a next line that starts
-  // with a variable ("y = ...") stays its own line.
-  return text.replace(/(^|[\s(])([A-Za-z]{2,}[,;]?)\n(?=[a-z]{2,}[\s,.;:?])/g, "$1$2 ");
+// A line that must stay a line of its own in a math stem or choice: a list item ("I. ...",
+// "• ...", "(A) ...", "1. ..."), a table row, or display math.
+const OWN_LINE = /^\s*(?:[•●▪◦·]|[-–*]\s|\(?(?:[IVX]{1,4}|[A-Da-d])[.)]\s|\$\$|\\\[)|\t|\|| {3,}\S/;
+const NUMBERED = /^\s*\(?\d{1,2}[.)]\s/;
+// A sentence that has ended: the break after it may be meant.
+const SENTENCE_END = /[.?!:]["”’')\]]*\s*$/;
+// Words a sentence cannot end on: a line that stops at one was cut by the page's edge.
+const CANNOT_END =
+  /(?:^|[\s(])(?:a|an|the|of|is|are|was|were|be|by|to|in|at|on|for|from|with|and|or|that|than|as|if|per|each|what|which)\s*$/i;
+
+const LOWER_START = /^\s*[a-z]{2,}[\s,]/;
+
+/** A line with its math spans taken out: the words it is made of. */
+function wordsOnly(line: string): string {
+  return line.replace(/\\\(.*?\\\)|\$[^$]*\$/g, " ");
+}
+function proseWords(line: string): number {
+  return wordsOnly(line).match(/[A-Za-z]{2,}/g)?.length ?? 0;
+}
+/** A label and its values ("Data set A: 8, 11, 12", "Circle B: (x + 7)² + y² = 21"). */
+function isLabelLine(line: string): boolean {
+  const words = wordsOnly(line);
+  const colon = words.lastIndexOf(":");
+  return colon >= 0 && !/[A-Za-z]{2,}/.test(words.slice(colon + 1));
+}
+function staysApart(line: string): boolean {
+  return OWN_LINE.test(line) || isLabelLine(line) || equationLineLatex(line) !== null;
 }
 
-/** Which part of a question's words a pane shows when the question is split across two panes of
- *  glass (founder, 2026-11-26): the passage or setup on the left ("lead"), the question on the
- *  right ("ask"), or all of it in one pane. */
+/** True when the break between two lines fell inside a sentence: the PDF or the importer wrapped
+ *  the line there, the author did not end it. */
+function brokeMidSentence(before: string, after: string, next: string | undefined): boolean {
+  if (!before.trim() || !after.trim()) return false; // a blank line is a paragraph break
+  if (staysApart(before) || staysApart(after) || NUMBERED.test(before)) return false;
+  if (SENTENCE_END.test(before)) return false;
+  // the next line starts in lower case, mid-sentence ("... \(P(x) = 533(1.011)^x\)" / "models the")
+  if (LOWER_START.test(after)) return true;
+  // a bare expression between two halves of one sentence ("... is defined by" / "h(x) = aˣ + b" /
+  // "where a and b are constants"): the three lines are one sentence
+  const words = proseWords(after);
+  if (!words && next !== undefined && LOWER_START.test(next)) return true;
+  // the line before is a sentence still open, and the line after carries on with it: more words,
+  // or the sentence's last few symbols ("... the value of" / "\(k\)?")
+  const open = proseWords(before) >= 3 || CANNOT_END.test(wordsOnly(before));
+  return open && (words > 0 || SENTENCE_END.test(after));
+}
+
+/** What stands between two lines: the break, a space, or (a word hyphenated across the break,
+ *  "8-\ninch") nothing to see. Always one character. */
+function joint(before: string, after: string, next: string | undefined): string {
+  if (!brokeMidSentence(before, after, next)) return "\n";
+  return /[A-Za-z0-9]-$/.test(before) && /^[a-z]/.test(after) ? "\u2060" : " ";
+}
+
+/** Math stems keep their lines (equations sit on their own), but a sentence the PDF broke in the
+ *  middle is joined: "hours after a\nstudy began", "increase by\n50% every". Same length as the
+ *  source, so nothing that counts characters moves. Every screen that shows a math question's
+ *  words or choices goes through this (founder, 2026-12-20: a question showed with a one-word
+ *  line, "a", then "by"). */
+export function unwrapMathProse(text: string): string {
+  const lines = text.split("\n");
+  let out = lines[0];
+  for (let i = 1; i < lines.length; i++)
+    out += joint(lines[i - 1], lines[i], lines[i + 1]) + lines[i];
+  return out;
+}
+
+/** Which part of a reading question's words a pane shows when the question is split across two
+ *  panes of glass (founder, 2026-11-26): the passage on the left ("lead"), the question on the
+ *  right ("ask"), or all of it in one pane. A math question's words are never split. */
 export type StemPart = "all" | "lead" | "ask";
 
 /** A reading question's blocks for one part. Without a question to split off, "lead" is empty. */
@@ -190,49 +302,4 @@ export function readingPart(text: string, part: StemPart): StemBlock[] {
   const hasPrompt = blocks.at(-1)?.kind === "prompt";
   if (part === "ask") return hasPrompt ? blocks.slice(-1) : blocks;
   return hasPrompt ? blocks.slice(0, -1) : [];
-}
-
-/** A note in brackets ("(Use 1 mile = 1,609 meters.)") is never the question: it goes with it. */
-const PARENTHETICAL = /^\([\s\S]*\)[.]?$/;
-
-/** Math that can run over several lines: never cut inside it. */
-const MATH_SPAN = /\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)/g;
-
-/** A line break starts the question only between sentences: the line above is finished, or the next
- *  one opens with a capitalised word ("the value of\nx + y?" is one sentence). */
-function lineStartsSentence(before: string, after: string): boolean {
-  return /[.!?:)]\s*$/.test(before) || /^\s*[(“"]?(?:[A-Z][a-z]|A\s)/.test(after);
-}
-
-/** A math question with a figure, split across two panes: its setup (left, above the figure) and
- *  its question (right, with the answers). The question is the last sentence or line, never a
- *  note in brackets, which stays with it (founder, 2026-12-09). A math question with no figure is
- *  one pane (pane-plan.ts): the two parts sit one above the other there. `whole` is the text both
- *  were cut from, which the calculator reads so the question still knows the setup's functions.
- *  Null when there is no setup to move. */
-export function splitMathStem(text: string): { lead: string; ask: string; whole: string } | null {
-  const clean = unwrapMathProse(text.replace(/\r\n?/g, "\n"))
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
-  // every place the question could start: after a line break, or after ". " before a capital
-  const cuts = new Set<number>();
-  for (let i = clean.indexOf("\n"); i >= 0; i = clean.indexOf("\n", i + 1))
-    if (lineStartsSentence(clean.slice(0, i), clean.slice(i + 1))) cuts.add(i + 1);
-  for (const m of clean.matchAll(/[.!?](?:\\\))?\s+(?=[A-Z(])/g)) cuts.add(m.index + m[0].length);
-  for (const m of clean.matchAll(MATH_SPAN))
-    for (const cut of cuts) if (cut > m.index && cut < m.index + m[0].length) cuts.delete(cut);
-  const ordered = [...cuts].sort((a, b) => b - a);
-  for (const cut of ordered) {
-    const lead = clean.slice(0, cut).trim();
-    const ask = clean.slice(cut).trim();
-    if (!lead || !ask) continue;
-    // the part from here on must hold a sentence that is not only notes in brackets
-    const sentences = ask
-      .split(/(?<=[.!?])\s+(?=[A-Z(])|\n+/)
-      .map((x) => x.trim())
-      .filter(Boolean);
-    if (sentences.every((x) => PARENTHETICAL.test(x))) continue;
-    return { lead, ask, whole: clean };
-  }
-  return null;
 }

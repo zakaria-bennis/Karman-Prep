@@ -12,7 +12,7 @@
 //                      layout and means to build the quiz engine on it (2026-11-16).
 // The words are "correct" and "missed", never "incorrect" (founder, 2026-11-15).
 import { motion } from "framer-motion";
-import { Pips } from "./Library";
+import { LevelGem } from "./LevelGem";
 import lib from "./library.module.css";
 import type { Found } from "./progressBreakdowns";
 import { dateOf, type Student } from "./progressData";
@@ -22,6 +22,7 @@ import styles from "./mistakeLog.module.css";
 import { clock, minSecWords, timeOfDay } from "./progressStats";
 import GeneratedMark from "@/components/admin/GeneratedMark";
 import MathText from "@/components/learn/MathText";
+import { MathFractions } from "@/components/learn/math-fractions-context";
 import QuestionTable from "@/components/learn/QuestionTable";
 import FigureChoices from "@/components/learn/figures/FigureChoices";
 import { ExplanationFigure } from "@/components/learn/quiz-shell/ExplanationFigure";
@@ -77,9 +78,19 @@ export const Bookmark = ({ size = 16 }: { size?: number }) => (
     <path d="M7 4.500h10v15.500l-5-3.800-5 3.800z" />
   </svg>
 );
-export const Flag = ({ size = 16 }: { size?: number }) => (
-  <svg className={styles.sign} viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
-    <path d="M6.500 20.500v-16M6.500 5h11l-2.400 3.600 2.400 3.600h-11" />
+/** Sent to the tutor: the quiz's raised hand (founder, 2026-11-08; "Send to tutor", 2026-12-18). */
+export const Hand = ({ size = 16 }: { size?: number }) => (
+  <svg
+    className={`${styles.sign} ${styles.hand}`}
+    viewBox="0 0 24 24"
+    width={size}
+    height={size}
+    aria-hidden="true"
+  >
+    <path d="M8.5 12.5V7a1.5 1.5 0 0 1 3 0v5" />
+    <path d="M11.5 11.5V5a1.5 1.5 0 0 1 3 0v6.5" />
+    <path d="M14.5 11.5V6.5a1.5 1.5 0 0 1 3 0v7" />
+    <path d="M17.5 10a1.5 1.5 0 0 1 3 0v4.5a7 7 0 0 1-7 7h-.8a6 6 0 0 1-4.5-2l-3.5-4a1.6 1.6 0 0 1 2.4-2.1l1.4 1.5V12.5" />
   </svg>
 );
 
@@ -142,8 +153,8 @@ export function QuestionRow({
         </span>
         <span className={styles.signs}>
           {flags && marked.flagged && (
-            <span role="img" aria-label="Flagged for your tutor">
-              <Flag />
+            <span role="img" aria-label="Sent to your tutor">
+              <Hand />
             </span>
           )}
           {marked.bookmarked && (
@@ -275,7 +286,7 @@ export function SessionOverview({
           <h3>Skill</h3>
           <button type="button" className={styles.link} onClick={() => onSkill(one)}>
             <span>{one.skill.name}</span>
-            <Pips level={one.skill.level} />
+            <LevelGem level={one.skill.level} size={26} label />
             <Chevron />
           </button>
         </div>
@@ -288,7 +299,7 @@ export function SessionOverview({
                 <li key={found.skill.name}>
                   <button type="button" className={styles.link} onClick={() => onSkill(found)}>
                     <span>{found.skill.name}</span>
-                    <Pips level={found.skill.level} />
+                    <LevelGem level={found.skill.level} size={26} label />
                     <Chevron />
                   </button>
                 </li>
@@ -422,8 +433,10 @@ export function QuestionView({
   const made = useGenerated(q.questionId ?? "");
   const { sample } = q;
   const drawn = useDrawnChoices(sample.figure);
+  // a math question looks as it does in the quiz: equations whole, division stacked
+  const math = q.found.section === "Math";
   return (
-    <>
+    <MathFractions.Provider value={math}>
       {ways.back && <BackIn back={ways.back} />}
       <header className={styles.qhead}>
         <div className={styles.head}>
@@ -440,8 +453,8 @@ export function QuestionView({
             <button
               type="button"
               className={styles.tool}
-              aria-label="Flag for your tutor"
-              title="Flag for your tutor"
+              aria-label="Send to tutor"
+              title={marked.flagged ? "Sent to your tutor" : "Send to tutor"}
               aria-pressed={marked.flagged}
               onClick={() => {
                 // a flag keeps the question as a bookmark too
@@ -452,7 +465,7 @@ export function QuestionView({
                 );
               }}
             >
-              <Flag size={20} />
+              <Hand size={20} />
             </button>
           )}
           <button
@@ -504,7 +517,7 @@ export function QuestionView({
       {/* the figure leads the words, as it does in the quiz */}
       {sample.figure && <FigureSlot q={sample.figure} calculator={false} />}
       <div className={styles.prompt}>
-        <MathText text={sample.prompt} />
+        <MathText text={sample.prompt} serializedFunctionLines={math} equationLines={math} />
       </div>
       {sample.typed && (
         <ol className={styles.choices}>
@@ -548,7 +561,7 @@ export function QuestionView({
                       className="my-1 w-auto max-w-full shadow-none"
                     />
                   ) : (
-                    <MathText text={choice} />
+                    <MathText text={choice} serializedFunctionLines={math} />
                   )}
                 </span>
                 {(mine || answer) && <b>{mine ? "Your answer" : "Right answer"}</b>}
@@ -564,6 +577,6 @@ export function QuestionView({
           <MathText text={raisePowers(sample.why)} />
         </div>
       </div>
-    </>
+    </MathFractions.Provider>
   );
 }

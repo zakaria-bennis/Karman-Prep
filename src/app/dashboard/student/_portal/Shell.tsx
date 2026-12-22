@@ -23,7 +23,7 @@ import {
 } from "react";
 import "@/components/portal/portal.css";
 import "@/components/portal/portal-lit.css";
-import PortalFlight from "@/components/portal/PortalFlight";
+import PortalFilm from "@/components/portal/PortalFilm";
 import { portalFontVars } from "@/components/portal/fonts";
 import styles from "./shell.module.css";
 import type { Section } from "./Library";
@@ -37,7 +37,7 @@ const UNREAD_TABS: readonly UnreadPart[] = ["progress", "mistakes", "rewards"];
 import { useEndlessTrail } from "./EndlessStart";
 import { closeEndless } from "./endless";
 import { accountEarly } from "./Heading";
-import { hasCohort } from "./settingsFolders";
+import { hasCohort, hasGuarantee } from "./settingsFolders";
 import type { Trail } from "./MistakeLog";
 import { AccountMenu, tuckedIn } from "./More";
 import { TEXT_SIZES, frostOf, setSetting, useSettings } from "./settingsStore";
@@ -54,6 +54,9 @@ import { PLANS, menuOf, type Page, type Plan } from "./plans";
 import { DemoSwitches } from "./DemoSwitches";
 import { useEntryAsk } from "./Entry";
 import { ShellOverlays } from "./ShellOverlays";
+import StartGuide from "./start/StartGuide";
+import Tour from "./tour/Tour";
+import TrialBar from "./trial/TrialBar";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
 import { useChatPlan } from "./shellBits";
 import { preloadTabs } from "./lazyTabs";
@@ -65,9 +68,10 @@ import type { FaceKind } from "./characters";
 import { useStill } from "@/lib/painting/useStill";
 /** Where a flick would come to rest (Apple's projection, deceleration 0.99). */
 
-function Shell() {
+function Shell({ viewingAs }: { viewingAs: boolean }) {
   const q = useSearchParams();
   const planQ = q.get("plan");
+  const guided = q.get("start") === "guide";
   const still = useStill();
   /* a signed-in student: their own plan, and no demo switches */
   const real = usePortalData();
@@ -102,12 +106,15 @@ function Shell() {
   /* the phone's bar is a carousel (moreBar.ts): `turned` is its second set, which More brings in */
   const [turned, setTurned] = useState(false);
   /* a Practice student seated in a school class has a Homework tab for their teachers' work */
-  const planMenu = menuOf(plan, real?.school ?? false);
+  /* Pro and Free land on their study plan; ?today=1 shows it on the design page */
+  const planned = real ? Boolean(real.homework?.plan) : q.get("today") === "1";
+  const planMenu = menuOf(plan, real?.school ?? false, planned);
   const away = tuckedIn(planMenu);
   /* ?page= opens a tab this plan has (the quiz screens send a student back with it) */
-  const [page, setPage] = useState<Page>(() => {
+  // only a tab this student has: anything else in the address opens their home tab
+  const pageFrom = (raw: string | null): Page => {
     // Settings is the Account page (older links say ?page=settings)
-    const asked = (q.get("page") === "settings" ? "account" : q.get("page")) as Page | null;
+    const asked = (raw === "settings" ? "account" : raw) as Page | null;
     // a Practice-menu student's tutor homework opens from its link (?page=homework)
     const has: readonly Page[] = [
       ...planMenu.rail,
@@ -115,7 +122,8 @@ function Shell() {
       ...(real?.homework ? (["homework"] as const) : []),
     ];
     return asked && has.includes(asked) ? asked : planMenu.home;
-  });
+  };
+  const [page, setPage] = useState<Page>(() => pageFrom(q.get("page")));
   const [skill, setSkill] = useState<OpenSkill | null>(null);
   const [section, setSection] = useState<Section | null>(null);
   /* the student's settings: text size and the glass follow them */
@@ -134,9 +142,10 @@ function Shell() {
   const early = page === "account" && railNow !== false && !trail;
   const folder = q.get("folder");
   const cohort = hasCohort(real, plan);
+  const guarantee = hasGuarantee(real, plan);
   const named = useMemo(
-    () => (early ? accountEarly(folder, plan, cohort) : null),
-    [early, folder, plan, cohort]
+    () => (early ? accountEarly(folder, plan, cohort, guarantee) : null),
+    [early, folder, plan, cohort, guarantee]
   );
   const shownTrail = trail ?? named?.trail ?? null;
   const inLib = inSkill ? skill.name : page === "library" && section ? (domain ?? section) : null;
@@ -190,7 +199,9 @@ function Shell() {
   );
   useSkillLink(q.get("skill"), openSkill);
 
-  useMode(dark, q.get("night") === null);
+  // kept in this browser only for the student's own look: never for ?night=, nor while an admin views
+  // as the student (the admin's own portal and the website keep the admin's choice)
+  useMode(dark, q.get("night") === null && !viewingAs);
 
   const [menu, setMenu] = useState(false);
   // speed: a menu tab is on screen once the browser has painted it
@@ -220,12 +231,46 @@ function Shell() {
     [page, setAim, setPage, setViaProgress, setSkill, setSection, setDomain, setStat]
   );
 
+  /* Back and forward (founder, 2026-12-20): each tab the student moves to is a step in the browser's
+     history (?page=), so Back returns to the tab before, and leaves the portal only from the first.
+     A page change from inside a page (Progress opening the Mistake Log) is a step too. */
+  const asked = q.get("page");
+  const firstPage = useRef(true);
+  useEffect(() => {
+    if (firstPage.current) {
+      firstPage.current = false;
+      return;
+    }
+    const url = new URL(window.location.href);
+    if (pageFrom(url.searchParams.get("page")) === page) return; // came here by Back or forward
+    // what belonged to the page left behind stays behind
+    for (const k of ["page", "folder", "skill", "said", "welcome"]) url.searchParams.delete(k);
+    url.searchParams.set("page", page);
+    window.history.pushState(null, "", url);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the page changes, and only then
+  }, [page]);
+  useEffect(() => {
+    const back = pageFrom(asked);
+    if (back === page) return;
+    // Back or forward moved the address: show its tab, as a press on it would
+    dir.current = -1;
+    startTransition(() => {
+      setPage(back);
+      setViaProgress(false);
+      setSkill(null);
+      setSection(null);
+      setDomain(null);
+      setStat(null);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- follows the address only
+  }, [asked]);
+
   const choosePlan = (next: Plan) => {
     // as go does: plan, bar and page change together once the plan's home has loaded
     startTransition(() => {
       setPlan(next);
       setTurned(false);
-      setPage(menuOf(next, real?.school ?? false).home);
+      setPage(menuOf(next, real?.school ?? false, planned).home);
     });
   };
 
@@ -260,7 +305,9 @@ function Shell() {
       inLib={inLib}
       desk={named?.desk}
       mistakesOnMenu={mistakesOnMenu}
+      menu={planMenu}
       homeIsLibrary={homeIsLibrary}
+      guided={guided && (real ? real.planId === "free" : free)}
       welcome={welcome}
       entering={entering}
       intro={intro}
@@ -286,7 +333,7 @@ function Shell() {
         { "--frost-k": frostOf(kept.clear), "--text-k": TEXT_SIZES[kept.textStep] } as CSSProperties
       }
     >
-      <PortalFlight world={{}} />
+      <PortalFilm />
 
       <StudentNav
         railNow={railNow}
@@ -328,6 +375,20 @@ function Shell() {
         }}
       />
 
+      {(real ? real.planId === "free" && !viewingAs : free) && !welcome && <TrialBar />}
+
+      {/* two first runs to compare (founder, 2026-12-20): ?start=guide is the guided start, else the tour */}
+      {guided ? (
+        <StartGuide
+          enabled={(real ? real.planId === "free" && !viewingAs : free) && !welcome && !entering}
+        />
+      ) : (
+        <Tour
+          enabled={real !== null && !viewingAs && !welcome && !entering}
+          showTrial={real?.planId === "free"}
+        />
+      )}
+
       {!real && q.get("demo") !== "0" && (
         <DemoSwitches
           plan={plan}
@@ -346,12 +407,19 @@ function Shell() {
   );
 }
 
-/** The portal, given the signed-in student's data (null shows the stand-ins). */
-export default function Portal({ data }: { data: PortalData | null }) {
+/** The portal, given the signed-in student's data (null shows the stand-ins). `viewingAs`: an admin
+ *  is looking as the student. */
+export default function Portal({
+  data,
+  viewingAs = false,
+}: {
+  data: PortalData | null;
+  viewingAs?: boolean;
+}) {
   return (
     <PortalDataProvider data={data}>
       <Suspense>
-        <Shell />
+        <Shell viewingAs={viewingAs} />
       </Suspense>
     </PortalDataProvider>
   );

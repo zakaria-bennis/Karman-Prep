@@ -3,7 +3,7 @@
 // One Reading question and one Math question a day. The multiplier goes up 0.1 for a right answer and
 // 0.05 for a wrong one, is capped at x3, and resets to x1 only when a whole day's challenge is missed
 // (neither question answered). A perfect run (+0.2 a day) takes 10 days from x1 to x3; missing both
-// every day (+0.1 a day) takes 20. Days are the challenge's own (UTC, as the questions are chosen).
+// every day (+0.1 a day) takes 20. Days are the challenge's own (Central, as the questions are chosen).
 
 export const MULTIPLIER_STEP = { right: 0.1, wrong: 0.05 } as const;
 export const MULTIPLIER_CAP = 3;

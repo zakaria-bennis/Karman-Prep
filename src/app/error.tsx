@@ -9,6 +9,7 @@
 // (lib/deploy/useSkewReload.ts). With no connection it says that instead, and loads the page again by
 // itself the moment the connection is back (lib/connection/online.ts).
 import { useEffect, useRef } from "react";
+import { KarmanLogo } from "@/components/shared/KarmanLogo";
 import { useOnline } from "@/lib/connection/online";
 import { useSkewReload } from "@/lib/deploy/useSkewReload";
 
@@ -16,13 +17,11 @@ const OFFLINE_TITLE = "You're offline.";
 const OFFLINE_TEXT = "This page will load on its own when you're back.";
 
 const CSS = `
-/* the floating light and dark switch sits under this full-screen page: hide it, so Tab cannot reach it */
-[data-floating-mode]{display:none!important}
 .kp-error{position:fixed;inset:0;z-index:70;overflow-y:auto;display:grid;place-items:center;padding:24px;background:var(--background);color:var(--foreground);font:17px/1.55 var(--font-plex-sans),system-ui,sans-serif}
 .kp-error main{width:min(100%,560px);display:grid;gap:22px;justify-items:start}
 .kp-error h1{margin:0;font:500 clamp(34px,6vw,56px)/1.05 var(--font-plex-serif),Georgia,serif;letter-spacing:-0.01em;text-wrap:balance}
 .kp-error p{margin:0}
-.kp-error .mark{font-weight:600;letter-spacing:-0.01em}
+.kp-error .mark{height:38px}
 .kp-error .sub{color:color-mix(in srgb,var(--foreground) 72%,transparent);text-wrap:pretty}
 .kp-error .row{display:flex;flex-wrap:wrap;gap:12px}
 .kp-error .pill{display:inline-flex;align-items:center;min-height:52px;padding:0 22px;border-radius:999px;border:1.5px solid currentColor;background:transparent;color:inherit;font:600 17px/1 var(--font-plex-sans),system-ui,sans-serif;text-decoration:none;cursor:pointer}
@@ -52,7 +51,7 @@ export default function AppError({
       <style>{CSS}</style>
       {!reloading && (
         <main>
-          <p className="mark">Karman</p>
+          <KarmanLogo tone="app" className="mark" />
           <h1>{online ? "Something went wrong on our side." : OFFLINE_TITLE}</h1>
           <p className="sub">
             {online ? "The page didn't load. Try again, or come back in a minute." : OFFLINE_TEXT}

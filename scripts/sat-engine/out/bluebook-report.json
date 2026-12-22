@@ -1,32 +1,32 @@
 {
  "routingAgreement": {
   "points": 42,
-  "agree": 37
+  "agree": 34
  },
  "routingCut": {
   "reading": 17,
-  "math": 13
+  "math": 14
  },
  "points": 171,
  "skipped": 2,
  "overall": {
   "all": {
    "n": 171,
-   "meanAbsError": 21.3,
-   "bias": -0.9,
-   "within20": 0.73,
-   "within40": 0.91,
-   "insidePatternRange": 0.61
+   "meanAbsError": 22,
+   "bias": 0.4,
+   "within20": 0.68,
+   "within40": 0.89,
+   "insidePatternRange": 0.57
   }
  },
  "sameRouteAsKarman": {
   "all": {
-   "n": 122,
-   "meanAbsError": 19.2,
-   "bias": -3.4,
-   "within20": 0.75,
-   "within40": 0.92,
-   "insidePatternRange": 0.64
+   "n": 120,
+   "meanAbsError": 19.6,
+   "bias": -0.9,
+   "within20": 0.73,
+   "within40": 0.9,
+   "insidePatternRange": 0.62
   }
  },
  "bySectionRoute": {
@@ -48,18 +48,18 @@
   },
   "math-harder": {
    "n": 70,
-   "meanAbsError": 17.6,
-   "bias": -1.2,
-   "within20": 0.84,
+   "meanAbsError": 18.5,
+   "bias": -1.5,
+   "within20": 0.74,
    "within40": 0.96,
-   "insidePatternRange": 0.67
+   "insidePatternRange": 0.59
   },
   "math-easier": {
    "n": 6,
-   "meanAbsError": 31.7,
-   "bias": -11.7,
-   "within20": 0.5,
-   "within40": 0.83,
+   "meanAbsError": 40,
+   "bias": 26.7,
+   "within20": 0.33,
+   "within40": 0.5,
    "insidePatternRange": 0.67
   }
  },
@@ -74,11 +74,11 @@
   },
   "math-test7": {
    "n": 9,
-   "meanAbsError": 10.6,
-   "bias": 6.1,
-   "within20": 1,
-   "within40": 1,
-   "insidePatternRange": 0.89
+   "meanAbsError": 19.4,
+   "bias": 8.3,
+   "within20": 0.78,
+   "within40": 0.89,
+   "insidePatternRange": 0.67
   },
   "rw-test4": {
    "n": 12,
@@ -90,11 +90,11 @@
   },
   "math-test1": {
    "n": 15,
-   "meanAbsError": 20,
-   "bias": 0,
-   "within20": 0.67,
-   "within40": 1,
-   "insidePatternRange": 0.8
+   "meanAbsError": 26.7,
+   "bias": 5.3,
+   "within20": 0.47,
+   "within40": 0.87,
+   "insidePatternRange": 0.73
   },
   "rw-test1": {
    "n": 15,
@@ -106,11 +106,11 @@
   },
   "math-testbeta (pre-PT1 Bluebook practice test, 2022)": {
    "n": 2,
-   "meanAbsError": 40,
-   "bias": -40,
-   "within20": 0.5,
-   "within40": 0.5,
-   "insidePatternRange": 0.5
+   "meanAbsError": 35,
+   "bias": -35,
+   "within20": 0,
+   "within40": 1,
+   "insidePatternRange": 0
   },
   "rw-testnull": {
    "n": 24,
@@ -122,11 +122,11 @@
   },
   "math-testnull": {
    "n": 27,
-   "meanAbsError": 23.3,
-   "bias": -3.3,
-   "within20": 0.81,
+   "meanAbsError": 21.5,
+   "bias": -0.7,
+   "within20": 0.78,
    "within40": 0.89,
-   "insidePatternRange": 0.52
+   "insidePatternRange": 0.44
   },
   "math-test2": {
    "n": 1,
@@ -186,8 +186,8 @@
   },
   "math-test11": {
    "n": 1,
-   "meanAbsError": 10,
-   "bias": -10,
+   "meanAbsError": 0,
+   "bias": 0,
    "within20": 1,
    "within40": 1,
    "insidePatternRange": 1
@@ -202,8 +202,8 @@
   },
   "math-test3": {
    "n": 2,
-   "meanAbsError": 25,
-   "bias": -25,
+   "meanAbsError": 20,
+   "bias": -20,
    "within20": 0.5,
    "within40": 1,
    "insidePatternRange": 0.5
@@ -226,9 +226,9 @@
   },
   "math-test10": {
    "n": 2,
-   "meanAbsError": 20,
-   "bias": 20,
-   "within20": 1,
+   "meanAbsError": 25,
+   "bias": 25,
+   "within20": 0.5,
    "within40": 1,
    "insidePatternRange": 0.5
   },
@@ -362,10 +362,10 @@
    "m2": 0,
    "total": 16,
    "bluebook": 460,
-   "karman": 460,
+   "karman": 430,
    "routeMatches": true,
-   "karmanIfHardestMissed": 460,
-   "karmanIfEasiestMissed": 410,
+   "karmanIfHardestMissed": 430,
+   "karmanIfEasiestMissed": 360,
    "kind": "analysis"
   },
   {
@@ -376,10 +376,10 @@
    "m2": 22,
    "total": 37,
    "bluebook": 570,
-   "karman": 590,
-   "routeMatches": false,
-   "karmanIfHardestMissed": 600,
-   "karmanIfEasiestMissed": 570,
+   "karman": 640,
+   "routeMatches": true,
+   "karmanIfHardestMissed": 620,
+   "karmanIfEasiestMissed": 590,
    "kind": "analysis"
   },
   {
@@ -547,7 +547,7 @@
    "karman": 760,
    "routeMatches": true,
    "karmanIfHardestMissed": 760,
-   "karmanIfEasiestMissed": 740,
+   "karmanIfEasiestMissed": 750,
    "kind": "analysis"
   },
   {
@@ -561,7 +561,7 @@
    "karman": 740,
    "routeMatches": true,
    "karmanIfHardestMissed": 740,
-   "karmanIfEasiestMissed": 720,
+   "karmanIfEasiestMissed": 710,
    "kind": "analysis"
   },
   {
@@ -586,10 +586,10 @@
    "m2": 0,
    "total": 15,
    "bluebook": 460,
-   "karman": 450,
-   "routeMatches": true,
-   "karmanIfHardestMissed": 450,
-   "karmanIfEasiestMissed": 400,
+   "karman": 420,
+   "routeMatches": false,
+   "karmanIfHardestMissed": 420,
+   "karmanIfEasiestMissed": 310,
    "kind": "analysis"
   },
   {
@@ -600,10 +600,10 @@
    "m2": 14,
    "total": 25,
    "bluebook": 460,
-   "karman": 430,
+   "karman": 450,
    "routeMatches": true,
-   "karmanIfHardestMissed": 450,
-   "karmanIfEasiestMissed": 390,
+   "karmanIfHardestMissed": 480,
+   "karmanIfEasiestMissed": 350,
    "kind": "analysis"
   },
   {
@@ -614,10 +614,10 @@
    "m2": 22,
    "total": 35,
    "bluebook": 540,
-   "karman": 560,
+   "karman": 600,
    "routeMatches": true,
-   "karmanIfHardestMissed": 570,
-   "karmanIfEasiestMissed": 530,
+   "karmanIfHardestMissed": 590,
+   "karmanIfEasiestMissed": 540,
    "kind": "analysis"
   },
   {
@@ -631,7 +631,7 @@
    "karman": 690,
    "routeMatches": true,
    "karmanIfHardestMissed": 700,
-   "karmanIfEasiestMissed": 640,
+   "karmanIfEasiestMissed": 590,
    "kind": "analysis"
   },
   {
@@ -726,10 +726,10 @@
    "m2": 0,
    "total": 15,
    "bluebook": 460,
-   "karman": 450,
-   "routeMatches": true,
-   "karmanIfHardestMissed": 450,
-   "karmanIfEasiestMissed": 400,
+   "karman": 420,
+   "routeMatches": false,
+   "karmanIfHardestMissed": 420,
+   "karmanIfEasiestMissed": 310,
    "kind": "analysis"
   },
   {
@@ -770,8 +770,8 @@
    "bluebook": 640,
    "karman": 670,
    "routeMatches": false,
-   "karmanIfHardestMissed": 650,
-   "karmanIfEasiestMissed": 610,
+   "karmanIfHardestMissed": 630,
+   "karmanIfEasiestMissed": 540,
    "kind": "analysis"
   },
   {
@@ -782,10 +782,10 @@
    "m2": 22,
    "total": 35,
    "bluebook": 540,
-   "karman": 560,
+   "karman": 600,
    "routeMatches": true,
-   "karmanIfHardestMissed": 570,
-   "karmanIfEasiestMissed": 530,
+   "karmanIfHardestMissed": 590,
+   "karmanIfEasiestMissed": 540,
    "kind": "analysis"
   },
   {
@@ -852,10 +852,10 @@
    "m2": 22,
    "total": 34,
    "bluebook": 680,
-   "karman": 660,
+   "karman": 650,
    "routeMatches": false,
-   "karmanIfHardestMissed": 620,
-   "karmanIfEasiestMissed": 580,
+   "karmanIfHardestMissed": 590,
+   "karmanIfEasiestMissed": 490,
    "kind": "analysis"
   },
   {
@@ -866,10 +866,10 @@
    "m2": 22,
    "total": 33,
    "bluebook": 560,
-   "karman": 530,
+   "karman": 570,
    "routeMatches": true,
-   "karmanIfHardestMissed": 530,
-   "karmanIfEasiestMissed": 490,
+   "karmanIfHardestMissed": 560,
+   "karmanIfEasiestMissed": 480,
    "kind": "analysis"
   },
   {
@@ -883,7 +883,7 @@
    "karman": 760,
    "routeMatches": true,
    "karmanIfHardestMissed": 760,
-   "karmanIfEasiestMissed": 740,
+   "karmanIfEasiestMissed": 750,
    "kind": "analysis"
   },
   {
@@ -894,7 +894,7 @@
    "m2": 22,
    "total": 42,
    "bluebook": 790,
-   "karman": 780,
+   "karman": 790,
    "routeMatches": true,
    "karmanIfHardestMissed": 780,
    "karmanIfEasiestMissed": 780,
@@ -950,10 +950,10 @@
    "m2": 0,
    "total": 15,
    "bluebook": 460,
-   "karman": 450,
-   "routeMatches": true,
-   "karmanIfHardestMissed": 450,
-   "karmanIfEasiestMissed": 400,
+   "karman": 420,
+   "routeMatches": false,
+   "karmanIfHardestMissed": 420,
+   "karmanIfEasiestMissed": 310,
    "kind": "analysis"
   },
   {
@@ -964,10 +964,10 @@
    "m2": 22,
    "total": 36,
    "bluebook": 650,
-   "karman": 580,
+   "karman": 620,
    "routeMatches": true,
-   "karmanIfHardestMissed": 590,
-   "karmanIfEasiestMissed": 550,
+   "karmanIfHardestMissed": 630,
+   "karmanIfEasiestMissed": 570,
    "kind": "analysis"
   },
   {
@@ -995,7 +995,7 @@
    "karman": 740,
    "routeMatches": true,
    "karmanIfHardestMissed": 750,
-   "karmanIfEasiestMissed": 720,
+   "karmanIfEasiestMissed": 710,
    "kind": "self-report"
   },
   {
@@ -1062,7 +1062,7 @@
    "m2": null,
    "total": 42,
    "bluebook": 800,
-   "karman": 780,
+   "karman": 790,
    "routeMatches": true,
    "karmanIfHardestMissed": 780,
    "karmanIfEasiestMissed": 780,
@@ -1079,7 +1079,7 @@
    "karman": 760,
    "routeMatches": true,
    "karmanIfHardestMissed": 760,
-   "karmanIfEasiestMissed": 740,
+   "karmanIfEasiestMissed": 750,
    "kind": "self-report"
   },
   {
@@ -1107,7 +1107,7 @@
    "karman": 760,
    "routeMatches": false,
    "karmanIfHardestMissed": 760,
-   "karmanIfEasiestMissed": 740,
+   "karmanIfEasiestMissed": 750,
    "kind": "self-report"
   },
   {
@@ -1118,7 +1118,7 @@
    "m2": 21,
    "total": 42,
    "bluebook": 790,
-   "karman": 780,
+   "karman": 790,
    "routeMatches": false,
    "karmanIfHardestMissed": 780,
    "karmanIfEasiestMissed": 780,
@@ -1163,7 +1163,7 @@
    "karman": 760,
    "routeMatches": false,
    "karmanIfHardestMissed": 760,
-   "karmanIfEasiestMissed": 740,
+   "karmanIfEasiestMissed": 750,
    "kind": "self-report"
   },
   {
@@ -1191,7 +1191,7 @@
    "karman": 770,
    "routeMatches": false,
    "karmanIfHardestMissed": 770,
-   "karmanIfEasiestMissed": 760,
+   "karmanIfEasiestMissed": 770,
    "kind": "self-report"
   },
   {
@@ -1202,7 +1202,7 @@
    "m2": null,
    "total": 42,
    "bluebook": 800,
-   "karman": 780,
+   "karman": 790,
    "routeMatches": true,
    "karmanIfHardestMissed": 780,
    "karmanIfEasiestMissed": 780,
@@ -1261,7 +1261,7 @@
    "karman": 770,
    "routeMatches": false,
    "karmanIfHardestMissed": 770,
-   "karmanIfEasiestMissed": 760,
+   "karmanIfEasiestMissed": 770,
    "kind": "self-report"
   },
   {
@@ -1314,7 +1314,7 @@
    "m2": null,
    "total": 42,
    "bluebook": 800,
-   "karman": 780,
+   "karman": 790,
    "routeMatches": true,
    "karmanIfHardestMissed": 780,
    "karmanIfEasiestMissed": 780,
@@ -1331,7 +1331,7 @@
    "karman": 770,
    "routeMatches": true,
    "karmanIfHardestMissed": 770,
-   "karmanIfEasiestMissed": 760,
+   "karmanIfEasiestMissed": 770,
    "kind": "self-report"
   },
   {
@@ -1398,7 +1398,7 @@
    "m2": 20,
    "total": 42,
    "bluebook": 760,
-   "karman": 780,
+   "karman": 790,
    "routeMatches": false,
    "karmanIfHardestMissed": 780,
    "karmanIfEasiestMissed": 780,
@@ -1440,7 +1440,7 @@
    "m2": 20,
    "total": 42,
    "bluebook": 790,
-   "karman": 780,
+   "karman": 790,
    "routeMatches": false,
    "karmanIfHardestMissed": 780,
    "karmanIfEasiestMissed": 780,
@@ -1471,7 +1471,7 @@
    "karman": 760,
    "routeMatches": false,
    "karmanIfHardestMissed": 760,
-   "karmanIfEasiestMissed": 740,
+   "karmanIfEasiestMissed": 750,
    "kind": "self-report"
   },
   {
@@ -1496,7 +1496,7 @@
    "m2": null,
    "total": 42,
    "bluebook": 800,
-   "karman": 780,
+   "karman": 790,
    "routeMatches": true,
    "karmanIfHardestMissed": 780,
    "karmanIfEasiestMissed": 780,
@@ -1510,7 +1510,7 @@
    "m2": null,
    "total": 42,
    "bluebook": 790,
-   "karman": 780,
+   "karman": 790,
    "routeMatches": true,
    "karmanIfHardestMissed": 780,
    "karmanIfEasiestMissed": 780,
@@ -1538,7 +1538,7 @@
    "m2": null,
    "total": 42,
    "bluebook": 790,
-   "karman": 780,
+   "karman": 790,
    "routeMatches": true,
    "karmanIfHardestMissed": 780,
    "karmanIfEasiestMissed": 780,
@@ -1555,7 +1555,7 @@
    "karman": 770,
    "routeMatches": true,
    "karmanIfHardestMissed": 770,
-   "karmanIfEasiestMissed": 760,
+   "karmanIfEasiestMissed": 770,
    "kind": "self-report"
   },
   {
@@ -1569,7 +1569,7 @@
    "karman": 690,
    "routeMatches": true,
    "karmanIfHardestMissed": 700,
-   "karmanIfEasiestMissed": 640,
+   "karmanIfEasiestMissed": 590,
    "kind": "self-report"
   },
   {
@@ -1583,7 +1583,7 @@
    "karman": 730,
    "routeMatches": true,
    "karmanIfHardestMissed": 730,
-   "karmanIfEasiestMissed": 690,
+   "karmanIfEasiestMissed": 680,
    "kind": "self-report"
   },
   {
@@ -1597,7 +1597,7 @@
    "karman": 640,
    "routeMatches": true,
    "karmanIfHardestMissed": 650,
-   "karmanIfEasiestMissed": 560,
+   "karmanIfEasiestMissed": 440,
    "kind": "self-report"
   },
   {
@@ -1653,7 +1653,7 @@
    "karman": 740,
    "routeMatches": false,
    "karmanIfHardestMissed": 740,
-   "karmanIfEasiestMissed": 720,
+   "karmanIfEasiestMissed": 710,
    "kind": "self-report"
   },
   {
@@ -1667,7 +1667,7 @@
    "karman": 760,
    "routeMatches": false,
    "karmanIfHardestMissed": 760,
-   "karmanIfEasiestMissed": 740,
+   "karmanIfEasiestMissed": 750,
    "kind": "self-report"
   },
   {
@@ -1723,7 +1723,7 @@
    "karman": 760,
    "routeMatches": false,
    "karmanIfHardestMissed": 760,
-   "karmanIfEasiestMissed": 740,
+   "karmanIfEasiestMissed": 750,
    "kind": "self-report"
   },
   {
@@ -1779,7 +1779,7 @@
    "karman": 760,
    "routeMatches": false,
    "karmanIfHardestMissed": 760,
-   "karmanIfEasiestMissed": 740,
+   "karmanIfEasiestMissed": 750,
    "kind": "self-report"
   },
   {
@@ -1863,7 +1863,7 @@
    "karman": 760,
    "routeMatches": true,
    "karmanIfHardestMissed": 760,
-   "karmanIfEasiestMissed": 740,
+   "karmanIfEasiestMissed": 750,
    "kind": "self-report"
   },
   {
@@ -1877,7 +1877,7 @@
    "karman": 760,
    "routeMatches": false,
    "karmanIfHardestMissed": 760,
-   "karmanIfEasiestMissed": 740,
+   "karmanIfEasiestMissed": 750,
    "kind": "self-report"
   },
   {
@@ -1975,7 +1975,7 @@
    "karman": 730,
    "routeMatches": true,
    "karmanIfHardestMissed": 730,
-   "karmanIfEasiestMissed": 690,
+   "karmanIfEasiestMissed": 680,
    "kind": "self-report"
   },
   {
@@ -2003,7 +2003,7 @@
    "karman": 770,
    "routeMatches": true,
    "karmanIfHardestMissed": 770,
-   "karmanIfEasiestMissed": 760,
+   "karmanIfEasiestMissed": 770,
    "kind": "self-report"
   },
   {
@@ -2073,7 +2073,7 @@
    "karman": 690,
    "routeMatches": false,
    "karmanIfHardestMissed": 700,
-   "karmanIfEasiestMissed": 640,
+   "karmanIfEasiestMissed": 600,
    "kind": "self-report"
   },
   {
@@ -2112,10 +2112,10 @@
    "m2": null,
    "total": 30,
    "bluebook": 660,
-   "karman": 600,
+   "karman": 590,
    "routeMatches": true,
-   "karmanIfHardestMissed": 620,
-   "karmanIfEasiestMissed": 490,
+   "karmanIfHardestMissed": 600,
+   "karmanIfEasiestMissed": 370,
    "kind": "self-report"
   },
   {
@@ -2126,7 +2126,7 @@
    "m2": 22,
    "total": 42,
    "bluebook": 790,
-   "karman": 780,
+   "karman": 790,
    "routeMatches": false,
    "karmanIfHardestMissed": 780,
    "karmanIfEasiestMissed": 780,
@@ -2255,7 +2255,7 @@
    "karman": 740,
    "routeMatches": false,
    "karmanIfHardestMissed": 750,
-   "karmanIfEasiestMissed": 720,
+   "karmanIfEasiestMissed": 710,
    "kind": "self-report"
   },
   {
@@ -2297,7 +2297,7 @@
    "karman": 740,
    "routeMatches": true,
    "karmanIfHardestMissed": 740,
-   "karmanIfEasiestMissed": 720,
+   "karmanIfEasiestMissed": 710,
    "kind": "self-report"
   },
   {
@@ -2353,7 +2353,7 @@
    "karman": 760,
    "routeMatches": true,
    "karmanIfHardestMissed": 760,
-   "karmanIfEasiestMissed": 740,
+   "karmanIfEasiestMissed": 750,
    "kind": "self-report"
   },
   {
@@ -2535,7 +2535,7 @@
    "karman": 770,
    "routeMatches": true,
    "karmanIfHardestMissed": 770,
-   "karmanIfEasiestMissed": 760,
+   "karmanIfEasiestMissed": 770,
    "kind": "self-report"
   },
   {
@@ -2549,7 +2549,7 @@
    "karman": 760,
    "routeMatches": true,
    "karmanIfHardestMissed": 760,
-   "karmanIfEasiestMissed": 740,
+   "karmanIfEasiestMissed": 750,
    "kind": "self-report"
   },
   {
@@ -2577,7 +2577,7 @@
    "karman": 770,
    "routeMatches": true,
    "karmanIfHardestMissed": 770,
-   "karmanIfEasiestMissed": 760,
+   "karmanIfEasiestMissed": 770,
    "kind": "self-report"
   },
   {
@@ -2591,7 +2591,7 @@
    "karman": 770,
    "routeMatches": false,
    "karmanIfHardestMissed": 770,
-   "karmanIfEasiestMissed": 760,
+   "karmanIfEasiestMissed": 770,
    "kind": "self-report"
   },
   {
@@ -2605,7 +2605,7 @@
    "karman": 770,
    "routeMatches": true,
    "karmanIfHardestMissed": 770,
-   "karmanIfEasiestMissed": 760,
+   "karmanIfEasiestMissed": 770,
    "kind": "self-report"
   },
   {
@@ -2630,7 +2630,7 @@
    "m2": 20,
    "total": 42,
    "bluebook": 760,
-   "karman": 780,
+   "karman": 790,
    "routeMatches": false,
    "karmanIfHardestMissed": 780,
    "karmanIfEasiestMissed": 780,

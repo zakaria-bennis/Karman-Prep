@@ -389,10 +389,13 @@ function TimedRun({
     return (
       <FlowFrame user={user} title={run.title}>
         <Message
-          title="Take a break"
-          text={`You finished ${run.sections[sectionIndex - 1].title.replace(/, Module \d/, "")}. Stand up, drink some water, and come back when you are ready. ${section.title} is next.`}
+          title={run.kind === "diagnostic" ? "Halfway to your score" : "Take a break"}
+          text={
+            run.kind === "diagnostic"
+              ? `${run.sections[sectionIndex - 1].title} is done. ${section.questions.length} ${section.title} questions to go, then you see your estimated SAT score.`
+              : `You finished ${run.sections[sectionIndex - 1].title.replace(/, Module \d/, "")}. Stand up, drink some water, and come back when you are ready. ${section.title} is next.`
+          }
           action={{ onClick: () => setBreakDone(section.key), label: `Start ${section.title}` }}
-          back={{ href: exitHref, label: "Save and leave" }}
         />
       </FlowFrame>
     );

@@ -5,6 +5,7 @@
 // The marketing site's 404 page is (site)/not-found.tsx.
 import type { Metadata } from "next";
 import LostMist from "@/components/lost/LostMist";
+import { KarmanLogo } from "@/components/shared/KarmanLogo";
 
 export const metadata: Metadata = {
   title: { absolute: "Page not found | Karman Prep" },
@@ -13,15 +14,13 @@ export const metadata: Metadata = {
 
 /* Before the painting arrives (or without scripts) the screen is plain mist, so the words read at once. */
 const CSS = `
-/* the floating light and dark switch sits under this full-screen page: hide it, so Tab cannot reach it */
-[data-floating-mode]{display:none!important}
 .lost{position:fixed;inset:0;z-index:60;overflow:hidden;background:linear-gradient(#c9c6d6,#eceae6 46%,#f0eeea);color:#1b1a17;font-family:var(--font-hanken),system-ui,sans-serif}
 .lost canvas{position:absolute;top:0;left:0;height:100%;display:block;opacity:0;transition:opacity 1.6s ease}
 .lost .lost-picture{width:100%}
 .lost .lost-drift{left:-12%;width:124%}
 .lost[data-painted] canvas{opacity:1}
 .lost .lost-veil{position:absolute;inset:0;background:linear-gradient(rgba(238,236,232,0) 18%,rgba(238,236,232,.8) 55%,rgba(240,238,234,.97))}
-.lost .lost-mark{position:absolute;left:clamp(20px,4vw,48px);top:clamp(18px,3vw,36px);margin:0;font-weight:700;font-size:20px;line-height:1;letter-spacing:-0.01em}
+.lost .lost-mark{position:absolute;left:clamp(20px,4vw,48px);top:clamp(18px,3vw,36px);height:34px}
 .lost main{position:absolute;left:clamp(20px,6vw,96px);right:clamp(20px,6vw,96px);bottom:clamp(40px,10vh,110px);max-width:640px;display:grid;gap:18px;justify-items:start}
 .lost h1{margin:0;font:400 clamp(40px,6.4vw,84px)/1.02 var(--font-young-serif),Georgia,serif;letter-spacing:-0.015em;text-wrap:balance}
 .lost main p{margin:0;font-size:clamp(17px,1.5vw,20px);line-height:1.5;font-weight:500;max-width:34ch;text-wrap:pretty}
@@ -39,7 +38,7 @@ export default function NotFound() {
     <div className="lost">
       <style>{CSS}</style>
       <LostMist />
-      <p className="lost-mark">Karman</p>
+      <KarmanLogo tone="light" className="lost-mark" />
       <main>
         <h1>Lost in the mist.</h1>
         <p>This page isn&apos;t here. Step back out and try again.</p>

@@ -1,10 +1,20 @@
 /*
- * Reinforce (founder, 2026-11-22 round 2): after an exam, the skills that cost the most points. A missed
- * scored question's cost is how much the section score would rise had it been right: the section is
- * re-scored with that one answer turned right (the same maximum-likelihood estimate as the real score,
- * unrounded), and the costs add up per skill (the 72). The word is "Reinforce", never "Fix it". Pure.
+ * Reinforce (founder, 2026-11-22 round 2): after an exam, the skills that cost the most points. The word
+ * is "Reinforce", never "Fix it". Pure.
+ *
+ * What a miss cost (founder, 2026-12-18: "make sure you can actually make these calculations properly"):
+ * a section's misses together cost exactly its gap to 800, because with every answer right the section
+ * scores 800. Each miss gets its fair share of that gap: the misses are turned right one after another,
+ * the section is re-scored after each (the same maximum-likelihood estimate as the real score,
+ * unrounded), and a miss is charged the rise it brought, averaged over many orders of turning them
+ * right. A question the scoring leans on more moves the score more, so it costs more; the costs add
+ * up per skill (the 72).
+ *
+ * The method before this one turned each miss right alone. Near the bottom of the scale that says
+ * nothing: one right answer among forty wrong ones does not move the score, so a blank exam read as
+ * the same 60 points for every Math skill, six misses or one, and another gave two misses 334 points.
  */
-import { mle } from "@/lib/sat-engine/irt";
+import { pCorrect, THETA_MAX, THETA_MIN } from "@/lib/sat-engine/irt";
 import { paramsOf } from "@/lib/sat-engine/params";
 import { clampScale, rawScale } from "@/lib/sat-engine/scale";
 import { skill72 } from "@/lib/skills/ids72";
@@ -28,32 +38,86 @@ export type ReinforceSkill = {
   total: number;
 };
 
-const SECTION_MAX = 800;
+/** The ability grid the section is re-scored on: 201 steps, as the real score's first pass. */
+const STEPS = 200;
+const THETAS = Array.from(
+  { length: STEPS + 1 },
+  (_, k) => THETA_MIN + ((THETA_MAX - THETA_MIN) * k) / STEPS
+);
+/** Orders the misses are turned right in. Each is also run backwards, which steadies the average. */
+const ORDERS = 64;
+
+/** A small seeded generator, so the same exam always gives the same numbers. */
+function seeded(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** The unrounded section score at the likeliest ability, from the log-likelihood on the grid. */
+function scoreOf(section: ExamSection, log: Float64Array): number {
+  let k = 0;
+  for (let i = 1; i <= STEPS; i++) if (log[i] > log[k]) k = i;
+  let theta = THETAS[k];
+  // between grid steps, the top of the parabola through the peak and its two neighbours
+  if (k > 0 && k < STEPS) {
+    const bend = log[k - 1] - 2 * log[k] + log[k + 1];
+    if (bend < 0)
+      theta += (((log[k - 1] - log[k + 1]) / (2 * bend)) * (THETA_MAX - THETA_MIN)) / STEPS;
+  }
+  return clampScale(rawScale(section, theta));
+}
 
 /** How many scale points each scored miss cost, in answer order (0 for right answers and trial questions). */
 export function missCosts(answers: readonly ScoredAnswer[]): number[] {
   const costs = answers.map(() => 0);
   for (const section of ["reading", "math"] as const) {
     const indexes = answers.flatMap((a, i) => (a.section === section && !a.trial ? [i] : []));
-    if (!indexes.length) continue;
-    const responses = indexes.map((i) => ({
-      item: paramsOf(answers[i].item),
-      correct: answers[i].correct,
-    }));
-    const base = clampScale(rawScale(section, mle(responses).theta));
-    indexes.forEach((answerIndex, k) => {
-      if (answers[answerIndex].correct) return;
-      const flipped = responses.map((r, j) => (j === k ? { ...r, correct: true } : r));
-      const gain = clampScale(rawScale(section, mle(flipped).theta)) - base;
-      costs[answerIndex] = Math.max(0, gain);
-    });
-    // Near the bottom of the scale one answer can swing the estimate by a hundred points or more, and
-    // the misses then "cost" far more than the section has left to give (walk, 2026-12-01: two misses
-    // read as 429 points on a 200). The misses of a section never cost more than its gap to 800: when
-    // they would, each keeps its share of that gap.
-    const total = indexes.reduce((sum, i) => sum + costs[i], 0);
-    const room = SECTION_MAX - base;
-    if (total > room) for (const i of indexes) costs[i] *= room / total;
+    const misses = indexes.filter((i) => !answers[i].correct);
+    if (!misses.length) continue;
+    // the log-likelihood of the answers as given, and what turning each miss right adds to it
+    const base = new Float64Array(STEPS + 1);
+    const turn = new Map<number, Float64Array>();
+    for (const i of indexes) {
+      const params = paramsOf(answers[i].item);
+      const gain = new Float64Array(STEPS + 1);
+      for (let k = 0; k <= STEPS; k++) {
+        const p = Math.min(1 - 1e-12, Math.max(1e-12, pCorrect(params, THETAS[k])));
+        base[k] += answers[i].correct ? Math.log(p) : Math.log(1 - p);
+        gain[k] = Math.log(p) - Math.log(1 - p);
+      }
+      if (!answers[i].correct) turn.set(i, gain);
+    }
+    const start = scoreOf(section, base);
+    const random = seeded(misses.length * 1000 + indexes.length);
+    const order = [...misses];
+    const log = new Float64Array(STEPS + 1);
+    const walk = () => {
+      log.set(base);
+      let before = start;
+      for (const i of order) {
+        const gain = turn.get(i)!;
+        for (let k = 0; k <= STEPS; k++) log[k] += gain[k];
+        const after = scoreOf(section, log);
+        costs[i] += after - before;
+        before = after;
+      }
+    };
+    for (let n = 0; n < ORDERS; n++) {
+      for (let i = order.length - 1; i > 0; i--) {
+        const j = Math.floor(random() * (i + 1));
+        [order[i], order[j]] = [order[j], order[i]];
+      }
+      walk();
+      order.reverse();
+      walk();
+    }
+    for (const i of misses) costs[i] = Math.max(0, costs[i] / (ORDERS * 2));
   }
   return costs;
 }

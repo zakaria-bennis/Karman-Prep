@@ -1,133 +1,244 @@
 {
- "builtAt": "2026-11-29T05:35:12.432Z",
+ "builtAt": "2026-12-19T06:15:08.721Z",
  "seed": "karman-exams-2026-11-22:placement",
  "problems": [],
+ "before": {
+  "forms": 1,
+  "modules": 6,
+  "readingModules": 3,
+  "readingOutOfOrder": 3,
+  "mathModules": 3,
+  "mathOutOfOrder": 0,
+  "outsideRange": 3,
+  "typedOutside": 0,
+  "withAnyProblem": 3
+ },
+ "after": {
+  "forms": 1,
+  "modules": 6,
+  "readingModules": 3,
+  "readingOutOfOrder": 0,
+  "mathModules": 3,
+  "mathOutOfOrder": 0,
+  "outsideRange": 0,
+  "typedOutside": 0,
+  "withAnyProblem": 0
+ },
+ "byExam": [
+  {
+   "form": 99,
+   "readingOutOfOrder": [
+    3,
+    0
+   ],
+   "mathOutOfOrder": [
+    0,
+    0
+   ]
+  }
+ ],
+ "sittings": [
+  {
+   "sitting": "20ce33e9-ecc8-4b53-857a-f59de880c070",
+   "exam": 99,
+   "inProgress": false,
+   "fate": "finished: its result and answers stay; later students get the rebuilt exam"
+  },
+  {
+   "sitting": "4af75633-c041-48b9-b194-9e867738e012",
+   "exam": 99,
+   "inProgress": false,
+   "fate": "finished: its result and answers stay; later students get the rebuilt exam"
+  },
+  {
+   "sitting": "ff01694c-c70a-4d3b-8205-91d03163b1e0",
+   "exam": 99,
+   "inProgress": false,
+   "fate": "finished: its result and answers stay; later students get the rebuilt exam"
+  }
+ ],
  "changes": {
   "join": [
-   "f9c2222a-e6ff-41e8-9386-520c9ce6b770",
-   "f591922e-9005-43a4-9d5b-663d4b4b3e41",
-   "113e971b-9c5c-4d65-95fb-47eedcb0ba78",
-   "7bbc4fac-dc6f-4c43-a546-769947e9e582",
-   "40a48254-1527-417f-af95-8acb90122010",
-   "520b27ad-59c8-4bbf-8082-d6c9effabb95",
-   "a4c574a9-6d70-4ced-8749-c2f3839eaf6e",
-   "351c85ae-f035-4032-ac9b-9c65d6bea02d",
-   "fe4667da-b382-4af6-acd5-5e9c673819be",
-   "26c0be79-6ba6-4ddc-b215-e5e656ad5c9f",
-   "f53512bb-7857-4f60-9a52-419e45eb4fc1",
-   "7e2c4d30-a8c2-4b0f-8fe8-d819cb161bb6",
-   "b05741a8-0d24-46fe-96c8-53264e237c79",
-   "56146b46-584a-4ea9-a27c-9b57caed1a09",
-   "1985f91c-bde3-4f17-a8ad-0ba2207f8649",
-   "5206b682-4a65-48be-b7a3-3d5e176bc3b4",
-   "8aeed390-3d79-4a32-bf96-1fb2cfc6bde3",
-   "b4f762df-9ed5-4faf-a47b-5029e0dea630",
-   "0739a989-934d-45b6-8dc2-0b3e91b348d0",
-   "12eb5a98-60b4-41e1-b1b5-d9fc51aef743",
-   "6bc8300d-ca53-43e2-8c4d-25d94e0283fe",
-   "503c4b32-47e5-4e56-998c-ab1a769dc8eb",
-   "5be98053-1a8d-41c6-9205-e926119b3b20",
-   "affb7427-1f36-45a9-b72d-746b245985a9",
-   "e5db7ebf-1b8c-4773-a690-774c42e60ae5",
-   "c28473b1-5481-40f0-8807-7207a0530001",
-   "75c299fa-98b5-4026-af4d-5eeb4e28b345",
-   "7c0088f9-32b9-464f-a911-bb6a55c9f06b",
-   "ff4be924-6a23-41de-94c8-12e929b4997d",
+   "151dc007-6cce-42ed-80d7-aa1bf6079c12",
+   "e38247e4-07ca-40aa-abbc-b592e552676f",
+   "9bc11dcf-008c-4a58-a9d8-d8804272dfe0",
+   "0bee3215-4379-4250-ba75-c53abe787e79",
+   "c4ae61eb-2b4e-4b4c-8213-042d6caf1e2a",
+   "7a62b8a7-e927-4f96-923b-67760f8f8929",
+   "0e2a836c-495a-4cd4-8c20-6e9dda77f872",
+   "c8d34718-0638-4530-a135-5a65057a722f",
+   "46525d05-dfdb-4228-8c1b-eab245833334",
+   "6988ea7f-9abb-4b80-8f96-a3db0f0899ef",
+   "11dfb67e-ea54-4686-bd54-eb66ae31fd79",
+   "78c920bd-1db9-4706-ad29-5e35278d717d",
+   "4d80042c-e915-4026-87d5-552cbffa1628",
+   "41e395a0-70c6-4ae3-9e09-1256167ac71e",
+   "16cbe01c-52c6-439a-9db8-c32177abb8e4",
+   "523cfd57-b079-4895-813d-9acf841569fa",
+   "14abc4e7-58e5-4b35-9dd5-b5b4ea894887",
+   "5f731598-798a-45c0-8322-cbd074027076",
+   "1477ec74-7c1b-48f5-9c8b-9be494502bcf",
+   "84705f60-f1a3-482f-ae3f-b3e924784c07",
+   "ccffbe7e-c5d7-4e56-b11b-7d2b31dd5e7c",
+   "d71ef871-7dcd-440f-a8fc-115423cfbb5c",
+   "8ca604d8-5507-4ae7-a055-0e3a27ec408e",
+   "29c7facb-3172-4008-a233-bde26147b60b",
+   "132c69a6-9c8a-4589-abcf-11d0815d664e",
+   "db3f4068-ae4e-4986-bda2-b16ce6ffa84b",
+   "2c414a31-ccfc-447e-9012-1a1a7c811d37",
+   "04fc2f87-3de2-4766-9166-908a3a13190e",
+   "7aa59036-429a-4d25-880b-0aa1450ec941",
+   "1d218ab6-c6b9-4ab3-9f1d-1b1bb6fa399f",
+   "a9aab774-53fd-44c9-8821-96577bb50ee3",
+   "68278d5a-4cfa-4614-ad15-f10d9aa21b34",
+   "09fd7b0c-325a-4c60-bfc0-391dd2a2f18b",
+   "5565409b-5bf6-4b9a-a8b9-9f0766d1db92",
+   "b0e4d01a-3a73-469c-a919-a34b953b096c",
+   "3d89a631-1f8d-4cae-8070-be5a16c12e9e",
+   "dcbe7217-8a43-5b98-a5cb-7f0994f2e0f9",
+   "99acc8bc-66c5-4b1d-b3f3-176b4b823b0f",
+   "777dbe48-f040-4fc4-a532-097054494987",
+   "7b55b08f-cf95-4656-b4c7-54b0348a1c1e",
+   "891b9e58-57c5-45c6-ad1b-26dae2d28148",
+   "bf3621a4-ebf0-4f16-b177-3405f5744b03",
+   "cd95f6e6-cdf7-407d-8206-5f4bd7bcf16c",
+   "549c79d7-3859-470e-acb0-95c43f202c5e",
+   "bb0bf3ca-d0a3-42c1-9a76-f6dd94392f51",
+   "554aef40-79ff-46cf-ba71-4d6bda2a6675",
+   "c6399ce2-4481-4f87-ba22-59eae4b4d1cc",
+   "e80692c2-d778-48d3-a90d-bcfdb9f4dc15",
+   "496ca1fc-8188-43c4-8390-2800be656b67",
+   "9e454b21-a172-44b4-a1dd-241d1955fb94",
+   "2a15e126-47c8-4f62-b8ab-da1d3bc13eaf",
+   "a589b7ba-7bc9-4038-9fb1-e382eb335a69",
+   "3376e6a0-b2e9-40e5-bdeb-8e79b91c41cc",
+   "a3d140df-3e6e-4b1e-917f-2b26afed5c84",
+   "ba4525a1-1f9f-41a0-adc9-9ce2d4286aec",
+   "b07b6e48-b9e6-48ff-9b29-e6ac1a3ecedc",
+   "ade43042-bf71-498b-82f7-f81fdd2017f7",
+   "01afcd6d-2310-4ea3-93e5-6ea1b22e82c4",
+   "1cd81846-1b20-49b7-86b8-62e12126d4cb",
+   "4d31951a-c4a9-4273-9aab-62e749407ceb",
+   "cace0e0e-cb6f-47c6-b40b-6585ce8b44ba",
+   "f1d70445-c986-4b59-a2a6-7c5a5f60c9a1",
+   "ddc226a1-556c-4173-bc02-776b1a222cf7",
+   "df533ef2-d6ce-482d-96c4-95eb195dd266",
+   "59596602-b98a-479a-ac21-57355d1f74b0",
+   "2cf2a619-e64d-41bf-9fde-42ba2caf1df7",
+   "5dc5cbc1-20c8-45b1-8890-184f19f564ff",
+   "1f32ca52-a7c4-47ba-9269-dc1a5690036a",
+   "50849419-88c2-45f9-8fb2-e4bbdffa67ac",
+   "8176464b-2a93-4205-8b97-5b66811564f1",
+   "d5f5b9ff-0067-47e6-9b3b-270f07bdb5a2",
+   "73cedb36-d75d-40fe-a49e-7d119633d32d",
+   "8a74eb27-04dc-45f3-8721-646df4f16051",
+   "3e83000c-cf0d-4e29-9632-99f8991e7377",
+   "9fe974a6-403e-45e3-870f-3131acdaad9a",
+   "2c9bc47e-0731-4788-86bc-a236aa1f9736",
+   "77e65357-3478-4c7d-8f92-6f5628828dd1",
+   "a240d55e-30c1-41fb-b515-5c6d124f18fa",
+   "7c4f83e0-a3e7-4500-b87c-3f769ab85ac1",
+   "fb2cb2ce-981e-48df-80a4-1f566c21c7f2",
+   "0954fe23-9924-4795-a05a-db70222a15b3",
+   "e861240c-8201-4d6d-ba9c-b8af2a56b3ca",
+   "5ec523de-5a37-4f9b-95b7-71552dbabc07",
+   "71e16277-8940-4c90-90f7-89c75b0553f6",
+   "66ccb5a7-e99a-4c03-92c4-27192119a665",
+   "0fed6e0c-1f29-43f5-8e23-2df54a483f0b",
+   "2ec7e6ba-5160-4cd4-b206-ec57b8428ce3",
+   "c67bc70c-5660-47db-9413-239747843903",
+   "0b3f58f7-4295-4572-b8b2-928a0529f3a2"
+  ],
+  "leave": [
+   "a3cd720c-84a0-4d46-adce-3ad14d659f69",
+   "8ef24325-84f4-4651-a44d-af53355c8c75",
+   "92541f6e-a953-4e09-9a91-d954a45bb231",
+   "dcc4f56f-e721-420e-9545-cca219bf4b7e",
+   "ab87f17f-3445-450f-9ef0-ba00114dc385",
+   "a92b57ff-019e-4d7a-a2e6-7b46bcc48e1b",
+   "f05c9714-3584-4776-8a45-08b761323928",
+   "5eb23678-47ed-486a-bf6d-18f5936dd4ec",
+   "a1d9f7f1-2f98-472e-887b-ffd28390bc11",
+   "83a05f48-1ea5-4c53-84da-8996a7252e7c",
+   "6b6b5c80-15a2-40f1-bf65-d6b23dc0d010",
+   "43b80067-c1f5-49b3-8b16-04d079baa2dd",
+   "20b10cd2-62f4-401d-b9cd-ca176b36c135",
+   "03641f16-1e69-41ea-a541-456bd08c5a6a",
+   "278285a3-dbdd-4aa4-8484-32e5bb74317c",
+   "03fba0de-d5c7-4933-83d4-5cbf4585817b",
+   "4eaba464-66eb-41e4-8c6f-55ab35bfdc7c",
+   "77aee3aa-6146-480d-b41b-438e4cb2a5e0",
+   "a9bfab20-1133-43aa-8f73-9d9f30e5d4b8",
+   "09fb09b9-9a89-404d-870d-5696add17adf",
+   "627fd1be-2218-4d9f-a03d-58c5f2b34b52",
    "e49cfc0b-5957-41fd-9fd2-3ee146610cab",
    "0f0b8aad-2026-4d8b-8b77-dd14457eb8c9",
-   "8a79d1d0-c3f1-4a9a-bd11-513a679ebb2d",
+   "aaa7c9e9-93eb-46e7-9278-88c490518ae0",
    "dc9e1129-b49b-4f77-b185-bd2628ccf48e",
+   "09349daa-501e-4abe-9fe3-e1e8a4b9ca30",
    "2a6f5621-8cf3-41a9-93e6-0139b2cce00e",
+   "c0d50160-232a-47a3-a1c7-c918c526f217",
+   "10207650-70c5-4d7c-ac60-ed8aef081f57",
    "da7bdde1-3a77-42df-87b9-5a774724e10b",
    "d91888f0-dd16-4226-bea8-089cb8f64ecc",
    "4325ef6d-be06-49a4-a98e-8d742ca97e42",
    "ba502740-7dca-42a2-bcbc-aafddcd5ea23",
-   "8cbe1dcd-f949-4b88-915c-1cc52f63b0d9",
-   "8ef24325-84f4-4651-a44d-af53355c8c75",
-   "3f7645f1-5128-4b45-9aa1-6daee8de0811",
-   "92541f6e-a953-4e09-9a91-d954a45bb231",
-   "dcc4f56f-e721-420e-9545-cca219bf4b7e",
-   "48215420-794c-4663-b3d6-8362f28fe3dd",
-   "ab87f17f-3445-450f-9ef0-ba00114dc385",
-   "4ec12cf2-7ba3-4719-a6bd-ad0e4f126203",
-   "83a05f48-1ea5-4c53-84da-8996a7252e7c",
-   "0d1a7a91-649c-46c5-a4ac-816dc5cf1ac4",
-   "00cbc356-62ac-4452-837b-51c5c7f384c3",
-   "20b10cd2-62f4-401d-b9cd-ca176b36c135",
-   "90276eb7-a31e-4138-bbee-8c5c391fb69b",
-   "d2e3f299-d86a-4ea5-a751-504a0b029cf5",
-   "03641f16-1e69-41ea-a541-456bd08c5a6a",
-   "747b5255-a952-4d0b-85a6-159bf85f860a",
-   "278285a3-dbdd-4aa4-8484-32e5bb74317c",
-   "c4cf2863-18d1-4585-8b37-350e4c548b66",
-   "1504f9e1-803b-4f1f-9c30-3539b64b8a4f",
-   "06d917f8-61f2-475b-9010-a1fc18139cf7",
-   "4eaba464-66eb-41e4-8c6f-55ab35bfdc7c",
-   "77aee3aa-6146-480d-b41b-438e4cb2a5e0",
-   "a9bfab20-1133-43aa-8f73-9d9f30e5d4b8"
-  ],
-  "leave": [
-   "9bc11dcf-008c-4a58-a9d8-d8804272dfe0",
-   "20e052e8-6401-4dc4-ab0b-47981840208e",
-   "b71eae8e-f029-4afb-ade2-377e181aeb62",
-   "c8d34718-0638-4530-a135-5a65057a722f",
-   "5977a99d-06be-42e1-a3fc-af0585ffbd3c",
-   "6e223fbb-9243-4f35-b492-f8468de84d6c",
-   "127a05c2-ec65-43cb-adc1-4e5ee0626493",
-   "4d80042c-e915-4026-87d5-552cbffa1628",
-   "26c0d2b0-f256-412e-946d-5fc999fab202",
-   "41e395a0-70c6-4ae3-9e09-1256167ac71e",
-   "45f77123-2218-4621-8cb9-05c4a5a20d6d",
-   "01ed4c9c-6ec9-4f46-83c9-58d0d9a0e29e",
-   "7349c3b4-3fdd-4d67-a4ef-cfeb064f68ee",
-   "0cb93841-4019-4252-b1c9-064c2bbf9972",
-   "e1d17670-e1f7-4687-a619-ceb7155a281d",
-   "fc57c37d-9f0a-43d2-9578-9e30b89648cc",
-   "b2cf307b-1794-4e47-b037-d667f4821f20",
-   "9eca6638-852a-434b-a217-32c261b2b610",
-   "db7fa6bb-d155-4410-b936-ba1f0f832b6c",
-   "f0d8ea61-c887-4c15-af32-a83c5dcc716a",
-   "7124ba8e-5a73-4559-8661-a1efce5e3aa0",
-   "cd95f6e6-cdf7-407d-8206-5f4bd7bcf16c",
-   "f726eedc-f1bd-4780-af6a-46178254e224",
-   "594141b5-7809-463a-a323-5285de9f4845",
-   "51750dfb-874b-4e92-8306-d8293912ade1",
-   "15dfaafd-8c7e-45b5-80a0-3085e2c764cc",
-   "c0661e62-61cb-4b15-abbf-0b490d8e10c6",
-   "ca61900a-5865-490b-9875-fc911212ab32",
-   "73c03343-e61c-427c-b5ec-defd6d8476e3",
-   "af9e55eb-aa21-4ad6-9364-c8eeecd20b8c",
-   "0b51b083-adac-4b23-9fd6-50eac5e082a0",
-   "8ca5f9f6-92fd-4ebf-8858-819a9f0ec265",
-   "4fc1f318-8a46-41dc-9ec1-ce922634582b",
-   "4d31951a-c4a9-4273-9aab-62e749407ceb",
-   "df533ef2-d6ce-482d-96c4-95eb195dd266",
-   "5b04ff56-7662-42b7-aa37-89c4a8c87371",
-   "0ab293a8-d7e0-480a-9aaa-8a945d85e393",
-   "1f32ca52-a7c4-47ba-9269-dc1a5690036a",
-   "9d1c2d06-ad75-4864-b894-ace1eeab8a21",
-   "1f77d461-4ebc-476d-ac80-bfbd34f3fc82",
-   "00cb91e7-7e91-4093-815f-dae024284fe3",
-   "68b1e259-4165-469f-9f2f-e2886636272c",
-   "25a815df-c9e8-438d-a7eb-589877bb524d",
-   "61588e45-bfd2-4c8c-8eac-52fd6022564e",
-   "d08dd9e7-7413-42ae-911b-1f2b695f8e76",
-   "0455d441-ba0c-4002-9fc7-e4a18d34678d",
-   "0d65361e-de1b-4d0f-b5bd-4f51c9b76643",
-   "791f18ad-d4f6-4604-9632-74455831692e",
-   "8da66785-876a-45e7-8dca-ba2cf1c6ae7a",
-   "b41cb717-dc9e-497e-8740-504ccf33a3aa",
-   "02f61a68-0969-4416-99e5-3f36ef9a85ba",
-   "1f677ee3-375d-4272-bd13-5b9245950bb6",
-   "91053e59-36ca-4d0b-b8cd-5433a397561c",
-   "5ca73b2a-0d27-4fc8-9ac9-e0e23878bad3",
-   "4bf4e91c-d88e-4b9c-a4b0-8ab85baff597",
-   "6f16cde3-36af-44ba-a986-d8ab19d0420a",
-   "894745b5-425d-444c-8cc4-fab912a8580c",
-   "d09d8b51-78c9-4016-91a5-1e1fbe1d5557",
-   "c98cf630-d8c1-4579-972f-21b6896b2613",
-   "5ec523de-5a37-4f9b-95b7-71552dbabc07",
-   "66ccb5a7-e99a-4c03-92c4-27192119a665"
+   "1fc56d9b-11d2-4bb5-ad20-416f271ce515",
+   "729c66a0-e811-427a-943b-0d6e00c3e30e",
+   "841d5738-f38f-46c1-b5db-417a8b419da7",
+   "526edfa4-3553-4a17-ad93-a38b92fd537e",
+   "80de1d3f-b4f1-4312-8fcb-ab75096d3239",
+   "43213fa5-9e24-4937-9774-3f320bd7b923",
+   "26c0be79-6ba6-4ddc-b215-e5e656ad5c9f",
+   "27682e2b-066d-4c6d-b2e0-d59533f084d5",
+   "f53512bb-7857-4f60-9a52-419e45eb4fc1",
+   "139a4e6e-2fcd-45a1-8b02-88b1576d523f",
+   "94d837ea-3129-4f9f-9c18-9b567c75846e",
+   "74e6c53a-8da4-4f0c-9236-0501763174e7",
+   "348f6d03-50e1-478b-9c7f-005e10402a0c",
+   "43357359-f3f6-4e93-a018-ca068454d252",
+   "b05741a8-0d24-46fe-96c8-53264e237c79",
+   "56146b46-584a-4ea9-a27c-9b57caed1a09",
+   "1985f91c-bde3-4f17-a8ad-0ba2207f8649",
+   "2c74224c-fdba-439c-8496-f9e86d93a4a4",
+   "f685a20b-e999-446a-b54f-53cfbb07d821",
+   "c10f3efc-b2f7-4b04-bdbe-639b9c3fcc52",
+   "93eb1113-770b-4efc-b322-ac60f450eb53",
+   "c88c2883-b8d4-4b98-8537-2089bb2b3c11",
+   "8aeed390-3d79-4a32-bf96-1fb2cfc6bde3",
+   "0739a989-934d-45b6-8dc2-0b3e91b348d0",
+   "12eb5a98-60b4-41e1-b1b5-d9fc51aef743",
+   "503c4b32-47e5-4e56-998c-ab1a769dc8eb",
+   "5be98053-1a8d-41c6-9205-e926119b3b20",
+   "affb7427-1f36-45a9-b72d-746b245985a9",
+   "669c891b-644a-4fd0-abee-f0f9f6375e3a",
+   "e5db7ebf-1b8c-4773-a690-774c42e60ae5",
+   "c28473b1-5481-40f0-8807-7207a0530001",
+   "75c299fa-98b5-4026-af4d-5eeb4e28b345",
+   "6307e84d-27cc-464b-8381-60dc4fffbc7e",
+   "7c0088f9-32b9-464f-a911-bb6a55c9f06b",
+   "3e17f097-66c7-40d8-ace9-d8066ad70923",
+   "ff4be924-6a23-41de-94c8-12e929b4997d",
+   "8de0574d-0d5a-4d84-ab7f-7d73fe169672",
+   "c1f35c9b-0751-4256-8078-031118954233",
+   "4fb1f6da-ab65-4825-be8d-47c7d3cc185d",
+   "0f9fe67a-2152-4f28-bf10-5e69888168a3",
+   "057b5fc8-82f0-4a31-861b-4b2aab88a67c",
+   "f9c2222a-e6ff-41e8-9386-520c9ce6b770",
+   "f591922e-9005-43a4-9d5b-663d4b4b3e41",
+   "2306a753-7f48-466a-9742-a277244c2310",
+   "6ea95053-da52-4c71-a578-d9e984154447",
+   "453ae9f6-647a-4aba-b32d-401e77604e55",
+   "41daaf55-5f45-4d2f-a7db-201add43088f",
+   "af158c94-9bf7-4626-b33f-c4bc1e57453c",
+   "7bbc4fac-dc6f-4c43-a546-769947e9e582",
+   "88f7c453-5456-47a8-9feb-ecece7ae9283",
+   "520b27ad-59c8-4bbf-8082-d6c9effabb95",
+   "a4c574a9-6d70-4ced-8749-c2f3839eaf6e",
+   "433a8d12-4e92-4666-b65b-8bfd91b50458",
+   "12d0b892-ad0e-4b70-ba31-0b36b9010a9b",
+   "87615655-a6fa-4f3d-b9dc-0ed3f0c80ce3",
+   "d411fce0-6b70-42be-b330-fb189fb12f0c"
   ]
  },
  "report": {
@@ -136,24 +247,19 @@
     "size": 27,
     "trial": 2,
     "shortfall": 0,
-    "domains": {
-     "craft_structure": {
-      "target": 9,
-      "got": 9
-     },
-     "info_ideas": {
-      "target": 7,
-      "got": 7
-     },
-     "conventions": {
-      "target": 5,
-      "got": 5
-     },
-     "expression_ideas": {
-      "target": 6,
-      "got": 6
-     }
+    "blocks": {
+     "words_in_context": 4,
+     "text_structure_purpose": 3,
+     "cross_text": 0,
+     "central_ideas": 2,
+     "command_of_evidence": 3,
+     "inferences": 2,
+     "conventions": 6,
+     "transitions": 3,
+     "rhetorical_synthesis": 4
     },
+    "fallbacks": [],
+    "shrunk": [],
     "difficulty": {
      "target": [
       1,
@@ -168,37 +274,32 @@
       0,
       0,
       0,
-      2,
+      0,
       10,
-      9,
-      4
+      10,
+      5
      ]
     },
-    "meanDifficulty": 5.6,
+    "meanDifficulty": 5.8,
     "studentProduced": 0
    },
    "easier": {
     "size": 27,
     "trial": 2,
     "shortfall": 0,
-    "domains": {
-     "craft_structure": {
-      "target": 9,
-      "got": 9
-     },
-     "info_ideas": {
-      "target": 7,
-      "got": 7
-     },
-     "conventions": {
-      "target": 5,
-      "got": 5
-     },
-     "expression_ideas": {
-      "target": 6,
-      "got": 6
-     }
+    "blocks": {
+     "words_in_context": 3,
+     "text_structure_purpose": 2,
+     "cross_text": 1,
+     "central_ideas": 3,
+     "command_of_evidence": 3,
+     "inferences": 2,
+     "conventions": 7,
+     "transitions": 3,
+     "rhetorical_synthesis": 3
     },
+    "fallbacks": [],
+    "shrunk": [],
     "difficulty": {
      "target": [
       2,
@@ -213,37 +314,32 @@
       0,
       0,
       0,
-      2,
-      14,
+      1,
+      15,
       9,
       0
      ]
     },
-    "meanDifficulty": 5.28,
+    "meanDifficulty": 5.32,
     "studentProduced": 0
    },
    "harder": {
     "size": 27,
     "trial": 2,
     "shortfall": 0,
-    "domains": {
-     "craft_structure": {
-      "target": 7,
-      "got": 7
-     },
-     "info_ideas": {
-      "target": 8,
-      "got": 8
-     },
-     "conventions": {
-      "target": 6,
-      "got": 6
-     },
-     "expression_ideas": {
-      "target": 6,
-      "got": 6
-     }
+    "blocks": {
+     "words_in_context": 3,
+     "text_structure_purpose": 1,
+     "cross_text": 1,
+     "central_ideas": 1,
+     "command_of_evidence": 4,
+     "inferences": 3,
+     "conventions": 6,
+     "transitions": 3,
+     "rhetorical_synthesis": 5
     },
+    "fallbacks": [],
+    "shrunk": [],
     "difficulty": {
      "target": [
       0,
@@ -273,24 +369,14 @@
     "size": 22,
     "trial": 2,
     "shortfall": 0,
-    "domains": {
-     "algebra": {
-      "target": 7,
-      "got": 7
-     },
-     "advanced_math": {
-      "target": 8,
-      "got": 8
-     },
-     "data_analysis": {
-      "target": 4,
-      "got": 4
-     },
-     "geometry": {
-      "target": 3,
-      "got": 3
-     }
+    "blocks": {
+     "algebra": 8,
+     "data_analysis": 3,
+     "advanced_math": 7,
+     "geometry": 4
     },
+    "fallbacks": [],
+    "shrunk": [],
     "difficulty": {
      "target": [
       3,
@@ -312,30 +398,20 @@
      ]
     },
     "meanDifficulty": 5.8,
-    "studentProduced": 5
+    "studentProduced": 6
    },
    "easier": {
     "size": 22,
     "trial": 2,
     "shortfall": 0,
-    "domains": {
-     "algebra": {
-      "target": 7,
-      "got": 7
-     },
-     "advanced_math": {
-      "target": 8,
-      "got": 8
-     },
-     "data_analysis": {
-      "target": 4,
-      "got": 4
-     },
-     "geometry": {
-      "target": 3,
-      "got": 3
-     }
+    "blocks": {
+     "algebra": 8,
+     "data_analysis": 3,
+     "advanced_math": 7,
+     "geometry": 4
     },
+    "fallbacks": [],
+    "shrunk": [],
     "difficulty": {
      "target": [
       6,
@@ -352,35 +428,25 @@
       0,
       0,
       12,
-      7,
-      1
+      8,
+      0
      ]
     },
-    "meanDifficulty": 5.45,
-    "studentProduced": 6
+    "meanDifficulty": 5.4,
+    "studentProduced": 5
    },
    "harder": {
     "size": 22,
     "trial": 2,
     "shortfall": 0,
-    "domains": {
-     "algebra": {
-      "target": 7,
-      "got": 7
-     },
-     "advanced_math": {
-      "target": 8,
-      "got": 8
-     },
-     "data_analysis": {
-      "target": 3,
-      "got": 3
-     },
-     "geometry": {
-      "target": 4,
-      "got": 4
-     }
+    "blocks": {
+     "algebra": 8,
+     "data_analysis": 3,
+     "advanced_math": 8,
+     "geometry": 3
     },
+    "fallbacks": [],
+    "shrunk": [],
     "difficulty": {
      "target": [
       0,
@@ -396,13 +462,13 @@
       0,
       0,
       0,
-      0,
+      1,
       12,
-      8
+      7
      ]
     },
-    "meanDifficulty": 6.4,
-    "studentProduced": 6
+    "meanDifficulty": 6.3,
+    "studentProduced": 7
    }
   }
  }

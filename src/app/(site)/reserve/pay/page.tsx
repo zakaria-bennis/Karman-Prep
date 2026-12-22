@@ -31,7 +31,7 @@ export default async function ReservePayPage({
   const pay = await paymentFor(id, s);
   if (!pay) redirect(ROUTES.reserve);
   const { seat } = pay;
-  // a Practice or Pro plan this seat ends, said before paying (founder, 2026-12-17)
+  // a Pro plan this seat ends, said before paying (founder, 2026-12-17)
   const ends = pay.state === "open" ? await seatEndsLine(seat) : null;
   const deposit = seat.payment_option === "installments";
   const month = allPrograms().find((p) => p.id === seat.program_id)?.month;

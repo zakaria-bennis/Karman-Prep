@@ -10,10 +10,11 @@
  * withSpecTables (choice-routing.ts) hands it to the table-choice path (a radio
  * beside an HTML table) as choice_table_data.
  */
+import { HOUSE } from "./house";
 import { chartSpecFrame } from "./charts";
 import { geometryDetail, solidDetail } from "./describe-detail";
 import { buildScene } from "./index";
-import { DEFAULT_PLANE_FRAME } from "./plane";
+import { planeFrame } from "./plane";
 import type { Scene, SceneIssue } from "./scene";
 import { parseFigureSpecs, type FigureSpec, type PlaneFrame } from "./spec";
 import { CHOICE_BOX } from "./spec-types";
@@ -22,13 +23,37 @@ export { CHOICE_BOX };
 
 /** The frame a plane or chart spec is drawn in, or null for shapes, solids and tables. */
 function frameOf(spec: FigureSpec): PlaneFrame | null {
-  if (spec.type === "plane") return spec.frame ?? DEFAULT_PLANE_FRAME;
+  if (spec.type === "plane") return planeFrame(spec);
   return chartSpecFrame(spec);
 }
 
 /** Plane and chart specs are drawn in a frame; shapes, solids and tables are not. */
 export const isFramed = (spec: FigureSpec) =>
   spec.type !== "table" && spec.type !== "geometry2d" && spec.type !== "solid3d";
+
+/** An axis letter ("x", "y", "t"): a longer name is a title and stays. */
+const AXIS_LETTER = /^[a-zA-Z]$/;
+
+/**
+ * How every answer-choice graph is framed (founder, 2026-12-20): its axes run on past the last
+ * tick with an arrow at each end, so they read as going on forever; no x or y letters (the
+ * question names them, and in a small graph a curve runs through them); and one 0 where the
+ * axes meet, never a second 0 crossed by an axis.
+ */
+export function choiceLook(frame: PlaneFrame): PlaneFrame {
+  const look: PlaneFrame = { pointLabelSize: HOUSE.choicePointFont, ...frame, arrows: "both" };
+  // Unset, an axis prints "x" or "y"; "" prints nothing. A longer name (a title) stays.
+  if (!look.xLabel || AXIS_LETTER.test(look.xLabel.trim())) look.xLabel = "";
+  if (!look.yLabel || AXIS_LETTER.test(look.yLabel.trim())) look.yLabel = "";
+  if (look.originLabel === "both") look.originLabel = true;
+  return look;
+}
+
+/** True when every framed choice keeps its own window (frame.ownScale on each). */
+export function keepsOwnFrames(specs: FigureSpec[]): boolean {
+  const frames = specs.map(frameOf).filter((f): f is PlaneFrame => f !== null);
+  return frames.length > 0 && frames.every((f) => f.ownScale === true);
+}
 
 /**
  * One frame for all the choices: the union of their ranges. Steps, labels and
@@ -104,7 +129,7 @@ const sameRange = (a: [number, number], b: [number, number]) => a[0] === b[0] &&
 export function choiceFrameIssues(choices: unknown[]): SceneIssue[] {
   const { specs: drawn, owner } = flatten(choices);
   const valid = drawn.filter((s): s is FigureSpec => s !== null);
-  if (!valid.some((s) => frameOf(s) !== null)) return [];
+  if (!valid.some((s) => frameOf(s) !== null) || keepsOwnFrames(valid)) return [];
   const shared = sharedFrame(valid);
   const issues: SceneIssue[] = [];
   drawn.forEach((spec, i) => {
@@ -178,8 +203,14 @@ export function choiceScenes(choices: unknown[]): (Scene[] | null)[] {
   const { specs: drawn, owner } = flatten(choices);
   const valid = drawn.filter((s): s is FigureSpec => s !== null);
   const framed = valid.some((s) => frameOf(s) !== null);
-  const frame = framed ? sharedFrame(valid) : null;
-  const own = drawn.map((spec) => (spec && frame && frameOf(spec) ? { ...spec, frame } : spec));
+  const frame = framed && !keepsOwnFrames(valid) ? sharedFrame(valid) : null;
+  const own = drawn.map((spec) => {
+    const its = spec && frameOf(spec);
+    // charts keep their own look; planes take the answer-choice look
+    if (!spec || !its) return spec;
+    const framed = frame ?? its;
+    return { ...spec, frame: spec.type === "plane" ? choiceLook(framed) : framed } as FigureSpec;
+  });
   let scenes = own.map((spec) => tryBuild(spec));
   // Each shape's own fit scale is the most it can take; the smallest of those fits them all.
   const fits = scenes.flatMap((scene, i) =>

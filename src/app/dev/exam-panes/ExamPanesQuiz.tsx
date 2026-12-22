@@ -22,9 +22,11 @@ declare global {
 export default function ExamPanesQuiz({
   question,
   night,
+  timed = false,
 }: {
   question: PaneQuestionKey;
   night: boolean;
+  timed?: boolean;
 }) {
   useMode(night, false);
   // the quiz keeps its own clock, so it is drawn in the browser only, as a student's quiz is
@@ -42,7 +44,11 @@ export default function ExamPanesQuiz({
   return (
     <div className={`kp-shell ${portalFontVars}`}>
       <QuizShell
-        mode={modeFor("skill", { hasTutor: false })}
+        mode={
+          timed
+            ? modeFor("timed", { baseSeconds: 1800, hasTutor: false })
+            : modeFor("skill", { hasTutor: false })
+        }
         questions={ALL}
         total={ALL.length}
         attemptKey="exam-panes"

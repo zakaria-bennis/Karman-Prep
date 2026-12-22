@@ -15,10 +15,9 @@ import {
 
 describe("createCheckoutBodySchema", () => {
   it.each([
-    { plan: "practice", term: "month" },
-    { plan: "practice", term: "quarter" },
     { plan: "pro", term: "month" },
     { plan: "pro", term: "quarter" },
+    { plan: "pro", term: "year" },
     { plan: "cohort" },
     { plan: "private-10" },
     { plan: "private-20" },
@@ -33,11 +32,12 @@ describe("createCheckoutBodySchema", () => {
     );
   });
 
-  it.each(["practice", "pro"])("requires a term for %s", (plan) => {
-    expect(createCheckoutBodySchema.safeParse({ plan }).success).toBe(false);
+  it("requires a term for pro", () => {
+    expect(createCheckoutBodySchema.safeParse({ plan: "pro" }).success).toBe(false);
   });
 
-  it.each(["free", "school", "group", "small_group", "private", "elite", "bogus", ""])(
+  // Practice is not sold (founder, 2026-12-20): no checkout opens for it on any term
+  it.each(["practice", "free", "school", "group", "small_group", "private", "elite", "bogus", ""])(
     "rejects the plan %j",
     (plan) => {
       expect(createCheckoutBodySchema.safeParse({ plan, term: "month" }).success).toBe(false);
@@ -56,7 +56,8 @@ describe("createCheckoutBodySchema", () => {
   });
 
   it("rejects an unknown term", () => {
-    expect(createCheckoutBodySchema.safeParse({ plan: "pro", term: "year" }).success).toBe(false);
+    expect(createCheckoutBodySchema.safeParse({ plan: "pro", term: "week" }).success).toBe(false);
+    expect(createCheckoutBodySchema.safeParse({ plan: "pro", term: "once" }).success).toBe(false);
   });
 
   it("rejects an empty body and the old { tier } body", () => {
@@ -80,7 +81,12 @@ describe("subscriptionMetadataSchema", () => {
     ).toBe(false);
   });
 
-  it.each(["cohort", "private-10", "free", "school", "elite", "group"])(
+  it("accepts Pro's 12-month term", () => {
+    const meta = { userId: "user_abc123", planId: "pro", term: "year" };
+    expect(subscriptionMetadataSchema.parse(meta)).toEqual(meta);
+  });
+
+  it.each(["practice", "cohort", "private-10", "free", "school", "elite", "group"])(
     "rejects %s, which is not a renewing plan",
     (planId) => {
       expect(

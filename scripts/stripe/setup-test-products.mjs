@@ -25,6 +25,8 @@
 // a new price takes over the lookup key (transfer_lookup_key) and the
 // old price keeps billing the subscriptions already on it. Checkout
 // finds prices by lookup key, so no price ids go into env files.
+// A price whose lookup key has left the table (the Practice prices,
+// 2026-12-20) is left as it is in Stripe: nothing looks it up any more.
 // ============================================================
 
 import { readFileSync } from "node:fs";

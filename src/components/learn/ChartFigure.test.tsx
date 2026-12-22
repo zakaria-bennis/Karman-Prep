@@ -136,7 +136,7 @@ describe("ChartFigure", () => {
     });
     const { container } = render(<ChartFigure data={fig} />);
     // Single series: no legend, so the rect count equals the bar count.
-    expect(container.querySelectorAll("rect").length).toBe(3);
+    expect(container.querySelectorAll("rect:not([data-underlay])").length).toBe(3);
     // X-axis category labels should appear
     expect(container.textContent).toContain("A");
     expect(container.textContent).toContain("B");
@@ -166,8 +166,10 @@ describe("ChartFigure", () => {
     const firstBar = drawn.findIndex((el) => el.localName === "rect");
     expect(grid.length).toBeGreaterThan(0);
     expect(firstBar).toBeGreaterThan(Math.max(...grid));
-    for (const bar of container.querySelectorAll("rect")) {
-      expect(bar.getAttribute("fill-opacity")).toBeNull();
+    for (const bar of container.querySelectorAll("rect:not([data-underlay])")) {
+      // A lighter bar (founder, 2026-12-20) always sits on an opaque underlay.
+      if (bar.getAttribute("fill-opacity") !== null)
+        expect(bar.previousElementSibling?.hasAttribute("data-underlay")).toBe(true);
       expect(bar.getAttribute("opacity")).toBeNull();
       // Translucent roles would let a gridline show through.
       expect(["var(--figure-fill-faint)", "var(--figure-fill-shade)", "none"]).not.toContain(
@@ -326,7 +328,7 @@ describe("ChartFigure", () => {
     expect(legend).toContain("common wasps");
     const { left, right } = xAxis(container);
     for (const r of bars(container))
-      expect(num(r, "width")).toBeLessThanOrEqual((right - left) / 8 + 0.01);
+      expect(num(r, "width")).toBeLessThanOrEqual((right - left) / 5 + 0.01);
   });
 
   it("renders one box rect per group for a multi-box boxplot", () => {
@@ -509,11 +511,11 @@ describe("ChartFigure — grouped bars, legend and titles (founder review 2026-1
     const bar = bars(container)[0];
     const { left, right } = xAxis(container);
     const plotW = right - left;
-    expect(num(bar, "width")).toBeCloseTo(Math.min((plotW / 2) * 0.4, plotW / 8), 1);
+    expect(num(bar, "width")).toBeCloseTo(Math.min((plotW / 2) * 0.7, plotW / 5), 1);
     expect(num(bar, "width")).toBeLessThan(plotW / 4);
   });
 
-  it("fills 40% of each category band with a single-series bar", () => {
+  it("fills 70% of each category band with a single-series bar", () => {
     const categories = ["A", "B", "C", "D", "E"];
     const data = baseFigure({
       kind: "bar_chart",
@@ -525,10 +527,10 @@ describe("ChartFigure — grouped bars, legend and titles (founder review 2026-1
     const { container } = render(<ChartFigure data={data} />);
     const { left, right } = xAxis(container);
     const slot = (right - left) / categories.length;
-    for (const bar of bars(container)) expect(num(bar, "width") / slot).toBeCloseTo(0.4, 2);
+    for (const bar of bars(container)) expect(num(bar, "width") / slot).toBeCloseTo(0.7, 2);
   });
 
-  it("keeps grouped bars side by side and touching, the group filling 60% of its band", () => {
+  it("keeps grouped bars side by side and touching, the group filling 80% of its band", () => {
     const categories = ["A", "B", "C", "D", "E"];
     const data = baseFigure({
       kind: "bar_chart",
@@ -547,7 +549,7 @@ describe("ChartFigure — grouped bars, legend and titles (founder review 2026-1
       const group = [0, 1, 2].map((s) => all[s * categories.length + c]);
       const l = num(group[0], "x");
       const r = num(group[2], "x") + num(group[2], "width");
-      expect((r - l) / slot).toBeCloseTo(0.6, 2);
+      expect((r - l) / slot).toBeCloseTo(0.8, 2);
       // Centred on the band.
       expect((l + r) / 2).toBeCloseTo(left + slot * (c + 0.5), 1);
       for (let i = 1; i < 3; i++)

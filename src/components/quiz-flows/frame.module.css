@@ -8,7 +8,7 @@
  * Dark is the default look. Light comes from the saved choice (data-kp-mode on the root, which
  * QuizWorld sets) or, before that is set, from the device.
  *
- * Old portal parts still inside (Card, Row, Cta, SectionHeader, Num, Ring, SkillSquares and the
+ * Old portal parts still inside (Card, Row, Cta, SectionHeader, Num, Ring and the
  * kp- classes) are restyled here, under the frame only: the parent, tutor and school portals keep
  * theirs. Their tokens (--accent, --mute, --line, --l1 to --l4 ...) are mapped to the new look, so
  * the result screens and the reward layer take its colors.
@@ -26,8 +26,10 @@
   --lift: 0 18px 44px -18px rgb(0 0 0 / 0.7), 0 2px 8px rgb(0 0 0 / 0.22);
   --tray: rgb(255 255 255 / 0.1);
   --hover: rgb(255 255 255 / 0.07);
-  --go: #8fe6c3;
-  --on-go: #0d241c;
+  --ok: #8fe6c3;
+  --go: var(--brand-go-dark);
+  --on-ok: #0d241c;
+  --on-go: var(--brand-on-go);
   --right: #6fd9a4;
   --miss: #ff8f7e;
   --sky: #141627;
@@ -42,8 +44,8 @@
   /* the old parts' names for the same colors */
   --bg: var(--sky);
   --mute: var(--soft);
-  --accent: var(--go);
-  --accent-ink: var(--on-go);
+  --accent: var(--ok);
+  --accent-ink: var(--on-ok);
   --late: var(--miss);
   --good: var(--right);
   --kp-r: 12px;
@@ -78,8 +80,10 @@
   --lift: 0 18px 44px -18px rgb(24 28 58 / 0.45), 0 2px 8px rgb(24 28 58 / 0.08);
   --tray: rgb(29 26 34 / 0.08);
   --hover: rgb(29 26 34 / 0.06);
-  --go: #0a5a43;
-  --on-go: #fffdf8;
+  --ok: #0a5a43;
+  --go: var(--brand-go-light);
+  --on-ok: #fffdf8;
+  --on-go: var(--brand-on-go);
   --right: #1a7d50;
   --miss: #c2402f;
   --sky: #cdd6ea;
@@ -105,8 +109,10 @@
     --lift: 0 18px 44px -18px rgb(24 28 58 / 0.45), 0 2px 8px rgb(24 28 58 / 0.08);
     --tray: rgb(29 26 34 / 0.08);
     --hover: rgb(29 26 34 / 0.06);
-    --go: #0a5a43;
-    --on-go: #fffdf8;
+    --ok: #0a5a43;
+    --go: var(--brand-go-light);
+    --on-ok: #fffdf8;
+    --on-go: var(--brand-on-go);
     --right: #1a7d50;
     --miss: #c2402f;
     --sky: #cdd6ea;
@@ -122,7 +128,7 @@
 }
 
 .frame ::selection {
-  background: color-mix(in srgb, var(--go) 40%, transparent);
+  background: color-mix(in srgb, var(--ok) 40%, transparent);
   color: var(--ink);
 }
 
@@ -501,7 +507,7 @@
 }
 
 .frame :global(a.kp-row) > span:last-child:not(:first-child) {
-  color: var(--go);
+  color: var(--ok);
 }
 
 .frame :global(a.kp-row)::after {
@@ -510,8 +516,8 @@
   width: 8px;
   height: 8px;
   margin: 0 4px 0 -6px;
-  border-top: 2px solid var(--go);
-  border-right: 2px solid var(--go);
+  border-top: 2px solid var(--ok);
+  border-right: 2px solid var(--ok);
   transform: rotate(45deg);
 }
 
@@ -537,15 +543,6 @@
 /* a score standing on its own (not inside a ring) is larger */
 .frame p > :global(.kp-big) {
   font-size: 72px;
-}
-
-.frame :global(.kp-sqs) :global(.kp-sq) {
-  border-radius: 4px;
-  box-shadow: 0 0 0 1px var(--sq-edge);
-}
-
-.frame :global(.kp-sqs) :global(.kp-sq[data-level="0"]) {
-  background: transparent;
 }
 
 /* ---- a question review that folds: a chevron says it opens ---- */

@@ -9,7 +9,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { summarisePoints, type PointAward } from "@/lib/student/skill-points";
 import { dayKey } from "@/lib/student/streak";
 import { challengeDaysOf, multiplierPath } from "@/lib/coins/multiplier";
-import { utcDayKey } from "@/lib/daily-challenge/selection";
+import { challengeDayKey } from "@/lib/daily-challenge/selection";
 import { readAll } from "@/lib/db/read-all";
 import { runOf, sourceOf } from "./coin-sources";
 
@@ -236,6 +236,6 @@ export async function loadRewards(
     passes: row.passes,
     face: row.face,
     outfit: row.outfit,
-    multiplier: multiplierPath(challengeDaysOf(answers), utcDayKey(new Date(nowMs)), saved),
+    multiplier: multiplierPath(challengeDaysOf(answers), challengeDayKey(new Date(nowMs)), saved),
   };
 }

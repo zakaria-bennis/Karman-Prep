@@ -1,10 +1,11 @@
 // An address that doesn't exist: Karman the fox adrift in a spacesuit, looking puzzled, with the stars
-// sliding past him. Two lines of words and the word Karman, top left, which is the way home. Shown for a marketing
+// sliding past him. Two lines of words and Karman's logo, top left, which is the way home. Shown for a marketing
 // page that calls notFound() and, through [...missing]/page.tsx, for any address that matches no page. It
 // carries its own styles, so nothing here adds to what the other marketing pages load; the student app's
 // missing pages use src/app/not-found.tsx.
 import { HEAD } from "@/components/portal/Fox";
 import { litFonts } from "@/components/site/home/fonts";
+import { KarmanLogo } from "@/components/shared/KarmanLogo";
 import { ROUTES } from "@/components/site/routes";
 import { SITE } from "@/lib/marketing/site-copy";
 
@@ -43,8 +44,6 @@ const NEAR = stars([
 ]);
 
 const CSS = `
-/* the floating light and dark switch sits under this full-screen page: hide it, so Tab cannot reach it */
-[data-floating-mode]{display:none!important}
 .sp{position:fixed;inset:0;z-index:60;overflow:hidden;background:radial-gradient(120% 90% at 70% 110%,#27305f 0%,#141a3c 38%,#080b1c 72%,#04050f 100%);color:#f4f1e8;font-family:var(--font-hanken),system-ui,sans-serif}
 .sp-glow{position:absolute;border-radius:50%;filter:blur(70px);opacity:.5;animation:sp-glow 26s ease-in-out infinite alternate}
 .sp-glow.a{width:60vmax;height:42vmax;left:-18vmax;top:-12vmax;background:#3b2a78}
@@ -58,9 +57,10 @@ const CSS = `
 .sp-shoot.three{top:-6%;left:10%;animation-delay:5.2s;animation-duration:11s}
 .sp-shoot.four{top:28%;left:-45%;animation-delay:7.9s;animation-duration:8s}
 .sp-planet{position:absolute;right:clamp(-70px,3vw,90px);top:clamp(60px,13vh,150px);width:clamp(190px,25vw,400px);animation:sp-planet 40s ease-in-out infinite alternate}
-.sp-home{position:absolute;z-index:2;left:clamp(16px,4vw,48px);top:clamp(14px,3vw,34px);display:inline-flex;align-items:center;min-height:48px;padding:0 14px;border-radius:999px;color:#f4f1e8;text-decoration:none;font:400 26px/1 var(--font-young-serif),Georgia,serif;letter-spacing:-0.01em;transition:background .25s ease,transform .2s ease}
+.sp-home{position:absolute;z-index:2;left:clamp(16px,4vw,48px);top:clamp(14px,3vw,34px);display:inline-flex;align-items:center;min-height:48px;padding:0 14px;border-radius:999px;text-decoration:none;transition:background .25s ease,transform .2s ease}
 @media (hover:hover){.sp-home:hover{background:rgba(244,241,232,.12)}}
 .sp-home:active{transform:scale(.96)}
+.sp-home .k-logo{height:34px}
 .sp-home:focus-visible{outline:3px solid #e7cf9a;outline-offset:3px}
 .sp main{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:clamp(10px,2vh,18px);padding:72px 20px 32px;text-align:center}
 .sp-fox{width:clamp(150px,min(36vh,52vw),330px);height:auto;overflow:visible;animation:sp-float 16s ease-in-out infinite alternate}
@@ -170,7 +170,7 @@ export default function NotFound() {
       </svg>
 
       <a className="sp-home" href={ROUTES.home} aria-label={SITE["not found home"]}>
-        Karman
+        <KarmanLogo tone="dark" />
       </a>
 
       <main>
@@ -277,7 +277,7 @@ export default function NotFound() {
         </svg>
         <h1>{SITE["not found title"]}</h1>
         <p>{SITE["not found text"]}</p>
-        {/* the way out, in plain sight: the word "Karman" above was the only one */}
+        {/* the way out, in plain sight: the logo above was the only one */}
         <a className="sp-go" href={ROUTES.home}>
           {SITE["not found home"]}
         </a>

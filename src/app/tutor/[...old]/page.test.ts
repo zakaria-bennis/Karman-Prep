@@ -10,12 +10,6 @@ const nav = vi.hoisted(() => ({
   }),
 }));
 vi.mock("next/navigation", () => nav);
-vi.mock("@/lib/supabase/server", () => {
-  const chain: Record<string, unknown> = {};
-  for (const k of ["select", "eq"]) chain[k] = () => chain;
-  chain.maybeSingle = async () => ({ data: { clerk_id: "student_clerk" }, error: null });
-  return { createAdminClient: () => ({ from: () => chain }) };
-});
 vi.mock("@/lib/tutor-portal/access", () => ({ tutorCaller: vi.fn(), ownsBooking: vi.fn() }));
 vi.mock("@/lib/tutor-portal/old-links", () => ({
   oldLink: () => ({ kind: "note", bookingId: "b-1" }),
@@ -37,9 +31,9 @@ describe("the old session-note link", () => {
     await expect(go()).rejects.toThrow("redirect:/tutor");
   });
 
-  it("opens the note for the session's own tutor", async () => {
+  it("opens the session's status in Chat's Statuses for the session's own tutor", async () => {
     vi.mocked(tutorCaller).mockResolvedValue({ userId: "t1" } as never);
     vi.mocked(ownsBooking).mockResolvedValue({ studentId: "s1" } as never);
-    await expect(go()).rejects.toThrow("redirect:/tutor?student=student_clerk&session=b-1&note=1");
+    await expect(go()).rejects.toThrow("redirect:/tutor?page=chat&view=statuses&status=b-1");
   });
 });

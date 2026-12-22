@@ -8,15 +8,14 @@ import gsap from "gsap";
 import { useEffect, useRef, useState } from "react";
 import { ACCESSORIES, Dressed, type Outfit } from "./accessories";
 import { useEquipped } from "./equipped";
-import { EXAM, KINDS, SORTS, type HomeworkDay, type Sort, type Work } from "./homeworkData";
+import { KINDS, SORTS, type Sort, type Work } from "./homeworkData";
 import { calm, cut, finish, stir, two } from "./homeworkMotion";
 import { Shore } from "./HomeworkShore";
+import { ExamDue } from "./TodayParts";
 import styles from "./homework.module.css";
 import { usePortalData } from "./portalData";
 import type { RealWork } from "@/lib/portal/homework";
 import { fullLengthTest } from "@/lib/student/quiz-routes";
-
-const HOUR = 3_600_000;
 
 /** A small picture for each sort of work, so its name need not be written. */
 export function SortIcon({ sort }: { sort: Sort }) {
@@ -56,6 +55,13 @@ export function SortIcon({ sort }: { sort: Sort }) {
           <path d="M14 16V10.500" data-part="hand" />
         </>
       )}
+      {sort === "lesson" && (
+        // an open book
+        <path d="M14 8C11 5.500 7.500 5 4 5.500V21c3.500-.5 7 0 10 2.500C17 21 20.500 20.500 24 21V5.500C20.500 5 17 5.500 14 8ZM14 8v15.500" />
+      )}
+      {sort === "endless" && (
+        <path d="M14 14c-2.500-3.500-4.500-5-6.500-5a5 5 0 0 0 0 10c2 0 4-1.500 6.500-5s4.500-5 6.500-5a5 5 0 0 1 0 10c-2 0-4-1.500-6.500-5Z" />
+      )}
       {sort === "strategy" && (
         <>
           {/* a compass, for a strategy quiz: marks round its edge for the eight directions (the four
@@ -79,23 +85,32 @@ export function SortIcon({ sort }: { sort: Sort }) {
   );
 }
 
+/** Where the plan's locked tasks lead: the plans, where a first Pro plan starts with its free trial. */
+const TRIAL = "/dashboard/student?page=account&folder=plan";
+
 /** A piece of work: tinted glass on the pane, the sort's picture, its name and how much, and a
  *  Start button. Until each activity has a screen of its own, Start finishes the piece, so the
  *  finishing can be looked at. The week's small pieces have no button. */
 export function Item({
   work,
   small = false,
+  quiet = false,
   onFinish,
 }: {
   work: Work;
   small?: boolean;
+  /** Something else comes first today: its Start is the plain button. */
+  quiet?: boolean;
   onFinish?: (id: string) => void;
 }) {
   const state = { todo: "", done: "Done", missing: "Missing", closed: "Closed" }[work.state];
   // a signed-in student's piece with nowhere to go yet (scheduled by the tutor, not unlocked) waits:
   // no Start, so it can never be played through as if it were done (PR 309 review)
   const real = usePortalData() !== null;
-  const waits = real && !(work as Partial<RealWork>).href;
+  const task = work.task;
+  // a day still to come on the study plan is a forecast: nothing to press yet
+  const planned = task && !onFinish;
+  const waits = real && !work.review && !(work as Partial<RealWork>).href && (!task || planned);
   const open = (work.state === "todo" || work.state === "missing") && !waits;
   const done = work.state === "done";
   return (
@@ -153,12 +168,22 @@ export function Item({
           )}
         </svg>
         {waits && !small && work.state !== "done" && work.state !== "closed" && (
-          <span className={styles.waits}>Not open yet</span>
+          <span className={styles.waits}>{planned ? "Coming up" : "Not open yet"}</span>
         )}
-        {open && !small && onFinish && (
+        {/* on Free, after the plan's first days: the trial opens the rest */}
+        {open && !small && task?.locked && (
+          <a
+            className={`${kit.quiet} ${styles.begin}`}
+            href={TRIAL}
+            aria-label={`Unlock ${work.name}`}
+          >
+            Unlock
+          </a>
+        )}
+        {open && !small && onFinish && !task?.locked && (
           <button
             type="button"
-            className={kit.go}
+            className={quiet ? kit.quiet : kit.go}
             aria-label={`Start ${work.name}`}
             onClick={(e) => {
               const piece = e.currentTarget.closest<HTMLElement>("[data-kind]");
@@ -268,11 +293,11 @@ export function DailyTen({ onStart }: { onStart: () => void }) {
   );
 }
 
-function Clock({ ms, days = true }: { ms: number; days?: boolean }) {
+function Clock({ ms }: { ms: number }) {
   const t = cut(ms);
   const cells: [number, string][] = [
-    ...(days ? ([[t.days, "days"]] as [number, string][]) : []),
-    [days ? t.hours : t.hours + t.days * 24, "hours"],
+    [t.days, "days"],
+    [t.hours, "hours"],
     [t.minutes, "min"],
     [t.seconds, "sec"],
   ];
@@ -289,16 +314,25 @@ function Clock({ ms, days = true }: { ms: number; days?: boolean }) {
   );
 }
 
-/** The week's full-length exam: a banner of its own, with the student's character in a cap. A
- *  clock counts down to when it opens. Then a Start exam button pops up, and under it a clock
- *  counts down to when it closes. `open` shows that state now, to look at it. */
+/** The week's full-length exam: a banner of its own, with the student's character in a cap. It
+ *  can be started on any day of its week but the day of a class or session (founder, 2026-12-19):
+ *  then a clock counts down to the day it opens, as it does to a week still ahead. Otherwise a
+ *  Start exam button shows. `open` shows that state now, to look at it. */
 export function ExamBanner({
-  day,
+  opens,
+  closes,
   now,
   number,
   open: forced,
+  due,
 }: {
-  day: HomeworkDay;
+  /** On a study plan: the day it is due. It can be started before then too. */
+  due?: Date;
+  /** When the exam may be started: the start of its week, or of the day after a class or session
+   *  today. */
+  opens: number;
+  /** The end of the exam's week. */
+  closes: number;
   /** Which of the nine weekly exams it is. */
   number: number;
   now: number;
@@ -306,10 +340,8 @@ export function ExamBanner({
 }) {
   const { face, outfit } = useEquipped();
   const real = usePortalData() !== null;
-  const midnight = new Date(day.date).setHours(0, 0, 0, 0);
-  const opens = midnight + EXAM.opens * HOUR;
-  const closes = midnight + EXAM.closes * HOUR;
-  const open = forced || (now >= opens && now < closes);
+  const early = due !== undefined && now < due.getTime();
+  const open = !early && (forced || (now >= opens && now < closes));
   const over = !forced && now >= closes;
   const start = useRef<HTMLButtonElement>(null);
   // which film: the page's own light or dark
@@ -347,7 +379,15 @@ export function ExamBanner({
         <span className={styles.long}>Full-length exam</span>
         <span className={styles.short}>Exam</span> {number}
       </h2>
-      {over ? (
+      {early ? (
+        <ExamDue
+          due={due}
+          now={now}
+          onStart={() => {
+            if (real) window.location.assign(fullLengthTest(number).path);
+          }}
+        />
+      ) : over ? (
         <p className={styles.over}>Done</p>
       ) : open ? (
         <div className={styles.go}>
@@ -362,13 +402,6 @@ export function ExamBanner({
           >
             Start exam
           </button>
-          <p>
-            Closes in{" "}
-            <Clock
-              ms={forced && now < opens ? 18 * HOUR - (now % HOUR) : closes - now}
-              days={false}
-            />
-          </p>
         </div>
       ) : (
         <Clock ms={opens - now} />

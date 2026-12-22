@@ -71,45 +71,95 @@
   flex: none;
 }
 
-/* ---- a phone's line of coins, always in sight ---- */
-.purse {
+/* The coins held: a counter at the top right, on the line of the page's name and cut from the same
+   glass (shell.module.css, .title). It is lifted out of the panes' grid onto that line (its row is
+   empty, and the page gives the row's gap back), and it sticks under the top of the screen while
+   the page scrolls. */
+.rewards {
+  --purse-h: 44px;
+  /* from the bottom of the page's name to the first pane */
+  --purse-gap: 20px;
+  margin-top: calc(-1 * var(--pad));
+}
+
+.rewards .purse {
+  position: sticky;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  z-index: 3;
+  grid-column: 1 / -1;
+  justify-self: end;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0 4px;
-  font-size: 13px;
-  font-weight: 600;
-  text-shadow: 0 0 12px var(--halo);
+  height: var(--purse-h);
+  margin-top: calc(var(--pad) - var(--purse-gap) - var(--purse-h));
+  margin-bottom: calc(var(--purse-gap) - var(--pad));
+  padding: 0 14px 0 10px;
+  border-radius: 14px;
+  transform-origin: top right;
+  transition:
+    transform 0.24s var(--out),
+    text-shadow 0.24s var(--out);
 }
 
-.purse b {
-  font: 400 26px/1 var(--font-serif);
+/* the glass is a layer of its own, so it can fade without the number fading */
+.rewards .purse::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
+  box-shadow:
+    var(--lift),
+    inset 0 0 0 1px var(--glass-edge);
+  transition: opacity 0.2s var(--out);
+}
+
+/* the page has scrolled: the counter draws back into the corner, smaller and off its glass, with
+   a soft halo so the number still reads over whatever passes under it */
+.rewards .purse[data-scrolled] {
+  transform: scale(0.72);
+  text-shadow:
+    0 0 10px var(--halo),
+    0 0 3px var(--halo);
+}
+
+.rewards .purse[data-scrolled]::before {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rewards .purse,
+  .rewards .purse::before {
+    transition: none;
+  }
+}
+
+.rewards .purse b {
+  font: 400 24px/1 var(--font-serif);
   font-variant-numeric: tabular-nums lining-nums;
 }
 
-.purse span {
-  margin-left: auto;
-  padding: 6px 10px;
-  border-radius: 14px;
-  background: var(--glass);
-  box-shadow: inset 0 0 0 1px var(--glass-edge);
-  text-shadow: none;
+@media (min-width: 960px) and (hover: hover) {
+  .rewards {
+    --purse-h: 56px;
+    --purse-gap: 16px;
+  }
+
+  .rewards .purse {
+    gap: 10px;
+    padding: 0 18px 0 12px;
+  }
+
+  .rewards .purse b {
+    font-size: 30px;
+  }
 }
 
 /* ---- coins ---- */
-.held {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font: 400 64px/1 var(--font-serif);
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums lining-nums;
-}
-
-.held[data-long] {
-  font-size: 46px;
-}
-
 .part {
   display: grid;
   gap: 8px;
@@ -313,23 +363,6 @@
   overflow: visible;
 }
 
-/* the exam pass: golden papers, and a glint of light that crosses them every few seconds */
-.gold [data-part="glint"] {
-  animation: glint 3.4s ease-in-out infinite;
-}
-
-@keyframes glint {
-  0%,
-  55% {
-    transform: translateX(-22px);
-  }
-
-  85%,
-  100% {
-    transform: translateX(26px);
-  }
-}
-
 /* the flame is alive: hovered, it sinks to an ember and flares back up */
 .passIcon [data-part="flame"] {
   transform-box: fill-box;
@@ -484,10 +517,9 @@
     align-self: start;
   }
 
-  /* the Coins page on a phone: the line above already shows the coins held, so the pane begins
-     at the multiplier; this week's sources and the records sit three to a row, so nothing scrolls */
-  .coins > h2,
-  .held {
+  /* the Coins page on a phone: the pane begins at the multiplier; this week's sources and the
+     records sit three to a row, so nothing scrolls */
+  .coins > h2 {
     display: none;
   }
 
@@ -521,10 +553,6 @@
 
   .records dd {
     font-size: 20px;
-  }
-
-  .held {
-    font-size: 52px;
   }
 
   /* four pages, one of them a long word: the names are a little smaller */

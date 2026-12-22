@@ -3,7 +3,8 @@
 // prices and facts all come from src/lib/marketing/offer.ts.
 //
 // How it decides (founder, 2026-11-14: the cohort is the plan most students belong in; private tutoring
-// only when there is no other way to the goal; Pro before Practice):
+// only when there is no other way to the goal; founder, 2026-12-20: Pro is the one self-study plan, so
+// Practice is never recommended):
 //
 //   1. Honest intake (INTAKE in offer.ts): already at 1500 or higher, or the SAT under four weeks away.
 //      A program is not worth the money, so the answer is the platform alone.
@@ -17,30 +18,28 @@
 //      and has fewer than 150 points to gain.
 //   4. Everyone else: the cohort.
 //
-//   On the platform, Pro is the answer. Practice only fits a goal under 1300 with fewer than 100 points
-//   to gain, because Practice leaves out the hardest questions.
+//   The platform alone is always Pro, priced and linked at the term chosen for a family until they
+//   pick another (PRO_DEFAULT_TERM in offer.ts).
 // ============================================================
 
 import {
   INTAKE,
   MARCH_PROGRAM,
-  PRACTICE_PLAN,
   PRIVATE_PACKAGES,
+  PRO_DEFAULT_TERM,
   PRO_PLAN,
   formatPrice,
   type PlanId,
 } from "@/lib/marketing/offer";
+import { findStripePrice, priceLabel } from "@/lib/integrations/stripe/prices";
 
 export type Independence = "on_my_own" | "with_checkins" | "needs_structure";
 /** What happens when the student misses an SAT question. */
 export type LearningPace = "quick" | "average" | "slower";
 export type PriorPrepResult = "first_time" | "worked" | "didnt_move";
 
-/** Plans the plan-finder can recommend. Free, School and Tutor affiliate never are. */
-export type RecommendedPlanId = Extract<
-  PlanId,
-  "practice" | "pro" | "cohort" | "private-10" | "private-20"
->;
+/** Plans the plan-finder can recommend. Free, Practice, School and Tutor affiliate never are. */
+export type RecommendedPlanId = Extract<PlanId, "pro" | "cohort" | "private-10" | "private-20">;
 
 export interface RecommendationInput {
   /** Weeks until the student's planned SAT, or null when no date is picked yet. */
@@ -79,9 +78,6 @@ export const PRIVATE_GAP = 300;
 export const LONG_PACKAGE_GAP = 200;
 /** Under this gap, a student who studies well alone can use the platform alone. */
 export const SELF_STUDY_GAP = 150;
-/** Practice only fits a goal under this, with fewer than PRACTICE_GAP points to gain. */
-export const PRACTICE_GOAL = 1300;
-export const PRACTICE_GAP = 100;
 /** Under this gap there is nothing for a tutor to rush: the platform is enough before a near SAT. */
 const SMALL_GAP = 80;
 
@@ -89,7 +85,7 @@ export interface PlanSummary {
   name: string;
   /** The real price from offer.ts, in words. */
   price: string;
-  /** The next step: checkout for Practice and Pro, the reservation, or the call booking. */
+  /** The next step: checkout for Pro and Private, or the cohort's reservation. */
   href: string;
   /** The button's words. */
   action: string;
@@ -101,18 +97,22 @@ function privatePackage(id: "private-10" | "private-20") {
   return pkg;
 }
 
+/** Pro's price at the default term, in words: "$199 every 3 months". */
+function proPrice(): string {
+  const spec = findStripePrice(PRO_PLAN.id, PRO_DEFAULT_TERM);
+  if (!spec) throw new Error(`Pro has no price for the ${PRO_DEFAULT_TERM} term`);
+  return priceLabel(spec);
+}
+
 export function planSummary(planId: RecommendedPlanId): PlanSummary {
   switch (planId) {
-    case "practice":
-    case "pro": {
-      const plan = planId === "practice" ? PRACTICE_PLAN : PRO_PLAN;
+    case "pro":
       return {
-        name: plan.name,
-        price: `${formatPrice(plan.monthly)} a month`,
-        href: `/checkout/start?plan=${plan.id}&term=month`,
-        action: `Start ${plan.name}`,
+        name: PRO_PLAN.name,
+        price: proPrice(),
+        href: `/checkout/start?plan=${PRO_PLAN.id}&term=${PRO_DEFAULT_TERM}`,
+        action: `Start ${PRO_PLAN.name}`,
       };
-    }
     case "cohort":
       return {
         name: MARCH_PROGRAM.planName,
@@ -126,8 +126,8 @@ export function planSummary(planId: RecommendedPlanId): PlanSummary {
       return {
         name: pkg.name,
         price: `${formatPrice(pkg.price)} for ${pkg.hours} hours`,
-        href: "/call",
-        action: "Book a free placement call",
+        href: `/checkout/start?plan=${pkg.id}`,
+        action: `Buy ${pkg.name}`,
       };
     }
   }
@@ -150,19 +150,15 @@ export function recommendPlan(input: RecommendationInput): Recommendation {
   const gap = gapOf(input);
   const weeks = input.weeksToTest;
   const signals = signalsOf(input, gap);
-  const platform: "practice" | "pro" =
-    input.goalScore < PRACTICE_GOAL && gap < PRACTICE_GAP ? "practice" : "pro";
 
   // 1. honest intake
   if (input.baselineScore != null && input.baselineScore >= INTAKE.scoreFrom)
     return selfPaced(
-      platform,
       signals,
       `You're already at ${input.baselineScore}, so a program isn't worth your money.`
     );
   if (weeks != null && weeks < INTAKE.minWeeks)
     return selfPaced(
-      platform,
       signals,
       `Your SAT is under ${INTAKE.minWeeks} weeks away, so a program isn't worth your money.`
     );
@@ -181,12 +177,11 @@ export function recommendPlan(input: RecommendationInput): Recommendation {
           : null;
   if (reason)
     return tutoring(gap >= LONG_PACKAGE_GAP ? "private-20" : "private-10", signals, reason);
-  if (tooSoon)
-    return selfPaced(platform, signals, `Your SAT is ${weeks} weeks away, too soon for a cohort.`);
+  if (tooSoon) return selfPaced(signals, `Your SAT is ${weeks} weeks away, too soon for a cohort.`);
 
   // 3. the platform alone
   if (input.independence === "on_my_own" && input.pace !== "slower" && gap < SELF_STUDY_GAP)
-    return selfPaced(platform, signals, "You study well alone, so you don't need live classes.");
+    return selfPaced(signals, "You study well alone, so you don't need live classes.");
 
   // 4. the cohort
   return {
@@ -196,25 +191,15 @@ export function recommendPlan(input: RecommendationInput): Recommendation {
     signals,
     alsoConsidered: {
       planId: "pro",
-      reason: `${formatPrice(PRO_PLAN.monthly)} a month, with no live classes.`,
+      reason: `${proPrice()}, with no live classes.`,
     },
   };
 }
 
-function selfPaced(planId: "practice" | "pro", signals: string[], opener: string): Recommendation {
-  if (planId === "practice")
-    return {
-      planId,
-      headline: PRACTICE_PLAN.name,
-      why: `${opener} ${PRACTICE_PLAN.name} is the core questions with written explanations, the Daily 10 and full-length practice tests.`,
-      signals,
-      alsoConsidered: {
-        planId: "pro",
-        reason: `${formatPrice(PRO_PLAN.monthly)} a month. It adds the hardest questions.`,
-      },
-    };
+/** The platform alone, which is Pro. */
+function selfPaced(signals: string[], opener: string): Recommendation {
   return {
-    planId,
+    planId: "pro",
     headline: PRO_PLAN.name,
     why: `${opener} ${PRO_PLAN.name} opens every question, the hardest included, with full-length practice tests.`,
     signals,

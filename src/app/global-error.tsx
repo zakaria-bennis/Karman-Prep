@@ -4,13 +4,14 @@
 // available): the site's colours, following the device's light or dark setting, one sentence, try again
 // and the way home. An error that only means the page is older than the server (a deploy while it was
 // open) reloads the page once instead (lib/deploy/useSkewReload.ts).
+import { KarmanLogo } from "@/components/shared/KarmanLogo";
 import { useSkewReload } from "@/lib/deploy/useSkewReload";
 
 const CSS = `
 body{margin:0;min-height:100svh;display:grid;place-items:center;padding:24px;background:#0e0d0c;color:#f1ede4;font:17px/1.55 system-ui,sans-serif}
 main{max-width:560px;display:grid;gap:22px;justify-items:start}main[hidden]{display:none}
 h1{margin:0;font-size:clamp(34px,6vw,56px);line-height:1.05}
-p{margin:0}.mark{font-weight:800;letter-spacing:-0.01em}.sub{color:#b6b0a4}
+p{margin:0}.mark{height:38px}.sub{color:#b6b0a4}
 .row{display:flex;flex-wrap:wrap;gap:12px}
 .pill{display:inline-flex;align-items:center;min-height:52px;padding:0 22px;border-radius:999px;border:1.5px solid currentColor;background:transparent;color:inherit;font:800 17px/1 system-ui,sans-serif;text-decoration:none;cursor:pointer}
 @media (prefers-color-scheme: light){body{background:#f5f5f2;color:#12110f}.sub{color:#57534b}}
@@ -31,7 +32,7 @@ export default function GlobalError({
       </head>
       <body>
         <main hidden={reloading}>
-          <p className="mark">Karman</p>
+          <KarmanLogo tone="device" className="mark" />
           <h1>Something went wrong on our side.</h1>
           <p className="sub">The page didn&apos;t load. Try again, or come back in a minute.</p>
           <div className="row">

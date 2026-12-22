@@ -6,7 +6,7 @@
 //   ChallengeCard    once the banner is sent away, the question sits beside the Daily 10 in the
 //                    same row, with its own look, until it is done.
 // Coins are not spoken of here: they appear only on Rewards.
-import { utcDayKey } from "@/lib/daily-challenge/selection";
+import { challengeDayKey } from "@/lib/daily-challenge/selection";
 import kit from "@/components/portal-kit/kit.module.css";
 import gsap from "gsap";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -34,7 +34,7 @@ function Mark({ size }: { size: number }) {
 
 /** The design page's two (stand-ins): one Reading and Writing question and one Math question. A
  *  signed-in student's are today's real two, answered over the city (play/ChallengePlay.tsx). */
-const TODAY: LocalQuestion[] = [
+export const TODAY: LocalQuestion[] = [
   {
     subject: "reading_writing",
     text: "The scientist's early results were promising; ______, she repeated the experiment twice before publishing. Which choice completes the text with the most logical transition?",
@@ -149,6 +149,17 @@ export function ChallengeBanner({
   useEffect(() => {
     if (now) setGoing(true);
   }, [now]);
+  // Once the questions are up, the city fills the screen by the stylesheet's rule, not by the sizes the
+  // grow left on the card: those were the window's when Take it on was pressed, so a window resized
+  // since, or a frame the card was not drawn in, showed the Library through the see-through quiz
+  // (founder, 2026-12-21, scrolling fast). Before the paint, so the card never shows at either size.
+  const up = playing !== null;
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!up || !el) return;
+    gsap.set(el, { clearProps: "padding" });
+    gsap.set(el.querySelector("[data-card]"), { clearProps: "width,height,borderRadius,--h" });
+  }, [up]);
   // it arrives: the dark comes up, the card springs in, and its pieces follow one after another.
   // Before the first paint (a layout effect), so the card is never drawn whole and then snapped
   // away to start its entrance: that blink read as a gap on a phone (2026-12-04)
@@ -198,6 +209,7 @@ export function ChallengeBanner({
       ref={ref}
       className={styles.screen}
       data-going={going || undefined}
+      data-up={up || undefined}
       data-pinched={pinched || undefined}
       role="dialog"
       aria-modal="true"
@@ -246,7 +258,13 @@ export function ChallengeBanner({
   );
 }
 
-export function ChallengeCard({ onStart }: { onStart: () => void }) {
+export function ChallengeCard({
+  onStart,
+  quiet = false,
+}: {
+  onStart: () => void;
+  quiet?: boolean;
+}) {
   const streak = useStreak();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -276,7 +294,7 @@ export function ChallengeCard({ onStart }: { onStart: () => void }) {
       </p>
       <button
         type="button"
-        className={kit.go}
+        className={quiet ? kit.quiet : kit.go}
         aria-label="Start the challenge question"
         onClick={(e) => {
           e.currentTarget.disabled = true;
@@ -292,10 +310,10 @@ export function ChallengeCard({ onStart }: { onStart: () => void }) {
 
 /** True the first time this is asked on a challenge day, in this browser (or when `again` asks for
  *  it). The challenge's banner comes up then, on whichever page the student lands. A challenge day
- *  is the UTC day (utcDayKey: the same two questions for every student, new at midnight UTC), so
- *  the banner turns over with the challenge, not at this browser's own midnight. */
+ *  is the Central day (challengeDayKey: the same two questions for every student, new at midnight
+ *  Central), so the banner turns over with the challenge, not at this browser's own midnight. */
 export function firstToday(again = false) {
-  const today = utcDayKey(new Date());
+  const today = challengeDayKey(new Date());
   let seen = "";
   try {
     seen = window.localStorage.getItem("kp-challenge-day") ?? "";

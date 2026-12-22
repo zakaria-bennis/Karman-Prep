@@ -54,7 +54,7 @@ describe("plan catalog", () => {
       {
         pool: "core",
         explanations: ["written"],
-        questionLimit: 100,
+        questionLimit: 50,
         // its one exam is the placement exam, outside the count
         fullLengthTestLimit: 0,
         tutorAdmin: false,
@@ -148,9 +148,9 @@ describe("poolFor", () => {
 });
 
 describe("canAccess", () => {
-  it("lets a free user start question 100 but not question 101", () => {
-    expect(canAccess(plan("free"), "question:new", usage(99))).toBe(true);
-    expect(canAccess(plan("free"), "question:new", usage(100))).toBe(false);
+  it("lets a free user start question 50 but not question 51", () => {
+    expect(canAccess(plan("free"), "question:new", usage(49))).toBe(true);
+    expect(canAccess(plan("free"), "question:new", usage(50))).toBe(false);
   });
 
   it("refuses new questions on Free when usage is missing", () => {
@@ -182,9 +182,9 @@ describe("canAccess", () => {
 
 describe("canSeeQuestion", () => {
   it("applies the free limit to new questions only", () => {
-    expect(canSeeQuestion(plan("free"), 3, usage(99))).toBe(true);
-    expect(canSeeQuestion(plan("free"), 3, usage(100))).toBe(false);
-    expect(canSeeQuestion(plan("free"), 3, usage(100), { alreadyAnswered: true })).toBe(true);
+    expect(canSeeQuestion(plan("free"), 3, usage(49))).toBe(true);
+    expect(canSeeQuestion(plan("free"), 3, usage(50))).toBe(false);
+    expect(canSeeQuestion(plan("free"), 3, usage(50), { alreadyAnswered: true })).toBe(true);
   });
 
   it("keeps the mastery pool closed below pro level", () => {
@@ -247,7 +247,7 @@ describe("explanations, ranges and counts", () => {
   });
 
   it("counts the questions a free user has left", () => {
-    expect(questionsLeft(plan("free"), usage(37))).toBe(63);
+    expect(questionsLeft(plan("free"), usage(37))).toBe(13);
     expect(questionsLeft(plan("free"), usage(120))).toBe(0);
     expect(questionsLeft(plan("practice"), usage(120))).toBeNull();
   });

@@ -46,8 +46,8 @@ export function saleText(sale: {
   buyer: Buyer;
   /** Paid from a bank: the alert is sent when the money arrives, and says so. */
   bank: boolean;
-  /** A private package: the founder calls them. */
-  call: boolean;
+  /** A private package, bought with no call first: the next step is to assign the tutor. */
+  tutor: boolean;
   /** A Cohort seat's bank payment that arrived once its SAT day had begun (admin-only words). */
   late?: boolean;
 }): AlertText {
@@ -59,7 +59,7 @@ export function saleText(sale: {
         ? "Paid by bank transfer. The money has arrived."
         : "Paid by card or wallet. The money is in.",
       ...(sale.late ? ["Late: landed on or after the SAT date."] : []),
-      ...(sale.call ? ["Call them to plan the first session."] : []),
+      ...(sale.tutor ? ["Next: assign their tutor in Admin, under Private."] : []),
       "",
       ...about(sale.buyer),
     ],

@@ -216,27 +216,30 @@ export function assembleDomainQuiz(
   return picked;
 }
 
-/** The diagnostic: one module per section, 4 or 5 per Domain, difficulty 2 to 5 (core-safe). */
+/** The level check a new student takes first (founder, 2026-12-20): 12 Reading and Writing, then 10
+ *  Math, three or two per Domain, difficulty 2 to 5 (core-safe). 22 questions is where a first read of
+ *  a student becomes fair without asking for an hour; each half is short enough to finish in one
+ *  sitting. The minutes follow the SAT's own pace (71 s and 95 s a question), rounded up. */
 export const DIAGNOSTIC_BLUEPRINT: Record<
   Section,
   { minutes: number; domains: { domainId: string; count: number }[] }
 > = {
   reading: {
-    minutes: 22,
+    minutes: 15,
     domains: [
-      { domainId: "craft_structure", count: 5 },
-      { domainId: "info_ideas", count: 5 },
-      { domainId: "conventions", count: 4 },
-      { domainId: "expression_ideas", count: 4 },
+      { domainId: "craft_structure", count: 3 },
+      { domainId: "info_ideas", count: 3 },
+      { domainId: "conventions", count: 3 },
+      { domainId: "expression_ideas", count: 3 },
     ],
   },
   math: {
-    minutes: 27,
+    minutes: 16,
     domains: [
-      { domainId: "algebra", count: 5 },
-      { domainId: "advanced_math", count: 5 },
-      { domainId: "data_analysis", count: 4 },
-      { domainId: "geometry", count: 3 },
+      { domainId: "algebra", count: 3 },
+      { domainId: "advanced_math", count: 3 },
+      { domainId: "data_analysis", count: 2 },
+      { domainId: "geometry", count: 2 },
     ],
   },
 };

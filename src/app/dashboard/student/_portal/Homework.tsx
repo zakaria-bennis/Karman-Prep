@@ -2,8 +2,8 @@
 
 // Homework: where a Cohort or Private student lands (founder, 2026-11-16; the rules are in
 // homeworkData.ts). It opens on the day.
-//   The banner   the week's full-length exam: a clock counting down to when it opens, then a Start
-//                exam button and a clock counting down to when it closes.
+//   The banner   the week's full-length exam: a Start exam button on any day but the day of a class
+//                or session, when a clock counts down to the day it opens.
 //   The left     the student's own character, in what they have on, inside a ring that fills as the
 //                day's work is done. It watches the pointer, and pressing it plays a trick. Under
 //                it, a line of words that changes (what is left, about how long), and the next
@@ -18,10 +18,11 @@
 // On a phone the same pieces stack: banner, ring and bars side by side, then the day's work.
 // Pressing a piece of work leads nowhere yet: each activity's beginning screen is still to come.
 import { AnimatePresence, motion } from "framer-motion";
+import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Dressed } from "./accessories";
 import type { FaceKind } from "./characters";
-import { setEquipped, useEquipped } from "./equipped";
+import { setEquipped } from "./equipped";
 import { DailyStart } from "./DailyStart";
 import { DailyTen, ExamBanner, Item, wearing } from "./HomeworkBits";
 import { HomeworkReinforce } from "./HomeworkReinforce";
@@ -33,6 +34,7 @@ import {
   WEEK_NOW,
   WEEKS,
   realWeek,
+  planWeekOf,
   weekOf,
   type HomeworkDay,
   type Work as WorkPiece,
@@ -40,11 +42,22 @@ import {
 import { usePortalData, useToday } from "./portalData";
 import DidntLoad, { UNREAD_WORDS } from "./DidntLoad";
 import { usePlay } from "./play/usePlay";
+import { NextWorkshop } from "./TodayParts";
+import plan from "./todayParts.module.css";
+import { everySkill, type Found } from "./progressBreakdowns";
+import { planTaskDoneAction } from "@/lib/study-plan/actions";
+import { deckPack, type DeckPack } from "@/lib/vocabulary/packs";
+import { skill72 } from "@/lib/skills/ids72";
 import styles from "./homework.module.css";
 import lib from "./library.module.css";
 import type { Trail } from "./MistakeLog";
-import { addDays } from "@/lib/dates/calendar-days";
+import { addDays, dayStart } from "@/lib/dates/calendar-days";
 import { useStill } from "@/lib/painting/useStill";
+
+// the cards are a lot of words: they load when a pack is started
+const FlashcardsPage = dynamic(() => import("./Flashcards").then((m) => m.FlashcardsPage), {
+  ssr: false,
+});
 
 const DONE = { kind: "mixed", sort: "skill", state: "done" } as const;
 const name = (day: HomeworkDay) =>
@@ -83,8 +96,11 @@ function Work({
   challenge,
   onChallenge,
   extra,
+  planned,
   onFinish,
 }: {
+  /** The student's own study plan: only what comes first has the bright Start. */
+  planned: boolean;
   day: HomeworkDay;
   /** Today's Daily 10 is still to do. */
   daily: boolean;
@@ -96,14 +112,10 @@ function Work({
   extra: WorkPiece[];
   onFinish: (id: string) => void;
 }) {
-  const { face } = useEquipped();
   const still = useStill();
   const [open, setOpen] = useState(false);
   const left = day.work.filter((w) => w.state !== "done");
   const done = [...extra, ...day.work.filter((w) => w.state === "done")];
-  // the words beside the ring already say Nothing due or All done, so the day's own card is drawn
-  // only on an exam day with nothing else set, where those words would not say why
-  const examOnly = day.work.length === 0 && Boolean(day.exam);
   return (
     <>
       {/* today's Daily 10 and the challenge question lead the day, side by side, until each is done;
@@ -111,23 +123,20 @@ function Work({
       {(daily || challenge) && (
         <div className={styles.lead}>
           {daily && <DailyTen onStart={onDaily} />}
-          {challenge && <ChallengeCard onStart={onChallenge} />}
+          {challenge && <ChallengeCard onStart={onChallenge} quiet={planned && daily} />}
         </div>
       )}
       {left.length > 0 ? (
         <ul className={styles.list}>
-          {left.map((work) => (
-            <Item key={work.id} work={work} onFinish={onFinish} />
+          {left.map((work, i) => (
+            <Item
+              key={work.id}
+              work={work}
+              quiet={planned && (daily || challenge || i > 0)}
+              onFinish={planned && day.from > 0 ? undefined : onFinish}
+            />
           ))}
         </ul>
-      ) : examOnly ? (
-        // an exam day: the character in a party hat, hopping
-        <div className={styles.clear} data-in>
-          <span className={styles.hop}>
-            <Dressed face={face} outfit={wearing("Party hat")} size={96} />
-          </span>
-          <p>Exam day</p>
-        </div>
       ) : null}
       {/* opened, the done work rises to sit right under what is left, the same width */}
       {done.length > 0 && (
@@ -179,12 +188,19 @@ export default function Homework({
   examOpen,
   intro,
   onTrail,
+  planned = false,
+  onSkill,
 }: {
+  /** Pro and Free: the page is the student's own study plan, called Today. */
+  planned?: boolean;
+  /** Opens a skill's page in the Library, where its lesson is. */
+  onSkill?: (found: Found) => void;
   examOpen: boolean;
   intro: number;
   /** Names the page opened inside Homework (the Daily 10's start), with its way back. */
   onTrail: (trail: Trail | null) => void;
 }) {
+  const router = useRouter();
   const now = useClock();
   const today = useToday();
   /** The last day that can be stepped to: next week's Saturday. */
@@ -196,7 +212,8 @@ export default function Homework({
   // other work) still shows, and the day says it didn't load rather than "Nothing due"
   const failed = !!real?.failed;
   const matching = data?.placementPending ?? false;
-  const weekFor = (w: number) => (real ? realWeek(w, real, today) : weekOf(w, today));
+  const weekFor = (w: number) =>
+    real ? realWeek(w, real, today) : planned ? planWeekOf(w, today) : weekOf(w, today);
   const weekNow = real?.weekNow ?? WEEK_NOW;
   const weeks = real ? real.weeks : WEEKS;
   const FIRST = -(weekNow - 1) * 7 - today.getDay();
@@ -207,11 +224,30 @@ export default function Homework({
   const { layer, play } = usePlay(undefined, (done) => {
     const id = playing.current;
     if (done && id) setFinished((f) => [...f, id]);
+    // the plan reads what was done from the account, so leaving Today and coming back still shows it
+    if (done && id && planned) router.refresh();
   });
   const [cheer, setCheer] = useState(0);
   const [dailyDone, setDailyDone] = useState(real?.dailyDone ?? false);
   /** The Daily 10's start page is open. */
   const [dailyOpen, setDailyOpen] = useState(false);
+  /** The pack of flashcards that is open, and the plan's task it does. */
+  const [cards, setCards] = useState<{ pack: DeckPack; id: string; taskId: string } | null>(null);
+  const closeCards = () => {
+    setCards(null);
+    onTrail(null);
+    window.scrollTo({ top: 0 });
+  };
+  /** The pack's last card came up: it is done, on the account first. */
+  const cardsSeen = async () => {
+    if (!cards) return;
+    if (real) {
+      const kept = await planTaskDoneAction({ taskId: cards.taskId }).catch(() => null);
+      if (!kept?.ok) return; // not kept: it stays on the list
+      router.refresh();
+    }
+    setFinished((f) => [...f, cards.id]);
+  };
   // demo only: ?face=owl&wear=Top hat,Scarf dresses the student's character, to look at it dressed
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
@@ -250,9 +286,32 @@ export default function Homework({
     }));
   const days = mark(weekFor(week));
   const day = days[addDays(today, at).getDay()];
-  const exam = days[6];
-  const { all, done } = tally(day);
+  // the week's exam: any day of its week, but not the day of a class or session. A real student's
+  // held day is the server's word (classes earlier today count too); the design page reads its own
+  // made-up classes.
+  const weekStart = days[0].date.getTime();
+  const heldToday = real ? real.examOpensOn !== null : Boolean(weekFor(0)[today.getDay()].class);
+  const freeDay = real?.examOpensOn
+    ? dayStart(real.examOpensOn)
+    : ([...weekFor(0), ...weekFor(1)].find((d) => d.from > 0 && !d.class)?.date ??
+      addDays(today, 1));
+  const examOpens = week === 0 && heldToday ? freeDay.getTime() : weekStart;
+  // on a study plan the Daily 10 and the Challenge are two of the day's things
+  const things = planned && day.from === 0 ? 2 : 0;
+  const count = tally(day);
+  const all = count.all + things;
+  const done = count.done + (things ? (dailyDone ? 1 : 0) + (challenge === "done" ? 1 : 0) : 0);
   const left = all - done;
+  const todays = tally(mark(weekFor(0))[today.getDay()]);
+  const leftToday = todays.all - todays.done + (dailyDone ? 0 : 1) + (challenge === "done" ? 0 : 1);
+  /* the exam the plan has them take, and the day it is due */
+  const due = planned
+    ? real
+      ? real.plan?.examDue
+        ? dayStart(real.plan.examDue)
+        : null
+      : addDays(today, ((6 - today.getDay() + 6) % 7) + 1)
+    : undefined;
   // the next class from now, whatever day is being looked at
   const next = [...weekFor(0), ...weekFor(1)].find(
     (d) =>
@@ -269,9 +328,13 @@ export default function Homework({
     if (from.current !== 0) arrive(body.current, from.current);
   }, [at, whole]);
   // the words under the character: what is left, about how long it will take, and the class
-  const minutes = day.work
-    .filter((w) => w.state !== "done")
-    .reduce((n, w) => n + (w.sort === "cards" ? 4 : parseInt(w.much, 10) * 1.3), 0);
+  // (a piece that does not say how many questions it has, like a cohort post, adds no time; with no
+  // piece that says, the line is left out: it once read "About NaN minutes")
+  const takes = (w: WorkPiece) =>
+    w.sort === "cards" ? 4 : (parseInt(w.much, 10) || 0) * 1.3 || (planned ? 6 : 0);
+  // the Daily 10 is ten questions, the Challenge two hard ones
+  const daily = things ? (dailyDone ? 0 : 13) + (challenge === "done" ? 0 : 4) : 0;
+  const minutes = day.work.filter((w) => w.state !== "done").reduce((n, w) => n + takes(w), daily);
   const lines =
     all === 0
       ? // nothing was ever set for this day: say so, without praise for work that never existed
@@ -284,7 +347,7 @@ export default function Homework({
         ? [day.from < 0 ? "Nothing missed" : "All done", "Nice work"]
         : [
             `${left} ${day.from < 0 ? "missed" : day.from === 0 ? "left today" : "to do"}`,
-            `About ${Math.max(5, Math.round(minutes / 5) * 5)} minutes`,
+            ...(minutes > 0 ? [`About ${Math.max(5, Math.round(minutes / 5) * 5)} minutes`] : []),
             ...(day.class ? [`Class at ${day.class}`] : []),
           ];
   const R = 74;
@@ -299,10 +362,31 @@ export default function Homework({
   };
   if (dailyOpen) return <DailyStart onStart={dailyPlayed} onFinished={dailyPlayed} />;
 
+  if (cards)
+    return (
+      <FlashcardsPage
+        only={cards.pack}
+        onLast={() => void cardsSeen()}
+        onDone={() => {
+          closeCards();
+          setCheer(cheer + 1);
+        }}
+      />
+    );
+
   return (
     <div className={`${lib.library} ${styles.homework}`} data-whole={whole || undefined}>
       {layer}
-      <ExamBanner day={exam} now={now} number={weekNow + week} open={examOpen} />
+      {due !== null && (
+        <ExamBanner
+          opens={planned ? 0 : examOpens}
+          closes={planned ? Infinity : addDays(days[6].date, 1).getTime()}
+          now={now}
+          number={planned ? (real?.plan?.examNumber ?? 1) : weekNow + week}
+          open={examOpen}
+          due={due}
+        />
+      )}
       {(challenge === "banner" || challenge === "go") && (
         <ChallengeBanner
           now={challenge === "go"}
@@ -315,7 +399,11 @@ export default function Homework({
       )}
 
       {!whole && (
-        <section className={`${lib.glass} ${styles.side}`} aria-label="At a glance">
+        <section
+          className={`${lib.glass} ${styles.side}`}
+          data-planned={planned || undefined}
+          aria-label="At a glance"
+        >
           {/* Karman inside a ring that fills as the day's work is done */}
           <div className={styles.ring}>
             <svg viewBox="0 0 168 168" width="168" height="168" aria-hidden="true">
@@ -333,10 +421,11 @@ export default function Homework({
             <Buddy size={104} cheer={cheer} />
           </div>
           <Ticker lines={lines} />
-          <HomeworkReinforce />
+          {/* the plan already leads with what the last exam cost them */}
+          {!planned && <HomeworkReinforce />}
 
-          {/* the next class: a button with a clock counting down to it */}
-          {next && <ClassButton day={next} now={now} />}
+          {/* the next class: a button with a clock counting down to it; on a study plan, the workshop */}
+          {planned ? <NextWorkshop where="side" /> : next && <ClassButton day={next} now={now} />}
         </section>
       )}
 
@@ -396,7 +485,14 @@ export default function Homework({
                     }
                   />
                 )}
-                <span>{w ? "Week" : "Day"}</span>
+                <span>
+                  {w ? "Week" : "Day"}
+                  {planned && !w && leftToday > 0 && (
+                    <i className={plan.count} aria-label={`${leftToday} left today`}>
+                      {leftToday}
+                    </i>
+                  )}
+                </span>
               </button>
             ))}
           </div>
@@ -443,6 +539,7 @@ export default function Homework({
             <Work
               key={day.from}
               day={day}
+              planned={planned}
               challenge={day.from === 0 && challenge === "later"}
               onChallenge={() => setChallenge("go")}
               extra={
@@ -467,11 +564,38 @@ export default function Homework({
               daily={day.from === 0 && !dailyDone}
               onDaily={() => {
                 setDailyOpen(true);
-                onTrail({ name: "Daily 10", back: "Homework", go: closeDaily });
+                onTrail({ name: "Daily 10", back: planned ? "Today" : "Homework", go: closeDaily });
                 window.scrollTo({ top: 0 });
               }}
               onFinish={(id) => {
                 const piece = day.work.find((w) => w.id === id);
+                const task = piece?.task;
+                if (task?.type === "cards") {
+                  const pack = deckPack(task.skillId);
+                  if (!pack) return;
+                  setCards({ pack, id, taskId: task.id });
+                  onTrail({ name: pack.label, back: "Today", go: closeCards });
+                  return window.scrollTo({ top: 0 });
+                }
+                if (task && real) {
+                  const skill = skill72(task.skillId);
+                  if (!skill) return;
+                  if (task.type === "lesson") {
+                    void planTaskDoneAction({ taskId: task.id }).then(
+                      () => router.refresh(),
+                      () => undefined // not marked: it stays on the list
+                    );
+                    const found = everySkill.find((f) => f.skill.name === skill.name);
+                    return found && onSkill?.(found);
+                  }
+                  playing.current = id;
+                  const scope = { kind: "skill", skillId: skill.id } as const;
+                  return play(
+                    task.type === "set"
+                      ? { kind: "set", skillId: skill.id, skill: skill.name }
+                      : { kind: task.type, scope }
+                  );
+                }
                 if (piece?.review) {
                   playing.current = id;
                   return play({ kind: "review", setId: piece.review });
@@ -487,6 +611,7 @@ export default function Homework({
           </div>
         )}
       </section>
+      {planned && !whole && <NextWorkshop where="foot" />}
     </div>
   );
 }

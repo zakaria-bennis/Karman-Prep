@@ -29,7 +29,7 @@ export default function ComingSoonPage() {
     <div className="flex min-h-screen items-center justify-center bg-night px-6 text-ivory">
       <main className="w-full max-w-md text-center">
         <div className="mb-8 inline-flex items-center justify-center">
-          <KarmanLogo size={56} variant="stacked" />
+          <KarmanLogo tone="app" className="h-16" />
         </div>
 
         <h1 className="mb-3 text-3xl font-bold tracking-tight text-ivory">

@@ -277,7 +277,7 @@ describe("quiz actions", () => {
     expect(mocks.recordQuestionResponse).not.toHaveBeenCalled();
   });
 
-  it("returns the Free plan limit instead of saving once the 100 questions are used", async () => {
+  it("returns the Free plan limit instead of saving once the free questions are used", async () => {
     gate.assertQuestionsLeft.mockRejectedValueOnce(new PlanLimitError("limit reached"));
     const result = await actionRecordResponse({
       attempt_id: "00000000-0000-4000-8000-000000000010",

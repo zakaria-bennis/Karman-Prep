@@ -1,10 +1,10 @@
 /*
  * Settings' rules and words that need no server: where a link into a folder goes, what a tutor code's
- * answer says, how a plan's state is said, which plans are an upgrade, and what a scholarship claim's
- * state says. Pure, so it is unit-tested and shared by the pages that redirect into Settings.
+ * answer says, how a plan's state is said, the term carried in from the pricing page, and what a
+ * scholarship claim's state says. Pure, so it is unit-tested and shared by the pages that redirect into Settings.
  */
-import { COHORT_SCHOLARSHIP } from "@/lib/marketing/offer";
-import { BILLING_TERMS, type BillingTerm } from "@/lib/integrations/stripe/prices";
+import { COHORT_SCHOLARSHIP, PRO_DEFAULT_TERM, PRO_PLAN } from "@/lib/marketing/offer";
+import { isBillingTerm, type BillingTerm } from "@/lib/integrations/stripe/prices";
 import type { PlanId } from "@/lib/plans/catalog";
 import type { GrantSource } from "@/lib/plans/plan-data";
 import { centsToDollars } from "@/lib/scholarship/payout-split";
@@ -69,7 +69,7 @@ export interface PlanState {
   status: string | null;
   /** A Stripe customer exists, so the billing portal (card, receipts, plan) can open. */
   hasBilling: boolean;
-  /** A renewing plan is live, so a new plan is changed in the billing portal, never bought twice. */
+  /** A Pro plan paid through Stripe is live, so it is never bought twice. */
   renewing: boolean;
   /** The testing switch is on (the site lock is on): any plan can be picked for free. */
   testing: boolean;
@@ -119,32 +119,13 @@ export function planStateLine(state: PlanState, timeZone?: string): string | nul
   }
 }
 
-/** The plans Settings offers above this one: Free may take Practice or Pro, Practice may take Pro.
- *  The Cohort and Private start with a call, so they are on the pricing page, not here. */
-export function upgradesFor(planId: PlanId): ("practice" | "pro")[] {
-  if (planId === "free") return ["practice", "pro"];
-  if (planId === "practice") return ["pro"];
-  return [];
-}
-
-/** A plan picked on the pricing page and carried here (?plan=pro&term=quarter): Practice or Pro only,
- *  a term the code knows (monthly unless it says "quarter"). */
-export function readChoice(
-  get: (key: string) => string | null
-): { planId: "practice" | "pro"; term: BillingTerm } | null {
-  const plan = get("plan");
-  if (plan !== "practice" && plan !== "pro") return null;
+/** Pro picked on the pricing page and carried here (?plan=pro&term=quarter): the term it was picked
+ *  on, or the 3-month term when the address names none the code knows. Null for any other plan. */
+export function readChoice(get: (key: string) => string | null): { term: BillingTerm } | null {
+  if (get("plan") !== PRO_PLAN.id) return null;
   const term = get("term");
-  return {
-    planId: plan,
-    term:
-      term && (BILLING_TERMS as readonly string[]).includes(term) ? (term as BillingTerm) : "month",
-  };
+  return { term: isBillingTerm(term) ? term : PRO_DEFAULT_TERM };
 }
-
-/** Stripe Checkout for one plan and term (GET /checkout/start). */
-export const checkoutHref = (planId: "practice" | "pro", term: BillingTerm) =>
-  `/checkout/start?plan=${planId}&term=${term}`;
 
 // ---------------------------------------------------------------- the cohort scholarship
 

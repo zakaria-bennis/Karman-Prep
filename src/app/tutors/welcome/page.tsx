@@ -52,11 +52,7 @@ export default async function TutorWelcomePage({
       : "We couldn't find your account. Please sign in again.";
 
   return (
-    <PortalShell
-      portal="Tutor"
-      nav={[]}
-      title={refused ? "The tutor plan" : "Setting up your tutor plan"}
-    >
+    <PortalShell title={refused ? "The tutor plan" : "Setting up your tutor plan"}>
       {waiting && tries < RETRIES && (
         <meta
           httpEquiv="refresh"

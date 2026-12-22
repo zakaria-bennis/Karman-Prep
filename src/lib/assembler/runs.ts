@@ -18,9 +18,9 @@ import type { QuizQuestionWithChoices } from "@/types/quiz";
 import {
   catalogSkill,
   loadAdmittedBank,
+  loadAdmittedByIds,
   questionFamily,
   skillsInDomain,
-  skillsInSection,
 } from "./bank";
 import { DIAGNOSTIC_BLUEPRINT, assembleDiagnostic, assembleDomainQuiz, routeHarder } from "./forms";
 import { assertNotProOnly, assertQuestionsLeft } from "./plan-gate";
@@ -45,6 +45,8 @@ import { nextEndless, playOver } from "@/lib/play/server/play-runs";
 import { finishIfDue, finishRun, isDue, viewAfterFinish } from "./finish-run";
 import { sourceInRun } from "./variant-source";
 import { topUpEndless } from "@/lib/play/server/generated";
+import { pool72, sampleTagged } from "@/lib/play/server/pool72";
+import { SKILLS72 } from "@/lib/skills/ids72";
 import {
   buildView,
   gradeAgainst,
@@ -254,25 +256,69 @@ export async function startDomainQuiz(clerkId: string, domainId: string): Promis
 }
 
 /** The diagnostic, drawn from the bank: one timed module per section. Resumes or shows its report. */
+/** How many questions of each of the 72 skills the level check chooses from. */
+const DIAGNOSTIC_SAMPLE_PER_SKILL = 5;
+
 export async function startDiagnostic(clerkId: string): Promise<RunView> {
   const latest = await latestRunOfKind(clerkId, "diagnostic");
   const runKey = await nextDiagnosticRun(clerkId, latest);
   if (!runKey) return view(latest!);
   const seed = `${clerkId}:${runKey}`;
-  const bank = await loadAdmittedBank(
-    [...skillsInSection("reading"), ...skillsInSection("math")],
-    5,
-    false,
-    undefined,
-    { seed }
+  // Two short steps, not one grouped read: a few question ids of every skill (primary-key reads),
+  // then one read of only those questions, which runs the full gate on each. The grouped read of a
+  // whole section took 3 to 8.5 s against the live database and was cancelled at its 8 s limit, so
+  // the check never started; this way took 0.4 to 2.6 s and then 1.0 to 1.6 s (timed 2026-12-21,
+  // four runs, from a laptop).
+  // A cold first request can lose some of the 72 small reads, which left too few questions and showed
+  // the student an error that a second press cleared (founder, 2026-12-21: "I don't want to face this
+  // screen ever"). So a short draw is made again here, up to three times, before anything is said.
+  const draw = async () => {
+    const sampled = await sampleTagged(
+      SKILLS72.map((s) => s.id),
+      DIAGNOSTIC_SAMPLE_PER_SKILL
+    );
+    const bank = sampled
+      ? await loadAdmittedByIds([...sampled.keys()], 5, false, { seed })
+      : // no question is tagged yet: the sampled pool of each section, as before
+        await Promise.all(
+          (["Reading and Writing", "Math"] as const).map((section) =>
+            pool72(
+              SKILLS72.filter((s) => s.section === section).map((s) => s.id),
+              5,
+              false,
+              3,
+              { seed }
+            )
+          )
+        ).then((halves) => ({
+          items: halves.flatMap((h) => h.items),
+          snapshots: new Map(halves.flatMap((h) => [...h.snapshots])),
+        }));
+    const built = assembleDiagnostic(bank.items, { seed });
+    const parts = built.map((s) => ({
+      section: s.section,
+      first: s.items.map((i) => i.id),
+      minutes: DIAGNOSTIC_BLUEPRINT[s.section].minutes,
+    }));
+    const ids = parts.flatMap((p) => p.first);
+    return { sampled, bank, parts, ids };
+  };
+  const full = Object.values(DIAGNOSTIC_BLUEPRINT).reduce(
+    (n, part) => n + part.domains.reduce((m, d) => m + d.count, 0),
+    0
   );
-  const built = assembleDiagnostic(bank.items, { seed });
-  const parts = built.map((s) => ({
-    section: s.section,
-    first: s.items.map((i) => i.id),
-    minutes: DIAGNOSTIC_BLUEPRINT[s.section].minutes,
-  }));
-  const ids = parts.flatMap((p) => p.first);
+  let drawn: Awaited<ReturnType<typeof draw>> | null = null;
+  let failed: unknown = null;
+  for (let attempt = 0; attempt < 3 && (drawn?.ids.length ?? 0) < full; attempt++) {
+    try {
+      const next = await draw();
+      if (next.ids.length > (drawn?.ids.length ?? -1)) drawn = next;
+    } catch (error) {
+      failed = error;
+    }
+  }
+  if (!drawn) throw failed ?? new Error("No distinct approved questions are available");
+  const { sampled, bank, parts, ids } = drawn;
   if (ids.length < 20) throw new Error("No distinct approved questions are available");
   return view(
     await insertRun({
@@ -280,7 +326,18 @@ export async function startDiagnostic(clerkId: string): Promise<RunView> {
       kind: "diagnostic",
       runKey,
       scope: null,
-      form: { title: "Diagnostic", grading: "end", sections: timedSections(parts, false) },
+      form: {
+        title: "Level check",
+        grading: "end",
+        sections: timedSections(parts, false),
+        ...(sampled
+          ? {
+              skills72: Object.fromEntries(
+                ids.flatMap((id) => (sampled.has(id) ? [[id, sampled.get(id)!]] : []))
+              ),
+            }
+          : {}),
+      },
       snapshots: ids.map((id) => bank.snapshots.get(id)!),
       sequence: [],
       items: bank.items,
@@ -342,7 +399,7 @@ export async function answerQuestion(clerkId: string, raw: z.input<typeof answer
   const next = ids.find((id) => !responses.some((r) => r.questionId === id));
   if (run.completedAt || next !== input.questionId)
     throw new Error("Question is not next in this session");
-  // Full-length tests and the diagnostic sit outside Free's 100 questions.
+  // Full-length tests and the diagnostic sit outside Free's 50 questions.
   if ((COUNTED_RUN_KINDS as readonly string[]).includes(run.kind)) await accessRead;
   const correct = gradeAgainst(input.answer, snap);
   // Levels live per sub-skill; the answer row keeps the catalog skill the question lives under. A

@@ -9,10 +9,23 @@ const read = (p: string) => readFileSync(join(process.cwd(), "src", p), "utf8");
 const from = (code: string) => [...code.matchAll(/from "([^"]+)"/g)].map((m) => m[1]);
 
 describe("the portals' loading frame", () => {
-  it("has one sheet, its own", () => {
+  it("has one sheet, its own, and the loading logo", () => {
     expect(from(read("components/portal-kit/PortalLoading.tsx"))).toEqual([
+      "@/components/shared/LoadingLogo",
       "./portalLoading.module.css",
     ]);
+  });
+
+  it("brings in, with the loading logo, only that logo's own sheets", () => {
+    expect(from(read("components/shared/LoadingLogo.tsx"))).toEqual([
+      "./KarmanLogo",
+      "./logoMotion.module.css",
+      "./loadingLogo.module.css",
+    ]);
+    // the logo carries its rules inside the drawing, and imports no sheet
+    expect(
+      from(read("components/shared/KarmanLogo.tsx")).filter((p) => p.endsWith(".css"))
+    ).toEqual([]);
   });
 
   it.each(["dashboard/parent", "tutor", "admin"])("is all %s/loading.tsx draws", (portal) => {

@@ -14,11 +14,11 @@ import { section } from "@/lib/marketing/site-copy";
 export const metadata = pageMeta(
   ROUTES.privateStart,
   "Karman Prep: Choose a private package",
-  `${PRIVATE_PACKAGES.map((p) => `${p.name}, ${p.hours} one-hour sessions for ${F[p.id === "private-10" ? "small" : "large"].price}`).join(", or ")}. Book a free placement call, or buy a package now.`
+  `${PRIVATE_PACKAGES.map((p) => `${p.name}, ${p.hours} one-hour sessions for ${F[p.id === "private-10" ? "small" : "large"].price}`).join(", or ")}. Buy a package now, or book a free call first.`
 );
 
-/** Choosing a private package (founder, 2026-11-28): both packages, one picked, then a free placement
- *  call (the main way) or buying it now. ?plan=private-10 or private-20 opens with that one picked;
+/** Choosing a private package (founder, 2026-11-28): both packages, one picked, then buying it now
+ *  (the main way) or an optional free call first. ?plan=private-10 or private-20 opens with that one picked;
  *  Private 20 otherwise, the package the Private page leads with. */
 export default async function PrivateStartPage({
   searchParams,

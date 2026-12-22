@@ -209,11 +209,21 @@ export function summarise(
     };
   });
   skills.sort((a, b) => b.to - b.from - (a.to - a.from) || b.to - a.to);
+  const of72 = run.form.skills72;
+  const by72 = new Map<string, { right: number; total: number }>();
+  if (of72)
+    for (const r of responses) {
+      const id = of72[r.questionId];
+      if (!id) continue;
+      const got = by72.get(id) ?? { right: 0, total: 0 };
+      by72.set(id, { right: got.right + (r.isCorrect ? 1 : 0), total: got.total + 1 });
+    }
   return {
     right: responses.filter((r) => r.isCorrect).length,
     total: responses.length,
     sections,
     skills,
+    ...(by72.size ? { tested72: [...by72].map(([id, got]) => ({ id, ...got })) } : {}),
     tokens,
   };
 }

@@ -1,0 +1,33 @@
+# Every night, checks how every live question looks against docs/design/question-display-standard.md.
+# Read only. Fails, and GitHub emails the owner, when a live question has a fault. The repository is
+# public, so the log names question ids and kinds of fault only (never pass --words or --save here).
+name: Question display (nightly)
+
+on:
+  schedule:
+    - cron: "30 9 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: question-display-nightly
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Check every live question
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx tsx scripts/question-display/check-bank.ts
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

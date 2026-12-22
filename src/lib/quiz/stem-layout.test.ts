@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   layoutStem,
   readingPart,
-  splitMathStem,
+  underlineNamedPortion,
   unwrapMathProse,
   unwrapProse,
 } from "./stem-layout";
@@ -194,61 +194,134 @@ describe("readingPart", () => {
   });
 });
 
-describe("splitMathStem (a math question with a figure)", () => {
-  it("puts the setup left and the last sentence right", () => {
-    expect(
-      splitMathStem("The table shows a club's weekly sign-ups. How many joined in week 3?")
-    ).toMatchObject({
-      lead: "The table shows a club's weekly sign-ups.",
-      ask: "How many joined in week 3?",
-    });
-  });
-  it("does not cut inside a decimal", () => {
-    const s =
-      "A shop sells pens for $1.25 each and pads for $3.50 each. A buyer spends $22.75 in all. How many pads did the buyer get?";
-    expect(splitMathStem(s)?.ask).toBe("How many pads did the buyer get?");
-  });
-  it("never picks a note in brackets as the question", () => {
-    const s =
-      "A runner covers 5 laps of a 400-meter track. How many miles does she run? (Use 1 mile = 1,600 meters.)";
-    expect(splitMathStem(s)).toMatchObject({
-      lead: "A runner covers 5 laps of a 400-meter track.",
-      ask: "How many miles does she run? (Use 1 mile = 1,600 meters.)",
-    });
-  });
-  it("keeps a note on its own line with the question above it", () => {
-    const s =
-      "The graph shows a tank draining.\nWhat is the rate, in liters per minute?\n(Round to the nearest whole number.)";
-    expect(splitMathStem(s)?.ask).toBe(
-      "What is the rate, in liters per minute?\n(Round to the nearest whole number.)"
-    );
-  });
-  it("never cuts inside math that runs over lines", () => {
-    const s = "$$\\begin{aligned} x &= 1 \\\\\nY &= 2\\end{aligned}$$ What is y?";
-    expect(splitMathStem(s)).toBeNull();
-  });
-  it("does not cut a sentence at a stored line break", () => {
-    const s = "The system has one solution (x, y). What is the value of\nx + y?";
-    expect(splitMathStem(s)?.ask).toBe("What is the value of\nx + y?");
-  });
-  it("cuts after an equation on its own line", () => {
-    expect(splitMathStem("f(x) = 3x + 2\nWhat is f(5)?")?.ask).toBe("What is f(5)?");
-  });
-  it("leaves a lone question whole", () => {
-    expect(splitMathStem("What is the area of the triangle shown?")).toBeNull();
-  });
-  it("closes up a run of blank lines", () => {
-    expect(splitMathStem("A survey of gamers.\n\n\nWhich group is largest?")?.lead).toBe(
-      "A survey of gamers."
-    );
-  });
-});
-
 describe("unwrapMathProse equations", () => {
   it("keeps two equations on their own lines", () => {
     expect(unwrapMathProse("y = x² − 37x\ny = 2x + 1")).toBe("y = x² − 37x\ny = 2x + 1");
   });
   it("keeps a line that starts with a variable", () => {
     expect(unwrapMathProse("where a is a constant\nb = 4")).toBe("where a is a constant\nb = 4");
+  });
+});
+
+describe("the student's goal goes with the question", () => {
+  it("joins the goal to the question, never the notes", () => {
+    const blocks = layoutStem(
+      "While researching a topic, a student has taken the following notes:\n• Maple trees turn red in fall.\n• Oak trees turn brown in fall.\n\nThe student wants to contrast the two trees.\n\nWhich choice most effectively uses relevant information from the notes to accomplish this goal?"
+    );
+    expect(blocks.at(-1)).toEqual({
+      kind: "prompt",
+      text: "The student wants to contrast the two trees. Which choice most effectively uses relevant information from the notes to accomplish this goal?",
+    });
+    expect(blocks.some((b) => b.kind === "prose" && /student wants/.test(b.text))).toBe(false);
+  });
+});
+
+describe("unwrapMathProse joins after a one-letter word and before a number", () => {
+  it("joins 'after a\\nstudy' and 'by\\n50%'", () => {
+    expect(unwrapMathProse("hours after a\nstudy began, rising by\n50% every day")).toBe(
+      "hours after a study began, rising by 50% every day"
+    );
+  });
+});
+
+describe("a named underlined portion", () => {
+  const ask =
+    "Which choice best describes the function of the underlined portion in the text as a whole?";
+  it("underlines the words in the passage and drops the line that named them", () => {
+    const text = `Bees dance. Some studies say the dance maps food, but others disagree.\n\nUnderlined portion: “Some studies say the dance maps food,”\n${ask}`;
+    expect(underlineNamedPortion(text)).toBe(
+      `Bees dance. <u>Some studies say the dance maps food,</u> but others disagree.\n\n${ask}`
+    );
+    const blocks = layoutStem(text);
+    expect(blocks.map((b) => b.kind)).toEqual(["prose", "prompt"]);
+    expect(JSON.stringify(blocks)).not.toContain("Underlined portion");
+  });
+  it("leaves the text as stored when the words are not in the passage exactly once", () => {
+    const text = `Bees dance.\n\nUnderlined portion: “Wasps sing,”\n\n${ask}`;
+    expect(underlineNamedPortion(text)).toBe(text);
+  });
+});
+
+// Invented stems only: the repository is public. Each one copies the shape of a live question.
+describe("unwrapMathProse sentences broken mid-line", () => {
+  // the shape of the question in the founder's screenshot (2026-12-20): lines ending "a" and "by"
+  const pond =
+    "\\(F(t) = 4{,}000\\left(\\frac{5}{4}\\right)^{\\frac{3t}{7}}\\)\nThe function \\(F\\) gives the estimated number of fish in a pond \\(t\\) weeks after a\ncount began. According to the function, the number of fish is estimated to grow by\n25% every \\(d\\) days. What is the value of \\(d\\)?";
+  it("joins a break after a one-letter word and before a number, and keeps the equation line", () => {
+    const out = unwrapMathProse(pond);
+    expect(out.split("\n")).toHaveLength(2);
+    expect(out).toContain("weeks after a count began");
+    expect(out).toContain("grow by 25% every");
+    expect(out.length).toBe(pond.length);
+  });
+  it.each([
+    [
+      "The club has a budget of\n$310. How many shirts can it buy?",
+      "The club has a budget of $310. How many shirts can it buy?",
+    ],
+    ["What is the value of\n\\(\\cos(M)\\)?", "What is the value of \\(\\cos(M)\\)?"],
+    [
+      "in square yards, of this garden? (1 yard =\n3 feet)",
+      "in square yards, of this garden? (1 yard = 3 feet)",
+    ],
+    [
+      "one of the triangle’s sides is\n9. What is its perimeter?",
+      "one of the triangle’s sides is 9. What is its perimeter?",
+    ],
+    [
+      "The function \\(R(x) = 240(1.03)^{x}\\)\nmodels the rent of a shop",
+      "The function \\(R(x) = 240(1.03)^{x}\\) models the rent of a shop",
+    ],
+    [
+      "The function g is defined by\ng(x) = cˣ + d\nwhere c and d are positive constants.",
+      "The function g is defined by g(x) = cˣ + d where c and d are positive constants.",
+    ],
+  ])("joins %j", (src, want) => {
+    expect(unwrapMathProse(src)).toBe(want);
+  });
+  it("closes up a word hyphenated across the break without changing the length", () => {
+    const src = "the number of 6-\nfoot boards that the mill cuts";
+    const out = unwrapMathProse(src);
+    expect(out).toBe("the number of 6-\u2060foot boards that the mill cuts");
+    expect(out.length).toBe(src.length);
+  });
+  it.each([
+    "The table shows the number of pens of each color.\nIf one of these pens is picked at random, what is the probability?",
+    "Which of the following must be true?\nI. The mean height\nII. The median height",
+    "Data set P: 4, 7, 9, 12, 18\nData set Q: 5, 8, 10, 13, m\nData sets P and Q each consist of 5 values.",
+    "31, 44, 45, 52, 27, 29\nWhat is the median of the data set shown?",
+    "$$5x + 6y = 2$$\n$$kx + 18y = 9$$\nIn the given system, k is a constant.",
+    "The given expression can be rewritten as\nc(2x² + 5x + 11)",
+    "Average rainfall\nBased on the frequency table, what is the greatest value?",
+    "A system:\nx + 4y = 2\nx − 4y = 8\nWhat is x?",
+    "First paragraph of words here\n\nsecond paragraph",
+  ])("keeps the lines of %j", (src) => {
+    expect(unwrapMathProse(src)).toBe(src);
+  });
+});
+
+describe("faults the live check found (2026-12-20)", () => {
+  it("makes a sentence broken by an empty line whole again", () => {
+    expect(
+      layoutStem("The otter swam to the far\n\nbank of the river.\n\nWhich choice is best?")[0]
+    ).toEqual({ kind: "prose", text: "The otter swam to the far bank of the river." });
+  });
+  it("keeps two real paragraphs, and a poem, apart", () => {
+    expect(layoutStem("The otter swam.\n\nit was cold.\n\nWhich choice is best?")).toHaveLength(3);
+    expect(
+      layoutStem("A poem.\n\nThe river runs\nand runs and\n\nruns away\nand on\n\nWhat is it?")
+        .length
+    ).toBeGreaterThan(3);
+  });
+  it("underlines words a line names instead of printing the line", () => {
+    const claim = layoutStem(
+      "Otters play. They play to learn.\nUnderlined claim: They play to learn.\n\nWhich finding supports the underlined claim?"
+    );
+    expect(claim[0]).toMatchObject({ text: "Otters play. <u>They play to learn.</u>" });
+    const word = layoutStem(
+      "She placed him near forty.\n\nThe word placed is underlined in the excerpt.\n\nWhat does “placed” mean?"
+    );
+    expect(word[0]).toMatchObject({ text: "She <u>placed</u> him near forty." });
+    expect(word).toHaveLength(2);
   });
 });

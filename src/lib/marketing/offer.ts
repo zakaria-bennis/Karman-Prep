@@ -218,40 +218,79 @@ export const PLAN_IDS = [
 ] as const;
 export type PlanId = (typeof PLAN_IDS)[number];
 
-/** Free: 100 questions in total, plus one free full-length test. No card, no guarantee. */
+/** Free: 50 questions in total (founder, 2026-12-21: 50, not 100, so the study plan stops partway
+ *  and the trial is offered), plus one free full-length test. No guarantee. */
+const FREE_QUESTIONS = 50;
 export const FREE_PLAN = {
   id: "free",
   name: "Free",
   price: 0,
-  questionLimit: 100,
+  questionLimit: FREE_QUESTIONS,
   fullLengthTests: 1,
-  includes: ["100 practice questions in total", "One full-length practice test"],
+  includes: [`${FREE_QUESTIONS} practice questions in total`, "One full-length practice test"],
 } as const;
 
-/** The core question pool with written explanations. No guarantee. */
+/** The core question pool with written explanations. No guarantee. Not sold to families (founder,
+ *  2026-12-20: Pro is the one self-study product): it is the plan a school or a tutor's code gives
+ *  each student, so it has no price of its own. */
 export const PRACTICE_PLAN = {
   id: "practice",
   name: "Practice",
-  monthly: 39,
-  /** One payment for three months. */
-  threeMonths: 89,
   pool: "core",
   explanations: "written",
 } as const;
 
-/** Every question, the hard mastery pool included, with video explanations. No guarantee. */
+/** Every question, the hard mastery pool included, with video explanations. Carries the Pro
+ *  guarantee (PRO_GUARANTEE below). The one self-study plan families buy. Prices set 2026-12-20
+ *  (founder's go-ahead on the market comparison): at or under OnePrep Pro on every term, a third
+ *  under Acely. */
 export const PRO_PLAN = {
   id: "pro",
   name: "Pro",
-  monthly: 69,
-  /** One payment for three months. */
-  threeMonths: 149,
+  monthly: 99,
+  /** One payment every three months. */
+  threeMonths: 199,
+  /** One payment for twelve months. It does not renew (PRO_TERMS.year). */
+  year: 399,
   pool: "mastery",
   explanations: "video",
 } as const;
 
+/** The three ways to pay for Pro, in the order the plan picker lists them: shortest at the left,
+ *  longest at the right (founder, 2026-12-22). The 3-month term is the
+ *  one chosen for the family until they pick another. `months` is the time one payment covers.
+ *  The year is paid once and ends by itself: nobody needs a second year of SAT prep. */
+export const PRO_TERMS = [
+  { term: "month", months: 1, price: PRO_PLAN.monthly, renews: true },
+  { term: "quarter", months: 3, price: PRO_PLAN.threeMonths, renews: true },
+  { term: "year", months: 12, price: PRO_PLAN.year, renews: false },
+] as const;
+export type ProTerm = (typeof PRO_TERMS)[number]["term"];
+export const PRO_DEFAULT_TERM: ProTerm = "quarter";
+
+/** Pro's free trial (founder, 2026-12-20): three days of everything, then the chosen term's price.
+ *  The selling pages never mention a card either way; the payment page states the amount and the
+ *  day it is charged. */
+export const PRO_TRIAL = { days: 3 } as const;
+
+/** The launch price (founder, 2026-12-20): the 3-month term is sold under its regular price until
+ *  the day of the March SAT, and the regular price is shown crossed out beside it until then. The
+ *  day it ends, `PRO_PLAN.threeMonths` is raised to `regularPrice` and the Stripe price with it. */
+export const PRO_LAUNCH = {
+  term: "quarter",
+  regularPrice: 249,
+  /** The last day of the launch price, Central time: the March SAT. */
+  lastDay: "2027-03-06",
+} as const;
+
+/** The launch price is still on at `now`: through `lastDay`, until midnight Central. */
+export function proLaunchOn(now: Date): boolean {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(now);
+  return today <= PRO_LAUNCH.lastDay && PRO_PLAN.threeMonths < PRO_LAUNCH.regularPrice;
+}
+
 /** Monthly and 3-month plans renew until cancelled; cancelling stops the next payment and the plan
- *  runs to the end of the time paid for. The site says it in three words (founder, 2026-11-09). */
+ *  runs to the end of the time paid for. The 12-month plan is one payment and never renews. The site says it in three words (founder, 2026-11-09). */
 export const PLAN_RENEWAL = "Cancel any time.";
 
 /** School licenses: every student gets a Practice plan of their own, not a shared pool. */
@@ -315,6 +354,7 @@ export const DIAGNOSTIC = {
 
 /**
  * The guarantee (see docs/business/guarantee.md). The Cohort, Private 10 and Private 20 carry it.
+ * Pro has its own, smaller one: PRO_GUARANTEE below.
  *
  * - The rules (who is covered, what the student does, what comes back, how to claim) are the founder's
  *   of 2026-11-08, reviewed by a lawyer (founder, 2026-11-09).
@@ -450,6 +490,64 @@ export function guaranteeBandLabel(i: number): string {
   return i === 0
     ? `${band.upTo} or lower`
     : `${GUARANTEE.bands[i - 1].upTo + SCORE_STEP} to ${band.upTo}`;
+}
+
+/**
+ * The Pro guarantee (founder, 2026-12-19: "for pro, not necessarily practice"). Self-study, so every
+ * requirement is something the portal counts by itself, and the targets sit below the Cohort's.
+ * Practice and Free carry no guarantee. NOT yet read by a lawyer: the Terms section built from this
+ * (src/lib/pro-guarantee/words.ts) is flagged for that.
+ *
+ * - Start: an official SAT only (never the placement exam: nobody supervises it), from the last
+ *   `GUARANTEE.baselineMonths` months, sent as the College Board score report. The day it is accepted
+ *   the start locks and the `windowDays` days begin; work done before that day does not count.
+ * - Work, inside those days: Pro the whole time with no gap, the Daily 10 on `dailyTenDays` different
+ *   days, and `fullExams` full-length exams finished.
+ * - Final score: an official SAT taken after the work is done, while still on Pro or within
+ *   `satAfterProDays` days of Pro ending (founder, 2026-12-19: he does not want a student to stop,
+ *   forget it all, and then claim; and a student can always stay on Pro until a test date). Its
+ *   report is sent within `GUARANTEE.claimDays` days of the test.
+ * - Missed target with every box ticked: the family chooses the Pro payments of those days back
+ *   (what Stripe shows was paid for them and never more; no ceiling of its own, founder
+ *   2026-12-19) or
+ *   `freeProMonths` more months of Pro. Once per student.
+ */
+export const PRO_GUARANTEE = {
+  planId: "pro",
+  /** Starting score up to `upTo`: points promised. Above the last band there is no target, and the
+   *  family is told before paying. Founder, 2026-12-19: Pro must stay weaker than the Cohort and
+   *  Private guarantees, and +100 covers a start up to 1200 only. Every band stays under the
+   *  Cohort's number for the same start (rules.test.ts checks it), so the last band ends at 1400,
+   *  where the Cohort drops to 40. */
+  bands: [
+    { upTo: 1200, gain: 100 },
+    { upTo: 1400, gain: 50 },
+  ],
+  windowDays: 90,
+  dailyTenDays: 60,
+  fullExams: 8,
+  /** The SAT is taken while Pro is still active, with no gap since the start, or at most this
+   *  many days after Pro ends. */
+  satAfterProDays: 14,
+  freeProMonths: 3,
+  claimEmail: GUARANTEE.claimEmail,
+} as const;
+
+/** Points Pro promises for a starting score, or null when there is no target. */
+export function proGuaranteedGain(start: number): number | null {
+  return PRO_GUARANTEE.bands.find((b) => start <= b.upTo)?.gain ?? null;
+}
+
+/** The lowest starting score with no Pro target: one score step above the last band. */
+export const PRO_NO_TARGET_FROM =
+  PRO_GUARANTEE.bands[PRO_GUARANTEE.bands.length - 1].upTo + SCORE_STEP;
+
+/** "1200 or lower", "1210 to 1400": the starting scores Pro band `i` covers. */
+export function proGuaranteeBandLabel(i: number): string {
+  const band = PRO_GUARANTEE.bands[i];
+  return i === 0
+    ? `${band.upTo} or lower`
+    : `${PRO_GUARANTEE.bands[i - 1].upTo + SCORE_STEP} to ${band.upTo}`;
 }
 
 /** Who we tell, before they pay, that a program probably isn't worth their money. */

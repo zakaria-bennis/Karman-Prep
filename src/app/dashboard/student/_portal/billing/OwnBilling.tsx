@@ -1,7 +1,7 @@
 "use client";
 
 /*
- * Karman's own billing page for a renewing plan (founder, 2026-12-05; design A, "Rows"), in place of
+ * Karman's own billing page for a Pro plan (founder, 2026-12-05; design A, "Rows"), in place of
  * Stripe's hosted page: the plan and its next payment or last day, the card, the receipts, change
  * the card, cancel with a reason, and keep the plan after all. Billing reads as more Settings rows.
  * The cancel step takes the folder's place (it slides in, as a folder does) and Keep my plan brings
@@ -10,13 +10,15 @@
  * server's (src/lib/portal/billing-actions.ts), which acts only for whoever pays for the plan. A
  * plan someone else pays for (a parent) shows its name and dates and one line, nothing more. The
  * paying parent gets these same rows in the parent portal, for each child (`child`). On the design
- * page (no real account) a made-up Practice plan moves through the same steps and nothing reaches
- * Stripe.
+ * page (no real account) a made-up Pro plan moves through the same steps and nothing reaches
+ * Stripe. The term (monthly, 3 months, 12 months) is chosen when the plan is bought; this page
+ * does not change it.
  */
 import { motion } from "framer-motion";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useStill } from "@/lib/painting/useStill";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
+import { PRO_DEFAULT_TERM } from "@/lib/marketing/offer";
 import {
   actionBillingDetails,
   actionCancelPlan,
@@ -34,18 +36,17 @@ import { Group, Row, Say } from "../settingsControls";
 import styles from "../settings.module.css";
 import type { CardSaved } from "@/lib/portal/billing-actions";
 import { CardForm } from "./CardForm";
-import { PlanChange } from "./PlanChange";
 import { Note, Reasons } from "./CancelBits";
 import own from "./billing.module.css";
 import { WORDS, dayOf } from "./words";
 
 const SLIDE = { type: "spring", stiffness: 460, damping: 36, mass: 1 } as const;
 
-/** The design page's made-up plan: Practice by the month, renewing on January 4. */
+/** The design page's made-up plan: Pro on its default term, renewing on January 4. */
 const STAND_IN: BillingView = {
-  planId: "practice",
-  term: "month",
-  price: planPrice("practice", "month"),
+  planId: "pro",
+  term: PRO_DEFAULT_TERM,
+  price: planPrice("pro", PRO_DEFAULT_TERM),
   status: "active",
   renewsOn: "2027-01-04T12:00:00Z",
   endsOn: null,
@@ -64,8 +65,6 @@ export function OwnBilling({
   real,
   dark,
   fallback,
-  want,
-  onChanged,
 }: {
   /** The connected student whose plan it is, in the parent portal; unset on the student's own. */
   child?: string;
@@ -73,10 +72,6 @@ export function OwnBilling({
   dark: boolean;
   /** The plain Plan card: shown while the billing loads, and when there is none to show. */
   fallback: ReactNode;
-  /** A plan picked on the pricing page, offered as a change of this one. */
-  want?: "practice" | "pro" | null;
-  /** Called once the plan changed (Practice to Pro), so the rest of Settings reads it again. */
-  onChanged?: () => void;
 }) {
   const still = useStill();
   const [view, setView] = useState<BillingView | null>(real ? null : STAND_IN);
@@ -89,8 +84,6 @@ export function OwnBilling({
   const inFlight = useRef(false);
   // the page shows still on arrival; only a change of step slides
   const moved = useRef(false);
-  // read again once the plan changes
-  const [reads, setReads] = useState(0);
   // every action names the child when the paying parent acts from the parent portal
   const as = child ? { child } : {};
 
@@ -107,7 +100,7 @@ export function OwnBilling({
     return () => {
       live = false;
     };
-  }, [real, reads, child]);
+  }, [real, child]);
 
   if (!view)
     return (
@@ -161,18 +154,11 @@ export function OwnBilling({
     try {
       const r = real
         ? await actionKeepPlan(as).catch(() => null)
-        : { ok: true as const, renewsOn: view.endsOn, switchOn: null };
+        : { ok: true as const, renewsOn: view.endsOn };
       if (!r?.ok) return setSaid({ tone: "problem", text: r?.error ?? WORDS.failed });
       const renews = r.renewsOn ?? view.endsOn;
       setView({ ...view, renewsOn: renews, endsOn: null });
-      // a switch to Practice set before the cancel is back: the change rows read it again
-      if (r.switchOn) setReads((n) => n + 1);
-      setSaid({
-        tone: "done",
-        text: r.switchOn
-          ? WORDS.doneKeepSwitch(dayOf(r.switchOn))
-          : WORDS.doneKeep(renews ? dayOf(renews) : day),
-      });
+      setSaid({ tone: "done", text: WORDS.doneKeep(renews ? dayOf(renews) : day) });
     } finally {
       inFlight.current = false;
       setBusy(false);
@@ -226,6 +212,8 @@ export function OwnBilling({
   const card = view.card;
   const live = view.status !== "canceled";
 
+  // the 12-month plan has no next payment: the row names the last day paid for
+  const nextName = view.term === "year" ? WORDS.paidThrough : WORDS.next;
   // someone else pays: the plan and its dates, and who to ask. No price, card, receipts or changes
   if (!view.payer)
     return (
@@ -234,7 +222,7 @@ export function OwnBilling({
         {view.endsOn ? (
           <Row name={WORDS.endsShort} value={dayOf(view.endsOn)} />
         ) : (
-          <Row name={WORDS.next} value={view.renewsOn ? dayOf(view.renewsOn) : undefined} />
+          <Row name={nextName} value={view.renewsOn ? dayOf(view.renewsOn) : undefined} />
         )}
         <Say tone="note">{child ? OTHER_PAYS : PARENT_PAYS}</Say>
       </Group>
@@ -310,25 +298,9 @@ export function OwnBilling({
                 }
               />
             ) : (
-              <Row name={WORDS.next} value={view.renewsOn ? dayOf(view.renewsOn) : undefined} />
+              <Row name={nextName} value={view.renewsOn ? dayOf(view.renewsOn) : undefined} />
             )}
           </Group>
-          {live && !view.trouble && (
-            <PlanChange
-              key={reads}
-              child={child}
-              real={real}
-              planId={view.planId}
-              term={view.term}
-              renewsOn={view.renewsOn}
-              want={want}
-              onChanged={() => {
-                if (!real) setView({ ...view, planId: "pro", price: planPrice("pro", view.term) });
-                setReads((n) => n + 1);
-                onChanged?.();
-              }}
-            />
-          )}
           {view.status === "past_due" && <Say tone="problem">{WORDS.pastDue}</Say>}
           {view.trouble && <Say tone="problem">{WORDS.trouble}</Say>}
           {said && <Say tone={said.tone}>{said.text}</Say>}

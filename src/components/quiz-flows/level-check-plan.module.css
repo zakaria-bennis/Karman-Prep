@@ -1,0 +1,359 @@
+/* The study plan on the level check's result (LevelCheckPlan.tsx). It sits on the exam ending's
+   space glass and uses its variables (--card, --gold, --good, --ink, --soft). Every square is a
+   rounded square, never a circle (founder, 2026-12-21). Cards are flat: no edge, stripe or glow. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.tiles > li {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  padding: 18px;
+  border-radius: 18px;
+  background: var(--card);
+}
+.tiles p {
+  margin: 0;
+}
+.num {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--soft);
+}
+.num b {
+  display: block;
+  font-size: clamp(40px, 4.6vw, 56px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  /* a cool white, barely violet: the button color is kept for buttons (founder, 2026-12-21) */
+  color: #f1eefc;
+  font-variant-numeric: tabular-nums;
+}
+/* the SAT's own piece: the date as a calendar leaf, and the days left */
+.sat {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 22px;
+  align-items: center;
+  margin-top: 12px;
+  padding: 22px;
+  border-radius: 22px;
+  background:
+    radial-gradient(
+      120% 140% at 0% 0%,
+      color-mix(in srgb, var(--gold) 34%, transparent),
+      transparent 60%
+    ),
+    radial-gradient(90% 120% at 100% 100%, rgb(214 36 130 / 0.3), transparent 65%), var(--card);
+}
+.sat p {
+  margin: 0;
+}
+.leaf {
+  display: grid;
+  width: 104px;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #fff8ea;
+  color: #1a1206;
+  text-align: center;
+  transform: rotate(-4deg);
+  box-shadow: 0 16px 30px -14px rgb(0 0 0 / 0.6);
+}
+.leaf span {
+  padding: 6px 0;
+  background: var(--gold);
+  color: #1a1206;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.leaf b {
+  padding: 4px 0 10px;
+  font-size: 56px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+}
+.satSaid {
+  display: grid;
+  gap: 4px;
+}
+.satDate {
+  font-size: clamp(24px, 3vw, 34px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.left {
+  display: grid;
+  justify-items: end;
+  text-align: right;
+}
+.left b {
+  font-size: clamp(56px, 7vw, 88px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 0.95;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+/* a slow light crossing the number, so it reads as lit from inside */
+.left b.sheen {
+  background:
+    linear-gradient(105deg, transparent 38%, rgb(255 255 255 / 0.9) 50%, transparent 62%) 0 0 / 250%
+      100% no-repeat,
+    var(--gold);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 18px color-mix(in srgb, var(--gold) 55%, transparent));
+  animation: sheen 4.5s 1.2s ease-in-out infinite;
+}
+@keyframes sheen {
+  from {
+    background-position:
+      130% 0,
+      0 0;
+  }
+  45%,
+  to {
+    background-position:
+      -90% 0,
+      0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rail {
+    transition: none;
+  }
+  .left b.sheen {
+    animation: none;
+    background-position:
+      130% 0,
+      0 0;
+  }
+}
+.left > span {
+  color: var(--soft);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+/* the schedule's heading: which week is on screen, between the two arrows */
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px;
+}
+.head p {
+  display: grid;
+  justify-items: center;
+  margin: 0;
+}
+.head b {
+  font-size: 20px;
+  font-weight: 800;
+}
+.head button {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--ink);
+  cursor: pointer;
+}
+.head button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.head button:focus-visible {
+  outline: var(--ring-w) solid var(--focus-ink, var(--ink));
+  outline-offset: var(--ring-gap);
+}
+.head svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* The schedule: a row of day cards that slides (founder, 2026-12-22: "in a card format where the
+   cards are rotating on a carousel", with more height). A card holds the weekday, the date and the
+   day's work; a rest day's card is quieter. Three show and the next fades at the edge. */
+.rail {
+  --fade-r: 14%;
+  --gap: 12px;
+  display: flex;
+  gap: var(--gap);
+  min-height: 196px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  transition: height 200ms ease-out;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  mask-image: linear-gradient(to right, #000 calc(100% - var(--fade-r)), transparent 100%);
+}
+.rail::-webkit-scrollbar {
+  display: none;
+}
+.rail[data-end] {
+  --fade-r: 0%;
+}
+.rail:focus-visible {
+  outline: var(--ring-w) solid var(--focus-ink, var(--ink));
+  outline-offset: var(--ring-gap);
+}
+.rail > li {
+  flex: 0 0 calc((100% - 3 * var(--gap)) / 3.4);
+  min-width: 0;
+  scroll-snap-align: start;
+  border-radius: 20px;
+  background: var(--card);
+}
+.rail > li[data-kind="rest"] {
+  background: color-mix(in srgb, var(--card) 45%, transparent);
+}
+.rail p {
+  margin: 0;
+}
+/* two classes: the result page clears the padding of every p and ul inside it */
+.rail .when {
+  display: grid;
+  gap: 4px;
+  padding: 18px 20px 0;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.when b {
+  color: var(--ink);
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0;
+}
+.rail .rest {
+  padding: 16px 20px 0;
+  color: color-mix(in srgb, var(--soft) 70%, transparent);
+  font-size: 15px;
+  font-weight: 600;
+}
+.rail .works {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 16px 20px 0;
+  list-style: none;
+}
+.work {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.icon {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: rgb(var(--good));
+}
+.icon [data-fill] {
+  fill: color-mix(in srgb, currentColor 26%, transparent);
+}
+.work[data-sort="exam"] .icon,
+.work[data-sort="sat"] .icon {
+  color: var(--gold);
+}
+.work[data-sort="review"] .icon {
+  color: rgb(176 148 255);
+}
+.what {
+  display: grid;
+  gap: 1px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.what b {
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.25;
+}
+.what small {
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+.note {
+  margin: 0;
+  color: var(--soft);
+  font-size: 14px;
+}
+@media (max-width: 1000px) {
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .sat {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .left {
+    grid-column: 1 / -1;
+    grid-auto-flow: column;
+    justify-content: start;
+    align-items: baseline;
+    gap: 10px;
+    justify-items: start;
+  }
+  /* a phone shows two cards and the edge of the third */
+  .rail {
+    --gap: 10px;
+  }
+  .rail > li {
+    flex-basis: calc((100% - 2 * var(--gap)) / 2.3);
+  }
+  .rail .when,
+  .rail .works,
+  .rail .rest {
+    padding-inline: 14px;
+  }
+}
+@media (max-width: 560px) {
+  .tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .leaf {
+    width: 84px;
+  }
+  .leaf b {
+    font-size: 44px;
+  }
+}

@@ -30,6 +30,7 @@ import {
 import { mergePrefs, ownStudent, portalDb, viewedStudent, type Failure } from "./own-student";
 import { isPhotoUrl, prefsPatchSchema } from "./prefs";
 import { emptySchema, nameSchema } from "./settings-schemas";
+import { STUDY_CHOICE_KEY, studyChoiceSchema } from "./study-choice";
 
 // ---------------------------------------------------------------- choices
 
@@ -43,6 +44,16 @@ export async function actionSavePrefs(input: unknown): Promise<{ ok: true } | Fa
   const who = await ownStudent();
   if (!who.ok) return who;
   return mergePrefs(who.student.id, parsed.data.patch);
+}
+
+/** Keeps the hours and days the student's study plan is built from (study-choice.ts): the level
+ *  check's result saves them, and the portal's home builds the same plan from them. */
+export async function actionSaveStudyChoice(input: unknown): Promise<{ ok: true } | Failure> {
+  const parsed = studyChoiceSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "That choice could not be saved." };
+  const who = await ownStudent();
+  if (!who.ok) return who;
+  return mergePrefs(who.student.id, { [STUDY_CHOICE_KEY]: parsed.data });
 }
 
 // ---------------------------------------------------------------- name

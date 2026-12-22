@@ -248,6 +248,7 @@ async function loadChild(ctx: ParentContext, child: Child, now: Date): Promise<C
     chat: chat.lines,
     thread,
     guarantee: guaranteeFor(planId, official.start?.score ?? null, scoreOf(s).now),
+    pro: data.proGuarantee?.standing ?? null,
     start,
     startWhy: start === "review" ? official.reviewWhy : null,
     promise,

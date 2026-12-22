@@ -22,11 +22,11 @@
   font-weight: 600;
   line-height: 1.45;
 }
-/* the upload's button takes the page's blue, like every other button here */
+/* the upload's button is the page's main button: the logo's yellow, on this night page (brand-buttons.css) */
 .ks .ob-entry {
   --ink: rgb(var(--k-ivory));
-  --go: rgb(var(--k-info));
-  --on-go: rgb(var(--k-surface));
+  --go: var(--brand-go-dark);
+  --on-go: var(--brand-on-go);
 }
 .ks .ob-entry h2 {
   margin: 0;

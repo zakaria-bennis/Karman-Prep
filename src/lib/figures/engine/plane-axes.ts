@@ -30,6 +30,7 @@ import { axisNames, categoryLabels } from "./axis-names";
 import { numberWidth, textBox, textOverlap, textWidth } from "./labels";
 import type { SceneIssue, SceneItem, ThinnedTicks as Thinned } from "./scene";
 import type { PlaneFrame } from "./spec";
+import { minorTicks } from "./minor-ticks";
 import { axisTicks, tickValues } from "./ticks";
 
 export type Box = { width: number; height: number };
@@ -288,7 +289,20 @@ function arrowEnds(frame: PlaneFrame): "end" | "both" | null {
 const groups = (frame: PlaneFrame, axis: "x" | "y") =>
   frame.thousands === true || frame.thousands === axis;
 
-type Axes = { items: SceneItem[]; issues: SceneIssue[]; thinned: Thinned[] };
+/** A number on an axis (or the axis's one-letter name): its label, where its tick is (px), and the way to the next label (px). */
+export type AxisNumber = {
+  label: TextItem;
+  axis: "x" | "y" | "origin" | "name";
+  at: [number, number];
+  pitch: number;
+};
+
+type Axes = {
+  items: SceneItem[];
+  issues: SceneIssue[];
+  thinned: Thinned[];
+  numbers: AxisNumber[];
+};
 
 /**
  * The origin's label at the first free corner of where the axes meet (px X, Y),
@@ -312,10 +326,14 @@ function originLabel(frame: PlaneFrame, X: number, Y: number, items: SceneItem[]
   for (const [x, y, anchor] of corners) {
     const label: TextItem = { t: "text", x, y, text, role: "ink-muted", anchor };
     if (text === "O") label.italic = true;
-    if (!collides(label, items, true)) return { items: [label], issues: [], thinned: [] };
+    if (!collides(label, items, true)) {
+      const numbers: AxisNumber[] = [{ label, axis: "origin", at: [X, Y], pitch: 0 }];
+      return { items: [label], issues: [], thinned: [], numbers };
+    }
   }
   return {
     items: [],
+    numbers: [],
     thinned: [],
     issues: [
       {
@@ -339,13 +357,22 @@ function axes(frame: PlaneFrame, m: Mapper, yMode: YAxisMode, c: Corners = {}): 
   const cy = yAxis ? c.y : undefined;
   // The x-axis sits at y = 0, or the nearer frame edge, or a broken y-axis's corner; a
   // number line sits at the bottom. The y-axis likewise.
-  const ax = cy ?? (yAxis ? clamp(0, frame.y) : frame.y[0]);
-  const ay = c.x ?? clamp(0, frame.x);
+  // frame.xAxisAt and frame.yAxisAt put an axis on the window's bottom or left edge.
+  const ax = cy ?? (yAxis && frame.xAxisAt !== "bottom" ? clamp(0, frame.y) : frame.y[0]);
+  const ay = c.x ?? (frame.yAxisAt === "left" ? frame.x[0] : clamp(0, frame.x));
   const font = HOUSE.font;
   const off = HOUSE.labelOffset;
   const arrows = arrowEnds(frame);
   const run = arrows ? ARROW_RUN : 0;
-  const back = arrows === "both" ? ARROW_RUN : 0;
+  // With arrows at both ends, an axis gets its back arrow only where it runs past 0 into the
+  // negatives: an axis that starts at 0 (or at a break) starts at the corner, with no arrow
+  // pointing back (founder, 2026-12-20: axes look like they go on forever, but only one way
+  // when the graph is the first quadrant).
+  const backward = (range: readonly [number, number], broken: boolean) =>
+    arrows === "both" && !broken && range[0] < 0;
+  const xBack = backward(frame.x, c.x !== undefined);
+  const yBack = backward(frame.y, cy !== undefined);
+  const ends = (both: boolean) => (both ? "both" : "end") as "both" | "end";
   // A break's zig-zag sits halfway between its corner and the range's start.
   const xZig = c.x === undefined ? undefined : (px(c.x) + px(frame.x[0])) / 2;
   const yZig = cy === undefined ? undefined : (py(cy) + py(frame.y[0])) / 2;
@@ -353,24 +380,25 @@ function axes(frame: PlaneFrame, m: Mapper, yMode: YAxisMode, c: Corners = {}): 
   const yFrom = cy ?? frame.y[0];
   const xAxis: SceneItem = {
     t: "path",
-    d: axisPath(px(xFrom) - back, px(frame.x[1]) + run, py(ax), true, xZig),
+    d: axisPath(px(xFrom) - (xBack ? ARROW_RUN : 0), px(frame.x[1]) + run, py(ax), true, xZig),
     role: "ink",
     weight: "line",
     partId: "axis",
   };
-  if (arrows) xAxis.arrows = arrows;
+  if (arrows) xAxis.arrows = arrows === "both" ? ends(xBack) : arrows;
   const items: SceneItem[] = [xAxis];
   const issues: SceneIssue[] = [];
   const thinned: Thinned[] = [];
+  const numbers: AxisNumber[] = [];
   if (yAxis) {
     const yLine: SceneItem = {
       t: "path",
-      d: axisPath(py(yFrom) + back, py(frame.y[1]) - run, px(ay), false, yZig),
+      d: axisPath(py(yFrom) + (yBack ? ARROW_RUN : 0), py(frame.y[1]) - run, px(ay), false, yZig),
       role: "ink",
       weight: "line",
       partId: "axis",
     };
-    if (arrows) yLine.arrows = arrows;
+    if (arrows) yLine.arrows = arrows === "both" ? ends(yBack) : arrows;
     items.push(yLine);
   }
   const tick = HOUSE.tickLength / 2;
@@ -426,14 +454,16 @@ function axes(frame: PlaneFrame, m: Mapper, yMode: YAxisMode, c: Corners = {}): 
       // The digits center on the tick and a minus sign hangs to their left, as the SAT
       // sets negative numbers, which also keeps "−1" clear of the y labels by the origin.
       const hang = x < 0 ? textWidth(MINUS) / 2 : 0;
-      items.push({
+      const label: TextItem = {
         t: "text",
         x: X - hang,
         y: Y + tick + font,
         text,
         role: "ink-muted",
         anchor: "middle",
-      });
+      };
+      items.push(label);
+      numbers.push({ label, axis: "x", at: [X, Y], pitch: Math.abs(px(x + xStep) - X) });
       below = Math.max(below, Y + tick + font);
     }
     // A broken x-axis's corner reads 0, under the y-axis.
@@ -485,8 +515,10 @@ function axes(frame: PlaneFrame, m: Mapper, yMode: YAxisMode, c: Corners = {}): 
       // label at the corner wins and a y label that really meets it is left off. Any
       // other y label that meets an x label (near the origin, in a small box), or a
       // 0 the frame asks for on each axis, is reported.
-      if (!collides(label, items)) items.push(label);
-      else if (sharedOrigin || both || corner || Math.abs(y - ax) > EPS) {
+      if (!collides(label, items)) {
+        items.push(label);
+        numbers.push({ label, axis: "y", at: [X, Y], pitch: Math.abs(py(y + yStep) - Y) });
+      } else if (sharedOrigin || both || corner || Math.abs(y - ax) > EPS) {
         issues.push({
           code: "crowded_ticks",
           partId: "axis",
@@ -500,6 +532,7 @@ function axes(frame: PlaneFrame, m: Mapper, yMode: YAxisMode, c: Corners = {}): 
     const origin = originLabel(frame, px(ay), py(ax), items);
     items.push(...origin.items);
     issues.push(...origin.issues);
+    numbers.push(...origin.numbers);
   }
   if (!frame.categories) {
     items.push(
@@ -526,38 +559,13 @@ function axes(frame: PlaneFrame, m: Mapper, yMode: YAxisMode, c: Corners = {}): 
     );
   }
   const names = drawnFrame(frame, { x: c.x, y: cy });
-  items.push(...axisNames(names, m, { ax, ay, yAxis, below, yLabelWidth, run }));
-  return { items, issues, thinned };
-}
-
-/**
- * Unlabelled tick marks every `step` along `range` (counted from `origin`), shorter
- * than a labelled tick (HOUSE.minorTickLength): none where a labelled tick (every
- * `labelled`) or the other axis (`cross`) already is. `path` draws one across the
- * axis at a value.
- */
-function minorTicks(
-  range: [number, number],
-  step: number | undefined,
-  labelled: number,
-  origin: number,
-  cross: number,
-  path: (v: number, half: number) => string
-): SceneItem[] {
-  if (!step) return [];
-  const onLabel = (v: number) => {
-    if (!labelled) return false;
-    const k = (v - origin) / labelled;
-    return Math.abs(k - Math.round(k)) < 1e-6;
-  };
-  return tickValues(range[0], range[1], step, origin)
-    .filter((v) => !onLabel(v) && Math.abs(v - cross) > EPS)
-    .map((v) => ({
-      t: "path",
-      d: path(v, HOUSE.minorTickLength / 2),
-      role: "ink",
-      weight: "line",
-    }));
+  const named = axisNames(names, m, { ax, ay, yAxis, below, yLabelWidth, run });
+  items.push(...named);
+  for (const label of named) {
+    if (label.t !== "text" || label.text.length !== 1) continue;
+    numbers.push({ label, axis: "name", at: [label.x, label.y], pitch: 0 });
+  }
+  return { items, issues, thinned, numbers };
 }
 
 /**
@@ -652,6 +660,8 @@ export function planeAxes(
   frame: PlaneFrame;
   issues: SceneIssue[];
   thinned: Thinned[];
+  /** The numbers on the axes, for clear-numbers.ts to move clear of what is graphed. */
+  numbers: AxisNumber[];
 } {
   const f: PlaneFrame = frame.categories ? { ...frame, x: [0, frame.categories.length] } : frame;
   const yMode = opts.y ?? "ticks";
@@ -664,5 +674,6 @@ export function planeAxes(
     frame: f,
     issues: drawn.issues,
     thinned: drawn.thinned,
+    numbers: drawn.numbers,
   };
 }

@@ -107,30 +107,60 @@ describe("answer choices", () => {
 });
 
 describe("question header", () => {
-  it("shows mark for review only when grading waits until the end", () => {
-    setup();
-    expect(screen.queryByRole("button", { name: "Mark for review" })).toBeNull();
-  });
-  it("end mode has mark for review as a toggle", () => {
+  it("a timed section has no Mark for review: the bookmark does that job", () => {
     setup({ mode: modeFor("diagnostic", { baseSeconds: 60, hasTutor: false }) });
-    const mark = screen.getByRole("button", { name: "Mark for review" });
-    expect(mark).toHaveAttribute("aria-pressed", "false");
-    fireEvent.click(mark);
-    expect(mark).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("button", { name: "Mark for review" })).toBeNull();
+    const bookmark = screen.getByRole("button", { name: "Bookmark" });
+    expect(bookmark).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(bookmark);
+    expect(bookmark).toHaveAttribute("aria-pressed", "true");
   });
-  it("offers Flag for my tutor, in the More menu, only to tutored students", () => {
-    setup({ onFlagForTutor: () => undefined });
+  it("Send to tutor is only under the explanation, and only for tutored students", () => {
+    const graded = { math: { ...FIXTURE[1].key, isCorrect: false, studentAnswer: "A" } };
+    // not tutored: never shown
+    const plain = setup({
+      mode: modeFor("review", { hasTutor: false }),
+      reviews: graded,
+      onFlagForTutor: () => undefined,
+    });
+    expect(screen.queryByRole("button", { name: "Send to tutor" })).toBeNull();
+    plain.unmount();
+    // tutored, before the answer is in: not shown, and not in More
+    const before = setup({
+      mode: modeFor("skill", { hasTutor: true }),
+      onFlagForTutor: () => undefined,
+    });
+    expect(screen.queryByRole("button", { name: "Send to tutor" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "More" }));
-    expect(screen.queryByRole("button", { name: "Flag for my tutor" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /tutor/i })).toBeNull();
+    before.unmount();
+    // tutored, explained: at the foot of the explanation
+    setup({
+      mode: modeFor("review", { hasTutor: true }),
+      reviews: graded,
+      onFlagForTutor: () => undefined,
+    });
+    const explanation = screen.getByRole("region", { name: "Explanation" });
+    expect(within(explanation).getByRole("button", { name: "Send to tutor" })).toBeTruthy();
   });
-  it("tutored students can flag a question for their tutor from More; bookmark is a toggle", () => {
-    setup({ mode: modeFor("skill", { hasTutor: true }), onFlagForTutor: () => undefined });
-    expect(screen.queryByRole("button", { name: "Flag for my tutor" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "More" }));
-    expect(screen.getByRole("button", { name: "Flag for my tutor" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Bookmark" })).toHaveAttribute(
+  it("sending to the tutor can be undone, and the question stays bookmarked", () => {
+    const onFlagForTutor = vi.fn();
+    const onRemoveTutorFlag = vi.fn();
+    setup({
+      mode: modeFor("review", { hasTutor: true }),
+      reviews: { math: { ...FIXTURE[1].key, isCorrect: false, studentAnswer: "A" } },
+      onFlagForTutor,
+      onRemoveTutorFlag,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send to tutor" }));
+    expect(onFlagForTutor).toHaveBeenCalledWith("math", "");
+    expect(screen.getByText("Sent to your tutor", { selector: "span:not([role])" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(onRemoveTutorFlag).toHaveBeenCalledWith("math");
+    expect(screen.getByRole("button", { name: "Send to tutor" })).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Bookmark" })[0]).toHaveAttribute(
       "aria-pressed",
-      "false"
+      "true"
     );
   });
   it("on a computer the bookmark is in the bar beside Highlight; on a phone, by the question", () => {
@@ -221,7 +251,6 @@ describe("restoring after a reload", () => {
         math: {
           answer: "C",
           crossedOut: [],
-          markedForReview: false,
           ink: { strokes: [] },
           undo: [],
           redo: [],
@@ -255,7 +284,6 @@ describe("restoring after a reload", () => {
         math: {
           answer: "D",
           crossedOut: [],
-          markedForReview: false,
           ink: { strokes: [] },
           undo: [],
           redo: [],

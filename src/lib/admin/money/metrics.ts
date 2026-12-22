@@ -8,7 +8,6 @@
 import {
   FREE_PLAN,
   MARCH_PROGRAM,
-  PRACTICE_PLAN,
   PRIVATE_PACKAGES,
   PRO_PLAN,
   SCHOOL_PLAN,
@@ -22,6 +21,7 @@ import {
   isRenewingPlan,
   monthlyValue,
   paymentFor,
+  termOf,
 } from "./economics";
 import {
   FAMILIES,
@@ -129,7 +129,8 @@ function shortDate(iso: string): string {
   });
 }
 
-/** The ladder, in the founder's order: Free, Practice, Pro, Cohort, Private 10 and 20, Tutor affiliate, Schools. */
+/** The ladder, in the founder's order: Free, Pro, Cohort, Private 10 and 20, Tutor affiliate, Schools.
+ *  Practice has no row: it is not sold, only given by a school or a tutor's code. */
 export function planLadder(
   input: RevenueInput,
   charges: Charge[],
@@ -138,12 +139,10 @@ export function planLadder(
 ): PlanRow[] {
   const end = now + 1;
   const live = input.subs.filter((s) => liveAt(s, now, now));
-  const renewing = (planId: "practice" | "pro" | "tutor-affiliate", price: string): PlanRow => {
+  const renewing = (planId: "pro" | "tutor-affiliate", price: string): PlanRow => {
     const subs = live.filter((s) => s.planId === planId);
-    const quarterly = subs.filter(
-      (s) => s.term === "quarter" && RENEWING_PLANS[planId].threeMonths !== null
-    );
-    const monthly = subs.length - quarterly.length;
+    const on = (term: string) => subs.filter((s) => termOf(planId, s.term) === term).length;
+    const [monthly, quarterly, yearly] = [on("month"), on("quarter"), on("year")];
     const note =
       planId === "tutor-affiliate"
         ? `${plural(input.sponsoredStudents, "student")} on tutors' codes`
@@ -151,7 +150,8 @@ export function planLadder(
           ? null
           : [
               monthly && `${monthly} monthly`,
-              quarterly.length && `${quarterly.length} every 3 months`,
+              quarterly && `${quarterly} every 3 months`,
+              yearly && `${yearly} for 12 months`,
             ]
               .filter(Boolean)
               .join(", ");
@@ -214,12 +214,8 @@ export function planLadder(
       note: `${FREE_PLAN.questionLimit} questions and ${plural(FREE_PLAN.fullLengthTests, "full-length test")}`,
     },
     renewing(
-      "practice",
-      `${formatPrice(PRACTICE_PLAN.monthly)} a month or ${formatPrice(PRACTICE_PLAN.threeMonths)} for 3 months`
-    ),
-    renewing(
       "pro",
-      `${formatPrice(PRO_PLAN.monthly)} a month or ${formatPrice(PRO_PLAN.threeMonths)} for 3 months`
+      `${formatPrice(PRO_PLAN.monthly)} a month, ${formatPrice(PRO_PLAN.threeMonths)} every 3 months or ${formatPrice(PRO_PLAN.year)} for 12 months`
     ),
     oneTime(
       "cohort",

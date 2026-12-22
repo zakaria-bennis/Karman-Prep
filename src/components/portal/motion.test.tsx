@@ -3,7 +3,6 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { Num } from "./primitives";
 import { LevelRing, Ring } from "./Ring";
-import { SkillSquares } from "./SkillSquares";
 
 describe("portal motion markup", () => {
   afterEach(cleanup);
@@ -47,11 +46,5 @@ describe("portal motion markup", () => {
     expect(ring.style.getPropertyValue("--kp-p")).toBe("0.62");
     expect(ring.hasAttribute("data-split")).toBe(false);
     expect(split.hasAttribute("data-split")).toBe(true);
-  });
-
-  it("skill squares are numbered for their pop-in", () => {
-    const { container } = render(<SkillSquares skills={[1, 2, 3]} label="Algebra" />);
-    const squares = [...container.querySelectorAll(".kp-sq")] as HTMLElement[];
-    expect(squares.map((s) => s.style.getPropertyValue("--i"))).toEqual(["0", "1", "2"]);
   });
 });

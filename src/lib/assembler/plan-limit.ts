@@ -3,8 +3,9 @@
  * reached": server actions return this value instead of throwing, because Next hides thrown
  * messages in production. The client shows the upgrade prompt (`UpgradePrompt`) when it sees it.
  */
+import { FREE_PLAN } from "@/lib/marketing/offer";
 
-export const FREE_QUESTIONS_MESSAGE = "You have used the Free plan's 100 questions.";
+export const FREE_QUESTIONS_MESSAGE = `You have used the Free plan's ${FREE_PLAN.questionLimit} questions.`;
 
 /** A core plan's practice set has nothing here, but Pro's pool does: the questions left are level 7,
  *  which is Pro's (founder, 2026-11-29). The client shows the Pro lock instead of an empty set. */

@@ -1,7 +1,7 @@
 /* The painted home page (founder's direction, 2026-11-09; the contract is in
    .impeccable/surfaces/src-app-site-page-tsx.md). One sales argument told across one journey: a filmed
    descent sits behind everything, from space through the cloud into a valley, as the page scrolls
-   (SiteFootage.tsx, components/footage). Words sit straight on the scene, on a soft band of mist with no edge, never
+   (SiteValley.tsx, lib/valley). Words sit straight on the scene, on a soft band of mist with no edge, never
    in a box. Light mode is one day: ink on cream mist. Dark mode is one night: cream on night mist (the
    rules are at the end of this file). Every action is ink, never a bright colour: the painting is the colour.
    Rounded, soft shapes that settle when pressed. The feeling is hand-painted and quiet, like a Ghibli
@@ -25,8 +25,8 @@
   --soft: #f1e9dc;
   --line: rgba(29, 26, 34, 0.14);
   --go-edge: #000;
-  --accent: var(--go);
-  --marigold: var(--go);
+  --accent: var(--cobalt);
+  --marigold: var(--cobalt);
   --marigold-hi: #37313f;
   --marigold-ink: #1d1a22;
   --on-mari: #fffaf3;
@@ -106,10 +106,7 @@
   }
 }
 .ks.lit .hd .mark {
-  font-family: var(--font-young-serif), Georgia, serif;
-  font-weight: 400;
   font-size: clamp(28px, 2.4vw, 34px);
-  letter-spacing: -0.01em;
   transition: transform 0.5s var(--spring);
 }
 .ks.lit .hd nav {
@@ -204,7 +201,7 @@
   margin-left: 10px;
   border: 0;
   background: var(--go);
-  color: var(--cream);
+  color: var(--on-go);
   padding: 0 24px;
   min-height: 48px;
   font-weight: 600;
@@ -219,12 +216,16 @@
   box-shadow: 0 4px 10px -8px rgba(29, 26, 34, 0.7);
   transition-duration: var(--t-press);
 }
+/* the menu button is three bare lines, no circle, fill, edge or shadow (founder, 2026-12-17): they start at one
+   left edge and step down in length, longest on top, and the top line ends on the page's margin. Black by day,
+   white at night. While the menu is open the outer two cross into an X; the same button closes it. */
 .ks.lit .hd .menu {
   border: 0;
-  background: var(--cream);
-  box-shadow: 0 10px 22px -14px rgba(29, 26, 34, 0.6);
+  border-radius: 10px;
+  background: none;
+  box-shadow: none;
+  color: #000;
 }
-/* the menu button is three lines that cross into an X while the menu is open: the same button closes it */
 .ks.lit .hd .menu i {
   display: block;
 }
@@ -233,22 +234,34 @@
 .ks.lit .hd .menu::after {
   content: "";
   position: absolute;
-  left: 50%;
+  left: 20px;
   top: 50%;
-  width: 18px;
-  height: 2px;
-  margin: -1px 0 0 -9px;
+  width: 24px;
+  height: 2.5px;
+  margin-top: -1.25px;
   border-radius: 2px;
   background: currentColor;
+  transform-origin: center;
   transition:
     transform 0.45s var(--spring),
+    width 0.3s var(--out),
+    left 0.3s var(--out),
     opacity 0.2s var(--out);
 }
 .ks.lit .hd .menu::before {
-  transform: translateY(-6px);
+  transform: translateY(-7px);
+}
+.ks.lit .hd .menu i {
+  width: 17px;
 }
 .ks.lit .hd .menu::after {
-  transform: translateY(6px);
+  width: 11px;
+  transform: translateY(7px);
+}
+.ks.lit .hd .menu[aria-expanded="true"]::before,
+.ks.lit .hd .menu[aria-expanded="true"]::after {
+  left: 21px;
+  width: 22px;
 }
 .ks.lit .hd .menu[aria-expanded="true"]::before {
   transform: rotate(45deg);
@@ -258,15 +271,17 @@
 }
 .ks.lit .hd .menu[aria-expanded="true"] i {
   opacity: 0;
-  transform: scaleX(0.2);
+}
+.ks.lit .hd .menu:focus-visible {
+  outline-offset: 2px;
 }
 @media (hover: hover) and (pointer: fine) {
   .ks.lit .hd .mark:hover {
     transform: rotate(-3deg) scale(1.05);
   }
   .ks.lit .hd .cta:hover {
-    background: #3560d6;
-    color: var(--cream);
+    background: color-mix(in srgb, var(--go) 86%, #fff);
+    color: var(--on-go);
     transform: translateY(-2px);
   }
 }
@@ -284,8 +299,8 @@
   .ks.lit .hd .menu {
     display: inline-block;
     flex: none;
-    width: 46px;
-    height: 46px;
+    width: 44px;
+    height: 44px;
     min-height: 0;
     padding: 0;
     margin-left: 8px;
@@ -414,7 +429,7 @@
       transparent 70%
     ),
     var(--go);
-  color: var(--cream);
+  color: var(--on-go);
   font-weight: 600;
   font-size: clamp(20px, 1.6vw, 23px);
   letter-spacing: -0.01em;
@@ -480,7 +495,7 @@
   width: 24px;
   height: 24px;
   background: none;
-  color: var(--cream);
+  color: var(--on-go);
   overflow: visible;
 }
 .ks.lit .btn .go svg {
@@ -4115,17 +4130,17 @@ html.claim-go .ks .claim .keep {
   color: var(--cream);
 }
 .ks.lit[data-mode="dark"] .hd .cta {
-  background: #e7cf9a;
-  color: var(--ink);
+  background: var(--go);
+  color: var(--on-go);
 }
 @media (hover: hover) and (pointer: fine) {
   .ks.lit[data-mode="dark"] .hd .cta:hover {
-    background: #f1dcab;
-    color: var(--ink);
+    background: color-mix(in srgb, var(--go) 86%, #fff);
+    color: var(--on-go);
   }
 }
 .ks.lit[data-mode="dark"] .hd .menu {
-  color: var(--ink);
+  color: #fff;
 }
 .ks.lit[data-mode="dark"] .nav-mark {
   background: rgba(255, 250, 243, 0.16);
@@ -4160,11 +4175,11 @@ html.claim-go .ks .claim .keep {
       rgba(255, 255, 255, 0.4),
       transparent 70%
     ),
-    #e7cf9a;
-  color: #1d1a22;
+    var(--go);
+  color: var(--on-go);
 }
 .ks.lit[data-mode="dark"] .btn .go {
-  color: var(--ink);
+  color: var(--on-go);
 }
 /* anything that is a cream card keeps ink words */
 .ks.lit[data-mode="dark"] .sheet {
@@ -4307,7 +4322,7 @@ html.claim-go .ks .claim .keep {
   place-items: center;
   box-sizing: border-box;
   border: 2.5px solid #fffaf3;
-  background: var(--go, #2449b8);
+  background: var(--cobalt, #2449b8);
   color: #fffaf3;
   font: inherit;
   font-weight: 600;
@@ -4345,10 +4360,10 @@ html.claim-go .ks .claim .keep {
   box-shadow: 0 4px 10px -6px rgba(29, 26, 34, 0.7);
 }
 .ks .hd .acct-wrap button.acct[aria-expanded="true"] {
-  box-shadow: 0 0 0 3px var(--go, #2449b8);
+  box-shadow: 0 0 0 3px var(--cobalt, #2449b8);
 }
 .ks .hd .acct-wrap button.acct:focus-visible {
-  outline: var(--ring-w) solid var(--go, #2449b8);
+  outline: var(--ring-w) solid var(--cobalt, #2449b8);
   outline-offset: var(--ring-gap);
 }
 @media (hover: hover) and (pointer: fine) {
@@ -4356,20 +4371,19 @@ html.claim-go .ks .claim .keep {
     filter: brightness(1.08);
   }
 }
-/* on a phone the picture sits beside the menu button: the two are the same size and the same round shape, with
-   a clear gap between them, so they read as a pair and neither is pressed by mistake */
+/* on a phone the picture sits beside the menu button: the two are the same size, with a clear gap between them,
+   so neither is pressed by mistake */
 @media (max-width: 960px) {
   .ks.lit[data-in] .hd .acct-wrap {
     margin: 0 12px 0 8px;
   }
   .ks.lit[data-in] .hd .menu {
     box-sizing: border-box;
-    width: 46px;
-    height: 46px;
-    min-height: 46px;
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
     padding: 0;
     margin-left: 0;
-    border-radius: 50%;
   }
 }
 /* the menu under the picture: who is signed in, then where they can go, then Sign out */
@@ -4469,7 +4483,7 @@ html.claim-go .ks .claim .keep {
   background: rgba(125, 125, 140, 0.24);
 }
 .ks .hd .acct-wrap .acct-menu :is(a, button):focus-visible {
-  outline: var(--ring-w) solid var(--go, #2449b8);
+  outline: var(--ring-w) solid var(--cobalt, #2449b8);
   outline-offset: -3px;
 }
 .ks .hd .acct-wrap .acct-menu button[disabled] {

@@ -90,8 +90,8 @@ export async function portalConfiguration(): Promise<string> {
 /** Marks the configuration that offers no "Cancel plan" (and no plan switch), in Stripe's notes. */
 const NO_CANCEL = "no-cancel";
 
-/** The portal configuration for a student's family: card, invoices and details only. A Practice or
- *  Pro plan is ended or changed on Karman's own billing page, which keeps the reason and says what
+/** The portal configuration for a student's family: card, invoices and details only. A Pro
+ *  plan is ended on Karman's own billing page, which keeps the reason and says what
  *  happens; Stripe's page must never offer its own "Cancel plan" beside it (billing test,
  *  2026-12-17). Made once, in the mode of the key in use, and found again by its note. */
 export async function noCancelConfiguration(): Promise<string> {

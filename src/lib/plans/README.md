@@ -52,8 +52,12 @@ rules (`./access`, `./catalog`) are safe anywhere.
 
 ## Where access comes from
 
-- `public.subscriptions` (Stripe): practice, pro, tutor-affiliate. Active and
-  trialing count; past_due counts until `current_period_end`.
+- `public.subscriptions` (Stripe): pro, tutor-affiliate. Active and trialing
+  count; past_due counts until `current_period_end`. Pro's `billing_term` is
+  `month`, `quarter` or `year`; `year` is one payment for 12 months that does not
+  renew. Practice is not sold (founder, 2026-12-20): it comes only from a grant
+  (a school seat, a tutor's code, an admin), and a `practice` subscription row
+  from before then is ignored.
 - `public.plan_grants` (migration `20261108110000_plan_grants.sql`): one-time
   purchases, school seats, tutor-affiliate seats, admin grants. A grant counts
   when started, not expired and not revoked. A tutor-affiliate grant also needs
@@ -110,7 +114,7 @@ quizzes (`quiz_attempts` / `question_responses`) and the quiz runs
 (`quiz_runs` / `quiz_run_responses`), in
 `supabasePlanDataSource().answeredQuestionCount`. Among quiz runs only the
 Daily 10, practice sets and Domain quizzes count (`COUNTED_RUN_KINDS`): the
-free full-length test and the diagnostic do not use up the 100 questions.
+free full-length test and the diagnostic do not use up the 50 questions.
 
 The quiz flows read this through `src/lib/assembler/plan-gate.ts`.
 

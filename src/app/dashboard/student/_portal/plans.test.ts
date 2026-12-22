@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { tuckedIn } from "./More";
-import { PLANS, SCHOOL_MENU, menuOf } from "./plans";
+import { PLANS, SCHOOL_MENU, TODAY_MENU, labelOf, menuOf } from "./plans";
 
 describe("the portal's menus", () => {
   it("keeps the Practice menu for a Practice student with no school", () => {
@@ -19,6 +19,18 @@ describe("the portal's menus", () => {
     // everything the Practice menu has is still there
     for (const p of PLANS.practice.rail) expect(menu.rail).toContain(p);
     expect(tuckedIn(menu)).toEqual(["rewards"]);
+  });
+
+  it("lands Pro and Free on Today, their study plan", () => {
+    const menu = menuOf("practice", false, true);
+    expect(menu).toBe(TODAY_MENU);
+    expect(menu.home).toBe("homework");
+    expect(menu.bar).toHaveLength(5);
+    for (const p of PLANS.practice.rail) expect(menu.rail).toContain(p);
+    expect(labelOf("homework", menu)).toBe("Today");
+    expect(labelOf("homework", PLANS.cohort)).toBe("Homework");
+    // a school seat keeps its teachers' Homework
+    expect(menuOf("practice", true, true)).toBe(SCHOOL_MENU);
   });
 
   it("leaves the taught plans as they are", () => {

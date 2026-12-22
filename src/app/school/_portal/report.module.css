@@ -1,5 +1,5 @@
 /* The class report: a sheet of paper, on screen and printed. Ink on cream; the levels in the
-   portals' three greens (the kit's light values, set here because paper sits outside the portal). */
+   gem's three colours (the kit's values, set here because paper sits outside the portal). */
 .paper {
   --ink: #1d1a22;
   --soft: #5d5866;
@@ -7,6 +7,9 @@
   --p1: #86d0ac;
   --p2: #38a47b;
   --p3: #0a5a43;
+  --lv1: #6ec1ff;
+  --lv2: #5fe0a8;
+  --lv3: #ffc94a;
   min-height: 100dvh;
   padding: 24px 16px 48px;
   background: #ebe6dc;
@@ -44,13 +47,9 @@
   border-bottom: 1px solid var(--line);
 }
 
+/* Karman's logo (KarmanLogo), at the top of the sheet */
 .word {
-  font:
-    400 18px/1 var(--font-young-serif),
-    Georgia,
-    serif;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  height: 30px;
 }
 
 .top h1 {
@@ -118,17 +117,17 @@
   -webkit-print-color-adjust: exact;
 }
 
-/* the four levels: Not started is the paper inside an edge, then the three greens */
+/* the four levels: Not started is the paper inside an edge, then the gem's three colours */
 .cells i[data-level="1"] {
-  background: var(--p1);
+  background: var(--lv1);
 }
 
 .cells i[data-level="2"] {
-  background: var(--p2);
+  background: var(--lv2);
 }
 
 .cells i[data-level="3"] {
-  background: var(--p3);
+  background: var(--lv3);
 }
 
 .key {

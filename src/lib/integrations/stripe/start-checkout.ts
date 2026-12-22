@@ -1,6 +1,6 @@
 // ============================================================
 // startCheckout: one Stripe Checkout Session for one plan, for a
-// signed-in user. Practice, Pro and the private packages are then paid on
+// signed-in user. Pro and the private packages are then paid on
 // our own page (/checkout/pay); the tutor plan and a cohort seat on Stripe's. Used by POST /api/stripe/checkout (the billing page)
 // and by GET /checkout/start (the pricing page's plan buttons, which
 // go straight to checkout; founder, 2026-11-08). Server only.
@@ -33,6 +33,7 @@ import { cohortEnded } from "@/lib/checkout/cohort-ended";
 import { centralDay, testDateOpen } from "@/lib/dates/test-day";
 import { CHECKOUT_NOTICES, withNotice, type CheckoutNotice } from "@/lib/checkout/notices";
 import type { UntypedAdmin } from "@/lib/school/db";
+import { PRO_PLAN, PRO_TRIAL } from "@/lib/marketing/offer";
 
 type CohortRow = {
   status: string | null;
@@ -109,7 +110,7 @@ export function cancelPath(planId: string, role: string | null): string {
  * plan. Cohort seats are sold only to a student Karman already added to that cohort after the
  * call; someone with a live renewing plan is sent to Manage plan instead of paying twice. The tutor
  * plan is refused for an account that is a parent's or holds a student plan (it would pay and then
- * be refused), and a parent buying Practice or Pro is sent to the parent portal, where a student is
+ * be refused), and a parent buying Pro is sent to the parent portal, where a student is
  * added. A parent buys a private package FOR a connected student: the hours land on the student's
  * account and the parent pays (for-student.ts).
  */
@@ -282,11 +283,13 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
       receiptEmail: email,
       returnUrl: planPayReturnUrl(appUrl),
       ...(sale.expiresAt ? { expiresAt: sale.expiresAt } : {}),
+      // free days once, on an account's first plan: one that held a plan before pays today
+      ...(plan === PRO_PLAN.id && !subs?.length ? { trialDays: PRO_TRIAL.days } : {}),
     });
     after(() => trackServer("checkout_started", userId, { plan, term }));
     return { ok: true, url: planPayPath(own.id) };
   }
-  // a Cohort seat ends a Practice or Pro plan the student pays for: said before they pay. A failed
+  // a Cohort seat ends a Pro plan the student pays for: said before they pay. A failed
   // read says nothing rather than stop the payment (the plan still ends once it is paid)
   const notice = await endsOnPaymentLine(student, plan).catch(() => null);
   const session = await createCheckoutSession({

@@ -24,9 +24,9 @@
 
 .term {
   display: inline-grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 4px;
-  width: min(100%, 260px);
+  width: min(100%, 340px);
   padding: 4px;
   border-radius: 14px;
   background: color-mix(in srgb, currentColor 9%, transparent);
@@ -65,10 +65,10 @@
   box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent);
 }
 
-/* the plan we lead with is a flat green tint; its edge stays the neutral one (a card never carries
-   a colored outline: founder, 2026-11-28) */
+/* the plan we lead with is a flat, quiet tint of the logo's yellow; its edge stays the neutral one (a
+   card never carries a colored outline: founder, 2026-11-28 and 2026-12-17) */
 .plans li[data-lead] {
-  background: color-mix(in srgb, #2fb383 22%, transparent);
+  background: color-mix(in srgb, var(--go, var(--brand-go)) 14%, transparent);
 }
 
 .plans span {
@@ -96,12 +96,12 @@
   font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
-  box-shadow: inset 0 0 0 2px #2fb383;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, currentColor 32%, transparent);
 }
 
 .buy[data-lead] {
-  color: #0d241c;
-  background: #8fe6c3;
+  color: var(--on-go, var(--brand-on-go));
+  background: var(--go, var(--brand-go));
   box-shadow: none;
 }
 

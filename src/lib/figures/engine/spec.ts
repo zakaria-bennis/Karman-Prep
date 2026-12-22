@@ -320,6 +320,18 @@ export const PlaneFrameSchema = z
     xBreak: z.boolean().optional(),
     yBreak: z.boolean().optional(),
     /**
+     * "left": the y-axis and its tick numbers sit on the window's left edge, as an
+     * original prints them when x = 0 is outside the window (x from −12 to −3). Unset,
+     * the y-axis sits at x = 0 or the frame edge nearer it.
+     */
+    yAxisAt: z.literal("left").optional(),
+    /**
+     * "bottom": the x-axis and its tick numbers sit on the window's bottom edge, as an
+     * original prints them under a boxed plot. Unset, the x-axis sits at y = 0 or the
+     * frame edge nearer it. A line at y = 0, if printed, is then a line part.
+     */
+    xAxisAt: z.literal("bottom").optional(),
+    /**
      * Where the ticks count from: ticks, grid lines and tick labels sit at
      * origin + k·step instead of at multiples of the step ("3, 7, 11, 15"; bins from 51
      * every 4). The y-axis uses yTickOrigin.
@@ -332,6 +344,19 @@ export const PlaneFrameSchema = z
      */
     xDecimals: z.number().int().min(0).max(6).optional(),
     yDecimals: z.number().int().min(0).max(6).optional(),
+    /**
+     * Answer choices only: each choice keeps its own window instead of the four sharing one,
+     * as an original draws them when each graph zooms in on its own curve (2026-06 Asia v4
+     * M1 Q6: four parabolas at heights 3 to 6, 4 to 7, 8 to 11 and 13 to 16). Set on every
+     * choice, or it is ignored.
+     */
+    ownScale: z.boolean().optional(),
+    /**
+     * The font size, in px, of the labels on points ("(0.3, 5.0)"). Answer-choice graphs set it
+     * smaller than the tick numbers (choices.ts choiceLook), so a label reads as belonging to its
+     * point in a small graph (founder, 2026-12-20). Unset: the house size.
+     */
+    pointLabelSize: num.positive().optional(),
     /** One unit is the same length on both axes, so a circle stays a circle. */
     equalUnits: z.boolean().optional(),
     /** Category names along x, one band each (bar charts). */
@@ -385,6 +410,12 @@ export const PlaneFrameSchema = z
   })
   .refine((f) => !f.yBreak || f.y[0] > 0, {
     message: "a y-axis break needs a y range that starts above 0",
+  })
+  .refine((f) => f.yAxisAt !== "left" || !f.xBreak, {
+    message: 'yAxisAt "left" and xBreak cannot be used together',
+  })
+  .refine((f) => f.xAxisAt !== "bottom" || !f.yBreak, {
+    message: 'xAxisAt "bottom" and yBreak cannot be used together',
   });
 
 export const FigureSpecSchema = z

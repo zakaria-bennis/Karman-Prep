@@ -9,9 +9,9 @@
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
   X-Content-Type-Options: nosniff
 
-# The filmed descent's frames (public/footage): 576 small pictures, so a return visit must not ask for
-# each one again
-/footage/*
+# The film behind the portals and the quiz (public/film): a place of it is asked for again each time the
+# film comes round, so it must come from the browser's own copy, with no question to the network
+/film/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
   X-Content-Type-Options: nosniff
 
@@ -35,6 +35,11 @@
   X-Content-Type-Options: nosniff
 
 /images/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+  X-Content-Type-Options: nosniff
+
+# Karman's icons and the email logo (scripts/design/brand-icons.mts)
+/brand/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
   X-Content-Type-Options: nosniff
 

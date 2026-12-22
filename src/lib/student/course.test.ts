@@ -53,8 +53,8 @@ describe("plan gates", () => {
     expect(canUse(free, "live:workshops")).toBe(false);
     expect(canUse(practice, "live:workshops")).toBe(true);
     expect(canUse(practice, "pool:mastery")).toBe(false);
-    expect(canUse(free, "question:new", { questionsAnswered: 100 })).toBe(false);
-    expect(questionsLeft(free, { questionsAnswered: 40 })).toBe(60);
+    expect(canUse(free, "question:new", { questionsAnswered: 50 })).toBe(false);
+    expect(questionsLeft(free, { questionsAnswered: 40 })).toBe(10);
     expect(questionsLeft(practice, { questionsAnswered: 40 })).toBeNull();
   });
 });

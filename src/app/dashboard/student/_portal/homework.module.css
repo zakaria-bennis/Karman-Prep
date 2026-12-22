@@ -154,39 +154,12 @@
   font-variant-numeric: tabular-nums lining-nums;
 }
 
-/* open: the button, and under it the clock to closing, small */
+/* open: the button */
 .go {
   display: grid;
   justify-items: center;
   gap: 6px;
   margin-left: auto;
-}
-
-.go p {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.go .clock {
-  gap: 4px;
-  margin: 0;
-}
-
-.go .clock > span {
-  grid-auto-flow: column;
-  align-items: baseline;
-  gap: 3px;
-  min-width: 0;
-  padding: 3px 7px;
-  border-radius: 8px;
-  font-size: 11px;
-}
-
-.go .clock b {
-  font-size: 16px;
 }
 
 /* ---- the left: the ring, the week, the next class ---- */
@@ -562,6 +535,7 @@
 
 .homework .list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
 
@@ -702,33 +676,6 @@
   }
 }
 
-/* nothing left */
-.clear {
-  display: grid;
-  flex: 1 1 auto;
-  place-content: center;
-  justify-items: center;
-  gap: 8px;
-  padding: 24px 0;
-  font: 400 22px/1.2 var(--font-serif);
-}
-
-.hop {
-  animation: hop 1.6s cubic-bezier(0.3, 1.4, 0.5, 1) 1;
-}
-
-@keyframes hop {
-  0%,
-  60%,
-  100% {
-    transform: none;
-  }
-
-  30% {
-    transform: translateY(-14px) rotate(-6deg);
-  }
-}
-
 /* at the foot, inside the glass: what has been done */
 .done {
   display: grid;
@@ -829,6 +776,12 @@
   .main:has(.dayBody:empty) {
     align-self: start;
   }
+}
+
+/* on a study plan the workshop sits at the panel's foot */
+.side[data-planned] {
+  grid-template-rows: auto auto minmax(0, 1fr);
+  align-content: stretch;
 }
 
 /* ---- a phone ---- */
@@ -954,14 +907,13 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .col .list {
+  .homework .col .list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .examFox,
-  .hop,
   .homework .classButton,
   .molten {
     animation: none;
@@ -986,4 +938,15 @@
   font-size: 13px;
   font-weight: 600;
   opacity: 0.65;
+}
+
+/* the narrowest phones: the exam's due day needs the fox's room, and a long name wraps in its row */
+@media (max-width: 379px) {
+  .exam:has(> div) .examFox {
+    display: none;
+  }
+
+  .homework .exam h2 {
+    padding-left: 10px;
+  }
 }

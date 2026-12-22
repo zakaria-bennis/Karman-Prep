@@ -3,10 +3,13 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState } from "react";
-import { Card, Cta, Num, Ring, SectionHeader, SkillSquares, levelName } from "@/components/portal";
+import { LevelGem } from "@/app/dashboard/student/_portal/LevelGem";
+import { Card, Cta, Num, Ring, SectionHeader, levelName } from "@/components/portal";
+import { shownLevel } from "./shown-level";
 import type { RunView, SkillMove } from "@/lib/assembler/run-types";
 import { AnswerShapes, LevelChanges, type LevelChange } from "./LevelBanner";
 import { FlowFrame } from "./FlowFrame";
+import { LevelCheckReport } from "./LevelCheckReport";
 import { SetEnd } from "./SetScreens";
 import { TestReport } from "./TestReport";
 import { TrialEnd } from "./TrialEnd";
@@ -33,7 +36,7 @@ export function weakestSkill(skills: readonly SkillMove[]): SkillMove | null {
   );
 }
 
-/** Top three skills with their level squares; "See all" opens the rest in place. */
+/** Top three skills with their level gems; "See all" opens the rest in place. */
 export function SkillsMoved({
   skills,
   title = "Skills that moved",
@@ -50,10 +53,7 @@ export function SkillsMoved({
       <ul className={s.skillList}>
         {shown.map((skill) => (
           <li key={skill.skillId}>
-            <SkillSquares
-              skills={[{ level: skill.to, name: skill.label }]}
-              label={`${skill.label}: ${levelName(skill.to)}`}
-            />
+            <LevelGem level={shownLevel(skill.to)} size={26} />
             <span className={s.skillName}>{skill.label}</span>
             <span className={s.skillLevel}>
               {skill.to > skill.from && skill.to >= 2
@@ -120,8 +120,9 @@ export function RunEnd({
   const result = run.result;
   if (!result) return null;
   if (run.kind === "daily-ten") return <DailyTenEnd user={user} run={run} changes={changes} />;
-  if (run.kind === "full-test" || run.kind === "diagnostic")
-    return <TestReport user={user} run={run} exitHref={exitHref} />;
+  if (run.kind === "diagnostic")
+    return <LevelCheckReport user={user} run={run} exitHref={exitHref} keep />;
+  if (run.kind === "full-test") return <TestReport user={user} run={run} exitHref={exitHref} />;
   if (run.kind === "time-trial")
     return <TrialEnd user={user} run={run} exitHref={exitHref} nextHref={againHref ?? exitHref} />;
   if (run.kind === "practice-set")

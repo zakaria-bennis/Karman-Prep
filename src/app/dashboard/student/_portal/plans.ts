@@ -70,6 +70,8 @@ export interface Menu {
   bar: readonly StickerName[];
   rail: readonly StickerName[];
   home: StickerName;
+  /** Homework holds the student's own study plan and is called Today. */
+  today?: boolean;
 }
 
 /** A Practice student seated in a school class: the Practice menu with Homework, so the work their
@@ -82,7 +84,24 @@ export const SCHOOL_MENU: Menu = {
   home: "library",
 };
 
+/** Pro and Free: the study plan's day is their home, laid out like a class's Homework and called Today
+ *  (founder, 2026-12-22). On a phone Rewards goes under More. */
+export const TODAY_MENU: Menu = {
+  bar: ["homework", "library", "mistakes", "progress", "more"],
+  rail: ["homework", "library", "progress", "mistakes", "rewards"],
+  home: "homework",
+  today: true,
+};
+
+/** What a page is called on this menu. */
+export const labelOf = (page: Page, menu: Menu): string =>
+  page === "homework" && menu.today ? "Today" : LABEL[page];
+
 /** The menu a student sees: their plan's, or the school one for a Practice student in a class. A
  *  Practice student with no school keeps the Practice menu. */
-export const menuOf = (plan: Plan, school = false): Menu =>
-  plan === "practice" && school ? SCHOOL_MENU : PLANS[plan];
+export const menuOf = (plan: Plan, school = false, today = false): Menu =>
+  plan === "practice" && school
+    ? SCHOOL_MENU
+    : plan === "practice" && today
+      ? TODAY_MENU
+      : PLANS[plan];

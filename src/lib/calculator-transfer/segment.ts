@@ -42,7 +42,8 @@ export type SegmentKind =
   | "function"
   | "system"
   | "pair" // TR-15: one row of one or more coordinate pairs; pairs.ts reads the coordinates
-  | "functionCoordinate"; // TR-17: `name(a)=b`, its call not a dependency (TR-20)
+  | "functionCoordinate" // TR-17: `name(a)=b`, its call not a dependency (TR-20)
+  | "letterPoint"; // an answer choice's point in letters, `(r,\\frac{2r}{5}+3)`: classify.ts gives each letter a value
 
 export type SegmentResult =
   | { ok: true; kind: SegmentKind; rows: SegmentRow[] }
@@ -490,8 +491,11 @@ function parseRow(tokens: QToken[], latex: string, functionNames: ReadonlySet<st
   return { tokens, sums, pair, row };
 }
 
+/** A one-letter name a point may carry as a value: any letter but x and y. */
+const LETTER = /^[a-wzA-Z]$/;
+
 /** Decision 8's segment-level Phase 1 gates (TR-77). */
-function gate(p: ParsedRow) {
+function gate(p: ParsedRow, letterPoint = false) {
   const { row, tokens } = p;
   if (TRANSFER_PHASE < 2) {
     const hyperbolic = tokens.find((t) => t.kind === "fn" && /^(sinh|cosh|tanh)$/.test(t.text));
@@ -503,7 +507,8 @@ function gate(p: ParsedRow) {
       row.defines?.type === "function"
         ? row.defines.param === "r" // a TR-21 case
         : row.defines?.type === "value" && row.defines.name !== "r";
-    if (usesR && !exempt) reject("TR-77", "r outside a definition waits for RC-18");
+    // a letter point defines r first (classify.ts), so r there is a value, not polar (RC-19)
+    if (usesR && !exempt && !letterPoint) reject("TR-77", "r outside a definition waits for RC-18");
   }
 }
 
@@ -651,7 +656,16 @@ function classify(
   const parsed =
     labelledPairs(tokens, latex, functionNames) ?? parseRow(tokens, latex, functionNames);
   if (role === "stem" && isLoneSymbol(tokens)) reject("TR-10", "lone symbol");
-  gate(parsed);
+  // An answer choice's one point written in one letter other than x and y, like the solutions
+  // `(r,\\frac{2r}{5}+\\frac{3}{5})` of a system: it goes over with a value for each letter.
+  const letterPoint =
+    role === "choice" &&
+    parsed.pair &&
+    parsed.row.calls.length === 0 &&
+    new Set(parsed.row.names).size === 1 && // one letter: `(h,k)` says nothing to draw
+    LETTER.test(parsed.row.names[0]);
+  gate(parsed, letterPoint);
+  if (letterPoint) return { ok: true, kind: "letterPoint", rows: [parsed.row] };
   // TR-15: a pair list with no names; pairs.ts reads and checks its coordinates.
   if (parsed.pair) {
     if (parsed.row.names.length > 0 || parsed.row.calls.length > 0)

@@ -132,12 +132,12 @@ describe("the Cohort ends with its own SAT (founder, 2026-12-09)", () => {
 
   it("the day after, the student keeps whatever else they hold", async () => {
     const { source } = fakeSource({
-      subscriptions: [sub(STUDENT, "practice", "active", 60)],
+      subscriptions: [sub(STUDENT, "pro", "active", 60)],
       grants: [cohort()],
       classSats: ["2026-12-05"],
     });
     expect(await planAt(source, "2026-12-05T18:00:00Z")).toBe("cohort");
-    expect(await planAt(source, "2026-12-06T12:00:00Z")).toBe("practice");
+    expect(await planAt(source, "2026-12-06T12:00:00Z")).toBe("pro");
   });
 
   it("asks only about Cohort purchases, by their checkout", async () => {

@@ -44,7 +44,8 @@ experience for all users of iPad, iPhone, laptop, and desktop."
   - **Bookmark:** for every student, kept permanently in a "Saved questions" list.
   - **Ask my tutor:** a visible button shown only to students with a cohort
     or 1:1 tutor. Flagging also bookmarks the question.
-  - **Mark for review:** the Bluebook marker, kept only for the section.
+  - **Mark for review:** removed (founder, 2026-12-18). The bookmark does its job: it marks a
+    question to come back to in the section and saves it to the Library.
 - **No default assets.** Every icon and control is drawn by Karman and has motion
   with tension. The founder approved the full motion list in the motion section,
   including the "Pick C?" chip and the figure draw-in.
@@ -154,7 +155,7 @@ QuizShell (mode, questions, callbacks)
 │   ├── PassagePane   passage blocks (R&W); absent for most math
 │   ├── Divider       draggable on the wide layout
 │   └── QuestionPane
-│       ├── QuestionHeader   number · Mark for review (end mode) · Bookmark (phone, iPad upright)
+│       ├── QuestionHeader   number · Bookmark (phone, iPad upright)
 │       ├── Stem             MathText, tables
 │       ├── FigureSlot       figure engine output (see contract)
 │       ├── Choices          text / math / table / figure choices, or numeric entry
@@ -280,17 +281,16 @@ screen (quiz-shell.module.css, `--pane-*`).
 
 Shortcuts are active only when focus is not in a text field:
 
-| Key                | Action                     |
-| ------------------ | -------------------------- |
-| A to D             | Pick an answer             |
-| M                  | Mark for review (end mode) |
-| B                  | Bookmark                   |
-| P                  | Pencil on or off           |
-| E                  | Eraser                     |
-| ⌘Z or Ctrl+Z       | Undo                       |
-| Shift+⌘Z or Ctrl+Y | Redo                       |
-| ← and →            | Back and Next              |
-| Esc                | Close the open popover     |
+| Key                | Action                 |
+| ------------------ | ---------------------- |
+| A to D             | Pick an answer         |
+| B                  | Bookmark               |
+| P                  | Pencil on or off       |
+| E                  | Eraser                 |
+| ⌘Z or Ctrl+Z       | Undo                   |
+| Shift+⌘Z or Ctrl+Y | Redo                   |
+| ← and →            | Back and Next          |
+| Esc                | Close the open popover |
 
 The list is shown under More.
 
@@ -422,14 +422,13 @@ choice's letter badge, a chip reading "Pick C?" springs out beside the choice.
 
 - **Navigator.**
   - "Question 3 of 27" in the bottom bar opens a grid of the section. Each square
-    shows answered, unanswered, marked for review (end mode), bookmarked, and right
+    shows answered, unanswered, bookmarked, and right
     or wrong (instant mode, after grading). The current square is outlined.
   - A square's accessible name carries all of its states.
   - The navigator doubles as the end-of-section check page in end mode.
-- **Question header.** In order: the question number box, Mark for review (end mode
-  only) and, on a phone or an iPad upright, Bookmark. On a computer and an iPad on its
-  side the Bookmark sits in the top bar, beside Highlight (founder, 2026-12-09). Ask my
-  tutor is in the More menu.
+- **Question header.** The question number box and, on a phone or an iPad upright,
+  Bookmark. On a computer and an iPad on its side the Bookmark sits in the top bar, beside
+  Highlight (founder, 2026-12-09). Send to tutor is under the explanation (2026-12-18).
 - **Cross-out (founder, 2026-12-09; replaces the "ABC" eliminator toggle).**
   - Every multiple-choice answer has its own small cross-out button at its right
     edge, beside the calculator chip. It is a separate button, so it never picks the
@@ -581,15 +580,14 @@ still.
 
 **Markers and tools**
 
-| Element         | Motion                                                                             |
-| --------------- | ---------------------------------------------------------------------------------- |
-| Bookmark        | The ribbon drops with a small overshoot and settles. Removing it lifts the ribbon. |
-| Ask my tutor    | The hand rises and waves once.                                                     |
-| Mark for review | The marker flips in.                                                               |
-| Cross-out       | The button slides out of the choice under the pointer; the choice grays at once.   |
-| Pencil toggle   | The cap slides off the pen icon on, and snaps back on off.                         |
-| Pen colours     | The five colours spring out in an arc, and the chosen colour fills the pen tip.    |
-| Desktop cursor  | A small nib that tilts with the direction of movement.                             |
+| Element        | Motion                                                                             |
+| -------------- | ---------------------------------------------------------------------------------- |
+| Bookmark       | The ribbon drops with a small overshoot and settles. Removing it lifts the ribbon. |
+| Ask my tutor   | The hand rises and waves once.                                                     |
+| Cross-out      | The button slides out of the choice under the pointer; the choice grays at once.   |
+| Pencil toggle  | The cap slides off the pen icon on, and snaps back on off.                         |
+| Pen colours    | The five colours spring out in an arc, and the chosen colour fills the pen tip.    |
+| Desktop cursor | A small nib that tilts with the direction of movement.                             |
 
 **Ink and highlights**
 
@@ -757,7 +755,7 @@ the diagnostic, full tests) or locked mode.
   closed-stroke test for "Pick C?", and simplification.
 - **Component tests** for each part:
   - Grading, clock and locked behaviour in each mode.
-  - Marker visibility rules (`showTutorFlag`, Mark for review in end mode only).
+  - Marker visibility rules (`showTutorFlag`).
   - Cross-out rules, keyboard shortcuts, navigator states and the check page.
 - **Browser tests** (Playwright, in the existing quiz test setup):
   - The four layouts at 390x844, 820x1180, 1180x820 and 1440x900, plus a narrow

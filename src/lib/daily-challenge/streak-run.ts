@@ -1,12 +1,12 @@
 /*
  * The challenge streak. A challenge answer is filed under the challenge's own day, which turns over
- * at midnight UTC (utcDayKey: the same two questions for every student), so the streak has to be read
- * on that same day. Read on the student's local day it was wrong every evening: at 6:18 pm Central
- * the day's answers sat under "tomorrow", and the portal said "0 day streak, start a streak today"
- * beside an end screen that said "1 day in a row" (walk, 2026-12-01).
+ * at midnight Central (challengeDayKey: the same two questions for every student), so the streak has
+ * to be read on that same day, never on the student's local day: the two disagree for part of every
+ * day outside Central time, and the portal would say "0 day streak" beside an end screen that says
+ * "1 day in a row" (seen 2026-12-01, when the challenge's day was still the UTC day).
  */
 import { streaks } from "@/lib/student/streak";
-import { utcDayKey } from "./selection";
+import { challengeDayKey } from "./selection";
 
 export function challengeRun(
   /** Days (the challenge's own keys) with an answer. */
@@ -15,5 +15,5 @@ export function challengeRun(
   saved: readonly string[],
   now: Date
 ): { current: number; longest: number } {
-  return streaks([...new Set([...days, ...saved])].sort(), utcDayKey(now));
+  return streaks([...new Set([...days, ...saved])].sort(), challengeDayKey(now));
 }

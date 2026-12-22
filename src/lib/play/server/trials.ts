@@ -106,7 +106,7 @@ export async function startTrial(clerkId: string, scope: PlayScope): Promise<Run
   }
   const access = await accessRead;
   if (access.questionsLeft === 0)
-    throw new PlanLimitError("You have used the Free plan's 100 questions.");
+    throw new PlanLimitError("You have used the Free plan's 50 questions.");
   const section = subjectOfScope(scope);
   const [finished, history, pool, answers] = await Promise.all([
     finishedRead,

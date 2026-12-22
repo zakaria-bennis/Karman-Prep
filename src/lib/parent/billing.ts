@@ -6,7 +6,7 @@ import "server-only";
  * receipts or Stripe.
  *
  * A plan is paid for in one of two ways, and each keeps its Stripe customer in its own table:
- *   subscriptions       Practice, Pro and Private, bought from an account
+ *   subscriptions       Pro and Private, bought from an account
  *   seat_reservations   a Cohort seat, reserved by a parent or the student (src/lib/reserve)
  * A Cohort seat has no subscriptions row, so reading that table alone left the parent who paid for the
  * seat with no receipts and no way to their card once the student connected (found 2026-12-01).

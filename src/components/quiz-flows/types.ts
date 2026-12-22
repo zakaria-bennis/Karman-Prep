@@ -1,10 +1,8 @@
-import type { AccountMenuItem, PortalNavItem } from "@/components/portal";
-
-/** The painted shell's student details: first name, email, the portal's streak, tabs and menu. */
+/** The student's details for the quiz flows: first name, email and the portal's streak. */
 export type ShellUser = {
   name: string | null;
   email: string | null;
   streak: number;
-  nav: PortalNavItem[];
-  menu: AccountMenuItem[];
+  /** On the Free plan: the level check's result offers the free trial. */
+  free?: boolean;
 };

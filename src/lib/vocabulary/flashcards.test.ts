@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { GRAMMAR_RULES } from "@/data/vocabulary/grammar-rules";
-import { SKILLS72 } from "@/lib/skills/ids72";
-import { DECKS, breakdownOf, deckCards, ruleCards, type WordCard } from "./flashcards";
+import { breakdownOf, deckCards, type WordCard } from "./flashcards";
+import { DECKS, DECK_SIZE, packsOf } from "./packs";
+import { TRANSITION_TYPES, transitions } from "./transitions";
 import { PARTS, findWord } from "./word-list";
 import {
   HINT_UNLOCKS_ON_GUESS,
@@ -14,58 +14,65 @@ import {
 } from "./wordline";
 
 describe("flashcard decks", () => {
-  it("has three decks and every part, word and rule in them", () => {
-    expect(DECKS.map((d) => d.label)).toEqual(["Word parts", "Vocabulary", "Grammar"]);
-    const parts = PARTS.prefix.length + PARTS.root.length + PARTS.suffix.length;
-    expect(deckCards("parts")).toHaveLength(parts);
-    expect(deckCards("words").length).toBeGreaterThan(1500);
-    expect(deckCards("grammar")).toEqual(ruleCards());
-    expect(ruleCards()).toHaveLength(GRAMMAR_RULES.length);
+  it("has four decks and no suffixes", () => {
+    expect(DECKS.map((d) => d.label)).toEqual(["Prefixes", "Roots", "Vocabulary", "Transitions"]);
+    expect(deckCards("prefixes")).toHaveLength(PARTS.prefix.length);
+    expect(deckCards("roots")).toHaveLength(PARTS.root.length);
+    const words = deckCards("words").map((c) => c.front);
+    expect(words).toHaveLength(400);
+    expect(new Set(words).size).toBe(400);
+    expect(packsOf(words.length).every((p) => p.end - p.start === 20)).toBe(true);
+    expect(DECKS.flatMap((d) => deckCards(d.id)).some((c) => c.deck === "suffix")).toBe(false);
   });
 
-  it("shows prefixes, then roots, then suffixes", () => {
-    const kinds = deckCards("parts").map((c) => c.deck);
-    expect(kinds[0]).toBe("prefix");
-    expect(kinds.at(-1)).toBe("suffix");
-    expect(kinds.lastIndexOf("prefix")).toBeLessThan(kinds.indexOf("root"));
-    expect(kinds.lastIndexOf("root")).toBeLessThan(kinds.indexOf("suffix"));
+  it("knows each set's size without loading its cards", () => {
+    for (const d of DECKS) expect(DECK_SIZE[d.id], d.id).toBe(deckCards(d.id).length);
+  });
+
+  it("cuts a deck into packs of twenty, a very short last one joined to the one before", () => {
+    const sizes = (n: number) => packsOf(n).map((p) => p.end - p.start);
+    expect(sizes(95)).toEqual([20, 20, 20, 20, 15]);
+    expect(sizes(42)).toEqual([20, 22]);
+    expect(sizes(3)).toEqual([3]);
   });
 
   it("puts the part on the front and its meaning and examples on the back", () => {
-    const card = deckCards("parts").find((c) => c.id === "prefix:ab-");
+    const card = deckCards("prefixes").find((c) => c.id === "prefix:ab-");
     expect(card).toMatchObject({ front: "ab-", meaning: "away, from" });
     expect(card && "examples" in card && card.examples.length).toBeGreaterThan(0);
   });
 
   it("puts the word on the front and its meaning and an honest breakdown on the back", () => {
-    const card = deckCards("words").find((c) => c.front === "abandon") as WordCard;
-    expect(card.meaning).toMatch(/give up/);
-    expect(card.breakdown.map((l) => l.text)).toEqual(["No prefix", "No clear root", "No suffix"]);
+    const card = deckCards("words").find((c) => c.front === "abate") as WordCard;
+    expect(card.meaning).toMatch(/less strong/);
+    expect(card.breakdown.map((l) => l.text)).toEqual(["No prefix", "No clear root"]);
     const lines = breakdownOf(findWord("abrasive")!).map((l) => l.text);
     expect(lines[0]).toBe("Prefix: ab- (away, from, Latin)");
   });
 });
 
-describe("grammar rules", () => {
-  it("covers every Standard English Conventions skill and transitions, with short rules", () => {
-    const conventions = SKILLS72.filter((s) => s.domain === "Standard English Conventions");
-    expect(conventions).toHaveLength(12);
-    for (const s of conventions)
-      expect(GRAMMAR_RULES.filter((r) => r.skillId === s.id).length, s.id).toBeGreaterThan(1);
-    expect(GRAMMAR_RULES.some((r) => r.topic === "Transitions")).toBe(true);
-    const ids = new Set(SKILLS72.map((s) => s.id));
-    for (const r of GRAMMAR_RULES) {
-      expect(ids.has(r.skillId), r.id).toBe(true);
-      expect(r.rule.split(/[.;] /).length, r.id).toBeLessThanOrEqual(2);
-      expect(r.name.length, r.id).toBeLessThanOrEqual(32);
+describe("transitions", () => {
+  it("has 95, each once, of three words or fewer, used in its own example", () => {
+    expect(transitions).toHaveLength(95);
+    expect(new Set(transitions.map((t) => t.text)).size).toBe(95);
+    for (const t of transitions) {
+      expect(t.text.split(" ").length, t.text).toBeLessThanOrEqual(3);
+      expect(t.example.toLowerCase(), t.text).toContain(t.text);
     }
-    expect(new Set(GRAMMAR_RULES.map((r) => r.id)).size).toBe(GRAMMAR_RULES.length);
   });
 
-  it("keeps each topic's rules together", () => {
-    const seen: string[] = [];
-    for (const r of GRAMMAR_RULES) if (seen.at(-1) !== r.topic) seen.push(r.topic);
-    expect(new Set(seen).size).toBe(seen.length);
+  it("sorts them into the founder's eight types", () => {
+    const count = (type: string) => transitions.filter((t) => t.type === type).length;
+    expect(Object.keys(TRANSITION_TYPES).map((t) => [t, count(t)])).toEqual([
+      ["addition", 6],
+      ["similar", 2],
+      ["example", 5],
+      ["clarify", 9],
+      ["sequence", 27],
+      ["contrast", 31],
+      ["result", 10],
+      ["method", 5],
+    ]);
   });
 });
 

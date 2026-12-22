@@ -95,11 +95,11 @@ describe("matching a clicked text to its slot", () => {
     });
     expect(find("/private-tutoring", "See our packages")).toMatchObject({
       ok: true,
-      slot: { section: 31, label: "second button" },
+      slot: { section: 31, label: "button" },
     });
-    expect(find("/pricing", "A written explanation for every question")).toMatchObject({
+    expect(find("/pricing", "A handwritten explanation for every question")).toMatchObject({
       ok: true,
-      slot: { section: 58, label: "practice bullets", item: 2, part: -1 },
+      slot: { section: 58, label: "pro bullets", item: 4, part: -1 },
     });
     expect(find("/", "Research by day. Your student's algebra by night.")).toMatchObject({
       ok: true,
@@ -117,8 +117,8 @@ describe("matching a clicked text to its slot", () => {
   });
 
   it("refuses words that appear twice on the page", () => {
-    // "Schedule a free call" is both the opening's button and the packages' call button
-    expect(find("/private-tutoring", "Schedule a free call")).toEqual({
+    // "A full practice test every week" is a bullet on both the Cohort and the Private 10 card
+    expect(find("/pricing", "A full practice test every week")).toEqual({
       ok: false,
       reason: REASONS.ambiguous,
     });
@@ -193,9 +193,9 @@ describe("founder only, and closed to everyone", () => {
   });
   it("closes prices, official and the automated-answers line to everyone", () => {
     expect(slotLock(slot(1, "button"), "Start free", "Start free")).toBe(REASONS.claimWords);
-    expect(slotLock(slot(31, "button"), "Schedule a free call", "Schedule a free call")).toBe(
-      REASONS.claimWords
-    );
+    expect(
+      slotLock(slot(31, "second button"), "Schedule a free call", "Schedule a free call")
+    ).toBe(REASONS.claimWords);
     expect(wordsLock("Official tests", "Plain words here.", "x")).toMatch(/guarantee/);
     expect(find("/", WRITTEN_COPY.sections[13].note)).toMatchObject({ ok: false });
   });

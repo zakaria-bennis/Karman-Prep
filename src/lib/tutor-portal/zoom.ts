@@ -184,11 +184,12 @@ export async function pullZoomTranscript(
 }
 
 /** Zoom's webhook says a transcript is ready: find the tutor by their Zoom user id and the one
- *  session whose window the meeting started in, then pull the transcript. */
+ *  session whose window the meeting started in, then pull the transcript. Answers the session it
+ *  was kept for, so its status can be drafted, or null. */
 export async function onTranscriptReady(event: {
   hostId: string;
   startTime: string;
-}): Promise<boolean> {
+}): Promise<{ tutorUserId: string; bookingId: string } | null> {
   const d = db();
   const { data: s } = await d
     .from("tutor_settings")
@@ -197,7 +198,7 @@ export async function onTranscriptReady(event: {
     .maybeSingle();
   const tutorUserId = (s as { tutor_user_id: string } | null)?.tutor_user_id;
   const at = Date.parse(event.startTime);
-  if (!tutorUserId || Number.isNaN(at)) return false;
+  if (!tutorUserId || Number.isNaN(at)) return null;
   const { data } = await d
     .from("bookings")
     .select("id, student_id, scheduled_start, scheduled_end, status")
@@ -210,11 +211,16 @@ export async function onTranscriptReady(event: {
     inWindow(event.startTime, { start: r.scheduled_start, end: r.scheduled_end })
   );
   // only a single match is trusted; two sessions both fitting means it can't be told apart
-  if (rows.length !== 1) return false;
+  if (rows.length !== 1) {
+    if (rows.length > 1)
+      console.warn(`[tutor-zoom] a transcript fits ${rows.length} sessions; none was chosen`);
+    return null;
+  }
   const row = rows[0];
-  return pullZoomTranscript(tutorUserId, row.id, {
+  const kept = await pullZoomTranscript(tutorUserId, row.id, {
     studentId: row.student_id,
     start: row.scheduled_start,
     end: row.scheduled_end,
   });
+  return kept ? { tutorUserId, bookingId: row.id } : null;
 }

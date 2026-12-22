@@ -85,7 +85,7 @@ Every account is fake and its `clerk_id` starts with `dev_seed_`. Emails end in
 | Role             | `DEV_IMPERSONATE_CLERK_ID`  | Name           | What they have                                                                                                                                                                                                    |
 | ---------------- | --------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Free student     | `dev_seed_student_free`     | Noah Kim       | No plan. One diagnostic, a little progress.                                                                                                                                                                       |
-| Practice student | `dev_seed_student_practice` | Ava Patel      | Practice, monthly. About half way through.                                                                                                                                                                        |
+| Practice student | `dev_seed_student_practice` | Ava Patel      | Practice, granted (not sold). Half way through.                                                                                                                                                                   |
 | Pro student      | `dev_seed_student_pro`      | Liam Chen      | Pro, 3 months. Far along. The default account.                                                                                                                                                                    |
 | Cohort student   | `dev_seed_student_cohort`   | Sofia Garcia   | In David's "Fall Cohort 1200 to 1400": 4 students, 18 sessions on Tuesdays and Thursdays (8 done), 3 homework items.                                                                                              |
 | Private student  | `dev_seed_student_private`  | Maya Johnson   | Private 10 with David: 10 sessions (8 done, 2 booked), 10 tokens, David's notes.                                                                                                                                  |
@@ -112,10 +112,10 @@ The seed reads the schema and writes what it allows:
   have subscriptions (tier `small_group` and `private`). Free, Practice and Pro have none, and
   today's code sends them to `/billing`. Use the Cohort or Private account for the student
   dashboard until then.
-- **After it** (`subscriptions.plan_id`): Practice (`practice`, monthly), Pro (`pro`,
-  3 months) and Priya (`tutor-affiliate`, monthly) get subscriptions. Cohort and Private are
-  one-time purchases: the pricing session's `supabase/seeds/overnight/pricing.sql` adds
-  their `plan_grants`.
+- **After it** (`subscriptions.plan_id`): Pro (`pro`, 3 months) and Priya (`tutor-affiliate`,
+  monthly) get subscriptions. Cohort and Private are one-time purchases: the pricing session's
+  `supabase/seeds/overnight/pricing.sql` adds their `plan_grants`. Practice is not sold, so the
+  Practice student holds it as an admin grant from the same file.
 - **Affiliate:** Priya's code and redemptions are in the tutor-affiliate tables. Today's
   `/tutor` page doesn't list them yet; the tutor-affiliate branch does.
 - **Teacher:** Thomas has the role `tutor` and his class is a cohort. The parent-school

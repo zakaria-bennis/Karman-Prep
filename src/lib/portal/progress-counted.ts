@@ -55,7 +55,8 @@ export function challengeCounted(rows: readonly ChallengeRow[]): ProgressAnswer[
 }
 
 /** The Central days with a challenge answered. The stored `day` is the challenge's own day, which
- *  turns at midnight UTC (6 pm Central in winter); Progress dates by when the answer was given. */
+ *  was the UTC day until 2026-12-18 (it turned at 6 pm Central); Progress dates by when the answer
+ *  was given, which is right for the old rows and the new. */
 export const challengeDaysCentral = (rows: readonly ChallengeRow[]): string[] => [
   ...new Set(rows.map((r) => (r.answered_at ? centralDay(Date.parse(r.answered_at)) : r.day))),
 ];

@@ -38,7 +38,7 @@
 }
 
 .swap:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--go, #0a5a43) 70%, transparent);
+  outline: 3px solid color-mix(in srgb, var(--ok, #0a5a43) 70%, transparent);
   outline-offset: 3px;
 }
 

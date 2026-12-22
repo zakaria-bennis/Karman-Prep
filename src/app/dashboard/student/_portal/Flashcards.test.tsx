@@ -2,7 +2,7 @@
 
 import { beforeEach, describe, expect, it } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { deckCards, type GrammarCard } from "@/lib/vocabulary/flashcards";
+import { deckCards, type TransitionCard } from "@/lib/vocabulary/flashcards";
 import { FlashcardsPage } from "./Flashcards";
 
 const card = () => screen.getByRole("button", { name: /Turn (over|back to the front)$/ });
@@ -10,22 +10,21 @@ const card = () => screen.getByRole("button", { name: /Turn (over|back to the fr
 describe("the portal's flashcards", () => {
   beforeEach(() => localStorage.clear());
 
-  it("has one deck picker, no filter and no marks", () => {
+  it("has one set picker, no filter and no marks", () => {
     render(<FlashcardsPage />);
-    for (const name of ["Word parts", "Vocabulary", "Grammar"])
+    for (const name of ["Prefixes", "Roots", "Vocabulary", "Transitions"])
       expect(screen.getByRole("button", { name })).toBeInTheDocument();
     expect(screen.queryByRole("combobox")).toBeNull();
     for (const gone of [/know it/i, /not yet/i, /still learning/i, /later/i])
       expect(screen.queryByRole("button", { name: gone })).toBeNull();
   });
 
-  it("turns the card over, and Back, Next and the arrow keys move through the deck", () => {
+  it("turns the card over, and Back, Next and the arrow keys move through the pack", () => {
     render(<FlashcardsPage />);
-    const total = deckCards("parts").length.toLocaleString("en-US");
-    expect(screen.getByText(`/ ${total}`, { exact: false })).toBeInTheDocument();
+    expect(screen.getByText("/ 20", { exact: false })).toBeInTheDocument();
     expect(card()).toHaveAccessibleName(/Turn over$/);
     // a screen reader hears the card's own words, not only what a press does
-    const first = deckCards("parts")[0];
+    const first = deckCards("prefixes")[0];
     expect(card()).toHaveAccessibleName(`${first.front} Turn over`);
     fireEvent.click(card());
     expect(card()).toHaveAccessibleName(/Turn back to the front$/);
@@ -51,11 +50,18 @@ describe("the portal's flashcards", () => {
     expect(card()).toHaveAccessibleName(/Turn over$/);
   });
 
-  it("shows the grammar rules, front the name and back the rule", () => {
+  it("shows a transition's type, meaning and example, and goes on to the next pack", () => {
     render(<FlashcardsPage />);
-    fireEvent.click(screen.getByRole("button", { name: "Grammar" }));
-    const first = deckCards("grammar")[0] as GrammarCard;
+    fireEvent.click(screen.getByRole("button", { name: "Transitions" }));
+    const first = deckCards("transitions")[0] as TransitionCard;
     expect(screen.getAllByText(first.front).length).toBeGreaterThan(0);
-    expect(screen.getByText(first.rule)).toBeInTheDocument();
+    for (const line of ["Continuing", "Example", first.meaning, first.example])
+      expect(screen.getByText(line)).toBeInTheDocument();
+    expect(screen.getByText("Pack 1 of 5")).toBeInTheDocument();
+    for (let i = 0; i < 19; i++) fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next pack" }));
+    expect(screen.getByText("Pack 2 of 5")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Pack before" }));
+    expect(screen.getByText("Pack 1 of 5")).toBeInTheDocument();
   });
 });

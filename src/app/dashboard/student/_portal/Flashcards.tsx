@@ -1,16 +1,19 @@
 "use client";
 
-// The flashcards (founder's spec, 2026-11-23; made simple like Quizlet's on 2026-12-10: "It should be very
-// simple"), opened from More practice in the same place as Endless mode (endless.ts). One column on the
+// The flashcards (founder's spec, 2026-11-23; simple like Quizlet's, 2026-12-10; four sets in packs of twenty,
+// 2026-12-22), opened from More practice in the same place as Endless mode (endless.ts). One column on the
 // Library's glass:
-//   Top     one picker of three decks: Word parts, Vocabulary, Grammar (src/lib/vocabulary/flashcards.ts).
+//   Top     one picker of four sets: Prefixes, Roots, Vocabulary, Transitions
+//           (src/lib/vocabulary/flashcards.ts), and the pack, with an arrow either side.
 //   Middle  one big card. A tap, a click or Space turns it over (a 3D turn; a soft fade under reduced motion).
 //   Bottom  Back and Next, with "4 / 20" between them. The arrow keys do the same, and on a phone a swipe
-//           left or right does too.
+//           left or right does too. After a pack's last card, Next opens the next pack.
+// Opened from the study plan it is one pack alone: no picker, and Done after its last card.
 // Nothing to filter and nothing to mark ("students don't need to mark know it or not yet, just they can go
-// to next or back"). The deck and the place in each deck are kept on the device.
+// to next or back"). The set and the place in each set are kept on the device.
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { DECKS, deckCards, type DeckId, type Flashcard } from "@/lib/vocabulary/flashcards";
+import { deckCards, type Flashcard } from "@/lib/vocabulary/flashcards";
+import { DECKS, packsOf, type DeckId, type DeckPack } from "@/lib/vocabulary/packs";
 import { useStill } from "@/lib/painting/useStill";
 import lib from "./library.module.css";
 import styles from "./flashcards.module.css";
@@ -22,6 +25,12 @@ const COPY = {
   back: "Back",
   next: "Next",
   again: "Start over",
+  nextPack: "Next pack",
+  done: "Done",
+  packs: "Packs",
+  earlier: "Pack before",
+  later: "Pack after",
+  pack: (n: number, of: number) => `Pack ${n} of ${of}`,
   turnOver: "Turn over",
   turnBack: "Turn back to the front",
   noPrefix: "None",
@@ -33,8 +42,8 @@ const KIND = { prefix: "Prefix", root: "Root", suffix: "Suffix" } as const;
 const SWIPE = 48;
 
 type Places = Record<DeckId, number>;
-const START: Places = { parts: 0, words: 0, grammar: 0 };
-const KEY = "karman:flashcards:place:v1";
+const START: Places = { prefixes: 0, roots: 0, words: 0, transitions: 0 };
+const KEY = "karman:flashcards:place:v2";
 
 function loadPlace(): { deck: DeckId; at: Places } {
   try {
@@ -42,7 +51,7 @@ function loadPlace(): { deck: DeckId; at: Places } {
       deck?: unknown;
       at?: Partial<Record<DeckId, unknown>>;
     } | null;
-    const deck = DECKS.find((d) => d.id === v?.deck)?.id ?? "parts";
+    const deck = DECKS.find((d) => d.id === v?.deck)?.id ?? "prefixes";
     const at = { ...START };
     for (const d of DECKS) {
       const n = v?.at?.[d.id];
@@ -50,7 +59,7 @@ function loadPlace(): { deck: DeckId; at: Places } {
     }
     return { deck, at };
   } catch {
-    return { deck: "parts", at: { ...START } };
+    return { deck: "prefixes", at: { ...START } };
   }
 }
 
@@ -77,16 +86,23 @@ function Example({ word, part }: { word: string; part: string }) {
 }
 
 function Front({ card }: { card: Flashcard }) {
-  if (card.deck === "grammar") return <p className={styles.name}>{card.front}</p>;
-  return <p className={card.deck === "word" ? styles.word : styles.part}>{card.front}</p>;
+  return (
+    <p className={card.deck === "word" || card.deck === "transition" ? styles.word : styles.part}>
+      {card.front}
+    </p>
+  );
 }
 
 function Back({ card }: { card: Flashcard }) {
-  if (card.deck === "grammar")
+  if (card.deck === "transition")
     return (
       <div className={styles.say}>
         <p className={styles.cue}>{card.front}</p>
-        <p className={styles.rule}>{card.rule}</p>
+        <p className={styles.type}>
+          <b>{card.group}</b>
+          {card.type && <span>{card.type}</span>}
+        </p>
+        <p className={styles.meaning}>{card.meaning}</p>
         <p className={styles.example}>{card.example}</p>
       </div>
     );
@@ -134,10 +150,20 @@ function Arrow({ back }: { back?: boolean }) {
   );
 }
 
-export function FlashcardsPage() {
+export function FlashcardsPage({
+  only,
+  onLast,
+  onDone,
+}: {
+  /** The one pack the study plan gave: nothing else can be reached from here. */
+  only?: DeckPack;
+  /** Its last card has come up. */
+  onLast?: () => void;
+  onDone?: () => void;
+} = {}) {
   const still = useStill();
-  const [deck, setDeck] = useState<DeckId>("parts");
-  const [at, setAt] = useState<Places>(START);
+  const [deck, setDeck] = useState<DeckId>(only?.deck ?? "prefixes");
+  const [at, setAt] = useState<Places>(only ? { ...START, [only.deck]: only.start } : START);
   const [flipped, setFlipped] = useState(false);
   /* which way the last move went, so the new card comes in from that side */
   const [from, setFrom] = useState<"next" | "back" | null>(null);
@@ -149,25 +175,41 @@ export function FlashcardsPage() {
 
   useEffect(() => {
     const saved = loadPlace();
-    setDeck(saved.deck);
-    setAt(saved.at);
-  }, []);
+    if (!only) {
+      setDeck(saved.deck);
+      setAt(saved.at);
+      return;
+    }
+    // a pack left half way goes on from there; any other place starts it at its first card
+    const was = saved.at[only.deck];
+    const on = was >= only.start && was < only.end - 1 ? was : only.start;
+    setAt({ ...saved.at, [only.deck]: on });
+  }, [only]);
 
   const cards = useMemo(() => deckCards(deck), [deck]);
   const index = Math.min(at[deck], cards.length - 1);
   const card = cards[index];
-  const last = index >= cards.length - 1;
+  const packs = useMemo(() => packsOf(cards.length), [cards.length]);
+  const packAt = packs.findIndex((p) => index < p.end);
+  const pack = packs[packAt];
+  const last = index >= (only?.end ?? cards.length) - 1;
+  const said = useRef(false);
+  useEffect(() => {
+    if (!only || !last || said.current) return;
+    said.current = true;
+    onLast?.();
+  }, [only, last, onLast]);
 
   const go = useCallback(
     (to: number, way: "next" | "back") => {
-      if (to < 0 || to >= cards.length) return;
+      if (to < (only?.start ?? 0) || to >= (only?.end ?? cards.length)) return;
       const next = { ...at, [deck]: to };
       setAt(next);
       savePlace(deck, next);
       setFlipped(false);
       setFrom(way);
     },
-    [at, deck, cards.length]
+    [at, deck, cards.length, only]
   );
   const forward = useCallback(() => go(index + 1, "next"), [go, index]);
   const backward = useCallback(() => go(index - 1, "back"), [go, index]);
@@ -215,20 +257,45 @@ export function FlashcardsPage() {
     <div className={`${lib.library} ${styles.page}`}>
       <section
         className={`${lib.glass} ${styles.stage}`}
+        data-only={only ? "" : undefined}
         aria-label={DECKS.find((d) => d.id === deck)?.label}
       >
-        <div className={styles.decks} role="group" aria-label={COPY.decks}>
-          {DECKS.map((d) => (
+        {!only && (
+          <div className={styles.decks} role="group" aria-label={COPY.decks}>
+            {DECKS.map((d) => (
+              <button
+                key={d.id}
+                type="button"
+                aria-pressed={deck === d.id}
+                onClick={() => choose(d.id)}
+              >
+                {d.label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {!only && packs.length > 1 && (
+          <div className={styles.packs} role="group" aria-label={COPY.packs}>
             <button
-              key={d.id}
               type="button"
-              aria-pressed={deck === d.id}
-              onClick={() => choose(d.id)}
+              aria-label={COPY.earlier}
+              disabled={packAt === 0}
+              onClick={() => go(packs[packAt - 1].start, "back")}
             >
-              {d.label}
+              <Arrow back />
             </button>
-          ))}
-        </div>
+            <p aria-live="polite">{COPY.pack(packAt + 1, packs.length)}</p>
+            <button
+              type="button"
+              aria-label={COPY.later}
+              disabled={packAt === packs.length - 1}
+              onClick={() => go(packs[packAt + 1].start, "next")}
+            >
+              <Arrow />
+            </button>
+          </div>
+        )}
 
         {card && (
           <button
@@ -277,24 +344,29 @@ export function FlashcardsPage() {
         )}
 
         <nav className={styles.nav} aria-label={COPY.cards}>
-          <button type="button" className={styles.step} onClick={backward} disabled={index <= 0}>
+          <button
+            type="button"
+            className={styles.step}
+            onClick={backward}
+            disabled={index <= (only?.start ?? 0)}
+          >
             <Arrow back />
             <span>{COPY.back}</span>
           </button>
           <p className={styles.count} aria-live="polite">
-            <b>{(index + 1).toLocaleString("en-US")}</b> / {cards.length.toLocaleString("en-US")}
+            <b>{index - pack.start + 1}</b> / {pack.end - pack.start}
           </p>
           {last ? (
             <button
               type="button"
-              className={`${styles.step} ${styles.again}`}
-              onClick={() => go(0, "back")}
+              className={`${styles.step} ${styles.again} ${only ? styles.forward : ""}`}
+              onClick={() => (only ? onDone?.() : go(0, "back"))}
             >
-              <span>{COPY.again}</span>
+              <span>{only ? COPY.done : COPY.again}</span>
             </button>
           ) : (
             <button type="button" className={`${styles.step} ${styles.forward}`} onClick={forward}>
-              <span>{COPY.next}</span>
+              <span>{index === pack.end - 1 ? COPY.nextPack : COPY.next}</span>
               <Arrow />
             </button>
           )}

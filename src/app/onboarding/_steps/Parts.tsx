@@ -57,7 +57,7 @@ export function ScoreWheel({
   value,
   onChange,
   min = 400,
-  start = 1200,
+  start = 1000,
   off = false,
 }: {
   label: string;

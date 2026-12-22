@@ -514,7 +514,7 @@
 }
 
 .today .freeLeft em {
-  color: var(--go);
+  color: var(--ok);
   font-size: 14px;
   font-style: normal;
   font-weight: 700;
@@ -533,12 +533,12 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--go);
+  background: var(--ok);
 }
 
 .today .freeLeft[data-out] {
-  background: color-mix(in srgb, var(--go) 14%, transparent);
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--go) 55%, transparent);
+  background: color-mix(in srgb, var(--ok) 14%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ok) 55%, transparent);
 }
 
 .today .freeLeft[data-out] > i {

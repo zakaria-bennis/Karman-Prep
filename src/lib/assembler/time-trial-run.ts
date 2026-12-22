@@ -170,7 +170,7 @@ export async function startTimeTrial(clerkId: string, rawSection: string): Promi
   }
   const access = await accessRead;
   if (access.questionsLeft === 0)
-    throw new PlanLimitError("You have used the Free plan's 100 questions.");
+    throw new PlanLimitError("You have used the Free plan's 50 questions.");
   const [finished, history, bank, answers] = await Promise.all([
     finishedRead,
     heard,

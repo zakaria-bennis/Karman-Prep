@@ -23,6 +23,8 @@ import {
 } from "@/lib/guarantee/start-words";
 import { scoreOf } from "@/lib/parent/view";
 import { roadOf } from "@/lib/parent/guarantee";
+import type { Standing } from "@/lib/pro-guarantee/rules";
+import { PRO_WORDS, sayDay } from "@/lib/pro-guarantee/words";
 import styles from "./styles";
 
 export const STATE_WORD: Record<PromiseState, string> = {
@@ -59,11 +61,90 @@ export function alertsOf(
   );
 }
 
+/** What a claim's state reads as, for the parent. */
+const CLAIM_WORD = { submitted: "In review", paid: "Paid", refused: "Refused" } as const;
+
+/* The Pro guarantee, read only: the same standing the student sees in Settings, counted on the
+   server from the student's own Daily 10s, exams and subscription. The student sends the reports
+   and the claim from their own portal. */
+function ProGuarantee({ s }: { s: Standing }) {
+  const W = PRO_WORDS;
+  const live = s.phase === "working" || s.phase === "ready" || s.phase === "claimed";
+  const tone: Tone =
+    s.phase === "ready" || s.claim?.status === "paid"
+      ? "good"
+      : s.phase === "lapsed" || s.phase === "missed" || s.phase === "closed"
+        ? "bad"
+        : "calm";
+  const word = s.claim
+    ? CLAIM_WORD[s.claim.status]
+    : s.phase === "ready"
+      ? "Ready"
+      : s.phase === "working"
+        ? "Working"
+        : s.phase === "no-start" || s.phase === "review"
+          ? "Starts soon"
+          : s.phase === "no-target"
+            ? "No target"
+            : "Ended";
+  const say =
+    s.phase === "claimed"
+      ? s.claim?.status === "refused"
+        ? s.claim.reason
+        : null
+      : W.parentPhase[s.phase];
+  return (
+    <div className={styles.grid}>
+      <Piece
+        label="Status"
+        title={
+          <span className={styles.titled}>
+            Status
+            <Pill tone={tone}>{word}</Pill>
+          </span>
+        }
+        className={styles.module}
+      >
+        <div className={styles.startFrame}>
+          {s.start !== null && s.target !== null ? (
+            <>
+              <Stat hero value={s.target} label={W.targetLabel} />
+              <p className={styles.foot}>
+                {`${W.startLabel} ${s.start}`}
+                {live && s.lastDay ? `, ${W.ended.toLowerCase()} ${sayDay(s.lastDay)}` : ""}
+              </p>
+            </>
+          ) : s.start !== null ? (
+            <Stat hero value={s.start} label={W.startLabel} />
+          ) : null}
+          {say && <p className={styles.foot}>{say}</p>}
+        </div>
+      </Piece>
+      {s.start !== null && s.target !== null && (
+        <Piece title="Checklist" className={styles.module}>
+          <ul className={styles.reqs}>
+            {s.items.map((i) => (
+              <li key={i.key}>
+                <span className={styles.reqName}>
+                  {W.items[i.key]}
+                  <small>{`${i.count} of ${i.of}`}</small>
+                </span>
+                <Pill tone={i.done ? "good" : "calm"}>{i.done ? "Done" : "Not yet"}</Pill>
+              </li>
+            ))}
+          </ul>
+        </Piece>
+      )}
+    </div>
+  );
+}
+
 export function Guarantee() {
   const child = useChild();
   const { ask } = useParent();
   const g = child.guarantee;
   const p = child.promise;
+  if ((!g || !p) && child.pro) return <ProGuarantee s={child.pro} />;
   if (!g || !p)
     return (
       <Piece title="Guarantee">

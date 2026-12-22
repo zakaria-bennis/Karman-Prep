@@ -201,7 +201,10 @@ ______[[/i]]`}
     );
     expect(container.querySelectorAll(".katex")).toHaveLength(1);
     expect(container.querySelector(".source-function-math")).toBeNull();
-    expect(container.querySelector("annotation")?.textContent).toBe(latex);
+    // the stored math is drawn as it is, its slash as a stacked fraction (math-fractions.ts)
+    expect(container.querySelector("annotation")?.textContent).toBe(
+      String.raw`f(x) = 24(2)^{\frac{x}{6}}`
+    );
     expect(container.textContent).toContain("Explain f(x) = 24(2)^(x/6).");
   });
   it.each(["$y$f(x) = 24(2)^(x/6)", "f(x) = 24(2)^(x/6)$y$", "Before <u>f(x) = 24(2)^(x/6)</u>"])(
@@ -321,23 +324,23 @@ ______[[/i]]`}
       expect(container.textContent).toBe(payload);
     }
   );
-  // Approved B source versions: Q01 1e2f2370ad59; Q09 e93c2d610cba.
+  // Invented passages (the repository is public, so no real bank text): one underlined sentence
+  // mid-paragraph, and one underlined span that crosses line breaks, brackets and dashes.
   it.each([
     {
-      question: "2025-05_US_V2_RW_M2_Q01",
+      question: "a sentence underlined mid-paragraph",
       passage:
-        "Community science, which involves professional scientists collaborating with members of the public to study a topic, is often an effective and engaging way to conduct research. <u>It can increase the amount of data researchers can collect, offer insight into the daily life of a scientist, and spark youth interest in science.</u> This approach was essential to the success of biologist Grace Herzel and colleagues' study of how weather relates to a butterfly's flower choice, which included findings from hundreds of students and community members in northwestern Arkansas.",
+        "Tide-pool surveys, in which marine biologists work alongside volunteers to count small sea animals, are a useful way to track a coastline over many years. <u>They can widen the area a team can cover, show volunteers how fieldwork is done, and draw young people toward ocean science.</u> Such surveys helped ecologist Mara Lindqvist and her team follow the return of sea stars along a rocky shore, using counts from hundreds of local volunteers.",
       expected:
-        "It can increase the amount of data researchers can collect, offer insight into the daily life of a scientist, and spark youth interest in science.",
+        "They can widen the area a team can cover, show volunteers how fieldwork is done, and draw young people toward ocean science.",
     },
     {
-      question: "2025-05_US_V2_RW_M2_Q09",
+      question: "an underline across line breaks, brackets and dashes",
       passage:
-        "The following text is from William Shakespeare's circa 1611 play The Winter's Tale. Camillo has been away from his home in Sicily and serves in the court of Polixenes, the king of Bohemia. He has asked Polixenes for permission to return to Sicily.\n\nPOLIXENES: I pray thee, good Camillo, be no more\nimportunate. 'Tis a sickness denying thee anything,\na death to grant this.\n\nCAMILLO: It is fifteen years since I saw my country.\nThough I have for the most part been aired abroad,\nI desire to lay my bones there. Besides, the penitent\nking, my master, hath sent for me, <u>to whose feeling\nsorrows I might be some allay-or I o'erween [presume] to\nthink so-</u>which is another spur to my departure.",
-      expected:
-        "to whose feeling\nsorrows I might be some allay-or I o'erween [presume] to\nthink so-",
+        "The following text is from an invented stage play. Orla has worked for years as a clerk in a distant city. She has asked her employer for leave to return home.\n\nEMPLOYER: I pray you, Orla, ask no more.\nTo lose you would be a loss I could not mend,\nand a hard thing to allow.\n\nORLA: It is nine years since I saw my village.\nThough I have done well enough in this city,\nI wish to end my days there. Besides, my aging\nfather has written to me, <u>whose quiet\nletters I might bring some comfort-or I dare [presume] to\nhope so-</u>which is one more reason I must go.",
+      expected: "whose quiet\nletters I might bring some comfort-or I dare [presume] to\nhope so-",
     },
-  ])("renders the exact approved source boundary for $question", ({ passage, expected }) => {
+  ])("renders the exact underline boundary for $question", ({ passage, expected }) => {
     const { container } = render(<MathText text={passage} />);
     expect(container.querySelectorAll("u")).toHaveLength(1);
     expect(container.querySelector("u")?.textContent).toBe(expected);

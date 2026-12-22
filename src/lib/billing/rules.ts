@@ -14,7 +14,7 @@
 
 /** What was paid for, as a refund sees it. */
 export type PaidFor =
-  /** Practice or Pro: one renewing payment. */
+  /** Pro: one renewing payment. */
   | "subscription"
   /** Private 10 or Private 20. */
   | "package"
@@ -26,7 +26,7 @@ export type PaidFor =
   | "cohort-installment";
 
 export type RefundAction =
-  /** Practice or Pro ends now: the subscription is cancelled, no more payments. */
+  /** Pro ends now: the subscription is cancelled, no more payments. */
   | "end-subscription"
   /** The package or the cohort seat is taken back (the grant is revoked, nothing is deleted). */
   | "remove-grant"
@@ -144,7 +144,7 @@ export type BankFailureAction =
   | "nothing";
 
 /**
- * A bank payment that failed after Stripe accepted it. Practice and Pro are on the moment a bank
+ * A bank payment that failed after Stripe accepted it. Pro is on the moment a bank
  * payment is accepted (founder, 2026-11-28), so they end; a package or a cohort seat is only given
  * when the money arrives, so there is nothing to take back.
  */

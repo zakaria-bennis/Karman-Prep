@@ -5,9 +5,9 @@
 //   Seats      a paid Cohort seat whose student is not connected yet (LinkFirst's own card)
 //   Buy        with ?buy=<package> and two or more students: which one the Private hours are for
 //   Plan       the open child's plan, its state, Private hours (buy or top up for that child),
-//              payments with receipts, and Stripe. For the parent who pays a renewing Practice or
-//              Pro plan, the student's own billing rows follow (OwnBilling, naming the child):
-//              change plan, card, receipts and cancel; the payments and Stripe link show otherwise
+//              payments with receipts, and Stripe. For the parent who pays a Pro plan, the
+//              student's own billing rows follow (OwnBilling, naming the child): card, receipts
+//              and cancel; the payments and Stripe link show otherwise
 //   Students   every child connected, a link to send a new one, a code from a student's invite
 //   Parents    who else follows the open child (up to four)
 //   Updates    the daily email's time and zone, and the instant alerts
@@ -83,7 +83,7 @@ const money = (cents: number) =>
   `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: cents % 100 ? 2 : 0 })}`;
 
 function Plan() {
-  const { child, say, data, dark, refresh } = useParent();
+  const { child, say, data, dark } = useParent();
   const [opening, start] = useTransition();
   if (!child) return null;
   const b = child.billing;
@@ -194,7 +194,6 @@ function Plan() {
             {billing}
           </Group>
         }
-        onChanged={refresh}
       />
       {more && <Group>{extras}</Group>}
     </>

@@ -22,7 +22,7 @@ export interface ExamStudent {
   goal: number | null;
   /** Weeks until their SAT, or null when no date is set. */
   weeks: number | null;
-  /** On the Free plan: their practice is the 100 free questions, and a plan is offered. */
+  /** On the Free plan: their practice is the 50 free questions, and a plan is offered. */
   free: boolean;
   /** This exam's total is the guarantee's starting score: the placement exam, with no earlier
    *  official start (a score report that counts). Only then are the promised gains shown. */
@@ -88,7 +88,7 @@ export function ExamNext({ result, student }: { result: ExamResult; student: Exa
                         href={skillHref(skill.skillId)}
                       >
                         <span className={s.stepName}>{skill.name}</span>
-                        <span className={s.windowNote}>{skill.points} points</span>
+                        <span className={s.note}>{skill.points} points</span>
                         <span className={e.press}>Reinforce</span>
                       </Link>
                     </li>

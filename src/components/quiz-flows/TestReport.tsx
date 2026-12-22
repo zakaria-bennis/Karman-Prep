@@ -1,5 +1,6 @@
 "use client";
-// The score report for a full-length practice test or the diagnostic: one predicted total and
+// The score report for a full-length practice test (the level check has its own, LevelCheckReport):
+// one predicted total and
 // one number per section (never a range, never called official), then every question with the
 // student's answer, the right answer and its written explanation.
 import Link from "next/link";
@@ -25,7 +26,7 @@ export function TestReport({
   const predicted = result.predicted;
   const next = weakestSkill(result.skills);
   return (
-    <FlowFrame user={user} title={run.kind === "diagnostic" ? "Diagnostic" : run.title}>
+    <FlowFrame user={user} title={run.title}>
       <Card>
         <section className={s.hero} aria-labelledby="report-title">
           <h2 className="kp-title" id="report-title">
@@ -47,8 +48,7 @@ export function TestReport({
             </>
           )}
           <p className="kp-meta">
-            Our estimate from this {run.kind === "diagnostic" ? "diagnostic" : "practice test"},
-            built from Karman&rsquo;s question bank.
+            Our estimate from this practice test, built from Karman&rsquo;s question bank.
           </p>
           <div className={s.actions}>
             {next && (
@@ -118,7 +118,11 @@ export function SectionReviews({ run }: { run: RunView }) {
                       {q.passage && (
                         <MathText text={q.passage} className={`block ${s.reviewText}`} />
                       )}
-                      <MathText text={q.question_text} className={`block ${s.reviewText}`} />
+                      <MathText
+                        text={q.question_text}
+                        equationLines={q.subject === "math"}
+                        className={`block ${s.reviewText}`}
+                      />
                       {review && (
                         <>
                           <p>

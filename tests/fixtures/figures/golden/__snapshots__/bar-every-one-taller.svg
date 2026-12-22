@@ -89,11 +89,23 @@
 <text x="60.75" y="45" text-anchor="end" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">14</text>
 <text x="15" y="178.26" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" transform="rotate(-90 15 178.26)">Damaged pears</text>
 <text x="33" y="178.26" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" transform="rotate(-90 33 178.26)">(percentage of total)</text>
-<rect x="120.63" y="198.01" width="64.66" height="118.51" fill="var(--figure-ink-muted)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
+<g>
+<rect x="101.23" y="198.01" width="103.45" height="118.51" fill="var(--figure-paper)" stroke="none" data-underlay="">
 </rect>
-<rect x="293.05" y="174.31" width="64.66" height="142.21" fill="var(--figure-ink-muted)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
+<rect x="101.23" y="198.01" width="103.45" height="118.51" fill="var(--figure-ink-muted)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
 </rect>
-<rect x="465.46" y="59.75" width="64.66" height="256.77" fill="var(--figure-ink-muted)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
+</g>
+<g>
+<rect x="273.65" y="174.31" width="103.45" height="142.21" fill="var(--figure-paper)" stroke="none" data-underlay="">
 </rect>
+<rect x="273.65" y="174.31" width="103.45" height="142.21" fill="var(--figure-ink-muted)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
+</rect>
+</g>
+<g>
+<rect x="446.07" y="59.75" width="103.45" height="256.77" fill="var(--figure-paper)" stroke="none" data-underlay="">
+</rect>
+<rect x="446.07" y="59.75" width="103.45" height="256.77" fill="var(--figure-ink-muted)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
+</rect>
+</g>
 <text x="300" y="31" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit" data-part="title">Comparison of Bird Pecking Rates between Treatments</text>
 </svg>

@@ -3,6 +3,9 @@
 // Framework-free, so the eager classifier can key items by one whole-text call.
 
 import { currencyDollarDelimiters } from "./currency-dollar-delimiters";
+import { splitEquationLines } from "./equation-lines";
+import { stackSegments, textFractions } from "./math-fractions";
+import { joinMathPieces } from "./math-pieces";
 import { parseSerializedFunctionLines } from "./serialized-function-math";
 
 export type MathSegment =
@@ -14,7 +17,13 @@ export function splitMathText(
   text: string,
   serializedFunctionLines: boolean,
   atLineStart: boolean,
-  atLineEnd: boolean
+  atLineEnd: boolean,
+  /** Math stems only: an equation alone on its line becomes a centered block (equation-lines.ts). */
+  equationLines = false,
+  /** Math only: an equation stored in pieces is joined into one piece of math (math-pieces.ts). */
+  joinPieces = serializedFunctionLines,
+  /** Math only: division written with a slash is drawn as a stacked fraction (math-fractions.ts). */
+  fractions = joinPieces
 ): MathSegment[] {
   // Extract $$…$$ first (greedy block), then remaining $…$ inline.
   //
@@ -34,15 +43,33 @@ export function splitMathText(
     rest = rest.slice((m.index ?? 0) + m[0].length);
   }
   const segmentsAfterBlock: MathSegment[] = [];
+  const displayBlocks = new Set<MathSegment>(); // "$$…$$": a block, but stored mid-line
   for (const c of blockChunks) {
     if (c.before) segmentsAfterBlock.push({ kind: "text", value: c.before });
-    segmentsAfterBlock.push({ kind: "block", latex: c.latex });
+    const block: MathSegment = { kind: "block", latex: c.latex };
+    displayBlocks.add(block);
+    segmentsAfterBlock.push(block);
   }
   if (rest) segmentsAfterBlock.push({ kind: "text", value: rest });
+  const segmentsAfterLines: MathSegment[] = equationLines
+    ? segmentsAfterBlock.flatMap<MathSegment>((seg, index) =>
+        seg.kind === "text"
+          ? splitEquationLines(
+              seg.value,
+              index === 0 ? atLineStart : true,
+              index === segmentsAfterBlock.length - 1 ? atLineEnd : true
+            ).map((run) =>
+              run.kind === "text"
+                ? { kind: "text", value: run.value }
+                : { kind: "block", latex: run.latex }
+            )
+          : [seg]
+      )
+    : segmentsAfterBlock;
 
   // Explicit source \(…\) delimiters and $…$ use the same KaTeX path.
   // Preserve prose and unmatched delimiters rather than guessing bare commands.
-  for (const seg of segmentsAfterBlock) {
+  for (const seg of segmentsAfterLines) {
     if (seg.kind !== "text") {
       out.push(seg);
       continue;
@@ -75,7 +102,7 @@ export function splitMathText(
     if (remaining) out.push({ kind: "text", value: remaining });
   }
 
-  return serializedFunctionLines
+  const withFunctions = serializedFunctionLines
     ? out.flatMap<MathSegment>((seg, index) =>
         seg.kind === "text"
           ? parseSerializedFunctionLines(seg.value, {
@@ -85,4 +112,9 @@ export function splitMathText(
           : [seg]
       )
     : out;
+  const withFractions = fractions ? textFractions(withFunctions) : withFunctions;
+  const joined = joinPieces
+    ? joinMathPieces(withFractions, { equationLines, atLineStart, atLineEnd, displayBlocks })
+    : withFractions;
+  return fractions ? stackSegments(joined) : joined;
 }

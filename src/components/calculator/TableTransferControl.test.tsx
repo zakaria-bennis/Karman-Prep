@@ -158,7 +158,9 @@ it("TR-93 a Math table keeps 40 px of room in its top-right corner for the butto
   );
   await waitFor(() => expect(tableButtons()).toHaveLength(1));
   const heads = [...container.querySelectorAll("thead th")];
-  expect(heads.map((th) => th.classList.contains("pr-10"))).toEqual([false, true]);
+  // The heading keeps the room on both sides, so it stays centered over its column (founder,
+  // 2026-12-20).
+  expect(heads.map((th) => th.classList.contains("px-10"))).toEqual([false, true]);
   expect(container.querySelector("figure")?.classList.contains("relative")).toBe(true);
 });
 

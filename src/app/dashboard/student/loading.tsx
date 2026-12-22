@@ -3,6 +3,7 @@
 // student's light or dark from the page's own `data-kp-mode`, set before the first paint (portal-mode.ts);
 // no script of its own, which React would warn about when it draws this on the browser side.
 import { portalFontVars } from "@/components/portal/fonts";
+import { LoadingLogo } from "@/components/shared/LoadingLogo";
 import lib from "./_portal/library.module.css";
 import shell from "./_portal/shell.module.css";
 import { TabSkeleton } from "./_portal/TabSkeleton";
@@ -14,10 +15,11 @@ export default function Loading() {
       <div className={`${lib.glass} ${l.menu}`} aria-hidden="true" />
       <main className={shell.main}>
         <div className={shell.crumbs}>
-          <span className={`${shell.title} ${l.title}`} aria-hidden="true" />
+          <span className={`${shell.title} ${l.title}`} aria-hidden="true" data-wait-fade />
         </div>
-        <TabSkeleton tab="page" />
+        <TabSkeleton tab="page" quiet />
       </main>
+      <LoadingLogo />
     </div>
   );
 }

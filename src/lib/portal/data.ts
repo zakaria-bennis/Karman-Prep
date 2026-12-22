@@ -6,6 +6,7 @@
  * Screens are wired one at a time (founder, 2026-11-21); a screen with no part here yet still
  * shows its stand-ins.
  */
+import type { ProGuaranteeView } from "@/lib/pro-guarantee/store";
 import type { PlanId } from "@/lib/plans/catalog";
 import type { SkillFacts } from "@/app/dashboard/student/_portal/skills72";
 import type { Student } from "@/app/dashboard/student/_portal/progressData";
@@ -74,6 +75,9 @@ export interface PortalData {
   reinforce: { skillId: string; name: string; points: number }[];
   /** Cohort and Private: the way in (a score report or the placement exam). Null on other plans. */
   entry: EntryState | null;
+  /** The Pro guarantee (pro-guarantee/store.ts): where a paying Pro student stands. Absent or not
+   *  covered for everyone else. */
+  proGuarantee?: ProGuaranteeView | null;
   /** On the Cohort, or held a Cohort purchase that was never refunded: shows the Settings
    *  Scholarship folder after the plan ends (visibility only; plans/claim-window.ts). */
   heldCohort?: boolean;

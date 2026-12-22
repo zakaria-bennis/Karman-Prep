@@ -245,7 +245,9 @@ function readTrace(json: string): string[] {
       names.set(`${e.pid}:${e.tid}`, e.args?.name ?? "");
   const slices = events.filter((e) => e.ph === "X" && typeof e.dur === "number");
   if (!slices.length) return ["the trace holds no timed events"];
-  const end = Math.max(...slices.map((e) => e.ts + e.dur));
+  // a loop, not Math.max(...): a long trace holds more events than a call can take as arguments
+  let end = 0;
+  for (const e of slices) end = Math.max(end, e.ts + e.dur);
   const from = end - 25_000_000;
   const byThread = new Map<string, Slice[]>();
   for (const e of slices) {

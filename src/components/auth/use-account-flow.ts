@@ -1,0 +1,281 @@
+"use client";
+
+// Making an account, or signing in to one, from inside a form of ours instead of on the sign-in pages
+// (founder, 2026-12-21: the plan-finder's last step must not send a student away to sign up). The
+// sign-in pages show Clerk's own form (CabinStage.tsx); this drives Clerk directly, so the form that
+// uses it keeps its own look. It offers what those pages offer: Google, Microsoft, and an email
+// address with a password and an emailed code.
+//
+// - An email that already has an account signs in right here, with an emailed code.
+// - A new email is asked for a password only when Clerk requires one (it does today), then the code.
+// - Google and Microsoft leave for the provider and come back to `callback`, a page that finishes the
+//   sign-in with use-sso-return.ts (app/onboarding/sso-callback).
+// - Once signed in, the browser loads `after` afresh, so the server sees the new account.
+//
+// It holds no words: a problem is named by a key, and the form says it in its own voice.
+import { useCallback, useRef, useState } from "react";
+import { useClerk, useSignIn, useSignUp } from "@clerk/nextjs";
+import { passwordMeetsRules } from "./password-rules";
+
+export type AccountProvider = "google" | "microsoft";
+/** start: the ways in. password: a new account picks one. code: the emailed code. */
+export type AccountStage = "start" | "password" | "code";
+export type AccountProblem =
+  | "email"
+  | "code"
+  | "expired"
+  | "tries"
+  | "password"
+  | "leaked"
+  | "slow"
+  | "offline"
+  | "provider"
+  | "preview"
+  | "other";
+/** What is being waited on, so the right button shows it. */
+export type AccountBusy = AccountProvider | "email" | "password" | "code" | "again" | null;
+
+export interface AccountFlow {
+  stage: AccountStage;
+  /** The email has an account already: the code signs them in. */
+  returning: boolean;
+  email: string;
+  busy: AccountBusy;
+  problem: AccountProblem | null;
+  /** A fresh code was just sent. */
+  sentAgain: boolean;
+  withProvider: (provider: AccountProvider) => Promise<void>;
+  submitEmail: (email: string) => Promise<void>;
+  submitPassword: (password: string) => Promise<void>;
+  submitCode: (code: string) => Promise<void>;
+  sendAgain: () => Promise<void>;
+  /** Back to the ways in, to use another email. */
+  startOver: () => void;
+}
+
+const DEV = process.env.NODE_ENV !== "production";
+/** How long a press waits for Clerk's script. On the dev server the live keys never load it (they
+ *  only work on karmanprep.com), so there the wait is short and a stand-in walks the steps. */
+const LOAD_WAIT_MS = DEV ? 1500 : 8000;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Clerk's error code, said as one of our problems. */
+export function accountProblem(error: unknown): AccountProblem {
+  const code =
+    error && typeof error === "object" && "code" in error
+      ? String((error as { code: unknown }).code)
+      : "";
+  if (code === "form_code_incorrect") return "code";
+  if (code === "verification_expired") return "expired";
+  if (code === "verification_failed" || code === "too_many_attempts") return "tries";
+  if (code === "too_many_requests" || code === "user_locked") return "slow";
+  if (code === "form_password_pwned") return "leaked";
+  if (code.startsWith("form_password")) return "password";
+  if (code === "form_param_format_invalid" || code === "form_identifier_invalid") return "email";
+  if (code === "network_error" || code === "clerk_offline" || error instanceof TypeError)
+    return "offline";
+  return "other";
+}
+
+/** A full page load, so the server reads the new session with the request. */
+const fullLoad = (url: string) => {
+  window.location.href = url;
+};
+
+export function useAccountFlow({
+  after,
+  callback,
+  leave = fullLoad,
+}: {
+  /** How the browser goes to another page (a test passes its own). */
+  leave?: (url: string) => void;
+  /** The path to load once signed in. */
+  after: string;
+  /** The page Google and Microsoft come back to. */
+  callback: string;
+}): AccountFlow {
+  const clerk = useClerk();
+  const { signIn } = useSignIn();
+  const { signUp } = useSignUp();
+  const [stage, setStage] = useState<AccountStage>("start");
+  const [returning, setReturning] = useState(false);
+  const [email, setEmail] = useState("");
+  const [busy, setBusy] = useState<AccountBusy>(null);
+  const [problem, setProblem] = useState<AccountProblem | null>(null);
+  const [sentAgain, setSentAgain] = useState(false);
+  // a second press while the first is still being answered does nothing
+  const working = useRef(false);
+
+  /** Runs one press: one at a time, and whatever goes wrong is said, never thrown at the page.
+   *  `work` answers "done" when the browser is leaving, so the button stays busy until it has. */
+  const press = useCallback(
+    async (what: Exclude<AccountBusy, null>, work: (loaded: boolean) => Promise<"done" | void>) => {
+      if (working.current) return;
+      working.current = true;
+      setBusy(what);
+      setProblem(null);
+      setSentAgain(false);
+      let leaving = false;
+      try {
+        const until = Date.now() + LOAD_WAIT_MS;
+        while (!clerk.loaded && Date.now() < until) await new Promise((r) => setTimeout(r, 150));
+        if (!clerk.loaded && !DEV) setProblem("offline");
+        else leaving = (await work(clerk.loaded)) === "done";
+      } catch (error) {
+        setProblem(accountProblem(error));
+      }
+      if (leaving) return;
+      working.current = false;
+      setBusy(null);
+    },
+    [clerk]
+  );
+
+  /** Signed in: the page is loaded afresh at `after`, with the session in the request. */
+  const enter = useCallback(
+    async (attempt: typeof signIn | typeof signUp): Promise<"done" | void> => {
+      const { error } = await attempt.finalize({
+        navigate: ({ decorateUrl }) => {
+          leave(decorateUrl(after));
+        },
+      });
+      if (error) return void setProblem(accountProblem(error));
+      return "done";
+    },
+    [after, leave]
+  );
+
+  /** The email has an account: a code is sent to sign them in, on the same step. */
+  const signInByCode = useCallback(
+    async (address: string) => {
+      const { error } = await signIn.emailCode.sendCode({ emailAddress: address });
+      if (error) return void setProblem(accountProblem(error));
+      setReturning(true);
+      setStage("code");
+    },
+    [signIn]
+  );
+
+  const withProvider = useCallback(
+    (provider: AccountProvider) =>
+      press(provider, async (loaded) => {
+        if (!loaded) return void setProblem("preview");
+        // one call for both: with no account yet, the return page turns the sign-in into a sign-up
+        const { error } = await signIn.sso({
+          strategy: `oauth_${provider}`,
+          redirectUrl: after,
+          redirectCallbackUrl: callback,
+        });
+        if (error) return void setProblem("provider");
+        return "done";
+      }),
+    [press, signIn, after, callback]
+  );
+
+  const submitEmail = useCallback(
+    (typed: string) =>
+      press("email", async (loaded) => {
+        const address = typed.trim();
+        if (!EMAIL.test(address)) return void setProblem("email");
+        setEmail(address);
+        if (!loaded) {
+          // the dev stand-in: an address with "back" in it plays an account that already exists
+          setReturning(address.includes("back"));
+          return setStage(address.includes("back") ? "code" : "password");
+        }
+        // someone signed in already (another tab): nothing to make
+        if (clerk.isSignedIn) {
+          leave(after);
+          return "done";
+        }
+        const { error } = await signUp.create({ emailAddress: address });
+        if (error?.code === "form_identifier_exists") return signInByCode(address);
+        if (error) return void setProblem(accountProblem(error));
+        if (signUp.missingFields.includes("password")) {
+          setReturning(false);
+          return setStage("password");
+        }
+        const sent = await signUp.verifications.sendEmailCode();
+        if (sent.error) return void setProblem(accountProblem(sent.error));
+        setReturning(false);
+        setStage("code");
+      }),
+    [press, clerk, signUp, signInByCode, after, leave]
+  );
+
+  const submitPassword = useCallback(
+    (password: string) =>
+      press("password", async (loaded) => {
+        if (!passwordMeetsRules(password)) return void setProblem("password");
+        if (!loaded) return setStage("code");
+        const { error } = await signUp.password({ emailAddress: email, password });
+        // the account was made elsewhere in the meantime
+        if (error?.code === "form_identifier_exists") return signInByCode(email);
+        if (error) return void setProblem(accountProblem(error));
+        const sent = await signUp.verifications.sendEmailCode();
+        if (sent.error) return void setProblem(accountProblem(sent.error));
+        setStage("code");
+      }),
+    [press, signUp, signInByCode, email]
+  );
+
+  const submitCode = useCallback(
+    (typed: string) =>
+      press("code", async (loaded) => {
+        const code = typed.replace(/\D/g, "");
+        if (code.length < 6) return void setProblem("code");
+        // the dev stand-in makes no account: any code but 424242 plays a wrong one
+        if (!loaded) return void setProblem(code === "424242" ? "preview" : "code");
+        if (returning) {
+          const { error } = await signIn.emailCode.verifyCode({ code });
+          if (error) return void setProblem(accountProblem(error));
+          if (signIn.status === "complete") return enter(signIn);
+          // a step this form does not have (a second factor): the sign-in page finishes it
+          leave(`/auth/sign-in?redirect_url=${encodeURIComponent(after)}`);
+          return "done";
+        }
+        const { error } = await signUp.verifications.verifyEmailCode({ code });
+        if (error) return void setProblem(accountProblem(error));
+        if (signUp.status === "complete") return enter(signUp);
+        setProblem("other");
+      }),
+    [press, signIn, signUp, returning, enter, after, leave]
+  );
+
+  const sendAgain = useCallback(
+    () =>
+      press("again", async (loaded) => {
+        if (loaded) {
+          const { error } = returning
+            ? await signIn.emailCode.sendCode({ emailAddress: email })
+            : await signUp.verifications.sendEmailCode();
+          if (error) return void setProblem(accountProblem(error));
+        }
+        setSentAgain(true);
+      }),
+    [press, signIn, signUp, returning, email]
+  );
+
+  const startOver = useCallback(() => {
+    if (working.current) return;
+    setStage("start");
+    setReturning(false);
+    setProblem(null);
+    setSentAgain(false);
+  }, []);
+
+  return {
+    stage,
+    returning,
+    email,
+    busy,
+    problem,
+    sentAgain,
+    withProvider,
+    submitEmail,
+    submitPassword,
+    submitCode,
+    sendAgain,
+    startOver,
+  };
+}

@@ -23,12 +23,20 @@ web
 
 Karman Prep helps students raise their SAT scores, measurably. It sells a
 ladder of plans (founder, 2026-11-08; `docs/business/plan-ladder-2026-11-08.md`):
-Free (100 questions and one full-length test), Practice ($39 a month or $89 for
-3 months), Pro ($69 a month or $149 for 3 months), a 9-week live Cohort ($995,
+Free (100 questions and one full-length test), Pro, the one self-study plan a
+family buys (founder, 2026-12-20: $99 a month, $199 every 3 months, or $399 for
+12 months, one payment that does not renew; the 3-month term is the one chosen
+by default), a 9-week live Cohort ($995,
 at most six students, by score band), Private 10 ($1,495) and Private 20
 ($2,495), Schools ($8 per student a year, first year free) and a Tutor
-affiliate plan ($199 a month for up to 40 students). Only the Cohort and both
-Private packages carry the guarantee. It is tiered by starting score (founder,
+affiliate plan ($199 a month for up to 40 students). The Cohort and both
+Private packages carry the guarantee, and Pro carries a smaller one of its own
+(founder, 2026-12-19; `PRO_GUARANTEE` in `offer.ts`: an official SAT score report
+starts 90 days, the portal counts the Daily 10 days and full-length exams, and a
+missed target returns the Pro payments or three more months; not yet read by a
+lawyer). Practice is no longer sold and has no price (founder, 2026-12-20): it
+is the plan a school license or a tutor's code gives each student, and one an
+admin can grant. Practice and Free carry no guarantee. The taught guarantee is tiered by starting score (founder,
 2026-11-13; `GUARANTEE` in `offer.ts`, which is the source to trust): Private 20 promises +200 up to a
 1200 start, +160 to 1300, +120 to 1400, +60 to 1450; the Cohort and Private 10
 promise +160, +120, +80 and +40 for the same bands; from 1460 the promise is a higher score, or three
@@ -73,6 +81,12 @@ Word Line; 20 full-length exams plus the placement exam; the Mistake Log;
 rewards; the score report upload and its check; chat; Private bookings; student,
 parent, tutor, school and admin portals; Stripe checkout.
 
+Pro and Free land on **Today**, their study plan (founder, 2026-12-22; `src/lib/study-plan/`): the one
+Daily 10, the Challenge and two or three plan tasks, five things a day at most, up to eight when work
+carries over. Every other day one of them is a pack of flashcards. Each day's list is rebuilt from what the student did and missed. The Daily 10 and the
+full-length exam that is due never drop, because the Pro guarantee counts them. On Free the plan's tasks
+are open for its first three days.
+
 Not built yet, must be labeled "coming" with a season when shown: Score Plan
 test-date planner, Ask Karman, Test-Day Playbook. The plan limits on exams (5
 on Practice, 20 on Pro) are not enforced yet.
@@ -102,17 +116,21 @@ Existing portal data plumbing is kept; redesign replaces the look and flows.
   claims still hold everywhere.
 - Founder direction for the marketing site, 2026-11-09, replacing the 2026-10-19
   "professional and serious first" note and the Jack Westin reference:
-  - The world behind the home page is real filmed footage, played as the page
-    scrolls (founder, 2026-12-08, approved 2026-12-09, replacing the live, lit
-    landscape of 2026-11-11): in dark mode from space, in light mode from the upper
-    air, down through the cloud into a river valley with mountains at sunset. Every
-    other page rests in that valley. The portals, the quizzes and the exams keep the
-    live, lit landscape (`src/lib/flight/`, `PortalFlight`): the founder rejected the
-    film behind them on 2026-12-09 ("I don't like the space theme at all"). Free footage only (NASA, Pexels), credited in
-    `public/footage/CREDITS.md`; cut by `scripts/dev/footage-build.sh`; played by
-    `src/components/footage/`. Nothing man-made in view: a far town and a gravel pit
-    in the valley shot sit under a band of evening mist, and the village is cropped
-    out. No video-game or AI look.
+  - The world behind the marketing site is the drawn valley (`src/lib/valley/`,
+    `SiteValley`; founder, 2026-12-11, replacing the filmed descent of 2026-12-08:
+    "the version prior to changing to the space one"). The home page flies it as the
+    page scrolls, from above the clouds, down through them and along the valley to
+    the sea. Every other page rests high in its haze (founder, 2026-12-16: one world,
+    no space). The guided forms (the sign-up questions, the reserve welcome) fly the
+    same valley one answer at a time (founder, 2026-12-19: no break from the home
+    page). Behind the portals, the quizzes and the exams is a film (founder,
+    2026-12-18; `src/lib/film/`, `PortalFilm`, files in `public/film/`): a slow
+    bird's flight through real places, bright and colorful by day and vivid by
+    night, one place dissolving into the next with no end, so a long exam never sees
+    a jump. He rejected the space film behind them on 2026-12-09 ("I don't like the
+    space theme at all") and the code-drawn landscape there on 2026-12-18. Free
+    footage only, credited in `public/film/CREDITS.md`. Nothing man-made in view. No
+    video-game or AI look.
   - The feeling is Studio Ghibli (founder, 2026-11-09, after first choosing Duolingo and
     finding the result childish): hand-painted, soft, quietly magical. No bright orange,
     no toy-like chunky shapes. Actions are ink on the painting; the painting is the colour.

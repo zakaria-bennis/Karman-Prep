@@ -66,6 +66,31 @@ export async function tutorCaller(): Promise<TutorCaller | null> {
   };
 }
 
+/** The tutor by users.id, for work no one is signed in for (a Zoom transcript arriving): reads
+ *  and writes as that tutor, never as an admin. Null for anyone who isn't a tutor. */
+export async function tutorById(userId: string): Promise<TutorCaller | null> {
+  const { data } = await createAdminClient()
+    .from("users")
+    .select("id, clerk_id, role, first_name, last_name, email, time_zone")
+    .eq("id", userId)
+    .maybeSingle();
+  const row = data as (Row & { clerk_id: string | null }) | null;
+  if (!row?.clerk_id) return null;
+  if (row.role !== "tutor" && row.role !== "affiliate_tutor") return null;
+  const first = row.first_name?.trim() || row.email?.split("@")[0] || "Tutor";
+  return {
+    clerkId: row.clerk_id,
+    userId: row.id,
+    role: row.role,
+    kind: row.role === "affiliate_tutor" ? "affiliate" : "staff",
+    first,
+    name: [row.first_name, row.last_name].filter(Boolean).join(" ") || first,
+    email: row.email,
+    readOnly: false,
+    zone: row.time_zone || "America/Chicago",
+  };
+}
+
 /** Whether this tutor may see and act for this student (by Clerk id). */
 export async function mayTeach(caller: TutorCaller, studentClerkId: string): Promise<boolean> {
   if (caller.role === "admin") return true;

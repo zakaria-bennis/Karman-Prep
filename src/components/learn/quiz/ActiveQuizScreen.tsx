@@ -321,6 +321,7 @@ export function ActiveQuizScreen({
               <MathText
                 text={q.question_text}
                 serializedFunctionLines={q.subject === "math"}
+                equationLines={q.subject === "math"}
                 calculator={!readOnly && q.subject === "math"}
               />
             </h2>

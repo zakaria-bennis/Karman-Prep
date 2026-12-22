@@ -1,0 +1,16 @@
+/* The main button's color, in one place: the yellow of Karman's logo (founder, 2026-12-17). Only a
+   screen's one main action wears it. Each portal and page sheet points its own --go and --on-go at
+   these, in its light and its dark block, so nothing else about a sheet changes. The label is a very
+   dark warm brown: 7.0:1 on the light fill and 9.8:1 on the dark one, and still 4.6:1 on the darkest
+   pressed fill (80% of the light fill with black). Dark mode uses only the logo's own yellow (the
+   orange tried on 2026-11-25 was turned down). Kept out of globals.css, which the calculator guards. */
+:root {
+  --brand-go-light: #e88e1a;
+  --brand-go-dark: #f9b548;
+  --brand-on-go: #24160a;
+  /* the one to use where a sheet has no light and dark blocks of its own: it follows the portal's mode */
+  --brand-go: var(--brand-go-light);
+}
+:root[data-kp-mode="dark"] {
+  --brand-go: var(--brand-go-dark);
+}

@@ -8,8 +8,9 @@
 //   - Work is Reading and Writing (fuchsia), Math (blue) or Mixed (green). No key explains it.
 //   - A piece of work says its name and how much there is ("8 questions"), not what sort it is: a
 //     small picture says that.
-//   - The week's full-length exam is a banner of its own with a clock counting down to when it
-//     opens (Saturday, 6 AM); then a Start exam button, and a clock counting down to midnight.
+//   - The week's full-length exam is a banner of its own with a Start exam button. It can be
+//     started on any day but the day of a class or session (founder, 2026-12-19); on such a day a
+//     clock counts down to the day it opens.
 //   - Pacing is not homework. Strategy quizzes are: five questions at most, under a compass.
 //   - Every piece has a Start button. Today's Daily 10, if not yet done, leads the day as a card of
 //     its own (it is not assigned homework, but it is started from here).
@@ -25,6 +26,8 @@ export const SORTS = {
   strategy: "Strategy quiz",
   cards: "Flashcards",
   trial: "Time trial",
+  lesson: "Lesson",
+  endless: "Endless mode",
 } as const;
 export type Sort = keyof typeof SORTS;
 
@@ -40,6 +43,14 @@ export type Work = {
   href?: string | null;
   /** A curated review set the tutor sent (review_sets): Start opens it here, not by a link. */
   review?: string;
+  /** A task of the study plan: what Start opens. Locked, it waits behind the free trial. */
+  task?: {
+    type: "lesson" | "set" | "trial" | "endless" | "cards";
+    /** The skill; for cards, the pack (src/lib/vocabulary/packs.ts). */
+    skillId: string;
+    id: string;
+    locked: boolean;
+  };
 };
 export type HomeworkDay = {
   date: Date;
@@ -51,8 +62,6 @@ export type HomeworkDay = {
   classAt?: number;
   /** A real class's meeting link (Zoom), when it has one. */
   classJoin?: string | null;
-  /** The week's full-length exam is taken this day. */
-  exam: boolean;
   work: Work[];
 };
 
@@ -81,8 +90,6 @@ const MATH = [
   "Circle equations",
 ];
 
-/** When the exam may be begun (his rule: Saturday only, 6 AM to midnight), in hours of the day. */
-export const EXAM = { opens: 6, closes: 24 };
 /** The live class: when it begins, how long it runs (mine), and how early its door opens: the
  *  countdown ends five minutes before the class, at 6:55 for a class at 7 (founder, 2026-11-16). */
 export const CLASS = { hour: 19, minutes: 90, early: 5 };
@@ -130,7 +137,6 @@ export function weekOf(week: number, today: Date): HomeworkDay[] {
       date,
       from,
       class: i === 2 || i === 4 ? "7:00 PM" : undefined,
-      exam: i === 6,
       work: drafts.map((draft, n) => {
         const missed = noise(seed, 10 + n) < 0.16;
         const state: Work["state"] =
@@ -150,6 +156,32 @@ export function weekOf(week: number, today: Date): HomeworkDay[] {
     };
   });
 }
+
+/** The design page's study plan: two or three pieces a day, a lesson among them, a pack of flashcards
+ *  every other day, and no classes. */
+export const planWeekOf = (week: number, today: Date): HomeworkDay[] =>
+  weekOf(week, today).map((d) => ({
+    ...d,
+    class: undefined,
+    work: d.work
+      .filter((w) => w.sort !== "cards")
+      .slice(0, 3)
+      .map((w, n) => ({
+        ...w,
+        ...(n === 0 ? { sort: "lesson" as const, much: "Lesson. New skill." } : {}),
+        ...(n === 1 ? { much: "8 questions. You missed 3 of 4 lately." } : {}),
+        ...(n === 1 && d.from % 2 === 0
+          ? {
+              kind: "rw" as const,
+              sort: "cards" as const,
+              name: "Transitions",
+              much: "20 cards. Pack 1 of 5.",
+              task: { type: "cards" as const, skillId: "transitions-1", id: w.id, locked: false },
+            }
+          : {}),
+        state: d.from === 0 ? ("todo" as const) : w.state,
+      })),
+  }));
 
 /** The cohort is in its third week of nine. */
 export const WEEK_NOW = 3;
@@ -176,7 +208,6 @@ export function realWeek(
       class: lesson?.time,
       classAt: lesson?.at,
       classJoin: lesson?.joinUrl ?? null,
-      exam: i === 6,
       work: real.work.filter((w) => w.from === from).map(({ from: _from, ...w }) => w),
     };
   });

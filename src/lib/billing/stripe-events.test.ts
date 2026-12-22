@@ -127,7 +127,7 @@ describe("a sale", () => {
     expect(alerts.sent).toHaveLength(1);
     expect(alerts.sent[0].key).toBe("sale:cs_pack");
     expect(alerts.sent[0].subject).toBe("SALE: Private 20, $2,495, Pat Lee");
-    expect(alerts.sent[0].lines).toContain("Call them to plan the first session.");
+    expect(alerts.sent[0].lines).toContain("Next: assign their tutor in Admin, under Private.");
   });
 
   it("says nothing of an unpaid checkout or the tutor plan", async () => {
@@ -191,6 +191,8 @@ describe("a sale", () => {
 
   it("names plans the way the founder reads them", () => {
     expect(planLabel("pro", "quarter")).toBe("Pro, every 3 months");
+    expect(planLabel("pro", "year")).toBe("Pro, for 12 months");
+    expect(planLabel("pro", "month")).toBe("Pro, monthly");
     expect(planLabel("cohort", "installments")).toContain("deposit");
   });
 });
@@ -313,7 +315,7 @@ describe("a refund", () => {
     expect(db.writes.map((w) => w.table)).toEqual(["plan_grants", "seat_reservations"]);
   });
 
-  it("ends Practice or Pro on a full refund of its payment", async () => {
+  it("ends Pro on a full refund of its payment", async () => {
     stripe.paymentIntents.retrieve.mockResolvedValue({ metadata: {} });
     stripe.invoicePayments.list.mockResolvedValue({
       data: [
@@ -342,19 +344,19 @@ describe("a refund", () => {
 });
 
 describe("a bank payment that failed", () => {
-  it("ends the Practice or Pro plan it had opened", async () => {
+  it("ends the Pro plan it had opened", async () => {
     stripe.subscriptions.retrieve.mockResolvedValue({ id: "sub_bank", status: "active" });
     await onBankPaymentFailed(
       as({
         id: "cs_bank",
         mode: "subscription",
         subscription: "sub_bank",
-        amount_total: 3900,
-        metadata: { userId: "user_1", planId: "practice", term: "month" },
+        amount_total: 19900,
+        metadata: { userId: "user_1", planId: "pro", term: "quarter" },
       })
     );
     expect(stripe.subscriptions.cancel).toHaveBeenCalledWith("sub_bank");
-    expect(alerts.sent[0].subject).toBe("Bank payment FAILED: Practice, monthly, $39, Pat Lee");
+    expect(alerts.sent[0].subject).toBe("Bank payment FAILED: Pro, every 3 months, $199, Pat Lee");
     // the buyer is told too, that the plan is paused, with the way back to pay
     expect(buyerMail).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -362,9 +364,9 @@ describe("a bank payment that failed", () => {
         to: "pat@example.com",
         props: expect.objectContaining({
           firstName: "Pat",
-          what: "Practice",
-          amount: "$39",
-          pausedPlan: "Practice",
+          what: "Pro",
+          amount: "$199",
+          pausedPlan: "Pro",
           payUrl: expect.stringMatching(/\/checkout\/pay\?s=cs_bank$/),
         }),
       })

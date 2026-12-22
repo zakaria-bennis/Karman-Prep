@@ -1,5 +1,5 @@
 /**
- * The reserved seat's line before paying (founder, 2026-12-17): a Practice or Pro plan the student
+ * The reserved seat's line before paying (founder, 2026-12-17): a Pro plan the student
  * pays for ends once the seat is theirs, and any time left on it is not refunded. The same words as
  * the Cohort checkout and our own payment page (endsOnPaymentLine). Server only.
  *
@@ -44,8 +44,8 @@ async function childNamed(parentClerkId: string, firstName: string): Promise<str
 export function ifPlanLine(firstName: string | null): string {
   const name = firstName?.trim();
   return name
-    ? `If ${name} already has a Practice or Pro plan, it ends when ${name} opens their own link. Any time left on it isn't refunded.`
-    : "If your student already has a Practice or Pro plan, it ends when they open their own link. Any time left on it isn't refunded.";
+    ? `If ${name} already has a Pro plan, it ends when ${name} opens their own link. Any time left on it isn't refunded.`
+    : "If your student already has a Pro plan, it ends when they open their own link. Any time left on it isn't refunded.";
 }
 
 /** Null only for a student whose own plans show none would end (or cannot be read: the payment

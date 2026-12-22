@@ -485,7 +485,7 @@ const HISTORY: Session[] = [
     60,
     {
       notes:
-        "First session. We set a plan from your diagnostic: Algebra first, then punctuation, with one full-length exam every Saturday.",
+        "First session. We set a plan from your diagnostic: Algebra first, then punctuation, with one full-length exam every week.",
       covered: ["Linear equations in one variable"],
       homework: ["Skill set: Solving linear equations", "Flashcards: Transition words"],
     },

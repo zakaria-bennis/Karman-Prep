@@ -28,7 +28,8 @@
   --figure-ink-muted: color-mix(in srgb, var(--fg-ink) 84%, var(--fg-page));
   --figure-grid: color-mix(in srgb, var(--fg-ink) 24%, transparent);
   --figure-fill-faint: color-mix(in srgb, var(--fg-ink) 7%, transparent);
-  --figure-fill-shade: color-mix(in srgb, var(--fg-ink) 18%, transparent);
+  /* a shaded region or inside reads at a glance on the glass (founder, 2026-12-20) */
+  --figure-fill-shade: color-mix(in srgb, var(--fg-ink) 26%, transparent);
   --figure-highlight: var(--fg-accent);
   --figure-paper: var(--fg-page);
   --figure-background: transparent;
@@ -72,12 +73,14 @@
   border-color: transparent;
   background: transparent;
 }
-/* A table too wide for a phone scrolls under its pinned first column: frost, not paint, keeps
-   the cells passing beneath from showing through, and the edge fades blur rather than tint. */
-.figure-glass .themed-question-table td.sticky,
-.figure-glass .themed-question-table th.sticky {
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+/* A table too wide for a phone scrolls under its pinned first column. Once it is swiped, the
+   column is painted in the page's own tone, so no number passing beneath shows through (the
+   founder picked the swipe, 2026-12-20); at rest it is glass like the rest. The edge fade blurs. */
+.figure-glass .themed-question-table[data-scrolled] td.sticky {
+  background: var(--fg-page);
+}
+.figure-glass .themed-question-table[data-scrolled] :is(th.sticky, thead td.sticky) {
+  background: color-mix(in srgb, var(--fg-ink) 7%, var(--fg-page));
 }
 .figure-glass .themed-question-table [data-fade] {
   -webkit-backdrop-filter: blur(6px);
@@ -85,9 +88,6 @@
 }
 .figure-glass .themed-question-table [data-fade="right"] {
   mask-image: linear-gradient(to left, #000, transparent);
-}
-.figure-glass .themed-question-table [data-fade="left"] {
-  mask-image: linear-gradient(to right, #000, transparent);
 }
 /* Figure answer choices: the same glass as worded answers, with their letter, a picked one and
    the graded ones in the screen's colours. */

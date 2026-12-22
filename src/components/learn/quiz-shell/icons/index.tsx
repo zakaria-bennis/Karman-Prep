@@ -83,31 +83,6 @@ export function RaiseHandIcon({ state = "off", ...p }: IconProps) {
   );
 }
 
-/** Bluebook's mark for review: a tag whose corner flips in. */
-export function ReviewMarkIcon({ state = "off", ...p }: IconProps) {
-  const t = useStateTransition();
-  const on = state === "on";
-  return (
-    <Svg {...p}>
-      <path d="M5 4h10l4 4v12H5z" />
-      <motion.path
-        d="M15 4v4h4z"
-        initial={false}
-        animate={{ scale: on ? 1 : 0, fillOpacity: on ? 1 : 0 }}
-        style={{ originX: 1, originY: 0 }}
-        fill="currentColor"
-        transition={t}
-      />
-      <motion.path
-        d="M9 12.5l2 2 4-4"
-        initial={false}
-        animate={{ pathLength: on ? 1 : 0 }}
-        transition={t}
-      />
-    </Svg>
-  );
-}
-
 /** Crossing out an answer (founder, 2026-12-09): an answer's bubble with a line through it, the
  *  small button inside each choice. Fuller once the choice is crossed out. */
 export function CrossOutIcon({ state = "off", ...p }: IconProps) {
