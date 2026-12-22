@@ -32,6 +32,8 @@ const boot = (path: string) => {
 
 beforeEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
+  root.removeAttribute("data-kp-visit");
   root.className = "dark";
   root.dataset.theme = "observatory";
   root.removeAttribute("data-kp-mode");
@@ -177,4 +179,23 @@ it("a switch made in this tab is kept, so the next screen's head script already 
   root.removeAttribute("data-kp-mode");
   boot("/dashboard/student");
   expect(root.getAttribute("data-kp-mode")).toBe("light");
+});
+
+it("numbers each visit to a signed-in screen, and keeps it through a reload", () => {
+  lightDevice();
+  const at = () => root.getAttribute("data-kp-visit");
+  boot("/pricing");
+  expect(at()).toBeNull();
+  boot("/dashboard/student");
+  expect(at()).toBe("1");
+  boot("/learn/exam");
+  expect(at()).toBe("1");
+  // a new tab, or the next day
+  sessionStorage.clear();
+  boot("/dashboard/student");
+  expect(at()).toBe("2");
+  localStorage.setItem("karman-visit", "29");
+  sessionStorage.clear();
+  boot("/dashboard/student");
+  expect(at()).toBe("0");
 });

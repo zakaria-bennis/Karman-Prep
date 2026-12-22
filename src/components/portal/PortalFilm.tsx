@@ -9,6 +9,7 @@
  */
 import { useLayoutEffect, useRef } from "react";
 import { showFilm } from "@/lib/film/stage";
+import "./film-places.css";
 
 export default function PortalFilm() {
   const host = useRef<HTMLDivElement>(null);

@@ -3,7 +3,8 @@
 // before, it is put away only after no screen has taken it for a while, and it plays the film for the
 // page's mode. jsdom plays no video, so the videos' own events are sent by hand.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DISSOLVE_S, FILM, nextClip } from "@/lib/film/clips";
+import { existsSync, readFileSync } from "node:fs";
+import { DISSOLVE_S, FILM, firstClip, nextClip, VISIT_ROUND } from "@/lib/film/clips";
 
 let still = false;
 
@@ -59,6 +60,29 @@ describe("the film's clips", () => {
     expect(nextClip("day", 0)).toBe(1);
   });
 
+  it("starts each visit on another place, over its own still picture", () => {
+    const css = readFileSync("src/components/portal/film-places.css", "utf8");
+    const pictures = new Map<string, string>();
+    for (const [, dark, visits, url] of css.matchAll(
+      /:root(:not\()?\[data-kp-mode="dark"\]\)?:is\(([^)]*)\)\s*\.kp-film \{\s*background-image: url\("([^"]+)"\)/g
+    ))
+      for (const [, v] of visits.matchAll(/data-kp-visit="(\d+)"/g)) {
+        const size = url.includes("phone") ? "phone" : "desktop";
+        pictures.set(`${dark ? "day" : "night"}-${size}-${v}`, url);
+      }
+    for (const mode of ["day", "night"] as const)
+      for (let v = 0; v < VISIT_ROUND; v++) {
+        const at = firstClip(mode, v);
+        expect(firstClip(mode, (v + 1) % VISIT_ROUND)).not.toBe(at);
+        for (const size of ["desktop", "phone"]) {
+          const url = `/film/${mode}-${size}-${FILM[mode][at].id}.webp`;
+          // the first place's picture is portal.css's own
+          expect(pictures.get(`${mode}-${size}-${v}`)).toBe(at === 0 ? undefined : url);
+          if (at) expect(existsSync(`public${url}`), url).toBe(true);
+        }
+      }
+  });
+
   it("dissolves slowly", () => {
     expect(DISSOLVE_S).toBeGreaterThanOrEqual(5);
   });
@@ -72,6 +96,17 @@ describe("the page's one film", () => {
     showFilm(host);
     vi.advanceTimersByTime(100);
     expect(videos(host)[0].src).toContain("/film/night-desktop-01.mp4");
+  });
+
+  it("starts on the visit's own place", async () => {
+    const showFilm = await film();
+    document.documentElement.setAttribute("data-kp-mode", "dark");
+    document.documentElement.setAttribute("data-kp-visit", "7");
+    const host = backdrop();
+    showFilm(host);
+    vi.advanceTimersByTime(100);
+    document.documentElement.removeAttribute("data-kp-visit");
+    expect(videos(host)[0].src).toContain("/film/night-desktop-03.mp4");
   });
 
   it("moves to a backdrop mounted over it, and back when that one leaves", async () => {

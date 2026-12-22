@@ -6,7 +6,7 @@
  * the next screen, still at the same frame. So nothing ever starts again in front of the student.
  *
  * It never shows a spinner or a blank: the backdrop's own still picture (portal.css, .kp-film) is the
- * first frame of the first place, and it stays whenever the film cannot play: reduced motion, data
+ * first frame of the place this visit starts on, and it stays whenever the film cannot play: reduced motion, data
  * saver, a browser that blocks autoplay, no network.
  */
 import { MOTION_EVENT, prefersStill } from "@/lib/painting/motion";
@@ -14,7 +14,9 @@ import {
   DISSOLVE_S,
   FILM,
   MODE_DISSOLVE_S,
+  VISIT_ATTR,
   filmUrl,
+  firstClip,
   nextClip,
   type FilmMode,
   type FilmSize,
@@ -49,6 +51,7 @@ const hosts: HTMLElement[] = [];
 let parkTimer: ReturnType<typeof setTimeout> | null = null;
 
 const root = () => document.documentElement;
+const startAt = (mode: FilmMode) => firstClip(mode, Number(root().getAttribute(VISIT_ATTR)) || 0);
 const modeNow = (): FilmMode => (root().getAttribute("data-kp-mode") === "dark" ? "night" : "day");
 
 function saveData(): boolean {
@@ -149,8 +152,8 @@ function follow(s: Stage) {
   if (s.crossing) return;
   const want = modeNow();
   if (want !== s.mode) {
-    loadBehind(s, want, 0);
-    cross(s, want, 0, MODE_DISSOLVE_S);
+    loadBehind(s, want, startAt(want));
+    cross(s, want, startAt(want), MODE_DISSOLVE_S);
     return;
   }
   loadBehind(s, s.mode, nextClip(s.mode, s.index));
@@ -186,10 +189,11 @@ function begin(s: Stage) {
   if (saveData() || s.on) return;
   const { front } = s;
   s.mode = modeNow();
-  s.index = 0;
-  front.toggleAttribute("data-push", FILM[s.mode][0].push === true);
-  front.dataset.clip = `${s.mode}:0`;
-  front.src = filmUrl(s.mode, s.size, FILM[s.mode][0]);
+  s.index = startAt(s.mode);
+  const clip = FILM[s.mode][s.index];
+  front.toggleAttribute("data-push", clip.push === true);
+  front.dataset.clip = `${s.mode}:${s.index}`;
+  front.src = filmUrl(s.mode, s.size, clip);
   front.style.opacity = "1";
   front.style.zIndex = "2";
   if (!prefersStill()) play(front);

@@ -34,6 +34,15 @@ export const DISSOLVE_S = 7;
 /** Day turning to night (the mode switch) is somebody's own press, so it answers faster. */
 export const MODE_DISSOLVE_S = 1.2;
 
+/** Set on the page's root before it paints: how many visits this browser has made (portal-mode.ts). */
+export const VISIT_ATTR = "data-kp-visit";
+/** One place later each visit goes round every place of both films, since 5 and 6 share no factor. */
+export const VISIT_ROUND = FILM.day.length * FILM.night.length;
+
+/** The place a visit starts on (founder, 2026-12-22: "a new place each visit"). portal.css draws the
+ *  same one's still picture. */
+export const firstClip = (mode: FilmMode, visit: number): number => visit % FILM[mode].length;
+
 export function filmUrl(mode: FilmMode, size: FilmSize, clip: FilmClip): string {
   return `/film/${mode}-${size}-${clip.id}.mp4`;
 }
