@@ -34,6 +34,9 @@ function drawn(r: Run, display: boolean): ReactNode {
 /** What stands right against the math before it: "$80^\circ$." keeps its period on the same line. */
 const AGAINST = /^[^\s$]+/;
 
+/** A long line of work has to be free to wrap at its signs, or it runs off a phone. */
+const isShort = (tex: string) => tex.replace(/\\[a-z]+|[{}\s]/gi, "").length <= 20;
+
 /** Runs drawn one after another, with nothing around them. */
 export function Runs({ runs, display = false }: { runs: readonly Run[]; display?: boolean }) {
   const out: ReactNode[] = [];
@@ -43,7 +46,10 @@ export function Runs({ runs, display = false }: { runs: readonly Run[]; display?
     const tail = r.kind !== "text" && next?.kind === "text" ? next.value.match(AGAINST)?.[0] : null;
     if (tail) {
       out.push(
-        <span key={out.length} className={styles.whole}>
+        <span
+          key={out.length}
+          className={r.kind !== "math" || isShort(r.value) ? styles.whole : undefined}
+        >
           {drawn(r, display)}
           {drawn({ ...next, value: tail }, display)}
         </span>
