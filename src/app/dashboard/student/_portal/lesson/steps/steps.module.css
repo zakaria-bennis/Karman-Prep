@@ -352,6 +352,11 @@
   cursor: pointer;
 }
 
+/* a table needs the room for its columns */
+.figure:has(table) {
+  width: min(100%, 420px);
+}
+
 /* ---- two trays and a card ---- */
 .sort {
   display: grid;
