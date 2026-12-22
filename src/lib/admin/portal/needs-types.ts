@@ -105,6 +105,8 @@ export type Need = Base &
         page: string;
         /** The automatic check did not pass: approving needs what he checked by hand. */
         needsNote: boolean;
+        /** Approved already: what is left is sending the money, on the claim's own page. */
+        decided: boolean;
       }
     | { kind: "pro"; claimId: string; facts: Fact[]; page: string }
     | {

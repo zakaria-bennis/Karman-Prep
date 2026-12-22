@@ -55,13 +55,29 @@ type How = z.output<typeof input>["how"];
 
 /** What the log says for each, before the row's own name. */
 const WORDS: Record<How["do"], string> = {
-  done: "Done",
+  done: "Done with",
   approve: "Approved the scholarship claim",
   reject: "Rejected the scholarship claim",
   score: "Checked the score report",
   place: "Placed in a class",
   question: "Dealt with a reported question",
   "remix-back": "Put a remix back",
+};
+
+/** The same for a "done", by the kind of row it was. */
+const DONE: Record<string, string> = {
+  call: "Called",
+  school: "Called",
+  payment: "Dealt with the payment",
+  tutor: "Told the tutor",
+  broken: "Cleared",
+  people: "Saw",
+  remix: "Kept a remix out",
+};
+const wordsFor = (id: string, how: How["do"], title: string) => {
+  const front = how === "done" ? (DONE[id.split(":")[0]] ?? WORDS.done) : WORDS[how];
+  // "Called Rebecca Okafor", "Saw 3 new people"; the others name the row after a colon
+  return /^(Called|Saw|Done with)$/.test(front) ? `${front} ${title}` : `${front}: ${title}`;
 };
 
 async function work(id: string, how: How): Promise<SettleResult> {
@@ -112,7 +128,7 @@ export async function settleNeed(raw: unknown): Promise<SettleResult> {
     admin,
     how.do === "done" ? SETTLED : how.do,
     id,
-    [WORDS[how.do], title].filter(Boolean).join(": ")
+    wordsFor(id, how.do, title)
   );
   // a "done" lives only in the log: if it was not kept, the row would be back on the next visit
   if (how.do === "done" && !kept)

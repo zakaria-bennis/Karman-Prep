@@ -62,6 +62,17 @@ import { decideGenerated, undoDecision } from "../../bank/review/actions";
 import { resolveStudentReport } from "../../bank/reports/actions";
 import { snapshotNow } from "../../money/actions";
 import { findEverything } from "../search-actions";
+import { settleNeed, unsettleNeed } from "../../today-actions";
+import { pullRemix, putRemixBack, remixPair } from "../../bank/remixes/actions";
+import { addWorkshop, callOffWorkshop, saveRecording, saveWorkshop } from "../../workshops/actions";
+import {
+  aboutSender,
+  keepOut,
+  letThrough,
+  liftChatPause,
+  warnSender,
+} from "../../moderation/actions";
+import { markHandled, putDraftAway, redraft, sendReply } from "../../messages/actions";
 
 const U1 = "22222222-2222-4222-8222-222222222222";
 const U2 = "33333333-3333-4333-8333-333333333333";
@@ -100,6 +111,39 @@ const CALLS: Array<[string, () => Promise<{ ok: boolean }>]> = [
   ["resolveStudentReport", () => resolveStudentReport({ reportId: Q1 })],
   ["snapshotNow", () => snapshotNow()],
   ["findEverything", () => findEverything({ q: "ava" })],
+  [
+    "settleNeed",
+    () => settleNeed({ id: `call:${Q1}`, title: "Ava", how: { do: "done", note: "Called" } }),
+  ],
+  ["unsettleNeed", () => unsettleNeed({ id: `call:${Q1}` })],
+  ["pullRemix", () => pullRemix({ remixId: Q1 })],
+  ["putRemixBack", () => putRemixBack({ remixId: Q1 })],
+  [
+    "saveWorkshop",
+    () => saveWorkshop({ which: { id: Q1 }, title: "Commas", hostId: null, joinUrl: "" }),
+  ],
+  [
+    "addWorkshop",
+    () =>
+      addWorkshop({
+        title: "Commas",
+        day: "2099-01-04",
+        time: "17:00",
+        minutes: 60,
+        hostId: null,
+        joinUrl: "",
+      }),
+  ],
+  ["callOffWorkshop", () => callOffWorkshop({ which: { id: Q1 }, off: true })],
+  ["saveRecording", () => saveRecording({ id: Q1, recordingUrl: "https://zoom.us/rec/1" })],
+  ["letThrough", () => letThrough({ kind: "dm", id: Q1 })],
+  ["keepOut", () => keepOut({ kind: "chat", id: Q1 })],
+  ["warnSender", () => warnSender({ userId: U1, reason: "Be kind" })],
+  ["liftChatPause", () => liftChatPause({ userId: U1 })],
+  ["sendReply", () => sendReply({ parentId: U1, studentId: U2, body: "Yes" })],
+  ["markHandled", () => markHandled({ parentId: U1, studentId: U2 })],
+  ["redraft", () => redraft({ parentId: U1, studentId: U2 })],
+  ["putDraftAway", () => putDraftAway({ parentId: U1, studentId: U2, draftId: Q1 })],
 ];
 
 describe("a non-admin is refused by every admin action", () => {
@@ -108,6 +152,58 @@ describe("a non-admin is refused by every admin action", () => {
     const r = await call();
     expect(r.ok).toBe(false);
     expect(db.ops.filter((o) => o.action !== "select")).toEqual([]);
+  });
+});
+
+describe("what is only read is refused too", () => {
+  it("gives a non-admin nothing about a remix or a sender", async () => {
+    db.admin = false;
+    expect(await remixPair({ remixId: Q1 })).toBeNull();
+    expect(await aboutSender({ userId: U1 })).toBeNull();
+    expect(db.ops).toEqual([]);
+  });
+});
+
+describe("workshops, remixes and Today", () => {
+  const writes = () => db.ops.filter((o) => o.action !== "select");
+  it("takes a remix out by its status alone, only while it is in use, and never the bank", async () => {
+    // every client's operations, not only the last one's (the log is written with its own)
+    const all: FakeOp[] = [];
+    db.answer = (op) => {
+      all.push(op);
+      return op.table === "question_remixes" ? { data: [{ id: Q1 }] } : {};
+    };
+    expect((await pullRemix({ remixId: Q1 })).ok).toBe(true);
+    const w = all.find((o) => o.table === "question_remixes");
+    expect(w?.payload).toEqual({ status: "pulled" });
+    expect(w?.filters).toContainEqual(["eq", "status", "ready"]);
+    expect([...new Set(all.map((o) => o.table))]).toEqual(["question_remixes", "admin_activity"]);
+  });
+  it("changes nothing when the remix is out already", async () => {
+    db.answer = (op) => (op.table === "question_remixes" ? { data: [] } : {});
+    expect(await pullRemix({ remixId: Q1 })).toEqual({ ok: false, error: "It is out already." });
+  });
+  it("refuses a workshop in the past, and a link that is not one", async () => {
+    const w = { title: "Commas", day: "2020-01-05", time: "17:00", minutes: 60, hostId: null };
+    expect(await addWorkshop({ ...w, joinUrl: "" })).toEqual({
+      ok: false,
+      error: "That time has passed.",
+    });
+    expect(await addWorkshop({ ...w, joinUrl: "tomorrow" })).toEqual({
+      ok: false,
+      error: "That does not look like a link.",
+    });
+    expect(writes()).toEqual([]);
+  });
+  it("keeps a done row in the log, and refuses a row of a kind it does not know", async () => {
+    const done = (id: string) => settleNeed({ id, title: "Ava Patel", how: { do: "done" } });
+    expect((await done(`call:${Q1}`)).ok).toBe(true);
+    expect(writes()).toHaveLength(1);
+    expect(writes()[0]).toMatchObject({
+      table: "admin_activity",
+      payload: { action: "settled", subject: `call:${Q1}`, words: "Called Ava Patel" },
+    });
+    expect((await done(`claim:${Q1}`)).ok).toBe(false);
   });
 });
 

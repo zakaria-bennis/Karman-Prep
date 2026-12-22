@@ -258,6 +258,17 @@ function ClaimBody({ need, onGone }: { need: Of<"claim">; onGone: Done }) {
   const [note, setNote] = useState("");
   const [rejecting, setRejecting] = useState(false);
   const short = note.trim().length < 3;
+  if (need.decided)
+    return (
+      <>
+        <Facts facts={need.facts} />
+        <div className={op.buttons}>
+          <Link className={kit.go} href={need.page}>
+            Send the money
+          </Link>
+        </div>
+      </>
+    );
   return (
     <>
       <Facts facts={need.facts} />
