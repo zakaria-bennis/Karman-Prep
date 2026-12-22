@@ -149,6 +149,21 @@ Existing portal data plumbing is kept; redesign replaces the look and flows.
   before the next; two or three clearly different mockups to choose from before a
   section is built; a question, with a picture, whenever a phrase of his is unclear.
 
+## What he sends back (founder, 2026-12-22)
+
+Check every new screen against this before he sees it.
+
+- **Copy these screens:** Today and the Cohort page, the quiz, and the glass placards over the quiz (time
+  trial, Endless, Daily 10). They are the closest to how he wants everything to look.
+- **Words:** no small line under a thing that only says what is obvious. Every word must be needed and sound
+  like a person said it. When in doubt, leave it out.
+- **Pictures:** never a generic icon or scene. Show the student's own data or a real piece of the feature, as
+  the time trial's three goal squares do. If a picture adds nothing, use none.
+- **Spacing:** numbers optically centered in their boxes, even margins, no lopsided gaps, no empty stretches.
+- **Never:** segmented bars, four-pointed stars, glows, colored edges on cards, page-to-page jumps, loading
+  screens, a Continue after a single choice.
+- Dark mode, with motion on, is how he looks at everything.
+
 ## Evidence on Hand
 
 - A real photo of Zakaria (to be supplied by the founder).
