@@ -17,6 +17,7 @@ import {
   when,
   type Tone,
 } from "../_portal/ui";
+import { formatPhone } from "@/lib/marketing/lead-rules";
 import { formatLongDate } from "@/lib/school/terms";
 import { NewSchool } from "./NewSchool";
 import { oneYearOut } from "./schemas";
@@ -87,7 +88,7 @@ export default async function SchoolsPage({
                   r.role,
                   r.students ? `${r.students} students` : null,
                   r.callTime ? `call ${r.callTime}` : null,
-                  r.phone ?? r.email,
+                  r.phone ? formatPhone(r.phone) : r.email,
                 ]
                   .filter(Boolean)
                   .join(", ")}
@@ -120,7 +121,7 @@ export default async function SchoolsPage({
                   detail={[
                     s.admins.join(", ") || "No admin yet",
                     `${seatsOf(s.id)} seats`,
-                    `${classesOf(s.id)} classes`,
+                    classesOf(s.id) === 1 ? "1 class" : `${classesOf(s.id)} classes`,
                     s.freeUntil ? `free until ${formatLongDate(s.freeUntil)}` : null,
                   ]
                     .filter(Boolean)

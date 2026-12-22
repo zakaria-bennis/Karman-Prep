@@ -176,15 +176,15 @@ export default async function ReviewPage({
             })}
           </Rows>
         )}
+        <p className={ui.note}>
+          Your decisions are kept for you; they do not show or hide anything for students. Only
+          graded questions can reach students, and only while the switch in{" "}
+          <Link className={ui.link} href="/admin/settings">
+            Settings
+          </Link>{" "}
+          is on.
+        </p>
       </Pane>
-      <p className={ui.note}>
-        Your decisions are kept for you; they do not show or hide anything for students. Only graded
-        questions can reach students, and only while the switch in{" "}
-        <Link className={ui.link} href="/admin/settings">
-          Settings
-        </Link>{" "}
-        is on.
-      </p>
     </div>
   );
 }
