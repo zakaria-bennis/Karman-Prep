@@ -81,17 +81,24 @@ export function toStudentQuizQuestion(raw: QuizQuestionWithChoices): StudentQuiz
 }
 
 /**
- * The explanation's figure as a review carries it: the key is there only when the question has
- * one, so every other review (and every other question's seal) is byte for byte what it was.
+ * What only some explanations carry, as a review carries it: a figure of its own, and its parts
+ * (src/lib/explanations). Each key is there only when the question has it, so every other review
+ * (and every other question's seal) is byte for byte what it was.
  */
-export function explanationFigureField(
-  question: Pick<QuizQuestionWithChoices, "explanation_figure">
+export function explanationExtras(
+  question: Pick<QuizQuestionWithChoices, "explanation_figure" | "explanation_parts">
 ): {
   explanation_figure?: unknown;
+  explanation_parts?: unknown;
 } {
-  return question.explanation_figure != null
-    ? { explanation_figure: question.explanation_figure }
-    : {};
+  return {
+    ...(question.explanation_figure != null
+      ? { explanation_figure: question.explanation_figure }
+      : {}),
+    ...(question.explanation_parts != null
+      ? { explanation_parts: question.explanation_parts }
+      : {}),
+  };
 }
 
 export function toStudentQuizReview(
@@ -105,7 +112,7 @@ export function toStudentQuizReview(
     explanation_text: question.explanation_text,
     explanation_per_choice: question.explanation_per_choice,
     desmos_strategy: question.desmos_strategy,
-    ...explanationFigureField(question),
+    ...explanationExtras(question),
     isCorrect,
     studentAnswer,
   };
