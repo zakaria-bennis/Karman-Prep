@@ -1,14 +1,14 @@
 "use client";
 // The skill set's two screens (founder, 2026-11-19, fourth try: he rejected the ring of beads).
 //   SetStart  the student's character on a burst of the subject's colour, the skill's name, how
-//             long the set takes, how it is checked, its tools, and the level on a bar. Start
+//             long the set takes, how it is checked, its tools, and the level as its gem. Start
 //             under the thumb.
 //   SetEnd    an ending in stages that comes down to one full screen:
 //               1 the score      the character arrives, a word for how it went, the answers
 //                                lighting up one by one;
 //               2 the coins      they fly up into the counter in the corner, which counts;
-//               3 the level      its bar fills slowly from where the skill was to where it is,
-//                                and the level's name changes as it crosses;
+//               3 the level      its gem glides from where the skill was to where it is,
+//                                and the level's name changes as it gets there;
 //               4 the summary    all of it on one screen: score, each answer (press one to see
 //                                it), time and pace beside the test's own pace, level, coins,
 //                                and what to do next.
@@ -19,6 +19,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Coin } from "@/components/portal/Coin";
+import { LevelGem } from "@/app/dashboard/student/_portal/LevelGem";
 import { Fox } from "@/components/portal/Fox";
 import type { RunView } from "@/lib/assembler/run-types";
 import { prefersStill } from "@/lib/painting/motion";
@@ -38,7 +39,6 @@ const ICON = {
     <path d="M14.500 5.500a4 4 0 0 0-5 5L4 16l1.500 2.500L8 20l5.500-5.500a4 4 0 0 0 5-5L16 12l-2-.500-.500-2z" />
   ),
 };
-const LAST = SHOWN_LEVELS.length - 1;
 /** The digital SAT's own pace, in seconds a question: 35 minutes for 22 in Math, 32 for 27 in
  *  Reading and Writing. */
 const TEST_PACE = { math: 95, reading: 71 } as const;
@@ -73,36 +73,41 @@ function Hero({ size }: { size: number }) {
   );
 }
 
-/** The level as a bar under its name. With `from` it starts there and fills slowly to `to`, and
- *  the name changes as the bar gets there. */
-function LevelBar({ to, from = to, play = false }: { to: number; from?: number; play?: boolean }) {
-  const [name, setName] = useState(SHOWN_LEVELS[play ? from : to]);
+/** The level as its gem beside its name (LevelGem.tsx). With `from` the gem starts there and glides
+ *  to `to`, and the name changes as it gets there. */
+function LevelMark({
+  to,
+  from = to,
+  play = false,
+  size = 56,
+}: {
+  to: number;
+  from?: number;
+  play?: boolean;
+  size?: number;
+}) {
+  const moves = play && from !== to;
+  const [shown, setShown] = useState(moves ? from : to);
+  const [name, setName] = useState(SHOWN_LEVELS[moves ? from : to]);
   useEffect(() => {
-    if (!play || from === to) return setName(SHOWN_LEVELS[to]);
+    if (!moves) {
+      setShown(to);
+      setName(SHOWN_LEVELS[to]);
+      return;
+    }
+    setShown(from);
     setName(SHOWN_LEVELS[from]);
-    const timer = window.setTimeout(() => setName(SHOWN_LEVELS[to]), 1500);
-    return () => window.clearTimeout(timer);
-  }, [play, from, to]);
+    const gem = window.setTimeout(() => setShown(to), 500);
+    const word = window.setTimeout(() => setName(SHOWN_LEVELS[to]), 1400);
+    return () => {
+      window.clearTimeout(gem);
+      window.clearTimeout(word);
+    };
+  }, [moves, from, to]);
   return (
-    <div
-      className={e.level}
-      data-play={(play && from !== to) || undefined}
-      style={{ "--from": from / LAST, "--to": to / LAST } as CSSProperties}
-      role="img"
-      aria-label={`Level: ${SHOWN_LEVELS[to]}`}
-    >
+    <div className={e.level} role="img" aria-label={`Level: ${SHOWN_LEVELS[to]}`}>
+      <LevelGem level={shown} size={size} />
       <b key={name}>{name}</b>
-      <div className={e.bar}>
-        <i />
-        {Array.from({ length: LAST - 1 }, (_, i) => (
-          <span key={i} style={{ left: `${((i + 1) / LAST) * 100}%` }} />
-        ))}
-      </div>
-      <ol>
-        {SHOWN_LEVELS.map((level) => (
-          <li key={level}>{level}</li>
-        ))}
-      </ol>
     </div>
   );
 }
@@ -189,7 +194,7 @@ export function SetStart({
           </ul>
           <section className={e.card} data-rise aria-label="Your level">
             <small>Your level</small>
-            <LevelBar to={lit} />
+            <LevelMark to={lit} />
           </section>
           <div className={e.foot}>
             <Go onClick={onStart} busy={busy} hint="Enter">
@@ -415,7 +420,7 @@ export function SetEnd({
             {step === 2 && move && (
               <section className={e.act} key="level" aria-live="polite">
                 <h1>{up ? "Level up" : "Your level"}</h1>
-                <LevelBar from={move.from} to={move.to} play />
+                <LevelMark from={move.from} to={move.to} play size={132} />
               </section>
             )}
             <button type="button" className={e.skip} onClick={() => setStep(SUMMARY)}>
@@ -469,7 +474,7 @@ export function SetEnd({
               {move && (
                 <section className={e.card} data-rise aria-label="Level">
                   <small>{levelLine}</small>
-                  <LevelBar to={move.to} />
+                  <LevelMark to={move.to} />
                 </section>
               )}
               <div className={e.foot} data-rise>

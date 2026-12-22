@@ -8,7 +8,7 @@
  * Dark is the default look. Light comes from the saved choice (data-kp-mode on the root, which
  * QuizWorld sets) or, before that is set, from the device.
  *
- * Old portal parts still inside (Card, Row, Cta, SectionHeader, Num, Ring, SkillSquares and the
+ * Old portal parts still inside (Card, Row, Cta, SectionHeader, Num, Ring and the
  * kp- classes) are restyled here, under the frame only: the parent, tutor and school portals keep
  * theirs. Their tokens (--accent, --mute, --line, --l1 to --l4 ...) are mapped to the new look, so
  * the result screens and the reward layer take its colors.
@@ -543,15 +543,6 @@
 /* a score standing on its own (not inside a ring) is larger */
 .frame p > :global(.kp-big) {
   font-size: 72px;
-}
-
-.frame :global(.kp-sqs) :global(.kp-sq) {
-  border-radius: 4px;
-  box-shadow: 0 0 0 1px var(--sq-edge);
-}
-
-.frame :global(.kp-sqs) :global(.kp-sq[data-level="0"]) {
-  background: transparent;
 }
 
 /* ---- a question review that folds: a chevron says it opens ---- */

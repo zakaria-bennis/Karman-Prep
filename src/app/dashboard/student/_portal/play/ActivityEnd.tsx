@@ -4,7 +4,7 @@
 //   Left    the student's character, dressed as they have it, in a ring that fills to the result and
 //           changes color as it goes (red, orange, yellow, green; gold only when every answer is
 //           right); under it the big number, the word for how it went, one fact row for the activity
-//           (a skill set's level as Karman's tails, the Daily 10's streak, endless's best run, a time
+//           (a skill set's level as its gem, the Daily 10's streak, endless's best run, a time
 //           trial's pace, the challenge's multiplier, the strategy quiz's compass), a Daily 10's skills
 //           that moved, and then the coins, which fly up into the corner by themselves.
 //   Right   each answer as glass (a time trial's as pacing bars, a long endless run as small discs),
@@ -24,7 +24,7 @@ import { ChallengeResults, MultiplierRoll } from "./ChallengeResults";
 import { Compass } from "./Compass";
 import type { EndActions, EndView } from "./end-view";
 import { Frame, Go, Mood, Others, ringColor, toneOf, useCoins } from "./endParts";
-import { TailsMark } from "./fox/TailsStage";
+import { LevelGem } from "../LevelGem";
 import { Intro, type IntroKind } from "./intro/Intro";
 import { unfold } from "./intro/unfold";
 import { LevelUp } from "./LevelUp";
@@ -107,7 +107,7 @@ function Fact({ view, shown }: { view: EndView; shown: number }) {
     return (
       <>
         <span key={shown} className={o.stageMark}>
-          <TailsMark level={shown} size={44} />
+          <LevelGem level={shown} size={44} />
         </span>
         <b>{LEVELS[shown]}</b>
       </>
@@ -363,7 +363,7 @@ export function ActivityEnd({
             <ul className={o.moves} aria-label="Skills that moved" data-about>
               {view.moves.map((m) => (
                 <li key={m.skill} data-up={m.to > m.from || undefined}>
-                  <TailsMark level={m.to} size={30} />
+                  <LevelGem level={m.to} size={30} />
                   <span>{m.skill}</span>
                   <b>{LEVELS[m.to]}</b>
                 </li>

@@ -20,7 +20,8 @@
 // Every mark is the Library's one green. Every figure is a stand-in (progressBreakdowns.ts).
 import { examName } from "@/lib/exams/placement";
 import { createContext, useContext, type CSSProperties, type ReactNode } from "react";
-import { Pips, ringOf, tally } from "./Library";
+import { LevelGem } from "./LevelGem";
+import { ringOf, tally } from "./Library";
 import lib from "./library.module.css";
 import {
   accuracyByDomain,
@@ -217,7 +218,7 @@ function SkillRow({
     <li>
       <button type="button" className={styles.skill} onClick={() => onSkill(found)}>
         <span>{found.skill.name}</span>
-        {level !== undefined && <Pips level={level} />}
+        {level !== undefined && <LevelGem level={level} size={26} label />}
         <b>{level === undefined ? value : LEVELS[level]}</b>
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
           <path d="M9.500 6.500l5.500 5.500-5.500 5.500" />

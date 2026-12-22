@@ -7,12 +7,13 @@
 //   DomainPage   one domain: a filter, then its skills. Choosing a skill opens the skill's page.
 // On a phone the first page is itself split into three, with buttons to move between them, so nobody
 // scrolls a long way: Skills, Today, Practice.
-// Progress is one green, dark for Proficient and light for Learning in both modes, and every mark has a
+// A level takes its gem's colour (blue, green, gold) in both modes, and every mark has a
 // thin edge so it stands clear of the glass. Bands are cut clean where two levels meet: no blending.
 // The levels and question counts are the student's own (useSkills); signed out, the stand-ins.
 import { motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { Empty } from "@/components/portal-kit/kit";
+import { LevelGem } from "./LevelGem";
 import styles from "./library.module.css";
 import { EndlessButton, Modes, Today, TrialButton } from "./practice";
 import { WorkshopBanner } from "./Workshops";
@@ -22,10 +23,10 @@ import { useOriginCount, useSkills } from "./portalData";
 import { buzz } from "./buzz";
 import { panel } from "./panels";
 import { useStill } from "@/lib/painting/useStill";
-import { Pips, ringOf } from "@/components/portal-kit/levels";
+import { ringOf } from "@/components/portal-kit/levels";
 
-// the pips and the ring are drawn in the portals' shared kit; the Library hands them on as before
-export { Pips, ringOf };
+// the ring is drawn in the portals' shared kit; the Library hands it on as before
+export { ringOf };
 
 export { SECTIONS, type Section };
 const TOP = LEVELS.length - 1;
@@ -82,7 +83,8 @@ function Key({ skills, onLevel }: { skills: Skill[]; onLevel?: (level: number) =
       {[3, 2, 1, 0].map((level) => {
         const inner = (
           <>
-            <i data-level={level} />
+            {/* the level's own gem, as drawn everywhere else (founder, 2026-12-20) */}
+            <LevelGem level={level} size={22} />
             {LEVELS[level]}
             <b>{counts[level]}</b>
           </>
@@ -360,7 +362,7 @@ export function DomainPage({
               >
                 <span className={styles.label}>{skill.name}</span>
                 <Qty name={skill.name} questions={skill.questions} />
-                <Pips level={skill.level} />
+                <LevelGem level={skill.level} size={26} label />
                 <svg
                   className={styles.go}
                   viewBox="0 0 24 24"
@@ -423,7 +425,7 @@ export function LevelPage({
                 >
                   <span className={styles.label}>{skill.name}</span>
                   <Qty name={skill.name} questions={skill.questions} />
-                  <Pips level={skill.level} />
+                  <LevelGem level={skill.level} size={26} label />
                   <svg
                     className={styles.go}
                     viewBox="0 0 24 24"

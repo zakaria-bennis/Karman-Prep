@@ -194,41 +194,6 @@
   }
 }
 
-/* ---------- Skill squares pop in, one after another ---------- */
-.kp-sqs > .kp-sq {
-  animation: kp-sq-in 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
-  animation: kp-sq-in 0.55s
-    linear(
-      0,
-      0.07,
-      0.232,
-      0.429,
-      0.623,
-      0.788,
-      0.916,
-      1.005,
-      1.058,
-      1.082,
-      1.087,
-      1.078,
-      1.063,
-      1.046,
-      1.029,
-      1.015,
-      1.005,
-      0.998,
-      1
-    )
-    backwards;
-  animation-delay: calc(0.18s + min(var(--i, 0) * 24ms, 0.6s));
-}
-@keyframes kp-sq-in {
-  from {
-    opacity: 0;
-    transform: scale(0.35);
-  }
-}
-
 /* ---------- Numbers count up to their value ---------- */
 /*
  * Num renders the real number (what is read, copied and shown without motion) and, while the
@@ -290,7 +255,6 @@
   .kp-staff > *,
   .kp-admin > .wb > *,
   .kp-ring,
-  .kp-sqs > .kp-sq,
   .kp-count,
   .kp-count > span,
   .kp-count::after {
@@ -298,15 +262,7 @@
   }
 }
 :root[data-kp-still]
-  :is(
-    .kp-p-main > *,
-    .kp-p-side > *,
-    .kp-staff > *,
-    .kp-admin > .wb > *,
-    .kp-ring,
-    .kp-sqs > .kp-sq,
-    .kp-count
-  ),
+  :is(.kp-p-main > *, .kp-p-side > *, .kp-staff > *, .kp-admin > .wb > *, .kp-ring, .kp-count),
 :root[data-kp-still] .kp-count > span,
 :root[data-kp-still] .kp-count::after {
   animation: none !important;
