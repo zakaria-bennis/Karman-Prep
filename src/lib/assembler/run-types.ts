@@ -4,6 +4,7 @@ import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-co
 import type { PlayForm, PlayResult } from "@/lib/play/types";
 import type { SkillLevel } from "@/lib/levels/rules";
 import type { TrialRoundResult, TrialStart } from "@/lib/student/time-trial";
+import type { TimedAnswer } from "@/lib/quiz/answer-times";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 
 export type RunKind =
@@ -147,6 +148,8 @@ export type RunView = {
    *  failed): the client shows it is busy and asks again (finish-run.ts, viewAfterFinish). */
   finishing?: true;
   reviews: Record<string, RunReview>;
+  /** A timed section under way, opened again: the answers kept so far, not graded (run-picks.ts). */
+  picked?: Record<string, TimedAnswer>;
   answered: number;
   total: number;
   result: RunResult | null;

@@ -3,6 +3,7 @@
 // The signature in the link is the credential (src/lib/email-stop/link.ts).
 import { readStopLink, type EmailKind } from "@/lib/email-stop/link";
 import { saveDailyEmailChoice } from "@/lib/parent/daily-email-settings";
+import { stopSessionReminders } from "@/lib/session-reminders/settings";
 import { stopStudentEmail } from "@/lib/student-email/settings";
 
 export const runtime = "nodejs";
@@ -25,10 +26,18 @@ const title = (text: string) =>
 const STOP: Record<EmailKind, (userId: string) => Promise<void>> = {
   "student-daily": stopStudentEmail,
   "parent-daily": (userId) => saveDailyEmailChoice(userId, null),
+  "session-reminder": stopSessionReminders,
+};
+/** What the page calls it: "Stop the daily email?" */
+const NAME: Record<EmailKind, string> = {
+  "student-daily": "daily email",
+  "parent-daily": "daily email",
+  "session-reminder": "session reminder",
 };
 const BACK: Record<EmailKind, string> = {
   "student-daily": "Your study plan is still in your portal every day.",
   "parent-daily": "You can turn it back on in your parent portal, under Account.",
+  "session-reminder": "Your sessions are still in your portal.",
 };
 
 const read = (req: Request) => readStopLink(new URL(req.url).searchParams, process.env.CRON_SECRET);
@@ -36,9 +45,10 @@ const broken = () =>
   page(`${title("This link doesn&rsquo;t work")}<p>Open it again from the email.</p>`, 400);
 
 export async function GET(req: Request) {
-  if (!read(req)) return broken();
+  const who = read(req);
+  if (!who) return broken();
   return page(
-    `${title("Stop the daily email?")}<form method="post"><button style="min-height:44px;padding:0 24px;border:0;border-radius:22px;background:#1c1917;color:#fff;font:600 16px 'Hanken Grotesk',Arial,sans-serif;cursor:pointer">Stop the email</button></form>`
+    `${title(`Stop the ${NAME[who.kind]}?`)}<form method="post"><button style="min-height:44px;padding:0 24px;border:0;border-radius:22px;background:#1c1917;color:#fff;font:600 16px 'Hanken Grotesk',Arial,sans-serif;cursor:pointer">Stop the email</button></form>`
   );
 }
 
@@ -54,5 +64,5 @@ export async function POST(req: Request) {
       500
     );
   }
-  return page(`${title("The daily email is off")}<p>${BACK[who.kind]}</p>`);
+  return page(`${title(`The ${NAME[who.kind]} is off`)}<p>${BACK[who.kind]}</p>`);
 }

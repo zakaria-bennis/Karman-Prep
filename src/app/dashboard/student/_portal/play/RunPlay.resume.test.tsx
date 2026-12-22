@@ -160,6 +160,40 @@ describe("a time trial's clock", () => {
   });
 });
 
+describe("a time trial's answers (reliability A10)", () => {
+  const net = vi.fn(async (_url: string, _init: RequestInit) => new Response("{}"));
+  beforeEach(() => vi.stubGlobal("fetch", net));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("each is saved on the server as it is given, and nothing waits for it", async () => {
+    render(<RunPlay view={trial(new Date().toISOString())} seed="s" {...handlers()} />);
+    await act(async () => shell.props.onSelectAnswer!("q1", "B"));
+    expect(net).toHaveBeenCalledOnce();
+    const [url, init] = net.mock.calls[0];
+    expect(url).toBe("/api/play/answers");
+    expect(JSON.parse(init.body as string)).toMatchObject({
+      runId,
+      answers: [{ questionId: "q1", answer: "B" }],
+    });
+    expect(runs.submit).not.toHaveBeenCalled();
+  });
+
+  it("opened on another device, the answers are there and are submitted", async () => {
+    runs.submit.mockResolvedValue({ ok: true, value: { completedAt: "x" } });
+    const at = "2026-12-08T18:01:00+00:00";
+    const view = {
+      ...(trial(new Date().toISOString()) as object),
+      picked: { q1: { answer: "C", at } },
+    };
+    render(<RunPlay view={view as never} seed="s" {...handlers()} />);
+    await act(async () => shell.props.onFinish());
+    expect(runs.submit.mock.calls[0][0]).toMatchObject({
+      answers: { q1: "C" },
+      given: { q1: at },
+    });
+  });
+});
+
 describe("a skill set after a reload", () => {
   it("a Second chance already used shows put right, and none is offered again", () => {
     render(<RunPlay view={set({ rescued: "q1" })} seed="s" secondChances={2} {...handlers()} />);

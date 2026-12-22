@@ -43,6 +43,7 @@ import type { RunForm, RunRecord, RunResponse, RunView } from "./run-types";
 import { timedSections } from "./timed-sections";
 import { nextEndless, playOver } from "@/lib/play/server/play-runs";
 import { finishIfDue, finishRun, isDue, viewAfterFinish } from "./finish-run";
+import { answersToGrade, loadPicks, openView } from "./run-picks";
 import { sourceInRun } from "./variant-source";
 import { topUpEndless } from "@/lib/play/server/generated";
 import { pool72, sampleTagged } from "@/lib/play/server/pool72";
@@ -64,7 +65,7 @@ const familyOf = (snap: CatalogDeliverySnapshot) =>
   questionFamily(snap.student as unknown as QuizQuestionWithChoices);
 
 async function view(run: RunRecord): Promise<RunView> {
-  return buildView(run, await loadResponses(run.id));
+  return openView(run, await loadResponses(run.id));
 }
 
 /** A read started before it is known to be needed: a failure surfaces only when it is awaited. */
@@ -352,7 +353,7 @@ export async function resumeRun(clerkId: string, runId: string): Promise<RunView
   // all answered but not finished (a finish that failed or stopped): finished now
   const current = await finishIfDue(run, responses);
   if (current.completedAt || isDue(current, responses)) return viewAfterFinish(current, responses);
-  return current.form.adaptive ? serveNext(current, responses) : buildView(current, responses);
+  return current.form.adaptive ? serveNext(current, responses) : openView(current, responses);
 }
 
 export const answerSchema = z
@@ -482,6 +483,8 @@ export const sectionSchema = z
     /** Seconds spent on each question, timed on the device. Without it the section's time is
      *  split evenly, which once filled the Mistake Log with identical times. */
     times: z.record(z.string().uuid(), z.number().int().min(0).max(86400)).optional(),
+    /** When each answer was given (kept-answers.ts): with two devices the later one is graded. */
+    given: z.record(z.string().uuid(), z.string().datetime({ offset: true })).optional(),
   })
   .strict();
 
@@ -499,7 +502,7 @@ export async function submitSection(
   // still holding it is refused outright, with no round recorded and no coins
   if (!run || run.form.grading !== "end" || setAside(run))
     throw new Error("Practice session is unavailable");
-  const responses = await loadResponses(run.id);
+  const [responses, picks] = await Promise.all([loadResponses(run.id), loadPicks(run.id)]);
   const index = run.form.sections.findIndex((s) => s.key === input.sectionKey);
   const answered = new Set(responses.map((r) => r.questionId));
   if (index < 0 || run.completedAt) return buildView(run, responses);
@@ -511,11 +514,12 @@ export async function submitSection(
   const now = new Date().toISOString();
   const ids = sectionQuestionIds(run, index);
   const per = Math.round(input.seconds / Math.max(1, ids.length));
+  const answers = answersToGrade(ids, input, picks);
   const rows: RunResponse[] = ids
     .filter((id) => !answered.has(id))
     .map((id, i) => {
       const snap = snapshots.get(id)!;
-      const answer = (input.answers[id] ?? "").trim();
+      const answer = answers[id];
       return {
         ordinal: responses.length + i,
         sectionKey: input.sectionKey,

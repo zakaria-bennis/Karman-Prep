@@ -34,9 +34,9 @@ vi.mock("@/components/learn/quiz-shell/QuizShell", () => ({
   ),
 }));
 
+import { keepAnswerTime } from "@/lib/quiz/answer-times";
 import { emptyWorkspace, loadWorkspaces, saveWorkspaces } from "@/lib/quiz/workspace";
 import { ExamModule } from "./ExamModule";
-import { keepTabTime } from "./tab-times";
 
 const QID = "00000000-0000-4000-8000-000000000001";
 const SIGNALS = {
@@ -237,7 +237,7 @@ describe("a reload when another device was used (reliability A9)", () => {
     vi.setSystemTime(NOW);
     // what the tab kept: A, with a choice crossed out
     saveWorkspaces(KEY, { [QID]: { ...emptyWorkspace(), answer: "A", crossedOut: ["D"] } });
-    if (tabAt) keepTabTime(KEY, QID, tabAt);
+    if (tabAt) keepAnswerTime(KEY, QID, tabAt);
     const onSave = vi.fn().mockResolvedValue(undefined);
     render(
       <ExamModule

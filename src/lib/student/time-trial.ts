@@ -22,6 +22,10 @@ export const TRIAL_MODULE: Record<TrialSection, { questions: number; seconds: nu
  *  20"). A section's is a whole module. */
 export const TRIAL_QUESTIONS = { skills: [15, 16, 18], domain: 20 } as const;
 
+/** Late answers still land: a round counts as over this long after its limit (a submit sent at 0:00
+ *  that is still on its way). */
+export const TRIAL_GRACE_MS = 5_000;
+
 export const TRIAL_START = 1;
 export const TRIAL_STEP = 0.1;
 export const TRIAL_FLOOR = 0.8;

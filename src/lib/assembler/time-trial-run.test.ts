@@ -89,8 +89,8 @@ vi.mock("@/lib/supabase/server", () => ({
 
 import { CATALOG_SKILLS } from "@/data/curriculum/skill-catalog";
 import { PlanLimitError } from "./plan-gate";
+import { TRIAL_GRACE_MS } from "@/lib/student/time-trial";
 import {
-  TRIAL_GRACE_MS,
   abandonStaleTrial,
   beginTrial,
   finishTimeTrial,
