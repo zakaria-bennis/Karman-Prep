@@ -10,17 +10,20 @@ const db = vi.hoisted(() => ({
   sent: false,
   session: "sess-1" as string | null,
   claim: true,
+  lock: true,
   deletes: [] as string[],
   guards: [] as unknown[][],
   status: "completed",
   parents: [{ parent: { id: "p1", email: "parent@example.com", time_zone: "America/New_York" } }],
 }));
+// the send's claim: the booking marked sent where it was not yet
+const isLock = (row: unknown) => JSON.stringify(row) === JSON.stringify({ recap_email_sent: true });
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
     from: (table: string) => {
       const chain: Record<string, unknown> = {};
       const self = () => chain;
-      for (const k of ["select", "eq", "neq", "order", "limit"]) chain[k] = vi.fn(self);
+      for (const k of ["select", "eq", "neq", "order", "limit", "or"]) chain[k] = vi.fn(self);
       chain.is = vi.fn((...a: unknown[]) => (db.guards.push([table, ...a]), chain));
       chain.delete = () => (db.deletes.push(table), chain);
       chain.maybeSingle = async () => ({
@@ -37,9 +40,13 @@ vi.mock("@/lib/supabase/server", () => ({
           data:
             table === "parent_student_links"
               ? db.parents
-              : table === "bookings" && db.claim
-                ? [{ id: "b1" }]
-                : [],
+              : table === "bookings" && isLock(chain.row)
+                ? db.lock
+                  ? [{ id: "b1" }]
+                  : []
+                : table === "bookings" && db.claim
+                  ? [{ id: "b1" }]
+                  : [],
           error: null,
         }).then(ok);
       chain.insert = (row: unknown) => {
@@ -48,6 +55,7 @@ vi.mock("@/lib/supabase/server", () => ({
       };
       chain.update = (row: unknown) => {
         db.updates.push({ table, row });
+        chain.row = row;
         return chain;
       };
       return chain;
@@ -64,7 +72,7 @@ vi.mock("./links", () => ({ linkReady: () => false, sendFromLinkedMail: vi.fn() 
 vi.mock("./student", () => ({ loadStudentView: vi.fn() }));
 vi.mock("@anthropic-ai/sdk", () => ({ default: vi.fn() }));
 
-import { sendStatus } from "./status-server";
+import { keepEdits, sendStatus } from "./status-server";
 
 const caller = {
   clerkId: "t",
@@ -95,6 +103,7 @@ beforeEach(() => {
   db.sent = false;
   db.session = "sess-1";
   db.claim = true;
+  db.lock = true;
   db.deletes = [];
   db.guards = [];
   db.status = "completed";
@@ -110,7 +119,10 @@ describe("sendStatus", () => {
     );
     expect(tables()).not.toContain("family_messages");
     expect(mail.send).not.toHaveBeenCalled();
-    const recap = db.updates.find((u) => u.table === "bookings")!.row as Record<string, unknown>;
+    const recap = db.updates.filter((u) => u.table === "bookings").at(-1)!.row as Record<
+      string,
+      unknown
+    >;
     expect(recap.recap_email_sent).toBe(true);
     expect((recap.status_draft as Record<string, string>).subjects_to_cover_next_session).toBe(
       "Probability"
@@ -163,7 +175,7 @@ describe("sendStatus", () => {
     expect((await sendStatus(caller, "b1", booking, status, ["portal"])).ok).toBe(true);
     const made = db.inserts.find((i) => i.table === "sessions")!.row as Record<string, unknown>;
     expect(made).toMatchObject({ scheduled_start: booking.start, status: "completed" });
-    expect(db.updates.find((u) => u.table === "bookings")!.row).toEqual({ session_id: made.id });
+    expect(db.updates.map((u) => u.row)).toContainEqual({ session_id: made.id });
     expect(db.guards).toContainEqual(["bookings", "session_id", null]);
     const pay = db.updates.find((u) => u.table === "sessions")!.row as Record<string, unknown>;
     expect(pay).toMatchObject({ payout_status: "pending", recap_email_sent: true });
@@ -180,6 +192,8 @@ describe("sendStatus", () => {
     expect(db.guards).toContainEqual(["bookings", "session_id", null]);
     expect(db.deletes).toEqual(["sessions"]);
     expect(db.inserts.map((i) => i.table)).toEqual(["sessions"]);
+    // and hands its claim back
+    expect(db.updates.at(-1)).toEqual({ table: "bookings", row: { recap_email_sent: false } });
   });
 
   it("marks the session's pay record pending once the status goes out", async () => {
@@ -196,5 +210,50 @@ describe("sendStatus", () => {
     });
     expect(db.inserts).toHaveLength(0);
     expect(mail.send).not.toHaveBeenCalled();
+  });
+
+  it("sends nothing when a second press or tab loses the claim", async () => {
+    db.lock = false; // the first press claimed the send between our read and our claim
+    expect(await sendStatus(caller, "b1", booking, status, ["portal", "chat", "email"])).toEqual({
+      ok: false,
+      error: "This session's status already went out.",
+    });
+    expect(db.inserts).toHaveLength(0);
+    expect(mail.send).not.toHaveBeenCalled();
+  });
+
+  it("sends nothing and hands the claim back when the email fails", async () => {
+    mail.send.mockResolvedValue({ data: null, error: { message: "rate limited" } });
+    const r = await sendStatus(caller, "b1", booking, status, ["portal", "chat", "email"]);
+    expect(r).toEqual({
+      ok: false,
+      error:
+        "The email to the parents didn't go out, so nothing was sent. Press Send to try again.",
+    });
+    expect(tables()).toEqual(["status_email_log"]);
+    expect(db.inserts[0].row).toMatchObject({ status: "failed", error_message: "rate limited" });
+    expect(db.updates.at(-1)).toEqual({ table: "bookings", row: { recap_email_sent: false } });
+  });
+
+  it("treats a thrown email error the same way", async () => {
+    mail.send.mockRejectedValue(new Error("network down"));
+    const r = await sendStatus(caller, "b1", booking, status, ["portal", "email"]);
+    expect(r.ok).toBe(false);
+    expect(tables()).not.toContain("parent_session_notes");
+    expect(db.updates.at(-1)).toEqual({ table: "bookings", row: { recap_email_sent: false } });
+  });
+});
+
+describe("keepEdits", () => {
+  it("keeps the tutor's words on a status not yet sent, marked as theirs", async () => {
+    expect(await keepEdits("b1", { subject: "Maya Status (11/27)", text: "Edited." })).toBe(true);
+    const row = db.updates.at(-1)!.row as { status_pending: Record<string, unknown> };
+    expect(row.status_pending).toMatchObject({ text: "Edited.", by: "tutor" });
+  });
+
+  it("keeps nothing once the status has gone out", async () => {
+    db.sent = true;
+    expect(await keepEdits("b1", { subject: "S", text: "T" })).toBe(false);
+    expect(db.updates).toHaveLength(0);
   });
 });

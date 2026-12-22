@@ -168,6 +168,8 @@ export type Database = {
           status_draft: Json | null;
           status_draft_created_at: string | null;
           status_draft_edited_at: string | null;
+          status_pending: Json | null;
+          status_pending_at: string | null;
           student_id: string;
           transcript: string | null;
           transcript_received_at: string | null;
@@ -207,6 +209,8 @@ export type Database = {
           status_draft?: Json | null;
           status_draft_created_at?: string | null;
           status_draft_edited_at?: string | null;
+          status_pending?: Json | null;
+          status_pending_at?: string | null;
           student_id: string;
           transcript?: string | null;
           transcript_received_at?: string | null;
@@ -246,6 +250,8 @@ export type Database = {
           status_draft?: Json | null;
           status_draft_created_at?: string | null;
           status_draft_edited_at?: string | null;
+          status_pending?: Json | null;
+          status_pending_at?: string | null;
           student_id?: string;
           transcript?: string | null;
           transcript_received_at?: string | null;

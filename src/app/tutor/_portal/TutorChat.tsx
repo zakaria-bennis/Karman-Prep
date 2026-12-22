@@ -1,7 +1,9 @@
 "use client";
 
-// Chat: the student portal's own Chat, which already serves tutors (src/app/api/chat/me says
+// Chat: two views under one tab (founder, 2026-12-20), switched in the heading.
+//   Chat      the student portal's own Chat, which already serves tutors (src/app/api/chat/me says
 // staff: every class they teach, posting announcements, and a private chat with each student).
+//   Statuses  each session's status to the parents, to review and send (Statuses.tsx)
 // The page is given a student portal context so its live chat starts; the tutor's own data is not
 // a student's, and Chat reads nothing else from it.
 import { useEffect, useState } from "react";
@@ -11,7 +13,9 @@ import { Chat } from "@/app/dashboard/student/_portal/lazyTabs";
 import { chat } from "@/app/dashboard/student/_portal/chatStore";
 import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import type { PortalData } from "@/lib/portal/data";
-import { Empty, Head } from "./Bits";
+import { Empty, Head, Seg } from "./Bits";
+import type { Go } from "./go";
+import Statuses from "./Statuses";
 import { useTutor } from "./tutorData";
 import t from "./tutor.module.css";
 
@@ -21,9 +25,18 @@ const SIGNED_IN = {} as PortalData;
 export default function TutorChat({
   rail,
   with: chatWith = null,
+  statuses = false,
+  open = null,
+  reviewed = 0,
+  onGo,
 }: {
   rail: boolean;
   with?: string | null;
+  /** The Statuses view, and the session whose status is open. */
+  statuses?: boolean;
+  open?: string | null;
+  reviewed?: number;
+  onGo: Go;
 }) {
   const { students, classes } = useTutor();
   // on a phone an open chat takes the page: its name, and the way back to the list
@@ -37,10 +50,40 @@ export default function TutorChat({
   // is ignored (the server refuses a tutor's first message to anyone else in any case)
   const found = chatWith ? students.find((s) => s.clerkId === chatWith) : undefined;
   const target = found ? { id: found.clerkId, name: found.name } : null;
+  const views = (
+    <Seg
+      label="Show"
+      options={[
+        { id: "chat", name: "Chat" },
+        { id: "statuses", name: "Statuses" },
+      ]}
+      value={statuses ? "statuses" : "chat"}
+      onChange={(v) => onGo({ page: "chat", view: v === "statuses" ? "statuses" : undefined })}
+    />
+  );
+  if (statuses) {
+    // on a phone an open status takes the page; its heading leads back to the list
+    const alone = !rail && !!open;
+    return (
+      <div className={t.page}>
+        <Head
+          title={alone ? "Status" : "Chat"}
+          back={
+            alone
+              ? { label: "Statuses", go: () => onGo({ page: "chat", view: "statuses" }) }
+              : undefined
+          }
+        >
+          {alone ? null : views}
+        </Head>
+        <Statuses open={open} reviewed={reviewed} wide={rail} onGo={onGo} />
+      </div>
+    );
+  }
   if (students.length === 0 && classes.length === 0)
     return (
       <div className={t.page}>
-        <Head title="Chat" />
+        <Head title="Chat">{views}</Head>
         <section className={t.glass}>
           <Empty
             title="No chats yet"
@@ -54,7 +97,9 @@ export default function TutorChat({
       <Head
         title={trail?.name ?? "Chat"}
         back={trail ? { label: trail.back, go: trail.go } : undefined}
-      />
+      >
+        {trail ? null : views}
+      </Head>
       {mounted && (
         <PortalDataProvider data={SIGNED_IN}>
           <Chat rail={rail} alone={false} onTrail={setTrail} openWith={target} />

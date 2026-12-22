@@ -70,7 +70,7 @@ function Notes({ v, onGo }: { v: StudentView; onGo: Go }) {
               <button
                 type="button"
                 className={t.row}
-                onClick={() => onGo({ student: v.clerkId, session: n.id, note: true })}
+                onClick={() => onGo({ page: "chat", view: "statuses", status: n.id })}
               >
                 <span className={t.rowText}>
                   <b>Status for {v.first}&apos;s parents</b>
