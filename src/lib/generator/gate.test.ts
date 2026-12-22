@@ -16,7 +16,6 @@ const NOT_STUDENT_PATHS: Record<string, string> = {
   "src/lib/generator/persist.ts": "writes generated rows; serving goes through serve.ts",
   "src/lib/generator/switch.ts": "the admin's count of graded questions",
   "src/lib/exams/calibration.ts": "difficulty calibration writes",
-  "src/lib/supabase/queries/quiz/flags.ts": "the admin's flagged-question list (embedded read)",
   "src/lib/question-bank/private-student-view.ts": "an admin's preview of a held row",
   "src/lib/question-bank/import-core.ts": "the import writes",
   "src/lib/supabase/queries/quiz/review.ts": "the admin's review queue",
