@@ -95,11 +95,6 @@
   letter-spacing: -0.02em;
   line-height: 1.1;
 }
-.satLine {
-  color: var(--soft);
-  font-size: 17px;
-  font-weight: 600;
-}
 .left {
   display: grid;
   justify-items: end;
@@ -112,6 +107,39 @@
   line-height: 0.95;
   color: var(--gold);
   font-variant-numeric: tabular-nums;
+}
+/* a slow light crossing the number, so it reads as lit from inside */
+.left b.sheen {
+  background:
+    linear-gradient(105deg, transparent 38%, rgb(255 255 255 / 0.9) 50%, transparent 62%) 0 0 / 250%
+      100% no-repeat,
+    var(--gold);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 18px color-mix(in srgb, var(--gold) 55%, transparent));
+  animation: sheen 4.5s 1.2s ease-in-out infinite;
+}
+@keyframes sheen {
+  from {
+    background-position:
+      130% 0,
+      0 0;
+  }
+  45%,
+  to {
+    background-position:
+      -90% 0,
+      0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .left b.sheen {
+    animation: none;
+    background-position:
+      130% 0,
+      0 0;
+  }
 }
 .left > span {
   color: var(--soft);

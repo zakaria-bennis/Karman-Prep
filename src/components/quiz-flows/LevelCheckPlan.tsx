@@ -1,7 +1,7 @@
 "use client";
 // The study plan on the level check's result (founder, 2026-12-21), drawn from level-check-plan.ts.
 //   - Four tiles say what the plan is, each with its own picture (PlanArt.tsx): the days they study
-//     (seven calendar leaves that are also the way to choose them: a press makes a day a rest day),
+//     (seven rounded squares that are also the way to choose them: a press makes a day a rest day),
 //     the time a day, the full-length exams, and how many of the 72 skills it reaches.
 //   - The SAT has its own piece: the date as a calendar leaf, and the days left, counted.
 //   - The weeks are swiped through, or stepped with the arrows: seven days each, every day with its
@@ -21,7 +21,7 @@ import {
   type KnownSkill,
 } from "./level-check-plan";
 import p from "./level-check-plan.module.css";
-import { DayLeaves, ExamsArt, FoxMosaic, WatchArt } from "./PlanArt";
+import { DaySky, DaySquares, ExamScreen, FoxMosaic } from "./PlanArt";
 
 export const PLAN_WORDS = {
   label: "Your study plan",
@@ -199,18 +199,18 @@ export function LevelCheckPlan({
             </b>{" "}
             days a week
           </p>
-          <DayLeaves days={studyDays} onToggle={toggle} />
+          <DaySquares days={studyDays} onToggle={toggle} />
           <p className={p.hint}>{W.days}</p>
         </li>
         <li>
           <p className={p.num}>
             <b>
-              <Count to={plan.minutes} />
+              <Count to={plan.average} />
             </b>{" "}
             minutes a day
           </p>
-          <WatchArt minutes={plan.minutes} />
-          <p className={p.hint}>An exam day is {minutesText(135)}.</p>
+          <DaySky minutes={plan.average} says={minutesText(plan.average)} />
+          <p className={p.hint}>On average. A small slice of your day.</p>
         </li>
         <li>
           <p className={p.num}>
@@ -219,8 +219,8 @@ export function LevelCheckPlan({
             </b>{" "}
             full-length {plan.exams === 1 ? "exam" : "exams"}
           </p>
-          <ExamsArt exams={plan.exams} />
-          <p className={p.hint}>The first one is this week.</p>
+          <ExamScreen />
+          <p className={p.hint}>Timed like the real one. The first is this week.</p>
         </li>
         <li>
           <p className={p.num}>
@@ -245,12 +245,9 @@ export function LevelCheckPlan({
             <p className={p.satDate}>
               {fmt(plan.satDay, { weekday: "long", month: "long", day: "numeric" })}
             </p>
-            <p className={p.satLine}>
-              You rest the day before. Then you walk in ready{goal ? ` for your ${goal}` : ""}.
-            </p>
           </div>
           <p className={p.left}>
-            <b>
+            <b className={p.sheen}>
               <Count to={daysLeft} />
             </b>
             <span>days to go</span>

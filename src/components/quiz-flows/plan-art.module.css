@@ -13,190 +13,129 @@
 }
 .art *,
 .mosaic *,
-.leaves button[aria-pressed="true"] .paw {
+.days button {
   animation-play-state: paused;
 }
 [data-seen] .art *,
 [data-seen] .mosaic *,
-[data-seen] .leaves button[aria-pressed="true"] .paw {
+[data-seen] .days button {
   animation-play-state: running;
 }
 
-/* the week: seven calendar leaves, a paw print on each study day */
-.leaves {
+/* the week: seven rounded squares, lit on the days they study */
+.days {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 4px;
-  max-width: 300px;
+  gap: 5px;
+  max-width: 250px;
 }
-.leaves button {
-  display: grid;
-  grid-template-rows: auto 1fr;
+.days button {
+  width: 100%;
   min-width: 0;
-  aspect-ratio: 5 / 7;
+  aspect-ratio: 1;
   padding: 0;
   border: 0;
-  border-radius: 8px;
-  overflow: hidden;
+  /* a quarter of its side: a rounded square at every size, never a circle */
+  border-radius: 26%;
   background: color-mix(in srgb, var(--ink) 9%, transparent);
   color: var(--soft);
   font: inherit;
+  font-size: 13px;
+  font-weight: 800;
   cursor: pointer;
   transition:
     background-color var(--t-ui) var(--out),
     transform var(--t-ui) var(--out);
 }
-.leaves span {
-  padding: 2px 0;
-  background: color-mix(in srgb, var(--ink) 9%, transparent);
-  font-size: 11px;
-  font-weight: 800;
-  line-height: 1.3;
+.days button[aria-pressed="true"] {
+  background: rgb(var(--good));
+  color: #06140c;
+  animation: pop 0.45s calc(0.3s + var(--i) * 70ms) var(--out) backwards;
 }
-.paw {
-  place-self: center;
-  width: 72%;
-  fill: #1f9d63;
-  opacity: 0;
-  transform: rotate(-14deg);
-}
-.leaves button[aria-pressed="true"] {
-  background: #fff8ea;
-}
-.leaves button[aria-pressed="true"] span {
-  background: var(--gold);
-  color: #1a1206;
-}
-.leaves button[aria-pressed="true"] .paw {
-  opacity: 1;
-  animation: stamp 0.42s calc(0.3s + var(--i) * 90ms) var(--out) backwards;
-}
-.leaves button:active {
+.days button:active {
   transform: scale(0.92);
 }
-.leaves button:focus-visible {
+.days button:focus-visible {
   outline: var(--ring-w) solid var(--focus-ink, var(--ink));
   outline-offset: var(--ring-gap);
 }
-@keyframes stamp {
+@keyframes pop {
   from {
+    transform: scale(0.4);
     opacity: 0;
-    transform: rotate(-30deg) scale(2.2);
   }
-  70% {
-    opacity: 1;
-    transform: rotate(-14deg) scale(0.9);
+  60% {
+    transform: scale(1.14);
   }
 }
 
-/* the watch */
-.strap {
-  fill: color-mix(in srgb, var(--ink) 10%, transparent);
+/* the day as sky */
+.dim {
+  fill: rgb(13 11 22 / 0.48);
+  animation: dusk 0.9s 0.4s ease-out backwards;
 }
-.stitch {
-  fill: none;
-  stroke: color-mix(in srgb, var(--ink) 16%, transparent);
-  stroke-width: 1.5;
-  stroke-dasharray: 3 4;
-}
-.crown {
-  fill: var(--gold);
-}
-.case {
-  fill: #0d0b16;
-}
-.track,
-.ring {
-  fill: none;
-  stroke-width: 8;
-  stroke-linecap: round;
-}
-.track {
-  stroke: rgb(255 255 255 / 0.1);
-}
-.ring {
-  stroke: rgb(var(--good));
-  animation: sweep 1.3s 0.4s var(--out) backwards;
-}
-@keyframes sweep {
+@keyframes dusk {
   from {
-    stroke-dasharray: 0 100;
+    fill: rgb(13 11 22 / 0);
   }
 }
-.face {
+.flag {
+  animation: drop 0.5s 1s var(--out) backwards;
+}
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+.flagText {
+  fill: #1a1206;
+  font-size: 10.5px;
+  font-weight: 800;
+}
+.hour {
+  fill: var(--soft);
+  font-size: 9px;
+  font-weight: 700;
+}
+
+/* the exam on a screen */
+.clockChip {
+  fill: rgb(255 255 255 / 0.14);
+}
+.clockText {
   fill: #fff;
-  font-size: 19px;
+  font-size: 6.5px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
 }
-.tick {
-  fill: rgb(var(--good));
-  opacity: calc(0.3 + var(--i) * 0.17);
-  transform-box: fill-box;
-  transform-origin: bottom;
-  animation: grow 0.5s calc(0.7s + var(--i) * 110ms) var(--out) backwards;
-}
-@keyframes grow {
-  from {
-    transform: scaleY(0);
-  }
-}
-
-/* the exam booklets */
-.sheet {
-  animation: deal 0.5s calc(0.3s + var(--i) * 150ms) var(--out) backwards;
-}
-@keyframes deal {
-  from {
-    opacity: 0;
-    transform: translate(-26px, 18px) rotate(-12deg);
-  }
-}
-.paper {
-  fill: #fff8ea;
-  filter: drop-shadow(0 4px 5px rgb(0 0 0 / 0.35));
-}
-.title {
-  fill: var(--gold);
-}
-.blank {
+.choice {
   fill: none;
-  stroke: #cfc3ab;
-  stroke-width: 1.3;
+  stroke: #d8ccb4;
+  stroke-width: 1;
 }
-.marked {
-  fill: #24180f;
-  animation: mark 0.2s calc(0.9s + var(--i) * 120ms) backwards;
+.picked {
+  fill: #ffe2a3;
+  stroke: #e0a93a;
+  stroke-width: 1;
+  animation: pick 0.3s 1.5s backwards;
 }
-@keyframes mark {
+@keyframes pick {
   from {
     fill: transparent;
+    stroke: #d8ccb4;
   }
 }
-.pencil {
-  animation: write 1.5s calc(0.5s + var(--i) * 150ms) ease-in-out backwards;
+.todo {
+  fill: #e6dcc8;
 }
-@keyframes write {
+.done {
+  fill: #1f9d63;
+  animation: answered 0.25s calc(0.4s + var(--i) * 110ms) backwards;
+}
+@keyframes answered {
   from {
-    opacity: 0;
-    transform: translate(14px, -26px);
-  }
-  25% {
-    opacity: 1;
-    transform: translate(-8px, -10px);
-  }
-  40% {
-    transform: translate(-2px, -12px);
-  }
-  55% {
-    transform: translate(-8px, 2px);
-  }
-  70% {
-    transform: translate(-2px, 0);
-  }
-  85% {
-    transform: translate(-6px, 12px);
+    fill: #e6dcc8;
   }
 }
 
@@ -224,7 +163,7 @@
 @media (prefers-reduced-motion: reduce) {
   .art *,
   .mosaic *,
-  .leaves button[aria-pressed="true"] .paw {
+  .days button {
     animation: none;
   }
 }

@@ -1,9 +1,9 @@
 // The four pictures on the study plan's tiles (founder, 2026-12-21: real pictures that mean
 // something, not plain shapes). All drawn here in code; nothing is generated.
-//   - DayLeaves: the week as seven small calendar leaves, the SAT leaf's little sisters. A study
-//     day is stamped with the fox's paw print; a press stamps or lifts it.
-//   - WatchArt: a watch whose ring fills to the day's study time, which its face reads out.
-//   - ExamsArt: one answer booklet an exam, dealt out one after another; a pencil marks the last.
+//   - DaySquares: the week as seven rounded squares, as on the calendar; a press makes a day a
+//     study day or a rest day. No picture on them (founder, 2026-12-21: no paw prints, no leaves).
+//   - DaySky: the day as a strip of sky from morning to night, with the study time lit in it.
+//   - ExamScreen: a full-length exam as it is sat now, a test on a screen.
 //   - FoxMosaic: 72 tiles, one a skill. Each skill the plan reaches turns its tile over, and
 //     together they show the fox. The whole fox is all 72.
 // Motion waits until the tiles are on screen (the parent sets data-seen) and stops for reduced motion.
@@ -14,21 +14,15 @@ const LETTER = ["S", "M", "T", "W", "T", "F", "S"];
 const NAME = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const i = (n: number) => ({ "--i": n }) as React.CSSProperties;
 
-function Paw() {
+export function DaySquares({
+  days,
+  onToggle,
+}: {
+  days: number[];
+  onToggle: (day: number) => void;
+}) {
   return (
-    <svg viewBox="0 0 24 24" className={a.paw} aria-hidden="true">
-      <path d="M12 11.6c-3.100 0-5.700 2.700-5.700 5.400 0 1.900 1.500 3 3.100 3 1.100 0 1.700-.6 2.600-.6s1.500.6 2.600.6c1.600 0 3.100-1.100 3.100-3 0-2.700-2.600-5.400-5.700-5.400z" />
-      <ellipse cx="5.6" cy="10.400" rx="1.900" ry="2.500" transform="rotate(-18 5.600 10.400)" />
-      <ellipse cx="9.500" cy="6.200" rx="1.900" ry="2.600" transform="rotate(-6 9.500 6.200)" />
-      <ellipse cx="14.500" cy="6.200" rx="1.900" ry="2.600" transform="rotate(6 14.500 6.200)" />
-      <ellipse cx="18.400" cy="10.400" rx="1.900" ry="2.500" transform="rotate(18 18.400 10.400)" />
-    </svg>
-  );
-}
-
-export function DayLeaves({ days, onToggle }: { days: number[]; onToggle: (day: number) => void }) {
-  return (
-    <div className={a.leaves} role="group" aria-label="The days you study">
+    <div className={a.days} role="group" aria-label="The days you study">
       {LETTER.map((letter, day) => (
         <button
           key={day}
@@ -38,103 +32,122 @@ export function DayLeaves({ days, onToggle }: { days: number[]; onToggle: (day: 
           style={i(day)}
           onClick={() => onToggle(day)}
         >
-          <span>{letter}</span>
-          <Paw />
+          {letter}
         </button>
       ))}
     </div>
   );
 }
 
-export function WatchArt({ minutes }: { minutes: number }) {
-  const share = Math.max(6, Math.min(100, (minutes / 120) * 100));
-  const face = `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
+/** The day as a strip of sky, morning to night, with the study time lit: a small slice of it. */
+const DAY_START = 7;
+const DAY_HOURS = 16;
+const STUDY_AT = 17;
+export function DaySky({ minutes, says }: { minutes: number; says: string }) {
+  const x = ((STUDY_AT - DAY_START) / DAY_HOURS) * 200;
+  const w = Math.max(9, (minutes / (DAY_HOURS * 60)) * 200);
   return (
-    <svg viewBox="0 0 200 112" className={a.art} aria-hidden="true">
-      <rect x="29" y="-12" width="46" height="136" rx="12" className={a.strap} />
-      <path d="M29 20h46M29 92h46" className={a.stitch} />
-      <rect x="96" y="44" width="8" height="18" rx="5" className={a.crown} />
-      <rect x="6" y="10" width="92" height="92" rx="27" className={a.case} />
-      <rect x="18" y="22" width="68" height="68" rx="19" pathLength={100} className={a.track} />
-      <rect
-        x="18"
-        y="22"
-        width="68"
-        height="68"
-        rx="19"
-        pathLength={100}
-        className={a.ring}
-        style={{ "--share": share } as React.CSSProperties}
-        strokeDasharray={`${share} 100`}
-      />
-      <text x="52" y="63" textAnchor="middle" className={a.face}>
-        {face}
+    <svg viewBox="0 0 200 78" className={a.art} aria-hidden="true">
+      <defs>
+        <linearGradient id="kp-day" x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0" stopColor="#F6A04A" />
+          <stop offset="0.180" stopColor="#8CCBF0" />
+          <stop offset="0.550" stopColor="#5FA9E8" />
+          <stop offset="0.740" stopColor="#E0708A" />
+          <stop offset="0.880" stopColor="#4A2F86" />
+          <stop offset="1" stopColor="#1A1440" />
+        </linearGradient>
+        <clipPath id="kp-day-clip">
+          <rect x="0" y="24" width="200" height="34" rx="11" />
+        </clipPath>
+      </defs>
+      <g clipPath="url(#kp-day-clip)">
+        <rect x="0" y="24" width="200" height="34" fill="url(#kp-day)" />
+        <circle cx="20" cy="46" r="8" fill="#FFE9A8" />
+        <path d="M186 34a8 8 0 1 0 6 13 7 7 0 0 1-6-13z" fill="#FFF4D6" />
+        <circle cx="168" cy="32" r="1" fill="#fff" />
+        <circle cx="176" cy="50" r="0.800" fill="#fff" />
+        <circle cx="158" cy="44" r="0.800" fill="#fff" />
+        <rect x="0" y="24" width={x} height="34" className={a.dim} />
+        <rect x={x + w} y="24" width={200 - x - w} height="34" className={a.dim} />
+      </g>
+      <g transform={`translate(${x + w / 2} 0)`}>
+        <g className={a.flag}>
+          <rect x="-21" y="0" width="42" height="17" rx="6" fill="var(--gold)" />
+          <path d="M-4 16h8l-4 5z" fill="var(--gold)" />
+          <text y="12.500" textAnchor="middle" className={a.flagText}>
+            {says}
+          </text>
+        </g>
+      </g>
+      <text x="0" y="73" className={a.hour}>
+        7 AM
       </text>
-      {/* the minutes ticking off beside it */}
-      {[0, 1, 2, 3, 4].map((n) => (
-        <rect
-          key={n}
-          x={122 + n * 15}
-          y={74 - n * 11}
-          width="10"
-          height={18 + n * 11}
-          rx="5"
-          className={a.tick}
-          style={i(n)}
-        />
-      ))}
+      <text x={x + w / 2} y="73" textAnchor="middle" className={a.hour}>
+        5 PM
+      </text>
+      <text x="200" y="73" textAnchor="end" className={a.hour}>
+        11 PM
+      </text>
     </svg>
   );
 }
 
-const MARKS = [
-  [1, 3, 0],
-  [2, 0, 3],
-  [0, 2, 1],
-];
-export function ExamsArt({ exams }: { exams: number }) {
-  const n = Math.max(0, Math.min(8, exams));
-  const step = n > 1 ? Math.min(30, 136 / (n - 1)) : 0;
+/** A full-length exam as students sit it now: a test on a screen, with its clock, a passage, the
+ *  answer choices and the strip of questions filling as the exam goes on. Invented, no real test. */
+const LINES = [52, 46, 54, 40, 50, 34];
+export function ExamScreen() {
   return (
-    <svg viewBox="0 0 200 112" className={a.art} aria-hidden="true">
-      {Array.from({ length: n }, (_, k) => (
-        <g
-          key={k}
-          transform={`translate(${6 + k * step} 16) rotate(${[-5, 3, -2, 4, -3, 2, -4, 3][k]} 29 40)`}
-        >
-          <g className={a.sheet} style={i(k)}>
-            <rect width="58" height="80" rx="9" className={a.paper} />
-            <rect x="9" y="10" width="26" height="6" rx="3" className={a.title} />
-            {MARKS[k % 3].map((mark, row) =>
-              [0, 1, 2, 3].map((col) => (
-                <rect
-                  key={`${row}-${col}`}
-                  x={9 + col * 11}
-                  y={26 + row * 15}
-                  width="8"
-                  height="8"
-                  rx="2.500"
-                  className={col === mark ? a.marked : a.blank}
-                  style={i(k * 3 + row)}
-                />
-              ))
-            )}
-          </g>
+    <svg viewBox="0 0 200 116" className={a.art} aria-hidden="true">
+      <rect x="26" y="2" width="148" height="96" rx="10" fill="#0d0b16" />
+      <rect x="33" y="9" width="134" height="82" rx="5" fill="#fff8ea" />
+      <path d="M33 14a5 5 0 0 1 5-5h124a5 5 0 0 1 5 5v9H33z" fill="#24180f" />
+      <rect x="39" y="14" width="22" height="4" rx="2" fill="#fff" opacity="0.450" />
+      <rect x="86" y="11.500" width="28" height="9" rx="4.500" className={a.clockChip} />
+      <text x="100" y="18.600" textAnchor="middle" className={a.clockText}>
+        2:14:00
+      </text>
+      {LINES.map((width, n) => (
+        <rect key={n} x="40" y={30 + n * 7} width={width} height="3" rx="1.500" fill="#cfc3ab" />
+      ))}
+      <path d="M100 28v44" stroke="#e6dcc8" strokeWidth="1" />
+      <rect x="106" y="30" width="52" height="3" rx="1.500" fill="#8f8573" />
+      <rect x="106" y="36" width="34" height="3" rx="1.500" fill="#8f8573" />
+      {[0, 1, 2, 3].map((n) => (
+        <g key={n}>
+          <rect
+            x="106"
+            y={45 + n * 7.5}
+            width="54"
+            height="6"
+            rx="2"
+            className={n === 2 ? a.picked : a.choice}
+          />
+          <rect x="108" y={46.5 + n * 7.5} width="3" height="3" rx="1" fill="#8f8573" />
+          <rect
+            x="114"
+            y={47 + n * 7.5}
+            width={[30, 38, 26, 34][n]}
+            height="2"
+            rx="1"
+            fill="#8f8573"
+          />
         </g>
       ))}
-      {n ? (
-        <g transform={`translate(${6 + (n - 1) * step + 40} 52)`}>
-          <g className={a.pencil} style={i(n)}>
-            <g transform="rotate(38)">
-              <rect x="-4" y="-44" width="8" height="8" rx="2" fill="#F28B7E" />
-              <rect x="-4" y="-37" width="8" height="4" fill="#B9B4C7" />
-              <rect x="-4" y="-33" width="8" height="26" fill="#F6B652" />
-              <path d="M-4 -7h8l-4 9z" fill="#FFF0DA" />
-              <path d="M-1.500 -0.500h3l-1.500 3.500z" fill="#24180F" />
-            </g>
-          </g>
-        </g>
-      ) : null}
+      {Array.from({ length: 14 }, (_, n) => (
+        <rect
+          key={n}
+          x={40 + n * 8.7}
+          y="80"
+          width="6.500"
+          height="6.500"
+          rx="2"
+          className={n < 9 ? a.done : a.todo}
+          style={i(n)}
+        />
+      ))}
+      <path d="M12 98h176l-6 9a6 6 0 0 1-5 3H23a6 6 0 0 1-5-3z" fill="#3a3650" />
+      <rect x="84" y="98" width="32" height="3.500" rx="1.700" fill="#24213a" />
     </svg>
   );
 }

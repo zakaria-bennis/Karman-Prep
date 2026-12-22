@@ -47,6 +47,10 @@ describe("the level check's study plan", () => {
     expect(busy.every((d) => [1, 3].includes(new Date(`${d.day}T12:00:00`).getDay()))).toBe(true);
     expect(p.minutes).toBe(150);
     expect(defaultStudyDays(2)).toHaveLength(3);
+    // five hours a week is an hour a day over five days, exam days counted
+    expect(defaultStudyDays(5)).toHaveLength(5);
+    expect(plan().minutes).toBe(60);
+    expect(plan().average).toBe(60);
   });
 
   it("gives an exam its own day and length, a review after it, and none in the last week", () => {

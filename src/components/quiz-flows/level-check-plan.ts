@@ -39,6 +39,8 @@ export interface StudyPlan {
   studyDays: number[];
   /** Minutes of an ordinary study day. */
   minutes: number;
+  /** Minutes of a study day on average, exam days counted. */
+  average: number;
   exams: number;
   /** How many of the 72 skills the plan reaches, and how many it had to reach. */
   covered: number;
@@ -64,12 +66,12 @@ export function weeklyMinutes(hours: number | null): number {
   return hours <= 3 ? 150 : hours <= 6 ? 300 : hours <= 10 ? 510 : 720;
 }
 
-/** The days a student studies until they choose their own: more hours, more days. */
+/** The days a student studies until they choose their own: enough days that one is about an hour
+ *  (founder, 2026-12-21: "an hour a day on average of prep"). */
 export function defaultStudyDays(hours: number | null): number[] {
   const weekly = weeklyMinutes(hours);
   if (weekly <= 150) return [1, 3, 6];
-  if (weekly <= 300) return [1, 2, 4, 6];
-  if (weekly <= 510) return [1, 2, 3, 4, 6];
+  if (weekly <= 300) return [1, 2, 3, 4, 6];
   return [0, 1, 2, 3, 4, 6];
 }
 
@@ -191,11 +193,15 @@ export function buildPlan(input: {
     }
     weeks.push({ n: w + 1, days });
   }
+  const busy = weeks.flatMap((x) => x.days).filter((d) => d.minutes > 0);
   return {
     weeks,
     satDay,
     studyDays,
     minutes,
+    average: busy.length
+      ? five(busy.reduce((sum, d) => sum + d.minutes, 0) / busy.length)
+      : minutes,
     exams: weeks.flatMap((x) => x.days).filter((d) => d.kind === "exam").length,
     covered: Math.min(next, list.length),
     toCover: list.length,
