@@ -12,14 +12,14 @@ What he decided in chat for the work left before December 31.
 ## The student's email
 
 - **4 pm in the student's own time zone**, after school, not in the morning. Pro students, and Free students
-  with a study plan. (Study days only, or every day: not answered.)
+  with a study plan. Study days only, and it stops after a week of no visits.
 - Today's tasks by name, and one button that opens Today.
 - About how long the tasks take, how they are getting on, praise for a recent real win, and how many days
   until the exam.
 
 ## The parent's email
 
-- Goes to a linked parent, as an update.
+- Goes to a linked parent every evening around 8 pm, on study days.
 - On a day with nothing done it says so kindly: what is waiting, and one small thing the parent can do.
 
 ## The parent's payment page
@@ -51,14 +51,74 @@ What he decided in chat for the work left before December 31.
 - One short rule, a sentence they fix by tapping, then the next rule. About five minutes.
 - The rules follow The Critical Reader's public list of SAT rules
   (thecriticalreader.com/complete-sat-grammar-rules). Our own words and our own sentences, never theirs.
-- **Proposed ten, waiting for his yes:**
-  1. Periods, semicolons and question marks
-  2. Commas with and, but, so
-  3. Commas after an opening clause
-  4. Colons and dashes
-  5. Extra information
-  6. Names, titles and commas you don't need
-  7. Transitions
-  8. Apostrophes and pronouns
-  9. Verbs: agreement and tense
-  10. Matching parts: lists, modifiers and comparisons
+- **Ten lessons, 45 small rules**, two to eight each. One rule, try it, the next rule; progress is kept after
+  every rule. He sees lesson 1 before the others are written.
+
+1. **Periods, semicolons and question marks**
+   - A period or a semicolon stands between two full sentences
+   - The two are the same, so never choose between them
+   - A semicolon or period before however, therefore, moreover when they start a sentence
+   - A question mark only for a question really asked
+2. **Commas with and, but, so**
+   - Comma + and/but/so joins two full sentences
+   - A comma alone never does
+   - No comma when the second half has no subject of its own
+3. **Commas after an opening clause**
+   - A part that starts with although, because, when cannot stand alone
+   - When it comes first, a comma follows it
+4. **Colons and dashes**
+   - A full sentence comes before either one
+   - Before a list, and never after such as or including
+   - Before an explanation
+5. **Extra information**
+   - Take it out, and the sentence still works
+   - Two commas, one on each side
+   - Two dashes
+   - Two parentheses, with no comma before them
+   - Never mix two kinds
+   - One word, like however, takes commas only
+6. **Names, titles and commas you don't need**
+   - A name the sentence needs takes no commas
+   - A name it can do without takes two
+   - Commas between the items of a list
+   - Between two adjectives only when they can swap places
+   - None beside of, to, in and the like
+   - None between a subject and its verb
+   - None between two things joined by and
+   - None beside that
+7. **Transitions**
+   - Name the link between the two ideas before reading the choices
+   - Adding on
+   - Cause and effect
+   - Contrast
+8. **Apostrophes and pronouns**
+   - 's for one owner, s' for several
+   - its, their and whose own; it's, they're and who's are two words
+   - A pronoun matches its noun: one or many
+   - So does a noun: they are examples, not an example
+   - who for people, which for things
+9. **Verbs: agreement and tense**
+   - Two subjects joined by and are plural
+   - Skip the words between the subject and the verb
+   - each and every are singular; so is a group
+   - Stay in the tense around it
+   - has or have done with for and since
+   - had done with by the time
+10. **Matching parts**
+
+- Every item of a list in the same form
+- The same with two items, and with pairs like not only, but also
+- An opening description sits beside what it describes
+- Compare a thing with the same kind of thing
+
+## The ask bar in the explanation
+
+- One text bar at the bottom of the explanation, once the question is answered. It says "Ask about this
+  question". Answers appear above it, inside the explanation. No ready-made questions, no side panel.
+- Karman answers in two or three sentences about that exact question, and may give everything away.
+- Pro, Cohort and Private: 30 questions a day. Free: 3 a day. The limit is counted on the server.
+- It costs him money for each question, so the live switch stays off until he turns it on.
+
+## Mockups he wants first
+
+The parent payment page, the two emails, grammar lesson 1 (working), one calculator solution, the ask bar.
