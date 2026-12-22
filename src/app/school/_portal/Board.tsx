@@ -169,9 +169,9 @@ function Work({ piece }: { piece: BoardPiece }) {
 }
 
 const COLUMNS: { state: BoardRow["state"]; title: string }[] = [
-  { state: "waiting", title: "Not started" },
-  { state: "going", title: "Working" },
-  { state: "done", title: "Finished" },
+  { state: "waiting", title: "not started" },
+  { state: "going", title: "working" },
+  { state: "done", title: "finished" },
 ];
 
 function Test({ piece, rows }: { piece: BoardPiece; rows: BoardRow[] }) {

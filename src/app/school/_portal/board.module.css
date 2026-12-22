@@ -1,6 +1,8 @@
 /* The class board (Board.tsx): one sheet of glass as large as the screen, set to be read from the back
    row. Its sizes follow the screen, not the portal's three, because a projector is not a desk. */
 .board {
+  /* a flat ring, with no glow round it */
+  --pglow: transparent;
   display: flex;
   flex-direction: column;
   gap: clamp(20px, 3vh, 40px);
@@ -40,6 +42,19 @@
   gap: clamp(24px, 4vh, 56px);
   justify-content: space-between;
   min-width: 0;
+}
+
+@media (max-width: 719px) {
+  .head {
+    padding-right: 0;
+  }
+
+  .head h1 {
+    flex-basis: 100%;
+    min-height: 44px;
+    padding-right: 104px;
+    line-height: 44px;
+  }
 }
 
 /* ---- join ---- */
@@ -122,8 +137,11 @@
 
 .what {
   display: grid;
-  flex: 1 1 320px;
   gap: 8px;
+}
+
+.work .what {
+  flex: 1 1 320px;
 }
 
 /* the kit's ring, as large as a projector asks for */

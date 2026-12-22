@@ -6,7 +6,7 @@
  * assign it.
  */
 import { AnimatePresence, motion } from "framer-motion";
-import { useState } from "react";
+import { Fragment, useState, type CSSProperties } from "react";
 import { LevelGem } from "@/app/dashboard/student/_portal/LevelGem";
 import { OPEN, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import { LEVELS } from "@/components/portal-kit/levels";
@@ -16,6 +16,10 @@ import { Chevron } from "./bits";
 import { classLevel } from "./classLevel";
 import { useCalm } from "./useCalm";
 import m from "./skills.module.css";
+
+/** Where a piece stands when the two sides are side by side: a Domain's skills open under its row,
+ *  the whole width of the panel. In one column the pieces follow each other as they are written. */
+const at = (order: number) => ({ "--at": order }) as CSSProperties;
 
 export default function Skills({
   rows,
@@ -34,81 +38,82 @@ export default function Skills({
   );
   return (
     <>
-      <div className={m.sides}>
-        {["Reading and Writing", "Math"].map((section) => (
-          <section key={section}>
-            <h3>{section}</h3>
-            <ul>
-              {rows
-                .filter((d) => d.section === section)
-                .map((d) => {
-                  const on = open === d.id;
-                  return (
-                    <li key={d.id} data-open={on || undefined}>
-                      <button
-                        type="button"
-                        className={m.domain}
-                        aria-expanded={on}
-                        onClick={() => setOpen(on ? null : d.id)}
-                      >
-                        <span className={m.name}>{d.label}</span>
-                        <span className={m.squares} aria-hidden="true">
-                          {d.skills.map((k, i) => (
-                            <i
-                              key={k.id}
-                              data-level={classLevel(k.counts)}
-                              title={k.name}
-                              style={{ animationDelay: `${(starts.get(d.id)! + i) * 5}ms` }}
-                            />
-                          ))}
-                        </span>
-                        <Chevron down />
-                      </button>
-                      <AnimatePresence initial={false}>
-                        {on && (
-                          <motion.ul
-                            className={m.list}
-                            initial={still ? false : { height: 0, opacity: 0 }}
-                            animate={{ height: "auto", opacity: 1 }}
-                            exit={still ? undefined : { height: 0, opacity: 0 }}
-                            transition={still ? STILL : OPEN}
-                          >
-                            {[...d.skills]
-                              .sort((a, b) => a.mean - b.mean)
-                              .map((k) => {
-                                const below = k.counts[0] + k.counts[1];
-                                return (
-                                  <li key={k.id}>
-                                    <LevelGem level={classLevel(k.counts)} size={28} label />
-                                    <span>
-                                      <b>{k.name}</b>
-                                      <small>
-                                        {below === 0
-                                          ? "Everyone has it"
-                                          : below === students
-                                            ? "Everyone is still learning it"
-                                            : `${below} of ${students} still learning it`}
-                                      </small>
-                                    </span>
-                                    {below > 0 && (
-                                      <AssignButton
-                                        tone="quiet"
-                                        label="Assign"
-                                        hears={`Assign ${k.name}`}
-                                        start={{ classId, skillId: k.id }}
-                                      />
-                                    )}
-                                  </li>
-                                );
-                              })}
-                          </motion.ul>
-                        )}
-                      </AnimatePresence>
-                    </li>
-                  );
-                })}
-            </ul>
-          </section>
+      <div className={m.all}>
+        {["Reading and Writing", "Math"].map((section, side) => (
+          <Fragment key={section}>
+            <h3 style={at(side)}>{section}</h3>
+            {rows
+              .filter((d) => d.section === section)
+              .map((d, row) => {
+                const on = open === d.id;
+                return (
+                  <Fragment key={d.id}>
+                    <button
+                      type="button"
+                      className={m.domain}
+                      style={at((row + 1) * 10 + side)}
+                      aria-expanded={on}
+                      onClick={() => setOpen(on ? null : d.id)}
+                    >
+                      <span className={m.name}>{d.label}</span>
+                      <span className={m.squares} aria-hidden="true">
+                        {d.skills.map((k, i) => (
+                          <i
+                            key={k.id}
+                            data-level={classLevel(k.counts)}
+                            title={k.name}
+                            style={{ animationDelay: `${(starts.get(d.id)! + i) * 5}ms` }}
+                          />
+                        ))}
+                      </span>
+                      <Chevron down />
+                    </button>
+                    <AnimatePresence initial={false}>
+                      {on && (
+                        <motion.ul
+                          className={m.list}
+                          aria-label={d.label}
+                          style={at((row + 1) * 10 + 5)}
+                          initial={still ? false : { height: 0, opacity: 0 }}
+                          animate={{ height: "auto", opacity: 1 }}
+                          exit={still ? undefined : { height: 0, opacity: 0 }}
+                          transition={still ? STILL : OPEN}
+                        >
+                          {[...d.skills]
+                            .sort((x, y) => x.mean - y.mean)
+                            .map((k) => {
+                              const below = k.counts[0] + k.counts[1];
+                              return (
+                                <li key={k.id}>
+                                  <LevelGem level={classLevel(k.counts)} size={28} label />
+                                  <span>
+                                    <b>{k.name}</b>
+                                    <small>
+                                      {below === 0
+                                        ? "Everyone has it"
+                                        : below === students
+                                          ? "Everyone is still learning it"
+                                          : `${below} of ${students} still learning it`}
+                                    </small>
+                                  </span>
+                                  {below > 0 && (
+                                    <AssignButton
+                                      tone="quiet"
+                                      label="Assign"
+                                      hears={`Assign ${k.name}`}
+                                      start={{ classId, skillId: k.id }}
+                                    />
+                                  )}
+                                </li>
+                              );
+                            })}
+                        </motion.ul>
+                      )}
+                    </AnimatePresence>
+                  </Fragment>
+                );
+              })}
+          </Fragment>
         ))}
       </div>
       <p className={m.key}>

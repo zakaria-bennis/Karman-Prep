@@ -37,6 +37,11 @@
   scrollbar-color: color-mix(in srgb, var(--ink) 30%, transparent) transparent;
 }
 
+/* the eight Domains are few enough to be seen at once */
+.list.whole {
+  max-height: none;
+}
+
 .list section,
 .list ul {
   display: grid;
@@ -161,6 +166,22 @@
 
 .foot > button {
   width: 100%;
+}
+
+/* on a phone the button waits at the foot of the sheet, so the usual assignment is one press */
+@media (max-width: 859px) {
+  .choose {
+    display: contents;
+  }
+
+  .foot {
+    position: sticky;
+    z-index: 1;
+    bottom: -16px;
+    margin: 0 -20px -16px;
+    padding: 12px 20px calc(12px + env(safe-area-inset-bottom, 0px));
+    background: var(--sheet);
+  }
 }
 
 @media (min-width: 860px) {

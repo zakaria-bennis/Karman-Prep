@@ -101,7 +101,12 @@ export default function People({
           return (
             <Fragment key={x.seatId}>
               {starts && <li className={p.group}>{of}</li>}
-              <li data-seat={x.seatId} data-open={on || undefined} className={p.one}>
+              <li
+                data-seat={x.seatId}
+                data-need={x.need}
+                data-open={on || undefined}
+                className={p.one}
+              >
                 <button
                   type="button"
                   className={p.row}

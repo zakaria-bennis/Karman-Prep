@@ -196,10 +196,9 @@
   margin-left: auto;
 }
 
+/* a phone keeps the reason whole: the days are drawn only where they say more than the line does */
 @media (max-width: 480px) {
-  /* a phone has room for the last five */
-  .shows i:nth-child(n + 6),
-  .shows > span > span:nth-child(-n + 2) {
+  .one:not([data-need="steady"]) .shows {
     display: none;
   }
 }

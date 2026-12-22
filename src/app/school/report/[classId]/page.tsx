@@ -17,17 +17,16 @@ import { formatLongDate } from "@/lib/school/terms";
 import { PrintBar } from "../../_portal/PrintBar";
 import { classLevel } from "../../_portal/classLevel";
 import { ago, due, today } from "../../_portal/dates";
+import { isUuid } from "../../_portal/uuid";
 import r from "../../_portal/report.module.css";
 
 export const metadata: Metadata = { title: "Class report" };
 export const dynamic = "force-dynamic";
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 export default async function ReportPage({ params }: { params: Promise<{ classId: string }> }) {
   const ctx = await requireSchoolContext();
   const { classId } = await params;
-  if (!UUID.test(classId)) notFound();
+  if (!isUuid(classId)) notFound();
   const cls = await classForMember(ctx, classId);
   if (!cls) notFound();
   const now = new Date();
@@ -39,8 +38,9 @@ export default async function ReportPage({ params }: { params: Promise<{ classId
   const right = students.reduce((x, p) => x + p.week.right, 0);
   const day = today(now);
   const pastDue = assignments.filter((a) => a.due_on < day);
-  const hwShare =
-    pastDue.length && n ? pastDue.reduce((x, a) => x + a.done, 0) / (pastDue.length * n) : null;
+  // of everyone each piece was for: some went to a few students only
+  const asked = pastDue.reduce((x, a) => x + a.of, 0);
+  const hwShare = asked ? pastDue.reduce((x, a) => x + a.done, 0) / asked : null;
   const map = classMap(students);
   return (
     <div className={`${portalFontVars} ${r.paper}`}>
@@ -143,7 +143,10 @@ export default async function ReportPage({ params }: { params: Promise<{ classId
                       <td>{p.week.answered ? pct(p.week.right / p.week.answered) : ""}</td>
                       <td>{outOf(strong, 72)}</td>
                       <td>
-                        {outOf(Object.values(p.done).filter(Boolean).length, assignments.length)}
+                        {outOf(
+                          Object.values(p.done).filter(Boolean).length,
+                          Object.keys(p.done).length
+                        )}
                       </td>
                       <td>{last?.total ?? ""}</td>
                     </tr>
@@ -171,7 +174,7 @@ export default async function ReportPage({ params }: { params: Promise<{ classId
                     <tr key={a.id}>
                       <td>{a.title}</td>
                       <td>{due(a.due_on, now).replace(/^(Was due|Due) /, "")}</td>
-                      <td>{outOf(a.done, n)}</td>
+                      <td>{outOf(a.done, a.of)}</td>
                     </tr>
                   ))}
                 </tbody>

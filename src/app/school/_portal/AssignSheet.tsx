@@ -186,7 +186,7 @@ export default function AssignSheet({
               </>
             )}
             {kind === "domain_quiz" && (
-              <div className={a.list}>
+              <div className={`${a.list} ${a.whole}`}>
                 <ul>
                   {kit.domains.map((d) => (
                     <li key={d.id}>

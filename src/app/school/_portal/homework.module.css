@@ -55,8 +55,40 @@
   }
 }
 
+/* a phone or a tablet: the ring beside the day and the class, the button under both */
 @media (max-width: 959px) {
-  .side > :global(button) {
-    width: 100%;
+  .side.side {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 20px;
+    justify-items: start;
+    text-align: left;
+  }
+
+  .side > :first-child {
+    grid-row: 1 / 3;
+    width: 132px;
+    height: 132px;
+  }
+
+  .side > :first-child b {
+    font-size: 34px;
+  }
+
+  .due {
+    align-self: end;
+  }
+
+  .class {
+    align-self: start;
+  }
+
+  .side > button {
+    grid-column: 1 / -1;
+    justify-self: stretch;
+  }
+
+  .side > button[data-tone] {
+    justify-self: center;
   }
 }
