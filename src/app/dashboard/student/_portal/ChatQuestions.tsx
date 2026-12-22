@@ -12,7 +12,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import MathText from "@/components/learn/MathText";
 import { BROUGHT, type Shared } from "./chatStore";
-import { fromReal } from "./mistakeLogData";
+import { fromReal, wordsOf } from "./mistakeLogData";
 import { usePortalData } from "./portalData";
 import { dateOf, type Student } from "./progressData";
 import styles from "./chatQuestions.module.css";
@@ -38,7 +38,7 @@ export function savedOf(student: Student): Shared[] {
         skill: q.found.skill.name,
         section: q.found.section,
         from: `${q.sessionName}, ${day}`,
-        prompt: q.sample.prompt,
+        prompt: wordsOf(q.sample),
         choices: q.sample.choices,
         flagged: q.flagged,
       });

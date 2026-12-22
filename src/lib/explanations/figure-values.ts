@@ -11,6 +11,8 @@ export type FigureValue = {
   value: string;
   /** Where it sits in a table: which table, row and column (0 is the first below the heading). */
   cell?: { table: number; row: number; column: number };
+  /** Which bar it is: the series as the figure engine names it, and the bar's place in it. */
+  bar?: { series: string; index: number };
 };
 
 type Figured = Pick<StudentQuizQuestion, "figure_table_data" | "figure_chart_data" | "figure_spec">;
@@ -41,13 +43,19 @@ function ofTable(header: unknown, rows: unknown, table: number): FigureValue[] {
 }
 
 function ofChart(chart: unknown): FigureValue[] {
-  return list(field(chart, "series")).flatMap((s) => {
+  return list(field(chart, "series")).flatMap((s, i) => {
     const column = text(field(s, "label")) || null;
+    // the engine draws the nth series as "sn" (figures/engine/from-chart-data.ts)
+    const series = `s${i + 1}`;
     return [
-      ...list(field(s, "bars")).map((b) => ({ row: text(field(b, "category")), v: b })),
+      ...list(field(s, "bars")).map((b, index) => ({
+        row: text(field(b, "category")),
+        v: b,
+        bar: { series, index },
+      })),
       ...list(field(s, "slices")).map((b) => ({ row: text(field(b, "label")), v: b })),
     ]
-      .map(({ row, v }) => ({ row, column, value: text(field(v, "value")) }))
+      .map(({ v, ...at }): FigureValue => ({ ...at, column, value: text(field(v, "value")) }))
       .concat(
         list(field(s, "points")).map((p) => ({
           row: text(list(p)[0]),
@@ -77,7 +85,9 @@ function ofSpec(spec: unknown, table: number): FigureValue[] {
       const at = pair ? (categories.length ? Number(v[0]) : null) : i;
       const row = at === null ? text(field(v, "0")) : (categories[at] ?? "");
       const value = pair ? text(v[1]) : text(v);
-      return row && value ? [{ row, column, value }] : [];
+      const bar =
+        field(part, "seriesKind") === "bar" ? { series: text(field(part, "id")), index: i } : null;
+      return row && value ? [{ row, column, value, ...(bar ? { bar } : {}) }] : [];
     });
   });
 }

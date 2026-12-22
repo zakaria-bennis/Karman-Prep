@@ -37,6 +37,8 @@ import { QuizWorld } from "./QuizWorld";
 import { usePinched } from "./use-pinched";
 import "./pinched.css";
 import { Explanation } from "./Explanation";
+import { useAskAbout } from "./explain/ask-state";
+import { ExplainedProvider, useExplainedQuestion } from "./explain/explained";
 import { SendToTutor } from "./SendToTutor";
 import { RunProgress } from "./RunProgress";
 import { SecondChance } from "./SecondChance";
@@ -72,6 +74,14 @@ export function QuizShell(props: QuizShellProps) {
   // forward only (the daily challenge): never back, never skipping ahead
   const go = (i: number) => (!props.forwardOnly || i === index + 1) && props.onNavigate(i);
   const shuffled = q ? mapFor(q.id) : null;
+  // the explanation, shared by the passage's marks, the choices and the pane, once it may be shown
+  const explanation = useExplainedQuestion(
+    q?.id ?? "",
+    q,
+    mode.grading === "end" ? null : review,
+    props.topic
+  );
+  const ask = useAskAbout(q?.id, props.onAsk);
   const locked = mode.grading === "locked" || (mode.grading === "instant" && !!review);
   const s = useShellState({ attemptKey, q, mode, locked, saved: props.saved });
   const [dialog, setDialog] = useState<ShellDialog>(null);
@@ -457,18 +467,22 @@ export function QuizShell(props: QuizShellProps) {
                       direction={direction}
                       aside={
                         missAside && review ? (
-                          <Explanation
-                            q={q}
-                            review={review}
-                            footer={tutorAsk}
-                            action={
-                              <SecondChance
-                                state={chance.state}
-                                left={chance.left}
-                                onUse={chance.use}
-                              />
-                            }
-                          />
+                          <ExplainedProvider value={explanation}>
+                            <Explanation
+                              q={q}
+                              review={review}
+                              ask={ask}
+                              after={props.explanationAfter}
+                              footer={tutorAsk}
+                              action={
+                                <SecondChance
+                                  state={chance.state}
+                                  left={chance.left}
+                                  onUse={chance.use}
+                                />
+                              }
+                            />
+                          </ExplainedProvider>
                         ) : null
                       }
                       wrap={(c) => (
@@ -490,7 +504,7 @@ export function QuizShell(props: QuizShellProps) {
                           }}
                           dockTop={12}
                         >
-                          {c}
+                          <ExplainedProvider value={explanation}>{c}</ExplainedProvider>
                         </CalculatorFrame>
                       )}
                       passage={
@@ -534,6 +548,8 @@ export function QuizShell(props: QuizShellProps) {
                             pickOffer={s.pickOffer}
                             explanationAside={explained}
                             explanationFooter={tutorAsk}
+                            explanationAsk={ask}
+                            explanationAfter={props.explanationAfter}
                             onAnswer={answerWith}
                             onCross={(letter) =>
                               s.act({ type: "toggleCross", letter: toOriginal(shuffled, letter) })

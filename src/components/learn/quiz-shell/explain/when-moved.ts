@@ -1,0 +1,63 @@
+// Tells the mark layer when the words and figures it lit have moved. They move for many reasons: the pane
+// changes width, the page is zoomed, a font or a figure arrives, a figure slides into place, the passage
+// drops level with the question (use-lead-drop.ts), a table comes in row by row (use-figure-draw.ts).
+// A slide changes no size, so nothing announces it: after anything that could start one, the places
+// are watched each frame until they hold still and no figure is still being drawn in.
+const FRAMES = 24;
+const WATCHED =
+  "[data-ink-block], [data-ink-figure], [data-ink-figure] :is(svg, table, tr, rect[data-part])";
+
+export function whenMoved(pane: HTMLElement, ignore: HTMLElement | null, moved: () => void) {
+  const watched = () => [...pane.querySelectorAll(WATCHED)];
+  /** A figure still drawing itself in (one that loops never ends, so it is not waited for). */
+  const drawing = () =>
+    [...pane.querySelectorAll("[data-ink-figure]")].some((figure) =>
+      figure
+        .getAnimations?.({ subtree: true })
+        .some((a) => a.playState === "running" && a.effect?.getTiming().iterations !== Infinity)
+    );
+  const places = () => {
+    const o = pane.getBoundingClientRect();
+    return [o, ...watched().map((el) => el.getBoundingClientRect())]
+      .map((r) => [r.left - o.left, r.top - o.top, r.width, r.height].map(Math.round).join())
+      .join(" ");
+  };
+  let frame = 0;
+  let still = 0;
+  let was = places();
+  let told = was;
+  const look = () => {
+    const now = places();
+    still = now === was && !drawing() ? still + 1 : 0;
+    was = now;
+    // still for a moment: the marks are drawn where things have come to rest
+    if (still === 2 && now !== told) {
+      told = now;
+      moved();
+    }
+    frame = still < FRAMES ? requestAnimationFrame(look) : 0;
+  };
+  const watch = () => {
+    still = 0;
+    if (!frame) frame = requestAnimationFrame(look);
+  };
+  watch();
+  const sizes = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(watch);
+  sizes?.observe(pane);
+  for (const el of watched()) sizes?.observe(el);
+  // a figure that arrives, or a slide that is a style changed each frame
+  const changes = new MutationObserver((list) => {
+    if (list.some((m) => !ignore?.contains(m.target))) watch();
+  });
+  changes.observe(pane, { subtree: true, childList: true, attributeFilter: ["style", "class"] });
+  const split = pane.closest("[data-quiz-split-frame]");
+  if (split) changes.observe(split, { attributeFilter: ["style"] });
+  window.addEventListener("resize", watch);
+  void document.fonts?.ready.then(watch);
+  return () => {
+    cancelAnimationFrame(frame);
+    sizes?.disconnect();
+    changes.disconnect();
+    window.removeEventListener("resize", watch);
+  };
+}

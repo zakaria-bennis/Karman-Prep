@@ -1,0 +1,30 @@
+/* The explanation's marks on the question (MarkLayer.tsx): painted behind the words, in the green of the
+   right answer, since they are what makes it right. Room is left around a line so a passage's
+   descenders sit inside the light. */
+.layer {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.words,
+.cell {
+  position: absolute;
+  background: color-mix(in srgb, var(--quiz-correct) 24%, transparent);
+}
+.words {
+  border-radius: 4px;
+  transform-origin: left center;
+  scroll-margin: 72px;
+}
+.cell {
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--quiz-correct) 26%, transparent);
+  scroll-margin: 40px;
+}
+:global(:root[data-kp-mode="dark"]) .words {
+  background: color-mix(in srgb, var(--quiz-correct) 30%, transparent);
+}
+:global(:root[data-kp-mode="dark"]) .cell {
+  background: color-mix(in srgb, var(--quiz-correct) 30%, transparent);
+}
