@@ -479,11 +479,12 @@
   width: 87.845%;
   height: 77.57%;
   overflow: hidden;
-  border-radius: 1.6% / 2.4%;
-  background: #0e1024;
+  /* black behind the screen's rounded top corners, as the bezel is */
+  background: #000;
 }
 .ks .mac-screen img {
   display: block;
+  border-radius: 1.2% 1.2% 0 0 / 1.9% 1.9% 0 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -575,11 +576,13 @@
   font-weight: 400;
   font-size: clamp(20px, 1.5vw, 23px);
   line-height: 1.15;
+  text-wrap: balance;
 }
 .ks .pt-list small {
   font-size: clamp(15px, 1.1vw, 16.5px);
   font-weight: 600;
   line-height: 1.4;
+  text-wrap: pretty;
 }
 /* a menu icon from the portals on a disc of its own color; the ring round it is the clock */
 .ks .pt-sym {
