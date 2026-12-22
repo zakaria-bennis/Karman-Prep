@@ -54,7 +54,7 @@ const NOT_PAYER =
 
 /** Opens Stripe's customer portal (card, invoices, cancelling) for the parent who paid, and for no
  *  other linked parent. Stripe's own cancel stays on here (review of PR 406, 2026-12-17): it is
- *  the paying parent's way out of a plan that is not a renewing Practice or Pro one; those also
+ *  the paying parent's way out of a plan that is not a renewing Pro one; those also
  *  have Karman's own rows above the link (billing-actions.ts, naming the child). */
 export async function openBillingAction(id: string): Promise<Result> {
   const ctx = await requireParentContext();

@@ -2,7 +2,14 @@ import { describe, expect, it } from "vitest";
 import type { GrantInfo } from "@/lib/admin/plans";
 import { filterContacts, filterHref, isContactRouteId, parseFilters } from "./filters";
 import { buildContacts, deriveStage, emailKey, mergeContacts, sourceKey } from "./model";
-import { formatCents, monthsBetween, periodsStarted, purchaseCents } from "./money";
+import { PRO_PLAN } from "@/lib/marketing/offer";
+import {
+  formatCents,
+  monthsBetween,
+  periodsStarted,
+  purchaseCents,
+  subscriptionPeriodCents,
+} from "./money";
 import type { CrmRaw, CrmSubscription, RawUser } from "./types";
 
 const NOW = new Date("2026-11-12T12:00:00Z");
@@ -54,8 +61,8 @@ function sub(userId: string, over: Partial<CrmSubscription> = {}): CrmSubscripti
     id: `sub-${userId}`,
     userId,
     stripeSubscriptionId: "sub_x",
-    planId: "practice",
-    rawPlan: "practice",
+    planId: "pro",
+    rawPlan: "pro",
     fromLegacyTier: false,
     hasPlanColumn: true,
     billingTerm: "month",
@@ -341,8 +348,8 @@ describe("buildContacts", () => {
       }),
       NOW
     );
-    // three monthly Practice payments (Sep 12, Oct 12, Nov 12) + Private 10 - one refund
-    expect(c.paidCents).toBe(3 * 3900 + 149500 - 3900);
+    // three monthly Pro payments (Sep 12, Oct 12, Nov 12) + Private 10 - one refund
+    expect(c.paidCents).toBe(3 * PRO_PLAN.monthly * 100 + 149500 - 3900);
     expect(c.payments.some((p) => p.refs.some((r) => r.value === "re_1"))).toBe(true);
   });
 });
@@ -361,6 +368,18 @@ describe("money", () => {
       )
     ).toBe(2);
     expect(periodsStarted(sub("a", { status: "incomplete" }), NOW)).toBe(0);
+    // the 12-month plan is one payment that does not renew
+    expect(
+      periodsStarted(sub("a", { createdAt: "2025-05-12T00:00:00Z", billingTerm: "year" }), NOW)
+    ).toBe(1);
+  });
+
+  it("prices each Pro term from the offer, and no Practice subscription", () => {
+    expect(subscriptionPeriodCents("pro", "month")).toBe(PRO_PLAN.monthly * 100);
+    expect(subscriptionPeriodCents("pro", "quarter")).toBe(PRO_PLAN.threeMonths * 100);
+    expect(subscriptionPeriodCents("pro", "year")).toBe(PRO_PLAN.year * 100);
+    expect(subscriptionPeriodCents("practice", "month")).toBeNull();
+    expect(subscriptionPeriodCents("tutor-affiliate", "year")).toBeNull();
   });
 
   it("prices one-time plans from the offer and formats cents", () => {
@@ -419,7 +438,7 @@ describe("filters", () => {
     const f = parseFilters({});
     expect(filterContacts(contacts, { ...f, type: "lead" }).map((c) => c.name)).toEqual(["Lee"]);
     expect(filterContacts(contacts, { ...f, source: "cohort" })).toHaveLength(1);
-    expect(filterContacts(contacts, { ...f, plan: "practice" })[0].email).toBe("sam@x.com");
+    expect(filterContacts(contacts, { ...f, plan: "pro" })[0].email).toBe("sam@x.com");
     expect(filterContacts(contacts, { ...f, plan: "none" })[0].name).toBe("Lee");
     expect(filterContacts(contacts, { ...f, q: "SAM" })).toHaveLength(1);
     expect(filterContacts(contacts, { ...f, stage: "talking" })[0].name).toBe("Lee");

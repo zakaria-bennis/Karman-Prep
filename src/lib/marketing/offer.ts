@@ -228,31 +228,66 @@ export const FREE_PLAN = {
   includes: ["100 practice questions in total", "One full-length practice test"],
 } as const;
 
-/** The core question pool with written explanations. No guarantee. */
+/** The core question pool with written explanations. No guarantee. Not sold to families (founder,
+ *  2026-12-20: Pro is the one self-study product): it is the plan a school or a tutor's code gives
+ *  each student, so it has no price of its own. */
 export const PRACTICE_PLAN = {
   id: "practice",
   name: "Practice",
-  monthly: 39,
-  /** One payment for three months. */
-  threeMonths: 89,
   pool: "core",
   explanations: "written",
 } as const;
 
 /** Every question, the hard mastery pool included, with video explanations. Carries the Pro
- *  guarantee (PRO_GUARANTEE below). */
+ *  guarantee (PRO_GUARANTEE below). The one self-study plan families buy. Prices set 2026-12-20
+ *  (founder's go-ahead on the market comparison): at or under OnePrep Pro on every term, a third
+ *  under Acely. */
 export const PRO_PLAN = {
   id: "pro",
   name: "Pro",
-  monthly: 69,
-  /** One payment for three months. */
-  threeMonths: 149,
+  monthly: 99,
+  /** One payment every three months. */
+  threeMonths: 199,
+  /** One payment for twelve months. It does not renew (PRO_TERMS.year). */
+  year: 399,
   pool: "mastery",
   explanations: "video",
 } as const;
 
+/** The three ways to pay for Pro, in the order the plan picker lists them. The 3-month term is the
+ *  one chosen for the family until they pick another. `months` is the time one payment covers.
+ *  The year is paid once and ends by itself: nobody needs a second year of SAT prep. */
+export const PRO_TERMS = [
+  { term: "year", months: 12, price: PRO_PLAN.year, renews: false },
+  { term: "quarter", months: 3, price: PRO_PLAN.threeMonths, renews: true },
+  { term: "month", months: 1, price: PRO_PLAN.monthly, renews: true },
+] as const;
+export type ProTerm = (typeof PRO_TERMS)[number]["term"];
+export const PRO_DEFAULT_TERM: ProTerm = "quarter";
+
+/** Pro's free trial (founder, 2026-12-20): three days of everything, then the chosen term's price.
+ *  The selling pages never mention a card either way; the payment page states the amount and the
+ *  day it is charged. */
+export const PRO_TRIAL = { days: 3 } as const;
+
+/** The launch price (founder, 2026-12-20): the 3-month term is sold under its regular price until
+ *  the day of the March SAT, and the regular price is shown crossed out beside it until then. The
+ *  day it ends, `PRO_PLAN.threeMonths` is raised to `regularPrice` and the Stripe price with it. */
+export const PRO_LAUNCH = {
+  term: "quarter",
+  regularPrice: 249,
+  /** The last day of the launch price, Central time: the March SAT. */
+  lastDay: "2027-03-06",
+} as const;
+
+/** The launch price is still on at `now`: through `lastDay`, until midnight Central. */
+export function proLaunchOn(now: Date): boolean {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(now);
+  return today <= PRO_LAUNCH.lastDay && PRO_PLAN.threeMonths < PRO_LAUNCH.regularPrice;
+}
+
 /** Monthly and 3-month plans renew until cancelled; cancelling stops the next payment and the plan
- *  runs to the end of the time paid for. The site says it in three words (founder, 2026-11-09). */
+ *  runs to the end of the time paid for. The 12-month plan is one payment and never renews. The site says it in three words (founder, 2026-11-09). */
 export const PLAN_RENEWAL = "Cancel any time.";
 
 /** School licenses: every student gets a Practice plan of their own, not a shared pool. */

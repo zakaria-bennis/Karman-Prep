@@ -86,7 +86,7 @@ function Countdown({ days }: { days: number }) {
 /** The score's place before there is a score. A prediction needs two full-length exams. Until then
  *  it says what to do next (founder, 2026-11-15): the Daily 10 first; a full-length exam is suggested
  *  once 100 questions are answered, and can be taken sooner; on the Free plan the score comes with
- *  Practice or Pro. */
+ *  Pro. */
 function Waiting({
   student,
   answered,
@@ -106,7 +106,7 @@ function Waiting({
     return (
       <div className={styles.waiting}>
         <Tile name="exam" />
-        <h2>Your predicted score comes with Practice or Pro</h2>
+        <h2>Your predicted score comes with Pro</h2>
         <GoButton
           onDone={() => {
             askUpgrade("score");

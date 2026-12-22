@@ -44,7 +44,11 @@
   aspect-ratio: 960 / 600;
   border-radius: 22px;
   overflow: hidden;
-  background: radial-gradient(120% 90% at 50% 40%, color-mix(in srgb, var(--a) 7%, transparent), color-mix(in srgb, var(--a) 3%, transparent));
+  background: radial-gradient(
+    120% 90% at 50% 40%,
+    color-mix(in srgb, var(--a) 7%, transparent),
+    color-mix(in srgb, var(--a) 3%, transparent)
+  );
 }
 .ks .pm-map {
   display: block;
@@ -232,7 +236,9 @@
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent), 0 10px 22px -14px rgba(29, 26, 34, 0.7);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent),
+    0 10px 22px -14px rgba(29, 26, 34, 0.7);
   animation: pm-tip 0.4s var(--spring) 0.5s both;
   --tx: 0;
   --ty: 0;
@@ -295,7 +301,9 @@
   color: var(--ink);
   font: inherit;
   font-size: 16px;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 .ks .pm-find input::placeholder {
   color: color-mix(in srgb, var(--ink) 50%, transparent);
@@ -458,7 +466,9 @@
 .ks.lit[data-mode="dark"] .pm-back {
   background: var(--card-night);
   color: var(--cream);
-  box-shadow: inset 0 0 0 1px rgba(255, 250, 243, 0.18), 0 10px 22px -14px rgba(0, 0, 0, 0.9);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 250, 243, 0.18),
+    0 10px 22px -14px rgba(0, 0, 0, 0.9);
 }
 .ks.lit[data-mode="dark"] .pm-find input {
   background: rgba(255, 250, 243, 0.05);
@@ -518,7 +528,21 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ks .pm :is(.pm-land, .pm-st, .pm-dot, .pm-side, .pm-ring, .pm-tip, .pm-back, .pm-on .pm-core, li, .cu, .cu > span) {
+  .ks
+    .pm
+    :is(
+      .pm-land,
+      .pm-st,
+      .pm-dot,
+      .pm-side,
+      .pm-ring,
+      .pm-tip,
+      .pm-back,
+      .pm-on .pm-core,
+      li,
+      .cu,
+      .cu > span
+    ) {
     animation: none !important;
     opacity: 1;
     stroke-dashoffset: 0;

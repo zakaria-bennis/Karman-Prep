@@ -46,6 +46,8 @@ import { RESERVE } from "@/lib/marketing/reserve-copy";
 import { daysUntil } from "@/lib/dates/test-day";
 
 const KEEP = "karman:finder";
+/** Where the tap before sign-up was headed (a path on this site). */
+const GO_NEXT = "karman:finder:next";
 const NOT_SURE = "not_sure";
 const STEPS = ONBOARDING_STEPS;
 type StepName = (typeof STEPS)[number];
@@ -114,6 +116,9 @@ export default function OnboardingClient({
   const [dir, setDir] = useState<1 | -1>(1);
   const [bad, setBad] = useState("");
   const [ready, setReady] = useState(false);
+  /** The welcome asks who this is (founder, 2026-12-21): true once it was answered there, so Back
+   *  returns to the welcome's two cards and "who is this for" is never a screen of its own. */
+  const [chose, setChose] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [parentBusy, startParent] = useTransition();
   // a choice was just tapped and the flow is about to move on
@@ -184,6 +189,7 @@ export default function OnboardingClient({
       score: okScore(score, 400) ? score : undefined,
       noScore: noScore || undefined,
       goal: okScore(goal, 400) ? goal : undefined,
+      hours: hours ?? undefined,
     });
   }, [ready, step, role, satDate, score, noScore, goal, hours, study, miss, prior]);
 
@@ -250,10 +256,10 @@ export default function OnboardingClient({
     setDir(to > step ? 1 : -1);
     setStep(to);
   };
-  const beParent = () =>
+  const beParent = (to = step + 1) =>
     startParent(async () => {
       // no account yet: the choice is remembered, and the account made at the end becomes a parent's
-      if (!signedIn) return move(step + 1);
+      if (!signedIn) return move(to);
       // a request that never reached the server fails like a refused one, not with the error screen
       const result = await startParentAccountAction().catch(() => ({
         error: RESERVE.errors.server,
@@ -264,7 +270,7 @@ export default function OnboardingClient({
         return;
       }
       // a parent now: the same questions follow, asked about their student
-      move(step + 1);
+      move(to);
     });
   /** A tapped choice: it shows as picked for a moment, then the flow moves on. */
   const pick = (apply: () => void, parent = false) => {
@@ -276,9 +282,11 @@ export default function OnboardingClient({
   };
   function next() {
     if (!answered[at]) return;
-    if (at === "score" && !noScore && !okScore(score, 400)) return;
+    if (at === "score" && !okScore(score, 400)) return;
+    // Continue answers with the score on the wheel, even after an earlier "not yet"
+    if (at === "score" && noScore) setNoScore(false);
     if (at === "goal" && !okScore(goal, 400)) return;
-    if (at === "role" && role === "parent") return beParent();
+    if (at === "role" && role === "parent") return void beParent();
     // who they are is already known: the question after the opening is not asked
     if (at === "hello" && sure && role) return move(step + 2);
     if (step < STEPS.length - 1) move(step + 1);
@@ -295,6 +303,12 @@ export default function OnboardingClient({
     setSubmitting(true);
     if (!signedIn) {
       track("form_step", { form: "onboarding", step: "plan", kind: "choice", value: "sign_up" });
+      // where they were going is kept, so the new account lands there with no second tap
+      try {
+        sessionStorage.setItem(GO_NEXT, href);
+      } catch {
+        // storage refused: they come back to this screen and tap once more
+      }
       window.location.assign("/auth/sign-up?redirect_url=/onboarding");
       return;
     }
@@ -316,6 +330,26 @@ export default function OnboardingClient({
     );
   }
 
+  // Back from making the account: go on to where the tap before sign-up was headed (never asked twice,
+  // founder 2026-11-25). Only a path on this site is followed.
+  const resumed = useRef(false);
+  useEffect(() => {
+    if (!ready || !signedIn || STEPS[step] !== "plan" || resumed.current) return;
+    let next: string | null = null;
+    try {
+      next = sessionStorage.getItem(GO_NEXT);
+      sessionStorage.removeItem(GO_NEXT);
+    } catch {
+      // nothing kept
+    }
+    // a parent stays here: their next step is sending the link, not taking the level check
+    if (role === "parent" || !next || !next.startsWith("/") || next.startsWith("//")) return;
+    resumed.current = true;
+    void continueTo(next);
+    // continueTo reads only what this effect already waits on
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, signedIn, step]);
+
   const said: Record<StepName, string> = {
     hello: W.hello,
     role: W.role.say,
@@ -330,6 +364,8 @@ export default function OnboardingClient({
     plan: W.plan.say,
   };
   const moment = MOMENTS.includes(at);
+  /** The welcome carries the two cards unless who this is was already known on arrival. */
+  const askWho = at === "hello" && (!sure || chose);
   const isLast = at === "plan";
 
   // The valley is flown on with each answer (SiteValley), from the home page's haze down to the sea.
@@ -382,7 +418,35 @@ export default function OnboardingClient({
           }}
         >
           {moment ? (
-            <Guide say={said[at]} big />
+            <Guide say={said[at]} big>
+              {askWho ? (
+                <div className="ob-roles" role="radiogroup" aria-label={W.role.headline}>
+                  {(["student", "parent"] as const).map((r) => (
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={lit && role === r}
+                      key={r}
+                      onClick={() => {
+                        if (picking || parentBusy) return;
+                        setRole(r);
+                        setSure(true);
+                        setChose(true);
+                        setBad("");
+                        setPicking(true);
+                        const to = STEPS.indexOf("month");
+                        // the tap is the answer: the first question follows by itself
+                        window.setTimeout(() => (r === "parent" ? beParent(to) : move(to)), 200);
+                      }}
+                    >
+                      {r === "parent" ? <ParentPicture /> : <StudentPicture />}
+                      <b>{W.role[r][0]}</b>
+                      <span>{W.role[r][1]}</span>
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </Guide>
           ) : (
             <div className="ob-card rs-start">
               {at === "role" && (
@@ -423,21 +487,22 @@ export default function OnboardingClient({
                   <ScoreWheel
                     label={W.score.field}
                     value={score}
-                    start={1200}
-                    off={noScore}
-                    onChange={setScore}
+                    start={1000}
+                    onChange={(v) => {
+                      setScore(v);
+                      // a score chosen on the wheel takes back an earlier "not yet"
+                      if (noScore && v !== score) setNoScore(false);
+                    }}
                   />
-                  <label className="ob-tick">
-                    <input
-                      type="checkbox"
-                      checked={noScore}
-                      onChange={(e) => {
-                        setNoScore(e.target.checked);
-                        setBad("");
-                      }}
-                    />
-                    <span>{W.score.none}</span>
-                  </label>
+                  {/* no score yet: a tap is the answer, and the flow moves on (2026-12-21) */}
+                  <button
+                    type="button"
+                    className="ob-skip"
+                    aria-pressed={noScore}
+                    onClick={() => pick(() => setNoScore(true))}
+                  >
+                    {W.score.none}
+                  </button>
                 </>
               )}
               {at === "goal" && (
@@ -520,7 +585,7 @@ export default function OnboardingClient({
             </div>
           )}
           {/* the opening has no card, so its button stands alone under the fox */}
-          {moment && !isLast ? <div className="ob-go">{go}</div> : null}
+          {moment && !isLast && !askWho ? <div className="ob-go">{go}</div> : null}
         </form>
       </div>
     </div>

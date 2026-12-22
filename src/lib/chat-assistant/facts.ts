@@ -20,7 +20,9 @@ import {
   PRIVATE_INCLUDES,
   PRIVATE_PACKAGES,
   PRO_PLAN,
+  PRO_TERMS,
   QUESTION_BANK,
+  formatPrice,
 } from "@/lib/marketing/offer";
 import { pairs, section } from "@/lib/marketing/site-copy";
 import { endOfCentralDay, testDateOpen } from "@/lib/dates/test-day";
@@ -109,9 +111,10 @@ export function karmanFacts(now = new Date()): string {
     lines("Private tutoring packages", PRIVATE_PACKAGES),
     lines("Private tutoring includes", PRIVATE_INCLUDES),
     lines("Free plan", FREE_PLAN),
-    lines("Practice plan", PRACTICE_PLAN),
+    `${PRACTICE_PLAN.name} plan: not sold and has no price. A school license or a tutor's code gives it to each student. A family buys ${PRO_PLAN.name}.`,
     lines("Pro plan", PRO_PLAN),
-    `Plan renewal: ${PLAN_RENEWAL}`,
+    `Ways to pay for ${PRO_PLAN.name}: ${PRO_TERMS.map((t) => `${formatPrice(t.price)} ${t.term === "month" ? "a month" : t.renews ? `every ${t.months} months` : `for ${t.months} months, one payment that does not renew`}`).join("; ")}.`,
+    `Plan renewal: the monthly and 3-month plans renew until cancelled. ${PLAN_RENEWAL}`,
     lines("Free practice test", FREE_PRACTICE_TEST),
     lines("Question bank", QUESTION_BANK),
     lines("Score guarantee", GUARANTEE),

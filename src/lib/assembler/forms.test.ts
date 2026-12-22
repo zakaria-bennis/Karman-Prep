@@ -68,7 +68,7 @@ describe("Domain quiz and diagnostic", () => {
 
   it("builds the diagnostic: one module per section, every Domain, difficulty 2 to 5", () => {
     const diagnostic = assembleDiagnostic(pool, { seed: "student-1" });
-    expect(diagnostic.map((s) => s.items.length)).toEqual([18, 17]);
+    expect(diagnostic.map((s) => s.items.length)).toEqual([12, 10]);
     const items = diagnostic.flatMap((s) => s.items);
     expect(new Set(families(items)).size).toBe(items.length);
     expect(Math.max(...items.map((i) => i.difficulty))).toBeLessThanOrEqual(5);
@@ -175,6 +175,6 @@ describe.skipIf(!existsSync(BANK))("coverage against the live bank export", () =
   });
 
   it("fills the diagnostic", () => {
-    expect(assembleDiagnostic(pool, { seed: "x" }).map((s) => s.items.length)).toEqual([18, 17]);
+    expect(assembleDiagnostic(pool, { seed: "x" }).map((s) => s.items.length)).toEqual([12, 10]);
   });
 });

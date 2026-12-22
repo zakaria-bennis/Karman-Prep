@@ -1,0 +1,88 @@
+/* The payment page when a plan starts with free days (PayStage.tsx, trial): the three steps of the
+   trial on the left, and the line under the button (founder, 2026-12-21: the wide, side-by-side
+   version). One rule to a line, as pay.css. */
+
+.ks .co-steps {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 18px;
+}
+.ks .co-steps li {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding-left: 34px;
+}
+/* a rounded square for each step, and the line that joins them */
+.ks .co-steps li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 26%;
+  background: var(--a);
+}
+.ks .co-steps li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 7px;
+  top: 23px;
+  bottom: -17px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--line);
+}
+.ks .co-steps li:not(:first-child)::before {
+  background: color-mix(in srgb, var(--a) 34%, transparent);
+}
+.ks .co-steps b {
+  font-size: 17px;
+  font-weight: 700;
+}
+.ks .co-steps span {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  opacity: 0.86;
+}
+.ks .co-under {
+  margin: -10px 0 0;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* The payment side kept short, so the button is reached sooner (founder, 2026-12-21): closer
+   parts, and on a wide screen the email and the phone side by side in their one box. */
+.ks .co-pay {
+  gap: 16px;
+}
+.ks .co-fast {
+  gap: 14px;
+}
+.ks.lit .co-pay h2 {
+  margin-bottom: 8px;
+}
+@media (min-width: 940px) {
+  .ks .co-group {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  }
+  .ks .co-row + .co-row {
+    box-shadow: inset 1.5px 0 0 var(--line);
+  }
+  .ks label.co-row {
+    border-radius: 0 22px 22px 0;
+  }
+  /* a long address stays on its one line */
+  .ks .co-row b {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow-wrap: normal;
+  }
+}

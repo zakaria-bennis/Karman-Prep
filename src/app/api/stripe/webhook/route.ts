@@ -1,6 +1,6 @@
 // ============================================================
 // POST /api/stripe/webhook
-// Keeps `subscriptions` (Practice, Pro, Tutor affiliate) and
+// Keeps `subscriptions` (Pro, Tutor affiliate) and
 // `plan_grants` (Cohort, Private 10, Private 20) in step with Stripe.
 // Must be a raw body handler — no JSON.parse middleware.
 //
@@ -26,7 +26,6 @@ import {
   replacesRenewing,
   holdsCohort,
 } from "@/lib/checkout/package-rules";
-import { voidAbandonedUpgrade } from "@/lib/portal/upgrade-payment";
 import { alertCohortPackage } from "@/lib/checkout/plan-pay";
 import { recordHoursPayment } from "@/lib/schedule/hours";
 import { HOURS_KIND } from "@/lib/schedule/hours-shared";
@@ -139,15 +138,6 @@ export const POST = withWebhookInstrumentation(
           break;
         }
 
-        // ---- An upgrade the bank never approved: its swap expired, so its invoice goes ----
-        case "customer.subscription.pending_update_expired": {
-          const sent = event.data.object as Stripe.Subscription;
-          const sub = await stripe.subscriptions.retrieve(sent.id, { expand: ["latest_invoice"] });
-          if (await voidAbandonedUpgrade(sub))
-            console.log(`[webhook] abandoned upgrade on ${sub.id} voided`);
-          break;
-        }
-
         // ---- Renewing plan ended ----
         case "customer.subscription.deleted": {
           const sub = event.data.object as Stripe.Subscription;
@@ -200,7 +190,7 @@ export const POST = withWebhookInstrumentation(
             if (session.payment_status !== "unpaid") await sendFinishEmail(session);
             break;
           }
-          // Practice or Pro: the subscription events record it; the founder hears of the sale here,
+          // Pro: the subscription events record it; the founder hears of the sale here,
           // by card at once, from a bank when the money arrives (founder, 2026-11-29)
           const bank = event.type === "checkout.session.async_payment_succeeded";
           // when a bank's money arrived: this event's time (a late alert is judged by it)

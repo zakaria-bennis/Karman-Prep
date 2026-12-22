@@ -52,6 +52,8 @@ type Props = {
   desk: ComponentProps<typeof Heading>["desk"];
   mistakesOnMenu: boolean;
   homeIsLibrary: boolean;
+  /** The guided start is up: its first step is the challenge, so the banner stays away. */
+  guided: boolean;
   welcome: boolean;
   entering: boolean;
   intro: number;
@@ -95,6 +97,7 @@ export const ShellPage = memo(function ShellPage({
   desk,
   mistakesOnMenu,
   homeIsLibrary,
+  guided,
   welcome,
   entering,
   intro,
@@ -206,7 +209,7 @@ export const ShellPage = memo(function ShellPage({
       {page === "library" && !section && (
         <LibraryHero onPick={setSection} onReady={() => setHeld(null)} />
       )}
-      {homeIsLibrary && view === "library" && !section && !welcome && !entering && (
+      {homeIsLibrary && !guided && view === "library" && !section && !welcome && !entering && (
         <LibraryChallenge intro={intro} />
       )}
       {/* opening a skill slides its page in from the right, over the Library; going back slides it away */}

@@ -1,6 +1,8 @@
 // The two drawings on "Who is reserving the seat?" (founder, 2026-11-14), drawn in code in the site's
 // hand-painted manner: warm brown line work that wobbles a little like a brush, soft shading, paper grain.
-// A mother holding her son close, and a girl in her graduation cap and gown holding up her rolled diploma.
+// A mother standing beside her teenage son, an arm round his shoulder (redrawn 2026-12-21: the founder
+// found a mother holding a small boy childish), and a girl in her graduation cap and gown holding up
+// her rolled diploma.
 // Each moves a little when its card is hovered or picked (reserve.css).
 import type { ReactNode } from "react";
 
@@ -151,12 +153,12 @@ export function StudentPicture() {
         fill="url(#rs-grad-face)"
         {...ink}
       />
-      <ellipse cx="98" cy="81" rx="5.500" ry="3.200" fill={BLUSH} opacity="0.55" />
-      <ellipse cx="126" cy="81" rx="5.500" ry="3.200" fill={BLUSH} opacity="0.55" />
-      <ellipse cx="102" cy="73" rx="3.300" ry="4.600" fill="#2a1c16" />
-      <ellipse cx="122" cy="73" rx="3.300" ry="4.600" fill="#2a1c16" />
-      <circle cx="103.300" cy="71.200" r="1.300" fill="#fff" />
-      <circle cx="123.300" cy="71.200" r="1.300" fill="#fff" />
+      <ellipse cx="98" cy="81" rx="5.500" ry="3.200" fill={BLUSH} opacity="0.3" />
+      <ellipse cx="126" cy="81" rx="5.500" ry="3.200" fill={BLUSH} opacity="0.3" />
+      <ellipse cx="102" cy="73.500" rx="2.500" ry="3.300" fill="#2a1c16" />
+      <ellipse cx="122" cy="73.500" rx="2.500" ry="3.300" fill="#2a1c16" />
+      <circle cx="102.900" cy="72.200" r="0.900" fill="#fff" />
+      <circle cx="122.900" cy="72.200" r="0.900" fill="#fff" />
       <path d="M97 68.500q5-4.500 10-.500M117 68q5-4 10 .500" {...fine} strokeWidth="1.400" />
       <path
         d="M96.500 62q5.500-3.500 11-1.500M116.500 60.500q5.500-2 11 1.500"
@@ -268,53 +270,101 @@ export function ParentPicture() {
   const CARDIGAN = "#3f5fa8";
   const CARDIGAN_DEEP = "#2c4380";
   const SKIRT = "#efe4cc";
-  const TEE = "#fbf3df";
-  const STRIPE = "#d8643f";
+  const JACKET = "#7fa06c";
+  const JACKET_DEEP = "#4f7341";
+  const DENIM = "#33437f";
+  const LEATHER = "#7a5340";
   return (
     <Painted id="rs-mom">
-      <Grass x={46} />
-      <Grass x={196} flip />
-      {/* the mother, leaning down to him: a long skirt, a cardigan over a white blouse, hair in a loose bun */}
-      <path d="M110 128c-6 28-9 56-8 80h74c2-28-1-56-9-82Z" fill={SKIRT} {...ink} />
+      <Grass x={40} />
+      <Grass x={200} flip />
+      {/* the mother, standing tall: a long skirt, a cardigan over a white blouse, hair in a loose bun */}
+      <path d="M68 130c-6 28-9 54-8 78h66c2-28-1-54-9-80Z" fill={SKIRT} {...ink} />
       <path
-        d="M122 132c-3 26-4 52-4 76M140 132c0 26 1 52 2 76M156 130c3 26 6 52 8 76"
+        d="M80 134c-3 26-4 50-4 74M96 134c0 26 1 50 2 74M110 132c3 26 6 50 8 76"
         {...fine}
         stroke="#cbbd9c"
       />
-      <path d="M102 208h74l-.500-9c-24 3-49 3-73 0Z" fill="#d9cba8" opacity="0.7" />
-      <path d="M124 208c0 4 4 6 10 6h4v-6ZM150 208c0 4 4 6 10 6h4v-6Z" fill="#7a5340" {...ink} />
-      <circle cx="168" cy="36" r="9.500" fill={HAIR} {...ink} />
-      <path d="M163 31c3-3 8-3 11 0M161 37c4 3 10 3 14 0" {...fine} stroke={HAIR_LIGHT} />
-      <path d="M114 84c8-12 38-14 48-2l8 50c-20 5-42 5-62 0Z" fill={CARDIGAN} {...ink} />
-      <path d="M130 76l10 20 10-20c-6-3-14-3-20 0Z" fill="#fffaf3" {...ink} />
-      <path d="M140 96v38" {...fine} stroke={CARDIGAN_DEEP} strokeWidth="1.600" />
-      <circle cx="140" cy="106" r="1.500" fill={PAPER} stroke={LINE} strokeWidth="0.700" />
-      <circle cx="140" cy="118" r="1.500" fill={PAPER} stroke={LINE} strokeWidth="0.700" />
+      <path d="M60 208h66l-.500-9c-21 3-44 3-65 0Z" fill="#d9cba8" opacity="0.7" />
+      <path d="M78 208c0 4 4 6 10 6h4v-6ZM102 208c0 4 4 6 10 6h4v-6Z" fill={LEATHER} {...ink} />
+      {/* her far arm, down at her side, and its hand */}
       <path
-        d="M126 82c-2 16-3 32-3 48M156 82c3 16 5 32 6 48"
+        d="M74 94c-9 14-12 34-11 54"
+        fill="none"
+        stroke={LINE}
+        strokeWidth="16"
+        strokeLinecap="round"
+      />
+      <path
+        d="M74 94c-9 14-12 34-11 54"
+        fill="none"
+        stroke={CARDIGAN}
+        strokeWidth="13"
+        strokeLinecap="round"
+      />
+      <path d="M68 104c-4 12-6 26-6 40" {...fine} stroke={CARDIGAN_DEEP} opacity="0.7" />
+      <path
+        d="M57 148c4-3 10-3 13 0 1 6 0 12-3 16-4 2-8 0-10-4-1-4-1-8 0-12Z"
+        fill={SKIN}
+        {...ink}
+      />
+      <path d="M60 157l1 6M64 158l0 6" {...fine} stroke="#c98f70" />
+      {/* the arm that goes behind her son, to his far shoulder */}
+      <path
+        d="M112 92c20 2 44 12 66 30"
+        fill="none"
+        stroke={LINE}
+        strokeWidth="16"
+        strokeLinecap="round"
+      />
+      <path
+        d="M112 92c20 2 44 12 66 30"
+        fill="none"
+        stroke={CARDIGAN}
+        strokeWidth="13"
+        strokeLinecap="round"
+      />
+      <circle cx="122" cy="30" r="9.500" fill={HAIR} {...ink} />
+      <path d="M117 25c3-3 8-3 11 0M115 31c4 3 10 3 14 0" {...fine} stroke={HAIR_LIGHT} />
+      <path d="M70 86c8-12 38-14 48-2l7 50c-19 5-40 5-59 0Z" fill={CARDIGAN} {...ink} />
+      <path d="M84 78l10 20 10-20c-6-3-14-3-20 0Z" fill="#fffaf3" {...ink} />
+      <path d="M94 98v36" {...fine} stroke={CARDIGAN_DEEP} strokeWidth="1.600" />
+      <circle cx="94" cy="108" r="1.500" fill={PAPER} stroke={LINE} strokeWidth="0.700" />
+      <circle cx="94" cy="120" r="1.500" fill={PAPER} stroke={LINE} strokeWidth="0.700" />
+      <path
+        d="M80 84c-2 16-3 32-3 48M110 84c3 16 5 32 6 48"
         {...fine}
         stroke={CARDIGAN_DEEP}
         opacity="0.7"
       />
       <g className="rs-pic-nuzzle">
-        <path d="M132 70h14v10c-4 4-10 4-14 0Z" fill={SKIN_SHADE} {...ink} />
-        <g transform="rotate(-14 138 52)">
+        <path d="M86 70h14v11c-4 4-10 4-14 0Z" fill={SKIN_SHADE} {...ink} />
+        <g transform="translate(-45 0) rotate(4 138 52)">
           <path
             d="M118 50c0-17 40-17 40 0 0 17-9 27-20 27s-20-10-20-27Z"
             fill="url(#rs-mom-face)"
             {...ink}
           />
-          <ellipse cx="125" cy="61" rx="5" ry="3" fill={BLUSH} opacity="0.55" />
-          <ellipse cx="151" cy="61" rx="5" ry="3" fill={BLUSH} opacity="0.55" />
-          <path d="M123 54q4.500 4 9 0M144 54q4.500 4 9 0" {...fine} strokeWidth="1.500" />
+          <ellipse cx="125" cy="61" rx="5" ry="3" fill={BLUSH} opacity="0.3" />
+          <ellipse cx="151" cy="61" rx="5" ry="3" fill={BLUSH} opacity="0.3" />
+          {/* her eyes, open, with a lid over each */}
+          <ellipse cx="128" cy="55" rx="2.300" ry="2.900" fill="#2a1c16" />
+          <ellipse cx="148" cy="55" rx="2.300" ry="2.900" fill="#2a1c16" />
+          <circle cx="128.700" cy="54" r="0.800" fill="#fff" />
+          <circle cx="148.700" cy="54" r="0.800" fill="#fff" />
           <path
-            d="M122.500 48q5-3 10-1M143.500 47q5-2 10 1"
+            d="M123.500 52.500q4.500-3.500 9 0M143.500 52.500q4.500-3.500 9 0"
+            {...fine}
+            strokeWidth="1.300"
+          />
+          <path
+            d="M122.500 47q5-3 10-1M143.500 46q5-2 10 1"
             {...fine}
             stroke={HAIR}
             strokeWidth="1.500"
           />
           <path d="M138.500 58q1.600 2.400-1 3.200" {...fine} stroke="#c98f70" />
-          <path d="M131 66q7 6 14 0" {...fine} strokeWidth="1.500" />
+          <path d="M131 66q7 5 14 0" {...fine} strokeWidth="1.500" />
           <path
             d="M116 54c-3-19 9-29 22-29s25 10 22 29c-4-5-7-10-8-16-8 6-20 8-30 4-1 5-3 9-6 12Z"
             fill={HAIR}
@@ -329,107 +379,87 @@ export function ParentPicture() {
           <circle cx="160.500" cy="64" r="1.800" fill="#f1d27a" stroke={LINE} strokeWidth="0.700" />
         </g>
       </g>
-      {/* her son, pressed against her, eyes shut, smiling: a striped shirt, shorts, a small backpack */}
-      {/* her far arm goes behind his head, to his shoulder */}
-      <path
-        d="M118 92c-16 6-30 20-40 40"
-        fill="none"
-        stroke={LINE}
-        strokeWidth="17"
-        strokeLinecap="round"
-      />
-      <path
-        d="M118 92c-16 6-30 20-40 40"
-        fill="none"
-        stroke={CARDIGAN}
-        strokeWidth="14"
-        strokeLinecap="round"
-      />
+      {/* her son, nearly her height: a jacket open over a tee, jeans, a backpack on one shoulder */}
       <g className="rs-pic-child">
-        <rect x="58" y="126" width="20" height="38" rx="8" fill="#6f9a5a" {...ink} />
-        <path d="M62 138h12M62 150h12" {...fine} stroke="#4f7341" />
+        <path d="M134 152h38l4 54h-17l-6-36-6 36h-17Z" fill={DENIM} {...ink} />
         <path
-          d="M84 196h13v12H82c0-5 0-9 2-12ZM102 196h13c2 3 2 7 2 12h-15Z"
-          fill="#7a5340"
+          d="M153 160v12M140 158c-1 14-3 30-5 46M166 158c1 14 3 30 5 46"
+          {...fine}
+          stroke={NAVY_DEEP}
+          opacity="0.7"
+        />
+        <path
+          d="M130 206h17v8h-19c0-3 0-6 2-8ZM159 206h17c2 2 2 5 2 8h-19Z"
+          fill={LEATHER}
           {...ink}
         />
-        <path d="M86 178h10l1 20H85ZM104 178h10l1 20h-12Z" fill={SKIN} {...ink} />
-        <path d="M78 164h40l2 22h-17l-3-11-3 11H80Z" fill={NAVY} {...ink} />
-        <path d="M78 128c5-9 35-9 40 0l1 38H77Z" fill={TEE} {...ink} />
+        {/* his near arm, a hand in his pocket */}
         <path
-          d="M78.500 136h39M78 146h40M77.500 156h41"
-          {...fine}
-          stroke={STRIPE}
-          strokeWidth="3.400"
-          strokeLinecap="butt"
+          d="M172 116c7 12 9 26 6 42"
+          fill="none"
+          stroke={LINE}
+          strokeWidth="15"
+          strokeLinecap="round"
         />
-        <path d="M82 124c-3 8-4 20-4 34" {...fine} stroke="#4f7341" strokeWidth="3" />
-        <g transform="rotate(9 100 106)">
+        <path
+          d="M172 116c7 12 9 26 6 42"
+          fill="none"
+          stroke={JACKET}
+          strokeWidth="12"
+          strokeLinecap="round"
+        />
+        <path d="M130 110c6-10 40-10 46 0l3 46c-17 4-35 4-52 0Z" fill={JACKET} {...ink} />
+        <path d="M144 104l9 16 9-16c-5-3-13-3-18 0Z" fill={PAPER} {...ink} />
+        <path d="M153 120v37" {...fine} stroke={JACKET_DEEP} strokeWidth="1.600" />
+        <path
+          d="M138 112c-2 14-3 28-3 42M168 112c2 14 3 28 3 42"
+          {...fine}
+          stroke={JACKET_DEEP}
+          opacity="0.7"
+        />
+        <path d="M128 148c8 3 16 4 25 4M153 152c9 0 17-1 26-4" {...fine} stroke={JACKET_DEEP} />
+        {/* the backpack's strap over his shoulder */}
+        <path d="M165 106c3 14 4 30 2 46" {...fine} stroke={LEATHER} strokeWidth="4" />
+        <path d="M146 96h14v11c-4 4-10 4-14 0Z" fill={SKIN_SHADE} {...ink} />
+        <g transform="translate(33 -53) scale(1.2) rotate(-3 100 104)">
           <path
             d="M82 104c0-17 36-17 36 0 0 15-8 24-18 24s-18-9-18-24Z"
             fill="url(#rs-mom-face)"
             {...ink}
+            strokeWidth="1.250"
           />
-          <ellipse cx="88.500" cy="113" rx="4.600" ry="2.800" fill={BLUSH} opacity="0.6" />
-          <ellipse cx="111.500" cy="113" rx="4.600" ry="2.800" fill={BLUSH} opacity="0.6" />
-          <path d="M87 106q4 3.800 8 0M105 106q4 3.800 8 0" {...fine} strokeWidth="1.500" />
+          <ellipse cx="88.500" cy="113" rx="4.200" ry="2.500" fill={BLUSH} opacity="0.28" />
+          <ellipse cx="111.500" cy="113" rx="4.200" ry="2.500" fill={BLUSH} opacity="0.28" />
+          <ellipse cx="91" cy="107.500" rx="1.900" ry="2.400" fill="#2a1c16" />
+          <ellipse cx="109" cy="107.500" rx="1.900" ry="2.400" fill="#2a1c16" />
+          <circle cx="91.600" cy="106.700" r="0.650" fill="#fff" />
+          <circle cx="109.600" cy="106.700" r="0.650" fill="#fff" />
+          <path d="M87 105q4-3 8 0M105 105q4-3 8 0" {...fine} strokeWidth="1.100" />
+          <path
+            d="M86.500 100.500q4.500-2.500 9-1M104.500 99.500q4.500-1.500 9 1"
+            {...fine}
+            stroke={HAIR}
+            strokeWidth="1.500"
+          />
           <path d="M100.500 110q1.400 2-.800 2.800" {...fine} stroke="#c98f70" />
+          <path d="M94 117.500q6 4.500 12 0" {...fine} strokeWidth="1.300" />
           <path
-            d="M92.500 116.500Q100 125 107.500 116.500 100 119 92.500 116.500Z"
-            fill="#b8433a"
+            d="M80 106c-4-17 7-27 20-27s24 10 20 27c-3-4-5-9-6-13-7 5-17 7-27 5-2 3-4 6-7 8Z"
+            fill={HAIR_LIGHT}
             {...ink}
-            strokeWidth="1.100"
+            strokeWidth="1.250"
           />
           <path
-            d="M80 106c-4-17 7-26 20-26s24 9 20 26c-3-4-5-8-6-12-4 3-9 4-14 3 1-3 1-5 0-7-3 5-9 9-15 9-1 3-3 5-5 7Z"
-            fill={HAIR}
-            {...ink}
+            d="M88 86c7-4 16-4 23-1M85 93c5 2 10 2 15 0"
+            {...fine}
+            stroke={HAIR}
+            opacity="0.6"
           />
-          <path
-            d="M92 80c-1-4 1-7 4-8-1 3 0 6 2 8M104 80c1-3 4-5 7-5-2 2-3 4-2 7"
-            fill={HAIR}
-            {...ink}
-          />
-          <path d="M90 88c6-3 14-3 20 0" {...fine} stroke={HAIR_LIGHT} />
         </g>
       </g>
-      {/* her hand on his shoulder, and her near arm across his back */}
-      <path d="M75 128c5-4 12-3 15 2s1 11-4 13-11 0-13-5 0-8 2-10Z" fill={SKIN} {...ink} />
-      <path d="M78 134l9 2M77 138l8 2" {...fine} stroke="#c98f70" />
-      <path
-        d="M160 94c2 22-12 44-40 56"
-        fill="none"
-        stroke={LINE}
-        strokeWidth="17"
-        strokeLinecap="round"
-      />
-      <path
-        d="M160 94c2 22-12 44-40 56"
-        fill="none"
-        stroke={CARDIGAN}
-        strokeWidth="14"
-        strokeLinecap="round"
-      />
-      <path d="M150 104c-2 12-8 24-18 34" {...fine} stroke={CARDIGAN_DEEP} opacity="0.7" />
-      <path d="M112 144c5-4 12-3 15 2s1 11-4 13-11 0-13-5 0-8 2-10Z" fill={SKIN} {...ink} />
-      <path d="M115 150l9 2M114 154l8 2" {...fine} stroke="#c98f70" />
-      {/* and his around her */}
-      <path
-        d="M114 132c12 2 24 2 36-2"
-        fill="none"
-        stroke={LINE}
-        strokeWidth="12"
-        strokeLinecap="round"
-      />
-      <path
-        d="M114 132c12 2 24 2 36-2"
-        fill="none"
-        stroke={SKIN}
-        strokeWidth="9"
-        strokeLinecap="round"
-      />
-      <path d="M110 127c5-1 10 0 13 3l-2 8c-4 1-8 0-11-2Z" fill={TEE} {...ink} />
-      <path d="M115 127.500l-1.500 9" {...fine} stroke={STRIPE} strokeWidth="2.600" />
+      {/* her hand on his far shoulder */}
+      <path d="M170 114c5-4 12-3 15 2s1 11-4 13-11 0-13-5 0-8 2-10Z" fill={SKIN} {...ink} />
+      <path d="M173 120l9 2M172 124l8 2" {...fine} stroke="#c98f70" />
     </Painted>
   );
 }

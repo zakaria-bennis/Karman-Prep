@@ -8,7 +8,6 @@
 
 import {
   MARCH_PROGRAM,
-  PRACTICE_PLAN,
   PRIVATE_PACKAGES,
   PRO_PLAN,
   TUTOR_AFFILIATE_PLAN,
@@ -18,13 +17,15 @@ import type { CrmSubscription } from "./types";
 
 const dollars = (n: number) => Math.round(n * 100);
 
-/** List price in cents of one billing period ("month" or "quarter"), or null when unknown. */
+/** List price in cents of one billing period ("month", "quarter" or "year"), or null when unknown.
+ *  Practice is not sold, so an old Practice subscription has no list price. */
 export function subscriptionPeriodCents(planId: PlanId | null, term: string | null): number | null {
-  const quarter = term === "quarter";
-  if (planId === "practice")
-    return dollars(quarter ? PRACTICE_PLAN.threeMonths : PRACTICE_PLAN.monthly);
-  if (planId === "pro") return dollars(quarter ? PRO_PLAN.threeMonths : PRO_PLAN.monthly);
-  if (planId === "tutor-affiliate" && !quarter) return dollars(TUTOR_AFFILIATE_PLAN.monthly);
+  if (planId === "pro") {
+    if (term === "year") return dollars(PRO_PLAN.year);
+    return dollars(term === "quarter" ? PRO_PLAN.threeMonths : PRO_PLAN.monthly);
+  }
+  if (planId === "tutor-affiliate" && term !== "quarter" && term !== "year")
+    return dollars(TUTOR_AFFILIATE_PLAN.monthly);
   return null;
 }
 
@@ -44,7 +45,8 @@ export function monthsBetween(a: Date, b: Date): number {
 
 const NEVER_PAID = new Set(["incomplete", "incomplete_expired"]);
 
-/** Billing periods a subscription has started: the first payment, then one per period. */
+/** Billing periods a subscription has started: the first payment, then one per period. The 12-month
+ *  term is one payment that does not renew, so it never counts more than one. */
 export function periodsStarted(sub: CrmSubscription, now: Date): number {
   if (NEVER_PAID.has(sub.status) || !sub.createdAt) return 0;
   const created = Date.parse(sub.createdAt);
@@ -55,6 +57,7 @@ export function periodsStarted(sub: CrmSubscription, now: Date): number {
     now.getTime()
   );
   if (start.getTime() > endMs) return 0;
+  if (sub.billingTerm === "year") return 1;
   const months = monthsBetween(start, new Date(endMs));
   return Math.floor(months / (sub.billingTerm === "quarter" ? 3 : 1)) + 1;
 }

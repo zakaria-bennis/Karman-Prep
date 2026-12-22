@@ -52,7 +52,7 @@ beforeEach(() => {
 });
 
 const IF_AVA =
-  "If Ava already has a Practice or Pro plan, it ends when Ava opens their own link. Any time left on it isn't refunded.";
+  "If Ava already has a Pro plan, it ends when Ava opens their own link. Any time left on it isn't refunded.";
 
 describe("the reserved seat's line", () => {
   it("a student reserving for themself hears about their own plan, which ends once this is paid", async () => {
@@ -85,7 +85,7 @@ describe("the reserved seat's line", () => {
 
   it("with no name typed, or no account behind the seat, says 'your student'", async () => {
     const plain =
-      "If your student already has a Practice or Pro plan, it ends when they open their own link. Any time left on it isn't refunded.";
+      "If your student already has a Pro plan, it ends when they open their own link. Any time left on it isn't refunded.";
     expect(await seatEndsLine(seat({ student_first_name: null }))).toBe(plain);
     expect(await seatEndsLine(seat({ student_first_name: "", details: {} }))).toBe(plain);
   });

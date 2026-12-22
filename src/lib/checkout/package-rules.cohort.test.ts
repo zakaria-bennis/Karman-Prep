@@ -1,4 +1,4 @@
-// A Cohort seat ends a running Practice or Pro plan exactly as a Private package does (billing test,
+// A Cohort seat ends a running Pro plan exactly as a Private package does (billing test,
 // 2026-12-17): offer.ts says the Cohort includes "Everything in Pro", so billing both is double
 // billing. Same code path, same guards, same founder alerts; and the checkout says so before paying.
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -171,7 +171,7 @@ describe("a plan that will not end (review of PR 406, 2026-12-17)", () => {
       "end-plan-failed:cs_seat",
       "end-plan-failed",
       expect.objectContaining({
-        subject: "The Cohort paid, but the student's Practice or Pro plan did not end",
+        subject: "The Cohort paid, but the student's Pro plan did not end",
       })
     );
   });

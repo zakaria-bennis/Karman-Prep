@@ -161,7 +161,7 @@ export async function claimGuestPurchase(
     });
     await trackServer("paid", userId, { plan: meta.planId });
   }
-  // Private and the Cohort include all of Pro: the student's Practice or Pro plan ends
+  // Private and the Cohort include all of Pro: the student's Pro plan ends
   // (package-rules.ts), once the claim above is saved, so a cancel that fails cannot leave the
   // purchase unclaimed
   if (replacesRenewing(meta.planId))
@@ -189,8 +189,8 @@ async function endLater(checkoutId: string, end: () => Promise<string[]>): Promi
     await alertUntilSent(`guest-plan-end:${checkoutId}`, "plan-cancel-failed", {
       subject: "A plan to cancel after a Private purchase",
       lines: [
-        "A guest purchase was claimed, but the student's Practice or Pro plan could not be checked or cancelled. They keep every feature.",
-        "Check the student's plans in Stripe and cancel any Practice or Pro that started before the Private payment.",
+        "A guest purchase was claimed, but the student's Pro plan could not be checked or cancelled. They keep every feature.",
+        "Check the student's plans in Stripe and cancel any Pro plan that started before the Private payment.",
         `Checkout ${checkoutId}. ${why}`,
       ],
     }).catch((e) => console.error("[guest] plan cancel alert", e));

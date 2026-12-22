@@ -16,7 +16,7 @@ import { examName, examPath, isPlacement, LEVEL_NAME, shownNumber } from "@/lib/
 import { BREAK_SECONDS, MODULE_INFO, MODULE_ORDER } from "@/lib/exams/plan";
 import type { ExamList as ExamListData, ExamListItem } from "@/lib/exams/service";
 import { dayKey, dayTime, dayWord, hasSessions } from "@/lib/exams/start-rule";
-import { upgradesFor } from "@/lib/portal/locks";
+import { offersPro } from "@/lib/portal/locks";
 import { ExamIntro } from "./ExamIntro";
 import { ClockIcon, CupIcon, ListIcon, LockIcon } from "./exam-icons";
 import { browserZone, dayDate, until, untilParts } from "./format";
@@ -133,7 +133,7 @@ export function ExamList({
   const running = data.running !== null;
   // the next exam is beyond the plan
   const limitReached = !running && data.next !== null && item(data.next)?.status === "upgrade";
-  const offers = upgradesFor(data.access.planId, "exam");
+  const pro = offersPro(data.access.planId);
   // the week's count held it when the page was read; once that moment passes it reads as open (the
   // server decides again at the start)
   const waiting = hold?.why === "week" ? new Date(hold.opensAt).getTime() - now : 0;
@@ -226,7 +226,7 @@ export function ExamList({
                 <span className={s.note}>Its clock is still running.</span>
               </>
             ) : limitReached ? (
-              <Go onClick={ask}>{offers.length > 1 ? "See plans" : "See Pro"}</Go>
+              <Go onClick={ask}>See Pro</Go>
             ) : !held ? (
               <>
                 <Go href={examPath(form)}>
@@ -271,20 +271,18 @@ export function ExamList({
               ? examName(locked[0].form, true)
               : `Exams ${shownNumber(locked[0].form)} to ${shownNumber(locked[locked.length - 1].form)}`}
           </span>
-          {offers.length > 0 && (
-            <span className={s.tag}>{offers.length > 1 ? "Practice and Pro" : "Pro"}</span>
-          )}
-          {offers.length > 0 && !limitReached && (
+          {pro && <span className={s.tag}>Pro</span>}
+          {pro && !limitReached && (
             <button type="button" className={`${kit.quiet} ${s.see}`} onClick={ask}>
-              {offers.length > 1 ? "See plans" : "See Pro"}
+              See Pro
             </button>
           )}
         </section>
       )}
 
-      {asked && offers.length > 0 && (
+      {asked && pro && (
         <section ref={offer} className={`${s.glass} ${s.offer}`}>
-          <UpgradePrompt why="exam" offers={offers} />
+          <UpgradePrompt why="exam" planId={data.access.planId} />
         </section>
       )}
 

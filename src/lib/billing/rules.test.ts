@@ -49,7 +49,7 @@ describe("a cohort installment", () => {
 });
 
 describe("a bank payment that failed", () => {
-  it("takes back Practice or Pro, which were on while the money was on its way", () => {
+  it("takes back Pro, which was on while the money was on its way", () => {
     expect(bankFailureRule("subscription")).toBe("end-subscription");
   });
 

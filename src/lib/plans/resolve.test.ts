@@ -38,8 +38,17 @@ describe("getPlan", () => {
   });
 
   it("counts active and trialing subscriptions", async () => {
-    expect((await planOf({ subscriptions: [sub(STUDENT, "practice")] })).planId).toBe("practice");
+    expect((await planOf({ subscriptions: [sub(STUDENT, "pro")] })).planId).toBe("pro");
     expect((await planOf({ subscriptions: [sub(STUDENT, "pro", "trialing")] })).planId).toBe("pro");
+  });
+
+  it("gives nothing for a Practice subscription: Practice is not sold (founder, 2026-12-20)", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const plan = await planOf({ subscriptions: [sub(STUDENT, "practice")] });
+    expect(plan.planId).toBe("free");
+    expect(plan.sources).toEqual([]);
+    expect(warn).toHaveBeenCalledOnce();
+    warn.mockRestore();
   });
 
   it("ignores canceled and incomplete subscriptions", async () => {
@@ -154,14 +163,18 @@ describe("getPlan", () => {
     });
 
     it.each(["practice", "pro"] as const)(
-      "makes a %s subscriber who buys hours a Private student, with nothing less than Pro",
-      async (subscribed) => {
+      "makes a student on %s who buys hours a Private student, with nothing less than Pro",
+      async (held) => {
+        // Pro is a subscription; Practice comes from a school or a tutor's code
         const plan = await planOf({
-          subscriptions: [sub(STUDENT, subscribed)],
-          grants: [hoursFor("private-10", "cs_first")],
+          subscriptions: held === "pro" ? [sub(STUDENT, "pro")] : [],
+          grants: [
+            hoursFor("private-10", "cs_first"),
+            ...(held === "practice" ? [grant(STUDENT, "practice", "school")] : []),
+          ],
         });
         expect(plan.planId).toBe("private-10");
-        expect(plan.planIds).toContain(subscribed);
+        expect(plan.planIds).toContain(held);
         expect(plan.entitlements).toEqual(PLAN_ENTITLEMENTS["private-10"]);
       }
     );
@@ -501,7 +514,10 @@ describe("the testing switch", () => {
   });
 
   it("ignores a saved pick once the lock is off, so launch needs no code change", async () => {
-    const { source } = fakeSource({ subscriptions: [sub(STUDENT, "practice")], testerPlan: "pro" });
+    const { source } = fakeSource({
+      grants: [grant(STUDENT, "practice", "school")],
+      testerPlan: "pro",
+    });
     const plan = await getPlan(STUDENT, source, NOW, OPEN);
     expect(plan.planId).toBe("practice");
     expect(isTesterPlan(plan)).toBe(false);

@@ -131,9 +131,13 @@ vec3 sky(vec3 rd, float sharp) {
 /* clouds: a soft deck the camera starts above and sinks through */
 float cover(float z) { return mix(mix(.6, .42, smoothstep(1.6, 3.2, z)) + .06 * smoothstep(6.5, 9., z), .97, uWx.x); }
 float cdens(vec3 p) {
-  float hh = (p.y - CB) / (CT - CB);
-  float prof = smoothstep(0., .22, hh) * smoothstep(1., .45, hh);
   vec2 q = p.xz * 1.15 + vec2(uTime * .016, uTime * .005);
+  /* the deck's underside is not a flat sheet: it sits higher in places and is torn in others. Flat, it
+     drew a ruler-straight line across the whole picture whenever the camera sat at its height (founder,
+     2026-12-21: "perfectly straight and not realistic") */
+  float base = CB + .22 * n2(q * 1.3 + 3.) + .08 * n2(q * 4.1 + 9.);
+  float hh = (p.y - base) / (CT - base);
+  float prof = smoothstep(0., .22, hh) * smoothstep(1., .45, hh);
   float f = fbm(q + p.y * .35) + .2 * n2(q * 7. + p.y * 4. + uTime * .02) - .1;
   return clamp((f - (1. - cover(p.z))) * 4.5, 0., 1.) * prof;
 }

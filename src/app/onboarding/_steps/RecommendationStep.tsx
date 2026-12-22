@@ -9,8 +9,8 @@ import CallForm, { type CallMe, type CallWords } from "@/components/site/private
 import { planSummary, type Recommendation } from "@/lib/onboarding/recommend-plan";
 import { FINDER, FINDER_PARENT } from "./shared";
 
-/** Where the free full-length test is started: the portal's list of exams. */
-export const FREE_TEST = "/learn/tests";
+/** Where the level check is taken (12 Reading and Writing, 10 Math, an estimated score at the end). */
+export const LEVEL_CHECK = "/learn/diagnostic";
 
 /** What the pop-ups need, read on the server: every plan and the one the account already has (for
  *  "See every plan"), and the free-call form's words, today, and the account's name. */
@@ -23,9 +23,9 @@ export interface CallSetup {
   me: CallMe | null;
 }
 
-/** The plan-finder's last screen (founder, 2026-11-28): a free full-length test in the portal, given
- *  for the time the questions took. The plan that fits is named in one quiet line, without its price;
- *  the test's own result is where it is pitched. */
+/** The plan-finder's last screen (founder, 2026-12-20): the free level check, which ends in an
+ *  estimated SAT score. The plan that fits is named in one quiet line, without its price; the level
+ *  check's own result is where it is pitched. */
 export function RecommendationStep({
   recommendation,
   onContinue,
@@ -38,11 +38,11 @@ export function RecommendationStep({
    *  of leaving for another page in another land (founder, 2026-11-29). */
   call: CallSetup;
   recommendation: Recommendation;
-  /** Goes to the test, or to the plan's own next step. Signed out, the account comes first. */
+  /** Goes to the level check, or to the plan's own next step. Signed out, the account comes first. */
   onContinue: (href: string) => void | Promise<void>;
   submitting: boolean;
-  /** A parent is answering for their student: the test is the student's, so the parent sends them
-   *  a link that makes the student's account, connects it to the parent's, and opens the test. */
+  /** A parent is answering for their student: the level check is the student's, so the parent sends them
+   *  a link that makes the student's account, connects it to the parent's, and opens the level check. */
   parent?: boolean;
   /** Signed out, a parent makes their account first (onContinue goes to sign-up and back here). */
   signedIn?: boolean;
@@ -75,7 +75,7 @@ export function RecommendationStep({
       <button
         type="button"
         className="btn"
-        onClick={() => void (sending ? send() : onContinue(FREE_TEST))}
+        onClick={() => void (sending ? send() : onContinue(LEVEL_CHECK))}
         data-busy={submitting || state.kind === "busy" || undefined}
         suppressHydrationWarning
       >
@@ -84,6 +84,7 @@ export function RecommendationStep({
         </span>
       </button>
       {parent && !signedIn ? <p className="ob-sent">{W.first}</p> : null}
+      {!parent && !signedIn ? <p className="ob-sent">{W.free}</p> : null}
       {state.kind === "sent" || state.kind === "copied" || state.kind === "error" ? (
         <p className="ob-sent" role={state.kind === "error" ? "alert" : "status"}>
           {state.kind === "sent" ? W.shared : state.kind === "copied" ? W.sent : state.text}

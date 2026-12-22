@@ -1,12 +1,12 @@
 // ============================================================
-// GET /checkout/start?plan=practice&term=month
+// GET /checkout/start?plan=pro&term=quarter
 // The plan buttons: a signed-in visitor goes straight to the payment
-// for that plan (our own page for Practice and Pro, Stripe's for the rest). An account comes before any payment (founder,
+// for that plan (our own page for Pro, Stripe's for the rest). An account comes before any payment (founder,
 // 2026-11-25), so a visitor without one goes through Get started and
 // comes back here with the same plan.
 // If checkout can't open (already on a plan, a cohort seat not held
 // yet), the visitor lands on Billing, with the plan picked when it is
-// Practice or Pro (Billing's own cards), or on the page startCheckout
+// Pro (Billing's own card), or on the page startCheckout
 // names for that refusal. When it failed rather than refused (Stripe or
 // our side broke: a throw, a 5xx, or no email on the account), Billing is
 // told so (?said=checkout-failed): it says its own "could not open" line,

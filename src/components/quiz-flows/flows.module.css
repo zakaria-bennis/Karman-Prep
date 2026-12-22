@@ -296,3 +296,37 @@
   gap: 8px;
   width: 100%;
 }
+
+/* the level check's result (LevelCheckReport.tsx): the line about the goal, and the skills that cost
+   the most, each with how many were right and its way in */
+.goalLine {
+  margin: 0;
+  max-width: 44ch;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.costList {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.costList li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 4px 20px;
+  min-height: 48px;
+}
+@media (max-width: 560px) {
+  .costList li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-block: 8px;
+  }
+  .costList .skillName {
+    grid-column: 1 / -1;
+  }
+}

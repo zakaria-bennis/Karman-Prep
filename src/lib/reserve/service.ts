@@ -680,7 +680,7 @@ export async function claimReservation(
   if (!data) return "taken";
   await grant();
   const ref = r.stripe_checkout_session_id ?? `reservation:${r.id}`;
-  // the Cohort on top of Private hours: the founder is told; a Practice or Pro plan the account
+  // the Cohort on top of Private hours: the founder is told; a Pro plan the account
   // already pays for ends, as on any Cohort purchase (neither blocks the claim)
   await alertCohortOverPrivate(clerkUserId, ref).catch((e) => console.error("[reserve] alert", e));
   await endPlansForSeat(clerkUserId, r.stripe_checkout_session_id);

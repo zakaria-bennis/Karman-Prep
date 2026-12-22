@@ -121,8 +121,9 @@ const COPY = copyWithFills`
 ## 1 Opening
 headline: Our average student gains ${TR.averageGain} points. Yours doesn't have to be average.
 text: We built the SAT prep we wish we'd had: overqualified tutors, a portal that knows exactly what your student gets wrong, and a guarantee with our money on the line.
-button: Start free
-button note: ${FREE.questionLimit} practice questions and a full-length practice test. No card. No catch.
+button: Get my study plan
+button note: ${FREE.questionLimit} practice questions and a full-length practice exam. No payment required.
+parent link: I'm a parent
 
 ## 2 Live classes
 headline: Live classes with only ${w(CLASS)} students.
@@ -333,19 +334,25 @@ headline: Choose a plan that suits your student.
 self: Self-study
 tutor: With a tutor
 month: a month
+term year: 12 months
 term three: 3 months
 term one: Monthly
+billed year: billed {total} once
 billed three: billed {total} every 3 months
 billed one: billed every month
+tag year: Best value
+tag three: Recommended
+more year: 12 months of ${PRO.name}. It doesn't renew.
+more launch: Launch price until {date}.
+more renews: ${PLAN_RENEWAL}
+was: was
 plan now: You're on {plan}, {price}.
 plan renews: It renews on
 plan due: Your last payment did not go through.
 plan manage: Manage plan
 plan trouble: Billing could not open. Email {email} and we will sort it out.
 plan required: Pick a plan to keep going.
-practice bullets: ${QB.practiceCount.toLocaleString("en-US")}+ questions covering every SAT skill | ${W(QB.practiceTests)} full-length practice tests | A written explanation for every question | The Daily 10: ten questions a day from the skills they miss | One predicted SAT score, updated as they practice | The built-in graphing calculator | Progress for parents on their phone
-practice button: Start ${PP.name}
-pro bullets: Everything in ${PP.name} | ${QB.proExtraCount.toLocaleString("en-US")}+ more questions, the hardest included | ${W(QB.proTests)} full-length practice tests | Workshops and live office hours every week
+pro bullets: ${QB.verifiedCount} SAT questions | ${W(QB.proTests)} full-length practice tests | Your predicted SAT score, updated as you practice | Adaptive daily quizzes based on your weaknesses | A handwritten explanation for every question | Workshops and live office hours every week | Progress your parents can see for themselves
 pro button: Start ${PRO.name}
 pro line: ${PRO_CARD_LINE}
 cohort line: ${UP_TO.cohort}, or your money back.
@@ -403,7 +410,7 @@ note: Catch us breaking one and you can quote this page back at us.
 
 ## 65 About: close
 headline: Try Karman for free.
-text: Your student gets ${FREE.questionLimit} practice questions and a full-length practice test. You see exactly how we teach before you spend a dollar. No card. No catch.
+text: Your student gets ${FREE.questionLimit} practice questions and a full-length practice test. You see exactly how we teach before you spend a dollar. No catch.
 button: Start free
 
 ## 71 FAQ
@@ -421,12 +428,12 @@ read: Read
 all headline: All questions and answers.
 all text: For the parents who'd rather read it all than chase clouds. Same answers, nothing hidden.
 groups: The money | The promise | The classes | Getting started
-money: ${COHORT_COST_ASK} = ${$(MP.price)}, or ${SPLIT}. There is no materials fee and no platform fee. | Is the ${$(MP.depositAmount)} deposit refundable? = Yes. It holds the seat and counts toward the ${$(MP.price)}. You can reserve and pay right away. A call with ${FOUNDER.firstName} is there if you want one, but you don't need it. | What's the difference between ${PP.name} and ${PRO.name}? = ${PP.name} (${$(PP.monthly)} a month) is the core question pool with written explanations. ${PRO.name} (${$(PRO.monthly)} a month) adds the hard mastery questions, and video explanations, added as they're recorded. | Can we pay for three months at once? = Yes. ${PP.name} is ${$(PP.threeMonths)} for three months and ${PRO.name} is ${$(PRO.threeMonths)}. ${PLAN_RENEWAL} | Is there a scholarship? = Yes. The student with the top SAT score in every cohort gets a ${$(SCH.amount)} scholarship: the ${$(SCH.refund)} back, plus ${$(SCH.meritBonus)}.
+money: ${COHORT_COST_ASK} = ${$(MP.price)}, or ${SPLIT}. There is no materials fee and no platform fee. | Is the ${$(MP.depositAmount)} deposit refundable? = Yes. It holds the seat and counts toward the ${$(MP.price)}. You can reserve and pay right away. A call with ${FOUNDER.firstName} is there if you want one, but you don't need it. | How much is ${PRO.name}? = ${$(PRO.monthly)} a month, ${$(PRO.threeMonths)} for three months or ${$(PRO.year)} for twelve. It's every question, the hardest included, with full-length tests, the Daily 10 and its own guarantee. | Can we pay for three months at once? = Yes. ${PRO.name} is ${$(PRO.threeMonths)} for three months, or ${$(PRO.year)} for twelve. ${PLAN_RENEWAL} | Is there a scholarship? = Yes. The student with the top SAT score in every cohort gets a ${$(SCH.amount)} scholarship: the ${$(SCH.refund)} back, plus ${$(SCH.meritBonus)}.
 promise: How many points do you promise? = It depends on where your student starts. ${UP_TO.private} on ${P20.name}, and ${UP_TO.cohort.toLowerCase()} on the cohort and ${P10.name}. | What if the score doesn't go up enough? = Then money comes back. Half the target or more, and half the price comes back. Under half, the full price comes back. Instead of money, you can take the next cohort free, or on private tutoring ${PRIVATE_SESSIONS}. You choose. | What does my student have to do? = Four things. Attend at least ${G.minClassesAttended} of the ${MP.totalClasses} live classes, take all ${w(MP.fullLengthTests)} full-length tests, do ${G.practicePct}% of the weekly practice, and take the SAT their cohort ends on. | Which SAT counts for the guarantee? = On the cohort, the SAT the cohort ends on. On private tutoring, within ${G.private.satWithinDays} days of the last session. | Does ${PRO.name} have a guarantee? = Yes. On the official SAT: ${PRO_TARGETS}. Your student uploads a score report, keeps ${PRO.name} for ${PG.windowDays} days, finishes the Daily 10 on ${PG.dailyTenDays} of them and takes ${w(PG.fullExams)} full-length exams. ${PRO_REMEDY} ${PP.name} has no guarantee. | My student already scores high. Is that covered? = Up to ${TOP.upTo}, yes. From a start of ${BAND_LABELS[3]} the target is +${TOP.cohort} points on the cohort and ${P10.name}, and +${TOP.private} on ${P20.name}. From ${G.noGuaranteeFrom} the promise is that the score rises, or your student gets ${w(G.highStartProMonths)} months of ${PRO.name} free. | How do I claim the guarantee? = Upload the College Board score report ${UPLOAD_PLACE}, within ${G.claimDays} days of the test. Or email it to ${G.claimEmail}.
 classes: Who teaches the classes? = A Karman tutor teaches the live classes. The cohort has no one-on-one sessions; private tutoring does. | How big are the classes? = ${W(MP.paidSeats)} students at most. Each cohort is one score band (${MP.scoreBands.join(", ")}), so the whole class works at the same level. | What if my student misses a class? = The guarantee counts live attendance: at least ${G.minClassesAttended} of the ${MP.totalClasses} classes. A recording doesn't count toward it. One class can be made up at a workshop, and one test can be a week late. | When does the next cohort start? = {next cohort} | What do I see as a parent? = A report every day on the cohort: the practice done, the predicted score and a note from the tutor.
-start: Can we try it first? = Yes, and it costs nothing. Start free. ${FREE.questionLimit} practice questions and a full-length practice test, with no card. | Do you use real College Board questions? = The starting score is a real SAT score report from the last ${G.baselineMonths} months, or our placement exam. It's not a Bluebook test, and Bluebook scores still don't count. | My student is already at ${INTAKE.scoreFrom}. Should we buy a program? = Honestly, maybe not. If your student is already scoring ${INTAKE.scoreFrom} or higher, or the SAT is less than ${w(INTAKE.minWeeks)} weeks away, we'll tell you a program probably isn't the best use of your money.
+start: Can we try it first? = Yes, and it costs nothing. Start free. ${FREE.questionLimit} practice questions and a full-length practice test. | Do you use real College Board questions? = The starting score is a real SAT score report from the last ${G.baselineMonths} months, or our placement exam. It's not a Bluebook test, and Bluebook scores still don't count. | My student is already at ${INTAKE.scoreFrom}. Should we buy a program? = Honestly, maybe not. If your student is already scoring ${INTAKE.scoreFrom} or higher, or the SAT is less than ${w(INTAKE.minWeeks)} weeks away, we'll tell you a program probably isn't the best use of your money.
 close headline: Still deciding? Try Karman for free.
-close text: ${FREE.questionLimit} practice questions and a full-length practice test. No card. Nothing to cancel.
+close text: ${FREE.questionLimit} practice questions and a full-length practice test. Nothing to cancel.
 button: Start free
 
 ## 81 Research: opening
@@ -464,14 +471,14 @@ read link: Read the study
 
 ## 83 Research: close
 headline: See it working before you pay.
-text: The free plan runs on the same questions and the same feedback: ${FREE.questionLimit} practice questions and a full-length practice test. No card.
+text: The free plan runs on the same questions and the same feedback: ${FREE.questionLimit} practice questions and a full-length practice test.
 button: Start free
 
 ## 101 Schools: opening
 headline: Real SAT prep for every student. The first year is on us.
 text: Every student gets a ${PP.name} plan of their own: the core question pool across all ${QB.skills} SAT skills, written explanations, the Daily 10 and full-length practice tests. Not a shared pool. Not a shared login. After the first year, ${$(SCHOOL.pricePerStudentPerYear)} per student a year.
 button: Book a call about your school
-button note: Free for the first year. No card.
+button note: Free for the first year.
 second button: See the school view
 
 ## 102 Schools: what each student gets
@@ -524,7 +531,7 @@ unit: students
 first: The first year
 after: Every year after
 after note: ${$(SCHOOL.pricePerStudentPerYear)} per student, billed once a year.
-family: A family pays ${$(PP.monthly)} a month for the same plan. Your students get it for ${$(SCHOOL.pricePerStudentPerYear)} a year.
+family: On their own, a family pays ${$(PRO.monthly)} a month for ${PRO.name}. Your students get the ${PP.name} plan for ${$(SCHOOL.pricePerStudentPerYear)} a year.
 
 ## 141 Schools: the school view
 headline: See how every class is doing.
@@ -536,8 +543,6 @@ sample: A sample school. Every name and number here is made up.
 ask: Students on your code
 unit: students
 per: Your cost per student, a month
-alone: If each paid for the ${PP.name} plan on their own
-alone unit: a month, all together
 note: One price, ${$(TA.monthly)} a month, for up to ${TA.maxStudents} students at a time.
 
 ## 143 Tutors: the dashboard
@@ -609,7 +614,6 @@ form error phone: Add a phone number we can reach you on, with the area code.
 form error slot: Pick a day and a time for the call.
 form error network: That didn't go through because the connection dropped. Your answers are still here.
 form error server: That didn't go through on our side. Your answers are still here. Try again in a minute, or write to ${CONTACT.general}.
-pricing practice button: Start ${PP.name}
 pricing pro button: Start ${PRO.name}
 `;
 

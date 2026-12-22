@@ -95,10 +95,7 @@ export function ExamReach({ total, promise = false }: { total: number; promise?:
   const promised = steps.some((x) => x.promise);
   return (
     <div className={`${s.block} ${s.rise}`}>
-      <h2 className={s.label}>
-        Where this score can take you{" "}
-        <span className={r.unit}>Average SAT of admitted students</span>
-      </h2>
+      <h2 className={s.label}>Where this score can take you</h2>
       <ol className={r.stairs} ref={list}>
         {steps.map((step, i) => (
           <li
@@ -121,6 +118,7 @@ export function ExamReach({ total, promise = false }: { total: number; promise?:
                     <strong>{c.name}</strong>
                     <span>
                       <i>averages </i>
+                      <abbr title="averages">avg </abbr>
                       {c.sat}
                     </span>
                   </li>

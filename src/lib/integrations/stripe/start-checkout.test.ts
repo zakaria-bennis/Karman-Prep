@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { PRO_TRIAL } from "@/lib/marketing/offer";
 
 const db = vi.hoisted(() => ({
   me: null as null | { id: string; role: string; first_name?: string; last_name?: string },
@@ -73,7 +74,7 @@ import { cancelPath, startCheckout } from "./start-checkout";
 
 const APP = "http://localhost:3000";
 const TUTOR = { plan: "tutor-affiliate", term: "month" };
-const PRACTICE = { plan: "practice", term: "month" };
+const PRO = { plan: "pro", term: "month" };
 /** The addresses Stripe was given for the one checkout that opened. */
 const sentTo = () => {
   const { successUrl, cancelUrl } = client.createCheckoutSession.mock.calls[0][0];
@@ -250,6 +251,24 @@ describe("the tutor plan", () => {
     });
   });
 
+  it("starts a first Pro plan with the free days, and a returning one without", async () => {
+    db.me = { id: "u1", role: "student" };
+    expect((await startCheckout("user_1", { plan: "pro", term: "quarter" })).ok).toBe(true);
+    expect(client.createPlanPaySession.mock.calls[0][0]).toMatchObject({
+      trialDays: PRO_TRIAL.days,
+    });
+    client.createPlanPaySession.mockClear();
+    db.subs = [{ stripe_customer_id: "cus_9", status: "canceled" }];
+    expect((await startCheckout("user_1", { plan: "pro", term: "quarter" })).ok).toBe(true);
+    expect(client.createPlanPaySession.mock.calls[0][0]).not.toHaveProperty("trialDays");
+  });
+
+  it("gives a private package no free days", async () => {
+    db.me = { id: "u1", role: "student" };
+    expect((await startCheckout("user_1", { plan: "private-10" })).ok).toBe(true);
+    expect(client.createPlanPaySession.mock.calls[0][0]).not.toHaveProperty("trialDays");
+  });
+
   it("brings a tutor who is restarting back to their billing page when they leave Stripe", async () => {
     db.me = { id: "u1", role: "affiliate_tutor" };
     db.subs = [{ stripe_customer_id: "cus_9", status: "canceled" }];
@@ -289,7 +308,7 @@ describe("the tutor plan", () => {
 describe("a student's plan", () => {
   it("is never charged to a parent's own account: the parent portal opens instead", async () => {
     db.me = { id: "u1", role: "parent" };
-    for (const plan of [PRACTICE, { plan: "pro", term: "quarter" }]) {
+    for (const plan of [PRO, { plan: "pro", term: "quarter" }, { plan: "pro", term: "year" }]) {
       expect(await startCheckout("user_1", plan)).toMatchObject({
         ok: false,
         status: 409,
@@ -371,7 +390,7 @@ describe("a student's plan", () => {
 
   it("is paid on our own payment page, not Stripe's", async () => {
     db.me = { id: "u1", role: "student" };
-    for (const plan of [PRACTICE, { plan: "pro", term: "quarter" }]) {
+    for (const plan of [PRO, { plan: "pro", term: "quarter" }, { plan: "pro", term: "year" }]) {
       expect(await startCheckout("user_1", plan)).toEqual({
         ok: true,
         url: "/checkout/pay?s=cs_test_own1234567",
@@ -438,7 +457,7 @@ describe("an in-app Cohort seat (founder, 2026-12-08)", () => {
     expect(client.createCheckoutSession.mock.calls[0][0]).not.toHaveProperty("expiresAt");
   });
 
-  // billing test, 2026-12-17: the seat ends a running Practice or Pro plan, said before paying
+  // billing test, 2026-12-17: the seat ends a running Pro plan, said before paying
   it("says above Stripe's Pay button that a running plan ends once the seat is paid", async () => {
     db.seat = klass();
     vi.setSystemTime(new Date("2027-03-01T17:00:00Z"));
@@ -505,7 +524,7 @@ describe("the Stripe customer", () => {
   // billing test, 2026-12-17: receipts were billed to an email with no name
   it("is given the account's name, so the receipt is billed to a person", async () => {
     db.me = { id: "u1", role: "student", first_name: "Mari", last_name: " Lopez " };
-    await startCheckout("user_1", PRACTICE);
+    await startCheckout("user_1", PRO);
     expect(client.getOrCreateCustomer).toHaveBeenCalledWith(
       "user_1",
       "mari@example.com",
@@ -516,7 +535,7 @@ describe("the Stripe customer", () => {
 
   it("is given no name when the account has none", async () => {
     db.me = { id: "u1", role: "student" };
-    await startCheckout("user_1", PRACTICE);
+    await startCheckout("user_1", PRO);
     expect(client.getOrCreateCustomer.mock.calls[0][3]).toBeNull();
   });
 });

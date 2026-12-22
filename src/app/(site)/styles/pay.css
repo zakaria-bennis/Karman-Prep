@@ -18,6 +18,8 @@
   --on-a: #1d1a22;
 }
 .ks .co {
+  /* the payment page's one accent is the button's own color (founder, 2026-12-21) */
+  --a: var(--brand-go-dark, #f9b548);
   width: min(100%, 1120px);
   padding: 0;
   gap: 0;

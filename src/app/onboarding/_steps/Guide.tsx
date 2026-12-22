@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Pet, type PetHandle } from "@/components/rewards/companion/Pet";
 
 /**
@@ -17,7 +17,15 @@ function useMounted() {
   return on;
 }
 
-export function Guide({ say, big = false }: { say: string; big?: boolean }) {
+export function Guide({
+  say,
+  big = false,
+  children,
+}: {
+  say: string;
+  big?: boolean;
+  children?: ReactNode;
+}) {
   const fox = useRef<PetHandle>(null);
   const mounted = useMounted();
   useEffect(() => {
@@ -35,6 +43,7 @@ export function Guide({ say, big = false }: { say: string; big?: boolean }) {
       <p className="ob-say" key={`${say}-line`} aria-live="polite">
         {say}
       </p>
+      {children}
     </div>
   );
 }

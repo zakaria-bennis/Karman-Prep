@@ -45,11 +45,12 @@ const FONTS = [
   },
 ];
 
-/** Stripe's fields, dressed like the site: glass rows and the page's own blue. They follow the page's
+/** Stripe's fields, dressed like the site: glass rows and the page's one accent. They follow the page's
  *  light or dark mode. */
 function appearance(dark: boolean): Appearance {
   const ink = dark ? "#fffaf3" : "#1d1a22";
-  const blue = dark ? "#8fb0ff" : "#2449b8";
+  // the page's one accent: the button's own color (brand-buttons.css)
+  const accent = dark ? "#f9b548" : "#e88e1a";
   const glass = dark ? "rgba(255, 250, 243, 0.08)" : "rgba(255, 253, 248, 0.6)";
   const line = `1.5px solid ${dark ? "rgba(255, 250, 243, 0.2)" : "rgba(29, 26, 34, 0.16)"}`;
   return {
@@ -59,14 +60,15 @@ function appearance(dark: boolean): Appearance {
       fontFamily: '"Hanken Grotesk", system-ui, sans-serif',
       fontSizeBase: "16px",
       fontWeightNormal: "600",
-      colorPrimary: blue,
+      colorPrimary: accent,
       colorText: ink,
       colorTextSecondary: ink,
       colorBackground: dark ? "#24243c" : "#fffdf8",
       colorDanger: dark ? "#ffb4a6" : "#b23a26",
       // the one-tap buttons take this: 55 tall, so fully round like our own
       borderRadius: "28px",
-      spacingUnit: "4px",
+      // tighter than Stripe's own, so the button is reached sooner (founder, 2026-12-21)
+      spacingUnit: "3px",
     },
     rules: {
       ".Input": {
@@ -76,7 +78,7 @@ function appearance(dark: boolean): Appearance {
         backgroundColor: glass,
         fontWeight: "700",
       },
-      ".Input:focus": { boxShadow: "none", border: `2px solid ${blue}` },
+      ".Input:focus": { boxShadow: "none", border: `2px solid ${accent}` },
       ".Label": { fontWeight: "700" },
       ".AccordionItem": {
         boxShadow: "none",
@@ -160,6 +162,18 @@ export interface PayStageProps {
   notice?: string;
   /** Something to read before paying, such as a plan this payment ends: plain text, not a problem. */
   info?: string | null;
+  /** A plan that starts with free days: nothing is due today. `then` says what is charged after
+   *  them and on which day; `go` and `going` are the button, `today` the word beside "$0". */
+  /** A plan that starts with free days: nothing is due today. `steps` are the trial as a short
+   *  timeline (today, the reminder, the first payment); `go` and `going` are the button, `today`
+   *  the word beside "$0", `under` the line right under the button. */
+  trial?: {
+    steps: { when: string; what: string }[];
+    go: string;
+    going: string;
+    today: string;
+    under: string;
+  } | null;
   /** What the "paid" screen shows once the payment is made. */
   paid: Omit<PaidProps, "state">;
 }
@@ -324,7 +338,8 @@ export default function PayStage(p: PayStageProps) {
           defaultCollapsed: false,
           radios: "always",
           spacedAccordionItems: true,
-          visibleAccordionItemsCount: 2,
+          // a trial page keeps to the card, with the other ways one press away under "More"
+          visibleAccordionItemsCount: p.trial ? 1 : 2,
         },
         paymentMethodOrder: ORDER,
         // Apple Pay and Google Pay are the buttons above, not rows here as well
@@ -407,15 +422,17 @@ export default function PayStage(p: PayStageProps) {
       />
     );
 
-  const total = bill ? money(bill.total) : p.amount;
+  const total = bill ? money(bill.total) : p.trial ? money(0) : p.amount;
   const cut = bill && bill.discount > 0 ? bill : null;
   const named = (W.ways as Record<string, string>)[way];
   const label =
-    way === "us_bank_account"
+    way === "us_bank_account" && !p.trial
       ? W.payBank.replace("{amount}", total)
       : named
         ? W.payWith.replace("{way}", named)
-        : W.pay.replace("{amount}", total);
+        : p.trial
+          ? p.trial.go
+          : W.pay.replace("{amount}", total);
 
   return (
     <div className="gq-card co" data-ready={ready || undefined}>
@@ -425,9 +442,19 @@ export default function PayStage(p: PayStageProps) {
         </a>
         <h1>{p.title}</h1>
         <p className="co-price">
-          <span className="num">{p.amount}</span>
-          {p.per ? <span>{p.per}</span> : null}
+          <span className="num">{p.trial ? money(0) : p.amount}</span>
+          {p.trial ? <span>{p.trial.today}</span> : p.per ? <span>{p.per}</span> : null}
         </p>
+        {p.trial ? (
+          <ol className="co-steps">
+            {p.trial.steps.map((step) => (
+              <li key={step.when}>
+                <b>{step.when}</b>
+                <span>{step.what}</span>
+              </li>
+            ))}
+          </ol>
+        ) : null}
         <div className="co-bill">
           <p>
             <span>{p.what}</span>
@@ -444,7 +471,7 @@ export default function PayStage(p: PayStageProps) {
                 <span className="num">{p.later.each}</span>
               </p>
             </>
-          ) : (
+          ) : p.trial ? null : (
             <p>
               <span>{W.subtotal}</span>
               <span className="num">{bill ? money(bill.subtotal) : p.amount}</span>
@@ -503,7 +530,7 @@ export default function PayStage(p: PayStageProps) {
               {codeBad}
             </p>
           ) : null}
-          {p.later || cut || !p.per ? (
+          {p.later || cut || !p.per || p.trial ? (
             <p className="co-total">
               <span>{W.total}</span>
               <span className="num">{total}</span>
@@ -588,8 +615,9 @@ export default function PayStage(p: PayStageProps) {
           data-busy={busy || undefined}
           suppressHydrationWarning
         >
-          <span className="lb">{busy ? W.paying : label}</span>
+          <span className="lb">{busy ? (p.trial?.going ?? W.paying) : label}</span>
         </button>
+        {p.trial ? <p className="co-under">{p.trial.under}</p> : null}
         {bad ? (
           <p className="rs-msg rs-form-msg" role="alert">
             {bad}

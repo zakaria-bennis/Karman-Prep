@@ -44,16 +44,6 @@
   line-height: 1.35;
 }
 
-/* ---- the upgrade step: Today and Then on the same rhythm as the rows above them ---- */
-.quote {
-  display: grid;
-  padding: 6px 0 0;
-}
-
-.quote > :last-child {
-  margin-top: 12px;
-}
-
 /* ---- shared: Stripe's card fields ---- */
 .cardForm {
   display: grid;

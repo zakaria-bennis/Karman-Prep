@@ -65,6 +65,13 @@ export default defineConfig({
   use: {
     baseURL: BASE_URL,
     trace: "on-first-retry",
+    // The student portal's first-run tour (tour/Tour.tsx) covers the page until it is closed, and it
+    // opens in every new browser. Each test starts as a student who has already seen it (the key is
+    // TOUR_KEY in tour/tourStore.ts); the tour's own behavior is covered by Tour.test.tsx.
+    storageState: {
+      cookies: [],
+      origins: [{ origin: BASE_URL, localStorage: [{ name: "kp:tour-done", value: "1" }] }],
+    },
   },
   projects: [
     // ── Default projects (fast, run on `npm run test:e2e` /

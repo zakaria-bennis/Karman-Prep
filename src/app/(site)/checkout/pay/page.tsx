@@ -11,16 +11,12 @@ import { safeAuth } from "@/lib/auth/dev-auth";
 import { isPackage, planPayment } from "@/lib/checkout/plan-pay";
 import { priceLabel } from "@/lib/integrations/stripe/prices";
 import { cancelPath } from "@/lib/integrations/stripe/start-checkout";
-import {
-  PLAN_RENEWAL,
-  PRACTICE_PLAN,
-  PRIVATE_PACKAGES,
-  PRO_PLAN,
-  formatPrice,
-} from "@/lib/marketing/offer";
+import { PLAN_RENEWAL, PRIVATE_PACKAGES, PRO_PLAN, formatPrice } from "@/lib/marketing/offer";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
 import { SITE, section } from "@/lib/marketing/site-copy";
 import { createAdminClient } from "@/lib/supabase/server";
+import { TRIAL_WORDS, startedLine, trialSteps } from "@/app/dashboard/student/_portal/trial/words";
+import { isBillingTerm } from "@/lib/integrations/stripe/prices";
 import { planPaid } from "./actions";
 
 export const metadata = { title: "Karman Prep: Payment", robots: { index: false } };
@@ -30,7 +26,7 @@ const W = RESERVE.payPage.paid;
 
 /** What the page says about the plan or package being bought: its name, what it includes and the
  *  line under that, and its welcome once paid. */
-function about(planId: string) {
+function about(planId: string, term: string | null) {
   const pkg = PRIVATE_PACKAGES.find((p) => p.id === planId);
   if (pkg) {
     const words = section(34);
@@ -41,16 +37,16 @@ function about(planId: string) {
       line: W.packageLine,
     };
   }
-  const plan = planId === "practice" ? PRACTICE_PLAN : PRO_PLAN;
   return {
-    name: plan.name,
-    includes: planBullets(plan.id),
-    promise: plan.id === PRO_PLAN.id ? `${PRO_CARD_LINE} ${PLAN_RENEWAL}` : PLAN_RENEWAL,
-    line: W.planLine[plan.id],
+    name: PRO_PLAN.name,
+    includes: planBullets(PRO_PLAN.id),
+    // the 12-month plan is one payment that does not renew, so there is nothing to cancel
+    promise: term === "year" ? PRO_CARD_LINE : `${PRO_CARD_LINE} ${PLAN_RENEWAL}`,
+    line: W.planLine,
   };
 }
 
-/** Our own payment page for a renewing plan, Practice or Pro (founder, 2026-11-26), and for a private
+/** Our own payment page for Pro, on any of its terms (founder, 2026-11-26), and for a private
  *  package bought without a call (founder, 2026-11-28): the same screen a cohort seat is paid on
  *  (PayStage), instead of Stripe's page. /checkout/start opens the checkout and sends the buyer here
  *  with its id (?s=). Once paid, the same address says so and opens the portal. */
@@ -79,8 +75,14 @@ export default async function PlanPayPage({
         pay.state === "failed" ? "&retry=bank" : ""
       }`
     );
-  const plan = about(spec.planId);
+  const plan = about(spec.planId, spec.term);
   const amount = formatPrice(spec.amount);
+  // a first Pro plan: free days, so nothing is due today. The day is the buyer's own once the page
+  // is open in their browser; Central until then.
+  const term = isBillingTerm(spec.term) ? spec.term : null;
+  const trialOn = pay.state === "open" && pay.trialDays > 0 && term !== null;
+  const now = new Date();
+  const zone = "America/Chicago";
   const paid = {
     name: "",
     welcome: {
@@ -91,6 +93,7 @@ export default async function PlanPayPage({
     },
     what: plan.name,
     amount,
+    note: trialOn && term ? startedLine(term, now, zone) : null,
     // a parent's account opens the parent portal, where the student is
     next: me?.role === "parent" ? "/dashboard/parent" : "/dashboard/student?welcome=1",
   };
@@ -106,24 +109,36 @@ export default async function PlanPayPage({
             tapSecret={pay.tapSecret}
             publishableKey={process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ""}
             back={cancelPath(spec.planId, me?.role ?? null)}
-            title={plan.name}
+            title={trialOn ? TRIAL_WORDS.payTitle : plan.name}
             what={plan.name}
             amount={amount}
             price={amount}
-            // "$69 a month" without its "$69"; a package is paid once, so nothing
+            // "$99 a month" without its "$99"; a package is paid once, so nothing
             per={priceLabel(spec).slice(amount.length).trim() || undefined}
             legal={[
               { href: ROUTES.terms, label: SITE["terms link"] },
               { href: ROUTES.privacy, label: SITE["privacy link"] },
             ]}
             later={null}
-            includes={plan.includes}
+            // beside the trial's steps the list keeps to its first three lines
+            includes={trialOn ? plan.includes.slice(0, 3) : plan.includes}
             promise={plan.promise}
             email={pay.email}
             phone={pay.phone}
             promo
             notice={retry === "bank" ? RESERVE.payPage.bankFailed : undefined}
             info={pay.ends}
+            trial={
+              trialOn && term
+                ? {
+                    steps: trialSteps(term, now, zone),
+                    go: TRIAL_WORDS.go,
+                    going: TRIAL_WORDS.starting,
+                    today: TRIAL_WORDS.today,
+                    under: TRIAL_WORDS.under,
+                  }
+                : null
+            }
             paid={paid}
           />
         ) : (

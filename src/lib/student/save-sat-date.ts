@@ -9,7 +9,7 @@ import "server-only";
  *   SAT one of College Board's dates;
  * - a saved date is never cleared once its SAT day has begun: with no date a package's access stays
  *   open (purchase-access.ts), so clearing would reopen a Private or Cohort purchase that has ended;
- * - a date still ahead lets a package paid late count again, so the Practice or Pro plan it kept ends
+ * - a date still ahead lets a package paid late count again, so the Pro plan it kept ends
  *   now (package-rules.ts endKeptPlans). That never fails the save: a plan Stripe will not end is
  *   tried again on the student's next portal load, and the founder is told.
  *

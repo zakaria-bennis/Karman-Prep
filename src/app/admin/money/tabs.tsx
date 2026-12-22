@@ -4,6 +4,7 @@ import { loadRevenueOrNull } from "@/lib/admin/money/load";
 import { isRenewingPlan, paymentFor } from "@/lib/admin/money/economics";
 import { loadAnalytics } from "@/lib/analytics/load";
 import { PLAN_LABEL } from "@/lib/admin/plans";
+import { termLabel } from "@/lib/integrations/stripe/prices";
 import { MARCH_PROGRAM } from "@/lib/marketing/offer";
 import { adb, DAY, fullName, rows } from "@/lib/admin/portal/db";
 import { answerTimesSince } from "@/lib/admin/portal/answers-since";
@@ -165,7 +166,7 @@ export async function Ledger({ now }: { now: number }) {
 export async function Due({ now }: { now: number }) {
   const input = await loadRevenueOrNull(now);
   if (!input) return <MoneyNotRead />;
-  const subs = await rows<{
+  const ending = await rows<{
     user_id: string;
     plan_id: string | null;
     billing_term: string | null;
@@ -180,6 +181,8 @@ export async function Due({ now }: { now: number }) {
       .lte("current_period_end", new Date(now + 30 * DAY).toISOString())
       .order("current_period_end")
   );
+  // A 12-month plan is one payment that does not renew, so its end is not a renewal.
+  const subs = ending.filter((s) => s.billing_term !== "year");
   const installments: Array<{ userId: string; at: number }> = [];
   for (const p of input.purchases)
     if (p.planId === "cohort" && p.payment === "installments")
@@ -238,7 +241,7 @@ export async function Due({ now }: { now: number }) {
       <Pane title="Renewals">
         {subs.length === 0 ? (
           <Empty title="None in the next 30 days">
-            Practice, Pro and affiliate renewals show here before they charge.
+            Pro and affiliate renewals show here before they charge.
           </Empty>
         ) : (
           <Rows label="Renewals" max={8}>
@@ -249,7 +252,7 @@ export async function Due({ now }: { now: number }) {
                   key={i}
                   href={u ? `/admin/people/${u.id}` : undefined}
                   title={u ? fullName(u) : "Someone"}
-                  detail={`${planWord(s.plan_id ?? "")}, ${s.billing_term === "quarter" ? "every 3 months" : "monthly"}`}
+                  detail={`${planWord(s.plan_id ?? "")}, ${termLabel(s.billing_term)}`}
                   end={
                     <>
                       <span className={ui.note}>{day(s.current_period_end)}</span>

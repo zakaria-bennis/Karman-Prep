@@ -169,7 +169,7 @@ describe("a parent pays for the seat", () => {
     );
     // a claimed seat on top of Private hours is checked for the founder
     expect(overPrivate).toHaveBeenCalledWith("c-kid", expect.any(String));
-    // and a Practice or Pro plan the account pays for ends, as on any Cohort purchase (2026-12-17)
+    // and a Pro plan the account pays for ends, as on any Cohort purchase (2026-12-17)
     expect(endForSeat).toHaveBeenCalledWith("c-kid", seat().stripe_checkout_session_id ?? null);
     expect(links()).toEqual([]);
     expect((await claimsWaiting("dad", db(), now)).map((w) => w.studentFirstName)).toEqual([

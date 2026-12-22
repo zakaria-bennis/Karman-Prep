@@ -1,0 +1,231 @@
+/*
+ * The first-run tour (Tour.tsx). The page dims around one lit opening that rests on a real item of
+ * the menu, and a small piece of the portal's glass beside it holds a heading, one sentence and two
+ * buttons. The one authored movement: the opening glides from one target to the next and the card
+ * goes with it, with a soft ease-out. The card is flat tinted glass with the same neutral edge as
+ * every sheet (upgrade.module.css): no colored stripe, outline or glow.
+ */
+.tour {
+  --veil: rgb(10 12 28 / 0.56);
+  --glide: 0.45s var(--out, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+:global([data-kp-mode="light"]) .tour {
+  --veil: rgb(36 30 56 / 0.4);
+}
+
+/* over the menu and the page, under the welcome (65), the Upgrade sheet (70) and the trial (80) */
+.block {
+  position: fixed;
+  z-index: 60;
+  inset: 0;
+  touch-action: none;
+}
+
+/* the opening: its own shadow is the dimmed page around it */
+.hole {
+  position: fixed;
+  z-index: 61;
+  border-radius: calc(var(--r-lens, 16px) + 4px);
+  box-shadow: 0 0 0 200vmax var(--veil);
+  pointer-events: none;
+}
+
+.hole[data-centered] {
+  border-radius: 0;
+}
+
+.hole[data-glide] {
+  transition:
+    left var(--glide),
+    top var(--glide),
+    width var(--glide),
+    height var(--glide);
+}
+
+.card {
+  --soft: color-mix(in srgb, var(--ink) 76%, transparent);
+  --go: var(--brand-go-light);
+  --on-go: var(--brand-on-go);
+  position: fixed;
+  z-index: 62;
+  top: 0;
+  left: 0;
+  display: grid;
+  gap: 14px;
+  width: min(340px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 20px 20px 16px;
+  border-radius: 22px;
+  color: var(--ink);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(calc(30px * var(--frost-k, 0.7))) saturate(1.6);
+  backdrop-filter: blur(calc(30px * var(--frost-k, 0.7))) saturate(1.6);
+  box-shadow:
+    var(--lift),
+    inset 0 0 0 1px var(--glass-edge),
+    inset 0 1px 0 1px var(--glass-shine);
+  /* placed by the page before it is first painted */
+  visibility: hidden;
+}
+
+:global([data-kp-mode="dark"]) .card {
+  --go: var(--brand-go-dark);
+}
+
+.card[data-ready] {
+  visibility: visible;
+  animation: arrive 0.2s var(--out, ease-out) both;
+}
+
+.card[data-glide] {
+  transition: transform var(--glide);
+}
+
+/* the card takes focus so a screen reader says it; a card never shows an outline */
+.card.card:focus,
+.card.card:focus-visible {
+  outline: none;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+.words {
+  display: grid;
+  gap: 6px;
+}
+
+.fox {
+  display: block;
+  height: 44px;
+  margin-bottom: 2px;
+}
+
+.card h2 {
+  margin: 0;
+  font:
+    700 22px / 1.15 var(--font-hanken),
+    var(--font-sans);
+  letter-spacing: -0.01em;
+}
+
+.say {
+  margin: 0;
+  color: var(--soft);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+/* "Step 2 of 5" is read out; the dots show it */
+.count {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.dots {
+  display: flex;
+  gap: 6px;
+  margin-right: auto;
+  padding-right: 8px;
+}
+
+.dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ink) 26%, transparent);
+}
+
+.dots i[data-on] {
+  background: var(--ink);
+}
+
+.card .skip {
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  color: var(--soft);
+  font-size: 15px;
+  font-weight: 600;
+  touch-action: manipulation;
+}
+
+.card .next {
+  display: flex;
+  min-width: 96px;
+  height: 48px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 20px;
+  border-radius: 14px;
+  color: var(--on-go);
+  background: var(--go);
+  font-size: 16px;
+  font-weight: 700;
+  touch-action: manipulation;
+  transition:
+    transform 0.16s var(--out, ease-out),
+    background-color 0.2s var(--out, ease-out);
+}
+
+/* the trial stop: the dots and "Not now" on one line, the yellow button under them at full width */
+.foot[data-wide] {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+
+.foot[data-wide] .next {
+  flex: 1 0 100%;
+  height: 52px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card .skip:hover {
+    color: var(--ink);
+  }
+
+  .card .next:hover {
+    background: color-mix(in srgb, var(--go) 86%, #fff);
+  }
+}
+
+.card .next:active {
+  transform: scale(0.97);
+}
+
+/* less motion, by the device or by Settings: nothing moves, each stop is simply there */
+.tour[data-still] .hole,
+.tour[data-still] .card[data-ready],
+.tour[data-still] .card .next {
+  transition: none;
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour .hole[data-glide],
+  .tour .card[data-glide],
+  .tour .card[data-ready],
+  .tour .card .next {
+    transition: none;
+    animation: none;
+  }
+}

@@ -46,6 +46,11 @@ const GENEROSITY: readonly PlanId[] = [
   "free",
 ];
 
+/** The plans a subscription can give. Practice is not sold (founder, 2026-12-20), so a Practice
+ *  subscription row from before then gives nothing, as in src/lib/plans/resolve.ts; it still shows
+ *  in a person's history under its own name. */
+const SUBSCRIPTION_PLANS: ReadonlySet<PlanId> = new Set(["pro", "tutor-affiliate"]);
+
 /** Old subscription tiers, mapped the way the pricing migration maps them. */
 const LEGACY_TIER: Readonly<Record<string, PlanId>> = {
   group: "practice",
@@ -234,7 +239,7 @@ export function effectivePlan(
 ): EffectivePlan {
   const options: EffectivePlan[] = [];
   for (const s of subs) {
-    if (s.planId && isSubscriptionLive(s, now)) {
+    if (s.planId && SUBSCRIPTION_PLANS.has(s.planId) && isSubscriptionLive(s, now)) {
       options.push({ planId: s.planId, source: "subscription", subscription: s, grant: null });
     }
   }

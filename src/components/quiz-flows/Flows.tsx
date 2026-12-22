@@ -157,14 +157,14 @@ export function DiagnosticFlow({
 }: {
   user: ShellUser;
   resumable: boolean;
-  /** An admin granted a retake of a finished diagnostic: ask before it begins. */
+  /** An admin granted a retake of a finished level check: ask before it begins. */
   retake?: boolean;
 }) {
   const open = useCallback(() => actionStartDiagnostic(), []);
   return (
     <RunPlayer
       user={user}
-      title="Diagnostic"
+      title="Level check"
       open={open}
       exitHref="/dashboard/student"
       intro={
@@ -174,16 +174,16 @@ export function DiagnosticFlow({
               retake ? (
                 <Message
                   title="Start your retake"
-                  text="A new diagnostic, timed like your first: Reading and Writing, a break, then Math."
+                  text="A new level check, timed like your first: Reading and Writing, a break, then Math."
                   action={{ onClick: start, label: pending ? "Loading" : "Start your retake" }}
                   back={{ href: "/dashboard/student", label: "Back" }}
                 />
               ) : (
                 <Message
-                  title="Diagnostic"
-                  text="35 questions from Karman's question bank: Reading and Writing (18 questions, 22 minutes), then a break, then Math (17 questions, 27 minutes). It shows where to start."
-                  action={{ onClick: start, label: pending ? "Loading" : "Start the diagnostic" }}
-                  back={{ href: "/dashboard/student", label: "Back" }}
+                  title="Let's find your score"
+                  text="You'll answer 22 questions in about 30 minutes: Reading and Writing first, then a short break, then Math. At the end you see your estimated SAT score and the skills costing you points."
+                  action={{ onClick: start, label: pending ? "Loading" : "Start my level check" }}
+                  back={{ href: "/dashboard/student", label: "Not now" }}
                 />
               )
       }

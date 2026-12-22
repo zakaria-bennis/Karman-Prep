@@ -2,12 +2,13 @@
 
 // Settings: Plan and billing. A signed-in student sees their exact plan (Free, Practice, Pro, the
 // Cohort...) and how it is held (paid through a date, from a school or a tutor, ending after the
-// SAT), and the plans above it. A renewing plan (Practice or Pro) shows Karman's own billing page
-// in place of the Plan card (billing/OwnBilling.tsx): next payment, card, receipts, change plan,
-// cancel and keep. No link leads to Stripe's own billing page. Last, the support rows and "Delete
-// my account" (Help in SettingsAccount.tsx).
-// /billing sends a student here, carrying a plan picked on the pricing page (?plan=&term=), which
-// is then offered with one "Continue to payment", or, on a renewing plan, opens its change step.
+// SAT), and Pro above it when they can move up (Free, or Practice from a school or a tutor). A Pro
+// plan paid through Stripe shows Karman's own billing page in place of the Plan card
+// (billing/OwnBilling.tsx): next payment, card, receipts, cancel and keep. No link leads to
+// Stripe's own billing page. Last, the support rows and "Delete my account" (Help in
+// SettingsAccount.tsx).
+// /billing sends a student here, carrying Pro and the term picked on the pricing page
+// (?plan=pro&term=), which is then offered with one "Continue to payment".
 // Checkout is /checkout/start. The design page
 // shows made-up ones.
 // While the site password is on, the testing switch (SettingsTester.tsx) comes first and the
@@ -15,16 +16,11 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { CONTACT, PRACTICE_PLAN, PRIVATE_PACKAGES, PRO_PLAN } from "@/lib/marketing/offer";
+import { CONTACT, PRIVATE_PACKAGES, PRO_PLAN } from "@/lib/marketing/offer";
 import { findStripePrice, priceLabel, type BillingTerm } from "@/lib/integrations/stripe/prices";
+import { DEFAULT_TERM, TERM_CHOICES, checkoutHref, offersPro } from "@/lib/portal/locks";
 import { actionPlanState } from "@/lib/portal/settings-plan-actions";
-import {
-  checkoutHref,
-  planStateLine,
-  readChoice,
-  upgradesFor,
-  type PlanState,
-} from "@/lib/portal/settings-rules";
+import { planStateLine, readChoice, type PlanState } from "@/lib/portal/settings-rules";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
 import { CHECKOUT_NOTICES, noticeOf } from "@/lib/checkout/notices";
 import type { Plan } from "./plans";
@@ -40,8 +36,6 @@ import kit from "@/components/portal-kit/kit.module.css";
 import styles from "./settings.module.css";
 import { speedStart } from "@/lib/analytics/speed";
 
-const NAMES = { practice: PRACTICE_PLAN.name, pro: PRO_PLAN.name } as const;
-
 const dollars = (n: number) => `$${n.toLocaleString("en-US")}`;
 const dayOf = (iso: string) =>
   new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
@@ -49,7 +43,7 @@ const dayOf = (iso: string) =>
 /** The design page's made-up plan for each menu. */
 const STAND_IN: Record<Plan, PlanState> = {
   practice: {
-    planId: "practice",
+    planId: "pro",
     source: "subscription",
     endsAt: "2026-12-03T12:00:00Z",
     status: "active",
@@ -77,8 +71,9 @@ const STAND_IN: Record<Plan, PlanState> = {
   },
 };
 
-const price = (planId: "practice" | "pro", term: BillingTerm) => {
-  const spec = findStripePrice(planId, term);
+/** "$199 every 3 months": Pro's price on a term, in words. */
+const price = (term: BillingTerm) => {
+  const spec = findStripePrice(PRO_PLAN.id, term);
   return spec ? priceLabel(spec) : undefined;
 };
 
@@ -89,10 +84,8 @@ export function PlanPane({ plan, onGo, dark }: PaneProps) {
   const required = q.get("required") === "1";
   const [state, setState] = useState<PlanState | null>(real ? null : STAND_IN[plan]);
   const [problem, setProblem] = useState<string | null>(null);
-  const [term, setTerm] = useState<BillingTerm>(choice?.term ?? "month");
+  const [term, setTerm] = useState<BillingTerm>(choice?.term ?? DEFAULT_TERM);
   const [busy, setBusy] = useState(false);
-  // read again once the plan changes on its billing page
-  const [reads, setReads] = useState(0);
   // a refused purchase lands here saying why (?said=, src/lib/checkout/notices.ts)
   const [said, setSaid] = useState<string | null>(() => noticeOf(q.get("said")));
   // once said, the notice leaves the address, so a reload or a shared link does not say it again
@@ -116,16 +109,15 @@ export function PlanPane({ plan, onGo, dark }: PaneProps) {
     return () => {
       live = false;
     };
-  }, [real, reads]);
+  }, [real]);
 
-  /* a new plan is bought on our payment page; a renewing plan changes on its own billing page
-     (billing/PlanChange.tsx), never on Stripe's, which has its own "Cancel plan" */
-  const upgrade = (planId: "practice" | "pro", t: BillingTerm) => {
+  /* Pro is bought on our payment page */
+  const upgrade = (t: BillingTerm) => {
     setSaid(null);
     if (!real) return setSaid("On a real account this opens checkout.");
     setBusy(true);
     speedStart("checkout");
-    window.location.href = checkoutHref(planId, t);
+    window.location.href = checkoutHref(t);
   };
 
   const planId = state?.planId ?? real?.planId ?? STAND_IN[plan].planId;
@@ -136,10 +128,9 @@ export function PlanPane({ plan, onGo, dark }: PaneProps) {
     : plan === "private"
       ? 12
       : null;
-  // a renewing plan's change is on its own billing page (PlanChange), not offered again here
-  const upgrades = state && !state.renewing ? upgradesFor(planId) : [];
-  const offer =
-    choice && choice.planId !== planId && upgrades.includes(choice.planId) ? choice : null;
+  // a student already paying for Pro is never offered it again
+  const canUpgrade = !!state && !state.renewing && offersPro(planId);
+  const offer = choice && canUpgrade ? choice : null;
   const line = state ? planStateLine(state) : null;
   // the founder's Cohort sentence asks for a call: said first, above the card, and the call is a row
   // on the card's glass (it reads on any sky), only with that sentence. Every other notice keeps its
@@ -176,29 +167,23 @@ export function PlanPane({ plan, onGo, dark }: PaneProps) {
       {state?.renewing ? (
         // Karman's own billing page holds the plan, its next payment, card, receipts and cancel;
         // the Plan card stands in while it loads, or if Stripe's side cannot be read
-        <OwnBilling
-          real={!!real}
-          dark={dark}
-          fallback={planCard}
-          want={choice?.planId ?? null}
-          onChanged={() => setReads((n) => n + 1)}
-        />
+        <OwnBilling real={!!real} dark={dark} fallback={planCard} />
       ) : (
         planCard
       )}
       {problem && <Say tone="problem">{problem}</Say>}
-      {required && !offer && upgrades.length > 0 && <Say>That page needs a paid plan.</Say>}
+      {required && !offer && canUpgrade && <Say>That page needs a paid plan.</Say>}
 
       {offer && (
         <Group title="Your choice">
-          <Row name={NAMES[offer.planId]} note={price(offer.planId, offer.term)} />
+          <Row name={PRO_PLAN.name} note={price(offer.term)} />
           {required && <Say>That page needs a paid plan.</Say>}
           <div className={styles.pair}>
             <button
               type="button"
               className={kit.go}
               disabled={busy}
-              onClick={() => upgrade(offer.planId, offer.term)}
+              onClick={() => upgrade(offer.term)}
             >
               Continue to payment
             </button>
@@ -207,29 +192,14 @@ export function PlanPane({ plan, onGo, dark }: PaneProps) {
       )}
 
       {/* while testing, plans are tried with the switch above, never bought by mistake */}
-      {!offer && !state?.testing && upgrades.length > 0 && (
+      {!offer && !state?.testing && canUpgrade && (
         <Group title="Upgrade">
-          <Seg
-            label="How often to pay"
-            value={term}
-            options={[
-              { value: "month", label: "Monthly" },
-              { value: "quarter", label: "Every 3 months" },
-            ]}
-            onChange={setTerm}
-          />
-          {upgrades.map((id) => (
-            <Row key={id} name={NAMES[id]} note={price(id, term)}>
-              <button
-                type="button"
-                className={kit.go}
-                disabled={busy}
-                onClick={() => upgrade(id, term)}
-              >
-                Upgrade
-              </button>
-            </Row>
-          ))}
+          <Seg label="How to pay" value={term} options={TERM_CHOICES} onChange={setTerm} />
+          <Row name={PRO_PLAN.name} note={price(term)}>
+            <button type="button" className={kit.go} disabled={busy} onClick={() => upgrade(term)}>
+              Upgrade
+            </button>
+          </Row>
         </Group>
       )}
 

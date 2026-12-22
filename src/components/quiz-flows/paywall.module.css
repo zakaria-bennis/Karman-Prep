@@ -24,9 +24,9 @@
 
 .term {
   display: inline-grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 4px;
-  width: min(100%, 260px);
+  width: min(100%, 340px);
   padding: 4px;
   border-radius: 14px;
   background: color-mix(in srgb, currentColor 9%, transparent);

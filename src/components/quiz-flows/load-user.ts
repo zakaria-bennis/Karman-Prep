@@ -7,6 +7,11 @@ export async function loadFlowUser(): Promise<{ clerkId: string; user: ShellUser
   return {
     clerkId: ctx.clerkId,
     // the new frame (StageFrame) has no tabs and no account menu, so nav and menu stay empty
-    user: { name: ctx.firstName, email: ctx.email, streak: ctx.streak.current },
+    user: {
+      name: ctx.firstName,
+      email: ctx.email,
+      streak: ctx.streak.current,
+      free: ctx.plan.id === "free",
+    },
   };
 }

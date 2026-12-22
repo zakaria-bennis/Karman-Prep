@@ -1,4 +1,4 @@
-// A renewing plan (Practice, Pro) paid on our own page, /checkout/pay (founder, 2026-11-26: the same
+// A renewing plan (Pro) paid on our own page, /checkout/pay (founder, 2026-11-26: the same
 // payment screen as a cohort seat, not Stripe's page), and a private package bought without a call
 // (Private 10, Private 20; founder, 2026-11-28). startCheckout opens the checkout and sends the
 // buyer to that page with its id; this file is what the page asks: what is to be paid, and whether it
@@ -52,8 +52,10 @@ export type PlanPayment =
       /** The buyer's email and mobile number as Stripe holds them, shown on the page. */
       email: string;
       phone: string;
-      /** A package ends the student's Practice or Pro plan once paid: said before they pay. */
+      /** A package ends the student's Pro plan once paid: said before they pay. */
       ends: string | null;
+      /** Free days before the first payment (a first Pro plan), else 0: the page says $0 today. */
+      trialDays: number;
     }
   /** "clearing": paid from a bank, which takes a few days to arrive. The plan is on meanwhile. */
   | {
@@ -61,7 +63,9 @@ export type PlanPayment =
       spec: StripePriceSpec;
       /** The mobile number given with the payment, "" when Stripe has none. */
       phone: string;
-      /** A package that ended the student's Practice or Pro plan: the line saying so, else null. */
+      /** The plan began with free days: nothing was charged. */
+      trialDays?: number;
+      /** A package that ended the student's Pro plan: the line saying so, else null. */
       ended?: string | null;
       /** A package paid after the SAT day began: the page shows a plain receipt in place of the
        *  welcome, and says nothing about hours (they count once the next SAT date is set). */
@@ -107,6 +111,12 @@ const customerOf = (session: Stripe.Checkout.Session) =>
     ? session.customer
     : null;
 
+/** The free days a checkout was opened with (createPlanPaySession writes them), else 0. */
+const trialOf = (session: Stripe.Checkout.Session) => {
+  const days = Number(session.metadata?.trial ?? 0);
+  return Number.isInteger(days) && days > 0 && days <= 30 ? days : 0;
+};
+
 /** A finished checkout as the page says it: a bank payment is accepted but not yet arrived. */
 const stateOf = (session: Stripe.Checkout.Session) =>
   session.payment_status === "unpaid" ? ("clearing" as const) : ("paid" as const);
@@ -119,7 +129,7 @@ type Recorded = { ok: true; ended: string | null; late?: true } | { ok: false; r
 /** Writes the plan to the account from a finished checkout. The webhook writes the same row. The
  *  mobile number given on the page is kept on the Stripe customer, where the founder reads it (he
  *  calls a family who bought a package without a call). A paid package then ends the student's
- *  Practice or Pro plan (package-rules.ts); if Stripe refuses, the webhook tries again. */
+ *  Pro plan (package-rules.ts); if Stripe refuses, the webhook tries again. */
 async function record(session: Stripe.Checkout.Session, spec: StripePriceSpec): Promise<Recorded> {
   const customer = customerOf(session);
   const phone = session.customer_details?.phone;
@@ -242,6 +252,7 @@ export async function planPayment(
         state: stateOf(session),
         spec,
         phone: phoneOf(session),
+        trialDays: trialOf(session),
         ended: done.ok ? done.ended : null,
         late: done.ok && done.late === true,
       };
@@ -297,6 +308,7 @@ export async function planPayment(
           ...(customer.email ? { receiptEmail: customer.email } : {}),
           returnUrl: planPayReturnUrl(appUrl),
           tap: true,
+          ...(trialOf(session) ? { trialDays: trialOf(session) } : {}),
           // ends with the card checkout's sale (sale-window.ts)
           ...(expiresAt ? { expiresAt } : {}),
         }).catch(() => null)
@@ -319,6 +331,7 @@ export async function planPayment(
       email: customer?.email ?? "",
       phone: customer?.phone ?? "",
       ends,
+      trialDays: trialOf(session),
     };
   } catch (e) {
     console.error("[plan-pay] could not open the payment", e);

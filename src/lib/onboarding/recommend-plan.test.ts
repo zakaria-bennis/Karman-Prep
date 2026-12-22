@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { PRO_PLAN } from "@/lib/marketing/offer";
 import { planSummary, recommendPlan, type RecommendationInput } from "./recommend-plan";
 
 const base: RecommendationInput = {
@@ -30,9 +31,9 @@ describe("recommendPlan", () => {
     expect(pick({ independence: "on_my_own", goalScore: 1340 })).toBe("pro");
   });
 
-  it("picks Pro before Practice: Practice only for a goal under 1300 and under 100 points", () => {
+  it("picks Pro for every student who studies alone: Practice is not sold", () => {
     const alone = { independence: "on_my_own" as const, pace: "quick" as const };
-    expect(pick({ ...alone, baselineScore: 1200, goalScore: 1280 })).toBe("practice");
+    expect(pick({ ...alone, baselineScore: 1200, goalScore: 1280 })).toBe("pro");
     expect(pick({ ...alone, baselineScore: 1200, goalScore: 1300 })).toBe("pro");
     expect(pick({ ...alone, baselineScore: 1150, goalScore: 1280 })).toBe("pro");
   });
@@ -75,7 +76,9 @@ describe("recommendPlan", () => {
 
 describe("planSummary", () => {
   it("sends each plan to its real next step", () => {
-    expect(planSummary("pro").href).toBe("/checkout/start?plan=pro&term=month");
+    // Pro opens on its 3-month term, the one chosen until the family picks another
+    expect(planSummary("pro").href).toBe("/checkout/start?plan=pro&term=quarter");
+    expect(planSummary("pro").price).toBe(`$${PRO_PLAN.threeMonths} every 3 months`);
     expect(planSummary("cohort").href).toBe("/reserve");
     // a private package is bought with no call first (2026-12-19)
     expect(planSummary("private-10").href).toBe("/checkout/start?plan=private-10");

@@ -38,8 +38,10 @@ export interface PaidProps {
   email?: string;
   /** The seat's own page, or the portal. */
   next: string;
-  /** A package that ended the student's Practice or Pro plan: the line saying so. */
+  /** A package that ended the student's Pro plan: the line saying so. */
   ended?: string | null;
+  /** A plan that began with free days: nothing was charged, and when the first payment comes. */
+  note?: string | null;
   /** Said instead of the welcome: no hours could be added (a Cohort seat; notices.ts). */
   instead?: string | null;
   /** A package paid after its SAT day began: a plain receipt (what, paid today, where the details
@@ -58,6 +60,7 @@ export default function Paid({
   email,
   next,
   ended,
+  note,
   instead,
   late,
 }: PaidProps) {
@@ -110,6 +113,7 @@ export default function Paid({
             ))}
           </h1>
           {paid ? null : <p className="pw-paid">{welcome.clearing}</p>}
+          {note ? <p className="pw-paid">{note}</p> : null}
           {ended ? <p className="pw-paid">{ended}</p> : null}
           <a className="btn pw-go" href={next} suppressHydrationWarning>
             <span className="lb">{W.button}</span>

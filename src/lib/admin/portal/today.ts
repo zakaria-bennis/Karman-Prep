@@ -151,7 +151,9 @@ export async function loadToday(now = Date.now()): Promise<TodayData> {
           .gte("current_period_end", new Date(now).toISOString())
           .lte("current_period_end", new Date(now + 7 * DAY).toISOString())
       )
-    ).length;
+    )
+      // the 12-month plan is one payment that does not renew
+      .filter((s) => s.billing_term !== "year").length;
     let dueCount = dueSubs;
     let dueAmount = 0;
     for (const p of input.purchases) {

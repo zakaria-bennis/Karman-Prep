@@ -1,0 +1,141 @@
+/* The pictures on the study plan's tiles (PlanArt.tsx). Every animation is paused until the tiles
+   are on screen: the parent list gets data-seen, which lets them run. */
+.art {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 250px;
+  overflow: visible;
+}
+.art *,
+.days button {
+  animation-play-state: paused;
+}
+[data-seen] .art *,
+[data-seen] .days button {
+  animation-play-state: running;
+}
+
+/* the week: seven rounded squares, lit on the days they study */
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  max-width: 250px;
+}
+.days button {
+  width: 100%;
+  min-width: 0;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  /* a quarter of its side: a rounded square at every size, never a circle */
+  border-radius: 26%;
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+  color: var(--soft);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition:
+    background-color var(--t-ui) var(--out),
+    transform var(--t-ui) var(--out);
+}
+.days button[aria-pressed="true"] {
+  background: rgb(var(--good));
+  color: #06140c;
+  animation: pop 0.45s calc(0.3s + var(--i) * 70ms) var(--out) backwards;
+}
+.days button:active {
+  transform: scale(0.92);
+}
+.days button:focus-visible {
+  outline: var(--ring-w) solid var(--focus-ink, var(--ink));
+  outline-offset: var(--ring-gap);
+}
+@keyframes pop {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.14);
+  }
+}
+
+/* the study time: a sand clock, the sand falling slowly and starting over */
+.sandClock {
+  display: block;
+  width: 96px;
+  height: auto;
+}
+.sandClock * {
+  animation-play-state: paused;
+}
+[data-seen] .sandClock * {
+  animation-play-state: running;
+}
+.glass {
+  fill: color-mix(in srgb, var(--ink) 9%, transparent);
+}
+.cap {
+  fill: color-mix(in srgb, var(--ink) 32%, transparent);
+}
+.sandTop,
+.sandLow {
+  fill: #ecd29a;
+}
+.sandTop {
+  animation: drain 18s linear infinite;
+}
+.sandLow {
+  transform: translateY(-2px);
+  animation: pile 18s linear infinite;
+}
+.stream {
+  fill: none;
+  stroke: #ecd29a;
+  stroke-width: 1.6;
+  stroke-dasharray: 3 2.5;
+  animation: fall 0.5s linear infinite;
+}
+@keyframes drain {
+  to {
+    transform: translateY(22px);
+  }
+}
+@keyframes pile {
+  to {
+    transform: translateY(-20px);
+  }
+}
+@keyframes fall {
+  to {
+    stroke-dashoffset: -5.5;
+  }
+}
+
+/* the exam: a picture of the real quiz screen */
+.shot {
+  display: block;
+  width: 100%;
+  max-width: 300px;
+  height: auto;
+  border-radius: 12px;
+  box-shadow: 0 14px 28px -16px rgb(0 0 0 / 0.7);
+}
+
+/* the skills: windows onto the film behind the page */
+.windows {
+  display: block;
+  width: 100%;
+  max-width: 230px;
+  aspect-ratio: 9.72 / 8.63;
+}
+@media (prefers-reduced-motion: reduce) {
+  .art *,
+  .sandClock *,
+  .days button {
+    animation: none;
+  }
+}

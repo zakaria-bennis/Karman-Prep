@@ -4,8 +4,8 @@ import {
   formatPrice,
   GUARANTEE as G,
   MARCH_PROGRAM as MP,
-  PRACTICE_PLAN,
   PRIVATE_PACKAGES,
+  PRO_LAUNCH,
   PRO_PLAN,
 } from "@/lib/marketing/offer";
 import { list, pairs, section } from "@/lib/marketing/site-copy";
@@ -64,11 +64,32 @@ describe("the pricing page", () => {
     expect(sats("2027-01-05T18:00:00Z")).not.toContain("March 6"); // long closed
   });
 
-  it("prices self-study by the month, three months first", () => {
-    const [practice, pro] = pricingData(new Date("2026-11-13T18:00:00Z")).self;
-    expect(practice.terms?.[0].note).toContain(formatPrice(PRACTICE_PLAN.threeMonths));
-    expect(practice.terms?.[1].price).toBe(formatPrice(PRACTICE_PLAN.monthly));
-    expect(pro.terms?.[1].price).toBe(formatPrice(PRO_PLAN.monthly));
+  it("prices Pro by the month on every term, with what is billed under it", () => {
+    const [pro, ...rest] = pricingData(new Date("2026-12-20T18:00:00Z")).self;
+    expect(rest).toHaveLength(0);
+    const [year, quarter, month] = pro.terms ?? [];
+    expect(year.price).toBe(formatPrice(Math.round(PRO_PLAN.year / 12)));
+    expect(year.note).toContain(formatPrice(PRO_PLAN.year));
+    expect(year.tag).toBe("Best value");
+    expect(year.href).toBe("/checkout/start?plan=pro&term=year");
+    expect(quarter.price).toBe(formatPrice(Math.round(PRO_PLAN.threeMonths / 3)));
+    expect(quarter.note).toContain(formatPrice(PRO_PLAN.threeMonths));
+    expect(month.price).toBe(formatPrice(PRO_PLAN.monthly));
+    expect(month.tag).toBeUndefined();
+    expect(pro.href).toBe(quarter.href);
+  });
+
+  it("crosses out the regular price through the launch's last day, Central, and not after", () => {
+    const quarter = (iso: string) => pricingData(new Date(iso)).self[0].terms?.[1];
+    const on = quarter("2027-03-07T05:30:00Z"); // March 6, 23:30 CST
+    expect(on?.was).toBe(formatPrice(PRO_LAUNCH.regularPrice));
+    expect(on?.more).toBe("Launch price until March 6.");
+    const off = quarter("2027-03-07T06:30:00Z"); // March 7, 00:30 CST
+    expect(off?.was).toBeUndefined();
+    expect(off?.more).toBe("Cancel any time.");
+    // only the 3-month term has a launch price
+    const terms = pricingData(new Date("2026-12-20T18:00:00Z")).self[0].terms ?? [];
+    expect(terms.filter((t) => t.was)).toHaveLength(1);
   });
 });
 

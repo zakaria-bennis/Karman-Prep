@@ -12,6 +12,7 @@ import gsap from "gsap";
 import { useEffect, useRef, useState } from "react";
 import { FREE_PLAN } from "@/lib/marketing/offer";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
+import { readKnown } from "@/lib/onboarding/known";
 import { actionSaveTest } from "@/lib/portal/settings-actions";
 import { actionWelcomed } from "@/lib/portal/welcome-actions";
 import { Buddy } from "./HomeworkBuddy";
@@ -52,7 +53,16 @@ export default function Welcome({ paid, onDone }: { paid: boolean; onDone: () =>
   // the question shows only while the student has no date on file
   const [ask] = useState(() => !onFile);
   const dates = oneEachMonth(real?.satDates ?? []).slice(0, 8);
-  const asking = ask && dates.length > 0;
+  // the plan questions before the account already asked for the SAT (kept in this browser,
+  // lib/onboarding/known.ts), so it is not asked twice (founder, 2026-11-25): a date still offered is
+  // saved with the one press, and "not sure" stays not sure
+  const [told, setTold] = useState<string | null>(null);
+  useEffect(() => {
+    const known = readKnown();
+    if (typeof known.satDate === "string") setTold(known.satDate);
+  }, []);
+  const toldDay = told && (real?.satDates ?? []).includes(told) ? told : null;
+  const asking = ask && dates.length > 0 && told === null;
   // a phone gets a smaller character, drawn at that size (shrinking the big one let it spill onto the words)
   const [small, setSmall] = useState(false);
   useEffect(() => {
@@ -176,7 +186,7 @@ export default function Welcome({ paid, onDone }: { paid: boolean; onDone: () =>
             data-in
             aria-busy={saving || undefined}
             disabled={saving}
-            onClick={() => void go(day)}
+            onClick={() => void go(day ?? toldDay)}
           >
             {saving ? <Orb label="Saving" /> : "Let's go"}
           </button>

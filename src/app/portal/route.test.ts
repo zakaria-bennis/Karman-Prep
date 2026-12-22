@@ -66,7 +66,7 @@ describe("a signed-out student opens the invite", () => {
     const res = await start(req("/join/student/abc/start"), params("abc"));
     expect(res.headers.get("set-cookie")).toBeNull();
     expect(new URL(res.headers.get("location") ?? "").searchParams.get("redirect_url")).toBe(
-      "/learn/tests"
+      "/learn/diagnostic"
     );
   });
 });

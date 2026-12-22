@@ -12,7 +12,7 @@ export async function takeRevenueSnapshot(
   const nowIso = new Date().toISOString();
   const since30d = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
 
-  // Active renewing plans (Practice, Pro, Tutor affiliate) at monthly value.
+  // Active renewing plans (Pro, Tutor affiliate) at monthly value.
   const { data: subRows } = await supabase
     .from("subscriptions")
     .select("plan_id, billing_term")
