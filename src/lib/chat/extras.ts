@@ -201,6 +201,17 @@ export async function channelUnread(
   return { chat, announcements };
 }
 
+/** The two names a list of people to write to shows for one of them. The email is never one: a
+ *  classmate reads this. */
+export function peerNames(user: Parameters<typeof shortName>[0]): {
+  displayName: string;
+  realName: string;
+} {
+  const displayName = shortName(user);
+  const full = [user.first_name, user.last_name].filter(Boolean).join(" ").trim();
+  return { displayName, realName: full || displayName };
+}
+
 /** A name as classmates see it: first name and last initial. */
 export function shortName(user: {
   first_name: string | null;
