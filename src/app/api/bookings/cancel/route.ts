@@ -21,17 +21,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { cancelBooking, CalAdapterError } from "@/lib/integrations/cal";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
   findBookingById,
   getActiveSubscription,
   getUserUuidByClerkId,
-  updateBooking,
 } from "@/lib/supabase/queries/bookings";
-import { releaseTokenFromBooking } from "@/lib/supabase/queries/tokens";
+import { carryOutCancel } from "@/lib/bookings/cancel";
 import { checkCancel, isPack, refusal, type Pack } from "@/lib/bookings/rules";
-import { dropLock, loadStudentBookings, recordChange, takeLock } from "@/lib/bookings/state";
+import { dropLock, loadStudentBookings, takeLock } from "@/lib/bookings/state";
 import { already, calSays, refuse, say, SAY } from "../replies";
 import { cancelBookingBodySchema } from "../schemas";
 
@@ -82,57 +80,21 @@ export async function POST(req: NextRequest) {
     const verdict = checkCancel({ start, now, byTutor, latePass });
     if (!verdict.ok) return refuse(verdict);
 
-    // Cancel on Cal first, then update DB. If Cal fails, DB row
-    // stays 'scheduled'. Cal's 400 "already cancelled" (cancelled out
-    // of band) is the desired final state: let the DB catch up.
-    if (booking.cal_booking_uid) {
-      try {
-        await cancelBooking(booking.cal_booking_uid, body.reason);
-      } catch (err) {
-        const isAdapter = err instanceof CalAdapterError;
-        const alreadyCancelled =
-          isAdapter &&
-          err.statusCode === 400 &&
-          JSON.stringify(err.body ?? "")
-            .toLowerCase()
-            .includes("already");
-        if (!alreadyCancelled) {
-          console.error("[api/bookings/cancel] cal error:", isAdapter ? err.toString() : err);
-          return calSays(err, "cancel");
-        }
-        console.warn(
-          `[api/bookings/cancel] booking ${booking.id} already cancelled on Cal — syncing DB`
-        );
-      }
-    }
-
-    const updated = await updateBooking(booking.id, {
-      status: "cancelled",
-      cancelled_at: new Date().toISOString(),
-      cancelled_within_window: verdict.late,
-      credit_forfeited: false,
-    });
-
-    // The hours go back on every allowed cancel; so does the token, if any. Idempotent.
-    try {
-      await releaseTokenFromBooking(booking.id);
-    } catch (err) {
-      console.error("[api/bookings/cancel] token release failed:", err);
-    }
-
-    await recordChange(db, {
-      bookingId: booking.id,
-      studentId: booking.student_id,
-      kind: "cancel",
-      late: verdict.late,
-      usedLatePass: verdict.usesPass,
+    // Cal first, then the booking; its row stays 'scheduled' when Cal fails
+    // (src/lib/bookings/cancel.ts).
+    const done = await carryOutCancel(db, {
+      booking,
+      by: callerUuid,
       byTutor,
-      fromStart: booking.scheduled_start,
-      toStart: null,
-      byUserId: callerUuid,
+      late: verdict.late,
+      usesPass: verdict.usesPass,
+      reason: body.reason,
     });
-
-    return NextResponse.json({ booking: updated });
+    if (!done.ok) {
+      console.error("[api/bookings/cancel] cal error:", String(done.calendar));
+      return calSays(done.calendar, "cancel");
+    }
+    return NextResponse.json({ booking: done.booking });
   } catch (err) {
     console.error("[api/bookings/cancel] failed:", err);
     return say(500, SAY.broke);

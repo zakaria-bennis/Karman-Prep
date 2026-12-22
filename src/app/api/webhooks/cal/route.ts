@@ -16,6 +16,8 @@
 import { NextResponse } from "next/server";
 import { withWebhookInstrumentation } from "@/lib/observability/webhook";
 import crypto from "node:crypto";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { decidedCancel } from "@/lib/bookings/cancel";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
   findBookingByCalUid,
@@ -236,13 +238,19 @@ export const POST = withWebhookInstrumentation("cal", async (req: Request) => {
       case "BOOKING_CANCELLED": {
         // Already cancelled by /api/bookings/cancel, which decided the window and the credit
         // (the late pass included): use its decision, for the tokens and for the email.
-        const decided = booking.status === "cancelled";
-        const withinWindow = decided
-          ? booking.cancelled_within_window === true
-          : isWithinCancellationWindow(booking.scheduled_start);
-        const forfeit = decided
-          ? booking.credit_forfeited
-          : shouldForfeitCredit(booking.plan_tier, withinWindow);
+        // This can arrive before the site has marked the booking: the decision is then read from
+        // where it was written down before Cal was told (src/lib/bookings/cancel.ts). With none,
+        // the session was canceled on Cal itself, and the policy below decides.
+        const decided =
+          booking.status === "cancelled"
+            ? {
+                withinWindow: booking.cancelled_within_window === true,
+                forfeit: booking.credit_forfeited,
+              }
+            : await decidedCancel(createAdminClient() as unknown as SupabaseClient, booking);
+        const withinWindow =
+          decided?.withinWindow ?? isWithinCancellationWindow(booking.scheduled_start);
+        const forfeit = decided?.forfeit ?? shouldForfeitCredit(booking.plan_tier, withinWindow);
         if (booking.status !== "cancelled") {
           await updateBooking(booking.id, {
             status: "cancelled",
