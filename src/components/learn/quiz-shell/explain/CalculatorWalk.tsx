@@ -121,7 +121,7 @@ export function CalculatorWalk({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
           >
-            {why ? <MathText text={why} /> : "Press Next. Each press types one line."}
+            {why ? <MathText text={why} /> : "Each press types one line."}
           </motion.p>
         </AnimatePresence>
       </div>
@@ -138,7 +138,7 @@ export function CalculatorWalk({
             onStart?.();
           }}
         >
-          <span>Next</span>
+          <span>Next line</span>
           <ChevronIcon size={18} />
         </button>
       </div>

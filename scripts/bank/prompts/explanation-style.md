@@ -19,7 +19,16 @@ Say why, not just what.
 
 ## How the screen shows the text
 
-The explanation is drawn as plain text with line breaks kept, and math typeset from LaTeX.
+The screen reads this text into a short view with the full steps closed under it
+(`src/lib/explanations/from-text.ts`), so keep to the shapes below: the labels, the numbered steps and the
+`• ` lines are how it finds the parts. Each reason under "Why the others are wrong" goes on the choice it
+names, so its first words should say the mistake in full. Words quoted from the passage are lit there,
+so quote them exactly. A text in another shape is shown whole, as plain text with its line breaks and
+math typeset from LaTeX.
+
+An explanation can also be stored in parts beside this text (`src/lib/explanations/schema.ts`, column
+`explanation_parts`): written to be short, with calculator steps where typing helps. Check each one with
+`explanationProblems` (`src/lib/explanations/check.ts`).
 
 - Put every piece of math, every variable and every number that is part of math inside `\(` and
   `\)`: `\(3x + 5 = 20\)`, `\(x\)`, `\(\frac{3}{4}\)`. Plain counts in words ("two steps") stay
