@@ -198,7 +198,7 @@ export function LevelCheckReport({
             <i className={e.orbit} aria-hidden="true" />
             <div>
               <p className={s.label}>{W.offerLabel}</p>
-              <h2>{offerTitle(total, goal)}</h2>
+              <h2 className={l.offerTitle}>{offerTitle(total, goal)}</h2>
               <p>{W.offerText}</p>
             </div>
             <div className={e.offerGo}>
