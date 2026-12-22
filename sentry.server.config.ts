@@ -4,7 +4,7 @@
 // ============================================================
 
 import * as Sentry from "@sentry/nextjs";
-import { scrubBreadcrumb, scrubEvent } from "@/lib/observability/sentry-scrub";
+import { scrubBreadcrumb, scrubEvent, scrubTransaction } from "@/lib/observability/sentry-scrub";
 
 Sentry.init({
   dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
@@ -12,6 +12,7 @@ Sentry.init({
   sendDefaultPii: false,
   // Strip URL query strings and mask emails before anything is sent.
   beforeSend: scrubEvent,
+  beforeSendTransaction: scrubTransaction,
   beforeBreadcrumb: scrubBreadcrumb,
   environment: process.env.NODE_ENV ?? "development",
   enabled: process.env.NODE_ENV === "production",
