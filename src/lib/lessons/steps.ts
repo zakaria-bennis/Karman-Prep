@@ -66,8 +66,10 @@ export interface TapStep extends Base {
 
 export interface ChooseStep extends Base {
   do: "choose";
-  /** The problem or the text it is about, when `say` is not enough. */
+  /** The problem or the text it is about, when `say` is not enough. The answer lands in its blank. */
   text?: Rich;
+  /** The answer is about the blank ("a good word"), so it does not land in it. */
+  apart?: boolean;
   figure?: Figure;
   options: Rich[];
   right: number;

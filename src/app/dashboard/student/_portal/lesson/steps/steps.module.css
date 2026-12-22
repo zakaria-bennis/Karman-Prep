@@ -352,6 +352,11 @@
   cursor: pointer;
 }
 
+/* a table needs the room for its columns */
+.figure:has(table) {
+  width: min(100%, 420px);
+}
+
 /* ---- two trays and a card ---- */
 .sort {
   display: grid;
@@ -691,6 +696,11 @@
   .option {
     padding: 10px 16px;
     font-size: 17px;
+  }
+
+  /* a picture, a line of text and three choices fit one screen */
+  .figure {
+    width: min(100%, 250px, 25vh);
   }
 
   .options[data-short] .option {

@@ -9,6 +9,7 @@ const parts: Part[] = [
         do: "choose",
         say: "Before the choices, ask: is the blank **good** or **bad**?",
         text: "She failed for years, refused to give up, and finally succeeded. Her friends admired her ______.",
+        apart: true,
         options: ["Good", "Bad"],
         right: 0,
         no: [null, "Her friends admired it. People admire good things."],
