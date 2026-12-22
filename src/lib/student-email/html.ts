@@ -3,7 +3,8 @@
  * (src/lib/parent/daily-email.ts). Nothing here is decoration: every line is their own day.
  */
 import { esc } from "@/lib/parent/esc";
-import { howLong, type StudentEmail } from "./model";
+import { howLong } from "@/lib/study-plan/summary";
+import type { StudentEmail } from "./model";
 
 export const studentSubject = (e: StudentEmail) => {
   const n = e.tasks.length;

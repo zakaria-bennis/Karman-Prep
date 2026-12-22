@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import type { PortalData } from "@/lib/portal/data";
 import { studentHtml, studentSubject } from "./html";
-import { howLong, recentWin, studentEmail, type StudentEmail } from "./model";
+import { howLong } from "@/lib/study-plan/summary";
+import { recentWin, studentEmail, type StudentEmail } from "./model";
 import { runStudentEmails, type EmailStudent, type StudentEmailDeps } from "./run";
 import { BATCH, isStudentTime, studentEmailOn } from "./schedule";
 

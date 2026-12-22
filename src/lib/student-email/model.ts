@@ -4,9 +4,16 @@
  * their Today page is drawn from, so the two always agree. Pure, so it is tested.
  */
 import type { PortalData } from "@/lib/portal/data";
-import type { RealWork } from "@/lib/portal/homework";
 import { readStudyChoice } from "@/lib/portal/study-choice";
 import { studyChoice } from "@/lib/study-plan/student";
+import {
+  CHALLENGE_MINUTES,
+  DAILY_MINUTES,
+  EXAM_MINUTES,
+  about,
+  minutesOf,
+  weekSoFar,
+} from "@/lib/study-plan/summary";
 import { addDayKey, dayStart } from "@/lib/dates/calendar-days";
 import { between } from "@/lib/portal/progress";
 
@@ -28,28 +35,10 @@ export interface StudentEmail {
 }
 export type NoEmail = "plan" | "rest-day" | "nothing-left" | "sat" | "unread";
 
-/** About how long each takes at a steady pace, reading the explanations. */
-const MINUTES = { lesson: 10, set: 15, trial: 10, review: 10, cards: 5 } as const;
-const DAILY_MINUTES = 15;
-const CHALLENGE_MINUTES = 5;
-const EXAM_MINUTES = 145;
 /** The plan gives nothing in the last two days before the SAT (study-plan/engine.ts). */
 const QUIET_DAYS = 2;
 /** How recent a win is still news. */
 const WIN_DAYS = 3;
-
-const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
-
-/** This week's plan tasks and the ones done. A task carried from day to day is one task. */
-function weekSoFar(work: readonly RealWork[], today: string) {
-  const sunday = -dayStart(today).getDay();
-  const tasks = new Map<string, boolean>();
-  for (const w of work) {
-    if (!w.task || w.task.locked || w.from < sunday || w.from > 0) continue;
-    tasks.set(w.task.id, tasks.get(w.task.id) || w.state === "done");
-  }
-  return { done: [...tasks.values()].filter(Boolean).length, given: tasks.size };
-}
 
 /** One true thing worth saying, the biggest first; null when there is none. */
 export function recentWin(data: Pick<PortalData, "student" | "streak">): string | null {
@@ -93,23 +82,17 @@ export function studentEmail(data: PortalData, today: string): StudentEmail | No
   if (!data.today.challengeDone) add({ name: "Challenge", much: "2 questions" }, CHALLENGE_MINUTES);
   for (const w of data.homework.work)
     if (w.from === 0 && w.state === "todo" && w.task && !w.task.locked)
-      add({ name: w.name, much: w.much }, MINUTES[w.task.type]);
+      add({ name: w.name, much: w.much }, minutesOf(w));
   if (!tasks.length) return "nothing-left";
 
   return {
     firstName: data.firstName,
     tasks,
-    minutes: Math.max(5, Math.round(minutes / 5) * 5),
+    minutes: about(minutes),
     week: weekSoFar(data.homework.work, today),
     win: recentWin(data),
     daysLeft: daysLeft !== null && daysLeft > 0 ? daysLeft : null,
   };
-}
-
-/** "35 minutes", "1 hour", "2 hours 25 minutes". */
-export function howLong(minutes: number): string {
-  const [h, m] = [Math.floor(minutes / 60), minutes % 60];
-  return [h && plural(h, "hour"), m && plural(m, "minute")].filter(Boolean).join(" ");
 }
 
 /** The first day a student who has not come back since is written to no more. */

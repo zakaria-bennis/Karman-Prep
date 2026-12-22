@@ -34,22 +34,6 @@ export function ScoreRoad({
   );
 }
 
-/** One plain fact in the bar's own space (the first exam with no official start, or the start when
- *  it carries no points target): no bar and no gain, since there is no target to measure toward, and
- *  the card keeps its size. */
-export function RoadFact({ name, value }: { name: string; value: number }) {
-  return (
-    <div className={styles.road}>
-      <span className={styles.roadSpace} aria-hidden="true" />
-      <p className={styles.roadEnds}>
-        <span>
-          {name} <b>{value}</b>
-        </span>
-      </p>
-    </div>
-  );
-}
-
 /** How many of the 72 skills sit at each level, Not started first. */
 export function levelsOf(child: ChildView): number[] {
   const levels = [0, 0, 0, 0];

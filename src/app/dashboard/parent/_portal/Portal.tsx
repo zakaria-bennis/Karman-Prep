@@ -216,6 +216,8 @@ export default function Portal({
     () => ({ data, child, rail, still, dark, setDark, go, ask: setAsking, say, refresh }),
     [data, child, rail, still, dark, setDark, go, say, refresh]
   );
+  // the team's answers this parent has not seen
+  const unread = child?.thread.filter((m) => m.from === "staff" && !m.readAt).length ?? 0;
   const who = data.parent.firstName || data.parent.email || "You";
 
   return (
@@ -264,7 +266,13 @@ export default function Portal({
                       type="button"
                       className={shell.item}
                       aria-current={item === page ? "page" : undefined}
-                      aria-label={item === "account" ? `${who}, account` : LABEL[item]}
+                      aria-label={
+                        item === "account"
+                          ? `${who}, account`
+                          : item === "chat" && unread
+                            ? `${LABEL.chat}, ${unread} unread`
+                            : LABEL[item]
+                      }
                       whileTap={{ scale: still ? 1 : 0.9 }}
                       transition={POP}
                       onClick={() => go(item)}
@@ -282,6 +290,11 @@ export default function Portal({
                           <Icon name={item as ParentIcon} />
                         )}
                       </motion.span>
+                      {item === "chat" && unread > 0 && (
+                        <i className={shell.badge} aria-hidden="true">
+                          {unread}
+                        </i>
+                      )}
                       <span className={shell.word} data-word>
                         {LABEL[item]}
                       </span>
@@ -358,7 +371,7 @@ export default function Portal({
                 exit={still ? undefined : "gone"}
               >
                 {page === "home" && <Home />}
-                {page === "progress" && <Progress />}
+                {page === "progress" && <Progress onDay={openDay} />}
                 {page === "guarantee" && <Guarantee />}
                 {page === "chat" && <Chat />}
                 {page === "schedule" && <Schedule />}

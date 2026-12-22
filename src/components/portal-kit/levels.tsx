@@ -3,6 +3,7 @@
 // definition of each mark. They need the Library's `library` class on an ancestor (kitRoot in kit.tsx).
 import type { ReactNode } from "react";
 import lib from "@/app/dashboard/student/_portal/library.module.css";
+import { LevelGem } from "@/app/dashboard/student/_portal/LevelGem";
 import { LEVELS } from "@/app/dashboard/student/_portal/skills72";
 import kit from "./kit.module.css";
 
@@ -53,14 +54,14 @@ export function LevelRing({ counts, children }: { counts: number[]; children: Re
   );
 }
 
-/** What each green means, with its count. `only` keeps some levels (top first). */
+/** Each level's own gem, with its name and its count. `only` keeps some levels (top first). */
 export function LevelKey({ counts, only = [3, 2, 1, 0] }: { counts: number[]; only?: number[] }) {
   return (
     <ul className={lib.key}>
       {only.map((level) => (
         <li key={level}>
           <span>
-            <i data-level={level} />
+            <LevelGem level={level} size={22} />
             {LEVELS[level]}
             <b>{counts[level] ?? 0}</b>
           </span>

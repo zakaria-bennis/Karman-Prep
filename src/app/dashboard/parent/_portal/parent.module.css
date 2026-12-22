@@ -371,22 +371,6 @@
   opacity: 0.7;
 }
 
-.quote {
-  display: grid;
-  gap: 8px;
-}
-
-.quote p {
-  font-weight: 500;
-  line-height: 1.5;
-}
-
-.quote footer {
-  color: var(--soft);
-  font-size: 13px;
-  font-weight: 600;
-}
-
 /* every page sits centered, its title above it at the same left edge */
 .crumbs,
 .page {

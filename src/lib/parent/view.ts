@@ -14,6 +14,8 @@ import type { PromiseStatus } from "./promise";
 import type { DailyEmailChoice } from "./daily-email-schedule";
 import type { InviteStatus } from "./student-invite-model";
 import type { DailyReport } from "./daily-report-build";
+import type { DayView } from "./today";
+import type { Raised } from "@/lib/skills/moves";
 
 /** Said when an admin viewing as a parent tries to change something: viewing changes nothing. */
 export const VIEWING_AS = "You're viewing as this parent, so nothing can be changed here.";
@@ -40,15 +42,6 @@ export interface SessionView {
   status: string;
   joinUrl: string | null;
   recordingUrl: string | null;
-}
-
-export interface WorkView {
-  id: string;
-  name: string;
-  much: string;
-  state: "todo" | "done" | "missing" | "closed";
-  /** Days from today: 0 today, below 0 past. */
-  from: number;
 }
 
 export interface ChatLine {
@@ -84,13 +77,21 @@ export interface ChildView {
   testDate: string | null;
   /** Progress, as the student's own portal works it out, with every answer left out. */
   student: Student;
-  streak: number;
-  today: { dailyDone: boolean; challengeDone: boolean };
+  /** Today's work and the week so far (today.ts), as the student's own Today page has it. */
+  day: DayView;
   /** Skills at each level (0 not started to 3 proficient), by section. */
   skills: { section: "Reading and Writing" | "Math"; levels: [number, number, number, number] }[];
-  /** The last exam's three costliest skills. */
-  reinforce: string[];
-  homework: WorkView[] | null;
+  /** The skills that became Proficient and still are, newest first, with the day each did. */
+  raised: Raised[];
+  /** How many skills were Proficient at the end of each day of the student's log, today last. */
+  proficient: number[];
+  /** What they are working on now: the study plan's skills for the week, or the three that cost the most
+   *  on the last exam. Each with what it asks, in plain words. */
+  working: { name: string; means: string }[];
+  /** The next full-length exam on the student's own plan: the day it is due and which one it is. */
+  exam: { due: string; number: number } | null;
+  /** The student's own character, in what they have on (Rewards). */
+  look: { face: string; outfit: Record<string, string> };
   upcoming: SessionView[];
   past: SessionView[];
   hours: { total: number; used: number; booked: number; left: number } | null;
@@ -113,7 +114,21 @@ export interface ChildView {
   parents: { id: string; name: string; me: boolean }[];
   /** A daily report exists for this plan (Pro, Cohort, Private). */
   daily: boolean;
+  /** The parts whose read failed: each screen says so where the part would be, never "nothing". */
+  failed: ChildPart[];
 }
+
+/** A part of the child's view that is read on its own and may fail on its own. */
+export type ChildPart =
+  | "progress"
+  | "day"
+  | "raised"
+  | "sessions"
+  | "notes"
+  | "chat"
+  | "messages"
+  | "billing"
+  | "parents";
 
 export interface ParentView {
   parent: { firstName: string | null; email: string | null; isAdmin: boolean };
@@ -130,8 +145,11 @@ export interface ParentView {
   };
   invites: { id: string; status: InviteStatus; expiresAt: string; studentName: string | null }[];
   waiting: { studentFirstName: string; expiresAt: string }[];
-  /** The open child's daily report, when the Day page is asked for and the plan has one. */
-  day: { report: DailyReport; today: string } | null;
+  /** The open child's daily report, when the Day page is asked for and the plan has one. "failed" when it
+   *  could not be read. */
+  day: { report: DailyReport; today: string; work: DayView } | "failed" | null;
+  /** The parent's own choices, seats or sent links could not be read. */
+  failed: ("settings" | "seats" | "links")[];
 }
 
 /** A paid seat whose student has no account yet: its own link brings the seat with it. While one

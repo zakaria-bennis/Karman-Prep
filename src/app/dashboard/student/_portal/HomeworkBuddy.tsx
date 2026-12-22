@@ -13,15 +13,27 @@
 import gsap from "gsap";
 import { useEffect, useRef, useState } from "react";
 import { Dressed } from "./accessories";
-import { useEquipped } from "./equipped";
+import { useEquipped, type Equipped } from "./equipped";
 import { CLASS, type HomeworkDay } from "./homeworkData";
 import { calm, cut, two } from "./homeworkMotion";
 import styles from "./homework.module.css";
 
 const MIN = 60_000;
 
-export function Buddy({ size, cheer }: { size: number; cheer: number }) {
-  const { face, outfit } = useEquipped();
+export function Buddy({
+  size,
+  cheer,
+  look,
+  label = "Your character",
+}: {
+  size: number;
+  cheer: number;
+  /** Another student's character: a parent sees their child's, in what it has on. */
+  look?: Equipped;
+  label?: string;
+}) {
+  const mine = useEquipped();
+  const { face, outfit } = look ?? mine;
   const lean = useRef<HTMLSpanElement>(null);
   const body = useRef<HTMLButtonElement>(null);
   const burst = useRef<HTMLSpanElement>(null);
@@ -157,7 +169,7 @@ export function Buddy({ size, cheer }: { size: number; cheer: number }) {
       <button
         ref={body}
         type="button"
-        aria-label="Your character"
+        aria-label={label}
         onClick={() => {
           trick(presses.current++);
         }}
