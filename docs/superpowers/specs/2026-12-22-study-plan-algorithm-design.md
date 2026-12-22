@@ -1,7 +1,13 @@
 # The study plan's algorithm: design
 
-Status: written from the founder's answers of 2026-12-22, waiting for his go-ahead. Not built. What runs
-today is the simpler plan in `src/lib/study-plan/`.
+Status: approved by the founder on 2026-12-22 and built in `src/lib/study-plan/`: `read.ts` (why a skill is
+missed, points to gain), `engine.ts` (the day, the week's focus, plateaus), `skill-map.ts`, `student.ts`,
+`answers.ts` and `store.ts`. The skill map (which skill sits under which) is a draft for him to correct.
+`npx tsx scripts/study-plan/simulate.ts` prints eight weeks for seven made-up students.
+
+Three things differ from the text below. The SAT share of a Math skill is its domain's, shared evenly,
+because only the domains were measured. An easier set can raise a skill to Understanding but never to
+Proficient. A review day opens the student's missed quiz questions, not the exam's own review page.
 
 ## What it does
 

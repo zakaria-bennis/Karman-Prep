@@ -52,6 +52,39 @@ function Spot({ workshop }: { workshop: ReturnType<typeof useWorkshops>[number] 
   );
 }
 
+/** The three or four skills the plan is about this week (founder, 2026-12-22: shown to the student). */
+export function FocusLine({ skills }: { skills?: readonly string[] }) {
+  if (!skills?.length) return null;
+  return (
+    <p className={styles.focus}>
+      <b>This week</b>
+      {skills.map((name) => (
+        <span key={name}>{name}</span>
+      ))}
+    </p>
+  );
+}
+
+/** The day is done: Endless mode for a student who wants more. Never counted as work left. */
+export function MoreEndless({
+  onPlay,
+}: {
+  onPlay: (section: "Reading and Writing" | "Math") => void;
+}) {
+  return (
+    <section className={`${lib.glass} ${styles.more}`} aria-label="Want more?">
+      <p>
+        <b>Want more?</b> Play Endless mode until three misses.
+      </p>
+      {(["Reading and Writing", "Math"] as const).map((section) => (
+        <button key={section} type="button" className={kit.quiet} onClick={() => onPlay(section)}>
+          {section}
+        </button>
+      ))}
+    </section>
+  );
+}
+
 /** "Due Saturday, 4d 13h", and a way to start it early: an exam on the plan is never locked. */
 export function ExamDue({ due, now, onStart }: { due: Date; now: number; onStart: () => void }) {
   const t = cut(due.getTime() - now);

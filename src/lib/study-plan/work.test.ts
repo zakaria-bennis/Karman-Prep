@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { forecast, marked, skillStates, taskDone, workOfTask, type PlanRun } from "./work";
-import type { PlanTask } from "./engine";
+import { focusOn, forecast, marked, taskDone, workOfTask, type PlanRun } from "./work";
+import { sundayOf, type PlanTask, type Student } from "./engine";
+import { skillsNow } from "./read";
 
 const TODAY = "2026-12-22";
 const run = (over: Partial<PlanRun>): PlanRun => ({
   day: TODAY,
   mode: "set",
   skillId: "rw-main-idea",
-  answers: [],
+  rose: false,
   tested: [],
   ...over,
 });
@@ -21,14 +22,6 @@ const task = (over: Partial<PlanTask> = {}): PlanTask => ({
 });
 
 describe("what the plan reads of a student's work", () => {
-  it("counts a skill's newest answers, from sets and the level check", () => {
-    const states = skillStates({ "Central ideas": 1 }, [
-      run({ day: "2026-12-01", tested: [{ id: "rw-main-idea", right: 0, total: 8 }] }),
-      run({ answers: Array.from({ length: 8 }, () => ({ skill: "Central ideas", ok: true })) }),
-    ]);
-    expect(states["rw-main-idea"]).toEqual({ level: 1, right: 8, total: 8 });
-  });
-
   it("marks a task done by a run of its kind on its skill, since it was given", () => {
     expect(taskDone(task(), [run({})])).toBe(true);
     expect(taskDone(task(), [run({ mode: "endless" })])).toBe(false);
@@ -37,12 +30,32 @@ describe("what the plan reads of a student's work", () => {
     // a lesson only by its own mark
     expect(taskDone(task({ type: "lesson" }), [run({ mode: "lesson" })])).toBe(false);
     expect(taskDone(task({ type: "lesson", done: true }), [])).toBe(true);
+    // a review of every mistake has no skill of its own
+    const review = task({ type: "review", skillId: "mistakes" });
+    expect(taskDone(review, [run({ mode: "review", skillId: null })])).toBe(true);
+    expect(taskDone(review, [run({ mode: "review" })])).toBe(false);
   });
 
   it("does not call yesterday done for work finished today", () => {
     const [yesterday] = marked([{ day: "2026-12-21", tasks: [task()] }], [run({})]);
     expect(yesterday.tasks[0].done).toBe(false);
   });
+});
+
+const student: Student = {
+  skills: skillsNow({ levels: {}, answers: [], sets: [] }),
+  satDate: "2026-12-28",
+  size: 2,
+  studyDays: [0, 1, 2, 3, 4, 5, 6],
+  strong: { "Reading and Writing": false, Math: false },
+};
+
+it("keeps a week's focus to the end of its week, and has none in the first week", () => {
+  const kept = { week: sundayOf(TODAY), skills: ["m-circles"] };
+  expect(focusOn(TODAY, student, [], kept)).toBe(kept);
+  expect(focusOn("2026-12-27", student, [], kept)?.week).toBe("2026-12-27");
+  const opening = [{ day: TODAY, kind: "practice" as const, skills: [] }];
+  expect(focusOn(TODAY, { ...student, opening }, [], kept)).toBeNull();
 });
 
 describe("the plan on the page", () => {
@@ -78,7 +91,7 @@ describe("the plan on the page", () => {
 
   it("forecasts the days ahead and stops at the SAT", () => {
     const days = [{ day: TODAY, tasks: [task({ since: TODAY })] }];
-    const ahead = forecast({ today: TODAY, days, skills: {}, satDate: "2026-12-28", count: 11 });
+    const ahead = forecast({ today: TODAY, days, student, focus: null, count: 11 });
     expect(ahead.map((d) => d.day).at(-1)).toBe("2026-12-28");
     expect(ahead.at(-1)!.tasks).toEqual([]);
     // the set given today counts as done, so tomorrow moves on

@@ -50,10 +50,11 @@ vi.mock("@/lib/study-plan/actions", () => ({ planTaskDoneAction: opened }));
 vi.mock("@/lib/painting/useStill", () => ({ useStill: () => true }));
 
 import Homework from "./Homework";
+import type { TaskType } from "@/lib/study-plan/engine";
 import { workOfTask } from "@/lib/study-plan/work";
 
 const TODAY = "2026-12-22";
-const task = (type: "lesson" | "set" | "cards", skillId: string) => ({
+const task = (type: TaskType, skillId: string) => ({
   id: `${type}:${skillId}:${TODAY}`,
   type,
   skillId,
@@ -137,6 +138,44 @@ describe("Today", () => {
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(screen.queryByRole("button", { name: "Start Transitions" })).toBeNull();
     expect(screen.getByLabelText("4 left today")).toBeTruthy();
+  });
+
+  it("starts an easier set, a time trial and a review as what they are", () => {
+    data = student({ dailyDone: true });
+    (data as ReturnType<typeof student>).homework.work = [
+      { ...task("set", "m-circles"), aim: "easier" as const },
+      task("trial", "m-percentages"),
+      task("review", "rw-main-idea"),
+      task("review", "mistakes"),
+    ].map((t) => workOfTask(t, TODAY, TODAY, false));
+    show();
+    for (const name of ["Circle", "Percentages", "Central ideas", "Mistakes to fix"])
+      fireEvent.click(screen.getByRole("button", { name: new RegExp(`^Start ${name}`) }));
+    expect(play.mock.calls.map(([r]) => r)).toEqual([
+      expect.objectContaining({ kind: "set", skillId: "m-circles", aim: "easier" }),
+      { kind: "trial", scope: { kind: "skill", skillId: "m-percentages" } },
+      { kind: "review", skillId: "rw-main-idea" },
+      { kind: "review", skillId: undefined },
+    ]);
+  });
+
+  it("names the week's focus, and offers Endless mode only once the day is done", () => {
+    data = student();
+    show();
+    expect(screen.queryByText("This week")).toBeNull();
+    expect(screen.queryByRole("region", { name: "Want more?" })).toBeNull();
+    cleanup();
+    data = student({ dailyDone: true });
+    const { homework } = data as ReturnType<typeof student>;
+    homework.work = [];
+    Object.assign(homework.plan, { focus: ["Percentages", "Central ideas"] });
+    show();
+    expect(screen.getByText("This week").parentElement?.textContent).toContain("Percentages");
+    fireEvent.click(screen.getByRole("button", { name: "Math" }));
+    expect(play).toHaveBeenCalledWith({
+      kind: "endless",
+      scope: { kind: "section", section: "Math" },
+    });
   });
 
   it("puts Free's later days behind the trial", () => {

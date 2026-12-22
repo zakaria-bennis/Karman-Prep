@@ -27,7 +27,7 @@ export const SORTS = {
   cards: "Flashcards",
   trial: "Time trial",
   lesson: "Lesson",
-  endless: "Endless mode",
+  review: "Review",
 } as const;
 export type Sort = keyof typeof SORTS;
 
@@ -45,9 +45,11 @@ export type Work = {
   review?: string;
   /** A task of the study plan: what Start opens. Locked, it waits behind the free trial. */
   task?: {
-    type: "lesson" | "set" | "trial" | "endless" | "cards";
-    /** The skill; for cards, the pack (src/lib/vocabulary/packs.ts). */
+    type: "lesson" | "set" | "trial" | "review" | "cards";
+    /** The skill; for cards, the pack (src/lib/vocabulary/packs.ts); "mistakes" for all of them. */
     skillId: string;
+    /** Where a set starts, against the skill's level. */
+    aim?: "easier" | "harder";
     id: string;
     locked: boolean;
   };
@@ -168,8 +170,8 @@ export const planWeekOf = (week: number, today: Date): HomeworkDay[] =>
       .slice(0, 3)
       .map((w, n) => ({
         ...w,
-        ...(n === 0 ? { sort: "lesson" as const, much: "Lesson. New skill." } : {}),
-        ...(n === 1 ? { much: "8 questions. You missed 3 of 4 lately." } : {}),
+        ...(n === 0 ? { sort: "lesson" as const, much: "Lesson. Something new." } : {}),
+        ...(n === 1 ? { much: "8 questions. Let's take this one slower." } : {}),
         ...(n === 1 && d.from % 2 === 0
           ? {
               kind: "rw" as const,
@@ -182,6 +184,9 @@ export const planWeekOf = (week: number, today: Date): HomeworkDay[] =>
         state: d.from === 0 ? ("todo" as const) : w.state,
       })),
   }));
+
+/** The design page's focus skills for the week. */
+export const PLAN_FOCUS = ["Central ideas", "Percentages", "Subject-verb agreement"];
 
 /** The cohort is in its third week of nine. */
 export const WEEK_NOW = 3;

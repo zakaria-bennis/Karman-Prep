@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { answerCoins, coinsFor, COIN_STAND_INS } from "@/lib/coins/earn";
 import { multiplierOn } from "@/lib/coins/multiplier";
-import { bestRun, dailyMoves, setAnswersOf, setMove } from "./mastery";
+import { aimed, bestRun, dailyMoves, setAnswersOf, setMove } from "./mastery";
 import type { Level72 } from "./types";
 
 const oks = (pattern: string) => [...pattern].map((c) => ({ ok: c === "1" }));
@@ -40,6 +40,21 @@ describe("skill set mastery (3, 4, 5 right in a row)", () => {
   it("never moves a half-finished set, and never more than one level", () => {
     expect(setMove(0, oks("11111"), false).to).toBe(0);
     expect(setMove(0, oks("11111111"), true).to).toBe(1);
+  });
+});
+
+describe("the study plan's easier and harder sets", () => {
+  it("start two levels of difficulty away, an easier one never past the usual start", () => {
+    expect(aimed(3, 7, "easier")).toEqual({ startDifficulty: 1, maxDifficulty: 3 });
+    expect(aimed(3, 7, "harder")).toEqual({ startDifficulty: 5, maxDifficulty: 7 });
+    expect(aimed(6, 6, "harder")).toEqual({ startDifficulty: 6, maxDifficulty: 6 });
+    expect(aimed(3, 7)).toEqual({ startDifficulty: 3, maxDifficulty: 7 });
+  });
+  it("move a level as any set does, but an easier one never to Proficient", () => {
+    const right = Array.from({ length: 8 }, () => ({ ok: true }));
+    expect(setMove(1, right, true, "easier").to).toBe(2);
+    expect(setMove(2, right, true, "easier").to).toBe(2);
+    expect(setMove(2, right, true, "harder").to).toBe(3);
   });
 });
 

@@ -31,7 +31,8 @@ export function preloadPlay() {
 let holder: object | null = null;
 
 export type PlayRequest =
-  | { kind: "set"; skillId: string; skill: string }
+  /** `aim`: the study plan starts it easier or harder than the skill's level would. */
+  | { kind: "set"; skillId: string; skill: string; aim?: "easier" | "harder" }
   | { kind: "daily" }
   | { kind: "endless"; scope: PlayScope }
   /** Mistakes to review, or (`setId`) a curated review set the tutor sent. */

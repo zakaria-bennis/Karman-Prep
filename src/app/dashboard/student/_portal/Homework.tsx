@@ -34,6 +34,7 @@ import {
   WEEK_NOW,
   WEEKS,
   realWeek,
+  PLAN_FOCUS,
   planWeekOf,
   weekOf,
   type HomeworkDay,
@@ -42,7 +43,7 @@ import {
 import { usePortalData, useToday } from "./portalData";
 import DidntLoad, { UNREAD_WORDS } from "./DidntLoad";
 import { usePlay } from "./play/usePlay";
-import { NextWorkshop } from "./TodayParts";
+import { FocusLine, MoreEndless, NextWorkshop } from "./TodayParts";
 import plan from "./todayParts.module.css";
 import { everySkill, type Found } from "./progressBreakdowns";
 import { planTaskDoneAction } from "@/lib/study-plan/actions";
@@ -498,6 +499,7 @@ export default function Homework({
           </div>
         </header>
 
+        {planned && week === 0 && <FocusLine skills={real ? real.plan?.focus : PLAN_FOCUS} />}
         {/* beside what did load, so the student knows the list may be short */}
         {failed && <DidntLoad inline />}
         {whole ? (
@@ -579,6 +581,10 @@ export default function Homework({
                 }
                 if (task && real) {
                   const skill = skill72(task.skillId);
+                  if (task.type === "review") {
+                    playing.current = id;
+                    return play({ kind: "review", skillId: skill?.id });
+                  }
                   if (!skill) return;
                   if (task.type === "lesson") {
                     void planTaskDoneAction({ taskId: task.id }).then(
@@ -589,11 +595,10 @@ export default function Homework({
                     return found && onSkill?.(found);
                   }
                   playing.current = id;
-                  const scope = { kind: "skill", skillId: skill.id } as const;
                   return play(
                     task.type === "set"
-                      ? { kind: "set", skillId: skill.id, skill: skill.name }
-                      : { kind: task.type, scope }
+                      ? { kind: "set", skillId: skill.id, skill: skill.name, aim: task.aim }
+                      : { kind: "trial", scope: { kind: "skill", skillId: skill.id } }
                   );
                 }
                 if (piece?.review) {
@@ -611,6 +616,11 @@ export default function Homework({
           </div>
         )}
       </section>
+      {planned && !whole && day.from === 0 && left === 0 && (
+        <MoreEndless
+          onPlay={(section) => play({ kind: "endless", scope: { kind: "section", section } })}
+        />
+      )}
       {planned && !whole && <NextWorkshop where="foot" />}
     </div>
   );

@@ -23,7 +23,7 @@ import {
   planIcs,
   type KnownSkill,
   type PlanDay,
-} from "./level-check-plan";
+} from "@/lib/study-plan/level-check-plan";
 import p from "./level-check-plan.module.css";
 import art from "./plan-art.module.css";
 import { DaySquares } from "./PlanArt";

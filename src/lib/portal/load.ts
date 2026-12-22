@@ -37,6 +37,7 @@ import { dayKey } from "@/lib/student/streak";
 import { challengeRun } from "@/lib/daily-challenge/streak-run";
 import { loadHomework, workshopOf } from "./homework";
 import { loadStudyPlan } from "@/lib/study-plan/store";
+import { planExams } from "@/lib/study-plan/student";
 import { readSittings } from "./mistakes";
 import { loadRewards } from "./rewards";
 import { payUnpaidRunCoins } from "@/lib/play/server/unpaid-coins";
@@ -573,7 +574,9 @@ export async function loadPortalData(
                 free: ctx.plan.id === "free",
                 satDate: ctx.testDate ? ctx.testDate.slice(0, 10) : null,
                 levels: Object.fromEntries(NAMES.map((n) => [n, skills[n].level])),
-                exams: examSittings.map((x) => x.completed_at),
+                scores: exams,
+                exams: planExams(examSittings),
+                prefs: settings?.prefs,
                 done,
               },
               nowMs

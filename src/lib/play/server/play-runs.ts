@@ -22,6 +22,7 @@ import type {
 import { buildView, lexLess } from "@/lib/assembler/run-view";
 import { stableHash } from "@/lib/catalog-practice/picker";
 import { targetDifficulty } from "@/lib/daily-ten/select";
+import { aimed } from "@/lib/play/mastery";
 import { SKILLS72, skill72, type Section72 } from "@/lib/skills/ids72";
 import type { PlayScope } from "../types";
 import { loadLevels72 } from "./levels72";
@@ -83,7 +84,9 @@ export function scopeName(scope: PlayScope): string {
 export async function startSkillSet(
   clerkId: string,
   skillId: string,
-  serveNext: ServeNext
+  serveNext: ServeNext,
+  /** The study plan's step back or push on: two levels of difficulty either way. */
+  aim?: "easier" | "harder"
 ): Promise<RunView> {
   const skill = skill72(skillId);
   if (!skill) throw new Error("Practice session is unavailable");
@@ -105,7 +108,8 @@ export async function startSkillSet(
     pool72([skill.id], access.maxDifficulty, access.practiceSet, 80, asked),
   ]);
   const level = levels.get(skill.id) ?? 0;
-  const startDifficulty = targetDifficulty(OLD_LEVEL[level], access.maxDifficulty);
+  const usual = targetDifficulty(OLD_LEVEL[level], access.maxDifficulty);
+  const { startDifficulty, maxDifficulty } = aimed(usual, access.maxDifficulty, aim);
   // a Math skill short of eight fresh questions is filled up with questions made on demand
   const fresh = pool.items.filter((i) => !history.has(i.id)).length;
   if (fresh < SET_SIZE)
@@ -144,9 +148,9 @@ export async function startSkillSet(
       size,
       skillId: pool.items[0].skillId,
       startDifficulty,
-      maxDifficulty: access.maxDifficulty,
+      maxDifficulty,
     },
-    play: { mode: "set", skillId: skill.id },
+    play: { mode: "set", skillId: skill.id, ...(aim ? { aim } : {}) },
   };
   const run = await insertRun({
     studentId: clerkId,

@@ -49,11 +49,13 @@ export function setAnswersOf(
 export function setMove(
   from: Level72,
   answers: readonly { ok: boolean; rescued?: boolean; hint?: boolean }[],
-  complete: boolean
+  complete: boolean,
+  /** An easier set from the study plan never makes a skill Proficient. */
+  aim?: "easier" | "harder"
 ): { from: Level72; to: Level72; run: number; needed: number } {
   const run = bestRun(answers);
   const needed = RUN_TO_REACH[Math.min(3, from + 1)];
-  const up = complete && from < 3 && run >= needed;
+  const up = complete && from < (aim === "easier" ? 2 : 3) && run >= needed;
   return { from, to: (up ? from + 1 : from) as Level72, run, needed };
 }
 
@@ -73,4 +75,12 @@ export function dailyMoves(
     if (to !== from) moves.push({ skillId, from, to });
   }
   return moves;
+}
+
+/** Where a set starts and how hard it may get. An easier set never climbs past the skill's usual start. */
+export function aimed(usual: number, most: number, aim?: "easier" | "harder") {
+  if (aim === "easier")
+    return { startDifficulty: Math.max(1, usual - 2), maxDifficulty: Math.max(2, usual) };
+  if (aim === "harder") return { startDifficulty: Math.min(most, usual + 2), maxDifficulty: most };
+  return { startDifficulty: usual, maxDifficulty: most };
 }

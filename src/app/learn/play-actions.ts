@@ -108,12 +108,18 @@ function seedOf(clerkId: string): string {
 
 export type Started = { view: RunView; seed: string };
 
-export async function actionStartSkillSet(input: { skillId: string }) {
+export async function actionStartSkillSet(input: { skillId: string; aim?: "easier" | "harder" }) {
   return wrap(() =>
     timedStart("set", async (): Promise<Started> => {
       const id = await startingStudentId();
-      const parsed = z.object({ skillId }).strict().parse(input);
-      return { view: await startSkillSet(id, parsed.skillId, serveNext), seed: seedOf(id) };
+      const parsed = z
+        .object({ skillId, aim: z.enum(["easier", "harder"]).optional() })
+        .strict()
+        .parse(input);
+      return {
+        view: await startSkillSet(id, parsed.skillId, serveNext, parsed.aim),
+        seed: seedOf(id),
+      };
     })
   );
 }

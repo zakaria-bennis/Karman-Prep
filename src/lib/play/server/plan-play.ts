@@ -101,7 +101,7 @@ export async function planPlay(
       const from = levels.get(skill.id) ?? 0;
       const complete = rows.length >= (run.form.adaptive?.size ?? SET_SIZE);
       // an answer given with the hint open does not count toward the run (mastery.ts)
-      const move = setMove(from, setAnswersOf(rows, play.rescued), complete);
+      const move = setMove(from, setAnswersOf(rows, play.rescued), complete, play.aim);
       levelsUp = move.to - move.from;
       out.level = { skillId: skill.id, skill: skill.name, from: move.from, to: move.to };
       if (complete)

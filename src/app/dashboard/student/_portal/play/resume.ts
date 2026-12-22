@@ -63,7 +63,12 @@ const localQuestion = z.object({
   subject: z.enum(["math", "reading", "reading_writing"]).optional(),
 });
 const requestSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("set"), skillId: id, skill: z.string() }),
+  z.object({
+    kind: z.literal("set"),
+    skillId: id,
+    skill: z.string(),
+    aim: z.enum(["easier", "harder"]).optional(),
+  }),
   z.object({ kind: z.literal("daily") }),
   z.object({ kind: z.literal("endless"), scope: scopeSchema }),
   z.object({

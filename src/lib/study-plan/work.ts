@@ -1,42 +1,29 @@
 // The study plan in the shape the Homework screen draws (homeworkData.ts). Pure, so it is tested.
-import { SKILLS72, skill72 } from "@/lib/skills/ids72";
+import { skill72 } from "@/lib/skills/ids72";
 import { addDayKey } from "@/lib/dates/calendar-days";
 import { deckPack } from "@/lib/vocabulary/packs";
 import { between } from "@/lib/portal/progress";
 import type { RealWork } from "@/lib/portal/homework";
-import { buildDay, type PlanTask, type SkillState, type StoredDay } from "./engine";
+import {
+  ALL_MISTAKES,
+  buildDay,
+  sundayOf,
+  weekFocus,
+  type Focus,
+  type PlanTask,
+  type StoredDay,
+  type Student,
+} from "./engine";
 
 /** A finished run, as far as the plan needs it. */
 export interface PlanRun {
   day: string;
   mode: string | null;
   skillId: string | null;
-  answers: readonly { skill: string; ok: boolean }[];
+  /** A skill set that raised its skill's level. */
+  rose: boolean;
+  /** The level check: how each skill it asked went. */
   tested: readonly { id: string; right: number; total: number }[];
-}
-
-const RECENT = 8;
-const ID_OF = new Map(SKILLS72.map((s) => [s.name, s.id]));
-
-/** Each skill's level with its last eight answers or so, the newest runs first. */
-export function skillStates(
-  levels: Readonly<Record<string, number>>,
-  runs: readonly PlanRun[]
-): Record<string, SkillState> {
-  const out: Record<string, SkillState> = Object.fromEntries(
-    SKILLS72.map((s) => [s.id, { level: levels[s.name] ?? 0, right: 0, total: 0 }])
-  );
-  const add = (id: string | undefined, right: number, total: number) => {
-    const s = id ? out[id] : undefined;
-    if (!s || s.total! >= RECENT) return;
-    s.right! += right;
-    s.total! += total;
-  };
-  for (const run of [...runs].sort((a, b) => b.day.localeCompare(a.day))) {
-    for (const t of run.tested) add(t.id, t.right, t.total);
-    for (const a of run.answers) add(ID_OF.get(a.skill), a.ok ? 1 : 0, 1);
-  }
-  return out;
 }
 
 /** A task is done when its lesson was opened, its pack of cards gone through, or a run of its kind on its skill finished since. */
@@ -46,7 +33,10 @@ export const taskDone = (task: PlanTask, runs: readonly PlanRun[], until = "9999
     task.type !== "cards" &&
     runs.some(
       (r) =>
-        r.mode === task.type && r.skillId === task.skillId && r.day >= task.since && r.day <= until
+        r.mode === task.type &&
+        (r.skillId ?? ALL_MISTAKES) === task.skillId &&
+        r.day >= task.since &&
+        r.day <= until
     ));
 
 export const marked = (days: readonly StoredDay[], runs: readonly PlanRun[]): StoredDay[] =>
@@ -60,13 +50,13 @@ const MUCH = {
   lesson: "Lesson",
   set: "8 questions",
   trial: "Against the clock",
-  endless: "Until 3 misses",
+  review: "Your missed questions",
 } as const;
 const SORT = {
   lesson: "lesson",
   set: "skill",
   trial: "trial",
-  endless: "endless",
+  review: "review",
   cards: "cards",
 } as const;
 
@@ -82,9 +72,9 @@ export function workOfTask(
   const from = between(today, day);
   return {
     id: `${day}:${task.id}`,
-    kind: skill?.section === "Math" ? "math" : "rw",
+    kind: task.skillId === ALL_MISTAKES ? "mixed" : skill?.section === "Math" ? "math" : "rw",
     sort: SORT[task.type],
-    name: pack?.label ?? skill?.name ?? "Practice",
+    name: pack?.label ?? skill?.name ?? "Mistakes to fix",
     much:
       task.type === "cards"
         ? pack
@@ -98,6 +88,7 @@ export function workOfTask(
     task: {
       type: task.type,
       skillId: task.skillId,
+      ...(task.aim ? { aim: task.aim } : {}),
       id: task.id,
       // the flashcards are open to every plan in the Library, so the plan never locks them
       locked: locked && !task.done && task.type !== "cards",
@@ -110,29 +101,34 @@ export function workOfTask(
 export function forecast(input: {
   today: string;
   days: readonly StoredDay[];
-  skills: Readonly<Record<string, SkillState>>;
-  satDate: string | null;
+  student: Student;
+  focus: Focus | null;
   count: number;
-  packs?: readonly string[];
 }): StoredDay[] {
+  const { today, student } = input;
   const done = (d: StoredDay) => ({ ...d, tasks: d.tasks.map((t) => ({ ...t, done: true })) });
-  const history = input.days.map((d) => (d.day === input.today ? done(d) : d));
+  const history = input.days.map((d) => (d.day === today ? done(d) : d));
   const out: StoredDay[] = [];
+  let focus = input.focus;
   for (let i = 1; i <= input.count; i++) {
-    const day = addDayKey(input.today, i);
-    if (input.satDate && day > input.satDate && input.satDate >= input.today) break;
-    const next = {
-      day,
-      tasks: buildDay({
-        day,
-        history,
-        skills: input.skills,
-        satDate: input.satDate,
-        packs: input.packs,
-      }),
-    };
+    const day = addDayKey(today, i);
+    if (student.satDate && day > student.satDate && student.satDate >= today) break;
+    focus = focusOn(day, student, history, focus);
+    const next = { day, tasks: buildDay({ day, student, history, focus }) };
     out.push(next);
     history.push(done(next));
   }
   return out;
+}
+
+/** The focus skills on a day: the week's, picked anew from Sunday; none while the level check's own first
+ *  week runs. */
+export function focusOn(
+  day: string,
+  student: Student,
+  history: readonly StoredDay[],
+  kept: Focus | null
+): Focus | null {
+  if (student.opening?.some((o) => o.day === day)) return null;
+  return kept?.week === sundayOf(day) ? kept : weekFocus(day, student, history);
 }

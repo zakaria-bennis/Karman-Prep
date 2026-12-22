@@ -20,6 +20,8 @@ export type PlayForm = {
   /** The 72-skill a skill set or a skill's endless run, trial or review is on. */
   skillId?: string;
   scope?: PlayScope;
+  /** Skill set: started easier or harder than the level asks, by the study plan. */
+  aim?: "easier" | "harder";
   /** Endless: misses that end the run. */
   hearts?: number;
   /** Each question's 72-skill (and domain), for the levels, the coins and endless's picking. */

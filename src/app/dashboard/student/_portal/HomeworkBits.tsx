@@ -59,8 +59,9 @@ export function SortIcon({ sort }: { sort: Sort }) {
         // an open book
         <path d="M14 8C11 5.500 7.500 5 4 5.500V21c3.500-.5 7 0 10 2.500C17 21 20.500 20.500 24 21V5.500C20.500 5 17 5.500 14 8ZM14 8v15.500" />
       )}
-      {sort === "endless" && (
-        <path d="M14 14c-2.500-3.500-4.500-5-6.500-5a5 5 0 0 0 0 10c2 0 4-1.500 6.500-5s4.500-5 6.500-5a5 5 0 0 1 0 10c-2 0-4-1.500-6.500-5Z" />
+      {sort === "review" && (
+        // an arrow that goes round and comes back
+        <path d="M6 9.500A10 10 0 1 1 4 14M5.500 4v5.500H11" />
       )}
       {sort === "strategy" && (
         <>

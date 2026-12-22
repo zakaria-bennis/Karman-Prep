@@ -71,7 +71,7 @@ export async function openActivity(
   };
   switch (request.kind) {
     case "set":
-      return run(actionStartSkillSet({ skillId: request.skillId }));
+      return run(actionStartSkillSet({ skillId: request.skillId, aim: request.aim }));
     case "daily":
       // the start page's read of today's ten, when it made one (dailyMix.ts)
       return run(takeDailyMix(timeZone(), who));
