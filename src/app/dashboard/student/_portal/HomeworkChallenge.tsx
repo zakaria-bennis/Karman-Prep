@@ -149,6 +149,17 @@ export function ChallengeBanner({
   useEffect(() => {
     if (now) setGoing(true);
   }, [now]);
+  // Once the questions are up, the city fills the screen by the stylesheet's rule, not by the sizes the
+  // grow left on the card: those were the window's when Take it on was pressed, so a window resized
+  // since, or a frame the card was not drawn in, showed the Library through the see-through quiz
+  // (founder, 2026-12-21, scrolling fast). Before the paint, so the card never shows at either size.
+  const up = playing !== null;
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!up || !el) return;
+    gsap.set(el, { clearProps: "padding" });
+    gsap.set(el.querySelector("[data-card]"), { clearProps: "width,height,borderRadius,--h" });
+  }, [up]);
   // it arrives: the dark comes up, the card springs in, and its pieces follow one after another.
   // Before the first paint (a layout effect), so the card is never drawn whole and then snapped
   // away to start its entrance: that blink read as a gap on a phone (2026-12-04)
@@ -198,6 +209,7 @@ export function ChallengeBanner({
       ref={ref}
       className={styles.screen}
       data-going={going || undefined}
+      data-up={up || undefined}
       data-pinched={pinched || undefined}
       role="dialog"
       aria-modal="true"
