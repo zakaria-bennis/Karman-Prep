@@ -1,0 +1,1027 @@
+/* The proposed home page (page.tsx beside this file). Everything is scoped under .ks.fnl, so the live pages
+   never see it. The world, the type, the buttons and the sections kept from the live page are styled where
+   they always were (painted.css, home.css); here are only the two new sections, the closing, and the few
+   places where a kept section sits closer to its neighbour.
+   Glass is the portals' own, as on /program (portals.css .kpw): flat, tinted, no edge and no glow. */
+.ks.fnl {
+  --fn-glass: rgb(255 251 244 / 0.72);
+  --fn-lens: rgb(255 255 255 / 0.5);
+  --fn-line: rgb(29 26 34 / 0.2);
+  --fn-edge: rgb(29 26 34 / 0.6);
+  --fn-soft: #3f3a47;
+  --fn-lift: 0 18px 44px -18px rgb(24 28 58 / 0.5), 0 2px 8px rgb(24 28 58 / 0.1);
+  --fn-frost: blur(15px) saturate(1.6) brightness(1.04);
+  /* right and wrong, and the picked letter, are the quiz's (quiz-shell.module.css) */
+  --fn-right: #12834a;
+  --fn-wrong: #c9302c;
+  --fn-step: #2a4fc4;
+  /* a settled spring: quick, one small overshoot */
+  --fn-slide: linear(
+    0,
+    0.22 8%,
+    0.58 18%,
+    0.86 28%,
+    1.012 38%,
+    1.05 46%,
+    1.04 54%,
+    1.012 66%,
+    0.998 78%,
+    1
+  );
+}
+.ks.fnl[data-mode="dark"] {
+  --fn-glass: rgb(14 16 34 / 0.7);
+  --fn-lens: rgb(255 255 255 / 0.07);
+  --fn-line: rgb(255 255 255 / 0.2);
+  --fn-edge: rgb(246 241 231 / 0.4);
+  --fn-soft: #d6cfc2;
+  --fn-lift: 0 18px 44px -18px rgb(0 0 0 / 0.7), 0 2px 8px rgb(0 0 0 / 0.3);
+  --fn-frost: blur(15px) saturate(1.4) brightness(0.9);
+  --fn-right: #3ddc84;
+  --fn-wrong: #ff6b5b;
+  --fn-step: #a9c1ff;
+}
+.ks.fnl main {
+  overflow-x: clip;
+}
+.ks.fnl .fn-glass {
+  border-radius: 16px;
+  background: var(--fn-glass);
+  -webkit-backdrop-filter: var(--fn-frost);
+  backdrop-filter: var(--fn-frost);
+  box-shadow: var(--fn-lift);
+}
+/* one question leads to the next: less empty air between two sections than the live page has */
+@media (min-width: 641px) {
+  .ks.fnl .sect {
+    padding-block: clamp(72px, 11.5vh, 130px);
+  }
+}
+
+@media (min-width: 1001px) {
+  .ks.fnl :is(.how, .who) h2 {
+    max-width: 25ch;
+  }
+}
+
+/* ---------- what arrives with the scroll: up from a little below, tied to the finger, never to a clock ---------- */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .ks.fnl:not(.still-motion) .fn-come {
+      animation: fn-come linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 28%;
+    }
+    .ks.fnl:not(.still-motion) .fn-try .fn-panes {
+      animation: fn-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 26%;
+    }
+  }
+}
+@keyframes fn-come {
+  from {
+    opacity: 0;
+    transform: translateY(44px);
+  }
+}
+@keyframes fn-rise {
+  from {
+    transform: translateY(70px) scale(0.955);
+  }
+}
+
+/* ---------- 3. try one (TryOne.tsx) ---------- */
+.ks.fnl .try h2 {
+  max-width: none;
+}
+.ks.fnl .fn-try {
+  position: relative;
+  width: 100%;
+  display: grid;
+  gap: 12px;
+}
+.ks.fnl .fn-panes {
+  display: grid;
+  grid-template-columns: minmax(0, 57fr) minmax(0, 43fr);
+  gap: 12px;
+}
+.ks.fnl .fn-pane {
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  transition:
+    transform 0.7s var(--fn-slide),
+    opacity 0.3s var(--out),
+    visibility 0s;
+}
+.ks.fnl .fn-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  min-height: 49px;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--fn-line) 60%, transparent);
+  font-size: 16px;
+  font-weight: 600;
+}
+.ks.fnl .fn-head b {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0;
+  background: var(--ink);
+  color: var(--cream);
+}
+.ks.fnl[data-mode="dark"] .fn-head b {
+  background: #f6f1e7;
+  color: #12142a;
+}
+.ks.fnl .fn-head h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.ks.fnl .fn-stem {
+  margin: 0 0 20px;
+  font-size: 18px;
+  line-height: 1.55;
+  font-weight: 500;
+}
+/* the answers share whatever height the explanation asks for, so neither pane ends in empty glass */
+.ks.fnl .fn-choices {
+  flex: 1;
+  display: grid;
+  grid-auto-rows: minmax(56px, 1fr);
+  gap: 12px;
+}
+.ks.fnl .fn-choice {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 16px;
+  border: 1.5px solid var(--fn-edge);
+  border-radius: 16px;
+  background: var(--fn-lens);
+  color: inherit;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform var(--t-press) var(--out),
+    background-color var(--t-ui) var(--out),
+    border-color var(--t-ui) var(--out);
+}
+.ks.fnl .fn-choice[aria-disabled] {
+  cursor: default;
+}
+.ks.fnl .fn-choice:not([aria-disabled]):active {
+  transform: scale(0.985);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ks.fnl .fn-choice:not([aria-disabled]):hover {
+    border-color: currentColor;
+    background: color-mix(in srgb, currentColor 9%, var(--fn-lens));
+  }
+}
+.ks.fnl .fn-letter,
+.ks.fnl .fn-fly {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1.5px solid var(--fn-edge);
+  border-radius: 50%;
+  font-size: 14.5px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1;
+}
+.ks.fnl .fn-choice[data-mark="right"] {
+  --m: var(--fn-right);
+}
+.ks.fnl .fn-choice[data-mark="wrong"] {
+  --m: var(--fn-wrong);
+}
+.ks.fnl .fn-choice[data-mark] {
+  border-color: var(--m);
+  background: color-mix(in srgb, var(--m) 20%, var(--fn-lens));
+}
+.ks.fnl .fn-choice[data-mark] .fn-letter,
+.ks.fnl .fn-fly {
+  border-color: var(--m);
+  background: var(--m);
+  color: #fffdf8;
+}
+.ks.fnl .fn-fly[data-right="true"] {
+  --m: var(--fn-right);
+}
+.ks.fnl .fn-fly[data-right="false"] {
+  --m: var(--fn-wrong);
+}
+.ks.fnl[data-mode="dark"] :is(.fn-choice[data-mark] .fn-letter, .fn-fly) {
+  color: #12142a;
+}
+.ks.fnl .fn-fly {
+  position: absolute;
+  z-index: 5;
+  pointer-events: none;
+}
+/* a wrong pick shakes its head; a right one lifts and settles (Choices.tsx in the quiz) */
+.ks.fnl .fn-choice[data-picked][data-mark="wrong"] {
+  animation: fn-no 0.42s var(--out);
+}
+.ks.fnl .fn-choice[data-picked][data-mark="right"] {
+  animation: fn-yes 0.46s var(--out);
+}
+@keyframes fn-no {
+  16% {
+    transform: translateX(-8px);
+  }
+  34% {
+    transform: translateX(7px);
+  }
+  52% {
+    transform: translateX(-5px);
+  }
+  70% {
+    transform: translateX(3px);
+  }
+  86% {
+    transform: translateX(-1px);
+  }
+}
+@keyframes fn-yes {
+  45% {
+    transform: translateY(-5px) scale(1.018);
+  }
+}
+/* going back and forth between the two panes, on a phone */
+.ks.fnl .fn-turn {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: -4px 0 -4px auto;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ks.fnl .fn-turn svg {
+  width: 8px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ks.fnl .fn-back svg {
+  transform: scaleX(-1);
+}
+
+/* the explanation */
+.ks.fnl .fn-says {
+  margin: 0 0 14px;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.ks.fnl .fn-bars {
+  display: block;
+  width: 100%;
+  max-width: 400px;
+  height: auto;
+  margin-bottom: 16px;
+  overflow: visible;
+}
+.ks.fnl .fn-bars text {
+  fill: currentColor;
+  font-family: var(--font-hanken), system-ui, sans-serif;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.ks.fnl .fn-bars .bar {
+  fill: color-mix(in srgb, currentColor 18%, transparent);
+  transform-box: fill-box;
+  transform-origin: 0 50%;
+}
+.ks.fnl .fn-bars .bar[data-last] {
+  fill: color-mix(in srgb, var(--fn-right) 42%, transparent);
+}
+.ks.fnl .fn-bars .was {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+}
+.ks.fnl .fn-steps {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: s;
+}
+.ks.fnl .fn-steps li {
+  counter-increment: s;
+  position: relative;
+  padding-left: 36px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.ks.fnl .fn-steps li::before {
+  content: counter(s);
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1.5px solid color-mix(in srgb, var(--fn-step) 70%, transparent);
+  border-radius: 50%;
+  color: var(--fn-step);
+  font-size: 13px;
+  font-weight: 700;
+}
+.ks.fnl .fn-why {
+  margin-top: 14px;
+}
+.ks.fnl .fn-why b {
+  margin-right: 4px;
+  font-weight: 700;
+}
+/* the bars and the steps arrive in the order they are read */
+.ks.fnl .fn-try[data-done] :is(.bar, .fn-steps li) {
+  animation: fn-grow 0.5s var(--out) calc(0.5s + var(--k) * 0.16s) both;
+}
+.ks.fnl .fn-try[data-done] .fn-steps li {
+  animation-name: fn-step-in;
+  animation-delay: calc(0.62s + var(--k) * 0.16s);
+}
+@keyframes fn-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes fn-step-in {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+}
+
+/* wide: the question waits in the middle, then makes room for the explanation */
+@media (min-width: 901px) {
+  .ks.fnl .fn-try:not([data-done]) .fn-q {
+    transform: translateX(calc(21.5% / 0.57));
+  }
+  .ks.fnl .fn-try:not([data-done]) .fn-x {
+    visibility: hidden;
+    opacity: 0;
+    transform: translateX(64px);
+  }
+}
+/* narrow: both panes in one place, one slid out of the way */
+@media (max-width: 900px) {
+  .ks.fnl .fn-panes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ks.fnl .fn-pane {
+    grid-area: 1 / 1;
+    padding: 16px;
+  }
+  .ks.fnl .fn-turn {
+    display: inline-flex;
+  }
+  .ks.fnl .fn-back {
+    order: 2;
+  }
+  .ks.fnl .fn-try:not([data-done]) .fn-turn {
+    visibility: hidden;
+  }
+  .ks.fnl .fn-try[data-view="question"] .fn-x {
+    visibility: hidden;
+    transform: translateX(calc(100% + var(--gutter)));
+    transition-delay: 0s, 0s, 0.7s;
+  }
+  .ks.fnl .fn-try[data-view="explanation"] .fn-q {
+    visibility: hidden;
+    transform: translateX(calc(-100% - var(--gutter)));
+    transition-delay: 0s, 0s, 0.7s;
+  }
+  /* they start as the pane arrives, not under the question */
+  .ks.fnl .fn-try[data-view="question"] :is(.bar, .fn-steps li) {
+    animation: none;
+  }
+}
+
+/* the three places an answer goes */
+.ks.fnl .fn-places {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ks.fnl .fn-place {
+  display: grid;
+  align-content: start;
+  padding: 16px 20px 18px;
+}
+.ks.fnl .fn-place h3 {
+  margin: 0 0 12px;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.ks.fnl .fn-piece {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  margin-bottom: 10px;
+}
+/* several sentences in one place, one showing: all keep their room, so nothing below ever moves */
+.ks.fnl .fn-says-one {
+  display: grid;
+}
+.ks.fnl .fn-says-one p {
+  grid-area: 1 / 1;
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.45;
+  transition:
+    opacity 0.3s var(--out),
+    transform 0.5s var(--fn-slide);
+}
+.ks.fnl .fn-says-one p[aria-hidden] {
+  opacity: 0;
+  transform: translateY(10px);
+}
+.ks.fnl .fn-says-one p[data-was] {
+  transform: translateY(-10px);
+}
+/* tomorrow's ten questions; the sixth, the first of the math, is the one this answer chose */
+.ks.fnl .fn-dots {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 300px;
+}
+.ks.fnl .fn-dots i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: color-mix(in srgb, currentColor 26%, transparent);
+  transition:
+    background-color var(--t-ui) var(--out),
+    transform 0.6s var(--fn-slide);
+}
+.ks.fnl .fn-place[data-landed] .fn-dots .fn-spot {
+  background: var(--go);
+  transform: scale(1.8);
+}
+/* a line of the tutor's list, and a line of the parent's report: the skill, and what was made of it */
+.ks.fnl :is(.fn-seen, .fn-row) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 40px;
+  padding: 0 12px 0 5px;
+  border-radius: 10px;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  font-size: 16px;
+  font-weight: 600;
+}
+.ks.fnl .fn-row {
+  justify-content: space-between;
+  padding-left: 12px;
+}
+/* what the row said before, and what it says now, in one place */
+.ks.fnl .fn-swap {
+  display: grid;
+  justify-items: end;
+}
+.ks.fnl .fn-swap > * {
+  grid-area: 1 / 1;
+  transition:
+    opacity 0.3s var(--out),
+    transform 0.5s var(--fn-slide);
+}
+.ks.fnl .fn-swap small {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--fn-soft);
+}
+.ks.lit.fnl .fn-swap b {
+  font-size: 16px;
+  letter-spacing: 0;
+}
+.ks.fnl .fn-place:not([data-landed]) .fn-swap b,
+.ks.fnl .fn-place[data-landed] .fn-swap small {
+  opacity: 0;
+  transform: scale(0.8);
+}
+.ks.fnl .fn-seen i {
+  --m: var(--fn-wrong);
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--fn-edge);
+  font-size: 14.5px;
+  font-style: normal;
+  font-weight: 700;
+}
+.ks.fnl .fn-try[data-right="true"] .fn-seen i {
+  --m: var(--fn-right);
+}
+.ks.fnl .fn-place:not([data-landed]) .fn-seen i {
+  color: transparent;
+}
+.ks.fnl .fn-place[data-landed] .fn-seen i {
+  box-shadow: none;
+  background: var(--m);
+  color: #fffdf8;
+}
+.ks.fnl[data-mode="dark"] .fn-place[data-landed] .fn-seen i {
+  color: #12142a;
+}
+/* the page's one action, and beside it who gets the tutor and the report */
+.ks.fnl .fn-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 28px;
+  margin-top: 12px;
+}
+.ks.fnl .fn-with {
+  flex: 1 1 16em;
+  max-width: 28em;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+@media (max-width: 900px) {
+  .ks.fnl .fn-places {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ks.fnl .fn-place {
+    padding: 16px;
+  }
+}
+
+/* ---------- 4. the seven ways, on a phone: one row to swipe instead of seven screens to pass ---------- */
+@media (max-width: 640px) {
+  .ks.fnl .ways {
+    display: flex;
+    gap: 12px;
+    width: calc(100% + var(--gutter) * 2);
+    margin-inline: calc(var(--gutter) * -1);
+    padding: 4px var(--gutter) 26px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--gutter);
+    scrollbar-width: none;
+  }
+  .ks.fnl .ways::-webkit-scrollbar {
+    display: none;
+  }
+  .ks.fnl .ways li:nth-child(n) {
+    flex: 0 0 78%;
+    scroll-snap-align: start;
+  }
+  /* the ones past the edge are there when they are swiped to, not still arriving */
+  .ks.fnl .ways li.rv:nth-child(n + 3) {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- 7. the price beside the promise (PricePromise.tsx) ---------- */
+.ks.fnl .fn-deal {
+  gap: 20px clamp(24px, 3.4vw, 48px);
+  align-items: stretch;
+}
+.ks.fnl .fn-deal .gua-line {
+  grid-column: 1 / -1;
+  max-width: 34em;
+  margin: 0;
+}
+.ks.fnl .fn-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+/* the score line */
+.ks.fnl .fn-score {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 2px 16px;
+}
+.ks.fnl .fn-score label {
+  font-size: 18px;
+  font-weight: 600;
+}
+.ks.lit.fnl .fn-from {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: clamp(26px, 2.4vw, 34px);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.ks.fnl .fn-from svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ks.fnl .fn-line2 {
+  --thumb: 30px;
+  grid-column: 1 / -1;
+  position: relative;
+  height: 48px;
+}
+.ks.fnl .fn-track {
+  position: absolute;
+  inset: 18px calc(var(--thumb) / 2);
+  border-radius: 6px;
+  background: color-mix(in srgb, currentColor 20%, transparent);
+}
+/* where they are, over where we promise to take them: cut to length, so both keep their round ends */
+.ks.fnl .fn-track i {
+  position: absolute;
+  inset: 0;
+}
+.ks.fnl .fn-track .then {
+  background: var(--go);
+  clip-path: inset(0 calc(100% - var(--b) * 100%) 0 0 round 6px);
+  transition: clip-path 0.6s var(--fn-slide);
+}
+.ks.fnl .fn-track .now {
+  z-index: 1;
+  background: currentColor;
+  clip-path: inset(0 calc(100% - var(--a) * 100%) 0 0 round 6px);
+}
+.ks.fnl .fn-line2 input {
+  -webkit-appearance: none;
+  appearance: none;
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.ks.fnl .fn-line2 input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 0;
+  border-radius: 50%;
+  background: var(--cream);
+  box-shadow:
+    0 0 0 3px var(--ink),
+    0 6px 14px -4px rgb(0 0 0 / 0.5);
+  cursor: grab;
+  transition: transform var(--t-press) var(--out);
+}
+.ks.fnl .fn-line2 input::-moz-range-thumb {
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 0;
+  border-radius: 50%;
+  background: var(--cream);
+  box-shadow:
+    0 0 0 3px var(--ink),
+    0 6px 14px -4px rgb(0 0 0 / 0.5);
+  cursor: grab;
+}
+.ks.fnl .fn-line2 input:active::-webkit-slider-thumb {
+  transform: scale(1.12);
+  cursor: grabbing;
+}
+.ks.fnl .fn-line2 input:focus-visible {
+  outline-offset: 0;
+  border-radius: 24px;
+}
+/* the plans: the receipts' own list, its light sliding to the one picked */
+.ks.fnl .fn-plans {
+  flex: 1;
+  position: relative;
+  display: grid;
+  grid-auto-rows: minmax(76px, 1fr);
+}
+.ks.fnl .fn-plans::before {
+  content: "";
+  position: absolute;
+  inset: 0 -6px auto;
+  height: calc(100% / var(--n));
+  border-radius: 16px;
+  background: var(--cream);
+  box-shadow: 0 10px 26px -18px rgb(29 26 34 / 0.55);
+  transform: translateY(calc(var(--at) * 100%));
+  transition: transform 0.6s var(--fn-slide);
+}
+.ks.fnl[data-mode="dark"] .fn-plans::before {
+  background: rgb(255 250 243 / 0.2);
+  box-shadow: none;
+}
+.ks.fnl .fn-plans button {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 128px;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 10px;
+  border: 0;
+  border-top: 1.5px solid var(--fn-line);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ks.fnl .fn-plans button:last-child {
+  border-bottom: 1.5px solid var(--fn-line);
+}
+.ks.fnl .fn-plans button[aria-checked="true"],
+.ks.fnl .fn-plans button[aria-checked="true"] + button {
+  border-top-color: transparent;
+}
+.ks.fnl .fn-plans button[aria-checked="true"]:last-child {
+  border-bottom-color: transparent;
+}
+.ks.fnl .fn-plans button[aria-disabled] {
+  cursor: default;
+}
+.ks.fnl .fn-plans button > span {
+  transition: transform var(--t-press) var(--out);
+}
+.ks.fnl .fn-plans button:not([aria-disabled]):active > span {
+  transform: scale(0.98);
+}
+.ks.fnl .fn-plans .who {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.ks.fnl .fn-plans .who b {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.ks.fnl .fn-plans small {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+.ks.lit.fnl .fn-plans .gain {
+  padding: 5px 14px 6px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--cream);
+  font-size: 18px;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.ks.lit.fnl[data-mode="dark"] .fn-plans .gain {
+  background: var(--cream);
+  color: var(--ink);
+}
+.ks.fnl .fn-plans .gain i {
+  font-size: 15px;
+  font-style: normal;
+}
+.ks.lit.fnl .fn-plans .gain[data-kind="none"] {
+  padding-inline: 0;
+  background: none;
+  color: inherit;
+  font-size: 15px;
+}
+.ks.fnl .fn-plans .cost {
+  white-space: nowrap;
+  display: grid;
+  justify-items: end;
+  text-align: right;
+}
+.ks.lit.fnl .fn-plans .cost b {
+  font-size: 26px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ks.fnl .fn-plans button:not([aria-checked="true"], [aria-disabled]):hover .who b {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+}
+/* a number that has just changed pops once */
+.ks.fnl .gua.on .fn-plans .gain {
+  animation: fn-pop 0.45s var(--fn-slide);
+}
+@keyframes fn-pop {
+  from {
+    transform: scale(0.8);
+  }
+}
+/* the three outcomes keep one height whichever plan and score they tell of */
+.ks.fnl .fn-deal .gua-cards {
+  grid-column: 2;
+  grid-row: 2;
+  grid-auto-rows: minmax(0, 1fr);
+  margin-top: 0;
+}
+/* and they rest: a card that drifts beside a list of prices reads as a crooked margin */
+.ks.fnl .fn-deal .gua-cards li {
+  align-content: center;
+  min-height: 134px;
+  animation: none;
+}
+.ks.fnl .fn-deal .gua-cards::before {
+  content: none;
+}
+.ks.fnl .fn-deal .gua-cards li[data-plain] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ks.fnl .fn-deal .gua-cards li > b {
+  align-self: end;
+}
+.ks.fnl .fn-deal .gua-cards li > span {
+  align-self: start;
+}
+.ks.fnl .fn-days circle {
+  fill: none;
+  stroke: color-mix(in srgb, currentColor 20%, transparent);
+  stroke-width: 5;
+}
+.ks.fnl .fn-days .done {
+  stroke: var(--pg);
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: 36px 28px;
+}
+.ks.fnl .fn-days text {
+  fill: currentColor;
+  font:
+    700 17px var(--font-hanken),
+    system-ui,
+    sans-serif;
+  text-anchor: middle;
+}
+/* the stamp comes down again at once when the number changes */
+.ks.fnl .gua.on .gua-stamp[data-again] {
+  animation-delay: 0s;
+}
+.ks.fnl .gua.on .gua-stamp[data-again]::after {
+  animation-delay: 0.39s;
+}
+/* the button, where to read more, and his signature at the end of the line */
+.ks.fnl .fn-close {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 20px clamp(24px, 3.4vw, 48px);
+  margin-top: 12px;
+}
+.ks.fnl .fn-act {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.ks.fnl .fn-act .fine {
+  max-width: 24em;
+  margin: 0;
+}
+.ks.fnl .fn-links {
+  display: grid;
+  justify-items: start;
+  align-self: start;
+  gap: 4px;
+  margin: 0;
+}
+.ks.fnl .offer .fn-links .lk {
+  margin: 0;
+}
+.ks.fnl .fn-links .lk svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ks.fnl .fn-deal .gua-sig {
+  grid-column: auto;
+  grid-row: auto;
+  align-self: center;
+  margin: 0;
+  padding: 0;
+}
+.ks.fnl .fn-deal .gua-sig svg {
+  width: clamp(190px, 21vw, 300px);
+}
+@media (max-width: 900px) {
+  .ks.fnl .fn-deal {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ks.fnl .fn-deal .gua-cards {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .ks.fnl .fn-close {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+}
+@media (max-width: 640px) {
+  .ks.fnl .fn-plans {
+    grid-auto-rows: minmax(72px, 1fr);
+  }
+  .ks.fnl .fn-plans button {
+    grid-template-columns: minmax(0, 1fr) auto 84px;
+    gap: 10px;
+    padding-inline: 6px;
+  }
+  .ks.fnl .fn-plans .who b {
+    font-size: 17px;
+  }
+  .ks.fnl .fn-plans small {
+    font-size: 14px;
+  }
+  .ks.lit.fnl .fn-plans .cost b {
+    font-size: 21px;
+  }
+  .ks.lit.fnl .fn-plans .gain {
+    padding: 4px 11px 5px;
+    font-size: 16px;
+  }
+  /* the word is in the heading right above; here the number is enough */
+  .ks.fnl .fn-plans .gain i {
+    display: none;
+  }
+}
+
+/* ---------- 8 and 9. the questions' last link, and the last way in ---------- */
+.ks.fnl .fn-all {
+  margin-top: 10px;
+}
+.ks.fnl .fn-end .inner {
+  margin-inline: auto;
+  justify-items: center;
+  text-align: center;
+}
+.ks.fnl .fn-end h2 {
+  max-width: none;
+}
+.ks.fnl .fn-end .lede {
+  max-width: 30em;
+  margin: 0;
+  text-wrap: balance;
+}
+
+/* ---------- held still ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .ks.fnl :is(.fn-try, .fn-deal) *,
+  .ks.fnl :is(.fn-try, .fn-deal) *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.ks.fnl.still-motion :is(.fn-try, .fn-deal) *,
+.ks.fnl.still-motion :is(.fn-try, .fn-deal) *::before {
+  animation: none !important;
+  transition: none !important;
+}

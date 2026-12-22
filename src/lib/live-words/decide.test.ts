@@ -86,7 +86,7 @@ describe("Put live, decided", () => {
   });
 
   it("knows every page that draws a section", () => {
-    expect(pagesShowing(12)).toEqual(["/", "/preview/home"]);
+    expect(pagesShowing(12)).toEqual(["/", "/preview/home", "/preview/home-funnel"]);
     expect(pagesShowing(58)).toEqual(["/pricing", "/billing"]);
     expect(pagesShowing(21)).toEqual(["/program"]);
   });
