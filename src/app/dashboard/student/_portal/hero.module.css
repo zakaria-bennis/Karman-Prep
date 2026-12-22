@@ -85,6 +85,12 @@
   transition: opacity 0.3s var(--out);
 }
 
+/* no WebGL: the portal's own dark film is what shows, so the name is pale on it */
+:global([data-kp-mode="dark"]) .hero[data-plain] .heading {
+  color: #f6f1e7;
+  text-shadow: none;
+}
+
 .hero[data-leaving] .heading {
   opacity: 0;
 }

@@ -309,6 +309,17 @@ function workOf(s: Stop): WorkLine | null {
   return { math: tex, why: name && shownLength(name) <= 44 ? name : null };
 }
 
+/** Where the last step comes out ("$-14 = 7u$, so $u = -2$"), when its line of work stops short of it. */
+function comesOut(s: Stop | undefined, after: WorkLine | undefined): WorkLine[] {
+  if (!s || !after || s.math.length) return [];
+  const math = pieces(s.text).filter((p) => p.math);
+  const end = math.length > 1 ? texOf(math[math.length - 1].text) : "";
+  const letterIs = /^[A-Za-z](?:_\{?\w+\}?)?\s*=\s*\S/;
+  return letterIs.test(end) && end !== after.math && !letterIs.test(after.math)
+    ? [{ math: end, why: null }]
+    : [];
+}
+
 /** A step's own words without its name, as one or two sentences. */
 function sayOf(s: Stop | undefined): string | null {
   if (!s) return null;
@@ -415,6 +426,8 @@ export function viewFromText(
       break;
     case "math": {
       const work = numbered.flatMap((s) => workOf(s) ?? []);
+      if (work.length < 5 && last && workOf(last))
+        work.push(...comesOut(last, work[work.length - 1]));
       // two lines or more tell the story; one line alone is said in words
       short.work = work.length > 1 && work.length <= 5 ? work : [];
       // the last step's words finish what the lines leave open

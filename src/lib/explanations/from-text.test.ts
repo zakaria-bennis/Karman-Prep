@@ -314,6 +314,17 @@ describe("the Math generator's explanations", () => {
       ).toEqual([]);
     }
   });
+  it("never stop short of where the last step comes out", () => {
+    const said = {
+      explanation:
+        "What it asks: the value of $x + 24$.\n\n1. Treat the chunk as one unknown: let $u = x + 24$. The equation becomes $-3u - 7 = \\frac{u}{2}$.\n2. Clear the fraction: multiply every term by 2: $-6u - 14 = u$.\n3. Collect the $u$-terms: $-14 = 7u$, so $u = -2$.\n\nCheck: it matches.",
+    };
+    const view = read({
+      ...items.find((i) => i.format === "mc")!,
+      ...said,
+    });
+    expect(view!.short.work.map((w) => w.math).slice(-2)).toEqual(["-14 = 7u", "u = -2"]);
+  });
   it("find their choice nearly every time", () => {
     const wrong = items.filter((i) => i.format === "mc").length * 3;
     const placed = items.reduce((n, i) => n + Object.keys(read(i)!.slips).length, 0);

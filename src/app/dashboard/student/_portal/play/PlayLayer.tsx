@@ -518,6 +518,7 @@ export function PlayLayer({
           )}
         </div>
       )}
+      {phase.at === "error" && !placard && <div className={styles.veil} aria-hidden="true" />}
       {phase.at === "error" && (
         <div className={styles.wait} role="alert">
           <p>{phase.text}</p>

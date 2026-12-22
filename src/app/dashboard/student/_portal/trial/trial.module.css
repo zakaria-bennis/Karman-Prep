@@ -191,9 +191,18 @@
   transform: scale(0.96);
 }
 
+/* where there is room, it moves to the right of a page inside another, whose name can be long */
+@media (min-width: 1200px) {
+  :global(.kp-shell):has(> main h1[data-long]) > .bar {
+    left: auto;
+    right: 16px;
+    translate: none;
+  }
+}
+
 /* the bar has a row of its own where it would lie on the page's name and its way back; the page is that
    much shorter, so nothing that fills the window runs off its foot */
-@media (max-width: 959px) {
+@media (max-width: 1199px) {
   :global(.kp-shell):has(> .bar) > main {
     --win-h: calc(100dvh / var(--text-k, 1) - 58px);
     padding-top: 58px;
