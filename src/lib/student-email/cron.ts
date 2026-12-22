@@ -8,6 +8,7 @@ import { readAll } from "@/lib/db/read-all";
 import { stopHeaders, stopLink } from "@/lib/email-stop/link";
 import { loadPortalData } from "@/lib/portal/load";
 import { untypedAdmin } from "@/lib/school/db";
+import { readMoves } from "@/lib/skills/moves-server";
 import { studentContextFor } from "@/lib/student/context";
 import { dayKey } from "@/lib/student/streak";
 import { studentHtml, studentSubject } from "./html";
@@ -72,7 +73,11 @@ const deps: StudentEmailDeps = {
     const ctx = await studentContextFor(student.clerkId);
     // only a student with their own plan: a class's or a tutor's homework is not this email's
     if (!ctx || ctx.hasTutor) return "plan";
-    return studentEmail(await loadPortalData(ctx), dayKey(now.getTime()));
+    const [data, runs] = await Promise.all([
+      loadPortalData(ctx),
+      readMoves(untypedAdmin(), student.clerkId),
+    ]);
+    return studentEmail(data, dayKey(now.getTime()), runs);
   },
   async send(student, email) {
     const { FROM, resend } = await import("@/lib/integrations/resend/client");

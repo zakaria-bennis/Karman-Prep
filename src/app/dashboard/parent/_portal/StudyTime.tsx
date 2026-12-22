@@ -37,7 +37,7 @@ export function StudyTime({ child }: { child: ChildView }) {
   const { title, minutes, change, ticker } = studyRead(student, m, at);
 
   return (
-    <div className={`${progress.progress} ${styles.study}`}>
+    <div className={`${progress.progress} ${styles.study}`} data-single="">
       <section
         className={`${lib.glass} ${progress.score}`}
         aria-label="Practice time"

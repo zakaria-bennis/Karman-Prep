@@ -9,6 +9,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { OPEN, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import { KIND_LABEL, NEEDS_SESSION, type MessageKind } from "@/lib/parent/messages-model";
 import { sendMessageAction } from "../actions";
+import { kit } from "@/components/portal-kit/kit";
 import { dayWord, timeOf } from "./bits";
 import { useParent, type Ask } from "./context";
 import styles from "./styles";
@@ -147,15 +148,16 @@ export function Sheet({ ask, onClose }: { ask: Ask | null; onClose: () => void }
               </p>
             )}
             <div className={styles.sheetRow}>
-              <button type="button" className={styles.quiet} onClick={onClose}>
+              <button type="button" className={kit.quiet} onClick={onClose}>
                 Cancel
               </button>
               <button
                 type="submit"
-                className={styles.go}
+                className={kit.go}
+                aria-busy={sending || undefined}
                 disabled={sending || !body.trim() || (NEEDS_SESSION.has(kind) && !sessionId)}
               >
-                {sending ? "Sending" : "Send"}
+                Send
               </button>
             </div>
           </motion.form>

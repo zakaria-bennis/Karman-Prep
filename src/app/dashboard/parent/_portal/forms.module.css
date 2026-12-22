@@ -5,14 +5,17 @@
   max-width: 720px;
 }
 
-.pillState {
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--lens);
-  box-shadow: inset 0 0 0 1px var(--lens-edge);
-  /* full ink: in the softer grey it measured 3.5:1 (2026-12-02) */
-  color: var(--ink);
-  font-size: 13px;
+/* asked once before a student is disconnected: what it means, then the two answers */
+.sure {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-bottom: 12px;
+}
+
+.sure > p {
+  flex: 1 1 100%;
 }
 
 .payments {
@@ -127,12 +130,10 @@
   fill: var(--near);
   transform-box: fill-box;
   transform-origin: center;
-  filter: drop-shadow(0 0 10px var(--near));
 }
 
 .joined circle[data-far] {
   fill: var(--ok);
-  filter: drop-shadow(0 0 10px var(--ok));
 }
 
 /* ---- the message sheet ---- */

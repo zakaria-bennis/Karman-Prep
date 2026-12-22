@@ -1,6 +1,6 @@
 "use client";
 
-// The frame of a page someone opens from an invite link (/join/parent, /join/student) before they are
+// The frame of a page someone opens from an invite link (/join/parent, /join/student, /join/pay) before they are
 // in a portal: the portals' own live landscape and frosted glass, one pane in the middle with the
 // page's heading, and no menu (orchestrator for the founder, 2026-12-07: "plain frame, not the
 // portal's account menu"). Light or dark is the one choice this browser keeps for every screen.
@@ -15,7 +15,8 @@ import { KeptModeScript } from "./KeptModeScript";
 import { glass, kitRoot } from "./kit";
 import frame from "./joinFrame.module.css";
 
-export function JoinFrame({ title, children }: { title: string; children: ReactNode }) {
+/** The landscape and the glass alone, for a page that lays out its own panes (/join/pay). */
+export function LinkFrame({ children }: { children: ReactNode }) {
   const [dark] = useKeptMode();
   return (
     <div
@@ -25,12 +26,20 @@ export function JoinFrame({ title, children }: { title: string; children: ReactN
     >
       <KeptModeScript />
       <PortalFilm />
+      {children}
+    </div>
+  );
+}
+
+export function JoinFrame({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <LinkFrame>
       <main className={frame.main}>
         <section className={`${glass} ${frame.pane}`} aria-labelledby="join-title">
           <h1 id="join-title">{title}</h1>
           {children}
         </section>
       </main>
-    </div>
+    </LinkFrame>
   );
 }

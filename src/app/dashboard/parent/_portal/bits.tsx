@@ -4,7 +4,7 @@
 // state, and the next session laid on a living painted photograph (the Schedule
 // tab's own scenes, src/app/dashboard/student/_portal/scenes).
 import type { ReactNode } from "react";
-import { Empty as KitEmpty, Panel } from "@/components/portal-kit/kit";
+import { Empty as KitEmpty, Panel, kit } from "@/components/portal-kit/kit";
 import PhotoScene from "@/app/dashboard/student/_portal/SchedulePhoto";
 import { pictureFor } from "@/app/dashboard/student/_portal/scenes/photos";
 import { skyOf } from "@/app/dashboard/student/_portal/scheduleData";
@@ -128,13 +128,7 @@ export function NextSession({
         </p>
         <div className={styles.overActions}>
           {live && session.joinUrl ? (
-            <a
-              className={styles.go}
-              data-go
-              href={session.joinUrl}
-              target="_blank"
-              rel="noreferrer"
-            >
+            <a className={kit.go} data-go href={session.joinUrl} target="_blank" rel="noreferrer">
               Join now
             </a>
           ) : null}

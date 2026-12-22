@@ -16,6 +16,7 @@ import { FINDER_PARENT } from "@/app/onboarding/_steps/shared";
 import { STUDENT_INVITE_LIMITS } from "@/lib/parent/student-invite-model";
 import { seatLinkWaiting } from "@/lib/parent/view";
 import { linkWithCodeAction, openSeatBillingAction } from "../actions";
+import { kit } from "@/components/portal-kit/kit";
 import { Piece } from "./bits";
 import { useParent } from "./context";
 import styles from "./styles";
@@ -67,7 +68,7 @@ export function CodeForm() {
   const [busy, start] = useTransition();
   if (!open)
     return (
-      <button type="button" className={styles.quiet} onClick={() => setOpen(true)}>
+      <button type="button" className={kit.quiet} onClick={() => setOpen(true)}>
         I have a code
       </button>
     );
@@ -105,10 +106,11 @@ export function CodeForm() {
       </label>
       <button
         type="submit"
-        className={styles.go}
+        className={kit.go}
+        aria-busy={busy || undefined}
         disabled={busy || code.replace(/[^A-Z0-9]/g, "").length < 8}
       >
-        {busy ? "Checking" : "Link"}
+        Link
       </button>
       {answer && (
         <p
@@ -130,7 +132,8 @@ function SeatBilling({ id }: { id: string }) {
   return (
     <button
       type="button"
-      className={styles.quiet}
+      className={kit.quiet}
+      aria-busy={opening || undefined}
       disabled={opening}
       onClick={() =>
         start(async () => {
@@ -140,7 +143,7 @@ function SeatBilling({ id }: { id: string }) {
         })
       }
     >
-      {opening ? "Opening" : "Card and invoices"}
+      Card and invoices
     </button>
   );
 }
@@ -172,7 +175,7 @@ export function SeatLink({ seat }: { seat: Seat }) {
       </p>
       <button
         type="button"
-        className={styles.go}
+        className={kit.go}
         onClick={async () => {
           const url = `${window.location.origin}${path}`;
           try {
@@ -235,11 +238,12 @@ export function LinkFirst() {
             <>
               <button
                 type="button"
-                className={`${styles.go} ${styles.goBig}`}
+                className={`${kit.go} ${styles.fill}`}
+                aria-busy={state.kind === "busy" || undefined}
                 disabled={state.kind === "busy"}
                 onClick={() => void send().then(refresh)}
               >
-                {state.kind === "busy" ? W.busy : W.send}
+                {W.send}
               </button>
               {(state.kind === "sent" || state.kind === "copied" || state.kind === "error") && (
                 <p className={styles.small} role={state.kind === "error" ? "alert" : "status"}>

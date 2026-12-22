@@ -112,3 +112,42 @@ export function dayView(data: Read, today: string, day: string = today): DayView
     failed: !!hw?.failed,
   };
 }
+
+/** The day's tasks with what a tutor or a teacher set and was finished that day, though due on another. */
+export function withEarly(
+  tasks: readonly DayTask[],
+  early: readonly { title: string; dueOn: string }[]
+): DayTask[] {
+  const listed = new Set(tasks.map((t) => t.name));
+  return [
+    ...early
+      .filter((h) => !listed.has(h.title))
+      .map(
+        (h): DayTask => ({
+          id: `early ${h.title} ${h.dueOn}`,
+          name: h.title,
+          much: "",
+          kind: "mixed",
+          sort: "skill",
+          state: "done",
+        })
+      ),
+    ...tasks,
+  ];
+}
+
+/** The full-length exam finished on `day`, if one was: its score, the one before it, and whether it is
+ *  their best. A day with two gives the last. */
+export function examOn(
+  student: Pick<PortalData["student"], "exams" | "days">,
+  today: string,
+  day: string
+): { score: number; before: number | null; best: boolean } | null {
+  const at = student.days + between(today, day);
+  const sorted = [...student.exams].sort((a, b) => a.day - b.day);
+  const i = sorted.findLastIndex((e) => e.day === at);
+  if (i < 0) return null;
+  const earlier = sorted.slice(0, i).map((e) => e.score);
+  const { score } = sorted[i];
+  return { score, before: earlier.at(-1) ?? null, best: earlier.every((s) => score > s) };
+}

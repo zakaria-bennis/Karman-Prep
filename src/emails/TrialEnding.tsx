@@ -7,6 +7,8 @@ import { Layout } from "./_shared/Layout";
 export interface TrialEndingProps {
   /** "Maya", or null when no name is known. */
   firstName: string | null;
+  /** The student a parent is paying for; left out when the reader is the student. */
+  forName?: string | null;
   /** "Pro". */
   plan: string;
   /** How many free days the trial had. */
@@ -19,20 +21,23 @@ export interface TrialEndingProps {
   planUrl: string;
 }
 
-export const trialEndingSubject = (p: Pick<TrialEndingProps, "day">) =>
-  `Your free trial ends ${p.day}`;
+export const trialEndingSubject = (p: Pick<TrialEndingProps, "day" | "forName">) =>
+  `${p.forName ? `${p.forName}'s` : "Your"} free trial ends ${p.day}`;
 
 /** The email's words, in order, so a test can read them without rendering. */
 export function trialEndingLines(p: TrialEndingProps): string[] {
   return [
     p.firstName ? `Hi ${p.firstName},` : "Hi,",
-    `Your ${p.days} free days of ${p.plan} end on ${p.day}.`,
+    `${p.forName ? `${p.forName}'s` : "Your"} ${p.days} free days of ${p.plan} end on ${p.day}.`,
     `That day your first payment of ${p.amount} is taken, and ${p.plan} stays open.`,
-    "Want to stop? Cancel before then on your plan screen and you pay nothing.",
+    p.forName
+      ? "Want to stop? Cancel before then with the button below and you pay nothing."
+      : "Want to stop? Cancel before then on your plan screen and you pay nothing.",
   ];
 }
 
-export const TRIAL_ENDING_BUTTON = "Open my plan";
+export const trialEndingButton = (p: Pick<TrialEndingProps, "forName">) =>
+  p.forName ? "Open the plan" : "Open my plan";
 export const TRIAL_ENDING_FOOT = "Questions? Reply to this email. A person answers.";
 
 export function TrialEnding(props: TrialEndingProps) {
@@ -60,7 +65,7 @@ export function TrialEnding(props: TrialEndingProps) {
           marginTop: 8,
         }}
       >
-        {TRIAL_ENDING_BUTTON}
+        {trialEndingButton(props)}
       </Button>
       <Text style={{ color: "#64748b", fontSize: 13, marginTop: 24 }}>{TRIAL_ENDING_FOOT}</Text>
     </Layout>

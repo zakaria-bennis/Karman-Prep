@@ -111,6 +111,8 @@ export interface ChildView {
   startWhy: "report" | "placement" | "voided" | null;
   promise: PromiseStatus | null;
   billing: { status: string | null; canManage: boolean; payments: Payment[] };
+  /** A child on Free: the page where this parent can start Pro for them (/join/pay). */
+  pay: string | null;
   parents: { id: string; name: string; me: boolean }[];
   /** A daily report exists for this plan (Pro, Cohort, Private). */
   daily: boolean;

@@ -225,6 +225,7 @@ function childOf(key: SampleCase): ChildView {
     startWhy: null,
     promise: null,
     billing: { status: null, canManage: false, payments: [] },
+    pay: null,
     parents: [],
     daily: true,
     failed: [],
