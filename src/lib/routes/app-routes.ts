@@ -182,6 +182,7 @@ export const APP_ROUTES: readonly string[] = [
   "/onboarding/sso-callback",
   "/portal",
   "/preview/home",
+  "/preview/opening",
   "/pricing",
   "/privacy",
   "/private-tutoring",
