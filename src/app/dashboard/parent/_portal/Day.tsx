@@ -49,34 +49,59 @@ function Step({ way, off, onClick }: { way: "back" | "on"; off?: boolean; onClic
   );
 }
 
-export function Day({ onDay }: { onDay: (day: string) => void }) {
+/** The day's name between its arrows: there at once, while what happened that day is on its way. */
+function DayNav({
+  day,
+  today,
+  onDay,
+}: {
+  day: string;
+  today: string;
+  onDay: (day: string) => void;
+}) {
+  return (
+    <div className={styles.dayNav}>
+      <Step way="back" onClick={() => onDay(addDayKey(day, -1))} />
+      <h2 className={styles.dayName}>{day === today ? "Today" : dayLabel(day)}</h2>
+      <Step way="on" off={day >= today} onClick={() => onDay(addDayKey(day, 1))} />
+    </div>
+  );
+}
+
+/** `coming`: the day just asked for, until the server's answer is here. */
+export function Day({ coming, onDay }: { coming: string | null; onDay: (day: string) => void }) {
   const child = useChild();
   const { data } = useParent();
   const page = data.day;
-  // the page moves at once and its day follows; the pages behind are dimmed meanwhile (Portal.tsx)
-  if (!page)
+  const now = child.student.today ?? "";
+  if (coming || !page) {
+    const day = coming ?? now;
     return (
-      <Piece label="Day" className={styles.dayWait}>
-        {null}
-      </Piece>
+      <div className={styles.dayPage}>
+        <Piece className={`${styles.dayHead} ${styles.dayWait}`} label={dayLabel(day)}>
+          <DayNav day={day} today={now} onDay={onDay} />
+        </Piece>
+        {/* today's own list is already here: Home shows the same one */}
+        {day === now && !child.day.failed && (
+          <Piece title="Work" className={styles.dayWork}>
+            <DayTasks tasks={child.day.tasks} />
+          </Piece>
+        )}
+      </div>
     );
+  }
   if (page === "failed") return <DidntLoad />;
   const { report: r, work, today } = page;
   const name = child.firstName;
   const raised = new Set(child.raised.filter((x) => x.day === r.day).map((x) => x.name));
   const tasks = withEarly(work.tasks, r.early);
   const exam = child.student.today ? examOn(child.student, child.student.today, r.day) : null;
-  const step = (n: number) => onDay(addDayKey(r.day, n));
   const failed = work.failed;
 
   return (
     <div className={styles.dayPage}>
       <Piece className={styles.dayHead} label={dayLabel(r.day)}>
-        <div className={styles.dayNav}>
-          <Step way="back" onClick={() => step(-1)} />
-          <h2 className={styles.dayName}>{r.isToday ? "Today" : dayLabel(r.day)}</h2>
-          <Step way="on" off={r.day >= today} onClick={() => step(1)} />
-        </div>
+        <DayNav day={r.day} today={today} onDay={onDay} />
         {r.answered > 0 ? (
           <Stats n={3}>
             <Stat value={clock(r.minutes)} label="Practiced" />

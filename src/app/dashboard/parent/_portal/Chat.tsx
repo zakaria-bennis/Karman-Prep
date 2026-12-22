@@ -136,7 +136,7 @@ const SEND = (
 /** The family's own conversation. What is written shows at once and stays in the box if it did not send. */
 function Messages() {
   const child = useChild();
-  const { refresh, say } = useParent();
+  const { refresh } = useParent();
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [going, setGoing] = useState<{ body: string; after: number } | null>(null);
@@ -173,7 +173,6 @@ function Messages() {
         setDraft(body);
         return setError(r.text);
       }
-      say(r.text);
       refresh();
     });
   };
@@ -212,7 +211,17 @@ function Messages() {
     );
   return (
     <Piece label="Messages" className={styles.thread}>
-      {lines.length ? <Lines lines={lines} /> : <Empty>We answer within a day</Empty>}
+      {lines.length ? (
+        <Lines
+          lines={lines}
+          foot={
+            // said under what was just asked, where a toast would lie over the box
+            lines.at(-1)?.mine && <li className={styles.threadFoot}>We answer within a day</li>
+          }
+        />
+      ) : (
+        <Empty>We answer within a day</Empty>
+      )}
       <form
         className={styles.write}
         onSubmit={(e) => {

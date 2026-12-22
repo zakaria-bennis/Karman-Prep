@@ -164,6 +164,12 @@
   text-align: center;
 }
 
+/* under the line just sent, on its side */
+.portal .bubbles .threadFoot {
+  justify-items: end;
+  padding: 0 4px 4px;
+}
+
 /* ---- the box to write in: one line that grows as it is written, with Send inside it ---- */
 .write {
   display: flex;

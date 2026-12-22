@@ -13,17 +13,9 @@ export type MessageKind = (typeof MESSAGE_KINDS)[number];
 
 export const KIND_LABEL: Record<MessageKind, string> = {
   message: "Message",
-  miss_class: "Can't make a class",
+  miss_class: "Can't make it",
   move_session: "Move a session",
-  book_session: "Book a 1:1",
-};
-
-/** What the parent picks in the form, and the hint under it. */
-export const KIND_HINT: Record<MessageKind, string> = {
-  message: "Anything about your student's prep, plan or billing.",
-  miss_class: "Tell us which class your student will miss. The recording stays in Sessions.",
-  move_session: "Pick the session and tell us when would work better.",
-  book_session: "Tell us the days and times that suit you. We'll find a tutor and confirm.",
+  book_session: "Book a session",
 };
 
 /** The team's assistant (a paid model call) reads a family's thread after each parent message, at most

@@ -435,8 +435,9 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
+/* as tall as the day's three numbers make it, so nothing moves when they come */
 .dayWait {
-  min-height: 320px;
+  min-height: 144px;
 }
 
 .dayHead {
@@ -471,6 +472,7 @@
 
 .portal .dayName {
   font: 400 28px/1.15 var(--font-serif);
+  font-variant-numeric: lining-nums;
   text-align: center;
   text-wrap: balance;
 }
