@@ -38,6 +38,10 @@ export function due(dueOn: string, now: Date = new Date()): string {
   return `Due ${short(dueOn)}`;
 }
 
+/** The day's first letter, for a week drawn as seven: "M". */
+export const letterOf = (day: string): string =>
+  new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "narrow", timeZone: "UTC" });
+
 export const today = (now: Date = new Date()) => dayKey(now);
 export const inDays = (n: number, now: Date = new Date()) =>
   new Date((dayOf(now.getTime()) + n) * DAY).toISOString().slice(0, 10);

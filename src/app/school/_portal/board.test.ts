@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { RosterStudent } from "@/lib/school/roster";
-import { testBoard } from "./board";
+import { boardNames, testBoard } from "./board";
 
 const student = (seatId: string, exams: RosterStudent["exams"]) =>
   ({ seatId, name: seatId, exams }) as unknown as RosterStudent;
@@ -21,10 +21,23 @@ describe("the test-day board", () => {
       ],
       since
     );
-    expect(rows.map((r) => [r.seatId, r.state, r.total])).toEqual([
-      ["a", "done", 1180],
-      ["b", "going", null],
-      ["c", "waiting", null],
+    expect(rows.map((r) => [r.seatId, r.state])).toEqual([
+      ["a", "done"],
+      ["b", "going"],
+      ["c", "waiting"],
+    ]);
+    // the board is projected to the whole class: a score never reaches it
+    expect(JSON.stringify(rows)).not.toContain("1180");
+  });
+});
+
+describe("names on the board", () => {
+  it("are first names, with an initial where two share one", () => {
+    expect(boardNames(["Amara Osei", "Leo Park", "Leo Santos", "Cher"])).toEqual([
+      "Amara",
+      "Leo P.",
+      "Leo S.",
+      "Cher",
     ]);
   });
 });

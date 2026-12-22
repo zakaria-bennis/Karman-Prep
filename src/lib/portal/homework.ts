@@ -10,6 +10,7 @@ import type { CalendarData } from "@/components/student-portal/calendar/load";
 import type { StudentContext } from "@/lib/student/context";
 import { loadStudentHomework, type StudentHomeworkItem } from "@/lib/student/homework";
 import { dayKey } from "@/lib/student/streak";
+import { pieceLine } from "@/lib/school/piece";
 import { SKILLS } from "@/app/dashboard/student/_portal/skills72";
 import type { Kind, Sort, Work } from "@/app/dashboard/student/_portal/homeworkData";
 import { sessionStarts } from "@/lib/exams/store";
@@ -92,6 +93,28 @@ export function workOf(item: StudentHomeworkItem, todayKey: string): RealWork | 
   };
 }
 
+/**
+ * A school student's open work, also on Today, with the day it is due in its line ("8 questions, due
+ * Friday"). A teacher sets work days ahead, so on the day a student looks there is often nothing due:
+ * Today said "Nothing due" while work waited. Work due today is there already. Missed work leads, then
+ * the soonest due.
+ */
+export function waitingToday(items: readonly StudentHomeworkItem[], todayKey: string): RealWork[] {
+  return items
+    .filter((i) => i.source === "school" && i.state === "open" && i.dueOn && i.dueOn !== todayKey)
+    .sort((a, b) => a.dueOn!.localeCompare(b.dueOn!))
+    .flatMap((i) => {
+      const work = workOf(i, todayKey);
+      if (!work || work.state === "closed") return [];
+      return {
+        ...work,
+        from: 0,
+        waits: true,
+        much: i.size ? pieceLine(i.size.questions, i.dueOn!, todayKey) : work.much,
+      };
+    });
+}
+
 /** A sent review set as Homework shows it: Mixed work, due on the Friday of its week. */
 export function reviewWorkOf(
   r: { id: string; dueOn: string; size: number; done: boolean },
@@ -168,6 +191,7 @@ export async function loadHomework(
 
   const work = [
     ...(homework?.items ?? []).map((i) => workOf(i, today)),
+    ...waitingToday(homework?.items ?? [], today),
     // the curated review sets the tutor sent, due on the Friday of their week
     ...reviews.map((r) => reviewWorkOf(r, today)),
   ].filter((w): w is RealWork => w !== null);

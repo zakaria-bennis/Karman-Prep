@@ -1,0 +1,183 @@
+/* The class on the 72 skills (Skills.tsx): the level colors are the student Library's gem's. */
+.sides {
+  display: grid;
+  gap: 16px 24px;
+}
+
+@container (min-width: 620px) {
+  .sides {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.sides section {
+  min-width: 0;
+}
+
+.sides h3 {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sides section > ul {
+  display: grid;
+  gap: 2px;
+}
+
+.sides section > ul > li {
+  border-radius: var(--r-lens);
+}
+
+.sides section > ul > li[data-open] {
+  background: var(--hover);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+}
+
+.sides .domain {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20px;
+  align-items: center;
+  gap: 6px 12px;
+  width: calc(100% + 16px);
+  min-height: 56px;
+  margin: 0 -8px;
+  padding: 6px 8px;
+  border-radius: var(--r-lens);
+  text-align: left;
+  transition:
+    background var(--t-ui) var(--out),
+    transform var(--t-press) var(--out);
+}
+
+.sides li[data-open] .domain {
+  width: 100%;
+  margin: 0;
+}
+
+.sides .domain:active {
+  transform: scale(0.985);
+}
+
+.domain > svg {
+  grid-row: 1 / 3;
+  grid-column: 2;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sides .domain:hover {
+    background: var(--hover);
+  }
+
+  .domain:hover > svg {
+    transform: translateY(2px);
+  }
+}
+
+li[data-open] > .domain > svg,
+li[data-open] > .domain:hover > svg {
+  transform: rotate(180deg);
+}
+
+.name {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.squares {
+  display: flex;
+  gap: 4px;
+}
+
+.squares i {
+  flex: 0 1 22px;
+  height: 22px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px var(--sq-edge);
+  animation: come 0.3s var(--out) both;
+}
+
+.squares i:not([data-level="0"]),
+.key i {
+  box-shadow: none;
+}
+
+@keyframes come {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+
+/* ---- a Domain, opened to its skills ---- */
+.list {
+  display: grid;
+  overflow: hidden;
+  padding: 0 8px;
+}
+
+.list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 6px 0;
+}
+
+.list li:last-child {
+  padding-bottom: 12px;
+}
+
+.list li > span:nth-child(2) {
+  display: grid;
+  flex: 1 1 0;
+  gap: 2px;
+  min-width: 0;
+}
+
+.list b {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.list small {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--soft);
+}
+
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.key i {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .squares i {
+    animation: none;
+  }
+
+  .sides .domain:active {
+    transform: none;
+  }
+}
+
+:global([data-kp-still]) .squares i {
+  animation: none;
+}

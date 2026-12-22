@@ -381,7 +381,8 @@ export default function Homework({
       : left === 0
         ? [day.from < 0 ? "Nothing missed" : "All done", "Nice work"]
         : [
-            `${left} ${day.from < 0 ? "missed" : day.from === 0 ? "left today" : "to do"}`,
+            // a teacher's work can wait on Today while it is due later: it is to do, not left today
+            `${left} ${day.from < 0 ? "missed" : day.from === 0 && !day.work.some((w) => w.waits && w.state !== "done") ? "left today" : "to do"}`,
             ...(minutes > 0 ? [`About ${Math.max(5, Math.round(minutes / 5) * 5)} minutes`] : []),
             ...(day.class ? [`Class at ${day.class}`] : []),
           ];
@@ -554,9 +555,11 @@ export default function Homework({
                   <span>{d.date.getDate()}</span>
                 </button>
                 <ul className={styles.list}>
-                  {d.work.map((work) => (
-                    <Item key={work.id} work={work} small />
-                  ))}
+                  {d.work
+                    .filter((work) => !work.waits)
+                    .map((work) => (
+                      <Item key={work.id} work={work} small />
+                    ))}
                 </ul>
               </div>
             ))}
