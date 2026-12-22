@@ -287,42 +287,47 @@ export function ParentPicture() {
       />
       <path d="M60 208h66l-.500-9c-21 3-44 3-65 0Z" fill="#d9cba8" opacity="0.7" />
       <path d="M78 208c0 4 4 6 10 6h4v-6ZM102 208c0 4 4 6 10 6h4v-6Z" fill={LEATHER} {...ink} />
-      {/* her far arm, down at her side, and its hand */}
+      {/* her arm at her side: shoulder, a soft bend at the elbow, a cuff, then the hand hanging loose */}
       <path
-        d="M74 94c-9 14-12 34-11 54"
-        fill="none"
-        stroke={LINE}
-        strokeWidth="16"
-        strokeLinecap="round"
-      />
-      <path
-        d="M74 94c-9 14-12 34-11 54"
-        fill="none"
-        stroke={CARDIGAN}
-        strokeWidth="13"
-        strokeLinecap="round"
-      />
-      <path d="M68 104c-4 12-6 26-6 40" {...fine} stroke={CARDIGAN_DEEP} opacity="0.7" />
-      <path
-        d="M57 148c4-3 10-3 13 0 1 6 0 12-3 16-4 2-8 0-10-4-1-4-1-8 0-12Z"
+        d="M57.500 146c-1.800 4-2.200 8-1.500 12 .400 3 .900 6.500 2 9.500.700 1.800 2.600 1.700 3 0 .300 1.900 2.700 2 3.100.100.500 1.500 2.500 1.300 2.800-.500.300-1.600.500-3 .600-4.600 1.500-4.500 2.200-10 1.500-16.500Z"
         fill={SKIN}
         {...ink}
-      />
-      <path d="M60 157l1 6M64 158l0 6" {...fine} stroke="#c98f70" />
-      {/* the arm that goes behind her son, to his far shoulder */}
-      <path
-        d="M112 92c20 2 44 12 66 30"
-        fill="none"
-        stroke={LINE}
-        strokeWidth="16"
-        strokeLinecap="round"
+        strokeWidth="1.300"
       />
       <path
-        d="M112 92c20 2 44 12 66 30"
-        fill="none"
-        stroke={CARDIGAN}
-        strokeWidth="13"
-        strokeLinecap="round"
+        d="M61 167.500l-.300-7M64.100 167.600l.100-7"
+        {...fine}
+        stroke="#c98f70"
+        strokeWidth="0.900"
+      />
+      <path
+        d="M66.500 149c3 2.500 4.600 6 4.500 10 0 2.600-3 3-3.600.600-.500-2.200-1.400-3.800-3-5.200"
+        fill={SKIN}
+        {...ink}
+        strokeWidth="1.200"
+      />
+      <path
+        d="M74 86c-7 2-11.500 8.500-14 17-2 6.500-4.500 11-5.300 18-.700 8-.400 17 .800 26 4.500 1.800 10 1.800 14.500 0-.300-8 .400-15 2.500-22 2-6 4.500-12 5.500-20Z"
+        fill={CARDIGAN}
+        {...ink}
+      />
+      <path
+        d="M55 142.500c5 1.800 10 1.800 15 0M71 122c-3.500 1-6 .600-8.500-1M71.500 118c-2.500.300-4.500-.300-6.500-2M63 104c-2 5-3.500 9-4 13"
+        {...fine}
+        stroke={CARDIGAN_DEEP}
+        opacity="0.8"
+      />
+      {/* the arm that goes behind her son; her hand comes round his far arm at the end */}
+      <path
+        d="M110 82c9 .500 17 4 25 8.500 7 4 13 7.500 20 11.500l-4 18c-10-5-21-10-33-12Z"
+        fill={CARDIGAN}
+        {...ink}
+      />
+      <path
+        d="M121 88c5 2 10 4.500 14 7.500M122 104c4-.500 7-1.500 10-3.500"
+        {...fine}
+        stroke={CARDIGAN_DEEP}
+        opacity="0.8"
       />
       <circle cx="122" cy="30" r="9.500" fill={HAIR} {...ink} />
       <path d="M117 25c3-3 8-3 11 0M115 31c4 3 10 3 14 0" {...fine} stroke={HAIR_LIGHT} />
@@ -393,33 +398,87 @@ export function ParentPicture() {
           fill={LEATHER}
           {...ink}
         />
-        {/* his near arm, a hand in his pocket */}
-        <path
-          d="M172 116c7 12 9 26 6 42"
-          fill="none"
-          stroke={LINE}
-          strokeWidth="15"
-          strokeLinecap="round"
-        />
-        <path
-          d="M172 116c7 12 9 26 6 42"
-          fill="none"
-          stroke={JACKET}
-          strokeWidth="12"
-          strokeLinecap="round"
-        />
         <path d="M130 110c6-10 40-10 46 0l3 46c-17 4-35 4-52 0Z" fill={JACKET} {...ink} />
         <path d="M144 104l9 16 9-16c-5-3-13-3-18 0Z" fill={PAPER} {...ink} />
         <path d="M153 120v37" {...fine} stroke={JACKET_DEEP} strokeWidth="1.600" />
-        <path
-          d="M138 112c-2 14-3 28-3 42M168 112c2 14 3 28 3 42"
-          {...fine}
-          stroke={JACKET_DEEP}
-          opacity="0.7"
-        />
         <path d="M128 148c8 3 16 4 25 4M153 152c9 0 17-1 26-4" {...fine} stroke={JACKET_DEEP} />
         {/* the backpack's strap over his shoulder */}
-        <path d="M165 106c3 14 4 30 2 46" {...fine} stroke={LEATHER} strokeWidth="4" />
+        <path
+          d="M161.500 104.500c3 10 4.500 22 5 35"
+          fill="none"
+          stroke={LINE}
+          strokeWidth="6"
+          strokeLinecap="round"
+        />
+        <path
+          d="M161.500 104.500c3 10 4.500 22 5 35"
+          fill="none"
+          stroke={LEATHER}
+          strokeWidth="3.800"
+          strokeLinecap="round"
+        />
+        {/* his arm by his mother, hanging easy: shoulder, elbow, cuff, hand */}
+        <path
+          d="M121 159c-1.600 4-1.800 8-1 12 .500 2.800 1.200 5 2.300 7 .800 1.500 2.500 1.200 2.800-.300.400 1.700 2.700 1.700 3-.100.600 1.300 2.400 1 2.700-.700.300-1.500.400-3 .400-4.400 1.200-4 1.400-8.500.800-13.500Z"
+          fill={SKIN}
+          {...ink}
+          strokeWidth="1.300"
+        />
+        <path
+          d="M125.100 177.700l-.400-6.200M128.100 177.600v-6.200"
+          {...fine}
+          stroke="#c98f70"
+          strokeWidth="0.900"
+        />
+        <path
+          d="M122.500 162c-2.600 2.300-3.900 5.300-3.700 8.700.200 2.300 2.900 2.500 3.400.400.400-1.900 1.200-3.300 2.600-4.500"
+          fill={SKIN}
+          {...ink}
+          strokeWidth="1.200"
+        />
+        <path
+          d="M136 105c-7 1-11.500 6.500-13.500 14-1.500 6-3.500 10-4 16.500-.500 8-.200 16 .800 24.500 4.500 1.700 9.500 1.700 13.700 0-.200-8 .500-14.500 2.200-21 1.500-5.500 3-10 3.300-16"
+          fill={JACKET}
+          {...ink}
+        />
+        <path
+          d="M119 155.500c4.500 1.700 9.500 1.700 14 0M134.500 137c-3 .900-5.500.500-8-1M135 133c-2.300.200-4-.400-5.800-1.900"
+          {...fine}
+          stroke={JACKET_DEEP}
+          opacity="0.8"
+        />
+        {/* his other arm, bent at the elbow, the hand in his jacket pocket */}
+        <path d="M165 141.500l5 8.500-5.200 3-5-9Z" fill={SKIN} {...ink} strokeWidth="1.200" />
+        <path
+          d="M170 105c7.500.500 12 6 14.300 14 1.900 6.500 4.200 11 4.500 17 0 3.500-2 5.600-5.300 7.200l-14 6.900-5.600-9.200 10.600-5.300c-1-6-2.500-11-4.500-16"
+          fill={JACKET}
+          {...ink}
+        />
+        <path
+          d="M167.200 139.500l5.400 9M177 134.500c2.400-.200 4.500.500 6.500 2.200M176.300 130.500c2.400-.800 4.700-.600 7 .600"
+          {...fine}
+          stroke={JACKET_DEEP}
+          opacity="0.8"
+        />
+        <path d="M158.600 142.300l7.400 12.700" {...ink} strokeWidth="1.900" />
+        {/* her hand round his arm: it comes from behind, four fingers folded over the sleeve */}
+        <path
+          d="M184.500 110c-4.500-1.400-9.700-1.200-12.900.300-2.500 1.200-2.100 4.200.400 4.400-3.200.400-3.900 4.100-.900 4.500-2.600.500-2.600 4 .200 4.200-1.400.500-1 3.400 1.600 3.500 4.500.600 9.300.600 12.600-.200 3.500-1.700 4.900-6.200 4.200-9.900-.700-3.500-2.100-6.100-5.200-6.800Z"
+          fill={SKIN}
+          {...ink}
+          strokeWidth="1.300"
+        />
+        <path
+          d="M172 114.700c4.300-.300 8.200-.200 11.600.300M171.100 119.200c4.700-.200 9-.100 12.800.300M171.300 123.400c4.300 0 8 .100 11.400.300"
+          {...fine}
+          strokeWidth="1"
+        />
+        <path
+          d="M186 113.300c.700.700 1.100 1.500 1.200 2.500M186.300 118c.500.600.700 1.400.600 2.300"
+          {...fine}
+          stroke="#c98f70"
+          strokeWidth="0.900"
+        />
         <path d="M146 96h14v11c-4 4-10 4-14 0Z" fill={SKIN_SHADE} {...ink} />
         <g transform="translate(33 -53) scale(1.2) rotate(-3 100 104)">
           <path
@@ -457,9 +516,6 @@ export function ParentPicture() {
           />
         </g>
       </g>
-      {/* her hand on his far shoulder */}
-      <path d="M170 114c5-4 12-3 15 2s1 11-4 13-11 0-13-5 0-8 2-10Z" fill={SKIN} {...ink} />
-      <path d="M173 120l9 2M172 124l8 2" {...fine} stroke="#c98f70" />
     </Painted>
   );
 }
