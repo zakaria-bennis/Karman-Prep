@@ -1,0 +1,114 @@
+// /dev/level-check: the level check's real result screen (LevelCheckReport.tsx) with a made-up
+// student, for pictures and for clicking through without taking the 22 questions. Invented numbers
+// only: the repository is public, so no question is shown.
+//   ?score=1280        the estimated total (400 to 1600; 1280 is the default)
+//   ?plan=free|paid    a Free student sees the free trial (the default); a paying one does not
+// The goal comes from the plan questions, kept in the browser.
+// Production builds return 404.
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { z } from "zod";
+import { LevelCheckReport } from "@/components/quiz-flows/LevelCheckReport";
+import type { RunView, SkillMove } from "@/lib/assembler/run-types";
+
+export const metadata: Metadata = {
+  title: "Level check (dev)",
+  robots: { index: false, follow: false },
+};
+
+const Params = z.object({
+  score: z.coerce.number().int().min(400).max(1600).default(1280),
+  plan: z.enum(["free", "paid"]).default("free"),
+});
+
+const SKILLS: [string, string, number][] = [
+  ["Rhetorical Synthesis: Explain or introduce", "reading", 2],
+  ["Boundaries: Punctuation between clauses", "reading", 2],
+  ["Words in Context: Most precise word", "reading", 2],
+  ["Central Ideas and Details: Main idea", "reading", 2],
+  ["Inferences: Finish the text logically", "reading", 2],
+  ["Transitions: Connecting ideas", "reading", 2],
+  ["Nonlinear functions: Quadratic graphs", "math", 2],
+  ["Circles: Circle equations", "math", 2],
+  ["Linear equations: Two variables", "math", 2],
+  ["Ratios and rates: Unit conversion", "math", 2],
+  ["Systems of equations: Word problems", "math", 2],
+];
+
+function fixture(score: number): RunView {
+  // the two halves split the total, Math a little ahead; right answers follow each half's score
+  const math = Math.min(800, Math.round((score / 2 + 30) / 10) * 10);
+  const reading = score - math;
+  const rightOf = (half: number, of: number) => Math.round(((half - 200) / 600) * of);
+  const left = { reading: 12 - rightOf(reading, 12), math: 10 - rightOf(math, 10) };
+  const skills: SkillMove[] = SKILLS.map(([label, subject, total], i) => {
+    const key = subject as "reading" | "math";
+    const missed = Math.min(total, left[key]);
+    left[key] -= missed;
+    return {
+      skillId: `dev-${i}`,
+      label,
+      from: 0,
+      to: missed ? 1 : 2,
+      right: total - missed,
+      total,
+    };
+  });
+  const section = (key: string, title: string, subject: "reading" | "math", total: number) => ({
+    key,
+    title,
+    subject,
+    right: rightOf(subject === "math" ? math : reading, total),
+    total,
+  });
+  const sections = [
+    section("rw", "Reading and Writing", "reading", 12),
+    section("math", "Math", "math", 10),
+  ];
+  return {
+    id: "dev",
+    kind: "diagnostic",
+    title: "Level check",
+    scope: null,
+    grading: "end",
+    startedAt: "2026-12-21T00:00:00Z",
+    completedAt: "2026-12-21T00:30:00Z",
+    sections: sections.map((x) => ({
+      ...x,
+      seconds: null,
+      breakBefore: false,
+      done: true,
+      topics: {},
+      questions: [],
+    })),
+    current: null,
+    reviews: {},
+    answered: 22,
+    total: 22,
+    result: {
+      right: sections[0].right + sections[1].right,
+      total: 22,
+      sections,
+      skills,
+      tokens: 0,
+      predicted: { reading, math, total: score },
+    },
+  };
+}
+
+export default async function LevelCheckDevPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  if (process.env.NODE_ENV === "production") notFound();
+  const p = Params.safeParse(await searchParams);
+  if (!p.success) notFound();
+  return (
+    <LevelCheckReport
+      user={{ name: "Maya", email: null, streak: 0, free: p.data.plan === "free" }}
+      run={fixture(p.data.score)}
+      exitHref="/dashboard/student"
+    />
+  );
+}

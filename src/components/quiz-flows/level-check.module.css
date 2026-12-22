@@ -1,0 +1,29 @@
+/* The few things the level check's result adds to the exam ending's own styles (LevelCheckReport.tsx). */
+.got {
+  margin: 0;
+  color: var(--soft);
+  font-size: 15px;
+}
+.got b {
+  color: var(--ink);
+  font-weight: 750;
+}
+.asked {
+  margin: 0;
+  flex-basis: 100%;
+  color: var(--soft);
+  font-size: 14px;
+}
+.review summary {
+  cursor: pointer;
+  list-style: none;
+  width: fit-content;
+}
+.review summary::-webkit-details-marker {
+  display: none;
+}
+.reviews {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}

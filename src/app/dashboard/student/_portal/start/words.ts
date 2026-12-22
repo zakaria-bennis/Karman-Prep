@@ -4,7 +4,7 @@ import type { StartStep } from "./startStore";
 
 export const START_WORDS = {
   title: "Start here",
-  say: "Start with your score. 22 questions, about 30 minutes.",
+  say: "Start by finding your score. It takes about 30 minutes.",
   later: "Later",
   chip: "Getting started",
   allDone: "You're set up.",

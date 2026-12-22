@@ -1,25 +1,41 @@
 "use client";
-// The level check's result (founder, 2026-12-20: the first run ends in an estimated SAT score, then
-// the free trial is offered "kind of like how Acely does it"). One piece of glass: the estimated
-// score and its two halves, how far that is from the goal the student gave in the plan questions
-// (kept in this browser, lib/onboarding/known.ts), and the three skills that cost the most points.
-// A student on the Free plan gets one button, the free trial (TrialOffer, the portal's own), with
-// "Ask a parent" beside it; a paying student gets the first skill to practice. Never a range, never
-// called official. Every question's review sits under it, as on a practice test's report.
+// The level check's result. It is built from the pieces of the full-length exam's ending (founder,
+// 2026-12-21: "take elements from that and put them here"; ExamEnding.tsx, ExamNext.tsx): the same
+// space glass, the score that climbs and slams, the Reinforce rows tinted by how much they cost, the
+// two section cards with their colored bars, the fox's short talk, the colleges the score reaches,
+// and the card with the light that travels round it. Here that card is the free trial (TrialOffer,
+// the portal's own), with "Ask a parent" beside it; a paying student gets no offer. The goal is the
+// one given in the plan questions, kept in this browser (lib/onboarding/known.ts). The score is an
+// estimate and is called one; never a range, never official.
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { markStartDone } from "@/app/dashboard/student/_portal/start/startStore";
 import TrialOffer from "@/app/dashboard/student/_portal/trial/TrialOffer";
-import { Card, Cta, Num, SectionHeader } from "@/components/portal";
+import { useRise } from "@/components/learn/exam/ExamEnding";
+import { ExamReach } from "@/components/learn/exam/ExamReach";
+import s from "@/components/learn/exam/exam.module.css";
+import e from "@/components/learn/exam/ending.module.css";
+import { Fox } from "@/components/portal/Fox";
 import type { RunView } from "@/lib/assembler/run-types";
 import { readKnown } from "@/lib/onboarding/known";
-import { FlowFrame } from "./FlowFrame";
-import { Go } from "./FlowStage";
-import { LEVEL_CHECK_WORDS, costliest, goalLine, parentMessage } from "./level-check-words";
-import { SkillsMoved } from "./RunEnd";
+import { FlowStage, Go } from "./FlowStage";
+import {
+  LEVEL_CHECK_WORDS as W,
+  costliest,
+  foxSays,
+  goalLine,
+  offerTitle,
+  parentMessage,
+  shortSkill,
+} from "./level-check-words";
 import { SectionReviews } from "./TestReport";
 import type { ShellUser } from "./types";
-import s from "./flows.module.css";
+import l from "./level-check.module.css";
+
+const LIBRARY = { href: "/dashboard/student?page=library", label: "Library" };
+
+/** How badly something went, from its share of the worst: a red, an orange or a yellow tint. */
+const severity = (share: number) => (share >= 0.8 ? "high" : share >= 0.5 ? "mid" : "low");
 
 export function LevelCheckReport({
   user,
@@ -30,9 +46,10 @@ export function LevelCheckReport({
   run: RunView;
   exitHref: string;
 }) {
-  const W = LEVEL_CHECK_WORDS;
   const result = run.result!;
   const predicted = result.predicted;
+  const total = predicted?.total ?? 400;
+  const { value: shown, landed } = useRise(total);
   const [goal, setGoal] = useState<number | null>(null);
   const [offer, setOffer] = useState(false);
   const [asked, setAsked] = useState<"sent" | "copied" | null>(null);
@@ -42,8 +59,27 @@ export function LevelCheckReport({
     const kept = Number(readKnown().goal);
     setGoal(Number.isFinite(kept) && kept > 0 ? kept : null);
   }, []);
+  // the same settled sky as the exam's ending: full night in dark mode, full day in light
+  useEffect(() => {
+    const root = document.documentElement;
+    root.setAttribute("data-kp-settled", "");
+    return () => root.removeAttribute("data-kp-settled");
+  }, []);
   const weak = costliest(result.skills);
-  const line = predicted ? goalLine(predicted.total, goal) : null;
+  const worst = weak[0] ? weak[0].total - weak[0].right : 1;
+  const line = goalLine(total, goal);
+  const ahead = goal !== null && goal > total;
+  const halves = [
+    { name: "Reading and Writing", score: predicted?.reading ?? 200, subject: "reading" },
+    { name: "Math", score: predicted?.math ?? 200, subject: "math" },
+  ].map((half) => {
+    const rows = result.sections.filter((x) => x.subject === half.subject);
+    return {
+      ...half,
+      right: rows.reduce((n, x) => n + x.right, 0),
+      total: rows.reduce((n, x) => n + x.total, 0),
+    };
+  });
 
   async function askParent() {
     const text = parentMessage(predicted?.total ?? null);
@@ -62,102 +98,142 @@ export function LevelCheckReport({
   }
 
   return (
-    <FlowFrame user={user} title={W.frame}>
-      <Card>
-        <section className={s.hero} aria-labelledby="report-title">
-          <h2 className="kp-title" id="report-title">
-            {W.title}
-          </h2>
-          {predicted && (
-            <>
-              <p className={s.bigScore}>
-                <Num big>{predicted.total}</Num>
-              </p>
-              <p className={s.split}>
-                <span>
-                  Reading and Writing <Num count>{predicted.reading}</Num>
-                </span>
-                <span>
-                  Math <Num count>{predicted.math}</Num>
-                </span>
-              </p>
-            </>
+    <FlowStage back={LIBRARY}>
+      <section className={`${s.pane} ${e.special}`} aria-labelledby="score">
+        <div className={e.top}>
+          <div className={e.mine}>
+            <h1 id="score" className={s.label}>
+              {W.label}
+            </h1>
+            <p
+              className={e.number}
+              data-state={landed ? "landed" : shown < total ? "climbing" : undefined}
+              aria-live="polite"
+              aria-label={`Your estimated score: ${total}`}
+            >
+              {shown}
+            </p>
+            <p className={`${s.change} ${ahead ? "" : s.up}`}>{line ?? W.start}</p>
+          </div>
+
+          {weak.length > 0 && (
+            <div className={`${s.block} ${s.rise}`} style={{ animationDelay: "350ms" }}>
+              <h2 className={s.label}>{W.reinforce}</h2>
+              <ul className={s.steps}>
+                {weak.map((skill) => (
+                  <li key={skill.skillId}>
+                    <Link
+                      className={s.step}
+                      data-sev={severity((skill.total - skill.right) / worst)}
+                      href={`/learn/set/${encodeURIComponent(skill.skillId)}`}
+                    >
+                      <span className={s.stepName}>{shortSkill(skill.label)}</span>
+                      <span className={s.note}>
+                        {skill.total - skill.right} missed of {skill.total}
+                      </span>
+                      <span className={e.press}>{W.press}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
-          {line ? <p className={s.goalLine}>{line}</p> : null}
-          <p className="kp-meta">{W.source}</p>
-          {user.free ? (
-            <>
-              <div className={s.actions}>
-                <Go onClick={() => setOffer(true)}>{W.trial}</Go>
+        </div>
+
+        <div className={s.sections}>
+          {halves.map((half) => (
+            <div
+              key={half.name}
+              className={`${s.section} ${s.rise}`}
+              style={{ animationDelay: "550ms" }}
+            >
+              <div className={s.sectionTop}>
+                <strong>{half.name}</strong>
+                <span className={s.sectionScore}>{half.score}</span>
               </div>
-              <p className="kp-meta">{W.trialNote}</p>
-              <div className={s.actions}>
-                <button type="button" className="kp-link" onClick={() => void askParent()}>
-                  {W.parent}
-                </button>
-                <Link className="kp-link" href={exitHref}>
-                  {W.free}
-                </Link>
+              <div className={`${s.bar} ${e.pop}`} aria-hidden="true">
+                <i
+                  style={
+                    { "--w": Math.max(4, ((half.score - 200) / 600) * 100) } as React.CSSProperties
+                  }
+                />
               </div>
+              <p className={l.got}>
+                You got <b>{half.right}</b> of {half.total} right.
+              </p>
+            </div>
+          ))}
+        </div>
+
+        <div className={`${e.talk} ${s.rise}`}>
+          <div className={e.fox} aria-hidden="true">
+            <Fox size={96} />
+          </div>
+          <div className={e.said}>
+            <p className={e.big}>
+              {ahead ? (
+                <>
+                  You&apos;re at a <b>{total}</b> and want a <b>{goal}</b>
+                </>
+              ) : (
+                <>
+                  You&apos;re at a <b>{total}</b>
+                </>
+              )}
+            </p>
+            <ul className={e.todo}>
+              {foxSays(weak).map((text, i) => (
+                <li key={text} style={{ animationDelay: `${0.5 + i * 0.35}s` }}>
+                  {text}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+
+        <ExamReach total={total} />
+
+        {user.free && (
+          <div className={`${e.offer} ${s.rise}`}>
+            <i className={e.orbit} aria-hidden="true" />
+            <div>
+              <p className={s.label}>{W.offerLabel}</p>
+              <h2>{offerTitle(total, goal)}</h2>
+              <p>{W.offerText}</p>
+            </div>
+            <div className={e.offerGo}>
+              <Go onClick={() => setOffer(true)}>{W.trial}</Go>
+              <button type="button" className={s.quiet} onClick={() => void askParent()}>
+                {W.parent}
+              </button>
               {asked ? (
-                <p className="kp-meta" role="status">
+                <p className={l.asked} role="status">
                   {asked === "sent" ? W.parentSent : W.parentCopied}
                 </p>
               ) : null}
-            </>
-          ) : (
-            <div className={s.actions}>
-              {weak[0] && (
-                <Cta href={`/learn/set/${encodeURIComponent(weak[0].skillId)}`}>
-                  {W.practice} {weak[0].label}
-                </Cta>
-              )}
-              <Link className="kp-link" href={exitHref}>
-                {W.done}
-              </Link>
             </div>
-          )}
-        </section>
-      </Card>
-      {weak.length > 0 && (
-        <Card>
-          <SectionHeader title={W.costing} note={W.costingNote} />
-          <ol className={s.costList}>
-            {weak.map((k) => (
-              <li key={k.skillId}>
-                <span className={s.skillName}>{k.label}</span>
-                <span className={s.skillLevel}>
-                  <Num>
-                    {k.right} of {k.total}
-                  </Num>{" "}
-                  right
-                </span>
-                <Link className="kp-link" href={`/learn/set/${encodeURIComponent(k.skillId)}`}>
-                  {W.practice}
-                </Link>
-              </li>
-            ))}
-          </ol>
-        </Card>
-      )}
-      <Card>
-        <SectionHeader title="Each section" />
-        <ul className={s.sectionList}>
-          {result.sections
-            .filter((section) => section.total > 0)
-            .map((section) => (
-              <li key={section.key}>
-                <span>{section.title}</span>
-                <Num>
-                  {section.right} of {section.total}
-                </Num>
-              </li>
-            ))}
-        </ul>
-      </Card>
-      <SkillsMoved skills={result.skills} title="Every skill you met" />
-      <SectionReviews run={run} />
+          </div>
+        )}
+
+        <div className={`${s.actions} ${s.rise}`} style={{ animationDelay: "1100ms" }}>
+          <Link className={s.quiet} href={user.free ? exitHref : LIBRARY.href}>
+            {user.free ? W.free : W.library}
+          </Link>
+          <Link className={s.quiet} href="/dashboard/student?page=progress">
+            {W.progress}
+          </Link>
+        </div>
+
+        {run.sections.some((x) => x.questions.length > 0) && (
+          <details className={l.review}>
+            <summary className={s.quiet}>{W.review}</summary>
+            <div className={l.reviews}>
+              <SectionReviews run={run} />
+            </div>
+          </details>
+        )}
+      </section>
       {user.free ? <TrialOffer open={offer} onClose={() => setOffer(false)} /> : null}
-    </FlowFrame>
+    </FlowStage>
   );
 }

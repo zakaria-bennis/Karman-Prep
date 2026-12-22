@@ -1,28 +1,31 @@
-// Every word of the level check's result (LevelCheckReport.tsx), and the three things it works out.
+// Every word of the level check's result (LevelCheckReport.tsx), and the things it works out.
 import type { SkillMove } from "@/lib/assembler/run-types";
 import { PRO_PLAN, PRO_TRIAL } from "@/lib/marketing/offer";
 
 export const LEVEL_CHECK_WORDS = {
-  frame: "Level check",
-  title: "Your estimated SAT score",
-  source: "Estimated from your 22 answers. A full-length exam sharpens it.",
+  label: "Your estimated SAT score",
+  start: "This is your starting line.",
+  reinforce: "Reinforce",
+  press: "Reinforce",
+  offerLabel: `Free for ${PRO_TRIAL.days} days`,
+  offerText: `${PRO_PLAN.name} opens every question, every full-length exam and the live workshops. You pay $0 today.`,
   trial: "Start my free trial",
-  trialNote: `${PRO_PLAN.name} is free for ${PRO_TRIAL.days} days. $0 today.`,
   parent: "Ask a parent",
-  parentSent: "Sent.",
+  parentSent: "Sent to your parent.",
   parentCopied: "Copied. Paste it in a message to your parent.",
   free: "Keep going free",
-  done: "Done",
-  costing: "The skills costing you points",
-  costingNote: "Start here",
-  practice: "Practice",
+  library: "Practice in the Library",
+  progress: "See your progress",
+  review: "Review every question",
 } as const;
 
-/** How far the estimate is from the goal, said plainly. */
+const real = (goal: number | null): goal is number => !!goal && goal >= 400 && goal <= 1600;
+
+/** How far the estimate is from the goal, in one short sentence under the number. */
 export function goalLine(total: number, goal: number | null): string | null {
-  if (!goal || goal < 400 || goal > 1600) return null;
-  if (total >= goal) return `You're already past your goal of ${goal}. Time to aim higher.`;
-  return `Your goal is ${goal}. That's ${goal - total} points from here, and we know where they are.`;
+  if (!real(goal)) return null;
+  if (total >= goal) return `You're already past your ${goal}. Aim higher.`;
+  return `You're ${goal - total} points from your ${goal}.`;
 }
 
 /** The skills that cost the most: the most missed first, then the lowest level. */
@@ -34,6 +37,30 @@ export function costliest(skills: readonly SkillMove[], count = 3): SkillMove[] 
         b.total - b.right - (a.total - a.right) || a.to - b.to || a.label.localeCompare(b.label)
     )
     .slice(0, count);
+}
+
+/** A skill's own name without the family it belongs to: "Circles: Circle equations" is "Circle equations". */
+export const shortSkill = (label: string) => label.split(": ").at(-1) ?? label;
+
+/** "A", "A and B", "A, B and C". */
+const listed = (names: string[]) =>
+  names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+
+/** What the fox says: where the points are, then what locks the score in. */
+export function foxSays(weak: readonly SkillMove[]): string[] {
+  return [
+    weak.length
+      ? `Start with ${listed(weak.map((k) => shortSkill(k.label)))}. That's where you lost the most points.`
+      : "You missed almost nothing. The hardest questions are where your next points are.",
+    "Then take a full-length exam. It turns this estimate into your real score.",
+  ];
+}
+
+/** The offer's heading, said from their own numbers. */
+export function offerTitle(total: number, goal: number | null): string {
+  return real(goal) && goal > total
+    ? `Let's go get those ${goal - total} points.`
+    : "Let's push your score higher.";
 }
 
 /** What the student sends a parent: their own score and where to look. No name, no account. */

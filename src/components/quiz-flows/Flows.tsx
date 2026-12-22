@@ -181,7 +181,7 @@ export function DiagnosticFlow({
               ) : (
                 <Message
                   title="Let's find your score"
-                  text="22 questions, about 30 minutes. Reading and Writing first, a short break, then Math. At the end you see your estimated SAT score and the skills costing you points."
+                  text="You'll answer 22 questions in about 30 minutes: Reading and Writing first, then a short break, then Math. At the end you see your estimated SAT score and the skills costing you points."
                   action={{ onClick: start, label: pending ? "Loading" : "Start my level check" }}
                   back={{ href: "/dashboard/student", label: "Not now" }}
                 />

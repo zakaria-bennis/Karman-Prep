@@ -1,13 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { costliest, goalLine, parentMessage } from "./level-check-words";
+import {
+  costliest,
+  foxSays,
+  goalLine,
+  offerTitle,
+  parentMessage,
+  shortSkill,
+} from "./level-check-words";
 
 const skill = (skillId: string, right: number, total: number, to = 1) =>
-  ({ skillId, label: skillId, from: 0, to, right, total }) as never;
+  ({ skillId, label: `Family: ${skillId}`, from: 0, to, right, total }) as never;
 
 describe("the level check's result", () => {
   it("says how far the estimate is from the goal", () => {
-    expect(goalLine(1010, 1300)).toContain("290 points");
-    expect(goalLine(1320, 1300)).toContain("already past your goal of 1300");
+    expect(goalLine(1280, 1450)).toBe("You're 170 points from your 1450.");
+    expect(goalLine(1320, 1300)).toContain("already past your 1300");
   });
 
   it("says nothing about a goal that was never given or is not a score", () => {
@@ -19,6 +26,17 @@ describe("the level check's result", () => {
   it("names the most missed skills first and never one with nothing missed", () => {
     const got = costliest([skill("a", 1, 1), skill("b", 0, 2), skill("c", 0, 1), skill("d", 1, 3)]);
     expect(got.map((k) => k.skillId)).toEqual(["b", "d", "c"]);
+  });
+
+  it("has the fox name the skills by their own short names", () => {
+    expect(shortSkill("Circles: Circle equations")).toBe("Circle equations");
+    expect(foxSays([skill("b", 0, 2), skill("c", 0, 1)])[0]).toContain("Start with b and c.");
+    expect(foxSays([])[0]).toContain("missed almost nothing");
+  });
+
+  it("heads the offer with the points still to win", () => {
+    expect(offerTitle(1280, 1450)).toContain("170 points");
+    expect(offerTitle(1500, 1450)).not.toContain("points");
   });
 
   it("writes the parent a message with the score and no name", () => {

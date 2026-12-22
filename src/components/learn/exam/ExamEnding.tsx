@@ -19,7 +19,7 @@ const REVEAL_MS = 2600;
 
 /** The score flicks upward from 400, faster as it goes, and stops dead on the real number
  *  (founder, 2026-11-28: "it just slams and stops"). `landed` turns true at that moment. */
-function useRise(target: number) {
+export function useRise(target: number) {
   const [state, setState] = useState({ value: 400, landed: false });
   useEffect(() => {
     if (prefersStill()) {
