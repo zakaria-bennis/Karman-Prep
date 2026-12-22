@@ -9,6 +9,7 @@ import { useHoverRail } from "@/components/portal-kit/useHoverRail";
 import { AnimatePresence, animate, motion, useMotionValue } from "framer-motion";
 import { useRouter } from "next/navigation";
 import {
+  startTransition as quietly,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -75,6 +76,8 @@ export default function Portal({
   const [asking, setAsking] = useState<Ask | null>(null);
   const [note, setNote] = useState<{ text: string; ok: boolean; n: number } | null>(null);
   const [pending, startTransition] = useTransition();
+  // the day asked for while its page is on the way (Day.tsx names it at once)
+  const [coming, setComing] = useState<string | null>(null);
   const dir = useRef(1);
 
   // a child switched, or a page a new child does not have: back to a page they have
@@ -95,6 +98,9 @@ export default function Portal({
   useEffect(() => {
     const url = new URL(window.location.href);
     const was = url.searchParams.get("page") ?? "home";
+    // a day is read by the server, so openDay takes the step itself: one made here as well would replace
+    // it, and the day would never come
+    if (page === "day" && was !== "day") return;
     if (page === "home") url.searchParams.delete("page");
     else url.searchParams.set("page", page);
     if (page !== "day") url.searchParams.delete("day");
@@ -120,6 +126,7 @@ export default function Portal({
     (day?: string) => {
       dir.current = 1;
       setPage("day");
+      setComing(day ?? child?.student.today ?? null);
       window.scrollTo({ top: 0 });
       startTransition(() => {
         const url = new URL(window.location.href);
@@ -129,8 +136,11 @@ export default function Portal({
         router.push(`${url.pathname}${url.search}`, { scroll: false });
       });
     },
-    [router]
+    [router, child?.student.today]
   );
+  useEffect(() => {
+    if (!pending) setComing(null);
+  }, [pending]);
   const go = useCallback(
     (next: Page) => {
       if (next === "day") return openDay();
@@ -150,7 +160,8 @@ export default function Portal({
     const t = window.setTimeout(() => setNote(null), 3600);
     return () => window.clearTimeout(t);
   }, [note]);
-  const refresh = useCallback(() => startTransition(() => router.refresh()), [router]);
+  // after something sent or saved: the page stays as it is, never dimmed
+  const refresh = useCallback(() => quietly(() => router.refresh()), [router]);
   // an old link to a child no longer connected: said once, and the address names the child shown
   useEffect(() => {
     if (!gone) return;
@@ -334,7 +345,10 @@ export default function Portal({
           onClose={() => setMenu(false)}
         />
 
-        <main className={`${shell.main} ${styles.main}`} data-pending={pending || undefined}>
+        <main
+          className={`${shell.main} ${styles.main}`}
+          data-pending={(pending && !coming) || undefined}
+        >
           <div className={`${shell.crumbs} ${styles.crumbs}`}>
             {child && page === "home" ? (
               <ChildSwitch onPick={pickChild} />
@@ -376,7 +390,7 @@ export default function Portal({
                 {page === "chat" && <Chat />}
                 {page === "schedule" && <Schedule />}
                 {page === "account" && <Account />}
-                {page === "day" && <Day onDay={openDay} />}
+                {page === "day" && <Day coming={pending ? coming : null} onDay={openDay} />}
               </motion.div>
             </AnimatePresence>
           )}

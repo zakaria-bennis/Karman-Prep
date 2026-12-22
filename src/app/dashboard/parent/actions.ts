@@ -24,12 +24,7 @@ import {
   postFamilyMessage,
   saveAlertPrefs,
 } from "@/lib/parent/messages";
-import {
-  assistantMayRead,
-  KIND_LABEL,
-  NEEDS_SESSION,
-  sendMessageInput,
-} from "@/lib/parent/messages-model";
+import { assistantMayRead, NEEDS_SESSION, sendMessageInput } from "@/lib/parent/messages-model";
 import { paidBy } from "@/lib/parent/seats";
 import { requireParentContext, sessionsFor, type ParentContext } from "@/lib/parent/server";
 import { VIEWING_AS } from "@/lib/parent/view";
@@ -293,9 +288,6 @@ export async function sendMessageAction(input: {
   }
   return {
     ok: true,
-    text:
-      parsed.data.kind === "message"
-        ? "Sent. We usually answer within a day."
-        : `${KIND_LABEL[parsed.data.kind]}: sent. We'll confirm here.`,
+    text: "Sent. The answer comes in Chat.",
   };
 }
