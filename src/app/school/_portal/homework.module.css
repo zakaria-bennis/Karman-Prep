@@ -19,7 +19,7 @@
 }
 
 .due[data-late] {
-  color: var(--down);
+  color: color-mix(in srgb, var(--down) var(--say), var(--ink));
 }
 
 .class {

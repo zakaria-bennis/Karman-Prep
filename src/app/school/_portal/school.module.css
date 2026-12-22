@@ -111,6 +111,15 @@
   font-size: 16px;
 }
 
+/* small words in a color: by day they lean on the ink, so they read on any part of the picture */
+.frame {
+  --say: 42%;
+}
+
+:global([data-kp-mode="dark"]) .frame {
+  --say: 100%;
+}
+
 /* bars over time in one green, now the brightest */
 .now ul > li > i:not([data-none]) {
   background: var(--p2);
@@ -161,11 +170,11 @@
   padding: 40px 24px;
 }
 
-.hollow > div:has(> p) > b {
+.hollow > div:has(> b) > b {
   font-size: 20px;
 }
 
-.hollow > div:has(> p) > p {
+.hollow > div:has(> b) > p {
   max-width: 40ch;
   font-size: 16px;
   line-height: 1.45;
@@ -259,7 +268,7 @@
 }
 
 .rowText small[data-late] {
-  color: var(--warm);
+  color: color-mix(in srgb, var(--warm) var(--say), var(--ink));
   font-weight: 600;
 }
 
@@ -286,7 +295,7 @@
 }
 
 .problem {
-  color: var(--down);
+  color: color-mix(in srgb, var(--down) var(--say), var(--ink));
   font-size: 13px;
   font-weight: 600;
 }
@@ -442,7 +451,7 @@
 }
 
 .frame .minor[data-tone="danger"] {
-  color: var(--down);
+  color: color-mix(in srgb, var(--down) var(--say), var(--ink));
 }
 
 .frame .minor:active:not(:disabled) {

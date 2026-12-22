@@ -2,6 +2,8 @@
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+  /* a class with less to say ends sooner */
+  align-items: start;
   gap: var(--pad);
 }
 
@@ -15,10 +17,8 @@
 
 .grid .card {
   display: grid;
-  grid-template-rows: auto 1fr;
   align-content: start;
   gap: 16px;
-  min-height: 240px;
   padding: 24px;
   transition: transform var(--t-press) var(--out);
 }
@@ -49,7 +49,7 @@
 }
 
 .name small[data-late] {
-  color: var(--warm);
+  color: color-mix(in srgb, var(--warm) var(--say), var(--ink));
   font-weight: 600;
 }
 
