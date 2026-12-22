@@ -3,11 +3,13 @@
 // The free-trial offer (founder, 2026-12-21: "just have the pricing page pop up as a smaller
 // version"; the first one was a column of words). It is the Pricing page's own cards, the same
 // component (PlanCards), over a veil: from the bottom on a phone, in the middle on a wide screen.
-// Pro's card is in front. Cohort, Private 10 and Private 20 stand beside it, poking out from the
-// edge (founder, 2026-12-22): a swipe or a tap on one brings it to the middle. Pro's term switch
-// picks 12 months, 3 months or monthly, its button goes straight to checkout, and under it one line
-// says what is paid today (nothing) and what is charged on which day. "Not now" closes it.
-// A locked thing opens it too, with the reason above the cards (`why`).
+// The cards are a deck (founder, 2026-12-22): Pro on top, the Cohort behind it on the left and
+// Private on the right. Under a pointer the deck fans out a little; on a phone it is always a
+// little fanned. A press on a card behind, a swipe, or the arrow keys brings that card to the top.
+// The Private card has a pill that swaps Private 10 and Private 20.
+// Pro's term switch picks 12 months, 3 months or monthly, its button goes straight to checkout,
+// and under it one line says what is paid today (nothing) and what is charged on which day.
+// "Not now" closes it. A locked thing opens it too, with the reason above the deck (`why`).
 // Words and numbers: words.ts and pricing-data.ts, from offer.ts. Escape, Not now or a press
 // outside closes it; focus stays inside while it is open and goes back where it was after.
 import { AnimatePresence, motion } from "framer-motion";
@@ -18,7 +20,7 @@ import { pricingData } from "@/components/site/deal/pricing-data";
 import { fraunces } from "@/components/site/display-font";
 import { hanken } from "@/components/site/hanken-font";
 import { youngSerif } from "@/components/site/home/fonts";
-import { PRO_PLAN, PRO_TERMS } from "@/lib/marketing/offer";
+import { PRIVATE_PACKAGES, PRO_PLAN, PRO_TERMS } from "@/lib/marketing/offer";
 import { useStill } from "@/lib/painting/useStill";
 import styles from "./trial.module.css";
 import { PRO_DEFAULT_TERM, TRIAL_WORDS as W, chargeLine, type ProTerm } from "./words";
@@ -40,9 +42,13 @@ export default function TrialOffer({
   const [term, setTerm] = useState<ProTerm>(PRO_DEFAULT_TERM);
   const [phone, setPhone] = useState(false);
   const sheet = useRef<HTMLElement>(null);
-  const rail = useRef<HTMLUListElement>(null);
-  // the card in the middle, and how tall it is: the words under the row sit right under that card
-  const [front, setFront] = useState({ at: 0, tall: 0 });
+  const deck = useRef<HTMLUListElement>(null);
+  // which card is on top (its place in `slots`; null = Pro, to begin with), how tall it is (the
+  // words under the deck sit right under it), and which Private package its card shows
+  const [top, setTop] = useState<number | null>(null);
+  const [tall, setTall] = useState(0);
+  const [hours, setHours] = useState<string>(PRIVATE_PACKAGES[0].id);
+  const touch = useRef<number | null>(null);
   const back = useRef<Element | null>(null);
 
   useEffect(() => {
@@ -90,44 +96,48 @@ export default function TrialOffer({
     return { ...all, self: all.self.map((p) => (p.id === PRO_PLAN.id ? { ...p, cta: W.go } : p)) };
   }, [now]);
 
-  const plans = useMemo(() => [...cards.self, ...cards.tutor].map((p) => p.id), [cards]);
+  // the deck, left to right: the Cohort (while one is open), Pro, Private
+  const slots = useMemo(() => {
+    const priv = PRIVATE_PACKAGES.map((x) => x.id as string);
+    const cohort = cards.tutor.find((x) => !priv.includes(x.id));
+    return [
+      ...(cohort ? [{ key: "cohort", id: cohort.id }] : []),
+      { key: "pro", id: PRO_PLAN.id as string },
+      { key: "private", id: hours },
+    ];
+  }, [cards, hours]);
+  const pro = slots.findIndex((x) => x.key === "pro");
+  const front = top ?? pro;
+  const step = useCallback(
+    (by: number) => setTop((now) => Math.max(0, Math.min(slots.length - 1, (now ?? pro) + by))),
+    [slots.length, pro]
+  );
+  // the top card's height, kept as it grows and shrinks with its term and its SAT date
   const read = useCallback(() => {
-    const el = rail.current;
-    if (!el) return;
-    const box = el.getBoundingClientRect();
-    const mid = box.left + box.width / 2;
-    let at = 0;
-    let near = Infinity;
-    [...el.children].forEach((c, i) => {
-      const li = c.getBoundingClientRect();
-      const off = Math.abs(li.left + li.width / 2 - mid);
-      if (off < near) [near, at] = [off, i];
-    });
-    const tall = (el.children[at]?.firstElementChild as HTMLElement | null)?.offsetHeight ?? 0;
-    setFront((was) => (was.at === at && was.tall === tall ? was : { at, tall }));
-  }, []);
+    const card = deck.current?.children[front]?.firstElementChild as HTMLElement | null;
+    setTall(card?.offsetHeight ?? 0);
+  }, [front]);
   useEffect(() => {
-    if (!open) return setFront({ at: 0, tall: 0 });
+    if (!open) {
+      setTop(null);
+      return setTall(0);
+    }
     read();
-    // a card grows and shrinks with its term and its SAT date
-    const el = rail.current;
+    const el = deck.current;
     if (!el || !("ResizeObserver" in window)) return;
     const watch = new ResizeObserver(read);
     [...el.children].forEach((c) => c.firstElementChild && watch.observe(c.firstElementChild));
     return () => watch.disconnect();
-  }, [open, read]);
-  // the row alone moves (scrollIntoView would slide the page under it too)
-  function bring(i: number) {
-    const el = rail.current;
-    const li = el?.children[i]?.getBoundingClientRect();
-    if (!el || !li) return;
-    const box = el.getBoundingClientRect();
-    el.scrollBy({
-      left: li.left + li.width / 2 - (box.left + box.width / 2),
-      behavior: still ? "auto" : "smooth",
-    });
-  }
-  const onPro = plans[front.at] === PRO_PLAN.id;
+  }, [open, read, hours]);
+  useEffect(() => {
+    if (!open) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "ArrowLeft") step(-1);
+      if (e.key === "ArrowRight") step(1);
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [open, step]);
 
   return (
     <AnimatePresence>
@@ -151,10 +161,9 @@ export default function TrialOffer({
             animate={{ y: 0, opacity: 1, scale: 1 }}
             exit={still ? undefined : phone ? { y: "100%" } : { y: 16, opacity: 0, scale: 0.98 }}
             transition={still ? STILL : UP}
-            // the sheet is as wide as the screen, for the row of cards: a press beside them closes it
+            // the sheet is as wide as the screen, for the fanned deck: a press beside it closes it
             onClick={(e) => {
-              const on = e.target as HTMLElement;
-              if (on !== e.currentTarget && on !== rail.current) e.stopPropagation();
+              if (e.target !== e.currentTarget) e.stopPropagation();
             }}
           >
             <h2 id="trial-title" className={why?.title ? styles.why : styles.sr}>
@@ -162,23 +171,39 @@ export default function TrialOffer({
             </h2>
             {why?.say ? <p className={styles.say}>{why.say}</p> : null}
             <ul
-              ref={rail}
-              className={`kp-plans ${styles.rail} ${hanken.variable} ${youngSerif.variable} ${fraunces.variable}`}
+              ref={deck}
+              className={`kp-plans ${styles.deck} ${hanken.variable} ${youngSerif.variable} ${fraunces.variable}`}
               aria-label={W.plans}
-              onScroll={read}
-              style={front.tall ? { height: front.tall } : undefined}
+              style={tall ? { height: tall } : undefined}
+              onTouchStart={(e) => {
+                touch.current = e.touches[0]?.clientX ?? null;
+              }}
+              onTouchEnd={(e) => {
+                const moved = (e.changedTouches[0]?.clientX ?? 0) - (touch.current ?? 0);
+                if (touch.current !== null && Math.abs(moved) > 44) step(moved < 0 ? 1 : -1);
+                touch.current = null;
+              }}
             >
-              {plans.map((id, i) => (
+              {slots.map((slot, i) => (
                 <li
-                  key={id}
-                  data-front={i === front.at || undefined}
-                  onClick={i === front.at ? undefined : () => bring(i)}
+                  key={slot.key}
+                  data-off={i - front}
+                  onClick={i === front ? undefined : () => setTop(i)}
                 >
-                  {/* a card at the edge is a way to itself, not yet a set of buttons */}
-                  <div inert={i !== front.at}>
+                  {/* a card behind is a way to itself, not yet a set of buttons */}
+                  <div inert={i !== front}>
                     <PlanCards
                       {...cards}
-                      only={id}
+                      only={slot.id}
+                      swap={
+                        slot.key === "private"
+                          ? {
+                              label: W.hours,
+                              plans: PRIVATE_PACKAGES.map((x) => x.id),
+                              onSwap: setHours,
+                            }
+                          : undefined
+                      }
                       start={{
                         side: "self",
                         plan: PRO_PLAN.id,
@@ -191,7 +216,7 @@ export default function TrialOffer({
               ))}
             </ul>
             {/* Pro's own line; its room is kept under the other cards so Not now stays put */}
-            <p className={styles.charge} aria-live="polite" data-off={!onPro || undefined}>
+            <p className={styles.charge} aria-live="polite" data-off={front !== pro || undefined}>
               {chargeLine(term, now)}
             </p>
             <button type="button" className={styles.later} onClick={onClose}>

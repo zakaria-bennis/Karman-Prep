@@ -20,10 +20,11 @@
   background: rgb(36 30 56 / 0.24);
 }
 
-/* as wide as the screen, so the cards beside the middle one can poke out from its edges */
+/* as wide as the screen, so the cards behind the top one can fan out past its edges */
 .sheet {
   --soft: rgb(255 255 255 / 0.82);
   --card-w: min(420px, 100vw - 64px);
+  --card-h: calc(var(--win-h, 100dvh) - 32px - 110px);
   display: grid;
   justify-items: center;
   gap: 12px;
@@ -33,75 +34,118 @@
   overscroll-behavior: contain;
   color: #fff;
 }
-.sheet > :not(.rail) {
+.sheet > :not(.deck) {
   max-width: min(420px, 100% - 32px);
 }
 
-/* the row of plan cards: the middle one is in front, the others wait dimmed at the edges */
-/* (two classes: the level check's result page clears the padding of every ul inside it) */
-.sheet .rail {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-  width: 100%;
-  min-width: 0;
-  /* a card taller than the screen scrolls in its row, so Not now never leaves the screen */
-  max-height: calc(var(--win-h, 100dvh) - 32px - 110px);
+/* The deck: the cards lie on one another, Pro on top. The ones behind are turned a little about
+   their foot and pushed aside by --fan: a sliver at rest, more under a pointer.
+   (two classes: the level check's result page clears the padding of every ul inside it) */
+.sheet .deck {
+  --fan: 20px;
+  --tilt: 2deg;
+  position: relative;
+  width: var(--card-w);
+  min-height: 200px;
+  max-height: var(--card-h);
   margin: 0;
-  padding: 0 calc(50% - var(--card-w) / 2);
+  padding: 0;
   list-style: none;
-  overflow: auto;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-  transition: height 220ms ease-out;
+  transition: height 240ms ease-out;
 }
-.rail::-webkit-scrollbar {
-  display: none;
+@media (hover: hover) and (pointer: fine) {
+  .sheet .deck:hover {
+    --fan: 84px;
+    --tilt: 5deg;
+  }
 }
-.rail > li {
-  flex: 0 0 var(--card-w);
-  min-width: 0;
-  scroll-snap-align: center;
-  opacity: 0.45;
-  scale: 0.94;
-  transform-origin: 50% 0;
-  cursor: pointer;
+.deck > li {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 3;
+  border-radius: 32px;
+  transform-origin: 50% 100%;
   transition:
-    opacity 220ms ease-out,
-    scale 220ms ease-out;
+    transform 340ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    filter 340ms ease-out;
 }
-.rail > li[data-front] {
-  opacity: 1;
-  scale: 1;
-  cursor: auto;
+/* glass on glass would show the card under it: each card lies on its own dark sheet */
+.deck > li::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgb(15 14 32);
 }
-/* a phone: narrower cards, so the next one shows at the edge at its full size, and a little more
-   room under the row for the two lines and Not now */
+.deck > li > div {
+  position: relative;
+  max-height: var(--card-h);
+  border-radius: inherit;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+/* a card behind is cut to the top card's size, whatever its own height, like a card in a deck */
+.deck > li:not([data-off="0"]) {
+  inset: 0;
+  cursor: pointer;
+  filter: brightness(0.78);
+}
+.deck > li:not([data-off="0"]) > div {
+  height: 100%;
+  max-height: none;
+  overflow: hidden;
+}
+.deck > li:not([data-off="0"]) :global(:is(.pz, .pz-cards, .pz-card)) {
+  height: 100%;
+}
+.deck > li[data-off="1"],
+.deck > li[data-off="-1"] {
+  z-index: 2;
+}
+.deck > li[data-off="2"],
+.deck > li[data-off="-2"] {
+  z-index: 1;
+}
+.deck > li[data-off="1"] {
+  transform: translateX(var(--fan)) rotate(var(--tilt)) scale(0.95);
+}
+.deck > li[data-off="-1"] {
+  transform: translateX(calc(-1 * var(--fan))) rotate(calc(-1 * var(--tilt))) scale(0.95);
+}
+.deck > li[data-off="2"] {
+  transform: translateX(calc(1.8 * var(--fan))) rotate(calc(1.8 * var(--tilt))) scale(0.9);
+}
+.deck > li[data-off="-2"] {
+  transform: translateX(calc(-1.8 * var(--fan))) rotate(calc(-1.8 * var(--tilt))) scale(0.9);
+}
+/* the Private card's switch sits at the left, clear of the saving's ribbon across the corner */
+.deck :global(.pz-term[data-swap]) {
+  right: auto;
+  left: 16px;
+}
+/* a phone: always a little fanned, so the cards behind show at both edges and can be tapped */
 @media (max-width: 640px) {
   .sheet {
-    --card-w: calc(100vw - 80px);
+    --card-w: calc(100vw - 84px);
+    --card-h: calc(var(--win-h, 100dvh) - 32px - 130px);
   }
-  .sheet .rail {
-    gap: 10px;
-    max-height: calc(var(--win-h, 100dvh) - 32px - 130px);
+  .sheet .deck {
+    --fan: 30px;
+    --tilt: 3deg;
   }
-  .rail > li {
-    opacity: 0.6;
-    scale: 1;
-  }
-  /* the term switch runs the card's whole width, so its three terms fit */
-  .rail :global(.pz-term) {
+  /* Pro's term switch runs the card's whole width, so its three terms fit */
+  .deck :global(.pz-term:not([data-swap])) {
     left: 16px;
   }
-  .rail :global(.pz-term) button {
-    padding: 0 4px;
+  .deck :global(.pz-term) button {
+    padding: 0 6px;
     font-size: 13.5px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rail,
-  .rail > li {
+  .sheet .deck,
+  .deck > li {
     transition: none;
   }
 }

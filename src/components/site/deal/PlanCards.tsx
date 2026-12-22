@@ -164,10 +164,14 @@ export default function PlanCards({
   onPick,
   inSheet = false,
   only,
+  swap,
   onTerm,
 }: Omit<PriceProps, "headline"> & {
   /** One plan's card alone, with no switch above it (the free-trial pop-up shows each plan so). */
   only?: string;
+  /** With `only`: a pill in the card's top corner that swaps the card for another plan (the
+   *  free-trial pop-up's Private card: Private 10 or Private 20). */
+  swap?: { label: string; plans: string[]; onSwap: (id: string) => void };
   /** Told when a plan's term is picked, by its place in the plan's terms. */
   onTerm?: (plan: string, term: number) => void;
   /** Where to open (/billing): which side, and one plan's term already picked. */
@@ -253,6 +257,28 @@ export default function PlanCards({
                 }}
               >
                 {x.label}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        {swap && swap.plans.includes(p.id) ? (
+          <div
+            className="pz-term"
+            data-swap=""
+            role="radiogroup"
+            aria-label={swap.label}
+            style={{ "--n": swap.plans.length, "--at": swap.plans.indexOf(p.id) } as CSSProperties}
+          >
+            <i aria-hidden="true" />
+            {swap.plans.map((id) => (
+              <button
+                key={id}
+                type="button"
+                role="radio"
+                aria-checked={id === p.id}
+                onClick={() => swap.onSwap(id)}
+              >
+                {[...self, ...tutor].find((x) => x.id === id)?.name ?? id}
               </button>
             ))}
           </div>
