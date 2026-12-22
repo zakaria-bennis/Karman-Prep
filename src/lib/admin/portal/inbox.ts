@@ -37,8 +37,12 @@ export interface InboxRow {
 }
 
 const key = (parent: string, student: string) => `${parent}:${student}`;
-const known = (s: string): s is InboxState =>
-  s === "needs_you" || s === "for_you_to_know" || s === "handled";
+/** The assistant's word for each (family_message_triage.state); one it does not know needs him. */
+const READ: Record<string, InboxState> = {
+  needs_you: "needs_you",
+  fyi: "for_you_to_know",
+  handled: "handled",
+};
 
 /** The assistant's reading where there is one; otherwise the conversation itself. A conversation
  *  only the team has written in (a tutor's status with no reply) is not listed. */
@@ -54,13 +58,7 @@ export function inboxOf(
     // an open message newer than the assistant's reading has not been read by it
     const unread = f.open > 0 && (!t || f.lastAt > t.updated_at) && f.lastFrom === "parent";
     const state: InboxState =
-      !t || unread
-        ? f.open > 0
-          ? "needs_you"
-          : "handled"
-        : known(t.state)
-          ? t.state
-          : "needs_you";
+      !t || unread ? (f.open > 0 ? "needs_you" : "handled") : (READ[t.state] ?? "needs_you");
     out.push({
       parentUserId: f.parentUserId,
       studentUserId: f.studentUserId,

@@ -336,15 +336,24 @@ export async function listFamilies(): Promise<FamilySummary[]> {
   );
 }
 
-/** The team marks a family's open messages as handled. */
+/** The team marks a family's open messages as handled, and the assistant's reading of them too: a
+ *  conversation it had marked "needs you" would otherwise go on waiting. */
 export async function markFamilyHandled(parentUserId: string, studentUserId: string) {
-  const { error } = await untypedAdmin()
+  const now = new Date().toISOString();
+  const db = untypedAdmin();
+  const { error } = await db
     .from("family_messages")
-    .update({ status: "handled", handled_at: new Date().toISOString() })
+    .update({ status: "handled", handled_at: now })
     .eq("parent_user_id", parentUserId)
     .eq("student_user_id", studentUserId)
     .eq("status", "open");
   if (error) throw error;
+  const read = await db
+    .from("family_message_triage")
+    .update({ state: "handled", updated_at: now })
+    .eq("parent_user_id", parentUserId)
+    .eq("student_user_id", studentUserId);
+  if (read.error) throw read.error;
 }
 
 /** Names for the admin's family header. */

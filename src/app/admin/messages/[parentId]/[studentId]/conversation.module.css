@@ -1,0 +1,141 @@
+/* A family's conversation: the student portal's chat bubbles (chat.module.css) in the admin's glass. */
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--pad);
+}
+
+.chat.chat,
+.card.card {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  min-width: 0;
+  padding: calc(var(--pad) + 4px);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.head h2 {
+  display: grid;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.head h2 small {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.thread {
+  display: grid;
+  gap: 12px;
+}
+
+.thread li {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+}
+
+.thread li[data-mine] {
+  justify-items: end;
+}
+
+.thread time {
+  justify-self: center;
+  margin: 8px 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.thread small {
+  padding: 0 6px;
+  font-size: 13px;
+}
+
+.bubble {
+  max-width: min(560px, 86%);
+  padding: 10px 14px;
+  border-radius: 19px 19px 19px 6px;
+  background: var(--lens);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  font-size: 16px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.bubble b {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* his own, in the chat's blue */
+.thread li[data-mine] .bubble {
+  border-radius: 19px 19px 6px 19px;
+  background: #2563c9;
+  box-shadow: none;
+  color: #fff;
+}
+
+.reply {
+  display: grid;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--lens-edge);
+}
+
+.side {
+  display: grid;
+  align-content: start;
+  gap: var(--pad);
+}
+
+.card.card {
+  gap: 12px;
+}
+
+.card ul[data-one] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.log summary {
+  min-height: 28px;
+  font-size: 20px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.log ul {
+  display: grid;
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.log li {
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+.log small {
+  font-size: 13px;
+}
+
+.log p {
+  white-space: pre-wrap;
+}
+
+@media (min-width: 1100px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+}

@@ -15,7 +15,7 @@ const family = (over: Partial<InboxFamily> = {}): InboxFamily => ({
 const read = (over: Partial<InboxTriage> = {}): InboxTriage => ({
   parent_user_id: "p1",
   student_user_id: "s1",
-  state: "for_you_to_know",
+  state: "fyi",
   summary: "A scheduling note",
   asking: null,
   updated_at: "2026-12-01T10:00:05Z",
@@ -38,6 +38,13 @@ describe("inboxOf", () => {
   it("counts a message written after the assistant's last reading as waiting", () => {
     const [row] = inboxOf([family({ lastAt: "2026-12-02T09:00:00Z" })], [read()]);
     expect(row.state).toBe("needs_you");
+  });
+
+  it("reads every state the assistant can save", () => {
+    const at = (state: string) => inboxOf([family({ open: 0 })], [read({ state })])[0].state;
+    expect(at("needs_you")).toBe("needs_you");
+    expect(at("handled")).toBe("handled");
+    expect(at("something new")).toBe("needs_you");
   });
 
   it("leaves out a conversation only the team has written in", () => {
