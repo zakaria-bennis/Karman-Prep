@@ -121,9 +121,6 @@ export const TRIAL_WORDS = {
   starting: "Starting your trial",
   /** Right under the payment page's button. */
   under: "$0 today. Cancel any time.",
-  /** One version of the payment page says the free days where the others say "$0 today". */
-  daysFree: `${PRO_TRIAL.days} days free`,
-  tryTitle: `Try ${PRO_PLAN.name}`,
   close: "Close",
   was: "was",
   month: "a month",
