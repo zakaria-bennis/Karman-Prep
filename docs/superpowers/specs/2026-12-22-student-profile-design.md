@@ -1,6 +1,20 @@
 # The student profile: design
 
-Status: a proposal for the founder, 2026-12-22. Nothing here is built.
+Status: approved by the founder, 2026-12-22 ("Build student profile"). Pieces 1 to 4 are built in
+`src/lib/student-profile/`; the plan reads them through `src/lib/study-plan/read.ts`.
+
+**Not built yet:**
+
+- the trap tag on every wrong choice (piece 5), which writes to the live bank, so trap habits are not read;
+- new kinds of task for some habits: fading late in a sitting, leaving blanks, repeating one typed slip, and
+  check questions inside the Daily 10. The profile finds the first three; the plan gives no special work for
+  them yet;
+- which kind of work helps each student most.
+
+**Built differently:** the profile is worked out from the answers each time the plan is made, so it is never out
+of date and needs no table of its own. Reading time is judged as a share of the usual time for a question like
+it, not by counting its words. "How well it does" is `npx tsx scripts/study-plan/profile.ts`: made-up students
+only, since there are no real ones.
 
 He asked for an algorithm that knows whether a student falls for the questions' traps, how they pace
 themselves, how they change answers, and when they guess, on multiple choice and on typed answers, whether or

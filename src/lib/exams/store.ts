@@ -3,6 +3,7 @@
  * every answer with its time (migration 20261122030000_exams.sql). Service role; every caller has already
  * checked who the student is.
  */
+import type { ExamPath } from "@/lib/quiz/signals";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { formItemsFrom } from "./form-items";
@@ -207,6 +208,8 @@ export type ResponseRow = {
   seconds: number;
   changes: number;
   flagged: boolean;
+  /** How it was answered (signals.ts ExamPath). Sent with a save only: grading leaves it as it is. */
+  path?: ExamPath | null;
 };
 
 export async function readResponses(sittingId: string): Promise<ResponseRow[]> {
@@ -252,7 +255,7 @@ export async function saveOpenAnswers(input: {
     p_sitting: input.sittingId,
     p_module: input.module,
     p_rows: input.rows.map(
-      ({ position, question_id, answer, trial, seconds, changes, flagged }) => ({
+      ({ position, question_id, answer, trial, seconds, changes, flagged, path }) => ({
         position,
         question_id,
         answer,
@@ -260,6 +263,7 @@ export async function saveOpenAnswers(input: {
         seconds,
         changes,
         flagged,
+        path: path ?? null,
       })
     ),
     p_now: input.now.toISOString(),

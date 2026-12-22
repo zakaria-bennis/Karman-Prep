@@ -14,6 +14,7 @@ vi.mock("@/components/learn/quiz-shell/QuizShell", () => ({
     onSelectAnswer(id: string, a: string): void;
     onExit(): void;
     onFinish(): void;
+    onSignals(s: { items: object[] }): void;
     exiting?: boolean;
   }) => (
     <div>
@@ -26,6 +27,9 @@ vi.mock("@/components/learn/quiz-shell/QuizShell", () => ({
       <button type="button" onClick={() => p.onFinish()}>
         submit
       </button>
+      <button type="button" onClick={() => p.onSignals({ items: [SIGNALS] })}>
+        signals
+      </button>
     </div>
   ),
 }));
@@ -33,6 +37,14 @@ vi.mock("@/components/learn/quiz-shell/QuizShell", () => ({
 import { ExamModule } from "./ExamModule";
 
 const QID = "00000000-0000-4000-8000-000000000001";
+const SIGNALS = {
+  questionId: QID,
+  activeMs: 41_000,
+  marked: false,
+  firstActionMs: 9000,
+  picks: [{ choice: "B", at: 9000 }],
+  crossed: [{ choice: "C", on: true, at: 12_000 }],
+};
 const SITTING = "00000000-0000-4000-8000-0000000000aa";
 const view = {
   key: "rw1",
@@ -72,6 +84,17 @@ afterEach(() => {
 });
 
 describe("the exam's autosave", () => {
+  it("sends how a question was answered with its answer", async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    show(onSave);
+    fireEvent.click(screen.getByText("signals"));
+    await tick();
+    const { picks, crossed, firstActionMs: firstMs } = SIGNALS;
+    expect(onSave.mock.calls[0][0]).toEqual([
+      expect.objectContaining({ seconds: 41, path: { firstMs, picks, crossed } }),
+    ]);
+  });
+
   it("a failed save keeps the answers unsaved, and the next tick sends them again", async () => {
     const onSave = vi.fn().mockRejectedValueOnce(new Error("down")).mockResolvedValue(undefined);
     show(onSave);

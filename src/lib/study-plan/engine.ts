@@ -18,7 +18,7 @@
 import { SKILLS72, skill72, type Section72 } from "@/lib/skills/ids72";
 import { addDayKey, dayStart } from "@/lib/dates/calendar-days";
 import { packsIn, type DeckId } from "@/lib/vocabulary/packs";
-import type { SkillNow } from "./read";
+import { notKnown, type SkillNow } from "./read";
 import { UNDER } from "./skill-map";
 
 export type TaskType = "lesson" | "set" | "trial" | "review" | "cards";
@@ -67,6 +67,8 @@ export interface Student {
   strong: Readonly<Record<Section72, boolean>>;
   /** What two flat exams in a row ask for more of. */
   tilt?: "lessons" | "trials" | null;
+  /** The clock costs them points (the student profile): what they know is timed sooner. */
+  clock?: boolean;
   /** The level check's first seven days. */
   opening?: readonly OpeningDay[];
   /** Skills with a missed question still to put right (absent: every skill). */
@@ -156,18 +158,24 @@ function given(history: readonly StoredDay[]) {
 
 /** Known well enough to be timed, and not yet passed at the fastest pace. Accuracy comes first: a skill
  *  still being learned is never put against the clock. */
-const readyForTrial = (s: SkillNow | undefined) =>
+const readyForTrial = (s: SkillNow | undefined, clock = false) =>
   !!s &&
   !s.fastest &&
-  (s.reading === "slow" || (s.level >= PROFICIENT && s.reading === "fine" && s.answered >= 8));
+  (s.reading === "slow" ||
+    (s.level >= (clock ? PROFICIENT - 1 : PROFICIENT) && s.reading === "fine" && s.answered >= 8));
 const TRIAL_SKILLS = 3;
 
 /** One to three skills for a trial: `id` and the ones like it that are ready too, the same domain first,
  *  then the most to gain. */
-function trialSkills(id: string, skills: Skills, open: (id: string) => boolean): string[] {
+function trialSkills(
+  id: string,
+  { skills, clock }: Student,
+  open: (id: string) => boolean
+): string[] {
   const own = skill72(id);
   const like = SKILLS72.filter(
-    (s) => s.id !== id && s.section === own?.section && readyForTrial(skills[s.id]) && open(s.id)
+    (s) =>
+      s.id !== id && s.section === own?.section && readyForTrial(skills[s.id], clock) && open(s.id)
   ).sort(
     (a, b) =>
       Number(b.domain === own?.domain) - Number(a.domain === own?.domain) ||
@@ -195,7 +203,8 @@ function workFor(
   const canReview = student.toReview?.includes(id) ?? true;
   if (reading === "forgot" && canReview && !(refreshed && gap(refreshed, day) < REVIEW_AGAIN_DAYS))
     return { ...of, type: "review", why: "A quick refresh" };
-  if (readyForTrial(s)) return { ...of, type: "trial", why: "You know this. Now pick up the pace" };
+  if (readyForTrial(s, student.clock))
+    return { ...of, type: "trial", why: "You know this. Now pick up the pace" };
 
   if (s.level >= PROFICIENT && !troubled(s)) return null;
 
@@ -236,7 +245,7 @@ function workFor(
   // a strong student learns more from questions than from a lesson, until the misses are plain
   if (student.strong[section] && !lesson && s.answered < 8 && reading !== "ceiling")
     return { ...of, type: "set", why: "Something new" };
-  if (reading === "gap")
+  if (notKnown(reading))
     return recentLesson && !again
       ? { ...of, type: "set", aim: "easier", why: "Build it up step by step" }
       : {
@@ -244,6 +253,7 @@ function workFor(
           type: "lesson",
           why: lesson ? "Let's go back over this one" : "Let's work on this one",
         };
+  if (reading === "slips") return { ...of, type: "set", why: "Go for every one right" };
   if (reading === "rushing") return { ...of, type: "set", why: "Let's take this one slower" };
   if (reading === "doubting") return { ...of, type: "set", why: "Trust your first read" };
   if (reading === "ceiling")
@@ -358,7 +368,7 @@ export function buildDay(input: {
       ({ id }): Work => ({
         type: "set",
         skillId: id,
-        ...(skills[id]?.reading === "gap" ? { aim: "easier" as const } : {}),
+        ...(notKnown(skills[id]?.reading) ? { aim: "easier" as const } : {}),
         why: "Try the lesson you just did",
       })
     );
@@ -442,7 +452,7 @@ export function buildDay(input: {
       const { from, score: _score, ...work } = next;
       add(
         work.type === "trial"
-          ? { ...work, skills: trialSkills(from, skills, (id) => !taken.has(id) && fresh(id)) }
+          ? { ...work, skills: trialSkills(from, student, (id) => !taken.has(id) && fresh(id)) }
           : work
       );
       taken.add(from);

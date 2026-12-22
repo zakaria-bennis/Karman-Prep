@@ -17,11 +17,19 @@ import {
   loadWorkspaces,
   saveWorkspaces,
 } from "@/lib/quiz/workspace";
+import { examPathOf, type ExamPath } from "@/lib/quiz/signals";
 import type { ModuleView } from "@/lib/exams/service";
 import { EXIT_NOTICE } from "./exit-notice";
 import s from "./exam.module.css";
 
-type Entry = { answer: string | null; seconds: number; changes: number; flagged: boolean };
+type Entry = {
+  answer: string | null;
+  seconds: number;
+  changes: number;
+  flagged: boolean;
+  /** Every pick and cross-out, for the student profile. */
+  path?: ExamPath;
+};
 
 const SAVE_EVERY_MS = 15_000;
 /** A save that has not answered by then counts as failed, so the next tick can save (a request that
@@ -247,6 +255,8 @@ export function ExamModule({
             if (!e) continue;
             e.seconds = Math.max(e.seconds, Math.round(item.activeMs / 1000));
             e.flagged = item.marked;
+            // another device's fuller path is not replaced by an untouched one
+            if (item.picks.length || item.crossed.length) e.path = examPathOf(item);
             dirty.current = true;
           }
         }}

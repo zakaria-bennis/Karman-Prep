@@ -5,6 +5,7 @@
  * Module 2 is routed, Math starts when the break is over, and a finished exam gets its result. So leaving
  * the page never pauses the clock, and coming back always lands where the exam would be.
  */
+import type { ExamPath } from "@/lib/quiz/signals";
 import { toCatalogStudentQuestion } from "@/lib/catalog-practice/delivery-contract";
 import { gradeAgainst } from "@/lib/assembler/run-view";
 import { predictedFromRange } from "@/lib/student/progress";
@@ -79,6 +80,7 @@ export type ExamAnswerInput = {
   seconds: number;
   changes: number;
   flagged: boolean;
+  path?: ExamPath | null;
 };
 
 export type ModuleView = {

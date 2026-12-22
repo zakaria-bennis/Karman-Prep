@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { SKILLS72, skill72 } from "@/lib/skills/ids72";
-import { isStrong, readingOf, skillsNow, type PlanAnswer } from "./read";
+import type { PlanAnswer } from "@/lib/student-profile/evidence";
+import { readingOf as reading, tell } from "@/lib/student-profile/skill";
+import { isStrong, skillsNow } from "./read";
 import { ON_THE_SAT, UNDER } from "./skill-map";
 
 const ID = "m-circles";
+const readingOf = (answers: PlanAnswer[]) => reading(tell(answers));
 const a = (ok: boolean, over: Partial<PlanAnswer> = {}): PlanAnswer => ({
   skillId: ID,
   day: "2026-12-22",
@@ -40,6 +43,18 @@ describe("what a skill could still give", () => {
     expect(now(many(8, false))[ID].gain).toBeGreaterThan(now(many(8, true))[ID].gain * 2);
     const none = now([]);
     expect(none["rw-precise-word-choice"].gain).toBeGreaterThan(none["rw-lists-and-series"].gain);
+  });
+  it("puts first the simpler skill that several weak ones lean on", () => {
+    const miss = (id: string) => many(6, false).map((x) => ({ ...x, skillId: id }));
+    // a ratio sits under both percentages and units
+    const under = "m-ratios-and-proportions";
+    const alone = now(miss(under))[under].gain;
+    const leaned = now([
+      ...miss(under),
+      ...miss("m-percentages"),
+      ...miss("m-units-and-conversions"),
+    ])[under].gain;
+    expect(leaned).toBeGreaterThan(alone * 1.4);
   });
   it("follows what the last exam cost", () => {
     expect(now([], { [ID]: 60 })[ID].gain).toBeGreaterThan(30);

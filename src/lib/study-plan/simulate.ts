@@ -16,7 +16,8 @@ import {
   type StoredDay,
   type Student,
 } from "./engine";
-import { isStrong, skillsNow, type PlanAnswer, type PlanSet } from "./read";
+import type { PlanAnswer } from "@/lib/student-profile/evidence";
+import { isStrong, skillsNow, type PlanSet } from "./read";
 
 export interface MadeUp {
   name: string;

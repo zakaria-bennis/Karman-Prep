@@ -38,6 +38,10 @@ const db = {
 const NOW = Date.parse("2026-12-30T18:00:00Z"); // a Wednesday
 const quiz = (n: number, over: Record<string, unknown> = {}) => ({
   run_id: "r1",
+  ordinal: n,
+  section_key: "main",
+  student_answer: "A",
+  quiz_runs: { kind: "practice-set" },
   question_id: `m-circles|${n}`,
   skill_id: "",
   difficulty: 3,
@@ -75,13 +79,34 @@ describe("the answers", () => {
   it("are newest first, know a changed answer, and leave out a hint", async () => {
     rows = {
       quiz_run_responses: [quiz(5), quiz(4, { is_correct: true, used_hint: true })],
-      quiz_response_signals: [{ run_id: "r1", question_id: "m-circles|5", first_pick: "B" }],
+      quiz_response_signals: [
+        {
+          run_id: "r1",
+          question_id: "m-circles|5",
+          active_ms: 61_000,
+          first_action_ms: 9000,
+          picks: [
+            { choice: "B", at: 40_000 },
+            { choice: "A", at: 60_000 },
+          ],
+          crossed: [
+            { choice: "C", on: true, at: 10_000 },
+            { choice: "D", on: true, at: 11_000 },
+            { choice: "D", on: false, at: 12_000 },
+          ],
+        },
+      ],
       quiz_questions: [
         { id: "m-circles|5", correct_answer: "B", difficulty_level: 3 },
         { id: "rw-main-idea|1", correct_answer: "A", difficulty_level: 6 },
       ],
       exam_responses: [
         {
+          sitting_id: "s1",
+          module: "rw1",
+          position: 4,
+          answer: "A",
+          path: null,
           question_id: "rw-main-idea|1",
           is_correct: true,
           seconds: 50,
@@ -91,12 +116,52 @@ describe("the answers", () => {
     };
     const { answers, toReview } = await loadPlanAnswers(db, "c", "2026-11-01");
     expect(answers.map((a) => [a.skillId, a.ok, a.changed, a.difficulty])).toEqual([
-      ["rw-main-idea", true, undefined, 6],
+      ["rw-main-idea", true, false, 6],
       ["m-circles", false, true, 3],
       ["m-circles", false, false, 3],
     ]);
     expect(answers.every((a) => a.expected > 0)).toBe(true);
     expect(toReview).toEqual(["m-circles"]);
+    // the way to the answer, with what was crossed out in the end, and the time really worked
+    expect(answers[1]).toMatchObject({
+      seconds: 61,
+      key: "B",
+      path: { crossed: ["C"] },
+      sitting: { place: 1, of: 2, timed: false },
+    });
+    expect(answers[0].sitting).toEqual({ id: "s1:rw1", place: 4, of: 1, timed: true });
+  });
+
+  it("know a typed answer's likely slip, and a blank", async () => {
+    rows = {
+      quiz_run_responses: [
+        quiz(5, { student_answer: "-12", quiz_runs: { kind: "time-trial" } }),
+        quiz(4, { student_answer: "" }),
+      ],
+      quiz_response_signals: [
+        {
+          run_id: "r1",
+          question_id: "m-circles|5",
+          active_ms: 50_000,
+          first_action_ms: 1,
+          // typing "12" passes through "1": not a change of mind
+          picks: [
+            { choice: "-", at: 1 },
+            { choice: "-12", at: 2 },
+          ],
+          crossed: [],
+        },
+      ],
+      quiz_questions: [
+        { id: "m-circles|5", correct_answer: "12", answer_format: "numeric_entry" },
+        { id: "m-circles|4", correct_answer: "3", answer_format: "numeric_entry" },
+      ],
+    };
+    const { answers } = await loadPlanAnswers(db, "c", "2026-11-01");
+    expect(answers[0]).toMatchObject({ typed: true, mistake: "sign", changed: false });
+    expect(answers[0].sitting?.timed).toBe(true);
+    expect(answers[1]).toMatchObject({ blank: true, ok: false });
+    expect(answers[1].mistake).toBeUndefined();
   });
 });
 

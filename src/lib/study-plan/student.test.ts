@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { madeUp } from "@/lib/student-profile/made-up";
 import { buildDay } from "./engine";
 import { buildPlan, dateOf } from "./level-check-plan";
 import { openingExam, openingOf, studentOf, studyChoice, weekOf } from "./student";
@@ -76,4 +77,23 @@ it("counts the plan's weeks from Sunday", () => {
   expect(weekOf("2026-12-26", "2026-12-26")).toBe(1);
   expect(weekOf("2026-12-26", "2026-12-27")).toBe(2);
   expect(weekOf("2027-03-10", "2027-03-15")).toBe(2);
+});
+
+describe("the student profile in the plan", () => {
+  const of = (hidden: Parameters<typeof madeUp>[0]) =>
+    studentOf({ ...base, runs: [], answers: madeUp(hidden, 1003) });
+  it("times a student whom the clock costs points, and no other", () => {
+    expect(of("timed-gap")).toMatchObject({ clock: true, tilt: "trials" });
+    expect(of("runs-out")).toMatchObject({ clock: true, tilt: "trials" });
+    expect(of("none")).toMatchObject({ clock: false, tilt: null });
+  });
+  it("does not take guesses for knowledge", () => {
+    const guessing = (hidden: Parameters<typeof madeUp>[0]) =>
+      Array.from({ length: 10 }, (_, n) =>
+        studentOf({ ...base, runs: [], answers: madeUp(hidden, 1000 + n) })
+      ).flatMap((s) => Object.values(s.skills).filter((x) => x.reading === "guessing")).length;
+    expect(guessing("guesses")).toBeGreaterThan(20);
+    expect(guessing("none")).toBeLessThan(5);
+    expect(guessing("fast-and-good")).toBe(0);
+  });
 });

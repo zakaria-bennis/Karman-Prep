@@ -5,6 +5,7 @@
  * with Zod; the student is the signed-in student (or an admin trying it on their own account). The test
  * switch that lifts the limits on starting works only for an admin or in development.
  */
+import { examPathSchema } from "@/lib/quiz/signals";
 import { after } from "next/server";
 import { cookies } from "next/headers";
 import { TEST_COOKIE, examAccess, mayTest, userIdOf } from "@/lib/exams/access";
@@ -81,6 +82,7 @@ const answersSchema = z
       seconds: z.number().min(0).max(86400),
       changes: z.number().int().min(0).max(999),
       flagged: z.boolean(),
+      path: examPathSchema.nullish(),
     })
   )
   .max(40);

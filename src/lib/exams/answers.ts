@@ -20,6 +20,7 @@ export function rowsFor(part: PlannedModule, answers: readonly ExamAnswerInput[]
       seconds: Math.max(0, Math.min(86400, Math.round(a.seconds))),
       changes: Math.max(0, Math.min(999, Math.round(a.changes))),
       flagged: a.flagged,
+      ...(a.path ? { path: a.path } : {}),
     }));
 }
 

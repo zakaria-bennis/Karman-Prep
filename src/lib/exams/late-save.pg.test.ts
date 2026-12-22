@@ -134,7 +134,11 @@ describe.skipIf(!target)("an exam save never changes a graded answer", () => {
     run(SCHEMA());
     run(`insert into exam_forms (form, level, seed) values (3, 'standard', 'invented');
          insert into quiz_questions (id) values ('${Q1}'), ('${Q2}'), ('${STRAY}');`);
-    run(readFileSync(path.join(MIGRATIONS, "20261209140000_exam_answers_late_save.sql"), "utf8"));
+    for (const file of [
+      "20261209140000_exam_answers_late_save.sql",
+      "20261222120000_exam_answer_path.sql",
+    ])
+      run(readFileSync(path.join(MIGRATIONS, file), "utf8"));
   });
   afterAll(() => {
     psql("postgres", `drop database if exists ${DATABASE} with (force);`);
@@ -203,6 +207,20 @@ describe.skipIf(!target)("an exam save never changes a graded answer", () => {
     await grading;
     expect(JSON.parse(await late)).toEqual({ state: "saved", saved: 0 });
     expect(rows()).toBe(`${Q1}=A/true ${Q2}=-/false`);
+  });
+
+  it("keeps how a question was answered, and a save without it wipes nothing", () => {
+    const kept = () => run(`select coalesce(path::text, '-') from exam_responses`);
+    save([row(Q1, "B")]);
+    expect(kept()).toBe("-");
+    const way = { firstMs: 900, picks: [{ choice: "B", at: 900 }], crossed: [] };
+    save([{ ...row(Q1, "B"), path: way }]);
+    expect(JSON.parse(kept())).toEqual(way);
+    save([row(Q1, "A")]);
+    run(gradeSql({ [Q1]: "A", [Q2]: null }));
+    expect(JSON.parse(run(`select path from exam_responses where question_id = '${Q1}'`))).toEqual(
+      way
+    );
   });
 
   it("is for the service role only", () => {

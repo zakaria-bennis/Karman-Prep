@@ -103,6 +103,21 @@ export function deviceNow(): Device {
   };
 }
 
+/** What an exam keeps of how a question was answered, beside its answer (exam_responses.path). */
+export const examPathSchema = z
+  .object({
+    firstMs: ms.nullable(),
+    picks: answerSignalsSchema.shape.picks,
+    crossed: answerSignalsSchema.shape.crossed,
+  })
+  .strict();
+export type ExamPath = z.infer<typeof examPathSchema>;
+export const examPathOf = (s: AnswerSignals): ExamPath => ({
+  firstMs: s.firstActionMs,
+  picks: s.picks,
+  crossed: s.crossed,
+});
+
 /** How many times the answer was changed, and the first thing picked. */
 export const changesIn = (s: Pick<AnswerSignals, "picks">) => Math.max(0, s.picks.length - 1);
 export const firstPickIn = (s: Pick<AnswerSignals, "picks">) => s.picks[0]?.choice ?? null;

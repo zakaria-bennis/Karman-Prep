@@ -6,7 +6,9 @@ import type { OpeningDay, Student } from "./engine";
 import { buildPlan, dateOf, defaultStudyDays, weeklyMinutes } from "./level-check-plan";
 import type { ExamResult } from "@/lib/exams/result";
 import { TRIAL_FLOOR } from "@/lib/student/time-trial";
-import { isStrong, skillsNow, type PlanAnswer } from "./read";
+import type { PlanAnswer } from "@/lib/student-profile/evidence";
+import { profileOf } from "@/lib/student-profile/profile";
+import { isStrong, notKnown, skillsNow } from "./read";
 import type { PlanRun } from "./work";
 
 /** A score the portal knows: a level check's prediction or a full-length exam's. */
@@ -108,7 +110,9 @@ export function studentOf(input: {
   const exams = [...input.exams].sort((a, b) => a.completed_at.localeCompare(b.completed_at));
   const [before, last] = [exams.at(-2), exams.at(-1)];
   const since = addDayKey(input.today, -45);
+  const profile = profileOf(input.answers);
   const skills = skillsNow({
+    profile,
     levels: Object.fromEntries(SKILLS72.map((s) => [s.id, input.levels[s.name] ?? 0])),
     answers: input.answers,
     sets: input.runs.flatMap((r) =>
@@ -128,7 +132,8 @@ export function studentOf(input: {
   const strong = (section?: number) => isStrong(section ?? null, score?.total ?? null, input.goal);
   const flat = before?.total != null && last?.total != null && last.total - before.total < FLAT;
   const slow = Object.values(skills).filter((s) => s.reading === "slow").length;
-  const gaps = Object.values(skills).filter((s) => s.reading === "gap").length;
+  const gaps = Object.values(skills).filter((s) => notKnown(s.reading)).length;
+  const clock = profile.habits.includes("runs-out") || profile.habits.includes("timed-gap");
   const { size, studyDays } = studyChoice(input.choice);
   return {
     skills,
@@ -136,7 +141,8 @@ export function studentOf(input: {
     size,
     studyDays,
     strong: { "Reading and Writing": strong(score?.rw), Math: strong(score?.math) },
-    tilt: flat ? (slow > gaps ? "trials" : "lessons") : null,
+    tilt: flat ? (slow > gaps ? "trials" : "lessons") : clock ? "trials" : null,
+    clock,
     opening: openingOf(input),
     toReview: input.toReview,
     packs: input.packs,
