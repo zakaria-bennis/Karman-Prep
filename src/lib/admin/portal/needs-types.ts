@@ -137,7 +137,7 @@ export type Need = Base &
         hosts: Array<{ id: string; name: string }>;
         signedUp: number;
       }
-    | { kind: "question"; reportId: string; questionId: string; note: string; stem: string | null }
+    | { kind: "question"; reportId: string; questionId: string }
     | { kind: "remix"; remixId: string; note: string; stem: string | null; page: string }
     | {
         kind: "tutor";

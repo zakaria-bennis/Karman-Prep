@@ -277,17 +277,6 @@ async function questions(): Promise<Need[]> {
       .limit(200)
   );
   if (!flags.length) return [];
-  // reading only: the bank is never written from here
-  const stems = new Map(
-    (
-      await must<{ id: string; question_text: string | null }>(
-        db
-          .from("quiz_questions")
-          .select("id, question_text")
-          .in("id", [...new Set(flags.map((f) => f.question_id))].slice(0, 200))
-      )
-    ).map((q) => [q.id, q.question_text])
-  );
   return flags.map((f) => ({
     kind: "question",
     id: `question:${f.id}`,
@@ -296,8 +285,6 @@ async function questions(): Promise<Need[]> {
     at: f.created_at,
     reportId: f.id,
     questionId: f.question_id,
-    note: f.flag_note ?? "",
-    stem: stems.get(f.question_id) ?? null,
   }));
 }
 

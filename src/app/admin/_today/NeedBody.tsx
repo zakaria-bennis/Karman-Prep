@@ -12,6 +12,7 @@ import { PRO_GUARANTEE } from "@/lib/marketing/offer";
 import { formatPhone } from "@/lib/marketing/lead-rules";
 import { op, useLeave, usePress } from "../_portal/opens";
 import ui from "../_portal/admin.module.css";
+import QuestionHere from "../bank/QuestionHere";
 import ProClaimDecision from "../claims/ProClaimDecision";
 import { markHandled, sendReply } from "../messages/actions";
 import { keepOut, letThrough } from "../moderation/actions";
@@ -481,11 +482,7 @@ function QuestionBody({ need, onGone }: { need: Of<"question">; onGone: Done }) 
   const { busy, problem, settle } = useSettle(need, onGone);
   return (
     <>
-      {need.stem && (
-        <p className={op.quote} data-clamp>
-          {need.stem}
-        </p>
-      )}
+      <QuestionHere id={need.questionId} />
       <div className={op.buttons}>
         <button
           type="button"
@@ -496,7 +493,7 @@ function QuestionBody({ need, onGone }: { need: Of<"question">; onGone: Done }) 
           Dealt with
         </button>
         <Link className={kit.quiet} href={`/admin/bank/${need.questionId}`}>
-          See the question
+          Open its page
         </Link>
       </div>
       <Problem>{problem}</Problem>
