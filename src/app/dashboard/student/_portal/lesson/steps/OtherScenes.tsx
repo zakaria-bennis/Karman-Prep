@@ -28,7 +28,12 @@ const R = 92;
 const C = 110;
 
 export function SliceScene({ scene, done, onRest }: Props<"slice">) {
-  const { raw, at, move, settle } = useOne(scene.from, scene.step, scene.step, 360 - scene.step);
+  const { raw, at, stand, move, settle } = useOne(
+    scene.from,
+    scene.step,
+    scene.step,
+    360 - scene.step
+  );
   const svg = useRef<SVGSVGElement>(null);
   const units = unitsOn(svg, C * 2, C * 2);
   // the slice opens from straight up, clockwise, like a clock
@@ -50,7 +55,7 @@ export function SliceScene({ scene, done, onRest }: Props<"slice">) {
       `$${share} \\cdot ${num(scene.whole.of)}${scene.whole.unit} = ${num((at[0] / 360) * scene.whole.of)}${scene.whole.unit}$`
     );
   return (
-    <div className={s.scene}>
+    <div className={s.scene} data-beside="wide">
       <svg
         ref={svg}
         viewBox={`0 0 ${C * 2} ${C * 2}`}
@@ -78,14 +83,16 @@ export function SliceScene({ scene, done, onRest }: Props<"slice">) {
             if (Math.abs(to - deg) < 200) move([clamp(to, scene.step / 2, 360 - scene.step / 2)]);
           }}
           onEnd={() => rest()}
-          onStep={(dx, dy) => rest([at[0] + (dx || dy) * scene.step])}
+          onStep={(dx, dy) => rest([stand()[0] + (dx || dy) * scene.step])}
         />
       </svg>
-      {lines.map((l) => (
-        <p key={l.length} className={s.read} data-good={done || undefined}>
-          <LessonText text={l} display />
-        </p>
-      ))}
+      <div className={s.words}>
+        {lines.map((l, i) => (
+          <p key={i} className={s.read} data-good={done || undefined}>
+            <LessonText text={l} display />
+          </p>
+        ))}
+      </div>
     </div>
   );
 }
@@ -93,7 +100,7 @@ export function SliceScene({ scene, done, onRest }: Props<"slice">) {
 const BW = 400;
 
 export function BarScene({ scene, done, onRest }: Props<"bar">) {
-  const { raw, at, move, settle } = useOne(scene.from, scene.step, 0, 100);
+  const { raw, at, stand, move, settle } = useOne(scene.from, scene.step, 0, 100);
   const svg = useRef<SVGSVGElement>(null);
   const units = unitsOn(svg, BW, 92);
   const X = (p: number) => 24 + (p / 100) * (BW - 48);
@@ -131,7 +138,7 @@ export function BarScene({ scene, done, onRest }: Props<"bar">) {
           units={units}
           onMove={(a) => move([clamp(((a - 24) / (BW - 48)) * 100, 0, 100)])}
           onEnd={() => rest()}
-          onStep={(dx, dy) => rest([at[0] + (dx || dy) * scene.step])}
+          onStep={(dx, dy) => rest([stand()[0] + (dx || dy) * scene.step])}
         />
       </svg>
       <p className={s.read} data-good={done || undefined}>
@@ -147,7 +154,7 @@ const NW = 400;
 
 export function DotsScene({ scene, done, onRest }: Props<"dots">) {
   const [lo, hi] = scene.range;
-  const { raw, at, move, settle } = useOne(scene.values[scene.dot], 1, lo, hi);
+  const { raw, at, stand, move, settle } = useOne(scene.values[scene.dot], 1, lo, hi);
   const svg = useRef<SVGSVGElement>(null);
   const units = unitsOn(svg, NW, 170);
   const X = (v: number) => 24 + ((v - lo) / (hi - lo)) * (NW - 48);
@@ -196,7 +203,7 @@ export function DotsScene({ scene, done, onRest }: Props<"dots">) {
           units={units}
           onMove={(a) => move([clamp(lo + ((a - 24) / (NW - 48)) * (hi - lo), lo, hi)])}
           onEnd={() => rest()}
-          onStep={(dx, dy) => rest([at[0] + (dx || dy)])}
+          onStep={(dx, dy) => rest([stand()[0] + (dx || dy)])}
         />
       </svg>
     </div>
@@ -205,7 +212,7 @@ export function DotsScene({ scene, done, onRest }: Props<"dots">) {
 
 export function RayScene({ scene, done, onRest }: Props<"ray">) {
   const [lo, hi] = scene.range;
-  const { raw, at, move, settle } = useOne(scene.from, 1, lo, hi);
+  const { raw, at, stand, move, settle } = useOne(scene.from, 1, lo, hi);
   const svg = useRef<SVGSVGElement>(null);
   const units = unitsOn(svg, NW, 92);
   const X = (v: number) => 24 + ((v - lo) / (hi - lo)) * (NW - 48);
@@ -241,7 +248,7 @@ export function RayScene({ scene, done, onRest }: Props<"ray">) {
             units={units}
             onMove={(a) => move([clamp(lo + ((a - 24) / (NW - 48)) * (hi - lo), lo, hi)])}
             onEnd={() => rest()}
-            onStep={(dx, dy) => rest([at[0] + (dx || dy)])}
+            onStep={(dx, dy) => rest([stand()[0] + (dx || dy)])}
           />
         </g>
       </svg>

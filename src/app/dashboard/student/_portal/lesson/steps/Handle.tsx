@@ -13,17 +13,21 @@ export function useHeld(from: readonly number[], snap: (v: readonly number[]) =>
   const [raw, setRaw] = useState<number[]>([...from]);
   const now = useRef(raw);
   now.current = raw;
+  /** Where it is going: an arrow pressed again before it settles counts from there. */
+  const goal = useRef<readonly number[]>(from);
   const run = useRef<{ stop(): void } | null>(null);
   useEffect(() => () => run.current?.stop(), []);
   const move = useCallback((v: number[]) => {
     run.current?.stop();
+    goal.current = v;
     setRaw(v);
   }, []);
   /** Lets go: it settles on the nearest step, and the step is handed back. */
   const settle = useCallback(
     (v?: number[]) => {
-      const start = v ?? now.current;
-      const to = snap(start);
+      const start = now.current;
+      const to = snap(v ?? start);
+      goal.current = to;
       run.current?.stop();
       if (still) setRaw(to);
       else
@@ -36,7 +40,8 @@ export function useHeld(from: readonly number[], snap: (v: readonly number[]) =>
     },
     [snap, still, slide]
   );
-  return { raw, at: snap(raw), move, settle };
+  const stand = useCallback(() => snap(goal.current), [snap]);
+  return { raw, at: snap(raw), stand, move, settle };
 }
 
 /** The pointer on an SVG, in the SVG's own units. */

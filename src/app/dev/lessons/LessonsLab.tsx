@@ -64,7 +64,16 @@ export default function LessonsLab({
           : "linear-gradient(160deg, #a9cfe9 0%, #e9dcc0 55%, #c9b98f 100%)",
       }}
     >
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
+      {/* out of sight under the player, whose glass would show it as a smudge */}
+      <div
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          gap: 8,
+          marginBottom: 12,
+          visibility: open ? "hidden" : "visible",
+        }}
+      >
         <select
           value={id}
           onChange={(e) => setId(e.target.value)}
