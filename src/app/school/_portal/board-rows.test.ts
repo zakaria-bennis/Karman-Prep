@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { RosterStudent } from "@/lib/school/roster";
-import { boardNames, testBoard } from "./board";
+import { boardNames, testBoard } from "./board-rows";
 
 const student = (seatId: string, exams: RosterStudent["exams"]) =>
   ({ seatId, name: seatId, exams }) as unknown as RosterStudent;
