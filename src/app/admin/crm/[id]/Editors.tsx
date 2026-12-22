@@ -126,7 +126,7 @@ export function Notes({
             disabled={!body.trim()}
             aria-busy={busy === "note" || undefined}
           >
-            Keep it
+            Save note
           </button>
         </div>
       </form>
