@@ -39,7 +39,15 @@ import {
   type Length,
   type Session,
 } from "./scheduleData";
-import { hasTutor, isLive, isReal, satDayOf, schedule, tutorFirst } from "./scheduleStore";
+import {
+  hasTutor,
+  isLive,
+  isReal,
+  satDayOf,
+  sayBlocked,
+  schedule,
+  tutorFirst,
+} from "./scheduleStore";
 import { LEVELS } from "./skills72";
 import page from "./schedule.module.css";
 import styles from "./scheduleBook.module.css";
@@ -103,6 +111,11 @@ export default function Book({
   const left = hours(account).left + (moving ? moving.minutes / 60 : 0);
   const nothing = days.every((d) => d.times.length === 0);
   const short = nothing && days.every((d) => d.why === "hours");
+  // the student came to book and the tutor has no booking calendar: Karman is told
+  const blocked = nothing && !short && hasTutor() && isReal() && !isLive();
+  useEffect(() => {
+    if (blocked) sayBlocked();
+  }, [blocked]);
 
   // the calendar: whole weeks, Sunday first, from the first day that can be booked to the last
   const cells = useMemo(() => {
@@ -233,7 +246,7 @@ export default function Book({
             <p>
               {!hasTutor()
                 ? "Matching you with a tutor"
-                : isReal() && !isLive()
+                : blocked
                   ? `${tutorFirst()} is setting up their calendar.`
                   : `${tutorFirst()} has no open times in the next 4 weeks.`}
             </p>
