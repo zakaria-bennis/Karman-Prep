@@ -8,7 +8,8 @@
   align-items: center;
   gap: 8px 16px;
 }
-.button {
+/* two classes: the portal's pages clear every button's own look with one */
+.row .button {
   display: inline-flex;
   align-items: center;
   gap: 12px;
@@ -29,19 +30,19 @@
     transform var(--t-press, 120ms) var(--out, ease-out);
 }
 @media (hover: hover) and (pointer: fine) {
-  .button:hover {
+  .row .button:hover {
     background: color-mix(in srgb, var(--ink) 14%, transparent);
   }
 }
-.button:active {
+.row .button:active {
   transform: scale(0.97);
 }
-.button[aria-busy] {
+.row .button[aria-busy] {
   cursor: default;
   border-color: transparent;
 }
 /* it has come: the one thing here worth pressing */
-.button[data-ready] {
+.row .button[data-ready] {
   border-color: transparent;
   background: var(--quiz-accent, var(--kp-go, #f9b548));
   color: var(--quiz-on-accent, var(--kp-on-go, #24160a));
