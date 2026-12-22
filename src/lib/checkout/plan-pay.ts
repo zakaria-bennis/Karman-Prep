@@ -24,6 +24,7 @@ import {
   packageSaleEndsFor,
   paidInTime,
 } from "@/lib/checkout/package-rules";
+import { closeOpenRenewals, openRenewal } from "@/lib/checkout/one-checkout";
 import { recordPurchaseGrant } from "@/lib/plans";
 import { pageExpiry, saleDatePassed } from "@/lib/checkout/sale-window";
 import type { CheckoutNotice } from "@/lib/checkout/notices";
@@ -183,10 +184,17 @@ async function record(session: Stripe.Checkout.Session, spec: StripePriceSpec): 
   }
   const sub = session.subscription;
   const parsed = sub && typeof sub !== "string" ? subscriptionRow(sub) : null;
-  if (!parsed) return { ok: false };
+  // the same plan still open in another tab, or behind the other list of ways, cannot be paid again
+  const payer = typeof session.customer === "string" ? session.customer : session.customer?.id;
+  const closing = payer ? closeOpenRenewals(payer) : null;
+  if (!parsed) {
+    await closing;
+    return { ok: false };
+  }
   const { error } = await createAdminClient()
     .from("subscriptions")
     .upsert(parsed.row, { onConflict: "stripe_subscription_id" });
+  await closing;
   if (error) console.error("[plan-pay] could not record the plan", error.message);
   return error ? { ok: false } : { ok: true, ended: null };
 }
@@ -296,23 +304,35 @@ export async function planPayment(
     }
     if (session.status !== "open" || !session.client_secret) return { state: "gone", spec };
     const customer = customerOf(session);
-    // the one-tap buttons have a checkout of their own (see createPlanPaySession)
-    const tap = customer
-      ? await createPlanPaySession({
-          customerId: customer.id,
-          spec,
-          // the student the plan or hours are for, and the parent paying, as on the first checkout
-          userId: session.metadata?.userId ?? userId,
-          ...(session.metadata?.buyerId ? { buyerId: session.metadata.buyerId } : {}),
-          // the buyer's Stripe receipt, as on the card checkout (start-checkout.ts)
-          ...(customer.email ? { receiptEmail: customer.email } : {}),
-          returnUrl: planPayReturnUrl(appUrl),
-          tap: true,
-          ...(trialOf(session) ? { trialDays: trialOf(session) } : {}),
-          // ends with the card checkout's sale (sale-window.ts)
-          ...(expiresAt ? { expiresAt } : {}),
-        }).catch(() => null)
-      : null;
+    // the one-tap buttons have a checkout of their own (see createPlanPaySession), the same one in
+    // every tab this plan is open in (one-checkout.ts)
+    const shared =
+      customer && session.mode === "subscription"
+        ? await openRenewal({
+            customerId: customer.id,
+            spec,
+            trialDays: trialOf(session),
+            tap: true,
+          })
+        : null;
+    const tap = shared?.client_secret
+      ? shared
+      : customer
+        ? await createPlanPaySession({
+            customerId: customer.id,
+            spec,
+            // the student the plan or hours are for, and the parent paying, as on the first checkout
+            userId: session.metadata?.userId ?? userId,
+            ...(session.metadata?.buyerId ? { buyerId: session.metadata.buyerId } : {}),
+            // the buyer's Stripe receipt, as on the card checkout (start-checkout.ts)
+            ...(customer.email ? { receiptEmail: customer.email } : {}),
+            returnUrl: planPayReturnUrl(appUrl),
+            tap: true,
+            ...(trialOf(session) ? { trialDays: trialOf(session) } : {}),
+            // ends with the card checkout's sale (sale-window.ts)
+            ...(expiresAt ? { expiresAt } : {}),
+          }).catch(() => null)
+        : null;
     // said before paying, to the payer (a parent hears the student's name); a failed read says
     // nothing rather than stop the payment (the plan still ends once it is paid)
     const student = session.metadata?.userId ?? userId;

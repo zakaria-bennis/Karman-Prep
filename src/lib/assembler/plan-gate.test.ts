@@ -26,6 +26,10 @@ describe("quiz access comes from src/lib/plans", () => {
     expect(quizAccessFor(plan("free"), used(140)).questionsLeft).toBe(0);
   });
 
+  it("a count that could not be read is unknown, never 50 left", () => {
+    expect(quizAccessFor(plan("free")).questionsLeft).toBeNull();
+  });
+
   it("gives paid plans no question limit", () => {
     expect(quizAccessFor(plan("practice")).questionsLeft).toBeNull();
     expect(quizAccessFor(plan("pro")).questionsLeft).toBeNull();
