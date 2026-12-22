@@ -134,7 +134,19 @@ export default async function HomePage() {
         <Lanterns schools={SCHOOLS} />
       </section>
 
-      {/* 3. The offer */}
+      {/* 3. The seven ways */}
+      <section className="sect how" id="how" aria-labelledby="how-h">
+        <div className="mist" aria-hidden="true" />
+        <div className="inner">
+          <h2 className="rv" id="how-h">
+            {nums(how.headline)}
+          </h2>
+          <Ways items={pairs(how.ways)} words={artWords(how["art words"])} />
+          <TextLink label={how["research link"]} href={ROUTES.research} />
+        </div>
+      </section>
+
+      {/* 4. The guarantee */}
       <section className="sect offer" id="offer" aria-labelledby="offer-h">
         <div className="mist" aria-hidden="true" />
         <div className="inner">
@@ -155,30 +167,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 4. Who teaches */}
-      <section className="sect who" id="who" aria-labelledby="who-h">
-        <div className="mist" aria-hidden="true" />
-        <div className="inner">
-          <h2 className="rv" id="who-h">
-            {who.headline}
-          </h2>
-          <TutorArc photos={tutorPhotos} kinds={tutorKinds} />
-        </div>
-      </section>
-
-      {/* 5. How we teach */}
-      <section className="sect how" id="how" aria-labelledby="how-h">
-        <div className="mist" aria-hidden="true" />
-        <div className="inner">
-          <h2 className="rv" id="how-h">
-            {nums(how.headline)}
-          </h2>
-          <Ways items={pairs(how.ways)} words={artWords(how["art words"])} />
-          <TextLink label={how["research link"]} href={ROUTES.research} />
-        </div>
-      </section>
-
-      {/* The receipts: what students scored, and the texts behind it */}
+      {/* 5. The receipts: what students scored, and the texts behind it */}
       <section className="sect receipts" id="receipts" aria-labelledby="receipts-h">
         <div className="mist" aria-hidden="true" />
         <div className="inner">
@@ -191,7 +180,18 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 6. Ask: one message bar across the page, answered like a text */}
+      {/* 6. The tutors */}
+      <section className="sect who" id="who" aria-labelledby="who-h">
+        <div className="mist" aria-hidden="true" />
+        <div className="inner">
+          <h2 className="rv" id="who-h">
+            {who.headline}
+          </h2>
+          <TutorArc photos={tutorPhotos} kinds={tutorKinds} />
+        </div>
+      </section>
+
+      {/* 7. The FAQ: one message bar across the page, answered like a text */}
       <section className="sect ask" id="ask" aria-labelledby="ask-h">
         <div className="mist" aria-hidden="true" />
         <div className="inner">

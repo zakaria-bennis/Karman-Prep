@@ -34,21 +34,16 @@ export default function AskBar({
   words,
   email,
   sample,
-  more = [],
 }: {
   words: Words;
   email: string;
   /** The question and answer the conversation opens on. */
   sample: [string, string];
-  /** Further questions and answers already in the conversation, after the first. */
-  more?: [string, string][];
 }) {
-  const [msgs, setMsgs] = useState<Msg[]>(() =>
-    [sample, ...more].flatMap(([question, answer], i): Msg[] => [
-      { id: -2 * i - 2, from: "visitor", text: question },
-      { id: -2 * i - 1, from: "karman", text: answer },
-    ])
-  );
+  const [msgs, setMsgs] = useState<Msg[]>(() => [
+    { id: -2, from: "visitor", text: sample[0] },
+    { id: -1, from: "karman", text: sample[1] },
+  ]);
   const [draft, setDraft] = useState("");
   const [waiting, setWaiting] = useState(false);
   const box = useRef<HTMLFormElement>(null);

@@ -47,7 +47,6 @@ it("opens marketing pages while protecting parent, tutor, admin and student rout
     "/",
     // the next home page, hidden for the founder to judge
     "/preview/home",
-    "/preview/home-funnel",
     "/about",
     "/research",
     "/free-diagnostic",

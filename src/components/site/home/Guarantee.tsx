@@ -122,20 +122,23 @@ const PICS: ReactNode[] = [
     </g>
   </>,
   <>
-    <g transform="translate(76 22) scale(-1 1)">
-      <g className="p-grab">
-        <Hand />
-      </g>
-    </g>
     <g className="p-keep">
       <Note d="M7 25.500Q19 22.5 31 24L31 42Q19 40.5 7 43.500Z" cx={19} />
     </g>
-    <g className="p-taken">
-      <Note d="M31 24Q43 25.5 55 22.500L55 40.500Q43 43.5 31 42Z" cx={43} />
-    </g>
-    <g transform="translate(76 22) scale(-1 1)">
-      <g className="p-grab">
-        <Thumb move="p-pinch" />
+    {/* the hand, its half and its thumb are one group, so they fade as one and nothing shows through the money */}
+    <g className="p-away">
+      <g transform="translate(76 22) scale(-1 1)">
+        <g className="p-grab">
+          <Hand />
+        </g>
+      </g>
+      <g className="p-taken">
+        <Note d="M31 24Q43 25.5 55 22.500L55 40.500Q43 43.5 31 42Z" cx={43} />
+      </g>
+      <g transform="translate(76 22) scale(-1 1)">
+        <g className="p-grab">
+          <Thumb move="p-pinch" />
+        </g>
       </g>
     </g>
     <g transform="translate(31 12)">
@@ -155,28 +158,35 @@ const PICS: ReactNode[] = [
     </g>
   </>,
   <>
-    <g transform="translate(74 24) scale(-1 1)">
-      <g className="p-take">
+    {/* fingers behind the money, thumb in front. The money never reaches the base of either thumb, so no
+        thumb seems to come through it; and the whole picture fades as one */}
+    <g className="p-pass">
+      <g transform="translate(74 24) scale(-1 1)">
+        <g className="p-take">
+          <Hand />
+        </g>
+      </g>
+      <g className="p-give" transform="translate(-2 24)">
         <Hand />
       </g>
-    </g>
-    <g className="p-give" transform="translate(-2 24)">
-      <Hand />
-    </g>
-    <g className="p-stack">
-      <path
-        className="p-green p-edge"
-        d="M15 33.500Q25 31.5 37 33.500L36.5 45Q25 43.5 15.5 45.500Z"
-      />
-      <path className="p-green p-edge" d="M13.5 31Q24 28.5 35.5 30.500L35 42Q24 40.5 14 42.500Z" />
-      <Note d="M12 28.500Q23 25.5 34 27.500L33.5 39Q23 37.5 12.5 40Z" cx={23} cy={33.5} />
-    </g>
-    <g className="p-give" transform="translate(-2 24)">
-      <Thumb move="p-let" />
-    </g>
-    <g transform="translate(74 24) scale(-1 1)">
-      <g className="p-take">
-        <Thumb move="p-hold" />
+      <g className="p-stack">
+        <path
+          className="p-green p-edge"
+          d="M15 33.500Q25 31.5 37 33.500L36.5 45Q25 43.5 15.5 45.500Z"
+        />
+        <path
+          className="p-green p-edge"
+          d="M13.5 31Q24 28.5 35.5 30.500L35 42Q24 40.5 14 42.500Z"
+        />
+        <Note d="M12 28.500Q23 25.5 34 27.500L33.5 39Q23 37.5 12.5 40Z" cx={23} cy={33.5} />
+      </g>
+      <g className="p-give" transform="translate(-2 24)">
+        <Thumb move="p-let" />
+      </g>
+      <g transform="translate(74 24) scale(-1 1)">
+        <g className="p-take">
+          <Thumb move="p-hold" />
+        </g>
       </g>
     </g>
   </>,

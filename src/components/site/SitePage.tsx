@@ -181,13 +181,10 @@ export default function SitePage({
   drive = "scroll",
   className = "",
   opening,
-  start = ROUTES.signUp,
 }: {
   /** The home page's intro (home/intro/HomeIntro.tsx): drawn first, so it covers the page from the first
    *  paint and its buttons come first for a keyboard. */
   opening?: ReactNode;
-  /** Where the header's own button goes. */
-  start?: string;
   /** True for a page that is one task with nothing to wander off to (the guided intake): the logo stays,
    *  the links, the menu and the footer go. */
   bare?: boolean;
@@ -245,7 +242,7 @@ export default function SitePage({
             <a className="nl si when-out" href={ROUTES.signIn}>
               {SITE["sign in link"]}
             </a>
-            <a className="cta when-out" href={start}>
+            <a className="cta when-out" href={ROUTES.signUp}>
               {SITE["start free"]}
             </a>
             <AccountSpot label={SITE["portal link"]} />
@@ -265,7 +262,7 @@ export default function SitePage({
               </a>
             ))}
           </nav>
-          <Btn label={SITE["start free"]} href={start} />
+          <Btn label={SITE["start free"]} href={ROUTES.signUp} />
         </div>
       )}
       {lit && valley ? (

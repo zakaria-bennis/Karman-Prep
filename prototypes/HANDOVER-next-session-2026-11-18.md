@@ -11,8 +11,7 @@ Read with `prototypes/HANDOVER-portal-2026-11-14.md` (every screen's detail) and
 Read this part first; the rest of the page is older. PR 707 holds the launch work: the study plan and student
 profile, "Try one like it" (the remix), "Ask about this question", an explanation for each type of question,
 lessons without videos, the tutor, parent, school and admin portals, weekly workshops, reliability and
-security fixes, and a **proposal** for the home page at `/preview/home-funnel` (the live home page is as it
-was). He edits it before it goes live: do not merge or deploy it without his word.
+security fixes, and his home page in a new order. The sales-funnel mock page was dropped (December 22). He edits it before it goes live: do not merge or deploy it without his word.
 
 - **What it covers and what needs him** is in the pull request's description. The ship list
   (`SHIP-LIST-2026-12-31.md`) marks each line it covers "Built Dec 22, not live".

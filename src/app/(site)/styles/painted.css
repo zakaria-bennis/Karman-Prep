@@ -106,7 +106,7 @@
   }
 }
 .ks.lit .hd .mark {
-  font-size: clamp(28px, 2.4vw, 34px);
+  font-size: clamp(32px, 2.85vw, 41px);
   transition: transform 0.5s var(--spring);
 }
 .ks.lit .hd nav {
@@ -316,7 +316,7 @@
     font-size: 15.5px;
   }
   .ks.lit .hd .mark {
-    font-size: 26px;
+    font-size: 30px;
   }
   .ks.lit .hd .si {
     padding: 0 9px;
@@ -340,7 +340,7 @@
     font-size: 15px;
   }
   .ks.lit .hd .mark {
-    font-size: 23px;
+    font-size: 26px;
   }
   .ks.lit .hd .si {
     padding: 0 7px;
@@ -1293,6 +1293,13 @@ html.claim-go .ks .claim .keep {
 .ks .gua-pic .p-snip {
   opacity: 0;
 }
+/* held still, the first hand has the money, its thumb closed over it */
+.ks .gua-pic .p-stack {
+  transform: translateX(4px);
+}
+.ks .gua-pic .p-let {
+  transform: rotate(34deg);
+}
 /* the dart is thrown in, sticks, and quivers; the board takes the knock */
 .ks .gua.rv.on .p-arrow {
   animation: pic-arrow 3.8s linear infinite;
@@ -1366,6 +1373,9 @@ html.claim-go .ks .claim .keep {
 }
 .ks .gua.rv.on .p-taken {
   animation: pic-taken 5s linear infinite;
+}
+.ks .gua.rv.on .p-away {
+  animation: pic-away 5s linear infinite;
 }
 .ks .gua.rv.on .p-grab {
   animation: pic-grab 5s linear infinite;
@@ -1459,17 +1469,29 @@ html.claim-go .ks .claim .keep {
   }
   40% {
     transform: translateX(2px) rotate(4deg) skewY(-2deg);
-    opacity: 1;
   }
-  60% {
+  60%,
+  80% {
     transform: translateX(2px) rotate(2deg);
+  }
+  82%,
+  100% {
+    transform: none;
+  }
+}
+/* the half goes with the hand that took it, and comes back whole for the next round */
+@keyframes pic-away {
+  0%,
+  60% {
+    transform: none;
     opacity: 1;
     animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.6);
   }
   78% {
-    transform: translateX(20px) rotate(6deg) skewY(3deg);
+    transform: translateX(16px);
     opacity: 0;
   }
+  84%,
   92% {
     transform: none;
     opacity: 0;
@@ -1491,12 +1513,11 @@ html.claim-go .ks .claim .keep {
     opacity: 1;
   }
   52%,
-  60% {
-    transform: translateX(0);
+  80% {
+    transform: none;
     opacity: 1;
-    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.6);
   }
-  78%,
+  81%,
   100% {
     transform: translateX(-12px);
     opacity: 0;
@@ -1519,6 +1540,9 @@ html.claim-go .ks .claim .keep {
 /* one hand brings the whole stack across; the other takes its weight, dips, and closes its thumb over it */
 .ks .gua.rv.on .p-give {
   animation: pic-give 4.6s linear infinite;
+}
+.ks .gua.rv.on .p-pass {
+  animation: pic-pass 4.6s linear infinite;
 }
 .ks .gua.rv.on .p-stack {
   animation: pic-stack 4.6s linear infinite;
@@ -1551,39 +1575,47 @@ html.claim-go .ks .claim .keep {
 @keyframes pic-stack {
   0%,
   6% {
-    transform: translateX(-10px);
+    transform: translateX(-6px);
     animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   }
   30%,
   36% {
-    transform: translateX(4px);
+    transform: translateX(8px);
     animation-timing-function: cubic-bezier(0.5, 0, 0.5, 1);
   }
   46% {
-    transform: translate(24px, 0);
+    transform: translateX(20px);
     animation-timing-function: ease-in;
   }
   52% {
-    transform: translate(24px, 3.5px);
+    transform: translate(20px, 3.5px);
     animation-timing-function: cubic-bezier(0.3, 1.6, 0.5, 1);
   }
   64%,
-  76% {
-    transform: translate(24px, 0);
-    opacity: 1;
-    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.6);
+  74% {
+    transform: translateX(20px);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   }
-  90% {
-    transform: translate(32px, 0);
-    opacity: 0;
+  86%,
+  95% {
+    transform: translateX(25px);
   }
-  96% {
-    transform: translateX(-10px);
-    opacity: 0;
-  }
+  96%,
   100% {
-    transform: translateX(-10px);
+    transform: translateX(-6px);
+  }
+}
+@keyframes pic-pass {
+  0% {
+    opacity: 0;
+  }
+  5%,
+  88% {
     opacity: 1;
+  }
+  94%,
+  100% {
+    opacity: 0;
   }
 }
 @keyframes pic-take {
@@ -1597,14 +1629,15 @@ html.claim-go .ks .claim .keep {
     animation-timing-function: cubic-bezier(0.3, 1.6, 0.5, 1);
   }
   64%,
-  76% {
+  74% {
     transform: none;
-    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.6);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   }
-  90%,
-  94% {
-    transform: translateX(-8px);
+  86%,
+  95% {
+    transform: translateX(-5px);
   }
+  96%,
   100% {
     transform: none;
   }
@@ -1616,9 +1649,10 @@ html.claim-go .ks .claim .keep {
     animation-timing-function: cubic-bezier(0.3, 1.6, 0.5, 1);
   }
   44%,
-  90% {
+  95% {
     transform: rotate(-6deg);
   }
+  96%,
   100% {
     transform: rotate(34deg);
   }
@@ -1630,9 +1664,10 @@ html.claim-go .ks .claim .keep {
     animation-timing-function: cubic-bezier(0.3, 1.6, 0.5, 1);
   }
   60%,
-  92% {
+  95% {
     transform: rotate(34deg);
   }
+  96%,
   100% {
     transform: rotate(-6deg);
   }

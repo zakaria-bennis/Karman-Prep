@@ -182,7 +182,7 @@ describe("putWordsLive", () => {
       }),
     ]);
     expect(t.forgot).toBe(1);
-    expect(t.revalidated).toEqual(["/", "/preview/home", "/preview/home-funnel"]);
+    expect(t.revalidated).toEqual(["/", "/preview/home"]);
   });
 
   it("refuses anyone but the founder while the setting says Only me", async () => {

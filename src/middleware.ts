@@ -95,7 +95,6 @@ const isPublicRoute = createRouteMatcher([
   "/refunds",
   "/cookies",
   "/preview/home", // the next home page, hidden for the founder to judge (2026-12-04)
-  "/preview/home-funnel", // the home page as a sales funnel, a hidden proposal (2026-12-22)
   // old marketing addresses, redirected in next.config.mjs
   "/free-diagnostic",
   "/plans",
@@ -144,7 +143,6 @@ export const PAGES_WITH_ACCOUNT: readonly string[] = [ROUTES.reserve, "/reserve/
 export const CLERK_SKIP_PATHS: readonly string[] = [
   ...SITE_PAGES,
   "/preview/home", // the next home page, hidden: not in SITE_PAGES, so not in the sitemap
-  "/preview/home-funnel", // the funnel proposal, hidden the same way
   "/private-tutoring/start",
   "/robots.txt",
   "/sitemap.xml",

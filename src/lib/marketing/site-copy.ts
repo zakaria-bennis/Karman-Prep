@@ -168,10 +168,10 @@ text: The top 12 universities in the country have one thing in common: a Karman 
 
 ## 10 Your number
 headline: ${UP_TO.private}, or your money back.
-text: Your student attends the classes, takes the practice tests and does the weekly practice. The score goes up, or the money comes back to you.
+text: Your student attends the classes, takes the practice tests and does the weekly practice. If the score doesn't go up as much as we guaranteed, you get money back. This is a +${G.bands[0].private} guarantee:
 stamp unit: points
 stamp ring: or your money back
-outcomes: They hit the target. = Say the target is +${G.bands[0].private}. The score goes up ${G.bands[0].private} or more: promise kept. You owe us a high five. We'll settle for a nice review. | They got at least halfway. = The score goes up ${G.bands[0].private / 2} to ${G.bands[0].private - 10}. Half your money comes back. Our tutors still get to eat. | They got less than halfway. = The score goes up less than ${G.bands[0].private / 2}. All of your money comes back. Our tutors eat instant noodles and think about what they did.
+outcomes: Up ${G.bands[0].private} points or more = Your student got the score we guaranteed. | Up ${G.bands[0].private / 2} to ${G.bands[0].private - 10} points = You get half your money back. | Up less than ${G.bands[0].private / 2} points = You get all your money back.
 link: The guarantee, in full
 
 ## 12 Tutors

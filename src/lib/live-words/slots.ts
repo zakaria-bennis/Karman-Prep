@@ -47,7 +47,6 @@ export const LIVE_PAGES: Record<string, { shown: readonly number[]; live: readon
 /** Other pages that draw a live section, and so wait for the live words too. */
 export const ALSO_DRAWS_LIVE: Record<string, readonly number[]> = {
   "/preview/home": [1, 12, 13],
-  "/preview/home-funnel": [1, 12, 13],
   "/billing": [58],
 };
 
