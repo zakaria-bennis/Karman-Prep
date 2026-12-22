@@ -504,3 +504,9 @@
 .daySide:empty {
   display: none;
 }
+
+/* light mode: the student's own panes on Progress and Account take this portal's thicker glass, as every
+   other panel here has, so small words read over bright leaves */
+:global(:root[data-kp-mode="light"]) :is(.progressPage, .account) :is(section, form) {
+  --glass: rgb(255 251 244 / 0.8);
+}
