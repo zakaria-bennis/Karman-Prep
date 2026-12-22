@@ -3,7 +3,7 @@
 // Register button, and the exam banner's "due" with a small Start anyway.
 import kit from "@/components/portal-kit/kit.module.css";
 import lib from "./library.module.css";
-import styles from "./planToday.module.css";
+import styles from "./todayParts.module.css";
 import { cut } from "./homeworkMotion";
 import { Say } from "./settingsControls";
 import { useSpot, useWorkshops } from "./Workshops";

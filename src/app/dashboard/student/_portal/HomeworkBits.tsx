@@ -11,7 +11,7 @@ import { useEquipped } from "./equipped";
 import { KINDS, SORTS, type Sort, type Work } from "./homeworkData";
 import { calm, cut, finish, stir, two } from "./homeworkMotion";
 import { Shore } from "./HomeworkShore";
-import { ExamDue } from "./PlanToday";
+import { ExamDue } from "./TodayParts";
 import styles from "./homework.module.css";
 import { usePortalData } from "./portalData";
 import type { RealWork } from "@/lib/portal/homework";

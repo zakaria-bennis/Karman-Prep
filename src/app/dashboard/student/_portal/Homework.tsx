@@ -41,8 +41,8 @@ import {
 import { usePortalData, useToday } from "./portalData";
 import DidntLoad, { UNREAD_WORDS } from "./DidntLoad";
 import { usePlay } from "./play/usePlay";
-import { NextWorkshop } from "./PlanToday";
-import plan from "./planToday.module.css";
+import { NextWorkshop } from "./TodayParts";
+import plan from "./todayParts.module.css";
 import { everySkill, type Found } from "./progressBreakdowns";
 import { lessonOpenedAction } from "@/lib/study-plan/actions";
 import { skill72 } from "@/lib/skills/ids72";
