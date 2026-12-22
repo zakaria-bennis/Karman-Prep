@@ -15,9 +15,9 @@ describe("homeworkCandidates", () => {
       open: [],
     });
     expect(c).toEqual([
-      { skill: "Linear functions", why: "Taught today; 3 of 8 right this week" },
+      { skill: "Linear functions", why: "Just taught; 3 of 8 right this week" },
       { skill: "Supporting details", why: "1 of 5 right this week" },
-      { skill: "Central ideas", why: "Taught today" },
+      { skill: "Central ideas", why: "Just taught" },
     ]);
   });
 

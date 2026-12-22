@@ -237,7 +237,7 @@ function Shell({ data }: { data: TutorData }) {
         onGo={go}
       />
     ) : page === "pay" ? (
-      <Pay />
+      <Pay onGo={go} />
     ) : page === "code" ? (
       <Code />
     ) : (

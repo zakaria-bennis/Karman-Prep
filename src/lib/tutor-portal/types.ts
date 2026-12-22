@@ -1,5 +1,6 @@
 // What the tutor portal draws, as plain data the server hands the page (src/app/tutor/_portal/).
 // Read on the server by load.ts; the rules that turn raw rows into these are in rules.ts.
+import type { PayRow } from "./pay";
 
 /** A Karman tutor (cohort classes and Private students) or an affiliate tutor (their own students
  *  on a code). Each sees only what applies to them. */
@@ -99,15 +100,6 @@ export interface AffiliateSeats {
   unread?: boolean;
 }
 
-export interface PayMonth {
-  /** YYYY-MM */
-  month: string;
-  hours: number;
-  sessions: number;
-  /** Dollars, from the tutor's rate. Null when no rate is set. */
-  amount: number | null;
-}
-
 export interface TutorData {
   kind: TutorKind;
   name: string;
@@ -124,7 +116,7 @@ export interface TutorData {
   /** Null when it does not apply, or could not be read: nothing is then asked for on a guess. */
   setup: TutorSetup | null;
   /** Staff only. */
-  pay: { rate: number | null; months: PayMonth[]; ready: number } | null;
+  pay: { rate: number | null; rows: PayRow[] } | null;
   /** Affiliate only. */
   seats: AffiliateSeats | null;
   /** The first-visit tour (tutor_settings): "new" until the welcome is answered, "offered" until the

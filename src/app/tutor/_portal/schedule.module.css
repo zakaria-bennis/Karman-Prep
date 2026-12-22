@@ -63,7 +63,8 @@
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 8px;
-  min-height: 460px;
+  /* down to the foot of the screen, as the student's week */
+  min-height: max(420px, calc(var(--win-h, 100dvh) - 190px));
 }
 
 .week[data-empty] {
@@ -104,7 +105,7 @@
   gap: 4px;
   width: 100%;
   min-height: 72px;
-  align-content: center;
+  align-content: start;
   padding: 12px;
   border-radius: 10px;
   background: color-mix(in srgb, var(--kind) 36%, transparent);
