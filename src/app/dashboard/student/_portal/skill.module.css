@@ -2,7 +2,7 @@
  * One skill's page (SkillPage.tsx, SkillLesson.tsx). It takes the Library's glass, inset (--pad, 12),
  * row height (--cell, 48), corner (16 inside, 28 outside), text sizes (13, 16, 20) and level greens
  * (--p1 to --p3) from library.module.css. Calm and focused, with a little warmth: the lesson's two
- * accents, amber (--warm) and gold (--gold), set here for lesson/lesson.module.css, and the greens for
+ * accents, amber (--warm) and gold (--gold), set here for lesson/panel.module.css, and the greens for
  * where the student stands.
  */
 .page {

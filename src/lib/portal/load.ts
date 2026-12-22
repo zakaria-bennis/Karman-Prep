@@ -37,6 +37,7 @@ import { dayKey } from "@/lib/student/streak";
 import { challengeRun } from "@/lib/daily-challenge/streak-run";
 import { loadHomework, workshopOf } from "./homework";
 import { loadStudyPlan } from "@/lib/study-plan/store";
+import { loadLessonProgress } from "@/lib/lessons/progress";
 import { planExams } from "@/lib/study-plan/student";
 import { readSittings } from "./mistakes";
 import { loadRewards } from "./rewards";
@@ -385,6 +386,7 @@ export async function loadPortalData(
   const diagnosticsRead = byAccount.diagnostics;
   const settingsRead = byAccount.settings;
   const usageRead = byAccount.usage;
+  const lessonsRead = quiet(loadLessonProgress(db, ctx.userId).catch(() => ({})));
   // what needs more of the context starts now, alongside the reads above
   const calendarRead = ctx.showCalendar
     ? loadCalendar(ctx, nowMs).catch(() => null)
@@ -634,6 +636,7 @@ export async function loadPortalData(
     reinforce: lastReinforce(examSittings),
     entry,
     proGuarantee: proGuarantee?.covered ? proGuarantee : null,
+    lessons: await lessonsRead,
     // the Settings Scholarship folder: on the Cohort, or after it for a student who bought it
     // (visibility only, no closing day yet; plans/claim-window.ts heldCohortPurchase)
     heldCohort: plan === "cohort" || Boolean((await claimRead)?.heldCohort),

@@ -1,4 +1,5 @@
-// Made by scripts/lessons/build-registry.mjs from the files in skills/. Do not edit by hand.
+// Made by scripts/lessons/build-registry.mjs from the files in skills/ and play/. Do not edit by hand.
+import type { Part } from "./steps";
 import type { Lesson } from "./types";
 
 export const LESSON_LOADERS: Record<string, () => Promise<{ default: Lesson }>> = {
@@ -75,4 +76,17 @@ export const LESSON_LOADERS: Record<string, () => Promise<{ default: Lesson }>> 
   "m-circles": () => import("./skills/m-circles"),
   "m-circle-equations": () => import("./skills/m-circle-equations"),
   "m-radians": () => import("./skills/m-radians"),
+};
+
+export const PLAY_LOADERS: Record<string, () => Promise<{ default: Part[] }>> = {
+  "m-solving-linear-equations": () => import("./play/m-solving-linear-equations"),
+  "m-number-of-solutions": () => import("./play/m-number-of-solutions"),
+  "m-equations-from-words": () => import("./play/m-equations-from-words"),
+  "m-slope-and-rate-of-change": () => import("./play/m-slope-and-rate-of-change"),
+  "m-graphs-of-lines": () => import("./play/m-graphs-of-lines"),
+  "m-parallel-and-perpendicular-lines": () => import("./play/m-parallel-and-perpendicular-lines"),
+  "m-linear-functions": () => import("./play/m-linear-functions"),
+  "m-solving-systems": () => import("./play/m-solving-systems"),
+  "m-systems-in-context": () => import("./play/m-systems-in-context"),
+  "m-linear-inequalities": () => import("./play/m-linear-inequalities"),
 };

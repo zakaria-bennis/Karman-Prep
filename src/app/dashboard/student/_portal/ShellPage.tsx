@@ -310,7 +310,6 @@ export const ShellPage = memo(function ShellPage({
             intro={intro}
             onTrail={setTrail}
             planned={menu.today === true}
-            onSkill={openSkill}
           />
         )}
         {view === "schedule" && plan === "private" && <Schedule onGo={go} />}

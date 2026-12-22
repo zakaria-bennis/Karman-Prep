@@ -13,7 +13,8 @@ import {
   type ReactNode,
 } from "react";
 import type { RoadFigure, SentenceFigure, Tone } from "@/lib/lessons/figures";
-import { LessonText, plainOf } from "../LessonText";
+import { LessonText } from "../LessonText";
+import { plainOf } from "../words";
 import s from "./figure.module.css";
 import t from "./text.module.css";
 

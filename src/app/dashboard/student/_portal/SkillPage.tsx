@@ -2,12 +2,13 @@
 
 // One skill's page, and the start of its skill set. Opening a skill slides this in over the Library
 // (page.tsx). The founder's layout, kept (2026-11-20): the lesson at the left
-// (SkillLesson.tsx), and everything else at the right, made livelier:
+// (SkillLesson.tsx, done in its own player), and everything else at the right, made livelier:
 //   the student's own character, dressed as they have it, looking round
 //   where they stand, as the level's gem: no sides lit, two, four, six (LevelGem.tsx)
 //   their last set on this skill, one dot an answer, and the coins a set can earn
 //   when it is due, if it was set as homework (the date only, not who set it)
-//   one green Start, glowing; then, small, Endless mode, Time trial and Review mistakes
+//   Start; then, small, Endless mode, Time trial and Review mistakes
+// One button on the page is the main one: the lesson's until it is done or the skill has moved, then Start.
 // What moves a skill up is never said here: the level-up is a surprise. No timer, difficulty or
 // calculator switch: skill sets are untimed, their difficulty adjusts itself, and the calculator is
 // always there. A signed-in student plays for real over this page (play/PlayLayer.tsx): Start is
@@ -29,6 +30,7 @@ import lib from "./library.module.css";
 import { Icon, Tile } from "./practice";
 import practice from "./practice.module.css";
 import { SkillLesson } from "./SkillLesson";
+import { useLessons } from "./lesson/lessonStore";
 import { usePortalData, useToday } from "./portalData";
 import { addDays } from "@/lib/dates/calendar-days";
 import styles from "./skill.module.css";
@@ -117,6 +119,9 @@ export default function SkillPage({ skill }: { skill: OpenSkill }) {
   } = useSkillFacts(skill.name);
   const skillId = SKILLS72.find((s) => s.name === skill.name)?.id ?? null;
   const { layer, play } = usePlay();
+  // one main button on the page: the lesson, until it is done or the skill has moved
+  const lessons = useLessons().all;
+  const learned = level > 0 || !skillId || lessons[skillId]?.done === true;
   // the set this page is for is ready before Start
   useWarm(real && skillId ? [{ kind: "set", skillId, skill: skill.name }] : null);
   const start = (from: Element | null) =>
@@ -228,7 +233,7 @@ export default function SkillPage({ skill }: { skill: OpenSkill }) {
 
         <button
           type="button"
-          className={`${kit.go} ${styles.start}`}
+          className={`${learned ? kit.go : kit.quiet} ${styles.start}`}
           data-rise
           ref={startRef}
           onClick={() => start(startRef.current)}
@@ -240,7 +245,7 @@ export default function SkillPage({ skill }: { skill: OpenSkill }) {
 
       {/* the lesson, with the strategy quiz at its end */}
       <section className={`${lib.glass} ${styles.lesson}`}>
-        <SkillLesson name={skill.name} />
+        {skillId && <SkillLesson id={skillId} name={skill.name} lead={!learned} />}
       </section>
 
       {/* other ways to practice this one skill */}

@@ -7,9 +7,10 @@ import { useId, type ReactElement } from "react";
 import type { PlaneFigure, PlaneItem, Tone } from "@/lib/lessons/figures";
 import s from "./figure.module.css";
 
-const W = 240;
-const H = 240;
-const PAD = 14;
+/** The drawing's own size, so a handle laid over it lands on the same spot (steps/PlaneScene.tsx). */
+export const W = 240;
+export const H = 240;
+export const PAD = 14;
 
 function niceStep(range: number): number {
   const raw = range / 8;

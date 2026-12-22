@@ -13,7 +13,8 @@ import type {
   TwoTextsFigure,
   WordsFigure,
 } from "@/lib/lessons/figures";
-import { LessonText, plainOf, runsOf } from "../LessonText";
+import { LessonText } from "../LessonText";
+import { plainOf, runsOf } from "../words";
 import s from "./figure.module.css";
 import t from "./text.module.css";
 
