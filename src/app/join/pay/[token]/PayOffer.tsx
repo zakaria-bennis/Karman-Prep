@@ -100,6 +100,9 @@ export default function PayOffer({
           <p>{guarantee.remedy}</p>
           <a className={styles.link} href={guarantee.href} target="_blank" rel="noreferrer">
             What it asks for
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path d="M9.500 6.500l5.500 5.500-5.500 5.500" />
+            </svg>
           </a>
         </section>
 
