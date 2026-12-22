@@ -36,7 +36,7 @@ export const domainQuiz = (domainId: string): QuizRoute => ({
   ready: true,
 });
 
-/** Time trials: one section against the clock, from 1.25 times the real SAT time down to 0.75.
+/** Time trials: one section against the clock, from the real SAT time down to 0.8 of it.
  *  `?section=reading` or `?section=math` goes straight to that section's next round. */
 export const TIME_TRIAL: QuizRoute = { path: "/learn/time-trial", ready: true };
 

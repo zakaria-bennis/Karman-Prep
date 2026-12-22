@@ -3,8 +3,9 @@
 // A time trial's start page (founder, 2026-11-20: time trials feel "hyped"). Opened from a skill's
 // page, a domain or a section (the same store as endless mode, endless.ts), in the Daily 10's layout:
 //   Left    the racing stopwatch, flames off its back, in its window; the name of what the trial is
-//           on and its round; and the pace, a track of notches from 1.25 times the SAT's time down to
-//           0.75, with this round lit.
+//           on and its round; and the pace, three steps, the SAT's own time, 0.9 of it
+//           and 0.8, with this round lit.
+//           Two or three skills together (from the study plan) are named under it.
 //   Right   the rules: the questions and the clock, and the accuracy that makes the next round
 //           faster; then one green Start, and a count of three before the first question.
 // Never skipped; nothing starts until Start. A signed-in student's round is read from the server;
@@ -13,9 +14,17 @@ import kit from "@/components/portal-kit/kit.module.css";
 import gsap from "gsap";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { prefersStill } from "@/lib/painting/motion";
-import { formatClock, TRIAL_FLOOR, TRIAL_START, TRIAL_STEP } from "@/lib/student/time-trial";
-import { SKILLS72 } from "@/lib/skills/ids72";
-import type { PlayScope } from "@/lib/play/types";
+import {
+  formatClock,
+  TRIAL_FLOOR,
+  TRIAL_MODULE,
+  TRIAL_QUESTIONS,
+  TRIAL_START,
+  TRIAL_STEP,
+  trialSeconds,
+} from "@/lib/student/time-trial";
+import { skill72, SKILLS72 } from "@/lib/skills/ids72";
+import type { PlayScope, TrialScope } from "@/lib/play/types";
 import { readPlay } from "./play/readPlay";
 import { closeEndless, type EndlessRun } from "./endless";
 import lib from "./library.module.css";
@@ -48,18 +57,42 @@ type Standing = {
   seconds: number;
 };
 
-export function TrialStart({ run }: { run: EndlessRun }) {
+export function TrialStart({
+  run,
+  scope: given,
+  onClosed,
+}: {
+  run: Pick<EndlessRun, "kind" | "name">;
+  /** The study plan's own trial, of one to three skills (else what `run` names). */
+  scope?: TrialScope;
+  /** The trial was left, `finished` when it reached its ending; on the design page, on Start. */
+  onClosed?: (finished: boolean) => void;
+}) {
   const real = usePortalData() !== null;
-  const scope = scopeOf(run);
-  const { layer, play } = usePlay();
+  const scope = given ?? scopeOf(run);
+  const { layer, play } = usePlay(undefined, onClosed);
   const ref = useRef<HTMLDivElement>(null);
   const start = useRef<HTMLButtonElement>(null);
+  // until the student's own round is read: round 1
+  const ids = scope?.kind === "skills" ? scope.skillIds : [];
+  const about = scope?.kind === "skill" ? scope.skillId : ids[0];
+  const section = scope?.kind === "section" ? scope.section : skill72(about ?? "")?.section;
+  const subject =
+    (section ?? SKILLS72.find((s) => s.domain === run.name)?.section) === "Math"
+      ? "math"
+      : "reading";
+  const first =
+    run.kind === "section"
+      ? TRIAL_MODULE[subject].questions
+      : run.kind === "domain"
+        ? TRIAL_QUESTIONS.domain
+        : TRIAL_QUESTIONS.skills[Math.max(1, ids.length) - 1];
   const [standing, setStanding] = useState<Standing>({
     round: 1,
     multiplier: TRIAL_START,
     bar: 0.75,
-    questions: run.kind === "skill" ? 8 : run.kind === "domain" ? 12 : 27,
-    seconds: Math.round((run.kind === "skill" ? 8 : 12) * 71 * TRIAL_START),
+    questions: first,
+    seconds: trialSeconds(subject, TRIAL_START, first),
   });
   const [count, setCount] = useState<number | null>(null);
 
@@ -115,12 +148,13 @@ export function TrialStart({ run }: { run: EndlessRun }) {
     if (count === 0) {
       setCount(null);
       if (scope && real) play({ kind: "trial", scope }, start.current);
+      else if (onClosed) onClosed(true);
       else closeEndless();
       return;
     }
     const tick = window.setTimeout(() => setCount((n) => (n === null ? null : n - 1)), 650);
     return () => window.clearTimeout(tick);
-  }, [count, scope, real, play]);
+  }, [count, scope, real, play, onClosed]);
 
   const here = Math.round((TRIAL_START - standing.multiplier) / TRIAL_STEP);
   const how = [
@@ -130,7 +164,10 @@ export function TrialStart({ run }: { run: EndlessRun }) {
     },
     {
       icon: <span className={t.bar}>{Math.round(standing.bar * 100)}%</span>,
-      words: `Get ${Math.round(standing.bar * 100)}% and the next round is 5% faster`,
+      words:
+        standing.multiplier > TRIAL_FLOOR
+          ? `Finish in time with ${Math.round(standing.bar * 100)}% right and the next round is 10% faster`
+          : `Finish in time with ${Math.round(standing.bar * 100)}% right at the fastest pace`,
     },
   ];
   return (
@@ -147,12 +184,15 @@ export function TrialStart({ run }: { run: EndlessRun }) {
             <p>
               {KIND[run.kind]} time trial, round {standing.round}
             </p>
+            {scope?.kind === "skills" && (
+              <p>{scope.skillIds.map((id) => skill72(id)?.name).join(", ")}</p>
+            )}
           </div>
         </section>
 
         <section className={`${lib.glass} ${styles.streak} ${t.pace}`} data-rise>
           <p>
-            <b>{standing.multiplier.toFixed(2)}× time</b>
+            <b>{standing.multiplier.toFixed(1)}× the SAT&rsquo;s time</b>
           </p>
           <ol className={t.track} aria-label={`Pace ${here + 1} of ${NOTCHES}`}>
             {Array.from({ length: NOTCHES }, (_, i) => (

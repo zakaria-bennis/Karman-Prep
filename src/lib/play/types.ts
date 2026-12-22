@@ -9,17 +9,20 @@ export type Level72 = 0 | 1 | 2 | 3;
 
 export type PlayMode = "set" | "daily" | "endless" | "review" | "trial";
 
-/** Where an endless run or a time trial draws from. */
+/** Where an endless run draws from. */
 export type PlayScope =
   | { kind: "skill"; skillId: string }
   | { kind: "domain"; domain: string }
   | { kind: "section"; section: "Reading and Writing" | "Math" };
 
+/** What a time trial is on: any of those, or two or three skills of one section together. */
+export type TrialScope = PlayScope | { kind: "skills"; skillIds: string[] };
+
 export type PlayForm = {
   mode: PlayMode;
   /** The 72-skill a skill set or a skill's endless run, trial or review is on. */
   skillId?: string;
-  scope?: PlayScope;
+  scope?: TrialScope;
   /** Skill set: started easier or harder than the level asks, by the study plan. */
   aim?: "easier" | "harder";
   /** Endless: misses that end the run. */

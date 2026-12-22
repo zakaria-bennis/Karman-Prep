@@ -97,6 +97,8 @@ export interface SkillNow {
   /** Sets in a row that did not raise its level. */
   flat: number;
   lastSet: string | null;
+  /** A time trial with it was passed at the fastest pace (src/lib/student/time-trial.ts). */
+  fastest?: boolean;
 }
 
 /** Points one more right answer is worth, roughly: a section's 600 points over its questions. */
@@ -109,6 +111,8 @@ export function skillsNow(input: {
   /** Newest first. */
   answers: readonly PlanAnswer[];
   sets: readonly PlanSet[];
+  /** The skills passed at the fastest pace. */
+  fastest?: ReadonlySet<string>;
   /** Points each skill's misses cost on the last full-length exam, when there is one. */
   cost?: Readonly<Record<string, number>>;
 }): Record<string, SkillNow> {
@@ -141,6 +145,7 @@ export function skillsNow(input: {
       gain: cost === undefined ? guess : 0.6 * cost + 0.4 * guess,
       flat: rose < 0 ? own.length : rose,
       lastSet: own[0]?.day ?? null,
+      ...(input.fastest?.has(s.id) ? { fastest: true } : {}),
     };
   }
   // what can move soon counts for more: a skill whose basics are missing waits for them

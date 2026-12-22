@@ -2,11 +2,13 @@
 import { skill72 } from "@/lib/skills/ids72";
 import { addDayKey } from "@/lib/dates/calendar-days";
 import { deckPack } from "@/lib/vocabulary/packs";
+import { trialName, trialScopeOf } from "@/lib/play/trial-name";
 import { between } from "@/lib/portal/progress";
 import type { RealWork } from "@/lib/portal/homework";
 import {
   ALL_MISTAKES,
   buildDay,
+  skillsOfTask,
   sundayOf,
   weekFocus,
   type Focus,
@@ -22,9 +24,14 @@ export interface PlanRun {
   skillId: string | null;
   /** A skill set that raised its skill's level. */
   rose: boolean;
+  /** A time trial: its skills, its pace, and whether it was passed. */
+  trial?: { skills: readonly string[]; multiplier: number; held: boolean };
   /** The level check: how each skill it asked went. */
   tested: readonly { id: string; right: number; total: number }[];
 }
+
+const same = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every((id) => b.includes(id));
 
 /** A task is done when its lesson was opened, its pack of cards gone through, or a run of its kind on its skill finished since. */
 export const taskDone = (task: PlanTask, runs: readonly PlanRun[], until = "9999-12-31") =>
@@ -34,7 +41,7 @@ export const taskDone = (task: PlanTask, runs: readonly PlanRun[], until = "9999
     runs.some(
       (r) =>
         r.mode === task.type &&
-        (r.skillId ?? ALL_MISTAKES) === task.skillId &&
+        same(r.trial?.skills ?? [r.skillId ?? ALL_MISTAKES], skillsOfTask(task)) &&
         r.day >= task.since &&
         r.day <= until
     ));
@@ -46,11 +53,12 @@ export const marked = (days: readonly StoredDay[], runs: readonly PlanRun[]): St
     tasks: d.tasks.map((t) => ({ ...t, done: taskDone(t, runs, d.day) })),
   }));
 
+/** What the work is, and nothing more (founder, 2026-12-22). */
 const MUCH = {
   lesson: "Lesson",
   set: "8 questions",
-  trial: "Against the clock",
-  review: "Your missed questions",
+  trial: "Time trial",
+  review: "Review",
 } as const;
 const SORT = {
   lesson: "lesson",
@@ -74,13 +82,13 @@ export function workOfTask(
     id: `${day}:${task.id}`,
     kind: task.skillId === ALL_MISTAKES ? "mixed" : skill?.section === "Math" ? "math" : "rw",
     sort: SORT[task.type],
-    name: pack?.label ?? skill?.name ?? "Mistakes to fix",
+    name:
+      pack?.label ??
+      (task.type === "trial"
+        ? trialName(trialScopeOf(skillsOfTask(task)))
+        : (skill?.name ?? "Mistakes to fix")),
     much:
-      task.type === "cards"
-        ? pack
-          ? `${pack.end - pack.start} cards. Pack ${pack.number} of ${pack.of}.`
-          : task.why
-        : `${MUCH[task.type]}. ${task.why}.`,
+      task.type === "cards" ? `${pack ? pack.end - pack.start : 20} flashcards` : MUCH[task.type],
     // unfinished work was carried to the next day, so a past day never calls it missing
     state: task.done ? "done" : from < 0 ? "closed" : "todo",
     from,
@@ -89,6 +97,7 @@ export function workOfTask(
       type: task.type,
       skillId: task.skillId,
       ...(task.aim ? { aim: task.aim } : {}),
+      ...(task.skills ? { skills: task.skills } : {}),
       id: task.id,
       // the flashcards are open to every plan in the Library, so the plan never locks them
       locked: locked && !task.done && task.type !== "cards",

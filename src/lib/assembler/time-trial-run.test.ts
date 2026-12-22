@@ -113,7 +113,7 @@ const run = (over: Partial<RunRecord> = {}): RunRecord => ({
   form: {
     title: "Time trial",
     grading: "end",
-    trial: { round: 2, multiplier: 1.2, baseline: { accuracy: 0.8, basis: "default", sample: 0 } },
+    trial: { round: 2, multiplier: 1, baseline: { accuracy: 0.8, basis: "default", sample: 0 } },
     sections: [
       {
         key: "rw1",
@@ -179,21 +179,21 @@ beforeEach(() => {
 });
 
 describe("startTimeTrial", () => {
-  it("starts round one at 1.25 times one real module", async () => {
+  it("starts round one at the time of one real module", async () => {
     const view = await startTimeTrial("student-1", "reading");
     const input = m.insertRun.mock.calls[0][0];
     expect(input).toMatchObject({ kind: "time-trial", scope: "reading" });
     expect(input.form.trial).toEqual({
       round: 1,
-      multiplier: 1.25,
+      multiplier: 1,
       baseline: { accuracy: 0.8, basis: "default", sample: 0 },
     });
     expect(input.form.grading).toBe("end");
     expect(input.form.sections[0].questionIds).toHaveLength(27);
-    expect(input.form.sections[0].seconds).toBe(2400);
+    expect(input.form.sections[0].seconds).toBe(1920);
     expect(view.sections[0]).toMatchObject({
       title: "Reading and Writing, round 1",
-      seconds: 2400,
+      seconds: 1920,
     });
   });
 
@@ -207,12 +207,12 @@ describe("startTimeTrial", () => {
       tokens: 0,
       trial: trialRoundOf(done, [], 0)!,
     };
-    done.result.trial = { ...done.result.trial!, nextMultiplier: 1.15 };
+    done.result.trial = { ...done.result.trial!, nextMultiplier: 0.9 };
     m.latestFinishedRun.mockResolvedValue(done);
     await startTimeTrial("student-1", "reading");
     const input = m.insertRun.mock.calls[0][0];
-    expect(input.form.trial).toMatchObject({ round: 3, multiplier: 1.15 });
-    expect(input.form.sections[0].seconds).toBe(2208);
+    expect(input.form.trial).toMatchObject({ round: 3, multiplier: 0.9 });
+    expect(input.form.sections[0].seconds).toBe(1728);
   });
 
   it("resumes an open round while its time lasts, with the time that is left", async () => {
@@ -238,7 +238,7 @@ describe("startTimeTrial", () => {
     // round that really finished (none here: round one)
     expect(m.changeRunResult).not.toHaveBeenCalled();
     expect(m.inserts.filter((i) => i.table === "time_trial_runs")).toHaveLength(0);
-    expect(m.insertRun.mock.calls[0][0].form.trial).toMatchObject({ round: 1, multiplier: 1.25 });
+    expect(m.insertRun.mock.calls[0][0].form.trial).toMatchObject({ round: 1, multiplier: 1 });
   });
 
   it("draws the next round from questions not in the round just set aside", async () => {
@@ -279,7 +279,7 @@ describe("startTimeTrial", () => {
     await startTimeTrial("student-1", "reading");
     const section = m.insertRun.mock.calls[0][0].form.sections[0];
     expect(section.questionIds).toHaveLength(9);
-    expect(section.seconds).toBe(800);
+    expect(section.seconds).toBe(640);
   });
 
   it("stops at the end of the Free plan and rejects unknown sections", async () => {
@@ -340,7 +340,7 @@ describe("the accuracy baseline", () => {
     });
     r.form.trial = {
       round: 2,
-      multiplier: 1.2,
+      multiplier: 1,
       baseline: { accuracy: 0.6, basis: "history", sample: 40 },
     };
     const ids = r.form.sections[0].questionIds;
@@ -350,8 +350,8 @@ describe("the accuracy baseline", () => {
         ids.map((id, i) => answer(id, i < n)),
         600
       )!;
-    expect(at(6)).toMatchObject({ bar: 0.55, held: true, nextMultiplier: 1.15 });
-    expect(at(5)).toMatchObject({ held: false, nextMultiplier: 1.2 });
+    expect(at(6)).toMatchObject({ bar: 0.55, held: true, nextMultiplier: 0.9 });
+    expect(at(5)).toMatchObject({ held: false, nextMultiplier: 1 });
   });
 });
 
@@ -359,8 +359,8 @@ describe("loadTrialStatus", () => {
   it("shows round one for both sections with no history", async () => {
     const status = await loadTrialStatus("student-1");
     expect(status.map((s) => [s.section, s.start.round, s.start.multiplier, s.open])).toEqual([
-      ["reading", 1, 1.25, false],
-      ["math", 1, 1.25, false],
+      ["reading", 1, 1, false],
+      ["math", 1, 1, false],
     ]);
   });
   it("a round whose time is up is not offered as open: Start begins the next one", async () => {
@@ -390,10 +390,10 @@ describe("finishTimeTrial", () => {
     const out = await finishTimeTrial(finished(), rows, 600);
     expect(out.result?.trial).toMatchObject({
       round: 2,
-      multiplier: 1.2,
+      multiplier: 1,
       accuracy: 0.8,
       held: true,
-      nextMultiplier: 1.15,
+      nextMultiplier: 0.9,
       elapsedSeconds: 600,
       timeUp: false,
     });
@@ -403,8 +403,8 @@ describe("finishTimeTrial", () => {
     expect(history).toMatchObject({
       section: "reading",
       target_seconds: 853,
-      goal_seconds: 533,
-      next_target_seconds: 818,
+      goal_seconds: 569,
+      next_target_seconds: 640,
       beat: true,
       reason: "beat",
       assignment_id: "33333333-3333-4333-8333-333333333333",
@@ -423,7 +423,7 @@ describe("finishTimeTrial", () => {
       elapsedSeconds: 853,
       timeUp: true,
       held: false,
-      nextMultiplier: 1.2,
+      nextMultiplier: 1,
     });
     expect(m.inserts[0].row).toMatchObject({ reason: "unfinished", finished: false });
   });

@@ -50,6 +50,8 @@ export type Work = {
     skillId: string;
     /** Where a set starts, against the skill's level. */
     aim?: "easier" | "harder";
+    /** A time trial's skills, one to three. */
+    skills?: string[];
     id: string;
     locked: boolean;
   };
@@ -170,14 +172,26 @@ export const planWeekOf = (week: number, today: Date): HomeworkDay[] =>
       .slice(0, 3)
       .map((w, n) => ({
         ...w,
-        ...(n === 0 ? { sort: "lesson" as const, much: "Lesson. Something new." } : {}),
-        ...(n === 1 ? { much: "8 questions. Let's take this one slower." } : {}),
+        ...(n === 0 ? { sort: "lesson" as const, much: "Lesson" } : {}),
+        ...(w.sort === "trial"
+          ? {
+              much: "Time trial",
+              task: {
+                type: "trial" as const,
+                skillId: "m-solving-systems",
+                skills: ["m-solving-systems", "m-linear-functions", "m-linear-inequalities"],
+                id: w.id,
+                locked: false,
+              },
+            }
+          : {}),
+        ...(n === 1 ? { much: "8 questions" } : {}),
         ...(n === 1 && d.from % 2 === 0
           ? {
               kind: "rw" as const,
               sort: "cards" as const,
               name: "Transitions",
-              much: "20 cards. Pack 1 of 5.",
+              much: "20 flashcards",
               task: { type: "cards" as const, skillId: "transitions-1", id: w.id, locked: false },
             }
           : {}),

@@ -29,8 +29,9 @@ export function trialVerdict(trial: TrialRoundResult): string {
       : "that's our starting bar until we know your untimed accuracy";
   const why = `Your bar was ${bar} (${source}).`;
   if (trial.held && trial.nextMultiplier < trial.multiplier)
-    return `${why} You kept it, so the clock gets 5% tighter next round.`;
+    return `${why} You kept it, so the clock gets 10% tighter next round.`;
   if (trial.held) return `${why} You kept it at the fastest pace. Keep it there.`;
+  if (trial.timeUp) return `${why} The clock ran out first, so next round stays at this pace.`;
   return `${why} Next round stays at this pace until you get ${bar} or more right.`;
 }
 

@@ -5,6 +5,7 @@ import type { StudyChoice } from "@/lib/portal/study-choice";
 import type { OpeningDay, Student } from "./engine";
 import { buildPlan, dateOf, defaultStudyDays, weeklyMinutes } from "./level-check-plan";
 import type { ExamResult } from "@/lib/exams/result";
+import { TRIAL_FLOOR } from "@/lib/student/time-trial";
 import { isStrong, skillsNow, type PlanAnswer } from "./read";
 import type { PlanRun } from "./work";
 
@@ -112,6 +113,11 @@ export function studentOf(input: {
     answers: input.answers,
     sets: input.runs.flatMap((r) =>
       r.mode === "set" && r.skillId ? [{ skillId: r.skillId, day: r.day, rose: r.rose }] : []
+    ),
+    fastest: new Set(
+      input.runs.flatMap((r) =>
+        r.trial?.held && r.trial.multiplier <= TRIAL_FLOOR ? r.trial.skills : []
+      )
     ),
     cost:
       last && last.completed_at >= since

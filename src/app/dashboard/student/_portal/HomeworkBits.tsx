@@ -40,11 +40,12 @@ export function SortIcon({ sort }: { sort: Sort }) {
         </>
       )}
       {sort === "cards" && (
+        // two cards, the front one whole and the back one only where it shows
         <>
-          <rect x="8" y="4" width="14" height="18" rx="3" transform="rotate(10 15 13)" />
+          <path d="M9.500 6.500V6A2.500 2.500 0 0 1 12 3.500h10.500A2.500 2.500 0 0 1 25 6v9a2.500 2.500 0 0 1-2.500 2.500H22" />
           <g data-part="card">
-            <rect x="5" y="6" width="14" height="18" rx="3" data-fill />
-            <path d="M9 12h6M9 16h4" />
+            <rect x="3" y="10" width="16" height="13.500" rx="2.500" data-fill />
+            <path d="M7 14.800h8M7 18.700h4.500" />
           </g>
         </>
       )}

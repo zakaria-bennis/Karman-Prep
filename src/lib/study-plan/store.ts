@@ -40,6 +40,8 @@ type RunRow = {
   mode: string | null;
   skill: string | null;
   scope_skill: string | null;
+  skills: string[] | null;
+  trial: { multiplier: number; held: boolean } | null;
   moved: { from: number; to: number } | null;
   tested: { id: string; right: number; total: number }[] | null;
 };
@@ -48,7 +50,7 @@ async function readRuns(db: SupabaseClient, clerkId: string, since: string): Pro
   const { data, error } = await db
     .from("quiz_runs")
     .select(
-      "completed_at, mode:form->play->>mode, skill:form->play->>skillId, scope_skill:form->play->scope->>skillId, moved:result->play->level, tested:result->tested72"
+      "completed_at, mode:form->play->>mode, skill:form->play->>skillId, scope_skill:form->play->scope->>skillId, skills:form->play->scope->skillIds, trial:result->trial, moved:result->play->level, tested:result->tested72"
     )
     .eq("student_id", clerkId)
     .gte("completed_at", since)
@@ -59,6 +61,15 @@ async function readRuns(db: SupabaseClient, clerkId: string, since: string): Pro
     day: dayKey(r.completed_at),
     mode: r.mode,
     skillId: r.skill ?? r.scope_skill,
+    ...(r.trial && (r.skills ?? r.scope_skill)
+      ? {
+          trial: {
+            skills: r.skills ?? [r.scope_skill!],
+            multiplier: r.trial.multiplier,
+            held: r.trial.held,
+          },
+        }
+      : {}),
     rose: !!r.moved && r.moved.to > r.moved.from,
     tested: r.tested ?? [],
   }));

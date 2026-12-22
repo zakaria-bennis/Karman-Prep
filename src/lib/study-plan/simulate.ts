@@ -8,6 +8,7 @@ import type { Level72 } from "@/lib/play/types";
 import { SKILLS72, skill72 } from "@/lib/skills/ids72";
 import {
   buildDay,
+  skillsOfTask,
   sundayOf,
   weekFocus,
   type Aim,
@@ -65,6 +66,9 @@ export function simulate(who: MadeUp, start: string, days: number, seed = 7): Si
   const sets: PlanSet[] = [];
   const history: SimDay[] = [];
   let focus: Focus | null = null;
+  const paces = new Map<string, number>();
+  const speed = new Map<string, number>();
+  const fastest = new Set<string>();
 
   const teach = (id: string, much: number) => {
     const held = who.wall === id && history.length < days ? 0.05 : 1;
@@ -73,7 +77,9 @@ export function simulate(who: MadeUp, start: string, days: number, seed = 7): Si
   const ask = (skillId: string, day: string, difficulty: number): PlanAnswer => {
     const right = random() < Math.max(0.05, knows[skillId] - (difficulty - 2) * 0.09);
     const changed = right && random() < (who.doubts ?? 0);
-    const seconds = Math.round(EVERY * (who.pace ?? 1) * (0.8 + random() * 0.4));
+    const seconds = Math.round(
+      EVERY * (speed.get(skillId) ?? who.pace ?? 1) * (0.8 + random() * 0.4)
+    );
     return { skillId, day, difficulty, ok: right && !changed, seconds, expected: EVERY, changed };
   };
   const answer = (skillId: string, day: string, difficulty: number) => {
@@ -106,7 +112,7 @@ export function simulate(who: MadeUp, start: string, days: number, seed = 7): Si
     const day = addDayKey(start, i);
     const total = who.scores.rw + who.scores.math;
     const student: Student = {
-      skills: skillsNow({ levels, answers, sets }),
+      skills: skillsNow({ levels, answers, sets, fastest }),
       satDate: who.satDate ?? null,
       size: who.size,
       studyDays: who.studyDays,
@@ -120,7 +126,20 @@ export function simulate(who: MadeUp, start: string, days: number, seed = 7): Si
       if (random() >= (who.does ?? 1)) return { ...t, done: false };
       if (t.type === "lesson") teach(t.skillId, 0.12);
       if (t.type === "set") set(t.skillId, day, t.aim);
-      if (t.type === "trial") for (let n = 0; n < 5; n++) answer(t.skillId, day, 4);
+      if (t.type === "trial") {
+        const ids = skillsOfTask(t);
+        const asked = Array.from({ length: 16 }, (_, n) => answer(ids[n % ids.length], day, 4));
+        const multiplier = Math.max(...ids.map((id) => paces.get(id) ?? 1));
+        const held =
+          asked.filter((a) => a.ok).length >= 12 &&
+          asked.reduce((n, a) => n + a.seconds, 0) <= asked.length * EVERY * multiplier;
+        for (const id of ids) {
+          if (held && multiplier <= 0.8) fastest.add(id);
+          paces.set(id, held ? Math.max(0.8, multiplier - 0.1) : multiplier);
+          // timed practice speeds them up
+          speed.set(id, (speed.get(id) ?? who.pace ?? 1) * 0.92);
+        }
+      }
       if (t.type === "review" && skill72(t.skillId)) teach(t.skillId, 0.1);
       return { ...t, done: true };
     });
@@ -221,7 +240,10 @@ export function story(who: MadeUp, days: readonly SimDay[], weeks: number): stri
     out.push(
       `  ${label}: ${
         fresh
-          .map((t) => `${t.type}${t.aim ? ` (${t.aim})` : ""} ${nameOf(t.skillId)} [${t.why}]`)
+          .map(
+            (t) =>
+              `${t.type}${t.aim ? ` (${t.aim})` : ""} ${skillsOfTask(t).map(nameOf).join(" + ")} [${t.why}]`
+          )
           .join(" | ") || "Daily 10 and Challenge only"
       }${d.tasks.length > fresh.length ? ` + ${d.tasks.length - fresh.length} carried` : ""}`
     );

@@ -46,6 +46,9 @@ import { usePlay } from "./play/usePlay";
 import { FocusLine, MoreEndless, NextWorkshop } from "./TodayParts";
 import plan from "./todayParts.module.css";
 import { everySkill, type Found } from "./progressBreakdowns";
+import { trialName, trialScopeOf } from "@/lib/play/trial-name";
+import type { TrialScope } from "@/lib/play/types";
+import { TrialStart } from "./TrialStart";
 import { planTaskDoneAction } from "@/lib/study-plan/actions";
 import { deckPack, type DeckPack } from "@/lib/vocabulary/packs";
 import { skill72 } from "@/lib/skills/ids72";
@@ -234,6 +237,13 @@ export default function Homework({
   const [dailyOpen, setDailyOpen] = useState(false);
   /** The pack of flashcards that is open, and the plan's task it does. */
   const [cards, setCards] = useState<{ pack: DeckPack; id: string; taskId: string } | null>(null);
+  /** The plan's time trial whose start page is open. */
+  const [trial, setTrial] = useState<{ id: string; scope: TrialScope } | null>(null);
+  const closeTrial = () => {
+    setTrial(null);
+    onTrail(null);
+    window.scrollTo({ top: 0 });
+  };
   const closeCards = () => {
     setCards(null);
     onTrail(null);
@@ -332,7 +342,11 @@ export default function Homework({
   // (a piece that does not say how many questions it has, like a cohort post, adds no time; with no
   // piece that says, the line is left out: it once read "About NaN minutes")
   const takes = (w: WorkPiece) =>
-    w.sort === "cards" ? 4 : (parseInt(w.much, 10) || 0) * 1.3 || (planned ? 6 : 0);
+    w.sort === "cards"
+      ? 4
+      : w.sort === "trial"
+        ? 20
+        : (parseInt(w.much, 10) || 0) * 1.3 || (planned ? 6 : 0);
   // the Daily 10 is ten questions, the Challenge two hard ones
   const daily = things ? (dailyDone ? 0 : 13) + (challenge === "done" ? 0 : 4) : 0;
   const minutes = day.work.filter((w) => w.state !== "done").reduce((n, w) => n + takes(w), daily);
@@ -362,6 +376,21 @@ export default function Homework({
     setCheer(cheer + 1);
   };
   if (dailyOpen) return <DailyStart onStart={dailyPlayed} onFinished={dailyPlayed} />;
+
+  if (trial)
+    return (
+      <TrialStart
+        run={{ kind: "skill", name: trialName(trial.scope) }}
+        scope={trial.scope}
+        onClosed={(done) => {
+          if (!done) return;
+          setFinished((f) => [...f, trial.id]);
+          closeTrial();
+          setCheer(cheer + 1);
+          if (real) router.refresh();
+        }}
+      />
+    );
 
   if (cards)
     return (
@@ -579,6 +608,11 @@ export default function Homework({
                   onTrail({ name: pack.label, back: "Today", go: closeCards });
                   return window.scrollTo({ top: 0 });
                 }
+                if (task?.type === "trial") {
+                  setTrial({ id, scope: trialScopeOf(task.skills ?? [task.skillId]) });
+                  onTrail({ name: "Time trial", back: "Today", go: closeTrial });
+                  return window.scrollTo({ top: 0 });
+                }
                 if (task && real) {
                   const skill = skill72(task.skillId);
                   if (task.type === "review") {
@@ -595,11 +629,12 @@ export default function Homework({
                     return found && onSkill?.(found);
                   }
                   playing.current = id;
-                  return play(
-                    task.type === "set"
-                      ? { kind: "set", skillId: skill.id, skill: skill.name, aim: task.aim }
-                      : { kind: "trial", scope: { kind: "skill", skillId: skill.id } }
-                  );
+                  return play({
+                    kind: "set",
+                    skillId: skill.id,
+                    skill: skill.name,
+                    aim: task.aim,
+                  });
                 }
                 if (piece?.review) {
                   playing.current = id;

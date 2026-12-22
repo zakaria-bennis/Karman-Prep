@@ -45,10 +45,10 @@ import { startEndless, startReview, startSkillSet } from "@/lib/play/server/play
 import { spendSecondChance } from "@/lib/play/server/second-chance";
 import { skills72Of } from "@/lib/play/server/pool72";
 import { startTrial } from "@/lib/play/server/trials";
-import type { Level72, PlayScope } from "@/lib/play/types";
+import type { Level72, PlayScope, TrialScope } from "@/lib/play/types";
 import { sourceInRun } from "@/lib/assembler/variant-source";
 import { timedStart, timedStep } from "@/lib/perf/start-timing";
-import { scopeSchema, skill72IdSchema } from "@/lib/play/scope-schema";
+import { scopeSchema, skill72IdSchema, trialScopeSchema } from "@/lib/play/scope-schema";
 import { studentId } from "@/lib/play/server/student-id";
 
 export type PlayActionResult<T> =
@@ -151,11 +151,11 @@ export async function actionStartReview(input: { skillId?: string; questionIds?:
   );
 }
 
-export async function actionStartTrial(input: { scope: PlayScope }) {
+export async function actionStartTrial(input: { scope: TrialScope }) {
   return wrap(() =>
     timedStart("trial", async (): Promise<Started> => {
       const id = await startingStudentId();
-      const { scope } = z.object({ scope: scopeSchema }).strict().parse(input);
+      const { scope } = z.object({ scope: trialScopeSchema }).strict().parse(input);
       // the server's clock beside the round: its countdown runs from the server's start
       const view = await startTrial(id, scope);
       return { view: { ...view, serverNow: new Date().toISOString() }, seed: seedOf(id) };

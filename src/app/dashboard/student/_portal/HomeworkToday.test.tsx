@@ -140,23 +140,34 @@ describe("Today", () => {
     expect(screen.getByLabelText("4 left today")).toBeTruthy();
   });
 
-  it("starts an easier set, a time trial and a review as what they are", () => {
+  it("starts an easier set and a review as what they are", () => {
     data = student({ dailyDone: true });
     (data as ReturnType<typeof student>).homework.work = [
       { ...task("set", "m-circles"), aim: "easier" as const },
-      task("trial", "m-percentages"),
       task("review", "rw-main-idea"),
       task("review", "mistakes"),
     ].map((t) => workOfTask(t, TODAY, TODAY, false));
     show();
-    for (const name of ["Circle", "Percentages", "Central ideas", "Mistakes to fix"])
+    for (const name of ["Circle", "Central ideas", "Mistakes to fix"])
       fireEvent.click(screen.getByRole("button", { name: new RegExp(`^Start ${name}`) }));
     expect(play.mock.calls.map(([r]) => r)).toEqual([
       expect.objectContaining({ kind: "set", skillId: "m-circles", aim: "easier" }),
-      { kind: "trial", scope: { kind: "skill", skillId: "m-percentages" } },
       { kind: "review", skillId: "rw-main-idea" },
       { kind: "review", skillId: undefined },
     ]);
+  });
+
+  it("opens a time trial's rules first, with the skills it is on", () => {
+    data = student({ dailyDone: true });
+    const skills = ["m-circles", "m-radians"];
+    (data as ReturnType<typeof student>).homework.work = [
+      workOfTask({ ...task("trial", skills[0]), skills }, TODAY, TODAY, false),
+    ];
+    show();
+    fireEvent.click(screen.getByRole("button", { name: "Start Geometry and Trigonometry" }));
+    expect(screen.getByText("Circle theorems, Radians")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Start time trial/ })).toBeTruthy();
+    expect(play).not.toHaveBeenCalled();
   });
 
   it("names the week's focus, and offers Endless mode only once the day is done", () => {

@@ -8,7 +8,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { speedStart } from "@/lib/analytics/speed";
-import type { PlayScope } from "@/lib/play/types";
+import type { PlayScope, TrialScope } from "@/lib/play/types";
 import type { EndActions } from "./end-view";
 import type { LocalQuestion } from "./LocalPlay";
 import { openActivity, type Opening } from "./openActivity";
@@ -37,7 +37,7 @@ export type PlayRequest =
   | { kind: "endless"; scope: PlayScope }
   /** Mistakes to review, or (`setId`) a curated review set the tutor sent. */
   | { kind: "review"; skillId?: string; questionIds?: string[]; setId?: string }
-  | { kind: "trial"; scope: PlayScope }
+  | { kind: "trial"; scope: TrialScope }
   | { kind: "challenge"; noWorld?: boolean }
   | { kind: "strategy"; skillId: string; skill: string; questions: LocalQuestion[] }
   /** The design page (no student signed in): made-up questions, a made-up ending. */

@@ -84,6 +84,23 @@ describe("what mends a skill", () => {
     });
   });
 
+  it("times what is known, two or three skills of a kind together, never one still being learned", () => {
+    const known = { reading: "fine" as const, level: 3, answered: 12 };
+    const skills = only({
+      "m-circles": { reading: "slow", level: 2, answered: 9, gain: 20 },
+      "m-radians": known,
+      "m-triangles": known,
+      "m-percentages": known,
+      "m-right-triangles": { reading: "gap", level: 1, answered: 9 },
+    });
+    const trial = (over: typeof skills) =>
+      build({ skills: { ...skills, ...over }, size: 3 }).find((t) => t.type === "trial");
+    expect(trial({})?.skills).toEqual(["m-circles", "m-triangles", "m-radians"]);
+    // passed at the fastest pace: timed no more
+    const rest = trial({ "m-triangles": now({ ...known, fastest: true }) })?.skills;
+    expect(rest).toEqual(["m-circles", "m-radians", "m-percentages"]);
+  });
+
   it("forgotten: a review, unless there is nothing left to put right", () => {
     const forgot = { reading: "forgot" as const, level: 2, answered: 12 };
     expect(work(forgot)?.type).toBe("review");

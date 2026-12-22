@@ -4,7 +4,7 @@ import "server-only";
 // waited behind it (start speed, 2026-12-04). A plain GET is not queued.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
-import type { PlayScope } from "../types";
+import type { PlayScope, TrialScope } from "../types";
 import { endlessBest } from "./play-runs";
 import { saverOffer, type SaverOffer } from "./saver";
 import { trialStanding } from "./trials";
@@ -31,7 +31,7 @@ export type PageRead =
   | { what: "saver-offer" }
   | { what: "second-chances" }
   | { what: "endless-best"; scope: PlayScope }
-  | { what: "trial-standing"; scope: PlayScope };
+  | { what: "trial-standing"; scope: TrialScope };
 
 export async function readForPage(
   clerkId: string,

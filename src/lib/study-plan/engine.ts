@@ -31,7 +31,10 @@ export interface PlanTask {
   /** The skill it is on; for cards, the pack ("transitions-1"); for a review of everything, "mistakes". */
   skillId: string;
   aim?: Aim;
-  /** One short, gentle reason, in the student's words. Never a count of misses (founder). */
+  /** A time trial's skills, one to three of one section; the first is `skillId`. */
+  skills?: string[];
+  /** One short, gentle reason, never a count of misses (founder). The list says only
+   *  what the work is (founder, 2026-12-22); this is kept with the day, for the record. */
   why: string;
   /** The day it was first given, YYYY-MM-DD. */
   since: string;
@@ -128,7 +131,9 @@ const LINK_SKILLS = [
   "rw-transitions-cause-and-sequence",
 ];
 
-type Work = Pick<PlanTask, "type" | "skillId" | "aim" | "why">;
+type Work = Pick<PlanTask, "type" | "skillId" | "aim" | "skills" | "why">;
+/** Every skill a task is on. */
+export const skillsOfTask = (t: Pick<PlanTask, "skillId" | "skills">) => t.skills ?? [t.skillId];
 
 /** What the plan has already given, read from its own days. */
 function given(history: readonly StoredDay[]) {
@@ -144,8 +149,31 @@ function given(history: readonly StoredDay[]) {
       .at(-1);
   // the last day a skill was on the list, carried work too
   const listed = new Map<string, string>();
-  for (const d of history) for (const t of d.tasks) listed.set(t.skillId, d.day);
+  for (const d of history)
+    for (const t of d.tasks) for (const id of skillsOfTask(t)) listed.set(id, d.day);
   return { tasks, last, listed };
+}
+
+/** Known well enough to be timed, and not yet passed at the fastest pace. Accuracy comes first: a skill
+ *  still being learned is never put against the clock. */
+const readyForTrial = (s: SkillNow | undefined) =>
+  !!s &&
+  !s.fastest &&
+  (s.reading === "slow" || (s.level >= PROFICIENT && s.reading === "fine" && s.answered >= 8));
+const TRIAL_SKILLS = 3;
+
+/** One to three skills for a trial: `id` and the ones like it that are ready too, the same domain first,
+ *  then the most to gain. */
+function trialSkills(id: string, skills: Skills, open: (id: string) => boolean): string[] {
+  const own = skill72(id);
+  const like = SKILLS72.filter(
+    (s) => s.id !== id && s.section === own?.section && readyForTrial(skills[s.id]) && open(s.id)
+  ).sort(
+    (a, b) =>
+      Number(b.domain === own?.domain) - Number(a.domain === own?.domain) ||
+      skills[b.id].gain - skills[a.id].gain
+  );
+  return [id, ...like.slice(0, TRIAL_SKILLS - 1).map((s) => s.id)];
 }
 
 /** The work that would mend a skill now, or null when it is better left alone today. */
@@ -167,8 +195,8 @@ function workFor(
   const canReview = student.toReview?.includes(id) ?? true;
   if (reading === "forgot" && canReview && !(refreshed && gap(refreshed, day) < REVIEW_AGAIN_DAYS))
     return { ...of, type: "review", why: "A quick refresh" };
-  if (reading === "slow")
-    return { ...of, type: "trial", why: "You know this. Now pick up the pace" };
+  if (readyForTrial(s)) return { ...of, type: "trial", why: "You know this. Now pick up the pace" };
+
   if (s.level >= PROFICIENT && !troubled(s)) return null;
 
   // stuck: sets that no longer move it
@@ -309,14 +337,14 @@ export function buildDay(input: {
     .slice(0, room - 1);
 
   const picked: Work[] = [];
-  const taken = new Set(carried.map((t) => t.skillId));
+  const taken = new Set(carried.flatMap(skillsOfTask));
   const add = (w: Work) => {
     picked.push(w);
-    taken.add(w.skillId);
+    for (const id of skillsOfTask(w)) taken.add(id);
   };
   const opening = student.opening?.find((o) => o.day === day);
-  const fresh = opening ? MOST_NEW : sizeOf(day, student.size, history);
-  const spots = Math.min(fresh, room - carried.length);
+  const newToday = opening ? MOST_NEW : sizeOf(day, student.size, history);
+  const spots = Math.min(newToday, room - carried.length);
   // a lesson done and not yet tried: its set comes before anything new
   const followUps = SKILLS72.flatMap((s) => {
     const lesson = past.last(s.id, "lesson", true);
@@ -374,13 +402,14 @@ export function buildDay(input: {
     const sunday = sundayOf(day);
     const week = past.tasks.filter((t) => t.since >= sunday);
     const share = lean(skills);
+    const fresh = (id: string) => {
+      const last = past.listed.get(id);
+      return !last || gap(last, day) >= 2;
+    };
     const pool = SKILLS72.flatMap((s): (Work & { from: string; score: number })[] => {
-      const fresh = (id: string) => {
-        const last = past.listed.get(id);
-        return !last || gap(last, day) >= 2;
-      };
       if (taken.has(s.id) || !fresh(s.id)) return [];
-      if (week.filter((t) => t.skillId === s.id).length >= TASKS_A_SKILL_A_WEEK) return [];
+      if (week.filter((t) => skillsOfTask(t).includes(s.id)).length >= TASKS_A_SKILL_A_WEEK)
+        return [];
       const work = workFor(s.id, day, student, past);
       if (!work || taken.has(work.skillId) || !fresh(work.skillId)) return [];
       // the SAT's last week mends what is known, it starts nothing
@@ -403,10 +432,19 @@ export function buildDay(input: {
           !taken.has(c.from) &&
           (c.type !== "trial" || (trials() < trialsMost && !picked.some((p) => p.type === "trial")))
       );
-      const next = open.find((c) => sectionOf(c.skillId) === side) ?? open[0];
+      // one trial a week for a student with skills ready for it, from the middle of the week
+      const timed =
+        trials() === 0 && !picked.length && dayStart(day).getDay() >= 3 && spots > 1
+          ? open.find((c) => c.type === "trial")
+          : undefined;
+      const next = timed ?? open.find((c) => sectionOf(c.skillId) === side) ?? open[0];
       if (!next) break;
       const { from, score: _score, ...work } = next;
-      add(work);
+      add(
+        work.type === "trial"
+          ? { ...work, skills: trialSkills(from, skills, (id) => !taken.has(id) && fresh(id)) }
+          : work
+      );
       taken.add(from);
     }
     if (pack) add({ type: "cards", skillId: pack, why: "Flashcards" });

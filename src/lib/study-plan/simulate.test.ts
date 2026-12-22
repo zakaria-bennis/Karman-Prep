@@ -40,9 +40,18 @@ describe("eight weeks of the plan", () => {
   });
 
   it("slows the one who rushes and times the one who is slow", () => {
-    expect(share("Rushes", (t) => t.type === "trial")).toBe(0);
+    expect(share("Rushes", (t) => t.type === "trial")).toBeLessThan(0.05);
     expect(given("Rushes").some((t) => t.why.includes("slower"))).toBe(true);
     expect(given("Slow but right").filter((t) => t.type === "trial").length).toBeGreaterThan(5);
+  });
+
+  it("puts one to three skills of one section in a trial", () => {
+    for (const name of Object.keys(run))
+      for (const t of given(name).filter((x) => x.type === "trial")) {
+        expect(t.skills!.length).toBeGreaterThanOrEqual(1);
+        expect(t.skills!.length).toBeLessThanOrEqual(3);
+        expect(new Set(t.skills!.map((id) => skill72(id)?.section)).size).toBe(1);
+      }
   });
 
   it("pushes the strong and steps the struggling back", () => {

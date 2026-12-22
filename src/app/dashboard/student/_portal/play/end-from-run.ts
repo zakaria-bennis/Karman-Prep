@@ -68,7 +68,7 @@ export function endFromRun(
     const subject = section?.subject ?? "reading";
     const testPace = Math.round(TRIAL_MODULE[subject].seconds / TRIAL_MODULE[subject].questions);
     const scope = view.scope ?? "";
-    const kind = scope.startsWith("trial:skill:")
+    const kind = /^trial:skills?:/.test(scope)
       ? "skill"
       : scope.startsWith("trial:domain:")
         ? "domain"

@@ -1,7 +1,7 @@
 /*
- * Time trials: one section against the clock (founder, site-copy section 6 and the 2026-11-09
- * handover). "It starts at 1.25 times the real SAT time and tightens by 5% a round, down to
- * 0.75, as long as accuracy holds." Pure, so the server, the result screen and the tests share
+ * Time trials: one to three skills, a domain or a section against the clock (founder, 2026-12-22).
+ * The first round is at the real SAT's time; passed, the next is at 0.9 of it, then 0.8, one after
+ * another. A round is passed only when accuracy holds and every question is answered in time. Pure, so the server, the result screen and the tests share
  * one rule.
  */
 import { SECTION_SHAPE, type Section } from "@/lib/assembler/forms";
@@ -18,9 +18,13 @@ export const TRIAL_MODULE: Record<TrialSection, { questions: number; seconds: nu
   math: { questions: SECTION_SHAPE.math.perModule, seconds: SECTION_SHAPE.math.minutes * 60 },
 };
 
-export const TRIAL_START = 1.25;
-export const TRIAL_STEP = 0.05;
-export const TRIAL_FLOOR = 0.75;
+/** Questions in a trial of one, two or three skills, and of a domain (founder, 2026-12-22: "at least 15 to
+ *  20"). A section's is a whole module. */
+export const TRIAL_QUESTIONS = { skills: [15, 16, 18], domain: 20 } as const;
+
+export const TRIAL_START = 1;
+export const TRIAL_STEP = 0.1;
+export const TRIAL_FLOOR = 0.8;
 
 /*
  * "Accuracy holds" (founder, 2026-11-12): faster must not cost accuracy, judged against the
@@ -40,7 +44,7 @@ export const BASELINE_WINDOW_DAYS = 90;
 /** FOUNDER DECISION: a round holds at the baseline minus this many points. */
 export const ACCURACY_TOLERANCE = 0.05;
 
-/** Two decimals, so repeated 0.05 steps never drift (1.2000000000000002). */
+/** Two decimals, so repeated steps never drift (0.7999999999999999). */
 const two = (n: number) => Math.round(n * 100) / 100;
 
 export const trialSectionTitle = (section: TrialSection) => SECTION_SHAPE[section].title;
@@ -140,7 +144,7 @@ export type TrialRoundResult = {
 };
 
 /** Scores a round. Unanswered questions count as missed, so a round cut short by time-up
- *  scores what was answered. Held: 0.05 faster (never below 0.75). Missed: the same pace. */
+ *  scores what was answered, and is never passed. Held: the next pace. Missed: the same pace. */
 export function scoreRound(input: {
   section: TrialSection;
   start: TrialStart;
@@ -155,8 +159,9 @@ export function scoreRound(input: {
   const correct = Math.min(questions, Math.max(0, Math.round(input.correct)));
   const answered = Math.min(questions, Math.max(correct, Math.round(input.answered)));
   const accuracy = questions ? correct / questions : 0;
-  const held = questions > 0 && accuracyHolds(accuracy, start.baseline);
   const elapsed = Math.min(input.limitSeconds, Math.max(0, Math.round(input.elapsedSeconds)));
+  const timeUp = answered < questions && elapsed >= input.limitSeconds;
+  const held = questions > 0 && !timeUp && accuracyHolds(accuracy, start.baseline);
   return {
     section: input.section,
     round: start.round,
@@ -170,12 +175,16 @@ export function scoreRound(input: {
     questions,
     accuracy,
     held,
-    timeUp: answered < questions && elapsed >= input.limitSeconds,
+    timeUp,
     nextMultiplier: held
       ? Math.max(TRIAL_FLOOR, two(start.multiplier - TRIAL_STEP))
       : two(start.multiplier),
   };
 }
+
+/** A round kept before 2026-12-22 can hold a pace between today's three: it takes the slower one. */
+const pace = (multiplier: number) =>
+  Math.min(TRIAL_START, Math.max(TRIAL_FLOOR, Math.ceil(two(multiplier) * 10 - 1e-9) / 10));
 
 /** The standing for the next round, from the latest finished round in the section. */
 export function nextStanding(
@@ -184,7 +193,26 @@ export function nextStanding(
   if (!latest) return FIRST_STANDING;
   return {
     round: latest.round + 1,
-    multiplier: Math.min(TRIAL_START, Math.max(TRIAL_FLOOR, two(latest.nextMultiplier))),
+    multiplier: pace(latest.nextMultiplier),
+  };
+}
+
+/** The standing of one to three skills together: each skill has its own pace, from the newest trial it
+ *  was in, and a group runs at the slowest of them, so no skill skips a step. */
+export function skillsStanding(
+  skillIds: readonly string[],
+  /** Finished trials, newest first. */
+  past: readonly {
+    skillIds: readonly string[];
+    trial: Pick<TrialRoundResult, "round" | "nextMultiplier">;
+  }[]
+): TrialStanding {
+  const each = skillIds.map((id) =>
+    nextStanding(past.find((p) => p.skillIds.includes(id))?.trial ?? null)
+  );
+  return {
+    round: Math.max(1, ...each.map((e) => e.round)),
+    multiplier: Math.max(TRIAL_FLOOR, ...each.map((e) => e.multiplier)),
   };
 }
 

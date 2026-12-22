@@ -63,7 +63,7 @@ export type EndView = {
   trial?: {
     kind: "skill" | "domain" | "section";
     round: number;
-    /** This round's time as a share of the real SAT time (1.25 down to 0.75). */
+    /** This round's time as a share of the real SAT time (1, 0.9 or 0.8). */
     multiplier: number;
     /** The next round's share. */
     next: number;

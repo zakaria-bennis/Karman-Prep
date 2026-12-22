@@ -58,7 +58,9 @@ function verdictOf(view: EndView, share: number) {
     return view.endless.newBest ? "New best!" : view.endless.run >= 10 ? "Nice run" : "Good try";
   if (view.activity === "trial" && view.trial)
     return view.trial.held
-      ? "Faster next round"
+      ? view.trial.next < view.trial.multiplier
+        ? "Faster next round"
+        : "Fastest pace held"
       : view.trial.timeUp
         ? "Out of time"
         : "Hold steady";
@@ -341,8 +343,8 @@ export function ActivityEnd({
             </h2>
             {view.activity === "trial" && view.trial && (
               <p className={o.sub} data-about>
-                Round {view.trial.round} at {view.trial.multiplier.toFixed(2)}×, next{" "}
-                {view.trial.next.toFixed(2)}×
+                Round {view.trial.round} at {view.trial.multiplier.toFixed(1)}× time, next{" "}
+                {view.trial.next.toFixed(1)}×
               </p>
             )}
           </div>

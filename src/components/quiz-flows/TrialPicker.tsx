@@ -21,10 +21,9 @@ export function TrialPicker({ status, exitHref }: { status: TrialStatus[]; exitH
       <section className={s.message} aria-labelledby="trial-pick">
         <SectionHeader title="Time trials" />
         <p className="kp-meta" id="trial-pick">
-          One section against the clock. Round one gives you 1.25 times the real SAT time. Every
-          round you keep your usual accuracy, the clock gets 5% tighter, down to 0.75. Your bar
-          comes from your own untimed accuracy in that section, so going faster never costs you
-          points.
+          One section against the clock. Round one is at the real SAT time. Every round you finish
+          in time with your usual accuracy, the clock gets 10% tighter, down to 0.8. Your bar comes
+          from your own untimed accuracy in that section, so going faster never costs you points.
         </p>
         <div>
           {status.map(({ section, start, open, last }) => (

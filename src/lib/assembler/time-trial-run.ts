@@ -301,7 +301,7 @@ async function recordRound(run: RunRecord, trial: TrialRoundResult) {
     .order("scheduled_for", { ascending: true })
     .limit(1);
   const assignmentId = (assigned?.[0]?.id as string | undefined) ?? null;
-  // time_trial_runs keeps "goal" as the tightest pace the trials aim for (0.75x), so its
+  // time_trial_runs keeps "goal" as the tightest pace the trials aim for (0.8x), so its
   // next_target >= goal check holds for every round.
   const { error } = await db.from("time_trial_runs").insert({
     student_id: run.studentId,

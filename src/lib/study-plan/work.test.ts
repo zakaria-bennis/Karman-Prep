@@ -64,7 +64,7 @@ describe("the plan on the page", () => {
       name: "Central ideas",
       kind: "rw",
       sort: "skill",
-      much: "8 questions. New skill.",
+      much: "8 questions",
       state: "todo",
       from: 0,
       task: { type: "set", locked: false },
@@ -77,11 +77,27 @@ describe("the plan on the page", () => {
       name: "Transitions",
       kind: "rw",
       sort: "cards",
-      much: "15 cards. Pack 5 of 5.",
+      much: "15 flashcards",
       task: { type: "cards", locked: false },
     });
     // only its own mark finishes it
     expect(taskDone(pack, [run({ mode: "cards", skillId: "transitions-5" })])).toBe(false);
+  });
+
+  it("names a trial of skills together by what they share, and finishes it by that very trial", () => {
+    const skills = ["m-circles", "m-radians"];
+    const trial = task({ type: "trial", skillId: skills[0], skills });
+    expect(workOfTask(trial, TODAY, TODAY, false)).toMatchObject({
+      name: "Geometry and Trigonometry",
+      much: "Time trial",
+      task: { skills },
+    });
+    const done = (ids: string[]) =>
+      taskDone(trial, [
+        run({ mode: "trial", skillId: null, trial: { skills: ids, multiplier: 1, held: true } }),
+      ]);
+    expect(done(["m-radians", "m-circles"])).toBe(true);
+    expect(done(["m-circles"])).toBe(false);
   });
 
   it("locks work still to do on Free, never what is done", () => {

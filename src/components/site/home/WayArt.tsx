@@ -2,7 +2,7 @@
 // real moving diagrams, specific to each method, no people, one accent colour each). Drawn in code. Each
 // is a 320 by 220 scene; the motion is in painted.css (g1 to g7) and plays while the card is on screen.
 // Every label is passed in from site-copy.ts. No numbers are shown except ones that are true for every
-// student: three in a row, days 2, 7 and 21, and the pace steps 1.25, 1 and 0.75.
+// student: three in a row, days 2, 7 and 21, and the pace steps 1, 0.9 and 0.8.
 import type { CSSProperties, ReactNode } from "react";
 import { list } from "@/lib/marketing/site-copy";
 
@@ -358,7 +358,7 @@ export function wayArt(k: number, w: ArtWords): ReactNode {
           </text>
           {Array.from({ length: 11 }, (_, n) => (
             <text key={n} className={`g-big g5-pace g5-p${n}`} x="259" y="98">
-              {(1.25 - n * 0.05).toFixed(2)}×
+              {[1, 0.9, 0.8][Math.floor(n / 4)].toFixed(1)}×
             </text>
           ))}
           <text className="g-small" x="212" y="146">
