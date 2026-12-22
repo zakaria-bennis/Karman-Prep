@@ -52,7 +52,7 @@ export function MarkLayer() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- where things are, not which step is on
   }, [view, tick]);
 
-  // The step a student moves to, or the quote they press, is brought into sight.
+  // The words of the step a student moves to, or of the quote they press, are brought into sight.
   const stop = explained?.stop ?? null;
   const asked = explained?.asked ?? null;
   const last = useRef({ stop, asked });
@@ -61,13 +61,17 @@ export function MarkLayer() {
     last.current = { stop, asked };
     if (before.stop === stop && before.asked === asked) return;
     const quote = asked !== before.asked ? asked?.quote : undefined;
+    // on one page with its explanation, moving to a step must not carry the student away from it
+    const page = holder.current?.closest("[data-quiz-scroll]");
+    const apart = !!page && !page.querySelector('[data-ink-block="explanation"]');
+    if (!quote && !apart) return;
     const at = lit.findIndex((m) =>
       quote ? m.quote?.startsWith(quote) : stop !== null && m.stop === stop
     );
     if (at < 0) return;
     holder.current
       ?.querySelector(`[data-lit="${lit[at].key}"]`)
-      ?.scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
+      ?.scrollIntoView?.({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
   }, [stop, asked, lit, reduced]);
 
   const anyHere = lit.some((m) => m.stop !== null && m.stop === stop);

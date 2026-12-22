@@ -447,7 +447,7 @@ export function QuestionView({
   const math = q.found.section === "Math";
   // the explanation is the quiz's own, and lights the question's words as it does there
   const { asked, review } = useMemo(() => questionOf(q), [q]);
-  const explained = useExplainedQuestion(q.id, asked, review, q.found.skill.id);
+  const explained = useExplainedQuestion(q.id, asked, review);
   const slips = explained?.view.slips;
   return (
     <MathFractions.Provider value={math}>

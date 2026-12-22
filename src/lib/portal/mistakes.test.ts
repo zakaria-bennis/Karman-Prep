@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
+import { wordsOf } from "@/app/dashboard/student/_portal/mistakeLogData";
 import { sampleOf } from "./mistake-sample";
 import { modeOfRun } from "./mistakes";
 
@@ -66,6 +67,17 @@ describe("sampleOf: the figure a missed question carries into the Mistake Log", 
     // the explanation's figure is not the question's
     expect(sample.figure).toBeUndefined();
     expect("whyFigure" in sampleOf(snap({}, words), "A")).toBe(false);
+  });
+
+  it("carries what its explanation is drawn from, and only what the question has", () => {
+    const whole = snap({ passage: "The lamp burned oil.", passage_a: " " }, words);
+    Object.assign(whole.review, { explanation_parts: { v: 1 }, desmos_strategy: null });
+    const sample = sampleOf(whole, "A");
+    expect(sample.above).toEqual({ passage: "The lamp burned oil." });
+    expect(sample.more).toEqual({ explanation_parts: { v: 1 } });
+    expect(wordsOf(sample)).toBe(`The lamp burned oil.\n\n${sample.prompt}`);
+    const bare = sampleOf(snap({}, words), "A");
+    expect("above" in bare || "more" in bare).toBe(false);
   });
 
   it("carries nothing for a question with no figure to draw", () => {

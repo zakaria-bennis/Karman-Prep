@@ -103,10 +103,12 @@ function fixture(score: number): RunView {
     })),
     current: null,
     reviews: Object.fromEntries(
-      SAMPLE_KEYS.map((key, i) => [
-        sampleQuestion(key, LAYOUT_SAMPLES[key]).id,
-        sampleReview(LAYOUT_SAMPLES[key], { parts: true, right: i % 3 === 0 }),
-      ])
+      SAMPLE_KEYS.map((key, i) => {
+        const sample = LAYOUT_SAMPLES[key];
+        const questionId = sampleQuestion(key, sample).id;
+        const review = sampleReview(sample, { parts: true, right: i % 3 === 0 });
+        return [questionId, { ...review, questionId }];
+      })
     ),
     answered: 22,
     total: 22,

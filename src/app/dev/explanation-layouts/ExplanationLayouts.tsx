@@ -42,9 +42,7 @@ function askedOf(key: SampleKey, s: LayoutSample, how: { parts: boolean; right: 
   const q = sampleQuestion(key, s);
   const review = sampleReview(s, how);
   const found =
-    everySkill.find((f) => f.skill.id === s.skill) ??
-    everySkill.find((f) => (f.section === "Math") === (s.subject === "math")) ??
-    everySkill[0];
+    everySkill.find((f) => (f.section === "Math") === (s.subject === "math")) ?? everySkill[0];
   return {
     id: `sample:${key}`,
     number: SAMPLE_KEYS.indexOf(key) + 1,
