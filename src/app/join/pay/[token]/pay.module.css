@@ -53,6 +53,33 @@
   padding: 24px;
 }
 
+/* the three pieces come up one after another. Drawn by the stylesheet, not by a script: the offer is
+   there to read before the page's scripts are, and without them */
+@media (prefers-reduced-motion: no-preference) {
+  .piece {
+    animation: pay-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .piece:nth-of-type(2) {
+    animation-delay: 0.07s;
+  }
+
+  .piece:nth-of-type(3) {
+    animation-delay: 0.14s;
+  }
+}
+
+:global(:root[data-kp-still]) .piece {
+  animation: none;
+}
+
+@keyframes pay-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
 .piece h1 {
   margin: 0;
   font: 400 36px/1.1 var(--font-serif);
@@ -89,6 +116,7 @@
 
 .promise {
   font: 400 28px/1.2 var(--font-serif);
+  font-variant-numeric: lining-nums;
   text-wrap: balance;
 }
 

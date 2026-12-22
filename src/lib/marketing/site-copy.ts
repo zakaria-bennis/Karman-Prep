@@ -352,6 +352,7 @@ plan manage: Manage plan
 plan trouble: Billing could not open. Email {email} and we will sort it out.
 plan required: Pick a plan to keep going.
 pro bullets: ${QB.verifiedCount} SAT questions | ${W(QB.proTests)} full-length practice tests | Your predicted SAT score, updated as you practice | Adaptive daily quizzes based on your weaknesses | A handwritten explanation for every question | Workshops and live office hours every week | Progress your parents can see for themselves
+pro bullets for a parent: ${QB.verifiedCount} SAT questions | ${W(QB.proTests)} full-length practice tests | A predicted SAT score, updated as they practice | Adaptive daily quizzes based on their weaknesses | A handwritten explanation for every question | Workshops and live office hours every week | A parent portal to follow their progress
 pro button: Start ${PRO.name}
 pro line: ${PRO_CARD_LINE}
 cohort line: ${UP_TO.cohort}, or your money back.

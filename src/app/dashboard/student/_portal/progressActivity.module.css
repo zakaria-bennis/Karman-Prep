@@ -8,6 +8,8 @@
   --up: var(--p3);
   --down: #c0392b;
   display: grid;
+  /* never wider than the pane: in a narrow column the dates ran to its right edge */
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 16px;
   padding: calc(var(--pad) + 6px);
