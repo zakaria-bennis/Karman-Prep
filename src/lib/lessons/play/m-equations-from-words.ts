@@ -44,7 +44,7 @@ const parts: Part[] = [
         ],
         no: "The hours multiply what is charged each hour. The fee comes only once.",
         why: "Zero hours costs 60, the fee alone. Each hour adds 45.",
-        at: { C: 195, h: 3 },
+        at: { C: 150, h: 2 },
       },
     ],
   },
