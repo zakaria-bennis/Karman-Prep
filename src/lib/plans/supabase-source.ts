@@ -71,7 +71,7 @@ const COHORT_TIER = "small_group";
  * node quizzes (quiz_attempts / question_responses) and the quiz runs
  * (quiz_runs / quiz_run_responses). Among runs only the Daily 10, practice
  * sets and Domain quizzes count: the free full-length test, the diagnostic and
- * the Daily Challenge do not use up the 100 questions.
+ * the Daily Challenge do not use up the 50 questions.
  */
 export const COUNTED_RUN_KINDS = ["daily-ten", "practice-set", "domain-quiz"] as const;
 const ANSWER_TABLES: readonly {

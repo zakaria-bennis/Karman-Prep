@@ -198,6 +198,10 @@
   height: 52px;
 }
 
+.foot[data-wide] .skip {
+  flex: 1 0 100%;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .card .skip:hover {
     color: var(--ink);

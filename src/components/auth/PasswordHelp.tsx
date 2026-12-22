@@ -4,21 +4,12 @@
 // that opens the moment the visitor starts on a password. Each rule is an empty circle until it is met, then
 // the circle fills green and a tick draws itself. Clerk draws the password field, so this finds it inside
 // Clerk's form and places itself there. It only tests what is typed; the password is never kept.
-// The five rules are the founder's, and must match Clerk's password settings (User & authentication,
-// Password): 15 characters or more, an uppercase letter, a lowercase letter, a number and a symbol.
+// The five rules are the founder's (password-rules.ts, shared with the plan-finder's account step).
 import { useEffect, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
+import { PASSWORD_RULES, passwordMeetsRules } from "./password-rules";
 
-/** Clerk's minimum password length (Clerk dashboard, password settings). */
-const MIN_LENGTH = 15;
-
-const RULES: [string, (p: string) => boolean][] = [
-  [`${MIN_LENGTH} characters or more`, (p) => p.length >= MIN_LENGTH],
-  ["An uppercase letter", (p) => /\p{Lu}/u.test(p)],
-  ["A lowercase letter", (p) => /\p{Ll}/u.test(p)],
-  ["A number", (p) => /\d/.test(p)],
-  ["A symbol, like $ or #", (p) => /[^\p{L}\d\s]/u.test(p)],
-];
+const RULES = PASSWORD_RULES;
 
 export default function PasswordHelp({ within }: { within: RefObject<HTMLDivElement | null> }) {
   const [host, setHost] = useState<HTMLElement | null>(null);
@@ -68,7 +59,7 @@ export default function PasswordHelp({ within }: { within: RefObject<HTMLDivElem
     if (!root || !host) return;
     const hold = (e: Event) => {
       const input = host.querySelector<HTMLInputElement>("input");
-      if (!input || RULES.every(([, test]) => test(input.value))) return;
+      if (!input || passwordMeetsRules(input.value)) return;
       e.preventDefault();
       e.stopPropagation();
       setOpen(true);

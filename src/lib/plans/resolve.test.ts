@@ -199,12 +199,12 @@ describe("getPlan", () => {
 
 describe("getUsage", () => {
   it("feeds the free limits", async () => {
-    const { source } = fakeSource({ answered: 100 });
+    const { source } = fakeSource({ answered: 50 });
     const usage = await getUsage(STUDENT, source);
-    expect(usage).toEqual({ questionsAnswered: 100 });
+    expect(usage).toEqual({ questionsAnswered: 50 });
     const plan = await getPlan(STUDENT, source, NOW);
     expect(canAccess(plan, "question:new", usage)).toBe(false);
-    expect(canAccess(plan, "question:new", { ...usage, questionsAnswered: 99 })).toBe(true);
+    expect(canAccess(plan, "question:new", { ...usage, questionsAnswered: 49 })).toBe(true);
   });
 });
 

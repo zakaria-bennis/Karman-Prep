@@ -11,6 +11,8 @@ import type { RewardState } from "@/lib/rewards/economy";
 vi.mock("next/font/local", () => ({
   default: () => ({ className: "", variable: "", style: { fontFamily: "" } }),
 }));
+// the level check's result (RunEnd) saves the plan's days with the account: no server here
+vi.mock("@/lib/portal/settings-actions", () => ({ actionSaveStudyChoice: vi.fn() }));
 vi.mock("./FlowFrame", () => ({
   FlowFrame: ({ children }: { children: React.ReactNode }) => <main>{children}</main>,
 }));

@@ -21,7 +21,7 @@ import { planHasParentPortal } from "@/lib/parent/plan-rule";
 
 /** What a student can bump into: the reason the Upgrade sheet is opened. */
 export type Locked =
-  /** Free's 100 questions are used. */
+  /** Free's 50 questions are used. */
   | "questions"
   /** A full-length exam beyond the plan: Free has the placement exam, Practice 5, Pro 20. */
   | "exam"

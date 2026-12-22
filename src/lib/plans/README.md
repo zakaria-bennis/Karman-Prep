@@ -114,7 +114,7 @@ quizzes (`quiz_attempts` / `question_responses`) and the quiz runs
 (`quiz_runs` / `quiz_run_responses`), in
 `supabasePlanDataSource().answeredQuestionCount`. Among quiz runs only the
 Daily 10, practice sets and Domain quizzes count (`COUNTED_RUN_KINDS`): the
-free full-length test and the diagnostic do not use up the 100 questions.
+free full-length test and the diagnostic do not use up the 50 questions.
 
 The quiz flows read this through `src/lib/assembler/plan-gate.ts`.
 

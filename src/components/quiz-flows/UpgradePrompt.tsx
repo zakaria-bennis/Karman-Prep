@@ -1,6 +1,6 @@
 "use client";
 // The upgrade prompt outside the portal (the portal has its Upgrade sheet): what every quiz path shows
-// when a plan limit stops it (src/lib/assembler/plan-limit.ts: Free's 100 questions, or a skill whose
+// when a plan limit stops it (src/lib/assembler/plan-limit.ts: Free's 50 questions, or a skill whose
 // questions left are level 7), and what the exam list shows for an exam beyond the plan. The same offer
 // as the portal's Upgrade sheet: Pro, on the term the student picks (figures from offer.ts through
 // src/lib/portal/locks.ts), laid out to sit on the quiz's own glass. Its button goes straight to

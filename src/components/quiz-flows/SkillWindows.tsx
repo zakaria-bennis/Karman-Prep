@@ -1,7 +1,7 @@
 "use client";
-// The skills tile's picture (founder, 2026-12-21): 72 tiles, one a skill. Each skill the plan
-// reaches is a window: the film playing behind the whole page shows through it, sharp, where
-// everything round it is frosted. A skill the plan does not reach yet stays a closed tile.
+// The skills tile's picture (founder, 2026-12-21): 72 tiles, one a skill. Each skill the student has
+// proven (every level check question on it right) is a window: the film playing behind the whole
+// page shows through it, sharp, where everything round it is frosted. The rest stay closed tiles.
 // It is a canvas that copies, every frame it is on screen, the part of the film that lies behind
 // it (lib/film puts the film in .kp-film: two videos that take turns, over a still picture). With
 // no film on the page it shows the still, and with neither, a plain dusk.
@@ -51,10 +51,10 @@ function drawBehind(
   return true;
 }
 
-export function SkillWindows({ covered, toCover }: { covered: number; toCover: number }) {
+export function SkillWindows({ open: proven }: { open: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const all = COLS * ROWS;
-  const open = Math.max(0, Math.min(all, all - (toCover - covered)));
+  const open = Math.max(0, Math.min(all, proven));
   useEffect(() => {
     const el = canvas.current;
     const ctx = el?.getContext("2d");

@@ -81,11 +81,11 @@ describe("the plan cards in the Every plan card", () => {
     expect(card(view("cohort", "cohort"), "private-10")).not.toContain("Included in");
   });
 
-  it("opens Pro on 3 months, with 12 months and monthly beside it", () => {
+  it("opens Pro on 3 months, with monthly and 12 months beside it", () => {
     const html = card(renderToStaticMarkup(<PlanCards {...plans} best="pro" inSheet />), "pro");
     const pro = plans.self[0];
     expect(plans.self).toHaveLength(1);
-    expect(pro.terms?.map((t) => t.label)).toEqual(["12 months", "3 months", "Monthly"]);
+    expect(pro.terms?.map((t) => t.label)).toEqual(["Monthly", "3 months", "12 months"]);
     expect(pro.defaultTerm).toBe(1);
     expect(html.match(/role="radio"/g)).toHaveLength(3);
     expect(html).toMatch(/aria-checked="true"[^>]*>3 months</);

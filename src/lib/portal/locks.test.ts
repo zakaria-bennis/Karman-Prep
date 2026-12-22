@@ -86,11 +86,11 @@ describe("the sheet's words and Pro's terms", () => {
     }
   });
 
-  it("lists three terms, 12 months first, with 3 months chosen", () => {
+  it("lists three terms, monthly first, with 3 months chosen", () => {
     expect(TERM_CHOICES).toEqual([
-      { value: "year", label: "12 months" },
-      { value: "quarter", label: "3 months" },
       { value: "month", label: "Monthly" },
+      { value: "quarter", label: "3 months" },
+      { value: "year", label: "12 months" },
     ]);
     expect(DEFAULT_TERM).toBe("quarter");
     expect(DEFAULT_TERM).toBe(PRO_DEFAULT_TERM);

@@ -70,7 +70,8 @@ async function sampleSkill(skillId: string, count: number, from: string): Promis
         () => null
       );
   };
-  const first = await read(true, count);
+  // one more try: a lost read here left the level check short of questions on a cold start
+  const first = (await read(true, count)) ?? (await read(true, count));
   if (!first) return null;
   const rest = first.length < count ? ((await read(false, count - first.length)) ?? []) : [];
   return [...first, ...rest].map((r) => r.question_id);

@@ -2,6 +2,7 @@
 // loads the marketing site's styles, as the sign-in pages do, and then its own.
 import "@/app/(site)/site-styles";
 import "./intake.css";
+import "./account.css";
 
 export default function OnboardingLayout({ children }: { children: React.ReactNode }) {
   return children;

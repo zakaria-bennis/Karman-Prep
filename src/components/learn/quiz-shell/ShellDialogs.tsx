@@ -76,21 +76,22 @@ export function ShellDialogs({
   return null;
 }
 
-/** "Check your work": every question of a timed section as a square, before it is submitted. */
+/** "Check your work": every question of a timed section as a square, five to a row, on a sheet of
+ *  frosted glass that covers the background (founder, 2026-12-21: the background took the eye off
+ *  the questions; a heading and the squares, no line under the heading). */
 export function CheckPage({
-  unit = "section",
   squares,
   onJump,
 }: {
-  unit?: "section" | "module" | "round";
   squares: SquareInfo[];
   onJump(index: number): void;
 }) {
   return (
     <div className={nav.check}>
-      <h2 className={nav.checkTitle}>Check your work</h2>
-      <p>Go back to any question before you submit this {unit}.</p>
-      <NavigatorGrid squares={squares} current={-1} checkPage onJump={onJump} />
+      <div className={nav.checkInner}>
+        <h2 className={nav.checkTitle}>Check your work</h2>
+        <NavigatorGrid squares={squares} current={-1} checkPage onJump={onJump} />
+      </div>
     </div>
   );
 }

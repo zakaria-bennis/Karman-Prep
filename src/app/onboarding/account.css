@@ -1,0 +1,117 @@
+/* the account, made inside the flow (AccountStep.tsx; founder, 2026-12-21): the question card, the
+   answers' own glass for Google and Microsoft, the forms' pill for a field (reserve.css, .rs-pill), and
+   the site's main button. Nothing of the sign-in pages' cabin */
+.ks .ob-acct {
+  --a: rgb(var(--k-info));
+  --edge: rgb(255 255 255 / 0.75);
+}
+.ks.lit[data-mode="dark"] .ob-acct {
+  --edge: rgb(255 250 243 / 0.18);
+}
+.ks .ob-acct .btn {
+  width: 100%;
+  justify-content: center;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+}
+.ks .ob-acct .btn[disabled] {
+  opacity: 0.5;
+  cursor: default;
+}
+.ks .ob-sso button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+}
+.ks .ob-sso button svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.ks .ob-sso button[disabled]:not([data-busy]) {
+  opacity: 0.5;
+}
+.ks .ob-or {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  opacity: 0.8;
+}
+.ks .ob-or::before,
+.ks .ob-or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: rgb(var(--k-ivory) / 0.2);
+}
+/* the code: six digits, spaced to be read back against the email */
+.ks .ob-code input {
+  letter-spacing: 0.3em;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+/* "Show" sits inside the password's pill, at its right end */
+.ks .ob-pw {
+  position: relative;
+}
+.ks .ob-pw .rs-pill input {
+  padding-right: 84px;
+}
+.ks .ob-pw > .ob-quiet {
+  position: absolute;
+  top: 9px;
+  right: 22px;
+}
+/* each password rule: an empty ring until it is met, then a green tick */
+.ks .ob-rules {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 0 22px;
+  padding: 0;
+  list-style: none;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.ks .ob-rules li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  opacity: 0.8;
+  transition: opacity var(--t-ui) var(--out);
+}
+.ks .ob-rules li::before {
+  content: "";
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px rgb(var(--k-ivory) / 0.5);
+  transition:
+    background-color var(--t-ui) var(--out),
+    box-shadow var(--t-ui) var(--out);
+}
+.ks .ob-rules li[data-ok] {
+  opacity: 1;
+}
+.ks .ob-rules li[data-ok]::before {
+  background: #2f8f6b
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.4 8.4l2.4 2.4 4.8-5.6' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / 16px no-repeat;
+  box-shadow: none;
+}
+.ks .ob-acct .ob-quiet[disabled] {
+  opacity: 0.5;
+  cursor: default;
+}
+.ks .ob-acct .ob-quiet:focus-visible,
+.ks .ob-sso button:focus-visible {
+  outline: var(--ring-w) solid rgb(var(--k-info));
+  outline-offset: var(--ring-gap);
+}

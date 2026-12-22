@@ -1,7 +1,8 @@
 /*
- * The free-trial offer (TrialOffer.tsx) and its bar (TrialBar.tsx). A veil dims the world; one piece of
- * glass rises over it: from the bottom edge on a phone, in the middle on a wide screen. Flat tinted
- * glass throughout: the term picked is a warmer tint, never an outline or a glow.
+ * The free-trial offer (TrialOffer.tsx) and its bar (TrialBar.tsx). A veil dims the world and the
+ * Pricing page's own cards rise over it, Pro's in front: from the bottom edge on a phone, in the middle on a
+ * wide screen. The cards are the only glass; the reason, the charge line and Not now are
+ * plain words on the veil.
  */
 .veil {
   position: fixed;
@@ -9,7 +10,7 @@
   inset: 0;
   display: grid;
   place-items: center;
-  padding: 16px;
+  padding: 16px 0;
   background: rgb(10 12 28 / 0.42);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
@@ -20,288 +21,88 @@
 }
 
 .sheet {
-  --soft: color-mix(in srgb, var(--ink) 76%, transparent);
-  --ok: #0a5a43;
-  --go: var(--brand-go-light);
-  --on-go: var(--brand-on-go);
-  position: relative;
-  width: min(440px, 100%);
+  --soft: rgb(255 255 255 / 0.82);
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  width: min(420px, 100% - 24px);
   max-height: calc(var(--win-h, 100dvh) - 32px);
-  overflow: auto;
+  overflow: hidden auto;
   overscroll-behavior: contain;
-  padding: 28px 24px 22px;
-  border-radius: 24px;
-  color: var(--ink);
-  background: var(--glass);
-  -webkit-backdrop-filter: blur(calc(30px * var(--frost-k, 0.7))) saturate(1.6);
-  backdrop-filter: blur(calc(30px * var(--frost-k, 0.7))) saturate(1.6);
-  box-shadow:
-    var(--lift),
-    inset 0 0 0 1px var(--glass-edge),
-    inset 0 1px 0 1px var(--glass-shine);
+  scrollbar-width: none;
+  color: #fff;
 }
 
-:global([data-kp-mode="dark"]) .sheet {
-  --ok: #8fe6c3;
-  --go: var(--brand-go-dark);
+.card {
+  width: 100%;
+}
+/* the card opens at once: the Pricing page's drop-in is for a page that loads, not for a press */
+.sheet :global(.pz-card) {
+  animation: none;
+}
+.more {
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* the card, its two lines and Not now share one screen's height: on a phone or a short window
+   the card keeps its first four facts (the Pricing page lists them all) */
+@media (max-width: 640px), (max-height: 880px) {
+  .card :global(.pz-list li:nth-child(n + 5)) {
+    display: none;
+  }
 }
 
-.sheet h2 {
-  margin: 0 52px 6px 0;
+.why {
+  margin: 0;
   font:
-    700 clamp(22px, 4.6vw, 28px) / 1.15 var(--font-hanken),
+    700 clamp(20px, 4.4vw, 24px) / 1.2 var(--font-hanken),
     var(--font-sans);
-  letter-spacing: -0.01em;
+  text-align: center;
   text-wrap: balance;
 }
 
 .say {
-  margin: 0;
+  margin: -6px 0 0;
   color: var(--soft);
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 500;
+  text-align: center;
   text-wrap: pretty;
 }
 
-.close {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  display: grid;
-  width: 44px;
-  height: 44px;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--lens);
-  box-shadow: inset 0 0 0 1px var(--lens-edge);
-  color: inherit;
-  transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.45, 1);
-}
-
-.close svg {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.2;
-  stroke-linecap: round;
-}
-
-.close:active {
-  transform: scale(0.92);
-}
-
-.gets {
-  display: grid;
-  gap: 8px;
-  margin: 16px 0 18px;
-  padding: 0;
-  list-style: none;
-}
-
-.gets li {
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 1.35;
-}
-
-.gets svg {
-  flex: none;
-  margin-top: 1px;
-  fill: none;
-  stroke: var(--ok);
-  stroke-width: 2.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-/* the three terms: one row each, the whole row is the control */
-.terms {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.terms legend {
-  margin-bottom: 8px;
-  padding: 0;
-  color: var(--soft);
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.row {
-  position: relative;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 12px;
-  align-items: center;
-  min-height: 64px;
-  padding: 10px 16px 10px 14px;
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--ink) 6%, transparent);
-  cursor: pointer;
-  touch-action: manipulation;
-  transition: background-color 0.2s var(--out, ease-out);
-}
-
-.row[data-on] {
-  background: color-mix(in srgb, var(--go) 22%, transparent);
-}
-
-.row input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-
-.row:has(input:focus-visible) {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
-}
-
-.dot {
-  display: grid;
-  width: 22px;
-  height: 22px;
-  place-items: center;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--ink) 14%, transparent);
-}
-
-.dot::after {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--ink);
-  content: "";
-  scale: 0;
-  transition: scale 0.25s cubic-bezier(0.2, 0.9, 0.3, 1);
-}
-
-.row[data-on] .dot::after {
-  scale: 1;
-}
-
-.name {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 8px;
-  align-items: center;
-  min-width: 0;
-}
-
-.name b {
-  font-size: 16px;
-  font-weight: 700;
-}
-
-.name em {
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--ink) 12%, transparent);
-  font-size: 12.5px;
-  font-style: normal;
-  font-weight: 700;
-  line-height: 1.2;
-  white-space: nowrap;
-}
-
-.name small {
-  flex-basis: 100%;
-  color: var(--soft);
-  font-size: 13.5px;
-  font-weight: 500;
-}
-
-.name s {
-  text-decoration-thickness: 1.5px;
-}
-
-.per {
-  display: grid;
-  justify-items: end;
-  font-variant-numeric: tabular-nums;
-}
-
-.per b {
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-}
-
-.per small {
-  color: var(--soft);
-  font-size: 13px;
-  font-weight: 500;
+.sheet:focus {
+  outline: none;
 }
 
 /* nothing today, then what and when: two lines kept, so the button never moves between terms */
 .charge {
-  min-height: 2.8em;
-  margin: 14px 0 12px;
+  margin: 0;
+  text-align: center;
   font-size: 14.5px;
   font-weight: 600;
   line-height: 1.4;
   text-wrap: pretty;
 }
 
-.go {
-  display: flex;
-  height: 54px;
-  align-items: center;
-  justify-content: center;
-  border-radius: 14px;
-  background: var(--go);
-  color: var(--on-go);
-  font-size: 17px;
-  font-weight: 700;
-  text-decoration: none;
-  transition:
-    transform 0.25s cubic-bezier(0.3, 1.6, 0.45, 1),
-    background-color 0.2s var(--out, ease-out);
+.later {
+  display: inline-grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 12px;
+  color: var(--soft);
+  font-size: 15px;
+  font-weight: 600;
+  touch-action: manipulation;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .go:hover {
-    background: color-mix(in srgb, var(--go) 86%, #fff);
+  .later:hover {
+    color: #fff;
   }
-}
-
-.go:active {
-  transform: scale(0.97);
-}
-
-.go[aria-busy] {
-  cursor: progress;
-}
-
-.promise {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  justify-content: center;
-  margin: 12px 0 0;
-  color: var(--soft);
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.promise svg {
-  flex: none;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linejoin: round;
 }
 
 .sr {
@@ -379,8 +180,7 @@
   .sheet {
     width: 100%;
     max-height: calc(0.94 * var(--win-h, 100dvh));
-    padding: 24px 16px calc(16px + env(safe-area-inset-bottom));
-    border-radius: 24px 24px 0 0;
+    padding: 12px 12px calc(8px + env(safe-area-inset-bottom));
   }
 
   .bar p {
@@ -389,10 +189,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .close,
-  .go,
-  .row,
-  .dot::after,
   .bar button {
     transition: none;
   }

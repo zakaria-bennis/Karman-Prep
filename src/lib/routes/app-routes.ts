@@ -176,6 +176,7 @@ export const APP_ROUTES: readonly string[] = [
   "/manifest.webmanifest",
   "/onboarding",
   "/onboarding/questionnaire",
+  "/onboarding/sso-callback",
   "/portal",
   "/preview/home",
   "/pricing",

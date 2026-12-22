@@ -171,9 +171,9 @@ describe("upgrading from Settings (founder, 2026-12-20: Pro is the one plan sold
     pane("practice");
     const terms = within(await screen.findByRole("radiogroup", { name: "How to pay" }));
     expect(terms.getAllByRole("radio").map((r) => r.textContent)).toEqual([
-      "12 months",
-      "3 months",
       "Monthly",
+      "3 months",
+      "12 months",
     ]);
     expect(terms.getByRole("radio", { name: "3 months" })).toHaveAttribute("aria-checked", "true");
     expect(screen.getByText(`$${PRO_PLAN.threeMonths} every 3 months`)).toBeInTheDocument();

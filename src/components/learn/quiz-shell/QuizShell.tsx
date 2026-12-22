@@ -359,7 +359,6 @@ export function QuizShell(props: QuizShellProps) {
 
   const content = checking ? (
     <CheckPage
-      unit={props.unit}
       squares={squares}
       onJump={(i) => {
         setChecking(false);
@@ -587,13 +586,7 @@ export function QuizShell(props: QuizShellProps) {
                       canBack={checking || (index > 0 && !props.forwardOnly)}
                       onBack={() => (checking ? setChecking(false) : go(index - 1))}
                       onOpenNavigator={() => !props.forwardOnly && setDialog("nav")}
-                      centre={
-                        checking ? (
-                          <span className={styles.counter}>Check your work</span>
-                        ) : (
-                          progress
-                        )
-                      }
+                      centre={checking ? <span aria-hidden="true" /> : progress}
                       primary={
                         hintButton ? (
                           <>

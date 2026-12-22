@@ -131,6 +131,9 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .rail {
+    transition: none;
+  }
   .left b.sheen {
     animation: none;
     background-position:
@@ -144,7 +147,7 @@
   font-weight: 700;
 }
 
-/* the weeks: one at a time, swiped or stepped */
+/* the schedule's heading: which week is on screen, between the two arrows */
 .head {
   display: flex;
   align-items: center;
@@ -160,10 +163,6 @@
 .head b {
   font-size: 20px;
   font-weight: 800;
-}
-.head span {
-  color: var(--soft);
-  font-size: 15px;
 }
 .head button {
   display: grid;
@@ -191,107 +190,119 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+/* The schedule: a row of day cards that slides (founder, 2026-12-22: "in a card format where the
+   cards are rotating on a carousel", with more height). A card holds the weekday, the date and the
+   day's work; a rest day's card is quieter. Three show and the next fades at the edge. */
 .rail {
+  --fade-r: 14%;
+  --gap: 12px;
   display: flex;
-  margin: 12px 0 0;
+  gap: var(--gap);
+  min-height: 196px;
+  margin: 14px 0 0;
   padding: 0;
   list-style: none;
-  overflow-x: auto;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  transition: height 200ms ease-out;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
-  overscroll-behavior-x: contain;
+  mask-image: linear-gradient(to right, #000 calc(100% - var(--fade-r)), transparent 100%);
 }
 .rail::-webkit-scrollbar {
   display: none;
 }
+.rail[data-end] {
+  --fade-r: 0%;
+}
+.rail:focus-visible {
+  outline: var(--ring-w) solid var(--focus-ink, var(--ink));
+  outline-offset: var(--ring-gap);
+}
 .rail > li {
-  flex: 0 0 100%;
+  flex: 0 0 calc((100% - 3 * var(--gap)) / 3.4);
+  min-width: 0;
   scroll-snap-align: start;
-  scroll-snap-stop: always;
-}
-.week {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.week > li {
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  gap: 8px;
-  min-height: 168px;
-  padding: 12px;
-  border-radius: 16px;
+  border-radius: 20px;
   background: var(--card);
 }
-.week p {
+.rail > li[data-kind="rest"] {
+  background: color-mix(in srgb, var(--card) 45%, transparent);
+}
+.rail p {
   margin: 0;
 }
-.when {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
+/* two classes: the result page clears the padding of every p and ul inside it */
+.rail .when {
+  display: grid;
+  gap: 4px;
+  padding: 18px 20px 0;
   color: var(--soft);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
 }
 .when b {
   color: var(--ink);
-  font-size: 22px;
+  font-size: 34px;
   font-weight: 800;
   line-height: 1;
+  letter-spacing: 0;
 }
-.what {
+.rail .rest {
+  padding: 16px 20px 0;
+  color: color-mix(in srgb, var(--soft) 70%, transparent);
   font-size: 15px;
-  font-weight: 700;
-  line-height: 1.25;
-  overflow-wrap: anywhere;
-}
-.week .long {
-  justify-self: start;
-  padding: 4px 10px;
-  border-radius: 9px;
-  background: color-mix(in srgb, var(--ink) 12%, transparent);
-  font-size: 13px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-}
-.week > li[data-kind="practice"] {
-  background: color-mix(in srgb, rgb(var(--good)) 13%, var(--card));
-}
-.week > li[data-kind="practice"] .long {
-  background: rgb(var(--good));
-  color: #06140c;
-}
-.week > li[data-kind="exam"] {
-  background: color-mix(in srgb, var(--gold) 26%, var(--card));
-}
-.week > li[data-kind="exam"] .long,
-.week > li[data-kind="sat"] .what {
-  background: var(--gold);
-  color: #1a1206;
-}
-.week > li[data-kind="review"],
-.week > li[data-kind="light"] {
-  background: color-mix(in srgb, rgb(150 110 255) 22%, var(--card));
-}
-.week > li[data-kind="rest"] {
-  background: color-mix(in srgb, var(--ink) 4%, transparent);
-}
-.week > li[data-kind="rest"] .what {
-  color: var(--soft);
   font-weight: 600;
 }
-.week > li[data-kind="sat"] {
-  background: color-mix(in srgb, var(--gold) 40%, var(--card));
+.rail .works {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 16px 20px 0;
+  list-style: none;
 }
-.week > li[data-kind="sat"] .what {
-  justify-self: start;
-  align-self: start;
-  padding: 4px 10px;
-  border-radius: 9px;
+.work {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.icon {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: rgb(var(--good));
+}
+.icon [data-fill] {
+  fill: color-mix(in srgb, currentColor 26%, transparent);
+}
+.work[data-sort="exam"] .icon,
+.work[data-sort="sat"] .icon {
+  color: var(--gold);
+}
+.work[data-sort="review"] .icon {
+  color: rgb(176 148 255);
+}
+.what {
+  display: grid;
+  gap: 1px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.what b {
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.25;
+}
+.what small {
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 .acts {
   display: flex;
@@ -322,22 +333,17 @@
     gap: 10px;
     justify-items: start;
   }
-  /* a phone reads a week top to bottom: one row a day */
-  .week {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
+  /* a phone shows two cards and the edge of the third */
+  .rail {
+    --gap: 10px;
   }
-  .week > li {
-    grid-template-rows: none;
-    grid-template-columns: 52px minmax(0, 1fr) auto;
-    align-items: center;
-    min-height: 60px;
-    gap: 12px;
+  .rail > li {
+    flex-basis: calc((100% - 2 * var(--gap)) / 2.3);
   }
-  .when {
-    display: grid;
-    justify-items: start;
-    gap: 2px;
+  .rail .when,
+  .rail .works,
+  .rail .rest {
+    padding-inline: 14px;
   }
 }
 @media (max-width: 560px) {

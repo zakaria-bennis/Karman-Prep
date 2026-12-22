@@ -218,14 +218,16 @@ export const PLAN_IDS = [
 ] as const;
 export type PlanId = (typeof PLAN_IDS)[number];
 
-/** Free: 100 questions in total, plus one free full-length test. No card, no guarantee. */
+/** Free: 50 questions in total (founder, 2026-12-21: 50, not 100, so the study plan stops partway
+ *  and the trial is offered), plus one free full-length test. No guarantee. */
+const FREE_QUESTIONS = 50;
 export const FREE_PLAN = {
   id: "free",
   name: "Free",
   price: 0,
-  questionLimit: 100,
+  questionLimit: FREE_QUESTIONS,
   fullLengthTests: 1,
-  includes: ["100 practice questions in total", "One full-length practice test"],
+  includes: [`${FREE_QUESTIONS} practice questions in total`, "One full-length practice test"],
 } as const;
 
 /** The core question pool with written explanations. No guarantee. Not sold to families (founder,
@@ -254,13 +256,14 @@ export const PRO_PLAN = {
   explanations: "video",
 } as const;
 
-/** The three ways to pay for Pro, in the order the plan picker lists them. The 3-month term is the
+/** The three ways to pay for Pro, in the order the plan picker lists them: shortest at the left,
+ *  longest at the right (founder, 2026-12-22). The 3-month term is the
  *  one chosen for the family until they pick another. `months` is the time one payment covers.
  *  The year is paid once and ends by itself: nobody needs a second year of SAT prep. */
 export const PRO_TERMS = [
-  { term: "year", months: 12, price: PRO_PLAN.year, renews: false },
-  { term: "quarter", months: 3, price: PRO_PLAN.threeMonths, renews: true },
   { term: "month", months: 1, price: PRO_PLAN.monthly, renews: true },
+  { term: "quarter", months: 3, price: PRO_PLAN.threeMonths, renews: true },
+  { term: "year", months: 12, price: PRO_PLAN.year, renews: false },
 ] as const;
 export type ProTerm = (typeof PRO_TERMS)[number]["term"];
 export const PRO_DEFAULT_TERM: ProTerm = "quarter";

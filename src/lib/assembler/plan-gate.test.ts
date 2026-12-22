@@ -20,9 +20,9 @@ describe("quiz access comes from src/lib/plans", () => {
       expect(quizAccessFor(plan(id)).maxDifficulty).toBe(7);
   });
 
-  it("counts down Free's 100 questions and stops at zero", () => {
-    expect(quizAccessFor(plan("free"), used(0)).questionsLeft).toBe(100);
-    expect(quizAccessFor(plan("free"), used(97)).questionsLeft).toBe(3);
+  it("counts down Free's 50 questions and stops at zero", () => {
+    expect(quizAccessFor(plan("free"), used(0)).questionsLeft).toBe(50);
+    expect(quizAccessFor(plan("free"), used(47)).questionsLeft).toBe(3);
     expect(quizAccessFor(plan("free"), used(140)).questionsLeft).toBe(0);
   });
 

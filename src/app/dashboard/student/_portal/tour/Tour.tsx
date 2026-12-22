@@ -234,14 +234,20 @@ export default function Tour({
               <i key={s.id} data-on={i === run.at || undefined} />
             ))}
           </span>
-          {(!last || sells) && (
+          {!last && !sells && (
             <button type="button" className={styles.skip} onClick={() => finish(false)}>
-              {sells ? WORDS.notNow : WORDS.skip}
+              {WORDS.skip}
             </button>
           )}
           <button type="button" className={styles.next} onClick={next}>
             {sells ? WORDS.trial : last ? WORDS.done : WORDS.next}
           </button>
+          {/* the offer's own way out sits under its button (founder, 2026-12-21) */}
+          {sells && (
+            <button type="button" className={styles.skip} onClick={() => finish(false)}>
+              {WORDS.notNow}
+            </button>
+          )}
         </div>
       </section>
     </div>

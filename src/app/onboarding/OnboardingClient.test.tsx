@@ -1,0 +1,150 @@
+// @vitest-environment jsdom
+// The plan-finder's last screen and the account (OnboardingClient.tsx): a signed-out student who taps
+// "Find my score" makes the account on a step of this flow, and is never sent to the sign-up page
+// (founder, 2026-12-21). Back signed in, the flow goes on to the level check by itself.
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+
+const saveAnswers = vi.fn(async (_: unknown) => ({ ok: true }));
+vi.mock("./answers-action", () => ({ saveAnswersAction: (a: unknown) => saveAnswers(a) }));
+vi.mock("./parent-action", () => ({ startParentAccountAction: vi.fn(async () => ({ ok: true })) }));
+vi.mock("@/lib/analytics/client", () => ({ track: vi.fn() }));
+vi.mock("@/components/site/reserve/RolePictures", () => ({
+  ParentPicture: () => null,
+  StudentPicture: () => null,
+}));
+vi.mock("./_steps/Guide", () => ({
+  Guide: ({ say }: { say: string }) => <p data-testid="say">{say}</p>,
+}));
+// the last screen's own button, without its pop-ups
+vi.mock("./_steps/RecommendationStep", () => ({
+  LEVEL_CHECK: "/learn/diagnostic",
+  RecommendationStep: ({ onContinue }: { onContinue: (href: string) => void }) => (
+    <>
+      <button type="button" onClick={() => onContinue("/learn/diagnostic")}>
+        Find my score
+      </button>
+      <button type="button" onClick={() => onContinue("/checkout/start?plan=pro")}>
+        See the plan
+      </button>
+    </>
+  ),
+}));
+vi.mock("./_steps/AccountStep", () => ({
+  AccountStep: ({ forPlan, onBack }: { forPlan: boolean; onBack: () => void }) => (
+    <div data-testid="account" data-for-plan={String(forPlan)}>
+      <button type="button" onClick={onBack}>
+        Back
+      </button>
+    </div>
+  ),
+}));
+
+import OnboardingClient from "./OnboardingClient";
+import { FINDER, ONBOARDING_STEPS } from "./_steps/shared";
+
+const PLAN = ONBOARDING_STEPS.indexOf("plan");
+const answers = (role: "student" | "parent") => ({
+  step: PLAN,
+  role,
+  satDate: "2027-03-13",
+  score: "1100",
+  noScore: false,
+  goal: "1400",
+  hours: 5,
+  study: "on_my_own",
+  miss: "quick",
+  prior: "first_time",
+});
+const call = {} as Parameters<typeof OnboardingClient>[0]["call"];
+const went: string[] = [];
+const fetched = vi.fn(async (_url: string, _init?: RequestInit) => new Response("{}"));
+
+beforeEach(() => {
+  sessionStorage.clear();
+  localStorage.clear();
+  went.length = 0;
+  saveAnswers.mockClear();
+  fetched.mockClear();
+  vi.stubGlobal("fetch", fetched);
+  // jsdom cannot change pages: where the flow tries to go is written down instead
+  vi.stubGlobal("location", {
+    ...window.location,
+    search: "",
+    assign: (url: string) => void went.push(url),
+  });
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("a signed-out student at the last screen", () => {
+  beforeEach(() => sessionStorage.setItem("karman:finder", JSON.stringify(answers("student"))));
+
+  it("makes the account on a step of this flow, and is not sent to the sign-up page", async () => {
+    render(<OnboardingClient satDates={["2027-03-13"]} signedIn={false} call={call} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Find my score" }));
+    expect(await screen.findByTestId("account")).toHaveAttribute("data-for-plan", "false");
+    expect(went).toEqual([]);
+    // where the tap was headed is kept, for the trip to Google and back
+    expect(sessionStorage.getItem("karman:finder:next")).toBe("/learn/diagnostic");
+    expect(screen.queryByRole("button", { name: "Find my score" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(await screen.findByRole("button", { name: "Find my score" })).toBeInTheDocument();
+  });
+
+  it("does the same on the way to a plan, and the step is told so", async () => {
+    render(<OnboardingClient satDates={["2027-03-13"]} signedIn={false} call={call} />);
+    fireEvent.click(await screen.findByRole("button", { name: "See the plan" }));
+    expect(await screen.findByTestId("account")).toHaveAttribute("data-for-plan", "true");
+    expect(went).toEqual([]);
+  });
+});
+
+describe("back signed in, the account just made", () => {
+  it("says so at once, keeps what the old trip kept, and opens the level check", async () => {
+    sessionStorage.setItem("karman:finder", JSON.stringify(answers("student")));
+    sessionStorage.setItem("karman:finder:next", "/learn/diagnostic");
+    render(<OnboardingClient satDates={["2027-03-13"]} signedIn saved call={call} />);
+    // no welcome and no last screen in between
+    expect(screen.getByTestId("say")).toHaveTextContent(FINDER.account.done);
+    expect(screen.queryByRole("button", { name: "Find my score" })).toBeNull();
+    await waitFor(() => expect(went).toEqual(["/learn/diagnostic"]));
+    // the SAT date and the goal go onto the account, and the account is a student's
+    expect(saveAnswers).toHaveBeenCalledWith({ satDate: "2027-03-13", goal: "1400" });
+    expect(fetched).toHaveBeenCalledWith(
+      "/api/auth/sync-user",
+      expect.objectContaining({ method: "POST", body: JSON.stringify({ role: "student" }) })
+    );
+    expect(sessionStorage.getItem("karman:finder")).toBeNull();
+    expect(sessionStorage.getItem("karman:finder:next")).toBeNull();
+  });
+
+  it("shows the flow as it is when nowhere was kept to go", async () => {
+    sessionStorage.setItem("karman:finder", JSON.stringify(answers("student")));
+    render(<OnboardingClient satDates={["2027-03-13"]} signedIn saved call={call} />);
+    expect(await screen.findByRole("button", { name: "Find my score" })).toBeInTheDocument();
+    expect(went).toEqual([]);
+  });
+});
+
+describe("a signed-out parent", () => {
+  it("still makes the account on the sign-up page, as before", async () => {
+    sessionStorage.setItem("karman:finder", JSON.stringify(answers("parent")));
+    render(<OnboardingClient satDates={["2027-03-13"]} signedIn={false} call={call} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Find my score" }));
+    await waitFor(() => expect(went).toEqual(["/auth/sign-up?redirect_url=/onboarding"]));
+    expect(screen.queryByTestId("account")).toBeNull();
+  });
+});
+
+describe("the return from Google and Microsoft", () => {
+  it("is a page of the plan-finder, in its frame, open to a visitor with no account yet", () => {
+    const page = readFileSync("src/app/onboarding/sso-callback/page.tsx", "utf8");
+    expect(page).toMatch(/<SitePage kind="lit" bare noTheme drive="steps"/);
+    expect(readFileSync("src/middleware.ts", "utf8")).toContain('"/onboarding(.*)"');
+  });
+});

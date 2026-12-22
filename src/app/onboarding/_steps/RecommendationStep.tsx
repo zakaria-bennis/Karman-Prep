@@ -84,7 +84,6 @@ export function RecommendationStep({
         </span>
       </button>
       {parent && !signedIn ? <p className="ob-sent">{W.first}</p> : null}
-      {!parent && !signedIn ? <p className="ob-sent">{W.free}</p> : null}
       {state.kind === "sent" || state.kind === "copied" || state.kind === "error" ? (
         <p className="ob-sent" role={state.kind === "error" ? "alert" : "status"}>
           {state.kind === "sent" ? W.shared : state.kind === "copied" ? W.sent : state.text}

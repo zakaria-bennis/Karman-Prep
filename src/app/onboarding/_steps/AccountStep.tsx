@@ -1,0 +1,271 @@
+"use client";
+
+// The plan-finder's account step (founder, 2026-12-21): a signed-out student who taps "Find my
+// score" makes the account right here, in the flow's own frame, with the fox still talking, and is
+// never sent away to the sign-up page. The same ways in as that page: Google, Microsoft, or an email
+// with a password and an emailed code. An email that already has an account signs in here too.
+// Clerk does the work (components/auth/use-account-flow.ts); every word is in shared.ts. Styles:
+// ../account.css.
+import { useEffect, useRef, useState } from "react";
+import { PASSWORD_RULES } from "@/components/auth/password-rules";
+import { PROVIDER_LOGO } from "@/components/auth/provider-logos";
+import { useAccountFlow } from "@/components/auth/use-account-flow";
+import { Guide } from "./Guide";
+import { Progress } from "./Parts";
+import { ACCOUNT_CALLBACK, ACCOUNT_SAVED, FINDER } from "./shared";
+
+const W = FINDER.account;
+
+export function AccountStep({
+  forPlan,
+  total,
+  onBack,
+}: {
+  /** The tap was headed to a plan, not the level check: the words say "plan". */
+  forPlan: boolean;
+  /** How many questions the flow asked, for the progress bars (all of them answered by now). */
+  total: number;
+  /** Back to the screen the tap came from. */
+  onBack: () => void;
+}) {
+  const flow = useAccountFlow({ after: ACCOUNT_SAVED, callback: ACCOUNT_CALLBACK });
+  const { stage, busy, problem } = flow;
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [shown, setShown] = useState(false);
+  const [code, setCode] = useState("");
+  const card = useRef<HTMLDivElement>(null);
+  const arrived = useRef(false);
+
+  // a new stage opens with the cursor in its field. Not on arrival: on a phone the keyboard would
+  // cover Google and Microsoft before they were seen
+  useEffect(() => {
+    if (arrived.current) card.current?.querySelector<HTMLInputElement>(".rs-pill input")?.focus();
+    arrived.current = true;
+  }, [stage]);
+
+  const say =
+    stage === "code"
+      ? `${flow.returning ? W.code.sayBack : W.code.say} ${flow.email}.`
+      : stage === "password"
+        ? W.password.say
+        : forPlan
+          ? W.planSay
+          : W.say;
+  const trouble = problem ? (
+    <p className="rs-msg" id="ob-acct-msg" role="alert">
+      {W.problems[problem]}
+    </p>
+  ) : null;
+  const go = (label: string, mine: typeof busy) => (
+    <button
+      type="submit"
+      className="btn"
+      disabled={busy !== null && busy !== mine}
+      data-busy={busy === mine || undefined}
+    >
+      <span className="lb">{busy === mine ? W.busy : label}</span>
+    </button>
+  );
+
+  return (
+    <>
+      <Progress
+        total={total}
+        at={total + 1}
+        canBack={busy === null}
+        onBack={() => {
+          if (stage === "start") return onBack();
+          setCode("");
+          flow.startOver();
+        }}
+      />
+      <Guide say={say} />
+      <div className="rs-start">
+        <div className="ob-card rs-start ob-acct" key={stage} ref={card}>
+          {stage === "start" && (
+            <>
+              <h1>{forPlan ? W.planTitle : W.title}</h1>
+              <div className="ob-opts ob-sso">
+                {(["google", "microsoft"] as const).map((p) => (
+                  <button
+                    type="button"
+                    key={p}
+                    disabled={busy !== null}
+                    data-busy={busy === p || undefined}
+                    onClick={() => void flow.withProvider(p)}
+                  >
+                    {PROVIDER_LOGO[p === "google" ? "Google" : "Microsoft"]}
+                    {busy === p ? W.busy : W[p]}
+                  </button>
+                ))}
+              </div>
+              <p className="ob-or">{W.or}</p>
+              <form
+                className="rs-start"
+                noValidate
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void flow.submitEmail(email);
+                }}
+              >
+                <div className="rs-field">
+                  <label
+                    className="rs-pill"
+                    data-filled={email ? true : undefined}
+                    data-bad={problem === "email" ? true : undefined}
+                  >
+                    <span>{W.email}</span>
+                    <input
+                      type="email"
+                      name="email"
+                      inputMode="email"
+                      autoComplete="email"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      value={email}
+                      aria-invalid={problem === "email" || undefined}
+                      aria-describedby={problem ? "ob-acct-msg" : undefined}
+                      onChange={(e) => setEmail(e.target.value)}
+                    />
+                  </label>
+                  {trouble}
+                </div>
+                {/* where Clerk draws its bot check, should it ever be switched on */}
+                <div id="clerk-captcha" />
+                {go(W.emailGo, "email")}
+              </form>
+            </>
+          )}
+          {stage === "password" && (
+            <form
+              className="rs-start"
+              noValidate
+              onSubmit={(e) => {
+                e.preventDefault();
+                void flow.submitPassword(password);
+              }}
+            >
+              <h1>{W.password.title}</h1>
+              {/* so a password manager files the password under this email */}
+              <input type="email" autoComplete="username" value={flow.email} readOnly hidden />
+              <div className="rs-field ob-pw">
+                <label
+                  className="rs-pill"
+                  data-filled={password ? true : undefined}
+                  data-bad={problem === "password" || problem === "leaked" ? true : undefined}
+                >
+                  <span>{W.password.field}</span>
+                  <input
+                    type={shown ? "text" : "password"}
+                    name="password"
+                    autoComplete="new-password"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    value={password}
+                    aria-describedby="ob-acct-rules"
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
+                </label>
+                <button
+                  type="button"
+                  className="ob-quiet"
+                  aria-pressed={shown}
+                  onClick={() => setShown((s) => !s)}
+                >
+                  {shown ? W.password.hide : W.password.show}
+                </button>
+              </div>
+              <ul className="ob-rules" id="ob-acct-rules">
+                {PASSWORD_RULES.map(([name, ok]) => {
+                  const met = ok(password);
+                  return (
+                    <li
+                      key={name}
+                      data-ok={met ? "" : undefined}
+                      aria-label={`${name}, ${met ? W.password.met : W.password.unmet}`}
+                    >
+                      {name}
+                    </li>
+                  );
+                })}
+              </ul>
+              {trouble}
+              <div id="clerk-captcha" />
+              {go(W.password.go, "password")}
+            </form>
+          )}
+          {stage === "code" && (
+            <form
+              className="rs-start"
+              noValidate
+              onSubmit={(e) => {
+                e.preventDefault();
+                void flow.submitCode(code);
+              }}
+            >
+              <h1>{W.code.title}</h1>
+              <div className="rs-field">
+                <label
+                  className="rs-pill ob-code"
+                  data-filled={code ? true : undefined}
+                  data-bad={problem === "code" ? true : undefined}
+                >
+                  <span>{W.code.field}</span>
+                  <input
+                    type="text"
+                    name="code"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    value={code}
+                    aria-invalid={problem === "code" || undefined}
+                    aria-describedby={problem ? "ob-acct-msg" : undefined}
+                    onChange={(e) => {
+                      const digits = e.target.value.replace(/\D/g, "").slice(0, 6);
+                      setCode(digits);
+                      // the sixth digit is the answer: no second tap (founder, 2026-11-25)
+                      if (digits.length === 6 && digits !== code) void flow.submitCode(digits);
+                    }}
+                  />
+                </label>
+                {trouble}
+                {flow.sentAgain ? (
+                  <p className="rs-why" role="status">
+                    {W.code.sentAgain}
+                  </p>
+                ) : null}
+              </div>
+              {go(W.code.go, "code")}
+              <p className="ob-ways">
+                <button
+                  type="button"
+                  className="ob-quiet"
+                  disabled={busy !== null}
+                  onClick={() => {
+                    setCode("");
+                    void flow.sendAgain();
+                  }}
+                >
+                  {busy === "again" ? W.busy : W.code.again}
+                </button>
+                <button
+                  type="button"
+                  className="ob-quiet"
+                  disabled={busy !== null}
+                  onClick={() => {
+                    setCode("");
+                    flow.startOver();
+                  }}
+                >
+                  {W.code.change}
+                </button>
+              </p>
+            </form>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
