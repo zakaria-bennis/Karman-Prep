@@ -12,6 +12,9 @@ import { useShellMotion } from "../motion";
 import styles from "./explain.module.css";
 import { Words } from "./Words";
 
+/** A boxed answer's TeX, with no \( \) of its own. */
+const BARE_TEX = /^(?!.*(?:\\\(|\$)).*[\\^_{}]/;
+
 function StopText({ s, lit }: { s: Stop; lit: readonly LitWords[] }) {
   const answer = s.label === "Answer";
   return (
@@ -25,7 +28,7 @@ function StopText({ s, lit }: { s: Stop; lit: readonly LitWords[] }) {
             </strong>
           )}
           <Words
-            text={answer && /^[\\^_{}]/.test(s.text) ? `\\(${s.text}\\)` : s.text.slice(s.lead)}
+            text={answer && BARE_TEX.test(s.text) ? `\\(${s.text}\\)` : s.text.slice(s.lead)}
             lit={lit}
           />
         </span>

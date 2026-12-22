@@ -485,6 +485,7 @@ export function QuizShell(props: QuizShellProps) {
                           </ExplainedProvider>
                         ) : null
                       }
+                      asideTop={explanation?.top}
                       wrap={(c) => (
                         <CalculatorFrame
                           enabled={!!props.hasCalculator && math && mode.grading !== "locked"}

@@ -4,7 +4,7 @@
 import { figureValues, findValue } from "@/lib/explanations/figure-values";
 import type { ExplainedQuestion } from "@/lib/explanations/from-text";
 import { findQuote } from "@/lib/explanations/quotes";
-import type { LitValue } from "@/lib/explanations/view";
+import type { LitValue, LitWords } from "@/lib/explanations/view";
 
 export type Box = {
   left: number;
@@ -13,6 +13,8 @@ export type Box = {
   height: number;
   /** A cell in the table's corner takes the corner's own curve. */
   borderRadius?: string;
+  /** A bar covers what is painted behind it, so its light is laid over it. */
+  over?: boolean;
 };
 
 /** Read in this order, so words the question repeats are lit in the passage. */
@@ -72,12 +74,10 @@ function boxesOf(pane: HTMLElement, rects: Iterable<DOMRect>): Box[] {
 }
 
 /** The lines a quote covers in this pane; none when it is in the other one. */
-export function wordBoxes(pane: HTMLElement, quote: string, correct: string): Box[] {
-  const blocks = [
-    ...BLOCKS.map((b) => pane.querySelector(`[data-ink-block="${b}"]`)),
-    // a question whose choices are quotations: the words are in the right one
-    pane.querySelector(`[data-ink-choice="${CSS.escape(correct)}"] [data-choice-words]`),
-  ];
+export function wordBoxes(pane: HTMLElement, { quote, answer }: LitWords, correct: string): Box[] {
+  const blocks = answer
+    ? [pane.querySelector(`[data-ink-choice="${CSS.escape(correct)}"] [data-choice-words]`)]
+    : BLOCKS.map((b) => pane.querySelector(`[data-ink-block="${b}"]`));
   for (const block of blocks) {
     const ranges = block && rangesIn(block, quote);
     if (ranges?.length)
@@ -98,7 +98,9 @@ export function valueBoxes(pane: HTMLElement, q: ExplainedQuestion, value: LitVa
     const bar = figure.querySelectorAll(
       `rect[data-part="${CSS.escape(at.bar.series)}"]:not([data-underlay])`
     )[at.bar.index];
-    return bar ? boxesOf(pane, [bar.getBoundingClientRect()]) : [];
+    return bar
+      ? boxesOf(pane, [bar.getBoundingClientRect()]).map((b) => ({ ...b, over: true }))
+      : [];
   }
   if (!at.cell) return [];
   const table = figure.querySelectorAll("table")[at.cell.table];

@@ -38,7 +38,7 @@ export function MarkLayer() {
           quote: w.quote,
           stop: w.stop,
           cell: false,
-          boxes: wordBoxes(el, w.quote, correct),
+          boxes: wordBoxes(el, w, correct),
         })),
         ...v.values.map((value, i) => ({
           key: `v${i}`,
@@ -71,30 +71,37 @@ export function MarkLayer() {
   }, [stop, asked, lit, reduced]);
 
   const anyHere = lit.some((m) => m.stop !== null && m.stop === stop);
-  return (
-    <div
-      ref={holder}
-      className={styles.layer}
-      data-explanation-marks={lit.length}
-      aria-hidden="true"
-    >
-      {lit.map((m) =>
-        m.boxes.map((b, i) => (
+  const marks = (over: boolean) =>
+    lit.map((m) =>
+      m.boxes.map(({ over: bar = false, ...b }, i) =>
+        bar !== over ? null : (
           <motion.span
             // a quote pressed again is drawn again
             key={`${m.key}-${i}-${asked && m.quote?.startsWith(asked.quote) ? asked.n : 0}`}
             data-lit={m.key}
-            className={m.cell ? styles.cell : styles.words}
+            className={bar ? styles.bar : m.cell ? styles.cell : styles.words}
             style={
               m.cell ? b : { left: b.left - 2, top: b.top, width: b.width + 4, height: b.height }
             }
-            initial={reduced ? false : m.cell ? { opacity: 0, scale: 0.96 } : { scaleX: 0 }}
+            initial={
+              reduced ? false : bar ? { scaleY: 0 } : m.cell ? { opacity: 0 } : { scaleX: 0 }
+            }
             // while a step is being read, its own marks are the bright ones
-            animate={{ opacity: anyHere && m.stop !== stop ? 0.35 : 1, scale: 1, scaleX: 1 }}
+            animate={{ opacity: anyHere && m.stop !== stop ? 0.35 : 1, scaleX: 1, scaleY: 1 }}
             transition={{ duration: 0.3, delay: 0.12 + i * 0.09, ease: [0.16, 1, 0.3, 1] }}
           />
-        ))
-      )}
+        )
+      )
+    );
+  return (
+    <div
+      ref={holder}
+      className={styles.holder}
+      data-explanation-marks={lit.length}
+      aria-hidden="true"
+    >
+      <div className={styles.layer}>{marks(false)}</div>
+      <div className={`${styles.layer} ${styles.over}`}>{marks(true)}</div>
     </div>
   );
 }

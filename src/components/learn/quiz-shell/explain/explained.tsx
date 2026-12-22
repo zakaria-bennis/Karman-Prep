@@ -37,13 +37,22 @@ export type Explained = {
   /** A quote pressed in the short view: the passage scrolls to it. `n` counts the presses. */
   asked: { quote: string; n: number } | null;
   show(quote: string): void;
+  /** While the student works through it on a phone, the sheet it is on comes up to make room: where its
+   *  top should sit, as a share of the screen (QuestionArea). The steps leave some of the question in
+   *  sight; the calculator needs nearly all of it. */
+  top: number | null;
+  raise(top: number): void;
 };
 
 const Context = createContext<Explained | null>(null);
 export const useExplained = () => useContext(Context);
 export const ExplainedProvider = Context.Provider;
 
-type Place = { id: string; open: boolean; stop: number; asked: Explained["asked"] };
+export const FOR_STEPS = 0.34;
+export const FOR_CALCULATOR = 0.2;
+
+type Place = { id: string } & Pick<Explained, "open" | "asked" | "top"> & { stop: number };
+const start = (id: string): Place => ({ id, open: false, stop: 0, asked: null, top: null });
 
 /** What ExplainedProvider is given: null when there is nothing to explain yet, or the explanation is
  *  not one a drawing can be made of (it is then shown as plain text). Another question starts with its
@@ -54,20 +63,25 @@ export function useExplainedQuestion(
   review: StudentQuizReview | null | undefined,
   skill?: string | null
 ): Explained | null {
-  const [place, setPlace] = useState<Place>({ id, open: false, stop: 0, asked: null });
+  const [place, setPlace] = useState<Place>(() => start(id));
   const view = q && review ? viewOf(q, review, skill) : null;
   return useMemo<Explained | null>(() => {
     if (!q || !review || !view) return null;
-    const here: Place = place.id === id ? place : { id, open: false, stop: 0, asked: null };
+    const here: Place = place.id === id ? place : start(id);
+    const higher = (top: number) => Math.min(top, here.top ?? 1);
     return {
       q,
       correct: review.correct_answer,
       view,
       open: here.open,
-      setOpen: (open) => setPlace({ ...here, open }),
+      setOpen: (open) => setPlace({ ...here, open, top: open ? higher(FOR_STEPS) : here.top }),
       stop: here.open ? here.stop : null,
       setStop: (stop) => setPlace({ ...here, stop, asked: null }),
       asked: here.asked,
+      top: here.top,
+      raise: (top) => {
+        if (higher(top) !== here.top) setPlace({ ...here, top: higher(top) });
+      },
       show: (quote) => setPlace({ ...here, asked: { quote, n: (here.asked?.n ?? 0) + 1 } }),
     };
   }, [id, q, review, view, place]);

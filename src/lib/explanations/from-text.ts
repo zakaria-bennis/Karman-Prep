@@ -11,6 +11,7 @@ import {
   filledSentence,
   goalOf,
   notesUsed,
+  askOf,
   passageTexts,
   transitionIdeas,
   wordInSentence,
@@ -253,7 +254,17 @@ function litWords(stops: readonly Stop[], q: Question, right: string | undefined
         out.push({ quote, stop: i });
     }
   });
-  return out.slice(0, 8);
+  return placed(out.slice(0, 8), q, right);
+}
+
+/** Each quote told where it stands: words that only the right answer has are lit there. */
+export function placed(words: LitWords[], q: Question, right: string | undefined): LitWords[] {
+  const texts = [...passageTexts(q), askOf(q)];
+  return words.map((w) =>
+    right && !texts.some((t) => findQuote(t, w.quote)) && findQuote(right, w.quote)
+      ? { ...w, answer: true }
+      : w
+  );
 }
 
 /** Numbers of the table or graph that the steps read out, named by their row. */

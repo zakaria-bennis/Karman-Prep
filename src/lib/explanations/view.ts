@@ -24,8 +24,9 @@ export type Stop = {
 /** Where one wrong choice goes wrong: a few words, and all of them. */
 export type Slip = { few: string; full: string };
 
-/** Words lit in the passage; `stop` is the stop that points at them. */
-export type LitWords = { quote: string; stop: number | null };
+/** Words lit in the passage; `stop` is the stop that points at them. `answer` when they are not there but
+ *  in the right answer (choices that are quotations, or the word that does what the notes' goal asks). */
+export type LitWords = { quote: string; stop: number | null; answer?: true };
 /** A number lit in the table or graph. */
 export type LitValue = {
   row: string;

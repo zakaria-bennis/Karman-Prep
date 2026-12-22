@@ -11,6 +11,7 @@ import type {
   WorkLine,
 } from "@/lib/explanations/view";
 import { capital } from "@/lib/explanations/view";
+import { findQuote } from "@/lib/explanations/quotes";
 import MathText from "../../MathText";
 import { useShellMotion } from "../motion";
 import { useExplained } from "./explained";
@@ -188,10 +189,12 @@ export function ShortView({ short }: { short: Short }) {
         <Sentence s={short.sentence} />
       </Rise>
     );
-  if (short.quotes.length)
+  // words the first line already quotes are not said again
+  const quotes = short.quotes.filter((quote) => !first || !findQuote(first, quote));
+  if (quotes.length)
     parts.push(
       <Rise key="quotes" i={i++} className={styles.quotes}>
-        {short.quotes.map((quote) => (
+        {quotes.map((quote) => (
           <button key={quote} type="button" onClick={() => explained?.show(quote)}>
             <span className={styles.lit}>“{quote.replace(/^[“"]|[”"]$/g, "")}”</span>
           </button>
