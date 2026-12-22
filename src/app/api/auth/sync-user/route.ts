@@ -9,6 +9,8 @@ import { auth, currentUser } from "@clerk/nextjs/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { syncUserBodySchema } from "../schemas";
 import { trackServer } from "@/lib/analytics/server";
+import { accountEmail } from "@/lib/auth/account-email";
+import { clientIp } from "@/lib/security/rate-limit";
 
 export async function POST(req: NextRequest) {
   try {
@@ -30,7 +32,7 @@ export async function POST(req: NextRequest) {
       );
     }
     const { role } = parsed.data;
-    const email = clerkUser.emailAddresses[0]?.emailAddress || "";
+    const email = accountEmail(clerkUser);
 
     // Mirror Clerk profile fields into Supabase so cohort lists can show
     // first names without a round-trip to Clerk. imageUrl is Clerk's hosted
@@ -46,8 +48,9 @@ export async function POST(req: NextRequest) {
     // abuse (one person registering N Clerk identities to farm Elite
     // trial tokens). This is informational; the real abuse fix is
     // payment-method fingerprinting at the Stripe layer.
-    const fwd = req.headers.get("x-forwarded-for") || "";
-    const signupIp = fwd.split(",")[0].trim() || req.headers.get("x-real-ip") || null;
+    // Read from Cloudflare's own header, which a visitor cannot write.
+    const seenIp = clientIp(req.headers);
+    const signupIp = seenIp === "unknown" ? null : seenIp;
 
     const { data: existing, error: lookupError } = await supabase
       .from("users")
@@ -79,7 +82,7 @@ export async function POST(req: NextRequest) {
 
     if (error) {
       console.error("[sync-user] Supabase error:", error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ error: "Internal server error" }, { status: 500 });
     }
 
     // The intake is done (OnboardingClient calls this at its end): the funnel's next step.

@@ -1,6 +1,7 @@
 // Who is reserving a seat: the signed-in account, with what it already knows, so the form asks for
 // nothing twice (founder, 2026-11-25). Server only.
 import { currentUser } from "@clerk/nextjs/server";
+import { accountEmail } from "@/lib/auth/account-email";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { ensureUserRow } from "@/lib/auth/ensure-user";
 import { untypedAdmin } from "@/lib/school/db";
@@ -51,7 +52,7 @@ export async function reserveProfile(): Promise<BuyerProfile | null> {
     try {
       const clerk = await currentUser();
       if (clerk?.id === clerkId) {
-        email ||= clerk.emailAddresses[0]?.emailAddress ?? "";
+        email ||= accountEmail(clerk);
         first ||= clerk.firstName ?? "";
         last ||= clerk.lastName ?? "";
       }
