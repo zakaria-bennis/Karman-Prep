@@ -63,61 +63,56 @@
   }
 }
 
-/* the study time: hour squares, a clock, or a week of bars */
-.hourOff {
-  fill: color-mix(in srgb, var(--ink) 10%, transparent);
+/* the study time: a sand clock, the sand falling slowly and starting over */
+.sandClock {
+  display: block;
+  width: 96px;
+  height: auto;
 }
-.hourOn {
-  fill: rgb(var(--good));
-  transform-box: fill-box;
-  transform-origin: bottom;
-  animation: grow 0.5s calc(0.4s + var(--i) * 90ms) var(--out) backwards;
+.sandClock * {
+  animation-play-state: paused;
 }
-.barExam {
-  fill: var(--gold);
-  transform-box: fill-box;
-  transform-origin: bottom;
-  animation: grow 0.5s calc(0.4s + var(--i) * 90ms) var(--out) backwards;
+[data-seen] .sandClock * {
+  animation-play-state: running;
 }
-@keyframes grow {
-  from {
-    transform: scaleY(0);
+.glass {
+  fill: color-mix(in srgb, var(--ink) 9%, transparent);
+}
+.cap {
+  fill: color-mix(in srgb, var(--ink) 32%, transparent);
+}
+.sandTop,
+.sandLow {
+  fill: #ecd29a;
+}
+.sandTop {
+  animation: drain 18s linear infinite;
+}
+.sandLow {
+  transform: translateY(-2px);
+  animation: pile 18s linear infinite;
+}
+.stream {
+  fill: none;
+  stroke: #ecd29a;
+  stroke-width: 1.6;
+  stroke-dasharray: 3 2.5;
+  animation: fall 0.5s linear infinite;
+}
+@keyframes drain {
+  to {
+    transform: translateY(22px);
   }
 }
-.hour {
-  fill: var(--soft);
-  font-size: 10px;
-  font-weight: 700;
-}
-.dial {
-  fill: color-mix(in srgb, var(--ink) 8%, transparent);
-}
-.wedge {
-  fill: rgb(var(--good));
-  transform-box: view-box;
-  transform-origin: 60px 56px;
-  animation: open 0.7s 0.5s var(--out) backwards;
-}
-@keyframes open {
-  from {
-    opacity: 0;
-    transform: rotate(-30deg);
+@keyframes pile {
+  to {
+    transform: translateY(-20px);
   }
 }
-.mark {
-  stroke: color-mix(in srgb, var(--ink) 45%, transparent);
-  stroke-width: 2;
-  stroke-linecap: round;
-}
-.hand {
-  stroke: #fff;
-  stroke-width: 3.5;
-  stroke-linecap: round;
-}
-.clockBig {
-  fill: var(--ink);
-  font-size: 19px;
-  font-weight: 800;
+@keyframes fall {
+  to {
+    stroke-dashoffset: -5.5;
+  }
 }
 
 /* the exam: a picture of the real quiz screen */
@@ -139,6 +134,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .art *,
+  .sandClock *,
   .days button {
     animation: none;
   }

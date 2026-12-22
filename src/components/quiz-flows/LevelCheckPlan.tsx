@@ -22,7 +22,7 @@ import {
 } from "./level-check-plan";
 import p from "./level-check-plan.module.css";
 import art from "./plan-art.module.css";
-import { ClockArt, DaySquares, HourSquares, WeekBars } from "./PlanArt";
+import { DaySquares, SandClock } from "./PlanArt";
 import { SkillWindows } from "./SkillWindows";
 
 export const PLAN_WORDS = {
@@ -89,12 +89,6 @@ export function LevelCheckPlan({
   const [studyDays, setStudyDays] = useState<number[]>(() => defaultStudyDays(hours));
   const [at, setAt] = useState(0);
   const [saved, setSaved] = useState(false);
-  // the founder is choosing the study-time picture: ?time=clock|week shows the other two (not in production)
-  const [timeArt, setTimeArt] = useState("hours");
-  useEffect(() => {
-    if (process.env.NODE_ENV !== "production")
-      setTimeArt(new URLSearchParams(window.location.search).get("time") ?? "hours");
-  }, []);
   const rail = useRef<HTMLOListElement>(null);
   // the pictures move once the tiles are on screen
   const tiles = useRef<HTMLUListElement>(null);
@@ -215,26 +209,7 @@ export function LevelCheckPlan({
             </b>{" "}
             minutes a day
           </p>
-          {timeArt === "clock" ? (
-            <ClockArt minutes={plan.average} />
-          ) : timeArt === "week" ? (
-            <WeekBars
-              days={(plan.weeks[1] ?? plan.weeks[0]).days.map((d) => ({
-                letter: fmt(d.day, { weekday: "narrow" }),
-                minutes: d.minutes,
-                exam: d.kind === "exam",
-              }))}
-            />
-          ) : (
-            <HourSquares minutes={plan.average} />
-          )}
-          <p className={p.hint}>
-            {timeArt === "clock"
-              ? "About an hour on each study day."
-              : timeArt === "week"
-                ? "A normal week in your plan."
-                : "About one hour out of your 24."}
-          </p>
+          <SandClock />
         </li>
         <li>
           <p className={p.num}>
@@ -249,12 +224,11 @@ export function LevelCheckPlan({
             className={art.shot}
             src="/site/quiz-screen.webp"
             alt="A Karman exam question on screen"
-            width={960}
-            height={750}
+            width={1280}
+            height={800}
             loading="lazy"
             decoding="async"
           />
-          <p className={p.hint}>Timed like the real one. The first is this week.</p>
         </li>
         <li>
           <p className={p.num}>
@@ -264,7 +238,6 @@ export function LevelCheckPlan({
             of {plan.toCover} skills
           </p>
           <SkillWindows covered={plan.covered} toCover={plan.toCover} />
-          <p className={p.hint}>Each skill you reach opens a window.</p>
         </li>
       </ul>
 

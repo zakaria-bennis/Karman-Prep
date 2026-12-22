@@ -35,10 +35,6 @@
   color: #f1eefc;
   font-variant-numeric: tabular-nums;
 }
-.hint {
-  color: var(--soft);
-  font-size: 14px;
-}
 /* the SAT's own piece: the date as a calendar leaf, and the days left */
 .sat {
   display: grid;
