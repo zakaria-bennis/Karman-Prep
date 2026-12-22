@@ -1,8 +1,12 @@
-// Made-up children for /dev/parent: every name and number here is invented. Each is one of the cases
+// Made-up children for /dev/parent: every name and number here is invented. The first five are the cases
 // the practice line must draw right (founder, 2026-12-17): a usual student, a quiet week, one huge
-// day, a brand-new student, one who has never practiced, and two children for one parent.
+// day, a brand-new student, one who has never practiced. Then one on each taught plan, one whose page
+// did not load, and two children for one parent.
 import type { DayLog, Student } from "@/app/dashboard/student/_portal/progressData";
-import type { ChildView, ParentView } from "@/lib/parent/view";
+import { addDayKey } from "@/lib/dates/calendar-days";
+import { centralDay } from "@/lib/dates/test-day";
+import type { DayTask, DayView } from "@/lib/parent/today";
+import type { ChildPart, ChildView, ParentView, SessionView } from "@/lib/parent/view";
 
 /** The same "random" number every time for the same day and purpose. */
 const noise = (day: number, k: number) => {
@@ -41,7 +45,15 @@ function studentOf(log: DayLog[], exams: Student["exams"] = []): Student {
   // today is the last day, and its minutes are only those so far
   const last = log[days];
   log[days] = { ...last, minutes: last.byNow ?? last.minutes };
-  return { label: "Sample", days, exams, now: exams.at(-1)?.score ?? 0, testIn: 61, log };
+  return {
+    label: "Sample",
+    days,
+    today: centralDay(),
+    exams,
+    now: exams.at(-1)?.score ?? 0,
+    testIn: 61,
+    log,
+  };
 }
 
 const CASES = {
@@ -68,13 +80,105 @@ const CASES = {
   },
   new: { first: "Noah", student: () => studentOf(logOf(3, (d) => [0, 18, 42][d])) },
   never: { first: "Ella", student: () => studentOf(logOf(1, () => 0)) },
+  cohort: { first: "Ruby", student: () => studentOf(logOf(30, usual(30, 23))) },
+  private: { first: "Theo", student: () => studentOf(logOf(50, usual(50, 29))) },
+  failed: { first: "Ivy", student: () => studentOf(logOf(20, usual(20, 31))) },
 } as const;
 export type SampleCase = keyof typeof CASES;
 export const SAMPLE_CASES = Object.keys(CASES) as SampleCase[];
 
+const MS_HOUR = 3_600_000;
+const at = (days: number, hours = 0) =>
+  new Date(Date.now() + days * 24 * MS_HOUR + hours * MS_HOUR).toISOString();
+
+const task = (
+  id: string,
+  name: string,
+  much: string,
+  state: DayTask["state"],
+  sort: DayTask["sort"] = "skill",
+  kind: DayTask["kind"] = "math"
+): DayTask => ({ id, name, much, kind, sort, state });
+
+/** A day of a study plan with the first `done` pieces finished. */
+function dayOf(done: number): DayView {
+  const tasks = [
+    task("daily", "Daily 10", "10 questions", "todo", "daily", "mixed"),
+    task("lesson", "Circle theorems", "Lesson", "todo", "lesson"),
+    task("set", "Circle theorems", "8 questions", "todo"),
+    task("cards", "Transitions", "20 flashcards", "todo", "flashcards", "rw"),
+    task("challenge", "Challenge", "2 questions", "todo", "challenge", "mixed"),
+  ].map((t, i) => (i < done ? { ...t, state: "done" as const } : t));
+  return {
+    tasks,
+    done,
+    of: tasks.length,
+    minutesLeft: done === tasks.length ? 0 : (tasks.length - done) * 10,
+    rest: false,
+    week: { done: 4 + done, given: 12 },
+    failed: false,
+  };
+}
+
+const session = (id: string, kind: SessionView["kind"], start: string): SessionView => ({
+  id,
+  kind,
+  startsAt: start,
+  endsAt: new Date(Date.parse(start) + MS_HOUR).toISOString(),
+  with: "Elena",
+  status: "scheduled",
+  joinUrl: null,
+  recordingUrl: null,
+});
+
+/** What each taught plan adds. */
+const TAUGHT: Partial<Record<SampleCase, Partial<ChildView>>> = {
+  cohort: {
+    planId: "cohort",
+    planName: "Cohort",
+    guaranteed: true,
+    tutor: "Elena",
+    exam: null,
+    upcoming: [session("c1", "Class", at(1)), session("c2", "Class", at(8))],
+    past: [session("c0", "Class", at(-6))],
+    notes: [
+      {
+        id: "n1",
+        from: "Elena",
+        at: at(-6),
+        body: "Ruby asked great questions about slope today.",
+      },
+    ],
+  },
+  private: {
+    planId: "private-20",
+    planName: "Private 20",
+    guaranteed: true,
+    private: true,
+    tutor: "Elena",
+    exam: null,
+    hours: { total: 20, used: 7, booked: 2, left: 11 },
+    upcoming: [session("s1", "1:1", at(0, 3)), session("s2", "1:1", at(4))],
+    past: [session("s0", "1:1", at(-3))],
+    notes: [
+      { id: "n2", from: "Elena", at: at(-3), body: "We finished quadratics. Next is circles." },
+    ],
+  },
+  failed: {
+    failed: ["progress", "day", "raised", "sessions", "notes", "chat", "messages", "billing"],
+    tutor: "Elena",
+    private: true,
+  },
+};
+
 function childOf(key: SampleCase): ChildView {
   const c = CASES[key];
-  return {
+  const student = c.student();
+  const today = student.today ?? centralDay();
+  const never = key === "never";
+  const taught = TAUGHT[key];
+  const day = dayOf(key === "usual" ? 3 : key === "new" ? 5 : 0);
+  const base: ChildView = {
     id: key,
     firstName: c.first,
     name: `${c.first} Sample`,
@@ -82,16 +186,32 @@ function childOf(key: SampleCase): ChildView {
     planName: "Pro",
     guaranteed: false,
     private: false,
-    testDate: null,
-    student: c.student(),
-    streak: 0,
-    today: { dailyDone: false, challengeDone: false },
-    skills: [
-      { section: "Reading and Writing", levels: [10, 12, 9, 5] },
-      { section: "Math", levels: [14, 10, 8, 4] },
+    testDate: addDayKey(today, 61),
+    student,
+    day: { ...day, failed: !!taught?.failed?.includes("day" satisfies ChildPart) },
+    skills: never
+      ? [
+          { section: "Reading and Writing", levels: [36, 0, 0, 0] },
+          { section: "Math", levels: [36, 0, 0, 0] },
+        ]
+      : [
+          { section: "Reading and Writing", levels: [10, 12, 9, 5] },
+          { section: "Math", levels: [14, 10, 8, 4] },
+        ],
+    raised: never
+      ? []
+      : [
+          { name: "Transitions", day: addDayKey(today, -2) },
+          { name: "Linear equations", day: addDayKey(today, -11) },
+        ],
+    proficient:
+      student.log?.map((_, i, all) => (never ? 0 : Math.round((i / all.length) * 9))) ?? [],
+    working: [
+      { name: "Circle theorems", means: "Angles, arcs and lengths in a circle" },
+      { name: "Transitions", means: "The word that joins two ideas" },
     ],
-    reinforce: [],
-    homework: null,
+    exam: { due: addDayKey(today, 3), number: 2 },
+    look: { face: "fox", outfit: {} },
     upcoming: [],
     past: [],
     hours: null,
@@ -107,7 +227,9 @@ function childOf(key: SampleCase): ChildView {
     billing: { status: null, canManage: false, payments: [] },
     parents: [],
     daily: true,
+    failed: [],
   };
+  return { ...base, ...taught };
 }
 
 /** The page's data for one case; "two" is the usual student and the quiet one, under one parent. */
@@ -134,5 +256,6 @@ export function sampleView(asked: string | undefined, child: string | undefined)
     invites: [],
     waiting: [],
     day: null,
+    failed: [],
   };
 }

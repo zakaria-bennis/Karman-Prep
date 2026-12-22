@@ -16,7 +16,15 @@
 // pressed are marked inside their own squares, so no square ever lies over its neighbor.
 import { daysBetween } from "@/lib/dates/calendar-days";
 import { takenExamName } from "@/lib/exams/placement";
-import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import lib from "./library.module.css";
 import { Icon } from "./practice";
 import styles from "./progressActivity.module.css";
@@ -75,7 +83,7 @@ export function Spark({
 }
 
 /** At most `most` values from a run, evenly spaced, always ending on the last one. */
-const thin = (values: number[], most = 30) => {
+export const thin = (values: number[], most = 30) => {
   if (values.length <= most) return values;
   const step = (values.length - 1) / (most - 1);
   return Array.from({ length: most }, (_, i) => values[Math.round(i * step)]);
@@ -159,7 +167,19 @@ export function Stats({
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const monthName = (d: Date) => d.toLocaleDateString("en-US", { month: "long", year: "numeric" });
 
-export function Calendar({ student, logs }: { student: Student; logs: DayLog[] }) {
+export function Calendar({
+  student,
+  logs,
+  whose = "your",
+  foot,
+}: {
+  student: Student;
+  logs: DayLog[];
+  /** Whose SAT the ringed day is: a parent's page says "the". */
+  whose?: "your" | "the";
+  /** What stands under the day pressed (a parent's way to that day's page). */
+  foot?: (day: Date) => ReactNode;
+}) {
   // today, from midnight: the student's own day (the server's, for this request), not the module's
   const today = todayOf(student);
   const [month, setMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
@@ -332,7 +352,7 @@ export function Calendar({ student, logs }: { student: Student; logs: DayLog[] }
           const level = done === 0 ? 0 : done <= 18 ? 1 : done <= 36 ? 2 : 3;
           const mark = markOf(dayOf(date));
           const marked =
-            mark === "sat" ? ", your SAT" : mark === "month" ? ", 30 days to your SAT" : "";
+            mark === "sat" ? `, ${whose} SAT` : mark === "month" ? `, 30 days to ${whose} SAT` : "";
           return (
             <button
               key={date}
@@ -343,7 +363,7 @@ export function Calendar({ student, logs }: { student: Student; logs: DayLog[] }
               data-out={day < 0 || undefined}
               data-today={day === student.days || undefined}
               data-mark={mark}
-              title={marked ? marked.slice(2).replace(/^y/, "Y") : undefined}
+              title={marked ? marked.slice(2, 3).toUpperCase() + marked.slice(3) : undefined}
               aria-pressed={day === picked && day >= 0}
               aria-label={`${month.toLocaleDateString("en-US", { month: "long" })} ${date}${day >= 0 ? `, ${done} questions` : ""}${marked}`}
               disabled={day < 0}
@@ -395,9 +415,10 @@ export function Calendar({ student, logs }: { student: Student; logs: DayLog[] }
         <p className={styles.examDay}>
           {log.exam > 0
             ? takenExamName(log.examForm)
-            : markOf(picked) === "month" && "30 days to your SAT"}
+            : markOf(picked) === "month" && `30 days to ${whose} SAT`}
         </p>
       </div>
+      {foot?.(when)}
     </section>
   );
 }

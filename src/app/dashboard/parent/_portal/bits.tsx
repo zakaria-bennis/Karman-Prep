@@ -58,8 +58,14 @@ export function Empty({ children }: { children: ReactNode }) {
   return <KitEmpty>{children}</KitEmpty>;
 }
 
-/** A plain button that reads as ink on the glass. */
-export function Link({
+const CHEVRON = (
+  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+    <path d="M9.500 6.500l5.500 5.500-5.500 5.500" />
+  </svg>
+);
+
+/** The way to more, beside a panel's heading: plain words and a chevron. */
+export function More({
   children,
   onClick,
   href,
@@ -68,22 +74,17 @@ export function Link({
   onClick?: () => void;
   href?: string;
 }) {
-  const arrow = (
-    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-      <path d="M9.500 6.500l5.500 5.500-5.500 5.500" />
-    </svg>
-  );
   if (href)
     return (
       <a className={styles.more} href={href} target="_blank" rel="noreferrer">
         {children}
-        {arrow}
+        {CHEVRON}
       </a>
     );
   return (
     <button type="button" className={styles.more} onClick={onClick}>
       {children}
-      {arrow}
+      {CHEVRON}
     </button>
   );
 }
