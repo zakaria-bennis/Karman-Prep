@@ -5,10 +5,10 @@
 // tags. Admin only (requireAdmin reads the real role from the
 // database), every input through Zod, service-role writes to the
 // crm_* tables only. Nothing here touches Stripe, accounts or
-// plans.
+// plans. The page that pressed reads itself again (it is never
+// kept), so nothing is revalidated here.
 // ============================================================
 
-import { revalidatePath } from "next/cache";
 import type { z } from "zod";
 import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/admin-guard";
 import { adminDb } from "@/lib/admin/plans";
@@ -45,8 +45,6 @@ async function run<S extends z.ZodType>(
     console.error("[crm] write failed:", err instanceof Error ? err.message : err);
     return { ok: false, error: "Couldn't save. Try again." };
   }
-  revalidatePath("/admin/crm");
-  revalidatePath("/admin/crm/[id]", "page");
   return { ok: true };
 }
 
