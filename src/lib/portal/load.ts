@@ -551,8 +551,9 @@ export async function loadPortalData(
     early.satDates,
     settingsRead,
   ]);
-  // a Free student whose usage could not be read is shown nothing locked; the server still counts
-  const access = quizAccessFor(ctx.plan, limited ? (usage ?? { questionsAnswered: 0 }) : undefined);
+  // a Free student whose usage could not be read is shown no counter and nothing locked; the server
+  // still counts
+  const access = quizAccessFor(ctx.plan, limited ? (usage ?? undefined) : undefined);
   // both challenge questions, on every plan
   const done = {
     dailyDone: doneToday(daily, nowMs),
