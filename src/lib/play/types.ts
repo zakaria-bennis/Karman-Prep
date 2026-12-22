@@ -70,6 +70,9 @@ export type PlayCoins = {
     /** A Daily 10 whose streak could not be read: its streak line is worked out for this day when
      *  the coins are paid. */
     streakDay?: string;
+    /** The questions answered before could not be read: each right answer at its full coins, shrunk
+     *  for the repeats when the coins are paid. `lines` then has no line for right answers. */
+    right?: { questionId: string; coins: number }[];
   };
 };
 

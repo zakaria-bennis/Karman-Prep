@@ -11,7 +11,7 @@ import "server-only";
 import { dailyTenDays } from "@/lib/assembler/run-store";
 import type { RunRecord, RunResponse, RunResult } from "@/lib/assembler/run-types";
 import { sourceInRun } from "@/lib/assembler/variant-source";
-import { coinsFor, type CoinActivity } from "@/lib/coins/earn";
+import { answerCoins, coinsFor, RIGHT_LABEL, type CoinActivity } from "@/lib/coins/earn";
 import { challengeDayKey } from "@/lib/daily-challenge/selection";
 import { skill72 } from "@/lib/skills/ids72";
 import { streaks } from "@/lib/student/streak";
@@ -67,8 +67,8 @@ export async function planPlay(
     const reads = () => readAll(run, rows, play);
     let read = await reads();
     if (await settling) read = await reads();
-    // levels unread: read once more before finishing without them
-    if (!read[1].ok) read = await reads();
+    // levels or repeats unread: read once more before finishing without them
+    if (!read[1].ok || !read[2]) read = await reads();
     const [filed, { levels, stored, ok }, before, multiplier, walletBefore] = read;
     if (!ok) console.error("[play] finish without a level change: levels unread", run.id);
     const skillOf = (r: RunResponse) =>
@@ -149,14 +149,22 @@ export async function planPlay(
         hearts: play.hearts ?? HEARTS,
       };
     }
+    const paying = rows.map((r) => ({
+      ok: r.isCorrect,
+      difficulty: r.difficulty,
+      level: levels.get(skillOf(r)?.id ?? "") ?? 0,
+      before: before?.get(r.questionId) ?? 0,
+    }));
+    // repeats unread: the right answers' full coins are kept beside the unpaid lines and shrunk when
+    // they are paid, so a repeat never pays in full (reliability A8)
+    const repeatsUnread = before
+      ? []
+      : rows
+          .map((r, i) => ({ questionId: r.questionId, coins: answerCoins(paying[i]) }))
+          .filter((r) => r.coins > 0);
     const earned = coinsFor({
       activity: ACTIVITY[play.mode],
-      answers: rows.map((r) => ({
-        ok: r.isCorrect,
-        difficulty: r.difficulty,
-        level: levels.get(skillOf(r)?.id ?? "") ?? 0,
-        before: before.get(r.questionId) ?? 0,
-      })),
+      answers: paying,
       levelsUp,
       streakDays: out.streak?.days,
       multiplier: multiplier ?? 1,
@@ -165,10 +173,14 @@ export async function planPlay(
       `run:${run.id}`,
       ACTIVITY[play.mode],
       earned,
-      streakUnread ? null : multiplier,
+      streakUnread || repeatsUnread.length ? null : multiplier,
       challengeDayKey(new Date())
     );
     if (shown.unpaid && streakUnread) shown.unpaid.streakDay = streakUnread;
+    if (shown.unpaid && repeatsUnread.length) {
+      shown.unpaid.lines = shown.unpaid.lines.filter((l) => l.label !== RIGHT_LABEL);
+      shown.unpaid.right = repeatsUnread;
+    }
     out.coins = { ...shown, multiplier: multiplier ?? 1, walletBefore };
     writes.coins = bank;
     return { play: out, writes };
