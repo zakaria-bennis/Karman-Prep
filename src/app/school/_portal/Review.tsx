@@ -133,7 +133,7 @@ export function Review({
                             {q.skill && <small>{q.skill}</small>}
                             <MathFractions.Provider value={false}>
                               <span>
-                                <MathText text={firstLine(q.sample.prompt)} />
+                                <MathText text={asked(q.sample.prompt)} />
                               </span>
                             </MathFractions.Provider>
                           </span>
@@ -256,9 +256,14 @@ export function Review({
   );
 }
 
-/** What a question asks, for its closed row: its last paragraph, the line the student answers. */
-const firstLine = (prompt: string): string =>
-  prompt
-    .split(/\n{2,}/)
-    .filter((x) => x.trim())
-    .at(-1) ?? prompt;
+/** What a question asks, for its closed row: its last paragraph (the line the student answers) as one
+ *  run of words, an equation on a line of its own included. */
+const asked = (prompt: string): string =>
+  (
+    prompt
+      .split(/\n{2,}/)
+      .filter((x) => x.trim())
+      .at(-1) ?? prompt
+  )
+    .replace(/\$\$/g, "$")
+    .replace(/\s*\n\s*/g, " ");

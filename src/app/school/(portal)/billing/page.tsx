@@ -85,7 +85,7 @@ export default async function BillingPage({
         <ul className={v.how}>
           <li>You pay for the students in your classes, counted again before each renewal.</li>
           <li>Add a student during the year and they are free until the renewal.</li>
-          <li>Remove a student and you stop paying for them.</li>
+          <li>Remove a student and the next bill leaves them out.</li>
         </ul>
       </Panel>
     </div>

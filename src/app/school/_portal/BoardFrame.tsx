@@ -28,7 +28,7 @@ export default function BoardFrame({ back, children }: { back: string; children:
       <PortalFilm />
       <main className={`${kitRoot} ${b.main}`}>
         <Link href={back} className={`${QUIET} ${b.exit}`}>
-          Done
+          Close
         </Link>
         {children}
       </main>

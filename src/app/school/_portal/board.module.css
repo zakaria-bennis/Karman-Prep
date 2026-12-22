@@ -21,8 +21,9 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 12px 24px;
-  /* room for Done, which sits at the corner */
-  padding-right: 96px;
+  /* room for Close, which sits at the corner */
+  min-height: 52px;
+  padding-right: 104px;
 }
 
 .head h1 {
@@ -60,7 +61,7 @@
 }
 
 .code {
-  font: 400 clamp(56px, 13vw, 232px) / 1 var(--font-serif);
+  font: 400 clamp(56px, 11vw, 200px) / 1 var(--font-serif);
   letter-spacing: 0.08em;
   margin-right: -0.08em !important;
   font-variant-numeric: lining-nums;
@@ -111,9 +112,38 @@
 }
 
 /* ---- a piece of homework ---- */
+.work {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px 48px;
+}
+
 .what {
   display: grid;
+  flex: 1 1 320px;
   gap: 8px;
+}
+
+/* the kit's ring, as large as a projector asks for */
+.ring > div {
+  width: clamp(200px, 26vw, 420px);
+  height: clamp(200px, 26vw, 420px);
+  font-size: clamp(16px, 1.7vw, 28px);
+}
+
+.ring p {
+  font-size: inherit !important;
+  font-weight: 600 !important;
+}
+
+.ring b {
+  font-size: clamp(56px, 8vw, 136px) !important;
+}
+
+.ring b small {
+  font-size: clamp(18px, 2vw, 34px) !important;
 }
 
 .what h2 {
@@ -130,6 +160,7 @@
 .columns {
   display: grid;
   flex: 1;
+  align-content: start;
   gap: clamp(16px, 2vw, 32px);
 }
 
@@ -163,6 +194,6 @@
 
 @media (min-width: 720px) {
   .columns {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 0.6fr) minmax(0, 1fr) minmax(0, 1fr);
   }
 }

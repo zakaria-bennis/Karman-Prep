@@ -16,12 +16,7 @@ const LETTERS = "ABCDEFGH";
 
 function Names({ who }: { who: readonly string[] }) {
   if (!who.length) return null;
-  return (
-    <span className={r.names}>
-      {who.slice(0, 6).join(", ")}
-      {who.length > 6 ? ` and ${who.length - 6} more` : ""}
-    </span>
-  );
+  return <span className={r.names}>{who.join(", ")}</span>;
 }
 
 export function Question({

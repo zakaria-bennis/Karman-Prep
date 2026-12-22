@@ -105,6 +105,7 @@ describe("the school page's sums", () => {
     const pts = weeklySeries([answers(LINEAR, "TT", 0), answers(LINEAR, "T", 8)], NOW, 3);
     expect(pts.map((p) => p.active)).toEqual([0, 1, 1]);
     expect(pts[2].answered).toBe(2);
+    // the seven days that end today (Nov 29), as a student's own week
     expect(pts[2].start).toBe("2026-11-23");
   });
 

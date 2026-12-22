@@ -9,6 +9,7 @@ import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { POP, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import { span } from "@/components/portal-kit/format";
+import { Ring } from "@/components/portal-kit/kit";
 import type { BoardRow } from "./board";
 import { BoardRefresh } from "./BoardRefresh";
 import { Tray } from "./Tray";
@@ -104,11 +105,7 @@ export function Board({
                   </svg>
                 )}
               </div>
-              <Names
-                count={students.length}
-                word={students.length === 1 ? "student" : "students"}
-                people={students}
-              />
+              <Names word={students.length === 1 ? "student" : "students"} people={students} />
             </>
           )}
         </motion.div>
@@ -117,25 +114,16 @@ export function Board({
   );
 }
 
-/** Names that arrive one by one, under how many there are. */
-function Names({
-  count,
-  of,
-  word,
-  people,
-}: {
-  count: number;
-  of?: number;
-  word: string;
-  people: { seatId: string; name: string }[];
-}) {
+/** Names that arrive one by one, under how many there are when nothing else says it. */
+function Names({ people, word }: { people: { seatId: string; name: string }[]; word?: string }) {
   const still = useCalm();
   return (
     <div className={b.names}>
-      <p className={b.count}>
-        <b>{count}</b>
-        {of !== undefined && ` of ${of}`} {word}
-      </p>
+      {word && (
+        <p className={b.count}>
+          <b>{people.length}</b> {word}
+        </p>
+      )}
       <ul>
         <AnimatePresence initial={false}>
           {people.map((x) => (
@@ -157,19 +145,25 @@ function Names({
 }
 
 function Work({ piece }: { piece: BoardPiece }) {
-  const togo = piece.of - piece.done.length;
+  const n = piece.done.length;
   return (
     <>
-      <div className={b.what}>
-        <h2>{piece.title}</h2>
-        <p>{piece.due}</p>
+      <div className={b.work}>
+        <div className={b.what}>
+          <h2>{piece.title}</h2>
+          <p>{piece.due}</p>
+        </div>
+        <div className={b.ring}>
+          <Ring value={piece.of ? n / piece.of : 0} label={`${n} of ${piece.of} done`}>
+            <b>
+              {n}
+              <small> of {piece.of}</small>
+            </b>
+            done
+          </Ring>
+        </div>
       </div>
-      <Names
-        count={piece.done.length}
-        of={piece.of}
-        word={togo === 0 ? "done. That's everyone" : "done"}
-        people={piece.done}
-      />
+      <Names people={piece.done} />
     </>
   );
 }
@@ -203,8 +197,9 @@ function Test({ piece, rows }: { piece: BoardPiece; rows: BoardRow[] }) {
                 <p className={b.count}>
                   <b>{list.length}</b> {c.title}
                 </p>
+                {/* who has not started is a number: nobody is named for it in front of the class */}
                 <ul>
-                  {list.map((r) => (
+                  {(c.state === "waiting" ? [] : list).map((r) => (
                     <motion.li
                       key={r.seatId}
                       layout={!still}

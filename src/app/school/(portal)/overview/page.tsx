@@ -72,7 +72,12 @@ export default async function OverviewPage() {
                 label="Students who practiced, each week for eight weeks"
                 bars={weeks.map((w, i) => ({
                   // a date under every other bar, so they never touch on a phone
-                  name: (weeks.length - 1 - i) % 2 ? "" : short(w.start),
+                  name:
+                    i === weeks.length - 1
+                      ? "Now"
+                      : (weeks.length - 1 - i) % 2
+                        ? ""
+                        : short(w.start),
                   value: w.active,
                 }))}
               />
