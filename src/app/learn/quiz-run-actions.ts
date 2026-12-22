@@ -108,13 +108,20 @@ export async function actionStartTimeTrial(input: { section: string }) {
   );
 }
 
-export async function actionStartDiagnostic() {
+/** `ahead`: made ready before the student presses Start (components/level-check/ahead.ts). */
+export async function actionStartDiagnostic(input: { ahead?: boolean } = {}) {
   return wrap(async () => {
+    const { ahead } = z.object({ ahead: z.boolean().optional() }).strict().parse(input);
     const id = await studentId();
     const view = await startDiagnostic(id);
-    await trackServer("test_started", id, { kind: "diagnostic" }); // analytics funnel step
+    if (!ahead) await trackServer("test_started", id, { kind: "diagnostic" });
     return view;
   });
+}
+
+/** Start was pressed on a level check made ready ahead: the analytics funnel's step. */
+export async function actionDiagnosticBegun() {
+  return wrap(async () => trackServer("test_started", await studentId(), { kind: "diagnostic" }));
 }
 
 export async function actionResumeRun(input: { runId: string }) {

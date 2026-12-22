@@ -37,6 +37,9 @@ export type RunForm = {
   adaptive?: { size: number; skillId: string; startDifficulty: number; maxDifficulty: number };
   /** Time trial: the round, pace and accuracy baseline this run was started with. */
   trial?: TrialStart;
+  /** A time trial whose questions are ready behind its placard: its clock has not started. Start puts
+   *  the real start on the run and takes this away (time-trial-run.ts, beginTrial). */
+  waiting?: true;
   /** Started from the portal (src/lib/play): what it is and how it ends. */
   play?: PlayForm;
   /** Each generated variant in the run and the real question it counts for (variant-source.ts);
@@ -150,6 +153,8 @@ export type RunView = {
   /** A skill set's question put right by a Second chance (form.play.rescued): a set reopened
    *  after a reload shows it put right and never offers another. */
   rescued?: string;
+  /** Time trial: the round's pace and the accuracy it asks for, for its placard; `waiting` until Start. */
+  trial?: { multiplier: number; bar: number; waiting?: true };
   /** The server's clock when this view was sent (a time trial's start and resume): the device
    *  measures its offset from it once, so the countdown runs from the server's start. */
   serverNow?: string;

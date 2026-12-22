@@ -51,13 +51,6 @@ it("calls the start action when Start is pressed, before the layer's code has lo
   expect(layer).toHaveBeenLastCalledWith(expect.objectContaining({ starting: opening }));
 });
 
-it("starts nothing while a start page is shown first", () => {
-  render(<Page />);
-  act(() => play({ kind: "daily" }, null, () => null));
-  expect(start).not.toHaveBeenCalled();
-  expect(layer).toHaveBeenLastCalledWith(expect.objectContaining({ starting: undefined }));
-});
-
 it("before Clerk has loaded, starts every activity at once but leaves the Daily 10 to the layer", () => {
   auth.isLoaded = false;
   auth.userId = undefined;

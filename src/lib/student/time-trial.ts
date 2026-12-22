@@ -54,8 +54,11 @@ const two = (n: number) => Math.round(n * 100) / 100;
 
 export const trialSectionTitle = (section: TrialSection) => SECTION_SHAPE[section].title;
 
-/** "1.20×" for the screen. */
-export const formatMultiplier = (multiplier: number) => `${two(multiplier).toFixed(2)}×`;
+/** What a student sees of the pace (founder, 2026-12-22: "never tell them 1×, 0.9×, 0.8×"): Level 1 at
+ *  the SAT's own time, Level 2 and Level 3 each with less time a question. */
+export const TRIAL_LEVELS = Math.round((TRIAL_START - TRIAL_FLOOR) / TRIAL_STEP) + 1;
+export const trialLevel = (multiplier: number) =>
+  Math.min(TRIAL_LEVELS, Math.max(1, Math.round((TRIAL_START - multiplier) / TRIAL_STEP) + 1));
 
 /** "68%" for the screen. */
 export const formatPercent = (share: number) => `${Math.round(share * 100)}%`;

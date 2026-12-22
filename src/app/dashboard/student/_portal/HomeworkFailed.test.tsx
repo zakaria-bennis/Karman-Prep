@@ -32,8 +32,7 @@ vi.mock("./equipped", () => ({
   useEquipped: () => ({ face: "fox", outfit: {} }),
   setEquipped: vi.fn(),
 }));
-vi.mock("./DailyStart", () => ({ DailyStart: () => null }));
-vi.mock("./TrialStart", () => ({ TrialStart: () => null }));
+vi.mock("./play/warm", () => ({ useWarm: () => () => {} }));
 vi.mock("./HomeworkChallenge", () => ({
   ChallengeBanner: () => null,
   ChallengeCard: () => null,

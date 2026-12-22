@@ -22,7 +22,8 @@ import { SKILLS72 } from "@/lib/skills/ids72";
 import { LevelGem } from "./LevelGem";
 import { CIRCLES } from "./play/demo-questions";
 import { usePlay } from "./play/usePlay";
-import { openEndless, openTrial } from "./endless";
+import { requestOf } from "./play/requestOf";
+import { useWarm } from "./play/warm";
 import { Buddy } from "./HomeworkBuddy";
 import lib from "./library.module.css";
 import { Icon, Tile } from "./practice";
@@ -116,13 +117,15 @@ export default function SkillPage({ skill }: { skill: OpenSkill }) {
   } = useSkillFacts(skill.name);
   const skillId = SKILLS72.find((s) => s.name === skill.name)?.id ?? null;
   const { layer, play } = usePlay();
+  // the set this page is for is ready before Start
+  useWarm(real && skillId ? [{ kind: "set", skillId, skill: skill.name }] : null);
   const start = (from: Element | null) =>
     real && skillId
       ? play({ kind: "set", skillId, skill: skill.name }, from)
       : play({ kind: "demo", title: skill.name, questions: CIRCLES }, from);
   const other = (icon: "endless" | "trial" | "review", from: Element) => {
-    if (icon === "endless") return openEndless({ kind: "skill", name: skill.name });
-    if (icon === "trial") return openTrial({ kind: "skill", name: skill.name });
+    if (icon !== "review")
+      return play(requestOf(icon, { kind: "skill", name: skill.name }, real), from);
     if (real && skillId) return play({ kind: "review", skillId }, from);
     play({ kind: "demo", title: `${skill.name}: review`, questions: CIRCLES.slice(0, 3) }, from);
   };

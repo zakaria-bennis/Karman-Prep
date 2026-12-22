@@ -16,8 +16,8 @@ import DidntLoad from "./DidntLoad";
 import { LibraryChallenge } from "./HomeworkChallenge";
 import { StreakSaverAsk } from "./StreakSaverAsk";
 import LibraryHero from "./LibraryHero";
-import { EndlessStart } from "./EndlessStart";
-import type { EndlessRun } from "./endless";
+import { StudyPage } from "./StudyPage";
+import type { Study } from "./study";
 import { Heading } from "./Heading";
 import type { Trail } from "./MistakeLog";
 import type { StudentKey } from "./Progress";
@@ -42,7 +42,7 @@ type Props = {
   setDomain: (domain: string | null) => void;
   openDomain: ComponentProps<typeof DomainPage>["domain"] | undefined;
   openLevel: number;
-  endless: EndlessRun | null;
+  study: Study | null;
   stat: StatKey | null;
   setStat: (stat: StatKey | null) => void;
   shownTrail: Trail | null;
@@ -89,7 +89,7 @@ export const ShellPage = memo(function ShellPage({
   setDomain,
   openDomain,
   openLevel,
-  endless,
+  study,
   stat,
   setStat,
   shownTrail,
@@ -145,7 +145,7 @@ export const ShellPage = memo(function ShellPage({
   return (
     <main className={styles.main}>
       <div className={styles.crumbs}>
-        {view === "library" && (inSkill || section) && !endless && (
+        {view === "library" && (inSkill || section) && !study && (
           <button
             type="button"
             className={styles.back}
@@ -219,15 +219,15 @@ export const ShellPage = memo(function ShellPage({
       {page === "library" && section && (
         <AnimatePresence mode="wait" initial={false} custom={dir.current}>
           <motion.div
-            key={endless ? "endless" : skill ? `skill ${skill.name}` : (domain ?? section)}
+            key={study ? "study" : skill ? `skill ${skill.name}` : (domain ?? section)}
             custom={dir.current}
             variants={SLIDE_OVER}
             initial={still ? false : "from"}
             animate="here"
             exit={still ? undefined : "gone"}
           >
-            {endless ? (
-              <EndlessStart run={endless} />
+            {study ? (
+              <StudyPage study={study} />
             ) : skill ? (
               <SkillPage skill={skill} />
             ) : section && openLevel >= 0 ? (

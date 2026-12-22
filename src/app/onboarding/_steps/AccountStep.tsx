@@ -20,6 +20,7 @@ export function AccountStep({
   forPlan,
   total,
   onBack,
+  onSigned,
 }: {
   /** The tap was headed to a plan, not the level check: the words say "plan". */
   forPlan: boolean;
@@ -27,8 +28,18 @@ export function AccountStep({
   total: number;
   /** Back to the screen the tap came from. */
   onBack: () => void;
+  /** Signed in: goes on in place, with no page loaded in between. */
+  onSigned?: () => void;
 }) {
-  const flow = useAccountFlow({ after: ACCOUNT_SAVED, callback: ACCOUNT_CALLBACK });
+  const flow = useAccountFlow({
+    after: ACCOUNT_SAVED,
+    callback: ACCOUNT_CALLBACK,
+    // any other address (Safari's longer session needs a trip through Clerk) is still loaded
+    leave: (url) => {
+      if (onSigned && url === ACCOUNT_SAVED) onSigned();
+      else window.location.href = url;
+    },
+  });
   const { stage, busy, problem } = flow;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

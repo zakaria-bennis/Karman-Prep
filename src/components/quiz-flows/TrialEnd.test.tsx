@@ -62,8 +62,8 @@ describe("TrialEnd", () => {
     expect(screen.getByText("68%")).toBeInTheDocument();
     expect(screen.getByText("28:20")).toBeInTheDocument();
     expect(screen.getByText("32:00")).toBeInTheDocument();
-    expect(screen.getByText("1.00×")).toBeInTheDocument();
-    expect(screen.getByText("0.90×")).toBeInTheDocument();
+    expect(screen.getByText("Level 1")).toBeInTheDocument();
+    expect(screen.getByText("Level 2")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Next round" })).toHaveAttribute(
       "href",
       "/learn/time-trial?section=reading&again=1"
@@ -83,13 +83,13 @@ describe("TrialEnd", () => {
 describe("trialVerdict", () => {
   it("explains the next pace", () => {
     expect(trialVerdict(trial(24))).toBe(
-      "Your bar was 68% (your untimed accuracy is 73%). You kept it, so the clock gets 10% tighter next round."
+      "Your bar was 68% (your untimed accuracy is 73%). You kept it, so Level 2 is next."
     );
     expect(trialVerdict(trial(18))).toBe(
-      "Your bar was 68% (your untimed accuracy is 73%). Next round stays at this pace until you get 68% or more right."
+      "Your bar was 68% (your untimed accuracy is 73%). Next round stays at this level until you get 68% or more right."
     );
     expect(trialVerdict(trial(20, 22, 1920))).toBe(
-      "Your bar was 68% (your untimed accuracy is 73%). The clock ran out first, so next round stays at this pace."
+      "Your bar was 68% (your untimed accuracy is 73%). The clock ran out first, so next round stays at this level."
     );
   });
 });

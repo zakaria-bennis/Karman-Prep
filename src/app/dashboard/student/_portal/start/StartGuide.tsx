@@ -8,13 +8,12 @@
 // product by one first task, not by pointing at the menu (prototypes research, Mobbin 2026-12-20).
 import { useEffect, useRef } from "react";
 import { Fox } from "@/components/portal/Fox";
+import { useLevelCheckAhead } from "@/components/level-check/ahead";
 import { usePortalData } from "../portalData";
 import { openTrialOffer, useTrialOffer } from "../trial/offerStore";
 import { foldStart, markStartDone, useStart, type StartStep } from "./startStore";
 import styles from "./start.module.css";
 import { START_WORDS as W } from "./words";
-
-const LEVEL_CHECK = "/learn/diagnostic";
 
 function Tick({ done }: { done: boolean }) {
   return (
@@ -47,9 +46,11 @@ export default function StartGuide({ enabled }: { enabled: boolean }) {
     if (open) card.current?.focus({ preventScroll: true });
   }, [open]);
 
+  // a new student's first step is ready before it is pressed
+  const level = useLevelCheckAhead(open && !!real && next === "first");
   const act = (k: StartStep) => {
     if (k === "first") {
-      if (real) window.location.assign(LEVEL_CHECK);
+      if (real) void level.go();
       else markStartDone("first");
       return;
     }

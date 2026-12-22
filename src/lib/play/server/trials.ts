@@ -126,8 +126,13 @@ function subjectOfScope(scope: TrialScope): "math" | "reading" {
 
 /** Starts the scope's next round, resumes the open one while its time lasts, or sets an expired,
  *  unsubmitted one aside and starts the next (abandonStaleTrial). */
-export async function startTrial(clerkId: string, scope: TrialScope): Promise<RunView> {
-  if (scope.kind === "section") return startTimeTrial(clerkId, sectionOf(scope));
+export async function startTrial(
+  clerkId: string,
+  scope: TrialScope,
+  /** Made ready behind its placard: the clock waits for Start (time-trial-run.ts, beginTrial). */
+  wait = false
+): Promise<RunView> {
+  if (scope.kind === "section") return startTimeTrial(clerkId, sectionOf(scope), wait);
   const skills = skillsIn(scope);
   if (!skills.length) throw new Error("Practice session is unavailable");
   const key = keyOf(scope);
@@ -208,6 +213,7 @@ export async function startTrial(clerkId: string, scope: TrialScope): Promise<Ru
       title: "Time trial",
       grading: "end",
       trial: start,
+      ...(wait ? { waiting: true as const } : {}),
       play: {
         mode: "trial",
         scope,

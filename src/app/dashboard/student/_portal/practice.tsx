@@ -20,8 +20,9 @@ import lib from "./library.module.css";
 import styles from "./practice.module.css";
 import { GoButton } from "./GoButton";
 import { UpcomingWorkshops } from "./Workshops";
-import { openEndless, openFlashcards, openTrial, openWordline } from "./endless";
-import { DailyStart } from "./DailyStart";
+import { openStudy } from "./study";
+import { requestOf } from "./play/requestOf";
+import { useWarm } from "./play/warm";
 import { usePlay } from "./play/usePlay";
 import { useStill } from "@/lib/painting/useStill";
 
@@ -451,9 +452,7 @@ export function Today() {
   });
   const playTask = (key: string) => {
     playingKey.current = key;
-    if (key === "daily")
-      play({ kind: "daily" }, null, (start) => <DailyStart onStart={() => start()} onGo={start} />);
-    else play({ kind: "challenge" }, null);
+    play({ kind: key === "daily" ? "daily" : "challenge" }, null);
   };
   return (
     <section className={`${lib.glass} ${styles.today}`} aria-label="Today">
@@ -535,6 +534,20 @@ export function Modes({
   /* workshops are for Pro and the taught plans; Free and Practice see them locked (founder,
      2026-11-14); a taught student finds them in Today's place instead */
   const showWorkshops = real ? real.plan === "practice" : workshops;
+  const { layer, play } = usePlay();
+  const warm = useWarm(real ? [] : null);
+  // Free's 50 questions used up: what asks new questions opens the Upgrade sheet
+  const out = gate !== null && isLocked("questions", gate.planId, gate.access);
+  /** The whole section's endless run or time trial, for the two rows that start one. */
+  const startOf = (icon: string) =>
+    section && (icon === "endless" || icon === "trial")
+      ? requestOf(icon, { kind: "section", name: section }, real !== null)
+      : null;
+  // asked for as the pointer or the finger arrives, a moment before the press
+  const ahead = (icon: string) => {
+    const start = startOf(icon);
+    if (start && !out) warm(start);
+  };
   const lockedWorkshops = real !== null && isLocked("workshops", real.planId, real.access);
   return (
     <section className={`${lib.glass} ${styles.modes}`} aria-label="More practice">
@@ -563,21 +576,14 @@ export function Modes({
             <button
               type="button"
               className={styles.mode}
-              onClick={() => {
-                // Free's 50 questions used up: what asks new questions opens the Upgrade sheet
-                const out = gate !== null && isLocked("questions", gate.planId, gate.access);
-                if (mode.icon === "endless" && section)
-                  return out
-                    ? askUpgrade("questions")
-                    : openEndless({ kind: "section", name: section });
-                // a time trial on the whole section opens its start page (TrialStart.tsx)
-                if (mode.icon === "trial" && section)
-                  return out
-                    ? askUpgrade("questions")
-                    : openTrial({ kind: "section", name: section });
+              onPointerEnter={() => ahead(mode.icon)}
+              onFocus={() => ahead(mode.icon)}
+              onClick={(e) => {
+                const start = startOf(mode.icon);
+                if (start) return out ? askUpgrade("questions") : play(start, e.currentTarget);
                 // the flashcards and Word Line ask nothing of the bank, so no plan locks them
-                if (mode.icon === "cards") return openFlashcards(section ?? "Library");
-                if (mode.icon === "word") return openWordline(section ?? "Library");
+                if (mode.icon === "cards") return openStudy("flashcards", section ?? "Library");
+                if (mode.icon === "word") return openStudy("wordline", section ?? "Library");
                 if (!real) return;
                 // the list of full-length exams, which knows which one is next and what the plan
                 // still opens
@@ -590,23 +596,8 @@ export function Modes({
           </li>
         ))}
       </ul>
+      {layer}
     </section>
-  );
-}
-
-/** A time trial on one domain, as a row like the modes above (DomainPage). */
-export function TrialButton({ kind, name }: { kind: "skill" | "domain"; name: string }) {
-  return (
-    <button
-      type="button"
-      className={styles.mode}
-      onClick={() => {
-        openTrial({ kind, name });
-      }}
-    >
-      <Tile name="trial" />
-      <b>Time trial</b>
-    </button>
   );
 }
 
@@ -620,18 +611,40 @@ export function Lock({ size = 16 }: { size?: number }) {
   );
 }
 
-/** Endless mode for one skill or one domain, as a row like the modes above (SkillPage, DomainPage). */
-export function EndlessButton({ kind, name }: { kind: "skill" | "domain"; name: string }) {
+/** Endless mode, or a time trial, on one domain, as a row like the modes above (DomainPage). Its questions
+ *  are asked for as the pointer or the finger arrives, a moment before the press. */
+function OnOne({
+  mode,
+  label,
+  on,
+}: {
+  mode: "endless" | "trial";
+  label: string;
+  on: { kind: "skill" | "domain"; name: string };
+}) {
+  const real = usePortalData() !== null;
+  const { layer, play } = usePlay();
+  const warm = useWarm(real ? [] : null);
+  const request = requestOf(mode, on, real);
   return (
-    <button
-      type="button"
-      className={styles.mode}
-      onClick={() => {
-        openEndless({ kind, name });
-      }}
-    >
-      <Tile name="endless" />
-      <b>Endless mode</b>
-    </button>
+    <>
+      <button
+        type="button"
+        className={styles.mode}
+        onPointerEnter={() => warm(request)}
+        onFocus={() => warm(request)}
+        onClick={(e) => play(request, e.currentTarget)}
+      >
+        <Tile name={mode} />
+        <b>{label}</b>
+      </button>
+      {layer}
+    </>
   );
 }
+export const TrialButton = (on: { kind: "skill" | "domain"; name: string }) => (
+  <OnOne mode="trial" label="Time trial" on={on} />
+);
+export const EndlessButton = (on: { kind: "skill" | "domain"; name: string }) => (
+  <OnOne mode="endless" label="Endless mode" on={on} />
+);

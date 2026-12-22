@@ -163,9 +163,32 @@ export const TRIAL_GRACE_MS = 5_000;
 /** Whether an open round's time is up (its limit and the grace), by the server's clock. A time
  *  trial's clock is the server's: the round started when the server made it. */
 export function trialTimeIsUp(run: Pick<RunRecord, "startedAt" | "form">, now = Date.now()) {
+  if (run.form.waiting) return false; // its clock has not started
   const seconds = run.form.sections[0]?.seconds;
   const started = Date.parse(run.startedAt);
   return !!seconds && Number.isFinite(started) && now - started > seconds * 1000 + TRIAL_GRACE_MS;
+}
+
+/** How long a round made ready and never started is kept. */
+const WAITING_MS = 60 * 60_000;
+
+/** Start was pressed on a round that was made ready behind its placard: its clock starts now. A round
+ *  already under way keeps its own start. Returns when it started. */
+export async function beginTrial(clerkId: string, runId: string): Promise<{ startedAt: string }> {
+  const run = await getOwnedRun(runId, clerkId);
+  if (!run || run.kind !== "time-trial" || run.completedAt)
+    throw new Error("Practice session is unavailable");
+  if (!run.form.waiting) return { startedAt: run.startedAt };
+  const { waiting: _, ...form } = run.form;
+  const startedAt = new Date().toISOString();
+  const { error } = await (createAdminClient() as unknown as SupabaseClient)
+    .from("quiz_runs")
+    .update({ form, started_at: startedAt })
+    .eq("id", run.id)
+    .eq("student_id", clerkId)
+    .is("completed_at", null);
+  if (error) throw new Error("Run could not be saved");
+  return { startedAt };
 }
 
 /** An open round whose time is up with nothing submitted (Exit does not submit; a tab can come
@@ -177,14 +200,27 @@ export async function abandonStaleTrial(
   responses: readonly RunResponse[],
   now = Date.now()
 ): Promise<ReadonlySet<string> | null> {
-  if (responses.length || !trialTimeIsUp(run, now)) return null;
+  if (responses.length) return null;
+  if (run.form.waiting) {
+    // made ready behind its placard and never started: good for an hour (the pace, the accuracy and the
+    // questions are the student's of then), and nobody saw its questions
+    if (now - Date.parse(run.startedAt) < WAITING_MS) return null;
+    await abandonOpenRun(run);
+    return new Set();
+  }
+  if (!trialTimeIsUp(run, now)) return null;
   await abandonOpenRun(run);
   return new Set(run.form.sections.flatMap((s) => s.questionIds));
 }
 
 /** Starts the section's next round, resumes the open one while its time lasts, or sets an
  *  expired, unsubmitted one aside and starts the next. */
-export async function startTimeTrial(clerkId: string, rawSection: string): Promise<RunView> {
+export async function startTimeTrial(
+  clerkId: string,
+  rawSection: string,
+  /** Made ready behind its placard: the clock waits for Start (beginTrial). */
+  wait = false
+): Promise<RunView> {
   const section = trialSectionSchema.parse(rawSection);
   // what does not wait on the plan is read beside the open run (speed pass, 2026-12-03); the open
   // run still wins, and the plan's limit is met only after it
@@ -246,6 +282,7 @@ export async function startTimeTrial(clerkId: string, rawSection: string): Promi
       title: "Time trial",
       grading: "end",
       trial: standing,
+      ...(wait ? { waiting: true as const } : {}),
       // the portal's coins and ending (src/lib/play)
       play: {
         mode: "trial",

@@ -102,6 +102,7 @@ export const APP_ROUTES: readonly string[] = [
   "/api/cron/trial-reminders",
   "/api/email/subscribe",
   "/api/onboarding/submit",
+  "/api/play/start",
   "/api/play/state",
   "/api/schedule/hours",
   "/api/score-report",

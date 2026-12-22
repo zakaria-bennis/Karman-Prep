@@ -76,7 +76,13 @@
   font-size: clamp(30px, 5vw, 44px);
   font-weight: 700;
   line-height: 1.1;
-  outline: none;
+}
+
+/* it only takes the focus so a keyboard goes on from here */
+.over h2:focus,
+.over h2:focus-visible {
+  outline: none !important;
+  box-shadow: none;
 }
 
 .ways {

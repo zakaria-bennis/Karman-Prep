@@ -139,19 +139,3 @@
     animation: none;
   }
 }
-
-/* a start page shown inside the layer (the Daily 10's, from the Library): the landscape behind it,
-   the page centered with the portal's own margins */
-.intro {
-  position: absolute;
-  inset: 0;
-  overflow-y: auto;
-  padding: 16px;
-  display: grid;
-  align-items: center;
-}
-
-.intro > * {
-  width: min(1180px, 100%);
-  margin-inline: auto;
-}

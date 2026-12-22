@@ -11,6 +11,7 @@ import { fetchUserRole } from "@/lib/supabase/queries/admin";
 import { PlanLimitError, challengeSubjectsLeft } from "@/lib/assembler/plan-gate";
 import { CHALLENGE_SUBJECTS, challengeSubjectsOpen } from "@/lib/plans";
 import { PaceError, assertStartPace } from "@/lib/assembler/pace-guard";
+import { beginTrial } from "@/lib/assembler/time-trial-run";
 import { openDailyTenRun, serveNext } from "@/lib/assembler/runs";
 import { startAnswerReads } from "@/lib/student/skill-levels-server";
 import type { RunView } from "@/lib/assembler/run-types";
@@ -151,16 +152,29 @@ export async function actionStartReview(input: { skillId?: string; questionIds?:
   );
 }
 
-export async function actionStartTrial(input: { scope: TrialScope }) {
+/** `wait`: its questions are made ready behind its placard, and the clock waits for Start. */
+export async function actionStartTrial(input: { scope: TrialScope; wait?: boolean }) {
   return wrap(() =>
     timedStart("trial", async (): Promise<Started> => {
       const id = await startingStudentId();
-      const { scope } = z.object({ scope: trialScopeSchema }).strict().parse(input);
+      const { scope, wait } = z
+        .object({ scope: trialScopeSchema, wait: z.boolean().optional() })
+        .strict()
+        .parse(input);
       // the server's clock beside the round: its countdown runs from the server's start
-      const view = await startTrial(id, scope);
+      const view = await startTrial(id, scope, wait);
       return { view: { ...view, serverNow: new Date().toISOString() }, seed: seedOf(id) };
     })
   );
+}
+
+/** Start was pressed on a trial made ready behind its placard: its clock starts now. */
+export async function actionBeginTrial(input: { runId: string }) {
+  return wrap(async () => {
+    const id = await studentId();
+    const { runId } = z.object({ runId: z.string().uuid() }).strict().parse(input);
+    return beginTrial(id, runId);
+  });
 }
 
 export async function actionUseSecondChance(input: { runId: string; questionId: string }) {

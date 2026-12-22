@@ -12,6 +12,7 @@ const { play, refresh, opened } = vi.hoisted(() => ({
   opened: vi.fn(async () => ({ ok: true })),
 }));
 let data: unknown = null;
+const warm = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("./portalData", () => ({
   usePortalData: () => data,
@@ -29,7 +30,7 @@ vi.mock("./equipped", () => ({
   useEquipped: () => ({ face: "fox", outfit: {} }),
   setEquipped: vi.fn(),
 }));
-vi.mock("./DailyStart", () => ({ DailyStart: () => null }));
+vi.mock("./play/warm", () => ({ useWarm: warm }));
 vi.mock("./HomeworkChallenge", () => ({
   ChallengeBanner: () => null,
   ChallengeCard: ({ quiet }: { quiet: boolean }) => (
@@ -157,7 +158,7 @@ describe("Today", () => {
     ]);
   });
 
-  it("opens a time trial's rules first, with the skills it is on", () => {
+  it("starts a time trial on its skills", () => {
     data = student({ dailyDone: true });
     const skills = ["m-circles", "m-radians"];
     (data as ReturnType<typeof student>).homework.work = [
@@ -165,9 +166,21 @@ describe("Today", () => {
     ];
     show();
     fireEvent.click(screen.getByRole("button", { name: "Start Geometry and Trigonometry" }));
-    expect(screen.getByText("Circle theorems, Radians")).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Start time trial/ })).toBeTruthy();
-    expect(play).not.toHaveBeenCalled();
+    expect(play).toHaveBeenCalledWith({
+      kind: "trial",
+      scope: { kind: "skills", skillIds: skills },
+    });
+  });
+
+  it("keeps the next two things ready: the Daily 10, then the first task that plays", () => {
+    data = student();
+    show();
+    const set = { kind: "set", skillId: "m-percentages", skill: "Percentages" };
+    expect(warm.mock.lastCall![0]).toEqual([{ kind: "daily" }, set]);
+    cleanup();
+    data = student({ dailyDone: true });
+    show();
+    expect(warm.mock.lastCall![0]).toEqual([set]);
   });
 
   it("names the week's focus, and offers Endless mode only once the day is done", () => {

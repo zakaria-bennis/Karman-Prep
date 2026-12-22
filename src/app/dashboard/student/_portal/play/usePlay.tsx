@@ -5,7 +5,7 @@
 // Start calls the activity's start action itself, at once (openActivity.ts), so the questions are on
 // their way even while the layer's code is still loading (sub-second starts, 2026-12-04).
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { speedStart } from "@/lib/analytics/speed";
 import type { PlayScope, TrialScope } from "@/lib/play/types";
@@ -14,6 +14,7 @@ import type { LocalQuestion } from "./LocalPlay";
 import { openActivity, type Opening } from "./openActivity";
 import type { Kept } from "./resume";
 import { useClerkWho, waitsForClerk } from "./useClerkWho";
+import { forgetWarm } from "./warm";
 
 const load = () => import("./PlayLayer");
 const LazyPlayLayer = dynamic(() => load().then((m) => m.PlayLayer), { ssr: false });
@@ -41,7 +42,10 @@ export type PlayRequest =
   | { kind: "challenge"; noWorld?: boolean }
   | { kind: "strategy"; skillId: string; skill: string; questions: LocalQuestion[] }
   /** The design page (no student signed in): made-up questions, a made-up ending. */
-  | { kind: "demo"; title: string; questions: LocalQuestion[] };
+  | { kind: "demo"; title: string; questions: LocalQuestion[]; placard?: DemoPlacard };
+
+/** The design page's placard, with made-up numbers. */
+export type DemoPlacard = { kind: "trial" | "endless" | "daily"; name: string };
 
 /** A start page's player: `play(request, startButton)` opens an activity over the portal. */
 export function usePlay(
@@ -52,7 +56,6 @@ export function usePlay(
   const [now, setNow] = useState<{
     request: PlayRequest;
     from: DOMRect | null;
-    intro?: (start: (from?: Element | null) => void) => ReactNode;
     starting?: Opening;
     resume?: Kept;
   } | null>(null);
@@ -73,22 +76,17 @@ export function usePlay(
   // a page that leaves with its layer open lets the others play again
   useEffect(() => release, [release]);
   const play = useCallback(
-    (
-      request: PlayRequest,
-      from?: Element | null,
-      intro?: (start: (from?: Element | null) => void) => ReactNode
-    ) => {
+    (request: PlayRequest, from?: Element | null) => {
       if (!take()) return;
-      // with a start page shown first (intro), nothing starts until its own Start is pressed
       let starting: Opening | undefined;
-      if (!intro && (clerk.ready || !waitsForClerk(request.kind))) {
+      if (clerk.ready || !waitsForClerk(request.kind)) {
         speedStart("quiz_start");
         speedStart("quiz_fetch");
         starting = openActivity(request, clerk.who);
         // the layer reports a failure; an unhandled rejection here would only be noise
         starting.catch(() => undefined);
       }
-      setNow({ request, from: from?.getBoundingClientRect() ?? null, intro, starting });
+      setNow({ request, from: from?.getBoundingClientRect() ?? null, starting });
     },
     [clerk.ready, clerk.who, take]
   );
@@ -109,12 +107,13 @@ export function usePlay(
           key={JSON.stringify(now.request)}
           request={now.request}
           from={now.from}
-          intro={now.intro}
           starting={now.starting}
           resume={now.resume}
           actions={actions}
           onClose={(finished) => {
             release();
+            // what was made ready was for the student as they were before this
+            if (finished) forgetWarm();
             setNow(null);
             onClosed?.(finished);
           }}

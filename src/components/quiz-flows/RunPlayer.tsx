@@ -35,6 +35,8 @@ export function RunPlayer({
   open,
   initial = null,
   intro,
+  ahead,
+  onBegin,
   bare = false,
   exitHref,
   lessonHref = null,
@@ -49,6 +51,10 @@ export function RunPlayer({
   initial?: RunView | null;
   /** Shown before a timed run starts; the player opens the run when the student continues. */
   intro?: (start: () => void, pending: boolean) => ReactNode;
+  /** Makes the run ready while the intro is read, so its button opens the first question. */
+  ahead?: () => Promise<RunActionResult<RunView>>;
+  /** The student pressed the intro's button, and the run is here. */
+  onBegin?: (run: RunView) => void;
   /** The intro is a whole screen of its own (FlowStage), not a card inside the old shell. */
   bare?: boolean;
   exitHref: string;
@@ -84,14 +90,23 @@ export function RunPlayer({
     }
   }, []);
 
+  const made = useRef<Promise<RunActionResult<RunView>> | null>(null);
   const begin = useCallback(async () => {
     setStarted(true);
-    const next = await call(open);
-    if (next) setRun(next);
-  }, [call, open]);
+    const early = made.current;
+    made.current = null;
+    const next = await call(async () => {
+      const r = await early?.catch(() => null);
+      return r?.ok ? r : open();
+    });
+    if (!next) return;
+    onBegin?.(next);
+    setRun(next);
+  }, [call, open, onBegin]);
 
   useEffect(() => {
     if (!run && started) void begin();
+    else if (!run && ahead) made.current = ahead();
     // Open once on arrival; later opens come from the student's own action.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

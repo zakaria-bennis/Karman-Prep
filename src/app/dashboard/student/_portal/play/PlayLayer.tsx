@@ -2,7 +2,9 @@
 // Every activity, played for real from its start page to its ending (overnight build, 2026-11-22).
 // A start page (the skill page, the Daily 10's, endless's, a time trial's, the challenge banner, a
 // lesson's compass) calls `play(request, from)`; this layer covers the portal and:
-//   opens    the Start button's glass grows into the whole screen while the questions are fetched
+//   placard  a time trial, endless and the Daily 10 open under their placard (Placard.tsx), over the quiz,
+//            blurred, while the questions load behind it: its Start is the start (founder, 2026-12-22)
+//   opens    anything else: the Start button's glass grows into the whole screen while the questions are fetched
 //            (something new, not a mirror of the ending's transition: founder, 2026-11-20)
 //   plays    the activity on the real quiz screen (RunPlay, ChallengePlay, LocalPlay)
 //   ends     the last question is carried into the ending (ActivityEnd), which banks nothing itself:
@@ -11,21 +13,11 @@
 // With less motion asked for, nothing animates.
 import gsap from "gsap";
 import { useRouter } from "next/navigation";
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-  type ReactNode,
-} from "react";
-import { portalFontVars } from "@/components/portal/fonts";
-import { QuizWorld } from "@/components/learn/quiz-shell/QuizWorld";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { speedEnd, speedStart } from "@/lib/analytics/speed";
 import { SLOW_WAIT_MS, failedToReach, isOnline, useBrowserOnline } from "@/lib/connection/online";
 import { prefersStill } from "@/lib/painting/motion";
-import { actionFinishStrategy } from "@/app/learn/play-actions";
+import { actionBeginTrial, actionFinishStrategy } from "@/app/learn/play-actions";
 import { actionResumeRun } from "@/app/learn/quiz-run-actions";
 import type { RunView } from "@/lib/assembler/run-types";
 import { isFinishing, untilFinished } from "@/lib/quiz/until-finished";
@@ -41,9 +33,9 @@ import type { EndActions, EndView } from "./end-view";
 import { LocalPlay } from "./LocalPlay";
 import { openActivity, reopenActivity, type Opened, type Opening } from "./openActivity";
 import { forget, putBack, remember, type Kept, type Reopen } from "./resume";
+import { placardOf, PlacardOver } from "./Placard";
 import { RunPlay } from "./RunPlay";
 import type { PlayRequest } from "./usePlay";
-import shellStyles from "../shell.module.css";
 import styles from "./play.module.css";
 
 /** A request that never reached the server: the sentence depends on whether there is a connection. */
@@ -52,7 +44,6 @@ function unreached(): Phase {
 }
 
 type Phase =
-  | { at: "intro" }
   | { at: "opening" }
   // `net`: the connection was gone when it failed, so it opens again by itself once it is back
   | { at: "error"; text: string; limit?: boolean; done?: boolean; net?: boolean }
@@ -65,6 +56,20 @@ const askRun = (runId: string) => async (): Promise<RunView | null> => {
   const r = await actionResumeRun({ runId });
   return r.ok ? r.value : null;
 };
+
+/** Already begun: some answers are in, or a time trial's clock is running. */
+const underway = (view: RunView) =>
+  view.trial ? !view.trial.waiting : Object.keys(view.reviews ?? {}).length > 0;
+const waitingTrial = (o: Opened) => o.kind === "run" && !!o.view.trial?.waiting;
+
+/** Tells the server the round has begun, asked twice. Should neither get through, the round still counts:
+ *  its time comes with its answers. */
+async function beginOnServer(runId: string) {
+  for (let tries = 0; tries < 2; tries++) {
+    const r = await actionBeginTrial({ runId }).catch(() => null);
+    if (r?.ok) return;
+  }
+}
 
 /** The made-up ending of a local play (a strategy quiz's coins come from the server). */
 function localEnd(request: PlayRequest, right: boolean[], wallet: number): EndView {
@@ -85,31 +90,6 @@ function localEnd(request: PlayRequest, right: boolean[], wallet: number): EndVi
   };
 }
 
-/** The portal's look (light or dark, how frosted, the text size), read off the portal under the layer.
- *  The layer sits on the page's body, outside the portal, so a start page shown in it (the Daily 10's,
- *  opened from the Library) gets the portal's glass from here; without it the page drew with no glass
- *  and no colours (found 2026-12-03). */
-function usePortalLook(): { mode: "dark" | "light"; style: CSSProperties } {
-  const [look, setLook] = useState<{ mode: "dark" | "light"; style: CSSProperties }>({
-    mode: "dark",
-    style: {},
-  });
-  useLayoutEffect(() => {
-    const shell = document.querySelector<HTMLElement>(".kp-shell[data-mode]");
-    const mode =
-      (shell?.dataset.mode ?? document.documentElement.getAttribute("data-kp-mode")) === "light"
-        ? "light"
-        : "dark";
-    const style: Record<string, string> = {};
-    for (const name of ["--frost-k", "--text-k"]) {
-      const value = shell?.style.getPropertyValue(name);
-      if (value) style[name] = value;
-    }
-    setLook({ mode, style: style as CSSProperties });
-  }, []);
-  return look;
-}
-
 /** How the activity on screen would reopen after a reload (resume.ts); null when it is not kept. */
 function reopenOf(request: PlayRequest, opened: Opened): Reopen | null {
   if (opened.kind === "run") return { kind: "run", runId: opened.view.id, seed: opened.seed };
@@ -120,7 +100,6 @@ function reopenOf(request: PlayRequest, opened: Opened): Reopen | null {
 export function PlayLayer({
   request: asked,
   from: startedFrom,
-  intro,
   starting,
   resume,
   actions,
@@ -132,9 +111,6 @@ export function PlayLayer({
   starting?: Opening;
   /** Where the Start button was, for the glass to grow from. */
   from?: DOMRect | null;
-  /** A start page shown first, inside the layer (the Daily 10's, opened from the Library):
-   *  nothing starts until its Start is pressed. */
-  intro?: (start: (from?: Element | null) => void) => ReactNode;
   /** The activity this tab had open before a reload (resume.ts): it reopens straight onto its
    *  question, with no start page and nothing growing in. */
   resume?: Kept;
@@ -154,9 +130,13 @@ export function PlayLayer({
   const wallet = portal?.rewards?.coins ?? 0;
   const root = useRef<HTMLDivElement>(null);
   const quiz = useRef<HTMLDivElement>(null);
-  const [phase, setPhase] = useState<Phase>(intro ? { at: "intro" } : { at: "opening" });
-  const [from, setFrom] = useState<DOMRect | null>(startedFrom ?? null);
-  const [begun, setBegun] = useState(!intro);
+  const [phase, setPhase] = useState<Phase>({ at: "opening" });
+  const [attempt, setAttempt] = useState(0);
+  const from = startedFrom ?? null;
+  // its placard's Start was pressed; the questions may still be on their way
+  const [begun, setBegun] = useState(false);
+  const placard = resume && request === asked && !attempt ? null : placardOf(request);
+  const under = !!placard && !begun;
   const [card, setCard] = useState<HTMLElement | null>(null);
   const worked = useRef<Record<string, number>>({});
   // a run's finish still being saved: the quiz stays, under a spinner, until it is
@@ -178,8 +158,6 @@ export function PlayLayer({
     day: string;
   } | null>(null);
   const [looking, setLooking] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-  const look = usePortalLook();
   // reopening after a reload, until the activity is on screen again
   const reopening = useRef(resume ?? null);
   // put back for the next load (it could not be reached): leaving must not let it go
@@ -211,7 +189,7 @@ export function PlayLayer({
   const reopened = request === asked && !!resume;
   const loaded = clerk.ready || !waitsForClerk(request.kind) || handedIn || reopened;
   useEffect(() => {
-    if (!begun || !loaded) return;
+    if (!loaded) return;
     let live = true;
     setPhase({ at: "opening" });
     const early = attempt === 0 && request === asked ? starting : undefined;
@@ -251,6 +229,8 @@ export function PlayLayer({
           });
           return;
         }
+        // one the student was in the middle of goes straight on
+        if (!placard || (r.kind === "run" && underway(r.view))) setBegun(true);
         setPhase({ at: "playing", opened: r });
         // a skill set's second chances, once its first question is on screen (a GET, so the first
         // answer never waits behind it: actions run one at a time)
@@ -275,7 +255,7 @@ export function PlayLayer({
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [request, attempt, begun, loaded]);
+  }, [request, attempt, loaded]);
 
   // the Start button's glass grows into the screen
   const opening = phase.at === "opening";
@@ -301,10 +281,21 @@ export function PlayLayer({
     return () => void tl.kill();
   }, [from, opening]);
 
+  // a time trial's clock starts with its placard's Start: here at once, and on the server beside it
+  useLayoutEffect(() => {
+    if (!begun || phase.at !== "playing" || phase.opened.kind !== "run") return;
+    const { opened } = phase;
+    if (!waitingTrial(opened)) return;
+    const { waiting: _, ...trial } = opened.view.trial!;
+    const startedAt = new Date(Date.now() + opened.offset).toISOString();
+    setPhase({ at: "playing", opened: { ...opened, view: { ...opened.view, trial, startedAt } } });
+    void beginOnServer(opened.view.id);
+  }, [begun, phase]);
+
   // the first question settles into place when it arrives: readable from its first frame (it rose
   // from nothing over 0.55 s, so a question that had arrived still could not be read; sub-second
   // starts, 2026-12-04)
-  const playing = phase.at === "playing";
+  const playing = phase.at === "playing" && !under;
   useLayoutEffect(() => {
     if (!playing) return;
     if (still.current) return void (still.current = false);
@@ -319,7 +310,7 @@ export function PlayLayer({
 
   // the activity on screen is kept for this tab, so a reload (Safari killing the page, a pull to
   // refresh) brings the student back to it; it is let go at its ending, on closing, or on leaving
-  const keptFor = phase.at === "playing" ? phase.opened : null;
+  const keptFor = playing ? phase.opened : null;
   const viewer = portal?.viewer;
   useEffect(() => {
     if (!keptFor || !viewer) return;
@@ -346,9 +337,9 @@ export function PlayLayer({
   const close = useCallback(() => {
     forget();
     onClose(finished);
-    // nothing was played when it closes at its start page, so there is nothing to read again
-    if (begun) router.refresh();
-  }, [onClose, router, finished, begun]);
+    // nothing was played when it closes at its placard, so there is nothing to read again
+    if (!under) router.refresh();
+  }, [onClose, router, finished, under]);
 
   const error = (text: string) => setPhase({ at: "error", text });
 
@@ -370,7 +361,12 @@ export function PlayLayer({
     if (online && offlineFail) setAttempt((n) => n + 1);
   }, [online, offlineFail]);
   let body: ReactNode = null;
-  const opened = phase.at === "playing" || phase.at === "ending" ? phase.opened : null;
+  // under its placard the quiz is not drawn yet, so its clocks and its record of the first question begin
+  // with the student's Start
+  const opened =
+    (phase.at === "playing" && !under && !waitingTrial(phase.opened)) || phase.at === "ending"
+      ? phase.opened
+      : null;
   if (opened?.kind === "run") {
     const ended = (view: RunView) => {
       setMissed(
@@ -472,23 +468,24 @@ export function PlayLayer({
   const end = phase.at === "ending" || phase.at === "ended" ? phase.end : null;
   return (
     <div ref={root} className={styles.layer} data-play={request.kind} tabIndex={-1}>
-      {phase.at === "intro" && intro && (
-        <div
-          className={`${portalFontVars} ${shellStyles.shell} ${styles.intro}`}
-          data-mode={look.mode}
-          style={look.style}
-        >
-          <QuizWorld />
-          {intro((el) => {
-            setFrom(el?.getBoundingClientRect() ?? null);
-            setBegun(true);
-          })}
-        </div>
-      )}
-      {(phase.at === "opening" || phase.at === "error") && (
+      {!placard && (phase.at === "opening" || phase.at === "error") && (
         <div className={styles.grow} data-grow aria-hidden="true" />
       )}
-      {phase.at === "opening" && (
+      {placard && (
+        <PlacardOver
+          // another round of it starts under its placard again
+          key={attempt}
+          placard={placard}
+          view={phase.at === "playing" && phase.opened.kind === "run" ? phase.opened.view : null}
+          shown={phase.at === "opening" || (phase.at === "playing" && under)}
+          behind={phase.at === "opening" || phase.at === "error" || under}
+          pressed={begun}
+          slow={slow}
+          onStart={() => setBegun(true)}
+          onClose={close}
+        />
+      )}
+      {!placard && phase.at === "opening" && (
         <div className={styles.wait} role="status">
           <span className={styles.spinner} aria-hidden="true" />
           Getting your questions ready
@@ -541,7 +538,10 @@ export function PlayLayer({
           actions={endActions(request, {
             ...actions,
             done: close,
-            again: () => setAttempt((n) => n + 1),
+            again: () => {
+              setBegun(false);
+              setAttempt((n) => n + 1);
+            },
             review: () =>
               graded && request.kind === "challenge"
                 ? setLooking(true)

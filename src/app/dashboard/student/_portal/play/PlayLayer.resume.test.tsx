@@ -11,7 +11,7 @@ const portal = vi.hoisted(() => ({
   viewer: "user_a" as string | undefined,
   rewards: { coins: 0 },
 }));
-vi.mock("../portalData", () => ({ usePortalData: () => portal }));
+vi.mock("../portalData", () => ({ usePortalData: () => portal, useStreak: () => 0 }));
 const open = vi.hoisted(() => vi.fn());
 const reopen = vi.hoisted(() => vi.fn());
 vi.mock("./useClerkWho", () => ({ useClerkWho: () => clerk, waitsForClerk: () => false }));
@@ -140,10 +140,15 @@ it("a run finished meanwhile opens on its ending, once: it is let go there", asy
   expect(recall("user_a")).toBeNull();
 });
 
+const start = () => act(async () => screen.getByRole("button", { name: "Start Daily 10" }).click());
+
 it("an activity started here is kept while it is on screen, and let go on Exit", async () => {
   open.mockResolvedValue({ kind: "run", view, seed: "s", chances: 0 });
   render(<PlayLayer request={daily} onClose={() => {}} />);
   await act(async () => {});
+  // not kept while it waits under its placard
+  expect(recall("user_a")).toBeNull();
+  await start();
   expect(recall("user_a")?.reopen).toEqual(reopenRun);
   await act(async () => screen.getByRole("button", { name: "exit" }).click());
   expect(recall("user_a")).toBeNull();
@@ -153,6 +158,7 @@ it("let go when it reaches its ending", async () => {
   open.mockResolvedValue({ kind: "run", view, seed: "s", chances: 0 });
   render(<PlayLayer request={daily} onClose={() => {}} />);
   await act(async () => {});
+  await start();
   await act(async () => screen.getByRole("button", { name: "finish" }).click());
   expect(screen.getByText("ending")).toBeTruthy();
   expect(recall("user_a")).toBeNull();
@@ -162,6 +168,7 @@ it("let go when the layer leaves the page (a reload never runs this)", async () 
   open.mockResolvedValue({ kind: "run", view, seed: "s", chances: 0 });
   const shown = render(<PlayLayer request={daily} onClose={() => {}} />);
   await act(async () => {});
+  await start();
   expect(recall("user_a")).not.toBeNull();
   shown.unmount();
   expect(recall("user_a")).toBeNull();

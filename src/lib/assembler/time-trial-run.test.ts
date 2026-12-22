@@ -91,6 +91,8 @@ import { CATALOG_SKILLS } from "@/data/curriculum/skill-catalog";
 import { PlanLimitError } from "./plan-gate";
 import {
   TRIAL_GRACE_MS,
+  abandonStaleTrial,
+  beginTrial,
   finishTimeTrial,
   loadBaselineAnswers,
   loadTrialStatus,
@@ -311,6 +313,38 @@ describe("a round's time, by the server's clock", () => {
     const untimed = run();
     untimed.form.sections[0].seconds = null;
     expect(trialTimeIsUp(untimed, started + 86_400_000)).toBe(false);
+  });
+});
+
+describe("a round made ready behind its placard", () => {
+  it("is not timed until Start, which sets the real start once", async () => {
+    await startTimeTrial("student-1", "reading", true);
+    const form = m.insertRun.mock.calls[0][0].form;
+    expect(form.waiting).toBe(true);
+    const made = { ...run(), form, startedAt: "2026-12-22T08:00:00.000Z" };
+    expect(trialTimeIsUp(made, Date.parse("2026-12-22T20:00:00Z"))).toBe(false);
+    m.getOwnedRun.mockResolvedValue(made);
+    const { startedAt } = await beginTrial("student-1", "run-1");
+    const row = m.updates.at(-1)!.row as { started_at: string; form: { waiting?: true } };
+    expect(row.started_at).toBe(startedAt);
+    expect(row.form.waiting).toBeUndefined();
+    expect(Date.now() - Date.parse(startedAt)).toBeLessThan(5000);
+    // pressed again (another tab): the round keeps its own start
+    const count = m.updates.length;
+    m.getOwnedRun.mockResolvedValue({ ...made, form: { ...form, waiting: undefined } });
+    expect(await beginTrial("student-1", "run-1")).toEqual({ startedAt: made.startedAt });
+    expect(m.updates).toHaveLength(count);
+  });
+
+  it("never started, it is kept for an hour and then made again", async () => {
+    const at = Date.parse("2026-12-22T08:00:00Z");
+    const made = { ...run(), form: { ...run().form, waiting: true as const } };
+    made.startedAt = new Date(at).toISOString();
+    expect(await abandonStaleTrial(made, [], at + 30 * 60_000)).toBeNull();
+    expect(m.abandonOpenRun).not.toHaveBeenCalled();
+    // nobody saw its questions, so none counts as seen
+    expect(await abandonStaleTrial(made, [], at + 61 * 60_000)).toEqual(new Set());
+    expect(m.abandonOpenRun).toHaveBeenCalledOnce();
   });
 });
 

@@ -9,6 +9,11 @@ export const GOAL_START_NO_SCORE = 1200;
 export const goalStart = (score: number | null): number =>
   score === null ? GOAL_START_NO_SCORE : Math.min(1600, score + GOAL_STEP_UP);
 
+/** Kept in the tab: the answers, and where the tap before the account was headed (a path on this site). */
+export const KEEP = "karman:finder";
+export const GO_NEXT = "karman:finder:next";
+export const NOT_SURE = "not_sure";
+
 /** Where a new account lands when it was made on the plan-finder's own account step (AccountStep.tsx):
  *  this flow again, signed in, which then goes on to where the tap was headed (OnboardingClient.tsx).
  *  The mark tells the page to say so at once instead of opening on the welcome. */
@@ -113,6 +118,14 @@ export const FINDER = {
      *  can connect the student's account to it. */
     first: "You'll make your parent account first, so the link connects to you.",
     message: "Here is your free Karman level check. Make your account, then start it:",
+    busy: "One moment",
+  },
+  /** The account is made: one press starts the level check (ReadyStep.tsx). */
+  ready: {
+    say: "You're all set.",
+    title: "Ready to find your score?",
+    text: "22 questions, about 30 minutes. Reading and Writing first, a short break, then Math.",
+    start: "Start my level check",
     busy: "One moment",
   },
   /** The account, made inside the flow (founder, 2026-12-21: a student who taps "Find my score" is

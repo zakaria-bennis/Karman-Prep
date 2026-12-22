@@ -12,10 +12,10 @@ import {
   barLine,
   baselineAccuracy,
   formatClock,
-  formatMultiplier,
   nextStanding,
   scoreRound,
   skillsStanding,
+  trialLevel,
   trialSeconds,
   type TrialBaseline,
   type TrialStart,
@@ -202,7 +202,7 @@ describe("skillsStanding", () => {
 
 describe("formatting", () => {
   it("formats the multiplier and the clock", () => {
-    expect(formatMultiplier(1.2)).toBe("1.20×");
+    expect([1, 0.9, 0.8].map(trialLevel)).toEqual([1, 2, 3]);
     expect(formatClock(2465)).toBe("41:05");
   });
 });

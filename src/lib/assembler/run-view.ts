@@ -2,6 +2,7 @@
  * Pure helpers for runs: grading against the sealed snapshot, the student-safe view, the
  * adaptive next question of a practice set, and the result summary.
  */
+import { accuracyBar, DEFAULT_BASELINE } from "@/lib/student/time-trial";
 import { evaluateQuizAnswer } from "@/lib/quiz-session";
 import { stableHash } from "@/lib/catalog-practice/picker";
 import {
@@ -130,6 +131,15 @@ export function buildView(run: RunRecord, responses: readonly RunResponse[]): Ru
     answered: responses.length,
     total: sections.reduce((n, s) => n + s.total, 0),
     result: run.result,
+    ...(run.form.trial
+      ? {
+          trial: {
+            multiplier: run.form.trial.multiplier,
+            bar: accuracyBar(run.form.trial.baseline ?? DEFAULT_BASELINE),
+            ...(run.form.waiting ? { waiting: true as const } : {}),
+          },
+        }
+      : {}),
     ...(run.form.play?.rescued ? { rescued: run.form.play.rescued } : {}),
   };
 }

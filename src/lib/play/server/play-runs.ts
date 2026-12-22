@@ -77,6 +77,16 @@ export function scopeName(scope: PlayScope): string {
   return scope.kind === "domain" ? scope.domain : scope.section;
 }
 
+/** How long a run made ready ahead (the portal guesses what comes next, play/warm.ts) and never answered is
+ *  kept: after that it may no longer fit the student's level. */
+const UNTOUCHED_MS = 12 * 60 * 60_000;
+/** An open run with no answer that should give way to a new one: made too long ago, or (`other`) for
+ *  another aim than the one asked for now. */
+async function untouched(open: RunRecord, other = false): Promise<boolean> {
+  if (!other && Date.now() - Date.parse(open.startedAt) < UNTOUCHED_MS) return false;
+  return (await loadResponses(open.id)).length === 0;
+}
+
 /**
  * A skill set of 8 on one of the 72 skills, adaptive within the set (up one difficulty after a right
  * answer, down one after a miss). Resumes the open one. The 72-skill's level moves when it finishes.
@@ -98,7 +108,7 @@ export async function startSkillSet(
   const levelsRead = early(loadLevels72(clerkId));
   const heard = early(answeredInRuns(clerkId));
   const open = await openRead;
-  if (open) return view(open);
+  if (open && !(await untouched(open, open.form.play?.aim !== aim))) return view(open);
   const access = await accessRead;
   // a set of eight steps through difficulties: the set's pool (practiceSetPool) and a few more
   const asked = { answered: heard, student: clerkId, wanted: SET_POOL_LIMIT + 6 };
@@ -189,7 +199,7 @@ export async function startEndless(
   const perSkill = Math.max(24, Math.ceil(ENDLESS_POOL / skills.length) * 3);
   const asked = { answered: heard, student: clerkId, wanted: endlessShare(skills.length) + 2 };
   const open = await openRead;
-  if (open) return view(open);
+  if (open && !(await untouched(open))) return view(open);
   const access = await accessRead;
   const [{ levels }, history, pool] = await Promise.all([
     levelsRead,

@@ -23,7 +23,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { FaceKind } from "./characters";
 import { setEquipped } from "./equipped";
-import { DailyStart } from "./DailyStart";
 import { DailyTen, ExamBanner, Item, wearing } from "./HomeworkBits";
 import { HomeworkReinforce } from "./HomeworkReinforce";
 import { Buddy, ClassButton, Ticker } from "./HomeworkBuddy";
@@ -42,13 +41,13 @@ import {
 } from "./homeworkData";
 import { usePortalData, useToday } from "./portalData";
 import DidntLoad, { UNREAD_WORDS } from "./DidntLoad";
-import { usePlay } from "./play/usePlay";
+import { usePlay, type PlayRequest } from "./play/usePlay";
 import { FocusLine, MoreEndless, NextWorkshop } from "./TodayParts";
 import plan from "./todayParts.module.css";
+import { demoOf } from "./play/requestOf";
+import { useWarm } from "./play/warm";
 import { everySkill, type Found } from "./progressBreakdowns";
-import { trialName, trialScopeOf } from "@/lib/play/trial-name";
-import type { TrialScope } from "@/lib/play/types";
-import { TrialStart } from "./TrialStart";
+import { trialNames, trialScopeOf } from "@/lib/play/trial-name";
 import { planTaskDoneAction } from "@/lib/study-plan/actions";
 import { deckPack, type DeckPack } from "@/lib/vocabulary/packs";
 import { skill72 } from "@/lib/skills/ids72";
@@ -91,6 +90,26 @@ const Chevron = ({ back = false }: { back?: boolean }) => (
     <path d={back ? "M14.500 6.500L9 12l5.500 5.500" : "M9.500 6.500L15 12l-5.500 5.500"} />
   </svg>
 );
+
+/** The Daily 10, among the ids of the work being played. */
+const DAILY = "daily";
+
+/** What Start plays for a piece of work: the plan's trial, set or review, or a review set the tutor sent.
+ *  Null for what is not played over the page (a lesson, cards, an exam) and, but for a trial's placard, on
+ *  the design page. */
+function startOf(piece: WorkPiece, real: boolean): PlayRequest | null {
+  const task = piece.task;
+  if (task?.type === "trial") {
+    const scope = trialScopeOf(task.skills ?? [task.skillId]);
+    return real ? { kind: "trial", scope } : demoOf("trial", trialNames(scope));
+  }
+  if (!real) return null;
+  const skill = task && skill72(task.skillId);
+  if (task?.type === "review") return { kind: "review", skillId: skill?.id };
+  if (task?.type === "set" && skill)
+    return { kind: "set", skillId: skill.id, skill: skill.name, aim: task.aim };
+  return piece.review ? { kind: "review", setId: piece.review } : null;
+}
 
 /** The day's work: what is left, and at the foot what has been done. */
 function Work({
@@ -227,23 +246,17 @@ export default function Homework({
   const playing = useRef<string | null>(null);
   const { layer, play } = usePlay(undefined, (done) => {
     const id = playing.current;
-    if (done && id) setFinished((f) => [...f, id]);
+    playing.current = null;
+    if (done && id === DAILY) setDailyDone(true);
+    else if (done && id) setFinished((f) => [...f, id]);
+    if (done && id) setCheer((n) => n + 1);
     // the plan reads what was done from the account, so leaving Today and coming back still shows it
     if (done && id && planned) router.refresh();
   });
   const [cheer, setCheer] = useState(0);
   const [dailyDone, setDailyDone] = useState(real?.dailyDone ?? false);
-  /** The Daily 10's start page is open. */
-  const [dailyOpen, setDailyOpen] = useState(false);
   /** The pack of flashcards that is open, and the plan's task it does. */
   const [cards, setCards] = useState<{ pack: DeckPack; id: string; taskId: string } | null>(null);
-  /** The plan's time trial whose start page is open. */
-  const [trial, setTrial] = useState<{ id: string; scope: TrialScope } | null>(null);
-  const closeTrial = () => {
-    setTrial(null);
-    onTrail(null);
-    window.scrollTo({ top: 0 });
-  };
   const closeCards = () => {
     setCards(null);
     onTrail(null);
@@ -269,10 +282,6 @@ export default function Homework({
   }, []);
   // leaving Homework with it open takes its heading away too
   useEffect(() => () => onTrail(null), [onTrail]);
-  const closeDaily = () => {
-    setDailyOpen(false);
-    onTrail(null);
-  };
   /** The challenge question: its banner is up, or sent away, or the question is done. */
   const [challenge, setChallenge] = useState<"banner" | "go" | "later" | "done">(
     real?.challengeDone ? "done" : "later"
@@ -330,6 +339,17 @@ export default function Homework({
       (d.classAt ? d.classAt + CLASS.minutes * 60_000 : new Date(d.date).setHours(20, 30, 0, 0)) >
         now
   );
+  // what today asks for next is made ready while the student is still looking at the list
+  useWarm(
+    real
+      ? [
+          ...(dailyDone ? [] : [{ kind: "daily" } as const]),
+          ...mark(weekFor(0))
+            [today.getDay()].work.filter((w) => w.state !== "done")
+            .flatMap((w) => startOf(w, true) ?? []),
+        ].slice(0, 2)
+      : null
+  );
   const go = (to: number) => {
     from.current = to > at ? 1 : -1;
     setAt(Math.max(FIRST, Math.min(LAST, to)));
@@ -367,30 +387,6 @@ export default function Homework({
           ];
   const R = 74;
   const round = 2 * Math.PI * R;
-
-  // its Start plays the Daily 10 over the page; played to its ending, it comes back here done
-  // (the design page skips straight to done)
-  const dailyPlayed = () => {
-    closeDaily();
-    setDailyDone(true);
-    setCheer(cheer + 1);
-  };
-  if (dailyOpen) return <DailyStart onStart={dailyPlayed} onFinished={dailyPlayed} />;
-
-  if (trial)
-    return (
-      <TrialStart
-        run={{ kind: "skill", name: trialName(trial.scope) }}
-        scope={trial.scope}
-        onClosed={(done) => {
-          if (!done) return;
-          setFinished((f) => [...f, trial.id]);
-          closeTrial();
-          setCheer(cheer + 1);
-          if (real) router.refresh();
-        }}
-      />
-    );
 
   if (cards)
     return (
@@ -594,9 +590,8 @@ export default function Homework({
               }
               daily={day.from === 0 && !dailyDone}
               onDaily={() => {
-                setDailyOpen(true);
-                onTrail({ name: "Daily 10", back: planned ? "Today" : "Homework", go: closeDaily });
-                window.scrollTo({ top: 0 });
+                playing.current = DAILY;
+                play(real ? { kind: "daily" } : demoOf("daily"));
               }}
               onFinish={(id) => {
                 const piece = day.work.find((w) => w.id === id);
@@ -608,19 +603,15 @@ export default function Homework({
                   onTrail({ name: pack.label, back: "Today", go: closeCards });
                   return window.scrollTo({ top: 0 });
                 }
-                if (task?.type === "trial") {
-                  setTrial({ id, scope: trialScopeOf(task.skills ?? [task.skillId]) });
-                  onTrail({ name: "Time trial", back: "Today", go: closeTrial });
-                  return window.scrollTo({ top: 0 });
+                // its trial, set or review starts over the page
+                const start = piece && startOf(piece, !!real);
+                if (start) {
+                  playing.current = id;
+                  return play(start);
                 }
                 if (task && real) {
                   const skill = skill72(task.skillId);
-                  if (task.type === "review") {
-                    playing.current = id;
-                    return play({ kind: "review", skillId: skill?.id });
-                  }
-                  if (!skill) return;
-                  if (task.type === "lesson") {
+                  if (skill && task.type === "lesson") {
                     void planTaskDoneAction({ taskId: task.id }).then(
                       () => router.refresh(),
                       () => undefined // not marked: it stays on the list
@@ -628,17 +619,7 @@ export default function Homework({
                     const found = everySkill.find((f) => f.skill.name === skill.name);
                     return found && onSkill?.(found);
                   }
-                  playing.current = id;
-                  return play({
-                    kind: "set",
-                    skillId: skill.id,
-                    skill: skill.name,
-                    aim: task.aim,
-                  });
-                }
-                if (piece?.review) {
-                  playing.current = id;
-                  return play({ kind: "review", setId: piece.review });
+                  return;
                 }
                 if (piece?.href) return window.location.assign(piece.href);
                 // a signed-in student's work is done only when it really is (the design page

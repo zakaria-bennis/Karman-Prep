@@ -34,8 +34,7 @@ import type { Unread as UnreadPart } from "@/lib/portal/data";
 
 /** The tabs replaced whole when their read failed (Homework says it inside itself: its exam banner stays). */
 const UNREAD_TABS: readonly UnreadPart[] = ["progress", "mistakes", "rewards"];
-import { useEndlessTrail } from "./EndlessStart";
-import { closeEndless } from "./endless";
+import { closeStudy, useStudyTrail } from "./study";
 import { accountEarly } from "./Heading";
 import { hasCohort, hasGuarantee } from "./settingsFolders";
 import type { Trail } from "./MistakeLog";
@@ -149,11 +148,11 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
   );
   const shownTrail = trail ?? named?.trail ?? null;
   const inLib = inSkill ? skill.name : page === "library" && section ? (domain ?? section) : null;
-  const endless = useEndlessTrail(setTrail);
-  /* an open endless run or time trial belongs to the page it was opened on: leaving that page, or
+  const study = useStudyTrail(setTrail);
+  /* the flashcards or Word Line belong to the page it was opened on: leaving that page, or
      picking the other section, closes it (founder, 2026-11-23: Math opened the Reading and Writing
      time trial left open earlier, with no way out) */
-  useEffect(() => closeEndless(), [page, section]);
+  useEffect(() => closeStudy(), [page, section]);
   /* where the phone's five are taken, the Mistake Log can also be opened from Progress, and then it
      goes back there */
   const [viaProgress, setViaProgress] = useState(false);
@@ -296,7 +295,7 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
       setDomain={setDomain}
       openDomain={openDomain}
       openLevel={openLevel}
-      endless={endless}
+      study={study}
       stat={stat}
       setStat={setStat}
       shownTrail={shownTrail}

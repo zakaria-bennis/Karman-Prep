@@ -13,6 +13,7 @@ import { actionResumeRun } from "@/app/learn/quiz-run-actions";
 import type { RunView } from "@/lib/assembler/run-types";
 import { actionStartReviewSet } from "@/lib/portal/review-set-actions";
 import { takeDailyMix } from "./dailyMix";
+import { takeWarm } from "./warm";
 import type { LocalQuestion } from "./LocalPlay";
 import type { Kept } from "./resume";
 import type { PlayRequest } from "./usePlay";
@@ -49,6 +50,18 @@ export function clockOffset(view: Pick<RunView, "serverNow">, now = Date.now()):
   return Number.isFinite(server) ? server - now : 0;
 }
 
+/** A start's answer, whichever way it was asked for (an action, or ahead of the press: warm.ts). */
+export type StartAnswer =
+  | { ok: true; value: { view: RunView; seed: string } }
+  | { ok: false; error: string; limit?: boolean };
+
+export async function runOpened(start: Promise<StartAnswer>): Opening {
+  const r = await start;
+  if (!r.ok) return { error: r.error, limit: r.limit };
+  const view = r.value.view;
+  return { kind: "run", view, seed: r.value.seed, chances: 0, offset: clockOffset(view) };
+}
+
 /** Calls the request's start action. A skill set's second chances are not asked here: actions run
  *  one at a time, so asking with the start kept the first question waiting a whole round trip more;
  *  the layer asks once the run is on screen. */
@@ -58,17 +71,10 @@ export async function openActivity(
   who?: string | null
 ): Opening {
   const fail = (r: { error: string; limit?: boolean }) => ({ error: r.error, limit: r.limit });
-  const run = async (
-    start: Promise<
-      | { ok: true; value: { view: RunView; seed: string } }
-      | { ok: false; error: string; limit?: boolean }
-    >
-  ): Opening => {
-    const r = await start;
-    if (!r.ok) return fail(r);
-    const view = r.value.view;
-    return { kind: "run", view, seed: r.value.seed, chances: 0, offset: clockOffset(view) };
-  };
+  const run = runOpened;
+  // made ready before it was pressed; one that failed is asked for again here
+  const ahead = await takeWarm(request, who)?.catch(() => null);
+  if (ahead && !("error" in ahead)) return ahead;
   switch (request.kind) {
     case "set":
       return run(actionStartSkillSet({ skillId: request.skillId, aim: request.aim }));
@@ -81,7 +87,8 @@ export async function openActivity(
       if (request.setId) return run(actionStartReviewSet({ setId: request.setId }));
       return run(actionStartReview({ skillId: request.skillId, questionIds: request.questionIds }));
     case "trial":
-      return run(actionStartTrial({ scope: request.scope }));
+      // its clock waits for the placard's Start
+      return run(actionStartTrial({ scope: request.scope, wait: true }));
     case "challenge": {
       const r = await actionChallengeToday();
       if (!r.ok) return fail(r);

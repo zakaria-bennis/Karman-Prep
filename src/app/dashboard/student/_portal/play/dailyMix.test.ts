@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const reads = vi.hoisted(() => ({ n: 0 }));
-vi.mock("@/app/learn/play-actions", () => ({
-  actionDailyMix: vi.fn(async () => ({ ok: true, value: { read: ++reads.n } })),
+vi.mock("./postStart", () => ({
+  postStart: vi.fn(async () => ({ ok: true, value: { read: ++reads.n } })),
 }));
 
 import { dailyMix, forgetDailyMix, takeDailyMix } from "./dailyMix";

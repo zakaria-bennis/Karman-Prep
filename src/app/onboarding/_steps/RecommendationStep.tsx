@@ -7,10 +7,8 @@ import { Sheet } from "@/components/plans/Sheet";
 import type { PriceProps } from "@/components/site/deal/pricing-data";
 import CallForm, { type CallMe, type CallWords } from "@/components/site/private/CallForm";
 import { planSummary, type Recommendation } from "@/lib/onboarding/recommend-plan";
+import { LEVEL_CHECK } from "@/components/level-check/ahead";
 import { FINDER, FINDER_PARENT } from "./shared";
-
-/** Where the level check is taken (12 Reading and Writing, 10 Math, an estimated score at the end). */
-export const LEVEL_CHECK = "/learn/diagnostic";
 
 /** What the pop-ups need, read on the server: every plan and the one the account already has (for
  *  "See every plan"), and the free-call form's words, today, and the account's name. */

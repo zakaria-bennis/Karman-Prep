@@ -14,7 +14,7 @@ import gsap from "gsap";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { confetti } from "@/components/quiz-flows/stage-motion";
 import { prefersStill } from "@/lib/painting/motion";
-import { formatClock } from "@/lib/student/time-trial";
+import { formatClock, trialLevel } from "@/lib/student/time-trial";
 import { Buddy } from "../HomeworkBuddy";
 import hw from "../homework.module.css";
 import lib from "../library.module.css";
@@ -59,8 +59,8 @@ function verdictOf(view: EndView, share: number) {
   if (view.activity === "trial" && view.trial)
     return view.trial.held
       ? view.trial.next < view.trial.multiplier
-        ? "Faster next round"
-        : "Fastest pace held"
+        ? `Level ${trialLevel(view.trial.next)} next`
+        : `Level ${trialLevel(view.trial.multiplier)} held`
       : view.trial.timeUp
         ? "Out of time"
         : "Hold steady";
@@ -343,8 +343,7 @@ export function ActivityEnd({
             </h2>
             {view.activity === "trial" && view.trial && (
               <p className={o.sub} data-about>
-                Round {view.trial.round} at {view.trial.multiplier.toFixed(1)}× time, next{" "}
-                {view.trial.next.toFixed(1)}×
+                Level {trialLevel(view.trial.multiplier)}
               </p>
             )}
           </div>

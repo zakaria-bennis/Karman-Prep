@@ -1,13 +1,14 @@
 "use client";
-// Today's Daily 10, read once for its start page and its Start (speed pass, 2026-12-03). The start page
-// lists the ten while the student reads it; Start then plays that same answer at once instead of
-// asking the server for it a second time (which took about two and a half seconds on the live site).
-import { actionDailyMix } from "@/app/learn/play-actions";
+// Today's Daily 10, read once: made ready while the student is still on Today (warm.ts), then played by its
+// Start (speed pass, 2026-12-03). It is not an action: those run one at a time, and a press would wait
+// behind this one.
+import type { actionDailyMix } from "@/app/learn/play-actions";
+import { postStart } from "./postStart";
 
 type MixResult = Awaited<ReturnType<typeof actionDailyMix>>;
 
 /** How long a read stays good for Start: answers given in another tab meanwhile are caught by the
- *  quiz itself, but a start page left open for long is read again. */
+ *  quiz itself, but one read long ago is read again. */
 const FRESH_MS = 10 * 60_000;
 
 let held: { key: string; at: number; read: Promise<MixResult> } | null = null;
@@ -19,12 +20,12 @@ let held: { key: string; at: number; read: Promise<MixResult> } | null = null;
 const keyOf = (timeZone: string, who: string | null | undefined) =>
   `${who ?? "-"}|${timeZone}|${new Date().toDateString()}`;
 
-/** Today's mix for the start page: the read under way or kept, or a new one. */
+/** Today's mix, ahead of its Start: the read under way or kept, or a new one. */
 export function dailyMix(timeZone: string, who: string | null | undefined): Promise<MixResult> {
   const key = keyOf(timeZone, who);
   if (held && held.key !== key) held = null;
   if (held && Date.now() - held.at < FRESH_MS) return held.read;
-  const read = actionDailyMix({ timeZone });
+  const read = postStart({ kind: "daily", timeZone }) as Promise<MixResult>;
   const mine = { key, at: Date.now(), read };
   held = mine;
   // a failed read is never kept: the next start page asks again
