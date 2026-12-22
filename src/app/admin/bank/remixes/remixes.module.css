@@ -117,4 +117,9 @@
   .did {
     display: none;
   }
+
+  /* the choice takes the line under the heading, whole */
+  header:has(> .views) {
+    flex-wrap: wrap;
+  }
 }

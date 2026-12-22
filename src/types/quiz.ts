@@ -312,18 +312,6 @@ export interface QuestionResponse {
   answered_at: string;
 }
 
-export interface FlaggedQuestion {
-  id: string;
-  question_id: string;
-  student_id: string;
-  node_id: string;
-  flag_note: string | null;
-  created_at: string;
-  resolved: boolean;
-  resolved_by: string | null;
-  resolved_at: string | null;
-}
-
 export interface TutorNodeOverride {
   id: string;
   tutor_id: string;
