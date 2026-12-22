@@ -595,7 +595,7 @@ export async function loadPortalData(
   const sittings = drawSittings((at) => student.days - between(dayKey(at), today));
   const working = NAMES.filter((n) => skills[n].level === 1 || skills[n].level === 2);
   const workshops = (calendar?.events ?? [])
-    // workshops, and the office hours every paid plan may drop in on
+    // workshops, and the office hours those plans may drop in on
     .map((e) => workshopOf(e, working, calendar?.timeZone ?? "America/Chicago"));
 
   return {

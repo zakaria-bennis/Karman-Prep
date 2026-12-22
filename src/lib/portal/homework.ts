@@ -248,7 +248,7 @@ export type RealWorkshop = {
   time: string;
   fits: boolean;
   saved: boolean;
-  /** Office hours are open to every paid plan, with no spot to save. */
+  /** Office hours are open to Pro, Cohort and Private, with no spot to save. */
   kind: "workshop" | "office_hours";
   start: string;
   end: string;

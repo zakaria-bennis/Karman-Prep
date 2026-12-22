@@ -25,7 +25,7 @@ export async function actionSetEventSpot(raw: unknown): Promise<SpotResult> {
     return { ok: false, message: "You’re previewing this student, so spots can’t be saved." };
   }
   if (!canUse(ctx.plan, "live:workshops")) {
-    return { ok: false, message: "Workshops and office hours come with every paid plan." };
+    return { ok: false, message: "Workshops come with Pro, the Cohort and Private." };
   }
 
   // live_events is newer than the generated database types, so this client is untyped.

@@ -24,6 +24,7 @@ import { takeRevenueSnapshot } from "@/lib/admin/money/snapshot";
 import { rollPassedSatDates } from "@/lib/student/sat-dates";
 import { dropOldQuestions } from "@/lib/site-ask/limit";
 import { dropOldAsks } from "@/lib/question-ask/limit";
+import { keepWeeklyWorkshops } from "@/lib/workshops/weekly";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 // Force Node runtime — we use `@supabase/supabase-js` with the
@@ -91,6 +92,13 @@ export const GET = withCronInstrumentation("sync-sat-dates", async (req: Request
     await dropOldAsks(supabase as unknown as SupabaseClient);
   } catch (err) {
     console.error("[sync-sat-dates] deleting old ask-bar rows threw:", err);
+  }
+
+  // The next four Sundays' workshops are on the calendar (src/lib/workshops/weekly.ts)
+  try {
+    await keepWeeklyWorkshops(supabase as unknown as SupabaseClient);
+  } catch (err) {
+    console.error("[sync-sat-dates] adding the weekly workshops threw:", err);
   }
 
   // 2. Try the live scraper. Failure is non-fatal: the seed above
