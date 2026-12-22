@@ -29,52 +29,59 @@ export function Try({ q, onPick }: { q: TryStep["q"]; onPick(ok: boolean): void 
       why.current?.scrollIntoView({ block: "nearest", behavior: still ? "auto" : "smooth" });
   }, [done, still]);
   return (
-    <>
-      {q.passage && (
-        <div className={s.passage}>
-          {q.passage.split("\n\n").map((p, i) => (
-            <LessonText key={i} text={p} as="p" />
-          ))}
+    // what it is about on the left and the question on the right, as in the quiz, where there is room
+    <div className={s.try} data-about={q.passage || q.figure ? "" : undefined}>
+      {(q.passage || q.figure) && (
+        <div className={s.about}>
+          {q.passage && (
+            <div className={s.passage}>
+              {q.passage.split("\n\n").map((p, i) => (
+                <LessonText key={i} text={p} as="p" />
+              ))}
+            </div>
+          )}
+          {q.figure && <Figure fig={q.figure} className={s.figure} />}
         </div>
       )}
-      {q.figure && <Figure fig={q.figure} className={s.figure} />}
-      <p className={s.question}>
-        <LessonText text={q.text} />
-      </p>
-      <ul className={s.letters} aria-label="Answer choices">
-        {q.choices.map((c, i) => (
-          <li key={i}>
-            <motion.button
-              type="button"
-              className={s.letter}
-              data-state={
-                !done ? undefined : i === q.right ? "right" : i === picked ? "wrong" : "out"
-              }
-              disabled={done}
-              onClick={() => pick(i)}
-              whileTap={still ? undefined : { scale: 0.985 }}
-              animate={picked === i && i !== q.right && !still ? SHAKE : { x: 0 }}
-              transition={picked === i ? shake : pop}
-            >
-              <i>{LETTERS[i]}</i>
-              <LessonText text={c} display />
-            </motion.button>
-          </li>
-        ))}
-      </ul>
-      {done && (
-        <motion.div
-          ref={why}
-          className={s.reason}
-          data-good={picked === q.right || undefined}
-          role="status"
-          initial={still ? false : { opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={slide}
-        >
-          <LessonText text={q.why} />
-        </motion.div>
-      )}
-    </>
+      <div className={s.asked}>
+        <p className={s.question}>
+          <LessonText text={q.text} />
+        </p>
+        <ul className={s.letters} aria-label="Answer choices">
+          {q.choices.map((c, i) => (
+            <li key={i}>
+              <motion.button
+                type="button"
+                className={s.letter}
+                data-state={
+                  !done ? undefined : i === q.right ? "right" : i === picked ? "wrong" : "out"
+                }
+                disabled={done}
+                onClick={() => pick(i)}
+                whileTap={still ? undefined : { scale: 0.985 }}
+                animate={picked === i && i !== q.right && !still ? SHAKE : { x: 0 }}
+                transition={picked === i ? shake : pop}
+              >
+                <i>{LETTERS[i]}</i>
+                <LessonText text={c} display />
+              </motion.button>
+            </li>
+          ))}
+        </ul>
+        {done && (
+          <motion.div
+            ref={why}
+            className={s.reason}
+            data-good={picked === q.right || undefined}
+            role="status"
+            initial={still ? false : { opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={slide}
+          >
+            <LessonText text={q.why} />
+          </motion.div>
+        )}
+      </div>
+    </div>
   );
 }

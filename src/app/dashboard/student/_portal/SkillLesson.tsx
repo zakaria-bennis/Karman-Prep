@@ -184,7 +184,8 @@ export function SkillLesson({
           <b>Strategy quiz</b>
           <Icon name="go" size={20} />
         </Link>
-        <Fold icon={<NotesMark />} title={data.strategy.name}>
+        <Fold icon={<NotesMark />} title="Strategy">
+          <h3>{data.strategy.name}</h3>
           <Steps steps={data.strategy.steps} />
           <ul className={s.traps}>
             {data.traps.map((t) => (
@@ -195,7 +196,8 @@ export function SkillLesson({
             ))}
           </ul>
         </Fold>
-        <Fold icon={<TipMark math={math} />} title={tip.title}>
+        <Fold icon={<TipMark math={math} />} title={math ? "Calculator tip" : "Reading tip"}>
+          <h3>{tip.title}</h3>
           <Steps steps={tip.steps} />
           {tip.type && tip.type.length > 0 && (
             <ol className={s.keys} aria-label="What to type">
