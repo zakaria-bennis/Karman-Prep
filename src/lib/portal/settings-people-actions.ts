@@ -11,6 +11,7 @@ import {
   type StudentAffiliateStatus,
 } from "@/lib/tutor-affiliate/service";
 import { joinSchoolClass, type JoinClassResult } from "@/lib/school/join-class";
+import { TOO_MANY_TRIES, withinLimit } from "@/lib/security/rate-limit";
 import { ownStudent, portalDb, viewedStudent, type Failure } from "./own-student";
 import { classCodeSchema, emptySchema } from "./settings-schemas";
 
@@ -78,6 +79,8 @@ export async function actionJoinClass(input: unknown): Promise<JoinClassResult> 
     };
   const who = await ownStudent();
   if (!who.ok) return who;
+  if (!(await withinLimit("form", who.student.clerkId)))
+    return { ok: false, error: TOO_MANY_TRIES };
   try {
     return await joinSchoolClass(who.student, parsed.data.code);
   } catch (e) {

@@ -5,7 +5,9 @@ const db = vi.hoisted(() => ({
   getSavedQuestion: vi.fn(),
   flagQuestion: vi.fn(),
   alert: vi.fn(async () => {}),
+  withinLimit: vi.fn(async () => true),
 }));
+vi.mock("@/lib/security/rate-limit", () => ({ withinLimit: db.withinLimit }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/quiz/report-alert", () => ({ alertQuizReport: db.alert }));
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: "user_student" }) }));
@@ -52,6 +54,15 @@ describe("bookmarks", () => {
       note: "Typo or wording: a typo",
     });
   });
+});
+
+it("stops a stream of problem reports from one account", async () => {
+  db.withinLimit.mockResolvedValueOnce(false);
+  await expect(
+    actionReportProblem({ questionId: Q, nodeId: null, note: "Typo" })
+  ).rejects.toThrow();
+  expect(db.withinLimit).toHaveBeenCalledWith("form", "user_student");
+  expect(db.flagQuestion).not.toHaveBeenCalled();
 });
 
 describe("flag for my tutor", () => {

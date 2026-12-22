@@ -11,6 +11,7 @@ import { getStudentCohorts, listStudentClaims } from "@/lib/scholarship/queries"
 import { reportFileSchema, submitClaimFieldsSchema } from "@/lib/scholarship/schemas";
 import { ScholarshipError, submitClaim, type ActionResult } from "@/lib/scholarship/service";
 import { StorageUnavailableError } from "@/lib/scholarship/storage";
+import { withinLimit } from "@/lib/security/rate-limit";
 import { ownStudent, viewedStudent, type Failure } from "./own-student";
 import type { ScholarshipClaim } from "./settings-rules";
 import { emptySchema } from "./settings-schemas";
@@ -63,6 +64,9 @@ export async function actionSubmitScholarship(formData: FormData): Promise<Actio
 
   const who = await ownStudent();
   if (!who.ok) return who;
+  // each upload keeps a file
+  if (!(await withinLimit("form", who.student.clerkId)))
+    return { ok: false, error: "The upload didn't go through. Try again in a minute." };
 
   try {
     await submitClaim({
