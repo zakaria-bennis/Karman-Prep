@@ -53,9 +53,14 @@ export function sameText(a: string, b: string): boolean {
 
 /** Where to go after unlocking: only a path on this site, never another site. */
 export function safeNext(next: string | null | undefined): string {
-  if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return "/";
-  if (next.startsWith(LOCK_PATH)) return "/";
-  return next;
+  if (!next || !next.startsWith("/")) return "/";
+  // read the way a browser reads it, then followed only when it is still on this site
+  const here = "https://karmanprep.com";
+  if (!URL.canParse(next, here)) return "/";
+  const to = new URL(next, here);
+  if (to.origin !== here || to.pathname.startsWith("//")) return "/";
+  if (to.pathname.startsWith(LOCK_PATH)) return "/";
+  return to.pathname + to.search + to.hash;
 }
 
 export function isMachinePath(pathname: string): boolean {

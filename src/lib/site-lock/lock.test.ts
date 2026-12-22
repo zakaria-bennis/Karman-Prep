@@ -88,6 +88,11 @@ describe("site lock", () => {
     expect(safeNext(null)).toBe("/");
     expect(safeNext(LOCK_PATH)).toBe("/");
     expect(safeNext("/dashboard/student")).toBe("/dashboard/student");
+    expect(safeNext("/dashboard/student?page=account#plan")).toBe(
+      "/dashboard/student?page=account#plan"
+    );
+    // whatever a browser would tidy away on its way to another address
+    expect(safeNext("/\t/evil.example")).toBe("/");
   });
 
   it("keeps the next address safe inside the page", async () => {
