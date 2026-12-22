@@ -545,8 +545,8 @@ show all: Show all {n}
 sample: A sample school. Every name and number here is made up.
 
 ## 142 Tutors: the portal's screens
-phones: The email to a student's parents, already written, with the skills taught and the homework to set. | A student's page in the tutor portal: a predicted 1430, the SAT date, this week's practice and what to teach next.
-screens: A student's page: a predicted 1430, four hours of practice this week, the three skills to teach next, a habit that costs points, and the homework. | A session: the list of the student's mistakes by skill, a graph, the question with the student's answer and the right one, and the explanation. | The status email to the parents, written from the skills taught, the last practice exam and the homework being set. | Ten students on one screen, predicted 1300 to 1470, each with an SAT date, homework, this week's questions and whether they are on track. | A student's progress: a predicted 1430, up from 1290 in two months, with a calendar of the days practiced.
+opening: A student's page in the tutor portal: a predicted 1430, the SAT date, this week's practice, the next session with a button to join it, and the next lesson. | The status email to that student's parents, already written.
+screens: A student's page: a predicted 1430, four hours of practice this week, the next session with a button to join it, the three skills of the next lesson, a habit that costs points, and the homework. | A session: the student's mistakes grouped by domain and skill, each with where it was made, a graph, the question with the student's answer and the right one, and the explanation. | The status email to the parents, written from the skills taught, the last practice exam and the homework being set. | Ten students on one screen, predicted 1300 to 1470, each with an SAT date, homework, this week's questions, their next session and whether they are on track. | A student's progress: a predicted 1430, up from 1290 in two months, with a calendar of the days practiced.
 sample: The students are made up. The portal is real.
 
 ## 144 Tutors: teach for us

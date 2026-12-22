@@ -9,6 +9,8 @@ import { loadStudentSummary } from "@/lib/portal/student-summary";
 import { dayKey } from "@/lib/student/streak";
 import { between } from "@/lib/portal/progress";
 import type { TutorCaller } from "./access";
+import { ownSessions, writesFromZoom } from "./own-sessions";
+import { loadExamMisses } from "./exam-misses";
 import { finishedAt } from "./homework-done";
 import { examGlance, startPlan, type PlanItem } from "./brief";
 import { loadFindings } from "./findings-server";
@@ -195,12 +197,18 @@ export async function loadStudentView(
     loadFlagged(d, { clerkId, userId }),
   ]);
 
+  // an outside tutor's own sessions with this student, never a Karman booking
+  const own =
+    caller.kind === "affiliate"
+      ? await ownSessions(caller.userId, [userId], nowMs).catch(() => [])
+      : null;
   const track: Track = trackFor(caller.kind, bookings.length > 0, membership);
   const student = summary.data.student;
   const today = dayKey(nowMs);
   const dayIndex = (iso: string) => student.days - between(dayKey(iso), today);
 
-  // sessions with this tutor: Private bookings, or the class's sessions for a cohort student
+  // sessions with this tutor: Private bookings, the class's sessions for a cohort student, or the ones an
+  // outside tutor set
   type Held = {
     id: string;
     start: string;
@@ -217,6 +225,15 @@ export async function loadStudentView(
     sent: !!b.recap_email_sent,
     join: b.zoom_start_url ?? b.zoom_join_url,
   }));
+  if (own)
+    held = own.map((s) => ({
+      id: s.id,
+      start: s.start,
+      end: s.end,
+      status: "scheduled",
+      sent: s.sent,
+      join: s.join,
+    }));
   if (track === "cohort" && membership)
     held = (
       await rows<{
@@ -252,6 +269,13 @@ export async function loadStudentView(
         (b) =>
           Date.parse(b.scheduled_end) <= nowMs && b.status_draft?.subjects_to_cover_next_session
       )?.status_draft?.subjects_to_cover_next_session ?? null;
+
+  const examMisses = await loadExamMisses(
+    d,
+    clerkId,
+    nowMs - KEEP_DAYS * 86_400_000,
+    dayIndex
+  ).catch(() => []);
 
   // the student's answers, kept for two months
   const sittings = (student.sittings ?? []).filter((s) => student.days - s.day <= KEEP_DAYS);
@@ -307,6 +331,8 @@ export async function loadStudentView(
         )
       : null;
 
+  const writes = parentEmail ? await writesFromZoom(caller.userId) : false;
+
   return {
     id: userId,
     clerkId,
@@ -316,6 +342,7 @@ export async function loadStudentView(
     cohortId: membership,
     testDate: person.sat_test_date,
     student: { ...student, sittings },
+    examMisses,
     skills: summary.data.skills,
     exam: glanceOf(exams),
     findings,
@@ -335,13 +362,33 @@ export async function loadStudentView(
     homework: work,
     notes: notes.map((n) => ({ at: n.created_at, body: n.body })),
     last: last ? { id: last.id, at: last.start } : null,
-    next: next ? { id: next.id, at: next.start, joinUrl: next.join } : null,
+    next: next
+      ? {
+          id: next.id,
+          at: next.start,
+          joinUrl: next.join,
+          minutes: Math.round((Date.parse(next.end) - Date.parse(next.start)) / 60_000),
+        }
+      : null,
     ...(parentEmail
       ? {
           code: {
             parentEmail: parentEmail[0]?.parent_email ?? "",
             sends: EMAIL_ON,
-            writes: !!process.env.ANTHROPIC_API_KEY,
+            zoom: writes,
+            held: (own ?? [])
+              .filter((s) => {
+                const end = Date.parse(s.end);
+                return end <= nowMs && end > nowMs - 14 * 86_400_000;
+              })
+              .map(({ id, start, minutes, written, sent }) => ({
+                id,
+                start,
+                minutes,
+                written,
+                sent,
+              }))
+              .reverse(),
           },
         }
       : {}),

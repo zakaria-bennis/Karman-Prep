@@ -41,7 +41,7 @@
 /* ---- the facts across the top ---- */
 .facts {
   display: grid;
-  grid-template-columns: 1.2fr 1fr 1.2fr 1fr;
+  grid-template-columns: 1.15fr 0.95fr 1.2fr 1.1fr;
   min-height: 128px;
   padding: 20px 8px;
   font-variant-numeric: lining-nums tabular-nums;
@@ -79,6 +79,21 @@
   font-size: 13px;
   font-weight: 500;
   line-height: 1.4;
+}
+
+/* the next session's time beside the way in, which takes no more room in the line than it needs */
+/* the time and the button's word on one line */
+.facts .join {
+  align-items: baseline;
+  gap: 8px 12px;
+}
+
+.join > a,
+.join > button {
+  min-height: 36px;
+  margin: 0 0 -8px;
+  padding: 0 16px;
+  font-size: 14px;
 }
 
 /* pressed with a thumb: 44 tall, but it takes no more room in the line than its words */
@@ -177,58 +192,41 @@
   gap: 8px;
 }
 
-.panel .picks button {
+.picks li {
   --kind: var(--rw);
   display: flex;
   align-items: center;
   gap: 14px;
-  width: 100%;
   min-height: 64px;
-  padding: 10px 16px 10px 12px;
+  padding: 10px 8px 10px 16px;
   border-radius: 10px;
-  background: color-mix(in srgb, var(--kind) 14%, transparent);
   box-shadow: inset 0 0 0 1px var(--lens-edge);
-  text-align: left;
-  transition: background 0.2s var(--out);
+  animation: pop 0.24s var(--out) both;
 }
 
-.panel .picks button[data-kind="math"] {
+.picks li[data-kind="math"] {
   --kind: var(--math);
 }
 
-.panel .picks button[aria-pressed="true"] {
+/* the lesson itself in its section's color; what waits after it is plain glass */
+.picks li[data-on] {
   background: color-mix(in srgb, var(--kind) 38%, transparent);
 }
 
-.panel .picks button:disabled {
-  opacity: 1;
-}
-
-/* the ring: empty until the skill is chosen, then its place in the plan */
-.picks i {
+.panel .picks button {
   flex: none;
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
-  box-shadow: inset 0 0 0 2px var(--kind);
-  color: #fff;
-  font: 400 20px/1 var(--font-serif);
-  font-style: normal;
-  font-variant-numeric: lining-nums;
-  transition: background 0.2s var(--out);
 }
 
-.picks button[aria-pressed="true"] i {
-  background: var(--kind);
+.panel .picks button:disabled {
+  opacity: 0.35;
 }
 
-.picks i > * {
-  animation: pop 0.3s var(--out) both;
-}
-
-.picks i svg,
+.picks button svg,
 .days i svg,
 .check {
   fill: none;
@@ -238,14 +236,18 @@
   stroke-linejoin: round;
 }
 
+.picks button svg {
+  stroke-width: 1.8;
+}
+
 @keyframes pop {
   from {
     opacity: 0;
-    transform: scale(0.5);
+    transform: scale(0.98);
   }
 }
 
-.picks button > span {
+.picks li > span {
   display: grid;
   flex: 1 1 auto;
   gap: 3px;
@@ -268,6 +270,12 @@
 
 .picks em {
   flex: none;
+}
+
+.panel .after {
+  margin-top: 8px;
+  font-size: 15px;
+  font-weight: 600;
 }
 
 .find {
@@ -622,14 +630,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .panel .picks button:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--kind) 26%, transparent);
-  }
-
-  .panel .picks button[aria-pressed="true"]:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--kind) 48%, transparent);
-  }
-
+  .panel .picks button:hover:not(:disabled),
   .panel .hits button:hover,
   .panel .more:hover,
   .facts .change:hover {
@@ -680,17 +681,18 @@
     height: 32px;
   }
 
-  .panel .picks button {
-    flex-wrap: wrap;
-    gap: 6px 12px;
-  }
-
-  .picks button > span {
-    flex: 1 1 calc(100% - 60px);
+  .picks li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 8px;
   }
 
   .picks em {
-    margin-left: 44px;
+    grid-area: 2 / 1;
+  }
+
+  .picks button {
+    grid-area: 1 / 2 / 3 / 3;
   }
 
   .pairs > div {
@@ -700,7 +702,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .weeks i,
-  .picks i > * {
+  .picks li {
     animation: none;
   }
 }

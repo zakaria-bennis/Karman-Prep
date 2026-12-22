@@ -5,7 +5,7 @@
 //   examGlance   the latest full-length exam: total, the two sections, the change, the skills that
 //                cost the most points, and where the student ran slow
 //   spread       a class's latest exam totals, low to high, with the middle one
-//   Plan         "Teach today": the tutor's own ordered list, started from the brief
+//   Plan         "Next lesson": the tutor's own ordered list, started from the brief
 import type { ExamResult } from "@/lib/exams/result";
 import type { Focus } from "./rules";
 
@@ -61,7 +61,7 @@ export function spread(
 }
 
 // ---------------------------------------------------------------------------------------------
-// Teach today: the tutor's plan
+// Next lesson: the tutor's plan
 
 export interface PlanItem {
   skill: string;
@@ -70,26 +70,34 @@ export interface PlanItem {
   covered: boolean;
 }
 
-/** The most items a plan keeps: an hour holds about this many skills. */
+/** The most skills still to teach at once: an hour holds about this many. */
 export const PLAN_MAX = 5;
+/** The most a plan keeps, those covered since the last status among them. */
+export const PLAN_KEEP = 12;
 
-/** The plan to show: the tutor's saved one when it exists, else the brief's own three. */
+/** Skills in the plan still to be taught. */
+export const toTeach = (plan: readonly PlanItem[]) => plan.filter((p) => !p.covered);
+
+/** The plan to show: the tutor's saved one when it exists, else the brief's own three. With everything on
+ *  it covered, the next three are lined up after it. */
 export function startPlan(saved: readonly PlanItem[] | null, focus: readonly Focus[]): PlanItem[] {
-  if (saved && saved.length > 0) return saved.slice(0, PLAN_MAX);
-  return focus.slice(0, PLAN_MAX).map((f) => ({ skill: f.skill, why: f.why, covered: false }));
+  const kept = (saved ?? []).slice(0, PLAN_KEEP);
+  if (toTeach(kept).length > 0) return kept;
+  return [
+    ...kept,
+    ...focus
+      .filter((f) => !kept.some((p) => p.skill === f.skill))
+      .slice(0, PLAN_MAX)
+      .map((f) => ({ skill: f.skill, why: f.why, covered: false })),
+  ];
 }
 
-/** Moves item `i` up (-1) or down (+1); out of range leaves the plan as it is. */
-export function movePlan(plan: readonly PlanItem[], i: number, by: -1 | 1): PlanItem[] {
-  const j = i + by;
-  if (i < 0 || j < 0 || i >= plan.length || j >= plan.length) return [...plan];
-  const out = [...plan];
-  [out[i], out[j]] = [out[j], out[i]];
-  return out;
-}
-
-/** Adds a skill at the end, unless it is already there or the plan is full. */
+/** Adds a skill at the end, unless it is already there to teach or the lesson is full. One covered before
+ *  is taught again; the oldest covered one makes room. */
 export function addToPlan(plan: readonly PlanItem[], skill: string, why: string): PlanItem[] {
-  if (plan.length >= PLAN_MAX || plan.some((p) => p.skill === skill)) return [...plan];
-  return [...plan, { skill, why, covered: false }];
+  const left = toTeach(plan);
+  if (left.length >= PLAN_MAX || left.some((p) => p.skill === skill)) return [...plan];
+  const rest = plan.filter((p) => p.skill !== skill);
+  const over = rest.length >= PLAN_KEEP ? rest.findIndex((p) => p.covered) : -1;
+  return [...rest.filter((_, i) => i !== over), { skill, why, covered: false }];
 }

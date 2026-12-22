@@ -28,7 +28,7 @@ vi.mock("@/lib/tutor-portal/status-server", () => ({
   sendStatus: vi.fn(),
 }));
 vi.mock("@/lib/supabase/queries/tokens", () => ({ consumeTokenForBooking: vi.fn() }));
-vi.mock("@/lib/tutor-portal/links", () => ({ linkReady: () => false }));
+vi.mock("@/lib/tutor-portal/links", () => ({ linkReady: () => false, zoomOpenTo: () => false }));
 vi.mock("@/lib/tutor-portal/zoom", () => ({
   zoomMeeting: vi.fn(),
   pullZoomTranscript: vi.fn(),
@@ -202,9 +202,11 @@ describe("refusals", () => {
     nothingWritten();
   });
 
-  it("refuses an affiliate tutor's Zoom and Fireflies settings", async () => {
+  it("keeps an outside tutor's own Zoom link, but not a notetaker's key", async () => {
     vi.mocked(tutorWriter).mockResolvedValue({ ...tutor, kind: "affiliate" });
-    expect((await actionSaveZoomLink({ link: "https://zoom.us/j/1" })).ok).toBe(false);
+    expect((await actionSaveZoomLink({ link: "https://zoom.us/j/1" })).ok).toBe(true);
+    expect(writes.upsert).toHaveBeenCalledOnce();
+    writes.upsert.mockClear();
     expect((await actionSaveFirefliesKey({ key: "ff-0123456789" })).ok).toBe(false);
     nothingWritten();
   });

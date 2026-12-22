@@ -1,6 +1,6 @@
 "use client";
 
-// The panels beside Teach next on a student's page:
+// The panels beside Next lesson on a student's page:
 //   Habits    how this student works: what costs them points whatever the skill, with their own
 //             numbers and one thing to do about it (src/lib/tutor-portal/findings.ts)
 //   LastExam  the latest full-length exam: the total, both halves, what cost the most points, where

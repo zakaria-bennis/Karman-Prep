@@ -2,7 +2,7 @@
 
 // The top of a student's page: the four things a tutor asks first. The score they are heading for and
 // its two halves, their SAT date (which the tutor may change), how much they practiced, and the next
-// session; an outside tutor's sessions are not booked here, so theirs is when the student was last on.
+// session with the button to join it (OwnSession.tsx; an outside tutor sets their own).
 import { useEffect, useState, type ReactNode } from "react";
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import { useCount } from "@/app/dashboard/student/_portal/scheduleMotion";
@@ -12,6 +12,9 @@ import kit from "@/components/portal-kit/kit.module.css";
 import type { StudentView } from "@/lib/tutor-portal/types";
 import { Sheet } from "./Bits";
 import { actionSaveStudentDates } from "./teach-actions";
+import type { Go } from "./go";
+import { JoinNext } from "./OwnSession";
+import { StartZoom } from "./StartZoom";
 import { clock, dayWord, daysFrom, useTutor } from "./tutorData";
 import s from "./student.module.css";
 
@@ -139,9 +142,17 @@ function SatDays({
   );
 }
 
-export function StudentFacts({ v }: { v: StudentView }) {
-  const { readOnly, students } = useTutor();
-  const lastOn = students.find((x) => x.clerkId === v.clerkId)?.lastActive ?? null;
+export function StudentFacts({
+  v,
+  onGo,
+  onAdd,
+}: {
+  v: StudentView;
+  onGo: Go;
+  /** Opens Add a session: an outside tutor's only. */
+  onAdd: () => void;
+}) {
+  const { readOnly } = useTutor();
   const [sat, setSat] = useState(v.sat.chosen);
   const [open, setOpen] = useState(false);
   const now = Date.now();
@@ -195,25 +206,35 @@ export function StudentFacts({ v }: { v: StudentView }) {
           <Weeks minutes={v.weeks} />
         </div>
       </Fact>
-      {v.track === "code" ? (
-        <Fact name="Last on">
-          <b className={s.big}>{lastOn ? dayWord(lastOn, now) : "Not yet"}</b>
-          <p>{lastOn ? clock(lastOn) : `${v.first} hasn't practiced yet.`}</p>
-        </Fact>
-      ) : (
-        <Fact name={v.next ? "Next session" : v.last ? "Last session" : "Session"}>
-          <b className={s.big}>
-            {v.next ? dayWord(v.next.at, now) : v.last ? dayWord(v.last.at, now) : "None yet"}
-          </b>
-          <p>
-            {v.next
-              ? clock(v.next.at)
-              : v.last
-                ? "Nothing booked since"
-                : `${v.first} books it on your calendar.`}
+      <Fact name={v.next || v.track === "code" || !v.last ? "Next session" : "Last session"}>
+        <b className={s.big}>
+          {v.next
+            ? dayWord(v.next.at, now)
+            : v.last && v.track !== "code"
+              ? dayWord(v.last.at, now)
+              : "None yet"}
+        </b>
+        {v.next ? (
+          <p className={s.join}>
+            <span>{clock(v.next.at)}</span>
+            {v.track === "private" ? (
+              <StartZoom bookingId={v.next.id} label="Click to join" />
+            ) : (
+              <JoinNext url={v.next.joinUrl} onGo={onGo} />
+            )}
           </p>
-        </Fact>
-      )}
+        ) : v.track === "code" ? (
+          <p className={s.join}>
+            {!readOnly && (
+              <button type="button" className={kit.quiet} onClick={onAdd}>
+                Add a session
+              </button>
+            )}
+          </p>
+        ) : (
+          <p>{v.last ? "Nothing booked since" : `${v.first} books it on your calendar.`}</p>
+        )}
+      </Fact>
       <SatSheet v={v} open={open} onClose={() => setOpen(false)} onSaved={setSat} />
     </section>
   );

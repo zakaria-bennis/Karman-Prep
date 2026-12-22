@@ -1,6 +1,6 @@
-// The status an outside tutor (the Tutor affiliate plan) writes to a student's parents. They book and
-// hold their sessions outside Karman, so the tutor says when the session was and what was taught; the
-// rest is drafted in the founder's way (status.ts) from what the student's page already knows: the last
+// The status an outside tutor (the Tutor affiliate plan) writes to a student's parents. When the session was
+// comes from their Schedule, or from the tutor; what was taught, from what they marked covered. The rest is
+// drafted in the founder's way (status.ts) from what the student's page already knows: the last
 // exam, what is weak, what is improving, the homework done and the homework set with it. Pure, tested.
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { choosePicks, homeworkCandidates, type Pick as HomeworkPick } from "./homework-rec";
@@ -83,8 +83,15 @@ export function codeStatusInput(
     reviewed: 0,
     facts: statusFacts(v, now),
     homework: at.homework.filter((h) => NAMES.has(h)),
-    due: dueFor(null, now),
-    next: null,
+    due: dueFor(v.next?.at ?? null, now),
+    next: v.next
+      ? {
+          start: v.next.at,
+          end: new Date(
+            Date.parse(v.next.at) + (v.next.minutes ?? at.minutes) * 60_000
+          ).toISOString(),
+        }
+      : null,
   };
 }
 

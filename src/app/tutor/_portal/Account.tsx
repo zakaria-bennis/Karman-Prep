@@ -120,12 +120,13 @@ export default function Account({
                 { value: "dark", label: "Dark" },
               ]}
             />
-            {staff && (
-              <button type="button" className={s.to} onClick={() => onGo({ page: "pay" })}>
-                <b>Pay</b>
+            {/* what a phone's bar has no room for */}
+            {(staff ? (["pay"] as const) : (["homework", "code"] as const)).map((page) => (
+              <button key={page} type="button" className={s.to} onClick={() => onGo({ page })}>
+                <b>{{ pay: "Pay", homework: "Homework", code: "Code" }[page]}</b>
                 <Chev />
               </button>
-            )}
+            ))}
             {onTour && (
               <button type="button" className={s.to} onClick={onTour}>
                 <b>Take the tour</b>
@@ -226,6 +227,11 @@ export default function Account({
               {error?.at === "pay" && <Say tone="problem">{error.text}</Say>}
             </Group>
             <AccountLinks notice={notice.link} here={toLinks} />
+          </div>
+        )}
+        {!staff && (
+          <div className={settings.pane}>
+            <AccountLinks notice={notice.link} here={toLinks} zoomOnly />
           </div>
         )}
       </div>

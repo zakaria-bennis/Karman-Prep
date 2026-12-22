@@ -1,12 +1,13 @@
 "use client";
 
-// Teach next: every skill worth a session, the most points first, each with why it is missed and what
-// to do about it. Pressing one puts it in the plan and checks it; pressing it again takes it out. A
-// skill that is not listed is found by typing.
+// Next lesson: the skills still to be taught, each with why it is missed and what to do about it, at most
+// five. What else is worth a lesson waits under After that. Pressing a row's sign moves it from one to the
+// other; what was covered already is only named. A skill that is not listed is found by typing.
 import { useId, useState, type ReactNode } from "react";
 import { glass } from "@/components/portal-kit/kit";
 import { SKILLS72 } from "@/lib/skills/ids72";
-import { PLAN_MAX, addToPlan, type PlanItem } from "@/lib/tutor-portal/brief";
+import { PLAN_MAX, addToPlan, toTeach, type PlanItem } from "@/lib/tutor-portal/brief";
+import { names } from "@/lib/tutor-portal/findings";
 import { Empty } from "./Bits";
 import s from "./student.module.css";
 
@@ -15,7 +16,7 @@ export interface TeachItem {
   section: string;
   /** Why it is missed, or who misses it. */
   says: string;
-  /** What to do in the session. */
+  /** What to do in the lesson. */
   todo?: string;
   /** At the row's end: "6 of 9 missed". */
   end?: string;
@@ -35,8 +36,8 @@ export const Blank = () => (
 
 const SECTION = new Map(SKILLS72.map((k) => [k.name, k.section as string]));
 const FOUND_MAX = 5;
-/** Rows shown before "Show more". */
-const SHOW = 6;
+/** Rows shown under After that before "Show more". */
+const SHOW = 3;
 
 export function TeachList({
   title,
@@ -63,92 +64,66 @@ export function TeachList({
   const id = useId();
   const [find, setFind] = useState("");
   const [all, setAll] = useState(false);
-  // the plan as the page opened, first and in its order; pressing a row never moves it
-  const [opened] = useState(() => plan.map((p) => p.skill));
-  const place = (name: string) => {
-    const at = opened.indexOf(name);
-    return at < 0 ? opened.length : at;
-  };
-  // what is planned but not in the findings (the tutor's own pick, a promise) is listed too
-  const every: TeachItem[] = [
-    ...items,
-    ...plan
-      .filter((p) => !items.some((i) => i.name === p.skill))
-      .map((p) => ({ name: p.skill, section: SECTION.get(p.skill) ?? "", says: p.why })),
-  ].sort((a, b) => place(a.name) - place(b.name));
-  const rows = all
-    ? every
-    : every.filter((r, i) => i < SHOW || plan.some((p) => p.skill === r.name));
-  const full = plan.length >= PLAN_MAX;
+  const next = toTeach(plan);
+  const covered = plan.filter((p) => p.covered).map((p) => p.skill);
+  const known = new Map(items.map((i) => [i.name, i]));
+  // the lesson in the tutor's order; a skill of their own pick has only its reason
+  const lesson: TeachItem[] = next.map(
+    (p) => known.get(p.skill) ?? { name: p.skill, section: SECTION.get(p.skill) ?? "", says: p.why }
+  );
+  const after = items.filter((i) => !plan.some((p) => p.skill === i.name));
+  const full = next.length >= PLAN_MAX;
   const words = find.trim().toLowerCase();
   const hits = words
     ? SKILLS72.filter(
         (k) =>
-          !every.some((r) => r.name === k.name) &&
+          !next.some((p) => p.skill === k.name) &&
           `${k.name} ${k.domain}`.toLowerCase().includes(words)
       ).slice(0, FOUND_MAX)
     : [];
-  const flip = (row: TeachItem) =>
-    save(
-      plan.some((p) => p.skill === row.name)
-        ? plan.filter((p) => p.skill !== row.name)
-        : addToPlan(plan, row.name, row.says)
-    );
+  const row = (item: TeachItem, on: boolean) => (
+    <li
+      key={item.name}
+      data-kind={item.section === "Math" ? "math" : "rw"}
+      data-on={on || undefined}
+    >
+      <span>
+        <b>{item.name}</b>
+        <small>{item.todo ? `${item.says}. ${item.todo}.` : item.says}</small>
+      </span>
+      {item.end && <em>{item.end}</em>}
+      {!readOnly && (
+        <button
+          type="button"
+          aria-label={on ? `Take ${item.name} out of the lesson` : `Add ${item.name} to the lesson`}
+          disabled={!on && full}
+          onClick={() =>
+            save(
+              on ? plan.filter((p) => p.skill !== item.name) : addToPlan(plan, item.name, item.says)
+            )
+          }
+        >
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path d={on ? "M7 7l10 10M17 7L7 17" : "M12 5.500v13M5.500 12h13"} />
+          </svg>
+        </button>
+      )}
+    </li>
+  );
   return (
     <section className={`${glass} ${s.panel} ${s.teach}`} aria-labelledby={id}>
       <header>
         <h2 id={id}>{title}</h2>
-        {plan.length > 0 && (
-          <small>
-            {plan.length} of {PLAN_MAX}
-          </small>
-        )}
       </header>
-      {promised && !every.some((r) => promised.toLowerCase().includes(r.name.toLowerCase())) && (
+      {promised && !lesson.some((r) => promised.toLowerCase().includes(r.name.toLowerCase())) && (
         <p className={s.promised}>
           <b>You said you&apos;d cover</b> {promised}
         </p>
       )}
-      {rows.length === 0 ? (
-        <Empty title={empty.title} line={empty.line} />
+      {lesson.length > 0 ? (
+        <ul className={s.picks}>{lesson.map((r) => row(r, true))}</ul>
       ) : (
-        <ul className={s.picks}>
-          {rows.map((row) => {
-            const at = plan.findIndex((p) => p.skill === row.name);
-            const covered = at >= 0 && plan[at].covered;
-            return (
-              <li key={row.name}>
-                <button
-                  type="button"
-                  aria-pressed={at >= 0}
-                  data-kind={row.section === "Math" ? "math" : "rw"}
-                  disabled={readOnly || (at < 0 && full)}
-                  onClick={() => flip(row)}
-                >
-                  <i aria-hidden="true">
-                    {at >= 0 && (
-                      <svg viewBox="0 0 24 24" width="18" height="18">
-                        <path d="M5.500 12.500l4.500 4.500 8.500-10" />
-                      </svg>
-                    )}
-                  </i>
-                  <span>
-                    <b>{row.name}</b>
-                    <small>
-                      {covered ? "Covered" : row.todo ? `${row.says}. ${row.todo}.` : row.says}
-                    </small>
-                  </span>
-                  {row.end && <em>{row.end}</em>}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      {rows.length < every.length && (
-        <button type="button" className={s.more} onClick={() => setAll(true)}>
-          Show {every.length - rows.length} more
-        </button>
+        after.length === 0 && <Empty title={empty.title} line={empty.line} />
       )}
       {!readOnly && !full && (
         <div className={s.find}>
@@ -183,13 +158,26 @@ export function TeachList({
           )}
         </div>
       )}
-      {full && !readOnly && <p className={s.quiet}>Five is the most for one session.</p>}
+      {children && <div className={s.go}>{children}</div>}
+      {after.length > 0 && (
+        <>
+          <h3 className={s.after}>{lesson.length > 0 ? "After that" : "Worth teaching"}</h3>
+          <ul className={s.picks}>
+            {(all ? after : after.slice(0, SHOW)).map((r) => row(r, false))}
+          </ul>
+          {!all && after.length > SHOW && (
+            <button type="button" className={s.more} onClick={() => setAll(true)}>
+              Show {after.length - SHOW} more
+            </button>
+          )}
+        </>
+      )}
+      {covered.length > 0 && <p className={s.quiet}>Already taught: {names(covered)}</p>}
       {error && (
         <p className={s.problem} role="alert">
           {error}
         </p>
       )}
-      {children && <div className={s.go}>{children}</div>}
     </section>
   );
 }

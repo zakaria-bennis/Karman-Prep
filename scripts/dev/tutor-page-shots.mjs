@@ -13,15 +13,21 @@ const OUT = "public/site/tutors";
 mkdirSync(OUT, { recursive: true });
 
 const TUTOR = "/dev/tutor-tour?sample=1";
+/** Wide enough for the graph beside its question, and for every column of Students. */
+const WIDE = { viewport: { width: 1240, height: 802 }, deviceScaleFactor: 1.8 };
 /** place: which of the night film's five it stands in (src/lib/film/clips.ts). */
 const SHOTS = {
-  students: { path: TUTOR, place: 4 },
+  students: { path: `${TUTOR}&page=students`, place: 4, desk: WIDE },
   prepare: { path: `${TUTOR}&student=sample-0`, place: 1 },
-  session: { path: `${TUTOR}&student=sample-0&session=review`, place: 2, press: ["Show answer"] },
+  session: {
+    path: `${TUTOR}&student=sample-0&session=review`,
+    place: 2,
+    press: ["Show answer"],
+    desk: WIDE,
+  },
   parents: {
-    path: `${TUTOR}&student=sample-0`,
+    path: `${TUTOR}&after=1&student=sample-0&view=statuses`,
     place: 3,
-    press: ["Write to the parents"],
     // a desktop from the form's own top, a phone from the words
     hide: "section:has(> header > #write) > div > :first-child",
     top: { desk: "section:has(> header > #write)", phone: 'textarea[aria-label="Status"]' },
@@ -29,7 +35,8 @@ const SHOTS = {
   progress: { path: "/dev/shell?real=0&page=progress", place: 0, press: ["2 months"] },
 };
 const SIZES = {
-  desk: { viewport: { width: 1200, height: 800 }, deviceScaleFactor: 1.75 },
+  // the MacBook's own screen shape (MacFrame.tsx)
+  desk: { viewport: { width: 1104, height: 714 }, deviceScaleFactor: 2 },
   phone: {
     viewport: { width: 440, height: 956 },
     deviceScaleFactor: 2,
@@ -52,7 +59,7 @@ for (const [size, view] of Object.entries(SIZES)) {
   for (const [name, shot] of Object.entries(SHOTS)) {
     if (only && !only.split(",").includes(name)) continue;
     const ctx = await browser.newContext({
-      ...view,
+      ...(shot[size] ?? view),
       colorScheme: "dark",
       timezoneId: "America/Los_Angeles",
     });

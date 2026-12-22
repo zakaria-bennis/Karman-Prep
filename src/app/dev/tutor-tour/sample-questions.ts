@@ -6,22 +6,21 @@ import type { StructuredExplanationInput } from "@/lib/explanations/schema";
 import { FIGURE_SPEC_VERSION, type FigureSpec } from "@/lib/figures/engine/spec";
 import { curve } from "@/lib/generator/math/core/figures";
 
-const frame = { x: [-2, 6] as [number, number], y: [-4, 6] as [number, number], step: 1 };
+const frame = { x: [-4, 8] as [number, number], y: [-4, 8] as [number, number], step: 2 };
 const parabola: FigureSpec = {
   version: FIGURE_SPEC_VERSION,
   type: "plane",
   frame: { ...frame, xLabel: "x", yLabel: "y" },
-  parts: [
-    curve("g", "y=(x-2)^2-3", (x) => (x - 2) ** 2 - 3, frame),
-    { kind: "point", id: "V", x: 2, y: -3, on: ["g"] },
-  ],
-  labels: [{ text: "(2, −3)", on: "V" }],
+  parts: [curve("g", "y=(x-2)^2-3", (x) => (x - 2) ** 2 - 3, frame)],
+  labels: [],
   marks: [],
 };
 
 interface Missed {
   skill: string;
   day: number;
+  /** Missed on the full-length exam: its module and its number there. */
+  exam?: { module: 1 | 2; number: number };
   picked: number;
   sample: Sample;
 }
@@ -89,7 +88,8 @@ export const MISSED: readonly Missed[] = [
   },
   {
     skill: "Quadratic graphs",
-    day: 52,
+    day: 57,
+    exam: { module: 2, number: 22 },
     picked: 3,
     sample: {
       prompt:
@@ -130,7 +130,8 @@ export const MISSED: readonly Missed[] = [
   },
   {
     skill: "Percentages",
-    day: 56,
+    day: 57,
+    exam: { module: 2, number: 14 },
     picked: 0,
     sample: {
       prompt:
@@ -169,7 +170,8 @@ export const MISSED: readonly Missed[] = [
   },
   {
     skill: "Boundaries: sentences",
-    day: 54,
+    day: 57,
+    exam: { module: 2, number: 19 },
     picked: 2,
     sample: {
       above: {
@@ -247,7 +249,7 @@ export const MISSED: readonly Missed[] = [
   },
 ];
 
-const NAME = { trial: "Time trial", daily: "Daily 10", exam: "Practice exam 5" } as const;
+const NAME = { trial: "Time trial", daily: "Daily 10", skill: "Skill set" } as const;
 
 /** What a student got right, only counted: enough for the week's total and what is improving. */
 const EASY: Sample = { prompt: "What is 2 + 2?", choices: ["3", "4"], answer: 1, why: "4." };
@@ -255,10 +257,40 @@ const EASY: Sample = { prompt: "What is 2 + 2?", choices: ["3", "4"], answer: 1,
 /** Questions answered in the last seven days, as the roster says (sample.ts). */
 export const WEEK = 164;
 
+/** What they missed on their last full-length exam. */
+export const sampleExam = (days: number): RealSitting[] => [
+  {
+    id: "exam-5",
+    day: days - 3,
+    mode: "exam",
+    name: "Full-length exam 5",
+    at: 0,
+    asked: MISSED.flatMap((m, i) =>
+      m.exam
+        ? [
+            {
+              id: `m-exam-${i}`,
+              questionId: `q-exam-${i}`,
+              place: m.exam,
+              right: false,
+              seconds: 88,
+              picked: m.picked,
+              sample: m.sample,
+              bookmarked: false,
+              flagged: false,
+              skill: m.skill,
+            },
+          ]
+        : []
+    ),
+  } as RealSitting,
+];
+
 export function sampleSittings(days: number): RealSitting[] {
   const shift = days - 60;
   const by = new Map<number, Missed[]>();
-  for (const m of MISSED) by.set(m.day + shift, [...(by.get(m.day + shift) ?? []), m]);
+  for (const m of MISSED.filter((x) => !x.exam))
+    by.set(m.day + shift, [...(by.get(m.day + shift) ?? []), m]);
   const right = (skill: string, n: number, of: number, id: string) =>
     Array.from({ length: of }, (_, i) => ({
       id: `r-${id}-${i}`,
@@ -271,7 +303,7 @@ export function sampleSittings(days: number): RealSitting[] {
       skill,
     }));
   const missed = [...by.entries()].map(([day, list]) => {
-    const mode = day % 3 === 0 ? "daily" : "trial";
+    const mode = (["daily", "trial", "skill"] as const)[day % 3];
     return {
       id: `s-${day}`,
       day,

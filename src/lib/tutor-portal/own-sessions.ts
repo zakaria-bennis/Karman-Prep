@@ -1,0 +1,275 @@
+// An outside tutor's own sessions (the Tutor affiliate plan): when they meet each student on their code,
+// kept in `tutor_own_sessions`, never among `bookings` (paid Karman hours). Server only. A caller here has
+// already been checked: the actions (own-session-actions.ts) see that the student is on the tutor's code.
+//   the link        with Zoom connected, one Zoom meeting for the session or the weekly series; else the
+//                   tutor's personal link (Account), read when it is needed so a changed link is followed
+//   the transcript  from the tutor's own Zoom, when it says one is ready (api/webhooks/tutor-zoom) or when
+//                   the tutor opens the status first
+import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { createAdminClient } from "@/lib/supabase/server";
+import { zoomOpenTo } from "./links";
+import { personalZoomLinks } from "./zoom-links";
+import { inWindow, zoomMeeting, zoomTranscript } from "./zoom";
+import { weekly } from "./own-session-days";
+
+const db = () => createAdminClient() as unknown as SupabaseClient;
+const DAY = 86_400_000;
+
+export interface OwnSession {
+  id: string;
+  studentId: string;
+  start: string;
+  end: string;
+  minutes: number;
+  /** The way in, for both: Zoom starts the meeting when its own host joins. */
+  join: string | null;
+  /** The status written from Zoom's transcript, once. */
+  written: string | null;
+  sent: boolean;
+}
+
+interface Row {
+  id: string;
+  tutor_user_id: string;
+  student_user_id: string;
+  starts_at: string;
+  minutes: number;
+  join_url: string | null;
+  status_text: string | null;
+  status_sent_at: string | null;
+}
+const COLUMNS =
+  "id, tutor_user_id, student_user_id, starts_at, minutes, join_url, status_text, status_sent_at";
+
+const endOf = (r: Pick<Row, "starts_at" | "minutes">) =>
+  new Date(Date.parse(r.starts_at) + r.minutes * 60_000).toISOString();
+
+const ofRow = (r: Row, link: string | null): OwnSession => ({
+  id: r.id,
+  studentId: r.student_user_id,
+  start: r.starts_at,
+  end: endOf(r),
+  minutes: r.minutes,
+  join: r.join_url ?? link,
+  written: r.status_text,
+  sent: !!r.status_sent_at,
+});
+
+/** A tutor's sessions with these students, the earliest first: thirteen weeks back and five ahead. */
+export async function ownSessions(
+  tutorUserId: string,
+  studentIds: readonly string[],
+  nowMs = Date.now()
+): Promise<OwnSession[]> {
+  if (studentIds.length === 0) return [];
+  const d = db();
+  const [{ data, error }, links] = await Promise.all([
+    d
+      .from("tutor_own_sessions")
+      .select(COLUMNS)
+      .eq("tutor_user_id", tutorUserId)
+      .in("student_user_id", [...studentIds])
+      .is("canceled_at", null)
+      .gte("starts_at", new Date(nowMs - 91 * DAY).toISOString())
+      .lte("starts_at", new Date(nowMs + 35 * DAY).toISOString())
+      .order("starts_at")
+      .limit(1000),
+    personalZoomLinks(d, [tutorUserId]).catch(() => new Map<string, string>()),
+  ]);
+  if (error || !data) return [];
+  const link = links.get(tutorUserId) ?? null;
+  return (data as Row[]).map((r) => ofRow(r, link));
+}
+
+/** What a student has coming with the tutor whose code they are on, for their own calendar. */
+export async function ownSessionsOfStudent(
+  studentUserId: string,
+  fromIso: string
+): Promise<{ id: string; start: string; end: string; join: string | null; tutorId: string }[]> {
+  const d = db();
+  const { data } = await d
+    .from("tutor_own_sessions")
+    .select(COLUMNS)
+    .eq("student_user_id", studentUserId)
+    .is("canceled_at", null)
+    .gte("starts_at", fromIso)
+    .order("starts_at")
+    .limit(20);
+  const rows = (data ?? []) as Row[];
+  if (rows.length === 0) return [];
+  // a student who left the code no longer has that tutor's sessions
+  const { data: on } = await d
+    .from("tutor_affiliate_redemptions")
+    .select("tutor_affiliates(tutor_user_id)")
+    .eq("student_user_id", studentUserId)
+    .is("removed_at", null)
+    .maybeSingle();
+  const tutorId = (on as { tutor_affiliates: { tutor_user_id: string } | null } | null)
+    ?.tutor_affiliates?.tutor_user_id;
+  if (!tutorId) return [];
+  const link = (await personalZoomLinks(d, [tutorId]).catch(() => new Map())).get(tutorId) ?? null;
+  return rows
+    .filter((r) => r.tutor_user_id === tutorId)
+    .map((r) => ({
+      id: r.id,
+      start: r.starts_at,
+      end: endOf(r),
+      join: r.join_url ?? link,
+      tutorId,
+    }));
+}
+
+/** Adds one session, or one a week. Answers how many were added; one already there is left as it is. */
+export async function addOwnSessions(
+  tutor: { userId: string; name: string; zone: string },
+  studentUserId: string,
+  first: { start: string; minutes: number },
+  weeks: number
+): Promise<number | null> {
+  const starts = weekly(first.start, weeks, tutor.zone);
+  const made = await zoomMeeting(tutor.userId, {
+    topic: `SAT with ${tutor.name}`,
+    start: first.start,
+    minutes: first.minutes,
+    weekly: starts.length > 1,
+  }).catch(() => null);
+  const d = db();
+  let added = 0;
+  for (const start of starts) {
+    const { error } = await d.from("tutor_own_sessions").insert({
+      tutor_user_id: tutor.userId,
+      student_user_id: studentUserId,
+      starts_at: start,
+      minutes: first.minutes,
+      join_url: made?.join ?? null,
+    });
+    if (!error) added += 1;
+    else if (error.code !== "23505") return added || null;
+  }
+  return added;
+}
+
+/** One of the tutor's own sessions, or null. */
+export async function ownSessionById(tutorUserId: string, id: string): Promise<OwnSession | null> {
+  const d = db();
+  const [{ data }, links] = await Promise.all([
+    d
+      .from("tutor_own_sessions")
+      .select(COLUMNS)
+      .eq("id", id)
+      .eq("tutor_user_id", tutorUserId)
+      .is("canceled_at", null)
+      .maybeSingle(),
+    personalZoomLinks(d, [tutorUserId]).catch(() => new Map<string, string>()),
+  ]);
+  return data ? ofRow(data as Row, links.get(tutorUserId) ?? null) : null;
+}
+
+export async function cancelOwnSession(tutorUserId: string, id: string): Promise<boolean> {
+  const { data, error } = await db()
+    .from("tutor_own_sessions")
+    .update({ canceled_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("tutor_user_id", tutorUserId)
+    .is("canceled_at", null)
+    .select("id");
+  return !error && (data ?? []).length > 0;
+}
+
+export async function markOwnStatusSent(tutorUserId: string, id: string): Promise<void> {
+  await db()
+    .from("tutor_own_sessions")
+    .update({ status_sent_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("tutor_user_id", tutorUserId)
+    .is("status_sent_at", null);
+}
+
+/** The session's transcript: the one kept, else fetched from the tutor's Zoom now and kept. */
+export async function ownTranscript(tutorUserId: string, id: string): Promise<string | null> {
+  const d = db();
+  const { data } = await d
+    .from("tutor_own_sessions")
+    .select("starts_at, minutes, transcript")
+    .eq("id", id)
+    .eq("tutor_user_id", tutorUserId)
+    .is("canceled_at", null)
+    .maybeSingle();
+  const row = data as { starts_at: string; minutes: number; transcript: string | null } | null;
+  if (!row) return null;
+  if (row.transcript) return row.transcript;
+  // found by its time, not its meeting: a weekly series is one meeting with many recordings
+  const got = await zoomTranscript(tutorUserId, {
+    start: row.starts_at,
+    end: endOf(row),
+    meetingId: null,
+  }).catch(() => null);
+  if (!got) return null;
+  const transcript = got.text.slice(0, 200_000);
+  const { error } = await d
+    .from("tutor_own_sessions")
+    .update({ transcript, zoom_meeting_uuid: got.meeting })
+    .eq("id", id)
+    .is("transcript", null);
+  return error ? null : transcript;
+}
+
+/** Whether this tutor's statuses can be written from their Zoom: a key here, and their Zoom connected. */
+export async function writesFromZoom(tutorUserId: string): Promise<boolean> {
+  if (!process.env.ANTHROPIC_API_KEY || !zoomOpenTo("affiliate")) return false;
+  const { data } = await db()
+    .from("tutor_settings")
+    .select("zoom_connected_at")
+    .eq("tutor_user_id", tutorUserId)
+    .maybeSingle();
+  return !!(data as { zoom_connected_at: string | null } | null)?.zoom_connected_at;
+}
+
+/** Takes the one writing a session's status has. False once it was taken. */
+export async function claimOwnStatus(id: string): Promise<boolean> {
+  const { data } = await db()
+    .from("tutor_own_sessions")
+    .update({ status_written_at: new Date().toISOString() })
+    .eq("id", id)
+    .is("status_written_at", null)
+    .select("id");
+  return (data ?? []).length > 0;
+}
+
+/** Keeps what was written, or, with nothing written, gives the turn back. */
+export async function keepOwnStatus(id: string, text: string | null): Promise<void> {
+  await db()
+    .from("tutor_own_sessions")
+    .update(text ? { status_text: text.slice(0, 8000) } : { status_written_at: null })
+    .eq("id", id);
+}
+
+/** Zoom says a transcript is ready: the one own session it fits, by the tutor's Zoom id and the time. */
+export async function ownSessionOfRecording(event: {
+  hostId: string;
+  startTime: string;
+}): Promise<{ tutorUserId: string; sessionId: string } | null> {
+  const at = Date.parse(event.startTime);
+  if (Number.isNaN(at)) return null;
+  const d = db();
+  const { data: s } = await d
+    .from("tutor_settings")
+    .select("tutor_user_id")
+    .eq("zoom_user_id", event.hostId)
+    .maybeSingle();
+  const tutorUserId = (s as { tutor_user_id: string } | null)?.tutor_user_id;
+  if (!tutorUserId) return null;
+  const { data } = await d
+    .from("tutor_own_sessions")
+    .select(COLUMNS)
+    .eq("tutor_user_id", tutorUserId)
+    .is("canceled_at", null)
+    .gte("starts_at", new Date(at - 4 * 3_600_000).toISOString())
+    .lte("starts_at", new Date(at + 3_600_000).toISOString());
+  const fits = ((data ?? []) as Row[]).filter((r) =>
+    inWindow(event.startTime, { start: r.starts_at, end: endOf(r) })
+  );
+  // two sessions both fitting can't be told apart, so neither is chosen
+  return fits.length === 1 ? { tutorUserId, sessionId: fits[0].id } : null;
+}

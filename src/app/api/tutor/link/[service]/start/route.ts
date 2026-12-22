@@ -1,11 +1,11 @@
 // Starts linking a tutor's own Gmail, Outlook or Zoom (src/lib/tutor-portal/links.ts). Only a
-// signed-in Karman tutor, and only when Karman has registered that app; the state is a random
+// signed-in tutor (an outside one, only Zoom), and only when Karman has registered that app; the state is a random
 // value kept in a short-lived cookie and checked on the way back.
 import { randomBytes } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { tutorCaller } from "@/lib/tutor-portal/access";
 import { AccountReadError } from "@/lib/auth/account-read";
-import { authorizeUrl, linkReady, type LinkService } from "@/lib/tutor-portal/links";
+import { authorizeUrl, linkReady, zoomOpenTo, type LinkService } from "@/lib/tutor-portal/links";
 
 const SERVICES = new Set<LinkService>(["google", "microsoft", "zoom"]);
 
@@ -18,8 +18,10 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ service: st
     if (error instanceof AccountReadError) return null;
     throw error;
   });
-  if (!caller || caller.readOnly || caller.kind !== "staff") return NextResponse.redirect(back);
-  if (!linkReady(service as LinkService)) return NextResponse.redirect(back);
+  if (!caller || caller.readOnly) return NextResponse.redirect(back);
+  // an outside tutor connects only Zoom, for their own sessions' links and transcripts
+  const open = service === "zoom" ? zoomOpenTo(caller.kind) : caller.kind === "staff";
+  if (!open || !linkReady(service as LinkService)) return NextResponse.redirect(back);
   const state = randomBytes(18).toString("base64url");
   const url = authorizeUrl(service as LinkService, req.nextUrl.origin, state);
   if (!url) return NextResponse.redirect(back);

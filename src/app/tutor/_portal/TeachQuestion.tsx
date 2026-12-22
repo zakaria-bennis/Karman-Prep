@@ -4,7 +4,8 @@
 // the quiz's own parts (src/components/learn/quiz-shell) on the quiz's own two panes: the passage or the
 // figure at the left, the question and its answers at the right (founder, 2026-12-22: "modeled after the
 // actual exam portal and quiz engine"). Nothing is marked until Show answer: they may pick an answer again
-// together. Then the right one, the one the student had picked, and the explanation the student sees.
+// together. Then the right one and the student's own, marked as the quiz marks them, and the explanation
+// the student sees.
 import { useMemo, useState } from "react";
 import { questionOf } from "@/app/dashboard/student/_portal/mistakeExplained";
 import type { Asked } from "@/app/dashboard/student/_portal/mistakeLogData";
@@ -20,6 +21,7 @@ import { StemText } from "@/components/learn/quiz-shell/StemText";
 import pane from "@/components/learn/quiz-shell/pane.module.css";
 import shell from "@/components/learn/quiz-shell/quiz-shell.module.css";
 import type { AnswerLetter, StudentQuizQuestion } from "@/types/quiz";
+import { WhereFrom } from "./WhereFrom";
 import s from "./session.module.css";
 
 /** The question as the quiz's parts take it, from what the student's log keeps of it. */
@@ -86,7 +88,10 @@ export function TeachQuestion({
     : { answer: again, crossedOut: crossed, correct: null, locked: false };
   return (
     <MathFractions.Provider value={math}>
-      <div className={`${shell.shell} ${s.quiz}`} data-panes={plan.kind === "single" ? 1 : 2}>
+      <div
+        className={`figure-glass ${shell.shell} ${s.quiz}`}
+        data-panes={plan.kind === "single" ? 1 : 2}
+      >
         {plan.kind !== "single" && (
           <section className={s.paper} aria-label={math ? "Figure" : "Passage"}>
             {plan.kind === "lead" ? (
@@ -102,9 +107,7 @@ export function TeachQuestion({
         <section className={s.paper} aria-label={`Question ${number}`}>
           <div className={pane.header}>
             <span className={pane.number}>{number}</span>
-            <span className={s.from}>
-              {a.sessionName}, question {a.number}
-            </span>
+            <WhereFrom q={a} />
           </div>
           {math ? (
             <h3 className={shell.stem}>
@@ -142,11 +145,6 @@ export function TeachQuestion({
                 )
               }
             />
-          )}
-          {shown && !typed && !review.isCorrect && review.studentAnswer && (
-            <p className={s.picked}>
-              {first} picked {review.studentAnswer}.
-            </p>
           )}
           {shown && <Explanation q={questionOf(a).asked} review={review} />}
         </section>

@@ -29,10 +29,11 @@ async function get<T>(access: string, path: string): Promise<T | null> {
   return res.ok ? ((await res.json()) as T) : null;
 }
 
-/** With Zoom connected: a meeting for one session, so Start and Join open it. */
+/** With Zoom connected: a meeting for one session, or one link for a weekly series, so Start and Join
+ *  open it. */
 export async function zoomMeeting(
   tutorUserId: string,
-  session: { topic: string; start: string; minutes: number }
+  session: { topic: string; start: string; minutes: number; weekly?: boolean }
 ): Promise<{ id: string; join: string; start: string } | null> {
   const access = await accessFor("zoom", tutorUserId);
   if (!access) return null;
@@ -41,9 +42,10 @@ export async function zoomMeeting(
     headers: { authorization: `Bearer ${access}`, "content-type": "application/json" },
     body: JSON.stringify({
       topic: session.topic,
-      type: 2,
-      start_time: session.start,
-      duration: session.minutes,
+      // 2: at its time; 3: a series with no fixed time, whose one link stays good for a year
+      ...(session.weekly
+        ? { type: 3 }
+        : { type: 2, start_time: session.start, duration: session.minutes }),
       settings: { join_before_host: false, waiting_room: true, auto_recording: "cloud" },
     }),
   });

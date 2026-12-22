@@ -2,22 +2,22 @@
 // (scripts/dev/tutor-page-shots.mjs) and for looking at the portal without an account. Every name, score
 // and question is invented. Dates are counted from today, so it never goes stale.
 import type { SkillFinding } from "@/lib/tutor-portal/findings";
-import type { RosterStudent, StudentView, TutorData } from "@/lib/tutor-portal/types";
+import type { RosterStudent, StudentView, TutorData, TutorSession } from "@/lib/tutor-portal/types";
 import { STUDENTS } from "@/app/dashboard/student/_portal/progressData";
 import { SKILLS72 } from "@/lib/skills/ids72";
-import { MISSED, sampleSittings, WEEK } from "./sample-questions";
+import { MISSED, sampleExam, sampleSittings, WEEK } from "./sample-questions";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 
 /** name, predicted, answered this week, hours since last on, homework open, homework late, slipping */
 const ROSTER = [
-  ["Maya Lindqvist", 1430, WEEK, 1, 1, 0, null],
-  ["Theo Castellanos", 1470, 212, 3, 2, 0, null],
-  ["Priyanka Rao", 1460, 187, 5, 1, 0, null],
+  ["Maya Lu", 1430, WEEK, 1, 1, 0, null],
+  ["Theo Cole", 1470, 212, 3, 2, 0, null],
+  ["Anya Rao", 1460, 187, 5, 1, 0, null],
   ["Eli Brandt", 1400, 143, 2, 2, 0, null],
   ["Noor Haddad", 1390, 171, 20, 1, 0, null],
-  ["Camille Dufour", 1380, 96, 26, 1, 0, null],
+  ["Camille Ford", 1380, 96, 26, 1, 0, null],
   ["Marcus Bell", 1350, 128, 7, 2, 0, null],
   ["Hana Ito", 1340, 151, 4, 1, 0, null],
   ["Gabriel Nunes", 1310, 88, 30, 1, 0, null],
@@ -26,8 +26,38 @@ const ROSTER = [
 const DATES = ["2027-03-13", "2027-05-01", "2027-03-13", "2027-06-05"];
 
 export const FIRST = "sample-0";
+const ZOOM = "https://us02web.zoom.us/j/84031557291";
 
-function roster(now: number): RosterStudent[] {
+/** When the tutor meets them, in hours from the next full hour; Maya's is the next one, or, looking back
+ *  on it (`after`), the one that has just ended. */
+const MEETS = [1, 3, 25, 27, 49, 52, 73, 76, 97, 99];
+const hour = (now: number) => Math.ceil(now / HOUR) * HOUR;
+
+function sessions(now: number, after: boolean): TutorSession[] {
+  const from = hour(now);
+  const one = (i: number, at: number, sent = false): TutorSession => ({
+    id: `session-${i}-${at}`,
+    kind: "own",
+    start: new Date(from + at * HOUR).toISOString(),
+    end: new Date(from + (at + 1) * HOUR).toISOString(),
+    minutes: 60,
+    who: ROSTER[i][0],
+    studentId: `sample-${i}`,
+    cohortId: null,
+    joinUrl: ZOOM,
+    status: "scheduled",
+    noteSent: sent,
+    marked: false,
+  });
+  return [
+    // last week's: all sent but the two just held
+    ...MEETS.map((h, i) => one(i, h - 168, i < 8)),
+    ...MEETS.map((h, i) => (after && i === 0 ? one(0, -2) : one(i, h))),
+    ...MEETS.map((h, i) => one(i, h + (after && i === 0 ? 165 : 168))),
+  ].sort((a, b) => a.start.localeCompare(b.start));
+}
+
+function roster(now: number, meets: readonly TutorSession[]): RosterStudent[] {
   return ROSTER.map(([name, predicted, week, ago, open, late, slip], i) => ({
     id: `sample-${i}`,
     clerkId: `sample-${i}`,
@@ -42,7 +72,8 @@ function roster(now: number): RosterStudent[] {
     homeworkOpen: open,
     homeworkLate: late,
     slip,
-    nextAt: null,
+    nextAt:
+      meets.find((s) => s.studentId === `sample-${i}` && Date.parse(s.end) > now)?.start ?? null,
     testDate: DATES[i % DATES.length],
   }));
 }
@@ -68,7 +99,11 @@ const finding = (
   };
 };
 
-export function sampleStudent(now: number): StudentView {
+/** `after`: the session has just ended, and three skills were taught. */
+export function sampleStudent(now: number, after: boolean): StudentView {
+  const mine = sessions(now, after).filter((s) => s.studentId === FIRST);
+  const next = mine.find((s) => Date.parse(s.end) > now)!;
+  const last = mine.filter((s) => Date.parse(s.end) <= now).at(-1)!;
   const day = (n: number) => new Date(now + n * DAY).toISOString().slice(0, 10);
   const { days } = STUDENTS.rising;
   const levels = Object.fromEntries(
@@ -95,6 +130,7 @@ export function sampleStudent(now: number): StudentView {
       sittings: sampleSittings(days),
     },
     skills: levels,
+    examMisses: sampleExam(days),
     exam: {
       at: new Date(now - 3 * DAY).toISOString(),
       total: 1430,
@@ -146,9 +182,9 @@ export function sampleStudent(now: number): StudentView {
     myNote: "Likes to see the graph first. Ask for the reason before showing the answer.",
     sat: { offered: ["2027-03-13", "2027-05-01", "2027-06-05"], chosen: [DATES[0]] },
     plan: [
-      { skill: "Quadratic graphs", why: "Only misses the hard ones", covered: false },
-      { skill: "Percentages", why: "Knows it, but slips", covered: false },
-      { skill: "Boundaries: sentences", why: "Rushes and misses", covered: false },
+      { skill: "Quadratic graphs", why: "Only misses the hard ones", covered: after },
+      { skill: "Percentages", why: "Knows it, but slips", covered: after },
+      { skill: "Boundaries: sentences", why: "Rushes and misses", covered: after },
     ],
     weeks: [95, 120, 150, 135, 180, 205, 190, 245],
     brief: {
@@ -188,22 +224,29 @@ export function sampleStudent(now: number): StudentView {
       },
     ],
     notes: [],
-    last: null,
-    next: null,
+    last: { id: last.id, at: last.start },
+    next: { id: next.id, at: next.start, joinUrl: ZOOM, minutes: 60 },
     notesDue: [],
-    code: { parentEmail: "parent@example.com", sends: true, writes: true },
+    code: {
+      // five letters: shorter than Gmail lets anyone sign up with, so it is nobody's
+      parentEmail: "wenlu@gmail.com",
+      sends: true,
+      zoom: false,
+      held: [{ id: last.id, start: last.start, minutes: 60, written: null, sent: !after }],
+    },
   };
 }
 
-export function sampleTutor(now: number): TutorData {
+export function sampleTutor(now: number, after: boolean): TutorData {
+  const meets = sessions(now, after);
   return {
     kind: "affiliate",
     name: "Priya Shah",
     first: "Priya",
     isAdmin: false,
     readOnly: false,
-    students: roster(now),
-    sessions: [],
+    students: roster(now, meets),
+    sessions: meets,
     classes: [],
     flags: [],
     unread: [],

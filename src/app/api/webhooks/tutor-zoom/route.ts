@@ -9,6 +9,9 @@
 // (src/lib/tutor-portal/status-server.ts draftForBooking). Nothing is sent. With no secret set the
 // route does nothing.
 import { after, NextResponse } from "next/server";
+import { tutorById } from "@/lib/tutor-portal/access";
+import { ownSessionOfRecording } from "@/lib/tutor-portal/own-sessions";
+import { writeOwnStatus } from "@/lib/tutor-portal/own-status";
 import { draftForBooking } from "@/lib/tutor-portal/status-server";
 import { onTranscriptReady } from "@/lib/tutor-portal/zoom";
 import { answerWebhook } from "@/lib/tutor-portal/zoom-webhook";
@@ -28,6 +31,14 @@ export async function POST(req: Request) {
   if (ready)
     after(async () => {
       try {
+        // an outside tutor's own session, else a Karman booking
+        const own = await ownSessionOfRecording(ready);
+        const tutor = own && (await tutorById(own.tutorUserId));
+        if (tutor) {
+          if (!(await writeOwnStatus(tutor, own.sessionId)))
+            console.warn("[tutor-zoom] an outside session's status wasn't written");
+          return;
+        }
         const kept = await onTranscriptReady(ready);
         if (kept && !(await draftForBooking(kept.tutorUserId, kept.bookingId)))
           console.warn("[tutor-zoom] transcript kept, but the status draft wasn't written");

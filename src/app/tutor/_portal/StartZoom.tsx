@@ -8,7 +8,15 @@ import kit from "@/components/portal-kit/kit.module.css";
 import { actionStartLink } from "./status-actions";
 import t from "./tutor.module.css";
 
-export function StartZoom({ bookingId, quiet }: { bookingId: string; quiet?: boolean }) {
+export function StartZoom({
+  bookingId,
+  quiet,
+  label = "Start on Zoom",
+}: {
+  bookingId: string;
+  quiet?: boolean;
+  label?: string;
+}) {
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   return (
@@ -37,7 +45,7 @@ export function StartZoom({ bookingId, quiet }: { bookingId: string; quiet?: boo
           }
         }}
       >
-        Start on Zoom
+        {label}
       </button>
       {msg && (
         <span className={t.err} role="status">

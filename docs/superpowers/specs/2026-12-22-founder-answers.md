@@ -179,3 +179,17 @@ perfects before it goes live.
 - **Clear words.** Not "ticks itself off", "the most points first" or "tick what you taught".
 - **Our flagship plan, for free**, not just "Pro". The Daily 10 and the Challenge are not headline features.
 - **Made-up students are on the way up**: 1300 to 1470, so a picture has something to show.
+
+## A laptop, a phone, and a fuller tutor portal (2026-12-22, near midnight)
+
+- **The opening of For tutors** is a real MacBook with the portal, and a phone at its bottom left with the status.
+  The MacBook is a licensed 3D model, credited (`public/site/tutors/CREDITS.md`), never drawn from memory.
+- **Next, not last.** "Next lesson" lists what is still to be taught, never what is done. The next session and its
+  "Click to join" button replace "Last on" everywhere.
+- **More tabs** for outside tutors: Today, Students, Schedule, Homework, Statuses, Code.
+- **Mistakes are grouped by domain**, then by skill, then where each was made with its icon ("Daily 10, question 4",
+  "Full-length exam 5, module 2, question 22"). Nothing on the screen says what the picture already shows.
+- **A status is written once**, from Zoom's transcript. No notes box and no second try; the tutor edits it.
+- **Made-up people look real**: a short name, a normal Gmail. The one used is too short for anyone to own.
+- **Icons are reused** from the menus he worked on, each with a color of its own.
+- **Open:** whether the notes and transcript box also goes from Karman's own tutors' status page.

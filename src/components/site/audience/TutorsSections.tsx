@@ -1,10 +1,11 @@
 // The For tutors page (founder, 2026-11-11: every page in the home page's world). It sells the Tutor
 // affiliate plan to independent tutors. Three screens on a desktop, in the SAT Program page's language:
-// 1, the offer beside the tutor portal on two phones; 2, the five things a tutor asks for (founder,
+// 1, the offer beside the portal on a MacBook, with the email to the parents on a phone at its foot; 2, the five things a tutor asks for (founder,
 // 2026-12-22), each with its own real screen of the portal (PortalTour); 3, what the students get beside
 // the close. The screens are the portal itself over made-up students (scripts/dev/tutor-page-shots.mjs).
 // Every price comes from offer.ts; words from site-copy.ts sections 111 to 114, 142 and 144.
 import { Arrow, Btn } from "@/components/site/parts";
+import MacFrame from "@/components/site/MacFrame";
 import PhoneFrame from "@/components/site/PhoneFrame";
 import { ROUTES } from "@/components/site/routes";
 import { CONTACT } from "@/lib/marketing/offer";
@@ -12,15 +13,13 @@ import { list, pairs, section } from "@/lib/marketing/site-copy";
 import { TickCard } from "./bits";
 import PortalTour from "./PortalTour";
 
-/** The two phones of the opening: a student's page in front, the email to their parents behind. */
-const PHONES = ["parents", "prepare"] as const;
-
 export default function TutorsSections({ start }: { start: string }) {
   const open = section(111);
   const theirs = section(112);
   const yours = section(113);
   const close = section(114);
   const screens = section(142);
+  const [onMac, onPhone] = list(screens.opening);
   const teach = section(144);
   return (
     <>
@@ -42,20 +41,27 @@ export default function TutorsSections({ start }: { start: string }) {
               <p className="fine">{open["button note"]}</p>
             </div>
           </div>
-          <div className="au-phones">
-            {PHONES.map((shot, i) => (
-              <PhoneFrame key={shot}>
-                <div className="scr-host">
-                  <img
-                    src={`/site/tutors/${shot}-phone.webp`}
-                    alt={list(screens.phones)[i]}
-                    width={440}
-                    height={956}
-                    decoding="async"
-                  />
-                </div>
-              </PhoneFrame>
-            ))}
+          <div className="au-set">
+            <MacFrame>
+              <img
+                src="/site/tutors/prepare-desk.webp"
+                alt={onMac}
+                width={1104}
+                height={714}
+                decoding="async"
+              />
+            </MacFrame>
+            <PhoneFrame>
+              <div className="scr-host">
+                <img
+                  src="/site/tutors/parents-phone.webp"
+                  alt={onPhone}
+                  width={440}
+                  height={956}
+                  decoding="async"
+                />
+              </div>
+            </PhoneFrame>
           </div>
         </div>
       </section>

@@ -53,6 +53,18 @@ describe.each(["America/Chicago", "America/New_York", "America/Los_Angeles", "As
       expect(dates(weekOf(0, dayStart("2026-11-04")))[0]).toEqual([1, -3]);
     });
 
+    it("Homework: an outside tutor's session is on the student's own day and clock", () => {
+      const today = dayStart("2026-12-22");
+      const at = new Date(2026, 11, 23, 23, 30).getTime();
+      const week = realWeek(
+        0,
+        { work: [], classes: [{ from: 2, time: "wrong", at, minutes: 60 }] },
+        today
+      );
+      const day = week.find((d) => d.class)!;
+      expect([day.date.getDate(), day.class, day.session]).toEqual([23, "11:30 PM", 60]);
+    });
+
     it("Schedule: the design page's sessions keep their hour across the change, and its SAT its day", () => {
       const today = dayStart("2027-03-12"); // a Friday; the clocks change on Sunday
       const account = standIn("private-20", today.getTime(), {}, today);

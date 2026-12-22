@@ -7,10 +7,10 @@ import TutorPortal from "@/app/tutor/_portal/Shell";
 import { SampleViews } from "@/app/tutor/_portal/useStudentView";
 import { FIRST, sampleStudent, sampleTutor } from "./sample";
 
-export default function SamplePortal({ now }: { now: number }) {
-  const [data] = useState(() => sampleTutor(now));
+export default function SamplePortal({ now, after }: { now: number; after: boolean }) {
+  const [data] = useState(() => sampleTutor(now, after));
   const [views] = useState(() => {
-    const first = sampleStudent(now);
+    const first = sampleStudent(now, after);
     // the other students open as the same page under their own names
     return Object.fromEntries(
       data.students.map((x) => [

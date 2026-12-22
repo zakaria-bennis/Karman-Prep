@@ -52,12 +52,19 @@
   scrollbar-width: thin;
 }
 
-.steps ul {
+.steps ol > li > ul {
   display: grid;
-  gap: 2px;
-  margin: 2px 0 8px 15px;
-  padding-left: 8px;
+  gap: 10px;
+  margin: 6px 0 12px 14px;
+  padding-left: 9px;
   box-shadow: inset 1px 0 0 var(--lens-edge);
+}
+
+.steps h3 {
+  padding: 4px 10px 2px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
 }
 
 .steps button {
@@ -70,44 +77,36 @@
   transition: background 0.2s var(--out);
 }
 
-.steps .skill {
+.steps .domain {
   --kind: var(--rw);
   min-height: 48px;
   padding: 6px 10px 6px 8px;
 }
 
-.steps .skill[data-kind="math"] {
+.steps .domain[data-kind="math"] {
   --kind: var(--math);
 }
 
-.steps .skill[data-kind="other"] {
+.steps .domain[data-kind="other"] {
   --kind: #8d8a96;
 }
 
-.steps .skill[aria-expanded="true"] {
+.steps .domain[aria-expanded="true"] {
   background: color-mix(in srgb, var(--kind) 30%, transparent);
 }
 
-/* the skill's section as a dot; a check once it is covered */
+/* the domain's section, as a dot */
 .steps i {
   flex: none;
-  display: grid;
-  place-items: center;
   width: 14px;
   height: 14px;
   border-radius: 50%;
   background: var(--kind);
 }
 
-.steps i:has(svg) {
-  width: 22px;
-  height: 22px;
-  margin: 0 -4px;
-  color: #fff;
-}
-
-.steps svg {
+.steps li li button > svg {
   flex: none;
+  margin-left: auto;
   fill: none;
   stroke: currentColor;
   stroke-width: 2.4;
@@ -118,48 +117,25 @@
 .steps b {
   flex: 1 1 auto;
   min-width: 0;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   line-height: 1.25;
 }
 
-.steps small {
+.steps .domain small {
   flex: none;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
 }
 
 .steps li li button {
-  min-height: 52px;
-  padding: 8px 10px;
-}
-
-.steps li li span {
-  flex: 1 1 auto;
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-
-.steps li li b {
-  overflow: hidden;
-  font-size: 14px;
-  font-weight: 500;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.steps li li small {
-  opacity: 0.8;
+  min-height: 44px;
+  padding: 6px 10px;
 }
 
 .steps li li [aria-current] {
   background: var(--lens);
   box-shadow: inset 0 0 0 1px var(--lens-edge);
-}
-
-.steps li li [aria-current] b {
-  font-weight: 600;
 }
 
 .problem {
@@ -221,13 +197,27 @@
   background: var(--quiz-lens);
 }
 
+/* where a question was missed: its picture and a few words, in the list and over the question */
 .from {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
   font-size: 14px;
   font-weight: 500;
-  color: var(--quiz-text-muted);
+  line-height: 1.35;
 }
 
-.paper .picked,
+.from svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+
+.paper .from {
+  font-size: 15px;
+}
+
 .paper .typed {
   display: grid;
   gap: 4px;
@@ -268,38 +258,10 @@
 
 .where {
   flex: 1 1 auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  min-width: 0;
-}
-
-.where small {
   font-size: 15px;
   font-weight: 600;
+  text-align: center;
   white-space: nowrap;
-}
-
-.dots {
-  display: flex;
-  gap: 7px;
-}
-
-.dots i {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 70%, transparent);
-}
-
-.dots i[data-seen] {
-  background: color-mix(in srgb, var(--ink) 34%, transparent);
-}
-
-.dots i[data-on] {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
 }
 
 .flag {
@@ -372,10 +334,6 @@
   .bar {
     bottom: calc(var(--bar-h, 72px) + 12px);
     flex-wrap: wrap;
-  }
-
-  .dots {
-    display: none;
   }
 
   .bar > :last-child {

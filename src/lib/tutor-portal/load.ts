@@ -7,6 +7,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { fetchTutorScope } from "@/lib/supabase/queries/tutor";
 import { affiliateDeps } from "@/lib/tutor-affiliate/server";
 import { getAffiliateOverview } from "@/lib/tutor-affiliate/service";
+import { ownSessions } from "./own-sessions";
 import { personalZoomLinks } from "./zoom-links";
 import type { TutorCaller } from "./access";
 import { finishedAt } from "./homework-done";
@@ -592,18 +593,26 @@ async function setupOf(userId: string): Promise<TutorSetup | null> {
     : null;
 }
 
-/** An affiliate tutor: the students on their code, the code and its seats. */
+/** An affiliate tutor: the students on their code, when they meet, the code and its seats. */
 async function loadAffiliate(caller: TutorCaller, nowMs: number): Promise<TutorData> {
   const overview = await getAffiliateOverview(affiliateDeps, caller.clerkId).catch(() => null);
   const ids = overview?.students.map((s) => s.student.id) ?? [];
+  const [who, own] = await Promise.all([
+    people(ids, "id"),
+    ownSessions(caller.userId, ids, nowMs).catch(() => []),
+  ]);
+  const nextAt = new Map<string, string>();
+  for (const s of own)
+    if (Date.parse(s.end) > nowMs && !nextAt.has(s.studentId)) nextAt.set(s.studentId, s.start);
   const roster = await glance(
-    await people(ids, "id"),
+    who,
     () => ({ track: "code", cohortId: null }),
     nowMs,
     new Map(),
-    new Map(),
+    nextAt,
     caller.zone
   );
+  const nameById = new Map(roster.map((s) => [s.id, s.name]));
   return {
     kind: "affiliate",
     name: caller.name,
@@ -611,7 +620,20 @@ async function loadAffiliate(caller: TutorCaller, nowMs: number): Promise<TutorD
     isAdmin: false,
     readOnly: caller.readOnly,
     students: roster,
-    sessions: [],
+    sessions: own.map((s) => ({
+      id: s.id,
+      kind: "own" as const,
+      start: s.start,
+      end: s.end,
+      minutes: s.minutes,
+      who: nameById.get(s.studentId) ?? "Student",
+      studentId: s.studentId,
+      cohortId: null,
+      joinUrl: s.join,
+      status: "scheduled",
+      noteSent: s.sent,
+      marked: false,
+    })),
     classes: [],
     flags: await openFlags(roster),
     unread: [],

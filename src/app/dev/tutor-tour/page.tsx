@@ -6,6 +6,7 @@
 //   ?night=0                 light mode (dark is the default)
 //   ?sample=1                a tutor with ten students on the way up, every page filled (sample.ts):
 //                            the For tutors page's pictures (scripts/dev/tutor-page-shots.mjs)
+//   ?sample=1&after=1        the same just after a session with the first one, its status to send
 // Production builds return 404.
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -23,6 +24,7 @@ const Params = z.object({
   kind: z.enum(["staff", "affiliate"]).default("staff"),
   tour: z.enum(["new", "offered", "done"]).default("new"),
   sample: z.literal("1").optional(),
+  after: z.literal("1").optional(),
 });
 
 export default async function TutorTourDevPage({
@@ -33,7 +35,7 @@ export default async function TutorTourDevPage({
   if (process.env.NODE_ENV === "production") notFound();
   const p = Params.safeParse(await searchParams);
   if (!p.success) notFound();
-  if (p.data.sample) return <SamplePortal now={Date.now()} />;
+  if (p.data.sample) return <SamplePortal now={Date.now()} after={!!p.data.after} />;
   const staff = p.data.kind === "staff";
   const data: TutorData = {
     kind: p.data.kind,

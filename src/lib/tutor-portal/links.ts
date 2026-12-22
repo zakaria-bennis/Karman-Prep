@@ -62,6 +62,12 @@ function endpoints(service: LinkService): Endpoints | null {
 /** Whether this link can be offered at all on this server. */
 export const linkReady = (service: LinkService) => !!endpoints(service) && canStoreSecrets();
 
+/** Whether a tutor of this kind can connect Zoom. Until Zoom has reviewed and published Karman's app, only
+ *  people in Karman's own Zoom account can use it, so an outside tutor is offered it once
+ *  ZOOM_APP_PUBLISHED is "on". */
+export const zoomOpenTo = (kind: "staff" | "affiliate") =>
+  linkReady("zoom") && (kind === "staff" || process.env.ZOOM_APP_PUBLISHED === "on");
+
 export function redirectUri(origin: string, service: LinkService) {
   return `${origin}/api/tutor/link/${service}/callback`;
 }

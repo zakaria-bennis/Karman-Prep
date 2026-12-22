@@ -1,5 +1,6 @@
-// An outside tutor's status, written, sent and kept: only for a student on their own code, only while their
-// plan is active, only so many in a day, never kept twice, and never while an admin is only looking.
+// An outside tutor's status, sent and kept: only for a student on their own code, only while their plan is
+// active, only so many in a day, never kept twice, and never while an admin is only looking. Kept, it marks
+// its session and clears the lesson it was about.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({
@@ -11,7 +12,8 @@ const m = vi.hoisted(() => ({
   mail: vi.fn(),
   take: vi.fn(),
   giveBack: vi.fn(),
-  write: vi.fn(),
+  cleared: vi.fn(),
+  marked: vi.fn(),
 }));
 vi.mock("@/lib/integrations/resend/client", () => ({
   EMAIL_ON: true,
@@ -19,15 +21,8 @@ vi.mock("@/lib/integrations/resend/client", () => ({
   resend: { emails: { send: m.mail } },
 }));
 vi.mock("@/lib/question-ask/limit", () => ({ takeAsk: m.take }));
-vi.mock("@/lib/tutor-portal/student", () => ({
-  loadStudentView: vi.fn(async () => ({ first: "Leo" })),
-}));
-vi.mock("@/lib/tutor-portal/code-status", () => ({
-  codeStatusInput: (...a: unknown[]) => a,
-  MOST_HOMEWORK: 3,
-  MOST_TAUGHT: 4,
-}));
-vi.mock("@/lib/tutor-portal/status-ai", () => ({ writeStatus: m.write }));
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/tutor-portal/own-sessions", () => ({ markOwnStatusSent: m.marked }));
 vi.mock("@/lib/tutor-portal/access", () => ({
   tutorWriter: m.writer,
   userIdOf: vi.fn(async () => "u-leo"),
@@ -46,17 +41,16 @@ vi.mock("@/lib/supabase/server", () => ({
         insert: m.insert,
         update: (row: unknown) => (m.update(row), q),
         is: async () => ({ error: null }),
+        delete: () => (m.cleared(), q),
       };
       return q;
     },
   }),
 }));
 
-import {
-  actionKeepCodeStatus,
-  actionSendCodeStatus,
-  actionWriteCodeStatus,
-} from "./code-status-actions";
+import { actionKeepCodeStatus, actionSendCodeStatus } from "./code-status-actions";
+
+const SESSION = "11111111-1111-4111-8111-111111111111";
 
 const send = (text = "Leo worked on circles.") =>
   actionKeepCodeStatus({ studentClerkId: "c-leo", text });
@@ -73,7 +67,6 @@ beforeEach(() => {
   });
   m.take.mockResolvedValue({ ok: true, left: 1, giveBack: m.giveBack });
   m.mail.mockResolvedValue({ data: { id: "msg-1" }, error: null });
-  m.write.mockResolvedValue({ subject: "s", text: "Written." });
   m.rights.mockResolvedValue({ allowed: true, capabilities: new Set(["assign"]) });
   m.insert.mockResolvedValue({ error: null });
 });
@@ -86,6 +79,24 @@ describe("keeping a status", () => {
       tutor_user_id: "u-priya",
       body: "Leo worked on circles.",
     });
+  });
+
+  it("marks the session it was about, and clears the lesson", async () => {
+    await actionKeepCodeStatus({ studentClerkId: "c-leo", text: "Done.", sessionId: SESSION });
+    expect(m.marked).toHaveBeenCalledWith("u-priya", SESSION);
+    expect(m.cleared).toHaveBeenCalledOnce();
+  });
+
+  it("leaves the lesson and the session alone when it wasn't kept", async () => {
+    m.insert.mockResolvedValue({ error: { message: "no" } });
+    const r = await actionKeepCodeStatus({
+      studentClerkId: "c-leo",
+      text: "Done.",
+      sessionId: SESSION,
+    });
+    expect(r.ok).toBe(false);
+    expect(m.marked).not.toHaveBeenCalled();
+    expect(m.cleared).not.toHaveBeenCalled();
   });
 
   it("keeps one when it was copied and then opened in email", async () => {
@@ -120,6 +131,7 @@ describe("sending a status", () => {
       email: "Parent@Example.com ",
       subject: "Leo Status (12/5)",
       text: "Leo worked on circles.",
+      sessionId: SESSION,
       ...more,
     });
 
@@ -134,12 +146,14 @@ describe("sending a status", () => {
     });
     expect(m.update).toHaveBeenCalledWith({ parent_email: "parent@example.com" });
     expect(m.insert).toHaveBeenCalledOnce();
+    expect(m.marked).toHaveBeenCalledWith("u-priya", SESSION);
   });
 
   it("says so when it didn't go, keeps nothing, and gives the try back", async () => {
     m.mail.mockResolvedValue({ data: null, error: { message: "no" } });
     expect((await mail()).ok).toBe(false);
     expect(m.insert).not.toHaveBeenCalled();
+    expect(m.marked).not.toHaveBeenCalled();
     expect(m.giveBack).toHaveBeenCalledOnce();
   });
 
@@ -150,37 +164,5 @@ describe("sending a status", () => {
     m.rights.mockResolvedValue({ allowed: false, capabilities: new Set() });
     expect((await mail()).ok).toBe(false);
     expect(m.mail).not.toHaveBeenCalled();
-  });
-});
-
-describe("writing a status from notes", () => {
-  const write = (more = {}) =>
-    actionWriteCodeStatus({
-      studentClerkId: "c-leo",
-      start: "2026-12-05T16:30:00.000Z",
-      minutes: 60,
-      zone: "America/Chicago",
-      taught: ["Radians"],
-      homework: [],
-      notes: "Got the hang of it.",
-      ...more,
-    });
-
-  it("answers with the words", async () => {
-    expect(await write()).toEqual({ ok: true, value: "Written." });
-  });
-
-  it("gives the try back when nothing usable came", async () => {
-    m.write.mockResolvedValue(null);
-    expect((await write()).ok).toBe(false);
-    expect(m.giveBack).toHaveBeenCalledOnce();
-  });
-
-  it("spends nothing without notes, past the limit, or on a made-up time zone", async () => {
-    expect((await write({ notes: "  " })).ok).toBe(false);
-    expect((await write({ zone: "Mars/Crater" })).ok).toBe(false);
-    m.take.mockResolvedValue({ ok: false, why: "limit" });
-    expect((await write()).ok).toBe(false);
-    expect(m.write).not.toHaveBeenCalled();
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ExamResult } from "@/lib/exams/result";
-import { PLAN_MAX, addToPlan, examGlance, movePlan, spread, startPlan } from "./brief";
+import { PLAN_MAX, addToPlan, examGlance, spread, startPlan, toTeach } from "./brief";
 const section = (score: number) => ({
   score,
   low: score - 30,
@@ -87,14 +87,31 @@ describe("the plan", () => {
   ];
   it("starts from the brief, or from what the tutor saved", () => {
     expect(startPlan(null, focus).map((p) => p.skill)).toEqual(["Circles", "Ratios"]);
-    expect(startPlan([{ skill: "Lines", why: "Mine", covered: true }], focus)).toEqual([
+    const mine = [{ skill: "Lines", why: "Mine", covered: false }];
+    expect(startPlan(mine, focus)).toEqual(mine);
+  });
+  it("lines up what is next once everything on it is taught", () => {
+    const done = [
       { skill: "Lines", why: "Mine", covered: true },
+      { skill: "Circles", why: "Missed 2 of 3", covered: true },
+    ];
+    const next = startPlan(done, focus);
+    expect(toTeach(next).map((p) => p.skill)).toEqual(["Ratios"]);
+    // what was taught stays, for the status
+    expect(next.filter((p) => p.covered)).toEqual(done);
+  });
+  it("teaches a taught one again when it is added", () => {
+    const plan = [
+      { skill: "Lines", why: "Mine", covered: true },
+      { skill: "Ratios", why: "x", covered: false },
+    ];
+    expect(addToPlan(plan, "Lines", "again")).toEqual([
+      { skill: "Ratios", why: "x", covered: false },
+      { skill: "Lines", why: "again", covered: false },
     ]);
   });
-  it("reorders, adds once and stops when full", () => {
+  it("adds once and stops when full", () => {
     const plan = startPlan(null, focus);
-    expect(movePlan(plan, 1, -1).map((p) => p.skill)).toEqual(["Ratios", "Circles"]);
-    expect(movePlan(plan, 0, -1)).toEqual(plan);
     expect(addToPlan(plan, "Circles", "again")).toHaveLength(2);
     let full = plan;
     for (let i = 0; i < 10; i++) full = addToPlan(full, `S${i}`, "x");

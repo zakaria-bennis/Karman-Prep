@@ -1,0 +1,127 @@
+"use client";
+
+// Statuses, an outside tutor's: every session of the last two weeks whose parents have not heard yet, then
+// the ones that went out. Pressing one opens it to write or send (CodeStatus.tsx, over the student's own
+// page). A Karman tutor's are in Chat (Statuses.tsx).
+import { useState } from "react";
+import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
+import kit from "@/components/portal-kit/kit.module.css";
+import { glass } from "@/components/portal-kit/kit";
+import type { TutorSession } from "@/lib/tutor-portal/types";
+import { Chev, Empty, Head } from "./Bits";
+import { CodeStatus } from "./CodeStatus";
+import type { Go } from "./go";
+import { AddSession } from "./OwnSession";
+import { sessionWhen } from "./Statuses";
+import { Blank } from "./TeachList";
+import { Face, useStudentById, useTutor } from "./tutorData";
+import { useStudentView } from "./useStudentView";
+import s from "./student.module.css";
+import t from "./tutor.module.css";
+
+const DAY = 86_400_000;
+
+/** Ended in the last two weeks, the newest first: the ones still to write, and the ones sent. */
+export function ownStatuses(sessions: readonly TutorSession[], now: number) {
+  const held = sessions
+    .filter(
+      (x) => x.kind === "own" && Date.parse(x.end) <= now && Date.parse(x.end) > now - 14 * DAY
+    )
+    .sort((a, b) => b.end.localeCompare(a.end));
+  return { write: held.filter((x) => !x.noteSent), sent: held.filter((x) => x.noteSent) };
+}
+
+function One({ of, onGo }: { of: TutorSession; onGo: Go }) {
+  const student = useStudentById()(of.studentId);
+  const [got, again] = useStudentView(student?.clerkId ?? "");
+  const back = { label: "Statuses", go: () => onGo({ page: "statuses" }) };
+  return (
+    <div className={t.page}>
+      <Head title={of.who} back={back} />
+      {got.state === "ready" ? (
+        <CodeStatus v={got.view} session={of.id} onKept={again} />
+      ) : got.state === "loading" ? (
+        <Blank />
+      ) : (
+        <section className={`${glass} ${s.panel}`}>
+          <Empty title="This status didn't open" line={got.error}>
+            <button type="button" className={kit.go} onClick={again}>
+              Try again
+            </button>
+          </Empty>
+        </section>
+      )}
+    </div>
+  );
+}
+
+export default function OwnStatuses({ open, onGo }: { open: string | null; onGo: Go }) {
+  const { sessions, students, readOnly } = useTutor();
+  const mounted = useMounted();
+  const [add, setAdd] = useState(false);
+  const chosen = open ? sessions.find((x) => x.id === open) : undefined;
+  if (chosen) return <One key={chosen.id} of={chosen} onGo={onGo} />;
+  const { write, sent } = ownStatuses(sessions, mounted ? Date.now() : 0);
+  const list = (items: TutorSession[], word: string) => (
+    <ul className={t.rows}>
+      {items.map((x) => (
+        <li key={x.id}>
+          <button
+            type="button"
+            className={t.row}
+            onClick={() => onGo({ page: "statuses", status: x.id })}
+          >
+            <Face name={x.who} />
+            <span className={t.rowText}>
+              <b>{x.who}</b>
+              <span>{sessionWhen(x.start, x.end)}</span>
+            </span>
+            <span className={t.rowEnd}>
+              {word}
+              <Chev />
+            </span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+  return (
+    <div className={t.page}>
+      <Head title="Statuses" />
+      <section className={`${glass} ${s.panel}`} aria-label="Statuses" aria-busy={!mounted}>
+        {mounted && write.length === 0 && sent.length === 0 ? (
+          <Empty
+            title="No statuses yet"
+            line="After a session on your Schedule, its email to the parents is written here."
+          >
+            {!readOnly && students.length > 0 && (
+              <button type="button" className={kit.go} onClick={() => setAdd(true)}>
+                Add a session
+              </button>
+            )}
+          </Empty>
+        ) : (
+          <>
+            {write.length > 0 && (
+              <>
+                <header>
+                  <h2>To send</h2>
+                </header>
+                {list(write, "Ready to review")}
+              </>
+            )}
+            {sent.length > 0 && (
+              <>
+                <header>
+                  <h2>Sent</h2>
+                </header>
+                {list(sent, "Sent")}
+              </>
+            )}
+          </>
+        )}
+      </section>
+      <AddSession open={add} students={students} onClose={() => setAdd(false)} />
+    </div>
+  );
+}

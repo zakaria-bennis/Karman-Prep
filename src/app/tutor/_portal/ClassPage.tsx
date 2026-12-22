@@ -189,7 +189,7 @@ function Class({
       <div className={s.columns}>
         <div>
           <TeachList
-            title="Teach next"
+            title="Next lesson"
             items={view.teach.map((x) => ({
               name: x.name,
               section: x.section,

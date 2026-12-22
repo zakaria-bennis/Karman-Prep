@@ -45,11 +45,12 @@ export default function Assign({
   demo,
 }: {
   title: string;
-  back: { label: string; go: () => void };
+  /** Absent when it is a page of its own (Homework). */
+  back?: { label: string; go: () => void };
   source: { cohortId: string } | { clerkIds: string[] };
   /** Who is chosen on arrival: a student's users.id, or "all" for the whole class. */
   start: string;
-  /** Skills in hand on arrival (from "Teach today"). */
+  /** Skills in hand on arrival (from "Next lesson"). */
   picked?: string[];
   onChanged?: () => void;
   /** The first-visit tour (Tour.tsx): practice students held in the page and never saved. Nothing is

@@ -2,7 +2,7 @@
 
 // One student, as a tutor plans and teaches them. The facts a tutor asks first run across the top
 // (StudentFacts.tsx), then three views:
-//   Plan      what to teach next, picked from what the student most needs (TeachList.tsx), beside
+//   Plan      the next lesson, picked from what the student most needs (TeachList.tsx), beside
 //             how they work, their homework, their last exam and the tutor's own notes
 //   Skills    every one of the 72, at its level
 //   Statuses  what their parents were told after each session, and any still owed; an outside tutor
@@ -14,6 +14,7 @@ import { glass } from "@/components/portal-kit/kit";
 import { LevelGem } from "@/app/dashboard/student/_portal/LevelGem";
 import { SECTIONS } from "@/app/dashboard/student/_portal/skills72";
 import { SKILLS72 } from "@/lib/skills/ids72";
+import { toTeach } from "@/lib/tutor-portal/brief";
 import type { StudentView } from "@/lib/tutor-portal/types";
 import Assign from "./Assign";
 import { CodeStatus } from "./CodeStatus";
@@ -21,6 +22,7 @@ import { Chev, Empty, Head, Seg } from "./Bits";
 import { Dishonesty } from "./Dishonesty";
 import type { Go } from "./go";
 import { HomeworkList } from "./HomeworkList";
+import { AddSession } from "./OwnSession";
 import { StudentFacts } from "./StudentFacts";
 import { Habits, LastExam, MyNotes } from "./StudentPanels";
 import { Blank, TeachList, type TeachItem } from "./TeachList";
@@ -124,7 +126,7 @@ function Statuses({ v, onGo }: { v: StudentView; onGo: Go }) {
   );
 }
 
-/** What to teach, as Teach next lists it. */
+/** What to teach, as Next lesson lists it. */
 export const teachItems = (v: Pick<StudentView, "findings">): TeachItem[] =>
   (v.findings?.teach ?? []).map((f) => ({
     name: f.name,
@@ -150,7 +152,7 @@ function PlanView({
 }) {
   const data = useTutor();
   const [plan, save, error] = usePlan(v.plan, { studentClerkId: v.clerkId });
-  const planned = ids(plan.map((p) => p.skill));
+  const planned = ids(toTeach(plan).map((p) => p.skill));
   // session mode is for a Private booking; a class student's next session is the class's, which has
   // no booking, so their questions are gone through without one
   const booking = v.track === "private" ? v.next : null;
@@ -159,7 +161,7 @@ function PlanView({
     <div className={s.columns}>
       <div>
         <TeachList
-          title="Teach next"
+          title="Next lesson"
           items={teachItems(v)}
           plan={plan}
           save={save}
@@ -225,11 +227,21 @@ function PlanView({
   );
 }
 
-export default function StudentPage({ clerkId, onGo }: { clerkId: string; onGo: Go }) {
+export default function StudentPage({
+  clerkId,
+  onGo,
+  statuses = false,
+}: {
+  clerkId: string;
+  onGo: Go;
+  /** Open on Statuses, from the address. */
+  statuses?: boolean;
+}) {
   const data = useTutor();
   const [got, again] = useStudentView(clerkId);
   const [assign, setAssign] = useState<string[] | null>(null);
-  const [view, setView] = useState<View>("plan");
+  const [view, setView] = useState<View>(statuses ? "statuses" : "plan");
+  const [add, setAdd] = useState(false);
   const known = data.students.find((x) => x.clerkId === clerkId);
   const back = { label: "Students", go: () => onGo({ page: "students" }) };
 
@@ -295,7 +307,7 @@ export default function StudentPage({ clerkId, onGo }: { clerkId: string; onGo: 
         )}
       </Head>
       <Dishonesty clerkId={v.clerkId} cohortId={v.cohortId} />
-      <StudentFacts v={v} />
+      <StudentFacts v={v} onGo={onGo} onAdd={() => setAdd(true)} />
       <Seg label="Show" options={VIEWS} value={view} onChange={setView} />
       {view === "plan" ? (
         <PlanView
@@ -312,6 +324,9 @@ export default function StudentPage({ clerkId, onGo }: { clerkId: string; onGo: 
           {v.track === "code" && !data.readOnly && <CodeStatus v={v} onKept={again} />}
           <Statuses v={v} onGo={onGo} />
         </>
+      )}
+      {known && v.track === "code" && (
+        <AddSession open={add} students={[known]} onClose={() => setAdd(false)} onAdded={again} />
       )}
     </div>
   );

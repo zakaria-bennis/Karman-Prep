@@ -2,10 +2,11 @@
 
 // The status to a student's parents, for an outside tutor (the Tutor affiliate plan; founder,
 // 2026-12-22: "we generate the status emails for you, based on the session, and you can edit it and send
-// it to the parents in one click"). At the left, when the session was, what was taught, the homework it
-// sets and the tutor's notes; at the right the email, already written in the founder's way from all of it
-// and the student's own record (src/lib/tutor-portal/code-status.ts), to edit freely. Send sets the
-// homework in the portal and emails the parents; what they were told is kept in the list below.
+// it to the parents in one click"). At the left, when the session was, what was taught and the homework it
+// sets; at the right the email, already written: from Zoom's transcript of the session, once, when the
+// tutor's Zoom is connected (own-status.ts), else in the founder's way from the student's own record
+// (src/lib/tutor-portal/code-status.ts). The tutor changes any word of it. Send sets the homework in the
+// portal and emails the parents; what they were told is kept in the list below.
 import { useEffect, useMemo, useState } from "react";
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import kit from "@/components/portal-kit/kit.module.css";
@@ -26,11 +27,8 @@ import { dueFor } from "@/lib/tutor-portal/tasks";
 import type { StudentView } from "@/lib/tutor-portal/types";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { actionAssign } from "./actions";
-import {
-  actionKeepCodeStatus,
-  actionSendCodeStatus,
-  actionWriteCodeStatus,
-} from "./code-status-actions";
+import { actionKeepCodeStatus, actionSendCodeStatus } from "./code-status-actions";
+import { actionOwnStatus } from "./own-session-actions";
 import { dayIn, useTutor } from "./tutorData";
 import st from "./statuses.module.css";
 import s from "./student.module.css";
@@ -49,6 +47,16 @@ function justNow(now = new Date()): SessionTime {
     day: `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`,
     time: `${two(at.getHours())}:00`,
     minutes: 60,
+  };
+}
+
+/** A session on the Schedule, as this screen's own fields have it. */
+function timeOf(held: { start: string; minutes: number }): SessionTime {
+  const at = new Date(held.start);
+  return {
+    day: `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`,
+    time: `${two(at.getHours())}:${two(at.getMinutes())}`,
+    minutes: held.minutes,
   };
 }
 
@@ -88,20 +96,34 @@ function Pills({
 const flipped = (all: readonly string[], skill: string) =>
   all.includes(skill) ? all.filter((x) => x !== skill) : [...all, skill];
 
-export function CodeStatus({ v, onKept }: { v: StudentView; onKept: () => void }) {
+export function CodeStatus({
+  v,
+  session: asked,
+  onKept,
+}: {
+  v: StudentView;
+  /** The session it is about (tutor_own_sessions.id); else the last one still without a status. */
+  session?: string;
+  onKept: () => void;
+}) {
   const { name, readOnly } = useTutor();
-  const [at, setAt] = useState(justNow);
+  const [held] = useState(() =>
+    asked ? v.code?.held.find((h) => h.id === asked) : v.code?.held.find((h) => !h.sent)
+  );
+  const [at, setAt] = useState(() => (held ? timeOf(held) : justNow()));
   const [taught, setTaught] = useState<string[]>(() => {
     const covered = coveredSkills(v);
     return (covered.length > 0 ? covered : v.plan.map((p) => p.skill)).slice(0, MOST_TAUGHT);
   });
   /** The tutor's own homework picks; until they touch them, what fits what was taught. */
   const [picked, setPicked] = useState<string[] | null>(null);
-  /** The email once it is no longer the plain draft: written from notes, or typed over. */
+  /** What Zoom's transcript wrote. Asked for once, when the session has none yet. */
+  const [written, setWritten] = useState<string | null>(held?.written ?? null);
+  const [asking, setAsking] = useState(!!held && !held.written && !held.sent && !!v.code?.zoom);
+  /** The email once the tutor has changed a word of it. */
   const [own, setOwn] = useState<string | null>(null);
-  const [notes, setNotes] = useState("");
   const [email, setEmail] = useState(v.code?.parentEmail ?? "");
-  const [busy, setBusy] = useState<"write" | "send" | null>(null);
+  const [busy, setBusy] = useState(false);
   /** Homework set from here: never set twice when Send is pressed again after an error. */
   const [set, setSet] = useState(false);
   const [said, setSaid] = useState<{ tone: "done" | "problem"; text: string } | null>(null);
@@ -134,8 +156,24 @@ export function CodeStatus({ v, onKept }: { v: StudentView; onKept: () => void }
     () => (session ? draftCodeStatus(v, session, name) : null),
     [v, session, name]
   );
-  const text = own ?? draft?.text ?? "";
-  const due = dueFor(null, Date.now());
+  const due = dueFor(v.next?.at ?? null, Date.now());
+  // the written one's homework sentence always names what is ticked
+  const text =
+    own ?? (written ? withHomework(written, v.first, homework, due) : (draft?.text ?? ""));
+  useEffect(() => {
+    if (!asking || !held) return;
+    let live = true;
+    void actionOwnStatus({ sessionId: held.id })
+      .catch(() => null)
+      .then((r) => {
+        if (!live) return;
+        if (r?.ok && r.value) setWritten(r.value);
+        setAsking(false);
+      });
+    return () => {
+      live = false;
+    };
+  }, [asking, held]);
   useEffect(() => setSaid(null), [text]);
   const problem = (words: string) => setSaid({ tone: "problem", text: words });
 
@@ -144,21 +182,6 @@ export function CodeStatus({ v, onKept }: { v: StudentView; onKept: () => void }
     setPicked(now);
     // the email's homework sentence always names what is ticked
     setOwn((was) => was && withHomework(was, v.first, now, due));
-  };
-
-  const write = async () => {
-    if (!session) return;
-    setBusy("write");
-    const r = await actionWriteCodeStatus({
-      studentClerkId: v.clerkId,
-      ...session,
-      taught: [...taught],
-      homework: [...homework],
-      notes,
-    }).catch(() => null);
-    setBusy(null);
-    if (!r?.ok) return problem(r?.error ?? "Check the connection and try again.");
-    setOwn(r.value);
   };
 
   /** Sets the homework the email names. True once it is set. */
@@ -177,25 +200,26 @@ export function CodeStatus({ v, onKept }: { v: StudentView; onKept: () => void }
 
   const send = async () => {
     if (!draft) return;
-    setBusy("send");
+    setBusy(true);
     if (await assign()) {
       const r = await actionSendCodeStatus({
         studentClerkId: v.clerkId,
         email,
         subject: draft.subject,
         text,
+        sessionId: held?.id,
       }).catch(() => null);
       if (r?.ok) {
         setSaid({ tone: "done", text: `Sent to ${email.trim()}.${andHomework}` });
         onKept();
       } else problem(r?.error ?? "It didn't send. Check the connection.");
     }
-    setBusy(null);
+    setBusy(false);
   };
 
   const byHand = async (how: "copy" | "mail") => {
     if (!draft) return;
-    setBusy("send");
+    setBusy(true);
     if (await assign()) {
       const went =
         how === "mail" ||
@@ -210,7 +234,9 @@ export function CodeStatus({ v, onKept }: { v: StudentView; onKept: () => void }
             subject: draft.subject,
             text,
           });
-        await actionKeepCodeStatus({ studentClerkId: v.clerkId, text }).catch(() => null);
+        await actionKeepCodeStatus({ studentClerkId: v.clerkId, text, sessionId: held?.id }).catch(
+          () => null
+        );
         setSaid({
           tone: "done",
           text: `${how === "mail" ? "Opened in your email." : "Copied."}${andHomework}`,
@@ -218,7 +244,7 @@ export function CodeStatus({ v, onKept }: { v: StudentView; onKept: () => void }
         onKept();
       }
     }
-    setBusy(null);
+    setBusy(false);
   };
 
   const ready = !!draft && text.trim().length > 0 && !readOnly && !busy;
@@ -262,36 +288,38 @@ export function CodeStatus({ v, onKept }: { v: StudentView; onKept: () => void }
               </select>
             </label>
           </div>
-          <div className={st.part}>
-            <h3>What you taught</h3>
-            {offered.length > 0 && (
-              <Pills
-                name="What you taught"
-                of={offered}
-                on={taught}
-                most={MOST_TAUGHT}
-                off={own !== null || !!busy}
-                flip={(skill) => setTaught(flipped(taught, skill))}
-              />
-            )}
-            {own === null && taught.length < MOST_TAUGHT && (
-              <>
-                <input
-                  className={st.skill}
-                  list="taught-skills"
-                  value={typed}
-                  aria-label="Add a skill you taught"
-                  placeholder={offered.length > 0 ? "Add another skill" : "Type a skill"}
-                  onChange={(e) => type(e.target.value)}
+          {!written && (
+            <div className={st.part}>
+              <h3>What you taught</h3>
+              {offered.length > 0 && (
+                <Pills
+                  name="What you taught"
+                  of={offered}
+                  on={taught}
+                  most={MOST_TAUGHT}
+                  off={own !== null || busy}
+                  flip={(skill) => setTaught(flipped(taught, skill))}
                 />
-                <datalist id="taught-skills">
-                  {NAMES.map((n) => (
-                    <option key={n} value={n} />
-                  ))}
-                </datalist>
-              </>
-            )}
-          </div>
+              )}
+              {own === null && taught.length < MOST_TAUGHT && (
+                <>
+                  <input
+                    className={st.skill}
+                    list="taught-skills"
+                    value={typed}
+                    aria-label="Add a skill you taught"
+                    placeholder={offered.length > 0 ? "Add another skill" : "Type a skill"}
+                    onChange={(e) => type(e.target.value)}
+                  />
+                  <datalist id="taught-skills">
+                    {NAMES.map((n) => (
+                      <option key={n} value={n} />
+                    ))}
+                  </datalist>
+                </>
+              )}
+            </div>
+          )}
           {work.offered.length > 0 && (
             <div className={st.part}>
               <h3>Homework to set, due {dayIn(`${due}T12:00:00`)}</h3>
@@ -300,30 +328,9 @@ export function CodeStatus({ v, onKept }: { v: StudentView; onKept: () => void }
                 of={[...new Set([...work.offered.slice(0, SHOW).map((p) => p.skill), ...homework])]}
                 on={homework}
                 most={MOST_HOMEWORK}
-                off={set || !!busy}
+                off={set || busy}
                 flip={flipHomework}
               />
-            </div>
-          )}
-          {v.code?.writes && (
-            <div className={st.part}>
-              <h3>Your notes, or the transcript</h3>
-              <textarea
-                className={st.notes}
-                value={notes}
-                aria-label="Your notes, or the transcript"
-                placeholder="What clicked, what was hard, anything their parents should know."
-                maxLength={60_000}
-                onChange={(e) => setNotes(e.target.value)}
-              />
-              <button
-                type="button"
-                className={kit.quiet}
-                disabled={!ready || notes.trim().length === 0}
-                onClick={() => void write()}
-              >
-                {busy === "write" ? "Writing" : "Write it from my notes"}
-              </button>
             </div>
           )}
         </div>
@@ -335,7 +342,7 @@ export function CodeStatus({ v, onKept }: { v: StudentView; onKept: () => void }
                 type="email"
                 value={email}
                 autoComplete="off"
-                placeholder="name@example.com"
+                placeholder="name@gmail.com"
                 onChange={(e) => setEmail(e.target.value)}
               />
             </label>
@@ -344,14 +351,19 @@ export function CodeStatus({ v, onKept }: { v: StudentView; onKept: () => void }
             className={st.words}
             value={text}
             aria-label="Status"
-            aria-busy={busy === "write"}
+            aria-busy={asking}
             maxLength={3800}
-            readOnly={readOnly || !!busy}
+            readOnly={readOnly || busy}
             onChange={(e) => setOwn(e.target.value)}
           />
+          {asking && own === null && (
+            <p className={s.quiet} role="status">
+              Checking Zoom for the transcript. This is written from {v.first}&apos;s practice.
+            </p>
+          )}
           {own !== null && (
-            <button type="button" className={s.more} disabled={!!busy} onClick={() => setOwn(null)}>
-              Start again from the draft
+            <button type="button" className={s.more} disabled={busy} onClick={() => setOwn(null)}>
+              Undo my changes
             </button>
           )}
           <div className={st.sendBar}>

@@ -51,9 +51,9 @@ describe("PortalTour", () => {
     fireEvent.click(screen.getByRole("tab", { name: new RegExp(rows[2][0]) }));
     expect(chosen()).toBe(rows[2][0]);
     expect(ring(c)).toBeNull();
-    expect([...c.querySelectorAll(".pt-desk img")].map((i) => i.getAttribute("alt"))).toEqual(
-      alts.map((a, i) => (i === 2 ? a : ""))
-    );
+    expect(
+      [...c.querySelectorAll(".pt-desk .mac-screen img")].map((i) => i.getAttribute("alt"))
+    ).toEqual(alts.map((a, i) => (i === 2 ? a : "")));
   });
 
   it("moves with the arrow keys, round the ends", () => {
