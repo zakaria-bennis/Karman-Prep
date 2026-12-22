@@ -22,6 +22,7 @@ const READERS: Record<string, string[]> = {
   "app/(site)/page.tsx": ["/"],
   "app/(site)/billing/page.tsx": ["/billing"],
   "app/(site)/preview/home/page.tsx": ["/preview/home"],
+  "app/(site)/preview/home-funnel/page.tsx": ["/preview/home-funnel"],
   "app/(site)/program/page.tsx": ["/program"],
   "components/site/program/ProgramSections.tsx": ["/program"],
   "components/site/private/PrivateSections.tsx": ["/private-tutoring"],
