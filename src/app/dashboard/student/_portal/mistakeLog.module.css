@@ -527,6 +527,23 @@
   flex-direction: column;
   gap: 16px;
   animation: turn 0.2s var(--out) both;
+  /* the explanation is the quiz's own (Explanation.tsx): its colors are the log's here */
+  --quiz-text: var(--ink);
+  --quiz-text-muted: color-mix(in srgb, var(--ink) 80%, transparent);
+  --quiz-line: color-mix(in srgb, var(--ink) 20%, transparent);
+  --quiz-lens: var(--lens);
+  --quiz-solid: var(--glass);
+  --quiz-correct: var(--up);
+  --quiz-correct-soft: color-mix(in srgb, var(--up) 18%, transparent);
+  --quiz-accent: var(--focus-ink, var(--ink));
+}
+
+.sheet > section {
+  max-width: 68ch;
+  margin-top: 8px;
+  padding-top: 16px;
+  font-size: 16px;
+  font-weight: 500;
 }
 
 @keyframes turn {
@@ -789,6 +806,12 @@
   transition: background 0.2s var(--out);
 }
 
+/* the question itself, a pane of its own so the explanation can light its words */
+.asked {
+  position: relative;
+  isolation: isolate;
+}
+
 .prompt {
   max-width: 68ch;
   white-space: pre-line;
@@ -862,20 +885,6 @@
 
 .figureChoices {
   max-width: 68ch;
-}
-
-.why {
-  display: grid;
-  gap: 4px;
-  max-width: 68ch;
-}
-
-.why p,
-.why > div {
-  white-space: pre-line;
-  font-size: 16px;
-  font-weight: 500;
-  line-height: 1.55;
 }
 
 @media (hover: hover) and (pointer: fine) {

@@ -23,6 +23,8 @@ import { CrossOutIcon } from "./icons";
 import { BOUNCE, useShellMotion } from "./motion";
 import { useFigureDraw } from "./use-figure-draw";
 import { usePencil } from "./pencil-context";
+import { SlipNote } from "./explain/SlipNote";
+import type { ExplanationView } from "@/lib/explanations/view";
 
 export type ChoiceState = {
   answer: string | null;
@@ -53,6 +55,7 @@ export function Choices({
   onPick,
   onCross,
   pickOffer = null,
+  slips,
 }: {
   q: StudentQuizQuestion;
   state: ChoiceState;
@@ -60,6 +63,8 @@ export function Choices({
   onCross(letter: string): void;
   /** A letter the student circled with the pencil: offer it, never pick it (spec: "Pick C?"). */
   pickOffer?: string | null;
+  /** Once graded: where each wrong choice goes wrong, in a few words. */
+  slips?: ExplanationView["slips"];
 }) {
   const hasCalculator = useCalculator() !== null;
   // A phone's cross-out switch (cross-mode.tsx): on, a tap on an answer crosses it out, and a tap
@@ -104,6 +109,10 @@ export function Choices({
           crossed={(letter) => state.crossedOut.includes(letter)}
           crossedPressable={crossing}
           onToggleCrossed={state.locked ? undefined : onCross}
+          notes={
+            slips &&
+            Object.fromEntries(choices.map((c) => [c.letter, <SlipNote slip={slips[c.letter]} />]))
+          }
           serializedFunctionLines={q.subject === "math"}
         />
       </div>
@@ -207,6 +216,7 @@ export function Choices({
                   className="mx-auto my-2 block w-fit max-w-full shadow-none"
                 />
               </div>
+              <SlipNote slip={slips?.[letter]} />
             </div>
           );
         }
@@ -276,15 +286,18 @@ export function Choices({
                     data-calc={hasCalculator && q.subject === "math" ? "1" : "0"}
                   />
                 )}
-                <MathText
-                  text={
-                    q.subject === "math"
-                      ? tidyMathText(unwrapMathProse(c.choice_text))
-                      : unwrapProse(c.choice_text)
-                  }
-                  serializedFunctionLines={q.subject === "math"}
-                />
+                <span data-choice-words="">
+                  <MathText
+                    text={
+                      q.subject === "math"
+                        ? tidyMathText(unwrapMathProse(c.choice_text))
+                        : unwrapProse(c.choice_text)
+                    }
+                    serializedFunctionLines={q.subject === "math"}
+                  />
+                </span>
                 <span className={styles.srOnly}>{suffix(letter, state)}</span>
+                <SlipNote slip={slips?.[letter]} />
               </span>
             </motion.button>
             <AnimatePresence>

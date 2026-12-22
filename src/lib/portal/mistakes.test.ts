@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
-import { modeOfRun, sampleOf } from "./mistakes";
+import { sampleOf } from "./mistake-sample";
+import { modeOfRun } from "./mistakes";
 
 /** A frozen question as a session keeps it, with only what the Mistake Log reads. */
 function snap(student: Record<string, unknown>, choices: Record<string, unknown>[] = []) {

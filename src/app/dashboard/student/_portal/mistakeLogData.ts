@@ -7,6 +7,7 @@
 //   The question shown for a past answer is one of eight samples, one for each domain: the bank's
 //   own questions take their place once the Mistake Log reads real answers.
 import type { QuestionFigure } from "@/lib/figures/question-figure";
+import type { StudentQuizReview } from "@/types/quiz";
 import { everySkill, type Found } from "./progressBreakdowns";
 import type { DayLog, Student } from "./progressData";
 import { SECTIONS, type Section, type Skill } from "./skills72";
@@ -22,10 +23,18 @@ export const MODES: Record<Mode, string> = {
 };
 
 export type Sample = {
+  /** The question's own words. */
   prompt: string;
+  /** What stands above them: the passage, or the two texts. Only what the question has. */
+  above?: Partial<Record<"passage_intro" | "passage_a" | "passage_b" | "passage", string>>;
   choices: string[];
   answer: number;
   why: string;
+  /** What else its explanation holds: a line for each choice, its parts, the calculator's way. Only
+   *  what the question has. */
+  more?: Partial<
+    Pick<StudentQuizReview, "explanation_per_choice" | "explanation_parts" | "desmos_strategy">
+  >;
   /** The explanation's own figure (a FigureSpec or a list, as stored): only when it has one. */
   whyFigure?: unknown;
   /** A typed answer (no choices): what the student entered and what was right. */
@@ -34,6 +43,19 @@ export type Sample = {
    * question that has one. Its choices are in letter order, as `choices` are. */
   figure?: QuestionFigure;
 };
+
+/** Everything the question says, in one piece. */
+export const wordsOf = ({ prompt, above }: Pick<Sample, "prompt" | "above">): string =>
+  [
+    above?.passage_intro,
+    above?.passage_a && `Text 1\n${above.passage_a}`,
+    above?.passage_b && `Text 2\n${above.passage_b}`,
+    above?.passage,
+    prompt,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+
 /** One sample question for each domain (stand-ins written for this page, not from the bank). */
 const SAMPLES: Record<string, Sample> = {
   "Information and Ideas": {

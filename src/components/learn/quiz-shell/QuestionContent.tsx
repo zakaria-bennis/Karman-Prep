@@ -6,6 +6,8 @@ import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 import shell from "./quiz-shell.module.css";
 import { Choices } from "./Choices";
 import { Explanation } from "./Explanation";
+import { useExplained } from "./explain/explained";
+import type { AskAbout } from "./explain/ask-state";
 import { FigureSlot } from "./FigureSlot";
 import { NumericEntry } from "./NumericEntry";
 import { QuestionHeader } from "./QuestionHeader";
@@ -34,6 +36,8 @@ export type QuestionContentProps = {
   explanationAside?: boolean;
   /** Closes the explanation (Send to tutor, for a tutored student). */
   explanationFooter?: ReactNode;
+  explanationAsk?: AskAbout;
+  explanationAfter?: ReactNode;
   /** The admin-only "Generated" mark (the host checked the viewer is an admin). */
   generated?: boolean;
   onAnswer(value: string | null): void;
@@ -44,6 +48,7 @@ export type QuestionContentProps = {
 export function QuestionContent(p: QuestionContentProps) {
   const { q, mode, ws, review } = p;
   const graded = mode.grading !== "end" && !!review;
+  const explained = useExplained();
   const locked = mode.grading === "locked" || graded;
   const choiceState = {
     // Once graded (or in review), the answer the server saved is the one shown.
@@ -91,10 +96,17 @@ export function QuestionContent(p: QuestionContentProps) {
           onPick={(letter) => p.onAnswer(letter)}
           onCross={p.onCross}
           pickOffer={p.pickOffer}
+          slips={graded ? explained?.view.slips : undefined}
         />
       )}
       {graded && review && !p.explanationAside && (
-        <Explanation q={q} review={review} footer={p.explanationFooter} />
+        <Explanation
+          q={q}
+          review={review}
+          ask={p.explanationAsk}
+          after={p.explanationAfter}
+          footer={p.explanationFooter}
+        />
       )}
     </>
   );

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { QuizMode } from "@/lib/quiz/mode";
 import type { TimingAccommodation } from "@/lib/quiz/timer";
 import type { NoteSignals } from "@/lib/quiz/signals";
+import type { AskHost } from "@/components/learn/quiz-shell/explain/ask-state";
 import type { ConfidenceBand, StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 
 export type QuizShellProps = {
@@ -42,6 +43,11 @@ export type QuizShellProps = {
   onFlagForTutor?(questionId: string, note: string): void | Promise<unknown>;
   onRemoveTutorFlag?(questionId: string): void | Promise<unknown>;
   onReportProblem?(questionId: string, note: string): void | Promise<unknown>;
+  /** Asks about the question on screen (the bar at the foot of its explanation). The bar shows only
+   *  while the server has it on (explain/ask-state.tsx), whatever is passed here. */
+  onAsk?: AskHost;
+  /** Put under the ask bar, at the foot of the explanation of the question on screen. */
+  explanationAfter?: ReactNode;
   /** Extra content under the question (instant-mode rewards plug in here). */
   feedback?: ReactNode;
   /** The host keeps its own picture behind the glass (the challenge's city), so the shell draws no

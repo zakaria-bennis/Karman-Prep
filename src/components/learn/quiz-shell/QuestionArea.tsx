@@ -6,6 +6,7 @@ import { Divider, clampSplit } from "./Divider";
 import { useLeadDrop } from "./use-lead-drop";
 import { InkLayer } from "./InkLayer";
 import { AnnotationLayer } from "./AnnotationLayer";
+import { MarkLayer } from "./explain/MarkLayer";
 import { DUR, useShellMotion } from "./motion";
 import type { QuizLayout } from "./use-quiz-layout";
 
@@ -93,6 +94,7 @@ export function QuestionArea({
   const passagePane = passage && (
     <div data-quiz-pane="passage" className={styles.pane}>
       <div className={styles.passageText}>{passage}</div>
+      <MarkLayer />
       <AnnotationLayer />
       <InkLayer pane="passage" />
     </div>
@@ -102,6 +104,7 @@ export function QuestionArea({
       <div data-quiz-column className={styles.column}>
         {question}
       </div>
+      <MarkLayer />
       <AnnotationLayer />
       <InkLayer pane="question" />
     </div>
@@ -172,6 +175,8 @@ export function QuestionArea({
           <motion.aside
             key={`aside-${questionKey}`}
             data-quiz-scroll
+            // the pane scrolls: what glides inside it (the steps' glass) is measured with its scroll
+            layoutScroll
             className={styles.aside}
             style={share === null ? undefined : { top: `calc(${share * 100}% + 3px)` }}
             initial={

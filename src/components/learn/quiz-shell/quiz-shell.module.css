@@ -779,6 +779,18 @@
   padding-top: 0;
   border-top: 0;
 }
+/* the explanation has this pane to itself: its name is for a screen reader, except beside a button */
+.aside section > h3,
+.aside section > :not(:has(button)) > h3 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+.aside section > :has(> h3):not(:has(button)) {
+  margin: 0;
+}
 @media (prefers-reduced-motion: reduce) {
   .frame {
     transition: none;

@@ -30,8 +30,13 @@ export function comparable(text: string): { plain: string; at: number[] } {
     }
     const c = plainChar(text[i]);
     const last = plain[plain.length - 1];
-    // one space for a run of them, and one dash for two hyphens
-    if (!(c === " " && (last === " " || !plain)) && !(c === "-" && last === "-")) {
+    // one space for a run of them, one dash for two hyphens, and no space beside a dash
+    if (c === "-" && last === " ") {
+      plain = plain.slice(0, -1);
+      at.pop();
+    }
+    const again = plain[plain.length - 1];
+    if (!(c === " " && (!plain || last === " " || last === "-")) && !(c === "-" && again === "-")) {
       plain += c;
       at.push(i);
     }

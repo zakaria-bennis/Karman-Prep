@@ -3,8 +3,8 @@
  * hold (./schema.ts). A new question's explanation goes through this before it is kept, whoever
  * wrote it. An empty list means it can be shown. Pure: no network, no database.
  */
-import type { StudentQuizQuestion } from "@/types/quiz";
 import { figureValues, findValue } from "./figure-values";
+import type { ExplainedQuestion } from "./from-text";
 import { layoutFor } from "./layouts";
 import { findQuote, quotableTexts } from "./quotes";
 import { structuredExplanation, type StructuredExplanation } from "./schema";
@@ -37,23 +37,10 @@ function wordsOf(e: StructuredExplanation): [string, string][] {
   return all.filter((x): x is [string, string] => typeof x[1] === "string");
 }
 
-export type ExplanationQuestion = Pick<
-  StudentQuizQuestion,
-  | "subject"
-  | "answer_format"
-  | "question_text"
-  | "passage"
-  | "passage_a"
-  | "passage_b"
-  | "passage_intro"
-  | "figure_kind"
-  | "figure_table_data"
-  | "figure_chart_data"
-  | "figure_spec"
-> & { answer_choices: { letter: string; choice_text: string }[] };
+export type { ExplainedQuestion as ExplanationQuestion };
 
 export function explanationProblems(
-  question: ExplanationQuestion,
+  question: ExplainedQuestion,
   correctAnswer: string,
   input: unknown
 ): string[] {
@@ -81,7 +68,9 @@ export function explanationProblems(
     if (said.includes(correctAnswer)) out.push(`wrong.${correctAnswer}: this is the right answer`);
   } else if (said.length) out.push("wrong: a typed answer has no choices");
 
-  const texts = quotableTexts(question);
+  // when the choices are quotations, the words that settle it are in the right one
+  const right = question.answer_choices.find((c) => c.letter === correctAnswer)?.choice_text;
+  const texts = [...quotableTexts(question), ...(right ? [right] : [])];
   e.marks.forEach((m, i) => {
     if (!texts.some((t) => findQuote(t, m.quote)))
       out.push(`marks[${i}]: these words are not in the question: "${m.quote.slice(0, 60)}"`);

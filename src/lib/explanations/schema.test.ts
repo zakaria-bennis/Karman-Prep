@@ -107,7 +107,7 @@ describe("figureValues", () => {
       type: "bar",
       frame: { categories: ["Oak", "Elm"] },
       parts: [
-        { kind: "series", id: "s1", values: [12, 30] },
+        { kind: "series", id: "s1", seriesKind: "bar", values: [12, 30] },
         { kind: "series", id: "s2", values: [[1, 44]] },
       ],
       labels: [
@@ -121,8 +121,8 @@ describe("figureValues", () => {
       figure_chart_data: null,
     });
     expect(values).toEqual([
-      { row: "Oak", column: "2010", value: "12" },
-      { row: "Elm", column: "2010", value: "30" },
+      { row: "Oak", column: "2010", value: "12", bar: { series: "s1", index: 0 } },
+      { row: "Elm", column: "2010", value: "30", bar: { series: "s1", index: 1 } },
       { row: "Elm", column: "2020", value: "44" },
     ]);
     expect(findValue(values, { row: "elm", column: "2020", value: "44%" })?.value).toBe("44");

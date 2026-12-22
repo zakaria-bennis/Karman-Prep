@@ -16,7 +16,7 @@
 // Part of the lazy engine chunk (engine-views.ts); FigureChoices loads it.
 // ============================================================
 
-import { useEffect, useMemo, useRef, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { Ban, Check, X } from "lucide-react";
 import { choiceFrameIssues, choiceScenes } from "@/lib/figures/engine/choices";
 import { cn } from "@/lib/utils";
@@ -83,6 +83,8 @@ export type FigureChoicesProps = {
    * selects. Otherwise each choice is a toggle button (the quiz screen).
    */
   radio?: boolean;
+  /** Something said under a choice, by its letter (where it goes wrong, once graded). */
+  notes?: Partial<Record<string, ReactNode>>;
   className?: string;
 };
 
@@ -99,6 +101,7 @@ export default function FigureChoicesView({
   accent = "info",
   serializedFunctionLines = false,
   radio = false,
+  notes,
   className,
 }: FigureChoicesProps) {
   const specs = useMemo(() => choices.map((c) => c.choice_figure_spec), [choices]);
@@ -148,7 +151,10 @@ export default function FigureChoicesView({
             ? "correct"
             : isSelected
               ? "incorrect"
-              : "dimmed"
+              : // words under a choice must read, so it is not faded
+                notes?.[letter]
+                ? "idle"
+                : "dimmed"
           : isSelected
             ? "selected"
             : "idle";
@@ -182,6 +188,7 @@ export default function FigureChoicesView({
                 {figures.map((scene, k) => (
                   <FigureView key={k} scene={scene} className="block h-auto w-full" />
                 ))}
+                {notes?.[letter]}
               </span>
             ) : (
               <span className="min-w-0 flex-1 self-center text-[16px] leading-[1.5] text-ivory">
@@ -189,6 +196,7 @@ export default function FigureChoicesView({
                   text={choice.choice_text}
                   serializedFunctionLines={serializedFunctionLines}
                 />
+                {notes?.[letter]}
               </span>
             )}
           </>

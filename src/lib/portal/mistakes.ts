@@ -17,12 +17,11 @@ import {
   sourceOfAnswer,
   type WithQuestionOrigin,
 } from "@/lib/assembler/variant-source";
-import { tidyMathText as tidyMath } from "@/lib/quiz/tidy-math";
-import type { Mode, RealSitting, Sample } from "@/app/dashboard/student/_portal/mistakeLogData";
+import type { Mode, RealSitting } from "@/app/dashboard/student/_portal/mistakeLogData";
 import { MODES } from "@/app/dashboard/student/_portal/mistakeLogData";
 import { skillOfSubSkill } from "./skill-bridge";
 import { loadSkill72OfQuestions } from "@/lib/bank/skills72-read";
-import { drawnFigure, type QuestionFigure } from "@/lib/figures/question-figure";
+import { sampleOf } from "./mistake-sample";
 
 export const MAX_QUESTIONS = 600;
 
@@ -61,67 +60,6 @@ type Sitting = {
   catalogSkill: string | null;
   score?: number;
 };
-
-/** A question as the Mistake Log shows it: one block of text, its choices, the key, the why. */
-export function sampleOf(snap: CatalogDeliverySnapshot, given: string): Sample {
-  const q = snap.student;
-  const passage = [
-    q.passage_intro,
-    q.passage_a && `Text 1\n${q.passage_a}`,
-    q.passage_b && `Text 2\n${q.passage_b}`,
-    q.passage,
-  ]
-    .filter((x): x is string => typeof x === "string" && x.trim().length > 0)
-    .join("\n\n");
-  const prompt = tidyMath([passage, q.question_text].filter(Boolean).join("\n\n"));
-  const choices = [...(q.answer_choices ?? [])].sort((a, b) => a.letter.localeCompare(b.letter));
-  const correct = snap.answer.correctAnswer;
-  const why = tidyMath(snap.review.explanation_text ?? "");
-  const figure = {
-    ...figureOf(q, choices),
-    ...(snap.review.explanation_figure != null
-      ? { whyFigure: snap.review.explanation_figure }
-      : {}),
-  };
-  if (choices.length === 0)
-    return { prompt, choices: [], answer: -1, why, typed: { given, correct }, ...figure };
-  return {
-    prompt,
-    choices: choices.map((c) => tidyMath(c.choice_text)),
-    answer: choices.findIndex((c) => c.letter === correct),
-    why,
-    ...figure,
-  };
-}
-
-/** The question's figure fields, only when it has a figure or figure or table choices to draw. */
-function figureOf(
-  q: CatalogDeliverySnapshot["student"],
-  choices: CatalogDeliverySnapshot["student"]["answer_choices"]
-): { figure?: QuestionFigure } {
-  const drawnChoices = choices.some((c) => c.choice_table_data || c.choice_figure_spec != null);
-  if (!drawnChoices && !drawnFigure(q)) return {};
-  return {
-    figure: {
-      id: q.id,
-      subject: q.subject,
-      image_url: q.image_url,
-      image_alt: q.image_alt,
-      figure_kind: q.figure_kind,
-      figure_table_data: q.figure_table_data,
-      figure_chart_data: q.figure_chart_data,
-      figure_geometry_data: q.figure_geometry_data,
-      figure_svg: q.figure_svg,
-      figure_spec: q.figure_spec,
-      answer_choices: choices.map((c) => ({
-        letter: c.letter,
-        choice_text: c.choice_text,
-        choice_table_data: c.choice_table_data,
-        choice_figure_spec: c.choice_figure_spec,
-      })),
-    },
-  };
-}
 
 const minutesOf = (iso: string) => {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -345,7 +283,13 @@ export function fromBank(q: QuizQuestionWithChoices): CatalogDeliverySnapshot {
   return {
     student: { ...q, answer_choices: q.answer_choices ?? [] },
     answer: { correctAnswer: q.correct_answer },
-    review: { explanation_text: q.explanation_text, explanation_figure: q.explanation_figure },
+    review: {
+      explanation_text: q.explanation_text,
+      explanation_per_choice: q.explanation_per_choice,
+      explanation_figure: q.explanation_figure,
+      explanation_parts: q.explanation_parts,
+      desmos_strategy: q.desmos_strategy,
+    },
   } as unknown as CatalogDeliverySnapshot;
 }
 
