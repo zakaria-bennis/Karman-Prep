@@ -43,7 +43,7 @@
   }
 
   .two[data-one] {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 760px);
   }
 
   .one {

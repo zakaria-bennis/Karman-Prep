@@ -6,7 +6,7 @@
 import type { Metadata } from "next";
 import { requireSchoolAdmin } from "@/lib/school/access";
 import { examMonths, weeklySeries } from "@/lib/school/insights";
-import { freeYearLeft, yearlyCost } from "@/lib/school/terms";
+import { freeYearLeft, yearlyBill } from "@/lib/school/terms";
 import { loadInvites, loadMembers } from "@/lib/school/teachers";
 import { count, outOf } from "@/components/portal-kit/format";
 import { DayBars, Empty, Panel, Ring, Stat, glass } from "@/components/portal-kit/kit";
@@ -47,6 +47,7 @@ export default async function OverviewPage() {
   ).at(-1);
   const share = all.length ? active / all.length : 0;
   const { days } = freeYearLeft(ctx.school.freeUntil, now);
+  const bill = yearlyBill(all.length);
   const noTeacher = read.classes.filter((c) => !c.cls.teacherUserId).length;
 
   return (
@@ -162,9 +163,7 @@ export default async function OverviewPage() {
             </span>
             <span className={v.big}>{count(days)}</span>
             <span className={v.line}>
-              {days
-                ? `free ${days === 1 ? "day" : "days"} left, then $${count(yearlyCost(all.length))} a year`
-                : `$${count(yearlyCost(all.length))} a year`}
+              free {days === 1 ? "day" : "days"} left, then ${count(bill.dollars)} {bill.per}
             </span>
           </Way>
         </div>

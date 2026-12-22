@@ -93,6 +93,7 @@ Every account is fake and its `clerk_id` starts with `dev_seed_`. Emails end in
 | Tutor            | `dev_seed_tutor_david`      | David Cole     | Teaches the cohort and Maya. Payouts set up.                                                                                                                                                                      |
 | Affiliate tutor  | `dev_seed_affiliate_tutor`  | Priya Shah     | Code `PRYA-K7M2`, redeemed by Ethan Brooks, Chloe Nguyen and Marcus Lee (`dev_seed_affiliate_student_1` to `_3`).                                                                                                 |
 | School teacher   | `dev_seed_teacher`          | Thomas Wright  | School students Isabella Rossi, Jamal Carter, Hannah Schultz, Diego Morales (`dev_seed_school_student_1` to `_4`); school classes come from `supabase/seeds/overnight/parent-school.sql` and `school-portal.sql`. |
+| School portal    | `dev_seed_riverton_teacher` | Tom Alvarez    | A made-up school with real-looking weeks: `scripts/dev/seed-school.mjs`. Its admin is `dev_seed_riverton_admin`; a new, empty school is `dev_seed_newbridge_admin`.                                               |
 | Admin            | `dev_seed_admin`            | Dev Admin      | Admin.                                                                                                                                                                                                            |
 
 Every student also has a diagnostic or two, progress on learn nodes, quiz attempts

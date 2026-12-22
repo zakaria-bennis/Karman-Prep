@@ -121,7 +121,7 @@
   }
 
   /* many classes scroll in the room between the week and what to assign next */
-  .classes {
+  .side .classes {
     flex: 0 1 auto;
     min-height: 88px;
     margin: 0 -8px;

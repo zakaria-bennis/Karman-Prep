@@ -11,7 +11,7 @@ import { requireSchoolAdmin } from "@/lib/school/access";
 import { SCHOOL_PLAN } from "@/lib/marketing/offer";
 import { schoolStudentCount } from "@/lib/school/roster";
 import { syncSeatQuantity, type SeatSync } from "@/lib/school/seat-sync";
-import { formatLongDate, freeYearLeft, yearlyCost } from "@/lib/school/terms";
+import { formatLongDate, freeYearLeft, yearlyBill } from "@/lib/school/terms";
 import { confirmRenewal } from "../../admin-actions";
 import { BillingButton } from "../../_portal/BillingButtons";
 import { Head } from "../../_portal/bits";
@@ -47,6 +47,7 @@ export default async function BillingPage({
   const { days, share } = freeYearLeft(ctx.school.freeUntil);
   const set = ctx.school.billingStatus !== "free_year";
   const price = SCHOOL_PLAN.pricePerStudentPerYear;
+  const bill = yearlyBill(seats);
   const renewsOn =
     sync.state === "synced" && sync.renewsAt ? formatLongDate(sync.renewsAt) : freeUntil;
 
@@ -63,12 +64,20 @@ export default async function BillingPage({
         </Ring>
         <div className={v.sum}>
           <p className={v.total}>
-            ${count(yearlyCost(seats))}
-            <small> a year</small>
+            ${count(bill.dollars)}
+            <small> {bill.per}</small>
           </p>
           <p className={s.says}>
-            {count(seats)} {seats === 1 ? "student" : "students"} at ${price} each.{" "}
-            {set ? `Next charge ${renewsOn}.` : `Nothing to pay before ${freeUntil}.`}
+            {seats > 0 && (
+              <>
+                {count(seats)} {seats === 1 ? "student" : "students"} at ${price} each.{" "}
+              </>
+            )}
+            {set
+              ? `Next charge ${renewsOn}.`
+              : days
+                ? `Nothing to pay before ${freeUntil}.`
+                : `The free year ended ${freeUntil}.`}
           </p>
           {justSet && (
             <p className={s.says} role="status">

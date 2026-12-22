@@ -111,7 +111,7 @@
 }
 
 /* ---- a Domain, opened to its skills ---- */
-.list {
+.all .list {
   display: grid;
   overflow: hidden;
   margin: 2px -8px 6px;

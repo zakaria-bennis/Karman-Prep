@@ -16,7 +16,7 @@ import { loadClasses } from "@/lib/school/roster";
 import { formatLongDate } from "@/lib/school/terms";
 import { PrintBar } from "../../_portal/PrintBar";
 import { classLevel } from "../../_portal/classLevel";
-import { ago, due, today } from "../../_portal/dates";
+import { ago, short, today } from "../../_portal/dates";
 import { isUuid } from "../../_portal/uuid";
 import r from "../../_portal/report.module.css";
 
@@ -31,7 +31,8 @@ export default async function ReportPage({ params }: { params: Promise<{ classId
   if (!cls) notFound();
   const now = new Date();
   const read = await loadClasses(ctx.school.id, [cls], now);
-  const { students, assignments } = read.classes[0];
+  const { assignments } = read.classes[0];
+  const students = [...read.classes[0].students].sort((a, b) => a.name.localeCompare(b.name));
   const n = students.length;
   const went = students.filter((p) => p.week.answered > 0).length;
   const questions = students.reduce((x, p) => x + p.week.answered, 0);
@@ -52,7 +53,7 @@ export default async function ReportPage({ params }: { params: Promise<{ classId
             <h1>{cls.name}</h1>
             <p>
               {ctx.school.name}
-              {cls.teacherName ? `. ${cls.teacherName}` : ""}
+              {cls.teacherName ? `, ${cls.teacherName}` : ""}
             </p>
           </div>
           <p>{formatLongDate(day)}</p>
@@ -173,7 +174,7 @@ export default async function ReportPage({ params }: { params: Promise<{ classId
                   {assignments.map((a) => (
                     <tr key={a.id}>
                       <td>{a.title}</td>
-                      <td>{due(a.due_on, now).replace(/^(Was due|Due) /, "")}</td>
+                      <td>{short(a.due_on)}</td>
                       <td>{outOf(a.done, a.of)}</td>
                     </tr>
                   ))}
