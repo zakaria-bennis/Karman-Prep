@@ -24,7 +24,7 @@ export async function askAboutQuestion(
   const run = await getOwnedRun(input.runId, studentId);
   if (!run || (run.form.grading !== "instant" && !run.completedAt))
     return { ok: false, why: "closed" };
-  const snap = run.snapshots.find((s) => s.student.id === input.questionId);
+  const snap = run.snapshots.find((s) => s.student?.id === input.questionId);
   const answered = (await loadResponses(run.id)).find((r) => r.questionId === input.questionId);
   if (!snap || !answered) return { ok: false, why: "closed" };
 

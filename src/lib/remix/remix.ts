@@ -68,7 +68,7 @@ export async function startRemix(
   const now = deps.now ?? new Date();
   const run = await getOwnedRun(input.runId, studentId);
   if (!run || (run.form.grading !== "instant" && !run.completedAt)) return { state: "closed" };
-  const snap = run.snapshots.find((s) => s.student.id === input.questionId);
+  const snap = run.snapshots.find((s) => s.student?.id === input.questionId);
   const answered = (await loadResponses(run.id)).find((r) => r.questionId === input.questionId);
   if (!snap || !answered || answered.isCorrect) return { state: "closed" };
 

@@ -1,7 +1,7 @@
 "use client";
 // What can still be done with a past question, under its explanation: ask about it, and after a miss try a
-// new one like it. Both need the run the answer was given in, which the server checks again; an answer from
-// before runs were kept has neither. Whether there are any at all is the server's word (the layout).
+// new one like it. Both need the run the answer was given in, which the server checks again; an answer whose
+// run kept no copy of its question has neither. Whether there are any at all is the server's word (the layout).
 import type { ReactNode } from "react";
 import { actionAskAboutQuestion } from "@/app/learn/question-ask-actions";
 import { useAskAbout, type AskAbout } from "@/components/learn/quiz-shell/explain/ask-state";
@@ -21,7 +21,7 @@ export function useMistakeMore(q: Asked | null | undefined): {
 } {
   const { layer, play } = usePlay();
   const remixOn = useRemixOn();
-  const runId = q ? runOf(q.id) : null;
+  const runId = q?.kept ? runOf(q.id) : null;
   const questionId = runId ? q?.questionId : undefined;
   const ask = useAskAbout(questionId, (id, question, earlier) =>
     actionAskAboutQuestion({ runId, questionId: id, question, earlier })

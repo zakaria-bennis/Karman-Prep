@@ -241,6 +241,7 @@ function drawSittings(
       asked.push({
         id: `${s.id}:${a.ordinal}`,
         questionId: a.question_id,
+        kept: snaps.has(a.question_id),
         skill,
         right: a.is_correct,
         seconds: a.response_time_seconds,

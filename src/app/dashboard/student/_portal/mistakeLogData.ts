@@ -122,6 +122,8 @@ export type Asked = {
   id: string;
   /** The bank's question, for a real answer: bookmarks and flags are saved against it. */
   questionId?: string;
+  /** Its session kept the question as it was asked, which asking about it or for one like it needs. */
+  kept?: boolean;
   /** Its place in its session, counted from 1. */
   number: number;
   day: number;
