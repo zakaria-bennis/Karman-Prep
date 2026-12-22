@@ -16,9 +16,15 @@ const m = vi.hoisted(() => ({
   stored: null as null | Record<string, unknown>,
   changeRunResult: vi.fn(),
   loadAdmittedBank: vi.fn(),
+  skills72Of: vi.fn(),
   loadQuizAccess: vi.fn(),
   skillAnswers: vi.fn(),
-  runAnswers: [] as { skill_id: string; is_correct: boolean; answered_at: string }[],
+  runAnswers: [] as {
+    question_id?: string;
+    skill_id: string;
+    is_correct: boolean;
+    answered_at: string;
+  }[],
   inserts: [] as { table: string; row: Record<string, unknown> }[],
   updates: [] as { table: string; row: Record<string, unknown> }[],
   assigned: [] as { id: string }[],
@@ -34,7 +40,11 @@ vi.mock("./run-store", () => ({
   updateRun: m.updateRun,
   getOwnedRun: m.getOwnedRun,
 }));
-vi.mock("@/lib/play/server/pool72", () => ({ pool72: m.loadAdmittedBank }));
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/play/server/pool72", () => ({
+  pool72: m.loadAdmittedBank,
+  skills72Of: m.skills72Of,
+}));
 vi.mock("@/lib/play/server/run-result", () => ({ changeRunResult: m.changeRunResult }));
 vi.mock("./plan-gate", async () => {
   class PlanLimitError extends Error {}
@@ -82,6 +92,7 @@ import { PlanLimitError } from "./plan-gate";
 import {
   TRIAL_GRACE_MS,
   finishTimeTrial,
+  loadBaselineAnswers,
   loadTrialStatus,
   startTimeTrial,
   trialRoundOf,
@@ -331,6 +342,19 @@ describe("the accuracy baseline", () => {
     await startTimeTrial("student-1", "reading");
     const trial = m.insertRun.mock.calls[0][0].form.trial;
     expect(trial.baseline).toEqual({ accuracy: 0.6, basis: "history", sample: 40 });
+  });
+
+  it("files answers under the 72 skills when asked, and does without when that fails", async () => {
+    m.runAnswers = [
+      { question_id: "q1", skill_id: skill("math"), is_correct: true, answered_at: "2026-12-20" },
+    ];
+    m.skillAnswers.mockResolvedValue([]);
+    m.skills72Of.mockResolvedValueOnce(new Map([["q1", { id: "circles" }]]));
+    expect(await loadBaselineAnswers("student-1", true)).toMatchObject([{ skill72: "circles" }]);
+    m.skills72Of.mockRejectedValueOnce(new Error("offline"));
+    const [plain] = await loadBaselineAnswers("student-1", true);
+    expect(plain).toMatchObject({ section: "math", correct: true });
+    expect(plain.skill72).toBeUndefined();
   });
 
   it("judges the round by the frozen baseline minus 5 points", async () => {

@@ -15,6 +15,7 @@ import gsap from "gsap";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { prefersStill } from "@/lib/painting/motion";
 import {
+  accuracyBar,
   formatClock,
   TRIAL_FLOOR,
   TRIAL_MODULE,
@@ -106,7 +107,7 @@ export function TrialStart({
         setStanding({
           round: s.round,
           multiplier: s.multiplier,
-          bar: Math.max(0, s.baseline.accuracy - 0.05),
+          bar: accuracyBar(s.baseline),
           questions: r.value.questions,
           seconds: r.value.seconds,
         });

@@ -50,12 +50,12 @@ describe("the portal's flashcards", () => {
     expect(card()).toHaveAccessibleName(/Turn over$/);
   });
 
-  it("shows a transition's type, meaning and example, and goes on to the next pack", () => {
+  it("shows a transition's type and example, and goes on to the next pack", () => {
     render(<FlashcardsPage />);
     fireEvent.click(screen.getByRole("button", { name: "Transitions" }));
     const first = deckCards("transitions")[0] as TransitionCard;
     expect(screen.getAllByText(first.front).length).toBeGreaterThan(0);
-    for (const line of ["Continuing", "Example", first.meaning, first.example])
+    for (const line of ["Continuing", "Example", first.example])
       expect(screen.getByText(line)).toBeInTheDocument();
     expect(screen.getByText("Pack 1 of 5")).toBeInTheDocument();
     for (let i = 0; i < 19; i++) fireEvent.click(screen.getByRole("button", { name: "Next" }));

@@ -27,9 +27,6 @@ function Back({ card }: { card: Flashcard }) {
     return (
       <span className="flex flex-col gap-3">
         <span className="font-atkinson text-xl leading-relaxed text-ivory sm:text-2xl">
-          {card.meaning}
-        </span>
-        <span className="text-sm text-taupe">
           {card.type ? `${card.group}: ${card.type}` : card.group}
         </span>
         <span className="text-sm text-taupe">{card.example}</span>

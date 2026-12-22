@@ -60,7 +60,18 @@ describe("baselineAccuracy", () => {
     const b = baselineAccuracy("math", history("math", 18, 40), NOW);
     expect(b).toMatchObject({ basis: "history", sample: 40 });
     expect(b.accuracy).toBeCloseTo(0.45);
-    expect(accuracyBar(b)).toBe(0.4);
+    // but never under half (founder, 2026-12-22)
+    expect(accuracyBar(b)).toBe(0.5);
+  });
+  it("is the accuracy on the trial's own skills once there are ten answers on them", () => {
+    const on = (skill72: string, right: number, total: number) =>
+      history("math", right, total).map((a) => ({ ...a, skill72 }));
+    const answers = [...on("a", 9, 10), ...on("b", 10, 40)];
+    expect(baselineAccuracy("math", answers, NOW, ["a"])).toMatchObject({
+      accuracy: 0.9,
+      sample: 10,
+    });
+    expect(baselineAccuracy("math", answers.slice(1), NOW, ["a"]).sample).toBe(49);
   });
   it("counts only the section asked for", () => {
     const answers = [...history("reading", 40, 40), ...history("math", 10, 20)];

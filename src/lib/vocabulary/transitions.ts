@@ -17,7 +17,6 @@ export type TransitionType = keyof typeof TRANSITION_TYPES;
 export interface Transition {
   text: string;
   type: TransitionType;
-  meaning: string;
   example: string;
 }
 
@@ -26,8 +25,7 @@ const isType = (t: string | undefined): t is TransitionType =>
 
 /** Every transition, most frequent first. */
 export const transitions: readonly Transition[] = TRANSITIONS.map((line) => {
-  const [text, type, meaning, example] = line.split("|");
-  if (!text || !isType(type) || !meaning || !example)
-    throw new Error(`Bad transition line: ${line}`);
-  return { text, type, meaning, example };
+  const [text, type, example] = line.split("|");
+  if (!text || !isType(type) || !example) throw new Error(`Bad transition line: ${line}`);
+  return { text, type, example };
 });

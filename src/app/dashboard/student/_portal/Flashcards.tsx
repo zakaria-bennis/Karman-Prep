@@ -102,7 +102,6 @@ function Back({ card }: { card: Flashcard }) {
           <b>{card.group}</b>
           {card.type && <span>{card.type}</span>}
         </p>
-        <p className={styles.meaning}>{card.meaning}</p>
         <p className={styles.example}>{card.example}</p>
       </div>
     );

@@ -29,7 +29,8 @@ export const TRIAL_FLOOR = 0.8;
 /*
  * "Accuracy holds" (founder, 2026-11-12): faster must not cost accuracy, judged against the
  * student's own accuracy, not a fixed bar ("you're not gonna have 80% accuracy if you're scoring
- * 1100"). The baseline is the student's accuracy in that section when untimed (catalog practice,
+ * 1100"), and never under half right. The baseline is the student's accuracy on the trial's own
+ * skills (2026-12-22), or in the section until there are enough answers on them, when untimed (catalog practice,
  * Daily 10, practice sets, Domain quizzes) and on the diagnostic and full-length tests. With thin
  * history it is 80%. A round holds at the baseline minus a small tolerance. A miss keeps the pace.
  */
@@ -41,6 +42,10 @@ export const BASELINE_MIN_ANSWERS = 30;
 export const BASELINE_WINDOW_ANSWERS = 100;
 /** ...from the last this-many days. */
 export const BASELINE_WINDOW_DAYS = 90;
+/** Answers in the trial's own skills that are enough to judge it by those skills alone. */
+export const BASELINE_MIN_SKILL_ANSWERS = 10;
+/** FOUNDER DECISION, 2026-12-22: "a hard bottom": no round is passed with less than half right. */
+export const ACCURACY_LEAST = 0.5;
 /** FOUNDER DECISION: a round holds at the baseline minus this many points. */
 export const ACCURACY_TOLERANCE = 0.05;
 
@@ -74,29 +79,39 @@ export type TrialBaseline = {
   sample: number;
 };
 
-export type BaselineAnswer = { section: TrialSection; correct: boolean; at: string | number };
+export type BaselineAnswer = {
+  section: TrialSection;
+  correct: boolean;
+  at: string | number;
+  /** One of the 72 skills, where it was looked up. */
+  skill72?: string;
+};
 
-/** The newest BASELINE_WINDOW_ANSWERS answers in the section from the last BASELINE_WINDOW_DAYS. */
+/** From the newest BASELINE_WINDOW_ANSWERS answers of the last BASELINE_WINDOW_DAYS: those on `skillIds`
+ *  when there are enough of them, else the section's. */
 export function baselineAccuracy(
   section: TrialSection,
   answers: readonly BaselineAnswer[],
-  nowMs = Date.now()
+  nowMs = Date.now(),
+  skillIds: readonly string[] = []
 ): TrialBaseline {
   const since = nowMs - BASELINE_WINDOW_DAYS * 86_400_000;
   const time = (at: string | number) => (typeof at === "number" ? at : Date.parse(at));
-  const recent = answers
+  const inTime = answers
     .filter((a) => a.section === section && time(a.at) >= since && time(a.at) <= nowMs)
-    .sort((a, b) => time(b.at) - time(a.at))
-    .slice(0, BASELINE_WINDOW_ANSWERS);
-  if (recent.length < BASELINE_MIN_ANSWERS)
+    .sort((a, b) => time(b.at) - time(a.at));
+  const own = inTime.filter((a) => a.skill72 && skillIds.includes(a.skill72));
+  const enough = own.length >= BASELINE_MIN_SKILL_ANSWERS;
+  const recent = (enough ? own : inTime).slice(0, BASELINE_WINDOW_ANSWERS);
+  if (!enough && recent.length < BASELINE_MIN_ANSWERS)
     return { accuracy: BASELINE_DEFAULT, basis: "default", sample: recent.length };
   const right = recent.filter((a) => a.correct).length;
   return { accuracy: right / recent.length, basis: "history", sample: recent.length };
 }
 
-/** The accuracy a round needs to hold: the baseline minus the tolerance. */
+/** The accuracy a round needs to hold: the baseline minus the tolerance, and at least half. */
 export const accuracyBar = (baseline: TrialBaseline) =>
-  two(Math.max(0, baseline.accuracy - ACCURACY_TOLERANCE));
+  two(Math.max(ACCURACY_LEAST, baseline.accuracy - ACCURACY_TOLERANCE));
 
 /** One plain line naming the bar, for the intro and the result. */
 export function barLine(baseline: TrialBaseline): string {

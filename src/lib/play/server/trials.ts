@@ -91,7 +91,7 @@ export async function trialStanding(
   const [open, standing, answers] = await Promise.all([
     findOpenRun(clerkId, "time-trial", key),
     standingOf(clerkId, scope),
-    loadBaselineAnswers(clerkId).catch(() => []),
+    loadBaselineAnswers(clerkId, scope.kind !== "section").catch(() => []),
   ]);
   const section = subjectOfScope(scope);
   // a round whose time is up is set aside on Start (abandonStaleTrial): the next one is shown
@@ -100,7 +100,12 @@ export async function trialStanding(
     ? { ...live.form.trial, baseline: live.form.trial.baseline ?? DEFAULT_BASELINE }
     : {
         ...standing,
-        baseline: baselineAccuracy(section, answers),
+        baseline: baselineAccuracy(
+          section,
+          answers,
+          Date.now(),
+          skillsIn(scope).map((s) => s.id)
+        ),
       };
   const questions = scope.kind === "section" ? undefined : trialSize(scope);
   return {
@@ -133,7 +138,7 @@ export async function startTrial(clerkId: string, scope: TrialScope): Promise<Ru
   const accessRead = early(loadQuizAccess(clerkId));
   const heard = early(answeredInRuns(clerkId));
   const standingRead = early(standingOf(clerkId, scope));
-  const answersRead = early(loadBaselineAnswers(clerkId).catch(() => []));
+  const answersRead = early(loadBaselineAnswers(clerkId, true).catch(() => []));
   const skillIds = skills.map((s) => s.id);
   const size = trialSize(scope);
   const perSkill = Math.max(12, Math.ceil((size * 3) / skills.length));
@@ -162,7 +167,12 @@ export async function startTrial(clerkId: string, scope: TrialScope): Promise<Ru
   ]);
   const start: TrialStart = {
     ...standing,
-    baseline: baselineAccuracy(section, answers),
+    baseline: baselineAccuracy(
+      section,
+      answers,
+      Date.now(),
+      skillsIn(scope).map((s) => s.id)
+    ),
   };
   // never-answered (and not in the round just set aside) first, then a spread of difficulty, one
   // question a family

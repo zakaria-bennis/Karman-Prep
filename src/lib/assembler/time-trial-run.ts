@@ -27,9 +27,10 @@ import {
   type TrialStart,
 } from "@/lib/student/time-trial";
 import { SKILLS72 } from "@/lib/skills/ids72";
-import { pool72 } from "@/lib/play/server/pool72";
+import { pool72, skills72Of } from "@/lib/play/server/pool72";
 import { changeRunResult } from "@/lib/play/server/run-result";
 import { assembleTrialModule } from "./forms";
+import { QUESTION_ORIGIN, sourceOfAnswer, type WithQuestionOrigin } from "./variant-source";
 import { PlanLimitError, loadQuizAccess } from "./plan-gate";
 import {
   abandonOpenRun,
@@ -68,14 +69,20 @@ const sectionOfSkill = new Map(
 /** Questions sampled from each of a section's skills for a round. */
 const TRIAL_SAMPLE_PER_SKILL = 8;
 
-/** The student's recent answers outside time trials, by section, for the accuracy baseline. */
-export async function loadBaselineAnswers(clerkId: string): Promise<BaselineAnswer[]> {
+/** The student's recent answers outside time trials, by section, for the accuracy baseline; `bySkill`
+ *  files the newest of them under the 72 skills too. */
+export async function loadBaselineAnswers(
+  clerkId: string,
+  bySkill = false
+): Promise<BaselineAnswer[]> {
   const since = new Date(Date.now() - BASELINE_WINDOW_DAYS * 86_400_000).toISOString();
   const db = createAdminClient() as unknown as SupabaseClient;
   const [runs, catalog] = await Promise.all([
     db
       .from("quiz_run_responses")
-      .select("skill_id, is_correct, answered_at, quiz_runs!inner(student_id, kind)")
+      .select(
+        `question_id, skill_id, is_correct, answered_at, quiz_runs!inner(student_id, kind), ${QUESTION_ORIGIN}`
+      )
       .eq("quiz_runs.student_id", clerkId)
       .in("quiz_runs.kind", BASELINE_RUN_KINDS)
       .gte("answered_at", since)
@@ -84,20 +91,49 @@ export async function loadBaselineAnswers(clerkId: string): Promise<BaselineAnsw
     loadSkillAnswers(clerkId).catch(() => []),
   ]);
   const out: BaselineAnswer[] = [];
-  const rows = (runs.data ?? []) as {
+  const rows = (runs.data ?? []) as unknown as ({
+    question_id: string;
     skill_id: string;
     is_correct: boolean;
     answered_at: string;
-  }[];
+  } & WithQuestionOrigin)[];
+  const filed = bySkill ? await filedSkills(rows.slice(0, 2 * SKILL_LOOKUP)) : new Map();
   for (const r of rows) {
     const section = sectionOfSkill.get(r.skill_id);
-    if (section) out.push({ section, correct: r.is_correct, at: r.answered_at });
+    if (section) {
+      const skill72 = filed.get(r.question_id)?.id;
+      out.push({
+        section,
+        correct: r.is_correct,
+        at: r.answered_at,
+        ...(skill72 && { skill72 }),
+      });
+    }
   }
   for (const a of catalog) {
     const section = sectionOfSkill.get(a.skillId);
     if (section) out.push({ section, correct: a.correct, at: a.at });
   }
   return out;
+}
+
+/** Questions looked up at once. */
+const SKILL_LOOKUP = 150;
+/** The rows' 72 skills. A failed lookup leaves the section's accuracy to judge by. */
+async function filedSkills(
+  rows: readonly ({ question_id: string; skill_id: string } & WithQuestionOrigin)[]
+) {
+  const asked = rows.map((r) => ({
+    questionId: r.question_id,
+    catalogSkillId: r.skill_id,
+    sourceId: sourceOfAnswer(r),
+  }));
+  const parts = await Promise.all(
+    [asked.slice(0, SKILL_LOOKUP), asked.slice(SKILL_LOOKUP)]
+      .filter((part) => part.length)
+      .map((part) => skills72Of(part))
+  ).catch(() => []);
+  return new Map(parts.flatMap((part) => [...part]));
 }
 
 /** Each section's next round, for the start screen. */
