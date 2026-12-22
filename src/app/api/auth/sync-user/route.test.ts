@@ -13,9 +13,10 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 import { POST } from "./route";
-const request = (role?: string) =>
+const request = (role?: string, headers: Record<string, string> = {}) =>
   new Request("https://example.invalid/api/auth/sync-user", {
     method: "POST",
+    headers,
     body: JSON.stringify(role ? { role } : {}),
   });
 beforeEach(() => {
@@ -58,4 +59,17 @@ it("fails closed on role lookup failure", async () => {
 it("rejects admin self-selection", async () => {
   expect((await POST(request("admin") as never)).status).toBe(400);
   expect(m.upsert).not.toHaveBeenCalled();
+});
+it("keeps the address Cloudflare saw, never one the visitor wrote", async () => {
+  await POST(request(undefined, { "x-forwarded-for": "198.51.100.1" }) as never);
+  expect(m.upsert.mock.calls[0][0]).toMatchObject({ signup_ip: null });
+  const seen = { "x-forwarded-for": "198.51.100.1", "cf-connecting-ip": "203.0.113.7" };
+  await POST(request(undefined, seen) as never);
+  expect(m.upsert.mock.calls[1][0]).toMatchObject({ signup_ip: "203.0.113.7" });
+});
+it("says nothing of the database when a save is refused", async () => {
+  m.upsert.mockResolvedValue({ error: { message: 'relation "users" said no' } });
+  const res = await POST(request() as never);
+  expect(res.status).toBe(500);
+  expect(await res.text()).not.toContain("users");
 });

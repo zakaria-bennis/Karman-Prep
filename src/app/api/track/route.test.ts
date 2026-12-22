@@ -7,6 +7,15 @@ const state = vi.hoisted(() => ({
   headers: {} as Record<string, string>,
   userId: null as string | null,
   inserted: [] as Array<Record<string, unknown>>,
+  limited: false,
+  asked: [] as string[],
+}));
+vi.mock("@/lib/security/rate-limit", async (real) => ({
+  ...(await real<typeof import("@/lib/security/rate-limit")>()),
+  withinLimit: async (kind: string, key: string) => {
+    state.asked.push(`${kind}:${key}`);
+    return !state.limited;
+  },
 }));
 
 vi.mock("next/headers", () => ({
@@ -57,6 +66,8 @@ beforeEach(() => {
   state.headers = { "cf-ipcountry": "US", "cf-region-code": "TX" };
   state.userId = null;
   state.inserted = [];
+  state.limited = false;
+  state.asked = [];
 });
 
 describe("POST /api/track", () => {
@@ -64,6 +75,19 @@ describe("POST /api/track", () => {
     state.cookie = "yes";
     expect(await send(siteAndPortal)).toBe(200);
     expect(state.inserted.map((r) => r.path)).toEqual(["/"]);
+  });
+
+  it("keeps nothing more from an address that has sent too much this minute", async () => {
+    state.cookie = "yes";
+    state.limited = true;
+    state.headers["cf-connecting-ip"] = "203.0.113.7";
+    expect(await send(siteAndPortal)).toBe(200);
+    expect(state.inserted).toHaveLength(0);
+    expect(state.asked).toEqual(["track:203.0.113.7"]);
+    // someone signed in is not counted by address: a classroom shares one
+    state.userId = "user_1";
+    await send(siteAndPortal);
+    expect(state.inserted.length).toBeGreaterThan(0);
   });
 
   it("drops site events after Essentials only", async () => {

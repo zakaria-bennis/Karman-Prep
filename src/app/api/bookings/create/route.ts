@@ -28,6 +28,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { accountEmail } from "@/lib/auth/account-email";
 import { createBooking, CalAdapterError } from "@/lib/integrations/cal";
 import {
   enableMeetingRegistration,
@@ -112,7 +113,7 @@ export async function POST(req: NextRequest) {
     const clerkUser = await currentUser();
     const attendeeName =
       [clerkUser?.firstName, clerkUser?.lastName].filter(Boolean).join(" ") || "Karman Student";
-    const attendeeEmail = clerkUser?.emailAddresses[0]?.emailAddress;
+    const attendeeEmail = accountEmail(clerkUser);
     if (!attendeeEmail) {
       return say(400, "Your account has no email address. Add one in Settings, then try again.");
     }

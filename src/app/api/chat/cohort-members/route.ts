@@ -13,6 +13,7 @@
 
 import { NextResponse } from "next/server";
 import { safeAuth as auth } from "@/lib/auth/dev-auth";
+import { peerNames } from "@/lib/chat/extras";
 import { createAdminClient } from "@/lib/supabase/server";
 import { getUserUuidByClerkId } from "@/lib/supabase/queries/bookings";
 
@@ -100,17 +101,7 @@ export async function GET() {
     .filter((u): u is UserRow => !!u && u.id !== callerUuid && u.role === "student" && !!u.clerk_id)
     // a student can be in a class and privately tutored: once
     .filter((u) => !seen.has(u.id) && !!seen.add(u.id))
-    .map((u) => {
-      const first = (u.first_name ?? "").trim() || u.email.split("@")[0];
-      const last = (u.last_name ?? "").trim();
-      const lastInitial = last ? `${last[0].toUpperCase()}.` : "";
-      const realFull = [u.first_name, u.last_name].filter(Boolean).join(" ").trim() || u.email;
-      return {
-        clerkId: u.clerk_id!,
-        displayName: lastInitial ? `${first} ${lastInitial}` : first,
-        realName: realFull,
-      };
-    })
+    .map((u) => ({ clerkId: u.clerk_id!, ...peerNames(u) }))
     .sort((a, b) => a.displayName.localeCompare(b.displayName));
 
   return NextResponse.json({ peers });

@@ -1,6 +1,7 @@
 // Who is reserving a seat: the signed-in account, with what it already knows, so the form asks for
 // nothing twice (founder, 2026-11-25). Server only.
 import { currentUser } from "@clerk/nextjs/server";
+import { accountEmail } from "@/lib/auth/account-email";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { ensureUserRow } from "@/lib/auth/ensure-user";
 import { untypedAdmin } from "@/lib/school/db";
@@ -16,6 +17,8 @@ export interface BuyerProfile extends Buyer {
   /** The SAT the account already said it is taking, YYYY-MM-DD. */
   satDate: string;
   goal: string;
+  /** An admin viewing the site as this account: they may look, and nothing is saved for them. */
+  viewing: boolean;
 }
 
 /** The signed-in account's id and email, or null when nobody is signed in. */
@@ -24,10 +27,16 @@ export async function reserveBuyer(): Promise<Buyer | null> {
   return me ? { clerkId: me.clerkId, email: me.email } : null;
 }
 
+/** The account a call on the form acts for: signed in as itself, never an admin viewing as someone. */
+export async function reservingAccount(): Promise<Buyer | null> {
+  const me = await reserveProfile();
+  return me && !me.viewing ? { clerkId: me.clerkId, email: me.email } : null;
+}
+
 export async function reserveProfile(): Promise<BuyerProfile | null> {
   const { userId } = await safeAuth();
   if (!userId) return null;
-  const { clerkId } = await resolveEffectiveClerkId(userId);
+  const { clerkId, isImpersonating } = await resolveEffectiveClerkId(userId);
   await ensureUserRow(clerkId);
   const { data } = await untypedAdmin()
     .from("users")
@@ -43,7 +52,7 @@ export async function reserveProfile(): Promise<BuyerProfile | null> {
     try {
       const clerk = await currentUser();
       if (clerk?.id === clerkId) {
-        email ||= clerk.emailAddresses[0]?.emailAddress ?? "";
+        email ||= accountEmail(clerk);
         first ||= clerk.firstName ?? "";
         last ||= clerk.lastName ?? "";
       }
@@ -66,5 +75,6 @@ export async function reserveProfile(): Promise<BuyerProfile | null> {
     fullName: [first, last].filter(Boolean).join(" "),
     satDate: (data?.sat_test_date as string | null) ?? "",
     goal: data?.goal_sat_score ? String(data.goal_sat_score) : "",
+    viewing: isImpersonating,
   };
 }
