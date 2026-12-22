@@ -9,7 +9,6 @@
 // (student-invites.ts, invites.ts).
 import { useSearchParams } from "next/navigation";
 import { PRIVATE_PACKAGES } from "@/lib/marketing/offer";
-import { motion } from "framer-motion";
 import { useState, useTransition } from "react";
 import { useSendStudentLink } from "@/components/parent/useSendStudentLink";
 import { FINDER_PARENT } from "@/app/onboarding/_steps/shared";
@@ -19,45 +18,8 @@ import { linkWithCodeAction, openSeatBillingAction } from "../actions";
 import { kit } from "@/components/portal-kit/kit";
 import { Piece } from "./bits";
 import { useParent } from "./context";
+import { DayRing } from "./TodayCard";
 import styles from "./styles";
-
-/** Two lights joined by a line that draws itself: the parent and the student, connected. */
-function Joined() {
-  const { still } = useParent();
-  const draw = still
-    ? { duration: 0 }
-    : { duration: 1.4, ease: [0.16, 1, 0.3, 1] as const, delay: 0.2 };
-  return (
-    <svg className={styles.joined} viewBox="0 0 240 90" aria-hidden="true">
-      <motion.path
-        d="M40 60 C 90 6, 150 6, 200 60"
-        pathLength={1}
-        initial={still ? false : { pathLength: 0 }}
-        animate={{ pathLength: 1 }}
-        transition={draw}
-      />
-      <motion.circle
-        cx="40"
-        cy="60"
-        r="13"
-        initial={still ? false : { scale: 0 }}
-        animate={{ scale: 1 }}
-        transition={still ? { duration: 0 } : { type: "spring", stiffness: 400, damping: 16 }}
-      />
-      <motion.circle
-        cx="200"
-        cy="60"
-        r="13"
-        data-far
-        initial={still ? false : { scale: 0 }}
-        animate={{ scale: 1 }}
-        transition={
-          still ? { duration: 0 } : { type: "spring", stiffness: 400, damping: 16, delay: 1.3 }
-        }
-      />
-    </svg>
-  );
-}
 
 /** The code from a student's "Invite a parent" email. */
 export function CodeForm() {
@@ -220,7 +182,8 @@ export function LinkFirst() {
       {/* a seat's own link is the way in while it waits: this card's link has no seat with it */}
       {!seatLinkWaiting(data.seats) && (
         <Piece className={styles.firstPiece} label="Link your student">
-          <Joined />
+          {/* Today's own ring, with nothing in it yet: the first thing that fills once they join */}
+          <DayRing share={0} look={{ face: "fox", outfit: {} }} label="Your student's day" />
           <h2 className={styles.firstTitle}>Your student</h2>
           <p className={styles.lead}>
             Send them a link. They make their account, connect it to yours and take the free test.
