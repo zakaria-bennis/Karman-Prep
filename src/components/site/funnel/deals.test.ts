@@ -1,13 +1,10 @@
-// The proposed home page's price list promises exactly what the guarantee does (offer.ts), from every
-// starting score a family can slide to, and splits every price into money that can be paid back.
+// The proposed home page's list of plans promises exactly what the guarantee does (offer.ts), from every
+// starting score a family can slide to, and shows no price.
 import { describe, expect, it } from "vitest";
-import {
-  GUARANTEE,
-  guaranteedGain,
-  PRIVATE_PACKAGES,
-  proGuaranteedGain,
-} from "@/lib/marketing/offer";
-import { deals, money } from "./deals";
+import { GUARANTEE, guaranteedGain, proGuaranteedGain } from "@/lib/marketing/offer";
+import { section } from "@/lib/marketing/site-copy";
+import { DEAL } from "@/app/(site)/preview/home-funnel/words";
+import { deals } from "./deals";
 import { fill, promisedFrom } from "./promised";
 
 const starts = Array.from({ length: 76 }, (_, i) => 800 + i * 10);
@@ -31,11 +28,8 @@ describe("deals", () => {
       for (const { gain } of deal.bands) if (deal.id !== "pro") expect((gain / 2) % 10).toBe(0);
   });
 
-  it("writes half a price to the cent", () => {
-    expect(money(995 / 2)).toBe("$497.50");
-    expect(money(1495)).toBe("$1,495");
-    const small = deals().find((d) => d.id === "private-10");
-    expect(small?.halfPrice).toBe(money(PRIVATE_PACKAGES[0].price / 2));
+  it("keeps every price off the page: the founder gives first", () => {
+    expect(JSON.stringify([deals(), DEAL, section(13).opener])).not.toMatch(/\$\d/);
   });
 
   it("fills only the slots it knows", () => {

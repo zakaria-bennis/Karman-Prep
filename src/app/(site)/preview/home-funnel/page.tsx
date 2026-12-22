@@ -4,8 +4,8 @@
 // account of what changed and why is prototypes/PROPOSAL-home-funnel-2026-12-22.md.
 //   It is the live page's own world and pieces, put in the order a family asks its questions:
 //   the promise, is it true, what happens when we start (a question answered on the page), how it sticks,
-// who teaches, the receipts, what it costs beside what we promise, the hard questions, one last way in.
-//   New here: TryOne, PricePromise (components/site/funnel) and the closing. New words: words.ts.
+// who teaches, the receipts, what we promise, the hard questions, one last way in.
+//   New here: TryOne, PlanPromise (components/site/funnel) and the closing. New words: words.ts.
 import type { Metadata } from "next";
 import AskBar from "@/components/site/home/AskBar";
 import ClaimPill from "@/components/site/home/ClaimPill";
@@ -19,7 +19,7 @@ import { artWords } from "@/components/site/home/WayArt";
 import Ways from "@/components/site/home/Ways";
 import { litFonts } from "@/components/site/home/fonts";
 import { deals } from "@/components/site/funnel/deals";
-import PricePromise from "@/components/site/funnel/PricePromise";
+import PlanPromise from "@/components/site/funnel/PlanPromise";
 import { fill } from "@/components/site/funnel/promised";
 import TryOne from "@/components/site/funnel/TryOne";
 import SitePage from "@/components/site/SitePage";
@@ -36,7 +36,7 @@ import { openPrograms, satLabel } from "@/lib/reserve/programs";
 import { ASK, DEAL, TRY } from "./words";
 import "./funnel.css";
 import "./try.css";
-import "./price.css";
+import "./promise.css";
 
 /* Drawn on every visit, like the home page: its live words match, and a cohort whose registration has
    closed drops out of the plans the next day. */
@@ -51,7 +51,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-/** The starting score the price section opens on: the one the site's own example family has. */
+/** The starting score the guarantee section opens on: the one the site's own example family has. */
 const OPENS_AT = 1150;
 
 /** The headline in three pieces: the words before the number, the number's phrase, the words after. */
@@ -60,13 +60,7 @@ function splitClaim(headline: string): [string, string, string] {
   return m ? [m[1].trim(), m[2], m[3].trim()] : [headline, "", ""];
 }
 
-export default async function HomeFunnelPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ prices?: string }>;
-}) {
-  // the founder compares the two: this address without prices, and ?prices=yes with them in the list
-  const showPrices = (await searchParams).prices === "yes";
+export default async function HomeFunnelPage() {
   // words put live from the Page Studio (src/lib/live-words): read before anything is drawn
   await liveWords();
   const claim = section(1);
@@ -194,14 +188,14 @@ export default async function HomeFunnelPage({
         </div>
       </section>
 
-      {/* 7. What does it cost, and what if it doesn't work? The live guarantee, with the prices beside it */}
+      {/* 7. What if it doesn't work? The live guarantee, for this family's own score and plan */}
       <section className="sect offer" id="offer" aria-labelledby="offer-h">
         <div className="mist" aria-hidden="true" />
         <div className="inner">
           <div className="rv">
             <h2 id="offer-h">{nums(offer.headline)}</h2>
           </div>
-          <PricePromise
+          <PlanPromise
             deals={deals()}
             line={offer.text}
             ask={section(24).ask}
@@ -217,11 +211,7 @@ export default async function HomeFunnelPage({
               </div>
             }
             link={<TextLink label={offer.link} href={ROUTES.guarantee} />}
-            prices={
-              showPrices
-                ? { show: true }
-                : { show: false, label: DEAL.toPrices, href: ROUTES.pricing }
-            }
+            pricing={ROUTES.pricing}
           />
         </div>
       </section>

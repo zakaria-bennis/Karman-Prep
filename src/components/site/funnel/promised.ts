@@ -6,15 +6,10 @@ export type DealId = "pro" | "cohort" | "private-10" | "private-20";
 export interface Deal {
   id: DealId;
   name: string;
-  price: string;
-  /** Half the price, as money: what comes back when they get at least halfway. */
-  halfPrice: string;
   /** Points promised, by the highest starting score each covers, lowest first. */
   bands: readonly { upTo: number; gain: number }[];
   /** Above the last band: the promise that the score rises, or none at all. */
   above: "rises" | "none";
-  /** The page that says everything about it. */
-  href: string;
 }
 
 export type Promised = { kind: "points"; gain: number } | { kind: "rises" } | { kind: "none" };

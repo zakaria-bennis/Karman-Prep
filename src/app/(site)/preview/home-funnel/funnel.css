@@ -1,7 +1,7 @@
 /* The proposed home page (page.tsx beside this file). Everything is scoped under .ks.fnl, so the live pages
    never see it. The world, the type, the buttons and the sections kept from the live page are styled where
    they always were (painted.css, home.css). Here: the shared colors and spring, the closing, and the few
-   places where a kept section sits closer to its neighbour. The two new sections: try.css and price.css.
+   places where a kept section sits closer to its neighbour. The two new sections: try.css and promise.css.
    Glass is the portals' own, as on /program (portals.css .kpw): flat, tinted, no edge and no glow. */
 .ks.fnl {
   --fn-glass: rgb(255 251 244 / 0.72);

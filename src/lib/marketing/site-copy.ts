@@ -187,7 +187,7 @@ typing: Karman is typing
 busy: That's as many questions as we can answer for now. Try again later, or email us and a person will reply:
 broke: Our assistant couldn't answer just now. Email us and a person will reply.
 note: Answers are automated. Please leave out personal details.
-opener: My daughter has an ${OPEN_START} and swims most weeknights. Which plan fits, and what if her score doesn't go up? = ${P10.name} fits around swimming: ${P10.hours} one-on-one sessions that she books herself, for ${$(P10.price)}. Starting at ${OPEN_START}, we guarantee +${OPEN_GAIN} points. If she attends, takes the practice tests and practices each week but still falls short, you choose: money back or ${PRIVATE_BONUS[P10.id].freeSessions} free sessions.
+opener: My daughter has an ${OPEN_START} and swims most weeknights. Which plan fits, and what if her score doesn't go up? = ${P10.name} fits around swimming: ${P10.hours} one-on-one sessions that she books herself. Starting at ${OPEN_START}, we guarantee +${OPEN_GAIN} points. If she attends, takes the practice tests and practices each week but still falls short, you choose: money back or ${PRIVATE_BONUS[P10.id].freeSessions} free sessions.
 
 ## 14 Receipts
 headline: We keep the receipts.

@@ -1,21 +1,18 @@
 // Every new word on the proposed home page (page.tsx beside this file). Nothing here is on the live site:
 // the founder approves each line first, and if the page goes live they move into site-copy.ts. Everything
-// else the page says is his approved copy, read from site-copy.ts. Prices, points and days are filled in
+// else the page says is his approved copy, read from site-copy.ts. Points and days are filled in
 // from offer.ts, never typed here.
 import {
   GUARANTEE as G,
   INTAKE_NOTE,
   MARCH_PROGRAM as MP,
   PRIVATE_PACKAGES,
-  PRO_DEFAULT_TERM,
   PRO_GUARANTEE as PG,
   PRO_PLAN as PRO,
-  PRO_TERMS,
 } from "@/lib/marketing/offer";
 import { numberWord as word } from "@/lib/marketing/site-copy";
 
 const [P10, P20] = PRIVATE_PACKAGES;
-const proMonths = PRO_TERMS.find((t) => t.term === PRO_DEFAULT_TERM)?.months ?? 3;
 
 /** The question a visitor answers on the page. Made up for this page; it is not from the question bank. */
 export const TRY = {
@@ -84,7 +81,7 @@ const HIT = [
   "The score goes up {gain} or more: promise kept. You owe us a high five. We'll settle for a nice review.",
 ] as const;
 
-/** The price section. Its headline, sentence, stamp and link are the live guarantee section's own. */
+/** The guarantee section. Its headline, sentence, stamp and link are the live guarantee section's own. */
 export const DEAL = {
   plans: "Plans",
   /** What each plan is, in a few words. */
@@ -96,8 +93,6 @@ export const DEAL = {
   },
   /** After the cohort's own line, while one is open. */
   starts: "from {start}",
-  /** After Pro's price. */
-  proUnit: `for ${proMonths} months`,
   points: "points",
   /** Beside the starting score when the promise is only that it rises. */
   higher: "higher",
@@ -107,25 +102,12 @@ export const DEAL = {
   /** In a row's place for the points. */
   rises: "Higher",
   none: "No promise",
-  more: "What {plan} includes",
-  /** The way to the prices, when they are not in the list. */
+  /** The way to the prices: none are shown on this page. */
   toPrices: "Plans and prices",
   /** The slider, read aloud. */
   sliderSay: "{start}. {plan} promises {goal}.",
-  /** The live section's three outcomes, with this family's own numbers in them. */
+  /** The live section's three outcomes, with this family's own points in them. */
   points3: [
-    HIT,
-    [
-      "They got at least halfway.",
-      "The score goes up {half} to {last}. {halfPrice} comes back. Our tutors still get to eat.",
-    ],
-    [
-      "They got less than halfway.",
-      "The score goes up less than {half}. All {price} comes back. Our tutors eat instant noodles and think about what they did.",
-    ],
-  ],
-  /** The same, with no price in it: the live section's own words for the money. */
-  plain3: [
     HIT,
     [
       "They got at least halfway.",

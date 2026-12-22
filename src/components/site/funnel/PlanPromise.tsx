@@ -1,13 +1,11 @@
 "use client";
 
-// The price beside the promise: the live home page's guarantee section (Guarantee.tsx) with the plans and
-// their prices put into it. The family slides to its latest SAT score and picks a plan; the score line shows
-// how far we promise to take it, the stamp comes down again with that number, and the three outcomes are
-// told in that plan's own points and money. Nothing is hidden behind a choice: every plan, its price and
-// what it promises from that score are in the list the whole time.
+// The promise, plan by plan: the live home page's guarantee section (Guarantee.tsx) with the plans put into
+// it. The family slides to its latest SAT score and picks a plan; the score line shows how far we promise to
+// take it, the stamp comes down again with that number, and the three outcomes are told in that plan's own
+// points. No price is shown here ("give more first before I even show that I want money", founder,
+// 2026-12-22): "Plans and prices" goes to the Pricing page.
 //   The stamp, the pictures, the signature and their arrival are the live section's own.
-//   `prices` off (founder, 2026-12-22: "give more first before I even show that I want money"): the same list
-// and promises without a dollar in them, and a link to the Pricing page in the prices' place.
 // Words and numbers arrive as props (deals.ts, the page's words.ts). Every state keeps the same height.
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { OutcomePic, Signature, StampFace } from "@/components/site/home/Guarantee";
@@ -26,7 +24,6 @@ type Three = readonly (readonly [string, string])[];
 export interface DealWords {
   plans: string;
   what: Record<DealId, string>;
-  proUnit: string;
   points: string;
   higher: string;
   /** The stamp when the promise is only that the score rises: no money comes back for that one. */
@@ -34,11 +31,9 @@ export interface DealWords {
   stampRisesRing: string;
   rises: string;
   none: string;
-  more: string;
+  toPrices: string;
   sliderSay: string;
   points3: Three;
-  /** The same three with no price in them. */
-  plain3: Three;
   pro3: Three;
   rises3: Three;
   days: { done: number; of: number };
@@ -64,7 +59,7 @@ function Days({ done, of }: { done: number; of: number }) {
   );
 }
 
-export default function PricePromise({
+export default function PlanPromise({
   deals,
   line,
   ask,
@@ -74,8 +69,8 @@ export default function PricePromise({
   first,
   from,
   action,
+  pricing,
   link,
-  prices,
 }: {
   deals: Deal[];
   /** The section's one sentence. */
@@ -91,10 +86,10 @@ export default function PricePromise({
   from: number;
   /** The page's main button, with its note. */
   action: ReactNode;
+  /** The Pricing page. */
+  pricing: string;
   /** The full guarantee. */
   link: ReactNode;
-  /** Each plan's price in the list, or else the link to them. */
-  prices: { show: true } | { show: false; label: string; href: string };
 }) {
   const [start, setStart] = useState(from);
   const [id, setId] = useState<DealId>(first);
@@ -138,22 +133,9 @@ export default function PricePromise({
     }, IMPACT_MS);
   };
 
-  const slots = {
-    gain,
-    half: gain / 2,
-    last: gain - STEP,
-    halfPrice: deal.halfPrice,
-    price: deal.price,
-  };
-  const three =
-    promise.kind === "rises"
-      ? w.rises3
-      : deal.id === "pro"
-        ? w.pro3
-        : prices.show
-          ? w.points3
-          : w.plain3;
-  /* each outcome's picture: the live section's three; Pro asks for days instead of splitting a price, and
+  const slots = { gain, half: gain / 2, last: gain - STEP };
+  const three = promise.kind === "rises" ? w.rises3 : deal.id === "pro" ? w.pro3 : w.points3;
+  /* each outcome's picture: the live section's three; Pro asks for days instead of splitting the money, and
      a promise with no points in it has no target to draw */
   const pic = (k: number) => {
     if (promise.kind === "rises") return null;
@@ -210,7 +192,6 @@ export default function PricePromise({
 
         <div
           className="fn-plans"
-          data-bare={prices.show ? undefined : ""}
           role="radiogroup"
           aria-label={w.plans}
           style={{ "--n": deals.length, "--at": at } as CSSProperties}
@@ -240,12 +221,6 @@ export default function PricePromise({
                   {p.kind === "points" ? `+${p.gain}` : none ? w.none : w.rises}
                   {p.kind === "points" ? <i> {w.points}</i> : null}
                 </span>
-                {prices.show ? (
-                  <span className="cost">
-                    <b className="num">{d.price}</b>
-                    {d.id === "pro" ? <small>{w.proUnit}</small> : null}
-                  </span>
-                ) : null}
               </button>
             );
           })}
@@ -265,8 +240,8 @@ export default function PricePromise({
       <div className="fn-close">
         {action}
         <p className="fn-links">
-          <a className="lk" href={prices.show ? deal.href : prices.href}>
-            {prices.show ? fill(w.more, { plan: deal.name }) : prices.label}
+          <a className="lk" href={pricing}>
+            {w.toPrices}
             <Arrow />
           </a>
           {link}

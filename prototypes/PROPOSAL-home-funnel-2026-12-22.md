@@ -30,9 +30,8 @@ signature. What changed is the order, plus two new sections and an ending.
   for. Now they have tried a question, met the tutors and seen the receipts first.
 - **It is about their own student.** A parent slides to their student's score, picks a plan, and the stamp
   comes down again with their number.
-- **No prices, for now.** You want to give first and ask for money later (22 December). The list shows what
-  each plan promises, and "Plans and prices" goes to the Pricing page. To see the same section with the
-  prices in the list, open `/preview/home-funnel?prices=yes`.
+- **No prices on the page** (your call, 22 December: give first). The list shows what each plan promises,
+  "Plans and prices" goes to the Pricing page, and the FAQ's sample answer no longer names one.
 - **Seven ways before the tutors.** It follows the question they just answered, and the tutors then lead
   into the receipts.
 - **On a phone, the seven ways are one row to swipe.** Today they are more than two full screens.
