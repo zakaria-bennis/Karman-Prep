@@ -83,11 +83,16 @@ export default function StatusPage({
   // the words as last loaded or kept: an edit differing from them is kept after a pause
   const keptWords = useRef("");
 
+  /** The newest read. An answer to an earlier one never lands over what the tutor has changed. */
+  const newest = useRef(0);
+
   const load = useCallback(
     (fresh = false) => {
+      const mine = ++newest.current;
       setError(null);
       actionDraftStatus({ bookingId, reviewed, fresh })
         .then((r) => {
+          if (mine !== newest.current) return;
           if (!r.ok) return setError(r.error);
           const d = r.value;
           keptWords.current = `${d.subject}\n${d.text}`;
@@ -103,7 +108,7 @@ export default function StatusPage({
           );
           if (d.alreadySent) setSent(["portal"]);
         })
-        .catch(() => setError("Check the connection and try again."));
+        .catch(() => mine === newest.current && setError("Check the connection and try again."));
     },
     [bookingId, reviewed]
   );

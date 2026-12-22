@@ -125,3 +125,8 @@ export function choosePicks(
   );
   return (valid.length > 0 ? valid.map((i) => candidates[i]) : candidates).slice(0, room);
 }
+
+/** The picks of a draft kept earlier: exactly what was ticked then, none included, less what has been
+ *  set since. The kept words name them, so what is ticked must never differ from them. */
+export const keptPicks = (candidates: readonly Pick[], kept: readonly string[]): Pick[] =>
+  kept.flatMap((skill) => candidates.find((c) => c.skill === skill) ?? []);

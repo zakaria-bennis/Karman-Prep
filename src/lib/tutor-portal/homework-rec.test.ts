@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { CANDIDATES_MAX, REC_MAX, choosePicks, homeworkCandidates, roomFor } from "./homework-rec";
+import {
+  CANDIDATES_MAX,
+  REC_MAX,
+  choosePicks,
+  homeworkCandidates,
+  keptPicks,
+  roomFor,
+} from "./homework-rec";
 
 const answers = (skill: string, right: number, wrong: number, seconds: number | null = 60) => [
   ...Array.from({ length: right }, () => ({ skill, right: true, seconds })),
@@ -83,5 +90,18 @@ describe("choosePicks", () => {
     expect(choosePicks(c, 0, [4, 1]).map((p) => p.skill)).toEqual(["e", "b"]);
     expect(choosePicks(c, 0, [9, -1, 1.5]).map((p) => p.skill)).toEqual(["a", "b", "c"]);
     expect(choosePicks(c, 0, [2, 2]).map((p) => p.skill)).toEqual(["c"]);
+  });
+});
+
+describe("a draft kept earlier", () => {
+  const list = ["A", "B", "C"].map((skill) => ({ skill, why: "x" }));
+
+  it("keeps every one the tutor ticked, even past the room overdue homework leaves", () => {
+    expect(keptPicks(list, ["C", "A", "B"]).map((p) => p.skill)).toEqual(["C", "A", "B"]);
+  });
+
+  it("ticks nothing back for a tutor who took them all off, or for one already set", () => {
+    expect(keptPicks(list, [])).toEqual([]);
+    expect(keptPicks(list, ["Set since", "B"]).map((p) => p.skill)).toEqual(["B"]);
   });
 });
