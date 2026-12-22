@@ -32,7 +32,7 @@ import { EMAIL_ON, FROM, resend } from "@/lib/integrations/resend/client";
 import { createAdminClient } from "@/lib/supabase/server";
 import { tutorById, type TutorCaller } from "./access";
 import { askModel } from "./ai";
-import { choosePicks, homeworkCandidates, type Pick } from "./homework-rec";
+import { choosePicks, keptPicks, homeworkCandidates, type Pick } from "./homework-rec";
 import { linkReady, sendFromLinkedMail } from "./links";
 import { draftStatus, skillsNamed, type Status } from "./status";
 import { loadStudentView } from "./student";
@@ -174,11 +174,7 @@ export async function buildStatusDraft(
   });
   const overdue = openHomework.filter((h) => h.state === "late").length;
   const picks = reuse
-    ? choosePicks(
-        candidates,
-        overdue,
-        reuse.picks.map((skill) => candidates.findIndex((c) => c.skill === skill))
-      )
+    ? keptPicks(candidates, reuse.picks)
     : choosePicks(candidates, overdue, await modelChoice(candidates, first, transcript));
   const draft = draftStatus({
     first,

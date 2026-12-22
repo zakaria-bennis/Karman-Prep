@@ -65,7 +65,7 @@ describe("Attendance for a class with nobody in it", () => {
 describe("Code for an affiliate tutor with no plan", () => {
   it("offers the tutor plan's checkout, the same link as /for-tutors", () => {
     tutor.seats = { code: null, used: 0, limit: 40, active: false, status: null, renews: null };
-    render(<Code />);
+    render(<Code onGo={() => {}} />);
     expect(screen.getByRole("link", { name: "Start the tutor plan" })).toHaveAttribute(
       "href",
       "/checkout/start?plan=tutor-affiliate"
@@ -83,7 +83,7 @@ describe("Code for an affiliate tutor with no plan", () => {
       renews: null,
       unread: true,
     };
-    render(<Code />);
+    render(<Code onGo={() => {}} />);
     expect(screen.queryByRole("link", { name: "Start the tutor plan" })).not.toBeInTheDocument();
     expect(screen.queryByText("No tutor plan yet.")).not.toBeInTheDocument();
     expect(
@@ -94,7 +94,7 @@ describe("Code for an affiliate tutor with no plan", () => {
   it("offers nothing to an admin viewing as the tutor", () => {
     tutor.seats = { code: null, used: 0, limit: 40, active: false, status: null, renews: null };
     tutor.readOnly = true;
-    render(<Code />);
+    render(<Code onGo={() => {}} />);
     expect(screen.queryByRole("link", { name: "Start the tutor plan" })).not.toBeInTheDocument();
     tutor.readOnly = false;
   });
@@ -108,7 +108,7 @@ describe("Code for an affiliate tutor with no plan", () => {
       status: "active",
       renews: null,
     };
-    render(<Code />);
+    render(<Code onGo={() => {}} />);
     expect(screen.getByRole("button", { name: "Billing" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Start the tutor plan" })).not.toBeInTheDocument();
   });

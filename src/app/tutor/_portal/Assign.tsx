@@ -10,15 +10,19 @@ import { SKILLS72 } from "@/lib/skills/ids72";
 import { LevelGem } from "@/app/dashboard/student/_portal/LevelGem";
 import { examName } from "@/lib/exams/placement";
 import type { AssignSkill, AssignView } from "@/lib/tutor-portal/assign-view";
+import { names } from "@/lib/tutor-portal/findings";
 import { Empty, Head, Seg } from "./Bits";
 import { ExamPicker, Initials, LevelPill, Stamped, Tick } from "./AssignParts";
 import { actionAssign, actionAssignClass, actionAssignView } from "./actions";
 import { dateLong, dayIn, useTutor } from "./tutorData";
+import { useFindings } from "./useFindings";
 import a from "./assign.module.css";
 import kit from "@/components/portal-kit/kit.module.css";
 import t from "./tutor.module.css";
 
 const MAX = 3;
+/** Skills listed before any search. */
+const SHOW = 8;
 type When = "next" | "three" | "week";
 const ALL = "all";
 
@@ -91,6 +95,13 @@ export default function Assign({
     void load();
   }, [load]);
 
+  // why the chosen student, or the class, misses what they miss (nothing on the tour's practice class)
+  const chosen = view?.group && who === ALL ? null : view?.students.find((x) => x.id === who);
+  const read = useFindings(
+    chosen && !demo ? [chosen.clerkId] : [],
+    view?.group && who === ALL && cohortId && !demo ? [cohortId] : []
+  );
+
   const choose = (id: string) => {
     setWho(id);
     setDetail(true);
@@ -153,7 +164,7 @@ export default function Assign({
 
   const group = view.group;
   const whole = who === ALL && group !== null;
-  const student = whole ? null : (view.students.find((s) => s.id === who) ?? view.students[0]);
+  const student = whole ? null : (chosen ?? view.students[0]);
   const weak: AssignSkill[] = whole ? group.weak : (student?.weak ?? []);
   const weakFrom = whole ? group.lastForm : (student?.weakFrom ?? null);
   const taken = whole ? group.taken : (student?.taken ?? []);
@@ -179,13 +190,31 @@ export default function Assign({
   const found = q
     ? SKILLS72.filter(
         (s) =>
-          !weak.some((w) => w.id === s.id) &&
+          ![...weak, ...also].some((w) => w.id === s.id) &&
           (s.name.toLowerCase().includes(q) || s.domain.toLowerCase().includes(q))
       ).slice(0, 8)
     : [];
+  // what their answers say is hard right now (src/lib/tutor-portal/findings.ts): why each one is
+  // missed goes under its name, and those the exam did not show come after the ones it did
+  const hard = whole
+    ? (cohortId ? (read.classes[cohortId] ?? []) : []).map((f) => ({
+        id: f.id,
+        name: f.name,
+        why: names(f.who),
+      }))
+    : (student ? (read.students[student.clerkId]?.teach ?? []) : []).map((f) => ({
+        id: f.id,
+        name: f.name,
+        why: `${f.says}, ${f.missed} of ${f.of} missed`,
+      }));
+  const why = new Map(hard.map((f) => [f.id, f.why]));
+  const also = hard
+    .filter((f) => !weak.some((w) => w.id === f.id))
+    .slice(0, Math.max(0, SHOW - weak.length));
+
   // a skill found by name stays in view once ticked, after the search is cleared
   const extra = skills
-    .filter((id) => !weak.some((w) => w.id === id) && !found.some((f) => f.id === id))
+    .filter((id) => ![...weak, ...also, ...found].some((x) => x.id === id))
     .map((id) => SKILLS72.find((s) => s.id === id))
     .filter((s) => !!s);
 
@@ -230,7 +259,10 @@ export default function Assign({
     onChanged?.();
   };
 
-  const skillRow = (s: { id: string; name: string; domain?: string }, end?: React.ReactNode) => (
+  const skillRow = (
+    s: { id: string; name: string; domain?: string; why?: string },
+    end?: React.ReactNode
+  ) => (
     <li key={s.id}>
       <button
         type="button"
@@ -241,7 +273,9 @@ export default function Assign({
         <Tick on={skills.includes(s.id)} />
         <span>
           <b>{s.name}</b>
-          <small>{s.domain ?? SKILLS72.find((x) => x.id === s.id)?.domain}</small>
+          <small>
+            {s.why ?? why.get(s.id) ?? s.domain ?? SKILLS72.find((x) => x.id === s.id)?.domain}
+          </small>
         </span>
         {end ? <span>{end}</span> : <span />}
       </button>
@@ -394,6 +428,7 @@ export default function Assign({
                       ) : undefined
                     )
                   )}
+                  {also.map((s) => skillRow(s))}
                   {extra.map((s) => skillRow(s!))}
                   {found.map((s) => skillRow(s))}
                 </ul>

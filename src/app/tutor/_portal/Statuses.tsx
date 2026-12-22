@@ -100,19 +100,25 @@ export default function Statuses({
 }) {
   const [lists, setLists] = useState<StatusLists | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [justSent, setJustSent] = useState<string | null>(null);
 
   const load = useCallback(() => {
-    actionStatusList().then((r) => {
-      if (r.ok) {
-        setLists(r.value);
-        setError(null);
-      } else setError(r.error);
-    });
+    actionStatusList().then(
+      (r) => {
+        if (r.ok) {
+          setLists(r.value);
+          setError(null);
+        } else setError(r.error);
+      },
+      () => setError("Check the connection and try again.")
+    );
   }, []);
   useEffect(load, [load]);
 
-  const pick = (id: string | null) =>
+  const pick = (id: string | null) => {
+    setJustSent(null);
     onGo({ page: "chat", view: "statuses", status: id ?? undefined });
+  };
 
   if (error && !lists)
     return (
@@ -126,8 +132,10 @@ export default function Statuses({
     );
 
   const all = lists ? [...lists.review, ...lists.waiting, ...lists.sent] : [];
-  // on a desktop the first to review is open until another is chosen
-  const shown = open ?? (wide ? (lists?.review[0]?.id ?? null) : null);
+  // on a desktop the first to review (or with none, the last sent) is open until another is chosen;
+  // one just sent stays, so its "Sent" and what comes next are seen
+  const shown =
+    open ?? (wide ? (justSent ?? lists?.review[0]?.id ?? lists?.sent[0]?.id ?? null) : null);
 
   /** Whose status is owed after the one open. */
   const after = lists?.review.find((r) => r.id !== shown);
@@ -138,7 +146,10 @@ export default function Statuses({
       bookingId={shown}
       reviewed={shown === open ? reviewed : 0}
       title={all.find((i) => i.id === shown)?.who}
-      onSent={load}
+      onSent={() => {
+        setJustSent(shown);
+        load();
+      }}
       next={after?.who.split(" ")[0]}
       onDone={() => (after ? pick(after.id) : onGo({ page: "today" }))}
     />
