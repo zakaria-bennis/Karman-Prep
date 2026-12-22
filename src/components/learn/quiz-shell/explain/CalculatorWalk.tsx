@@ -10,6 +10,7 @@ import {
   CalculatorLoader,
   type CalculatorLoaderProps,
 } from "@/components/calculator/CalculatorLoader";
+import { sightAt } from "@/lib/explanations/sight";
 import type { CalculatorStop } from "@/lib/explanations/view";
 import MathText from "../../MathText";
 import { ChevronIcon } from "../icons";
@@ -75,7 +76,7 @@ export function CalculatorWalk({
     const before = typed.current;
     typed.current = at;
     const look = (i: number) => {
-      const view = lines.slice(0, i).findLast((l) => l.view)?.view;
+      const view = sightAt(lines, i);
       if (view) calculator.setMathBounds(view);
     };
     for (let i = before; i > at; i--) calculator.removeExpression({ id: lineId(i - 1) });

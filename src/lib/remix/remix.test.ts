@@ -144,6 +144,19 @@ describe("the code checks", () => {
       "Volunteers press cider",
     ]);
   });
+  it("sees a calculator view that is not four sides", () => {
+    const faults = (view: number[]) =>
+      faultsOf({
+        ...DRAFT,
+        explanation: {
+          ...DRAFT.explanation,
+          calculator: [{ line: "x+y=170", why: "Every way to have 170 boxes.", view }],
+        },
+      });
+    expect(faults([0, 100]).join()).toMatch(/left, right, bottom, top/);
+    expect(faults([100, 0, 0, 100]).length).toBeGreaterThan(0);
+    expect(faults([-20, 200, -20, 200])).toEqual([]);
+  });
   it("sees a passage that was copied", () => {
     const a = "the mill by the river turned slowly all winter and the town waited for its flour";
     expect(copied(a, a)).toBe(1);

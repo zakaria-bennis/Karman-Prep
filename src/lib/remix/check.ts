@@ -58,6 +58,9 @@ export function misquoted(said: string, question: string): string[] {
     });
 }
 
+const viewOf = (v: readonly number[]) =>
+  v.length === 4 ? { left: v[0], right: v[1], bottom: v[2], top: v[3] } : null;
+
 /** The flat explanation as the parts it is kept in, with nothing where the writer left "", 0 or []. */
 function inParts(e: RemixDraft["explanation"]) {
   const said = (t: string) => t.trim() || null;
@@ -72,7 +75,7 @@ function inParts(e: RemixDraft["explanation"]) {
     marks: e.marks.map((m) => ({ quote: m.quote, step: step(m.step) })),
     data: e.data.map((v) => ({ ...v, column: said(v.column), step: step(v.step) })),
     wrong: Object.fromEntries(e.wrong.map((w) => [w.letter, w.why])),
-    calculator: e.calculator.map((c) => ({ line: said(c.line), why: c.why })),
+    calculator: e.calculator.map((c) => ({ line: said(c.line), why: c.why, view: viewOf(c.view) })),
     tip: said(e.tip),
   };
 }
@@ -236,6 +239,10 @@ export function checkRemix(
     ).filter(isBlocking))
       faults.push(`On the screen: ${p.detail}.`);
   // the explanation, by the rules every explanation in parts is held to
+  if (d.explanation.calculator.some((c) => c.view.length !== 0 && c.view.length !== 4))
+    faults.push(
+      "A calculator view is [left, right, bottom, top], or [] to leave the graph as it is."
+    );
   const written = inParts(d.explanation);
   for (const p of explanationProblems(
     question as unknown as ExplanationQuestion,

@@ -44,7 +44,8 @@ export const remixDraft = z.object({
       z.object({ row: z.string(), column: z.string(), value: z.string(), step: z.number() })
     ),
     wrong: z.array(z.object({ letter: z.enum(LETTERS), why: z.string() })),
-    calculator: z.array(z.object({ line: z.string(), why: z.string() })),
+    /** `view`: left, right, bottom, top of the graph to show from this line on; [] to leave it. */
+    calculator: z.array(z.object({ line: z.string(), why: z.string(), view: z.array(z.number()) })),
     tip: z.string(),
   }),
 });
