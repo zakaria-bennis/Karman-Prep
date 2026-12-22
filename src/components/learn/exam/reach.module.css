@@ -85,9 +85,10 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-/* said once, on a phone, where each college shows its number alone */
-.unit {
+/* the short word a phone shows in place of "averages" */
+.chips abbr {
   display: none;
+  text-decoration: none;
 }
 .chips .none {
   background: none;
@@ -134,13 +135,15 @@
     text-align: right;
     font-weight: 700;
   }
-  /* a phone has no room for the word: the number alone, under "Average SAT" said once by the heading */
+  /* a phone has no room for the word "averages": it says "avg" (founder, 2026-12-21: no line under
+     the heading) */
   .chips i {
     display: none;
   }
-  .unit {
-    display: block;
+  .chips abbr {
+    display: inline;
     font-weight: 500;
+    color: var(--soft);
   }
 }
 @media (prefers-reduced-motion: reduce) {

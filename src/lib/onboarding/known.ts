@@ -11,6 +11,8 @@ export interface Known {
   /** They have not taken an SAT yet. */
   noScore?: boolean;
   goal?: string;
+  /** Hours a week they can give the SAT, as picked (2, 5, 8 or 12). */
+  hours?: number;
 }
 
 const KEY = "karman:known";

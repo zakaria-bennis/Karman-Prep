@@ -3,7 +3,7 @@ import {
   costliest,
   foxSays,
   goalLine,
-  offerTitle,
+  offerText,
   parentMessage,
   shortSkill,
 } from "./level-check-words";
@@ -34,9 +34,11 @@ describe("the level check's result", () => {
     expect(foxSays([])[0]).toContain("missed almost nothing");
   });
 
-  it("heads the offer with the points still to win", () => {
-    expect(offerTitle(1280, 1450)).toContain("170 points");
-    expect(offerTitle(1500, 1450)).not.toContain("points");
+  it("says what the trial opens from their own plan", () => {
+    expect(offerText({ sessions: 42, exams: 5 })).toContain(
+      "all 42 practice sessions and 5 full-length exams"
+    );
+    expect(offerText(null)).toContain("every question");
   });
 
   it("writes the parent a message with the score and no name", () => {

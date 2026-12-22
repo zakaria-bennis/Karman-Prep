@@ -8,7 +8,7 @@ export const LEVEL_CHECK_WORDS = {
   reinforce: "Reinforce",
   press: "Reinforce",
   offerLabel: `Free for ${PRO_TRIAL.days} days`,
-  offerText: `${PRO_PLAN.name} opens every question, every full-length exam and the live workshops. You pay $0 today.`,
+  offerTitle: "Your plan is ready. Start it free.",
   trial: "Start my free trial",
   parent: "Ask a parent",
   parentSent: "Sent to your parent.",
@@ -56,11 +56,12 @@ export function foxSays(weak: readonly SkillMove[]): string[] {
   ];
 }
 
-/** The offer's heading, said from their own numbers. */
-export function offerTitle(total: number, goal: number | null): string {
-  return real(goal) && goal > total
-    ? `Let's go get those ${goal - total} points.`
-    : "Let's push your score higher.";
+/** What the trial opens, said from their own plan. */
+export function offerText(plan: { sessions: number; exams: number } | null): string {
+  const opens = plan
+    ? `all ${plan.sessions} practice sessions and ${plan.exams === 1 ? "the full-length exam" : `${plan.exams} full-length exams`} in your plan`
+    : "every question and every full-length exam";
+  return `${PRO_PLAN.name} opens ${opens}. You pay $0 today.`;
 }
 
 /** What the student sends a parent: their own score and where to look. No name, no account. */

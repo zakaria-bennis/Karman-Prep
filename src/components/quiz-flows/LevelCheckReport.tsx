@@ -3,7 +3,8 @@
 // 2026-12-21: "take elements from that and put them here"; ExamEnding.tsx, ExamNext.tsx): the same
 // space glass, the score that climbs and slams, the Reinforce rows tinted by how much they cost, the
 // two section cards with their colored bars, the fox's short talk, the colleges the score reaches,
-// and the card with the light that travels round it. Here that card is the free trial (TrialOffer,
+// their study plan (LevelCheckPlan.tsx), and the card with the light that travels round it. The whole
+// screen leads to that card (founder, 2026-12-21: "a sales pitch"): here it is the free trial (TrialOffer,
 // the portal's own), with "Ask a parent" beside it; a paying student gets no offer. The goal is the
 // one given in the plan questions, kept in this browser (lib/onboarding/known.ts). The score is an
 // estimate and is called one; never a range, never official.
@@ -19,12 +20,14 @@ import { Fox } from "@/components/portal/Fox";
 import type { RunView } from "@/lib/assembler/run-types";
 import { readKnown } from "@/lib/onboarding/known";
 import { FlowStage, Go } from "./FlowStage";
+import { LevelCheckPlan } from "./LevelCheckPlan";
+import { buildPlan, type StudyPlan } from "./level-check-plan";
 import {
   LEVEL_CHECK_WORDS as W,
   costliest,
   foxSays,
   goalLine,
-  offerTitle,
+  offerText,
   parentMessage,
   shortSkill,
 } from "./level-check-words";
@@ -48,17 +51,32 @@ export function LevelCheckReport({
 }) {
   const result = run.result!;
   const predicted = result.predicted;
+  const skills = result.skills;
   const total = predicted?.total ?? 400;
   const { value: shown, landed } = useRise(total);
   const [goal, setGoal] = useState<number | null>(null);
+  const [plan, setPlan] = useState<StudyPlan | null>(null);
   const [offer, setOffer] = useState(false);
   const [asked, setAsked] = useState<"sent" | "copied" | null>(null);
   // the goal was given before the account existed, so it is read after the first paint
   useEffect(() => {
     markStartDone("first");
-    const kept = Number(readKnown().goal);
+    const known = readKnown();
+    const kept = Number(known.goal);
     setGoal(Number.isFinite(kept) && kept > 0 ? kept : null);
-  }, []);
+    // the plan is theirs: the skills just missed, their SAT date and the hours they said they have
+    setPlan(
+      buildPlan({
+        skills: costliest(skills, skills.length).map((k) => ({
+          id: k.skillId,
+          name: shortSkill(k.label),
+        })),
+        today: new Date(),
+        satDate: known.satDate || null,
+        hours: known.hours ?? null,
+      })
+    );
+  }, [skills]);
   // the same settled sky as the exam's ending: full night in dark mode, full day in light
   useEffect(() => {
     const root = document.documentElement;
@@ -193,13 +211,15 @@ export function LevelCheckReport({
 
         <ExamReach total={total} />
 
+        {plan && <LevelCheckPlan plan={plan} goal={ahead ? goal : null} />}
+
         {user.free && (
           <div className={`${e.offer} ${s.rise}`}>
             <i className={e.orbit} aria-hidden="true" />
             <div>
               <p className={s.label}>{W.offerLabel}</p>
-              <h2 className={l.offerTitle}>{offerTitle(total, goal)}</h2>
-              <p>{W.offerText}</p>
+              <h2 className={l.offerTitle}>{W.offerTitle}</h2>
+              <p>{offerText(plan)}</p>
             </div>
             <div className={e.offerGo}>
               <Go onClick={() => setOffer(true)}>{W.trial}</Go>

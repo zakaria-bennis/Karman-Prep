@@ -189,6 +189,7 @@ export default function OnboardingClient({
       score: okScore(score, 400) ? score : undefined,
       noScore: noScore || undefined,
       goal: okScore(goal, 400) ? goal : undefined,
+      hours: hours ?? undefined,
     });
   }, [ready, step, role, satDate, score, noScore, goal, hours, study, miss, prior]);
 
