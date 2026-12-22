@@ -4,16 +4,12 @@
 import {
   PLAN_RENEWAL,
   PRO_DEFAULT_TERM,
-  PRO_LAUNCH,
   PRO_PLAN,
   PRO_TERMS,
   PRO_TRIAL,
-  QUESTION_BANK,
   formatPrice,
-  proLaunchOn,
   type ProTerm,
 } from "@/lib/marketing/offer";
-import { PRO_CARD_LINE } from "@/lib/pro-guarantee/words";
 
 export { PRO_DEFAULT_TERM, type ProTerm };
 
@@ -26,41 +22,6 @@ export function chargeDay(now: Date, timeZone?: string): string {
     day: "numeric",
     timeZone,
   });
-}
-
-export interface TermRow {
-  term: ProTerm;
-  label: string;
-  /** What the term comes to a month: "$66". */
-  perMonth: string;
-  /** What is billed: "$199 every 3 months". */
-  billed: string;
-  /** The regular price, crossed out before `billed` while the launch price is on. */
-  was?: string;
-  tag?: string;
-  href: string;
-}
-
-const LABEL: Record<ProTerm, string> = { year: "12 months", quarter: "3 months", month: "Monthly" };
-const TAG: Partial<Record<ProTerm, string>> = { year: "Best value", quarter: "Recommended" };
-const BILLED: Record<ProTerm, (price: string) => string> = {
-  year: (p) => `${p} once`,
-  quarter: (p) => `${p} every 3 months`,
-  month: (p) => `${p} every month`,
-};
-
-/** The three ways to pay, in the picker's order. */
-export function termRows(now: Date): TermRow[] {
-  const launch = proLaunchOn(now);
-  return PRO_TERMS.map((t) => ({
-    term: t.term,
-    label: LABEL[t.term],
-    perMonth: formatPrice(Math.round(t.price / t.months)),
-    billed: BILLED[t.term](formatPrice(t.price)),
-    was: launch && t.term === PRO_LAUNCH.term ? formatPrice(PRO_LAUNCH.regularPrice) : undefined,
-    tag: TAG[t.term],
-    href: `/checkout/start?plan=${PRO_PLAN.id}&term=${t.term}`,
-  }));
 }
 
 /** What is charged once the free days are up, on which day, and how it ends. */
@@ -102,18 +63,7 @@ export function trialSteps(term: ProTerm, now: Date, timeZone?: string) {
 
 export const TRIAL_WORDS = {
   title: `Your next ${PRO_TRIAL.days} days of SAT prep are on us`,
-  /** What the trial opens, most wanted first. */
-  gets: [
-    `${QUESTION_BANK.verifiedCount} SAT questions`,
-    `${QUESTION_BANK.proTests} full-length exams`,
-    "Your predicted SAT score",
-    "Workshops and live office hours every week",
-    "A parent portal for your family",
-  ],
-  guarantee: PRO_CARD_LINE,
-  pick: "How to pay after the trial",
   go: "Start my free trial",
-  going: "Opening checkout",
   /** The payment page (PayStage.tsx): "$0 today", and its button while it works. */
   today: "today",
   /** The payment page's heading when the plan starts with the free days. */
@@ -121,9 +71,8 @@ export const TRIAL_WORDS = {
   starting: "Starting your trial",
   /** Right under the payment page's button. */
   under: "$0 today. Cancel any time.",
-  close: "Close",
-  was: "was",
-  month: "a month",
+  /** Under the offer's card: closes it. */
+  later: "Not now",
   /** The bar across the portal for a student on the free plan. */
   bar: `Unlock all of Karman with a ${PRO_TRIAL.days}-day free trial.`,
   barGo: "Start free trial",

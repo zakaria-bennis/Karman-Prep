@@ -163,7 +163,13 @@ export default function PlanCards({
   owned,
   onPick,
   inSheet = false,
+  only,
+  onTerm,
 }: Omit<PriceProps, "headline"> & {
+  /** One plan's card alone, with no switch above it (the free-trial pop-up shows Pro's). */
+  only?: string;
+  /** Told when a plan's term is picked, by its place in the plan's terms. */
+  onTerm?: (plan: string, term: number) => void;
   /** Where to open (/billing): which side, and one plan's term already picked. */
   start?: { side: "self" | "tutor"; plan?: string | null; term?: number };
   /** The plan that fits (the slide-over): named on its card, the one card marked, and its side first. */
@@ -241,7 +247,10 @@ export default function PlanCards({
                 type="button"
                 role="radio"
                 aria-checked={picked === k}
-                onClick={() => setTerm((m) => ({ ...m, [p.id]: k }))}
+                onClick={() => {
+                  setTerm((m) => ({ ...m, [p.id]: k }));
+                  onTerm?.(p.id, k);
+                }}
               >
                 {x.label}
               </button>
@@ -355,6 +364,15 @@ export default function PlanCards({
     );
   };
 
+  const alone = only ? [...self, ...tutor].find((p) => p.id === only) : null;
+  if (alone)
+    return (
+      <div className="pz pz-plans" data-in="sheet">
+        <div className="pz-cards" style={{ "--n": 1 } as CSSProperties}>
+          {card(alone, 0)}
+        </div>
+      </div>
+    );
   return (
     // on the Pricing page this frame draws nothing (pricing.css: display: contents)
     <div className="pz pz-plans" data-side={side} data-in={inSheet ? "sheet" : undefined}>

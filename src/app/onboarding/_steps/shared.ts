@@ -9,6 +9,13 @@ export const GOAL_START_NO_SCORE = 1200;
 export const goalStart = (score: number | null): number =>
   score === null ? GOAL_START_NO_SCORE : Math.min(1600, score + GOAL_STEP_UP);
 
+/** Where a new account lands when it was made on the plan-finder's own account step (AccountStep.tsx):
+ *  this flow again, signed in, which then goes on to where the tap was headed (OnboardingClient.tsx).
+ *  The mark tells the page to say so at once instead of opening on the welcome. */
+export const ACCOUNT_SAVED = "/onboarding?saved=1";
+/** Where Google and Microsoft come back to (sso-callback/page.tsx). */
+export const ACCOUNT_CALLBACK = "/onboarding/sso-callback";
+
 /** Every word of the plan-finder (/onboarding). Short and plain; no dashes. Each question is one a test
  *  prep company needs answered to place a student (founder, 2026-11-14), and each feeds the plan
  *  (lib/onboarding/recommend-plan.ts). */
@@ -40,7 +47,7 @@ export const FINDER = {
     field: "Goal score",
   },
   time: {
-    say: "20 hours of practice is linked to a 115-point average gain (College Board and Khan Academy study).",
+    say: "Pick what you can really keep up. The plan fits around it.",
     headline: "How much time can you give the SAT each week?",
     options: [
       [2, "2 to 3 hours"],
@@ -89,7 +96,6 @@ export const FINDER = {
       "The skills costing you the most points",
     ],
     start: "Find my score",
-    free: "Free. It takes one account, so your score is saved.",
     fits: "Your answers point to the",
     all: "See every plan",
     /** Beside a private package: the optional free call, booked in its pop-up. */
@@ -108,6 +114,59 @@ export const FINDER = {
     first: "You'll make your parent account first, so the link connects to you.",
     message: "Here is your free Karman level check. Make your account, then start it:",
     busy: "One moment",
+  },
+  /** The account, made inside the flow (founder, 2026-12-21: a student who taps "Find my score" is
+   *  never sent away to the sign-up page). AccountStep.tsx. No dashes, and never an order. */
+  account: {
+    say: "One quick step, so your score and plan are saved.",
+    title: "Save your score",
+    /** Headed to a plan instead of the level check. */
+    planSay: "One quick step, so your plan is saved.",
+    planTitle: "Save your plan",
+    google: "Continue with Google",
+    microsoft: "Continue with Microsoft",
+    or: "or",
+    email: "Email address",
+    emailGo: "Continue with email",
+    password: {
+      say: "Nice to have you. One password and your account is ready.",
+      title: "What should your password be?",
+      field: "Password",
+      show: "Show",
+      hide: "Hide",
+      go: "Continue",
+      met: "done",
+      unmet: "still needed",
+    },
+    code: {
+      say: "I sent a 6 digit code to",
+      /** The email already has an account: the same code signs them in. */
+      sayBack: "Welcome back. I sent a sign in code to",
+      title: "What's the code we sent you?",
+      field: "6 digit code",
+      go: "Continue",
+      again: "Send a new code",
+      sentAgain: "A new code is on its way.",
+      change: "Use a different email",
+    },
+    busy: "One moment",
+    /** Back from making the account, on the way to where the tap was headed. */
+    done: "Saved. Opening your next step.",
+    /** Back from Google or Microsoft, while the account is finished. */
+    returning: "One moment. I'm saving your account.",
+    problems: {
+      email: "That email doesn't look quite right. Mind taking another look?",
+      code: "That code didn't match. You can try it once more, or get a new one.",
+      expired: "That code ran out. A new one is one tap away.",
+      tries: "That was a few too many tries. A new code will fix it.",
+      password: "That password needs a little more. The list shows what's missing.",
+      leaked: "That password has shown up in a data leak, so it isn't safe. Another one will work.",
+      slow: "That was a lot of tries in a row. Give it a minute, then it will work again.",
+      offline: "We couldn't connect. Once your internet is back, this will work.",
+      provider: "That didn't open. Your email works here too.",
+      preview: "This computer's preview can't make accounts. The live site can.",
+      other: "Something went wrong on our side. It should work in a moment.",
+    },
   },
 } as const;
 

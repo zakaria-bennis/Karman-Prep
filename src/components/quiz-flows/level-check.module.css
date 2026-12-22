@@ -14,14 +14,6 @@
   color: var(--soft);
   font-size: 14px;
 }
-.review summary {
-  cursor: pointer;
-  list-style: none;
-  width: fit-content;
-}
-.review summary::-webkit-details-marker {
-  display: none;
-}
 .reviews {
   display: grid;
   gap: 12px;

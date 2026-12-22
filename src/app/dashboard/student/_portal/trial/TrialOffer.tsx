@@ -1,37 +1,28 @@
 "use client";
 
-// The free-trial offer (founder, 2026-12-20: the trial "pops up, just kind of like how Acely does it").
-// One piece of glass over the portal: from the bottom on a phone, in the middle on a wide screen. It
-// says what three days of Pro open, lets the student pick 12 months, 3 months (picked to begin with) or
-// monthly, states what is paid today (nothing) and what is charged on which day, and its one button goes
-// straight to checkout. A locked thing opens it too, with the reason as its heading (`why`).
-// Words and numbers: words.ts, from offer.ts. Escape, the close button or a press outside closes it;
-// focus stays inside while it is open and goes back where it was after.
+// The free-trial offer (founder, 2026-12-21: "just have the pricing page pop up as a smaller
+// version"; the first one was a column of words). It is the Pricing page's own Pro card, the same
+// component (PlanCards), over a veil: from the bottom on a phone, in the middle on a wide screen. Its
+// term switch picks 12 months, 3 months or monthly, its button goes straight to checkout, and under
+// it one line says what is paid today (nothing) and what is charged on which day, with "Not now".
+// A locked thing opens it too, with the reason above the card (`why`).
+// Words and numbers: words.ts and pricing-data.ts, from offer.ts. Escape, Not now or a press
+// outside closes it; focus stays inside while it is open and goes back where it was after.
 import { AnimatePresence, motion } from "framer-motion";
-import { useEffect, useRef, useState } from "react";
-import { Orb } from "@/components/shared/Orb";
+import { useEffect, useMemo, useRef, useState } from "react";
+import "@/components/site/deal/plan-cards.css";
+import PlanCards from "@/components/site/deal/PlanCards";
+import { pricingData } from "@/components/site/deal/pricing-data";
+import { fraunces } from "@/components/site/display-font";
+import { hanken } from "@/components/site/hanken-font";
+import { youngSerif } from "@/components/site/home/fonts";
+import { PRO_PLAN, PRO_TERMS } from "@/lib/marketing/offer";
 import { useStill } from "@/lib/painting/useStill";
 import styles from "./trial.module.css";
-import { PRO_DEFAULT_TERM, TRIAL_WORDS as W, chargeLine, termRows, type ProTerm } from "./words";
+import { PRO_DEFAULT_TERM, TRIAL_WORDS as W, chargeLine, type ProTerm } from "./words";
 
 const UP = { type: "spring", stiffness: 420, damping: 38, mass: 1 } as const;
 const STILL = { duration: 0 } as const;
-
-function Check() {
-  return (
-    <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
-      <path d="M4.5 10.5l3.5 3.5 7.5-8" />
-    </svg>
-  );
-}
-
-function Shield() {
-  return (
-    <svg viewBox="0 0 20 22" width="18" height="20" aria-hidden="true">
-      <path d="M10 1.5l7.5 2.8v6c0 4.700-3.200 8.200-7.500 9.900-4.300-1.700-7.500-5.200-7.500-9.900v-6z" />
-    </svg>
-  );
-}
 
 export default function TrialOffer({
   open,
@@ -45,7 +36,6 @@ export default function TrialOffer({
 }) {
   const still = useStill();
   const [term, setTerm] = useState<ProTerm>(PRO_DEFAULT_TERM);
-  const [going, setGoing] = useState(false);
   const [phone, setPhone] = useState(false);
   const sheet = useRef<HTMLElement>(null);
   const back = useRef<Element | null>(null);
@@ -61,7 +51,7 @@ export default function TrialOffer({
   useEffect(() => {
     if (!open) return;
     back.current = document.activeElement;
-    sheet.current?.querySelector<HTMLElement>("[data-first]")?.focus({ preventScroll: true });
+    sheet.current?.focus({ preventScroll: true });
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") return onClose();
       if (e.key !== "Tab" || !sheet.current) return;
@@ -87,10 +77,13 @@ export default function TrialOffer({
     };
   }, [open, onClose]);
 
-  // the day of the first payment is read when the sheet opens, in the student's own time zone
-  const now = new Date();
-  const rows = termRows(now);
-  const picked = rows.find((r) => r.term === term) ?? rows[0];
+  // the card and the day of the first payment are worked out when it opens, in the student's own
+  // time zone; the card's button says what it starts
+  const now = useMemo(() => new Date(), [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const cards = useMemo(() => {
+    const { headline: _headline, ...all } = pricingData(now);
+    return { ...all, self: all.self.map((p) => (p.id === PRO_PLAN.id ? { ...p, cta: W.go } : p)) };
+  }, [now]);
 
   return (
     <AnimatePresence>
@@ -108,6 +101,7 @@ export default function TrialOffer({
             role="dialog"
             aria-modal="true"
             aria-labelledby="trial-title"
+            tabIndex={-1}
             className={styles.sheet}
             initial={still ? false : phone ? { y: "100%" } : { y: 28, opacity: 0, scale: 0.97 }}
             animate={{ y: 0, opacity: 1, scale: 1 }}
@@ -115,78 +109,30 @@ export default function TrialOffer({
             transition={still ? STILL : UP}
             onClick={(e) => e.stopPropagation()}
           >
-            <button
-              type="button"
-              className={styles.close}
-              aria-label={W.close}
-              data-first
-              onClick={onClose}
-            >
-              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
-              </svg>
-            </button>
-            <h2 id="trial-title">{why?.title || W.title}</h2>
+            <h2 id="trial-title" className={why?.title ? styles.why : styles.sr}>
+              {why?.title || W.title}
+            </h2>
             {why?.say ? <p className={styles.say}>{why.say}</p> : null}
-            {why?.title ? <p className={styles.say}>{W.title}.</p> : null}
-
-            <ul className={styles.gets}>
-              {W.gets.map((line) => (
-                <li key={line}>
-                  <Check />
-                  {line}
-                </li>
-              ))}
-            </ul>
-
-            <fieldset className={styles.terms}>
-              <legend>{W.pick}</legend>
-              {rows.map((r) => (
-                <label key={r.term} className={styles.row} data-on={r.term === term || undefined}>
-                  <input
-                    type="radio"
-                    name="trial-term"
-                    value={r.term}
-                    checked={r.term === term}
-                    onChange={() => setTerm(r.term)}
-                  />
-                  <span className={styles.dot} aria-hidden="true" />
-                  <span className={styles.name}>
-                    <b>{r.label}</b>
-                    {r.tag ? <em>{r.tag}</em> : null}
-                    <small>
-                      {r.was ? (
-                        <>
-                          <span className={styles.sr}>{W.was} </span>
-                          <s>{r.was}</s>{" "}
-                        </>
-                      ) : null}
-                      {r.billed}
-                    </small>
-                  </span>
-                  <span className={styles.per}>
-                    <b>{r.perMonth}</b>
-                    <small>{W.month}</small>
-                  </span>
-                </label>
-              ))}
-            </fieldset>
-
+            <div
+              className={`kp-plans ${hanken.variable} ${youngSerif.variable} ${fraunces.variable}`}
+            >
+              <PlanCards
+                {...cards}
+                only={PRO_PLAN.id}
+                start={{
+                  side: "self",
+                  plan: PRO_PLAN.id,
+                  term: PRO_TERMS.findIndex((t) => t.term === term),
+                }}
+                onTerm={(_plan, k) => setTerm(PRO_TERMS[k]?.term ?? PRO_DEFAULT_TERM)}
+              />
+            </div>
             <p className={styles.charge} aria-live="polite">
               {chargeLine(term, now)}
             </p>
-            <a
-              className={styles.go}
-              href={picked.href}
-              aria-busy={going || undefined}
-              onClick={() => setGoing(true)}
-            >
-              {going ? <Orb label={W.going} /> : W.go}
-            </a>
-            <p className={styles.promise}>
-              <Shield />
-              {W.guarantee}
-            </p>
+            <button type="button" className={styles.later} onClick={onClose}>
+              {W.later}
+            </button>
           </motion.section>
         </motion.div>
       )}

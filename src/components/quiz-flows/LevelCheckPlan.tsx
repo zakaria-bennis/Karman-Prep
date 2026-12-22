@@ -4,8 +4,10 @@
 //     (seven rounded squares that are also the way to choose them: a press makes a day a rest day),
 //     the time a day, the full-length exams, and how many of the 72 skills it reaches.
 //   - The SAT has its own piece: the date as a calendar leaf, and the days left, counted.
-//   - The weeks are swiped through, or stepped with the arrows: seven days each, every day with its
-//     length and what is on it. An exam day is an exam's length, not a study day's.
+//   - The weeks are stepped through with the arrows, one on screen at a time. A week is a list, as the portal lists
+//     work (founder, 2026-12-21: no wall of text, no boxes round the days): each study day's date, then
+//     a row for every piece of work on it with its picture, how long it takes, and Start. Rest days
+//     are left out.
 // Squares are rounded squares, as on the portal's calendar (founder, 2026-12-21: no circles).
 import { useEffect, useMemo, useRef, useState } from "react";
 import s from "@/components/learn/exam/exam.module.css";
@@ -19,10 +21,12 @@ import {
   minutesText,
   planIcs,
   type KnownSkill,
+  type PlanDay,
 } from "./level-check-plan";
 import p from "./level-check-plan.module.css";
 import art from "./plan-art.module.css";
-import { DaySquares, SandClock } from "./PlanArt";
+import { DaySquares } from "./PlanArt";
+import { SandClock } from "./SandClock";
 import { SkillWindows } from "./SkillWindows";
 
 export const PLAN_WORDS = {
@@ -34,6 +38,73 @@ export const PLAN_WORDS = {
   satLabel: "Your SAT",
 } as const;
 
+/** One piece of work on a day: what the portal's list shows for it. */
+interface Piece {
+  key: string;
+  sort: "skill" | "exam" | "review" | "sat";
+  name: string;
+  minutes: number;
+  href: string | null;
+}
+function pieces(d: PlanDay): Piece[] {
+  if (d.kind === "practice") {
+    const each = Math.max(5, Math.round(d.minutes / Math.max(1, d.skills.length) / 5) * 5);
+    return d.skills.map((k) => ({
+      key: k.id,
+      sort: "skill",
+      name: k.name,
+      minutes: each,
+      href: `/dashboard/student?page=library&skill=${encodeURIComponent(k.id)}`,
+    }));
+  }
+  const sort = d.kind === "exam" ? "exam" : d.kind === "sat" ? "sat" : "review";
+  return [
+    {
+      key: d.kind,
+      sort,
+      name: dayTitle(d),
+      minutes: d.minutes,
+      href: d.kind === "exam" ? "/learn/tests" : null,
+    },
+  ];
+}
+
+/** The small picture of a piece of work, drawn as the portal's Homework list draws them. */
+function PieceIcon({ sort }: { sort: Piece["sort"] }) {
+  return (
+    <svg className={p.icon} viewBox="0 0 28 28" width="26" height="26" aria-hidden="true">
+      {sort === "skill" && (
+        <>
+          <rect x="4" y="4" width="8.500" height="8.500" rx="2.500" data-fill />
+          <rect x="15.500" y="4" width="8.500" height="8.500" rx="2.500" data-fill />
+          <rect x="4" y="15.500" width="8.500" height="8.500" rx="2.500" data-fill />
+          <rect x="15.500" y="15.500" width="8.500" height="8.500" rx="2.500" />
+        </>
+      )}
+      {sort === "exam" && (
+        <>
+          <circle cx="14" cy="16" r="9" />
+          <path d="M11 3.500h6M14 3.500V7M14 16V10.500" />
+        </>
+      )}
+      {sort === "review" && (
+        <>
+          <rect x="8" y="4" width="14" height="18" rx="3" transform="rotate(10 15 13)" />
+          <rect x="5" y="6" width="14" height="18" rx="3" data-fill />
+          <path d="M9 12h6M9 16h4" />
+        </>
+      )}
+      {sort === "sat" && (
+        <path
+          d="M14 3.500l3.200 6.600 7.300 1-5.300 5.100 1.300 7.200L14 20l-6.500 3.400 1.300-7.200-5.300-5.100 7.300-1z"
+          data-fill
+        />
+      )}
+    </svg>
+  );
+}
+
+const SKILL_COUNT = 72;
 const DAYS_KEY = "kp:plan-days";
 const fmt = (day: string, how: Intl.DateTimeFormatOptions) =>
   dateOf(day).toLocaleDateString("en-US", how);
@@ -77,6 +148,7 @@ export function LevelCheckPlan({
   hours,
   goal,
   onPlan,
+  onDays,
 }: {
   known: readonly KnownSkill[];
   satDate: string | null;
@@ -84,12 +156,13 @@ export function LevelCheckPlan({
   goal: number | null;
   /** Told the plan's size whenever it changes, for the offer under it. */
   onPlan?: (size: { days: number; exams: number }) => void;
+  /** Told the days they study, at first and after each change, so they can be kept with the account. */
+  onDays?: (days: number[]) => void;
 }) {
   const W = PLAN_WORDS;
   const [studyDays, setStudyDays] = useState<number[]>(() => defaultStudyDays(hours));
   const [at, setAt] = useState(0);
   const [saved, setSaved] = useState(false);
-  const rail = useRef<HTMLOListElement>(null);
   // the pictures move once the tiles are on screen
   const tiles = useRef<HTMLUListElement>(null);
   const [seen, setSeen] = useState(false);
@@ -107,8 +180,6 @@ export function LevelCheckPlan({
     watch.observe(el);
     return () => watch.disconnect();
   }, []);
-  const aim = useRef<number | null>(null);
-  const idle = useRef(0);
   // the days they chose before, in this browser
   useEffect(() => {
     try {
@@ -129,6 +200,10 @@ export function LevelCheckPlan({
   useEffect(() => {
     onPlan?.({ days: busy.length, exams: plan.exams });
   }, [onPlan, busy.length, plan.exams]);
+  const daysKey = plan.studyDays.join(",");
+  useEffect(() => {
+    onDays?.(daysKey.split(",").map(Number));
+  }, [onDays, daysKey]);
 
   function toggle(day: number) {
     setStudyDays((now) => {
@@ -144,26 +219,7 @@ export function LevelCheckPlan({
       return next;
     });
   }
-  // quick taps on an arrow add up: each one steps from the week being headed to, not the one in view
-  function go(by: number) {
-    const r = rail.current;
-    if (!r) return;
-    const to = Math.max(0, Math.min(plan.weeks.length - 1, (aim.current ?? at) + by));
-    aim.current = to;
-    const el = r.children[to] as HTMLElement | undefined;
-    if (el)
-      r.scrollTo({
-        left: el.offsetLeft - r.offsetLeft,
-        behavior: prefersStill() ? "auto" : "smooth",
-      });
-  }
-  function onScroll() {
-    const r = rail.current;
-    if (!r) return;
-    setAt(Math.max(0, Math.min(plan.weeks.length - 1, Math.round(r.scrollLeft / r.clientWidth))));
-    window.clearTimeout(idle.current);
-    idle.current = window.setTimeout(() => (aim.current = null), 160);
-  }
+  const go = (by: number) => setAt((now) => Math.max(0, Math.min(plan.weeks.length - 1, now + by)));
   function save() {
     const file = new Blob([planIcs(plan, window.location.origin)], { type: "text/calendar" });
     const link = document.createElement("a");
@@ -174,6 +230,9 @@ export function LevelCheckPlan({
     setSaved(true);
   }
 
+  // a skill is proven when every level check question on it was right (founder, 2026-12-21: what
+  // they start with, not what the plan will reach)
+  const proven = known.filter((k) => (k.total ?? 0) > 0 && k.right === k.total).length;
   const week = plan.weeks[at] ?? plan.weeks[0];
   const daysLeft = plan.satDay
     ? Math.round((dateOf(plan.satDay).getTime() - new Date().setHours(0, 0, 0, 0)) / 86_400_000)
@@ -233,11 +292,11 @@ export function LevelCheckPlan({
         <li>
           <p className={p.num}>
             <b>
-              <Count to={plan.covered} />
+              <Count to={proven} />
             </b>{" "}
-            of {plan.toCover} skills
+            of {SKILL_COUNT} skills proven
           </p>
-          <SkillWindows covered={plan.covered} toCover={plan.toCover} />
+          <SkillWindows open={proven} />
         </li>
       </ul>
 
@@ -288,24 +347,34 @@ export function LevelCheckPlan({
           </svg>
         </button>
       </div>
-      <ol className={p.rail} ref={rail} onScroll={onScroll}>
-        {plan.weeks.map((w) => (
-          <li key={w.n} aria-label={`Week ${w.n}`}>
-            <ul className={p.week}>
-              {w.days.map((d) => (
-                <li key={d.day} data-kind={d.kind}>
-                  <p className={p.when}>
-                    <span>{fmt(d.day, { weekday: "short" })}</span>
-                    <b>{dateOf(d.day).getDate()}</b>
-                  </p>
-                  <p className={p.what}>{dayTitle(d)}</p>
-                  {d.minutes ? <p className={p.long}>{minutesText(d.minutes)}</p> : null}
-                </li>
-              ))}
-            </ul>
-          </li>
-        ))}
-      </ol>
+      <ul className={p.week} key={week.n} aria-label={`Week ${week.n}`}>
+        {week.days
+          .filter((d) => d.kind !== "rest")
+          .map((d) => (
+            <li key={d.day} data-kind={d.kind}>
+              <p className={p.when}>
+                <span>{fmt(d.day, { weekday: "short" })}</span>
+                <b>{dateOf(d.day).getDate()}</b>
+              </p>
+              <ul className={p.works}>
+                {pieces(d).map((piece) => (
+                  <li key={piece.key} className={p.work} data-sort={piece.sort}>
+                    <PieceIcon sort={piece.sort} />
+                    <span className={p.what}>
+                      <b>{piece.name}</b>
+                      {piece.minutes ? <small>{minutesText(piece.minutes)}</small> : null}
+                    </span>
+                    {piece.href ? (
+                      <a className={p.start} href={piece.href} aria-label={`Start ${piece.name}`}>
+                        Start
+                      </a>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ))}
+      </ul>
 
       <div className={p.acts}>
         <button type="button" className={s.quiet} onClick={save}>

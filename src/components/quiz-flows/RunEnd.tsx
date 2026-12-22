@@ -121,7 +121,7 @@ export function RunEnd({
   if (!result) return null;
   if (run.kind === "daily-ten") return <DailyTenEnd user={user} run={run} changes={changes} />;
   if (run.kind === "diagnostic")
-    return <LevelCheckReport user={user} run={run} exitHref={exitHref} />;
+    return <LevelCheckReport user={user} run={run} exitHref={exitHref} keep />;
   if (run.kind === "full-test") return <TestReport user={user} run={run} exitHref={exitHref} />;
   if (run.kind === "time-trial")
     return <TrialEnd user={user} run={run} exitHref={exitHref} nextHref={againHref ?? exitHref} />;

@@ -63,56 +63,13 @@
   }
 }
 
-/* the study time: a sand clock, the sand falling slowly and starting over */
+/* the study time: a sand clock, drawn grain by grain (SandClock.tsx); its lines take the ink */
 .sandClock {
   display: block;
-  width: 96px;
+  width: 132px;
   height: auto;
-}
-.sandClock * {
-  animation-play-state: paused;
-}
-[data-seen] .sandClock * {
-  animation-play-state: running;
-}
-.glass {
-  fill: color-mix(in srgb, var(--ink) 9%, transparent);
-}
-.cap {
-  fill: color-mix(in srgb, var(--ink) 32%, transparent);
-}
-.sandTop,
-.sandLow {
-  fill: #ecd29a;
-}
-.sandTop {
-  animation: drain 18s linear infinite;
-}
-.sandLow {
-  transform: translateY(-2px);
-  animation: pile 18s linear infinite;
-}
-.stream {
-  fill: none;
-  stroke: #ecd29a;
-  stroke-width: 1.6;
-  stroke-dasharray: 3 2.5;
-  animation: fall 0.5s linear infinite;
-}
-@keyframes drain {
-  to {
-    transform: translateY(22px);
-  }
-}
-@keyframes pile {
-  to {
-    transform: translateY(-20px);
-  }
-}
-@keyframes fall {
-  to {
-    stroke-dashoffset: -5.5;
-  }
+  aspect-ratio: 100 / 130;
+  color: var(--ink);
 }
 
 /* the exam: a picture of the real quiz screen */
@@ -134,7 +91,6 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .art *,
-  .sandClock *,
   .days button {
     animation: none;
   }

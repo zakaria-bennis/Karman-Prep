@@ -150,7 +150,8 @@ export function NavigatorGrid({
   return (
     <ul
       className={styles.grid}
-      style={{ "--nav-cols": columnsFor(squares.length) } as React.CSSProperties}
+      data-check={checkPage || undefined}
+      style={{ "--nav-cols": checkPage ? 5 : columnsFor(squares.length) } as React.CSSProperties}
     >
       {squares.map((s, i) => (
         // the dimming is on the cell: the tile's own opacity belongs to its entrance

@@ -396,7 +396,6 @@ function TimedRun({
               : `You finished ${run.sections[sectionIndex - 1].title.replace(/, Module \d/, "")}. Stand up, drink some water, and come back when you are ready. ${section.title} is next.`
           }
           action={{ onClick: () => setBreakDone(section.key), label: `Start ${section.title}` }}
-          back={{ href: exitHref, label: "Save and leave" }}
         />
       </FlowFrame>
     );

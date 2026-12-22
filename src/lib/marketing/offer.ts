@@ -218,14 +218,16 @@ export const PLAN_IDS = [
 ] as const;
 export type PlanId = (typeof PLAN_IDS)[number];
 
-/** Free: 100 questions in total, plus one free full-length test. No card, no guarantee. */
+/** Free: 50 questions in total (founder, 2026-12-21: 50, not 100, so the study plan stops partway
+ *  and the trial is offered), plus one free full-length test. No guarantee. */
+const FREE_QUESTIONS = 50;
 export const FREE_PLAN = {
   id: "free",
   name: "Free",
   price: 0,
-  questionLimit: 100,
+  questionLimit: FREE_QUESTIONS,
   fullLengthTests: 1,
-  includes: ["100 practice questions in total", "One full-length practice test"],
+  includes: [`${FREE_QUESTIONS} practice questions in total`, "One full-length practice test"],
 } as const;
 
 /** The core question pool with written explanations. No guarantee. Not sold to families (founder,

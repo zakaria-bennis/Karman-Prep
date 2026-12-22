@@ -9,7 +9,7 @@
 // one given in the plan questions, kept in this browser (lib/onboarding/known.ts). The score is an
 // estimate and is called one; never a range, never official.
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { markStartDone } from "@/app/dashboard/student/_portal/start/startStore";
 import TrialOffer from "@/app/dashboard/student/_portal/trial/TrialOffer";
 import { useRise } from "@/components/learn/exam/ExamEnding";
@@ -19,6 +19,7 @@ import e from "@/components/learn/exam/ending.module.css";
 import { Fox } from "@/components/portal/Fox";
 import type { RunView } from "@/lib/assembler/run-types";
 import { readKnown } from "@/lib/onboarding/known";
+import { actionSaveStudyChoice } from "@/lib/portal/settings-actions";
 import { FlowStage, Go } from "./FlowStage";
 import { LevelCheckPlan } from "./LevelCheckPlan";
 import {
@@ -43,10 +44,14 @@ export function LevelCheckReport({
   user,
   run,
   exitHref,
+  keep = false,
 }: {
   user: ShellUser;
   run: RunView;
   exitHref: string;
+  /** A student's own result: the days they study are kept with their account, for the plan on
+   *  their home page. Off on the design page. */
+  keep?: boolean;
 }) {
   const result = run.result!;
   const predicted = result.predicted;
@@ -66,6 +71,13 @@ export function LevelCheckReport({
   const [size, setSize] = useState<{ days: number; exams: number } | null>(null);
   const [offer, setOffer] = useState(false);
   const [asked, setAsked] = useState<"sent" | "copied" | null>(null);
+  const [reviewing, setReviewing] = useState(false);
+  const reviews = useRef<HTMLDivElement>(null);
+  const hasReview = run.sections.some((x) => x.questions.length > 0);
+  // the questions open under the buttons: brought into view, so the press is seen to do something
+  useEffect(() => {
+    if (reviewing) reviews.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [reviewing]);
   // the goal was given before the account existed, so it is read after the first paint
   useEffect(() => {
     markStartDone("first");
@@ -74,6 +86,20 @@ export function LevelCheckReport({
     setGoal(Number.isFinite(kept) && kept > 0 ? kept : null);
     setMine({ satDate: known.satDate || null, hours: known.hours ?? null });
   }, []);
+  // the plan's hours and days go with the account, a moment after the last change of a day
+  const hours = mine?.hours ?? null;
+  const saving = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const keepDays = useCallback(
+    (days: number[]) => {
+      if (!keep) return;
+      clearTimeout(saving.current);
+      saving.current = setTimeout(() => {
+        // a save that fails costs nothing here: the home page then builds the plan on its defaults
+        void actionSaveStudyChoice({ hours, days }).catch(() => {});
+      }, 800);
+    },
+    [keep, hours]
+  );
   // the same settled sky as the exam's ending: full night in dark mode, full day in light
   useEffect(() => {
     const root = document.documentElement;
@@ -219,6 +245,7 @@ export function LevelCheckReport({
             hours={mine.hours}
             goal={ahead ? goal : null}
             onPlan={setSize}
+            onDays={keepDays}
           />
         )}
 
@@ -244,22 +271,28 @@ export function LevelCheckReport({
           </div>
         )}
 
+        {/* Two ways on, each a real place (founder, 2026-12-21): every question with its answer,
+            opened right here, and the portal, where a new student is shown round. */}
         <div className={`${s.actions} ${s.rise}`} style={{ animationDelay: "1100ms" }}>
+          {hasReview && (
+            <button
+              type="button"
+              className={s.quiet}
+              aria-expanded={reviewing}
+              onClick={() => setReviewing((on) => !on)}
+            >
+              {W.review}
+            </button>
+          )}
           <Link className={s.quiet} href={user.free ? exitHref : LIBRARY.href}>
-            {user.free ? W.free : W.library}
-          </Link>
-          <Link className={s.quiet} href="/dashboard/student?page=progress">
-            {W.progress}
+            {user.free ? W.portal : W.library}
           </Link>
         </div>
 
-        {run.sections.some((x) => x.questions.length > 0) && (
-          <details className={l.review}>
-            <summary className={s.quiet}>{W.review}</summary>
-            <div className={l.reviews}>
-              <SectionReviews run={run} />
-            </div>
-          </details>
+        {hasReview && reviewing && (
+          <div className={l.reviews} ref={reviews}>
+            <SectionReviews run={run} />
+          </div>
         )}
       </section>
       {user.free ? <TrialOffer open={offer} onClose={() => setOffer(false)} /> : null}

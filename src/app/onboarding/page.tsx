@@ -30,7 +30,7 @@ export const dynamic = "force-dynamic";
 export default async function OnboardingPage({
   searchParams,
 }: {
-  searchParams: Promise<{ as?: string }>;
+  searchParams: Promise<{ as?: string; saved?: string }>;
 }) {
   const signedIn = await safeAuth()
     .then((a) => Boolean(a.userId))
@@ -55,10 +55,10 @@ async function Intake({
   searchParams,
   signedIn,
 }: {
-  searchParams: Promise<{ as?: string }>;
+  searchParams: Promise<{ as?: string; saved?: string }>;
   signedIn: boolean;
 }) {
-  const { as } = await searchParams;
+  const { as, saved } = await searchParams;
   const now = Date.now();
   const today = centralDay(now);
   const { data } = await createAdminClient()
@@ -124,5 +124,14 @@ async function Intake({
         }
       : null,
   };
-  return <OnboardingClient satDates={satDates} signedIn={signedIn} who={who} call={call} />;
+  return (
+    <OnboardingClient
+      satDates={satDates}
+      signedIn={signedIn}
+      // back from the flow's own account step (ACCOUNT_SAVED): it says so while it goes on
+      saved={saved === "1"}
+      who={who}
+      call={call}
+    />
+  );
 }

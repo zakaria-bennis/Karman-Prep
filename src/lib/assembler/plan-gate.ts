@@ -1,6 +1,6 @@
 /*
  * Server only. What a student's plan opens in the quiz flows. Every rule comes from
- * `src/lib/plans` (pools and the Free plan's 100 questions); this file only shapes its answers for
+ * `src/lib/plans` (pools and the Free plan's 50 questions); this file only shapes its answers for
  * the assembler. Exam limits are src/lib/exams/plan-exams.ts.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";

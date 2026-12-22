@@ -312,7 +312,7 @@ function reducer(state: QuizState, action: Action): QuizState {
 
 interface QuizContextValue {
   state: QuizState;
-  /** Set when the Free plan's 100 questions are used: the engine shows the upgrade prompt. */
+  /** Set when the Free plan's 50 questions are used: the engine shows the upgrade prompt. */
   planLimit: string | null;
   startQuiz: (nodeId: string, subject: Subject, resumeAttemptId?: string) => Promise<void>;
   selectAnswer: (answer: string) => void;

@@ -63,6 +63,10 @@ export const NOT_LISTED: ReadonlyArray<{ prefix: string; why: string }> = [
     why: "Design pages: only on a developer's computer, 404 on the live site",
   },
   { prefix: "src/app/studio/", why: "This review tool itself, for admins only" },
+  {
+    prefix: "src/app/onboarding/sso-callback/",
+    why: "Where Google and Microsoft return during sign-up: it only finishes the sign-in and moves on",
+  },
 ];
 
 /** Every page, in the order the page list shows them. */

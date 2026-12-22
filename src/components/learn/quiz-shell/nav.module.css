@@ -224,15 +224,34 @@
     transition: none;
   }
 }
+/* Check your work: a sheet of the quiz's frosted glass over the whole page, so the background
+   stays out of the way, and the questions five to a row as rounded squares. */
 .check {
-  max-width: 44rem;
-  margin: 0 auto;
+  min-height: 100%;
+  display: grid;
+  place-items: center;
   padding: 32px 16px;
+  background: var(--quiz-panel);
+  -webkit-backdrop-filter: var(--quiz-frost);
+  backdrop-filter: var(--quiz-frost);
+}
+.checkInner {
+  width: min(100%, 23rem);
 }
 .checkTitle {
-  margin: 0 0 6px;
+  margin: 0 0 22px;
   font-size: 1.5rem;
   font-weight: 800;
+  text-align: center;
+}
+.grid[data-check] {
+  gap: 12px;
+}
+.grid[data-check] .square {
+  aspect-ratio: 1;
+  min-height: 0;
+  border-radius: 16px;
+  font-size: 1.15rem;
 }
 .checkActions {
   display: flex;

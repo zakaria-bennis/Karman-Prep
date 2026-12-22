@@ -131,6 +131,9 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .week {
+    animation: none;
+  }
   .left b.sheen {
     animation: none;
     background-position:
@@ -191,107 +194,123 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.rail {
-  display: flex;
-  margin: 12px 0 0;
-  padding: 0;
-  list-style: none;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-  overscroll-behavior-x: contain;
+@keyframes week-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
 }
-.rail::-webkit-scrollbar {
-  display: none;
-}
-.rail > li {
-  flex: 0 0 100%;
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
-}
+/* A week as the portal lists work: the day's date, then a row for each piece. No box round a day;
+   a hairline between days is all. Two days side by side on a wide screen. */
 .week {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 8px;
-  margin: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 36px;
+  margin: 12px 0 0;
+  animation: week-in 220ms ease-out;
   padding: 0;
   list-style: none;
 }
 .week > li {
   display: grid;
-  grid-template-rows: auto 1fr auto;
-  gap: 8px;
-  min-height: 168px;
-  padding: 12px;
-  border-radius: 16px;
-  background: var(--card);
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+  padding: 12px 0;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
 }
 .week p {
   margin: 0;
 }
 .when {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  padding-top: 6px;
   color: var(--soft);
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 .when b {
   color: var(--ink);
   font-size: 22px;
   font-weight: 800;
   line-height: 1;
+  letter-spacing: 0;
+}
+.works {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.work {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+}
+.icon {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: rgb(var(--good));
+}
+.icon [data-fill] {
+  fill: color-mix(in srgb, currentColor 26%, transparent);
+}
+.work[data-sort="exam"] .icon,
+.work[data-sort="sat"] .icon {
+  color: var(--gold);
+}
+.work[data-sort="review"] .icon {
+  color: rgb(176 148 255);
 }
 .what {
-  font-size: 15px;
-  font-weight: 700;
-  line-height: 1.25;
-  overflow-wrap: anywhere;
+  display: grid;
+  gap: 1px;
+  flex: 1 1 auto;
+  min-width: 0;
 }
-.week .long {
-  justify-self: start;
-  padding: 4px 10px;
-  border-radius: 9px;
-  background: color-mix(in srgb, var(--ink) 12%, transparent);
+.what b {
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.25;
+}
+.what small {
+  color: var(--soft);
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.week > li[data-kind="practice"] {
-  background: color-mix(in srgb, rgb(var(--good)) 13%, var(--card));
+.start {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 64px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 120ms ease;
 }
-.week > li[data-kind="practice"] .long {
-  background: rgb(var(--good));
-  color: #06140c;
+.start:focus-visible {
+  outline: var(--ring-w) solid var(--focus-ink, var(--ink));
+  outline-offset: var(--ring-gap);
 }
-.week > li[data-kind="exam"] {
-  background: color-mix(in srgb, var(--gold) 26%, var(--card));
-}
-.week > li[data-kind="exam"] .long,
-.week > li[data-kind="sat"] .what {
-  background: var(--gold);
-  color: #1a1206;
-}
-.week > li[data-kind="review"],
-.week > li[data-kind="light"] {
-  background: color-mix(in srgb, rgb(150 110 255) 22%, var(--card));
-}
-.week > li[data-kind="rest"] {
-  background: color-mix(in srgb, var(--ink) 4%, transparent);
-}
-.week > li[data-kind="rest"] .what {
-  color: var(--soft);
-  font-weight: 600;
-}
-.week > li[data-kind="sat"] {
-  background: color-mix(in srgb, var(--gold) 40%, var(--card));
-}
-.week > li[data-kind="sat"] .what {
-  justify-self: start;
-  align-self: start;
-  padding: 4px 10px;
-  border-radius: 9px;
+@media (hover: hover) and (pointer: fine) {
+  .start:hover {
+    background: color-mix(in srgb, var(--ink) 18%, transparent);
+  }
 }
 .acts {
   display: flex;
@@ -322,22 +341,9 @@
     gap: 10px;
     justify-items: start;
   }
-  /* a phone reads a week top to bottom: one row a day */
+  /* a phone reads a week top to bottom */
   .week {
     grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
-  }
-  .week > li {
-    grid-template-rows: none;
-    grid-template-columns: 52px minmax(0, 1fr) auto;
-    align-items: center;
-    min-height: 60px;
-    gap: 12px;
-  }
-  .when {
-    display: grid;
-    justify-items: start;
-    gap: 2px;
   }
 }
 @media (max-width: 560px) {

@@ -10,7 +10,9 @@
 // - One question to a screen, centred, with a segmented progress and the main button in reach of the thumb.
 // - Every question is one a test prep company needs to place a student, and every answer feeds the plan
 //   (lib/onboarding/recommend-plan.ts). The SAT only: Karman does not teach the PSAT.
-// - Answers survive a refresh and the trip to sign-up and back.
+// - Answers survive a refresh, and the trip to Google or Microsoft and back.
+// - A signed-out student makes the account on a step of this flow (_steps/AccountStep.tsx), never on the
+//   sign-up page (founder, 2026-12-21).
 //
 // A parent is not asked the questions: "I'm a parent" opens the parent portal.
 // Words: _steps/shared.ts. Styles: intake.css.
@@ -39,14 +41,15 @@ import { ParentPicture, StudentPicture } from "@/components/site/reserve/RolePic
 import { keepKnown, readKnown } from "@/lib/onboarding/known";
 import { Guide } from "./_steps/Guide";
 import { Options, Progress, ScoreWheel } from "./_steps/Parts";
-import { RecommendationStep, type CallSetup } from "./_steps/RecommendationStep";
+import { AccountStep } from "./_steps/AccountStep";
+import { LEVEL_CHECK, RecommendationStep, type CallSetup } from "./_steps/RecommendationStep";
 import { saveAnswersAction } from "./answers-action";
 import { startParentAccountAction } from "./parent-action";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
 import { daysUntil } from "@/lib/dates/test-day";
 
 const KEEP = "karman:finder";
-/** Where the tap before sign-up was headed (a path on this site). */
+/** Where the tap before the account was headed (a path on this site). */
 const GO_NEXT = "karman:finder:next";
 const NOT_SURE = "not_sure";
 const STEPS = ONBOARDING_STEPS;
@@ -82,8 +85,12 @@ export default function OnboardingClient({
   who = null,
   satDates,
   signedIn,
+  saved = false,
   call,
 }: {
+  /** The account was made a moment ago on this flow's own account step, and the page was loaded again
+   *  signed in: it says so while it goes on to where the tap was headed. */
+  saved?: boolean;
   /** The free-call form's words and the account's name, for the call pop-up on the last step. */
   call: CallSetup;
   /** Whether an account is already signed in. Signed out, the plan is shown first and the account is
@@ -120,6 +127,9 @@ export default function OnboardingClient({
    *  returns to the welcome's two cards and "who is this for" is never a screen of its own. */
   const [chose, setChose] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  /** The account step is open, and this is where the tap that opened it was headed. */
+  const [account, setAccount] = useState<string | null>(null);
+  const [landing, setLanding] = useState(saved && signedIn);
   const [parentBusy, startParent] = useTransition();
   // a choice was just tapped and the flow is about to move on
   const [picking, setPicking] = useState(false);
@@ -297,10 +307,10 @@ export default function OnboardingClient({
     if (step > 0) move(Math.max(0, to));
   }
 
-  /** Signed in: opens the plan's next step. Signed out: the answers are already kept, so the visitor
-   *  makes an account and comes straight back to this plan. */
+  /** Signed in: opens the plan's next step. Signed out: the answers are already kept, so the account
+   *  comes first. A student makes it on the next step of this flow; a parent on the sign-up page, and
+   *  comes straight back to this plan. */
   async function continueTo(href: string) {
-    setSubmitting(true);
     if (!signedIn) {
       track("form_step", { form: "onboarding", step: "plan", kind: "choice", value: "sign_up" });
       // where they were going is kept, so the new account lands there with no second tap
@@ -309,9 +319,16 @@ export default function OnboardingClient({
       } catch {
         // storage refused: they come back to this screen and tap once more
       }
+      if (role !== "parent") {
+        setDir(1);
+        setAccount(href);
+        return;
+      }
+      setSubmitting(true);
       window.location.assign("/auth/sign-up?redirect_url=/onboarding");
       return;
     }
+    setSubmitting(true);
     if (role !== "parent")
       await fetch("/api/auth/sync-user", {
         method: "POST",
@@ -334,16 +351,19 @@ export default function OnboardingClient({
   // founder 2026-11-25). Only a path on this site is followed.
   const resumed = useRef(false);
   useEffect(() => {
-    if (!ready || !signedIn || STEPS[step] !== "plan" || resumed.current) return;
+    if (!ready || !signedIn || resumed.current) return;
     let next: string | null = null;
-    try {
-      next = sessionStorage.getItem(GO_NEXT);
-      sessionStorage.removeItem(GO_NEXT);
-    } catch {
-      // nothing kept
-    }
-    // a parent stays here: their next step is sending the link, not taking the level check
-    if (role === "parent" || !next || !next.startsWith("/") || next.startsWith("//")) return;
+    if (STEPS[step] === "plan")
+      try {
+        next = sessionStorage.getItem(GO_NEXT);
+        sessionStorage.removeItem(GO_NEXT);
+      } catch {
+        // nothing kept
+      }
+    // a parent stays here: their next step is sending the link, not taking the level check. So does
+    // anyone with nowhere kept to go: the flow shows as it is, and one more tap goes on
+    if (role === "parent" || !next || !next.startsWith("/") || next.startsWith("//"))
+      return setLanding(false);
     resumed.current = true;
     void continueTo(next);
     // continueTo reads only what this effect already waits on
@@ -396,7 +416,7 @@ export default function OnboardingClient({
   return (
     <div className="ob">
       {/* no bars and no Back at the welcome, nor once the plan is on screen */}
-      {at === "hello" || isLast ? null : (
+      {at === "hello" || isLast || landing ? null : (
         <Progress
           total={QUESTIONS.length}
           at={progressAt}
@@ -405,188 +425,206 @@ export default function OnboardingClient({
         />
       )}
       <div className="ob-in">
-        {moment ? null : <Guide say={said[at]} />}
-        <form
-          key={at}
-          ref={card}
-          className="rs-start"
-          style={{ "--guide-from": `${dir * 22}px` } as React.CSSProperties}
-          noValidate
-          onSubmit={(e) => {
-            e.preventDefault();
-            next();
-          }}
-        >
-          {moment ? (
-            <Guide say={said[at]} big>
-              {askWho ? (
-                <div className="ob-roles" role="radiogroup" aria-label={W.role.headline}>
-                  {(["student", "parent"] as const).map((r) => (
-                    <button
-                      type="button"
-                      role="radio"
-                      aria-checked={lit && role === r}
-                      key={r}
-                      onClick={() => {
-                        if (picking || parentBusy) return;
-                        setRole(r);
-                        setSure(true);
-                        setChose(true);
-                        setBad("");
-                        setPicking(true);
-                        const to = STEPS.indexOf("month");
-                        // the tap is the answer: the first question follows by itself
-                        window.setTimeout(() => (r === "parent" ? beParent(to) : move(to)), 200);
-                      }}
-                    >
-                      {r === "parent" ? <ParentPicture /> : <StudentPicture />}
-                      <b>{W.role[r][0]}</b>
-                      <span>{W.role[r][1]}</span>
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-            </Guide>
-          ) : (
-            <div className="ob-card rs-start">
-              {at === "role" && (
-                <>
-                  <h1>{W.role.headline}</h1>
-                  <div className="ob-roles" role="radiogroup" aria-label={W.role.headline}>
-                    {(["student", "parent"] as const).map((r) => (
+        {landing ? (
+          <Guide say={FINDER.account.done} />
+        ) : account ? (
+          <AccountStep
+            forPlan={account !== LEVEL_CHECK}
+            total={QUESTIONS.length}
+            onBack={() => {
+              setDir(-1);
+              setAccount(null);
+            }}
+          />
+        ) : (
+          <>
+            {moment ? null : <Guide say={said[at]} />}
+            <form
+              key={at}
+              ref={card}
+              className="rs-start"
+              style={{ "--guide-from": `${dir * 22}px` } as React.CSSProperties}
+              noValidate
+              onSubmit={(e) => {
+                e.preventDefault();
+                next();
+              }}
+            >
+              {moment ? (
+                <Guide say={said[at]} big>
+                  {askWho ? (
+                    <div className="ob-roles" role="radiogroup" aria-label={W.role.headline}>
+                      {(["student", "parent"] as const).map((r) => (
+                        <button
+                          type="button"
+                          role="radio"
+                          aria-checked={lit && role === r}
+                          key={r}
+                          onClick={() => {
+                            if (picking || parentBusy) return;
+                            setRole(r);
+                            setSure(true);
+                            setChose(true);
+                            setBad("");
+                            setPicking(true);
+                            const to = STEPS.indexOf("month");
+                            // the tap is the answer: the first question follows by itself
+                            window.setTimeout(
+                              () => (r === "parent" ? beParent(to) : move(to)),
+                              200
+                            );
+                          }}
+                        >
+                          {r === "parent" ? <ParentPicture /> : <StudentPicture />}
+                          <b>{W.role[r][0]}</b>
+                          <span>{W.role[r][1]}</span>
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
+                </Guide>
+              ) : (
+                <div className="ob-card rs-start">
+                  {at === "role" && (
+                    <>
+                      <h1>{W.role.headline}</h1>
+                      <div className="ob-roles" role="radiogroup" aria-label={W.role.headline}>
+                        {(["student", "parent"] as const).map((r) => (
+                          <button
+                            type="button"
+                            role="radio"
+                            aria-checked={lit && role === r}
+                            key={r}
+                            onClick={() => pick(() => setRole(r), r === "parent")}
+                          >
+                            {r === "parent" ? <ParentPicture /> : <StudentPicture />}
+                            <b>{W.role[r][0]}</b>
+                            <span>{W.role[r][1]}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                  {at === "month" && (
+                    <>
+                      <h1>{W.month.headline}</h1>
+                      <Options
+                        row
+                        label={W.month.headline}
+                        options={[...months, [NOT_SURE, W.month.notSure]]}
+                        value={lit ? satDate || null : null}
+                        onChange={(v) => pick(() => setSatDate(v))}
+                      />
+                    </>
+                  )}
+                  {at === "score" && (
+                    <>
+                      <h1>{W.score.headline}</h1>
+                      <ScoreWheel
+                        label={W.score.field}
+                        value={score}
+                        start={1000}
+                        onChange={(v) => {
+                          setScore(v);
+                          // a score chosen on the wheel takes back an earlier "not yet"
+                          if (noScore && v !== score) setNoScore(false);
+                        }}
+                      />
+                      {/* no score yet: a tap is the answer, and the flow moves on (2026-12-21) */}
                       <button
                         type="button"
-                        role="radio"
-                        aria-checked={lit && role === r}
-                        key={r}
-                        onClick={() => pick(() => setRole(r), r === "parent")}
+                        className="ob-skip"
+                        aria-pressed={noScore}
+                        onClick={() => pick(() => setNoScore(true))}
                       >
-                        {r === "parent" ? <ParentPicture /> : <StudentPicture />}
-                        <b>{W.role[r][0]}</b>
-                        <span>{W.role[r][1]}</span>
+                        {W.score.none}
                       </button>
-                    ))}
-                  </div>
-                </>
-              )}
-              {at === "month" && (
-                <>
-                  <h1>{W.month.headline}</h1>
-                  <Options
-                    row
-                    label={W.month.headline}
-                    options={[...months, [NOT_SURE, W.month.notSure]]}
-                    value={lit ? satDate || null : null}
-                    onChange={(v) => pick(() => setSatDate(v))}
-                  />
-                </>
-              )}
-              {at === "score" && (
-                <>
-                  <h1>{W.score.headline}</h1>
-                  <ScoreWheel
-                    label={W.score.field}
-                    value={score}
-                    start={1000}
-                    onChange={(v) => {
-                      setScore(v);
-                      // a score chosen on the wheel takes back an earlier "not yet"
-                      if (noScore && v !== score) setNoScore(false);
-                    }}
-                  />
-                  {/* no score yet: a tap is the answer, and the flow moves on (2026-12-21) */}
-                  <button
-                    type="button"
-                    className="ob-skip"
-                    aria-pressed={noScore}
-                    onClick={() => pick(() => setNoScore(true))}
-                  >
-                    {W.score.none}
-                  </button>
-                </>
-              )}
-              {at === "goal" && (
-                <>
-                  <h1>{W.goal.headline}</h1>
-                  <ScoreWheel
-                    label={W.goal.field}
-                    value={goal}
-                    min={floor}
-                    start={goalStart(noScore || !okScore(score, 400) ? null : Number(score))}
-                    onChange={setGoal}
-                  />
-                </>
-              )}
-              {at === "time" && (
-                <>
-                  <h1>{W.time.headline}</h1>
-                  <Options
-                    label={W.time.headline}
-                    options={W.time.options}
-                    value={lit ? hours : null}
-                    onChange={(v) => pick(() => setHours(v))}
-                  />
-                </>
-              )}
-              {at === "study" && (
-                <>
-                  <h1>{W.study.headline}</h1>
-                  <Options
-                    label={W.study.headline}
-                    options={pairs(W.study.options)}
-                    value={lit ? study : null}
-                    onChange={(v) => pick(() => setStudy(v))}
-                  />
-                </>
-              )}
-              {at === "miss" && (
-                <>
-                  <h1>{W.miss.headline}</h1>
-                  <Options
-                    label={W.miss.headline}
-                    options={pairs(W.miss.options)}
-                    value={lit ? miss : null}
-                    onChange={(v) => pick(() => setMiss(v))}
-                  />
-                </>
-              )}
-              {at === "prior" && (
-                <>
-                  <h1>{W.prior.headline}</h1>
-                  <Options
-                    label={W.prior.headline}
-                    options={pairs(W.prior.options)}
-                    value={lit ? prior : null}
-                    onChange={(v) => pick(() => setPrior(v))}
-                  />
-                </>
-              )}
-              {isLast && recommendation ? (
-                <RecommendationStep
-                  recommendation={recommendation}
-                  onContinue={continueTo}
-                  submitting={submitting}
-                  parent={role === "parent"}
-                  signedIn={signedIn}
-                  call={call}
-                />
-              ) : null}
-              {bad ? (
-                <p className="rs-msg" role="alert">
-                  {bad}
-                </p>
-              ) : null}
-              {/* the button is part of the glass, centred under the answer (founder, 2026-11-25). A
+                    </>
+                  )}
+                  {at === "goal" && (
+                    <>
+                      <h1>{W.goal.headline}</h1>
+                      <ScoreWheel
+                        label={W.goal.field}
+                        value={goal}
+                        min={floor}
+                        start={goalStart(noScore || !okScore(score, 400) ? null : Number(score))}
+                        onChange={setGoal}
+                      />
+                    </>
+                  )}
+                  {at === "time" && (
+                    <>
+                      <h1>{W.time.headline}</h1>
+                      <Options
+                        label={W.time.headline}
+                        options={W.time.options}
+                        value={lit ? hours : null}
+                        onChange={(v) => pick(() => setHours(v))}
+                      />
+                    </>
+                  )}
+                  {at === "study" && (
+                    <>
+                      <h1>{W.study.headline}</h1>
+                      <Options
+                        label={W.study.headline}
+                        options={pairs(W.study.options)}
+                        value={lit ? study : null}
+                        onChange={(v) => pick(() => setStudy(v))}
+                      />
+                    </>
+                  )}
+                  {at === "miss" && (
+                    <>
+                      <h1>{W.miss.headline}</h1>
+                      <Options
+                        label={W.miss.headline}
+                        options={pairs(W.miss.options)}
+                        value={lit ? miss : null}
+                        onChange={(v) => pick(() => setMiss(v))}
+                      />
+                    </>
+                  )}
+                  {at === "prior" && (
+                    <>
+                      <h1>{W.prior.headline}</h1>
+                      <Options
+                        label={W.prior.headline}
+                        options={pairs(W.prior.options)}
+                        value={lit ? prior : null}
+                        onChange={(v) => pick(() => setPrior(v))}
+                      />
+                    </>
+                  )}
+                  {isLast && recommendation ? (
+                    <RecommendationStep
+                      recommendation={recommendation}
+                      onContinue={continueTo}
+                      submitting={submitting}
+                      parent={role === "parent"}
+                      signedIn={signedIn}
+                      call={call}
+                    />
+                  ) : null}
+                  {bad ? (
+                    <p className="rs-msg" role="alert">
+                      {bad}
+                    </p>
+                  ) : null}
+                  {/* the button is part of the glass, centred under the answer (founder, 2026-11-25). A
                   choice never has one: the tap is the answer. It shows there only while the parent
                   account is being made */}
-              {!isLast && !(CHOICES.includes(at) && !parentBusy) ? (
-                <div className="ob-go">{go}</div>
-              ) : null}
-            </div>
-          )}
-          {/* the opening has no card, so its button stands alone under the fox */}
-          {moment && !isLast && !askWho ? <div className="ob-go">{go}</div> : null}
-        </form>
+                  {!isLast && !(CHOICES.includes(at) && !parentBusy) ? (
+                    <div className="ob-go">{go}</div>
+                  ) : null}
+                </div>
+              )}
+              {/* the opening has no card, so its button stands alone under the fox */}
+              {moment && !isLast && !askWho ? <div className="ob-go">{go}</div> : null}
+            </form>
+          </>
+        )}
       </div>
     </div>
   );
