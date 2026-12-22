@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
+import { keepAnswers, type KeptAnswers } from "@/lib/quiz/kept-answers";
 import { isFinishing, untilFinished } from "@/lib/quiz/until-finished";
 import { clearWorkspaces } from "@/lib/quiz/workspace";
 import {
@@ -374,14 +375,30 @@ function TimedRun({
   const section = run.sections[sectionIndex];
   const [index, setIndex] = useState(0);
   const [breakDone, setBreakDone] = useState<string | null>(null);
-  const answers = useRef<Record<string, string>>({});
+  // each answer is saved on the server as it is given (kept-answers.ts), one section at a time
+  const attemptKey = `${run.id}:${section.key}`;
+  const kept = useRef<{ key: string; answers: KeptAnswers } | null>(null);
+  if (kept.current?.key !== attemptKey)
+    kept.current = {
+      key: attemptKey,
+      answers: keepAnswers({
+        runId: run.id,
+        attemptKey,
+        questionIds: section.questions.map((q) => q.id),
+        picked: run.picked,
+      }),
+    };
+  const answers = kept.current.answers;
+  useEffect(() => {
+    answers.flush();
+    return answers.stop;
+  }, [answers]);
   const startedAt = useRef(Date.now());
   const student = useStudentState(section.questions.map((q) => q.id).join(","));
   const onBreak = section.breakBefore && breakDone !== section.key && sectionIndex > 0;
 
   useEffect(() => {
     setIndex(0);
-    answers.current = {};
     startedAt.current = Date.now();
   }, [section.key]);
 
@@ -390,12 +407,14 @@ function TimedRun({
       actionSubmitRunSection({
         runId: run.id,
         sectionKey: section.key,
-        answers: answers.current,
+        answers: answers.answers(),
+        given: answers.given(),
         seconds: Math.min(86400, Math.round((Date.now() - startedAt.current) / 1000)),
       })
     ).then((view) => {
       if (!view) return;
-      clearWorkspaces(`${run.id}:${section.key}`);
+      clearWorkspaces(attemptKey);
+      answers.forget();
       setRun(view);
     });
   }
@@ -422,7 +441,7 @@ function TimedRun({
       })}
       questions={section.questions}
       total={section.total}
-      attemptKey={`${run.id}:${section.key}`}
+      attemptKey={attemptKey}
       onSignals={(signals) => void actionNoteAnswerSignals(signals)}
       index={index}
       section={section.title}
@@ -431,10 +450,7 @@ function TimedRun({
       saved={student.saved}
       hasCalculator={section.subject === "math"}
       onNavigate={setIndex}
-      onSelectAnswer={(id, answer) => {
-        if (answer) answers.current[id] = answer;
-        else delete answers.current[id];
-      }}
+      onSelectAnswer={(id, answer) => answers.pick(id, answer)}
       onFinish={() => finish()}
       onExit={() => router.push(exitHref)}
       onToggleBookmark={(id, on) => actionSetBookmark({ questionId: id, on })}

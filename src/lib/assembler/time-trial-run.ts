@@ -16,6 +16,7 @@ import {
   BASELINE_WINDOW_DAYS,
   DEFAULT_BASELINE,
   TRIAL_FLOOR,
+  TRIAL_GRACE_MS,
   baselineAccuracy,
   nextStanding,
   scoreRound,
@@ -42,6 +43,7 @@ import {
   loadResponses,
 } from "./run-store";
 import type { RunRecord, RunResponse, RunView } from "./run-types";
+import { openView } from "./run-picks";
 import { buildView, sectionQuestionIds } from "./run-view";
 
 export const trialSectionSchema = z.enum(["reading", "math"]);
@@ -156,10 +158,6 @@ export async function loadTrialStatus(clerkId: string): Promise<TrialStatus[]> {
   );
 }
 
-/** Late answers still land: a round counts as over this long after its limit (a submit sent at
- *  0:00 that is still on its way). */
-export const TRIAL_GRACE_MS = 5_000;
-
 /** Whether an open round's time is up (its limit and the grace), by the server's clock. A time
  *  trial's clock is the server's: the round started when the server made it. */
 export function trialTimeIsUp(run: Pick<RunRecord, "startedAt" | "form">, now = Date.now()) {
@@ -237,7 +235,7 @@ export async function startTimeTrial(
   if (open) {
     const responses = await loadResponses(open.id);
     const setAside = await abandonStaleTrial(open, responses);
-    if (!setAside) return buildView(open, responses);
+    if (!setAside) return openView(open, responses);
     looked = setAside;
   }
   const access = await accessRead;

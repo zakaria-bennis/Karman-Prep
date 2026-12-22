@@ -11,16 +11,11 @@ import { actionSetBookmark } from "@/app/learn/saved-question-actions";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { usePinched } from "@/components/learn/quiz-shell/use-pinched";
 import { modeFor } from "@/lib/quiz/mode";
-import {
-  clearWorkspaces,
-  emptyWorkspace,
-  loadWorkspaces,
-  saveWorkspaces,
-} from "@/lib/quiz/workspace";
+import { clearAnswerTimes, keepAnswerTime, settleAnswers } from "@/lib/quiz/answer-times";
+import { clearWorkspaces } from "@/lib/quiz/workspace";
 import { examPathOf, type ExamPath } from "@/lib/quiz/signals";
 import type { ModuleView } from "@/lib/exams/service";
 import { EXIT_NOTICE } from "./exit-notice";
-import { clearTabTimes, keepTabTime, tabTimes } from "./tab-times";
 import s from "./exam.module.css";
 
 type Entry = {
@@ -132,27 +127,23 @@ export function ExamModule({
     }
     entries.current = seeded;
     if (typeof window === "undefined") return;
-    const stored = loadWorkspaces(attemptKey);
-    const times = tabTimes(attemptKey);
-    let changed = false;
-    for (const q of module.questions) {
-      const e = seeded[q.id];
-      const mine = stored[q.id];
-      const mineAt = times[q.id] ?? null;
-      // given in this tab after the server's copy (a reload before it was saved): this one stays
-      if (mine && mineAt && Date.parse(mineAt) > Date.parse(e.answeredAt ?? "1970-01-01")) {
-        if (mine.answer !== e.answer) e.changes = Math.min(999, e.changes + 1);
-        seeded[q.id] = { ...e, answer: mine.answer, answeredAt: mineAt };
-        dirty.current = true;
-        continue;
-      }
-      // else the server's copy, which another device may have changed since this tab last showed it
-      // (reliability A9); the tab's own marks on the question stay
-      if (!module.saved[q.id] || mine?.answer === e.answer) continue;
-      stored[q.id] = { ...(mine ?? emptyWorkspace()), answer: e.answer };
-      changed = true;
+    // the newer of this tab's answer and the server's, which another device may have changed since
+    // (reliability A9)
+    const server = Object.fromEntries(
+      Object.keys(module.saved).map((id) => {
+        const e = seeded[id] ?? module.saved[id];
+        return [id, { answer: e.answer, at: e.answeredAt ?? null }];
+      })
+    );
+    const ids = module.questions.map((q) => q.id);
+    for (const [id, now] of Object.entries(settleAnswers(attemptKey, ids, server))) {
+      const e = seeded[id];
+      // one with no time yet is given its own when the quiz screen reports it
+      if (!now.unsent || !now.at) continue;
+      if (now.answer !== e.answer) e.changes = Math.min(999, e.changes + 1);
+      seeded[id] = { ...e, answer: now.answer, answeredAt: now.at };
+      dirty.current = true;
     }
-    if (changed) saveWorkspaces(attemptKey, stored);
   }, [attemptKey, module.questions, module.saved]);
 
   // what this module already had bookmarked when it opened (the server keeps it as "flagged")
@@ -239,7 +230,7 @@ export function ExamModule({
       if (inFlight.current) await inFlight.current;
       await onSubmit(list());
       clearWorkspaces(attemptKey);
-      clearTabTimes(attemptKey);
+      clearAnswerTimes(attemptKey);
     } finally {
       setSubmitting(false);
     }
@@ -267,7 +258,7 @@ export function ExamModule({
           if (e.answer !== answer) {
             e.changes = Math.min(999, e.changes + 1);
             e.answeredAt = new Date(Date.now() - drift).toISOString();
-            keepTabTime(attemptKey, id, e.answeredAt);
+            keepAnswerTime(attemptKey, id, e.answeredAt);
           }
           e.answer = answer;
           dirty.current = true;

@@ -14,6 +14,7 @@ import {
   latestFinishedRun,
   loadResponses,
 } from "@/lib/assembler/run-store";
+import { openView } from "@/lib/assembler/run-picks";
 import type { RunView } from "@/lib/assembler/run-types";
 import { buildView } from "@/lib/assembler/run-view";
 import {
@@ -154,7 +155,7 @@ export async function startTrial(
   if (open) {
     const responses = await loadResponses(open.id);
     const setAside = await abandonStaleTrial(open, responses);
-    if (!setAside) return buildView(open, responses);
+    if (!setAside) return openView(open, responses);
     looked = setAside;
   }
   const access = await accessRead;

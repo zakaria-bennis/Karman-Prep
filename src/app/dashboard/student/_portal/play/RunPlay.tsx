@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
+import { keepAnswers, type KeptAnswers } from "@/lib/quiz/kept-answers";
 import { isFinishing } from "@/lib/quiz/until-finished";
 import {
   clearWorkspaces,
@@ -13,7 +14,6 @@ import {
   keepIndex,
   keptFeedback,
   keptIndex,
-  loadWorkspaces,
 } from "@/lib/quiz/workspace";
 import {
   actionAnswerRunQuestion,
@@ -246,14 +246,22 @@ function TimedPlay({
   // the question on screen survives a reload (Safari killing the page): it reopens there
   const [index, setIndex] = useState(() => keptIndex(attemptKey, section.questions.length));
   useEffect(() => keepIndex(attemptKey, index), [attemptKey, index]);
-  // the answers picked before a reload are known from the first render: the clock can run out
-  // before the quiz screen reports them
-  const answers = useRef<Record<string, string> | null>(null);
-  answers.current ??= Object.fromEntries(
-    Object.entries(loadWorkspaces(attemptKey))
-      .filter(([, ws]) => !!ws?.answer)
-      .map(([id, ws]) => [id, ws.answer as string])
-  );
+  // each answer is saved on the server as it is given (kept-answers.ts). The answers picked before a
+  // reload, here or on another device, are known from the first render: the clock can run out before
+  // the quiz screen reports them
+  const kept = useRef<KeptAnswers | null>(null);
+  kept.current ??= keepAnswers({
+    runId: view.id,
+    attemptKey,
+    questionIds: section.questions.map((q) => q.id),
+    picked: view.picked,
+    offset: clockOffset,
+  });
+  const answers = kept.current;
+  useEffect(() => {
+    answers.flush();
+    return answers.stop;
+  }, [answers]);
   // a time trial's clock is the server's: the round started when the server made it (a trial is
   // one round), read on this device's clock through the offset measured as the run arrived, so a
   // reload never gives back time and a device clock that is off never takes any
@@ -277,7 +285,7 @@ function TimedPlay({
 
   async function finish(timeUp: boolean) {
     if (busy.current) return;
-    const picked = answers.current ?? {};
+    const picked = answers.answers();
     // time ran out with nothing answered (left open, then reopened after its limit): no blank round
     // is saved; the quiz closes, and the next Start sets the round aside and begins a new one
     if (timeUp && !Object.keys(picked).length) return onExit();
@@ -288,6 +296,7 @@ function TimedPlay({
         runId: view.id,
         sectionKey: section.key,
         answers: picked,
+        given: answers.given(),
         seconds: Math.min(86400, Math.round((Date.now() - startedAt) / 1000)),
         times: Object.fromEntries(
           Object.entries(spent.current).map(([id, ms]) => [
@@ -298,6 +307,7 @@ function TimedPlay({
       });
       if (!done.ok) return onError(done.error);
       clearWorkspaces(attemptKey);
+      answers.forget();
       if (done.value.completedAt) onFinished(done.value);
       else onFinishing(done.value);
     } catch {
@@ -330,11 +340,7 @@ function TimedPlay({
         leave();
         setIndex(next);
       }}
-      onSelectAnswer={(id, answer) => {
-        const picked = (answers.current ??= {});
-        if (answer) picked[id] = answer;
-        else delete picked[id];
-      }}
+      onSelectAnswer={(id, answer) => answers.pick(id, answer)}
       onFinish={(why) => void finish(why === "time")}
       onExit={onExit}
       onToggleBookmark={(id, on) => actionSetBookmark({ questionId: id, on })}
