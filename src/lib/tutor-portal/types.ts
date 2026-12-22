@@ -49,8 +49,10 @@ export interface TutorSession {
   joinUrl: string | null;
   /** Cancelled sessions are kept out; this is booked, completed or no_show. */
   status: string;
-  /** The parent's note went out. */
+  /** The parents' status went out (Private). */
   noteSent: boolean;
+  /** Attendance was taken (a class). */
+  marked: boolean;
 }
 
 export interface TutorClass {
@@ -66,6 +68,22 @@ export interface FlaggedQuestion {
   studentId: string;
   note: string | null;
   at: string;
+}
+
+/** Messages from one student the tutor has not read. */
+export interface UnreadChat {
+  studentId: string;
+  count: number;
+  last: string;
+  at: string;
+}
+
+/** What a Karman tutor sets up once. False: still to do. */
+export interface TutorSetup {
+  /** Cal.com connected, and the event students book chosen. */
+  calendar: boolean;
+  /** Stripe can pay them. */
+  payouts: boolean;
 }
 
 export interface AffiliateSeats {
@@ -101,6 +119,10 @@ export interface TutorData {
   sessions: TutorSession[];
   classes: TutorClass[];
   flags: FlaggedQuestion[];
+  /** Newest first; Karman tutors only (an affiliate tutor has no Chat). */
+  unread: UnreadChat[];
+  /** Null when it does not apply, or could not be read: nothing is then asked for on a guess. */
+  setup: TutorSetup | null;
   /** Staff only. */
   pay: { rate: number | null; months: PayMonth[]; ready: number } | null;
   /** Affiliate only. */
@@ -139,12 +161,22 @@ export interface StudentView {
   skills: import("@/app/dashboard/student/_portal/skills72").SkillFacts;
   /** The latest full-length exam, as the brief draws it. */
   exam: import("./brief").ExamGlance | null;
-  /** Skills missed most since the last session (flagged misses counted). */
-  missed: import("./brief").MissedSkill[];
+  /** What to teach next and the habits that cost points. Null: could not be read. */
+  findings: import("./findings").Findings | null;
+  /** What they flagged and nobody has answered, newest first, with each question as the Mistake Log
+   *  draws it, however long ago it was. A flag whose question is gone has none. */
+  flagged: {
+    flag: FlaggedQuestion;
+    question:
+      | import("@/app/dashboard/student/_portal/mistakeLogData").RealSitting["asked"][number]
+      | null;
+  }[];
+  /** The tutor's own private words on this student. */
+  myNote: string;
+  /** SAT dates on offer, and those the student holds (nearest first). */
+  sat: { offered: string[]; chosen: string[] };
   /** "Teach today": the tutor's saved plan, or the brief's own three. */
   plan: import("./brief").PlanItem[];
-  /** The tutor chose "always assign after each session" for this student. */
-  autoHomework: boolean;
   /** Minutes in each of the last eight weeks, the last is this week. */
   weeks: number[];
   brief: import("./rules").Brief;

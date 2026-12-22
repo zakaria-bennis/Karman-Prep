@@ -1,26 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ExamResult } from "@/lib/exams/result";
-import {
-  PLAN_MAX,
-  addToPlan,
-  classMissed,
-  examGlance,
-  missedSkills,
-  movePlan,
-  spread,
-  startPlan,
-} from "./brief";
-import type { BriefAnswer } from "./rules";
-
-const a = (day: number, skill: string, right: boolean, flagged = false): BriefAnswer => ({
-  id: `${day}${skill}${right}`,
-  day,
-  skill,
-  right,
-  flagged,
-  seconds: 60,
-});
-
+import { PLAN_MAX, addToPlan, examGlance, movePlan, spread, startPlan } from "./brief";
 const section = (score: number) => ({
   score,
   low: score - 30,
@@ -83,37 +63,6 @@ describe("examGlance", () => {
     const first = examGlance({ at: "x", result: result(1200, 600, 600, null) }, null);
     expect(first.change).toBeNull();
     expect(first.math.change).toBeNull();
-  });
-});
-
-describe("missedSkills", () => {
-  const answers = [
-    a(1, "Old", false),
-    a(5, "Circles", false),
-    a(5, "Circles", false, true),
-    a(6, "Circles", true),
-    a(6, "Ratios", false),
-    a(6, "Lines", true),
-  ];
-  it("counts misses since the last session, the most missed first, with flags", () => {
-    expect(missedSkills(answers, 5)).toEqual([
-      { skill: "Circles", missed: 2, all: 3, flagged: 1 },
-      { skill: "Ratios", missed: 1, all: 1, flagged: 0 },
-    ]);
-  });
-});
-
-describe("classMissed", () => {
-  it("puts the skill most students missed first", () => {
-    const out = classMissed(
-      [
-        [a(5, "Ratios", false), a(5, "Circles", false), a(5, "Circles", false)],
-        [a(5, "Ratios", false)],
-      ],
-      0
-    );
-    expect(out[0]).toEqual({ skill: "Ratios", students: 2, missed: 2, all: 2 });
-    expect(out[1].skill).toBe("Circles");
   });
 });
 

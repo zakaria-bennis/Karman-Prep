@@ -9,11 +9,15 @@ import { dayKey } from "@/lib/student/streak";
 import { between } from "@/lib/portal/progress";
 import type { TutorCaller } from "./access";
 import { finishedAt } from "./homework-done";
-import { examGlance, missedSkills, startPlan, type PlanItem } from "./brief";
+import { examGlance, startPlan, type PlanItem } from "./brief";
+import { loadFindings } from "./findings-server";
+import { loadFlagged } from "./flagged";
 import { dayIn } from "./paged";
-import { buildBrief, noteDue, trackFor, type BriefAnswer } from "./rules";
+import { buildBrief, focusFrom, noteDue, trackFor, type BriefAnswer } from "./rules";
 import type { ExamResult } from "@/lib/exams/result";
 import { scoredResult } from "@/lib/exams/scored-result";
+import { readSatDates } from "@/lib/student/sat-dates";
+import { upcomingSatDates } from "@/lib/dates/upcoming-sat-dates";
 import type { HomeworkRow, StudentView, Track } from "./types";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
@@ -72,7 +76,20 @@ export async function loadStudentView(
     "Student";
   const first = person.first_name?.trim() || name.split(" ")[0];
 
-  const [membership, bookings, homework, runs, notes, exams, saved, prefs] = await Promise.all([
+  const [
+    membership,
+    bookings,
+    homework,
+    runs,
+    notes,
+    exams,
+    saved,
+    findings,
+    myNote,
+    satDays,
+    satHeld,
+    flagged,
+  ] = await Promise.all([
     d
       .from("cohort_members")
       .select("cohort_id")
@@ -157,14 +174,24 @@ export async function loadStudentView(
         .eq("student_user_id", userId)
         .limit(1)
     ),
-    rows<{ auto_homework: boolean }>(
+    loadFindings({ clerkId, first }, nowMs),
+    rows<{ body: string }>(
       d
-        .from("tutor_student_prefs")
-        .select("auto_homework")
+        .from("tutor_private_notes")
+        .select("body")
         .eq("tutor_user_id", caller.userId)
         .eq("student_user_id", userId)
         .limit(1)
     ),
+    rows<{ test_date: string }>(
+      d
+        .from("sat_dates")
+        .select("test_date")
+        .gte("test_date", dayIn(caller.zone, nowMs))
+        .order("test_date")
+    ),
+    readSatDates(userId, nowMs).catch(() => null),
+    loadFlagged(d, { clerkId, userId }),
   ]);
 
   const track: Track = trackFor(caller.kind, bookings.length > 0, membership);
@@ -246,6 +273,8 @@ export async function loadStudentView(
     reinforce: summary.lastExam?.reinforce ?? [],
     weakest: summary.weakest,
   });
+  // with nothing saved, the plan starts from what was promised last time, then what is worth most
+  const focus = focusFrom(brief.focus, findings?.teach ?? []);
 
   const todayIso = dayIn(caller.zone, nowMs);
   const work: HomeworkRow[] = homework.map((h) => {
@@ -276,9 +305,17 @@ export async function loadStudentView(
     student: { ...student, sittings },
     skills: summary.data.skills,
     exam: glanceOf(exams),
-    missed: missedSkills(answers, last ? dayIndex(last.start) : student.days - 14),
-    plan: startPlan(saved[0]?.items ?? null, brief.focus),
-    autoHomework: !!prefs[0]?.auto_homework,
+    findings,
+    flagged,
+    myNote: myNote[0]?.body ?? "",
+    sat: {
+      offered: upcomingSatDates(
+        satDays.map((x) => x.test_date),
+        nowMs
+      ),
+      chosen: satHeld?.chosen ?? (person.sat_test_date ? [person.sat_test_date.slice(0, 10)] : []),
+    },
+    plan: startPlan(saved[0]?.items ?? null, focus),
     weeks: summary.weeks,
     brief,
     promised: lastPromise,

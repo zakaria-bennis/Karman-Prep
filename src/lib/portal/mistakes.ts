@@ -341,7 +341,7 @@ function drawSittings(
 }
 
 /** A question read from the bank, in the frozen copy's shape (only what the log reads). */
-function fromBank(q: QuizQuestionWithChoices): CatalogDeliverySnapshot {
+export function fromBank(q: QuizQuestionWithChoices): CatalogDeliverySnapshot {
   return {
     student: { ...q, answer_choices: q.answer_choices ?? [] },
     answer: { correctAnswer: q.correct_answer },
@@ -349,7 +349,7 @@ function fromBank(q: QuizQuestionWithChoices): CatalogDeliverySnapshot {
   } as unknown as CatalogDeliverySnapshot;
 }
 
-function letterIndex(snap: CatalogDeliverySnapshot, given: string): number {
+export function letterIndex(snap: CatalogDeliverySnapshot, given: string): number {
   const letters = [...(snap.student.answer_choices ?? [])].map((c) => c.letter).sort();
   return letters.indexOf(given.trim().toUpperCase() as (typeof letters)[number]);
 }

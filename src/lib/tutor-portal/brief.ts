@@ -1,15 +1,13 @@
 // The tutor's brief, as pictures rather than paragraphs (founder, 2026-11-30: "what that cohort or
 // one-on-one student struggled on the most; their score and whatnot on their most recent
 // full-length exam; just what they're struggling on... in easy-to-understand formats").
-// Pure, so it is unit-tested (brief.test.ts):
+// What to teach, and why, is ./findings.ts. Pure, so it is unit-tested (brief.test.ts):
 //   examGlance   the latest full-length exam: total, the two sections, the change, the skills that
 //                cost the most points, and where the student ran slow
-//   missedSkills the skills missed most since the last session, flagged questions counted
-//   classMissed  the same for a whole class, counting how many students missed each skill
 //   spread       a class's latest exam totals, low to high, with the middle one
 //   Plan         "Teach today": the tutor's own ordered list, started from the brief
 import type { ExamResult } from "@/lib/exams/result";
-import type { BriefAnswer, Focus } from "./rules";
+import type { Focus } from "./rules";
 
 export interface ExamGlance {
   at: string;
@@ -48,65 +46,6 @@ export function examGlance(
       domains: (r.pacing?.domains ?? []).slice(0, 2),
     },
   };
-}
-
-export interface MissedSkill {
-  skill: string;
-  missed: number;
-  all: number;
-  /** Of the misses, how many the student flagged for the tutor. */
-  flagged: number;
-}
-
-/** Skills with a miss since `from` (a day index), the most missed first, `max` at most. */
-export function missedSkills(
-  answers: readonly BriefAnswer[],
-  from: number,
-  max = 6
-): MissedSkill[] {
-  const by = new Map<string, MissedSkill>();
-  for (const a of answers) {
-    if (a.day < from) continue;
-    const s = by.get(a.skill) ?? { skill: a.skill, missed: 0, all: 0, flagged: 0 };
-    s.all++;
-    if (!a.right) s.missed++;
-    if (!a.right && a.flagged) s.flagged++;
-    by.set(a.skill, s);
-  }
-  return [...by.values()]
-    .filter((s) => s.missed > 0)
-    .sort(
-      (a, b) => b.missed - a.missed || b.flagged - a.flagged || b.missed / b.all - a.missed / a.all
-    )
-    .slice(0, max);
-}
-
-export interface ClassSkill {
-  skill: string;
-  /** Students who missed it at least once. */
-  students: number;
-  missed: number;
-  all: number;
-}
-
-/** Across a class: each student's misses since `from`, the skill most students missed first. */
-export function classMissed(
-  byStudent: readonly (readonly BriefAnswer[])[],
-  from: number,
-  max = 6
-): ClassSkill[] {
-  const by = new Map<string, ClassSkill>();
-  for (const answers of byStudent)
-    for (const m of missedSkills(answers, from, Infinity)) {
-      const s = by.get(m.skill) ?? { skill: m.skill, students: 0, missed: 0, all: 0 };
-      s.students++;
-      s.missed += m.missed;
-      s.all += m.all;
-      by.set(m.skill, s);
-    }
-  return [...by.values()]
-    .sort((a, b) => b.students - a.students || b.missed - a.missed)
-    .slice(0, max);
 }
 
 /** A class's latest exam totals, low to high, and the middle one. Null with none yet. */

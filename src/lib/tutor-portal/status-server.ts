@@ -61,7 +61,8 @@ export interface StatusDraft extends Status {
   overdue: number;
   /** Homework set and not yet done. */
   open: number;
-  autoHomework: boolean;
+  /** The next session with this student (ISO): homework is due that day. */
+  nextAt: string | null;
   /** The kept transcript or notes, word for word (private to the tutor and admins). */
   notes: { source: string; body: string; lines: number; speakers: string[] } | null;
   /** The tutor's own Zoom is connected; a Fireflies key is saved. */
@@ -187,7 +188,10 @@ export async function buildStatusDraft(
     zone,
     covered,
     reviewed,
-    priority: [...view.missed.map((m) => m.skill), ...(view.exam?.costly.map((c) => c.name) ?? [])],
+    priority: [
+      ...(view.findings?.teach.map((m) => m.name) ?? []),
+      ...(view.exam?.costly.map((c) => c.name) ?? []),
+    ],
     homework: picks.map((p) => p.skill),
     next: view.next
       ? {
@@ -237,7 +241,7 @@ export async function buildStatusDraft(
     others: candidates.filter((c) => !picks.includes(c)),
     overdue,
     open: openHomework.length,
-    autoHomework: view.autoHomework,
+    nextAt: view.next?.at ?? null,
     notes: kept ? { source: kept.source, body: kept.body, ...transcriptGlance(kept.body) } : null,
     zoom: !!mine?.zoom_connected_at,
     fireflies: !!mine?.fireflies_key_enc,
@@ -506,6 +510,12 @@ export async function sendStatus(
       };
     return release("The status wasn't saved. Try again.");
   }
+  // the plan was for this session: the next one starts from what is worth teaching then
+  await d
+    .from("tutor_session_plans")
+    .delete()
+    .eq("tutor_user_id", caller.userId)
+    .eq("student_user_id", booking.studentId);
   const { data: kept } = await d
     .from("tutor_notes")
     .select("id")
