@@ -7,11 +7,27 @@ const t = vi.hoisted(() => ({
   who: null as string | null,
   roles: {} as Record<string, string>,
   tables: {} as Record<string, Record<string, unknown>[]>,
+  /** The count of earlier strategy days fails. */
+  daysUnread: false,
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", async () => {
   const { memorySupabase: mem } = await import("@/test/memory-supabase");
-  return { createAdminClient: () => mem(t.tables).client };
+  return {
+    createAdminClient: () => {
+      const client = mem(t.tables).client;
+      const down = { count: null, data: null, error: { message: "down" } };
+      return {
+        ...client,
+        from: (table: string) => {
+          const query = client.from(table);
+          if (!t.daysUnread) return query;
+          const like = (_c: string, _v: unknown) => Promise.resolve(down) as never;
+          return Object.assign(query, { like });
+        },
+      };
+    },
+  };
 });
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: t.who }) }));
 vi.mock("@/lib/supabase/queries/admin", () => ({
@@ -59,6 +75,7 @@ beforeEach(() => {
   t.tables = memorySupabase({}).tables;
   t.roles = { synthetic_a: "student", synthetic_b: "student", synthetic_parent: "parent" };
   t.who = "synthetic_a";
+  t.daysUnread = false;
 });
 
 describe("the daily question's points", () => {
@@ -103,6 +120,13 @@ describe("the strategy quiz's coins", () => {
     t.tables = memorySupabase({}).tables;
     const none = await strategy(["B", "A"]);
     expect(all.coins).toBeGreaterThan(none.coins);
+  });
+  it("the earlier days unread: nothing now, and taking it again pays (reliability A8)", async () => {
+    t.daysUnread = true;
+    expect((await strategy(["A", "B"])).coins).toBe(0);
+    expect(coins()).toEqual([]);
+    t.daysUnread = false;
+    expect((await strategy(["A", "B"])).coins).toBeGreaterThan(0);
   });
   it("a quiz that does not match the lesson pays nothing", async () => {
     await expect(

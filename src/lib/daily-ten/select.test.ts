@@ -142,7 +142,7 @@ describe("Daily 10 selection", () => {
 });
 
 describe("Daily 10 day and streak", () => {
-  it("keys the day in the student's time zone", () => {
+  it("keys a day in a given time zone", () => {
     const lateEvening = new Date("2026-11-09T04:30:00Z");
     expect(dayKeyIn(lateEvening, "America/Chicago")).toBe("2026-11-08");
     expect(dayKeyIn(lateEvening, "Europe/Paris")).toBe("2026-11-09");

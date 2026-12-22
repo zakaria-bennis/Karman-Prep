@@ -60,15 +60,16 @@ export async function bankCoins(
 }
 
 /** How many earlier days this student banked the strategy quiz for this skill: the same questions
- *  answered again, so the repeat rule (coins/earn.ts) shrinks the pay. Unreadable counts as none. */
-export async function strategyDaysBanked(clerkId: string, skillId: string): Promise<number> {
+ *  answered again, so the repeat rule (coins/earn.ts) shrinks the pay. Null when unreadable: nothing
+ *  is banked then, or a repeat would pay in full (reliability A8). */
+export async function strategyDaysBanked(clerkId: string, skillId: string): Promise<number | null> {
   const { count, error } = await db()
     .from("student_coin_awards")
     .select("award_key", { count: "exact", head: true })
     .eq("student_id", clerkId)
     .eq("source", "strategy")
     .like("award_key", `strategy:${skillId}:%`);
-  return error ? 0 : (count ?? 0);
+  return error ? null : (count ?? 0);
 }
 
 /** The coins a student holds now: everything earned less what was spent. */
@@ -214,7 +215,7 @@ export function runCoinsOf(
   day: string
 ): { shown: Pick<PlayCoins, "total" | "lines" | "unpaid">; bank: RunBank | null } {
   if (multiplier === null) {
-    console.error("[play] coins kept unpaid: the multiplier or the streak could not be read");
+    console.error("[play] coins kept unpaid: a multiplier, streak or repeat could not be read");
     return {
       shown: { total: 0, lines: [], unpaid: { day, source, lines: earned.lines } },
       bank: null,

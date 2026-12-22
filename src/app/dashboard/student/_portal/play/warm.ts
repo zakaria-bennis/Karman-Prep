@@ -46,7 +46,7 @@ const keyOf = (ahead: StartAhead, who: string | null | undefined) =>
 /** Makes the request ready, once. Quiet: a guess that fails is asked again by the press itself. */
 export function warm(request: PlayRequest, who: string | null | undefined): void {
   if (request.kind === "daily") {
-    dailyMix(Intl.DateTimeFormat().resolvedOptions().timeZone, who).catch(() => undefined);
+    dailyMix(who).catch(() => undefined);
     return;
   }
   const ahead = aheadOf(request);

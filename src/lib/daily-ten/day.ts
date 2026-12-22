@@ -1,8 +1,9 @@
 /*
- * The Daily 10's day and streak. A day is the student's own calendar day (their device's time
- * zone, sent with the request; Central time when it is missing or invalid). The streak counts
- * days in a row with a finished Daily 10, up to today; an unfinished today does not break it
- * until the day is over.
+ * The Daily 10's day and streak. The day is the Central calendar day, the same as the challenge, the
+ * Streak saver and Today's streak. Until 2026-12-22 it was the device's own day, so a phone that
+ * changed time zone opened a second Daily 10 the same day (reliability A7). The streak counts days in
+ * a row with a finished Daily 10, up to today; an unfinished today does not break it until the day is
+ * over.
  */
 export const DEFAULT_TIME_ZONE = "America/Chicago";
 
@@ -26,6 +27,11 @@ export function dayKeyIn(at: Date, zone: string): string {
   }).formatToParts(at);
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
   return `${get("year")}-${get("month")}-${get("day")}`;
+}
+
+/** The Daily 10's day now: one a day until midnight Central, wherever the device is. */
+export function dailyTenDay(at: Date): string {
+  return dayKeyIn(at, DEFAULT_TIME_ZONE);
 }
 
 function previousDay(day: string): string {

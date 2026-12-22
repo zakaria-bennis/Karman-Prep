@@ -83,21 +83,40 @@ export type Earned = {
 
 const round = (n: number) => Math.round(n);
 
+/** The line every right answer of an activity is added into. */
+export const RIGHT_LABEL = "Right answers";
+
+/** The share a question pays when it was answered `before` times already (the repeat rule). */
+export function repeatShare(before: number): number {
+  const repeats = COIN_STAND_INS.repeat;
+  return repeats[Math.min(repeats.length - 1, Math.max(0, Math.floor(before)))] ?? 0.1;
+}
+
 /** What one right answer pays, before the multiplier. */
 export function answerCoins(a: EarnAnswer): number {
   if (!a.ok) return 0;
   const base = a.difficulty >= 5 ? COIN_STAND_INS.rightHard : COIN_STAND_INS.right;
   const weak = COIN_STAND_INS.weak[Math.max(0, Math.min(3, Math.round(a.level)))] ?? 1;
-  const repeats = COIN_STAND_INS.repeat;
-  const shrink = repeats[Math.min(repeats.length - 1, Math.max(0, Math.floor(a.before)))] ?? 0.1;
-  return base * weak * shrink;
+  return base * weak * repeatShare(a.before);
+}
+
+/** The right answers' line for a run whose repeats could not be read when it finished: each
+ *  answer's full coins, shrunk by how often it was answered before. Null when it comes to nothing. */
+export function rightLine(
+  right: readonly { questionId: string; coins: number }[],
+  before: ReadonlyMap<string, number>
+): { label: string; coins: number } | null {
+  const coins = round(
+    right.reduce((n, r) => n + r.coins * repeatShare(before.get(r.questionId) ?? 0), 0)
+  );
+  return coins > 0 ? { label: RIGHT_LABEL, coins } : null;
 }
 
 /** Every coin an activity earns, line by line, multiplied at the end. */
 export function coinsFor(input: EarnInput): Earned {
   const lines: { label: string; coins: number }[] = [];
   const right = round(input.answers.reduce((n, a) => n + answerCoins(a), 0));
-  if (right > 0) lines.push({ label: "Right answers", coins: right });
+  if (right > 0) lines.push({ label: RIGHT_LABEL, coins: right });
   const finishes =
     input.activity !== "endless" || input.answers.length >= COIN_STAND_INS.endlessFinishFrom;
   if (finishes && input.answers.length > 0)

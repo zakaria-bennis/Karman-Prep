@@ -199,10 +199,7 @@ describe(
 
     it("the Daily 10", async () => {
       const { actionDailyMix } = await import("@/app/learn/play-actions");
-      const view = await answerAll(
-        viewOf(await actionDailyMix({ timeZone: "UTC" })),
-        (i) => i === 4
-      );
+      const view = await answerAll(viewOf(await actionDailyMix()), (i) => i === 4);
       expect(written(view)).toMatchSnapshot();
     });
 
@@ -285,8 +282,7 @@ const KINDS: Kind[] = [
   {
     name: "the Daily 10",
     end: "answer",
-    open: async () =>
-      viewOf(await (await import("@/app/learn/play-actions")).actionDailyMix({ timeZone: "UTC" })),
+    open: async () => viewOf(await (await import("@/app/learn/play-actions")).actionDailyMix()),
   },
   {
     name: "endless",

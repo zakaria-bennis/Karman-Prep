@@ -75,10 +75,8 @@ async function wrap<T>(work: () => Promise<T>): Promise<RunActionResult<T>> {
   }
 }
 
-const zone = z.string().max(64).optional();
-
-export async function actionOpenDailyTen(input: { timeZone?: string }) {
-  return wrap(async () => openDailyTen(await studentId(), zone.parse(input.timeZone) ?? ""));
+export async function actionOpenDailyTen() {
+  return wrap(async () => openDailyTen(await studentId()));
 }
 
 export async function actionStartPracticeSet(input: { skillId: string }) {

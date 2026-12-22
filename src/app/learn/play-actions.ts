@@ -193,21 +193,17 @@ export type DailyPick = {
 };
 
 /** Today's Daily 10 (opened, the same ten all day) and the skills its ten come from. */
-export async function actionDailyMix(input: { timeZone?: string }) {
+export async function actionDailyMix() {
   return wrap(() =>
     timedStart("daily10", async () => {
       const id = await studentId();
-      const zone = z
-        .object({ timeZone: z.string().max(64).optional() })
-        .strict()
-        .parse(input);
       // the student's levels are read beside the run, and the run is not read a second time
       // (speed pass, 2026-12-03)
       // every answer is read once for both (it was read twice; data audit review, 2026-12-04)
       const reads = startAnswerReads(id);
       const levelsRead = loadLevels72(id, undefined, reads);
       levelsRead.catch(() => undefined);
-      const { view, run } = await openDailyTenRun(id, zone.timeZone ?? "", reads);
+      const { view, run } = await openDailyTenRun(id, reads);
       const ids = run.form.sections[0]?.questionIds ?? [];
       const catalog = new Map(
         (run.snapshots ?? []).map((s) => [s.binding.questionId, s.binding.catalogSkillId])
@@ -472,7 +468,7 @@ export async function actionFinishStrategy(input: { skillId: string; answers: (s
         ok: parsed.answers[i] === "ABCD"[q.right],
         difficulty: 3,
         level: 1,
-        before,
+        before: before ?? 0,
       })),
       levelsUp: 0,
       multiplier: multiplierRead ?? 1,
@@ -480,10 +476,12 @@ export async function actionFinishStrategy(input: { skillId: string; answers: (s
     const multiplier = multiplierRead ?? 1;
     const day = new Date().toISOString().slice(0, 10);
     const { key, oldKey } = strategyCoinKey(id, parsed.skillId, day);
-    // the multiplier unread: nothing banked now, so the key stays free and taking the quiz again
-    // today banks it in full (data audit review, 2026-12-05)
+    // the multiplier or the earlier days unread: nothing banked now, so the key stays free and
+    // taking the quiz again today banks what it is worth (data audit review, 2026-12-05)
     const banked =
-      multiplierRead !== null && (await bankCoins(id, key, "strategy", earned, oldKey));
+      multiplierRead !== null &&
+      before !== null &&
+      (await bankCoins(id, key, "strategy", earned, oldKey));
     return {
       coins: banked ? earned.total : 0,
       lines: banked ? earned.lines : [],
