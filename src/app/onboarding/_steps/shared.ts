@@ -227,8 +227,8 @@ export const FINDER_PARENT = {
   },
   plan: {
     ...FINDER.plan,
-    title: "First, let's find their real score",
-    text: "It is 22 questions and takes about 30 minutes. At the end your student sees an estimated SAT score and the exact skills costing them points.",
+    title: "First, find out where they stand",
+    text: "It's 22 questions and takes about 30 minutes. At the end your student gets an estimated SAT score, the skills costing them the most points, and a study plan.",
     gets: [
       "Their estimated SAT score",
       "Their level in Reading and Writing and in Math",

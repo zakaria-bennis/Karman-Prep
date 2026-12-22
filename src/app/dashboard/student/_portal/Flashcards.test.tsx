@@ -61,7 +61,7 @@ describe("the portal's flashcards", () => {
     expect(screen.queryByText(/pack/i)).toBeNull();
     for (let i = 0; i < 19; i++) fireEvent.click(screen.getByRole("button", { name: "Next" }));
     fireEvent.click(screen.getByRole("button", { name: "Finish" }));
-    expect(screen.getByRole("heading", { name: "That's the pack." })).toHaveFocus();
+    expect(screen.getByRole("heading", { name: "You finished the pack." })).toHaveFocus();
     expect(screen.getAllByRole("button", { name: /^Pack \d$/ })).toHaveLength(5);
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
     expect(screen.getByRole("button", { name: "Finish" })).toBeInTheDocument();

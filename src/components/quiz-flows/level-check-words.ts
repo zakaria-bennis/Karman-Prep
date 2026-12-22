@@ -16,7 +16,7 @@ export const LEVEL_CHECK_WORDS = {
   parent: "Ask a parent",
   parentSent: "Sent to your parent.",
   parentCopied: "Copied. Paste it in a message to your parent.",
-  portal: "Check out your portal",
+  portal: "Go to my portal",
   library: "Practice in the Library",
   review: "Review every question",
 } as const;
@@ -75,7 +75,7 @@ export function foxSays(weak: readonly SkillMove[]): string[] {
     weak.length
       ? `Start with ${listed(weak.map((k) => k.label))}. That's where you lost the most points.`
       : "You missed almost nothing. The hardest questions are where your next points are.",
-    "Then take a full-length exam. It turns this estimate into your real score.",
+    "Then take a full-length exam. It gives you a more exact score.",
   ];
 }
 

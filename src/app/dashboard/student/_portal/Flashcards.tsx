@@ -27,7 +27,7 @@ const COPY = {
   back: "Back",
   next: "Next",
   finish: "Finish",
-  over: "That's the pack.",
+  over: "You finished the pack.",
   nextPack: "Next pack",
   again: "Go again",
   other: "Or pick another pack",

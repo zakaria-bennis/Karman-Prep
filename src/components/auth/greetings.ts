@@ -6,9 +6,8 @@ export const GREETINGS = {
     "There you are. Come on in.",
     "Good to see you again.",
     "Welcome back. Pick up right where you left off.",
-    "Come in. It's warm inside.",
   ],
-  "sign-up": ["Welcome. Come on in.", "New here? Make yourself at home.", "Come in from the cold."],
+  "sign-up": ["Welcome. Come on in.", "New here? Make yourself at home.", "Welcome to Karman."],
   // after paying for a plan without an account (src/lib/checkout/guest.ts)
   "paid-sign-up": ["You're paid up. Now make your account."],
   "paid-sign-in": ["You're paid up. Sign in to open your plan."],

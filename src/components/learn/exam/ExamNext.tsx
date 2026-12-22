@@ -75,7 +75,7 @@ export function ExamNext({ result, student }: { result: ExamResult; student: Exa
               <div className={e.card}>
                 <h3>
                   {student.free
-                    ? `Here's ${FREE_PLAN.questionLimit} free questions to improve your weakest areas`
+                    ? `Here are ${FREE_PLAN.questionLimit} free questions to improve your weakest areas`
                     : "Improve your weakest areas first"}
                 </h3>
                 <p>Your weakest skills, by the points they cost you.</p>

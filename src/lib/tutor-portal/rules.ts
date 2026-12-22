@@ -59,7 +59,7 @@ export type BriefAnswer = {
   seconds: number;
 };
 
-const PROMISED = "Promised last time";
+const PROMISED = "Planned last time";
 
 /** Something to teach today, and the reason in a few words. */
 export type Focus = { skill: string; why: string };

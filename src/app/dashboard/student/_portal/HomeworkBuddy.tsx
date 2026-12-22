@@ -275,7 +275,7 @@ export function ClassButton({ day, now }: { day: HomeworkDay; now: number }) {
     >
       <Board />
       <span>
-        <small>{live ? "Class is on" : "Next class"}</small>
+        <small>{live ? "Class is live" : "Next class"}</small>
         <b>
           {day.from === 0 ? "Today" : day.date.toLocaleDateString("en-US", { weekday: "long" })},{" "}
           {day.class}

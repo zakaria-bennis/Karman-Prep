@@ -483,7 +483,7 @@ describe("one nudge a day, held by the database", () => {
     vi.mocked(sendNudgeEmail).mockClear();
     expect(await actions.nudgeStudents({ classId: MINE, seatIds: [OTHER_USER] })).toEqual({
       ok: true,
-      message: "Already nudged today. One a day keeps it kind.",
+      message: "Already nudged today. You can send one a day.",
     });
     expect(sendNudgeEmail).not.toHaveBeenCalled();
   });
@@ -512,7 +512,7 @@ describe("one nudge a day, held by the database", () => {
     ]);
     expect(sendNudgeEmail).toHaveBeenCalledTimes(1);
     expect([one.message, two.message].sort()).toEqual([
-      "Already nudged today. One a day keeps it kind.",
+      "Already nudged today. You can send one a day.",
       "Nudged 1 student.",
     ]);
     vi.mocked(sendNudgeEmail).mockReset().mockResolvedValue(false);

@@ -354,7 +354,7 @@ export async function nudgeStudents(input: z.input<typeof nudgeSchema>): Promise
   );
   const skipped = new Set(rows.map((r) => r.student_user_id).filter((id) => !claimed.has(id)));
   const go = rows.filter((r) => claimed.has(r.student_user_id));
-  if (!go.length) return { ok: true, message: "Already nudged today. One a day keeps it kind." };
+  if (!go.length) return { ok: true, message: "Already nudged today. You can send one a day." };
   const teacher = ctx.viewer.firstName ? `${ctx.viewer.firstName}` : "Your teacher";
   const about = a
     ? `${a.title} is due ${formatLongDate(a.due_on).replace(/, \d{4}$/, "")}.`
