@@ -89,6 +89,8 @@ const settingsOf = (target: TransferTarget) => {
   return { angleMode, complex };
 };
 
+const R_VALUE = /^r=-?[0-9]+$/;
+
 /** The rows payload's plan (TR-26 to TR-37); "point" rows must each be a point `(a,b)` (TR-29). */
 function rowsCommit(target: TransferTarget, payload: TransferPayload): Commit {
   const points = payload.format === "point" ? (payload.rows ?? []).map(pointValue) : [];
@@ -108,7 +110,11 @@ function rowsCommit(target: TransferTarget, payload: TransferPayload): Commit {
   const written = new Set(plan.writes.map((w) => w.latex));
   return {
     status: plan.status,
-    write: () => target.setExpressions(plan.writes),
+    // an `r=1` sent before a point in r is a value to slide, not the circle `r=1` draws (RC-19)
+    write: () =>
+      target.setExpressions(
+        plan.writes.map((w) => (R_VALUE.test(w.latex) ? { ...w, hidden: true } : w))
+      ),
     focusRowId: plan.focusRowId,
     message,
     points: (payload.rows ?? []).flatMap((row, k) => {
