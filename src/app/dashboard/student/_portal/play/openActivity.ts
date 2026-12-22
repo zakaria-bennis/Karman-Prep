@@ -41,8 +41,6 @@ export type Failed = {
 
 export type Opening = Promise<Opened | Failed>;
 
-const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
-
 /** How far the server's clock is ahead of this device's, from the server's own "now" sent with the
  *  view (0 when it sent none). Read the moment the view arrives. */
 export function clockOffset(view: Pick<RunView, "serverNow">, now = Date.now()): number {
@@ -80,7 +78,7 @@ export async function openActivity(
       return run(actionStartSkillSet({ skillId: request.skillId, aim: request.aim }));
     case "daily":
       // the start page's read of today's ten, when it made one (dailyMix.ts)
-      return run(takeDailyMix(timeZone(), who));
+      return run(takeDailyMix(who));
     case "endless":
       return run(actionStartEndless({ scope: request.scope }));
     case "review":

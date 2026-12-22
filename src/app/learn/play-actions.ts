@@ -198,21 +198,17 @@ export type DailyPick = {
 };
 
 /** Today's Daily 10 (opened, the same ten all day) and the skills its ten come from. */
-export async function actionDailyMix(input: { timeZone?: string }) {
+export async function actionDailyMix() {
   return wrap(() =>
     timedStart("daily10", async () => {
       const id = await studentId();
-      const zone = z
-        .object({ timeZone: z.string().max(64).optional() })
-        .strict()
-        .parse(input);
       // the student's levels are read beside the run, and the run is not read a second time
       // (speed pass, 2026-12-03)
       // every answer is read once for both (it was read twice; data audit review, 2026-12-04)
       const reads = startAnswerReads(id);
       const levelsRead = loadLevels72(id, undefined, reads);
       levelsRead.catch(() => undefined);
-      const { view, run } = await openDailyTenRun(id, zone.timeZone ?? "", reads);
+      const { view, run } = await openDailyTenRun(id, reads);
       const ids = run.form.sections[0]?.questionIds ?? [];
       const catalog = new Map(
         (run.snapshots ?? []).map((s) => [s.binding.questionId, s.binding.catalogSkillId])

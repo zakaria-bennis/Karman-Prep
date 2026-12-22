@@ -27,11 +27,14 @@ import { SetStart } from "./SetScreens";
 import type { ShellUser } from "./types";
 
 export function DailyTenFlow({ user }: { user: ShellUser }) {
-  const open = useCallback(
-    () => actionOpenDailyTen({ timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
-    []
+  return (
+    <RunPlayer
+      user={user}
+      title="Daily 10"
+      open={actionOpenDailyTen}
+      exitHref="/dashboard/student"
+    />
   );
-  return <RunPlayer user={user} title="Daily 10" open={open} exitHref="/dashboard/student" />;
 }
 
 export function PracticeSetFlow({
