@@ -54,17 +54,11 @@ const parts: Part[] = [
     title: "Sum up, then compare",
     steps: [
       {
-        do: "choose",
+        do: "tap",
         say: "When they differ, find the **exact point** where they split.",
-        text: "**Text 1:** An asteroid killed the dinosaurs. **Text 2:** An asteroid struck, but volcanoes had already weakened them.",
-        ask: "Where do they split?",
-        options: [
-          "Whether an asteroid struck",
-          "Whether the asteroid was the whole story",
-          "Whether the dinosaurs died out",
-        ],
-        right: 1,
-        no: ["Both say that it struck.", null, "Both say that they died out."],
+        ask: "Text 1 says an asteroid alone wiped out the dinosaurs. Tap where Text 2 parts from it.",
+        text: "**Text 2:** An asteroid did strike Earth. / {But volcanoes had already weakened the dinosaurs.} / In the end, they died out.",
+        no: "Text 1 would agree with that part. Find what it leaves out.",
         why: "Both have the asteroid. Text 2 adds the volcanoes, and that is the split.",
       },
       {

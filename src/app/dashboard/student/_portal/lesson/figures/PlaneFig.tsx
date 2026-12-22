@@ -21,7 +21,8 @@ function niceStep(range: number): number {
 
 const tone = (t: Tone | undefined, fallback: Tone) => s[t ?? fallback];
 
-export function PlaneFig({ fig }: { fig: PlaneFigure }) {
+/** `clear`: a handle may stand on an axis, so the axes' numbers keep out of its way (steps/PlaneScene.tsx). */
+export function PlaneFig({ fig, clear = false }: { fig: PlaneFigure; clear?: boolean }) {
   const clip = useId().replace(/:/g, "");
   const [x0, x1] = fig.x ?? [-10, 10];
   const [y0, y1] = fig.y ?? [-10, 10];
@@ -54,6 +55,12 @@ export function PlaneFig({ fig }: { fig: PlaneFigure }) {
         return [X(x), Y(y)];
     }
     return null;
+  };
+
+  /** With a handle about, a steep line's label sits at its foot, past the axis: the handles stay above. */
+  const lowEnd = (m: number, b: number): [number, number] => {
+    const y = y0 + (y1 - y0) * 0.06;
+    return [Math.max(X((y - b) / m) + 8, ax + 4), Y(y) + 8];
   };
 
   const step = niceStep(Math.max(x1 - x0, y1 - y0));
@@ -117,7 +124,7 @@ export function PlaneFig({ fig }: { fig: PlaneFigure }) {
             data-draw
             data-at={at}
           />
-          {label(labelAt(g), item.label, t)}
+          {label(clear ? lowEnd(m, b) : labelAt(g), item.label, t)}
         </g>
       );
     }
@@ -234,7 +241,7 @@ export function PlaneFig({ fig }: { fig: PlaneFigure }) {
           <text
             key={`tx${v}`}
             x={f2(X(v))}
-            y={f2(Math.min(ay + 14, H - 2))}
+            y={f2(clear ? ay + 21 : Math.min(ay + 14, H - 2))}
             className={`${s.label} ${s.small}`}
             textAnchor="middle"
           >
@@ -246,7 +253,7 @@ export function PlaneFig({ fig }: { fig: PlaneFigure }) {
         .map((v) => (
           <text
             key={`ty${v}`}
-            x={f2(Math.max(ax - 5, 10))}
+            x={f2(clear ? ax - 13 : Math.max(ax - 5, 10))}
             y={f2(Y(v) + 4)}
             className={`${s.label} ${s.small}`}
             textAnchor="end"

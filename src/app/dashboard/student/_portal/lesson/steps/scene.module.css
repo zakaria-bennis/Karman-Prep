@@ -35,6 +35,11 @@
   width: min(100%, 340px, 42vh);
 }
 
+/* the numbers of an axis at the edge stand just outside the picture */
+.plane svg {
+  overflow: visible;
+}
+
 .over {
   position: absolute;
   inset: 0;
@@ -63,6 +68,7 @@
   font-size: 22px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   transition: color var(--t-ui, 200ms) var(--out);
 }
 
