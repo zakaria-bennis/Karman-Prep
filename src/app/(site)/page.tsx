@@ -12,7 +12,7 @@ import TutorArc from "@/components/site/home/TutorArc";
 import SitePage from "@/components/site/SitePage";
 import { litFonts } from "@/components/site/home/fonts";
 import { jsonLd, pageMeta } from "@/components/site/meta";
-import { Arrow, Btn, TextLink } from "@/components/site/parts";
+import { Btn, TextLink } from "@/components/site/parts";
 import { ROUTES } from "@/components/site/routes";
 import { CONTACT, GUARANTEE, TRACK_RECORD } from "@/lib/marketing/offer";
 import { siteOrigin } from "@/lib/marketing/public-pages";
@@ -99,17 +99,9 @@ export default async function HomePage() {
           </h1>
           <p className="lede">{claim.text}</p>
           <div className="go-row">
-            <Btn label={claim.button} href="/onboarding?as=student" />
-            <a className="more" href="/onboarding?as=parent">
-              {claim["parent link"]}
-              <Arrow />
-            </a>
-            <a className="more" href={ROUTES.guarantee}>
-              {SITE["guarantee link"]}
-              <Arrow />
-            </a>
+            <Btn label={claim.button} href={ROUTES.start} />
           </div>
-          <p className="fine">{claim["button note"]}</p>
+          <p className="fine when-out">{claim["button note"]}</p>
         </div>
       </section>
 

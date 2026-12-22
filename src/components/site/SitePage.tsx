@@ -230,6 +230,9 @@ export default function SitePage({
             <a className="nl" href={ROUTES.program}>
               {SITE["program link"]}
             </a>
+            <a className="nl nl-wide" href={ROUTES.guarantee}>
+              {SITE["guarantee link"]}
+            </a>
             <a className="nl" href={ROUTES.private}>
               {SITE["private link"]}
             </a>

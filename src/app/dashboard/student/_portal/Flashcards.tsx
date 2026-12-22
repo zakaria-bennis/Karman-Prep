@@ -4,10 +4,12 @@
 // 2026-12-22), opened from More practice in the same place as Endless mode (endless.ts). One column on the
 // Library's glass:
 //   Top     one picker of four sets: Prefixes, Roots, Vocabulary, Transitions
-//           (src/lib/vocabulary/flashcards.ts), and the pack, with an arrow either side.
+//           (src/lib/vocabulary/flashcards.ts). A set is cut into packs of twenty, with nothing about
+//           packs on screen until one is done (founder, 2026-12-22).
 //   Middle  one big card. A tap, a click or Space turns it over (a 3D turn; a soft fade under reduced motion).
 //   Bottom  Back and Next, with "4 / 20" between them. The arrow keys do the same, and on a phone a swipe
-//           left or right does too. After a pack's last card, Next opens the next pack.
+//           left or right does too. After a pack's last card comes its end: the next pack, the same one again,
+//           or any other by its number.
 // Opened from the study plan it is one pack alone: no picker, and Done after its last card.
 // Nothing to filter and nothing to mark ("students don't need to mark know it or not yet, just they can go
 // to next or back"). The set and the place in each set are kept on the device.
@@ -24,13 +26,13 @@ const COPY = {
   cards: "Cards",
   back: "Back",
   next: "Next",
-  again: "Start over",
+  finish: "Finish",
+  over: "That's the pack.",
   nextPack: "Next pack",
+  again: "Go again",
+  other: "Or pick another pack",
   done: "Done",
-  packs: "Packs",
-  earlier: "Pack before",
-  later: "Pack after",
-  pack: (n: number, of: number) => `Pack ${n} of ${of}`,
+  pack: (n: number) => `Pack ${n}`,
   turnOver: "Turn over",
   turnBack: "Turn back to the front",
   noPrefix: "None",
@@ -164,6 +166,8 @@ export function FlashcardsPage({
   const [deck, setDeck] = useState<DeckId>(only?.deck ?? "prefixes");
   const [at, setAt] = useState<Places>(only ? { ...START, [only.deck]: only.start } : START);
   const [flipped, setFlipped] = useState(false);
+  /* the pack's last card was passed: its end shows in the card's place */
+  const [over, setOver] = useState(false);
   /* which way the last move went, so the new card comes in from that side */
   const [from, setFrom] = useState<"next" | "back" | null>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
@@ -191,7 +195,12 @@ export function FlashcardsPage({
   const packs = useMemo(() => packsOf(cards.length), [cards.length]);
   const packAt = packs.findIndex((p) => index < p.end);
   const pack = packs[packAt];
-  const last = index >= (only?.end ?? cards.length) - 1;
+  const last = index >= (only?.end ?? pack.end) - 1;
+  const overTitle = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    // the Next that was pressed is gone: a keyboard and a screen reader go on from here
+    if (over) overTitle.current?.focus();
+  }, [over]);
   const said = useRef(false);
   useEffect(() => {
     if (!only || !last || said.current) return;
@@ -206,17 +215,26 @@ export function FlashcardsPage({
       setAt(next);
       savePlace(deck, next);
       setFlipped(false);
+      setOver(false);
       setFrom(way);
     },
     [at, deck, cards.length, only]
   );
-  const forward = useCallback(() => go(index + 1, "next"), [go, index]);
-  const backward = useCallback(() => go(index - 1, "back"), [go, index]);
+  const forward = useCallback(() => {
+    if (!last) go(index + 1, "next");
+    else if (!only) setOver(true);
+  }, [go, index, last, only]);
+  const backward = useCallback(() => {
+    // from a pack's end, back to its last card; never into the pack before it
+    if (over) go(index, "back");
+    else if (index > pack.start) go(index - 1, "back");
+  }, [go, index, over, pack.start]);
 
   const choose = (next: DeckId) => {
     if (next === deck) return;
     setDeck(next);
     setFlipped(false);
+    setOver(false);
     setFrom(null);
     savePlace(next, at);
   };
@@ -231,6 +249,8 @@ export function FlashcardsPage({
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || typing(e)) return;
       if (e.key === " ") {
+        // at a pack's end there is no card to turn: Space presses the button it is on
+        if (over) return;
         e.preventDefault();
         if (!e.repeat) setFlipped((f) => !f);
       } else if (e.key === "ArrowRight") {
@@ -242,7 +262,7 @@ export function FlashcardsPage({
       }
     };
     const onKeyUp = (e: KeyboardEvent) => {
-      if (e.key === " " && !typing(e)) e.preventDefault();
+      if (e.key === " " && !over && !typing(e)) e.preventDefault();
     };
     window.addEventListener("keydown", onKey);
     window.addEventListener("keyup", onKeyUp);
@@ -250,7 +270,7 @@ export function FlashcardsPage({
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("keyup", onKeyUp);
     };
-  }, [forward, backward]);
+  }, [forward, backward, over]);
 
   return (
     <div className={`${lib.library} ${styles.page}`}>
@@ -274,29 +294,46 @@ export function FlashcardsPage({
           </div>
         )}
 
-        {!only && packs.length > 1 && (
-          <div className={styles.packs} role="group" aria-label={COPY.packs}>
-            <button
-              type="button"
-              aria-label={COPY.earlier}
-              disabled={packAt === 0}
-              onClick={() => go(packs[packAt - 1].start, "back")}
-            >
-              <Arrow back />
-            </button>
-            <p aria-live="polite">{COPY.pack(packAt + 1, packs.length)}</p>
-            <button
-              type="button"
-              aria-label={COPY.later}
-              disabled={packAt === packs.length - 1}
-              onClick={() => go(packs[packAt + 1].start, "next")}
-            >
-              <Arrow />
-            </button>
+        {over && (
+          <div className={styles.over}>
+            <h2 ref={overTitle} tabIndex={-1}>
+              {COPY.over}
+            </h2>
+            <div className={styles.ways}>
+              {packs[packAt + 1] && (
+                <button
+                  type="button"
+                  className={`${styles.step} ${styles.forward}`}
+                  onClick={() => go(packs[packAt + 1].start, "next")}
+                >
+                  <span>{COPY.nextPack}</span>
+                  <Arrow />
+                </button>
+              )}
+              <button type="button" className={styles.step} onClick={() => go(pack.start, "back")}>
+                <span>{COPY.again}</span>
+              </button>
+            </div>
+            {packs.length > 1 && (
+              <div className={styles.others} role="group" aria-label={COPY.other}>
+                <p>{COPY.other}</p>
+                {packs.map((p, i) => (
+                  <button
+                    key={p.start}
+                    type="button"
+                    aria-label={COPY.pack(i + 1)}
+                    aria-current={i === packAt || undefined}
+                    onClick={() => go(p.start, i < packAt ? "back" : "next")}
+                  >
+                    {i + 1}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
-        {card && (
+        {card && !over && (
           <button
             key={`${deck} ${card.id}`}
             type="button"
@@ -347,7 +384,7 @@ export function FlashcardsPage({
             type="button"
             className={styles.step}
             onClick={backward}
-            disabled={index <= (only?.start ?? 0)}
+            disabled={!over && index <= pack.start}
           >
             <Arrow back />
             <span>{COPY.back}</span>
@@ -355,17 +392,17 @@ export function FlashcardsPage({
           <p className={styles.count} aria-live="polite">
             <b>{index - pack.start + 1}</b> / {pack.end - pack.start}
           </p>
-          {last ? (
+          {over ? null : only && last ? (
             <button
               type="button"
-              className={`${styles.step} ${styles.again} ${only ? styles.forward : ""}`}
-              onClick={() => (only ? onDone?.() : go(0, "back"))}
+              className={`${styles.step} ${styles.again} ${styles.forward}`}
+              onClick={() => onDone?.()}
             >
-              <span>{only ? COPY.done : COPY.again}</span>
+              <span>{COPY.done}</span>
             </button>
           ) : (
             <button type="button" className={`${styles.step} ${styles.forward}`} onClick={forward}>
-              <span>{index === pack.end - 1 ? COPY.nextPack : COPY.next}</span>
+              <span>{last ? COPY.finish : COPY.next}</span>
               <Arrow />
             </button>
           )}

@@ -123,7 +123,6 @@ headline: Our average student gains ${TR.averageGain} points. Yours doesn't have
 text: We built the SAT prep we wish we'd had: overqualified tutors, a portal that knows exactly what your student gets wrong, and a guarantee with our money on the line.
 button: Get my study plan
 button note: ${FREE.questionLimit} practice questions and a full-length practice exam. No payment required.
-parent link: I'm a parent
 
 ## 2 Live classes
 headline: Live classes with only ${w(CLASS)} students.
@@ -570,7 +569,7 @@ bus alt: A student in a window seat on the bus, earbuds in, working through ques
 ## Site
 logo: Karman
 start free: Get started
-portal link: Go to your portal
+portal link: Go to my portal
 program link: The SAT Program
 private link: Private tutoring
 schools link: Schools

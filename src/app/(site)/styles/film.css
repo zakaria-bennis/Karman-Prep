@@ -267,6 +267,12 @@
 .ks .hd .menu i {
   display: none;
 }
+/* between the phone's menu and a full computer width there is no room for every link on one line */
+@media (max-width: 1080px) {
+  .ks .hd .nl-wide {
+    display: none;
+  }
+}
 @media (max-width: 960px) {
   .ks .hd .nl {
     display: none;

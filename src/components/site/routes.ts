@@ -25,6 +25,8 @@ export const ROUTES = {
   cookies: "/cookies",
   signIn: "/auth/sign-in",
   signUp: "/auth/sign-up",
+  /** The plan-finder: it asks student or parent first, so one button serves both. */
+  start: "/onboarding",
   billing: "/billing",
   /** Book a free call, by itself. Optional: a private package is bought with no call. */
   call: "/call",
