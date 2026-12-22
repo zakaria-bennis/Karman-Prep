@@ -24,6 +24,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { forgetSavedCalculator } from "@/lib/quiz/saved-calculator";
 import lib from "./library.module.css";
+import { useMistakeMore } from "./MistakeLogMore";
 import { SavedCalculator } from "./MistakeLogCalculator";
 import {
   MODES,
@@ -144,6 +145,7 @@ export default function MistakeLog({
         ? session?.asked.find((q) => q.id === openQuestion)
         : undefined
       : questions.find((q) => q.id === openQuestion);
+  const more = useMistakeMore(question);
   // the list a question was opened from: the questions before and after it are its neighbors there
   const around = lens === "Sessions" ? (session ? within(session, shown) : []) : listed;
   const place = question ? around.findIndex((q) => q.id === question.id) : -1;
@@ -414,6 +416,8 @@ export default function MistakeLog({
                   }}
                   onStep={{ before: step(-1), after: step(1) }}
                   onSkill={onSkill}
+                  ask={more.ask}
+                  after={more.after}
                 />
               ) : session && listing ? (
                 <SessionQuestions
@@ -458,6 +462,7 @@ export default function MistakeLog({
         slot={question ? calcSlot : null}
         place={rail ? logPane : null}
       />
+      {more.layer}
     </div>
   );
 }

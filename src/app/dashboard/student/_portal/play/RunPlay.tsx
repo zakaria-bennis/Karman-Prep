@@ -29,6 +29,7 @@ import {
   actionSetBookmark,
 } from "@/app/learn/saved-question-actions";
 import { actionUseSecondChance } from "@/app/learn/play-actions";
+import { actionAskAboutQuestion } from "@/app/learn/question-ask-actions";
 import { useRemixHere } from "@/components/learn/remix/useRemixHere";
 import { takeNew, useGenerated } from "./useGenerated";
 import type { RunReview, RunView } from "@/lib/assembler/run-types";
@@ -189,6 +190,9 @@ function InstantPlay({
       shuffleSeed={seed}
       generated={generated}
       onHint={(id) => hinted.current.add(id)}
+      onAsk={(questionId, question, earlier) =>
+        actionAskAboutQuestion({ runId: shown.id, questionId, question, earlier, seed })
+      }
       explanationAfter={
         onScreen && reviews[onScreen]?.isCorrect === false ? remix.under(onScreen) : undefined
       }

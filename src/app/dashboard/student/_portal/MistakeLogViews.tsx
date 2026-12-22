@@ -26,6 +26,7 @@ import MathText from "@/components/learn/MathText";
 import { MathFractions } from "@/components/learn/math-fractions-context";
 import QuestionTable from "@/components/learn/QuestionTable";
 import FigureChoices from "@/components/learn/figures/FigureChoices";
+import type { AskAbout } from "@/components/learn/quiz-shell/explain/ask-state";
 import { Explanation } from "@/components/learn/quiz-shell/Explanation";
 import {
   ExplainedProvider,
@@ -422,6 +423,7 @@ export function QuestionView({
   onStep,
   onSkill,
   calculator,
+  ask,
   after,
 }: {
   student: Student;
@@ -437,7 +439,8 @@ export function QuestionView({
   onSkill: (found: Found) => void;
   /** Takes the place where a bookmarked question's kept calculator puts its button. */
   calculator?: (slot: HTMLElement | null) => void;
-  /** Put at the foot of the explanation. */
+  /** The ask bar at the foot of the explanation, and what goes under it (MistakeLogMore.tsx). */
+  ask?: AskAbout;
   after?: ReactNode;
 }) {
   const made = useGenerated(q.questionId ?? "");
@@ -598,7 +601,7 @@ export function QuestionView({
             })}
           </ol>
         )}
-        <Explanation q={asked} review={review} after={after} />
+        <Explanation q={asked} review={review} ask={ask} after={after} />
       </ExplainedProvider>
     </MathFractions.Provider>
   );

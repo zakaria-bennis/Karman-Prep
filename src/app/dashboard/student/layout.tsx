@@ -22,6 +22,8 @@ import { studentSettings } from "@/lib/portal/student-settings";
 import { StudentModeScript } from "./_portal/StudentModeScript";
 import { quizGuardOff } from "@/lib/integrity/guard-off";
 import { QuizGuardOff } from "@/components/learn/quiz-shell/guard-off";
+import { AskBarOn } from "@/components/learn/quiz-shell/explain/ask-state";
+import { questionAskOn } from "@/lib/question-ask/model";
 import { RemixOn } from "@/components/learn/remix/remix-on";
 import { remixOn } from "@/lib/remix/settings";
 
@@ -37,7 +39,9 @@ export const viewport: Viewport = {
 function Quizzes({ guardOff, children }: { guardOff: boolean; children: React.ReactNode }) {
   return (
     <QuizGuardOff off={guardOff}>
-      <RemixOn on={remixOn(process.env)}>{children}</RemixOn>
+      <AskBarOn on={questionAskOn(process.env)}>
+        <RemixOn on={remixOn(process.env)}>{children}</RemixOn>
+      </AskBarOn>
     </QuizGuardOff>
   );
 }

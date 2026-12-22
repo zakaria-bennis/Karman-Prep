@@ -107,7 +107,8 @@ export async function saveSatDates(
       today,
       source,
       [...chosen, today],
-      ...(tutor ? ([false, tutor] as const) : [])
+      false,
+      tutor
     );
     return { ok: true, chosen: [...chosen, today].sort(), next: today };
   }

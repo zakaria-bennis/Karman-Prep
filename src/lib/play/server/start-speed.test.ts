@@ -242,7 +242,7 @@ describe("Start to first question, and an answer to the next", { timeout: 120_00
 
   it("the Daily 10", async () => {
     const { actionDailyMix } = await import("@/app/learn/play-actions");
-    const r = await measure("Daily 10 start", () => actionDailyMix({ timeZone: "UTC" }));
+    const r = await measure("Daily 10 start", () => actionDailyMix());
     expect(r.value.ok).toBe(true);
     await answerNext("Daily 10 answer to next", (r.value as Opened).value!.view);
   });

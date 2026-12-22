@@ -43,6 +43,8 @@ vi.mock("@/app/learn/saved-question-actions", () => ({
   actionReportProblem: vi.fn(),
   actionSetBookmark: vi.fn(),
 }));
+vi.mock("@/app/learn/remix-actions", () => ({}));
+vi.mock("@/app/learn/question-ask-actions", () => ({}));
 vi.mock("@/app/learn/play-actions", () => ({ actionUseSecondChance: runs.chance }));
 vi.mock("./useGenerated", () => ({ takeNew: () => [], useGenerated: () => ({}) }));
 

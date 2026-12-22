@@ -44,7 +44,7 @@ export async function loadRewardFacts(clerkId: string): Promise<RewardFacts> {
     d.from("student_skill_levels").select("level, answered").eq("student_id", clerkId).limit(500),
     conqueredCount(clerkId),
   ]);
-  const rows = ((levels.data ?? []) as { level: number; answered: number }[]) ?? [];
+  const rows = (levels.data ?? []) as { level: number; answered: number }[];
   return {
     dailyTenDays: days,
     fullTests: tests.count ?? 0,

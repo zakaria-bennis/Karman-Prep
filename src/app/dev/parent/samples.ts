@@ -106,7 +106,7 @@ function dayOf(done: number): DayView {
     task("daily", "Daily 10", "10 questions", "todo", "daily", "mixed"),
     task("lesson", "Circle theorems", "Lesson", "todo", "lesson"),
     task("set", "Circle theorems", "8 questions", "todo"),
-    task("cards", "Transitions", "20 flashcards", "todo", "flashcards", "rw"),
+    task("cards", "Transitions", "20 flashcards", "todo", "cards", "rw"),
     task("challenge", "Challenge", "2 questions", "todo", "challenge", "mixed"),
   ].map((t, i) => (i < done ? { ...t, state: "done" as const } : t));
   return {

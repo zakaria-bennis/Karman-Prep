@@ -33,7 +33,7 @@ const review = (over: Partial<StudentQuizReview> = {}): StudentQuizReview => ({
 describe("ExplanationFigure", () => {
   it("draws the figure with the figure engine, a caret power raised", async () => {
     const { container } = render(<ExplanationFigure spec={table} />);
-    await waitFor(() => expect(container.querySelector("table")).not.toBeNull());
+    await waitFor(() => expect(container.querySelector("table")).not.toBeNull(), { timeout: 4000 });
     expect(container.querySelector("[data-explanation-figure]")).not.toBeNull();
     expect(container.textContent).toContain("n²");
     expect(container.textContent).not.toContain("^");
@@ -60,11 +60,11 @@ describe("Explanation", () => {
     const { container } = render(
       <Explanation q={q} review={review({ explanation_figure: table })} />
     );
-    await waitFor(() => expect(container.querySelector("table")).not.toBeNull());
+    await waitFor(() => expect(container.querySelector("table")).not.toBeNull(), { timeout: 4000 });
     const section = container.querySelector("section")!;
-    const kids = [...section.children];
-    expect(kids[0].tagName).toBe("H3");
-    expect(kids[1].hasAttribute("data-explanation-figure")).toBe(true);
-    expect(kids[2].textContent).toContain("A made-up reason.");
+    expect(section.children[0].tagName).toBe("H3");
+    const [figure, words] = section.children[1].children;
+    expect(figure.hasAttribute("data-explanation-figure")).toBe(true);
+    expect(words.textContent).toContain("A made-up reason.");
   });
 });

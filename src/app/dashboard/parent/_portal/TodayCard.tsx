@@ -6,7 +6,7 @@
 import { motion } from "framer-motion";
 import dynamic from "next/dynamic";
 import DidntLoad from "@/app/dashboard/student/_portal/DidntLoad";
-import { SortIcon } from "@/app/dashboard/student/_portal/HomeworkBits";
+import { SortIcon } from "@/app/dashboard/student/_portal/SortIcon";
 import { Icon } from "@/app/dashboard/student/_portal/practice";
 import type { Equipped } from "@/app/dashboard/student/_portal/equipped";
 import { SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMotion";
