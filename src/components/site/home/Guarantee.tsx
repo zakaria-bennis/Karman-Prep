@@ -99,7 +99,7 @@ function Note({ d, cx, cy = 33 }: { d: string; cx: number; cy?: number }) {
   );
 }
 
-/** One small moving picture per outcome, each acting out its own line: an arrow shot into the bullseye;
+/** One small moving picture per outcome (OutcomePic), each acting out its own line: an arrow shot into the bullseye;
     scissors snipping a banknote in two and a hand taking one half; one hand passing a whole stack of cash
     to another. Ink, with green for the money and red for the bullseye. */
 const PICS: ReactNode[] = [
@@ -182,6 +182,51 @@ const PICS: ReactNode[] = [
   </>,
 ];
 
+/** The picture for outcome `k`: 0 the target hit, 1 the money cut in half, 2 all of it handed back. */
+export function OutcomePic({ k }: { k: number }) {
+  return (
+    <svg className="gua-pic" viewBox="0 0 72 56" aria-hidden="true">
+      {PICS[k % PICS.length]}
+    </svg>
+  );
+}
+
+/** The stamp's own drawing: a worn ink ring with the promise round its edge and the points in the middle. */
+export function StampFace({ stamp, unit, ring }: { stamp: string; unit: string; ring: string }) {
+  return (
+    <svg viewBox="0 0 200 200">
+      <defs>
+        {/* ink that did not take everywhere: a rough edge and a few bare patches */}
+        <filter id="gua-worn" x="-10%" y="-10%" width="120%" height="120%">
+          <feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" seed="7" result="n" />
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" result="d" />
+          <feColorMatrix
+            in="n"
+            type="matrix"
+            values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -3.2 2.5"
+            result="holes"
+          />
+          <feComposite in="d" in2="holes" operator="in" />
+        </filter>
+        <path id="gua-ring" d="M100 100 m-74 0 a74 74 0 1 1 148 0 a74 74 0 1 1 -148 0" />
+      </defs>
+      <g filter="url(#gua-worn)">
+        <circle cx="100" cy="100" r="94" />
+        <circle className="thin" cx="100" cy="100" r="60" />
+        <text className="ring">
+          <textPath href="#gua-ring">{`${ring} · ${ring} · `}</textPath>
+        </text>
+        <text className="big" x="100" y="112" textAnchor="middle">
+          {stamp}
+        </text>
+        <text className="unit" x="100" y="136" textAnchor="middle">
+          {unit}
+        </text>
+      </g>
+    </svg>
+  );
+}
+
 export default function Guarantee({
   outcomes,
   words,
@@ -204,49 +249,12 @@ export default function Guarantee({
       </div>
       {/* the stamp sits at the top right of the section, level with its headline (painted.css) */}
       <div className="gua-stamp" aria-hidden="true" onAnimationStart={landed}>
-        <svg viewBox="0 0 200 200">
-          <defs>
-            {/* ink that did not take everywhere: a rough edge and a few bare patches */}
-            <filter id="gua-worn" x="-10%" y="-10%" width="120%" height="120%">
-              <feTurbulence
-                type="fractalNoise"
-                baseFrequency=".8"
-                numOctaves="2"
-                seed="7"
-                result="n"
-              />
-              <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" result="d" />
-              <feColorMatrix
-                in="n"
-                type="matrix"
-                values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -3.2 2.5"
-                result="holes"
-              />
-              <feComposite in="d" in2="holes" operator="in" />
-            </filter>
-            <path id="gua-ring" d="M100 100 m-74 0 a74 74 0 1 1 148 0 a74 74 0 1 1 -148 0" />
-          </defs>
-          <g filter="url(#gua-worn)">
-            <circle cx="100" cy="100" r="94" />
-            <circle className="thin" cx="100" cy="100" r="60" />
-            <text className="ring">
-              <textPath href="#gua-ring">{`${words.stampRing} · ${words.stampRing} · `}</textPath>
-            </text>
-            <text className="big" x="100" y="112" textAnchor="middle">
-              {words.stamp}
-            </text>
-            <text className="unit" x="100" y="136" textAnchor="middle">
-              {words.stampUnit}
-            </text>
-          </g>
-        </svg>
+        <StampFace stamp={words.stamp} unit={words.stampUnit} ring={words.stampRing} />
       </div>
       <ul className="gua-cards">
         {outcomes.map(([name, line], i) => (
           <li key={name} style={{ "--k": i } as CSSProperties}>
-            <svg className="gua-pic" viewBox="0 0 72 56" aria-hidden="true">
-              {PICS[i % PICS.length]}
-            </svg>
+            <OutcomePic k={i} />
             <b>{name}</b>
             <span>{line}</span>
           </li>
