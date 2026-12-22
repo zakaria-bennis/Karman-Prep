@@ -1,16 +1,17 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { stopHeaders, stopLink } from "@/lib/email-stop/link";
+import { stopHeaders, stopLink, type EmailKind } from "@/lib/email-stop/link";
 
 const parent = vi.hoisted(() => vi.fn(async () => {}));
 const student = vi.hoisted(() => vi.fn(async () => {}));
+const sessions = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock("@/lib/session-reminders/settings", () => ({ stopSessionReminders: sessions }));
 vi.mock("@/lib/parent/daily-email-settings", () => ({ saveDailyEmailChoice: parent }));
 vi.mock("@/lib/student-email/settings", () => ({ stopStudentEmail: student }));
 import { GET, POST } from "./route";
 
 const ID = "3f2b6a7e-0c1d-4e5f-8a9b-0c1d2e3f4a5b";
 const OTHER = "3f2b6a7e-0c1d-4e5f-8a9b-0c1d2e3f4a5c";
-const link = (kind: "student-daily" | "parent-daily") =>
-  stopLink("https://karmanprep.com", kind, ID, "secret");
+const link = (kind: EmailKind) => stopLink("https://karmanprep.com", kind, ID, "secret");
 const post = (url: string) => POST(new Request(url, { method: "POST" }));
 
 beforeEach(() => vi.stubEnv("CRON_SECRET", "secret"));
@@ -32,6 +33,16 @@ it("stops the email the link is for, and no other", async () => {
   expect(parent).not.toHaveBeenCalled();
   await post(link("parent-daily"));
   expect(parent).toHaveBeenCalledWith(ID, null);
+});
+
+it("the session reminder has its own link, and its page says which email it is", async () => {
+  const asked = await GET(new Request(link("session-reminder")));
+  expect(await asked.text()).toContain("Stop the session reminder?");
+  const done = await post(link("session-reminder"));
+  expect(await done.text()).toContain("The session reminder is off");
+  expect(sessions).toHaveBeenCalledWith(ID);
+  expect(student).not.toHaveBeenCalled();
+  expect(parent).not.toHaveBeenCalled();
 });
 
 it("refuses a changed link, and every link when there is no secret", async () => {
