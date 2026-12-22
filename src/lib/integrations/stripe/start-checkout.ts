@@ -33,6 +33,7 @@ import { cohortEnded } from "@/lib/checkout/cohort-ended";
 import { centralDay, testDateOpen } from "@/lib/dates/test-day";
 import { CHECKOUT_NOTICES, withNotice, type CheckoutNotice } from "@/lib/checkout/notices";
 import type { UntypedAdmin } from "@/lib/school/db";
+import { PRO_PLAN, PRO_TRIAL } from "@/lib/marketing/offer";
 
 type CohortRow = {
   status: string | null;
@@ -282,6 +283,8 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
       receiptEmail: email,
       returnUrl: planPayReturnUrl(appUrl),
       ...(sale.expiresAt ? { expiresAt: sale.expiresAt } : {}),
+      // free days once, on an account's first plan: one that held a plan before pays today
+      ...(plan === PRO_PLAN.id && !subs?.length ? { trialDays: PRO_TRIAL.days } : {}),
     });
     after(() => trackServer("checkout_started", userId, { plan, term }));
     return { ok: true, url: planPayPath(own.id) };

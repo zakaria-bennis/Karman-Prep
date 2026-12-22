@@ -317,9 +317,13 @@ export async function createPlanPaySession({
   returnUrl,
   tap = false,
   expiresAt,
+  trialDays,
 }: {
   customerId: string;
   spec: StripePriceSpec;
+  /** A first Pro plan starts with free days (PRO_TRIAL in offer.ts): nothing is charged today, the
+   *  way to pay is kept, and the first payment is taken when the days are up. */
+  trialDays?: number;
   /** When the page stops taking payment (Unix seconds): a package's sale ending within the day
    *  (src/lib/checkout/sale-window.ts). Stripe's own 24 hours otherwise. */
   expiresAt?: number;
@@ -342,14 +346,22 @@ export async function createPlanPaySession({
     ...(buyerId ? { buyerId } : {}),
   };
   const renews = spec.intervalMonths !== null;
-  const ways = (await payWays()).filter((w) => !renews || !ONE_PAYMENT_ONLY.has(w));
+  const trial = renews && trialDays ? trialDays : 0;
+  const ways = (await payWays()).filter(
+    (w) => (!renews || !ONE_PAYMENT_ONLY.has(w)) && (!trial || TRIAL_WAYS.has(w))
+  );
   const shared = {
     customer: customerId,
     ui_mode: "elements" as const,
     return_url: returnUrl,
     allow_promotion_codes: true,
     line_items: [{ price: price.id, quantity: 1 }],
-    metadata: { ...metadata, ...(tap ? { way: "tap" } : {}) },
+    metadata: {
+      ...metadata,
+      ...(tap ? { way: "tap" } : {}),
+      // read back by the payment page (plan-pay.ts), which says $0 today
+      ...(trial ? { trial: String(trial) } : {}),
+    },
     ...expiry(expiresAt),
     ...(await offered(tap, ways)),
   };
@@ -357,7 +369,7 @@ export async function createPlanPaySession({
     return stripe.checkout.sessions.create({
       ...shared,
       mode: "subscription",
-      subscription_data: { metadata },
+      subscription_data: { metadata, ...(trial ? { trial_period_days: trial } : {}) },
     });
   return stripe.checkout.sessions.create({
     ...shared,
@@ -376,6 +388,8 @@ export const PAY_WAYS = ["us_bank_account", "klarna", "affirm", "cashapp", "amaz
 export type PayWay = (typeof PAY_WAYS)[number];
 /** Ways that take one payment and cannot renew a plan (Stripe refuses them in a subscription). */
 const ONE_PAYMENT_ONLY = new Set<PayWay>(["affirm"]);
+/** Ways that can be kept on file with nothing charged today, for a plan that starts with free days. */
+const TRIAL_WAYS = new Set<PayWay>(["us_bank_account", "cashapp", "amazon_pay"]);
 
 let waysKept: { at: number; ways: PayWay[] } | null = null;
 /**

@@ -15,6 +15,8 @@ import { PLAN_RENEWAL, PRIVATE_PACKAGES, PRO_PLAN, formatPrice } from "@/lib/mar
 import { RESERVE } from "@/lib/marketing/reserve-copy";
 import { SITE, section } from "@/lib/marketing/site-copy";
 import { createAdminClient } from "@/lib/supabase/server";
+import { TRIAL_WORDS, startedLine, thenLine } from "@/app/dashboard/student/_portal/trial/words";
+import { isBillingTerm } from "@/lib/integrations/stripe/prices";
 import { planPaid } from "./actions";
 
 export const metadata = { title: "Karman Prep: Payment", robots: { index: false } };
@@ -75,6 +77,12 @@ export default async function PlanPayPage({
     );
   const plan = about(spec.planId, spec.term);
   const amount = formatPrice(spec.amount);
+  // a first Pro plan: free days, so nothing is due today. The day is the buyer's own once the page
+  // is open in their browser; Central until then.
+  const term = isBillingTerm(spec.term) ? spec.term : null;
+  const trialOn = pay.state === "open" && pay.trialDays > 0 && term !== null;
+  const now = new Date();
+  const zone = "America/Chicago";
   const paid = {
     name: "",
     welcome: {
@@ -85,6 +93,7 @@ export default async function PlanPayPage({
     },
     what: plan.name,
     amount,
+    note: trialOn && term ? startedLine(term, now, zone) : null,
     // a parent's account opens the parent portal, where the student is
     next: me?.role === "parent" ? "/dashboard/parent" : "/dashboard/student?welcome=1",
   };
@@ -100,7 +109,7 @@ export default async function PlanPayPage({
             tapSecret={pay.tapSecret}
             publishableKey={process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ""}
             back={cancelPath(spec.planId, me?.role ?? null)}
-            title={plan.name}
+            title={trialOn ? TRIAL_WORDS.payTitle : plan.name}
             what={plan.name}
             amount={amount}
             price={amount}
@@ -118,6 +127,16 @@ export default async function PlanPayPage({
             promo
             notice={retry === "bank" ? RESERVE.payPage.bankFailed : undefined}
             info={pay.ends}
+            trial={
+              trialOn && term
+                ? {
+                    then: thenLine(term, now, zone),
+                    go: TRIAL_WORDS.go,
+                    going: TRIAL_WORDS.starting,
+                    today: TRIAL_WORDS.today,
+                  }
+                : null
+            }
             paid={paid}
           />
         ) : (

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { PRO_TRIAL } from "@/lib/marketing/offer";
 
 const db = vi.hoisted(() => ({
   me: null as null | { id: string; role: string; first_name?: string; last_name?: string },
@@ -248,6 +249,24 @@ describe("the tutor plan", () => {
       successUrl: `${APP}/tutors/welcome`,
       cancelUrl: `${APP}/for-tutors`,
     });
+  });
+
+  it("starts a first Pro plan with the free days, and a returning one without", async () => {
+    db.me = { id: "u1", role: "student" };
+    expect((await startCheckout("user_1", { plan: "pro", term: "quarter" })).ok).toBe(true);
+    expect(client.createPlanPaySession.mock.calls[0][0]).toMatchObject({
+      trialDays: PRO_TRIAL.days,
+    });
+    client.createPlanPaySession.mockClear();
+    db.subs = [{ stripe_customer_id: "cus_9", status: "canceled" }];
+    expect((await startCheckout("user_1", { plan: "pro", term: "quarter" })).ok).toBe(true);
+    expect(client.createPlanPaySession.mock.calls[0][0]).not.toHaveProperty("trialDays");
+  });
+
+  it("gives a private package no free days", async () => {
+    db.me = { id: "u1", role: "student" };
+    expect((await startCheckout("user_1", { plan: "private-10" })).ok).toBe(true);
+    expect(client.createPlanPaySession.mock.calls[0][0]).not.toHaveProperty("trialDays");
   });
 
   it("brings a tutor who is restarting back to their billing page when they leave Stripe", async () => {

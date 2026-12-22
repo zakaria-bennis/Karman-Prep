@@ -54,6 +54,8 @@ export type PlanPayment =
       phone: string;
       /** A package ends the student's Pro plan once paid: said before they pay. */
       ends: string | null;
+      /** Free days before the first payment (a first Pro plan), else 0: the page says $0 today. */
+      trialDays: number;
     }
   /** "clearing": paid from a bank, which takes a few days to arrive. The plan is on meanwhile. */
   | {
@@ -61,6 +63,8 @@ export type PlanPayment =
       spec: StripePriceSpec;
       /** The mobile number given with the payment, "" when Stripe has none. */
       phone: string;
+      /** The plan began with free days: nothing was charged. */
+      trialDays?: number;
       /** A package that ended the student's Pro plan: the line saying so, else null. */
       ended?: string | null;
       /** A package paid after the SAT day began: the page shows a plain receipt in place of the
@@ -106,6 +110,12 @@ const customerOf = (session: Stripe.Checkout.Session) =>
   session.customer && typeof session.customer !== "string" && !session.customer.deleted
     ? session.customer
     : null;
+
+/** The free days a checkout was opened with (createPlanPaySession writes them), else 0. */
+const trialOf = (session: Stripe.Checkout.Session) => {
+  const days = Number(session.metadata?.trial ?? 0);
+  return Number.isInteger(days) && days > 0 && days <= 30 ? days : 0;
+};
 
 /** A finished checkout as the page says it: a bank payment is accepted but not yet arrived. */
 const stateOf = (session: Stripe.Checkout.Session) =>
@@ -242,6 +252,7 @@ export async function planPayment(
         state: stateOf(session),
         spec,
         phone: phoneOf(session),
+        trialDays: trialOf(session),
         ended: done.ok ? done.ended : null,
         late: done.ok && done.late === true,
       };
@@ -297,6 +308,7 @@ export async function planPayment(
           ...(customer.email ? { receiptEmail: customer.email } : {}),
           returnUrl: planPayReturnUrl(appUrl),
           tap: true,
+          ...(trialOf(session) ? { trialDays: trialOf(session) } : {}),
           // ends with the card checkout's sale (sale-window.ts)
           ...(expiresAt ? { expiresAt } : {}),
         }).catch(() => null)
@@ -319,6 +331,7 @@ export async function planPayment(
       email: customer?.email ?? "",
       phone: customer?.phone ?? "",
       ends,
+      trialDays: trialOf(session),
     };
   } catch (e) {
     console.error("[plan-pay] could not open the payment", e);

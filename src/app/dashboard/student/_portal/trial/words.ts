@@ -63,21 +63,31 @@ export function termRows(now: Date): TermRow[] {
   }));
 }
 
-/** Under the terms: nothing today, then what is charged, on which day, and how it ends. */
-export function chargeLine(term: ProTerm, now: Date, timeZone?: string): string {
+/** What is charged once the free days are up, on which day, and how it ends. */
+export function thenLine(term: ProTerm, now: Date, timeZone?: string): string {
   const t = PRO_TERMS.find((x) => x.term === term) ?? PRO_TERMS[0];
   const price = formatPrice(t.price);
   const day = chargeDay(now, timeZone);
-  if (!t.renews) return `$0 today. Then ${price} once on ${day}, for 12 months. It doesn't renew.`;
+  if (!t.renews) return `Then ${price} once on ${day}, for 12 months. It doesn't renew.`;
   const every = t.months === 1 ? "a month" : `every ${t.months} months`;
-  return `$0 today. Then ${price} ${every}, starting ${day}. ${PLAN_RENEWAL}`;
+  return `Then ${price} ${every}, starting ${day}. ${PLAN_RENEWAL}`;
+}
+
+/** Under the terms: nothing today, then what is charged, on which day, and how it ends. */
+export const chargeLine = (term: ProTerm, now: Date, timeZone?: string): string =>
+  `$0 today. ${thenLine(term, now, timeZone)}`;
+
+/** On the screen after the payment page, once the free days have begun. */
+export function startedLine(term: ProTerm, now: Date, timeZone?: string): string {
+  const t = PRO_TERMS.find((x) => x.term === term) ?? PRO_TERMS[0];
+  return `Nothing was charged today. Your first payment is ${formatPrice(t.price)} on ${chargeDay(now, timeZone)}.`;
 }
 
 export const TRIAL_WORDS = {
   title: `Your next ${PRO_TRIAL.days} days of SAT prep are on us`,
   /** What the trial opens, most wanted first. */
   gets: [
-    `${QUESTION_BANK.verifiedCount} questions, the hardest included`,
+    `${QUESTION_BANK.verifiedCount} SAT questions`,
     `${QUESTION_BANK.proTests} full-length exams`,
     "Your predicted SAT score",
     "Workshops and live office hours every week",
@@ -87,6 +97,11 @@ export const TRIAL_WORDS = {
   pick: "How to pay after the trial",
   go: "Start my free trial",
   going: "Opening checkout",
+  /** The payment page (PayStage.tsx): "$0 today", and its button while it works. */
+  today: "today",
+  /** The payment page's heading when the plan starts with the free days. */
+  payTitle: `${PRO_PLAN.name}, free for ${PRO_TRIAL.days} days`,
+  starting: "Starting your trial",
   close: "Close",
   was: "was",
   month: "a month",

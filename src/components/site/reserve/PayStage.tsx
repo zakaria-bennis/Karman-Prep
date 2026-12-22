@@ -160,6 +160,9 @@ export interface PayStageProps {
   notice?: string;
   /** Something to read before paying, such as a plan this payment ends: plain text, not a problem. */
   info?: string | null;
+  /** A plan that starts with free days: nothing is due today. `then` says what is charged after
+   *  them and on which day; `go` and `going` are the button, `today` the word beside "$0". */
+  trial?: { then: string; go: string; going: string; today: string } | null;
   /** What the "paid" screen shows once the payment is made. */
   paid: Omit<PaidProps, "state">;
 }
@@ -407,15 +410,17 @@ export default function PayStage(p: PayStageProps) {
       />
     );
 
-  const total = bill ? money(bill.total) : p.amount;
+  const total = bill ? money(bill.total) : p.trial ? money(0) : p.amount;
   const cut = bill && bill.discount > 0 ? bill : null;
   const named = (W.ways as Record<string, string>)[way];
   const label =
-    way === "us_bank_account"
+    way === "us_bank_account" && !p.trial
       ? W.payBank.replace("{amount}", total)
       : named
         ? W.payWith.replace("{way}", named)
-        : W.pay.replace("{amount}", total);
+        : p.trial
+          ? p.trial.go
+          : W.pay.replace("{amount}", total);
 
   return (
     <div className="gq-card co" data-ready={ready || undefined}>
@@ -425,9 +430,10 @@ export default function PayStage(p: PayStageProps) {
         </a>
         <h1>{p.title}</h1>
         <p className="co-price">
-          <span className="num">{p.amount}</span>
-          {p.per ? <span>{p.per}</span> : null}
+          <span className="num">{p.trial ? money(0) : p.amount}</span>
+          {p.trial ? <span>{p.trial.today}</span> : p.per ? <span>{p.per}</span> : null}
         </p>
+        {p.trial ? <p className="co-then">{p.trial.then}</p> : null}
         <div className="co-bill">
           <p>
             <span>{p.what}</span>
@@ -444,7 +450,7 @@ export default function PayStage(p: PayStageProps) {
                 <span className="num">{p.later.each}</span>
               </p>
             </>
-          ) : (
+          ) : p.trial ? null : (
             <p>
               <span>{W.subtotal}</span>
               <span className="num">{bill ? money(bill.subtotal) : p.amount}</span>
@@ -503,7 +509,7 @@ export default function PayStage(p: PayStageProps) {
               {codeBad}
             </p>
           ) : null}
-          {p.later || cut || !p.per ? (
+          {p.later || cut || !p.per || p.trial ? (
             <p className="co-total">
               <span>{W.total}</span>
               <span className="num">{total}</span>
@@ -588,7 +594,7 @@ export default function PayStage(p: PayStageProps) {
           data-busy={busy || undefined}
           suppressHydrationWarning
         >
-          <span className="lb">{busy ? W.paying : label}</span>
+          <span className="lb">{busy ? (p.trial?.going ?? W.paying) : label}</span>
         </button>
         {bad ? (
           <p className="rs-msg rs-form-msg" role="alert">
