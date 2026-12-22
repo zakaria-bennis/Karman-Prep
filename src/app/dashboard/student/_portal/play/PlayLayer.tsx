@@ -14,6 +14,7 @@
 import gsap from "gsap";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { portalFontVars } from "@/components/portal/fonts";
 import { speedEnd, speedStart } from "@/lib/analytics/speed";
 import { SLOW_WAIT_MS, failedToReach, isOnline, useBrowserOnline } from "@/lib/connection/online";
 import { prefersStill } from "@/lib/painting/motion";
@@ -480,7 +481,12 @@ export function PlayLayer({
 
   const end = phase.at === "ending" || phase.at === "ended" ? phase.end : null;
   return (
-    <div ref={root} className={styles.layer} data-play={request.kind} tabIndex={-1}>
+    <div
+      ref={root}
+      className={`${styles.layer} ${portalFontVars}`}
+      data-play={request.kind}
+      tabIndex={-1}
+    >
       {!placard && (phase.at === "opening" || phase.at === "error") && (
         <div className={styles.grow} data-grow aria-hidden="true" />
       )}

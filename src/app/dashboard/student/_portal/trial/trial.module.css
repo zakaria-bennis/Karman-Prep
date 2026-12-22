@@ -171,7 +171,9 @@
   text-wrap: balance;
 }
 
-.bar button {
+/* [type]: the portal clears every button's own look (.shell button), and which of two equal rules wins
+   would hang on the order the files arrive in */
+.bar button[type] {
   flex: none;
   min-height: 36px;
   padding: 0 16px;
@@ -185,8 +187,17 @@
   transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.45, 1);
 }
 
-.bar button:active {
+.bar button[type]:active {
   transform: scale(0.96);
+}
+
+/* the bar has a row of its own where it would lie on the page's name and its way back; the page is that
+   much shorter, so nothing that fills the window runs off its foot */
+@media (max-width: 959px) {
+  :global(.kp-shell):has(> .bar) > main {
+    --win-h: calc(100dvh / var(--text-k, 1) - 58px);
+    padding-top: 58px;
+  }
 }
 
 @media (max-width: 640px) {
@@ -207,7 +218,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bar button {
+  .bar button[type] {
     transition: none;
   }
 }

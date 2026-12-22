@@ -8,6 +8,11 @@
   inset: 0;
   z-index: 70;
   isolation: isolate;
+  /* it stands on the page's body, outside the portal, so it brings the portal's two faces with it */
+  --font-sans: var(--font-hanken), "Hanken Grotesk", system-ui, sans-serif;
+  --font-serif: var(--font-young-serif), "Young Serif", Georgia, serif;
+  font-family: var(--font-sans);
+  font-variant-numeric: lining-nums;
   /* it takes focus when it opens (hold-focus.ts); the ring belongs to the controls inside it */
   outline: none;
 }
