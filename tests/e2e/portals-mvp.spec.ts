@@ -68,7 +68,7 @@ test.describe("cookie note", () => {
 
   test("Essentials only saves a no and the note leaves", async ({ page, context }) => {
     await page.goto("/about");
-    const note = page.getByRole("dialog").filter({ hasText: "Cookie Monster" });
+    const note = page.getByRole("dialog").filter({ hasText: "Can we use cookies?" });
     await expect(note).toBeVisible();
     await expect(note.getByRole("button", { name: "Allow all" })).toBeVisible();
     await note.getByRole("button", { name: "Essentials only" }).click();
@@ -79,7 +79,7 @@ test.describe("cookie note", () => {
 
   test("Allow all saves a yes", async ({ page, context }) => {
     await page.goto("/faq");
-    const note = page.getByRole("dialog").filter({ hasText: "Cookie Monster" });
+    const note = page.getByRole("dialog").filter({ hasText: "Can we use cookies?" });
     await note.getByRole("button", { name: "Allow all" }).click();
     await expect(note).toHaveCount(0);
     const cookies = await context.cookies();
@@ -96,7 +96,9 @@ test.describe("no cookie note where none is needed", () => {
     const asked = page.waitForResponse((r) => r.url().endsWith("/api/consent") && r.ok());
     await page.goto("/about");
     expect(await (await asked).json()).toEqual({ state: "banner_hidden" });
-    await expect(page.getByRole("dialog").filter({ hasText: "Cookie Monster" })).toHaveCount(0);
+    await expect(page.getByRole("dialog").filter({ hasText: "Can we use cookies?" })).toHaveCount(
+      0
+    );
   });
 });
 

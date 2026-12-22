@@ -14,7 +14,7 @@ test.use({
   extraHTTPHeaders: { "cf-ipcountry": "DE" },
 });
 
-const cardOf = (page: Page) => page.getByRole("dialog").filter({ hasText: "Cookie Monster" });
+const cardOf = (page: Page) => page.getByRole("dialog").filter({ hasText: "Can we use cookies?" });
 
 async function readOnly(page: Page) {
   await page.route("**/*", (r) =>
