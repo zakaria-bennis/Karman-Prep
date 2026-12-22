@@ -20,6 +20,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { fetchSatDatesFromCollegeBoard, SAT_DATES_SOURCE_URL } from "@/lib/sat-dates-source";
 import { STATIC_SAT_DATES } from "@/lib/sat-dates-static";
 import { withCronInstrumentation } from "@/lib/observability/cron";
+import { fromOurCron } from "@/lib/security/cron-secret";
 import { takeRevenueSnapshot } from "@/lib/admin/money/snapshot";
 import { rollPassedSatDates } from "@/lib/student/sat-dates";
 import { dropOldQuestions } from "@/lib/site-ask/limit";
@@ -35,10 +36,8 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export const GET = withCronInstrumentation("sync-sat-dates", async (req: Request) => {
-  // Only Vercel Cron (or the dev operator with the secret) can run this.
-  const authHeader = req.headers.get("authorization");
-  const expected = `Bearer ${process.env.CRON_SECRET ?? ""}`;
-  if (!process.env.CRON_SECRET || authHeader !== expected) {
+  // Only our own scheduled job (or the dev operator with the secret) can run this.
+  if (!fromOurCron(req)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
