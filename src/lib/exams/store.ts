@@ -210,12 +210,16 @@ export type ResponseRow = {
   flagged: boolean;
   /** How it was answered (signals.ts ExamPath). Sent with a save only: grading leaves it as it is. */
   path?: ExamPath | null;
+  /** When the student gave this answer: the later one is kept when two devices differ (answers.ts). */
+  answered_at?: string | null;
 };
 
 export async function readResponses(sittingId: string): Promise<ResponseRow[]> {
   const { data, error } = await db()
     .from("exam_responses")
-    .select("module, position, question_id, answer, is_correct, trial, seconds, changes, flagged")
+    .select(
+      "module, position, question_id, answer, is_correct, trial, seconds, changes, flagged, answered_at"
+    )
     .eq("sitting_id", sittingId)
     .limit(200);
   if (error) throw new Error("Exam answers could not be loaded");
@@ -255,7 +259,7 @@ export async function saveOpenAnswers(input: {
     p_sitting: input.sittingId,
     p_module: input.module,
     p_rows: input.rows.map(
-      ({ position, question_id, answer, trial, seconds, changes, flagged, path }) => ({
+      ({ position, question_id, answer, trial, seconds, changes, flagged, path, answered_at }) => ({
         position,
         question_id,
         answer,
@@ -264,6 +268,7 @@ export async function saveOpenAnswers(input: {
         changes,
         flagged,
         path: path ?? null,
+        answered_at: answered_at ?? null,
       })
     ),
     p_now: input.now.toISOString(),

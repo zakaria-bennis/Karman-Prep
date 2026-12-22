@@ -20,6 +20,7 @@ import {
 import { examPathOf, type ExamPath } from "@/lib/quiz/signals";
 import type { ModuleView } from "@/lib/exams/service";
 import { EXIT_NOTICE } from "./exit-notice";
+import { clearTabTimes, keepTabTime, tabTimes } from "./tab-times";
 import s from "./exam.module.css";
 
 type Entry = {
@@ -29,6 +30,8 @@ type Entry = {
   flagged: boolean;
   /** Every pick and cross-out, for the student profile. */
   path?: ExamPath;
+  /** When this answer was given, on the server's clock: with two devices the later one is kept. */
+  answeredAt: string | null;
 };
 
 const SAVE_EVERY_MS = 15_000;
@@ -93,11 +96,13 @@ export function ExamModule({
   // Exit is waiting for the last save: its controls show busy (no new words)
   const [exiting, setExiting] = useState(false);
 
+  // how far this device's clock is ahead of the server's
+  const drift = useMemo(() => Date.now() - new Date(serverNow).getTime(), [serverNow]);
   // The module's start on this device's clock: the server's deadline, corrected for clock drift.
-  const startedAtMs = useMemo(() => {
-    const drift = Date.now() - new Date(serverNow).getTime();
-    return new Date(module.deadline).getTime() + drift - module.seconds * 1000;
-  }, [module.deadline, module.seconds, serverNow]);
+  const startedAtMs = useMemo(
+    () => new Date(module.deadline).getTime() + drift - module.seconds * 1000,
+    [module.deadline, module.seconds, drift]
+  );
 
   // the module these answers were seeded for: a new copy of the same module (the state read again
   // after a submit that failed) must not put back the server's older answers over unsaved ones
@@ -122,16 +127,29 @@ export function ExamModule({
         seconds: saved?.seconds ?? 0,
         changes: saved?.changes ?? 0,
         flagged: saved?.flagged ?? false,
+        answeredAt: saved?.answeredAt ?? null,
       };
     }
     entries.current = seeded;
     if (typeof window === "undefined") return;
     const stored = loadWorkspaces(attemptKey);
+    const times = tabTimes(attemptKey);
     let changed = false;
     for (const q of module.questions) {
-      const saved = module.saved[q.id];
-      if (!saved || stored[q.id]) continue;
-      stored[q.id] = { ...emptyWorkspace(), answer: saved.answer };
+      const e = seeded[q.id];
+      const mine = stored[q.id];
+      const mineAt = times[q.id] ?? null;
+      // given in this tab after the server's copy (a reload before it was saved): this one stays
+      if (mine && mineAt && Date.parse(mineAt) > Date.parse(e.answeredAt ?? "1970-01-01")) {
+        if (mine.answer !== e.answer) e.changes = Math.min(999, e.changes + 1);
+        seeded[q.id] = { ...e, answer: mine.answer, answeredAt: mineAt };
+        dirty.current = true;
+        continue;
+      }
+      // else the server's copy, which another device may have changed since this tab last showed it
+      // (reliability A9); the tab's own marks on the question stay
+      if (!module.saved[q.id] || mine?.answer === e.answer) continue;
+      stored[q.id] = { ...(mine ?? emptyWorkspace()), answer: e.answer };
       changed = true;
     }
     if (changed) saveWorkspaces(attemptKey, stored);
@@ -221,6 +239,7 @@ export function ExamModule({
       if (inFlight.current) await inFlight.current;
       await onSubmit(list());
       clearWorkspaces(attemptKey);
+      clearTabTimes(attemptKey);
     } finally {
       setSubmitting(false);
     }
@@ -245,7 +264,11 @@ export function ExamModule({
         onSelectAnswer={(id, answer) => {
           const e = entries.current[id];
           if (!e) return;
-          if (e.answer !== answer) e.changes = Math.min(999, e.changes + 1);
+          if (e.answer !== answer) {
+            e.changes = Math.min(999, e.changes + 1);
+            e.answeredAt = new Date(Date.now() - drift).toISOString();
+            keepTabTime(attemptKey, id, e.answeredAt);
+          }
           e.answer = answer;
           dirty.current = true;
         }}
