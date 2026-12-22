@@ -23,6 +23,7 @@ import { examsOnPlan } from "@/lib/exams/plan-exams";
 import { formNumbers } from "@/lib/exams/store";
 import { cannotAssign } from "@/lib/exams/tutor-pick";
 import { getPlan, PLAN_ENTITLEMENTS } from "@/lib/plans";
+import { dayIn } from "@/lib/tutor-portal/paged";
 import { loadStudentView } from "@/lib/tutor-portal/student";
 import { loadClassView, type ClassView } from "@/lib/tutor-portal/class";
 import type { StudentView } from "@/lib/tutor-portal/types";
@@ -30,7 +31,7 @@ import type { StudentView } from "@/lib/tutor-portal/types";
 export type Done<T = undefined> = { ok: true; value: T } | { ok: false; error: string };
 
 const NOT_YOURS = "This student isn't one of yours.";
-/** Untyped: the generated types predate tutor_homework, parent_session_notes and class_attendance. */
+/** Untyped: the generated types predate tutor_homework and parent_session_notes. */
 const db = () => createAdminClient() as unknown as SupabaseClient;
 
 async function writer(): Promise<TutorCaller | string> {
@@ -170,7 +171,7 @@ export async function actionAssign(input: z.infer<typeof assignSchema>): Promise
   const caller = await writer();
   if (typeof caller === "string") return { ok: false, error: caller };
   const { studentClerkId, skillIds, examForm, dueOn } = parsed.data;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = dayIn(caller.zone, Date.now());
   const yearOut = new Date(Date.now() + 365 * 86_400_000).toISOString().slice(0, 10);
   if (dueOn < today || dueOn > yearOut)
     return { ok: false, error: "Pick a due date from today on." };
@@ -238,7 +239,7 @@ export async function actionAssignClass(
   const { cohortId, skillIds, examForm, dueOn } = parsed.data;
   if (!(await leadsClass(caller, cohortId)))
     return { ok: false, error: "This class isn't one of yours." };
-  const today = new Date().toISOString().slice(0, 10);
+  const today = dayIn(caller.zone, Date.now());
   if (dueOn < today) return { ok: false, error: "Pick a due date from today on." };
   const skills = skillIds.map((id) => skill72(id));
   if (skills.some((s) => !s)) return { ok: false, error: "One of those skills wasn't found." };
@@ -321,7 +322,7 @@ export async function actionCancelHomework(input: { id: string }): Promise<Done>
 }
 
 // ---------------------------------------------------------------------------------------------
-// Flags and class attendance
+// Flagged questions
 
 export async function actionAnswerFlag(input: { flagId: string }): Promise<Done> {
   const parsed = z.object({ flagId: uuid }).safeParse(input);
@@ -340,43 +341,6 @@ export async function actionAnswerFlag(input: { flagId: string }): Promise<Done>
     .from("flagged_questions")
     .update({ resolved: true, resolved_by: caller.clerkId, resolved_at: new Date().toISOString() })
     .eq("id", parsed.data.flagId);
-  return error
-    ? { ok: false, error: "That didn't save. Try again." }
-    : { ok: true, value: undefined };
-}
-
-const attendSchema = z.object({ sessionId: uuid, studentUserId: uuid, present: z.boolean() });
-
-export async function actionMarkAttendance(input: z.infer<typeof attendSchema>): Promise<Done> {
-  const parsed = attendSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "That class wasn't found." };
-  const caller = await writer();
-  if (typeof caller === "string") return { ok: false, error: caller };
-  const supa = db();
-  const { data: session } = await supa
-    .from("sessions")
-    .select("cohort_id, scheduled_start")
-    .eq("id", parsed.data.sessionId)
-    .maybeSingle();
-  const cohortId = (session as { cohort_id: string | null } | null)?.cohort_id;
-  if (!cohortId || !(await leadsClass(caller, cohortId)))
-    return { ok: false, error: "This class isn't one of yours." };
-  if (Date.parse((session as { scheduled_start: string }).scheduled_start) > Date.now())
-    return { ok: false, error: "Attendance opens when the class begins." };
-  const { data: member } = await supa
-    .from("cohort_members")
-    .select("user_id")
-    .eq("cohort_id", cohortId)
-    .eq("user_id", parsed.data.studentUserId)
-    .maybeSingle();
-  if (!member) return { ok: false, error: "That student isn't in this class." };
-  const { error } = await supa.from("class_attendance").upsert({
-    session_id: parsed.data.sessionId,
-    student_user_id: parsed.data.studentUserId,
-    present: parsed.data.present,
-    marked_by: caller.userId,
-    marked_at: new Date().toISOString(),
-  });
   return error
     ? { ok: false, error: "That didn't save. Try again." }
     : { ok: true, value: undefined };

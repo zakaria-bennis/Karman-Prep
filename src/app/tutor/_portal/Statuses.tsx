@@ -128,23 +128,23 @@ export default function Statuses({
   // on a desktop the first to review is open until another is chosen
   const shown = open ?? (wide ? (lists?.review[0]?.id ?? null) : null);
 
+  /** Whose status is owed after the one open. */
+  const after = lists?.review.find((r) => r.id !== shown);
+
   const status = shown ? (
     <StatusPage
       key={shown}
       bookingId={shown}
       reviewed={shown === open ? reviewed : 0}
-      stacked
       title={all.find((i) => i.id === shown)?.who}
       onSent={load}
-      onDone={() => {
-        const next = lists?.review.find((r) => r.id !== shown);
-        pick(wide ? (next?.id ?? null) : null);
-      }}
+      next={after?.who.split(" ")[0]}
+      onDone={() => (after ? pick(after.id) : onGo({ page: "today" }))}
     />
   ) : null;
 
   // a phone with a status open: the status alone (Chat's heading leads back)
-  if (!wide && open) return status;
+  if (!wide && open) return <div className={st.side}>{status}</div>;
 
   const total = all.length;
   const section = (list: "review" | "waiting" | "sent", items: StatusItem[]) =>

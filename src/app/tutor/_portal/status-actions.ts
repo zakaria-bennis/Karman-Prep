@@ -18,6 +18,7 @@ import {
   type Channel,
   type StatusDraft,
 } from "@/lib/tutor-portal/status-server";
+import { consumeTokenForBooking } from "@/lib/supabase/queries/tokens";
 import { parseTranscript, transcriptText } from "@/lib/tutor-portal/transcript";
 import { pullZoomTranscript, zoomMeeting } from "@/lib/tutor-portal/zoom";
 import type { Done } from "./actions";
@@ -102,6 +103,38 @@ export async function actionSendStatus(
   const { subject, text, via } = parsed.data;
   const res = await sendStatus(caller, parsed.data.bookingId, booking, { subject, text }, via);
   return res.ok ? { ok: true, value: res.sent } : res;
+}
+
+const absentSchema = z.object({ bookingId, undo: z.boolean() });
+
+/** The student never came: the session is marked missed, as the Zoom webhook does on its own
+ *  (finalizeAttendanceForMeeting), so nobody is asked for a status. `undo` puts it back as held. */
+export async function actionNoShow(input: z.infer<typeof absentSchema>): Promise<Done> {
+  const parsed = absentSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "That session wasn't found." };
+  const caller = await tutorWriter();
+  if (typeof caller === "string") return { ok: false, error: caller };
+  const { bookingId: id, undo } = parsed.data;
+  const booking = await ownsBooking(caller, id);
+  if (!booking) return { ok: false, error: NOT_YOURS };
+  if (Date.parse(booking.start) > Date.now())
+    return { ok: false, error: "This session hasn't begun yet." };
+  const { data, error } = await db()
+    .from("bookings")
+    .update({ status: undo ? "completed" : "no_show" })
+    .eq("id", id)
+    .in("status", undo ? ["no_show"] : ["scheduled", "completed"])
+    // a session whose status went out was held, and is on its way to being paid
+    .or("recap_email_sent.is.null,recap_email_sent.eq.false")
+    .select("id");
+  if (error) return { ok: false, error: "That didn't save. Try again." };
+  if ((data ?? []).length === 0)
+    return { ok: false, error: "This session's status already went out." };
+  if (!undo)
+    await consumeTokenForBooking({ bookingId: id, reason: "no_show" }).catch((e: unknown) =>
+      console.error("[tutor] a missed session's token was not marked used:", e)
+    );
+  return { ok: true, value: undefined };
 }
 
 // ---------------------------------------------------------------------------------------------

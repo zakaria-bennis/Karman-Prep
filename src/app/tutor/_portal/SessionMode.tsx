@@ -1,53 +1,34 @@
 "use client";
 
-// Session mode: Start on Zoom, the plan to tick off as it is taught, and the student's missed
-// questions one at a time in the Mistake Log's own question view (the one the student knows), large
-// enough to share on screen. "End session" opens the session's status in Chat's Statuses
-// (Statuses.tsx).
+// Session mode, to teach from and to share on screen. The plan runs down the left as steps, each with
+// the questions the student missed on that skill; what they flagged and their other misses follow
+// (src/lib/tutor-portal/steps.ts). The question is at the right with its answer hidden, and one button
+// carries the whole session: Show answer, Next question, Next skill, End session. Ending opens the
+// session's status in Chat's Statuses.
 //   ?student=<clerk id>&session=<booking id>   a Private session
-//   ?student=<clerk id>&session=review          going through misses with no booking
-import { useEffect, useMemo, useState } from "react";
-import { QuestionView } from "@/app/dashboard/student/_portal/MistakeLogViews";
+//   ?student=<clerk id>&session=review          the same questions with no booking
+import { useMemo, useState } from "react";
 import { fromReal, type Asked } from "@/app/dashboard/student/_portal/mistakeLogData";
-import { buildSkills } from "@/app/dashboard/student/_portal/skills72";
-import lib from "@/app/dashboard/student/_portal/library.module.css";
 import mlog from "@/app/dashboard/student/_portal/mistakeLog.module.css";
-import { Empty, Head } from "./Bits";
-import type { Go } from "./go";
-import { usePlan } from "./BriefTiles";
-import { StartZoom } from "./StartZoom";
-import { useStudentView } from "./useStudentView";
+import { useClock } from "@/app/dashboard/student/_portal/homeworkMotion";
+import { buildSkills } from "@/app/dashboard/student/_portal/skills72";
+import { glass } from "@/components/portal-kit/kit";
+import kit from "@/components/portal-kit/kit.module.css";
+import { stepsOf, type Step } from "@/lib/tutor-portal/steps";
 import type { StudentView } from "@/lib/tutor-portal/types";
+import { actionAnswerFlag } from "./actions";
+import { Chev, Empty, Head } from "./Bits";
+import { markDone } from "./doneToday";
+import type { Go } from "./go";
+import { StartZoom } from "./StartZoom";
+import { TeachQuestion } from "./TeachQuestion";
+import { DOOR_MS, useTutor } from "./tutorData";
+import { usePlan } from "./usePlan";
+import { useStudentView } from "./useStudentView";
+import s from "./session.module.css";
 import t from "./tutor.module.css";
 
-function PlanChips({ clerkId, view }: { clerkId: string; view: StudentView }) {
-  const [plan, save, error] = usePlan(view.plan, { studentClerkId: clerkId });
-  if (plan.length === 0) return null;
-  return (
-    <nav className={`${t.glass} ${t.queue}`} aria-label="Teach today">
-      {/* a failed save puts the chip back; say so, as the brief does */}
-      {error && (
-        <span className={t.err} role="status">
-          {error}
-        </span>
-      )}
-      {plan.map((p, i) => (
-        <button
-          key={p.skill}
-          type="button"
-          className={t.planChip}
-          aria-pressed={p.covered}
-          onClick={() => {
-            save(plan.map((x, k) => (k === i ? { ...x, covered: !x.covered } : x)));
-          }}
-        >
-          {p.covered ? "✓ " : ""}
-          {p.skill}
-        </button>
-      ))}
-    </nav>
-  );
-}
+type Question = Asked & { skill: string };
 
 export default function SessionMode({
   clerkId,
@@ -59,131 +40,329 @@ export default function SessionMode({
   onGo: Go;
 }) {
   const [got, again] = useStudentView(clerkId);
-  const [at, setAt] = useState(0);
-  const [seen, setSeen] = useState<Set<string>>(new Set());
   const real = bookingId !== "review";
-
-  const view = got.state === "ready" ? got.view : null;
-  const queue: Asked[] = useMemo(() => {
-    if (!view) return [];
-    const all = fromReal(view.student.sittings ?? [], buildSkills(view.skills)).flatMap(
-      (s) => s.asked
-    );
-    const byId = new Map(all.map((q) => [q.id, q]));
-    const picked = view.brief.queue.map((id) => byId.get(id)).filter((q): q is Asked => !!q);
-    return picked.length > 0
-      ? picked
-      : all.filter((q) => !q.right && view.student.days - q.day <= 14).slice(0, 12);
-  }, [view]);
-  const q = queue[at];
-  useEffect(() => {
-    if (q) setSeen((s) => (s.has(q.id) ? s : new Set(s).add(q.id)));
-  }, [q]);
-
-  const back = { label: view?.first ?? "Student", go: () => onGo({ student: clerkId }) };
+  const title = real ? "Session" : "Questions";
+  const back = {
+    label: got.state === "ready" ? got.view.first : "Student",
+    go: () => onGo({ student: clerkId }),
+  };
   if (got.state === "loading")
     return (
       <div className={t.page}>
-        <Head title="Session" back={back} />
-        <div className={t.skeleton} style={{ height: 420 }} />
+        <Head title={title} back={back} />
       </div>
     );
-  if (got.state === "error" || !view)
+  if (got.state === "error")
     return (
       <div className={t.page}>
-        <Head title="Session" back={back} />
-        <section className={t.glass}>
-          <Empty title="This session didn't open" line={got.state === "error" ? got.error : ""}>
-            <button type="button" className={t.soft} onClick={again}>
+        <Head title={title} back={back} />
+        <section className={`${glass} ${s.pane}`}>
+          <Empty title="This session didn't open" line={got.error}>
+            <button type="button" className={kit.go} onClick={again}>
               Try again
             </button>
           </Empty>
         </section>
       </div>
     );
+  return <Teach view={got.view} bookingId={real ? bookingId : null} back={back} onGo={onGo} />;
+}
 
-  const coveredQs = queue.filter((x) => seen.has(x.id));
-  const step = (to: number) => () => {
-    setAt(to);
+/** "42 min left", from ten minutes before a session to its end. */
+function Left({ start, end }: { start: string; end: string }) {
+  const now = useClock();
+  const from = Date.parse(start);
+  const to = Date.parse(end);
+  if (now < from - DOOR_MS || now > to) return null;
+  return (
+    <span className={s.leftNow} role="timer">
+      {now < from
+        ? `Starts in ${Math.ceil((from - now) / 60_000)} min`
+        : `${Math.ceil((to - now) / 60_000)} min left`}
+    </span>
+  );
+}
+
+function Teach({
+  view,
+  bookingId,
+  back,
+  onGo,
+}: {
+  view: StudentView;
+  bookingId: string | null;
+  back: { label: string; go: () => void };
+  onGo: Go;
+}) {
+  const data = useTutor();
+  const [plan, save, planError] = usePlan(view.plan, { studentClerkId: view.clerkId });
+  /** Flags answered on this page. */
+  const [answered, setAnswered] = useState<string[]>([]);
+  const [flagError, setFlagError] = useState<string | null>(null);
+  const [shown, setShown] = useState<ReadonlySet<string>>(new Set());
+  const asked = useMemo(
+    (): Question[] =>
+      fromReal(view.student.sittings ?? [], buildSkills(view.skills))
+        .flatMap((x) => x.asked)
+        .map((q) => ({ ...q, skill: q.found.skill.name })),
+    [view]
+  );
+  const flags = useMemo(() => {
+    // the flagged questions, drawn as the rest are: one made-up sitting of their own
+    const [sitting] = fromReal(
+      [
+        {
+          id: "flagged",
+          day: view.student.days,
+          mode: "skill",
+          name: "Flagged",
+          at: 0,
+          asked: view.flagged.flatMap((f) => (f.question ? [f.question] : [])),
+        },
+      ],
+      buildSkills(view.skills)
+    );
+    return view.flagged
+      .filter((f) => !answered.includes(f.flag.id))
+      .map(({ flag, question }) => {
+        const q = question && sitting?.asked.find((x) => x.id === question.id);
+        return { flag, q: q ? { ...q, skill: q.found.skill.name } : null };
+      });
+  }, [view, answered]);
+  const steps = stepsOf({ asked, plan, flags, queue: view.brief.queue });
+  // opened to go through questions with some flagged, it opens on those; else on what is not covered
+  const [stepId, setStepId] = useState(() => {
+    const flagged = steps.find((x) => x.kind === "flagged");
+    return (
+      (!bookingId ? flagged : undefined) ??
+      steps.find((x) => !x.covered && x.questions.length > 0) ??
+      steps[0]
+    )?.id;
+  });
+  const [at, setAt] = useState(0);
+
+  const stepAt = Math.max(
+    0,
+    steps.findIndex((x) => x.id === stepId)
+  );
+  const step: Step<Question> | undefined = steps[stepAt];
+  const number = Math.min(at, Math.max(0, (step?.questions.length ?? 1) - 1));
+  const q = step?.questions[number];
+  const open = !!q && shown.has(q.id);
+  const flag = step?.flags.find((f) => f.question === q?.id)?.flag;
+  /** Flags on questions no longer in the bank. */
+  const lost = step?.flags.filter((f) => f.question === null) ?? [];
+  const session = data.sessions.find((x) => x.id === bookingId);
+
+  const goTo = (id: string, question = 0) => {
+    setStepId(id);
+    setAt(question);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+  const cover = (i: number | undefined, covered: boolean) => {
+    if (i !== undefined && !data.readOnly && plan[i]?.covered !== covered)
+      save(plan.map((p, k) => (k === i ? { ...p, covered } : p)));
+  };
+  const end = () =>
+    bookingId
+      ? onGo({ page: "chat", view: "statuses", status: bookingId, reviewed: shown.size })
+      : back.go();
+  const answer = async (id: string) => {
+    setFlagError(null);
+    const r = await actionAnswerFlag({ flagId: id }).catch(() => null);
+    if (!r?.ok) return setFlagError(r?.error ?? "That didn't save. Try again.");
+    setAnswered((was) => [...was, id]);
+    setAt(0);
+    markDone({ id: `flag ${id}`, kind: "flag", name: `${view.first}'s flagged question` });
+  };
+
+  const more = !!step && number < step.questions.length - 1;
+  const following = steps[stepAt + 1];
+  const main =
+    q && !open
+      ? { name: "Show answer", go: () => setShown((was) => new Set(was).add(q.id)) }
+      : more
+        ? { name: "Next question", go: () => goTo(step.id, number + 1) }
+        : following
+          ? {
+              name: following.kind === "skill" ? "Next skill" : `Next: ${following.title}`,
+              go: () => {
+                cover(step?.at, true);
+                goTo(following.id);
+              },
+            }
+          : {
+              name: bookingId ? "End session" : "Done",
+              go: () => {
+                cover(step?.at, true);
+                end();
+              },
+            };
 
   return (
-    <div className={`${t.page} ${t.session}`}>
-      <Head title={real ? "Session" : "Misses"} back={back}>
-        {real ? (
-          <>
-            <StartZoom bookingId={bookingId} />
-            <button
-              type="button"
-              className={t.soft}
-              onClick={() =>
-                // the status is written and sent in Chat's Statuses (founder, 2026-12-20)
-                onGo({
-                  page: "chat",
-                  view: "statuses",
-                  status: bookingId,
-                  reviewed: coveredQs.length,
-                })
-              }
-            >
-              End session
-            </button>
-          </>
-        ) : (
-          <button type="button" className={t.soft} onClick={back.go}>
-            Done
+    <div className={t.page}>
+      <Head title={bookingId ? "Session" : "Questions"} back={back}>
+        {session && <Left start={session.start} end={session.end} />}
+        {bookingId && <StartZoom bookingId={bookingId} quiet />}
+        {main.go !== end && main.name !== "End session" && main.name !== "Done" && (
+          <button type="button" className={kit.quiet} onClick={end}>
+            {bookingId ? "End session" : "Done"}
           </button>
         )}
       </Head>
-      <>
-        {real && <PlanChips clerkId={clerkId} view={view} />}
-        {queue.length === 0 ? (
-          <section className={t.glass}>
-            <Empty
-              title="Nothing missed since last time"
-              line={`${view.first}'s missed questions line up here, flagged ones first.`}
-            />
-          </section>
-        ) : (
-          <>
-            <nav className={`${t.glass} ${t.queue}`} aria-label="Questions">
-              {queue.map((x, i) => (
-                <button
-                  key={x.id}
-                  type="button"
-                  aria-current={i === at}
-                  aria-label={`Question ${i + 1}, ${x.found.skill.name}${seen.has(x.id) ? ", covered" : ""}`}
-                  data-covered={(seen.has(x.id) && i !== at) || undefined}
-                  onClick={step(i)}
-                >
-                  {i + 1}
-                </button>
+      {!step ? (
+        <section className={`${glass} ${s.pane}`}>
+          <Empty
+            title="Nothing to go through yet"
+            line={`What ${view.first} misses in practice lines up here, flagged questions too.`}
+          />
+        </section>
+      ) : (
+        <div className={s.session}>
+          <nav className={`${glass} ${s.steps}`} aria-label="This session">
+            <ol>
+              {steps.map((x) => (
+                <li key={x.id}>
+                  <button
+                    type="button"
+                    aria-current={x.id === step.id ? "step" : undefined}
+                    data-kind={
+                      x.kind !== "skill"
+                        ? "other"
+                        : x.questions[0]?.found.section === "Math"
+                          ? "math"
+                          : "rw"
+                    }
+                    onClick={() => goTo(x.id)}
+                  >
+                    <i aria-hidden="true">
+                      {x.covered ? (
+                        <svg viewBox="0 0 24 24" width="18" height="18">
+                          <path d="M5.500 12.500l4.500 4.500 8.500-10" />
+                        </svg>
+                      ) : x.at !== undefined ? (
+                        x.at + 1
+                      ) : x.kind === "flagged" ? (
+                        <svg viewBox="0 0 24 24" width="18" height="18">
+                          <path d="M7 20V4.500c4-2 6.500 2 11 0V13c-4.500 2-7-2-11 0" />
+                        </svg>
+                      ) : (
+                        <svg viewBox="0 0 24 24" width="18" height="18">
+                          <path d="M7 7l10 10M17 7L7 17" />
+                        </svg>
+                      )}
+                    </i>
+                    <span>
+                      <b>{x.title}</b>
+                      <small>
+                        {x.covered
+                          ? "Covered"
+                          : x.kind === "flagged"
+                            ? `${x.flags.length} to answer`
+                            : x.questions.length === 0
+                              ? "No recent misses"
+                              : `${x.questions.length} ${x.questions.length === 1 ? "question" : "questions"}`}
+                      </small>
+                    </span>
+                  </button>
+                </li>
               ))}
-            </nav>
-            <div className={`${lib.library} ${mlog.mistakes} ${t.sessionWrap}`}>
-              <div className={`figure-glass ${lib.glass} ${mlog.reading}`}>
-                <div key={q.id} className={mlog.sheet}>
-                  <QuestionView
-                    student={view.student}
-                    q={{ ...q, number: at + 1 }}
-                    marked={{ bookmarked: false, flagged: false }}
-                    flags={false}
-                    named={false}
-                    ways={{}}
-                    onMark={() => undefined}
-                    onStep={{
-                      before: at > 0 ? step(at - 1) : undefined,
-                      after: at < queue.length - 1 ? step(at + 1) : undefined,
-                    }}
-                    onSkill={() => undefined}
-                  />
-                </div>
+            </ol>
+            {planError && (
+              <p className={s.problem} role="alert">
+                {planError}
+              </p>
+            )}
+          </nav>
+
+          <section className={`${glass} ${mlog.mistakes} ${s.pane}`} aria-label={step.title}>
+            <header>
+              <div>
+                <h2>{step.title}</h2>
+                {q && (
+                  <p>
+                    Question {number + 1} of {step.questions.length}
+                  </p>
+                )}
               </div>
-            </div>
-          </>
-        )}
-      </>
+              {step.questions.length > 1 && (
+                <div className={s.around}>
+                  <button
+                    type="button"
+                    aria-label="Question before"
+                    disabled={number === 0}
+                    onClick={() => goTo(step.id, number - 1)}
+                  >
+                    <Chev />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Question after"
+                    disabled={!more}
+                    onClick={() => goTo(step.id, number + 1)}
+                  >
+                    <Chev />
+                  </button>
+                </div>
+              )}
+            </header>
+            {flag && (
+              <div className={s.flag}>
+                <p>
+                  <b>{view.first} asked</b> {flag.note || "for help with this one."}
+                </p>
+                {!data.readOnly && (
+                  <button type="button" className={kit.quiet} onClick={() => void answer(flag.id)}>
+                    Answered
+                  </button>
+                )}
+              </div>
+            )}
+            {q ? (
+              <div key={q.id} className={`figure-glass ${mlog.sheet} ${s.words}`}>
+                <TeachQuestion q={q} first={view.first} shown={open} />
+              </div>
+            ) : step.kind === "skill" ? (
+              <Empty
+                title="No recent misses"
+                line={`${view.first} hasn't missed this in two months of practice. Teach it from your own examples.`}
+              />
+            ) : null}
+            {lost.map(({ flag: f }) => (
+              <div key={f.id} className={s.flag}>
+                <p>
+                  <b>{view.first} asked</b> {f.note || "about a question that is no longer here."}
+                </p>
+                {!data.readOnly && (
+                  <button type="button" className={kit.quiet} onClick={() => void answer(f.id)}>
+                    Answered
+                  </button>
+                )}
+              </div>
+            ))}
+            {flagError && (
+              <p className={s.problem} role="alert">
+                {flagError}
+              </p>
+            )}
+            <footer>
+              <button type="button" className={kit.go} onClick={main.go}>
+                {main.name}
+              </button>
+              {step.kind === "skill" && !data.readOnly && (
+                <button
+                  type="button"
+                  className={kit.quiet}
+                  aria-pressed={step.covered}
+                  onClick={() => cover(step.at, !step.covered)}
+                >
+                  {step.covered ? "Not covered yet" : "Mark covered"}
+                </button>
+              )}
+            </footer>
+          </section>
+        </div>
+      )}
     </div>
   );
 }
