@@ -184,6 +184,10 @@ async function fetchAttendanceLog(
   return (data as AttendanceLogRow | null) ?? null;
 }
 
+/** Whether this moment is already among the recorded ones (however each is written). */
+const seen = (moments: readonly string[], at: string) =>
+  moments.some((m) => new Date(m).getTime() === new Date(at).getTime());
+
 /** Append a join timestamp. No-op if there's already an unmatched
  *  prior join (Zoom sometimes fires duplicates). */
 export async function recordParticipantJoin(args: {
@@ -212,6 +216,8 @@ export async function recordParticipantJoin(args: {
     // Unmatched prior join — duplicate event, ignore.
     return;
   }
+  // Zoom sending the same join again after its leave: the time was already counted
+  if (seen(existing.join_events, args.joinTime)) return;
 
   const { error } = await supabase
     .from("attendance_logs")
@@ -241,6 +247,9 @@ export async function recordParticipantLeave(args: {
     );
     return;
   }
+
+  // Zoom sending the same leave again after a new join: that join is still open
+  if (seen(existing.leave_events, args.leaveTime)) return;
 
   const unmatchedJoinTime = existing.join_events[existing.join_events.length - 1];
   const intervalSeconds = Math.max(

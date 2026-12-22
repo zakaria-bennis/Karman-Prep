@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { withCronInstrumentation } from "@/lib/observability/cron";
+import { fromOurCron } from "@/lib/security/cron-secret";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -8,8 +9,7 @@ export const dynamic = "force-dynamic";
 // CSV inbox must never feed the legacy bulk importer, even if a completed job
 // or an old caller still invokes this URL with the cron secret.
 export const POST = withCronInstrumentation("ingest-csv-inbox", async (req: Request) => {
-  const expected = process.env.CRON_SECRET;
-  if (!expected || req.headers.get("authorization") !== `Bearer ${expected}`) {
+  if (!fromOurCron(req)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
   return NextResponse.json(

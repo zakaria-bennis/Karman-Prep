@@ -94,7 +94,7 @@ async function loadBookingPeople(booking: BookingRow): Promise<{
 } | null> {
   const supa = createAdminClient();
 
-  const [{ data: student }, { data: tutor }, { data: parentLinks }] = await Promise.all([
+  const [studentRead, tutorRead, linksRead] = await Promise.all([
     supa
       .from("users")
       .select("id, email, first_name, last_name")
@@ -110,6 +110,10 @@ async function loadBookingPeople(booking: BookingRow): Promise<{
       .select("parent_user_id")
       .eq("student_user_id", booking.student_id),
   ]);
+  // a read that failed is not "no such person": thrown, so Cal is told and the event is not lost
+  const failed = studentRead.error ?? tutorRead.error ?? linksRead.error;
+  if (failed) throw new Error(`booking people could not be read: ${failed.message}`);
+  const [student, tutor, parentLinks] = [studentRead.data, tutorRead.data, linksRead.data];
 
   if (!student || !tutor) return null;
 
@@ -137,7 +141,7 @@ function resolveStudentTimeZone(payload: CalBookingPayload, studentEmail: string
   return "America/New_York";
 }
 
-export const POST = withWebhookInstrumentation("cal", async (req: Request) => {
+async function handle(req: Request): Promise<Response> {
   const secret = process.env.CAL_WEBHOOK_SECRET;
   if (!secret) {
     console.error("[cal-webhook] CAL_WEBHOOK_SECRET is not set");
@@ -369,4 +373,8 @@ export const POST = withWebhookInstrumentation("cal", async (req: Request) => {
   }
 
   return NextResponse.json({ received: true });
-});
+}
+
+// a throw outside the switch (the booking could not be read) answers 500, not 200: every step is safe
+// to repeat, and a 200 would drop the event
+export const POST = withWebhookInstrumentation("cal", handle, { retryOnError: true });

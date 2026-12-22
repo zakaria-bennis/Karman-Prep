@@ -11,12 +11,12 @@
 import { NextResponse } from "next/server";
 import { sendTrialReminders } from "@/lib/billing/trial-reminder";
 import { withCronInstrumentation } from "@/lib/observability/cron";
+import { fromOurCron } from "@/lib/security/cron-secret";
 
 export const runtime = "nodejs";
 
 export const POST = withCronInstrumentation("trial-reminders", async (req: Request) => {
-  const expected = `Bearer ${process.env.CRON_SECRET ?? ""}`;
-  if (!process.env.CRON_SECRET || req.headers.get("authorization") !== expected) {
+  if (!fromOurCron(req)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   return NextResponse.json({ sent: await sendTrialReminders() });

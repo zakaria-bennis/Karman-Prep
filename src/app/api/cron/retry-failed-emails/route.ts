@@ -35,6 +35,7 @@ import {
 } from "@/lib/integrations/resend/booking-emails";
 import { updateBooking } from "@/lib/supabase/queries/bookings";
 import { withCronInstrumentation } from "@/lib/observability/cron";
+import { fromOurCron } from "@/lib/security/cron-secret";
 import { runDailyParentEmailsNow } from "@/lib/parent/daily-email-cron";
 import { runStudentEmailsNow } from "@/lib/student-email/cron";
 import { runParentAlertsNow } from "@/lib/parent/alerts-cron";
@@ -48,8 +49,7 @@ const BATCH_SIZE = 20;
 const INTEGRITY_LIMIT_MS = 20_000;
 
 export const POST = withCronInstrumentation("retry-failed-emails", async (req: Request) => {
-  const expected = `Bearer ${process.env.CRON_SECRET ?? ""}`;
-  if (!process.env.CRON_SECRET || req.headers.get("authorization") !== expected) {
+  if (!fromOurCron(req)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

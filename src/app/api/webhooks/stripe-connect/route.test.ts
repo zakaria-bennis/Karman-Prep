@@ -4,6 +4,11 @@ const m = vi.hoisted(() => ({
   saveError: false,
   nextRow: true,
   attempts: 0,
+  event: null as null | { id: string; type: string; data: { object: Record<string, unknown> } },
+  signatureOk: true,
+  enabledNow: true,
+  payout: null as null | { id: string; status: string; session_ids: string[] },
+  writes: [] as { table: string; row: Record<string, unknown> }[],
 }));
 vi.mock("@sentry/nextjs", () => ({
   setTag: vi.fn(),
@@ -21,11 +26,19 @@ vi.mock("stripe", () => ({
       return {};
     }
     webhooks = {
-      constructEvent: () => ({
-        id: "evt_fixture",
-        type: "account.updated",
-        data: { object: { id: "acct_fixture", payouts_enabled: true } },
-      }),
+      constructEventAsync: async () => {
+        if (!m.signatureOk) throw new Error("no match");
+        return (
+          m.event ?? {
+            id: "evt_fixture",
+            type: "account.updated",
+            data: { object: { id: "acct_fixture", payouts_enabled: true } },
+          }
+        );
+      },
+    };
+    accounts = {
+      retrieve: async (id: string) => ({ id, payouts_enabled: m.enabledNow }),
     };
   },
 }));
@@ -36,10 +49,13 @@ vi.mock("@/lib/supabase/server", () => ({
       const query = {
         insert: () => query,
         select: () => query,
-        update: () => {
+        update: (row: Record<string, unknown>) => {
           updating = true;
+          m.writes.push({ table, row });
           return query;
         },
+        in: async () => ({ error: null }),
+        maybeSingle: async () => ({ data: m.payout, error: null }),
         eq: () =>
           table === "users"
             ? Promise.resolve({
@@ -72,6 +88,11 @@ beforeEach(() => {
   m.saveError = false;
   m.nextRow = true;
   m.attempts = 0;
+  m.event = null;
+  m.signatureOk = true;
+  m.enabledNow = true;
+  m.payout = null;
+  m.writes = [];
   vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_synthetic");
   vi.stubEnv("STRIPE_CONNECT_WEBHOOK_SECRET", "synthetic");
   vi.stubEnv("ADMIN_NOTIFICATION_EMAIL", "");
@@ -94,4 +115,22 @@ it.each(["success", "retry", "give-up"])(
 it("does not acknowledge missing state rows", async () => {
   m.nextRow = false;
   expect((await POST(request())).status).toBe(500);
+});
+it("refuses an event whose signature does not match, and writes nothing", async () => {
+  m.signatureOk = false;
+  expect((await POST(request())).status).toBe(401);
+  expect(m.writes).toEqual([]);
+});
+it("saves the account as Stripe has it now, not as a late event saw it", async () => {
+  m.enabledNow = false;
+  expect((await POST(request())).status).toBe(200);
+  expect(m.writes.find((w) => w.table === "users")?.row).toMatchObject({
+    stripe_payouts_enabled: false,
+  });
+});
+it("leaves a failed payout failed when its older paid event arrives late", async () => {
+  m.event = { id: "evt_paid", type: "payout.paid", data: { object: { id: "po_fixture" } } };
+  m.payout = { id: "req", status: "failed", session_ids: ["s1"] };
+  expect((await POST(request())).status).toBe(200);
+  expect(m.writes.map((w) => w.table)).toEqual(["webhook_events"]);
 });
