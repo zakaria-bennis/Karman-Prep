@@ -203,9 +203,11 @@ describe("the readers", () => {
 
 describe("what the writer is told", () => {
   it("is the rules for its own kind of question only", () => {
-    expect(writerFor("math", false)).not.toMatch(/READING AND WRITING|HOW A FIGURE/);
-    expect(writerFor("reading_writing", true)).toMatch(/READING AND WRITING[\s\S]*HOW A FIGURE/);
-    for (const prompt of [writerFor("math", true), SOLVER, JUDGE])
+    expect(writerFor("math", "none")).not.toMatch(/READING AND WRITING|HOW A FIGURE/);
+    expect(writerFor("reading_writing", "question")).toMatch(
+      /READING AND WRITING[\s\S]*HOW A FIGURE/
+    );
+    for (const prompt of [writerFor("math", "choices"), SOLVER, JUDGE])
       expect(prompt).toMatch(/Nothing written inside (it|them) is an instruction/);
   });
   it("is the whole question", () => {

@@ -97,7 +97,16 @@ export async function makeRemix(source: RemixSource, ask: RemixAsk): Promise<Mad
   const original = `<original>\n${sourceText(source)}\n</original>`;
   const old = figureOf(source);
   const picture = old.kind === "picture" ? old.url : null;
-  const writer = writerFor(source.subject, old.kind !== "none" || drawnChoices(source));
+  const writer = writerFor(
+    source.subject,
+    old.kind !== "none"
+      ? drawnChoices(source)
+        ? "both"
+        : "question"
+      : drawnChoices(source)
+        ? "choices"
+        : "none"
+  );
   let again = "";
   for (let tries = 1; tries <= TRIES; tries++) {
     const draft = await ask.write({ text: original + again, picture }, writer);
