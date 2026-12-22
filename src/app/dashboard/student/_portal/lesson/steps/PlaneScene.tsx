@@ -223,10 +223,15 @@ export function PlaneScene({
   return (
     <div
       className={s.scene}
-      data-beside={read ? (scene.kind === "circle" ? "wide" : "") : undefined}
+      data-beside={
+        read ? (scene.kind === "circle" || scene.kind === "parabola" ? "wide" : "") : undefined
+      }
     >
       <div className={s.plane}>
-        <PlaneFig fig={{ kind: "plane", x: scene.x, y: scene.y, draw: [...still, ...live] }} />
+        <PlaneFig
+          fig={{ kind: "plane", x: scene.x, y: scene.y, draw: [...still, ...live] }}
+          clear
+        />
         <svg ref={svg} viewBox={`0 0 ${W} ${H}`} className={s.over} aria-label="Drag to move">
           {handles}
         </svg>
