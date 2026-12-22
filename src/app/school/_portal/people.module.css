@@ -196,6 +196,12 @@
   margin-left: auto;
 }
 
+/* why something did not go through, under the buttons */
+.does > p {
+  flex: 1 0 100%;
+  order: 1;
+}
+
 /* a phone keeps the reason whole: the days are drawn only where they say more than the line does */
 @media (max-width: 480px) {
   .one:not([data-need="steady"]) .shows {

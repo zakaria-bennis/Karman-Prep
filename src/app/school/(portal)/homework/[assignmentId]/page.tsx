@@ -139,7 +139,7 @@ export default async function AssignmentPage({
               sent={nudge.length ? undefined : "Nudged today"}
             />
           )}
-          <AssignmentTools assignmentId={a.id} title={a.title} />
+          <AssignmentTools assignmentId={a.id} title={plainTitle(a.title)} />
         </Panel>
         <Panel label="What happened" className={`${s.reach} ${h.main}`}>
           <Review doers={doers} questions={review.questions} domains={scores.domains} test={test} />
