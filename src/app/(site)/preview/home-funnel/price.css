@@ -262,6 +262,47 @@
 .ks.fnl .fn-deal .gua-cards li > span {
   align-self: start;
 }
+/* the arrow is thrown from nearer: the longer flight began on top of the card's own title. Only the name is set,
+   so the painting's "hold still" and reduced motion go on ruling the rest */
+.ks.fnl .fn-deal.gua.rv.on .p-arrow {
+  animation-name: fn-arrow;
+}
+@keyframes fn-arrow {
+  0%,
+  14% {
+    transform: translateX(26px);
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.6, 0, 1, 0.7);
+  }
+  16% {
+    opacity: 1;
+  }
+  24% {
+    transform: translateX(0);
+    animation-timing-function: ease-out;
+  }
+  28% {
+    transform: rotate(5deg);
+  }
+  32% {
+    transform: rotate(-3.5deg);
+  }
+  36% {
+    transform: rotate(2.2deg);
+  }
+  40% {
+    transform: rotate(-1.2deg);
+  }
+  44%,
+  90% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+    opacity: 0;
+  }
+}
 .ks.fnl .fn-days circle {
   fill: none;
   stroke: color-mix(in srgb, currentColor 20%, transparent);
@@ -354,6 +395,15 @@
     grid-template-columns: minmax(0, 1fr) auto 84px;
     gap: 10px;
     padding-inline: 6px;
+  }
+  /* "Higher" is a longer word than a score: the label keeps to its one line all the same */
+  .ks.fnl .fn-score label {
+    font-size: 17px;
+    white-space: nowrap;
+  }
+  .ks.lit.fnl .fn-from {
+    gap: 8px;
+    font-size: 24px;
   }
   .ks.fnl .fn-plans .who b {
     font-size: 17px;

@@ -56,15 +56,15 @@
   .ks.fnl .sect {
     padding-block: clamp(72px, 11.5vh, 130px);
   }
-  /* so the mist is at full strength sooner, under the first and the last line of a section */
-  .ks.fnl .sect > .mist {
+  /* so the mist is at full strength by the first line of a section, and still is at its last */
+  .ks.fnl .sect:not(.fn-end) > .mist {
     -webkit-mask-image: linear-gradient(
       transparent,
-      #000 72px,
-      #000 calc(100% - 72px),
+      #000 104px,
+      #000 calc(100% - 104px),
       transparent
     );
-    mask-image: linear-gradient(transparent, #000 72px, #000 calc(100% - 72px), transparent);
+    mask-image: linear-gradient(transparent, #000 104px, #000 calc(100% - 104px), transparent);
   }
 }
 @media (max-width: 640px) {
@@ -74,8 +74,18 @@
 }
 
 @media (min-width: 1001px) {
-  .ks.fnl :is(.how, .who) h2 {
+  .ks.fnl .how h2 {
+    max-width: 32ch;
+  }
+  .ks.fnl .who h2 {
     max-width: 25ch;
+  }
+}
+/* the seven ways hold still under the pointer: a card never jumps */
+@media (hover: hover) and (pointer: fine) {
+  .ks.fnl .ways li.rv.on:hover {
+    transform: none;
+    box-shadow: var(--lift);
   }
 }
 

@@ -376,6 +376,8 @@
   margin: 0;
   font-size: 16px;
   line-height: 1.45;
+  /* no lone word on a last line */
+  text-wrap: pretty;
   transition:
     opacity 0.3s var(--out),
     transform 0.5s var(--fn-slide);
