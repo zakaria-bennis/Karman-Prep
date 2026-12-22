@@ -79,8 +79,6 @@ actions validate their inputs with Zod. Migrations go in `supabase/migrations/<Y
   One Worker serves karmanprep.com, so the last deploy wins.
 - **Merging to `main`.** It applies database migrations to production.
 - **Writing to the live question bank.** Each batch needs his go-ahead.
-- **Changing the calculator** (`src/components/calculator/`, `src/lib/calculator/`) unless he asks. Its
-  public page is down until he reworks it (2026-11-25); the calculator lives inside the quiz.
 - **Spending money** on image or video generation.
 - **Printing or committing a secret.**
 
@@ -93,6 +91,6 @@ tutoring, median 16 weeks"). Never call a practice test "official".
 
 - **Question import:** read `docs/ingestion/reviewed-import-rules.md` first. Paid AI extraction and
   grading are retired; do not restore them. Publication stays held until the founder approves it.
-- **Calculator:** read `docs/superpowers/specs/2026-10-16-calculator-design.md` and run
-  `npm run test:calculator`. Never load, copy or fetch anything from Desmos. After editing calculator
-  styles, run `npm run calculator:build`.
+- **Calculator:** it is finished and lives inside the quiz. If a task does touch it, the design is in
+  `docs/superpowers/specs/2026-10-16-calculator-design.md`. Never load, copy or fetch anything from Desmos.
+  After editing its styles, run `npm run calculator:build`.
