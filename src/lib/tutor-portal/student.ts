@@ -4,6 +4,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
+import { EMAIL_ON } from "@/lib/integrations/resend/client";
 import { loadStudentSummary } from "@/lib/portal/student-summary";
 import { dayKey } from "@/lib/student/streak";
 import { between } from "@/lib/portal/progress";
@@ -294,6 +295,18 @@ export async function loadStudentView(
     };
   });
 
+  const parentEmail =
+    caller.kind === "affiliate"
+      ? await rows<{ parent_email: string | null }>(
+          d
+            .from("tutor_affiliate_redemptions")
+            .select("parent_email")
+            .eq("student_user_id", userId)
+            .is("removed_at", null)
+            .limit(1)
+        )
+      : null;
+
   return {
     id: userId,
     clerkId,
@@ -323,6 +336,15 @@ export async function loadStudentView(
     notes: notes.map((n) => ({ at: n.created_at, body: n.body })),
     last: last ? { id: last.id, at: last.start } : null,
     next: next ? { id: next.id, at: next.start, joinUrl: next.join } : null,
+    ...(parentEmail
+      ? {
+          code: {
+            parentEmail: parentEmail[0]?.parent_email ?? "",
+            sends: EMAIL_ON,
+            writes: !!process.env.ANTHROPIC_API_KEY,
+          },
+        }
+      : {}),
     notesDue:
       track === "private"
         ? past

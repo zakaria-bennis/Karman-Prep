@@ -11,15 +11,12 @@ beforeAll(() => {
   window.matchMedia = ((q: string) => ({ matches: true, media: q })) as typeof window.matchMedia;
 });
 
-const wall = (kind: "school" | "tutor") =>
+const wall = () =>
   render(
     <Roster
-      kind={kind}
       count={WALL}
-      seed={kind === "school" ? 3 : 7}
-      groups={
-        kind === "school" ? ["Period 2", "Period 4", "Period 6"] : ["Class", "Private", "Class"]
-      }
+      seed={3}
+      groups={["Period 2", "Period 4", "Period 6"]}
       showAll="Show all {n}"
       heading="Figures"
       sample="Made up."
@@ -33,12 +30,12 @@ const figure = (c: HTMLElement, label: string) =>
     (b) => b.querySelector("span")?.textContent === label
   )!;
 
-describe.each([
-  ["school", ["On track", "Stuck", "Quiet"], ["Stuck", "Quiet"]],
-  ["tutor", ["Slipping", "Private", "Class"], ["Quiet"]],
-] as const)("the %s wall", (kind, labels, singled) => {
+describe("the school wall", () => {
+  const labels = ["On track", "Stuck", "Quiet"];
+  const singled = ["Stuck", "Quiet"];
+
   it("keeps every tile on a press, fades the rest and hides them from a screen reader", () => {
-    const { container: c } = wall(kind);
+    const { container: c } = wall();
     const tiles = () => [...c.querySelectorAll("li.kpw-tile")];
     for (const label of labels) {
       fireEvent.click(figure(c, label));
@@ -55,13 +52,13 @@ describe.each([
   });
 
   it("shows a phone twelve that hold everyone a figure singles out", () => {
-    const { container: c } = wall(kind);
+    const { container: c } = wall();
     const first = [...c.querySelectorAll("li.kpw-tile:not([data-later])")];
     expect(first).toHaveLength(12);
     const pills = [...c.querySelectorAll("li.kpw-tile .kpw-pill")].map((p) => p.textContent);
     const singledOut = new Set(
       [...c.querySelectorAll("li.kpw-tile")].filter((t) =>
-        [...t.querySelectorAll(".kpw-pill")].some((p) => singled.includes(p.textContent as never))
+        [...t.querySelectorAll(".kpw-pill")].some((p) => singled.includes(p.textContent ?? ""))
       )
     );
     expect(pills.length).toBeGreaterThan(0);

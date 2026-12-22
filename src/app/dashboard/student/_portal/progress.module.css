@@ -524,6 +524,13 @@
 }
 
 /* a narrower desktop: the score on top, the numbers and the calendar side by side under it */
+/* a small laptop: the score gives way, so the numbers at the left and the calendar keep their room */
+@media (min-width: 1200px) and (max-width: 1399px) and (hover: hover) {
+  .progress:not([data-single]) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+}
+
 @media (min-width: 960px) and (max-width: 1199px) and (hover: hover) {
   /* here the score is wide enough for the badge to share the top of the pane with its name */
   .progress:not([data-single]) .countdown {

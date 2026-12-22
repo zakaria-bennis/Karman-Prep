@@ -77,7 +77,6 @@ export default function SchoolsSections() {
         <div className="mist" aria-hidden="true" />
         <div className="pg-in rv">
           <Roster
-            kind="school"
             count={WALL}
             seed={3}
             groups={list(view.groups)}

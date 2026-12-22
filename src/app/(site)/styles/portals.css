@@ -372,12 +372,6 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.ks .kpw .kpw-pred {
-  font:
-    400 21px/1 var(--font-young-serif),
-    Georgia,
-    serif;
-}
 .ks .kpw-t3 {
   font-size: 13px;
   font-weight: 600;
@@ -519,9 +513,6 @@
   }
   .ks .kpw-t1 b {
     font-size: 13px;
-  }
-  .ks .kpw .kpw-pred {
-    font-size: 16px;
   }
 }
 

@@ -177,7 +177,7 @@ function PlanView({
               className={kit.go}
               onClick={() => onGo({ student: v.clerkId, session: booking?.id ?? "review" })}
             >
-              {booking ? "Start session" : "Go through questions"}
+              {booking ? "Start session" : "Go through mistakes"}
             </button>
           )}
           {!data.readOnly && planned.length > 0 && (
@@ -207,7 +207,7 @@ function PlanView({
           {v.homework.length === 0 ? (
             <Empty
               title="None set"
-              line={`It lands in ${v.first}'s Homework and ticks itself off when done.`}
+              line={`${v.first} sees it in their portal, and you see here when it's done.`}
             >
               {!data.readOnly && (
                 <button type="button" className={kit.quiet} onClick={() => onAssign(planned)}>

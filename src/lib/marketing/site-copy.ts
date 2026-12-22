@@ -485,7 +485,7 @@ second button: See the school view
 
 ## 102 Schools: what each student gets
 headline: What each student gets.
-rows: ${GP.name}, on their own account = Their own history and their own Daily 10. No shared logins. | ${QB.verifiedCount} original questions = All ${QB.skills} SAT skills, in seven levels. The top one is supposed to hurt. | Explanations that show the work = Graphics, step-by-step Desmos walkthroughs and an AI tutor for whatever is still unclear. | The Daily 10 and the Challenge = Ten questions from the skills each student misses most, then two hard ones. | Time trials = They get down to the speed the SAT needs, without losing accuracy. | ${QB.proTests} full-length practice tests = Timed and scored like the real exam, minus the Saturday morning panic.
+rows: Our flagship plan, on their own account = Their own scores, their own mistakes, their own practice. No shared logins. | ${QB.verifiedCount} original questions = All ${QB.skills} SAT skills, in seven levels. The top one is supposed to hurt. | Explanations that show the work = Graphics, step-by-step Desmos walkthroughs and an AI tutor for whatever is still unclear. | Time trials = They get down to the speed the SAT needs, without losing accuracy. | ${QB.proTests} full-length practice tests = Timed and scored like the real exam, minus the Saturday morning panic.
 note: ${GP.without}
 
 ## 103 Schools: how it starts
@@ -510,19 +510,19 @@ none: Not on the map yet. Book a call and yours can be next.
 
 ## 111 Tutors: opening
 headline: Walk into every session knowing what to teach.
-text: Karman shows you what each student missed and why, lines up the questions to go over together, and drafts the update to their parents.
+text: Karman shows you what each student missed and why, lines up the questions to go over together, and writes the status email to their parents.
 button: Start as a tutor affiliate
 button note: ${$(TA.monthly)} a month for up to ${TA.maxStudents} students. ${PLAN_RENEWAL}
-second button: See your dashboard
+second button: See the tutor portal
 
 ## 112 Tutors: what your students get
 headline: What your students get.
-rows: ${QB.verifiedCount} original questions = All ${QB.skills} SAT skills, in seven levels. The top one is supposed to hurt. | Explanations that show the work = Graphics, step-by-step Desmos walkthroughs and an AI tutor for whatever is still unclear. | The Daily 10 and the Challenge = Ten questions from the skills they miss most, then two hard ones. | Time trials = They get down to the speed the SAT needs, without losing accuracy. | ${QB.proTests} full-length practice tests = Timed and scored like the real exam, minus the Saturday morning panic. | ${GP.name}, for free = They pay nothing for as long as your plan is active.
+rows: Our flagship plan, for free = ${PRO.name} is ${$(PRO.monthly)} a month on its own. Your students pay nothing while your plan is active. | ${QB.verifiedCount} original questions = All ${QB.skills} SAT skills, in seven levels. The top one is supposed to hurt. | Explanations that show the work = Graphics, step-by-step Desmos walkthroughs and an AI tutor for whatever is still unclear. | Time trials = They get down to the speed the SAT needs, without losing accuracy. | ${QB.proTests} full-length practice tests = Timed and scored like the real exam, minus the Saturday morning panic.
 note: ${GP.without}
 
 ## 113 Tutors: what you get
-headline: You teach. We take the notes.
-rows: Prep faster = Open a student and the plan is there: what to teach next, the most points first, and why they keep missing it. | Run the whole session from one screen = Go through their missed questions together, then set the homework. It ticks itself off when they finish. | Keep parents in the loop = Tick what you taught and the update is drafted. Edit it, then send it from your own email. | Know who needs you = Who practiced, who went quiet and whose homework is late, for every student at once. | Practice that's proven to work = Daily questions, timed sets and full-length tests, each backed by a published study.
+headline: You teach. We take the notes.
+rows: Prepare in minutes = Open a student and see what to teach next, how they work, and what cost them points on their last practice test. | Go over mistakes together = Every question they missed, on the same screen they practice on. Then set the homework, and see when they finish it. | Keep parents updated = We write the status email for you, based on the session. Edit it, then send it to the parents in one click. | All your students, one screen = Scores, homework, practice and test dates. Anyone falling behind is at the top. | Practice that works = Daily questions, timed sets and full-length tests, each backed by a published study.
 research link: See the research behind it
 
 ## 114 Tutors: close
@@ -544,24 +544,10 @@ groups: Period 2 | Period 4 | Period 6
 show all: Show all {n}
 sample: A sample school. Every name and number here is made up.
 
-## 142 Tutors: one session
-label: One session with Sam
-tabs: Before | During | After
-teach: Teach next
-teach note: Pick what you'll teach today.
-missed: Missed {n} of {of}
-show: Show answer
-next: Next question
-picked: Sam picked {x}.
-note title: To Sam's parents
-note foot: Drafted from what you picked. You edit it and send it from your own email.
-sample: Sam isn't real. The tools are.
-
-## 143 Tutors: the dashboard
-headline: See all of your students on one screen.
-groups: Class | Private | Class
-show all: Show all {n}
-sample: A sample roster. Every name and number here is made up.
+## 142 Tutors: the portal's screens
+phones: The email to a student's parents, already written, with the skills taught and the homework to set. | A student's page in the tutor portal: a predicted 1430, the SAT date, this week's practice and what to teach next.
+screens: A student's page: a predicted 1430, four hours of practice this week, the three skills to teach next, a habit that costs points, and the homework. | A session: the list of the student's mistakes by skill, a graph, the question with the student's answer and the right one, and the explanation. | The status email to the parents, written from the skills taught, the last practice exam and the homework being set. | Ten students on one screen, predicted 1300 to 1470, each with an SAT date, homework, this week's questions and whether they are on track. | A student's progress: a predicted 1430, up from 1290 in two months, with a calendar of the days practiced.
+sample: The students are made up. The portal is real.
 
 ## 144 Tutors: teach for us
 text: Want to teach for Karman instead? Send us your resume.

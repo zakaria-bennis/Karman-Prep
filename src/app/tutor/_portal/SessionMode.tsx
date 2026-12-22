@@ -1,20 +1,20 @@
 "use client";
 
-// Session mode, to teach from and to share on screen. The plan runs down the left as steps, each with
-// the questions the student missed on that skill; what they flagged and their other misses follow
-// (src/lib/tutor-portal/steps.ts). The question is at the right with its answer hidden, and one button
-// carries the whole session: Show answer, Next question, Next skill, End session. Ending opens the
-// session's status in Chat's Statuses.
+// Session mode, to teach from and to share on screen. The student's mistakes run down the left, skill by
+// skill in the order of the plan, each with where it was missed; what they flagged and their other misses
+// follow (src/lib/tutor-portal/steps.ts). The question is at the right as the quiz draws it
+// (TeachQuestion.tsx) with its answer hidden, over a bar like the quiz's: Back, where they are, and one
+// button that carries the whole session: Show answer, Next mistake, Next skill, End session. Ending opens
+// the session's status in Chat's Statuses.
 //   ?student=<clerk id>&session=<booking id>   a Private session
 //   ?student=<clerk id>&session=review          the same questions with no booking
 import { useMemo, useState } from "react";
 import { fromReal, type Asked } from "@/app/dashboard/student/_portal/mistakeLogData";
-import mlog from "@/app/dashboard/student/_portal/mistakeLog.module.css";
 import { useClock } from "@/app/dashboard/student/_portal/homeworkMotion";
 import { buildSkills } from "@/app/dashboard/student/_portal/skills72";
 import { glass } from "@/components/portal-kit/kit";
 import kit from "@/components/portal-kit/kit.module.css";
-import { stepsOf, type Step } from "@/lib/tutor-portal/steps";
+import { firstWords, stepsOf, type Step } from "@/lib/tutor-portal/steps";
 import type { StudentView } from "@/lib/tutor-portal/types";
 import { actionAnswerFlag } from "./actions";
 import { Chev, Empty, Head } from "./Bits";
@@ -41,7 +41,7 @@ export default function SessionMode({
 }) {
   const [got, again] = useStudentView(clerkId);
   const real = bookingId !== "review";
-  const title = real ? "Session" : "Questions";
+  const title = real ? "Session" : "Mistakes";
   const back = {
     label: got.state === "ready" ? got.view.first : "Student",
     go: () => onGo({ student: clerkId }),
@@ -66,6 +66,14 @@ export default function SessionMode({
       </div>
     );
   return <Teach view={got.view} bookingId={real ? bookingId : null} back={back} onGo={onGo} />;
+}
+
+function Tick() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <path d="M5.500 12.500l4.500 4.500 8.500-10" />
+    </svg>
+  );
 }
 
 /** "42 min left", from ten minutes before a session to its end. */
@@ -176,13 +184,22 @@ function Teach({
     markDone({ id: `flag ${id}`, kind: "flag", name: `${view.first}'s flagged question` });
   };
 
+  const total = steps.reduce((n, x) => n + x.questions.length, 0);
+  /** The mistake before this one: in this skill, else the last of the skill before. */
+  const last = steps[stepAt - 1];
+  const before =
+    step && number > 0
+      ? { id: step.id, at: number - 1 }
+      : last
+        ? { id: last.id, at: Math.max(0, last.questions.length - 1) }
+        : null;
   const more = !!step && number < step.questions.length - 1;
   const following = steps[stepAt + 1];
   const main =
     q && !open
       ? { name: "Show answer", go: () => setShown((was) => new Set(was).add(q.id)) }
       : more
-        ? { name: "Next question", go: () => goTo(step.id, number + 1) }
+        ? { name: "Next mistake", go: () => goTo(step.id, number + 1) }
         : following
           ? {
               name: following.kind === "skill" ? "Next skill" : `Next: ${following.title}`,
@@ -201,7 +218,7 @@ function Teach({
 
   return (
     <div className={t.page}>
-      <Head title={bookingId ? "Session" : "Questions"} back={back}>
+      <Head title={bookingId ? "Session" : "Mistakes"} back={back}>
         {session && <Left start={session.start} end={session.end} />}
         {bookingId && <StartZoom bookingId={bookingId} quiet />}
         {main.go !== end && main.name !== "End session" && main.name !== "Done" && (
@@ -219,40 +236,29 @@ function Teach({
         </section>
       ) : (
         <div className={s.session}>
-          <nav className={`${glass} ${s.steps}`} aria-label="This session">
+          <nav className={`${glass} ${s.steps}`} aria-label={`${view.first}'s mistakes`}>
+            <h2>
+              {view.first}&apos;s mistakes <small>{total}</small>
+            </h2>
             <ol>
-              {steps.map((x) => (
-                <li key={x.id}>
-                  <button
-                    type="button"
-                    aria-current={x.id === step.id ? "step" : undefined}
-                    data-kind={
-                      x.kind !== "skill"
-                        ? "other"
-                        : x.questions[0]?.found.section === "Math"
-                          ? "math"
-                          : "rw"
-                    }
-                    onClick={() => goTo(x.id)}
-                  >
-                    <i aria-hidden="true">
-                      {x.covered ? (
-                        <svg viewBox="0 0 24 24" width="18" height="18">
-                          <path d="M5.500 12.500l4.500 4.500 8.500-10" />
-                        </svg>
-                      ) : x.at !== undefined ? (
-                        x.at + 1
-                      ) : x.kind === "flagged" ? (
-                        <svg viewBox="0 0 24 24" width="18" height="18">
-                          <path d="M7 20V4.500c4-2 6.500 2 11 0V13c-4.500 2-7-2-11 0" />
-                        </svg>
-                      ) : (
-                        <svg viewBox="0 0 24 24" width="18" height="18">
-                          <path d="M7 7l10 10M17 7L7 17" />
-                        </svg>
-                      )}
-                    </i>
-                    <span>
+              {steps.map((x) => {
+                const open = x.id === step.id;
+                return (
+                  <li key={x.id}>
+                    <button
+                      type="button"
+                      className={s.skill}
+                      aria-expanded={open}
+                      data-kind={
+                        x.kind !== "skill"
+                          ? "other"
+                          : x.questions[0]?.found.section === "Math"
+                            ? "math"
+                            : "rw"
+                      }
+                      onClick={() => goTo(x.id)}
+                    >
+                      <i aria-hidden="true">{x.covered && <Tick />}</i>
                       <b>{x.title}</b>
                       <small>
                         {x.covered
@@ -260,13 +266,35 @@ function Teach({
                           : x.kind === "flagged"
                             ? `${x.flags.length} to answer`
                             : x.questions.length === 0
-                              ? "No recent misses"
-                              : `${x.questions.length} ${x.questions.length === 1 ? "question" : "questions"}`}
+                              ? "None lately"
+                              : x.questions.length}
                       </small>
-                    </span>
-                  </button>
-                </li>
-              ))}
+                    </button>
+                    {open && x.questions.length > 0 && (
+                      <ul>
+                        {x.questions.map((m, i) => (
+                          <li key={m.id}>
+                            <button
+                              type="button"
+                              aria-current={i === number ? "true" : undefined}
+                              data-seen={shown.has(m.id) || undefined}
+                              onClick={() => goTo(x.id, i)}
+                            >
+                              <span>
+                                <b>{firstWords(m.sample.prompt)}</b>
+                                <small>
+                                  {m.sessionName}, question {m.number}
+                                </small>
+                              </span>
+                              {shown.has(m.id) && <Tick />}
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </li>
+                );
+              })}
             </ol>
             {planError && (
               <p className={s.problem} role="alert">
@@ -275,37 +303,7 @@ function Teach({
             )}
           </nav>
 
-          <section className={`${glass} ${mlog.mistakes} ${s.pane}`} aria-label={step.title}>
-            <header>
-              <div>
-                <h2>{step.title}</h2>
-                {q && (
-                  <p>
-                    Question {number + 1} of {step.questions.length}
-                  </p>
-                )}
-              </div>
-              {step.questions.length > 1 && (
-                <div className={s.around}>
-                  <button
-                    type="button"
-                    aria-label="Question before"
-                    disabled={number === 0}
-                    onClick={() => goTo(step.id, number - 1)}
-                  >
-                    <Chev />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Question after"
-                    disabled={!more}
-                    onClick={() => goTo(step.id, number + 1)}
-                  >
-                    <Chev />
-                  </button>
-                </div>
-              )}
-            </header>
+          <div className={s.work}>
             {flag && (
               <div className={s.flag}>
                 <p>
@@ -319,14 +317,14 @@ function Teach({
               </div>
             )}
             {q ? (
-              <div key={q.id} className={`figure-glass ${mlog.sheet} ${s.words}`}>
-                <TeachQuestion q={q} first={view.first} shown={open} />
-              </div>
+              <TeachQuestion key={q.id} q={q} number={number + 1} first={view.first} shown={open} />
             ) : step.kind === "skill" ? (
-              <Empty
-                title="No recent misses"
-                line={`${view.first} hasn't missed this in two months of practice. Teach it from your own examples.`}
-              />
+              <section className={`${glass} ${s.pane}`}>
+                <Empty
+                  title={`No recent mistakes on ${step.title}`}
+                  line={`${view.first} hasn't missed this in two months of practice. Teach it from your own examples.`}
+                />
+              </section>
             ) : null}
             {lost.map(({ flag: f }) => (
               <div key={f.id} className={s.flag}>
@@ -345,10 +343,31 @@ function Teach({
                 {flagError}
               </p>
             )}
-            <footer>
-              <button type="button" className={kit.go} onClick={main.go}>
-                {main.name}
+            <footer className={`${glass} ${s.bar}`}>
+              <button
+                type="button"
+                className={s.back}
+                disabled={!before}
+                onClick={() => before && goTo(before.id, before.at)}
+              >
+                <Chev /> Back
               </button>
+              <div className={s.where}>
+                <span className={s.dots} aria-hidden="true">
+                  {step.questions.map((m, i) => (
+                    <i
+                      key={m.id}
+                      data-on={i === number || undefined}
+                      data-seen={shown.has(m.id) || undefined}
+                    />
+                  ))}
+                </span>
+                {step.questions.length > 0 && (
+                  <small>
+                    {number + 1} of {step.questions.length}
+                  </small>
+                )}
+              </div>
               {step.kind === "skill" && !data.readOnly && (
                 <button
                   type="button"
@@ -359,8 +378,11 @@ function Teach({
                   {step.covered ? "Not covered yet" : "Mark covered"}
                 </button>
               )}
+              <button type="button" className={kit.go} onClick={main.go}>
+                {main.name}
+              </button>
             </footer>
-          </section>
+          </div>
         </div>
       )}
     </div>

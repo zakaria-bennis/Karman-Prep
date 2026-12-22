@@ -165,3 +165,17 @@ perfects before it goes live.
 - **What students get** is a list of the product as it is now, on Schools too.
 - **Open:** whether students of tutors and schools have Pro's daily amount of the AI tutor and of new questions,
   or Free's (3 and 1 a day, as now).
+
+## The real portal, and statuses like his (2026-12-22, late)
+
+- **No simulations of what already exists.** The For tutors page shows the tutor portal itself, in dark mode, over
+  made-up students (`scripts/dev/tutor-page-shots.mjs` retakes the pictures; `/dev/tutor-tour?sample=1` is the
+  portal they come from). The five points turn by themselves beside it, with a symbol each, never 1 to 5.
+- **A session looks like the quiz.** Session mode is drawn by the quiz's own parts, with the student's mistakes
+  listed down the side to jump between.
+- **Statuses** follow his own past emails in layout, length and detail: the last exam and its halves, where the
+  points went, how each skill was taught, what is improving, what is weak, and the homework being set.
+  Nothing from those emails is kept in the repository.
+- **Clear words.** Not "ticks itself off", "the most points first" or "tick what you taught".
+- **Our flagship plan, for free**, not just "Pro". The Daily 10 and the Challenge are not headline features.
+- **Made-up students are on the way up**: 1300 to 1470, so a picture has something to show.

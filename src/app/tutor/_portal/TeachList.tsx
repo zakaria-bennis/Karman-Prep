@@ -1,8 +1,8 @@
 "use client";
 
 // Teach next: every skill worth a session, the most points first, each with why it is missed and what
-// to do about it. Pressing one puts it in the plan, and its ring shows the order it will be taught in;
-// pressing it again takes it out. A skill that is not listed is found by typing.
+// to do about it. Pressing one puts it in the plan and checks it; pressing it again takes it out. A
+// skill that is not listed is found by typing.
 import { useId, useState, type ReactNode } from "react";
 import { glass } from "@/components/portal-kit/kit";
 import { SKILLS72 } from "@/lib/skills/ids72";
@@ -126,13 +126,11 @@ export function TeachList({
                   onClick={() => flip(row)}
                 >
                   <i aria-hidden="true">
-                    {covered ? (
+                    {at >= 0 && (
                       <svg viewBox="0 0 24 24" width="18" height="18">
                         <path d="M5.500 12.500l4.500 4.500 8.500-10" />
                       </svg>
-                    ) : at >= 0 ? (
-                      <span key={at}>{at + 1}</span>
-                    ) : null}
+                    )}
                   </i>
                   <span>
                     <b>{row.name}</b>

@@ -1,11 +1,11 @@
 // Drafting and sending a status after a Private session (founder, 2026-11-30). The caller has
 // checked the tutor owns the booking (ownsBooking).
 //
-// Drafted from what the portal knows: the plan and what was marked covered, the questions gone
-// through, homework set, the next booking, and the session's transcript or notes when there are
-// any (./status.ts). With an Anthropic key configured (./ai.ts) the two summary paragraphs are
-// rewritten from the transcript; with none, the draft comes from that structured data alone and
-// costs nothing. When the session ended on the tutor's connected Zoom and no transcript is kept
+// Drafted from what the portal knows: the last exam, what is weak and what is improving, the plan and what
+// was marked covered, the questions gone through, homework done and set, the next booking, and the
+// session's transcript or notes when there are any (./status.ts, ./status-facts.ts). With an Anthropic key
+// configured (./ai.ts) the summary is written from the same facts in the founder's way (./status-ai.ts);
+// with none, the draft comes from that structured data alone and costs nothing. When the session ended on the tutor's connected Zoom and no transcript is kept
 // yet, it is fetched first (./zoom.ts).
 //
 // The draft is kept on the booking (bookings.status_pending) as soon as it is written, so the
@@ -34,7 +34,10 @@ import { tutorById, type TutorCaller } from "./access";
 import { askModel } from "./ai";
 import { choosePicks, keptPicks, homeworkCandidates, type Pick } from "./homework-rec";
 import { linkReady, sendFromLinkedMail } from "./links";
-import { draftStatus, skillsNamed, type Status } from "./status";
+import { draftStatus, skillsNamed, type Status, type StatusInput } from "./status";
+import { writeStatus } from "./status-ai";
+import { statusFacts } from "./status-facts";
+import { dueFor } from "./tasks";
 import { loadStudentView } from "./student";
 import { transcriptGlance } from "./transcript";
 import { pullZoomTranscript } from "./zoom";
@@ -75,7 +78,7 @@ export interface StatusDraft extends Status {
   fireflies: boolean;
   /** A transcript or notes were used. */
   fromTranscript: boolean;
-  /** The two summary paragraphs were rewritten by the model from the transcript. */
+  /** The summary was written by the model, from the facts and any transcript. */
   polished: boolean;
   alreadySent: boolean;
   /** The tutor has edited this draft; their words are kept. */
@@ -182,7 +185,7 @@ export async function buildStatusDraft(
   const picks = reuse
     ? keptPicks(candidates, reuse.picks)
     : choosePicks(candidates, overdue, await modelChoice(candidates, first, transcript));
-  const draft = draftStatus({
+  const input: StatusInput = {
     first,
     tutorName: caller.name,
     start: booking.start,
@@ -190,25 +193,24 @@ export async function buildStatusDraft(
     zone,
     covered,
     reviewed,
-    priority: [
-      ...(view.findings?.teach.map((m) => m.name) ?? []),
-      ...(view.exam?.costly.map((c) => c.name) ?? []),
-    ],
+    facts: statusFacts(view),
     homework: picks.map((p) => p.skill),
+    due: dueFor(view.next?.at ?? null, Date.now()),
     next: view.next
       ? {
           start: view.next.at,
           end: new Date(Date.parse(view.next.at) + booking.minutes * 60_000).toISOString(),
         }
       : null,
-  });
-  const polished = !reuse && transcript ? await polish(draft.text, transcript, first) : null;
+  };
+  const draft = draftStatus(input);
+  const written = reuse ? null : await writeStatus(input, transcript);
   if (!reuse && !st?.recap_email_sent) {
     const fresh: Kept = {
       subject: draft.subject,
-      text: polished ?? draft.text,
+      text: written?.text ?? draft.text,
       picks: picks.map((p) => p.skill),
-      polished: !!polished,
+      polished: !!written,
       fromTranscript: !!transcript,
       by: "auto",
     };
@@ -228,7 +230,7 @@ export async function buildStatusDraft(
   return {
     ...draft,
     subject: reuse?.subject ?? draft.subject,
-    text: reuse?.text ?? polished ?? draft.text,
+    text: reuse?.text ?? written?.text ?? draft.text,
     bookingId,
     first,
     studentClerkId: s.clerk_id,
@@ -248,7 +250,7 @@ export async function buildStatusDraft(
     zoom: !!mine?.zoom_connected_at,
     fireflies: !!mine?.fireflies_key_enc,
     fromTranscript: !!transcript,
-    polished: reuse ? reuse.polished : !!polished,
+    polished: reuse ? reuse.polished : !!written,
     alreadySent: !!st?.recap_email_sent,
     edited: reuse?.by === "tutor",
   };
@@ -318,30 +320,6 @@ export async function draftForBooking(tutorUserId: string, bookingId: string): P
   return !!draft;
 }
 
-/** Rewrites the Session Summary from the transcript, keeping every other line. Null with no key,
- *  or if the model's answer breaks the format. Never throws. */
-async function polish(text: string, transcript: string, first: string): Promise<string | null> {
-  const [head, rest] = text.split("Session Summary\n\n");
-  const tail = rest?.slice(rest.indexOf("\n\nNext Steps"));
-  if (!head || !tail) return null;
-  const out = await askModel({
-    maxTokens: 700,
-    system: [
-      "You write the Session Summary of an SAT tutoring status for a parent.",
-      `Exactly two short paragraphs, third person, past tense, about ${first}.`,
-      "Name the topics and the strategies covered and how they were reinforced.",
-      "Never mention question numbers, passages, or specific examples.",
-      "The last sentence says what remains the priority.",
-      "Plain text only, no headings, no bullets. Use only what the transcript supports.",
-    ].join(" "),
-    user: `The draft summary from the portal's records:\n${rest.slice(0, rest.indexOf("\n\nNext Steps"))}\n\nThe session's transcript or notes:\n${transcript.slice(0, 30_000)}`,
-  });
-  if (!out) return null;
-  const paragraphs = out.split(/\n\s*\n/).filter(Boolean);
-  if (paragraphs.length !== 2 || out.length > 2000) return null;
-  return `${head}Session Summary\n\n${paragraphs.join("\n\n")}${tail}`;
-}
-
 /** With a key: the model picks among the real candidates, by number only; anything else is
  *  ignored (./homework-rec.ts choosePicks). Null with no key or fewer than two candidates. */
 async function modelChoice(
@@ -352,7 +330,8 @@ async function modelChoice(
   // only with a transcript to read: without one the rules' order stands, and nothing is spent
   if (candidates.length < 2 || !transcript) return null;
   const out = await askModel({
-    maxTokens: 60,
+    maxTokens: 2000,
+    effort: "low",
     system: [
       `Choose up to three homework practice sets for ${first}, an SAT student, after a tutoring session.`,
       "Choose only from the numbered list. Prefer what was taught and is still being missed.",

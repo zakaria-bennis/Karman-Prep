@@ -181,4 +181,7 @@ export interface StudentView {
   next: { id: string; at: string; joinUrl: string | null } | null;
   /** Finished sessions still waiting for their parent note. */
   notesDue: { id: string; end: string }[];
+  /** An outside tutor's student: the parents' address the tutor saved, whether Karman can email it from
+   *  here, and whether a status can be written from the tutor's notes. */
+  code?: { parentEmail: string; sends: boolean; writes: boolean };
 }

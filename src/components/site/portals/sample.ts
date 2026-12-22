@@ -1,8 +1,8 @@
 // The made-up students the website's portal pieces are drawn from (founder, 2026-12-17: the pictures
 // are part of the page, not pasted screenshots, and show many students). Every name and number here is
 // invented and the same on every visit. They follow the portals' own rules: a day log as the student
-// portal keeps it (progressData.ts), the parent's practice line (studyLine.ts), the tutor's "Quiet"
-// (QUIET_DAYS in lib/tutor-portal/rules.ts) and the school's "Quiet" (needOf in lib/school/insights.ts).
+// portal keeps it (progressData.ts), the parent's practice line (studyLine.ts) and the school's "Quiet"
+// (needOf in lib/school/insights.ts).
 import type { DayLog, Student } from "@/app/dashboard/student/_portal/progressData";
 
 /** The same "random" number every time for the same place and purpose. */
@@ -157,7 +157,7 @@ const LAST = [
 export interface RosterStudent {
   id: number;
   name: string;
-  /** The class ("Period 2") or the kind of student ("Private"). */
+  /** The class ("Period 2"). */
   group: string;
   /** Minutes a day for the last fourteen days, today (so far) last. */
   days: number[];
@@ -169,7 +169,6 @@ export interface RosterStudent {
   since: number;
   /** A skill under half right lately (the school's "Stuck"), or none. */
   stuck: string | null;
-  predicted: number;
 }
 
 /** Students on each wall: five across on a laptop, three on a tablet, two on a phone, so every row
@@ -214,7 +213,6 @@ export function rosterOf(count: number, groups: readonly string[], seed: number)
       questions,
       since,
       stuck: kind !== "quiet" && n % 11 === 7 ? SKILLS[(n + seed) % SKILLS.length][0] : null,
-      predicted: Math.round((980 + r(6) * 480) / 10) * 10,
     };
   });
 }

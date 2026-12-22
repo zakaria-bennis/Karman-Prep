@@ -53,11 +53,18 @@ One row in `public.tutor_homework` is one piece of work for one student:
 
 ## The status to the parents
 
-An outside tutor's sessions are not booked on Karman and it holds no address for these parents, so the
-tutor's own email sends the status (founder, 2026-12-22). On a student's page, Statuses: they say when the
-session was and tick what they taught (`src/app/tutor/_portal/CodeStatus.tsx`), the words are drafted in the
-founder's format (`src/lib/tutor-portal/code-status.ts`), and they open it in their email or copy it. What
-went out is kept in `parent_session_notes` (`code-status-actions.ts`), so it shows under Statuses.
+Written the way the founder writes his (2026-12-22). On a student's page, Statuses: the tutor says when the
+session was and what they taught, ticks the homework to set, and may add notes or a transcript
+(`src/app/tutor/_portal/CodeStatus.tsx`). The email is already written beside it, from the student's own record:
+the last exam with both halves, what is improving, what is weak, the homework done and the homework being set
+(`src/lib/tutor-portal/code-status.ts`, `status-facts.ts`, `status.ts`; how each skill is taught is in
+`methods.ts`). "Write it from my notes" has the model write it, held to those facts (`status-ai.ts`,
+`status-check.ts`); it needs `ANTHROPIC_API_KEY`, costs a few cents, and stops at 20 a day per tutor.
+
+Send sets the homework, then emails the parents from Karman's sender with the tutor's name on it and the
+tutor's address to reply to (`code-status-actions.ts`). The address is typed once and kept on
+`tutor_affiliate_redemptions.parent_email`. The tutor can also open it in their own email or copy it. What went
+out is kept in `parent_session_notes`, so it shows under Statuses.
 
 ## Rights (`service.ts`)
 

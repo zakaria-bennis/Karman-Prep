@@ -57,6 +57,7 @@ const SECTIONS = [
           "Email address for transactional emails (receipts, session reminders, progress reports)",
           "Email address for marketing communications (only with your explicit consent)",
           "Support messages sent to Karman",
+          "A parent's email address typed in by a student's own tutor, used only to send that parent the tutor's updates after a session",
         ],
       },
       {

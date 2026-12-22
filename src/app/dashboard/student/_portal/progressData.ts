@@ -82,6 +82,20 @@ export const STUDENTS = {
     now: 1380,
     testIn: 20,
   },
+  // on the way up: Maya of the sample tutor portal (src/app/dev/tutor-tour/sample.ts), and the For
+  // tutors page's picture of a student's Progress
+  rising: {
+    label: "2 months",
+    days: 60,
+    exams: [
+      { day: 3, score: 1290, rw: 650, math: 640 },
+      { day: 22, score: 1340, rw: 670, math: 670 },
+      { day: 40, score: 1380, rw: 680, math: 700 },
+      { day: 57, score: 1430, rw: 690, math: 740 },
+    ],
+    now: 1430,
+    testIn: 81,
+  },
   months7: {
     label: "7 months",
     days: 212,

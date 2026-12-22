@@ -1,13 +1,19 @@
 // The status an outside tutor (the Tutor affiliate plan) writes to a student's parents. They book and
-// hold their sessions outside Karman, so the tutor says when the session was; the rest is drafted in
-// the founder's format (status.ts) from what the student's page already knows. It goes out from the
-// tutor's own email: Karman has no address for these parents and writes to nobody. Pure, tested.
+// hold their sessions outside Karman, so the tutor says when the session was and what was taught; the
+// rest is drafted in the founder's way (status.ts) from what the student's page already knows: the last
+// exam, what is weak, what is improving, the homework done and the homework set with it. Pure, tested.
 import { SKILLS72 } from "@/lib/skills/ids72";
-import { draftStatus, type Status } from "./status";
+import { choosePicks, homeworkCandidates, type Pick as HomeworkPick } from "./homework-rec";
+import { draftStatus, type Status, type StatusInput } from "./status";
+import { homeworkName, statusFacts } from "./status-facts";
+import { dueFor } from "./tasks";
 import type { StudentView } from "./types";
 
 /** The lengths a session may have, in minutes. */
 export const LENGTHS = [30, 45, 60, 90, 120] as const;
+/** The most skills one status teaches, and the most homework it sets. */
+export const MOST_TAUGHT = 4;
+export const MOST_HOMEWORK = 3;
 
 export interface SessionTime {
   /** YYYY-MM-DD and HH:MM, as the tutor's own clock shows them. */
@@ -18,45 +24,69 @@ export interface SessionTime {
 
 const NAMES: ReadonlySet<string> = new Set(SKILLS72.map((k) => k.name));
 
-/** The skills of the homework still open that this tutor set. */
-export const openSkills = (v: Pick<StudentView, "homework">): string[] =>
-  v.homework
-    .filter((h) => h.mine && h.state !== "done")
-    .map((h) => h.title.replace(/^Practice: /, ""))
-    .filter((name) => NAMES.has(name))
-    .slice(0, 3);
-
 /** The skills offered under "What you taught": the plan's, then what is worth teaching. */
 export const offeredSkills = (v: Pick<StudentView, "plan" | "findings">): string[] =>
   [
     ...new Set([...v.plan.map((p) => p.skill), ...(v.findings?.teach ?? []).map((f) => f.name)]),
   ].slice(0, 6);
 
-/** The ones ticked to start with: what was marked covered while going through questions. */
+/** The ones ticked to start with: what was marked covered while going through mistakes. */
 export const coveredSkills = (v: Pick<StudentView, "plan">): string[] =>
   v.plan.filter((p) => p.covered).map((p) => p.skill);
 
-/** The draft, or null while the day or the time is not one. It names only the skills the tutor says
- *  they taught: with none, it says so little that nothing in it can be wrong. */
-export function draftCodeStatus(
-  v: Pick<StudentView, "first" | "findings" | "homework">,
-  at: SessionTime,
-  taught: readonly string[],
-  tutorName: string,
-  zone: string
-): Status | null {
+/** Homework worth setting after teaching these, each with its reason, and the ones to start with. */
+export function homeworkFor(
+  v: Pick<StudentView, "student" | "exam" | "homework">,
+  taught: readonly string[]
+): { offered: HomeworkPick[]; picks: string[] } {
+  const open = v.homework.filter((h) => h.state !== "done");
+  const offered = homeworkCandidates({
+    taught,
+    week: (v.student.sittings ?? [])
+      .filter((x) => x.day >= v.student.days - 6)
+      .flatMap((x) => x.asked.map((q) => ({ skill: q.skill, right: q.right, seconds: q.seconds }))),
+    costly: v.exam?.costly ?? [],
+    open: open.map((h) => homeworkName(h.title)),
+  });
+  const late = open.filter((h) => h.state === "late").length;
+  return { offered, picks: choosePicks(offered, late).map((p) => p.skill) };
+}
+
+export interface CodeSession {
+  /** ISO. */
+  start: string;
+  minutes: number;
+  zone: string;
+  taught: readonly string[];
+  homework: readonly string[];
+}
+
+/** The session as the tutor's clock has it, or null while the day or the time is not one. */
+export function startOf(at: SessionTime): string | null {
   const start = new Date(`${at.day}T${at.time}:00`);
-  if (Number.isNaN(start.getTime())) return null;
-  return draftStatus({
+  return Number.isNaN(start.getTime()) ? null : start.toISOString();
+}
+
+export function codeStatusInput(
+  v: StudentView,
+  at: CodeSession,
+  tutorName: string,
+  now = Date.now()
+): StatusInput {
+  return {
     first: v.first,
     tutorName,
-    start: start.toISOString(),
-    end: new Date(start.getTime() + at.minutes * 60_000).toISOString(),
-    zone,
-    covered: taught,
+    start: at.start,
+    end: new Date(Date.parse(at.start) + at.minutes * 60_000).toISOString(),
+    zone: at.zone,
+    covered: at.taught.filter((t) => NAMES.has(t)),
     reviewed: 0,
-    priority: taught.length > 0 ? (v.findings?.teach ?? []).map((f) => f.name) : [],
-    homework: openSkills(v),
+    facts: statusFacts(v, now),
+    homework: at.homework.filter((h) => NAMES.has(h)),
+    due: dueFor(null, now),
     next: null,
-  });
+  };
 }
+
+export const draftCodeStatus = (...args: Parameters<typeof codeStatusInput>): Status =>
+  draftStatus(codeStatusInput(...args));

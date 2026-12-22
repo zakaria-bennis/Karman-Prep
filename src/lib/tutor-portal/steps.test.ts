@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { REST_MAX, SKILL_MAX, stepsOf, type StepQuestion } from "./steps";
+import { firstWords, REST_MAX, SKILL_MAX, stepsOf, type StepQuestion } from "./steps";
 
 const q = (id: string, skill: string, right = false, day = 5): StepQuestion => ({
   id,
@@ -58,5 +58,18 @@ describe("a session's steps", () => {
     expect(steps[1].questions).toHaveLength(REST_MAX);
     const ids = steps.flatMap((s) => s.questions.map((x) => x.id));
     expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+describe("firstWords", () => {
+  it("reads math plainly and cuts at a word", () => {
+    expect(firstWords("If \\(3x + 4 = 13\\), what is \\(x\\)?")).toBe("If 3x + 4 = 13, what is x?");
+    expect(firstWords("If \\(f(x) = -2x^2\\)")).toBe("If f(x) = −2x²");
+    expect(firstWords("What is $\\frac{1}{2}$ of 9?")).toBe("What is 1/2 of 9?");
+    const long = firstWords(
+      "Which choice completes the text so that it conforms to the conventions of Standard English?"
+    );
+    expect(long.endsWith("…")).toBe(true);
+    expect(long.length).toBeLessThan(66);
   });
 });

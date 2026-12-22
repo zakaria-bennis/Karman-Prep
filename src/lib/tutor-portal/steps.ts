@@ -83,3 +83,25 @@ export function stepsOf<Q extends StepQuestion>(input: {
     });
   return steps;
 }
+
+/** The start of a question's words, to tell one mistake from another in a list: the question itself when
+ *  a passage runs before it, without the math's own markup. */
+export function firstWords(prompt: string, max = 64): string {
+  const plain = prompt
+    .replace(/\$([^$]*)\$/g, "$1")
+    .replace(/\\[()[\]]/g, "")
+    .replace(/\\(?:d?frac)\{([^{}]*)\}\{([^{}]*)\}/g, "$1/$2")
+    .replace(/\\(?:left|right|,|;|!)/g, "")
+    .replace(
+      /\\([a-zA-Z]+)/g,
+      (_, w: string) => ({ times: "×", cdot: "·", leq: "≤", geq: "≥", pi: "π" })[w] ?? ""
+    )
+    .replace(/\^\{?([23])\}?/g, (_, n: string) => (n === "2" ? "²" : "³"))
+    .replace(/[{}*_]/g, "")
+    .replace(/(^|[\s(=])-(?=\d)/g, "$1−")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (plain.length <= max) return plain;
+  const cut = plain.slice(0, max);
+  return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), max - 14)).replace(/[\s,;:]+$/, "")}…`;
+}

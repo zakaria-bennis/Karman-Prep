@@ -458,270 +458,253 @@
   }
 }
 
-/* ---------- one session, before, during and after (TutorSession.tsx) ---------- */
-.ks .ts {
-  --math: #2f6fe0;
-  --rw: #c2417c;
-  gap: 16px;
-  padding: clamp(16px, 1.9vw, 26px);
-}
-.ks .ts :is(h3, h4, p, ul, ol) {
-  margin: 0;
-}
-.ks .ts-tabs {
+/* ---------- For tutors: the portal on two phones, beside the offer ---------- */
+.ks .au-phones {
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
-  padding: 4px;
-  border-radius: 18px;
-  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  justify-content: center;
+  height: min(74svh, 640px);
 }
-.ks .ts-tabs button {
-  min-height: 44px;
-  border: 0;
-  border-radius: 14px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: 16px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.25s ease;
+.ks .au-phones .iphone {
+  --pw: clamp(230px, 20.5vw, 296px);
+  position: absolute;
+  top: 0;
+  left: 50%;
 }
-.ks .ts-tabs button[aria-selected="true"] {
-  background: var(--cream);
-  box-shadow: 0 6px 14px -8px rgba(29, 26, 34, 0.6);
+/* the email behind, a little lower and turned away; the student's page in front */
+.ks .au-phones .iphone:first-child {
+  transform: translate(-4%, 9%) rotate(5deg);
 }
-/* the three lie on one another, so the card keeps one height whichever is open */
-.ks .ts-panels {
-  display: grid;
+.ks .au-phones .iphone:last-child {
+  transform: translate(-88%, 0) rotate(-3deg);
 }
-.ks .ts-panels > div {
-  grid-area: 1 / 1;
-  display: grid;
-  align-content: start;
-  gap: 12px;
-  min-width: 0;
-  visibility: hidden;
-  opacity: 0;
-  transform: translateY(8px);
-}
-.ks .ts-panels > div[data-on] {
-  visibility: visible;
-  opacity: 1;
-  transform: none;
-  transition:
-    opacity 0.35s ease,
-    transform 0.45s var(--spring);
-}
-.ks.lit .ts h3 {
-  max-width: none;
-  font-family: var(--font-young-serif), Georgia, serif;
-  font-weight: 400;
-  font-size: clamp(22px, 1.9vw, 27px);
-  line-height: 1.15;
-}
-.ks .ts-line,
-.ks .ts-sample {
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.4;
-  color: var(--ink2);
-}
-.ks .ts-line b {
-  color: var(--ink);
-}
-.ks .ts-sample {
-  font-size: 14px;
-}
-.ks .ts :is(ul, ol) {
-  list-style: none;
-  padding: 0;
-  display: grid;
-  gap: 8px;
-}
-.ks .ts-skills button {
-  --k: var(--rw);
+.ks .au-phones img {
+  display: block;
   width: 100%;
-  min-height: 68px;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+/* ---------- For tutors: the five points beside their own screens (PortalTour.tsx) ---------- */
+.ks .au-tour {
+  width: min(1480px, 100%);
   display: grid;
-  grid-template-columns: 34px minmax(0, 1fr) auto;
+  gap: clamp(18px, 2.2vw, 30px);
+  justify-items: start;
+}
+.ks .au-under {
+  width: 100%;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 4px 14px;
-  padding: 10px 16px 10px 14px;
+  justify-content: space-between;
+  gap: 8px 24px;
+}
+.ks .pt {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(300px, 410px) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(20px, 2.6vw, 44px);
+}
+.ks .pt-list {
+  display: grid;
+  gap: 4px;
+}
+.ks .pt-list button {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+  padding: 12px 16px 12px 14px;
   border: 0;
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--k) 9%, transparent);
+  border-radius: 20px;
+  background: transparent;
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: background 0.25s ease;
+  transition: background 0.4s ease;
 }
-.ks .ts-skills button[data-section="math"] {
-  --k: var(--math);
+.ks .pt-list button[aria-selected="true"] {
+  background: color-mix(in srgb, var(--cream) 82%, transparent);
 }
-.ks .ts-skills button[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--k) 24%, transparent);
-}
-.ks .ts-skills i {
-  width: 34px;
-  height: 34px;
+.ks .pt-list span {
   display: grid;
-  place-items: center;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 2px var(--k);
-  color: #fff;
-  font:
-    400 19px/1 var(--font-young-serif),
-    Georgia,
-    serif;
-  transition: background 0.25s ease;
+  gap: 4px;
+  min-width: 0;
 }
-.ks .ts-skills [aria-pressed="true"] i {
-  background: var(--k);
+.ks .pt-list b {
+  font-family: var(--font-young-serif), Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(20px, 1.5vw, 23px);
+  line-height: 1.15;
 }
-.ks .ts-skills b {
+.ks .pt-list small {
+  font-size: clamp(15px, 1.1vw, 16.5px);
+  font-weight: 600;
+  line-height: 1.4;
+}
+.ks .pt-sym {
+  --a: #2449b8;
+  width: 44px;
+  height: 44px;
+  fill: none;
+  stroke: var(--a);
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ks .pt-disc {
+  fill: color-mix(in srgb, var(--a) 12%, transparent);
+  stroke: none;
+}
+.ks .pt-ring {
+  stroke-width: 2.5;
+  transform: rotate(-90deg);
+  transform-origin: center;
+  stroke-dasharray: 1;
+  animation: pt-ring 7s linear both;
+}
+.ks .pt[data-hold] .pt-ring {
+  animation-play-state: paused;
+}
+@keyframes pt-ring {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.ks.lit .au-tour h2 {
+  max-width: none;
+}
+/* the screens lie on one another, so the page keeps its height; one shows */
+.ks .pt-screen :is(.pt-desk, .scr-host) {
+  display: grid;
+}
+.ks .pt-screen img {
+  grid-area: 1 / 1;
   display: block;
-  font-size: 16.5px;
-  font-weight: 600;
-  line-height: 1.25;
+  width: 100%;
+  height: auto;
+  opacity: 0;
+  transition: opacity 0.6s ease;
 }
-.ks .ts-skills small {
-  display: block;
-  margin-top: 2px;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.35;
-  color: var(--ink2);
+.ks .pt-screen img[data-on] {
+  opacity: 1;
 }
-.ks .ts-skills em {
-  font-size: 14px;
-  font-style: normal;
-  font-weight: 600;
-  white-space: nowrap;
+.ks .pt-desk {
+  overflow: hidden;
+  border-radius: 22px;
+  box-shadow:
+    0 40px 80px -40px rgba(8, 10, 26, 0.75),
+    0 0 0 1px rgba(255, 250, 243, 0.22);
 }
-.ks .ts-q {
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 1.45;
-}
-.ks .ts ol.ts-choices {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.ks .ts-choices li {
-  --k: color-mix(in srgb, var(--ink) 26%, transparent);
-  min-height: 48px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 6px 14px 6px 10px;
-  border-radius: 14px;
-  box-shadow: inset 0 0 0 1.5px var(--k);
-  font-size: 16px;
-  font-weight: 600;
-  transition: background 0.25s ease;
-}
-.ks .ts-choices li[data-way="right"] {
-  --k: #2f8f63;
-  background: color-mix(in srgb, var(--k) 24%, transparent);
-}
-.ks .ts-choices li[data-way="wrong"] {
-  --k: #c9503f;
-  background: color-mix(in srgb, var(--k) 22%, transparent);
-}
-.ks .ts-choices i {
-  flex: none;
-  width: 28px;
-  height: 28px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1.5px var(--k);
-  font-size: 14px;
-  font-style: normal;
-}
-.ks .ts-act {
-  display: grid;
-  gap: 10px;
-  justify-items: start;
-  min-height: 98px;
-  align-content: start;
-}
-.ks .ts-btn {
-  min-height: 44px;
-  padding: 0 20px;
-  border: 0;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--ink) 10%, transparent);
-  color: inherit;
-  font: inherit;
-  font-size: 16px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.ks .ts-btn[hidden] {
+.ks .pt-phone {
   display: none;
 }
-.ks .ts-note {
-  display: grid;
-  gap: 12px;
-  padding: 16px 18px 18px;
-  border-radius: 18px;
-  background: color-mix(in srgb, var(--ink) 6%, transparent);
-}
-.ks .ts-note section {
-  display: grid;
-  gap: 6px;
-}
-.ks.lit .ts-note h4 {
-  font-size: 15px;
-  font-weight: 700;
-  line-height: 1.3;
-}
-.ks .ts-note p {
-  font-size: 15.5px;
-  font-weight: 500;
-  line-height: 1.5;
-}
-.ks .ts :is(button):focus-visible {
+.ks .pt-list button:focus-visible {
   outline: var(--ring-w) solid var(--ink);
   outline-offset: var(--ring-gap);
 }
-.ks.lit[data-mode="dark"] .ts {
-  --math: #4f8df5;
-  --rw: #d95a94;
+@media (hover: hover) and (pointer: fine) {
+  .ks .pt-list button:not([aria-selected="true"]):hover {
+    background: color-mix(in srgb, var(--cream) 42%, transparent);
+  }
 }
-.ks.lit[data-mode="dark"] .ts :is(.ts-tabs, .ts-btn, .ts-note) {
-  background: rgba(255, 250, 243, 0.09);
+.ks.lit[data-mode="dark"] .pt-list button[aria-selected="true"] {
+  background: rgba(255, 250, 243, 0.13);
 }
-.ks.lit[data-mode="dark"] .ts-tabs button[aria-selected="true"] {
-  background: rgba(255, 250, 243, 0.17);
-  box-shadow: inset 0 0 0 1px rgba(255, 250, 243, 0.18);
+.ks.lit[data-mode="dark"] .pt-list button:not([aria-selected="true"]):hover {
+  background: rgba(255, 250, 243, 0.07);
 }
-.ks.lit[data-mode="dark"] .ts :is(.ts-line, .ts-sample, small) {
-  color: #cdc7d6;
+.ks.lit[data-mode="dark"] .pt-list small {
+  color: color-mix(in srgb, var(--cream-night) 86%, #8e8aa6);
 }
-.ks.lit[data-mode="dark"] .ts-line b {
-  color: var(--cream);
+.ks.lit[data-mode="dark"] .pt-sym {
+  --a: #e7cf9a;
 }
-.ks.lit[data-mode="dark"] .ts-choices li:not([data-way]) {
-  --k: rgba(255, 250, 243, 0.26);
-}
-.ks.lit[data-mode="dark"] .ts :is(button):focus-visible {
+.ks.lit[data-mode="dark"] .pt-list button:focus-visible {
   outline-color: var(--cream);
 }
-@media (max-width: 520px) {
-  .ks .ts-skills button {
-    grid-template-columns: 34px minmax(0, 1fr);
+
+/* a tablet: the points over the screen, two across */
+@media (max-width: 1080px) {
+  .ks .pt {
+    grid-template-columns: minmax(0, 1fr);
   }
-  .ks .ts-skills em {
-    grid-column: 2;
+  .ks .pt-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 960px) {
+  .ks .au-phones {
+    display: none;
+  }
+}
+/* a phone: the five symbols in a row, the chosen one's words under them, then the portal on a phone */
+@media (max-width: 640px) {
+  .ks .pt {
+    gap: 26px;
+  }
+  .ks .pt-list {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0;
+    padding-bottom: 150px;
+    position: relative;
+  }
+  .ks .pt-list button {
+    grid-template-columns: 48px;
+    justify-content: center;
+    padding: 6px 0;
+  }
+  .ks .pt-list button,
+  .ks .pt-list button[aria-selected="true"] {
+    background: none !important;
+  }
+  .ks .pt-sym {
+    width: 48px;
+    height: 48px;
+    transition: opacity 0.3s ease;
+  }
+  .ks .pt-list button:not([aria-selected="true"]) .pt-sym {
+    opacity: 0.6;
+  }
+  .ks .pt-list span {
+    position: absolute;
+    top: 76px;
+    left: 0;
+    right: 0;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+  }
+  .ks .pt-list [aria-selected="true"] span {
+    opacity: 1;
+  }
+  .ks .pt-screen .pt-desk {
+    display: none;
+  }
+  .ks .pt-phone {
+    display: grid;
+    justify-items: center;
+  }
+  .ks .pt-phone .iphone {
+    --pw: min(300px, 78vw);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ks .ts-panels > div {
-    transform: none;
-    transition: none !important;
+  .ks .pt-ring {
+    display: none;
   }
+  .ks .pt-screen img {
+    transition: none;
+  }
+}
+.ks.still-motion .pt-ring {
+  display: none;
 }
