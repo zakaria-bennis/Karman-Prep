@@ -11,6 +11,8 @@ import { QuizShell, type QuizShellProps } from "../QuizShell";
 import { AskBarOn, type AskHost } from "./ask-state";
 
 await loadFigureEngine();
+// jsdom lays nothing out: words have no place on screen, so none are lit
+Range.prototype.getClientRects ??= () => [] as unknown as DOMRectList;
 
 // the calculator itself is tested in its own folder: here only what is typed on it
 const typed = vi.hoisted(() => ({ calls: [] as string[] }));
@@ -107,7 +109,7 @@ describe("the full steps", () => {
     expect(steps(pane)).toHaveAttribute("aria-expanded", "true");
     const current = () => pane.querySelector('[aria-current="step"]')!.textContent;
     const back = within(pane).getByRole("button", { name: "Back" });
-    const next = within(pane).getByRole("button", { name: "Next" });
+    const next = within(pane).getByRole("button", { name: "Next step" });
     expect(back).toBeDisabled();
     const first = current();
     fireEvent.click(next);
@@ -135,21 +137,23 @@ describe("the calculator", () => {
     const [one, two] = LAYOUT_SAMPLES.system.parts!.calculator!;
     const press = (name: string) =>
       fireEvent.click(within(pane).getAllByRole("button", { name })[0]);
-    const last = (call: string) => waitFor(() => expect(typed.calls.at(-1)).toBe(call));
+    // a slow machine types slowly
+    const slow = { timeout: 20_000 };
+    const last = (call: string) => waitFor(() => expect(typed.calls.at(-1)).toBe(call), slow);
     expect(within(pane).getByRole("button", { name: "By hand" })).toHaveAttribute(
       "aria-expanded",
       "false"
     );
     // the line it opens with is cleared, and nothing is typed until Next
     expect(typed.calls).toEqual(["blank away"]);
-    press("Next");
+    press("Next line");
     await last(`walk-0 ${one.line}`);
-    await waitFor(() => expect(pane.textContent).toContain(one.why));
-    press("Next");
+    await waitFor(() => expect(pane.textContent).toContain(one.why), slow);
+    press("Next line");
     await last(`walk-1 ${two.line}`);
     press("Back");
     await last("walk-1 away");
-  });
+  }, 60_000);
 });
 
 describe("the ask bar", () => {

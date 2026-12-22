@@ -134,7 +134,7 @@ export function Walk({
                     <span>Back</span>
                   </button>
                   <button type="button" disabled={stop === last} onClick={() => onStop(stop + 1)}>
-                    <span>Next</span>
+                    <span>Next step</span>
                     <ChevronIcon size={18} />
                   </button>
                 </div>

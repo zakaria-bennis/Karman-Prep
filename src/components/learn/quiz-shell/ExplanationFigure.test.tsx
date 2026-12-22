@@ -4,6 +4,10 @@ import { describe, expect, it } from "vitest";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 import { Explanation } from "./Explanation";
 import { ExplanationFigure } from "./ExplanationFigure";
+import { loadFigureEngine } from "@/components/learn/figures/engine-loader";
+
+// the figure engine loads lazily; loaded first, every figure renders at once
+await loadFigureEngine();
 
 // A made-up table (not bank content) in the question figure's own format.
 const table = {
@@ -60,11 +64,10 @@ describe("Explanation", () => {
     const { container } = render(
       <Explanation q={q} review={review({ explanation_figure: table })} />
     );
-    await waitFor(() => expect(container.querySelector("table")).not.toBeNull(), { timeout: 4000 });
-    const section = container.querySelector("section")!;
-    expect(section.children[0].tagName).toBe("H3");
-    const [figure, words] = section.children[1].children;
-    expect(figure.hasAttribute("data-explanation-figure")).toBe(true);
-    expect(words.textContent).toContain("A made-up reason.");
+    await waitFor(() => expect(container.querySelector("table")).not.toBeNull());
+    const [title, view] = container.querySelector("section")!.children;
+    expect(title.tagName).toBe("H3");
+    expect(view.children[0].hasAttribute("data-explanation-figure")).toBe(true);
+    expect(view.children[1].textContent).toContain("A made-up reason.");
   });
 });
