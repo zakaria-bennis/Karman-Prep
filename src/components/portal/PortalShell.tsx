@@ -12,6 +12,7 @@ import "./portal.css";
 import "./portal-content.css";
 import "./portal-lit.css";
 import { useClerk } from "@clerk/nextjs";
+import { signOutFully } from "@/lib/auth/sign-out";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { MOTION_KEY, PREFERS_STILL_JS, STILL_ATTR, prefersStill } from "@/lib/painting/motion";
 import { choosePainting, type PaintingChoice } from "@/lib/painting/schedule";
@@ -148,11 +149,7 @@ export default function PortalShell({ children, title, name, satDate }: PortalSh
       )}
       <header className="kp-bar" data-paint-keepout="">
         <KarmanLogo tone="portal" />
-        <button
-          className="kp-out"
-          type="button"
-          onClick={() => void clerk.signOut({ redirectUrl: "/" })}
-        >
+        <button className="kp-out" type="button" onClick={() => void signOutFully(clerk)}>
           Sign out
         </button>
       </header>
