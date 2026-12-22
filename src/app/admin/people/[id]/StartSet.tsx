@@ -14,13 +14,16 @@ const TYPED = "typed";
 export function StartSet({
   who,
   choices,
+  open: always = false,
 }: {
   /** The student's account, or the seat for a student who exists only as a seat. */
   who: { clerkId: string } | { seatId: string };
   choices: Array<{ source: "placement" | "report"; id: string; score: number; at: string }>;
+  /** In a row that is open already (Today): the form is there at once, with no button before it. */
+  open?: boolean;
 }) {
   const { run, pending, said } = useAction();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(always);
   const [reason, setReason] = useState("");
   // nothing to choose from: the typed score is the only way
   const [pick, setPick] = useState(choices.length ? "" : TYPED);
@@ -32,17 +35,19 @@ export function StartSet({
     /^[0-9]{3,4}$/.test(typed) && typedScore >= 400 && typedScore <= 1600 && typedScore % 10 === 0;
   return (
     <div className={ui.stack}>
-      <div className={ui.actions}>
-        <button
-          type="button"
-          className={ui.btn}
-          data-kind="small"
-          aria-expanded={open}
-          onClick={() => setOpen((o) => !o)}
-        >
-          Set start
-        </button>
-      </div>
+      {!always && (
+        <div className={ui.actions}>
+          <button
+            type="button"
+            className={ui.btn}
+            data-kind="small"
+            aria-expanded={open}
+            onClick={() => setOpen((o) => !o)}
+          >
+            Set start
+          </button>
+        </div>
+      )}
       {open && (
         <form
           className={ui.stack}
