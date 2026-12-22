@@ -49,6 +49,21 @@
   background: var(--lens);
 }
 
+/* one column: the decision, what the check says, then the report itself */
+@media (max-width: 1099px) {
+  .page > * {
+    display: contents;
+  }
+
+  .last {
+    order: 1;
+  }
+
+  .report {
+    height: min(64vh, 640px);
+  }
+}
+
 @media (min-width: 1100px) {
   .page {
     grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);

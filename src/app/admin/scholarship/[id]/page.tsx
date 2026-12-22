@@ -140,16 +140,18 @@ export default async function ClaimPage({ params }: { params: Promise<{ id: stri
           />
         </Pane>
 
-        <Pane
-          title="Score report"
-          action={
-            <a className={ui.link} href={report} target="_blank" rel="noreferrer">
-              Open it alone
-            </a>
-          }
-        >
-          <iframe className={s.report} src={report} title={`Score report from ${name}`} />
-        </Pane>
+        <div className={s.last}>
+          <Pane
+            title="Score report"
+            action={
+              <a className={ui.link} href={report} target="_blank" rel="noreferrer">
+                Open it alone
+              </a>
+            }
+          >
+            <iframe className={s.report} src={report} title={`Score report from ${name}`} />
+          </Pane>
+        </div>
       </div>
 
       <div className={ui.stack}>
@@ -210,7 +212,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ id: stri
           </Pane>
         )}
 
-        <Fold title="History" hint={events.length}>
+        <Fold title="History" hint={events.length || undefined}>
           <dl className={op.facts}>
             {events.map((e) => (
               <div key={e.id}>

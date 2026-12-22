@@ -112,6 +112,17 @@
   text-decoration-thickness: 1.5px;
 }
 
+/* a tablet: the clock and who is coming at the right of what it is */
+@media (min-width: 700px) and (max-width: 959px) {
+  .next.next {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .what {
+    grid-row: 1 / 3;
+  }
+}
+
 @media (min-width: 960px) {
   .next.next {
     grid-template-columns: minmax(0, 1fr) auto auto;
