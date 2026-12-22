@@ -121,6 +121,7 @@ export function StudentOpen({
           <Ask
             title={`Remove ${x.firstName}?`}
             yes="Remove"
+            no={`Keep ${x.firstName}`}
             act={() => removeStudent({ seatId: x.seatId })}
             after={onGone}
             trigger={(ask) => (

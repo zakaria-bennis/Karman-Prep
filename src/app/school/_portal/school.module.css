@@ -490,6 +490,9 @@
 
 /* the student Library's tray of choices, laid on a panel instead of the sky */
 .frame .tray {
+  flex: none;
+  align-self: flex-start;
+  justify-self: start;
   max-width: 100%;
   overflow-x: auto;
   scrollbar-width: none;

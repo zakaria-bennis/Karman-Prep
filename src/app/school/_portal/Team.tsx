@@ -55,10 +55,11 @@ export function Team({ members }: { members: TeamMember[] }) {
                     m.role === "admin" ? "Admin" : null,
                     m.classes.length
                       ? `${many(m.classes.length, "class", "classes")}, ${many(students, "student")}`
-                      : "No classes yet",
+                      : "no classes yet",
                   ]
                     .filter(Boolean)
-                    .join(", ")}
+                    .join(", ")
+                    .replace(/^no/, "No")}
                 </small>
               </span>
               <Chevron down />
@@ -122,6 +123,7 @@ function MemberTools({ m, onGone }: { m: TeamMember; onGone: () => void }) {
       <Ask
         title={`Remove ${first}?`}
         yes="Remove"
+        no={`Keep ${first}`}
         act={() => removeMember({ userId: m.userId })}
         after={onGone}
         trigger={(ask) => (

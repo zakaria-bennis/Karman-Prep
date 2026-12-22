@@ -1,7 +1,7 @@
 /*
  * The class board, for a projector: the join code, or the homework and tests that are out, filling with
  * names as students finish (Board.tsx). It opens on what fits the moment: a test someone is taking,
- * else what the link asked for, else the code. No menu; "Done" goes back to the class.
+ * else what the link asked for, else the code. No menu; "Close" goes back to the class.
  */
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";

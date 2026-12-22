@@ -235,37 +235,33 @@ export function suggest(
 }
 
 export interface WeekPoint {
-  /** YYYY-MM-DD, the Monday the week starts (UTC). */
+  /** YYYY-MM-DD, the first of the week's seven days (Central). */
   start: string;
   active: number;
   answered: number;
 }
 
-/** Monday 00:00 UTC of the week holding `t`. */
-function mondayOf(t: number): number {
-  const d = new Date(t);
-  const day = (d.getUTCDay() + 6) % 7;
-  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - day);
-}
-
-/** The last `weeks` weeks, oldest first: students with at least one answer, and questions answered. */
+/**
+ * The last `weeks` weeks, oldest first: students with at least one answer, and questions answered.
+ * The last week is the seven days that end today, as weekOf's is, so it says the same number.
+ */
 export function weeklySeries(
   answersByStudent: readonly (readonly PracticeAnswer[])[],
   now: Date,
   weeks = 8
 ): WeekPoint[] {
-  const thisWeek = mondayOf(now.getTime());
-  const starts = Array.from({ length: weeks }, (_, i) => thisWeek - (weeks - 1 - i) * 7 * DAY);
-  const points = starts.map((s) => ({
-    start: new Date(s).toISOString().slice(0, 10),
+  const today = centralDay(now.getTime());
+  const points = Array.from({ length: weeks }, (_, i) => ({
+    start: addDays(today, (i - weeks + 1) * 7 - 6),
     active: 0,
     answered: 0,
   }));
   for (const answers of answersByStudent) {
     const seen = new Set<number>();
     for (const a of answers) {
-      const i = starts.indexOf(mondayOf(Date.parse(a.at)));
-      if (i < 0) continue;
+      const day = centralDay(a.at);
+      if (day > today || day < points[0].start) continue;
+      const i = points.findLastIndex((p) => p.start <= day);
       points[i].answered += 1;
       seen.add(i);
     }

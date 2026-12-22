@@ -17,6 +17,7 @@
 .frame .exit {
   position: absolute;
   z-index: 2;
-  top: calc(24px + clamp(16px, 2.4vw, 40px));
-  right: calc(clamp(12px, 2vw, 24px) + clamp(16px, 2.4vw, 40px));
+  /* on the line of the sheet's own tray (board.module.css .board, .head) */
+  top: calc(28px + clamp(20px, 3vw, 48px));
+  right: calc(clamp(12px, 2vw, 24px) + clamp(20px, 3vw, 48px));
 }
