@@ -23,7 +23,9 @@ import type {
   TutorClass,
   TutorData,
   TutorSession,
+  TutorSetup,
   Track,
+  UnreadChat,
 } from "./types";
 
 const DAY = 86_400_000;
@@ -352,13 +354,14 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
   const cohortOf = new Map(members.map((m) => [m.user_id, m.cohort_id]));
   const classSessionIds = classSessions.map((s) => s.id);
   const marks = classSessionIds.length
-    ? await rows<{ student_user_id: string; present: boolean }>(
+    ? await rows<{ session_id: string; student_user_id: string; present: boolean }>(
         d
           .from("class_attendance")
-          .select("student_user_id, present")
+          .select("session_id, student_user_id, present")
           .in("session_id", classSessionIds)
       )
     : [];
+  const taken = new Set(marks.map((m) => m.session_id));
   const absences = new Map<string, number>();
   for (const m of marks)
     if (!m.present) absences.set(m.student_user_id, (absences.get(m.student_user_id) ?? 0) + 1);
@@ -394,6 +397,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
         joinUrl: b.zoom_start_url ?? b.zoom_join_url ?? own ?? null,
         status: b.status,
         noteSent: !!b.recap_email_sent,
+        marked: false,
       })),
     ...classSessions
       .filter((s) => s.status !== "cancelled")
@@ -409,6 +413,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
         joinUrl: s.zoom_join_url ?? own ?? null,
         status: s.status,
         noteSent: !!s.recap_email_sent,
+        marked: taken.has(s.id),
       })),
   ].sort((a, b) => a.start.localeCompare(b.start));
 
@@ -448,6 +453,12 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
     status: c.status,
     memberIds: members.filter((m) => m.cohort_id === c.id).map((m) => m.user_id),
   }));
+  const [flags, unread, setup, tour] = await Promise.all([
+    openFlags(roster),
+    unreadChats(caller.userId, roster),
+    setupOf(caller.userId),
+    tourState(caller.userId),
+  ]);
   return {
     kind: "staff",
     name: caller.name,
@@ -457,14 +468,16 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
     students: roster,
     sessions,
     classes,
-    flags: await openFlags(roster),
+    flags,
+    unread,
+    setup,
     pay: {
       rate,
       months: [...months.values()],
       ready: Math.round(payable.reduce((n, p) => n + Number(p.payout_amount ?? 0), 0) * 100) / 100,
     },
     seats: null,
-    tour: await tourState(caller.userId),
+    tour,
     now: new Date(nowMs).toISOString(),
   };
 }
@@ -497,6 +510,64 @@ async function openFlags(roster: RosterStudent[]): Promise<FlaggedQuestion[]> {
   }));
 }
 
+/** What students have written that the tutor has not opened, one row a student. */
+async function unreadChats(userId: string, roster: RosterStudent[]): Promise<UnreadChat[]> {
+  if (roster.length === 0) return [];
+  const got = await rows<{
+    sender_id: string;
+    content: string | null;
+    question: unknown;
+    created_at: string;
+  }>(
+    db()
+      .from("direct_messages")
+      .select("sender_id, content, question, created_at")
+      .eq("recipient_id", userId)
+      .in(
+        "sender_id",
+        roster.map((s) => s.id)
+      )
+      .is("read_at", null)
+      .neq("moderation_status", "rejected")
+      .order("created_at", { ascending: false })
+      .limit(200)
+  );
+  const by = new Map<string, UnreadChat>();
+  for (const m of got) {
+    const seen = by.get(m.sender_id);
+    if (seen) seen.count++;
+    else
+      by.set(m.sender_id, {
+        studentId: m.sender_id,
+        count: 1,
+        last: m.content?.trim() || (m.question ? "Sent a question" : "Sent a picture"),
+        at: m.created_at,
+      });
+  }
+  return [...by.values()];
+}
+
+/** The two things a Karman tutor sets up once: where students book, and where pay goes. */
+async function setupOf(userId: string): Promise<TutorSetup | null> {
+  const [me] = await rows<{
+    cal_connected_at: string | null;
+    cal_event_type_id: number | null;
+    stripe_payouts_enabled: boolean | null;
+  }>(
+    db()
+      .from("users")
+      .select("cal_connected_at, cal_event_type_id, stripe_payouts_enabled")
+      .eq("id", userId)
+      .limit(1)
+  );
+  return me
+    ? {
+        calendar: !!me.cal_connected_at && me.cal_event_type_id !== null,
+        payouts: !!me.stripe_payouts_enabled,
+      }
+    : null;
+}
+
 /** An affiliate tutor: the students on their code, the code and its seats. */
 async function loadAffiliate(caller: TutorCaller, nowMs: number): Promise<TutorData> {
   const overview = await getAffiliateOverview(affiliateDeps, caller.clerkId).catch(() => null);
@@ -519,6 +590,8 @@ async function loadAffiliate(caller: TutorCaller, nowMs: number): Promise<TutorD
     sessions: [],
     classes: [],
     flags: await openFlags(roster),
+    unread: [],
+    setup: null,
     pay: null,
     seats: overview
       ? {

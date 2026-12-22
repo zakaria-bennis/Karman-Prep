@@ -19,17 +19,19 @@
   }
 }
 
-/* a status beside the list: its tiles in one column */
+/* the status over its notes */
 .stack {
   display: grid;
-  gap: var(--pad);
+  gap: 12px;
   min-width: 0;
 }
 
 .sub {
   margin: 12px 0 0;
-  font: 600 13px/1.2 var(--font-sans);
-  color: var(--mute);
+  padding: 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 /* the chosen status in the list: a lens, never a colored edge */
@@ -40,7 +42,178 @@
     inset 0 0 0 1px var(--lens-edge);
 }
 
-/* the status beside the list: short enough that Send shows on a laptop without scrolling */
-.text.text {
-  min-height: 340px;
+/* the words: a page to write on, short enough that Send shows on a laptop with little scrolling */
+.words {
+  width: 100%;
+  min-height: 320px;
+}
+
+textarea.words {
+  padding: 16px;
+  border: 0;
+  border-radius: 10px;
+  resize: vertical;
+  background: var(--lens);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  color: var(--ink);
+  font: 500 16px/1.55 var(--font-sans);
+  field-sizing: content;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+textarea.words:focus-visible,
+.drop textarea:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+.part {
+  display: grid;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.part h3 {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* where it goes: their portal always, the rest one press each */
+.via {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.via > * {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  font-size: 16px;
+  font-weight: 600;
+  transition: background 0.2s var(--out);
+}
+
+.via > span,
+.via > button[aria-pressed="true"] {
+  background: color-mix(in srgb, #8b7bff 44%, transparent);
+}
+
+.via > button {
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+}
+
+.ways {
+  animation: open 0.22s var(--out) both;
+}
+
+@keyframes open {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+/* it has gone: a check draws itself over the words */
+.gone {
+  justify-items: start;
+  animation: open 0.3s var(--out) both;
+}
+
+.gone p {
+  line-height: 1.4;
+}
+
+.tick {
+  fill: none;
+  stroke: #22c36b;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tick path {
+  stroke-dasharray: 1;
+  animation: draw 0.6s 0.1s var(--out) both;
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* ---- the session's notes: while a file is over the box, the whole box takes the ink's tint and says
+   where to let go (founder: no outline around it) ---- */
+.drop {
+  position: relative;
+}
+
+.drop textarea {
+  display: block;
+  width: 100%;
+  min-height: 96px;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 10px;
+  resize: vertical;
+  background: var(--lens);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  color: var(--ink);
+  font: 500 16px/1.5 var(--font-sans);
+  transition: opacity 0.2s var(--out);
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.drop textarea::placeholder {
+  color: var(--ink);
+  opacity: 0.76;
+}
+
+.drop b {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: color-mix(in srgb, #8b7bff 52%, transparent);
+  font-size: 20px;
+  font-weight: 600;
+  pointer-events: none;
+  animation: open 0.18s var(--out) both;
+}
+
+.drop[data-over] textarea {
+  opacity: 0;
+}
+
+/* the file control itself: there for the keyboard, not to be seen */
+.file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .via > button:hover:not(:disabled) {
+    background: color-mix(in srgb, #8b7bff 54%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ways,
+  .gone,
+  .drop b,
+  .tick path {
+    animation: none;
+  }
 }

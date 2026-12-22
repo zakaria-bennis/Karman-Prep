@@ -152,6 +152,8 @@ function Shell({ data }: { data: TutorData }) {
     [router, q, menu.home, path]
   );
 
+  /** Messages not read yet, on Chat's picture. */
+  const unread = data.unread.reduce((n, c) => n + c.count, 0);
   const lit: TutorPage = student || klass ? "students" : page;
   /** One form of the menu: its items, and the lit one's place in them. A page the phone's bar has no
    *  picture for (Pay) lights the profile picture it is reached from. */
@@ -293,7 +295,9 @@ function Shell({ data }: { data: TutorData }) {
                     type="button"
                     className={styles.item}
                     aria-current={i === at ? "page" : undefined}
-                    aria-label={LABEL[item]}
+                    aria-label={
+                      item === "chat" && unread > 0 ? `${LABEL[item]}, ${unread} new` : LABEL[item]
+                    }
                     whileTap={{ scale: still ? 1 : 0.9 }}
                     transition={POP}
                     onClick={() => {
@@ -311,6 +315,11 @@ function Shell({ data }: { data: TutorData }) {
                         </span>
                       ) : (
                         <Mark name={item} />
+                      )}
+                      {item === "chat" && unread > 0 && (
+                        <i className={styles.badge} aria-hidden="true">
+                          {Math.min(unread, 99)}
+                        </i>
                       )}
                     </motion.span>
                     <span className={styles.word} data-word>
