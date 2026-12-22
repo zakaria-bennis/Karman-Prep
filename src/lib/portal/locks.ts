@@ -147,7 +147,6 @@ export function proCard(term: Term): {
     per: PER[chosen.term],
     lines: [
       `${QUESTION_BANK.verifiedCount} questions, the hardest included`,
-      "Video explanations as they're recorded",
       `${QUESTION_BANK.proTests} full-length exams`,
       "Your predicted score",
     ],

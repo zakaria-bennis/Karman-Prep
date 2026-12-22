@@ -19,7 +19,7 @@ access rules are in `src/lib/plans/` (see its README); Stripe test prices are cr
 | --- | --- | --- | --- | --- |
 | `free` | Free | $0 | 100 questions in total, plus one free full-length test. Core pool, written explanations. | No |
 | `practice` | Practice | $39 a month, or $89 for 3 months | The core question pool, with written explanations. | No |
-| `pro` | Pro | $69 a month, or $149 for 3 months | Every question, including the hard mastery pool, plus video explanations. | No |
+| `pro` | Pro | $69 a month, or $149 for 3 months | Every question, including the hard mastery pool. | No |
 | `cohort` | 9-week Cohort | $995 | At most 6 students. 18 sessions, twice a week, 60 minutes each. Score bands 1000 to 1200, 1200 to 1400, 1400 to 1600. No 1:1s. Includes Pro on the platform. | Yes |
 | `private-10` | Private 10 | $1,495 | 10 hours of 1:1 tutoring. Includes Pro on the platform. | Yes |
 | `private-20` | Private 20 | $2,495 | 20 hours of 1:1 tutoring. Includes Pro on the platform. | Yes |
@@ -47,7 +47,7 @@ access rules are in `src/lib/plans/` (see its README); Stripe test prices are cr
   merit bonus. Built in the admin portal (upload, automatic PDF check, review queue, payout).
 - **Access on the server** (`src/lib/plans/`): Free, Practice, school students and affiliate students
   see the core pool (difficulty 1 to 5) with written explanations; Pro, Cohort, Private and tutor
-  affiliates see every question (mastery = difficulty 6 and 7) with video explanations. Free stops at
+  affiliates see every question (mastery = difficulty 6 and 7). Free stops at
   100 questions answered and one full-length test.
 
 - **Platform access for one-time buyers** (Cohort, Private 10, Private 20): Pro until the SAT date

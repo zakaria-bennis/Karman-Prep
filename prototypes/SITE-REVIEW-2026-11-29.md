@@ -163,7 +163,7 @@ could not tell which side is right.
 
 Pick the ones you want on the site. I will then show you mockups, one section at a time.
 
-41. A lesson for each of the 72 skills, written and as a narrated video.
+41. A lesson for each of the 72 skills.
 42. The Mistake Log: every missed question, kept, with a flag for the tutor.
 43. Rewards: coins, the mystery box, characters, streaks.
 44. Endless mode, flashcards and Word Line.

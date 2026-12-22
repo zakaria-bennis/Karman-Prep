@@ -58,14 +58,11 @@ describe("touch.css", () => {
     }
   });
 
-  it("is turned off on the two large surfaces where it looked wrong on an iPhone", () => {
+  it("is turned off on the large surface where it looked wrong on an iPhone", () => {
     const read = (path: string) => readFileSync(join(__dirname, path), "utf8");
-    // the Library's two halves (the frosted plaque went gray) and the lesson video's board
+    // the Library's two halves (the frosted plaque went gray)
     expect(read("dashboard/student/_portal/hero.module.css")).toMatch(
       /\.hero \.pick:active\s*\{\s*filter:\s*none;/
-    );
-    expect(read("dashboard/student/_portal/lesson/video.module.css")).toMatch(
-      /\.stage:active\s*\{\s*filter:\s*none;/
     );
   });
 

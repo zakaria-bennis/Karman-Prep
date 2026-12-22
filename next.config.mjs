@@ -28,9 +28,8 @@ function clerkFrontendApiHost() {
 //     legacy images.
 //   - Sentry (sentry.client.config.ts): error reports to *.sentry.io (no tunnel route).
 //   - Images (images.remotePatterns below): *.r2.dev, *.r2.cloudflarestorage.com, images.karmanprep.com.
-//   - Lesson audio and video (src/lib/lessons/videos, the admin video uploader): *.r2.dev and
-//     images.karmanprep.com, so media-src names them (added 2026-12-10; without it the policy would
-//     have blocked every lesson's narration once enforced).
+//   - Uploaded audio and video (the admin video uploader): *.r2.dev and images.karmanprep.com, so
+//     media-src names them.
 //   - Cloudflare Web Analytics: not in the code, but Cloudflare can inject its beacon from the
 //     dashboard, so static.cloudflareinsights.com and cloudflareinsights.com are allowed.
 // Inline scripts and styles (theme bootstrap in src/app/layout.tsx, Next.js data) need 'unsafe-inline'

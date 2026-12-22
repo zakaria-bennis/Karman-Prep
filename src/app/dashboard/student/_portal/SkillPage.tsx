@@ -1,7 +1,7 @@
 "use client";
 
 // One skill's page, and the start of its skill set. Opening a skill slides this in over the Library
-// (page.tsx). The founder's layout, kept (2026-11-20): the lesson at the left, written or video
+// (page.tsx). The founder's layout, kept (2026-11-20): the lesson at the left
 // (SkillLesson.tsx), and everything else at the right, made livelier:
 //   the student's own character, dressed as they have it, looking round
 //   where they stand, as the level's gem: no sides lit, two, four, six (LevelGem.tsx)
@@ -238,7 +238,7 @@ export default function SkillPage({ skill }: { skill: OpenSkill }) {
         </button>
       </section>
 
-      {/* the lesson: written or video, with the strategy quiz at its end */}
+      {/* the lesson, with the strategy quiz at its end */}
       <section className={`${lib.glass} ${styles.lesson}`}>
         <SkillLesson name={skill.name} />
       </section>

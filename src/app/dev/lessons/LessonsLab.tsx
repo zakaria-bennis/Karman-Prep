@@ -2,7 +2,7 @@
 
 // The lessons, one skill at a time, on the skill page's own glass (dev only; page.tsx).
 import { useEffect, useState } from "react";
-import { hasLesson, hasVideo } from "@/lib/lessons";
+import { hasLesson } from "@/lib/lessons";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import lib from "@/app/dashboard/student/_portal/library.module.css";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
@@ -57,7 +57,6 @@ export default function LessonsLab({
           {SKILLS72.map((s) => (
             <option key={s.id} value={s.id}>
               {hasLesson(s.id) ? "" : "(none) "}
-              {hasVideo(s.id) ? "[video] " : ""}
               {s.section === "Math" ? "M" : "RW"} · {s.name}
             </option>
           ))}

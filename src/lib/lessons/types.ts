@@ -135,35 +135,3 @@ export interface Lesson {
   /** The strategy quiz, at most five questions, easy to harder. */
   quiz: StrategyQuestion[];
 }
-
-/** A narrated video walk-through, drawn in code (videos.ts). */
-export interface LessonVideo {
-  id: string;
-  /** The narrator: a calm, friendly voice from a commercial-use model; never a real person's clone. */
-  voice: { name: string; gender: "male" | "female"; engine: string; license: string };
-  /** The narration's address, or null until it is recorded. */
-  audio: string | null;
-  /** Length in seconds. */
-  duration: number;
-  /** Scenes in order; each is one caption, with what is drawn while it is said. */
-  scenes: VideoScene[];
-}
-
-export interface VideoScene {
-  /** Start and end, in seconds from the start. */
-  start: number;
-  end: number;
-  /** The narration for this scene, shown as the caption. */
-  say: Rich;
-  /** A heading on the board while it plays ("The idea", "Question 1"). */
-  title?: string;
-  /** The question being worked, kept on the board. */
-  problem?: Rich;
-  choices?: Rich[];
-  /** The board's lines written so far in this part. */
-  board?: Rich[];
-  /** The picture while it plays. */
-  figure?: Figure;
-  /** The choice to light up, when the answer is reached. */
-  pick?: number;
-}

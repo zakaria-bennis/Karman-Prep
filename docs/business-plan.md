@@ -58,7 +58,7 @@ November ones.
 | --------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | Free            | $0                                     | 100 questions in total, plus one free full-length test.                                                                        |
 | Practice        | $39 a month, or $89 for 3 months       | The core question pool, with written explanations.                                                                             |
-| Pro             | $69 a month, or $149 for 3 months      | Every question, including the hard mastery pool, plus video explanations.                                                      |
+| Pro             | $69 a month, or $149 for 3 months      | Every question, including the hard mastery pool.                                                                               |
 | 9-week Cohort   | $995                                   | At most 6 students. 18 sessions, twice a week, 60 minutes each. Score bands 1000 to 1200, 1200 to 1400, 1400 to 1600. No 1:1s. |
 | Private 10      | $1,495                                 | 10 hours of 1:1 tutoring.                                                                                                      |
 | Private 20      | $2,495                                 | 20 hours of 1:1 tutoring.                                                                                                      |
@@ -68,8 +68,7 @@ November ones.
 - **Cohort payment:** $995 in full, or a $95 refundable deposit and three
   payments of $300 ($95 + 3 × $300 = $995). The deposit is part of the price.
   (Fixed 2026-11-08: the old $100 deposit plus 3 × $345 made $1,135.)
-- **Cohort and private plans include Pro** on the platform (every question,
-  video explanations).
+- **Cohort and private plans include Pro** on the platform (every question).
 - **Scholarship:** $1,500 to the top-scoring student in each cohort, paid as a
   refund of the $995 plus a $505 merit bonus.
 - **Free entry points:** the free plan; the free monthly practice test (a
@@ -106,7 +105,6 @@ The Cohort, Private 10 and Private 20 carry it. Full terms in
 | Weekly live session + rotating workshops                        | Jan 2027                               |
 | Cohort community (chat; DMs later with safeguards)              | Jan 2027                               |
 | Insights: student/tutor views, weekly parent update             | Manual Jan 2027; automated summer 2027 |
-| Video explanations (Pro)                                        | Rolling from launch                    |
 | Root Words (Wordle-style, root-based vocab)                     | Spring 2027                            |
 | Score Plan (test-date and superscore planner)                   | Spring 2027                            |
 | Ask Karman (AI mistake coach, grounded in checked explanations) | Summer 2027                            |
@@ -145,7 +143,7 @@ The Cohort, Private 10 and Private 20 carry it. Full terms in
 - **Private 10 at $1,495** → $149.50 per hour → ~$107 per working hour.
   **Private 20 at $2,495** → $124.75 per hour → ~$89 per working hour.
 - **Practice ($39) and Pro ($69):** software margins; the cost is content
-  (questions, written and video explanations) and acquisition.
+  (questions and written explanations) and acquisition.
 - **Schools:** free in year one to win adoption; $8 per student a year after.
 - **Tutor affiliate:** $199 a month for up to 40 Practice seats (about $5 a
   seat at full use), sold to tutors who bring their own students.

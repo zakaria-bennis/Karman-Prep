@@ -1,5 +1,5 @@
-// /dev/lessons: every skill's lesson and video on the skill page's glass, one at a time, with a switch
-// for light and dark, for checking the lessons by eye. ?skill=m-circles opens one; ?night=0 is light; ?gallery=all (or m, rw) shows every picture.
+// /dev/lessons: every skill's lesson on the skill page's glass, one at a time, with a switch for light and
+// dark, for checking the lessons by eye. ?skill=m-circles opens one; ?night=0 is light; ?gallery=all (or m, rw) shows every picture.
 // Production builds return 404.
 import { notFound } from "next/navigation";
 import LessonsLab from "./LessonsLab";

@@ -306,7 +306,8 @@ Known faults and gaps:
      - **A domain's squares are one row**, furthest along first (he disliked the stacked shape).
      - **The main button has all six states** (`GoButton` in `practice.tsx`): resting, hovered,
        focused, pressed, loading, disabled. It is filled with the progress colour and has an arrow.
-     - **The lesson has a switch: Written lesson (shown first) and Video lesson.**
+     - **The lesson is one thing, played step by step** (`_portal/lesson/`). The narrated videos and the
+       switch beside them were removed on 2026-12-22, so better ones can be made later.
      - **No rule sentence on the skill page** ("an unnecessary detail").
    - **Fourth round (2026-11-15, 23 notes), applied; awaiting his verdict.** Library pages:
      - **Green is the colour.** The same way round in both modes: **dark for Proficient, light for
