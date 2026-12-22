@@ -16,7 +16,9 @@
 import { NextResponse } from "next/server";
 import { withWebhookInstrumentation } from "@/lib/observability/webhook";
 import crypto from "node:crypto";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
+import { cancelDecisionOf } from "@/lib/bookings/cancel-decision";
 import {
   findBookingByCalUid,
   isWithinCancellationWindow,
@@ -234,15 +236,19 @@ export const POST = withWebhookInstrumentation("cal", async (req: Request) => {
       }
 
       case "BOOKING_CANCELLED": {
-        // Already cancelled by /api/bookings/cancel, which decided the window and the credit
-        // (the late pass included): use its decision, for the tokens and for the email.
-        const decided = booking.status === "cancelled";
-        const withinWindow = decided
-          ? booking.cancelled_within_window === true
-          : isWithinCancellationWindow(booking.scheduled_start);
-        const forfeit = decided
-          ? booking.credit_forfeited
-          : shouldForfeitCredit(booking.plan_tier, withinWindow);
+        // Cancelled by /api/bookings/cancel, which decided the window and the credit (the late pass
+        // included): use its decision, for the tokens and for the email. It is on the booking when
+        // that request has finished, else beside it (this message can arrive first).
+        const decided =
+          booking.status === "cancelled"
+            ? {
+                withinWindow: booking.cancelled_within_window === true,
+                forfeited: booking.credit_forfeited,
+              }
+            : await cancelDecisionOf(createAdminClient() as unknown as SupabaseClient, booking);
+        const withinWindow =
+          decided?.withinWindow ?? isWithinCancellationWindow(booking.scheduled_start);
+        const forfeit = decided?.forfeited ?? shouldForfeitCredit(booking.plan_tier, withinWindow);
         if (booking.status !== "cancelled") {
           await updateBooking(booking.id, {
             status: "cancelled",

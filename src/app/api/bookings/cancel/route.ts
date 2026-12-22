@@ -30,6 +30,7 @@ import {
   updateBooking,
 } from "@/lib/supabase/queries/bookings";
 import { releaseTokenFromBooking } from "@/lib/supabase/queries/tokens";
+import { noteCancelDecision } from "@/lib/bookings/cancel-decision";
 import { checkCancel, isPack, refusal, type Pack } from "@/lib/bookings/rules";
 import { dropLock, loadStudentBookings, recordChange, takeLock } from "@/lib/bookings/state";
 import { already, calSays, refuse, say, SAY } from "../replies";
@@ -81,6 +82,15 @@ export async function POST(req: NextRequest) {
       : false;
     const verdict = checkCancel({ start, now, byTutor, latePass });
     if (!verdict.ok) return refuse(verdict);
+
+    // kept before Cal hears of it: Cal's webhook can arrive before this request has written the
+    // booking, and must not decide for itself that the hour is lost (cancel-decision.ts)
+    await noteCancelDecision(db, {
+      bookingId: booking.id,
+      actorId: callerUuid,
+      scheduledStart: booking.scheduled_start,
+      decision: { withinWindow: verdict.late, forfeited: false },
+    });
 
     // Cancel on Cal first, then update DB. If Cal fails, DB row
     // stays 'scheduled'. Cal's 400 "already cancelled" (cancelled out
