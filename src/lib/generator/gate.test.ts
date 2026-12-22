@@ -66,6 +66,11 @@ const NOT_STUDENT_READS: { file: string; read: string; why: string }[] = [
     why: ORIGIN_ONLY,
   },
   {
+    file: "src/lib/assembler/time-trial-run.ts",
+    read: "${QUESTION_ORIGIN}",
+    why: ORIGIN_ONLY,
+  },
+  {
     file: "src/lib/play/server/missed.ts",
     read: "${QUESTION_ORIGIN}",
     why: ORIGIN_ONLY,
