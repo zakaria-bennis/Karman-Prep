@@ -155,12 +155,12 @@
 }
 
 .workRow small[data-state="late"] {
-  color: var(--down);
+  color: color-mix(in srgb, var(--down) var(--say), var(--ink));
   font-weight: 600;
 }
 
 .workRow small[data-state="done"] {
-  color: var(--up);
+  color: color-mix(in srgb, var(--up) var(--say), var(--ink));
   font-weight: 600;
 }
 

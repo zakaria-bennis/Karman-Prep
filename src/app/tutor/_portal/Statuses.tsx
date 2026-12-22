@@ -39,8 +39,7 @@ function fromWords(i: StatusItem, list: "review" | "waiting" | "sent"): string {
   if (list === "sent") return "Sent";
   if (list === "waiting") return "Waiting for Zoom's transcript";
   if (i.draft === "tutor") return "Your edits are kept";
-  if (i.draft === "auto")
-    return i.fromTranscript ? "Written from Zoom" : "Draft ready";
+  if (i.draft === "auto") return i.fromTranscript ? "Written from Zoom" : "Draft ready";
   return "Not written yet";
 }
 
