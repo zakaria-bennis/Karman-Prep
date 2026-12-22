@@ -38,107 +38,6 @@
   color: var(--soft);
   font-size: 14px;
 }
-/* the seven days: lit ones are study days, and a press turns one into a rest day */
-.pick {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 4px;
-}
-.pick button {
-  aspect-ratio: 1;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  /* a quarter of its side: it stays a rounded square at every size, never a circle */
-  border-radius: 26%;
-  background: color-mix(in srgb, var(--ink) 9%, transparent);
-  color: var(--soft);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 800;
-  cursor: pointer;
-  transition:
-    background-color var(--t-ui) var(--out),
-    transform var(--t-ui) var(--out);
-}
-.pick button[aria-pressed="true"] {
-  background: rgb(var(--good));
-  color: #06140c;
-  animation: pop 0.45s calc(0.5s + var(--i) * 70ms) var(--out) both;
-}
-.pick button:active {
-  transform: scale(0.92);
-}
-.pick button:focus-visible {
-  outline: var(--ring-w) solid var(--focus-ink, var(--ink));
-  outline-offset: var(--ring-gap);
-}
-@keyframes pop {
-  from {
-    transform: scale(0.4);
-    opacity: 0;
-  }
-  60% {
-    transform: scale(1.14);
-  }
-}
-/* the time a day, as a bar that fills */
-.clock {
-  height: 32px;
-  border-radius: 9px;
-  background: color-mix(in srgb, var(--ink) 9%, transparent);
-  overflow: hidden;
-}
-.clock i {
-  display: block;
-  width: calc(var(--w) * 1%);
-  height: 100%;
-  border-radius: 9px;
-  background: linear-gradient(90deg, rgb(var(--good) / 0.55), rgb(var(--good)));
-  transform-origin: left;
-  animation: fill 1.1s 0.5s var(--out) both;
-}
-@keyframes fill {
-  from {
-    transform: scaleX(0);
-  }
-}
-/* one gold square an exam, dropping in one after another */
-.exams {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  min-height: 32px;
-}
-.exams i {
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
-  background: var(--gold);
-  animation: pop 0.5s calc(0.5s + var(--i) * 140ms) var(--out) both;
-}
-/* the 72 skills, twelve to a row, filling as far as the plan reaches */
-.grid72 {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 3px;
-}
-.grid72 i {
-  aspect-ratio: 1;
-  border-radius: 3px;
-  background: color-mix(in srgb, var(--ink) 10%, transparent);
-}
-.grid72 i[data-on] {
-  background: rgb(var(--good));
-  animation: light 0.3s calc(0.4s + var(--i) * 16ms) both;
-}
-@keyframes light {
-  from {
-    background: color-mix(in srgb, var(--ink) 10%, transparent);
-    transform: scale(0.5);
-  }
-}
-
 /* the SAT's own piece: the date as a calendar leaf, and the days left */
 .sat {
   display: grid;
@@ -425,13 +324,5 @@
   }
   .leaf b {
     font-size: 44px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .pick button[aria-pressed="true"],
-  .clock i,
-  .exams i,
-  .grid72 i[data-on] {
-    animation: none;
   }
 }

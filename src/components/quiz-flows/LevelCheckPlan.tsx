@@ -1,8 +1,8 @@
 "use client";
 // The study plan on the level check's result (founder, 2026-12-21), drawn from level-check-plan.ts.
-//   - Four moving tiles say what the plan is: the days they study (seven rounded squares that are
-//     also the way to choose them: a press makes a day a rest day), the time a day, the full-length
-//     exams, and how many of the 72 skills it reaches, as 72 small squares that fill.
+//   - Four tiles say what the plan is, each with its own picture (PlanArt.tsx): the days they study
+//     (seven calendar leaves that are also the way to choose them: a press makes a day a rest day),
+//     the time a day, the full-length exams, and how many of the 72 skills it reaches.
 //   - The SAT has its own piece: the date as a calendar leaf, and the days left, counted.
 //   - The weeks are swiped through, or stepped with the arrows: seven days each, every day with its
 //     length and what is on it. An exam day is an exam's length, not a study day's.
@@ -21,6 +21,7 @@ import {
   type KnownSkill,
 } from "./level-check-plan";
 import p from "./level-check-plan.module.css";
+import { DayLeaves, ExamsArt, FoxMosaic, WatchArt } from "./PlanArt";
 
 export const PLAN_WORDS = {
   label: "Your study plan",
@@ -33,8 +34,6 @@ export const PLAN_WORDS = {
 } as const;
 
 const DAYS_KEY = "kp:plan-days";
-const LETTER = ["S", "M", "T", "W", "T", "F", "S"];
-const NAME = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const fmt = (day: string, how: Intl.DateTimeFormatOptions) =>
   dateOf(day).toLocaleDateString("en-US", how);
 
@@ -90,6 +89,23 @@ export function LevelCheckPlan({
   const [at, setAt] = useState(0);
   const [saved, setSaved] = useState(false);
   const rail = useRef<HTMLOListElement>(null);
+  // the pictures move once the tiles are on screen
+  const tiles = useRef<HTMLUListElement>(null);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const el = tiles.current;
+    if (!el || !("IntersectionObserver" in window)) return setSeen(true);
+    const watch = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        setSeen(true);
+        watch.disconnect();
+      },
+      { threshold: 0.25 }
+    );
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
   const aim = useRef<number | null>(null);
   const idle = useRef(0);
   // the days they chose before, in this browser
@@ -175,7 +191,7 @@ export function LevelCheckPlan({
         )}
       </p>
 
-      <ul className={p.tiles}>
+      <ul className={p.tiles} ref={tiles} data-seen={seen || undefined}>
         <li>
           <p className={p.num}>
             <b>
@@ -183,20 +199,7 @@ export function LevelCheckPlan({
             </b>{" "}
             days a week
           </p>
-          <div className={p.pick} role="group" aria-label="The days you study">
-            {LETTER.map((letter, day) => (
-              <button
-                key={day}
-                type="button"
-                aria-pressed={studyDays.includes(day)}
-                aria-label={NAME[day]}
-                style={{ "--i": day } as React.CSSProperties}
-                onClick={() => toggle(day)}
-              >
-                {letter}
-              </button>
-            ))}
-          </div>
+          <DayLeaves days={studyDays} onToggle={toggle} />
           <p className={p.hint}>{W.days}</p>
         </li>
         <li>
@@ -206,11 +209,7 @@ export function LevelCheckPlan({
             </b>{" "}
             minutes a day
           </p>
-          <div className={p.clock} aria-hidden="true">
-            <i
-              style={{ "--w": Math.min(100, (plan.minutes / 150) * 100) } as React.CSSProperties}
-            />
-          </div>
+          <WatchArt minutes={plan.minutes} />
           <p className={p.hint}>An exam day is {minutesText(135)}.</p>
         </li>
         <li>
@@ -220,11 +219,7 @@ export function LevelCheckPlan({
             </b>{" "}
             full-length {plan.exams === 1 ? "exam" : "exams"}
           </p>
-          <div className={p.exams} aria-hidden="true">
-            {Array.from({ length: plan.exams }, (_, i) => (
-              <i key={i} style={{ "--i": i } as React.CSSProperties} />
-            ))}
-          </div>
+          <ExamsArt exams={plan.exams} />
           <p className={p.hint}>The first one is this week.</p>
         </li>
         <li>
@@ -234,16 +229,8 @@ export function LevelCheckPlan({
             </b>{" "}
             of {plan.toCover} skills
           </p>
-          <div className={p.grid72} aria-hidden="true">
-            {Array.from({ length: plan.toCover }, (_, i) => (
-              <i
-                key={i}
-                data-on={i < plan.covered || undefined}
-                style={{ "--i": i } as React.CSSProperties}
-              />
-            ))}
-          </div>
-          <p className={p.hint}>Your weakest come first.</p>
+          <FoxMosaic covered={plan.covered} toCover={plan.toCover} />
+          <p className={p.hint}>One tile a skill. All 72 show the whole fox.</p>
         </li>
       </ul>
 
