@@ -74,11 +74,12 @@ function fixture(score: number): RunView {
     section("math", "Math", "math", 10),
   ];
   // the same answers by the Library's 72 skills, as a real level check keeps them
-  const tested72 = skills.map((k, i) => ({
-    id: (k.label.startsWith("m:") ? MATH72 : RW72)[i % 6] ?? RW72[0],
-    right: k.right,
-    total: k.total,
-  }));
+  const seen = { reading: 0, math: 0 };
+  const tested72 = skills.map((k, i) => {
+    const subject = SKILLS[i][1] as "reading" | "math";
+    const id = (subject === "math" ? MATH72 : RW72)[seen[subject]++];
+    return { id, right: k.right, total: k.total };
+  });
   return {
     id: "dev",
     kind: "diagnostic",

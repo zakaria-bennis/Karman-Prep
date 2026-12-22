@@ -42,13 +42,15 @@
 .pick {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 5px;
+  gap: 4px;
 }
 .pick button {
   aspect-ratio: 1;
-  min-height: 32px;
+  min-width: 0;
+  padding: 0;
   border: 0;
-  border-radius: 9px;
+  /* a quarter of its side: it stays a rounded square at every size, never a circle */
+  border-radius: 26%;
   background: color-mix(in srgb, var(--ink) 9%, transparent);
   color: var(--soft);
   font: inherit;
@@ -212,7 +214,7 @@
   color: var(--gold);
   font-variant-numeric: tabular-nums;
 }
-.left span {
+.left > span {
   color: var(--soft);
   font-size: 16px;
   font-weight: 700;
@@ -323,9 +325,9 @@
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
-.long {
+.week .long {
   justify-self: start;
-  padding: 3px 9px;
+  padding: 4px 10px;
   border-radius: 9px;
   background: color-mix(in srgb, var(--ink) 12%, transparent);
   font-size: 13px;

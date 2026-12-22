@@ -42,6 +42,10 @@ const fmt = (day: string, how: Intl.DateTimeFormatOptions) =>
 function Count({ to }: { to: number }) {
   const ref = useRef<HTMLSpanElement>(null);
   const [shown, setShown] = useState(0);
+  const last = useRef(0);
+  useEffect(() => {
+    last.current = shown;
+  }, [shown]);
   useEffect(() => {
     const el = ref.current;
     if (!el || prefersStill() || !("IntersectionObserver" in window)) return setShown(to);
@@ -50,9 +54,10 @@ function Count({ to }: { to: number }) {
       if (!entry.isIntersecting) return;
       seen.disconnect();
       const start = performance.now();
+      const from = last.current; // a changed number moves from where it stood, not from zero
       const step = (now: number) => {
-        const t = Math.min(1, (now - start) / 900);
-        setShown(Math.round(to * (1 - (1 - t) ** 3)));
+        const t = Math.min(1, (now - start) / (from ? 400 : 900));
+        setShown(Math.round(from + (to - from) * (1 - (1 - t) ** 3)));
         if (t < 1) frame = requestAnimationFrame(step);
       };
       frame = requestAnimationFrame(step);
@@ -85,6 +90,8 @@ export function LevelCheckPlan({
   const [at, setAt] = useState(0);
   const [saved, setSaved] = useState(false);
   const rail = useRef<HTMLOListElement>(null);
+  const aim = useRef<number | null>(null);
+  const idle = useRef(0);
   // the days they chose before, in this browser
   useEffect(() => {
     try {
@@ -107,29 +114,38 @@ export function LevelCheckPlan({
   }, [onPlan, busy.length, plan.exams]);
 
   function toggle(day: number) {
-    const next = studyDays.includes(day)
-      ? studyDays.filter((d) => d !== day)
-      : [...studyDays, day].sort((a, b) => a - b);
-    if (!next.length) return; // one study day at least
-    setStudyDays(next);
-    try {
-      localStorage.setItem(DAYS_KEY, JSON.stringify(next));
-    } catch {
-      /* kept for this page only */
-    }
-  }
-  function go(to: number) {
-    const el = rail.current?.children[to] as HTMLElement | undefined;
-    if (!el || !rail.current) return;
-    rail.current.scrollTo({
-      left: el.offsetLeft - rail.current.offsetLeft,
-      behavior: prefersStill() ? "auto" : "smooth",
+    setStudyDays((now) => {
+      const next = now.includes(day)
+        ? now.filter((d) => d !== day)
+        : [...now, day].sort((x, y) => x - y);
+      if (!next.length) return now; // one study day at least
+      try {
+        localStorage.setItem(DAYS_KEY, JSON.stringify(next));
+      } catch {
+        /* kept for this page only */
+      }
+      return next;
     });
+  }
+  // quick taps on an arrow add up: each one steps from the week being headed to, not the one in view
+  function go(by: number) {
+    const r = rail.current;
+    if (!r) return;
+    const to = Math.max(0, Math.min(plan.weeks.length - 1, (aim.current ?? at) + by));
+    aim.current = to;
+    const el = r.children[to] as HTMLElement | undefined;
+    if (el)
+      r.scrollTo({
+        left: el.offsetLeft - r.offsetLeft,
+        behavior: prefersStill() ? "auto" : "smooth",
+      });
   }
   function onScroll() {
     const r = rail.current;
-    if (r)
-      setAt(Math.max(0, Math.min(plan.weeks.length - 1, Math.round(r.scrollLeft / r.clientWidth))));
+    if (!r) return;
+    setAt(Math.max(0, Math.min(plan.weeks.length - 1, Math.round(r.scrollLeft / r.clientWidth))));
+    window.clearTimeout(idle.current);
+    idle.current = window.setTimeout(() => (aim.current = null), 160);
   }
   function save() {
     const file = new Blob([planIcs(plan, window.location.origin)], { type: "text/calendar" });
@@ -256,7 +272,7 @@ export function LevelCheckPlan({
       ) : null}
 
       <div className={p.head}>
-        <button type="button" aria-label={W.before} disabled={at === 0} onClick={() => go(at - 1)}>
+        <button type="button" aria-label={W.before} disabled={at === 0} onClick={() => go(-1)}>
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
             <path d="M14.5 6.5L9 12l5.5 5.500" />
           </svg>
@@ -274,7 +290,7 @@ export function LevelCheckPlan({
           type="button"
           aria-label={W.after}
           disabled={at === plan.weeks.length - 1}
-          onClick={() => go(at + 1)}
+          onClick={() => go(1)}
         >
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
             <path d="M9.5 6.5L15 12l-5.5 5.500" />
