@@ -70,14 +70,6 @@ export default function PayOffer({
   // the day of the first payment is the parent's own once the page is open; Central until then
   const steps = trialSteps(term, new Date(now), mounted ? undefined : "America/Chicago");
   const free = trialDays > 0;
-  const rise = (i: number) =>
-    still
-      ? { initial: false as const }
-      : {
-          initial: { opacity: 0, y: 14 },
-          animate: { opacity: 1, y: 0 },
-          transition: { type: "spring" as const, stiffness: 260, damping: 30, delay: 0.07 * i },
-        };
 
   return (
     <LinkFrame>
@@ -88,11 +80,7 @@ export default function PayOffer({
           </a>
         </header>
 
-        <motion.section
-          className={`${glass} ${styles.piece}`}
-          aria-labelledby="pay-title"
-          {...rise(0)}
-        >
+        <section className={`${glass} ${styles.piece}`} aria-labelledby="pay-title">
           <h1 id="pay-title">
             {plan} for {name}
           </h1>
@@ -104,26 +92,18 @@ export default function PayOffer({
               </li>
             ))}
           </ul>
-        </motion.section>
+        </section>
 
-        <motion.section
-          className={`${glass} ${styles.piece}`}
-          aria-labelledby="pay-guarantee"
-          {...rise(1)}
-        >
+        <section className={`${glass} ${styles.piece}`} aria-labelledby="pay-guarantee">
           <h2 id="pay-guarantee">Guarantee</h2>
           <p className={styles.promise}>{guarantee.line}</p>
           <p>{guarantee.remedy}</p>
           <a className={styles.link} href={guarantee.href} target="_blank" rel="noreferrer">
             What it asks for
           </a>
-        </motion.section>
+        </section>
 
-        <motion.section
-          className={`${glass} ${styles.piece}`}
-          aria-labelledby="pay-price"
-          {...rise(2)}
-        >
+        <section className={`${glass} ${styles.piece}`} aria-labelledby="pay-price">
           <h2 id="pay-price">{free ? `${PRO_TRIAL.days} days free` : "Price"}</h2>
           <fieldset className={`${lib.pager} ${styles.terms}`}>
             <legend className={styles.unseen}>How to pay</legend>
@@ -176,7 +156,7 @@ export default function PayOffer({
           ) : (
             <p>{pick.more}</p>
           )}
-        </motion.section>
+        </section>
 
         <form id="pay" action={pay} className={`${glass} ${styles.bar}`}>
           <input type="hidden" name="token" value={token} />

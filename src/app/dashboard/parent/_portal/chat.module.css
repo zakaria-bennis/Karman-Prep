@@ -40,6 +40,11 @@
 }
 
 /* ---- the notes: whole, newest first ---- */
+/* as wide as the words are read, not as wide as the page */
+.notesPiece {
+  max-width: 720px;
+}
+
 .notes {
   display: grid;
   gap: 16px;
@@ -48,7 +53,6 @@
 .notes li {
   display: grid;
   gap: 8px;
-  max-width: 72ch;
 }
 
 .notes li + li {

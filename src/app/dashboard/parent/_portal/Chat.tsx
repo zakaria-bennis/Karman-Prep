@@ -76,7 +76,7 @@ function Lines({ lines, foot }: { lines: Line[]; foot?: ReactNode }) {
 function Notes() {
   const { notes, failed } = useChild();
   return (
-    <Piece label="Notes">
+    <Piece label="Notes" className={styles.notesPiece}>
       {failed.includes("notes") ? (
         <DidntLoad inline />
       ) : notes.length ? (

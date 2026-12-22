@@ -9,7 +9,7 @@ import { JoinFrame } from "@/components/portal-kit/JoinFrame";
 import { kit } from "@/components/portal-kit/kit";
 import frame from "@/components/portal-kit/joinFrame.module.css";
 import { SwitchAccount } from "@/components/parent/SwitchAccount";
-import { planBullets, pricingData } from "@/components/site/deal/pricing-data";
+import { proForParents, pricingData } from "@/components/site/deal/pricing-data";
 import { ROUTES } from "@/components/site/routes";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { paidPath, parentPaid, payStudent } from "@/lib/checkout/parent-pay";
@@ -98,7 +98,7 @@ export default async function PayForStudentPage({
       token={token}
       name={name}
       plan={PRO_PLAN.name}
-      includes={planBullets(PRO_PLAN.id)}
+      includes={proForParents()}
       guarantee={{ line: PRO_CARD_LINE, remedy: PRO_REMEDY, href: ROUTES.guarantee }}
       terms={PRO_TERMS.map((t, i) => {
         const { label, price, unit, note, was, more, tag } = card.terms![i];
