@@ -1,9 +1,4 @@
 import type { LessonChecks } from "./types";
-
-const f0 = (x: number) => x ** 2 - 3;
-const g0 = (x: number) => 2 * x + 1;
-const fc = (x: number) => 4 * x - 1;
-const gc = (x: number) => x + 3;
 const fm = (x: number) => x ** 2 + 4 * x;
 const fq = (x: number) => x ** 2 - 4 * x;
 

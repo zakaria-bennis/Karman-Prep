@@ -1,6 +1,5 @@
 import type { LessonChecks } from "./types";
 
-const { sqrt } = Math;
 const near = (a: number, b: number) => Math.abs(a - b) < 1e-9;
 // The candidates that really solve the original equation.
 const keep = (cands: number[], ok: (x: number) => boolean) => cands.filter(ok);

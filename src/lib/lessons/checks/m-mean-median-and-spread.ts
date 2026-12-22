@@ -1,8 +1,6 @@
 import type { LessonChecks } from "./types";
 
 const sum = (a: number[]) => a.reduce((s, v) => s + v, 0);
-const mean = (a: number[]) => sum(a) / a.length;
-const ex0 = [12, 15, 15, 18, 20, 22, 45];
 
 const checks: LessonChecks = {
   quiz: [

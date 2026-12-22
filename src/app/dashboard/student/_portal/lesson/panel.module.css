@@ -258,7 +258,18 @@
   font-size: 16px;
 }
 
+/* beside the skill's level and its other ways to practice: the lesson takes the room there is, and its rows
+   stand level with theirs */
 @media (min-width: 960px) and (hover: hover) {
+  .panel {
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .rest {
+    gap: 12px;
+    margin-bottom: 4px;
+  }
+
   .top {
     grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr);
     gap: 32px;

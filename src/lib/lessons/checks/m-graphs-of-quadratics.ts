@@ -1,8 +1,4 @@
 import type { LessonChecks } from "./types";
-
-const f0 = (x: number) => -3 * x ** 2 + 18 * x - 20;
-const f1 = (x: number) => 2 * (x + 1) * (x - 7);
-const g = (x: number) => x ** 2 - 8 * x + 12;
 const q0 = (x: number) => -(x - 2) * (x - 8);
 // through (-3, 0) and (5, 0): y = a(x + 3)(x - 5), and y(0) = -15a = -30
 const a4 = -30 / (3 * -5);

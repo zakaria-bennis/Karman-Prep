@@ -1,8 +1,5 @@
 import type { LessonChecks } from "./types";
 
-// Example figures (read from the figure data only): a dot plot of books read, a table of pets.
-const books = [0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4];
-
 function median(a: number[]): number {
   const s = [...a].sort((p, q) => p - q);
   const m = Math.floor(s.length / 2);

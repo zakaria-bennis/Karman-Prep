@@ -1,12 +1,4 @@
 import type { LessonChecks } from "./types";
-
-// Solved blind by a second writer.
-// t + b = 80, 6t + 9b = 570: 3b = 570 - 6 * 80.
-const ex0b = (570 - 6 * 80) / (9 - 6);
-// No solution when 3/6 = k/4 (and 7/10 is not 1/2).
-const ex1k = (3 / 6) * 4;
-// a + s = 200, 8a + 5s = 1360: 3s = 8 * 200 - 1360.
-const checkS = (8 * 200 - 1360) / (8 - 5);
 // k / 2 = -15 / -5, and 9/4 is not 3.
 const q0k = 2 * (-15 / -5);
 // m + p = 64, 3m + 12p = 300: 9p = 300 - 3 * 64.
