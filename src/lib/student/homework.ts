@@ -22,6 +22,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { CATALOG_SKILLS, SKILL_DOMAINS } from "@/data/curriculum/skill-catalog";
 import { catalogSessionHref } from "@/lib/catalog-practice/student-entry";
 import { listSchoolHomeworkForStudent } from "@/lib/school/homework";
+import { PIECE_QUESTIONS } from "@/lib/school/piece";
 import { createAdminClient } from "@/lib/supabase/server";
 import { readAll } from "@/lib/db/read-all";
 import { assignedSetHref, practiceHref } from "./course";
@@ -364,11 +365,9 @@ export async function loadStudentHomework(
       source: "school",
       title: s.title,
       size:
-        s.kind === "skill_practice"
-          ? { questions: PRACTICE_SET_QUESTIONS }
-          : s.kind === "domain_quiz"
-            ? { questions: DOMAIN_QUIZ_QUESTIONS }
-            : { questions: FULL_LENGTH.questions, timedMinutes: FULL_LENGTH.minutes },
+        s.kind === "full_length_test"
+          ? { questions: FULL_LENGTH.questions, timedMinutes: FULL_LENGTH.minutes }
+          : { questions: PIECE_QUESTIONS[s.kind] },
       dueOn: s.dueOn,
       dueAt: null,
       state: done ? "done" : "open",

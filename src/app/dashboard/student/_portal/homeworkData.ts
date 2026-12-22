@@ -41,6 +41,9 @@ export type Work = {
   state: "todo" | "done" | "missing" | "closed";
   /** A real piece: where Start (or Review, once done) opens it. */
   href?: string | null;
+  /** A teacher's work shown on Today although it is due another day (or was): what is waiting is seen
+   *  without stepping to its day. The week lays it on its own day alone. */
+  waits?: boolean;
   /** A curated review set the tutor sent (review_sets): Start opens it here, not by a link. */
   review?: string;
   /** A task of the study plan: what Start opens. Locked, it waits behind the free trial. */

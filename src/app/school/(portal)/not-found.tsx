@@ -5,7 +5,6 @@ import s from "../_portal/school.module.css";
 export default function SchoolNotFound() {
   return (
     <div className={s.page}>
-      <div className={s.head} />
       <NotFoundPanel />
     </div>
   );

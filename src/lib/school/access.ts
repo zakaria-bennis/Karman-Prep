@@ -219,7 +219,7 @@ export async function visibleClasses(ctx: SchoolContext): Promise<ClassRecord[]>
   const { data, error } = await query;
   if (error) throw error;
   type Teacher = { first_name: string | null; last_name: string | null };
-  return (
+  const classes = (
     (data ?? []) as {
       id: string;
       name: string;
@@ -240,6 +240,8 @@ export async function visibleClasses(ctx: SchoolContext): Promise<ClassRecord[]>
       createdAt: c.created_at,
     };
   });
+  // by name, as a teacher keeps them: Period 2 before Period 10
+  return classes.sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true }));
 }
 
 /** The class if this member may manage it, else null. */

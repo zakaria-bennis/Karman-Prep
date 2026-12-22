@@ -49,7 +49,11 @@
   }
 
   .sheet[data-wide] {
-    width: min(760px, 100%);
+    width: min(920px, 100%);
+  }
+
+  .sheet[data-small] {
+    width: min(440px, 100%);
   }
 }
 
@@ -75,6 +79,11 @@
   border-radius: 50%;
   background: var(--lens) !important;
   box-shadow: inset 0 0 0 1px var(--lens-edge);
+  transition: transform var(--t-press) var(--out);
+}
+
+.close:active {
+  transform: scale(0.92);
 }
 
 .close svg {
@@ -87,8 +96,8 @@
 .body {
   display: grid;
   align-content: start;
-  gap: 18px;
+  gap: 20px;
   overflow-y: auto;
-  padding: 8px 20px 12px;
+  padding: 8px 20px 16px;
   overscroll-behavior: contain;
 }

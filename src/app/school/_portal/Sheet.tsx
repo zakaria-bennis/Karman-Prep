@@ -15,12 +15,15 @@ export default function Sheet({
   onClose,
   children,
   wide,
+  small,
 }: {
   open: boolean;
   title: string;
   onClose: () => void;
   children: ReactNode;
   wide?: boolean;
+  /** A question or one field. */
+  small?: boolean;
 }) {
   const still = useCalm();
   const id = useId();
@@ -89,6 +92,7 @@ export default function Sheet({
             ref={box}
             className={c.sheet}
             data-wide={wide || undefined}
+            data-small={small || undefined}
             role="dialog"
             aria-modal="true"
             aria-labelledby={id}
