@@ -122,3 +122,20 @@ What he decided in chat for the work left before December 31.
 ## Mockups he wants first
 
 The parent payment page, the two emails, grammar lesson 1 (working), one calculator solution, the ask bar.
+
+## The night before the big pull request (2026-12-22)
+
+His words, shortened. They replace "mockups only" above: build it, in one large pull request that he edits and
+perfects before it goes live.
+
+- **Question remix.** A new question made from the one the student missed, testing the same concept at the same
+  difficulty, for figure questions and for reading and writing, with a new explanation of its own. The
+  prompting must be near perfect.
+- **Explanations.** A layout of their own for each type of question, after research on how SAT teachers
+  explain each. Easy to read and pretty short, and they open into the full step by step.
+- **Lessons.** More fun, more interactive, fuller, easier to read and understand. The videos go for now.
+- **The home page.** A proposal only, not too far from today's: it reads as a proper sales funnel on the way
+  down, and stays creative and alive.
+- **The other portals.** Fully working and in line with the student portal's look and motion. The tutor and
+  parent portals matter most, then the school portal, then the admin.
+- **Backgrounds.** More places for the portal may be downloaded from Pexels.
