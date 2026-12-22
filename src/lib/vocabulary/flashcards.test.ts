@@ -17,7 +17,10 @@ describe("flashcard decks", () => {
     expect(DECKS.map((d) => d.label)).toEqual(["Prefixes", "Roots", "Vocabulary", "Transitions"]);
     expect(deckCards("prefixes")).toHaveLength(PARTS.prefix.length);
     expect(deckCards("roots")).toHaveLength(PARTS.root.length);
-    expect(deckCards("words").length).toBeGreaterThan(1500);
+    const words = deckCards("words").map((c) => c.front);
+    expect(words).toHaveLength(400);
+    expect(new Set(words).size).toBe(400);
+    expect(packsOf(words.length).every((p) => p.end - p.start === 20)).toBe(true);
     expect(DECKS.flatMap((d) => deckCards(d.id)).some((c) => c.deck === "suffix")).toBe(false);
   });
 
@@ -35,8 +38,8 @@ describe("flashcard decks", () => {
   });
 
   it("puts the word on the front and its meaning and an honest breakdown on the back", () => {
-    const card = deckCards("words").find((c) => c.front === "abandon") as WordCard;
-    expect(card.meaning).toMatch(/give up/);
+    const card = deckCards("words").find((c) => c.front === "abate") as WordCard;
+    expect(card.meaning).toMatch(/less strong/);
     expect(card.breakdown.map((l) => l.text)).toEqual(["No prefix", "No clear root"]);
     const lines = breakdownOf(findWord("abrasive")!).map((l) => l.text);
     expect(lines[0]).toBe("Prefix: ab- (away, from, Latin)");

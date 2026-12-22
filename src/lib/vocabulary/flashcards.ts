@@ -1,11 +1,12 @@
 // The flashcard decks (founder, 2026-12-22): four sets, each cut into packs of twenty, so a pack is a day's
 // piece of work. No suffixes, and grammar is taught in lessons, not on cards.
 //   Prefixes, Roots  front the part, back its meaning and example words
-//   Vocabulary       every list word: front the word, back its meaning, prefix and root
+//   Vocabulary       the 400 hard words (src/data/vocabulary/hard-words.ts): front the word, back its meaning, prefix and root
 //   Transitions      front the transition, back its type, its meaning and an example, most frequent first
 // Pure data: the portal's screen is src/app/dashboard/student/_portal/Flashcards.tsx (the older one on
 // /learn/daily is src/components/vocabulary/Flashcards.tsx).
-import { PARTS, WORDS, usesOf, type PartKind, type VocabWord, type WordPart } from "./word-list";
+import { HARD_WORDS } from "@/data/vocabulary/hard-words";
+import { PARTS, findWord, usesOf, type PartKind, type VocabWord, type WordPart } from "./word-list";
 import { TRANSITION_TYPES, transitions, type Transition } from "./transitions";
 
 export type DeckId = "prefixes" | "roots" | "words" | "transitions";
@@ -155,9 +156,14 @@ export function transitionCard(t: Transition): TransitionCard {
   };
 }
 
-/** The cards of one deck, in order: parts and words A to Z, transitions most frequent first. */
+/** The cards of one deck, in order: parts A to Z, words mixed, transitions most frequent first. */
 export function deckCards(deck: DeckId): Flashcard[] {
   if (deck === "transitions") return transitions.map(transitionCard);
-  if (deck === "words") return WORDS.map(wordCard);
+  if (deck === "words")
+    return HARD_WORDS.map((w) => {
+      const word = findWord(w);
+      if (!word) throw new Error(`Not in the word list: ${w}`);
+      return wordCard(word);
+    });
   return PARTS[deck === "prefixes" ? "prefix" : "root"].map(partCard);
 }

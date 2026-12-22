@@ -15,8 +15,8 @@ describe("Flashcards", () => {
     expect(screen.queryByText("not, without")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Vocabulary" }));
-    expect(screen.getByText("abandon")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: /Word abandon/ }));
+    expect(screen.getByText("corollary")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: /Word corollary/ }));
     expect(screen.getByText("No prefix")).toBeVisible();
     expect(screen.getByText("No clear root")).toBeVisible();
 
