@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { RemixSource } from "./brief";
 import { canRemix, sourceText } from "./brief";
-import { checkRemix, copied } from "./check";
+import { checkRemix, copied, misquoted } from "./check";
 import type { BlindSolve, RemixDraft, SideBySide } from "./draft";
 import { agrees, faultsFound, makeRemix, TRIES, type RemixAsk } from "./make";
 import { JUDGE, SOLVER, writerFor } from "./prompt";
@@ -131,6 +131,18 @@ describe("the code checks", () => {
       expect(c.ok ? [] : c.faults).toEqual([]);
       expect(c.ok && JSON.stringify(c.remix.question.figure_spec)).toContain("\\\\frac{1}{2}");
     }
+  });
+  it("sees words put in quotation marks that the question does not have", () => {
+    const text =
+      "Every fall, volunteers at the orchard press cider. The best fruit ______ in paper.";
+    expect(misquoted('It says "volunteers at the orchard press cider" first.', text)).toEqual([]);
+    expect(misquoted('It says "volunteers ... press cider" first.', text)).toEqual([]);
+    expect(misquoted('It says "The best fruit ______ in paper" next.', text)).toEqual([]);
+    // a word or two is a word being talked about, not a quotation
+    expect(misquoted('"However" turns the idea around.', text)).toEqual([]);
+    expect(misquoted("It says \u201cVolunteers press cider\u201d first.", text)).toEqual([
+      "Volunteers press cider",
+    ]);
   });
   it("sees a passage that was copied", () => {
     const a = "the mill by the river turned slowly all winter and the town waited for its flour";

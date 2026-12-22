@@ -46,6 +46,18 @@ export function copied(from: string, to: string): number {
   return fresh.length ? fresh.filter((r) => old.has(r)).length / fresh.length : 0;
 }
 
+/** The quotations of three words or more in a piece of the explanation that are nowhere in the question.
+ *  A cut marked with dots is read as the pieces around it. */
+export function misquoted(said: string, question: string): string[] {
+  const asked = words(plain(question)).join(" ");
+  return [...plain(said).matchAll(/"([^"]+)"/g)]
+    .map((m) => m[1])
+    .filter((quote) => {
+      const run = quote.split(/\.{3}|\u2026|_{3,}/).map((part) => words(part));
+      return run.flat().length >= 3 && !run.every((part) => asked.includes(part.join(" ")));
+    });
+}
+
 /** The flat explanation as the parts it is kept in, with nothing where the writer left "", 0 or []. */
 function inParts(e: RemixDraft["explanation"]) {
   const said = (t: string) => t.trim() || null;
@@ -231,6 +243,12 @@ export function checkRemix(
     written
   ))
     faults.push(`In the explanation, ${p}.`);
+  const all = [after, ...question.answer_choices.map((c) => c.choice_text)].join(" ");
+  for (const said of [d.explanation.short, ...d.explanation.steps.map((s) => s.text)])
+    for (const quote of misquoted(said, all))
+      faults.push(
+        `The explanation puts "${quote}" in quotation marks, but those words are not in the question.`
+      );
   if (words(d.explanation.short).length > 50)
     faults.push("The short explanation is too long: forty words at most.");
   const explanation = parseStructured(written);

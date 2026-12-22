@@ -18,6 +18,7 @@ vi.mock("./useClerkWho", () => ({ useClerkWho: () => clerk, waitsForClerk: () =>
 vi.mock("./openActivity", () => ({ openActivity: open, reopenActivity: reopen }));
 vi.mock("./readPlay", () => ({ readPlay: vi.fn(async () => ({ ok: false })) }));
 vi.mock("@/app/learn/play-actions", () => ({ actionFinishStrategy: vi.fn() }));
+vi.mock("@/app/learn/remix-actions", () => ({ actionOpenRemix: vi.fn() }));
 vi.mock("@/app/learn/quiz-run-actions", () => ({ actionResumeRun: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
 vi.mock("gsap", () => ({

@@ -14,6 +14,7 @@ vi.mock("@/app/learn/play-actions", () => ({
   actionStartTrial: vi.fn(),
   actionChallengeToday: actions.challenge,
 }));
+vi.mock("@/app/learn/remix-actions", () => ({ actionOpenRemix: vi.fn() }));
 vi.mock("@/app/learn/quiz-run-actions", () => ({ actionResumeRun: actions.resume }));
 vi.mock("@/lib/portal/review-set-actions", () => ({ actionStartReviewSet: vi.fn() }));
 vi.mock("./dailyMix", () => ({ takeDailyMix: vi.fn() }));

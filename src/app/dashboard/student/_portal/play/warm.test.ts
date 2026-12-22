@@ -5,6 +5,7 @@ const action = vi.hoisted(() => vi.fn());
 vi.mock("./postStart", () => ({ postStart: post }));
 vi.mock("@clerk/nextjs", () => ({ useAuth: () => ({ isLoaded: true, userId: "a" }) }));
 vi.mock("@/app/learn/play-actions", () => ({ actionStartSkillSet: action }));
+vi.mock("@/app/learn/remix-actions", () => ({ actionOpenRemix: vi.fn() }));
 vi.mock("@/app/learn/quiz-run-actions", () => ({}));
 vi.mock("@/lib/portal/review-set-actions", () => ({}));
 
