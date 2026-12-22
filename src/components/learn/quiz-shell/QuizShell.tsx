@@ -75,12 +75,7 @@ export function QuizShell(props: QuizShellProps) {
   const go = (i: number) => (!props.forwardOnly || i === index + 1) && props.onNavigate(i);
   const shuffled = q ? mapFor(q.id) : null;
   // the explanation, shared by the passage's marks, the choices and the pane, once it may be shown
-  const explanation = useExplainedQuestion(
-    q?.id ?? "",
-    q,
-    mode.grading === "end" ? null : review,
-    props.topic
-  );
+  const explanation = useExplainedQuestion(q?.id ?? "", q, mode.grading === "end" ? null : review);
   const ask = useAskAbout(q?.id, props.onAsk);
   const locked = mode.grading === "locked" || (mode.grading === "instant" && !!review);
   const s = useShellState({ attemptKey, q, mode, locked, saved: props.saved });

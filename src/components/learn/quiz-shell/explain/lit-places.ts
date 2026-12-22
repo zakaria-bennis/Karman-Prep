@@ -83,7 +83,8 @@ export function wordBoxes(pane: HTMLElement, { quote, answer }: LitWords, correc
     if (ranges?.length)
       return boxesOf(
         pane,
-        ranges.flatMap((r) => [...r.getClientRects()])
+        // a page drawn without layout (a test's) has no places to light
+        ranges.flatMap((r) => [...(r.getClientRects?.() ?? [])])
       );
   }
   return [];

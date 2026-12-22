@@ -12,14 +12,10 @@ import type { StudentQuizReview } from "@/types/quiz";
 const kept = new WeakMap<object, { q: ExplainedQuestion; view: ExplanationView | null }>();
 
 /** The view of a question's review, worked out once for as long as the review lives. */
-export function viewOf(
-  q: ExplainedQuestion,
-  review: StudentQuizReview,
-  skill?: string | null
-): ExplanationView | null {
+function viewOf(q: ExplainedQuestion, review: StudentQuizReview): ExplanationView | null {
   const hit = kept.get(review);
   if (hit && hit.q === q) return hit.view;
-  const view = explanationView(q, review, skill);
+  const view = explanationView(q, review);
   kept.set(review, { q, view });
   return view;
 }
@@ -60,11 +56,10 @@ const start = (id: string): Place => ({ id, open: false, stop: 0, asked: null, t
 export function useExplainedQuestion(
   id: string,
   q: ExplainedQuestion | null | undefined,
-  review: StudentQuizReview | null | undefined,
-  skill?: string | null
+  review: StudentQuizReview | null | undefined
 ): Explained | null {
   const [place, setPlace] = useState<Place>(() => start(id));
-  const view = q && review ? viewOf(q, review, skill) : null;
+  const view = q && review ? viewOf(q, review) : null;
   return useMemo<Explained | null>(() => {
     if (!q || !review || !view) return null;
     const here: Place = place.id === id ? place : start(id);

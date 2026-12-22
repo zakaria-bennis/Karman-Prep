@@ -50,7 +50,7 @@ export function AskBar({ about }: { about: AskAbout }) {
   const seen = useRef(count);
   useEffect(() => {
     if (count > seen.current || about.asking)
-      end.current?.scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
+      end.current?.scrollIntoView?.({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
     seen.current = count;
   }, [count, about.asking, reduced]);
 

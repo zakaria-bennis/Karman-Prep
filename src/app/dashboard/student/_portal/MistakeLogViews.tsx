@@ -26,7 +26,6 @@ import MathText from "@/components/learn/MathText";
 import { MathFractions } from "@/components/learn/math-fractions-context";
 import QuestionTable from "@/components/learn/QuestionTable";
 import FigureChoices from "@/components/learn/figures/FigureChoices";
-import { SKILLS72 } from "@/lib/skills/ids72";
 import type { AskAbout } from "@/components/learn/quiz-shell/explain/ask-state";
 import { Explanation } from "@/components/learn/quiz-shell/Explanation";
 import {
@@ -451,8 +450,7 @@ export function QuestionView({
   const math = q.found.section === "Math";
   // the explanation is the quiz's own, and lights the question's words as it does there
   const { asked, review } = useMemo(() => questionOf(q), [q]);
-  const skillId = SKILLS72.find((s) => s.name === q.found.skill.name)?.id;
-  const explained = useExplainedQuestion(q.id, asked, review, skillId);
+  const explained = useExplainedQuestion(q.id, asked, review);
   const slips = explained?.view.slips;
   return (
     <MathFractions.Provider value={math}>
