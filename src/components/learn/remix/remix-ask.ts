@@ -74,6 +74,9 @@ export function remixDone(remixId: string) {
     if (s.at === "ready" && s.remixId === remixId) set(questionId, { at: "idle", again: true });
 }
 
+/** It was ready but would not open: the button says so and asks again. */
+export const remixFailed = (questionId: string) => set(questionId, { at: "error" });
+
 export function useRemix(questionId: string): RemixState {
   const subscribe = useCallback((l: () => void) => {
     listeners.add(l);

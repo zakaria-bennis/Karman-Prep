@@ -103,13 +103,13 @@ export function remixStore(db: SupabaseClient = untypedAdmin()) {
 
     /**
      * Takes one of the student's remixes for today, and the place to write it into. The row goes in before
-     * it is counted, so a burst sent at the same moment cannot slip under the limit; one that is over it is
-     * taken off again, and one that could not be written (`fail`) does not count.
+     * it is counted, so a burst sent at the same moment cannot slip under a limit; one that is over is
+     * taken off again. One that could not be written (`fail`) is not one of theirs, up to a few a day.
      */
     async take(
       studentId: string,
       source: { id: string; skill72: string },
-      most: number,
+      most: { student: number; failed: number; everyone: number },
       now: Date
     ): Promise<string | null> {
       const day = dayKey(now.getTime());
@@ -126,16 +126,25 @@ export function remixStore(db: SupabaseClient = untypedAdmin()) {
           .select("id, seq")
           .single()
       ) as { id: string; seq: number };
-      const { count, error } = await db
-        .from("question_remixes")
-        .select("id", { count: "exact", head: true })
-        .eq("asked_by", studentId)
-        .eq("day", day)
-        .neq("status", "failed")
-        .lte("seq", added.seq);
-      if (!error && count !== null && count <= most) return added.id;
+      const today = () =>
+        db
+          .from("question_remixes")
+          .select("id", { count: "exact", head: true })
+          .eq("day", day)
+          .lte("seq", added.seq);
+      const [theirs, failed, everyone] = await Promise.all([
+        today().eq("asked_by", studentId).neq("status", "failed"),
+        today().eq("asked_by", studentId).eq("status", "failed"),
+        today(),
+      ]);
+      const counts = [theirs, failed, everyone].map((r) => (r.error ? null : r.count));
+      const [mine, lost, all] = counts;
+      if (mine === null || lost === null || all === null) {
+        await db.from("question_remixes").delete().eq("id", added.id);
+        throw new Error("remixes today could not be counted");
+      }
+      if (mine <= most.student && lost < most.failed && all <= most.everyone) return added.id;
       await db.from("question_remixes").delete().eq("id", added.id);
-      if (error || count === null) throw new Error("remixes today could not be counted");
       return null;
     },
 

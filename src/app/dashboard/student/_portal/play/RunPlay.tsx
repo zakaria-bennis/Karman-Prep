@@ -29,6 +29,7 @@ import {
   actionSetBookmark,
 } from "@/app/learn/saved-question-actions";
 import { actionUseSecondChance } from "@/app/learn/play-actions";
+import { useRemixHere } from "@/components/learn/remix/useRemixHere";
 import { takeNew, useGenerated } from "./useGenerated";
 import type { RunReview, RunView } from "@/lib/assembler/run-types";
 import type { NoteSignals } from "@/lib/quiz/signals";
@@ -121,6 +122,7 @@ function InstantPlay({
   const generated = useGenerated(ids);
   const endless = isEndless(shown);
   const misses = Object.values(reviews).filter((r) => !r.isCorrect).length;
+  const remix = useRemixHere(shown.id);
 
   async function submit(questionId: string, answer: string) {
     if (busy.current || after || !answer.trim()) return;
@@ -168,6 +170,8 @@ function InstantPlay({
   const current = questions[currentIndex];
   const daily = shown.kind === "daily-ten";
   const isSet = shown.kind === "practice-set" && !endless && shown.scope?.startsWith("set72:");
+  if (remix.open) return remix.open;
+  const onScreen = questions[index]?.id;
   return (
     <QuizShell
       mode={modeFor(daily ? "daily" : "skill", { hasTutor: student.hasTutor })}
@@ -185,6 +189,9 @@ function InstantPlay({
       shuffleSeed={seed}
       generated={generated}
       onHint={(id) => hinted.current.add(id)}
+      explanationAfter={
+        onScreen && reviews[onScreen]?.isCorrect === false ? remix.under(onScreen) : undefined
+      }
       endless={endless ? { hearts: 3, lost: Math.min(3, misses) } : undefined}
       rescued={rescued}
       rescue={

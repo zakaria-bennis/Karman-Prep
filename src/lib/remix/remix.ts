@@ -18,7 +18,13 @@ import { canRemix, type RemixSource } from "./brief";
 import { askClaude } from "./claude";
 import { makeRemix, type RemixAsk } from "./make";
 import { remixReview } from "./review";
-import { dailyRemixes, remixOn, type RemixInput } from "./settings";
+import {
+  dailyRemixes,
+  FAILED_MOST,
+  remixesForEveryone,
+  remixOn,
+  type RemixInput,
+} from "./settings";
 import { remixStore, type KeptRemix, type RemixStore } from "./store";
 
 export type RemixStart =
@@ -91,7 +97,12 @@ export async function startRemix(
   const plan = await getPlan(studentId)
     .then((p) => p.planId)
     .catch(() => "free" as const);
-  const id = await store.take(studentId, source, dailyRemixes(plan), now);
+  const most = {
+    student: dailyRemixes(plan),
+    failed: FAILED_MOST,
+    everyone: remixesForEveryone(process.env),
+  };
+  const id = await store.take(studentId, source, most, now);
   if (!id) return { state: "limit" };
   return {
     state: "write",

@@ -31,6 +31,8 @@ CREATE TABLE IF NOT EXISTS public.question_remixes (
 CREATE INDEX IF NOT EXISTS question_remixes_source_idx
   ON public.question_remixes (source_question_id, status);
 CREATE INDEX IF NOT EXISTS question_remixes_asked_idx ON public.question_remixes (asked_by, day);
+-- everyone's of a day are counted too: a day has a top price
+CREATE INDEX IF NOT EXISTS question_remixes_day_idx ON public.question_remixes (day);
 
 CREATE TABLE IF NOT EXISTS public.question_remix_tries (
   student_id text NOT NULL,

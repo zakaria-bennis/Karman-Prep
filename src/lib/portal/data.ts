@@ -51,8 +51,6 @@ export interface PortalData {
   placementPending: boolean;
   /** Whether today's Daily 10 and challenge are done. */
   today: { dailyDone: boolean; challengeDone: boolean };
-  /** A missed question can be asked for again as a new one (src/lib/remix; off until it is switched on). */
-  remix?: boolean;
   /** Workshops coming up, for the Library. */
   workshops: RealWorkshop[];
   /** Each of the 72 skills: the student's level (0 to 3) and the questions behind it. */
