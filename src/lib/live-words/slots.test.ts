@@ -97,7 +97,7 @@ describe("matching a clicked text to its slot", () => {
       ok: true,
       slot: { section: 31, label: "button" },
     });
-    expect(find("/pricing", "A step-by-step explanation for every question")).toMatchObject({
+    expect(find("/pricing", "A handwritten explanation for every question")).toMatchObject({
       ok: true,
       slot: { section: 58, label: "pro bullets", item: 4, part: -1 },
     });
