@@ -122,16 +122,15 @@ export default function TryOne({
     const flights: HTMLElement[] = [];
     const quiet = still();
     let turn = 0;
-    const fly = (place: HTMLElement, i: number, wait: number) => {
+    /* measured as it takes off: the question has moved aside by then */
+    const fly = (place: HTMLElement, i: number) => {
       const from = host.querySelector(".fn-choice[data-picked] .fn-letter");
       const to = place.querySelector(".fn-spot");
       const a = from?.getBoundingClientRect();
       const b = to?.getBoundingClientRect();
       const box = host.getBoundingClientRect();
-      if (!a || !b || a.width === 0 || a.bottom < 0 || a.right < 0) {
-        timers.push(setTimeout(() => land(i), wait));
-        return;
-      }
+      /* a letter that is off the screen has nowhere to fly from */
+      if (!a || !b || a.width === 0 || a.bottom < 0 || a.right < 0) return land(i);
       const el = document.createElement("span");
       el.className = "fn-fly";
       el.dataset.right = String(picked === w.answer);
@@ -144,16 +143,15 @@ export default function TryOne({
       const y = b.top + b.height / 2 - (a.top + a.height / 2);
       const go = el.animate(
         [
-          { transform: "translate(0, 0) scale(1)", opacity: 1, easing: "cubic-bezier(.3,0,.5,1)" },
+          { transform: "translate(0, 0) scale(1)", easing: "cubic-bezier(.3,0,.5,1)" },
           {
             transform: `translate(${x * 0.42}px, ${Math.min(0, y * 0.1) - 34}px) scale(1.18)`,
-            opacity: 1,
             offset: 0.42,
             easing: "cubic-bezier(.5,0,.3,1)",
           },
-          { transform: `translate(${x}px, ${y}px) scale(.86)`, opacity: 1 },
+          { transform: `translate(${x}px, ${y}px) scale(.86)` },
         ],
-        { duration: FLY_MS, delay: wait, fill: "both" }
+        { duration: FLY_MS, fill: "both" }
       );
       go.onfinish = () => {
         el.remove();
@@ -167,7 +165,10 @@ export default function TryOne({
           seen.unobserve(e.target);
           const i = places.indexOf(e.target as HTMLElement);
           if (quiet) land(i);
-          else fly(e.target as HTMLElement, i, FLY_AT + FLY_GAP * turn++);
+          else
+            timers.push(
+              setTimeout(() => fly(e.target as HTMLElement, i), FLY_AT + FLY_GAP * turn++)
+            );
         }),
       { threshold: 0.6 }
     );

@@ -35,6 +35,8 @@ import { TUTOR_PHOTOS } from "@/lib/marketing/tutors";
 import { openPrograms, satLabel } from "@/lib/reserve/programs";
 import { ASK, DEAL, TRY } from "./words";
 import "./funnel.css";
+import "./try.css";
+import "./price.css";
 
 /* Drawn on every visit, like the home page: its live words match, and a cohort whose registration has
    closed drops out of the plans the next day. */
