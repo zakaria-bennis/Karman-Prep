@@ -86,6 +86,20 @@ export default function AssignSheet({
         )
         .filter((x, i, all) => all.findIndex((y) => y.skillId === x.skillId) === i)
         .slice(0, 3);
+  // the skill the sheet was opened on leads the list, where it can be seen
+  const opened = start.skillId ? names.get(start.skillId) : undefined;
+  const leading = [
+    ...(opened && !suggestions.some((x) => x.skillId === opened.id)
+      ? [{ skillId: opened.id, name: opened.name, why: undefined }]
+      : []),
+    ...suggestions,
+  ];
+  // so do the students it was opened for, then everyone by name
+  const people = [...(one?.students ?? [])].sort(
+    (x, y) =>
+      Number(start.seatIds?.includes(y.seatId) ?? false) -
+        Number(start.seatIds?.includes(x.seatId) ?? false) || x.name.localeCompare(y.name)
+  );
   const q = find.trim().toLowerCase();
   const lists = kit.domains
     .map((d) => ({
@@ -169,10 +183,10 @@ export default function AssignSheet({
                   onChange={(e) => setFind(e.target.value)}
                 />
                 <div className={a.list} data-lenis-prevent>
-                  {!q && suggestions.length > 0 && (
+                  {!q && leading.length > 0 && (
                     <section>
                       <h3>Suggested</h3>
-                      <ul>{suggestions.map((x) => skillRow(x.skillId, x.name, x.why))}</ul>
+                      <ul>{leading.map((x) => skillRow(x.skillId, x.name, x.why))}</ul>
                     </section>
                   )}
                   {lists.map((d) => (
@@ -260,7 +274,7 @@ export default function AssignSheet({
             )}
             {one && who === "pick" && (
               <div className={`${s.chips} ${a.people}`}>
-                {one.students.map((x) => {
+                {people.map((x) => {
                   const on = seats.includes(x.seatId);
                   return (
                     <button
@@ -352,7 +366,7 @@ export default function AssignSheet({
               type="button"
               className={GO}
               disabled={!ready || sent}
-              aria-busy={act.pending || undefined}
+              aria-busy={(act.pending && !sent) || undefined}
               onClick={send}
             >
               {sent

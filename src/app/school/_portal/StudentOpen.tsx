@@ -57,12 +57,11 @@ export function StudentOpen({
   return (
     <div className={p.open}>
       <div className={p.facts}>
-        <Stats n={x.exam ? 3 : 2}>
+        <Stats n={1 + Number(x.week.answered > 0) + Number(x.exam !== null)}>
           <Stat value={x.week.answered} label="Questions this week" />
-          <Stat
-            value={x.week.answered ? pct(x.week.right / x.week.answered) : "None"}
-            label="Right"
-          />
+          {x.week.answered > 0 && (
+            <Stat value={pct(x.week.right / x.week.answered)} label="Right" />
+          )}
           {x.exam && <Stat value={x.exam.total} label={`Practice test, ${x.exam.when}`} />}
         </Stats>
         <Days byDay={x.week.byDay} letters={letters} />

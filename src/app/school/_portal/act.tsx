@@ -1,7 +1,8 @@
 "use client";
 // Runs a school action from a button. It says nothing when it works: the button and the page show it.
+// The page comes back new with the action's own answer (each one ends in revalidatePath), so nothing
+// is read twice.
 // When it fails, the reason is written beside what was pressed (`Problem`), never in a pop-up.
-import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { Result } from "../actions";
 import s from "./school.module.css";
@@ -13,7 +14,6 @@ export interface Act {
 }
 
 export function useAct(): Act {
-  const router = useRouter();
   const [pending, start] = useTransition();
   const [problem, setProblem] = useState<string | null>(null);
   const run: Act["run"] = (fn, after) => {
@@ -29,7 +29,6 @@ export function useAct(): Act {
         r = { ok: false, message: "That did not go through. Try again." };
       }
       setProblem(r.ok ? null : r.message);
-      if (r.ok) router.refresh();
       after?.(r);
     });
   };
