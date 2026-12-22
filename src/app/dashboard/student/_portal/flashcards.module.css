@@ -19,6 +19,11 @@
   padding: calc(var(--pad) * 2);
 }
 
+/* one pack from the study plan: the card and its buttons alone */
+.stage[data-only] {
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
 /* ---- the deck picker: four pieces of one control ---- */
 .decks {
   display: grid;

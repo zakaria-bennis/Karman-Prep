@@ -83,7 +83,7 @@ parent, tutor, school and admin portals; Stripe checkout.
 
 Pro and Free land on **Today**, their study plan (founder, 2026-12-22; `src/lib/study-plan/`): the one
 Daily 10, the Challenge and two or three plan tasks, five things a day at most, up to eight when work
-carries over. Each day's list is rebuilt from what the student did and missed. The Daily 10 and the
+carries over. Every other day one of them is a pack of flashcards. Each day's list is rebuilt from what the student did and missed. The Daily 10 and the
 full-length exam that is due never drop, because the Pro guarantee counts them. On Free the plan's tasks
 are open for its first three days.
 

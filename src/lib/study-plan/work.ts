@@ -1,6 +1,7 @@
 // The study plan in the shape the Homework screen draws (homeworkData.ts). Pure, so it is tested.
 import { SKILLS72, skill72 } from "@/lib/skills/ids72";
 import { addDayKey } from "@/lib/dates/calendar-days";
+import { deckPack } from "@/lib/vocabulary/packs";
 import { between } from "@/lib/portal/progress";
 import type { RealWork } from "@/lib/portal/homework";
 import { buildDay, type PlanTask, type SkillState, type StoredDay } from "./engine";
@@ -38,10 +39,11 @@ export function skillStates(
   return out;
 }
 
-/** A task is done when its lesson was opened, or a run of its kind on its skill finished since. */
+/** A task is done when its lesson was opened, its pack of cards gone through, or a run of its kind on its skill finished since. */
 export const taskDone = (task: PlanTask, runs: readonly PlanRun[], until = "9999-12-31") =>
   task.done === true ||
   (task.type !== "lesson" &&
+    task.type !== "cards" &&
     runs.some(
       (r) =>
         r.mode === task.type && r.skillId === task.skillId && r.day >= task.since && r.day <= until
@@ -60,7 +62,13 @@ const MUCH = {
   trial: "Against the clock",
   endless: "Until 3 misses",
 } as const;
-const SORT = { lesson: "lesson", set: "skill", trial: "trial", endless: "endless" } as const;
+const SORT = {
+  lesson: "lesson",
+  set: "skill",
+  trial: "trial",
+  endless: "endless",
+  cards: "cards",
+} as const;
 
 export function workOfTask(
   task: PlanTask,
@@ -70,18 +78,30 @@ export function workOfTask(
   locked: boolean
 ): RealWork {
   const skill = skill72(task.skillId);
+  const pack = task.type === "cards" ? deckPack(task.skillId) : undefined;
   const from = between(today, day);
   return {
     id: `${day}:${task.id}`,
     kind: skill?.section === "Math" ? "math" : "rw",
     sort: SORT[task.type],
-    name: skill?.name ?? "Practice",
-    much: `${MUCH[task.type]}. ${task.why}.`,
+    name: pack?.label ?? skill?.name ?? "Practice",
+    much:
+      task.type === "cards"
+        ? pack
+          ? `${pack.end - pack.start} cards. Pack ${pack.number} of ${pack.of}.`
+          : task.why
+        : `${MUCH[task.type]}. ${task.why}.`,
     // unfinished work was carried to the next day, so a past day never calls it missing
     state: task.done ? "done" : from < 0 ? "closed" : "todo",
     from,
     href: null,
-    task: { type: task.type, skillId: task.skillId, id: task.id, locked: locked && !task.done },
+    task: {
+      type: task.type,
+      skillId: task.skillId,
+      id: task.id,
+      // the flashcards are open to every plan in the Library, so the plan never locks them
+      locked: locked && !task.done && task.type !== "cards",
+    },
   };
 }
 
@@ -93,6 +113,7 @@ export function forecast(input: {
   skills: Readonly<Record<string, SkillState>>;
   satDate: string | null;
   count: number;
+  packs?: readonly string[];
 }): StoredDay[] {
   const done = (d: StoredDay) => ({ ...d, tasks: d.tasks.map((t) => ({ ...t, done: true })) });
   const history = input.days.map((d) => (d.day === input.today ? done(d) : d));
@@ -102,7 +123,13 @@ export function forecast(input: {
     if (input.satDate && day > input.satDate && input.satDate >= input.today) break;
     const next = {
       day,
-      tasks: buildDay({ day, history, skills: input.skills, satDate: input.satDate }),
+      tasks: buildDay({
+        day,
+        history,
+        skills: input.skills,
+        satDate: input.satDate,
+        packs: input.packs,
+      }),
     };
     out.push(next);
     history.push(done(next));

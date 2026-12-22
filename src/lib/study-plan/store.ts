@@ -8,10 +8,18 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { RealHomework } from "@/lib/portal/homework";
 import { dayKey } from "@/lib/student/streak";
 import { addDayKey, dayStart } from "@/lib/dates/calendar-days";
-import { buildDay, examDue, planOpenOnFree, type PlanTask, type StoredDay } from "./engine";
+import {
+  buildDay,
+  examDue,
+  packsDone,
+  planOpenOnFree,
+  type PlanTask,
+  type StoredDay,
+} from "./engine";
 import { forecast, marked, skillStates, workOfTask, type PlanRun } from "./work";
 
-/** How far back the plan looks: long enough for a lesson to be remembered. */
+/** How far back the plan looks at the work: long enough for a lesson to be remembered. The packs of
+ *  flashcards are remembered from the first day. */
 const LOOK_BACK_DAYS = 45;
 
 type RunRow = {
@@ -71,15 +79,17 @@ export async function loadStudyPlan(
         .from("study_plan_days")
         .select("day, tasks")
         .eq("user_id", userId)
-        .gte("day", since)
         .lte("day", today)
-        .order("day", { ascending: true }),
+        .order("day", { ascending: false })
+        .limit(600),
       readRuns(db, input.clerkId, `${since}T00:00:00Z`),
     ]);
     if (planRead.error) throw planRead.error;
     if (daysRead.error) throw daysRead.error;
     const startedOn = (planRead.data as { started_on: string } | null)?.started_on ?? today;
-    const stored = (daysRead.data ?? []) as StoredDay[];
+    const all = ((daysRead.data ?? []) as StoredDay[]).reverse();
+    const stored = all.filter((d) => d.day >= since);
+    const packs = packsDone(all);
     const skills = skillStates(input.levels, runs);
     let now = stored.find((d) => d.day === today);
     const earlier = marked(
@@ -87,7 +97,10 @@ export async function loadStudyPlan(
       runs
     );
     if (!now) {
-      now = { day: today, tasks: buildDay({ day: today, skills, history: earlier, satDate }) };
+      now = {
+        day: today,
+        tasks: buildDay({ day: today, skills, history: earlier, satDate, packs }),
+      };
       if (input.own) now.tasks = await keep(db, userId, startedOn, now);
     }
     const days = [...earlier, ...marked([now], runs)];
@@ -98,6 +111,7 @@ export async function loadStudyPlan(
       days,
       skills,
       satDate,
+      packs,
       count: 13 - dayStart(today).getDay(),
     });
     return {

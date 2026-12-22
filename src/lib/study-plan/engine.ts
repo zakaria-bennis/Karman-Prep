@@ -9,17 +9,21 @@
 //   - After three days away the list starts afresh, so a student comes back to a short one.
 //   - What comes first: a set after the lesson they just had, then what they keep missing (its lesson,
 //     then its set), then skills never tried, then skills still on the way up.
+//   - Every other day, from the second day on, one of the new tasks is a pack of flashcards (founder,
+//     2026-12-22): the transitions first, then vocabulary, taking turns with the prefixes and roots.
 //   - A full-length exam is due on a Saturday, every second week. It can always be started early. Free
 //     holds one exam, so one is due.
 //   - The last two days before the SAT add nothing new.
 import { SKILLS72, skill72, type Section72 } from "@/lib/skills/ids72";
+import { packsIn } from "@/lib/vocabulary/packs";
 import { addDayKey, dayStart } from "@/lib/dates/calendar-days";
 
-export type TaskType = "lesson" | "set" | "trial" | "endless";
+export type TaskType = "lesson" | "set" | "trial" | "endless" | "cards";
 export interface PlanTask {
   /** "set:rw-main-idea:2026-12-22": the work, and the day it was first given. */
   id: string;
   type: TaskType;
+  /** The skill it is on; for cards, the pack ("transitions-1"). */
   skillId: string;
   /** One short reason, in the student's words. */
   why: string;
@@ -45,6 +49,7 @@ export const DAILY_THINGS = 2;
 export const MOST_THINGS = 8;
 export const CARRY_DAYS = 3;
 export const AWAY_DAYS = 3;
+const CARDS_EVERY_DAYS = 2;
 const EXAM_EVERY_DAYS = 14;
 const FREE_DAYS = 3;
 const PROFICIENT = 3;
@@ -52,6 +57,21 @@ const PROFICIENT = 3;
 const gap = (from: string, to: string) =>
   Math.round((dayStart(to).getTime() - dayStart(from).getTime()) / 86_400_000);
 const sectionOf = (id: string): Section72 | undefined => skill72(id)?.section;
+
+/** Every pack of flashcards in the order the plan hands them out. */
+export const PLAN_PACKS: readonly string[] = (() => {
+  const words = packsIn("words");
+  const parts = [...packsIn("prefixes"), ...packsIn("roots")];
+  const turns = Array.from({ length: Math.max(words.length, parts.length) }, (_, i) => [
+    words[i],
+    parts[i],
+  ]).flat();
+  return [...packsIn("transitions"), ...turns].flatMap((p) => (p ? [p.id] : []));
+})();
+
+/** The packs a student has been through. */
+export const packsDone = (days: readonly StoredDay[]) =>
+  days.flatMap((d) => d.tasks.filter((t) => t.type === "cards" && t.done).map((t) => t.skillId));
 
 type Ranked = Chosen & { rank: number };
 type Chosen = { type: TaskType; skillId: string; why: string };
@@ -99,8 +119,10 @@ export function buildDay(input: {
   /** Earlier days, oldest first, each task marked done or not. */
   history: readonly StoredDay[];
   satDate: string | null;
+  /** Packs of flashcards finished before the days in `history`. */
+  packs?: readonly string[];
 }): PlanTask[] {
-  const { day, skills, history, satDate } = input;
+  const { day, skills, history, satDate, packs = [] } = input;
   const before = history.at(-1);
   const away = before ? gap(before.day, day) : 0;
   const toSat = satDate ? gap(day, satDate) : Infinity;
@@ -115,7 +137,17 @@ export function buildDay(input: {
     .filter((t) => gap(t.since, day) <= CARRY_DAYS && (skills[t.skillId]?.level ?? 0) < PROFICIENT)
     .sort((a, b) => b.since.localeCompare(a.since))
     .slice(0, room - 1);
-  const want = Math.min(fresh, room - carried.length);
+  const spots = Math.min(fresh, room - carried.length);
+  // a pack takes one of the day's places, never the only one, and not beside one still to do
+  const lately = history
+    .flatMap((d) => d.tasks)
+    .some((t) => t.type === "cards" && gap(t.since, day) < CARDS_EVERY_DAYS);
+  const behind = new Set([...packs, ...packsDone(history)]);
+  const pack =
+    before && spots > 1 && !lately && !carried.some((t) => t.type === "cards")
+      ? PLAN_PACKS.find((id) => !behind.has(id))
+      : undefined;
+  const want = pack ? spots - 1 : spots;
 
   const taken = new Set(carried.map((t) => t.skillId));
   const pool = candidates(skills, history).filter((c) => !taken.has(c.skillId));
@@ -135,6 +167,7 @@ export function buildDay(input: {
   const third = picked[NEW_TASKS_AHEAD - 1];
   if (third && third.type === "set" && (skills[third.skillId]?.level ?? 0) >= 1)
     third.type = dayStart(day).getDate() % 2 ? "endless" : "trial";
+  if (pack) picked.push({ type: "cards", skillId: pack, why: "Flashcards" });
   return [
     ...picked.map(({ type, skillId, why }) => ({
       id: `${type}:${skillId}:${day}`,

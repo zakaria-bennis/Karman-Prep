@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DECKS, breakdownOf, deckCards, packsOf, type WordCard } from "./flashcards";
+import { breakdownOf, deckCards, type WordCard } from "./flashcards";
+import { DECKS, DECK_SIZE, packsOf } from "./packs";
 import { TRANSITION_TYPES, transitions } from "./transitions";
 import { PARTS, findWord } from "./word-list";
 import {
@@ -22,6 +23,10 @@ describe("flashcard decks", () => {
     expect(new Set(words).size).toBe(400);
     expect(packsOf(words.length).every((p) => p.end - p.start === 20)).toBe(true);
     expect(DECKS.flatMap((d) => deckCards(d.id)).some((c) => c.deck === "suffix")).toBe(false);
+  });
+
+  it("knows each set's size without loading its cards", () => {
+    for (const d of DECKS) expect(DECK_SIZE[d.id], d.id).toBe(deckCards(d.id).length);
   });
 
   it("cuts a deck into packs of twenty, a very short last one joined to the one before", () => {

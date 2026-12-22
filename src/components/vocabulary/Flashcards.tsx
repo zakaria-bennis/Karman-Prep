@@ -4,7 +4,8 @@
 // (src/lib/vocabulary/flashcards.ts): prefixes, roots, vocabulary and transitions, with nothing to filter
 // (founder, 2026-12-10: "It should be very simple"). Flip a card, then Previous or Next.
 import { useMemo, useState } from "react";
-import { DECKS, deckCards, type DeckId, type Flashcard } from "@/lib/vocabulary/flashcards";
+import { deckCards, type Flashcard } from "@/lib/vocabulary/flashcards";
+import { DECKS, type DeckId } from "@/lib/vocabulary/packs";
 
 const PART_LABEL = { prefix: "prefix", root: "root", suffix: "suffix" } as const;
 

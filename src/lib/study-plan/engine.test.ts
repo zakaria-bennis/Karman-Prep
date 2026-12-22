@@ -4,6 +4,7 @@ import { addDayKey } from "@/lib/dates/calendar-days";
 import {
   MOST_THINGS,
   DAILY_THINGS,
+  PLAN_PACKS,
   buildDay,
   examDue,
   planOpenOnFree,
@@ -93,6 +94,56 @@ describe("the study plan's day", () => {
     expect(build({ satDate: "2026-12-25" })).toHaveLength(2);
     // a date already behind them does not stop the plan
     expect(build({ satDate: "2026-12-05" })).toHaveLength(2);
+  });
+});
+
+describe("the plan's flashcards", () => {
+  /** Days in a row, everything done or nothing done. */
+  const run = (count: number, done: boolean, packs: string[] = []) => {
+    const history: StoredDay[] = [];
+    for (let i = 0, day = DAY; i < count; i++, day = addDayKey(day, 1))
+      history.push({ day, tasks: build({ day, history, packs }).map((t) => ({ ...t, done })) });
+    return history.map((d) => d.tasks.filter((t) => t.type === "cards" && t.since === d.day));
+  };
+
+  it("are the transitions, then vocabulary in turn with prefixes and roots, each pack once", () => {
+    expect(PLAN_PACKS.slice(0, 9)).toEqual([
+      ...[1, 2, 3, 4, 5].map((n) => `transitions-${n}`),
+      "words-1",
+      "prefixes-1",
+      "words-2",
+      "prefixes-2",
+    ]);
+    expect(new Set(PLAN_PACKS).size).toBe(PLAN_PACKS.length);
+  });
+
+  it("come every other day from the second day, the next pack each time", () => {
+    expect(run(6, true).map((d) => d[0]?.skillId)).toEqual([
+      undefined,
+      "transitions-1",
+      undefined,
+      "transitions-2",
+      undefined,
+      "transitions-3",
+    ]);
+    expect(run(2, true, ["transitions-1"])[1][0].skillId).toBe("transitions-2");
+  });
+
+  it("take one of the day's places, and never leave a day without a skill", () => {
+    const history = [{ day: "2026-12-21", tasks: [task(RW, "2026-12-21", true)] }];
+    const day = build({ history });
+    expect(day).toHaveLength(3);
+    expect(day.filter((t) => t.type === "cards")).toHaveLength(1);
+  });
+
+  it("do not pile up on a student who leaves a pack undone", () => {
+    const history: StoredDay[] = [];
+    for (let i = 0, day = DAY; i < 12; i++, day = addDayKey(day, 1)) {
+      const tasks = build({ day, history });
+      expect(tasks.filter((t) => t.type === "cards").length).toBeLessThanOrEqual(1);
+      expect(tasks.length + DAILY_THINGS).toBeLessThanOrEqual(MOST_THINGS);
+      history.push({ day, tasks });
+    }
   });
 });
 

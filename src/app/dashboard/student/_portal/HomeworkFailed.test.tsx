@@ -14,7 +14,7 @@ vi.mock("./portalData", () => ({
 }));
 vi.mock("./play/usePlay", () => ({ usePlay: () => ({ layer: null, play: vi.fn() }) }));
 vi.mock("./TodayParts", () => ({ NextWorkshop: () => null }));
-vi.mock("@/lib/study-plan/actions", () => ({ lessonOpenedAction: vi.fn() }));
+vi.mock("@/lib/study-plan/actions", () => ({ planTaskDoneAction: vi.fn() }));
 vi.mock("./HomeworkBuddy", () => ({
   Buddy: () => null,
   ClassButton: () => null,

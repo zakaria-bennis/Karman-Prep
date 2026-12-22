@@ -58,6 +58,19 @@ describe("the plan on the page", () => {
     });
   });
 
+  it("draws a pack of flashcards, open on Free as the Library's are", () => {
+    const pack = task({ type: "cards", skillId: "transitions-5" });
+    expect(workOfTask(pack, TODAY, TODAY, true)).toMatchObject({
+      name: "Transitions",
+      kind: "rw",
+      sort: "cards",
+      much: "15 cards. Pack 5 of 5.",
+      task: { type: "cards", locked: false },
+    });
+    // only its own mark finishes it
+    expect(taskDone(pack, [run({ mode: "cards", skillId: "transitions-5" })])).toBe(false);
+  });
+
   it("locks work still to do on Free, never what is done", () => {
     expect(workOfTask(task(), TODAY, TODAY, true).task?.locked).toBe(true);
     expect(workOfTask(task({ done: true }), TODAY, TODAY, true).task?.locked).toBe(false);

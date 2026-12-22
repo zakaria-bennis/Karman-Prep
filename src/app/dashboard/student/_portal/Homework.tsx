@@ -18,6 +18,7 @@
 // On a phone the same pieces stack: banner, ring and bars side by side, then the day's work.
 // Pressing a piece of work leads nowhere yet: each activity's beginning screen is still to come.
 import { AnimatePresence, motion } from "framer-motion";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { FaceKind } from "./characters";
@@ -44,13 +45,19 @@ import { usePlay } from "./play/usePlay";
 import { NextWorkshop } from "./TodayParts";
 import plan from "./todayParts.module.css";
 import { everySkill, type Found } from "./progressBreakdowns";
-import { lessonOpenedAction } from "@/lib/study-plan/actions";
+import { planTaskDoneAction } from "@/lib/study-plan/actions";
+import { deckPack, type DeckPack } from "@/lib/vocabulary/packs";
 import { skill72 } from "@/lib/skills/ids72";
 import styles from "./homework.module.css";
 import lib from "./library.module.css";
 import type { Trail } from "./MistakeLog";
 import { addDays, dayStart } from "@/lib/dates/calendar-days";
 import { useStill } from "@/lib/painting/useStill";
+
+// the cards are a lot of words: they load when a pack is started
+const FlashcardsPage = dynamic(() => import("./Flashcards").then((m) => m.FlashcardsPage), {
+  ssr: false,
+});
 
 const DONE = { kind: "mixed", sort: "skill", state: "done" } as const;
 const name = (day: HomeworkDay) =>
@@ -224,6 +231,23 @@ export default function Homework({
   const [dailyDone, setDailyDone] = useState(real?.dailyDone ?? false);
   /** The Daily 10's start page is open. */
   const [dailyOpen, setDailyOpen] = useState(false);
+  /** The pack of flashcards that is open, and the plan's task it does. */
+  const [cards, setCards] = useState<{ pack: DeckPack; id: string; taskId: string } | null>(null);
+  const closeCards = () => {
+    setCards(null);
+    onTrail(null);
+    window.scrollTo({ top: 0 });
+  };
+  /** The pack's last card came up: it is done, on the account first. */
+  const cardsSeen = async () => {
+    if (!cards) return;
+    if (real) {
+      const kept = await planTaskDoneAction({ taskId: cards.taskId }).catch(() => null);
+      if (!kept?.ok) return; // not kept: it stays on the list
+      router.refresh();
+    }
+    setFinished((f) => [...f, cards.id]);
+  };
   // demo only: ?face=owl&wear=Top hat,Scarf dresses the student's character, to look at it dressed
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
@@ -337,6 +361,18 @@ export default function Homework({
     setCheer(cheer + 1);
   };
   if (dailyOpen) return <DailyStart onStart={dailyPlayed} onFinished={dailyPlayed} />;
+
+  if (cards)
+    return (
+      <FlashcardsPage
+        only={cards.pack}
+        onLast={() => void cardsSeen()}
+        onDone={() => {
+          closeCards();
+          setCheer(cheer + 1);
+        }}
+      />
+    );
 
   return (
     <div className={`${lib.library} ${styles.homework}`} data-whole={whole || undefined}>
@@ -534,11 +570,18 @@ export default function Homework({
               onFinish={(id) => {
                 const piece = day.work.find((w) => w.id === id);
                 const task = piece?.task;
+                if (task?.type === "cards") {
+                  const pack = deckPack(task.skillId);
+                  if (!pack) return;
+                  setCards({ pack, id, taskId: task.id });
+                  onTrail({ name: pack.label, back: "Today", go: closeCards });
+                  return window.scrollTo({ top: 0 });
+                }
                 if (task && real) {
                   const skill = skill72(task.skillId);
                   if (!skill) return;
                   if (task.type === "lesson") {
-                    void lessonOpenedAction({ taskId: task.id }).then(
+                    void planTaskDoneAction({ taskId: task.id }).then(
                       () => router.refresh(),
                       () => undefined // not marked: it stays on the list
                     );

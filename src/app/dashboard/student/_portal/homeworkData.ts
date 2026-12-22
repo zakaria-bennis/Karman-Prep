@@ -45,7 +45,8 @@ export type Work = {
   review?: string;
   /** A task of the study plan: what Start opens. Locked, it waits behind the free trial. */
   task?: {
-    type: "lesson" | "set" | "trial" | "endless";
+    type: "lesson" | "set" | "trial" | "endless" | "cards";
+    /** The skill; for cards, the pack (src/lib/vocabulary/packs.ts). */
     skillId: string;
     id: string;
     locked: boolean;
@@ -156,17 +157,30 @@ export function weekOf(week: number, today: Date): HomeworkDay[] {
   });
 }
 
-/** The design page's study plan: two or three pieces a day, a lesson among them, and no classes. */
+/** The design page's study plan: two or three pieces a day, a lesson among them, a pack of flashcards
+ *  every other day, and no classes. */
 export const planWeekOf = (week: number, today: Date): HomeworkDay[] =>
   weekOf(week, today).map((d) => ({
     ...d,
     class: undefined,
-    work: d.work.slice(0, 3).map((w, n) => ({
-      ...w,
-      ...(n === 0 ? { sort: "lesson" as const, much: "Lesson. New skill." } : {}),
-      ...(n === 1 ? { much: "8 questions. You missed 3 of 4 lately." } : {}),
-      state: d.from === 0 ? ("todo" as const) : w.state,
-    })),
+    work: d.work
+      .filter((w) => w.sort !== "cards")
+      .slice(0, 3)
+      .map((w, n) => ({
+        ...w,
+        ...(n === 0 ? { sort: "lesson" as const, much: "Lesson. New skill." } : {}),
+        ...(n === 1 ? { much: "8 questions. You missed 3 of 4 lately." } : {}),
+        ...(n === 1 && d.from % 2 === 0
+          ? {
+              kind: "rw" as const,
+              sort: "cards" as const,
+              name: "Transitions",
+              much: "20 cards. Pack 1 of 5.",
+              task: { type: "cards" as const, skillId: "transitions-1", id: w.id, locked: false },
+            }
+          : {}),
+        state: d.from === 0 ? ("todo" as const) : w.state,
+      })),
   }));
 
 /** The cohort is in its third week of nine. */

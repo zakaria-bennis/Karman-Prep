@@ -46,14 +46,14 @@ vi.mock("./homeworkMotion", async (actual) => ({
   useClock: () => new Date(2026, 11, 22, 11).getTime(),
 }));
 vi.mock("./Workshops", () => ({ useWorkshops: () => [], useSpot: vi.fn() }));
-vi.mock("@/lib/study-plan/actions", () => ({ lessonOpenedAction: opened }));
+vi.mock("@/lib/study-plan/actions", () => ({ planTaskDoneAction: opened }));
 vi.mock("@/lib/painting/useStill", () => ({ useStill: () => true }));
 
 import Homework from "./Homework";
 import { workOfTask } from "@/lib/study-plan/work";
 
 const TODAY = "2026-12-22";
-const task = (type: "lesson" | "set", skillId: string) => ({
+const task = (type: "lesson" | "set" | "cards", skillId: string) => ({
   id: `${type}:${skillId}:${TODAY}`,
   type,
   skillId,
@@ -117,6 +117,26 @@ describe("Today", () => {
       skillId: "m-percentages",
       skill: "Percentages",
     });
+  });
+
+  it("opens the plan's pack alone, and keeps it as done at its last card", async () => {
+    localStorage.clear();
+    data = student();
+    (data as ReturnType<typeof student>).homework.work.push(
+      workOfTask(task("cards", "transitions-1"), TODAY, TODAY, false)
+    );
+    show();
+    fireEvent.click(screen.getByRole("button", { name: "Start Transitions" }));
+    expect(await screen.findByRole("button", { name: /for example Turn over/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Prefixes" })).toBeNull();
+    for (let i = 0; i < 18; i++) fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(opened).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(opened).toHaveBeenCalledExactlyOnceWith({ taskId: `cards:transitions-1:${TODAY}` });
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(screen.queryByRole("button", { name: "Start Transitions" })).toBeNull();
+    expect(screen.getByLabelText("4 left today")).toBeTruthy();
   });
 
   it("puts Free's later days behind the trial", () => {

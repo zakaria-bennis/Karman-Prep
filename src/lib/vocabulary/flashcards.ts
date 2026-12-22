@@ -3,33 +3,12 @@
 //   Prefixes, Roots  front the part, back its meaning and example words
 //   Vocabulary       the 400 hard words (src/data/vocabulary/hard-words.ts): front the word, back its meaning, prefix and root
 //   Transitions      front the transition, back its type, its meaning and an example, most frequent first
-// Pure data: the portal's screen is src/app/dashboard/student/_portal/Flashcards.tsx (the older one on
+// The sets' names and their packs are in packs.ts. Pure data: the portal's screen is src/app/dashboard/student/_portal/Flashcards.tsx (the older one on
 // /learn/daily is src/components/vocabulary/Flashcards.tsx).
 import { HARD_WORDS } from "@/data/vocabulary/hard-words";
 import { PARTS, findWord, usesOf, type PartKind, type VocabWord, type WordPart } from "./word-list";
+import type { DeckId } from "./packs";
 import { TRANSITION_TYPES, transitions, type Transition } from "./transitions";
-
-export type DeckId = "prefixes" | "roots" | "words" | "transitions";
-
-export const DECKS: readonly { id: DeckId; label: string }[] = [
-  { id: "prefixes", label: "Prefixes" },
-  { id: "roots", label: "Roots" },
-  { id: "words", label: "Vocabulary" },
-  { id: "transitions", label: "Transitions" },
-];
-
-/** Cards in a pack. */
-export const PACK = 20;
-
-/** The packs of a deck of `total` cards, as [first, end) places. A last pack of under five joins the one
- *  before it. */
-export function packsOf(total: number): { start: number; end: number }[] {
-  const count = Math.max(1, Math.floor(total / PACK) + (total % PACK >= 5 ? 1 : 0));
-  return Array.from({ length: count }, (_, i) => ({
-    start: i * PACK,
-    end: i === count - 1 ? total : (i + 1) * PACK,
-  }));
-}
 
 /** One line of a word's breakdown on the back of its card. */
 export interface BreakdownLine {
