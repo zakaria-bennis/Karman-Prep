@@ -181,6 +181,37 @@ export function remapLetterMentions(text: string, display: Readonly<Record<strin
   );
 }
 
+/** An explanation in parts (src/lib/explanations/schema.ts) for the letters shown: its few words on
+ *  each wrong choice move with the choice, and a letter named in its words follows too. Quotes,
+ *  numbers and math are left alone. Anything that is not such an explanation comes back as it was. */
+function partsForDisplay(parts: unknown, map: LetterMap): unknown {
+  if (!parts || typeof parts !== "object" || Array.isArray(parts)) return parts;
+  const say = (v: unknown) => (typeof v === "string" ? remapLetterMentions(v, map.display) : v);
+  const each = (list: unknown, keys: readonly string[]) =>
+    Array.isArray(list)
+      ? list.map((x) =>
+          x && typeof x === "object"
+            ? { ...x, ...Object.fromEntries(keys.filter((k) => k in x).map((k) => [k, say(x[k])])) }
+            : x
+        )
+      : list;
+  const p = parts as Record<string, unknown>;
+  return {
+    ...p,
+    short: say(p.short),
+    ...("tip" in p ? { tip: say(p.tip) } : {}),
+    steps: each(p.steps, ["title", "text"]),
+    ...("calculator" in p ? { calculator: each(p.calculator, ["why"]) } : {}),
+    ...(p.wrong && typeof p.wrong === "object"
+      ? {
+          wrong: Object.fromEntries(
+            Object.entries(p.wrong).map(([letter, slip]) => [toDisplay(map, letter), say(slip)])
+          ),
+        }
+      : {}),
+  };
+}
+
 /** A review re-lettered to match the question as it was shown: the right answer, the student's
  *  answer, the note on each choice (moved to the letter shown), and every letter its
  *  explanations name. */
@@ -203,5 +234,8 @@ export function reviewForDisplay(
         ) as StudentQuizReview["explanation_per_choice"])
       : review.explanation_per_choice,
     desmos_strategy: remap(review.desmos_strategy) as string | null,
+    ...(review.explanation_parts != null
+      ? { explanation_parts: partsForDisplay(review.explanation_parts, map) }
+      : {}),
   };
 }

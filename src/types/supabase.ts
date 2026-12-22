@@ -2095,6 +2095,7 @@ export type Database = {
           display_order: number | null;
           domain: string | null;
           explanation_figure: Json | null;
+          explanation_parts: Json | null;
           explanation_per_choice: Json | null;
           explanation_text: string;
           flag_count: number | null;
@@ -2192,6 +2193,7 @@ export type Database = {
           display_order?: number | null;
           domain?: string | null;
           explanation_figure?: Json | null;
+          explanation_parts?: Json | null;
           explanation_per_choice?: Json | null;
           explanation_text: string;
           flag_count?: number | null;
@@ -2288,6 +2290,7 @@ export type Database = {
           display_order?: number | null;
           domain?: string | null;
           explanation_figure?: Json | null;
+          explanation_parts?: Json | null;
           explanation_per_choice?: Json | null;
           explanation_text?: string;
           flag_count?: number | null;
