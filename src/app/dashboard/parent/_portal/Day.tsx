@@ -25,6 +25,9 @@ const dayLabel = (day: string) =>
     timeZone: "UTC",
   });
 
+/** A skill says how many were right once this many were answered. */
+const COUNTED = 3;
+
 const ARROW = {
   back: "M14.500 6.500L9 12l5.500 5.500",
   on: "M9.500 6.500l5.500 5.500-5.500 5.500",
@@ -93,12 +96,17 @@ export function Day({ onDay }: { onDay: (day: string) => void }) {
         {r.skills.length > 0 && (
           <Piece title="Practiced">
             <ul className={styles.rows}>
-              {r.skills.slice(0, 8).map((s) => (
+              {r.skills.slice(0, 6).map((s) => (
                 <li key={s.label}>
                   <span>{s.label}</span>
                   <span className={styles.rowEnd}>
                     {raised.has(s.label) && <Pill tone="good">Proficient</Pill>}
-                    <b className={styles.rowCount}>{outOf(s.correct, s.answered)}</b>
+                    {/* one question on its own is never shown right or wrong */}
+                    <b className={styles.rowCount}>
+                      {s.answered >= COUNTED
+                        ? outOf(s.correct, s.answered)
+                        : `${s.answered} ${s.answered === 1 ? "question" : "questions"}`}
+                    </b>
                   </span>
                 </li>
               ))}

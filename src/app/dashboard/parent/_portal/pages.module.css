@@ -295,8 +295,9 @@
   }
 }
 
-.rowEnd {
+.rows li > .rowEnd {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 12px;
 }
@@ -417,7 +418,7 @@
   }
 
   .schedule[data-hours] > :nth-child(2) {
-    align-content: center;
+    align-content: space-between;
   }
 
   .schedule > .sessions {
