@@ -66,7 +66,7 @@ export function guaranteeByPlan(): string {
     `Starting score ${GUARANTEE.noGuaranteeFrom} or higher: no points target on the cohort or private tutoring. We guarantee a higher score, or ${GUARANTEE.highStartProMonths} months of ${PRO_PLAN.name} free.`
   );
   rows.push(
-    `${PRO_ONE_LINE} What the student does: ${PRO_REQUIREMENTS.join(" ")} ${PRO_REMEDY} Practice and Free have no guarantee.`
+    `${PRO_ONE_LINE} What the student does: ${PRO_REQUIREMENTS.join(" ")} ${PRO_REMEDY} Free, and Pro from a school or a tutor's code, have no guarantee.`
   );
   return rows.join("\n");
 }

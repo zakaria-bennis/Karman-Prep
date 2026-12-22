@@ -29,8 +29,8 @@ export const ON_BAR: Partial<Record<StickerName, string>> = { mistakes: "Mistake
  *  beside Progress's name instead. */
 export const PLANS = {
   practice: {
-    label: "Free, Practice, Pro",
-    name: "Practice",
+    label: "Free, Pro",
+    name: "Pro",
     // on a phone the Library is the middle of the five, with Progress and the Mistake Log at its left
     // and Rewards and More at its right (founder, 2026-11-16)
     bar: ["progress", "mistakes", "library", "rewards", "more"],
@@ -74,7 +74,7 @@ export interface Menu {
   today?: boolean;
 }
 
-/** A Practice student seated in a school class: the Practice menu with Homework, so the work their
+/** A student seated in a school class: this menu with Homework, so the work their
  *  teachers assign has a tab. On a phone Homework takes Rewards' place on the right and Rewards goes
  *  under More; the Library stays the middle of the five, with Progress and the Mistake Log at its
  *  left. On the desktop Homework comes first, as on the taught plans. */
@@ -97,8 +97,8 @@ export const TODAY_MENU: Menu = {
 export const labelOf = (page: Page, menu: Menu): string =>
   page === "homework" && menu.today ? "Today" : LABEL[page];
 
-/** The menu a student sees: their plan's, or the school one for a Practice student in a class. A
- *  Practice student with no school keeps the Practice menu. */
+/** The menu a student sees: their plan's, or the school one for a student in a class. A
+ *  student with no school keeps the menu as it is. */
 export const menuOf = (plan: Plan, school = false, today = false): Menu =>
   plan === "practice" && school
     ? SCHOOL_MENU

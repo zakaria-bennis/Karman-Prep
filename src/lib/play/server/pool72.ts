@@ -160,7 +160,7 @@ async function filed(
 export async function pool72(
   skillIds: readonly string[],
   maxDifficulty: number,
-  /** From the student's plan: core plans read only the Practice plan's fixed set. */
+  /** From the student's plan: core plans read only the fixed set Free reads. */
   practiceSet = false,
   perSkill = POOL72_PER_SKILL,
   /** How variants are kept apart (bank.ts LoadOptions): the student's answers, when known. */

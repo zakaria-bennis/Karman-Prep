@@ -1,5 +1,5 @@
 /*
- * A student joins a school class with its code, and the seat gives them a Practice plan of their own
+ * A student joins a school class with its code, and the seat gives them Pro
  * (plan-bridge.ts). Only student accounts take a seat, and an archived class takes no one. The
  * student is always the signed-in account, resolved by the caller (settings-people-actions.ts).
  * Server only. Answers in plain words for the page, never by redirecting.

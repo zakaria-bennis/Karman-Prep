@@ -324,7 +324,7 @@ export function firstToday(again = false) {
   return seen !== today || again;
 }
 
-/** The challenge for students whose home is the Library (Free, Practice and Pro; founder,
+/** The challenge for students whose home is the Library (Free and Pro; founder,
  *  2026-11-20: every plan gets it). The banner comes up once a day as on Homework; sent away with
  *  Later, the small card waits in the corner until it is started. */
 export function LibraryChallenge({ intro }: { intro: number }) {

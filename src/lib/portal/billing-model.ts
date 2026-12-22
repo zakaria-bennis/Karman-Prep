@@ -94,7 +94,7 @@ export interface BillingReceipt {
 }
 
 /** The student plan Stripe bills as a subscription: Pro, on any of its terms. Cohort, Private and
- *  the Practice plan a school or a tutor gives are bought once or given, so they never reach this
+ *  the Pro a school or a tutor gives are bought once or given, so they never reach this
  *  page: they have no `subscriptions` row (a Cohort paid in instalments neither,
  *  subscription-row.ts), and the billing page reads only this one. */
 export const RENEWING_PLAN_ID = "pro";

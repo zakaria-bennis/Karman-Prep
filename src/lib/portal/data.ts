@@ -29,7 +29,7 @@ export interface PortalData {
    *  (play/resume.ts). */
   viewer: string;
   plan: PortalPlan;
-  /** The exact plan (Free, Practice, Pro, a school seat...): the menus share three shapes, the locks
+  /** The exact plan (Free, Pro, a school seat...): the menus share three shapes, the locks
    *  do not. */
   planId: PlanId;
   /** What the plan opens right now (src/lib/assembler/plan-gate.ts): questions left on Free (null
@@ -58,10 +58,10 @@ export interface PortalData {
   skills: SkillFacts;
   /** Progress and the Mistake Log: exams, the test date and a log of every day. */
   student: Student;
-  /** Homework, for Cohort and Private students, and a Practice student a teacher or tutor can set
+  /** Homework, for Cohort and Private students, and a student a teacher or tutor can set
    *  work for. */
   homework: RealHomework | null;
-  /** Seated in a school class: the Practice menu then has a Homework tab (plans.ts, menuOf). */
+  /** Seated in a school class: the menu then has a Homework tab (plans.ts, menuOf). */
   school: boolean;
   /** Days in a row with the challenge question answered. */
   streak: number;

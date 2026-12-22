@@ -514,7 +514,7 @@ async function checkStart(studentId: string, form: number, access: Access, now: 
       `Exams go in order. Your next one is ${next === null ? "none" : examName(next, true)}.`,
       "order"
     );
-  // the plan limit: Practice opens exams 1 to 5, Pro 1 to 20, Free only the placement exam
+  // the plan limit: Pro opens exams 1 to 20, Free only the placement exam
   if (!examsOnPlan(forms, access.limit).has(form))
     throw new ExamError(examLimitWords(access.planId).say, "limit");
   // three in any 7 days, and never on the day of a class or session (start-rule.ts)

@@ -19,7 +19,7 @@ export interface StudentPlan {
 
 export const PLAN_NAMES: Readonly<Record<PlanId, string>> = {
   free: "Free",
-  practice: "Practice",
+  practice: "Pro",
   pro: "Pro",
   cohort: "9-week Cohort",
   "private-10": "Private 10",
@@ -84,7 +84,7 @@ export function upgradeFor(feature: PortalFeature): { plan: string; href: string
     case "live:workshops":
       return { plan: "Pro", href: "/pricing" };
     case "question:new":
-      return { plan: "Practice", href: "/pricing" };
+      return { plan: "Pro", href: "/pricing" };
     case "live:private":
       return { plan: "Private 10", href: "/private-tutoring" };
     case "live:cohort":

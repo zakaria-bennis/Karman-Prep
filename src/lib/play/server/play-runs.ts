@@ -377,7 +377,7 @@ export async function startReview(
     .slice(0, REVIEW_SIZE);
   if (!picked.length) throw new Error("Nothing to review");
   const access = await accessRead;
-  // the student's own misses, so not only the Practice set; but level 7 stays Pro's (a Practice
+  // the student's own misses, so not only the fixed set; but level 7 stays Pro's (a Practice
   // student may have missed one in the daily challenge, which is free on every plan)
   // the student's own misses are looked up, never dropped by the load's variant rule; the rule runs
   // among the picks instead, so the set never holds a miss beside a variant of it (variant-family.ts)

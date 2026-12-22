@@ -13,10 +13,17 @@ const plan = (id: PlanId) => ({ entitlements: PLAN_ENTITLEMENTS[id] });
 const used = (questionsAnswered: number) => ({ questionsAnswered });
 
 describe("quiz access comes from src/lib/plans", () => {
-  it("opens the core pool to Free, Practice and school seats, and every question to Pro plans", () => {
-    for (const id of ["free", "practice", "school"] as const)
-      expect(quizAccessFor(plan(id), used(0)).maxDifficulty).toBe(6);
-    for (const id of ["pro", "cohort", "private-10", "private-20", "tutor-affiliate"] as const)
+  it("opens the core pool to Free, and every question to the others", () => {
+    expect(quizAccessFor(plan("free"), used(0)).maxDifficulty).toBe(6);
+    for (const id of [
+      "practice",
+      "school",
+      "pro",
+      "cohort",
+      "private-10",
+      "private-20",
+      "tutor-affiliate",
+    ] as const)
       expect(quizAccessFor(plan(id)).maxDifficulty).toBe(7);
   });
 
@@ -35,10 +42,10 @@ describe("quiz access comes from src/lib/plans", () => {
     expect(quizAccessFor(plan("pro")).questionsLeft).toBeNull();
   });
 
-  it("reads only the Practice set on Free, Practice and school seats", () => {
-    for (const id of ["free", "practice", "school"] as const)
-      expect(quizAccessFor(plan(id), used(0)).practiceSet).toBe(true);
-    expect(quizAccessFor(plan("pro")).practiceSet).toBe(false);
+  it("reads only the fixed set on Free", () => {
+    expect(quizAccessFor(plan("free"), used(0)).practiceSet).toBe(true);
+    for (const id of ["practice", "school", "pro"] as const)
+      expect(quizAccessFor(plan(id)).practiceSet).toBe(false);
   });
 });
 

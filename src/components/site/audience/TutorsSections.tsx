@@ -82,6 +82,7 @@ export default function TutorsSections({ start }: { start: string }) {
           <div className="pg-say">
             <h2 id="start-h">{theirs.headline}</h2>
             <TickCard rows={pairs(theirs.rows)} />
+            <p className="pg-small">{theirs.note}</p>
           </div>
           <div className="pg-say">
             <div className="pg-start au-start">

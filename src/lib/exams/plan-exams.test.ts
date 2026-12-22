@@ -9,15 +9,11 @@ const ALL = [PLACEMENT_FORM, ...Array.from({ length: 20 }, (_, i) => i + 1)];
 const shown = (...numbers: number[]) => numbers.map(formOfShown).sort((a, b) => a - b);
 const opened = (limit: number | null) => [...examsOnPlan(ALL, limit)].sort((a, b) => a - b);
 
-describe("which exams a plan opens (founder, 2026-11-29)", () => {
-  it("gives Practice and a school seat the placement exam and exams 1 to 5", () => {
-    for (const id of ["practice", "school"] as const)
-      expect(opened(PLAN_ENTITLEMENTS[id].fullLengthTestLimit)).toEqual(shown(1, 2, 3, 4, 5, 99));
-    expect(QUESTION_BANK.practiceTests).toBe(5);
-  });
-
-  it("gives Pro the placement exam and all 20", () => {
-    expect(opened(PLAN_ENTITLEMENTS.pro.fullLengthTestLimit)).toEqual([...ALL.slice(1), 99]);
+describe("which exams a plan opens (founder, 2026-11-29 and 2026-12-22)", () => {
+  it("gives Pro, bought or from a school or a tutor, the placement exam and all 20", () => {
+    for (const id of ["pro", "practice", "school"] as const)
+      expect(opened(PLAN_ENTITLEMENTS[id].fullLengthTestLimit)).toEqual([...ALL.slice(1), 99]);
+    expect(QUESTION_BANK.proTests).toBe(20);
   });
 
   it("keeps the cohort and private packages on every exam", () => {

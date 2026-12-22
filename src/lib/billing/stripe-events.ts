@@ -1,7 +1,7 @@
 // ============================================================
 // What the Stripe webhook does with a payment beyond recording it (founder, 2026-11-29): tells the
 // founder about each sale, pauses and resumes the Cohort plan around its installments, takes a plan
-// back on a full refund or a failed bank payment, and keeps a school seat's Practice plan to the
+// back on a full refund or a failed bank payment, and keeps a school seat's Pro to the
 // school's own dates. The decisions are the pure rules in rules.ts; this file reads Stripe and the
 // database around them. Every handler is safe to run twice: writes are conditional updates, and each
 // alert is sent once per key (alerts.ts). Server only.
@@ -405,7 +405,7 @@ export function schoolBillingStatus(status: Stripe.Subscription.Status): string 
 }
 
 /** A school's renewal subscription changed: its status is kept on the school, and every seat's
- *  Practice plan is set to end when the school's paid time does (schoolSeatEndsAt). */
+ *  Pro is set to end when the school's paid time does (schoolSeatEndsAt). */
 export async function onSchoolSubscription(sub: Stripe.Subscription): Promise<boolean> {
   const schoolId = sub.metadata?.school_id;
   if (!schoolId) return false;

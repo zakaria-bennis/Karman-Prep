@@ -41,11 +41,9 @@ const plan = (planId: Access["planId"], testSwitch = false): Access => ({
   limit:
     planId === "free"
       ? 0
-      : planId === "practice"
-        ? QUESTION_BANK.practiceTests
-        : planId === "pro"
-          ? QUESTION_BANK.proTests
-          : null,
+      : planId === "practice" || planId === "pro"
+        ? QUESTION_BANK.proTests
+        : null,
 });
 
 const part = (prefix: string, n: number) => ({

@@ -50,7 +50,7 @@ export const QUESTION_BANK = {
    *  names a skill count reads it here (founder, 2026-11-29). */
   skills: 72,
   difficultyLevels: 7,
-  /** What each self-study plan holds (founder, 2026-11-13): Practice is a fixed set of 5,000 at levels 1
+  /** What each self-study plan holds (founder, 2026-11-13): Free draws from a fixed set of 5,000 at levels 1
    *  to 6 (quiz_questions.practice_plan, marked 2026-11-22, never an exam question); Pro has every practice
    *  question. Counted in production on 2026-11-22 by the Exams stream: 5,000 in the set and 2,467 more
    *  live practice questions (the 2,940 held for the 20 exams are in neither). Counted again on
@@ -60,10 +60,9 @@ export const QUESTION_BANK = {
    *  src/lib/plans) and never serves level 7 to it (servedMaxDifficulty). */
   practiceCount: 5000,
   proExtraCount: 2400,
-  /** Full-length exams in each plan (founder, 2026-11-13, again 2026-11-29): the first 5 or 20 in exam
-   *  order, the placement exam outside the count. Enforced where a sitting starts (src/lib/plans/catalog.ts
+  /** Full-length exams in Pro (founder, 2026-11-13, again 2026-11-29; students of a school or a tutor too,
+   *  2026-12-22): the first 20 in exam order, the placement exam outside the count. Enforced where a sitting starts (src/lib/plans/catalog.ts
    *  fullLengthTestLimit, src/lib/exams/plan-exams.ts). */
-  practiceTests: 5,
   proTests: 20,
 } as const;
 
@@ -230,14 +229,15 @@ export const FREE_PLAN = {
   includes: [`${FREE_QUESTIONS} practice questions in total`, "One full-length practice test"],
 } as const;
 
-/** The core question pool with written explanations. No guarantee. Not sold to families (founder,
- *  2026-12-20: Pro is the one self-study product): it is the plan a school or a tutor's code gives
- *  each student, so it has no price of its own. */
-export const PRACTICE_PLAN = {
+/** Pro as a school or a tutor's code gives it (founder, 2026-12-22: "Pro without the extras", in place of
+ *  the old Practice plan): every question and all 20 exams. The live workshops, the parent portal and the
+ *  guarantee stay with a family's own Pro. It has no price of its own. Its id is still "practice": that is
+ *  what `plan_grants` stores and its check constraint allows, so no stored row had to change. */
+export const GIVEN_PRO = {
   id: "practice",
-  name: "Practice",
-  pool: "core",
-  explanations: "written",
+  name: "Pro",
+  without:
+    "Live workshops, the parent portal and the score guarantee come with a family's own Pro plan.",
 } as const;
 
 /** Every question, the hard mastery pool included. Carries the Pro
@@ -293,7 +293,7 @@ export function proLaunchOn(now: Date): boolean {
  *  runs to the end of the time paid for. The 12-month plan is one payment and never renews. The site says it in three words (founder, 2026-11-09). */
 export const PLAN_RENEWAL = "Cancel any time.";
 
-/** School licenses: every student gets a Practice plan of their own, not a shared pool. */
+/** School licenses: every student gets Pro (GIVEN_PRO) on an account of their own. */
 export const SCHOOL_PLAN = {
   id: "school",
   name: "Schools",
@@ -302,14 +302,14 @@ export const SCHOOL_PLAN = {
   firstYearFree: true,
   studentPlan: "practice",
   includes: [
-    "A Practice plan for every student, their own, not a shared pool",
-    "The core question pool with written explanations",
-    "The Daily 10 and full-length practice tests",
+    "Pro for every student, on an account of their own",
+    "Every question, with written explanations",
+    "The Daily 10 and 20 full-length practice tests",
     "A school view of every student's progress",
   ],
 } as const;
 
-/** For tutors who sell on marketplaces like Leland. Shown only on /for-tutors, never with the
+/** For independent tutors. Shown only on /for-tutors, never with the
  *  family plans (founder, 2026-11-09). maxStudents counts students at the same time. */
 export const TUTOR_AFFILIATE_PLAN = {
   id: "tutor-affiliate",
@@ -319,10 +319,10 @@ export const TUTOR_AFFILIATE_PLAN = {
   studentPlan: "practice",
   maxStudents: 40,
   summary:
-    "$199 a month gives up to 40 concurrent students the Practice plan for free, with their progress and assignments in one place for you to view at any time.",
+    "$199 a month gives up to 40 concurrent students Pro for free, with their progress and assignments in one place for you to view at any time.",
   includes: [
     "One code for up to 40 students at a time",
-    "A Practice plan for each student, free while your subscription is active",
+    "Pro for each student, free while your subscription is active",
     "See each student's progress",
     "Assign work",
     "Manage your roster and remove a student",
@@ -498,7 +498,7 @@ export function guaranteeBandLabel(i: number): string {
 /**
  * The Pro guarantee (founder, 2026-12-19: "for pro, not necessarily practice"). Self-study, so every
  * requirement is something the portal counts by itself, and the targets sit below the Cohort's.
- * Practice and Free carry no guarantee. NOT yet read by a lawyer: the Terms section built from this
+ * Free, and Pro from a school or a tutor, carry no guarantee. NOT yet read by a lawyer: the Terms section built from this
  * (src/lib/pro-guarantee/words.ts) is flagged for that.
  *
  * - Start: an official SAT only (never the placement exam: nobody supervises it), from the last

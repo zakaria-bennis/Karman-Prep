@@ -10,7 +10,7 @@ import { accessCodeDeps } from "@/lib/access-codes/server";
 
 export type AccessCodeAnswer = { ok: true; text: string } | { ok: false; text: string };
 
-const PLAN_NAME = { practice: "Practice", pro: "Pro" } as const;
+const PLAN_NAME = { practice: "Pro", pro: "Pro" } as const;
 
 export async function actionRedeemAccessCode(input: { code: string }): Promise<AccessCodeAnswer> {
   const parsed = redeemAccessCodeSchema.safeParse(input);

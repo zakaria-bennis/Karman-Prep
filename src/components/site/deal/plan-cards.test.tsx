@@ -60,7 +60,7 @@ describe("the plan cards in the Every plan card", () => {
     const said = (html: string, id: string) =>
       card(html, id).match(/class="pz-yours">([^<]*)</)?.[1];
 
-    // free, and a student on the Practice plan a school or a tutor gave them: Pro is offered
+    // free, and a student on Pro from a school or a tutor: Pro is offered
     expect(offered(view("free", "pro"), "pro")).toBe(true);
     expect(offered(view(null, "pro"), "pro")).toBe(true);
     expect(offered(view("practice", "pro"), "pro")).toBe(true);

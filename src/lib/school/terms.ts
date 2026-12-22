@@ -1,7 +1,7 @@
 /*
  * The school plan's terms as the school portal shows and bills them. The price and the plan each
  * student gets are SCHOOL_PLAN's in src/lib/marketing/offer.ts (the founder's decision, 2026-11-08:
- * the first year is free, then a price per student a year, and every student gets a Practice plan
+ * the first year is free, then a price per student a year, and every student gets Pro
  * of their own, never a shared pool).
  */
 import { SCHOOL_PLAN } from "@/lib/marketing/offer";

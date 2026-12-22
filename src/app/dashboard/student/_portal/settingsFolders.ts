@@ -49,15 +49,15 @@ export const hasCohort = (real: PortalData | null, plan: Plan) =>
   real ? real.planId === "cohort" || real.heldCohort === true : plan === "cohort";
 
 /** Whether the Guarantee folder holds the advertisement (GuaranteeAds.tsx) and not a checklist: a
- *  Free or Practice student of their own, whom no guarantee covers. A school seat sees neither. */
+ *  Free student, or one on Pro from a school or a tutor, of their own, whom no guarantee covers. A school seat sees neither. */
 export const sellsGuarantee = (real: PortalData | null) =>
   real !== null &&
   real.proGuarantee?.covered !== true &&
   (real.planId === "free" || real.planId === "practice");
 
 /** Whether the Guarantee folder shows: a student the Pro guarantee covers (pro-guarantee/store.ts),
- *  and a Free or Practice student, who is shown what a guarantee would do; on the design page, the
- *  Free, Practice and Pro menu. */
+ *  and a student on Free, or on Pro from a school or a tutor, who is shown what a guarantee would do; on the design page, the
+ *  Free and Pro menu. */
 export const hasGuarantee = (real: PortalData | null, plan: Plan) =>
   real ? real.proGuarantee?.covered === true || sellsGuarantee(real) : plan === "practice";
 

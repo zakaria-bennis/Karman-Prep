@@ -1,7 +1,7 @@
 /*
  * Which plans come with a parent portal (founder, 2026-12-05: "for practice students, they're not
  * able to invite a parent ... The only people who have a parent portal are the pro students, as
- * well as cohorts and private"). Free, Practice and a school's Practice plan do not.
+ * well as cohorts and private"). Free and Pro from a school or a tutor do not.
  *
  * Where it holds: ONLY on the invite a student sends from Settings (/join/parent). A student on
  * another plan cannot make one (plan-gate.ts, checked in src/lib/portal/settings-actions.ts), and
@@ -12,7 +12,7 @@
  *   plan, so the parent can then buy Private or Pro for them (src/lib/checkout/for-student.ts);
  * - a student's yes to an adult already waiting (a parent on their paid seat, or someone who opened
  *   an invite made while the student was on a plan with a parent portal).
- * Whether a parent of a Free or Practice student should see anything before buying is a question
+ * Whether a parent of a student on Free, or on Pro from a school or a tutor should see anything before buying is a question
  * for the founder.
  *
  * Only NEW connections are refused (orchestrator's answer, 2026-12-16): a parent already connected

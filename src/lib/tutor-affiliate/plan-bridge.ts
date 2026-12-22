@@ -3,7 +3,7 @@
 // pricing work's tables (src/lib/plans/, see its README):
 //   · the tutor's $199 subscription: public.subscriptions,
 //     plan_id "tutor-affiliate"
-//   · the student's free Practice: public.plan_grants,
+//   · the student's free Pro: public.plan_grants,
 //     source "tutor-affiliate", source_ref = our redemption id,
 //     sponsor_user_id = the tutor's Clerk id
 // Both tables key users by Clerk id. When src/lib/plans/ is on this
@@ -84,7 +84,7 @@ export const planGrants: AffiliateGrants = {
       );
       return;
     }
-    if (error) throw new Error("Couldn't give this student the Practice plan.");
+    if (error) throw new Error("Couldn't give this student Pro.");
   },
 
   async revoke({ redemptionId }) {
@@ -95,7 +95,7 @@ export const planGrants: AffiliateGrants = {
       .eq("source_ref", redemptionId)
       .is("revoked_at", null);
     if (missingPlanTables(error)) return;
-    if (error) throw new Error("Couldn't end this student's Practice plan.");
+    if (error) throw new Error("Couldn't end this student's Pro.");
   },
 };
 

@@ -6,7 +6,7 @@
 //   refundRule        a full refund takes the plan or the package back; a partial one keeps it
 //   installmentRule   a cohort installment Stripe gave up on pauses the Cohort plan; paid, it resumes
 //   bankFailureRule   a bank payment that failed after the plan was already on takes it back
-//   schoolSeatEndsAt  a school seat's Practice plan lasts the free year, then while the renewal is paid
+//   schoolSeatEndsAt  a school seat's Pro lasts the free year, then while the renewal is paid
 //   bankFailed        a finished bank checkout whose money never arrived
 // ============================================================
 
@@ -126,7 +126,7 @@ export function endOfDayEverywhere(date: string): string {
 }
 
 /**
- * When a school seat's Practice plan ends, from the school's own record: the free year runs to
+ * When a school seat's Pro ends, from the school's own record: the free year runs to
  * `free_until` (the whole day); a renewal that is trialing, active or past due carries it to the end
  * of the period paid for, whichever is later. A cancelled renewal, or none, ends it with the free year.
  */

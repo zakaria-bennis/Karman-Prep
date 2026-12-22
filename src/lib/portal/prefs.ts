@@ -23,7 +23,6 @@ export const PREF_SHAPE = {
   /** Show the timer when a quiz starts. */
   showClock: z.boolean(),
   remindEmail: z.boolean(),
-  remindText: z.boolean(),
   notifyChat: z.boolean(),
   remindDaily: z.boolean(),
   /** The Daily 10 reminder, minutes after midnight (960 is 4:00 PM). */

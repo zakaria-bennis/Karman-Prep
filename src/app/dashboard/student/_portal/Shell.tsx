@@ -104,7 +104,7 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
   const drawRail = railNow !== false;
   /* the phone's bar is a carousel (moreBar.ts): `turned` is its second set, which More brings in */
   const [turned, setTurned] = useState(false);
-  /* a Practice student seated in a school class has a Homework tab for their teachers' work */
+  /* a student seated in a school class has a Homework tab for their teachers' work */
   /* Pro and Free land on their study plan; ?today=1 shows it on the design page */
   const planned = real ? Boolean(real.homework?.plan) : q.get("today") === "1";
   const planMenu = menuOf(plan, real?.school ?? false, planned);

@@ -154,13 +154,6 @@ export function Notify({ plan }: PaneProps) {
               onChange={(on) => setSetting("remindEmail", on)}
             />
           </Row>
-          <Row name="Text an hour before">
-            <Toggle
-              label="Text an hour before"
-              on={s.remindText}
-              onChange={(on) => setSetting("remindText", on)}
-            />
-          </Row>
         </Group>
       )}
       {taught && (

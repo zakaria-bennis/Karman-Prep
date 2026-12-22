@@ -51,8 +51,7 @@ const compSchema = z.object({
     .max(200, "Keep the reason under 200 characters."),
 });
 
-/** Grants Practice or Pro for free (plan_grants, source 'admin'). Practice is not sold, but an admin
- *  can still give it. */
+/** Grants Pro for free (plan_grants, source 'admin'), whole or as a school or a tutor gives it. */
 export async function actionCompPlan(input: unknown): Promise<PlanActionResult> {
   const v = compSchema.safeParse(input);
   if (!v.success) return invalid(v.error);

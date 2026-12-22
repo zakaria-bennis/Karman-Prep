@@ -1,7 +1,7 @@
 # Tutor affiliate plan and tutor homework
 
 A tutor (for example on Leland) pays $199 a month. They get one code. Up to 50
-students who join with it get the Practice plan free while the tutor's plan is
+students who join with it get Pro free while the tutor's plan is
 active, and the tutor can see their progress, assign work, manage the roster
 and remove a student.
 

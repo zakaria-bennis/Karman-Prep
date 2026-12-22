@@ -3,7 +3,7 @@
 // What opens over the portal when a student reaches for Pro (founder, 2026-12-20): the free-trial
 // offer (trial/TrialOffer.tsx). A locked thing opens it with its reason as the heading
 // (`askUpgrade(why)`, upgradeStore.ts); the trial bar and the tour open it plain (`openTrialOffer`).
-// Only a student who can be offered Pro sees it (offersPro: Free, Practice or a school's plan).
+// Only a student who can be offered Pro sees it (offersPro: Free, or Pro from a school or a tutor).
 import { offersPro, upgradeWords } from "@/lib/portal/locks";
 import { usePortalData } from "./portalData";
 import TrialOffer from "./trial/TrialOffer";

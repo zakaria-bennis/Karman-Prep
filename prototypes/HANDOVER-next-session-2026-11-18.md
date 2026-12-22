@@ -16,7 +16,8 @@ security fixes, and his home page in a new order. The sales-funnel mock page was
 - **What it covers and what needs him** is in the pull request's description. The ship list
   (`SHIP-LIST-2026-12-31.md`) marks each line it covers "Built Dec 22, not live".
 - **Switched off** until he turns each on: `QUESTION_REMIX`, `QUESTION_ASK`, `STUDENT_DAILY_EMAIL`,
-  `DAILY_PARENT_EMAIL`, `SESSION_REMINDERS` (exactly `on`; see `.env.example`).
+  `DAILY_PARENT_EMAIL`, `SESSION_REMINDERS` (exactly `on`; see `.env.example`). He wants the first two on
+  at launch (2026-12-22): set them when he says to deploy, because the new words promise both.
 - **The remix** (`src/lib/remix/`) keeps its questions in `question_remixes`, never in the bank, and checks
   each one in code, with a blind solver and with a judge. It has not run against the paid API yet.
 - **His answers** of that night are in `docs/superpowers/specs/2026-12-22-founder-answers.md`.

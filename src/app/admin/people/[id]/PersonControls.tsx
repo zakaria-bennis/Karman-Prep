@@ -78,7 +78,7 @@ export function PlanControls({
           <div className={ui.seg} role="group" aria-label="Plan">
             {(["practice", "pro"] as const).map((p) => (
               <button key={p} type="button" aria-pressed={plan === p} onClick={() => setPlan(p)}>
-                {p === "pro" ? "Pro" : "Practice"}
+                {p === "pro" ? "Pro" : "Pro, without the extras"}
               </button>
             ))}
           </div>

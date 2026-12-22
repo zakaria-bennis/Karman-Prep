@@ -73,10 +73,10 @@ export const POST = withWebhookInstrumentation(
         case "customer.subscription.created":
         case "customer.subscription.updated": {
           const sent = event.data.object as Stripe.Subscription;
-          // A school's yearly renewal: its seats' Practice plans follow it (billing/stripe-events.ts)
+          // A school's yearly renewal: its seats' Pro follows it (billing/stripe-events.ts)
           if (await onSchoolSubscription(sent)) break;
           // Stripe's plan as it is now, not as this event saw it: events arrive out of order, and a
-          // late older one must never put Pro back to Practice (review of PR 406, 2026-12-17)
+          // late older one must never put a newer plan back to an older one (review of PR 406, 2026-12-17)
           const sub = await stripe.subscriptions.retrieve(sent.id);
           const parsed = subscriptionRow(sub);
           // No retry helps a subscription made outside our flow: acknowledge it.

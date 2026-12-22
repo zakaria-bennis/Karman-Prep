@@ -30,7 +30,6 @@ export const DEFAULTS: Settings = {
   angle: "rad",
   showClock: true,
   remindEmail: true,
-  remindText: true,
   notifyChat: true,
   remindDaily: false,
   dailyAt: 960,

@@ -529,7 +529,7 @@ export function Modes({
 }) {
   const real = usePortalData();
   const gate = real && { planId: real.planId, access: real.access };
-  /* workshops are for Pro and the taught plans; Free and Practice see them locked (founder,
+  /* workshops are for Pro and the taught plans; Free, and Pro from a school or a tutor, see them locked (founder,
      2026-11-14); a taught student finds them in Today's place instead */
   const showWorkshops = real ? real.plan === "practice" : workshops;
   const { layer, play } = usePlay();

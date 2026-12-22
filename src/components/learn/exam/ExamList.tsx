@@ -4,7 +4,7 @@
 // it opens: any day, three at most in any 7 days, and for Cohort and Private not on a class or session
 // day (founder, 2026-12-19; src/lib/exams/start-rule.ts). The card says how many of the week's three
 // are left and, when one is held back, when it opens. Under it, one card for each exam taken: the score with Reading and Math under it. The exams beyond the plan
-// (Practice has 5, Pro 20; src/lib/exams/plan-exams.ts) are one row that opens the upgrade prompt.
+// (Pro has 20; src/lib/exams/plan-exams.ts) are one row that opens the upgrade prompt.
 // The logo's yellow is the only accent. For an admin or development there is a test switch.
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";

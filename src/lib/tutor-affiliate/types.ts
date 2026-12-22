@@ -2,7 +2,7 @@
 // Tutor affiliate plan — shared types and the three ports:
 //   · AffiliateStore   — codes and links (./store.ts, Supabase)
 //   · AffiliateBilling — the tutor's $199 subscription
-//   · AffiliateGrants  — the student's free Practice plan
+//   · AffiliateGrants  — the student's free Pro
 // Billing and grants belong to the pricing session's
 // src/lib/plans/; ./plan-bridge.ts adapts them. Tests use
 // in-memory versions (src/test/tutor-affiliate-memory-store.ts).

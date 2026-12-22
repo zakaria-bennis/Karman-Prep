@@ -452,7 +452,7 @@ export async function loadPortalData(
     early.reach,
   ]);
   // the questions this student can reach behind each of the 72, from the bank's real tags: never a
-  // generated one the gate refuses, and on a core plan only the Practice set at levels 1 to 6
+  // generated one the gate refuses, and on a core plan only the fixed set at levels 1 to 6
   const practiceSet = usesPracticeSet(ctx.plan);
   const tagged = reach
     ? reachableCounts(reach, {

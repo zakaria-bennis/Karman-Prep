@@ -139,3 +139,17 @@ perfects before it goes live.
 - **The other portals.** Fully working and in line with the student portal's look and motion. The tutor and
   parent portals matter most, then the school portal, then the admin.
 - **Backgrounds.** More places for the portal may be downloaded from Pexels.
+
+## The home page opening and four decisions (2026-12-22, evening)
+
+- **The opening.** He turned down three openings with cards, a chat and a climbing line: "cheap", "AI-generated",
+  "taking away from the beauty of the site". What he wants: only words over the mountains, no information load at
+  first glance, results first ("these people get results"), and the sense of everything coming together in one
+  platform. He asked for 20 to 30 more headlines before anything is built.
+- **Schools and tutors.** Their students get Pro without the extras: every question and all 20 exams. The live
+  workshops, the parent portal and the guarantee stay with families who pay. The Practice name is gone.
+- **Who writes the questions.** A team of writers, and software that checks them against College Board's for
+  similarity and accuracy. Both are true, he says, and the FAQ says so.
+- **Texts.** No texts. Email is enough.
+- **The remix and the AI tutor.** Both on at launch (`QUESTION_REMIX=on`, `QUESTION_ASK=on`), with the daily limits
+  already built in. Set them when the site is deployed.

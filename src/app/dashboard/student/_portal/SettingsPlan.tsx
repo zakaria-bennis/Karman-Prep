@@ -1,6 +1,6 @@
 "use client";
 
-// Settings: Plan and billing. A signed-in student sees their exact plan (Free, Practice, Pro, the
+// Settings: Plan and billing. A signed-in student sees their exact plan (Free, Pro, the
 // Cohort...) and how it is held (paid through a date, from a school or a tutor, ending after the
 // SAT), and Pro above it when they can move up (Free, or Practice from a school or a tutor). A Pro
 // plan paid through Stripe shows Karman's own billing page in place of the Plan card
@@ -244,7 +244,7 @@ export function PlanPane({ plan, onGo, dark }: PaneProps) {
 
       {/* the SAT date has passed: no hours are offered, and checkout's own words say why, but only
           to a student it concerns: one who has bought Private hours (their receipts are listed
-          here) or is on them. A Pro or Practice student who never bought hours is not told why an
+          here) or is on them. A Pro student who never bought hours is not told why an
           offer they never asked for is missing (2026-12-16). */}
       {!said &&
         real &&

@@ -451,3 +451,13 @@
     animation: none !important;
   }
 }
+
+/* beside a card the buttons keep to the words' left edge, also when they wrap to two lines */
+@media (min-width: 901px) {
+  .ks .au-hero .pg-close {
+    justify-items: start;
+  }
+  .ks .au-hero .pg-close .go-row {
+    justify-content: flex-start;
+  }
+}

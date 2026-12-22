@@ -32,7 +32,7 @@ export const SCHOOL_HOMEWORK_KINDS = ["skill_practice", "domain_quiz", "full_len
 export type SchoolHomeworkKind = (typeof SCHOOL_HOMEWORK_KINDS)[number];
 
 /** Full-length exams a school seat's plan opens; null for no limit. Read from the plan catalog, so
- *  a new limit on Practice reaches school homework with no change here. */
+ *  a new limit on their plan reaches school homework with no change here. */
 export const SCHOOL_EXAM_LIMIT: number | null =
   PLAN_ENTITLEMENTS[SCHOOL_PLAN.studentPlan].fullLengthTestLimit;
 

@@ -60,12 +60,9 @@ describe("what is locked", () => {
 
 describe("the sheet's words and Pro's terms", () => {
   it("names each plan's exams from offer.ts", () => {
-    const { practiceTests, proTests } = QUESTION_BANK;
-    expect(examLimitWords("practice")).toEqual({
-      title: `Exams ${practiceTests + 1} to ${proTests} come with Pro`,
-      say: `Practice includes ${practiceTests} full-length exams. Pro has ${proTests}.`,
-    });
-    expect(examLimitWords("school")).toEqual(examLimitWords("practice"));
+    const { proTests } = QUESTION_BANK;
+    expect(examLimitWords("pro").title).toBe(`Pro has ${proTests} full-length exams`);
+    expect(examLimitWords("practice")).toEqual(examLimitWords("pro"));
     expect(examLimitWords("free")).toEqual({
       title: "Full-length exams come with Pro",
       say: `Free includes the placement exam. Pro has ${proTests} full-length exams.`,
@@ -116,12 +113,17 @@ describe("the sheet's words and Pro's terms", () => {
     expect(checkoutHref("year")).toBe("/checkout/start?plan=pro&term=year");
   });
 
-  it("locks the parent portal on Free and Practice and says Pro has it", () => {
+  it("locks the parent portal on Free and on Pro from a school or a tutor, and says who has it", () => {
     expect(isLocked("parent", "free", freeFresh)).toBe(true);
     expect(isLocked("parent", "practice", freeFresh)).toBe(true);
     expect(isLocked("parent", "school", freeFresh)).toBe(true);
     expect(isLocked("parent", "pro", freeFresh)).toBe(false);
     expect(isLocked("parent", "cohort", freeFresh)).toBe(false);
-    expect(upgradeWords("parent", "practice").title).toBe("A parent portal comes with Pro");
+    expect(upgradeWords("parent", "free").title).toBe("A parent portal comes with Pro");
+    // they have Pro already, from their school or tutor
+    expect(upgradeWords("parent", "practice").title).toBe(
+      "A parent portal comes with your own Pro plan"
+    );
+    expect(upgradeWords("workshops", "school").title).toBe("Workshops come with your own Pro plan");
   });
 });

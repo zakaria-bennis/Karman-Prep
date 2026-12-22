@@ -130,7 +130,7 @@ function shortDate(iso: string): string {
 }
 
 /** The ladder, in the founder's order: Free, Pro, Cohort, Private 10 and 20, Tutor affiliate, Schools.
- *  Practice has no row: it is not sold, only given by a school or a tutor's code. */
+ *  "practice" (Pro from a school or a tutor's code) has no row: it is not sold. */
 export function planLadder(
   input: RevenueInput,
   charges: Charge[],

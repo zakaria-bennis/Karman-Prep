@@ -7,7 +7,7 @@ import { SKILLS72, skill72 } from "@/lib/skills/ids72";
 
 export type Skill72Tag = { question_id: string; skill_id: string };
 /** One row of skill72_reachable_counts: practice questions of one skill at one level, split by
- *  generated or not and by the Practice plan's fixed set. */
+ *  generated or not and by the fixed set Free reads. */
 export type Skill72Reach = {
   skill_id: string;
   level: number;
@@ -20,7 +20,7 @@ export type Skill72Reach = {
  *  (src/lib/supabase/queries/catalog-question-pool.ts). The view already counts only questions the
  *  gate allows (public.servable, src/lib/generator/gate.ts). */
 export type ReachRule = {
-  /** A core plan reads only the Practice plan's fixed set (usesPracticeSet). */
+  /** A core plan reads only the fixed set Free reads (usesPracticeSet). */
   practiceSet: boolean;
   /** The highest level the plan serves (servedMaxDifficulty: 6 on a core plan, 7 above it). */
   maxLevel: number;

@@ -42,8 +42,8 @@ const deps = {
 };
 const service = createCatalogPracticeService(deps);
 
-/** Starting a session reads the pool: a core plan (Free, Practice, a school seat) reads only the
- *  Practice plan's fixed set, at most its own top level. */
+/** Starting a session reads the pool: a core plan (Free) reads only the
+ *  fixed set Free reads, at most its own top level. */
 async function serviceFor(clerkId: string) {
   const plan = await getPlan(clerkId).catch(() => ({ entitlements: PLAN_ENTITLEMENTS.free }));
   const cap = difficultyRangeFor(plan).maximumDifficulty;

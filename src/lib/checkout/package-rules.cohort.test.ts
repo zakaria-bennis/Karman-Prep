@@ -129,10 +129,10 @@ describe("said before paying", () => {
     );
   });
 
-  it("names both plans, in the plural, when two bill", async () => {
+  it("names Pro once when an old Practice subscription bills beside it", async () => {
     m.subs = [pro(), { ...pro("sub_practice"), plan_id: "practice" }];
     expect(await endsOnPaymentLine(STUDENT, "cohort")).toBe(
-      "Your Pro and Practice plans end once this is paid, so you won't be billed for them again. The Cohort includes everything in them. Any time left on them isn't refunded."
+      "Your Pro plan ends once this is paid, so you won't be billed for it again. The Cohort includes everything in it. Any time left on it isn't refunded."
     );
   });
 

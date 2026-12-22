@@ -35,7 +35,7 @@ export function redeemMessage(result: RedeemAnswer): string {
   if (result.ok) {
     return result.status === "already_joined"
       ? `You're already in ${result.tutorName}'s group.`
-      : `You're in ${result.tutorName}'s group. You have the Practice plan.`;
+      : `You're in ${result.tutorName}'s group. You have Pro.`;
   }
   switch (result.reason) {
     case "invalid_code":

@@ -39,7 +39,7 @@ export type Independence = "on_my_own" | "with_checkins" | "needs_structure";
 export type LearningPace = "quick" | "average" | "slower";
 export type PriorPrepResult = "first_time" | "worked" | "didnt_move";
 
-/** Plans the plan-finder can recommend. Free, Practice, School and Tutor affiliate never are. */
+/** Plans the plan-finder can recommend. Free, School and Tutor affiliate never are. */
 export type RecommendedPlanId = Extract<PlanId, "pro" | "cohort" | "private-10" | "private-20">;
 
 export interface RecommendationInput {

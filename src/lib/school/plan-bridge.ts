@@ -1,6 +1,6 @@
 import "server-only";
 /*
- * Gives each seated student a Practice plan of their own, and takes it back when they leave
+ * Gives each seated student Pro, without the extras (GIVEN_PRO in offer.ts), and takes it back when they leave
  * the school's last class. It writes the pricing session's `plan_grants` row in exactly the
  * shape its `grantPlan({ userId, planId: "practice", source: "school", sourceRef })` stores
  * (src/lib/plans on claude/overnight-pricing-938360): user_id is the Clerk id, source_ref is

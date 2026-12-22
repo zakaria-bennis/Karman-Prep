@@ -86,7 +86,7 @@ export default async function StudentDashboardLayout({ children }: { children: R
 
   // No row yet (first-time visitor before sync-user fires) — let
   // the page handle that case (it'll likely redirect to /onboarding).
-  // Free, Practice and Pro students go straight in (founder, 2026-11-13). Only a student on a taught plan
+  // Free and Pro students go straight in (founder, 2026-11-13). Only a student on a taught plan
   // (the cohort or private tutoring) is asked for the questionnaire first.
   if (user && user.onboarding_completed_at === null) {
     const plan = await getPlan(userId);

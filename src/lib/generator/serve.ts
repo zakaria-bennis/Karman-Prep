@@ -8,7 +8,7 @@
  * answered in a run, sit in the Mistake Log and be redone.
  *
  * Nothing is made while an admin has hidden generated questions (switch.ts), for a skill with no item
- * models, or for a core plan (generated questions are not in the Practice plan's fixed set). Server only.
+ * models, or for a core plan (generated questions are not in the fixed set Free reads). Server only.
  */
 import "server-only";
 import { randomInt } from "node:crypto";

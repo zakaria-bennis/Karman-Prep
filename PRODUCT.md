@@ -36,9 +36,9 @@ Private packages carry the guarantee, and Pro carries a smaller one of its own
 (founder, 2026-12-19; `PRO_GUARANTEE` in `offer.ts`: an official SAT score report
 starts 90 days, the portal counts the Daily 10 days and full-length exams, and a
 missed target returns the Pro payments or three more months; not yet read by a
-lawyer). Practice is no longer sold and has no price (founder, 2026-12-20): it
-is the plan a school license or a tutor's code gives each student, and one an
-admin can grant. Practice and Free carry no guarantee. The taught guarantee is tiered by starting score (founder,
+lawyer). A school license or a tutor's code gives each student Pro without the extras (founder,
+2026-12-22, in place of the old Practice plan; `GIVEN_PRO` in `offer.ts`): every question and all 20
+exams, without the live workshops, the parent portal or the guarantee. Free carries no guarantee either. The taught guarantee is tiered by starting score (founder,
 2026-11-13; `GUARANTEE` in `offer.ts`, which is the source to trust): Private 20 guarantees +200 up to a
 1200 start, +160 to 1300, +120 to 1400, +60 to 1450; the Cohort and Private 10
 guarantee +160, +120, +80 and +40 for the same bands; from 1460 the guarantee is a higher score, or three
@@ -90,8 +90,8 @@ full-length exam that is due never drop, because the Pro guarantee counts them. 
 are open for its first three days.
 
 Not built yet, must be labeled "coming" with a season when shown: Score Plan
-test-date planner, Ask Karman, Test-Day Playbook. The plan limits on exams (5
-on Practice, 20 on Pro) are not enforced yet.
+test-date planner, Ask Karman, Test-Day Playbook. The plan limits on exams (20
+on Pro, and on the Pro a school or a tutor gives) are enforced.
 
 Question bank (counted 2026-11-29 for the site review): 7,478 real questions
 open for practice and 3,087 held back for exams. Generated questions are hidden.

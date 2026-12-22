@@ -62,7 +62,7 @@ function joined(a: AdmittedBank, b: AdmittedBank, answered: Answered): AdmittedB
 }
 
 /** Skills of `skillIds` whose sample in `bank` has questions, every one answered by the student. A
- *  skill with no questions at all is not spent: a wider window of a pool that small (a Practice plan's
+ *  skill with no questions at all is not spent: a wider window of a pool that small (Free's
  *  set at a low cap) finds nothing more, and reading it on every start would cost every start. */
 export function spentSkills(
   bank: AdmittedBank,

@@ -88,6 +88,7 @@ export default function SchoolsSections() {
             <div className="pg-say">
               <h2 id="view-h">{gets.headline}</h2>
               <TickCard rows={pairs(gets.rows)} />
+              <p className="pg-small">{gets.note}</p>
             </div>
           </Roster>
         </div>
