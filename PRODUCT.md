@@ -102,11 +102,12 @@ Existing portal data plumbing is kept; redesign replaces the look and flows.
 
 - Name: **Karman Prep** (wordmark KARMAN). The old name "Strata" must never appear, and
   neither may the former partner's name.
-- Voice (founder, 2026-11-09, replacing `docs/archive/brand.md`'s "confident, not cocky"):
-  confident, a little cocky, and fun, with offer-first sales language in the manner
-  of Alex Hormozi. Karman speaks as "we" and "our", straight to the parent. Nothing
-  on the page may be boring. Short sentences, active voice. No invented claims,
-  testimonials or scarcity.
+- Voice (founder, 2026-11-09, updated 2026-12-21): direct and clear, not whimsical,
+  but still warm and with personality, never giving orders. Offer-first sales language
+  in the manner of Alex Hormozi. Karman speaks as "we" and "our", straight to the
+  student as "you" ("we are talking to students, not parents, on this website").
+  Nothing on the page may be boring. Short sentences, active voice. No invented
+  claims, testimonials or scarcity.
 - The main action on every marketing page is **Start free**: sign up and go straight
   into the free student portal. A sign-in link for existing students must be easy to
   find.
