@@ -21,6 +21,18 @@ export interface TeachItem {
   end?: string;
 }
 
+/** Where a student's or a class's two columns will be, while they are read: the glass is there at once. */
+export const Blank = () => (
+  <div className={s.columns} aria-hidden="true">
+    <div>
+      <div className={`${glass} ${s.blank}`} />
+    </div>
+    <div>
+      <div className={`${glass} ${s.blank}`} />
+    </div>
+  </div>
+);
+
 const SECTION = new Map(SKILLS72.map((k) => [k.name, k.section as string]));
 const FOUND_MAX = 5;
 /** Rows shown before "Show more". */

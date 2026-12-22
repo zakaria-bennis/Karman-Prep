@@ -17,7 +17,7 @@ import { Chev, Empty, Head } from "./Bits";
 import { markDone } from "./doneToday";
 import { actionClassView } from "./actions";
 import type { Go } from "./go";
-import { TeachList } from "./TeachList";
+import { Blank, TeachList } from "./TeachList";
 import { DOOR_MS, Face, clock, dayIn, dayWord, useTutor } from "./tutorData";
 import { usePlan } from "./usePlan";
 import s from "./student.module.css";
@@ -76,6 +76,7 @@ export default function ClassPage({ cohortId, onGo }: { cohortId: string; onGo: 
       <div className={t.page}>
         <Head title={name} back={back} />
         <div className={`${glass} ${s.facts}`} aria-hidden="true" />
+        <Blank />
       </div>
     );
   return <Class view={view} load={load} back={back} onGo={onGo} />;

@@ -74,7 +74,8 @@ export default function Pay({ onGo }: { onGo: Go }) {
   const waits = (["waiting", "held", "sending"] as const)
     .map((step) => ({ step, amount: payAt(rows, step) }))
     .filter((w) => w.amount > 0);
-  const owed = rows.filter((r) => r.step === "status").length;
+  // newest first, so the first one owed is the latest session's
+  const owed = rows.filter((r) => r.step === "status");
   const needsBank = setup !== null && !setup.payouts;
 
   const payOut = async () => {
@@ -106,19 +107,21 @@ export default function Pay({ onGo }: { onGo: Go }) {
             <button type="button" className={kit.go} onClick={() => onGo({ page: "account" })}>
               Set up payouts
             </button>
-          ) : (
-            ready > 0 &&
-            !readOnly && (
-              <button
-                type="button"
-                className={kit.go}
-                disabled={busy}
-                onClick={() => void payOut()}
-              >
-                {busy ? "Paying out" : "Pay out"}
-              </button>
-            )
-          )}
+          ) : readOnly ? null : ready > 0 ? (
+            <button type="button" className={kit.go} disabled={busy} onClick={() => void payOut()}>
+              {busy ? "Paying out" : "Pay out"}
+            </button>
+          ) : owed[0]?.bookingId ? (
+            <button
+              type="button"
+              className={kit.go}
+              onClick={() =>
+                onGo({ page: "chat", view: "statuses", status: owed[0].bookingId ?? undefined })
+              }
+            >
+              Write status
+            </button>
+          ) : null}
           {said && <Say tone={said.tone}>{said.text}</Say>}
           <dl>
             {waits.map((w) => (
@@ -127,10 +130,10 @@ export default function Pay({ onGo }: { onGo: Go }) {
                 <dd>{money(w.amount)}</dd>
               </div>
             ))}
-            {owed > 0 && (
+            {owed.length > 0 && (
               <div>
                 <dt>Statuses owed</dt>
-                <dd>{owed}</dd>
+                <dd>{owed.length}</dd>
               </div>
             )}
             <div>
