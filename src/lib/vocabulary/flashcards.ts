@@ -1,21 +1,34 @@
-// The flashcard decks (founder's spec, 2026-11-23; made simple on 2026-12-10: "It should be very simple"):
-// three decks and nothing to filter.
-//   Word parts   every prefix, root and suffix: front the part, back its meaning and example words
-//   Vocabulary   every list word: front the word, back its meaning and breakdown
-//   Grammar      the grammar rules (src/data/vocabulary/grammar-rules.ts): front the rule's name, back the
-//                rule and a sentence that follows it
+// The flashcard decks (founder, 2026-12-22): four sets, each cut into packs of twenty, so a pack is a day's
+// piece of work. No suffixes, and grammar is taught in lessons, not on cards.
+//   Prefixes, Roots  front the part, back its meaning and example words
+//   Vocabulary       every list word: front the word, back its meaning, prefix and root
+//   Transitions      front the transition, back its type, its meaning and an example, most frequent first
 // Pure data: the portal's screen is src/app/dashboard/student/_portal/Flashcards.tsx (the older one on
 // /learn/daily is src/components/vocabulary/Flashcards.tsx).
-import { GRAMMAR_RULES } from "@/data/vocabulary/grammar-rules";
 import { PARTS, WORDS, usesOf, type PartKind, type VocabWord, type WordPart } from "./word-list";
+import { TRANSITION_TYPES, transitions, type Transition } from "./transitions";
 
-export type DeckId = "parts" | "words" | "grammar";
+export type DeckId = "prefixes" | "roots" | "words" | "transitions";
 
 export const DECKS: readonly { id: DeckId; label: string }[] = [
-  { id: "parts", label: "Word parts" },
+  { id: "prefixes", label: "Prefixes" },
+  { id: "roots", label: "Roots" },
   { id: "words", label: "Vocabulary" },
-  { id: "grammar", label: "Grammar" },
+  { id: "transitions", label: "Transitions" },
 ];
+
+/** Cards in a pack. */
+export const PACK = 20;
+
+/** The packs of a deck of `total` cards, as [first, end) places. A last pack of under five joins the one
+ *  before it. */
+export function packsOf(total: number): { start: number; end: number }[] {
+  const count = Math.max(1, Math.floor(total / PACK) + (total % PACK >= 5 ? 1 : 0));
+  return Array.from({ length: count }, (_, i) => ({
+    start: i * PACK,
+    end: i === count - 1 ? total : (i + 1) * PACK,
+  }));
+}
 
 /** One line of a word's breakdown on the back of its card. */
 export interface BreakdownLine {
@@ -52,18 +65,19 @@ export interface WordCard {
   breakdown: readonly BreakdownLine[];
 }
 
-export interface GrammarCard {
+export interface TransitionCard {
   id: string;
-  deck: "grammar";
-  /** The rule's name. */
+  deck: "transition";
   front: string;
-  /** The rule in plain words. */
-  rule: string;
-  /** A sentence that follows the rule. */
+  /** "Continuing", "Contrast" or "Cause and effect". */
+  group: string;
+  /** The type inside the group, or null for contrast, which has none. */
+  type: string | null;
+  meaning: string;
   example: string;
 }
 
-export type Flashcard = PartCard | WordCard | GrammarCard;
+export type Flashcard = PartCard | WordCard | TransitionCard;
 
 const NONE: Record<PartKind, string> = {
   prefix: "No prefix",
@@ -124,23 +138,26 @@ export function wordCard(word: VocabWord): WordCard {
     front: word.word,
     meaning: word.meaning,
     pos: word.pos,
-    breakdown: breakdownOf(word),
+    breakdown: breakdownOf(word).filter((line) => line.kind !== "suffix"),
   };
 }
 
-export function ruleCards(): GrammarCard[] {
-  return GRAMMAR_RULES.map((r) => ({
-    id: `grammar:${r.id}`,
-    deck: "grammar",
-    front: r.name,
-    rule: r.rule,
-    example: r.example,
-  }));
+export function transitionCard(t: Transition): TransitionCard {
+  const { group, label } = TRANSITION_TYPES[t.type];
+  return {
+    id: `transition:${t.text}`,
+    deck: "transition",
+    front: t.text,
+    group,
+    type: label,
+    meaning: t.meaning,
+    example: t.example,
+  };
 }
 
-/** The cards of one deck, in order: prefixes, then roots, then suffixes; words A to Z; rules by topic. */
+/** The cards of one deck, in order: parts and words A to Z, transitions most frequent first. */
 export function deckCards(deck: DeckId): Flashcard[] {
-  if (deck === "grammar") return ruleCards();
+  if (deck === "transitions") return transitions.map(transitionCard);
   if (deck === "words") return WORDS.map(wordCard);
-  return [...PARTS.prefix, ...PARTS.root, ...PARTS.suffix].map(partCard);
+  return PARTS[deck === "prefixes" ? "prefix" : "root"].map(partCard);
 }

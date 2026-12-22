@@ -9,7 +9,7 @@ describe("Flashcards", () => {
     render(<Flashcards />);
     expect(screen.queryByRole("combobox")).toBeNull();
     expect(screen.getByText("a-")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: /Word part a-\./ }));
+    fireEvent.click(screen.getByRole("button", { name: /Prefix a-\./ }));
     expect(screen.getByText("not, without")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(screen.queryByText("not, without")).toBeNull();
@@ -20,7 +20,8 @@ describe("Flashcards", () => {
     expect(screen.getByText("No prefix")).toBeVisible();
     expect(screen.getByText("No clear root")).toBeVisible();
 
-    fireEvent.click(screen.getByRole("button", { name: "Grammar" }));
-    expect(screen.getByText("A full sentence")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Transitions" }));
+    fireEvent.click(screen.getByRole("button", { name: /Transition for example/ }));
+    expect(screen.getByText("Continuing: Example")).toBeVisible();
   });
 });

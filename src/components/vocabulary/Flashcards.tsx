@@ -1,7 +1,7 @@
 "use client";
 
-// The flashcards on /learn/daily, in the look this card already had: the same three decks as the portal's
-// (src/lib/vocabulary/flashcards.ts): word parts, vocabulary and grammar rules, with nothing to filter
+// The flashcards on /learn/daily, in the look this card already had: the same four sets as the portal's
+// (src/lib/vocabulary/flashcards.ts): prefixes, roots, vocabulary and transitions, with nothing to filter
 // (founder, 2026-12-10: "It should be very simple"). Flip a card, then Previous or Next.
 import { useMemo, useState } from "react";
 import { DECKS, deckCards, type DeckId, type Flashcard } from "@/lib/vocabulary/flashcards";
@@ -22,11 +22,14 @@ function Back({ card }: { card: Flashcard }) {
         </span>
       </span>
     );
-  if (card.deck === "grammar")
+  if (card.deck === "transition")
     return (
       <span className="flex flex-col gap-3">
         <span className="font-atkinson text-xl leading-relaxed text-ivory sm:text-2xl">
-          {card.rule}
+          {card.meaning}
+        </span>
+        <span className="text-sm text-taupe">
+          {card.type ? `${card.group}: ${card.type}` : card.group}
         </span>
         <span className="text-sm text-taupe">{card.example}</span>
       </span>
@@ -42,7 +45,7 @@ function Back({ card }: { card: Flashcard }) {
 }
 
 export default function Flashcards() {
-  const [deck, setDeck] = useState<DeckId>("parts");
+  const [deck, setDeck] = useState<DeckId>("prefixes");
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const cards: Flashcard[] = useMemo(() => deckCards(deck), [deck]);
@@ -60,7 +63,12 @@ export default function Flashcards() {
   }
 
   const label = DECKS.find((item) => item.id === deck)?.label;
-  const frontLabel = deck === "words" ? "Word" : deck === "grammar" ? "Rule" : "Word part";
+  const frontLabel = {
+    prefixes: "Prefix",
+    roots: "Root",
+    words: "Word",
+    transitions: "Transition",
+  }[deck];
 
   return (
     <section
@@ -103,10 +111,6 @@ export default function Flashcards() {
           >
             {flipped ? (
               <Back card={card} />
-            ) : card.deck === "grammar" ? (
-              <span className="font-atkinson text-xl leading-relaxed text-ivory sm:text-2xl">
-                {card.front}
-              </span>
             ) : (
               <span className="font-plex-serif text-4xl text-ivory sm:text-5xl">{card.front}</span>
             )}
@@ -114,7 +118,7 @@ export default function Flashcards() {
           <p className="mt-3 text-xs text-taupe">
             {flipped ? "Flip to see the front" : "Flip to see the meaning"}
           </p>
-          {flipped && card.deck !== "word" && card.deck !== "grammar" && (
+          {flipped && card.deck !== "word" && card.deck !== "transition" && (
             <details className="mt-4 rounded-lg border border-bronze bg-night p-4 text-sm text-taupe">
               <summary className="cursor-pointer text-ivory">Notes and sources</summary>
               {card.origin && <p className="mt-3">From {card.origin}.</p>}
