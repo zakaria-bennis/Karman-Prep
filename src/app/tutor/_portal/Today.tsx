@@ -28,7 +28,6 @@ import { AttendSheet, type AttendClass } from "./AttendSheet";
 import { Chev, Empty, Head } from "./Bits";
 import { markDone, useDoneToday, type DoneTask } from "./doneToday";
 import type { Go } from "./go";
-import { Mark } from "./marks";
 import { NextBanner, type Lesson } from "./NextBanner";
 import { StartZoom } from "./StartZoom";
 import { TaskIcon } from "./TaskIcon";
@@ -502,13 +501,11 @@ export default function Today({ onGo }: { onGo: Go }) {
               </ul>
             ) : data.students.length === 0 ? (
               <Empty
-                art={<Mark name="students" size={40} />}
                 title="No students yet"
                 line="Your students and classes appear here once you are matched."
               />
             ) : (
               <Empty
-                art={<Mark name="today" size={40} />}
                 title="Nothing waiting"
                 line={
                   next

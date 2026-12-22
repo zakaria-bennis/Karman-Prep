@@ -19,10 +19,9 @@ import { Chev, Empty, Head, Seg } from "./Bits";
 import { Dishonesty } from "./Dishonesty";
 import type { Go } from "./go";
 import { HomeworkList } from "./HomeworkList";
-import { Mark } from "./marks";
 import { StudentFacts } from "./StudentFacts";
 import { Habits, LastExam, MyNotes } from "./StudentPanels";
-import { TeachList, type TeachItem } from "./TeachList";
+import { Blank, TeachList, type TeachItem } from "./TeachList";
 import { dateLong, dayIn, useTutor } from "./tutorData";
 import { usePlan } from "./usePlan";
 import { useStudentView } from "./useStudentView";
@@ -197,7 +196,6 @@ function PlanView({
           </header>
           {v.homework.length === 0 ? (
             <Empty
-              art={<Mark name="today" size={36} />}
               title="None set"
               line={`It lands in ${v.first}'s Homework and ticks itself off when done.`}
             >
@@ -230,6 +228,7 @@ export default function StudentPage({ clerkId, onGo }: { clerkId: string; onGo: 
       <div className={t.page}>
         <Head title={known?.name ?? "Student"} back={back} />
         <div className={`${glass} ${s.facts}`} aria-hidden="true" />
+        <Blank />
       </div>
     );
   if (got.state === "error")

@@ -133,6 +133,11 @@
   }
 }
 
+/* a panel's glass, before its words are read */
+.blank {
+  min-height: 420px;
+}
+
 /* ---- the plan's two columns: each stacks on its own, and the last panel of each reaches the foot ---- */
 .columns {
   display: grid;
