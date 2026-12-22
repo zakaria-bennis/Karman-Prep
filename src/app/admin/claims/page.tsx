@@ -340,7 +340,7 @@ export default async function ClaimsPage({
                         : g.status?.none
                           ? "No target"
                           : g.status?.needed
-                            ? `${signed(g.status.needed)} promised`
+                            ? `${signed(g.status.needed)} guaranteed`
                             : g.start === "voided"
                               ? "Voided"
                               : g.start === "review"

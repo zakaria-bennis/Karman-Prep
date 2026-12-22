@@ -10,7 +10,7 @@ import { liveWords } from "@/lib/live-words/load";
 export const metadata = pageMeta(
   ROUTES.private,
   "Karman Prep: Private tutoring",
-  `One-on-one SAT tutoring at the hours you choose, with a promised score gain in writing. ${PRIVATE_PACKAGES.map((p) => `${p.hours} sessions for ${formatPrice(p.price)}`).join(", or ")}.`
+  `One-on-one SAT tutoring at the hours you choose, with a score guarantee. ${PRIVATE_PACKAGES.map((p) => `${p.hours} sessions for ${formatPrice(p.price)}`).join(", or ")}.`
 );
 
 /* In the home page's world, flying the high valleys at sunset. The date is read per request so the booking

@@ -153,16 +153,9 @@ export default function ReplayConsentBanner({ show, privacyHref = "/cookies" }: 
           ))}
         </span>
         <div>
-          <h2 id="replay-consent-title">Cookie Monster would be so disappointed.</h2>
+          <h2 id="replay-consent-title">Can we use cookies?</h2>
           <p id="replay-consent-body">
-            {/* a phone keeps the first and the last word of it, so the card stays under the page's own
-                button (founder, 2026-12-22) */}
-            Ours have zero chocolate chips.{" "}
-            <span className="kc-more">
-              They just help us make Karman Prep better for every student.{" "}
-            </span>
-            We never share, lend or sell your data.{" "}
-            <span className="kc-more">No matter what. </span>
+            They show us what to fix on the site. We never share, lend or sell your data.{" "}
             <a href={privacyHref}>Details</a>
           </p>
         </div>

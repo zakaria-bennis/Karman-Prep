@@ -415,7 +415,10 @@ export const GUARANTEE = {
   ],
   /** What the family gets, by SAT result. The family chooses money or a seat. */
   outcomes: [
-    { result: "The target or more, or a 1600", remedy: "Nothing back. The promise was kept." },
+    {
+      result: "The target or more, or a 1600",
+      remedy: "Nothing back. The student got the score we guaranteed.",
+    },
     {
       result: "Half the target or more",
       remedy: "Half the price back, or the next cohort free. You choose.",

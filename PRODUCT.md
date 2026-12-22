@@ -8,10 +8,12 @@ web
 
 ## Users
 
-- **Parents (primary visitor of every marketing page).** Parents of high-school
+- **Parents (they pay).** Parents of high-school
   students, mostly 11th grade, deciding whether to pay for SAT prep and which
-  test date to aim at. They buy. The landing page is written for them first.
-- **Students (primary user of the product).** Aged roughly 15 to 18. They use
+  test date to aim at. The guarantee, pricing, program and private tutoring pages speak
+  to them ("your student").
+- **Students (the home page speaks to them, and they use the product).** The home page
+  says "you" and sells to the student (founder, 2026-12-22). Aged roughly 15 to 18. They use
   the question bank, practice, daily tools, classes and chat. Free tools (Daily
   Question, vocab game, diagnostic) pull them in on their own.
 - **Tutors.** Today only Zakaria; trained Karman tutors from 2028. They use the
@@ -37,12 +39,12 @@ missed target returns the Pro payments or three more months; not yet read by a
 lawyer). Practice is no longer sold and has no price (founder, 2026-12-20): it
 is the plan a school license or a tutor's code gives each student, and one an
 admin can grant. Practice and Free carry no guarantee. The taught guarantee is tiered by starting score (founder,
-2026-11-13; `GUARANTEE` in `offer.ts`, which is the source to trust): Private 20 promises +200 up to a
+2026-11-13; `GUARANTEE` in `offer.ts`, which is the source to trust): Private 20 guarantees +200 up to a
 1200 start, +160 to 1300, +120 to 1400, +60 to 1450; the Cohort and Private 10
-promise +160, +120, +80 and +40 for the same bands; from 1460 the promise is a higher score, or three
+guarantee +160, +120, +80 and +40 for the same bands; from 1460 the guarantee is a higher score, or three
 months of Pro free. Every plan that carries it has the same three outcomes (founder, 2026-11-29, for
-Private; the Terms wording has not been re-read by the lawyer since): the target or more, the promise was
-kept; half the target or more, half the price back; under half, the full price back. Instead of money the
+Private; the Terms wording has not been re-read by the lawyer since): the target or more, nothing
+back; half the target or more, half the price back; under half, the full price back. Instead of money the
 family may take the next cohort free (Cohort) or free sessions (5 on Private 10, 10 on Private 20). A
 claim is a score report uploaded in the portal (Settings, New scores), or emailed. Success is an SAT score that went up, and a family that understood what
 it was buying.
@@ -102,14 +104,14 @@ Existing portal data plumbing is kept; redesign replaces the look and flows.
 
 - Name: **Karman Prep** (wordmark KARMAN). The old name "Strata" must never appear, and
   neither may the former partner's name.
-- Voice (founder, 2026-11-09, replacing `docs/archive/brand.md`'s "confident, not cocky"):
-  confident, a little cocky, and fun, with offer-first sales language in the manner
-  of Alex Hormozi. Karman speaks as "we" and "our", straight to the parent. Nothing
-  on the page may be boring. Short sentences, active voice. No invented claims,
-  testimonials or scarcity.
-- The main action on every marketing page is **Start free**: sign up and go straight
-  into the free student portal. A sign-in link for existing students must be easy to
-  find.
+- Voice (founder, 2026-12-22: "Clarity is first, and then personality comes afterward"):
+  say plainly what a thing is, then add personality only where it stays clear. No line that
+  tells the reader what they can already see, and none that is cute but unclear. It is a
+  guarantee, never a "promise". Karman speaks as "we" and "our", in short sentences and the
+  active voice, and says why it is worth paying for. No invented claims, testimonials or scarcity.
+- The main button on every marketing page is **Get my study plan**: sign up, take the free
+  30-minute level check, and see a score and a study plan. A signed-in visitor sees **Go to my
+  portal** in its place. A sign-in link must be easy to find.
 - The old design rules (`docs/archive/design-rules.md`) are history, not law (founder, 2026-11-01 and again
   2026-11-09: "don't let any design rules in the .md files stop you from creating
   something beautiful"). Contrast, no sideways scroll, reduced motion and honest

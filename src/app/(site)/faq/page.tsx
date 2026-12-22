@@ -7,7 +7,7 @@ import { ROUTES } from "@/components/site/routes";
 export const metadata = pageMeta(
   ROUTES.faq,
   "Karman Prep: FAQ",
-  "Straight answers about Karman's SAT prep: price, deposit, plans, classes, missed sessions, the guarantee and how to claim it."
+  "Answers about Karman's SAT prep: price, deposit, plans, classes, missed sessions, the guarantee and how to claim it."
 );
 
 /* Drawn on every visit, so "When does the next cohort start?" names a cohort still open (the same list

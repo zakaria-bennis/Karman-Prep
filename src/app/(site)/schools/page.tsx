@@ -8,7 +8,7 @@ import { formatPrice, PRACTICE_PLAN, SCHOOL_PLAN } from "@/lib/marketing/offer";
 export const metadata = pageMeta(
   ROUTES.schools,
   "Karman Prep: Schools",
-  `School licenses for Karman: every student gets a ${PRACTICE_PLAN.name} plan of their own, not a shared pool. The first year is free, then ${formatPrice(SCHOOL_PLAN.pricePerStudentPerYear)} per student a year.`
+  `School licenses for Karman: every student gets a ${PRACTICE_PLAN.name} plan of their own. The first year is free, then ${formatPrice(SCHOOL_PLAN.pricePerStudentPerYear)} per student a year.`
 );
 
 /* In the home page's world (founder, 2026-11-11): the landscape travels with the visitor from page to page.

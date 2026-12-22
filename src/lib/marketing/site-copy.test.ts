@@ -25,9 +25,9 @@ describe("site copy", () => {
     // the page lists every band from offer.ts (deal.test.tsx); here, the point where the points stop
     expect(pairs(section(52).high)[0][0]).toBe(`${GUARANTEE.noGuaranteeFrom} or higher`);
     expect(section(8)["promise note"]).toContain(
-      `From ${GUARANTEE.noGuaranteeFrom} the promise is that the score rises`
+      `From ${GUARANTEE.noGuaranteeFrom} we guarantee a higher score`
     );
-    // nothing of the flat "+100, or +50 from 1400" promise is left
+    // nothing of the flat "+100, or +50 from 1400" guarantee is left
     expect(SITE_COPY).not.toMatch(/\+100 points, or \+50|from 1400\b|under 1400/);
   });
 

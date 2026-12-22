@@ -2,7 +2,7 @@
 // KARMAN SITE COPY: every word on the marketing pages.
 // First written 2026-10-25 with the Conversion Copywriter skill.
 //
-// The founder went through every heading on 2026-12-17 and chose each one. Change one only when he asks.
+// The founder asked for the whole site's words to be gone through on 2026-12-22. Change a heading only when he asks.
 // A new heading says plainly what the section offers.
 // How to edit: change the words after a label ("headline:", "text:" ...)
 // and keep the label. Leave a line empty after the colon to hide it.
@@ -19,7 +19,11 @@
 //
 // House rules: no em dashes, nothing the offer doesn't promise, tutoring
 // results with "Karman 1:1 tutoring, median 16 weeks" (the home page's opening
-// leaves it off: founder, 2026-11-10), no numbered list markers, talk to the parent.
+// leaves it off: founder, 2026-11-10), no numbered list markers.
+//
+// How it sounds (founder, 2026-12-22): clear first, personality second. Say what a thing is, never what the
+// reader can already see. It is a guarantee, never a "promise". The home page talks to the student ("you");
+// the pages a parent pays on talk to the parent ("your student").
 // ============================================================
 
 import {
@@ -96,7 +100,7 @@ const CLASS = MP.paidSeats;
 /** The FAQ's price question names no month, so it stays true as each cohort closes (it reaches /faq,
  *  its JSON-LD and the chat assistant). Founder's wording: awaiting his yes (asked 2026-12-09). */
 const COHORT_COST_ASK = "What does the cohort cost, all in?";
-/** The most each track promises. The target itself depends on the starting score (offer.ts, GUARANTEE). */
+/** The most each track guarantees. The target itself depends on the starting score (offer.ts, GUARANTEE). */
 const UP_TO = {
   cohort: `Up to +${guaranteeMax("cohort")} points`,
   private: `Up to +${guaranteeMax("private")} points`,
@@ -105,7 +109,7 @@ const UP_TO = {
 const BAND_LABELS = G.bands.map((_, i) => guaranteeBandLabel(i));
 const targetsFor = (track: GuaranteeTrack) =>
   G.bands.map((b, i) => `+${b[track]} from a start of ${BAND_LABELS[i]}`).join(", ");
-const TARGETS = `The target depends on the starting score: ${targetsFor("cohort")}. From ${G.noGuaranteeFrom} the promise is that the score rises, or your student gets ${w(G.highStartProMonths)} months of ${PRO.name} free. A ${G.topScore} always counts.`;
+const TARGETS = `The target depends on the starting score: ${targetsFor("cohort")}. From ${G.noGuaranteeFrom} we guarantee a higher score, or your student gets ${w(G.highStartProMonths)} months of ${PRO.name} free. A ${G.topScore} always counts.`;
 const TOP = G.bands[G.bands.length - 1];
 const PROOF = `Karman's 1:1 students gained ${TR.averageGain} points on average. ${TR.sourceLabel}.`;
 const SPLIT = `a ${$(MP.depositAmount)} deposit and ${w(MP.installments.count)} payments of ${$(MP.installments.amount)}`;
@@ -114,18 +118,18 @@ const PRIVATE_BONUS = G.private.packages;
 const PRIVATE_SESSIONS = `${w(PRIVATE_BONUS[P10.id].freeSessions)} free sessions on ${P10.name} and ${w(PRIVATE_BONUS[P20.id].freeSessions)} on ${P20.name}`;
 /** Where a family uploads a score report in the portal (src/app/dashboard/student/_portal/SettingsScores.tsx). */
 const UPLOAD_PLACE = "in the portal, under Settings, New scores";
-/* the home page's question bar opens on a parent's real situation (founder, 2026-12-17: "slightly longer",
-   "more intricate"); a swimmer is not sold fixed class times, so the honest fit is Private 10, which she
-   books herself (coordinator, 2026-12-17). Every number comes from offer.ts, and no date that can pass. */
+/* the home page's question bar opens on a student's real situation (founder, 2026-12-17: "slightly longer",
+   "more intricate"); a swimmer is not sold fixed class times, so the honest fit is Private 10, which the student
+   books alone (coordinator, 2026-12-17). Every number comes from offer.ts, and no date that can pass. */
 const OPEN_START = 1150;
 const OPEN_GAIN = guaranteedGain(OPEN_START, G.trackOf["private-10"]);
 
 const COPY = copyWithFills`
 ## 1 Opening
-headline: Our average student gains ${TR.averageGain} points. Yours doesn't have to be average.
-text: We built the SAT prep we wish we'd had: overqualified tutors, a portal that knows exactly what your student gets wrong, and a guarantee with our money on the line.
+headline: Our average student gains ${TR.averageGain} points. You don't have to be average.
+text: Take a free 30-minute level check. Get a study plan built from what you got wrong.
 button: Get my study plan
-button note: ${FREE.questionLimit} practice questions and a full-length practice exam. No payment required.
+button note: Free. Includes ${FREE.questionLimit} practice questions and a full-length exam. No card needed.
 
 ## 2 Live classes
 headline: Live classes with only ${w(CLASS)} students.
@@ -140,43 +144,43 @@ feature title: Every mistake, one by one.
 feature text: In private tutoring, your student's tutor opens the test they just took and works through each question they missed until the method makes sense.
 
 ## 6 How we teach
-headline: Seven ways we help your student remember what they learn.
-ways: Skill practice = A practice set for every skill on the SAT. A streak of right answers moves a skill up a level. | Written explanations = Every question shows the method, step by step. No "the answer is C, good luck." | The Daily 10 = Ten questions a day, pulled from whatever your student keeps missing. | The Challenge = Two hard questions a day, the same two for every student. Bragging rights included. | Time trials = Your student's skills against the clock. Level 1 is the real SAT time. Each level after gives less, as long as accuracy holds. | Full-length practice tests = Timed like the real thing and scored like the real thing, minus the Saturday morning panic. | Live teaching = Classes of ${w(CLASS)} and private one-on-one, with a tutor who has seen every answer before saying hello.
-research link: See the research we built it on
+headline: Seven ways we raise your score.
+ways: Skill practice = Practice one skill at a time, for all ${QB.skills} skills on the SAT. Get answers right in a row and your level goes up. | Written explanations = Every question shows you how to solve it, step by step. | The Daily 10 = Ten questions a day, from the skills you miss most. | The Challenge = Two hard questions a day, the same two for every student. | Time trials = Answer against the clock. Level 1 gives you the real SAT time. Each level after that gives you less. | Full-length practice tests = As long as the real SAT, with the same timing and a score out of ${G.topScore}. | Live teaching = Classes of ${w(CLASS)}, or a private tutor. Either way, your tutor sees every answer you give.
+research link: See the research behind it
 art words: Today | ${BACK.join(" | ")} | 3 in a row | Got it right | Got it wrong | Most common slip | Level | Accuracy | Score | Reading and Writing | Math | Your turn
 
 ## 8 Guarantee
 headline: The score goes up, or we pay you back.
-text: You've seen guarantees with a trapdoor in the fine print. Ours doesn't have one. Your student attends the classes, takes the practice tests and does the weekly practice. The score goes up, or the money comes back to you. Here is the whole deal, on one line.
+text: Your student attends the classes, takes the practice tests and does the weekly practice. If the score doesn't go up as much as we guaranteed, you get money back.
 promise: ${UP_TO.cohort}
 promise note: ${TARGETS} Measured from an official SAT score from the last ${G.baselineMonths} months, or, for a student with no SAT score yet, from our placement exam, a full-length practice SAT taken in the portal. A PSAT doesn't count.
 line start: Starting score
 line weeks: ${W(MP.weeks)} weeks of work
 line end: The SAT
-outcomes: The target or more = The promise was kept. Nothing back. | Half the target or more = Half the price back (${usd(MP.price / 2)}), or the next cohort free. You choose. | Under half the target = The full ${$(MP.price)} back, or the next cohort free. You choose.
-we do title: Our side
+outcomes: The target or more = Your student got the score we guaranteed. | Half the target or more = Half the price back (${usd(MP.price / 2)}), or the next cohort free. You choose. | Under half the target = The full ${$(MP.price)} back, or the next cohort free. You choose.
+we do title: What we do
 we do: ${W(MP.classesPerWeek)} live classes a week, taught by an expert in the field | ${W(MP.fullLengthTests)} full-length adaptive practice tests | Weekly rotating live workshops | The full ${PRO.name} platform: ${QB.verifiedCount} questions with written explanations, adaptive time trials, skill mastery, skill breakdowns and the Daily 10 | A parent portal that is always open, and a progress report every day
-you do title: Your student's side
+you do title: What your student does
 you do: Attend at least ${G.minClassesAttended} of the ${MP.totalClasses} live classes | Take all ${w(MP.fullLengthTests)} full-length tests, each in one timed sitting | Do at least ${G.practicePct}% of the weekly practice, tracked on the dashboard | Take the SAT your cohort ends on
 covers: These are the cohort's terms | ${P10.name} and ${P20.name} carry the guarantee too, with their own targets: half or all of the price back, or ${PRIVATE_SESSIONS}. You choose | A student's first Karman program, once per student | Paid in full, or every installment paid on time
 claim: Within ${G.claimDays} days of the test, upload the College Board score report ${UPLOAD_PLACE}, or email it to us. Nothing is taken out of a refund.
 link: The guarantee, in full
 
 ## 9 Universities
-headline: We're twelve for twelve.
-text: The top 12 universities in the country have one thing in common: a Karman student on campus. Plenty of the schools right behind them do too.
+headline: Karman students go to all of the top 12 universities.
+text: And to plenty of the schools right behind them. Where do you want to go?
 
 ## 10 Your number
 headline: ${UP_TO.private}, or your money back.
-text: Your student attends the classes, takes the practice tests and does the weekly practice. If the score doesn't go up as much as we guaranteed, you get money back. This is a +${G.bands[0].private} guarantee:
+text: Go to your classes, take the practice tests and do the weekly practice. If your score doesn't go up as much as we guaranteed, you get money back. This is a +${G.bands[0].private} guarantee:
 stamp unit: points
 stamp ring: or your money back
-outcomes: Up ${G.bands[0].private} points or more = Your student got the score we guaranteed. | Up ${G.bands[0].private / 2} to ${G.bands[0].private - 10} points = You get half your money back. | Up less than ${G.bands[0].private / 2} points = You get all your money back.
+outcomes: Up ${G.bands[0].private} points or more = You got the score we guaranteed. | Up ${G.bands[0].private / 2} to ${G.bands[0].private - 10} points = You get half your money back. | Up less than ${G.bands[0].private / 2} points = You get all your money back.
 link: The guarantee, in full
 
 ## 12 Tutors
 headline: Our tutors are overqualified. They're PhD students, medical students and professors.
-credentials: PhD students = Research by day. Your student's algebra by night. | Medical students = They got through the MCAT. The SAT doesn't scare them. | Published writers = Edited by professionals. They fix a comma splice in their sleep. | Peer-reviewed researchers = Published in their own fields. | Professors = Teaching is already the day job.
+credentials: PhD students = They're earning the highest degree in their subject. | Medical students = They already beat the MCAT, a much harder test than the SAT. | Published writers = Editors have paid attention to their grammar. They'll do the same for yours. | Peer-reviewed researchers = Other experts checked their work, then published it. | Professors = They already teach at the college level.
 
 ## 13 Ask
 headline: FAQ
@@ -186,18 +190,18 @@ send: Send
 typing: Karman is typing
 busy: That's as many questions as we can answer for now. Try again later, or email us and a person will reply:
 broke: Our assistant couldn't answer just now. Email us and a person will reply.
-note: Answers are automated. Please leave out personal details.
-opener: My daughter has an ${OPEN_START} and swims most weeknights. Which plan fits, and what if her score doesn't go up? = ${P10.name} fits around swimming: ${P10.hours} one-on-one sessions that she books herself. Starting at ${OPEN_START}, we guarantee +${OPEN_GAIN} points. If she attends, takes the practice tests and practices each week but still falls short, you choose: money back or ${PRIVATE_BONUS[P10.id].freeSessions} free sessions.
+note: The answers are automated. Leave out personal details.
+opener: I have an ${OPEN_START} and I swim most weeknights. Which plan fits, and what if my score doesn't go up? = ${P10.name}. You get ${P10.hours} one-on-one sessions and book them around swimming. From an ${OPEN_START}, we guarantee +${OPEN_GAIN} points. If you go to your sessions, take the practice tests and practice each week but still fall short, you choose: money back or ${PRIVATE_BONUS[P10.id].freeSessions} free sessions.
 
 ## 14 Receipts
-headline: We keep the receipts.
-sample note: Sample rows for now. Real students, and the texts they really sent, go here once they say yes.
+headline: What our students scored.
+sample note: These rows are samples. Real scores and texts go here once each family says yes.
 
 ## 21 Program: opening
-text: Classes grouped by score band (${MP.scoreBands.join(", ")}), ${w(MP.fullLengthTests)} full-length tests, and the guarantee printed in full.
+text: Live classes with students at the same level, a full practice test every week, and a score guarantee.
 headline: A higher SAT score in ${w(MP.weeks)} weeks.
 button: Reserve a seat
-second button: How the promise works
+second button: How the guarantee works
 starts: Classes start {start}.
 clock label: Registration closes in
 clock: days | hours | min | sec
@@ -206,13 +210,13 @@ clock: days | hours | min | sec
 headline: A full practice test every week, and classes built on the results.
 steps: The test = Every week your student sits a full practice test, timed like the real SAT. | The two classes = Their tutor has the results before class, and teaches the questions the group missed. | The homework = Each student drills their own misses. A skill still missed is assigned again the next week.
 start: Latest SAT score
-goal: The score we promise
+goal: The score we guarantee
 test: Test
-note: Drawn for a start of ${G.bands[0].upTo - 50}, where the promise is +${G.bands[0].cohort}. It shows the plan, not a student's result.
+note: An example for a starting score of ${G.bands[0].upTo - 50}, where we guarantee +${G.bands[0].cohort}. It isn't a student's result.
 
 ## 29 Program: the value
-headline: What the seat is worth.
-rows: ${MP.totalClasses} live classes, ${MP.classMinutes} minutes each = Your student gets ${MP.totalClasses} hours of live instruction from an expert in the field. = ${$(MP.totalClasses * (P10.price / P10.hours))} | ${PRO.name}, for the whole program and the weeks before it = Every question, the Daily 10 and the weekly workshops. = ${$(PRO.threeMonths)} | ${W(MP.fullLengthTests)} full-length practice tests = One a week, gone through in class. = Complimentary | Cohort chat and after-hours support = Questions answered between classes. = Complimentary | A report for you, every day = Work done, predicted score, a note from the tutor. = Complimentary
+headline: What your student gets, and what it's worth.
+rows: ${MP.totalClasses} live classes, ${MP.classMinutes} minutes each = Your student gets ${MP.totalClasses} hours of live instruction from an expert in the field. = ${$(MP.totalClasses * (P10.price / P10.hours))} | ${PRO.name}, for the whole program and the weeks before it = Every question, the Daily 10 and the weekly workshops. = ${$(PRO.threeMonths)} | ${W(MP.fullLengthTests)} full-length practice tests = One a week, reviewed in class. = Included | Cohort chat and after-hours support = Questions answered between classes. = Included | A report for you, every day = Work done, predicted score, a note from the tutor. = Included
 total: ${$(MP.totalClasses * (P10.price / P10.hours) + PRO.threeMonths)}
 price label: The ${w(MP.weeks)}-week cohort
 price: ${$(MP.price)}
@@ -223,15 +227,15 @@ student: Maya
 sample: A sample student. Every name and number here is made up.
 
 ## 24 Program: the promise
-headline: What we bring to the table.
-ours title: Our side
+headline: How the guarantee works.
+ours title: What we do
 ours: A class of ${w(CLASS)} at your student's level | ${W(MP.classesPerWeek)} live classes every week | A full practice test every week | Homework built from their own mistakes | One tutor from start to finish | A report to you every day
 ask: Their latest SAT score
 bands: ${G.bands.map((b, i) => (i === 0 ? `Up to ${b.upTo}` : `${G.bands[i - 1].upTo + 10} to ${b.upTo}`)).join(" | ")} | ${G.noGuaranteeFrom} and up
 promise: points in ${w(MP.weeks)} weeks, or your money back.
-high title: It goes up
-high: From ${G.noGuaranteeFrom}, we promise the score rises. If it doesn't, your student gets three months of ${PRO.name} free.
-terms title: Your student's side of it
+high title: A higher score
+high: From ${G.noGuaranteeFrom}, we guarantee a higher score. If it doesn't go up, your student gets ${w(G.highStartProMonths)} months of ${PRO.name} free.
+terms title: What your student does
 terms: Attend ${G.minClassesAttended} of the ${MP.totalClasses} live classes | Take all ${w(MP.fullLengthTests)} practice tests | Do ${G.practicePct}% of the weekly practice | Take the same SAT as their cohort
 grace: One class can be made up at a workshop, and one test can be a week late.
 link: The guarantee, in full
@@ -248,7 +252,7 @@ second button: Schedule a free call
 
 ## 32 Private: booking
 headline: Your student books their own sessions.
-points: Around the week you actually have = Practice ran late, a test on Thursday, a free Sunday afternoon. They pick whichever open hour works for the family. | No fees to cancel or reschedule = You or your student can move or cancel a session up to ${G.private.cancelHours} hours before it starts, with up to ${w(BOOKING.movesAMonth)} moves a month, and book another whenever you need to. No hidden fees.
+points: Sessions that fit your week = Your student picks any open hour on the tutor's calendar, and picks a new one when plans change. | No fees to cancel or reschedule = You or your student can move or cancel a session up to ${G.private.cancelHours} hours before it starts, with up to ${w(BOOKING.movesAMonth)} moves a month for free.
 pick day: Pick a day
 pick time: Pick a time
 earlier: Earlier days
@@ -262,13 +266,13 @@ headline: Two ways to work one-on-one.
 small package: ${P10.name} = ${$(P10.price)}
 large package: ${P20.name} = ${$(P20.price)}
 small lead: Everything in ${PRO.name}, plus
-small bullets: ${W(P10.hours)} 60-minute sessions, once a week | A tutor from our team of PhD and medical students | Book and reschedule your own sessions | A full practice test every week | Personalized homework that adapts to their weak spots | Session recordings and recaps | Session statuses sent within 24 hours after each class | Direct iMessage or WhatsApp texting with your tutor | ${UP_TO.cohort}, or money back or ${PRIVATE_BONUS[P10.id].freeSessions} free sessions
+small bullets: ${W(P10.hours)} 60-minute sessions, once a week | A tutor from our team of PhD and medical students | Book and reschedule your own sessions | A full practice test every week | Personalized homework that adapts to their weak spots | Session recordings and recaps | A note to you within 24 hours of every session | Direct iMessage or WhatsApp texting with your tutor | ${UP_TO.cohort}, or money back or ${PRIVATE_BONUS[P10.id].freeSessions} free sessions
 large lead: Everything in ${P10.name}, plus
 large bullets: ${P20.hours} sessions | No limit on sessions per week | Our best guarantee: ${UP_TO.private.charAt(0).toLowerCase()}${UP_TO.private.slice(1)} | Money back or ${PRIVATE_BONUS[P20.id].freeSessions} free sessions if we miss
 save: Save
 per: a session
 buy: Buy {plan}
-rules title: Your student's side
+rules title: What your student does
 link: The guarantee, in full
 call link: Or schedule a free call first
 
@@ -292,12 +296,12 @@ form last: Last name
 form phone: Phone
 form email: Email
 form button: Schedule my call
-form done: You will receive a call at {time} on {day}.
+form done: We'll call you at {time} on {day}.
 form home: Back to the home page
 
 ## 51 Guarantee: opening
 headline: ${UP_TO.private}, or your money back.
-text: Your student attends the classes, takes the practice tests and does the weekly practice. The score goes up by the points we promise, or your money comes back.
+text: Your student attends the classes, takes the practice tests and does the weekly practice. If the score doesn't go up as much as we guaranteed, you get money back.
 seal: Score guarantee
 button: See the plans
 link: How it works
@@ -308,28 +312,28 @@ columns: Starting SAT score | The cohort and ${P10.name} | ${P20.name}
 high: ${G.noGuaranteeFrom} or higher = A higher score, or ${w(G.highStartProMonths)} months of ${PRO.name} free
 
 ## 53 Guarantee: if we miss
-headline: If we miss, you get your money back.
+headline: If the score falls short, you get money back.
 text: On the cohort and private tutoring:
-rows: Half the points or more = Half your money back | Less than half the points = All your money back
-note: Or, instead of money, take the next cohort free, or on private tutoring ${PRIVATE_SESSIONS}. You choose.
+rows: Half of the guaranteed points or more = You get half your money back | Less than half of the guaranteed points = You get all your money back
+note: Or choose free classes instead of money: the next cohort, or ${PRIVATE_SESSIONS}.
 
 ## 54 Guarantee: Pro
 headline: ${PRO.name} is guaranteed too.
-text: ${PRO.name} is self-study, so the promise is smaller and the portal does the counting. On the official SAT: ${PRO_TARGETS}.
+text: ${PRO.name} is self-study, so its guarantee is smaller. The portal keeps count for you. On the official SAT: ${PRO_TARGETS}.
 steps: ${PRO_STEPS}
 note: ${PRO_REMEDY} ${PP.name} and the free plan have no guarantee.
 
 ## 55 Guarantee: both sides, in the open
-sides: What we each do.
-headline: You can see where the guarantee stands, any day.
-text: The guarantee is there to serve you, and to keep your student on track. So nothing about it is hidden.
-points: Live in your parent portal = Classes attended, homework done and practice tests taken, next to what the guarantee asks for. | Updates by email = The same numbers come to your inbox, so you never have to ask. | No surprises = If your student falls behind on the guarantee, you hear it from us first, while there is still time to catch up.
+sides: How the guarantee works.
+headline: Check where the guarantee stands on any day.
+text: The parent portal shows what your student has done and what is left to do.
+points: In your parent portal = Classes attended, homework done and practice tests taken, next to what the guarantee asks for. | By email = The same numbers, sent to your inbox. | A warning in time = If your student falls behind, we tell you while they can still catch up.
 
 ## 56 Guarantee: claim
 headline: How to claim it.
 steps: Before the first class = Upload your student's official SAT score report in the portal. No SAT yet? They take our placement exam, a full-length practice SAT in the portal. That sets the starting score. | During the program = Your student attends at least ${G.minClassesAttended} of the ${MP.totalClasses} live classes, takes all ${w(MP.fullLengthTests)} practice tests and does ${G.practicePct}% of the weekly practice. We track it for you. | After the SAT = Upload the new score report ${UPLOAD_PLACE} within ${G.claimDays} days of the test, or email it to ${G.claimEmail}.
 note: The guarantee covers a student's first Karman program, paid in full or with every installment on time. A ${G.topScore} always counts as reaching the score. Nothing is taken out of a refund.
-proof: What we check, to keep it fair for every family
+proof: What we check before we pay
 
 ## 58 Pricing
 headline: Choose a plan that suits your student.
@@ -379,7 +383,7 @@ award badge sub: One student per cohort wins it
 award name: The Summit Scholarship
 award sub: {amount} awarded to the top student of every cohort.
 award refund: Your full program, refunded
-award bonus: Extra, for your student's hard work
+award bonus: Extra cash on top of the refund
 award how: Send us the score report within one month of scores coming out. | Within ${SCH.payWithinDays} days of approval, the program price is refunded to the original payment method and the bonus goes to the parent who paid, by bank transfer. | Open to the ${MP.shortName}.
 award close: Close
 every: Every plan
@@ -421,85 +425,85 @@ next start: The week of {start}.
 next closes: Registration closes {close}.
 next later: After that, cohorts start the weeks of {starts}.
 next later one: After that, a cohort starts the week of {start}.
-headline: Ask us anything. We won't leave you on read.
-text: Tap a question in the sky. We answer it the way we'd answer you on the phone: straight, short, and with the real numbers.
+headline: Questions parents ask us.
+text: Tap a question to read the answer.
 label: Questions parents ask
-box: Pick a question out of the sky
+box: Pick a question
 typing: Karman is typing
 delivered: Delivered
 read: Read
-all headline: All questions and answers.
-all text: For the parents who'd rather read it all than chase clouds. Same answers, nothing hidden.
-groups: The money | The promise | The classes | Getting started
-money: ${COHORT_COST_ASK} = ${$(MP.price)}, or ${SPLIT}. There is no materials fee and no platform fee. | Is the ${$(MP.depositAmount)} deposit refundable? = Yes. It holds the seat and counts toward the ${$(MP.price)}. You can reserve and pay right away. A call with ${FOUNDER.firstName} is there if you want one, but you don't need it. | How much is ${PRO.name}? = ${$(PRO.monthly)} a month, ${$(PRO.threeMonths)} for three months or ${$(PRO.year)} for twelve. It's every question, the hardest included, with full-length tests, the Daily 10 and its own guarantee. | Can we pay for three months at once? = Yes. ${PRO.name} is ${$(PRO.threeMonths)} for three months, or ${$(PRO.year)} for twelve. ${PLAN_RENEWAL} | Is there a scholarship? = Yes. The student with the top SAT score in every cohort gets a ${$(SCH.amount)} scholarship: the ${$(SCH.refund)} back, plus ${$(SCH.meritBonus)}.
-promise: How many points do you promise? = It depends on where your student starts. ${UP_TO.private} on ${P20.name}, and ${UP_TO.cohort.toLowerCase()} on the cohort and ${P10.name}. | What if the score doesn't go up enough? = Then money comes back. Half the target or more, and half the price comes back. Under half, the full price comes back. Instead of money, you can take the next cohort free, or on private tutoring ${PRIVATE_SESSIONS}. You choose. | What does my student have to do? = Four things. Attend at least ${G.minClassesAttended} of the ${MP.totalClasses} live classes, take all ${w(MP.fullLengthTests)} full-length tests, do ${G.practicePct}% of the weekly practice, and take the SAT their cohort ends on. | Which SAT counts for the guarantee? = On the cohort, the SAT the cohort ends on. On private tutoring, within ${G.private.satWithinDays} days of the last session. | Does ${PRO.name} have a guarantee? = Yes. On the official SAT: ${PRO_TARGETS}. Your student uploads a score report, keeps ${PRO.name} for ${PG.windowDays} days, finishes the Daily 10 on ${PG.dailyTenDays} of them and takes ${w(PG.fullExams)} full-length exams. ${PRO_REMEDY} ${PP.name} has no guarantee. | My student already scores high. Is that covered? = Up to ${TOP.upTo}, yes. From a start of ${BAND_LABELS[3]} the target is +${TOP.cohort} points on the cohort and ${P10.name}, and +${TOP.private} on ${P20.name}. From ${G.noGuaranteeFrom} the promise is that the score rises, or your student gets ${w(G.highStartProMonths)} months of ${PRO.name} free. | How do I claim the guarantee? = Upload the College Board score report ${UPLOAD_PLACE}, within ${G.claimDays} days of the test. Or email it to ${G.claimEmail}.
+all headline: Every question, by topic.
+all text: 
+groups: Price | The guarantee | The classes | Getting started
+money: ${COHORT_COST_ASK} = ${$(MP.price)}, or ${SPLIT}. There is no materials fee and no platform fee. | Is the ${$(MP.depositAmount)} deposit refundable? = Yes. It holds the seat and counts toward the ${$(MP.price)}. You can reserve and pay right away. You can also book a free call with ${FOUNDER.firstName} first. | How much is ${PRO.name}? = ${$(PRO.monthly)} a month, ${$(PRO.threeMonths)} for three months or ${$(PRO.year)} for twelve. It's every question, the hardest included, with full-length tests, the Daily 10 and its own guarantee. | Can we pay for three months at once? = Yes. ${PRO.name} is ${$(PRO.threeMonths)} for three months, or ${$(PRO.year)} for twelve. ${PLAN_RENEWAL} | Is there a scholarship? = Yes. The student with the top SAT score in every cohort gets a ${$(SCH.amount)} scholarship: the ${$(SCH.refund)} back, plus ${$(SCH.meritBonus)}.
+promise: How many points do you guarantee? = It depends on the starting score. ${UP_TO.private} on ${P20.name}, and ${UP_TO.cohort.toLowerCase()} on the cohort and ${P10.name}. | What if the score doesn't go up enough? = You get money back. If your student gains at least half of the guaranteed points, you get half the price back. If they gain less than half, you get all of it back. Instead of money, you can take the next cohort free, or on private tutoring ${PRIVATE_SESSIONS}. You choose. | What does my student have to do? = Four things. Attend at least ${G.minClassesAttended} of the ${MP.totalClasses} live classes, take all ${w(MP.fullLengthTests)} full-length tests, do ${G.practicePct}% of the weekly practice, and take the SAT their cohort ends on. | Which SAT counts for the guarantee? = On the cohort, the SAT the cohort ends on. On private tutoring, within ${G.private.satWithinDays} days of the last session. | Does ${PRO.name} have a guarantee? = Yes. On the official SAT: ${PRO_TARGETS}. Your student uploads a score report, keeps ${PRO.name} for ${PG.windowDays} days, finishes the Daily 10 on ${PG.dailyTenDays} of them and takes ${w(PG.fullExams)} full-length exams. ${PRO_REMEDY} ${PP.name} has no guarantee. | My student already scores high. Is that covered? = Up to ${TOP.upTo}, yes. From a start of ${BAND_LABELS[3]} the target is +${TOP.cohort} points on the cohort and ${P10.name}, and +${TOP.private} on ${P20.name}. From ${G.noGuaranteeFrom} we guarantee a higher score, or your student gets ${w(G.highStartProMonths)} months of ${PRO.name} free. | How do I claim the guarantee? = Upload the College Board score report ${UPLOAD_PLACE}, within ${G.claimDays} days of the test. Or email it to ${G.claimEmail}.
 classes: Who teaches the classes? = A Karman tutor teaches the live classes. The cohort has no one-on-one sessions; private tutoring does. | How big are the classes? = ${W(MP.paidSeats)} students at most. Each cohort is one score band (${MP.scoreBands.join(", ")}), so the whole class works at the same level. | What if my student misses a class? = The guarantee counts live attendance: at least ${G.minClassesAttended} of the ${MP.totalClasses} classes. A recording doesn't count toward it. One class can be made up at a workshop, and one test can be a week late. | When does the next cohort start? = {next cohort} | What do I see as a parent? = A report every day on the cohort: the practice done, the predicted score and a note from the tutor.
-start: Can we try it first? = Yes, and it costs nothing. Start free. ${FREE.questionLimit} practice questions and a full-length practice test. | Do you use real College Board questions? = The starting score is a real SAT score report from the last ${G.baselineMonths} months, or our placement exam. It's not a Bluebook test, and Bluebook scores still don't count. | My student is already at ${INTAKE.scoreFrom}. Should we buy a program? = Honestly, maybe not. If your student is already scoring ${INTAKE.scoreFrom} or higher, or the SAT is less than ${w(INTAKE.minWeeks)} weeks away, we'll tell you a program probably isn't the best use of your money.
+start: Can we try it first? = Yes. The free plan has ${FREE.questionLimit} practice questions and a full-length practice test. You don't need a card. | Do you use real College Board questions? = No. Our practice questions and practice tests are our own, made to match the SAT. | Can a Bluebook score be the starting score? = No. The starting score is an SAT score report from the last ${G.baselineMonths} months, or our placement exam. | My student is already at ${INTAKE.scoreFrom}. Should we buy a program? = Probably not. If your student already scores ${INTAKE.scoreFrom} or higher, or the SAT is less than ${w(INTAKE.minWeeks)} weeks away, a program probably isn't the best use of your money.
 close headline: Still deciding? Try Karman for free.
-close text: ${FREE.questionLimit} practice questions and a full-length practice test. Nothing to cancel.
-button: Start free
+close text: ${FREE.questionLimit} practice questions and a full-length practice test. No card, so there is nothing to cancel.
+button: Get my study plan
 
 ## 81 Research: opening
 headline: The research behind how we teach.
-text: Every habit we ask of your student comes from studies you can read yourself. Here is each way we make a skill stick, what the research found, and the link to check our homework.
-button: Start free
+text: The seven ways we help a student remember a skill, and the study behind each one.
+button: Get my study plan
 second button: See the seven ways
 shelf: The reading list
-shelf note: Six studies. Seven ways. Every one a click away.
+shelf note: Six studies. Tap one to read it.
 
 ## 82 Research: the studies
 headline: The study behind each method.
-text: Each way we teach, the study behind it and what that study found. Read the originals. They're better than a sales page.
-why: Answering beats rereading. So every skill gets a practice set, not a summary to skim. | A miss is only useful if your student knows why. Every explanation says what went wrong and what to do next. | A missed question comes back days later, then again after a longer gap, mixed in with other skills. | Two hard questions a day means your student recalls, every day, instead of cramming once. | A timed section is a practice test, and practice testing is one of the two techniques the research rates highest. | Practice tests carry the program. Highlighting and rereading don't appear anywhere. | Attention and fast correction: classes of ${w(CLASS)} where every student answers out loud, and private one-on-one.
+text: Each name opens the original study.
+why: Answering questions beats rereading, so every skill has a practice set. | A mistake only helps if your student knows why it was wrong. Every explanation says what went wrong and what to do next. | A missed question comes back days later, then again after a longer gap, mixed in with other skills. | Two hard questions a day keep your student practicing every day, instead of cramming once. | A timed set is a small practice test, and practice testing is one of the two methods the research rates highest. | Practice tests are the center of the program. Highlighting and rereading rated low, so we don't assign them. | Your student gets attention and quick corrections, in classes of ${w(CLASS)} or one-on-one.
 studies label: The research
 retrieval name: Recall beats rereading
 retrieval found: Students who practiced recalling a passage remembered more of it a week later than students who spent the same time rereading it.
 retrieval source: Roediger and Karpicke, Psychological Science, 2006
-spacing name: Spread it out
+spacing name: Spaced practice beats cramming
 spacing found: Reviews spread over days and weeks held up far better than the same reviews crammed together, and the best gap grew with how long the memory had to last.
 spacing source: Cepeda and colleagues, Psychological Science, 2008
-review name: Two techniques stand out
+review name: Practice tests rate highest
 review found: A review of ten common study techniques rated only two as highly useful: practice testing and practice spread out over time. Highlighting and rereading rated low.
 review source: Dunlosky and colleagues, Psychological Science in the Public Interest, 2013
-mixed name: Mix the problem types
+mixed name: Mixed practice beats one type at a time
 mixed found: In 54 seventh-grade math classes, students whose practice mixed the problem types scored 61% on a surprise test a month later. Classes that practiced one type at a time scored 38%.
 mixed source: Rohrer and colleagues, Journal of Educational Psychology, 2020
-feedback name: Feedback on the task
+feedback name: Useful feedback beats praise
 feedback found: Feedback that says what went wrong and what to do next is among the strongest influences on learning. Praise on its own does very little.
 feedback source: Hattie and Timperley, Review of Educational Research, 2007
-tutoring name: Attention changes results
+tutoring name: Tutoring raises results
 tutoring found: Across 96 randomized trials, students tutored one-on-one or in small groups learned more than similar students who were not tutored.
 tutoring source: Nickow, Oreopoulos and Quan, National Bureau of Economic Research working paper, 2020
 read link: Read the study
 
 ## 83 Research: close
-headline: See it working before you pay.
-text: The free plan runs on the same questions and the same feedback: ${FREE.questionLimit} practice questions and a full-length practice test.
-button: Start free
+headline: Try it before you pay.
+text: The free plan has ${FREE.questionLimit} practice questions and a full-length practice test.
+button: Get my study plan
 
 ## 101 Schools: opening
-headline: Real SAT prep for every student. The first year is on us.
-text: Every student gets a ${PP.name} plan of their own: the core question pool across all ${QB.skills} SAT skills, written explanations, the Daily 10 and full-length practice tests. Not a shared pool. Not a shared login. After the first year, ${$(SCHOOL.pricePerStudentPerYear)} per student a year.
+headline: SAT prep for every student in your school. The first year is free.
+text: Every student gets a ${PP.name} plan of their own: the core question pool across all ${QB.skills} SAT skills, written explanations, the Daily 10 and full-length practice tests. After the first year, ${$(SCHOOL.pricePerStudentPerYear)} per student a year.
 button: Book a call about your school
 button note: Free for the first year.
 second button: See the school view
 
 ## 102 Schools: what each student gets
 headline: What each student gets.
-rows: Their own plan = Their own account, practice history and Daily 10. No shared logins and no shared question pool | The core question pool = Practice across all ${QB.skills} SAT skills, with a written explanation for every question | The Daily 10 = Ten questions a day, picked from the skills each student misses | Full-length practice tests = Timed, on the platform, with a breakdown by domain
+rows: Their own plan = Their own account, practice history and Daily 10 | The core question pool = Practice across all ${QB.skills} SAT skills, with a written explanation for every question | The Daily 10 = Ten questions a day, picked from the skills each student misses | Full-length practice tests = Timed, on the platform, with a breakdown by domain
 
 ## 103 Schools: how it starts
 headline: How to get your school started.
 rows: Book a call = Two short steps, under a minute: your school, then how to reach you | We set it up = Your students get a link to join with their own accounts | The first year = Free | After that = ${$(SCHOOL.pricePerStudentPerYear)} per student a year, billed once a year
 
 ## 104 Schools: close
-headline: Start with a free year. Yes, free.
+headline: Start with a free year.
 text: Tell us about your school and how to reach you. We'll call, set it up and send your students their link.
 button: Book a call about your school
 
 ## 105 Schools: partner map
 headline: districts already use Karman.
-text: Across {states} states, from Seattle to Boston. Pick a state and we'll fly you in.
+text: Across {states} states, from Seattle to Boston. Pick a state to see its districts.
 search: Find your district
 search hint: Type a district's name
 all: All states
@@ -510,7 +514,7 @@ none: Not on the map yet. Book a call and yours can be next.
 
 ## 111 Tutors: opening
 headline: Give up to ${TA.maxStudents} of your students SAT practice with one code.
-text: For tutors who sell on marketplaces like Leland, or on their own. ${$(TA.monthly)} a month. Your students redeem your code and get the ${PP.name} plan free while you subscribe. You keep teaching, we keep them practicing, and you see their progress.
+text: For tutors who sell on marketplaces like Leland, or on their own. ${$(TA.monthly)} a month. Your students redeem your code and get the ${PP.name} plan free while you subscribe. You see what each student practices.
 button: Start as a tutor affiliate
 button note: ${$(TA.monthly)} a month. ${PLAN_RENEWAL}
 second button: See your dashboard
@@ -555,7 +559,7 @@ show all: Show all {n}
 sample: A sample roster. Every name and number here is made up.
 
 ## 144 Tutors: teach for us
-text: Rather teach for Karman? Our own tutors start in January, and ${FOUNDER.firstName} trains every one of them himself.
+text: Want to teach for Karman instead? Our own tutors start in January, and ${FOUNDER.firstName} trains every one of them himself.
 link: Write to us
 
 ## 90 Photos
@@ -572,7 +576,7 @@ bus alt: A student in a window seat on the bus, earbuds in, working through ques
 
 ## Site
 logo: Karman
-start free: Get started
+start free: Get my study plan
 portal link: Go to my portal
 program link: The SAT Program
 private link: Private tutoring
@@ -599,13 +603,13 @@ tiktok link: TikTok
 youtube link: YouTube
 sat note: SAT® is a trademark registered by the College Board, which is not affiliated with, and does not endorse, Karman Prep.
 menu: Menu
-pause: Hold the painting still
-play: Let the painting move
+pause: Stop the moving background
+play: Play the moving background
 dark mode: Dark mode
 light mode: Light mode
 intro skip: Skip
-not found title: Umm... where are we?
-not found text: This page does not exist.
+not found title: We can't find that page.
+not found text: The link may be old, or the address may have a typo.
 not found home: Go to the home page
 error title: Something went wrong on our side.
 error text: The page didn't load. Try again, or come back in a minute.

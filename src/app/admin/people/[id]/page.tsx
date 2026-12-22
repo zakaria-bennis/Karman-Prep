@@ -196,7 +196,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                 </p>
               ) : g.none || !g.needed ? (
                 <p className={ui.note}>
-                  Started at {g.baseline}: no points target. The promise is a higher score.
+                  Started at {g.baseline}: no points target. The guarantee is a higher score.
                 </p>
               ) : (
                 <p className={ui.note}>

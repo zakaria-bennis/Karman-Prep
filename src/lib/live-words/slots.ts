@@ -100,7 +100,8 @@ const slotMatches = (pattern: string, slot: Slot) => {
 
 export const REASONS = {
   legal: "Legal pages change only through Claude.",
-  guarantee: "The guarantee's words change only through Claude, so every promise stays checked.",
+  guarantee:
+    "The guarantee's words change only through Claude, so every one of them stays checked.",
   claims: "Results and testimonials change only through Claude.",
   builtOnce:
     "This page is built once when the site is published, so its words change through Claude.",
@@ -112,7 +113,7 @@ export const REASONS = {
   filled:
     "These words hold a price, a date or a number from the offer, so they change through Claude.",
   token: "These words fill in a date or a name by themselves, so they change through Claude.",
-  claimWords: "These words make a promise or a results claim, so they change through Claude.",
+  claimWords: "These words make a guarantee or a results claim, so they change through Claude.",
   site: "The header, menu and footer are on every page, so they change through Claude.",
   outOfDate: "These words changed since the note was made. Look at the page again and retype them.",
   founderOnly:

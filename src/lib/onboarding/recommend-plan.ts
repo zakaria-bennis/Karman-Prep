@@ -171,7 +171,7 @@ export function recommendPlan(input: RecommendationInput): Recommendation {
     tooSoon && gap >= SMALL_GAP
       ? `Your SAT is ${weeks} weeks away, and the cohort takes ${MARCH_PROGRAM.weeks}.`
       : gap >= PRIVATE_GAP
-        ? `${gap} points is more than a cohort can promise.`
+        ? `${gap} points is more than the cohort guarantees.`
         : stuck
           ? "Prep didn't work before, so a class is not the fix."
           : null;

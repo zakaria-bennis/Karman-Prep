@@ -318,8 +318,9 @@
   .ks.lit .hd .mark {
     font-size: 30px;
   }
+  /* a phone keeps the one button; Sign in is in the menu */
   .ks.lit .hd .si {
-    padding: 0 9px;
+    display: none;
   }
   .ks.lit .hd .cta {
     margin-left: 2px;
@@ -340,10 +341,7 @@
     font-size: 15px;
   }
   .ks.lit .hd .mark {
-    font-size: 26px;
-  }
-  .ks.lit .hd .si {
-    padding: 0 7px;
+    font-size: 28px;
   }
   .ks.lit .hd .cta {
     padding: 0 12px;
@@ -353,9 +351,15 @@
     margin-left: 2px;
   }
 }
-@media (max-width: 372px) {
-  .ks.lit .hd .si {
-    display: none;
+@media (max-width: 350px) {
+  .ks.lit .hd nav {
+    font-size: 14px;
+  }
+  .ks.lit .hd .mark {
+    font-size: 24px;
+  }
+  .ks.lit .hd .cta {
+    padding: 0 10px;
   }
 }
 /* the menu drops from its button (film.css); here it sits just under the home page's bar */

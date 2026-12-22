@@ -28,13 +28,16 @@ import { liveWords } from "@/lib/live-words/load";
    visit was measured on the built Worker (PR 328). */
 export const dynamic = "force-dynamic";
 
+/** What Karman is, for a search result and the page's own description. */
+const ABOUT =
+  "SAT prep with a free level check, a study plan built from what you got wrong, and a score guarantee. Classes and tutoring are taught by PhD students, medical students and professors.";
+
 export const metadata = pageMeta(
   ROUTES.home,
   "Karman Prep: SAT prep with a score guarantee",
-  "SAT prep taught by PhD students, medical students and university professors, with a score guarantee and tutors who see every answer. Start free: the student portal opens the moment you sign up."
+  ABOUT
 );
 
-/** Built per visit, after the live words are read, so the description matches the page. */
 const org = () => {
   const url = siteOrigin();
   return {
@@ -50,7 +53,7 @@ const org = () => {
         logo: `${url}/brand/icon-512.png`,
         sameAs: Object.values(SOCIALS),
         email: CONTACT.general,
-        description: section(1).text,
+        description: ABOUT,
       },
       // the name a search shows above the address
       { "@type": "WebSite", name: "Karman Prep", url, publisher: { "@id": `${url}/#karman` } },
@@ -86,7 +89,7 @@ export default async function HomePage() {
   }));
   const how = section(6);
   const askWords = section(13);
-  /* the conversation opens on a parent's real situation and its answer, so the bar never sits empty */
+  /* the conversation opens on a student's real situation and its answer, so the bar never sits empty */
   const askSample = pairs(askWords.opener)[0];
   /* while the rows are samples, the section says so under its heading (receipts.ts) */
   const receipts = section(14);

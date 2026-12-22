@@ -53,7 +53,7 @@ export default function FaqSections({ now }: { now: Date }) {
         <div className="pg-in co-in co-stack">
           <div className="pg-say rv">
             <h2 id="answers-h">{f["all headline"]}</h2>
-            <p className="lede">{f["all text"]}</p>
+            {f["all text"] ? <p className="lede">{f["all text"]}</p> : null}
           </div>
           <div className="fq-groups">
             {TOPICS.map((t, k) => (
