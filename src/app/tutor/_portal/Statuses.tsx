@@ -16,6 +16,7 @@ import { actionStatusList } from "./status-actions";
 import StatusPage from "./StatusPage";
 import { Face } from "./tutorData";
 import st from "./statuses.module.css";
+import kit from "@/components/portal-kit/kit.module.css";
 import t from "./tutor.module.css";
 
 const HOUR = 3_600_000;
@@ -117,7 +118,7 @@ export default function Statuses({
     return (
       <section className={t.glass}>
         <Empty title="Your statuses didn't load" line={error}>
-          <button type="button" className={t.soft} onClick={load}>
+          <button type="button" className={kit.quiet} onClick={load}>
             Try again
           </button>
         </Empty>
@@ -160,10 +161,7 @@ export default function Statuses({
     <div className={t.skeleton} style={{ height: 420 }} />
   ) : (
     <section className={t.glass} aria-labelledby="to-review">
-      <h2 id="to-review">
-        To review{" "}
-        {lists.review.length > 0 && <span className={t.count}>{lists.review.length}</span>}
-      </h2>
+      <h2 id="to-review">To review</h2>
       {total === 0 ? (
         <Empty
           title="No statuses yet"

@@ -15,6 +15,7 @@ import { ExamPicker, Initials, LevelPill, Stamped, Tick } from "./AssignParts";
 import { actionAssign, actionAssignClass, actionAssignView } from "./actions";
 import { dateLong, dayIn, useTutor } from "./tutorData";
 import a from "./assign.module.css";
+import kit from "@/components/portal-kit/kit.module.css";
 import t from "./tutor.module.css";
 
 const MAX = 3;
@@ -121,7 +122,7 @@ export default function Assign({
           <Empty title="This page didn't open" line={error}>
             <button
               type="button"
-              className={t.soft}
+              className={kit.quiet}
               onClick={() => {
                 setError(null);
                 void load();
@@ -294,7 +295,7 @@ export default function Assign({
         <section className={`${t.glass} ${a.detail}`} aria-label={whole ? "Whole class" : whom}>
           <button
             type="button"
-            className={`${t.soft} ${a.toList}`}
+            className={`${kit.quiet} ${a.toList}`}
             onClick={() => setDetail(false)}
           >
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
@@ -425,7 +426,7 @@ export default function Assign({
                       </span>
                       <span />
                     </button>
-                    <button type="button" className={t.soft} onClick={() => setPicking(true)}>
+                    <button type="button" className={kit.quiet} onClick={() => setPicking(true)}>
                       Change
                     </button>
                   </div>
@@ -450,7 +451,7 @@ export default function Assign({
               )}
               <button
                 type="button"
-                className={`${t.go} ${a.send}`}
+                className={`${kit.go} ${a.send}`}
                 disabled={busy || what.length === 0}
                 onClick={submit}
               >

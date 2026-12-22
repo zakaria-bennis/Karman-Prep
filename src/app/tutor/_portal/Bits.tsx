@@ -148,11 +148,14 @@ const noShell = () => null;
 export function Sheet({
   open,
   title,
+  wide,
   onClose,
   children,
 }: {
   open: boolean;
   title: string;
+  /** Room for a picture beside a list. */
+  wide?: boolean;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -226,6 +229,7 @@ export function Sheet({
             <motion.div
               ref={box}
               className={t.sheet}
+              data-wide={wide || undefined}
               role="dialog"
               aria-modal="true"
               aria-label={title}

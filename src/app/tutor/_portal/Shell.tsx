@@ -239,7 +239,7 @@ function Shell({ data }: { data: TutorData }) {
     ) : page === "pay" ? (
       <Pay onGo={go} />
     ) : page === "code" ? (
-      <Code />
+      <Code onGo={go} />
     ) : (
       <Account
         dark={dark}

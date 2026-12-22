@@ -9,7 +9,7 @@ import { examLevel, examName, LEVEL_NAME, shownNumber } from "@/lib/exams/placem
 import { initials } from "@/lib/tutor-portal/assign-view";
 import { Sheet } from "./Bits";
 import a from "./assign.module.css";
-import t from "./tutor.module.css";
+import kit from "@/components/portal-kit/kit.module.css";
 
 /**
  * Two letters in a circle, centered by their ink and not by their box (founder, 2026-12-19: "letters
@@ -158,7 +158,7 @@ export function ExamPicker({
       </div>
       <button
         type="button"
-        className={t.go}
+        className={kit.go}
         disabled={pick === null}
         onClick={() => {
           if (pick !== null) onPick(pick);
@@ -235,7 +235,7 @@ export function Stamped({
       {lines.map((line) => (
         <p key={line}>{line}</p>
       ))}
-      <button ref={more} type="button" className={t.soft} onClick={onMore}>
+      <button ref={more} type="button" className={kit.quiet} onClick={onMore}>
         Assign more
       </button>
     </div>

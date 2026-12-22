@@ -101,15 +101,10 @@ export async function saveSatDates(
   }
   if (today) {
     // it stays next through its day: only the list changes, the saved date does not
-    await keepTestDate(
-      db,
-      (me as { id: string }).id,
-      today,
-      source,
-      [...chosen, today],
-      false,
-      tutor
-    );
+    const id = (me as { id: string }).id;
+    const all = [...chosen, today];
+    if (tutor) await keepTestDate(db, id, today, source, all, false, tutor);
+    else await keepTestDate(db, id, today, source, all);
     return { ok: true, chosen: [...chosen, today].sort(), next: today };
   }
   const next = nearestTestDate(chosen, now);

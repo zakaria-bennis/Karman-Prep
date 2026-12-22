@@ -5,7 +5,7 @@
 // ZOOM_SHOTS below (public/tutor/zoom-guide/<step>.png), with nothing else to change.
 import { useId, type ReactElement, type ReactNode } from "react";
 import type { SetupKey } from "@/lib/tutor-portal/zoom-setup";
-import t from "./tutor.module.css";
+import s from "./guide.module.css";
 
 /** Real screenshots, once the founder captures them from his own account. */
 export const ZOOM_SHOTS: Partial<Record<SetupKey, string>> = {};
@@ -29,7 +29,7 @@ function Spot({ x, y, w, h }: Box) {
     <g>
       <path d={`M0 0H360V240H0Z${hole}`} fillRule="evenodd" fill="rgb(16 24 36 / 0.42)" />
       <path d={hole} fill="var(--accent)" fillOpacity={0.16} />
-      <g className={t.zoomPoint}>
+      <g className={s.point}>
         <path
           d={`M${tipX} ${tipY}l0 22 6-5 4 9 4-2-4-9 8-1z`}
           fill="#ffffff"
@@ -318,11 +318,11 @@ export function ZoomPicture({ step, alt }: { step: SetupKey; alt: string }) {
   const shot = ZOOM_SHOTS[step];
   if (shot)
     // eslint-disable-next-line @next/next/no-img-element
-    return <img className={t.zoomPicture} src={shot} alt={alt} />;
+    return <img className={s.picture} src={shot} alt={alt} />;
   const Draw = DRAW[step];
   return (
     <svg
-      className={t.zoomPicture}
+      className={s.picture}
       viewBox="0 0 360 240"
       role="img"
       aria-label={alt}

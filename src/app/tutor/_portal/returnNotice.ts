@@ -5,7 +5,7 @@
 //   ?linked=<service>   from the Zoom, Gmail and Outlook callback (api/tutor/link/[service]/callback):
 //                       the service on success, "failed" on failure
 // Only the portal's existing sentences are used, and a raw code is never shown. A success keeps
-// today's behavior: the links tab opens and nothing more is said. Pure, so it is unit-tested.
+// the page on the links and says nothing more. Pure, so it is unit-tested.
 
 /** The tutor portal's existing sentence for a failed action (Code.tsx, run()'s fallback). */
 export const FAILED = "That didn't work. Try again.";
@@ -17,7 +17,7 @@ export interface ReturnNotice {
   cal: string | null;
   /** Said by the links (Zoom, email and notes), or null. */
   link: string | null;
-  /** Open on the links tab (any ?linked=, as today). */
+  /** Bring the links into view (any ?linked=). */
   openLinks: boolean;
   /** The address without the parameters that were said, or null when nothing needs dropping. */
   cleaned: string | null;
