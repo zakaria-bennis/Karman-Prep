@@ -27,6 +27,9 @@ import t from "./today.module.css";
 
 /** How many of one kind show before the rest fold behind "4 more calls". */
 const SHOWN = 3;
+/** How many rows of every kind show before the rest wait behind "12 more": a day's list reads at a
+ *  glance, and a pane much taller than the screen loses its frost at a Mac's sharpness. */
+const FIRST = 8;
 const PERSON: ReadonlySet<NeedKind> = new Set<NeedKind>([
   "call",
   "message",
@@ -54,6 +57,7 @@ export default function Waiting({
   const [gone, setGone] = useState<ReadonlyMap<string, string>>(new Map());
   const [said, setSaid] = useState<Gone | null>(null);
   const [wide, setWide] = useState<ReadonlySet<NeedKind>>(new Set());
+  const [whole, setWhole] = useState(false);
   const [reading, reread] = useTransition();
   const list = useMemo(() => needs.list.filter((n) => !gone.has(n.id)), [needs, gone]);
   // settled here and not read again yet: they count, and are listed, before the ones the server knows of
@@ -82,6 +86,41 @@ export default function Waiting({
 
   const kinds = [...new Set(list.map((n) => n.kind))];
   let i = 0;
+  const rows = kinds.flatMap((k) => {
+    const all = list.filter((n) => n.kind === k);
+    // one more is shown, never hidden behind a button as tall as itself
+    const shown = wide.has(k) || all.length <= SHOWN + 1 ? all : all.slice(0, SHOWN);
+    return [
+      ...shown.map((n) => (
+        <OpenRow
+          key={n.id}
+          id={n.id}
+          i={i++}
+          lead={<Lead need={n} />}
+          title={n.title}
+          detail={n.detail}
+          end={<Pill tone={n.late ? "warn" : "calm"}>{KIND_WORD[n.kind]}</Pill>}
+        >
+          <NeedBody need={n} onGone={(g) => leave(n.id, n.title, g)} />
+        </OpenRow>
+      )),
+      ...(all.length > shown.length
+        ? [
+            <li key={`more-${k}`} className={op.item}>
+              <button
+                type="button"
+                className={t.more}
+                onClick={() => setWide((s) => new Set(s).add(k))}
+              >
+                {all.length - shown.length} more {KIND_MANY[k]}
+              </button>
+            </li>,
+          ]
+        : []),
+    ];
+  });
+  const first = rows.slice(0, FIRST);
+  const seen = first.filter((r) => !String(r.key).startsWith("more-")).length;
   return (
     <div className={t.today}>
       <section className={`${glass} ${t.side}`} aria-label="At a glance">
@@ -114,39 +153,18 @@ export default function Waiting({
           )
         ) : (
           <OpenList label="What needs you">
-            {kinds.flatMap((k) => {
-              const all = list.filter((n) => n.kind === k);
-              // one more is shown, never hidden behind a button as tall as itself
-              const shown = wide.has(k) || all.length <= SHOWN + 1 ? all : all.slice(0, SHOWN);
-              return [
-                ...shown.map((n) => (
-                  <OpenRow
-                    key={n.id}
-                    id={n.id}
-                    i={i++}
-                    lead={<Lead need={n} />}
-                    title={n.title}
-                    detail={n.detail}
-                    end={<Pill tone={n.late ? "warn" : "calm"}>{KIND_WORD[n.kind]}</Pill>}
-                  >
-                    <NeedBody need={n} onGone={(g) => leave(n.id, n.title, g)} />
-                  </OpenRow>
-                )),
-                ...(all.length > shown.length
-                  ? [
-                      <li key={`more-${k}`} className={op.item}>
-                        <button
-                          type="button"
-                          className={t.more}
-                          onClick={() => setWide((s) => new Set(s).add(k))}
-                        >
-                          {all.length - shown.length} more {KIND_MANY[k]}
-                        </button>
-                      </li>,
-                    ]
-                  : []),
-              ];
-            })}
+            {whole || rows.length <= FIRST + 1 ? (
+              rows
+            ) : (
+              <>
+                {first}
+                <li key="more" className={op.item}>
+                  <button type="button" className={t.more} onClick={() => setWhole(true)}>
+                    {left - seen} more
+                  </button>
+                </li>
+              </>
+            )}
           </OpenList>
         )}
         <Follows className={t.foot}>
