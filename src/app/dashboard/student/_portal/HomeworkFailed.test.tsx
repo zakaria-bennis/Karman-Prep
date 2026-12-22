@@ -33,6 +33,7 @@ vi.mock("./equipped", () => ({
   setEquipped: vi.fn(),
 }));
 vi.mock("./DailyStart", () => ({ DailyStart: () => null }));
+vi.mock("./TrialStart", () => ({ TrialStart: () => null }));
 vi.mock("./HomeworkChallenge", () => ({
   ChallengeBanner: () => null,
   ChallengeCard: () => null,
