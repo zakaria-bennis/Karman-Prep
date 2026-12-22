@@ -2,14 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "m-lines-and-angles",
-  tests:
-    "Finding a missing angle where lines cross, most often where a transversal cuts two parallel lines.",
   spot: "Two lines marked parallel with a third line crossing both, angles written like $(3x + 10)^\\circ$, or the words vertical, supplementary or transversal.",
-  idea: [
-    "A **transversal** is a line that crosses two other lines. When those two lines are parallel, it makes eight angles but only two sizes.",
-    "The small ones are **acute** (less than 90°) and the big ones are **obtuse** (more than 90°). Every acute angle in the picture is equal, and every obtuse angle is equal.",
-    "An acute angle and an obtuse angle together make a straight line, so they add to **180°**. Angles across from each other where two lines cross, called vertical angles, are always equal.",
-  ],
   rules: [
     "Acute and acute: equal",
     "Obtuse and obtuse: equal",
@@ -31,72 +24,29 @@ const lesson: Lesson = {
       "Solve for $x$, then answer what the question asks for.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "Two acute angles",
-      problem:
-        "Two parallel lines are cut by a transversal. Angle 2 measures $(2x + 15)^\\circ$ and angle 6 measures $(3x - 10)^\\circ$. What is the measure of angle 6?",
-      figure: {
-        kind: "angles",
-        tilt: 65,
-        labels: { 2: "(2x+15)°", 6: "(3x-10)°" },
-        highlight: [2, 6],
-      },
-      steps: [
-        { say: "Both angles are the small angle at a crossing, so both are acute." },
-        { say: "Two acute angles are equal, so set them equal.", show: "$2x + 15 = 3x - 10$" },
-        { say: "Solve for $x$.", show: "$x = 25$" },
-        {
-          say: "The question asks for the angle, not $x$, so put 25 back in.",
-          show: "$3(25) - 10 = 65$",
-        },
-      ],
-      answer: "$65^\\circ$",
-      checkIn: {
-        text: "Two parallel lines are cut by a transversal. Two acute angles, one at each crossing, measure $(4x - 5)^\\circ$ and $(2x + 35)^\\circ$. What is the measure of each of these angles?",
-        choices: ["$20^\\circ$", "$105^\\circ$", "$75^\\circ$", "$95^\\circ$"],
-        right: 2,
-        why: "Two acute angles are equal, so $4x - 5 = 2x + 35$ and $x = 20$. Put it back in: $4(20) - 5 = 75$. 20 is the **Answering with x** trap: it is $x$, not the angle.",
-        twin: {
-          text: "Two parallel lines are cut by a transversal. Two acute angles, one at each crossing, measure $(5x - 12)^\\circ$ and $(2x + 24)^\\circ$. What is the measure of each of these angles?",
-          choices: ["$48^\\circ$", "$12^\\circ$", "$132^\\circ$", "$108^\\circ$"],
-          right: 0,
-          why: "Two acute angles are equal, so $5x - 12 = 2x + 24$ and $x = 12$. Put it back in: $5(12) - 12 = 48$. 12 is the **Answering with x** trap: it is $x$, not the angle.",
-        },
+      text: "Two parallel lines are cut by a transversal. Two acute angles, one at each crossing, measure $(4x - 5)^\\circ$ and $(2x + 35)^\\circ$. What is the measure of each of these angles?",
+      choices: ["$20^\\circ$", "$105^\\circ$", "$75^\\circ$", "$95^\\circ$"],
+      right: 2,
+      why: "Two acute angles are equal, so $4x - 5 = 2x + 35$ and $x = 20$. Put it back in: $4(20) - 5 = 75$. 20 is the **Answering with x** trap: it is $x$, not the angle.",
+      twin: {
+        text: "Two parallel lines are cut by a transversal. Two acute angles, one at each crossing, measure $(5x - 12)^\\circ$ and $(2x + 24)^\\circ$. What is the measure of each of these angles?",
+        choices: ["$48^\\circ$", "$12^\\circ$", "$132^\\circ$", "$108^\\circ$"],
+        right: 0,
+        why: "Two acute angles are equal, so $5x - 12 = 2x + 24$ and $x = 12$. Put it back in: $5(12) - 12 = 48$. 12 is the **Answering with x** trap: it is $x$, not the angle.",
       },
     },
     {
-      title: "One of each",
-      problem:
-        "Two parallel lines are cut by a transversal. Angle 3 measures $(5x - 30)^\\circ$ and angle 6 measures $(3x + 10)^\\circ$. What is the measure of angle 3?",
-      figure: {
-        kind: "angles",
-        tilt: 85,
-        labels: { 3: "(5x-30)°", 6: "(3x+10)°" },
-        highlight: [3, 6],
-      },
-      steps: [
-        { say: "Angle 3 is obtuse and angle 6 is acute, so they are not equal." },
-        {
-          say: "An acute and an obtuse angle add to $180^\\circ$.",
-          show: "$(5x - 30) + (3x + 10) = 180$",
-        },
-        { say: "Combine like terms and solve.", show: "$8x - 20 = 180$, so $x = 25$" },
-        { say: "Put 25 back into angle 3.", show: "$5(25) - 30 = 95$" },
-      ],
-      answer: "$95^\\circ$",
-      tryFrom: 2,
-      checkIn: {
-        text: "Two parallel lines are cut by a transversal. An obtuse angle measures $(6x - 10)^\\circ$ and an acute angle measures $(2x + 30)^\\circ$. What is the measure of the obtuse angle?",
-        choices: ["$20^\\circ$", "$70^\\circ$", "$50^\\circ$", "$110^\\circ$"],
-        right: 3,
-        why: "An acute and an obtuse angle add to 180°: $8x + 20 = 180$, so $x = 20$. The obtuse angle is $6(20) - 10 = 110$. 50° comes from setting them equal, the **Equal or supplementary** trap.",
-        twin: {
-          text: "Two parallel lines are cut by a transversal. An obtuse angle measures $(5x + 5)^\\circ$ and an acute angle measures $(x + 25)^\\circ$. What is the measure of the obtuse angle?",
-          choices: ["$25^\\circ$", "$130^\\circ$", "$50^\\circ$", "$30^\\circ$"],
-          right: 1,
-          why: "An acute and an obtuse angle add to 180°: $6x + 30 = 180$, so $x = 25$. The obtuse angle is $5(25) + 5 = 130$. 30° comes from setting them equal, the **Equal or supplementary** trap.",
-        },
+      text: "Two parallel lines are cut by a transversal. An obtuse angle measures $(6x - 10)^\\circ$ and an acute angle measures $(2x + 30)^\\circ$. What is the measure of the obtuse angle?",
+      choices: ["$20^\\circ$", "$70^\\circ$", "$50^\\circ$", "$110^\\circ$"],
+      right: 3,
+      why: "An acute and an obtuse angle add to 180°: $8x + 20 = 180$, so $x = 20$. The obtuse angle is $6(20) - 10 = 110$. 50° comes from setting them equal, the **Equal or supplementary** trap.",
+      twin: {
+        text: "Two parallel lines are cut by a transversal. An obtuse angle measures $(5x + 5)^\\circ$ and an acute angle measures $(x + 25)^\\circ$. What is the measure of the obtuse angle?",
+        choices: ["$25^\\circ$", "$130^\\circ$", "$50^\\circ$", "$30^\\circ$"],
+        right: 1,
+        why: "An acute and an obtuse angle add to 180°: $6x + 30 = 180$, so $x = 25$. The obtuse angle is $5(25) + 5 = 130$. 30° comes from setting them equal, the **Equal or supplementary** trap.",
       },
     },
   ],
@@ -124,12 +74,6 @@ const lesson: Lesson = {
     ],
     type: ["3x + 10 + 5x - 30 = 180"],
     note: "The line lands at $x = 25$. The calculator solves whatever you type, so it cannot catch the **Equal or supplementary** trap. An equation like $8x - 20 = 180$ is faster by hand.",
-  },
-  check: {
-    text: "Two parallel lines are cut by a transversal. One of the angles formed measures $48^\\circ$. What is the measure of each obtuse angle formed?",
-    choices: ["$42^\\circ$", "$48^\\circ$", "$132^\\circ$", "$312^\\circ$"],
-    right: 2,
-    why: "A 48° angle is acute, and an acute angle plus an obtuse angle make 180°, so each obtuse angle is $180 - 48 = 132$. 48° is the acute size again. 42° subtracts from 90, which is for a right angle. 312° subtracts from 360, a full turn.",
   },
   quiz: [
     {

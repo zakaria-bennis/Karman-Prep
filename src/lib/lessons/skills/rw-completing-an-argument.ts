@@ -2,15 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "rw-completing-an-argument",
-  tests:
-    "Choosing the ending that must follow from the facts in a short text. The answer comes from the text alone, not from what you know about the world.",
   spot: "The text ends in a blank, often right after This suggests that or Therefore, and the question asks which choice most logically completes the text.",
-  idea: [
-    "The text lays out facts like links in a chain. The blank is the **next link**: what those facts add up to.",
-    "The right ending **must be true** if the text is true. A choice that only might be true, or that needs outside facts, is wrong.",
-    "Watch the **signal words**: but, however, because, therefore. The words just before the blank tell you what kind of ending to write.",
-    "A common shape: an old belief, then a fact that does not fit it. The ending says the belief is **wrong or incomplete**.",
-  ],
   rules: ["Fact + fact = the blank", "Must be true beats might be true", "No outside facts"],
   figure: {
     kind: "passage",
@@ -31,106 +23,57 @@ const lesson: Lesson = {
       "Pick the choice that must follow from the text alone.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "Old belief",
+      text: "Which choice most logically completes the text?",
       passage:
-        "Many gardeners believe that tomato plants need full sun all day to produce fruit. In a recent trial, however, plants that got sun only in the morning produced just as many tomatoes as plants that got sun all day. This suggests that ______",
-      problem: "Which choice most logically completes the text?",
+        "Many people believe that cats cannot be trained to follow commands. In one study, however, shelter cats learned to sit and to come when called after just two weeks of short daily lessons with treats. This suggests that ______",
       choices: [
-        "morning sun gives tomato plants more energy than afternoon sun.",
-        "tomato plants may not need full sun all day to produce fruit.",
-        "tomato plants grow best when they are kept in the shade.",
-        "full sun all day harms tomato plants.",
+        "cats learn commands faster than dogs do.",
+        "cats can never learn more than two commands.",
+        "only shelter cats can be trained.",
+        "cats may be more trainable than many people believe.",
       ],
-      right: 1,
-      steps: [
-        {
-          say: "Mark the signals. Believe sets up an old idea, and however says the trial breaks it.",
-        },
-        {
-          say: "Write the chain: gardeners think plants need sun all day, but half-day plants did just as well.",
-        },
-        { say: "Predict: the belief is wrong. Plants do not need sun all day." },
-        {
-          say: "Only the choice that says plants may not need full sun all day must be true. More energy and growing best in shade need facts the text never gives, and nothing shows full sun does harm.",
-        },
-      ],
-      answer: "tomato plants may not need full sun all day to produce fruit.",
-      checkIn: {
+      right: 3,
+      why: "The study shows cats learning commands, which goes against the old belief, so the careful conclusion is that cats may be more trainable than people think. Nothing compares cats with dogs, the **Possible but unsupported** trap.",
+      twin: {
         text: "Which choice most logically completes the text?",
         passage:
-          "Many people believe that cats cannot be trained to follow commands. In one study, however, shelter cats learned to sit and to come when called after just two weeks of short daily lessons with treats. This suggests that ______",
+          "Many people think that teenagers learn best late at night, when the house is quiet. In one study, however, students who studied in the early evening remembered more the next day than students who studied after 11 p.m. This suggests that ______",
         choices: [
-          "cats learn commands faster than dogs do.",
-          "cats can never learn more than two commands.",
-          "only shelter cats can be trained.",
-          "cats may be more trainable than many people believe.",
+          "studying late at night may not be the best choice for teenagers.",
+          "teenagers should never study after dinner.",
+          "teenagers remember more when they study with music.",
+          "the quiet of late night helps teenagers remember more.",
         ],
-        right: 3,
-        why: "The study shows cats learning commands, which goes against the old belief, so the careful conclusion is that cats may be more trainable than people think. Nothing compares cats with dogs, the **Possible but unsupported** trap.",
-        twin: {
-          text: "Which choice most logically completes the text?",
-          passage:
-            "Many people think that teenagers learn best late at night, when the house is quiet. In one study, however, students who studied in the early evening remembered more the next day than students who studied after 11 p.m. This suggests that ______",
-          choices: [
-            "studying late at night may not be the best choice for teenagers.",
-            "teenagers should never study after dinner.",
-            "teenagers remember more when they study with music.",
-            "the quiet of late night helps teenagers remember more.",
-          ],
-          right: 0,
-          why: 'Early-evening studiers remembered more than late-night studiers, which goes against the old belief, so the careful conclusion is that late night may not be best. "Never after dinner" goes too far, the **Too extreme** trap, and the last choice says the opposite of the study, the **Opposite** trap.',
-        },
+        right: 0,
+        why: 'Early-evening studiers remembered more than late-night studiers, which goes against the old belief, so the careful conclusion is that late night may not be best. "Never after dinner" goes too far, the **Too extreme** trap, and the last choice says the opposite of the study, the **Opposite** trap.',
       },
     },
     {
-      title: "Ruling out",
+      text: "Which choice most logically completes the text?",
       passage:
-        "After a week of storms, a town's well water turned cloudy. Engineers named three possible causes: a cracked pipe, a broken pump, or runoff from heavy rain. Tests found no cracks in the pipes, and the pump was working normally. Therefore, the most likely cause is ______",
-      problem: "Which choice most logically completes the text?",
+        "A school's gym lights kept flickering. The custodian listed three possible causes: loose bulbs, a bad switch, or old wiring. He tightened every bulb, and the lights still flickered. He then replaced the switch, and the flickering went on. Therefore, the most likely cause is ______",
       choices: [
-        "a crack in one of the pipes.",
-        "the town's aging water filter.",
-        "runoff from heavy rain.",
+        "a loose bulb.",
+        "a power outage in the town.",
         "a mix of all three causes.",
+        "the old wiring.",
       ],
-      right: 2,
-      steps: [
-        { say: "Mark the signal. Therefore means the blank is the conclusion of the tests." },
-        { say: "Write the chain: three possible causes, and the tests rule out two of them." },
-        { say: "Predict: the cause left standing, which is runoff." },
-        {
-          say: "Pick runoff from heavy rain. A crack and a mix of all three go against the tests, and the water filter is never mentioned.",
-        },
-      ],
-      answer: "runoff from heavy rain.",
-      tryFrom: 2,
-      checkIn: {
+      right: 3,
+      why: "Tightening the bulbs and replacing the switch did not stop the flickering, so those two causes are ruled out. Only the old wiring is left. A power outage was never on the list, the **Possible but unsupported** trap.",
+      twin: {
         text: "Which choice most logically completes the text?",
         passage:
-          "A school's gym lights kept flickering. The custodian listed three possible causes: loose bulbs, a bad switch, or old wiring. He tightened every bulb, and the lights still flickered. He then replaced the switch, and the flickering went on. Therefore, the most likely cause is ______",
+          "A baker's bread kept coming out flat. She listed three possible causes: old yeast, an oven that was too cool, or too little kneading. She bought fresh yeast, and the bread was still flat. She checked the oven with a thermometer and found it at the right heat. Therefore, the most likely cause is ______",
         choices: [
-          "a loose bulb.",
-          "a power outage in the town.",
-          "a mix of all three causes.",
-          "the old wiring.",
+          "too little kneading.",
+          "the old yeast.",
+          "the type of flour she used.",
+          "an oven that was too cool.",
         ],
-        right: 3,
-        why: "Tightening the bulbs and replacing the switch did not stop the flickering, so those two causes are ruled out. Only the old wiring is left. A power outage was never on the list, the **Possible but unsupported** trap.",
-        twin: {
-          text: "Which choice most logically completes the text?",
-          passage:
-            "A baker's bread kept coming out flat. She listed three possible causes: old yeast, an oven that was too cool, or too little kneading. She bought fresh yeast, and the bread was still flat. She checked the oven with a thermometer and found it at the right heat. Therefore, the most likely cause is ______",
-          choices: [
-            "too little kneading.",
-            "the old yeast.",
-            "the type of flour she used.",
-            "an oven that was too cool.",
-          ],
-          right: 0,
-          why: "Fresh yeast did not fix the bread, and the oven was at the right heat, so those causes are ruled out. Only too little kneading is left. The flour was never on the list, the **Possible but unsupported** trap.",
-        },
+        right: 0,
+        why: "Fresh yeast did not fix the bread, and the oven was at the right heat, so those causes are ruled out. Only too little kneading is left. The flour was never on the list, the **Possible but unsupported** trap.",
       },
     },
   ],
@@ -156,19 +99,6 @@ const lesson: Lesson = {
       "Fill your blank with the smallest claim that fits.",
       "Hold each choice to one test: if the text is true, must this be true too?",
     ],
-  },
-  check: {
-    passage:
-      "Some scientists thought that a certain songbird learned its song only by copying its parents. But birds raised in a lab, where they never heard an adult bird, still sang the full song by their first spring. This suggests that the songbird ______",
-    text: "Which choice most logically completes the text?",
-    choices: [
-      "never copies sounds from other birds.",
-      "learns its song faster in a lab than in the wild.",
-      "sings mainly to attract a mate.",
-      "can develop its song without hearing adults sing it.",
-    ],
-    right: 3,
-    why: "Fact plus fact: scientists thought the song came only from copying, but birds that never heard adults sang it anyway. So the song can develop without hearing adults. Never copies sounds is too extreme: the text shows only that copying is not needed. Learning faster in a lab and singing to attract a mate are possible but unsupported, since the text says nothing about either.",
   },
   quiz: [
     {

@@ -17,7 +17,7 @@
 // Text is Rich (types.ts). In the first eight a wrong try is never the end: it says what went wrong and
 // the student goes again. Nothing is scored.
 import type { Figure, PlaneItem } from "./figures";
-import type { QuickCheck, Rich } from "./types";
+import type { Rich, Try } from "./types";
 
 interface Base {
   /** The idea, in one short sentence, or two. */
@@ -207,11 +207,11 @@ export interface MoveStep extends Base {
   no: Rich;
 }
 
-/** A question like the test's, from the lesson's own check-ins: a miss shows why, then `twin`. */
+/** A question like the test's, from the lesson's own file: a miss shows why, then `twin`. */
 export interface TryStep {
   do: "try";
-  q: QuickCheck & { figure?: Figure };
-  twin?: QuickCheck & { figure?: Figure };
+  q: Omit<Try, "twin">;
+  twin?: Omit<Try, "twin">;
 }
 
 /** A step written by hand. */

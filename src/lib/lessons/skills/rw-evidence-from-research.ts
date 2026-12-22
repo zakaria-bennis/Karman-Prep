@@ -2,14 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "rw-evidence-from-research",
-  tests:
-    "Choosing the research finding that would most directly support, or weaken, a hypothesis described in the text.",
   spot: "The question asks which finding, if true, would most directly support or weaken the researchers' hypothesis.",
-  idea: [
-    "A **hypothesis** is a guess about a link: more of one thing leads to more, or less, of another. Rewrite it as more X, more Y.",
-    "A finding **supports** the hypothesis when X and Y move together as predicted. It **weakens** the hypothesis when X changes but Y does not, or Y moves the other way.",
-    "If true means you accept the finding. Judge only whether it tests the **exact link**, for the same group the text names.",
-  ],
   rules: [
     "Rewrite: more X, more Y",
     "Support: X and Y move together",
@@ -37,103 +30,57 @@ const lesson: Lesson = {
       "Keep the finding about the same group and the same X and Y.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "Support it",
+      text: "Which finding, if true, would most directly support the botanist's hypothesis?",
       passage:
-        "Ecologists studying a lake proposed that one species of minnow grows faster in warmer water. To test the idea, they plan to raise young minnows of that species in tanks kept at different temperatures.",
-      problem: "Which finding, if true, would most directly support the ecologists' hypothesis?",
+        "A botanist proposed that a certain kind of sunflower grows taller when it gets more hours of light each day. To test the idea, she plans to grow young sunflowers of that kind under lamps left on for different numbers of hours.",
       choices: [
-        "Minnows of the species raised in warm tanks grew faster than those raised in cool tanks.",
-        "Minnows of the species grew at the same rate in warm tanks and in cool tanks.",
-        "A different species of minnow grew faster in warmer water.",
-        "The lake's water has grown warmer over the past twenty years.",
+        "Sunflowers of that kind grew to the same height no matter how many hours of light they got.",
+        "A different kind of sunflower grew taller with more hours of light.",
+        "Sunflowers of that kind that got more hours of light grew taller than those that got fewer.",
+        "Sunflowers are grown on farms in many parts of the world.",
       ],
-      right: 0,
-      steps: [
-        { say: "Rewrite the hypothesis: warmer water, faster growth, for **this species**." },
-        { say: "Check the job: **support**." },
-        { say: "Predict: this species should grow faster when its water is warmer." },
-        {
-          say: "Warm tanks beating cool tanks matches. The same rate in both weakens the idea (wrong direction). Another species is the wrong subject. A warmer lake says nothing about growth (too general).",
-        },
-      ],
-      answer:
-        "Minnows of the species raised in warm tanks grew faster than those raised in cool tanks.",
-      checkIn: {
-        text: "Which finding, if true, would most directly support the botanist's hypothesis?",
+      right: 2,
+      why: "The hypothesis links more light to more height for this kind of sunflower, so support is this kind growing taller with more light. A different kind is the **Wrong subject** trap, and equal heights would weaken the idea, the **Wrong direction** trap.",
+      twin: {
+        text: "Which finding, if true, would most directly support the biologist's hypothesis?",
         passage:
-          "A botanist proposed that a certain kind of sunflower grows taller when it gets more hours of light each day. To test the idea, she plans to grow young sunflowers of that kind under lamps left on for different numbers of hours.",
+          "A marine biologist proposed that a certain species of coral grows faster in water with more sunlight. To test the idea, she plans to grow pieces of that coral in tanks that get different amounts of light.",
         choices: [
-          "Sunflowers of that kind grew to the same height no matter how many hours of light they got.",
-          "A different kind of sunflower grew taller with more hours of light.",
-          "Sunflowers of that kind that got more hours of light grew taller than those that got fewer.",
-          "Sunflowers are grown on farms in many parts of the world.",
+          "Pieces of that coral grew faster in tanks with more light than in tanks with less.",
+          "Pieces of that coral grew at the same rate in every tank.",
+          "Another species of coral grew faster in brighter tanks.",
+          "Coral reefs are home to many kinds of fish.",
         ],
-        right: 2,
-        why: "The hypothesis links more light to more height for this kind of sunflower, so support is this kind growing taller with more light. A different kind is the **Wrong subject** trap, and equal heights would weaken the idea, the **Wrong direction** trap.",
-        twin: {
-          text: "Which finding, if true, would most directly support the biologist's hypothesis?",
-          passage:
-            "A marine biologist proposed that a certain species of coral grows faster in water with more sunlight. To test the idea, she plans to grow pieces of that coral in tanks that get different amounts of light.",
-          choices: [
-            "Pieces of that coral grew faster in tanks with more light than in tanks with less.",
-            "Pieces of that coral grew at the same rate in every tank.",
-            "Another species of coral grew faster in brighter tanks.",
-            "Coral reefs are home to many kinds of fish.",
-          ],
-          right: 0,
-          why: "The hypothesis says this coral grows faster with more light, and only the first finding shows exactly that. Another species is the **Wrong subject** trap, and equal growth would weaken the idea, the **Wrong direction** trap.",
-        },
+        right: 0,
+        why: "The hypothesis says this coral grows faster with more light, and only the first finding shows exactly that. Another species is the **Wrong subject** trap, and equal growth would weaken the idea, the **Wrong direction** trap.",
       },
     },
     {
-      title: "Weaken it",
+      text: "Which finding, if true, would most directly weaken the researcher's hypothesis?",
       passage:
-        "A psychologist proposed that students remember a list of words better when they study it while walking than while sitting. In an experiment, two groups of students studied the same list, one group walking and one group sitting.",
-      problem: "Which finding, if true, would most directly weaken the psychologist's hypothesis?",
+        "A researcher proposed that people solve puzzles faster when they listen to calm music than when they work in silence. In an experiment, one group solved puzzles with calm music playing, and another group solved the same puzzles in silence.",
       choices: [
-        "Students who walked remembered more words than students who sat.",
-        "Students who sat remembered about as many words as students who walked.",
-        "Students said that walking made studying more enjoyable.",
-        "Adults who walked while studying remembered numbers better.",
+        "People who listened to calm music solved the puzzles faster than people who worked in silence.",
+        "People said the calm music helped them relax.",
+        "Children who listened to calm music finished their homework faster.",
+        "People who worked in silence solved the puzzles just as fast as people who listened to calm music.",
       ],
-      right: 1,
-      steps: [
-        { say: "Rewrite the hypothesis: walking while studying, more words remembered." },
-        { say: "Check the job: **weaken**." },
-        { say: "Predict: walking should make no difference, or a worse result, for students." },
-        {
-          say: "About the same number of words for both groups matches. More words for walkers supports the idea (wrong direction). Enjoyment is not memory (too general), and adults and numbers are the wrong subject.",
-        },
-      ],
-      answer: "Students who sat remembered about as many words as students who walked.",
-      tryFrom: 2,
-      checkIn: {
-        text: "Which finding, if true, would most directly weaken the researcher's hypothesis?",
+      right: 3,
+      why: "To weaken the idea, the finding must show music giving no speed advantage, and equal times do that. Music listeners solving faster would support it, the **Wrong direction** trap, and children doing homework is the **Wrong subject** trap.",
+      twin: {
+        text: "Which finding, if true, would most directly weaken the scientist's hypothesis?",
         passage:
-          "A researcher proposed that people solve puzzles faster when they listen to calm music than when they work in silence. In an experiment, one group solved puzzles with calm music playing, and another group solved the same puzzles in silence.",
+          "A sleep scientist proposed that people fall asleep faster after reading a paper book than after reading on a phone. In a study, one group read a paper book before bed, and another group read on a phone.",
         choices: [
-          "People who listened to calm music solved the puzzles faster than people who worked in silence.",
-          "People said the calm music helped them relax.",
-          "Children who listened to calm music finished their homework faster.",
-          "People who worked in silence solved the puzzles just as fast as people who listened to calm music.",
+          "People who read on a phone fell asleep about as quickly as people who read a paper book.",
+          "People who read a paper book fell asleep faster than people who read on a phone.",
+          "People said they enjoyed paper books more than phones.",
+          "Children who read paper books slept longer on weekends.",
         ],
-        right: 3,
-        why: "To weaken the idea, the finding must show music giving no speed advantage, and equal times do that. Music listeners solving faster would support it, the **Wrong direction** trap, and children doing homework is the **Wrong subject** trap.",
-        twin: {
-          text: "Which finding, if true, would most directly weaken the scientist's hypothesis?",
-          passage:
-            "A sleep scientist proposed that people fall asleep faster after reading a paper book than after reading on a phone. In a study, one group read a paper book before bed, and another group read on a phone.",
-          choices: [
-            "People who read on a phone fell asleep about as quickly as people who read a paper book.",
-            "People who read a paper book fell asleep faster than people who read on a phone.",
-            "People said they enjoyed paper books more than phones.",
-            "Children who read paper books slept longer on weekends.",
-          ],
-          right: 0,
-          why: "The idea predicts paper-book readers fall asleep faster, so finding no difference weakens it. The second choice would support it, the **Wrong direction** trap, and children sleeping longer is the **Wrong subject** trap.",
-        },
+        right: 0,
+        why: "The idea predicts paper-book readers fall asleep faster, so finding no difference weakens it. The second choice would support it, the **Wrong direction** trap, and children sleeping longer is the **Wrong subject** trap.",
       },
     },
   ],
@@ -159,19 +106,6 @@ const lesson: Lesson = {
       "Write the link in three words: more X, more Y.",
       "Read each finding as true, and ask only: does it show X and Y moving together, or not?",
     ],
-  },
-  check: {
-    passage:
-      "Botanists studying a meadow wildflower hypothesized that the plant produces more seeds when bees visit its flowers more often. They counted bee visits and seeds on dozens of plants over one summer.",
-    text: "Which finding, if true, would most directly support the botanists' hypothesis?",
-    choices: [
-      "The wildflower made the same number of seeds whether bees visited often or rarely.",
-      "Bees visit sunflowers more often than any other flower in the meadow.",
-      "The wildflower grows in many meadows across the region.",
-      "The wildflower plants that received the most bee visits produced the most seeds.",
-    ],
-    right: 3,
-    why: "The link is more bee visits, more seeds, for this wildflower. Most visits paired with most seeds shows X and Y rising together. The same seeds either way weakens the idea (wrong direction). Sunflowers are the wrong subject. Growing in many meadows never tests the link (too general).",
   },
   quiz: [
     {

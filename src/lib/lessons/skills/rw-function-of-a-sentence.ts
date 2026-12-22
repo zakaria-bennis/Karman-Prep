@@ -2,13 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "rw-function-of-a-sentence",
-  tests: "Saying what one underlined sentence does in a short text: its job, not its content.",
   spot: "One sentence is underlined, and the question asks which choice best describes its function in the text as a whole.",
-  idea: [
-    "The question asks what the sentence **does**, not what it says. A choice that only repeats the sentence's words is usually wrong.",
-    "Most sentences do one of a few jobs: introduce a claim, give an **example**, **contrast** with an idea, explain a cause, admit a point, or conclude.",
-    "A sentence's job depends on its **neighbors**. Read the sentence just before and just after it, then name the job and its target: an example of what, a contrast with what.",
-  ],
   rules: [
     "Does, not says",
     "Read one sentence before and after",
@@ -32,108 +26,57 @@ const lesson: Lesson = {
       "Pick the choice with that job and the right target.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "A drawback",
+      text: "Which choice best describes the function of the underlined sentence in the text as a whole?",
       passage:
-        "Solar panels have become far cheaper over the past decade. <u>They still make power only while the sun is shining, however.</u> To solve this problem, many homes now pair their panels with batteries that store extra energy for the night.",
-      problem:
-        "Which choice best describes the function of the underlined sentence in the text as a whole?",
+        "Electric scooters let city riders skip traffic and travel cheaply. <u>Many riders, however, leave them blocking sidewalks when they finish a trip.</u> To fix this, some cities now require scooters to be parked in marked spots.",
       choices: [
-        "It states that solar panels make power only in sunlight.",
-        "It explains why solar panels have become cheaper.",
-        "It presents a drawback of solar panels that the next sentence addresses.",
-        "It states the main claim of the text, that solar power is not worth its cost.",
+        "It explains why electric scooters are cheap to ride.",
+        "It states that riders leave scooters on sidewalks.",
+        "It states the main claim of the text, that cities should ban electric scooters.",
+        "It presents a problem with electric scooters that the next sentence addresses.",
       ],
-      right: 2,
-      steps: [
-        { say: "Read the whole text: panels got cheaper, they have a limit, batteries fix it." },
-        {
-          say: "Check the neighbors. Before it: good news about cost. After it: To solve this problem.",
-        },
-        { say: "Name the job: it raises a **drawback** that the next sentence answers." },
-        {
-          say: "Match. The sunlight choice only repeats the content, cheaper panels is the first sentence's point, and the main-claim choice is about the whole text and too strong.",
-        },
-      ],
-      answer: "It presents a drawback of solar panels that the next sentence addresses.",
-      checkIn: {
+      right: 3,
+      why: "The underlined sentence turns from the scooters' benefits to a problem, and the next sentence gives the cities' fix. The choice that only repeats what the sentence says gives its content, not its job, the **Content, not job** trap.",
+      twin: {
         text: "Which choice best describes the function of the underlined sentence in the text as a whole?",
         passage:
-          "Electric scooters let city riders skip traffic and travel cheaply. <u>Many riders, however, leave them blocking sidewalks when they finish a trip.</u> To fix this, some cities now require scooters to be parked in marked spots.",
+          "Paper straws break down much faster than plastic ones. <u>They can turn soggy, however, before a drink is finished.</u> To solve this, some makers now coat their paper straws with a thin layer of plant wax.",
         choices: [
-          "It explains why electric scooters are cheap to ride.",
-          "It states that riders leave scooters on sidewalks.",
-          "It states the main claim of the text, that cities should ban electric scooters.",
-          "It presents a problem with electric scooters that the next sentence addresses.",
+          "It presents a drawback of paper straws that the next sentence addresses.",
+          "It states that paper straws can turn soggy.",
+          "It explains why paper straws break down quickly.",
+          "It states the main claim of the text, that plastic straws are better than paper ones.",
         ],
-        right: 3,
-        why: "The underlined sentence turns from the scooters' benefits to a problem, and the next sentence gives the cities' fix. The choice that only repeats what the sentence says gives its content, not its job, the **Content, not job** trap.",
-        twin: {
-          text: "Which choice best describes the function of the underlined sentence in the text as a whole?",
-          passage:
-            "Paper straws break down much faster than plastic ones. <u>They can turn soggy, however, before a drink is finished.</u> To solve this, some makers now coat their paper straws with a thin layer of plant wax.",
-          choices: [
-            "It presents a drawback of paper straws that the next sentence addresses.",
-            "It states that paper straws can turn soggy.",
-            "It explains why paper straws break down quickly.",
-            "It states the main claim of the text, that plastic straws are better than paper ones.",
-          ],
-          right: 0,
-          why: "The underlined sentence names a weakness of paper straws, and the next sentence tells how makers solve it. Saying only that straws turn soggy gives the content, not the job, the **Content, not job** trap.",
-        },
+        right: 0,
+        why: "The underlined sentence names a weakness of paper straws, and the next sentence tells how makers solve it. Saying only that straws turn soggy gives the content, not the job, the **Content, not job** trap.",
       },
     },
     {
-      title: "An exception",
+      text: "Which choice best describes the function of the underlined sentence in the text as a whole?",
       passage:
-        "Grandpa Luis rarely spoke about his years as a sailor. <u>But whenever a storm rolled in, he stood at the window and named each kind of cloud as it passed.</u> On those nights, Ana felt she was meeting a man she had never known.",
-      problem:
-        "Which choice best describes the function of the underlined sentence in the text as a whole?",
+        "Aunt Mira was the quietest person at every family dinner. <u>But when someone mentioned birds, she would suddenly describe the songs of a dozen kinds of sparrow.</u> Those were the only times the children heard her laugh.",
       choices: [
-        "It describes the kinds of clouds Grandpa Luis named.",
-        "It shows an exception to Grandpa Luis's usual silence about his past.",
-        "It explains why Grandpa Luis stopped working as a sailor.",
-        "It states the main idea that Ana and her grandfather are not close.",
+        "It shows an exception to Aunt Mira's usual quietness.",
+        "It describes the songs of different kinds of sparrows.",
+        "It explains why Aunt Mira was quiet at dinners.",
+        "It states the main idea that the children were afraid of Aunt Mira.",
       ],
-      right: 1,
-      steps: [
-        {
-          say: "Read the whole text: a quiet grandfather, one habit during storms, Ana's feeling.",
-        },
-        { say: "Check the neighbors. Before it: he rarely spoke of sailing. It starts with But." },
-        { say: "Name the job: it **contrasts** with his silence, a moment when his past shows." },
-        {
-          say: "Match. Naming clouds is the content, the text never says why he stopped sailing, and the last choice is a whole-text answer that misreads it.",
-        },
-      ],
-      answer: "It shows an exception to Grandpa Luis's usual silence about his past.",
-      tryFrom: 2,
-      checkIn: {
+      right: 0,
+      why: 'The first sentence says Aunt Mira was always quiet, and "But" brings in the one time she was not: when birds came up. The sparrow choice describes the sentence\'s content, not its job, the **Content, not job** trap.',
+      twin: {
         text: "Which choice best describes the function of the underlined sentence in the text as a whole?",
         passage:
-          "Aunt Mira was the quietest person at every family dinner. <u>But when someone mentioned birds, she would suddenly describe the songs of a dozen kinds of sparrow.</u> Those were the only times the children heard her laugh.",
+          "Coach Reyes almost never raised his voice at practice. <u>But when a player made fun of a teammate, he stopped the drill and spoke so loudly that the whole field went still.</u> The players learned to treat each other with respect.",
         choices: [
-          "It shows an exception to Aunt Mira's usual quietness.",
-          "It describes the songs of different kinds of sparrows.",
-          "It explains why Aunt Mira was quiet at dinners.",
-          "It states the main idea that the children were afraid of Aunt Mira.",
+          "It describes how loudly Coach Reyes could speak.",
+          "It explains why Coach Reyes became a coach.",
+          "It shows an exception to Coach Reyes's usual calm manner.",
+          "It states the main idea that the players disliked their coach.",
         ],
-        right: 0,
-        why: 'The first sentence says Aunt Mira was always quiet, and "But" brings in the one time she was not: when birds came up. The sparrow choice describes the sentence\'s content, not its job, the **Content, not job** trap.',
-        twin: {
-          text: "Which choice best describes the function of the underlined sentence in the text as a whole?",
-          passage:
-            "Coach Reyes almost never raised his voice at practice. <u>But when a player made fun of a teammate, he stopped the drill and spoke so loudly that the whole field went still.</u> The players learned to treat each other with respect.",
-          choices: [
-            "It describes how loudly Coach Reyes could speak.",
-            "It explains why Coach Reyes became a coach.",
-            "It shows an exception to Coach Reyes's usual calm manner.",
-            "It states the main idea that the players disliked their coach.",
-          ],
-          right: 2,
-          why: 'The first sentence says the coach almost never raised his voice, and "But" brings in the one time he did. Describing how loudly he spoke gives the content, not the job, the **Content, not job** trap.',
-        },
+        right: 2,
+        why: 'The first sentence says the coach almost never raised his voice, and "But" brings in the one time he did. Describing how loudly he spoke gives the content, not the job, the **Content, not job** trap.',
       },
     },
   ],
@@ -159,19 +102,6 @@ const lesson: Lesson = {
       "But, yet or however points to a contrast with what came before.",
       "So or as a result points to a result. Then check the target: an example of what, a contrast with what.",
     ],
-  },
-  check: {
-    passage:
-      "Glass looks solid and still. <u>Old window panes are often thicker at the bottom, which led to a popular belief that glass slowly flows downward like a very thick liquid.</u> The real cause is simpler: early glassmakers could not make panes of even thickness, and builders often set the heavy edge at the bottom.",
-    text: "Which choice best describes the function of the underlined sentence in the text as a whole?",
-    choices: [
-      "It introduces a mistaken idea that the next sentence corrects.",
-      "It states that old window panes are thicker at the bottom.",
-      "It gives evidence that glass flows like a liquid over time.",
-      "It explains how early glassmakers made window panes.",
-    ],
-    right: 0,
-    why: "The next sentence opens with The real cause, so the underlined sentence sets up a belief that gets corrected. Saying the panes are thicker at the bottom only repeats its content. Calling it evidence that glass flows misses that the text rejects that belief. How glassmakers worked is the next sentence's job.",
   },
   quiz: [
     {

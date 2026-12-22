@@ -2,14 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "m-linear-functions",
-  tests:
-    "Working out $f$ of a number, finding the input that gives an output, and saying what a linear function's numbers mean in a story.",
   spot: "Function notation like $f(x) = 3x + 2$, $f(5)$ or $f(k) = 20$, often with a story and the words best interpretation.",
-  idea: [
-    "A function is a machine. The **input** goes inside the parentheses, and the **output** is what $f$ equals.",
-    "$f(4)$ gives you an input: put 4 in for $x$. $f(x) = 4$ gives you an output: set the rule equal to 4 and solve.",
-    "In $f(x) = mx + b$, $m$ is the **rate**: the change in output for each one unit of input. $b$ is the **start**: the output when the input is 0.",
-  ],
   rules: ["$f(\\text{input}) = \\text{output}$", "$m$: change per one unit", "$b$: value at 0"],
   figure: {
     kind: "machine",
@@ -29,58 +22,29 @@ const lesson: Lesson = {
       "In a story, say it in words: input, then output, with units.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "Plug it in",
-      problem: "For $g(x) = -3x + 10$, what is $g(-4)$?",
-      steps: [
-        { say: "The $-4$ is inside the parentheses, so it is an input." },
-        { say: "Replace $x$ with $(-4)$, in parentheses.", show: "$g(-4) = -3(-4) + 10$" },
-        {
-          say: "Multiply, then add. A negative times a negative is positive.",
-          show: "$12 + 10 = 22$",
-        },
-      ],
-      answer: "$22$",
-      checkIn: {
-        text: "For $h(x) = -5x + 8$, what is $h(-2)$?",
-        choices: ["$1$", "$-2$", "$18$", "$2$"],
-        right: 2,
-        why: "Replace $x$ with $(-2)$: $h(-2) = -5(-2) + 8 = 10 + 8 = 18$. A negative times a negative is positive. 1 is the **Missing parentheses** trap: $-5 - 2 + 8$.",
-        twin: {
-          text: "For $g(x) = -4x + 3$, what is $g(-5)$?",
-          choices: ["$23$", "$-6$", "$-17$", "$2$"],
-          right: 0,
-          why: "Replace $x$ with $(-5)$: $g(-5) = -4(-5) + 3 = 20 + 3 = 23$. A negative times a negative is positive. $-6$ is the **Missing parentheses** trap: $-4 - 5 + 3$.",
-        },
+      text: "For $h(x) = -5x + 8$, what is $h(-2)$?",
+      choices: ["$1$", "$-2$", "$18$", "$2$"],
+      right: 2,
+      why: "Replace $x$ with $(-2)$: $h(-2) = -5(-2) + 8 = 10 + 8 = 18$. A negative times a negative is positive. 1 is the **Missing parentheses** trap: $-5 - 2 + 8$.",
+      twin: {
+        text: "For $g(x) = -4x + 3$, what is $g(-5)$?",
+        choices: ["$23$", "$-6$", "$-17$", "$2$"],
+        right: 0,
+        why: "Replace $x$ with $(-5)$: $g(-5) = -4(-5) + 3 = 20 + 3 = 23$. A negative times a negative is positive. $-6$ is the **Missing parentheses** trap: $-4 - 5 + 3$.",
       },
     },
     {
-      title: "Work backward",
-      problem:
-        "A taxi fare, in dollars, for a ride of $d$ miles is $F(d) = 2.5d + 4$. If $F(k) = 29$, what is the value of $k$?",
-      steps: [
-        { say: "29 is what $F$ equals, so it is an output: a fare in dollars." },
-        { say: "Set the rule equal to 29.", show: "$2.5k + 4 = 29$" },
-        { say: "Subtract 4 from both sides.", show: "$2.5k = 25$" },
-        {
-          say: "Divide by 2.5. In context, a 10-mile ride costs 29 dollars.",
-          show: "$k = 10$",
-        },
-      ],
-      answer: "$k = 10$",
-      tryFrom: 2,
-      checkIn: {
-        text: "A plumber's charge, in dollars, for $h$ hours of work is $C(h) = 40h + 60$. If $C(k) = 260$, what is the value of $k$?",
-        choices: ["$10460$", "$8$", "$6.5$", "$5$"],
-        right: 3,
-        why: "260 is what $C$ equals, so it is an output. Set $40k + 60 = 260$, subtract 60 to get $40k = 200$, and divide: $k = 5$. 10460 is the **Input for output** trap: it works out $C(260)$.",
-        twin: {
-          text: "A phone plan's cost, in dollars, for $g$ gigabytes of data is $P(g) = 4g + 12$. If $P(k) = 48$, what is the value of $k$?",
-          choices: ["$204$", "$9$", "$15$", "$12$"],
-          right: 1,
-          why: "48 is what $P$ equals, so it is an output. Set $4k + 12 = 48$, subtract 12 to get $4k = 36$, and divide: $k = 9$. 204 is the **Input for output** trap: it works out $P(48)$.",
-        },
+      text: "A plumber's charge, in dollars, for $h$ hours of work is $C(h) = 40h + 60$. If $C(k) = 260$, what is the value of $k$?",
+      choices: ["$10460$", "$8$", "$6.5$", "$5$"],
+      right: 3,
+      why: "260 is what $C$ equals, so it is an output. Set $40k + 60 = 260$, subtract 60 to get $40k = 200$, and divide: $k = 5$. 10460 is the **Input for output** trap: it works out $C(260)$.",
+      twin: {
+        text: "A phone plan's cost, in dollars, for $g$ gigabytes of data is $P(g) = 4g + 12$. If $P(k) = 48$, what is the value of $k$?",
+        choices: ["$204$", "$9$", "$15$", "$12$"],
+        right: 1,
+        why: "48 is what $P$ equals, so it is an output. Set $4k + 12 = 48$, subtract 12 to get $4k = 36$, and divide: $k = 9$. 204 is the **Input for output** trap: it works out $P(48)$.",
       },
     },
   ],
@@ -108,12 +72,6 @@ const lesson: Lesson = {
     ],
     type: ["f(x)=2.5x+4", "f(6)", "y=29"],
     note: "The crossing is $(10, 29)$. Working out $f$ of a number is quick by hand. The graph helps most when you solve backward with decimals.",
-  },
-  check: {
-    text: "For $h(x) = 5x + 3$, what is $h(-2)$?",
-    choices: ["$-7$", "$-1$", "$6$", "$13$"],
-    right: 0,
-    why: "$-2$ is an input, so put it in for $x$ with parentheses: $5(-2) + 3 = -10 + 3 = -7$. $-1$ is the **Input for output** trap: it solves $5x + 3 = -2$. 13 drops the negative and works out $5(2) + 3$. 6 is the **Missing parentheses** trap: it writes $5 - 2 + 3$.",
   },
   quiz: [
     {

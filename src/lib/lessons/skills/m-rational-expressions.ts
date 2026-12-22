@@ -2,14 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "m-rational-expressions",
-  tests:
-    "Simplifying, adding, subtracting, multiplying and dividing fractions that have a variable in the bottom.",
   spot: "Fractions with $x$ in the bottom, and a question asking for an equivalent expression, often for $x > 0$ or some other range.",
-  idea: [
-    "A rational expression is a fraction with a variable in the bottom. It follows the **same rules as number fractions**.",
-    "To add or subtract, rewrite both fractions over a **common denominator**, then combine the tops. To divide, **multiply by the flip** of the second fraction.",
-    "To simplify, **factor** the top and the bottom, then cancel matching factors. $\\frac{x^2 - 9}{x - 3} = x + 3$, except at $x = 3$, where the bottom would be zero.",
-  ],
   rules: [
     "$\\frac{a}{b} + \\frac{c}{d} = \\frac{ad + bc}{bd}$",
     "$\\frac{a}{b} \\div \\frac{c}{d} = \\frac{a}{b} \\cdot \\frac{d}{c}$",
@@ -33,80 +26,39 @@ const lesson: Lesson = {
       "Cancel matching factors, and keep in mind the values that make a bottom zero.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "Common bottom",
-      problem:
-        "For $x > 2$, which expression is equivalent to $\\frac{4}{x - 2} - \\frac{3}{x + 2}$?",
-      steps: [
-        {
-          say: "The common bottom is the product of the two bottoms.",
-          show: "$(x - 2)(x + 2) = x^2 - 4$",
-        },
-        {
-          say: "Multiply each top by the factor its bottom is missing.",
-          show: "$\\frac{4(x + 2) - 3(x - 2)}{x^2 - 4}$",
-        },
-        {
-          say: "Distribute. The minus sign reaches both terms of $3(x - 2)$.",
-          show: "$4x + 8 - 3x + 6 = x + 14$",
-        },
-        { say: "Write the single fraction.", show: "$\\frac{x + 14}{x^2 - 4}$" },
+      text: "For $x > 3$, which expression is equivalent to $\\frac{5}{x - 3} - \\frac{2}{x + 3}$?",
+      choices: [
+        "$\\frac{3x + 9}{x^2 - 9}$",
+        "$\\frac{3}{x^2 - 9}$",
+        "$\\frac{3x + 21}{x^2 - 9}$",
+        "$\\frac{7x + 9}{x^2 - 9}$",
       ],
-      answer: "$\\frac{x + 14}{x^2 - 4}$",
-      checkIn: {
-        text: "For $x > 3$, which expression is equivalent to $\\frac{5}{x - 3} - \\frac{2}{x + 3}$?",
+      right: 2,
+      why: "The common bottom is $(x - 3)(x + 3) = x^2 - 9$. The top is $5(x + 3) - 2(x - 3) = 5x + 15 - 2x + 6 = 3x + 21$. $\\frac{3x + 9}{x^2 - 9}$ is the **Minus on one term** trap: the minus must reach the $-3$ too.",
+      twin: {
+        text: "For $x > 1$, which expression is equivalent to $\\frac{6}{x - 1} - \\frac{4}{x + 1}$?",
         choices: [
-          "$\\frac{3x + 9}{x^2 - 9}$",
-          "$\\frac{3}{x^2 - 9}$",
-          "$\\frac{3x + 21}{x^2 - 9}$",
-          "$\\frac{7x + 9}{x^2 - 9}$",
+          "$\\frac{2x + 10}{x^2 - 1}$",
+          "$\\frac{2x + 2}{x^2 - 1}$",
+          "$\\frac{2}{x^2 - 1}$",
+          "$\\frac{10x + 2}{x^2 - 1}$",
         ],
-        right: 2,
-        why: "The common bottom is $(x - 3)(x + 3) = x^2 - 9$. The top is $5(x + 3) - 2(x - 3) = 5x + 15 - 2x + 6 = 3x + 21$. $\\frac{3x + 9}{x^2 - 9}$ is the **Minus on one term** trap: the minus must reach the $-3$ too.",
-        twin: {
-          text: "For $x > 1$, which expression is equivalent to $\\frac{6}{x - 1} - \\frac{4}{x + 1}$?",
-          choices: [
-            "$\\frac{2x + 10}{x^2 - 1}$",
-            "$\\frac{2x + 2}{x^2 - 1}$",
-            "$\\frac{2}{x^2 - 1}$",
-            "$\\frac{10x + 2}{x^2 - 1}$",
-          ],
-          right: 0,
-          why: "The common bottom is $(x - 1)(x + 1) = x^2 - 1$. The top is $6(x + 1) - 4(x - 1) = 6x + 6 - 4x + 4 = 2x + 10$. $\\frac{2x + 2}{x^2 - 1}$ is the **Minus on one term** trap: the minus must reach the $-1$ too.",
-        },
+        right: 0,
+        why: "The common bottom is $(x - 1)(x + 1) = x^2 - 1$. The top is $6(x + 1) - 4(x - 1) = 6x + 6 - 4x + 4 = 2x + 10$. $\\frac{2x + 2}{x^2 - 1}$ is the **Minus on one term** trap: the minus must reach the $-1$ too.",
       },
     },
     {
-      title: "Flip and cancel",
-      problem: "For $x > 0$, simplify $\\frac{x^2 - 9}{2x} \\div \\frac{x + 3}{4x^2}$.",
-      steps: [
-        {
-          say: "Dividing, so flip the second fraction and multiply.",
-          show: "$\\frac{x^2 - 9}{2x} \\cdot \\frac{4x^2}{x + 3}$",
-        },
-        {
-          say: "Factor the difference of squares on top.",
-          show: "$\\frac{(x - 3)(x + 3)}{2x} \\cdot \\frac{4x^2}{x + 3}$",
-        },
-        {
-          say: "Cancel the matching factor $x + 3$, and $\\frac{4x^2}{2x} = 2x$.",
-          show: "$2x(x - 3)$",
-        },
-      ],
-      answer: "$2x(x - 3)$",
-      tryFrom: 1,
-      checkIn: {
-        text: "For $x > 0$, simplify $\\frac{x^2 - 16}{3x} \\div \\frac{x - 4}{6x^2}$.",
-        choices: ["$2x(x - 4)$", "$\\frac{x + 4}{2x}$", "$2x^2(x + 4)$", "$2x(x + 4)$"],
-        right: 3,
-        why: "Flip the second fraction and multiply: $\\frac{(x - 4)(x + 4)}{3x} \\cdot \\frac{6x^2}{x - 4}$. Cancel $x - 4$, and $\\frac{6x^2}{3x} = 2x$, which leaves $2x(x + 4)$. $2x(x - 4)$ cancels the wrong factor.",
-        twin: {
-          text: "For $x > 0$, simplify $\\frac{x^2 - 25}{4x} \\div \\frac{x + 5}{8x^2}$.",
-          choices: ["$2x(x + 5)$", "$2x(x - 5)$", "$\\frac{x - 5}{2x}$", "$2x^2(x - 5)$"],
-          right: 1,
-          why: "Flip the second fraction and multiply: $\\frac{(x - 5)(x + 5)}{4x} \\cdot \\frac{8x^2}{x + 5}$. Cancel $x + 5$, and $\\frac{8x^2}{4x} = 2x$, which leaves $2x(x - 5)$. $2x(x + 5)$ cancels the wrong factor.",
-        },
+      text: "For $x > 0$, simplify $\\frac{x^2 - 16}{3x} \\div \\frac{x - 4}{6x^2}$.",
+      choices: ["$2x(x - 4)$", "$\\frac{x + 4}{2x}$", "$2x^2(x + 4)$", "$2x(x + 4)$"],
+      right: 3,
+      why: "Flip the second fraction and multiply: $\\frac{(x - 4)(x + 4)}{3x} \\cdot \\frac{6x^2}{x - 4}$. Cancel $x - 4$, and $\\frac{6x^2}{3x} = 2x$, which leaves $2x(x + 4)$. $2x(x - 4)$ cancels the wrong factor.",
+      twin: {
+        text: "For $x > 0$, simplify $\\frac{x^2 - 25}{4x} \\div \\frac{x + 5}{8x^2}$.",
+        choices: ["$2x(x + 5)$", "$2x(x - 5)$", "$\\frac{x - 5}{2x}$", "$2x^2(x - 5)$"],
+        right: 1,
+        why: "Flip the second fraction and multiply: $\\frac{(x - 5)(x + 5)}{4x} \\cdot \\frac{8x^2}{x + 5}$. Cancel $x + 5$, and $\\frac{8x^2}{4x} = 2x$, which leaves $2x(x - 5)$. $2x(x + 5)$ cancels the wrong factor.",
       },
     },
   ],
@@ -134,17 +86,6 @@ const lesson: Lesson = {
     ],
     type: ["y=4/(x-2)-3/(x+2)", "y=(x+14)/(x^2-4)"],
     note: "Holes get no dot and are hard to see, so check the values that make a bottom zero by hand. Adding two simple fractions takes about a minute by hand and the graph check about 30 seconds.",
-  },
-  check: {
-    text: "Which expression is equivalent to $\\frac{x^2 + 5x}{x^2 - 25}$ for $x > 5$?",
-    choices: [
-      "$-\\frac{x}{5}$",
-      "$\\frac{x}{x - 5}$",
-      "$\\frac{x}{x + 5}$",
-      "$\\frac{x + 5}{x - 5}$",
-    ],
-    right: 1,
-    why: "Factor the top and bottom: $\\frac{x(x + 5)}{(x - 5)(x + 5)}$. Cancel the matching factor $x + 5$ to get $\\frac{x}{x - 5}$. $-\\frac{x}{5}$ comes from canceling terms: $x^2$ with $x^2$, then $\\frac{5x}{-25}$. $\\frac{x}{x + 5}$ cancels the wrong factor. $\\frac{x + 5}{x - 5}$ divides the top by $x$ but never cancels.",
   },
   quiz: [
     {

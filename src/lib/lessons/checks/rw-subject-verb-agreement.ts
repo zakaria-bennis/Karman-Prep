@@ -2,14 +2,6 @@ import type { LessonChecks } from "./types";
 
 // Solved blind by a second reader: find the real subject, skip the words between, and match the verb.
 const checks: LessonChecks = {
-  examples: [
-    // "The fossils" is plural and they are "now" on display: are
-    { index: 1 },
-    // "Each" is singular: shows
-    { index: 1 },
-  ],
-  // the subject comes after the verb: "two old stone cabins" stand
-  check: { index: 1 },
   quiz: [
     // "One" is singular, present like "builds": is
     { index: 2 },
@@ -23,7 +15,7 @@ const checks: LessonChecks = {
     { index: 0 },
   ],
   // check-ins, solved blind: [check-in, twin] per example
-  checkIns: [
+  tries: [
     [{ index: 0 }, { index: 2 }],
     [{ index: 3 }, { index: 0 }],
   ],

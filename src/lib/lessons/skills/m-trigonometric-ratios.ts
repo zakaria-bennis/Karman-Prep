@@ -2,14 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "m-trigonometric-ratios",
-  tests:
-    "Writing sine, cosine or tangent from a right triangle's sides, using one to find a side, and knowing that sine and cosine swap between the two acute angles.",
   spot: "A right triangle with sin, cos or tan in the question, an angle with one side given, or two angles that add to 90°.",
-  idea: [
-    "Stand at one acute angle and name the sides. The **opposite** side is across from the angle. The **adjacent** side touches it and is not the hypotenuse.",
-    "Each ratio is two of those sides: sine is opposite over hypotenuse, cosine is adjacent over hypotenuse, and tangent is opposite over adjacent. **SOH CAH TOA** keeps them straight.",
-    "The two acute angles add to 90°, so they are **complementary**. The side opposite one angle is adjacent to the other, so the sine of one equals the cosine of the other.",
-  ],
   rules: [
     "$\\sin = \\frac{\\text{opp}}{\\text{hyp}}$",
     "$\\cos = \\frac{\\text{adj}}{\\text{hyp}}$",
@@ -31,74 +24,29 @@ const lesson: Lesson = {
       "Two angles that add to 90°? Their sine and cosine swap.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "Name the sides",
-      problem:
-        "In right triangle $ABC$, angle $C$ is the right angle, $AC = 12$, $BC = 5$ and $AB = 13$. What is $\\cos A$?",
-      figure: {
-        kind: "triangle",
-        angles: [22.62, 67.38, 90],
-        sides: ["5", "12", "13"],
-        from: 0,
-      },
-      steps: [
-        {
-          say: "Stand at angle $A$. The hypotenuse is across from the right angle.",
-          show: "$\\text{hyp} = AB = 13$",
-        },
-        {
-          say: "The leg that touches $A$ is adjacent. The leg across from $A$ is opposite.",
-          show: "$\\text{adj} = AC = 12,\\ \\text{opp} = BC = 5$",
-        },
-        { say: "Cosine is adjacent over hypotenuse.", show: "$\\cos A = \\frac{12}{13}$" },
-      ],
-      answer: "$\\frac{12}{13}$",
-      checkIn: {
-        text: "In right triangle $ABC$, angle $C$ is the right angle, $AC = 8$, $BC = 15$ and $AB = 17$. What is $\\cos A$?",
-        choices: ["$\\frac{15}{17}$", "$\\frac{8}{17}$", "$\\frac{17}{8}$", "$\\frac{8}{15}$"],
-        right: 1,
-        why: "At angle $A$, the hypotenuse is $AB = 17$ and the leg that touches $A$ is $AC = 8$. Cosine is adjacent over hypotenuse: $\\frac{8}{17}$. $\\frac{15}{17}$ is the **Wrong corner** trap: it is $\\cos B$.",
-        twin: {
-          text: "In right triangle $ABC$, angle $C$ is the right angle, $AC = 24$, $BC = 7$ and $AB = 25$. What is $\\cos A$?",
-          choices: ["$\\frac{7}{25}$", "$\\frac{25}{24}$", "$\\frac{24}{7}$", "$\\frac{24}{25}$"],
-          right: 3,
-          why: "At angle $A$, the hypotenuse is $AB = 25$ and the leg that touches $A$ is $AC = 24$. Cosine is adjacent over hypotenuse: $\\frac{24}{25}$. $\\frac{7}{25}$ is the **Wrong corner** trap: it is $\\cos B$.",
-        },
+      text: "In right triangle $ABC$, angle $C$ is the right angle, $AC = 8$, $BC = 15$ and $AB = 17$. What is $\\cos A$?",
+      choices: ["$\\frac{15}{17}$", "$\\frac{8}{17}$", "$\\frac{17}{8}$", "$\\frac{8}{15}$"],
+      right: 1,
+      why: "At angle $A$, the hypotenuse is $AB = 17$ and the leg that touches $A$ is $AC = 8$. Cosine is adjacent over hypotenuse: $\\frac{8}{17}$. $\\frac{15}{17}$ is the **Wrong corner** trap: it is $\\cos B$.",
+      twin: {
+        text: "In right triangle $ABC$, angle $C$ is the right angle, $AC = 24$, $BC = 7$ and $AB = 25$. What is $\\cos A$?",
+        choices: ["$\\frac{7}{25}$", "$\\frac{25}{24}$", "$\\frac{24}{7}$", "$\\frac{24}{25}$"],
+        right: 3,
+        why: "At angle $A$, the hypotenuse is $AB = 25$ and the leg that touches $A$ is $AC = 24$. Cosine is adjacent over hypotenuse: $\\frac{24}{25}$. $\\frac{7}{25}$ is the **Wrong corner** trap: it is $\\cos B$.",
       },
     },
     {
-      title: "Sine to cosine",
-      problem:
-        "In right triangle $PQR$, angle $R$ is the right angle and $\\sin P = \\frac{8}{17}$. What is $\\cos Q$?",
-      figure: {
-        kind: "triangle",
-        angles: [28.07, 61.93, 90],
-        corners: ["P", "Q", "R"],
-        sides: ["8", "15", "17"],
-        from: 1,
-      },
-      steps: [
-        {
-          say: "Read the sine: the side opposite $P$ is 8 and the hypotenuse is 17.",
-          show: "$QR = 8,\\ PQ = 17$",
-        },
-        { say: "Now stand at $Q$. Side $QR$ touches $Q$, so it is adjacent to $Q$." },
-        { say: "Cosine is adjacent over hypotenuse.", show: "$\\cos Q = \\frac{8}{17}$" },
-      ],
-      answer: "$\\frac{8}{17}$",
-      tryFrom: 1,
-      checkIn: {
-        text: "In right triangle $XYZ$, angle $Z$ is the right angle and $\\sin X = \\frac{5}{13}$. What is $\\cos Y$?",
-        choices: ["$\\frac{12}{13}$", "$\\frac{13}{5}$", "$\\frac{5}{13}$", "$\\frac{5}{12}$"],
-        right: 2,
-        why: "The sine says the side opposite $X$ is 5 and the hypotenuse is 13. That side touches $Y$, so it is adjacent to $Y$: $\\cos Y = \\frac{5}{13}$. $\\frac{12}{13}$ is $\\cos X$, the **Wrong corner** trap.",
-        twin: {
-          text: "In right triangle $ABC$, angle $C$ is the right angle and $\\sin A = \\frac{3}{5}$. What is $\\cos B$?",
-          choices: ["$\\frac{3}{5}$", "$\\frac{4}{5}$", "$\\frac{5}{3}$", "$\\frac{3}{4}$"],
-          right: 0,
-          why: "The sine says the side opposite $A$ is 3 and the hypotenuse is 5. That side touches $B$, so it is adjacent to $B$: $\\cos B = \\frac{3}{5}$. $\\frac{4}{5}$ is $\\cos A$, the **Wrong corner** trap.",
-        },
+      text: "In right triangle $XYZ$, angle $Z$ is the right angle and $\\sin X = \\frac{5}{13}$. What is $\\cos Y$?",
+      choices: ["$\\frac{12}{13}$", "$\\frac{13}{5}$", "$\\frac{5}{13}$", "$\\frac{5}{12}$"],
+      right: 2,
+      why: "The sine says the side opposite $X$ is 5 and the hypotenuse is 13. That side touches $Y$, so it is adjacent to $Y$: $\\cos Y = \\frac{5}{13}$. $\\frac{12}{13}$ is $\\cos X$, the **Wrong corner** trap.",
+      twin: {
+        text: "In right triangle $ABC$, angle $C$ is the right angle and $\\sin A = \\frac{3}{5}$. What is $\\cos B$?",
+        choices: ["$\\frac{3}{5}$", "$\\frac{4}{5}$", "$\\frac{5}{3}$", "$\\frac{3}{4}$"],
+        right: 0,
+        why: "The sine says the side opposite $A$ is 3 and the hypotenuse is 5. That side touches $B$, so it is adjacent to $B$: $\\cos B = \\frac{3}{5}$. $\\frac{4}{5}$ is $\\cos A$, the **Wrong corner** trap.",
       },
     },
   ],
@@ -126,12 +74,6 @@ const lesson: Lesson = {
     ],
     type: ["sin(30)", "20sin(35)"],
     note: "With angle $A$ of 35° and hypotenuse 20, the side opposite $A$ is about 11.47. Ratio questions with no angle given, like $\\sin A = \\frac{3}{5}$ so $\\cos B = \\frac{3}{5}$, are faster by hand.",
-  },
-  check: {
-    text: "In right triangle $DEF$, angle $F$ is the right angle, $DF = 20$, $EF = 21$ and $DE = 29$. What is $\\tan D$?",
-    choices: ["$\\frac{20}{29}$", "$\\frac{21}{29}$", "$\\frac{20}{21}$", "$\\frac{21}{20}$"],
-    right: 3,
-    why: "From $D$, the opposite side is $EF = 21$ and the adjacent side is $DF = 20$. Tangent is opposite over adjacent, so $\\tan D = \\frac{21}{20}$. $\\frac{20}{21}$ is a Flipped ratio. $\\frac{21}{29}$ is $\\sin D$ and $\\frac{20}{29}$ is $\\cos D$.",
   },
   quiz: [
     {

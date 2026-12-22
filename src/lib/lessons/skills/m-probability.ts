@@ -2,14 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "m-probability",
-  tests:
-    "Finding a probability from counts, often in a two-way table, including a conditional probability where the question limits you to one row or column.",
   spot: "A table of counts with row and column totals, and the words probability, chosen at random, given that, or of those.",
-  idea: [
-    "A **probability** is a fraction: the outcomes you want over the total. It always runs from 0 to 1.",
-    "In a two-way table, the hard part is choosing the **total**. A person chosen from everyone means the grand total.",
-    "Words like given that, of those, or a student who plays a sport make it a **conditional** probability. The total shrinks to that one row or column.",
-  ],
   rules: [
     "$P = \\frac{\\text{wanted}}{\\text{total}}$",
     "From everyone: the grand total",
@@ -38,106 +31,49 @@ const lesson: Lesson = {
       "Divide, and simplify to match the choices.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "Given a sport",
-      problem:
-        "The table shows 200 students by grade and by whether they play a sport. One student who plays a sport is chosen at random. What is the probability that the student is in grade 10?",
+      text: "The table shows 180 students by grade and by whether they are in the band. One student who is in the band is chosen at random. What is the probability that the student is in grade 11?",
       figure: {
         kind: "data",
         chart: "table",
-        head: ["", "Sport", "No sport", "Total"],
+        head: ["", "Band", "No band", "Total"],
         rows: [
-          ["Grade 9", "30", "50", "80"],
-          ["Grade 10", "42", "78", "120"],
-          ["Total", "72", "128", "200"],
-        ],
-        highlight: [
-          [1, 1],
-          [2, 1],
+          ["Grade 11", "24", "66", "90"],
+          ["Grade 12", "36", "54", "90"],
+          ["Total", "60", "120", "180"],
         ],
       },
-      steps: [
-        {
-          say: "The words who plays a sport limit you to the Sport column. Its total is the bottom.",
-          show: "$\\text{total} = 72$",
-        },
-        { say: "Of those 72, count the grade 10 students for the top.", show: "$42$" },
-        { say: "Divide and simplify.", show: "$\\frac{42}{72} = \\frac{7}{12}$" },
-      ],
-      answer: "$\\frac{7}{12}$",
-      checkIn: {
-        text: "The table shows 180 students by grade and by whether they are in the band. One student who is in the band is chosen at random. What is the probability that the student is in grade 11?",
+      choices: ["$\\frac{2}{5}$", "$\\frac{2}{15}$", "$\\frac{4}{15}$", "$\\frac{3}{5}$"],
+      right: 0,
+      why: "Who is in the band limits you to the Band column, so the bottom is its total, 60. Of those, 24 are in grade 11: $\\frac{24}{60} = \\frac{2}{5}$. $\\frac{2}{15}$ uses all 180 students, the **Grand total** trap.",
+      twin: {
+        text: "The table shows 100 students by grade and by whether they walk or bike to school. One student who walks is chosen at random. What is the probability that the student is in grade 10?",
         figure: {
           kind: "data",
           chart: "table",
-          head: ["", "Band", "No band", "Total"],
+          head: ["", "Walk", "Bike", "Total"],
           rows: [
-            ["Grade 11", "24", "66", "90"],
-            ["Grade 12", "36", "54", "90"],
-            ["Total", "60", "120", "180"],
+            ["Grade 9", "18", "32", "50"],
+            ["Grade 10", "30", "20", "50"],
+            ["Total", "48", "52", "100"],
           ],
         },
-        choices: ["$\\frac{2}{5}$", "$\\frac{2}{15}$", "$\\frac{4}{15}$", "$\\frac{3}{5}$"],
-        right: 0,
-        why: "Who is in the band limits you to the Band column, so the bottom is its total, 60. Of those, 24 are in grade 11: $\\frac{24}{60} = \\frac{2}{5}$. $\\frac{2}{15}$ uses all 180 students, the **Grand total** trap.",
-        twin: {
-          text: "The table shows 100 students by grade and by whether they walk or bike to school. One student who walks is chosen at random. What is the probability that the student is in grade 10?",
-          figure: {
-            kind: "data",
-            chart: "table",
-            head: ["", "Walk", "Bike", "Total"],
-            rows: [
-              ["Grade 9", "18", "32", "50"],
-              ["Grade 10", "30", "20", "50"],
-              ["Total", "48", "52", "100"],
-            ],
-          },
-          choices: ["$\\frac{3}{10}$", "$\\frac{3}{5}$", "$\\frac{5}{8}$", "$\\frac{3}{8}$"],
-          right: 2,
-          why: "Who walks limits you to the Walk column, so the bottom is its total, 48. Of those, 30 are in grade 10: $\\frac{30}{48} = \\frac{5}{8}$. $\\frac{3}{10}$ uses all 100 students, the **Grand total** trap.",
-        },
+        choices: ["$\\frac{3}{10}$", "$\\frac{3}{5}$", "$\\frac{5}{8}$", "$\\frac{3}{8}$"],
+        right: 2,
+        why: "Who walks limits you to the Walk column, so the bottom is its total, 48. Of those, 30 are in grade 10: $\\frac{30}{48} = \\frac{5}{8}$. $\\frac{3}{10}$ uses all 100 students, the **Grand total** trap.",
       },
     },
     {
-      title: "Given tea",
-      problem:
-        "A survey asked 160 adults whether they prefer tea or coffee. Of the 70 adults under 30, 28 prefer tea. Of the 90 adults 30 or older, 54 prefer tea. One adult who prefers tea is chosen at random. What is the probability that the adult is under 30?",
-      figure: {
-        kind: "data",
-        chart: "table",
-        head: ["", "Tea", "Coffee", "Total"],
-        rows: [
-          ["Under 30", "28", "42", "70"],
-          ["30 or older", "54", "36", "90"],
-          ["Total", "82", "78", "160"],
-        ],
-        highlight: [
-          [0, 1],
-          [2, 1],
-        ],
-      },
-      steps: [
-        {
-          say: "The words who prefers tea limit you to tea drinkers. Add them up for the bottom.",
-          show: "$28 + 54 = 82$",
-        },
-        { say: "Of those 82, count the adults under 30 for the top.", show: "$28$" },
-        { say: "Divide and simplify.", show: "$\\frac{28}{82} = \\frac{14}{41}$" },
-      ],
-      answer: "$\\frac{14}{41}$",
-      tryFrom: 1,
-      checkIn: {
-        text: "A survey asked 120 teens whether they prefer cats or dogs. Of the 50 teens under 15, 20 prefer cats. Of the 70 teens 15 or older, 28 prefer cats. One teen who prefers cats is chosen at random. What is the probability that the teen is under 15?",
-        choices: ["$\\frac{2}{5}$", "$\\frac{5}{12}$", "$\\frac{1}{6}$", "$\\frac{7}{12}$"],
-        right: 1,
-        why: "Who prefers cats limits you to cat lovers: $20 + 28 = 48$ for the bottom. Of those, 20 are under 15: $\\frac{20}{48} = \\frac{5}{12}$. $\\frac{2}{5}$ is $\\frac{20}{50}$, the **Flipped condition** trap: it finds cats given under 15.",
-        twin: {
-          text: "A survey asked 200 voters whether they support a new park. Of the 80 voters under 40, 48 support it. Of the 120 voters 40 or older, 60 support it. One voter who supports the park is chosen at random. What is the probability that the voter is under 40?",
-          choices: ["$\\frac{3}{5}$", "$\\frac{6}{25}$", "$\\frac{5}{9}$", "$\\frac{4}{9}$"],
-          right: 3,
-          why: "Who supports the park limits you to supporters: $48 + 60 = 108$ for the bottom. Of those, 48 are under 40: $\\frac{48}{108} = \\frac{4}{9}$. $\\frac{3}{5}$ is $\\frac{48}{80}$, the **Flipped condition** trap: it finds support given under 40.",
-        },
+      text: "A survey asked 120 teens whether they prefer cats or dogs. Of the 50 teens under 15, 20 prefer cats. Of the 70 teens 15 or older, 28 prefer cats. One teen who prefers cats is chosen at random. What is the probability that the teen is under 15?",
+      choices: ["$\\frac{2}{5}$", "$\\frac{5}{12}$", "$\\frac{1}{6}$", "$\\frac{7}{12}$"],
+      right: 1,
+      why: "Who prefers cats limits you to cat lovers: $20 + 28 = 48$ for the bottom. Of those, 20 are under 15: $\\frac{20}{48} = \\frac{5}{12}$. $\\frac{2}{5}$ is $\\frac{20}{50}$, the **Flipped condition** trap: it finds cats given under 15.",
+      twin: {
+        text: "A survey asked 200 voters whether they support a new park. Of the 80 voters under 40, 48 support it. Of the 120 voters 40 or older, 60 support it. One voter who supports the park is chosen at random. What is the probability that the voter is under 40?",
+        choices: ["$\\frac{3}{5}$", "$\\frac{6}{25}$", "$\\frac{5}{9}$", "$\\frac{4}{9}$"],
+        right: 3,
+        why: "Who supports the park limits you to supporters: $48 + 60 = 108$ for the bottom. Of those, 48 are under 40: $\\frac{48}{108} = \\frac{4}{9}$. $\\frac{3}{5}$ is $\\frac{48}{80}$, the **Flipped condition** trap: it finds support given under 40.",
       },
     },
   ],
@@ -165,12 +101,6 @@ const lesson: Lesson = {
     ],
     type: ["42/72"],
     note: "The screen shows 0.58333, and the fraction button turns it into 7/12. Choosing the total is the whole skill, and the calculator cannot do that part. Use it only for awkward divisions.",
-  },
-  check: {
-    text: "In a class of 30 students, 12 have a pet dog. Of the dog owners, 5 also have a cat. One student is chosen at random from the whole class. What is the probability that the student has both a dog and a cat?",
-    choices: ["$\\frac{1}{6}$", "$\\frac{2}{5}$", "$\\frac{5}{12}$", "$\\frac{17}{30}$"],
-    right: 0,
-    why: "The student comes from the whole class, so there is no limit and the bottom is 30. The top is the 5 with both pets: $\\frac{5}{30} = \\frac{1}{6}$. $\\frac{5}{12}$ shrinks the total to dog owners, but the question did not say given a dog. $\\frac{2}{5}$ is the chance of a dog, and $\\frac{17}{30}$ adds 5 and 12.",
   },
   quiz: [
     {

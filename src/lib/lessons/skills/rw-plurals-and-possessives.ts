@@ -2,14 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "rw-plurals-and-possessives",
-  tests:
-    "Choosing between plural, possessive and contraction forms: sisters, sister's, sisters', and its or it's, their or they're.",
   spot: "The choices are the same word with the apostrophe in different places, or with no apostrophe at all.",
-  idea: [
-    "An **apostrophe** in a noun shows ownership. A plain plural, meaning more than one, never needs one: <i>The farmers sold apples.</i>",
-    "To tell them apart, look right after the word for an **owned thing**. <i>The farmer's truck</i> has one owner. <i>The farmers' trucks</i> have many owners.",
-    "Pronouns work the other way. Its, their and whose show ownership with **no apostrophe**. It's, they're and who's are short for it is, they are and who is.",
-  ],
   rules: [
     "More than one: farmers",
     "One owner: farmer's",
@@ -35,85 +28,37 @@ const lesson: Lesson = {
       "For pronouns, say the contraction in full. If it is or they are does not fit, use its or their.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "Two owners",
+      text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
       passage:
-        "The two sisters opened a small bookstore together right after college. Today, the ______ shop is known across the city for its cozy reading nook and its gray cat, Pickles.",
-      problem:
-        "Which choice completes the text so that it conforms to the conventions of Standard English?",
-      choices: ["sister's", "sisters", "sisters'", "sisters's"],
-      right: 2,
-      steps: [
-        {
-          say: "Look right after the blank: shop. The shop belongs to the sisters, so the word needs an apostrophe.",
-        },
-        { say: "Count the owners: the two sisters, so **more than one**." },
-        { say: "More than one owner ending in s takes an apostrophe after the s: sisters'." },
-        {
-          say: "Sisters has no apostrophe, so it owns nothing. Sister's gives the shop to one sister. Sisters's is not a correct form.",
-        },
-      ],
-      answer: "sisters'",
-      checkIn: {
+        "The three brothers built a treehouse in their backyard last summer. The ______ treehouse now has a rope ladder and a small window.",
+      choices: ["brothers'", "brother's", "brothers", "brothers's"],
+      right: 0,
+      why: "Three brothers own one treehouse, so take the plural, brothers, and add an apostrophe after the s: brothers'. Brother's would mean one brother owns it, the **Wrong number of owners** trap, and brothers with no apostrophe shows no owner at all.",
+      twin: {
         text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
         passage:
-          "The three brothers built a treehouse in their backyard last summer. The ______ treehouse now has a rope ladder and a small window.",
-        choices: ["brothers'", "brother's", "brothers", "brothers's"],
-        right: 0,
-        why: "Three brothers own one treehouse, so take the plural, brothers, and add an apostrophe after the s: brothers'. Brother's would mean one brother owns it, the **Wrong number of owners** trap, and brothers with no apostrophe shows no owner at all.",
-        twin: {
-          text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
-          passage:
-            "Both teams practiced on the same field all week. On Saturday, the two ______ coaches shook hands before the game began.",
-          choices: ["team's", "teams'", "teams", "teams's"],
-          right: 1,
-          why: "Two teams each have a coach, so use the plural, teams, with an apostrophe after the s: teams'. Team's points to one team, the **Wrong number of owners** trap, and teams with no apostrophe shows no ownership.",
-        },
+          "Both teams practiced on the same field all week. On Saturday, the two ______ coaches shook hands before the game began.",
+        choices: ["team's", "teams'", "teams", "teams's"],
+        right: 1,
+        why: "Two teams each have a coach, so use the plural, teams, with an apostrophe after the s: teams'. Team's points to one team, the **Wrong number of owners** trap, and teams with no apostrophe shows no ownership.",
       },
     },
     {
-      title: "Two words change",
+      text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
       passage:
-        "Sea turtles return to the beach where they hatched to lay their own eggs. A mother turtle digs a nest in the sand with ______ and then covers the eggs before crawling back to the sea.",
-      problem:
-        "Which choice completes the text so that it conforms to the conventions of Standard English?",
-      choices: [
-        "it's back flippers",
-        "its back flippers",
-        "its back flipper's",
-        "it's back flipper's",
-      ],
-      right: 1,
-      steps: [
-        {
-          say: "Two words change: its or it's, and flippers or flipper's. Check each one on its own.",
-        },
-        {
-          say: "Say it's in full: digs a nest with it is back flippers. That makes no sense, so use its.",
-        },
-        {
-          say: "Do the flippers own anything? The word after them is and, so nothing is owned: the plain plural flippers.",
-        },
-        { say: "Only its back flippers gets both words right." },
-      ],
-      answer: "its back flippers",
-      tryFrom: 2,
-      checkIn: {
+        "The old oak tree in the town square is over two hundred years old. Every fall, ______ leaves turn bright orange before they drop.",
+      choices: ["it's", "its'", "its", "it is"],
+      right: 2,
+      why: "The leaves belong to the tree, so use the possessive its, with no apostrophe. It's and it is both mean \"it is,\" which makes no sense here, the **Its or it's** trap, and its' is never correct.",
+      twin: {
         text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
         passage:
-          "The old oak tree in the town square is over two hundred years old. Every fall, ______ leaves turn bright orange before they drop.",
-        choices: ["it's", "its'", "its", "it is"],
-        right: 2,
-        why: "The leaves belong to the tree, so use the possessive its, with no apostrophe. It's and it is both mean \"it is,\" which makes no sense here, the **Its or it's** trap, and its' is never correct.",
-        twin: {
-          text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
-          passage:
-            "A hermit crab does not grow its own shell. When ______ current shell gets too small, the crab moves into a larger empty one.",
-          choices: ["its", "it's", "its'", "it is"],
-          right: 0,
-          why: "The shell belongs to the crab, so use the possessive its, with no apostrophe. It's means \"it is,\" the **Its or it's** trap, and its' is never correct.",
-        },
+          "A hermit crab does not grow its own shell. When ______ current shell gets too small, the crab moves into a larger empty one.",
+        choices: ["its", "it's", "its'", "it is"],
+        right: 0,
+        why: "The shell belongs to the crab, so use the possessive its, with no apostrophe. It's means \"it is,\" the **Its or it's** trap, and its' is never correct.",
       },
     },
   ],
@@ -139,14 +84,6 @@ const lesson: Lesson = {
       "If the long form makes sense, use the apostrophe. If not, use the form without one.",
       "For a noun, look at the next word. If it is owned, add an apostrophe; if not, keep the plural plain.",
     ],
-  },
-  check: {
-    passage:
-      "After months of long shifts, the city's bus drivers asked the transit office for new schedules this fall. ______ hoping the changes will give them longer breaks between routes.",
-    text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
-    choices: ["Their", "There", "They're", "Theyre"],
-    right: 2,
-    why: "Say the contraction in full: they are hoping the changes will give them longer breaks. That makes sense, so the answer is they're. Their shows ownership, but nothing follows for the drivers to own; the next word is hoping. There points to a place. Theyre is missing its apostrophe, so it is not a word.",
   },
   quiz: [
     {

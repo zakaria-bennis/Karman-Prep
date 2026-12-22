@@ -5,14 +5,7 @@ const STEM =
 
 const lesson: Lesson = {
   id: "rw-unneeded-punctuation",
-  tests:
-    "Seeing when no mark belongs: no comma, colon or semicolon between parts of a sentence that go together.",
   spot: "One choice has no mark at all, and the others put a comma, colon or semicolon in the same spot.",
-  idea: [
-    "Every mark needs a reason. If **no rule asks for a mark**, leave it out.",
-    "Some pairs always stay together: a **subject and its verb**, a verb and what it acts on, and a word like of or to and what follows it.",
-    "A long subject still takes no comma before its verb. And a spot where you would **pause** for breath is not a reason for a mark.",
-  ],
   rules: ["Subject and verb: no mark", "Verb and what follows: no mark", "No rule, no mark"],
   figure: {
     kind: "sentence",
@@ -32,88 +25,47 @@ const lesson: Lesson = {
       "Add a mark only if a rule asks: two full sentences, an extra part, a list or an opening clause.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "Long subject",
+      text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
       passage:
-        "The students who signed up for the spring trip to the national ______ in the gym after school on Thursday to plan their route. Each student should bring a water bottle.",
-      problem: STEM,
-      choices: ["park, meet", "park meet", "park: meet", "park; meet"],
-      right: 1,
-      steps: [
-        {
-          say: "Read it with no mark: The students who signed up for the spring trip to the national park meet in the gym.",
-        },
-        {
-          say: "The blank sits between the long subject, which ends in park, and its verb, **meet**.",
-        },
-        { say: "No rule puts a mark between a subject and its verb, however long the subject is." },
-        {
-          say: "The comma is where you might pause, but a pause is not a rule. The colon and the semicolon cut the subject off from its verb.",
-        },
+        "The players who scored the most points in last week's ______ a trophy at Friday's school assembly.",
+      choices: [
+        "tournament receive",
+        "tournament, receive",
+        "tournament; receive",
+        "tournament: receive",
       ],
-      answer: "park meet",
-      checkIn: {
+      right: 0,
+      why: 'The long subject, "the players who scored the most points in last week\'s tournament," goes straight into its verb, receive, with nothing between them. A comma there splits the subject from its verb, the **Long subject** trap.',
+      twin: {
         text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
         passage:
-          "The players who scored the most points in last week's ______ a trophy at Friday's school assembly.",
+          "The box of old letters found in the attic of the old ______ to the town's history museum.",
         choices: [
-          "tournament receive",
-          "tournament, receive",
-          "tournament; receive",
-          "tournament: receive",
+          "farmhouse, was given",
+          "farmhouse; was given",
+          "farmhouse was given",
+          "farmhouse: was given",
         ],
-        right: 0,
-        why: 'The long subject, "the players who scored the most points in last week\'s tournament," goes straight into its verb, receive, with nothing between them. A comma there splits the subject from its verb, the **Long subject** trap.',
-        twin: {
-          text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
-          passage:
-            "The box of old letters found in the attic of the old ______ to the town's history museum.",
-          choices: [
-            "farmhouse, was given",
-            "farmhouse; was given",
-            "farmhouse was given",
-            "farmhouse: was given",
-          ],
-          right: 2,
-          why: 'The whole subject, "the box of old letters found in the attic of the old farmhouse," runs straight into its verb, was given. Any mark between them splits the subject from its verb, the **Long subject** trap.',
-        },
+        right: 2,
+        why: 'The whole subject, "the box of old letters found in the attic of the old farmhouse," runs straight into its verb, was given. Any mark between them splits the subject from its verb, the **Long subject** trap.',
       },
     },
     {
-      title: "Verb and what",
+      text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
       passage:
-        "In her report, the city planner ______ the new bus lanes had cut the average commute by about six minutes. The city council plans to add two more lanes next year.",
-      problem: STEM,
-      choices: ["found, that", "found: that", "found that", "found; that"],
-      right: 2,
-      steps: [
-        {
-          say: "Read it with no mark: the city planner found that the new bus lanes had cut the commute.",
-        },
-        { say: "The blank sits between the verb, found, and what she found." },
-        {
-          say: "No rule asks for a mark there. It is not two full sentences, an extra part or a list.",
-        },
-        { say: "So found that takes no mark at all." },
-      ],
-      answer: "found that",
-      tryFrom: 2,
-      checkIn: {
+        "In the article, the scientist ______ the lake's water had grown warmer over the last ten years.",
+      choices: ["explained, that", "explained that", "explained: that", "explained; that"],
+      right: 1,
+      why: "Nothing should come between a verb and the that-clause that tells what was explained. A colon after a verb is the **Colon after a verb** trap, and a comma there is the **Pause trap**.",
+      twin: {
         text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
         passage:
-          "In the article, the scientist ______ the lake's water had grown warmer over the last ten years.",
-        choices: ["explained, that", "explained that", "explained: that", "explained; that"],
-        right: 1,
-        why: "Nothing should come between a verb and the that-clause that tells what was explained. A colon after a verb is the **Colon after a verb** trap, and a comma there is the **Pause trap**.",
-        twin: {
-          text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
-          passage:
-            "During the meeting, the coach ______ the team would practice twice a day before the final game.",
-          choices: ["announced; that", "announced: that", "announced, that", "announced that"],
-          right: 3,
-          why: "The that-clause tells what the coach announced, so it follows the verb with no mark between them. A colon there is the **Colon after a verb** trap, and a comma is the **Pause trap**.",
-        },
+          "During the meeting, the coach ______ the team would practice twice a day before the final game.",
+        choices: ["announced; that", "announced: that", "announced, that", "announced that"],
+        right: 3,
+        why: "The that-clause tells what the coach announced, so it follows the verb with no mark between them. A colon there is the **Colon after a verb** trap, and a comma is the **Pause trap**.",
       },
     },
   ],
@@ -139,14 +91,6 @@ const lesson: Lesson = {
       "If it reads smoothly and makes sense, the no-mark choice is usually right.",
       "Pick a choice with a mark only when you can name the rule that asks for it.",
     ],
-  },
-  check: {
-    passage:
-      "A recent survey ______ more than 500 teenagers found that most of them read for fun at least once a week. The results surprised the librarians who ran it.",
-    text: STEM,
-    choices: ["of", "of:", "of,", "of;"],
-    right: 0,
-    why: "Read it with no mark: A recent survey of more than 500 teenagers found that most of them read for fun. The blank sits between of and its object, so no rule asks for a mark. The colon cuts of off from what it is about, the comma is the Pause trap, and a semicolon needs a full sentence on both sides.",
   },
   quiz: [
     {

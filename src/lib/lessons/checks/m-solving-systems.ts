@@ -25,8 +25,6 @@ const sum = (...k: [number, number, number, number, number, number]) => {
 };
 
 const checks: LessonChecks = {
-  examples: [ex0x + ex0y, [ex1x, 2 * ex1x - 1]],
-  check: checkY,
   quiz: [
     3 * q0x - 4,
     // 2(2x - 5y = 18) gives 4x - 10y = 36; subtracting it from the first cancels x.
@@ -37,7 +35,7 @@ const checks: LessonChecks = {
     q4x - q4y,
   ],
   // check-ins, worked out blind from the questions alone: [check-in, twin] per example
-  checkIns: [
+  tries: [
     // Cramer's rule for ax + by = c, dx + ey = f
     [sum(2, 3, 11, 5, -6, 14), sum(3, 1, 20, 2, -3, 6)],
     [

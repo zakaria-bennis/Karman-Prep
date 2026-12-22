@@ -9,8 +9,6 @@ const a4 = -30 / (3 * -5);
 const q4 = (x: number) => a4 * (x + 3) * (x - 5);
 
 const checks: LessonChecks = {
-  examples: [f0(-18 / (2 * -3)), f1((-1 + 7) / 2)],
-  check: [8 / 2, g(8 / 2)],
   quiz: [
     q0((2 + 8) / 2),
     { text: "x = -\\frac{-12}{2(2)} = 3" },
@@ -20,7 +18,7 @@ const checks: LessonChecks = {
     q4((-3 + 5) / 2),
   ],
   // check-ins, worked out blind from the questions alone: [check-in, twin] per example
-  checkIns: [
+  tries: [
     // the vertex sits at x = -b / (2a), or midway between the zeros
     [
       ((x: number) => -2 * x ** 2 + 12 * x - 5)(-12 / (2 * -2)),

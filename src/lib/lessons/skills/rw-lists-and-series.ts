@@ -5,14 +5,7 @@ const STEM =
 
 const lesson: Lesson = {
   id: "rw-lists-and-series",
-  tests:
-    "Choosing the marks between the items in a list of three or more: commas, or semicolons when the items have commas inside them.",
   spot: "A list of three or more items, and the choices differ in the comma, semicolon or other mark after one item.",
-  idea: [
-    "Items in a list are usually split by **commas**, with one before the final and.",
-    "When any item already has a comma inside it, such as a city and its state, commas can no longer show where items end. Then **semicolons** split the items, and the commas stay inside them.",
-    "Use the **same mark** between every pair of items. And nothing goes between the last item and the verb that follows it.",
-  ],
   rules: ["Plain items: commas", "Commas inside items: semicolons", "No mark before the verb"],
   figure: {
     kind: "sentence",
@@ -36,78 +29,35 @@ const lesson: Lesson = {
       "Check the ends: no mark between the last item and its verb.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "Commas inside items",
+      text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
       passage:
-        "The new library will offer free classes on three subjects: coding, which starts in ______ painting, which starts in March; and Spanish, which starts in April. Sign-ups open next week at the front desk.",
-      problem: STEM,
-      choices: ["January,", "January;", "January", "January:"],
-      right: 1,
-      steps: [
-        {
-          say: "Find the items: coding, painting and Spanish, each with a part that says when it starts.",
-        },
-        {
-          say: "Each item has a comma inside it, so commas cannot show where one item ends and the next begins.",
-        },
-        {
-          say: "The other items are already split by semicolons, so this one needs a **semicolon** too.",
-        },
-        {
-          say: "A comma would mix marks and blur where coding ends. No mark runs two items together, and a colon does not belong in the middle of a list.",
-        },
-      ],
-      answer: "January;",
-      checkIn: {
+        "The tour visits three cities: Austin, which is known for ______ Denver, which sits near the mountains; and Seattle, which is famous for its coffee.",
+      choices: ["music;", "music,", "music", "music:"],
+      right: 0,
+      why: "The items already have commas inside them, so semicolons separate the items to keep them clear. A comma there blurs where one city ends and the next begins, the **Mixed marks** trap.",
+      twin: {
         text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
         passage:
-          "The tour visits three cities: Austin, which is known for ______ Denver, which sits near the mountains; and Seattle, which is famous for its coffee.",
-        choices: ["music;", "music,", "music", "music:"],
-        right: 0,
-        why: "The items already have commas inside them, so semicolons separate the items to keep them clear. A comma there blurs where one city ends and the next begins, the **Mixed marks** trap.",
-        twin: {
-          text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
-          passage:
-            "The club elected three officers: Ana, who will lead ______ Ben, who will keep the records; and Chloe, who will manage the money.",
-          choices: ["meetings,", "meetings", "meetings;", "meetings:"],
-          right: 2,
-          why: "Each officer comes with a comma inside the item, so semicolons must separate the items, as the one after records shows. A comma there is the **Mixed marks** trap.",
-        },
+          "The club elected three officers: Ana, who will lead ______ Ben, who will keep the records; and Chloe, who will manage the money.",
+        choices: ["meetings,", "meetings", "meetings;", "meetings:"],
+        right: 2,
+        why: "Each officer comes with a comma inside the item, so semicolons must separate the items, as the one after records shows. A comma there is the **Mixed marks** trap.",
       },
     },
     {
-      title: "Before the verb",
-      passage:
-        "Carrots, beets, and ______ grow well in the cool, damp soil of the valley. Farmers there often plant all three in the same field in early spring.",
-      problem: STEM,
-      choices: ["potatoes,", "potatoes;", "potatoes", "potatoes:"],
-      right: 2,
-      steps: [
-        { say: "Find the items: carrots, beets, and potatoes." },
-        {
-          say: "No item has a comma inside it, so commas between the items are right, including the one before and.",
-        },
-        {
-          say: "After the last item comes the verb, grow. The three items are the subject, and nothing goes between a subject and its verb.",
-        },
-        { say: "So potatoes takes no mark at all." },
-      ],
-      answer: "potatoes",
-      tryFrom: 2,
-      checkIn: {
+      text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
+      passage: "Apples, pears, and ______ ripen in the orchard behind the school each fall.",
+      choices: ["plums;", "plums", "plums,", "plums:"],
+      right: 1,
+      why: "The list of fruits is the subject of the sentence, and a subject goes straight into its verb, ripen, with no comma. A comma after the last item is the **Comma before the verb** trap.",
+      twin: {
         text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
-        passage: "Apples, pears, and ______ ripen in the orchard behind the school each fall.",
-        choices: ["plums;", "plums", "plums,", "plums:"],
-        right: 1,
-        why: "The list of fruits is the subject of the sentence, and a subject goes straight into its verb, ripen, with no comma. A comma after the last item is the **Comma before the verb** trap.",
-        twin: {
-          text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
-          passage: "Rain, wind, and ______ made the long drive home slow and tiring.",
-          choices: ["fog,", "fog;", "fog:", "fog"],
-          right: 3,
-          why: "Rain, wind, and fog together are the subject, and the verb made follows with no mark between them. A comma after the last item is the **Comma before the verb** trap.",
-        },
+        passage: "Rain, wind, and ______ made the long drive home slow and tiring.",
+        choices: ["fog,", "fog;", "fog:", "fog"],
+        right: 3,
+        why: "Rain, wind, and fog together are the subject, and the verb made follows with no mark between them. A comma after the last item is the **Comma before the verb** trap.",
       },
     },
   ],
@@ -133,19 +83,6 @@ const lesson: Lesson = {
       "If any box holds a comma, the marks between boxes must be semicolons.",
       "Make every mark between boxes the same, and leave the space after the last box empty when a verb follows.",
     ],
-  },
-  check: {
-    passage:
-      "The science fair had projects on many topics, ______ robots, and plant growth. The judges spent the most time at a table covered with homemade weather stations.",
-    text: STEM,
-    choices: [
-      "such as: volcanoes,",
-      "such as, volcanoes,",
-      "such as volcanoes,",
-      "such as volcanoes;",
-    ],
-    right: 2,
-    why: "The items are volcanoes, robots and plant growth. None has a comma inside, so commas split them. Such as runs straight into the first item with no mark, so such as volcanoes, is right. A colon or a comma after such as breaks that rule, and a semicolon after volcanoes mixes marks with the comma after robots.",
   },
   quiz: [
     {

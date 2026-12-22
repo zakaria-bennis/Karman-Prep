@@ -14,14 +14,6 @@ function count(a: number, b: number, c: number): string {
 }
 
 const checks: LessonChecks = {
-  examples: [
-    // x^2 + 3x - 28 = 0, the positive root
-    roots(1, 3, -28)[1],
-    // discriminant 9 - 40 is negative
-    { text: "No real solutions" },
-    roots(1, -4, -1)[1],
-  ],
-  check: roots(2, -5, -3)[1],
   quiz: [
     roots(1, 2, -4)[0],
     { text: "Expand and subtract 14" },
@@ -33,7 +25,7 @@ const checks: LessonChecks = {
     sqrt(4 * 16),
   ],
   // check-ins, worked out blind from the questions alone: [check-in, twin] per example
-  checkIns: [
+  tries: [
     [(-2 + Math.sqrt(2 ** 2 + 4 * 35)) / 2, (1 + Math.sqrt(1 + 4 * 30)) / 2],
     [{ text: count(3, 2, 4) }, { text: count(9, -6, 1) }],
     [(6 + Math.sqrt(36 - 8)) / 2, (-2 + Math.sqrt(4 + 8)) / 2],

@@ -2,15 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "m-studies-and-experiments",
-  tests:
-    "Deciding what a study's design lets you conclude: whether its result reaches a larger group, and whether it can show cause and effect.",
   spot: "A paragraph on how people or things were chosen and what was done to them, then choices that each make a claim about the result.",
-  idea: [
-    "Two random steps answer two different questions. **Random selection** from a group lets the result reach that whole group.",
-    "**Random assignment** to treatments, as in an experiment, lets you say the treatment caused the difference.",
-    "With no random assignment, a study shows only an **association**: the two things go together, but something else may cause both.",
-    "With no random selection, the result reaches only subjects like the ones studied.",
-  ],
   rules: [
     "Random selection: reach that group",
     "Random assignment: cause and effect",
@@ -35,98 +27,49 @@ const lesson: Lesson = {
       "Cross out claims that are weaker than the design allows, then pick the one left.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "Volunteer experiment",
-      problem:
-        "A coach recruited 120 volunteer runners. Half were randomly assigned to stretch for 10 minutes before each run, and half did not stretch. After 6 weeks, the stretching group had fewer injuries. Which conclusion is best supported?",
+      text: "A teacher asked for volunteers and got 80 students. Half were randomly assigned to study with flashcards each night, and half were not. After a month, the flashcard group scored higher on a vocabulary test. Which conclusion is best supported?",
       choices: [
-        "No conclusion can be drawn, because the runners were volunteers.",
-        "Stretching is linked to fewer injuries, but it cannot be said to cause them.",
-        "Stretching likely caused fewer injuries among runners like those in the study.",
-        "Stretching likely causes fewer injuries for all runners.",
+        "No conclusion can be drawn, because the students were volunteers.",
+        "Using flashcards is linked to higher scores, but it cannot be said to cause them.",
+        "Using flashcards likely causes higher scores for all students.",
+        "Using flashcards likely caused higher scores among students like those in the study.",
       ],
-      right: 2,
-      steps: [
-        {
-          say: "Random selection? No. The runners volunteered, so the result reaches only runners like them.",
-        },
-        {
-          say: "Random assignment? Yes. The coach gave out stretching at random, so a cause is fair to claim.",
-        },
-        {
-          say: "Cross out all runners, which reaches too far, and the two claims that are too weak: no conclusion, and linked only.",
-        },
-      ],
-      answer: "Stretching likely caused fewer injuries among runners like those in the study.",
-      checkIn: {
-        text: "A teacher asked for volunteers and got 80 students. Half were randomly assigned to study with flashcards each night, and half were not. After a month, the flashcard group scored higher on a vocabulary test. Which conclusion is best supported?",
+      right: 3,
+      why: "The students volunteered, so the result reaches only students like them. But the flashcards were given out at random, so a cause is fair to claim. Saying they are only linked is the **Too timid** trap.",
+      twin: {
+        text: "A gym asked for volunteers and got 60 members. Half were randomly assigned to a new workout plan, and half kept their usual plan. After 8 weeks, the new plan group lifted more weight, on average. Which conclusion is best supported?",
         choices: [
-          "No conclusion can be drawn, because the students were volunteers.",
-          "Using flashcards is linked to higher scores, but it cannot be said to cause them.",
-          "Using flashcards likely causes higher scores for all students.",
-          "Using flashcards likely caused higher scores among students like those in the study.",
+          "No conclusion can be drawn, because the members were volunteers.",
+          "The new plan likely caused heavier lifts among members like those in the study.",
+          "The new plan is linked to heavier lifts, but it cannot be said to cause them.",
+          "The new plan likely causes heavier lifts for all gym members.",
         ],
-        right: 3,
-        why: "The students volunteered, so the result reaches only students like them. But the flashcards were given out at random, so a cause is fair to claim. Saying they are only linked is the **Too timid** trap.",
-        twin: {
-          text: "A gym asked for volunteers and got 60 members. Half were randomly assigned to a new workout plan, and half kept their usual plan. After 8 weeks, the new plan group lifted more weight, on average. Which conclusion is best supported?",
-          choices: [
-            "No conclusion can be drawn, because the members were volunteers.",
-            "The new plan likely caused heavier lifts among members like those in the study.",
-            "The new plan is linked to heavier lifts, but it cannot be said to cause them.",
-            "The new plan likely causes heavier lifts for all gym members.",
-          ],
-          right: 1,
-          why: "The plan was given out at random, so a cause is fair to claim. But the members volunteered, so the result reaches only members like them. All gym members is the **Reaching too far** trap.",
-        },
+        right: 1,
+        why: "The plan was given out at random, so a cause is fair to claim. But the members volunteered, so the result reaches only members like them. All gym members is the **Reaching too far** trap.",
       },
     },
     {
-      title: "Random survey",
-      problem:
-        "A city chose 500 of its adults at random and asked how often they use the city's parks and how they rate their own health. Adults who used the parks more often rated their health higher, on average. Which conclusion is best supported?",
+      text: "A school district chose 400 of its students at random and asked how many hours they sleep and what their average grade is. Students who slept more had higher grades, on average. Which conclusion is best supported?",
       choices: [
-        "Using the parks more often causes better health for the city's adults.",
-        "Among the city's adults, more park use is linked to higher health ratings.",
-        "Among adults in every city, more park use is linked to higher health ratings.",
-        "Using the parks more often causes better health, but only for the 500 adults surveyed.",
+        "Among the district's students, more sleep is linked to higher grades.",
+        "Sleeping more causes higher grades for the district's students.",
+        "Among students in every district, more sleep is linked to higher grades.",
+        "Sleeping more causes higher grades, but only for the 400 students surveyed.",
       ],
-      right: 1,
-      steps: [
-        {
-          say: "Random selection? Yes, from the city's adults. The result can reach all of the city's adults.",
-        },
-        {
-          say: "Random assignment? No. People chose how often to visit, so healthy people may simply visit more. Only a link is fair.",
-        },
-        {
-          say: "Keep the claim that is a link and stays inside this city. Both cause claims go, and so does every city.",
-        },
-      ],
-      answer: "Among the city's adults, more park use is linked to higher health ratings.",
-      tryFrom: 1,
-      checkIn: {
-        text: "A school district chose 400 of its students at random and asked how many hours they sleep and what their average grade is. Students who slept more had higher grades, on average. Which conclusion is best supported?",
+      right: 0,
+      why: "The students were chosen at random from the district, so the result reaches the whole district. No one was assigned to sleep more, so only a link is fair. The two cause claims fall for the **Cause from a survey** trap.",
+      twin: {
+        text: "A library chose 300 of its members at random and asked how many books they read each month and how they rate their stress. Members who read more rated their stress lower, on average. Which conclusion is best supported?",
         choices: [
-          "Among the district's students, more sleep is linked to higher grades.",
-          "Sleeping more causes higher grades for the district's students.",
-          "Among students in every district, more sleep is linked to higher grades.",
-          "Sleeping more causes higher grades, but only for the 400 students surveyed.",
+          "Reading more causes lower stress for the library's members.",
+          "Among people in every town, reading more is linked to lower stress ratings.",
+          "Among the library's members, reading more is linked to lower stress ratings.",
+          "Reading more causes lower stress, but only for the 300 members surveyed.",
         ],
-        right: 0,
-        why: "The students were chosen at random from the district, so the result reaches the whole district. No one was assigned to sleep more, so only a link is fair. The two cause claims fall for the **Cause from a survey** trap.",
-        twin: {
-          text: "A library chose 300 of its members at random and asked how many books they read each month and how they rate their stress. Members who read more rated their stress lower, on average. Which conclusion is best supported?",
-          choices: [
-            "Reading more causes lower stress for the library's members.",
-            "Among people in every town, reading more is linked to lower stress ratings.",
-            "Among the library's members, reading more is linked to lower stress ratings.",
-            "Reading more causes lower stress, but only for the 300 members surveyed.",
-          ],
-          right: 2,
-          why: "The members were chosen at random from the library, so the result reaches all its members, and no farther. No one was assigned to read more, so only a link is fair. Every town is the **Reaching too far** trap.",
-        },
+        right: 2,
+        why: "The members were chosen at random from the library, so the result reaches all its members, and no farther. No one was assigned to read more, so only a link is fair. Every town is the **Reaching too far** trap.",
       },
     },
   ],
@@ -153,17 +96,6 @@ const lesson: Lesson = {
     ],
     type: ["8.4-6.9"],
     note: "A gap like 8.4 minus 6.9 is faster by hand. Spend the time on the two random checks instead.",
-  },
-  check: {
-    text: "A gym asked its members to fill out an online survey, and 90 members replied. Members who worked out more often reported better sleep. Which conclusion is best supported?",
-    choices: [
-      "Working out more causes better sleep for the gym's members.",
-      "Among all the gym's members, more workouts are linked to better sleep.",
-      "Among the 90 members who replied, more workouts went with better sleep.",
-      "Working out more causes better sleep for the 90 members who replied.",
-    ],
-    right: 2,
-    why: "The members chose to reply, so there was no random selection, and the result reaches only those 90. No one was assigned how often to work out, so only a link is fair. All the gym's members reaches too far, and both cause claims are the **Cause from a survey** trap.",
   },
   quiz: [
     {

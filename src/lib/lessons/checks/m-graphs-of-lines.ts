@@ -2,14 +2,6 @@ import type { LessonChecks } from "./types";
 
 // Solved blind by a second writer.
 const checks: LessonChecks = {
-  examples: [
-    // y = 0: 5x = 20
-    [20 / 5, 0],
-    // y - 1 = -2(x - 3)
-    (x) => -2 * (x - 3) + 1,
-  ],
-  // x = 0: 5y = 30
-  check: [0, 30 / 5],
   quiz: [
     // y - 4 = 3(x + 2)
     (x) => 3 * (x + 2) + 4,
@@ -22,7 +14,7 @@ const checks: LessonChecks = {
     { text: "3x - 5y = 15" },
   ],
   // check-ins, worked out blind from the questions alone: [check-in, twin] per example
-  checkIns: [
+  tries: [
     [
       [24 / 3, 0],
       [30 / 2, 0],

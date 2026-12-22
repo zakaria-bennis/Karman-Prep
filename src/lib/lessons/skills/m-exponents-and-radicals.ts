@@ -2,14 +2,7 @@ import type { Lesson } from "../types";
 
 const lesson: Lesson = {
   id: "m-exponents-and-radicals",
-  tests:
-    "Rewriting expressions with the exponent rules, and switching between roots and fractional exponents.",
   spot: "Powers, roots or fractional exponents in the question or the choices, usually with the words which expression is equivalent and a range like $x > 0$.",
-  idea: [
-    "An exponent counts repeated factors. To **multiply** powers of the same base, **add** the exponents. To divide, subtract them.",
-    "A **power of a power** multiplies the exponents: $(x^3)^2 = x^6$. A **negative exponent** means one over: $x^{-2} = \\frac{1}{x^2}$.",
-    "A **fractional exponent** is a root. The bottom of the fraction is the root and the top is the power: $x^{\\frac{3}{2}} = \\sqrt{x^3}$.",
-  ],
   rules: [
     "$x^a \\cdot x^b = x^{a + b}$",
     "$\\frac{x^a}{x^b} = x^{a - b}$",
@@ -39,69 +32,34 @@ const lesson: Lesson = {
       "Write the result in the form the choices use.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "Roots to powers",
-      problem: "For $x > 0$, which expression is equivalent to $\\sqrt{x} \\cdot \\sqrt[3]{x^2}$?",
-      steps: [
-        {
-          say: "Rewrite each root as a fractional exponent. The root goes on the bottom.",
-          show: "$\\sqrt{x} = x^{\\frac{1}{2}}$ and $\\sqrt[3]{x^2} = x^{\\frac{2}{3}}$",
-        },
-        {
-          say: "Same base, multiplying, so add the exponents over a common bottom.",
-          show: "$\\frac{1}{2} + \\frac{2}{3} = \\frac{3}{6} + \\frac{4}{6} = \\frac{7}{6}$",
-        },
-        { say: "Write the single power.", show: "$x^{\\frac{7}{6}}$" },
-        {
-          say: "If the choices use roots, turn it back.",
-          show: "$x^{\\frac{7}{6}} = \\sqrt[6]{x^7}$",
-        },
+      text: "For $x > 0$, which expression is equivalent to $\\sqrt[3]{x} \\cdot \\sqrt[4]{x^3}$?",
+      choices: [
+        "$x^{\\frac{1}{4}}$",
+        "$x^{\\frac{5}{3}}$",
+        "$x^{\\frac{13}{12}}$",
+        "$x^{\\frac{4}{7}}$",
       ],
-      answer: "$x^{\\frac{7}{6}}$",
-      checkIn: {
-        text: "For $x > 0$, which expression is equivalent to $\\sqrt[3]{x} \\cdot \\sqrt[4]{x^3}$?",
-        choices: [
-          "$x^{\\frac{1}{4}}$",
-          "$x^{\\frac{5}{3}}$",
-          "$x^{\\frac{13}{12}}$",
-          "$x^{\\frac{4}{7}}$",
-        ],
-        right: 2,
-        why: "As powers, the roots are $x^{\\frac{1}{3}}$ and $x^{\\frac{3}{4}}$. Multiplying adds the exponents: $\\frac{4}{12} + \\frac{9}{12} = \\frac{13}{12}$. $x^{\\frac{1}{4}}$ is the **Multiplying instead of adding** trap.",
-        twin: {
-          text: "For $x > 0$, which expression is equivalent to $\\sqrt{x} \\cdot \\sqrt[5]{x^2}$?",
-          choices: ["$x^{\\frac{9}{10}}$", "$x^{\\frac{1}{5}}$", "$x^3$", "$x^{\\frac{3}{7}}$"],
-          right: 0,
-          why: "As powers, the roots are $x^{\\frac{1}{2}}$ and $x^{\\frac{2}{5}}$. Multiplying adds the exponents: $\\frac{5}{10} + \\frac{4}{10} = \\frac{9}{10}$. $x^{\\frac{1}{5}}$ is the **Multiplying instead of adding** trap.",
-        },
+      right: 2,
+      why: "As powers, the roots are $x^{\\frac{1}{3}}$ and $x^{\\frac{3}{4}}$. Multiplying adds the exponents: $\\frac{4}{12} + \\frac{9}{12} = \\frac{13}{12}$. $x^{\\frac{1}{4}}$ is the **Multiplying instead of adding** trap.",
+      twin: {
+        text: "For $x > 0$, which expression is equivalent to $\\sqrt{x} \\cdot \\sqrt[5]{x^2}$?",
+        choices: ["$x^{\\frac{9}{10}}$", "$x^{\\frac{1}{5}}$", "$x^3$", "$x^{\\frac{3}{7}}$"],
+        right: 0,
+        why: "As powers, the roots are $x^{\\frac{1}{2}}$ and $x^{\\frac{2}{5}}$. Multiplying adds the exponents: $\\frac{5}{10} + \\frac{4}{10} = \\frac{9}{10}$. $x^{\\frac{1}{5}}$ is the **Multiplying instead of adding** trap.",
       },
     },
     {
-      title: "Power, then divide",
-      problem: "For $x \\ne 0$, simplify $\\frac{(2x^3)^4}{8x^5}$.",
-      steps: [
-        {
-          say: "Power of a power: the 4th power reaches the 2 and the $x^3$.",
-          show: "$(2x^3)^4 = 2^4 x^{12} = 16x^{12}$",
-        },
-        { say: "Divide the numbers on their own.", show: "$\\frac{16}{8} = 2$" },
-        { say: "Divide the powers of $x$: subtract the exponents.", show: "$x^{12 - 5} = x^7$" },
-        { say: "Put the pieces together.", show: "$2x^7$" },
-      ],
-      answer: "$2x^7$",
-      tryFrom: 2,
-      checkIn: {
-        text: "For $x \\ne 0$, simplify $\\frac{(3x^2)^3}{9x^4}$.",
-        choices: ["$3x$", "$\\frac{x^2}{3}$", "$3x^{10}$", "$3x^2$"],
-        right: 3,
-        why: "The cube reaches both factors: $(3x^2)^3 = 27x^6$. Then $\\frac{27}{9} = 3$ and $x^{6 - 4} = x^2$, so the answer is $3x^2$. $\\frac{x^2}{3}$ is the **Power skips the number** trap: it cubes the $x^2$ but not the 3.",
-        twin: {
-          text: "For $x \\ne 0$, simplify $\\frac{(2x^4)^3}{4x^7}$.",
-          choices: ["$\\frac{x^5}{2}$", "$2x^5$", "$2$", "$2x^{19}$"],
-          right: 1,
-          why: "The cube reaches both factors: $(2x^4)^3 = 8x^{12}$. Then $\\frac{8}{4} = 2$ and $x^{12 - 7} = x^5$, so the answer is $2x^5$. $\\frac{x^5}{2}$ is the **Power skips the number** trap.",
-        },
+      text: "For $x \\ne 0$, simplify $\\frac{(3x^2)^3}{9x^4}$.",
+      choices: ["$3x$", "$\\frac{x^2}{3}$", "$3x^{10}$", "$3x^2$"],
+      right: 3,
+      why: "The cube reaches both factors: $(3x^2)^3 = 27x^6$. Then $\\frac{27}{9} = 3$ and $x^{6 - 4} = x^2$, so the answer is $3x^2$. $\\frac{x^2}{3}$ is the **Power skips the number** trap: it cubes the $x^2$ but not the 3.",
+      twin: {
+        text: "For $x \\ne 0$, simplify $\\frac{(2x^4)^3}{4x^7}$.",
+        choices: ["$\\frac{x^5}{2}$", "$2x^5$", "$2$", "$2x^{19}$"],
+        right: 1,
+        why: "The cube reaches both factors: $(2x^4)^3 = 8x^{12}$. Then $\\frac{8}{4} = 2$ and $x^{12 - 7} = x^5$, so the answer is $2x^5$. $\\frac{x^5}{2}$ is the **Power skips the number** trap.",
       },
     },
   ],
@@ -129,12 +87,6 @@ const lesson: Lesson = {
     ],
     type: ["y=sqrt(x)*cbrt(x^2)", "y=x^(7/6)"],
     note: "Once the exponent rules are known, working by hand is faster. Use the graph only as a backup check.",
-  },
-  check: {
-    text: "For $x > 0$, which expression is equivalent to $x^{\\frac{3}{4}}$?",
-    choices: ["$\\frac{3}{4}x$", "$\\sqrt[3]{x^4}$", "$\\sqrt[4]{x^3}$", "$\\frac{x^3}{4}$"],
-    right: 2,
-    why: "The bottom of the exponent is the root and the top is the power, so $x^{\\frac{3}{4}} = \\sqrt[4]{x^3}$. $\\sqrt[3]{x^4}$ is the flipped fraction exponent trap. $\\frac{3}{4}x$ treats the exponent as a number in front. $\\frac{x^3}{4}$ divides by 4 instead of taking the 4th root.",
   },
   quiz: [
     {

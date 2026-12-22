@@ -1,14 +1,6 @@
 import type { LessonChecks } from "./types";
 
 const checks: LessonChecks = {
-  examples: [
-    // predicted score at x = 6.5
-    5 * 6.5 + 52,
-    // residual = actual - predicted
-    205 - (12 * 15 + 40),
-  ],
-  // a negative slope: each extra hour goes with a shorter predicted time
-  check: { text: "12 milliseconds shorter" },
   quiz: [
     64 - (3 * 30 - 20),
     { text: "Put 6 in for x to find the predicted price" },
@@ -19,7 +11,7 @@ const checks: LessonChecks = {
     0.03 * 400 + 1.2 - (0.03 * 250 + 1.2),
   ],
   // check-ins, worked out blind from the questions alone: [check-in, twin] per example
-  checkIns: [
+  tries: [
     [3 * 7.5 + 20, 4 * 5.5 + 10],
     // residual = actual minus predicted
     [21 - (-2 * 6 + 30), 75 - (8 * 4 + 50)],

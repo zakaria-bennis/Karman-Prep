@@ -5,14 +5,7 @@ const STEM =
 
 const lesson: Lesson = {
   id: "rw-subject-verb-agreement",
-  tests:
-    "Matching a verb to its real subject: a singular verb for one thing, a plural verb for more than one.",
   spot: "The choices are forms of one verb, such as is and are, has and have, or shows and show.",
-  idea: [
-    "A verb must match its **real subject**. One thing takes a singular verb, like is, has or shows. More than one takes a plural verb, like are, have or show.",
-    "The real subject is often not the noun right before the verb. **Cross out the middle**: of phrases, along with phrases and extra parts in commas. Then read the subject straight into the verb.",
-    "Each, every and one of are **singular**. And joins two subjects into a plural. With or or nor, match the subject nearer the verb.",
-  ],
   rules: [
     "One thing: is, has, shows",
     "More than one: are, have, show",
@@ -37,71 +30,35 @@ const lesson: Lesson = {
       "Match the verb, and check that its tense fits too.",
     ],
   },
-  examples: [
+  tries: [
     {
-      title: "An of phrase",
+      text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
       passage:
-        "The fossils of a giant sea turtle, found by a farmer digging a well, ______ now on display at the state museum. Scientists think the turtle lived about 70 million years ago.",
-      problem: STEM,
-      choices: ["is", "are", "was", "has been"],
-      right: 1,
-      steps: [
-        { say: "The choices are forms of be. Ask what is on display." },
-        {
-          say: "Cross out the middle: of a giant sea turtle, and the extra part found by a farmer digging a well.",
-        },
-        { say: "What is left: The fossils ______ now on display. **Fossils** is plural." },
-        {
-          say: "Plural takes are. Is and has been match turtle, the nearest noun, and was is singular and past, which clashes with now.",
-        },
-      ],
-      answer: "are",
-      checkIn: {
+        "The keys to the old storage room ______ kept in a drawer in the main office. Only the janitor and the principal may use them.",
+      choices: ["are", "is", "was", "has been"],
+      right: 0,
+      why: 'The subject is keys, not room: "to the old storage room" only describes the keys. Plural keys takes are. Is matches room, the noun closest to the blank, the **Nearest noun** trap.',
+      twin: {
         text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
         passage:
-          "The keys to the old storage room ______ kept in a drawer in the main office. Only the janitor and the principal may use them.",
-        choices: ["are", "is", "was", "has been"],
-        right: 0,
-        why: 'The subject is keys, not room: "to the old storage room" only describes the keys. Plural keys takes are. Is matches room, the noun closest to the blank, the **Nearest noun** trap.',
-        twin: {
-          text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
-          passage:
-            "The leaves on the tall maple tree beside the school ______ turning red earlier than usual this year.",
-          choices: ["is", "has been", "are", "was"],
-          right: 2,
-          why: 'The subject is leaves; "on the tall maple tree beside the school" just describes them. Plural leaves takes are. Is and was match tree or school, the **Nearest noun** trap.',
-        },
+          "The leaves on the tall maple tree beside the school ______ turning red earlier than usual this year.",
+        choices: ["is", "has been", "are", "was"],
+        right: 2,
+        why: 'The subject is leaves; "on the tall maple tree beside the school" just describes them. Plural leaves takes are. Is and was match tree or school, the **Nearest noun** trap.',
       },
     },
     {
-      title: "Each one",
-      passage:
-        "Each of the twelve paintings in the new exhibit ______ a different season on the family's farm. The artist spent four years finishing the series in a barn behind the house.",
-      problem: STEM,
-      choices: ["show", "shows", "are showing", "have shown"],
-      right: 1,
-      steps: [
-        { say: "Ask what does the showing." },
-        { say: "Cross out the middle: of the twelve paintings in the new exhibit." },
-        { say: "What is left: Each ______ a different season. Each is singular." },
-        { say: "Singular takes shows. The other three are plural and match paintings." },
-      ],
-      answer: "shows",
-      tryFrom: 2,
-      checkIn: {
+      text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
+      passage: "Each of the students in the chess club ______ a turn to lead the Friday practice.",
+      choices: ["get", "are getting", "have gotten", "gets"],
+      right: 3,
+      why: "The subject is each, which means each one, so it is singular and takes gets. Students sits closer to the blank and pulls toward get, the **Nearest noun** trap.",
+      twin: {
         text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
-        passage:
-          "Each of the students in the chess club ______ a turn to lead the Friday practice.",
-        choices: ["get", "are getting", "have gotten", "gets"],
-        right: 3,
-        why: "The subject is each, which means each one, so it is singular and takes gets. Students sits closer to the blank and pulls toward get, the **Nearest noun** trap.",
-        twin: {
-          text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
-          passage: "Every one of the new laptops in the library ______ a charger in its case.",
-          choices: ["comes with", "come with", "are coming with", "have come with"],
-          right: 0,
-          why: "The subject is every one, which is singular, so it takes comes. Laptops is the nearest noun and pulls toward come, the **Nearest noun** trap.",
-        },
+        passage: "Every one of the new laptops in the library ______ a charger in its case.",
+        choices: ["comes with", "come with", "are coming with", "have come with"],
+        right: 0,
+        why: "The subject is every one, which is singular, so it takes comes. Laptops is the nearest noun and pulls toward come, the **Nearest noun** trap.",
       },
     },
   ],
@@ -127,14 +84,6 @@ const lesson: Lesson = {
       "Read the subject straight into the verb: The fossils are on display.",
       "If the pair sounds wrong out loud with the middle gone, the verb is wrong.",
     ],
-  },
-  check: {
-    passage:
-      "Deep in the forest, beside a stream that never freezes, ______ two old stone cabins built by early settlers. Hikers often stop there to rest and fill their water bottles.",
-    text: STEM,
-    choices: ["stands", "stand", "has stood", "is standing"],
-    right: 1,
-    why: "This is a flipped sentence. Ask what stands in the forest: two old stone cabins. The subject comes after the verb, and it is plural, so stand is right. Stands, has stood and is standing are all singular. They match stream or forest, the nouns before the blank, which is the **Nearest noun** trap.",
   },
   quiz: [
     {
