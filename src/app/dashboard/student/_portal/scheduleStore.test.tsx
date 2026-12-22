@@ -39,3 +39,47 @@ describe("the Schedule store", () => {
     expect(saturday.getHours()).toBe(friday.getHours());
   });
 });
+
+// The founder hears when a student comes to book and their tutor has no booking calendar, and only
+// then: loading a student's data sends nothing (2026-12-21)
+describe("a booking screen with no calendar behind it", () => {
+  const real = (eventTypeId: number | null) => ({
+    account: {
+      pack: "private-10" as const,
+      bought: 0,
+      bonusMinutes: 0,
+      latePass: true,
+      moves: [],
+      sessions: [],
+    },
+    tutor: { name: "Daniel Whitaker", clerkId: "t", eventTypeId },
+    satDay: null,
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("tells Karman once a visit, and again only if that failed", async () => {
+    const fetch = vi.fn(async () => ({ ok: false }));
+    vi.stubGlobal("fetch", fetch);
+    const { schedule, sayBlocked } = await import("./scheduleStore");
+    schedule.load(real(null));
+    expect(fetch).not.toHaveBeenCalled();
+    sayBlocked();
+    sayBlocked();
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledWith("/api/bookings/setup-needed", { method: "POST" });
+    await vi.waitFor(() => {
+      sayBlocked();
+      expect(fetch).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  it("says nothing on the design page, or when the tutor is set up", async () => {
+    const fetch = vi.fn(async () => ({ ok: true, json: async () => ({ slots: [] }) }));
+    vi.stubGlobal("fetch", fetch);
+    const { schedule, sayBlocked } = await import("./scheduleStore");
+    sayBlocked();
+    schedule.load(real(7));
+    sayBlocked();
+    expect(fetch).not.toHaveBeenCalledWith("/api/bookings/setup-needed", expect.anything());
+  });
+});
