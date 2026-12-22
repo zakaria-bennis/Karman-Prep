@@ -75,9 +75,17 @@
   position: relative;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
+  column-gap: 6px;
   align-items: end;
   padding: 0;
   list-style: none;
+}
+
+/* on a phone the four names sat touching ("LearningUnderstandingProficient") */
+@media (max-width: 480px) {
+  .trail small {
+    font-size: 12px;
+  }
 }
 
 .trail li {
