@@ -254,7 +254,7 @@ function linkGeometry(root: HTMLElement, from: number, to: number, labeled: bool
   if (!a || !b) return null;
   const ra = rows.get(`p${from}`) ?? 0;
   const rb = rows.get(`p${to}`) ?? 0;
-  let geo: Omit<Geo, "inLane" | "space">;
+  let geo: Omit<Geo, "inLane" | "space" | "behind">;
   let lane: number;
   if (ra === rb) {
     const x1 = f(a.x + a.w / 2);
