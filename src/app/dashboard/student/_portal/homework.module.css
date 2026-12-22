@@ -535,6 +535,7 @@
 
 .homework .list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
 
@@ -777,6 +778,12 @@
   }
 }
 
+/* on a study plan the workshop sits at the panel's foot */
+.side[data-planned] {
+  grid-template-rows: auto auto minmax(0, 1fr);
+  align-content: stretch;
+}
+
 /* ---- a phone ---- */
 @media (max-width: 959px) {
   .exam .long {
@@ -900,7 +907,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .col .list {
+  .homework .col .list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -931,4 +938,15 @@
   font-size: 13px;
   font-weight: 600;
   opacity: 0.65;
+}
+
+/* the narrowest phones: the exam's due day needs the fox's room, and a long name wraps in its row */
+@media (max-width: 379px) {
+  .exam:has(> div) .examFox {
+    display: none;
+  }
+
+  .homework .exam h2 {
+    padding-left: 10px;
+  }
 }

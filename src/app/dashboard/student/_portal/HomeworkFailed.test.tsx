@@ -13,6 +13,8 @@ vi.mock("./portalData", () => ({
   useToday: () => new Date(2026, 11, 9),
 }));
 vi.mock("./play/usePlay", () => ({ usePlay: () => ({ layer: null, play: vi.fn() }) }));
+vi.mock("./PlanToday", () => ({ NextWorkshop: () => null }));
+vi.mock("@/lib/study-plan/actions", () => ({ lessonOpenedAction: vi.fn() }));
 vi.mock("./HomeworkBuddy", () => ({
   Buddy: () => null,
   ClassButton: () => null,

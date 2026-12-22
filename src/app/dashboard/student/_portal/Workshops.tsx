@@ -77,7 +77,9 @@ const WORKSHOPS: Workshop[] = [
   },
 ];
 
-function Row({ workshop, big = false }: { workshop: Workshop; big?: boolean }) {
+/** A workshop's spot: whether it is saved, the link once it can be joined, and the press that saves it
+ *  or lets it go. */
+export function useSpot(workshop: Workshop) {
   const [inIt, setIn] = useState(workshop.saved ?? false);
   const [busy, setBusy] = useState(false);
   /* what went wrong, beside the row it happened on (DESIGN.md 12: never a pop-up) */
@@ -92,6 +94,26 @@ function Row({ workshop, big = false }: { workshop: Workshop; big?: boolean }) {
     joinOpen(workshop.start, workshop.end, Date.now())
       ? workshop.joinUrl
       : null;
+  const press = () => {
+    // one press at a time: a second press while the first is saving would race it
+    if (busy) return;
+    setIn(!inIt);
+    setSaid(null);
+    if (!workshop.real) return;
+    setBusy(true);
+    void actionSetEventSpot({ eventId: workshop.id, save: !inIt })
+      .then((r) => {
+        if (r.ok) return setIn(r.saved);
+        setIn(inIt);
+        setSaid(r.message);
+      })
+      .finally(() => setBusy(false));
+  };
+  return { inIt, busy, said, drop, join, press };
+}
+
+function Row({ workshop, big = false }: { workshop: Workshop; big?: boolean }) {
+  const { inIt, busy, said, drop, join, press } = useSpot(workshop);
   // the row stays on one line as it always has; a sign-up that did not save says so underneath it
   return (
     <div className={styles.entry}>
@@ -120,21 +142,7 @@ function Row({ workshop, big = false }: { workshop: Workshop; big?: boolean }) {
             className={styles.join}
             aria-pressed={inIt}
             aria-busy={busy || undefined}
-            onClick={() => {
-              // one press at a time: a second press while the first is saving would race it
-              if (busy) return;
-              setIn(!inIt);
-              setSaid(null);
-              if (!workshop.real) return;
-              setBusy(true);
-              void actionSetEventSpot({ eventId: workshop.id, save: !inIt })
-                .then((r) => {
-                  if (r.ok) return setIn(r.saved);
-                  setIn(inIt);
-                  setSaid(r.message);
-                })
-                .finally(() => setBusy(false));
-            }}
+            onClick={press}
           >
             {inIt ? (
               <>
@@ -162,7 +170,7 @@ function Row({ workshop, big = false }: { workshop: Workshop; big?: boolean }) {
 }
 
 /** The workshops shown: the real ones for a signed-in student, otherwise the stand-ins. */
-function useWorkshops(): Workshop[] {
+export function useWorkshops(): Workshop[] {
   const real = usePortalData();
   if (!real) return WORKSHOPS;
   return real.workshops.flatMap((w) =>

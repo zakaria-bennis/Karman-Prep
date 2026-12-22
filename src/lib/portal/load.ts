@@ -36,6 +36,7 @@ import { loadProGuarantee } from "@/lib/pro-guarantee/store";
 import { dayKey } from "@/lib/student/streak";
 import { challengeRun } from "@/lib/daily-challenge/streak-run";
 import { loadHomework, workshopOf } from "./homework";
+import { loadStudyPlan } from "@/lib/study-plan/store";
 import { readSittings } from "./mistakes";
 import { loadRewards } from "./rewards";
 import { payUnpaidRunCoins } from "@/lib/play/server/unpaid-coins";
@@ -214,6 +215,7 @@ export function startPortalReads(
   return {
     clerkId,
     nowMs,
+    own,
     unread,
     /** Starts the reads that need the account id and plan (loadStudentContext's onAccount). */
     onAccount: (account: StudentAccount) => {
@@ -560,7 +562,23 @@ export async function loadPortalData(
       early.sittings,
       // a Practice-menu student with a teacher or tutor (school seat, tutor code) has homework too
       plan === "practice" && !ctx.hasTutor
-        ? null
+        ? // Pro and Free have their own study plan; a school seat or a tutor's code has neither
+          ctx.plan.id === "pro" || ctx.plan.id === "free"
+          ? loadStudyPlan(
+              db,
+              {
+                userId: ctx.userId,
+                clerkId: ctx.clerkId,
+                own: early.own,
+                free: ctx.plan.id === "free",
+                satDate: ctx.testDate ? ctx.testDate.slice(0, 10) : null,
+                levels: Object.fromEntries(NAMES.map((n) => [n, skills[n].level])),
+                exams: examSittings.map((x) => x.completed_at),
+                done,
+              },
+              nowMs
+            )
+          : null
         : loadHomework(db, ctx, calendar, done, student.days, nowMs),
       scheduleRead,
       early.rewards,

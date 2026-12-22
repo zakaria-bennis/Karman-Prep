@@ -27,7 +27,7 @@ import {
 import { formsFor, lensAt, type NavForm } from "@/components/portal-kit/navForms";
 import styles from "./shell.module.css";
 import { asCss, inView, shares, slots, strip, waits } from "./moreBar";
-import { LABEL, ON_BAR, type Menu, type Page } from "./plans";
+import { ON_BAR, labelOf, type Menu, type Page } from "./plans";
 import { Me, Unread } from "./shellBits";
 import { OPEN, POP, SLIDE, STILL, TURN } from "./shellMotion";
 import { Sticker, type StickerName } from "./stickers";
@@ -256,7 +256,7 @@ export function StudentNav({
                 type="button"
                 className={styles.item}
                 aria-current={item === lit && item !== "more" ? "page" : undefined}
-                aria-label={LABEL[item]}
+                aria-label={labelOf(item, planMenu)}
                 aria-expanded={pressed}
                 tabIndex={out ? -1 : undefined}
                 whileTap={{ scale: still ? 1 : 0.92 }}
@@ -284,7 +284,7 @@ export function StudentNav({
                   )}
                 </motion.span>
                 <span className={styles.word} data-word>
-                  {onBar ? (ON_BAR[item as StickerName] ?? LABEL[item]) : LABEL[item]}
+                  {(onBar && ON_BAR[item as StickerName]) || labelOf(item, planMenu)}
                 </span>
               </motion.button>
             </motion.li>

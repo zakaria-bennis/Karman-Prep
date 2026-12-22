@@ -1,0 +1,77 @@
+"use client";
+// What Today has that a class's Homework does not (founder, 2026-12-22): the next workshop, with its
+// Register button, and the exam banner's "due" with a small Start anyway.
+import kit from "@/components/portal-kit/kit.module.css";
+import lib from "./library.module.css";
+import styles from "./planToday.module.css";
+import { cut } from "./homeworkMotion";
+import { Say } from "./settingsControls";
+import { useSpot, useWorkshops } from "./Workshops";
+
+/** The next workshop: its name, its day and time, and the way in. Drawn twice, once for each screen
+ *  size, because on a phone it sits below the day's tasks; CSS shows one. */
+export function NextWorkshop({ where }: { where: "side" | "foot" }) {
+  const next = useWorkshops().find((w) => w.kind !== "office_hours");
+  return (
+    <section
+      className={where === "foot" ? `${lib.glass} ${styles.workshop}` : styles.workshop}
+      data-where={where}
+      aria-label="Next workshop"
+    >
+      <small>Next workshop</small>
+      {next ? <Spot key={next.id} workshop={next} /> : <b>None planned yet</b>}
+    </section>
+  );
+}
+
+function Spot({ workshop }: { workshop: ReturnType<typeof useWorkshops>[number] }) {
+  const { inIt, busy, said, join, press } = useSpot(workshop);
+  return (
+    <>
+      <b>{workshop.topic}</b>
+      <span>
+        {workshop.day}, {workshop.time}
+      </span>
+      {join ? (
+        <a className={kit.go} href={join} target="_blank" rel="noopener noreferrer">
+          Join
+        </a>
+      ) : (
+        <button
+          type="button"
+          className={kit.quiet}
+          aria-pressed={inIt}
+          aria-busy={busy || undefined}
+          onClick={press}
+        >
+          {inIt ? "You're in" : "Register"}
+        </button>
+      )}
+      {said && <Say tone="problem">{said}</Say>}
+    </>
+  );
+}
+
+/** "Due Saturday, 4d 13h", and a way to start it early: an exam on the plan is never locked. */
+export function ExamDue({ due, now, onStart }: { due: Date; now: number; onStart: () => void }) {
+  const t = cut(due.getTime() - now);
+  return (
+    <div className={styles.due}>
+      <p>
+        <small>
+          Due{" "}
+          {t.days >= 6
+            ? due.toLocaleDateString("en-US", { month: "short", day: "numeric" })
+            : due.toLocaleDateString("en-US", { weekday: "long" })}
+        </small>
+        {/* the server and the browser read the time a moment apart */}
+        <b suppressHydrationWarning>
+          {t.days ? `${t.days}d ${t.hours}h` : `${t.hours}h ${t.minutes}m`}
+        </b>
+      </p>
+      <button type="button" onClick={onStart}>
+        Start anyway
+      </button>
+    </div>
+  );
+}

@@ -1,0 +1,140 @@
+// @vitest-environment jsdom
+// Today, the study plan of a Pro or Free student (founder, 2026-12-22): the Daily 10 and the Challenge
+// are two of the day's things, one Start is bright, each task opens its own activity, and Free's later
+// days wait behind the trial.
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import kit from "@/components/portal-kit/kit.module.css";
+
+const { play, refresh, opened } = vi.hoisted(() => ({
+  play: vi.fn(),
+  refresh: vi.fn(),
+  opened: vi.fn(async () => ({ ok: true })),
+}));
+let data: unknown = null;
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+vi.mock("./portalData", () => ({
+  usePortalData: () => data,
+  useToday: () => new Date(2026, 11, 22),
+}));
+vi.mock("./play/usePlay", () => ({ usePlay: () => ({ layer: null, play }) }));
+vi.mock("./HomeworkBuddy", () => ({
+  Buddy: () => null,
+  ClassButton: () => null,
+  Ticker: ({ lines }: { lines: string[] }) => <p>{lines.join("|")}</p>,
+}));
+vi.mock("./HomeworkShore", () => ({ Shore: () => null }));
+vi.mock("./accessories", () => ({ ACCESSORIES: [], Dressed: () => null }));
+vi.mock("./equipped", () => ({
+  useEquipped: () => ({ face: "fox", outfit: {} }),
+  setEquipped: vi.fn(),
+}));
+vi.mock("./DailyStart", () => ({ DailyStart: () => null }));
+vi.mock("./HomeworkChallenge", () => ({
+  ChallengeBanner: () => null,
+  ChallengeCard: ({ quiet }: { quiet: boolean }) => (
+    <div>Challenge {quiet ? "quiet" : "bright"}</div>
+  ),
+  firstToday: () => false,
+}));
+vi.mock("./homeworkMotion", async (actual) => ({
+  ...(await actual<typeof import("./homeworkMotion")>()),
+  arrive: vi.fn(),
+  calm: () => true,
+  finish: (_: unknown, then: () => void) => then(),
+  stir: vi.fn(),
+  useClock: () => new Date(2026, 11, 22, 11).getTime(),
+}));
+vi.mock("./Workshops", () => ({ useWorkshops: () => [], useSpot: vi.fn() }));
+vi.mock("@/lib/study-plan/actions", () => ({ lessonOpenedAction: opened }));
+vi.mock("@/lib/painting/useStill", () => ({ useStill: () => true }));
+
+import Homework from "./Homework";
+import { workOfTask } from "@/lib/study-plan/work";
+
+const TODAY = "2026-12-22";
+const task = (type: "lesson" | "set", skillId: string) => ({
+  id: `${type}:${skillId}:${TODAY}`,
+  type,
+  skillId,
+  why: "New skill",
+  since: TODAY,
+});
+const student = (over: { dailyDone?: boolean; locked?: boolean; due?: string | null } = {}) => ({
+  homework: {
+    work: [task("lesson", "rw-main-idea"), task("set", "m-percentages")].map((t) =>
+      workOfTask(t, TODAY, TODAY, over.locked ?? false)
+    ),
+    classes: [],
+    dailyDone: over.dailyDone ?? false,
+    challengeDone: over.dailyDone ?? false,
+    weekNow: 1,
+    weeks: null,
+    examOpensOn: null,
+    plan: { examDue: over.due === undefined ? "2026-12-26" : over.due, examNumber: 2 },
+  },
+});
+const onSkill = vi.fn();
+const show = () =>
+  render(<Homework examOpen={false} intro={0} onTrail={() => {}} planned onSkill={onSkill} />);
+
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+
+describe("Today", () => {
+  it("counts the Daily 10 and the Challenge with the plan's tasks", () => {
+    data = student();
+    show();
+    expect(screen.getByLabelText("4 left today").textContent).toBe("4");
+    expect(screen.getByText(/4 left today/)).toBeTruthy();
+  });
+
+  it("has one bright Start, on what comes first", () => {
+    data = student();
+    show();
+    expect(screen.getByText("Challenge quiet")).toBeTruthy();
+    const starts = screen.getAllByRole("button", { name: /^Start (the|Central|Perc)/ });
+    expect(starts.map((b) => b.classList.contains(kit.go))).toEqual([true, false, false]);
+    cleanup();
+    data = student({ dailyDone: true });
+    show();
+    const next = screen.getAllByRole("button", { name: /^Start (Central|Perc)/ });
+    expect(next.map((b) => b.classList.contains(kit.go))).toEqual([true, false]);
+  });
+
+  it("opens a lesson on its skill's page and a set in the quiz", async () => {
+    data = student();
+    show();
+    fireEvent.click(screen.getByRole("button", { name: "Start Central ideas" }));
+    expect(opened).toHaveBeenCalledWith({ taskId: `lesson:rw-main-idea:${TODAY}` });
+    expect(onSkill.mock.calls[0][0].skill.name).toBe("Central ideas");
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("button", { name: "Start Percentages" }));
+    expect(play).toHaveBeenCalledWith({
+      kind: "set",
+      skillId: "m-percentages",
+      skill: "Percentages",
+    });
+  });
+
+  it("puts Free's later days behind the trial", () => {
+    data = student({ locked: true });
+    show();
+    expect(screen.queryByRole("button", { name: "Start Percentages" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Unlock Percentages" })).toBeTruthy();
+  });
+
+  it("shows when the exam is due, never locked, and no banner when none is", () => {
+    data = student();
+    show();
+    expect(screen.getByText(/Due Saturday/)).toBeTruthy();
+    expect(screen.getByText("3d 13h")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Start anyway" })).toBeTruthy();
+    cleanup();
+    data = student({ due: null });
+    show();
+    expect(screen.queryByLabelText("Full-length exam")).toBeNull();
+  });
+});

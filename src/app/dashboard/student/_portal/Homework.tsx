@@ -18,6 +18,7 @@
 // On a phone the same pieces stack: banner, ring and bars side by side, then the day's work.
 // Pressing a piece of work leads nowhere yet: each activity's beginning screen is still to come.
 import { AnimatePresence, motion } from "framer-motion";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { FaceKind } from "./characters";
 import { setEquipped } from "./equipped";
@@ -32,6 +33,7 @@ import {
   WEEK_NOW,
   WEEKS,
   realWeek,
+  planWeekOf,
   weekOf,
   type HomeworkDay,
   type Work as WorkPiece,
@@ -39,6 +41,11 @@ import {
 import { usePortalData, useToday } from "./portalData";
 import DidntLoad, { UNREAD_WORDS } from "./DidntLoad";
 import { usePlay } from "./play/usePlay";
+import { NextWorkshop } from "./PlanToday";
+import plan from "./planToday.module.css";
+import { everySkill, type Found } from "./progressBreakdowns";
+import { lessonOpenedAction } from "@/lib/study-plan/actions";
+import { skill72 } from "@/lib/skills/ids72";
 import styles from "./homework.module.css";
 import lib from "./library.module.css";
 import type { Trail } from "./MistakeLog";
@@ -82,8 +89,11 @@ function Work({
   challenge,
   onChallenge,
   extra,
+  planned,
   onFinish,
 }: {
+  /** The student's own study plan: only what comes first has the bright Start. */
+  planned: boolean;
   day: HomeworkDay;
   /** Today's Daily 10 is still to do. */
   daily: boolean;
@@ -106,13 +116,18 @@ function Work({
       {(daily || challenge) && (
         <div className={styles.lead}>
           {daily && <DailyTen onStart={onDaily} />}
-          {challenge && <ChallengeCard onStart={onChallenge} />}
+          {challenge && <ChallengeCard onStart={onChallenge} quiet={planned && daily} />}
         </div>
       )}
       {left.length > 0 ? (
         <ul className={styles.list}>
-          {left.map((work) => (
-            <Item key={work.id} work={work} onFinish={onFinish} />
+          {left.map((work, i) => (
+            <Item
+              key={work.id}
+              work={work}
+              quiet={planned && (daily || challenge || i > 0)}
+              onFinish={planned && day.from > 0 ? undefined : onFinish}
+            />
           ))}
         </ul>
       ) : null}
@@ -166,12 +181,19 @@ export default function Homework({
   examOpen,
   intro,
   onTrail,
+  planned = false,
+  onSkill,
 }: {
+  /** Pro and Free: the page is the student's own study plan, called Today. */
+  planned?: boolean;
+  /** Opens a skill's page in the Library, where its lesson is. */
+  onSkill?: (found: Found) => void;
   examOpen: boolean;
   intro: number;
   /** Names the page opened inside Homework (the Daily 10's start), with its way back. */
   onTrail: (trail: Trail | null) => void;
 }) {
+  const router = useRouter();
   const now = useClock();
   const today = useToday();
   /** The last day that can be stepped to: next week's Saturday. */
@@ -183,7 +205,8 @@ export default function Homework({
   // other work) still shows, and the day says it didn't load rather than "Nothing due"
   const failed = !!real?.failed;
   const matching = data?.placementPending ?? false;
-  const weekFor = (w: number) => (real ? realWeek(w, real, today) : weekOf(w, today));
+  const weekFor = (w: number) =>
+    real ? realWeek(w, real, today) : planned ? planWeekOf(w, today) : weekOf(w, today);
   const weekNow = real?.weekNow ?? WEEK_NOW;
   const weeks = real ? real.weeks : WEEKS;
   const FIRST = -(weekNow - 1) * 7 - today.getDay();
@@ -194,6 +217,8 @@ export default function Homework({
   const { layer, play } = usePlay(undefined, (done) => {
     const id = playing.current;
     if (done && id) setFinished((f) => [...f, id]);
+    // the plan reads what was done from the account, so leaving Today and coming back still shows it
+    if (done && id && planned) router.refresh();
   });
   const [cheer, setCheer] = useState(0);
   const [dailyDone, setDailyDone] = useState(real?.dailyDone ?? false);
@@ -247,8 +272,22 @@ export default function Homework({
     : ([...weekFor(0), ...weekFor(1)].find((d) => d.from > 0 && !d.class)?.date ??
       addDays(today, 1));
   const examOpens = week === 0 && heldToday ? freeDay.getTime() : weekStart;
-  const { all, done } = tally(day);
+  // on a study plan the Daily 10 and the Challenge are two of the day's things
+  const things = planned && day.from === 0 ? 2 : 0;
+  const count = tally(day);
+  const all = count.all + things;
+  const done = count.done + (things ? (dailyDone ? 1 : 0) + (challenge === "done" ? 1 : 0) : 0);
   const left = all - done;
+  const todays = tally(mark(weekFor(0))[today.getDay()]);
+  const leftToday = todays.all - todays.done + (dailyDone ? 0 : 1) + (challenge === "done" ? 0 : 1);
+  /* the exam the plan has them take, and the day it is due */
+  const due = planned
+    ? real
+      ? real.plan?.examDue
+        ? dayStart(real.plan.examDue)
+        : null
+      : addDays(today, ((6 - today.getDay() + 6) % 7) + 1)
+    : undefined;
   // the next class from now, whatever day is being looked at
   const next = [...weekFor(0), ...weekFor(1)].find(
     (d) =>
@@ -267,9 +306,11 @@ export default function Homework({
   // the words under the character: what is left, about how long it will take, and the class
   // (a piece that does not say how many questions it has, like a cohort post, adds no time; with no
   // piece that says, the line is left out: it once read "About NaN minutes")
-  const minutes = day.work
-    .filter((w) => w.state !== "done")
-    .reduce((n, w) => n + (w.sort === "cards" ? 4 : (parseInt(w.much, 10) || 0) * 1.3), 0);
+  const takes = (w: WorkPiece) =>
+    w.sort === "cards" ? 4 : (parseInt(w.much, 10) || 0) * 1.3 || (planned ? 6 : 0);
+  // the Daily 10 is ten questions, the Challenge two hard ones
+  const daily = things ? (dailyDone ? 0 : 13) + (challenge === "done" ? 0 : 4) : 0;
+  const minutes = day.work.filter((w) => w.state !== "done").reduce((n, w) => n + takes(w), daily);
   const lines =
     all === 0
       ? // nothing was ever set for this day: say so, without praise for work that never existed
@@ -300,13 +341,16 @@ export default function Homework({
   return (
     <div className={`${lib.library} ${styles.homework}`} data-whole={whole || undefined}>
       {layer}
-      <ExamBanner
-        opens={examOpens}
-        closes={addDays(days[6].date, 1).getTime()}
-        now={now}
-        number={weekNow + week}
-        open={examOpen}
-      />
+      {due !== null && (
+        <ExamBanner
+          opens={planned ? 0 : examOpens}
+          closes={planned ? Infinity : addDays(days[6].date, 1).getTime()}
+          now={now}
+          number={planned ? (real?.plan?.examNumber ?? 1) : weekNow + week}
+          open={examOpen}
+          due={due}
+        />
+      )}
       {(challenge === "banner" || challenge === "go") && (
         <ChallengeBanner
           now={challenge === "go"}
@@ -319,7 +363,11 @@ export default function Homework({
       )}
 
       {!whole && (
-        <section className={`${lib.glass} ${styles.side}`} aria-label="At a glance">
+        <section
+          className={`${lib.glass} ${styles.side}`}
+          data-planned={planned || undefined}
+          aria-label="At a glance"
+        >
           {/* Karman inside a ring that fills as the day's work is done */}
           <div className={styles.ring}>
             <svg viewBox="0 0 168 168" width="168" height="168" aria-hidden="true">
@@ -337,10 +385,11 @@ export default function Homework({
             <Buddy size={104} cheer={cheer} />
           </div>
           <Ticker lines={lines} />
-          <HomeworkReinforce />
+          {/* the plan already leads with what the last exam cost them */}
+          {!planned && <HomeworkReinforce />}
 
-          {/* the next class: a button with a clock counting down to it */}
-          {next && <ClassButton day={next} now={now} />}
+          {/* the next class: a button with a clock counting down to it; on a study plan, the workshop */}
+          {planned ? <NextWorkshop where="side" /> : next && <ClassButton day={next} now={now} />}
         </section>
       )}
 
@@ -400,7 +449,14 @@ export default function Homework({
                     }
                   />
                 )}
-                <span>{w ? "Week" : "Day"}</span>
+                <span>
+                  {w ? "Week" : "Day"}
+                  {planned && !w && leftToday > 0 && (
+                    <i className={plan.count} aria-label={`${leftToday} left today`}>
+                      {leftToday}
+                    </i>
+                  )}
+                </span>
               </button>
             ))}
           </div>
@@ -447,6 +503,7 @@ export default function Homework({
             <Work
               key={day.from}
               day={day}
+              planned={planned}
               challenge={day.from === 0 && challenge === "later"}
               onChallenge={() => setChallenge("go")}
               extra={
@@ -471,11 +528,31 @@ export default function Homework({
               daily={day.from === 0 && !dailyDone}
               onDaily={() => {
                 setDailyOpen(true);
-                onTrail({ name: "Daily 10", back: "Homework", go: closeDaily });
+                onTrail({ name: "Daily 10", back: planned ? "Today" : "Homework", go: closeDaily });
                 window.scrollTo({ top: 0 });
               }}
               onFinish={(id) => {
                 const piece = day.work.find((w) => w.id === id);
+                const task = piece?.task;
+                if (task && real) {
+                  const skill = skill72(task.skillId);
+                  if (!skill) return;
+                  if (task.type === "lesson") {
+                    void lessonOpenedAction({ taskId: task.id }).then(
+                      () => router.refresh(),
+                      () => undefined // not marked: it stays on the list
+                    );
+                    const found = everySkill.find((f) => f.skill.name === skill.name);
+                    return found && onSkill?.(found);
+                  }
+                  playing.current = id;
+                  const scope = { kind: "skill", skillId: skill.id } as const;
+                  return play(
+                    task.type === "set"
+                      ? { kind: "set", skillId: skill.id, skill: skill.name }
+                      : { kind: task.type, scope }
+                  );
+                }
                 if (piece?.review) {
                   playing.current = id;
                   return play({ kind: "review", setId: piece.review });
@@ -491,6 +568,7 @@ export default function Homework({
           </div>
         )}
       </section>
+      {planned && !whole && <NextWorkshop where="foot" />}
     </div>
   );
 }
