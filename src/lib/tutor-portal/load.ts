@@ -270,6 +270,24 @@ async function tourState(userId: string): Promise<TutorData["tour"]> {
   }
 }
 
+/** Who was marked at these classes: every mark, however many students and weeks there are. */
+export const attendanceOf = async (sessionIds: readonly string[]) =>
+  (
+    await Promise.all(
+      chunks(sessionIds).map((ids) =>
+        allPages<{ session_id: string; student_user_id: string; present: boolean }>((from, to) =>
+          db()
+            .from("class_attendance")
+            .select("session_id, student_user_id, present")
+            .in("session_id", ids)
+            .order("session_id")
+            .order("student_user_id")
+            .range(from, to)
+        )
+      )
+    )
+  ).flat();
+
 /** A Karman tutor: their classes, Private students, sessions, flags and pay. */
 async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData> {
   const d = db();
@@ -357,14 +375,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
 
   const cohortOf = new Map(members.map((m) => [m.user_id, m.cohort_id]));
   const classSessionIds = classSessions.map((s) => s.id);
-  const marks = classSessionIds.length
-    ? await rows<{ session_id: string; student_user_id: string; present: boolean }>(
-        d
-          .from("class_attendance")
-          .select("session_id, student_user_id, present")
-          .in("session_id", classSessionIds)
-      )
-    : [];
+  const marks = await attendanceOf(classSessionIds);
   const taken = new Set(marks.map((m) => m.session_id));
   const absences = new Map<string, number>();
   for (const m of marks)

@@ -147,7 +147,6 @@ export async function loadAssignView(
         ? weakSpots({
             reinforce: sum.lastExam?.reinforce ?? [],
             weakest: sum.weakest,
-            levels: sum.data.skills,
           })
         : [],
       weakFrom: sum?.lastExam?.reinforce?.length ? (done.at(-1)?.form ?? null) : null,

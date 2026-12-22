@@ -9,7 +9,7 @@ import { spread, startPlan, type PlanItem } from "./brief";
 import { classFindings, names, type ClassFinding, type SkillFinding } from "./findings";
 import { classMembersFindings } from "./findings-server";
 import { finishedAt } from "./homework-done";
-import { glance, people } from "./load";
+import { attendanceOf, glance, people } from "./load";
 import { allPages } from "./paged";
 import type { RosterStudent } from "./types";
 
@@ -91,17 +91,7 @@ export async function loadClassView(
     ),
     classMembersFindings(cohortId).catch(() => []),
   ]);
-  const marks = sessions.length
-    ? await rows<{ session_id: string; student_user_id: string; present: boolean }>(
-        d
-          .from("class_attendance")
-          .select("session_id, student_user_id, present")
-          .in(
-            "session_id",
-            sessions.map((s) => s.id)
-          )
-      )
-    : [];
+  const marks = await attendanceOf(sessions.map((s) => s.id));
   const absent = new Map<string, number>();
   const present = new Map<string, number>();
   for (const m of marks) {

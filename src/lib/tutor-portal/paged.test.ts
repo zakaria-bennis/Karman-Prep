@@ -38,6 +38,13 @@ describe("chunks and dayIn", () => {
     expect(chunks([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]]);
   });
 
+  it("keeps each read's address well under the 8 KB the database takes", () => {
+    const ids = Array.from({ length: 504 }, () => "11111111-1111-4111-8111-111111111111");
+    const parts = chunks(ids);
+    expect(parts.flat()).toHaveLength(504);
+    for (const part of parts) expect(part.join(",").length).toBeLessThan(4000);
+  });
+
   it("gives today in the tutor's time zone, not London's", () => {
     // 2026-11-30 at 01:00 UTC is still the 29th in Chicago
     const ms = Date.parse("2026-11-30T01:00:00Z");
