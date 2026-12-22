@@ -473,11 +473,12 @@
 }
 .ks .mac-screen {
   position: absolute;
-  top: 1.931%;
-  left: 6.078%;
+  /* a hair wider than the clear part on every side, so no line of the page shows round it */
+  top: 1.78%;
+  left: 5.96%;
   display: grid;
-  width: 87.845%;
-  height: 77.57%;
+  width: 88.08%;
+  height: 77.87%;
   overflow: hidden;
   /* black behind the screen's rounded top corners, as the bezel is */
   background: #000;
