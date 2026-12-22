@@ -228,21 +228,28 @@ function sessionEnd(start: string, end: string | null, minutes: number | null): 
 }
 
 export async function sessionsFor(supabase: Admin, child: Child, now: Date) {
-  const [{ data: bookings }, { data: member }] = await Promise.all([
+  // a failed read throws: "Nothing booked" over a session tonight would be a lie
+  const read = <T>(r: { data: T; error: unknown }): T => {
+    if (r.error) throw r.error;
+    return r.data;
+  };
+  const [bookings, member] = await Promise.all([
     supabase
       .from("bookings")
       .select(
         "id, tutor_id, scheduled_start, scheduled_end, duration_minutes, status, zoom_join_url, tutor:users!bookings_tutor_id_fkey (first_name), session:sessions!bookings_session_id_fkey (zoom_recording_url)"
       )
       .eq("student_id", child.id)
-      .order("scheduled_start", { ascending: true }),
+      .order("scheduled_start", { ascending: true })
+      .then(read),
     supabase
       .from("cohort_members")
       .select("cohort_id")
       .eq("user_id", child.id)
       .is("left_at", null)
       .limit(1)
-      .maybeSingle(),
+      .maybeSingle()
+      .then(read),
   ]);
   type One<T> = T | T[] | null;
   const pick = <T>(v: One<T>): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
@@ -278,13 +285,14 @@ export async function sessionsFor(supabase: Admin, child: Child, now: Date) {
     endsAt: sessionEnd(b.scheduled_start, b.scheduled_end, b.duration_minutes),
   }));
   if (member?.cohort_id) {
-    const { data: classes } = await supabase
+    const classes = await supabase
       .from("sessions")
       .select(
         "id, tutor_id, scheduled_start, scheduled_end, duration_minutes, status, zoom_join_url, zoom_recording_url, tutor:users!sessions_tutor_id_fkey (first_name)"
       )
       .eq("cohort_id", member.cohort_id)
-      .order("scheduled_start", { ascending: true });
+      .order("scheduled_start", { ascending: true })
+      .then(read);
     const classLinks = await personalZoomLinks(
       supabase as unknown as SupabaseClient,
       ((classes ?? []) as { tutor_id: string | null }[]).map((c) => c.tutor_id)
