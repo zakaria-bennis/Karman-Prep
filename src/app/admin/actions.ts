@@ -24,7 +24,6 @@ import {
   reorderQuestions,
   deleteQuestion,
   deleteQuestions,
-  resolveFlaggedQuestion,
   uploadQuestionImage,
   removeQuestionImage,
   acceptFlaggedQuestion,
@@ -54,7 +53,6 @@ import {
   rejectFlaggedQuestionInputSchema,
   removeQuestionImageInputSchema,
   reorderQuestionsInputSchema,
-  resolveFlaggedQuestionInputSchema,
   saveTextbookInputSchema,
   saveVideoURLInputSchema,
   updateQuestionDifficultyInputSchema,
@@ -207,13 +205,6 @@ export async function actionRemoveQuestionImage(
   await guardAdmin();
   await removeQuestionImage(questionId, storagePath);
   revalidatePath(`/admin/curriculum/${nodeId}`);
-}
-
-export async function actionResolveFlaggedQuestion(flagId: string) {
-  resolveFlaggedQuestionInputSchema.parse({ flagId });
-  const userId = await guardAdmin();
-  await resolveFlaggedQuestion(flagId, userId);
-  revalidatePath(`/admin/curriculum`);
 }
 
 // Bulk-import row + result types now live in lib/question-bank/bulk-import.ts

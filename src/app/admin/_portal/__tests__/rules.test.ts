@@ -31,6 +31,9 @@ describe("the menu", () => {
   });
   it("keeps the older tools in their own look", () => {
     expect(isOldTool("/admin/questions/preview")).toBe(true);
+    expect(isOldTool("/admin/curriculum/rw-00")).toBe(true);
+    expect(isOldTool("/admin/curriculum")).toBe(false);
+    expect(isOldTool("/admin/crm/u-1")).toBe(false);
     expect(isOldTool("/admin/bank")).toBe(false);
     expect(isOldTool("/admin/people")).toBe(false);
   });

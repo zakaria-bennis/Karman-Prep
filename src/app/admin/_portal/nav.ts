@@ -93,8 +93,11 @@ export function titleOf(pathname: string): string {
 
 /** The older question-pipeline and operations tools, kept as they were (their own workbench look,
  *  inside a pane of glass) until each is rebuilt. */
-const OLD_TOOLS = ["/admin/questions", "/admin/curriculum", "/admin/pdf-pipeline", "/admin/jobs"];
+// a lesson's own page is still one; the list of lessons is not
+const OLD_TOOLS = ["/admin/questions", "/admin/curriculum/", "/admin/pdf-pipeline", "/admin/jobs"];
 
 export function isOldTool(pathname: string): boolean {
-  return OLD_TOOLS.some((p) => pathname === p || pathname.startsWith(p + "/"));
+  return OLD_TOOLS.some(
+    (p) => pathname === p || pathname.startsWith(p.endsWith("/") ? p : `${p}/`)
+  );
 }
