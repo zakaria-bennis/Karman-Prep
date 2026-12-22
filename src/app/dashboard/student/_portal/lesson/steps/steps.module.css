@@ -693,6 +693,11 @@
     font-size: 17px;
   }
 
+  /* a picture, a line of text and three choices fit one screen */
+  .figure {
+    width: min(100%, 250px, 25vh);
+  }
+
   .options[data-short] .option {
     min-width: 92px;
     font-size: 18px;

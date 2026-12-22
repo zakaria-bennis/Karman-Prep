@@ -46,7 +46,7 @@ export function Choose({ step, right, wrong }: StepProps<ChooseStep>) {
       {step.figure && <Figure fig={step.figure} className={s.figure} />}
       {step.text && (
         <p className={s.sentence} data-long={step.text.length > 110 || undefined}>
-          {after === undefined || picked === null ? (
+          {after === undefined || picked === null || step.apart ? (
             <LessonText text={step.text} />
           ) : (
             <>

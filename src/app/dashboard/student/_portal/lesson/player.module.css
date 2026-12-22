@@ -179,7 +179,7 @@
   grid-template-rows: minmax(0, 1fr) auto;
   grid-template-columns: minmax(0, 1fr);
   width: min(100%, 860px);
-  height: min(100%, 610px);
+  height: min(100%, 640px);
   border-radius: 28px;
   background: var(--glass);
   box-shadow:
@@ -479,7 +479,8 @@
   }
 
   .scroll > .piece {
-    gap: 24px;
+    gap: 16px;
+    padding: 8px 0;
   }
 
   .foot {

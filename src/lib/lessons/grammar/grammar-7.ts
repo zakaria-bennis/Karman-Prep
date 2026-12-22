@@ -11,6 +11,7 @@ const parts: Part[] = [
         say: "First ask how the second sentence **fits** the first.",
         ask: "What is the link here?",
         text: "The trail is steep. ______ hundreds of people climb it every day.",
+        apart: true,
         options: ["It adds more", "It is the result", "It turns the other way"],
         right: 2,
         no: [
