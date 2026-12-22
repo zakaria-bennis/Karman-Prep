@@ -30,6 +30,7 @@ import {
 import { mergePrefs, ownStudent, portalDb, viewedStudent, type Failure } from "./own-student";
 import { isPhotoUrl, prefsPatchSchema } from "./prefs";
 import { emptySchema, nameSchema } from "./settings-schemas";
+import { storeTimeZone } from "@/lib/exams/store";
 import { STUDY_CHOICE_KEY, studyChoiceSchema } from "./study-choice";
 
 // ---------------------------------------------------------------- choices
@@ -44,6 +45,15 @@ export async function actionSavePrefs(input: unknown): Promise<{ ok: true } | Fa
   const who = await ownStudent();
   if (!who.ok) return who;
   return mergePrefs(who.student.id, parsed.data.patch);
+}
+
+/** Keeps the time zone the student is in, the first time it is known: their daily email is sent by it. */
+export async function actionKeepTimeZone(input: unknown): Promise<{ ok: boolean }> {
+  const zone = z.string().max(64).safeParse(input);
+  const who = zone.success ? await ownStudent() : null;
+  if (!zone.success || !who?.ok) return { ok: false };
+  const kept = await storeTimeZone(who.student.clerkId, zone.data).catch(() => null);
+  return { ok: kept !== null };
 }
 
 /** Keeps the hours and days the student's study plan is built from (study-choice.ts): the level

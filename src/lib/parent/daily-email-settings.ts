@@ -1,7 +1,7 @@
 import "server-only";
 /*
  * The parent's daily email time, in public.parent_email_settings (migration
- * 20261112200000_parent_daily_email.sql). No row means the default (7:30 PM); a NULL time means off.
+ * 20261112200000_parent_daily_email.sql). No row means the default (8 PM); a NULL time means off.
  * The time zone it is counted in is the parent's own users.time_zone.
  * Callers pass the signed-in parent's own users.id.
  */

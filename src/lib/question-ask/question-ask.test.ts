@@ -1,0 +1,235 @@
+// The ask bar: who may ask, how often, and what the model is told. Nothing here calls the API.
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+const m = vi.hoisted(() => ({
+  run: null as unknown,
+  responses: [] as unknown[],
+  plan: vi.fn(async () => ({ planId: "pro" })),
+  alert: vi.fn(async () => {}),
+  rows: [] as { id: number; student_id: string; day: string }[],
+  countFails: false,
+}));
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/plans", () => ({ getPlan: m.plan }));
+vi.mock("@/lib/chat-assistant/alert", () => ({ alertUrgent: m.alert }));
+vi.mock("@/lib/assembler/run-store", () => ({
+  getOwnedRun: async () => m.run,
+  loadResponses: async () => m.responses,
+}));
+vi.mock("@/lib/school/db", () => ({ untypedAdmin: () => db }));
+
+/** Just enough of the table: insert, count up to a row, delete. */
+let next = 1;
+const db = {
+  from: () => ({
+    insert: (row: { student_id: string; day: string }) => ({
+      select: () => ({
+        single: async () => {
+          const id = next++;
+          m.rows.push({ id, ...row });
+          return { data: { id }, error: null };
+        },
+      }),
+    }),
+    select: () => {
+      const is: Record<string, unknown> = {};
+      const q = {
+        eq: (k: string, v: unknown) => ((is[k] = v), q),
+        lte: async (_: string, id: number) =>
+          m.countFails
+            ? { count: null, error: new Error("down") }
+            : {
+                count: m.rows.filter(
+                  (r) => r.id <= id && r.student_id === is.student_id && r.day === is.day
+                ).length,
+                error: null,
+              },
+      };
+      return q;
+    },
+    delete: () => ({
+      eq: async (_: string, id: number) => {
+        m.rows = m.rows.filter((r) => r.id !== id);
+        return { error: null };
+      },
+    }),
+  }),
+} as unknown as SupabaseClient;
+
+import { askAboutQuestion } from "./ask";
+import { answerAsk } from "./claude";
+import { takeAsk } from "./limit";
+import {
+  ASK_SYSTEM,
+  askInput,
+  askMessages,
+  dailyAsks,
+  questionAskOn,
+  questionBrief,
+} from "./model";
+import { shuffleQuestion } from "@/lib/quiz/shuffle";
+
+const Q = "3f2b6a7e-0c1d-4e5f-8a9b-0c1d2e3f4a5b";
+const RUN = "9f2b6a7e-0c1d-4e5f-8a9b-0c1d2e3f4a5b";
+const snap = {
+  student: {
+    id: Q,
+    question_text: "Which choice finishes the sentence?",
+    passage: "The tide rose the boats floated.",
+    answer_format: "multiple_choice",
+    answer_choices: ["rose, the", "rose; the", "rose the", "rose, and, the"].map((t, i) => ({
+      letter: "ABCD"[i],
+      choice_text: t,
+    })),
+  },
+  answer: { correctAnswer: "B", numericTolerance: null },
+  review: {
+    explanation_text: "Choice B is correct.",
+    explanation_per_choice: { A: "A comma cannot join two sentences." },
+    desmos_strategy: null,
+  },
+} as unknown as Parameters<typeof questionBrief>[0];
+const input = { runId: RUN, questionId: Q, question: "Why not A?", earlier: [] };
+const good = async () => ({ reply: "A comma alone can't join two sentences.", urgent: false });
+
+beforeEach(() => {
+  vi.stubEnv("QUESTION_ASK", "on");
+  vi.stubEnv("ANTHROPIC_API_KEY", "test");
+  m.run = { id: RUN, form: { grading: "instant" }, completedAt: null, snapshots: [snap] };
+  m.responses = [{ questionId: Q, studentAnswer: "A", isCorrect: false }];
+  m.rows = [];
+  m.countFails = false;
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.clearAllMocks();
+});
+
+describe("the switch and the day's limit", () => {
+  it("is off until the founder turns it on, and asks nothing while it is", async () => {
+    expect(questionAskOn({ ANTHROPIC_API_KEY: "k" })).toBe(false);
+    expect(questionAskOn({ QUESTION_ASK: "true", ANTHROPIC_API_KEY: "k" })).toBe(false);
+    expect(questionAskOn({ QUESTION_ASK: "on" })).toBe(false);
+    vi.stubEnv("QUESTION_ASK", "");
+    const ask = vi.fn(good);
+    expect(await askAboutQuestion("s", input, ask)).toEqual({ ok: false, why: "off" });
+    expect(ask).not.toHaveBeenCalled();
+  });
+
+  it("is 30 a day on Pro, Cohort and Private, and 3 on Free", () => {
+    for (const p of ["pro", "cohort", "private-10", "private-20"] as const)
+      expect(dailyAsks(p)).toBe(30);
+    expect(dailyAsks("free")).toBe(3);
+  });
+
+  it("answers three on Free, then says the day is used up without paying for a fourth", async () => {
+    m.plan.mockResolvedValue({ planId: "free" });
+    const ask = vi.fn(good);
+    const left = [];
+    for (let i = 0; i < 3; i++) left.push(await askAboutQuestion("s", input, ask));
+    expect(left.map((r) => r.ok && r.left)).toEqual([2, 1, 0]);
+    expect(await askAboutQuestion("s", input, ask)).toEqual({ ok: false, why: "limit" });
+    expect(ask).toHaveBeenCalledTimes(3);
+    expect(m.rows).toHaveLength(3);
+    // another student's day is their own
+    expect((await askAboutQuestion("t", input, ask)).ok).toBe(true);
+    m.plan.mockResolvedValue({ planId: "pro" });
+  });
+
+  it("lets a burst through only up to the limit", async () => {
+    const all = await Promise.all(Array.from({ length: 10 }, () => takeAsk("s", 3)));
+    expect(all.filter((t) => t.ok)).toHaveLength(3);
+  });
+
+  it("counts a new day from zero, by the Central day", async () => {
+    await takeAsk("s", 1, new Date("2027-01-12T20:00:00Z"));
+    expect((await takeAsk("s", 1, new Date("2027-01-13T05:00:00Z"))).ok).toBe(false);
+    expect((await takeAsk("s", 1, new Date("2027-01-13T07:00:00Z"))).ok).toBe(true);
+  });
+
+  it("refuses when it cannot count, and gives back one that got no answer", async () => {
+    m.countFails = true;
+    const ask = vi.fn(good);
+    expect(await askAboutQuestion("s", input, ask)).toEqual({ ok: false, why: "error" });
+    expect(ask).not.toHaveBeenCalled();
+    m.countFails = false;
+    expect(await askAboutQuestion("s", input, async () => null)).toEqual({
+      ok: false,
+      why: "error",
+    });
+    expect(m.rows).toHaveLength(0);
+  });
+});
+
+describe("only a question the student can already read the answer to", () => {
+  const closed = { ok: false, why: "closed" };
+  it("refuses one not theirs, not answered, or in a test still open", async () => {
+    const ask = vi.fn(good);
+    m.responses = [];
+    expect(await askAboutQuestion("s", input, ask)).toEqual(closed);
+    m.responses = [{ questionId: Q, studentAnswer: "A", isCorrect: false }];
+    m.run = { ...(m.run as object), form: { grading: "end" } };
+    expect(await askAboutQuestion("s", input, ask)).toEqual(closed);
+    m.run = { ...(m.run as object), completedAt: "2027-01-12T20:00:00Z" };
+    expect((await askAboutQuestion("s", input, ask)).ok).toBe(true);
+    m.run = null;
+    expect(await askAboutQuestion("s", input, ask)).toEqual(closed);
+    expect(ask).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("what the model is told", () => {
+  it("has the question, the key, the student's answer and the explanation", () => {
+    const brief = questionBrief(snap, { answer: "A", correct: false });
+    expect(brief).toContain("The tide rose");
+    expect(brief).toContain("B. rose; the");
+    expect(brief).toContain("Correct answer: B");
+    expect(brief).toContain("The student answered A, which is wrong.");
+  });
+
+  it("uses the letters on the student's own screen", () => {
+    // a seed that moves the right answer off B
+    const seed = Array.from({ length: 50 }, (_, i) => `s${i}`).find(
+      (s) => shuffleQuestion(snap.student, s).map?.display.B !== "B"
+    )!;
+    const { display } = shuffleQuestion(snap.student, seed).map!;
+    const brief = questionBrief(snap, { answer: "A", correct: false }, seed);
+    expect(brief).toContain(`${display.B}. rose; the`);
+    expect(brief).toContain(`Correct answer: ${display.B}`);
+    expect(brief).toContain(`Choice ${display.B} is correct.`);
+    expect(brief).toContain(`The student answered ${display.A},`);
+  });
+
+  it("starts the talk with the student, and keeps a question short", () => {
+    const earlier = [
+      { from: "karman" as const, text: "made up" },
+      { from: "student" as const, text: "Why?" },
+      { from: "karman" as const, text: "Because." },
+    ];
+    expect(askMessages({ question: "And B?", earlier }).map((t) => t.role)).toEqual([
+      "user",
+      "assistant",
+      "user",
+    ]);
+    expect(askInput.safeParse({ ...input, question: "x".repeat(401) }).success).toBe(false);
+    expect(askInput.safeParse({ ...input, question: "  " }).success).toBe(false);
+    expect(ASK_SYSTEM).toContain("Two or three sentences");
+  });
+
+  it("gives plain words back, and nothing when the call fails", async () => {
+    const said = await answerAsk("b", [], async () => ({ reply: "**Yes.**", urgent: false }));
+    expect(said?.reply).toBe("Yes.");
+    const broke = await answerAsk("b", [], async () => {
+      throw new Error("down");
+    });
+    expect(broke).toBeNull();
+  });
+
+  it("tells the team at once when a student may be in danger, without their words", async () => {
+    await askAboutQuestion("s", input, async () => ({ reply: "Call 988.", urgent: true }));
+    expect(m.alert).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(m.alert.mock.calls)).not.toContain("Why not A?");
+  });
+});

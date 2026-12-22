@@ -211,6 +211,7 @@ describe("daily report email", () => {
     parentFirstName: "Rachel",
     report,
     portalUrl: "http://localhost:3201/dashboard/parent/x/report",
+    stopUrl: "http://localhost:3201/api/email/stop?u=x",
   };
 
   it("is a short brief: headline counts, the score, the note and a link", () => {
@@ -224,6 +225,7 @@ describe("daily report email", () => {
     const html = dailyHtml(input);
     expect(html).toContain("Keep going &lt;3");
     expect(html).toContain("See the full report");
+    expect(html).toContain("/api/email/stop?u=x");
     expect(html).toContain("/dashboard/parent/x/report");
     expect(html).not.toMatch(/question_id|student_answer|is_correct/);
   });

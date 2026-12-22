@@ -37,6 +37,7 @@ vi.mock("@/lib/integrations/resend/booking-emails", () => ({
 }));
 vi.mock("@/lib/supabase/queries/bookings", () => ({ updateBooking: async () => undefined }));
 vi.mock("@/lib/parent/daily-email-cron", () => ({ runDailyParentEmailsNow: async () => null }));
+vi.mock("@/lib/student-email/cron", () => ({ runStudentEmailsNow: async () => null }));
 vi.mock("@/lib/parent/alerts-cron", () => ({ runParentAlertsNow: async () => null }));
 vi.mock("@/lib/message-assistant/sweep-cron", () => ({ runAssistantSweepNow: async () => null }));
 vi.mock("@/lib/observability/cron", () => ({

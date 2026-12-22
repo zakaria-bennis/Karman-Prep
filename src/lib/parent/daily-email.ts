@@ -13,6 +13,8 @@ export interface DailyEmailInput {
   parentFirstName: string | null;
   report: DailyReport;
   portalUrl: string;
+  /** Stops the email with no sign-in (src/lib/email-stop). */
+  stopUrl: string;
 }
 
 export function dailySubject(input: DailyEmailInput): string {
@@ -75,6 +77,6 @@ export function dailyHtml(input: DailyEmailInput): string {
 <ul style="margin:0 0 18px;padding-left:20px;font-size:16px;line-height:1.5">${items}</ul>
 ${noteBlock}
 <p style="margin:0 0 22px"><a href="${esc(input.portalUrl)}" style="display:inline-block;padding:12px 18px;background:#1c1917;color:#ffffff;text-decoration:none;border-radius:4px;font-weight:600">See the full report</a></p>
-<p style="margin:0;font-size:13px;color:#57534e">You get this because ${esc(input.childFirstName)} linked your account at Karman. It shows counts and skills, never single questions.</p>
+<p style="margin:0;font-size:13px;color:#57534e">You get this because ${esc(input.childFirstName)} linked your account at Karman. It shows counts and skills, never single questions. <a href="${esc(input.stopUrl)}" style="color:#57534e">Stop this email</a></p>
 </div></body></html>`;
 }

@@ -5,6 +5,13 @@ import "server-only";
  * DAILY_PARENT_EMAIL=on; in a dry run nothing here writes to the database or loads the email
  * client. Never throws: a failure is logged and the cron carries on.
  */
+import { dayStart } from "@/lib/dates/calendar-days";
+import { dayKeyIn } from "@/lib/daily-ten/day";
+import { stopHeaders, stopLink } from "@/lib/email-stop/link";
+import { getPlan } from "@/lib/plans";
+import { readStudyChoice } from "@/lib/portal/study-choice";
+import { studentSettings } from "@/lib/portal/student-settings";
+import { studyChoice } from "@/lib/study-plan/student";
 import { appUrl } from "@/lib/billing-portal/stripe";
 import { untypedAdmin } from "@/lib/school/db";
 import { readAll } from "@/lib/db/read-all";
@@ -70,16 +77,33 @@ const deps: DailyEmailDeps = {
   loadLinks,
   loadTimes: (ids) => readDailyEmailTimes(ids),
   hasDailyReport: (link) => childHasDailyReport(link.student),
+  async isStudyDay(link, now) {
+    const { planIds } = await getPlan(link.student.clerkId);
+    // a class or a tutor sets the days, so every day counts
+    if (!planIds.includes("pro") || planIds.some((id) => id !== "pro" && id !== "free"))
+      return true;
+    const settings = await studentSettings(link.student.clerkId);
+    const { studyDays } = studyChoice(readStudyChoice(settings?.prefs));
+    return studyDays.includes(dayStart(dayKeyIn(now, link.parentTimeZone ?? "")).getDay());
+  },
   async build(link, now) {
     const { report } = await loadDailyReport(link.parentUserId, link.student, undefined, now);
+    const stop = stopLink(
+      appUrl(),
+      "parent-daily",
+      link.parentUserId,
+      process.env.CRON_SECRET as string
+    );
     const input = {
       childFirstName: link.student.firstName,
       parentFirstName: link.parentFirstName,
       report,
       // the day the email describes, so a link opened the next morning still shows that day
+      stopUrl: stop,
       portalUrl: `${appUrl()}/dashboard/parent/${link.student.id}/report?day=${report.day}`,
     };
     return {
+      headers: stopHeaders(stop),
       to: link.parentEmail ?? "",
       subject: dailySubject(input),
       html: dailyHtml(input),
@@ -104,6 +128,7 @@ const deps: DailyEmailDeps = {
       to: email.to,
       subject: email.subject,
       html: email.html,
+      headers: email.headers,
     });
     if (error) throw new Error(error.message);
   },

@@ -6,7 +6,8 @@
  * Each run, on the first tick of a half hour only:
  *   1. every parent-student link whose parent's chosen local time falls in this half hour
  *   2. whose student's plan includes the daily report (Cohort, Private, Pro)
- *   3. gets its email built from the same report the portal shows.
+ *   3. and for whom it is a study day, when they follow their own plan
+ *   4. gets its email built from the same report the portal shows.
  * Then, ONLY when DAILY_PARENT_EMAIL is exactly "on": claim the (parent, student, day) row in the
  * send log, which refuses a second claim the same day, and send. Otherwise it is a dry run that
  * logs counts and writes nothing.
@@ -30,6 +31,7 @@ export interface BuiltDailyEmail {
   to: string;
   subject: string;
   html: string;
+  headers: Record<string, string>;
   /** YYYY-MM-DD in the parent's zone: the day the email is about. */
   day: string;
 }
@@ -39,6 +41,8 @@ export interface DailyEmailDeps {
   /** Saved times by parent users.id: a time, or null for off. Missing means the default. */
   loadTimes(parentUserIds: string[]): Promise<Map<string, string | null>>;
   hasDailyReport(link: DailyEmailLink): Promise<boolean>;
+  /** False on a day off in the child's own study plan (founder, 2026-12-22: study days only). */
+  isStudyDay(link: DailyEmailLink, now: Date): Promise<boolean>;
   build(link: DailyEmailLink, now: Date): Promise<BuiltDailyEmail>;
   /** Records the send for the day; false when that parent, student and day is already taken. */
   claim(link: DailyEmailLink, day: string): Promise<boolean>;
@@ -97,6 +101,7 @@ export async function runDailyParentEmails(
   for (const link of due) {
     try {
       if (!(await deps.hasDailyReport(link))) continue;
+      if (!(await deps.isStudyDay(link, now))) continue;
       result.eligible += 1;
       const email = await deps.build(link, now);
       result.built += 1;

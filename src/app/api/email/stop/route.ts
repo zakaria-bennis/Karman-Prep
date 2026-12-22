@@ -1,0 +1,58 @@
+// GET  /api/email/stop?k=&u=&s=   asks once, since mail scanners open every link by themselves
+// POST the same address            stops that email; the mail app's own Unsubscribe button posts here too
+// The signature in the link is the credential (src/lib/email-stop/link.ts).
+import { readStopLink, type EmailKind } from "@/lib/email-stop/link";
+import { saveDailyEmailChoice } from "@/lib/parent/daily-email-settings";
+import { stopStudentEmail } from "@/lib/student-email/settings";
+
+export const runtime = "nodejs";
+
+const page = (body: string, status = 200) =>
+  new Response(
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>Karman emails</title></head><body style="margin:0;background:#f5f5f4;color:#1c1917;font:16px/24px 'Hanken Grotesk',Arial,sans-serif"><main style="max-width:420px;margin:96px auto;padding:0 24px">${body}</main></body></html>`,
+    {
+      status,
+      headers: {
+        "content-type": "text/html; charset=utf-8",
+        "cache-control": "no-store",
+        "referrer-policy": "no-referrer",
+      },
+    }
+  );
+const title = (text: string) =>
+  `<h1 style="margin:0 0 16px;font:400 28px/36px 'Young Serif',Georgia,serif">${text}</h1>`;
+
+const STOP: Record<EmailKind, (userId: string) => Promise<void>> = {
+  "student-daily": stopStudentEmail,
+  "parent-daily": (userId) => saveDailyEmailChoice(userId, null),
+};
+const BACK: Record<EmailKind, string> = {
+  "student-daily": "Your study plan is still in your portal every day.",
+  "parent-daily": "You can turn it back on in your parent portal, under Account.",
+};
+
+const read = (req: Request) => readStopLink(new URL(req.url).searchParams, process.env.CRON_SECRET);
+const broken = () =>
+  page(`${title("This link doesn&rsquo;t work")}<p>Open it again from the email.</p>`, 400);
+
+export async function GET(req: Request) {
+  if (!read(req)) return broken();
+  return page(
+    `${title("Stop the daily email?")}<form method="post"><button style="min-height:44px;padding:0 24px;border:0;border-radius:22px;background:#1c1917;color:#fff;font:600 16px 'Hanken Grotesk',Arial,sans-serif;cursor:pointer">Stop the email</button></form>`
+  );
+}
+
+export async function POST(req: Request) {
+  const who = read(req);
+  if (!who) return broken();
+  try {
+    await STOP[who.kind](who.userId);
+  } catch (error) {
+    console.error("[email-stop] could not save", error);
+    return page(
+      `${title("That didn&rsquo;t save")}<p>Go back and press the button again.</p>`,
+      500
+    );
+  }
+  return page(`${title("The daily email is off")}<p>${BACK[who.kind]}</p>`);
+}

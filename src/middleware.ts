@@ -63,6 +63,7 @@ const isMaintenanceExempt = createRouteMatcher([
   "/api/webhooks(.*)", // Slack/Zoom/etc.
   "/api/cron(.*)", // CF cron triggers (self-auth via CRON_SECRET)
   "/api/email/subscribe", // Coming-soon notify form posts here
+  "/api/email/stop", // the link in an email that stops it; its signature is the credential
   "/api/consent", // the session-replay consent banner, shown to signed-out visitors too
   "/api/ask", // the home page's question bar; the route caps how often it answers
   "/api/build", // which build is serving: a page left open across a deploy asks before it reloads
@@ -109,6 +110,7 @@ const isPublicRoute = createRouteMatcher([
   ...CAL_OAUTH_ROUTES,
   "/api/webhooks(.*)",
   "/api/email/subscribe",
+  "/api/email/stop",
   "/api/consent",
   "/api/ask",
   "/api/build",

@@ -22,6 +22,7 @@ import { FINDER_PARENT } from "@/app/onboarding/_steps/shared";
 import { CONTACT, PRIVATE_PACKAGES } from "@/lib/marketing/offer";
 import {
   DAILY_EMAIL_TIMES,
+  DEFAULT_DAILY_EMAIL_TIME,
   DAILY_EMAIL_ZONES,
   dailyEmailTimeLabel,
   timeZoneLabel,
@@ -346,7 +347,7 @@ function Updates() {
               label="Daily email"
               on={time !== "off"}
               onChange={(on) => {
-                const next = on ? "19:30" : "off";
+                const next = on ? DEFAULT_DAILY_EMAIL_TIME : "off";
                 setTime(next);
                 void saveEmail({ time: next, zone });
               }}

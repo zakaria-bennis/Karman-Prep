@@ -24,6 +24,7 @@ const MACHINE_PATHS = [
   /^\/api\/webhooks(\/|$)/,
   /^\/api\/cron(\/|$)/,
   /^\/api\/calendar\/feed\//,
+  /^\/api\/email\/stop$/, // the link in an email that stops it; signed
 ];
 
 function hex(bytes: ArrayBuffer): string {

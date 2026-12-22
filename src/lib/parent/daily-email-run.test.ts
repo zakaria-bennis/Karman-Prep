@@ -10,8 +10,8 @@ import {
   timeZoneLabel,
 } from "./daily-email-schedule";
 
-// 2026-11-13 01:30 UTC is 7:30 PM on Nov 12 in Chicago.
-const AT_730_CT = new Date("2026-11-13T01:30:00Z");
+// 2026-11-13 02:00 UTC is 8 PM on Nov 12 in Chicago.
+const AT_8_CT = new Date("2026-11-13T02:00:00Z");
 
 function link(id: string, zone: string | null = "America/Chicago"): DailyEmailLink {
   return {
@@ -34,10 +34,12 @@ function fakeDeps(over: Partial<D> = {}) {
     ]),
     loadTimes: vi.fn<D["loadTimes"]>(async () => new Map([["parent-b", null]])),
     hasDailyReport: vi.fn<D["hasDailyReport"]>(async () => true),
+    isStudyDay: vi.fn<D["isStudyDay"]>(async () => true),
     build: vi.fn<D["build"]>(async (l) => ({
       to: l.parentEmail ?? "",
       subject: "s",
       html: "h",
+      headers: {},
       day: "2026-11-12",
     })),
     claim: vi.fn<D["claim"]>(async () => true),
@@ -49,11 +51,11 @@ function fakeDeps(over: Partial<D> = {}) {
 }
 
 describe("daily email schedule", () => {
-  it("defaults to 7:30 PM, keeps off as off, and labels times", () => {
-    expect(effectiveDailyEmailTime(undefined)).toBe("19:30");
+  it("defaults to 8 PM, keeps off as off, and labels times", () => {
+    expect(effectiveDailyEmailTime(undefined)).toBe("20:00");
     expect(effectiveDailyEmailTime(null)).toBeNull();
-    expect(effectiveDailyEmailTime("20:00")).toBe("20:00");
-    expect(effectiveDailyEmailTime("03:15")).toBe("19:30");
+    expect(effectiveDailyEmailTime("19:30")).toBe("19:30");
+    expect(effectiveDailyEmailTime("03:15")).toBe("20:00");
     expect(dailyEmailTimeLabel("17:00")).toBe("5:00 PM");
     expect(dailyEmailTimeLabel("22:00")).toBe("10:00 PM");
   });
@@ -66,10 +68,10 @@ describe("daily email schedule", () => {
   });
 
   it("is due in the parent's own zone", () => {
-    expect(isDueNow("19:30", AT_730_CT, "America/Chicago")).toBe(true);
-    expect(isDueNow("19:30", AT_730_CT, "America/New_York")).toBe(false);
-    expect(isDueNow("20:30", AT_730_CT, "America/New_York")).toBe(true);
-    expect(isDueNow(null, AT_730_CT, "America/Chicago")).toBe(false);
+    expect(isDueNow("20:00", AT_8_CT, "America/Chicago")).toBe(true);
+    expect(isDueNow("20:00", AT_8_CT, "America/New_York")).toBe(false);
+    expect(isDueNow("21:00", AT_8_CT, "America/New_York")).toBe(true);
+    expect(isDueNow(null, AT_8_CT, "America/Chicago")).toBe(false);
   });
 
   it("names a zone the everyday way and refuses a made-up one", () => {
@@ -93,8 +95,8 @@ describe("daily email schedule", () => {
 describe("daily email run", () => {
   it("is a dry run by default: builds and counts, never claims or sends", async () => {
     const deps = fakeDeps();
-    const result = await runDailyParentEmails(deps, AT_730_CT, {});
-    // a is due (default 7:30 PM Chicago); b is off; c is 8:30 PM in New York, not yet.
+    const result = await runDailyParentEmails(deps, AT_8_CT, {});
+    // a is due (default 8 PM Chicago); b is off; c is 9 PM in New York, already past.
     expect(result).toEqual({
       mode: "dry-run",
       ran: true,
@@ -122,22 +124,29 @@ describe("daily email run", () => {
 
   it("skips plans without the daily report", async () => {
     const deps = fakeDeps({ hasDailyReport: vi.fn(async () => false) });
-    const result = await runDailyParentEmails(deps, AT_730_CT, { DAILY_PARENT_EMAIL: "on" });
+    const result = await runDailyParentEmails(deps, AT_8_CT, { DAILY_PARENT_EMAIL: "on" });
     expect(result).toMatchObject({ due: 1, eligible: 0, built: 0, sent: 0 });
     expect(deps.send).not.toHaveBeenCalled();
+  });
+
+  it("sends nothing on a day off in the child's own plan", async () => {
+    const deps = fakeDeps({ isStudyDay: vi.fn(async () => false) });
+    const result = await runDailyParentEmails(deps, AT_8_CT, { DAILY_PARENT_EMAIL: "on" });
+    expect(result).toMatchObject({ due: 1, built: 0, sent: 0 });
+    expect(deps.claim).not.toHaveBeenCalled();
   });
 
   it("with the flag on, sends once and never twice the same day", async () => {
     const deps = fakeDeps();
     const on = { DAILY_PARENT_EMAIL: "on" };
-    expect(await runDailyParentEmails(deps, AT_730_CT, on)).toMatchObject({
+    expect(await runDailyParentEmails(deps, AT_8_CT, on)).toMatchObject({
       mode: "send",
       sent: 1,
     });
     expect(deps.send).toHaveBeenCalledTimes(1);
     expect(deps.markSent).toHaveBeenCalledWith(expect.anything(), "2026-11-12", true);
     deps.claim.mockResolvedValue(false);
-    expect(await runDailyParentEmails(deps, AT_730_CT, on)).toMatchObject({
+    expect(await runDailyParentEmails(deps, AT_8_CT, on)).toMatchObject({
       sent: 0,
       alreadySent: 1,
     });
@@ -146,7 +155,7 @@ describe("daily email run", () => {
 
   it("logs counts only, never an address", async () => {
     const deps = fakeDeps();
-    await runDailyParentEmails(deps, AT_730_CT, {});
+    await runDailyParentEmails(deps, AT_8_CT, {});
     expect(JSON.stringify(deps.log.mock.calls)).not.toContain("@example.invalid");
   });
 });

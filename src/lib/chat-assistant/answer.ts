@@ -4,12 +4,11 @@ import "server-only";
 // assistant. The answer is kept in the same chat, marked as written by the assistant and never as
 // the tutor, and the tutor reads everything in the morning. When the student may be in danger, the
 // team is emailed at once.
-import { resend, FROM } from "@/lib/integrations/resend/client";
-import { sendCheckedEmail } from "@/lib/integrations/resend/send-checked-email";
 import { createAdminClient } from "@/lib/supabase/server";
 import { insertDirectMessage, listDirectMessages } from "@/lib/supabase/queries/chat";
 import { questionOf } from "@/lib/chat/extras";
 import type { SharedQuestion } from "@/lib/chat/shared";
+import { alertUrgent } from "./alert";
 import { answerAfterHours, type AskAssistant } from "./claude";
 import { chatAssistantEnabled, isAfterHours, type ChatAssistantInput } from "./model";
 
@@ -89,23 +88,10 @@ export async function answerInTutorChat(args: {
     from_assistant: true,
   });
 
-  if (answer.urgent) {
-    const to = process.env.MODERATION_ALERT_EMAIL || process.env.ADMIN_NOTIFICATION_EMAIL;
-    if (!to) {
-      console.error("[chat-assistant] urgent message, and no alert address is set");
-      return;
-    }
-    await sendCheckedEmail(resend, {
-      from: FROM,
-      to,
-      subject: "Urgent: a student may need help now",
-      text: [
-        `${first(args.studentUuid) ?? "A student"} wrote to their tutor after hours, and the assistant judged that a person should be told at once.`,
-        "",
-        "Open the student's chat with their tutor to read it. The message is not copied here.",
-      ].join("\n"),
-    }).catch((error: unknown) =>
-      console.error("[chat-assistant] urgent alert was not sent:", error)
-    );
-  }
+  if (answer.urgent)
+    await alertUrgent([
+      `${first(args.studentUuid) ?? "A student"} wrote to their tutor after hours, and the assistant judged that a person should be told at once.`,
+      "",
+      "Open the student's chat with their tutor to read it. The message is not copied here.",
+    ]);
 }
