@@ -270,6 +270,12 @@
   color: var(--bad);
 }
 
+/* lifted out: nothing of it is left in the line */
+.sentence .piece[data-gone] {
+  margin: 0;
+  padding: 0;
+}
+
 /* ---- choices ---- */
 .options {
   display: grid;
@@ -556,6 +562,34 @@
 }
 
 /* ---- a question like the test's ---- */
+.try,
+.about,
+.asked {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  min-width: 0;
+}
+
+.about .figure {
+  justify-self: center;
+  width: min(100%, 320px);
+}
+
+@media (min-width: 760px) {
+  .try[data-about] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+    align-items: start;
+    gap: 36px;
+  }
+
+  /* it stays in sight while the reason scrolls */
+  .try[data-about] .about {
+    position: sticky;
+    top: 0;
+  }
+}
+
 .passage {
   display: grid;
   gap: 12px;

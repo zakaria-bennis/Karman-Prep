@@ -98,7 +98,10 @@ export function PlaneScene({
 
   const rest = (v?: number[]) => {
     const now = settle(v);
-    onRest(model.to.some((t) => t.every((n, i) => Math.abs(n - now[i]) <= model.near + 1e-9)));
+    const ok = model.to.some((t) => t.every((n, i) => Math.abs(n - now[i]) <= model.near + 1e-9));
+    // close is enough for a line of best fit, and it goes the rest of the way by itself
+    if (ok && model.near) settle(model.to[0]);
+    onRest(ok);
   };
   const put = (i: number, v: number) => raw.map((n, k) => (k === i ? v : n));
   const tone = done ? "green" : "gold";

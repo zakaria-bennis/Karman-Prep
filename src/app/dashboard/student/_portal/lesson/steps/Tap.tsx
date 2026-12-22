@@ -76,6 +76,7 @@ export function Tap({ step, right, wrong }: StepProps<TapStep>) {
               aria-label={fixed ? plainOf(fix) : undefined}
               aria-disabled={done || undefined}
               className={s.piece}
+              data-gone={gone || undefined}
               data-state={gone ? undefined : hit ? "right" : bad === i ? "wrong" : undefined}
               onClick={() => pick(i)}
               onFocus={() => setStop(i)}
