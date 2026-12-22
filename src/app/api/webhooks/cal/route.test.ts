@@ -8,6 +8,7 @@ const m = vi.hoisted(() => ({
   peopleError: null as null | { message: string },
 }));
 
+vi.mock("server-only", () => ({}));
 vi.mock("@sentry/nextjs", () => ({
   setTag: vi.fn(),
   addBreadcrumb: vi.fn(),

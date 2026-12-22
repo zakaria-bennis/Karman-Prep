@@ -5,7 +5,6 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { fetchTutorScope } from "@/lib/supabase/queries/tutor";
-import { computePayout } from "@/lib/payouts/compute-amount";
 import { affiliateDeps } from "@/lib/tutor-affiliate/server";
 import { getAffiliateOverview } from "@/lib/tutor-affiliate/service";
 import { personalZoomLinks } from "./zoom-links";
@@ -13,12 +12,11 @@ import type { TutorCaller } from "./access";
 import { finishedAt } from "./homework-done";
 import { allPages, chunks, dayIn } from "./paged";
 import { predictedFromRange } from "@/lib/student/progress";
-import { payStateOf, type PayRecord } from "@/lib/tutor-pay/rules";
 import { payNeedsApproval } from "@/lib/tutor-pay/setting";
+import { payRows, type PaidSession } from "./pay";
 import { slipOf } from "./rules";
 import type {
   FlaggedQuestion,
-  PayMonth,
   RosterStudent,
   TutorClass,
   TutorData,
@@ -248,9 +246,6 @@ export const people = (ids: string[], by: "id" | "clerk_id") =>
           .in(by, ids)
       );
 
-const monthOf = (iso: string) => iso.slice(0, 7);
-
-/** A Karman tutor: their classes, Private students, sessions, flags and pay. */
 /** Where the tutor stands with the tour. A read that fails says done: no welcome on a guess. */
 async function tourState(userId: string): Promise<TutorData["tour"]> {
   try {
@@ -267,89 +262,90 @@ async function tourState(userId: string): Promise<TutorData["tour"]> {
   }
 }
 
+/** A Karman tutor: their classes, Private students, sessions, flags and pay. */
 async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData> {
   const d = db();
   const scope = await fetchTutorScope(caller.clerkId);
   const cohortIds = scope.cohorts.map((c) => c.id);
   const from = new Date(nowMs - 95 * DAY).toISOString();
   const to = new Date(nowMs + 35 * DAY).toISOString();
-  const [students, members, bookings, classSessions, rate, payable] = await Promise.all([
-    people(scope.studentClerkIds, "clerk_id"),
-    cohortIds.length
-      ? rows<{ cohort_id: string; user_id: string }>(
-          d
-            .from("cohort_members")
-            .select("cohort_id, user_id")
-            .in("cohort_id", cohortIds)
-            .is("left_at", null)
-        )
-      : Promise.resolve([]),
-    rows<{
-      id: string;
-      student_id: string;
-      scheduled_start: string;
-      scheduled_end: string;
-      duration_minutes: number | null;
-      zoom_join_url: string | null;
-      zoom_start_url: string | null;
-      status: string;
-      recap_email_sent: boolean | null;
-      payout_amount: number | null;
-    }>(
+  const [students, members, bookings, classSessions, rate, needsApproval, records] =
+    await Promise.all([
+      people(scope.studentClerkIds, "clerk_id"),
+      cohortIds.length
+        ? rows<{ cohort_id: string; user_id: string }>(
+            d
+              .from("cohort_members")
+              .select("cohort_id, user_id")
+              .in("cohort_id", cohortIds)
+              .is("left_at", null)
+          )
+        : Promise.resolve([]),
+      rows<{
+        id: string;
+        student_id: string;
+        scheduled_start: string;
+        scheduled_end: string;
+        duration_minutes: number | null;
+        zoom_join_url: string | null;
+        zoom_start_url: string | null;
+        status: string;
+        recap_email_sent: boolean | null;
+        session_id: string | null;
+      }>(
+        d
+          .from("bookings")
+          .select(
+            "id, student_id, scheduled_start, scheduled_end, duration_minutes, zoom_join_url, zoom_start_url, status, recap_email_sent, session_id"
+          )
+          .eq("tutor_id", caller.userId)
+          .is("cohort_id", null)
+          .gte("scheduled_start", from)
+          .lte("scheduled_start", to)
+          .order("scheduled_start")
+      ),
+      cohortIds.length
+        ? rows<{
+            id: string;
+            cohort_id: string;
+            scheduled_start: string;
+            scheduled_end: string;
+            duration_minutes: number | null;
+            zoom_join_url: string | null;
+            status: string;
+            recap_email_sent: boolean | null;
+          }>(
+            d
+              .from("sessions")
+              .select(
+                "id, cohort_id, scheduled_start, scheduled_end, duration_minutes, zoom_join_url, status, recap_email_sent"
+              )
+              .in("cohort_id", cohortIds)
+              .gte("scheduled_start", from)
+              .lte("scheduled_start", to)
+              .order("scheduled_start")
+          )
+        : Promise.resolve([]),
       d
-        .from("bookings")
-        .select(
-          "id, student_id, scheduled_start, scheduled_end, duration_minutes, zoom_join_url, zoom_start_url, status, recap_email_sent, payout_amount"
-        )
-        .eq("tutor_id", caller.userId)
-        .is("cohort_id", null)
-        .gte("scheduled_start", from)
-        .lte("scheduled_start", to)
-        .order("scheduled_start")
-    ),
-    cohortIds.length
-      ? rows<{
-          id: string;
-          cohort_id: string;
-          scheduled_start: string;
-          scheduled_end: string;
-          duration_minutes: number | null;
-          zoom_join_url: string | null;
-          status: string;
-          recap_email_sent: boolean | null;
-          payout_amount: number | null;
-        }>(
-          d
-            .from("sessions")
-            .select(
-              "id, cohort_id, scheduled_start, scheduled_end, duration_minutes, zoom_join_url, status, recap_email_sent, payout_amount"
-            )
-            .in("cohort_id", cohortIds)
-            .gte("scheduled_start", from)
-            .lte("scheduled_start", to)
-            .order("scheduled_start")
-        )
-      : Promise.resolve([]),
-    d
-      .from("users")
-      .select("hourly_rate")
-      .eq("id", caller.userId)
-      .maybeSingle()
-      .then((r) => (r.data as { hourly_rate: number | null } | null)?.hourly_rate ?? null),
-    // sessions whose note went out, that the admin has approved, and are not yet paid: what Pay
-    // out sends (payout-actions.ts, src/lib/tutor-pay/rules.ts)
-    Promise.all([
+        .from("users")
+        .select("hourly_rate")
+        .eq("id", caller.userId)
+        .maybeSingle()
+        .then((r) => (r.data as { hourly_rate: number | null } | null)?.hourly_rate ?? null),
       payNeedsApproval(),
-      rows<PayRecord & { payout_amount: number | null }>(
+      // the pay records (src/lib/tutor-pay/rules.ts); one still to be paid is read however old it is,
+      // because Pay out sends it (payout-actions.ts)
+      rows<PaidSession>(
         d
           .from("sessions")
-          .select("payout_amount, payout_status, pay_approved_at, pay_held_at")
+          .select(
+            "id, scheduled_start, duration_minutes, tutor_hours, payout_amount, recap_email_sent, payout_status, pay_approved_at, pay_held_at"
+          )
           .eq("tutor_id", caller.userId)
-          .eq("recap_email_sent", true)
-          .eq("payout_status", "pending")
+          .neq("payout_status", "not_eligible")
+          .or(`scheduled_start.gte.${from},payout_status.eq.pending`)
       ),
-    ]).then(([needs, all]) => all.filter((s) => payStateOf(s, needs) === "approved")),
-  ]);
+    ]);
 
   const cohortOf = new Map(members.map((m) => [m.user_id, m.cohort_id]));
   const classSessionIds = classSessions.map((s) => s.id);
@@ -417,25 +413,6 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
       })),
   ].sort((a, b) => a.start.localeCompare(b.start));
 
-  // pay: sessions held, by month, the last three months
-  const months = new Map<string, PayMonth>();
-  for (let i = 0; i < 3; i++) {
-    const m = new Date(nowMs);
-    m.setUTCDate(1);
-    m.setUTCMonth(m.getUTCMonth() - i);
-    const key = monthOf(m.toISOString());
-    months.set(key, { month: key, hours: 0, sessions: 0, amount: rate === null ? null : 0 });
-  }
-  for (const s of sessions) {
-    if (s.status !== "completed" || Date.parse(s.end) > nowMs) continue;
-    const pm = months.get(monthOf(s.start));
-    if (!pm) continue;
-    const pay = computePayout(s.minutes, rate);
-    pm.hours = Math.round((pm.hours + pay.paidHours) * 100) / 100;
-    pm.sessions++;
-    if (pm.amount !== null) pm.amount = Math.round((pm.amount + pay.payoutAmount) * 100) / 100;
-  }
-
   const roster = await glance(
     students,
     (p) => {
@@ -473,8 +450,36 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
     setup,
     pay: {
       rate,
-      months: [...months.values()],
-      ready: Math.round(payable.reduce((n, p) => n + Number(p.payout_amount ?? 0), 0) * 100) / 100,
+      rows: payRows(
+        [
+          ...bookings.map((b) => ({
+            id: b.id,
+            kind: "private" as const,
+            sessionId: b.session_id,
+            who: byId.get(b.student_id) ? nameOf(byId.get(b.student_id)!) : "Student",
+            start: b.scheduled_start,
+            end: b.scheduled_end,
+            minutes: b.duration_minutes ?? 60,
+            status: b.status,
+            noteSent: !!b.recap_email_sent,
+          })),
+          ...classSessions.map((c) => ({
+            id: c.id,
+            kind: "class" as const,
+            sessionId: c.id,
+            who: className.get(c.cohort_id) ?? "Class",
+            start: c.scheduled_start,
+            end: c.scheduled_end,
+            minutes: c.duration_minutes ?? 60,
+            status: c.status,
+            noteSent: !!c.recap_email_sent,
+          })),
+        ],
+        records,
+        rate,
+        needsApproval,
+        nowMs
+      ),
     },
     seats: null,
     tour,

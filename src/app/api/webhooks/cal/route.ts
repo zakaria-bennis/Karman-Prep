@@ -17,8 +17,8 @@ import { NextResponse } from "next/server";
 import { withWebhookInstrumentation } from "@/lib/observability/webhook";
 import crypto from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { decidedCancel } from "@/lib/bookings/cancel";
 import { createAdminClient } from "@/lib/supabase/server";
-import { cancelDecisionOf } from "@/lib/bookings/cancel-decision";
 import {
   findBookingByCalUid,
   isWithinCancellationWindow,
@@ -240,19 +240,21 @@ async function handle(req: Request): Promise<Response> {
       }
 
       case "BOOKING_CANCELLED": {
-        // Cancelled by /api/bookings/cancel, which decided the window and the credit (the late pass
-        // included): use its decision, for the tokens and for the email. It is on the booking when
-        // that request has finished, else beside it (this message can arrive first).
+        // Already cancelled by /api/bookings/cancel, which decided the window and the credit
+        // (the late pass included): use its decision, for the tokens and for the email.
+        // This can arrive before the site has marked the booking: the decision is then read from
+        // where it was written down before Cal was told (src/lib/bookings/cancel.ts). With none,
+        // the session was canceled on Cal itself, and the policy below decides.
         const decided =
           booking.status === "cancelled"
             ? {
                 withinWindow: booking.cancelled_within_window === true,
-                forfeited: booking.credit_forfeited,
+                forfeit: booking.credit_forfeited,
               }
-            : await cancelDecisionOf(createAdminClient() as unknown as SupabaseClient, booking);
+            : await decidedCancel(createAdminClient() as unknown as SupabaseClient, booking);
         const withinWindow =
           decided?.withinWindow ?? isWithinCancellationWindow(booking.scheduled_start);
-        const forfeit = decided?.forfeited ?? shouldForfeitCredit(booking.plan_tier, withinWindow);
+        const forfeit = decided?.forfeit ?? shouldForfeitCredit(booking.plan_tier, withinWindow);
         if (booking.status !== "cancelled") {
           await updateBooking(booking.id, {
             status: "cancelled",

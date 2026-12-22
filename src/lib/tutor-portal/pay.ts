@@ -1,0 +1,154 @@
+/*
+ * The tutor's Pay page: each session they taught and where its pay stands, in the words a tutor needs.
+ * Pure (pay.test.ts). The rules of pay itself are in src/lib/tutor-pay/rules.ts and are not changed
+ * here: a Private session's pay is made by its first status, and a class has no pay record.
+ */
+import { computePayout } from "@/lib/payouts/compute-amount";
+import { payStateOf, type PayRecord } from "@/lib/tutor-pay/rules";
+
+export type PayStep =
+  /** Taught, and its status has not gone out, which is what makes its pay. */
+  | "status"
+  /** Waiting on Karman's approval. */
+  | "waiting"
+  /** The tutor can pay it out. */
+  | "ready"
+  | "held"
+  /** On its way through Stripe. */
+  | "sending"
+  | "paid"
+  /** No pay record: a class, or a session whose status went out before there were any. */
+  | "none"
+  /** The student did not come. */
+  | "missed";
+
+export const PAY_STEP_WORDS: Record<PayStep, string> = {
+  status: "Status owed",
+  waiting: "Waiting for approval",
+  ready: "Ready",
+  held: "On hold",
+  sending: "On its way",
+  paid: "Paid",
+  none: "Not in pay yet",
+  missed: "Didn't come",
+};
+
+export interface PayRow {
+  id: string;
+  /** The booking whose status is owed, to open it. */
+  bookingId: string | null;
+  who: string;
+  start: string;
+  hours: number;
+  /** Dollars. From the pay record once there is one; before that, what the rate comes to. */
+  amount: number | null;
+  step: PayStep;
+}
+
+/** A sessions row with a pay record. */
+export interface PaidSession extends PayRecord {
+  id: string;
+  scheduled_start: string;
+  duration_minutes: number | null;
+  tutor_hours: number | string | null;
+  payout_amount: number | string | null;
+  recap_email_sent: boolean | null;
+}
+
+/** A session on the tutor's calendar, Private (a booking) or a class. */
+export interface Taught {
+  id: string;
+  kind: "private" | "class";
+  sessionId: string | null;
+  who: string;
+  start: string;
+  end: string;
+  minutes: number;
+  status: string;
+  noteSent: boolean;
+}
+
+const STEP = { ready: "waiting", approved: "ready", held: "held", sending: "sending" } as const;
+
+export function payRows(
+  taught: readonly Taught[],
+  records: readonly PaidSession[],
+  rate: number | null,
+  needsApproval: boolean,
+  now: number
+): PayRow[] {
+  const out: PayRow[] = [];
+  const names = new Map<string, string[]>();
+  for (const t of taught)
+    if (t.kind === "private" && t.sessionId)
+      names.set(t.sessionId, [...(names.get(t.sessionId) ?? []), t.who]);
+
+  const made = new Set<string>();
+  for (const r of records) {
+    const state = payStateOf(r, needsApproval);
+    if (state === "none") continue;
+    // Pay out sends only a session whose status went out (payout-actions.ts)
+    if (state === "approved" && !r.recap_email_sent) continue;
+    made.add(r.id);
+    out.push({
+      id: r.id,
+      bookingId: null,
+      who: names.get(r.id)?.join(" and ") ?? "Private session",
+      start: r.scheduled_start,
+      hours:
+        r.tutor_hours === null
+          ? computePayout(r.duration_minutes, rate).paidHours
+          : Number(r.tutor_hours),
+      amount: r.payout_amount === null ? null : Number(r.payout_amount),
+      step: state === "paid" ? "paid" : STEP[state],
+    });
+  }
+
+  for (const t of taught) {
+    if (Date.parse(t.end) > now || t.status === "cancelled") continue;
+    if (t.sessionId && made.has(t.sessionId)) continue;
+    const pay = computePayout(t.minutes, rate);
+    const step: PayStep =
+      t.status === "no_show" ? "missed" : t.kind === "class" || t.noteSent ? "none" : "status";
+    out.push({
+      id: t.id,
+      bookingId: step === "status" ? t.id : null,
+      who: t.who,
+      start: t.start,
+      hours: pay.paidHours,
+      amount: step === "status" && rate !== null ? pay.payoutAmount : null,
+      step,
+    });
+  }
+  return out.sort((a, b) => b.start.localeCompare(a.start));
+}
+
+const cents = (n: number) => Math.round(n * 100) / 100;
+
+/** Dollars at one step. */
+export const payAt = (rows: readonly PayRow[], step: PayStep) =>
+  cents(rows.reduce((n, r) => (r.step === step ? n + (r.amount ?? 0) : n), 0));
+
+export interface PayMonth {
+  /** The month's name, "December". */
+  name: string;
+  hours: number;
+  rows: PayRow[];
+}
+
+/** Newest month first, by the calendar of whoever is reading. */
+export function payMonths(rows: readonly PayRow[]): PayMonth[] {
+  const out: PayMonth[] = [];
+  let last = "";
+  for (const r of rows) {
+    const d = new Date(r.start);
+    const key = `${d.getFullYear()}-${d.getMonth()}`;
+    if (key !== last)
+      out.push({ name: d.toLocaleDateString("en-US", { month: "long" }), hours: 0, rows: [] });
+    last = key;
+    const m = out[out.length - 1];
+    m.rows.push(r);
+    if (r.step !== "missed") m.hours = cents(m.hours + r.hours);
+  }
+  return out;
+}

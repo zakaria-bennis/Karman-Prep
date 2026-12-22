@@ -40,7 +40,9 @@ export default async function TutorTourDevPage({
     sessions: [],
     classes: [],
     flags: [],
-    pay: staff ? { rate: null, months: [], ready: 0 } : null,
+    unread: [],
+    setup: staff ? { calendar: false, payouts: false } : null,
+    pay: staff ? { rate: null, rows: [] } : null,
     seats: staff
       ? null
       : { code: "K7MX-4QPD", used: 0, limit: 10, active: true, status: "active", renews: null },
