@@ -27,7 +27,10 @@ const rules = vi.hoisted(() => ({
   grantedAt: null as string | null,
 }));
 
+const one = vi.hoisted(() => ({ openRenewal: vi.fn(), closeOpenRenewals: vi.fn() }));
+
 vi.mock("@/lib/integrations/stripe/client", () => client);
+vi.mock("@/lib/checkout/one-checkout", () => one);
 vi.mock("@/lib/plans", () => grants);
 vi.mock("@/lib/billing/stripe-events", () => ({ alertCheckoutSale: async () => {} }));
 vi.mock("@/lib/billing/alerts", () => ({ alertUntilSent: rules.alert }));
@@ -90,6 +93,8 @@ beforeEach(() => {
   db.upserts = [];
   client.stripe.checkout.sessions.retrieve.mockResolvedValue(session());
   client.createPlanPaySession.mockResolvedValue({ client_secret: "secret_tap" });
+  one.openRenewal.mockResolvedValue(null);
+  one.closeOpenRenewals.mockResolvedValue(undefined);
   rules.cohort = new Set();
   rules.saleEnds = new Map();
   vi.useRealTimers();
@@ -176,6 +181,21 @@ describe("the plan payment page", () => {
   it("starts again when the checkout ran out unpaid", async () => {
     client.stripe.checkout.sessions.retrieve.mockResolvedValue(session({ status: "expired" }));
     expect(await planPayment("user_1", ID, APP)).toMatchObject({ state: "gone" });
+  });
+});
+
+describe("the same plan open in two tabs (reliability B3)", () => {
+  it("both tabs share the one-tap checkout too", async () => {
+    one.openRenewal.mockResolvedValue({ client_secret: "secret_first_tap" });
+    expect(await planPayment("user_1", ID, APP)).toMatchObject({ tapSecret: "secret_first_tap" });
+    expect(one.openRenewal.mock.calls[0][0]).toMatchObject({ customerId: "cus_1", tap: true });
+    expect(client.createPlanPaySession).not.toHaveBeenCalled();
+  });
+
+  it("paid in one, whatever is open in the other is closed", async () => {
+    client.stripe.checkout.sessions.retrieve.mockResolvedValue(paid());
+    await confirmPlanPaid("user_1", ID);
+    expect(one.closeOpenRenewals).toHaveBeenCalledWith("cus_1");
   });
 });
 
