@@ -10,6 +10,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { LevelCheckReport } from "@/components/quiz-flows/LevelCheckReport";
 import type { RunView, SkillMove } from "@/lib/assembler/run-types";
+import { SKILLS72 } from "@/lib/skills/ids72";
 
 export const metadata: Metadata = {
   title: "Level check (dev)",
@@ -34,6 +35,13 @@ const SKILLS: [string, string, number][] = [
   ["Ratios and rates: Unit conversion", "math", 2],
   ["Systems of equations: Word problems", "math", 2],
 ];
+
+const RW72 = SKILLS72.filter((x) => x.section === "Reading and Writing")
+  .filter((_, i) => i % 5 === 0)
+  .map((x) => x.id);
+const MATH72 = SKILLS72.filter((x) => x.section === "Math")
+  .filter((_, i) => i % 6 === 0)
+  .map((x) => x.id);
 
 function fixture(score: number): RunView {
   // the two halves split the total, Math a little ahead; right answers follow each half's score
@@ -65,6 +73,12 @@ function fixture(score: number): RunView {
     section("rw", "Reading and Writing", "reading", 12),
     section("math", "Math", "math", 10),
   ];
+  // the same answers by the Library's 72 skills, as a real level check keeps them
+  const tested72 = skills.map((k, i) => ({
+    id: (k.label.startsWith("m:") ? MATH72 : RW72)[i % 6] ?? RW72[0],
+    right: k.right,
+    total: k.total,
+  }));
   return {
     id: "dev",
     kind: "diagnostic",
@@ -90,6 +104,7 @@ function fixture(score: number): RunView {
       total: 22,
       sections,
       skills,
+      tested72,
       tokens: 0,
       predicted: { reading, math, total: score },
     },

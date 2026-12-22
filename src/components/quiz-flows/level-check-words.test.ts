@@ -5,7 +5,7 @@ import {
   goalLine,
   offerText,
   parentMessage,
-  shortSkill,
+  testedSkills,
 } from "./level-check-words";
 
 const skill = (skillId: string, right: number, total: number, to = 1) =>
@@ -28,15 +28,23 @@ describe("the level check's result", () => {
     expect(got.map((k) => k.skillId)).toEqual(["b", "d", "c"]);
   });
 
-  it("has the fox name the skills by their own short names", () => {
-    expect(shortSkill("Circles: Circle equations")).toBe("Circle equations");
-    expect(foxSays([skill("b", 0, 2), skill("c", 0, 1)])[0]).toContain("Start with b and c.");
+  it("names skills as the Library does, and an older run by the skill's family", () => {
+    const now = testedSkills({
+      skills: [],
+      tested72: [{ id: "rw-main-idea", right: 0, total: 1 }],
+    });
+    expect(now.rows[0].label).toBe("Central ideas");
+    const old = testedSkills({ skills: [skill("x", 0, 1)] });
+    expect(old.rows[0].label).toBe("Family");
+    expect(foxSays([skill("b", 0, 2), skill("c", 0, 1)])[0]).toContain(
+      "Start with Family: b and Family: c."
+    );
     expect(foxSays([])[0]).toContain("missed almost nothing");
   });
 
   it("says what the trial opens from their own plan", () => {
-    expect(offerText({ sessions: 42, exams: 5 })).toContain(
-      "all 42 practice sessions and 5 full-length exams"
+    expect(offerText({ days: 42, exams: 5 })).toContain(
+      "all 42 study days and 5 full-length exams"
     );
     expect(offerText(null)).toContain("every question");
   });

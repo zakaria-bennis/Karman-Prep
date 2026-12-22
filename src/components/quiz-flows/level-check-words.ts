@@ -1,6 +1,9 @@
 // Every word of the level check's result (LevelCheckReport.tsx), and the things it works out.
 import type { SkillMove } from "@/lib/assembler/run-types";
 import { PRO_PLAN, PRO_TRIAL } from "@/lib/marketing/offer";
+import { SKILLS72 } from "@/lib/skills/ids72";
+
+const NAME72 = new Map(SKILLS72.map((x) => [x.id, x.name]));
 
 export const LEVEL_CHECK_WORDS = {
   label: "Your estimated SAT score",
@@ -39,8 +42,29 @@ export function costliest(skills: readonly SkillMove[], count = 3): SkillMove[] 
     .slice(0, count);
 }
 
-/** A skill's own name without the family it belongs to: "Circles: Circle equations" is "Circle equations". */
-export const shortSkill = (label: string) => label.split(": ").at(-1) ?? label;
+/** The level check's skills as the Library names them (the 72), when the run kept them; an older
+ *  run names the family its sub-skill belongs to ("Rhetorical Synthesis"), never the sub-skill. */
+export function testedSkills(result: {
+  skills: readonly SkillMove[];
+  tested72?: readonly { id: string; right: number; total: number }[];
+}): { rows: SkillMove[]; of72: boolean } {
+  if (result.tested72?.length)
+    return {
+      of72: true,
+      rows: result.tested72.map((t) => ({
+        skillId: t.id,
+        label: NAME72.get(t.id) ?? "Skill",
+        from: 0,
+        to: 0,
+        right: t.right,
+        total: t.total,
+      })),
+    };
+  return {
+    of72: false,
+    rows: result.skills.map((k) => ({ ...k, label: k.label.split(": ")[0] })),
+  };
+}
 
 /** "A", "A and B", "A, B and C". */
 const listed = (names: string[]) =>
@@ -50,16 +74,16 @@ const listed = (names: string[]) =>
 export function foxSays(weak: readonly SkillMove[]): string[] {
   return [
     weak.length
-      ? `Start with ${listed(weak.map((k) => shortSkill(k.label)))}. That's where you lost the most points.`
+      ? `Start with ${listed(weak.map((k) => k.label))}. That's where you lost the most points.`
       : "You missed almost nothing. The hardest questions are where your next points are.",
     "Then take a full-length exam. It turns this estimate into your real score.",
   ];
 }
 
 /** What the trial opens, said from their own plan. */
-export function offerText(plan: { sessions: number; exams: number } | null): string {
+export function offerText(plan: { days: number; exams: number } | null): string {
   const opens = plan
-    ? `all ${plan.sessions} practice sessions and ${plan.exams === 1 ? "the full-length exam" : `${plan.exams} full-length exams`} in your plan`
+    ? `all ${plan.days} study days and ${plan.exams === 1 ? "the full-length exam" : `${plan.exams} full-length exams`} in your plan`
     : "every question and every full-length exam";
   return `${PRO_PLAN.name} opens ${opens}. You pay $0 today.`;
 }

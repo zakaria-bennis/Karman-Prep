@@ -9,7 +9,7 @@
 // one given in the plan questions, kept in this browser (lib/onboarding/known.ts). The score is an
 // estimate and is called one; never a range, never official.
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { markStartDone } from "@/app/dashboard/student/_portal/start/startStore";
 import TrialOffer from "@/app/dashboard/student/_portal/trial/TrialOffer";
 import { useRise } from "@/components/learn/exam/ExamEnding";
@@ -21,7 +21,6 @@ import type { RunView } from "@/lib/assembler/run-types";
 import { readKnown } from "@/lib/onboarding/known";
 import { FlowStage, Go } from "./FlowStage";
 import { LevelCheckPlan } from "./LevelCheckPlan";
-import { buildPlan, type StudyPlan } from "./level-check-plan";
 import {
   LEVEL_CHECK_WORDS as W,
   costliest,
@@ -29,7 +28,7 @@ import {
   goalLine,
   offerText,
   parentMessage,
-  shortSkill,
+  testedSkills,
 } from "./level-check-words";
 import { SectionReviews } from "./TestReport";
 import type { ShellUser } from "./types";
@@ -51,11 +50,20 @@ export function LevelCheckReport({
 }) {
   const result = run.result!;
   const predicted = result.predicted;
-  const skills = result.skills;
+  // skills are named as the Library names them (the 72)
+  const tested = useMemo(() => testedSkills(result), [result]);
+  const known = useMemo(
+    () =>
+      tested.of72
+        ? tested.rows.map((k) => ({ id: k.skillId, right: k.right, total: k.total }))
+        : [],
+    [tested]
+  );
   const total = predicted?.total ?? 400;
   const { value: shown, landed } = useRise(total);
   const [goal, setGoal] = useState<number | null>(null);
-  const [plan, setPlan] = useState<StudyPlan | null>(null);
+  const [mine, setMine] = useState<{ satDate: string | null; hours: number | null } | null>(null);
+  const [size, setSize] = useState<{ days: number; exams: number } | null>(null);
   const [offer, setOffer] = useState(false);
   const [asked, setAsked] = useState<"sent" | "copied" | null>(null);
   // the goal was given before the account existed, so it is read after the first paint
@@ -64,26 +72,15 @@ export function LevelCheckReport({
     const known = readKnown();
     const kept = Number(known.goal);
     setGoal(Number.isFinite(kept) && kept > 0 ? kept : null);
-    // the plan is theirs: the skills just missed, their SAT date and the hours they said they have
-    setPlan(
-      buildPlan({
-        skills: costliest(skills, skills.length).map((k) => ({
-          id: k.skillId,
-          name: shortSkill(k.label),
-        })),
-        today: new Date(),
-        satDate: known.satDate || null,
-        hours: known.hours ?? null,
-      })
-    );
-  }, [skills]);
+    setMine({ satDate: known.satDate || null, hours: known.hours ?? null });
+  }, []);
   // the same settled sky as the exam's ending: full night in dark mode, full day in light
   useEffect(() => {
     const root = document.documentElement;
     root.setAttribute("data-kp-settled", "");
     return () => root.removeAttribute("data-kp-settled");
   }, []);
-  const weak = costliest(result.skills);
+  const weak = costliest(tested.rows);
   const worst = weak[0] ? weak[0].total - weak[0].right : 1;
   const line = goalLine(total, goal);
   const ahead = goal !== null && goal > total;
@@ -143,9 +140,13 @@ export function LevelCheckReport({
                     <Link
                       className={s.step}
                       data-sev={severity((skill.total - skill.right) / worst)}
-                      href={`/learn/set/${encodeURIComponent(skill.skillId)}`}
+                      href={
+                        tested.of72
+                          ? `/dashboard/student?page=library&skill=${encodeURIComponent(skill.skillId)}`
+                          : `/learn/set/${encodeURIComponent(skill.skillId)}`
+                      }
                     >
-                      <span className={s.stepName}>{shortSkill(skill.label)}</span>
+                      <span className={s.stepName}>{skill.label}</span>
                       <span className={s.note}>
                         {skill.total - skill.right} missed of {skill.total}
                       </span>
@@ -211,7 +212,15 @@ export function LevelCheckReport({
 
         <ExamReach total={total} />
 
-        {plan && <LevelCheckPlan plan={plan} goal={ahead ? goal : null} />}
+        {mine && (
+          <LevelCheckPlan
+            known={known}
+            satDate={mine.satDate}
+            hours={mine.hours}
+            goal={ahead ? goal : null}
+            onPlan={setSize}
+          />
+        )}
 
         {user.free && (
           <div className={`${e.offer} ${s.rise}`}>
@@ -219,7 +228,7 @@ export function LevelCheckReport({
             <div>
               <p className={s.label}>{W.offerLabel}</p>
               <h2 className={l.offerTitle}>{W.offerTitle}</h2>
-              <p>{offerText(plan)}</p>
+              <p>{offerText(size)}</p>
             </div>
             <div className={e.offerGo}>
               <Go onClick={() => setOffer(true)}>{W.trial}</Go>

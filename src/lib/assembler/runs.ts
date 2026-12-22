@@ -304,7 +304,18 @@ export async function startDiagnostic(clerkId: string): Promise<RunView> {
       kind: "diagnostic",
       runKey,
       scope: null,
-      form: { title: "Level check", grading: "end", sections: timedSections(parts, false) },
+      form: {
+        title: "Level check",
+        grading: "end",
+        sections: timedSections(parts, false),
+        ...(sampled
+          ? {
+              skills72: Object.fromEntries(
+                ids.flatMap((id) => (sampled.has(id) ? [[id, sampled.get(id)!]] : []))
+              ),
+            }
+          : {}),
+      },
       snapshots: ids.map((id) => bank.snapshots.get(id)!),
       sequence: [],
       items: bank.items,
