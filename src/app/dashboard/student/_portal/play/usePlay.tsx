@@ -9,6 +9,8 @@ import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { speedStart } from "@/lib/analytics/speed";
 import type { PlayScope, TrialScope } from "@/lib/play/types";
+import { skill72 } from "@/lib/skills/ids72";
+import { useLessonPlayer } from "../lesson/useLessonPlayer";
 import type { EndActions } from "./end-view";
 import type { LocalQuestion } from "./LocalPlay";
 import { openActivity, type Opening } from "./openActivity";
@@ -102,8 +104,25 @@ export function usePlay(
     },
     [take]
   );
+  const shut = (finished: boolean) => {
+    release();
+    // what was made ready was for the student as they were before this
+    if (finished) forgetWarm();
+    setNow(null);
+    onClosed?.(finished);
+  };
+  // a tough set's next step is its skill's lesson, opened over the page the set was started from
+  const lesson = useLessonPlayer();
+  const skillId = now && "skillId" in now.request ? now.request.skillId : undefined;
+  const toLesson =
+    skillId && skill72(skillId)
+      ? () => {
+          shut(true);
+          void lesson.open(skillId);
+        }
+      : undefined;
   // on the page's body, so no moving or clipped parent (a sliding skill page) holds it in
-  const layer = now
+  const quiz = now
     ? createPortal(
         <LazyPlayLayer
           key={JSON.stringify(now.request)}
@@ -111,18 +130,18 @@ export function usePlay(
           from={now.from}
           starting={now.starting}
           resume={now.resume}
-          actions={actions}
-          onClose={(finished) => {
-            release();
-            // what was made ready was for the student as they were before this
-            if (finished) forgetWarm();
-            setNow(null);
-            onClosed?.(finished);
-          }}
+          actions={{ lesson: toLesson, ...actions }}
+          onClose={shut}
         />,
         document.body
       )
     : null;
+  const layer = (
+    <>
+      {quiz}
+      {lesson.layer}
+    </>
+  );
   return {
     layer,
     play,

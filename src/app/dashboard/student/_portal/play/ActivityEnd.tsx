@@ -77,7 +77,7 @@ function nextFor(view: EndView, share: number, a: EndActions) {
     switch (view.activity) {
       case "set": {
         const tone = toneOf(share);
-        const lesson = { label: "Read the lesson", onClick: a.lesson };
+        const lesson = { label: "Go to the lesson", onClick: a.lesson };
         const again = { label: tone === "tough" ? "Try again" : "Another set", onClick: a.again };
         if (tone === "tough") return [lesson, again, review];
         if (tone === "middle") return [review, again, lesson];
