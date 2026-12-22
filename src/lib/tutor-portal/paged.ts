@@ -32,8 +32,9 @@ export async function allPages<T>(
   return out;
 }
 
-/** Splits a long list of ids so each read's address stays short. */
-export function chunks<T>(items: readonly T[], size = 300): T[][] {
+/** Splits a long list of ids so each read's address stays short. 300 ids made an address the database
+ *  refuses (414, over 8 KB), and the refused part read as no practice at all; 100 is under 4 KB. */
+export function chunks<T>(items: readonly T[], size = 100): T[][] {
   const out: T[][] = [];
   for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
   return out;

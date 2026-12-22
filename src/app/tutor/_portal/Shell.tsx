@@ -133,8 +133,11 @@ function Shell({ data }: { data: TutorData }) {
   const klass = q.get("class");
 
   /** Every move is a new address, so Back in the browser steps back through the portal. */
+  /** Pressing Today opens it afresh: from Assign, which Today opens in its own place, it leads back. */
+  const [visits, setVisits] = useState(0);
   const go = useCallback(
     (to: Where) => {
+      if (to.page === "today") setVisits((n) => n + 1);
       const next = new URLSearchParams();
       if (to.page && to.page !== menu.home) next.set("page", to.page);
       if (to.student) next.set("student", to.student);
@@ -222,7 +225,7 @@ function Shell({ data }: { data: TutorData }) {
     ) : klass ? (
       <ClassPage cohortId={klass} onGo={go} />
     ) : page === "today" ? (
-      <Today onGo={go} />
+      <Today key={visits} onGo={go} />
     ) : page === "students" ? (
       <Students onGo={go} />
     ) : page === "schedule" ? (

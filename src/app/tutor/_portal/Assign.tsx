@@ -7,14 +7,13 @@
 // from a plan with skills in hand. Assigning ends on the stamp and confetti (AssignParts.tsx).
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { SKILLS72 } from "@/lib/skills/ids72";
-import { LevelGem } from "@/app/dashboard/student/_portal/LevelGem";
 import { examName } from "@/lib/exams/placement";
 import type { AssignSkill, AssignView } from "@/lib/tutor-portal/assign-view";
 import { names } from "@/lib/tutor-portal/findings";
 import { Empty, Head, Seg } from "./Bits";
 import { ExamPicker, Initials, LevelPill, Stamped, Tick } from "./AssignParts";
 import { actionAssign, actionAssignClass, actionAssignView } from "./actions";
-import { dateLong, dayIn, useTutor } from "./tutorData";
+import { clock, dateLong, dayIn, useTutor } from "./tutorData";
 import { useFindings } from "./useFindings";
 import a from "./assign.module.css";
 import kit from "@/components/portal-kit/kit.module.css";
@@ -25,16 +24,14 @@ const MAX = 3;
 const SHOW = 8;
 type When = "next" | "three" | "week";
 const ALL = "all";
+const SECTION = new Map(SKILLS72.map((s) => [s.id, s.section as string]));
 
 const isoDay = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const inDays = (n: number) => isoDay(new Date(Date.now() + n * 86_400_000));
 
-/** "Tuesday, December 22, 7:00 pm": the day and the hour, as the tutor's own clock reads them. */
-export const whenLong = (iso: string) =>
-  `${dateLong(iso)}, ${new Date(iso)
-    .toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
-    .toLowerCase()}`;
+/** "Tuesday, December 22, 7:00 PM": the day and the hour, as the tutor's own clock reads them. */
+export const whenLong = (iso: string) => `${dateLong(iso)}, ${clock(iso)}`;
 
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
@@ -267,6 +264,7 @@ export default function Assign({
       <button
         type="button"
         className={a.row}
+        data-kind={SECTION.get(s.id) === "Math" ? "math" : "rw"}
         aria-pressed={skills.includes(s.id)}
         onClick={() => flip(s.id)}
       >
@@ -396,7 +394,7 @@ export default function Assign({
                   </>
                 )}
                 <div className={a.fact}>
-                  <b data-long>{nextAt ? whenLong(nextAt) : "Not scheduled"}</b>
+                  <b>{nextAt ? whenLong(nextAt) : "Not scheduled"}</b>
                   <span>{nextName}</span>
                 </div>
               </div>
@@ -419,14 +417,7 @@ export default function Assign({
                 </h3>
                 <ul className={a.who}>
                   {weak.map((s) =>
-                    skillRow(
-                      s,
-                      s.students !== null ? (
-                        count(s.students, "student")
-                      ) : s.level !== null ? (
-                        <LevelGem level={s.level} size={26} label />
-                      ) : undefined
-                    )
+                    skillRow(s, s.students !== null ? count(s.students, "student") : undefined)
                   )}
                   {also.map((s) => skillRow(s))}
                   {extra.map((s) => skillRow(s!))}
@@ -450,6 +441,7 @@ export default function Assign({
                     <button
                       type="button"
                       className={a.row}
+                      data-kind="exam"
                       aria-pressed={examOn}
                       onClick={() => setExamOn((on) => !on)}
                     >
