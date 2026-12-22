@@ -41,12 +41,13 @@ import {
 } from "./homeworkData";
 import { usePortalData, useToday } from "./portalData";
 import DidntLoad, { UNREAD_WORDS } from "./DidntLoad";
+import { Say } from "./settingsControls";
+import { useLessonPlayer } from "./lesson/useLessonPlayer";
 import { usePlay, type PlayRequest } from "./play/usePlay";
 import { FocusLine, MoreEndless, NextWorkshop } from "./TodayParts";
 import plan from "./todayParts.module.css";
 import { demoOf } from "./play/requestOf";
 import { useWarm } from "./play/warm";
-import { everySkill, type Found } from "./progressBreakdowns";
 import { trialNames, trialScopeOf } from "@/lib/play/trial-name";
 import { planTaskDoneAction } from "@/lib/study-plan/actions";
 import { deckPack, type DeckPack } from "@/lib/vocabulary/packs";
@@ -212,12 +213,9 @@ export default function Homework({
   intro,
   onTrail,
   planned = false,
-  onSkill,
 }: {
   /** Pro and Free: the page is the student's own study plan, called Today. */
   planned?: boolean;
-  /** Opens a skill's page in the Library, where its lesson is. */
-  onSkill?: (found: Found) => void;
   examOpen: boolean;
   intro: number;
   /** Names the page opened inside Homework (the Daily 10's start), with its way back. */
@@ -252,6 +250,18 @@ export default function Homework({
     if (done && id) setCheer((n) => n + 1);
     // the plan reads what was done from the account, so leaving Today and coming back still shows it
     if (done && id && planned) router.refresh();
+  });
+  /** The plan's lesson that is open: it is done when they reach its end. */
+  const learning = useRef<string | null>(null);
+  const lesson = useLessonPlayer((_, done) => {
+    const taskId = learning.current;
+    learning.current = null;
+    if (!done || !taskId) return;
+    setCheer((n) => n + 1);
+    void planTaskDoneAction({ taskId }).then(
+      () => router.refresh(),
+      () => undefined // not marked: it stays on the list
+    );
   });
   const [cheer, setCheer] = useState(0);
   const [dailyDone, setDailyDone] = useState(real?.dailyDone ?? false);
@@ -404,6 +414,8 @@ export default function Homework({
   return (
     <div className={`${lib.library} ${styles.homework}`} data-whole={whole || undefined}>
       {layer}
+      {lesson.layer}
+      {lesson.failed && <Say tone="problem">This didn&rsquo;t load. Try again in a moment.</Say>}
       {due !== null && (
         <ExamBanner
           opens={planned ? 0 : examOpens}
@@ -613,14 +625,10 @@ export default function Homework({
                   return play(start);
                 }
                 if (task && real) {
-                  const skill = skill72(task.skillId);
-                  if (skill && task.type === "lesson") {
-                    void planTaskDoneAction({ taskId: task.id }).then(
-                      () => router.refresh(),
-                      () => undefined // not marked: it stays on the list
-                    );
-                    const found = everySkill.find((f) => f.skill.name === skill.name);
-                    return found && onSkill?.(found);
+                  // the lesson opens over the page, and counts when it is finished
+                  if (task.type === "lesson") {
+                    learning.current = task.id;
+                    void lesson.open(task.skillId);
                   }
                   return;
                 }

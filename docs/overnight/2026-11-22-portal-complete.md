@@ -23,9 +23,7 @@ His answers to the questions asked before he slept are in the memory note
 - **When an exam starts (changed 2026-12-19):** any day, at most three in any 7 days counted from each
   start; Cohort and Private never on the day of a class or session, in the student's own time zone. Once
   started an exam runs its full time. A test switch (admin or development only) lifts the limits.
-- **Video lessons:** animated walk-throughs drawn in code with AI voiceover from VoiceStudio (local, free).
-  Teach the skill, then walk through questions (three per video preferred). Voices: some videos a calm,
-  friendly male voice, some a calm, friendly female one. Videos come last.
+- **Video lessons:** built that week and removed on 2026-12-22 (founder: make better ones later).
 - **New screens:** one best version each, in the portal's current look.
 - **Calculator:** changes allowed (error tips, statistics, regression, sliders, tables in the quiz look,
   memory per question and per bookmarked question). Nothing from Desmos is ever loaded, copied or fetched.
@@ -59,7 +57,7 @@ say so in your report.
 | Quiz modes   | `claude/pc-quiz`       | `src/components/learn/quiz-shell/` (sole owner of `QuizShell.tsx`, which is at 695 of 700 lines: split it first), skill set, Daily 10, Endless, time trial, strategy quiz, review mistakes and challenge play; their start and end screens; moving the new endings out of `src/app/dev/end-options/`; coins earning; answer shuffling; pen, highlighter, question selector |
 | Portal pages | `claude/pc-pages`      | The pages still in the old look, new-student sign-up to portal, plan gates and paywalls, Settings wiring, bookings rules (`src/app/api/bookings/`, `src/lib/portal/schedule.ts`)                                                                                                                                                                                           |
 | Calculator   | `claude/pc-calculator` | `src/components/calculator/`, `src/lib/calculator/`, the calculator's tests                                                                                                                                                                                                                                                                                                |
-| Lessons      | `claude/pc-lessons`    | `src/lib/lessons/`, `SkillLesson.tsx` and lesson components, lesson videos and their audio, research notes                                                                                                                                                                                                                                                                 |
+| Lessons      | `claude/pc-lessons`    | `src/lib/lessons/`, `SkillLesson.tsx` and lesson components, research notes                                                                                                                                                                                                                                                                                                |
 
 ## Database migrations
 
@@ -97,9 +95,8 @@ migration. Only the Bank, Generator and Exams streams write to the live question
    exclusion in the shared pool code (`src/lib/assembler/`) and exports one helper the others call. It also
    marks the Practice plan's fixed set of 5,000 (levels 1 to 6, never an exam question); the Portal pages
    stream builds the plan gate that reads it.
-5. **Lessons** (Lessons stream). `src/lib/lessons/index.ts` exports `lessonFor(skillId)`,
-   `strategyQuizFor(skillId)` (at most five questions, each `{ text, choices, right, why, subject }`) and
-   `videoFor(skillId)`. The Quiz modes stream plays strategy quizzes from it (the compass, at the end of the
+5. **Lessons** (Lessons stream). `src/lib/lessons/index.ts` exports `lessonFor(skillId)` and
+   `strategyQuizFor(skillId)` (at most five questions, each `{ text, choices, right, why, subject }`). The Quiz modes stream plays strategy quizzes from it (the compass, at the end of the
    lesson).
 6. **Exam play** (Exams stream) lives in its own components and reuses the quiz engine's parts. It does not
    edit `QuizShell.tsx`; if the engine needs a hook, ask the Quiz modes stream in your report or keep the

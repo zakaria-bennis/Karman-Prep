@@ -3,11 +3,12 @@
 // are two of the day's things, one Start is bright, each task opens its own activity, and Free's later
 // days wait behind the trial.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import kit from "@/components/portal-kit/kit.module.css";
 
-const { play, refresh, opened } = vi.hoisted(() => ({
+const { play, refresh, opened, openLesson } = vi.hoisted(() => ({
   play: vi.fn(),
+  openLesson: vi.fn(),
   refresh: vi.fn(),
   opened: vi.fn(async () => ({ ok: true })),
 }));
@@ -17,6 +18,13 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("./portalData", () => ({
   usePortalData: () => data,
   useToday: () => new Date(2026, 11, 22),
+}));
+let lessonClosed: (lesson: string, finished: boolean) => void = () => {};
+vi.mock("./lesson/useLessonPlayer", () => ({
+  useLessonPlayer: (onClosed: typeof lessonClosed) => {
+    lessonClosed = onClosed;
+    return { layer: null, open: openLesson, failed: null };
+  },
 }));
 vi.mock("./play/usePlay", () => ({ usePlay: () => ({ layer: null, play }) }));
 vi.mock("./HomeworkBuddy", () => ({
@@ -76,9 +84,7 @@ const student = (over: { dailyDone?: boolean; locked?: boolean; due?: string | n
     plan: { examDue: over.due === undefined ? "2026-12-26" : over.due, examNumber: 2 },
   },
 });
-const onSkill = vi.fn();
-const show = () =>
-  render(<Homework examOpen={false} intro={0} onTrail={() => {}} planned onSkill={onSkill} />);
+const show = () => render(<Homework examOpen={false} intro={0} onTrail={() => {}} planned />);
 
 afterEach(() => {
   cleanup();
@@ -106,12 +112,17 @@ describe("Today", () => {
     expect(next.map((b) => b.classList.contains(kit.go))).toEqual([true, false]);
   });
 
-  it("opens a lesson on its skill's page and a set in the quiz", async () => {
+  it("opens a lesson over the page, done when it is finished, and a set in the quiz", async () => {
     data = student();
     show();
     fireEvent.click(screen.getByRole("button", { name: "Start Central ideas" }));
+    expect(openLesson).toHaveBeenCalledWith("rw-main-idea");
+    // leaving half way leaves it on the list
+    lessonClosed("rw-main-idea", false);
+    expect(opened).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Start Central ideas" }));
+    act(() => lessonClosed("rw-main-idea", true));
     expect(opened).toHaveBeenCalledWith({ taskId: `lesson:rw-main-idea:${TODAY}` });
-    expect(onSkill.mock.calls[0][0].skill.name).toBe("Central ideas");
     await waitFor(() => expect(refresh).toHaveBeenCalled());
     fireEvent.click(screen.getByRole("button", { name: "Start Percentages" }));
     expect(play).toHaveBeenCalledWith({

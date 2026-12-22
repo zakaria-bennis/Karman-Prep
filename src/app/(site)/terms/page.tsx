@@ -109,7 +109,7 @@ const SECTIONS = [
   {
     id: "intellectual-property",
     title: "7. Intellectual Property",
-    content: `All content on the Karman platform, including lesson videos, diagnostic questions, curriculum materials, graphics, and software, is the exclusive property of Karman or its licensors. Nothing in these Terms grants you ownership or a license to use Karman's intellectual property outside of your personal, non-commercial educational use on the platform.`,
+    content: `All content on the Karman platform, including lessons, diagnostic questions, curriculum materials, graphics, and software, is the exclusive property of Karman or its licensors. Nothing in these Terms grants you ownership or a license to use Karman's intellectual property outside of your personal, non-commercial educational use on the platform.`,
   },
   {
     id: "disclaimers",

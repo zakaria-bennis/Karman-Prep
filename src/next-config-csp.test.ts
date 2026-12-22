@@ -1,6 +1,6 @@
 // @vitest-environment node
 // The Content-Security-Policy trial (next.config.mjs): still report-only, now with somewhere to send
-// the reports (Sentry), and with the lesson audio and video hosts it would otherwise have blocked.
+// the reports (Sentry), and with the uploaded audio and video hosts it would otherwise have blocked.
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -29,7 +29,7 @@ describe("cspReportUri", () => {
 });
 
 describe("the security headers", () => {
-  it("send the policy report-only, with lesson audio and video allowed", async () => {
+  it("send the policy report-only, with uploaded audio and video allowed", async () => {
     const config = await load("next.config.mjs");
     const [rule] = await config.default.headers();
     const keys = rule.headers.map((h: { key: string }) => h.key);

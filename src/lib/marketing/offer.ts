@@ -125,7 +125,7 @@ export const MARCH_PROGRAM = {
     },
     {
       title: "Everything in Pro",
-      detail: `10,000+ original practice questions across all ${QUESTION_BANK.skills} SAT skills, the hard mastery questions included, with video explanations added as they're recorded.`,
+      detail: `10,000+ original practice questions across all ${QUESTION_BANK.skills} SAT skills, the hard mastery questions included.`,
     },
     {
       title: "Your cohort, between classes",
@@ -192,7 +192,7 @@ export const PRIVATE_INCLUDES: ProgramInclusion[] = [
   {
     title: "Everything in Pro",
     detail:
-      "Practice tests, Daily 10 and 10,000+ original questions, the mastery questions included, with video explanations added as they're recorded.",
+      "Practice tests, Daily 10 and 10,000+ original questions, the mastery questions included.",
   },
   {
     title: "The weekly live session",
@@ -240,7 +240,7 @@ export const PRACTICE_PLAN = {
   explanations: "written",
 } as const;
 
-/** Every question, the hard mastery pool included, with video explanations. Carries the Pro
+/** Every question, the hard mastery pool included. Carries the Pro
  *  guarantee (PRO_GUARANTEE below). The one self-study plan families buy. Prices set 2026-12-20
  *  (founder's go-ahead on the market comparison): at or under OnePrep Pro on every term, a third
  *  under Acely. */

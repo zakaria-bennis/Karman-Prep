@@ -24,8 +24,8 @@ the plan opens; the placement exam is outside it. The check is
 `examsOnPlan` in `src/lib/exams/plan-exams.ts`, run where a sitting starts. An
 exam already started can always be finished and reviewed.
 
-Videos: none are recorded yet. Pro's video explanations appear as they're
-recorded; the site says so ("video explanations, added as they're recorded").
+Videos: there are none, and nothing on the site promises them (founder, 2026-12-22). The `video`
+explanation type stays in the entitlements for when there are.
 
 ## API
 

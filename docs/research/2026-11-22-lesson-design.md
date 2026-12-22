@@ -1,6 +1,6 @@
-# Lesson design: rules from learning science for Karman's lessons, strategy quizzes and videos
+# Lesson design: rules from learning science for Karman's lessons and strategy quizzes
 
-Research note, 2026-11-22, for the Lessons stream. It turns learning research into rules for the 72 skill lessons, the strategy quiz that ends each one, and the voiced video for each skill. The rules feed `lessonFor`, `strategyQuizFor` and `videoFor` in `src/lib/lessons/index.ts`. No code or content was changed while writing it.
+Research note, 2026-11-22, for the Lessons stream. It turns learning research into rules for the 72 skill lessons and the strategy quiz that ends each one. The rules feed `lessonFor` and `strategyQuizFor` in `src/lib/lessons/index.ts`. No code or content was changed while writing it.
 
 Each principle gives the finding, the sources and the rules. Evidence labels: **strong** means many studies or meta-analyses agree; **moderate** means good studies with limits; **mixed** means studies disagree, so follow the rule and watch our own data. The founder's earlier rules still apply on top: every wrong choice explained, choices named by their words (never by letter), nothing called official.
 
@@ -8,13 +8,12 @@ Each principle gives the finding, the sources and the rules. Evidence labels: **
 
 1. Teach by example: one fully worked example, then one the student finishes, then a fresh problem they solve alone.
 2. Every step gets a short goal label and a reason. Reveal one step per tap.
-3. Name two or three real traps per skill. Use the same trap names in the lesson, the quiz and the video.
+3. Name two or three real traps per skill. Use the same trap names in the lesson and the quiz.
 4. Check, don't reread: one quick check inside the lesson, then a strategy quiz of at most five questions.
 5. Feedback comes at once, right or wrong, and explains the mistake behind the chosen answer.
-6. A picture appears only when it carries meaning. Labels sit on the picture. No decoration in the teaching area and no music under the voice.
+6. A picture appears only when it carries meaning. Labels sit on the picture. No decoration in the teaching area.
 7. Strong students can skip to the quiz. A miss sends them back to the exact part they need.
-8. Videos run 3 to 5 minutes: teach, then three questions from easy to hard, with chapters, captions in their own band, and narration in step with each drawn stroke.
-9. A lesson is the first exposure, not the last. Bring the skill back after a few days and again after one to two weeks.
+8. A lesson is the first exposure, not the last. Bring the skill back after a few days and again after one to two weeks.
 
 ## 1. Principles that matter most here
 
@@ -37,7 +36,7 @@ Each principle gives the finding, the sources and the rules. Evidence labels: **
   - One "Why?" prompt per worked example, at the key step only.
   - Make it a tap: two or three short reasons, one right, then one line of feedback.
   - Ask about the principle ("What lets us divide both sides by 4?"), not the arithmetic.
-  - No prompts in the student's own steps, the check or the video. There the student is already working.
+  - No prompts in the student's own steps, or the check. There the student is already working.
 
 ### 1.3 Retrieval practice: the quick check and the strategy quiz (strong)
 
@@ -47,7 +46,6 @@ Each principle gives the finding, the sources and the rules. Evidence labels: **
   - One quick check after the examples. Low stakes: no score shown.
   - End with the strategy quiz (at most five). Its questions are new problems that make the student use the strategy, not recall the lesson's wording.
   - Feedback follows every answer, so no wrong choice is left standing.
-  - In the video, a "pause and try it" moment comes before each solution. Quizzes inside recorded lectures cut mind wandering roughly in half (from about 40% of check-ins to about 20%).
 
 ### 1.4 Interleaving and telling look-alikes apart (strong for math, mixed for text)
 
@@ -98,7 +96,6 @@ Each principle gives the finding, the sources and the rules. Evidence labels: **
   - Cut extraneous load: the problem stays visible while steps change, nobody scrolls back to find it, and no new vocabulary is taught in the same lesson as a new method.
   - Offer "Take the quiz" at the top. Better still, open with one optional real-format question to try first: if it is right, offer the jump; if the student then misses quiz items, send them to the matching lesson part. A short first-step test can predict skill well (correlations up to .92 with full tests).
   - Make extra help fold away ("Show why", "Show all steps") instead of forcing it on everyone.
-  - In the video, chapters let strong students jump to the hardest question.
 
 ### 1.8 Feedback (strong)
 
@@ -119,7 +116,7 @@ Each principle gives the finding, the sources and the rules. Evidence labels: **
 - **Rules for Karman.**
   - Every lesson has a "Traps" part with two or three named traps taken from real errors: Mistake Log data, the most-picked wrong answers in the bank, tutor notes. Each trap says what it looks like, why it tempts, and how to catch it.
   - After the correct examples, show one wrong solution by a made-up student, clearly marked as containing a mistake. Ask which step went wrong.
-  - One name per trap everywhere: lesson, wrong choices, explanations, video.
+  - One name per trap everywhere: lesson, wrong choices, explanations.
   - Never show an error without the fix right after it.
 
 ## 2. The lesson template
@@ -240,7 +237,10 @@ Example `why` for question 5: "Work backward from the sale price. After 15% off,
 - One question that gives away another.
 - Calling any question or test "official".
 
-## 4. The video
+## 4. Videos, for later
+
+There are no lesson videos today: the first ones were removed on 2026-12-22 (founder: make better ones later).
+This section is kept for that day.
 
 ### Length: 3 to 5 minutes
 
@@ -321,17 +321,14 @@ A writer answers yes to every line before a lesson ships.
 12. Is the lesson text 500 to 900 words, at a tenth-grade level or lower, with sentences averaging 15 words or fewer?
 13. Is each term defined once and then used the same way every time?
 14. Does every step fit a 375-pixel-wide phone screen with no sideways scrolling and the problem still in view?
-15. Can a strong student skip to the quiz, open all steps at once, and jump to any video chapter?
+15. Can a strong student skip to the quiz, and open any step again?
 16. Does the strategy quiz have five or fewer questions, easy to hard: apply, first step, spot the trap, look-alike, full SAT question?
 17. Does every wrong choice come from a real mistake, with plausible, parallel choices that do not overlap?
 18. Does every explanation give the move, then explain every wrong choice (the most tempting first), naming choices by their words?
 19. Are "all of the above", "none of the above", NOT or EXCEPT questions and trick wording all absent?
 20. Has a second solver, working alone, matched every answer key?
-21. Is the video 3 to 5 minutes, with chapters, three questions from easy to SAT level, and a "pause and try it" before each solution?
-22. Does each drawn element appear exactly when the narrator names it, with no music under the voice?
-23. Are captions on by default, in their own band, clear of the math, and true to the narration (math written as symbols)?
-24. Do the lesson, quiz and video avoid calling anything "official" and avoid naming the College Board's app?
-25. Has someone clicked through the whole lesson on a phone and on a desktop, and watched the full video with sound?
+21. Do the lesson and quiz avoid calling anything "official" and avoid naming the College Board's app?
+22. Has someone clicked through the whole lesson on a phone and on a desktop?
 
 ## 6. Sources
 

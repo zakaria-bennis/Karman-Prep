@@ -1,0 +1,183 @@
+/* The moving pictures (PlaneScene.tsx, OtherScenes.tsx) and the handle that moves them (Handle.tsx). */
+.scene {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  width: 100%;
+  font-family: var(--font-hanken, system-ui);
+}
+
+.plane {
+  position: relative;
+  width: min(100%, 340px);
+}
+
+.over {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  touch-action: none;
+}
+
+.round,
+.wide {
+  overflow: visible;
+  touch-action: none;
+}
+
+.round {
+  width: min(100%, 270px);
+}
+
+.wide {
+  width: min(100%, 560px);
+}
+
+.read {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition: color var(--t-ui, 200ms) var(--out);
+}
+
+.read[data-good] {
+  color: var(--good);
+}
+
+/* ---- the handle ---- */
+.handle {
+  outline: none;
+  cursor: grab;
+}
+
+.handle[data-down] {
+  cursor: grabbing;
+}
+
+.handle[data-off] {
+  cursor: default;
+}
+
+.reach {
+  fill: var(--gold);
+  fill-opacity: 0.2;
+  transition: fill-opacity var(--t-ui, 200ms) var(--out);
+}
+
+.handle[data-down] .reach {
+  fill-opacity: 0.36;
+}
+
+.handle:focus-visible .reach {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.knob {
+  fill: var(--gold);
+  stroke: var(--paper);
+  stroke-width: 2.5;
+}
+
+.handle[data-off] .reach {
+  fill-opacity: 0;
+}
+
+.handle[data-off] .knob {
+  fill: var(--good);
+}
+
+/* an open edge is hollow */
+.edge[data-open] .knob {
+  fill: var(--paper);
+  stroke: var(--gold);
+  stroke-width: 3;
+}
+
+.edge[data-open] .handle[data-off] .knob {
+  fill: var(--paper);
+  stroke: var(--good);
+}
+
+/* ---- the drawings ---- */
+.rim {
+  fill: var(--well);
+  stroke: var(--lens-edge);
+  stroke-width: 2;
+}
+
+.fill {
+  fill: color-mix(in srgb, var(--gold) 60%, transparent);
+  transition: fill var(--t-ui, 200ms) var(--out);
+}
+
+.fill[data-good] {
+  fill: color-mix(in srgb, var(--good) 60%, transparent);
+}
+
+.pin {
+  fill: var(--ink);
+}
+
+.axis {
+  stroke: var(--ink);
+  stroke-opacity: 0.6;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.tick,
+.tag {
+  fill: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+
+.bead {
+  fill: color-mix(in srgb, var(--ink) 62%, var(--paper));
+}
+
+.median {
+  stroke: var(--ink);
+  stroke-width: 2.5;
+  stroke-dasharray: 5 5;
+}
+
+.mean {
+  fill: var(--gold);
+}
+
+.tag[data-tone="mean"] {
+  fill: var(--gold);
+}
+
+.ray {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke var(--t-ui, 200ms) var(--out);
+}
+
+.ray[data-good] {
+  stroke: var(--good);
+}
+
+@media (max-width: 640px) {
+  .plane {
+    width: min(100%, 300px);
+  }
+
+  .round {
+    width: min(100%, 230px);
+  }
+
+  .read {
+    font-size: 20px;
+  }
+}

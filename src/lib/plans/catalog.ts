@@ -70,7 +70,7 @@ const practice: PlanEntitlements = {
   tutorAdmin: false,
 };
 
-/** Pro shows video explanations as well as written ones. */
+/** Pro may show video explanations as well as written ones, once there are any. */
 const pro: PlanEntitlements = {
   pool: PRO_PLAN.pool,
   explanations: ["written", PRO_PLAN.explanations],

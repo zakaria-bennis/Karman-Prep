@@ -4,7 +4,7 @@
 // 2026-11-15: "we can have subpages. We'll just focus on the domains first"):
 //   Library      the side as a whole: a ring of where the skills stand, today's two tasks, the ways to
 //                practice, and the four domains set side by side to compare. Choosing a domain opens it.
-//   DomainPage   one domain: a filter, then its skills. Choosing a skill opens the skill's page.
+//   DomainPage   one domain: a filter, then its skills (and, for grammar, the ten grammar lessons). Choosing a skill opens the skill's page.
 // On a phone the first page is itself split into three, with buttons to move between them, so nobody
 // scrolls a long way: Skills, Today, Practice.
 // A level takes its gem's colour (blue, green, gold) in both modes, and every mark has a
@@ -15,6 +15,8 @@ import { useEffect, useRef, useState } from "react";
 import { Empty } from "@/components/portal-kit/kit";
 import { LevelGem } from "./LevelGem";
 import styles from "./library.module.css";
+import { GRAMMAR_DOMAIN } from "@/lib/lessons/grammar";
+import { GrammarLessons } from "./GrammarLessons";
 import { EndlessButton, Modes, Today, TrialButton } from "./practice";
 import { WorkshopBanner } from "./Workshops";
 import type { OpenSkill } from "./SkillPage";
@@ -319,6 +321,8 @@ export function DomainPage({
         <EndlessButton kind="domain" name={domain.name} />
         <TrialButton kind="domain" name={domain.name} />
       </section>
+
+      {domain.name === GRAMMAR_DOMAIN && <GrammarLessons />}
 
       <div className={`${styles.filter} ${styles.levels}`} role="group" aria-label="Show">
         {(Object.keys(FILTERS) as Filter[]).map((key) => (
