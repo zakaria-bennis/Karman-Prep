@@ -365,6 +365,7 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
         welcome={welcome}
         paid={q.get("welcome") === "1" && real !== null && real.planId !== "free"}
         entering={entering}
+        still={still}
         onEntered={entered}
         onWelcomed={() => {
           setWelcome(false);

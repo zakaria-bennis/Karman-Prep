@@ -16,7 +16,7 @@ import { loadSkill72OfQuestions } from "@/lib/bank/skills72-read";
 import { readAll } from "@/lib/db/read-all";
 import { scoredResult } from "@/lib/exams/scored-result";
 import type { ExamResult } from "@/lib/exams/result";
-import { sampleOf } from "@/lib/portal/mistakes";
+import { sampleOf } from "@/lib/portal/mistake-sample";
 import { untypedAdmin } from "@/lib/school/db";
 import { finishedRuns, matches, type AssignmentRow } from "./homework";
 import type { RosterStudent } from "./roster";

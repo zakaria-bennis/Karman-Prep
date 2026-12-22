@@ -18,6 +18,7 @@ import {
   type Pack,
   type Session,
 } from "./scheduleData";
+import { say } from "./say";
 
 export type Sync = "ask" | "apple" | "google" | "later";
 type State = {
@@ -237,9 +238,7 @@ export function sayBlocked(): void {
  *  from here, and the page says so instead of pretending. */
 function cannot(): boolean {
   if (!state.real || state.live) return false;
-  window.alert(
-    "Your tutor's calendar is not set up yet. Message your tutor to book or change a session."
-  );
+  say("Your tutor's calendar is not set up yet. Message your tutor to book or change a session.");
   return true;
 }
 
@@ -261,7 +260,7 @@ async function send(path: string, body: unknown, before: Account): Promise<unkno
   } catch (e) {
     console.error(`[schedule] ${path} failed`, e);
     set({ ...state, account: before, fresh: [] });
-    window.alert(
+    say(
       e instanceof Refused && e.plain
         ? e.message
         : "That change did not go through. Nothing was booked or changed. Please try again, or message your tutor."

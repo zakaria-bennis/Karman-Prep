@@ -59,6 +59,7 @@ import { nextPrize } from "@/lib/portal/box-order";
 import { MULTIPLIER_CAP, MULTIPLIER_STEP } from "@/lib/coins/multiplier";
 import { useStill } from "@/lib/painting/useStill";
 import { NOT_SAVED } from "./saveMark";
+import { say } from "./say";
 
 const PAGES = ["Box", "Coins", "Passes", "Characters"] as const;
 const count = (n: number) => n.toLocaleString("en-US");
@@ -122,7 +123,7 @@ export default function Rewards({
           .then((r) => r.ok)
           .catch(() => false)
           // not kept: said once; the next change sends the whole outfit again
-          .then((ok) => ok || window.alert(NOT_SAVED)),
+          .then((ok) => ok || say(NOT_SAVED)),
       600
     );
     return () => window.clearTimeout(wait);
@@ -138,11 +139,11 @@ export default function Rewards({
         undo();
         // another tab opened a box: catch up with what the student really has
         if (r.owned) setOwned(r.owned);
-        window.alert(r.error);
+        say(r.error);
       })
       .catch(() => {
         undo();
-        window.alert("That didn't go through. No coins were spent. Try again.");
+        say("That didn't go through. No coins were spent. Try again.");
       });
   const [wardrobe, setWardrobe] = useState(false);
   // the wardrobe is a screen of its own: the page's title names it and its back pill leaves it

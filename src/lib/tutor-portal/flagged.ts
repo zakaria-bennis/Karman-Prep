@@ -5,7 +5,8 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { loadSkill72OfQuestions } from "@/lib/bank/skills72-read";
 import { servableOnly } from "@/lib/generator/gate";
-import { fromBank, letterIndex, sampleOf } from "@/lib/portal/mistakes";
+import { sampleOf } from "@/lib/portal/mistake-sample";
+import { fromBank, letterIndex } from "@/lib/portal/mistakes";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
 import type { StudentView } from "./types";
 

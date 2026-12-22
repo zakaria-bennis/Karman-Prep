@@ -56,6 +56,7 @@ import type { Found } from "./progressBreakdowns";
 import { activity, type Student } from "./progressData";
 import { minSecWords, timeOfDay } from "./progressStats";
 import { useSkills } from "./portalData";
+import { say } from "./say";
 import { useStill } from "@/lib/painting/useStill";
 import kit from "@/components/portal-kit/kit.module.css";
 
@@ -411,7 +412,7 @@ export default function MistakeLog({
                     void saveMark(question, was, next).then((kept) => {
                       if (kept) return;
                       setMarks((m) => ({ ...m, [question.id]: was }));
-                      window.alert(NOT_SAVED);
+                      say(NOT_SAVED);
                     });
                   }}
                   onStep={{ before: step(-1), after: step(1) }}
