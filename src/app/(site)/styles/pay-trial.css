@@ -55,3 +55,34 @@
   font-size: 15px;
   font-weight: 600;
 }
+
+/* The payment side kept short, so the button is reached sooner (founder, 2026-12-21): closer
+   parts, and on a wide screen the email and the phone side by side in their one box. */
+.ks .co-pay {
+  gap: 16px;
+}
+.ks .co-fast {
+  gap: 14px;
+}
+.ks.lit .co-pay h2 {
+  margin-bottom: 8px;
+}
+@media (min-width: 940px) {
+  .ks .co-group {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  }
+  .ks .co-row + .co-row {
+    box-shadow: inset 1.5px 0 0 var(--line);
+  }
+  .ks label.co-row {
+    border-radius: 0 22px 22px 0;
+  }
+  /* a long address stays on its one line */
+  .ks .co-row b {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow-wrap: normal;
+  }
+}
