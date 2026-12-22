@@ -172,7 +172,8 @@ test.describe("admin portal", () => {
   test("Today and Money open", async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto("/admin");
-    await expect(page.getByRole("heading", { name: "Money", exact: true }).first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Today", exact: true }).first()).toBeVisible();
+    await expect(page.getByText("Money in", { exact: true }).first()).toBeVisible();
     await page.goto("/admin/money");
     await expect(page.getByText("Net revenue").first()).toBeVisible();
     expect(errors).toEqual([]);
