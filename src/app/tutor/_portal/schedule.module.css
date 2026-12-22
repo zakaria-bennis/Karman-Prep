@@ -8,6 +8,11 @@
   font-variant-numeric: lining-nums tabular-nums;
 }
 
+/* before the tutor's clock is known */
+.blank {
+  min-height: calc(var(--win-h, 100dvh) - 104px);
+}
+
 .board > header {
   display: flex;
   flex-wrap: wrap;

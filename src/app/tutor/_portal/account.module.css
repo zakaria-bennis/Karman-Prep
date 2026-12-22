@@ -30,3 +30,14 @@
 .events > div {
   clear: both;
 }
+
+/* on a phone Sign out comes last, under everything set up here */
+@media (max-width: 959px), (hover: none) {
+  .account > :first-child:not(:only-child) {
+    display: contents;
+  }
+
+  .account > :first-child:not(:only-child) > :last-child {
+    order: 1;
+  }
+}

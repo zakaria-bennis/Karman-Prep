@@ -76,12 +76,13 @@ export async function glance(
       student_id: string;
       kind: string;
       scope: string | null;
+      started_at: string;
       completed_at: string | null;
       result: { predicted?: { total: number } } | null;
     }>((from, to) =>
       d
         .from("quiz_runs")
-        .select("id, student_id, kind, scope, completed_at, result")
+        .select("id, student_id, kind, scope, started_at, completed_at, result")
         .in("student_id", clerkIds)
         .gte("started_at", since60)
         .order("id")
@@ -125,6 +126,7 @@ export async function glance(
     ),
   ]);
   const runOwner = new Map(runs.map((r) => [r.id, r.student_id]));
+  // this week's answers only: a busy roster's sixty days are tens of thousands of rows
   const answers = (
     await Promise.all(
       chunks([...runOwner.keys()]).map((ids) =>
@@ -133,8 +135,9 @@ export async function glance(
             .from("quiz_run_responses")
             .select("run_id, answered_at")
             .in("run_id", ids)
-            .gte("answered_at", since60)
+            .gte("answered_at", since7)
             .order("answered_at")
+            .order("id")
             .range(from, to)
         )
       )
@@ -145,8 +148,13 @@ export async function glance(
   for (const a of answers) {
     const who = runOwner.get(a.run_id);
     if (!who) continue;
-    if (a.answered_at >= since7) week.set(who, (week.get(who) ?? 0) + 1);
+    week.set(who, (week.get(who) ?? 0) + 1);
     if (a.answered_at > (last.get(who) ?? "")) last.set(who, a.answered_at);
+  }
+  // nothing answered this week: the last practice they opened or finished
+  for (const r of runs) {
+    const at = r.completed_at ?? r.started_at;
+    if (at > (last.get(r.student_id) ?? "")) last.set(r.student_id, at);
   }
   // the latest prediction: a finished exam or a scored test run, whichever came last
   const predicted = new Map<string, { at: string; total: number }>();

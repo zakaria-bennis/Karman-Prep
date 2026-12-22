@@ -40,7 +40,7 @@ function fromWords(i: StatusItem, list: "review" | "waiting" | "sent"): string {
   if (list === "waiting") return "Waiting for Zoom's transcript";
   if (i.draft === "tutor") return "Your edits are kept";
   if (i.draft === "auto")
-    return i.fromTranscript ? "Written from Zoom" : "Written from the session";
+    return i.fromTranscript ? "Written from Zoom" : "Draft ready";
   return "Not written yet";
 }
 
@@ -171,8 +171,15 @@ export default function Statuses({
   const list = !lists ? (
     <div className={t.skeleton} style={{ height: 420 }} />
   ) : (
-    <section className={t.glass} aria-labelledby="to-review">
-      <h2 id="to-review">To review</h2>
+    <section className={`${t.glass} ${st.list}`} aria-labelledby="statuses">
+      {/* the first list there is names the panel: what is owed, or, with none owed, what went out */}
+      <h2 id="statuses">
+        {lists.review.length > 0 || total === 0
+          ? "To review"
+          : lists.waiting.length > 0
+            ? "Waiting"
+            : "Sent"}
+      </h2>
       {total === 0 ? (
         <Empty
           title="No statuses yet"
@@ -180,19 +187,16 @@ export default function Statuses({
         />
       ) : (
         <>
-          {lists.review.length === 0 && (
-            <p className={t.mute}>Nothing to review. Every status has gone out.</p>
-          )}
           {section("review", lists.review)}
-          {lists.waiting.length > 0 && <h3 className={st.sub}>Waiting</h3>}
+          {lists.review.length > 0 && lists.waiting.length > 0 && <h3>Waiting</h3>}
           {section("waiting", lists.waiting)}
           {lists.waiting.length > 0 && (
-            <p className={t.mute}>
+            <p>
               The draft writes itself when Zoom sends the transcript, usually within an hour. Open
               it to write one now.
             </p>
           )}
-          {lists.sent.length > 0 && <h3 className={st.sub}>Sent</h3>}
+          {lists.review.length + lists.waiting.length > 0 && lists.sent.length > 0 && <h3>Sent</h3>}
           {section("sent", lists.sent)}
         </>
       )}

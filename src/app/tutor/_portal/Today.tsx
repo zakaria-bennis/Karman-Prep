@@ -38,6 +38,8 @@ import s from "./today.module.css";
 import t from "./tutor.module.css";
 
 const NOBODY: string[] = [];
+/** The session is the main thing this long before it. */
+const SOON_MS = 2 * 3_600_000;
 
 /** What a task is called on its row, and once it is done. */
 function wordsOf(task: Task, now: number): { name: string; line: string } {
@@ -306,6 +308,12 @@ export default function Today({ onGo }: { onGo: Go }) {
     return (
       <div className={t.page}>
         <Head title="Today" />
+        {/* the days are the tutor's own, so the words wait for their clock; the glass does not */}
+        <div className={`${hw.homework} ${s.today}`} aria-busy="true">
+          <section className={`${glass} ${s.blank}`} />
+          <section className={`${glass} ${hw.side} ${s.glance}`} />
+          <section className={`${glass} ${hw.main}`} />
+        </div>
       </div>
     );
 
@@ -400,6 +408,8 @@ export default function Today({ onGo }: { onGo: Go }) {
       : nextStudent
         ? () => onGo({ student: nextStudent.clerkId })
         : null;
+  // one gold button: the session's in its last two hours, before that the first thing waiting
+  const soon = !!next && Date.parse(next.start) - now < SOON_MS;
   const lines =
     tasks.length === 0
       ? ["All done", ...(next ? [`Next: ${next.who.split(" ")[0]}`] : [])]
@@ -422,7 +432,13 @@ export default function Today({ onGo }: { onGo: Go }) {
       <div className={`${hw.homework} ${s.today}`}>
         <NextBanner next={next} now={now} lessons={lessons}>
           {brief && (
-            <button type="button" className={zoom ? kit.quiet : kit.go} onClick={brief}>
+            <button
+              type="button"
+              className={
+                zoom || (tasks.length > 0 && !soon) ? `${kit.quiet} ${s.onPicture}` : kit.go
+              }
+              onClick={brief}
+            >
               {next?.cohortId ? "Open class" : "Open brief"}
             </button>
           )}
@@ -469,7 +485,7 @@ export default function Today({ onGo }: { onGo: Go }) {
                   <Row
                     key={task.id}
                     task={task}
-                    first={i === 0 && !data.readOnly}
+                    first={i === 0 && !soon && !data.readOnly}
                     busy={busy === task.id}
                     problem={problem?.id === task.id ? problem.text : null}
                     now={minute}
