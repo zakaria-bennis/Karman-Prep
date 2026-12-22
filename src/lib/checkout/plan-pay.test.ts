@@ -195,7 +195,7 @@ describe("the same plan open in two tabs (reliability B3)", () => {
   it("paid in one, whatever is open in the other is closed", async () => {
     client.stripe.checkout.sessions.retrieve.mockResolvedValue(paid());
     await confirmPlanPaid("user_1", ID);
-    expect(one.closeOpenRenewals).toHaveBeenCalledWith("cus_1");
+    expect(one.closeOpenRenewals).toHaveBeenCalledWith("cus_1", "user_1");
   });
 });
 

@@ -279,7 +279,7 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
   const trialDays = plan === PRO_PLAN.id && !subs?.length ? PRO_TRIAL.days : 0;
   // a renewing plan already open in another tab is paid there or here, never twice (one-checkout.ts)
   const already = isSubscriptionPlan(plan)
-    ? await openRenewal({ customerId, spec, trialDays })
+    ? await openRenewal({ customerId, userId, spec, trialDays })
     : null;
   if ((isSubscriptionPlan(plan) && !forTutors) || isPackage(plan)) {
     if (already) return { ok: true, url: planPayPath(already.id) };

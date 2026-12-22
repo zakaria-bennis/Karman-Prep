@@ -1,4 +1,4 @@
-// One open checkout per person for a renewing plan (reliability B3, 2026-12-22). Every press of a plan
+// One open checkout per student for a renewing plan (reliability B3, 2026-12-22). Every press of a plan
 // button used to open another one, so two tabs could each be paid and make two subscriptions. Now:
 //   - a second press for the same plan gets the checkout already open, which Stripe takes one payment
 //     for (each of the payment page's two: the list of ways, and the one-tap buttons);
@@ -18,8 +18,9 @@ type Session = Stripe.Checkout.Session;
 /** A checkout about to run out is not handed to someone starting to pay. */
 const TIME_TO_PAY_S = 30 * 60;
 
-/** This customer's open checkouts for a renewing plan of ours (not a school's invoice, say). */
-async function openRenewals(customerId: string): Promise<Session[]> {
+/** This customer's open checkouts for a renewing plan of ours (not a school's invoice, say), for this
+ *  student: a parent may be paying for two of their children at once. */
+async function openRenewals(customerId: string, userId: string): Promise<Session[]> {
   const { data } = await stripe.checkout.sessions.list({
     customer: customerId,
     status: "open",
@@ -30,6 +31,7 @@ async function openRenewals(customerId: string): Promise<Session[]> {
     (s) =>
       s.status === "open" &&
       s.mode === "subscription" &&
+      s.metadata?.userId === userId &&
       subscriptionMetadataSchema.safeParse(s.metadata ?? {}).success
   );
 }
@@ -49,17 +51,23 @@ const close = (sessions: readonly Session[]) =>
  *  the one-tap buttons, asked for by a payment page already on screen, so nothing is closed. */
 export async function openRenewal({
   customerId,
+  userId,
   spec,
   trialDays = 0,
   tap = false,
 }: {
   customerId: string;
+  /** The student the plan is for. */
+  userId: string;
   spec: StripePriceSpec;
   trialDays?: number;
   tap?: boolean;
 }): Promise<Session | null> {
   try {
-    const [open, price] = await Promise.all([openRenewals(customerId), getCheckoutPrice(spec)]);
+    const [open, price] = await Promise.all([
+      openRenewals(customerId, userId),
+      getCheckoutPrice(spec),
+    ]);
     const same = (s: Session) =>
       s.metadata?.planId === spec.planId &&
       s.metadata?.term === spec.term &&
@@ -74,10 +82,11 @@ export async function openRenewal({
   }
 }
 
-/** One was paid: every other renewing checkout this customer still has open is closed. Never throws. */
-export async function closeOpenRenewals(customerId: string): Promise<void> {
+/** One was paid: every other renewing checkout this customer still has open for the same student is
+ *  closed. Never throws. */
+export async function closeOpenRenewals(customerId: string, userId: string): Promise<void> {
   try {
-    await close(await openRenewals(customerId));
+    await close(await openRenewals(customerId, userId));
   } catch (e) {
     console.error("[one-checkout] open checkouts not read", e instanceof Error ? e.message : e);
   }

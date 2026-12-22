@@ -186,7 +186,7 @@ async function record(session: Stripe.Checkout.Session, spec: StripePriceSpec): 
   const parsed = sub && typeof sub !== "string" ? subscriptionRow(sub) : null;
   // the same plan still open in another tab, or behind the other list of ways, cannot be paid again
   const payer = typeof session.customer === "string" ? session.customer : session.customer?.id;
-  const closing = payer ? closeOpenRenewals(payer) : null;
+  const closing = payer ? closeOpenRenewals(payer, session.metadata?.userId ?? "") : null;
   if (!parsed) {
     await closing;
     return { ok: false };
@@ -310,6 +310,7 @@ export async function planPayment(
       customer && session.mode === "subscription"
         ? await openRenewal({
             customerId: customer.id,
+            userId: session.metadata?.userId ?? userId,
             spec,
             trialDays: trialOf(session),
             tap: true,

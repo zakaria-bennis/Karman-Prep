@@ -51,7 +51,8 @@ const row = (id: string, over: Partial<Row> = {}): Row => ({
   ...over,
 });
 const statusOf = (id: string) => t.rows.find((r) => r.id === id)?.status;
-const ask = (over: object = {}) => openRenewal({ customerId: "cus_1", spec: month, ...over });
+const ask = (over: object = {}) =>
+  openRenewal({ customerId: "cus_1", userId: "user_1", spec: month, ...over });
 
 beforeEach(() => {
   t.rows = [];
@@ -96,7 +97,7 @@ describe("a renewing plan opened in two tabs", () => {
 
   it("once one is paid, the tab left behind cannot be", async () => {
     t.rows = [row("paid", { status: "complete" }), row("left"), row("left-tap")];
-    await closeOpenRenewals("cus_1");
+    await closeOpenRenewals("cus_1", "user_1");
     expect(statusOf("left")).toBe("expired");
     expect(statusOf("left-tap")).toBe("expired");
     expect(statusOf("paid")).toBe("complete");
@@ -108,14 +109,27 @@ describe("a renewing plan opened in two tabs", () => {
       row("school", { metadata: { schoolId: "s1" } }),
       row("someone", { customer: "cus_2" }),
     ];
-    await closeOpenRenewals("cus_1");
+    await closeOpenRenewals("cus_1", "user_1");
     await ask();
     expect(t.rows.map((r) => r.status)).toEqual(["open", "open", "open"]);
+  });
+
+  it("a parent paying for two children never gets one child's checkout for the other", async () => {
+    t.rows = [
+      row("sister", { metadata: { userId: "user_2", planId: "pro", term: "month" } }),
+      row("brother"),
+    ];
+    expect((await ask())?.id).toBe("brother");
+    expect((await ask({ userId: "user_2" }))?.id).toBe("sister");
+    expect(await ask({ userId: "user_3" })).toBeNull();
+    await closeOpenRenewals("cus_1", "user_1");
+    expect(statusOf("brother")).toBe("expired");
+    expect(statusOf("sister")).toBe("open");
   });
 
   it("Stripe not answering never stops a sale", async () => {
     t.down = true;
     expect(await ask()).toBeNull();
-    await expect(closeOpenRenewals("cus_1")).resolves.toBeUndefined();
+    await expect(closeOpenRenewals("cus_1", "user_1")).resolves.toBeUndefined();
   });
 });
