@@ -22,7 +22,6 @@ import { GoButton } from "./GoButton";
 import { UpcomingWorkshops } from "./Workshops";
 import { openEndless, openFlashcards, openTrial, openWordline } from "./endless";
 import { DailyStart } from "./DailyStart";
-import { PlanToday } from "./PlanToday";
 import { usePlay } from "./play/usePlay";
 import { useStill } from "@/lib/painting/useStill";
 
@@ -460,7 +459,6 @@ export function Today() {
     <section className={`${lib.glass} ${styles.today}`} aria-label="Today">
       <h2>Today</h2>
       {real?.access.questionsLeft != null && <FreeLeft left={real.access.questionsLeft} />}
-      <PlanToday examTile={<Tile name="exam" />} />
       <ul>
         {TASKS.map((task) => (
           <li key={task.key} className={styles.task}>

@@ -64,8 +64,17 @@
   text-wrap: pretty;
 }
 
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 10px;
+  margin: 0;
+}
+
 .later {
-  justify-self: center;
+  display: inline-grid;
+  place-items: center;
   min-height: 44px;
   padding: 0 18px;
   border-radius: 12px;

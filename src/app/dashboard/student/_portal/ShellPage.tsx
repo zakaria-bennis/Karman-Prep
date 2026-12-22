@@ -16,8 +16,6 @@ import DidntLoad from "./DidntLoad";
 import { LibraryChallenge } from "./HomeworkChallenge";
 import { StreakSaverAsk } from "./StreakSaverAsk";
 import LibraryHero from "./LibraryHero";
-import { PlanToday } from "./PlanToday";
-import { Tile } from "./practice";
 import { EndlessStart } from "./EndlessStart";
 import type { EndlessRun } from "./endless";
 import { Heading } from "./Heading";
@@ -212,10 +210,7 @@ export const ShellPage = memo(function ShellPage({
         <LibraryHero onPick={setSection} onReady={() => setHeld(null)} />
       )}
       {homeIsLibrary && !guided && view === "library" && !section && !welcome && !entering && (
-        <LibraryChallenge
-          intro={intro}
-          under={<PlanToday home examTile={<Tile name="exam" />} />}
-        />
+        <LibraryChallenge intro={intro} />
       )}
       {/* opening a skill slides its page in from the right, over the Library; going back slides it away */}
       {page === "library" && section && (

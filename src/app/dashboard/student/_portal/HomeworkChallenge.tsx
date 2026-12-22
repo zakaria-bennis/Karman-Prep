@@ -9,7 +9,7 @@
 import { challengeDayKey } from "@/lib/daily-challenge/selection";
 import kit from "@/components/portal-kit/kit.module.css";
 import gsap from "gsap";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePinched } from "@/components/learn/quiz-shell/use-pinched";
 import { usePlay } from "./play/usePlay";
 import type { LocalQuestion } from "./play/LocalPlay";
@@ -320,14 +320,14 @@ export function firstToday(again = false) {
 
 /** The challenge for students whose home is the Library (Free, Practice and Pro; founder,
  *  2026-11-20: every plan gets it). The banner comes up once a day as on Homework; sent away with
- *  Later, the small card waits in the corner until it is started. `under` is what stands in the
- *  same corner under it: the study plan's next day (PlanToday.tsx). */
-export function LibraryChallenge({ intro, under }: { intro: number; under?: ReactNode }) {
+ *  Later, the small card waits in the corner until it is started. */
+export function LibraryChallenge({ intro }: { intro: number }) {
   const done = usePortalData()?.today.challengeDone ?? false;
   const [state, setState] = useState<"banner" | "go" | "later" | "done">(done ? "done" : "later");
   useEffect(() => {
     if (firstToday(intro > 0) && !done) setState("banner");
   }, [intro, done]);
+  if (state === "done") return null;
   if (state === "banner" || state === "go")
     return (
       <ChallengeBanner
@@ -338,8 +338,7 @@ export function LibraryChallenge({ intro, under }: { intro: number; under?: Reac
     );
   return (
     <div className={styles.corner}>
-      {state !== "done" && <ChallengeCard onStart={() => setState("go")} />}
-      {under}
+      <ChallengeCard onStart={() => setState("go")} />
     </div>
   );
 }

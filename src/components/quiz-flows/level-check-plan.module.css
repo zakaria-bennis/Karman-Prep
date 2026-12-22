@@ -131,8 +131,8 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .week {
-    animation: none;
+  .rail {
+    transition: none;
   }
   .left b.sheen {
     animation: none;
@@ -147,7 +147,7 @@
   font-weight: 700;
 }
 
-/* the weeks: one at a time, swiped or stepped */
+/* the schedule's heading: which week is on screen, between the two arrows */
 .head {
   display: flex;
   align-items: center;
@@ -163,10 +163,6 @@
 .head b {
   font-size: 20px;
   font-weight: 800;
-}
-.head span {
-  color: var(--soft);
-  font-size: 15px;
 }
 .head button {
   display: grid;
@@ -194,63 +190,81 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-@keyframes week-in {
-  from {
-    opacity: 0;
-    translate: 0 6px;
-  }
-}
-/* A week as the portal lists work: the day's date, then a row for each piece. No box round a day;
-   a hairline between days is all. Two days side by side on a wide screen. */
-.week {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 36px;
+/* The schedule: every day a column, its weekday and date on top, its work under it. No box round a
+   day (founder, 2026-12-21); one line under the dates and a hairline between days is all. About
+   three days show and the next fades at the edge, so it reads as "there is more this way". */
+.rail {
+  --fade-r: 16%;
+  display: flex;
   margin: 12px 0 0;
-  animation: week-in 220ms ease-out;
   padding: 0;
   list-style: none;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  transition: height 200ms ease-out;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  mask-image: linear-gradient(to right, #000 calc(100% - var(--fade-r)), transparent 100%);
 }
-.week > li {
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr);
-  gap: 14px;
-  align-items: start;
-  padding: 12px 0;
-  border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+.rail::-webkit-scrollbar {
+  display: none;
 }
-.week p {
+.rail[data-end] {
+  --fade-r: 0%;
+}
+.rail:focus-visible {
+  outline: var(--ring-w) solid var(--focus-ink, var(--ink));
+  outline-offset: var(--ring-gap);
+}
+.rail > li {
+  flex: 0 0 calc(100% / 3.45);
+  min-width: 0;
+  scroll-snap-align: start;
+  min-height: 124px;
+}
+.rail > li + li {
+  border-left: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+}
+.rail p {
   margin: 0;
 }
-.when {
-  display: grid;
-  justify-items: center;
-  gap: 1px;
-  padding-top: 6px;
+/* two classes: the result page clears the padding of every p and ul inside it */
+.rail .when {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 18px 10px;
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
   color: var(--soft);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
 .when b {
   color: var(--ink);
-  font-size: 22px;
+  font-size: 24px;
   font-weight: 800;
   line-height: 1;
   letter-spacing: 0;
 }
-.works {
+.rail .rest {
+  padding: 16px 18px 0;
+  color: color-mix(in srgb, var(--soft) 70%, transparent);
+  font-size: 15px;
+  font-weight: 600;
+}
+.rail .works {
   display: grid;
+  gap: 12px;
   margin: 0;
-  padding: 0;
+  padding: 14px 18px 0;
   list-style: none;
 }
 .work {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 48px;
+  align-items: flex-start;
+  gap: 10px;
 }
 .icon {
   flex: none;
@@ -288,30 +302,6 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.start {
-  flex: none;
-  display: grid;
-  place-items: center;
-  min-width: 64px;
-  min-height: 36px;
-  padding: 0 14px;
-  border-radius: 11px;
-  background: color-mix(in srgb, var(--ink) 10%, transparent);
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 700;
-  text-decoration: none;
-  transition: background-color 120ms ease;
-}
-.start:focus-visible {
-  outline: var(--ring-w) solid var(--focus-ink, var(--ink));
-  outline-offset: var(--ring-gap);
-}
-@media (hover: hover) and (pointer: fine) {
-  .start:hover {
-    background: color-mix(in srgb, var(--ink) 18%, transparent);
-  }
-}
 .acts {
   display: flex;
   flex-wrap: wrap;
@@ -341,9 +331,14 @@
     gap: 10px;
     justify-items: start;
   }
-  /* a phone reads a week top to bottom */
-  .week {
-    grid-template-columns: minmax(0, 1fr);
+  /* a phone shows two days and the edge of the third */
+  .rail > li {
+    flex-basis: calc(100% / 2.3);
+  }
+  .rail .when,
+  .rail .works,
+  .rail .rest {
+    padding-inline: 12px;
   }
 }
 @media (max-width: 560px) {

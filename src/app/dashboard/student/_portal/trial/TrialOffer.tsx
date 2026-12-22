@@ -130,9 +130,14 @@ export default function TrialOffer({
             <p className={styles.charge} aria-live="polite">
               {chargeLine(term, now)}
             </p>
-            <button type="button" className={styles.later} onClick={onClose}>
-              {W.later}
-            </button>
+            <p className={styles.foot}>
+              <button type="button" className={styles.later} onClick={onClose}>
+                {W.later}
+              </button>
+              <a className={styles.later} href="/pricing">
+                {W.all}
+              </a>
+            </p>
           </motion.section>
         </motion.div>
       )}

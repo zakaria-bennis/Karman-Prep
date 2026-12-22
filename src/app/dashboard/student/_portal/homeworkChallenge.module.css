@@ -218,9 +218,7 @@
   top: 20px;
   right: 20px;
   z-index: 6;
-  display: grid;
-  gap: 10px;
-  width: min(320px, calc(100vw - 40px));
+  width: min(300px, calc(100vw - 40px));
 }
 
 @media (max-width: 700px) {
@@ -230,11 +228,6 @@
     right: 12px;
     left: 12px;
     width: auto;
-  }
-  /* a phone has room for one card here: the plan's, when the student has a plan (PlanToday.tsx).
-     The challenge question is still in Today, inside either side */
-  .corner:has([data-plan-card]) .small {
-    display: none;
   }
 }
 

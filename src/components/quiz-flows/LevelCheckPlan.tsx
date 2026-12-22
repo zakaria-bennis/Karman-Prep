@@ -4,12 +4,12 @@
 //     (seven rounded squares that are also the way to choose them: a press makes a day a rest day),
 //     the time a day, the full-length exams, and how many of the 72 skills it reaches.
 //   - The SAT has its own piece: the date as a calendar leaf, and the days left, counted.
-//   - The weeks are stepped through with the arrows, one on screen at a time. A week is a list, as the portal lists
-//     work (founder, 2026-12-21: no wall of text, no boxes round the days): each study day's date, then
-//     a row for every piece of work on it with its picture, how long it takes, and Start. Rest days
-//     are left out.
+//   - The weeks read as a schedule (founder, 2026-12-22: "like a schedule rather than a list", no
+//     Start buttons, no date range): every day is a column with its weekday and date on top and its
+//     work under it, rest days too. About three days are on screen and the next one fades at the
+//     edge; a swipe or the arrows slide on through the days, and the heading says which week it is.
 // Squares are rounded squares, as on the portal's calendar (founder, 2026-12-21: no circles).
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import s from "@/components/learn/exam/exam.module.css";
 import e from "@/components/learn/exam/ending.module.css";
 import { prefersStill } from "@/lib/painting/motion";
@@ -33,8 +33,9 @@ export const PLAN_WORDS = {
   label: "Your study plan",
   calendar: "Add to my calendar",
   saved: "Saved. Open the file to add every day to your calendar.",
-  before: "Week before",
-  after: "Next week",
+  before: "Earlier days",
+  after: "Later days",
+  rest: "Rest",
   satLabel: "Your SAT",
 } as const;
 
@@ -44,7 +45,6 @@ interface Piece {
   sort: "skill" | "exam" | "review" | "sat";
   name: string;
   minutes: number;
-  href: string | null;
 }
 function pieces(d: PlanDay): Piece[] {
   if (d.kind === "practice") {
@@ -54,19 +54,10 @@ function pieces(d: PlanDay): Piece[] {
       sort: "skill",
       name: k.name,
       minutes: each,
-      href: `/dashboard/student?page=library&skill=${encodeURIComponent(k.id)}`,
     }));
   }
   const sort = d.kind === "exam" ? "exam" : d.kind === "sat" ? "sat" : "review";
-  return [
-    {
-      key: d.kind,
-      sort,
-      name: dayTitle(d),
-      minutes: d.minutes,
-      href: d.kind === "exam" ? "/learn/tests" : null,
-    },
-  ];
+  return [{ key: d.kind, sort, name: dayTitle(d), minutes: d.minutes }];
 }
 
 /** The small picture of a piece of work, drawn as the portal's Homework list draws them. */
@@ -161,7 +152,8 @@ export function LevelCheckPlan({
 }) {
   const W = PLAN_WORDS;
   const [studyDays, setStudyDays] = useState<number[]>(() => defaultStudyDays(hours));
-  const [at, setAt] = useState(0);
+  const rail = useRef<HTMLUListElement>(null);
+  const [view, setView] = useState({ week: 1, start: true, end: false, tall: 0 });
   const [saved, setSaved] = useState(false);
   // the pictures move once the tiles are on screen
   const tiles = useRef<HTMLUListElement>(null);
@@ -219,7 +211,55 @@ export function LevelCheckPlan({
       return next;
     });
   }
-  const go = (by: number) => setAt((now) => Math.max(0, Math.min(plan.weeks.length - 1, now + by)));
+  // every day of the plan in one row; the heading follows the first day on screen
+  const days = useMemo(
+    () => plan.weeks.flatMap((w) => w.days.map((d) => ({ d, week: w.n }))),
+    [plan]
+  );
+  const step = () => {
+    const el = rail.current;
+    const col = el?.firstElementChild as HTMLElement | null;
+    return el && col ? { el, wide: col.getBoundingClientRect().width } : null;
+  };
+  const read = useCallback(() => {
+    const now = step();
+    if (!now || now.wide === 0) return;
+    const { el, wide } = now;
+    // the week named is the one most of the days on screen belong to: the second day's
+    const first = Math.round(el.scrollLeft / wide);
+    const next = {
+      week: days[Math.min(days.length - 1, first + 1)]?.week ?? 1,
+      start: el.scrollLeft < 4,
+      end: el.scrollLeft + el.clientWidth > el.scrollWidth - 4,
+      // as tall as the days on screen need, not as the fullest day of the whole plan
+      tall: 0,
+    };
+    const last = Math.min(el.children.length - 1, first + Math.ceil(el.clientWidth / wide));
+    for (let i = Math.max(0, first); i <= last; i += 1) {
+      const col = el.children[i] as HTMLElement;
+      const foot = col.lastElementChild as HTMLElement | null;
+      if (foot) next.tall = Math.max(next.tall, foot.offsetTop - col.offsetTop + foot.offsetHeight);
+    }
+    setView((was) =>
+      was.week === next.week &&
+      was.start === next.start &&
+      was.end === next.end &&
+      was.tall === next.tall
+        ? was
+        : next
+    );
+  }, [days]);
+  useEffect(() => {
+    read();
+    window.addEventListener("resize", read);
+    return () => window.removeEventListener("resize", read);
+  }, [read]);
+  function go(by: number) {
+    const now = step();
+    if (!now) return;
+    const whole = Math.max(1, Math.floor(now.el.clientWidth / now.wide));
+    now.el.scrollBy({ left: by * whole * now.wide, behavior: prefersStill() ? "auto" : "smooth" });
+  }
   function save() {
     const file = new Blob([planIcs(plan, window.location.origin)], { type: "text/calendar" });
     const link = document.createElement("a");
@@ -233,7 +273,6 @@ export function LevelCheckPlan({
   // a skill is proven when every level check question on it was right (founder, 2026-12-21: what
   // they start with, not what the plan will reach)
   const proven = known.filter((k) => (k.total ?? 0) > 0 && k.right === k.total).length;
-  const week = plan.weeks[at] ?? plan.weeks[0];
   const daysLeft = plan.satDay
     ? Math.round((dateOf(plan.satDay).getTime() - new Date().setHours(0, 0, 0, 0)) / 86_400_000)
     : null;
@@ -322,40 +361,40 @@ export function LevelCheckPlan({
       ) : null}
 
       <div className={p.head}>
-        <button type="button" aria-label={W.before} disabled={at === 0} onClick={() => go(-1)}>
+        <button type="button" aria-label={W.before} disabled={view.start} onClick={() => go(-1)}>
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
             <path d="M14.5 6.5L9 12l5.5 5.500" />
           </svg>
         </button>
         <p aria-live="polite">
           <b>
-            Week {week.n} of {plan.weeks.length}
+            Week {view.week} of {plan.weeks.length}
           </b>
-          <span>
-            {fmt(week.days[0].day, { month: "short", day: "numeric" })} to{" "}
-            {fmt(week.days[week.days.length - 1].day, { month: "short", day: "numeric" })}
-          </span>
         </p>
-        <button
-          type="button"
-          aria-label={W.after}
-          disabled={at === plan.weeks.length - 1}
-          onClick={() => go(1)}
-        >
+        <button type="button" aria-label={W.after} disabled={view.end} onClick={() => go(1)}>
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
             <path d="M9.5 6.5L15 12l-5.5 5.500" />
           </svg>
         </button>
       </div>
-      <ul className={p.week} key={week.n} aria-label={`Week ${week.n}`}>
-        {week.days
-          .filter((d) => d.kind !== "rest")
-          .map((d) => (
-            <li key={d.day} data-kind={d.kind}>
-              <p className={p.when}>
-                <span>{fmt(d.day, { weekday: "short" })}</span>
-                <b>{dateOf(d.day).getDate()}</b>
-              </p>
+      <ul
+        className={p.rail}
+        ref={rail}
+        onScroll={read}
+        tabIndex={0}
+        aria-label="Your schedule, day by day"
+        data-end={view.end || undefined}
+        style={view.tall ? { height: view.tall + 22 } : undefined}
+      >
+        {days.map(({ d }) => (
+          <li key={d.day} data-kind={d.kind}>
+            <p className={p.when}>
+              <span>{fmt(d.day, { weekday: "short" })}</span>
+              <b>{dateOf(d.day).getDate()}</b>
+            </p>
+            {d.kind === "rest" ? (
+              <p className={p.rest}>{W.rest}</p>
+            ) : (
               <ul className={p.works}>
                 {pieces(d).map((piece) => (
                   <li key={piece.key} className={p.work} data-sort={piece.sort}>
@@ -364,16 +403,12 @@ export function LevelCheckPlan({
                       <b>{piece.name}</b>
                       {piece.minutes ? <small>{minutesText(piece.minutes)}</small> : null}
                     </span>
-                    {piece.href ? (
-                      <a className={p.start} href={piece.href} aria-label={`Start ${piece.name}`}>
-                        Start
-                      </a>
-                    ) : null}
                   </li>
                 ))}
               </ul>
-            </li>
-          ))}
+            )}
+          </li>
+        ))}
       </ul>
 
       <div className={p.acts}>
