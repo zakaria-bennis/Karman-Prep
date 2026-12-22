@@ -1,7 +1,8 @@
 /*
  * The portal type: Young Serif for big headings, Hanken Grotesk for everything else (all
  * numbers included), Caveat for handwritten tutor notes, Fredoka for buying hours and celebrations. They are kept in the project (src/app/fonts/web) and served from our own
- * domain with size-adjusted fallbacks, so text does not shift when the fonts arrive.
+ * domain with size-adjusted fallbacks, so text does not shift when the fonts arrive. Our copy of Young
+ * Serif has its level digits as the default (see src/components/site/home/fonts.ts).
  */
 import localFont from "next/font/local";
 

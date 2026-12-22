@@ -319,12 +319,14 @@ export const TUTOR_AFFILIATE_PLAN = {
   studentPlan: "practice",
   maxStudents: 40,
   summary:
-    "$199 a month gives up to 40 concurrent students Pro for free, with their progress and assignments in one place for you to view at any time.",
+    "Know what to teach each student next, go over what they missed, and send their parents an update. $199 a month for up to 40 students.",
   includes: [
     "One code for up to 40 students at a time",
     "Pro for each student, free while your subscription is active",
-    "See each student's progress",
-    "Assign work",
+    "What to teach each student next, and why they miss it",
+    "Their missed questions, ready to go over together",
+    "Homework and full-length tests, set in one press",
+    "The update to their parents, drafted for you to send",
     "Manage your roster and remove a student",
   ],
 } as const;

@@ -5,7 +5,8 @@
 //   Plan      what to teach next, picked from what the student most needs (TeachList.tsx), beside
 //             how they work, their homework, their last exam and the tutor's own notes
 //   Skills    every one of the 72, at its level
-//   Statuses  what their parents were told after each session, and any still owed
+//   Statuses  what their parents were told after each session, and any still owed; an outside tutor
+//             writes the next one there (CodeStatus.tsx)
 import { useState } from "react";
 import kit from "@/components/portal-kit/kit.module.css";
 import { LevelBand } from "@/components/portal-kit/levels";
@@ -15,6 +16,7 @@ import { SECTIONS } from "@/app/dashboard/student/_portal/skills72";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import type { StudentView } from "@/lib/tutor-portal/types";
 import Assign from "./Assign";
+import { CodeStatus } from "./CodeStatus";
 import { Chev, Empty, Head, Seg } from "./Bits";
 import { Dishonesty } from "./Dishonesty";
 import type { Go } from "./go";
@@ -136,11 +138,14 @@ function PlanView({
   v,
   onGo,
   onAssign,
+  onStatus,
   onChanged,
 }: {
   v: StudentView;
   onGo: Go;
   onAssign: (skillIds: string[]) => void;
+  /** Opens the status to the parents: an outside tutor's only. */
+  onStatus: () => void;
   onChanged: () => void;
 }) {
   const data = useTutor();
@@ -178,6 +183,11 @@ function PlanView({
           {!data.readOnly && planned.length > 0 && (
             <button type="button" className={kit.quiet} onClick={() => onAssign(planned)}>
               Set as homework
+            </button>
+          )}
+          {!data.readOnly && v.track === "code" && (
+            <button type="button" className={kit.quiet} onClick={onStatus}>
+              Write to the parents
             </button>
           )}
         </TeachList>
@@ -288,11 +298,20 @@ export default function StudentPage({ clerkId, onGo }: { clerkId: string; onGo: 
       <StudentFacts v={v} />
       <Seg label="Show" options={VIEWS} value={view} onChange={setView} />
       {view === "plan" ? (
-        <PlanView v={v} onGo={onGo} onAssign={setAssign} onChanged={again} />
+        <PlanView
+          v={v}
+          onGo={onGo}
+          onAssign={setAssign}
+          onStatus={() => setView("statuses")}
+          onChanged={again}
+        />
       ) : view === "skills" ? (
         <Skills v={v} />
       ) : (
-        <Statuses v={v} onGo={onGo} />
+        <>
+          {v.track === "code" && !data.readOnly && <CodeStatus v={v} onKept={again} />}
+          <Statuses v={v} onGo={onGo} />
+        </>
       )}
     </div>
   );

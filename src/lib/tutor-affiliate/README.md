@@ -1,6 +1,6 @@
 # Tutor affiliate plan and tutor homework
 
-A tutor (for example on Leland) pays $199 a month. They get one code. Up to 50
+A tutor (for example on Leland) pays $199 a month. They get one code. Up to 40
 students who join with it get Pro free while the tutor's plan is
 active, and the tutor can see their progress, assign work, manage the roster
 and remove a student.
@@ -50,6 +50,14 @@ One row in `public.tutor_homework` is one piece of work for one student:
   `resolveAffiliateManagement` before every write.
 - Rows are never deleted; cancelling keeps history. Removing a student from a
   tutor's group cancels that tutor's open homework for them.
+
+## The status to the parents
+
+An outside tutor's sessions are not booked on Karman and it holds no address for these parents, so the
+tutor's own email sends the status (founder, 2026-12-22). On a student's page, Statuses: they say when the
+session was and tick what they taught (`src/app/tutor/_portal/CodeStatus.tsx`), the words are drafted in the
+founder's format (`src/lib/tutor-portal/code-status.ts`), and they open it in their email or copy it. What
+went out is kept in `parent_session_notes` (`code-status-actions.ts`), so it shows under Statuses.
 
 ## Rights (`service.ts`)
 

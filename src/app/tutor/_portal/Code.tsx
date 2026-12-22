@@ -3,7 +3,7 @@
 // Code (affiliate tutors): the one code that puts students on Karman, its link, the seats it
 // holds, the students on it (any of whom can be removed, which frees the seat), and the plan.
 // What the tutors page promises: one code for up to TUTOR_AFFILIATE_PLAN.maxStudents students,
-// Practice free for each while the plan is active, remove a student, see progress, assign work.
+// Pro free for each while the plan is active, remove a student, see progress, assign work.
 // Laid out as Pay is (pay.module.css): the one thing at the left, the list at the right.
 import { useState } from "react";
 import { useRouter } from "next/navigation";

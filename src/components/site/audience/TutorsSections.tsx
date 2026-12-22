@@ -1,28 +1,29 @@
 // The For tutors page (founder, 2026-11-11: every page in the home page's world). It sells the Tutor
 // affiliate plan to independent tutors. Three screens on a desktop, in the SAT Program page's language:
-// 1, the offer and a sum of what it costs per student (TutorMath); 2, what the tutor gets, beside every
-// student at a glance (portals/Roster.tsx, made-up students, labelled as such); 3, what the students
-// get beside the close. Every price comes from offer.ts; words from site-copy.ts sections 111 to 114 and
+// 1, the offer beside one session to click through (TutorSession); 2, the five things a tutor asks for
+// (founder, 2026-12-22), beside every student at a glance (portals/Roster.tsx, made-up students, labelled
+// as such); 3, what the students get beside the close. Every price comes from offer.ts; words from site-copy.ts sections 111 to 114 and
 // 142 to 144.
 import { Arrow, Btn } from "@/components/site/parts";
-import { CONTACT, TUTOR_AFFILIATE_PLAN as TA } from "@/lib/marketing/offer";
+import { ROUTES } from "@/components/site/routes";
+import { CONTACT } from "@/lib/marketing/offer";
 import { list, pairs, section } from "@/lib/marketing/site-copy";
 import { Moves, TickCard } from "./bits";
 import Roster from "@/components/site/portals/Roster";
 import { WALL } from "@/components/site/portals/sample";
-import TutorMath from "./TutorMath";
+import TutorSession from "./TutorSession";
 
 export default function TutorsSections({ start }: { start: string }) {
   const open = section(111);
   const theirs = section(112);
   const yours = section(113);
   const close = section(114);
-  const sum = section(142);
+  const one = section(142);
   const dash = section(143);
   const teach = section(144);
   return (
     <>
-      {/* 1. The offer, and what it costs per student */}
+      {/* 1. The offer, beside one session before, during and after */}
       <section className="pg-hero au-hero" id="top">
         <div className="mist" aria-hidden="true" />
         <div className="pg-in pg-two">
@@ -40,15 +41,19 @@ export default function TutorsSections({ start }: { start: string }) {
               <p className="fine">{open["button note"]}</p>
             </div>
           </div>
-          <TutorMath
-            monthly={TA.monthly}
-            max={TA.maxStudents}
-            start={Math.min(20, TA.maxStudents)}
+          <TutorSession
             w={{
-              ask: sum.ask,
-              unit: sum.unit,
-              per: sum.per,
-              note: sum.note,
+              label: one.label,
+              tabs: list(one.tabs),
+              teach: one.teach,
+              teachNote: one["teach note"],
+              missed: one.missed,
+              show: one.show,
+              next: one.next,
+              picked: one.picked,
+              noteTitle: one["note title"],
+              noteFoot: one["note foot"],
+              sample: one.sample,
             }}
           />
         </div>
@@ -70,6 +75,10 @@ export default function TutorsSections({ start }: { start: string }) {
             <div className="pg-say">
               <h2 id="dash-h">{yours.headline}</h2>
               <Moves rows={pairs(yours.rows)} />
+              <a className="more" href={ROUTES.research}>
+                {yours["research link"]}
+                <Arrow />
+              </a>
             </div>
           </Roster>
         </div>
@@ -91,7 +100,6 @@ export default function TutorsSections({ start }: { start: string }) {
               <div className="go-row">
                 <Btn label={close.button} href={start} />
               </div>
-              <p className="pg-small">{open["button note"]}</p>
             </div>
             <p className="au-teach">
               {teach.text}{" "}

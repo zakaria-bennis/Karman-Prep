@@ -485,7 +485,7 @@ second button: See the school view
 
 ## 102 Schools: what each student gets
 headline: What each student gets.
-rows: Their own plan = Their own account, practice history and Daily 10. No shared logins and no shared question pool | Every question in ${GP.name} = ${QB.verifiedCount} questions across all ${QB.skills} SAT skills, each with a written explanation | The Daily 10 = Ten questions a day, picked from the skills each student misses | ${QB.proTests} full-length practice tests = Timed, on the platform, with a breakdown by domain
+rows: ${GP.name}, on their own account = Their own history and their own Daily 10. No shared logins. | ${QB.verifiedCount} original questions = All ${QB.skills} SAT skills, in seven levels. The top one is supposed to hurt. | Explanations that show the work = Graphics, step-by-step Desmos walkthroughs and an AI tutor for whatever is still unclear. | The Daily 10 and the Challenge = Ten questions from the skills each student misses most, then two hard ones. | Time trials = They get down to the speed the SAT needs, without losing accuracy. | ${QB.proTests} full-length practice tests = Timed and scored like the real exam, minus the Saturday morning panic.
 note: ${GP.without}
 
 ## 103 Schools: how it starts
@@ -509,24 +509,25 @@ many: districts
 none: Not on the map yet. Book a call and yours can be next.
 
 ## 111 Tutors: opening
-headline: Give up to ${TA.maxStudents} of your students SAT practice with one code.
-text: For independent tutors. ${$(TA.monthly)} a month. Your students redeem your code and get ${GP.name} free while you subscribe. You see what each student practices.
+headline: Walk into every session knowing what to teach.
+text: Karman shows you what each student missed and why, lines up the questions to go over together, and drafts the update to their parents.
 button: Start as a tutor affiliate
-button note: ${$(TA.monthly)} a month. ${PLAN_RENEWAL}
+button note: ${$(TA.monthly)} a month for up to ${TA.maxStudents} students. ${PLAN_RENEWAL}
 second button: See your dashboard
 
 ## 112 Tutors: what your students get
 headline: What your students get.
-rows: ${GP.name} = ${QB.verifiedCount} questions across all ${QB.skills} SAT skills, with written explanations | The Daily 10 = Ten questions a day, picked from the skills they miss | ${QB.proTests} full-length practice tests = Timed, on the platform | Free = For as long as your subscription is active
+rows: ${QB.verifiedCount} original questions = All ${QB.skills} SAT skills, in seven levels. The top one is supposed to hurt. | Explanations that show the work = Graphics, step-by-step Desmos walkthroughs and an AI tutor for whatever is still unclear. | The Daily 10 and the Challenge = Ten questions from the skills they miss most, then two hard ones. | Time trials = They get down to the speed the SAT needs, without losing accuracy. | ${QB.proTests} full-length practice tests = Timed and scored like the real exam, minus the Saturday morning panic. | ${GP.name}, for free = They pay nothing for as long as your plan is active.
 note: ${GP.without}
 
 ## 113 Tutors: what you get
-headline: What you can do for your students.
-rows: See their progress = Math and Reading at a glance, then every skill | Assign work = Practice for one student at a time | Manage your roster = Up to ${TA.maxStudents} students on your code | Remove a student = The seat opens for someone else
+headline: You teach. We take the notes.
+rows: Prep faster = Open a student and the plan is there: what to teach next, the most points first, and why they keep missing it. | Run the whole session from one screen = Go through their missed questions together, then set the homework. It ticks itself off when they finish. | Keep parents in the loop = Tick what you taught and the update is drafted. Edit it, then send it from your own email. | Know who needs you = Who practiced, who went quiet and whose homework is late, for every student at once. | Practice that's proven to work = Daily questions, timed sets and full-length tests, each backed by a published study.
+research link: See the research behind it
 
 ## 114 Tutors: close
 headline: Put your students on Karman.
-text: ${$(TA.monthly)} a month for up to ${TA.maxStudents} students. When you stop, your students keep their accounts and move to the Free plan.
+text: ${$(TA.monthly)} a month for up to ${TA.maxStudents} students. ${PLAN_RENEWAL} If you stop, your students keep their accounts and move to the Free plan.
 button: Start as a tutor affiliate
 
 ## 140 Schools: the sum
@@ -543,11 +544,18 @@ groups: Period 2 | Period 4 | Period 6
 show all: Show all {n}
 sample: A sample school. Every name and number here is made up.
 
-## 142 Tutors: the sum
-ask: Students on your code
-unit: students
-per: Your cost per student, a month
-note: One price, ${$(TA.monthly)} a month, for up to ${TA.maxStudents} students at a time.
+## 142 Tutors: one session
+label: One session with Sam
+tabs: Before | During | After
+teach: Teach next
+teach note: Pick what you'll teach today.
+missed: Missed {n} of {of}
+show: Show answer
+next: Next question
+picked: Sam picked {x}.
+note title: To Sam's parents
+note foot: Drafted from what you picked. You edit it and send it from your own email.
+sample: Sam isn't real. The tools are.
 
 ## 143 Tutors: the dashboard
 headline: See all of your students on one screen.
@@ -556,7 +564,7 @@ show all: Show all {n}
 sample: A sample roster. Every name and number here is made up.
 
 ## 144 Tutors: teach for us
-text: Want to teach for Karman instead? Send us your resume and your portfolio.
+text: Want to teach for Karman instead? Send us your resume.
 link: Apply to tutor
 
 ## 90 Photos

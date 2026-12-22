@@ -153,3 +153,15 @@ perfects before it goes live.
 - **Texts.** No texts. Email is enough.
 - **The remix and the AI tutor.** Both on at launch (`QUESTION_REMIX=on`, `QUESTION_ASK=on`), with the daily limits
   already built in. Set them when the site is deployed.
+
+## The For tutors page and the numbers (2026-12-22, night)
+
+- **Numbers sit on one line.** No old-style digits anywhere. The headline font stays; its level digits are now
+  the default in our copy of the font file.
+- **What a tutor cares about**, in his words: streamlining the tutoring process; parent communication and
+  statuses; tools proven to raise scores; monitoring progress; preparing for sessions faster. Not a lower cost
+  per student, so the price dial is gone.
+- **Applying to teach** asks for a resume only, no portfolio.
+- **What students get** is a list of the product as it is now, on Schools too.
+- **Open:** whether students of tutors and schools have Pro's daily amount of the AI tutor and of new questions,
+  or Free's (3 and 1 a day, as now).
