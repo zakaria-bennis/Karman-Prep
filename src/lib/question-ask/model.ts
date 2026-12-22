@@ -8,10 +8,11 @@ import { z } from "zod";
 import type { PlanId } from "@/lib/plans/catalog";
 import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
 import { reviewForDisplay, shuffleQuestion } from "@/lib/quiz/shuffle";
-import { CHAT_ASSISTANT_MODEL } from "@/lib/chat-assistant/model";
 
-/** The same model as Karman's other assistants: Claude Haiku 5.5, by the founder's choice. */
-export const QUESTION_ASK_MODEL = CHAT_ASSISTANT_MODEL;
+/** Claude Sonnet 5.6, by the founder's choice (2026-12-22): on 27 questions from the bank, graded blind,
+ *  all 27 of its answers were right against 23 of Haiku 5.5's. It costs about 0.6 cents an answer, some
+ *  twenty times Haiku, so the daily limits below matter. The other assistants stay on Haiku. */
+export const QUESTION_ASK_MODEL = "claude-sonnet-5-6";
 
 /** On only when the founder has said so, and there is a key to ask with. */
 export const questionAskOn = (env: Record<string, string | undefined>): boolean =>

@@ -62,6 +62,7 @@ import { answerAsk } from "./claude";
 import { takeAsk } from "./limit";
 import {
   ASK_SYSTEM,
+  QUESTION_ASK_MODEL,
   askInput,
   askMessages,
   dailyAsks,
@@ -181,6 +182,10 @@ describe("only a question the student can already read the answer to", () => {
 });
 
 describe("what the model is told", () => {
+  it("is Claude Sonnet, the founder's choice for the tutor", () => {
+    expect(QUESTION_ASK_MODEL).toBe("claude-sonnet-5-6");
+  });
+
   it("has the question, the key, the student's answer and the explanation", () => {
     const brief = questionBrief(snap, { answer: "A", correct: false });
     expect(brief).toContain("The tide rose");
