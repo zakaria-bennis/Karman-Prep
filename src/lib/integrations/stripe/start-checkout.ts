@@ -21,6 +21,7 @@ import {
 } from "./client";
 import { findStripePrice, isSubscriptionPlan } from "./prices";
 import { createCheckoutBodySchema } from "./schemas";
+import { isPayer } from "@/lib/billing-portal/stripe";
 import { isPackage, planPayPath, planPayReturnUrl } from "@/lib/checkout/plan-pay";
 import { createAdminClient } from "@/lib/supabase/server";
 import { trackServer } from "@/lib/analytics/server";
@@ -264,9 +265,14 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
     };
   }
 
+  // the customer an earlier plan was billed to, when it is this account's own: one a parent paid for
+  // (checkout/parent-pay.ts) is the parent's customer, and their card is never offered to the student
+  const billed = subs?.find((s) => s.stripe_customer_id)?.stripe_customer_id ?? null;
+  const own = billed ? await isPayer(billed, { clerkId: userId, email }).catch(() => false) : false;
   const customerId =
-    subs?.find((s) => s.stripe_customer_id)?.stripe_customer_id ??
-    (await getOrCreateCustomer(userId, email, customerSearch, nameOf(me))).id;
+    billed && own
+      ? billed
+      : (await getOrCreateCustomer(userId, email, customerSearch, nameOf(me))).id;
 
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
   const plan = spec.planId;

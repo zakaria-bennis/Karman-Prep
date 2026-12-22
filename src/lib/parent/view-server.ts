@@ -39,6 +39,8 @@ import {
   type Payment,
   type SessionView,
 } from "./view";
+import { payPath, payToken } from "@/lib/checkout/pay-link";
+import { offersPro } from "@/lib/portal/locks";
 import { dayView, type DayView } from "./today";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { proficientEachDay, raised } from "@/lib/skills/moves";
@@ -272,6 +274,7 @@ async function loadChild(
     "billing",
     lost("billing")
   );
+  const token = payToken(child.id, process.env.CRON_SECRET);
   const proficientNow = Object.values(data.skills).filter((k) => k.level === 3).length;
   // a study plan's skills for the week, or what cost the most on the last exam
   const working = data.homework?.plan?.focus?.length
@@ -314,6 +317,7 @@ async function loadChild(
     startWhy: start === "review" ? official.reviewWhy : null,
     promise,
     billing,
+    pay: offersPro(planId) && !ctx.isAdmin && token ? payPath(token) : null,
     parents: parents.map((p) => ({ ...p, me: p.id === ctx.viewer.userId })),
     daily: hasDailyReport([planId], null),
     failed: [...failed],

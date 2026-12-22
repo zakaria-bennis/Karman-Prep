@@ -118,6 +118,7 @@ const said = (notice?: string | null) =>
 
 export async function createCheckoutSession({
   customerId,
+  customerEmail,
   spec,
   userId,
   cohortId,
@@ -126,8 +127,15 @@ export async function createCheckoutSession({
   cancelUrl,
   expiresAt,
   notice,
+  trialDays,
 }: {
-  customerId: string;
+  /** The payer's Stripe customer. Left out for a parent paying from a student's link with no account of
+   *  their own (checkout/parent-pay.ts): Stripe makes one from the email they give it. */
+  customerId?: string;
+  /** Fills in that email when it is known. */
+  customerEmail?: string | null;
+  /** Free days before a renewing plan's first payment (PRO_TRIAL). */
+  trialDays?: number;
   spec: StripePriceSpec;
   userId: string;
   /** Said above Stripe's Pay button: a Pro plan this payment ends (endsOnPaymentLine). */
@@ -170,7 +178,11 @@ export async function createCheckoutSession({
   const price = await getCheckoutPrice(spec);
   const metadata = { userId, planId: spec.planId, term: spec.term, ...cohort };
   const shared: Stripe.Checkout.SessionCreateParams = {
-    customer: customerId,
+    ...(customerId
+      ? { customer: customerId }
+      : customerEmail
+        ? { customer_email: customerEmail }
+        : {}),
     payment_method_types: [...CARD_METHODS],
     line_items: [{ price: price.id, quantity: 1 }],
     success_url: successUrl,
@@ -185,7 +197,12 @@ export async function createCheckoutSession({
     return stripe.checkout.sessions.create({
       ...shared,
       mode: "subscription",
-      subscription_data: { metadata: { userId, planId: spec.planId, term: spec.term } },
+      // the way to pay is kept and nothing is charged until the free days are up
+      ...(trialDays ? { metadata: { ...metadata, trial: String(trialDays) } } : {}),
+      subscription_data: {
+        metadata: { userId, planId: spec.planId, term: spec.term },
+        ...(trialDays ? { trial_period_days: trialDays } : {}),
+      },
     });
   }
   return stripe.checkout.sessions.create({
