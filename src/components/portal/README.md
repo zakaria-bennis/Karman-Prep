@@ -43,8 +43,9 @@ the `LOOK_KEY` switch in `PortalShell.tsx` and this section.
   is one labelled bar per day so days compare at a glance (founder, 2026-11-08).
 - **Open in place.** A card that has more to show slides open where it is instead of jumping to
   a new page, and the opened part links to the full page if one exists.
-- **Skills are always squares.** Use `SkillSquares`. Outline for not started, then New,
-  Learning, Understanding, Conquered in the painting's four shades.
+- **A skill's level is a gem in a hexagon.** Use `LevelGem`
+  (`src/app/dashboard/student/_portal/LevelGem.tsx`): no sides lit for Not started, two for
+  Learning, four for Understanding, six for Proficient.
 - **Numbers are Hanken Grotesk** with lining, even-width figures: wrap them in `Num`.
   Young Serif is only for the big page heading, never for numbers.
 - **Square corners.** The box and cards have 4px corners.
@@ -84,7 +85,7 @@ painting, then slides down.
 - `SectionHeader title note?` is the card heading, with an optional small count on the right.
 - `Row title sub? right? rightTone? href? leading?` is one line in a list. Give `sub` only for a
   date, a due time or a state the person needs (design rule 51). `leading` takes a `Ring` or
-  `SkillSquares`. With `href` it is a link.
+  a `LevelGem`. With `href` it is a link.
 - `MoreLink href` is a text link with a small chevron ("See all homework").
 
 ## Cta
@@ -99,10 +100,7 @@ darkened until the text passes 4.5:1.
   `width` and `color`.
 - `<LevelRing counts={{ 0: 5, 1: 3, 2: 8, 3: 4, 4: 2 }} />` splits a ring by skill level.
 
-## SkillSquares and SKILL_LEVELS
-
-`<SkillSquares skills={[4, 3, 2, 0]} label="Algebra: 2 of 4 at Understanding or above" />`,
-or pass `{ level, name }` objects so each square names its skill on hover.
+## SKILL_LEVELS
 
 `SKILL_LEVELS` (in `skill-levels.ts`) is the one source for the level names, the run of right
 answers needed (3 to Learning, 4 to Understanding, 5 to Conquered; an answer given with a hint

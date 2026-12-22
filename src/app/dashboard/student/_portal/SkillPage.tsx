@@ -4,7 +4,7 @@
 // (page.tsx). The founder's layout, kept (2026-11-20): the lesson at the left, written or video
 // (SkillLesson.tsx), and everything else at the right, made livelier:
 //   the student's own character, dressed as they have it, looking round
-//   where they stand, as Karman's tails: asleep, two, four, nine (play/fox/TailsStage.tsx)
+//   where they stand, as the level's gem: no sides lit, two, four, six (LevelGem.tsx)
 //   their last set on this skill, one dot an answer, and the coins a set can earn
 //   when it is due, if it was set as homework (the date only, not who set it)
 //   one green Start, glowing; then, small, Endless mode, Time trial and Review mistakes
@@ -19,7 +19,7 @@ import { useLayoutEffect, useRef } from "react";
 import { Coin } from "@/components/portal/Coin";
 import { prefersStill } from "@/lib/painting/motion";
 import { SKILLS72 } from "@/lib/skills/ids72";
-import { TailsMark } from "./play/fox/TailsStage";
+import { LevelGem } from "./LevelGem";
 import { CIRCLES } from "./play/demo-questions";
 import { usePlay } from "./play/usePlay";
 import { openEndless, openTrial } from "./endless";
@@ -64,7 +64,7 @@ function Trail({ level }: { level: number }) {
           data-ahead={i > level || undefined}
         >
           <span className={styles.stop}>
-            <TailsMark level={i} size={i === level ? 76 : 48} />
+            <LevelGem level={i} size={i === level ? 76 : 48} />
           </span>
           <small>{name}</small>
         </li>

@@ -139,9 +139,11 @@ function Shell({ data }: { data: TutorData }) {
       if (to.page && to.page !== menu.home) next.set("page", to.page);
       if (to.student) next.set("student", to.student);
       if (to.session) next.set("session", to.session);
-      if (to.note) next.set("note", "1");
       if (to.class) next.set("class", to.class);
       if (to.chatWith) next.set("with", to.chatWith);
+      if (to.view) next.set("view", to.view);
+      if (to.status) next.set("status", to.status);
+      if (to.reviewed) next.set("reviewed", String(to.reviewed));
       if (q.get("night") === "0") next.set("night", "0");
       const s = next.toString();
       router.push(s ? `${path}?${s}` : path, { scroll: false });
@@ -212,12 +214,7 @@ function Shell({ data }: { data: TutorData }) {
 
   const body =
     session && student ? (
-      <SessionMode
-        clerkId={student}
-        bookingId={session}
-        openNote={q.get("note") === "1"}
-        onGo={go}
-      />
+      <SessionMode clerkId={student} bookingId={session} onGo={go} />
     ) : student ? (
       <StudentPage clerkId={student} onGo={go} />
     ) : klass ? (
@@ -229,7 +226,14 @@ function Shell({ data }: { data: TutorData }) {
     ) : page === "schedule" ? (
       <Schedule onGo={go} />
     ) : page === "chat" ? (
-      <TutorChat rail={rail} with={q.get("with")} />
+      <TutorChat
+        rail={rail}
+        with={q.get("with")}
+        statuses={q.get("view") === "statuses"}
+        open={q.get("status")}
+        reviewed={Number(q.get("reviewed")) || 0}
+        onGo={go}
+      />
     ) : page === "pay" ? (
       <Pay />
     ) : page === "code" ? (

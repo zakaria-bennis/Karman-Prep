@@ -7,7 +7,7 @@
 // from a plan with skills in hand. Assigning ends on the stamp and confetti (AssignParts.tsx).
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { SKILLS72 } from "@/lib/skills/ids72";
-import { Pips } from "@/components/portal-kit/levels";
+import { LevelGem } from "@/app/dashboard/student/_portal/LevelGem";
 import { examName } from "@/lib/exams/placement";
 import type { AssignSkill, AssignView } from "@/lib/tutor-portal/assign-view";
 import { Empty, Head, Seg } from "./Bits";
@@ -389,7 +389,7 @@ export default function Assign({
                       s.students !== null ? (
                         count(s.students, "student")
                       ) : s.level !== null ? (
-                        <Pips level={s.level} />
+                        <LevelGem level={s.level} size={26} label />
                       ) : undefined
                     )
                   )}

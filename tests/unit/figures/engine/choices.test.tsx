@@ -7,7 +7,7 @@ import QuizReviewQuestion from "@/components/learn/QuizReviewQuestion";
 import DailyChallenge from "@/components/learn/DailyChallenge";
 import { ActiveQuizScreen } from "@/components/learn/quiz/ActiveQuizScreen";
 import type { MappedNode } from "@/components/learn/mapped-node";
-import { CHOICE_BOX, choiceScenes, sharedFrame } from "@/lib/figures/engine/choices";
+import { CHOICE_BOX, choiceLook, choiceScenes, sharedFrame } from "@/lib/figures/engine/choices";
 import { hasFigureChoices, withSpecTables } from "@/lib/figures/engine/choice-routing";
 import { buildScene } from "@/lib/figures/engine/index";
 import { FIGURE_SPEC_VERSION, parseFigureSpecs, type FigureSpec } from "@/lib/figures/engine/spec";
@@ -126,11 +126,18 @@ describe("choiceScenes", () => {
     const scenes = oneScenes(GRAPHS);
     const frame = sharedFrame(GRAPHS);
     scenes.forEach((scene, i) => {
-      expect(scene).toEqual(buildScene({ ...GRAPHS[i], frame }, CHOICE_BOX));
+      // The shared frame in the answer-choice look (founder, 2026-12-20).
+      expect(scene).toEqual(buildScene({ ...GRAPHS[i], frame: choiceLook(frame!) }, CHOICE_BOX));
       expect([scene!.width, scene!.height]).toEqual([CHOICE_BOX.width, CHOICE_BOX.height]);
     });
     // One frame: every choice draws the same axes, grid and tick labels.
-    const axes = (i: number) => JSON.stringify(scenes[i]!.items.filter((it) => !it.partId));
+    const axes = (i: number) =>
+      JSON.stringify(
+        scenes[i]!.items.filter((it) => !it.partId).map((it) =>
+          // A number may stand aside for its own choice's graph (clear-numbers.ts).
+          it.t === "text" ? it.text : it
+        )
+      );
     for (const i of [1, 2, 3]) expect(axes(i)).toBe(axes(0));
 
     const { container } = render(<FigureChoices choices={items(GRAPHS)} onSelect={() => {}} />);

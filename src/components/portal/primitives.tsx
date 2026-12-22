@@ -1,7 +1,7 @@
 /*
  * The building blocks inside the painted shell. Server-safe: no hooks, no client state.
  * Rules (founder, 2026-11-07 and 2026-11-08): one main button per screen (Cta), progress is
- * always a Ring, skills are always squares (SkillSquares), numbers are Hanken Grotesk with
+ * always a Ring, numbers are Hanken Grotesk with
  * lining, even-width figures (Num), boxes and cards have 4px corners.
  */
 import Link from "next/link";

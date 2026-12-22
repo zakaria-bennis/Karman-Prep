@@ -7,7 +7,7 @@
  * `samples`; the runtime engine (src/lib/figures/engine) draws only those and
  * never loads the calculator.
  */
-import { isFramed, sharedFrame } from "@/lib/figures/engine/choices";
+import { isFramed, sharedFrame, keepsOwnFrames } from "@/lib/figures/engine/choices";
 import type { FigureSpec, PlaneFrame } from "@/lib/figures/engine/spec";
 import type { LineSetGeometry, RealFn1 } from "@/lib/calculator/plot/geometry";
 import { plot, plotInput, viewFor } from "./calculator-read";
@@ -154,6 +154,6 @@ export function sampleSpecs(specs: FigureSpec[], box = DEFAULT_BOX): FigureSpec[
  */
 export function sampleChoices(specs: FigureSpec[], box = DEFAULT_BOX): FigureSpec[] {
   const framed = specs.filter(isFramed);
-  const frame = framed.length ? sharedFrame(framed) : null;
+  const frame = framed.length && !keepsOwnFrames(framed) ? sharedFrame(framed) : null;
   return specs.map((spec) => sampleSpec(frame && isFramed(spec) ? { ...spec, frame } : spec, box));
 }

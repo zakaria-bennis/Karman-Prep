@@ -221,9 +221,7 @@ export default function Today({ onGo }: { onGo: Go }) {
                   <button
                     type="button"
                     className={t.row}
-                    onClick={() =>
-                      onGo({ student: find(s.studentId)?.clerkId, session: s.id, note: true })
-                    }
+                    onClick={() => onGo({ page: "chat", view: "statuses", status: s.id })}
                   >
                     <Face name={s.who} />
                     <span className={t.rowText}>

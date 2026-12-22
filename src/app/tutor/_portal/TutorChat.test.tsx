@@ -16,6 +16,16 @@ vi.mock("@/app/dashboard/student/_portal/lazyTabs", () => ({
   ),
 }));
 vi.mock("@/app/dashboard/student/_portal/chatStore", () => ({ chat: { empty: () => {} } }));
+vi.mock("./Statuses", () => ({
+  default: ({ open, wide }: { open: string | null; wide: boolean }) => (
+    <p>
+      Statuses{open ? `, ${open} open` : ""}
+      {wide ? ", side by side" : ""}
+    </p>
+  ),
+}));
+
+const onGo = vi.fn();
 
 afterEach(cleanup);
 
@@ -23,11 +33,11 @@ afterEach(cleanup);
 // browser takes the page over without React throwing it away (portals-mvp.spec.ts, tutor portal).
 describe("the tutor's Chat", () => {
   it("is not in the server's page", () => {
-    expect(renderToString(<TutorChat rail />)).not.toContain("Chat lines");
+    expect(renderToString(<TutorChat rail onGo={onGo} />)).not.toContain("Chat lines");
   });
 
   it("is drawn in the browser", () => {
-    render(<TutorChat rail />);
+    render(<TutorChat rail onGo={onGo} />);
     expect(screen.getByText("Chat lines at 4:00 PM")).toBeInTheDocument();
   });
 });
@@ -35,12 +45,34 @@ describe("the tutor's Chat", () => {
 // Message on a student's page: only a student on the tutor's own roster is opened, by name
 describe("the tutor's Chat opened on one student", () => {
   it("opens a student on the roster, under the roster's name", () => {
-    render(<TutorChat rail with="maya_clerk" />);
+    render(<TutorChat rail with="maya_clerk" onGo={onGo} />);
     expect(screen.getByText("Chat lines at 4:00 PM, open on Maya Chen")).toBeInTheDocument();
   });
 
   it("ignores any other id", () => {
-    render(<TutorChat rail with="user_someone_else" />);
+    render(<TutorChat rail with="user_someone_else" onGo={onGo} />);
     expect(screen.getByText("Chat lines at 4:00 PM")).toBeInTheDocument();
+  });
+});
+
+// Statuses live under Chat (founder, 2026-12-20): a switch in the heading moves between the two
+describe("the tutor's Chat and Statuses", () => {
+  it("switches to Statuses from the heading", () => {
+    render(<TutorChat rail onGo={onGo} />);
+    screen.getByRole("radio", { name: "Statuses" }).click();
+    expect(onGo).toHaveBeenCalledWith({ page: "chat", view: "statuses" });
+  });
+
+  it("shows Statuses with the list beside the open one on a desktop", () => {
+    render(<TutorChat rail statuses open="b-1" onGo={onGo} />);
+    expect(screen.getByText("Statuses, b-1 open, side by side")).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Statuses" })).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("on a phone, an open status takes the page with the way back to the list", () => {
+    render(<TutorChat rail={false} statuses open="b-1" onGo={onGo} />);
+    expect(screen.queryByRole("radio", { name: "Statuses" })).toBeNull();
+    screen.getByRole("button", { name: /Statuses/ }).click();
+    expect(onGo).toHaveBeenCalledWith({ page: "chat", view: "statuses" });
   });
 });

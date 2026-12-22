@@ -64,12 +64,28 @@
 </path>
 <text x="18" y="41" text-anchor="end" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">90</text>
 <text x="0" y="15" text-anchor="start" fill="var(--figure-ink)" font-size="15" font-family="inherit">Trees planted</text>
-<rect x="66" y="130.24" width="56" height="245.01" fill="var(--figure-ink-muted)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
+<g>
+<rect x="45" y="130.24" width="98" height="245.01" fill="var(--figure-paper)" stroke="none" data-underlay="">
 </rect>
-<rect x="206" y="92.54" width="56" height="282.71" fill="var(--figure-ink-muted)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
+<rect x="45" y="130.24" width="98" height="245.01" fill="var(--figure-ink-muted)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
 </rect>
-<rect x="346" y="73.69" width="56" height="301.56" fill="var(--figure-ink-muted)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
+</g>
+<g>
+<rect x="185" y="92.54" width="98" height="282.71" fill="var(--figure-paper)" stroke="none" data-underlay="">
 </rect>
-<rect x="486" y="152.85" width="56" height="222.4" fill="var(--figure-ink-muted)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
+<rect x="185" y="92.54" width="98" height="282.71" fill="var(--figure-ink-muted)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
 </rect>
+</g>
+<g>
+<rect x="325" y="73.69" width="98" height="301.56" fill="var(--figure-paper)" stroke="none" data-underlay="">
+</rect>
+<rect x="325" y="73.69" width="98" height="301.56" fill="var(--figure-ink-muted)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
+</rect>
+</g>
+<g>
+<rect x="465" y="152.85" width="98" height="222.4" fill="var(--figure-paper)" stroke="none" data-underlay="">
+</rect>
+<rect x="465" y="152.85" width="98" height="222.4" fill="var(--figure-ink-muted)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
+</rect>
+</g>
 </svg>

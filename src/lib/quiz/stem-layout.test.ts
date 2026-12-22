@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { layoutStem, readingPart, unwrapMathProse, unwrapProse } from "./stem-layout";
+import {
+  layoutStem,
+  readingPart,
+  underlineNamedPortion,
+  unwrapMathProse,
+  unwrapProse,
+} from "./stem-layout";
 
 describe("unwrapProse", () => {
   it("joins a sentence the PDF broke across lines", () => {
@@ -197,6 +203,45 @@ describe("unwrapMathProse equations", () => {
   });
 });
 
+describe("the student's goal goes with the question", () => {
+  it("joins the goal to the question, never the notes", () => {
+    const blocks = layoutStem(
+      "While researching a topic, a student has taken the following notes:\n• Maple trees turn red in fall.\n• Oak trees turn brown in fall.\n\nThe student wants to contrast the two trees.\n\nWhich choice most effectively uses relevant information from the notes to accomplish this goal?"
+    );
+    expect(blocks.at(-1)).toEqual({
+      kind: "prompt",
+      text: "The student wants to contrast the two trees. Which choice most effectively uses relevant information from the notes to accomplish this goal?",
+    });
+    expect(blocks.some((b) => b.kind === "prose" && /student wants/.test(b.text))).toBe(false);
+  });
+});
+
+describe("unwrapMathProse joins after a one-letter word and before a number", () => {
+  it("joins 'after a\\nstudy' and 'by\\n50%'", () => {
+    expect(unwrapMathProse("hours after a\nstudy began, rising by\n50% every day")).toBe(
+      "hours after a study began, rising by 50% every day"
+    );
+  });
+});
+
+describe("a named underlined portion", () => {
+  const ask =
+    "Which choice best describes the function of the underlined portion in the text as a whole?";
+  it("underlines the words in the passage and drops the line that named them", () => {
+    const text = `Bees dance. Some studies say the dance maps food, but others disagree.\n\nUnderlined portion: “Some studies say the dance maps food,”\n${ask}`;
+    expect(underlineNamedPortion(text)).toBe(
+      `Bees dance. <u>Some studies say the dance maps food,</u> but others disagree.\n\n${ask}`
+    );
+    const blocks = layoutStem(text);
+    expect(blocks.map((b) => b.kind)).toEqual(["prose", "prompt"]);
+    expect(JSON.stringify(blocks)).not.toContain("Underlined portion");
+  });
+  it("leaves the text as stored when the words are not in the passage exactly once", () => {
+    const text = `Bees dance.\n\nUnderlined portion: “Wasps sing,”\n\n${ask}`;
+    expect(underlineNamedPortion(text)).toBe(text);
+  });
+});
+
 // Invented stems only: the repository is public. Each one copies the shape of a live question.
 describe("unwrapMathProse sentences broken mid-line", () => {
   // the shape of the question in the founder's screenshot (2026-12-20): lines ending "a" and "by"
@@ -252,5 +297,31 @@ describe("unwrapMathProse sentences broken mid-line", () => {
     "First paragraph of words here\n\nsecond paragraph",
   ])("keeps the lines of %j", (src) => {
     expect(unwrapMathProse(src)).toBe(src);
+  });
+});
+
+describe("faults the live check found (2026-12-20)", () => {
+  it("makes a sentence broken by an empty line whole again", () => {
+    expect(
+      layoutStem("The otter swam to the far\n\nbank of the river.\n\nWhich choice is best?")[0]
+    ).toEqual({ kind: "prose", text: "The otter swam to the far bank of the river." });
+  });
+  it("keeps two real paragraphs, and a poem, apart", () => {
+    expect(layoutStem("The otter swam.\n\nit was cold.\n\nWhich choice is best?")).toHaveLength(3);
+    expect(
+      layoutStem("A poem.\n\nThe river runs\nand runs and\n\nruns away\nand on\n\nWhat is it?")
+        .length
+    ).toBeGreaterThan(3);
+  });
+  it("underlines words a line names instead of printing the line", () => {
+    const claim = layoutStem(
+      "Otters play. They play to learn.\nUnderlined claim: They play to learn.\n\nWhich finding supports the underlined claim?"
+    );
+    expect(claim[0]).toMatchObject({ text: "Otters play. <u>They play to learn.</u>" });
+    const word = layoutStem(
+      "She placed him near forty.\n\nThe word placed is underlined in the excerpt.\n\nWhat does “placed” mean?"
+    );
+    expect(word[0]).toMatchObject({ text: "She <u>placed</u> him near forty." });
+    expect(word).toHaveLength(2);
   });
 });

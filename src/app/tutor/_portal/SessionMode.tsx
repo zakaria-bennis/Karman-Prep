@@ -2,7 +2,8 @@
 
 // Session mode: Start on Zoom, the plan to tick off as it is taught, and the student's missed
 // questions one at a time in the Mistake Log's own question view (the one the student knows), large
-// enough to share on screen. "End session" opens the status page (StatusPage.tsx).
+// enough to share on screen. "End session" opens the session's status in Chat's Statuses
+// (Statuses.tsx).
 //   ?student=<clerk id>&session=<booking id>   a Private session
 //   ?student=<clerk id>&session=review          going through misses with no booking
 import { useEffect, useMemo, useState } from "react";
@@ -15,7 +16,6 @@ import { Empty, Head } from "./Bits";
 import type { Go } from "./go";
 import { usePlan } from "./BriefTiles";
 import { StartZoom } from "./StartZoom";
-import StatusPage from "./StatusPage";
 import { useStudentView } from "./useStudentView";
 import type { StudentView } from "@/lib/tutor-portal/types";
 import t from "./tutor.module.css";
@@ -52,18 +52,15 @@ function PlanChips({ clerkId, view }: { clerkId: string; view: StudentView }) {
 export default function SessionMode({
   clerkId,
   bookingId,
-  openNote,
   onGo,
 }: {
   clerkId: string;
   bookingId: string;
-  openNote: boolean;
   onGo: Go;
 }) {
   const [got, again] = useStudentView(clerkId);
   const [at, setAt] = useState(0);
   const [seen, setSeen] = useState<Set<string>>(new Set());
-  const [note, setNote] = useState(openNote);
   const real = bookingId !== "review";
 
   const view = got.state === "ready" ? got.view : null;
@@ -113,14 +110,23 @@ export default function SessionMode({
 
   return (
     <div className={`${t.page} ${t.session}`}>
-      <Head
-        title={note ? "Status" : real ? "Session" : "Misses"}
-        back={note ? { label: "Session", go: () => setNote(false) } : back}
-      >
-        {note ? null : real ? (
+      <Head title={real ? "Session" : "Misses"} back={back}>
+        {real ? (
           <>
             <StartZoom bookingId={bookingId} />
-            <button type="button" className={t.soft} onClick={() => setNote(true)}>
+            <button
+              type="button"
+              className={t.soft}
+              onClick={() =>
+                // the status is written and sent in Chat's Statuses (founder, 2026-12-20)
+                onGo({
+                  page: "chat",
+                  view: "statuses",
+                  status: bookingId,
+                  reviewed: coveredQs.length,
+                })
+              }
+            >
               End session
             </button>
           </>
@@ -130,62 +136,54 @@ export default function SessionMode({
           </button>
         )}
       </Head>
-      {note && real ? (
-        <StatusPage
-          bookingId={bookingId}
-          reviewed={coveredQs.length}
-          onDone={() => onGo({ student: clerkId })}
-        />
-      ) : (
-        <>
-          {real && <PlanChips clerkId={clerkId} view={view} />}
-          {queue.length === 0 ? (
-            <section className={t.glass}>
-              <Empty
-                title="Nothing missed since last time"
-                line={`${view.first}'s missed questions line up here, flagged ones first.`}
-              />
-            </section>
-          ) : (
-            <>
-              <nav className={`${t.glass} ${t.queue}`} aria-label="Questions">
-                {queue.map((x, i) => (
-                  <button
-                    key={x.id}
-                    type="button"
-                    aria-current={i === at}
-                    aria-label={`Question ${i + 1}, ${x.found.skill.name}${seen.has(x.id) ? ", covered" : ""}`}
-                    data-covered={(seen.has(x.id) && i !== at) || undefined}
-                    onClick={step(i)}
-                  >
-                    {i + 1}
-                  </button>
-                ))}
-              </nav>
-              <div className={`${lib.library} ${mlog.mistakes} ${t.sessionWrap}`}>
-                <div className={`figure-glass ${lib.glass} ${mlog.reading}`}>
-                  <div key={q.id} className={mlog.sheet}>
-                    <QuestionView
-                      student={view.student}
-                      q={{ ...q, number: at + 1 }}
-                      marked={{ bookmarked: false, flagged: false }}
-                      flags={false}
-                      named={false}
-                      ways={{}}
-                      onMark={() => undefined}
-                      onStep={{
-                        before: at > 0 ? step(at - 1) : undefined,
-                        after: at < queue.length - 1 ? step(at + 1) : undefined,
-                      }}
-                      onSkill={() => undefined}
-                    />
-                  </div>
+      <>
+        {real && <PlanChips clerkId={clerkId} view={view} />}
+        {queue.length === 0 ? (
+          <section className={t.glass}>
+            <Empty
+              title="Nothing missed since last time"
+              line={`${view.first}'s missed questions line up here, flagged ones first.`}
+            />
+          </section>
+        ) : (
+          <>
+            <nav className={`${t.glass} ${t.queue}`} aria-label="Questions">
+              {queue.map((x, i) => (
+                <button
+                  key={x.id}
+                  type="button"
+                  aria-current={i === at}
+                  aria-label={`Question ${i + 1}, ${x.found.skill.name}${seen.has(x.id) ? ", covered" : ""}`}
+                  data-covered={(seen.has(x.id) && i !== at) || undefined}
+                  onClick={step(i)}
+                >
+                  {i + 1}
+                </button>
+              ))}
+            </nav>
+            <div className={`${lib.library} ${mlog.mistakes} ${t.sessionWrap}`}>
+              <div className={`figure-glass ${lib.glass} ${mlog.reading}`}>
+                <div key={q.id} className={mlog.sheet}>
+                  <QuestionView
+                    student={view.student}
+                    q={{ ...q, number: at + 1 }}
+                    marked={{ bookmarked: false, flagged: false }}
+                    flags={false}
+                    named={false}
+                    ways={{}}
+                    onMark={() => undefined}
+                    onStep={{
+                      before: at > 0 ? step(at - 1) : undefined,
+                      after: at < queue.length - 1 ? step(at + 1) : undefined,
+                    }}
+                    onSkill={() => undefined}
+                  />
                 </div>
               </div>
-            </>
-          )}
-        </>
-      )}
+            </div>
+          </>
+        )}
+      </>
     </div>
   );
 }

@@ -144,26 +144,29 @@ export async function getValidCalAccessToken(tutorUserId: string): Promise<strin
   }
 }
 
-/** True if we've emailed the admin about this tutor's incomplete
- *  setup in the last 24h. Driver of dedup on /dashboard/student?page=schedule
- *  so we don't fire the alert on every student page load. */
-export async function shouldAlertAdminAboutMissingSetup(tutorUserId: string): Promise<boolean> {
-  const supabase = createAdminClient();
-  const { data } = await supabase
+/** Claims the one email every 24 hours that says this tutor has no booking calendar yet
+ *  (src/lib/bookings/setup-alert.ts). Two students at once cannot both win it: the claim is a single
+ *  conditional update. Answers the claim's stamp, or null when the day's email has gone. */
+export async function claimSetupAlert(tutorUserId: string): Promise<string | null> {
+  const now = Date.now();
+  const stamp = new Date(now).toISOString();
+  const cutoff = new Date(now - 24 * 60 * 60 * 1000).toISOString();
+  const { data, error } = await createAdminClient()
     .from("users")
-    .select("cal_setup_alerted_at")
+    .update({ cal_setup_alerted_at: stamp })
     .eq("id", tutorUserId)
-    .maybeSingle();
-  const lastAlert = data?.cal_setup_alerted_at ? new Date(data.cal_setup_alerted_at) : null;
-  if (!lastAlert) return true;
-  const HOURS_24 = 24 * 60 * 60 * 1000;
-  return Date.now() - lastAlert.getTime() > HOURS_24;
+    .or(`cal_setup_alerted_at.is.null,cal_setup_alerted_at.lt.${cutoff}`)
+    .select("id");
+  if (error) throw error;
+  return data && data.length > 0 ? stamp : null;
 }
 
-export async function markAdminAlerted(tutorUserId: string): Promise<void> {
-  const supabase = createAdminClient();
-  await supabase
+/** Gives a claim back when its email failed, so the next student who is stopped tries again. */
+export async function releaseSetupAlert(tutorUserId: string, stamp: string): Promise<void> {
+  const { error } = await createAdminClient()
     .from("users")
-    .update({ cal_setup_alerted_at: new Date().toISOString() })
-    .eq("id", tutorUserId);
+    .update({ cal_setup_alerted_at: null })
+    .eq("id", tutorUserId)
+    .eq("cal_setup_alerted_at", stamp);
+  if (error) console.error("[bookings] could not give the setup alert back", error.message);
 }

@@ -139,3 +139,23 @@ it("TR-50 accessibleNames prefixes each description and numbers repeats within t
     ["stem:7", "Transfer to Calculator: 2x = 4, occurrence 3"],
   ]);
 });
+
+it("a choice's point in one letter goes over with that letter set to 1, written first", () => {
+  expect(choice("\\((r, \\frac{2r}{5} + \\frac{3}{5})\\)")?.payload).toMatchObject({
+    format: "rows",
+    dependencies: ["r=1"],
+    rows: ["(r, \\frac{2r}{5} + \\frac{3}{5})"],
+  });
+  expect(choice("$\\left(-\\frac{2r}{5} + \\frac{2}{5}, r\\right)$")?.payload.dependencies).toEqual(
+    ["r=1"]
+  );
+  expect(choice("$(k, 2k+1)$")?.payload.dependencies).toEqual(["k=1"]);
+  // a letter the stem defines keeps the stem's value
+  const withStem = classifyChoice(
+    { letter: "B", text: "$(k, 2k+1)$" },
+    { text: "Let $k=4$.", serializedFunctionLines: false }
+  );
+  expect(withStem?.payload.dependencies).toEqual(["k=4"]);
+  // two letters, x or y, or a call say nothing to draw
+  for (const t of ["$(h,k)$", "$(x, 2x)$", "$(a, f(a))$"]) expect(choice(t)).toBeNull();
+});

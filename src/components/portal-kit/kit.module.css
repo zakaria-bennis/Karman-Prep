@@ -2,7 +2,7 @@
  * The portals' shared figures: one bar, one ring, one set of day bars, one big number, one pill, one
  * empty state, and the level marks. Every value is the student portal's (see
  * prototypes/portals/CONSISTENCY-2026-11-30.md, section 1). The level marks themselves (band, ring,
- * pips, key squares) are the student Library's own classes, used through levels.tsx.
+ * key squares) are the student Library's own classes, used through levels.tsx.
  *
  * A page puts `kit` beside the student Library's `library` class on its root: `library` carries the
  * greens, corners and edge; `kit` adds the tones every portal shares.

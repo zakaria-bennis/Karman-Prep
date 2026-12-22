@@ -15,8 +15,6 @@ export {
 } from "./primitives";
 export type { LegendItem } from "./primitives";
 export { LevelRing, Ring } from "./Ring";
-export { SkillSquares } from "./SkillSquares";
-export type { SkillSquare } from "./SkillSquares";
 export { SKILL_LEVELS, clampLevel, levelName } from "./skill-levels";
 export type { SkillLevel, SkillLevelInfo } from "./skill-levels";
 export { PortalIcon, PORTAL_ICONS, Chevron } from "./icons";

@@ -6,8 +6,8 @@
 // back, and a server page can use it directly.
 //
 // Every child of a column is one piece of glass. A child that holds old portal Cards stays bare and
-// each Card is a piece instead. The old parts (Card, Row, Cta, SectionHeader, Num, Ring,
-// SkillSquares) are restyled inside the frame by frame.module.css until they are rebuilt.
+// each Card is a piece instead. The old parts (Card, Row, Cta, SectionHeader, Num,
+// Ring) are restyled inside the frame by frame.module.css until they are rebuilt.
 // Light or dark follows the saved choice, as the quiz does; Reduce motion holds it still.
 import Link from "next/link";
 import { useEffect, type ReactNode } from "react";

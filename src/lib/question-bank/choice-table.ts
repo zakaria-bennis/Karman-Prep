@@ -38,3 +38,28 @@ export function describeChoiceTable(table: QuestionTableData): string {
   );
   return [table.caption, ...rows, table.footer_note].filter(Boolean).join("; ");
 }
+
+/**
+ * An answer table stored on its side ("x | −1 | 0 | 1" over "y | 11 | 3 | −3") stood upright, as
+ * the real test prints it: one column per variable, one row per value (founder, 2026-12-20).
+ * Display only; any other table is returned as it is.
+ */
+export function uprightChoiceTable(table: QuestionTableData): QuestionTableData {
+  const header = table.header_row;
+  const label = (cell: string | undefined) =>
+    !!cell && cell.trim().length <= 12 && !/^[\s\d.,−–\-+/%$]+$/.test(cell);
+  // stored as label rows: "x | −1 | 0 | 1" over "y | 11 | 3 | −3", with or without a heading row
+  const lines = header ? [header, ...table.rows] : table.rows;
+  if (
+    lines.length < 2 ||
+    lines.length > 3 ||
+    lines[0].length < 3 ||
+    !lines.every((row) => label(row[0]))
+  )
+    return table;
+  return {
+    ...table,
+    header_row: lines.map((row) => row[0]),
+    rows: lines[0].slice(1).map((_, j) => lines.map((row) => row[j + 1])),
+  };
+}

@@ -86,18 +86,42 @@
 <text x="10" y="41" text-anchor="end" fill="var(--figure-ink-muted)" font-size="15" font-family="inherit">7</text>
 <text x="300" y="396.25" text-anchor="middle" fill="var(--figure-ink)" font-size="15" font-family="inherit">Value</text>
 <text x="1" y="15" text-anchor="start" fill="var(--figure-ink)" font-size="15" font-family="inherit">Frequency</text>
-<rect x="16" y="265.46" width="94.67" height="91.79" fill="var(--figure-ink-muted)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
+<g>
+<rect x="16" y="265.46" width="94.67" height="91.79" fill="var(--figure-paper)" stroke="none" data-underlay="">
 </rect>
-<rect x="110.67" y="219.57" width="94.67" height="137.68" fill="var(--figure-ink-muted)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
+<rect x="16" y="265.46" width="94.67" height="91.79" fill="var(--figure-ink-muted)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
 </rect>
-<rect x="205.33" y="81.89" width="94.67" height="275.36" fill="var(--figure-ink-muted)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
+</g>
+<g>
+<rect x="110.67" y="219.57" width="94.67" height="137.68" fill="var(--figure-paper)" stroke="none" data-underlay="">
 </rect>
-<rect x="300" y="127.79" width="94.67" height="229.46" fill="var(--figure-ink-muted)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
+<rect x="110.67" y="219.57" width="94.67" height="137.68" fill="var(--figure-ink-muted)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
 </rect>
-<rect x="394.67" y="219.57" width="94.67" height="137.68" fill="var(--figure-ink-muted)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
+</g>
+<g>
+<rect x="205.33" y="81.89" width="94.67" height="275.36" fill="var(--figure-paper)" stroke="none" data-underlay="">
 </rect>
-<rect x="489.33" y="311.36" width="94.67" height="45.89" fill="var(--figure-ink-muted)" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
+<rect x="205.33" y="81.89" width="94.67" height="275.36" fill="var(--figure-ink-muted)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
 </rect>
+</g>
+<g>
+<rect x="300" y="127.79" width="94.67" height="229.46" fill="var(--figure-paper)" stroke="none" data-underlay="">
+</rect>
+<rect x="300" y="127.79" width="94.67" height="229.46" fill="var(--figure-ink-muted)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
+</rect>
+</g>
+<g>
+<rect x="394.67" y="219.57" width="94.67" height="137.68" fill="var(--figure-paper)" stroke="none" data-underlay="">
+</rect>
+<rect x="394.67" y="219.57" width="94.67" height="137.68" fill="var(--figure-ink-muted)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
+</rect>
+</g>
+<g>
+<rect x="489.33" y="311.36" width="94.67" height="45.89" fill="var(--figure-paper)" stroke="none" data-underlay="">
+</rect>
+<rect x="489.33" y="311.36" width="94.67" height="45.89" fill="var(--figure-ink-muted)" fill-opacity="0.5" stroke="var(--figure-ink)" stroke-width="1.5" data-part="s1">
+</rect>
+</g>
 <path d="M110.67 265.46 L110.67 357.25" fill="none" stroke="var(--figure-paper)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" data-part="separator">
 </path>
 <path d="M205.33 219.57 L205.33 357.25" fill="none" stroke="var(--figure-paper)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" data-part="separator">

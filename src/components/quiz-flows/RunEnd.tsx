@@ -3,7 +3,9 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState } from "react";
-import { Card, Cta, Num, Ring, SectionHeader, SkillSquares, levelName } from "@/components/portal";
+import { LevelGem } from "@/app/dashboard/student/_portal/LevelGem";
+import { Card, Cta, Num, Ring, SectionHeader, levelName } from "@/components/portal";
+import { shownLevel } from "./shown-level";
 import type { RunView, SkillMove } from "@/lib/assembler/run-types";
 import { AnswerShapes, LevelChanges, type LevelChange } from "./LevelBanner";
 import { FlowFrame } from "./FlowFrame";
@@ -34,7 +36,7 @@ export function weakestSkill(skills: readonly SkillMove[]): SkillMove | null {
   );
 }
 
-/** Top three skills with their level squares; "See all" opens the rest in place. */
+/** Top three skills with their level gems; "See all" opens the rest in place. */
 export function SkillsMoved({
   skills,
   title = "Skills that moved",
@@ -51,10 +53,7 @@ export function SkillsMoved({
       <ul className={s.skillList}>
         {shown.map((skill) => (
           <li key={skill.skillId}>
-            <SkillSquares
-              skills={[{ level: skill.to, name: skill.label }]}
-              label={`${skill.label}: ${levelName(skill.to)}`}
-            />
+            <LevelGem level={shownLevel(skill.to)} size={26} />
             <span className={s.skillName}>{skill.label}</span>
             <span className={s.skillLevel}>
               {skill.to > skill.from && skill.to >= 2

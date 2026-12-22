@@ -38,6 +38,7 @@ export type TransferPlan =
 
 const REJECTED: TransferPlan = { status: "rejected" };
 const DECIMAL_ID = /^[1-9][0-9]*$/;
+const LETTER_VALUE = /^([a-wzA-Z])=-?[0-9]+$/;
 const NOT_DEFINED_BY_NAME: ReadonlySet<string> = new Set(["x", "y", "r", "\\theta"]);
 
 /** `userFunctions` plus the function head `latex` itself declares, as RC-4's pre-scan reads it. */
@@ -149,8 +150,9 @@ export function planTransfer(input: PlanInput): TransferPlan {
     heads.map((h) => h.name)
   );
   // TR-37: a dependency is written only when no existing row defines or uses its name.
+  // `r=1` before a point in letters names r too (definedName leaves r out for its polar use)
   const dependencies = payload.dependencies.filter((latex) => {
-    const name = definedName(latex, names.functions);
+    const name = definedName(latex, names.functions) ?? LETTER_VALUE.exec(latex)?.[1] ?? null;
     return name === null || !names.used.has(name);
   });
   const taken = new Set(names.used);

@@ -249,3 +249,18 @@ it("TR-32 a transfer after a blank table appends instead of writing into the tab
     planTransfer({ existing: [blankTable], payload: P(["y=2x"]), settings: REAL })
   ).toMatchObject({ status: "added", writes: [{ id: "2", latex: "y=2x" }] });
 });
+
+it("TR-37 a letter's value goes in once: the next point in r finds r already there", () => {
+  const first = plan([], ["(r,\\frac{2r}{5}+\\frac{3}{5})"], ["r=1"]);
+  expect(first).toMatchObject({
+    status: "added",
+    writes: [{ latex: "r=1" }, { latex: "(r,\\frac{2r}{5}+\\frac{3}{5})" }],
+  });
+  // after the student slides r to 3, a second choice adds only its point
+  expect(
+    plan(["r=3", "(r,\\frac{2r}{5}+\\frac{3}{5})"], ["(r,-\\frac{5r}{2}+\\frac{3}{2})"], ["r=1"])
+  ).toMatchObject({
+    status: "added",
+    writes: [{ latex: "(r,-\\frac{5r}{2}+\\frac{3}{2})" }],
+  });
+});

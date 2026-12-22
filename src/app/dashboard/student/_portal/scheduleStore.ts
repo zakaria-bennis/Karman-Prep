@@ -218,6 +218,21 @@ const zone = () => {
   }
 };
 
+let toldBlocked = false;
+/** The booking screen has no times to offer because the tutor has no booking calendar yet: Karman is
+ *  told, once a visit (the server sends one email a day per tutor). The student sees no difference. */
+export function sayBlocked(): void {
+  if (toldBlocked || !state.real || state.live || state.tutorName === null) return;
+  toldBlocked = true;
+  fetch("/api/bookings/setup-needed", { method: "POST" })
+    .then((res) => {
+      if (!res.ok) toldBlocked = false;
+    })
+    .catch(() => {
+      toldBlocked = false;
+    });
+}
+
 /** A real student whose tutor has no booking calendar yet: nothing is booked, moved or canceled
  *  from here, and the page says so instead of pretending. */
 function cannot(): boolean {

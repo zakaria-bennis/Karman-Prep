@@ -22,8 +22,13 @@ export type PendingLabel = {
   partId: string;
   /** A variable (r, h, A) prints in italic. */
   italic?: boolean;
+  /** Font size in px, when smaller than the house size (a point's label in an answer graph). */
+  size?: number;
   /** When given, a spot counts only if its box [left, right, top, bottom] passes (inside a region). */
   within?: (box: [number, number, number, number]) => boolean;
+  /** Where the label should be when there is room (inside its angle), even further out; only when
+   *  no such spot is free does it take one outside. */
+  rather?: (box: [number, number, number, number]) => boolean;
 };
 
 type Box = { width: number; height: number };
@@ -50,10 +55,10 @@ const DISTANCE_FACTORS = [1, 1.8, 2.6];
 const GAP = 1.5;
 
 /** Estimated advance width of `text` in px: the one text-width estimate every builder uses. */
-export function textWidth(text: string): number {
+export function textWidth(text: string, font: number = HOUSE.font): number {
   let em = 0;
   for (const ch of text) em += WIDE[ch] ?? (NARROW.has(ch) ? NARROW_EM : HOUSE.charWidthEm);
-  return em * HOUSE.font;
+  return em * font;
 }
 
 /** A number as a tick prints it: digits with an optional minus, thousands commas and a point. */
@@ -64,10 +69,10 @@ const NUMBER = /^[\u2212-]?\d[\d,]*(\.\d+)?$/;
  * (0.495em measured), the minus at 0.72em, comma and point narrow. textWidth stays
  * the generous estimate for every other text.
  */
-export function numberWidth(text: string): number {
+export function numberWidth(text: string, font: number = HOUSE.font): number {
   let em = 0;
   for (const ch of text) em += ch === "\u2212" ? 0.72 : /\d/.test(ch) ? 0.5 : 0.35;
-  return em * HOUSE.font;
+  return em * font;
 }
 
 /** Digits' height above the baseline in the figure font (0.68em measured), rounded up. */
@@ -82,18 +87,29 @@ const DIGIT_PAD = 1;
  */
 function digitBox(t: TextItem): Rect | null {
   if (t.rotate || !NUMBER.test(t.text)) return null;
-  const w = numberWidth(t.text);
+  const font = t.size ?? HOUSE.font;
+  const w = numberWidth(t.text, font);
   const x0 = t.anchor === "start" ? t.x : t.anchor === "middle" ? t.x - w / 2 : t.x - w;
-  const top = t.y - DIGIT_HEIGHT_EM * HOUSE.font;
+  const top = t.y - DIGIT_HEIGHT_EM * font;
   return [x0 - DIGIT_PAD, x0 + w + DIGIT_PAD, top - DIGIT_PAD, t.y + DIGIT_PAD];
+}
+
+/** The box of the glyphs of an axis number or the origin's "O"; any other text's box as textBox gives it. */
+export function numberBox(t: TextItem): Rect {
+  const b = digitBox(t);
+  if (b) return [b[0] + DIGIT_PAD, b[1] - DIGIT_PAD, b[2] + DIGIT_PAD, b[3] - DIGIT_PAD];
+  const box = textBox(t);
+  // A capital stands on the baseline: the room for a descender is empty.
+  return t.text === "O" && !t.rotate ? [box[0], box[1], t.y - 0.74 * HOUSE.font, t.y] : box;
 }
 
 /** The box [left, right, top, bottom] of a text item before any rotation. */
 function uprightBox(t: TextItem): Rect {
-  const w = textWidth(t.text);
+  const font = t.size ?? HOUSE.font;
+  const w = textWidth(t.text, font);
   const x0 = t.anchor === "start" ? t.x : t.anchor === "middle" ? t.x - w / 2 : t.x - w;
   // Cap height above the baseline, a descender's room below it.
-  return [x0, x0 + w, t.y - HOUSE.font, t.y + 0.25 * HOUSE.font];
+  return [x0, x0 + w, t.y - font, t.y + 0.25 * font];
 }
 
 /** p turned `deg` degrees (clockwise on screen, as SVG rotate) about c. */
@@ -317,25 +333,27 @@ export function placeLabels(
   for (const label of labels) {
     const len = Math.hypot(label.preferred.dx, label.preferred.dy) || 1;
     const base = Math.atan2(label.preferred.dy / len, label.preferred.dx / len);
-    const w = textWidth(label.text);
+    const font = label.size ?? HOUSE.font;
+    const w = textWidth(label.text, font);
     const hw = w / 2;
-    const hh = (1.25 * HOUSE.font) / 2;
+    const hh = (1.25 * font) / 2;
 
     /** The label centred near (x, y), slid inside the box, when that spot is free. */
-    const at = (x: number, y: number): TextItem | null => {
+    const at = (x: number, y: number, strict: boolean): TextItem | null => {
       // Near an edge the box slides inward rather than leaving the figure.
       const cx = clamp(x, hw, box.width - hw);
       const cy = clamp(y, hh, box.height - hh);
       const item: TextItem = {
         t: "text",
         x: cx,
-        y: cy + hh - 0.25 * HOUSE.font,
+        y: cy + hh - 0.25 * font,
         text: label.text,
         role: "ink",
         anchor: "middle",
         partId: label.partId,
       };
       if (label.italic) item.italic = true;
+      if (label.size) item.size = label.size;
       const r = textBox(item);
       if (r[0] < 0 || r[1] > box.width || r[2] < 0 || r[3] > box.height) return null;
       const padded = pad(r, GAP);
@@ -348,30 +366,30 @@ export function placeLabels(
         return null;
       if (taken.some((o) => rectsOverlap(padded, o))) return null;
       if (label.within && !label.within(r)) return null;
+      if (strict && !label.rather?.(r)) return null;
       if (lines.some((sg) => segHitsRect(sg, padded))) return null;
       return item;
     };
 
-    let found: TextItem | null = null;
-    search: for (const factor of DISTANCE_FACTORS) {
-      for (let k = 0; k < ANGLE_STEPS; k++) {
-        // 0, +45, -45, +90, -90, +135, -135, 180 degrees from the preferred side.
-        const step = k === 0 ? 0 : Math.ceil(k / 2) * (k % 2 === 1 ? 1 : -1);
-        const a = base + (step * 2 * Math.PI) / ANGLE_STEPS;
-        const ux = Math.cos(a);
-        const uy = Math.sin(a);
-        // The ray from the anchor runs through the box center and enters the
-        // box at exactly the offset distance.
-        const inside = Math.min(
-          Math.abs(ux) < 1e-9 ? Infinity : hw / Math.abs(ux),
-          Math.abs(uy) < 1e-9 ? Infinity : hh / Math.abs(uy)
-        );
-        const dist = HOUSE.labelOffset * factor + inside;
-        found = at(label.anchor.x + ux * dist, label.anchor.y + uy * dist);
-        if (found) break search;
+    const search = (strict: boolean): TextItem | null => {
+      for (const factor of DISTANCE_FACTORS) {
+        for (let k = 0; k < ANGLE_STEPS; k++) {
+          // 0, +45, -45, +90, -90, +135, -135, 180 degrees from the preferred side.
+          const step = k === 0 ? 0 : Math.ceil(k / 2) * (k % 2 === 1 ? 1 : -1);
+          const a = base + (step * 2 * Math.PI) / ANGLE_STEPS;
+          const ux = Math.cos(a);
+          const uy = Math.sin(a);
+          // The ray from the anchor runs through the box center and enters the
+          // box at exactly the offset distance.
+          const inside = Math.min(
+            Math.abs(ux) < 1e-9 ? Infinity : hw / Math.abs(ux),
+            Math.abs(uy) < 1e-9 ? Infinity : hh / Math.abs(uy)
+          );
+          const dist = HOUSE.labelOffset * factor + inside;
+          const spot = at(label.anchor.x + ux * dist, label.anchor.y + uy * dist, strict);
+          if (spot) return spot;
+        }
       }
-    }
-    if (!found) {
       const corners = [
         [1, -1],
         [-1, -1],
@@ -382,14 +400,16 @@ export function placeLabels(
           Math.abs(angleBetween(Math.atan2(p[1], p[0]), base)) -
           Math.abs(angleBetween(Math.atan2(q[1], q[0]), base))
       );
-      corner: for (const factor of DISTANCE_FACTORS) {
+      for (const factor of DISTANCE_FACTORS) {
         const d = (HOUSE.labelOffset * factor) / Math.SQRT2 + GAP;
         for (const [sx, sy] of corners) {
-          found = at(label.anchor.x + sx * (d + hw), label.anchor.y + sy * (d + hh));
-          if (found) break corner;
+          const spot = at(label.anchor.x + sx * (d + hw), label.anchor.y + sy * (d + hh), strict);
+          if (spot) return spot;
         }
       }
-    }
+      return null;
+    };
+    const found = (label.rather ? search(true) : null) ?? search(false);
 
     if (found) {
       placed.push(found);

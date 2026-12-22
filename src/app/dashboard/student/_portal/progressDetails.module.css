@@ -400,21 +400,22 @@
   visibility: hidden;
 }
 
-.year i[data-level="1"] {
+/* a day's work, in the one green; said twice so it beats the Library's level colours on the same marks */
+.year.year i[data-level="1"] {
   background: var(--p1);
 }
 
-.year i[data-level="2"] {
+.year.year i[data-level="2"] {
   background: var(--p2);
 }
 
-.year i[data-level="3"] {
+.year.year i[data-level="3"] {
   background: var(--p3);
 }
 
 .year i[data-level="1"],
 .year i[data-level="2"],
-.year i[data-level="3"] {
+.year.year i[data-level="3"] {
   box-shadow: none;
 }
 
