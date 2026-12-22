@@ -13,6 +13,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
 import "@/components/site/deal/plan-cards.css";
+import "@/components/site/deal/plan-world.css";
 import PlanCards from "@/components/site/deal/PlanCards";
 import { pricingData } from "@/components/site/deal/pricing-data";
 import { fraunces } from "@/components/site/display-font";

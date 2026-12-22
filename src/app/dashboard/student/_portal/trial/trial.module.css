@@ -87,8 +87,9 @@
   text-wrap: pretty;
 }
 
-/* the student's other way in: their parent pays on a page of their own */
-.parent {
+/* the student's other way in: their parent pays on a page of their own. [type]: the portal clears every
+   button (shell.module.css), and whichever sheet loads last would win */
+.parent[type] {
   min-height: 44px;
   padding: 0 24px;
   border: 1px solid rgb(255 255 255 / 0.36);
@@ -98,11 +99,11 @@
   font-weight: 600;
   touch-action: manipulation;
 }
-.parent:active {
+.parent[type]:active {
   transform: scale(0.98);
 }
 
-.later {
+.later[type] {
   display: inline-grid;
   place-items: center;
   min-height: 44px;
@@ -115,10 +116,10 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .later:hover {
+  .later[type]:hover {
     color: #fff;
   }
-  .parent:hover {
+  .parent[type]:hover {
     background: rgb(255 255 255 / 0.12);
   }
 }

@@ -4,7 +4,7 @@
 // the site itself ends with for the same thing, read from every site sheet in its load order
 // (site-styles.ts), the heavier selector winning, then the later rule. Change the site's button and
 // this fails until the copy follows.
-import { readFileSync } from "node:fs";
+import { globSync, readFileSync } from "node:fs";
 import path from "node:path";
 import postcss, { type AtRule, type Rule } from "postcss";
 import { describe, expect, it } from "vitest";
@@ -147,4 +147,23 @@ describe("the portal's copy of the site's frame (plan-world.css)", () => {
       }
     });
   }
+});
+
+describe("the plan cards outside the site", () => {
+  // the free-trial card once loaded only one of the two, and its main button lost its gold unless the
+  // student had come from a page that had loaded the other (2026-12-22)
+  const users = globSync("src/{app,components}/**/*.tsx", { cwd: ROOT }).filter((f) => {
+    const code = read(f);
+    return !f.includes(".test.") && /className=.*kp-plans/.test(code);
+  });
+
+  it("are used by the slide-over and the free-trial card", () => {
+    expect(users.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it.each(users)("%s loads both of their sheets", (f) => {
+    const code = read(f);
+    expect(code).toContain('import "@/components/site/deal/plan-cards.css";');
+    expect(code).toContain('import "@/components/site/deal/plan-world.css";');
+  });
 });
