@@ -1,6 +1,7 @@
 /*
- * Home. On a phone one column, in the order it is read. With room, two rows: the day beside the numbers and
- * what comes next, then the practice line beside the tutor. The stat cells are the student's own
+ * Home. On a phone one column, in the order it is read. With room, two rows: the day beside the numbers,
+ * then the practice line beside what comes next and the tutor. With no tutor what comes next stands under
+ * the numbers and the line has its row to itself. The stat cells are the student's own
  * (progressActivity.module.css); this file lays them out.
  */
 .home,
@@ -23,22 +24,26 @@
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   }
 
-  /* the numbers take the room what comes next leaves, so both columns end level */
+  /* a column ends level with the panel beside it: the numbers, or the tutor's words, take the room left */
   .beside {
     grid-template-rows: 1fr auto;
     align-content: stretch;
   }
 
-  /* the practice line has the row to itself, or shares it with the tutor */
+  .beside:has(> .tutor:last-child:not(:first-child)) {
+    grid-template-rows: auto 1fr;
+  }
+
+  /* the practice line has the row to itself, or shares it with what comes next and the tutor */
   .board > .study {
     grid-column: 1 / -1;
   }
 
-  .board > .tutor {
+  .board > .beside ~ .beside {
     order: 1;
   }
 
-  .board:has(> .tutor) > .study {
+  .board > .beside ~ .beside ~ .study {
     grid-column: 1;
   }
 }
@@ -96,7 +101,7 @@
   gap: 16px;
 }
 
-/* a phone: the ring and the words side by side, the week and the button under them */
+/* a phone: the ring and the words side by side, the button under them */
 .glance {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -162,7 +167,6 @@
   font-variant-numeric: lining-nums tabular-nums;
 }
 
-.week,
 .glance > .remind {
   grid-column: 1 / -1;
 }
@@ -195,7 +199,8 @@
 
   /* with room it stands as the student's own does: the ring over the words */
   .glance {
-    align-content: space-between;
+    grid-template-rows: auto 1fr auto;
+    align-items: start;
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
     text-align: center;
@@ -210,13 +215,16 @@
     zoom: 1;
   }
 
-  .week {
-    width: 100%;
-  }
-
   .glance > .remind {
     width: 100%;
   }
+}
+
+/* the list, and the week at its foot */
+.work {
+  display: grid;
+  grid-template-rows: 1fr;
+  gap: 16px;
 }
 
 /* the day's work: the student's own tinted glass, a row lower */
@@ -225,6 +233,7 @@
   gap: 8px;
   /* the rows take a little more height when the panel beside this one is taller */
   grid-auto-rows: minmax(48px, 60px);
+  align-content: start;
   height: 100%;
 }
 
@@ -448,6 +457,10 @@
 }
 
 /* ---- the tutor's latest words ---- */
+.portal .tutor {
+  grid-template-rows: auto 1fr auto;
+}
+
 .word {
   display: grid;
   gap: 8px;

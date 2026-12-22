@@ -24,10 +24,11 @@ const Buddy = dynamic(
   { ssr: false }
 );
 
-/** The day in a few words: what the ring shows. */
-export function dayWords(d: DayView): string {
+/** The day in a few words: what the ring shows. `practiced`: some work today, whether or not it finished
+ *  anything. */
+export function dayWords(d: DayView, practiced = false): string {
   if (d.done >= d.of) return "All done";
-  if (d.done) return `${d.done} of ${d.of} done`;
+  if (d.done || practiced) return `${d.done} of ${d.of} done`;
   return d.rest ? "Day off" : "Not started yet";
 }
 
@@ -104,7 +105,7 @@ export function TodayCard() {
   const child = useChild();
   const { go } = useParent();
   const { day, firstName: name } = child;
-  const today = child.student.log?.[child.student.days];
+  const minutes = child.student.log?.[child.student.days]?.minutes ?? 0;
   const waiting = day.tasks.some((t) => t.state === "todo") && !day.rest;
   const remind = useRemind(name, day.minutesLeft);
   return (
@@ -117,10 +118,19 @@ export function TodayCard() {
           <DayRing day={day} look={child.look as Equipped} name={name} />
           <div className={styles.glanceWords}>
             <p className={styles.glanceBig} aria-live="polite">
-              {dayWords(day)}
+              {dayWords(day, minutes > 0)}
             </p>
-            {today && today.minutes > 0 && <p>{howLong(today.minutes)} so far</p>}
+            {minutes > 0 && <p>{howLong(minutes)} so far</p>}
           </div>
+          {waiting && !day.failed && (
+            <button type="button" className={`${kit.go} ${styles.remind}`} onClick={remind}>
+              Remind {name}
+            </button>
+          )}
+        </div>
+        <div className={styles.work}>
+          <DayTasks tasks={day.tasks.slice(0, 6)} />
+          {day.failed && <DidntLoad inline />}
           {day.week.given > 0 && (
             <div className={styles.week}>
               <p>
@@ -135,15 +145,6 @@ export function TodayCard() {
               />
             </div>
           )}
-          {waiting && !day.failed && (
-            <button type="button" className={`${kit.go} ${styles.remind}`} onClick={remind}>
-              Remind {name}
-            </button>
-          )}
-        </div>
-        <div>
-          <DayTasks tasks={day.tasks.slice(0, 6)} />
-          {day.failed && <DidntLoad inline />}
         </div>
       </div>
     </Piece>

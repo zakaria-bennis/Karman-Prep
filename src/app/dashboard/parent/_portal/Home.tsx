@@ -125,8 +125,6 @@ function Leaf({ on }: { on: Date }) {
 }
 
 function NextRow({ item }: { item: Upcoming }) {
-  const child = useChild();
-  const { ask, go } = useParent();
   const s = item.kind === "session" ? item.session : null;
   const live = s?.joinUrl && joinOpen(s.startsAt, s.endsAt);
   return (
@@ -140,18 +138,6 @@ function NextRow({ item }: { item: Upcoming }) {
         <a className={kit.go} href={s.joinUrl} target="_blank" rel="noreferrer">
           Join
         </a>
-      ) : s && child.private ? (
-        <button
-          type="button"
-          className={kit.quiet}
-          onClick={() => ask({ kind: "move_session", sessionId: s.id })}
-        >
-          Move
-        </button>
-      ) : s ? (
-        <button type="button" className={kit.quiet} onClick={() => go("schedule")}>
-          Schedule
-        </button>
       ) : null}
     </li>
   );
@@ -200,7 +186,6 @@ function Tutor() {
   const { go, ask } = useParent();
   const note = child.notes[0];
   const failed = child.failed.includes("notes");
-  if (!child.tutor && !note && !failed) return null;
   const name = child.tutor ?? note?.from ?? "Tutor";
   return (
     <Piece
@@ -231,6 +216,7 @@ function Tutor() {
 
 export function Home() {
   const child = useChild();
+  const taught = !!child.tutor || child.notes.length > 0 || child.failed.includes("notes");
   return (
     <div className={styles.home}>
       <Attention />
@@ -238,9 +224,14 @@ export function Home() {
         <TodayCard />
         <div className={styles.beside}>
           <Figures />
-          <Next />
+          {!taught && <Next />}
         </div>
-        <Tutor />
+        {taught && (
+          <div className={styles.beside}>
+            <Next />
+            <Tutor />
+          </div>
+        )}
         {!child.failed.includes("progress") && <StudyTime child={child} />}
       </div>
     </div>
