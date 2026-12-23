@@ -21,7 +21,7 @@ desert = importlib.import_module("deserts-kit")
 light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:6])
 EYE, PITCH, HALF = 11.0, -3.0, 30.0
 kit.start()
-land = desert.Land("dunes", 451644, 4182381, 8.1, 0.5)
+land = desert.Land("dunes", 451644, 4182381, 8.1, 0.25)
 
 fine = 1.0 if width > 1200 else 0.5
 x, y = desert.fan(6, 7600, int(2600 * fine), int(1900 * fine), 0.62, 6)
@@ -31,7 +31,7 @@ slow = desert.soft((512, 512), 14, 3)
 patch = desert.map_coordinates(slow, [y * 2.2 % 512, x * 2.2 % 512], order=1, mode="wrap")
 again = desert.map_coordinates(slow, [y * 5.3 % 512, x * 5.3 % 512 + 200], order=1, mode="wrap")
 # ripples everywhere but on the slip faces, where sand slides, and fainter here and there
-ripple = np.clip((31.5 - steep) / 8, 0, 1) * np.clip(0.72 + 0.3 * patch, 0.25, 1.15)
+ripple = np.clip((33 - steep) / 6, 0, 1) * np.clip(0.72 + 0.3 * patch, 0.45, 1.15)
 sand = desert.sheet("sand", x, y, z, [("ripple", ripple), ("which", np.clip(0.5 + patch * 1.4, 0, 1)), ("other", np.clip(0.5 + again * 1.4, 0, 1))])
 
 p = desert.Paint("sand")
@@ -48,11 +48,13 @@ p.put(colour, p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value = 0.9
 p.body.inputs["Specular IOR Level"].default_value = 0.15
 wide = p.bump(p.scan("Ground093A", "disp", 23, 1.1), 0.012)
+# broader ripples of coarser sand among the fine ones: what is left to see of them from far off
+wide = p.bump(p.scan("Ground098", "disp", 7.4, WIND + 0.1, long=1.6), 0.050, p.sum("MULTIPLY", p.number("ripple"), 0.8), wide)
 p.put(p.bump(waves, 0.019, p.number("ripple"), wide), p.body.inputs["Normal"])
 sand.data.materials.append(p.m)
 
 if light == "night":
-    desert.sky("qwantani_moonrise_puresky", 75, 21, 2.4, (0.66, 0.78, 1), 0.24)
+    desert.sky("qwantani_moonrise_puresky", 75, 33, 1.9, (0.66, 0.78, 1), 0.42)
 else:
     desert.sky("evening_road_01_puresky", 75, 15, 8.5, (1, 0.73, 0.47), 0.52)
 kit.render(out, width, height, samples, EYE, PITCH, HALF)

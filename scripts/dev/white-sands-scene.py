@@ -50,11 +50,13 @@ p.put(p.mix(p.number("rock"), colour, stone), p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value = 0.85
 p.body.inputs["Specular IOR Level"].default_value = 0.2
 wide = p.bump(broad, 0.02)
+# broader ripples of coarser sand among the fine ones: what is left to see of them from far off
+wide = p.bump(p.scan("Ground092A", "disp", 7.8, WIND + 0.1, long=1.6), 0.040, p.sum("MULTIPLY", p.number("ripple"), 0.7), wide)
 p.put(p.bump(waves, 0.026, p.number("ripple"), wide), p.body.inputs["Normal"])
 sand.data.materials.append(p.m)
 
 if light == "night":
-    desert.sky("qwantani_moonrise_puresky", 60, 24, 2.0, (0.66, 0.78, 1), 0.2)
+    desert.sky("qwantani_moonrise_puresky", 60, 27, 1.9, (0.66, 0.78, 1), 0.32)
 else:
     desert.sky("mpumalanga_veld_puresky", 60, 17, 5.6, (1, 0.86, 0.70), 0.55)
 kit.render(out, width, height, samples, EYE, PITCH, HALF)
