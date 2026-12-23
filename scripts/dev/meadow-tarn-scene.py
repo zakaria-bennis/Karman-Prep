@@ -20,18 +20,44 @@ EYE, PITCH, HALF = 1.95, 3.6, 33.0
 
 
 def tarn(z, x, y):
-    return lakes.drowned(z, (z < 0.28) | ((y < 34) & (np.abs(x) < 30)), 5, 0.7)
+    return lakes.drowned(z, (z < 0.28) | ((y < 34) & (np.abs(x) < 30)), 3, 0.7)
 
 
-source = lakes.usgs("n38w120", -119.35, 37.55, -119.0, 37.80)
-land = lakes.Land(source, 37.69349, -119.17397, 250, 3083.65, 5200, 7600, near=-60, cell=5, shape=tarn)
+# a laser scan of the range, every rib and gully as it is; 10 m land behind it, where the scan ends
+box = -119.265, 37.635, -119.155, 37.72
+scan, west, north, step = lakes.lidar("CA_SierraNevada_B22", "11_x30y418+11_x30y417", *box)
+wide, w, n, coarse = lakes.usgs("n38w120", -119.35, 37.55, -119.0, 37.80)
+row, column = np.meshgrid(np.arange(scan.shape[0]), np.arange(scan.shape[1]), indexing="ij")
+back = map_coordinates(wide, [(n - north + (row + 0.5) * step) / coarse - 0.5, (west - w + (column + 0.5) * step) / coarse - 0.5], order=1)
+source = np.where(np.isnan(scan), back, scan), west, north, step
+land = lakes.Land(source, 37.69349, -119.17397, 250, 3083.24, 5200, 7600, near=-60, cell=3, shape=tarn)
 land.snows(330, spread=420, steep=42, more=-0.10)
-land.woods(120, steep=41, clumps=0.5, fade=120)
-GRASS = (1.15, 0.095, (0.90, 1.0, 0.52))
-lakes.hills(land, 16, 7500, 0.76, fine, 1.5, 1900, 2000).data.materials.append(lakes.range_paint(0.42, (0.92, 0.97, 1.06), grass=GRASS, scale=0.30, shore=False, wet=0.7, under=True, low=((0.008, 0.011, 0.005), (0.040, 0.042, 0.018))))
+land.woods(150, steep=41, clumps=0.25, fade=120)
+groups = lakes.soft(land.z.shape, (24, 9, 4), 21)
+land.wood *= np.clip(0.80 + 1.2 * groups, 0.1, 1)
+land.scree = np.clip(0.2 + (land.z - 190) / 260 + (land.lie - 27) / 24 + 0.22 * land.patchy, 0, 1)
+GRASS = (0.80, 0.50, (0.74, 0.84, 0.46), (0.42, 0.58, 0.40))
+paint = lakes.range_paint(0.36, (0.90, 0.99, 1.00), grass=GRASS, scale=0.30, shore=False, wet=0.5, under=True, bare=(0.62, 0.95), rock="marble_cliff_04", low=((0.012, 0.014, 0.006), (0.050, 0.048, 0.022)))
+lakes.hills(land, 16, 7500, 0.76, fine, 0.12, 2400, 2700, blocks=((52, 5.5), (21, 3.0), (9, 1.4))).data.materials.append(paint)
+trees = [lakes.trees(1), lakes.trees(2)]
+for near in trees:
+    lakes.tone(near[3:], 0.9, 0.9, (0.74, 1.05, 0.80))
 pick = [4, 4, 4, 2, 2, 2]
-lakes.grow("shore", land, lakes.trees(1), pick, 60, 420, 4.6, 0.2, 0.8, EYE, 0.75, shrink=900, most=0.95, full=8)
-lakes.grow("slopes", land, lakes.trees(2), pick, 420, 2200, 5.2, 0.25, 0.8, EYE, 0.75, shrink=900, most=0.95, full=8)
+lakes.grow("shore", land, trees[0], pick, 60, 420, 4.2, 0.2, 0.8, EYE, 0.75, shrink=900, most=0.95, full=8)
+lakes.grow("slopes", land, trees[1], pick, 420, 2200, 4.8, 0.25, 0.8, EYE, 0.75, shrink=900, most=0.95, full=8)
+
+# low shrubs between the groups of trees
+shrubs = kit.grab("shrub_02", [f"shrub_02_{k}_LOD2" for k in "abcd"])
+lakes.tone(shrubs, 1.0, 0.55, (0.72, 1.0, 0.62))
+n = 360000
+y = 60 + 1100 * rng.uniform(size=n) ** 1.5
+x = rng.uniform(-0.75, 0.75, n) * y
+h = land.at(land.z, x, y)
+heath = lakes.soft((700, 700), (7, 2.5), 33)
+keep = (h > 0.8) & (land.at(land.lie, x, y) < 40) & (map_coordinates(heath, [y / 4 % 700, x / 4 % 700], order=1, mode="wrap") > -0.1)
+x, y, h = x[keep], y[keep], h[keep]
+size = rng.uniform(0.5, 1.5, len(x)) ** 1.4
+kit.scatter("heath", shrubs, np.stack([x, y, h - 0.1 * size], -1), size, [1] * len(shrubs), 0.15)
 
 # boulders the glacier left on the slopes
 drop = lakes.rocks("namaqualand_boulder_02", "namaqualand_boulder_04", "coast_rocks_05")
