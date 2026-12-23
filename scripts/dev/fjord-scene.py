@@ -2,7 +2,7 @@
 through AWS Terrain Tiles); scanned rock, moss, grass and trees (Poly Haven, CC0). public/places/fjord/CREDITS.md
 
     for l in day night; do python scripts/dev/fjord-scene.py $l /tmp/fjord/$l.exr 1920 1200 48; done
-    python scripts/dev/lakes-plate.py fjord /tmp/fjord eye=426 pitch=-6.5 half=33 dusk=1 stars=0.4 day=1.7 night=0.46 soften=2.4
+    python scripts/dev/lakes-plate.py fjord /tmp/fjord eye=426 pitch=-6.5 half=33 dusk=1 stars=0.4 day=1.95 night=0.46 soften=2.4
 """
 import importlib
 import os
@@ -20,17 +20,17 @@ EYE, PITCH, HALF = 426.0, -6.5, 33.0
 source = lakes.fine_tiles("geiranger-wide", 6.55, 61.98, 7.45, 62.25)
 land = lakes.Land(source, 62.1186, 7.19418, 266, 0, 15000, 22000, near=-40, cell=9, smooth=1.7, shape=lambda z, x, y: lakes.drowned(z, z < 1.5, 9))
 land.snows(1230, spread=600, more=0.04)
-land.woods(660, steep=33, clumps=0.85, fade=260)
-GRASS = (0.8, 0.42, (0.80, 1.0, 0.72))
+land.woods(660, steep=32, clumps=0.55, fade=260)
+GRASS = (0.7, 0.24, (0.80, 1.0, 0.74))
 paint = lakes.range_paint(0.42, (0.92, 0.98, 1.05), grass=GRASS, low=((0.006, 0.009, 0.004), (0.022, 0.028, 0.011)), wet=0.8)
 lakes.hills(land, 26, 21500, 0.74, fine, 1.2, 1700, 2400).data.materials.append(paint)
 
 pick = [7, 7, 7, 1, 1, 1]
 near = lakes.trees(1)
-lakes.tone(near, 0.72, 0.55, (0.78, 0.96, 1.0))  # wet and dark after the rain
+lakes.tone(near, 0.72, 1.05, (0.80, 0.96, 0.96))  # wet and dark after the rain
 lakes.grow("near", land, near, pick, 34, 700, 4.3, 0.55, 1.3, EYE, 0.7, most=0.97, full=5)
 far = lakes.trees(2)
-lakes.grow("middle", land, far, pick, 700, 3200, 5.0, 0.55, 1.2, EYE, 0.7, most=0.97, full=5)
+lakes.grow("middle", land, far, pick, 700, 3200, 4.6, 0.6, 1.3, EYE, 0.7, most=0.98, full=11)
 lakes.grow("far", land, far, pick, 3200, 7500, 8.5, 0.8, 1.5, EYE, 0.7, most=0.97, full=5)
 
 # waterfalls: down the steepest way from hanging valleys on the measured cliff
@@ -90,6 +90,6 @@ lakes.lake(waves=((23.0, 0.3, 0.006), (71.0, -0.4, 0.006), (260.0, 0.15, 0.003))
 if light == "night":
     kit.sky("belfast_sunset_puresky", 15, 3, 0.0, (1, 0.6, 0.4), 0.9)
 else:
-    kit.sky("kloofendal_overcast_puresky", 62, 27, 6.5, (1, 0.86, 0.68), 0.55)
+    kit.sky("kloofendal_overcast_puresky", -104, 32, 11.0, (1, 0.86, 0.68), 0.5)
 kit.render(*picture, EYE, PITCH, HALF)
 lakes.memory()

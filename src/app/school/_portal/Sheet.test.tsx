@@ -64,4 +64,28 @@ describe("a school sheet", () => {
     fireEvent.keyDown(window, { key: "Escape" });
     expect(closed).toHaveBeenCalledTimes(1);
   });
+
+  it("a question over a sheet is closed on its own, and the sheet under it stays", () => {
+    const under = vi.fn();
+    const over = vi.fn();
+    const two = (asking: boolean) => (
+      <Sheet open title="Class settings" onClose={under}>
+        <Sheet open={asking} title="Make a new code?" onClose={over}>
+          <button type="button">Keep it</button>
+        </Sheet>
+      </Sheet>
+    );
+    const { rerender, unmount } = render(two(false));
+    rerender(two(true));
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(over).toHaveBeenCalledTimes(1);
+    expect(under).not.toHaveBeenCalled();
+    rerender(two(false));
+    // the page behind stays still while Settings is open
+    expect(document.documentElement.style.overflow).toBe("hidden");
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(under).toHaveBeenCalledTimes(1);
+    unmount();
+    expect(document.documentElement.style.overflow).toBe("");
+  });
 });

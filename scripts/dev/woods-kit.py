@@ -9,9 +9,10 @@ import os
 import sys
 
 import bpy
+import bmesh  # only there once bpy is
 import numpy as np
 import OpenEXR
-from scipy.ndimage import gaussian_filter, map_coordinates, zoom
+from scipy.ndimage import gaussian_filter, map_coordinates, median_filter
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "places"))
 import scene_kit as kit  # noqa: E402
@@ -22,22 +23,25 @@ rng = kit.rng
 def scan(name, key):
     """The file of a scanned surface: diff (colour), disp (relief), rough."""
     folder = f"{kit.ASSETS}/{name}/textures"
-    return f"{folder}/{next(f for f in sorted(os.listdir(folder)) if f'_{key}_' in f)}"
+    also = {"diff": ("_diff_", "_diffuse_", "_col_"), "disp": ("_disp_", "_height_")}.get(key, (f"_{key}_",))
+    return f"{folder}/{next(f for f in sorted(os.listdir(folder)) if any(k in f for k in also))}"
 
 
 _relief = {}
 
 
-def relief(name, x, y, across):
-    """The scan's own height at x, y (metres), -0.5 to 0.5. `across` is how many metres the scan covers."""
-    if name not in _relief:
+def relief(name, x, y, across, soft=0):
+    """The scan's own height at x, y (metres), -0.5 to 0.5. `across` is how many metres the scan covers; `soft`
+    leaves out what is finer than so many dots of it (the mesh cannot hold it: the material's own bumps do)."""
+    if (name, soft) not in _relief:
         img = bpy.data.images.load(scan(name, "disp"))
         img.colorspace_settings.name = "Non-Color"
         w, h = img.size
         a = np.array(img.pixels[:], "f4").reshape(h, w, 4)[..., 0]
         low, high = np.percentile(a, [1, 99])
-        _relief[name] = np.clip((a - low) / (high - low), -0.1, 1.1) - 0.5
-    a = _relief[name]
+        a = np.clip((a - low) / (high - low), -0.1, 1.1) - 0.5
+        _relief[name, soft] = gaussian_filter(a, soft, mode="wrap") if soft else a
+    a = _relief[name, soft]
     return map_coordinates(a, [np.asarray(y) / across % 1 * a.shape[0], np.asarray(x) / across % 1 * a.shape[1]], order=1, mode="wrap")
 
 
@@ -149,8 +153,9 @@ def trunk(name, radius, high, bark, across, deep, foot=1.0, around=480, along=90
     base = foot * np.exp(-np.maximum(H, 0) / (radius * 0.75))
     wide = radius * (1 - 0.55 * np.maximum(H, 0) / max(high, 60)) * (1 + 0.055 * lobes + base * (0.45 + 0.22 * lobes))
     turns = max(1, round(math.tau * radius / across))  # the scan meets itself round the back
-    u, v = A / math.tau * turns * across, H
-    wide = wide + relief(bark.name.split(".")[0], u, v, across) * deep
+    # the furrows run on past the scan's own height and wander sideways, so that it never repeats in rings
+    u, v = A / math.tau * turns * across + 0.16 * H + 0.05 * np.sin(H * 0.7 + seed), H / 2.1 + 0.09 * np.sin(A * 3 + seed) + seed * 0.37
+    wide = wide + relief(bark.name.split(".")[0], u, v, across, 5) * deep
     lean = r.normal(0, 0.012, 2)
     x, y = np.cos(A) * wide + lean[0] * H, np.sin(A) * wide + lean[1] * H
     i = np.arange(H.size).reshape(H.shape)
@@ -182,6 +187,17 @@ def every(asset, ending=""):
     return kit.grab(asset, names)
 
 
+def crowns(objects, above=6.0):
+    """Trees without the foot of their trunk, for boughs that hang in from overhead."""
+    for o in objects:
+        b = bmesh.new()
+        b.from_mesh(o.data)
+        bmesh.ops.delete(b, geom=[f for f in b.faces if f.calc_center_median().z < above], context="FACES")
+        b.to_mesh(o.data)
+        b.free()
+    return objects
+
+
 def strew(name, objects, height, count, box, size, weights=None, keep=None, sink=0.02, lean=0.1):
     """`count` of these over the ground inside box (x0, x1, y0, y1), more of them near the camera; `keep(x, y)` is
     the chance that one stays."""
@@ -197,29 +213,49 @@ def strew(name, objects, height, count, box, size, weights=None, keep=None, sink
     return kit.scatter(name, objects, np.stack([x, y, height(x, y) - sink], -1), s, weights or [1] * len(objects), lean)
 
 
-def grade(word, value=1.0, saturation=1.0, tint=(1, 1, 1), own=0.25, hue=0.5):
-    """Regrades every scanned plant whose material's name has `word` in it; each one gets a shade of its own."""
-    for m in bpy.data.materials:
-        if not m.use_nodes or word not in m.name:
-            continue
-        t = m.node_tree
-        photo = next((n for n in t.nodes if n.type == "TEX_IMAGE" and n.image and "diff" in n.image.name), None)
-        if not photo:
-            continue
-        ends = [link.to_socket for link in photo.outputs[0].links]
-        each, change, dye, ramp = (t.nodes.new("ShaderNode" + n) for n in ("ObjectInfo", "HueSaturation", "Mix", "MapRange"))
-        ramp.inputs[3].default_value, ramp.inputs[4].default_value = value * (1 - own), value * (1 + own)
-        t.links.new(each.outputs["Random"], ramp.inputs[0])
-        t.links.new(ramp.outputs[0], change.inputs["Value"])
-        change.inputs["Saturation"].default_value, change.inputs["Hue"].default_value = saturation, hue
-        dye.data_type, dye.blend_type = "RGBA", "MULTIPLY"
-        dye.inputs[0].default_value = 1
-        a, b = [i for i in dye.inputs if i.type == "RGBA"][:2]
-        b.default_value = (*tint, 1)
-        t.links.new(photo.outputs[0], change.inputs["Color"])
-        t.links.new(change.outputs[0], a)
-        for end in ends:
-            t.links.new(next(o for o in dye.outputs if o.type == "RGBA"), end)
+def grade(word, *how, **more):
+    """Regrades every scanned plant whose material's name has `word` in it: see regrade."""
+    for m in list(bpy.data.materials):
+        if m.use_nodes and word in m.name:
+            regrade(m, *how, **more)
+
+
+def turned(objects, word, *how, **more):
+    """The same plants in another colour (leaves in autumn): copies that share the shape and wear their own paint."""
+    made = []
+    for o in objects:
+        new = bpy.data.objects.new(o.name + " turned", o.data)
+        for slot in new.material_slots:
+            if slot.material and word in slot.material.name:
+                paint = slot.material.copy()
+                regrade(paint, *how, **more)
+                slot.link = "OBJECT"
+                slot.material = paint
+        made.append(new)
+    return made
+
+
+def regrade(m, value=1.0, saturation=1.0, tint=(1, 1, 1), own=0.25, hue=0.5):
+    """Another brightness, saturation, hue (0.5 leaves it; less turns green toward gold and red) and tint for a
+    scanned plant; every one of them gets a shade of its own."""
+    t = m.node_tree
+    photo = next((n for n in t.nodes if n.type == "TEX_IMAGE" and n.image and "diff" in n.image.name), None)
+    if not photo:
+        return
+    ends = [link.to_socket for link in photo.outputs[0].links]
+    each, change, dye, ramp = (t.nodes.new("ShaderNode" + n) for n in ("ObjectInfo", "HueSaturation", "Mix", "MapRange"))
+    ramp.inputs[3].default_value, ramp.inputs[4].default_value = value * (1 - own), value * (1 + own)
+    t.links.new(each.outputs["Random"], ramp.inputs[0])
+    t.links.new(ramp.outputs[0], change.inputs["Value"])
+    change.inputs["Saturation"].default_value, change.inputs["Hue"].default_value = saturation, hue
+    dye.data_type, dye.blend_type = "RGBA", "MULTIPLY"
+    dye.inputs[0].default_value = 1
+    a, b = [i for i in dye.inputs if i.type == "RGBA"][:2]
+    b.default_value = (*tint, 1)
+    t.links.new(photo.outputs[0], change.inputs["Color"])
+    t.links.new(change.outputs[0], a)
+    for end in ends:
+        t.links.new(next(o for o in dye.outputs if o.type == "RGBA"), end)
 
 
 def lamp(left, high, power, colour, wide=0.6):
@@ -235,7 +271,7 @@ def fog(thickness, box, colour=(1, 1, 1), forward=0.55):
     """Even mist in a box (x0, x1, y0, y1, z0, z1), that light and shadow fall through."""
     x0, x1, y0, y1, z0, z1 = box
     v = [(x, y, z) for z in (z0, z1) for y in (y0, y1) for x in (x0, x1)]
-    f = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+    f = [(0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)]  # facing out, or it is not air
     o = kit.mesh("fog", v, f)
     m = bpy.data.materials.new("fog")
     m.use_nodes = True
@@ -258,9 +294,55 @@ def layers(path):
     return every_one
 
 
+def reach(every_one, eye):
+    """How far every dot of a render is, in metres."""
+    where = np.stack([every_one[next(k for k in every_one if k.endswith("Position." + a))] for a in "XYZ"], -1).astype("f4")
+    return np.where(np.abs(where).sum(-1) < 1e-3, 1e4, np.linalg.norm(where - [0, 0, eye], axis=-1))
+
+
+def laid(glow, small_far, far, pure):
+    """The small picture of the air at full size: every dot takes it from the neighbours that are as far off as itself,
+    and only from those (`pure`) that no edge runs through, so that no light leaks over the edge of a trunk."""
+    h, w = far.shape
+    a, b = (np.arange(h) + 0.5) * glow.shape[0] / h - 0.5, (np.arange(w) + 0.5) * glow.shape[1] / w - 0.5
+    total, much, here = 0.0, 1e-9, np.log(far)
+    near = np.log(small_far)
+    for i in range(-3, 5):
+        for j in range(-3, 5):
+            p, q = np.floor(a).astype(int) + i, np.floor(b).astype(int) + j
+            close = np.exp(-(((a - p) ** 2)[:, None] + ((b - q) ** 2)[None]) / 3.0)
+            at = np.ix_(p.clip(0, glow.shape[0] - 1), q.clip(0, glow.shape[1] - 1))
+            weight = close * (np.exp(-((near[at] - here) ** 2) / 0.02) + 1e-5) * (pure[at] + 1e-3)
+            total, much = total + glow[at] * weight[..., None], much + weight
+    return (total / np.asarray(much)[..., None]).astype("f4")
+
+
+def compose(out, eye, thickness, end):
+    """Lays the air (<out>.air.exr) over the clear picture (<out>.clear.exr): the light it adds, and what it hides."""
+    clear, air = layers(out + ".clear.exr"), layers(out + ".air.exr")
+    colour = next(k for k in clear if "Combined" in k)
+    spot = [next(k for k in clear if k.endswith("Position." + a)) for a in "XYZ"]
+    far = reach(clear, eye)
+    picture = clear[colour].astype("f4").copy()
+    through = np.exp(-thickness * np.minimum(far, end))[..., None]
+    misty = air[next(k for k in air if "Combined" in k and "Noisy" not in k)][..., :3].astype("f4")
+    h, w = misty.shape[:2]
+    size = far.shape[0] // h
+    blocks = lambda a: a[: h * size, : w * size].reshape(h, size, w, size, *a.shape[2:])  # noqa: E731
+    rest = blocks(picture[..., :3] * through).mean((1, 3))
+    deep = blocks(np.log(far))
+    pure = (deep.max((1, 3)) - deep.min((1, 3)) < 0.08).astype("f4")
+    # air is smooth: where the sun strikes a leaf the two pictures never agree dot for dot, and that is not air
+    glow = np.stack([median_filter((misty - rest)[..., k], 5) for k in range(3)], -1).clip(0)
+    glow = laid(glow, np.exp(deep.mean((1, 3))), far, pure)
+    picture[..., :3] = picture[..., :3] * through + glow
+    OpenEXR.File({"compression": OpenEXR.ZIP_COMPRESSION, "type": OpenEXR.scanlineimage}, {
+        "Combined": picture.astype("f2"), **{f"Position.{a}": clear[k].astype("f4") for a, k in zip("XYZ", spot)}}).write(out)
+
+
 def render(out, width, height, samples, eye, pitch, half, mist=None, bounces=5):
-    """The picture, sharp and with nothing smoothed. `mist` is what fog() needs: the air is then drawn by itself, a
-    quarter of the size with many samples (air has no sharp edges to lose), and laid over the clear picture, so that
+    """The picture, sharp and with nothing smoothed. `mist` is what fog() needs: the air is then drawn by itself, at
+    half the size and smoothed (air has no sharp edges to lose), and laid over the clear picture, so that
     its light never leaves grain on the bark."""
     scene = bpy.context.scene
     airy = {"on": False}
@@ -270,36 +352,19 @@ def render(out, width, height, samples, eye, pitch, half, mist=None, bounces=5):
         c.use_denoising, c.adaptive_threshold, c.filter_width, c.transparent_max_bounces = airy["on"], 0.01, 1.15, 24
         c.max_bounces, c.diffuse_bounces = bounces, 3
         c.volume_bounces = 1 if airy["on"] else 0
-        c.sample_clamp_indirect = 4
+        c.sample_clamp_indirect, c.sample_clamp_direct = 1.5, 12  # or leaves in the sun leave white specks
 
     bpy.app.handlers.render_init.append(settings)
     kit.render(out, width, height, samples, eye, pitch, half)
     if not mist:
         return
-    # how far each dot is, for how much of it the air lets through
-    clear = layers(out)
-    colour = next(k for k in clear if "Combined" in k)
-    spot = [next(k for k in clear if k.endswith("Position." + a)) for a in "XYZ"]
-    where = np.stack([clear[k] for k in spot], -1).astype("f4")
-    far = np.where(np.abs(where).sum(-1) < 1e-3, 1e4, np.linalg.norm(where - [0, 0, eye], axis=-1))
+    os.replace(out, out + ".clear.exr")
     bpy.data.objects.remove(scene.camera)
-    box = fog(*mist)
+    fog(*mist)
     airy["on"] = True
-    kit.render(out + ".air.exr", width // 4, height // 4, samples * 3, eye, pitch, half)
-    air = layers(out + ".air.exr")
-    # what the air adds: the misty picture less what still comes through it from the clear one
-    through = np.exp(-mist[0] * np.minimum(far, mist[1][3]))[..., None]
-    rest = clear[colour][..., :3].astype("f4") * through
-    h, w = height // 4, width // 4
-    rest = rest[: h * 4, : w * 4].reshape(h, 4, w, 4, 3).mean((1, 3))
-    glow = air[next(k for k in air if "Combined" in k)][..., :3].astype("f4") - rest
-    glow = np.stack([gaussian_filter(glow[..., k], 0.7) for k in range(3)], -1).clip(0)
-    glow = zoom(glow, (height / glow.shape[0], width / glow.shape[1], 1), order=1)
-    whole = clear[colour].astype("f4").copy()
-    # the air was drawn to its own depth at a quarter of the size; near edges take what their depth allows
-    whole[..., :3] = whole[..., :3] * through + glow
-    OpenEXR.File({"compression": OpenEXR.ZIP_COMPRESSION, "type": OpenEXR.scanlineimage}, {
-        "Combined": whole.astype("f2"), **{f"Position.{a}": clear[k].astype("f4") for a, k in zip("XYZ", spot)}}).write(out)
-    if not os.environ.get("KEEP_AIR"):
-        os.remove(out + ".air.exr")
-    box.hide_render = True
+    kit.render(out + ".air.exr", width // 2, height // 2, samples, eye, pitch, half)
+    compose(out, eye, mist[0], mist[1][3])
+
+
+if __name__ == "__main__":  # python scripts/dev/woods-kit.py <picture.exr> <eye> <thickness> <end>: lays the air again
+    compose(sys.argv[1], *map(float, sys.argv[2:5]))

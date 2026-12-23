@@ -6,6 +6,7 @@
 // loading state", 2026-12-10). The same Suspense covers the intake's useSearchParams.
 // ============================================================
 
+import type { Metadata } from "next";
 import { resolveEffectiveClerkId, resolveEffectiveRole } from "@/lib/supabase/queries/admin";
 import { upcomingSatDates } from "@/lib/dates/upcoming-sat-dates";
 import { Suspense } from "react";
@@ -16,6 +17,8 @@ import { centralDay } from "@/lib/dates/test-day";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import SitePage from "@/components/site/SitePage";
+import { pageMeta } from "@/components/site/meta";
+import { ROUTES } from "@/components/site/routes";
 import { litFonts } from "@/components/site/home/fonts";
 import OnboardingClient from "./OnboardingClient";
 import { IntakeWaiting } from "./IntakeWaiting";
@@ -24,6 +27,15 @@ import { section } from "@/lib/marketing/site-copy";
 import { reserveProfile } from "@/lib/reserve/buyer";
 import { everyPlanData } from "@/components/site/deal/pricing-data";
 import { getPlan } from "@/lib/plans";
+
+export const metadata: Metadata = {
+  ...pageMeta(
+    ROUTES.start,
+    "Karman Prep: Get your study plan",
+    "Answer a few questions, take a free level check, and see your estimated SAT score and your study plan."
+  ),
+  robots: { index: false },
+};
 
 export const dynamic = "force-dynamic";
 

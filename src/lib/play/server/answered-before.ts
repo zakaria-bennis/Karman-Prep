@@ -24,8 +24,8 @@ export async function answeredBefore(
   const data = await readAll<{ question_id: string }>((from, to) => {
     const answers = db()
       .from("quiz_run_responses")
-      .select("question_id, run_id, quiz_runs!inner(student_id)")
-      .eq("quiz_runs.student_id", clerkId)
+      .select("question_id, run_id")
+      .eq("student_id", clerkId)
       .in("question_id", questionIds as string[])
       .neq("run_id", runId);
     return (until ? answers.lte("answered_at", until) : answers)

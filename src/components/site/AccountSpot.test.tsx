@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const signOut = vi.hoisted(() => vi.fn(async () => {}));
@@ -38,21 +38,38 @@ describe("the picture at the top right of the site", () => {
 
   it("opens a menu with the portal and Sign out, which leads back to the home page", () => {
     render(<AccountSpot label="Go to your portal" />);
-    expect(screen.queryByRole("menu")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Go to your portal" }));
-    expect(screen.getByRole("menuitem", { name: "Go to your portal" }).getAttribute("href")).toBe(
+    const opener = screen.getByRole("button", { name: "Go to your portal" });
+    expect(opener.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(opener);
+    expect(opener.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("link", { name: "Go to your portal" }).getAttribute("href")).toBe(
       "/portal"
     );
-    expect(screen.getByRole("menuitem", { name: "Billing" }).getAttribute("href")).toBe("/billing");
-    fireEvent.click(screen.getByRole("menuitem", { name: "Sign out" }));
+    expect(screen.getByRole("link", { name: "Billing" }).getAttribute("href")).toBe("/billing");
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
     // Clerk ends the session, then the home page loads afresh (lib/auth/sign-out.ts)
     expect(signOut).toHaveBeenCalledWith(expect.any(Function));
   });
 
-  it("closes on Escape", () => {
+  it("closes on Escape, with the focus back on its button", () => {
     render(<AccountSpot label="Go to your portal" />);
-    fireEvent.click(screen.getByRole("button", { name: "Go to your portal" }));
+    const opener = screen.getByRole("button", { name: "Go to your portal" });
+    fireEvent.click(opener);
     fireEvent.keyDown(document, { key: "Escape" });
-    expect(screen.queryByRole("menu")).toBeNull();
+    expect(screen.queryByText("Sign out")).toBeNull();
+    expect(document.activeElement).toBe(opener);
+  });
+
+  it("closes when the focus moves on to the rest of the page", () => {
+    render(
+      <>
+        <AccountSpot label="Go to your portal" />
+        <a href="/next">Next</a>
+      </>
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Go to your portal" }));
+    act(() => screen.getByRole("button", { name: "Sign out" }).focus());
+    act(() => screen.getByRole("link", { name: "Next" }).focus());
+    expect(screen.queryByText("Sign out")).toBeNull();
   });
 });

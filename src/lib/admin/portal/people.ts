@@ -3,6 +3,7 @@ import "server-only";
  * People: everyone in one list, and one person on one page (plan, payments, progress, guarantee,
  * family, class, sessions, notes). Reads only; the actions are in src/app/admin/people/actions.ts.
  */
+import { NOT_ERASED } from "@/lib/account/erased";
 import {
   PLAN_LABEL,
   activeAffiliateSponsors,
@@ -86,31 +87,21 @@ export async function answeredBy(db: ReturnType<typeof adb>, clerkId: string): P
     count(
       db
         .from("quiz_run_responses")
-        .select("id, quiz_runs!inner(student_id)", head)
-        .eq("quiz_runs.student_id", clerkId)
+        .select("id", head)
+        .eq("student_id", clerkId)
         // a time trial keeps its unanswered questions as blank rows: not answers
         .neq("student_answer", "")
     ),
-    count(
-      db
-        .from("catalog_practice_responses")
-        .select("id, catalog_practice_sessions!inner(student_id)", head)
-        .eq("catalog_practice_sessions.student_id", clerkId)
-    ),
+    count(db.from("catalog_practice_responses").select("id", head).eq("student_id", clerkId)),
     count(
       db
         .from("exam_responses")
-        .select("question_id, exam_sittings!inner(student_id)", head)
-        .eq("exam_sittings.student_id", clerkId)
+        .select("question_id", head)
+        .eq("student_id", clerkId)
         .not("answer", "is", null)
     ),
     count(db.from("daily_challenge_answers").select("day", head).eq("student_id", clerkId)),
-    count(
-      db
-        .from("question_responses")
-        .select("id, quiz_attempts!inner(student_id)", head)
-        .eq("quiz_attempts.student_id", clerkId)
-    ),
+    count(db.from("question_responses").select("id", head).eq("student_id", clerkId)),
   ]);
   return counts.reduce((a, b) => a + b, 0);
 }
@@ -127,6 +118,7 @@ export async function listPeople(opts: {
       adb()
         .from("users")
         .select("id, clerk_id, role, email, first_name, last_name, created_at")
+        .not(...NOT_ERASED)
         .order("created_at", { ascending: false })
         .limit(5000)
     ),

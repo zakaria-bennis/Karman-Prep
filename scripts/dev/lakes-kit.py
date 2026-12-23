@@ -153,6 +153,28 @@ def usgs(tiles, west, south, east, north):
     return np.load(kept), west, north, 1 / 10800
 
 
+def lidar(project, tiles, west, south, east, north, per=36000):
+    """Laser-scanned land in the United States (US Geological Survey, 1 m), kept at `per` cells a degree, about 3 m:
+    sharp enough for true ledges and towers. `tiles`: such as 11_x30y418, joined by pluses."""
+    kept = f"{kit.ASSETS}/{project}_{tiles}_{west}_{south}_{east}_{north}.npy"
+    if not os.path.exists(kept):
+        import rasterio
+        from rasterio.enums import Resampling
+        from rasterio.transform import from_origin
+        from rasterio.vrt import WarpedVRT
+
+        shape = round((north - south) * per), round((east - west) * per)
+        land = np.full(shape, np.nan, "f4")
+        base = f"/vsicurl/https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/{project}/TIFF/USGS_1M_"
+        look = dict(crs="EPSG:4269", transform=from_origin(west, north, 1 / per, 1 / per), height=shape[0], width=shape[1])
+        for tile in tiles.split("+"):
+            with rasterio.open(f"{base}{tile}_{project}.tif") as d, WarpedVRT(d, resampling=Resampling.average, nodata=-9999, **look) as v:
+                part = v.read(1)
+                land = np.where(part > -999, part, land)
+        np.save(kept, land)
+    return np.load(kept), west, north, 1 / per
+
+
 def tiles(*names):
     """30 m land anywhere (AWS Terrain Tiles), one tile or a row of them from west to east, such as N62E006."""
     every = []
@@ -223,21 +245,25 @@ class Land:
         self.z = shape(z, x, y) if shape else z
         gy, gx = np.gradient(self.z, cell)
         self.slant = np.degrees(np.arctan(np.hypot(gx, gy)))
+        # how the ground lies as a whole, where every ledge and boulder has been measured
+        whole = np.gradient(gaussian_filter(self.z, 12 / cell), cell) if cell < 4 else (gy, gx)
+        self.lie = np.degrees(np.arctan(np.hypot(*whole)))
         k = 8 / cell
         self.hollow = np.clip((gaussian_filter(self.z, 6 * k) - self.z) / 26, -1, 1)
         self.small = np.clip((gaussian_filter(self.z, 2 * k) - self.z) / 7, -1, 1)
         self.patchy = soft(self.z.shape, (22 * k, 9 * k, 4 * k), 9)
         self.snow = np.zeros_like(self.z)
         self.wood = np.zeros_like(self.z)
+        self.scree = np.zeros_like(self.z)
 
     def snows(self, line, spread=1500, steep=50, more=0.0):
         """Snow above about `line` metres, where it is not too steep, deeper in gullies."""
-        s = 0.5 + (steep - self.slant) / 55 + 0.36 * self.hollow + 0.34 * self.small
+        s = 0.5 + (steep - self.lie) / 55 + 0.36 * self.hollow + 0.34 * self.small
         self.snow = s + np.clip((self.z - line) / spread, -0.8, 0.25) + 0.05 * self.patchy + more
 
     def woods(self, line, steep=43, clumps=0.22, fade=300):
         """Trees below about `line` metres, off the cliffs and the snow slides."""
-        w = 0.55 + (steep - self.slant) / 26 + (line - self.z) / fade - 0.9 * np.clip(self.hollow, 0, 1) + self.patchy * clumps
+        w = 0.55 + (steep - self.lie) / 26 + (line - self.z) / fade - 0.9 * np.clip(self.hollow, 0, 1) + self.patchy * clumps
         self.wood = np.clip(np.where(self.z < 1.2, 0, np.minimum(w, 0.55 + (self.z - 1) / 3)), 0, 1.2)
 
     def at(self, field, x, y, order=1):
@@ -253,6 +279,22 @@ def cracks():
     return c / c.std()
 
 
+def facets(across, up, size, seed):
+    """Rock split along its joints: flat faces about `size` metres wide, each leaning its own way, with sharp edges."""
+    u, v = across / size, up / size / 1.7
+    iu, iv = np.floor(u).astype(int), np.floor(v).astype(int)
+    table = np.random.default_rng(seed).uniform(-1, 1, (5, 256, 256)).astype("f4")
+    best, out = np.full(u.shape, 9.0, "f4"), np.zeros(u.shape, "f4")
+    for a in (-1, 0, 1):
+        for b in (-1, 0, 1):
+            t = table[:, (iv + b) % 256, (iu + a) % 256]
+            du, dv = u - iu - a - 0.5 - 0.42 * t[0], v - iv - b - 0.5 - 0.42 * t[1]
+            far = du * du + dv * dv
+            out = np.where(far < best, t[2] + 1.3 * t[3] * du + 1.3 * t[4] * dv, out)
+            best = np.minimum(best, far)
+    return out
+
+
 def rows(land, near, far, half, n):
     """How far off each row of points lies: closer together where the camera is close and where the land stands steep,
     so a cliff gets as many points up as across."""
@@ -265,8 +307,9 @@ def rows(land, near, far, half, n):
     return np.interp(np.linspace(0, total[-1], n), total, a)
 
 
-def hills(land, near, far, half, fine=1.0, crag=1.0, across=1700, along=1500, name="range"):
-    """The land as a surface, close where the camera is close. `half`: how wide, as a share of the distance."""
+def hills(land, near, far, half, fine=1.0, crag=1.0, across=1700, along=1500, name="range", blocks=()):
+    """The land as a surface, close where the camera is close. `half`: how wide, as a share of the distance.
+    `blocks`: how wide the faces of split rock are and how far they stand out, in metres, from large to small."""
     ahead, side = np.meshgrid(rows(land, near, far, half, int(along * fine)), np.linspace(-1, 1, int(across * fine)), indexing="ij")
     side = side * ahead * half
     z = land.at(land.z, side, ahead, 3)
@@ -275,32 +318,43 @@ def hills(land, near, far, half, fine=1.0, crag=1.0, across=1700, along=1500, na
     # what the scan adds stands out from the face of the cliff, not up from it: along the contour, and up the wall
     wall, high = side + ahead * 0.35, z * 1.25 + ahead * 0.25
     push = lay(c, wall, high, 1100) * 3.0 + lay(c, high * 0.9, wall, 520) * 1.6
+    cliff = steep > 0.05
     push *= crag * steep * np.clip(ahead / 1500, 0.15, 1)
+    for k, (size, out) in enumerate(blocks):
+        push[cliff] += (out * facets(wall[cliff], high[cliff], size, 40 + k) * steep[cliff] * np.clip((ahead[cliff] - 600) / 900, 0, 1)).astype(push.dtype)
     gy, gx = (gaussian_filter(g, 1.5) for g in np.gradient(land.z, land.cell))
     gx, gy = land.at(gx, side, ahead), land.at(gy, side, ahead)
     long = np.sqrt(1 + gx * gx + gy * gy)
-    snowy = land.at(land.snow, side, ahead) - 0.05 * steep * lay(c, side, up, 900) + 0.045 * lay(c, side, up, 420) + 0.03 * lay(c, up, side, 130)
-    fields = [("snow", snowy), ("wood", land.at(land.wood, side, ahead)), ("steep", steep)]
+    snowy = land.at(land.snow, side, ahead) - 0.05 * steep * lay(c, side, up, 900) + 0.04 * lay(c, wall, high, 700)
+    fields = [("snow", snowy), ("wood", land.at(land.wood, side, ahead)), ("steep", steep), ("scree", land.at(land.scree, side, ahead))]
     return sheet(name, side - gx / long * push, ahead - gy / long * push, z + push / long, fields)
 
 
-def range_paint(value=0.47, tint=(0.88, 0.97, 1.10), low=((0.018, 0.024, 0.010), (0.050, 0.055, 0.026)), grass=None, scale=1.0, shore=True, wet=0.0):
+def range_paint(value=0.47, tint=(0.88, 0.97, 1.10), low=((0.018, 0.024, 0.010), (0.050, 0.055, 0.026)), grass=None, scale=1.0, shore=True, wet=0.0, under=False, bare=(0.1, 0.5), rock=CLIFF):
     """Scanned rock and scree by slope, snow over it, and the floor of the woods. `grass`: scanned turf on
     open slopes instead of scree (how strong its colour, how light, its tint).
-    `wet`: how dark the streaks are where water runs down the cliffs."""
+    `wet`: how dark the streaks are where water runs down the cliffs. `under`: the ground below the water is
+    dark, so a still lake shows only its mirror. `bare`: how steep the ground is where turf and scree give way to rock.
+    `rock`: the scan for the cliffs."""
     p = Paint("range")
-    crack, coarse = p.scan(CLIFF, "disp", 85 * scale, 0.4), p.scan(CLIFF, "disp", 290 * scale, 1.1)
-    stone = p.mix(0.5, p.scan(CLIFF, "diff", 130 * scale, 0.3), p.scan(CLIFF, "diff", 420 * scale, 1.3))
+    crack, coarse = p.scan(rock, "disp", 85 * scale, 0.4), p.scan(rock, "disp", 290 * scale, 1.1)
+    stone = p.mix(0.5, p.scan(rock, "diff", 130 * scale, 0.3), p.scan(rock, "diff", 420 * scale, 1.3))
     stone = p.node("ShaderNodeHueSaturation", None, 0.25, value, 1.0, stone).outputs[0]
     stone = p.node("ShaderNodeBrightContrast", stone, -0.01, 0.20).outputs[0]
     stone = p.mix(1.0, stone, (*tint, 1), "MULTIPLY")
     stone = p.mix(0.75, stone, p.ramp(coarse, (0.3, 0.45), (0.7, 1.0)), "MULTIPLY")
-    close = p.scan(CLIFF, "disp", 38 * scale, 2.2)
+    close = p.scan(rock, "disp", 38 * scale, 2.2)
     stone = p.mix(0.55, stone, p.ramp(close, (0.25, 0.35), (0.6, 1.0)), "MULTIPLY")
     if grass:
         turf = p.mix(0.5, p.scan("aerial_grass_rock", "diff", 31 * scale, 0.5), p.scan("aerial_grass_rock", "diff", 118 * scale, 1.9))
         loose = p.node("ShaderNodeHueSaturation", None, grass[0], grass[1], 1.0, turf).outputs[0]
         loose = p.mix(1.0, loose, (*grass[2], 1), "MULTIPLY")
+        if len(grass) > 3:  # heath: darker patches of low shrubs in the turf
+            spots = p.node("ShaderNodeTexNoise", p.node("ShaderNodeNewGeometry").outputs["Position"], None, 1 / 38, 7.0, 0.62).outputs[0]
+            loose = p.mix(p.ramp(spots, (0.42, 0.0), (0.53, 1.0)), loose, p.mix(1.0, loose, (*grass[3], 1), "MULTIPLY"))
+        rubble = p.mix(0.5, p.scan("gray_rocks", "diff", 21 * scale, 0.7), p.scan("gray_rocks", "diff", 73 * scale, 2.1))
+        rubble = p.mix(1.0, p.node("ShaderNodeHueSaturation", None, 0.5, value * 1.25, 1.0, rubble).outputs[0], (*tint, 1), "MULTIPLY")
+        loose = p.mix(p.ramp(p.number("scree"), (0.35, 0.0), (0.65, 1.0)), loose, rubble)
     else:
         loose = p.node("ShaderNodeHueSaturation", None, 0.7, value * 1.17, 1.0, p.scan("gray_rocks", "diff", 34 * scale)).outputs[0]
     if wet:
@@ -309,21 +363,29 @@ def range_paint(value=0.47, tint=(0.88, 0.97, 1.10), low=((0.018, 0.024, 0.010),
         run = p.ramp(p.node("ShaderNodeTexNoise", runs.outputs[0], None, 1.0, 5.0).outputs[0], (0.50, 0.0), (0.62, wet))
         stone = p.mix(run, stone, p.mix(1.0, stone, (0.30, 0.32, 0.36, 1), "MULTIPLY"))
     ragged = p.sum("ADD", p.number("steep"), p.sum("MULTIPLY", p.sum("SUBTRACT", coarse, 0.5), 0.7))
-    stone = p.mix(p.ramp(ragged if grass else p.number("steep"), (0.1, 0.0), (0.5, 1.0)), loose, stone)
+    firm = p.ramp(ragged if grass else p.number("steep"), (bare[0], 0.0), (bare[1], 1.0))
+    stone = p.mix(firm, loose, stone)
     drift = p.sum("ADD", p.sum("MULTIPLY", coarse, 0.6), p.sum("MULTIPLY", crack, 0.4))
     white = p.mix(p.ramp(drift, (0.25, 0.0), (0.7, 1.0)), (0.60, 0.65, 0.73, 1), (0.82, 0.84, 0.88, 1))
-    edge = p.sum("ADD", p.number("snow"), p.sum("MULTIPLY", p.sum("SUBTRACT", p.sum("ADD", crack, coarse), 1.0), -0.55))
+    edge = p.sum("ADD", p.number("snow"), p.sum("MULTIPLY", p.sum("SUBTRACT", p.sum("ADD", crack, coarse), 1.0), -0.85))
     snow = p.ramp(edge, (0.43, 0.0), (0.51, 0.55), (0.62, 1.0))
     floor = p.mix(p.scan("gray_rocks", "disp", 90 * scale), (*low[0], 1), (*low[1], 1))
     colour = p.mix(p.ramp(p.number("wood"), (0.24, 0.0), (0.42, 1.0)), p.mix(snow, stone, white), floor)
     if shore:
         level = p.node("ShaderNodeSeparateXYZ", p.node("ShaderNodeNewGeometry").outputs["Position"]).outputs[2]
         colour = p.mix(1.0, colour, p.ramp(p.sum("DIVIDE", level, 10.0), (0.05, 0.22), (0.7, 1.0)), "MULTIPLY")
+    if under:
+        level = p.node("ShaderNodeSeparateXYZ", p.node("ShaderNodeNewGeometry").outputs["Position"]).outputs[2]
+        colour = p.mix(1.0, colour, p.ramp(p.sum("ADD", level, 1.0), (0.3, 0.03), (1.0, 1.0)), "MULTIPLY")
     p.put(colour, p.body.inputs["Base Color"])
     p.put(p.sum("SUBTRACT", 0.95, p.sum("MULTIPLY", snow, 0.35)), p.body.inputs["Roughness"])
     bump = p.node("ShaderNodeBump", None)
     bump.inputs["Distance"].default_value = 9.0 * scale
-    p.put(p.sum("SUBTRACT", 0.85, p.sum("MULTIPLY", snow, 0.6)), bump.inputs["Strength"])
+    rough = p.sum("SUBTRACT", 0.85, p.sum("MULTIPLY", snow, 0.6))
+    if rock != CLIFF:  # a cliff's joints do not run on through the turf, and dry ground has no shine
+        p.body.inputs["Specular IOR Level"].default_value = 0.08
+        rough = p.sum("MULTIPLY", rough, p.sum("ADD", p.sum("MULTIPLY", firm, 0.9), 0.1))
+    p.put(rough, bump.inputs["Strength"])
     p.put(p.sum("ADD", p.sum("ADD", crack, coarse), p.sum("MULTIPLY", close, 0.4)), bump.inputs["Height"])
     p.put(bump.outputs[0], p.body.inputs["Normal"])
     return p.m

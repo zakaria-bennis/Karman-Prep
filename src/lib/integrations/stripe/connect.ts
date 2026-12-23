@@ -85,7 +85,7 @@ export async function createOnboardingLink(
   const link = await stripe().accountLinks.create({
     account: connectedAccountId,
     refresh_url: `${baseUrl}/tutor/settings/payment?refresh=1`,
-    return_url: `${baseUrl}/tutor/settings/payment?onboarded=1`,
+    return_url: `${baseUrl}/tutor?page=account&payouts=back`,
     type: "account_onboarding",
   });
   return link.url;

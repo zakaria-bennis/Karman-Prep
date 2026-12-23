@@ -10,6 +10,8 @@
 import { z } from "zod";
 
 const nonEmptyString = z.string().min(1);
+/** A parent books for a student connected to them; a student sends none (src/lib/bookings/family.ts). */
+const studentId = z.string().uuid().optional();
 
 // ── bookings/create ─────────────────────────────────────────
 
@@ -28,6 +30,11 @@ export const createBookingBodySchema = z.object({
   // The session's length. Which lengths a plan may book is the rules'
   // call; absent means the plain 60 minutes (older pages send none).
   minutes: z.union([z.literal(60), z.literal(90), z.literal(120)]).optional(),
+  studentId,
+  // What to work on (skills, pacing, an exam's review) and a line to the tutor, who reads both on the
+  // student's page.
+  focus: z.array(z.string().trim().min(1).max(80)).max(6).optional(),
+  note: z.string().trim().max(200).optional(),
 });
 
 // ── bookings/cancel ─────────────────────────────────────────
@@ -46,3 +53,7 @@ export const rescheduleBookingBodySchema = z.object({
   // The student's own time zone, for the month the move counts in.
   timeZone: z.string().optional(),
 });
+
+// ── bookings/setup-needed ───────────────────────────────────
+
+export const setupNeededBodySchema = z.object({ studentId });

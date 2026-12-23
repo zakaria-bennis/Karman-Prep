@@ -84,6 +84,11 @@ export default async function BillingPage({
               Renewal is set.
             </p>
           )}
+          {renewal && !set && (
+            <p className={s.problem} role="alert">
+              Stripe hasn&apos;t confirmed the renewal yet. Reload this page in a minute.
+            </p>
+          )}
           {sync.state === "error" && (
             <p className={s.problem} role="alert">
               We couldn&apos;t reach Stripe just now. Your seats are counted again before renewal.

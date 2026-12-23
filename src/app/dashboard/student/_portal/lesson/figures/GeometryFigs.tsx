@@ -109,6 +109,8 @@ interface OneTriangle {
   names: string[];
   sides: string[];
   angleLabels: string[];
+  /** Too small for the numbers: the arcs alone. */
+  bare?: boolean;
   highlight: number[];
   outlineAt: number;
   from?: number;
@@ -125,7 +127,7 @@ function drawTriangle(t: OneTriangle, key: string) {
     const [j, k] = [(i + 1) % 3, (i + 2) % 3];
     const [u1, u2] = [unit(sub(v[j], v[i])), unit(sub(v[k], v[i]))];
     const right = isRight(deg[i]);
-    const arc = right ? 14 : clamp(14 * Math.sqrt(60 / deg[i]), 12, 26);
+    const arc = right ? 14 : clamp(14 * Math.sqrt(60 / deg[i]), 12, 26) * (t.bare ? 0.7 : 1);
     if (right)
       marks.push(
         <path key={`q${i}`} d={squarePath(v[i], u1, u2)} className={s.thin} data-pop data-at={3} />
@@ -162,7 +164,7 @@ function drawTriangle(t: OneTriangle, key: string) {
       texts.push({ at, text: side, className: s.label, step: 4 });
     }
     const angle = t.angleLabels[i];
-    if (angle)
+    if (angle && !t.bare)
       texts.push({
         at: inAngle(v[i], u1, u2, angle, arc),
         text: angle,
@@ -225,8 +227,20 @@ export function TriangleFig({ fig }: { fig: TriangleFigure }) {
     ? Math.min(150 / (w * (1 + k)), 140 / (h * Math.max(1, k)))
     : Math.min(184 / w, 168 / h);
   const v1 = base.map((p) => mul(p, px));
+  // a triangle too small to hold its angles keeps its arcs and leaves the numbers to the other one
+  const tight = (scale: number) => Math.min(w, h) * px * scale < 58;
   const first = drawTriangle(
-    { v: v1, deg, names, sides, angleLabels, highlight, outlineAt: 0, from: fig.from },
+    {
+      v: v1,
+      deg,
+      names,
+      sides,
+      angleLabels,
+      bare: !!k && tight(1),
+      highlight,
+      outlineAt: 0,
+      from: fig.from,
+    },
     "first"
   );
   const shift: P = [x1 * px + 40 - x0 * px * k, 0];
@@ -239,6 +253,7 @@ export function TriangleFig({ fig }: { fig: TriangleFigure }) {
           names: names.map((n) => (n ? `${n}′` : "")),
           sides: sides.map((l) => scaledLabel(l, k)),
           angleLabels,
+          bare: tight(k),
           highlight,
           outlineAt: 1,
         },

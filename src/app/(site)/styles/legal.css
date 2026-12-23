@@ -281,80 +281,42 @@
   }
 }
 
-/* ---------- not found and error: one centred screen on the mist, the way on as round links ---------- */
+/* ---------- a page that did not load: words on the sky, at the left, like every other page's opening ---------- */
 .ks.rl-lost .lost {
   min-height: 100svh;
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  padding: clamp(120px, 16svh, 160px) var(--gutter) clamp(64px, 10svh, 110px);
-  text-align: center;
+  padding: clamp(130px, 21svh, 220px) var(--gutter) clamp(64px, 10svh, 110px);
 }
 .ks.rl-lost .lost-in {
-  width: min(760px, 100%);
   display: grid;
-  gap: 22px;
-  justify-items: center;
+  gap: 18px;
+  justify-items: start;
 }
 .ks.rl-lost .lost h1 {
-  font-size: clamp(38px, 4.8vw, 72px);
-  line-height: 1.12;
-  max-width: 14ch;
+  font-size: clamp(38px, 5vw, 72px);
+  line-height: 1.06;
+  max-width: 16ch;
+  text-align: left;
 }
 .ks.rl-lost .lost .lede {
-  max-width: 30em;
+  max-width: 34ch;
+  text-align: left;
 }
 .ks.rl-lost .lost-links {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
+  align-items: center;
+  gap: 12px 24px;
   margin-top: 8px;
 }
 .ks.rl-lost .lost-links .lk {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  min-height: 50px;
-  padding: 0 20px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--card);
-  color: var(--ink);
-  box-shadow: var(--card-lift);
-  font: inherit;
-  font-size: 16px;
-  font-weight: 800;
-  text-decoration: none;
-  cursor: pointer;
-  transition:
-    transform 0.45s var(--spring),
-    background-color 0.25s var(--out),
-    color 0.25s var(--out);
+  min-height: 48px;
 }
 .ks.rl-lost .lost-links .lk svg {
   width: 15px;
   height: 15px;
-  transition: transform 0.4s var(--spring);
-}
-@media (hover: hover) and (pointer: fine) {
-  .ks.rl-lost .lost-links .lk:hover {
-    background: var(--solid);
-    color: var(--on-solid);
-  }
-  .ks.rl-lost .lost-links .lk:hover svg {
-    transform: translateX(4px);
-  }
-}
-.ks.rl-lost .lost-links .lk:active {
-  transform: scale(0.96);
-  transition-duration: var(--t-press);
-}
-@media (prefers-reduced-motion: reduce) {
-  .ks.rl-lost .lost-links .lk,
-  .ks.rl-lost .lost-links .lk svg {
-    transition: none;
-  }
 }
 /* The cookie page's choice switch (ConsentChoice): two pills, the current choice filled. */
 .ks.rl-legal .consent-choice {

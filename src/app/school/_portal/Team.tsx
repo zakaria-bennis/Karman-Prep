@@ -154,6 +154,7 @@ export function AddTeacher() {
   const show = () => {
     setSent(null);
     setEmail("");
+    act.clear();
     setOpen(true);
   };
   return (

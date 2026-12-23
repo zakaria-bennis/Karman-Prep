@@ -14,9 +14,9 @@ const lesson: Lesson = {
     x: [-2, 7],
     y: [-5, 9],
     draw: [
-      { parabola: [1, 2, -3], label: "y = x^2 - 4x + 1", tone: "warm" },
-      { line: [2, -4], label: "y = 2x - 4", tone: "blue" },
-      { point: [1, -2], label: "(1, -2)", tone: "green" },
+      { parabola: [1, 2, -3], label: "y = x² − 4x + 1", tone: "warm" },
+      { line: [2, -4], label: "y = 2x − 4", tone: "blue" },
+      { point: [1, -2], label: "(1, −2)", tone: "green" },
       { point: [5, 6], label: "(5, 6)", tone: "green" },
     ],
   },

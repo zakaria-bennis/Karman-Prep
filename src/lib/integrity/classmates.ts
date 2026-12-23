@@ -94,15 +94,15 @@ export async function classmateMisses(
         question_id: string;
         student_answer: string;
         answered_at: string;
-        quiz_runs: { student_id: string };
+        student_id: string;
       }>(
         (from, to) =>
           d
             .from("quiz_run_responses")
-            .select("question_id, student_answer, answered_at, quiz_runs!inner(student_id)")
+            .select("student_id, question_id, student_answer, answered_at")
             .in("question_id", part)
             .eq("is_correct", false)
-            .in("quiz_runs.student_id", mates)
+            .in("student_id", mates)
             .gte("answered_at", since)
             .order("id")
             .range(from, to),
@@ -112,15 +112,15 @@ export async function classmateMisses(
         question_id: string;
         answer: string | null;
         updated_at: string;
-        exam_sittings: { student_id: string };
+        student_id: string;
       }>(
         (from, to) =>
           d
             .from("exam_responses")
-            .select("question_id, answer, updated_at, exam_sittings!inner(student_id)")
+            .select("student_id, question_id, answer, updated_at")
             .in("question_id", part)
             .eq("is_correct", false)
-            .in("exam_sittings.student_id", mates)
+            .in("student_id", mates)
             .gte("updated_at", since)
             .order("sitting_id")
             .order("question_id")
@@ -149,8 +149,8 @@ export async function classmateMisses(
     }
     for (const r of runs)
       out.push({
-        id: r.quiz_runs.student_id,
-        classmate: nameOf.get(r.quiz_runs.student_id) ?? "a classmate",
+        id: r.student_id,
+        classmate: nameOf.get(r.student_id) ?? "a classmate",
         questionId: r.question_id,
         answer: r.student_answer,
         at: Date.parse(r.answered_at),
@@ -159,8 +159,8 @@ export async function classmateMisses(
     for (const e of exams)
       if (e.answer)
         out.push({
-          id: e.exam_sittings.student_id,
-          classmate: nameOf.get(e.exam_sittings.student_id) ?? "a classmate",
+          id: e.student_id,
+          classmate: nameOf.get(e.student_id) ?? "a classmate",
           questionId: e.question_id,
           answer: e.answer,
           at: Date.parse(e.updated_at),

@@ -220,7 +220,7 @@ export async function markReadAction(id: string): Promise<{ ok: boolean }> {
   return { ok: true };
 }
 
-/** A parent writes to the tutor and the team, or asks to miss, move or book a session. */
+/** A parent writes to the tutor and the team, or says a class will be missed. */
 export async function sendMessageAction(input: {
   studentId: string;
   kind: string;

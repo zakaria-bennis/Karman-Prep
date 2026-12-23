@@ -59,32 +59,37 @@ function Fact({ name, children }: { name: string; children: ReactNode }) {
 
 function SatSheet({
   v,
+  held,
   open,
   onClose,
   onSaved,
 }: {
   v: StudentView;
+  /** The dates as last saved, on this page or before it. */
+  held: string[];
   open: boolean;
   onClose: () => void;
   onSaved: (chosen: string[]) => void;
 }) {
   return (
     <Sheet open={open} title={`${v.first}'s SAT`} onClose={onClose}>
-      {open && <SatDays v={v} onClose={onClose} onSaved={onSaved} />}
+      {open && <SatDays v={v} held={held} onClose={onClose} onSaved={onSaved} />}
     </Sheet>
   );
 }
 
 function SatDays({
   v,
+  held,
   onClose,
   onSaved,
 }: {
   v: StudentView;
+  held: string[];
   onClose: () => void;
   onSaved: (chosen: string[]) => void;
 }) {
-  const [chosen, setChosen] = useState(v.sat.chosen);
+  const [chosen, setChosen] = useState(held);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const list = satChecklist(v.sat.offered, chosen);
@@ -234,7 +239,7 @@ export function StudentFacts({
           <p>{v.last ? "Nothing booked since" : `${v.first} books it on your calendar.`}</p>
         )}
       </Fact>
-      <SatSheet v={v} open={open} onClose={() => setOpen(false)} onSaved={setSat} />
+      <SatSheet v={v} held={sat} open={open} onClose={() => setOpen(false)} onSaved={setSat} />
     </section>
   );
 }

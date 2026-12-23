@@ -1,12 +1,18 @@
 /*
- * When the remix is on, and how many a student may have in a day. Off until the founder turns it on, since
- * every new one costs money (docs in the pull request: about 10 to 25 cents each).
+ * When the remix is on, who writes it, and how many a student may have in a day. Off until the founder turns
+ * it on, since every new one costs money: about 10 to 25 cents each from Claude Opus, an estimated 1 to 4
+ * from Karman's own AI (src/lib/ai). Opus writes them until QUESTION_REMIX_WRITER=karman, which waits for a
+ * trial on real questions: a wrong key does more harm than the money saved. The checks are the same for both.
  */
 import { z } from "zod";
+import { aiReady } from "@/lib/ai/host";
 import type { PlanId } from "@/lib/plans/catalog";
 
+export const byKarman = (env: Record<string, string | undefined>): boolean =>
+  env.QUESTION_REMIX_WRITER === "karman";
+
 export const remixOn = (env: Record<string, string | undefined>): boolean =>
-  env.QUESTION_REMIX === "on" && !!env.ANTHROPIC_API_KEY?.trim();
+  env.QUESTION_REMIX === "on" && (byKarman(env) ? aiReady(env) : !!env.ANTHROPIC_API_KEY?.trim());
 
 /** New ones a day, a first guess until the founder says: the plans with the full ask bar, and the rest. */
 const FULL = 10;
@@ -16,11 +22,16 @@ export const dailyRemixes = (plan: PlanId): number => (HAS_FULL.has(plan) ? FULL
 /** One that could not be written costs money too, and is not counted as one of theirs: this many a day. */
 export const FAILED_MOST = 3;
 
-/** New ones a day for all students together, so a busy day has a known top price. QUESTION_REMIX_MOST changes it. */
-const EVERYONE = 100;
+/** New ones a day for all students together, so a busy day has a known top price: about $25 either way.
+ *  QUESTION_REMIX_MOST changes it. */
+const EVERYONE = { opus: 100, karman: 800 };
 export const remixesForEveryone = (env: Record<string, string | undefined>): number => {
   const said = Number(env.QUESTION_REMIX_MOST);
-  return env.QUESTION_REMIX_MOST?.trim() && Number.isInteger(said) && said >= 0 ? said : EVERYONE;
+  return env.QUESTION_REMIX_MOST?.trim() && Number.isInteger(said) && said >= 0
+    ? said
+    : byKarman(env)
+      ? EVERYONE.karman
+      : EVERYONE.opus;
 };
 
 /** Writing one takes a minute or two. One still "making" after this was cut off, and is asked for afresh. */

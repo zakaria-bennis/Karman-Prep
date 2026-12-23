@@ -37,6 +37,9 @@ export interface BookingRow {
   rescheduled_from: string | null;
   confirmation_email_sent: boolean;
   cancellation_email_sent: boolean;
+  /** What the family asked to work on, and their line to the tutor. */
+  work_on: string[];
+  note: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -158,6 +161,8 @@ export interface InsertBookingInput {
   zoom_start_url: string | null;
   scheduled_start: string;
   scheduled_end: string;
+  work_on?: string[];
+  note?: string | null;
 }
 
 export async function insertBooking(input: InsertBookingInput): Promise<BookingRow> {

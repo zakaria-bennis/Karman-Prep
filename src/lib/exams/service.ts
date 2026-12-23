@@ -7,7 +7,6 @@
  */
 import type { ExamPath } from "@/lib/quiz/signals";
 import { toCatalogStudentQuestion } from "@/lib/catalog-practice/delivery-contract";
-import { gradeAgainst } from "@/lib/assembler/run-view";
 import { predictedFromRange } from "@/lib/student/progress";
 import { scoredResult } from "./scored-result";
 import type { StudentQuizQuestion } from "@/types/quiz";
@@ -28,10 +27,14 @@ import {
   type PlannedModule,
   type SittingPlan,
 } from "./plan";
-import { laterOf, rowsFor, saveOpen } from "./answers";
+import { rowsFor, saveOpen } from "./answers";
+import { gradedAnswers, gradeModule } from "./grading";
 import { loadExamQuestions, unservableIds, type ExamQuestion } from "./questions";
 import { MODULE_SHAPE } from "@/lib/sat-engine/blueprint";
-import { buildResult, chooseRoute, type ExamResult, type GradedAnswer } from "./result";
+import { dayKey } from "@/lib/student/streak";
+import { readNotes } from "@/lib/student-memory/store";
+import { heldSkills } from "./held";
+import { buildResult, chooseRoute, type ExamResult } from "./result";
 import {
   completePicks,
   completeSitting,
@@ -48,9 +51,7 @@ import {
   sittingById,
   paceNorms,
   sittingsOf,
-  skill72Tags,
   studentFacts,
-  writeResponses,
   type ResponseRow,
   type SittingRecord,
 } from "./store";
@@ -121,102 +122,7 @@ export type Access = {
 };
 
 // ---------------------------------------------------------------------------------------------------
-// Grading and moving the sitting on
-
-function graded(
-  part: PlannedModule,
-  questions: Map<string, ExamQuestion>,
-  saved: Map<string, ResponseRow>
-): { rows: ResponseRow[]; answers: GradedAnswer[] } {
-  const rows: ResponseRow[] = [];
-  const answers: GradedAnswer[] = [];
-  part.questionIds.forEach((id, position) => {
-    const q = questions.get(id);
-    const prior = saved.get(id);
-    const answer = prior?.answer ?? null;
-    const correct = q && answer ? gradeAgainst(answer, q.snapshot) : false;
-    const trial = part.trialIds.includes(id);
-    rows.push({
-      module: part.key,
-      position,
-      question_id: id,
-      answer,
-      is_correct: correct,
-      trial,
-      seconds: prior?.seconds ?? 0,
-      changes: prior?.changes ?? 0,
-      flagged: prior?.flagged ?? false,
-      answered_at: prior?.answered_at ?? null,
-    });
-    if (q)
-      answers.push({
-        module: part.key,
-        item: q.engine,
-        correct,
-        trial,
-        answered: !!answer,
-        seconds: prior?.seconds ?? 0,
-        skill72: null,
-      });
-  });
-  return { rows, answers };
-}
-
-/** Grades a module from its saved answers; `latest` (the submit's own answers) is laid over them, so
- *  a submit sent again after one that failed halfway grades what the student has now. */
-async function gradeModule(
-  sitting: SittingRecord,
-  part: PlannedModule,
-  latest: readonly ResponseRow[] = []
-): Promise<GradedAnswer[]> {
-  const [questions, responses] = await Promise.all([
-    loadExamQuestions(part.questionIds),
-    readResponses(sitting.id),
-  ]);
-  const saved = new Map(
-    responses.filter((r) => r.module === part.key).map((r) => [r.question_id, r])
-  );
-  for (const row of latest) saved.set(row.question_id, laterOf(saved.get(row.question_id), row));
-  const { rows, answers } = graded(part, questions, saved);
-  await writeResponses(sitting.id, rows);
-  return answers;
-}
-
-/** Graded answers of modules already graded (from the saved rows). */
-async function gradedAnswers(
-  sitting: SittingRecord,
-  plan: SittingPlan,
-  keys: readonly ModuleKey[]
-) {
-  const modules = keys.map((key) => moduleOf(plan, key));
-  const ids = modules.flatMap((m) => m.questionIds);
-  const [questions, responses, tags] = await Promise.all([
-    loadExamQuestions(ids),
-    readResponses(sitting.id),
-    skill72Tags(ids),
-  ]);
-  const byId = new Map(responses.map((r) => [r.question_id, r]));
-  const answers: GradedAnswer[] = [];
-  for (const part of modules) {
-    for (const id of part.questionIds) {
-      const q = questions.get(id);
-      const row = byId.get(id);
-      if (!q) continue;
-      const correct =
-        row?.is_correct ?? (row?.answer ? gradeAgainst(row.answer, q.snapshot) : false);
-      answers.push({
-        module: part.key,
-        item: q.engine,
-        correct,
-        trial: part.trialIds.includes(id),
-        answered: !!row?.answer,
-        seconds: row?.seconds ?? 0,
-        skill72: tags.get(id) ?? null,
-      });
-    }
-  }
-  return answers;
-}
+// Moving the sitting on
 
 const minutesUsed = (part: PlannedModule) =>
   part.startedAt && part.endedAt
@@ -247,14 +153,21 @@ async function history(sitting: SittingRecord, userId: string | null) {
     })),
   ].sort((a, b) => a.at.localeCompare(b.at));
   const lastExam = [...earlierSittings].sort((a, b) => b.at.localeCompare(a.at))[0];
-  return { earlier: scored.map((s) => s.total), previousTotal: lastExam?.total ?? null };
+  return {
+    earlier: scored.map((s) => s.total),
+    previousTotal: lastExam?.total ?? null,
+    lastAt: lastExam?.at ?? null,
+  };
 }
 
 async function finish(sitting: SittingRecord, plan: SittingPlan, userId: string | null, now: Date) {
   const answers = await gradedAnswers(sitting, plan, MODULE_ORDER);
   const route = (key: "rw2" | "m2") =>
     moduleOf(plan, key).kind === "harder" ? "harder" : "easier";
-  const { earlier, previousTotal } = await history(sitting, userId);
+  const [{ earlier, previousTotal, lastAt }, notes] = await Promise.all([
+    history(sitting, userId),
+    userId ? readNotes(userId) : [],
+  ]);
   const result = buildResult({
     form: sitting.form,
     answers,
@@ -267,6 +180,8 @@ async function finish(sitting: SittingRecord, plan: SittingPlan, userId: string 
     completedAt: now,
     norms: await paceNorms(),
   });
+  const held = heldSkills(answers, notes, lastAt && dayKey(lastAt));
+  if (held.length) result.held = held;
   await completeSitting(sitting.id, result, result.coins);
   // a tutor's choice of this exam is homework: it ticks itself off here
   await completePicks(userId, sitting.form, now);
