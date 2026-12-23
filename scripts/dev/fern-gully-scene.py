@@ -67,6 +67,11 @@ kit.scatter("roof", over, np.stack([p[:, 0], p[:, 1], np.maximum(high, 0) + rng.
 q = np.stack([rng.uniform(-24, 24, 120), rng.uniform(26, 68, 120)], -1)
 kit.scatter("beyond", canopy, np.stack([q[:, 0], q[:, 1], land(q[:, 0], q[:, 1])], -1), rng.uniform(0.9, 1.6, 120), [3, 2], 0.05)
 
+# the slopes above the rock, last of all so that nothing before them moves
+above = lambda x, y: np.clip((np.abs(x - middle(y)) - 7.5) / 1.5, 0, 1)  # noqa: E731
+woods.strew("high ferns", ferns, land, 4200, (-26, 26, 4, 32), (0.9, 2.1), [1, 2, 2, 1], above, -0.02, 0.3)
+woods.strew("high shrubs", woods.every("shrub_02", "LOD1"), land, 260, (-26, 26, 6, 32), (0.8, 1.5), None, above, 0.05)
+
 import bpy  # noqa: E402
 
 for m in list(bpy.data.materials):

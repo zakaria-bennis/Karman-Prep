@@ -465,6 +465,11 @@ def render(out, width, height, samples, eye, pitch, half, mist=None, bounces=5):
         c.sample_clamp_indirect, c.sample_clamp_direct = 1.5, 12  # or leaves in the sun leave white specks
 
     bpy.app.handlers.render_init.append(settings)
+    part = os.environ.get("PLACE_PART")  # "left,right,bottom,top" from 0 to 1: only that corner, for woods-patch.py
+    if part:
+        r = scene.render
+        r.use_border, r.use_crop_to_border = True, False
+        r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = map(float, part.split(","))
     kit.render(out, width, height, samples, eye, pitch, half)
     if not mist or edges:
         return
@@ -473,7 +478,8 @@ def render(out, width, height, samples, eye, pitch, half, mist=None, bounces=5):
     fog(*mist)
     airy["on"] = True
     kit.render(out + ".air.exr", width // 2, height // 2, samples, eye, pitch, half)
-    compose(out, eye, mist[0], mist[1][3])
+    if not part:
+        compose(out, eye, mist[0], mist[1][3])
 
 
 # python scripts/dev/woods-kit.py <picture.exr> <eye> <thickness> <end> <edges.exr>: lays the air again, with clean edges
