@@ -17,6 +17,7 @@ vec2 stir(vec2 at, float far) {
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float sky = step(50000., far), water = mask(at);
+  if (water > .5) far = reach(at);
   // shadows of small clouds, and wind, cross the lake
   vec2 ground = dir.xy / dir.y * far / 5200.;
   float cloud = smoothstep(.52, .70, noise(ground * .8 + vec2(-uTime * .0010, uTime * .0004)));
