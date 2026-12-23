@@ -28,13 +28,31 @@ export function Sheet({ ask, onClose }: { ask: Ask | null; onClose: () => void }
   const [error, setError] = useState<string | null>(null);
   const [sending, start] = useTransition();
   const box = useRef<HTMLTextAreaElement>(null);
+  /** What the words in the box were written about. */
+  const about = useRef("");
 
   useEffect(() => {
     if (!ask) return;
     setError(null);
+    // words left unsent wait for the same ask, and never show under another
+    const now = `${ask.kind} ${ask.sessionId ?? ""}`;
+    if (about.current !== now) setBody("");
+    about.current = now;
     const from = document.activeElement as HTMLElement | null;
     const t = window.setTimeout(() => box.current?.focus(), 240);
-    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") return onClose();
+      // Tab stays in the sheet: from the last control round to the first, and the other way
+      const form = box.current?.form;
+      if (e.key !== "Tab" || !form) return;
+      const all = form.querySelectorAll<HTMLElement>("textarea, button:not(:disabled)");
+      const at = document.activeElement;
+      const out = !form.contains(at);
+      if (e.shiftKey ? out || at === all[0] : out || at === all[all.length - 1]) {
+        e.preventDefault();
+        all[e.shiftKey ? all.length - 1 : 0].focus();
+      }
+    };
     window.addEventListener("keydown", key);
     return () => {
       window.clearTimeout(t);
