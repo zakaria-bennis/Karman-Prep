@@ -242,7 +242,7 @@
   border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent);
 }
 /* a service's name stays whole: the card breaks long words anywhere, which split "Supabase" in two */
-.ks .legal td:first-child {
+.ks .legal td:first-child a {
   overflow-wrap: normal;
 }
 .ks .legal th {
