@@ -17,6 +17,8 @@
 //   · meeting:write:registrant:admin    (for adding registrants)
 // ============================================================
 
+import { giveUp } from "@/lib/integrations/outside";
+
 const ZOOM_OAUTH_URL = "https://zoom.us/oauth/token";
 const ZOOM_API_BASE = "https://api.zoom.us/v2";
 
@@ -71,6 +73,7 @@ async function getAccessToken(): Promise<string> {
   const res = await fetch(
     `${ZOOM_OAUTH_URL}?grant_type=account_credentials&account_id=${encodeURIComponent(accountId)}`,
     {
+      signal: giveUp(),
       method: "POST",
       headers: { Authorization: `Basic ${basic}` },
     }
@@ -112,6 +115,7 @@ async function callZoom<T>(opts: ZoomRequestOptions): Promise<T> {
   );
 
   const res = await fetch(url, {
+    signal: giveUp(),
     method: opts.method,
     headers: {
       Authorization: `Bearer ${token}`,
