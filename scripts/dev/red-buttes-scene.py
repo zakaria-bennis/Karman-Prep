@@ -9,7 +9,7 @@ scanned, the dry brush is grown (deserts-brush.py). public/places/red-buttes/CRE
     python $A 2k rustig_koppie_puresky rogland_moonlit_night      for the light; the skies one sees are 16k
     python $A 1k namaqualand_rocks_01 namaqualand_boulders_01 namaqualand_boulder_02 namaqualand_boulder_04
     for l in day night; do python scripts/dev/red-buttes-scene.py $l /tmp/buttes/red-buttes-$l.exr 2560 1600 192; done
-    PLACE_SKY=<16k rustig_koppie_puresky.hdr>:150:0:0.42 PLACE_STARS=<rogland_moonlit_night.hdr>:-60:9 \
+    PLACE_SKY=<16k rustig_koppie_puresky.hdr>:150:0:0.42 PLACE_STARS=37.03:237:19.6:0.045:-97 \
         python scripts/dev/deserts-plate.py red-buttes /tmp/buttes 2.6 1.5 25 1.0 1.0
 """
 import importlib
@@ -128,7 +128,7 @@ desert.strew("fallen blocks", blocks, land, 1.6, 60, 1300, 0.52, 0.4, 4.0, 5, 0.
 desert.strew("great blocks", blocks, land, 0.42, 1300, 3050, 0.52, 1.6, 9.0, 5, 0.25, fallen, 0.5, seed=16)
 
 if light == "night":
-    desert.sky("rogland_moonlit_night", 97, 32, 3.3, (0.95, 0.97, 1), 0.26, soft=0.008)
+    desert.sky("rogland_moonlit_night", 97, 32, 3.3, (1, 1, 1), 0.26, soft=0.008)
 else:
     desert.sky("rustig_koppie_puresky", 97, 27, 7.0, (1, 0.90, 0.77), 0.80, soft=0.0093)
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=True)
