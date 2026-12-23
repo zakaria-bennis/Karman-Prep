@@ -20,7 +20,7 @@ light, out, width, height, samples = m.arguments()
 EYE, PITCH, HALF = 1.1, 4.6, 25.0
 kit.start()
 land = m.Truth(43.705, -110.715, 300.0, ["12/T/WP/2018/6/S2A_12TWP_20180612_1_L2A"], 16000, tall=1.05)
-land.sharpen(["WY_GrandTetonNP_D22"], 12, (-6500, 6500, 2000, 12500), 3.0).unlit(135.7, 63.8)
+land.sharpen(["WY_GrandTetonNP_D22"], 12, (-6500, 6500, 2000, 12500), 3.0).unlit(135.7, 63.8).aerial((-6000, 6000, 500, 11500), 1.5)
 lump, swell, blot, small = m.soft(14, 3), m.soft(30, 4), m.soft(9, 6), m.soft(5, 7)
 
 
@@ -46,12 +46,14 @@ c = p.tone(p.seen(land), 0.505, 0.95, 0.80)
 crack, coarse, fine = p.relief("marble_cliff_05", 62, 0.4), p.relief("marble_cliff_05", 210, 1.1), p.relief("marble_cliff_05", 23, 1.9)
 both = p.sum("ADD", p.sum("MULTIPLY", crack, 0.40), p.sum("ADD", p.sum("MULTIPLY", coarse, 0.28), p.sum("MULTIPLY", fine, 0.32)))
 bright = p.node("ShaderNodeRGBToBW", c).outputs[0]
+true = p.grain(land)  # ledges, chutes, scree and single trees, from the air
+fleck = p.sum("SUBTRACT", p.sum("MINIMUM", p.node("ShaderNodeRGBToBW", true).outputs[0], 1.6), 1.0)
 up = p.node("ShaderNodeSeparateXYZ", p.node("ShaderNodeNewGeometry").outputs["Normal"]).outputs[2]
 holds = p.sum("MULTIPLY", p.sum("MINIMUM", p.sum("SUBTRACT", up, 0.55), 0.0), 0.9)  # too steep for snow to lie
-snow = p.ramp(p.sum("ADD", p.sum("ADD", bright, holds), p.sum("MULTIPLY", p.sum("SUBTRACT", both, 0.5), 0.5)), (0.34, 0.0), (0.41, 1.0))
+snow = p.ramp(p.sum("ADD", p.sum("ADD", bright, holds), p.sum("ADD", p.sum("MULTIPLY", p.sum("SUBTRACT", both, 0.5), 0.28), p.sum("MULTIPLY", fleck, 0.16))), (0.34, 0.0), (0.40, 1.0))
 stone = p.mix(0.5, p.tone(p.scan("marble_cliff_05", "diff", 110, 0.3), 0.5, 0.35, 0.50), (0.118, 0.108, 0.102, 1))
 bare = p.mix(p.sum("MULTIPLY", p.number("steep"), p.ramp(bright, (0.10, 0.25), (0.35, 0.95))), c, stone)
-bare = p.mix(1.0, bare, p.ramp(both, (0.25, 0.32), (0.75, 1.45)), "MULTIPLY")
+bare = p.mix(1.0, p.mix(1.0, bare, true, "MULTIPLY"), p.ramp(both, (0.25, 0.66), (0.75, 1.22)), "MULTIPLY")
 c = p.mix(snow, bare, p.mix(0.35, c, (0.84, 0.87, 0.91, 1)))
 grass = p.mix(p.relief("leafy_grass", 47), p.tone(p.scan("leafy_grass", "diff", 5), 0.5, 0.85, 0.9), p.tone(p.scan("leafy_grass", "diff", 23, 0.8), 0.49, 0.9, 1.0))
 grass = p.mix(1.0, grass, p.ramp(p.number("blot"), (0.3, 0.7), (0.7, 1.12)), "MULTIPLY")
@@ -59,7 +61,7 @@ p.put(p.mix(p.number("near"), c, grass), p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value, p.body.inputs["Specular IOR Level"].default_value = 0.95, 0.1
 bump = p.node("ShaderNodeBump", p.ramp(p.number("steep"), (0.0, 0.12), (0.5, 0.9)))
 bump.inputs["Distance"].default_value = 7.0
-p.put(both, bump.inputs["Height"])
+p.put(p.sum("ADD", both, p.sum("MULTIPLY", fleck, 0.45)), bump.inputs["Height"])
 p.put(bump.outputs[0], p.body.inputs["Normal"])
 turf.data.materials.append(p.m)
 

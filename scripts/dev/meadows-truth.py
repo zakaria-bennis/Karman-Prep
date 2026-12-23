@@ -148,6 +148,65 @@ class Truth:
         self.sure = None if known.mean() > 0.995 else np.clip(distance_transform_edt(small)[1:-1, 1:-1] * step * 8 / 150 - 0.1, 0, 1).astype("f4")
         return self
 
+    def aerial(self, box, metres=1.5, near=22.0):
+        """The grain of the land from aeroplane photographs (NAIP and orthoimagery, USDA and U.S. Geological Survey, public
+        domain; the United States only) for a `box` of the view, as in `sharpen`: every dot against what lies `near`
+        metres around it, so that the shade of that day goes and rock, scree, bushes and tracks stay. Writes a picture
+        for the kit's Paint.grain: middle gray is no change."""
+        import subprocess
+        import time
+
+        import rasterio
+        from PIL import Image
+        from rasterio.enums import Resampling
+        from rasterio.transform import Affine, from_bounds
+        from rasterio.warp import reproject, transform
+
+        a, b, c, d = self.grain_box = box
+        lat, lon = map(float, os.path.basename(self.kept).split("_")[:2])
+        self.grain_file = f"{self.kept[:-4]}-aerial-{math.degrees(self.turn):.0f}-{'_'.join(map(str, box))}-{metres}-{near}.png"
+        if os.path.exists(self.grain_file):
+            return self
+        flat = f"+proj=aeqd +lat_0={lat} +lon_0={lon} +datum=WGS84 +units=m"
+        s, k = math.sin(self.turn), math.cos(self.turn)
+        grid = Affine(k * metres, s * metres, k * a + s * c, -s * metres, k * metres, -s * a + k * c)
+        out = np.zeros((3, int((d - c) / metres), int((b - a) / metres)), "u1")
+        gx, gy = np.meshgrid(np.linspace(a, b, 60), np.linspace(c, d, 60))
+        px, py = (np.array(v) for v in transform(flat, "EPSG:3857", (k * gx + s * gy).ravel(), (-s * gx + k * gy).ravel()))
+        side = 1500 * metres / math.cos(math.radians(lat))
+        folder = os.path.join(ROOT, "naip")
+        os.makedirs(folder, exist_ok=True)
+        tiles = sorted({(int(u // side), int(v // side)) for u, v in zip(px, py)})
+        for n, (i, j) in enumerate(tiles):
+            edge = i * side, j * side, (i + 1) * side, (j + 1) * side
+            file = f"{folder}/{metres}-{lat:.2f}-{i}-{j}.jpg"
+            for turn in range(6):
+                if os.path.exists(file):
+                    break
+                url = "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer/exportImage?bbox={:.2f},{:.2f},{:.2f},{:.2f}&bboxSR=3857&imageSR=3857&size=1500,1500&format=jpg&f=image".format(*edge)
+                subprocess.run(["curl", "-s", "--max-time", "120", "-o", file + ".part", url], check=False)
+                try:
+                    Image.open(file + ".part").load()
+                    os.rename(file + ".part", file)
+                except OSError:
+                    time.sleep(5 * (turn + 1))
+            print("aerial", n + 1, "of", len(tiles), os.path.exists(file), flush=True)
+            if not os.path.exists(file):
+                continue
+            rgb = np.asarray(Image.open(file).convert("RGB")).transpose(2, 0, 1)
+            for band in range(3):
+                part = np.zeros(out.shape[1:], "u1")
+                reproject(rgb[band], part, src_transform=from_bounds(*edge, 1500, 1500), src_crs="EPSG:3857", dst_transform=grid, dst_crs=flat, resampling=Resampling.bilinear, num_threads=2)
+                np.maximum(out[band], part, out=out[band])
+        Image.fromarray(out.transpose(1, 2, 0)).save(self.grain_file[:-4] + "-photo.jpg", quality=92)
+        known = out[1] > 0
+        for band in range(3):
+            v = (out[band].astype("f4") / 255) ** 2.2 + 0.012
+            v /= gaussian_filter(v, near / metres)  # against its surroundings
+            out[band] = np.where(known, np.clip(v ** (1 / 2.2) * 127.5, 0, 255), 127.5)
+        Image.fromarray(out.transpose(1, 2, 0)).save(self.grain_file)
+        return self
+
     def carve(self, sizes=((430, 60), (200, 30), (92, 14), (42, 6)), least=0.42, seed=3):
         """Gives steep ground back what a survey with a point every thirty metres rounds off: ribs and gullies that run
         downhill, sharp on top, at several sizes (metres wide, metres deep). Call it after `unlit`."""

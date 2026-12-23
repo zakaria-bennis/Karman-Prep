@@ -100,6 +100,17 @@ class Paint:
         n.interpolation = "Cubic"
         return n.outputs[0]
 
+    def grain(self, truth, much=1.0):
+        """The fine grain of the true land from the air (Truth.aerial), to multiply a colour by: 1 is no change."""
+        a, b, c, d = truth.grain_box
+        place = self.node("ShaderNodeMapping", self.node("ShaderNodeNewGeometry").outputs["Position"])
+        place.inputs["Scale"].default_value = (1 / (b - a), -1 / (d - c), 0)
+        place.inputs["Location"].default_value = (-a / (b - a), 1 + c / (d - c), 0)
+        n = self.picture(truth.grain_file, place.outputs[0])
+        n.extension = "CLIP"
+        colour = self.mix(n.outputs[1], (0.2122, 0.2122, 0.2122, 1), n.outputs[0])  # outside it: no change
+        return self.mix(much, (1, 1, 1, 1), self.mix(1.0, colour, (4.71, 4.71, 4.71, 1), "MULTIPLY"))
+
     def tone(self, c, hue=0.5, sat=1.0, value=1.0):
         return self.node("ShaderNodeHueSaturation", hue, sat, value, 1.0, c).outputs[0]
 

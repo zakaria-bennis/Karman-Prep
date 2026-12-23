@@ -6,6 +6,7 @@
   Drawn 5% taller.
 - **Colours of the land, its snow and where its woods stand:** contains modified Copernicus Sentinel data 2018
   (Sentinel-2).
+- **Grain of the rock and the valley floor:** NAIP and orthoimagery, USDA and U.S. Geological Survey (public domain).
 - **Trees and bushes:** Fir Tree 01, Fir Sapling Medium, Searsia Lucida, Searsia Burchellii. Poly Haven, CC0.
 - **Flowers:** Flower Ursinia (recoloured as balsamroot and white daisies), Flower
   Stinkkruid, Dandelion 01, Celandine 01, Shrub 03. Poly Haven, CC0.
