@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   ...pageMeta(
     ROUTES.call,
     `Karman Prep: Book a free ${CALL_MINUTES}-minute call`,
-    `Pick a day and a time for a free ${CALL_MINUTES}-minute call with Karman. We answer your questions about private SAT tutoring and the cohort.`
+    `Pick a time for a free ${CALL_MINUTES}-minute call about private SAT tutoring with Karman.`
   ),
   robots: { index: false },
 };
