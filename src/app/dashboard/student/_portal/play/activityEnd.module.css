@@ -434,8 +434,16 @@
   margin: -6px 0;
 }
 
-.factIcon[data-flame] {
-  color: #f2a93b;
+/* the streak's flame rises over its words, so the line sits a little low in its row */
+.streak {
+  display: grid;
+  align-items: center;
+  height: 44px;
+  margin: -6px 0;
+}
+
+.streak > span {
+  translate: 0 4px;
 }
 
 .levelRow small {

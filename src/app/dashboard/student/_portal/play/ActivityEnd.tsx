@@ -21,6 +21,7 @@ import { formatClock, trialLevel } from "@/lib/student/time-trial";
 import { Buddy } from "../HomeworkBuddy";
 import hw from "../homework.module.css";
 import lib from "../library.module.css";
+import { StreakLine } from "../flame/StreakFlame";
 import { Icon } from "../practice";
 import { Numeral } from "@/components/portal-kit/Numeral";
 import { ChallengeResults, MultiplierRoll } from "./ChallengeResults";
@@ -150,12 +151,11 @@ export function nextFor(view: EndView, share: number, a: EndActions) {
 
 function Streak({ days }: { days: number }) {
   return (
-    <>
-      <span className={o.factIcon} data-flame>
-        <Icon name="flame" size={30} />
-      </span>
-      <b>{days} day streak</b>
-    </>
+    <span className={o.streak}>
+      <StreakLine days={days} kept>
+        <b>{days} day streak</b>
+      </StreakLine>
+    </span>
   );
 }
 

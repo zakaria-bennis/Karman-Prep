@@ -32,21 +32,27 @@ describe("the streak's flame", () => {
   });
 
   it("burns low until the day's first task, then leaps up once", () => {
-    const { rerender, unmount } = render(<StreakFlame days={6} kept={false} />);
+    const { rerender, unmount } = render(<StreakFlame days={6} kept={false} leaps />);
     expect(document.querySelector("[data-low]")).not.toBeNull();
     expect(leap).not.toHaveBeenCalled();
-    rerender(<StreakFlame days={7} kept />);
+    rerender(<StreakFlame days={7} kept leaps />);
     expect(document.querySelector("[data-low]")).toBeNull();
     expect(src()).toBe("/images/streak/middle.webp");
     expect(leap).toHaveBeenCalledTimes(1);
     unmount();
-    render(<StreakFlame days={7} kept />);
+    render(<StreakFlame days={7} kept leaps />);
     expect(leap).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaps on Today only, so another page never spends the day's leap", () => {
+    render(<StreakFlame days={7} kept />);
+    expect(leap).not.toHaveBeenCalled();
+    expect(window.localStorage.length).toBe(0);
   });
 
   it("holds still when motion is turned off", () => {
     still = true;
-    render(<StreakFlame days={7} kept />);
+    render(<StreakFlame days={7} kept leaps />);
     expect(src()).toBe("/images/streak/middle-still.webp");
     expect(leap).not.toHaveBeenCalled();
   });

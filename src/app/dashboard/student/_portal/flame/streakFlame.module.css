@@ -1,6 +1,13 @@
 /* The streak's flame (StreakFlame.tsx). It grows upward from its coal. */
+.line {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
 .flame {
   position: relative;
+  zoom: var(--flame, 1);
   flex: none;
   display: grid;
   /* it takes no height of its own, so the words keep their line whatever its size */
@@ -34,10 +41,4 @@
   translate: -50% 0;
   background: radial-gradient(closest-side, rgb(255 132 40 / 0.26), rgb(255 110 30 / 0.1) 55%, transparent);
   pointer-events: none;
-}
-
-@media (max-width: 959px) {
-  .flame {
-    zoom: 0.8;
-  }
 }

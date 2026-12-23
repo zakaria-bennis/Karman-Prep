@@ -121,9 +121,10 @@ an ember on a short streak, a roaring flame on a long one, and full, never "like
 - Days 1 and 2 are a glowing ember, day 3 a small flame, day 7 a middle one, day 14 a large one, day 30 a roar.
 - Until the day's first task it burns a little lower. The first time it is seen after that task, it leaps up.
 - With motion turned off it is a still picture.
-- **Still to build:** the free day (burned down to the ember, and the fox blows it back
-  to life; only the approved fox face), and this flame in the endings, the Library, Progress, Rewards and the Streak
-  saver in place of the flat icon.
+- It is the only flame of the streak now: Today, the quiz endings, the Library, Progress, the Streak saver's question
+  (an ember, which flares back up when the day is kept) and the saver's picture on Rewards. It leaps on Today only.
+- **Still to build:** the free day (burned down to the ember, and the fox blows it back to life; only the approved
+  fox face).
 
 ## Items to weigh against SAT prep before building
 

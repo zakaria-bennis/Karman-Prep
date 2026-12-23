@@ -49,9 +49,7 @@
 }
 
 .today .streak {
-  display: flex;
-  align-items: center;
-  gap: 4px;
+  --flame: 0.8;
   font-size: 15px;
   font-weight: 600;
 }
@@ -130,8 +128,7 @@
 }
 
 /* ---- each icon's own movement ---- */
-.tile [data-a],
-.streak [data-a] {
+.tile [data-a] {
   transform-box: view-box;
   transform-origin: 12px 12px;
 }
@@ -202,12 +199,6 @@
 .tile [data-a="shade"] {
   stroke-dasharray: 0.14 0.86;
   animation: run 2.2s linear infinite;
-}
-
-/* the flame flickers, always */
-.streak [data-a="flick"] {
-  transform-origin: 12px 20px;
-  animation: flick 0.5s ease-in-out infinite alternate;
 }
 
 /* at rest it is only a clock. Under the pointer the fire grows out of the rim and the wind starts. */
@@ -325,12 +316,6 @@
 @keyframes run {
   to {
     stroke-dashoffset: -1;
-  }
-}
-
-@keyframes flick {
-  to {
-    transform: scale(1.06, 0.94) skewX(-3deg);
   }
 }
 
@@ -462,8 +447,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .tile[data-done],
-  .tile [data-a],
-  .streak [data-a="flick"] {
+  .tile [data-a] {
     animation: none !important;
   }
 }

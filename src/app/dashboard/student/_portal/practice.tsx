@@ -13,6 +13,7 @@
 import kit from "@/components/portal-kit/kit.module.css";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { StreakLine } from "./flame/StreakFlame";
 import { usePortalData, useStreak } from "./portalData";
 import { FREE_PLAN } from "@/lib/marketing/offer";
 import { isLocked } from "@/lib/portal/locks";
@@ -156,22 +157,6 @@ const ICONS = {
       <circle cx="16.800" cy="18" r="4.300" fill="#fffdf8" stroke="#3b3442" strokeWidth="1.200" />
       <path data-a="clock" d="M16.800 18v-2.500" stroke="#d8453c" strokeWidth="1.300" />
       <path d="M16.800 18h1.700" stroke="#3b3442" strokeWidth="1.100" />
-    </>
-  ),
-  // a flame with fire in it
-  flame: (
-    <>
-      <path
-        data-a="flick"
-        d="M12 2.500c1.600 4.200 6.300 5.800 6.300 11.600a6.300 6.300 0 0 1-12.600 0c0-3.200 2.100-4.800 2.900-7.400 1.300 1.900 1.700 3.200 2.100 4.800 1-2.700 1.600-5.800 1.300-9z"
-        fill="#ee5a24"
-        stroke="none"
-      />
-      <path
-        d="M12 11c.9 2 3 3 3 5.700a3 3 0 0 1-6 0c0-1.500 1-2.300 1.500-3.500.5.800.8 1.400 1 2.100.4-1.400.6-2.800.5-4.300z"
-        fill="#ffd24a"
-        stroke="none"
-      />
     </>
   ),
   check: <path d="M5 12.500l4.500 4.500L19 7.500" strokeWidth="2.200" />,
@@ -449,8 +434,12 @@ export function Today() {
       <div className={styles.todayHead}>
         <h2>Today</h2>
         <p className={styles.streak}>
-          <Icon name="flame" size={18} />
-          {streak > 0 ? `${streak} day streak` : "Start a streak today"}
+          <StreakLine
+            days={streak}
+            kept={real ? real.today.kept !== false : Object.values(done).some(Boolean)}
+          >
+            {streak > 0 ? `${streak} day streak` : "Start a streak today"}
+          </StreakLine>
         </p>
       </div>
       {real?.access.questionsLeft != null && <FreeLeft left={real.access.questionsLeft} />}

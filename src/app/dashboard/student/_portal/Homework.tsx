@@ -27,7 +27,7 @@ import { HomeworkList } from "./HomeworkList";
 import { HomeworkReinforce } from "./HomeworkReinforce";
 import { Buddy, ClassButton, Ticker } from "./HomeworkBuddy";
 import { ChallengeFlight, firstToday } from "./HomeworkChallenge";
-import { StreakFlame } from "./flame/StreakFlame";
+import { StreakLine } from "./flame/StreakFlame";
 import { DAILY, startOf } from "./homeworkStart";
 import {
   CHALLENGE,
@@ -420,8 +420,7 @@ export default function Homework({
       {planned && check && <LevelCheckLeft {...check} />}
       {kept !== null && (
         <p className={`${lib.glass} ${styles.streak}`}>
-          <span>
-            <StreakFlame days={streak} kept={kept} />
+          <StreakLine days={streak} kept={kept} leaps>
             {streak > 0 ? (
               <>
                 <b>{streak}</b> day streak
@@ -429,7 +428,7 @@ export default function Homework({
             ) : (
               "One task starts a streak"
             )}
-          </span>
+          </StreakLine>
         </p>
       )}
       {!examLast && exam}

@@ -25,8 +25,9 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
+import { StreakLine } from "./flame/StreakFlame";
 import lib from "./library.module.css";
-import { Icon } from "./practice";
+import { usePortalData } from "./portalData";
 import styles from "./progressActivity.module.css";
 import { dateOf, proficientOn, streakOf, todayOf, type DayLog, type Student } from "./progressData";
 import { spanFor, type SpanKey } from "./ProgressGraph";
@@ -187,6 +188,7 @@ export function Calendar({
   const [listing, setListing] = useState(false);
   const head = useRef<HTMLElement>(null);
   const run = useMemo(() => streakOf(student, logs).current, [student, logs]);
+  const keptToday = usePortalData()?.today.kept !== false;
 
   // the two days the calendar rings (founder, 2026-11-16), in the countdown badge's own colors: the
   // day of the SAT in ruby, and the day 30 days before it in gold. Counted as days of the log, so the
@@ -385,8 +387,11 @@ export function Calendar({
             {when.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}
           </h3>
           <p className={styles.streak}>
-            <Icon name="flame" size={18} />
-            <b>{run}</b> day streak
+            <StreakLine days={run} kept={keptToday}>
+              <span>
+                <b>{run}</b> day streak
+              </span>
+            </StreakLine>
           </p>
         </div>
         {log.questions === 0 ? (

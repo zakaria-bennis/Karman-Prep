@@ -45,9 +45,6 @@
 }
 
 .streak > span {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
   translate: 0 3px;
 }
 
@@ -977,6 +974,7 @@
     height: 44px;
     padding: 0 14px 0 12px;
     font-size: 14px;
+    --flame: 0.8;
   }
 
   .homework .streak b {
@@ -984,7 +982,6 @@
   }
 
   .streak > span {
-    gap: 5px;
     translate: 0 2px;
   }
 
