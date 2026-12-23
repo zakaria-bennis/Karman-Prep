@@ -92,7 +92,7 @@ class Inlet:
         back = self.read(self.shore, x, y)  # metres inland, below 0 out in the water
         hill = np.maximum(self.read(self.high, x, y, 1), 0)
         out = -back
-        banks = map_coordinates(self.banks_, [(y - NEAR_) / CELL, (x - WEST_) / CELL], order=1, mode="nearest")
+        banks = map_coordinates(self.banks_, [(y - NEAR_) / CELL, (x - WEST_) / CELL], order=3, mode="nearest")
         # sandbanks fill the mouth; towards the open sea (left, and near on the left) the bed falls away
         open_ = np.clip((-x - 0.20 * y - 40) / 330, 0, 1)
         open_ = np.maximum(open_, np.clip((y - 2500) / 200, 0, 1))
