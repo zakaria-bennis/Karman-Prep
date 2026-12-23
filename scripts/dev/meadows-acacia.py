@@ -124,11 +124,11 @@ def acacia(m, seed, leaf=1.0, dead=False, small=False, hue=0.500, sides=7, **sha
     # ---- leaves: small feathers in tufts on every thin twig, lying nearly flat
     if not dead:
         twig = np.flatnonzero((thick < 0.022) & (at[:, 2] > at[:, 2].max() * (0.3 if small else 0.6)))
-        n = r.poisson(np.where(children[twig] == 0, 9, 3.2) * leaf)
+        n = r.poisson(np.where(children[twig] == 0, 15, 5.5) * leaf)
         root = np.repeat(twig, n)
         n = len(root)
         turn, tip, roll = r.uniform(0, math.tau, n), r.normal(0.12, 0.42, n), r.normal(0, 0.6, n)
-        long = r.uniform(0.12, 0.27, n)
+        long = r.uniform(0.07, 0.19, n)
         e = np.stack([np.cos(turn) * np.cos(tip), np.sin(turn) * np.cos(tip), np.sin(tip)], -1)
         f = np.cross(e, [0, 0, 1.0])
         f /= np.linalg.norm(f, axis=1, keepdims=True)
