@@ -22,7 +22,7 @@ SHOULDER, LIMIT = 0.12, 0.30  # where it starts to lean over, and what it never 
 PLACES = {
     # eye, pitch, half; the water's map (x, y, cell); brightness, share of haze a metre, its colour, power of the shafts
     "forest-stream": {
-        "night sky": 0.12, "day sky": 0.22,
+        "night sky": 0.45, "day sky": 0.22,
         "view": (1.55, -4.5, 29.0), "map": (-4.6, 1.6, 0.0175),
         "day": (1.75, 0.0075, (0.34, 0.42, 0.38), 0.60), "night": (1.9, 0.012, (0.030, 0.036, 0.040), 0.8),
     },

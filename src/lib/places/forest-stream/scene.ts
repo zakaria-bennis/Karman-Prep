@@ -1,13 +1,15 @@
 /* A small stream coming down mossy steps through old firs, sun or moonlight falling through the air between them
  * (scripts/dev/forest-stream-scene.py). */
+import { SHADE } from "@/lib/places/canyons";
 import { loadPlate } from "@/lib/places/plate";
 import { STREAM } from "@/lib/places/streams";
 
 const shader = /* glsl */ `
 #define CURRENT .7
 #define REACH .026
-#define BED .35
+#define BED .08
 ${STREAM}
+${SHADE}
 vec2 stir(vec2 at, float far) {
   vec2 to = at + wind(at, far, .0011);
   float w = wet(at);
@@ -15,7 +17,7 @@ vec2 stir(vec2 at, float far) {
   return to;
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
-  light = carried(light, at, 1.5);
+  light = lifted(carried(light, at, 1.5), .3); // by day the shade opens a little, so words over it read
   // thin mist that wanders between the trunks, and the light in it breathing
   float d = clamp(far, 0., 90.);
   float roll = noise(vec2(at.x * .8 - uTime * .0019, at.y * .9 + uTime * .0008)) * .6

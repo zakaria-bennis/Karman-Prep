@@ -62,6 +62,8 @@ def stone(x, y, size, turn, sink=0.3, kind=None, tilt=0.12):
 for x, y, size, turn, k in (
     (-2.35, 5.0, 1.9, 0.6, 0), (2.6, 5.7, 2.1, 2.2, 3), (-1.9, 7.6, 1.5, 4.0, 8), (2.35, 8.6, 1.7, 1.0, 4), (-2.7, 10.4, 2.3, 3.1, 2),
     (2.9, 12.2, 2.4, 5.0, 1), (-3.0, 14.4, 2.4, 0.2, 6), (1.5, 15.4, 1.8, 2.6, 10), (-1.75, 3.9, 0.75, 1.0, 9), (1.95, 4.1, 0.8, 2.0, 11), (0.75, 3.7, 0.7, 0.7, 9), (1.3, 3.2, 0.5, 2.7, 12),
+    # and a loose row where the water leaves the picture, so it parts and runs on instead of lying flat
+    (-1.05, 3.55, 0.55, 1.1, 8), (-0.55, 3.05, 0.42, 4.1, 10), (-0.05, 3.45, 0.62, 2.2, 7), (0.35, 2.85, 0.40, 0.4, 11), (1.05, 3.65, 0.58, 5.2, 6), (1.5, 3.8, 0.95, 3.3, 9), (1.75, 3.25, 0.6, 0.3, 7), (0.75, 2.60, 0.34, 1.9, 12), (-0.35, 2.55, 0.36, 2.9, 8),
 ):  # fmt: skip
     stone(x, y, size, turn, 0.75 if x < -2.2 and y < 6 else 0.4, k)
 # each step is a dam of stones across the stream
@@ -81,9 +83,9 @@ for _ in range(240):
 CELL, X0, Y0 = 0.035, -4.6, 1.6
 gy, gx = np.meshgrid(Y0 + np.arange(660) * CELL, X0 + np.arange(255) * CELL, indexing="ij")
 solid = rocks.over(ground(gx, gy), X0, Y0, CELL)
-level = s.run("forest-stream", solid, X0, Y0, CELL, 0.15, 15, ground(gx, gy) + 0.20 - 9 * (np.abs(gx - middle(gy)) > half(gy) - 0.3), foam=0.62, thread=0.6, life=0.7)
+level = s.run("forest-stream", solid, X0, Y0, CELL, 0.15, 15, ground(gx, gy) + 0.20 - 9 * (np.abs(gx - middle(gy)) > half(gy) - 0.3), foam=0.42, thread=0.6, life=0.8, rush=(1.7, 0.22, 0.62), heap=1.2, quiet=((1.5, 4.8, 0.75), (1.3, 4.1, 0.45)))
 water = s.water_sheet(level)
-water.data.materials.append(s.water_material(level, ridge=0.0026, ripple=0.0018))
+water.data.materials.append(s.water_material(level, ridge=0.0026, ripple=0.0018, broken=0.7, threads=1.1))
 
 # ---- its ground: moss, needles and wet stones
 moss_scan, dirt = s.height_picture("Ground037"), s.height_picture("ganges_river_pebbles")
@@ -110,7 +112,7 @@ for m in rocks.materials:
     q = s.Paint("", m)
     q.put(q.tone(q.current("Base Color"), 0.55, 0.62), q.body.inputs["Base Color"])
     s.grained(q)
-    s.mossy(q, 0.58, tint=(1.25, 1.10, 0.95))
+    s.mossy(q, 0.55, tint=(0.80, 0.70, 0.56), worn=0.55)
     s.wetted(q, level)
 
 # ---- plants
@@ -139,6 +141,18 @@ spread("far grass", grass, 30000, 9, 60, 0.9, 2.0, s.Wander(3, 17), 0.3, 0.01, 0
 twigs = kit.grab("dry_branches_medium_01", [f"dry_branches_medium_01_{k}" for k in "abc"])
 spread("twigs", twigs, 220, 3, 24, 0.5, 1.0, s.Wander(3, 14), 0.2, 0.0, 0.1, 0.0)
 
+# what the firs have dropped: on the ground, and on the stones as well
+lies = s.Map("lies", (solid,), X0, Y0, CELL)
+
+
+def on_top(x, y):
+    inside = (x > X0 + 0.1) & (x < X0 + 254 * CELL) & (y > Y0) & (y < Y0 + 658 * CELL)
+    return np.where(inside, lies.at(0, x, y), ground(x, y))
+
+
+x, y = s.sow(110000, 2.5, 26, 0.62, 1.2)
+ok = beside(x, y, 0.0) | (on_top(x, y) > ground(x, y) + 0.25)
+s.litter("dropped", on_top, x[ok], y[ok], 0.8, 0.012)
 # ---- the trees
 bark = kit.grab("fir_tree_01", [f"fir_tree_01_{k}_LOD0" for k in "abc"])
 for name, x, y, size, turn in (("a", -5.1, 9.0, 1.5, 0.4), ("b", 5.0, 8.2, 1.45, 2.0), ("c", 4.0, 14.5, 1.5, 4.0), ("a", -4.6, 16.5, 1.6, 3.3)):
