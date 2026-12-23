@@ -149,19 +149,34 @@ describe("Stripe Connect (payment-actions.ts)", () => {
 });
 
 describe("Cal.com connect and disconnect", () => {
+  const calPress = () => new NextRequest("https://karmanprep.com/api/cal/oauth/start");
+
   it("refuses both while viewing, and disconnects nothing", async () => {
     view.viewing = true;
-    const start = await calStart();
-    expect(start.status).toBe(403);
-    expect(await start.json()).toEqual({ error: VIEWING });
+    const start = await calStart(calPress());
+    expect(start.headers.get("location")).toBe(
+      "https://karmanprep.com/tutor?page=account&cal_error=viewing"
+    );
     const off = await calDisconnect();
     expect(off.status).toBe(403);
     expect(cal.clear).not.toHaveBeenCalled();
     expect(cal.authorize).not.toHaveBeenCalled();
   });
 
+  it("goes back to Account with a reason when Cal.com isn't set up here", async () => {
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    cal.authorize.mockImplementationOnce(() => {
+      throw new Error("no client id");
+    });
+    expect((await calStart(calPress())).headers.get("location")).toBe(
+      "https://karmanprep.com/tutor?page=account&cal_error=not_configured"
+    );
+  });
+
   it("still connects and disconnects for a tutor as themself", async () => {
-    expect((await calStart()).status).toBe(307);
+    expect((await calStart(calPress())).headers.get("location")).toBe(
+      "https://cal.test/authorize"
+    );
     expect((await calDisconnect()).status).toBe(200);
     expect(cal.clear).toHaveBeenCalledWith("t1");
   });
