@@ -34,7 +34,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light *= 1. - .34 * shade * mix(.6, 1., uLight);
   vec2 on = onWater(at);
   light *= 1. + water * breath(on) * (noise(on / vec2(13., 4.) + vec2(uTime * .013, uTime * .018)) - .5) * .30;
-  return airlight(light, dir, min(far, 9000.), mix(110000., 90000., uLight), mix(vec3(.018, .024, .036), vec3(.36, .46, .60), uLight));
+  return airlight(light, dir, min(far, 9000.), mix(150000., 150000., uLight), mix(vec3(.014, .022, .034), vec3(.40, .52, .60), uLight));
 }
 `;
 
