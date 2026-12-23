@@ -4,7 +4,7 @@ firs, pines and boulders (Poly Haven, CC0). It took the place of a glacier that 
 
     python scripts/dev/heights-land.py halfdome 37.7460 -119.5332
     python scripts/dev/heights-land.py halfdome 37.7460 -119.5332 fine CA_YosemiteNP_2019_D19/11 -1500 2300 -1500 2000
-    python scripts/dev/places/assets.py 1k fir_tree_01 pine_tree_01 fir_sapling_medium pine_sapling_medium
+    python scripts/dev/places/assets.py 1k fir_tree_01 pine_tree_01 fir_sapling_medium shrub_02
     python scripts/dev/places/assets.py 2k namaqualand_boulder_02 namaqualand_boulder_03 namaqualand_boulder_04 namaqualand_boulder_06 boulder_01
     python scripts/dev/places/assets.py 4k marble_cliff_01 marble_cliff_03 marble_cliff_05 aerial_ground_rock autumn_field_puresky kloppenheim_02_puresky
     for l in day night; do python scripts/dev/granite-dome-scene.py $l /tmp/$l.exr 2560 1600 192; done
@@ -25,11 +25,12 @@ land.finer("halfdome")
 
 
 def soil(x, y):
-    """Where trees can stand: hollows, seams and shelves; never the dome itself."""
+    """Where things can grow: the seams the survey shows, hollows and shelves; never the dome itself."""
     x, y = np.asarray(x, "f8"), np.asarray(y, "f8")
-    keep = 0.9 * land.hollow(x, y, 9) + 0.32 * land.hollow(x, y, 32) + 0.55 * patches(x, y, 95, 5) + 0.35 * patches(x, y, 28, 6) - 2.6 * np.maximum(land.steep(x, y) - 0.42, 0) + 0.32 + 0.35 * smooth(2600, 3300, y)
+    keep = 0.95 * np.clip(land.hollow(x, y, 5), -0.6, 1.0) + 0.42 * np.clip(land.hollow(x, y, 14), -2, 2.2) + 0.10 * np.clip(land.hollow(x, y, 45), -6, 6)
+    keep = keep + 0.36 * patches(x, y, 130, 5) + 0.16 * patches(x, y, 24, 6) - 2.2 * np.maximum(land.steep(x, y) - 0.50, 0) + 0.10 + 0.45 * smooth(2600, 3300, y)
     crown = smooth(2390, 2450, land.above(land.at(x, y))) * smooth(560, 420, np.hypot(x - 60, y - 2300))
-    return smooth(-0.15, 0.55, keep) * (1 - crown)
+    return smooth(-0.05, 0.45, keep) * (1 - crown)
 
 
 def shells(x, y, z, p, n):
@@ -42,30 +43,35 @@ def shells(x, y, z, p, n):
     return out * smooth(0.02, 0.2, 1 - n[..., 2])
 
 
-paint = h.true_rock("granite")
+paint = h.true_rock("granite", (0.112, 0.108, 0.104), (0.205, 0.197, 0.187), fresh=(0.31, 0.299, 0.284))
 # gravel, needles and thin soil on what is nearly level
 duff = paint.mix(0.5, paint.tone(paint.scan("aerial_ground_rock", "diff", 14), 0.7, 0.42, (1.0, 0.92, 0.80)), (0.085, 0.066, 0.046))
 paint.finish(paint.mix(paint.number("soil"), paint.colour, duff), paint.height)
 more = lambda x, y, z, flat: [("soil", soil(x, y) * smooth(0.62, 0.86, flat))]  # noqa: E731
 sides = dict(raw=1.0, face=0.0, more=more, calm=shells, fill=0.01)
-near = dict(sides, rock=((0.9, "marble_cliff_05", 60), (0.4, "marble_cliff_03", 17)))
+near = dict(sides, rock=((2.6, "marble_cliff_05", 95), (1.4, "marble_cliff_01", 38), (0.7, "marble_cliff_03", 15), (0.3, "marble_cliff_05", 6)))
 h.mountains(land, "ridge", 60, 1500, HALF, paint, rows=2000, cols=1700, **near)
 h.mountains(land, "dome", 1492, 2720, HALF, paint, rows=2500, cols=2200, **dict(sides, rock=((0.7, "marble_cliff_05", 70), (0.35, "marble_cliff_01", 24))))
-h.mountains(land, "valley", 2690, 14000, HALF, paint, rows=1500, cols=1500, **dict(sides, rock=((5, "marble_cliff_03", 420), (2.5, "marble_cliff_01", 190))))
-h.mountains(land, "range", 13900, 50000, HALF, paint, rows=500, cols=1200, **dict(sides, rock=((16, "marble_cliff_03", 1300),)))
+h.mountains(land, "valley", 2690, 14000, HALF, paint, rows=1500, cols=1500, **dict(sides, rock=((11, "marble_cliff_05", 430), (6, "marble_cliff_01", 180), (3, "marble_cliff_03", 75))))
+h.mountains(land, "range", 13900, 44000, HALF, paint, rows=500, cols=1200, **dict(sides, rock=((16, "marble_cliff_03", 1300),)))
 
 if h.ONLY != "land":
-    greens = ((0.75, 0.62, (0.80, 0.98, 0.78)), (0.62, 0.48, (0.86, 1.0, 0.86)), (0.85, 0.78, (0.94, 1.0, 0.66)))
+    greens = ((0.78, 0.66, (0.80, 0.98, 0.78)), (0.60, 0.44, (0.84, 1.0, 0.88)), (0.85, 0.82, (0.96, 1.0, 0.64)), (0.62, 0.60, (1.0, 0.95, 0.74)))
     young = [o for o in h.whole("fir_sapling_medium") if o.name.split(".")[0][:-5].endswith(("m_a", "m_b", "m_c"))]
-    firs, pines = h.conifers(1, ("fir",)), h.conifers(1, ("pine",))
-    wood = lambda x, y, z: np.clip(1.5 * soil(x, y) ** 1.3 - 0.02, 0, 0.98)  # noqa: E731
-    mid = h.varied(firs + pines, greens)
-    share = [2] * len(firs) + [1] * len(pines)
-    h.slim(h.grow(land, "firs", mid, share, 70, 1250, 4.0, 0.35, 1.25, HALF, EYE, wood, 22, 0.6), 0.55, 0.85)
-    h.grow(land, "young firs", h.varied(young, greens[:2]), [1] * len(young), 60, 700, 4.6, 0.3, 1.4, HALF, EYE, lambda x, y, z: wood(x, y, z) * 0.5, 6, 0.2)
-    far = h.varied(h.conifers(2), greens)
-    h.slim(h.grow(land, "far firs", far, share, 1250, 4200, 5.0, 0.4, 1.2, HALF, EYE, wood, 22, 0.8), 0.6, 0.9)
-    h.slim(h.grow(land, "farthest firs", far, share, 4200, 13000, 9.5, 0.8, 1.6, HALF, EYE, wood, 22, 0.8), 0.7, 1.0)
+    wood = lambda x, y, z: np.clip(1.45 * soil(x, y) ** 1.6 - 0.02, 0, 0.98)  # noqa: E731
+    age = lambda x, y: np.clip(0.80 + 0.34 * patches(x, y, 42, 50) + 0.55 * (soil(x, y) - 0.6), 0.28, 1.65)  # noqa: E731
+    near = h.varied(h.wild(h.conifers(1), 2), greens)
+    h.slim(h.grow(land, "firs", near, [3] * 6 + [1] * 6, 70, 1250, 4.3, 0.35, 1.25, HALF, EYE, wood, 22, 0.6, 0.05), 0.5, 1.05, age)
+    h.slim(h.grow(land, "young firs", h.varied(h.wild(young, 2), greens), [1] * (2 * len(young)), 60, 800, 3.4, 0.25, 1.5, HALF, EYE, lambda x, y, z: 0.75 * smooth(0.12, 0.6, soil(x, y)), 6, 0.2, 0.06), 0.7, 1.2)
+    far = h.varied(h.wild(h.conifers(2), 4, 1), greens)
+    share = [6, 6, 6, 6, 1] * 3 + [2, 2, 2, 2, 1] * 3
+    h.slim(h.grow(land, "far firs", far, share, 1250, 4200, 5.0, 0.4, 1.2, HALF, EYE, wood, 22, 0.8, 0.05), 0.6, 1.1, age)
+    h.slim(h.grow(land, "farthest firs", far, share, 4200, 13000, 8.5, 0.7, 1.5, HALF, EYE, wood, 22, 0.8), 0.8, 1.25, age)
+    # manzanita and huckleberry oak: low and dark, in every crack the trees leave
+    scrub = h.varied([o for o in h.whole("shrub_02", 1)], ((0.65, 0.42, (0.90, 1.0, 0.76)), (0.60, 0.62, (0.98, 1.0, 0.72)), (0.55, 0.52, (1.0, 0.92, 0.70))))
+    low = lambda x, y, z: np.clip(1.1 * smooth(0.05, 0.40, soil(x, y)) - 0.10 + 0.10 * patches(x, y, 11, 51), 0, 0.85)  # noqa: E731
+    h.grow(land, "scrub", scrub, [1] * len(scrub), 60, 900, 2.6, 0.7, 2.4, HALF, EYE, low, 1.5, 0.2, 0.1)
+    h.grow(land, "far scrub", scrub, [1] * len(scrub), 900, 2700, 4.6, 1.6, 4.0, HALF, EYE, low, 2.5, 0.4, 0.1)
     stones = h.boulders(0.22, 0.62, (1.0, 0.98, 0.95))
     lie = lambda x, y, z: smooth(0.75, 0.45, land.steep(x, y)) * smooth(-0.6, 1.6, patches(x, y, 34, 40)) * 0.7  # noqa: E731
     h.grow(land, "boulders", stones, [1] * len(stones), 60, 1400, 4.4, 0.5, 2.8, HALF, EYE, lie, 2, 0.25, 0.5)

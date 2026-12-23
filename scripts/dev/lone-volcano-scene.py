@@ -98,9 +98,9 @@ if h.ONLY != "land":
         keep = 1.35 - 1.5 * np.maximum(s - 0.75, 0) + 0.10 * np.clip(land.hollow(x, y, 24), -4, 4) + 0.30 * np.minimum(patches(x, y, 150, 12) + 0.9, 0)
         return np.clip(np.minimum(clear(x, y, z), 1) * tree_line(x, y, z) ** 1.5 * keep, 0, 0.98)
 
-    kinds, share = h.varied(h.conifers(1), greens), [4, 4, 4, 1, 1, 1]
+    kinds, share = h.varied(h.wild(h.conifers(1), 2), greens), [4] * 6 + [1] * 6
     h.slim(h.grow(land, "firs", kinds, share, 130, 700, 5.2, 0.45, 1.6, HALF, EYE, wood), 0.6, 0.9)
-    kinds = h.varied(h.conifers(2), greens)
+    kinds, share = h.varied(h.wild(h.conifers(2), 4, 1), greens), [16, 16, 16, 16, 1] * 3 + [4, 4, 4, 4, 1] * 3
     h.slim(h.grow(land, "far firs", kinds, share, 700, 3200, 5.4, 0.5, 1.6, HALF, EYE, wood), 0.65, 0.95)
     h.slim(h.grow(land, "farthest firs", kinds, share, 3200, 8000, 8.0, 0.7, 1.7, HALF, EYE, wood), 0.75, 1.1)
 

@@ -428,14 +428,62 @@ def varied(things, colours):
     return things
 
 
-def slim(at, low, high):
-    """Narrows what grow() has planted: mountain firs are spires."""
+def wild(things, each, dead=0):
+    """Mountain trees out of a few scanned forest ones, which are bare for half their trunk: `each` new ones from every
+    scan, in their skirts to the ground, the firs true cones, thinned on one side, bitten into, bent or broken off
+    short; and `dead` ones with the needles gone. Each keeps its bark and twigs as scanned."""
+    out = []
+    for o in things:
+        n = len(o.data.vertices)
+        co = np.empty(n * 3, "f4")
+        o.data.vertices.foreach_get("co", co)
+        co = co.reshape(-1, 3)
+        tall, angle, wide = co[:, 2].max(), np.arctan2(co[:, 1], co[:, 0]), np.hypot(co[:, 0], co[:, 1])
+        for k in range(each + dead):
+            c = o.copy()
+            c.data = o.data.copy()
+            p, up = co.copy(), np.clip(co[:, 2] / tall, 0, 1)
+            a, b, s = rng.uniform(0, math.tau, 3), rng.uniform(4, 11, 3), rng.uniform(0.10, 0.26, 3)
+            shape = 1 + s[0] * np.cos(angle - a[0]) + s[1] * np.sin(up * b[0] + 2 * angle + a[1]) + s[2] * np.sin(up * b[1] * 2.3 - angle + a[2])
+            fir = "fir" in o.name
+            bare = rng.uniform(0.26, 0.42) if fir else rng.uniform(0.08, 0.30)
+            p[:, 2] = (p[:, 2] - bare * tall) / (1 - bare)
+            up = np.clip(p[:, 2] / tall, 0, 1)
+            shape = shape * (np.interp(up, [0, 0.12, 0.6, 1], [1.25, 1.42, 0.86, 0.42]) if fir else np.interp(up, [0, 0.3, 0.75, 1], [0.9, 1.25, 1.05, 0.6]))
+            p[:, :2] *= np.clip(shape * rng.uniform(0.72, 1.02), 0.25, 1.7)[:, None] ** np.clip(wide / 0.35, 0, 1)[:, None]
+            lean = rng.normal(0, 0.05 * tall, 2)
+            p[:, :2] += lean * up[:, None] ** 2
+            cut = rng.uniform(0.72, 0.9) if rng.random() < 0.3 else 2.0
+            p[:, 2] = np.where(up > cut, cut * tall + (p[:, 2] - cut * tall) * 0.12, p[:, 2])
+            c.data.vertices.foreach_set("co", p.ravel())
+            c.data.update()
+            if k >= each:  # the needles go: what is left is trunk and boughs
+                bark = [q for q, m in enumerate(c.data.materials) if m and any(w in m.name.lower() for w in ("bark", "trunk", "branch"))] or [0]
+                which = np.empty(len(c.data.polygons), "i4")
+                c.data.polygons.foreach_get("material_index", which)
+                import bmesh
+
+                b_ = bmesh.new()
+                b_.from_mesh(c.data)
+                b_.faces.ensure_lookup_table()
+                bmesh.ops.delete(b_, geom=[b_.faces[q] for q in np.flatnonzero(~np.isin(which, bark))], context="FACES")
+                b_.to_mesh(c.data)
+                b_.free()
+            out.append(c)
+    return out
+
+
+def slim(at, low, high, size=None):
+    """Narrows what grow() has planted, for mountain firs are spires; and `size(x, y)` makes the old stand with the old."""
     n = len(at.data.vertices)
-    size = np.empty(n * 3, "f4")
-    at.data.attributes["size"].data.foreach_get("vector", size)
-    size = size.reshape(-1, 3)
-    size[:, :2] *= rng.uniform(low, high, n)[:, None]
-    at.data.attributes["size"].data.foreach_set("vector", size.ravel())
+    grown, where = np.empty(n * 3, "f4"), np.empty(n * 3, "f4")
+    at.data.attributes["size"].data.foreach_get("vector", grown)
+    at.data.vertices.foreach_get("co", where)
+    grown, where = grown.reshape(-1, 3), where.reshape(-1, 3)
+    grown[:, :2] *= rng.uniform(low, high, n)[:, None]
+    if size:
+        grown *= size(where[:, 0], where[:, 1])[:, None]
+    at.data.attributes["size"].data.foreach_set("vector", grown.ravel())
 
 
 def conifers(level, kinds=("fir", "pine")):

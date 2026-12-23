@@ -6,7 +6,7 @@ The surveys of Moher and Skye are too coarse to use: 25 m and more.
     python scripts/dev/places/assets.py 1k grass_medium_01 grass_medium_02 dandelion_01 wild_rooibos_bush
     python scripts/dev/places/assets.py 2k namaqualand_boulder_02 namaqualand_boulder_03 namaqualand_boulder_04 namaqualand_boulder_06 boulder_01
     python scripts/dev/places/assets.py 4k marble_cliff_01 marble_cliff_03 marble_cliff_05 snow_02 aerial_grass_rock gray_rocks kloofendal_48d_partly_cloudy_puresky rosendal_park_sunset_puresky
-    for l in day night; do python scripts/dev/green-headland-scene.py $l /tmp/$l.exr 1920 1200 40; done
+    for l in day night; do python scripts/dev/green-headland-scene.py $l /tmp/$l.exr 2560 1600 128; done
     python scripts/dev/green-headland-mask.py /tmp/day.exr /tmp/mask.png 129.69      (the feet it prints)
     PLACE_MASK=/tmp/mask.png PLACE_DUSK=1 python scripts/dev/places/plate.py green-headland /tmp/day.exr /tmp/night.exr 3.4 -8 27 1.25 0.42
 """
@@ -67,11 +67,16 @@ def ledges(x, y, z, p, n):
     return out * wall
 
 
-paint = h.stone_paint("cliff", 21, (0.50, 0.29), (1.0, 0.87, 0.70), loose=("gray_rocks", 14, (0.35, 0.44), (1.0, 0.94, 0.86)), green=("aerial_grass_rock", 30, (0.95, 0.25), (0.72, 1.0, 0.46)), crack=0.8)
-before = paint.body.inputs["Base Color"].links[0].from_socket
-paint.set(Base_Color=paint.mix(paint.number("wet"), before, paint.tone(before, 0.9, 0.36)))
-rock = ((7.5, "marble_cliff_05", 210), (4.4, "marble_cliff_01", 95), (2.6, "marble_cliff_05", 44), (1.5, "marble_cliff_03", 19), (0.6, "marble_cliff_05", 8))
-sides = dict(rock=rock, green=green, raw=0.05, face=0.0, calm=ledges, more=lambda x, y, z, flat: [("wet", wet(x, y, z))])
+p = h.true_rock("cliff", (0.120, 0.104, 0.088), (0.225, 0.196, 0.166), (0.250, 0.165, 0.096), (0.30, 0.268, 0.228), stains=0.8, scale=0.22)
+turf = p.tone(p.mix(0.5, p.scan("aerial_grass_rock", "diff", 22, 0.3), p.scan("aerial_grass_rock", "diff", 85, 1.3)), 0.78, 0.27, (0.88, 1.0, 0.60))
+turf = p.mix(p.ramp(p.noise(38, 7, 0.65, 40), 0.42, 0.66, 0.0, 0.55), turf, p.tone(turf, 0.7, 1.25, (1.0, 0.90, 0.66)))
+held = p.ramp(p.sum("ADD", p.number("green"), p.sum("MULTIPLY", 1.0, p.sum("SUBTRACT", p.noise(3.4, 5, 0.68, 41), 0.5))), 0.36, 0.56)
+c = p.mix(held, p.colour, turf)
+c = p.mix(p.number("wet"), c, p.tone(p.colour, 0.9, 0.34))
+p.finish(c, p.height)
+paint = p
+rock = ((6.0, "marble_cliff_03", 170), (3.4, "marble_cliff_05", 74), (1.8, "marble_cliff_03", 30), (0.8, "marble_cliff_01", 12))
+sides = dict(rock=rock, green=green, raw=0.05, face=-0.05, fill=0.01, calm=ledges, more=lambda x, y, z, flat: [("wet", wet(x, y, z))])
 h.mountains(land, "cliffs", 45, 560, HALF, paint, rows=2300, cols=1700, much=lambda x, y: smooth(135, 210, y), **sides)
 h.mountains(land, "headlands", 556, 2300, HALF, paint, rows=3000, cols=1900, **sides)
 h.mountains(land, "farther", 2290, 7000, HALF, paint, rows=900, cols=1500, **sides)
@@ -142,5 +147,5 @@ h.grow(land, "stones", stones, [1] * len(stones), 6, 210, 3.0, 0.3, 1.3, HALF, E
 if h.light == "night":
     kit.sky("rosendal_park_sunset_puresky", -52, 2.0, 0.03, (1, 0.62, 0.46), 0.42)
 else:
-    kit.sky("kloofendal_48d_partly_cloudy_puresky", -66, 38, 5.6, (1, 0.94, 0.84), 0.8)
-h.shoot(EYE, PITCH, HALF)
+    kit.sky("kloofendal_48d_partly_cloudy_puresky", -66, 36, 5.6, (1, 0.94, 0.84), 0.55)
+h.shoot(EYE, PITCH, HALF, clear=True)

@@ -6,7 +6,7 @@ It stands in for the Matterhorn, whose free survey is too coarse: it draws the s
 
     python scripts/dev/heights-land.py huntington 62.9680 -150.8997
     python scripts/dev/heights-land.py huntington 62.9680 -150.8997 fine arctic/0 -3600 3600 -2000 7200
-    python scripts/dev/places/assets.py 4k marble_cliff_01 marble_cliff_03 marble_cliff_05 snow_02 kloppenheim_05_puresky qwantani_dusk_1_puresky
+    python scripts/dev/places/assets.py 4k marble_cliff_01 marble_cliff_03 marble_cliff_05 snow_02 syferfontein_18d_clear_puresky qwantani_dusk_1_puresky
     for l in day night; do python scripts/dev/sharp-peak-scene.py $l /tmp/$l.exr 2560 1600 192; done
 """
 import importlib
@@ -32,28 +32,30 @@ def snow(x, y, z, flat):
     return lie + 0.35 * patches(x, y, 300, 1) + 0.25 * patches(x, y, 60, 2) + np.interp(up, [500, 1100, 2000, 3600], [-2.4, -0.7, 0.05, 0.25])
 
 
-p = h.true_rock("granite", (0.075, 0.072, 0.070), (0.160, 0.150, 0.140), (0.185, 0.130, 0.088), (0.21, 0.198, 0.182), stains=0.5, scale=0.8)
-ragged = p.sum("ADD", p.sum("MULTIPLY", 1.9, p.sum("SUBTRACT", p.noise((4.5, 4.5, 15), 7, 0.68, 30), 0.5)), p.sum("MULTIPLY", 1.0, p.sum("SUBTRACT", p.noise((1.8, 1.8, 3.6), 5, 0.65, 31), 0.5)))
-cover = p.ramp(p.sum("ADD", p.number("lie"), ragged), -0.10, 0.12)
-# and a dusting on every small ledge of the bare rock
-dust = p.sum("MULTIPLY", p.ramp(p.noise((2.6, 2.6, 1.1), 7, 0.70, 35), 0.50, 0.66), p.ramp(p.number("lie"), -2.4, -0.2, 0.0, 0.62))
-cover = p.sum("MAXIMUM", cover, dust)
-white = p.mix(p.ramp(p.noise(40, 6, 0.6, 32), 0.35, 0.65), (0.66, 0.70, 0.745), (0.80, 0.815, 0.83))
+p = h.true_rock("granite", (0.055, 0.052, 0.050), (0.130, 0.121, 0.112), (0.185, 0.130, 0.088), (0.21, 0.198, 0.182), stains=0.5, scale=0.8)
+# the snow answers to the broken surface itself, from gullies to ledges no wider than a boot
+up = p.node("ShaderNodeSeparateXYZ", p.node("ShaderNodeNewGeometry").outputs["Normal"]).outputs[2]
+beds = p.sum("SUBTRACT", p.noise((7, 7, 1.7), 5, 0.70, 30), 0.5)
+ragged = p.sum("SUBTRACT", p.noise((3.2, 3.2, 8), 5, 0.70, 31), 0.5)
+lie = p.sum("ADD", p.sum("MULTIPLY", 0.62, p.number("lie")), p.sum("MULTIPLY", 4.2, p.sum("SUBTRACT", up, 0.47)))
+lie = p.sum("ADD", lie, p.sum("ADD", p.sum("MULTIPLY", 2.6, beds), p.sum("MULTIPLY", 2.0, ragged)))
+cover = p.ramp(lie, -0.12, 0.16)
+white = p.mix(p.ramp(p.noise(40, 6, 0.6, 32), 0.35, 0.65), (0.74, 0.77, 0.80), (0.86, 0.87, 0.88))
 # runnels where loose snow has slid, and the wind's own small waves
 runs = p.sum("ADD", p.sum("MULTIPLY", 1.5, p.noise((5.5, 5.5, 130), 5, 0.6, 33)), p.sum("MULTIPLY", 0.22, p.noise((2.6, 2.6, 14), 5, 0.55, 34)))
 height = p.node("ShaderNodeMix", cover, p.height, p.sum("ADD", 0.5, runs)).outputs[0]
 p.finish(p.mix(cover, p.colour, white), height, 0.7, 0.7)
 more = lambda x, y, z, flat: [("lie", snow(x, y, z, flat))]  # noqa: E731
-sides = dict(raw=0.6, face=0.0, more=more, fill=0.01)
-walls = dict(sides, face=-0.06, rock=((6.5, "marble_cliff_03", 210), (3.6, "marble_cliff_05", 84), (1.9, "marble_cliff_03", 33), (0.9, "marble_cliff_01", 13)))
+sides = dict(raw=0.35, face=0.0, more=more, fill=0.01)
+walls = dict(sides, face=-0.06, rock=((9, "marble_cliff_05", 610), (9, "marble_cliff_01", 190), (5.5, "marble_cliff_03", 82), (3.0, "marble_cliff_01", 36), (1.5, "marble_cliff_03", 15)))
 h.mountains(land, "near", 260, 3900, HALF, p, rows=1500, cols=1700, **walls)
 # its face is seen nearly square on: rows close enough together to climb it in even steps
 h.mountains(land, "peak", 3860, 6500, HALF, p, rows=3400, cols=2500, **walls)
 h.mountains(land, "behind", 6420, 12000, HALF, p, rows=2400, cols=1800, **walls)
-h.mountains(land, "range", 11900, 56000, HALF, p, rows=2000, cols=1700, **dict(sides, rock=((14, "marble_cliff_03", 900), (6, "marble_cliff_05", 330))))
+h.mountains(land, "range", 11900, 56000, HALF, p, rows=2000, cols=1700, **dict(sides, rock=((38, "marble_cliff_03", 1100), (20, "marble_cliff_05", 430), (11, "marble_cliff_01", 170)), more=lambda x, y, z, flat: [("lie", snow(x, y, z, flat) - 1.5)]))
 
 if h.light == "night":
     kit.sky("qwantani_dusk_1_puresky", 128, 1.2, 1.9, (1, 0.40, 0.24), 0.13)
 else:
-    kit.sky("kloppenheim_05_puresky", 44, 25, 5.2, (1, 0.93, 0.83), 0.32)
+    kit.sky("syferfontein_18d_clear_puresky", 44, 25, 5.2, (1, 0.93, 0.83), 0.32)
 h.shoot(EYE, PITCH, HALF, clear=True)

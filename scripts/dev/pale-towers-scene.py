@@ -95,13 +95,13 @@ def tall(x, y, z):
 
 if h.ONLY != "land":
     greens = ((0.75, 0.62, (0.80, 0.98, 0.78)), (0.62, 0.48, (0.86, 1.0, 0.86)), (0.85, 0.80, (0.94, 1.0, 0.66)))
-    firs = h.varied(h.conifers(1, ("fir",)), greens)
+    firs = h.varied(h.wild(h.conifers(1, ("fir",)), 3, 1), greens)
     small = [o for o in h.whole("fir_sapling_medium") if o.name.split(".")[0][:-5].endswith(("m_a", "m_b", "m_c"))]
     h.grow(land, "young firs", h.varied(small, greens[:2]), [1] * len(small), 30, 520, 4.6, 0.3, 1.5, HALF, EYE, lambda x, y, z: copse(x, y, z) * 0.9, 9, 0.2)
-    h.slim(h.grow(land, "firs", firs, [1] * len(firs), 70, 420, 5.5, 0.3, 0.95, HALF, EYE, tall, 16), 0.6, 0.9)
-    far = h.varied(h.conifers(2), greens)
+    h.slim(h.grow(land, "firs", firs, [4, 4, 4, 1] * 3, 70, 420, 5.5, 0.3, 0.95, HALF, EYE, tall, 16), 0.6, 0.9)
+    far = h.varied(h.wild(h.conifers(2), 3, 1), greens)
     grove = lambda x, y, z: np.clip(1.6 * copse(x, y, z) ** 1.2, 0, 0.97)  # noqa: E731
-    h.slim(h.grow(land, "far firs", far, [4, 4, 4, 1, 1, 1], 420, 2600, 5.5, 0.35, 0.95, HALF, EYE, grove, 16), 0.6, 0.9)
+    h.slim(h.grow(land, "far firs", far, [6, 6, 6, 1] * 3 + [2, 2, 2, 1] * 3, 420, 2600, 5.5, 0.35, 0.95, HALF, EYE, grove, 16), 0.6, 0.9)
 
     def fallen(x, y, z):
         """Blocks lie where the walls drop them: thick on the slopes below, a few far out on the grass."""
