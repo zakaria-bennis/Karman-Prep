@@ -25,6 +25,8 @@ interface PlateInfo {
   width: number;
   height: number;
   top: { day: number; night: number };
+  /** 2: developed by scripts/dev/places/camera.py, and shown through CAMERA below. Without it, the first look. */
+  camera?: 2;
   /** Moving water, if the place has it: water-day.mp4 and water-night.mp4, as wide as the picture and as tall as
    *  the band (top and bottom, 0 to 1), light written like the still's (root of light over `top`). Starts at the
    *  still's own moment, repeats after `seconds`, and shows where the mask is. */
@@ -75,6 +77,15 @@ vec2 onPicture(vec3 p) {
   p = pitched(p, -uPitch);
   return vec2(p.x / p.y / uHalf, -p.z / p.y / uHalf * uPlate.x / uPlate.y) * .5 + .5;
 }
+// Clear air over a distance, as it really is: nothing near, bluer than what it covers, thicker low down. "clear": how
+// far one can see, in metres (a dry desert 150000., a fair day 60000., a damp morning 20000.). "glow": the sky's own
+// colour near the ground there. This, and no veil of any other kind, is what a photograph shows between hills.
+vec3 airlight(vec3 light, vec3 dir, float far, float clear, vec3 glow) {
+  float high = max(uEye + dir.z * far, 0.);
+  float path = far * (dir.z * far > 200. ? (1. - exp(-(high - uEye) / 1800.)) * 1800. / max(high - uEye, 1.) : 1.);
+  vec3 lost = exp(-3.0 * path / clear * vec3(.72, .95, 1.42));
+  return light * lost + glow * (1. - lost);
+}
 float softplus(float x) { return x > 12. ? x : log(1. + exp(x)); }
 // how much of a stretch between two heights lies below a soft ceiling: mist that never shows its steps
 float under(float a, float b, float ceiling, float softness) {
@@ -105,14 +116,27 @@ void main() {
   b = water(uNightA, uNightB, q, uFlow.zw, b);
 #endif
   vec3 c = live(mix(b * b * uTopNight, a * a * uTopDay, uLight), q, dir, far(q));
+  float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
+#ifdef CAMERA
+  // a camera's own answer to light: firm darks, a straight middle, lights that roll over and lose their colour
+  c = .18 * pow(max(c, 0.) / .18, vec3(1.18));
+  c = pow(clamp(c * (1. + c / 25.) / (1. + .8 * c), 0., 1.), vec3(1. / 2.2));
+  float l = dot(c, vec3(.2126, .7152, .0722));
+  c = l + (c - l) * (1. - .35 * clamp((l - .75) * 4., 0., 1.));
+  // the lens gives a little less light toward its corners, and a sensor is never quite even
+  vec2 off = (p - .5) * uSize / max(uSize.x, uSize.y);
+  c *= 1. - .34 * dot(off, off);
+  float speck = fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453);
+  colour = vec4(c + (speck + grain - 1.) * .016 * (1. - .7 * l), 1.);
+#else
   // a film's curve, then a little warmth in the lights and cool in the darks
   c *= 2.;
   c = ((c * (.22 * c + .03) + .002) / (c * (.22 * c + .3) + .06) - .0333) / .7951;
   c = pow(clamp(c, 0., 1.), vec3(1. / 2.2));
   float l = dot(c, vec3(1. / 3.));
   c = l + (c - l) * 1.12 + vec3(.024, 0., -.028) * (l - .45);
-  float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
   colour = vec4(c + (grain - .5) / 200., 1.);
+#endif
 }
 `;
 
@@ -126,10 +150,10 @@ export const loadPlate =
   (name: string, { shader, drift }: PlateSettings): LoadPlace =>
   async (canvas, small, soft) => {
     const renderer = makeRenderer(canvas, true, soft); // one flat picture: nothing to smooth
-    const [info, ...images] = await Promise.all([
-      fetch(placeFile(name, "plate.json")).then((r) => r.json() as Promise<PlateInfo>),
-      ...["day", "night", "depth", "noise"].map((f) => picture(placeFile(name, `${f}.webp`))),
-    ]);
+    const info: PlateInfo = await fetch(placeFile(name, "plate.json")).then((r) => r.json());
+    const sized = info.camera && small ? "-small" : "";
+    const files = [`day${sized}`, `night${sized}`, "depth", "noise"];
+    const images = await Promise.all(files.map((f) => picture(placeFile(name, `${f}.webp`))));
     const maps = images.map((image, i) => texture(image, i === 3));
     maps.forEach((t) => (t.generateMipmaps = false));
     maps.forEach((t) => (t.minFilter = t.magFilter));
@@ -168,7 +192,11 @@ export const loadPlate =
     const material = new RawShaderMaterial({
       glslVersion: GLSL3,
       uniforms,
-      defines: { ...(small && { SMALL: 1 }), ...(flow && { WATER: 1 }) },
+      defines: {
+        ...(small && { SMALL: 1 }),
+        ...(flow && { WATER: 1 }),
+        ...(info.camera && { CAMERA: 1 }),
+      },
       vertexShader: "in vec3 position; void main() { gl_Position = vec4(position.xy, 0., 1.); }",
       fragmentShader: HEAD + shader + MAIN,
       depthTest: false,
