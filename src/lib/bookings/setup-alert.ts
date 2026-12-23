@@ -6,7 +6,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { EMAIL_ON, FROM, resend } from "@/lib/integrations/resend/client";
 import { sendCheckedEmail } from "@/lib/integrations/resend/send-checked-email";
-import { captured } from "@/lib/reserve/notify";
+import { captured } from "@/lib/mail/capture";
 import { claimSetupAlert, releaseSetupAlert } from "@/lib/supabase/queries/cal-oauth";
 
 type Person = { first_name: string | null; last_name: string | null; email: string };

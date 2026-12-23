@@ -168,6 +168,7 @@ function PlanView({
           readOnly={data.readOnly}
           error={error}
           promised={v.promised}
+          asked={v.next?.asked ? { who: v.first, ...v.next.asked } : null}
           empty={{
             title: "Nothing to teach from yet",
             line: `What ${v.first} misses in practice shows here.`,

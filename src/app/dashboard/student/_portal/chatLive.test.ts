@@ -236,3 +236,139 @@ describe("the chat keeps steady through a failed read (sweep W9, 2026-12-09)", (
     chat.account(null);
   });
 });
+
+describe("Chat left and opened again while its first read is still on its way", () => {
+  /** A tutor with one student who has written; `me` answers when the test says so. */
+  const tutorWith = (me: () => Promise<unknown>, sent: unknown[] = []) =>
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url === "/api/chat/me") {
+          await me();
+          return reply({ selfUuid: "self-t", classes: [], staff: true, tutor: null });
+        }
+        if (url === "/api/chat/dm/threads")
+          return reply({
+            threads: [
+              {
+                otherClerkId: "user_student",
+                displayName: "Ana D.",
+                lastMessagePreview: "Thanks!",
+                lastMessageAt: "2026-12-20T10:00:00Z",
+                unreadCount: 0,
+              },
+            ],
+          });
+        if (url === "/api/chat/dm" && init?.method === "POST") {
+          sent.push(JSON.parse(String(init.body)));
+          return reply({});
+        }
+        return reply({ messages: [] });
+      })
+    );
+
+  it("sends through the page that is open: the one that was left never takes the link", async () => {
+    const waiting: (() => void)[] = [];
+    const sent: unknown[] = [];
+    tutorWith(() => new Promise<void>((go) => waiting.push(go)), sent);
+    chat.account("user_tutor");
+    let left = false;
+    const first = connectLive(() => left);
+    left = true;
+    const second = connectLive();
+    // the open page's read answers before the one that was left
+    waiting[1]();
+    const stop = await second;
+    waiting[0]();
+    expect(await first).toBeNull();
+
+    chat.send("dm-user_student", { text: "See you Saturday" });
+    await vi.waitFor(() =>
+      expect(sent).toMatchObject([{ recipientId: "user_student", content: "See you Saturday" }])
+    );
+    if (typeof stop === "function") stop();
+  });
+
+  it("keeps a chat begun here when the page connects again", async () => {
+    tutorWith(async () => {});
+    chat.account("user_tutor_2");
+    const stop = await connectLive();
+    const id = chat.open("user_new_student");
+    if (typeof stop === "function") stop();
+    const again = await connectLive();
+    expect(store.get().threads.map((t) => t.id)).toContain(id);
+    if (typeof again === "function") again();
+  });
+
+  it("sends nothing, and answers nothing, while a live chat has no connection", async () => {
+    tutorWith(async () => {});
+    chat.account("user_tutor_3");
+    const stop = await connectLive();
+    if (typeof stop === "function") stop();
+    vi.useFakeTimers();
+    const before = store.get().threads;
+    chat.send("dm-user_student", { text: "Hello?" });
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(store.get().threads).toEqual(before);
+  });
+});
+
+describe("a message the check stopped", () => {
+  it("is shown once, though the server keeps a copy of its own", async () => {
+    let stopped = false;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url === "/api/chat/me")
+          return reply({ selfUuid: "self-s", classes: [], staff: true, tutor: null });
+        if (url === "/api/chat/dm/threads")
+          return reply({
+            threads: [
+              {
+                otherClerkId: "user_student",
+                displayName: "Ana D.",
+                lastMessagePreview: "Thanks!",
+                lastMessageAt: stopped ? "2026-12-21T10:00:00Z" : "2026-12-20T10:00:00Z",
+                unreadCount: 0,
+              },
+            ],
+          });
+        if (url === "/api/chat/dm" && init?.method === "POST") {
+          stopped = true;
+          return new Response(JSON.stringify({ rejected: true, message: "Try that again." }), {
+            status: 400,
+          });
+        }
+        if (url.startsWith("/api/chat/dm?"))
+          return reply({
+            messages: stopped
+              ? [
+                  {
+                    id: "5c4001ed-0000-4000-8000-000000000001",
+                    sender_id: "self-s",
+                    content: "Call me",
+                    media_urls: [],
+                    moderation_status: "rejected",
+                    rejection_message: "Try that again.",
+                    created_at: new Date().toISOString(),
+                    parent_message_id: null,
+                  },
+                ]
+              : [],
+          });
+        return reply({});
+      })
+    );
+    chat.account("user_tutor_4");
+    vi.useFakeTimers();
+    const stop = await connectLive();
+    chat.opened("dm-user_student");
+    chat.send("dm-user_student", { text: "Call me" });
+    await vi.advanceTimersByTimeAsync(5100);
+    const msgs = store.get().threads.find((t) => t.id === "dm-user_student")?.msgs ?? [];
+    expect(msgs.map((m) => [m.text, m.state, m.note])).toEqual([
+      ["Call me", "blocked", "Try that again."],
+    ]);
+    if (typeof stop === "function") stop();
+  });
+});

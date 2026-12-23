@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { PLACE_COUNT } from "@/lib/places/visit";
+import { PLACE_COUNT, PLACE_NAMES } from "@/lib/places/visit";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { themeBootstrapScript } from "./palettes";
 import { deviceThemeBootstrapScript } from "./device-mode";
@@ -189,6 +189,9 @@ it("puts each visit to a signed-in screen in the next place, and keeps it throug
   expect(at()).toBeNull();
   boot("/dashboard/student");
   expect(at()).toBe(String(1 % PLACE_COUNT));
+  expect(root.style.getPropertyValue("--still-night-phone")).toContain(
+    `/places/${PLACE_NAMES[1 % PLACE_COUNT]}/still-night-phone.webp`
+  );
   boot("/learn/exam");
   expect(at()).toBe(String(1 % PLACE_COUNT));
   // a new tab, or the next day

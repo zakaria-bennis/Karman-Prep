@@ -11,7 +11,10 @@ import { centralDay } from "@/lib/dates/test-day";
 import "@/app/onboarding/intake.css";
 import "@/app/onboarding/seat-entry.css";
 
-export const metadata = { title: "Karman Prep: Your seat", robots: { index: false } };
+export const metadata = {
+  title: { absolute: "Karman Prep: Your seat" },
+  robots: { index: false },
+};
 export const dynamic = "force-dynamic";
 
 const W = RESERVE.welcome;

@@ -184,14 +184,6 @@ export default function Assign({
         ? inDays(7)
         : inDays(3);
 
-  const q = find.trim().toLowerCase();
-  const found = q
-    ? SKILLS72.filter(
-        (s) =>
-          ![...weak, ...also].some((w) => w.id === s.id) &&
-          (s.name.toLowerCase().includes(q) || s.domain.toLowerCase().includes(q))
-      ).slice(0, 8)
-    : [];
   // what their answers say is hard right now (src/lib/tutor-portal/findings.ts): why each one is
   // missed goes under its name, and those the exam did not show come after the ones it did
   const hard = whole
@@ -209,6 +201,15 @@ export default function Assign({
   const also = hard
     .filter((f) => !weak.some((w) => w.id === f.id))
     .slice(0, Math.max(0, SHOW - weak.length));
+
+  const q = find.trim().toLowerCase();
+  const found = q
+    ? SKILLS72.filter(
+        (s) =>
+          ![...weak, ...also].some((w) => w.id === s.id) &&
+          (s.name.toLowerCase().includes(q) || s.domain.toLowerCase().includes(q))
+      ).slice(0, 8)
+    : [];
 
   // a skill found by name stays in view once ticked, after the search is cleared
   const extra = skills

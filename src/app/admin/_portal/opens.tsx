@@ -61,6 +61,7 @@ export function OpenRow({
   title,
   detail,
   end,
+  beside,
   children,
   i = 0,
 }: {
@@ -70,6 +71,8 @@ export function OpenRow({
   title: ReactNode;
   detail?: ReactNode;
   end?: ReactNode;
+  /** A control of its own at the row's right, pressed without opening the row: a switch. */
+  beside?: ReactNode;
   children: ReactNode;
   /** Its place in the list, so rows follow each other in. */
   i?: number;
@@ -104,7 +107,8 @@ export function OpenRow({
       style={{ "--i": Math.min(i, 8) } as CSSProperties}
       data-open={is || undefined}
     >
-      <div ref={card} className={op.card}>
+      <div ref={card} className={op.card} data-beside={beside ? "" : undefined}>
+        {beside && <span className={op.beside}>{beside}</span>}
         <button
           type="button"
           className={op.head}
