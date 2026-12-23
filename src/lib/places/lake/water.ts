@@ -4,8 +4,11 @@ const n = (v: number) => (Number.isInteger(v) ? `${v}.` : `${v}`);
 
 /** `along(x, speed)`: a slow swell from side to side. `breath(at, far)`: a breath of wind that wanders over the water, 0 to 1.
  *  `ripple(at, far, near, reach)`: how far to look aside at a point of the water; ripples shrink with distance and come
- *  slowly toward the eye. `near`: their size close by; `reach`: metres to where they fade. */
+ *  slowly toward the eye. `lifted(light, much)`: opens the shadows, so words on glass over them stay easy to read. `near`: their size close by; `reach`: metres to where they fade. */
 export const WATER = /* glsl */ `
+vec3 lifted(vec3 light, float much) {
+  return light + vec3(.94, 1., 1.06) * much * exp(-dot(light, vec3(.3, .55, .15)) * 11.);
+}
 float along(float x, float speed) { return noise(vec2(x, uTime * speed)) - .5; }
 float breath(vec2 at, float far) {
   vec2 p = vec2((at.x - .5) * 1.1 - uTime * .0021, log(far) * .22 + uTime * .0009);
