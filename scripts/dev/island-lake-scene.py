@@ -2,7 +2,7 @@
 Survey, public domain); scanned rock and trees (Poly Haven, CC0). public/places/island-lake/CREDITS.md
 
     for l in day night; do python scripts/dev/island-lake-scene.py $l /tmp/island/$l.exr 1920 1200 48; done
-    python scripts/dev/lakes-plate.py island-lake /tmp/island eye=3.4 pitch=2.5 half=33 stars=1.5
+    python scripts/dev/lakes-plate.py island-lake /tmp/island eye=3.4 pitch=2.5 half=33 stars=1.1 day=2.2 night=0.75 calm=0.9
 """
 import importlib
 import os
