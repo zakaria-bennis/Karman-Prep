@@ -33,5 +33,6 @@ import "./styles/inner.css";
 import "./styles/photos.css";
 import "./styles/alive.css";
 import "./styles/site.css";
+import "./styles/relit.css";
 import "./styles/legal.css";
 import "./styles/polish.css";
