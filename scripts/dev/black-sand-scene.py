@@ -4,7 +4,7 @@ sand under a skin of still water, between low dunes with yellow dune grass.
     python scripts/dev/heights-land.py vestrahorn 64.2475 -14.9661 14 6
     A=scripts/dev/places/assets.py
     python $A 8k scythian_tombs_puresky kloppenheim_02_puresky
-    python $A 4k marble_cliff_01 marble_cliff_05 snow_02 aerial_grass_rock damp_beach_sand coast_sand_02 gravel_floor_03 marble_cliff_03
+    python $A 4k marble_cliff_03 cliff_side rock_face_03 snow_02 aerial_rocks_04 aerial_grass_rock damp_beach_sand coast_sand_02 aerial_rocks_01
     python $A 2k grass_medium_01 grass_medium_02
     python scripts/dev/black-sand-scene.py day /tmp/day.exr 1920 1200 64
 """
@@ -55,13 +55,17 @@ def snow(x, y, z, flat):
 
 def green(x, y, z, flat):
     """Moss and thin grass on the lower slopes, thinning upwards."""
-    return smooth(0.66, 0.84, flat + 0.09 * patches(x, y, 140, 2)) * smooth(330, 60, z + 60 * patches(x, y, 300, 3)) * 0.80
+    # it holds between the stones and lets go where they slide, so its edge is as broken as the ground
+    k = 2048 / 260
+    broken = h.map_coordinates(h.relief("aerial_rocks_04"), np.stack([-y * k % 2048, x * k % 2048]), order=1, mode="grid-wrap")
+    much = smooth(0.62, 0.84, flat + 0.07 * patches(x, y, 140, 2)) * smooth(360, 40, z + 50 * patches(x, y, 260, 3))
+    return smooth(0.30, 0.62, much + 0.55 * broken + 0.12 * patches(x, y, 24, 24))
 
 
 paint = h.stone_paint(
-    "gabbro", 70, (0.25, 0.20), (0.97, 0.98, 1.0), scans=("marble_cliff_03", "marble_cliff_05"), crack=0.75,
-    loose=("gravel_floor_03", 24, (0.25, 0.36), (0.95, 0.96, 1.0)),
-    green=("aerial_grass_rock", 26, (0.70, 0.50), (0.95, 0.95, 0.66)),
+    "gabbro", 60, (0.12, 0.26), (0.97, 0.98, 1.0), scans=("cliff_side", "rock_face_03"), crack=0.7,
+    loose=("aerial_rocks_01", 90, (0.15, 0.36), (0.95, 0.96, 1.0)),
+    green=("aerial_rocks_04", 120, (0.62, 0.85), (1.0, 0.97, 0.85)),
 )  # fmt: skip
 
 
@@ -71,13 +75,17 @@ def crags(x, y, z, p, n):
     wide_ = lie[..., 2]
     bare = smooth(0.84, 0.70, wide_ + 0.05 * patches(x, y, 90, 21))
     out = 0.0
-    for tall, scan, repeat, face in ((26, "marble_cliff_05", 520, 0.02), (13, "marble_cliff_03", 230, 0.02), (6, "marble_cliff_05", 95, 0.03), (2.2, "marble_cliff_03", 37, 0.05)):
+    for tall, scan, repeat, face in ((24, "cliff_side", 420, 0.05), (12, "marble_cliff_03", 230, 0.02), (9, "cliff_side", 130, 0.06), (2.6, "cliff_side", 41, 0.06)):
         v = h.laid(h.relief(scan), p, n, repeat)
         out = out + tall * 1.5 * np.where(v > face, face + (v - face) * 0.12, v)
     # the runnels that stones come down by
-    fall = patches(x, y / 9, 34, 22) * 1.3 + patches(x, y / 7, 12, 23) * 0.45
+    bend = 14 * patches(x, y, 210, 25)
+    line = patches(x + bend, y / 11, 26, 22)
+    fall = -3.2 * smooth(0.5, 1.7, line) + 0.5 * patches(x + bend, y / 9, 9, 23)
+    fall = fall * smooth(-0.6, 0.8, patches(x, y, 240, 26))  # some slopes are cut by them, others are whole
     fall = fall * smooth(0.75, 0.97, np.abs(lie[..., 1]) / np.maximum(np.hypot(lie[..., 0], lie[..., 1]), 1e-6))  # straight down only
-    return out * bare + fall * (1 - bare) * smooth(0.97, 0.88, wide_)
+    stones = 3.4 * h.laid(h.relief("aerial_rocks_04"), p, n, 120) + 1.6 * h.laid(h.relief("aerial_rocks_01"), p, n, 75)
+    return out * bare + stones * (1 - bare) * smooth(0.99, 0.92, wide_) + fall * (1 - bare) * smooth(0.97, 0.88, wide_)
 
 
 rock = ((1.2, "marble_cliff_03", 60),)
@@ -104,7 +112,7 @@ def dunes(x, y):
 
 
 def beach(x, y):
-    streak = patches(x * 0.5, y * 1.6, 16, 11) * 0.030 + patches(x, y * 1.3, 90, 12) * 0.045 + patches(x, y, 3.2, 13) * 0.006
+    streak = patches(x * 0.5, y * 1.6, 16, 11) * 0.030 + patches(x, y * 1.3, 90, 12) * 0.045 + patches(x, y, 3.2, 13) * 0.004 + patches(x, y, 0.9, 27) * 0.003 + patches(x, y, 11, 28) * 0.010
     return streak - 0.036 + dunes(x, y)
 
 
@@ -123,21 +131,28 @@ level = p.sum("ADD", p.height(), p.sum("MULTIPLY", p.sum("SUBTRACT", p.scan("coa
 dry = p.ramp(level, 0.02, 0.22)
 c = p.mix(dry, p.mix(1.0, c, (0.45, 0.45, 0.46), "MULTIPLY"), c)
 p.bump(p.sum("MULTIPLY", p.ramp(level, 0.0, 0.10, 0.22, 1.0), p.sum("ADD", p.scan("damp_beach_sand", "disp", 1.6), p.sum("MULTIPLY", p.scan("coast_sand_02", "disp", 15, 0.4), 1.0))), 0.012, 0.5)
-sand.data.materials.append(p.finish(c, p.ramp(level, 0.0, 0.10, 0.20, 1.0)))
-p.put(p.ramp(level, 0.0, 0.07, 0.34, 0.10), p.body.inputs["Specular IOR Level"])
+sand.data.materials.append(p.finish(c, p.ramp(level, -0.01, 0.05, 0.30, 1.0)))
+p.put(p.ramp(level, -0.01, 0.04, 0.22, 0.08), p.body.inputs["Specular IOR Level"])
 
 # ---- dune grass on the humps, yellow at the end of the year
 blades = h.grasses()
 tall_ = kit.grab("grass_medium_01", [f"grass_medium_01_tall_{k}_LOD0" for k in "abc"])
-h.recolour(blades + tall_, 0.80, 1.25, (1.12, 0.98, 0.66))
+young = [o.copy() for o in blades]
+for o in young:
+    o.data = o.data.copy()
+    for k, m in enumerate(o.data.materials):
+        o.data.materials[k] = m.copy()
+h.recolour(blades + tall_, 0.55, 1.30, (1.12, 1.0, 0.74))
+h.recolour(young, 0.75, 0.80, (1.0, 1.0, 0.72))
 n = 130000
 q = np.stack([rng.uniform(-1, 1, n), np.sqrt(rng.uniform(2.6**2, 75**2, n))], -1)
 q[:, 0] *= q[:, 1] * 0.62 + 1.5
 top = dunes(q[:, 0], q[:, 1])
 tuft = smooth(0.22, 0.55, top + 0.22 * patches(q[:, 0], q[:, 1], 3.0, 14)) * smooth(-0.7, 0.3, patches(q[:, 0], q[:, 1], 5.0, 15)) * (beach(q[:, 0], q[:, 1]) > 0.16)
+tuft = np.maximum(tuft, 0.035 * (top > 0.06) * smooth(0.0, 1.2, patches(q[:, 0], q[:, 1], 6, 29)))
 q = q[rng.uniform(size=n) < tuft * np.clip(q[:, 1] / 22, 0.25, 1)]
-size = rng.uniform(1.0, 2.1, len(q))
-o = kit.scatter("dune grass", blades + tall_, np.stack([q[:, 0], q[:, 1], beach(q[:, 0], q[:, 1]) - 0.03], -1), size, [1] * len(blades) + [2] * 3, 0.16)
+size = rng.uniform(0.7, 2.1, len(q))
+o = kit.scatter("dune grass", blades + tall_ + young, np.stack([q[:, 0], q[:, 1], beach(q[:, 0], q[:, 1]) - 0.03], -1), size, [1] * len(blades) + [2] * 3 + [0.8] * len(young), 0.16)
 
 # ---- the skin of water
 r = np.radians
@@ -161,7 +176,7 @@ water.visible_shadow = False
 bpy.context.scene.view_layers[0].use_pass_object_index = True
 
 if h.light == "night":
-    coast.sky("kloppenheim_02_puresky", 150, 30, 1.5, (0.70, 0.83, 1), 0.20, 3.0, (0.75, 0.92, 1.2))
+    coast.sky("kloppenheim_02_puresky", 150, 30, 1.5, (0.70, 0.83, 1), 0.20, 0.30, (0.75, 0.92, 1.2))
     coast.sun(118, 27, 3.2)
 else:
     coast.sky("scythian_tombs_puresky", 76, 13, 4.6, (1, 0.80, 0.60), 0.85, 20.0, (0.98, 1.0, 1.05), 1.1)

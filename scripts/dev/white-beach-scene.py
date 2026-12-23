@@ -3,7 +3,7 @@ under clear shallow water, a sand spit and forested hills beyond.
 
     A=scripts/dev/places/assets.py
     python $A 8k kloppenheim_05_puresky qwantani_moon_noon_puresky
-    python $A 4k coast_sand_02 damp_beach_sand aerial_grass_rock coast_land_rocks_01
+    python $A 4k coast_sand_01 coast_sand_02 damp_beach_sand aerial_grass_rock coast_land_rocks_01
     python $A 2k island_tree_01 island_tree_02 island_tree_03 searsia_lucida
     python scripts/dev/white-beach-scene.py day /tmp/day.exr 1920 1200 64 [<first> <last>]
 """

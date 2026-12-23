@@ -30,7 +30,7 @@ vec2 stir(vec2 at, float far) {
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float night = 1. - uLight, water = mask(at);
-  if (far > 58000.) return light + stars(dir) * night * .35;
+  if (far > 58000.) return light + stars(dir) * night * 1.1;
   // the shadows of clouds climb the mountain; what they do there the water shows too
   float off = min(far, 9000.);
   vec2 ground = dir.xy * off / 2600. + vec2(uTime * .00085, uTime * .00030);
@@ -41,7 +41,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   // a thin mist lies along the mountain's foot and never quite settles
   float drift = noise(vec2(at.x * .9 + uTime * .0016, .3 + uTime * .0006));
   float low = exp(-max(dir.z * off + uEye, 0.) / 38.) * smoothstep(500., 1700., off) * (1. - water);
-  float haze = clamp(1. - exp(-off * .000030) + low * smoothstep(.30, .75, drift) * .42, 0., 1.);
+  float haze = clamp(1. - exp(-off * .000018) + low * smoothstep(.30, .75, drift) * .28, 0., 1.);
   return mix(light, mix(vec3(.030, .044, .074), vec3(.40, .46, .54), uLight), haze);
 }
 `;
