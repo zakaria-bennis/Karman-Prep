@@ -3,9 +3,9 @@
 // before, and it is put away only after no screen has taken it for a while. jsdom draws nothing, so the places
 // are stood in for.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { PLACES } from "@/lib/places/places";
-import { PLACE_COUNT } from "@/lib/places/visit";
+import { STILLS } from "@/lib/places/visit";
 
 const place = { size: vi.fn(), draw: vi.fn(), finish: vi.fn(), dispose: vi.fn() };
 const load = vi.fn(async () => place);
@@ -104,21 +104,12 @@ describe("the live place", () => {
 
 describe("the places' files", () => {
   const css = readFileSync("src/components/portal/places.css", "utf8");
-  it("counts the places where the page's first script does", () => {
-    expect(PLACES.length).toBe(PLACE_COUNT);
+  it("shows the first place's stills when the page names none", () => {
+    for (const end of STILLS) expect(css).toContain(`/places/${PLACES[0].name}/still-${end}.webp`);
   });
-  it.each(PLACES.map((p, i) => [p.name, i] as const))(
-    "%s has its stills and credits",
-    (name, i) => {
-      const files = readdirSync(`public/places/${name}`);
-      expect(files).toContain("CREDITS.md");
-      for (const light of ["day", "night"])
-        for (const end of ["", "-phone"]) {
-          const url = `/places/${name}/still-${light}${end}.webp`;
-          expect(existsSync(`public${url}`)).toBe(true);
-          expect(css).toContain(url);
-        }
-      if (i > 0) expect(css).toContain(`[data-kp-visit="${i}"]`);
-    }
-  );
+  it.each(PLACES.map((p) => [p.name] as const))("%s has its stills and credits", (name) => {
+    const files = readdirSync(`public/places/${name}`);
+    expect(files).toContain("CREDITS.md");
+    for (const end of STILLS) expect(files).toContain(`still-${end}.webp`);
+  });
 });

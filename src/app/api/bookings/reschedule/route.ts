@@ -54,6 +54,7 @@ import {
   othersOf,
   recordChange,
   takeLock,
+  type BookingLock,
 } from "@/lib/bookings/state";
 import { already, calSays, refuse, say, SAY } from "../replies";
 import { rescheduleBookingBodySchema } from "../schemas";
@@ -80,15 +81,17 @@ export async function POST(req: NextRequest) {
   const start = Date.parse(booking.scheduled_start);
 
   let pack: Pack | null = null;
+  let lock: BookingLock | null = null;
   if (!byTutor) {
     // the Schedule is for Private sessions; anything else is moved by the tutor or the admin
     if (booking.plan_tier !== "private") return say(403, SAY.tutorOnly);
     const sub = await getActiveSubscription(userId);
     pack = sub && isPack(sub.planId) ? sub.planId : null;
     if (!pack) return refuse(refusal("plan"));
-    const lock = await takeLock(db, booking.student_id);
-    if (lock === "error") return say(500, SAY.broke);
-    if (lock === "busy") return say(429, SAY.busy);
+    const taken = await takeLock(db, booking.student_id);
+    if (taken === "error") return say(500, SAY.broke);
+    if (taken === "busy") return say(429, SAY.busy);
+    lock = taken;
   }
 
   try {
@@ -212,6 +215,6 @@ export async function POST(req: NextRequest) {
     console.error("[api/bookings/reschedule] failed:", err);
     return say(500, SAY.broke);
   } finally {
-    if (pack) await dropLock(db, booking.student_id);
+    if (lock) await dropLock(db, booking.student_id, lock);
   }
 }

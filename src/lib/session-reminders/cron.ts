@@ -6,11 +6,11 @@ import "server-only";
  */
 import { appUrl } from "@/lib/billing-portal/stripe";
 import { readAll } from "@/lib/db/read-all";
-import { stopHeaders, stopLink } from "@/lib/email-stop/link";
+import { stopLink } from "@/lib/email-stop/link";
+import { sendMail } from "@/lib/mail/send";
 import { untypedAdmin } from "@/lib/school/db";
 import {
-  reminderHtml,
-  reminderSubject,
+  reminderMail,
   runReminders,
   type Coming,
   type Reader,
@@ -200,21 +200,13 @@ export const deps: ReminderDeps = {
     return reminder.coming.filter((c) => mine.has(c.item));
   },
   async send(reminder) {
-    // loaded only on a real send: the client refuses to start without a key
-    const { FROM, resend } = await import("@/lib/integrations/resend/client");
     const secret = process.env.CRON_SECRET as string;
     const stop = stopLink(appUrl(), "session-reminder", reminder.userId, secret);
     const open = reminder.child
       ? `${appUrl()}/dashboard/parent/${reminder.child.id}`
       : `${appUrl()}/dashboard/student`;
-    const { error } = await resend.emails.send({
-      from: FROM,
-      to: reminder.email,
-      subject: reminderSubject(reminder),
-      html: reminderHtml(reminder, { open, stop }),
-      headers: stopHeaders(stop),
-    });
-    if (error) throw new Error(error.message);
+    if (!(await sendMail(reminder.email, reminderMail(reminder, open), { stop })))
+      throw new Error("email is off");
   },
   async mark(reminder, status) {
     const { error } = await untypedAdmin()

@@ -927,6 +927,9 @@
   .ks .cf-pill {
     padding: 0 22px;
   }
+  .ks .cf-pill span {
+    left: 22px;
+  }
   .ks .cf-when {
     padding: 18px 14px 16px;
     border-radius: 30px;

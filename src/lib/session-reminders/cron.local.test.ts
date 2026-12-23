@@ -7,7 +7,10 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 const mail = vi.hoisted(() => ({
-  send: vi.fn(async (_: { to: string; subject: string; html: string }) => ({ error: null })),
+  send: vi.fn(async (_: { to: string; subject: string; html: string }) => ({
+    data: { id: "made-up" },
+    error: null,
+  })),
 }));
 vi.mock("@/lib/integrations/resend/client", () => ({
   FROM: "Karman <x@example.invalid>",
@@ -37,6 +40,7 @@ const cohort = crypto.randomUUID();
 const event = crypto.randomUUID();
 const off = crypto.randomUUID();
 
+process.env.RESEND_API_KEY ||= "made-up";
 describe.skipIf(!local)("session reminders on the local database", () => {
   const db = () => untypedAdmin();
   const put = async (table: string, rows: object | object[]) => {

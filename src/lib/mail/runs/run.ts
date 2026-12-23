@@ -1,0 +1,90 @@
+import "server-only";
+/*
+ * Every ten minutes, from the every-2-minutes cron: for each email whose switch is on, reads who is due it and
+ * sends to those not written to yet. An email that is off is not read for at all. Never throws. The ones about a
+ * payment or a role go out at that moment instead (post.ts, postNow).
+ */
+import { mailsOn, post } from "../post";
+import { untypedAdmin } from "@/lib/school/db";
+import type { MailId } from "../switches";
+import { DAY, ago, later, type Reader } from "./kit";
+import * as parent from "./parent";
+import * as student from "./student";
+import * as tutor from "./tutor";
+
+export const READERS: Partial<Record<MailId, Reader>> = {
+  "student/welcome-free": student.welcomeFree,
+  "student/level-check-waiting": student.levelCheckWaiting,
+  "student/level-check-done": student.levelCheckDone,
+  "student/first-class": student.firstClass,
+  "student/homework": student.homework,
+  "student/skill-up": student.skillUp,
+  "student/exam-done": student.examDone,
+  "student/week": student.week,
+  "student/come-back": student.comeBack,
+  "student/missed-session": student.missedSession,
+  "student/sat-week": student.satWeek,
+  "student/sat-eve": student.satEve,
+  "student/sat-done": student.satDone,
+  "student/scores-out": student.scoresOut,
+  "student/parent-asked": student.parentAsked,
+  "parent/connected": parent.connected,
+  "parent/guarantee-on": parent.guaranteeOn,
+  "parent/week": parent.week,
+  "parent/exam-done": parent.examDone,
+  "parent/hours-low": parent.hoursLow,
+  "parent/sat-week": parent.satWeek,
+  "parent/scores-out": parent.scoresOut,
+  "tutor/welcome-tutor": tutor.welcomeTutor,
+  "tutor/student-joined": tutor.studentJoined,
+  "tutor/new-student": tutor.newStudent,
+  "tutor/tutor-booked": tutor.booked,
+  "tutor/tutor-moved": tutor.moved,
+  "tutor/tutor-canceled": tutor.canceled,
+  "tutor/week-ahead": tutor.weekAhead,
+  "tutor/status-due": tutor.statusDue,
+  "tutor/student-slipping": tutor.studentSlipping,
+};
+
+/** One run holds the cron no longer than this; the next one goes on from there. */
+const LIMIT_MS = 15_000;
+const MOST = 60;
+
+export const isMailTick = (now: Date) => now.getUTCMinutes() % 10 < 2;
+
+export async function runMails(
+  now: Date = new Date(),
+  readers: Partial<Record<MailId, Reader>> = READERS
+): Promise<{ sent: number; failed: number }> {
+  const count = { sent: 0, failed: 0 };
+  if (!isMailTick(now)) return count;
+  const until = Date.now() + LIMIT_MS;
+  try {
+    const on = await mailsOn();
+    for (const [id, changedAt] of on) {
+      const read = readers[id];
+      if (!read) continue;
+      if (Date.now() > until || count.sent >= MOST) break;
+      try {
+        const since = later(changedAt.toISOString(), ago(now, DAY));
+        for (const due of await read({ db: untypedAdmin(), now, since })) {
+          if (Date.now() > until || count.sent >= MOST) break;
+          try {
+            if (await post({ id, ...due })) count.sent += 1;
+          } catch (e) {
+            count.failed += 1;
+            console.error(`[mail] ${id} was not sent`, e);
+          }
+        }
+      } catch (e) {
+        count.failed += 1;
+        console.error(`[mail] ${id} could not be read`, e);
+      }
+    }
+    // counts only: no names or addresses in the log
+    if (count.sent || count.failed) console.info("[mail] run", count);
+  } catch (e) {
+    console.error("[mail] the switches could not be read", e);
+  }
+  return count;
+}
