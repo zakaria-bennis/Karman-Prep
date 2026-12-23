@@ -6,7 +6,8 @@ ridges moves, so the site draws it.
     python scripts/dev/places/assets.py 1k fir_tree_01 pine_tree_01 fir_sapling_medium shrub_02 grass_medium_01 grass_medium_02
     python scripts/dev/places/assets.py 4k aerial_grass_rock marble_cliff_01 marble_cliff_05 snow_02 qwantani_sunrise_puresky rosendal_park_sunset_puresky
     for l in day night; do python scripts/dev/blue-ridges-scene.py $l /tmp/$l.exr 1920 1200 40; done
-    PLACE_DUSK=1 python scripts/dev/places/plate.py blue-ridges /tmp/day.exr /tmp/night.exr 70 -3.5 14 1.3 0.1
+    python scripts/dev/heights-night.py /tmp/night.exr /tmp/stars.exr -3.5 14 1 1 0.22 172 30
+    PLACE_DUSK=1 python scripts/dev/places/plate.py blue-ridges /tmp/day.exr /tmp/stars.exr 70 -3.5 14 1.3 0.42
 """
 import importlib
 import os
@@ -38,7 +39,7 @@ if h.ONLY != "land":
     h.grow(land, "farthest firs", far, mix, 12000, 20000, 17, 1.7, 2.7, HALF, EYE, wood)
 
 if h.light == "night":
-    kit.sky("rosendal_park_sunset_puresky", 13, 1.5, 0.12, (1, 0.5, 0.35), 0.16)
+    kit.sky("rosendal_park_sunset_puresky", 60, 1.5, 0.02, (1, 0.6, 0.45), 0.42)
 else:
     kit.sky("qwantani_sunrise_puresky", 48, 9, 5.0, (1, 0.72, 0.46), 0.4)
 h.shoot(EYE, PITCH, HALF)
