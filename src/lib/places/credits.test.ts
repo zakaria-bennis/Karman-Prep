@@ -16,6 +16,8 @@ describe("the picture credits", () => {
       usgs: /U\.?S\.? Geological Survey/,
       srtm: /SRTM/,
       austria: /data\.gv\.at/,
+      norway: /Kartverket/,
+      newZealand: /LINZ/,
     } satisfies Record<keyof typeof SURVEYS, RegExp>;
     if (survey) expect(said).toMatch(asks[survey]);
     else expect(said).not.toMatch(/survey|terrain tiles|elevation/i);

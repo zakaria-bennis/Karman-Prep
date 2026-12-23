@@ -26,7 +26,7 @@ export const SURVEYS = {
     terms: "Public domain",
   },
   srtm: {
-    land: "Serbia and western Washington",
+    land: "Serbia, South Africa and western Washington",
     by: "Shuttle Radar Topography Mission, NASA and the U.S. Geological Survey",
     href: "https://www.earthdata.nasa.gov",
     terms: "Public domain",
@@ -38,6 +38,21 @@ export const SURVEYS = {
     terms: "CC BY 4.0",
     licence: CC_BY,
     changed: "Stretched a little taller, with cracks and ledges added",
+  },
+  norway: {
+    land: "Norway",
+    by: "Contains data under the Norwegian licence for Open Government data (NLOD) distributed by Kartverket",
+    href: "https://www.kartverket.no",
+    terms: "NLOD",
+    licence: "https://data.norge.no/nlod/en",
+  },
+  newZealand: {
+    land: "New Zealand",
+    by: "Sourced from the LINZ Data Service",
+    href: "https://data.linz.govt.nz",
+    terms: "CC BY 4.0",
+    licence: CC_BY,
+    changed: "With our own water, ice and mist added",
   },
 } as const satisfies Record<string, Survey>;
 
@@ -87,5 +102,22 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     name: "The pale towers",
     where: "The Cirque of the Towers, Wind River Range, Wyoming",
     survey: "usgs",
+  },
+  coast: { name: "The coast", where: "Built from scanned sea cliffs and grass" },
+  "river-bend": { name: "The river bend", where: "Horseshoe Bend, Arizona", survey: "usgs" },
+  fjord: { name: "The fjord", where: "Geirangerfjord, Norway", survey: "norway" },
+  "desert-bloom": {
+    name: "The desert in bloom",
+    where: "Springbok, Namaqualand, South Africa",
+    survey: "srtm",
+  },
+  "glacier-lagoon": {
+    name: "The glacier lagoon",
+    where: "Hooker Lake and Aoraki / Mount Cook, New Zealand",
+    survey: "newZealand",
+  },
+  "forest-stream": {
+    name: "The forest stream",
+    where: "Built from scanned trees, ferns and rocks",
   },
 };
