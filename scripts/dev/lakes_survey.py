@@ -109,18 +109,23 @@ def linear(c):
     return np.where(c < 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
 
 
-def true_colours(photo, z, metres, snow_from, open_shade=0.75, snow=0.82):
+def true_colours(photo, z, metres, snow_from, open_shade=0.75, snow=0.82, grade=(1, 1, 1), quiet=1.0):
     """The ground's own colours out of a photograph from the air: the sun that shone that day is found from how brightness
     follows the lie of the land `z` (same grid), and taken out again, since our own sun will light it. Snow, which films
-    burn out and shade turns blue, gets its white back above the height `snow_from`."""
+    burn out and shade turns blue, gets its white back above the height `snow_from`. `grade` turns the green of the
+    woods, which films get wrong, colour by colour; `quiet` below 1 calms all colours."""
     from scipy.ndimage import gaussian_filter
 
     c = linear(photo)
+    blue = smooth(60.0, 220.0, z - snow_from) * smooth(1.05, 1.35, (c[..., 2] + 0.004) / (c[..., 0] + 0.004)) * smooth(0.01, 0.03, c.mean(-1))
+    leafy = smooth(1.02, 1.25, (c[..., 1] + 0.002) / (c[..., 0] + 0.002))[..., None]
+    c = c * (1 + (np.array(grade, "f4") - 1) * leafy)
     lum = c @ np.array([0.2126, 0.7152, 0.0722], "f4")
     gy, gx = np.gradient(gaussian_filter(z, 1.2), metres)
     long = np.sqrt(1 + gx * gx + gy * gy)
     n = np.stack([-gx / long, -gy / long, 1 / long], -1)
     white = smooth(0.0, 60.0, z - snow_from) * smooth(0.16, 0.34, lum) * smooth(0.30, 0.16, (c.max(-1) - c.min(-1)) / (c.max(-1) + 0.02))
+    white = np.maximum(white, blue)
     dry = (white < 0.05) & (lum > 0.01) & (lum < 0.35)
     pick = np.flatnonzero(dry)[:: max(1, dry.sum() // 200000)]
     a = np.concatenate([n.reshape(-1, 3)[pick], np.ones((len(pick), 1))], 1)
@@ -130,7 +135,12 @@ def true_colours(photo, z, metres, snow_from, open_shade=0.75, snow=0.82):
     # shadows the hills threw: open them toward the ground around
     lum = c @ np.array([0.2126, 0.7152, 0.0722], "f4") + 1e-4
     wide = gaussian_filter(np.log(lum), 60 / metres)
-    c = c * np.exp(np.clip(np.median(np.log(lum[dry])) - wide, 0, 2) * (1 - white) * (1 - open_shade))[..., None]
+    opened = np.clip(np.median(np.log(lum[dry])) - wide, 0, 2) * (1 - white) * (1 - open_shade)
+    # what a shadow hides comes back without the film's false colours
+    c = (lum[..., None] + (c - lum[..., None]) * (quiet * np.exp(-1.5 * opened))[..., None]) * np.exp(opened)[..., None]
+    if grade != (1, 1, 1):  # woods in shade come back gray: give them their olive again
+        now = (c @ np.array([0.2126, 0.7152, 0.0722], "f4"))[..., None]
+        c = c + (now * np.array([0.93, 1.06, 0.55], "f4") - c) * leafy * 0.65
     snowy = np.clip(lum / 0.5, 0.86, 1.05)[..., None] * np.array([0.985, 1.0, 1.02]) * snow
     return np.clip(c * (1 - white[..., None]) + snowy * white[..., None], 0, 0.95), white
 
@@ -190,7 +200,7 @@ def saved(name, colour):
     return file
 
 
-def paint(name, view, files, box, metres, z, cell, snow_from):
+def paint(name, view, files, box, metres, z, cell, snow_from, **look):
     """The true colours of the ground in `box`, kept as a picture: (file, x0, x1, y0, y1). `z` lies on the same box, a dot
     every `cell` metres. `files`: called only if the picture is not there yet."""
     from scipy.ndimage import distance_transform_edt, zoom
@@ -204,7 +214,7 @@ def paint(name, view, files, box, metres, z, cell, snow_from):
             photo = photo[near[0], near[1]]
         lie = zoom(z, cell / metres, order=1)
         lie = np.pad(lie, [(0, max(0, a - b)) for a, b in zip(photo.shape, lie.shape)], mode="edge")[: photo.shape[0], : photo.shape[1]]
-        saved(name, true_colours(photo, lie, metres, snow_from)[0])
+        saved(name, true_colours(photo, lie, metres, snow_from, **look)[0])
     return (file, *box)
 
 
@@ -268,10 +278,13 @@ def own_tint(Paint, objects, share=0.8):
     """Lets every scattered tree take the colour given to its point as `tint` (1, 1, 1 leaves it alone)."""
     for m in {m for o in objects for m in o.data.materials if m}:
         p = Paint("", m)
-        base = p.body.inputs["Base Color"]
-        if base.links:
-            tint = p.node("ShaderNodeAttribute", attribute_type="INSTANCER", attribute_name="tint").outputs["Color"]
-            p.put(p.mix(share, base.links[0].from_socket, p.mix(1.0, base.links[0].from_socket, tint, "MULTIPLY")), base)
+        for n in [n for n in p.t.nodes if n.type == "TEX_IMAGE" and n.image and n.image.colorspace_settings.name == "sRGB"]:
+            to = [k.to_socket for k in n.outputs[0].links]
+            if to:
+                tint = p.node("ShaderNodeAttribute", attribute_type="INSTANCER", attribute_name="tint").outputs["Color"]
+                c = p.mix(share, n.outputs[0], p.mix(1.0, n.outputs[0], tint, "MULTIPLY"))
+                for socket in to:
+                    p.put(c, socket)
 
 
 def linz(kind, sheets):

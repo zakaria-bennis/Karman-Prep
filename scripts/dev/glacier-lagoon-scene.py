@@ -107,6 +107,9 @@ lakes.wetted(p, look=MILK, colour=1.0, value=0.8)
 # under pale water nothing glints
 level = p.node("ShaderNodeSeparateXYZ", p.node("ShaderNodeNewGeometry").outputs["Position"]).outputs[2]
 p.put(p.ramp(p.sum("ADD", level, 0.5), (0.44, 0.0), (0.50, 0.5)), p.body.inputs["Specular IOR Level"])
+# and light spreads in it, so what lies in a shadow is only half dark
+p.put(p.mix(p.ramp(p.sum("ADD", level, 0.5), (0.30, 1.0), (0.46, 0.0)), (0, 0, 0, 1), (*FLOUR, 1)), p.body.inputs["Emission Color"])
+p.body.inputs["Emission Strength"].default_value = 0.42 if light == "night" else 0.85
 gravel.data.materials.append(p.m)
 lakes.deep(p.m, 14000, -0.74)
 small = [o for a in ("rock_07", "rock_09", "namaqualand_boulder_05", "namaqualand_boulder_03") for o in lakes.stones(a, look=MILK, colour=0.35, value=0.42)]
@@ -125,9 +128,9 @@ for k, (px, py, s, turn) in enumerate(((-6.9, 9.6, 1.5, 0.3), (-8.9, 13.5, 2.7, 
 ice = lakes_ice.ice(Paint)
 #        x      y   long deep tall parts dirt ragged
 BERGS = (
-    (-19.0, 47.0, 17.0, 9.0, 3.1, 4, 0.75, 1.1), (4.5, 60.0, 9.5, 7.0, 5.4, 3, 0.10, 1.0), (23.0, 54.0, 21.0, 10.0, 2.5, 5, 0.95, 1.2),
-    (8.0, 27.5, 5.0, 3.4, 0.95, 3, 0.35, 1.3), (-6.5, 33.0, 3.4, 2.4, 0.55, 2, 0.2, 1.3), (-34.0, 100.0, 30.0, 16.0, 5.0, 4, 0.55, 1.0),
-    (33.0, 128.0, 34.0, 18.0, 7.0, 5, 0.4, 1.0), (-3.0, 150.0, 26.0, 15.0, 3.6, 4, 0.9, 1.1), (-70.0, 240.0, 46.0, 24.0, 7.5, 5, 0.6, 1.0), (52.0, 270.0, 50.0, 26.0, 9.0, 5, 0.3, 1.0),
+    (-19.0, 47.0, 17.0, 9.0, 3.1, 4, 0.95, 1.1), (4.5, 60.0, 9.5, 7.0, 5.4, 3, 0.45, 1.0), (23.0, 54.0, 21.0, 10.0, 2.5, 5, 1.05, 1.2),
+    (8.0, 27.5, 5.0, 3.4, 0.95, 3, 0.6, 1.3), (-6.5, 33.0, 3.4, 2.4, 0.55, 2, 0.7, 1.3), (-34.0, 100.0, 30.0, 16.0, 5.0, 4, 0.85, 1.0),
+    (33.0, 128.0, 34.0, 18.0, 7.0, 5, 0.65, 1.0), (-3.0, 150.0, 26.0, 15.0, 3.6, 4, 1.1, 1.1), (-70.0, 240.0, 46.0, 24.0, 7.5, 5, 0.8, 1.0), (52.0, 270.0, 50.0, 26.0, 9.0, 5, 0.5, 1.0),
 )  # fmt: skip
 kept = []
 for k, (px, py, long_, deep_, tall, parts, dirt, ragged) in enumerate(BERGS):
@@ -138,9 +141,9 @@ for k, (px, py, long_, deep_, tall, parts, dirt, ragged) in enumerate(BERGS):
 # crumbs of it, in drifts where the wind has pushed them
 crumb = lakes_ice.ice(Paint, 0.3)
 bits = []
-for k in range(14):
+for k in range(30):
     r = np.random.default_rng(k)
-    bits.append(lakes_ice.berg(f"bit{k}", 80 + k, 1.0, r.uniform(0.4, 0.9), r.uniform(0.07, 0.22), 1 + k % 2, crumb, 0.45, 0.7, r.uniform(-0.2, 0.7)))
+    bits.append(lakes_ice.berg(f"bit{k}", 80 + k, 1.0, r.uniform(0.25, 0.9), r.uniform(0.05, 0.30), 1 + k % 3, crumb, 0.55, r.uniform(0.7, 1.6), r.uniform(0.0, 1.1)))
 n = 16000
 py = 11 * (1500 / 11) ** rng.uniform(size=n)
 px = rng.uniform(-0.72, 0.72, n) * py
@@ -161,6 +164,23 @@ keep = (h > 0.6) & (h < 330)
 x, y, h = x[keep], y[keep], h[keep]
 size = 0.4 + 6 * rng.uniform(size=len(x)) ** 8
 kit.scatter("fallen", drop, np.stack([x, y, h - size * 0.25], -1), size, [1] * len(drop), 0.3)
+
+# scrub and tussock, in the colour the ground has there
+n = 420000
+y = 90 * (1500 / 90) ** rng.uniform(size=n)
+x = rng.uniform(-0.72, 0.72, n) * y
+h = land.at(None, x, y)
+c = survey.colour_at(pictures[0], x, y)
+green = survey.smooth(0.93, 1.06, c[:, 1] / (c[:, 0] + 1e-4)) * survey.smooth(0.12, 0.05, c.mean(1))
+rise = np.hypot(land.at(None, x + 2, y) - land.at(None, x - 2, y), land.at(None, x, y + 2) - land.at(None, x, y - 2)) / 4
+keep = (h > 1.5) & (h < 420) & (rise < 0.95) & (rng.uniform(size=n) < 0.06 + 0.9 * green)
+x, y, h, c = x[keep], y[keep], h[keep], c[keep]
+scrub = kit.grab("shrub_02", [f"shrub_02_{k}_LOD2" for k in "abcd"])
+lakes.tone(scrub, 0.7, 0.55, (0.86, 1.0, 0.76))
+survey.own_tint(Paint, scrub)
+at = kit.scatter("scrub", scrub, np.stack([x, y, h - 0.15], -1), 0.4 + 1.3 * rng.uniform(size=len(x)) ** 2, [1] * 4, 0.12)
+tint = np.clip(c / np.median(c, 0), 0.5, 2.4) * rng.uniform(0.75, 1.25, (len(x), 1))
+at.data.attributes.new("tint", "FLOAT_COLOR", "POINT").data.foreach_set("color", np.concatenate([tint, np.ones((len(x), 1))], 1).astype("f4").ravel())
 
 lakes.lake(waves=((0.9, 0.7, 0.0030), (2.4, 0.3, 0.0034), (8.0, -0.4, 0.0030), (37.0, 0.15, 0.0014)), rough=(0.010, 0.060), calm=0.47, gust=2.4, streak=(260, 80), far=14000)
 if light == "night":
