@@ -27,7 +27,7 @@ WIDE = "/vsicurl/https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/13/TI
 # is laid over `<name>`, and that over `<name>-wide`, the ten metre survey, for mountains far off
 LANDS = {
     "dunes": ([f"13_x{e}y{n}_{CO}" for e in (44, 45) for n in (418, 419)], 444000, 4177000, 456000, 4190000, 4),
-    "dunes-near": ([f"13_x45y419_{CO}"], 450900, 4182100, 452700, 4184300, 1),
+    "dunes-near": ([f"13_x{e}y419_{CO}" for e in (44, 45)], 449700, 4180600, 451500, 4184200, 1),
     "red-buttes": ([f"12_x{e}y{n}_UT_WestEast_B22" for e in (57, 58, 59) for n in (410, 411)], 574000, 4095000, 594000, 4110000, 5),
     "red-buttes-near": ([f"12_x{e}y410_UT_WestEast_B22" for e in (57, 58)], 578000, 4095000, 582800, 4099600, 1),
     "red-buttes-wide": (["n37w111", "n38w111"], 545000, 4062000, 592000, 4112000, 25),
@@ -352,31 +352,50 @@ def sky(asset, sun_left, sun_high, sun_power, sun_colour, strength, turn=None, s
     o = bpy.data.objects.new("sun", lamp)
     o.rotation_euler = (math.radians(90 - sun_high), 0, math.radians(sun_left) + math.pi)
     scene.collection.objects.link(o)
-    scene.view_layers[0].cycles.denoising_store_passes = True  # deserts-plate.py gives a little of the grain back
+    scene.view_layers[0].cycles.denoising_store_passes = True  # camera.py gives a little of the grain back
 
 
 def red_rock(name):
-    """The rock country of Utah: red walls broken by upright cracks, skirts of shale and rubble below them, red sand on
-    the flats. The sheet says how steep it is (`steep`, 1 is upright), where the sand gives way to stones (`patch`) and
-    how close it is (`close`, 1 at the eye): rock at one's feet must not wear the cracks of a cliff."""
+    """The rock country of Utah: red walls with upright cracks and the dark varnish that water leaves on them, skirts of
+    thin red beds and rubble below, red sand on the flats. The sheet says how steep it is (`steep`, 1 is upright), where
+    the sand gives way to stones (`patch`) and how close it is (`close`, 1 at the eye): rock at one's feet must not wear
+    the cracks of a cliff."""
     p = Paint(name)
     close = p.number("close")
     wall = p.ramp(p.number("steep"), (0.50, 0.0), (0.66, 1.0))
-    slant = p.ramp(p.number("steep"), (0.11, 0.0), (0.27, 1.0))
+    slant = p.ramp(p.number("steep"), (0.13, 0.0), (0.30, 1.0))
     joint = p.scan("marble_cliff_04", "disp", 95, 0.4, True)
     crack = p.scan("marble_cliff_02", "disp", 38, 1.1, True)
-    rock = p.mix(0.5, p.scan("rock_face", "diff", 60, 0.2, True), p.scan("marble_cliff_02", "diff", 46, 0.8, True))
-    rock = p.mix(0.8, rock, p.ramp(joint, (0.25, 0.40), (0.6, 1.10)), "MULTIPLY")
-    rock = p.mix(0.5, p.shade(rock, 0.5, 1.0, 1.15), (0.36, 0.125, 0.060))
+    spot = p.node("NewGeometry").outputs["Position"]
+
+    def streaks(wide, tall, detail=5.0, seed=0.0):
+        place = p.node("Mapping", spot, vector_type="TEXTURE")
+        place.inputs["Scale"].default_value, place.inputs["Location"].default_value = (wide, wide, tall), (seed, seed, seed)
+        n = p.node("TexNoise", place.outputs[0])
+        n.inputs["Scale"].default_value, n.inputs["Detail"].default_value, n.inputs["Roughness"].default_value = 1.0, detail, 0.62
+        return n.outputs[0]
+
+    rock = p.mix(0.5, p.scan("rock_face", "diff", 41, 0.2, True), p.scan("marble_cliff_02", "diff", 33, 0.8, True))
+    rock = p.mix(0.42, p.shade(rock, 0.5, 0.95, 0.95), (0.33, 0.118, 0.062))
+    # beds seen on the wall as faint level lines, a little paler or redder than each other
+    rock = p.mix(0.45, rock, p.ramp(streaks(400, 5.5, 6), (0.34, (0.62, 0.52, 0.48)), (0.52, (1.0, 1.0, 1.0)), (0.68, (1.32, 1.22, 1.14))), "MULTIPLY")
+    # varnish: nearly black, down from the ledges in curtains, each with thinner threads inside
+    curtain = p.sum("MULTIPLY", p.ramp(streaks(26, 210, 4, 11), (0.47, 0.0), (0.60, 1.0)), p.ramp(streaks(4.5, 95, 5, 3), (0.36, 0.25), (0.56, 1.0)))
+    rock = p.mix(p.sum("MULTIPLY", curtain, 0.72), rock, p.mix(1.0, rock, (0.30, 0.27, 0.29), "MULTIPLY"))
+    rock = p.mix(p.sum("MULTIPLY", p.ramp(streaks(3.2, 60, 4, 29), (0.60, 0.0), (0.72, 1.0)), 0.35), rock, (0.47, 0.25, 0.16))
+    rock = p.mix(0.75, rock, p.ramp(joint, (0.22, 0.32), (0.55, 1.10)), "MULTIPLY")
     # thin beds of shale and rubble, lying level: dark red, brown and now and then pale
     beds = p.scan("cliff_side", "diff", 44, 0.5, True)
-    skirt = p.mix(0.45, p.shade(beds, 0.49, 0.95, 0.85), (0.24, 0.092, 0.052))
-    skirt = p.mix(0.4, skirt, p.shade(p.scan("red_laterite_soil_stones", "diff", 9, 0.9, True), 0.5, 1.0, 1.2))
-    near_rock = p.mix(0.5, p.shade(p.scan("rock_face_03", "diff", 2.6, 0.5, True), 0.485, 1.2, 0.95), (0.27, 0.098, 0.050))
+    skirt = p.mix(0.45, p.shade(beds, 0.49, 0.95, 0.80), (0.215, 0.076, 0.042))
+    skirt = p.mix(0.6, skirt, p.ramp(streaks(300, 7.5, 7, 5), (0.36, (0.52, 0.46, 0.44)), (0.50, (1.0, 1.0, 1.0)), (0.66, (1.45, 1.36, 1.26))), "MULTIPLY")
+    skirt = p.mix(0.45, skirt, p.shade(p.scan("red_laterite_soil_stones", "diff", 9, 0.9, True), 0.5, 1.0, 1.05))
+    near_rock = p.mix(0.5, p.shade(p.scan("rock_face_03", "diff", 2.6, 0.5, True), 0.485, 1.2, 0.85), (0.24, 0.085, 0.045))
+    near_rock = p.mix(0.55, near_rock, p.ramp(streaks(60, 0.9, 7, 5), (0.36, (0.55, 0.50, 0.48)), (0.50, (1.0, 1.0, 1.0)), (0.66, (1.35, 1.25, 1.15))), "MULTIPLY")
     skirt = p.mix(close, skirt, near_rock)
-    sandy = p.shade(p.scan("red_sand", "diff", 3.1), 0.497, 1.35, 0.98)
-    stony = p.shade(p.scan("red_laterite_soil_stones", "diff", 2.7, 0.7), 0.505, 1.1, 1.6)
+    sandy = p.shade(p.scan("red_sand", "diff", 3.1), 0.496, 1.24, 1.0)
+    stony = p.shade(p.scan("red_laterite_soil_stones", "diff", 2.7, 0.7), 0.500, 1.12, 1.35)
     flat = p.mix(p.ramp(p.number("patch"), (0.35, 0.0), (0.65, 1.0)), sandy, stony)
+    flat = p.mix(0.5, flat, p.ramp(streaks(3.4, 3.4, 6, 17), (0.36, (0.60, 0.57, 0.56)), (0.64, (1.24, 1.18, 1.12))), "MULTIPLY")
     p.put(p.mix(wall, p.mix(slant, flat, skirt), p.mix(close, rock, near_rock)), p.body.inputs["Base Color"])
     p.body.inputs["Roughness"].default_value = 0.92
     p.body.inputs["Specular IOR Level"].default_value = 0.2
@@ -384,7 +403,7 @@ def red_rock(name):
     small = p.bump(p.scan("rock_face_03", "disp", 2.6, 0.5, True), 0.16, p.sum("MULTIPLY", slant, close), small)
     distant = p.sum("MULTIPLY", slant, p.sum("SUBTRACT", 1.0, close))
     height = p.sum("ADD", joint, p.sum("MULTIPLY", crack, 0.5))
-    p.put(p.bump(height, 6.0, p.sum("MULTIPLY", distant, 0.9), small), p.body.inputs["Normal"])
+    p.put(p.bump(height, 3.5, p.sum("MULTIPLY", distant, 0.9), small), p.body.inputs["Normal"])
     return p.m
 
 
