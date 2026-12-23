@@ -23,7 +23,8 @@ rng = kit.rng
 def scan(name, key):
     """The file of a scanned surface: diff (colour), disp (relief), rough."""
     folder = f"{kit.ASSETS}/{name}/textures"
-    return f"{folder}/{next(f for f in sorted(os.listdir(folder)) if f'_{key}_' in f)}"
+    also = {"diff": ("_diff_", "_diffuse_", "_col_"), "disp": ("_disp_", "_height_")}.get(key, (f"_{key}_",))
+    return f"{folder}/{next(f for f in sorted(os.listdir(folder)) if any(k in f for k in also))}"
 
 
 _relief = {}
@@ -210,29 +211,49 @@ def strew(name, objects, height, count, box, size, weights=None, keep=None, sink
     return kit.scatter(name, objects, np.stack([x, y, height(x, y) - sink], -1), s, weights or [1] * len(objects), lean)
 
 
-def grade(word, value=1.0, saturation=1.0, tint=(1, 1, 1), own=0.25, hue=0.5):
-    """Regrades every scanned plant whose material's name has `word` in it; each one gets a shade of its own."""
-    for m in bpy.data.materials:
-        if not m.use_nodes or word not in m.name:
-            continue
-        t = m.node_tree
-        photo = next((n for n in t.nodes if n.type == "TEX_IMAGE" and n.image and "diff" in n.image.name), None)
-        if not photo:
-            continue
-        ends = [link.to_socket for link in photo.outputs[0].links]
-        each, change, dye, ramp = (t.nodes.new("ShaderNode" + n) for n in ("ObjectInfo", "HueSaturation", "Mix", "MapRange"))
-        ramp.inputs[3].default_value, ramp.inputs[4].default_value = value * (1 - own), value * (1 + own)
-        t.links.new(each.outputs["Random"], ramp.inputs[0])
-        t.links.new(ramp.outputs[0], change.inputs["Value"])
-        change.inputs["Saturation"].default_value, change.inputs["Hue"].default_value = saturation, hue
-        dye.data_type, dye.blend_type = "RGBA", "MULTIPLY"
-        dye.inputs[0].default_value = 1
-        a, b = [i for i in dye.inputs if i.type == "RGBA"][:2]
-        b.default_value = (*tint, 1)
-        t.links.new(photo.outputs[0], change.inputs["Color"])
-        t.links.new(change.outputs[0], a)
-        for end in ends:
-            t.links.new(next(o for o in dye.outputs if o.type == "RGBA"), end)
+def grade(word, *how, **more):
+    """Regrades every scanned plant whose material's name has `word` in it: see regrade."""
+    for m in list(bpy.data.materials):
+        if m.use_nodes and word in m.name:
+            regrade(m, *how, **more)
+
+
+def turned(objects, word, *how, **more):
+    """The same plants in another colour (leaves in autumn): copies that share the shape and wear their own paint."""
+    made = []
+    for o in objects:
+        new = bpy.data.objects.new(o.name + " turned", o.data)
+        for slot in new.material_slots:
+            if slot.material and word in slot.material.name:
+                paint = slot.material.copy()
+                regrade(paint, *how, **more)
+                slot.link = "OBJECT"
+                slot.material = paint
+        made.append(new)
+    return made
+
+
+def regrade(m, value=1.0, saturation=1.0, tint=(1, 1, 1), own=0.25, hue=0.5):
+    """Another brightness, saturation, hue (0.5 leaves it; less turns green toward gold and red) and tint for a
+    scanned plant; every one of them gets a shade of its own."""
+    t = m.node_tree
+    photo = next((n for n in t.nodes if n.type == "TEX_IMAGE" and n.image and "diff" in n.image.name), None)
+    if not photo:
+        return
+    ends = [link.to_socket for link in photo.outputs[0].links]
+    each, change, dye, ramp = (t.nodes.new("ShaderNode" + n) for n in ("ObjectInfo", "HueSaturation", "Mix", "MapRange"))
+    ramp.inputs[3].default_value, ramp.inputs[4].default_value = value * (1 - own), value * (1 + own)
+    t.links.new(each.outputs["Random"], ramp.inputs[0])
+    t.links.new(ramp.outputs[0], change.inputs["Value"])
+    change.inputs["Saturation"].default_value, change.inputs["Hue"].default_value = saturation, hue
+    dye.data_type, dye.blend_type = "RGBA", "MULTIPLY"
+    dye.inputs[0].default_value = 1
+    a, b = [i for i in dye.inputs if i.type == "RGBA"][:2]
+    b.default_value = (*tint, 1)
+    t.links.new(photo.outputs[0], change.inputs["Color"])
+    t.links.new(change.outputs[0], a)
+    for end in ends:
+        t.links.new(next(o for o in dye.outputs if o.type == "RGBA"), end)
 
 
 def lamp(left, high, power, colour, wide=0.6):
