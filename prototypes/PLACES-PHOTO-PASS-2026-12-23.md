@@ -108,6 +108,10 @@ camera's side.
   the repository.
 - Good for: broken ice, wind-cut snow, sea and river foam, wet sand, scree, bark and moss close by, and skies with real clouds
   at full sharpness (our panoramas are soft at this width).
+- **Moving water may come from real film.** Asked: "May the moving water also come from real, free film clips?", only the
+  water itself, flowing through our own rocks and banks. The founder, December 23: **"Yes, use real film."** Clips from a
+  camera that stands still, seen from about our height, lit from our side; played as a loop without a jump or a dissolve
+  (`plate.ts`, `water`: `water-day.mp4`, `water-night.mp4`), at the clip's own speed. No people, boats or marks in it.
 - Not for: the whole picture, the mountain, or the view. The place stays ours, in three dimensions, and it must still move.
 - The light has to agree: choose photographs lit from the same side, or in flat light, and take the baked light out.
 - By night the same surface goes through `by_moon`.
