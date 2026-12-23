@@ -41,7 +41,7 @@ PLACES = {
     "autumn-brook": {
         "view": (0.95, 3.0, 31.0), "stars": True, "night sky": 0.35, "map": (-5.5, 1.0, 0.0175),
         "quality": 84,
-        "day": (1.45, 0.0035, (0.62, 0.52, 0.34), 0.38), "night": (1.8, 0.005, (0.028, 0.036, 0.046), 0.45),
+        "day": (1.45, 0.0035, (0.62, 0.52, 0.34), 0.38), "night": (1.35, 0.004, (0.024, 0.034, 0.048), 0.36),
     },
 }  # fmt: skip
 
@@ -93,7 +93,9 @@ def main(name, folder):
         c = day if light == "day" else read(f"{folder}/night.exr")[0]
         c = np.maximum(c, 0) * bright
         # what shows between trees at night is night sky, not a window
-        c = np.where(sky[..., None], c * s.get(f"{light} sky", 1.0), c)
+        # (and so are the leaf edges it shines through, or they would sparkle)
+        edge = np.maximum(sky, np.clip(gaussian_filter(sky.astype("f4"), 1.6 * w / 1920) * 1.7, 0, 1) if light == "night" else 0)
+        c = c * (1 + edge * (s.get(f"{light} sky", 1.0) - 1))[..., None]
         lost = np.exp(-thick * np.where(sky, 0 if thick < 0.005 else 140, np.minimum(far, 140 if thick > 0.001 else 9000)))[..., None]
         c = c * np.where(sky[..., None], np.maximum(lost, 0.35), lost) + np.array(colour) * (1 - lost)
         if os.path.exists(f"{folder}/{light}-air.exr"):
