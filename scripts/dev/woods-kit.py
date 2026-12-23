@@ -18,6 +18,7 @@ from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "places"))
+import camera  # noqa: E402
 import scene_kit as kit  # noqa: E402
 
 rng = kit.rng
@@ -436,6 +437,7 @@ def compose(out, eye, thickness, end, edges=None):
     spot = [next(k for k in clear if k.endswith("Position." + a)) for a in "XYZ"]
     far = reach(clear, eye)
     picture = clear[colour].astype("f4").copy()
+    picture[..., :3] = camera.read(out + ".clear.exr")[0]  # with its grain given back
     hides = lambda z: np.exp(-thickness * np.minimum(z, end))[..., None]  # noqa: E731
     misty = air[next(k for k in air if "Combined" in k and "Noisy" not in k)][..., :3].astype("f4")
     h, w = misty.shape[:2]
@@ -504,10 +506,9 @@ def lens(half, focus, stop=2.0):
     bpy.app.handlers.render_init.append(bare if sys.argv[1:2] == ["where"] else fit)
 
 
-def render(out, width, height, samples, eye, pitch, half, mist=None, bounces=5):
-    """The picture, sharp and with nothing smoothed. `mist` is what fog() needs: the air is then drawn by itself, at
-    half the size and smoothed (air has no sharp edges to lose), and laid over the clear picture, so that
-    its light never leaves grain on the bark."""
+def render(out, width, height, samples, eye, pitch, half, mist=None, bounces=5, clear=False):
+    """The picture, and over it the air. `mist` is what fog() needs: the air is drawn by itself, at half the size (air has
+    no sharp edges to lose), and laid over the clear picture with compose(). `clear` as in scene_kit.render."""
     scene = bpy.context.scene
     airy = {"on": False}
     edges = sys.argv[1:2] == ["edges"]
@@ -517,7 +518,7 @@ def render(out, width, height, samples, eye, pitch, half, mist=None, bounces=5):
 
     def settings(*_):
         c = scene.cycles
-        c.use_denoising, c.adaptive_threshold, c.filter_width, c.transparent_max_bounces = airy["on"], 0.01, 1.15, 24
+        c.adaptive_threshold, c.filter_width, c.transparent_max_bounces = 0.02, 1.15, 24
         c.max_bounces, c.diffuse_bounces = bounces, 3
         c.volume_bounces = 1 if airy["on"] else 0
         if edges:
@@ -526,8 +527,8 @@ def render(out, width, height, samples, eye, pitch, half, mist=None, bounces=5):
 
     bpy.app.handlers.render_init.append(settings)
     part = corner()
-    kit.render(out, width, height, samples, eye, pitch, half)
-    if not mist or edges:
+    kit.render(out, width, height, samples, eye, pitch, half, clear)
+    if not mist or edges or sys.argv[1:2] == ["where"]:
         return
     os.replace(out, out + ".clear.exr")
     bpy.data.objects.remove(scene.camera)
