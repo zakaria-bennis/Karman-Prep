@@ -39,10 +39,10 @@ turf = m.sheet("land", side, ahead, z, [("sea", sea / 6000), ("fall", np.clip(0.
 p = m.Paint("land")
 straw = p.mix(0.5, p.scan("withered_grass", "diff", 7), p.scan("withered_grass", "diff", 29, 0.8))
 plain = p.ramp(p.number("blot"), (0.25, (0.150, 0.098, 0.036)), (0.5, (0.215, 0.150, 0.055)), (0.75, (0.120, 0.100, 0.036)))
-plain = p.mix(1.0, plain, p.ramp(p.scan("withered_grass", "disp", 160, 0.3), (0.3, 0.7), (0.7, 1.15)), "MULTIPLY")
+plain = p.mix(1.0, plain, p.ramp(p.relief("withered_grass", 160, 0.3), (0.3, 0.7), (0.7, 1.15)), "MULTIPLY")
 plain = p.mix(p.ramp(p.number("far"), (0.0, 0.2), (0.7, 0.95)), straw, plain)
-crack, coarse = p.scan("marble_cliff_05", "disp", 700, 0.4), p.scan("marble_cliff_05", "disp", 2600, 1.1)
-stone = p.mix(p.scan("marble_cliff_05", "disp", 1500, 2.0), (0.060, 0.046, 0.040, 1), (0.130, 0.105, 0.088, 1))
+crack, coarse = p.relief("marble_cliff_05", 700, 0.4), p.relief("marble_cliff_05", 2600, 1.1)
+stone = p.mix(p.relief("marble_cliff_05", 1500, 2.0), (0.060, 0.046, 0.040, 1), (0.130, 0.105, 0.088, 1))
 tall = p.sum("ADD", p.number("sea"), p.sum("MULTIPLY", p.sum("SUBTRACT", p.sum("ADD", crack, coarse), 1.0), 0.035))
 slopes = p.mix(p.ramp(tall, (0.27, 0.0), (0.32, 1.0)), plain, (0.028, 0.036, 0.018, 1))
 slopes = p.mix(p.ramp(tall, (0.50, 0.0), (0.62, 1.0)), slopes, (0.085, 0.072, 0.045, 1))
@@ -52,7 +52,7 @@ slopes = p.mix(p.ramp(ice, (0.885, 0.0), (0.905, 1.0)), slopes, (0.80, 0.83, 0.8
 p.put(slopes, p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value, p.body.inputs["Specular IOR Level"].default_value = 0.95, 0.1
 bump = p.node("ShaderNodeBump", p.ramp(p.number("sea"), (0.3, 0.0), (0.6, 0.7)))
-bump.inputs["Distance"].default_value = 60.0
+bump.inputs["Distance"].default_value = 14
 p.put(p.sum("ADD", crack, coarse), bump.inputs["Height"])
 p.put(bump.outputs[0], p.body.inputs["Normal"])
 turf.data.materials.append(p.m)

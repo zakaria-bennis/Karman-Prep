@@ -37,14 +37,14 @@ one, two = p.scan("leafy_grass", "diff", 11), p.scan("leafy_grass", "diff", 47, 
 blades = p.mix(0.5, one, two)
 tone = p.ramp(p.number("wild"), (0.25, (0.066, 0.108, 0.013)), (0.5, (0.098, 0.140, 0.017)), (0.75, (0.150, 0.158, 0.027)))
 tone = p.mix(p.ramp(p.number("damp"), (0.45, 0.0), (0.85, 1.0)), tone, (0.040, 0.082, 0.014, 1))
-tone = p.mix(1.0, tone, p.ramp(p.scan("leafy_grass", "disp", 160, 0.3), (0.3, 0.74), (0.7, 1.12)), "MULTIPLY")
-tone = p.mix(1.0, tone, p.ramp(p.scan("leafy_grass", "disp", 33, 1.3), (0.3, 0.72), (0.7, 1.15)), "MULTIPLY")
+tone = p.mix(1.0, tone, p.ramp(p.relief("leafy_grass", 160, 0.3), (0.3, 0.74), (0.7, 1.12)), "MULTIPLY")
+tone = p.mix(1.0, tone, p.ramp(p.relief("leafy_grass", 33, 1.3), (0.3, 0.72), (0.7, 1.15)), "MULTIPLY")
 p.put(p.mix(p.ramp(p.number("far"), (0.0, 0.3), (0.7, 0.94)), blades, tone), p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value, p.body.inputs["Specular IOR Level"].default_value = 0.95, 0.1
 p.body.inputs["Sheen Weight"].default_value = 0.25  # grass is brightest against the light
 bump = p.node("ShaderNodeBump", 0.55)
-bump.inputs["Distance"].default_value = 1.2
-p.put(p.sum("ADD", p.scan("leafy_grass", "disp", 21), p.scan("leafy_grass", "disp", 75, 0.6)), bump.inputs["Height"])
+bump.inputs["Distance"].default_value = 0.6
+p.put(p.sum("ADD", p.relief("leafy_grass", 21), p.relief("leafy_grass", 75, 0.6)), bump.inputs["Height"])
 p.put(bump.outputs[0], p.body.inputs["Normal"])
 turf.data.materials.append(p.m)
 

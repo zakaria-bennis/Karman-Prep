@@ -39,18 +39,19 @@ rough = m.craggy(cliff, side, ahead, z, ((1700, 20), (700, 7), (290, 2.8), (120,
 z += steep * rough
 turf = m.sheet("land", side, ahead, z, [("steep", np.clip(steep + 0.018 * steep * rough, 0, 1)), ("blot", np.clip(0.5 + 0.28 * m.over(blot, side, ahead, 2600) + 0.16 * m.over(small, side, ahead, 700), 0, 1)), ("far", np.clip(ahead / 500, 0, 1))])
 p = m.Paint("land")
-fine, crack, coarse = p.scan("marble_cliff_05", "disp", 31, 2.1), p.scan("marble_cliff_05", "disp", 85, 0.4), p.scan("marble_cliff_05", "disp", 260, 1.1)
+fine, crack, coarse = p.relief("marble_cliff_05", 31, 2.1), p.relief("marble_cliff_05", 85, 0.4), p.relief("marble_cliff_05", 260, 1.1)
 stone = p.tone(p.mix(0.5, p.scan("lichen_rock", "diff", 24, 0.3), p.scan("marble_cliff_05", "diff", 160, 1.3)), 0.5, 0.55, 0.62)
 stone = p.mix(0.85, stone, p.ramp(p.sum("ADD", p.sum("MULTIPLY", coarse, 0.5), p.sum("MULTIPLY", crack, 0.5)), (0.36, 0.28), (0.62, 1.0)), "MULTIPLY")
 moor = p.ramp(p.number("blot"), (0.22, (0.050, 0.030, 0.034)), (0.42, (0.060, 0.046, 0.022)), (0.6, (0.082, 0.078, 0.022)), (0.8, (0.070, 0.088, 0.020)))
-moor = p.mix(1.0, moor, p.ramp(p.scan("leafy_grass", "disp", 43, 0.3), (0.3, 0.6), (0.7, 1.2)), "MULTIPLY")
-moor = p.mix(1.0, moor, p.ramp(p.scan("leafy_grass", "disp", 190, 1.3), (0.3, 0.7), (0.7, 1.15)), "MULTIPLY")
-edge = p.sum("ADD", p.number("steep"), p.sum("MULTIPLY", p.sum("SUBTRACT", p.sum("ADD", crack, fine), 1.0), 0.75))
+moor = p.mix(1.0, moor, p.ramp(p.relief("leafy_grass", 43, 0.3), (0.3, 0.6), (0.7, 1.2)), "MULTIPLY")
+moor = p.mix(1.0, moor, p.ramp(p.relief("leafy_grass", 190, 1.3), (0.3, 0.7), (0.7, 1.15)), "MULTIPLY")
+gate = p.ramp(p.number("steep"), (0.03, 0.0), (0.2, 1.0))
+edge = p.sum("ADD", p.number("steep"), p.sum("MULTIPLY", gate, p.sum("MULTIPLY", p.sum("SUBTRACT", p.sum("ADD", crack, fine), 1.0), 0.5)))
 bare = p.ramp(edge, (0.34, 0.0), (0.60, 1.0))
 p.put(p.mix(bare, moor, stone), p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value, p.body.inputs["Specular IOR Level"].default_value = 0.85, 0.25
 bump = p.node("ShaderNodeBump", p.sum("ADD", 0.25, p.sum("MULTIPLY", bare, 0.7)))
-bump.inputs["Distance"].default_value = 8.0
+bump.inputs["Distance"].default_value = 1.9
 p.put(p.sum("ADD", p.sum("ADD", crack, coarse), p.sum("MULTIPLY", fine, 0.5)), bump.inputs["Height"])
 p.put(bump.outputs[0], p.body.inputs["Normal"])
 turf.data.materials.append(p.m)

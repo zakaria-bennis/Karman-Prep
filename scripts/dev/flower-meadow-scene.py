@@ -57,22 +57,23 @@ def wood(x, y):
 
 turf = m.sheet("land", side, ahead, z, [("steep", steep), ("wood", np.clip(wood(side, ahead), 0, 1)), ("far", np.clip(ahead / 600, 0, 1)), ("high", np.clip((z - 250) / 500, 0, 1))])
 p = m.Paint("land")
-fine = p.scan("marble_cliff_05", "disp", 34, 2.1)
-crack, coarse = p.scan("marble_cliff_05", "disp", 85, 0.4), p.scan("marble_cliff_05", "disp", 290, 1.1)
+fine = p.relief("marble_cliff_05", 34, 2.1)
+crack, coarse = p.relief("marble_cliff_05", 85, 0.4), p.relief("marble_cliff_05", 290, 1.1)
 stone = p.mix(0.5, p.scan("marble_cliff_05", "diff", 130, 0.3), p.scan("marble_cliff_05", "diff", 420, 1.3))
 stone = p.node("ShaderNodeBrightContrast", p.tone(stone, 0.5, 0.35, 1.05), 0.0, 0.18).outputs[0]
 stone = p.mix(0.8, stone, p.ramp(p.sum("ADD", p.sum("MULTIPLY", coarse, 0.5), p.sum("MULTIPLY", crack, 0.5)), (0.36, 0.30), (0.62, 1.0)), "MULTIPLY")
-grass = p.mix(p.scan("leafy_grass", "disp", 47), p.tone(p.scan("leafy_grass", "diff", 9), 0.5, 1.0, 0.9), p.tone(p.scan("leafy_grass", "diff", 31, 0.8), 0.49, 1.1, 1.1))
+grass = p.mix(p.relief("leafy_grass", 47), p.tone(p.scan("leafy_grass", "diff", 9), 0.5, 1.0, 0.9), p.tone(p.scan("leafy_grass", "diff", 31, 0.8), 0.49, 1.1, 1.1))
 grass = p.mix(p.ramp(p.number("far"), (0.0, 0.35), (1.0, 1.0)), grass, (0.098, 0.112, 0.014, 1))
-grass = p.mix(1.0, grass, p.ramp(p.scan("leafy_grass", "disp", 210, 0.3), (0.3, 0.72), (0.7, 1.1)), "MULTIPLY")
-grass = p.mix(p.number("high"), grass, p.mix(p.scan("leafy_grass", "disp", 120, 2.0), (0.050, 0.052, 0.020, 1), (0.105, 0.100, 0.042, 1)))
+grass = p.mix(1.0, grass, p.ramp(p.relief("leafy_grass", 210, 0.3), (0.3, 0.72), (0.7, 1.1)), "MULTIPLY")
+grass = p.mix(p.number("high"), grass, p.mix(p.relief("leafy_grass", 120, 2.0), (0.050, 0.052, 0.020, 1), (0.105, 0.100, 0.042, 1)))
 floor = p.mix(p.ramp(p.number("wood"), (0.30, 0.0), (0.5, 1.0)), grass, (0.022, 0.034, 0.012, 1))
-edge = p.sum("ADD", p.number("steep"), p.sum("MULTIPLY", p.sum("SUBTRACT", p.sum("ADD", crack, coarse), 1.0), 0.8))
+gate = p.ramp(p.number("steep"), (0.03, 0.0), (0.2, 1.0))
+edge = p.sum("ADD", p.number("steep"), p.sum("MULTIPLY", gate, p.sum("MULTIPLY", p.sum("SUBTRACT", p.sum("ADD", crack, coarse), 1.0), 0.55)))
 bare = p.ramp(edge, (0.32, 0.0), (0.52, 1.0))
 p.put(p.mix(bare, floor, stone), p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value, p.body.inputs["Specular IOR Level"].default_value = 0.95, 0.1
 bump = p.node("ShaderNodeBump", p.sum("MULTIPLY", bare, 0.8))
-bump.inputs["Distance"].default_value = 9.0
+bump.inputs["Distance"].default_value = 2.2
 p.put(p.sum("ADD", p.sum("ADD", crack, coarse), p.sum("MULTIPLY", fine, 0.5)), bump.inputs["Height"])
 p.put(bump.outputs[0], p.body.inputs["Normal"])
 turf.data.materials.append(p.m)

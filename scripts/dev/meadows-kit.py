@@ -100,6 +100,12 @@ class Paint:
             n.projection, n.projection_blend = "BOX", 0.3
         return n.outputs[0]
 
+    def relief(self, asset, metres, turn=0.0):
+        """How high a scanned surface stands, spread around 0.5 whatever the scan's own range (most of it 0.2 to 0.8)."""
+        middle, wide = {"marble_cliff_05": (0.825, 0.039), "leafy_grass": (0.370, 0.081), "withered_grass": (0.362, 0.068)}[asset]
+        off = self.sum("DIVIDE", self.sum("SUBTRACT", self.scan(asset, "disp", metres, turn), middle), wide)
+        return self.sum("ADD", 0.5, self.sum("MULTIPLY", off, 0.16))
+
     @property
     def body(self):
         return next(n for n in self.t.nodes if n.type == "BSDF_PRINCIPLED")
