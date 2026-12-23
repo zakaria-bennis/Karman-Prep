@@ -88,8 +88,18 @@ shared `night_sky` now has thin haze in long bands, more glow on the moon's side
 strength. Merge `claude/sleepy-knuth-s5t3cm`, run `plate.py` again for the night, and make the stills again. No new render is
 needed. A photograph of a real night sky is still welcome where it fits the place.
 
+**The stars changed once more at 00:05 UTC (December 24).** Measured against real night photographs: the bright ones now
+reach white (the night picture keeps more room for them, `top` 1.0), they are as sharp as a lens draws them, less gray, and
+the faint ones are more. Same step: merge, `plate.py` for the night, stills.
+
 **Merge again if you took it before 23:50 UTC:** the haze had a short straight edge where its pattern began again (found by
 the coasts' session). If you already made a night with it, run `plate.py` for that night once more.
+
+## Credits: name every source
+
+`src/lib/places/credits.ts` lets a place name several (`survey` for its land, `also` for the rest): laser survey, `glo30`,
+`sentinel`, `naip`, `scotland`. The test reads your `CREDITS.md` and fails when one is missing. Keep the wording of the
+sources exactly as in golden-steppe's and highlands' files.
 
 ## Still water that mirrors: the coasts' recipe
 
