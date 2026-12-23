@@ -26,12 +26,12 @@ def tarn(z, x, y):
 source = lakes.usgs("n38w120", -119.35, 37.55, -119.0, 37.80)
 land = lakes.Land(source, 37.69349, -119.17397, 250, 3083.65, 5200, 7600, near=-60, cell=5, shape=tarn)
 land.snows(330, spread=420, steep=42, more=-0.10)
-land.woods(120, steep=33, clumps=0.9, fade=110)
-GRASS = (0.8, 0.62, (0.90, 1.0, 0.74))
+land.woods(120, steep=36, clumps=0.7, fade=120)
+GRASS = (0.8, 0.36, (0.92, 1.0, 0.72))
 lakes.hills(land, 16, 7500, 0.76, fine, 0.45, 1700, 1700).data.materials.append(lakes.range_paint(0.42, (0.92, 0.97, 1.06), grass=GRASS, scale=0.45, shore=False))
 pick = [4, 4, 4, 2, 2, 2]
-lakes.grow("shore", land, lakes.trees(1), pick, 60, 420, 5.5, 0.25, 0.75, EYE, 0.75, shrink=900, most=0.85, full=3.5)
-lakes.grow("slopes", land, lakes.trees(2), pick, 420, 2200, 6.5, 0.3, 0.75, EYE, 0.75, shrink=900, most=0.85, full=3.5)
+lakes.grow("shore", land, lakes.trees(1), pick, 60, 420, 4.6, 0.2, 0.8, EYE, 0.75, shrink=900, most=0.95, full=8)
+lakes.grow("slopes", land, lakes.trees(2), pick, 420, 2200, 5.2, 0.25, 0.8, EYE, 0.75, shrink=900, most=0.95, full=8)
 
 # boulders the glacier left on the slopes
 drop = lakes.rocks("namaqualand_boulder_02", "namaqualand_boulder_04", "coast_rocks_05")
@@ -94,9 +94,9 @@ lakes.tone(grass, 1.1, 1.15, (0.80, 1.0, 0.62))
 strew("grass", grass, often, 90000, 1.7, 40, 0.75, 1.45)
 strew("sedge", grass[6:9], [1, 1, 1], 9000, 3.0, 30, 0.9, 1.6, back=-0.10, gather=0.7, seed=5)
 every = lambda asset, names: kit.grab(asset, [f"{asset}_{k}_LOD0" for k in names])  # noqa: E731
-strew("yellow", every("celandine_01", "abcde") + every("dandelion_01", "abc"), [3, 3, 3, 3, 3, 1, 1, 1], 6500, 1.9, 30, 1.0, 1.7, gather=0.7, seed=3)
-strew("pale", every("flower_heliophila", ("small",)), [1], 1100, 2.4, 30, 0.7, 1.1, gather=1.3, seed=4)
-strew("orange", every("flower_ursinia", "abcde"), [1] * 5, 1300, 2.4, 24, 0.8, 1.3, gather=1.1, seed=6)
+strew("yellow", every("celandine_01", "abcde") + every("dandelion_01", "abc"), [3, 3, 3, 3, 3, 1, 1, 1], 9000, 1.9, 34, 0.9, 1.6, gather=0.35, seed=3)
+strew("pale", every("flower_heliophila", ("small",)), [1], 2600, 2.4, 34, 0.7, 1.1, gather=0.75, seed=4)
+strew("orange", every("flower_ursinia", "abcde"), [1] * 5, 2200, 2.4, 28, 0.8, 1.3, gather=0.85, seed=6)
 stones = lakes.rocks("boulder_01", "namaqualand_boulder_03", "namaqualand_boulder_06")
 lakes.tone(stones, 0.35, 0.62, (0.96, 1.0, 1.04))
 for k, (px, py, size, turn) in enumerate(((-6.4, 9.6, 1.9, 0.6), (-4.7, 7.7, 0.8, 2.0), (7.3, 11.8, 2.5, 4.2), (5.6, 9.0, 0.7, 1.0), (2.6, 12.5, 0.9, 3.0), (-1.5, 17.0, 1.3, 5.0), (-11.5, 16.5, 3.0, 2.6))):
