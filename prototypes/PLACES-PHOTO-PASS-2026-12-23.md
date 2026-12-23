@@ -40,7 +40,7 @@ All 42 were laid beside real photographs. The same few things, over and over:
      Never a fade.
   4. **One plant, repeated.** The same starburst tuft, evenly spaced clumps of one purple.
   5. **A black sky over lit ground.** By moonlight the sky is a deep blue, as bright as the land or brighter, and moonlight on
-     rock is a little warm, never lavender. The camera does this now.
+     rock is neutral, its shade blue, never lavender. The camera does this now.
 
 If your family has its own finishing script (`deserts-plate.py`, `lakes-plate.py`, `meadows-plate.py`,
 `streams-plate.py`, the woods' air): take the blue tint, the drawn stars and the drawn haze out of it, and use the shared
@@ -75,6 +75,18 @@ ones. Delete what is no longer used.
 - **Water:** dark where it reflects dark, a true mirror far off, ripples of mixed sizes with calm lanes between them.
   Foam is torn lace, never white paint.
 - **Size:** 4 MB a place with all its files; what one visit loads stays under 2.6 MB on a laptop and 1.6 MB on a phone.
+
+## Traps the families have found
+
+- Merge `claude/sleepy-knuth-s5t3cm` right before every `plate.py`: the camera still gets better.
+- `depth.webp` is 1920 wide: `texelFetch` on `uDepth` needs `textureSize(uDepth, 0)`, never `uPlate`.
+- Copies of a scan that carries a modifier ("Auto Smooth") are each built anew and eat all the memory. Clear the modifiers first.
+- A survey file that covers part of its tile gets stretched if you read past its edge: clip the window to the file's bounds, then
+  check the shape against the satellite picture.
+- A coarse copy of the land that throws the shadows pokes through and makes saw teeth: leave out of it what the picture shows
+  (`canyons_rock.shadow()`).
+- Poly Haven's firs are bare for half their trunk, and all alike: `wild()` and `varied()` in `heights-kit.py` clothe and vary them.
+- `Truth.unlit()` needs 2 to 4 GB: never beside a render.
 
 ## How to iterate, for every place
 
