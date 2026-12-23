@@ -24,7 +24,7 @@ export function KarmanLogo({ tone, className }: { tone: LogoTone; className?: st
   );
 }
 
-/** The app icon: the fox looking up from the corner of a night sky. The same in light and dark. */
+/** The app icon: the fox looking up from the corner of a dusk sky. The same in light and dark. */
 export function KarmanIcon({
   size,
   className,

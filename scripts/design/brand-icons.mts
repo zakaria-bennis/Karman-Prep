@@ -54,14 +54,11 @@ const p16 = await png(foxSvg(), 16);
 const p32 = await png(foxSvg(), 32);
 const p48 = await png(foxSvg(), 48);
 writeFileSync(`${FINAL}/icon-fox.svg`, foxSvg());
-writeFileSync(`${REPO}/src/app/apple-icon.png`, await png(iconSvg({ shape: "square" }), 180));
+writeFileSync(`${REPO}/src/app/apple-icon.png`, await png(iconSvg("square"), 180));
 mkdirSync(`${REPO}/public/brand`, { recursive: true });
 writeFileSync(`${REPO}/public/brand/icon-192.png`, await png(iconSvg(), 192));
 writeFileSync(`${REPO}/public/brand/icon-512.png`, await png(iconSvg(), 512));
-writeFileSync(
-  `${REPO}/public/brand/icon-maskable-512.png`,
-  await png(iconSvg({ shape: "square", zoom: 0.95 }), 512)
-);
+writeFileSync(`${REPO}/public/brand/icon-maskable-512.png`, await png(iconSvg("square"), 512));
 // the email logo: the light logo, twice the size it is shown at (160 by 49), on no background
 writeFileSync(
   `${REPO}/public/brand/karman-logo-email.png`,

@@ -48,7 +48,7 @@ export const LOGO_STYLE =
 /** The fox's outline, for its soft shadow. */
 const OUTLINE = "M-34 -80L-8 -56L0 -58L8 -56L34 -80L30 -42L40 -32L30 0L0 8L-30 0L-40 -32L-30 -42Z";
 
-/** The fox's head around (0, 0), without his blush, nose and mouth; the ear tips read --kl-tip. The logo and
+/** The fox's head around (0, 0), without his blush, nose and smile; the ear tips read --kl-tip. The logo and
  *  the app icon (app-icon.ts) both draw from these pieces, so they are the same fox. It leaves its last group
  *  open: FOX_END closes it. */
 export const FOX_FACE =
@@ -57,9 +57,9 @@ export const FOX_NOSE = '<path d="M-5 -15 L5 -15 L0 -10Z" fill="#24180F"/>';
 export const FOX_END = "</g>";
 const BLUSH =
   '<ellipse cx="-26" cy="-16" rx="6" ry="3.4" fill="#F28B7E" opacity=".55"/><ellipse cx="26" cy="-16" rx="6" ry="3.4" fill="#F28B7E" opacity=".55"/>';
-const SMILE =
+export const FOX_SMILE =
   '<path d="M-4 -7 Q0 -4 4 -7" stroke="#24180F" stroke-width="1.8" fill="none" stroke-linecap="round"/>';
-const HEAD = FOX_FACE + BLUSH + FOX_NOSE + SMILE + FOX_END;
+const HEAD = FOX_FACE + BLUSH + FOX_NOSE + FOX_SMILE + FOX_END;
 
 /** The logo's inner markup, its rules first. `id` names this copy's mask: letters, digits, "-" and "_"
  *  only. */
