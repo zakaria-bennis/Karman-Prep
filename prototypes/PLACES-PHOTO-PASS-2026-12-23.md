@@ -51,6 +51,10 @@ ones. Delete what is no longer used.
 - **Rock and land:** edges that are sharp where rock is sharp. If the measured land is smooth (1 m surveys round off every
   cliff), break it with scanned cliffs, real displacement at several sizes, layers that follow the real beds, stains
   and fallen stones. If aerial photographs of the place are within reach, its true colours come from them.
+  Finer land is in reach and free: 1 m laser surveys of the United States (`prd-tnm.s3.amazonaws.com`, under
+  `StagedProducts/Elevation/1m/Projects/`), and 2 m ArcticDEM and REMA for the far north and south
+  (`pgc-opendata-dems.s3.us-west-2.amazonaws.com`, CC BY 4.0, needs a credit). `survey()` in the winter branch's
+  `scripts/dev/winter-land.py` fetches both.
 - **Trees:** never speckle. A slope is either wooded, with crowns touching and shade between them, or bare with a few.
   Three or more kinds, all ages, leaning, some dead.
 - **Water:** dark where it reflects dark, a true mirror far off, ripples of mixed sizes with calm lanes between them.
