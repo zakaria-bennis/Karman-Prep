@@ -30,7 +30,7 @@ def ground(x, y):
 
 BASE = 0.0
 BASE = float(ground(np.array([0.0]), np.array([0.0]))[0])
-ahead, across = np.meshgrid(np.concatenate([np.geomspace(0.8, 9000, 700), np.geomspace(9050, 58000, 1100)]), np.linspace(-1, 1, 1500), indexing="ij")
+ahead, across = np.meshgrid(np.concatenate([np.geomspace(0.8, 9000, 450), np.geomspace(9050, 58000, 850)]), np.linspace(-1, 1, 1250), indexing="ij")
 side = across * (ahead * 0.62 + 2)
 z = ground(side, ahead)
 sea = land.sea / 1.5 + z / 1.5  # its true height above the sea
@@ -74,10 +74,11 @@ def grass(lod, thin, big):
     ]
 
 
-m.carpet("grass", [(1.6, 9, 0.6, 3, grass(0, 1, 1)), (9, 50, 1.7, 3, grass(1, 0.8, 1)), (50, 200, 5, 3, grass(2, 0.4, 1.25)), (200, 1100, 16, 2, grass(2, 0.10, 2.0))], ground, EYE, HALF)
+m.carpet("grass", [(1.6, 9, 0.6, 3, grass(0, 1, 1)), (9, 50, 1.7, 3, grass(1, 0.8, 1)), (50, 200, 4, 2, grass(2, 0.4, 1.25)), (200, 1100, 12, 2, grass(2, 0.10, 2.0))], ground, EYE, HALF)
 
 # ---- umbrella trees: a jacaranda's branches, spread flat as an acacia's are
 wide_tree = kit.grab("jacaranda_tree", ["jacaranda_tree_LOD1"])
+m.freshen(wide_tree, 0.49, 1.0, 1.5)
 thorn = kit.grab("island_tree_02", ["island_tree_02_LOD1"])
 
 
@@ -91,11 +92,11 @@ def flat_trees(name, trees, x, y, size, squash):
 
 
 flat_trees("big tree", wide_tree, [15.5], [47.0], np.array([0.62]), 0.70)
-flat_trees("second", wide_tree, [-62.0, -44.0, 98.0], [150.0, 205.0, 260.0], np.array([0.55, 0.5, 0.6]), 0.68)
+flat_trees("second", wide_tree, [-70.0, -98.0, 74.0, -30.0], [185.0, 240.0, 210.0, 330.0], np.array([0.62, 0.55, 0.6, 0.6]), 0.68)
 x, y = m.places(320, 5200, 46, HALF, 60)
-want = 0.10 + 0.11 * m.over(blot, x, y, 2600) + 0.05 * m.over(small, x, y, 900) + np.clip((y - 1200) / 9000, 0, 0.2)
+want = 0.16 + 0.14 * m.over(blot, x, y, 2600) + 0.05 * m.over(small, x, y, 900) + np.clip((y - 1200) / 9000, 0, 0.2)
 ok = rng.uniform(size=len(x)) < np.clip(want, 0.004, 0.5)
-flat_trees("trees", wide_tree, x[ok], y[ok], rng.uniform(0.35, 0.62, ok.sum()), 0.68)
+flat_trees("trees", wide_tree, x[ok], y[ok], rng.uniform(0.38, 0.70, ok.sum()), 0.66)
 x, y = m.places(90, 5200, 30, HALF, 60)
 want = 0.06 + 0.09 * m.over(blot, x + 700, y, 2600) + 0.06 * m.over(small, x, y, 600)
 ok = rng.uniform(size=len(x)) < np.clip(want, 0.002, 0.4)
@@ -107,7 +108,7 @@ ok = rng.uniform(size=len(x)) < np.clip(want, 0.003, 0.4)
 m.spread("bushes", bush, x[ok], y[ok], ground, rng.uniform(0.5, 1.2, ok.sum()), None, 0.1, 0.0, 0.05)
 
 if light == "night":
-    m.photographed("qwantani_moonrise_puresky", 52, 24, 1.5, (0.62, 0.76, 1), 0.34, stars=False)
+    m.photographed("qwantani_moonrise_puresky", 62, 24, 3.4, (0.62, 0.76, 1), 0.22, stars=False)
 else:
-    m.photographed("wasteland_clouds_puresky", 43, 10, 6.5, (1, 0.70, 0.40), 0.55)
+    m.photographed("wasteland_clouds_puresky", 62, 11, 6.5, (1, 0.68, 0.38), 0.34)
 m.shoot(out, width, height, samples, EYE, PITCH, HALF)

@@ -314,25 +314,38 @@ def seen(x, y, ground, eye, tall, low=0.5):
     return ok
 
 
+def prepare(asset, kept, stars):
+    """A photographed sky without its own sun, and where that stood, written once."""
+    import OpenEXR
+
+    img = bpy.data.images.load(f"{kit.ASSETS}/{asset}/{asset}.hdr")
+    w, h = img.size
+    a = np.empty(w * h * 4, "f4")
+    img.pixels.foreach_get(a)
+    bpy.data.images.remove(img)
+    a = a.reshape(h, w, 4)[..., :3]
+    most = a.max(-1)
+    column = np.unravel_index(gaussian_filter(np.minimum(most, 1e4)[::4, ::4], 2).argmax(), (len(range(0, h, 4)), len(range(0, w, 4))))[1] * 4
+    top = np.percentile(most[::4, ::4], 99.0) * 1.6
+    a = a * np.minimum(1, top / np.maximum(most, 1e-6))[..., None]
+    if not stars:
+        for k in range(3):
+            a[..., k] = gaussian_filter(minimum_filter(a[..., k], 9, mode=("nearest", "wrap")), 5, mode=("nearest", "wrap"))
+    OpenEXR.File({"type": OpenEXR.scanlineimage}, {"RGB": np.ascontiguousarray(a[::-1], "f2")}).write(kept)
+    np.save(kept + ".npy", np.array([column, w]))
+
+
 def photographed(asset, sun_left, sun_high, power, colour, strength, angle=0.6, stars=True, clouds=None):
     """kit.sky for large photographs (read in one piece, not number by number), with the photograph's own sun taken
     out: the lamp is the sun, and shadows then agree with it. `stars` False wipes the photograph's own, which are blots at this size
     (meadows-plate.py adds fine ones). `clouds`: how far left the bright part of the sky stands,
     when that is not where the sun comes from: under broken cloud it need not be."""
-    img = bpy.data.images.load(f"{kit.ASSETS}/{asset}/{asset}.hdr")
-    w, h = img.size
-    a = np.empty(w * h * 4, "f4")
-    img.pixels.foreach_get(a)
-    a = a.reshape(h, w, 4)
-    most = a[..., :3].max(-1)
-    column = np.unravel_index(gaussian_filter(np.minimum(most, 1e4)[::4, ::4], 2).argmax(), (len(range(0, h, 4)), len(range(0, w, 4))))[1] * 4
-    top = np.percentile(most[::4, ::4], 99.0) * 1.6
-    a[..., :3] *= np.minimum(1, top / np.maximum(most, 1e-6))[..., None]
-    if not stars:
-        for k in range(3):
-            a[..., k] = gaussian_filter(minimum_filter(a[..., k], 9, mode=("nearest", "wrap")), 5, mode=("nearest", "wrap"))
-    img.pixels.foreach_set(a.ravel())
-    img.update()
+    kept = f"{kit.ASSETS}/{asset}/{asset}-{'plain' if not stars else 'still'}.exr"
+    if not os.path.exists(kept):  # as a file, Cycles reads it small; pixels set by hand it holds twice, at full size
+        prepare(asset, kept, stars)
+    img = bpy.data.images.load(kept)
+    img.colorspace_settings.name = "Linear Rec.709"
+    column, w = np.load(kept + ".npy")
     left = math.radians(sun_left)
     world = bpy.data.worlds.new("sky")
     bpy.context.scene.world = world
@@ -389,7 +402,7 @@ def carpet(name, tiers, ground, eye, half, keep=None, low=0.3):
     """Ground cover in rings: `tiers` of (from, to, patch radius, how many kinds, a function giving the mixes)."""
     for start, end, wide, kinds, mixes in tiers:
         x, y = places(start, end, wide * 1.22, half, wide)
-        ok = seen(x, y, ground, eye, 0.8, low)
+        ok = seen(x, y, ground, eye, 0.8, low) if end > 60 else np.ones(len(x), bool)
         if keep is not None:
             ok &= keep(x, y)
         patches = [patch(name, mixes(), wide, seed=k + int(start)) for k in range(kinds)]

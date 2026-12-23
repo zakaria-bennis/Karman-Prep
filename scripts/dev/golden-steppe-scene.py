@@ -30,7 +30,7 @@ def ground(x, y):
 BASE = 0.0
 BASE = float(ground(np.array([0.0]), np.array([0.0]))[0])
 cliff = m.crags()
-ahead, across = np.meshgrid(np.concatenate([np.geomspace(0.8, 7000, 700), np.geomspace(7040, 29000, 1300)]), np.linspace(-1, 1, 1700), indexing="ij")
+ahead, across = np.meshgrid(np.concatenate([np.geomspace(0.8, 7000, 450), np.geomspace(7040, 28000, 1000)]), np.linspace(-1, 1, 1350), indexing="ij")
 side = across * (ahead * 0.60 + 2)
 z = ground(side, ahead)
 slant = m.slope(land, side, ahead, 40)
@@ -78,10 +78,10 @@ def grass(lod, thin, big):
     ]
 
 
-m.carpet("grass", [(1.2, 8, 0.6, 3, grass(0, 1, 1)), (8, 45, 1.7, 3, grass(1, 0.8, 1)), (45, 190, 5, 3, grass(2, 0.32, 1.3)), (190, 1100, 16, 2, grass(2, 0.07, 2.2))], ground, EYE, HALF)
+m.carpet("grass", [(1.2, 8, 0.6, 3, grass(0, 1, 1)), (8, 45, 1.7, 3, grass(1, 0.8, 1)), (45, 190, 4, 2, grass(2, 0.32, 1.3)), (190, 1100, 12, 2, grass(2, 0.07, 2.2))], ground, EYE, HALF)
 
 if light == "night":
-    m.photographed("qwantani_moonrise_puresky", -64, 24, 1.5, (0.62, 0.76, 1), 0.34, stars=False)
+    m.photographed("qwantani_moonrise_puresky", -64, 24, 3.4, (0.62, 0.76, 1), 0.22, stars=False)
 else:
     m.photographed("kloppenheim_03_puresky", -72, 21, 6.0, (1, 0.84, 0.62), 0.7)
 m.shoot(out, width, height, samples, EYE, PITCH, HALF)
