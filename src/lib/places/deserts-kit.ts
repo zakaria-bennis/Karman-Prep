@@ -30,7 +30,7 @@ vec2 breeze(vec2 at, float far, float reach) {
 // the distance of one single point, unmixed: halfway between a leaf and the sky is not a hill far off. A point on the
 // skyline is part land, part sky, and takes the land's; share is then a half
 float exact(vec2 at, out float share) {
-  ivec2 p = ivec2(clamp(at, 0., .9999) * uPlate), x = ivec2(1, 0), y = ivec2(0, 1);
+  ivec2 p = ivec2(clamp(at, 0., .9999) * vec2(textureSize(uDepth, 0))), x = ivec2(1, 0), y = ivec2(0, 1);
   float d = texelFetch(uDepth, p, 0).r;
   share = 1.;
   if (d > .996) {

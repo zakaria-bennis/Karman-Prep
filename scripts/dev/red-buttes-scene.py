@@ -39,11 +39,12 @@ def wave(size, seed):
 BLOCKS = {"mesa": (-985, -20, 2660, 3130, -30, 1.1, 96), "spire": (-240, 120, 1560, 1990, -8, 0.72, 122)}
 round_ = lambda x, y: land.at(x, y) - (y / 1000) ** 2 * 0.067  # the Earth is round
 skin = desert.red_rock("land")
+seen = importlib.import_module("deserts-truth").Seen("red-buttes")
 for name, (x0, x1, y0, y1, low, cell, split) in BLOCKS.items():
     points, faces = cliffs.carve(name, round_, x0, x1, y0, y1, low, cell, split)
     px, py, pz = points.T
     steep = land.slope(px, py, 2.5) / 90
-    solid = cliffs.solid(name, points, faces, [("steep", steep), ("patch", np.full(len(px), 0.6)), ("close", np.zeros(len(px)))])
+    solid = cliffs.solid(name, points, faces, [("steep", steep), ("patch", np.full(len(px), 0.6)), ("close", np.zeros(len(px))), ("true", seen.colour(land, px, py))])
     solid.data.materials.append(skin)
 
 
@@ -112,7 +113,7 @@ for (mx, my), w in zip(mounds, wide):
     lift[part] = np.maximum(lift[part], 0.13 * w * np.exp(-away / (0.62 * w) ** 2))
     crumbs[part] = np.maximum(crumbs[part], np.exp(-away / (0.50 * w) ** 2))
 z += lift + 0.035 * close_patch(x, y) * np.clip((70 - y) / 30, 0, 1)
-ground = desert.sheet("land", x, y, z, [("steep", steep / 90), ("patch", 0.5 + patch(x, y) * 0.25), ("close", np.clip((420 - y) / 300, 0, 1)), ("bed", bed), ("wash", drained), ("crumbs", crumbs)])
+ground = desert.sheet("land", x, y, z, [("steep", steep / 90), ("patch", 0.5 + patch(x, y) * 0.25), ("close", np.clip((420 - y) / 300, 0, 1)), ("bed", bed), ("wash", drained), ("crumbs", crumbs), ("true", seen.colour(land, x, y))])
 ground.data.materials.append(skin)
 
 kinds = {k: brush.grow(k, 9, seed=n + 1) for n, k in enumerate(("blackbrush", "rabbitbrush", "sage", "snakeweed", "ricegrass", "juniper", "skeleton"))}

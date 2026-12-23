@@ -6,7 +6,7 @@ import importlib
 import os
 
 import numpy as np
-from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates
+from scipy.ndimage import distance_transform_edt, gaussian_filter, label, map_coordinates
 
 desert = importlib.import_module("deserts-kit")
 
@@ -78,6 +78,10 @@ def carve(name, height, x0, x1, y0, y1, low, cell, split=None, walls=JOINTED, sk
     for size in joints:
         push[tall] += wall[tall] * slabs(x[tall], y[tall], z[tall], size, seed=int(size))
     d[tuple(near.T)] -= np.clip(push, -8.5, 8.5)
+    # crumbs cut loose from the rock would hang in the air
+    parts, _ = label(d < 0)
+    d[(d < 0) & (parts != np.bincount(parts[parts > 0]).argmax())] = cell
+    del parts
     points, faces, _, _ = marching_cubes(d, 0.0, spacing=(cell,) * 3)
     points = (points + [x0, y0, low]).astype("f4")
     np.savez(kept, points=points, faces=faces.astype("i4"))
@@ -99,7 +103,10 @@ def solid(name, points, faces, fields=()):
     m.update(calc_edges=True)
     m.shade_smooth()
     for key, values in fields:
-        m.attributes.new(key, "FLOAT", "POINT").data.foreach_set("value", np.asarray(values, "f4").ravel())
+        if np.ndim(values) == 2:  # a colour
+            m.attributes.new(key, "FLOAT_COLOR", "POINT").data.foreach_set("color", np.c_[values, np.ones(len(values))].astype("f4").ravel())
+        else:
+            m.attributes.new(key, "FLOAT", "POINT").data.foreach_set("value", np.asarray(values, "f4").ravel())
     o = bpy.data.objects.new(name, m)
     bpy.context.scene.collection.objects.link(o)
     return o

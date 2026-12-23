@@ -416,6 +416,12 @@ def red_rock(name):
     speck = p.ramp(p.sum("ADD", p.sum("MULTIPLY", crumbs, 0.42), streaks(0.05, 0.05, 4, 41)), (0.76, 0.0), (0.92, 1.0))
     flat = p.mix(p.sum("MULTIPLY", crumbs, 0.30), flat, (0.17, 0.080, 0.048))
     flat = p.mix(p.sum("MULTIPLY", speck, 0.75), flat, p.ramp(streaks(0.02, 0.02, 2, 47), (0.4, (0.055, 0.036, 0.027)), (0.66, (0.27, 0.19, 0.125))))
+    # the ground's true colour, where the scene gives it (deserts-truth.py), with the scans' own light and dark
+    true = p.colour("true")
+    known = p.sum("GREATER_THAN", p.shade(true, 0.5, 0.0, 1.0), 0.001)
+    grain = lambda c, middle: p.mix(1.0, p.shade(c, 0.5, 0.0, 1.0), (1 / middle,) * 3, "MULTIPLY")
+    flat = p.mix(p.sum("MULTIPLY", known, 0.62), flat, p.mix(1.0, true, grain(flat, 0.19), "MULTIPLY"))
+    skirt = p.mix(p.sum("MULTIPLY", known, 0.45), skirt, p.mix(1.0, true, grain(skirt, 0.115), "MULTIPLY"))
     p.put(p.mix(wall, p.mix(slant, flat, skirt), p.mix(close, rock, near_rock)), p.body.inputs["Base Color"])
     p.body.inputs["Roughness"].default_value = 0.92
     p.body.inputs["Specular IOR Level"].default_value = 0.2
