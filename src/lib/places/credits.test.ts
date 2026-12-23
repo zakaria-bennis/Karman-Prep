@@ -17,7 +17,8 @@ describe("the picture credits", () => {
       srtm: /SRTM/,
       austria: /data\.gv\.at/,
       europe: /Copernicus/,
-      norway: /Kartverket/,
+      norway: /NLOD.*Kartverket/,
+      lofoten: /Kartverket.*CC BY 4\.0/,
       newZealand: /LINZ/,
     } satisfies Record<keyof typeof SURVEYS, RegExp>;
     if (survey) expect(said).toMatch(asks[survey]);
