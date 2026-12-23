@@ -14,8 +14,8 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   far = solid(at, far);
   float snow = dot(light, vec3(.33));
   light *= 1. + 3. * glitter(at, far, mix(snow * 6., snow, uLight));
-  // the driest air there is: a hundred kilometres are clear
-  light = airlight(light, dir, far, 110000., mix(vec3(.014, .017, .022), vec3(.50, .60, .74), uLight));
+  // the driest air there is: eighty kilometres are clear
+  light = airlight(light, dir, far, 80000., mix(vec3(.018, .032, .048), vec3(.50, .60, .74), uLight));
   // what the wind carries takes the light of the snow it comes from
   float veil = blown(dir, vec2(3.1, 1.1)) * smoothstep(1200., 400., far) * smoothstep(6., 30., far);
   return mix(light, mix(vec3(.11, .12, .135), vec3(.66, .69, .75), uLight), veil * .3);

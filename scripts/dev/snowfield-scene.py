@@ -63,7 +63,8 @@ p.set(Normal=p.bump(p.scan("snow_02", "height", 1.1, 0.8, True, 0.37), 0.012, 0.
 ground.data.materials.append(p.m)
 
 if light == "night":
-    kit.sky("qwantani_moonrise_puresky", 78, 9.5, 4.2, (0.80, 0.88, 1), 0.16)
+    kit.sky("qwantani_moonrise_puresky", 78, 9.5, 4.2, (0.97, 0.98, 1), 0.2)
+    w.deepen_sky(1.0, 1.0, (0.62, 0.90, 1.14))  # the shade is lit by the blue sky
 else:
     kit.sky("mpumalanga_veld_puresky", 64, 8.5, 6.0, (1, 0.80, 0.60), 0.8)
     w.deepen_sky(0.9)

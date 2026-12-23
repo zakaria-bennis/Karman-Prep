@@ -133,7 +133,8 @@ for o, x, y, size, turn in (
     w.stand(o, x, y, ground(x, y) - 0.06, size, turn)
 
 if light == "night":
-    kit.sky("qwantani_moonrise_puresky", 74, 27, 3.4, (0.80, 0.88, 1), 0.16)
+    kit.sky("qwantani_moonrise_puresky", 74, 24, 3.6, (0.97, 0.98, 1), 0.2)
+    w.deepen_sky(1.0, 1.0, (0.62, 0.90, 1.14))  # the shade is lit by the blue sky
 else:
     kit.sky("qwantani_sunrise_puresky", 36, 5.5, 4.0, (1, 0.62, 0.36), 0.34)
 bpy.context.scene.cycles.sample_clamp_indirect = 6
