@@ -17,6 +17,7 @@ from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinat
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 KEPT = os.path.join(os.path.realpath(os.environ.get("PLACE_ASSETS", "/tmp/place-assets")), "_kept")
+SHOULDER, LIMIT = 0.12, 0.30  # night light: where it starts to lean over, and what it never passes
 PLACES = {
     # eye, pitch, half; the water's map (x, y, cell); brightness, share of haze a metre, its colour, power of the shafts
     "forest-stream": {
@@ -30,11 +31,11 @@ PLACES = {
     },
     "waterfall-pool": {
         "view": (1.6, 6.5, 31.0), "map": (-8.0, 1.0, 0.02), "lip": 7.6, "night sky": 0.3,
-        "day": (1.6, 0.012, (0.42, 0.50, 0.50), 0.9), "night": (1.9, 0.012, (0.030, 0.036, 0.040), 0.8),
+        "day": (1.75, 0.0015, (0.42, 0.50, 0.50), 0.09), "night": (2.5, 0.002, (0.030, 0.036, 0.040), 0.10),
     },
     "boulder-creek": {
         "view": (2.5, 0.5, 32.0), "stars": True, "night sky": 0.45, "map": (-7.0, 2.0, 0.055 / 2),
-        "day": (1.5, 0.00005, (0.45, 0.60, 0.85), 0), "night": (1.7, 0.00006, (0.030, 0.036, 0.046), 0),
+        "day": (1.5, 0.00005, (0.45, 0.60, 0.85), 0), "night": (1.15, 0.00006, (0.030, 0.036, 0.046), 0),
     },
     "autumn-brook": {
         "view": (0.95, 3.0, 31.0), "stars": True, "night sky": 0.35, "map": (-5.5, 1.0, 0.0175),
@@ -102,6 +103,9 @@ def main(name, folder):
         if light == "night":
             grey = (c * [0.2, 0.55, 0.25]).sum(-1, keepdims=True)
             c = (grey * 0.72 + c * 0.28) * np.array([0.5, 0.72, 1.18])
+            # the brightest places lean over softly, or the blue in them would clip first and leave yellow
+            peak = c.max(-1, keepdims=True)
+            c = c * np.where(peak > SHOULDER, (SHOULDER + (LIMIT - SHOULDER) * (1 - np.exp(-(peak - SHOULDER) / (LIMIT - SHOULDER)))) / np.maximum(peak, 1e-6), 1)
             if s.get("stars"):
                 c = c + np.where(sky[..., None], stars(h, w), 0)
         channels = {"Combined": np.ascontiguousarray(c, "f4")}
