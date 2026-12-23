@@ -98,8 +98,10 @@ He saw the new snowfield and the glacier lagoon, both far better than before, an
 **"Not yet, keep going."** So much better is not done. The far land convinces nearly every time now; what fails is what is
 near: ice, snow, foam, shores, the first 200 metres, and anything of one size or one softness.
 
-**So the near surfaces may be made from photographs.** He has said to use any textures, and that nothing is off the table. Film
-makers do it this way: your own shapes, a real photograph laid over them from the camera's side.
+**So the near surfaces may be made from photographs.** The founder was asked: "May we use real photos as the surface of nearby
+snow, ice, water and ground?", only up close, never the whole picture, free ones only, nothing by an AI, credited. His answer,
+December 23: **"Yes, use real photos."** Film makers do it this way: your own shapes, a real photograph laid over them from the
+camera's side.
 
 - Use a photograph's licence as it is: CC0, public domain or the Pexels licence (free to use and to change, never handed on
   as it is). Nothing made by an AI. Name the photographer and the number in `CREDITS.md`; the photograph itself stays out of
