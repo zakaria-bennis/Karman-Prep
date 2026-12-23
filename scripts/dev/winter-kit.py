@@ -723,6 +723,17 @@ def air(clear, glow, warm=None, left=0.0):
         link(mix.outputs[0], out.inputs[0])
 
 
+def focus(distance, hole=0.006):
+    """What every lens does: sharp at one distance, a little soft before it. `hole`: the lens's opening, in metres."""
+
+    def on(scene, *_):
+        lens = scene.camera.data
+        lens.dof.use_dof, lens.dof.focus_distance = True, distance
+        lens.dof.aperture_fstop = lens.lens / 1000 / (2 * hole)
+
+    bpy.app.handlers.render_pre.append(on)
+
+
 def still_water(eye, end, tint=(0, 0, 0), rough=1.0):
     """Clear water at height 0: what is under it from above, a mirror at a low angle, with small true waves
     (from lake-scene.py)."""

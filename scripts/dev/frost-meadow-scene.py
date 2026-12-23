@@ -5,7 +5,7 @@ public/places/frost-meadow/CREDITS.md names them all.
     python scripts/dev/winter-land.py murnau 47.655 11.170 13,16000 11,50000
     python scripts/dev/places/assets.py 1k fir_tree_01 pine_tree_01
     python scripts/dev/places/assets.py 2k grass_medium_01 grass_medium_02 grass_bermuda_01 wild_rooibos_bush snow_field_aerial snow_03
-    python scripts/dev/places/assets.py 4k marble_cliff_01 marble_cliff_02 marble_cliff_05 snow_02 qwantani_sunrise_puresky qwantani_moonrise_puresky
+    python scripts/dev/places/assets.py 4k marble_cliff_01 marble_cliff_02 marble_cliff_05 snow_02 industrial_sunset_02_puresky qwantani_moonrise_puresky
     for l in day night; do python scripts/dev/frost-meadow-scene.py $l /tmp/fm/$l.exr 1920 1200 64; done
 """
 import importlib
@@ -86,7 +86,7 @@ def grass(asset, names, **how):
 def lie(x, y):
     """How tall the moor grows at a spot: tussocks, hollows where it lies flat, and the narrow way deer have made."""
     at = lambda wide, k: w.map_coordinates(patchy, [(y / wide + k) % 512, (x / wide + 2 * k) % 512], order=1, mode="grid-wrap")  # noqa: E731
-    tall = np.clip(0.92 + 0.26 * at(0.09, 3) + 0.24 * at(0.6, 40), 0.35, 1.6)
+    tall = np.clip(0.88 + 0.30 * at(0.09, 3) + 0.36 * at(0.45, 40), 0.22, 1.7)
     way = 0.9 + 0.55 * np.sin(y / 3.1) - 0.16 * y + 2.4 * np.sin(y / 17.0)
     return tall * (1 - 0.78 * np.exp(-(((x - way) / (0.24 + 0.010 * y)) ** 4)))
 
@@ -119,7 +119,7 @@ sow("matted", tufts, [1, 1, 1, 3, 3, 3, 3, 3], 2.6, 26, int(30000 * many), 0.8, 
 # ---- bare trees and willow bushes, every twig white: near ones, a loose row along a ditch, and the edge of the moor
 r = np.random.default_rng(17)
 trees = [w.bare_tree(k, t, 1, 0.95, wide, hang) for k, t, wide, hang in ((3, 11, 1.0, 0.25), (4, 8, 0.9, 0.3), (7, 13, 0.9, 0.5), (8, 10, 1.15, 0.15), (11, 12, 0.7, 0.35))]
-bushes = [w.bare_tree(k, t, n, 0.72, 0.62, hang) for k, t, n, hang in ((21, 3.2, 9, 0.02), (22, 2.3, 13, 0.0), (23, 1.6, 11, 0.1), (24, 4.2, 6, 0.05), (25, 2.8, 15, -0.05))]
+bushes = [w.bare_tree(k, t, n, 0.6, 0.42, hang) for k, t, n, hang in ((21, 3.2, 9, 0.02), (22, 2.3, 13, 0.0), (23, 1.6, 11, 0.1), (24, 4.2, 6, 0.05), (25, 2.8, 15, -0.05))]
 on = lambda x, y: ground(x, y) * np.clip(1.4 - y / 700, 0, 1)  # noqa: E731
 near = [(trees, 0, -11.5, 27.0, 1.0), (trees, 1, -16.5, 31.0, 1.0), (trees, 3, 19.0, 44.0, 0.95), (trees, 4, -31.0, 60.0, 1.0), (trees, 1, 26.5, 52.0, 0.8)]
 near += [(bushes, 2, 5.2, 13.5, 0.7), (bushes, 0, 9.6, 22.0, 0.8), (bushes, 1, -4.2, 19.0, 0.65), (bushes, 1, 12.0, 25.0, 1.0), (bushes, 3, -21.0, 38.0, 1.0)]
@@ -144,7 +144,7 @@ def wooden(name, dark):
     p = w.Paint(name)
     grain = p.node("ShaderNodeTexNoise", p.node("ShaderNodeMapping", p.node("ShaderNodeTexCoord").outputs["Object"], None, None, (9, 9, 0.7)).outputs[0], None, 3.0, 6.0).outputs[0]
     up = p.node("ShaderNodeSeparateXYZ", p.node("ShaderNodeNewGeometry").outputs["Normal"]).outputs[2]
-    p.set(Base_Color=p.mix(p.ramp(p.sum("MULTIPLY_ADD", grain, 0.5, p.sum("MULTIPLY", up, 0.75)), (0.42, 0.0), (0.7, 0.9)), p.ramp(grain, (0.3, tuple(c * 0.45 for c in dark)), (0.7, dark)), FROST), Roughness=0.9)
+    p.set(Base_Color=p.mix(p.ramp(p.sum("MULTIPLY_ADD", grain, 0.5, p.sum("MULTIPLY", up, 0.75)), (0.45, 0.0), (0.95, 0.75)), p.ramp(grain, (0.3, tuple(c * 0.45 for c in dark)), (0.7, dark)), FROST), Roughness=0.9)
     return p.m
 
 
@@ -182,7 +182,7 @@ bpy.context.scene.collection.objects.link(bpy.data.objects.new("wire", data))
 x, y, turn = 25.0, 128.0, 0.5
 z = on(x, y)
 c, s_ = np.cos(turn), np.sin(turn)
-boards = wooden("boards", (0.115, 0.085, 0.062))
+boards = wooden("boards", (0.15, 0.115, 0.085))
 for side in (-1, 1):
     for k in range(26):  # long walls, board by board, a dark gap here and there
         a, b = -3.2 + 6.4 * k / 25, side * 2.2
@@ -200,8 +200,9 @@ if light == "night":
     w.deepen_sky(1.0, 1.0, (0.62, 0.90, 1.14))  # the shade is lit by the blue sky
     w.air(18000, (0.017, 0.040, 0.072))
 else:
-    kit.sky("qwantani_sunrise_puresky", 36, 7.0, 7.5, (1, 0.64, 0.39), 0.32)
-    w.air(14000, (0.33, 0.37, 0.45), (0.62, 0.50, 0.40), 36)
+    kit.sky("industrial_sunset_02_puresky", 33, 6.5, 7.5, (1, 0.60, 0.35), 0.36)
+    w.air(11000, (0.22, 0.245, 0.30), (0.52, 0.37, 0.28), 36)
 bpy.context.scene.cycles.sample_clamp_indirect = 6
+w.focus(24.0, 0.0028)
 w.strip()
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")
