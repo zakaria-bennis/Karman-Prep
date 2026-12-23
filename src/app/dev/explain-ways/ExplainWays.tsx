@@ -1,7 +1,7 @@
 "use client";
-// Three explanations on the real quiz screen. The screen is the product's own (QuizShell); what is new is
-// put into its passage, its question, its choices and its explanation through portals, so nothing a
-// student uses today is touched until one of the three is picked.
+// The explanation on the real quiz screen. The screen is the product's own (QuizShell); what is new is put
+// into its passage, its question, its choices and its explanation through portals, so nothing a student
+// uses today is touched until the founder says yes.
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
@@ -13,9 +13,9 @@ import { portalFontVars } from "@/components/portal/fonts";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
 import { sampleQuestion, sampleReview } from "../explanation-layouts/sample";
-import { Dock, Panel, Thread } from "./Beside";
 import { LESSONS, type On } from "./content";
 import { Board, InChoice, Passage } from "./OnQuestion";
+import { Panel } from "./Panel";
 import { useWay } from "./use-way";
 import styles from "./ways.module.css";
 
@@ -24,7 +24,6 @@ type Hosts = {
   para: string;
   figure: HTMLElement;
   aside: HTMLElement;
-  shell: HTMLElement;
   rows: { letter: string; row: HTMLElement; text: HTMLElement }[];
 };
 
@@ -52,7 +51,6 @@ function useHosts(ready: boolean, on: On): Hosts | null {
         return el;
       };
       setHosts({
-        shell,
         para: article?.querySelector("p")?.className ?? "",
         passage: article && put(made("div", "passage"), (el) => article.append(el)),
         figure: put(made("div", "figure"), (el) => group.before(el)),
@@ -75,17 +73,7 @@ function useHosts(ready: boolean, on: On): Hosts | null {
   return hosts;
 }
 
-const NAMES = { 1: "1. Guided", 2: "2. Conversation", 3: "3. On the page" } as const;
-
-export default function ExplainWays({
-  way: n,
-  on,
-  night,
-}: {
-  way: 1 | 2 | 3;
-  on: On;
-  night: boolean;
-}) {
+export default function ExplainWays({ on, night }: { on: On; night: boolean }) {
   useMode(night);
   const mounted = useMounted();
   const s = LESSONS[on].sample;
@@ -96,16 +84,34 @@ export default function ExplainWays({
   );
   const hosts = useHosts(mounted, on);
   const way = useWay(on);
-  const told = n === 3 ? [s.picked, s.correct] : [];
+  // what the step is about comes into view: on a phone the panel covers half the question
+  const { step } = way;
+  useEffect(() => {
+    if (!hosts || step === 0 || step === 3) return;
+    const part =
+      on === "math"
+        ? hosts.figure.firstElementChild
+        : step === 1
+          ? hosts.passage
+          : hosts.rows.find((r) => r.letter === LESSONS.reading.yours.letter)?.row;
+    const frame = requestAnimationFrame(() =>
+      part?.scrollIntoView({
+        block: on === "math" ? "center" : step === 1 ? "start" : "nearest",
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+      })
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [hosts, on, step]);
+  const light = night ? "" : "&night=0";
   return (
-    <div data-way={n} data-step={way.step} data-on={on} className={styles.way}>
+    <div data-step={way.step} data-on={on} className={styles.way}>
       {mounted && (
         <div className={`kp-shell ${portalFontVars}`}>
           <QuizShell
             mode={modeFor("skill", { hasTutor: false })}
             questions={questions}
             total={1}
-            attemptKey={`explain-way-${n}-${on}`}
+            attemptKey={`explain-way-${on}`}
             index={0}
             section={s.title}
             reviews={reviews}
@@ -120,19 +126,11 @@ export default function ExplainWays({
       {hosts && (
         <>
           {hosts.passage &&
-            createPortal(
-              <Passage way={way} className={hosts.para} notes={n === 3} />,
-              hosts.passage
-            )}
-          {on === "math" &&
-            way.step > 0 &&
-            createPortal(<Board way={way} tiles={n !== 3} />, hosts.figure)}
+            createPortal(<Passage way={way} className={hosts.para} />, hosts.passage)}
+          {on === "math" && way.step > 0 && createPortal(<Board way={way} />, hosts.figure)}
           {hosts.rows.map(({ letter, row, text }) => (
             <span key={letter} hidden>
-              {createPortal(
-                <InChoice way={way} letter={letter} always={told.includes(letter)} />,
-                text
-              )}
+              {createPortal(<InChoice way={way} letter={letter} />, text)}
               {createPortal(
                 <button
                   type="button"
@@ -145,23 +143,16 @@ export default function ExplainWays({
               )}
             </span>
           ))}
-          {n === 1 && createPortal(<Panel way={way} />, hosts.aside)}
-          {n === 2 && createPortal(<Thread way={way} />, hosts.aside)}
-          {n === 3 && createPortal(<Dock way={way} />, hosts.shell)}
+          {createPortal(<Panel way={way} />, hosts.aside)}
         </>
       )}
-      <nav className={styles.switch} aria-label="Versions">
-        {([1, 2, 3] as const).map((i) => (
-          <Link key={i} href={`?way=${i}&q=${on}`} aria-current={i === n || undefined}>
-            {NAMES[i]}
-          </Link>
-        ))}
-        <i aria-hidden="true" />
+      <nav className={styles.switch} aria-label="Samples">
         {(["reading", "math"] as const).map((k) => (
-          <Link key={k} href={`?way=${n}&q=${k}`} aria-current={k === on || undefined}>
+          <Link key={k} href={`?q=${k}${light}`} aria-current={k === on || undefined}>
             {k === "math" ? "Math" : "Reading"}
           </Link>
         ))}
+        <Link href={`?q=${on}${night ? "&night=0" : ""}`}>{night ? "Light" : "Dark"}</Link>
       </nav>
     </div>
   );

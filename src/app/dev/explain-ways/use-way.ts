@@ -1,20 +1,15 @@
 "use client";
-// What the student has done so far, the same in all three versions. `cue` is the one line said now;
-// `log` is everything said, for the version that is a conversation.
-import { useCallback, useState } from "react";
+// What the student has done so far on the question, and the one line said now.
+import { useState } from "react";
 import { COVERS, LESSONS, PIECES, type On } from "./content";
 
-export type Line = { who: "tutor" | "you"; text: string };
 export type Corner = "top" | "foot" | "side";
 export type Move = "times" | "over";
-
-const OPEN: Record<On, string> = {
-  reading: "She checks three things. Tap the words that show each one was already fine.",
-  math: "The height cuts the board in half. Tap the angle that 9 is across from.",
-};
+export type Mood = "calm" | "determined" | "worried" | "happy";
 
 export function useWay(on: On) {
   const lesson = LESSONS[on];
+  // 0 the answer, 1 and 2 the hands-on steps, 3 done
   const [step, setStep] = useState(0);
   const [found, setFound] = useState<string[]>([]);
   const [opened, setOpened] = useState<string[]>([]);
@@ -22,113 +17,93 @@ export function useWay(on: On) {
   const [misses, setMisses] = useState(0);
   const [corner, setCorner] = useState<Corner | null>(null);
   const [move, setMove] = useState<Move | null>(null);
-  const [cue, setCue] = useState(OPEN[on]);
-  const [log, setLog] = useState<Line[]>([
-    { who: "tutor", text: `${lesson.answer} ${lesson.notYours}` },
-    { who: "tutor", text: lesson.why },
-  ]);
+  const [mood, setMood] = useState<Mood>("determined");
+  const [cue, setCue] = useState("");
 
-  const say = useCallback((text: string, you?: string) => {
+  const say = (text: string, face: Mood = "determined") => {
     setCue(text);
-    setLog((l) => [
-      ...l,
-      ...(you ? [{ who: "you" as const, text: you }] : []),
-      { who: "tutor", text },
-    ]);
-  }, []);
-
-  const begin = () => {
-    setStep(1);
-    say(OPEN[on], lesson.invite);
+    setMood(face);
   };
-  const skip = () => {
-    setStep(3);
-    say(lesson.carry, "Skip");
+  const next = (to: number, text: string, face: Mood = "determined") => {
+    setStep(to);
+    setMisses(0);
+    say(text, face);
   };
-  const finish = (text: string, you: string) => {
-    setStep(3);
-    say(`${text} ${lesson.carry}`, you);
-  };
+  const begin = () =>
+    next(
+      1,
+      on === "reading"
+        ? "Tap the words that show each check was already fine."
+        : "The height cuts the board in half. Tap the angle across from 9."
+    );
+  const skip = () => next(3, lesson.carry, "calm");
 
   const tapPiece = (i: number) => {
-    const { check, text } = PIECES[i];
+    const { check } = PIECES[i];
     if (step !== 1 || (check && found.includes(check))) return;
     if (!check) {
       setMisses((m) => m + 1);
       return say(
         misses >= 1
-          ? "Look for the word “though”. It comes right before two of them."
-          : "That is what happens. Look for the words that say it was already fine.",
-        text.length > 44 ? `${text.slice(0, 42)}…` : text
+          ? "Look for the word “though”. It starts two of them."
+          : "That is what happens. Look for why it wasn't needed.",
+        "worried"
       );
     }
     const now = [...found, check];
     setFound(now);
-    if (now.length < 3)
-      return say(now.length === 1 ? "Yes. Two more like it." : "Yes. One more.", text);
-    setStep(2);
-    setMisses(0);
-    say("That's all three. Now tap an answer to test it against them. Try yours first.", text);
+    if (now.length === 3)
+      return next(2, "Now test an answer against all three. Tap yours.", "happy");
+    say(now.length === 1 ? "Yes. Two more like it." : "Yes. One more.");
   };
 
   const tapChoice = (letter: string) => {
     if (on === "reading" && step === 2) {
       if (tested.includes(letter)) return;
       setTested((t) => [...t, letter]);
+      if (letter === "C") return next(3, lesson.carry, "happy");
       const n = COVERS[letter].length;
-      if (letter === "C") return finish("C covers all three.", "C");
       return say(
-        n
-          ? `${letter} fits ${n} of the 3. The right answer has to fit them all.`
-          : `${letter} fits none of them.`,
-        letter
+        n ? `${letter} fits ${n} of the 3. Now tap C.` : `${letter} fits none of them.`,
+        letter === "A" ? "determined" : "worried"
       );
     }
-    const open = opened.includes(letter);
-    setOpened((o) => (open ? o.filter((x) => x !== letter) : [...o, letter]));
-    if (!open)
-      setLog((l) => [
-        ...l,
-        { who: "you", text: `Why not ${letter}?` },
-        { who: "tutor", text: lesson.inChoice[letter] },
-      ]);
+    setOpened((o) => (o.includes(letter) ? o.filter((x) => x !== letter) : [...o, letter]));
   };
 
   const tapCorner = (c: Corner) => {
     if (step !== 1) return;
     setCorner(c);
-    const name = { top: "30°", foot: "90°", side: "60°" }[c];
-    if (c !== "side") {
-      setMisses((m) => m + 1);
-      return say(
-        c === "foot"
-          ? "The right angle is across from the slanted edge. Follow the 9 to the corner it doesn't touch."
-          : "30° is across from the short piece at the bottom. Follow the 9 to the corner it doesn't touch.",
-        name
+    if (c === "side")
+      return next(
+        2,
+        "Across from \\(60^\\circ\\) is \\(\\sqrt{3}\\) times the short side. So what is the short side?",
+        "happy"
       );
-    }
-    setStep(2);
-    setMisses(0);
+    setMisses((m) => m + 1);
     say(
-      "Yes. Across from 60° is \\(\\sqrt{3}\\) times the short side. So how do you get the short side from 9?",
-      name
+      c === "foot"
+        ? "That one is across from the slanted edge. Find the corner that 9 doesn't touch."
+        : "That one is across from the short side. Find the corner that 9 doesn't touch.",
+      "worried"
     );
   };
 
   const tapMove = (m: Move) => {
-    if (step !== 2 || move === "over") return;
+    if (step !== 2) return;
     setMove(m);
-    if (m === "times")
-      return say(
-        "That was your answer. The short side comes out longer than the height, and the corner is no longer 60°. Try the other one.",
-        "\\(9 \\cdot \\sqrt{3}\\)"
-      );
-    finish(
-      "It fits. Double it for a full edge, then three edges: \\(18\\sqrt{3}\\).",
-      "\\(9 \\div \\sqrt{3}\\)"
-    );
+    if (m === "over") return next(3, lesson.carry, "happy");
+    say("Too long. The corner isn't \\(60^\\circ\\) anymore. Try the other one.", "worried");
   };
 
+  const full =
+    step === 3
+      ? 1
+      : on === "reading"
+        ? (found.length + (tested.length ? 0.5 : 0)) / 4
+        : corner === "side"
+          ? 0.5
+          : 0;
   return {
     on,
     lesson,
@@ -136,20 +111,19 @@ export function useWay(on: On) {
     found,
     opened,
     tested,
-    misses,
     corner,
     move,
+    mood,
     cue,
-    log,
+    full,
     begin,
     skip,
     tapPiece,
     tapChoice,
     tapCorner,
     tapMove,
-    /** One of the three is shown after two wrong tries. */
+    /** After two wrong tries, one right place shows itself. */
     help: misses >= 2,
-    post: (l: Line) => setLog((all) => [...all, l]),
   };
 }
 export type Way = ReturnType<typeof useWay>;

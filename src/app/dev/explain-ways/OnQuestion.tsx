@@ -4,51 +4,32 @@
 import { AnimatePresence, motion } from "framer-motion";
 import MathText from "@/components/learn/MathText";
 import { useShellMotion } from "@/components/learn/quiz-shell/motion";
-import { COVERS, PIECES } from "./content";
+import { CHECKS, COVERS, PIECES } from "./content";
+import { CheckIcon } from "./icons";
 import styles from "./ways.module.css";
 import type { Corner, Way } from "./use-way";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
-export function Passage({
-  way,
-  className,
-  notes,
-}: {
-  way: Way;
-  className: string;
-  notes: boolean;
-}) {
+export function Passage({ way, className }: { way: Way; className: string }) {
   const live = way.step === 1;
-  const all = way.step === 3;
   return (
     <>
       <p className={className}>
         The following text is from Lena Adwick&apos;s 2011 novel The Morning Ferry.
       </p>
-      <p className={className} data-live={live || undefined}>
+      <p className={`${className} ${styles.text}`} data-live={live || undefined}>
         {PIECES.map((p, i) => {
           if (p.still) return <span key={i}>{p.text}</span>;
-          const lit = !!p.check && (all || way.found.includes(p.check));
-          const hint = live && way.help && !!p.check && !lit;
-          const mark = (
-            <>
-              {p.text}
-              {lit && notes && <em className={styles.margin}>{p.check}: already fine</em>}
-            </>
-          );
-          if (!live)
-            return (
-              <span key={i} className={lit ? styles.lit : undefined}>
-                {mark}
-              </span>
-            );
-          return (
+          const lit = !!p.check && (way.step === 3 || way.found.includes(p.check));
+          const state = lit ? "right" : live && way.help && p.check ? "hint" : undefined;
+          return live ? (
             <span
               key={i}
               role="button"
               tabIndex={0}
-              className={`${styles.piece} ${lit ? styles.lit : ""} ${hint ? styles.hint : ""}`}
+              className={styles.piece}
+              data-state={state}
               onClick={() => way.tapPiece(i)}
               onKeyDown={(e) => {
                 if (e.key !== "Enter" && e.key !== " ") return;
@@ -57,7 +38,11 @@ export function Passage({
                 way.tapPiece(i);
               }}
             >
-              {mark}
+              {p.text}
+            </span>
+          ) : (
+            <span key={i} className={lit ? styles.piece : undefined} data-state={state}>
+              {p.text}
             </span>
           );
         })}
@@ -66,11 +51,11 @@ export function Passage({
   );
 }
 
-/** Inside a choice: why it fails, or how many of the three checks it covers. */
-export function InChoice({ way, letter, always }: { way: Way; letter: string; always: boolean }) {
+/** Inside a choice: which of the three checks it explains, or why it fails. */
+export function InChoice({ way, letter }: { way: Way; letter: string }) {
   const { reduced } = useShellMotion();
   const tested = way.tested.includes(letter);
-  const open = way.opened.includes(letter) || always;
+  const open = way.opened.includes(letter);
   return (
     <AnimatePresence initial={false}>
       {(open || tested) && (
@@ -84,26 +69,25 @@ export function InChoice({ way, letter, always }: { way: Way; letter: string; al
         >
           {tested && (
             <span className={styles.checks}>
-              {["Knots", "Vests", "Forecast"].map((c, i) => {
-                const yes = COVERS[letter].includes(c);
-                return (
-                  <motion.span
-                    key={c}
-                    data-yes={yes || undefined}
-                    initial={reduced ? false : { opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.25, delay: 0.12 + i * 0.16, ease: EASE }}
-                  >
-                    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-                      <path d={yes ? "M3 8.5 6.5 12 13 4.5" : "M4 4l8 8M12 4l-8 8"} />
-                    </svg>
-                    {c}
-                  </motion.span>
-                );
-              })}
+              {CHECKS.map((c, i) => (
+                <motion.span
+                  key={c}
+                  data-yes={COVERS[letter].includes(c) || undefined}
+                  initial={reduced ? false : { opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ duration: 0.25, delay: 0.1 + i * 0.14, ease: EASE }}
+                >
+                  <CheckIcon of={c} size={20} />
+                  {c}
+                </motion.span>
+              ))}
             </span>
           )}
-          {open && <MathText text={way.lesson.inChoice[letter]} />}
+          {open && !tested && (
+            <span className={styles.why}>
+              <MathText text={way.lesson.inChoice[letter]} />
+            </span>
+          )}
         </motion.span>
       )}
     </AnimatePresence>
@@ -133,8 +117,8 @@ function Tag({ x, y, on, children }: { x: number; y: number; on?: string; childr
   );
 }
 
-/** The two ways to go from 9 to the short side: under the figure, or in the bar where there is no panel. */
-export function Tiles({ way }: { way: Way }) {
+/** The two ways to go from 9 to the short side, as a lesson's tiles. */
+function Tiles({ way }: { way: Way }) {
   return (
     <motion.div
       className={styles.tiles}
@@ -157,7 +141,7 @@ export function Tiles({ way }: { way: Way }) {
   );
 }
 
-export function Board({ way, tiles }: { way: Way; tiles: boolean }) {
+export function Board({ way }: { way: Way }) {
   const { reduced } = useShellMotion();
   const { step, corner, move } = way;
   const slip = move === "times";
@@ -170,9 +154,9 @@ export function Board({ way, tiles }: { way: Way; tiles: boolean }) {
     transition: { duration: 0.6, delay, ease: EASE },
   });
   const corners: [Corner, number, number, string][] = [
-    ["top", X + 14, TOP + 50, "30^\\circ"],
-    ["foot", X + 17, BASE - 17, "90^\\circ"],
-    ["side", right - (slip ? 48 : 24), BASE - (slip ? 11 : 13), slip ? "30^\\circ" : "60^\\circ"],
+    ["top", X + 16, TOP + 62, "30^\\circ"],
+    ["foot", X + 22, BASE - 22, "90^\\circ"],
+    ["side", right - (slip ? 48 : 25), BASE - (slip ? 11 : 16), slip ? "30^\\circ" : "60^\\circ"],
   ];
   return (
     <motion.div
@@ -181,7 +165,11 @@ export function Board({ way, tiles }: { way: Way; tiles: boolean }) {
       animate={{ opacity: 1, height: "auto" }}
       transition={{ duration: 0.45, ease: EASE }}
     >
-      <div className={styles.plane} style={{ aspectRatio: `${W} / ${H}` }}>
+      <div
+        className={styles.plane}
+        data-slip={slip || undefined}
+        style={{ aspectRatio: `${W} / ${H}` }}
+      >
         <svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
           {/* the half in use is tinted */}
           <motion.path
@@ -267,7 +255,7 @@ export function Board({ way, tiles }: { way: Way; tiles: boolean }) {
           </Tag>
         )}
       </div>
-      {tiles && step === 2 && <Tiles way={way} />}
+      {step === 2 && <Tiles way={way} />}
     </motion.div>
   );
 }

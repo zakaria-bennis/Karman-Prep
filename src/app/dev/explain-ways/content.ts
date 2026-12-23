@@ -5,15 +5,18 @@ import math from "../explanation-layouts/skills/m-right-triangles.json";
 
 export type On = "reading" | "math";
 
+export type Said = { letter: string; name: string; more: string };
+
 export type Lesson = {
   sample: LayoutSample;
-  /** In the founder's order: the answer, why theirs is wrong, why the right one is right. */
-  answer: string;
-  notYours: string;
-  why: string;
-  /** Why each choice fails (or holds), a line each: shown inside the choice when it is tapped. */
+  title: string;
+  /** What they answered and why it fails, then the right one and why it holds. */
+  yours: Said;
+  right: Said;
+  /** A line for each choice, shown inside it when it is tapped. */
   inChoice: Record<string, string>;
-  invite: string;
+  task: string;
+  done: string;
   carry: string;
 };
 
@@ -26,33 +29,49 @@ const bare = (s: unknown): LayoutSample => ({
 export const LESSONS: Record<On, Lesson> = {
   reading: {
     sample: bare(reading),
-    answer: "The answer is C.",
-    notYours:
-      "A explains the knots and nothing else. The life vests and the forecast have nothing to do with how her crew ties a rope.",
-    why: "C covers all three. Everything was already fine, and she checked it anyway.",
+    title: "The answer is C",
+    yours: {
+      letter: "A",
+      name: "Explains only the knots",
+      more: "Not the life vests, and not the forecast.",
+    },
+    right: {
+      letter: "C",
+      name: "Covers all three checks",
+      more: "Each one was already fine. She checked anyway.",
+    },
     inChoice: {
-      A: "Explains the knots only.",
+      A: "Explains only the knots.",
       B: "The forecast hadn't changed, and she laughs. She isn't afraid.",
       C: "Covers all three checks.",
       D: "She is careful, but the text never gives her a problem to hide.",
     },
-    invite: "Find it in the text",
-    carry: "Next time: list what the person does, then find the answer that covers the whole list.",
+    task: "Find the proof",
+    done: "C fits all three",
+    carry: "List what the person does. The main idea covers the whole list.",
   },
   math: {
     sample: bare(math),
-    answer: "The answer is B, \\(18\\sqrt{3}\\).",
-    notYours:
-      "D multiplies 9 by \\(\\sqrt{3}\\). That makes the short side longer than the height, and it has to be the shortest side of all.",
-    why: "Divide instead. The short side is \\(3\\sqrt{3}\\), a full edge is \\(6\\sqrt{3}\\), and three edges make \\(18\\sqrt{3}\\).",
+    title: "The answer is B",
+    yours: {
+      letter: "D",
+      name: "Multiplies 9 by \\(\\sqrt{3}\\)",
+      more: "The short side comes out longer than the height.",
+    },
+    right: {
+      letter: "B",
+      name: "Divides 9 by \\(\\sqrt{3}\\)",
+      more: "Double that for an edge. Three edges make \\(18\\sqrt{3}\\).",
+    },
     inChoice: {
       A: "Uses 9 as an edge. The slanted edge is longer than the height.",
       B: "Three edges of \\(6\\sqrt{3}\\).",
       C: "Puts 9 across from \\(30^\\circ\\). It is across from \\(60^\\circ\\).",
       D: "Multiplies by \\(\\sqrt{3}\\) where it should divide.",
     },
-    invite: "See it on a figure",
-    carry: "Next time: find the angle your number is across from before you touch \\(\\sqrt{3}\\).",
+    task: "Build the triangle",
+    done: "It fits",
+    carry: "Find the angle your number is across from before you touch \\(\\sqrt{3}\\).",
   },
 };
 
@@ -84,3 +103,6 @@ export const COVERS: Record<string, string[]> = {
   C: ["Knots", "Vests", "Forecast"],
   D: [],
 };
+
+export const CHECKS = ["Knots", "Vests", "Forecast"] as const;
+export type Check = (typeof CHECKS)[number];

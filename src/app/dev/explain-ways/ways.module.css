@@ -1,4 +1,10 @@
 /* /dev/explain-ways: what the three versions add to the quiz screen, in its own colors. */
+.way {
+  --good: #12834a;
+}
+:global(html[data-kp-mode="dark"]) .way {
+  --good: #57e09a;
+}
 .way :global([data-ink-block="explanation"]) > :not([data-way-host]),
 .way :global([data-ink-block="passage"]) > :not([data-way-host]) {
   display: none !important;
@@ -6,66 +12,51 @@
 .way :global([data-explanation-marks]) {
   display: none;
 }
-:global(body):has(.way) :global(.consent-choice) {
-  display: none;
+:global(body):has(.way) :global(:is(.consent-choice, .kc)) {
+  display: none !important;
 }
 
-/* the passage */
+/* the passage: a lesson's pieces to tap (lesson/steps/steps.module.css), at the passage's own size */
+.text[data-live] {
+  line-height: 1.95 !important;
+}
 .piece {
-  border-radius: 4px;
-  cursor: pointer;
-  text-decoration: underline dotted color-mix(in srgb, var(--quiz-text) 45%, transparent);
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 6px;
-  transition: background-color 0.16s ease;
-}
-.piece:focus-visible {
-  outline: 2px solid var(--quiz-accent);
-  outline-offset: 2px;
-}
-@media (hover: hover) {
-  .piece:hover {
-    background: color-mix(in srgb, var(--quiz-text) 14%, transparent);
-  }
-}
-.lit {
-  border-radius: 4px;
-  background: linear-gradient(
-      color-mix(in srgb, var(--quiz-correct) 32%, transparent),
-      color-mix(in srgb, var(--quiz-correct) 32%, transparent)
-    )
-    no-repeat;
+  margin: 0 -0.02em;
+  padding: 0.18em 0.22em;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--quiz-text) 9%, transparent);
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
-  padding: 2px 3px;
-  margin: 0 -3px;
-  text-decoration: none;
-  animation: sweep 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  transition:
+    background-color 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 200ms cubic-bezier(0.16, 1, 0.3, 1);
 }
-@keyframes sweep {
-  from {
-    background-size: 0 100%;
-  }
-  to {
-    background-size: 100% 100%;
+.piece[role="button"] {
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  .piece[role="button"]:not([data-state]):hover {
+    background: color-mix(in srgb, var(--quiz-text) 18%, transparent);
   }
 }
-.hint {
+.piece[data-state="right"] {
+  background: color-mix(in srgb, var(--quiz-correct) 18%, transparent);
+  color: var(--good);
+}
+.piece[data-state="hint"] {
   animation: hint 1.4s ease-in-out infinite;
+}
+.piece:focus-visible,
+.tapper:focus-visible,
+.corner:focus-visible,
+.tiles button:focus-visible {
+  outline: 2px solid var(--quiz-text);
+  outline-offset: 2px;
 }
 @keyframes hint {
   50% {
-    background: color-mix(in srgb, var(--quiz-accent) 34%, transparent);
+    background: color-mix(in srgb, #f9b548 34%, transparent);
   }
-}
-.margin {
-  display: inline-block;
-  margin-left: 6px;
-  color: var(--quiz-correct);
-  font-size: 0.84em;
-  font-style: normal;
-  font-weight: 600;
-  white-space: nowrap;
 }
 
 /* what is not in hand steps back */
@@ -100,34 +91,43 @@
 .note {
   display: block;
   overflow: hidden;
-  color: var(--quiz-text);
-  font-size: 0.92em;
-  line-height: 1.5;
+  font-size: 0.88em;
+  font-weight: 500;
+  line-height: 1.4;
 }
 .note > * {
-  padding-top: 6px;
+  padding-top: 8px;
+}
+.why {
+  display: block;
+  opacity: 0.9;
 }
 .checks {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 16px;
+  gap: 6px;
 }
 .checks > span {
   display: inline-flex;
+  height: 32px;
   align-items: center;
-  gap: 5px;
-  color: var(--quiz-wrong);
+  gap: 6px;
+  padding: 0 11px 0 8px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--quiz-text) 8%, transparent);
+  font-size: 13px;
   font-weight: 600;
+  opacity: 0.55;
 }
 .checks > span[data-yes] {
-  color: var(--quiz-correct);
+  background: color-mix(in srgb, var(--quiz-correct) 34%, transparent);
 }
-.checks svg {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.checks > span[data-yes] svg {
+  color: var(--good);
+}
+.checks > span:not([data-yes]) {
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
 }
 
 /* the figure */
@@ -196,17 +196,30 @@
 }
 .corner {
   display: grid;
-  min-width: 44px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   place-items: center;
   border: 0;
-  border-radius: 999px;
+  border-radius: 50%;
   background: none;
-  font-size: 0.86rem;
+  font-size: 14px;
   cursor: pointer;
+  transition: background-color 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.corner:not(:disabled)::after {
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  content: "";
 }
 .corner:not(:disabled) {
-  background: color-mix(in srgb, var(--quiz-text) 14%, transparent);
+  background: color-mix(in srgb, var(--quiz-text) 13%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--quiz-text) 26%, transparent);
+}
+@media (hover: hover) and (pointer: fine) {
+  .corner:not(:disabled):hover {
+    background: color-mix(in srgb, var(--quiz-text) 24%, transparent);
+  }
 }
 .corner:disabled {
   cursor: default;
@@ -215,170 +228,74 @@
   color: var(--quiz-wrong);
 }
 .corner[data-good] {
-  color: var(--quiz-correct);
+  color: var(--good);
 }
 .corner[data-hint] {
   animation: hint 1.4s ease-in-out infinite;
 }
-.tiles,
-.after {
+.tiles {
   display: flex;
-  flex-wrap: wrap;
   justify-content: center;
-  gap: 10px;
+  gap: 12px;
+  padding-top: 4px;
 }
-.after {
-  justify-content: flex-start;
-}
-.tiles button,
-.after button,
-.start {
-  min-height: 48px;
-  padding: 0 20px;
-  border: 1.5px solid var(--quiz-choice-edge);
+.tiles button {
+  display: grid;
+  min-width: 112px;
+  min-height: 56px;
+  place-items: center;
+  padding: 6px 20px;
+  border: 0;
   border-radius: 14px;
-  background: var(--quiz-lens);
+  background: color-mix(in srgb, var(--quiz-text) 11%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--quiz-text) 24%, transparent);
   color: var(--quiz-text);
-  font: inherit;
-  font-weight: 600;
+  font-size: 19px;
   cursor: pointer;
   transition:
-    background-color 0.14s ease,
-    transform 0.14s ease;
+    background-color 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
 }
-.tiles button:active,
-.after button:active,
-.start:active {
-  transform: scale(0.97);
+.tiles button:active {
+  transform: scale(0.96);
 }
-@media (hover: hover) {
-  .tiles button:hover,
-  .after button:hover,
-  .start:hover {
-    background: color-mix(in srgb, var(--quiz-text) 16%, transparent);
+@media (hover: hover) and (pointer: fine) {
+  .tiles button:hover {
+    background: color-mix(in srgb, var(--quiz-text) 18%, transparent);
   }
 }
 .tiles button[data-bad] {
-  border-color: var(--quiz-wrong);
+  background: color-mix(in srgb, var(--quiz-wrong) 20%, transparent);
   color: var(--quiz-wrong);
 }
 
-/* 1. the panel */
-.panel {
-  display: grid;
-  gap: 20px;
-  line-height: 1.6;
+/* the panes fill the column, as tall as the question beside them */
+.way :global(aside[data-quiz-scroll]) > section,
+.way :global(aside[data-quiz-scroll]) > section > div {
+  height: 100%;
 }
-.panel p {
-  margin: 0;
-}
-.answer {
-  font-size: 1.4em;
-  font-weight: 700;
-  line-height: 1.3;
-}
-.reason h4 {
-  margin: 0 0 2px;
-  color: var(--quiz-text-muted);
-  font-size: 0.9em;
-  font-weight: 600;
-}
-.start {
-  justify-self: start;
-}
-.cue {
-  min-height: 4.4em;
-  font-size: 1.24em;
-  font-weight: 500;
-  line-height: 1.45;
-}
-.skip {
-  justify-self: start;
-  min-height: 44px;
-  padding: 0 14px;
-  margin-left: -14px;
-  border: 0;
-  border-radius: 12px;
+
+/* the explanation's page of glass gives way to the panel's own panes */
+.way :global(aside[data-quiz-scroll]) {
+  padding: 0;
+  border-radius: 0;
   background: none;
-  color: var(--quiz-text-muted);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
 }
-.soft {
-  margin: 0;
-  color: var(--quiz-text-muted);
+.way :global([data-layout="compact"] aside[data-quiz-scroll]),
+.way :global([data-layout="medium"] aside[data-quiz-scroll]) {
+  top: calc(50% + 4px) !important;
 }
-
-/* 2. the conversation */
-.thread {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  line-height: 1.55;
-}
-.thread p {
-  margin: 0;
-}
-.tutor {
-  max-width: 94%;
-}
-.you {
-  align-self: flex-end;
-  max-width: 84%;
-  padding: 8px 14px;
-  border-radius: 16px 16px 4px;
-  background: color-mix(in srgb, var(--quiz-pick) 34%, transparent);
-}
-.foot {
-  display: grid;
-  gap: 14px;
-  padding-top: 6px;
+.way :global([data-layout="compact"] [data-quiz-split-frame]),
+.way :global([data-layout="medium"] [data-quiz-split-frame]) {
+  bottom: calc(50% + 2px) !important;
 }
 
-/* 3. on the page: no panel, the question has the whole screen */
-.way[data-way="3"] :global(aside[data-quiz-scroll]) {
-  display: none !important;
-}
-.way[data-way="3"] :global([data-quiz-split-frame]) {
-  right: 0 !important;
-  bottom: 0 !important;
-}
-.way[data-way="3"] :global([data-quiz-scroll]) {
-  padding-bottom: 150px;
-}
-.dock {
-  position: absolute;
-  z-index: 30;
-  bottom: calc(var(--quiz-bar-h, 64px) + 18px);
-  left: 50%;
-  display: grid;
-  gap: 10px;
-  width: min(620px, calc(100vw - 24px));
-  padding: 14px 20px;
-  border: 1px solid var(--quiz-line);
-  border-radius: 20px;
-  background: var(--quiz-solid);
-  box-shadow: 0 12px 32px rgb(0 0 0 / 0.35);
-  color: var(--quiz-text);
-  line-height: 1.5;
-  translate: -50% 0;
-}
-.dock > p {
-  margin: 0;
-  font-size: 1.06rem;
-}
-.dockRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 14px;
-}
-.dockRow .skip {
-  margin-left: 0;
-}
-.dockRow > .skip:last-of-type {
-  margin-left: auto;
+/* the calculator needs more of a phone than the words do */
+.way :global([data-layout="compact"] aside[data-quiz-scroll]:has([data-auto])) {
+  top: 24% !important;
 }
 
 .switch {
@@ -431,16 +348,6 @@
   }
 }
 
-@media (max-width: 700px) {
-  .tag {
-    font-size: 0.88rem;
-  }
-  .corner {
-    min-width: 34px;
-    font-size: 0.74rem;
-  }
-}
-
 /* the calculator: a row of its own in the bar */
 .calc {
   flex: 1 1 100%;
@@ -451,4 +358,28 @@
   display: inline-flex;
   align-items: center;
   white-space: nowrap;
+}
+
+/* on a phone the triangle comes closer, and draws back when the wrong length needs the room */
+@media (max-width: 700px) {
+  .plane {
+    margin: 34px auto 12px;
+    transform: translateX(5.5%) scale(1.42);
+    transform-origin: 44.6% 78%;
+    transition: transform 900ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .plane[data-slip] {
+    transform: none;
+  }
+  .tag {
+    font-size: 11.5px;
+  }
+  .plane[data-slip] .tag {
+    font-size: 14px;
+  }
+  .corner {
+    width: 23px;
+    height: 23px;
+    font-size: 9.5px;
+  }
 }

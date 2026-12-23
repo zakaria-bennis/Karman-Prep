@@ -1,0 +1,440 @@
+/* The explanation's panes. Glass, lens, sizes and the ring are the student portal's own
+   (_portal/shell.module.css, homework.module.css, progressActivity.module.css); DESIGN.md has the scale. */
+.stack {
+  --ink: #1d1a22;
+  --under: #f3ece2;
+  --glass: rgb(255 251 244 / 0.62);
+  --glass-edge: rgb(255 255 255 / 0.62);
+  --glass-shine: rgb(255 255 255 / 0.7);
+  --lens: rgb(255 255 255 / 0.3);
+  --lens-edge: rgb(255 255 255 / 0.6);
+  --hover: rgb(29 26 34 / 0.08);
+  --lift: 0 18px 44px -18px rgb(24 28 58 / 0.5), 0 2px 8px rgb(24 28 58 / 0.1);
+  --rw: #ff3d9a;
+  --math: #2f8bff;
+  --mixed: #22c36b;
+  --go: var(--brand-go-light);
+  --on-go: var(--brand-on-go);
+  --good: #12834a;
+  --font-serif: var(--font-young-serif), Georgia, serif;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  gap: 12px;
+  min-height: 100%;
+  color: var(--ink);
+  font: 500 16px/1.4 var(--font-hanken, system-ui);
+}
+:global(html[data-kp-mode="dark"]) .stack {
+  --ink: #f6f1e7;
+  --under: #1a1a33;
+  --glass: var(--quiz-panel);
+  --glass-edge: rgb(255 255 255 / 0.16);
+  --glass-shine: rgb(255 255 255 / 0.1);
+  --lens: rgb(255 255 255 / 0.09);
+  --lens-edge: rgb(255 255 255 / 0.22);
+  --hover: rgb(255 255 255 / 0.1);
+  --lift: 0 18px 44px -18px rgb(0 0 0 / 0.7), 0 2px 8px rgb(0 0 0 / 0.3);
+  --go: var(--brand-go-dark);
+  --good: #57e09a;
+}
+.stack :is(p, h4, ul) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.glass {
+  display: grid;
+  align-content: center;
+  gap: 24px;
+  padding: 24px;
+  border-radius: var(--pane-radius, 22px);
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--quiz-frost);
+  backdrop-filter: var(--quiz-frost);
+  box-shadow:
+    var(--lift),
+    inset 0 0 0 1px var(--glass-edge),
+    inset 0 1px 0 1px var(--glass-shine);
+}
+
+/* ---- the character in its ring, and the one big line ---- */
+.head {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  text-align: center;
+}
+.head > div:last-child {
+  min-height: 84px;
+}
+.head[data-alone] > div:last-child {
+  min-height: 0;
+}
+.head h4 {
+  font: 400 30px/1.15 var(--font-serif);
+  letter-spacing: -0.01em;
+  font-variant-numeric: lining-nums;
+  text-wrap: balance;
+  animation: named 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.head p {
+  max-width: 34ch;
+  margin: 6px auto 0;
+  text-wrap: balance;
+  animation: named 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes named {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.ring {
+  position: relative;
+  display: grid;
+  width: 148px;
+  height: 148px;
+  place-items: center;
+}
+.ring > svg {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+.ring > svg circle {
+  stroke: var(--hover);
+}
+.ring > svg circle[data-fill] {
+  stroke: var(--mixed);
+  transition: stroke-dashoffset 450ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+/* the face sits low in its own picture (room is left over it for a hat) */
+.face {
+  display: grid;
+  margin-top: -14px;
+}
+.face button {
+  display: grid;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+/* ---- the two ways, in the portal's tray with its sliding lens ---- */
+.tray {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-self: start;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--hover);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+}
+.tray button {
+  position: relative;
+  min-height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tray i {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  background: var(--lens);
+  box-shadow:
+    0 4px 12px -6px rgb(0 0 0 / 0.5),
+    inset 0 0 0 1px var(--lens-edge);
+}
+.tray span {
+  position: relative;
+}
+.keys {
+  min-width: 0;
+  align-self: stretch;
+}
+/* the tray stays where it is; what is under it sits in the middle of the room left */
+.glass[data-tray] {
+  align-content: stretch;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.body {
+  display: grid;
+  align-content: center;
+  gap: 24px;
+}
+.keys button {
+  font-family: inherit;
+}
+.value {
+  display: grid;
+}
+.value > b {
+  grid-area: 1 / 1;
+}
+
+/* ---- why theirs fails, why the right one holds ---- */
+.verdicts {
+  display: grid;
+  gap: 8px;
+}
+.verdicts > li {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  min-height: 72px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--lens);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+}
+.letter {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 50%;
+  color: #14121c;
+  font-weight: 700;
+}
+.letter[data-tone="right"] {
+  background: #3ddc84;
+}
+.letter[data-tone="wrong"] {
+  background: #ff6b5b;
+}
+.words {
+  display: grid;
+  min-width: 0;
+  flex: 1 1 auto;
+  gap: 2px;
+}
+.words b {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.words small {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  opacity: 0.9;
+}
+
+/* ---- what is known so far ---- */
+.known {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.known[data-of="4"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.known > li {
+  display: grid;
+  min-height: 92px;
+  align-content: center;
+  justify-items: center;
+  gap: 8px;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  font-size: 13px;
+  font-weight: 600;
+  transition:
+    background-color 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.known[data-of="3"] > li:not([data-on]) > * {
+  opacity: 0.5;
+}
+.known[data-of="3"] > li[data-on] {
+  background: color-mix(in srgb, var(--mixed) 26%, transparent);
+  color: var(--good);
+}
+.known[data-of="4"] > li {
+  min-height: 72px;
+  justify-items: start;
+  gap: 2px;
+  padding: 10px 16px;
+}
+.known[data-of="4"] > li[data-on] {
+  background: var(--lens);
+}
+.known[data-of="4"] small {
+  font-size: 13px;
+  opacity: 0.85;
+}
+.known[data-of="4"] b {
+  min-height: 30px;
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 30px;
+}
+
+/* ---- the task, tinted for its section ---- */
+.task {
+  display: flex;
+  min-height: 76px;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px 14px 20px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--kind) 34%, var(--glass));
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+  box-shadow:
+    var(--lift),
+    inset 0 0 0 1px var(--lens-edge);
+}
+.task[data-kind="rw"] {
+  --kind: var(--rw);
+}
+.task[data-kind="math"] {
+  --kind: var(--math);
+}
+.task[data-kind="mixed"] {
+  --kind: var(--mixed);
+}
+.task > svg {
+  flex: none;
+}
+
+/* ---- the tutor ---- */
+.ask {
+  display: flex;
+  height: 52px;
+  align-items: center;
+  padding: 0 4px 0 20px;
+  border-radius: 26px;
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--quiz-frost);
+  backdrop-filter: var(--quiz-frost);
+  box-shadow:
+    var(--lift),
+    inset 0 0 0 1px var(--lens-edge);
+}
+.ask input {
+  min-width: 0;
+  height: 100%;
+  flex: 1;
+  border: 0;
+  background: none;
+  outline: none;
+  color: inherit;
+  font: inherit;
+}
+.ask:focus-within {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.ask input::placeholder {
+  color: inherit;
+  opacity: 0.8;
+}
+.ask button {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--hover);
+  color: inherit;
+  cursor: pointer;
+}
+.ask button:disabled {
+  opacity: 0.6;
+}
+.ask svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (max-width: 700px) {
+  .stack {
+    gap: 8px;
+    grid-template-rows: auto auto auto;
+  }
+  .glass {
+    gap: 12px;
+    padding: 16px;
+  }
+  .body {
+    gap: 12px;
+  }
+  /* the next step is always in reach */
+  .task {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    min-height: 68px;
+    padding-block: 10px;
+    background: color-mix(in srgb, var(--kind) 40%, var(--under));
+  }
+  .head {
+    grid-template-columns: 64px minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    gap: 14px;
+    min-height: 68px;
+    text-align: left;
+  }
+  .head > div:last-child {
+    min-height: 0;
+  }
+  .ring {
+    width: 64px;
+    height: 64px;
+  }
+  .face {
+    margin-top: -6px;
+    zoom: 0.44;
+  }
+  .head h4 {
+    font-size: 24px;
+  }
+  .head p {
+    margin: 2px 0 0;
+    font-size: 15px;
+    line-height: 1.3;
+    text-wrap: pretty;
+  }
+  .verdicts > li {
+    min-height: 60px;
+    padding: 8px 12px;
+  }
+  .known > li {
+    min-height: 72px;
+    gap: 4px;
+  }
+  .known[data-of="4"] > li {
+    min-height: 58px;
+    padding: 6px 12px;
+  }
+  .tray button {
+    min-height: 40px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .head :is(h4, p) {
+    animation: none;
+  }
+  .ring > svg circle[data-fill],
+  .known > li {
+    transition: none;
+  }
+}

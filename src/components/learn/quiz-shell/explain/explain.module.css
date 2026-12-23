@@ -505,3 +505,19 @@
     transition: none;
   }
 }
+
+/* the lines type themselves: the calculator takes the room there is, and one button plays them again */
+.calculator[data-auto] {
+  display: grid;
+  height: 100%;
+  min-height: 360px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px 16px;
+}
+.calculator[data-auto] > .screen {
+  grid-column: 1 / -1;
+  height: 100%;
+  min-height: 0;
+}
