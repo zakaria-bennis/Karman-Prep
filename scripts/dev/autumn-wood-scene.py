@@ -37,7 +37,7 @@ def land(x, y):
     return rough + 3.0 * bank**1.6 + 0.00045 * np.maximum(y - 20, 0) ** 2 + 0.16 * np.sin(x * 0.55 + y * 0.2) * np.sin(y * 0.33 - x * 0.15)
 
 
-woods.ground(land, woods.surface("leaves_forest_ground", 2.4, 0.42, 0.7, (1, 0.90, 0.78), bump=0.02), "leaves_forest_ground", 2.4, 0.05, far=230, spread=1.1)
+woods.ground(land, woods.surface("leaves_forest_ground", 2.4, 0.30, 1.0, (1, 0.86, 0.68), bump=0.02), "leaves_forest_ground", 2.4, 0.05, far=230, spread=1.1)
 
 SIZES = {"027": 0.115, "028": 0.11, "007": 0.08, "021": 0.115, "011": 0.10, "012": 0.12, "008": 0.10}
 cut = {n: trees.leaves(f"LeafSet{n}", long) for n, long in SIZES.items()}
@@ -65,11 +65,11 @@ high += [
     trees.tree("leaning", 10, 19, 0.20, amber, bark, 1.0, 5.2, 0.32, 1.1, 1.0, 0.13, 0.7, 1),
 ]
 young = [
-    trees.tree("young hornbeam", 5, 5.5, 0.045, hornbeam, bark, 1.0, 1.9, 0.16, 1.5, 0.35, 0.06, 0.8),
-    trees.tree("young maple", 6, 6.5, 0.05, maple, bark, 1.0, 1.8, 0.22, 1.3, 0.35, 0.06, 0.7),
-    trees.tree("whip", 13, 3.4, 0.014, maple, bark, 1.0, 0.7, 0.25, 0.9, 0.25, 0.12, 0.25),
+    trees.tree("young hornbeam", 5, 5.5, 0.045, hornbeam, bark, 1.0, 1.9, 0.16, 1.5, 0.35, 0.06, 0.9, per=6),
+    trees.tree("young maple", 6, 6.5, 0.05, maple, bark, 1.0, 1.8, 0.22, 1.3, 0.35, 0.06, 0.85, per=5),
+    trees.tree("whip", 13, 3.4, 0.014, maple, bark, 1.0, 0.7, 0.25, 0.9, 0.25, 0.12, 0.35, per=5),
     trees.tree("dry stem", 14, 1.7, 0.009, amber, bark, 1.0, 0.6, 0.1, 1.2, 0.25, 0.2, 0.08),
-    trees.tree("sapling", 7, 2.6, 0.018, amber, bark, 1.0, 0.9, 0.15, 1.6, 0.25, 0.08, 0.7),
+    trees.tree("sapling", 7, 2.6, 0.018, amber, bark, 1.0, 0.9, 0.15, 1.6, 0.25, 0.08, 0.8, per=5),
 ]
 near = ((-3.9, 7.4, 1.05, 0.6, 0), (4.7, 9.4, 1.0, 4.3, 2), (-7.2, 14.5, 1.0, 4.1, 1), (7.9, 17.0, 1.1, 1.4, 0), (-2.9, 22, 0.95, 5.2, 3), (3.4, 27, 1.0, 3.3, 1), (-9.5, 26, 1.1, 0.2, 2), (-1.2, 13.5, 0.9, 1.0, 5), (2.6, 17.5, 1.0, 2.0, 7), (12.5, 12.5, 1.1, 2.2, 3))
 for x, y, s, turn, k in near:
@@ -105,7 +105,7 @@ def drifts(x, y):
 litter = of(cut, _027=1, _028=4, _007=2, _021=1, _011=7, _012=3, _008=4)
 r = np.random.default_rng(31)
 trees.fallen("leaves near", land, litter, 130000, (-9, 9, 1.2, 14), r, (0.45, 1.3), drifts)
-trees.fallen("leaves far", land, litter, 130000, (-30, 30, 6, 48), r, (0.8, 1.5), drifts)
+trees.fallen("leaves far", land, litter, 300000, (-46, 46, 7, 62), r, (0.8, 1.6), lambda x, y: 0.35 + 0.65 * drifts(x, y))
 ferns = kit.grab("fern_02", [f"fern_02_{k}" for k in "abcd"])
 dry = woods.turned(ferns, "fern", 1.2, 0.8, (1, 0.72, 0.42), 0.3, 0.40)
 woods.strew("ferns", dry + ferns, land, 420, (-30, 30, 5, 50), (0.6, 1.3), [2] * 4 + [1] * 4, lambda x, y: beside(x, y) * 0.6, 0.0, 0.2)
@@ -132,4 +132,6 @@ if light == "night":
 else:
     kit.sky("syferfontein_1d_clear_puresky", 34, 24, 0.0, (1, 1, 1), 1.7)
     woods.lamp(38, 34, 60, (1, 0.83, 0.60), 0.5)
+woods.corner()
+woods.steady()
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")

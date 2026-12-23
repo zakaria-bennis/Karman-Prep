@@ -447,6 +447,21 @@ def compose(out, eye, thickness, end, edges=None):
         "Combined": picture.astype("f2"), **{f"Position.{a}": clear[k].astype("f4") for a, k in zip("XYZ", spot)}}).write(out)
 
 
+def corner():
+    """PLACE_PART="left,right,bottom,top", from 0 to 1: renders only that part, to look at, or for woods-patch.py."""
+    part = os.environ.get("PLACE_PART")
+    if part:
+        r = bpy.context.scene.render
+        r.use_border, r.use_crop_to_border = True, False
+        r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = map(float, part.split(","))
+    return part
+
+
+def steady(threshold=0.02):
+    """Leaves are never still to the renderer: it may stop earlier on a dot, or a wood takes a night to draw."""
+    bpy.app.handlers.render_init.append(lambda *_: setattr(bpy.context.scene.cycles, "adaptive_threshold", threshold))
+
+
 def render(out, width, height, samples, eye, pitch, half, mist=None, bounces=5):
     """The picture, sharp and with nothing smoothed. `mist` is what fog() needs: the air is then drawn by itself, at
     half the size and smoothed (air has no sharp edges to lose), and laid over the clear picture, so that
@@ -468,11 +483,7 @@ def render(out, width, height, samples, eye, pitch, half, mist=None, bounces=5):
         c.sample_clamp_indirect, c.sample_clamp_direct = 1.5, 12  # or leaves in the sun leave white specks
 
     bpy.app.handlers.render_init.append(settings)
-    part = os.environ.get("PLACE_PART")  # "left,right,bottom,top" from 0 to 1: only that corner, for woods-patch.py
-    if part:
-        r = scene.render
-        r.use_border, r.use_crop_to_border = True, False
-        r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = map(float, part.split(","))
+    part = corner()
     kit.render(out, width, height, samples, eye, pitch, half)
     if not mist or edges:
         return

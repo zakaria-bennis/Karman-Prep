@@ -152,10 +152,10 @@ def tube(points, wide, sides, across):
     return verts.reshape(-1, 3), faces, uv.reshape(-1, 2)
 
 
-def tree(name, seed, high, radius, sheets, bark, across=1.0, crown=4.0, first=0.4, full=1.0, detail=1.0, lean=0.03, leafy=1.0, forks=0):
+def tree(name, seed, high, radius, sheets, bark, across=1.0, crown=4.0, first=0.4, full=1.0, detail=1.0, lean=0.03, leafy=1.0, forks=0, per=16):
     """One tree. `high` metres, `radius` of the trunk, `crown` how far its branches reach, `first` where they begin
     (share of the height), `full` how closely they stand, `leafy` the share of leaves still on, `forks` how many times
-    its trunk divides. `sheets` as in fallen."""
+    its trunk divides, `per` how many leaves a twig has: few, and each is seen by itself. `sheets` as in fallen."""
     r = np.random.default_rng(seed + 400)
     waves = [(r.normal(0, 0.22) * high / 20 / k, r.uniform(0.2, 0.5) * k, r.uniform(0, 6), r.uniform(0, 6)) for k in (1, 2, 3)]
     tilt = r.normal(0, lean, 2)
@@ -230,16 +230,16 @@ def tree(name, seed, high, radius, sheets, bark, across=1.0, crown=4.0, first=0.
         found, _, _ = sheets[which]
         if math.sin(at[0] * 2.3 + seed) + math.sin(at[1] * 2.1 + seed * 2) + math.sin(at[2] * 1.7) < r.uniform(-2.6, 0.2):
             continue  # some boughs have dropped theirs
-        for _ in range(r.binomial(16, leafy)):
+        for _ in range(r.binomial(per, leafy)):
             flat, uv, tris = found[r.integers(len(found))]
             v = bent(flat, r, 0.7) * r.uniform(0.45, 1.2)
             # it grows out and away from the twig, hangs a little, and turns its face to the light
-            out = d * 0.5 + np.cross(d, [0, 0, 1]) * r.choice([-1, 1]) + r.normal(0, 0.45, 3) - [0, 0, 0.35]
+            out = d * 0.5 + np.cross(d, [0, 0, 1]) * r.choice([-1, 1]) + r.normal(0, 0.45, 3) - [0, 0, 0.35 if per > 9 else 0.15]
             out /= np.linalg.norm(out)
-            face = np.array([0, 0, 1.0]) + r.normal(0, 0.38, 3)
+            face = np.array([0, 0, 1.0]) + r.normal(0, 0.38 if per > 9 else 0.24, 3)
             face -= out * (face @ out)
             face /= np.linalg.norm(face)
-            v = at - d * r.uniform(0, 0.26) + r.normal(0, 0.03, 3) + v @ np.stack([np.cross(out, face), out, face])
+            v = at - d * r.uniform(0, 0.26 if per > 9 else 0.34) + r.normal(0, 0.03 if per > 9 else 0.004, 3) + v @ np.stack([np.cross(out, face), out, face])
             hung[which].append((v, uv, tris, np.clip(mood + r.uniform(size=3) * 0.6, 0, 1)))
     for parts, (_, material, _) in zip(hung, sheets):
         if parts:
