@@ -1,0 +1,4 @@
+- Trees: Fir Tree 01, Pine Tree 01, Fir Sapling and Fir Sapling Medium, Poly Haven, CC0.
+- Snow: Snow 02; rocks: Rock Moss Set 01, Poly Haven, CC0.
+- Sky: Qwantani Sunrise (Pure Sky), Poly Haven, CC0.
+- The falling snow is drawn by the page.

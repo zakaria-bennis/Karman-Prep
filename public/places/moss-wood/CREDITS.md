@@ -1,0 +1,4 @@
+- Ground, moss and bark: Mossy Rock and Jolcham Oak Bark 01, Poly Haven, CC0.
+- Rock and wood: Rock Moss Set 01 and 02, Tree Stump 01 and 02, Dead Tree Trunk, Dead Tree Trunk 02, Root Cluster 01 and 02, Dry Branches Medium 01, Poly Haven, CC0.
+- Plants: Fern 02, Shrub 02, Shrub 04, Tree Small 02, Poly Haven, CC0.
+- Sky: Kloofendal Misty Morning (Pure Sky), Poly Haven, CC0.

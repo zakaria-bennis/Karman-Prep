@@ -20,6 +20,7 @@ kit, rng = woods.kit, woods.rng
 
 light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:6])
 EYE, PITCH, HALF = 1.7, 5.0, 32.0
+SNOW = 1.9  # brings the scan to fresh snow's own brightness, about 0.85
 kit.start()
 
 
@@ -32,11 +33,11 @@ def land(x, y):
     return 1.3 * bank**1.5 + 0.035 * np.maximum(y - 12, 0) + drift
 
 
-snow = woods.surface("snow_02", 2.0, 1.05, 0.5, (0.97, 0.98, 1.0), bump=0.012)
+snow = woods.surface("snow_02", 2.0, SNOW, 0.35, (0.98, 0.99, 1.0), bump=0.012)
 woods.ground(land, snow, "snow_02", 2.0, 0.035, far=190, spread=1.0)
 
 near = kit.grab("fir_tree_01", [f"fir_tree_01_{k}_LOD0" for k in "abc"])
-mid = kit.grab("fir_tree_01", [f"fir_tree_01_{k}_LOD1" for k in "abc"]) + kit.grab("pine_tree_01", ["pine_tree_01_b_LOD2"])
+mid = kit.grab("fir_tree_01", [f"fir_tree_01_{k}_LOD1" for k in "abc"]) + kit.grab("pine_tree_01", ["pine_tree_01_b_LOD1"])
 young = kit.grab("fir_sapling_medium", [f"fir_sapling_medium_{k}_LOD0" for k in "abc"])
 tiny = woods.every("fir_sapling", ("_a", "_b", "_c"))
 for x, y, s, turn, o in (
