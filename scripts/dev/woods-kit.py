@@ -345,6 +345,16 @@ def lamp(left, high, power, colour, wide=0.6):
     bpy.context.scene.collection.objects.link(o)
 
 
+def moonlit(left, high, power=16):
+    """A night with the moon `left` degrees left of straight ahead: its own light is white (camera.py warms it), and what
+    it does not reach has only the blue of the air, as in a photograph."""
+    world = bpy.data.worlds.new("night")
+    bpy.context.scene.world = world
+    world.use_nodes = True
+    world.node_tree.nodes["Background"].inputs[0].default_value = (0.055, 0.17, 0.36, 1)
+    lamp(left, high, power, (1, 1, 1), 0.5)
+
+
 def fog(thickness, box, colour=(1, 1, 1), forward=0.55):
     """Even mist in a box (x0, x1, y0, y1, z0, z1), that light and shadow fall through."""
     x0, x1, y0, y1, z0, z1 = box

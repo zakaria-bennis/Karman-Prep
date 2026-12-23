@@ -5,7 +5,7 @@ night the moon stands where the sun was. Every leaf, on the trees and on the gro
         mossy_rock dead_tree_trunk_02 dry_branches_medium_01 tree_stump_01 syferfontein_1d_clear_puresky
     (and from ambientCG, 2K-JPG, unpacked beside them: LeafSet007 008 011 012 021 027 028)
     python scripts/dev/autumn-wood-scene.py day /tmp/day.exr 2560 1600 192      (then night)
-    PLACE_STARS=<rogland_clear_night_16k.hdr>:40:14 python scripts/dev/places/plate.py autumn-wood /tmp/day.exr /tmp/night.exr 1.6 6 33
+    PLACE_STARS=44:190:22:0.045:-38 python scripts/dev/places/plate.py autumn-wood /tmp/day.exr /tmp/night.exr 1.6 6 33
 """
 import importlib.util
 import os
@@ -127,8 +127,7 @@ for m in list(kit.bpy.data.materials):
 woods.grade("fern_02", 0.8, 0.8, (1, 0.95, 0.7))
 
 if light == "night":
-    kit.sky("syferfontein_1d_clear_puresky", 34, 24, 0.0, (0.55, 0.75, 1.15), 0.10)
-    woods.lamp(38, 34, 16, (0.66, 0.84, 1.12), 0.5)
+    woods.moonlit(38, 34)
 else:
     kit.sky("syferfontein_1d_clear_puresky", 34, 24, 0.0, (1, 1, 1), 1.7)
     woods.lamp(38, 34, 60, (1, 0.83, 0.60), 0.5)

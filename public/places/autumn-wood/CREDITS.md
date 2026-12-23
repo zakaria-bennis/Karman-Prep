@@ -1,4 +1,5 @@
 - Leaves, on the trees and on the ground: LeafSet007, 008, 011, 012, 021, 027 and 028, ambientCG, CC0.
 - Bark, moss and ground: Jolcham Oak Bark 01, Mossy Rock, Leaves Forest Ground, Poly Haven, CC0.
 - Fern, rock and wood: Fern 02, Rock Moss Set 01, Dead Tree Trunk 02, Tree Stump 01, Dry Branches Medium 01, Poly Haven, CC0.
-- Sky: Syferfontein 1d Clear (Pure Sky) by day, Rogland Clear Night by night, Poly Haven, CC0.
+- Sky: Syferfontein 1d Clear (Pure Sky) by day, Poly Haven, CC0.
+- Stars by night: the Hipparcos satellite's catalogue (ESA), through XHIP.

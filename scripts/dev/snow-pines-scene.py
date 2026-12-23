@@ -4,7 +4,7 @@ the moon does the same.
     python scripts/dev/places/assets.py 2k pine_tree_01 pine_bark fir_sapling_medium fir_sapling snow_02 snow_03 \\
         rock_moss_set_01 dry_branches_medium_01 bark_debris_01 qwantani_sunrise_puresky
     python scripts/dev/snow-pines-scene.py day /tmp/day.exr 2560 1600 192      (then night)
-    PLACE_STARS=<rogland_clear_night_16k.hdr>:150:12 python scripts/dev/places/plate.py snow-pines /tmp/day.exr /tmp/night.exr 1.7 5 32
+    PLACE_STARS=62:20:5:0.045:36 python scripts/dev/places/plate.py snow-pines /tmp/day.exr /tmp/night.exr 1.7 5 32
 """
 import importlib.util
 import os
@@ -102,8 +102,7 @@ for m in list(bpy.data.materials):
         woods.whiten(m, *((0.10, 0.35, 0.42) if "twig" in m.name else (0.25, 0.3, 0.3)))
 
 if light == "night":
-    kit.sky("qwantani_sunrise_puresky", -36, 24, 0.0, (1, 1, 1), 0.05)
-    woods.lamp(-36, 27, 7, (0.72, 0.87, 1.10), 0.5)
+    woods.moonlit(-36, 27)
 else:
     kit.sky("qwantani_sunrise_puresky", -36, 14, 0.0, (1, 1, 1), 1.2)
     woods.lamp(-36, 17, 26, (1, 0.80, 0.56), 0.5)
