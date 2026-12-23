@@ -6,7 +6,7 @@ import { GUARANTEE, MARCH_PROGRAM as MP, formatPrice } from "@/lib/marketing/off
 import { captured } from "@/lib/mail/capture";
 import { accountReady, seatReserved } from "@/lib/mail/parent";
 import { sendMail } from "@/lib/mail/send";
-import { UNDECIDED } from "./programs";
+import { UNDECIDED, allPrograms, satLabel } from "./programs";
 import type { Reservation } from "./service";
 
 export const appUrl = () => process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
@@ -52,14 +52,17 @@ export const describe = (r: Reservation) => [
 /** The family's next steps, by email. `paid` is what Stripe really took today ("$895" with a promotion
  *  code), when it is known. */
 export async function welcomeFamily(r: Reservation, paid: string | null = null) {
-  const cohort = MP.name.replace(/^The /, "");
+  // their own cohort, named by its SAT and the week it starts, as on Reserve
+  const cohort = allPrograms().find((p) => p.id === r.program_id);
   const parts = r.payment_option === "installments";
   try {
     await sendMail(
       r.parent_email,
       seatReserved({
         student: r.student_first_name ?? "Your student",
-        what: r.program_id === UNDECIDED ? MP.planName : cohort,
+        what: cohort
+          ? `${MP.planName} for the ${cohort.sat} SAT, from the week of ${satLabel(cohort.startDate)}`
+          : MP.planName,
         reference: referenceOf(r.id),
         paid: parts
           ? `${paid ?? formatPrice(MP.depositAmount)} deposit`

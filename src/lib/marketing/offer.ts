@@ -349,11 +349,6 @@ export const FREE_PRACTICE_TEST = {
   ],
 } as const;
 
-export const DIAGNOSTIC = {
-  questionCount: 35,
-  durationLabel: "About 35 minutes",
-} as const;
-
 /**
  * The guarantee (see docs/business/guarantee.md). The Cohort, Private 10 and Private 20 carry it.
  * Pro has its own, smaller one: PRO_GUARANTEE below.
