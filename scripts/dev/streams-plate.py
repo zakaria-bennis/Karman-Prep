@@ -13,7 +13,7 @@ import sys
 import numpy as np
 import OpenEXR
 from PIL import Image
-from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates
+from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates, maximum_filter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 KEPT = os.path.join(os.path.realpath(os.environ.get("PLACE_ASSETS", "/tmp/place-assets")), "_kept")
@@ -25,19 +25,19 @@ PLACES = {
         "day": (1.75, 0.0075, (0.34, 0.42, 0.38), 0.60), "night": (1.9, 0.012, (0.030, 0.036, 0.040), 0.8),
     },
     "reed-pond": {
-        "view": (1.55, 0.5, 31.0), "still": True,
-        "day": (1.5, 0.0035, (0.62, 0.56, 0.50), 0), "night": (1.6, 0.004, (0.040, 0.044, 0.050), 0),
+        "view": (1.55, 0.5, 31.0), "still": True, "stars": True, "day sky": 0.72, "night sky": 0.40,
+        "day": (1.5, 0.0016, (0.60, 0.54, 0.48), 0), "night": (1.15, 0.003, (0.034, 0.038, 0.044), 0),
     },
     "waterfall-pool": {
-        "view": (1.6, 6.5, 31.0), "map": (-8.0, 1.0, 0.02), "lip": 7.6,
+        "view": (1.6, 6.5, 31.0), "map": (-8.0, 1.0, 0.02), "lip": 7.6, "night sky": 0.3,
         "day": (1.6, 0.012, (0.42, 0.50, 0.50), 0.9), "night": (1.9, 0.012, (0.030, 0.036, 0.040), 0.8),
     },
     "boulder-creek": {
-        "view": (2.5, 0.5, 32.0), "map": (-7.0, 2.0, 0.055 / 2),
+        "view": (2.5, 0.5, 32.0), "stars": True, "night sky": 0.45, "map": (-7.0, 2.0, 0.055 / 2),
         "day": (1.5, 0.00005, (0.45, 0.60, 0.85), 0), "night": (1.7, 0.00006, (0.030, 0.036, 0.046), 0),
     },
     "autumn-brook": {
-        "view": (0.95, 3.0, 31.0), "map": (-5.5, 1.0, 0.0175),
+        "view": (0.95, 3.0, 31.0), "stars": True, "night sky": 0.35, "map": (-5.5, 1.0, 0.0175),
         "day": (1.6, 0.007, (0.62, 0.52, 0.34), 0.8), "night": (1.9, 0.010, (0.032, 0.036, 0.038), 0.8),
     },
 }  # fmt: skip
@@ -48,6 +48,18 @@ def read(path):
     get = lambda word: next(v for k, v in every.items() if word in k and "Noisy" not in k)  # noqa: E731
     index = next((v for k, v in every.items() if "Index" in k), None)
     return get("Combined")[..., :3].astype("f4"), np.stack([get("Position." + a) for a in "XYZ"], -1).astype("f4"), index
+
+
+def stars(h, w):
+    """Very many faint, a few brighter, fewer toward the ground."""
+    r = np.random.default_rng(12)
+    n, out = 1100, np.zeros((h, w, 3), "f4")
+    y, x = h * 0.55 * r.uniform(0, 1, n) ** 1.3, r.uniform(0, w, n)
+    power = np.minimum(0.016 * r.uniform(0.02, 1, n) ** -0.75, 0.4)
+    tint = np.stack([r.uniform(0.75, 1.1, n), np.ones(n), r.uniform(0.85, 1.25, n)], -1)
+    np.add.at(out, (y.astype(int), x.astype(int)), power[:, None] * tint)
+    size = 0.62 * w / 1920
+    return np.stack([gaussian_filter(out[..., k], size) for k in range(3)], -1) * (2 * np.pi * size**2 + 1)
 
 
 def laid_over(small, near_small, near, h, w):
@@ -77,8 +89,8 @@ def main(name, folder):
         bright, thick, colour, shafts = s[light]
         c = day if light == "day" else read(f"{folder}/night.exr")[0]
         c = np.maximum(c, 0) * bright
-        if light == "night":  # what shows between trees is night sky, not a window
-            c = np.where(sky[..., None], c * s.get("night sky", 1.0), c)
+        # what shows between trees at night is night sky, not a window
+        c = np.where(sky[..., None], c * s.get(f"{light} sky", 1.0), c)
         lost = np.exp(-thick * np.where(sky, 0 if thick < 0.005 else 140, np.minimum(far, 140 if thick > 0.001 else 9000)))[..., None]
         c = c * np.where(sky[..., None], np.maximum(lost, 0.35), lost) + np.array(colour) * (1 - lost)
         if os.path.exists(f"{folder}/{light}-air.exr"):
@@ -90,13 +102,17 @@ def main(name, folder):
         if light == "night":
             grey = (c * [0.2, 0.55, 0.25]).sum(-1, keepdims=True)
             c = (grey * 0.72 + c * 0.28) * np.array([0.5, 0.72, 1.18])
+            if s.get("stars"):
+                c = c + np.where(sky[..., None], stars(h, w), 0)
         channels = {"Combined": np.ascontiguousarray(c, "f4")}
         channels |= {"Position." + a: np.ascontiguousarray(where[..., k]) for k, a in enumerate("XYZ")}
         OpenEXR.File({"type": OpenEXR.scanlineimage}, channels).write(f"{folder}/{light}-both.exr")
 
     # what is water, and how much of it is foam; what is leaf
-    leaf = np.zeros((h, w), "f4") if index is None else gaussian_filter((np.abs(index - 7) < 0.5).astype("f4"), 1.6)
-    mask = np.clip(leaf, 0, 1) * 0.4 * np.clip((40 - far) / 25, 0, 1)
+    leaf = np.zeros((h, w), "f4") if index is None else (np.abs(index - 7) < 0.5).astype("f4")
+    # a margin round the leaves moves with them, or their edges would tear against the sky
+    sway = gaussian_filter(maximum_filter(leaf, 2 * round(9 * w / 1920) + 1), 7 * w / 1920)
+    mask = np.clip(sway, 0, 1) * 0.4 * np.clip((40 - far) / 25, 0, 1)
     across = down = np.zeros((h, w), "f4")
     if s.get("still"):  # a pond: a mirror, with no current
         pool = gaussian_filter(((np.abs(where[..., 2]) < 0.002) & ~sky & (leaf < 0.3)).astype("f4"), 0.8)

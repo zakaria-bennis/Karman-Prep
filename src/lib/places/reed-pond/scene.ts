@@ -1,0 +1,35 @@
+/* Still water between walls of tall reeds, with the evening sky lying in it (scripts/dev/reed-pond-scene.py). */
+import { loadPlate } from "@/lib/places/plate";
+import { STREAM } from "@/lib/places/streams";
+
+const shader = /* glsl */ `
+#define CURRENT 0.
+#define REACH .02
+${STREAM}
+// a breath of wind that wanders over the pond
+float breath(vec2 at, float far) {
+  return smoothstep(.45, .75, noise(vec2((at.x - .5) * .7 - uTime * .0024, log(far) * .24 + uTime * .0011)));
+}
+vec2 stir(vec2 at, float far) {
+  vec2 to = at + wind(at, far, .0010);
+  float w = wet(at);
+  if (w > 0.) {
+    vec2 by = waves(at, far, .0062) * smoothstep(90., 6., far) * (.35 + 1.1 * breath(at, far));
+    // never reach onto a stalk or the far bank
+    to += by * w * wet(at + by) * wet(at + by * 2.);
+  }
+  return to;
+}
+vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
+  float w = wet(at);
+  light = mix(light, mix(vec3(.012, .019, .030), vec3(.42, .46, .50), uLight), w * breath(at, far) * .07);
+  // evening mist lying low on the water, at one distance so that nothing behind it shows in its shape
+  float height = uEye + dir.z * min(far, 60.);
+  float roll = noise(vec2(at.x * .7 - uTime * .0014, .3 + height * .020)) * .62
+             + noise(vec2(at.x * 1.9 + uTime * .0026, .7 + height * .05 - uTime * .0015)) * .38;
+  float mist = smoothstep(14., 58., far) * smoothstep(.26, .74, roll) * exp(-max(height, 0.) / 1.5) * .45;
+  return mix(light, mix(vec3(.050, .066, .088), vec3(.95, .82, .68), uLight), mist);
+}
+`;
+
+export const load = loadPlate("reed-pond", { shader, drift: [0.035, 0.035, 0.015] });

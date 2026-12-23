@@ -324,7 +324,7 @@ def wetted(p, level, tint=(0.75, 0.62, 0.36), clear=0.55, splash=0.10):
     stops = [(k, tuple(t ** (k * 2.2) for t in tint)) for k in (0.0, 0.25, 0.5, 1.0)]
     p.put(p.mix(1.0, c, p.ramp(deep, *stops), "MULTIPLY"), p.body.inputs["Base Color"])
     r = p.current("Roughness")
-    p.put(p.sum("ADD", p.sum("MULTIPLY", dry, r), p.sum("MULTIPLY", p.sum("SUBTRACT", 1.0, dry), 0.2)), p.body.inputs["Roughness"])
+    p.put(p.sum("ADD", p.sum("MULTIPLY", dry, r), p.sum("MULTIPLY", p.sum("SUBTRACT", 1.0, dry), p.step(over, -0.02, 0.005, 0.95, 0.2))), p.body.inputs["Roughness"])
 
 
 # ---- the water
