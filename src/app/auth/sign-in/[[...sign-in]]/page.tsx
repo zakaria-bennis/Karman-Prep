@@ -1,5 +1,4 @@
 // Sign in, at the snowy cabin (CabinStage.tsx). Clerk still does the signing in.
-import type { Metadata } from "next";
 import CabinStage from "@/components/auth/CabinStage";
 import { cabinFont } from "@/components/auth/cabin-font";
 import { greetingsFor } from "@/components/auth/greetings";
@@ -11,14 +10,11 @@ import { safeNext } from "@/lib/auth/portal-home";
 import { redirect } from "next/navigation";
 import { litFonts } from "@/components/site/home/fonts";
 
-export const metadata: Metadata = {
-  ...pageMeta(
-    ROUTES.signIn,
-    "Karman Prep: Sign in",
-    "Sign in to your Karman portal: your study plan, practice, full-length exams and progress."
-  ),
-  robots: { index: false },
-};
+export const metadata = pageMeta(
+  ROUTES.signIn,
+  "Karman Prep: Sign in",
+  "Sign in to your Karman account, whether you are a student, a parent, a tutor or a school."
+);
 
 export default async function Page({
   searchParams,

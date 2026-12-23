@@ -8,8 +8,7 @@
 //   2. the parent's email, asked only of a student (a parent's is their account's);
 //   3. the student's first name, alone (the seat is theirs): not asked of a student whose account has it;
 //   4. the parent's name and mobile phone, after a word back about the student;
-//   5. the week classes start, each with the SAT its cohort ends on (one tap, no Continue): not asked when
-//      the account already names one of those SATs;
+//   5. the SAT date the cohort ends on (one tap, no Continue): not asked when it is already known;
 //   6. how to pay (one tap, no Continue), with the total and the guarantee on screen, then our payment page.
 // The reservation is saved from the first answer, so a family who stops can be followed up, and coming
 // back (or pressing Back on the payment page) carries on where they were.
@@ -34,7 +33,7 @@ import { track } from "@/lib/analytics/client";
 import { cleanName, formatPhone, okEmail, okName, okPhone } from "@/lib/marketing/lead-rules";
 import { RESERVE as W } from "@/lib/marketing/reserve-copy";
 import { keepKnown, readKnown } from "@/lib/onboarding/known";
-import { UNDECIDED, satLabel, type OpenProgram } from "@/lib/reserve/programs";
+import { UNDECIDED, type OpenProgram } from "@/lib/reserve/programs";
 
 type Who = "parent" | "student";
 type Field = "email" | "name" | "student" | "phone";
@@ -139,8 +138,6 @@ export default function ReserveForm({
   const since = useRef(0);
   const name = STEPS[step];
   const say = who ?? "parent";
-  /** The cohort picked; none while the family is not sure of the week. */
-  const chosen = programs.find((p) => p.id === program);
   // a parent's own account already has their name
   const nameKnown = who === "parent" && okName(me.fullName) && me.fullName.trim().length > 0;
   const stepRef = useRef(0);
@@ -232,7 +229,7 @@ export default function ReserveForm({
     setStep(to);
   };
 
-  /** Which cohort: the tap is the answer, so it shows for a moment and the form moves on (founder,
+  /** Which SAT: the tap is the answer, so it shows for a moment and the form moves on (founder,
    *  2026-11-25: a question answered by a tap has no Continue). */
   const choosing = useRef(0);
   /** The arrow keys walk through the choices, so they only pick one; Space or Enter then goes on, as a
@@ -399,6 +396,9 @@ export default function ReserveForm({
     </div>
   );
 
+  /** The cohort chosen; none while the SAT date is still undecided. */
+  const picked = programs.find((p) => p.id === program);
+
   const steps: Record<(typeof STEPS)[number], ReactNode> = {
     who: (
       <>
@@ -464,14 +464,14 @@ export default function ReserveForm({
     ),
     date: (
       <>
-        <h1 tabIndex={-1}>{W.date.headline}</h1>
+        <h1 tabIndex={-1}>{W.score.headline}</h1>
         <fieldset
           className="rs-dates"
           data-n={programs.length}
           onKeyDown={onKeys}
           onKeyUp={() => (walking.current = false)}
         >
-          <legend className="rs-trap">{W.date.headline}</legend>
+          <legend className="rs-trap">{W.score.headline}</legend>
           {programs.map((p) => (
             <label key={p.id} data-on={p.id === program || undefined}>
               <input
@@ -481,8 +481,7 @@ export default function ReserveForm({
                 onChange={() => choose(p.id)}
                 onClick={() => choose(p.id)}
               />
-              <b>{satLabel(p.startDate)}</b>
-              <small>{W.date.sat.replace("{sat}", p.sat)}</small>
+              <b>{p.month}</b>
             </label>
           ))}
           <label className="rs-wide" data-on={program === UNDECIDED || undefined}>
@@ -493,7 +492,7 @@ export default function ReserveForm({
               onChange={() => choose(UNDECIDED)}
               onClick={() => choose(UNDECIDED)}
             />
-            <b>{W.date.notSure}</b>
+            <b>{W.score.notSure}</b>
           </label>
         </fieldset>
       </>
@@ -502,11 +501,11 @@ export default function ReserveForm({
       <>
         {/* which cohort this is, with a way to change it: it may have been filled in for them */}
         <p className="rs-note rs-chosen">
-          {!chosen
-            ? W.pay.chosenOpen
-            : W.pay.chosen
-                .replace("{start}", satLabel(chosen.startDate))
-                .replace("{sat}", chosen.sat)}{" "}
+          {picked
+            ? W.pay.chosen
+                .replace("{sat}", picked.sat)
+                .replace("{starts}", picked.starts.replace(/, \d{4}$/, ""))
+            : W.pay.chosenOpen}{" "}
           <button
             type="button"
             className="rs-change"

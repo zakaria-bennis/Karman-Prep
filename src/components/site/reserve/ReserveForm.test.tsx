@@ -67,6 +67,22 @@ describe("the SAT already saved on the account", () => {
   });
 });
 
+describe("the cohort above the ways to pay", () => {
+  it("is named by its SAT and its start week, as on Pricing", () => {
+    // the March SAT's cohort starts in January, so "the March cohort" read as a March start
+    const { container } = render(
+      <ReserveForm
+        programs={openPrograms(NOW)}
+        me={{ who: "student", firstName: "Maya", fullName: "Maya Doe", satDate: "2027-03-06" }}
+        open={open}
+      />
+    );
+    expect(container.querySelector(".rs-chosen")?.textContent).toContain(
+      "The March 6 SAT. Classes start the week of January 4."
+    );
+  });
+});
+
 describe("a save that never reaches the server", () => {
   it("shows the form's own line and keeps the form, where it used to put up the error screen", async () => {
     // a dropped connection: the server action's request rejects instead of answering
@@ -99,18 +115,7 @@ describe("the choices from a keyboard", () => {
   };
   const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-  it("names each cohort by the week it starts, with its SAT after it", () => {
-    firstStep("");
-    expect(screen.getByRole("heading").textContent).toBe(RESERVE.date.headline);
-    expect(program().map((x) => x.closest("label")?.textContent)).toEqual([
-      "January 4SAT on March 6",
-      "March 1SAT on May 1",
-      "April 5SAT on June 5",
-      RESERVE.date.notSure,
-    ]);
-  });
-
-  it("walks the weeks with the arrows, and goes on only when one is confirmed", async () => {
+  it("walks the SATs with the arrows, and goes on only when one is confirmed", async () => {
     firstStep("");
     arrowTo(program()[0], program()[1]);
     arrowTo(program()[1], program()[2]);
@@ -118,9 +123,7 @@ describe("the choices from a keyboard", () => {
     expect(program()[2].checked).toBe(true); // still the same question
     fireEvent.submit(program()[2].form!); // Enter
     expect(screen.getByRole("heading").textContent).toBe(RESERVE.pay.headline);
-    expect(
-      screen.getByText(/Classes start the week of April 5, for the June 5 SAT\./)
-    ).toBeTruthy();
+    expect(screen.getByText(/The June 5 SAT\. Classes start the week of April 5\./)).toBeTruthy();
   });
 
   it("never opens the payment page from an arrow key", async () => {

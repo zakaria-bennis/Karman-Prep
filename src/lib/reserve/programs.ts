@@ -1,4 +1,4 @@
-// The cohorts a family can reserve a seat in today: each is named by the week it starts, and one whose
+// The cohorts a family can reserve a seat in today: each is named by the SAT it ends on, and one whose
 // registration has closed is no longer offered. Dates and ids: offer.ts. The clock: src/lib/dates.
 import { pageExpiry } from "@/lib/checkout/sale-window";
 import { endOfCentralDay } from "@/lib/dates/test-day";
@@ -10,6 +10,8 @@ export interface OpenProgram {
   sat: string;
   /** "2027-03-06": the same SAT as a date. */
   satDate: string;
+  /** "March": that SAT's month, which is how the form names the cohort. */
+  month: string;
   /** "the week of January 4, 2027" */
   starts: string;
   startDate: string;
@@ -19,7 +21,7 @@ export interface OpenProgram {
 
 const DAY = 864e5;
 
-/** The answer for a family that has not settled on a start week: the seat is held and the week is agreed
+/** The answer for a family that has not settled on an SAT date: the seat is held and the date is agreed
  *  with them afterwards. */
 export const UNDECIDED = "undecided";
 
@@ -42,6 +44,7 @@ export function allPrograms(): OpenProgram[] {
     id: p.id,
     sat: satLabel(p.satDate),
     satDate: p.satDate,
+    month: satLabel(p.satDate).split(" ")[0],
     starts: p.startLabel,
     startDate: p.startDate,
     closeDay: closeDayOf(p.startDate),

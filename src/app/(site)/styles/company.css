@@ -570,6 +570,7 @@
 }
 .ks .rs-study {
   display: grid;
+  align-content: start;
   gap: 6px;
   padding: 14px 16px 10px;
   border-radius: 18px;

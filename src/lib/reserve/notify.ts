@@ -45,14 +45,14 @@ export const describe = (r: Reservation) => [
   `Student: ${r.student_first_name ?? "not given yet"}`,
   `Filled in by: the ${r.filled_by}`,
   `SAT score typed at registration: ${r.start_score ?? "none (needs the placement test)"}`,
-  `Cohort: ${r.program_id === UNDECIDED ? "NOT SURE of the start week: agree it with them" : (r.program_id ?? "not chosen yet")}`,
+  `Cohort: ${r.program_id === UNDECIDED ? "NOT SURE of the SAT date: agree it with them" : (r.program_id ?? "not chosen yet")}`,
   `Paying: ${r.payment_option === "installments" ? "deposit and three payments" : r.payment_option === "full" ? "in full" : "not chosen yet"}`,
 ];
 
 /** The family's next steps, by email. `paid` is what Stripe really took today ("$895" with a promotion
  *  code), when it is known. */
 export async function welcomeFamily(r: Reservation, paid: string | null = null) {
-  // their own cohort, named by the week it starts
+  // their own cohort, named by its SAT and the week it starts, as on Reserve
   const cohort = allPrograms().find((p) => p.id === r.program_id);
   const parts = r.payment_option === "installments";
   try {
@@ -61,7 +61,7 @@ export async function welcomeFamily(r: Reservation, paid: string | null = null) 
       seatReserved({
         student: r.student_first_name ?? "Your student",
         what: cohort
-          ? `${MP.planName}, from the week of ${satLabel(cohort.startDate)}`
+          ? `${MP.planName} for the ${cohort.sat} SAT, from the week of ${satLabel(cohort.startDate)}`
           : MP.planName,
         reference: referenceOf(r.id),
         paid: parts

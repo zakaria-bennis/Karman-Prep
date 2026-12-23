@@ -136,7 +136,7 @@ export interface PayStageProps {
   /** Back to where this was chosen. */
   back: string;
   title: string;
-  /** "The 9-week cohort from the week of January 4, for the March 6 SAT", or the plan's name. */
+  /** "The 9-week cohort for the March 6 SAT", or the plan's name. */
   what: string;
   /** What is due today: "$995", or "$95" for a deposit. */
   amount: string;

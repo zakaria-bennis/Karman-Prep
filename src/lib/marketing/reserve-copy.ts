@@ -55,10 +55,8 @@ export const RESERVE = {
     line: `We email your receipt and class details. Write to ${CONTACT.general} and we'll add yours.`,
     button: "Email us",
   },
-  /** A cohort is named by the week it starts, as on the Program page, with the SAT it ends on after it. */
-  date: {
-    headline: "Which week should classes start?",
-    sat: "SAT on {sat}",
+  score: {
+    headline: "Which SAT is the goal?",
     notSure: "Not sure yet",
   },
   pay: {
@@ -70,16 +68,17 @@ export const RESERVE = {
     partsPrice: `${formatPrice(MP.depositAmount)} today`,
     partsNote: `Then ${MP.installments.count} payments of ${formatPrice(MP.installments.amount)}, every two weeks, starting on the first class day. The total is the same: ${formatPrice(MP.price)}.`,
     sending: "Opening payment",
-    /** Which cohort is being paid for, above the two ways to pay. */
-    chosen: "Classes start the week of {start}, for the {sat} SAT.",
-    chosenOpen: "Start week not decided yet.",
+    /** Which cohort is being paid for, above the two ways to pay: by its SAT and its start week, as on
+     *  Pricing, since the March SAT's cohort starts in January. */
+    chosen: "The {sat} SAT. Classes start {starts}.",
+    chosenOpen: "SAT date not decided yet.",
     change: "Change",
     promise: `Covered by the guarantee: up to +${G.bands[0].cohort} points, or your money back.`,
   },
   /** Our own payment page (/reserve/pay). {name} is the student's first name. */
   payPage: {
     title: "{name}'s seat",
-    what: `The ${MP.weeks}-week cohort from the week of {start}, for the {sat} SAT`,
+    what: `The ${MP.weeks}-week cohort for the {sat} SAT`,
     whatOpen: `The ${MP.weeks}-week SAT cohort`,
     /** The breakdown. No tax line: none is charged. */
     deposit: "Deposit",
@@ -160,7 +159,7 @@ export const RESERVE = {
     email: "Enter an email address, like name@example.com.",
     name: "Enter a name, using letters only.",
     phone: "Enter all 10 digits.",
-    closed: "Registration for that week just closed. Choose another one.",
+    closed: "Registration for that date just closed. Choose another SAT date.",
     role: "This account is a student's, so it can't reserve as a parent. Choose \"I'm the student\", or sign in with your own account.",
     server:
       "That didn't go through. Check your connection and try again, or email hello@karmanprep.com.",

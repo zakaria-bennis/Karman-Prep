@@ -4,6 +4,7 @@
 // page. It is drawn whole on the server, so it needs no scripts.
 import Adrift from "@/components/lost/Adrift";
 import { Sky, SpaceFox } from "@/components/lost/scene";
+import { hanken } from "@/components/site/hanken-font";
 import { litFonts } from "@/components/site/home/fonts";
 import { ROUTES } from "@/components/site/routes";
 import { SITE } from "@/lib/marketing/site-copy";
@@ -11,7 +12,7 @@ import { SITE } from "@/lib/marketing/site-copy";
 export default function NotFound() {
   return (
     <Adrift
-      className={litFonts}
+      className={`${hanken.variable} ${litFonts}`}
       title={SITE["not found title"]}
       text={SITE["not found text"]}
       home={SITE["not found home"]}

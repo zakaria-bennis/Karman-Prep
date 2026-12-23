@@ -1,6 +1,5 @@
 // Get started, at the snowy cabin (CabinStage.tsx). Clerk still makes the account.
 // Every new account starts on the Free plan; paid plans are picked later in Billing.
-import type { Metadata } from "next";
 import CabinStage from "@/components/auth/CabinStage";
 import { cabinFont } from "@/components/auth/cabin-font";
 import { greetingsFor } from "@/components/auth/greetings";
@@ -13,14 +12,11 @@ import { NEW_TEST_STUDENT, switchHref } from "@/lib/auth/test-accounts";
 import { redirect } from "next/navigation";
 import { litFonts } from "@/components/site/home/fonts";
 
-export const metadata: Metadata = {
-  ...pageMeta(
-    ROUTES.signUp,
-    "Karman Prep: Create your account",
-    "Make a free Karman account: practice questions, a full-length practice test, and a study plan built from what you got wrong."
-  ),
-  robots: { index: false },
-};
+export const metadata = pageMeta(
+  ROUTES.signUp,
+  "Karman Prep: Create your account",
+  "Make a free Karman account, take the free level check, and get a study plan for your SAT."
+);
 
 export default async function Page({
   searchParams,

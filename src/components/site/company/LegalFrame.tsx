@@ -7,6 +7,9 @@ import type { CSSProperties, ReactNode } from "react";
 
 export type LegalPart = { id: string; title: string };
 
+/** "5a. Pro Score Guarantee": its own number, "5a", and the words after it. */
+const NUMBERED = /^(\d+[a-z]?)\.\s*/;
+
 export default function LegalFrame({
   title,
   intro,
@@ -35,8 +38,9 @@ export default function LegalFrame({
             <ol>
               {contents.map((c, k) => (
                 <li key={c.id} style={{ "--k": k } as CSSProperties}>
-                  <a href={`#${c.id}`}>
-                    <span>{c.title.replace(/^\d+\.\s*/, "")}</span>
+                  {/* the number the part has in the text; a page whose parts have none counts them */}
+                  <a href={`#${c.id}`} data-n={c.title.match(NUMBERED)?.[1] ?? k + 1}>
+                    <span>{c.title.replace(NUMBERED, "")}</span>
                   </a>
                 </li>
               ))}

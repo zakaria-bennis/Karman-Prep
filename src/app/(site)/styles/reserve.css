@@ -424,6 +424,10 @@
 }
 
 @media (max-width: 520px) {
+  /* the first question has no Back: its empty place would push Continue off center */
+  .ks .rs-nav > span:empty {
+    display: none;
+  }
   .ks .rs-nav .btn {
     flex: 1;
     justify-content: center;
@@ -551,22 +555,6 @@
 }
 .ks .rs-dates .rs-wide {
   grid-column: 1 / -1;
-}
-.ks .rs-dates small {
-  font-size: 14.5px;
-  font-weight: 600;
-  opacity: 0.9;
-}
-/* a phone has no room for three weeks side by side: one to a row, its SAT at the end, as the ways to pay */
-@media (max-width: 560px) {
-  .ks .rs-dates[data-n] {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .ks .rs-dates label:not(.rs-wide) {
-    grid-template-columns: minmax(0, 1fr) auto;
-    justify-items: start;
-    padding: 14px 20px;
-  }
 }
 /* the pay step: which cohort it is, with a way to change it; and the line shown while payment opens */
 .ks .rs-chosen {

@@ -76,7 +76,9 @@ describe("the family's confirmation email", () => {
   it("names the cohort the family paid for, not always the first one", async () => {
     vi.stubEnv("RESEND_API_KEY", "re_test_unused");
     await welcomeFamily(seat({ program_id: "cohort-may-2027" }));
-    expect(sent().text).toContain("What: 9-week Cohort, from the week of March 1");
+    expect(sent().text).toContain(
+      "What: 9-week Cohort for the May 1 SAT, from the week of March 1"
+    );
     expect(sent().text).not.toContain("January");
   });
 

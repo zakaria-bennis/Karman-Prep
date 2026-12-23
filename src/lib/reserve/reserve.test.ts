@@ -8,6 +8,7 @@ describe("the cohorts a family can reserve", () => {
   it("offers the cohorts for the next three SATs, each until a week before its first class", () => {
     const nov = openPrograms(new Date("2026-11-13T18:00:00Z"));
     expect(nov.map((p) => p.id)).toEqual([MARCH_PROGRAM.id, ...NEXT_PROGRAMS.map((p) => p.id)]);
+    expect(nov.map((p) => p.month)).toEqual(["March", "May", "June"]);
     expect(openPrograms(new Date("2028-01-01T18:00:00Z"))).toEqual([]);
   });
 
