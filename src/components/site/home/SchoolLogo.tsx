@@ -12,6 +12,7 @@ export default function SchoolLogo({ school, alt = "" }: { school: School; alt?:
         className={school.night === "white" ? "logo-white" : undefined}
         src={day}
         alt={alt}
+        loading="lazy"
         decoding="async"
         draggable={false}
       />
@@ -19,7 +20,14 @@ export default function SchoolLogo({ school, alt = "" }: { school: School; alt?:
   return (
     <>
       {/* eslint-disable-next-line @next/next/no-img-element -- small static SVG logos */}
-      <img className="logo-day" src={day} alt={alt} decoding="async" draggable={false} />
+      <img
+        className="logo-day"
+        src={day}
+        alt={alt}
+        loading="lazy"
+        decoding="async"
+        draggable={false}
+      />
       {/* eslint-disable-next-line @next/next/no-img-element -- small static SVG logos */}
       <img
         className="logo-night"
