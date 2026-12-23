@@ -33,7 +33,9 @@ def survey(name, box, step, epsg, projects, coarse):
     def fine(job):
         project, x, y = job
         a = max(west, x * 1e4), max(south, (y - 1) * 1e4), min(east, (x + 1) * 1e4), min(north, y * 1e4)
-        path = f"{USGS}1m/Projects/{project}/TIFF/USGS_1M_{epsg % 100}_x{x}y{y}_{project}.tif"
+        # surveys from before 2018 are named another way
+        kind = "one_meter" if project.endswith(("_2015", "_2016", "_2017")) else f"1M_{epsg % 100}"
+        path = f"{USGS}1m/Projects/{project}/TIFF/USGS_{kind}_x{x}y{y}_{project}.tif"
         try:
             with rasterio.open(path) as d:
                 size = max(1, round((a[3] - a[1]) / step)), max(1, round((a[2] - a[0]) / step))
