@@ -13,6 +13,7 @@ import sys
 
 import numpy as np
 import OpenEXR
+from PIL import Image
 from scipy.ndimage import gaussian_filter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -80,3 +81,7 @@ subprocess.run(
     env={**os.environ, "PLACE_DUSK": "1"},
     check=True,
 )
+# a place may weigh 2.5 MB, its four still pictures included: a field of flowers needs its night stored more tightly
+kept = f"public/places/{name}/night.webp"
+if os.path.getsize(kept) > 600_000:
+    Image.open(kept).convert("RGB").save(kept, quality=88, method=6)
