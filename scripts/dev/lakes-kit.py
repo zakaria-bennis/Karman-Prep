@@ -284,10 +284,11 @@ def hills(land, near, far, half, fine=1.0, crag=1.0, across=1700, along=1500, na
     return sheet(name, side - gx / long * push, ahead - gy / long * push, z + push / long, fields)
 
 
-def range_paint(value=0.47, tint=(0.88, 0.97, 1.10), low=((0.018, 0.024, 0.010), (0.050, 0.055, 0.026)), grass=None, scale=1.0, shore=True, wet=0.0):
+def range_paint(value=0.47, tint=(0.88, 0.97, 1.10), low=((0.018, 0.024, 0.010), (0.050, 0.055, 0.026)), grass=None, scale=1.0, shore=True, wet=0.0, under=False):
     """Scanned rock and scree by slope, snow over it, and the floor of the woods. `grass`: scanned turf on
     open slopes instead of scree (how strong its colour, how light, its tint).
-    `wet`: how dark the streaks are where water runs down the cliffs."""
+    `wet`: how dark the streaks are where water runs down the cliffs. `under`: the ground below the water is
+    dark, so a still lake shows only its mirror."""
     p = Paint("range")
     crack, coarse = p.scan(CLIFF, "disp", 85 * scale, 0.4), p.scan(CLIFF, "disp", 290 * scale, 1.1)
     stone = p.mix(0.5, p.scan(CLIFF, "diff", 130 * scale, 0.3), p.scan(CLIFF, "diff", 420 * scale, 1.3))
@@ -319,6 +320,9 @@ def range_paint(value=0.47, tint=(0.88, 0.97, 1.10), low=((0.018, 0.024, 0.010),
     if shore:
         level = p.node("ShaderNodeSeparateXYZ", p.node("ShaderNodeNewGeometry").outputs["Position"]).outputs[2]
         colour = p.mix(1.0, colour, p.ramp(p.sum("DIVIDE", level, 10.0), (0.05, 0.22), (0.7, 1.0)), "MULTIPLY")
+    if under:
+        level = p.node("ShaderNodeSeparateXYZ", p.node("ShaderNodeNewGeometry").outputs["Position"]).outputs[2]
+        colour = p.mix(1.0, colour, p.ramp(p.sum("ADD", level, 1.0), (0.3, 0.03), (1.0, 1.0)), "MULTIPLY")
     p.put(colour, p.body.inputs["Base Color"])
     p.put(p.sum("SUBTRACT", 0.95, p.sum("MULTIPLY", snow, 0.35)), p.body.inputs["Roughness"])
     bump = p.node("ShaderNodeBump", None)
