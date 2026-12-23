@@ -15,7 +15,7 @@
 
 :global(html[data-kp-mode="dark"]) :is(.frame, .page) {
   --ink: #f6f1e7;
-  --glass: rgb(14 16 34 / 0.46);
+  --glass: rgb(14 16 34 / 0.54);
   --glass-edge: rgb(255 255 255 / 0.16);
 }
 

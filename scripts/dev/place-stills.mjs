@@ -50,7 +50,7 @@ async function behindTheCards(file, light) {
   const [value, ok, want] =
     light === "day"
       ? [seen[Math.floor(seen.length * 0.05)], (v) => v >= 0.055, "at least 0.055"]
-      : [seen[Math.floor(seen.length * 0.95)], (v) => v <= 0.33, "at most 0.33"];
+      : [seen[Math.floor(seen.length * 0.95)], (v) => v <= 0.42, "at most 0.42"];
   console.log(
     `  behind the cards: ${light === "day" ? "darkest" : "brightest"} twentieth ${value.toFixed(3)} (${want})${ok(value) ? "" : "  <-- too " + (light === "day" ? "dark: lift the shadows in the middle" : "bright: calm the middle")}`
   );
