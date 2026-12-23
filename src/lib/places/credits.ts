@@ -60,6 +60,14 @@ export const SURVEYS = {
     licence: CC_BY,
     changed: "With our own snow, rock and sea ice added",
   },
+  rema: {
+    land: "Antarctica",
+    by: "REMA, the Reference Elevation Model of Antarctica, Polar Geospatial Center, University of Minnesota, made from Maxar imagery",
+    href: "https://www.pgc.umn.edu/data/rema/",
+    terms: "CC BY 4.0",
+    licence: CC_BY,
+    changed: "With snow, cracks and ledges added",
+  },
   newZealand: {
     land: "New Zealand",
     by: "Sourced from the LINZ Data Service",
@@ -104,7 +112,11 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     survey: "usgs",
   },
   "reed-pond": { name: "The reed pond", where: "Built from scanned trees, leaves and grass" },
-  snowfield: { name: "The snowfield", where: "The Juneau Icefield, Alaska", survey: "usgs" },
+  snowfield: {
+    name: "The snowfield",
+    where: "The Fenris range, Queen Maud Land, Antarctica",
+    survey: "rema",
+  },
   forest: { name: "The forest", where: "The Cascade foothills, Washington", survey: "srtm" },
   "white-sands": {
     name: "The white sands",
