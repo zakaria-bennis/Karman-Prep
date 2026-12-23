@@ -32,14 +32,15 @@ export class WaterLoop {
       return v;
     };
     this.players = [player(), player()];
-    this.maps = this.players.map((v) => {
+    const map = (v: HTMLVideoElement): Texture => {
       const t = new VideoTexture(v);
       t.colorSpace = NoColorSpace;
       t.flipY = false;
       t.generateMipmaps = false;
       t.minFilter = t.magFilter = LinearFilter;
       return t;
-    }) as [Texture, Texture];
+    };
+    this.maps = [map(this.players[0]), map(this.players[1])];
   }
 
   /** Called for every picture drawn. `on` is false while this light is not showing at all. */
