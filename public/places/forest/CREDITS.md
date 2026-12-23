@@ -1,0 +1,3 @@
+- Trees: Fir Tree 01 and Pine Tree 01, Poly Haven, CC0.
+- Skies: Kloppenheim 06 (Pure Sky) and Qwantani Moonrise (Pure Sky), Poly Haven, CC0.
+- Land: SRTM elevation through AWS Terrain Tiles (N47W122), public domain (NASA, USGS).
