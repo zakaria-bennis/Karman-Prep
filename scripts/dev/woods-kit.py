@@ -12,7 +12,7 @@ import bpy
 import bmesh  # only there once bpy is
 import numpy as np
 import OpenEXR
-from scipy.ndimage import gaussian_filter, map_coordinates, median_filter
+from scipy.ndimage import gaussian_filter, map_coordinates, maximum_filter, median_filter, minimum_filter
 from scipy.sparse import bmat, coo_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
@@ -390,25 +390,56 @@ def laid(glow, small_far, far, pure):
     return (total / np.asarray(much)[..., None]).astype("f4")
 
 
-def compose(out, eye, thickness, end):
-    """Lays the air (<out>.air.exr) over the clear picture (<out>.clear.exr): the light it adds, and what it hides."""
+MEAN = 250.0  # metres: how far the edges pass (below) measures
+
+
+def mean_far(path):
+    """Every dot's distance, averaged over all it covers, from a render made with the light "edges"."""
+    found = layers(path)
+    return next(v for k, v in found.items() if "Mist" in k).astype("f4") * MEAN
+
+
+def compose(out, eye, thickness, end, edges=None):
+    """Lays the air (<out>.air.exr) over the clear picture (<out>.clear.exr): the light it adds, and what it hides.
+    A dot on the edge of a trunk is part trunk and part what lies behind, and each has its own share of air: with
+    `edges` (the same view rendered with the light "edges") the two are taken apart, or every edge would be stepped."""
     clear, air = layers(out + ".clear.exr"), layers(out + ".air.exr")
     colour = next(k for k in clear if "Combined" in k)
     spot = [next(k for k in clear if k.endswith("Position." + a)) for a in "XYZ"]
     far = reach(clear, eye)
     picture = clear[colour].astype("f4").copy()
-    through = np.exp(-thickness * np.minimum(far, end))[..., None]
+    hides = lambda z: np.exp(-thickness * np.minimum(z, end))[..., None]  # noqa: E731
     misty = air[next(k for k in air if "Combined" in k and "Noisy" not in k)][..., :3].astype("f4")
     h, w = misty.shape[:2]
     size = far.shape[0] // h
     blocks = lambda a: a[: h * size, : w * size].reshape(h, size, w, size, *a.shape[2:])  # noqa: E731
-    rest = blocks(picture[..., :3] * through).mean((1, 3))
+    rest = blocks(picture[..., :3] * hides(far)).mean((1, 3))
     deep = blocks(np.log(far))
     pure = (deep.max((1, 3)) - deep.min((1, 3)) < 0.08).astype("f4")
     # air is smooth: where the sun strikes a leaf the two pictures never agree dot for dot, and that is not air
     glow = np.stack([median_filter((misty - rest)[..., k], 5) for k in range(3)], -1).clip(0)
-    glow = laid(glow, np.exp(deep.mean((1, 3))), far, pure)
-    picture[..., :3] = picture[..., :3] * through + glow
+    small = np.exp(deep.mean((1, 3)))
+    c = picture[..., :3]
+    if edges is None:
+        c = c * hides(far) + laid(glow, small, far, pure)
+    else:
+        mean, top = mean_far(edges), np.minimum(far, MEAN)
+        front, back = np.minimum(minimum_filter(top, 3), mean), np.maximum(maximum_filter(top, 3), mean)
+        part = np.clip((back - mean) / np.maximum(back - front, 1e-3), 0, 1)
+        part = np.where(np.log(back / front) < 0.06, 1, part)[..., None]
+        # what lies behind an edge has the colour of its neighbours that lie as far back and are whole
+        whole = (np.abs(np.log(np.maximum(mean, 0.1) / top)) < 0.05).astype("f4")
+        total, much = 0.0, 1e-6
+        for dy in range(-3, 4):
+            for dx in range(-3, 4):
+                near = np.roll(top, (dy, dx), (0, 1))
+                weight = np.exp(-(np.log(near / back) ** 2) / 0.02 - (dx * dx + dy * dy) / 6) * np.roll(whole, (dy, dx), (0, 1)) + 1e-7
+                total, much = total + np.roll(c, (dy, dx), (0, 1)) * weight[..., None], much + weight
+        behind = np.minimum(total / np.asarray(much)[..., None], c / np.maximum(1 - part, 1e-3)) * (1 - part)
+        real = lambda z: np.where(z > MEAN * 0.98, 1e4, z)  # noqa: E731
+        c = (c - behind).clip(0) * hides(front) + behind * hides(real(back))
+        c = c + part * laid(glow, small, np.where(part[..., 0] == 1, far, front), pure) + (1 - part) * laid(glow, small, real(back), pure)
+    picture[..., :3] = c
     OpenEXR.File({"compression": OpenEXR.ZIP_COMPRESSION, "type": OpenEXR.scanlineimage}, {
         "Combined": picture.astype("f2"), **{f"Position.{a}": clear[k].astype("f4") for a, k in zip("XYZ", spot)}}).write(out)
 
@@ -419,17 +450,23 @@ def render(out, width, height, samples, eye, pitch, half, mist=None, bounces=5):
     its light never leaves grain on the bark."""
     scene = bpy.context.scene
     airy = {"on": False}
+    edges = sys.argv[1:2] == ["edges"]
+    if edges:  # no light, only how far each dot is on average: what compose() needs to keep every edge clean
+        scene.view_layers[0].use_pass_mist = True
+        scene.world.mist_settings.start, scene.world.mist_settings.depth, scene.world.mist_settings.falloff = 0, MEAN, "LINEAR"
 
     def settings(*_):
         c = scene.cycles
         c.use_denoising, c.adaptive_threshold, c.filter_width, c.transparent_max_bounces = airy["on"], 0.01, 1.15, 24
         c.max_bounces, c.diffuse_bounces = bounces, 3
         c.volume_bounces = 1 if airy["on"] else 0
+        if edges:
+            c.max_bounces, c.use_adaptive_sampling = 0, False
         c.sample_clamp_indirect, c.sample_clamp_direct = 1.5, 12  # or leaves in the sun leave white specks
 
     bpy.app.handlers.render_init.append(settings)
     kit.render(out, width, height, samples, eye, pitch, half)
-    if not mist:
+    if not mist or edges:
         return
     os.replace(out, out + ".clear.exr")
     bpy.data.objects.remove(scene.camera)
@@ -439,5 +476,6 @@ def render(out, width, height, samples, eye, pitch, half, mist=None, bounces=5):
     compose(out, eye, mist[0], mist[1][3])
 
 
-if __name__ == "__main__":  # python scripts/dev/woods-kit.py <picture.exr> <eye> <thickness> <end>: lays the air again
-    compose(sys.argv[1], *map(float, sys.argv[2:5]))
+# python scripts/dev/woods-kit.py <picture.exr> <eye> <thickness> <end> <edges.exr>: lays the air again, with clean edges
+if __name__ == "__main__":
+    compose(sys.argv[1], *map(float, sys.argv[2:5]), *sys.argv[5:6])
