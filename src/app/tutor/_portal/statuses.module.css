@@ -42,6 +42,11 @@
   font-weight: 500;
 }
 
+/* when it was and where it stands: a second line before "Not written yet" loses its end */
+.list button > span > b + span {
+  white-space: normal;
+}
+
 /* the chosen status in the list: a lens, never a colored edge */
 .chosen {
   background: var(--lens);
@@ -303,7 +308,8 @@ textarea.words:focus-visible,
   }
 }
 
-.to input::placeholder {
+.to input::placeholder,
+.write .skill::placeholder {
   color: var(--ink);
   opacity: 0.75;
 }

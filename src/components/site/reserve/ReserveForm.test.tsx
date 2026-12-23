@@ -67,6 +67,22 @@ describe("the SAT already saved on the account", () => {
   });
 });
 
+describe("the cohort above the ways to pay", () => {
+  it("is named by its SAT and its start week, as on Pricing", () => {
+    // the March SAT's cohort starts in January, so "the March cohort" read as a March start
+    const { container } = render(
+      <ReserveForm
+        programs={openPrograms(NOW)}
+        me={{ who: "student", firstName: "Maya", fullName: "Maya Doe", satDate: "2027-03-06" }}
+        open={open}
+      />
+    );
+    expect(container.querySelector(".rs-chosen")?.textContent).toContain(
+      "The March 6 SAT. Classes start the week of January 4."
+    );
+  });
+});
+
 describe("a save that never reaches the server", () => {
   it("shows the form's own line and keeps the form, where it used to put up the error screen", async () => {
     // a dropped connection: the server action's request rejects instead of answering

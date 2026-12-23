@@ -16,6 +16,7 @@ export const SAY = {
   account: "Your account could not be found. Please sign in again.",
   notFound: "That session could not be found.",
   forbidden: "Only you or your tutor can change this session.",
+  notYours: "That student isn't connected to you.",
   busy: "Another change is going through. Please wait a few seconds.",
   broke: "Something went wrong. Please try again.",
   tutorOnly: "Message your tutor to change this session.",

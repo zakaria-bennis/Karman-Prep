@@ -134,7 +134,7 @@ export const GET = withCronInstrumentation("sync-sat-dates", async (req: Request
   const { error } = await supabase.from("sat_dates").upsert(rows, { onConflict: "test_date" });
   if (error) {
     console.error("[sync-sat-dates] Supabase upsert error:", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: "Could not save the SAT dates." }, { status: 500 });
   }
 
   return NextResponse.json({

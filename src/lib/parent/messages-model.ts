@@ -1,8 +1,9 @@
 /*
  * The parent portal's Messages, as plain data (founder, 2026-11-12): the tutor's notes read like
  * an inbox, each with a glance at that week's practice so a parent can compare one session's note
- * with the last, and one conversation with the Karman Prep team for questions and requests (miss
- * a class, move a session, book a 1:1). Pure, so it is unit-tested; the database lives in
+ * with the last, and one conversation with the Karman Prep team for questions and a class that will
+ * be missed. A Private session is booked, moved and canceled in the tutor's calendar instead
+ * (src/app/dashboard/parent/_portal/BookSheet.tsx). Pure, so it is unit-tested; the database lives in
  * ./messages.ts.
  */
 import { z } from "zod";
@@ -10,6 +11,10 @@ import type { PracticeAnswer } from "@/lib/progress-glance/levels";
 
 export const MESSAGE_KINDS = ["message", "miss_class", "move_session", "book_session"] as const;
 export type MessageKind = (typeof MESSAGE_KINDS)[number];
+/** What a parent sends now. The other two are requests from before parents booked for themselves
+ *  (2026-12-23), still read in old conversations. */
+export const SEND_KINDS = ["message", "miss_class"] as const satisfies readonly MessageKind[];
+export type SendKind = (typeof SEND_KINDS)[number];
 
 export const KIND_LABEL: Record<MessageKind, string> = {
   message: "Message",
@@ -27,12 +32,12 @@ export const ASSISTANT_READS_PER_DAY = 12;
 export const assistantMayRead = (sentToday: number) => sentToday <= ASSISTANT_READS_PER_DAY;
 
 /** The kinds that are about one booked session. */
-export const NEEDS_SESSION: ReadonlySet<MessageKind> = new Set(["miss_class", "move_session"]);
+export const NEEDS_SESSION: ReadonlySet<MessageKind> = new Set(["miss_class"]);
 
 export const sendMessageInput = z
   .object({
     studentId: z.string().uuid(),
-    kind: z.enum(MESSAGE_KINDS),
+    kind: z.enum(SEND_KINDS),
     sessionId: z
       .string()
       .uuid()

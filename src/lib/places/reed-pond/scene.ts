@@ -1,4 +1,5 @@
 /* Still water between walls of tall reeds, with the evening sky lying in it (scripts/dev/reed-pond-scene.py). */
+import { SHADE } from "@/lib/places/canyons";
 import { loadPlate } from "@/lib/places/plate";
 import { STREAM } from "@/lib/places/streams";
 
@@ -7,6 +8,7 @@ const shader = /* glsl */ `
 #define REACH .02
 #define BED 0.
 ${STREAM}
+${SHADE}
 // a breath of wind that wanders over the pond
 float breath(vec2 at, float far) {
   return smoothstep(.45, .75, noise(vec2((at.x - .5) * .7 - uTime * .0024, log(far) * .24 + uTime * .0011)));
@@ -23,6 +25,7 @@ vec2 stir(vec2 at, float far) {
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float w = wet(at);
+  light = lifted(light, .75); // the wood and its reflection by day, so words on the glass over them read
   light = mix(light, mix(vec3(.012, .019, .030), vec3(.42, .46, .50), uLight), w * breath(at, far) * .07);
   // evening mist lying low on the water, at one distance so that nothing behind it shows in its shape
   // the smoothed distance, so it wraps the thin stalks instead of breaking them into specks

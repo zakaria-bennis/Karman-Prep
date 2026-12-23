@@ -12,6 +12,36 @@ const birds: Figure = {
   yLabel: "birds",
 };
 
+const visits: Figure = {
+  kind: "data",
+  chart: "bar",
+  labels: ["Mon.", "Wed.", "Fri.", "Sat."],
+  values: [
+    [20, 25, 40, 60],
+    [45, 50, 45, 50],
+  ],
+  legend: ["Teens", "Adults"],
+  yLabel: "visits",
+};
+
+const ponds: Figure = {
+  kind: "data",
+  chart: "scatter",
+  points: [
+    [1, 3],
+    [1.5, 5],
+    [2, 4],
+    [2.5, 7],
+    [3, 6],
+    [3.5, 9],
+    [4, 8],
+    [4.5, 11],
+    [5, 10],
+  ],
+  xLabel: "depth (m)",
+  yLabel: "kinds of fish",
+};
+
 const parts: Part[] = [
   {
     id: "rw-reading-graphs-axes",
@@ -93,6 +123,59 @@ const parts: Part[] = [
           "That is only the end, and only one feeder.",
         ],
         why: "Fewer at the start, 12 to 20. More at the end, 24 to 14.",
+      },
+    ],
+  },
+  {
+    id: "rw-reading-graphs-bars-dots",
+    title: "Bars and dots",
+    steps: [
+      {
+        do: "choose",
+        say: "With bars, the key tells you **whose bar** is whose.",
+        ask: "How many teens came on Friday?",
+        figure: visits,
+        options: ["$45$", "$40$", "$60$"],
+        right: 1,
+        no: [
+          "That is the adults' bar on Friday. Match the color to the key.",
+          null,
+          "That is the teens' bar, but on Saturday.",
+        ],
+        why: "The right color, over the right day.",
+      },
+      {
+        do: "choose",
+        say: "Words like **only** and **most** reach past one bar.",
+        text: "Saturday was the only day when more teens than adults came.",
+        ask: "Which bars back that up?",
+        figure: visits,
+        options: ["Saturday's two bars", "The teens' bar on each day", "Both bars on each day"],
+        right: 2,
+        no: [
+          "They show teens ahead on Saturday. They cannot show it was the only day.",
+          "The claim sets teens against adults, so you need the adults too.",
+          null,
+        ],
+        why: "Teens lead 60 to 50 on Saturday, and trail on the other three days.",
+      },
+      {
+        do: "choose",
+        say: "With dots, each dot is one thing. Read **the whole cloud**.",
+        ask: "Each dot is a pond. What does the graph show?",
+        figure: ponds,
+        options: [
+          "Digging a pond deeper brings in more kinds of fish.",
+          "Deeper ponds tend to have more kinds of fish.",
+          "A deeper pond always has more kinds of fish.",
+        ],
+        right: 1,
+        no: [
+          "That is a cause. The dots only show that the two go together.",
+          null,
+          "Look at 1.5 meters and 2 meters. The deeper pond has fewer.",
+        ],
+        why: "The cloud climbs, but not every dot does. Tend to is as far as it goes.",
       },
     ],
   },

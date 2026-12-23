@@ -155,6 +155,7 @@ export type Database = {
           payout_amount: number | null;
           payout_request_id: string | null;
           payout_status: string;
+          note: string | null;
           plan_tier: string;
           recap_email_sent: boolean;
           recap_resend_message_id: string | null;
@@ -177,6 +178,7 @@ export type Database = {
           tutor_hours: number | null;
           tutor_id: string;
           updated_at: string;
+          work_on: string[];
           zoom_join_url: string | null;
           zoom_meeting_id: string | null;
           zoom_start_url: string | null;
@@ -196,6 +198,7 @@ export type Database = {
           payout_amount?: number | null;
           payout_request_id?: string | null;
           payout_status?: string;
+          note?: string | null;
           plan_tier: string;
           recap_email_sent?: boolean;
           recap_resend_message_id?: string | null;
@@ -218,6 +221,7 @@ export type Database = {
           tutor_hours?: number | null;
           tutor_id: string;
           updated_at?: string;
+          work_on?: string[];
           zoom_join_url?: string | null;
           zoom_meeting_id?: string | null;
           zoom_start_url?: string | null;
@@ -237,6 +241,7 @@ export type Database = {
           payout_amount?: number | null;
           payout_request_id?: string | null;
           payout_status?: string;
+          note?: string | null;
           plan_tier?: string;
           recap_email_sent?: boolean;
           recap_resend_message_id?: string | null;
@@ -259,6 +264,7 @@ export type Database = {
           tutor_hours?: number | null;
           tutor_id?: string;
           updated_at?: string;
+          work_on?: string[];
           zoom_join_url?: string | null;
           zoom_meeting_id?: string | null;
           zoom_start_url?: string | null;
@@ -1851,6 +1857,7 @@ export type Database = {
         Row: {
           answered_at: string | null;
           attempt_id: string;
+          student_id: string;
           difficulty_at_time: Database["public"]["Enums"]["question_difficulty"];
           flag_note: string | null;
           flagged: boolean | null;
@@ -1863,6 +1870,7 @@ export type Database = {
         Insert: {
           answered_at?: string | null;
           attempt_id: string;
+          student_id?: string;
           difficulty_at_time: Database["public"]["Enums"]["question_difficulty"];
           flag_note?: string | null;
           flagged?: boolean | null;
@@ -1875,6 +1883,7 @@ export type Database = {
         Update: {
           answered_at?: string | null;
           attempt_id?: string;
+          student_id?: string;
           difficulty_at_time?: Database["public"]["Enums"]["question_difficulty"];
           flag_note?: string | null;
           flagged?: boolean | null;
@@ -3148,6 +3157,7 @@ export type Database = {
       users: {
         Row: {
           timing_accommodation: string;
+          erased_at: string | null;
           available_days: string[] | null;
           available_times: string[] | null;
           avatar_url: string | null;
@@ -3194,6 +3204,7 @@ export type Database = {
         };
         Insert: {
           timing_accommodation?: string;
+          erased_at?: string | null;
           available_days?: string[] | null;
           available_times?: string[] | null;
           avatar_url?: string | null;
@@ -3240,6 +3251,7 @@ export type Database = {
         };
         Update: {
           timing_accommodation?: string;
+          erased_at?: string | null;
           available_days?: string[] | null;
           available_times?: string[] | null;
           avatar_url?: string | null;
@@ -4032,6 +4044,10 @@ export type Database = {
       };
     };
     Functions: {
+      erase_person: {
+        Args: { p_user: string; p_check?: boolean };
+        Returns: undefined;
+      };
       start_quiz_attempt_atomic: {
         Args: { p_student_id: string; p_node_id: string };
         Returns: Database["public"]["Tables"]["quiz_attempts"]["Row"];

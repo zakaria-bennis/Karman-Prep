@@ -3,6 +3,7 @@
 // The signature in the link is the credential (src/lib/email-stop/link.ts).
 import { readStopLink, type EmailKind } from "@/lib/email-stop/link";
 import { saveDailyEmailChoice } from "@/lib/parent/daily-email-settings";
+import { stopUpdates } from "@/lib/mail/post";
 import { stopSessionReminders } from "@/lib/session-reminders/settings";
 import { stopStudentEmail } from "@/lib/student-email/settings";
 
@@ -27,17 +28,21 @@ const STOP: Record<EmailKind, (userId: string) => Promise<void>> = {
   "student-daily": stopStudentEmail,
   "parent-daily": (userId) => saveDailyEmailChoice(userId, null),
   "session-reminder": stopSessionReminders,
+  updates: stopUpdates,
 };
 /** What the page calls it: "Stop the daily email?" */
 const NAME: Record<EmailKind, string> = {
   "student-daily": "daily email",
   "parent-daily": "daily email",
   "session-reminder": "session reminder",
+  updates: "progress email",
 };
 const BACK: Record<EmailKind, string> = {
   "student-daily": "Your study plan is still in your portal every day.",
   "parent-daily": "You can turn it back on in your parent portal, under Account.",
   "session-reminder": "Your sessions are still in your portal.",
+  updates:
+    "You still get the ones about payments and booked sessions. Want these back? Reply to any of our emails.",
 };
 
 const read = (req: Request) => readStopLink(new URL(req.url).searchParams, process.env.CRON_SECRET);

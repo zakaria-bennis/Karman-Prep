@@ -54,6 +54,13 @@ const alerts = vi.hoisted(() => ({
 
 vi.mock("@/lib/integrations/stripe/client", () => ({ stripe }));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: fakeDb }));
+const mails = vi.hoisted(() => ({
+  installmentDeclined: vi.fn(async () => {}),
+  installmentComing: vi.fn(async () => {}),
+  renewalDeclined: vi.fn(async () => {}),
+  refunded: vi.fn(async () => {}),
+}));
+vi.mock("@/lib/mail/billing", () => mails);
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: fakeDb }));
 const buyerMail = vi.hoisted(() => vi.fn(async (_input: { props: Record<string, unknown> }) => {}));
 vi.mock("./buyer-email", async (real) => ({
@@ -352,11 +359,10 @@ describe("a bank payment that failed", () => {
         checkoutSessionId: "cs_bank",
         to: "pat@example.com",
         props: expect.objectContaining({
-          firstName: "Pat",
           what: "Pro",
           amount: "$199",
-          pausedPlan: "Pro",
-          payUrl: expect.stringMatching(/\/checkout\/pay\?s=cs_bank$/),
+          paused: "Pro",
+          url: expect.stringMatching(/\/checkout\/pay\?s=cs_bank$/),
         }),
       })
     );
@@ -375,7 +381,7 @@ describe("a bank payment that failed", () => {
     expect(alerts.sent[0].lines[1]).toBe("Nothing had been given yet, so nothing was taken back.");
     expect(buyerMail.mock.calls.at(-1)?.[0]?.props).toMatchObject({
       what: "Private 10",
-      pausedPlan: null,
+      paused: null,
     });
   });
 });

@@ -318,8 +318,8 @@ export function startPortalReads(
       (from, to) =>
         db
           .from("exam_responses")
-          .select("sitting_id, answer, is_correct, seconds, exam_sittings!inner(student_id)")
-          .eq("exam_sittings.student_id", clerkId)
+          .select("sitting_id, answer, is_correct, seconds, exam_sittings!inner(completed_at)")
+          .eq("student_id", clerkId)
           .not("exam_sittings.completed_at", "is", null)
           .not("answer", "is", null)
           .order("sitting_id", { ascending: true })

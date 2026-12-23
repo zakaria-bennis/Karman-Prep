@@ -276,7 +276,7 @@ function Ahead({ event: e, hosts }: { event: AdminWorkshop; hosts: Host[] }) {
         <p>
           {e.title}, {long(e.startsAt)}. It leaves every student&rsquo;s calendar.
           {e.people.length > 0 &&
-            ` ${coming(e.people.length)} signed up, and no email is sent to them.`}
+            ` ${coming(e.people.length)} signed up, and Karman emails them that it is off.`}
         </p>
         <div className={op.buttons}>
           <button

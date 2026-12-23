@@ -144,6 +144,8 @@ function Shell({ data }: { data: TutorData }) {
   const go = useCallback(
     (to: Where) => {
       if (to.page === "today") setVisits((n) => n + 1);
+      // another page chosen in the menu leaves the tour, which Account still offers
+      setTour((now) => (now === "run" ? null : now));
       const next = new URLSearchParams();
       if (to.page && to.page !== menu.home) next.set("page", to.page);
       if (to.student) next.set("student", to.student);

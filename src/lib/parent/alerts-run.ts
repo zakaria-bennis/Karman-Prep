@@ -12,6 +12,8 @@
  * which refuses a second claim, and send. Otherwise a dry run that logs counts and writes
  * nothing.
  */
+import type { Mail } from "@/lib/mail/mail";
+import { lateHomework, missedSession } from "@/lib/mail/parent";
 
 export interface AlertLink {
   parentUserId: string;
@@ -28,8 +30,7 @@ export interface AlertFacts {
 export interface Alert {
   key: string;
   kind: "late_homework" | "missed_session";
-  subject: string;
-  text: string;
+  mail: Mail;
 }
 
 export interface AlertDeps {
@@ -59,6 +60,17 @@ export function alertMode(env: Record<string, string | undefined>): "send" | "dr
   return env.PARENT_ALERTS === "on" ? "send" : "dry-run";
 }
 
+/** "Thursday, January 7", in Central time as the site's other dates are. */
+const dayOf = (at: string) =>
+  new Date(at).toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    timeZone: "America/Chicago",
+  });
+const appUrl = () =>
+  (process.env.NEXT_PUBLIC_APP_URL || "https://karmanprep.com").replace(/\/$/, "");
+
 /** The alerts one link should get now, newest facts only, as the parent chose. */
 export function pickAlerts(
   link: AlertLink,
@@ -67,6 +79,7 @@ export function pickAlerts(
   now: Date
 ): Alert[] {
   const name = link.student.firstName;
+  const url = `${appUrl()}/dashboard/parent/${link.student.id}`;
   const today = now.toISOString().slice(0, 10);
   const oldestDue = new Date(now.getTime() - 3 * DAY_MS).toISOString().slice(0, 10);
   const oldestMissed = new Date(now.getTime() - 2 * DAY_MS).toISOString();
@@ -77,8 +90,12 @@ export function pickAlerts(
       out.push({
         key: `homework:${h.title.slice(0, 200)}:${h.dueOn}`,
         kind: "late_homework",
-        subject: `${name}'s homework is late`,
-        text: `"${h.title}" was due ${h.dueOn} and isn't done yet.`,
+        mail: lateHomework({
+          student: name,
+          work: h.title,
+          due: dayOf(`${h.dueOn}T12:00:00Z`),
+          url,
+        }),
       });
     }
   }
@@ -88,8 +105,12 @@ export function pickAlerts(
       out.push({
         key: `session:${s.id}`,
         kind: "missed_session",
-        subject: `${name} missed a session`,
-        text: `${name} wasn't at the ${s.kind === "1:1" ? "1:1 session" : "class"} on ${s.startsAt.slice(0, 10)}. You can ask for a new time in Messages.`,
+        mail: missedSession({
+          student: name,
+          what: s.kind === "1:1" ? "a 1:1 session" : "class",
+          day: dayOf(s.startsAt),
+          url,
+        }),
       });
     }
   }

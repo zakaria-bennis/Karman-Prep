@@ -1,0 +1,2 @@
+- Scans from Poly Haven (polyhaven.com), all CC0: Namaqualand Cliff 02, Rock Face 01 and 02, Mountainside, Marble Cliff 03, Ganges River Pebbles; Namaqualand Boulder 02 to 06, Boulder 01, Namaqualand Rocks 01, Namaqualand Boulders 01; Fern 02, Grass Medium 01, Searsia Lucida, Tree Small 02, Fir Sapling Medium.
+- Skies from Poly Haven (polyhaven.com), all CC0: Kloofendal 48d Partly Cloudy (Pure Sky), Qwantani Dusk 2 (Pure Sky).

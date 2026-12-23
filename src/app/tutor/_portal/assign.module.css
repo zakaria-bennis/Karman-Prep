@@ -54,6 +54,7 @@
 
 .person small {
   margin-top: 2px;
+  white-space: normal;
   font-size: 13px;
   font-weight: 500;
 }

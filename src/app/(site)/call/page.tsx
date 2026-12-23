@@ -8,7 +8,8 @@ import { reserveProfile } from "@/lib/reserve/buyer";
 import { centralDay } from "@/lib/dates/test-day";
 
 export const metadata = {
-  title: `Karman Prep: Book a free ${CALL_MINUTES}-minute call`,
+  title: { absolute: `Karman Prep: Book a free ${CALL_MINUTES}-minute call` },
+  description: `Pick a time for a free ${CALL_MINUTES}-minute call about private SAT tutoring with Karman.`,
   robots: { index: false },
 };
 // the date is read per request, so the calendar always starts from today

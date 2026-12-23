@@ -124,16 +124,16 @@ export async function loadRunAnswers(clerkId: string): Promise<SkillAnswer[]> {
     () =>
       db
         .from("quiz_run_responses")
-        .select("id, quiz_runs!inner(student_id, kind)", { count: "exact", head: true })
-        .eq("quiz_runs.student_id", clerkId)
+        .select("id, quiz_runs!inner(kind)", { count: "exact", head: true })
+        .eq("student_id", clerkId)
         .in("quiz_runs.kind", kinds),
     (from, to) =>
       db
         .from("quiz_run_responses")
         .select(
-          `run_id, question_id, skill_id, is_correct, used_hint, answered_at, response_time_seconds, quiz_runs!inner(student_id, kind), ${QUESTION_ORIGIN}`
+          `run_id, question_id, skill_id, is_correct, used_hint, answered_at, response_time_seconds, quiz_runs!inner(kind), ${QUESTION_ORIGIN}`
         )
-        .eq("quiz_runs.student_id", clerkId)
+        .eq("student_id", clerkId)
         .in("quiz_runs.kind", kinds)
         .order("answered_at", { ascending: true })
         .order("id", { ascending: true })

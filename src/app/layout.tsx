@@ -26,14 +26,19 @@ import "./touch.css";
 import "./figure-font.css";
 import "./brand-buttons.css";
 
+// None of the faces in this file is preloaded: a preload here goes to every page, and the public pages and the
+// portals each preload the two they are set in (site/hanken-font.ts, site/home/fonts.ts, portal/fonts.ts). All of
+// them together were 560 KB before the first word on a phone (found 2026-12-23).
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
   variable: "--font-geist-sans",
+  preload: false,
   weight: "100 900",
 });
 const geistMono = localFont({
   src: "./fonts/GeistMonoVF.woff",
   variable: "--font-geist-mono",
+  preload: false,
   weight: "100 900",
 });
 
@@ -74,6 +79,7 @@ const plexSerif = localFont({
   ],
   variable: "--font-plex-serif",
   display: "swap",
+  preload: false,
 });
 const plexSans = localFont({
   src: [
@@ -84,6 +90,7 @@ const plexSans = localFont({
   ],
   variable: "--font-plex-sans",
   display: "swap",
+  preload: false,
 });
 const plexMono = localFont({
   src: [
@@ -92,6 +99,7 @@ const plexMono = localFont({
   ],
   variable: "--font-plex-mono",
   display: "swap",
+  preload: false,
 });
 const atkinson = localFont({
   src: [
@@ -108,6 +116,7 @@ const atkinson = localFont({
   ],
   variable: "--font-atkinson",
   display: "swap",
+  preload: false,
 });
 
 export const metadata: Metadata = {
