@@ -135,7 +135,7 @@ export function AskBar({ about, missed = false }: { about: AskAbout; missed?: bo
     if (about.gotIt) setHow("ask");
   }, [about.gotIt]);
 
-  // what was just asked, and its answer, come into sight above the bar
+  // what was just asked, and its answer, come into sight with the bar under them
   const count = about.turns.length;
   const seen = useRef(count);
   useEffect(() => {
@@ -152,7 +152,6 @@ export function AskBar({ about, missed = false }: { about: AskAbout; missed?: bo
     about.ask(words, how);
     setWords("");
   };
-  const arrive = reduced ? {} : { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 } };
   // saying it back comes after it has been talked over, and only for a miss
   const canSayBack = missed && count > 0 && !about.gotIt && !about.asking && !spent && !listening;
   const problem =
@@ -172,7 +171,10 @@ export function AskBar({ about, missed = false }: { about: AskAbout; missed?: bo
               key={i}
               className={t.from === "student" ? styles.asked : styles.said}
               transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-              {...(i >= seen.current ? arrive : {})}
+              // read once, as the line arrives; where it ends up never changes, so the page being drawn
+              // again in the middle cannot leave a reply unseen
+              initial={reduced || i < seen.current ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
             >
               <span className={styles.srOnly}>
                 {t.from === "student" ? "You asked: " : "Karman: "}
@@ -187,10 +189,9 @@ export function AskBar({ about, missed = false }: { about: AskAbout; missed?: bo
               <i />
             </p>
           )}
-          <div ref={end} className={styles.end} />
         </div>
       )}
-      <div>
+      <div ref={end} className={styles.end}>
         {canSayBack && (
           <button
             type="button"

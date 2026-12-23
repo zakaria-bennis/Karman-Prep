@@ -212,6 +212,9 @@ describe("the ask bar", () => {
     fireEvent.change(back, { target: { value: "The sentence turns, so the word does too." } });
     await act(async () => void fireEvent.submit(back.closest("form")!));
     expect(onAsk.mock.lastCall?.[1]).toMatchObject({ how: "back" });
+    // the reply is there to read, though the page was drawn again as it arrived
+    const reply = screen.getByText(/exactly/).closest("p")!;
+    await waitFor(() => expect(getComputedStyle(reply).opacity).toBe("1"));
     // they have it: the bar is for questions again, and the offer has done its work
     expect(bar()).toBeInTheDocument();
     expect(offer()).toBeNull();

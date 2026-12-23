@@ -145,9 +145,7 @@ export function ExamEnding({ result, student }: { result: ExamResult; student: E
               {result.held.map((skill) => (
                 <li key={skill.skillId} className={s.step}>
                   <span className={s.stepName}>{skill.name}</span>
-                  <span className={s.note}>
-                    {skill.total === 1 ? "1 question, right" : `${skill.total} of ${skill.total}`}
-                  </span>
+                  <span className={s.note}>{`${skill.total} of ${skill.total}`}</span>
                 </li>
               ))}
             </ul>

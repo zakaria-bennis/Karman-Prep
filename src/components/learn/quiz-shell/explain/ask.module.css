@@ -17,7 +17,7 @@
   box-shadow: inset 0 0 0 1px var(--quiz-line);
 }
 .end {
-  scroll-margin-bottom: 92px;
+  scroll-margin-bottom: 20px;
 }
 /* three dots that breathe in turn while the answer is on its way */
 .waiting {
@@ -76,6 +76,11 @@
   /* 16px at the least: smaller, and an iPhone zooms the page in on the bar */
   font-size: max(16px, 1em);
 }
+/* the bar draws the one ring. The portal's own, a square inside the round bar, is set by two rules that
+   outrank any here (portal.css, portal-lit.css) */
+.bar input:focus-visible {
+  outline: none !important;
+}
 .bar input::placeholder {
   color: var(--quiz-text-muted);
   opacity: 1;
@@ -114,7 +119,7 @@
     background: var(--quiz-lens);
   }
 }
-.bar:focus {
+form.bar:focus {
   outline: none;
 }
 .bar[data-listening] {
