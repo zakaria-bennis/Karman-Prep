@@ -55,13 +55,11 @@
   padding: 0;
   display: grid;
   gap: 2px 18px;
-  counter-reset: lg;
 }
 .ks .lg-index ol:has(li:nth-child(9)) {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .ks .lg-index li {
-  counter-increment: lg;
   animation: pd-cap 0.5s var(--out) both;
   animation-delay: calc(0.45s + var(--k) * 0.05s);
 }
@@ -78,7 +76,7 @@
   color: inherit;
 }
 .ks .lg-index a::before {
-  content: counter(lg);
+  content: attr(data-n);
   display: grid;
   place-items: center;
   width: 30px;
@@ -242,6 +240,10 @@
   text-align: left;
   vertical-align: top;
   border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+}
+/* a service's name stays whole: the card breaks long words anywhere, which split "Supabase" in two */
+.ks .legal td:first-child {
+  overflow-wrap: normal;
 }
 .ks .legal th {
   color: var(--ink);
