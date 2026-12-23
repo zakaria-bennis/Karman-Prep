@@ -25,6 +25,8 @@ vec3 behind(float x) {
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light = mix(mix(light, dusk(light, at.y), isSky(far)), light, uLight);
+  // the sky's last light on the nearest trees
+  light *= mix(mix(3.4, 1., smoothstep(900., 5000., far)), 1., uLight);
   float land = 1. - smoothstep(53000., 58000., far);
   // what makes blue ridges blue: a great deal of air, each ridge paler than the one before
   vec3 edge = behind(at.x), blue = mix(vec3(.0120, .0165, .0330), vec3(.30, .43, .62), uLight);
@@ -33,7 +35,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light = mix(light, edge, smoothstep(24000., 45000., far) * (1. - isSky(far)));
   // no dark thread where the last land meets the sky
   light = max(light, edge * .97 * step(45000., far) * step(.33, at.y));
-  float mist = valleyMist(dir, far, 420., -690., 90., .00060, 9000.) * land;
+  float mist = valleyMist(dir, far, 420., -690., 90., .00060, 30000.) * land;
   vec3 white = mix(mix(blue, edge, .55) * mix(1.25, 1.18, uLight), edge * 1.02, smoothstep(6000., 26000., far));
   return mix(light, white, mist * .9);
 }

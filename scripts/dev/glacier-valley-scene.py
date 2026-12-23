@@ -52,9 +52,9 @@ def on_ice(x, y, z):
 
 def stones_on_ice(x, y):
     """Stripes of stones where they stand up from the clean ice, and a thin dirty scatter between."""
-    lines = high(x, y) + 0.9 * patches(x, y, 45, 3) + 0.5 * patches(x, y, 260, 4)
+    lines = high(x, y) + 0.9 * patches(x, y, 45, 3) + 0.5 * patches(x, y, 260, 4) + 0.45 * patches(x, y, 14, 21) + 0.35 * patches(x, y, 5, 22)
     edge = 1 - smooth(0.56, 0.80, ice(x, y))  # and all along its sides
-    return np.maximum(smooth(-0.6, 2.2, lines), edge * smooth(-1.2, 0.6, patches(x, y, 70, 7) + edge))
+    return np.maximum(smooth(0.35, 1.05, lines), edge * smooth(-1.2, 0.6, patches(x, y, 70, 7) + edge))
 
 
 def snow(x, y, z, flat):
@@ -67,11 +67,27 @@ def green(x, y, z, flat):
     return smooth(0.80, 0.95, flat + 0.05 * patches(x, y, 70, 9)) * smooth(-1.9, 0.2, patches(x, y, 180, 10)) * (1 - smooth(850, 1150, land.above(z) + 60 * patches(x, y, 200, 6))) * (1 - smooth(0.16, 0.40, ice(x, y) + 0.05 * patches(x, y, 90, 13)))  # bare ground beside it, where the ice was
 
 
+def cracks(x, y, apart, wide, seed):
+    """Long curved cracks across the way the ice flows: 1 in a crack, 0 between. They open and close along their length."""
+    along = 0.86 * y + 0.50 * x + 1.5 * apart * patches(x, y, apart * 9, seed) + 0.22 * apart * patches(x, y, apart * 1.4, seed + 1)
+    off = np.abs((along / apart) % 1 - 0.5) * apart
+    gape = wide * smooth(-0.2, 1.1, patches(x * 0.5, y, apart * 3, seed + 2))
+    return 1 - smooth(gape * 0.5, gape + 0.8, off)
+
+
 def crevasses(x, y, z, p, n):
-    """The ice's own broken face: cracks from a scan, wide where it bends."""
+    """Most of the ice is worn smooth and only dimpled; where it bends it splits into rows of cracks."""
     much = on_ice(x, y, z)
-    broken = 0.35 + 0.65 * smooth(-0.3, 1.2, patches(x, y, 700, 8))
-    return much * broken * (9 * h.laid(h.relief("marble_cliff_05"), p, n, 460) + 5 * h.laid(h.relief("marble_cliff_01"), p, n, 240) + 3 * h.laid(h.relief("marble_cliff_05"), p, n, 130) + 1.2 * h.laid(h.relief("marble_cliff_03"), p, n, 38))
+    broken = smooth(-0.1, 0.9, patches(x, y, 620, 8))
+    worn = 2.4 * h.laid(h.relief("marble_cliff_05"), p, n, 460) + 1.2 * h.laid(h.relief("marble_cliff_01"), p, n, 130) + 0.7 * h.laid(h.relief("marble_cliff_03"), p, n, 34)
+    split = 7 * cracks(x, y, 34, 3.2, 31) + 4 * cracks(x, y, 15, 1.5, 35) * smooth(-0.3, 0.8, patches(x, y, 240, 39))
+    rubble = stones_on_ice(x, y) * (1.6 + 1.5 * h.laid(h.relief("marble_cliff_01"), p, n, 71) + 0.6 * patches(x, y, 9, 45) + 0.4 * patches(x, y, 4, 46))
+    return much * (worn * (0.7 + 1.5 * broken) - split * broken * (1 - smooth(2600, 5200, y)) + rubble)
+
+
+def dirt(x, y):
+    """Dust and grit the wind and the melt water leave on old ice."""
+    return smooth(-0.9, 1.6, patches(x, y, 210, 41) + 0.7 * patches(x, y, 32, 42) + 0.4 * patches(x, y, 7, 43))
 
 
 paint = h.stone_paint("slate", 110, (0.30, 0.34), (0.94, 0.97, 1.04), loose=("gray_rocks", 30, (0.25, 0.50), (0.98, 0.98, 1.0)), green=("aerial_grass_rock", 38, (0.75, 0.24), (1.0, 0.80, 0.56)))
@@ -79,9 +95,9 @@ old = paint.mix(0.5, paint.scan("marble_cliff_05", "diff", 90, 0.8), paint.scan(
 clean = paint.mix(0.55, paint.tone(old, 0.1, 1.45, (0.88, 0.97, 1.03)), paint.tone(paint.scan("snow_02", "diff", 45), 0.2, 1.35, (0.84, 0.95, 1.02)))
 rubble = paint.tone(paint.mix(0.5, paint.scan("aerial_rocks_04", "diff", 60, 0.8), paint.scan("gray_rocks", "diff", 23)), 0.22, 0.36, (1.0, 0.97, 0.94))
 before = paint.body.inputs["Base Color"].links[0].from_socket
-paint.set(Base_Color=paint.mix(paint.number("ice"), before, paint.mix(paint.number("rubble"), clean, rubble)))
+paint.set(Base_Color=paint.mix(paint.number("ice"), before, paint.mix(paint.number("rubble"), paint.mix(paint.number("dirt"), clean, paint.tone(clean, 0.0, 0.52, (0.98, 1.0, 1.0))), rubble)))
 rock = ((13, "marble_cliff_03", 420), (7, "marble_cliff_01", 210), (6, "marble_cliff_05", 120), (3, "marble_cliff_03", 52))
-more = lambda x, y, z, flat: [("ice", on_ice(x, y, z)), ("rubble", stones_on_ice(x, y))]  # noqa: E731
+more = lambda x, y, z, flat: [("ice", on_ice(x, y, z)), ("rubble", stones_on_ice(x, y)), ("dirt", dirt(x, y))]  # noqa: E731
 h.mountains(land, "valley", 170, 14000, HALF, paint, rows=2900, cols=1700, rock=rock, snow=snow, green=green, raw=0.16, face=-0.05, more=more, calm=crevasses)
 h.mountains(land, "range", 14000, 48000, HALF, paint, rows=700, cols=1500, rock=((70, "marble_cliff_03", 1700), (40, "marble_cliff_01", 800), (26, "marble_cliff_05", 420)), snow=lambda *a: snow(*a) * 2.4 - 6, fill=2, raw=0.10, face=-0.05, more=more)
 
