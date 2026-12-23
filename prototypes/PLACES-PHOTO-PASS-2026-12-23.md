@@ -80,6 +80,14 @@ ones. Delete what is no longer used.
   Foam is torn lace, never white paint.
 - **Size:** 4 MB a place with all its files; what one visit loads stays under 2.6 MB on a laptop and 1.6 MB on a phone.
 
+## The camera changed on December 23, 23:20 UTC
+
+A blind test let the lagoon's ice, rock and water pass by night and failed it on the sky alone: too even, with even dots. The
+shared `night_sky` now has thin haze in long bands, more glow on the moon's side and a brighter foot; and the noise in
+`plate.ts` has no pattern in it (the old one wove a faint diagonal cloth over every dark sky) and matches a real photograph's
+strength. Merge `claude/sleepy-knuth-s5t3cm`, run `plate.py` again for the night, and make the stills again. No new render is
+needed. A photograph of a real night sky is still welcome where it fits the place.
+
 ## Traps the families have found
 
 - Merge `claude/sleepy-knuth-s5t3cm` right before every `plate.py`: the camera still gets better.
