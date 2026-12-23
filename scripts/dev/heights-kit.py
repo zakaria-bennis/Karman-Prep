@@ -338,7 +338,9 @@ def mountains(land, name, start, end, half, paint, rows=None, cols=2100, rock=((
     if calm:
         stone = stone + calm(X, Y, h, p, n)
     if blocks:
-        stone = stone + sum(facets(p, size, tall, i) for i, (size, tall) in enumerate(blocks)) * np.clip((1.02 - flat) / 0.3, raw, 1)
+        # one wall is broken small, the next is a clean slab with a few great cracks
+        some = lambda i, size: 0.12 + 1.15 * smooth(-0.5, 1.1, patches(X, Y, size * 11, 60 + i)) if i else 1  # noqa: E731
+        stone = stone + sum(facets(p, size, tall, i) * some(i, size) for i, (size, tall) in enumerate(blocks)) * np.clip((1.02 - flat) / 0.3, raw, 1)
     if quiet:
         stone = stone * quiet(X, Y, h, flat)
     if much:

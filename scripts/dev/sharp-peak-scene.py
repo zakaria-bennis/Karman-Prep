@@ -62,12 +62,12 @@ height = p.node("ShaderNodeMix", cover, p.height, p.sum("ADD", 0.5, runs)).outpu
 p.finish(p.mix(cover, p.colour, white), height, 0.7, 0.7)
 more = lambda x, y, z, flat: [("lie", deep(x, y, z, flat))]  # noqa: E731
 sides = dict(raw=0.35, face=0.0, more=more, fill=0.01, quiet=lambda x, y, z, flat: 1 - 0.86 * smooth(0.2, 1.7, deep(x, y, z, flat)))
-walls = dict(sides, calm=ledges, face=-0.06, rock=((8, "marble_cliff_05", 610), (4, "marble_cliff_01", 190)), blocks=((52, 9.0), (23, 6.0), (10, 3.4), (4.6, 1.7)))
+walls = dict(sides, calm=ledges, face=-0.06, rock=((8, "marble_cliff_05", 610), (4, "marble_cliff_01", 190)), blocks=((120, 13.0), (46, 8.0), (20, 5.0), (9, 2.6), (4.2, 1.2)))
 h.mountains(land, "near", 260, 3900, HALF, p, eye=EYE, rows=1500, cols=1700, **walls)
 # its face is seen nearly square on: rows close enough together to climb it in even steps
 h.mountains(land, "peak", 3860, 6500, HALF, p, eye=EYE, rows=3400, cols=2500, **walls)
 h.mountains(land, "behind", 6420, 12000, HALF, p, eye=EYE, rows=2400, cols=1800, **walls)
-h.mountains(land, "range", 11900, 56000, HALF, p, eye=EYE, rows=2000, cols=1700, **dict(sides, rock=((24, "marble_cliff_03", 1100),), blocks=((190, 34), (85, 20), (38, 10)), more=lambda x, y, z, flat: [("lie", deep(x, y, z, flat) - 1.2)]))
+h.mountains(land, "range", 11900, 56000, HALF, p, eye=EYE, rows=2000, cols=1700, **dict(sides, rock=((24, "marble_cliff_03", 1100),), blocks=((190, 34), (85, 20), (38, 10)), more=lambda x, y, z, flat: [("lie", deep(x, y, z, flat) - 2.0)]))
 
 if h.light == "night":
     kit.sky("qwantani_dusk_1_puresky", 128, 1.2, 1.9, (1, 0.40, 0.24), 0.13)

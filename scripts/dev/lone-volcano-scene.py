@@ -57,8 +57,8 @@ c = p.mix(p.ramp(p.sum("ADD", p.number("green"), p.sum("MULTIPLY", 0.8, p.sum("S
 white = p.snowed(p.number("lie"), 0.60, 1.15)
 old = p.mix(p.ramp(p.noise(70, 6, 0.6, 32), 0.35, 0.65), (0.60, 0.64, 0.69), (0.78, 0.80, 0.82))
 p.finish(p.mix(white, c, old), p.node("ShaderNodeMix", white, p.height, p.sum("MULTIPLY", 1.1, p.noise((9, 9, 60), 5, 0.58, 33))).outputs[0])
-rock = ((13, "marble_cliff_05", 470), (8, "marble_cliff_01", 190), (5, "marble_cliff_03", 84), (2.8, "marble_cliff_01", 36), (1.4, "marble_cliff_03", 15))
-sides = dict(rock=rock, green=green, raw=0.08, face=-0.05, fill=0.01, more=lambda x, y, z, flat: [("lie", snow(x, y, z, flat))])
+rock = ((11, "marble_cliff_05", 470), (3.5, "marble_cliff_01", 150))
+sides = dict(rock=rock, blocks=((110, 12.0), (44, 7.0), (18, 4.0), (8, 1.8)), quiet=lambda x, y, z, flat: 1 - 0.85 * smooth(0.3, 1.8, snow(x, y, z, flat)), green=green, raw=0.08, face=-0.05, fill=0.01, more=lambda x, y, z, flat: [("lie", snow(x, y, z, flat))])
 h.mountains(land, "forest", 240, 4200, HALF, p, eye=EYE, rows=2100, cols=2000, **sides)
 h.mountains(land, "volcano", 4170, 10500, HALF, p, eye=EYE, rows=3000, cols=2400, **sides)
 
