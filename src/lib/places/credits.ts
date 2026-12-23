@@ -177,6 +177,11 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     where: "Yosemite Valley, California",
     survey: "usgs",
   },
+  "sea-stacks": {
+    name: "The sea stacks",
+    where: "Point of Arches and Second Beach, the Olympic coast, Washington",
+    survey: "usgs",
+  },
   "autumn-brook": {
     name: "The autumn brook",
     where: "Built from scanned trees, leaves and ferns",

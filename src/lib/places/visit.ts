@@ -27,6 +27,7 @@ export const PLACE_NAMES = [
   "desert-bloom",
   "glacier-lagoon",
   "zion-valley",
+  "sea-stacks",
   "forest-stream",
   "pale-towers",
   "great-canyon",
