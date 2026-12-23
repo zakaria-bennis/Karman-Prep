@@ -4,6 +4,7 @@
 // carries its own styles, so nothing here adds to what the other marketing pages load; the student app's
 // missing pages use src/app/not-found.tsx.
 import { HEAD } from "@/components/portal/Fox";
+import { hanken } from "@/components/site/hanken-font";
 import { litFonts } from "@/components/site/home/fonts";
 import { KarmanLogo } from "@/components/shared/KarmanLogo";
 import { ROUTES } from "@/components/site/routes";
@@ -95,7 +96,7 @@ const TRIM = "#8f99b0";
 
 export default function NotFound() {
   return (
-    <div className={`${litFonts} sp`}>
+    <div className={`${hanken.variable} ${litFonts} sp`}>
       <style>{CSS}</style>
       <div className="sp-glow a" />
       <div className="sp-glow b" />

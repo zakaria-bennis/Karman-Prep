@@ -88,8 +88,9 @@ export default function CookiesPage() {
           <h2>Cookies</h2>
           <Table rows={COOKIES} />
           <p>
-            Payments happen on Stripe&apos;s own checkout pages, which set Stripe&apos;s cookies
-            there under Stripe&apos;s policy, not on karmanprep.com.
+            Our payment pages use a form from Stripe. On those pages Stripe sets its own cookies on
+            karmanprep.com, <code>__stripe_mid</code> and <code>__stripe_sid</code>, to catch fraud,
+            under Stripe&apos;s policy.
           </p>
         </section>
 

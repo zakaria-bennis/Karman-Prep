@@ -3,10 +3,18 @@ import CabinStage from "@/components/auth/CabinStage";
 import { cabinFont } from "@/components/auth/cabin-font";
 import { greetingsFor } from "@/components/auth/greetings";
 import SitePage from "@/components/site/SitePage";
+import { pageMeta } from "@/components/site/meta";
+import { ROUTES } from "@/components/site/routes";
 import { devBypassClerkId, safeAuth } from "@/lib/auth/dev-auth";
 import { safeNext } from "@/lib/auth/portal-home";
 import { redirect } from "next/navigation";
 import { litFonts } from "@/components/site/home/fonts";
+
+export const metadata = pageMeta(
+  ROUTES.signIn,
+  "Karman Prep: Sign in",
+  "Sign in to your Karman account, whether you are a student, a parent, a tutor or a school."
+);
 
 export default async function Page({
   searchParams,
