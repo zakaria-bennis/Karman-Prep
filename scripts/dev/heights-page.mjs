@@ -35,6 +35,10 @@ function swap(old, now) {
 }
 const first = Object.keys(PLACES)[0];
 swap(
+  "a live, moving landscape drawn in the browser, a draft background",
+  "five live, moving mountain landscapes drawn in the browser, with a button for each, draft backgrounds"
+);
+swap(
   "      @media (max-width: 760px) {",
   `      #places {
         left: 0;
