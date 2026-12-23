@@ -11,7 +11,7 @@ G = 9.81
 rng = np.random.default_rng(12)
 
 
-def waves(swell=0.55, wind=1.0, toward=(0.45, -0.89), count=520):
+def waves(swell=0.30, wind=0.95, toward=(0.45, -0.89), count=520):
     """Rows of (kx, ky, speed, height, phase, length). Long swell first, then the wind's own waves down to ripples."""
     head = math.atan2(toward[1], toward[0])
     rows = []
@@ -123,7 +123,7 @@ def foam(high, w, times, step=0.0625):
     C, R = np.meshgrid(np.arange(cols, dtype="f4"), np.arange(rows, dtype="f4"))
     edge, near = np.exp(-away / 0.35), np.exp(-away / 2.4)
     turns = int(round(LOOP / step))
-    part = turns // 4  # the lace starts afresh this often, before it is pulled out of shape
+    part = turns // 6  # the lace starts afresh this often, before it is pulled out of shape
     now = np.zeros((rows, cols), "f4")
     trail = [np.zeros((rows, cols, 2), "f4") for _ in range(2)]
     keep = {}
@@ -133,7 +133,7 @@ def foam(high, w, times, step=0.0625):
         a, b = (full(q) for q in swirl(at(cols, 5, WEST), at(rows, 5, SOUTH), e, t))
         hit = np.clip(rise * 1.3 + up * 0.5, 0, 1.4)
         push = hit * near * 1.2
-        u, v = u * 0.55 + a * (0.5 + 1.8 * near) + gx * push, v * 0.55 + b * (0.5 + 1.8 * near) + gy * push
+        u, v = u * 0.55 + a * (0.5 + 0.9 * near) + gx * push, v * 0.55 + b * (0.5 + 0.9 * near) + gy * push
         mx, my = (C - u * (step / CELL)).astype("f4"), (R - v * (step / CELL)).astype("f4")
         move = lambda q: cv2.remap(q, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
         now = np.clip(move(now) * (1 - step * 0.24) + (edge * hit * 3.4 + near**2 * np.clip(hit - 0.35, 0, 1) * 1.5) * step, 0, 1.5)
@@ -169,7 +169,7 @@ def bubbles():
     y, x = np.meshgrid(np.arange(n), np.arange(n), indexing="ij")
     bend = lambda size: (lambda q: q / q.std())(gaussian_filter(gen.normal(size=(n, n)), size, mode="wrap"))
     total = np.zeros((n, n))
-    for count, share, pull in ((130, 1.0, 26), (700, 0.75, 12), (4200, 0.55, 5)):
+    for count, share, pull in ((130, 1.0, 26), (700, 0.75, 12), (4200, 0.6, 5), (24000, 0.62, 1.5)):
         spots = gen.random((count, 2)) * n
         gap = n / math.sqrt(count)
         d, _ = cKDTree(spots, boxsize=n).query(np.stack([(y + bend(gap * 0.6) * pull) % n, (x + bend(gap * 0.6) * pull) % n], -1).reshape(-1, 2), 2, workers=-1)
@@ -195,4 +195,4 @@ def cover(state, web, x, y):
         lace = lace + share * cv2.remap(web, c, r, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP).ravel()[: len(x)]
         whole += share
     lace /= whole
-    return np.clip((much * 1.15 - (1 - lace) * 1.05 + 0.06) * 2.0, 0, 1) * np.clip(much * 6, 0, 1), much
+    return np.clip((much * 1.05 - (1 - lace) * 1.10 + 0.13) * 1.35, 0, 1) * np.clip(much * 6, 0, 1), much
