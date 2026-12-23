@@ -3,7 +3,7 @@ mountain and its moor from Scotland's laser survey (1 m), its colours from above
 
     python scripts/dev/places/assets.py 1k <the plants named in public/places/highlands/CREDITS.md>
     python scripts/dev/places/assets.py 2k marble_cliff_05 lichen_rock leafy_grass rock_moss_set_01 rock_moss_set_02 qwantani_moonrise_puresky
-    python scripts/dev/places/assets.py 16k table_mountain_1_puresky
+    python scripts/dev/places/assets.py 16k farm_field_puresky
     curl -o $PLACE_ASSETS/truth/scot/NN25.tif https://srsp-open-data.s3.eu-west-2.amazonaws.com/lidar/phase-1/dtm/27700/gridded/NN25_1M_DTM_PHASE1.tif
     python scripts/dev/highlands-scene.py day /tmp/day.exr 2560 1600 128      (then night)
 """
@@ -152,5 +152,5 @@ for k, (x, y, size, turn) in enumerate(((-3.6, 6.6, 1.9, 0.4), (-5.6, 9.4, 2.6, 
 if light == "night":
     m.photographed("qwantani_moonrise_puresky", 104, 30, 3.2, (0.90, 0.96, 1.0), 0.15, stars=False, angle=0.5)
 else:
-    m.photographed("table_mountain_1_puresky", 112, 27, 7.6, (1, 0.90, 0.75), 0.72, clouds=-68)
+    m.photographed("farm_field_puresky", 112, 27, 7.6, (1, 0.90, 0.75), 0.72, face=0.80)
 m.shoot(out, width, height, samples, EYE, PITCH, HALF, light == "night")

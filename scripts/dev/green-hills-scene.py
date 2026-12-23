@@ -3,7 +3,7 @@ colours; the oaks stand where a satellite saw them green in September, when all 
 
     python scripts/dev/places/assets.py 1k <the plants and trees named in public/places/green-hills/CREDITS.md>
     python scripts/dev/places/assets.py 2k leafy_grass rock_moss_set_01 rock_moss_set_02 qwantani_moonrise_puresky
-    python scripts/dev/places/assets.py 16k rustig_koppie_puresky
+    python scripts/dev/places/assets.py 16k kloppenheim_05_puresky
     python scripts/dev/green-hills-scene.py day /tmp/day.exr 2560 1600 128      (then night)
 """
 import importlib
@@ -121,5 +121,5 @@ m.spread("rocks", rocks, x[ok], y[ok], ground, 0.4 + 1.6 * rng.uniform(size=ok.s
 if light == "night":
     m.photographed("qwantani_moonrise_puresky", 108, 34, 3.2, (0.98, 0.99, 1.0), 0.14, stars=False, angle=0.5)
 else:
-    m.photographed("rustig_koppie_puresky", 112, 31, 7.4, (1, 0.90, 0.74), 0.95)
+    m.photographed("kloppenheim_05_puresky", 112, 31, 7.4, (1, 0.90, 0.74), 0.85, face=0.66)
 m.shoot(out, width, height, samples, EYE, PITCH, HALF, light == "night")

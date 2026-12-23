@@ -379,11 +379,12 @@ def prepare(asset, kept, stars):
     np.save(kept + ".npy", np.array([column, w]))
 
 
-def photographed(asset, sun_left, sun_high, power, colour, strength, angle=0.6, stars=True, clouds=None):
+def photographed(asset, sun_left, sun_high, power, colour, strength, angle=0.6, stars=True, clouds=None, face=None):
     """kit.sky for large photographs (read in one piece, not number by number), with the photograph's own sun taken
     out: the lamp is the sun, and shadows then agree with it. `stars` False wipes the photograph's own, which are blots at this size
     (places/plate.py lays the real ones behind the land). `clouds`: how far left the bright part of the sky stands,
-    when that is not where the sun comes from: under broken cloud it need not be."""
+    when that is not where the sun comes from: under broken cloud it need not be. `face`: or which part of the photograph
+    stands straight ahead, 0 its left edge, 1 its right."""
     kept = f"{kit.ASSETS}/{asset}/{asset}-{'plain' if not stars else 'still'}.exr"
     if not os.path.exists(kept):  # as a file, Cycles reads it small; pixels set by hand it holds twice, at full size
         prepare(asset, kept, stars)
@@ -391,6 +392,8 @@ def photographed(asset, sun_left, sun_high, power, colour, strength, angle=0.6, 
     img.colorspace_settings.name = "Linear Rec.709"
     column, w = np.load(kept + ".npy")
     left = math.radians(sun_left)
+    if face is not None:
+        clouds = (face - column / w) * 360
     world = bpy.data.worlds.new("sky")
     bpy.context.scene.world = world
     world.use_nodes = True

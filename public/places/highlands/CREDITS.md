@@ -9,6 +9,6 @@
 - **Heather, grass and low plants:** Wild Rooibos Bush (its tips coloured as heather in flower), Grass Medium 01, Grass
   Medium 02, Shrub 03, Fern 02. Poly Haven, CC0.
 - **Ground and rock:** Marble Cliff 05, Lichen Rock, Leafy Grass. Poly Haven, CC0.
-- **Skies:** Table Mountain 1 (Pure Sky), Qwantani Moonrise (Pure Sky). Poly Haven, CC0.
+- **Skies:** Farm Field (Pure Sky), Qwantani Moonrise (Pure Sky). Poly Haven, CC0.
 - **Stars:** the real ones over this glen (scripts/dev/places/camera.py says from where).
 - **Made in code:** the wind and the shadows of clouds.
