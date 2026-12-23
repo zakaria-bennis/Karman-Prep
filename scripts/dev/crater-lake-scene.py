@@ -2,7 +2,7 @@
 Survey, public domain); scanned rock and trees (Poly Haven, CC0). public/places/crater-lake/CREDITS.md
 
     for l in day night; do python scripts/dev/crater-lake-scene.py $l /tmp/crater/$l.exr 1920 1200 48; done
-    python scripts/dev/lakes-plate.py crater-lake /tmp/crater eye=347 pitch=-8 half=33
+    python scripts/dev/lakes-plate.py crater-lake /tmp/crater eye=347 pitch=-8 half=33 day=1.5 night=0.7 soften=3
 """
 import importlib
 import os
@@ -39,13 +39,11 @@ lakes.grow("island", land, far, pick, 700, 3600, 5.6, 0.45, 1.1, EYE, 0.7, most=
 lakes.grow("rim", land, far, pick, 3600, 11000, 12.0, 0.9, 1.6, EYE, 0.7, most=0.92, full=3.5)
 
 # where one stands: broken lava and pumice on the rim, with twisted pines at the sides
-earth, x, y, z = lakes.ledge(EYE, 3.3, 6.2, fine=fine)
-p = Paint("pumice")
-scree = p.node("ShaderNodeHueSaturation", None, 0.6, 0.75, 1.0, p.scan("rocky_trail", "diff", 2.0)).outputs[0]
-p.put(p.mix(1.0, scree, (1.12, 0.98, 0.84, 1), "MULTIPLY"), p.body.inputs["Base Color"])
-bump = p.node("ShaderNodeBump", 0.8, 0.06)
-p.put(p.scan("rocky_trail", "disp", 2.0), bump.inputs["Height"])
-p.put(bump.outputs[0], p.body.inputs["Normal"])
+earth, x, y, z = lakes.ledge(EYE, 3.45, 6.2, fine=2 * fine, scan=("gray_rocks", 2.4, 0.20))
+p = Paint("rubble")
+scree = p.node("ShaderNodeHueSaturation", None, 0.35, 0.62, 1.0, p.scan("gray_rocks", "diff", 2.4, 0, False)).outputs[0]
+p.put(p.mix(1.0, scree, (1.08, 0.97, 0.88, 1), "MULTIPLY"), p.body.inputs["Base Color"])
+p.body.inputs["Roughness"].default_value = 0.92
 earth.data.materials.append(p.m)
 lava = lakes.rocks("boulder_01", "namaqualand_boulder_03", "namaqualand_boulder_04", "namaqualand_boulder_06")
 small = lakes.rocks("rock_07", "rock_09", "namaqualand_boulder_05")
@@ -55,13 +53,13 @@ for k, (px, py, size, turn) in enumerate((
     (-5.4, 6.9, 2.6, 0.3), (-3.6, 5.9, 1.2, 1.9), (-7.2, 8.4, 3.0, 4.0), (4.9, 6.3, 2.0, 2.8), (6.6, 7.8, 3.2, 5.3), (2.9, 5.6, 0.8, 0.9), (-1.7, 5.4, 0.55, 3.3),
 )):  # fmt: skip
     lakes.place(lava[k % len(lava)], px, py, ground(px, py) - size * 0.16, size, turn)
-n = 5200
+n = 9000
 i = rng.integers(0, x.size, n)
-kit.scatter("stones", small, np.stack([x.ravel()[i], y.ravel()[i], z.ravel()[i] - 0.03], -1), 0.03 + 0.36 * rng.uniform(size=n) ** 6, [1] * len(small), 0.3)
+kit.scatter("stones", small, np.stack([x.ravel()[i], y.ravel()[i], z.ravel()[i] - 0.03], -1), 0.05 + 0.42 * rng.uniform(size=n) ** 4, [1] * len(small), 0.3)
 grass, often = lakes.grasses(tall=False)
 lakes.tone(grass, 0.7, 0.9, (1.15, 1.0, 0.7))
-i = rng.integers(0, x.size, 700)
-kit.scatter("grass", grass, np.stack([x.ravel()[i], y.ravel()[i], z.ravel()[i] - 0.02], -1), rng.uniform(0.5, 1.0, 700), often, 0.2)
+i = rng.integers(0, x.size, 2600)
+kit.scatter("grass", grass, np.stack([x.ravel()[i], y.ravel()[i], z.ravel()[i] - 0.02], -1), rng.uniform(0.6, 1.3, 2600), often, 0.2)
 near = lakes.trees(1, ("pine",)) + lakes.trees(0, ("fir",), "b")
 for k, px, py, size, turn in ((0, -7.6, 9.6, 0.42, 0.4), (3, -9.4, 11.5, 0.50, 2.0), (1, 8.3, 10.8, 0.36, 3.6)):
     lakes.place(near[k], px, py, ground(px, py) - 0.3, size, turn, (0.05, 0.06))
