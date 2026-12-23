@@ -21,7 +21,7 @@ import {
 } from "react";
 import "@/components/portal/portal.css";
 import "@/components/portal/portal-lit.css";
-import PortalFilm from "@/components/portal/PortalFilm";
+import PortalPlace from "@/components/portal/PortalPlace";
 import { portalFontVars } from "@/components/portal/fonts";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import { AccountMenu } from "@/app/dashboard/student/_portal/More";
@@ -240,7 +240,7 @@ export default function Portal({
         style={{ "--frost-k": 0.7 } as CSSProperties}
       >
         <KeptModeScript />
-        <PortalFilm />
+        <PortalPlace />
 
         <motion.nav
           className={shell.nav}

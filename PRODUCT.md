@@ -132,14 +132,15 @@ Existing portal data plumbing is kept; redesign replaces the look and flows.
     one answer at a time (founder, 2026-12-19: no break from the home page). The home
     page opens on the logo falling over the valley and flying to the menu while the
     headline rises. He rejected machines, cogs and a pop-up book there (2026-12-23:
-    "It feels forced"): keep it simple, clean and glassy. Behind the portals, the quizzes and the exams is a film (founder,
-    2026-12-18; `src/lib/film/`, `PortalFilm`, files in `public/film/`): a slow
-    bird's flight through real places, bright and colorful by day and vivid by
-    night, one place dissolving into the next with no end, so a long exam never sees
-    a jump. He rejected the space film behind them on 2026-12-09 ("I don't like the
-    space theme at all") and the code-drawn landscape there on 2026-12-18. Free
-    footage only, credited in `public/film/CREDITS.md`. Nothing man-made in view. No
-    video-game or AI look.
+    "It feels forced"): keep it simple, clean and glassy. Behind the portals, the quizzes
+    and the exams are our own places (founder, 2026-12-23: "hyperrealistic", in place of the stock
+    clips of 2026-12-18; `src/lib/places/`, `PortalPlace`, `public/places/`): real scanned trees, rock
+    and snow on measured land, rendered with true light and alive on the device. A visit stays in one
+    place from start to end, by day or by night, so a long exam never sees a change; the next visit
+    is in the next. How they are made: `prototypes/PLACES-BRIEF-2026-12-23.md`. He rejected shapes
+    invented in code there ("Play-Doh or plastic", 2026-12-23), the space film on 2026-12-09 ("I don't
+    like the space theme at all") and the code-drawn landscape on 2026-12-18. Free assets only,
+    credited in each place's `CREDITS.md`. Nothing man-made in view. No video-game or AI look.
   - The feeling is Studio Ghibli (founder, 2026-11-09, after first choosing Duolingo and
     finding the result childish): hand-painted, soft, quietly magical. No bright orange,
     no toy-like chunky shapes. Actions are ink on the painting; the painting is the colour.
