@@ -37,7 +37,7 @@
   --go: var(--brand-go-dark);
   --good: #57e09a;
 }
-.stack :is(p, h4, h5, ul, dl, dd) {
+.stack :is(p, h4, h5, ol, li) {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -46,8 +46,8 @@
 .glass {
   display: grid;
   align-content: start;
-  gap: 16px;
-  padding: 24px;
+  gap: 10px;
+  padding: 18px 24px;
   border-radius: var(--pane-radius, 22px);
   background: var(--glass);
   -webkit-backdrop-filter: var(--quiz-frost);
@@ -71,7 +71,7 @@
 /* ---- the name of the panel ---- */
 .head {
   display: flex;
-  min-height: 52px;
+  min-height: 48px;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -83,12 +83,10 @@
 /* ---- the explanation itself ---- */
 .body {
   display: grid;
-  gap: 20px;
-  padding-top: 4px;
+  gap: 12px;
   animation: shown 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .body h5 {
-  margin-bottom: 4px;
   font-size: 17px;
   font-weight: 700;
   line-height: 1.3;
@@ -98,47 +96,97 @@
   line-height: 1.5;
   text-wrap: pretty;
 }
-.cue {
-  min-height: 3em;
-  animation: shown 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-}
 @keyframes shown {
   from {
     opacity: 0;
     transform: translateY(6px);
   }
 }
-.others {
+/* said once, until the first tap */
+.hint {
   font-size: 15px;
-  opacity: 0.85;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: right;
+  text-wrap: balance;
+  transition: opacity 0.4s ease;
 }
-.stack .rows {
-  margin: 12px 0;
-  border-block: 1px solid var(--hover);
+.hint[data-said] {
+  opacity: 0;
 }
-.rows > div {
-  display: grid;
-  grid-template-columns: 96px minmax(0, 1fr);
-  min-height: 40px;
+.row {
+  display: flex;
+  min-height: 34px;
   align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
-.rows > div + div {
+
+/* ---- a part: one thing said, and the piece of the question it lights ---- */
+.parts {
+  display: grid;
+  gap: 0;
+}
+.part {
+  position: relative;
+  display: block;
+  width: calc(100% + 24px);
+  min-height: 44px;
+  margin: 0 -12px;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: 1.45;
+  text-align: left;
+  text-wrap: pretty;
+  cursor: pointer;
+  transition: background-color 250ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.part[aria-pressed="true"][data-tone="good"] {
+  background: color-mix(in srgb, var(--mixed) 24%, transparent);
+}
+.part[aria-pressed="true"][data-tone="bad"] {
+  background: color-mix(in srgb, #ff5a52 24%, transparent);
+}
+@media (hover: hover) and (pointer: fine) {
+  .part[aria-pressed="false"]:hover {
+    background: var(--hover);
+  }
+}
+.part:focus-visible,
+.again:focus-visible,
+.tray button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+/* math: the line of work, and its reason beside it */
+.parts[data-math] {
+  gap: 0;
+}
+.parts[data-math] .part {
+  display: grid;
+  grid-template-columns: minmax(0, 9.5fr) minmax(0, 13fr);
+  align-items: center;
+  gap: 16px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.parts[data-math] li + li {
   border-top: 1px solid var(--hover);
 }
-.rows dt {
-  font-weight: 600;
-}
-.rows[data-on="math"] dd {
-  font-size: 19px;
-}
-.stack .rows:last-child {
-  margin-bottom: 0;
+.math {
+  font-size: 18px;
+  line-height: 1.3;
 }
 
 /* ---- the two ways, in the portal's tray with its sliding lens ---- */
 .tray {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
   gap: 4px;
   padding: 4px;
   border-radius: 14px;
@@ -157,6 +205,22 @@
   font-weight: 600;
   cursor: pointer;
 }
+.tray[data-tray="letters"] {
+  padding: 3px;
+  border-radius: 12px;
+}
+.tray[data-tray="letters"] button {
+  min-width: 40px;
+  min-height: 34px;
+  padding: 0;
+  font-size: 15px;
+}
+/* small to look at, a full finger to hit */
+.tray[data-tray="letters"] button::after {
+  position: absolute;
+  inset: -6px 0;
+  content: "";
+}
 .tray i {
   position: absolute;
   inset: 0;
@@ -170,12 +234,37 @@
   position: relative;
 }
 .keys {
+  /* the table and its fit are what is read here, so the graph takes less than its usual share */
+  --kc-graph-share: 27%;
   min-width: 0;
   align-self: stretch;
 }
 /* the calculator takes all the room left, so both of its lines show */
 .stack[data-keys] .glass {
   align-content: stretch;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+/* Frost on the pane itself would hold the calculator's own menus inside it (a filter makes "fixed" mean
+   "fixed to this pane"), so here the frost lies behind it. */
+.stack[data-keys] .glass {
+  position: relative;
+  z-index: 0;
+  overflow: visible;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.stack[data-keys] .glass::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--quiz-frost);
+  backdrop-filter: var(--quiz-frost);
+  content: "";
+}
+.stack[data-keys] .body {
   grid-template-rows: auto minmax(0, 1fr);
 }
 .keys button {
@@ -199,59 +288,40 @@
   opacity: 0.9;
 }
 
-/* ---- what is known so far ---- */
-.known {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-.known > li {
-  display: grid;
-  min-height: 92px;
-  align-content: center;
-  justify-items: center;
-  gap: 8px;
-  border-radius: 10px;
-  box-shadow: inset 0 0 0 1px var(--lens-edge);
-  font-size: 13px;
-  font-weight: 600;
-  transition:
-    background-color 200ms cubic-bezier(0.16, 1, 0.3, 1),
-    color 200ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-.known > li:not([data-on]) > * {
-  opacity: 0.5;
-}
-.known > li[data-on] {
-  background: color-mix(in srgb, var(--mixed) 26%, transparent);
-  color: var(--good);
-}
-/* ---- the task, tinted for its section ---- */
-.task {
+/* ---- the next question, on the other side of the card ---- */
+.again {
+  --card: #22c36b;
+  --card-line: rgb(255 255 255 / 0.85);
+  --card-ink: #fff;
   display: flex;
-  min-height: 76px;
+  width: 100%;
+  min-height: 66px;
   align-items: center;
-  gap: 14px;
-  padding: 14px 16px 14px 20px;
+  gap: 18px;
+  padding: 8px 20px;
+  border: 0;
   border-radius: 16px;
-  background: color-mix(in srgb, var(--kind) 34%, var(--glass));
+  background: color-mix(in srgb, var(--mixed) 34%, var(--glass));
   -webkit-backdrop-filter: blur(14px) saturate(1.4);
   backdrop-filter: blur(14px) saturate(1.4);
   box-shadow:
     var(--lift),
     inset 0 0 0 1px var(--lens-edge);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  perspective: 500px;
 }
-.task[data-kind="rw"] {
-  --kind: var(--rw);
-}
-.task[data-kind="math"] {
-  --kind: var(--math);
-}
-.task[data-kind="mixed"] {
-  --kind: var(--mixed);
-}
-.task > svg {
+.card {
+  display: grid;
   flex: none;
+  filter: drop-shadow(0 4px 6px rgb(0 0 0 / 0.25));
+}
+@media (hover: hover) and (pointer: fine) {
+  .again:hover {
+    background: color-mix(in srgb, var(--mixed) 46%, var(--glass));
+  }
 }
 
 /* ---- the tutor ---- */
@@ -333,20 +403,15 @@
     padding: 0 10px;
     font-size: 14px;
   }
-  .known > li {
-    min-height: 72px;
-    gap: 4px;
+  .again {
+    min-height: 64px;
+    padding-block: 8px;
   }
-  /* never over the solution; only the step in hand stays in reach */
-  .task {
-    min-height: 68px;
-    padding-block: 10px;
+  .parts[data-math] .part {
+    gap: 12px;
   }
-  .task[data-doing] {
-    position: sticky;
-    bottom: 0;
-    z-index: 1;
-    background: color-mix(in srgb, var(--kind) 40%, var(--under));
+  .math {
+    font-size: 16px;
   }
 }
 @media (max-width: 700px) {
@@ -355,11 +420,10 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .body,
-  .cue {
+  .body {
     animation: none;
   }
-  .known > li {
+  .part {
     transition: none;
   }
 }

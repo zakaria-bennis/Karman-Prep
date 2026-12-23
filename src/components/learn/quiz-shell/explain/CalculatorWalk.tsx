@@ -18,6 +18,7 @@ import { ChevronIcon } from "../icons";
 import { useShellMotion } from "../motion";
 import styles from "./explain.module.css";
 import { keystrokes } from "./keystrokes";
+import { pressFit } from "./press-fit";
 
 type Handle = Parameters<CalculatorLoaderProps["onHandle"]>[0];
 const quiet = () => {};
@@ -29,7 +30,8 @@ export function CalculatorWalk({
   onStart,
   auto = false,
 }: {
-  lines: readonly CalculatorStop[];
+  /** `fit`: the model picked from the regression menu of the table before it, as the menu names it. */
+  lines: readonly (CalculatorStop & { fit?: string })[];
   /** The first line is typed. */
   onStart?(): void;
   /** The lines type themselves, one after another, while the student watches (founder, 2026-12-23); then
@@ -46,11 +48,21 @@ export function CalculatorWalk({
   const [near, setNear] = useState(typeof IntersectionObserver === "undefined");
   useEffect(() => {
     if (!frame || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver((seen) => setNear(seen[seen.length - 1].isIntersecting), {
-      rootMargin: "400px",
-    });
+    // opening one of the calculator's menus reports it gone for a frame: only a lasting absence counts
+    let leaving = 0;
+    const io = new IntersectionObserver(
+      (seen) => {
+        window.clearTimeout(leaving);
+        if (seen[seen.length - 1].isIntersecting) setNear(true);
+        else leaving = window.setTimeout(() => setNear(false), 400);
+      },
+      { rootMargin: "400px" }
+    );
     io.observe(frame);
-    return () => io.disconnect();
+    return () => {
+      window.clearTimeout(leaving);
+      io.disconnect();
+    };
   }, [frame]);
   // how many lines have been typed
   const [at, setAt] = useState(0);
@@ -99,7 +111,8 @@ export function CalculatorWalk({
     for (let i = before; i < at - 1; i++) put(i);
     look(at);
     if (at <= before) return;
-    const line = lines[at - 1].line;
+    const { line, fit } = lines[at - 1];
+    if (fit && frame) return pressFit(frame, fit, { reduced, ring: styles.press });
     if (reduced || !line || lines[at - 1].table) return put(at - 1);
     const keys = keystrokes(line);
     let k = 0;
@@ -113,12 +126,13 @@ export function CalculatorWalk({
       // moved on before the line was finished: it is finished at once
       if (k < keys.length && typed.current >= at) put(at - 1);
     };
-  }, [handle, at, lines, reduced]);
+  }, [handle, at, lines, reduced, frame]);
 
   // by itself: the next line once this one has been typed and read
   useEffect(() => {
     if (!auto || !handle || at === lines.length) return;
-    const read = at === 0 ? 500 : 1500 + keystrokes(lines[at - 1].line ?? "").length * 55;
+    const last = lines[at - 1];
+    const read = !last ? 500 : last.fit ? 5200 : 1900 + keystrokes(last.line ?? "").length * 55;
     const timer = window.setTimeout(() => setAt((n) => n + 1), read);
     return () => window.clearTimeout(timer);
   }, [auto, handle, at, lines]);

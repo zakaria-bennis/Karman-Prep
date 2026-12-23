@@ -1,79 +1,107 @@
 "use client";
-// The explanation beside the question. It opens on why they missed it and how to solve it; the choices
-// already show which one is right. The hands-on part is one row under it, and happens on the question itself.
+// The explanation beside the question: why their choice is wrong, then how to solve it, a part at a time.
+// Every part can be tapped, and the piece of the question it talks about lights up.
 import { motion } from "framer-motion";
 import { useState } from "react";
-import kit from "@/components/portal-kit/kit.module.css";
 import MathText from "@/components/learn/MathText";
 import { CalculatorWalk } from "@/components/learn/quiz-shell/explain/CalculatorWalk";
-import { CHECKS, ROWS, type On } from "./content";
-import { CheckIcon, TaskIcon } from "./icons";
+import { AgainCard } from "./icons";
 import styles from "./panel.module.css";
 import type { Way } from "./use-way";
 
-const OUT = [0.16, 1, 0.3, 1] as const;
-const LINES = [
-  {
-    line: "3\\cdot2\\cdot\\frac{9}{\\sqrt{3}}",
-    why: "This doubles the short side to get a full side, then multiplies by the three sides.",
-  },
-  {
-    line: "18\\sqrt{3}",
-    why: "Choice B gives the same number, so it's the answer.",
-  },
-];
+const LENS = { type: "spring", stiffness: 520, damping: 42 } as const;
 
-/** The solution, row by row. While the student works on the figure, what is not found yet is a "?". */
-function Rows({ on, known }: { on: On; known: boolean }) {
+function Tray<T extends string>({
+  id,
+  label,
+  options,
+  value,
+  onPick,
+}: {
+  id: string;
+  label: string;
+  options: readonly { value: T; label: string; says?: string }[];
+  value: T | null;
+  onPick(value: T): void;
+}) {
   return (
-    <dl className={styles.rows} data-on={on}>
-      {ROWS[on].map(({ name, is }, i) => (
-        <div key={name}>
-          <dt>{name}</dt>
-          <motion.dd
-            key={String(known)}
-            initial={known ? { opacity: 0, y: 6 } : false}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3, delay: i * 0.12, ease: OUT }}
-          >
-            {known ? <MathText text={is} /> : "?"}
-          </motion.dd>
-        </div>
+    <div className={styles.tray} role="group" aria-label={label} data-tray={id}>
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          aria-label={o.says}
+          aria-pressed={o.value === value}
+          onClick={() => onPick(o.value)}
+        >
+          {o.value === value && <motion.i layoutId={`lens-${id}`} transition={LENS} />}
+          <span>{o.label}</span>
+        </button>
       ))}
-    </dl>
+    </div>
   );
 }
 
-function Checks({ way }: { way: Way }) {
+function Why({ way }: { way: Way }) {
+  const { lesson, letter, stop } = way;
+  if (!letter) return null;
+  const letters = Object.keys(lesson.wrong);
   return (
-    <ul className={styles.known}>
-      {CHECKS.map((c) => (
-        <li key={c} data-on={way.found.includes(c) || undefined}>
-          <CheckIcon of={c} size={30} />
-          <span>{c}</span>
-        </li>
-      ))}
-    </ul>
+    <section>
+      <div className={styles.row}>
+        <h5>Why {letter} is wrong</h5>
+        <Tray
+          id="letters"
+          label="Wrong choices"
+          value={letter}
+          options={letters.map((l) => ({ value: l, label: l, says: `Why ${l} is wrong` }))}
+          onPick={way.about}
+        />
+      </div>
+      <button
+        type="button"
+        className={styles.part}
+        data-tone="bad"
+        aria-pressed={stop === 0}
+        onClick={() => way.go(0)}
+      >
+        <MathText text={lesson.wrong[letter].say} />
+      </button>
+    </section>
   );
 }
 
-const STEPS = {
-  reading: ["", "Find three reasons", "Test your answer"],
-  math: ["", "Find the angle across from 9", "Find the short side"],
-};
-
-/** What the student is doing on the question right now. */
-function Doing({ way }: { way: Way }) {
+function Solve({ way }: { way: Way }) {
+  const { stops } = way.lesson;
+  const math = stops.some((s) => s.math);
   return (
-    <>
-      <section>
-        <h5>{STEPS[way.on][way.step]}</h5>
-        <p key={way.cue} className={styles.cue} aria-live="polite">
-          <MathText text={way.cue} />
-        </p>
-      </section>
-      {way.on === "reading" ? <Checks way={way} /> : <Rows on={way.on} known={false} />}
-    </>
+    <section>
+      <div className={styles.row}>
+        <h5>How to solve it</h5>
+      </div>
+      <ol className={styles.parts} data-math={math || undefined}>
+        {stops.map((s, i) => (
+          <li key={s.say}>
+            <button
+              type="button"
+              className={styles.part}
+              data-tone="good"
+              aria-pressed={way.stop === i + 1}
+              onClick={() => way.go(i + 1)}
+            >
+              {s.math && (
+                <span className={styles.math}>
+                  <MathText text={`\\(${s.math}\\)`} />
+                </span>
+              )}
+              <span>
+                <MathText text={s.say} />
+              </span>
+            </button>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 
@@ -97,110 +125,82 @@ function Ask() {
   );
 }
 
-export function Panel({ way }: { way: Way }) {
-  const { step, lesson, on } = way;
-  const [keys, setKeys] = useState(false);
-  const doing = step === 1 || step === 2;
-  const start = () => {
-    setKeys(false);
-    way.begin();
-  };
+/** Last, and always in reach. The card turns over, and the new question is on the other side. */
+function Again({ onAgain }: { onAgain?(): void }) {
+  const [flips, setFlips] = useState(0);
+  return (
+    <button
+      type="button"
+      className={styles.again}
+      onClick={() => {
+        setFlips((n) => n + 1);
+        if (onAgain) window.setTimeout(onAgain, 420);
+      }}
+    >
+      <motion.span
+        className={styles.card}
+        initial={false}
+        animate={{ rotateY: flips * 180, rotateZ: 9 }}
+        transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+      >
+        <AgainCard />
+      </motion.span>
+      <span className={styles.words}>
+        <b>Try one like it</b>
+        <small>A new question, same idea</small>
+      </span>
+    </button>
+  );
+}
+
+export function Panel({ way, onAgain }: { way: Way; onAgain?(): void }) {
+  const { lesson } = way;
+  const [keys, setKeys] = useState(!!lesson.calculator);
   return (
     <div className={styles.stack} data-keys={keys || undefined}>
       <div className={styles.glass}>
         <header className={styles.head}>
           <h4>Explanation</h4>
-          {on === "math" && (
-            <div className={styles.tray} role="group" aria-label="Ways to solve it">
-              {[false, true].map((k) => (
-                <button
-                  key={String(k)}
-                  type="button"
-                  aria-pressed={keys === k}
-                  onClick={() => setKeys(k)}
-                >
-                  {keys === k && (
-                    <motion.i
-                      layoutId="way-lens"
-                      transition={{ type: "spring", stiffness: 520, damping: 42 }}
-                    />
-                  )}
-                  <span>{k ? "Calculator" : "By hand"}</span>
-                </button>
-              ))}
-            </div>
+          {lesson.calculator ? (
+            <Tray
+              id="ways"
+              label="Ways to solve it"
+              value={keys ? "keys" : "hand"}
+              options={[
+                { value: "keys", label: "Calculator" },
+                { value: "hand", label: "By hand" },
+              ]}
+              onPick={(v) => setKeys(v === "keys")}
+            />
+          ) : (
+            // said until the first tap; its place stays, so nothing under it moves
+            <p className={styles.hint} data-said={way.touched || undefined}>
+              Tap any part to see it in the question
+            </p>
           )}
         </header>
-        {keys ? (
-          <div className={styles.keys}>
-            <CalculatorWalk lines={LINES} auto />
-          </div>
-        ) : (
-          <div className={styles.body} key={doing ? "doing" : "read"}>
-            {doing ? (
-              <Doing way={way} />
-            ) : (
-              <>
-                {step === 3 && (
-                  <section>
-                    <h5>Next time</h5>
-                    <p>
-                      <MathText text={lesson.carry} />
-                    </p>
-                  </section>
-                )}
-                <section>
-                  <h5>Why {lesson.yours.letter} is wrong</h5>
-                  <p>
-                    <MathText text={lesson.yours.why} />
-                  </p>
-                </section>
-                <section>
-                  <h5>How to solve it</h5>
-                  <p>
-                    <MathText text={lesson.how} />
-                  </p>
-                  <Rows on={on} known />
-                  <p>
-                    <MathText text={lesson.so} />
-                  </p>
-                </section>
-                <p className={styles.others}>
-                  You can also tap {on === "reading" ? "B or D" : "A or C"} to see why it
-                  doesn&apos;t work.
+        <div className={styles.body}>
+          <Why way={way} />
+          {keys && lesson.calculator ? (
+            <div className={styles.keys}>
+              <CalculatorWalk lines={lesson.calculator} auto />
+            </div>
+          ) : (
+            <>
+              <Solve way={way} />
+              <section>
+                <div className={styles.row}>
+                  <h5>Next time</h5>
+                </div>
+                <p>
+                  <MathText text={lesson.next} />
                 </p>
-              </>
-            )}
-          </div>
-        )}
+              </section>
+            </>
+          )}
+        </div>
       </div>
-
-      <div
-        className={styles.task}
-        data-doing={doing || undefined}
-        data-kind={step === 3 ? "mixed" : on === "reading" ? "rw" : "math"}
-      >
-        <TaskIcon of={step === 3 ? "again" : on} />
-        <span className={styles.words}>
-          <b>{step === 3 ? "Try one like it" : lesson.task}</b>
-          <small>
-            {step === 3
-              ? "A new question, same idea"
-              : doing
-                ? `Step ${step} of 2`
-                : "2 quick steps"}
-          </small>
-        </span>
-        {doing ? (
-          <button type="button" className={kit.quiet} onClick={way.skip}>
-            Skip
-          </button>
-        ) : (
-          <button type="button" className={kit.go} onClick={step === 0 ? start : undefined}>
-            Start
-          </button>
-        )}
-      </div>
+      <Again onAgain={onAgain} />
       <Ask />
     </div>
   );

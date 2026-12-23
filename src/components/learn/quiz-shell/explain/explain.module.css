@@ -521,3 +521,23 @@
   height: 100%;
   min-height: 0;
 }
+
+/* where the walk presses the calculator's own buttons (press-fit.ts) */
+.press {
+  position: fixed;
+  z-index: 2147482000;
+  width: 40px;
+  height: 40px;
+  margin: -20px;
+  border-radius: 50%;
+  background: rgb(249 181 72 / 0.45);
+  box-shadow: 0 0 0 2px #f9b548;
+  pointer-events: none;
+  animation: press 0.48s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes press {
+  from {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}

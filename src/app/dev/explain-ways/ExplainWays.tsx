@@ -13,13 +13,16 @@ import { portalFontVars } from "@/components/portal/fonts";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
 import { sampleQuestion, sampleReview } from "../explanation-layouts/sample";
-import { LESSONS, type On } from "./content";
-import { Board, InChoice, Passage } from "./OnQuestion";
+import { LESSONS, SAMPLES, type Lesson, type Sample } from "./content";
+import { lightFigure } from "./light-figure";
+import { MeaningProvider, Words } from "./Meaning";
+import { Board, Passage } from "./OnQuestion";
 import { Panel } from "./Panel";
 import { useWay } from "./use-way";
 import styles from "./ways.module.css";
 
 type Hosts = {
+  shell: HTMLElement;
   passage: HTMLElement | null;
   para: string;
   figure: HTMLElement;
@@ -33,17 +36,16 @@ const made = (tag: string, name: string) => {
   return el;
 };
 
-function useHosts(ready: boolean, on: On): Hosts | null {
+function useHosts(passage: boolean): Hosts | null {
   const [hosts, setHosts] = useState<Hosts | null>(null);
   useEffect(() => {
-    if (!ready) return;
     const added: HTMLElement[] = [];
     const timer = window.setInterval(() => {
       const shell = document.querySelector<HTMLElement>("[data-quiz-shell]");
       const section = shell?.querySelector<HTMLElement>('[data-ink-block="explanation"]');
       const group = shell?.querySelector<HTMLElement>('[role="radiogroup"]');
       const article = shell?.querySelector<HTMLElement>('[data-ink-block="passage"]') ?? null;
-      if (!shell || !section || !group || (on === "reading" && !article)) return;
+      if (!shell || !section || !group || (passage && !article)) return;
       window.clearInterval(timer);
       const put = (el: HTMLElement, into: (el: HTMLElement) => void) => {
         into(el);
@@ -51,6 +53,7 @@ function useHosts(ready: boolean, on: On): Hosts | null {
         return el;
       };
       setHosts({
+        shell,
         para: article?.querySelector("p")?.className ?? "",
         passage: article && put(made("div", "passage"), (el) => article.append(el)),
         figure: put(made("div", "figure"), (el) => group.before(el)),
@@ -67,94 +70,159 @@ function useHosts(ready: boolean, on: On): Hosts | null {
     return () => {
       window.clearInterval(timer);
       added.forEach((el) => el.remove());
-      setHosts(null);
     };
-  }, [ready, on]);
+  }, [passage]);
   return hosts;
 }
 
-export default function ExplainWays({ on, night }: { on: On; night: boolean }) {
+/** The explanation of one answered question, put onto the quiz screen. */
+function Explained({
+  lesson,
+  picked,
+  onAgain,
+}: {
+  lesson: Lesson;
+  picked: string;
+  onAgain?(): void;
+}) {
+  const hosts = useHosts(!!lesson.passage);
+  const way = useWay(lesson, picked);
+  const { now, bad, stop, letter, touched } = way;
+  useEffect(() => {
+    if (!hosts) return;
+    const spec = lesson.sample.extra?.figure_spec as
+      | { parts?: { id: string; values?: number[] }[] }
+      | undefined;
+    const values = Object.fromEntries((spec?.parts ?? []).map((p) => [p.id, p.values ?? []]));
+    const light = () => lightFigure(hosts.shell, { bars: now.bars, rows: now.rows, bad, values });
+    let undo = light();
+    if (undo || !(now.bars || now.rows)) return () => undo?.();
+    // the figure draws itself a moment after the question
+    const timer = window.setInterval(() => {
+      undo = light();
+      if (undo) window.clearInterval(timer);
+    }, 80);
+    return () => {
+      window.clearInterval(timer);
+      undo?.();
+    };
+  }, [hosts, lesson, now, bad]);
+  // what was tapped comes into view: on a phone the panel covers half of the question
+  useEffect(() => {
+    if (!hosts || (!touched && !now.figure && now.figure !== 0)) return;
+    const frame = requestAnimationFrame(() => {
+      const part =
+        hosts.shell.querySelector("[data-way-light]:not([data-way-light='off'])") ??
+        hosts.shell.querySelector("[data-state='good'], [data-state='bad']") ??
+        (now.figure === undefined ? null : hosts.figure.firstElementChild);
+      part?.scrollIntoView({
+        block: "center",
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [hosts, now, stop, letter, touched]);
+  if (!hosts) return null;
+  return (
+    <MeaningProvider words={lesson.meanings}>
+      {hosts.passage && createPortal(<Passage way={way} className={hosts.para} />, hosts.passage)}
+      {now.figure !== undefined && createPortal(<Board way={way} />, hosts.figure)}
+      {hosts.rows.map(({ letter: l, row, text }, i) => (
+        <span key={l} hidden>
+          {lesson.meanings && createPortal(<Words>{lesson.sample.choices[i]}</Words>, text)}
+          {createPortal(
+            <button
+              type="button"
+              className={styles.tapper}
+              aria-label={`About choice ${l}`}
+              onClick={() => way.about(l)}
+            />,
+            row
+          )}
+        </span>
+      ))}
+      {createPortal(<Panel way={way} onAgain={onAgain} />, hosts.aside)}
+    </MeaningProvider>
+  );
+}
+
+export default function ExplainWays({
+  of,
+  night,
+  right,
+}: {
+  of: Sample;
+  night: boolean;
+  right: boolean;
+}) {
   useMode(night);
   const mounted = useMounted();
-  const s = LESSONS[on].sample;
-  const questions = useMemo(() => [sampleQuestion(`way-${on}`, s)], [on, s]);
-  const reviews = useMemo(
-    () => ({ [questions[0].id]: sampleReview(s, { parts: false, right: false }) }),
-    [questions, s]
+  const first = LESSONS[of];
+  const lessons = useMemo(() => (first.twin ? [first, first.twin] : [first]), [first]);
+  const [index, setIndex] = useState(0);
+  // the first one is already answered; the one after it is the student's to answer
+  const [answers, setAnswers] = useState<Record<number, string>>({
+    0: right ? first.sample.correct : first.sample.picked,
+  });
+  const lesson = lessons[index];
+  const picked = answers[index];
+  const questions = useMemo(
+    () => lessons.map((l, i) => sampleQuestion(`way-${of}-${i}`, l.sample)),
+    [lessons, of]
   );
-  const hosts = useHosts(mounted, on);
-  const way = useWay(on);
-  // what the step is about comes into view: on a phone the panel covers half the question
-  const { step } = way;
-  useEffect(() => {
-    // the solved figure is part of the solution, so on a phone it is in view from the start
-    const figure = on === "math" && step === 0 && matchMedia("(max-width: 700px)").matches;
-    if (!hosts || step === 3 || (step === 0 && !figure)) return;
-    const part =
-      on === "math"
-        ? hosts.figure.firstElementChild
-        : step === 1
-          ? hosts.passage
-          : hosts.rows.find((r) => r.letter === LESSONS.reading.yours.letter)?.row;
-    const frame = requestAnimationFrame(() =>
-      part?.scrollIntoView({
-        block: on === "math" ? "center" : step === 1 ? "start" : "nearest",
-        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-      })
-    );
-    return () => cancelAnimationFrame(frame);
-  }, [hosts, on, step]);
-  const light = night ? "" : "&night=0";
+  const reviews = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.entries(answers).map(([i, letter]) => {
+          const { sample } = lessons[Number(i)];
+          const ok = letter === sample.correct;
+          return [
+            questions[Number(i)].id,
+            sampleReview({ ...sample, picked: letter }, { parts: false, right: ok }),
+          ];
+        })
+      ),
+    [answers, lessons, questions]
+  );
+  const query = (q: Sample, r = right, n = night) =>
+    `?q=${q}${r ? "&right=1" : ""}${n ? "" : "&night=0"}`;
   return (
-    <div data-step={way.step} data-on={on} className={styles.way}>
+    <div className={styles.way} data-explained={picked ? "" : undefined} data-of={of}>
       {mounted && (
         <div className={`kp-shell ${portalFontVars}`}>
           <QuizShell
             mode={modeFor("skill", { hasTutor: false })}
             questions={questions}
-            total={1}
-            attemptKey={`explain-way-${on}`}
-            index={0}
-            section={s.title}
+            total={lessons.length}
+            attemptKey={`explain-way-${of}`}
+            index={index}
+            section={lesson.sample.title}
             reviews={reviews}
-            hasCalculator={on === "math"}
-            onNavigate={() => {}}
+            hasCalculator={lesson.sample.subject === "math"}
+            onNavigate={setIndex}
             onExit={() => {}}
-            onSubmit={() => {}}
+            onSubmit={(_, answer) => setAnswers((a) => ({ ...a, [index]: answer }))}
             onFinish={() => {}}
           />
         </div>
       )}
-      {hosts && (
-        <>
-          {hosts.passage &&
-            createPortal(<Passage way={way} className={hosts.para} />, hosts.passage)}
-          {on === "math" && createPortal(<Board way={way} />, hosts.figure)}
-          {hosts.rows.map(({ letter, row, text }) => (
-            <span key={letter} hidden>
-              {createPortal(<InChoice way={way} letter={letter} />, text)}
-              {createPortal(
-                <button
-                  type="button"
-                  className={styles.tapper}
-                  aria-label={`About choice ${letter}`}
-                  aria-expanded={way.opened.includes(letter)}
-                  onClick={() => way.tapChoice(letter)}
-                />,
-                row
-              )}
-            </span>
-          ))}
-          {createPortal(<Panel way={way} />, hosts.aside)}
-        </>
+      {mounted && picked && (
+        <Explained
+          key={index}
+          lesson={lesson}
+          picked={picked}
+          onAgain={index + 1 < lessons.length ? () => setIndex(index + 1) : undefined}
+        />
       )}
       <nav className={styles.switch} aria-label="Samples">
-        {(["reading", "math"] as const).map((k) => (
-          <Link key={k} href={`?q=${k}${light}`} aria-current={k === on || undefined}>
-            {k === "math" ? "Math" : "Reading"}
+        {SAMPLES.map((k) => (
+          <Link key={k} href={query(k)} aria-current={k === of || undefined}>
+            {LESSONS[k].name}
           </Link>
         ))}
-        <Link href={`?q=${on}${night ? "&night=0" : ""}`}>{night ? "Light" : "Dark"}</Link>
+        <i />
+        <Link href={query(of, !right)}>{right ? "Show wrong" : "Show right"}</Link>
+        <Link href={query(of, right, !night)}>{night ? "Light" : "Dark"}</Link>
       </nav>
     </div>
   );

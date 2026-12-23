@@ -1,12 +1,14 @@
-/* /dev/explain-ways: what the three versions add to the quiz screen, in its own colors. */
+/* /dev/explain-ways: what the explanation adds to the quiz screen, in its own colors. */
 .way {
   --good: #12834a;
+  --bad: #c03a35;
 }
 :global(html[data-kp-mode="dark"]) .way {
   --good: #57e09a;
+  --bad: #ff9a92;
 }
 .way :global([data-ink-block="explanation"]) > :not([data-way-host]),
-.way :global([data-ink-block="passage"]) > :not([data-way-host]) {
+.way[data-explained] :global([data-ink-block="passage"]) > :not([data-way-host]) {
   display: none !important;
 }
 .way :global([data-explanation-marks]) {
@@ -16,60 +18,100 @@
   display: none !important;
 }
 
-/* the passage: a lesson's pieces to tap (lesson/steps/steps.module.css), at the passage's own size */
-.text[data-live] {
-  line-height: 1.95 !important;
-}
+/* the passage: the piece the panel is talking about lights up; what can be skipped goes gray */
 .piece {
-  margin: 0 -0.02em;
-  padding: 0.18em 0.22em;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--quiz-text) 9%, transparent);
+  border-radius: 6px;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
   transition:
-    background-color 200ms cubic-bezier(0.16, 1, 0.3, 1),
-    color 200ms cubic-bezier(0.16, 1, 0.3, 1);
+    background-color 300ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 400ms cubic-bezier(0.16, 1, 0.3, 1);
 }
-.piece[role="button"] {
-  cursor: pointer;
+/* the light reaches past the letters without moving them */
+.piece[data-state="good"] {
+  --light: color-mix(in srgb, var(--quiz-correct) 32%, transparent);
 }
-@media (hover: hover) and (pointer: fine) {
-  .piece[role="button"]:not([data-state]):hover {
-    background: color-mix(in srgb, var(--quiz-text) 18%, transparent);
-  }
+.piece[data-state="bad"] {
+  --light: color-mix(in srgb, var(--quiz-wrong) 32%, transparent);
 }
-.piece[data-state="right"] {
-  background: color-mix(in srgb, var(--quiz-correct) 18%, transparent);
+.piece:is([data-state="good"], [data-state="bad"]) {
+  background: var(--light);
+  box-shadow: 0 0 0 0.13em var(--light);
+}
+.piece[data-state="gray"] {
+  opacity: 0.3;
+}
+.fill {
+  padding: 0 0.15em;
+  border-bottom: 2px solid currentColor;
+  font-weight: 700;
+}
+.fill[data-tone="good"] {
   color: var(--good);
 }
-.piece[data-state="hint"] {
-  animation: hint 1.4s ease-in-out infinite;
+.fill[data-tone="bad"] {
+  color: var(--bad);
 }
-.piece:focus-visible,
-.tapper:focus-visible,
-.corner:focus-visible,
-.tiles button:focus-visible {
-  outline: 2px solid var(--quiz-text);
-  outline-offset: 2px;
-}
-@keyframes hint {
-  50% {
-    background: color-mix(in srgb, #f9b548 34%, transparent);
-  }
+.fill[data-tone="own"] {
+  border-bottom-style: dashed;
+  font-style: italic;
 }
 
-/* what is not in hand steps back */
-.way :global([data-quiz-pane]),
-.way :global([data-ink-choice]) {
-  transition: opacity 0.35s ease;
+/* how the second sentence follows from the first */
+.link {
+  display: flex;
+  min-height: 60px;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0;
+  font: 600 16px/1.35 var(--font-hanken, system-ui);
 }
-.way[data-on="reading"][data-step="1"] :global([data-quiz-pane="question"]),
-.way[data-on="math"]:is([data-step="1"], [data-step="2"]) :global([data-ink-choice]) {
-  opacity: 0.42;
+.link svg {
+  width: 44px;
+  height: 40px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.35;
+  transition: opacity 0.3s ease;
+}
+.link[data-on] svg {
+  color: var(--good);
+  opacity: 1;
+}
+.link b {
+  font-weight: 650;
 }
 
-/* the choices */
+/* the graph and the table: what is not being read steps back */
+.way [data-way-light] {
+  transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.way [data-way-light="off"] {
+  opacity: 0.22;
+}
+.way tr[data-way-light="off"] {
+  opacity: 0.4;
+}
+.way tr[data-way-light="good"] > * {
+  background: color-mix(in srgb, var(--quiz-correct) 26%, transparent);
+}
+.way tr[data-way-light="bad"] > * {
+  background: color-mix(in srgb, var(--quiz-wrong) 26%, transparent);
+}
+.way [data-way-number] {
+  fill: var(--good);
+  font: 700 15px var(--font-hanken, system-ui);
+  text-anchor: middle;
+}
+.way [data-way-number="bad"] {
+  fill: var(--bad);
+}
+
+/* the choices never grow: a tap changes what the panel says */
 .tapper {
   position: absolute;
   z-index: 1;
@@ -79,8 +121,9 @@
   background: none;
   cursor: pointer;
 }
-.tapper:focus-visible {
-  outline: 2px solid var(--quiz-accent);
+.tapper:focus-visible,
+.word:focus-visible {
+  outline: 2px solid var(--quiz-text);
   outline-offset: 2px;
 }
 @media (hover: hover) {
@@ -88,46 +131,68 @@
     background: color-mix(in srgb, var(--quiz-text) 6%, transparent);
   }
 }
-.note {
-  display: block;
-  overflow: hidden;
-  font-size: 0.88em;
-  font-weight: 500;
-  line-height: 1.4;
+
+/* a word that can be tapped for its meaning */
+.way
+  :global([data-choice-words]):has(~ [data-way-host] button, [data-way-host] button)
+  > :not([data-way-host]) {
+  display: none;
 }
-.note > * {
-  padding-top: 8px;
+.word {
+  position: relative;
+  z-index: 2;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline dotted;
+  text-decoration-color: color-mix(in srgb, currentColor 65%, transparent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.28em;
+  cursor: help;
 }
-.why {
-  display: block;
-  opacity: 0.9;
+.word::after {
+  position: absolute;
+  inset: -9px -6px;
+  content: "";
 }
-.checks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+.word[aria-expanded="true"] {
+  text-decoration-style: solid;
 }
-.checks > span {
-  display: inline-flex;
-  height: 32px;
-  align-items: center;
-  gap: 6px;
-  padding: 0 11px 0 8px;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--quiz-text) 8%, transparent);
-  font-size: 13px;
-  font-weight: 600;
-  opacity: 0.55;
+.meaning {
+  --paper: #fffaf2;
+  position: fixed;
+  z-index: 2147482000;
+  display: grid;
+  width: max-content;
+  max-width: 250px;
+  gap: 1px;
+  padding: 9px 14px 10px;
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow:
+    0 18px 44px -14px rgb(12 14 34 / 0.55),
+    0 2px 8px rgb(12 14 34 / 0.16);
+  color: #1d1a22;
+  font: 500 16px/1.4 var(--font-hanken, system-ui);
+  transform: translateY(-100%);
+  animation: meaning 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 }
-.checks > span[data-yes] {
-  background: color-mix(in srgb, var(--quiz-correct) 34%, transparent);
+.meaning[data-under] {
+  transform: none;
 }
-.checks > span[data-yes] svg {
-  color: var(--good);
+.meaning b {
+  font-weight: 700;
 }
-.checks > span:not([data-yes]) {
-  text-decoration: line-through;
-  text-decoration-thickness: 1.5px;
+:global(html[data-kp-mode="dark"]) .meaning {
+  --paper: #2a2a4a;
+  color: #f6f1e7;
+}
+@keyframes meaning {
+  from {
+    opacity: 0;
+  }
 }
 
 /* the figure */
@@ -167,21 +232,11 @@
 .plane > svg .bad {
   stroke: var(--quiz-wrong);
 }
-.plane > svg .good {
-  stroke: var(--quiz-correct);
-  stroke-width: 3;
-}
 .plane > svg .edge {
   stroke: var(--quiz-correct);
   stroke-width: 3.4;
 }
-.plane > svg .across {
-  stroke: var(--quiz-correct);
-  stroke-dasharray: none;
-  stroke-width: 1.6;
-}
-.tag,
-.corner {
+.tag {
   position: absolute;
   transform: translate(-50%, -50%);
   color: var(--quiz-ink);
@@ -194,81 +249,6 @@
 .tag[data-on="bad"] {
   color: var(--quiz-wrong);
 }
-.corner {
-  display: grid;
-  width: 38px;
-  height: 38px;
-  place-items: center;
-  border: 0;
-  border-radius: 50%;
-  background: none;
-  font-size: 14px;
-  cursor: pointer;
-  transition: background-color 200ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-.corner:not(:disabled)::after {
-  position: absolute;
-  inset: -5px;
-  border-radius: 50%;
-  content: "";
-}
-.corner:not(:disabled) {
-  background: color-mix(in srgb, var(--quiz-text) 13%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--quiz-text) 26%, transparent);
-}
-@media (hover: hover) and (pointer: fine) {
-  .corner:not(:disabled):hover {
-    background: color-mix(in srgb, var(--quiz-text) 24%, transparent);
-  }
-}
-.corner:disabled {
-  cursor: default;
-}
-.corner[data-picked] {
-  color: var(--quiz-wrong);
-}
-.corner[data-good] {
-  color: var(--good);
-}
-.corner[data-hint] {
-  animation: hint 1.4s ease-in-out infinite;
-}
-.tiles {
-  display: flex;
-  justify-content: center;
-  gap: 12px;
-  padding-top: 4px;
-}
-.tiles button {
-  display: grid;
-  min-width: 112px;
-  min-height: 56px;
-  place-items: center;
-  padding: 6px 20px;
-  border: 0;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--quiz-text) 11%, transparent);
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--quiz-text) 24%, transparent);
-  color: var(--quiz-text);
-  font-size: 19px;
-  cursor: pointer;
-  transition:
-    background-color 200ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-.tiles button:active {
-  transform: scale(0.96);
-}
-@media (hover: hover) and (pointer: fine) {
-  .tiles button:hover {
-    background: color-mix(in srgb, var(--quiz-text) 18%, transparent);
-  }
-}
-.tiles button[data-bad] {
-  background: color-mix(in srgb, var(--quiz-wrong) 20%, transparent);
-  color: var(--quiz-wrong);
-}
-
 /* the panes fill the column, as tall as the question beside them */
 .way :global(aside[data-quiz-scroll]) > section,
 .way :global(aside[data-quiz-scroll]) > section > div {
@@ -341,23 +321,14 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .lit,
-  .hint,
-  .corner[data-hint] {
+  .piece,
+  .link svg,
+  .way [data-way-light] {
+    transition: none;
+  }
+  .meaning {
     animation: none;
   }
-}
-
-/* the calculator: a row of its own in the bar */
-.calc {
-  flex: 1 1 100%;
-  order: 9;
-  min-width: 0;
-}
-.calc > div > div > button {
-  display: inline-flex;
-  align-items: center;
-  white-space: nowrap;
 }
 
 /* on a phone the triangle comes closer, and draws back when the wrong length needs the room */
@@ -376,10 +347,5 @@
   }
   .plane[data-slip] .tag {
     font-size: 14px;
-  }
-  .corner {
-    width: 23px;
-    height: 23px;
-    font-size: 9.5px;
   }
 }
