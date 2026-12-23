@@ -6,7 +6,8 @@ It stands in for the Matterhorn, whose free survey is too coarse: it draws the s
     python scripts/dev/heights-land.py huntington 62.9680 -150.8997
     python scripts/dev/places/assets.py 4k marble_cliff_01 marble_cliff_03 marble_cliff_05 snow_02 table_mountain_1_puresky qwantani_dawn_puresky
     for l in day night; do python scripts/dev/sharp-peak-scene.py $l /tmp/$l.exr 1920 1200 40; done
-    PLACE_DUSK=1 python scripts/dev/places/plate.py sharp-peak /tmp/day.exr /tmp/night.exr 14 -1.5 18 1.2 0.72
+    python scripts/dev/heights-night.py /tmp/night.exr /tmp/stars.exr -1.5 18 1 1 0.6 172 30
+    PLACE_DUSK=1 python scripts/dev/places/plate.py sharp-peak /tmp/day.exr /tmp/stars.exr 14 -1.5 18 1.2 0.72
 """
 import importlib
 import os
@@ -47,14 +48,20 @@ def snow(x, y, z, flat):
     return lie + 2.6 * patches(x, y, 330, 1) + 2.2 * patches(x, y, 70, 2) + np.interp(up, [600, 1400, 2400, 3600], [-14, -2, 1, 1])
 
 
-def flutes(x, y, z, p, n):
-    """The sharp ribs that sliding snow leaves down an Alaskan face."""
-    return 1.6 * h.laid(h.relief("marble_cliff_01"), p, n, 95) + 1.6 * h.laid(h.relief("marble_cliff_05"), p, n, 48)
+def ledges(x, y, z, p, n):
+    """Breaks across the walls that dip to one side, near together here and far apart there, with clean slabs between."""
+    wall = 1 - smooth(0.60, 0.85, n[..., 2])
+    tilt = z - 0.45 * x + 34 * patches(x, y, 380, 25) + 6 * patches(x, y, 60, 26)
+    out = 0
+    for apart, deep, seed in ((92, 9.0, 27), (38, 4.0, 28), (16, 1.6, 29)):
+        step = (tilt / apart) % 1
+        out = out + deep * (step - smooth(0.86, 1.0, step)) * smooth(-0.7, 0.6, patches(x, y, 460, seed))
+    return out * wall
 
 
-paint = h.stone_paint("granite", 95, (0.22, 0.42), (1.0, 0.97, 0.95), snow=(0.88, 0.91, 0.95), crack=0.75)
-rock = ((26, "marble_cliff_03", 560), (14, "marble_cliff_01", 270), (11, "marble_cliff_05", 170), (6, "marble_cliff_05", 78), (2.6, "marble_cliff_03", 40))
-walls = dict(rock=rock, snow=snow, raw=0.25, face=0.02, calm=flutes)
+paint = h.stone_paint("granite", 95, (0.22, 0.42), (1.0, 0.97, 0.95), snow=(0.88, 0.91, 0.95), crack=0.5)
+rock = ((26, "marble_cliff_05", 900), (13, "marble_cliff_01", 420), (6, "marble_cliff_05", 190), (1.8, "marble_cliff_03", 80))
+walls = dict(rock=rock, snow=snow, raw=0.25, face=0.02, calm=ledges)
 h.mountains(land, "near", 260, 3900, HALF, paint, rows=1500, cols=1500, fill=1.1, **walls)
 # its face is seen nearly square on: rows close enough together to climb it in even steps
 h.mountains(land, "peak", 3840, 6500, HALF, paint, rows=4000, cols=1900, fill=3.0, **walls)
