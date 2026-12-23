@@ -15,6 +15,7 @@ KINDS = {
     "sage": dict(stems=30, forks=(8, 6), wide=1.0, tall=0.75, thick=0.009, bend=0.28, up=0.45, leaves=5, leaf=0.020, foot=(0.09, 0.07, 0.055), mid=(0.235, 0.235, 0.155), tip=(0.37, 0.37, 0.25)),
     "snakeweed": dict(stems=260, forks=(4,), wide=0.55, tall=0.36, thick=0.0025, bend=0.14, up=0.55, leaves=1, leaf=0.010, foot=(0.14, 0.105, 0.07), mid=(0.33, 0.255, 0.13), tip=(0.50, 0.40, 0.19)),
     "ricegrass": dict(stems=420, forks=(), wide=0.55, tall=0.50, thick=0.0016, bend=0.42, up=0.80, leaves=0, leaf=0, foot=(0.17, 0.13, 0.08), mid=(0.42, 0.34, 0.20), tip=(0.60, 0.50, 0.32)),
+    "skeleton": dict(stems=20, forks=(6, 5), wide=1.1, tall=0.42, thick=0.0095, bend=0.42, up=0.05, leaves=0, leaf=0, foot=(0.15, 0.125, 0.105), mid=(0.30, 0.26, 0.225), tip=(0.42, 0.375, 0.33)),
     "litter": dict(stems=26, forks=(3,), wide=0.55, tall=0.03, thick=0.0028, bend=0.25, up=0.0, leaves=0, leaf=0, foot=(0.30, 0.24, 0.18), mid=(0.38, 0.31, 0.23), tip=(0.46, 0.38, 0.28)),
     "yucca": dict(stems=170, forks=(), wide=1.0, tall=0.75, thick=0.0085, bend=0.07, up=0.42, leaves=0, leaf=0, foot=(0.33, 0.28, 0.17), mid=(0.15, 0.185, 0.075), tip=(0.25, 0.25, 0.12)),
     "juniper": dict(stems=34, forks=(10, 10), wide=2.6, tall=2.9, thick=0.035, bend=0.22, up=0.50, leaves=12, leaf=0.034, foot=(0.13, 0.10, 0.08), mid=(0.055, 0.070, 0.028), tip=(0.105, 0.125, 0.050)),
