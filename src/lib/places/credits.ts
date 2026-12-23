@@ -177,6 +177,11 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     where: "Yosemite Valley, California",
     survey: "usgs",
   },
+  "meadow-tarn": {
+    name: "The meadow tarn",
+    where: "The Nydiver Lakes and the Ritter Range, California",
+    survey: "usgs",
+  },
   savanna: {
     name: "The savanna",
     where: "Kilimanjaro, Tanzania, from Amboseli, Kenya",

@@ -30,6 +30,7 @@ export const PLACE_NAMES = [
   "forest-stream",
   "pale-towers",
   "great-canyon",
+  "meadow-tarn",
   "blue-ridges",
   "red-buttes",
   "waterfall-pool",
