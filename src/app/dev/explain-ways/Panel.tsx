@@ -15,9 +15,12 @@ const OUT = [0.16, 1, 0.3, 1] as const;
 const LINES = [
   {
     line: "3\\cdot2\\cdot\\frac{9}{\\sqrt{3}}",
-    why: "The short side, doubled for a full side, times three sides.",
+    why: "This doubles the short side to get a full side, then multiplies by the three sides.",
   },
-  { line: "18\\sqrt{3}", why: "The same number, so the answer is B." },
+  {
+    line: "18\\sqrt{3}",
+    why: "Choice B gives the same number, so it's the answer.",
+  },
 ];
 
 /** The solution, row by row. While the student works on the figure, what is not found yet is a "?". */
@@ -138,6 +141,14 @@ export function Panel({ way }: { way: Way }) {
               <Doing way={way} />
             ) : (
               <>
+                {step === 3 && (
+                  <section>
+                    <h5>Next time</h5>
+                    <p>
+                      <MathText text={lesson.carry} />
+                    </p>
+                  </section>
+                )}
                 <section>
                   <h5>Why {lesson.yours.letter} is wrong</h5>
                   <p>
@@ -150,18 +161,13 @@ export function Panel({ way }: { way: Way }) {
                     <MathText text={lesson.how} />
                   </p>
                   <Rows on={on} known />
-                  {lesson.so && <p>{lesson.so}</p>}
+                  <p>
+                    <MathText text={lesson.so} />
+                  </p>
                 </section>
-                {step === 3 && (
-                  <section>
-                    <h5>Next time</h5>
-                    <p>
-                      <MathText text={lesson.carry} />
-                    </p>
-                  </section>
-                )}
                 <p className={styles.others}>
-                  Tap {on === "reading" ? "B or D" : "A or C"} to see why it&apos;s wrong.
+                  You can also tap {on === "reading" ? "B or D" : "A or C"} to see why it
+                  doesn&apos;t work.
                 </p>
               </>
             )}

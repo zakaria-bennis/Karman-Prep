@@ -20,7 +20,7 @@
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto auto;
   gap: 12px;
-  min-height: 100%;
+  height: 100%;
   color: var(--ink);
   font: 500 16px/1.4 var(--font-hanken, system-ui);
 }
@@ -56,6 +56,16 @@
     var(--lift),
     inset 0 0 0 1px var(--glass-edge),
     inset 0 1px 0 1px var(--glass-shine);
+}
+
+/* a long explanation scrolls in its own pane; the next step and the tutor stay where they are */
+@media (min-width: 701px) {
+  .glass {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--lens-edge) transparent;
+  }
 }
 
 /* ---- the name of the panel ---- */
@@ -109,7 +119,7 @@
 .rows > div {
   display: grid;
   grid-template-columns: 96px minmax(0, 1fr);
-  min-height: 46px;
+  min-height: 40px;
   align-items: center;
 }
 .rows > div + div {
@@ -300,6 +310,7 @@
 
 @media (max-width: 700px) {
   .stack {
+    height: auto;
     gap: 8px;
     grid-template-rows: auto auto auto;
   }

@@ -27,8 +27,8 @@ export function useWay(on: On) {
     next(
       1,
       on === "reading"
-        ? "Tap the words that show each check was already fine."
-        : "The height cuts the board in half. Tap the angle across from 9."
+        ? "Tap the words that show each thing she checks had already been taken care of."
+        : "The height cuts the triangle in half. Tap the angle that's across from the side labeled 9."
     );
   const skip = () => next(3);
 
@@ -39,14 +39,22 @@ export function useWay(on: On) {
       setMisses((m) => m + 1);
       return setCue(
         misses >= 1
-          ? "Look for the word “though”. It starts two of them."
-          : "That is what happens. Look for why it wasn't needed."
+          ? "Try looking for the word “though”, because it starts two of the three."
+          : "That tells you what happens. Look for the part that says it was already taken care of."
       );
     }
     const now = [...found, check];
     setFound(now);
-    if (now.length === 3) return next(2, "Now test an answer against all three. Tap yours.");
-    setCue(now.length === 1 ? "Yes. Two more like it." : "Yes. One more.");
+    if (now.length === 3)
+      return next(
+        2,
+        "You found all three. Now tap your answer to see how many of them it explains."
+      );
+    setCue(
+      now.length === 1
+        ? "That's one of them, and there are two more to find."
+        : "That's two of them, so there's just one more to find."
+    );
   };
 
   const tapChoice = (letter: string) => {
@@ -56,7 +64,9 @@ export function useWay(on: On) {
       if (letter === "C") return next(3);
       const n = COVERS[letter].length;
       return setCue(
-        n ? `${letter} fits ${n} of the 3. Now tap C.` : `${letter} fits none of them.`
+        n
+          ? `Choice ${letter} only explains ${n} of the 3. Now tap C to see how it compares.`
+          : `Choice ${letter} doesn't explain any of them. Try another one.`
       );
     }
     setOpened((o) => (o.includes(letter) ? o.filter((x) => x !== letter) : [...o, letter]));
@@ -68,13 +78,13 @@ export function useWay(on: On) {
     if (c === "side")
       return next(
         2,
-        "Across from \\(60^\\circ\\) is \\(\\sqrt{3}\\) times the short side. So what is the short side?"
+        "That's right, 9 is across from \\(60^\\circ\\), so it's \\(\\sqrt{3}\\) times the short side. How would you get the short side from 9?"
       );
     setMisses((m) => m + 1);
     setCue(
       c === "foot"
-        ? "That one is across from the slanted edge. Find the corner that 9 doesn't touch."
-        : "That one is across from the short side. Find the corner that 9 doesn't touch."
+        ? "That angle is across from the slanted side. Look for the corner that the 9 doesn't touch."
+        : "That angle is across from the short side. Look for the corner that the 9 doesn't touch."
     );
   };
 
@@ -82,7 +92,9 @@ export function useWay(on: On) {
     if (step !== 2) return;
     setMove(m);
     if (m === "over") return next(3);
-    setCue("Too long. The corner isn't \\(60^\\circ\\) anymore. Try the other one.");
+    setCue(
+      "That makes the short side too long, and the corner isn't \\(60^\\circ\\) anymore. Try dividing instead."
+    );
   };
 
   return {
