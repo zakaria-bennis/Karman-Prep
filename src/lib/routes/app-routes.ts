@@ -115,6 +115,7 @@ export const APP_ROUTES: readonly string[] = [
   "/api/tutor/link/[service]/start",
   "/api/view-as",
   "/api/webhooks/cal",
+  "/api/webhooks/clerk",
   "/api/webhooks/fireflies-transcript",
   "/api/webhooks/slack",
   "/api/webhooks/stripe-connect",
