@@ -1,0 +1,79 @@
+# ============================================================
+# Is karmanprep.com up? Asked from outside, every half hour.
+#
+# It asks the home page and /api/up (the Worker and its database). A miss is tried three times over two
+# minutes, so one lost request is not called an outage. It emails once when the site goes down and once
+# when it is back, never every half hour in between: a run compares itself with the run before it.
+#
+# Uses the same three secrets as audit-alert.yml: RESEND_API_KEY, RESEND_FROM_EMAIL, AUDIT_ALERT_RECIPIENT.
+# If the email cannot be sent the run still fails, so GitHub's own notice is the second way he hears.
+# ============================================================
+
+name: Is the site up
+
+on:
+  schedule:
+    # off the hour: GitHub starts late when everyone asks at once
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+
+concurrency:
+  group: site-up
+  cancel-in-progress: false
+
+jobs:
+  ask:
+    name: Ask karmanprep.com
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Ask the home page and the database
+        id: ask
+        run: |
+          down=""
+          for path in / /api/up; do
+            for try in 1 2 3; do
+              code=$(curl -s -o /dev/null -L -m 20 -w '%{http_code}' "https://karmanprep.com$path" || true)
+              echo "$path try $try: $code"
+              # 401 is the site password's own page: the site is up behind it
+              case "$code" in 200 | 401) break ;; esac
+              if [ "$try" = 3 ]; then down="$down $path ($code)"; else sleep 40; fi
+            done
+          done
+          echo "down=$down" >> "$GITHUB_OUTPUT"
+
+      - name: How the last run ended
+        id: before
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/site-up.yml/runs?status=completed&per_page=1" \
+            --jq '.workflow_runs[0].conclusion // "success"' || echo success)
+          echo "last=$last" >> "$GITHUB_OUTPUT"
+
+      - name: Email him when it changed
+        if: (steps.ask.outputs.down != '') != (steps.before.outputs.last == 'failure')
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          FROM: ${{ secrets.RESEND_FROM_EMAIL }}
+          TO: ${{ secrets.AUDIT_ALERT_RECIPIENT }}
+          DOWN: ${{ steps.ask.outputs.down }}
+        run: |
+          if [ -n "$DOWN" ]; then
+            subject="karmanprep.com is down"
+            text="It did not answer three times in a row:$DOWN. Open Claude and say: the site is down. You will get one more email when it is back."
+          else
+            subject="karmanprep.com is back"
+            text="It answers again."
+          fi
+          curl -sS --fail-with-body -X POST https://api.resend.com/emails \
+            -H "Authorization: Bearer $RESEND_API_KEY" -H "Content-Type: application/json" \
+            -d "$(jq -n --arg from "$FROM" --arg to "$TO" --arg s "$subject" --arg t "$text" \
+              '{from: $from, to: [$to], subject: $s, text: $t}')"
+
+      - name: Down
+        if: always() && steps.ask.outputs.down != ''
+        run: exit 1

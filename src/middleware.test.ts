@@ -125,18 +125,25 @@ it("keeps only the Cal OAuth routes open, not every path starting with /api/cal"
   }
   expect(protect).toHaveBeenCalledTimes(5);
 });
-it("keeps /api/build open by its exact address only", async () => {
+it("keeps /api/build and /api/up open by their exact addresses only", async () => {
   vi.stubEnv("NEXT_PUBLIC_KARMAN_LAUNCHED", "true");
   vi.stubEnv("NODE_ENV", "production");
   const { karmanAuth: middleware } = await import("./middleware");
   const protect = vi.fn().mockResolvedValue(undefined);
   const auth = Object.assign(vi.fn().mockResolvedValue({ userId: null }), { protect });
   const run = middleware as unknown as (a: typeof auth, request: NextRequest) => Promise<Response>;
-  await run(auth, new NextRequest("https://karmanprep.com/api/build"));
-  expect(protect).not.toHaveBeenCalled();
-  for (const path of ["/api/build-x", "/api/builds", "/api/build/other"])
+  for (const path of ["/api/build", "/api/up"])
     await run(auth, new NextRequest("https://karmanprep.com" + path));
-  expect(protect).toHaveBeenCalledTimes(3);
+  expect(protect).not.toHaveBeenCalled();
+  for (const path of [
+    "/api/build-x",
+    "/api/builds",
+    "/api/build/other",
+    "/api/up/other",
+    "/api/upload",
+  ])
+    await run(auth, new NextRequest("https://karmanprep.com" + path));
+  expect(protect).toHaveBeenCalledTimes(5);
 });
 it("keeps the maintenance gate on look-alike /api/cal paths", async () => {
   vi.stubEnv("NEXT_PUBLIC_KARMAN_LAUNCHED", "false");
