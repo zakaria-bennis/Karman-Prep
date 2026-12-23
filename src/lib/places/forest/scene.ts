@@ -5,8 +5,23 @@ const shader = /* glsl */ `
 vec2 stir(vec2 at, float far) {
   float near = smoothstep(170., 40., far) * smoothstep(1., .55, at.y);
   float gust = noise(vec2(uTime * .013, uTime * .004) + at * .1) - .5;
+  // the clouds go by far overhead, slower toward the horizon and still behind the ridges, so nothing tears
+  float high = smoothstep(.30, .02, at.y) * smoothstep(0., .12, at.x) * smoothstep(1., .88, at.x);
+  at.x += high * (sin(uTime * .0047) * .030 + sin(uTime * .0113 + 1.) * .008);
   return at + near * vec2(gust * .0042 + sin(uTime * 1.3 + at.x * 46.) * .00035,
                           sin(uTime * 1.1 + at.x * 60.) * .00025);
+}
+// sharp small stars, as the eye sees them: a few bright, most faint, fewer near the horizon and behind cloud
+vec3 stars(vec3 dir, float glow) {
+  dir = normalize(dir);
+  vec2 p = vec2(atan(dir.x, dir.y), dir.z) * 62., cell = floor(p);
+  float r = fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);
+  vec2 off = .2 + .6 * vec2(fract(r * 57.31), fract(r * 131.7));
+  float size = length(fwidth(p)) * .62, d = length(p - cell - off);
+  float bright = pow(fract(r * 917.3), 7.) * .9 + .07;
+  float shimmer = .86 + .14 * sin(mod(uTime * (.9 + r), 6.28318) + r * 80.);
+  return mix(vec3(.80, .88, 1.), vec3(1., .92, .82), fract(r * 23.7)) * bright * shimmer * step(.52, r)
+    * exp(-d * d / (size * size)) * smoothstep(.02, .16, dir.z) * glow;
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float through = 1., mist = 0., a = 70.;
@@ -26,7 +41,10 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   }
   float sun = exp(-pow(dir.x / dir.y / uHalf + 1.1, 2.) / .9);
   vec3 day = mix(vec3(.40, .48, .60), vec3(1.23, .99, .72), sun);
-  vec3 night = mix(vec3(.072, .099, .144), vec3(.135, .153, .18), sun * .35);
+  vec3 night = mix(vec3(.062, .088, .130), vec3(.150, .180, .222), sun * .8);
+  if (far > 50000.) light += stars(dir, 1.) * (1. - uLight) * .5;
+  // by moonlight the eye loses what the moon does not reach
+  else light = mix(light * clamp(pow(dot(light, vec3(.34)) / .030, .20), .45, 1.12), light, uLight);
   return light * through + mix(night, day, uLight) * mist;
 }
 `;

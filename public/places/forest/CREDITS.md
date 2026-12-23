@@ -1,3 +1,4 @@
-- Trees: Fir Tree 01 and Pine Tree 01, Poly Haven, CC0.
-- Skies: Kloppenheim 06 (Pure Sky) and Qwantani Moonrise (Pure Sky), Poly Haven, CC0.
+- Trees: Fir Tree 01, Pine Tree 01 and Fir Sapling Medium, Poly Haven, CC0. The bare trees are the same scans without their needles.
+- Skies: Kloppenheim 06 (Pure Sky), Qwantani Moonrise (Pure Sky) and, for the night's thin cloud, Kloppenheim 07 (Pure Sky), Poly Haven, CC0.
 - Land: SRTM elevation through AWS Terrain Tiles (N47W122), public domain (NASA, USGS).
+- The night's stars are drawn by the page.
