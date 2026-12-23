@@ -13,7 +13,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   vec2 ground = spot(dir, near);
   light *= 1. + shimmer(ground, near, 60.) * .20;
   // the moon goes behind thin cloud, here and there
-  light *= moon(at, .52, 1.08);
+  light *= moon(at, .74, 1.08);
   // warm dust in the air, thick along the ground, brighter toward the sun
   float sun = exp(-pow(dir.x / dir.y / uHalf + 1.25, 2.) / 1.0);
   float drift = .75 + .5 * two(vec2(at.x * .7, .4), vec2(-.0013, .0006));

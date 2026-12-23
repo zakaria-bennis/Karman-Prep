@@ -26,7 +26,7 @@ export const SURVEYS = {
     terms: "Public domain",
   },
   srtm: {
-    land: "Serbia, South Africa and western Washington",
+    land: "Serbia, South Africa, Kilimanjaro, the Altai and western Washington",
     by: "Shuttle Radar Topography Mission, NASA and the U.S. Geological Survey",
     href: "https://www.earthdata.nasa.gov",
     terms: "Public domain",
@@ -176,6 +176,16 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     name: "The winter valley",
     where: "Yosemite Valley, California",
     survey: "usgs",
+  },
+  savanna: {
+    name: "The savanna",
+    where: "Kilimanjaro, Tanzania, from Amboseli, Kenya",
+    survey: "srtm",
+  },
+  "golden-steppe": {
+    name: "The golden steppe",
+    where: "The Kurai steppe and the North Chuya range, Altai, Russia",
+    survey: "srtm",
   },
   "sharp-peak": {
     name: "The sharp peak",

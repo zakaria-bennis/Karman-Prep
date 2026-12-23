@@ -72,9 +72,11 @@ float haze9(vec2 at, vec3 dir, float thick, float fall) {
   for (int i = 0; i < 9; i++) sum += haze(dir, min(far9(at, i), 30000.), thick, fall);
   return sum / 9.;
 }
-// moonlight through thin cloud: "low" behind it. In the picture's own plane, so no edge shows in it
+// moonlight through thin cloud: "low" behind it. In the picture's own plane, so no edge shows in it; so wide and
+// so soft that the land only dims and clears, since a patch crossing the grass under a clear sky draws the eye
 float moon(vec2 at, float low, float high) {
-  return mix(mix(low, high, clouded(at * vec2(2600., 1900.), 2600., 0.)), 1., uLight);
+  float c = two(at * vec2(.7, .4) + CLOUDS, vec2(.0021, .0008));
+  return mix(mix(high, low, smoothstep(.20, .85, c)), 1., uLight);
 }
 // the sky slides a little and comes back, over minutes
 vec2 skies(vec2 at, float wide) {
