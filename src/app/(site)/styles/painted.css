@@ -3651,6 +3651,17 @@ html.claim-go .ks .claim .fine {
 .ks.lit.theming * {
   transition-duration: 1.3s !important;
 }
+/* at dusk the sunset is brightest just behind the headline's first line, so its patch reaches higher */
+@media (min-width: 1101px) {
+  .ks.lit[data-mode="dark"] .claim .mist {
+    background: radial-gradient(
+      ellipse 64% 66% at 26% 48%,
+      color-mix(in srgb, var(--mist) 50%, transparent),
+      color-mix(in srgb, var(--mist) 30%, transparent) 52%,
+      transparent 78%
+    );
+  }
+}
 /* the snow and the mist are the light part of the dusk: the band behind words is a little fuller there */
 .ks.lit[data-mode="dark"] .sect > .mist {
   background: color-mix(in srgb, var(--mist) 60%, transparent);
