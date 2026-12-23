@@ -230,8 +230,7 @@ p = coast.Paint("floor")
 deep.data.materials.append(p.finish((0.012, 0.026, 0.032, 1), 1.0))
 
 if h.light == "night":
-    coast.stars("rogland_moonlit_night", -150)
-    coast.sun(106, 27, 1.0)
+    coast.stars(64.25, 3, 2.0, left=106, high=27, power=1.0)
 else:
     coast.sky("scythian_tombs_puresky", 76, 13, 7.0, (1, 0.77, 0.54), 0.62, 20.0, (0.98, 1.0, 1.05), 1.1)
     coast.sun(80, 21)

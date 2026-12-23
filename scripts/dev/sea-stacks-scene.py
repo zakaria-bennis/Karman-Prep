@@ -6,7 +6,6 @@ and trees are scanned. public/places/sea-stacks/CREDITS.md names it all.
     python scripts/dev/sea-stacks-rock.py
     python scripts/dev/deserts-kit.py scans 4K Rock026
     python $A 8k aristea_wreck_puresky
-    python $A 4k aarfontein_night    (and once more at 16k, as aarfontein_night_16k.hdr, for plate.py)
     python $A 4k marble_cliff_02 marble_cliff_03 marble_cliff_05 rock_face_03 damp_beach_sand coast_sand_02 aerial_grass_rock
     python $A 1k fir_tree_01
     python $A 2k namaqualand_boulder_02 namaqualand_boulder_03 namaqualand_boulder_04 namaqualand_boulder_06 boulder_01
@@ -203,8 +202,7 @@ size = 0.012 + 0.016 * rng.pareto(1.9, len(q)).clip(0, 9)
 kit.scatter("pebbles", stones, np.stack([q[:, 0], q[:, 1], ground(q[:, 0], q[:, 1]) - size * 0.12], -1), size, [1] * 5, 0.5)["not_rock"] = True
 
 if light == "night":
-    land.stars("aarfontein_night", 20)
-    land.sun(70, 26, 0.9)
+    land.stars(48.2, 262, 14.0, left=70, high=26, power=0.9)
 else:
     land.sky("aristea_wreck_puresky", 104, 47, 3.0, (1, 0.93, 0.84), 0.62, 9.0, (0.96, 1.0, 1.06), 1.1)
     land.sun(74, 30, 3.4)

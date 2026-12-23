@@ -392,15 +392,32 @@ def sun(left, high, power=None):
         o.data.energy = power
 
 
-def stars(asset, turn, level=0.034):
-    """Lights the place, and what its water mirrors, with the photographed night that plate.py lays behind the land:
-    `turn` as in PLACE_STARS. `level`: how bright the middle of the sky is. The lamp is the moon: aim it with `sun`."""
+def stars(latitude, facing, hour, moonlit=0.045, left=100, high=30, power=1.0):
+    """Lights the place, and what its water mirrors, with the very night plate.py lays behind the land: give it the
+    same PLACE_STARS (its `moon` is minus `left`). The lamp is the moon, `left` degrees left of straight ahead."""
+    import camera
+    import cv2
+
+    size, wide = 1536, 6144
+    lon, lat = np.meshgrid((np.arange(wide) + 0.5) / wide * math.tau - math.pi, (np.arange(wide // 4) + 0.5) / wide * math.tau)
+    x, y, z = np.sin(lon) * np.cos(lat), np.cos(lon) * np.cos(lat), np.sin(lat)
+    above = np.zeros((*x.shape, 3), "f4")
+    for turn, pitch in ((0, 0), (90, 0), (180, 0), (270, 0), (0, 90)):  # five sides of a box, then one round picture
+        c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+        right, ahead, up = x * c - y * s, x * s + y * c, z
+        if pitch:
+            right, ahead, up = x, z, -y
+        mine = (ahead > 0) & (np.abs(right) <= ahead * 1.001) & (np.abs(up) <= ahead * 1.001)
+        view = camera.night_sky(size, size, pitch, 45, latitude, facing + turn, hour, moonlit, -left - turn)
+        at = [((v / np.maximum(ahead, 1e-3) + 1) / 2 * size - 0.5).astype("f4") for v in (right, -up)]
+        above[mine] = cv2.remap(view, *at, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)[mine]
+    pix = np.ones((wide // 2, wide, 4), "f4")
+    pix[wide // 4 :, :, :3] = above
+    pix[: wide // 4, :, :3] = above[0].mean(0) * 0.25  # no light from below but what the land gives back
+    img = bpy.data.images.new("night", wide, wide // 2, float_buffer=True, is_data=True)
+    img.pixels.foreach_set(pix.ravel())
+    img.update()
     scene = bpy.context.scene
-    img = bpy.data.images.load(f"{kit.ASSETS}/{asset}/{asset}.hdr")
-    w, h = img.size
-    pix = np.empty(w * h * 4, "f4")
-    img.pixels.foreach_get(pix)
-    above = pix.reshape(h, w, 4)[h * 5 // 8 :, :, :3] @ np.array([0.2126, 0.7152, 0.0722], "f4")
     world = bpy.data.worlds.new("sky")
     scene.world = world
     world.use_nodes = True
@@ -410,11 +427,12 @@ def stars(asset, turn, level=0.034):
     link(where.outputs["Generated"], place_.inputs[0])
     link(place_.outputs[0], photo.inputs[0])
     link(photo.outputs[0], nodes["Background"].inputs[0])
-    nodes["Background"].inputs[1].default_value = level / float(np.median(above))
-    place_.inputs["Rotation"].default_value = (0, 0, -math.radians(turn) - math.pi / 2)
+    place_.inputs["Rotation"].default_value = (0, 0, -math.pi / 2)
     lamp = bpy.data.lights.new("sun", "SUN")
-    lamp.angle, lamp.color = 0.009, (0.93, 0.97, 1)
-    scene.collection.objects.link(bpy.data.objects.new("sun", lamp))
+    lamp.energy, lamp.angle, lamp.color = power, 0.009, (1, 1, 1)
+    o = bpy.data.objects.new("sun", lamp)
+    o.rotation_euler = (math.radians(90 - high), 0, math.radians(left) + math.pi)
+    scene.collection.objects.link(o)
 
 
 def photograph(out, width, height, samples, eye, pitch, half, night=False):
