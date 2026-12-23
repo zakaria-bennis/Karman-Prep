@@ -1,10 +1,12 @@
-"""Fern gully: low among ferns in a wet green cleft, mossy rock on both sides, trees leaning over and light coming
-down through their leaves; by night only the moon finds its way in.
+"""Fern gully: low among ferns in a wet green cleft, mossy rock on both sides, beeches and hazels leaning over and the
+sun coming down through their leaves; by night only the moon finds its way in. Every leaf is a photograph of a real one.
 
-    python scripts/dev/places/assets.py 2k fern_02 rock_moss_set_01 rock_moss_set_02 tree_small_02 island_tree_01 \\
-        root_cluster_01 root_cluster_02 dead_tree_trunk_02 forest_leaves_03 mossy_rock shrub_02 jolcham_oak_bark_01 kloofendal_misty_morning_puresky
-    python scripts/dev/fern-gully-scene.py day /tmp/day.exr 1920 1200 96      (then night)
-    python scripts/dev/places/plate.py fern-gully /tmp/day.exr /tmp/night.exr 0.95 9 35
+    python scripts/dev/places/assets.py 2k fern_02 rock_moss_set_01 rock_moss_set_02 moss_01 mossy_rock dead_tree_trunk_02 \\
+        root_cluster_01 leaves_forest_ground shrub_02 celandine_01 grass_medium_01 dry_branches_medium_01 \\
+        jolcham_oak_bark_01 trident_maple_bark kloofendal_misty_morning_puresky
+    (and from ambientCG, unpacked beside them: LeafSet004 009 011 014 016 024)
+    python scripts/dev/fern-gully-scene.py day /tmp/day.exr 2560 1600 192      (then night, then where)
+    PLACE_STARS=44:90:20:0.045:-18 python scripts/dev/places/plate.py fern-gully /tmp/day.exr /tmp/night.exr 0.95 9 35
 """
 import importlib.util
 import os
@@ -13,9 +15,10 @@ import sys
 import numpy as np
 
 here = os.path.dirname(os.path.abspath(__file__))
-spec = importlib.util.spec_from_file_location("woods", os.path.join(here, "woods-kit.py"))
-woods = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(woods)
+spec = importlib.util.spec_from_file_location("trees", os.path.join(here, "woods-trees.py"))
+trees = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(trees)
+woods, bpy = trees.woods, trees.bpy
 kit, rng = woods.kit, woods.rng
 
 light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:6])
@@ -32,10 +35,11 @@ def land(x, y):
     x, y = np.asarray(x, float), np.asarray(y, float)
     side = np.abs(x - middle(y))
     wall = np.clip((side - 1.3) / 5.5, 0, 2.2)
-    return 5.2 * wall**1.25 + 0.075 * np.maximum(y, 0) + 0.16 * np.sin(x * 1.1 + y * 0.4) * np.sin(y * 0.7 - x * 0.3)
+    rough = 0.10 * np.sin(x * 2.2 + 1.7 * np.sin(y * 1.3)) * np.sin(y * 1.9 + 1.5 * np.sin(x)) + 0.035 * np.sin(x * 5.7 + 2 * np.sin(y * 3)) * np.sin(y * 5.3 + x)
+    return rough + 5.2 * wall**1.25 + 0.075 * np.maximum(y, 0) + 0.16 * np.sin(x * 1.1 + y * 0.4) * np.sin(y * 0.7 - x * 0.3)
 
 
-woods.ground(land, woods.surface("forest_leaves_03", 2.3, 0.8, 1.1, (0.9, 1.0, 0.72), bump=0.02), "forest_leaves_03", 2.3, 0.05, far=70, near=0.6, spread=1.5)
+woods.ground(land, woods.surface("leaves_forest_ground", 2.3, 0.24, 0.8, (0.92, 1.0, 0.68), bump=0.02), "leaves_forest_ground", 2.3, 0.05, far=120, near=0.6, spread=1.5)
 rocks = woods.every("rock_moss_set_01", tuple(f"rock0{k}" for k in range(1, 7))) + woods.every("rock_moss_set_02", tuple(f"rock{k:02}" for k in range(7, 14)))
 
 
@@ -46,45 +50,65 @@ def wall(x, y):
 
 woods.strew("rocks", rocks, land, 420, (-15, 15, 3.4, 55), (0.2, 1.05), None, wall, 0.25, 0.35)
 ferns = kit.grab("fern_02", [f"fern_02_{k}" for k in "abcd"])
-woods.strew("ferns", ferns, land, 5200, (-20, 20, 1.5, 55), (0.7, 1.9), [1, 2, 2, 1], lambda x, y: np.clip((np.abs(x - middle(y)) - 0.35) / 1.0, 0.06, 1), -0.02, 0.3)
+old = woods.turned(ferns, "fern", 0.8, 0.8, (1, 0.70, 0.42), 0.3, 0.42)
+woods.strew("ferns", ferns + old, land, 3000, (-20, 20, 1.5, 55), (0.35, 1.9), [6, 12, 12, 6, 1, 1, 1, 1], lambda x, y: np.clip((np.abs(x - middle(y)) - 0.35) / 1.0, 0.06, 1), -0.02, 0.3)
 for x, y, s, turn in ((-1.7, 2.3, 1.9, 0.3), (-1.15, 2.0, 1.5, 2.2), (1.55, 2.2, 2.0, 1.0), (2.1, 2.8, 2.1, 4.0), (-2.3, 3.2, 2.2, 5.1), (1.2, 3.4, 1.6, 3.1)):
     woods.put(ferns[1 + int(x > 0)].copy(), x, y, float(land(x, y)), turn, s)
 woods.strew("shrubs", woods.every("shrub_02", "LOD1"), land, 110, (-18, 18, 5, 50), (0.7, 1.3), None, wall, 0.05)
 
-leafy = kit.grab("tree_small_02", ["tree_small_02_LOD1"])
-canopy = leafy + kit.grab("island_tree_01", ["island_tree_01_LOD1"])
-bark = woods.surface("jolcham_oak_bark_01", 1.0, 0.8, 1.0, bump=0.02, uv=True)
-for k, (x, y, r) in enumerate(((-5.6, 8.0, 0.36), (5.4, 6.6, 0.42), (-4.2, 15, 0.3), (6.3, 14, 0.38), (-7.5, 20, 0.45), (3.9, 24, 0.33), (-2.9, 31, 0.35), (7.5, 30, 0.4))):
-    t = woods.trunk(f"trunk {k}", r, 16, bark, 1.0, 0.03, 0.9, 420, 1100, k)
-    woods.put(t, x, y, float(land(x, y)) - 0.2, rng.uniform(0, 6), 1.0, (0.05 * rng.normal(), -0.10 * np.sign(x)))
+MOSS = (0.50, 0.68, 0.26)
+SIZES = {"014": 0.09, "009": 0.10, "024": 0.095, "004": 0.09, "016": 0.11}
+cut = {n: trees.leaves(f"LeafSet{n}", long, 0.045) for n, long in SIZES.items()}
+green = {n: trees.sheet(f"LeafSet{n}", *how, turn=0.018, sheen=0.35) for n, how in {
+    "014": (0.62, 0.95, 0.5, 0.49), "009": (0.6, 0.9, 0.5, 0.49), "024": (0.8, 1.1, 0.5, 0.48), "004": (1.0, 0.95, 0.5, 0.49), "016": (0.55, 0.95, 0.5, 0.49)}.items()}  # fmt: skip
+of = lambda **share: [(cut[k[1:]], green[k[1:]], v) for k, v in share.items()]  # noqa: E731
+beech, hazel, lime, oak = of(_014=2, _024=3), of(_009=1), of(_004=3, _014=1), of(_016=1)
+gray = woods.surface("trident_maple_bark", 1.1, 0.65, 0.7, (0.95, 1.0, 0.92), bump=0.012, uv=True)
+rough = woods.surface("jolcham_oak_bark_01", 1.0, 0.6, 0.8, (0.95, 1.0, 0.9), bump=0.03, uv=True)
+for m in (gray, rough):
+    woods.whiten(m, 0.40, 0.35, 0.45, MOSS, "mossy_rock", (-0.45, -0.60, 0.66))
+high = [
+    trees.tree("beech", 1, 21, 0.34, beech, gray, 1.1, 5.8, 0.26, 1.2, 1.0, 0.08, 0.9, 1, 14),
+    trees.tree("oak", 2, 18, 0.38, oak, rough, 1.0, 6.0, 0.22, 1.2, 1.0, 0.08, 0.9, 2, 13),
+    trees.tree("lime", 3, 19, 0.24, lime, rough, 1.0, 4.8, 0.28, 1.2, 1.0, 0.09, 0.9, 0, 13),
+    trees.tree("leaning beech", 4, 16, 0.24, beech, gray, 1.1, 5.4, 0.22, 1.1, 1.0, 0.20, 0.9, 2, 13),
+    trees.tree("thin beech", 5, 16, 0.13, beech, gray, 1.1, 3.6, 0.32, 1.1, 0.7, 0.10, 0.9, 0, 12),
+]
+bush = [trees.tree(f"hazel {k}", 40 + k, tall, 0.03, what, gray, 1.0, wide, 0.12, 1.2, 0.3, 0.16, 0.9, forks, 5)
+        for k, (what, tall, wide, forks) in enumerate(((hazel, 4.4, 2.0, 4), (hazel, 2.6, 1.4, 3), (beech, 3.4, 1.6, 1), (lime, 1.8, 1.0, 1), (oak, 1.2, 0.6, 0)))]  # fmt: skip
+NEAR = ((-5.6, 8.0, 0.95, 0.6, 0), (5.4, 6.6, 1.0, 2.1, 1), (-4.2, 15, 1.0, 4.0, 3), (6.3, 14, 1.0, 5.2, 2), (-7.5, 20, 1.0, 1.0, 1), (3.9, 24, 1.0, 3.3, 4), (-2.9, 31, 1.0, 2.0, 2), (7.5, 30, 1.0, 0.1, 0))
+for x, y, size, turn, k in NEAR:
+    woods.put(woods.again(high[k]), x, y, float(land(x, y)) - 0.15, turn, size, (0, -0.07 * np.sign(x)))
+p = trees.apart(NEAR, (-70, 70, 18, 115), 1500, 4.6, lambda x, y: float(abs(x) < y * 0.8 + 10 and (abs(x - middle(y)) > 2.4 or y > 45)))
+kit.scatter("wood", high, np.stack([p[:, 0], p[:, 1], land(p[:, 0], p[:, 1]) - 0.2], -1), rng.uniform(0.8, 1.2, len(p)), [3, 3, 3, 3, 3], 0.06)
+p = trees.apart(NEAR, (-22, 22, -20, 5), 40, 6.5, lambda x, y: float(abs(x) > 5 or y < -5))
+kit.scatter("behind", high, np.stack([p[:, 0], p[:, 1], land(p[:, 0], p[:, 1]) - 0.2], -1), rng.uniform(0.8, 1.2, len(p)), [3, 3, 3, 3, 3], 0.05)
+woods.strew("hazels", bush, land, 230, (-30, 30, 7, 70), (0.6, 1.3), [2, 3, 2, 4, 4], lambda x, y: np.clip((np.abs(x - middle(y)) - 2.2) / 2.5, 0, 0.9), 0.03, 0.1)
+
+r = np.random.default_rng(14)
+moss = trees.cushions(r)
+woods.strew("moss", moss, land, 45000, (-16, 16, 1.4, 34), (0.8, 1.7), None, lambda x, y: np.clip(0.6 + 0.5 * np.sin(x * 1.1 + np.sin(y)) + 0.4 * np.sin(y * 1.3), 0.05, 1), 0.012, 0.15)
+brown = [(trees.leaves("LeafSet011", 0.09), trees.sheet("LeafSet011", 0.55, 0.95, 0.2, sheen=0.12), 1)]
+trees.fallen("old leaves", land, brown, 26000, (-12, 12, 1.4, 26), r, (0.7, 1.2))
+small = [o for o in woods.every("celandine_01", "LOD1") if "geo" not in o.name]
+woods.strew("celandine", small, land, 1500, (-14, 14, 1.6, 24), (0.6, 1.3), None, lambda x, y: np.clip(np.sin(x * 1.1 + 3) * np.sin(y * 0.8) * 2, 0, 1), 0.0, 0.2)
+woods.strew("tufts", woods.every("grass_medium_01", "LOD1"), land, 900, (-16, 16, 2.0, 36), (0.5, 1.3), None, lambda x, y: np.clip(np.sin(x * 0.7 + 1) + np.sin(y * 0.6), 0, 1), 0.0, 0.2)
+woods.strew("twigs", woods.every("dry_branches_medium_01", ("_a", "_b", "_c")), land, 220, (-14, 14, 1.8, 30), (0.3, 1.1), None, None, 0.0, 0.25)
 woods.put(woods.every("root_cluster_01", "cluster_01")[0], -3.6, 6.2, float(land(-3.6, 6.2)) - 0.1, 0.9, 0.8, (0.2, 0.4))
-log = woods.every("dead_tree_trunk_02", "LOD1")[0]
-woods.put(log, 0.6, 9.5, float(land(0.6, 9.5)) + 0.7, 0.25, 1.3, (0.0, 0.12))
-p = np.stack([rng.uniform(-22, 22, 210), rng.uniform(4, 62, 210)], -1)
-high = land(p[:, 0], p[:, 1])
-over = woods.boughs(kit.grab("tree_small_02", ["tree_small_02_LOD1"]) + kit.grab("island_tree_01", ["island_tree_01_LOD1"]))
-kit.scatter("roof", over, np.stack([p[:, 0], p[:, 1], np.maximum(high, 0) + rng.uniform(4.0, 9.0, 210)], -1), rng.uniform(1.0, 1.9, 210), [3, 2], 0.25)
-q = np.stack([rng.uniform(-24, 24, 120), rng.uniform(26, 68, 120)], -1)
-kit.scatter("beyond", canopy, np.stack([q[:, 0], q[:, 1], land(q[:, 0], q[:, 1])], -1), rng.uniform(0.9, 1.6, 120), [3, 2], 0.05)
-
-# the slopes above the rock, last of all so that nothing before them moves
-above = lambda x, y: np.clip((np.abs(x - middle(y)) - 7.5) / 1.5, 0, 1)  # noqa: E731
-woods.strew("high ferns", ferns, land, 4200, (-26, 26, 4, 32), (0.9, 2.1), [1, 2, 2, 1], above, -0.02, 0.3)
-woods.strew("high shrubs", woods.every("shrub_02", "LOD1"), land, 260, (-26, 26, 6, 32), (0.8, 1.5), None, above, 0.05)
-
-import bpy  # noqa: E402
-
+woods.put(woods.every("dead_tree_trunk_02", "LOD1")[0], 0.6, 9.5, float(land(0.6, 9.5)) + 0.45, 0.25, 1.3, (0.0, 0.12))
 for m in list(bpy.data.materials):
-    if m.use_nodes and any(k in m.name for k in ("rock_moss", "dead_tree", "root_cluster", "jolcham")):
-        woods.whiten(m, 0.30 if "jolcham" in m.name else 0.05, 0.5, 0.4, (0.62, 0.85, 0.34), "mossy_rock")
-woods.grade("fern_02", 1.35, 1.1, (0.95, 1.0, 0.62))
-woods.grade("leaves", 1.5, 1.1, (0.98, 1.0, 0.7))
+    if m.use_nodes and any(k in m.name for k in ("rock_moss", "dead_tree", "root_cluster")):
+        woods.whiten(m, 0.05, 0.5, 0.4, MOSS, "mossy_rock")
+woods.grade("fern_02", 0.95, 0.9, (0.97, 1.0, 0.66), own=0.4)
+woods.grade("moss_01", 0.95, 0.95, (0.95, 1.0, 0.7))
+woods.grade("grass_medium", 0.7, 0.85, (0.9, 1.0, 0.65))
 
-AIR = (0.016, (-40, 40, -10, 75, -3, 30), (0.96, 1, 0.95), 0.6)
 if light == "night":
-    kit.sky("kloofendal_misty_morning_puresky", 18, 50, 0.0, (1, 1, 1), 0.20)
-    woods.lamp(18, 48, 12, (0.66, 0.80, 1))
+    woods.moonlit(18, 48)
 else:
     kit.sky("kloofendal_misty_morning_puresky", 18, 50, 0.0, (1, 1, 1), 1.8)
-    woods.lamp(18, 50, 44, (1, 0.90, 0.70))
-woods.render(out, width, height, samples, EYE, PITCH, HALF, AIR)
+    woods.lamp(18, 50, 44, (1, 0.90, 0.70), 0.5)
+woods.corner()
+woods.steady()
+woods.lens(HALF, 5)
+kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")
