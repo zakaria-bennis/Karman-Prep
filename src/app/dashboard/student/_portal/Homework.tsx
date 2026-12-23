@@ -13,21 +13,22 @@
 //                card of its own. Arrows step to other days, and the pieces slide in from the
 //                side stepped toward. Done work is behind Completed.
 //   Week         a switch lays the whole week out; pressing a day goes to it.
-// Pressing Start on a piece finishes it, so the finishing can be looked at: each activity's own
-// screen is still to come.
+// Start opens the piece's activity over the page. Left before its end, the piece stays and says how far
+// they got (useBegun.ts); finished, its check is drawn and it slips away to Completed (`settle`).
 // On a phone the same pieces stack: banner, ring and bars side by side, then the day's work.
-// Pressing a piece of work leads nowhere yet: each activity's beginning screen is still to come.
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { FaceKind } from "./characters";
 import { setEquipped } from "./equipped";
-import { DailyTen, ExamBanner, Item, wearing } from "./HomeworkBits";
+import { ExamBanner, Item, wearing } from "./HomeworkBits";
+import { HomeworkList } from "./HomeworkList";
 import { HomeworkReinforce } from "./HomeworkReinforce";
 import { Buddy, ClassButton, Ticker } from "./HomeworkBuddy";
-import { ChallengeBanner, ChallengeCard, firstToday } from "./HomeworkChallenge";
-import { arrive, useClock } from "./homeworkMotion";
+import { ChallengeBanner, firstToday } from "./HomeworkChallenge";
+import { DAILY, startOf } from "./homeworkStart";
+import { arrive, finish, useClock } from "./homeworkMotion";
 import {
   CLASS,
   WEEK_NOW,
@@ -43,15 +44,14 @@ import { usePortalData, useToday } from "./portalData";
 import DidntLoad, { UNREAD_WORDS } from "./DidntLoad";
 import { Say } from "./settingsControls";
 import { useLessonPlayer } from "./lesson/useLessonPlayer";
-import { usePlay, type PlayRequest } from "./play/usePlay";
-import { FocusLine, MoreEndless, NextWorkshop } from "./TodayParts";
+import { usePlay } from "./play/usePlay";
+import { FocusLine, LevelCheckLeft, MoreEndless, NextWorkshop } from "./TodayParts";
 import plan from "./todayParts.module.css";
 import { demoOf } from "./play/requestOf";
 import { useWarm } from "./play/warm";
-import { trialNames, trialScopeOf } from "@/lib/play/trial-name";
+import { useBegun } from "./useBegun";
 import { planTaskDoneAction } from "@/lib/study-plan/actions";
 import { deckPack, type DeckPack } from "@/lib/vocabulary/packs";
-import { skill72 } from "@/lib/skills/ids72";
 import styles from "./homework.module.css";
 import lib from "./library.module.css";
 import type { Trail } from "./MistakeLog";
@@ -92,122 +92,6 @@ const Chevron = ({ back = false }: { back?: boolean }) => (
   </svg>
 );
 
-/** The Daily 10, among the ids of the work being played. */
-const DAILY = "daily";
-
-/** What Start plays for a piece of work: the plan's trial, set or review, or a review set the tutor sent.
- *  Null for what is not played over the page (a lesson, cards, an exam) and, but for a trial's placard, on
- *  the design page. */
-function startOf(piece: WorkPiece, real: boolean): PlayRequest | null {
-  const task = piece.task;
-  if (task?.type === "trial") {
-    const scope = trialScopeOf(task.skills ?? [task.skillId]);
-    return real ? { kind: "trial", scope } : demoOf("trial", trialNames(scope));
-  }
-  if (!real) return null;
-  const skill = task && skill72(task.skillId);
-  if (task?.type === "review") return { kind: "review", skillId: skill?.id };
-  if (task?.type === "set" && skill)
-    return { kind: "set", skillId: skill.id, skill: skill.name, aim: task.aim };
-  return piece.review ? { kind: "review", setId: piece.review } : null;
-}
-
-/** The day's work: what is left, and at the foot what has been done. */
-function Work({
-  day,
-  daily,
-  onDaily,
-  challenge,
-  onChallenge,
-  extra,
-  planned,
-  onFinish,
-}: {
-  /** The student's own study plan: only what comes first has the bright Start. */
-  planned: boolean;
-  day: HomeworkDay;
-  /** Today's Daily 10 is still to do. */
-  daily: boolean;
-  onDaily: () => void;
-  /** Today's challenge question is still to do (and its banner has been sent away). */
-  challenge: boolean;
-  onChallenge: () => void;
-  /** The Daily 10 and the challenge question, once done, are listed with the day's done work. */
-  extra: WorkPiece[];
-  onFinish: (id: string) => void;
-}) {
-  const still = useStill();
-  const [open, setOpen] = useState(false);
-  const left = day.work.filter((w) => w.state !== "done");
-  const done = [...extra, ...day.work.filter((w) => w.state === "done")];
-  return (
-    <>
-      {/* today's Daily 10 and the challenge question lead the day, side by side, until each is done;
-          when one is, the other has the whole row */}
-      {(daily || challenge) && (
-        <div className={styles.lead}>
-          {daily && <DailyTen onStart={onDaily} />}
-          {challenge && <ChallengeCard onStart={onChallenge} quiet={planned && daily} />}
-        </div>
-      )}
-      {left.length > 0 ? (
-        <ul className={styles.list}>
-          {left.map((work, i) => (
-            <Item
-              key={work.id}
-              work={work}
-              quiet={planned && (daily || challenge || i > 0)}
-              onFinish={planned && day.from > 0 ? undefined : onFinish}
-            />
-          ))}
-        </ul>
-      ) : null}
-      {/* opened, the done work rises to sit right under what is left, the same width */}
-      {done.length > 0 && (
-        <AnimatePresence initial={false}>
-          {open && (
-            <motion.ul
-              className={styles.list}
-              initial={still ? false : { y: -6, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={still ? undefined : { y: -6, opacity: 0, transition: { duration: 0.16 } }}
-              transition={still ? { duration: 0 } : { duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-            >
-              {done.map((work) => (
-                <Item key={work.id} work={work} />
-              ))}
-            </motion.ul>
-          )}
-        </AnimatePresence>
-      )}
-      {done.length > 0 && (
-        <div className={styles.done}>
-          <button
-            type="button"
-            className={styles.completed}
-            aria-expanded={open}
-            onClick={() => {
-              setOpen(!open);
-            }}
-          >
-            Completed <b>{done.length}</b>
-            <svg
-              viewBox="0 0 24 24"
-              width="18"
-              height="18"
-              fill="none"
-              stroke="currentColor"
-              aria-hidden="true"
-            >
-              <path d="M6.500 14.500L12 9l5.500 5.500" />
-            </svg>
-          </button>
-        </div>
-      )}
-    </>
-  );
-}
-
 export default function Homework({
   examOpen,
   intro,
@@ -238,33 +122,54 @@ export default function Homework({
   const weekNow = real?.weekNow ?? WEEK_NOW;
   const weeks = real ? real.weeks : WEEKS;
   const FIRST = -(weekNow - 1) * 7 - today.getDay();
-  /** Work finished on this page by pressing it, until each activity has its own screen. */
+  /** Work finished on this page: the account's copy follows. */
+  const [dailyHere, setDailyHere] = useState(false);
+  const dailyDone = dailyHere || (real?.dailyDone ?? false);
   const [finished, setFinished] = useState<string[]>([]);
+  /** Which way the last step went, so what arrives comes in from that side. */
+  const body = useRef<HTMLDivElement>(null);
+  const from = useRef(0);
+  const has = useBegun();
+  /** Done for real: its check is drawn, it slips away, and it joins Completed. */
+  const settle = (id: string) => {
+    const row = [...(body.current?.querySelectorAll<HTMLElement>("[data-work]") ?? [])].find(
+      (el) => el.dataset.work === id
+    );
+    const done = () =>
+      id === DAILY ? setDailyHere(true) : setFinished((f) => (f.includes(id) ? f : [...f, id]));
+    if (row) finish(row, done);
+    else done();
+  };
   // a review set the tutor sent opens here; finished, it is marked done on the spot
   const playing = useRef<string | null>(null);
-  const { layer, play } = usePlay(undefined, (done) => {
+  const { layer, play } = usePlay(undefined, (done, at) => {
     const id = playing.current;
     playing.current = null;
-    if (done && id === DAILY) setDailyDone(true);
-    else if (done && id) setFinished((f) => [...f, id]);
-    if (done && id) setCheer((n) => n + 1);
+    if (!id) return;
+    // left before its end: it stays on the list, with how far they got. Closed on its last question's
+    // feedback, every answer is in and the account has it as done
+    if (!done && !(at?.answered && at.answered >= at.total)) return has.leftAt(id, at);
+    settle(id);
+    setCheer((n) => n + 1);
     // the plan reads what was done from the account, so leaving Today and coming back still shows it
-    if (done && id && planned) router.refresh();
+    if (planned) router.refresh();
   });
   /** The plan's lesson that is open: it is done when they reach its end. */
-  const learning = useRef<string | null>(null);
+  const learning = useRef<{ id: string; taskId: string } | null>(null);
   const lesson = useLessonPlayer((_, done) => {
-    const taskId = learning.current;
+    const task = learning.current;
     learning.current = null;
-    if (!done || !taskId) return;
+    if (!done || !task) return;
     setCheer((n) => n + 1);
-    void planTaskDoneAction({ taskId }).then(
-      () => router.refresh(),
+    void planTaskDoneAction({ taskId: task.taskId }).then(
+      (kept) => {
+        if (kept?.ok) settle(task.id);
+        router.refresh();
+      },
       () => undefined // not marked: it stays on the list
     );
   });
   const [cheer, setCheer] = useState(0);
-  const [dailyDone, setDailyDone] = useState(real?.dailyDone ?? false);
   /** The pack of flashcards that is open, and the plan's task it does. */
   const [cards, setCards] = useState<{ pack: DeckPack; id: string; taskId: string } | null>(null);
   const closeCards = () => {
@@ -282,13 +187,18 @@ export default function Homework({
     }
     setFinished((f) => [...f, cards.id]);
   };
-  // demo only: ?face=owl&wear=Top hat,Scarf dresses the student's character, to look at it dressed
+  // demo only: ?face=owl&wear=Top hat,Scarf dresses the student's character, to look at it dressed;
+  // ?check=9 shows a level check left after its 9th question
+  const [demoCheck, setDemoCheck] = useState(0);
+  const check =
+    has.levelCheck ?? (!real && demoCheck ? { answered: demoCheck, total: 22 } : undefined);
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     const face = q.get("face") as FaceKind | null;
     const wear = q.get("wear");
     if (face) setEquipped({ face });
     if (wear) setEquipped({ outfit: wearing(...wear.split(",")) });
+    setDemoCheck(Number(q.get("check")) || 0);
   }, []);
   // leaving Homework with it open takes its heading away too
   useEffect(() => () => onTrail(null), [onTrail]);
@@ -300,10 +210,9 @@ export default function Homework({
   // this browser). `intro` shows it again, to look at it.
   useEffect(() => {
     if (firstToday(intro > 0) && !real?.challengeDone) setChallenge("banner");
+    // answered after a reload brought it back (play/ResumePlay.tsx), not from this page's own Start
+    if (real?.challengeDone) setChallenge((c) => (c === "later" ? "done" : c));
   }, [intro, real?.challengeDone]);
-  /** Which way the last step went, so what arrives comes in from that side. */
-  const body = useRef<HTMLDivElement>(null);
-  const from = useRef(0);
   const still = useStill();
   /** The day shown, in days from today. */
   const [at, setAt] = useState(0);
@@ -416,6 +325,7 @@ export default function Homework({
       {layer}
       {lesson.layer}
       {lesson.failed && <Say tone="problem">This didn&rsquo;t load. Try again in a moment.</Say>}
+      {planned && check && <LevelCheckLeft {...check} />}
       {due !== null && (
         <ExamBanner
           opens={planned ? 0 : examOpens}
@@ -578,10 +488,12 @@ export default function Homework({
           </div>
         ) : (
           <div ref={body} className={styles.dayBody}>
-            <Work
+            <HomeworkList
               key={day.from}
               day={day}
               planned={planned}
+              behind={!!check}
+              has={has}
               challenge={day.from === 0 && challenge === "later"}
               onChallenge={() => setChallenge("go")}
               extra={
@@ -608,7 +520,7 @@ export default function Homework({
                 playing.current = DAILY;
                 play(real ? { kind: "daily" } : demoOf("daily"));
               }}
-              onFinish={(id) => {
+              onStart={(id) => {
                 const piece = day.work.find((w) => w.id === id);
                 const task = piece?.task;
                 if (task?.type === "cards") {
@@ -627,7 +539,7 @@ export default function Homework({
                 if (task && real) {
                   // the lesson opens over the page, and counts when it is finished
                   if (task.type === "lesson") {
-                    learning.current = task.id;
+                    learning.current = { id, taskId: task.id };
                     void lesson.open(task.skillId);
                   }
                   return;
@@ -636,7 +548,7 @@ export default function Homework({
                 // a signed-in student's work is done only when it really is (the design page
                 // marks it done on the spot)
                 if (real) return;
-                setFinished([...finished, id]);
+                settle(id);
                 setCheer(cheer + 1);
               }}
             />

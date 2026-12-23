@@ -1,0 +1,19 @@
+import { expect, it } from "vitest";
+import { SKILLS72 } from "./ids72";
+import { workOn } from "./work-on";
+
+const math = SKILLS72.filter((s) => s.section === "Math");
+const [first, second, third, fourth] = math;
+const levels = { [second.name]: 2, [third.name]: 1, [fourth.name]: 3 };
+
+it("takes what cost the most on the last exam, then the week's focus, then the lowest begun", () => {
+  const costly = ["rw-main-idea", fourth.id];
+  expect(workOn("Math", { costly, focus: [second.name], levels })).toBe(fourth);
+  expect(workOn("Math", { costly: [], focus: [second.name], levels })).toBe(second);
+  expect(workOn("Math", { levels })).toBe(third);
+});
+
+it("starts a new student at the first skill of the section", () => {
+  expect(workOn("Math", { levels: {} })).toBe(first);
+  expect(workOn("Reading and Writing", { levels: {} }).section).toBe("Reading and Writing");
+});

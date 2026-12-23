@@ -29,6 +29,8 @@ import { studentSettings } from "./student-settings";
 import { quizAccessFor } from "@/lib/assembler/plan-gate";
 import { CHALLENGE_SUBJECTS, getClaimState, getUsage } from "@/lib/plans";
 import { SECTIONS, SKILLS } from "@/app/dashboard/student/_portal/skills72";
+import { dailyTenDay } from "@/lib/daily-ten/day";
+import { begunOf, type OpenRunRow } from "./begun";
 import type { PortalData, Unread } from "./data";
 import { portalPlanOf } from "./plan";
 import { loadEntry } from "@/lib/score-reports/entry";
@@ -325,6 +327,19 @@ export function startPortalReads(
           .order("question_id", { ascending: true })
           .range(from, to),
       lost
+    ),
+    // what was started and not finished, newest first, with the answers so far (begun.ts)
+    open: rows<OpenRunRow>(
+      db
+        .from("quiz_runs")
+        .select(
+          "kind, scope, size:form->adaptive->size, sections:form->sections, quiz_run_responses(question_id), quiz_run_picks(question_id, answer)"
+        )
+        .eq("student_id", clerkId)
+        .in("kind", ["daily-ten", "practice-set", "diagnostic"])
+        .is("completed_at", null)
+        .order("started_at", { ascending: false })
+        .limit(40)
     ),
     // every skill's questions by level and set; filtered by the student's plan once it is known
     reach: quiet(loadSkill72Reach(db)),
@@ -638,6 +653,7 @@ export async function loadPortalData(
     entry,
     proGuarantee: proGuarantee?.covered ? proGuarantee : null,
     lessons: await lessonsRead,
+    begun: begunOf(await early.open, dailyTenDay(new Date(nowMs))),
     // the Settings Scholarship folder: on the Cohort, or after it for a student who bought it
     // (visibility only, no closing day yet; plans/claim-window.ts heldCohortPurchase)
     heldCohort: plan === "cohort" || Boolean((await claimRead)?.heldCohort),

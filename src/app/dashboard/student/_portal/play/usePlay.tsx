@@ -15,6 +15,7 @@ import type { EndActions } from "./end-view";
 import type { LocalQuestion } from "./LocalPlay";
 import { openActivity, type Opening } from "./openActivity";
 import type { Kept } from "./resume";
+import type { Begun } from "@/lib/portal/begun";
 import { useClerkWho, waitsForClerk } from "./useClerkWho";
 import { forgetWarm } from "./warm";
 
@@ -54,8 +55,9 @@ export type DemoPlacard = { kind: "trial" | "endless" | "daily"; name: string };
 /** A start page's player: `play(request, startButton)` opens an activity over the portal. */
 export function usePlay(
   actions?: Omit<EndActions, "done">,
-  /** Called when the layer closes; `finished` when the activity reached its ending. */
-  onClosed?: (finished: boolean) => void
+  /** Called when the layer closes; `finished` when the activity reached its ending, else `at` is how far
+   *  into it they were. */
+  onClosed?: (finished: boolean, at?: Begun) => void
 ) {
   const [now, setNow] = useState<{
     request: PlayRequest;
@@ -104,12 +106,12 @@ export function usePlay(
     },
     [take]
   );
-  const shut = (finished: boolean) => {
+  const shut = (finished: boolean, at?: Begun) => {
     release();
     // what was made ready was for the student as they were before this
     if (finished) forgetWarm();
     setNow(null);
-    onClosed?.(finished);
+    onClosed?.(finished, at);
   };
   // a tough set's next step is its skill's lesson, opened over the page the set was started from
   const lesson = useLessonPlayer();

@@ -35,7 +35,30 @@ vi.mock("@/lib/analytics/speed", () => ({ speedStart: vi.fn(), speedEnd: vi.fn()
 vi.mock("@/components/portal/fonts", () => ({ portalFontVars: "" }));
 vi.mock("@/components/learn/quiz-shell/QuizWorld", () => ({ QuizWorld: () => null }));
 vi.mock("./LocalPlay", () => ({
-  LocalPlay: ({ topic }: { topic: string }) => <p>{`playing ${topic}`}</p>,
+  LocalPlay: ({
+    topic,
+    onProgress,
+    onExit,
+    onFinished,
+  }: {
+    topic: string;
+    onProgress(answered: number, total: number): void;
+    onExit(): void;
+    onFinished(right: boolean[], answers: null[]): void;
+  }) => (
+    <>
+      <p>{`playing ${topic}`}</p>
+      <button type="button" onClick={() => onProgress(4, 10)}>
+        answer four
+      </button>
+      <button type="button" onClick={onExit}>
+        leave
+      </button>
+      <button type="button" onClick={() => onFinished([true], [null])}>
+        finish
+      </button>
+    </>
+  ),
 }));
 vi.mock("./RunPlay", () => ({
   RunPlay: ({ view, onFinishing }: { view: unknown; onFinishing(view: unknown): void }) => (
@@ -49,11 +72,19 @@ vi.mock("./RunPlay", () => ({
   ),
 }));
 vi.mock("./ChallengePlay", () => ({ ChallengePlay: () => null, ChallengeLook: () => null }));
-vi.mock("./ActivityEnd", () => ({ ActivityEnd: () => null }));
+vi.mock("./ActivityEnd", () => ({
+  ActivityEnd: ({ actions }: { actions: { review?(): void } }) => (
+    <button type="button" onClick={actions.review}>
+      review
+    </button>
+  ),
+}));
 
-vi.mock("../portalData", () => ({ usePortalData: () => null, useStreak: () => 6 }));
+const portal = vi.hoisted(() => ({ now: null as object | null }));
+vi.mock("../portalData", () => ({ usePortalData: () => portal.now, useStreak: () => 6 }));
 
 const { PlayLayer } = await import("./PlayLayer");
+const { closeUpgrade, useUpgrade } = await import("../upgradeStore");
 
 const daily = { kind: "daily" } as const;
 const press = async (name: string) => act(async () => screen.getByRole("button", { name }).click());
@@ -65,7 +96,49 @@ beforeEach(() => {
   open.mockReset();
   begin.mockReset();
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  portal.now = null;
+});
+
+it("says how far they got when it is left early, and that it was done once its ending came", async () => {
+  const onClose = vi.fn();
+  render(<PlayLayer request={daily} starting={opened("ten")} onClose={onClose} />);
+  await press("Start Daily 10");
+  await press("answer four");
+  await press("leave");
+  expect(onClose).toHaveBeenLastCalledWith(false, { answered: 4, total: 10 });
+  // done, then a review of it left half way: the Daily 10 is still done
+  await press("finish");
+  open.mockReturnValue(opened("its mistakes"));
+  await press("review");
+  expect(screen.getByText("playing its mistakes")).toBeTruthy();
+  await press("leave");
+  expect(onClose.mock.lastCall![0]).toBe(true);
+});
+
+it("offers the free trial at the plan's limit, never a Try again that fails again", async () => {
+  const onClose = vi.fn();
+  portal.now = { planId: "free", viewer: "u" };
+  const limit = { error: "You have used the Free plan's 50 questions.", limit: true };
+  const Sheet = () => <output>{useUpgrade() ?? "shut"}</output>;
+  render(
+    <>
+      <PlayLayer
+        request={{ kind: "set", skillId: "k", skill: "K" }}
+        starting={Promise.resolve(limit)}
+        onClose={onClose}
+      />
+      <Sheet />
+    </>
+  );
+  await act(async () => {});
+  expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  await press("Start my free trial");
+  expect(onClose).toHaveBeenCalled();
+  expect(screen.getByText("questions")).toBeTruthy();
+  act(() => closeUpgrade());
+});
 
 it("plays a Daily 10 read handed in by its start page at once, before Clerk has loaded", async () => {
   render(<PlayLayer request={daily} starting={opened("handed in")} onClose={() => {}} />);
@@ -266,6 +339,6 @@ describe("under its placard", () => {
     await act(async () => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     });
-    expect(onClose).toHaveBeenCalledExactlyOnceWith(false);
+    expect(onClose).toHaveBeenCalledExactlyOnceWith(false, undefined);
   });
 });

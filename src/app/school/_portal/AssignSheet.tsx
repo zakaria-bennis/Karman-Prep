@@ -354,7 +354,7 @@ export default function AssignSheet({
                     much: pieceLine(PIECE_QUESTIONS[kind], due, kit.today),
                     state: "todo",
                   }}
-                  onFinish={() => undefined}
+                  onStart={() => undefined}
                 />
               </ul>
             </motion.div>

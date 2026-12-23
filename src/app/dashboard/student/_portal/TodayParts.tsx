@@ -1,9 +1,12 @@
 "use client";
 // What Today has that a class's Homework does not (founder, 2026-12-22): the next workshop, with its
-// Register button, and the exam banner's "due" with a small Start anyway.
+// Register button, the exam banner's "due" with a small Start anyway, and the way back to a level check
+// left half way.
 import kit from "@/components/portal-kit/kit.module.css";
 import lib from "./library.module.css";
 import styles from "./todayParts.module.css";
+import type { Begun } from "@/lib/portal/begun";
+import { LEVEL_CHECK } from "@/lib/student/quiz-routes";
 import { cut } from "./homeworkMotion";
 import { Say } from "./settingsControls";
 import { useSpot, useWorkshops } from "./Workshops";
@@ -62,6 +65,27 @@ export function FocusLine({ skills }: { skills?: readonly string[] }) {
         <span key={name}>{name}</span>
       ))}
     </p>
+  );
+}
+
+/** A level check left half way: it leads the page, because the plan is worked out from it. It opens on
+ *  the question they left. */
+export function LevelCheckLeft({ answered, total }: Begun) {
+  return (
+    <section className={`${lib.glass} ${styles.check}`} aria-label="Level check">
+      <p>
+        <b>Finish your level check</b>
+        <span>
+          {answered} of {total}
+        </span>
+      </p>
+      <i aria-hidden="true">
+        <i style={{ width: `${Math.round((answered / total) * 100)}%` }} />
+      </i>
+      <a className={kit.go} href={LEVEL_CHECK.path}>
+        Keep going
+      </a>
+    </section>
   );
 }
 

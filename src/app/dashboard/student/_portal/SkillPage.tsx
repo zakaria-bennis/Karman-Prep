@@ -33,6 +33,7 @@ import { SkillLesson } from "./SkillLesson";
 import { useLessons } from "./lesson/lessonStore";
 import { usePortalData, useToday } from "./portalData";
 import { addDays } from "@/lib/dates/calendar-days";
+import { stillMissed } from "@/lib/portal/still-missed";
 import styles from "./skill.module.css";
 
 const LEVELS = ["Not started", "Learning", "Understanding", "Proficient"] as const;
@@ -82,10 +83,14 @@ function useSkillFacts(name: string) {
   const real = usePortalData();
   const today = useToday();
   if (!real)
-    return { last: LAST, lastWhen: LAST_WHEN, due: DUE as string | null, toReview: TO_REVIEW };
+    return {
+      last: LAST,
+      lastWhen: LAST_WHEN,
+      due: DUE as string | null,
+      ...reviewOf({ left: TO_REVIEW, fixed: 0 }),
+    };
   const sittings = real.student.sittings ?? [];
   const mine = sittings.find((s) => s.mode === "skill" && s.asked.some((q) => q.skill === name));
-  const missed = sittings.flatMap((s) => s.asked).filter((q) => q.skill === name && !q.right);
   const work = real.homework?.work.find(
     (w) => w.state !== "done" && w.from >= 0 && w.name.includes(name)
   );
@@ -93,9 +98,14 @@ function useSkillFacts(name: string) {
     last: (mine?.asked ?? []).filter((q) => q.skill === name).map((q) => (q.right ? 1 : 0)),
     lastWhen: mine ? daysAgo(real.student.days - mine.day) : "",
     due: work ? dueWord(work.from, today) : null,
-    toReview: missed.length,
+    ...reviewOf(stillMissed(sittings, name)),
   };
 }
+/** How many mistakes are left to put right, and how the button says it. */
+const reviewOf = ({ left, fixed }: { left: number; fixed: number }) => ({
+  toReview: left,
+  reviewSays: left === 0 && fixed > 0 ? "All fixed" : `${left} to review`,
+});
 const daysAgo = (n: number) => (n === 0 ? "today" : n === 1 ? "yesterday" : `${n} days ago`);
 /** When homework is due, `from` Central days after the student's today (useToday): the weekday is
  *  stepped on the calendar, never from this browser's clock or by 24-hour steps. */
@@ -116,6 +126,7 @@ export default function SkillPage({ skill }: { skill: OpenSkill }) {
     lastWhen: LAST_WHEN,
     due: DUE,
     toReview: TO_REVIEW,
+    reviewSays,
   } = useSkillFacts(skill.name);
   const skillId = SKILLS72.find((s) => s.name === skill.name)?.id ?? null;
   const { layer, play } = usePlay();
@@ -254,7 +265,7 @@ export default function SkillPage({ skill }: { skill: OpenSkill }) {
           [
             ["endless", "Endless mode", null],
             ["trial", "Time trial", null],
-            ["review", "Review mistakes", `${TO_REVIEW} to review`],
+            ["review", "Review mistakes", reviewSays],
           ] as const
         ).map(([icon, name, note]) => (
           <button

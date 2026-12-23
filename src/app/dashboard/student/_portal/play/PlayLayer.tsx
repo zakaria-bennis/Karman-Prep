@@ -21,9 +21,15 @@ import { prefersStill } from "@/lib/painting/motion";
 import { actionBeginTrial, actionFinishStrategy } from "@/app/learn/play-actions";
 import { actionResumeRun } from "@/app/learn/quiz-run-actions";
 import type { RunView } from "@/lib/assembler/run-types";
+import { HARDEST_MESSAGE } from "@/lib/assembler/plan-limit";
+import type { Begun } from "@/lib/portal/begun";
+import { offersPro } from "@/lib/portal/locks";
+import { skill72 } from "@/lib/skills/ids72";
 import { isFinishing, untilFinished } from "@/lib/quiz/until-finished";
 import { readPlay } from "./readPlay";
 import { usePortalData } from "../portalData";
+import { TRIAL_WORDS } from "../trial/words";
+import { askUpgrade } from "../upgradeStore";
 import { ActivityEnd } from "./ActivityEnd";
 import { ChallengeLook, ChallengePlay } from "./ChallengePlay";
 import { useClerkWho, waitsForClerk } from "./useClerkWho";
@@ -120,8 +126,9 @@ export function PlayLayer({
   resume?: Kept;
   /** What the ending's buttons do, beyond Done (which closes this). */
   actions?: Omit<EndActions, "done">;
-  /** `finished`: the activity reached its ending before it was closed. */
-  onClose(finished: boolean): void;
+  /** `finished`: the activity asked for reached its ending before it was closed. Left before that, `at` is
+   *  how far into it they were. */
+  onClose(finished: boolean, at?: Begun): void;
 }) {
   const router = useRouter();
   const portal = usePortalData();
@@ -338,14 +345,29 @@ export function PlayLayer({
   }, []);
 
   const finished = phase.at === "ending" || phase.at === "ended";
+  // how far into the activity asked for they are, and whether it reached its ending: a review of its
+  // mistakes left half way does not undo that
+  const at = useRef<Begun | undefined>(undefined);
+  const reached = useRef(false);
+  useEffect(() => {
+    if (finished && request === asked) reached.current = true;
+  }, [finished, request, asked]);
+  const progress = (answered: number, total: number) => {
+    if (request === asked) at.current = { answered, total };
+  };
   const close = useCallback(() => {
     forget();
-    onClose(finished);
+    onClose(finished || reached.current, at.current);
     // nothing was played when it closes at its placard, so there is nothing to read again
     if (!under) router.refresh();
   }, [onClose, router, finished, under]);
 
-  const error = (text: string) => setPhase({ at: "error", text });
+  const error = (text: string, limit?: boolean) => setPhase({ at: "error", text, limit });
+  /** The plan's limit was met: the free trial opens over the page this was started from. */
+  const upgrade = (text: string) => {
+    close();
+    askUpgrade(text === HARDEST_MESSAGE ? "hardest" : "questions");
+  };
 
   // a wait that runs long offers the way back, so nobody is left watching a spinner
   const [slow, setSlow] = useState(false);
@@ -387,6 +409,7 @@ export function PlayLayer({
         clockOffset={opened.offset}
         secondChances={opened.chances}
         onWorked={(id, ms) => (worked.current[id] = ms)}
+        onProgress={progress}
         onFinished={ended}
         onFinishing={(view) => {
           // every answer is in and the finish is still being saved: busy, asking until it is
@@ -458,6 +481,7 @@ export function PlayLayer({
         topic={opened.title}
         seed={opened.seed}
         playKey={opened.key}
+        onProgress={progress}
         onExit={close}
         onFinished={async (right, answers) => {
           const end = localEnd(request, right, wallet);
@@ -524,9 +548,15 @@ export function PlayLayer({
           <p>{phase.text}</p>
           <div className={styles.row}>
             {phase.done || phase.net ? null : phase.limit ? (
-              <a className={styles.go} href="/billing">
-                Upgrade
-              </a>
+              portal && offersPro(portal.planId) ? (
+                <button type="button" className={styles.go} onClick={() => upgrade(phase.text)}>
+                  {TRIAL_WORDS.go}
+                </button>
+              ) : (
+                <a className={styles.go} href="/billing">
+                  Upgrade
+                </a>
+              )
             ) : (
               <button type="button" className={styles.go} onClick={() => setAttempt((n) => n + 1)}>
                 Try again
@@ -600,7 +630,7 @@ function endActions(
     request.kind === "set" || request.kind === "strategy"
       ? { id: request.skillId, name: request.skill }
       : request.kind === "review" && request.skillId
-        ? { id: request.skillId, name: "" }
+        ? { id: request.skillId, name: skill72(request.skillId)?.name ?? "" }
         : null;
   const again = ["set", "endless", "trial", "review"].includes(request.kind)
     ? can.again

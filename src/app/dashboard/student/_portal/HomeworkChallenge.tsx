@@ -14,7 +14,7 @@ import { usePinched } from "@/components/learn/quiz-shell/use-pinched";
 import { usePlay } from "./play/usePlay";
 import type { LocalQuestion } from "./play/LocalPlay";
 import { HeroFlight } from "./HomeworkHero";
-import { calm, finish } from "./homeworkMotion";
+import { calm } from "./homeworkMotion";
 import styles from "./homeworkChallenge.module.css";
 import { usePortalData, useStreak } from "./portalData";
 
@@ -296,11 +296,7 @@ export function ChallengeCard({
         type="button"
         className={quiet ? kit.quiet : kit.go}
         aria-label="Start the challenge question"
-        onClick={(e) => {
-          e.currentTarget.disabled = true;
-          if (ref.current) finish(ref.current, onStart);
-          else onStart();
-        }}
+        onClick={onStart}
       >
         Start
       </button>

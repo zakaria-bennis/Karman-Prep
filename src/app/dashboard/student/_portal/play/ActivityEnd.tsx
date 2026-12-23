@@ -53,7 +53,7 @@ function measure(view: EndView): { share: number; big: string } {
   return { share, big: `${Math.round(share * 100)}%` };
 }
 
-function verdictOf(view: EndView, share: number) {
+export function verdictOf(view: EndView, share: number) {
   if (view.activity === "endless" && view.endless)
     return view.endless.newBest ? "New best!" : view.endless.run >= 10 ? "Nice run" : "Good try";
   if (view.activity === "trial" && view.trial)
@@ -64,11 +64,13 @@ function verdictOf(view: EndView, share: number) {
       : view.trial.timeUp
         ? "Out of time"
         : "Hold steady";
+  if (view.activity === "review" && view.total > 0 && view.right === view.total)
+    return view.total === 1 ? "Fixed" : `All ${view.total} fixed`;
   return VERDICT[toneOf(share)];
 }
 
 /** The next step chosen from the result, and the others, small. Only steps with an action show. */
-function nextFor(view: EndView, share: number, a: EndActions) {
+export function nextFor(view: EndView, share: number, a: EndActions) {
   type Step = { label: string; onClick?: () => void };
   const done: Step = { label: "Done", onClick: a.done };
   const review: Step = { label: "Review mistakes", onClick: a.review };
@@ -96,7 +98,10 @@ function nextFor(view: EndView, share: number, a: EndActions) {
       case "strategy":
         return [{ label: "Start a skill set", onClick: a.practice }, done];
       case "review":
-        return [done, { label: "Review more", onClick: a.again }];
+        // all put right: there may be nothing more to bring back, so the way on is new questions
+        return missed
+          ? [done, { label: "Review more", onClick: a.again }]
+          : [{ label: "Start a skill set", onClick: a.practice }, done];
     }
   })();
   const steps = plan.filter((s): s is Required<Step> => !!s.onClick);

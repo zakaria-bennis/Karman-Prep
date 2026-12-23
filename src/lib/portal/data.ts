@@ -16,6 +16,7 @@ import type { RealSchedule } from "./schedule";
 import type { GeneratedAdminView } from "@/lib/generator/admin";
 import type { EntryState } from "@/lib/score-reports/rules";
 import type { LessonProgress } from "@/lib/lessons/place";
+import type { BegunMap } from "./begun";
 
 /** The portal's three menus (src/app/dashboard/student/_portal/plans.ts). */
 export type PortalPlan = "practice" | "cohort" | "private";
@@ -84,6 +85,8 @@ export interface PortalData {
   heldCohort?: boolean;
   /** Where the student is in each lesson they have opened, by lesson id. */
   lessons?: Record<string, LessonProgress>;
+  /** What they started and have not finished: today's Daily 10, sets, reviews and the level check. */
+  begun?: BegunMap;
   /** The parts whose read failed (absent when everything was read). */
   unread?: Unread[];
 }

@@ -7,8 +7,9 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { actionDiagnosticBegun, actionStartDiagnostic } from "@/app/learn/quiz-run-actions";
 import type { RunView } from "@/lib/assembler/run-types";
+import { LEVEL_CHECK as ROUTE } from "@/lib/student/quiz-routes";
 
-export const LEVEL_CHECK = "/learn/diagnostic";
+export const LEVEL_CHECK = ROUTE.path;
 
 const KEY = "karman:level-check:begun";
 /** The student pressed Start on this run, here or on the screen before it: its page then opens on the

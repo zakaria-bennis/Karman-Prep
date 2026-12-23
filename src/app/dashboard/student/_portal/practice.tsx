@@ -11,10 +11,13 @@
 //   Endless      a marigold light that never stops going round the sideways 8.
 //   Strategy     a compass: red to north, blue to south. It spins wildly, then settles north.
 import kit from "@/components/portal-kit/kit.module.css";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { usePortalData, useStreak } from "./portalData";
 import { FREE_PLAN } from "@/lib/marketing/offer";
 import { isLocked } from "@/lib/portal/locks";
+import { workOn } from "@/lib/skills/work-on";
+import { strategyQuiz } from "@/lib/student/quiz-routes";
 import { askUpgrade } from "./upgradeStore";
 import lib from "./library.module.css";
 import styles from "./practice.module.css";
@@ -532,6 +535,7 @@ export function Modes({
   /* workshops are for Pro and the taught plans; Free, and Pro from a school or a tutor, see them locked (founder,
      2026-11-14); a taught student finds them in Today's place instead */
   const showWorkshops = real ? real.plan === "practice" : workshops;
+  const router = useRouter();
   const { layer, play } = usePlay();
   const warm = useWarm(real ? [] : null);
   // Free's 50 questions used up: what asks new questions opens the Upgrade sheet
@@ -586,6 +590,19 @@ export function Modes({
                 // the list of full-length exams, which knows which one is next and what the plan
                 // still opens
                 if (mode.icon === "exam") window.location.assign("/learn/tests");
+                // the five questions on the strategy of the skill to work on here
+                if (mode.icon === "strategy" && section)
+                  router.push(
+                    strategyQuiz(
+                      workOn(section, {
+                        costly: real.reinforce.map((r) => r.skillId),
+                        focus: real.homework?.plan?.focus,
+                        levels: Object.fromEntries(
+                          Object.entries(real.skills).map(([name, s]) => [name, s.level])
+                        ),
+                      }).id
+                    ).path
+                  );
               }}
             >
               <Tile name={mode.icon} />

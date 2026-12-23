@@ -45,6 +45,7 @@ import { startEndless, startReview, startSkillSet } from "@/lib/play/server/play
 import { spendSecondChance } from "@/lib/play/server/second-chance";
 import { skills72Of } from "@/lib/play/server/pool72";
 import { startTrial } from "@/lib/play/server/trials";
+import { NOTHING_TO_REVIEW } from "@/lib/play/nothing-to-review";
 import type { Level72, PlayScope, TrialScope } from "@/lib/play/types";
 import { sourceInRun } from "@/lib/assembler/variant-source";
 import { timedStart, timedStep } from "@/lib/perf/start-timing";
@@ -73,7 +74,7 @@ const SAY: Record<string, string> = {
   "Student access required": "Sign in with a student account to practice.",
   "No distinct approved questions are available":
     "Not enough questions here yet. Try another skill.",
-  "Nothing to review": "No mistakes to review here yet.",
+  "Nothing to review": NOTHING_TO_REVIEW,
   "No second chances left": "No Second chances left. Buy one on Rewards.",
   "No second chance here": "A Second chance can't be used here.",
   "There is no missed day to save.": "No missed day to save.",

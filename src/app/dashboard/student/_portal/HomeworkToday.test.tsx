@@ -14,6 +14,7 @@ const { play, refresh, opened, openLesson } = vi.hoisted(() => ({
 }));
 let data: unknown = null;
 const warm = vi.hoisted(() => vi.fn());
+vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("./portalData", () => ({
   usePortalData: () => data,
@@ -26,7 +27,13 @@ vi.mock("./lesson/useLessonPlayer", () => ({
     return { layer: null, open: openLesson, failed: null };
   },
 }));
-vi.mock("./play/usePlay", () => ({ usePlay: () => ({ layer: null, play }) }));
+let closed: (finished: boolean, at?: { answered: number; total: number }) => void = () => {};
+vi.mock("./play/usePlay", () => ({
+  usePlay: (_: unknown, onClosed: typeof closed) => {
+    closed = onClosed;
+    return { layer: null, play };
+  },
+}));
 vi.mock("./HomeworkBuddy", () => ({
   Buddy: () => null,
   ClassButton: () => null,
@@ -59,6 +66,7 @@ vi.mock("@/lib/study-plan/actions", () => ({ planTaskDoneAction: opened }));
 vi.mock("@/lib/painting/useStill", () => ({ useStill: () => true }));
 
 import Homework from "./Homework";
+import { closeTrialOffer, useTrialOffer } from "./trial/offerStore";
 import type { TaskType } from "@/lib/study-plan/engine";
 import { workOfTask } from "@/lib/study-plan/work";
 
@@ -152,6 +160,55 @@ describe("Today", () => {
     expect(screen.getByLabelText("4 left today")).toBeTruthy();
   });
 
+  it("keeps what is started and left early, with how far they got", () => {
+    data = student();
+    show();
+    fireEvent.click(screen.getByRole("button", { name: "Start the Daily 10" }));
+    expect(play).toHaveBeenLastCalledWith({ kind: "daily" });
+    // on the list while it is open, and after it is closed at its fourth question
+    expect(screen.getByRole("button", { name: "Start the Daily 10" })).toBeTruthy();
+    act(() => closed(false, { answered: 4, total: 10 }));
+    expect(screen.getByRole("button", { name: "Keep going with the Daily 10" })).toBeTruthy();
+    expect(screen.getByText("4 of 10")).toBeTruthy();
+    expect(screen.getByLabelText("4 left today")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Start Percentages" }));
+    act(() => closed(false, { answered: 0, total: 8 }));
+    expect(screen.getByRole("button", { name: "Start Percentages" })).toBeTruthy();
+    // finished, it leaves the list
+    fireEvent.click(screen.getByRole("button", { name: "Keep going with the Daily 10" }));
+    act(() => closed(true));
+    expect(screen.queryByRole("button", { name: /the Daily 10$/ })).toBeNull();
+    expect(screen.getByLabelText("3 left today")).toBeTruthy();
+  });
+
+  it("counts a Daily 10 closed on its last question's feedback as done", () => {
+    data = student();
+    show();
+    fireEvent.click(screen.getByRole("button", { name: "Start the Daily 10" }));
+    act(() => closed(false, { answered: 10, total: 10 }));
+    expect(screen.queryByRole("button", { name: /the Daily 10$/ })).toBeNull();
+  });
+
+  it("after a reload, says how far the account has them, on the row it belongs to", () => {
+    data = { ...student(), begun: { "set:m-percentages": { answered: 5, total: 8 } } };
+    show();
+    expect(screen.getByRole("button", { name: "Keep going with Percentages" })).toBeTruthy();
+    expect(screen.getByText("5 of 8")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Start the Daily 10" })).toBeTruthy();
+  });
+
+  it("leads with a level check left half way, the one bright button", () => {
+    data = { ...student(), begun: { "level-check": { answered: 13, total: 22 } } };
+    show();
+    const card = screen.getByRole("region", { name: "Level check" });
+    expect(card.textContent).toContain("13 of 22");
+    const go = screen.getByRole("link", { name: "Keep going" });
+    expect(go.getAttribute("href")).toBe("/learn/diagnostic");
+    expect(go.classList.contains(kit.go)).toBe(true);
+    for (const b of screen.getAllByRole("button", { name: /^Start (the|Central|Perc)/ }))
+      expect(b.classList.contains(kit.go)).toBe(false);
+  });
+
   it("starts an easier set and a review as what they are", () => {
     data = student({ dailyDone: true });
     (data as ReturnType<typeof student>).homework.work = [
@@ -217,7 +274,12 @@ describe("Today", () => {
     data = student({ locked: true });
     show();
     expect(screen.queryByRole("button", { name: "Start Percentages" })).toBeNull();
-    expect(screen.getByRole("link", { name: "Unlock Percentages" })).toBeTruthy();
+    // pressed, it opens the free trial right here
+    const Offer = () => <output>{useTrialOffer() ?? "shut"}</output>;
+    render(<Offer />);
+    fireEvent.click(screen.getByRole("button", { name: "Unlock Percentages" }));
+    expect(screen.getByText("lock")).toBeTruthy();
+    act(() => closeTrialOffer());
   });
 
   it("shows when the exam is due, never locked, and no banner when none is", () => {

@@ -9,32 +9,37 @@ import { useEffect, useRef, useState } from "react";
 import { ACCESSORIES, Dressed, type Outfit } from "./accessories";
 import { useEquipped } from "./equipped";
 import { KINDS, SORTS, type Work } from "./homeworkData";
-import { calm, cut, finish, stir, two } from "./homeworkMotion";
+import { calm, cut, stir, two } from "./homeworkMotion";
 import { Shore } from "./HomeworkShore";
 import { SortIcon } from "./SortIcon";
 import { ExamDue } from "./TodayParts";
 import styles from "./homework.module.css";
 import { usePortalData } from "./portalData";
+import type { Begun } from "@/lib/portal/begun";
 import type { RealWork } from "@/lib/portal/homework";
+import { openTrialOffer } from "./trial/offerStore";
 import { fullLengthTest } from "@/lib/student/quiz-routes";
 
-/** Where the plan's locked tasks lead: the plans, where a first Pro plan starts with its free trial. */
-const TRIAL = "/dashboard/student?page=account&folder=plan";
-
 /** A piece of work: tinted glass on the pane, the sort's picture, its name and how much, and a
- *  Start button. Until each activity has a screen of its own, Start finishes the piece, so the
- *  finishing can be looked at. The week's small pieces have no button. */
+ *  Start button. Started and left, it stays where it was and says how far they got. It leaves the list
+ *  only once it is done (Homework.tsx, `settle`). The week's small pieces have no button. */
 export function Item({
   work,
   small = false,
   quiet = false,
-  onFinish,
+  begun,
+  midway = false,
+  onStart,
 }: {
   work: Work;
   small?: boolean;
   /** Something else comes first today: its Start is the plain button. */
   quiet?: boolean;
-  onFinish?: (id: string) => void;
+  /** Started and left: how far they got. */
+  begun?: Begun;
+  /** Started and left, with nothing to count (a lesson). */
+  midway?: boolean;
+  onStart?: (id: string) => void;
 }) {
   const state = { todo: "", done: "Done", missing: "Missing", closed: "Closed" }[work.state];
   // a signed-in student's piece with nowhere to go yet (scheduled by the tutor, not unlocked) waits:
@@ -42,7 +47,7 @@ export function Item({
   const real = usePortalData() !== null;
   const task = work.task;
   // a day still to come on the study plan is a forecast: nothing to press yet
-  const planned = task && !onFinish;
+  const planned = task && !onStart;
   const waits = real && !work.review && !(work as Partial<RealWork>).href && (!task || planned);
   const open = (work.state === "todo" || work.state === "missing") && !waits;
   const done = work.state === "done";
@@ -53,12 +58,13 @@ export function Item({
         data-kind={work.kind}
         data-state={work.state}
         data-small={small || undefined}
+        data-work={work.id}
         onPointerEnter={(e) => e.pointerType === "mouse" && stir(e.currentTarget)}
       >
         <SortIcon sort={work.sort} />
         <span>
           <b>{work.name}</b>
-          {!small && <small>{work.much}</small>}
+          {!small && <small>{begun ? `${begun.answered} of ${begun.total}` : work.much}</small>}
           <span className={styles.said}>
             {SORTS[work.sort]}, {KINDS[work.kind]}
             {state && `, ${state}`}
@@ -105,29 +111,27 @@ export function Item({
         )}
         {/* on Free, after the plan's first days: the trial opens the rest */}
         {open && !small && task?.locked && (
-          <a
+          <button
+            type="button"
             className={`${kit.quiet} ${styles.begin}`}
-            href={TRIAL}
             aria-label={`Unlock ${work.name}`}
+            onClick={() => openTrialOffer("lock")}
           >
             Unlock
-          </a>
+          </button>
         )}
-        {open && !small && onFinish && !task?.locked && (
+        {open && !small && onStart && !task?.locked && (
           <button
             type="button"
             className={quiet ? kit.quiet : kit.go}
-            aria-label={`Start ${work.name}`}
+            aria-label={`${begun || midway ? "Keep going with" : "Start"} ${work.name}`}
             onClick={(e) => {
-              const piece = e.currentTarget.closest<HTMLElement>("[data-kind]");
-              if (!piece) return;
-              stir(piece);
-              e.currentTarget.disabled = true;
-              e.currentTarget.setAttribute("aria-busy", "true");
-              finish(piece, () => onFinish(work.id));
+              const piece = e.currentTarget.closest("[data-kind]");
+              if (piece) stir(piece);
+              onStart(work.id);
             }}
           >
-            Start
+            {begun || midway ? "Keep going" : "Start"}
           </button>
         )}
         {/* a finished piece can be gone over again: its mistakes are looked at from here */}
@@ -150,13 +154,23 @@ export function Item({
 
 /** Today's Daily 10, when it is not yet done: a card of its own at the head of the day, glowing
  *  orange like hot metal, with embers rising through it (his reference: the Nuclear Fallout finish
- *  in Call of Duty: Mobile), ten dots that light in a wave, and Start on it. */
-export function DailyTen({ onStart }: { onStart: () => void }) {
+ *  in Call of Duty: Mobile), ten dots that light in a wave, and Start on it. Left half way, the dots
+ *  already answered stay lit and it says how many. */
+export function DailyTen({
+  onStart,
+  begun,
+  quiet = false,
+}: {
+  onStart: () => void;
+  begun?: Begun;
+  /** Something else comes first today: its Start is the plain button. */
+  quiet?: boolean;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!ref.current || calm()) return;
     // ten dots light in a wave, one after another, once, and rest
-    const wave = gsap.to(ref.current.querySelectorAll("[data-dot]"), {
+    const wave = gsap.to(ref.current.querySelectorAll("[data-dot]:not([data-lit])"), {
       keyframes: [
         { y: -6, scale: 1.25, opacity: 1, duration: 0.3, ease: "power2.out" },
         { y: 0, scale: 1, opacity: 0.55, duration: 0.5, ease: "bounce.out" },
@@ -190,7 +204,7 @@ export function DailyTen({ onStart }: { onStart: () => void }) {
     };
   }, []);
   return (
-    <div ref={ref} className={styles.daily} data-in>
+    <div ref={ref} className={styles.daily} data-work="daily" data-in>
       {/* molten light that flows, and embers that rise through it */}
       <span className={styles.molten} aria-hidden="true" />
       {Array.from({ length: 9 }, (_, n) => (
@@ -206,21 +220,22 @@ export function DailyTen({ onStart }: { onStart: () => void }) {
         <b>Daily 10</b>
         <span className={styles.dots} aria-hidden="true">
           {Array.from({ length: 10 }, (_, i) => (
-            <i key={i} data-dot />
+            <i key={i} data-dot data-lit={(begun && i < begun.answered) || undefined} />
           ))}
         </span>
+        {begun && (
+          <small>
+            {begun.answered} of {begun.total}
+          </small>
+        )}
       </p>
       <button
         type="button"
-        className={kit.go}
-        aria-label="Start the Daily 10"
-        onClick={(e) => {
-          e.currentTarget.disabled = true;
-          if (ref.current) finish(ref.current, onStart);
-          else onStart();
-        }}
+        className={quiet ? kit.quiet : kit.go}
+        aria-label={begun ? "Keep going with the Daily 10" : "Start the Daily 10"}
+        onClick={onStart}
       >
-        Start
+        {begun ? "Keep going" : "Start"}
       </button>
     </div>
   );
