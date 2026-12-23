@@ -9,6 +9,7 @@ export const PLACE_NAMES = [
   "lone-volcano",
   "river",
   "frozen-lake",
+  "red-arches",
   "forest",
   "pale-towers",
 ] as const;
