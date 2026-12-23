@@ -18,7 +18,7 @@ vec3 stars(vec3 dir) {
   float r = fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);
   vec2 off = .2 + .6 * vec2(fract(r * 57.31), fract(r * 131.7));
   float size = length(fwidth(p)) * .5, d = length(p - cell - off);
-  float bright = pow(fract(r * 917.3), 5.) * .85 + .035;
+  float bright = pow(fract(r * 917.3), 4.) * 1.5 + .07;
   float shimmer = .86 + .14 * sin(mod(uTime * (.9 + r), 6.28318) + r * 80.);
   return mix(vec3(.80, .88, 1.), vec3(1., .92, .82), fract(r * 23.7)) * bright * shimmer * step(.76, r)
     * exp(-d * d / (size * size)) * smoothstep(.04, .26, dir.z);
@@ -54,8 +54,11 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   mist *= 1. - tree;
   float sun = exp(-pow(dir.x / dir.y / uHalf + 1.1, 2.) / .9);
   vec3 day = mix(vec3(.40, .48, .60), vec3(1.23, .99, .72), sun);
-  vec3 night = mix(vec3(.062, .088, .130), vec3(.150, .180, .222), sun * .8);
-  if (far > 50000.) light += stars(dir) * (1. - tree) * (1. - uLight) * .5;
+  vec3 night = mix(vec3(.068, .096, .140), vec3(.185, .222, .272), sun * .8);
+  if (far > 50000.) {
+    vec3 sky = texture(uDay, at).rgb; // both lights have the same clouds
+    light += stars(dir) * smoothstep(.95, .78, sky.r / sky.b) * (1. - tree) * (1. - uLight) * .5;
+  }
   // by moonlight the eye loses what the moon does not reach
   else light = mix(light * clamp(pow(dot(light, vec3(.34)) / .030, .20), .45, 1.12) * mix(1., .72, tree), light, uLight);
   return light * through + mix(night, day, uLight) * mist;

@@ -2,13 +2,13 @@
 elevation data). The worked example for scripts/dev/places/.
 
     curl -s https://elevation-tiles-prod.s3.amazonaws.com/skadi/N47/N47W122.hgt.gz | gunzip > $PLACE_ASSETS/N47W122.hgt
-    python scripts/dev/places/assets.py 2k fir_tree_01 pine_tree_01 fir_sapling_medium
-    python scripts/dev/places/assets.py 2k kloppenheim_06_puresky qwantani_moonrise_puresky kloppenheim_07_puresky
-    python scripts/dev/forest-scene.py day /tmp/day.exr 2560 1600 160
-    python scripts/dev/forest-scene.py night /tmp/night.exr 2560 1600 160
-    python scripts/dev/forest-scene.py edges /tmp/edges.exr 2560 1600 64     (how much of each dot is a near tree)
+    python scripts/dev/places/assets.py 2k fir_tree_01 pine_tree_01 fir_sapling_medium fern_02 forest_floor
+    python scripts/dev/places/assets.py 2k kloppenheim_06_puresky qwantani_moonrise_puresky
+    python scripts/dev/forest-scene.py day /tmp/day.exr 2200 1375 128
+    python scripts/dev/forest-scene.py night /tmp/night.exr 2200 1375 128
+    python scripts/dev/forest-scene.py edges /tmp/edges.exr 2200 1375 64     (how much of each dot is a near tree)
     PLACE_MASK=/tmp/edges.png python scripts/dev/places/plate.py forest /tmp/day.exr /tmp/night.exr 33 -3.5 25
-Look at 768 x 480 with 24 samples first. Nothing is smoothed afterwards: that turned the needles to feathers.
+Each of the two lights takes about half an hour on four cores. Look at 960 x 600 with 32 samples first. Nothing is smoothed afterwards: that turned the needles to feathers.
 """
 import math
 import os
@@ -26,6 +26,7 @@ import scene_kit as kit  # noqa: E402
 
 light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:6])
 EYE, PITCH, HALF = 33.0, -3.5, 25.0
+CLOUD = 0.9  # how much cloud the night has
 kit.start()
 
 # the land: where the camera stands in the tile (row, column) and its bearing
@@ -37,7 +38,9 @@ EAST, NORTH = 30.9 * math.cos(math.radians(47.5)), 30.9
 def ground(x, y):
     e = math.sin(BEARING) * y + math.cos(BEARING) * x
     n = math.cos(BEARING) * y - math.sin(BEARING) * x
-    return map_coordinates(LAND, [ROW - n / NORTH, COL + e / EAST], order=3, mode="nearest", prefilter=False) - LAND[ROW, COL]
+    # the hillside at the camera's feet stands a little higher than it does there, most on the left, to carry the front trees
+    lift = (10 + 14 * np.clip(-np.asarray(x, float) / 25, 0, 1)) * np.interp(np.asarray(y, float), [-60, 110, 180, 300], [1, 1, 0.45, 0])
+    return map_coordinates(LAND, [ROW - n / NORTH, COL + e / EAST], order=3, mode="nearest", prefilter=False) - LAND[ROW, COL] + lift
 
 
 ahead, across = np.meshgrid(np.concatenate([np.linspace(-60, 400, 60), np.geomspace(410, 24000, 300)]), np.linspace(-1, 1, 320), indexing="ij")
@@ -47,15 +50,31 @@ faces = np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]], -1).reshape(-
 land = kit.mesh("land", np.stack([side, ahead, ground(side, ahead)], -1).reshape(-1, 3), faces)
 soil = bpy.data.materials.new("soil")
 soil.use_nodes = True
-soil.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.022, 0.03, 0.016, 1)
 soil.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 1
+soil.node_tree.nodes["Principled BSDF"].inputs["Specular IOR Level"].default_value = 0  # or low sun turns it white
+t = soil.node_tree
+where, scale, photo, dark = (t.nodes.new("ShaderNode" + n) for n in ("TexCoord", "Mapping", "TexImage", "HueSaturation"))
+photo.image = bpy.data.images.load(f"{kit.ASSETS}/forest_floor/textures/forest_floor_diff_2k.jpg")
+scale.inputs["Scale"].default_value = [1 / 2.14] * 3  # the scan is 2.14 m across
+dark.inputs["Value"].default_value, dark.inputs["Saturation"].default_value = 0.2, 0.7
+t.links.new(where.outputs["Object"], scale.inputs[0])
+t.links.new(scale.outputs[0], photo.inputs[0])
+t.links.new(photo.outputs[0], dark.inputs["Color"])
+t.links.new(dark.outputs[0], t.nodes["Principled BSDF"].inputs["Base Color"])
 land.data.materials.append(soil)
+# beyond the front trees it only shows between crowns: undergrowth in shade
+under = bpy.data.materials.new("under")
+under.use_nodes = True
+for key, value in (("Base Color", (0.022, 0.03, 0.016, 1)), ("Roughness", 1), ("Specular IOR Level", 0)):
+    under.node_tree.nodes["Principled BSDF"].inputs[key].default_value = value
+land.data.materials.append(under)
+land.data.polygons.foreach_set("material_index", (ahead[:-1, :-1].ravel() > 190).astype("i4"))
 
 clump = gaussian_filter(kit.rng.normal(size=(512, 512)), 6, mode="wrap")
 clump /= clump.std()
 
 
-def grow(name, trees, weights, start, end, apart, low, high, bald=0.15, roof=None):
+def grow(name, trees, weights, start, end, apart, low, high, bald=0.5, roof=None, tall=19):
     """Trees from `start` to `end` metres away, where the camera can see them."""
     rows = [np.stack([x := np.arange(-(y * 0.62 + 40), y * 0.62 + 40, apart), np.full(len(x), y)], -1) for y in np.arange(start, end, apart)]
     p = np.concatenate(rows)
@@ -71,9 +90,9 @@ def grow(name, trees, weights, start, end, apart, low, high, bald=0.15, roof=Non
     size = kit.rng.normal((low + high) / 2, (high - low) / 3.2, len(p)) * (1 + 0.1 * np.clip(thick, -1.5, 1.5))
     size = np.clip(size, low * 0.6, high * 1.15)
     if roof:  # nothing here may stand taller in the picture than this
-        fits = np.degrees(np.arctan2(z + 19 * size - EYE, p[:, 1])) < roof(np.degrees(np.arctan2(p[:, 0], p[:, 1])))
+        fits = np.degrees(np.arctan2(z + tall * size - EYE, p[:, 1])) < roof(np.degrees(np.arctan2(p[:, 0], p[:, 1])))
         p, z, size = p[fits], z[fits], size[fits]
-    kit.scatter(name, trees, np.stack([p[:, 0], p[:, 1], z - 0.4], -1), size, weights)
+    kit.scatter(name, trees, np.stack([p[:, 0], p[:, 1], z - 0.02 * tall], -1), size, weights)
 
 
 def trees(level):
@@ -109,7 +128,7 @@ def deepen(share, colour):
         tint.data_type, tint.blend_type = "RGBA", "MULTIPLY"
         tint.inputs[0].default_value = 1
         a, b = [i for i in tint.inputs if i.type == "RGBA"][:2]
-        b.default_value = (*colour, 1)
+        b.default_value = (*(np.array(colour) * ([0.88, 1.0, 0.86] if "pine" in m.name else [1, 1, 1])), 1)
         t.links.new(photo.outputs[0], less.inputs["Color"])
         t.links.new(less.outputs[0], a)
         for end in ends:
@@ -138,10 +157,24 @@ front = np.array(FRONT)
 x, y = front[:, 1] * np.tan(np.radians(front[:, 0])), front[:, 1]
 which = front[:, 3].astype(int)
 top = EYE + np.hypot(x, y) * np.tan(np.radians(front[:, 2]))
-foot = top - np.array(TALL)[which] * front[:, 4]
 everyone = close + young + dead
-for k in range(len(front)):  # its foot is below the picture, or behind its neighbours
-    kit.scatter(f"front{k}", [everyone[which[k]]], [(x[k], y[k], foot[k])], np.array([front[k, 4]]), [1], 0.02)
+foot = ground(x, y) - 0.3
+
+
+def fitting(k):
+    """The tree asked for if it reaches from the ground to where its top should be, or else the next like it."""
+    kin = [0, 1, 2, 3] if which[k] < 4 else [4, 5, 6, 1, 2] if which[k] < 7 else [7, 8, 9]
+    for one in [which[k], *kin]:
+        size = (top[k] - foot[k]) / TALL[one]
+        if (0.5 if 4 <= one < 7 else 0.78) <= size <= (1.7 if one == which[k] else 1.45):
+            return one, size
+    best = min(kin, key=lambda one: abs(math.log(max(top[k] - foot[k], 1) / TALL[one])))
+    return best, float(np.clip((top[k] - foot[k]) / TALL[best], 0.5, 1.5))
+
+
+for k in range(len(front)):
+    one, size = fitting(k)
+    kit.scatter(f"front{k}", [everyone[one]], [(x[k], y[k], foot[k])], np.array([size]), [1], 0.02)
 
 
 def roof(right):
@@ -149,10 +182,14 @@ def roof(right):
 
 
 grow("near", close[:3] + young + dead[:1], [3, 3, 3, 1, 1, 1, 0.5], 34, 150, 5.4, 0.8, 1.35, roof=roof)
+grow("floor", young, [1, 1, 1], 55, 190, 3.4, 0.35, 0.85, 0.8, roof, 8)
+grow("ferns", kit.grab("fern_02", [f"fern_02_{k}" for k in "abcd"]), [1] * 4, 45, 150, 1.0, 0.8, 1.6, 0.8, roof, 0.5)
 mix = [3, 3, 3, 1, 1, 1]
 if light == "edges":
     grow = lambda *_: None  # only the near trees matter  # noqa: E731
-grow("middle", trees(1) + dead[:1], mix + [0.25], 150, 520, 6.0, 0.8, 1.9)
+second = trees(1) + dead[:1]
+grow("second", second, mix + [0.25], 150, 250, 6.0, 0.8, 1.9, roof=lambda right: roof(right) + 2)
+grow("middle", second, mix + [0.25], 250, 520, 6.0, 0.8, 1.9)
 far = trees(2)
 grow("far", far, mix, 520, 2600, 6.6, 0.9, 2.0)
 grow("farther", far, mix, 2600, 5200, 9.5, 1.3, 2.3, 0.45)
@@ -162,29 +199,25 @@ deepen(0.74, (0.80, 0.82, 0.80))
 
 
 def moonlit_sky():
-    """A clear moonlit sky without its blurred stars (sharp ones are drawn live), and thin moonlit cloud from
-    another photograph of the night, both turned so the moon is on the left."""
+    """A clear moonlit sky without its blurred stars (sharp ones are drawn live), and in it the day picture's own
+    clouds, thin and grey: day turns to night and back without a cloud changing its shape."""
     def photo(name):
         img = bpy.data.images.load(f"{kit.ASSETS}/{name}/{name}.hdr")
         w, h = img.size
         a = np.array(img.pixels[:], "f4").reshape(h, w, 4)[..., :3]
         return np.roll(a, w // 2 - np.unravel_index(a.sum(-1).argmax(), (h, w))[1], 1)
 
-    clear, cloudy = photo("qwantani_moonrise_puresky"), photo("kloppenheim_07_puresky")
+    clear, day = photo("qwantani_moonrise_puresky"), photo("kloppenheim_06_puresky")
     h, w = clear.shape[:2]
     blocks = np.percentile(clear.reshape(h // 16, 16, w // 16, 16, 3), 30, axis=(1, 3))
     blocks = np.stack([median_filter(blocks[..., k], 3, mode="wrap") for k in range(3)], -1)
     clear = gaussian_filter(blocks.repeat(16, 0).repeat(16, 1), (12, 12, 0), mode="wrap")
-    # the cloud 84 to 150 degrees from its moon is broken and soft; bring it into the picture, moon side left
-    cloudy = np.roll(cloudy[:, ::-1], int((84 - 118) / 360 * w), 1)
-    grey = cloudy.mean(-1)
-    grey = np.clip(grey / gaussian_filter(grey, 90) - 0.86, 0, 1.2)
-    right = (np.arange(w) - w / 2) / w * 360  # degrees right of the moon
-    side = np.interp(right, [0, 58, 84, 112, 180], [1, 1, 0.55, 0.12, 0.1])
-    up = (np.arange(h) - h / 2) / h * 180
-    band = np.interp(up, [0, 3, 8, 30, 60], [0.1, 0.4, 1, 1, 0.5])
-    level = np.median(clear[int(h * 0.52) : int(h * 0.6)])
-    sky = clear + (grey * side * band[:, None])[..., None] * level * np.array([0.62, 0.66, 0.70]) * 14
+    red = np.clip((day[..., 0] / day[..., 2] - 0.55) / 0.55, 0, 1)  # blue sky is 0, cloud is 1
+    bright = day.mean(-1) / gaussian_filter(day.mean(-1), 60)
+    cloud = red**1.5 * np.clip(bright - 0.45, 0, 1.6)
+    right = (np.arange(w) - w / 2) / w * 360  # degrees right of the moon; the picture is 59 to 109
+    cloud *= np.interp(right, [0, 59, 84, 109, 180], [CLOUD, CLOUD, 0.75 * CLOUD, 0.5 * CLOUD, 0.3 * CLOUD])
+    sky = clear + cloud[..., None] * np.median(clear[int(h * 0.52) : int(h * 0.6)]) * np.array([0.84, 0.96, 1.0])
     os.makedirs(f"{kit.ASSETS}/forest_night", exist_ok=True)
     img = bpy.data.images.new("forest_night", w, h, float_buffer=True)
     img.pixels.foreach_set(np.concatenate([sky, np.ones((h, w, 1))], -1).astype("f4").ravel())
