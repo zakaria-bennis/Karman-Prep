@@ -16,6 +16,7 @@
 // Words and numbers arrive as props from pricing-data.ts. Styles: plan-cards.css and plan-world.css.
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Fox } from "@/components/portal/Fox";
+import { pickWithArrows } from "@/components/site/arrow-keys";
 import { Arrow } from "@/components/site/parts";
 import { Confetti } from "@/components/site/private/FoxCheer";
 import { compareGenerosity, isPlanId } from "@/lib/plans/catalog";
@@ -238,6 +239,7 @@ export default function PlanCards({
             className="pz-term"
             role="radiogroup"
             aria-label={p.name}
+            onKeyDown={pickWithArrows}
             style={{ "--n": p.terms.length, "--at": picked } as CSSProperties}
           >
             <i aria-hidden="true" />
@@ -247,6 +249,7 @@ export default function PlanCards({
                 type="button"
                 role="radio"
                 aria-checked={picked === k}
+                tabIndex={picked === k ? 0 : -1}
                 onClick={() => {
                   setTerm((m) => ({ ...m, [p.id]: k }));
                   onTerm?.(p.id, k);
@@ -288,23 +291,26 @@ export default function PlanCards({
         <div className="pz-head">
           <h2>{p.name}</h2>
         </div>
-        <p className="pz-price" key={t?.label} aria-live="polite">
-          <b className="num">{t?.price ?? p.price}</b>
-          <span>{t?.unit ?? p.unit}</span>
-          {t?.tag ? <em className="pz-tag">{t.tag}</em> : null}
-          {(t?.note ?? p.note) ? (
-            <small>
-              {t?.was ? (
-                <>
-                  <span className="pz-sr">{words.was} </span>
-                  <s>{t.was}</s>{" "}
-                </>
-              ) : null}
-              {t?.note ?? p.note}
-            </small>
-          ) : null}
-          {t?.more ? <small>{t.more}</small> : null}
-        </p>
+        {/* the box stays while the price in it is redrawn, so a new term's price is read out */}
+        <div aria-live="polite">
+          <p className="pz-price" key={t?.label}>
+            <b className="num">{t?.price ?? p.price}</b>
+            <span>{t?.unit ?? p.unit}</span>
+            {t?.tag ? <em className="pz-tag">{t.tag}</em> : null}
+            {(t?.note ?? p.note) ? (
+              <small>
+                {t?.was ? (
+                  <>
+                    <span className="pz-sr">{words.was} </span>
+                    <s>{t.was}</s>{" "}
+                  </>
+                ) : null}
+                {t?.note ?? p.note}
+              </small>
+            ) : null}
+            {t?.more ? <small>{t.more}</small> : null}
+          </p>
+        </div>
         {p.cohorts && cohort ? (
           <div className="pz-when">
             <span>{words.sat}</span>
@@ -312,6 +318,7 @@ export default function PlanCards({
               className="pz-dates"
               role="radiogroup"
               aria-label={words.sat}
+              onKeyDown={pickWithArrows}
               style={
                 { "--n": p.cohorts.length, "--at": p.cohorts.indexOf(cohort) } as CSSProperties
               }
@@ -323,6 +330,7 @@ export default function PlanCards({
                   type="button"
                   role="radio"
                   aria-checked={c === cohort}
+                  tabIndex={c === cohort ? 0 : -1}
                   onClick={() => setWhen(k)}
                 >
                   {c.sat}
@@ -377,7 +385,7 @@ export default function PlanCards({
   return (
     // on the Pricing page this frame draws nothing (pricing.css: display: contents)
     <div className="pz pz-plans" data-side={side} data-in={inSheet ? "sheet" : undefined}>
-      <div className="pz-switch" role="tablist">
+      <div className="pz-switch" role="tablist" onKeyDown={pickWithArrows}>
         <i aria-hidden="true" />
         {(["self", "tutor"] as const).map((k) => (
           <button
@@ -385,13 +393,20 @@ export default function PlanCards({
             type="button"
             role="tab"
             aria-selected={side === k}
+            tabIndex={side === k ? 0 : -1}
             onClick={() => setSide(k)}
           >
             {sides[k]}
           </button>
         ))}
       </div>
-      <div className="pz-cards" key={side} style={{ "--n": plans.length } as CSSProperties}>
+      <div
+        className="pz-cards"
+        key={side}
+        role="tabpanel"
+        aria-label={sides[side]}
+        style={{ "--n": plans.length } as CSSProperties}
+      >
         {plans.map(card)}
       </div>
       <p className="pz-foot">

@@ -66,6 +66,7 @@ describe("the Program page names the cohort still open", () => {
     expect(ld.hasCourseInstance).toEqual({
       "@type": "CourseInstance",
       courseMode: "Online",
+      courseWorkload: "PT18H",
       startDate: "2027-03-01",
       endDate: "2027-05-02",
     });

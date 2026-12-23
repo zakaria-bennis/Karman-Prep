@@ -301,7 +301,7 @@ export default function SitePage({
               </span>
               {lit ? (
                 <span className="credit">
-                  <button className="motion" type="button" aria-pressed="false">
+                  <button className="motion" type="button">
                     {SITE.pause}
                   </button>
                 </span>

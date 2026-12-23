@@ -87,3 +87,51 @@ describe("a save that never reaches the server", () => {
     expect(document.querySelector('input[name="pay"]')).not.toBeNull();
   });
 });
+
+describe("the choices from a keyboard", () => {
+  const program = () => [...document.querySelectorAll<HTMLInputElement>('input[name="program"]')];
+  const pay = () => [...document.querySelectorAll<HTMLInputElement>('input[name="pay"]')];
+  /** An arrow key on a set of radio buttons: the browser picks the next one while the key is down. */
+  const arrowTo = (from: HTMLInputElement, to: HTMLInputElement) => {
+    fireEvent.keyDown(from, { key: "ArrowDown" });
+    fireEvent.click(to);
+    fireEvent.keyUp(to, { key: "ArrowDown" });
+  };
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+  it("names each cohort by the week it starts, with its SAT after it", () => {
+    firstStep("");
+    expect(screen.getByRole("heading").textContent).toBe(RESERVE.date.headline);
+    expect(program().map((x) => x.closest("label")?.textContent)).toEqual([
+      "January 4SAT on March 6",
+      "March 1SAT on May 1",
+      "April 5SAT on June 5",
+      RESERVE.date.notSure,
+    ]);
+  });
+
+  it("walks the weeks with the arrows, and goes on only when one is confirmed", async () => {
+    firstStep("");
+    arrowTo(program()[0], program()[1]);
+    arrowTo(program()[1], program()[2]);
+    await wait(350);
+    expect(program()[2].checked).toBe(true); // still the same question
+    fireEvent.submit(program()[2].form!); // Enter
+    expect(screen.getByRole("heading").textContent).toBe(RESERVE.pay.headline);
+    expect(
+      screen.getByText(/Classes start the week of April 5, for the June 5 SAT\./)
+    ).toBeTruthy();
+  });
+
+  it("never opens the payment page from an arrow key", async () => {
+    vi.mocked(payForSeat).mockClear();
+    vi.mocked(payForSeat).mockResolvedValue({ ok: false, error: "server" });
+    firstStep("2027-03-06");
+    arrowTo(pay()[0], pay()[1]);
+    await wait(300);
+    expect(payForSeat).not.toHaveBeenCalled();
+    fireEvent.click(pay()[1]); // Space on the one already picked
+    await waitFor(() => expect(payForSeat).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(payForSeat).mock.calls[0][0].payment).toBe("installments");
+  });
+});

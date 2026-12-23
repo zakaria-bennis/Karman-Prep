@@ -20,7 +20,7 @@ import { TRIAL_WORDS, startedLine, trialSteps } from "@/app/dashboard/student/_p
 import { isBillingTerm } from "@/lib/integrations/stripe/prices";
 import { planPaid } from "./actions";
 
-export const metadata = { title: "Karman Prep: Payment", robots: { index: false } };
+export const metadata = { title: { absolute: "Karman Prep: Payment" }, robots: { index: false } };
 export const dynamic = "force-dynamic";
 
 const W = RESERVE.payPage.paid;

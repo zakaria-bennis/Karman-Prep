@@ -298,7 +298,7 @@ const rows: Row[] = [
     "reserve/notify.ts",
     parent.seatReserved({
       student: "Maya",
-      what: "January cohort",
+      what: "9-week Cohort, from the week of January 4",
       reference: "A1B2C3D4",
       paid: "$95 deposit",
       later: "3 payments of $300, every two weeks",

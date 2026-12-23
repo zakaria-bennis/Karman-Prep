@@ -552,6 +552,22 @@
 .ks .rs-dates .rs-wide {
   grid-column: 1 / -1;
 }
+.ks .rs-dates small {
+  font-size: 14.5px;
+  font-weight: 600;
+  opacity: 0.9;
+}
+/* a phone has no room for three weeks side by side: one to a row, its SAT at the end, as the ways to pay */
+@media (max-width: 560px) {
+  .ks .rs-dates[data-n] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ks .rs-dates label:not(.rs-wide) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    justify-items: start;
+    padding: 14px 20px;
+  }
+}
 /* the pay step: which cohort it is, with a way to change it; and the line shown while payment opens */
 .ks .rs-chosen {
   font-weight: 600;
