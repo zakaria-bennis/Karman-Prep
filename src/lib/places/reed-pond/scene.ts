@@ -6,6 +6,7 @@ import { STREAM } from "@/lib/places/streams";
 const shader = /* glsl */ `
 #define CURRENT 0.
 #define REACH .02
+#define BED 0.
 ${STREAM}
 ${SHADE}
 // a breath of wind that wanders over the pond

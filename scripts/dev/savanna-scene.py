@@ -47,7 +47,8 @@ tall = p.sum("ADD", p.number("sea"), p.sum("MULTIPLY", p.sum("SUBTRACT", p.sum("
 slopes = p.mix(p.ramp(tall, (0.27, 0.0), (0.32, 1.0)), plain, (0.028, 0.036, 0.018, 1))
 slopes = p.mix(p.ramp(tall, (0.50, 0.0), (0.62, 1.0)), slopes, (0.085, 0.072, 0.045, 1))
 slopes = p.mix(p.ramp(tall, (0.66, 0.0), (0.76, 1.0)), slopes, stone)
-ice = p.sum("ADD", tall, p.sum("MULTIPLY", p.sum("SUBTRACT", p.number("fall"), 0.5), 0.10))
+ice = p.sum("ADD", tall, p.sum("MULTIPLY", p.sum("SUBTRACT", p.number("fall"), 0.5), 0.14))
+ice = p.sum("ADD", ice, p.sum("MULTIPLY", p.sum("SUBTRACT", p.relief("marble_cliff_05", 260, 0.9), 0.5), 0.05))
 slopes = p.mix(p.ramp(ice, (0.885, 0.0), (0.905, 1.0)), slopes, (0.80, 0.83, 0.88, 1))
 p.put(slopes, p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value, p.body.inputs["Specular IOR Level"].default_value = 0.95, 0.1
@@ -67,7 +68,7 @@ fresh = m.leaves("grass_medium_01", dry=0.2, hue=0.50, sat=0.9, value=1.6, straw
 def grass(lod, thin, big):
     g = m.plants
     return lambda: [
-        (g("grass_medium_01", rf"01_(large|mid)_._LOD{lod}"), fresh, 26 * thin, 1.2 * big, 2.2 * big, 0.5),
+        (g("grass_medium_01", rf"01_(large|mid)_._LOD{lod}"), fresh, 30 * thin, 1.2 * big, 2.6 * big, 0.9),
         (g("grass_medium_01", rf"01_(large|mid)_._LOD{lod}"), blade, 22 * thin, 1.4 * big, 2.4 * big, 0.5),
         (g("grass_medium_01", rf"01_tall_._LOD{lod}"), blade, 80 * thin, 1.4 * big, 2.7 * big, 0.5),
         (g("grass_medium_02", r"02_[de]$"), tuft, 14 * thin, 1.2 * big, 2.1 * big, 0.6),
@@ -91,7 +92,9 @@ def flat_trees(name, trees, x, y, size, squash):
     a.foreach_set("vector", s.astype("f4").ravel())
 
 
-flat_trees("big tree", wide_tree, [21.0], [60.0], np.array([0.86]), 0.64)
+umbrella = kit.grab("island_tree_02", ["island_tree_02_LOD0"])
+m.freshen(umbrella, 0.495, 0.95, 1.5)
+flat_trees("big tree", umbrella, [21.0], [60.0], np.array([3.3]), 0.80)
 flat_trees("second", wide_tree, [-58.0, -74.0, -128.0, 96.0, -22.0, 40.0], [150.0, 168.0, 290.0, 215.0, 330.0, 380.0], np.array([0.95, 0.75, 1.0, 0.9, 0.95, 0.9]), 0.68)
 x, y = m.places(260, 5200, 40, HALF, 60)
 want = 0.24 + 0.16 * m.over(blot, x, y, 2600) + 0.05 * m.over(small, x, y, 900) + np.clip((y - 1200) / 9000, 0, 0.2)

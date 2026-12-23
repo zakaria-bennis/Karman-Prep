@@ -13,7 +13,9 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   // the wind itself can be seen here: pale waves run over the grass
   light *= 1. + shimmer(ground, near, 48.) * .34;
   light *= mix(1., shadow(at, dir, 5600., .52, 40., 300.), uLight);
-  float air = haze(dir, far, .000038, 1100.);
+  // the moon goes behind thin cloud, here and there
+  light *= moon(at, .74, 1.08);
+  float air = haze9(at, dir, .000038, 1100.);
   return mix(light, mix(vec3(.030, .046, .074), vec3(.46, .55, .68), uLight), air);
 }
 `;

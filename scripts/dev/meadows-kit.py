@@ -430,3 +430,19 @@ def freshen(objects, hue=0.5, sat=1.0, value=1.0):
             own = p.node("ShaderNodeObjectInfo").outputs["Random"]
             lift = p.sum("MULTIPLY", value, p.sum("ADD", 0.65, p.sum("MULTIPLY", own, 0.7)))
             p.put(p.tone(to.links[0].from_socket, p.sum("ADD", hue - 0.015, p.sum("MULTIPLY", own, 0.03)), sat, lift), to)
+
+
+def stones(asset, only="LOD0|^(?!.*LOD)"):
+    """Scanned stones a metre across, sitting on the ground."""
+    with bpy.data.libraries.load(f"{kit.ASSETS}/{asset}/{asset}.blend") as (there, _):
+        names = [n for n in there.objects if re.search(only, n)]
+    found = [o for o in kit.grab(asset, names) if o.type == "MESH"]
+    for o in found:
+        co = np.empty(len(o.data.vertices) * 3, "f4")
+        o.data.vertices.foreach_get("co", co)
+        co = co.reshape(-1, 3) * np.array(o.scale)
+        a, b = co.min(0), co.max(0)
+        o.data.vertices.foreach_set("co", ((co - [*((a + b) / 2)[:2], a[2]]) / max(b - a)).astype("f4").ravel())
+        o.data.update()
+        o.scale, o.rotation_euler, o.parent = (1, 1, 1), (0, 0, 0), None
+    return found
