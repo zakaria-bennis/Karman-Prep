@@ -62,7 +62,8 @@ first; fix that; look again.
 
 1. **First look:** one honest small render, as soon as the composition stands. Save `night.jpg` and `day.jpg` in
    `prototypes/places/<name>/`, push, message the coordinator, and **keep going without waiting**.
-2. **Finished:** `still-night.webp` and `still-day.webp` in `public/places/<name>/`, a private live page
+2. **Finished:** the four still pictures
+   (`node scripts/dev/place-stills.mjs <name>`; the portals show them until the place is drawn), a private live page
    (`scripts/dev/place-page.mjs`, tested with `?soft`), updated pictures, `npx tsc --noEmit`, eslint and prettier clean.
    Push, and message the coordinator with the link, what is strong, and what still gives it away.
 3. **No pull request, merge or deploy, and nothing behind the portals.** The coordinator does that after the founder's yes.
