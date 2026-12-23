@@ -7,7 +7,7 @@ import { SKILLS72 } from "@/lib/skills/ids72";
 import { useMemo } from "react";
 import "@/components/portal/portal.css";
 import "@/components/portal/portal-lit.css";
-import PortalFilm from "@/components/portal/PortalFilm";
+import PortalPlace from "@/components/portal/PortalPlace";
 import { portalFontVars } from "@/components/portal/fonts";
 import { AskBarOn, type AskHost } from "@/components/learn/quiz-shell/explain/ask-state";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
@@ -159,7 +159,7 @@ export default function ExplanationLayouts(props: Props) {
           className={`kp-shell ${portalFontVars} ${shell.shell}`}
           data-mode={night ? "dark" : "light"}
         >
-          <PortalFilm />
+          <PortalPlace />
           <main className={`${lib.library} ${mlog.mistakes} ${styles.log}`}>
             <section
               className={`figure-glass ${lib.glass} ${mlog.reading}`}

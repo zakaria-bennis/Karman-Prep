@@ -2,9 +2,8 @@
 // home (Today) and a quiz question, in dark and in light, at a laptop (1440x900), an
 // iPad on its side (1180x820) and a phone (390x844); the words' contrast measured on the real pixels;
 // a phone recording of the home scrolled down and back; and how many screen frames came late during
-// that scroll. Run on this branch and on main so the two can be set side by side. The background is
-// the filmed world (PortalFilm); the runner's Chromium plays no H.264, so there it is the film's still
-// picture.
+// that scroll. Run on this branch and on main so the two can be set side by side. The background is a
+// live place (PortalPlace), which a driven browser draws only when asked (LIVE below).
 //
 // Unlike the E2E suite (playwright.config.ts NO_WEBGL), WebGL is on here, drawn in software
 // (SwiftShader): a CI runner has no graphics card. So the frame counts are a floor for a phone, not a
@@ -52,6 +51,11 @@ type Look = (typeof LOOKS)[number];
 const measured: { screen: string; text: string; px: number; ratio: number; need: number }[] = [];
 
 async function signIn(page: Page, look: Look) {
+  // the live place, not its still picture, drawn without a graphics card (lib/places/stage.ts)
+  await page.addInitScript(() => {
+    (window as unknown as Record<string, unknown>).kpPlaceInTests = true;
+    sessionStorage.setItem("karman:valley-soft", "1");
+  });
   await page.route(/^http:\/\/(localhost|127\.0\.0\.1)[:/]/, (route) =>
     route.continue({
       headers: { ...route.request().headers(), "x-dev-as": "dev_seed_student_mid" },
@@ -78,7 +82,7 @@ async function signIn(page: Page, look: Look) {
   );
 }
 
-/** The background has drawn: the film's first frame (PortalFilm marks data-painted), or its still
+/** The background has drawn: the live place's first picture (PortalPlace marks data-painted), or its still
  *  picture after the wait. Up to 30 s; software WebGL is slow to compile its first program. */
 async function backgroundIn(page: Page) {
   await page

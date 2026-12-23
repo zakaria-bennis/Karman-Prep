@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import "@/components/portal/portal.css";
 import "@/components/portal/portal-lit.css";
-import PortalFilm from "@/components/portal/PortalFilm";
+import PortalPlace from "@/components/portal/PortalPlace";
 import { portalFontVars } from "@/components/portal/fonts";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import { kitRoot } from "@/components/portal-kit/kit";
@@ -25,7 +25,7 @@ export default function BoardFrame({ back, children }: { back: string; children:
       suppressHydrationWarning
     >
       <KeptModeScript />
-      <PortalFilm />
+      <PortalPlace />
       <main className={`${kitRoot} ${b.main}`}>
         <Link href={back} className={`${QUIET} ${b.exit}`}>
           Close
