@@ -57,6 +57,26 @@
   font-style: italic;
 }
 
+/* a word over a word: what the subject and the verb are */
+.way [data-labeled] {
+  line-height: 2.25 !important;
+}
+.way [data-label] {
+  position: relative;
+}
+.way [data-label]::before {
+  position: absolute;
+  bottom: calc(100% + 1px);
+  left: 0;
+  color: var(--good);
+  content: attr(data-label);
+  font: 700 13px/1 var(--font-hanken, system-ui);
+  white-space: nowrap;
+}
+.way .fill[data-tone="bad"]::before {
+  color: var(--bad);
+}
+
 /* how the second sentence follows from the first */
 .link {
   display: flex;

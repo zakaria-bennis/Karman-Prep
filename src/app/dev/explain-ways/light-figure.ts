@@ -1,18 +1,47 @@
 // The graph's bars and the table's rows a part of the explanation reads stay bright; the rest step back.
-// Null while the figure is not drawn yet. Only data attributes are added to the figure as the product draws it, and a number over each lit bar.
+// Only data attributes are added to the figure as the product draws it, and a number over each lit bar.
 import type { Bar } from "./content";
 
 const SVG = "http://www.w3.org/2000/svg";
 
-export function lightFigure(
-  shell: ParentNode,
-  {
-    bars,
-    rows,
-    bad,
-    values,
-  }: { bars?: Bar[]; rows?: number[]; bad: boolean; values: Record<string, number[]> }
-): (() => void) | null {
+type Light = { bars?: Bar[]; rows?: number[]; bad: boolean; values: Record<string, number[]> };
+
+/** Lights the figure, and again whenever the product redraws it, so a number never sits on an old bar. */
+export function lightFigure(shell: Element, light: Light): () => void {
+  if (!light.bars && !light.rows) return () => {};
+  const watched = {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    attributeFilter: ["x", "y", "width", "height"],
+  };
+  let undo: (() => void) | null = null;
+  let frame = 0;
+  const draw = () => {
+    observer.disconnect();
+    undo?.();
+    undo = lightOnce(shell, light);
+    observer.observe(shell, watched);
+  };
+  const observer = new MutationObserver((changes) => {
+    const redrawn = changes.some(
+      ({ target }) =>
+        target instanceof Element &&
+        (target.closest("[data-ink-figure]") || target.querySelector("[data-ink-figure]"))
+    );
+    if (!redrawn) return;
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(draw);
+  });
+  draw();
+  return () => {
+    observer.disconnect();
+    cancelAnimationFrame(frame);
+    undo?.();
+  };
+}
+
+function lightOnce(shell: Element, { bars, rows, bad, values }: Light): (() => void) | null {
   const figure = shell.querySelector("[data-ink-figure]");
   if (!figure) return null;
   const added: Element[] = [];
@@ -39,7 +68,6 @@ export function lightFigure(
           added.push(text);
         });
   if (rows) figure.querySelectorAll("tbody tr").forEach((tr, i) => mark(tr, rows.includes(i)));
-  if (!marked.length) return null;
   return () => {
     added.forEach((el) => el.remove());
     marked.forEach((el) => el.removeAttribute("data-way-light"));

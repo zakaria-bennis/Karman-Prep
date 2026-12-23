@@ -19,6 +19,7 @@ function Pieces({ way, pieces }: { way: Way; pieces: Piece[] }) {
         <motion.span
           key={now.fill}
           className={styles.fill}
+          data-label={now.labels?.blank}
           data-tone={now.own ? "own" : bad ? "bad" : "good"}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -29,13 +30,15 @@ function Pieces({ way, pieces }: { way: Way; pieces: Piece[] }) {
       ) : (
         <span key="blank">______</span>
       );
-    const lit = !!p.id && now.lit?.includes(p.id);
+    const good = !!p.id && now.good?.includes(p.id);
+    const lit = good || (!!p.id && now.lit?.includes(p.id));
     const gray = !!p.id && now.gray?.includes(p.id);
     return (
       <span
         key={i}
         className={p.id ? styles.piece : undefined}
-        data-state={gray ? "gray" : lit ? (bad ? "bad" : "good") : undefined}
+        data-state={gray ? "gray" : lit ? (bad && !good ? "bad" : "good") : undefined}
+        data-label={p.id && now.labels?.[p.id]}
       >
         <Words>{p.t}</Words>
       </span>
@@ -78,11 +81,13 @@ function Link({ way }: { way: Way }) {
 }
 
 export function Passage({ way, className }: { way: Way; className: string }) {
-  const { passage = [], linked } = way.lesson;
+  const { passage = [], linked, stops } = way.lesson;
+  // room for the labels is kept from the start, so no line moves when one appears
+  const labeled = stops.some((s) => s.labels);
   return passage.map((pieces, i) => (
     <div key={i}>
       {linked && i === passage.length - 1 && <Link way={way} />}
-      <p className={className}>
+      <p className={className} data-labeled={labeled || undefined}>
         <Pieces way={way} pieces={pieces} />
       </p>
     </div>

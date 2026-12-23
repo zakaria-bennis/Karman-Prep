@@ -94,18 +94,7 @@ function Explained({
       | { parts?: { id: string; values?: number[] }[] }
       | undefined;
     const values = Object.fromEntries((spec?.parts ?? []).map((p) => [p.id, p.values ?? []]));
-    const light = () => lightFigure(hosts.shell, { bars: now.bars, rows: now.rows, bad, values });
-    let undo = light();
-    if (undo || !(now.bars || now.rows)) return () => undo?.();
-    // the figure draws itself a moment after the question
-    const timer = window.setInterval(() => {
-      undo = light();
-      if (undo) window.clearInterval(timer);
-    }, 80);
-    return () => {
-      window.clearInterval(timer);
-      undo?.();
-    };
+    return lightFigure(hosts.shell, { bars: now.bars, rows: now.rows, bad, values });
   }, [hosts, lesson, now, bad]);
   // what was tapped comes into view: on a phone the panel covers half of the question
   useEffect(() => {

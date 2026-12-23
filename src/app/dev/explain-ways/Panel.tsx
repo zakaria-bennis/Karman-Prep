@@ -77,7 +77,7 @@ function Solve({ way }: { way: Way }) {
   return (
     <section>
       <div className={styles.row}>
-        <h5>How to solve it</h5>
+        <h5>Solution</h5>
       </div>
       <ol className={styles.parts} data-math={math || undefined}>
         {stops.map((s, i) => (
@@ -175,7 +175,7 @@ export function Panel({ way, onAgain }: { way: Way; onAgain?(): void }) {
           ) : (
             // said until the first tap; its place stays, so nothing under it moves
             <p className={styles.hint} data-said={way.touched || undefined}>
-              Tap any part to see it in the question
+              Tap a step to highlight that part of the question
             </p>
           )}
         </header>

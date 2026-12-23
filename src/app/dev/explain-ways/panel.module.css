@@ -47,7 +47,7 @@
   display: grid;
   align-content: start;
   gap: 10px;
-  padding: 18px 24px;
+  padding: 14px 24px;
   border-radius: var(--pane-radius, 22px);
   background: var(--glass);
   -webkit-backdrop-filter: var(--quiz-frost);
@@ -58,20 +58,32 @@
     inset 0 1px 0 1px var(--glass-shine);
 }
 
-/* a long explanation scrolls in its own pane; the next step and the tutor stay where they are */
+/* a long explanation scrolls under its title and fades at the foot, so no line looks cut off;
+   the next step and the tutor stay where they are */
 @media (min-width: 701px) {
-  .glass {
+  .stack:not([data-keys]) .glass {
+    align-content: stretch;
+    grid-template-rows: auto minmax(0, 1fr);
+    padding-bottom: 0;
+    overflow: hidden;
+  }
+  .stack:not([data-keys]) .body {
+    align-content: start;
+    margin: 0 -24px;
+    padding: 0 24px 26px;
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
     scrollbar-color: var(--lens-edge) transparent;
+    -webkit-mask-image: linear-gradient(#000 calc(100% - 30px), transparent);
+    mask-image: linear-gradient(#000 calc(100% - 30px), transparent);
   }
 }
 
 /* ---- the name of the panel ---- */
 .head {
   display: flex;
-  min-height: 48px;
+  min-height: 44px;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -83,7 +95,7 @@
 /* ---- the explanation itself ---- */
 .body {
   display: grid;
-  gap: 12px;
+  gap: 8px;
   animation: shown 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .body h5 {
@@ -93,7 +105,7 @@
 }
 .body section > p {
   max-width: 60ch;
-  line-height: 1.5;
+  line-height: 1.4;
   text-wrap: pretty;
 }
 @keyframes shown {
@@ -133,13 +145,13 @@
   width: calc(100% + 24px);
   min-height: 44px;
   margin: 0 -12px;
-  padding: 7px 12px;
+  padding: 6px 12px;
   border: 0;
   border-radius: 12px;
   background: none;
   color: inherit;
   font: inherit;
-  line-height: 1.45;
+  line-height: 1.4;
   text-align: left;
   text-wrap: pretty;
   cursor: pointer;
@@ -295,7 +307,7 @@
   --card-ink: #fff;
   display: flex;
   width: 100%;
-  min-height: 66px;
+  min-height: 60px;
   align-items: center;
   gap: 18px;
   padding: 8px 20px;

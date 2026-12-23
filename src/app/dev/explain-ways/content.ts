@@ -31,6 +31,10 @@ export type Stop = {
   math?: string;
   lit?: string[];
   gray?: string[];
+  /** Lit as right even while the rest shows what is wrong. */
+  good?: string[];
+  /** A word over a piece, or over the `blank`, that says what it is: "singular". */
+  labels?: Record<string, string>;
   /** What stands in the blank now. `own` is the student's own word, before a choice goes in. */
   fill?: string;
   own?: boolean;
@@ -88,8 +92,7 @@ const LANTERNS: Lesson = {
       { t: "Every November, " },
       { id: "who", t: "a string" },
       { t: " " },
-      { id: "between", t: "of paper lanterns made by the town's third " },
-      { id: "near", t: "graders" },
+      { id: "between", t: "of paper lanterns made by the town's third graders" },
       { t: " " },
       { blank: true },
       { t: " " },
@@ -99,36 +102,39 @@ const LANTERNS: Lesson = {
   ],
   wrong: {
     A: {
-      say: "“Glow” sounds right because the sentence talks about lanterns and graders, and there are many of both. But the subject is the string that holds the lanterns, and there's only one string.",
-      at: { lit: ["near"], fill: "glow" },
+      say: "“Glow” is a plural verb, but the subject of this sentence, “string,” is singular. The plural nouns “lanterns” and “third graders” come between the subject and the blank, which makes “glow” sound correct, but both nouns are inside phrases that describe the string.",
+      at: { good: ["who"], labels: { who: "singular", blank: "plural" }, fill: "glow" },
     },
     B: {
-      say: "“Are glowing” goes with more than one thing, so it matches the lanterns. The subject is the string that holds them, and there's only one string.",
-      at: { lit: ["near"], fill: "are glowing" },
+      say: "“Are glowing” is a plural verb, but the subject of this sentence, “string,” is singular. “Are glowing” would agree with “lanterns,” but “lanterns” is inside the phrase that describes the string.",
+      at: { good: ["who"], labels: { who: "singular", blank: "plural" }, fill: "are glowing" },
     },
     D: {
-      say: "“Have glowed” goes with more than one thing, so it matches the lanterns. The subject is the string that holds them, and one string has glowed.",
-      at: { lit: ["near"], fill: "have glowed" },
+      say: "“Have glowed” is a plural verb, but the subject of this sentence, “string,” is singular. “Have glowed” would agree with “lanterns,” but “lanterns” is inside the phrase that describes the string.",
+      at: { good: ["who"], labels: { who: "singular", blank: "plural" }, fill: "have glowed" },
     },
   },
   stops: [
     {
-      say: "Ask what the sentence is about. It starts with “a string,” so that's your subject, and it's only one thing.",
+      say: "First, find the subject, the noun that the verb must agree with. The subject is “string,” which names one object, so the subject is singular.",
       lit: ["who"],
+      labels: { who: "singular" },
     },
     {
-      say: "The words after it tell you what's on the string and who made it. You don't need them to pick the verb, so skip over them.",
+      say: "The phrase “of paper lanterns” only tells what hangs on the string, and “third graders” only tells who made the lanterns. A noun inside a describing phrase cannot be the subject.",
       lit: ["who"],
-      gray: ["between", "near"],
+      gray: ["between"],
+      labels: { who: "singular" },
     },
     {
-      say: "Now read what's left: “A string glows along the river.” One string glows, so the verb needs an s at the end.",
-      lit: ["who", "end"],
-      gray: ["between", "near"],
+      say: "Without the describing phrases, the sentence reads “A string glows along the river.” A singular subject needs a singular verb, so “glows” is correct.",
+      lit: ["who"],
+      gray: ["between"],
       fill: "glows",
+      labels: { who: "singular", blank: "singular" },
     },
   ],
-  next: "Watch for the word “of.” The subject usually comes before it.",
+  next: "In a phrase such as “a string of lanterns” or “a box of tools,” the subject is the noun before “of,” not the noun after “of.”",
 };
 
 export const LESSONS: Record<Sample, Lesson> = {
@@ -149,8 +155,7 @@ export const LESSONS: Record<Sample, Lesson> = {
       [
         { id: "who", t: "The collection" },
         { t: " " },
-        { id: "between", t: "of antique maps in the library's two basement " },
-        { id: "rooms", t: "rooms" },
+        { id: "between", t: "of antique maps in the library's two basement rooms" },
         { t: " " },
         { blank: true },
         { t: " " },
@@ -162,36 +167,39 @@ export const LESSONS: Record<Sample, Lesson> = {
     ],
     wrong: {
       B: {
-        say: "“Attract” sounds right because “rooms” sits just before the blank, and rooms would attract. But the rooms aren't what brings the visitors in. The collection does that, and there's only one of it.",
-        at: { lit: ["rooms"], fill: "attract" },
+        say: "“Attract” is a plural verb, but the subject of this sentence, “collection,” is singular. The plural noun “rooms” sits right before the blank, which makes “attract” sound correct, but “rooms” is inside a phrase that describes the collection.",
+        at: { good: ["who"], labels: { who: "singular", blank: "plural" }, fill: "attract" },
       },
       C: {
-        say: "“Have attracted” goes with more than one thing, so it matches “rooms.” The sentence is about the collection, and one collection has attracted visitors.",
-        at: { lit: ["rooms"], fill: "have attracted" },
+        say: "“Have attracted” is a plural verb, but the subject of this sentence, “collection,” is singular. “Have attracted” would agree with “maps” or “rooms,” but both nouns are inside phrases that describe the collection.",
+        at: { good: ["who"], labels: { who: "singular", blank: "plural" }, fill: "have attracted" },
       },
       D: {
-        say: "“Are attracting” goes with more than one thing, so it matches “rooms.” The sentence is about the collection, and there's only one of it.",
-        at: { lit: ["rooms"], fill: "are attracting" },
+        say: "“Are attracting” is a plural verb, but the subject of this sentence, “collection,” is singular. “Are attracting” would agree with “maps” or “rooms,” but both nouns are inside phrases that describe the collection.",
+        at: { good: ["who"], labels: { who: "singular", blank: "plural" }, fill: "are attracting" },
       },
     },
     stops: [
       {
-        say: "Start by asking what attracts the visitors. It's the collection, so that's your subject, and it's only one thing.",
+        say: "First, find the subject, the noun that the verb must agree with. The subject is “collection.” A collection can hold many maps, but the word names one group, so the subject is singular.",
         lit: ["who"],
+        labels: { who: "singular" },
       },
       {
-        say: "The words after it tell you what kind of collection it is and where it's kept. You don't need them to pick the verb, so skip over them.",
+        say: "The words “of antique maps in the library's two basement rooms” are prepositional phrases that describe the collection. A noun inside a prepositional phrase cannot be the subject.",
         lit: ["who"],
-        gray: ["between", "rooms"],
+        gray: ["between"],
+        labels: { who: "singular" },
       },
       {
-        say: "Now read what's left: “The collection attracts visitors.” One collection attracts, so the verb needs an s at the end.",
-        lit: ["who", "end"],
-        gray: ["between", "rooms"],
+        say: "Without the prepositional phrases, the sentence reads “The collection attracts visitors.” A singular subject needs a singular verb, so “attracts” is correct.",
+        lit: ["who"],
+        gray: ["between"],
         fill: "attracts",
+        labels: { who: "singular", blank: "singular" },
       },
     ],
-    next: "When the choices are the same verb in different forms, cover the words between the subject and the blank.",
+    next: "When the choices are different forms of the same verb, find the subject first and ignore every noun between the subject and the blank.",
   },
 
   transition: {
@@ -216,42 +224,43 @@ export const LESSONS: Record<Sample, Lesson> = {
     ],
     wrong: {
       A: {
-        say: "“As a result” means the first thing caused the second. Being told that her cello was past saving didn't cause her to play it in four hundred concerts.",
+        say: "“As a result” introduces an effect of what the previous sentence describes. The repair shops' judgment did not cause Marchetti to play the cello in more than four hundred concerts.",
         at: { lit: ["past"], fill: "As a result," },
       },
       C: {
-        say: "“Likewise” means the two sentences say something similar. One says the cello is finished and the other shows it still working, so they don't match.",
+        say: "“Likewise” introduces an idea that is similar to the previous one. The repair shops said that the cello could not be saved, while the four hundred concerts show that the cello still worked, so the two ideas conflict.",
         at: { lit: ["past", "played"], fill: "Likewise," },
       },
       D: {
-        say: "“By contrast” compares two different things, like one cello that broke and another one that lasted. This passage only has one cello, and the words “that same cello” tell you so.",
+        say: "“By contrast” sets two subjects or situations side by side to show how they differ. The last sentence does not compare the cello with anything else. The sentence tells what Marchetti did with that same cello despite the repair shops' judgment.",
         at: { lit: ["same"], fill: "By contrast," },
       },
     },
     stops: [
       {
-        say: "Read the sentence before the blank and guess what comes next. Two repair shops said the cello was past saving, so you'd expect her to stop playing it.",
+        say: "Start with the sentence before the blank, which says that two repair shops called the cello “past saving.” After a judgment like that, a reader would expect Marchetti to stop playing the cello.",
         lit: ["past"],
-        link: { turn: false, says: "You'd expect her to stop playing it" },
+        link: { turn: false, says: "Expected: Marchetti stops playing the cello" },
       },
       {
-        say: "Now read the sentence after it. She played that cello in more than four hundred concerts, which is the opposite of what you expected.",
+        say: "The sentence after the blank says that Marchetti has played the same cello in more than four hundred concerts. Those concerts are the opposite of what the reader expected.",
         lit: ["played"],
-        link: { turn: true, says: "She kept playing it anyway" },
+        link: { turn: true, says: "What happened: more than four hundred concerts" },
       },
       {
-        say: "So the blank needs a phrase that means “it happened anyway.” “Even so” means exactly that.",
+        say: "The blank needs a transition that introduces an unexpected outcome. “Even so” means “despite what was just said,” which is exactly how the concerts relate to the repair shops' judgment.",
         lit: ["past", "played"],
         fill: "Even so,",
-        link: { turn: true, says: "Even so = it happened anyway" },
+        link: { turn: true, says: "Even so = despite the judgment" },
       },
     ],
-    next: "Before you look at the choices, guess what the next sentence will say, and then see whether it does.",
+    next: "Before reading the choices, decide whether the sentence after the blank adds to, results from, or goes against the sentence before the blank.",
     meanings: {
-      "As a result,": "Because of that.",
-      "Even so,": "It happened anyway, in spite of what came before.",
-      "Likewise,": "In the same way.",
-      "By contrast,": "In a different way from the other one.",
+      "As a result,": "Because of what was just said.",
+      "Even so,": "Despite what was just said.",
+      "Likewise,": "In a similar way.",
+      "past saving": "Too damaged to repair.",
+      "By contrast,": "Used to show how one subject or situation differs from another.",
     },
   },
 
@@ -271,40 +280,40 @@ export const LESSONS: Record<Sample, Lesson> = {
     ],
     wrong: {
       B: {
-        say: "Your numbers are right, and Day 2 does show self-testing ahead. But Varga also says that rereading gives a quicker gain, and nothing in this choice shows rereading ahead.",
+        say: "Choice B reads the Day 2 bars correctly, and those numbers support the claim about self-testing. Varga also concludes that rereading gives a quicker gain, but choice B never shows a day when the rereading group was ahead.",
         at: { lit: ["quick"], bars: ["s1:1", "s2:1"] },
       },
       C: {
-        say: "This choice switches the two groups. The 35 on Day 0 belongs to rereading, so it says the opposite of what the graph shows.",
-        at: { bars: ["s1:0", "s2:0"] },
+        say: "Choice C switches the two groups. The rereading group was ahead on Day 0, 35 to 30, and the self-testing group was ahead on Day 14, 20 to 10, but choice C reverses both results.",
+        at: { bars: ["s1:0", "s2:0", "s1:3", "s2:3"] },
       },
       D: {
-        say: "This is true, but it says the same thing about both groups. Varga is comparing them, so you need to see which group is ahead.",
+        say: "Choice D is a true statement, because both groups recalled fewer words on Day 14 than on Day 0. Varga's conclusion compares the two groups, however, and choice D never says which group recalled more words.",
         at: { bars: ["s1:0", "s2:0", "s1:3", "s2:3"] },
       },
     },
     stops: [
       {
-        say: "Varga's conclusion has two halves, and the word “but” splits them. You need a day when rereading is ahead and a later day when self-testing is.",
+        say: "Varga's conclusion makes two claims, separated by the word “but.” The first claim requires an early day when the rereading group is ahead, and the second requires a later day when the self-testing group is ahead.",
         lit: ["quick", "lasting"],
       },
       {
-        say: "On Day 0, rereading is ahead by 35 words to 30, so that's the quicker gain.",
+        say: "Day 0 is just after studying. The rereading group recalled an average of 35 words and the self-testing group recalled 30, so rereading gave the quicker gain.",
         lit: ["quick"],
         bars: ["s1:0", "s2:0"],
       },
       {
-        say: "By Day 14, self-testing is ahead by 20 words to 10, so that's the more lasting one.",
+        say: "Day 14 is the last day measured. The self-testing group still recalled an average of 20 words and the rereading group recalled only 10, so self-testing gave the more lasting gain.",
         lit: ["lasting"],
         bars: ["s1:3", "s2:3"],
       },
       {
-        say: "The answer has to give you both of those days, because either one alone only proves half of what she said.",
+        say: "Only choice A reports both comparisons, so only choice A supports both of Varga's claims.",
         lit: ["quick", "lasting"],
         bars: ["s1:0", "s2:0", "s1:3", "s2:3"],
       },
     ],
-    next: "When a conclusion has a “but” in it, look for data that proves the part before it and the part after it.",
+    next: "When a conclusion contains the word “but,” the data must support the claim before “but” and the claim after “but.”",
   },
 
   vocabulary: {
@@ -329,42 +338,42 @@ export const LESSONS: Record<Sample, Lesson> = {
     ],
     wrong: {
       B: {
-        say: "“Hazardous” means dangerous, and that is true of this octopus. But the blank is what the swimmer thinks before finding out about the bite. If they already expected danger, the bite wouldn't be a surprise.",
-        at: { lit: ["swimmer"], fill: "hazardous" },
+        say: "“Hazardous” means dangerous, and the octopus is dangerous. The blank, however, describes the swimmer's first impression, and the word “however” shows that the deadly bite contradicts that impression. The swimmer must therefore think that the octopus is safe.",
+        at: { lit: ["swimmer", "however"], fill: "hazardous" },
       },
       C: {
-        say: "“Conspicuous” means easy to notice, but this octopus is tiny and a dull brown, so it would be easy to miss. Being easy to notice also wouldn't make its deadly bite a surprise.",
-        at: { lit: ["small", "dull"], fill: "conspicuous" },
+        say: "“Conspicuous” means easy to notice, but a small, dull brown octopus does not stand out. The word “however” also requires an impression that the deadly bite contradicts, and being easy to notice does not conflict with being deadly.",
+        at: { lit: ["small", "dull", "however"], fill: "conspicuous" },
       },
       D: {
-        say: "“Valuable” means worth a lot, and nothing in this passage is about what the octopus is worth. It's about how safe the octopus looks and how dangerous it is.",
-        at: { lit: ["small", "kill"], fill: "valuable" },
+        say: "“Valuable” means worth a large amount of money, or very useful. The passage never discusses the worth of the octopus and instead contrasts the animal's plain appearance with a deadly bite.",
+        at: { lit: ["dull", "kill"], fill: "valuable" },
       },
     },
     stops: [
       {
-        say: "Read past the blank first. The word “however” tells you a surprise is coming, and the surprise is a bite that can kill a person.",
+        say: "Start with the word “however” in the last sentence, which signals a contrast. The last sentence says that the bite can kill an adult human, so the swimmer must have had the opposite impression, that the octopus was safe.",
         lit: ["however", "kill"],
       },
       {
-        say: "A deadly bite is only surprising if the octopus looked safe. So put your own word in the blank, something like “harmless.”",
-        lit: ["swimmer"],
+        say: "Before reading the choices, fill the blank with a simple word that means “safe,” such as “harmless.” The small body and dull skin explain why a swimmer would see no danger.",
+        lit: ["small", "dull", "swimmer"],
         fill: "harmless",
         own: true,
       },
       {
-        say: "“Innocuous” means harmless. Even if you didn't know that word, you could get there, because none of the other three means anything close to it.",
+        say: "“Innocuous” means harmless, which matches the predicted word. None of the other three choices means “safe” or “harmless.”",
         lit: ["swimmer"],
         fill: "innocuous",
       },
     ],
-    next: "When “however” comes after a blank, find the surprise first and then work backward.",
+    next: "When the sentence after a blank contains “however,” identify the idea that the sentence contradicts, put that idea in your own words, and then find the matching choice.",
     meanings: {
       innocuous: "Harmless. Not likely to hurt or upset anyone.",
       hazardous: "Dangerous.",
       conspicuous: "Easy to notice.",
-      valuable: "Worth a lot, or very useful.",
-      venom: "Poison that an animal gives with a bite or a sting.",
+      valuable: "Worth a large amount of money, or very useful.",
+      venom: "Poison that an animal injects through a bite or a sting.",
     },
   },
 
@@ -386,39 +395,41 @@ export const LESSONS: Record<Sample, Lesson> = {
         { id: "harbor", t: "she called the harbor for a forecast" },
         { t: " that " },
         { id: "same", t: "had not changed since breakfast" },
-        { t: ". When a passenger asked whether something was wrong, she laughed. " },
+        { t: ". When a passenger asked whether something was wrong, " },
+        { id: "laughed", t: "she laughed" },
+        { t: ". " },
         { id: "nothing", t: "“Nothing is wrong,” she said. “That is what I'm checking.”" },
       ],
     ],
     wrong: {
       A: {
-        say: "This choice only explains why the captain tugs at the knots. She also counts the life vests and calls for a forecast, so the main idea has to cover more than whether her crew can tie the ropes.",
+        say: "The captain tugs at the knots, but the passage never says that she doubts her crew. She also counts the life vests and calls the harbor, and neither check has anything to do with tying ropes.",
         at: { lit: ["knot"] },
       },
       B: {
-        say: "She does call for a forecast, but it hadn't changed since breakfast. She also laughs when a passenger asks whether something is wrong, so nothing shows that she's afraid of the weather.",
-        at: { lit: ["harbor", "same"] },
+        say: "The captain calls for a forecast, but the passage never says that she expects bad weather, and she laughs when a passenger asks whether something is wrong. Choice B also leaves out the knots and the life vests.",
+        at: { lit: ["harbor", "laughed"] },
       },
       D: {
-        say: "She does inspect the ferry carefully, but the text never mentions a problem. When she tells the passenger that nothing is wrong, she's telling the truth.",
+        say: "Choice D is half right, because the captain does inspect the ferry carefully. The passage never mentions a problem, however, so nothing suggests that the captain is hiding one when she says, “Nothing is wrong.”",
         at: { lit: ["nothing"] },
       },
     },
     stops: [
       {
-        say: "Look at what the captain does and whether she needs to. She tugs at each knot, even though her crew had already tied them.",
-        lit: ["knot", "tied"],
+        say: "Start by listing the captain's three checks: she tugs at each knot, counts the life vests, and calls the harbor for a forecast.",
+        lit: ["knot", "vests", "harbor"],
       },
       {
-        say: "The same thing happens twice more. The number of life vests was already painted on the locker, and the forecast hadn't changed since breakfast.",
-        lit: ["vests", "painted", "harbor", "same"],
+        say: "Next, read the detail that follows each check. The crew had already tied the knots, the number of life vests was painted on the locker, and the forecast had not changed since breakfast, so none of the three checks seemed necessary.",
+        lit: ["tied", "painted", "same"],
       },
       {
-        say: "Then she tells the passenger that nothing is wrong. She's making sure that everything is fine even though she has no reason to worry, which is what choice C says.",
+        say: "The captain then tells the passenger, “Nothing is wrong,” and adds, “That is what I'm checking.” Choice C states the same idea: the captain makes sure that all is well even when nothing seems wrong.",
         lit: ["nothing"],
       },
     ],
-    next: "List what the person does, and look for the choice that explains the whole list.",
+    next: "A main idea has to fit the whole passage, so reject any choice that fits only one detail.",
   },
 
   geometry: {
@@ -426,41 +437,41 @@ export const LESSONS: Record<Sample, Lesson> = {
     sample: bare(triangle),
     wrong: {
       A: {
-        say: "This treats 9 as the length of a full side. But 9 is the height, and the slanted sides are longer than the height.",
+        say: "Choice A treats 9 as the length of a full side, because \\(3 \\cdot 9 = 27\\). The height is 9 inches, and each side is longer than the height because each side is the hypotenuse of a right triangle that has the height as a leg.",
         at: { figure: 1 },
       },
       C: {
-        say: "This treats 9 as the short side, the one across from \\(30^\\circ\\). The height is across from \\(60^\\circ\\), so it's the longer one.",
+        say: "The height splits the board into two 30‑60‑90 triangles. Choice C treats 9 as the short leg, because \\(3 \\cdot 2 \\cdot 9 = 54\\), but the height is opposite the \\(60^\\circ\\) angle, so 9 is the long leg.",
         at: { figure: 1 },
       },
       D: {
-        say: "You multiplied 9 by \\(\\sqrt{3}\\) when you needed to divide. That makes the bottom of each half longer than the height, and it should be shorter.",
+        say: "The height is the long leg of a 30‑60‑90 triangle, so the short leg is \\(9 \\div \\sqrt{3}\\), but choice D multiplies by \\(\\sqrt{3}\\). Multiplying gives a short leg of about 15.6 inches, which is longer than the 9-inch long leg.",
         at: { figure: 0 },
       },
     },
     stops: [
       {
-        math: "30^\\circ\\text{-}60^\\circ\\text{-}90^\\circ",
-        say: "The height cuts the triangle into two equal halves, and each half is a 30‑60‑90 triangle.",
+        math: "60^\\circ \\div 2 = 30^\\circ",
+        say: "Each angle of an equilateral triangle is \\(60^\\circ\\). The height meets the base at \\(90^\\circ\\) and cuts the top angle in half, which forms two identical 30‑60‑90 triangles.",
         figure: 1,
       },
       {
-        math: "9 \\div \\sqrt{3} = 3\\sqrt{3}",
-        say: "The 9 is across from \\(60^\\circ\\), so it's \\(\\sqrt{3}\\) times the short side. Divide to get the short side.",
+        math: "\\dfrac{9}{\\sqrt{3}} = \\dfrac{9\\sqrt{3}}{3} = 3\\sqrt{3}",
+        say: "The height is opposite the \\(60^\\circ\\) angle, so 9 is \\(\\sqrt{3}\\) times the short leg. Divide 9 by \\(\\sqrt{3}\\) to find the short leg, then multiply the top and bottom by \\(\\sqrt{3}\\) to simplify.",
         figure: 2,
       },
       {
         math: "2 \\cdot 3\\sqrt{3} = 6\\sqrt{3}",
-        say: "The short side is only half of the bottom, so double it to get a full side.",
+        say: "The short leg is half of the base, so double the short leg to find a full side.",
         figure: 3,
       },
       {
         math: "3 \\cdot 6\\sqrt{3} = 18\\sqrt{3}",
-        say: "All three sides are the same length, so multiply by 3 to go all the way around.",
+        say: "An equilateral triangle has three equal sides, so multiply one side by 3 to find the perimeter.",
         figure: 4,
       },
     ],
-    next: "Before you multiply or divide by \\(\\sqrt{3}\\), check which angle your number is across from.",
+    next: "In a 30‑60‑90 triangle, the long leg is opposite the \\(60^\\circ\\) angle. Divide the long leg by \\(\\sqrt{3}\\) to find the short leg, or multiply the short leg by \\(\\sqrt{3}\\) to find the long leg.",
   },
 
   algebra: {
@@ -487,58 +498,58 @@ export const LESSONS: Record<Sample, Lesson> = {
     }),
     wrong: {
       A: {
-        say: "The function is \\(f(x)=2x^2-3x+7\\), and −3 is the number in front of \\(x\\). When \\(x\\) is 0, that part disappears, so \\(f(0)\\) is the number at the end.",
+        say: "The three rows of the table give \\(f(x)=2x^2-3x+7\\), and choice A is the coefficient of \\(x\\). Substituting 0 for \\(x\\) turns both \\(x\\) terms into 0, so \\(f(0)\\) equals the constant term, 7.",
       },
       B: {
-        say: "The function is \\(f(x)=2x^2-3x+7\\), and 2 is the number in front of \\(x^2\\). When \\(x\\) is 0, that part disappears, so \\(f(0)\\) is the number at the end.",
+        say: "The three rows of the table give \\(f(x)=2x^2-3x+7\\), and choice B is the coefficient of \\(x^2\\). Substituting 0 for \\(x\\) turns both \\(x\\) terms into 0, so \\(f(0)\\) equals the constant term, 7.",
       },
       C: {
-        say: "6 is \\(f(1)\\), from the first row of the table. The question asks for \\(f(0)\\), and there isn't a row for that.",
+        say: "Choice C is \\(f(1)\\), the value in the first row of the table. The table has no row where \\(x\\) is 0, so \\(f(0)\\) has to come from the equation of the function.",
         at: { rows: [0] },
       },
     },
     stops: [
       {
         math: "a+b+c=6",
-        say: "Put \\(x=1\\) into \\(ax^2+bx+c\\). The table says it equals 6.",
+        say: "Every quadratic function can be written as \\(f(x)=ax^2+bx+c\\). Because \\(f(0)=c\\), the goal is to find \\(c\\). Substitute the first row, \\(x=1\\) and \\(f(x)=6\\).",
         rows: [0],
       },
       {
         math: "\\begin{aligned}4a+2b+c&=9\\\\16a+4b+c&=27\\end{aligned}",
-        say: "Do the same with \\(x=2\\) and with \\(x=4\\).",
+        say: "Substitute the second and third rows into the same equation.",
         rows: [1, 2],
       },
       {
         math: "\\begin{aligned}3a+b&=3\\\\6a+b&=9\\end{aligned}",
-        say: "Subtract each equation from the next one so that \\(c\\) cancels, and halve the second.",
+        say: "Subtract each equation from the next to eliminate \\(c\\). Divide the second result, \\(12a+2b=18\\), by 2.",
       },
       {
-        math: "a=2,\\; b=-3",
-        say: "Subtract again so that \\(b\\) cancels too.",
+        math: "\\begin{aligned}3a&=6,\\; a=2\\\\b&=-3\\end{aligned}",
+        say: "Subtract the first of these equations from the second to eliminate \\(b\\) and find \\(a\\). Then substitute \\(a=2\\) into \\(3a+b=3\\) to find \\(b\\).",
       },
       {
-        math: "c=7",
-        say: "Put 2 and −3 back into the first equation. \\(f(0)\\) is the same as \\(c\\).",
+        math: "\\begin{aligned}2-3+c&=6\\\\c&=7\\end{aligned}",
+        say: "Substitute \\(a\\) and \\(b\\) into the first equation, \\(a+b+c=6\\), to find \\(c\\), which is \\(f(0)\\).",
         rows: [0],
       },
     ],
-    next: "If you have a table and you know what kind of function it is, let the calculator find the equation.",
+    next: "When a table gives at least three points of a quadratic function, use the calculator's regression menu to find the equation.",
     calculator: [
       {
         table: [
           { name: "x_1", values: ["1", "2", "4"] },
           { name: "y_1", values: ["6", "9", "27"] },
         ],
-        why: "Type the table in, with one row for each pair of numbers.",
+        why: "Enter the three rows of the table.",
         view: { left: -4, right: 8, bottom: -8, top: 34 },
       },
       {
         fit: "Quadratic Regression",
-        why: "The question says \\(f\\) is quadratic, so pick Quadratic from the regression menu.",
+        why: "The question says that \\(f\\) is quadratic, so choose Quadratic Regression from the menu.",
       },
       {
         fit: "",
-        why: "The calculator gives you \\(c = 7\\). When \\(x\\) is 0 only \\(c\\) is left, so \\(f(0)\\) is 7.",
+        why: "The calculator reports \\(c = 7\\). Substituting \\(x = 0\\) leaves only \\(c\\), so \\(f(0) = 7\\).",
       },
     ],
   },
