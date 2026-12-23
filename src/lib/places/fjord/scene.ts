@@ -29,7 +29,9 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light = light * (1. + .8 * shade) + vec3(.009, .012, .010) * shade;
   light = lifted(light, .028 * uLight * (1. - sky));
   light *= 1. + (breath(at, far) - .35) * .16 * water;
-  light = mix(light, haze, (1. - exp(-far * mix(.000030, .000020, uLight))) * (1. - sky));
+  // by day the air is clear to the first bend, and only what lies beyond it is veiled
+  float air = mix(far * .000030, max(far - 2700., 0.) * .000085, uLight);
+  light = mix(light, haze, (1. - exp(-air)) * (1. - sky));
   return mix(light, white, banks(at, dir, far) * mix(.62, .86, uLight));
 }
 `;

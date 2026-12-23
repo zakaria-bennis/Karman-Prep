@@ -90,6 +90,6 @@ lakes.lake(waves=((23.0, 0.3, 0.006), (71.0, -0.4, 0.006), (260.0, 0.15, 0.003))
 if light == "night":
     kit.sky("belfast_sunset_puresky", 15, 3, 0.0, (1, 0.6, 0.4), 0.9)
 else:
-    kit.sky("kloofendal_overcast_puresky", -104, 32, 6.0, (1, 0.86, 0.68), 0.55)
+    kit.sky("kloofendal_overcast_puresky", -104, 32, 11.0, (1, 0.86, 0.68), 0.5)
 kit.render(*picture, EYE, PITCH, HALF)
 lakes.memory()
