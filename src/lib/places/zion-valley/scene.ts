@@ -41,7 +41,7 @@ vec2 stir(vec2 at, float far) {
     sin(uTime * .9 + at.x * 63.) * .0003);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
-  light = dappled(lifted(light, 1.6), 1.7);
+  light = dappled(lifted(light, 1.6), 1.8);
   if (far > 28000.) return light;
   float w = wet(at);
   if (w > 0.) light *= 1. + w * ripples(at).y * .07 * rest() / (1. + far * .012);
