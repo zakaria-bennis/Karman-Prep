@@ -23,7 +23,7 @@ light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.arg
 EYE, PITCH, HALF = 2450.0, -1.0, 25.0  # metres above the sea, degrees
 AWAY, FROM, TURN = 6000.0, 38.0, 12.0  # the camera: how far from Shuksan, its bearing from there, how far it looks past it
 SUN_LEFT, SUN_HIGH, MOON_HIGH = 96.0, 9.0, 22.0
-HIDDEN = 1700.0  # the clouds cover everything below this
+HIDDEN = 1330.0  # the clouds cover everything below this
 fine = float(os.environ.get("FINE", "1"))  # 2 for a quick look: half as many places each way
 
 kit.start()
@@ -82,8 +82,8 @@ def mountains(name, start, end, step, cols, detail):
         rock *= np.clip((1.02 - broad) / 0.3, 0.15, 1)
         drift = 1.1 * laid(SNOW, p, n, 170) + 0.5 * laid(SNOW, p, n, 60)
     else:
-        rock = (24 * laid(COARSE, p, n, 700) + 14 * laid(FACES, p, n, 300)) * np.clip((1.0 - broad) / 0.25, 0.1, 1)
-        drift = 0 * rock
+        rock = (24 * laid(COARSE, p, n, 700) + 14 * laid(FACES, p, n, 300)) * np.clip((1.0 - broad) / 0.25, 0.22, 1)
+        drift = 5 * laid(SNOW, p, n, 640) + 2.5 * laid(SNOW, p, n, 230)
     # snow fills the hollows and lies on the ledges; the steeper it is, the less stays
     lie = np.interp(broad, [0.45, 0.62, 0.74, 0.86], [-9, -2.8, 0.6, 3]) * (1 if detail else 1.6)
     patch = gaussian_filter(kit.rng.normal(size=rock.shape), 26 * px)
@@ -96,7 +96,9 @@ def mountains(name, start, end, step, cols, detail):
     i = np.arange(rows * cols).reshape(rows, cols)
     faces = np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]], -1).reshape(-1, 4)
     top = p[..., 2].ravel()
-    faces = faces[top[faces].max(1) > HIDDEN]
+    # a low ridge right of the camera would only just break the clouds, now and then: leave it out
+    stray = (p[..., 0] > -300) & (p[..., 1] < 4300)
+    faces = faces[(top[faces].max(1) > HIDDEN) & ~stray.ravel()[faces].any(1)]
     kept, faces = np.unique(faces, return_inverse=True)
     m = bpy.data.meshes.new(name)
     m.vertices.add(len(kept))

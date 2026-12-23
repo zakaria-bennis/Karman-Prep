@@ -99,9 +99,9 @@ def bake_stars():
     points = np.clip(points - 1.6 * np.median(points[points > 0]), 0, None)
     grey = glow.mean(-1)
     floor = gaussian_filter(np.percentile(grey, 8, axis=1), 40)[:, None]
-    band = np.clip(grey - floor, 0, None)[..., None] * glow / grey[..., None]
+    band = np.clip(grey - floor, 0, None)[..., None] * (0.35 * glow / grey[..., None] + 0.65)
     print("stars", np.percentile(points, [90, 99, 99.9]), "band", np.percentile(band, [50, 90, 99]))
-    save("stars.webp", np.sqrt(np.clip(points * 0.8 + band * 0.9, 0, 1)), 88)
+    save("stars.webp", np.sqrt(np.clip(0.75 * points**1.5 / (1 + points**1.5) + 0.8 * band, 0, 1)), 88)
 
 
 def bake_land():
@@ -118,7 +118,8 @@ def bake_land():
             z, at = land[k]
             v = map_coordinates(z, [(at["north"] - north) / at["step"], (east - at["east"]) / at["step"]], order=1, mode="nearest")
             out = v if out is None else np.where(np.maximum(abs(east), abs(north)) < reach, v, out)
-        return out - (x * x + y * y) / 14.9e6 - BASE
+        out = out - (x * x + y * y) / 14.9e6 - BASE
+        return np.where((x > -300) & (y < 4300), -600, out)  # the low ridge clouds-scene.py leaves out
 
     g = (np.arange(n) + 0.5) / n * WIDE
     x, y = np.meshgrid(g - WIDE / 2, g)
@@ -129,7 +130,7 @@ def bake_land():
         while t * rise < 1600:
             level = np.maximum(level, ground(x - math.sin(left) * t, y + math.cos(left) * t) - t * rise)
             t += max(30, t * 0.02)
-        bands.append((gaussian_filter(level, 1.5) + 600) / 2200)
+        bands.append((gaussian_filter(level, 1.5) - 50 + 600) / 2200)
     bands.append(gaussian_filter(np.clip((z + 260) / 420, 0, 1), 7))
     save("land.webp", np.stack(bands, -1).reshape(n // 2, 2, n // 2, 2, 3).mean((1, 3)), 95)
 

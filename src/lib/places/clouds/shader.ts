@@ -25,15 +25,18 @@ out vec4 colour;
 uniform float uDay;
 uniform vec3 uCam, uSun;
 const float TILE = ${TILE}.;
-vec3 sunC() { return mix(vec3(.150, .200, .275), vec3(9.8, 7.7, 4.7), uDay); }
-vec3 airC() { return mix(vec3(.013, .021, .040), vec3(.46, .67, 1.04), uDay); }
+vec3 sunC() { return mix(vec3(.142, .196, .290), vec3(7.5, 5.5, 3.05), uDay); }
+vec3 airC() { return mix(vec3(.010, .0175, .037), vec3(.44, .64, 1.0), uDay); }
 /** The air itself, seen along a line of sight: warm toward the sun, on the left. */
-vec3 hazeC(vec3 d) {
+vec3 hazeC(vec3 d, float t) {
   float side = clamp(.5 - d.x * 1.1, 0., 1.);
   vec3 day = mix(vec3(.66, .66, .68), vec3(1.16, .90, .66), side);
-  return mix(mix(vec3(.0130, .0205, .0350), vec3(.021, .031, .048), side), day, uDay);
+  day = mix(vec3(.44, .55, .74), day, smoothstep(4., 26., t)); // close by it is blue
+  return mix(mix(vec3(.0078, .0135, .0255), vec3(.0135, .0205, .034), side), day, uDay);
 }
-float hazeA(float t) { return 1. - exp(-pow(t * mix(.022, .026, uDay), 1.2)); }
+float hazeA(float t) {
+  return 1. - exp(-pow(t * mix(.022, .026, uDay), 1.2) - 2.5 * smoothstep(28., 72., t));
+}
 float grain(vec2 p) {
   return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715))));
 }
@@ -45,12 +48,13 @@ uniform vec2 uSize, uPlate;
 vec3 pitched(vec3 v, float a) {
   return vec3(v.x, cos(a) * v.y - sin(a) * v.z, sin(a) * v.y + cos(a) * v.z);
 }
-/** Where on the picture (from its top left) a point of the screen falls before the view drifts. */
+/** Where on the picture (from its top left) a point of the screen falls before the view drifts. A tall screen
+ *  sees a third of it, and looks at the summit. */
 vec2 framed(vec2 p) {
   p.y = 1. - p.y;
   float screen = uSize.x / uSize.y, plate = uPlate.x / uPlate.y;
   vec2 at = screen > plate ? vec2(p.x, (p.y - .5) * plate / screen + .5)
-                           : vec2((p.x - .5) * screen / plate + .5, p.y);
+                           : vec2((p.x - .5) * screen / plate + mix(.5, .325, smoothstep(1.2, .6, screen)), p.y);
   return (at - .5) * .975 + .5;
 }
 vec3 look(vec2 at) {
@@ -102,12 +106,15 @@ uniform vec2 uSlide[5];
 void main() {
   float swell = texture(uSoft, vUv - uSlide[0]).r;
   vec2 b = (vUv - uSlide[1]) * 3.;
-  vec2 w = (vec2(texture(uSoft, b).r, texture(uSoft, b.yx + .37).r) - .5) * .030;
+  // (bent by the broad shape of the noise alone: its fine grain would fold the heaps over themselves)
+  vec2 w = (vec2(textureLod(uSoft, b, 5.).r, textureLod(uSoft, b.yx + .37, 5.).r) - .5) * .032;
   float big = texture(uDome, (vUv - uSlide[2]) * 2. + w).r;
   float mid = texture(uDome, ((vUv - uSlide[3]) * 5. + w * 2.4).yx).r;
   float thin = texture(uSoft, (vUv - uSlide[4]) * 7.).r;
   float heap = smoothstep(.36, .68, swell);
   float h = -.14 + (swell - .5) * .26 + (big - .5) * mix(.26, .60, heap) + (mid - .5) * mix(.09, .23, heap);
+  // no tower may reach the eye, or the place where each line of sight begins
+  h = min(h, .13 + .17 * (1. - exp(-max(h - .13, 0.) / .17)));
   colour = vec4(h, smoothstep(.42, .72, thin) * (1. - .5 * heap), 0., 1.);
 }
 `;
@@ -137,7 +144,7 @@ uniform sampler3D uPuff;
 uniform vec2 uMove;
 uniform vec3 uBoil;
 vec3 landAt(vec2 p) { return texture(uLand, vec2(p.x / 32. + .5, p.y / 32.)).rgb; }
-float close(vec3 p) { return smoothstep(3.4, 1.2, length(p - uCam)); }
+float close(vec3 p) { return smoothstep(5., 1.4, length(p - uCam)); }
 /** How far inside the clouds a place is, in kilometres; below zero outside. m: how torn the edge is there, and how
  *  far out of its creases it stands. */
 float inside(vec3 p, float lod, float fine, out vec2 m) {
@@ -148,12 +155,12 @@ float inside(vec3 p, float lod, float fine, out vec2 m) {
   vec3 q = vec3(p.xy - uMove, p.z);
   float a = textureLod(uPuff, q * .625 + vec3(0., 0., uBoil.x), lod * .5).r;
   float b = textureLod(uPuff, q * 2.5 + vec3(0., 0., uBoil.y), lod).r;
-  g += ((a - .55) * .22 + (b - .55) * .13 * (.6 + m.x)) * fine;
+  g += ((a - .55) * .22 + (b - .55) * .17 * (.6 + m.x)) * fine;
   float n = close(p);
   if (n > 0.) {
     float c = (textureLod(uPuff, q * 8.75 + vec3(.3, .1, uBoil.z), 0.).r - .55) * n;
-    g += c * .034;
-    b += c * .22;
+    g += c * .052;
+    b += c * .34;
   }
   m.y = mix(.5, a * .5 + b * .5, fine);
   return g;
@@ -177,38 +184,50 @@ vec3 lightAt(vec3 p, vec3 V, float g, vec2 m, float lod, float fine) {
 }
 void main() {
   vec3 V = normalize(look(framed(vUv)));
-  float end = min(texture(uWarp, vUv).b, 75.), top = .46, t = .3;
+  float end = min(texture(uWarp, vUv).b, 75.), top = .52, t = .3;
   if (V.z < 0.) t = max(t, (top - uCam.z) / V.z);
   else if (uCam.z > top) end = 0.;
   vec3 col = vec3(0.);
   float T = 1.;
   if (t < end) {
-    float gap = .007 + .0036 * t, hurry = 1.;
+    float gap = .005 + .0032 * t, hurry = 1., last = 0., most = 9.;
     t += gap * grain(gl_FragCoord.xy);
-    vec3 p, far = hazeC(V);
+    vec3 p;
     vec2 m;
     for (int i = 0; i < ${steps}; i++) {
       if (t > end || T < .02) break;
       p = uCam + V * t;
-      float fine = exp(-t * .04), lod = clamp(log2(t * .15), 0., 5.);
+      float fine = exp(-t * .04), lod = clamp(log2(t * .28), 0., 5.);
       float g = inside(p, lod, fine, m);
       if (i > ${steps >> 1}) hurry *= 1.05;
-      gap = (.007 + .0036 * t) * hurry;
+      gap = (.005 + .0032 * t) * hurry;
       if (g <= 0.) {
-        t += max(gap, -g * .75);
+        last = min(max(gap, -g * .75), max(gap, most));
+        most *= 1.3;
+        t += last;
         continue;
       }
-      float edge = mix(.014, .13, m.x) + .0022 * t;
-      float rho = smoothstep(0., edge, g) * mix(62., 17., m.x);
+      // a long stride can land deep inside a steep wall of cloud: step back and come up to it slowly
+      if (last > gap * 1.3) {
+        t -= last;
+        most = last * .25;
+        last = 0.;
+        t += max(gap, most);
+        continue;
+      }
+      last = 0.;
+      float edge = mix(.009, .11, m.x) + .0018 * t;
+      float rho = smoothstep(0., edge, g) * mix(75., 18., m.x);
       float a = 1. - exp(-rho * min(gap, end - t));
-      col += T * a * mix(lightAt(p, V, g, m, lod, fine), far, hazeA(t));
+      col += T * a * mix(lightAt(p, V, g, m, lod, fine), hazeC(V, t), hazeA(t));
       T *= 1. - a;
       t += gap;
     }
     // what ran out of steps was skimming the far clouds
     if (V.z < 0. && t < end && T > .02) {
       float left = smoothstep(.5, .2, uCam.z + V.z * t);
-      col += T * left * mix(lightAt(uCam + V * t, V, .03, vec2(.5), 3., 0.), far, hazeA(t));
+      float there = clamp(-uCam.z / V.z, t, 75.);
+      col += T * left * mix(lightAt(uCam + V * t, V, .03, vec2(.5), 3., 0.), hazeC(V, there), hazeA(there));
       T *= 1. - left;
     }
   }
@@ -233,30 +252,33 @@ void main() {
   night = (dot(night, vec3(.2, .55, .25)) * .75 + night * .25) * vec3(.135, .180, .262);
   if (warp.b > 100.) {
     float h = max(dir.z, 0.);
-    night = mix(hazeC(dir) * 1.05, vec3(.0030, .0062, .0150), 1. - exp(-h * 9.));
+    day *= mix(vec3(1.10, .93, 1.), vec3(1.), smoothstep(.0, .24, h)); // the photographed horizon is a little green
+    night = mix(hazeC(dir, 80.), vec3(.0019, .0042, .0108), 1. - exp(-h * 9.));
     vec3 s = texture(uStars, vec2(warp.x, warp.y * 2.)).rgb;
-    float beat = .88 + .12 * sin(uTwinkle * floor(3. + 9. * grain(floor(warp.xy * 260.))) + warp.x * 900.);
-    night += s * s * vec3(.075, .083, .100) * beat * smoothstep(.0, .16, h);
+    float beat = 1. - .3 * smoothstep(.25, .6, s.g) * (.5 + .5 * sin(uTwinkle * floor(3. + 9. * grain(floor(warp.xy * 90.)))));
+    night += s * s * vec3(.070, .078, .095) * beat * smoothstep(.0, .16, h);
   }
   vec3 col = mix(night, day, uDay);
-  col = mix(col, hazeC(dir), warp.b > 100. ? exp(-max(dir.z, 0.) * 26.) * .8 : hazeA(warp.b));
+  col = mix(col, hazeC(dir, warp.b), warp.b > 100. ? exp(-max(dir.z, 0.) * 26.) * .8 : hazeA(warp.b));
   // the clouds were drawn smaller: gather the near ones that belong to the same distance
-  float sum = 0.;
+  // (the distance to where the line of sight goes under for good: what lies deeper is never seen)
+  float sum = 0., under = (-.12 - uCam.z) / min(dir.z, -.001), here = min(warp.b, under);
   vec2 q = vUv * uPart - .5, i = floor(q), f = q - i;
   vec4 c = vec4(0.);
   for (int y = -1; y <= 2; y++)
     for (int x = -1; x <= 2; x++) {
       vec2 o = vec2(float(x), float(y)), uv = (i + o + .5) / uPart, d = o - f;
-      float w = exp(-dot(d, d) * 1.5) / (1. + 14. * abs(texture(uWarp, uv).b - warp.b) / warp.b) + .0001;
+      float w = exp(-dot(d, d) * 1.5) / (1. + 14. * abs(min(texture(uWarp, uv).b, under) - here) / here) + .0001;
       c += textureLod(uClouds, uv, 0.) * w;
       sum += w;
     }
   c /= sum;
   col = col * c.a + c.rgb;
   // a film's curve, then a little warmth in the lights and cool in the darks
-  col *= mix(4.4, 2.1, uDay);
+  col *= mix(4.9, 1.95, uDay);
   col = ((col * (.22 * col + .03) + .002) / (col * (.22 * col + .3) + .06) - .0333) / .7951;
   col = pow(clamp(col, 0., 1.), vec3(1. / 2.2));
+  col = mix(col, col * col * (3. - 2. * col), mix(.55, .12, uDay));
   float l = dot(col, vec3(1. / 3.));
   col = l + (col - l) * 1.1 + vec3(.024, 0., -.028) * (l - .45);
   colour = vec4(col + (grain(gl_FragCoord.xy) - .5) / 200., 1.);
