@@ -13,26 +13,18 @@ vec2 stir(vec2 at, float far) {
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   far = solid(at, far);
-  // cloud on the valley floor and in long rags along the walls
-  float through = 1., mist = 0., a = 260.;
-  for (int i = 0; i < 26; i++) {
-    float b = min(a * 1.17, far);
+  // the night's cold lies on the valley floor as one thin sheet of fog, open in places (the clear air above it is in
+  // the picture)
+  float through = 1., a = 900.;
+  for (int i = 0; i < 16; i++) {
+    float b = min(a * 1.18, far);
     if (b <= a) break;
-    float mid = (a + b) * .5;
-    vec2 ground = dir.xy * mid / 12500.;
-    float v = (noise(ground + vec2(uTime * .0009, uTime * .0003)) - .5) * 3.4
-            + (noise(ground * 3.7 - vec2(uTime * .0019, uTime * .0006)) - .5) * 2.;
-    float low = under(uEye + dir.z * a, uEye + dir.z * b, -205. + 78. * v, 34.);
-    float air = .000017 * exp(-max(uEye + dir.z * mid + 300., 0.) / 1500.);
-    float hidden = 1. - exp(-(clamp(.06 + .75 * v, .0, 1.8) * .0040 * low + air) * (b - a));
-    mist += through * hidden;
-    through *= 1. - hidden;
-    a *= 1.17;
+    vec2 ground = dir.xy * (a + b) * .5 / 9000.;
+    float v = noise(ground + vec2(uTime * .0009, uTime * .0003)) - .5 + (noise(ground * 3.7 - vec2(uTime * .0019, uTime * .0006)) - .5) * .6;
+    through *= exp(-clamp(3.4 * v, 0., 1.5) * .0016 * under(uEye + dir.z * a, uEye + dir.z * b, -285. + 34. * v, 10.) * (b - a));
+    a *= 1.18;
   }
-  float sun = exp(-pow(dir.x / dir.y / uHalf - 1.2, 2.) / 1.1);
-  vec3 day = mix(vec3(.60, .69, .84), vec3(.94, .96, 1.00), sun);
-  vec3 night = mix(vec3(.036, .062, .110), vec3(.066, .100, .160), sun * .5);
-  return light * through + mix(night, day, uLight) * mist;
+  return mix(mix(vec3(.050, .068, .092), vec3(.66, .71, .80), uLight), light, through);
 }
 `;
 
