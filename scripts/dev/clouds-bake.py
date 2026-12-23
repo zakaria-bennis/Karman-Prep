@@ -14,7 +14,7 @@ import sys
 
 import numpy as np
 from PIL import Image
-from scipy.ndimage import gaussian_filter, map_coordinates, median_filter, minimum_filter
+from scipy.ndimage import gaussian_filter, maximum_filter, map_coordinates, median_filter, minimum_filter
 from scipy.spatial import cKDTree
 
 OUT = "public/places/clouds"
@@ -130,7 +130,15 @@ def bake_stars():
     floor = gaussian_filter(np.percentile(grey, 8, axis=1), 40)[:, None]
     band = np.clip(grey - floor, 0, None)[..., None] * (0.35 * glow / grey[..., None] + 0.65)
     print("stars", np.percentile(points, [90, 99, 99.9]), "band", np.percentile(band, [50, 90, 99]))
-    save("stars.webp", np.sqrt(np.clip(0.75 * points**1.5 / (1 + points**1.5) + 0.8 * band, 0, 1)), 88)
+    bright = 0.8 * np.clip(points - 0.42 * points.max(-1, keepdims=True).clip(0, 1), 0, None) ** 1.6 * (points.max(-1, keepdims=True) > 0.35)
+    # each star again as one small round dot: the photograph's own are smeared by its lens
+    peak = bright.max(-1)
+    v, u = np.nonzero((peak == maximum_filter(peak, 7)) & (peak > 0.02))
+    dots = np.zeros_like(bright)
+    dots[v, u] = np.minimum(bright[v, u], 3)
+    bright = np.stack([gaussian_filter(dots[..., k], 0.62) for k in range(3)], -1) * 2.4
+    print(len(v), "stars")
+    save("stars.webp", np.sqrt(np.clip(0.55 * bright / (1 + bright) + 0.6 * band, 0, 1)), 88)
 
 
 def bake_land():

@@ -21,7 +21,7 @@ import * as Sentry from "@sentry/nextjs";
 import { tellDuplicatePayment } from "./duplicate";
 import { alertCohortOverPrivate, endPlansForSeat } from "@/lib/checkout/package-rules";
 import { formatPrice } from "@/lib/marketing/offer";
-import { bankFailed } from "@/lib/billing/rules";
+import { bankFailed, notAtStripe } from "@/lib/billing/rules";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
   appUrl,
@@ -341,6 +341,8 @@ export async function paymentFor(
       retried?: boolean;
     }
   | { state: "paid" | "clearing"; seat: Reservation }
+  /** Stripe could not be asked: the family may have just paid, so they are not sent to start again. */
+  | { state: "trouble"; seat: Reservation }
   | null
 > {
   if (!/^[0-9a-f-]{36}$/i.test(reservationId)) return null;
@@ -413,7 +415,7 @@ export async function paymentFor(
     };
   } catch (e) {
     console.error("[reserve] could not open the payment", e);
-    return null;
+    return notAtStripe(e) ? null : { state: "trouble", seat };
   }
 }
 

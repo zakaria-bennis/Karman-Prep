@@ -23,6 +23,35 @@ for (const [size, end] of [
       .webp({ quality: 80, effort: 6 })
       .toFile(to);
     console.log(to, Math.round(statSync(to).size / 1000), "KB");
+    await behindTheCards(to, light);
   }
 }
 rmSync(out, { recursive: true });
+
+// The portal's words stand on glass over the middle of the picture. By day that glass must not go murky, by night
+// not milky: measured on the lake, whose small gray words read at 4.9 to 1 (2026-12-23).
+async function behindTheCards(file, light) {
+  const { data, info } = await sharp(file)
+    .resize(96, null)
+    .blur(1.5)
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const linear = (v) => (v / 255 <= 0.04045 ? v / 3294.6 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+  const seen = [];
+  for (let y = Math.round(info.height * 0.08); y < info.height * 0.86; y++)
+    for (let x = 7; x < 93; x++) {
+      const i = (y * info.width + x) * 3;
+      seen.push(
+        0.2126 * linear(data[i]) + 0.7152 * linear(data[i + 1]) + 0.0722 * linear(data[i + 2])
+      );
+    }
+  seen.sort((a, b) => a - b);
+  const [value, ok, want] =
+    light === "day"
+      ? [seen[Math.floor(seen.length * 0.05)], (v) => v >= 0.055, "at least 0.055"]
+      : [seen[Math.floor(seen.length * 0.95)], (v) => v <= 0.42, "at most 0.42"];
+  console.log(
+    `  behind the cards: ${light === "day" ? "darkest" : "brightest"} twentieth ${value.toFixed(3)} (${want})${ok(value) ? "" : "  <-- too " + (light === "day" ? "dark: lift the shadows in the middle" : "bright: calm the middle")}`
+  );
+}

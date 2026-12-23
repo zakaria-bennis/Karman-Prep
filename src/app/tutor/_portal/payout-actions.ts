@@ -205,9 +205,10 @@ export async function actionRequestPayout(input: PayoutMethod): Promise<PayoutRe
     }
   }
 
-  // 8. Payout from connected account → bank or debit card (net dollars
-  //    — Stripe automatically deducts the application fee from the
-  //    transferred balance).
+  // 8. Payout from connected account → bank or debit card (net dollars). An instant payout's fee is
+  //    taken by Stripe, not here: its payout API has no fee field (read 2026-12-23), so the founder
+  //    sets 2.5% in Stripe's Dashboard (Connect, Platform pricing, Instant payouts). Until he does,
+  //    the 2.5% stays in the tutor's Stripe balance. `net` leaves room for it.
   let payoutId: string;
   try {
     payoutId = await createPayoutFromConnectedAccount({

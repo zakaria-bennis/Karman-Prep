@@ -3,7 +3,9 @@
 The founder, 2026-12-23: "maybe even having new, nicer backgrounds instead of using stock image and video. We
 can maybe create even better videos, images, and backgrounds that look just as realistic in our many different
 scenes and environments." He approved the marketing site's live 3D valley (`src/lib/valley/`) the same day and
-asked for several sessions to make different places at once. Each session makes **one place**. The coordinator
+asked for several sessions to make different places at once. The clouds and the lake are approved and in; that
+evening he asked for **50 places in all**, each with its day and its night, made overnight. Each session makes **one
+family** of five, one after another. The coordinator
 (the session "GENERAL") checks each one and shows it to him. Nothing goes behind the portals until he says yes.
 
 **Rewritten the same afternoon.** The first looks (land, trees and rock invented in code) were rejected: "it
@@ -38,6 +40,9 @@ first; fix that; look again.
 - One clear subject, one strong light direction, near, middle and far, air between them.
 - **Calm in the middle:** cards cover the centre. Interest at the top, the sides and the bottom. On a tall phone
   the picture is cropped to its middle third, and that crop must hold up too.
+- **Words stand on it.** `place-stills.mjs` prints how dark the day and how bright the night are behind the cards, and
+  says when either is past what the portal's small gray words can stand. Fix it in the picture (light, air, mist), not
+  with a white veil.
 - Always moving, slowly; nothing flashes. `time` grows for hours: no jump, no reset, no dissolve.
 - Night is a real night: dark, blue, readable. Nothing neon, no outer space, no lens flare, no four-pointed stars.
 - No AI-generated pictures. Nothing man-made, no people, no words. Free only.
@@ -62,19 +67,51 @@ first; fix that; look again.
 
 1. **First look:** one honest small render, as soon as the composition stands. Save `night.jpg` and `day.jpg` in
    `prototypes/places/<name>/`, push, message the coordinator, and **keep going without waiting**.
-2. **Finished:** `still-night.webp` and `still-day.webp` in `public/places/<name>/`, a private live page
+   (A family's second place and later skip this step.)
+2. **Finished:** the four still pictures
+   (`node scripts/dev/place-stills.mjs <name>`; the portals show them until the place is drawn), a private live page
    (`scripts/dev/place-page.mjs`, tested with `?soft`), updated pictures, `npx tsc --noEmit`, eslint and prettier clean.
    Push, and message the coordinator with the link, what is strong, and what still gives it away.
 3. **No pull request, merge or deploy, and nothing behind the portals.** The coordinator does that after the founder's yes.
 
 If a place will not look real, say so plainly: the filmed clip stays until ours is as good.
 
-## The places
+## Fifty places, nine families
 
-| Name | Night (dark mode) | Day (light mode) | Start from | Replaces |
-| --- | --- | --- | --- | --- |
-| `lake` | Still alpine lake, soft northern lights in the sky and the water | The same lake, clear and turquoise in the morning | Your measured Tetons; scanned boulders, pebbles, firs and pines on the near shore; rock and snow textures by slope | Both alpine lakes, last light, blue hour, aurora |
-| `river` | River in a deep gorge at dusk, last sun on one wall | Clear green water, warm rock | `namaqualand_cliff_*`, `rock_face_*`, `mountainside`, boulders, river pebbles, ferns, shrubs | River gorge, turquoise river |
-| `forest` | Evergreen hills by moonlight, mist between them | The same hills on a misty morning | Done once: see its session | Autumn forest |
-| `coast` | Sea cliffs at sunset, long slow swell | Bright blue water, surf on dark rock | `coastal_cliff_*`, `coast_line_*`, `coast_rocks_*`, `coast_land_rocks_*`, grasses | Tropical coast |
-| `clouds` | Above a sea of clouds by moonlight, the Milky Way soft and far | The same clouds at early sunrise | Measured high peaks (Alps, Tetons or Cascades) with scanned rock and snow; a true volume of cloud in Cycles | Dusk sky, Milky Way |
+Each place must be **a different place**, not the last one recoloured: other land, other plants, other water, another
+time of day and weather, and another way of standing in it (on the shore, high up, under trees, low in the grass). A
+student should be able to say which one they are in. The words below say what it is; how it looks is yours.
+
+| Family, branch | The places, in order |
+| --- | --- |
+| Lakes, `claude/place-lake` | `lake` (in). `fjord`, `crater-lake`, `meadow-tarn`, `glacier-lagoon`, `island-lake` |
+| Heights, `claude/place-clouds` | `clouds` (in). `pale-towers` (the Dolomites), `lone-volcano`, `glacier-valley`, `blue-ridges`, `sharp-peak` (the Matterhorn) |
+| Woods, `claude/place-forest` | `forest`. `redwoods`, `autumn-wood`, `snow-pines`, `fern-gully`, `moss-wood` |
+| Canyons, `claude/place-river` | `river`. `great-canyon`, `river-bend`, `slot-canyon`, `zion-valley`, `canyon-pool` |
+| Coasts, `claude/place-coast` | `coast`. `white-beach`, `black-sand`, `sea-stacks`, `quiet-inlet`, `green-headland` |
+| Deserts, `claude/places-deserts` | `dunes`, `red-buttes`, `white-sands`, `desert-bloom`, `red-arches` |
+| Open land, `claude/places-meadows` | `flower-meadow`, `green-hills`, `highlands`, `savanna`, `golden-steppe` |
+| Winter, `claude/places-winter` | `frozen-lake`, `snowfield`, `winter-valley`, `arctic-bay`, `frost-meadow` |
+| Small waters, `claude/places-streams` | `forest-stream`, `reed-pond`, `waterfall-pool`, `boulder-creek`, `autumn-brook` |
+
+A place that cannot be made real with the free scans there are is **swapped** for another in the same family; say
+which and why. Fewer places that pass are worth more than all of them half real.
+
+## Working through a night
+
+- **One place at a time, to the end, pushed**, then the next. Nobody answers questions overnight: decide, and say what
+  you decided. The founder's one rule for the machine: **keep 20% of its memory free**. One render at a time; check
+  `free -m` before a full-size one, and lower its size or its scatter if it would not fit.
+- **Build the family's kit on the first place** (land, ground, plants, sky as functions with settings), so the next
+  four are mostly choices and looking. Put it in `scripts/dev/<family>-kit.py`. Borrow from finished places: measured
+  land and its materials from `lake-land.py`, `lake-scene.py` and `clouds-land.py`, a filmed water from
+  `river-film.py`.
+- Measured land from anywhere on Earth is free (AWS Terrain Tiles; USGS 10 m and finer in the United States). Real
+  shapes are the quickest way to a place that is both true and different. A photographed sky or far view from Poly
+  Haven is welcome; a whole place that is only a photograph is not: he wants our own.
+- **Fresh eyes before you call one finished.** Give one helper agent only the two stills and this question: "Photograph
+  or computer picture? Name the three things that give it away." Fix what it names, once or twice, then move on.
+- Time: about 90 minutes a place. After two hours, push the best version, note what is wrong, and go on.
+- Message the coordinator once per finished place, in five lines at most. The live page is made **once per family**,
+  with all of its places on it, at the end.
+- Never commit `__pycache__`.

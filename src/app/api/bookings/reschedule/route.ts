@@ -22,6 +22,7 @@
 // Every move is recorded in booking_changes.
 // ============================================================
 
+import { emailMoved, loadBookingPeople } from "@/lib/bookings/emails";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -196,6 +197,15 @@ export async function POST(req: NextRequest) {
       toStart: calResp.start,
       byUserId: callerUuid,
     });
+
+    // sent here or from Cal's message, whichever is first (src/lib/bookings/emails.ts)
+    try {
+      const people = await loadBookingPeople(updated);
+      if (people)
+        await emailMoved(updated, people, zoneOr(body.timeZone), new Date(booking.scheduled_start));
+    } catch (err) {
+      console.error("[api/bookings/reschedule] move email failed:", err);
+    }
 
     return NextResponse.json({ booking: updated });
   } catch (err) {
