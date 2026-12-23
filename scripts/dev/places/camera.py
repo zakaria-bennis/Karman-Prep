@@ -12,9 +12,9 @@ import OpenEXR
 from scipy.ndimage import gaussian_filter, uniform_filter
 
 LUMA = np.array([0.2126, 0.7152, 0.0722], "f4")
-#: The light of the moon in a camera set for daylight: a little warmer than the sun, never blue. What is blue at night
-#: is the air, and so the shade.
-MOON = (1.05, 1.0, 0.92)
+#: The light of the moon in a camera set for a blue night sky: neutral. What is blue at night is the air, and so the shade.
+MOON = (1.0, 1.0, 0.98)
+SHADE = (0.80, 0.98, 1.30)
 
 
 def read(path, grain=0.35):
@@ -39,22 +39,26 @@ def read(path, grain=0.35):
     return light, where, None if land is None or land.min() > 0.99 else np.clip(land, 0, 1)
 
 
-def by_moon(c, keep=0.70, colour=MOON):
-    """Moonlight, as a long exposure sees it: the colours stay, a little quieter."""
+def by_moon(c, keep=0.55, colour=MOON):
+    """Moonlight, as a long exposure sees it: the colours stay, but quieter, and what the moon does not reach has only the
+    blue of the sky. Warm brown land under a blue night reads as a day turned down (three blind tests said so)."""
     gray = (c @ LUMA)[..., None]
-    return np.maximum(gray + (c - gray) * keep, 0) * np.array(colour, "f4")
+    lit = np.clip(gray / (2.2 * np.median(gray[gray > 1e-5])), 0, 1) ** 0.7
+    return np.maximum(gray + (c - gray) * keep, 0) * (np.array(SHADE, "f4") * (1 - lit) + np.array(colour, "f4") * lit)
 
 
-def stars(width, height, pitch, half, latitude, facing, hour, seconds=8, faintest=9.2):
+def stars(width, height, pitch, half, latitude, facing, hour, seconds=14, faintest=9.3):
     """The real sky over a real place: 83,000 stars where they stand, as bright and as warm as they are (Hipparcos,
     ESA, through the XHIP catalogue). `latitude` of the place, `facing` in degrees from north by east, `hour`: the
     sidereal time from 0 to 24, which is to say the season and the time of night. In a shutter of `seconds` they
-    drift a little, as they do. A star of the first magnitude comes out near 1000."""
+    drift a little, as they do. A star of the fourth magnitude comes out near 60."""
     kept = np.load(Path(__file__).with_name("stars.npz"))
     mag, bv = kept["mag"] / 20 - 2, kept["bv"] / 40
     seen = mag < faintest
     ra, dec = np.radians(kept["place"][seen].T / 100)
     mag, bv, lat = mag[seen], bv[seen], np.radians(latitude)
+    # What a developed picture shows: the bright ones are full and stop growing, the faint thousands come up.
+    mag = np.where(mag < 4, 4 - (4 - mag) * 0.55, 4 + (mag - 4) * 0.82)
     warm = 4600 * (1 / (0.92 * bv + 1.7) + 1 / (0.92 * bv + 0.62))
     colour = np.stack([(6500 / warm) ** 0.55, np.ones_like(warm), (warm / 6500) ** 0.75], -1)
     out, t, tilt = np.zeros((height + 2, width + 2, 3), "f4"), np.tan(np.radians(half)), np.radians(pitch)
@@ -80,7 +84,7 @@ def stars(width, height, pitch, half, latitude, facing, hour, seconds=8, faintes
                 np.add.at(out, (iy + dy, ix + dx), (light * share[:, None]).astype("f4"))
     out, sharp = out[:height, :width], width / 2560
     # A sharp middle, and the faint skirt every lens has.
-    return sum(gaussian_filter(out, (s, s, 0)) * k for s, k in ((0.62 * sharp + 0.12, 0.90), (2.2 * sharp, 0.085), (9 * sharp, 0.015)))
+    return sum(gaussian_filter(out, (s, s, 0)) * k for s, k in ((0.55 * sharp + 0.12, 0.95), (1.7 * sharp, 0.046), (8 * sharp, 0.004)))
 
 
 def night_sky(width, height, pitch, half, latitude, facing, hour, moonlit=0.045, moon=100):
@@ -100,10 +104,10 @@ def night_sky(width, height, pitch, half, latitude, facing, hour, moonlit=0.045,
     near_moon = np.arccos(np.clip(to_moon / size, -1, 1))[..., None]
     side_light = 0.62 * (1 + np.cos(near_moon) ** 2) + 0.9 * np.exp(-((near_moon / 0.6) ** 2))
     high, near = np.array((0.30, 1.0, 2.2), "f4"), np.array((0.46, 1.08, 1.75), "f4")
-    air = moonlit * side_light * (high * (1 - low) + near * 2.4 * low)
+    air = moonlit * side_light * (high * (1 - low) + near * 2.9 * low)
     dark = 0.010 * np.array((0.80, 1.0, 1.25), "f4") * (1 + 1.5 * low)
     shine = stars(width, height, pitch, half, latitude, facing, hour)
-    return (air + dark + shine * 0.16).astype("f4")
+    return (air + dark + shine * 0.13).astype("f4")
 
 
 def _areas(v, radius, step=0.05):
