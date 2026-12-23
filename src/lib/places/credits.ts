@@ -177,6 +177,11 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     where: "Yosemite Valley, California",
     survey: "usgs",
   },
+  "sharp-peak": {
+    name: "The sharp peak",
+    where: "Mount Huntington, the Alaska Range",
+    survey: "usgs",
+  },
   "canyon-pool": {
     name: "The canyon pool",
     where: "Built from scanned cliffs, stones and ferns",

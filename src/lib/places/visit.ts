@@ -17,6 +17,7 @@ export const PLACE_NAMES = [
   "river-bend",
   "fjord",
   "red-arches",
+  "sharp-peak",
   "reed-pond",
   "snowfield",
   "forest",
