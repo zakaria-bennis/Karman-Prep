@@ -34,7 +34,7 @@ def read(light):
         raw = raw[..., :3].astype("f4")
         grey = lambda v: v.mean(-1, keepdims=True)
         grain = (grey(raw) + 1e-4) / (grey(c) + 1e-4)
-        c = c * (1 + 0.35 * np.clip(grain - 1, -0.35, 0.35))
+        c = c * (1 + 0.28 * np.clip(grain - 1, -0.35, 0.35))
     return c, where
 
 
@@ -54,7 +54,7 @@ if count:
     deep = 0.55 + 0.35 * np.clip(np.arange(h)[:, None, None] / h * 2.2, 0, 1)
     # and the eye loses what lies in shadow: a steeper curve on the land
     level = np.median(grey[~sky]) * 1.25
-    night = np.where(sky[..., None], night, night * np.clip(grey / level, 0.02, 4) ** 0.22)
+    night = np.where(sky[..., None], night, night * np.clip(grey / level, 0.02, 1.5) ** 0.22)
     share = gaussian_filter(sky.astype("f4"), 9 * w / 1920) + 1e-4  # only sky counts, or the land would leave a rim on it
     smooth = np.stack([gaussian_filter(np.where(sky, night[..., k], 0), 9 * w / 1920) / share for k in range(3)], -1)
     night = np.where(sky[..., None], np.minimum(night, smooth * 1.02) * deep, night)
