@@ -4,7 +4,7 @@ import { loadPlate } from "@/lib/places/plate";
 
 const shader =
   WATER +
-  mist([{ far: 210, high: 2.5, thick: 3.2, wide: 260, much: 0.5 }]) +
+  mist([{ far: 210, high: 2.5, thick: 3.2, wide: 260, much: 0.32 }]) +
   /* glsl */ `
 vec2 stir(vec2 at, float far) {
   // the wind goes through the grass in slow waves: tips move, roots stay
