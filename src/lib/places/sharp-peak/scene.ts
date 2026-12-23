@@ -24,7 +24,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light = mix(mix(light, shade, (1. - smoothstep(-190., 170., tall)) * (1. - open)), light, uLight);
   float air = airOver(far, mix(.000030, .000019, uLight), 34000.) * land;
   light = mix(light, low, air);
-  light = max(light, low * .94 * step(30000., far) * step(-.03, dir.z) * step(dir.z, .03)); // no dark thread at the horizon
+  light = max(light, low * .94 * step(30000., far) * step(-.03, dir.z) * (1. - smoothstep(-.004, .06, dir.z))); // no dark thread at the horizon
   // mist lying in the deep valleys behind
   float mist = valleyMist(dir, far, 6300., -1150., 190., .00030, 12000.) * land;
   return mix(light, mix(vec3(.048, .054, .096), vec3(.80, .87, .95), uLight), mist * .85);

@@ -7,7 +7,7 @@ import { build } from "esbuild";
 const PLACES = {
   "pale-towers": "Pale towers",
   "lone-volcano": "Lone volcano",
-  "glacier-valley": "Glacier valley",
+  "granite-dome": "Granite dome",
   "blue-ridges": "Blue ridges",
   "sharp-peak": "Sharp peak",
 };
