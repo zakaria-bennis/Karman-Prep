@@ -120,4 +120,10 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     name: "The forest stream",
     where: "Built from scanned trees, ferns and rocks",
   },
+  "great-canyon": {
+    name: "The great canyon",
+    where: "The Grand Canyon from Hopi Point, Arizona",
+    survey: "usgs",
+  },
+  redwoods: { name: "The redwoods", where: "Built from scanned bark, ferns and fallen trunks" },
 };
