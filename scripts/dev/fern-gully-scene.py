@@ -4,7 +4,7 @@ sun coming down through their leaves; by night only the moon finds its way in. E
     python scripts/dev/places/assets.py 2k fern_02 rock_moss_set_01 rock_moss_set_02 moss_01 mossy_rock dead_tree_trunk_02 \\
         root_cluster_01 leaves_forest_ground shrub_02 celandine_01 grass_medium_01 dry_branches_medium_01 \\
         jolcham_oak_bark_01 trident_maple_bark kloofendal_misty_morning_puresky
-    (and from ambientCG, unpacked beside them: LeafSet004 009 011 014 016 024)
+    (and from ambientCG, unpacked beside them: LeafSet004 009 011 014 016 018 023 024 025 029)
     python scripts/dev/fern-gully-scene.py day /tmp/day.exr 2560 1600 192      (then night, then where)
     PLACE_STARS=44:90:20:0.045:-18 python scripts/dev/places/plate.py fern-gully /tmp/day.exr /tmp/night.exr 0.95 9 35
 """
@@ -92,9 +92,20 @@ woods.strew("hazels", bush, land, 230, (-30, 30, 7, 70), (0.6, 1.3), [2, 3, 2, 4
 r = np.random.default_rng(14)
 short, plump = trees.cushions(r, 3, 0.15, 1300), trees.cushions(r, 3, 0.13, 1700, 1.3, 0.11)
 moss = short + plump + woods.turned(short, "moss", 1.25, 1.0, (1.0, 0.92, 0.55), 0.3, 0.47) + woods.turned(short + plump, "moss", 0.6, 0.65, (1.0, 0.95, 0.7), 0.4, 0.49)
-woods.strew("moss", moss, land, 45000, (-16, 16, 1.4, 34), (0.8, 1.7), None, lambda x, y: np.clip(0.6 + 0.5 * np.sin(x * 1.1 + np.sin(y)) + 0.4 * np.sin(y * 1.3), 0.05, 1), 0.012, 0.15)
+woods.strew("moss", moss, land, 45000, (-16, 16, 1.4, 34), (0.8, 1.7), None, lambda x, y: np.clip(0.5 + 0.6 * np.sin(x * 1.6 + 1.7 * np.sin(y * 1.2)) + 0.5 * np.sin(y * 2.3 + x), 0.0, 1) * np.clip((np.abs(x - middle(y)) - 0.5) / 0.9, 0.12, 1), 0.012, 0.15)
 brown = [(trees.leaves("LeafSet011", 0.09), trees.sheet("LeafSet011", 0.55, 0.95, 0.2, sheen=0.12), 1)]
 trees.fallen("old leaves", land, brown, 60000, (-14, 14, 1.4, 30), r, (0.7, 1.2))
+# the floor of the cleft: wet stones and what grows between them
+pebbles = lambda x, y: np.clip(1.5 - np.abs(x - middle(y)) / 0.8, 0.03, 1)  # noqa: E731
+woods.strew("pebbles", rocks, land, 5200, (-7, 7, 1.5, 24), (0.02, 0.13), None, pebbles, 0.012, 0.6)
+low = lambda n, long, *how: [(trees.leaves(f"LeafSet{n}", long, 0.02), trees.sheet(f"LeafSet{n}", *how, turn=0.02, sheen=0.35), 1)]  # noqa: E731
+geranium, heart, ivy, broad = low("025", 0.10, 0.75, 0.9, 0.5, 0.49), low("023", 0.09, 0.6, 0.9, 0.5, 0.49), low("029", 0.07, 0.6, 0.85, 0.4, 0.49), low("018", 0.17, 0.5, 0.85, 0.5, 0.49)
+some = lambda a, b: lambda x, y: np.clip(np.sin(x * 1.2 + a + np.sin(y * 0.9)) + np.sin(y * 1.1 + b) - 0.2, 0, 1)  # noqa: E731
+for n, (what, count, size, a, b) in enumerate(((trees.herbs("geranium", r, geranium), 1300, (0.6, 1.3), 0, 1), (trees.herbs("sorrel", r, heart, 8, (6, 26), (0.03, 0.14), 0.18), 1800, (0.5, 1.2), 2, 4),
+                                               (trees.herbs("ivy", r, ivy, 8, (14, 40), (0.01, 0.05), 0.05, True), 1100, (0.7, 1.3), 4, 2), (trees.herbs("lily", r, broad, 6, (2, 6), (0.08, 0.2), 0.10), 420, (0.6, 1.3), 5, 0))):  # fmt: skip
+    woods.strew(f"low {n}", what, land, count, (-14, 14, 1.5, 28), size, None, some(a, b), 0.0, 0.15)
+woods.strew("far ferns", ferns, land, 3600, (-60, 60, 26, 115), (0.9, 2.2), None, None, 0.0, 0.15)
+woods.strew("far bushes", bush, land, 900, (-70, 70, 28, 118), (0.5, 1.3), [1, 2, 2, 3, 3], None, 0.03, 0.1)
 small = [o for o in woods.every("celandine_01", "LOD1") if "geo" not in o.name]
 woods.strew("celandine", small, land, 1500, (-14, 14, 1.6, 24), (0.6, 1.3), None, lambda x, y: np.clip(np.sin(x * 1.1 + 3) * np.sin(y * 0.8) * 2, 0, 1), 0.0, 0.2)
 woods.strew("tufts", woods.every("grass_medium_01", "LOD1"), land, 900, (-16, 16, 2.0, 36), (0.5, 1.3), None, lambda x, y: np.clip(np.sin(x * 0.7 + 1) + np.sin(y * 0.6), 0, 1), 0.0, 0.2)

@@ -428,6 +428,45 @@ def fernery(r, kinds=36):
     return made
 
 
+def herbs(name, r, sheets, kinds=8, stems=(5, 22), high=(0.05, 0.28), wide=0.16, creeping=False):
+    """Small plants of the wood floor with photographed leaves: each leaf on a stalk of its own, turned to the light.
+    `creeping`: along runners on the ground, as ivy goes."""
+    found, material, _ = sheets[0]
+    stalk = bpy.data.materials.new(name + " stalk")
+    stalk.use_nodes = True
+    stalk.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.10, 0.13, 0.04, 1)
+    made = []
+    for k in range(kinds):
+        parts, tubes = [], []
+        way, at = r.uniform(0, 6), np.zeros(3)
+        for i in range(int(r.integers(*stems))):
+            if creeping:
+                way += r.normal(0, 0.5) + (3.1 if r.uniform() < 0.08 else 0)
+                foot = at.copy()
+                at = at + [0.05 * math.cos(way), 0.05 * math.sin(way), 0]
+            else:
+                foot = np.array([*(r.normal(0, wide * 0.25, 2)), -0.01])
+            top = foot + [*(r.normal(0, wide * 0.55, 2)), r.uniform(*high)]
+            line = np.stack([foot + (top - foot) * t + np.array([0, 0, 0.18 * high[1] * math.sin(math.pi * t)]) for t in np.linspace(0, 1, 5)])
+            tubes.append(tube(line, np.full(5, 0.0011), 3, 1.0))
+            flat, uv, tris = found[r.integers(len(found))]
+            v = bent(flat, r, 0.6) * r.uniform(0.45, 1.15)
+            out = (top - foot) * [1, 1, 0] + r.normal(0, 0.02, 3)
+            out[2] = -0.25 * np.linalg.norm(out)
+            out /= np.linalg.norm(out) + 1e-9
+            face = np.array([0, 0, 1.0]) + r.normal(0, 0.28, 3)
+            face -= out * (face @ out)
+            face /= np.linalg.norm(face)
+            parts.append((top + v @ np.stack([np.cross(out, face), out, face]), uv, tris, r.uniform(size=3)))
+        starts = np.cumsum([0] + [len(t[0]) for t in tubes[:-1]])
+        wood = woods.quads(f"{name} stalks", np.concatenate([t[0] for t in tubes]), np.concatenate([t[1] + c for t, c in zip(tubes, starts)]))
+        wood.data.uv_layers.new(name="UVMap")
+        wood.data.materials.append(stalk)
+        bpy.context.scene.collection.objects.unlink(wood)
+        made.append(joined(f"{name} {k}", [surface_of(f"{name} {k}", parts, material), wood]))
+    return made
+
+
 def clods(r, kinds=8):
     """Lumps of snow, as they stick in bark: no two alike, half a hand wide."""
     made = []
