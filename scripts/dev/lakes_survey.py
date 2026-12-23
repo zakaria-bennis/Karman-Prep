@@ -140,7 +140,7 @@ def true_colours(photo, z, metres, snow_from, open_shade=0.75, snow=0.82, grade=
     c = (lum[..., None] + (c - lum[..., None]) * (quiet * np.exp(-1.5 * opened))[..., None]) * np.exp(opened)[..., None]
     if grade != (1, 1, 1):  # woods in shade come back gray: give them their olive again
         now = (c @ np.array([0.2126, 0.7152, 0.0722], "f4"))[..., None]
-        c = c + (now * np.array([0.93, 1.06, 0.55], "f4") - c) * leafy * 0.65
+        c = (c + (now * np.array([0.88, 1.06, 0.50], "f4") - c) * leafy * 0.65) * (1 - 0.25 * leafy)
     snowy = np.clip(lum / 0.5, 0.86, 1.05)[..., None] * np.array([0.985, 1.0, 1.02]) * snow
     return np.clip(c * (1 - white[..., None]) + snowy * white[..., None], 0, 0.95), white
 
@@ -320,3 +320,13 @@ def wood(lakes, name, models, spots, ground, sink=0.3, sway=0.05, tone=(0.75, 0.
 
 #: A southern forest: broad crowns of four kinds.
 BUSH = (("island_tree_01", "island_tree_01_LOD1", 5.0, 5), ("island_tree_02", "island_tree_02_LOD1", 3.4, 3), ("tree_small_02", "tree_small_02_LOD1", 4.6, 4), ("jacaranda_tree", "jacaranda_tree_LOD1", 19.5, 3))
+
+
+def ashore(top, ground, metres, least=1500):
+    """The treetops without the boats: what stands on less than `least` square metres of ground, or on none, is not land."""
+    from scipy.ndimage import label
+
+    parts, _ = label(ground > 0)
+    big = np.bincount(parts.ravel()) * metres**2 >= least
+    big[0] = False
+    return np.where(big[parts], top, -4.0)

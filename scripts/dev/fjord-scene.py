@@ -32,6 +32,7 @@ def scan(kind, box, metres, name):
 
 flown = survey.linz_photos(SHEETS, "southland/southland_2005-2011_0.75m")
 wide, top, ground = scan("dsm", FAR, 6, "fjord_far"), scan("dsm", MID, 1, "fjord_top"), scan("dem", MID, 1, "fjord_ground")
+top, ground = survey.ashore(top, ground, 1), survey.ashore(ground, ground, 1)
 FILM = dict(grade=(0.90, 0.72, 0.46), quiet=0.92)  # the film was blue, and the forest is a dark olive
 pictures = survey.paint("fjord_mid", view, flown, MID, 0.75, top, 1, 1250 - LEVEL, **FILM), survey.paint("fjord_far", view, flown, FAR, 3, wide, 6, 1250 - LEVEL, **FILM)
 
