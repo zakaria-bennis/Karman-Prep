@@ -524,8 +524,8 @@ def tone(objects, saturation, value, tint=(1, 1, 1)):
 
 def ledge(eye, down, brink, wide=14.0, slope=0.09, bend=0.05, rough=0.16, fine=1.0, seed=6, scan=None):
     """The ground where one stands, high up: level with the feet, `down` metres under the eye, then falling away at
-    `brink` metres. `scan`: a scanned ground to raise it by (its name, how wide, how high). `scan`: a scanned ground to raise it by (its name, how wide, how high). Returns
-    (object, x, y, z)."""
+    `brink` metres. `scan`: a scanned ground to raise it by (its name, how wide, how high).
+    Returns (object, x, y, z)."""
     x, y = np.meshgrid(np.linspace(-wide, wide, int(700 * fine)), np.linspace(1.2, brink + 9, int(500 * fine)))
     shape = soft((80, 160), (12, 5, 2), seed)
     lumps = map_coordinates(shape, [(y - 1.2) / (brink + 7.8) * 79, (x + wide) / (2 * wide) * 159], order=3, mode="nearest")
