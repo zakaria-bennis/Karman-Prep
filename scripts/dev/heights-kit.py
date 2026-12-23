@@ -84,7 +84,7 @@ def file_of(asset, kind):
 def relief(asset, flat=0):
     """A scan's heights, -0.5 to 0.5, 2048 across. `flat`: keep only what is smaller than this many places."""
     if (asset, flat) not in _reliefs:
-        img = bpy.data.images.load(file_of(asset, "disp"))  # Pillow would drop half of its sixteen bits
+        img = bpy.data.images.load(file_of(asset, "height" if asset == "snow_field_aerial" else "disp"))  # Pillow would drop half of its sixteen bits
         n = img.size[0]
         h = np.array(img.pixels[:], "f4").reshape(n, n, -1)[::-1, :, 0]
         bpy.data.images.remove(img)
@@ -291,7 +291,8 @@ def grow(land, name, kinds, weights, start, end, apart, low, high, half, eye, th
     p = np.concatenate(rows) + rng.uniform(-0.5, 0.5, (sum(map(len, rows)), 2)) * apart
     p = p[rng.uniform(size=len(p)) < thick(p[:, 0], p[:, 1], land.at(p[:, 0], p[:, 1]))]
     ok, h = seen(land, p[:, 0], p[:, 1], tall, eye)
-    p, h = p[ok], h[ok]
+    p = p[ok]
+    h = land.at(p[:, 0], p[:, 1], 3)  # read just as the ground's own surface is
     if len(p):
         size = np.clip(rng.normal((low + high) / 2, (high - low) / 3.2, len(p)), low * 0.6, high * 1.2)
         kit.scatter(name, kinds, np.stack([p[:, 0], p[:, 1], h + land.bumps(p[:, 0], p[:, 1]) - sink], -1), size, weights, lean)
