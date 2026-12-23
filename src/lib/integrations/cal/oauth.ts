@@ -21,6 +21,7 @@
 // of expiry. See getValidCalAccessToken() in queries/cal-oauth.ts.
 // ============================================================
 
+import { giveUp } from "@/lib/integrations/outside";
 import { calApiUrl } from "./adapter";
 import { CalAdapterError } from "./types";
 
@@ -108,6 +109,7 @@ export interface CalOAuthTokens {
 async function postToTokenEndpoint(body: Record<string, string>): Promise<CalOAuthTokens> {
   const { tokenUrl } = loadOAuthEnv();
   const res = await fetch(tokenUrl, {
+    signal: giveUp(),
     method: "POST",
     headers: {
       "Content-Type": "application/x-www-form-urlencoded",
@@ -211,6 +213,7 @@ interface ListEventTypesResponse {
 export async function listEventTypes(accessToken: string): Promise<CalEventType[]> {
   const url = `${calApiUrl()}/event-types`;
   const res = await fetch(url, {
+    signal: giveUp(),
     method: "GET",
     headers: {
       Authorization: `Bearer ${accessToken}`,

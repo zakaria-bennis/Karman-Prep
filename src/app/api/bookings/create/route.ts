@@ -216,6 +216,6 @@ export async function POST(req: NextRequest) {
     console.error("[api/bookings/create] failed:", err);
     return say(500, SAY.broke);
   } finally {
-    await dropLock(db, studentUuid);
+    await dropLock(db, studentUuid, lock);
   }
 }

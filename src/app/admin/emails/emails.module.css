@@ -1,0 +1,32 @@
+.count {
+  margin: 0;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.open {
+  display: grid;
+  gap: 14px;
+}
+
+.page {
+  display: block;
+  width: 100%;
+  max-width: 640px;
+  height: min(720px, 78vh);
+  margin-inline: auto;
+  border: 0;
+  border-radius: 16px;
+  background: var(--lens);
+}
+
+.page[data-ready] {
+  background: #fff;
+}
+
+/* the student Settings' switch, without that page's own width */
+.switch.switch.switch {
+  display: block;
+  width: auto;
+  margin: 0;
+}

@@ -5,16 +5,13 @@
 // through. Never throws: a failed email must not fail the webhook. Server only.
 // ============================================================
 
-import { appUrl, captured } from "@/lib/reserve/notify";
+import { bankFailed } from "@/lib/mail/parent";
+import { sendMail } from "@/lib/mail/send";
+import { appUrl } from "@/lib/reserve/notify";
 import { MARCH_PROGRAM, PRIVATE_PACKAGES, PRO_PLAN } from "@/lib/marketing/offer";
-import {
-  BANK_FAILED_BUTTON,
-  BANK_FAILED_FOOT,
-  BANK_FAILED_SUBJECT,
-  bankFailedLines,
-  type BankPaymentFailedProps,
-} from "@/emails/BankPaymentFailed";
 import { claimOnce } from "./alerts";
+
+export type BankFailed = Parameters<typeof bankFailed>[0];
 
 /** What was being paid for, as the buyer reads it. */
 export function buyerWhat(planId: string): string {
@@ -37,22 +34,14 @@ export function payAgainUrl(input: { checkoutSessionId: string; reservationId?: 
 export async function emailBuyerBankFailed(input: {
   checkoutSessionId: string;
   to: string | null;
-  props: BankPaymentFailedProps;
+  props: BankFailed;
 }): Promise<void> {
   const { to, props } = input;
   if (!to) return;
   try {
     if (!(await claimOnce(`bank-failed-email:${input.checkoutSessionId}`, "bank-failed-email")))
       return;
-    const lines = [
-      ...bankFailedLines(props),
-      `${BANK_FAILED_BUTTON}: ${props.payUrl}`,
-      BANK_FAILED_FOOT,
-    ];
-    if (await captured(BANK_FAILED_SUBJECT, lines, to).catch(() => false)) return;
-    if (!process.env.RESEND_API_KEY) return;
-    const { sendBankFailedEmail } = await import("@/lib/integrations/resend/bank-failed-email");
-    await sendBankFailedEmail(to, props);
+    await sendMail(to, bankFailed(props));
   } catch (e) {
     console.error("[billing] the buyer's bank-failed email was not sent", e);
   }

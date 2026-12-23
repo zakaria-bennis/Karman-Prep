@@ -1,6 +1,6 @@
 /*
  * A photographic place: one picture of real scanned nature, rendered beforehand with true light (Blender), and
- * the distance to every point in it. On the device the view drifts a little inside that depth, and what lives
+ * the distance to every point in it. On the device the view travels slowly inside that depth (glide.ts), and what lives
  * (mist, water, leaves in the wind) is drawn on top, for hours. The files come from scripts/dev/places/plate.py.
  */
 import {
@@ -14,6 +14,7 @@ import {
   Vector3,
   Vector4,
 } from "three";
+import { framing, glide } from "@/lib/places/glide";
 import { WaterLoop } from "@/lib/places/loop";
 import { makeRenderer, picture, placeFile, texture, type LoadPlace } from "@/lib/places/kit";
 
@@ -44,7 +45,7 @@ precision highp float;
 uniform sampler2D uDay, uNight, uDepth, uNoise;
 uniform vec2 uSize, uPlate;
 uniform float uTime, uLight, uEye, uPitch, uHalf, uTopDay, uTopNight;
-uniform vec3 uCam;
+uniform vec3 uCam, uFrame;
 #ifdef WATER
 uniform sampler2D uDayA, uDayB, uNightA, uNightB;
 uniform vec4 uFlow; // day: second player, shown; night: the same
@@ -89,7 +90,7 @@ void main() {
   float screen = uSize.x / uSize.y, plate = uPlate.x / uPlate.y;
   vec2 at = screen > plate ? vec2(p.x, (p.y - .5) * plate / screen + .5)
                            : vec2((p.x - .5) * screen / plate + .5, p.y);
-  at = (at - .5) * .965 + .5; // room for the drift
+  at = (at - .5) * uFrame.z + .5 + uFrame.xy;
   vec3 dir = normalize(look(at));
   vec2 q = at;
   float z = soft(q);
@@ -115,6 +116,12 @@ void main() {
 }
 `;
 
+/** How much of the picture is seen furthest back: the rest is room to move in. */
+const ROOM = 0.965;
+/** How many times `drift` it walks, to the side and ahead. */
+const SIDE = 1;
+const AHEAD = 1.6;
+
 export const loadPlate =
   (name: string, { shader, drift }: PlateSettings): LoadPlace =>
   async (canvas, small, soft) => {
@@ -132,6 +139,7 @@ export const loadPlate =
       : [];
     const size = new Vector2();
     const cam = new Vector3();
+    const frame = new Vector3();
     const uniforms = {
       uDay: { value: maps[0] },
       uNight: { value: maps[1] },
@@ -147,6 +155,7 @@ export const loadPlate =
       uTopDay: { value: info.top.day },
       uTopNight: { value: info.top.night },
       uCam: { value: cam },
+      uFrame: { value: frame },
       ...(flow && {
         uDayA: { value: loops[0].maps[0] },
         uDayB: { value: loops[0].maps[1] },
@@ -176,11 +185,14 @@ export const loadPlate =
       draw: ({ time, day, lean }) => {
         uniforms.uTime.value = time;
         uniforms.uLight.value = day;
+        const way = glide(time);
+        const { ahead, side, up } = way;
         cam.set(
-          (Math.sin(time * 0.105) * 0.6 + lean[0] * 0.4) * drift[0],
-          Math.sin(time * 0.061) * drift[1],
-          (Math.sin(time * 0.083 + 1) * 0.6 - lean[1] * 0.4) * drift[2]
+          (side * SIDE + lean[0] * 0.4) * drift[0],
+          ahead * AHEAD * drift[1],
+          (up * SIDE - lean[1] * 0.4) * drift[2]
         );
+        frame.set(...framing(way, ROOM));
         if (flow) {
           loops[0].tick(day > 0);
           loops[1].tick(day < 1);

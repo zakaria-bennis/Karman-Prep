@@ -14,7 +14,10 @@ import { paymentFor, referenceOf } from "@/lib/reserve/service";
 import { SITE } from "@/lib/marketing/site-copy";
 import { seatPaid } from "../actions";
 
-export const metadata = { title: "Karman Prep: Payment", robots: { index: false } };
+export const metadata = {
+  title: { absolute: "Karman Prep: Payment" },
+  robots: { index: false },
+};
 export const dynamic = "force-dynamic";
 
 const W = RESERVE.payPage;
@@ -37,8 +40,8 @@ export default async function ReservePayPage({
   // a Pro plan this seat ends, said before paying (founder, 2026-12-17)
   const ends = pay.state === "open" ? await seatEndsLine(seat) : null;
   const deposit = seat.payment_option === "installments";
-  const month = allPrograms().find((p) => p.id === seat.program_id)?.month;
-  const what = month ? W.what.replace("{month}", month) : W.whatOpen;
+  const sat = allPrograms().find((p) => p.id === seat.program_id)?.sat;
+  const what = sat ? W.what.replace("{sat}", sat) : W.whatOpen;
   const amount = formatPrice(deposit ? MP.depositAmount : MP.price);
   const paid = {
     name: seat.student_first_name ?? "",
