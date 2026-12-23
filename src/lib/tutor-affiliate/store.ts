@@ -90,7 +90,11 @@ const toAffiliate = (r: AffiliateRow): AffiliateRecord => ({
 });
 
 function fail(error: PostgrestError | null): void {
-  if (error) throw new Error(`Tutor plan data could not be loaded (${error.code}).`);
+  if (error) {
+    // the message is shown to the tutor: the code is for us
+    console.error("[tutor plan] plan data not read:", error.code);
+    throw new Error("That didn't go through. Try again in a minute.");
+  }
 }
 
 export const supabaseAffiliateStore: AffiliateStore = {

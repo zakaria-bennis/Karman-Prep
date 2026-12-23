@@ -45,6 +45,7 @@ float grain(vec2 p) {
 const VIEW = /* glsl */ `
 uniform float uHalf, uPitch;
 uniform vec2 uSize, uPlate;
+uniform vec3 uFrame;
 vec3 pitched(vec3 v, float a) {
   return vec3(v.x, cos(a) * v.y - sin(a) * v.z, sin(a) * v.y + cos(a) * v.z);
 }
@@ -55,7 +56,7 @@ vec2 framed(vec2 p) {
   float screen = uSize.x / uSize.y, plate = uPlate.x / uPlate.y;
   vec2 at = screen > plate ? vec2(p.x, (p.y - .5) * plate / screen + .5)
                            : vec2((p.x - .5) * screen / plate + mix(.5, .325, smoothstep(1.2, .6, screen)), p.y);
-  return (at - .5) * .975 + .5;
+  return (at - .5) * uFrame.z + .5 + uFrame.xy;
 }
 vec3 look(vec2 at) {
   return pitched(vec3((at.x * 2. - 1.) * uHalf, 1., (1. - at.y * 2.) * uHalf * uPlate.y / uPlate.x), uPitch);

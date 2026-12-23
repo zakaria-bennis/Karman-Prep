@@ -3,11 +3,16 @@
 //
 // Returns Cal.com available slots for a given event type + window.
 // Gated by Clerk auth + plan tier — only Private and Elite can hit
-// it (group/small_group don't self-book).
+// it (group/small_group don't self-book). A parent asks for a student
+// connected to them with ?student=<id>, on that student's plan.
 // ============================================================
 
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { z } from "zod";
+import { bookingFor } from "@/lib/bookings/family";
+import { createAdminClient } from "@/lib/supabase/server";
 import { getAvailability, CalAdapterError } from "@/lib/integrations/cal";
 import { canSelfBook, getActiveSubscription } from "@/lib/supabase/queries/bookings";
 
@@ -17,7 +22,17 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const sub = await getActiveSubscription(userId);
+  const asked = req.nextUrl.searchParams.get("student");
+  let clerkId = userId;
+  if (asked) {
+    const db = createAdminClient() as unknown as SupabaseClient;
+    const who = z.string().uuid().safeParse(asked).success
+      ? await bookingFor(db, userId, asked)
+      : null;
+    if (!who) return NextResponse.json({ error: "Not your student" }, { status: 403 });
+    clerkId = who.clerkId;
+  }
+  const sub = await getActiveSubscription(clerkId);
   if (!sub) {
     return NextResponse.json({ error: "No active subscription" }, { status: 403 });
   }
@@ -31,8 +46,8 @@ export async function GET(req: NextRequest) {
   const dateTo = sp.get("dateTo");
   const timeZone = sp.get("timeZone") ?? undefined;
   // a longer Private session (90 or 120 minutes) asks for times with room for its length
-  const asked = Number(sp.get("duration"));
-  const duration = asked === 90 || asked === 120 ? asked : undefined;
+  const length = Number(sp.get("duration"));
+  const duration = length === 90 || length === 120 ? length : undefined;
 
   if (!eventTypeId || !dateFrom || !dateTo) {
     return NextResponse.json(

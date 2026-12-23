@@ -42,8 +42,8 @@ print("eye", EYE, round(time.time() - began), "s", flush=True)
 BEDS = (
     (0, (0.130, 0.098, 0.088)),  # Vishnu schist
     (1075, (0.215, 0.145, 0.100)),  # Tapeats sandstone
-    (1135, (0.275, 0.205, 0.135)),  # Bright Angel shale: the Tonto shelf
-    (1260, (0.330, 0.215, 0.140)),  # Muav limestone
+    (1135, (0.270, 0.190, 0.125)),  # Bright Angel shale: the Tonto shelf
+    (1260, (0.320, 0.200, 0.125)),  # Muav limestone
     (1345, (0.345, 0.185, 0.118)),  # Redwall limestone
     (1500, (0.330, 0.165, 0.105)),  # Supai: red ledges
     (1540, (0.390, 0.220, 0.140)),
@@ -51,16 +51,16 @@ BEDS = (
     (1650, (0.400, 0.235, 0.155)),
     (1690, (0.300, 0.142, 0.092)),
     (1790, (0.325, 0.140, 0.085)),  # Hermit shale
-    (1868, (0.500, 0.390, 0.265)),  # Coconino sandstone: the pale band
-    (1965, (0.390, 0.300, 0.210)),  # Toroweap
-    (2040, (0.450, 0.370, 0.265)),  # Kaibab limestone
+    (1868, (0.480, 0.350, 0.220)),  # Coconino sandstone: the pale band
+    (1965, (0.365, 0.260, 0.170)),  # Toroweap
+    (2040, (0.425, 0.325, 0.215)),  # Kaibab limestone
 )
 SCANS = [canyon.relief(k, 1024) for k in ("marble_cliff_03", "marble_cliff_06")]
 
 
 rockface = canyon.stone("rock", (("marble_cliff_03", 26), ("marble_cliff_06", 110), ("marble_cliff_03", 520)),
                         (("aerial_ground_rock", 24), ("coast_land_rocks_01", 130), ("coast_land_rocks_01", 640)), 0.85)
-canyon.land(ground, EYE, HALF, 3.0, 60000, (2600 / fine, 2100 / fine), kit.rng, rockface, BEDS, SCANS,
+canyon.land(ground, EYE, HALF, 3.0, 60000, (2900 / fine, 2100 / fine), kit.rng, rockface, BEDS, SCANS,
             dust=(0.29, 0.215, 0.145), green=(0.135, 0.122, 0.072))
 # the whole of the land, plain and a little lower, for the shadows of what the picture does not show
 canyon.shadow(ground, 9000, 40000)

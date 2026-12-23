@@ -41,6 +41,9 @@ export interface BookingRecord {
   reschedule_count: number | null;
   credit_forfeited: boolean | null;
   created_at: string;
+  /** What the family asked to work on, and their line to the tutor. */
+  work_on?: string[] | null;
+  note?: string | null;
 }
 
 export interface LedgerSession {
@@ -143,7 +146,7 @@ export async function loadStudentBookings(
     db
       .from("bookings")
       .select(
-        "id, status, scheduled_start, scheduled_end, zoom_join_url, reschedule_count, credit_forfeited, created_at"
+        "id, status, scheduled_start, scheduled_end, zoom_join_url, reschedule_count, credit_forfeited, created_at, work_on, note"
       )
       .eq("student_id", who.studentUuid)
       .eq("plan_tier", "private")

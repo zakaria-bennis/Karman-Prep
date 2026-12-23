@@ -24,11 +24,12 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light *= 1. + (breath(at, far) - .35) * mix(.30, .14, uLight) * water;
   // the moon's road glitters
   float bright = smoothstep(.05, .35, dot(light, vec3(.33))) * water * (1. - uLight);
-  float spark = noise(vec2(at.x * 9. + uTime * .013, log(far) * 7. - uTime * .031)) - .5;
-  light *= 1. + bright * spark * 1.1;
-  vec3 haze = mix(vec3(.020, .029, .046), vec3(.42, .54, .70), uLight);
-  light = mix(light, haze, (1. - exp(-far * .000034)) * (1. - sky));
-  return mix(light, mix(vec3(.040, .054, .075), vec3(.80, .84, .90), uLight), banks(at, dir, far) * .5);
+  float spark = noise(vec2(at.x * 9. + uTime * .013, log(reach(at)) * 7. - uTime * .031)) - .5;
+  light *= 1. + bright * spark * .7;
+  light = lifted(light, .0045 * (1. - uLight) * (1. - sky));
+  vec3 haze = mix(vec3(.020, .029, .046), vec3(.255, .330, .430), uLight);
+  light = mix(light, haze, (1. - exp(-far * mix(.000034, .000040, uLight))) * (1. - sky));
+  return mix(light, mix(vec3(.040, .054, .075), vec3(.62, .68, .76), uLight), banks(at, dir, far) * .5);
 }
 `;
 

@@ -43,6 +43,12 @@ first; fix that; look again.
 - **Words stand on it.** `place-stills.mjs` prints how dark the day and how bright the night are behind the cards, and
   says when either is past what the portal's small gray words can stand. Fix it in the picture (light, air, mist), not
   with a white veil.
+- **It travels, like a screensaver** (the founder, 2026-12-23: "a little bit of movement through the terrain, very slow
+  and not distracting"). `src/lib/places/glide.ts` does it for every place: forward and slightly to a side, 150 seconds
+  there and back, starting halfway in on the still. The speed is approved (2026-12-23): do not change it. Your `drift` sets how far it walks: about 1/50 of the distance to
+  the nearest thing. Look at the furthest points before you hand over (`place-look.mjs <name> <out> 1200x750 a,1,0
+  b,1,38 c,1,112 d,1,188 e,1,338`): no smeared edges on trees or spires, nothing stretched at the sides. Smears mean
+  a smaller `drift`. On top of that, one thing in the place itself moves, slowly: water, mist, cloud, grass, snow.
 - Always moving, slowly; nothing flashes. `time` grows for hours: no jump, no reset, no dissolve.
 - Night is a real night: dark, blue, readable. Nothing neon, no outer space, no lens flare, no four-pointed stars.
 - No AI-generated pictures. Nothing man-made, no people, no words. Free only.
@@ -88,7 +94,7 @@ student should be able to say which one they are in. The words below say what it
 | Heights, `claude/place-clouds` | `clouds` (in). `pale-towers` (the Dolomites), `lone-volcano`, `glacier-valley`, `blue-ridges`, `sharp-peak` (the Matterhorn) |
 | Woods, `claude/place-forest` | `forest`. `redwoods`, `autumn-wood`, `snow-pines`, `fern-gully`, `moss-wood` |
 | Canyons, `claude/place-river` | `river`. `great-canyon`, `river-bend`, `slot-canyon`, `zion-valley`, `canyon-pool` |
-| Coasts, `claude/place-coast` | `coast`. `white-beach`, `black-sand`, `sea-stacks`, `quiet-inlet`, `green-headland` |
+| Coasts, `claude/place-coast` | `coast`. `white-beach`, `black-sand`, `sea-stacks`, `glow-lagoon` (living light in the water at night; the founder asked for it), `green-headland` |
 | Deserts, `claude/places-deserts` | `dunes`, `red-buttes`, `white-sands`, `desert-bloom`, `red-arches` |
 | Open land, `claude/places-meadows` | `flower-meadow`, `green-hills`, `highlands`, `savanna`, `golden-steppe` |
 | Winter, `claude/places-winter` | `frozen-lake`, `snowfield`, `winter-valley`, `arctic-bay`, `frost-meadow` |

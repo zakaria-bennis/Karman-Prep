@@ -3,22 +3,33 @@
 const n = (v: number) => (Number.isInteger(v) ? `${v}.` : `${v}`);
 
 /** `along(x, speed)`: a slow swell from side to side. `breath(at, far)`: a breath of wind that wanders over the water, 0 to 1.
- *  `ripple(at, far, near, reach)`: how far to look aside at a point of the water; ripples shrink with distance and come
- *  slowly toward the eye. `near`: their size close by; `reach`: metres to where they fade. */
+ *  `ripple(at, far, near, fades)`: how far to look aside at a point of the water; ripples shrink with distance and come
+ *  slowly toward the eye. `near`: their size close by; `fades`: metres to where they die away.
+ *  `lifted(light, much)`: opens the shadows, so words on glass over them stay easy to read. */
 export const WATER = /* glsl */ `
+vec3 lifted(vec3 light, float much) {
+  return light + vec3(.94, 1., 1.06) * much * exp(-dot(light, vec3(.3, .55, .15)) * 11.);
+}
+// how far off the water is at a point of it: exact, where the picture's own distances go in steps
+float reach(vec2 at) {
+  vec3 d = look(at);
+  return uEye * length(d) / max(-d.z, .0004);
+}
 float along(float x, float speed) { return noise(vec2(x, uTime * speed)) - .5; }
 float breath(vec2 at, float far) {
+  if (mask(at) > .01) far = reach(at);
   vec2 p = vec2((at.x - .5) * 1.1 - uTime * .0021, log(far) * .22 + uTime * .0009);
   return smoothstep(.46, .74, noise(p * vec2(.55, 1.)));
 }
-vec2 ripple(vec2 at, float far, float near, float reach) {
+vec2 ripple(vec2 at, float far, float near, float fades) {
   float water = mask(at);
   if (water < .01) return vec2(0.);
+  far = reach(at);
   vec2 p = vec2((at.x - .5) * 3.1, log(far) * .9);
   float a = noise(p + vec2(uTime * .0031, uTime * .0105)) - .5;
   float b = noise(p * 2.3 - vec2(uTime * .0062, -uTime * .0170)) - .5;
   float c = noise(p * vec2(4.1, 6.3) + vec2(uTime * .0090, uTime * .0290)) - .5;
-  float size = near * smoothstep(reach, reach * .03, far) + near * .15 * smoothstep(reach * 3., reach * .7, far);
+  float size = near * smoothstep(fades, fades * .03, far) + near * .15 * smoothstep(fades * 3., fades * .7, far);
   vec2 by = vec2((b + c * .6) * .28, a * .8 + b * .8 + c * .7) * size * (.55 + 1.1 * breath(at, far));
   // never reach onto a stone or the far shore
   return by * water * mask(at + by) * mask(at + by * 2.);

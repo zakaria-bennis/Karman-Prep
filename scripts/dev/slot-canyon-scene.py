@@ -24,13 +24,14 @@ kit.start()
 
 def middle(y, z):
     """The passage winds, and leans one way below and another above: water cut it."""
-    return 0.9 * np.sin(y / 5.3 + 0.3) + 0.55 * np.sin(y / 2.9 + 1.9 + z * 0.16) + 0.75 * np.sin(z / 4.6 + y / 9.0) - 0.75 * np.sin(y / 9.0)
+    return 0.9 * np.sin(y / 5.3 + 0.3) + 0.55 * np.sin(y / 2.9 + 1.9 + z * 0.16) + 0.75 * np.sin(z / 4.6 + y / 9.0) - 0.75 * np.sin(y / 9.0) + 0.012 * np.maximum(0, y - 15) ** 2
 
 
 def half(y, z):
     """Narrow at the shoulders, wider at the floor and in the bowls the floods turned."""
     bowl = np.sin(y / 3.7 + 0.8 + z * 0.45) * np.sin(z / 3.1 + 1.2 + y * 0.21)
-    return 1.15 + 0.42 * np.exp(-z / 1.6) + 0.50 * bowl + 0.030 * np.maximum(0, z - 7) + 0.10 * np.sin(y / 1.7 + z * 0.8)
+    return 1.32 + 0.42 * np.exp(-z / 1.6) + 0.50 * bowl + 0.045 * np.maximum(0, z - 6) + 0.10 * np.sin(y / 1.7 + z * 0.8) \
+        + 1.0 * np.exp(-(((y - 11.5) / 3.4) ** 2)) * np.clip((z - 2.5) / 7, 0, 2.2)
 
 
 SCANS = [canyon.relief(k, 2048) for k in ("marble_cliff_04", "marble_cliff_03", "rock_face_03")]
@@ -91,7 +92,7 @@ for side in (-1, 1):
     n = n * -np.sign((n[..., 0] * side).mean())
     p = p + n * gaussian_filter(raised, 0.8)[..., None]
     pale = 0.5 + 0.5 * np.sin(up * 2.6 + 1.3 * np.sin(up * 0.9))
-    tint = np.array([1.05, 0.66, 0.42]) * (1 - 0.35 * pale[..., None]) + np.array([1.12, 0.86, 0.62]) * 0.35 * pale[..., None]
+    tint = np.array([1.14, 0.90, 0.70]) * (1 - 0.35 * pale[..., None]) + np.array([1.22, 1.04, 0.86]) * 0.35 * pale[..., None]
     flat = lambda a: np.concatenate([a, 0 * a[..., :1]], -1)
     canyon.shell(f"wall{side}", p.astype("f4"), None, at0=flat(at[0]), at1=flat(at[1]), at2=flat(at[2]), which=which, tint=tint).data.materials.append(face)
 
@@ -113,7 +114,7 @@ ground.use_nodes = True
 g = ground.node_tree
 tex, where, warm = g.nodes.new("ShaderNodeTexImage"), g.nodes.new("ShaderNodeAttribute"), g.nodes.new("ShaderNodeVectorMath")
 tex.image, where.attribute_name, warm.operation = photo("gravelly_sand"), "at", "MULTIPLY"
-warm.inputs[1].default_value = (1.15, 0.78, 0.55)
+warm.inputs[1].default_value = (1.2, 0.92, 0.72)
 g.links.new(where.outputs["Vector"], tex.inputs[0])
 g.links.new(tex.outputs[0], warm.inputs[0])
 g.links.new(warm.outputs[0], g.nodes["Principled BSDF"].inputs["Base Color"])
@@ -136,8 +137,8 @@ sx = middle(sy, 0 * sy) + su
 kit.scatter("pebbles", tiny, np.stack([sx, sy, sand(sx, sy) - 0.004], -1), 0.25 * (4.0 ** rng.random(n)), [1] * 5, 0.25)
 
 if light == "night":
-    kit.sky("qwantani_dusk_2_puresky", -150, 62, 1.6, (1, 0.62, 0.38), 1.1)
+    kit.sky("qwantani_dusk_2_puresky", -128, 66, 3.6, (1, 0.60, 0.36), 1.0)
     canyon.tinted_sky((0.50, 0.70, 1.25))
 else:
-    kit.sky("kloofendal_43d_clear_puresky", -150, 76, 26.0, (1, 0.91, 0.78), 2.2)
+    kit.sky("kloofendal_43d_clear_puresky", -128, 72, 34.0, (1, 0.93, 0.82), 3.4)
 kit.render(out, width, height, samples, EYE, PITCH, HALF)
