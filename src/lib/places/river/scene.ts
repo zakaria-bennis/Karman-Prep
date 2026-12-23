@@ -10,13 +10,14 @@ float middle(float y) {
 }
 // the mask: 1 is water, up to .4 is leaves
 float wet(vec2 at) { return smoothstep(.62, .95, mask(at)); }
-// 1 while the film of the water is not showing, 0 once it is
+// Where the film of the water does not play, small waves are drawn instead. They rise slowly after the first
+// seconds, so that where it does play they were never seen.
 float rest() {
+  float rise = smoothstep(5., 14., uTime);
 #ifdef WATER
-  return 1. - mix(uFlow.w, uFlow.y, uLight);
-#else
-  return 1.;
+  rise *= 1. - mix(uFlow.w, uFlow.y, uLight);
 #endif
+  return rise;
 }
 /* The slope of small waves coming down the river, across and along. The film of the water (loop.ts) is the real
  * movement; this is only what shows until it plays, or where a browser will not play it. */
