@@ -91,7 +91,7 @@ os.makedirs(s.KEPT, exist_ok=True)
 np.savez(f"{s.KEPT}/waterfall-pool-made-made.npz", top=top, white=np.clip(foam, 0, 1), u=speed * np.cos(turn), v=speed * np.sin(turn), wet=level.wet)
 y, x = np.meshgrid(np.linspace(1.0, 16.0, 540), np.linspace(-7.9, 9.1, 600), indexing="ij")
 water = s.sheet("water", x, y, level.at(0, x, y))
-water.data.materials.append(s.water_material(level, ridge=0.0016, ripple=0.0013, tint=(0.90, 0.97, 0.93), roughness=0.02))
+water.data.materials.append(s.water_material(level, painted=0.35, ridge=0.0016, ripple=0.0013, tint=(0.92, 0.96, 0.93), roughness=0.02))
 
 
 # ---- the fall: threads of water that slide over the rock where it stands out and drop free where it does not
@@ -118,11 +118,12 @@ def strike(x, y, z, way):
     return best
 
 
-FX, FZ = np.linspace(-1.2, 3.4, 93), np.linspace(-0.2, 9.5, 195)
+FX, FZ = np.arange(-1.6, 3.8, 0.05), np.arange(-0.2, 9.6, 0.05)
 FRONT = np.array([[(lambda h: h[1].y if h else 30.0)(strike(x, 5.0, z, (0, 1, 0))) for x in FX] for z in FZ])
 FRONT = minimum_filter(FRONT, 3)
 TOPS = np.array([max((z for z, f in zip(FZ, FRONT[:, k]) if f < 18.0), default=7.0) for k in range(len(FX))])
 TOPS = gaussian_filter1d(TOPS, 2.0)
+np.savez(f"{s.KEPT}/waterfall-rock.npz", front=FRONT, fx=FX, fz=FZ, tops=TOPS)  # for streams-spray.py
 
 
 def front(x, z):
@@ -135,7 +136,7 @@ thick = p.number("thick")
 soft = p.node("ShaderNodeBsdfDiffuse", (0.90, 0.93, 0.95, 1))
 glow = p.node("ShaderNodeBsdfTranslucent", (0.90, 0.93, 0.95, 1))
 milk = p.node("ShaderNodeMixShader", 0.5, soft.outputs[0], glow.outputs[0]).outputs[0]
-p.put(p.node("ShaderNodeMixShader", p.sum("MULTIPLY", thick, 0.85), p.node("ShaderNodeBsdfTransparent").outputs[0], milk).outputs[0], p.out.inputs[0])
+p.put(p.node("ShaderNodeMixShader", 1.0 if s.WHITE else p.sum("MULTIPLY", thick, 0.85), p.node("ShaderNodeBsdfTransparent").outputs[0], milk).outputs[0], p.out.inputs[0])
 SILK = p.m
 
 
@@ -155,19 +156,20 @@ def veil(name, middle, wide, begin, throw, seed, cover, spread):
     y = np.minimum(y, rock - 0.20 - 0.012 * (seed % 5))  # clear of every edge the coarse look missed
     y = gaussian_filter(np.minimum.accumulate(y, axis=0), (5, 2))
     fields = 0
-    for down, side, weight in ((60, 1.7, 0.7), (26, 3.4, 1.0), (80, 9.0, 1.5), (9, 3.0, 0.7)):
+    for down, side, weight in ((70, 2.6, 0.55), (34, 5.5, 1.0), (90, 13.0, 1.5), (14, 5.0, 0.6)):
         f = gaussian_filter(r.normal(size=(n, m)), (down, side))
         fields = fields + weight * f / f.std()
     fields /= 2.0
     drops = gaussian_filter(r.normal(size=(n, m)), (5, 1.3))
-    fields = fields * (1 - 0.45 * t) + drops / drops.std() * 0.55 * t
+    fields = fields * (1 - 0.45 * t) + drops / drops.std() * 0.22 * t
     rim = 0.16 * gaussian_filter(r.normal(size=(n, m)), (30, 6)) * 60
     edge = smooth(1.0, 0.45, np.abs(across) + rim)
     hits = gaussian_filter(np.clip(-np.gradient(y, axis=0) * 26, 0, 1), (6, 2))  # whiter where it strikes a ledge
-    body = np.clip(cover + 0.38 * fields + 0.5 * hits, 0, 1) * edge * smooth(0.0, 0.03, t)
+    body = np.clip(cover + 0.34 * fields + 0.5 * hits, 0, 1) * edge * smooth(0.0, 0.03, t)
     o = s.sheet(name, *np.broadcast_arrays(x, y, z), [("thick", np.broadcast_to(body, (n, m)))])
     o.data.materials.append(SILK)
     o.pass_index = 8
+    o.visible_camera = s.WHITE  # streams-spray.py draws the drops themselves; this is what the pool mirrors
 
 
 for k in range(4):
@@ -191,7 +193,7 @@ stones = p.tone(p.scan("ganges_river_pebbles", "diff", 1.6), 0.5, 0.85)
 p.put(p.mix(p.step(p.number("bed"), 0.3, 0.7), green, stones), p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value = 0.92
 p.put(p.bump(p.scan("Moss003", "disp", 0.45), 0.02, 0.7), p.body.inputs["Normal"])
-s.wetted(p, level, (0.42, 0.86, 0.72), 1.5)
+s.wetted(p, level, (0.44, 0.70, 0.54), 1.5)
 land.data.materials.append(p.m)
 steep = {m for o in cliffs for m in o.data.materials}
 for m in rocks.materials:
@@ -203,8 +205,9 @@ for m in rocks.materials:
         q.put(q.mix(dry, q.mix(1.0, q.current("Base Color"), (0.42, 0.43, 0.45, 1), "MULTIPLY"), q.current("Base Color")), q.body.inputs["Base Color"])
         q.put(q.sum("ADD", 0.25, q.sum("MULTIPLY", dry, 0.6)), q.body.inputs["Roughness"])
     s.grained(q)
+    s.varied(q, (0.7, 1.2), (0.85, 1.25))
     s.mossy(q, 0.46 if m in steep else 0.6, tint=(1.15, 1.02, 0.85))
-    s.wetted(q, level, (0.42, 0.86, 0.72), 1.5)
+    s.wetted(q, level, (0.44, 0.70, 0.54), 1.5)
 
 # ---- plants: where they can hold, on the ledges too (dropped straight down onto the rock)
 def ledges(n, x0, x1, y0, y1, flat):
@@ -257,7 +260,7 @@ for x, y, z, size, k, turn in (
 
 s.light_up(
     light,
-    ("kloofendal_43d_clear_puresky", 75, 62, 12.0, (1, 0.90, 0.74), 2.3),
-    ("qwantani_moonrise_puresky", 75, 60, 3.4, (0.62, 0.76, 1), 0.34),
+    ("kloofendal_43d_clear_puresky", 75, 62, 13.0, (1, 0.90, 0.74), 3.6),
+    ("qwantani_moonrise_puresky", 75, 60, 8.0, (0.80, 0.88, 1), 0.6),
 )
-kit.render(out, width, height, samples, EYE, PITCH, HALF)
+kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")

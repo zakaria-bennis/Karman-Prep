@@ -209,6 +209,6 @@ water.data.materials.append(s.water_material(level, ridge=0, ripple=0.00055, rou
 s.light_up(
     light,
     ("evening_road_01_puresky", SUN, 15, 15.0, (1, 0.70, 0.40), 0.5),
-    ("qwantani_moonrise_puresky", SUN, 22, 2.6, (0.62, 0.76, 1), 0.33),
+    ("qwantani_moonrise_puresky", SUN, 26, 6.0, (0.80, 0.88, 1), 0.3),
 )
-kit.render(out, width, height, samples, EYE, PITCH, HALF)
+kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")

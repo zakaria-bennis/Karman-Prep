@@ -36,7 +36,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   spray = max(spray, across * high * smoothstep(.18, .92, churn) * 1.2);
   float beam = noise(vec2(at.x * 1.7 - at.y * .9 + uTime * .0016, uTime * .0023)) - .5;
   light *= 1. + beam * .22 * smoothstep(7., 16., far);
-  return mix(light, mix(vec3(.034, .058, .108), vec3(1.0, 1.05, 1.02), uLight), spray * .62);
+  return mix(light, mix(vec3(.050, .055, .062), vec3(1.0, 1.05, 1.02), uLight), spray * .62);
 }
 `;
 

@@ -17,9 +17,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light = carried(light, at, 2.6);
   float beam = noise(vec2(at.x * 1.6 - at.y * .8 + uTime * .0015, uTime * .0021)) - .5;
   light *= 1. + beam * .26 * smoothstep(6., 40., far);
-  float roll = noise(vec2(at.x * .8 - uTime * .0017, at.y * .9 + uTime * .0007));
-  float mist = smoothstep(12., 70., far) * smoothstep(.34, .78, roll) * .18;
-  return mix(light, mix(vec3(.036, .046, .060), vec3(.86, .72, .46), uLight), mist);
+  return airlight(light, dir, min(far, 400.), 7000., mix(vec3(.008, .010, .012), vec3(.62, .56, .44), uLight));
 }
 `;
 

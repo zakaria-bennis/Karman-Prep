@@ -19,7 +19,7 @@ kit.start()
 fine = 1.0 if width > 1200 else 0.6
 
 # ---- the land: a small valley with the stream in its floor, coming down in steps
-STEPS = ((6.3, 0.26), (9.6, 0.34), (13.6, 0.42), (17.6, 0.5), (22.0, 0.6))
+STEPS = ((7.3, 0.40), (10.0, 0.42), (13.2, 0.46), (16.6, 0.5), (20.4, 0.55), (24.0, 0.6))
 big, mid, small = s.Wander(9, 1), s.Wander(2.6, 2), s.Wander(0.8, 3)
 
 
@@ -41,7 +41,7 @@ def floor(y):
 def ground(x, y):
     d = np.abs(x - middle(y)) - half(y) - 0.28 * mid(x, y) * smooth(2, 5, y)
     z = floor(y + 0.35 * mid(x, y))
-    z = z + (0.018 * y + 2.12 * smooth(4, 25, y) - z) * smooth(-0.1, 1.5, d)  # the steps are the water's, not the banks'
+    z = z + (0.018 * y + 3.1 * smooth(4, 26, y) - z) * smooth(-0.1, 1.5, d)  # the steps are the water's, not the banks'
     channel = -0.34 * smooth(0.25, -1.1, d)
     bank = 0.42 * smooth(-0.1, 0.9, d) + 0.17 * np.maximum(0, d - 0.3) + 0.0035 * np.maximum(0, d - 3) ** 2
     rough = 0.05 * small(x, y) + 0.12 * mid(x, y) * smooth(0, 1.5, d) + 0.38 * big(x, y) * smooth(1, 5, d)
@@ -49,43 +49,38 @@ def ground(x, y):
 
 
 rocks = s.Rocks()
-KINDS = [("rock_moss_set_01", f"rock_moss_set_01_rock0{k}") for k in (1, 2, 3, 4, 5, 6)]
-KINDS += [("rock_moss_set_02", f"rock_moss_set_02_rock{k:02d}") for k in (7, 8, 9, 10, 11, 12, 13)]
+SHARP = ["boulder_01", "namaqualand_boulder_02", "namaqualand_boulder_03", "namaqualand_boulder_04", "namaqualand_boulder_05", "namaqualand_boulder_06"]
+bed_ = s.Bed(rocks, ground, middle, half, SHARP)
+CHUTES = [(at, 0.45 * math.sin(k * 2.3 + 0.4), 0.42) for k, (at, _) in enumerate(STEPS)]
 
-
-def stone(x, y, size, turn, sink=0.3, kind=None, tilt=0.12):
-    a, n = KINDS[kind if kind is not None else rng.integers(len(KINDS))]
-    return rocks.put(a, x, y, float(ground(np.array(x), np.array(y))) - size * sink * 0.55, size, turn, n, tuple(rng.normal(0, tilt, 2)))
-
-
-# the big ones by hand: they frame the water
-for x, y, size, turn, k in (
-    (-2.35, 5.0, 1.9, 0.6, 0), (2.6, 5.7, 2.1, 2.2, 3), (-1.9, 7.6, 1.5, 4.0, 8), (2.35, 8.6, 1.7, 1.0, 4), (-2.7, 10.4, 2.3, 3.1, 2),
-    (2.9, 12.2, 2.4, 5.0, 1), (-3.0, 14.4, 2.4, 0.2, 6), (1.5, 15.4, 1.8, 2.6, 10), (-1.75, 3.9, 0.75, 1.0, 9), (1.95, 4.1, 0.8, 2.0, 11), (0.75, 3.7, 0.7, 0.7, 9), (1.3, 3.2, 0.5, 2.7, 12),
-    # and a loose row where the water leaves the picture, so it parts and runs on instead of lying flat
-    (-1.05, 3.55, 0.55, 1.1, 8), (-0.55, 3.05, 0.42, 4.1, 10), (-0.05, 3.45, 0.62, 2.2, 7), (0.35, 2.85, 0.40, 0.4, 11), (1.05, 3.65, 0.58, 5.2, 6), (1.5, 3.8, 0.95, 3.3, 9), (1.75, 3.25, 0.6, 0.3, 7), (0.75, 2.60, 0.34, 1.9, 12), (-0.35, 2.55, 0.36, 2.9, 8),
+# the big ones by hand: they frame the water and leave it a way through
+for x, y, size, turn, k, sink in (
+    (-2.5, 4.9, 1.9, 0.6, 2, 0.16), (2.5, 5.6, 1.75, 2.9, 0, 0.16), (-1.9, 7.4, 1.5, 4.0, 0, 0.18), (2.3, 8.7, 1.7, 1.0, 1, 0.16), (-2.8, 10.6, 2.3, 3.1, 3, 0.16),
+    (3.0, 12.2, 2.4, 5.0, 2, 0.16), (-2.9, 14.6, 2.4, 0.2, 0, 0.18), (1.6, 15.6, 1.8, 2.6, 3, 0.18), (0.15, 6.6, 0.95, 1.9, 4, 0.12), (0.95, 9.7, 0.9, 0.3, 0, 0.15),
 ):  # fmt: skip
-    stone(x, y, size, turn, 0.75 if x < -2.2 and y < 6 else 0.4, k)
-# each step is a dam of stones across the stream
+    bed_.stone(x, y, size, sink + 0.05, 0.08, SHARP[k], turn)
+# and midstream, where the water leaves the picture: it parts round them and settles
+for x, y, size, k in ((0.75, 5.1, 0.75, 4), (1.45, 4.5, 0.62, 0), (0.15, 4.5, 0.55, 1), (0.95, 3.9, 0.66, 5), (-0.3, 3.7, 0.5, 2), (1.7, 3.7, 0.6, 3), (0.45, 3.3, 0.5, 0)):
+    bed_.stone(x, y, size, 0.13, 0.12, SHARP[k])
+# each step is a dam of stones across the stream, with gaps the water finds
 for at, drop in STEPS:
     c, w = float(middle(np.array(at))), float(half(np.array(at)))
-    for t in np.linspace(-1.1, 1.1, 9):
-        size = rng.uniform(0.38, 0.85) * (0.8 + 0.5 * abs(t))
-        stone(c + t * w + rng.normal(0, 0.1), at + rng.normal(0.05, 0.16), size, rng.uniform(0, 6.3), 0.62)
-# and loose ones in and beside the water
-for _ in range(240):
-    x, y = (float(v[0]) for v in s.sow(1, 2.6, 24, 0.5))
-    d = abs(x - float(middle(np.array(y)))) - float(half(np.array(y)))
-    if -0.9 < d < 0.7 or rng.uniform() < 0.12:
-        stone(x, y, 0.12 + 0.5 * rng.uniform() ** 2.4, rng.uniform(0, 6.3), 0.45)
+    for t in np.linspace(-1.1, 1.1, 7):
+        size = rng.uniform(0.45, 0.95) * (0.8 + 0.45 * abs(t))
+        if abs(t * w - dict((a, b) for a, b, _ in CHUTES)[at]) > 0.5:
+            bed_.stone(c + t * w + rng.normal(0, 0.1), at + rng.normal(0.1, 0.16), size, 0.24)
+bed_.pack(60, 0.6, 1.1, 3.4, 26, -1.0, 1.1, 0.9, 0.23, chutes=CHUTES)
+bed_.pack(170, 0.32, 0.6, 2.7, 25, -1.5, 0.9, 0.85, 0.21, chutes=CHUTES)
+bed_.pack(420, 0.16, 0.32, 2.4, 20, -1.6, 0.7, 0.8, 0.19, chutes=CHUTES)
+bed_.pack(700, 0.08, 0.16, 2.3, 11, -1.6, 0.6, 0.75, 0.15, chutes=CHUTES)
 
 # ---- the water, worked out over that bed
-CELL, X0, Y0 = 0.035, -4.6, 1.6
-gy, gx = np.meshgrid(Y0 + np.arange(660) * CELL, X0 + np.arange(255) * CELL, indexing="ij")
+CELL, X0, Y0 = 0.035, -4.6, 0.2
+gy, gx = np.meshgrid(Y0 + np.arange(700) * CELL, X0 + np.arange(255) * CELL, indexing="ij")
 solid = rocks.over(ground(gx, gy), X0, Y0, CELL)
-level = s.run("forest-stream", solid, X0, Y0, CELL, 0.15, 15, ground(gx, gy) + 0.20 - 9 * (np.abs(gx - middle(gy)) > half(gy) - 0.3), foam=0.42, thread=0.6, life=0.8, rush=(1.7, 0.22, 0.62), heap=1.2, quiet=((1.5, 4.8, 0.75), (1.3, 4.1, 0.45)))
+level = s.run("forest-stream", solid, X0, Y0, CELL, 0.30, 16, ground(gx, gy) + 0.20 - 9 * (np.abs(gx - middle(gy)) > half(gy) - 0.3), foam=0.8, thread=0.45, life=0.5, rush=(1.0, 0.95, 1.2))
 water = s.water_sheet(level)
-water.data.materials.append(s.water_material(level, ridge=0.0026, ripple=0.0018, broken=0.7, threads=1.1))
+water.data.materials.append(s.water_material(level, ridge=0.0026, ripple=0.0018, broken=0.7, threads=1.1, painted=0.22))
 
 # ---- its ground: moss, needles and wet stones
 moss_scan, dirt = s.height_picture("Ground037"), s.height_picture("ganges_river_pebbles")
@@ -110,12 +105,12 @@ land.data.materials.append(p.m)
 
 for m in rocks.materials:
     q = s.Paint("", m)
-    q.put(q.tone(q.current("Base Color"), 0.55, 0.62), q.body.inputs["Base Color"])
-    s.grained(q)
-    s.mossy(q, 0.55, tint=(0.80, 0.70, 0.56), worn=0.55)
+    s.varied(q, (0.25, 0.65), (0.30, 0.62))
+    s.mossy(q, 0.50, tint=(0.50, 0.47, 0.30), worn=0.6)
     s.wetted(q, level)
 
 # ---- plants
+rocks.moss("moss", 900000, 10.5, level, (0.9, 2.2), 0.15)
 def beside(x, y, by=0.25):
     return np.abs(x - middle(y)) - half(y) > by
 
@@ -136,29 +131,29 @@ spread("far ferns", ferns, 7000, 9, 60, 0.6, 1.4, s.Wander(5, 16), 0.5, 0.03, 0.
 herbs = s.leaves(s.tinted(kit.grab("shrub_04", [f"shrub_04_{k}_LOD0" for k in "abcd"]), 0.95, 0.9))
 spread("herbs", herbs, 2600, 3.0, 45, 0.5, 1.1, s.Wander(2.2, 12), 0.3, 0.02, 0.2, 0.2)
 grass = s.leaves(kit.grab("grass_medium_01", [f"grass_medium_01_{k}_LOD0" for k in ("tall_a", "tall_b", "tall_c", "mid_c", "small_a", "small_b")]))
-spread("grass", grass, 26000, 2.6, 48, 0.6, 1.2, s.Wander(1.6, 13), 0.1, 0.01, 0.2, 0.0)
+spread("grass", grass, 42000, 2.4, 48, 0.6, 1.2, s.Wander(1.6, 13), 0.1, 0.01, 0.2, 0.0)
 spread("far grass", grass, 30000, 9, 60, 0.9, 2.0, s.Wander(3, 17), 0.3, 0.01, 0.2, -0.3, 0.4)
 twigs = kit.grab("dry_branches_medium_01", [f"dry_branches_medium_01_{k}" for k in "abc"])
-spread("twigs", twigs, 220, 3, 24, 0.5, 1.0, s.Wander(3, 14), 0.2, 0.0, 0.1, 0.0)
+spread("twigs", twigs, 70, 3, 24, 0.5, 1.0, s.Wander(3, 14), 0.2, 0.0, 0.1, 0.0)
 
 # what the firs have dropped: on the ground, and on the stones as well
 lies = s.Map("lies", (solid,), X0, Y0, CELL)
 
 
 def on_top(x, y):
-    inside = (x > X0 + 0.1) & (x < X0 + 254 * CELL) & (y > Y0) & (y < Y0 + 658 * CELL)
+    inside = (x > X0 + 0.1) & (x < X0 + 254 * CELL) & (y > Y0) & (y < Y0 + 698 * CELL)
     return np.where(inside, lies.at(0, x, y), ground(x, y))
 
 
 x, y = s.sow(110000, 2.5, 26, 0.62, 1.2)
 ok = beside(x, y, 0.0) | (on_top(x, y) > ground(x, y) + 0.25)
-s.litter("dropped", on_top, x[ok], y[ok], 0.8, 0.012)
+s.litter("dropped", on_top, x[ok], y[ok], 0.8, 0.0028)
 # ---- the trees
-bark = kit.grab("fir_tree_01", [f"fir_tree_01_{k}_LOD0" for k in "abc"])
-for name, x, y, size, turn in (("a", -5.1, 9.0, 1.5, 0.4), ("b", 5.0, 8.2, 1.45, 2.0), ("c", 4.0, 14.5, 1.5, 4.0), ("a", -4.6, 16.5, 1.6, 3.3)):
-    o = s.link(bark["abc".index(name)].copy())
+bark = kit.grab("fir_tree_01", [f"fir_tree_01_{k}_LOD0" for k in "ab"])
+for name, x, y, size, turn in (("a", -5.1, 9.0, 1.5, 0.4), ("b", 5.0, 8.2, 1.45, 2.0), ("a", 4.0, 14.5, 1.5, 4.0), ("a", -4.6, 16.5, 1.6, 3.3)):
+    o = s.link(bark["ab".index(name)].copy())
     o.location, o.scale, o.rotation_euler = (x, y, float(ground(np.array(x), np.array(y))) - 0.15), (size,) * 3, (0.02, 0.02, turn)
-n, thin = 1000, s.Wander(9, 21)
+n, thin = 1500, s.Wander(9, 21)
 x, y = rng.uniform(-75, 75, n * 3), rng.uniform(-14, 100, n * 3)
 ok = (np.abs(x - middle(np.clip(y, 0, 30))) > np.where(y > 32, 0.0, 3.4)) & ((y > 17) | (np.abs(x) > 6.5)) & (y > np.abs(x) * 0.6 - 14)
 # the sun comes in over the stream: thin the wood along its way
@@ -167,20 +162,32 @@ along = -(x - 0.3) * math.sin(math.radians(SUN)) + (y - 7) * math.cos(math.radia
 ok &= ~((np.abs(aside) < 4.6) & (along > 0) & (along < 27))
 ok &= ~((y > 0) & (y < 60) & (thin(x, y) > 0.25))  # and other gaps, for shafts
 x, y = x[ok][:n], y[ok][:n]
-far = y > 34
-kit.scatter("wood", bark, np.stack([x, y, ground(x, y) - 0.5], -1)[~far], rng.uniform(1.1, 1.75, (~far).sum()), [1, 1, 1], 0.02)
-kit.scatter("far wood", kit.grab("fir_tree_01", [f"fir_tree_01_{k}_LOD1" for k in "abc"]), np.stack([x, y, ground(x, y) - 0.5], -1)[far], rng.uniform(1.1, 1.75, far.sum()), [1, 1, 1], 0.02)
+far = y > 24
+old = lambda k: np.clip(rng.normal(1.35, 0.33, k), 0.45, 2.0)  # noqa: E731  all ages, some leaning
+kit.scatter("wood", bark, np.stack([x, y, ground(x, y) - 0.5], -1)[~far], old((~far).sum()), [1, 1], 0.045)
+mixed = kit.grab("fir_tree_01", [f"fir_tree_01_{k}_LOD1" for k in "abc"]) + kit.grab("pine_tree_01", [f"pine_tree_01_{k}_LOD1" for k in "ab"])
+kit.scatter("far wood", mixed, np.stack([x, y, ground(x, y) - 0.5], -1)[far], old(far.sum()), [3, 3, 3, 1, 1], 0.05)
+# half-grown firs between them, their branches down to the ground
+half_grown = kit.grab("fir_sapling_medium", [f"fir_sapling_medium_{k}_LOD1" for k in "abc"])
+x, y = rng.uniform(-60, 60, 900), rng.uniform(12, 95, 900)
+aside, along = (x - 0.3) * math.cos(math.radians(SUN)) + (y - 7) * math.sin(math.radians(SUN)), -(x - 0.3) * math.sin(math.radians(SUN)) + (y - 7) * math.cos(math.radians(SUN))
+ok = (np.abs(x - middle(np.clip(y, 0, 30))) > np.where(y > 34, 0, 4.2)) & (big(x + 15, y * 0.8) > -0.1) & ~((np.abs(aside) < 3.5) & (along < 22))
+s.plant("half-grown", half_grown, x[ok], y[ok], ground(x[ok], y[ok]) - 0.1, 0.35, 1.1, None, 0.05)
 young = s.leaves(kit.grab("fir_sapling", [f"fir_sapling_{k}" for k in "abc"]))
 spread("young", young, 420, 7, 70, 0.8, 1.9, s.Wander(5, 15), 1.2, 0.03, 0.04, 0.0)
-log = kit.grab("dead_tree_trunk_02", ["dead_tree_trunk_02_LOD0"])[0]
-s.link(log)
-log.location, log.scale, log.rotation_euler = (2.2, 10.9, float(floor(np.array(10.9))) + 0.72), (1.25,) * 3, (0.1, -0.12, 0.5)
-for m in log.data.materials:
-    s.mossy(s.Paint("", m), 0.6, tint=(0.8, 0.86, 0.7))
+# what has fallen lies on the ground, where it fell
+fallen_ = kit.grab("dead_tree_trunk_02", ["dead_tree_trunk_02_LOD0"]) + kit.grab("dead_tree_trunk", ["dead_tree_trunk"])
+for m in {m for o in fallen_ for m in o.data.materials}:
+    s.mossy(s.Paint("", m), 0.42, tint=(0.62, 0.60, 0.42), worn=0.5)
+for k, x, y, size, turn, tip in ((0, 5.0, 11.4, 1.3, 0.35, 0.10), (1, -3.6, 12.0, 1.6, -0.5, -0.12), (1, 3.6, 19.0, 1.9, 0.9, 0.06), (1, -5.5, 22.0, 2.2, 0.3, 0.05), (1, 7.5, 24.0, 2.4, -0.4, 0.08), (0, -7.0, 28.0, 1.5, 2.4, 0.1)):
+    o = s.link(fallen_[k].copy())
+    o.parent = None
+    o.location, o.scale, o.rotation_euler = (x, y, float(ground(np.array(x), np.array(y))) + 0.05), (size,) * 3, (0.0, tip, turn)
 
+s.focus(8.0, 2.8)
 s.light_up(
     light,
-    ("kloofendal_28d_misty_puresky", SUN, 46, 15.0, (1, 0.84, 0.62), 1.3),
-    ("qwantani_moonrise_puresky", SUN, 46, 5.0, (0.62, 0.76, 1), 0.35),
+    ("kloofendal_28d_misty_puresky", SUN, 50, 15.0, (1, 0.86, 0.68), 4.4),
+    ("qwantani_moonrise_puresky", SUN, 46, 11.0, (0.80, 0.88, 1), 0.75),
 )
-kit.render(out, width, height, samples, EYE, PITCH, HALF)
+kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")

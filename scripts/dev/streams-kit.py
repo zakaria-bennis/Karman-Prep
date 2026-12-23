@@ -6,6 +6,7 @@ World: metres, x right, y ahead of the camera, z up. In a stream the water comes
 """
 import hashlib
 import importlib
+import math
 import os
 import sys
 
@@ -19,6 +20,8 @@ import scene_kit as kit  # noqa: E402
 
 rng = kit.rng
 KEPT = os.path.join(kit.ASSETS, "_kept")
+# "day-white", "night-white": the same view with water as a white sheet, which tells how much light white water gets
+WHITE = len(sys.argv) > 1 and sys.argv[1].endswith("-white")
 
 
 def link(o):
@@ -238,7 +241,7 @@ class Rocks:
     """Scanned rocks placed one by one, remembered so the water can run around them."""
 
     def __init__(self):
-        self.kinds, self.placed = {}, []
+        self.kinds, self.placed, self.whole = {}, [], []
 
     def kind(self, asset, name=None):
         key = name or asset
@@ -265,8 +268,50 @@ class Rocks:
         o = link(o.copy())
         o.location, o.scale, o.rotation_euler = (x, y, z), (size, size, size * squash), (*tilt, turn)
         spin = np.array(Euler((*tilt, turn)).to_matrix())
-        self.placed.append((co * [size, size, size * squash]) @ spin.T + [x, y, z])
+        few = co[:: max(1, int(len(co) / min(len(co), 600 + (size / 0.03) ** 2 * 7)))]  # enough to stop the water
+        self.whole.append((o, spin))
+        self.placed.append(((few * [size, size, size * squash]) @ spin.T + [x, y, z]).astype("f4"))
         return o
+
+    def moss(self, name, n, within, level, high=(0.7, 1.5), bare=0.0, wander=0.55, seed=21):
+        """Real moss: single scanned strands, `n` of them, standing on whatever faces the sky on the stones nearer than
+        `within` metres, thick in some places and gone in others, and never where the water runs."""
+        r, where, at, share = np.random.default_rng(seed), Wander(wander, seed), [], []
+        fine = Wander(0.09, seed + 1)
+        for o, spin in self.whole:
+            far = math.hypot(*o.location[:2])
+            if far > within:
+                continue
+            m = o.data
+            m.calc_loop_triangles()
+            tri = np.empty(len(m.loop_triangles) * 3, "i4")
+            m.loop_triangles.foreach_get("vertices", tri)
+            co = np.empty(len(m.vertices) * 3, "f4")
+            m.vertices.foreach_get("co", co)
+            p = (co.reshape(-1, 3) * np.array(o.scale)) @ spin.T + np.array(o.location)
+            a, b, c = (p[tri[k::3]] for k in range(3))
+            cross = np.cross(b - a, c - a)
+            area = np.linalg.norm(cross, axis=1) / 2 + 1e-12
+            up = cross[:, 2] / area / 2
+            ok = area * smooth(0.05, 0.75, up) / max(far, 2.5) ** 1.5
+            if ok.sum() <= 0:
+                continue
+            share.append(ok.sum())
+            at.append((a, b, c, ok / ok.sum(), up))
+        total = sum(share)
+        found = []
+        for (a, b, c, w, up), part in zip(at, share):
+            k = r.choice(len(a), max(1, int(n * part / total)), p=w)
+            u, v = r.uniform(size=(2, len(k), 1))
+            u, v = np.where(u + v > 1, 1 - u, u), np.where(u + v > 1, 1 - v, v)
+            q = a[k] + (b[k] - a[k]) * u + (c[k] - a[k]) * v
+            thick = where(q[:, 0] + q[:, 2], q[:, 1] - q[:, 2]) + 0.45 * fine(q[:, 0] + q[:, 2], q[:, 1]) + 1.1 * (up[k] - 0.55)
+            found.append(q[thick > bare])
+        q = np.concatenate(found)
+        q = q[q[:, 2] > level.at(0, q[:, 0], q[:, 1]) + 0.05]
+        strands = [f"moss_strand_{k}_LOD0" for k in ("tall_a", "tall_b", *"abcdefghij")]
+        kinds = tinted(kit.grab("moss_01", strands), 0.85, 0.85, 0.495)
+        return plant(name, kinds, q[:, 0], q[:, 1], q[:, 2] - 0.003, *high, None, 0.5)
 
     def over(self, ground, x0, y0, cell):
         """The ground's heights with the rocks standing on it."""
@@ -280,6 +325,62 @@ class Rocks:
     @property
     def materials(self):
         return {m for o, _ in self.kinds.values() for m in o.data.materials if m}
+
+
+class Bed:
+    """A stream's bed packed with stones, as a real one is: big ones first, then smaller ones in the room that is left.
+    `middle(y)` and `half(y)`: where the water runs and half its width."""
+
+    def __init__(self, rocks, ground, middle, half, kinds):
+        self.rocks, self.ground, self.middle, self.half, self.kinds = rocks, ground, middle, half, kinds
+        self.taken = np.zeros((0, 3))
+
+    def stone(self, x, y, size, sink, tilt=0.22, kind=None, turn=None):
+        kind = kind or self.kinds[rng.integers(len(self.kinds))]
+        turn = rng.uniform(0, 6.3) if turn is None else turn
+        self.taken = np.vstack([self.taken, (x, y, size * 0.36)])
+        z = float(self.ground(np.array(x), np.array(y))) - size * sink
+        return self.rocks.put(kind, x, y, z, size, turn, None, tuple(rng.normal(0, tilt, 2)))
+
+    def pack(self, n, low, high, near, far, inner, outer, close, sink, kinds=None, chutes=()):
+        """As many of `n` stones as find room, from `inner` to `outer` metres beyond the water's edge."""
+        y = rng.uniform(near, far, n * 6)
+        x = self.middle(y) + rng.choice([-1, 1], n * 6) * np.maximum(0, self.half(y) + rng.uniform(inner, outer, n * 6))
+        done = 0
+        for px, py in zip(x, y):
+            size, t = rng.uniform(low, high), self.taken
+            if (np.hypot(t[:, 0] - px, t[:, 1] - py) < (t[:, 2] + size * 0.36) * close).any():
+                continue
+            if any(abs(py - at) < 0.7 and abs(px - self.middle(np.array(py)) - to) < wide for at, to, wide in chutes):
+                continue  # the way the water takes over each step
+            kind = None if kinds is None else kinds[rng.integers(len(kinds))]
+            self.stone(float(px), float(py), size, sink * rng.uniform(0.6, 1.3), kind=kind)
+            done += 1
+            if done == n:
+                break
+        print("stones", low, done, flush=True)
+
+
+def varied(p, saturation=(0.3, 0.7), value=(0.5, 1.0), hue=(0.49, 0.51)):
+    """Every stone its own: lighter or darker, grayer or browner than the scan it came from."""
+    r = p.node("ShaderNodeObjectInfo").outputs["Random"]
+    more = lambda k, a, b: p.sum("ADD", a, p.sum("MULTIPLY", p.sum("FRACT", p.sum("MULTIPLY", r, k)), b - a))  # noqa: E731
+    c = p.tone(p.current("Base Color"), more(7.31, *saturation), more(1.0, *value), more(13.7, *hue))
+    p.put(c, p.body.inputs["Base Color"])
+
+
+def of_many(p, scans, metres=0.8, strength=0.75):
+    """Stones of different rock: each takes the veins and stains of one of `scans`, chosen by chance."""
+    r = p.node("ShaderNodeObjectInfo").outputs["Random"]
+    pick = p.sum("MULTIPLY", p.sum("FRACT", p.sum("MULTIPLY", r, 23.17)), len(scans))
+    base, c = p.current("Base Color"), None
+    gray = p.tone(base, 0.0, 1.0)
+    for k, name in enumerate(scans):
+        one = p.mix(1.0, p.scan(name, "diff", metres * (0.8 + 0.3 * k), 0.7 * k, True), p.mix(0.5, (1, 1, 1, 1), p.tone(gray, 0.0, 2.4)), "MULTIPLY")
+        c = one if c is None else p.mix(p.sum("GREATER_THAN", pick, float(k)), c, one)
+    p.put(p.mix(strength, base, c), p.body.inputs["Base Color"])
+    under = p.body.inputs["Normal"].links[0].from_socket if p.body.inputs["Normal"].links else None
+    p.put(p.bump(p.scan(scans[0], "disp", metres, 0.7, True), 0.02, 0.7, under), p.body.inputs["Normal"])
 
 
 def grained(p, scan="Rock030", metres=0.9, strength=0.6):
@@ -377,13 +478,28 @@ def run(name, solid, x0, y0, cell, inlet, seconds, start=None, fine=2, foam=1.0,
     return m
 
 
-def water_material(level, ridge=0.006, ripple=0.004, tint=(0.92, 0.94, 0.9), roughness=0.03, white=(0.86, 0.89, 0.9), broken=0.0, threads=0.55):
+def stirred(level, reach=0.45):
+    """How restless the water is about each spot: rough where a fall lands, dying away over `reach` metres and more."""
+    sigma = reach / level.cell
+    w = gaussian_filter(np.minimum(level.fields[1], 1.0), sigma) * 1.6 + gaussian_filter(np.minimum(level.fields[1], 1.0), sigma * 2.4) * 1.2
+    return Map("stirred", (np.clip(w, 0, 1),), level.x0, level.y0, level.cell)
+
+
+def water_material(level, ridge=0.006, ripple=0.004, tint=(0.92, 0.94, 0.9), roughness=0.03, white=(0.86, 0.89, 0.9), broken=0.0, threads=0.55, restless=9.0, painted=0.86):
     """Clear water with a true mirror on it; foam in threads along the flow where it breaks."""
+    if WHITE:
+        p = Paint("water")
+        p.body.inputs["Base Color"].default_value = (0.86, 0.89, 0.90, 1)
+        p.body.inputs["Roughness"].default_value = 1.0
+        return p.m
     p = Paint("water")
     _, foam, depth, lines = level.read(p)
     wave = p.node("ShaderNodeTexNoise", p.spot, None, 5.0, 3.0, 0.45).outputs[0]
     fine = p.node("ShaderNodeTexNoise", p.spot, None, 17.0, 2.0, 0.4).outputs[0]
-    tall = p.sum("ADD", p.sum("MULTIPLY", lines, ridge), p.sum("ADD", p.sum("MULTIPLY", wave, ripple * 3), p.sum("MULTIPLY", fine, ripple * 0.7)))
+    small = p.sum("ADD", p.sum("MULTIPLY", wave, ripple * 3), p.sum("MULTIPLY", fine, ripple * 0.7))
+    if level.fields[1].max() > 0.05:
+        small = p.sum("MULTIPLY", small, p.sum("ADD", 1.0, p.sum("MULTIPLY", stirred(level).read(p)[0], restless)))
+    tall = p.sum("ADD", p.sum("MULTIPLY", lines, ridge), small)
     normal = p.bump(tall, 1.0)
     mirror = p.node("ShaderNodeBsdfAnisotropic", (1, 1, 1, 1), roughness)
     clear = p.node("ShaderNodeBsdfRefraction", (*tint, 1), 0.0, 1.33)
@@ -391,17 +507,18 @@ def water_material(level, ridge=0.006, ripple=0.004, tint=(0.92, 0.94, 0.9), rou
         p.put(normal, n.inputs["Normal"])
     fresnel = p.node("ShaderNodeFresnel", 1.33, normal).outputs[0]
     surface = p.node("ShaderNodeMixShader", fresnel, clear.outputs[0], mirror.outputs[0]).outputs[0]
-    # foam: soft white, thicker where it breaks hardest, torn into threads elsewhere
-    f = p.sum("ADD", foam, p.sum("MULTIPLY", lines, p.sum("MULTIPLY", p.sum("MINIMUM", foam, 0.45), threads)))
+    # foam: a soft veil torn into threads along the flow, thick only where it breaks hardest, never one flat white
+    f = p.sum("ADD", foam, p.sum("MULTIPLY", lines, p.sum("MULTIPLY", p.sum("MINIMUM", foam, 0.6), threads)))
     if broken:  # bubbles and gaps in it, for water that tumbles
         gaps = p.node("ShaderNodeTexNoise", p.spot, None, 13.0, 6.0, 0.72).outputs[0]
         f = p.sum("ADD", f, p.sum("MULTIPLY", p.sum("SUBTRACT", gaps, 0.55), p.sum("MULTIPLY", p.step(foam, 0.02, 0.4), broken)))
-    f = p.sum("MULTIPLY", p.step(f, 0.05, 0.95), p.step(depth, 0.002, 0.02))
-    soft = p.node("ShaderNodeBsdfDiffuse", (*white, 1))
-    p.put(p.bump(p.sum("ADD", p.sum("MULTIPLY", lines, 0.010), p.sum("MULTIPLY", foam, 0.03)), 1.0), soft.inputs["Normal"])
-    glow = p.node("ShaderNodeBsdfTranslucent", (*white, 1))
+    f = p.sum("MULTIPLY", p.step(f, 0.08, 1.45), p.step(depth, 0.002, 0.03))
+    shade = p.ramp(p.sum("ADD", 0.5, p.sum("MULTIPLY", lines, 0.22)), (0.2, tuple(k * 0.42 for k in white)), (0.8, tuple(k * 0.92 for k in white)))
+    soft = p.node("ShaderNodeBsdfDiffuse", shade)
+    p.put(p.bump(p.sum("ADD", p.sum("MULTIPLY", lines, 0.022), p.sum("MULTIPLY", foam, 0.03)), 1.0), soft.inputs["Normal"])
+    glow = p.node("ShaderNodeBsdfTranslucent", shade)
     milk = p.node("ShaderNodeMixShader", 0.35, soft.outputs[0], glow.outputs[0]).outputs[0]
-    surface = p.node("ShaderNodeMixShader", p.sum("MULTIPLY", f, 0.93), surface, milk).outputs[0]
+    surface = p.node("ShaderNodeMixShader", p.sum("MULTIPLY", f, painted), surface, milk).outputs[0]
     shadow = p.node("ShaderNodeLightPath").outputs["Is Shadow Ray"]
     surface = p.node("ShaderNodeMixShader", shadow, surface, p.node("ShaderNodeBsdfTransparent").outputs[0]).outputs[0]
     p.put(surface, p.out.inputs[0])
@@ -510,34 +627,22 @@ def tinted(objects, saturation=1.0, value=1.0, hue=0.5):
 
 
 def light_up(light, day, night):
-    """The sky and its sun. `day` and `night`: (sky, sun left, sun high, power, colour, sky's strength). For the shafts
-    alone ("day-air", "night-air"): the sun alone in thick air, and everything else black. They are soft, so a small
-    picture is enough; streams-plate.py lays them over the sharp one."""
-    which, _, air = light.partition("-")
-    kit.sky(*(day if which == "day" else night))
+    """The sky and its sun or moon. `day` and `night`: (sky, sun left, sun high, power, colour, sky's strength)."""
+    kit.sky(*(day if light.startswith("day") else night))
     scene = bpy.context.scene
     scene.cycles.sample_clamp_indirect = 5
     scene.view_layers[0].use_pass_object_index = True
-    if not air:
-        return
-    scene.world.node_tree.nodes["Background"].inputs[1].default_value = 0
-    for m in bpy.data.materials:
-        for n in m.node_tree.nodes if m.node_tree else ():
-            for key in ("Base Color", "Color", "Specular IOR Level", "Transmission Weight", "Emission Strength"):
-                if n.type.startswith("BSDF") and n.type != "BSDF_TRANSPARENT" and key in n.inputs:
-                    for wire in list(n.inputs[key].links):
-                        m.node_tree.links.remove(wire)
-                    n.inputs[key].default_value = 0 if n.inputs[key].type == "VALUE" else (0, 0, 0, 1)
-    corners = [(x, y, z) for x in (-90, 90) for y in (-20, 110) for z in (-3, 40)]
-    o = kit.mesh("air", corners, [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)])
-    p = Paint("air")
-    p.t.nodes.remove(p.body)
-    p.put(p.node("ShaderNodeVolumeScatter", (1, 1, 1, 1), AIR, 0.5).outputs[0], p.out.inputs["Volume"])
-    o.data.materials.append(p.m)
-    scene.cycles.volume_bounces = 0
+    scene.cycles.use_auto_tile, scene.cycles.tile_size = True, 1024  # a big picture in pieces: far less memory
 
 
-AIR = 0.011  # how much light a metre of air scatters, in the shafts' own picture
+def focus(metres, stop):
+    """The lens: sharp at `metres`, softer nearer and further, as at f/`stop` on a full-size camera."""
+
+    def set_lens(scene, *_):
+        lens = scene.camera.data
+        lens.dof.use_dof, lens.dof.focus_distance, lens.dof.aperture_fstop = True, metres, stop
+
+    bpy.app.handlers.render_init.append(set_lens)
 
 
 def leaves(objects):

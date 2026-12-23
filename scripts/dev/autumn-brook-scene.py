@@ -181,7 +181,7 @@ s.plant("grass", grass, x[ok], y[ok], ground(x[ok], y[ok]) - 0.01, 0.8, 1.5, Non
 
 s.light_up(
     light,
-    ("kloofendal_43d_clear_puresky", math.degrees(SUN), 33, 10.0, (1, 0.80, 0.54), 1.0),
-    ("qwantani_moonrise_puresky", math.degrees(SUN), 40, 3.6, (0.62, 0.76, 1), 0.34),
+    ("kloofendal_43d_clear_puresky", math.degrees(SUN), 33, 10.0, (1, 0.80, 0.62), 1.5),
+    ("qwantani_moonrise_puresky", math.degrees(SUN), 40, 8.0, (0.80, 0.88, 1), 0.5),
 )
-kit.render(out, width, height, samples, EYE, PITCH, HALF)
+kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")

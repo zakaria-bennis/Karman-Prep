@@ -35,8 +35,8 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float torn = noise(vec2(at.x * 3.1 - uTime * .0037, .7 + height * .085 - uTime * .0022));
   float top = .35 + 3.2 * slow * slow;
   float mist = smoothstep(9., 62., deep) * smoothstep(.22, .85, slow * .55 + torn * .45)
-    * exp(-max(height, 0.) / top) * .46;
-  return mix(light, mix(vec3(.030, .050, .088), vec3(.95, .82, .68), uLight), mist);
+    * exp(-max(height, 0.) / top) * .30;
+  return mix(light, mix(vec3(.022, .026, .031), vec3(.80, .72, .62), uLight), mist);
 }
 `;
 
