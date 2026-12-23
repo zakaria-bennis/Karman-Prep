@@ -1,4 +1,5 @@
-"""The golden steppe: feather grass on the Kurai steppe in September, before the North Chuya range (true land and colours).
+"""The golden steppe: ripe grass on the high plain of the San Luis Valley, Colorado, on the first of November, before the
+Crestone peaks (true land: a laser survey of the range, and its colours from above).
 
     python scripts/dev/places/assets.py 1k grass_medium_01 grass_medium_02
     python scripts/dev/places/assets.py 2k marble_cliff_05 withered_grass rock_moss_set_01 rock_moss_set_02 qwantani_moonrise_puresky
@@ -15,9 +16,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 m = importlib.import_module("meadows-kit")
 kit, rng = m.kit, m.rng
 light, out, width, height, samples = m.arguments()
-EYE, PITCH, HALF = 1.5, 1.6, 19.5
+EYE, PITCH, HALF = 1.5, 2.2, 20.0
 kit.start()
-land = m.Truth(50.22, 87.93, 229.0, ["45/U/WR/2020/9/S2B_45UWR_20200920_1_L2A"], 30000, tall=1.25).unlit(164.5, 39.8).carve(((430, 34), (200, 20), (92, 11), (42, 5)), 0.5)
+SURVEYS = ["CO_SanLuisJuanMiguel_2020_D20", "CO_ParkFremontCuster_2018_C21", "CO_EasternColorado_2018_A18"]
+land = m.Truth(37.9769, -105.7742, 87.0, ["13/S/DC/2024/11/S2A_13SDC_20241101_0_L2A"], 27000, tall=1.12)
+land.sharpen(SURVEYS, 13, (-9500, 9500, 7000, 25000), 4.0).unlit(167.4, 36.0)
 lump, swell, blot, small = m.soft(12, 3), m.soft(26, 4), m.soft(9, 6), m.soft(5, 7)
 
 
@@ -31,10 +34,10 @@ def ground(x, y):
 
 BASE = 0.0
 BASE = float(ground(np.array([0.0]), np.array([0.0]))[0])
-ahead, across = np.meshgrid(np.concatenate([np.geomspace(0.8, 6000, 330), np.geomspace(6030, 9000, 160), np.linspace(9010, 22000, 1500), np.geomspace(22050, 29000, 150)]), np.linspace(-1, 1, 2000), indexing="ij")
-side = across * (ahead * 0.40 + 2)
+ahead, across = np.meshgrid(np.concatenate([np.geomspace(0.8, 6900, 330), np.linspace(6910, 22000, 2000), np.geomspace(22020, 26000, 120)]), np.linspace(-1, 1, 2000), indexing="ij")
+side = across * (ahead * 0.41 + 2)
 z = ground(side, ahead)
-steep = np.clip((m.slope(land, side, ahead, 25) - 27) / 16, 0, 1) * np.clip((ahead - 6000) / 3000, 0, 1)
+steep = np.clip((m.slope(land, side, ahead, 25) - 27) / 16, 0, 1) * np.clip((ahead - 5500) / 1500, 0, 1)
 turf = m.sheet("land", side, ahead, z, [("steep", steep), ("near", np.clip(1.5 - ahead / 1100, 0, 1)), ("blot", np.clip(0.5 + 0.28 * m.over(blot, side, ahead, 2600) + 0.16 * m.over(small, side, ahead, 700), 0, 1))])
 p = m.Paint("land")
 c = p.tone(p.seen(land), 0.503, 0.66)
@@ -44,8 +47,8 @@ both = p.sum("ADD", p.sum("MULTIPLY", crack, 0.42), p.sum("ADD", p.sum("MULTIPLY
 # finer than ten metres: rock keeps its cracks, and snow ends in a clean edge, not a gray one
 bright = p.node("ShaderNodeRGBToBW", c).outputs[0]
 up = p.node("ShaderNodeSeparateXYZ", p.node("ShaderNodeNewGeometry").outputs["Normal"]).outputs[2]
-holds = p.sum("MULTIPLY", p.sum("MINIMUM", p.sum("SUBTRACT", up, 0.66), 0.0), 1.5)  # too steep for snow to lie
-snow = p.ramp(p.sum("ADD", p.sum("ADD", bright, holds), p.sum("MULTIPLY", p.sum("SUBTRACT", both, 0.5), 0.62)), (0.38, 0.0), (0.44, 1.0))
+holds = p.sum("MULTIPLY", p.sum("MINIMUM", p.sum("SUBTRACT", up, 0.55), 0.0), 0.9)  # too steep for snow to lie
+snow = p.ramp(p.sum("ADD", p.sum("ADD", bright, holds), p.sum("MULTIPLY", p.sum("SUBTRACT", both, 0.5), 0.46)), (0.27, 0.0), (0.34, 1.0))
 bare = p.mix(1.0, c, p.ramp(both, (0.25, 0.30), (0.75, 1.5)), "MULTIPLY")
 bare = p.mix(p.sum("MULTIPLY", p.number("steep"), p.ramp(bright, (0.2, 0.0), (0.5, 0.8))), bare, (0.105, 0.098, 0.094, 1))
 c = p.mix(snow, bare, p.mix(0.25, c, (0.86, 0.88, 0.91, 1)))
@@ -90,22 +93,21 @@ m.spread("bushes", bush, x[ok], y[ok], ground, rng.uniform(0.4, 1.0, ok.sum()), 
 # dead stalks, green herbs and low plants between: no field is one kind of grass
 stalk = m.leaves("shrub_03", dry=0.95, straw=(0.24, 0.155, 0.080), hue=0.48, sat=0.7, value=1.0)
 herb = m.leaves("nettle_plant", hue=0.48, sat=0.7, value=0.9)
-mat = m.leaves("weed_plant_02", hue=0.48, sat=0.7, value=1.0, patches=False)
-odd = [(m.plants("shrub_03", "_[abcd]_LOD1"), stalk, 2.6, 0.9, 2.1, 0.9), (m.plants("nettle_plant", "(medium|small)_._LOD1"), herb, 2.0, 1.2, 2.6, 0.9), (m.plants("weed_plant_02", "_LOD1"), mat, 2.5, 1.5, 3.0, 0.9)]
+odd = [(m.plants("shrub_03", "_[abcd]_LOD1"), stalk, 2.6, 0.9, 2.1, 0.9), (m.plants("nettle_plant", "(medium|small)_._LOD1"), herb, 2.0, 1.2, 2.6, 0.9)]
 m.carpet("odd plants", [(1.6, 30, 2.4, 4, lambda: odd)], ground, EYE, HALF, lambda x, y: rng.uniform(size=len(x)) < 0.75)
 
 # ---- the woods along the river and up the slopes, where they truly stand
 firs = kit.grab("fir_tree_01", [f"fir_tree_01_{k}_LOD2" for k in "abc"]) + kit.grab("fir_sapling_medium", [f"fir_sapling_medium_{k}_LOD2" for k in "abc"])
 m.dress(firs, land)
-m.woods("river woods", firs[:3], land, ground, EYE, HALF, 900, 5000, 9, (7, 15), dark=0.12)
-m.woods("slope woods", firs[:3], land, ground, EYE, HALF, 5000, 17000, 13, (9, 18), dark=0.115)
+m.woods("plain woods", firs[:3], land, ground, EYE, HALF, 1200, 7000, 11, (5, 11), least=0.40, dark=0.13)
+m.woods("slope woods", firs[:3], land, ground, EYE, HALF, 7000, 16500, 9.5, (7, 17), least=0.30, dark=0.15, most=320000)
 rocks = m.stones("rock_moss_set_01") + m.stones("rock_moss_set_02")
 x, y = m.places(7, 420, 14, HALF, 5)
 ok = rng.uniform(size=len(x)) < np.clip(0.02 + 0.05 * m.over(small, x, y, 210), 0.004, 0.2)
 m.spread("rocks", rocks, x[ok], y[ok], ground, 0.4 + 1.3 * rng.uniform(size=ok.sum()) ** 2, None, 0.1, 0.6, 0.1)
 
 if light == "night":
-    m.photographed("qwantani_moonrise_puresky", 98, 30, 3.0, (0.98, 0.99, 1.0), 0.16, stars=False, angle=0.5)
+    m.photographed("qwantani_moonrise_puresky", -112, 32, 3.0, (0.98, 0.99, 1.0), 0.16, stars=False, angle=0.5)
 else:
-    m.photographed("kloppenheim_03_puresky", 104, 19, 6.4, (1, 0.86, 0.66), 0.80, clouds=-72)
+    m.photographed("kloppenheim_03_puresky", -116, 21, 6.2, (1, 0.86, 0.66), 0.80, clouds=-72)
 m.shoot(out, width, height, samples, EYE, PITCH, HALF, light == "night")

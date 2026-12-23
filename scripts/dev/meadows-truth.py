@@ -78,7 +78,14 @@ class Truth:
         return map_coordinates(field, [(self.half - north) / step - 0.5, (self.half + east) / step - 0.5], order=order, mode="nearest", prefilter=False)
 
     def height(self, x, y, order=3):
-        return (self._at(self.curves if order == 3 else self.z, x, y, self.step, order) - self.sea) * self.tall
+        z = self._at(self.curves if order == 3 else self.z, x, y, self.step, order)
+        if getattr(self, "fine", None) is not None:
+            a, b, c, d = self.box
+            row, col = (np.asarray(y) - c) / self.fine_step, (np.asarray(x) - a) / self.fine_step
+            f = map_coordinates(self.fine, [row, col], order=1, mode="constant", cval=np.nan)
+            edge = np.clip(np.minimum(np.minimum(row, len(self.fine) - row), np.minimum(col, self.fine.shape[1] - col)) * self.fine_step / 300, 0, 1)
+            z = np.where(np.isfinite(f), z + (np.nan_to_num(f) - z) * edge, z)
+        return (z - self.sea) * self.tall
 
     __call__ = height
 
@@ -88,6 +95,51 @@ class Truth:
 
     def colour(self, x, y):
         return np.stack([self._at(self.rgb[..., k], x, y, 10.0) for k in range(3)], -1)
+
+    def sharpen(self, projects, zone, box, step=3.0):
+        """Puts a laser survey of the U.S. Geological Survey (1 m, public domain) in place of the coarse shape, for a
+        `box` of the view: left, right, near and far, in metres. `projects`: its folders under
+        Elevation/1m/Projects, the best first."""
+        import rasterio
+        from rasterio.enums import Resampling
+        from rasterio.transform import Affine
+        from rasterio.warp import reproject, transform
+
+        a, b, c, d = box
+        self.box, self.fine_step = box, step
+        kept = f"{self.kept[:-4]}-laser{len(projects)}-{math.degrees(self.turn):.0f}-{'_'.join(map(str, box))}-{step}.npy"
+        if not os.path.exists(kept):
+            lat, lon = map(float, os.path.basename(self.kept).split("_")[:2])
+            flat = f"+proj=aeqd +lat_0={lat} +lon_0={lon} +datum=WGS84 +units=m"
+            s, k = math.sin(self.turn), math.cos(self.turn)
+            # rows run away from the camera, columns to the right
+            grid = Affine(k * step, s * step, k * a + s * c, -s * step, k * step, -s * a + k * c)
+            out = np.full((int((d - c) / step), int((b - a) / step)), np.nan, "f4")
+            xs, ys = zip(*[(k * x + s * y, -s * x + k * y) for x in np.linspace(a, b, 9) for y in np.linspace(c, d, 9)])
+            e, n = transform(flat, f"EPSG:269{zone:02d}", xs, ys)
+            tiles = {(int(p // 10000), int(q // 10000) + 1) for p, q in zip(e, n)}
+            for project, (i, j) in ((p, t) for p in projects for t in sorted(tiles)):
+                name = f"/vsicurl/https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/{project}/TIFF/USGS_1M_{zone}_x{i}y{j}_{project}.tif"
+                part = np.full_like(out, np.nan)
+                try:
+                    with rasterio.open(name) as t:
+                        k2 = max(int(step / t.res[0] * 0.8), 1)  # the file carries smaller copies of itself: read one of those
+                        rows, cols = t.height // k2, t.width // k2
+                        small = t.read(1, out_shape=(rows, cols), resampling=Resampling.average).astype("f4")
+                        small[(small < -500) | (small > 9000)] = np.nan
+                        reproject(small, part, src_transform=t.transform * Affine.scale(t.width / cols, t.height / rows), src_crs=t.crs, src_nodata=np.nan, dst_transform=grid, dst_crs=flat, dst_nodata=np.nan, resampling=Resampling.bilinear, num_threads=4)
+                except rasterio.errors.RasterioIOError:
+                    print("no survey for", i, j, flush=True)
+                    continue
+                print("laser", i, j, round(float(np.isfinite(part).mean()), 2), flush=True)
+                out = np.where(np.isfinite(out), out, part)
+            np.save(kept, out)
+        fine = np.load(kept)
+        y, x = np.mgrid[c : c + step * fine.shape[0] : step * 8, a : a + step * fine.shape[1] : step * 8]
+        rough = self._at(self.curves, x, y, self.step, 3)
+        gap = np.nan_to_num(np.nanmedian(fine[::8, ::8] - rough[: len(fine[::8, ::8]), : len(fine[0, ::8])]))
+        self.fine = np.where(np.isfinite(fine), fine - gap, np.nan)
+        return self
 
     def carve(self, sizes=((430, 60), (200, 30), (92, 14), (42, 6)), least=0.42, seed=3):
         """Gives steep ground back what a survey with a point every thirty metres rounds off: ribs and gullies that run
@@ -126,12 +178,17 @@ class Truth:
     def unlit(self, sun, high, most=2.4):
         """Takes the light of the moment out of the photograph from above, so that ours can fall on it: `sun`, `high`:
         where the sun stood then (its bearing and height, degrees)."""
-        z = gaussian_filter(self.z, 0.8)
-        gy, gx = np.gradient(z, 20.0)
+        if getattr(self, "fine", None) is None:
+            z = gaussian_filter(self.z, 0.8).repeat(2, 0).repeat(2, 1)[: len(self.rgb), : len(self.rgb)]
+            z = gaussian_filter(z, 1.0)
+        else:  # by the laser survey, so that every rib loses its own shade
+            line = np.arange(len(self.rgb)) * 10.0 + 5 - self.half
+            t, k = math.sin(self.turn), math.cos(self.turn)
+            z = np.stack([self.height(k * line - t * n, t * line + k * n, 1) for n in -line]).astype("f4") / self.tall
+        gy, gx = np.gradient(z, 10.0)
         s, h = math.radians(sun), math.radians(high)
         lit = (-gx * math.sin(s) * math.cos(h) + gy * math.cos(s) * math.cos(h) + math.sin(h)) / np.sqrt(1 + gx**2 + gy**2)
-        lit = lit.repeat(2, 0).repeat(2, 1)[: len(self.rgb), : len(self.rgb)]
-        lit = gaussian_filter(lit, 1.0)
+        lit = gaussian_filter(lit, 0.7)
         sky = np.array([0.10, 0.13, 0.19])  # what reaches the shade is blue
         light = np.maximum(lit, 0)[..., None] * (1 - sky) + sky
         c = self.rgb * np.clip(math.sin(h) / light, 0.55, most)
