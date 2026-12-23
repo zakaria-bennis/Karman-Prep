@@ -14,7 +14,7 @@ def mended(z, step=1.0):
     """A 1 m survey tears where a cliff overhangs: its rows jump between the lip and the foot. There, and only there,
     the middle of what is around stands in for each height."""
     gy, gx = np.gradient(z)
-    torn = maximum_filter(np.hypot(gx, gy) > 2.2 * step, 5)
+    torn = maximum_filter(np.hypot(gx, gy) > 2.2 * step, 5)  # steeper than 65 degrees
     soft = gaussian_filter(torn.astype("f4"), 2)
     z = z * (1 - soft) + gaussian_filter(median_filter(z, 11), 1.2) * soft
     # the survey's own blur taken back: lips and cracks sharper than it left them
@@ -300,6 +300,58 @@ def layered(objects, slant=(22, 8), much=1.0):
         bump.inputs["Distance"].default_value = 0.22 * much
         link(wave.outputs[0], bump.inputs["Height"])
         link(bump.outputs[0], body.inputs["Normal"])
+    return objects
+
+
+def stained(objects, drip=(0.5, 7.0), much=0.7, tone=(0.34, 0.30, 0.29), damp=None):
+    """Dark curtains run down a scanned rock, and, below `damp` metres, the wet foot of it."""
+    import bpy
+
+    for m in {m for o in objects for m in o.data.materials}:
+        tree = m.node_tree
+        body = next((n for n in tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+        if not body or not body.inputs["Base Color"].links or "stained" in m:
+            continue
+        m["stained"] = 1
+        new, link = tree.nodes.new, tree.links.new
+        where, long, dark = new("ShaderNodeNewGeometry"), new("ShaderNodeVectorMath"), new("ShaderNodeTexNoise")
+        long.operation = "MULTIPLY"
+        long.inputs[1].default_value = (1 / drip[0], 1 / drip[0], 1 / drip[1])
+        dark.inputs["Scale"].default_value, dark.inputs["Detail"].default_value, dark.inputs["Roughness"].default_value = 1, 5, 0.62
+        link(where.outputs["Position"], long.inputs[0])
+        link(long.outputs[0], dark.inputs["Vector"])
+        area, some = new("ShaderNodeTexNoise"), new("ShaderNodeMapRange")
+        area.inputs["Scale"].default_value, area.inputs["Detail"].default_value = 0.9 / drip[1], 3
+        link(where.outputs["Position"], area.inputs["Vector"])
+        some.inputs[1].default_value, some.inputs[2].default_value = 0.40, 0.60
+        link(area.outputs[0], some.inputs[0])
+        how, both, mix, dyed = new("ShaderNodeMapRange"), new("ShaderNodeMath"), new("ShaderNodeMix"), new("ShaderNodeVectorMath")
+        how.interpolation_type = "SMOOTHSTEP"
+        how.inputs[1].default_value, how.inputs[2].default_value, how.inputs[4].default_value = 0.46, 0.60, much
+        link(dark.outputs[0], how.inputs[0])
+        both.operation = "MULTIPLY"
+        link(how.outputs[0], both.inputs[0])
+        link(some.outputs[0], both.inputs[1])
+        amount = both.outputs[0]
+        if damp is not None:
+            split, low, most = new("ShaderNodeSeparateXYZ"), new("ShaderNodeMapRange"), new("ShaderNodeMath")
+            link(where.outputs["Position"], split.inputs[0])
+            link(split.outputs["Z"], low.inputs[0])
+            low.inputs[1].default_value, low.inputs[2].default_value = damp, damp * 2.5
+            low.inputs[3].default_value, low.inputs[4].default_value = 0.75, 0
+            most.operation = "MAXIMUM"
+            link(amount, most.inputs[0])
+            link(low.outputs[0], most.inputs[1])
+            amount = most.outputs[0]
+        source = body.inputs["Base Color"].links[0].from_socket
+        dyed.operation = "MULTIPLY"
+        dyed.inputs[1].default_value = tone
+        link(source, dyed.inputs[0])
+        mix.data_type = "RGBA"
+        link(amount, mix.inputs[0])
+        link(source, mix.inputs[6])
+        link(dyed.outputs[0], mix.inputs[7])
+        link(mix.outputs[2], body.inputs["Base Color"])
     return objects
 
 

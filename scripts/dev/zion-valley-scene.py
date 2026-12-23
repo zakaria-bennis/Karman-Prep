@@ -12,6 +12,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import canyons_kit as canyon  # noqa: E402
+import canyons_rock as cut  # noqa: E402
 import canyons_stream as stream  # noqa: E402
 import scene_kit as kit  # noqa: E402
 
@@ -25,7 +26,8 @@ EYE = WATER + 3.6
 
 def sheet(name, west, south, east, north, step, far):
     box = tuple(round(v / 10) * 10 for v in (E - west, N - south, E + east, N + north))
-    return canyon.survey(f"zion-{name}", box, step, 26912, SURVEYS, TILES), box, step, far
+    z = canyon.survey(f"zion-{name}", box, step, 26912, SURVEYS, TILES)
+    return cut.mended(z, step) if step < 5 else z, box, step, far
 
 
 measured = canyon.Ground(E, N, BEARING, [
@@ -56,26 +58,36 @@ def ground(x, y):
     return floor - 2.4 * under * under * (3 - 2 * under)
 
 
+beds = cut.Beds(23, 1100, 3400, thick=(8.0, 24.0, 70.0), share=(0.3, 0.35, 0.35), slant=24)
 kit.start()
-BEDS = (
-    (0, (0.230, 0.120, 0.075)),
-    (1420, (0.285, 0.130, 0.075)),  # Kayenta ledges
-    (1500, (0.330, 0.150, 0.085)),  # Navajo sandstone: red below
-    (1680, (0.365, 0.185, 0.110)),
-    (1800, (0.420, 0.275, 0.185)),  # pink
-    (1900, (0.500, 0.390, 0.285)),  # and white above
-    (2080, (0.350, 0.200, 0.130)),
-)
-SCANS = [canyon.relief(k, 1024) for k in ("marble_cliff_05", "marble_cliff_06")]
-rock = canyon.stone("rock", (("marble_cliff_04", 44), ("marble_cliff_04", 130), ("marble_cliff_03", 520)),
-                    (("aerial_ground_rock", 18), ("coast_land_rocks_01", 90), ("coast_land_rocks_01", 420)), 0.9)
-canyon.land(ground, EYE, HALF, 6.0, 30000, (2700 / fine, 2100 / fine), kit.rng, rock, BEDS, SCANS,
-            dust=(0.300, 0.165, 0.095), green=(0.085, 0.100, 0.040), sizes=(50, 210, 900), rough=1.15, gentle=0.02, scale=600, much=0.75)
-canyon.shadow(measured, 4000, 12000, 1500, 100, 5)
+# the beds, from the river up: Kayenta ledges, red Navajo sandstone in walls hundreds of metres high, pale above
+HIGH = np.array([1290, 1420, 1500, 1660, 1790, 1880, 1960, 2150], float)
+ROCK = np.array([(0.250, 0.115, 0.068), (0.265, 0.110, 0.062), (0.310, 0.118, 0.064), (0.335, 0.140, 0.080),
+                 (0.400, 0.220, 0.142), (0.455, 0.335, 0.240), (0.470, 0.385, 0.290), (0.330, 0.190, 0.120)])
+
+
+def colour(x, y, z, n, steep, bed, field):
+    z = z + 16 * field(x, y, 260) + 6 * field(x, y, 40)
+    rock = np.stack([np.interp(z, HIGH, ROCK[:, k]) for k in range(3)], -1)
+    shade = beds.shade[bed]
+    rock = rock * np.exp(0.10 * shade[..., :1] + np.stack([0.02 * shade[..., 1], -0.02 * shade[..., 1], -0.05 * shade[..., 1]], -1))
+    # slopes: red sand and broken rock, and a dark skin of oak scrub and litter
+    loose = 0.45 * rock + 0.55 * np.array([0.270, 0.125, 0.070])
+    grown = np.clip(0.50 + 0.45 * field(x, y, 70) + 0.25 * field(x, y, 15), 0, 1) * np.clip((n[..., 2] - 0.62) / 0.15, 0, 1)
+    loose = loose * (1 - 0.75 * grown[..., None]) + 0.75 * grown[..., None] * np.array([0.088, 0.080, 0.038])
+    return loose * (1 - steep[..., None]) + rock * steep[..., None]
+
+
+SCANS = [canyon.relief(k, 1024) for k in ("marble_cliff_03", "rock_face_03")]
+rock = cut.stone("rock", (("marble_cliff_03", 30), ("cliff_side", 150), ("cliff_side", 560)),
+                 (("aerial_ground_rock", 18), ("aerial_rocks_04", 70), ("aerial_ground_rock", 260)), drip=(7.0, 190.0), layers=0.8)
+shown = cut.land(cut.Cut(ground, beds, much=0.35, slope=(0.8, 1.7)), beds, EYE, HALF, 6.0, 30000, (3000 / fine, 2500 / fine), rock, colour, SCANS, -0.75,
+                 sizes=(50, 240, 1000), scale=600, ways=(12, 74, 128), apart=30.0, out=2.2, block=3.2, crack=4.0, rough=0.7)
+cut.shadow(measured, shown, 4000, 12000, 1500, 5)
 
 # the river
-TONE = ((1.10, 0.92, 0.76), 0.15, 1.0)
-DEPTH = dict(clear=(1.1, 0.42, 0.62), body=(0.045, 0.150, 0.095))
+TONE = ((1.02, 0.90, 0.78), 0.38, 0.85)
+DEPTH = dict(clear=(1.2, 0.75, 1.15), body=(0.042, 0.072, 0.042))
 run = stream.Stream(middle, half, lambda y: 0.75 + 0.25 * np.sin(np.asarray(y) / 11), WATER, 13, (3.0, 425), (TONE, DEPTH), 0.8)
 run.floor("ganges_river_pebbles", 2.9, grid=(int(1000 / fine), int(500 / fine), int(800 / fine)))
 run.water(kit.rng, 8.5, grid=(int(1100 / fine), int(600 / fine), int(700 / fine)), strong=1.25)
@@ -97,9 +109,10 @@ at = np.stack([x, y, z - 0.03], -1)[ok]
 luck = r.random(len(at))
 grass = kit.grab("grass_medium_01", [f"grass_medium_01_{k}_LOD0" for k in ("large_a", "large_b", "tall_a", "tall_b", "tall_c")])
 kit.scatter("grass", grass, at[luck < 0.93], r.uniform(2.2, 4.8, (luck < 0.93).sum()), [1] * 5, 0.12)
-willow = kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD1" for k in "abcde"])
+willow = cut.vary(kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD1" for k in "abcde"]), (0.80, 0.74, 0.62), 0.4)
 kit.scatter("willow", willow, at[luck >= 0.93], r.uniform(0.7, 1.7, (luck >= 0.93).sum()), [1] * 5, 0.10)
 trees = canyon.scan("tree_small_02", ["tree_small_02_LOD1"], (1.05, 0.97, 0.80), 0.2, 0.9) + canyon.scan("island_tree_02", ["island_tree_02_LOD1"], (1, 1, 0.9), 0.2, 0.9)
+cut.vary(trees, (0.82, 0.76, 0.66), 0.35, share=0.12)
 n = 900
 y = 26 + 1100 * r.random(n) ** 1.7
 u = r.choice([-1, 1], n) * (13 + (12 + 0.16 * y) * r.random(n) + 0.03 * y)
@@ -107,8 +120,8 @@ x = middle(y) + u
 z = ground(x, y)
 ok = z < WATER + 26
 kit.scatter("cottonwoods", trees, np.stack([x, y, z - 0.2], -1)[ok], r.uniform(2.0, 3.6, ok.sum()), [3, 1], 0.06)
-shrubs = kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD2" for k in "abc"])
-canyon.scrub("slopes", shrubs, ground, HALF, 160, 2200, 8.0, 1.0, 3.4, r,
+shrubs = cut.vary(kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD2" for k in "abc"]), (0.55, 0.52, 0.44), 0.4)
+canyon.scrub("slopes", shrubs, ground, HALF, 160, 2200, 6.0, 0.8, 4.2, r,
              lambda x, y, z, level: np.clip((level - 0.62) / 0.14, 0, 1) * (z > WATER + 8) * (0.35 + 0.45 * np.sin(x / 51 + np.sin(y / 37)) * np.sin(y / 67)))
 
 if light == "night":
@@ -116,5 +129,6 @@ if light == "night":
     canyon.tinted_sky((0.66, 0.82, 1.22))
 else:
     kit.sky("kloofendal_48d_partly_cloudy_puresky", -112, 43, 6.0, (1, 0.90, 0.74), 0.75)
+cut.only(os.environ.get("CROP"))
 bpy.context.scene.view_layers[0].use_pass_object_index = True
 kit.render(out, width, height, samples, EYE, PITCH, HALF)
