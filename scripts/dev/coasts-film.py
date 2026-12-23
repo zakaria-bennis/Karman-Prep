@@ -18,7 +18,7 @@ import OpenEXR
 from PIL import Image
 from scipy.ndimage import gaussian_filter, maximum_filter
 
-FPS, LOOP, MORE = 15, 12, 1.2  # as in the scene and coasts_sea.py
+FPS, LOOP, MORE = 12, 12, 1.2  # as in the scene and coasts_sea.py
 OUT = f"public/places/{sys.argv[2]}"
 
 

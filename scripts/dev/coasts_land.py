@@ -69,7 +69,7 @@ def put(asset, x, y, turn, size=1.0, z=0.0, flip=False, lean=0.0, tall=1.0):
     """A scan, its foot at the water. `turn`: 0 faces the camera, negative turns it to face left."""
     if asset not in SCANS:
         SCANS[asset] = kit.grab(asset, [f"{asset}_LOD0"])[0]
-        SIDES[asset] = sides(SCANS[asset]) if asset in LONG else None
+        SIDES[asset] = sides(SCANS[asset]) if asset == "coastal_cliff_02" else None
     if SIDES[asset]:
         place(SIDES[asset].copy(), x, y, turn, size, z, flip, lean, tall)["not_rock"] = True
     return place(SCANS[asset].copy(), x, y, turn, size, z, flip, lean, tall)
@@ -84,7 +84,7 @@ def place(o, x, y, turn, size, z, flip, lean, tall):
     return o
 
 
-def cliffs(line, order, size, sink=0.6, wander=4.0):
+def cliffs(line, order, size, sink=0.6, wander=4.0, talls=(1.0,)):
     """Scanned cliffs end to end along a line of points (n x 2, the sea on the left of its direction), and a second row
     set back behind the joints. Returns the line they really stand on."""
     line = np.asarray(line, float)
@@ -99,7 +99,7 @@ def cliffs(line, order, size, sink=0.6, wander=4.0):
         way = (b - a) / max(np.hypot(*(b - a)), 1e-6)
         inland = np.array([way[1], -way[0]])
         turn = math.degrees(math.atan2(way[1], way[0])) + 180
-        put(asset, *((a + b) / 2), turn + rng.normal(0, wander), grow, -sink * grow * rng.uniform(0.5, 1.2))  # its high end away from the camera
+        put(asset, *((a + b) / 2), turn + rng.normal(0, wander), grow, -sink * grow * rng.uniform(0.5, 1.2), tall=talls[n % len(talls)])  # its high end away from the camera
         behind = b + inland * 3.2 * grow
         put("coastal_cliff_02", *behind, turn + rng.normal(0, wander), grow * 1.12, -sink * grow)
         at, n = at + np.hypot(*(b - a)) + 1e-3, n + 1
@@ -107,33 +107,34 @@ def cliffs(line, order, size, sink=0.6, wander=4.0):
     return np.array(ends)
 
 
-def behind(line, start, far, rows=140, cols=900, slant=0.17, soften=9):
-    """A grid of land going back from the cliffs: x, y and how far back each point is."""
-    arc = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(line, axis=0).T))])
-    s = np.interp(np.linspace(0, 1, cols), np.linspace(0, 1, len(arc)), arc)
-    q = np.stack([np.interp(s, arc, line[:, k]) for k in (0, 1)], -1)
-    q = np.stack([np.convolve(np.pad(q[:, k], soften, mode="edge"), np.ones(2 * soften + 1) / (2 * soften + 1), "valid") for k in (0, 1)], -1)
-    back = np.concatenate([np.linspace(start, start + 45, rows // 3), np.geomspace(start + 47, far, rows - rows // 3)])[None]
-    return q[:, :1] + back * math.cos(slant), q[:, 1:] + back * math.sin(slant), back
+def joined(clouds, hill, east, north, south=30.0, cell=1.6, above=14.0, slope=0.8, hide=0.35):
+    """The land behind cliffs on the right: it runs just under every scan's own top, closes every gap between them,
+    and goes on inland as `hill(x, y, distance from the edge)`. Returns x, y, z for a sheet."""
+    from scipy.ndimage import distance_transform_edt, gaussian_filter1d, grey_dilation
 
-
-def meet(clouds, x, y, z, above=15.0, cell=1.5, slope=0.7, reach=34, far=1000):
-    """Lifts land behind the cliffs to their own tops, falling away from there: no scan's back edge is left hanging."""
-    from scipy.ndimage import grey_dilation
-
-    west, south = float(x.min()) - 40, float(y.min()) - 40
-    shape = (int((min(far, y.max()) - south) / cell) + 40, int((x.max() - west) / cell) + 40)
+    west = min(float(p[:, 0].min()) for p in clouds if len(p)) - 5
+    shape = (int((north - south) / cell), int((east - west) / cell))
     top = np.full(shape, -99.0, "f4")
     for p in clouds:
         p = p[p[:, 2] > above]
         r, c = ((p[:, 1] - south) / cell).astype(int), ((p[:, 0] - west) / cell).astype(int)
         ok = (r >= 0) & (c >= 0) & (r < shape[0]) & (c < shape[1])
         np.maximum.at(top, (r[ok], c[ok]), p[ok, 2])
-    n = int(reach / cell)
+    there = top > above
+    edge = np.where(there.any(1), there.argmax(1), np.nan)
+    rows = np.arange(shape[0])
+    edge = np.interp(rows, rows[~np.isnan(edge)], edge[~np.isnan(edge)])
+    edge = np.maximum(gaussian_filter1d(edge, 1.5), edge) + 8 / cell
+    inland = np.arange(shape[1])[None] >= edge[:, None]
+    n = int(40 / cell)
     j, i = np.mgrid[-n : n + 1, -n : n + 1]
-    top = grey_dilation(top, structure=-np.hypot(i, j) * cell * slope)
-    top = gaussian_filter(top, 1.0)
-    return np.maximum(z, map_coordinates(top, [(y - south) / cell - 0.5, (x - west) / cell - 0.5], order=1, mode="constant", cval=-99) - 0.25)
+    lifted = grey_dilation(top, structure=-np.hypot(i, j) * cell * slope)
+    x, y = np.meshgrid(west + (np.arange(shape[1]) + 0.5) * cell, south + (rows + 0.5) * cell)
+    away = distance_transform_edt(inland) * cell
+    z = np.maximum(np.where(there, top, lifted) - hide, hill(x, y, away))
+    # near the edge it may never stand above the rock in front of it
+    z = np.where(away < 12, np.minimum(z, np.where(there, top - hide, 99)), z)
+    return x, y, np.where(inland, z, np.nan)  # nothing in front of the edge
 
 
 def points(low=-0.6):
@@ -154,8 +155,9 @@ def sheet(name, x, y, z, **fields):
     m = bpy.data.meshes.new(name)
     i = np.arange(x.size).reshape(x.shape)
     faces = np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]], -1).reshape(-1, 4)
+    faces = faces[~np.isnan(np.ravel(z)[faces]).any(1)]
     m.vertices.add(x.size)
-    m.vertices.foreach_set("co", np.stack([x, y, z], -1).astype("f4").ravel())
+    m.vertices.foreach_set("co", np.stack([x, y, np.nan_to_num(z)], -1).astype("f4").ravel())
     m.loops.add(faces.size)
     m.loops.foreach_set("vertex_index", faces.astype("i4").ravel())
     m.polygons.add(len(faces))

@@ -194,7 +194,7 @@ def bubbles(size=6.0):
     return np.clip(total + 0.06 * bend(1.5), 0, 1.1).astype("f4")
 
 
-def cover(state, web, x, y, size=6.0):
+def cover(state, web, x, y, size=6.0, soft=1.25):
     """How white the water is at each point: solid where the foam is thick, threads where it is thin."""
     import cv2
 
@@ -211,4 +211,6 @@ def cover(state, web, x, y, size=6.0):
         lace = lace + share * cv2.remap(web, c, r, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP).ravel()[: len(x)]
         whole += share
     lace /= whole
-    return np.clip((much * 1.05 - (1 - lace) * 1.10 + 0.13) * 1.35, 0, 1) * np.clip(much * 6, 0, 1), much
+    # froth: grain everywhere, solid only where it is fresh, fading softly to nothing
+    grain = np.clip(0.25 + 0.95 * lace, 0, 1.1)
+    return np.clip(np.clip(much * soft, 0, 1) ** 1.25 * grain + np.clip(much * soft - 0.75, 0, 0.5), 0, 1), much

@@ -8,6 +8,7 @@ import os
 import bpy
 import coasts_sea as sea
 import numpy as np
+from coasts_land import roll
 
 
 class Water:
@@ -16,7 +17,7 @@ class Water:
     def __init__(self, clouds, eye, half, moments, waves, close, keep, coarse=False, down=38, foam=None, fine=(0.007, 0.022), look=None):
         """`clouds`: the points of every rock that stands in it. `close`: where the foam is drawn finest (left, right,
         near, far). `down`: how far below level the picture reaches, in degrees. `look`: see water_material."""
-        self.waves, self.size = waves, 6.0 * max(1.0, fine[0] / 0.012)
+        self.waves, self.size = waves, 6.0
         high = sea.solid(clouds)
         given = repr((sorted((foam or {}).items()), sea.WEST, sea.SOUTH, sea.CELL)).encode()
         mark = hashlib.sha1(given + high.tobytes() + waves.tobytes() + open(sea.__file__, "rb").read()).hexdigest()[:12]
@@ -32,20 +33,21 @@ class Water:
         self.file = name
         self.web = sea.bubbles()
         self.fine = [f * 1.7 for f in fine] if coarse else fine
-        rows, cols = (800, 1050) if coarse else (1150, 1500)
+        rows, cols = (1150, 1050) if coarse else (1700, 1500)
         first = rows * 2 // 3
         r = math.radians
         ahead = eye / np.tan(np.concatenate([np.linspace(r(down), r(down / 9), first), np.geomspace(r(down / 9), r(0.012), rows - first + 1)[1:]]))
         side = np.linspace(-1.25, 1.25, cols) * math.tan(r(half))
         Y, X = np.repeat(ahead[:, None], cols, 1), ahead[:, None] * side[None]
         self.x, self.y = X.ravel(), Y.ravel()
-        gap = np.maximum(np.gradient(ahead)[:, None] * 0.35, np.abs(ahead[:, None]) * 0.0014) * np.ones_like(X)
-        self.short = (gap * 2.2).ravel()
+        # a wave needs a few points along it: the shorter ones become roughness instead
+        gap = np.maximum(np.abs(np.gradient(ahead))[:, None] * 2.4, ahead[:, None] * 0.003) * np.ones_like(X)
+        self.short = gap.ravel()
         near = sea.read(np.load(f"{self.kept}/away.npy"), self.x, self.y, 60.0)
         self.calm = 0.45 + 0.55 * np.clip(near / 5, 0, 1)
         # breezes: the wind's waves are never equally rough everywhere
-        gust = sum(np.sin(self.x * a + self.y * b + c) for a, b, c in ((0.021, 0.013, 1), (-0.013, 0.031, 4), (0.047, -0.022, 2), (0.006, 0.0052, 0)))
-        self.gust = np.clip(1 + 0.22 * gust, 0.35, 1.6) * (0.6 + 0.4 * np.clip(near / 12, 0, 1))
+        gust = roll(self.x, self.y / 4, 1500) * 0.26 + roll(self.x + 90, self.y / 3, 420) * 0.17 + roll(self.x, self.y / 2, 110) * 0.10
+        self.gust = np.clip(1 + gust, 0.35, 1.6) * (0.6 + 0.4 * np.clip(near / 12, 0, 1))
         i = np.arange(X.size).reshape(X.shape)
         faces = np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]], -1).reshape(-1, 4)
         m = self.mesh = bpy.data.meshes.new("sea")
@@ -140,7 +142,7 @@ def water_material(close, everywhere, place_, look):
     milky = N.new("ShaderNodeAttribute")
     milky.attribute_name = "milk"
     thick.interpolation_type = "SMOOTHSTEP"
-    thick.inputs["From Min"].default_value, thick.inputs["From Max"].default_value = 0.05, 0.85
+    thick.inputs["From Min"].default_value, thick.inputs["From Max"].default_value = 0.0, 0.9
     white_ = N.new("ShaderNodeBsdfDiffuse")
     # even thick foam is not one white: greyer where it is thin, and dented by its bubbles
     body, dent = N.new("ShaderNodeMix"), N.new("ShaderNodeBump")
