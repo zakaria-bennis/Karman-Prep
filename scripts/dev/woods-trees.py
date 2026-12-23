@@ -290,6 +290,58 @@ def sprays(name, twigs, ends, r):
     return [bpy.data.objects.new(m.name, m)]
 
 
+def apart(near, box, count, gap, keep):
+    """Places inside box (x0, x1, y0, y1), no two closer than `gap` to each other or to those `near`; `keep(x, y)` is the
+    chance that one stays."""
+    kept = [np.array(p[:2]) for p in near]
+    for q in np.stack([kit.rng.uniform(*box[:2], count), kit.rng.uniform(*box[2:], count)], -1):
+        if kit.rng.uniform() < keep(*q) and min(np.hypot(*(q - k)) for k in kept) > gap:
+            kept.append(q)
+    return np.array(kept[len(near):])
+
+
+def cushions(r, kinds=4, wide=0.17, strands=1500):
+    """Cushions of moss, strand by scanned strand (Poly Haven's moss_01), to lie on the ground by the ten thousand."""
+    from_scan = [o for o in woods.every("moss_01", "LOD1") if o.type == "MESH" and "strand" in o.name and len(o.data.polygons)]
+    shapes = []
+    for o in from_scan:
+        m = o.data
+        v, corner, uv, first = np.empty(len(m.vertices) * 3, "f4"), np.empty(len(m.loops), "i4"), np.empty(len(m.loops) * 2, "f4"), np.empty(len(m.polygons), "i4")
+        m.vertices.foreach_get("co", v)
+        m.loops.foreach_get("vertex_index", corner)
+        m.uv_layers[0].data.foreach_get("uv", uv)
+        m.polygons.foreach_get("loop_start", first)
+        shapes.append((v.reshape(-1, 3), corner, uv, first))
+    made = []
+    for k in range(kinds):
+        verts, corners, uvs, firsts, n, c = [], [], [], [], 0, 0
+        for _ in range(strands):
+            v, corner, uv, first = shapes[r.integers(len(shapes))]
+            far, way, turn = wide * r.uniform() ** 0.5, r.uniform(0, math.tau), r.uniform(0, math.tau)
+            rise = 0.045 * max(1 - (far / wide) ** 2, 0) * (0.6 + 0.4 * math.sin(way * 3 + k))
+            lean = r.normal(0, 0.35, 2) + 0.6 * far / wide * np.array([math.cos(way), math.sin(way)])
+            v = v * r.uniform(0.8, 1.5)
+            x, y = v[:, 0] * math.cos(turn) - v[:, 1] * math.sin(turn) + v[:, 2] * lean[0], v[:, 0] * math.sin(turn) + v[:, 1] * math.cos(turn) + v[:, 2] * lean[1]
+            verts.append(np.stack([x + far * math.cos(way), y + far * math.sin(way), v[:, 2] + rise], -1))
+            corners.append(corner + n)
+            firsts.append(first + c)
+            uvs.append(uv)
+            n, c = n + len(v), c + len(corner)
+        m = bpy.data.meshes.new(f"moss cushion {k}")
+        m.vertices.add(n)
+        m.vertices.foreach_set("co", np.concatenate(verts).astype("f4").ravel())
+        m.loops.add(c)
+        m.loops.foreach_set("vertex_index", np.concatenate(corners))
+        m.polygons.add(sum(map(len, firsts)))
+        m.polygons.foreach_set("loop_start", np.concatenate(firsts))
+        m.uv_layers.new(name="UVMap").data.foreach_set("uv", np.concatenate(uvs))
+        m.update(calc_edges=True)
+        m.materials.append(from_scan[0].data.materials[0])
+        made.append(bpy.data.objects.new(m.name, m))
+        print(m.name, len(m.polygons), "faces", flush=True)
+    return made
+
+
 def joined(name, objects):
     """Trunk, branches and leaves as one object, so that the whole tree can be scattered."""
     whole = objects[0]

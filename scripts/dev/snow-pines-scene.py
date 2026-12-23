@@ -75,16 +75,7 @@ pines = [
 for x, y, s, turn, k in NEAR:
     woods.put(woods.again(pines[k]), x, y, float(land(x, y)) - 0.05, turn, s)
 
-
-def apart(box, count, gap, keep):
-    kept = [np.array(p[:2]) for p in NEAR]
-    for q in np.stack([rng.uniform(*box[:2], count), rng.uniform(*box[2:], count)], -1):
-        if rng.uniform() < keep(*q) and min(np.hypot(*(q - k)) for k in kept) > gap:
-            kept.append(q)
-    return np.array(kept[len(NEAR):])
-
-
-p = apart((-130, 130, 28, 225), 3800, 4.4, lambda x, y: float(abs(x) < y * 0.7 + 12))
+p = trees.apart(NEAR, (-130, 130, 28, 225), 3800, 4.4, lambda x, y: float(abs(x) < y * 0.7 + 12))
 kit.scatter("wood", pines, np.stack([p[:, 0], p[:, 1], land(p[:, 0], p[:, 1]) - 0.1], -1), rng.uniform(0.75, 1.2, len(p)), [4, 3, 4, 3, 2, 1], 0.02)
 young = woods.every("fir_sapling_medium", tuple(f"_{k}_LOD1" for k in "abc"))
 tiny = woods.every("fir_sapling", ("_a", "_b", "_c"))

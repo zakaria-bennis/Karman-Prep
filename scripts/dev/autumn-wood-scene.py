@@ -72,20 +72,10 @@ near = ((-3.9, 7.4, 1.05, 0.6, 0), (4.7, 9.4, 1.0, 4.3, 2), (-7.2, 14.5, 1.0, 4.
 for x, y, s, turn, k in near:
     woods.put(woods.again(high[k]), x, y, float(land(x, y)) - 0.1, turn, s)
 
-
-def apart(box, count, gap, keep):
-    """Places no two of which stand closer than trees do."""
-    kept = [np.array(p[:2]) for p in near]
-    for q in np.stack([rng.uniform(*box[:2], count), rng.uniform(*box[2:], count)], -1):
-        if rng.uniform() < keep(*q) and min(np.hypot(*(q - k)) for k in kept) > gap:
-            kept.append(q)
-    return np.array(kept[len(near):])
-
-
-p = apart((-120, 120, 24, 210), 5200, 4.6, lambda x, y: abs(x) < y * 0.7 + 12 and (abs(x - middle(y)) > 2.6 or y > 60))
+p = trees.apart(near, (-120, 120, 24, 210), 5200, 4.6, lambda x, y: abs(x) < y * 0.7 + 12 and (abs(x - middle(y)) > 2.6 or y > 60))
 kit.scatter("wood", high, np.stack([p[:, 0], p[:, 1], land(p[:, 0], p[:, 1]) - 0.15], -1), rng.uniform(0.8, 1.2, len(p)), [3, 2, 3, 2, 2, 2, 1, 3, 2], 0.05)
 # behind and beside the camera: they are not seen, but their shade is
-p = apart((-26, 26, -24, 6), 60, 5.5, lambda x, y: abs(x) > 5 or y < -5)
+p = trees.apart(near, (-26, 26, -24, 6), 60, 5.5, lambda x, y: abs(x) > 5 or y < -5)
 kit.scatter("behind", high, np.stack([p[:, 0], p[:, 1], land(p[:, 0], p[:, 1]) - 0.15], -1), rng.uniform(0.8, 1.2, len(p)), [3, 2, 3, 2, 2, 2, 1, 3, 2], 0.05)
 beside = lambda x, y: np.clip((np.abs(x - middle(y)) - 2.4) / 3, 0, 1)  # noqa: E731
 woods.strew("young", young, land, 620, (-90, 90, 6, 190), (0.5, 1.25), [2, 2, 3, 2, 3, 4, 5, 5, 5, 5], beside, 0.02, 0.06)
