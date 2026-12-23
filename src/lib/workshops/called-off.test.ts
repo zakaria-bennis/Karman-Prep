@@ -10,16 +10,20 @@ vi.mock("@/lib/reserve/notify", () => ({ appUrl: () => "https://x.test" }));
 vi.mock("@/lib/mail/send", () => ({ sendMail: t.send }));
 vi.mock("@/lib/billing/alerts", () => ({
   claimOnce: async (key: string) => !t.claimed.has(key) && !!t.claimed.add(key),
+  releaseClaim: async (key: string) => void t.claimed.delete(key),
 }));
 vi.mock("@/lib/admin/portal/db", () => ({
   adb: () => ({
     from: (table: string) => {
       let next = false;
+      let list = false;
       const data = () =>
         table === "live_events"
-          ? next
-            ? { starts_at: "2027-01-17T21:00:00Z" }
-            : t.event
+          ? list
+            ? [{ id: "e1" }]
+            : next
+              ? { starts_at: "2027-01-17T21:00:00Z" }
+              : t.event
           : table === "users"
             ? [
                 { id: "a", email: "a@example.com" },
@@ -30,6 +34,7 @@ vi.mock("@/lib/admin/portal/db", () => ({
       const q = {
         then: (ok: (v: unknown) => unknown) => ok({ data: data(), error: null }),
         is: () => ((next = true), q),
+        not: () => ((list = true), q),
       } as Record<string, unknown>;
       for (const step of ["select", "eq", "neq", "gt", "order", "limit", "in", "maybeSingle"])
         q[step] = () => q;
@@ -37,7 +42,7 @@ vi.mock("@/lib/admin/portal/db", () => ({
     },
   }),
 }));
-import { tellCalledOff } from "./called-off";
+import { tellAllCalledOff, tellCalledOff } from "./called-off";
 
 beforeEach(() => {
   t.send.mockClear();
@@ -53,6 +58,16 @@ it("tells each student who saved a spot once, with the next date", async () => {
     subject: "Hard math is called off",
     peek: "The next one is Sunday, January 17.",
   });
+});
+
+it("tries a refused email again, and only that one", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  t.send.mockRejectedValueOnce(new Error("refused"));
+  expect(await tellCalledOff("e1")).toBe(1);
+  t.send.mockClear();
+  expect(await tellAllCalledOff()).toBe(1); // the hourly job
+  expect(await tellAllCalledOff()).toBe(0);
+  expect(t.send.mock.calls.map(([to]) => to)).toEqual(["a@example.com"]);
 });
 
 it("tells nobody when it was put back meanwhile", async () => {

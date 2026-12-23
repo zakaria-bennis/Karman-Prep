@@ -377,12 +377,12 @@ export function Calendar({
         })}
       </div>
 
-      {/* what was done on the day pressed, with the streak on its first line. Its height is fixed, so
-          pressing a day moves nothing. */}
+      {/* what was done on the day pressed, with the streak on its first line (a short month, so
+          both fit a laptop's narrow column). Its height is fixed, so pressing a day moves nothing. */}
       <div className={styles.detail} aria-live="polite">
         <div className={styles.detailHead}>
           <h3>
-            {when.toLocaleDateString("en-US", { weekday: "short", month: "long", day: "numeric" })}
+            {when.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}
           </h3>
           <p className={styles.streak}>
             <Icon name="flame" size={18} />

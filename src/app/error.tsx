@@ -35,6 +35,7 @@ export default function AppError({
     return <div style={{ position: "fixed", inset: 0, background: "var(--background)" }} />;
   return (
     <SkyNote
+      alert
       tone="app"
       title={online ? "Something went wrong on our side." : OFFLINE_TITLE}
       text={online ? "The page didn't load. Try again, or come back in a minute." : OFFLINE_TEXT}

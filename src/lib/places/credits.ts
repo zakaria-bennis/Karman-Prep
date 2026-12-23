@@ -26,7 +26,7 @@ export const SURVEYS = {
     terms: "Public domain",
   },
   srtm: {
-    land: "Serbia, South Africa, Kilimanjaro, the Altai and western Washington",
+    land: "Serbia, South Africa, Kilimanjaro, the Altai, Queensland and western Washington",
     by: "Shuttle Radar Topography Mission, NASA and the U.S. Geological Survey",
     href: "https://www.earthdata.nasa.gov",
     terms: "Public domain",
@@ -176,6 +176,21 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     name: "The winter valley",
     where: "Yosemite Valley, California",
     survey: "usgs",
+  },
+  "sea-stacks": {
+    name: "The sea stacks",
+    where: "Point of Arches and Second Beach, the Olympic coast, Washington",
+    survey: "usgs",
+  },
+  "white-beach": {
+    name: "The white beach",
+    where:
+      "Hill Inlet and Whitehaven Beach, Whitsunday Island, Queensland. The sandbanks are our own",
+    survey: "srtm",
+  },
+  "autumn-brook": {
+    name: "The autumn brook",
+    where: "Built from scanned trees, leaves and ferns",
   },
   "meadow-tarn": {
     name: "The meadow tarn",

@@ -20,6 +20,7 @@ import {
 } from "./engine";
 import { readStudyChoice } from "@/lib/portal/study-choice";
 import { skill72 } from "@/lib/skills/ids72";
+import { readNotes } from "@/lib/student-memory/store";
 import { loadPlanAnswers } from "./answers";
 import {
   openingExam,
@@ -100,7 +101,7 @@ export async function loadStudyPlan(
   const base = { classes: [], ...input.done, weeks: null, examOpensOn: null };
   try {
     const since = addDayKey(today, -LOOK_BACK_DAYS);
-    const [planRead, daysRead, me, runs, read] = await Promise.all([
+    const [planRead, daysRead, me, runs, read, notes] = await Promise.all([
       db.from("study_plans").select("started_on, focus").eq("user_id", userId).maybeSingle(),
       db
         .from("study_plan_days")
@@ -112,6 +113,7 @@ export async function loadStudyPlan(
       db.from("users").select("goal_sat_score").eq("id", userId).maybeSingle(),
       readRuns(db, input.clerkId, `${since}T00:00:00Z`),
       loadPlanAnswers(db, input.clerkId, `${since}T00:00:00Z`),
+      readNotes(userId, db, nowMs),
     ]);
     if (planRead.error) throw planRead.error;
     if (daysRead.error) throw daysRead.error;
@@ -136,6 +138,7 @@ export async function loadStudyPlan(
       satDate,
       choice,
       packs: packsDone(all),
+      notes,
     });
     const earlier = marked(
       stored.filter((d) => d.day < today),

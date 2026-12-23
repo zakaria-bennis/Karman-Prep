@@ -5,7 +5,7 @@
 //              student and parent, in all three portals), and, for transcripts, the tutor's own Zoom
 //              set up and connected, a step at a time (SetupGuide.tsx)
 //   Email      statuses from the tutor's own Gmail or Outlook, once Karman registers those apps
-//   Notetaker  a Fireflies key; any other notetaker's notes are pasted on a session's status
+//   Notetaker  a Fireflies key
 // Anything not yet registered says "Coming soon" instead of offering a button that does nothing.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import settings from "@/app/dashboard/student/_portal/settings.module.css";
@@ -86,7 +86,7 @@ export function AccountLinks({
 
   if (error)
     return (
-      <Group title="Zoom, email and notes">
+      <Group title="Zoom, email and notetaker">
         <Row name="Not loaded" note={error}>
           <button type="button" className={kit.quiet} onClick={load}>
             Try again
@@ -258,7 +258,6 @@ export function AccountLinks({
               </Row>
             )}
             {say("ff")}
-            <Row name="Any other" note="Drop its transcript on a session's status" />
           </Group>
         </>
       )}

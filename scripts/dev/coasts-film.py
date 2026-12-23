@@ -4,7 +4,8 @@
     python scripts/dev/coasts-film.py develop coast night /tmp/night.exr /tmp/night-2.exr    (and the day)
     python scripts/dev/coasts-film.py mask coast /tmp/film-day
     python scripts/dev/places/plate.py coast /tmp/day.exr /tmp/night.exr 23 -5.5 27 <day> <night>
-    python scripts/dev/coasts-film.py film coast /tmp/film-day /tmp/film-night <day> <night>
+    python scripts/dev/coasts-film.py film coast night /tmp/film-night <night brightness>    (and the day)
+    python scripts/dev/coasts-film.py film coast day /tmp/day.exr <day brightness>    the still, until there is a film
 
 `mask`: where water ever reaches, over the whole loop, softened at its edge. `film`: water-day.mp4 and
 water-night.mp4, with the first second again at the end for the two players to change over in.
@@ -17,7 +18,7 @@ import sys
 import numpy as np
 import OpenEXR
 from PIL import Image
-from scipy.ndimage import gaussian_filter, maximum_filter
+from scipy.ndimage import gaussian_filter, gaussian_filter1d, maximum_filter
 
 FPS, LOOP, MORE = 12, 12, 1.2  # as in the scene and coasts_sea.py
 OUT = f"public/places/{sys.argv[2]}"
@@ -29,6 +30,9 @@ DEVELOP = {
     ("coast", "night"): dict(hold=0.10, most=0.62, lift=0.006),
     ("coast", "day"): dict(hold=9.0, most=9.9, lift=0.032),
 }
+
+# a longer exposure, in frames: living light swells and sinks, it never switches on
+EXPOSED = {("glow-lagoon", "night"): 6.0}
 
 
 def developed(c, place, light):
@@ -71,22 +75,32 @@ elif sys.argv[1] == "mask":
     print(h, w, float(seen.mean()))
 else:
     info = json.load(open(f"{OUT}/plate.json"))
-    for light, folder, bright in (("day", sys.argv[3], float(sys.argv[5])), ("night", sys.argv[4], float(sys.argv[6]))):
-        h, w = layer(f"{folder}/0000.exr", "Combined").shape[:2]
-        w, h = w // 2 * 2, h // 2 * 2
-        cmd = f"ffmpeg -y -v error -f rawvideo -pix_fmt rgb24 -s {w}x{h} -r {FPS} -i - -an -vf scale=out_color_matrix=bt709:out_range=tv,format=yuv420p".split()
-        cmd += "-colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:v libx264 -preset veryslow -b:v 690k -maxrate 1100k -bufsize 2000k".split()
-        for turn in (1, 2):
-            last = ["-f", "null", "/dev/null"] if turn == 1 else ["-movflags", "+faststart", f"{OUT}/water-{light}.mp4"]
-            pipe = subprocess.Popen(cmd + ["-pass", str(turn), "-passlogfile", f"{folder}/pass", *last], stdin=subprocess.PIPE)
-            for n in range(int((LOOP + MORE) * FPS)):
-                c = layer(f"{folder}/{n % (LOOP * FPS):04d}.exr", "Combined")[:h, :w, :3].astype("f4")
-                c = developed(c, sys.argv[2], light) * bright
-                q = np.sqrt(np.clip(c / info["top"][light], 0, 1))
-                pipe.stdin.write((q * 255 + 0.5).astype("u1").tobytes())
-            pipe.stdin.close()
-            if pipe.wait():
-                raise SystemExit("ffmpeg failed")
-        print(light, w, h, os.path.getsize(f"{OUT}/water-{light}.mp4") // 1000, "KB")
-    info["water"] = {"band": [1 - h / round(w * 0.625), 1], "seconds": LOOP}
-    json.dump(info, open(f"{OUT}/plate.json", "w"))
+    light, given, bright = sys.argv[3], sys.argv[4], float(sys.argv[5])
+    still = given.endswith(".exr")  # until this light's water is rendered: the still, standing
+    first = layer(given if still else f"{given}/0000.exr", "Combined")
+    if still:
+        first = first[round(first.shape[0] * info["water"]["band"][0]) :]
+    h, w = (n // 2 * 2 for n in first.shape[:2])
+    if not still:
+        run = np.stack([layer(f"{given}/{n:04d}.exr", "Combined")[:h, :w, :3].astype("f2") for n in range(LOOP * FPS)])
+        if long := EXPOSED.get((sys.argv[2], light)):
+            for row in range(h):
+                run[:, row] = gaussian_filter1d(run[:, row].astype("f4"), long, axis=0, mode="wrap")
+    cmd = f"ffmpeg -y -v error -f rawvideo -pix_fmt rgb24 -s {w}x{h} -r {FPS} -i - -an -vf scale=out_color_matrix=bt709:out_range=tv,format=yuv420p".split()
+    cmd += "-colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:v libx264 -preset veryslow".split() + f"-b:v {160 if still else 690}k -maxrate 1100k -bufsize 2000k".split()
+    for turn in (1, 2):
+        last = ["-f", "null", "/dev/null"] if turn == 1 else ["-movflags", "+faststart", f"{OUT}/water-{light}.mp4"]
+        notes = f"{os.path.dirname(given)}/pass-{light}"
+        pipe = subprocess.Popen(cmd + ["-pass", str(turn), "-passlogfile", notes, *last], stdin=subprocess.PIPE)
+        for n in range(int((LOOP + MORE) * FPS)):
+            c = first if still else run[n % (LOOP * FPS)]
+            c = developed(c[:h, :w, :3].astype("f4"), sys.argv[2], light) * bright
+            q = np.sqrt(np.clip(c / info["top"][light], 0, 1))
+            pipe.stdin.write((q * 255 + 0.5).astype("u1").tobytes())
+        pipe.stdin.close()
+        if pipe.wait():
+            raise SystemExit("ffmpeg failed")
+    print(light, w, h, os.path.getsize(f"{OUT}/water-{light}.mp4") // 1000, "KB")
+    if not still:
+        info["water"] = {"band": [1 - h / round(w * 0.625), 1], "seconds": LOOP}
+        json.dump(info, open(f"{OUT}/plate.json", "w"))

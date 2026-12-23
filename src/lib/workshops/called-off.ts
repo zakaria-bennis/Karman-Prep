@@ -1,8 +1,9 @@
 import "server-only";
 // Tells every student who saved a spot that a workshop is called off, once each. Never throws: the workshop is
-// already off when this runs.
+// already off when this runs. An email the provider refuses gives its claim back, and the hourly job
+// (/api/cron/trial-reminders) tries it again until the workshop would have ended.
 import { adb } from "@/lib/admin/portal/db";
-import { claimOnce } from "@/lib/billing/alerts";
+import { claimOnce, releaseClaim } from "@/lib/billing/alerts";
 import { sendMail } from "@/lib/mail/send";
 import { workshopOff } from "@/lib/mail/student";
 import { appUrl } from "@/lib/reserve/notify";
@@ -15,6 +16,7 @@ const dayOf = (iso: string) =>
     day: "numeric",
   });
 
+const SOURCE = "workshop-email";
 type Event = { title: string; starts_at: string; cancelled_at: string | null };
 
 export async function tellCalledOff(eventId: string): Promise<number> {
@@ -54,18 +56,19 @@ export async function tellCalledOff(eventId: string): Promise<number> {
         if (!u.email) continue;
         // the moment it was called off is in the key: called off, put back and off again, they hear again
         const key = `workshop-off:${eventId}:${e.cancelled_at}:${u.id}`;
-        if (!(await claimOnce(key, "workshop-off", undefined, "workshop-email"))) continue;
+        if (!(await claimOnce(key, "workshop-off", undefined, SOURCE))) continue;
         const mail = workshopOff({
           title: e.title,
           day: dayOf(e.starts_at),
           next: after ? dayOf(after) : null,
           url: `${appUrl()}/dashboard/student?page=schedule`,
         });
-        const ok = await sendMail(u.email, mail).catch((err) => {
+        const ok = await sendMail(u.email, mail, { once: key }).catch((err) => {
           console.error("[workshops] a called-off email was not sent", err);
           return false;
         });
         if (ok) sent += 1;
+        else await releaseClaim(key, SOURCE);
       }
     }
     return sent;
@@ -73,4 +76,22 @@ export async function tellCalledOff(eventId: string): Promise<number> {
     console.error("[workshops] the called-off emails were not sent", e);
     return 0;
   }
+}
+
+/** Every called-off workshop still ahead or on now: anyone not told yet is told. Never throws. */
+export async function tellAllCalledOff(): Promise<number> {
+  const { data, error } = await adb()
+    .from("live_events")
+    .select("id")
+    .eq("kind", "workshop")
+    .not("cancelled_at", "is", null)
+    .gt("ends_at", new Date().toISOString())
+    .limit(100);
+  if (error) {
+    console.error("[workshops] the called-off workshops were not read", error.message);
+    return 0;
+  }
+  let sent = 0;
+  for (const { id } of (data ?? []) as { id: string }[]) sent += await tellCalledOff(id);
+  return sent;
 }
