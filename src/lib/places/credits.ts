@@ -26,7 +26,7 @@ export const SURVEYS = {
     terms: "Public domain",
   },
   srtm: {
-    land: "Serbia, South Africa, Kilimanjaro, the Altai, Queensland and western Washington",
+    land: "Serbia, South Africa, Kilimanjaro, Queensland and western Washington",
     by: "Shuttle Radar Topography Mission, NASA and the U.S. Geological Survey",
     href: "https://www.earthdata.nasa.gov",
     terms: "Public domain",
@@ -40,10 +40,17 @@ export const SURVEYS = {
     changed: "Stretched a little taller, with cracks and ledges added",
   },
   europe: {
-    land: "Bavaria, Germany and Scotland",
+    land: "Bavaria, Germany",
     by: "EU-DEM, produced using Copernicus data and information funded by the European Union",
     href: "https://www.copernicus.eu",
     terms: "Free to use, with this credit",
+  },
+  scotland: {
+    land: "Scotland",
+    by: "Scottish Public Sector LiDAR (Phase I), © Crown copyright Scottish Government, SEPA and Scottish Water (2012)",
+    href: "https://remotesensingdata.gov.scot",
+    terms: "Open Government Licence v3.0",
+    licence: "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
   },
   norway: {
     land: "Geiranger, Norway",
@@ -76,6 +83,24 @@ export const SURVEYS = {
     licence: CC_BY,
     changed: "With our own water, ice and mist added",
   },
+  glo30: {
+    land: "The land farther off",
+    by: "Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under Copernicus by the European Union and ESA",
+    href: "https://dataspace.copernicus.eu",
+    terms: "Free to use, with this credit",
+  },
+  sentinel: {
+    land: "The colors of the land",
+    by: "Contains modified Copernicus Sentinel data 2024 and 2025",
+    href: "https://dataspace.copernicus.eu",
+    terms: "Free to use, with this credit",
+  },
+  naip: {
+    land: "The ground seen from the air, United States",
+    by: "NAIP and orthoimagery, USDA and U.S. Geological Survey",
+    href: "https://www.usgs.gov/centers/eros",
+    terms: "Public domain",
+  },
 } as const satisfies Record<string, Survey>;
 
 export interface PlaceCredit {
@@ -83,6 +108,8 @@ export interface PlaceCredit {
   where: string;
   /** Left out when no survey was used: the land is our own, laid with scanned rock and plants. */
   survey?: keyof typeof SURVEYS;
+  /** What else the land is made from: its far part, its colors, its ground. */
+  also?: readonly (keyof typeof SURVEYS)[];
 }
 
 export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = {
@@ -166,7 +193,8 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
   highlands: {
     name: "The highlands",
     where: "Buachaille Etive Mòr, Glen Coe, Scotland",
-    survey: "europe",
+    survey: "scotland",
+    also: ["glo30", "sentinel"],
   },
   "island-lake": {
     name: "The island lake",
@@ -216,8 +244,9 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
   },
   "golden-steppe": {
     name: "The golden steppe",
-    where: "The Kurai steppe and the North Chuya range, Altai, Russia",
-    survey: "srtm",
+    where: "The San Luis Valley under the Crestone peaks, Colorado",
+    survey: "usgs",
+    also: ["glo30", "sentinel", "naip"],
   },
   "sharp-peak": {
     name: "The sharp peak",
