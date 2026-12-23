@@ -125,9 +125,10 @@ def swirl(xs, ys, e, time):
     return out
 
 
-def foam(high, w, times, step=0.0625, strong=1.0, reach=2.4, fade=0.24, churn=1.0):
+def foam(high, w, times, step=0.0625, strong=1.0, reach=2.4, fade=0.24, churn=1.0, keep_at=None):
     """For each of these moments of the loop: how much foam (thick is 1), and how far the water has carried it, in
-    two staggered copies, so that its lace can be drawn as fine as the picture needs. Repeats every LOOP seconds."""
+    two staggered copies, so that its lace can be drawn as fine as the picture needs. Repeats every LOOP seconds. Each is handed to `keep_at` as
+    soon as it is ready: together they would fill the memory."""
     import cv2
     from scipy.ndimage import distance_transform_edt, gaussian_filter
 
@@ -144,7 +145,6 @@ def foam(high, w, times, step=0.0625, strong=1.0, reach=2.4, fade=0.24, churn=1.
     part = turns // 6  # the lace starts afresh this often, before it is pulled out of shape
     now = np.zeros((rows, cols), "f4")
     trail = [np.zeros((rows, cols, 2), "f4") for _ in range(2)]
-    keep = {}
     for n in range(-2 * turns, turns):
         t = n * step
         up, rise, u, v = (full(q) for q in field(at(cols, 14, WEST), at(rows, 14, SOUTH), long, t))
@@ -163,8 +163,8 @@ def foam(high, w, times, step=0.0625, strong=1.0, reach=2.4, fade=0.24, churn=1.
         if n >= 0:
             for q in times:
                 if t - 1e-6 <= q % LOOP < t + step - 1e-6:
-                    keep[q] = (now.astype("f2"), trail[0].astype("f2"), trail[1].astype("f2"), (n % part) / part)
-    return [keep[q] for q in times], away.astype("f2")
+                    keep_at(q, now.astype("f2"), trail[0].astype("f2"), trail[1].astype("f2"), (n % part) / part)
+    return away.astype("f2")
 
 
 def read(grid, x, y, outside=0.0):

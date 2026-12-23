@@ -13,7 +13,6 @@ Then scripts/dev/coasts-film.py.
 import math
 import os
 import sys
-import time
 
 import bpy
 import numpy as np
@@ -23,7 +22,7 @@ sys.path[:0] = [HERE, os.path.join(HERE, "places")]
 import coasts_land as land  # noqa: E402
 import coasts_sea as sea  # noqa: E402
 import scene_kit as kit  # noqa: E402
-from coasts_water import Water, wet  # noqa: E402
+from coasts_water import Water, shoot, wet  # noqa: E402
 
 light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:6])
 frames = range(int(sys.argv[6]), int(sys.argv[7])) if len(sys.argv) > 6 else None
@@ -60,36 +59,12 @@ for o in land.SCANS.values():
         wet(skin, 3.4)
 
 if light == "night":
-    kit.sky("belfast_sunset_puresky", 12, 4, 0.22, (1, 0.50, 0.24), 0.17)
-    land.tint_sky(40.0, (1.0, 0.89, 1.12))
+    land.sky("belfast_sunset_puresky", 12, 4, 0.22, (1, 0.50, 0.24), 0.17, 40.0, (1.0, 0.89, 1.12))
     land.sun(11, 3.5)
     land.graze(52, 9, 1.1, (1, 0.55, 0.42))
     bpy.data.objects["sun"].visible_transmission = False
 else:
-    kit.sky("table_mountain_1_puresky", 46, 38, 6.5, (1, 0.92, 0.80), 1.1)
-    land.tint_sky(30.0)
+    land.sky("table_mountain_1_puresky", 46, 38, 6.5, (1, 0.92, 0.80), 1.1)
     land.sun(72, 38)
 
-scene.render.use_persistent_data = True
-scene.view_layers[0].use_pass_object_index = True
-if frames:
-    os.makedirs(out, exist_ok=True)
-    r = scene.render
-    r.use_border = r.use_crop_to_border = True
-    r.border_min_y, r.border_max_y = 0, 1 - BAND
-    ready = False
-    for n in frames:
-        path = f"{out}/{n:04d}.exr"
-        if os.path.exists(path):
-            continue
-        began = time.time()
-        water.at(moments[n % len(moments)])
-        if ready:
-            r.filepath = path
-            bpy.ops.render.render(write_still=True)
-        else:
-            kit.render(path, width, height, samples, EYE, PITCH, HALF)
-            ready = True
-        print("frame", n, round(time.time() - began, 1), "s", flush=True)
-else:
-    kit.render(out, width, height, samples, EYE, PITCH, HALF)
+shoot(water, moments, frames, out, width, height, samples, EYE, PITCH, HALF, BAND)

@@ -125,8 +125,7 @@ water = Water([*rocks, shore], EYE, HALF, moments if frames else moments[:1], wa
               foam=dict(strong=9.0, reach=1.3, fade=0.42, churn=0.55), fine=(0.010, 0.025), look=look)
 
 if light == "night":
-    kit.sky("qwantani_night_puresky", 158, 40, 0.02, (0.55, 0.72, 1), 0.15)
-    land.tint_sky(60.0, (0.36, 0.66, 1.42), 0.5)
+    land.sky("qwantani_night_puresky", 158, 40, 0.02, (0.55, 0.72, 1), 0.15, 60.0, (0.36, 0.66, 1.42), 0.5)
     # sparks left behind on the wet sand
     n = 90000
     q = np.stack([rng.uniform(-24, 16, n), rng.uniform(5, 40, n)], -1)
@@ -141,8 +140,7 @@ if light == "night":
     dot.data.materials.append(s.m)
     kit.scatter("sparks", [dot], np.stack([q[:, 0], q[:, 1], ground(q[:, 0], q[:, 1]) + 0.004], -1), rng.uniform(0.5, 1.6, len(q)) ** 2, [1])
 else:
-    kit.sky("rustig_koppie_puresky", 58, 50, 6.0, (1, 0.95, 0.86), 1.0)
-    land.tint_sky(30.0)
+    land.sky("rustig_koppie_puresky", 58, 50, 6.0, (1, 0.95, 0.86), 1.0)
     land.sun(105, 52)
 
 shoot(water, moments, frames, sys.argv[2], *map(int, sys.argv[3:6]), EYE, PITCH, HALF, BAND)

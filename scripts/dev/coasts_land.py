@@ -337,16 +337,42 @@ def bed(away, height_of, west, east, south, north, name="coast_sand_rocks_02", m
     return o
 
 
-def tint_sky(clip, colour=(1, 1, 1), more=1.0):
-    """After kit.sky: no sun in the photograph itself (the lamp is the sun), and its colours a little moved."""
-    photo = next(i for i in bpy.data.images if i.filepath.endswith(".hdr"))
-    pix = np.minimum(np.array(photo.pixels[:], "f4"), clip).reshape(-1, 4)
-    grey = pix[:, :3].mean(1, keepdims=True)
-    pix[:, :3] = np.clip(grey + (pix[:, :3] - grey) * more, 0, None) * np.array(colour, "f4")
-    photo.pixels.foreach_set(pix.ravel())
+def sky(asset, left, high, power, sun_colour, strength, clip=30.0, colour=(1, 1, 1), more=1.0):
+    """As kit.sky, for the large skies: it never holds a picture twice (an 8k sky read the plain way takes 4 GB). The
+    photograph loses its own sun (`clip`; the lamp is the sun) and its colours move a little (`colour`, `more`)."""
     scene = bpy.context.scene
-    scene.world.cycles_visibility.transmission = False  # no sky seen through a wave from behind
+    img = bpy.data.images.load(f"{kit.ASSETS}/{asset}/{asset}.hdr")
+    w, h = img.size
+    pix = np.empty(w * h * 4, "f4")
+    img.pixels.foreach_get(pix)
+    pix = pix.reshape(h, w, 4)
+    column = int(pix[..., :3].sum(-1).argmax()) % w
+    np.minimum(pix, clip, out=pix)
+    for rows in np.array_split(np.arange(h), 16):
+        part = pix[rows[0] : rows[-1] + 1, :, :3]
+        grey = part.mean(-1, keepdims=True)
+        part[...] = np.maximum(grey + (part - grey) * more, 0) * np.array(colour, "f4")
+    img.pixels.foreach_set(pix.ravel())
+    del pix
+    bearing, turn = (column + 0.5) / w * math.tau - math.pi, math.radians(left)
+    world = bpy.data.worlds.new("sky")
+    scene.world = world
+    world.use_nodes = True
+    nodes, link = world.node_tree.nodes, world.node_tree.links.new
+    photo, place_, where = (nodes.new("ShaderNode" + k) for k in ("TexEnvironment", "Mapping", "TexCoord"))
+    photo.image = img
+    link(where.outputs["Generated"], place_.inputs[0])
+    link(place_.outputs[0], photo.inputs[0])
+    link(photo.outputs[0], nodes["Background"].inputs[0])
+    nodes["Background"].inputs[1].default_value = strength
+    place_.inputs["Rotation"].default_value = (0, 0, -bearing - (math.pi / 2 + turn))
+    world.cycles_visibility.transmission = False  # no sky seen through a wave from behind
     scene.cycles.sample_clamp_indirect = 4
+    lamp = bpy.data.lights.new("sun", "SUN")
+    lamp.energy, lamp.angle, lamp.color = power, 0.012, sun_colour
+    o = bpy.data.objects.new("sun", lamp)
+    o.rotation_euler = (math.radians(90 - high), 0, turn + math.pi)
+    scene.collection.objects.link(o)
 
 
 def graze(left, high, power, colour):

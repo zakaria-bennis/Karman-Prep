@@ -26,10 +26,8 @@ class Water:
         name = lambda t: f"{self.kept}/{t:.4f}.npz"
         lack = [t for t in moments if not os.path.exists(name(t))]
         if lack:
-            states, away = sea.foam(high, self.waves, lack, **(foam or {}))
-            np.save(f"{self.kept}/away.npy", away)
-            for t, state in zip(lack, states):
-                np.savez(name(t), much=state[0], one=state[1], two=state[2], age=state[3])
+            put_away = lambda t, much, one, two, age: np.savez(name(t), much=much, one=one, two=two, age=age)
+            np.save(f"{self.kept}/away.npy", sea.foam(high, self.waves, lack, **(foam or {}), keep_at=put_away))
         self.file = name
         self.web = sea.bubbles()
         self.fine = [f * 1.7 for f in fine] if coarse else fine
