@@ -92,17 +92,37 @@ ones. Delete what is no longer used.
 - Poly Haven's firs are bare for half their trunk, and all alike: `wild()` and `varied()` in `heights-kit.py` clothe and vary them.
 - `Truth.unlit()` needs 2 to 4 GB: never beside a render.
 
+## The founder's bar, December 23, evening
+
+He saw the new snowfield and the glacier lagoon, both far better than before, and was asked whether they look real enough:
+**"Not yet, keep going."** So much better is not done. The far land convinces nearly every time now; what fails is what is
+near: ice, snow, foam, shores, the first 200 metres, and anything of one size or one softness.
+
+**So the near surfaces may be made from photographs.** He has said to use any textures, and that nothing is off the table. Film
+makers do it this way: your own shapes, a real photograph laid over them from the camera's side.
+
+- Use a photograph's licence as it is: CC0, public domain or the Pexels licence (free to use and to change, never handed on
+  as it is). Nothing made by an AI. Name the photographer and the number in `CREDITS.md`; the photograph itself stays out of
+  the repository.
+- Good for: broken ice, wind-cut snow, sea and river foam, wet sand, scree, bark and moss close by, and skies with real clouds
+  at full sharpness (our panoramas are soft at this width).
+- Not for: the whole picture, the mountain, or the view. The place stays ours, in three dimensions, and it must still move.
+- The light has to agree: choose photographs lit from the same side, or in flat light, and take the baked light out.
+- By night the same surface goes through `by_moon`.
+
 ## How to iterate, for every place
 
 1. Find three or four real photographs of the same kind of place in the same light, one of them by moonlight. Pexels is in
    reach (`https://images.pexels.com/photos/<id>/pexels-photo-<id>.jpeg?w=1600`; find the numbers by searching the web
-   for "pexels <place>"). For looking only: never in the repository, never on the site, never copied into a texture.
+   for "pexels <place>"). As a reference it is for looking
+   only: never in the repository, never the place itself.
 2. Put yours beside them at the same size. Write down the three things that differ most. Fix those. Look again.
 3. **The blind test.** Mix your still with five real photographs, numbered, no names. Give a fresh helper only the pictures
    and this: "Some of these are photographs and some may be computer pictures. For each: which, how sure from 0 to
    100, and the one thing that decided it." By day and by night.
 4. It passes when the helper calls yours a photograph, or is less than 60 sure that it is not. Otherwise fix what it named
-   and go again. Four rounds at most; then push the best, and say plainly what still gives it away.
+   and go again. **There is no last round.** After four, push the best so far and say what still gives it away; go on to
+   the next place, and come back to this one. A place is done when it passes, by day and by night.
 5. Say every result as it was, the failed rounds too.
 
 Go **worst first**. Push each place as it passes and say so in two lines: rounds, the last verdict, what is weakest.
