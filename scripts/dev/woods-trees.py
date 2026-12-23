@@ -164,12 +164,12 @@ def tube(points, wide, sides, across):
     return verts.reshape(-1, 3), faces, uv.reshape(-1, 2)
 
 
-def tree(name, seed, high, radius, sheets, bark, across=1.0, crown=4.0, first=0.4, full=1.0, detail=1.0, lean=0.03, leafy=1.0, forks=0, per=16, twigs=(), wander=1.0, deep=0.02):
+def tree(name, seed, high, radius, sheets, bark, across=1.0, crown=4.0, first=0.4, full=1.0, detail=1.0, lean=0.03, leafy=1.0, forks=0, per=16, twigs=(), wander=1.0, deep=0.02, foot=None, rise=0.75):
     """One tree. `high` metres, `radius` of the trunk, `crown` how far its branches reach, `first` where they begin
     (share of the height), `full` how closely they stand, `leafy` the share of leaves still on, `forks` how many times
     its trunk divides, `per` how many leaves a twig has: few, and each is seen by itself; `twigs`
     (scanned sprays of needles, grown along y) take the place of leaves; `wander`: how crooked it grows,
-    `deep` its bark. `sheets` as in fallen."""
+    `deep` its bark, `foot` and `rise` as in woods.trunk. `sheets` as in fallen."""
     r = np.random.default_rng(seed + 400)
     waves = [(r.normal(0, 0.22) * wander * high / 20 / k, r.uniform(0.2, 0.5) * k, r.uniform(0, 6), r.uniform(0, 6)) for k in (1, 2, 3)]
     tilt = r.normal(0, lean, 2)
@@ -183,7 +183,7 @@ def tree(name, seed, high, radius, sheets, bark, across=1.0, crown=4.0, first=0.
         return off
 
     taper = lambda h: np.clip(1 - np.maximum(h, 0) / high, 0.012, 1) ** 0.75  # noqa: E731
-    bole = woods.trunk(name, radius, high * 0.93, bark, across, deep, 0.7 + min(radius, 0.5) * 2.4, int(260 * detail), int(700 * detail), seed, True, 5, path, taper)
+    bole = woods.trunk(name, radius, high * 0.93, bark, across, deep, 0.7 + min(radius, 0.5) * 2.4 if foot is None else foot, int(300 * detail), int(1100 * detail), seed, True, 3, path, taper, 1.15, rise)
     tubes, ends = [], []
     last = 2 if len(twigs) else 3
 
@@ -425,6 +425,25 @@ def fernery(r, kinds=36):
         m.update(calc_edges=True)
         made.append(bpy.data.objects.new(m.name, m))
     print(kinds, "ferns of", len(fronds), "fronds", flush=True)
+    return made
+
+
+def clods(r, kinds=8):
+    """Lumps of snow, as they stick in bark: no two alike, half a hand wide."""
+    made = []
+    for k in range(kinds):
+        b = woods.bmesh.new()
+        woods.bmesh.ops.create_icosphere(b, subdivisions=3, radius=1)
+        p, q = r.uniform(0, 6, (3, 3)), r.uniform(1.2, 3.2, (3, 3))
+        for v in b.verts:
+            n = np.array(v.co)
+            much = 1 + sum(0.16 * math.sin(q[i] @ n * (i + 1) + p[i, 0]) for i in range(3))
+            v.co = Vector(n * much * [0.045, 0.030 + 0.03 * p[0, 1] / 6, 0.022])
+        m = bpy.data.meshes.new(f"clod {k}")
+        b.to_mesh(m)
+        b.free()
+        m.polygons.foreach_set("use_smooth", np.ones(len(m.polygons), bool))
+        made.append(bpy.data.objects.new(m.name, m))
     return made
 
 

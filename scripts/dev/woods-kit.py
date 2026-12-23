@@ -182,21 +182,22 @@ def quads(name, verts, faces, uv=None):
     return o
 
 
-def trunk(name, radius, high, bark, across, deep, foot=1.0, around=480, along=900, seed=0, hide=False, soft=5, path=None, taper=None):
+def trunk(name, radius, high, bark, across, deep, foot=1.0, around=480, along=900, seed=0, hide=False, soft=5, path=None, taper=None, stretch=2.1, rise=0.75):
     """A standing trunk in scanned bark, true to size: it flares to its roots, tapers, leans and is never quite
     round. `across` is how wide the bark scan is; `deep` its relief, in metres; `foot` how much the base spreads. `path(h)` gives its middle and `taper(h)` its share of
-    `radius` at every height, for a whole tree (woods-trees.py)."""
+    `radius` at every height, for a whole tree (woods-trees.py). `stretch`: how much taller than it is the scan is drawn
+    (a redwood's furrows are long; no other's are); `rise`: how high its foot reaches, in radii."""
     r = np.random.default_rng(seed + 11)
     a = np.linspace(0, math.tau, around + 1)
     h = np.concatenate([np.linspace(-0.6, 0, 20, endpoint=False), np.geomspace(0.02, high, along)])
     H, A = np.meshgrid(h, a, indexing="ij")
     lobes = sum(r.uniform(0.3, 1) / k * np.cos(k * A + r.uniform(0, 7) + 0.03 * k * H) for k in (2, 3, 5, 7, 11, 16))
-    base = foot * np.exp(-np.maximum(H, 0) / (radius * 0.75))
+    base = foot * np.exp(-np.maximum(H, 0) / (radius * rise))
     thin = taper(H) if taper else 1 - 0.55 * np.maximum(H, 0) / max(high, 60)
     wide = radius * thin * (1 + 0.055 * lobes + base * (0.45 + 0.22 * lobes))
     turns = max(1, round(math.tau * radius / across))  # the scan meets itself round the back
     # the furrows run on past the scan's own height and wander sideways, so that it never repeats in rings
-    u, v = A / math.tau * turns * across + 0.16 * H + 0.05 * np.sin(H * 0.7 + seed), H / 2.1 + 0.09 * np.sin(A * 3 + seed) + seed * 0.37
+    u, v = A / math.tau * turns * across + 0.16 * H + 0.05 * np.sin(H * 0.7 + seed), H / stretch + 0.09 * np.sin(A * 3 + seed) + seed * 0.37
     wide = wide + relief(bark.name.split(".")[0], u, v, across, soft) * deep * np.minimum(thin * 1.5, 1)
     lean = r.normal(0, 0.012, 2)
     off = path(H) if path else (lean[0] * H, lean[1] * H)
