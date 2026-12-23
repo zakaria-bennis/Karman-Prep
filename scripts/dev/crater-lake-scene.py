@@ -35,7 +35,7 @@ lakes.hills(land, 26, 16300, 0.74, fine, 0.7, 1700, 1700).data.materials.append(
 pick = [5, 5, 5, 1, 1, 1]
 lakes.grow("near", land, lakes.trees(1), pick, 40, 700, 8.0, 0.4, 0.95, EYE, 0.7, most=0.4)
 far = lakes.trees(2)
-lakes.grow("island", land, far, pick, 700, 3600, 5.6, 0.45, 1.1, EYE, 0.7, most=0.9, full=3.2)
+lakes.grow("island", land, far, pick, 700, 3600, 5.0, 0.3, 1.35, EYE, 0.7, most=0.94, full=3.6)
 lakes.grow("rim", land, far, pick, 3600, 11000, 12.0, 0.9, 1.6, EYE, 0.7, most=0.92, full=3.5)
 
 # where one stands: broken lava and pumice on the rim, with twisted pines at the sides
@@ -64,15 +64,25 @@ near = lakes.trees(1, ("pine",)) + lakes.trees(0, ("fir",), "b")
 for k, px, py, size, turn in ((0, -7.6, 9.6, 0.42, 0.4), (3, -9.4, 11.5, 0.50, 2.0), (1, 8.3, 10.8, 0.36, 3.6)):
     lakes.place(near[k], px, py, ground(px, py) - 0.3, size, turn, (0.05, 0.06))
 
+# lava blocks along the island's shore and down its bare side
+blocks = lakes.rocks("namaqualand_boulder_02", "coast_rocks_05", "boulder_01", "namaqualand_boulder_04")
+lakes.tone(blocks, 0.3, 0.42, (1.04, 0.98, 0.94))
+px, py = rng.uniform(-900, 900, 90000), rng.uniform(900, 2900, 90000)
+h = land.at(land.z, px, py)
+keep = (h > -1.5) & ((h < 9) | ((land.at(land.wood, px, py) < 0.42) & (rng.uniform(size=len(px)) < 0.10)))
+px, py, h = px[keep], py[keep], h[keep]
+size = 1.2 + 7 * rng.uniform(size=len(px)) ** 4
+kit.scatter("blocks", blocks, np.stack([px, py, h - size * 0.25], -1), size, [1] * len(blocks), 0.35)
+
 COBALT = dict(
     left=((0.0, (1.0, 1.0, 1.0)), (0.2, (0.10, 0.45, 0.62)), (0.6, (0.0, 0.08, 0.2)), (1.0, 0.0)),
     own=((0.0, 0.0), (0.2, (0.004, 0.110, 0.200)), (0.6, (0.003, 0.028, 0.085)), (1.0, (0.002, 0.017, 0.058))),
 )
 lakes.deep(lakes.plain("floor", (0.1, 0.1, 0.1), look=COBALT), 17000)
-lakes.lake(waves=((19.0, 0.3, 0.016), (61.0, -0.4, 0.014), (240.0, 0.15, 0.006)), rough=(0.12, 0.20), calm=0.50, gust=1.2, streak=(900, 1400), far=17000)
+lakes.lake(waves=((19.0, 0.3, 0.016), (61.0, -0.4, 0.014), (240.0, 0.15, 0.006)), rough=(0.12, 0.20), calm=0.60, gust=0.8, streak=(900, 1400), far=17000)
 
 if light == "night":
-    kit.sky("qwantani_moonrise_puresky", 13, 27, 1.5, (0.70, 0.80, 1), 0.13)
+    kit.sky("qwantani_moonrise_puresky", 13, 27, 1.5, (0.70, 0.80, 1), 0.19)
 else:
     kit.sky("kloofendal_43d_clear_puresky", 118, 38, 6.0, (1, 0.93, 0.82), 0.55)
 kit.render(*picture, EYE, PITCH, HALF)
