@@ -37,6 +37,14 @@ const swap = (from, to) => {
   page = page.replace(from, () => to);
 };
 swap(
+  "Five deserts: a live, moving landscape drawn in the browser, a draft background",
+  "Five deserts: live, moving landscapes drawn in the browser (dunes, red buttes, white sands, a desert in bloom, a red rock arch), draft backgrounds"
+);
+swap(
+  "shown behind sample glass cards with a button",
+  "shown one at a time behind sample glass cards, with a button for each and one"
+);
+swap(
   "</style>",
   `#places { left: 18px; right: auto; flex-wrap: wrap; max-width: calc(100% - 36px); }
       #places [aria-pressed="true"] { background: var(--ink); color: #151326; }
