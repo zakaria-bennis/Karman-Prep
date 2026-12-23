@@ -1,0 +1,429 @@
+import "server-only";
+/* Who is due each of the tutor's emails. Outside tutors have a code and students who used it; Karman's own have
+ * students assigned to them and sessions booked with them. */
+import { loadFindings } from "@/lib/tutor-portal/findings-server";
+import { predictedScore } from "@/lib/progress-glance/levels";
+import { loadScoreHistory } from "@/lib/progress-glance/server";
+import { momentAt, sessionAt } from "../session-at";
+import * as say from "../tutor";
+import {
+  DAY,
+  HOUR,
+  ago,
+  between,
+  dayOf,
+  isSunday,
+  later,
+  links,
+  nameOf,
+  pages,
+  people,
+  rows,
+  today,
+  type Due,
+  type Person,
+  type Reader,
+  type Run,
+} from "./kit";
+
+const to = (p: Person, about: string, mail: Due["mail"]): Due => ({
+  about,
+  userId: p.id,
+  to: p.email,
+  mail,
+});
+const page = (student: Person | undefined) =>
+  links.tutor(student ? `?student=${encodeURIComponent(student.clerk_id)}` : "");
+
+export const welcomeTutor: Reader = async ({ db, since }) => {
+  const made = await rows<{ id: string; tutor_user_id: string; seat_limit: number }>(
+    db
+      .from("tutor_affiliates")
+      .select("id, tutor_user_id, seat_limit")
+      .gte("created_at", since)
+      .limit(200)
+  );
+  if (!made.length) return [];
+  const [who, codes] = await Promise.all([
+    people(
+      db,
+      made.map((m) => m.tutor_user_id)
+    ),
+    rows<{ affiliate_id: string; code: string }>(
+      db
+        .from("tutor_affiliate_codes")
+        .select("affiliate_id, code")
+        .in(
+          "affiliate_id",
+          made.map((m) => m.id)
+        )
+        .is("retired_at", null)
+    ),
+  ]);
+  return made.flatMap((m) => {
+    const p = who.get(m.tutor_user_id);
+    const code = codes.find((c) => c.affiliate_id === m.id)?.code;
+    return p && code
+      ? [
+          to(
+            p,
+            `code:${m.id}`,
+            say.welcomeTutor({
+              first: p.first_name,
+              code,
+              link: `${links.join()}/${code}`,
+              seats: m.seat_limit,
+              url: links.tutor(),
+            })
+          ),
+        ]
+      : [];
+  });
+};
+
+export const studentJoined: Reader = async ({ db, since }) => {
+  const joined = await rows<{ id: string; affiliate_id: string; student_user_id: string }>(
+    db
+      .from("tutor_affiliate_redemptions")
+      .select("id, affiliate_id, student_user_id")
+      .gte("redeemed_at", since)
+      .is("removed_at", null)
+      .limit(300)
+  );
+  if (!joined.length) return [];
+  const groups = [...new Set(joined.map((j) => j.affiliate_id))];
+  const [tutors, live] = await Promise.all([
+    rows<{ id: string; tutor_user_id: string; seat_limit: number }>(
+      db.from("tutor_affiliates").select("id, tutor_user_id, seat_limit").in("id", groups)
+    ),
+    rows<{ affiliate_id: string }>(
+      db
+        .from("tutor_affiliate_redemptions")
+        .select("affiliate_id")
+        .in("affiliate_id", groups)
+        .is("removed_at", null)
+    ),
+  ]);
+  const who = await people(db, [
+    ...joined.map((j) => j.student_user_id),
+    ...tutors.map((t) => t.tutor_user_id),
+  ]);
+  return joined.flatMap((j) => {
+    const t = tutors.find((x) => x.id === j.affiliate_id);
+    const p = t && who.get(t.tutor_user_id);
+    const student = who.get(j.student_user_id);
+    if (!p || !student) return [];
+    const mail = say.studentJoined({
+      student: nameOf(student, "A student"),
+      count: live.filter((l) => l.affiliate_id === t.id).length,
+      seats: t.seat_limit,
+      url: page(student),
+    });
+    return [to(p, `joined:${j.id}`, mail)];
+  });
+};
+
+export const newStudent: Reader = async ({ db, since, now }) => {
+  const given = await rows<{ id: string; tutor_user_id: string; student_user_id: string }>(
+    db
+      .from("tutor_assignments")
+      .select("id, tutor_user_id, student_user_id")
+      .gte("started_at", since)
+      .is("ended_at", null)
+      .limit(200)
+  );
+  if (!given.length) return [];
+  const who = await people(
+    db,
+    given.flatMap((g) => [g.tutor_user_id, g.student_user_id])
+  );
+  const scores = await loadScoreHistory(
+    given.map((g) => g.student_user_id),
+    db
+  );
+  const out: Due[] = [];
+  for (const g of given) {
+    const p = who.get(g.tutor_user_id);
+    const s = who.get(g.student_user_id);
+    if (!p || !s) continue;
+    const last = (scores.get(s.id) ?? []).at(-1);
+    const [sat] = await rows<{ test_date: string }>(
+      db
+        .from("student_test_dates")
+        .select("test_date")
+        .eq("user_id", s.id)
+        .is("removed_at", null)
+        .gte("test_date", today(now, s.time_zone))
+        .order("test_date")
+        .limit(1)
+    );
+    const teach = (await loadFindings(s.clerk_id, now.getTime()))?.teach ?? [];
+    out.push(
+      to(
+        p,
+        `assigned:${g.id}`,
+        say.newStudent({
+          student: nameOf(s, "A new student"),
+          score: last ? predictedScore(last.low, last.high) : null,
+          goal: s.goal_sat_score,
+          sat: sat ? dayOf(sat.test_date) : null,
+          weakest: teach.slice(0, 3).map((t) => t.name),
+          url: page(s),
+        })
+      )
+    );
+  }
+  return out;
+};
+
+type Booking = {
+  id: string;
+  student_id: string;
+  tutor_id: string;
+  scheduled_start: string;
+  scheduled_end: string;
+};
+const BOOKING = "id, student_id, tutor_id, scheduled_start, scheduled_end";
+type Unsent = Booking & { status_draft: unknown };
+
+async function news(
+  run: Run,
+  kind: "booked" | "moved" | "canceled",
+  list: readonly { b: Booking; about: string; was?: string | null }[]
+): Promise<Due[]> {
+  const who = await people(
+    run.db,
+    list.flatMap(({ b }) => [b.student_id, b.tutor_id])
+  );
+  const out: Due[] = [];
+  for (const { b, about, was } of list) {
+    const p = who.get(b.tutor_id);
+    const s = who.get(b.student_id);
+    if (!p?.email || !s) continue;
+    const teach =
+      kind === "canceled" ? [] : ((await loadFindings(s.clerk_id, run.now.getTime()))?.teach ?? []);
+    out.push(
+      to(
+        p,
+        about,
+        say.sessionNews({
+          kind,
+          student: nameOf(s, "A student"),
+          session: sessionAt(new Date(b.scheduled_start), new Date(b.scheduled_end), p.time_zone),
+          was: was ? momentAt(new Date(was), p.time_zone) : undefined,
+          teach: teach.length
+            ? teach
+                .slice(0, 2)
+                .map((t) => t.name)
+                .join(", then ")
+            : null,
+          url: kind === "canceled" ? links.tutor("?page=schedule") : page(s),
+        })
+      )
+    );
+  }
+  return out;
+}
+
+export const booked: Reader = async (run) => {
+  const fresh = await rows<Booking>(
+    run.db
+      .from("bookings")
+      .select(BOOKING)
+      .is("cohort_id", null)
+      .eq("status", "scheduled")
+      .gte("created_at", run.since)
+      .gt("scheduled_start", run.now.toISOString())
+      .limit(200)
+  );
+  return news(
+    run,
+    "booked",
+    fresh.map((b) => ({ b, about: `booking:${b.id}` }))
+  );
+};
+
+/** Moves and cancels by the student or the family; a tutor who did it themselves knows. */
+async function changes(run: Run, kind: "move" | "cancel") {
+  const made = await rows<{ id: string; booking_id: string; from_start: string | null }>(
+    run.db
+      .from("booking_changes")
+      .select("id, booking_id, from_start, created_at")
+      .eq("kind", kind)
+      .eq("by_tutor", false)
+      .gte("created_at", run.since)
+      .order("created_at")
+      .limit(300)
+  );
+  if (!made.length) return [];
+  const all = await rows<Booking>(
+    run.db
+      .from("bookings")
+      .select(BOOKING)
+      .in("id", [...new Set(made.map((m) => m.booking_id))])
+  );
+  // a session moved twice is told once, with where it is now
+  const last = new Map(made.map((m) => [m.booking_id, m]));
+  return all.flatMap((b) => {
+    const m = last.get(b.id);
+    return m ? [{ b, about: `change:${m.id}`, was: kind === "move" ? m.from_start : null }] : [];
+  });
+}
+export const moved: Reader = async (run) => news(run, "moved", await changes(run, "move"));
+export const canceled: Reader = async (run) => news(run, "canceled", await changes(run, "cancel"));
+
+/** Sunday evening, the sessions and classes of the seven days ahead. */
+export const weekAhead: Reader = async ({ db, now }) => {
+  const until = ago(now, -8 * DAY);
+  const [one, classes, owed] = await Promise.all([
+    pages<Booking>((from, to) =>
+      db
+        .from("bookings")
+        .select(BOOKING)
+        .is("cohort_id", null)
+        .eq("status", "scheduled")
+        .gt("scheduled_start", now.toISOString())
+        .lt("scheduled_start", until)
+        .order("id")
+        .range(from, to)
+    ),
+    rows<{ tutor_id: string; scheduled_start: string; cohort: { name: string } | null }>(
+      db
+        .from("sessions")
+        .select("tutor_id, scheduled_start, cohort:cohorts (name)")
+        .not("cohort_id", "is", null)
+        .neq("status", "cancelled")
+        .gt("scheduled_start", now.toISOString())
+        .lt("scheduled_start", until)
+        .limit(2000)
+    ),
+    unsent({ db, now, since: "" }, 0, 7 * DAY),
+  ]);
+  const who = await people(db, [
+    ...one.flatMap((b) => [b.tutor_id, b.student_id]),
+    ...classes.map((c) => c.tutor_id),
+  ]);
+  const tutors = [...new Set([...one, ...classes].map((s) => s.tutor_id))];
+  return tutors.flatMap((id) => {
+    const p = who.get(id);
+    if (!p || !isSunday(now, p.time_zone) || !between(now, p.time_zone, 17, 21)) return [];
+    const sessions = [
+      ...one
+        .filter((b) => b.tutor_id === id)
+        .map((b) => ({
+          at: b.scheduled_start,
+          student: nameOf(who.get(b.student_id), "A student"),
+        })),
+      ...classes
+        .filter((c) => c.tutor_id === id)
+        .map((c) => ({ at: c.scheduled_start, student: c.cohort?.name ?? "Class" })),
+    ]
+      .sort((a, b) => a.at.localeCompare(b.at))
+      .map(({ at, student }) => {
+        const s = sessionAt(new Date(at), new Date(Date.parse(at) + HOUR), p.time_zone);
+        return {
+          student,
+          day: s.day.split(",")[0],
+          time: momentAt(new Date(at), p.time_zone).split(", ")[2],
+        };
+      });
+    const mail = say.weekAhead({
+      first: p.first_name,
+      sessions,
+      owed: owed.filter((o) => o.tutor_id === id).length,
+      url: links.tutor(),
+    });
+    return [to(p, `sunday:${today(now, p.time_zone)}`, mail)];
+  });
+};
+
+/** Private sessions that ended between `from` and `until` ago with no status sent to the family. */
+const unsent = ({ db, now }: Run, from: number, until: number) =>
+  rows<Unsent>(
+    db
+      .from("bookings")
+      .select(`${BOOKING}, status_draft`)
+      .is("cohort_id", null)
+      .eq("recap_email_sent", false)
+      .not("status", "in", "(cancelled,no_show)")
+      .gte("scheduled_end", ago(now, until))
+      .lte("scheduled_end", ago(now, from))
+      .limit(1000)
+  );
+
+/** Two hours after a session, by when Zoom's transcript and the draft are usually there. */
+export const statusDue: Reader = async (run) => {
+  const wait = (await unsent(run, 2 * HOUR, DAY)).filter(
+    (b) => b.scheduled_end >= later(run.since, ago(run.now, DAY))
+  );
+  const who = await people(
+    run.db,
+    wait.flatMap((b) => [b.tutor_id, b.student_id])
+  );
+  return wait.flatMap((b) => {
+    const p = who.get(b.tutor_id);
+    // never late at night: it waits for the morning
+    if (!p || !between(run.now, p.time_zone, 8, 22)) return [];
+    const mail = say.statusDue({
+      student: nameOf(who.get(b.student_id), "Your student"),
+      day: dayOf(b.scheduled_start, p.time_zone),
+      drafted: !!b.status_draft,
+      url: links.tutor(`?session=${b.id}`),
+    });
+    return [to(p, `booking:${b.id}`, mail)];
+  });
+};
+
+const QUIET_DAYS = 5;
+/** A Private student who was practicing and has not for five days, once for that silence. */
+export const studentSlipping: Reader = async ({ db, now }) => {
+  const pairs = await pages<{ tutor_user_id: string; student_user_id: string }>((from, to) =>
+    db
+      .from("tutor_assignments")
+      .select("tutor_user_id, student_user_id")
+      .is("ended_at", null)
+      .order("id")
+      .range(from, to)
+  );
+  const who = await people(
+    db,
+    pairs.flatMap((x) => [x.tutor_user_id, x.student_user_id])
+  );
+  const awake = pairs.filter((x) => {
+    const p = who.get(x.tutor_user_id);
+    return p && who.get(x.student_user_id) && between(now, p.time_zone, 9, 12);
+  });
+  if (!awake.length) return [];
+  const runs = await pages<{ student_id: string; completed_at: string }>((from, to) =>
+    db
+      .from("quiz_runs")
+      .select("student_id, completed_at")
+      .in(
+        "student_id",
+        awake.map((x) => who.get(x.student_user_id)!.clerk_id)
+      )
+      .gte("completed_at", ago(now, (QUIET_DAYS + 2) * DAY))
+      .order("id")
+      .range(from, to)
+  );
+  const last = new Map<string, string>();
+  for (const r of runs)
+    if (r.completed_at > (last.get(r.student_id) ?? "")) last.set(r.student_id, r.completed_at);
+  return awake.flatMap((x) => {
+    const [p, s] = [who.get(x.tutor_user_id)!, who.get(x.student_user_id)!];
+    const at = last.get(s.clerk_id);
+    if (!at || at > ago(now, QUIET_DAYS * DAY)) return [];
+    const since = dayOf(at, p.time_zone);
+    return [
+      to(
+        p,
+        `quiet:${s.id}:${at.slice(0, 10)}`,
+        say.studentSlipping({
+          student: nameOf(s),
+          what: `No practice since ${since}.`,
+          url: page(s),
+        })
+      ),
+    ];
+  });
+};

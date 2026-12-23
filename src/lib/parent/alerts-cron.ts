@@ -4,11 +4,10 @@ import "server-only";
  * src/app/api/cron/retry-failed-emails. Sending is OFF unless PARENT_ALERTS=on; in a dry run
  * nothing here writes to the database or loads the email client. Never throws.
  */
-import { appUrl } from "@/lib/billing-portal/stripe";
+import { sendMail } from "@/lib/mail/send";
 import { untypedAdmin } from "@/lib/school/db";
 import { loadLinks } from "./daily-email-cron";
 import { readAlertPrefs } from "./messages";
-import { esc } from "./esc";
 import { runParentAlerts, type AlertDeps, type AlertRunResult } from "./alerts-run";
 import { loadChildWeek } from "./server";
 
@@ -35,16 +34,7 @@ const deps: AlertDeps = {
     throw error;
   },
   async send(link, alert) {
-    const { FROM, resend } = await import("@/lib/integrations/resend/client");
-    const url = `${appUrl()}/dashboard/parent/${link.student.id}`;
-    const hi = link.parentFirstName ? `Hi ${esc(link.parentFirstName)},` : "Hi,";
-    const { error } = await resend.emails.send({
-      from: FROM,
-      to: link.parentEmail ?? "",
-      subject: alert.subject,
-      html: `<p>${hi}</p><p>${esc(alert.text)}</p><p><a href="${esc(url)}">Open ${esc(link.student.firstName)}'s week</a></p><p style="color:#78716c;font-size:12px">You can turn these alerts off in Settings.</p>`,
-    });
-    if (error) throw new Error(error.message);
+    if (!(await sendMail(link.parentEmail ?? "", alert.mail))) throw new Error("email is off");
   },
   async markSent(link, key, ok) {
     await untypedAdmin()

@@ -1,0 +1,62 @@
+import { beforeEach, expect, it, vi } from "vitest";
+
+const t = vi.hoisted(() => ({
+  event: {} as Record<string, unknown>,
+  claimed: new Set<string>(),
+  send: vi.fn(async (_to: string, _mail: { subject: string }) => true),
+}));
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/reserve/notify", () => ({ appUrl: () => "https://x.test" }));
+vi.mock("@/lib/mail/send", () => ({ sendMail: t.send }));
+vi.mock("@/lib/billing/alerts", () => ({
+  claimOnce: async (key: string) => !t.claimed.has(key) && !!t.claimed.add(key),
+}));
+vi.mock("@/lib/admin/portal/db", () => ({
+  adb: () => ({
+    from: (table: string) => {
+      let next = false;
+      const data = () =>
+        table === "live_events"
+          ? next
+            ? { starts_at: "2027-01-17T21:00:00Z" }
+            : t.event
+          : table === "users"
+            ? [
+                { id: "a", email: "a@example.com" },
+                { id: "b", email: "b@example.com" },
+                { id: "c", email: null },
+              ]
+            : [{ user_id: "a" }, { user_id: "b" }, { user_id: "c" }];
+      const q = {
+        then: (ok: (v: unknown) => unknown) => ok({ data: data(), error: null }),
+        is: () => ((next = true), q),
+      } as Record<string, unknown>;
+      for (const step of ["select", "eq", "neq", "gt", "order", "limit", "in", "maybeSingle"])
+        q[step] = () => q;
+      return q;
+    },
+  }),
+}));
+import { tellCalledOff } from "./called-off";
+
+beforeEach(() => {
+  t.send.mockClear();
+  t.claimed.clear();
+  t.event = { title: "Hard math", starts_at: "2027-01-10T21:00:00Z", cancelled_at: "2027-01-08" };
+});
+
+it("tells each student who saved a spot once, with the next date", async () => {
+  expect(await tellCalledOff("e1")).toBe(2);
+  expect(await tellCalledOff("e1")).toBe(0);
+  expect(t.send.mock.calls.map(([to]) => to)).toEqual(["a@example.com", "b@example.com"]);
+  expect(t.send.mock.calls[0][1]).toMatchObject({
+    subject: "Hard math is called off",
+    peek: "The next one is Sunday, January 17.",
+  });
+});
+
+it("tells nobody when it was put back meanwhile", async () => {
+  t.event.cancelled_at = null;
+  expect(await tellCalledOff("e1")).toBe(0);
+  expect(t.send).not.toHaveBeenCalled();
+});

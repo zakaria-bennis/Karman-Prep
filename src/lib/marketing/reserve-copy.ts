@@ -68,8 +68,9 @@ export const RESERVE = {
     partsPrice: `${formatPrice(MP.depositAmount)} today`,
     partsNote: `Then ${MP.installments.count} payments of ${formatPrice(MP.installments.amount)}, every two weeks, starting on the first class day. The total is the same: ${formatPrice(MP.price)}.`,
     sending: "Opening payment",
-    /** Which cohort is being paid for, above the two ways to pay. */
-    chosen: "The {month} cohort.",
+    /** Which cohort is being paid for, above the two ways to pay: by its SAT and its start week, as on
+     *  Pricing, since the March SAT's cohort starts in January. */
+    chosen: "The {sat} SAT. Classes start {starts}.",
     chosenOpen: "SAT date not decided yet.",
     change: "Change",
     promise: `Covered by the guarantee: up to +${G.bands[0].cohort} points, or your money back.`,
@@ -77,7 +78,7 @@ export const RESERVE = {
   /** Our own payment page (/reserve/pay). {name} is the student's first name. */
   payPage: {
     title: "{name}'s seat",
-    what: `The ${MP.weeks}-week SAT cohort, {month}`,
+    what: `The ${MP.weeks}-week cohort for the {sat} SAT`,
     whatOpen: `The ${MP.weeks}-week SAT cohort`,
     /** The breakdown. No tax line: none is charged. */
     deposit: "Deposit",

@@ -40,13 +40,14 @@ import { runDailyParentEmailsNow } from "@/lib/parent/daily-email-cron";
 import { runStudentEmailsNow } from "@/lib/student-email/cron";
 import { runParentAlertsNow } from "@/lib/parent/alerts-cron";
 import { runAssistantSweepNow } from "@/lib/message-assistant/sweep-cron";
+import { runMails } from "@/lib/mail/runs/run";
 import { runIntegrityJobNow } from "@/lib/integrity/job";
 
 export const runtime = "nodejs";
 
 const BATCH_SIZE = 20;
-/** The most the dishonesty job may hold this request (its own runs stop at 15 seconds). */
-const INTEGRITY_LIMIT_MS = 20_000;
+/** The most the last two jobs may hold this request (their own runs stop at 15 seconds). */
+const LAST_LIMIT_MS = 20_000;
 
 export const POST = withCronInstrumentation("retry-failed-emails", async (req: Request) => {
   if (!fromOurCron(req)) {
@@ -61,13 +62,14 @@ export const POST = withCronInstrumentation("retry-failed-emails", async (req: R
   await Promise.all([runParentAlertsNow(), runAssistantSweepNow()]);
 
   const counts = await retryFailedEmails();
-  // Last, after the emails, and never longer than its own limit: the dishonesty results, only
+  // Last, and never longer than their own limit: the emails switched on in Admin, Emails (it never
+  // throws and stops itself sooner), and the dishonesty results, only
   // from 07:00 to 09:00 UTC and not at all while its switch is off. A database call that never
   // answers stops waiting here; the emails above are already done.
   let limit: ReturnType<typeof setTimeout> | undefined;
   await Promise.race([
-    runIntegrityJobNow(),
-    new Promise((done) => (limit = setTimeout(done, INTEGRITY_LIMIT_MS))),
+    Promise.all([runMails(), runIntegrityJobNow()]),
+    new Promise((done) => (limit = setTimeout(done, LAST_LIMIT_MS))),
   ]);
   clearTimeout(limit);
   return NextResponse.json(counts);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { trialEndingLines, trialEndingSubject } from "@/emails/TrialEnding";
-import { PRO_TRIAL } from "@/lib/marketing/offer";
+import { drawMail } from "@/lib/mail/mail";
+import { trialEnding as forParent } from "@/lib/mail/parent";
+import { trialEnding as forStudent } from "@/lib/mail/student";
 import { reminderFor, type TrialRow } from "./trial-reminder";
 
 const NOW = new Date("2026-12-23T18:00:00Z");
@@ -15,18 +16,19 @@ const row = (over: Partial<TrialRow> = {}): TrialRow => ({
 
 describe("the free trial's reminder", () => {
   it("tells a parent who pays whose trial ends, and to cancel with the button they are given", () => {
-    const props = { ...reminderFor(row(), NOW, null)!, forName: "Owen" };
-    expect(trialEndingSubject(props)).toBe("Owen's free trial ends December 24");
-    const lines = trialEndingLines(props).join(" ");
-    expect(lines).toContain(`Owen's ${PRO_TRIAL.days} free days of Pro end on December 24`);
-    expect(lines).not.toContain("your plan screen");
+    const { subject, text } = drawMail(
+      forParent({ ...reminderFor(row(), NOW, null)!, student: "Theo" })
+    );
+    expect(subject).toBe("Theo's free trial ends December 24");
+    expect(text).toContain("Cancel before then with the button below and you pay nothing.");
   });
 
   it("goes out within a day of the first payment, with the day and the amount", () => {
-    const props = reminderFor(row(), NOW, "Maya");
-    expect(props).toMatchObject({ firstName: "Maya", day: "December 24", amount: "$199" });
-    expect(trialEndingSubject(props!)).toBe("Your free trial ends December 24");
-    expect(trialEndingLines(props!).join(" ")).toContain("first payment of $199");
+    const facts = reminderFor(row(), NOW, "Maya")!;
+    expect(facts).toMatchObject({ first: "Maya", day: "December 24", amount: "$199" });
+    const { subject, text } = drawMail(forStudent(facts));
+    expect(subject).toBe("Your free trial ends December 24");
+    expect(text).toContain("first payment of $199");
   });
 
   it("waits while the first payment is more than a day away, and stops once it has passed", () => {

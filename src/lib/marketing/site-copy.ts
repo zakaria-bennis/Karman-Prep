@@ -365,7 +365,7 @@ cohort unit: ${w(MP.weeks)} weeks
 cohort note: or ${SPLIT}
 cohort button: Reserve a seat
 sat: Select your SAT date
-starts: Classes start
+starts: Classes start the week of
 closes: Enrollment closes
 small line: ${UP_TO.cohort}, or money back or ${PRIVATE_BONUS[P10.id].freeSessions} free sessions.
 small bullets: Everything in ${PRO.name} | ${P10.hours} hours one-on-one, once a week | Book and reschedule your own sessions | A full practice test every week | A note to you after every session

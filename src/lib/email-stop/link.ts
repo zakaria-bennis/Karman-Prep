@@ -4,7 +4,12 @@
  */
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-export const EMAIL_KINDS = ["student-daily", "parent-daily", "session-reminder"] as const;
+export const EMAIL_KINDS = [
+  "student-daily",
+  "parent-daily",
+  "session-reminder",
+  "updates",
+] as const;
 export type EmailKind = (typeof EMAIL_KINDS)[number];
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;

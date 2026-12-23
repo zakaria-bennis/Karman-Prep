@@ -29,7 +29,7 @@ import {
 } from "@/lib/supabase/queries/bookings";
 import { carryOutCancel } from "@/lib/bookings/cancel";
 import { checkCancel, isPack, refusal, type Pack } from "@/lib/bookings/rules";
-import { dropLock, loadStudentBookings, takeLock } from "@/lib/bookings/state";
+import { dropLock, loadStudentBookings, takeLock, type BookingLock } from "@/lib/bookings/state";
 import { already, calSays, refuse, say, SAY } from "../replies";
 import { cancelBookingBodySchema } from "../schemas";
 
@@ -55,14 +55,16 @@ export async function POST(req: NextRequest) {
   const start = Date.parse(booking.scheduled_start);
 
   let pack: Pack | null = null;
+  let lock: BookingLock | null = null;
   if (!byTutor) {
     if (booking.plan_tier !== "private") return say(403, SAY.tutorOnly);
     const sub = await getActiveSubscription(userId);
     pack = sub && isPack(sub.planId) ? sub.planId : null;
     if (!pack) return refuse(refusal("plan"));
-    const lock = await takeLock(db, booking.student_id);
-    if (lock === "error") return say(500, SAY.broke);
-    if (lock === "busy") return say(429, SAY.busy);
+    const taken = await takeLock(db, booking.student_id);
+    if (taken === "error") return say(500, SAY.broke);
+    if (taken === "busy") return say(429, SAY.busy);
+    lock = taken;
   }
 
   try {
@@ -99,6 +101,6 @@ export async function POST(req: NextRequest) {
     console.error("[api/bookings/cancel] failed:", err);
     return say(500, SAY.broke);
   } finally {
-    if (pack) await dropLock(db, booking.student_id);
+    if (lock) await dropLock(db, booking.student_id, lock);
   }
 }
