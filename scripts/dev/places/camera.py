@@ -12,9 +12,9 @@ import OpenEXR
 from scipy.ndimage import gaussian_filter, uniform_filter
 
 LUMA = np.array([0.2126, 0.7152, 0.0722], "f4")
-#: The light of the moon in a camera set for daylight: a little warmer than the sun, never blue. What is blue at night
-#: is the air, and so the shade.
-MOON = (1.05, 1.0, 0.92)
+#: The light of the moon in a camera set for a blue night sky: neutral. What is blue at night is the air, and so the shade.
+MOON = (1.0, 1.0, 0.98)
+SHADE = (0.80, 0.98, 1.30)
 
 
 def read(path, grain=0.35):
@@ -39,10 +39,12 @@ def read(path, grain=0.35):
     return light, where, None if land is None or land.min() > 0.99 else np.clip(land, 0, 1)
 
 
-def by_moon(c, keep=0.70, colour=MOON):
-    """Moonlight, as a long exposure sees it: the colours stay, a little quieter."""
+def by_moon(c, keep=0.55, colour=MOON):
+    """Moonlight, as a long exposure sees it: the colours stay, but quieter, and what the moon does not reach has only the
+    blue of the sky. Warm brown land under a blue night reads as a day turned down (three blind tests said so)."""
     gray = (c @ LUMA)[..., None]
-    return np.maximum(gray + (c - gray) * keep, 0) * np.array(colour, "f4")
+    lit = np.clip(gray / (2.2 * np.median(gray[gray > 1e-5])), 0, 1) ** 0.7
+    return np.maximum(gray + (c - gray) * keep, 0) * (np.array(SHADE, "f4") * (1 - lit) + np.array(colour, "f4") * lit)
 
 
 def stars(width, height, pitch, half, latitude, facing, hour, seconds=14, faintest=9.3):
