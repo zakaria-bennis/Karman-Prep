@@ -11,7 +11,7 @@ export const TUTOR_ROWS: Row[] = [
     "Outside tutors",
     "welcome-tutor",
     "They start their plan",
-    null,
+    "mail/runs/tutor.ts",
     tutor.welcomeTutor({
       first: "Priya",
       code: "PRIYA24",
@@ -25,7 +25,7 @@ export const TUTOR_ROWS: Row[] = [
     "Outside tutors",
     "student-joined",
     "A student uses their code",
-    null,
+    "mail/runs/tutor.ts",
     tutor.studentJoined({ student: "Maya", count: 3, seats: 40, url: URL }),
   ],
   [
@@ -33,7 +33,7 @@ export const TUTOR_ROWS: Row[] = [
     "Outside tutors",
     "tutor-card-failed",
     "Their card is declined",
-    null,
+    "mail/billing.ts",
     tutor.tutorCardFailed({ amount: "$199", retry: "on Friday", students: 12, url: URL }),
   ],
   [
@@ -41,7 +41,7 @@ export const TUTOR_ROWS: Row[] = [
     "Outside tutors",
     "tutor-plan-ended",
     "Their plan ends",
-    null,
+    "mail/billing.ts",
     tutor.tutorPlanEnded({ students: 12, url: URL }),
   ],
   [
@@ -49,7 +49,7 @@ export const TUTOR_ROWS: Row[] = [
     "Karman tutors",
     "welcome-team",
     "They join the team",
-    null,
+    "admin/people/actions.ts",
     tutor.welcomeKarmanTutor({ first: "Theo", url: URL }),
   ],
   [
@@ -57,7 +57,7 @@ export const TUTOR_ROWS: Row[] = [
     "Karman tutors",
     "new-student",
     "They get a student",
-    null,
+    "mail/runs/tutor.ts",
     tutor.newStudent({
       student: "Maya",
       score: 1210,
@@ -72,7 +72,7 @@ export const TUTOR_ROWS: Row[] = [
     "Karman tutors",
     "tutor-booked",
     "A student books them",
-    null,
+    "mail/runs/tutor.ts",
     tutor.sessionNews({
       kind: "booked",
       student: "Maya",
@@ -86,7 +86,7 @@ export const TUTOR_ROWS: Row[] = [
     "Karman tutors",
     "tutor-moved",
     "A student moves a session",
-    null,
+    "mail/runs/tutor.ts",
     tutor.sessionNews({
       kind: "moved",
       student: "Maya",
@@ -100,7 +100,7 @@ export const TUTOR_ROWS: Row[] = [
     "Karman tutors",
     "tutor-canceled",
     "A student cancels",
-    null,
+    "mail/runs/tutor.ts",
     tutor.sessionNews({ kind: "canceled", student: "Maya", session: at, url: URL }),
   ],
   [
@@ -108,7 +108,7 @@ export const TUTOR_ROWS: Row[] = [
     "Karman tutors",
     "week-ahead",
     "Sunday evening",
-    null,
+    "mail/runs/tutor.ts",
     tutor.weekAhead({
       first: "Theo",
       sessions: [
@@ -125,15 +125,15 @@ export const TUTOR_ROWS: Row[] = [
     "Karman tutors",
     "status-due",
     "Two hours after a session, status not sent",
-    null,
-    tutor.statusDue({ student: "Maya", day: "Tuesday", url: URL }),
+    "mail/runs/tutor.ts",
+    tutor.statusDue({ drafted: true, student: "Maya", day: "Tuesday", url: URL }),
   ],
   [
     "tutor",
     "Karman tutors",
     "student-slipping",
     "A student goes quiet for five days",
-    null,
+    "mail/runs/tutor.ts",
     tutor.studentSlipping({
       student: "Maya",
       what: "No practice since Tuesday, and Exam 3 is due Saturday.",

@@ -1,7 +1,7 @@
 /*
  * Every email Karman can send, with an invented reader: the list the gallery is drawn from
- * (scripts/dev/mail-gallery.mjs) and the tests read. `sends` says what sends it today; null means its words and
- * design are ready and nothing sends it yet. Every name and number here is made up.
+ * (scripts/dev/mail-gallery.mjs) and the tests read. `sends` says what
+ * sends it. Every name and number here is made up.
  */
 import type { Mail } from "./mail";
 import { reminderMail } from "@/lib/session-reminders/reminders";
@@ -14,7 +14,7 @@ export interface Sample {
   to: "student" | "parent" | "tutor";
   group: string;
   when: string;
-  sends: string | null;
+  sends: string;
   mail: Mail;
 }
 
@@ -29,7 +29,7 @@ export type Row = [
   group: string,
   id: string,
   when: string,
-  sends: string | null,
+  sends: string,
   mail: Mail,
 ];
 
@@ -40,7 +40,7 @@ const rows: Row[] = [
     "Starting",
     "welcome-free",
     "They make a free account",
-    null,
+    "mail/runs/student.ts",
     student.welcomeFree({ first: "Maya", url: URL }),
   ],
   [
@@ -56,7 +56,7 @@ const rows: Row[] = [
     "Starting",
     "level-check-waiting",
     "Two days in, level check not started",
-    null,
+    "mail/runs/student.ts",
     student.levelCheckWaiting({ first: "Maya", url: URL }),
   ],
   [
@@ -64,7 +64,7 @@ const rows: Row[] = [
     "Starting",
     "level-check-done",
     "They finish the level check",
-    null,
+    "mail/runs/student.ts",
     student.levelCheckDone({
       first: "Maya",
       score: 1210,
@@ -78,7 +78,7 @@ const rows: Row[] = [
     "Starting",
     "first-class",
     "Two days before their first class",
-    null,
+    "mail/runs/student.ts",
     student.firstClass({ first: "Maya", tutor: "Theo", session: at, size: 6, url: URL }),
   ],
   [
@@ -86,7 +86,7 @@ const rows: Row[] = [
     "Studying",
     "homework",
     "Their tutor sets homework",
-    null,
+    "mail/runs/student.ts",
     student.homeworkSet({ tutor: "Theo", due: "Thursday", tasks: tomorrowWork, url: URL }),
   ],
   [
@@ -94,7 +94,7 @@ const rows: Row[] = [
     "Studying",
     "skill-up",
     "A skill reaches Proficient",
-    null,
+    "mail/runs/student.ts",
     student.skillUp({ first: "Maya", skill: "Linear equations", next: "Transitions", url: URL }),
   ],
   [
@@ -102,7 +102,7 @@ const rows: Row[] = [
     "Studying",
     "exam-done",
     "They finish a full-length exam",
-    null,
+    "mail/runs/student.ts",
     student.examDone({
       first: "Maya",
       exam: "Exam 3",
@@ -119,7 +119,7 @@ const rows: Row[] = [
     "Studying",
     "week",
     "Sunday evening",
-    null,
+    "mail/runs/student.ts",
     student.weekDone({
       first: "Maya",
       minutes: "4 hours 10 minutes",
@@ -137,7 +137,7 @@ const rows: Row[] = [
     "Studying",
     "come-back",
     "Once, after seven quiet days",
-    null,
+    "mail/runs/student.ts",
     student.comeBack({
       first: "Maya",
       small: "the Challenge, 2 questions",
@@ -179,8 +179,14 @@ const rows: Row[] = [
     "Sessions",
     "missed-session",
     "They miss a session",
-    null,
-    student.missedSession({ first: "Maya", tutor: "Theo", day: "Tuesday", url: URL }),
+    "mail/runs/student.ts",
+    student.missedSession({
+      first: "Maya",
+      tutor: "Theo",
+      day: "Tuesday, January 5",
+      today: true,
+      url: URL,
+    }),
   ],
   [
     "student",
@@ -200,16 +206,23 @@ const rows: Row[] = [
     "The SAT",
     "sat-week",
     "A week before their SAT",
-    null,
+    "mail/runs/student.ts",
     student.satWeek({ first: "Maya", day: "Saturday, March 6", url: URL }),
   ],
-  ["student", "The SAT", "sat-eve", "The evening before", null, student.satEve({ first: "Maya" })],
+  [
+    "student",
+    "The SAT",
+    "sat-eve",
+    "The evening before",
+    "mail/runs/student.ts",
+    student.satEve({ first: "Maya" }),
+  ],
   [
     "student",
     "The SAT",
     "sat-done",
     "The afternoon after",
-    null,
+    "mail/runs/student.ts",
     student.satDone({ first: "Maya", out: "March 19" }),
   ],
   [
@@ -217,7 +230,7 @@ const rows: Row[] = [
     "The SAT",
     "scores-out",
     "Scores are released",
-    null,
+    "mail/runs/student.ts",
     student.scoresOut({ first: "Maya", url: URL }),
   ],
   [
@@ -225,7 +238,7 @@ const rows: Row[] = [
     "People and plan",
     "parent-asked",
     "A parent asks to follow",
-    null,
+    "mail/runs/student.ts",
     student.parentAsked({ first: "Maya", parent: "Dana", url: URL }),
   ],
   [
@@ -261,7 +274,7 @@ const rows: Row[] = [
     "People and plan",
     "card-failed",
     "Their card is declined",
-    null,
+    "mail/billing.ts",
     student.cardFailed({ plan: "Pro", amount: "$99", retry: "on Friday", url: URL }),
   ],
   [
@@ -269,7 +282,7 @@ const rows: Row[] = [
     "People and plan",
     "plan-ended",
     "Their plan ends",
-    null,
+    "mail/billing.ts",
     student.planEnded({ first: "Maya", plan: "Pro", url: URL }),
   ],
   [
@@ -329,7 +342,7 @@ const rows: Row[] = [
     "Starting",
     "connected",
     "Their student says yes",
-    null,
+    "mail/runs/parent.ts",
     parent.connected({ student: "Maya", url: URL }),
   ],
   [
@@ -337,7 +350,7 @@ const rows: Row[] = [
     "Starting",
     "guarantee-on",
     "The starting score is set",
-    null,
+    "mail/runs/parent.ts",
     parent.guaranteeOn({
       student: "Maya",
       start: 1210,
@@ -345,8 +358,9 @@ const rows: Row[] = [
       back: "half your money back, or all of it if the score rose less than half way.",
       needs: [
         ["Live classes", "16 of 18"],
-        ["Weekly practice", "Done each week"],
+        ["Weekly practice", "At least 90%"],
         ["Full-length tests", "All 9"],
+        ["The SAT", "The one the class ends on"],
       ],
       url: URL,
     }),
@@ -356,7 +370,7 @@ const rows: Row[] = [
     "How it's going",
     "week",
     "Sunday evening",
-    null,
+    "mail/runs/parent.ts",
     parent.week({
       student: "Maya",
       minutes: "4 hours 10 minutes",
@@ -374,7 +388,7 @@ const rows: Row[] = [
     "How it's going",
     "week-quiet",
     "Sunday evening, after no practice",
-    null,
+    "mail/runs/parent.ts",
     parent.week({
       student: "Maya",
       minutes: "0 minutes",
@@ -392,7 +406,7 @@ const rows: Row[] = [
     "How it's going",
     "exam-done",
     "Their student finishes an exam",
-    null,
+    "mail/runs/parent.ts",
     parent.examDone({
       student: "Maya",
       exam: "Exam 3",
@@ -467,7 +481,7 @@ const rows: Row[] = [
     "Sessions",
     "hours-low",
     "Two hours left",
-    null,
+    "mail/runs/parent.ts",
     parent.hoursLow({ student: "Maya", left: "2 hours", url: URL }),
   ],
   [
@@ -475,7 +489,7 @@ const rows: Row[] = [
     "The SAT",
     "sat-week",
     "A week before the SAT",
-    null,
+    "mail/runs/parent.ts",
     parent.satWeek({ student: "Maya", day: "Saturday, March 6", url: URL }),
   ],
   [
@@ -483,8 +497,8 @@ const rows: Row[] = [
     "The SAT",
     "scores-out",
     "Scores are released",
-    null,
-    parent.scoresOut({ student: "Maya", url: URL, claimDays: 60 }),
+    "mail/runs/parent.ts",
+    parent.scoresOut({ student: "Maya", url: URL, claimBy: "May 5" }),
   ],
   [
     "parent",
@@ -505,7 +519,7 @@ const rows: Row[] = [
     "Money",
     "payment-coming",
     "Three days before an installment",
-    null,
+    "mail/billing.ts",
     parent.paymentComing({
       student: "Maya",
       what: "cohort",
@@ -520,7 +534,7 @@ const rows: Row[] = [
     "Money",
     "card-failed",
     "Their card is declined",
-    null,
+    "mail/billing.ts",
     parent.cardFailed({
       student: "Maya",
       what: "cohort",
@@ -542,7 +556,7 @@ const rows: Row[] = [
     "Money",
     "refunded",
     "A refund is sent",
-    null,
+    "mail/billing.ts",
     parent.refunded({ amount: "$995", what: "the January cohort", days: "5 to 10 business days" }),
   ],
   ...TUTOR_ROWS,

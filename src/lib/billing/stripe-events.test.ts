@@ -54,6 +54,13 @@ const alerts = vi.hoisted(() => ({
 
 vi.mock("@/lib/integrations/stripe/client", () => ({ stripe }));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: fakeDb }));
+const mails = vi.hoisted(() => ({
+  installmentDeclined: vi.fn(async () => {}),
+  installmentComing: vi.fn(async () => {}),
+  renewalDeclined: vi.fn(async () => {}),
+  refunded: vi.fn(async () => {}),
+}));
+vi.mock("@/lib/mail/billing", () => mails);
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: fakeDb }));
 const buyerMail = vi.hoisted(() => vi.fn(async (_input: { props: Record<string, unknown> }) => {}));
 vi.mock("./buyer-email", async (real) => ({
