@@ -130,7 +130,8 @@ def bake_stars():
     floor = gaussian_filter(np.percentile(grey, 8, axis=1), 40)[:, None]
     band = np.clip(grey - floor, 0, None)[..., None] * (0.35 * glow / grey[..., None] + 0.65)
     print("stars", np.percentile(points, [90, 99, 99.9]), "band", np.percentile(band, [50, 90, 99]))
-    save("stars.webp", np.sqrt(np.clip(0.75 * points**1.5 / (1 + points**1.5) + 0.8 * band, 0, 1)), 88)
+    bright = 0.8 * np.clip(points - 0.42 * points.max(-1, keepdims=True).clip(0, 1), 0, None) ** 1.6 * (points.max(-1, keepdims=True) > 0.35)
+    save("stars.webp", np.sqrt(np.clip(0.55 * bright / (1 + bright) + 0.6 * band, 0, 1)), 88)
 
 
 def bake_land():

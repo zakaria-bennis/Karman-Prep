@@ -25,8 +25,8 @@ out vec4 colour;
 uniform float uDay;
 uniform vec3 uCam, uSun;
 const float TILE = ${TILE}.;
-vec3 sunC() { return mix(vec3(.142, .196, .290), vec3(7.5, 5.5, 3.05), uDay); }
-vec3 airC() { return mix(vec3(.010, .0175, .037), vec3(.44, .64, 1.0), uDay); }
+vec3 sunC() { return mix(vec3(.190, .255, .365), vec3(6.6, 4.75, 2.6), uDay); }
+vec3 airC() { return mix(vec3(.0085, .0150, .0320), vec3(.44, .64, 1.0), uDay); }
 /** The air itself, seen along a line of sight: warm toward the sun, on the left. */
 vec3 hazeC(vec3 d, float t) {
   float side = clamp(.5 - d.x * 1.1, 0., 1.);
@@ -190,32 +190,38 @@ void main() {
   vec3 col = vec3(0.);
   float T = 1.;
   if (t < end) {
-    float gap = .005 + .0032 * t, hurry = 1., last = 0., most = 9.;
-    t += gap * grain(gl_FragCoord.xy);
-    vec3 p;
+    float gap = .005 + .0032 * t, hurry = 1., last = 0., most = 9., before = -1.;
+    float j = grain(gl_FragCoord.xy);
+        vec3 p;
     vec2 m;
     for (int i = 0; i < ${steps}; i++) {
       if (t > end || T < .02) break;
       p = uCam + V * t;
-      float fine = exp(-t * .04), lod = clamp(log2(t * .28), 0., 5.);
+      float fine = exp(-t * .04), lod = clamp(log2(t * .28) + .8 * smoothstep(6., 18., t), 0., 5.);
       float g = inside(p, lod, fine, m);
       if (i > ${steps >> 1}) hurry *= 1.05;
       gap = (.005 + .0032 * t) * hurry;
       if (g <= 0.) {
         last = min(max(gap, -g * .75), max(gap, most));
         most *= 1.3;
+        before = g;
         t += last;
         continue;
       }
       // a long stride can land deep inside a steep wall of cloud: step back and come up to it slowly
       if (last > gap * 1.3) {
         t -= last;
-        most = last * .25;
-        last = 0.;
-        t += max(gap, most);
+        last = most = max(gap, last * .25);
+        t += last;
         continue;
       }
-      last = 0.;
+      // start from where the line really enters, not from wherever the strides happened to fall: as the clouds
+      // move, that would sparkle
+      if (last > 0.) {
+        t += gap * j - last * g / (g - before);
+        last = 0.;
+        continue;
+      }
       float edge = mix(.009, .11, m.x) + .0018 * t;
       float rho = smoothstep(0., edge, g) * mix(75., 18., m.x);
       float a = 1. - exp(-rho * min(gap, end - t));
@@ -256,19 +262,26 @@ void main() {
     night = mix(hazeC(dir, 80.), vec3(.0019, .0042, .0108), 1. - exp(-h * 9.));
     vec3 s = texture(uStars, vec2(warp.x, warp.y * 2.)).rgb;
     float beat = 1. - .3 * smoothstep(.25, .6, s.g) * (.5 + .5 * sin(uTwinkle * floor(3. + 9. * grain(floor(warp.xy * 90.)))));
-    night += s * s * vec3(.070, .078, .095) * beat * smoothstep(.0, .16, h);
+    night += s * s * vec3(.070, .078, .095) * beat * smoothstep(.07, .22, h);
+  }
+  else {
+    // shade on the rock is blue with sky; only the sun is warm
+    float lit = smoothstep(.10, .55, dot(day, vec3(.35, .5, .15)));
+    day *= mix(vec3(.74, .90, 1.16), vec3(1.06, 1., .94), lit);
   }
   vec3 col = mix(night, day, uDay);
   col = mix(col, hazeC(dir, warp.b), warp.b > 100. ? exp(-max(dir.z, 0.) * 26.) * .8 : hazeA(warp.b));
   // the clouds were drawn smaller: gather the near ones that belong to the same distance
   // (the distance to where the line of sight goes under for good: what lies deeper is never seen)
   float sum = 0., under = (-.12 - uCam.z) / min(dir.z, -.001), here = min(warp.b, under);
+  float loose = mix(1.5, .6, smoothstep(5., 16., here)); // far off, one step is many billows: gather wider
+
   vec2 q = vUv * uPart - .5, i = floor(q), f = q - i;
   vec4 c = vec4(0.);
   for (int y = -1; y <= 2; y++)
     for (int x = -1; x <= 2; x++) {
       vec2 o = vec2(float(x), float(y)), uv = (i + o + .5) / uPart, d = o - f;
-      float w = exp(-dot(d, d) * 1.5) / (1. + 14. * abs(min(texture(uWarp, uv).b, under) - here) / here) + .0001;
+      float w = exp(-dot(d, d) * loose) / (1. + 14. * abs(min(texture(uWarp, uv).b, under) - here) / here) + .0001;
       c += textureLod(uClouds, uv, 0.) * w;
       sum += w;
     }
