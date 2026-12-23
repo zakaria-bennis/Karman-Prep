@@ -114,7 +114,7 @@
   background: none;
   color: var(--quiz-text);
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .bar button[data-quiet]:hover {
     background: var(--quiz-lens);
   }
