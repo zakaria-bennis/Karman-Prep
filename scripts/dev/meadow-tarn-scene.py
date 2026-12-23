@@ -2,7 +2,7 @@
 Geological Survey, public domain); scanned grass, flowers, rock and trees (Poly Haven, CC0). public/places/meadow-tarn/CREDITS.md
 
     for l in day night; do python scripts/dev/meadow-tarn-scene.py $l /tmp/tarn/$l.exr 1920 1200 48; done
-    python scripts/dev/lakes-plate.py meadow-tarn /tmp/tarn eye=1.95 pitch=3.6 half=33 dusk=1 stars=0.3 day=2.25 night=0.6 soften=1.2
+    python scripts/dev/lakes-plate.py meadow-tarn /tmp/tarn eye=1.95 pitch=3.6 half=33 dusk=1 stars=0.3 day=1.9 night=0.6 soften=1.2
 """
 import importlib
 import os

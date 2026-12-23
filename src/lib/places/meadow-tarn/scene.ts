@@ -22,7 +22,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float cloud = smoothstep(.50, .70, noise(ground + vec2(-uTime * .0016, uTime * .0005)));
   light *= 1. - .24 * cloud * uLight * (1. - sky) * smoothstep(150., 500., far);
   light *= 1. + (breath(at, far) - .35) * .14 * water;
-  light = lifted(light * mix(vec3(1.), vec3(1.05, 1., .92), uLight * (1. - sky)), (.020 + .006 * water) * uLight * (1. - sky) * mix(smoothstep(12., 60., far), 1., water) + .010 * uLight * (1. - sky));
+  light = lifted(light * mix(vec3(1.), vec3(1.05, 1., .92), uLight * (1. - sky)), (.012 + .006 * water) * uLight * (1. - sky) * mix(smoothstep(12., 60., far), 1., water) + .010 * uLight * (1. - sky));
   vec3 haze = mix(vec3(.050, .052, .085), vec3(.44, .55, .70), uLight);
   light = mix(light, haze, (1. - exp(-far * mix(.000030, .000022, uLight))) * (1. - sky));
   return mix(light, mix(vec3(.060, .066, .095), vec3(.78, .82, .86), uLight), banks(at, dir, far) * mix(.55, .28, uLight));
