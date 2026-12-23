@@ -47,7 +47,8 @@ Tutors type nothing. They teach and assign homework. What happened in a session 
 DeepSeek V4.1 Flash, run by DeepSeek itself (founder, 2026-12-23, having been told of the hosts in the United States).
 DeepSeek stores data in China, may train on what it is sent, asks that under-18s read its terms with a guardian, and
 says it does not knowingly process children's data. So what is sent stays small: the question, its explanation, what
-the student asked and one-line notes, with no name, email or account id. `AI_API_URL` and `AI_MODEL` can point at
+the student asked and one-line notes, with no name, email or account id added. When `SESSION_MEMORY` is on, session
+transcripts go too, with the known names taken out. `AI_API_URL` and `AI_MODEL` can point at
 another host of the same model without a change of code.
 
 Not moved: the after-hours chat, the home page's question bar and chat checks stay on Claude Haiku, which costs less.
