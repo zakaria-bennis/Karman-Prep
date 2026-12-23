@@ -601,6 +601,8 @@ intro skip: Skip
 not found title: Umm... where are we?
 not found text: This page does not exist.
 not found home: Go to the home page
+error title: Something went wrong on our side.
+error text: The page didn't load. Try again, or come back in a minute.
 error retry: Try again
 form sending: Sending
 form error email: That email looks incomplete. It needs an @ and a domain, like name@gmail.com.

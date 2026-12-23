@@ -262,7 +262,7 @@ they are (section 1), unused by new code.
 
 **Owned by another session until its pull request lands** (branch `claude/bad-moments`): the code of
 `src/app/error.tsx`, `src/app/not-found.tsx`, `src/app/global-error.tsx`, `src/app/(site)/not-found.tsx`,
-`src/app/layout.tsx`, the play "opening" wait and its error
+`src/app/(site)/error.tsx`, `src/app/layout.tsx`, the play "opening" wait and its error
 (`P/play/PlayLayer.tsx`, `P/play/play.module.css`), `src/lib/connection/`,
 `src/components/shared/ConnectionNotice.tsx`, `OfflineReady.tsx`, `public/sw.js` and `public/offline.html`.
 This section still sets the standard they meet; the sweep does not edit those files.
