@@ -46,11 +46,19 @@ export const SURVEYS = {
     terms: "Free to use, with this credit",
   },
   norway: {
-    land: "Norway",
+    land: "Geiranger, Norway",
     by: "Contains data under the Norwegian licence for Open Government data (NLOD) distributed by Kartverket",
     href: "https://www.kartverket.no",
     terms: "NLOD",
     licence: "https://data.norge.no/nlod/en",
+  },
+  lofoten: {
+    land: "Lofoten, Norway",
+    by: "Digital terrain model, © Kartverket, the Norwegian Mapping Authority",
+    href: "https://www.kartverket.no",
+    terms: "CC BY 4.0",
+    licence: CC_BY,
+    changed: "With our own snow, rock and sea ice added",
   },
   newZealand: {
     land: "New Zealand",
@@ -153,4 +161,21 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     where: "The Narrows of Lake George, New York",
     survey: "usgs",
   },
+  "zion-valley": { name: "The Zion valley", where: "Zion Canyon, Utah", survey: "usgs" },
+  "blue-ridges": {
+    name: "The blue ridges",
+    where: "The Great Smoky Mountains, Tennessee and North Carolina",
+    survey: "usgs",
+  },
+  "granite-dome": {
+    name: "The granite dome",
+    where: "Half Dome, Yosemite, California",
+    survey: "usgs",
+  },
+  "winter-valley": {
+    name: "The winter valley",
+    where: "Yosemite Valley, California",
+    survey: "usgs",
+  },
+  "arctic-bay": { name: "The arctic bay", where: "Reine, Lofoten, Norway", survey: "lofoten" },
 };
