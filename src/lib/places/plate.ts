@@ -95,6 +95,13 @@ float under(float a, float b, float ceiling, float softness) {
 `;
 
 const MAIN = /* glsl */ `
+#ifdef CAMERA
+vec3 sensor(vec2 at) {
+  vec3 q = fract(vec3(floor(at).xyx) * vec3(.1031, .103, .0973));
+  q += dot(q, q.yxz + 33.33);
+  return fract((q.xxy + q.yzz) * q.zyx);
+}
+#endif
 void main() {
   vec2 p = gl_FragCoord.xy / uSize;
   p.y = 1. - p.y;
@@ -126,8 +133,11 @@ void main() {
   // the lens gives a little less light toward its corners, and a sensor is never quite even
   vec2 off = (p - .5) * uSize / max(uSize.x, uSize.y);
   c *= 1. - .34 * dot(off, off);
-  float speck = fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453);
-  colour = vec4(c + (speck + grain - 1.) * mix(.03, .016, uLight) * (1. - .7 * l), 1.);
+  // its noise: no pattern in it, a little soft, a little of it in colour, and stronger at night
+  vec3 noise = (sensor(gl_FragCoord.xy) + sensor(gl_FragCoord.xy + vec2(1., 0.)) + sensor(gl_FragCoord.xy + vec2(0., 1.))
+    + sensor(gl_FragCoord.xy + 1.)) / 4. - .5;
+  noise = mix(vec3(dot(noise, vec3(1. / 3.))), noise, .35);
+  colour = vec4(c + noise * mix(.11, .075, uLight) * (1. - .6 * l) + (grain - .5) / 255., 1.);
 #else
   // a film's curve, then a little warmth in the lights and cool in the darks
   c *= 2.;

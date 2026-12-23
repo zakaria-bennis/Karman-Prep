@@ -80,6 +80,14 @@ ones. Delete what is no longer used.
   Foam is torn lace, never white paint.
 - **Size:** 4 MB a place with all its files; what one visit loads stays under 2.6 MB on a laptop and 1.6 MB on a phone.
 
+## The camera changed on December 23, 23:20 UTC
+
+A blind test let the lagoon's ice, rock and water pass by night and failed it on the sky alone: too even, with even dots. The
+shared `night_sky` now has thin haze in long bands, more glow on the moon's side and a brighter foot; and the noise in
+`plate.ts` has no pattern in it (the old one wove a faint diagonal cloth over every dark sky) and matches a real photograph's
+strength. Merge `claude/sleepy-knuth-s5t3cm`, run `plate.py` again for the night, and make the stills again. No new render is
+needed. A photograph of a real night sky is still welcome where it fits the place.
+
 ## Traps the families have found
 
 - Merge `claude/sleepy-knuth-s5t3cm` right before every `plate.py`: the camera still gets better.
@@ -98,14 +106,20 @@ He saw the new snowfield and the glacier lagoon, both far better than before, an
 **"Not yet, keep going."** So much better is not done. The far land convinces nearly every time now; what fails is what is
 near: ice, snow, foam, shores, the first 200 metres, and anything of one size or one softness.
 
-**So the near surfaces may be made from photographs.** He has said to use any textures, and that nothing is off the table. Film
-makers do it this way: your own shapes, a real photograph laid over them from the camera's side.
+**So the near surfaces may be made from photographs.** The founder was asked: "May we use real photos as the surface of nearby
+snow, ice, water and ground?", only up close, never the whole picture, free ones only, nothing by an AI, credited. His answer,
+December 23: **"Yes, use real photos."** Film makers do it this way: your own shapes, a real photograph laid over them from the
+camera's side.
 
 - Use a photograph's licence as it is: CC0, public domain or the Pexels licence (free to use and to change, never handed on
   as it is). Nothing made by an AI. Name the photographer and the number in `CREDITS.md`; the photograph itself stays out of
   the repository.
 - Good for: broken ice, wind-cut snow, sea and river foam, wet sand, scree, bark and moss close by, and skies with real clouds
   at full sharpness (our panoramas are soft at this width).
+- **Moving water may come from real film.** Asked: "May the moving water also come from real, free film clips?", only the
+  water itself, flowing through our own rocks and banks. The founder, December 23: **"Yes, use real film."** Clips from a
+  camera that stands still, seen from about our height, lit from our side; played as a loop without a jump or a dissolve
+  (`plate.ts`, `water`: `water-day.mp4`, `water-night.mp4`), at the clip's own speed. No people, boats or marks in it.
 - Not for: the whole picture, the mountain, or the view. The place stays ours, in three dimensions, and it must still move.
 - The light has to agree: choose photographs lit from the same side, or in flat light, and take the baked light out.
 - By night the same surface goes through `by_moon`.
