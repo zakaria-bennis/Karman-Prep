@@ -22,7 +22,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
              + noise(vec2(at.x * 1.5 - uTime * .0019, .6 + height * .0007 - uTime * .0008)) * .4;
   float cloud = smoothstep(2600., 6500., far) * (1. - sky) * smoothstep(.40, .78, roll) * exp(-pow((height - 260.) / 210., 2.));
   light = mix(light, mix(vec3(.040, .060, .088), vec3(.80, .83, .88), uLight), cloud * .62);
-  float veil = blown(dir, far, vec2(2.3, -.75)) * smoothstep(1100., 500., far);
+  float veil = blown(dir, vec2(2.3, -.75)) * smoothstep(1100., 500., far);
   return mix(light, mix(vec3(.072, .104, .150), vec3(.93, .93, .96), uLight), veil * .34);
 }
 `;

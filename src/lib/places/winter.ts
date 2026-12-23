@@ -3,23 +3,22 @@
  * before a place's own `stir` and `live` (plate.ts). Winds are in metres a second.
  */
 
-/** `float blown(dir, far, wind)`: snow the wind draws over flat ground at height 0, in long low threads that wind
+/** `float blown(dir, wind)`: snow the wind draws over level ground at height 0, in long low threads that wind
  *  about, come in gusts and stand a hand high. Gives how much of it hides the ground there. */
 export const BLOWN_SNOW = /* glsl */ `
-float blown(vec3 dir, float far, vec2 wind) {
+float blown(vec3 dir, vec2 wind) {
   vec2 way = normalize(wind), side = vec2(-way.y, way.x);
   float veil = 0.;
   for (int k = 0; k < 3; k++) { // three heights: they slide over one another as the view moves
-    float high = .03 + .11 * float(k), away = (uEye - high) / max(-dir.z, 1e-5);
-    if (away > far * 1.06) continue;
+    float away = min((uEye - .03 - .11 * float(k)) / max(-dir.z, 1e-5), 3000.);
     vec2 p = dir.xy * away;
-    vec2 q = vec2(dot(p, way) - length(wind) * (1. + .12 * float(k)) * uTime, dot(p, side));
+    vec2 q = vec2(dot(p, way) - length(wind) * (1. + .12 * float(k)) * uTime - 145., dot(p, side));
     q.y += (noise(q / 420.) - .5) * 15. + (noise(q / 130. + .4) - .5) * 4.;
     float gust = smoothstep(.44, .78, noise(q / vec2(520., 260.) + vec2(uTime * .0013, 0.)));
     float thread = smoothstep(.40, .80, noise(q / vec2(170., 9.)));
     float fine = .55 + .9 * noise(q / vec2(46., 2.6));
     float close = smoothstep(260., 40., away); // far threads are thinner than a point of the picture
-    veil += gust * mix(.30, thread * fine, close) * (.52 - .16 * float(k));
+    veil += gust * mix(.14, thread * fine, close) * (.52 - .16 * float(k));
   }
   return clamp(veil, 0., 1.);
 }

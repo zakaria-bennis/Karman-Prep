@@ -7,5 +7,5 @@
 - **Rock:** Marble Cliff 01 and Marble Cliff 05. Poly Haven, CC0.
 - **Trees:** Fir Tree 01. Poly Haven, CC0.
 - **Boulders:** Boulder 01, Namaqualand Boulder 02, 03 and 04. Poly Haven, CC0.
-- **Skies:** Rocky Ridge (Pure Sky), Kloppenheim 02 (Pure Sky). Poly Haven, CC0.
-- **Made in code:** the snow the wind draws over the ice, and the cloud in the valley's end.
+- **Skies:** Rocky Ridge (Pure Sky), Qwantani Moonrise (Pure Sky). Poly Haven, CC0.
+- **Made in code:** the fine stars, the snow the wind draws over the ice, and the cloud in the valley's end.

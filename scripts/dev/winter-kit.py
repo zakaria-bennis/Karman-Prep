@@ -7,6 +7,7 @@ winter-land.py; scans from places/assets.py (Poly Haven) and, for snow and ice, 
     python scripts/dev/winter-kit.py ambient <1K|2K|4K> <id> ...       ambientCG scans into $PLACE_ASSETS/ambient/
     python scripts/dev/winter-kit.py peek <in.exr> <out.jpg> [brightness] [night]
     PLACE_STRIP=0.55,0.65[,left,right] python scripts/dev/<place>-scene.py ...     renders only that part, from the top down
+    python scripts/dev/winter-kit.py stars <in.exr> <out.exr> [brightness]                                   fine stars over a night
     python scripts/dev/winter-kit.py patch <whole.exr> <strip.exr> <out.exr> 0.55 0.65 [left right]
 """
 import glob
@@ -53,6 +54,35 @@ def peek(path, out, bright=1.3, night=False):
     Image.fromarray((np.clip(c, 0, 1) ** (1 / 2.2) * 255).astype("u1")).save(out, quality=93)
 
 
+def stars(path, out, much=1.0, colour=1.0):
+    """Fine stars over the sky of a night render: very many faint ones, a few bright, dying away toward the horizon
+    and wherever the sky is light (as in lake-plate.py). `much`: how bright; `colour`: under 1
+    greys the picture itself, for a dusk that is too blue."""
+    import OpenEXR
+
+    every = {f"{p.name() or ''}.{k}": c.pixels for p in OpenEXR.File(path).parts for k, c in p.channels.items()}
+    get = lambda word: next(v for k, v in every.items() if word in k and "Noisy" not in k)  # noqa: E731
+    light = get("Combined")[..., :3].astype("f4")
+    grey = light.mean(-1, keepdims=True)
+    light = grey + (light - grey) * float(colour)
+    where = np.stack([get("Position." + a) for a in "XYZ"], -1).astype("f4")
+    h, w = light.shape[:2]
+    sky = np.abs(where).sum(-1) < 1e-3
+    low = np.nonzero(sky)[0].max()  # the horizon, or near it
+    r = np.random.default_rng(12)
+    n = 2600
+    y, x = r.uniform(0, h * 0.75, n), r.uniform(0, w, n)
+    power = np.minimum(0.016 * r.uniform(0.012, 1, n) ** -0.8, 0.16)[:, None] * np.stack([r.uniform(0.75, 1.1, n), np.ones(n), r.uniform(0.85, 1.25, n)], -1)
+    dots = np.zeros((h, w, 3), "f4")
+    np.add.at(dots, (y.astype(int), x.astype(int)), power)
+    size = 0.58 * w / 1920
+    dots = np.stack([gaussian_filter(dots[..., k], size) for k in range(3)], -1) * (2 * np.pi * size**2 + 1)
+    fade = np.clip((low - np.arange(h)) / (0.55 * low), 0, 1)[:, None, None] ** 1.3
+    light = light + np.where(gaussian_filter(sky.astype("f4"), 1)[..., None] > 0.99, dots * fade * float(much) * np.exp(-light.mean(-1, keepdims=True) * 6), 0)
+    channels = {"Combined": np.ascontiguousarray(light, "f4")} | {"Position." + a: np.ascontiguousarray(where[..., k]) for k, a in enumerate("XYZ")}
+    OpenEXR.File({"type": OpenEXR.scanlineimage}, channels).write(out)
+
+
 def patch(whole, part, out, top, bottom, left=0.0, right=1.0):
     """Lays a part rendered again (PLACE_STRIP) into a finished render, with a soft edge."""
     import OpenEXR
@@ -76,7 +106,7 @@ def patch(whole, part, out, top, bottom, left=0.0, right=1.0):
 
 
 if __name__ == "__main__":
-    {"ambient": ambient, "peek": peek, "patch": patch}[sys.argv[1]](*sys.argv[2:])
+    {"ambient": ambient, "peek": peek, "patch": patch, "stars": stars}[sys.argv[1]](*sys.argv[2:])
     sys.exit()
 
 import bpy  # noqa: E402
@@ -110,11 +140,11 @@ def relief(asset, size=2048, coarse=0):
     return np.clip((h - lo) / (hi - lo), -0.2, 1.2) - 0.5
 
 
-def lay(h, u, v, wide, turn=0.0):
-    """A relief laid flat on the ground, `wide` metres to a repeat."""
+def lay(h, u, v, wide, turn=0.0, long=1.0):
+    """A relief laid flat on the ground, `wide` metres to a repeat; `long` draws it out along the wind."""
     n = len(h)
     c, s = math.cos(turn), math.sin(turn)
-    return map_coordinates(h, [(c * v - s * u) / wide * n % n, (c * u + s * v) / wide * n % n], order=1, mode="grid-wrap")
+    return map_coordinates(h, [(c * v - s * u) / wide * n % n, (c * u + s * v) / wide / long * n % n], order=1, mode="grid-wrap")
 
 
 def around(h, p, n, wide):
@@ -294,7 +324,7 @@ def mountains(name, land, start, end, half, step, cols, detail=1.0, snow=0.0, sh
     n = facing(p)
     broad = facing(np.stack([p[..., 0], p[..., 1], gaussian_filter(p[..., 2], 5)], -1))[..., 2]
     d = detail
-    rock = 15 * around(ROCKS["coarse"], p, n, 260 * d) + 7 * around(ROCKS["faces"], p, n, 95 * d) + 2.4 * around(ROCKS["coarse"], p, n, 41 * d)
+    rock = 15 * around(ROCKS["coarse"], p, n, 260 * d) + 7 * around(ROCKS["faces"], p, n, 95 * d) + 3.6 * around(ROCKS["coarse"], p, n, 47 * d) + 1.6 * around(ROCKS["faces"], p, n, 23 * d)
     rock *= np.clip((1.02 - broad) / 0.3, 0.12, 1) * d
     drift = d * (1.1 * around(ROCKS["snow"], p, n, 170 * d) + 0.5 * around(ROCKS["snow"], p, n, 60 * d))
     lie = np.interp(broad, bend, [-9, -2.8, 0.6, 3]) * d + (1.1 * soft(rock.shape, (26, 9)) + snow) * d
@@ -320,16 +350,19 @@ def stone_and_snow(name, wide, tint=(0.86, 0.95, 1.0), dark=0.46):
     stone = p.mix(1.0, stone, tint, "MULTIPLY")
     white = p.mix(0.75, p.tone(p.scan("snow_02", "colour", 60), 0.3, 1.6), WHITE)
     crack = p.sum("ADD", p.scan("marble_cliff_05", "height", wide * 0.7, 0.4), p.scan("marble_cliff_01", "height", wide * 2.1, 1.1))
+    small = p.sum("ADD", p.scan("marble_cliff_05", "height", wide * 0.23, 0.9), p.scan("marble_cliff_01", "height", wide * 0.31, 2.0))
+    stone = p.mix(0.8, stone, p.ramp(p.sum("MULTIPLY", small, 0.5), (0.30, 0.35), (0.62, 1.25)), "MULTIPLY")
     snow = p.number("snow")
     p.set(Base_Color=p.mix(snow, stone, white), Roughness=0.75, Specular_IOR_Level=0.2)
-    p.set(Normal=p.bump(crack, wide * 0.045, p.sum("SUBTRACT", 0.8, p.sum("MULTIPLY", snow, 0.7))))
+    bare = p.sum("SUBTRACT", 0.9, p.sum("MULTIPLY", snow, 0.8))
+    p.set(Normal=p.bump(small, wide * 0.018, bare, p.bump(crack, wide * 0.045, bare)))
     return p
 
 
 def snow_paint(p, colour=WHITE, near=True):
     """Snow close to the eye: light goes into it and comes out blue, and single crystals catch the sun."""
     p.set(Base_Color=p.mix(0.82, p.tone(p.scan("snow_02", "colour", 2.0), 0.2, 1.7), colour) if near else (*colour, 1))
-    p.set(Roughness=0.62, Specular_IOR_Level=0.35, Subsurface_Weight=0.35 if near else 0.0, Subsurface_Scale=0.05)
+    p.set(Roughness=0.62, Specular_IOR_Level=0.35, Subsurface_Weight=0.15 if near else 0.0, Subsurface_Scale=0.03)
     p.body.inputs["Subsurface Radius"].default_value = (0.35, 0.65, 1.0)
     return p
 

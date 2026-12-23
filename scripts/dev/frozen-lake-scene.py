@@ -5,7 +5,7 @@ names them all.
     python scripts/dev/winter-land.py stmary 48.690 -113.520 13,16000 11,60000
     python scripts/dev/places/assets.py 1k fir_tree_01
     python scripts/dev/places/assets.py 2k boulder_01 namaqualand_boulder_0{2,3,4} snow_field_aerial
-    python scripts/dev/places/assets.py 4k marble_cliff_05 marble_cliff_01 snow_02 kloppenheim_02_puresky rocky_ridge_puresky
+    python scripts/dev/places/assets.py 4k marble_cliff_05 marble_cliff_01 snow_02 qwantani_moonrise_puresky rocky_ridge_puresky
     python scripts/dev/winter-kit.py ambient 4K Ice004 Ice003; python scripts/dev/winter-kit.py ambient 2K Snow008A
     for l in day night; do python scripts/dev/frozen-lake-scene.py $l /tmp/fl/$l.exr 1920 1200 64; done
 """
@@ -42,7 +42,7 @@ def wood(x, y, z):
     return np.where(z < 2.0, 0, np.clip(much, 0, 0.95))
 
 
-grow = lambda *a: w.grow(a[0], a[1], [1] * len(a[1]), land, EYE, *a[2:], wood, HALF)  # noqa: E731
+grow = lambda *a: w.grow(a[0], a[1], [1] * len(a[1]), land, EYE, *a[2:], wood, HALF, 520)  # noqa: E731
 grow("shore", w.firs(1, 0.9), 500, 1100, 6.0, 0.7, 1.5)
 far = w.firs(2, 0.9)
 grow("woods", far, 1100, 3200, 7.5, 0.8, 1.6)
@@ -81,7 +81,7 @@ wide = p.scan("Ice003", "colour", 17.0, 1.3, False)
 which = p.ramp(p.scan("snow_field_aerial", "height", 23.0, 2.0, False), (0.40, 0.0), (0.52, 1.0))
 near = p.mix(which, p.scan("Ice004", "colour", 4.3, 0.5, False), p.scan("Ice004", "colour", 6.1, 2.2, False, 0.37))
 flaws = p.ramp(p.scan("snow_field_aerial", "height", 41.0, 0.6, False), (0.32, 0.35), (0.62, 1.0))
-cracks = p.ramp(p.node("ShaderNodeRGBToBW", near).outputs[0], (0.20, 0.0), (0.75, 1.0))
+cracks = p.ramp(p.node("ShaderNodeRGBToBW", near).outputs[0], (0.34, 0.0), (0.80, 1.0))
 cracks = p.sum("MULTIPLY", cracks, flaws)
 large = p.ramp(p.node("ShaderNodeRGBToBW", wide).outputs[0], (0.13, 0.0), (0.40, 1.0))
 clear = p.mix(cracks, (0.002, 0.016, 0.026), (0.27, 0.47, 0.54))
@@ -103,7 +103,7 @@ for k, (x, y, size, turn) in enumerate(BOULDERS):
     w.snow_cap(o, 0.10 + 0.05 * size)
 
 if light == "night":
-    kit.sky("kloppenheim_02_puresky", -70, 20, 1.3, (0.62, 0.76, 1), 0.35)
+    kit.sky("qwantani_moonrise_puresky", -70, 24, 2.6, (0.62, 0.76, 1), 0.24)
 else:
     kit.sky("rocky_ridge_puresky", -80, 14, 4.6, (1, 0.80, 0.58), 0.55)
     w.deepen_sky(1.45, 0.95, (0.90, 0.98, 1.12))
