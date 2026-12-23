@@ -461,10 +461,11 @@
   box-shadow: 0 0 0 2px rgb(255 241 207 / 0.35);
 }
 
-.daily small {
-  font-size: 15px;
-  font-weight: 600;
+.daily b > small {
+  margin-left: 4px;
+  font: 600 15px/1 var(--font-sans);
   font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
 }
 
 /* ---- the right: the day, or the week ---- */
@@ -777,6 +778,11 @@
     grid-template-columns: 320px minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
     min-height: calc(var(--win-h, 100dvh) - 88px);
+  }
+
+  /* a level check left half way stands above the exam: the day still has the row that stretches */
+  .homework[data-check]:has(> .exam) {
+    grid-template-rows: auto auto minmax(0, 1fr);
   }
 
   .exam,

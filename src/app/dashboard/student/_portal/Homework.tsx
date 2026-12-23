@@ -321,7 +321,11 @@ export default function Homework({
     );
 
   return (
-    <div className={`${lib.library} ${styles.homework}`} data-whole={whole || undefined}>
+    <div
+      className={`${lib.library} ${styles.homework}`}
+      data-whole={whole || undefined}
+      data-check={(planned && !!check) || undefined}
+    >
       {layer}
       {lesson.layer}
       {lesson.failed && <Say tone="problem">This didn&rsquo;t load. Try again in a moment.</Say>}

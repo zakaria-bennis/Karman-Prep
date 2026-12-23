@@ -217,17 +217,20 @@ export function DailyTen({
         />
       ))}
       <p>
-        <b>Daily 10</b>
+        <b>
+          Daily 10
+          {begun && (
+            <small>
+              {" "}
+              {begun.answered} of {begun.total}
+            </small>
+          )}
+        </b>
         <span className={styles.dots} aria-hidden="true">
-          {Array.from({ length: 10 }, (_, i) => (
+          {Array.from({ length: begun?.total ?? 10 }, (_, i) => (
             <i key={i} data-dot data-lit={(begun && i < begun.answered) || undefined} />
           ))}
         </span>
-        {begun && (
-          <small>
-            {begun.answered} of {begun.total}
-          </small>
-        )}
       </p>
       <button
         type="button"
