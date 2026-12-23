@@ -391,7 +391,7 @@ def shadow(ground, wide, end, behind=6000, hole=260, lower=6):
     o.visible_camera = o.visible_diffuse = o.visible_glossy = False
 
 
-def river(ground, eye, half, start, end, level, deep, shallow, wave, rows=1500, cols=1600):
+def river(rng, ground, eye, half, start, end, level, deep, shallow, wave, rows=1500, cols=1600):
     """A river as measured: a sheet at `level` where the land lies no higher, glossy over its own colour, which
     pales toward the banks."""
     import bpy
@@ -403,6 +403,8 @@ def river(ground, eye, half, start, end, level, deep, shallow, wave, rows=1500, 
     wet = ground(X, Y) + (X**2 + Y**2) / 14.9e6 < level + 0.7
     bank = distance_transform_edt(wet) * (x[1] - x[0]) * Y
     tint = np.array(shallow) + (np.array(deep) - np.array(shallow)) * np.clip(bank / 15, 0, 1)[..., None] ** 0.6
+    # slow water is never one colour: silt and depth draw long soft streaks in it
+    tint = tint * np.exp(0.30 * noise(rng, X.shape, (90, 34, 12)))[..., None]
     o = shell("river", np.stack([X, Y, np.full_like(X, level + 0.75) - (X**2 + Y**2) / 14.9e6], -1).astype("f4"), gaussian_filter(wet.astype("f4"), 2) > 0.02, tint=tint)
     o.pass_index = 1
     mat = bpy.data.materials.new("river")
@@ -420,7 +422,7 @@ def river(ground, eye, half, start, end, level, deep, shallow, wave, rows=1500, 
         link(where.outputs["Position"], w.inputs["Vector"])
         link(w.outputs[0], both.inputs[slot])
     link(both.outputs[0], bump.inputs["Height"])
-    bump.inputs["Strength"].default_value, bump.inputs["Distance"].default_value = 0.35, 0.05 * wave
+    bump.inputs["Strength"].default_value, bump.inputs["Distance"].default_value = 0.6, 0.05 * wave
     link(bump.outputs[0], body.inputs["Normal"])
     o.data.materials.append(mat)
     return o
