@@ -35,7 +35,7 @@ vec3 air(vec3 light, vec2 at, vec3 dir, vec3 haze, float thick) {
   if (d > .985) d = min(min(texelFetch(uDepth, p + x, 0).r, texelFetch(uDepth, p - x, 0).r),
                         min(texelFetch(uDepth, p + y, 0).r, texelFetch(uDepth, p - y, 0).r));
   float far = NEAR * exp(d * log(FAR / NEAR));
-  float land = 1. - smoothstep(43000., 58000., far); // soft, or a far ridge would show its steps against the sky
+  float land = step(d, .996);
   return mix(light, haze, (1. - exp(-far * thick)) * land * exp(-max(dir.z, 0.) * 6.));
 }
 // where a point of the ground is, in metres, turned so that x runs along the wind (an angle from the right)

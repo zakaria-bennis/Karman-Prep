@@ -18,4 +18,4 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
 }
 `;
 
-export const load = loadPlate("red-arches", { shader, drift: [0.1, 0.09, 0.05] });
+export const load = loadPlate("red-arches", { shader, drift: [0.045, 0.045, 0.02] });

@@ -8,7 +8,7 @@ measured (Canyonlands, Utah: one metre and ten metre surveys); the rock is scann
         red_sand red_laterite_soil_stones
     python scripts/dev/places/assets.py 8k table_mountain_1_puresky qwantani_moonrise_puresky
     for l in day night; do python scripts/dev/red-arches-scene.py $l /tmp/arches/red-arches-$l.exr 1920 1200 72; done
-    python scripts/dev/deserts-plate.py red-arches /tmp/arches 12 0 31 1.6 1.1
+    python scripts/dev/deserts-plate.py red-arches /tmp/arches 12 0 31 1.6 0.95 700 0.5
 """
 import importlib
 import os
@@ -34,6 +34,8 @@ y, across = np.meshgrid(rows, np.linspace(-1, 1, int(1900 * fine)), indexing="ij
 x = across * (y * 0.66 + 5)
 z = land.at(x, y) - (y / 1000) ** 2 * 0.067
 z = np.where(y < 300, np.minimum(z, EYE - 8 - (y - 60) * 0.3), z)
+# a headland on the right stands square across the edge of the view: it goes down to the canyon floor
+z = np.where((y < 990) & (x > 0.3 * y), np.minimum(z, EYE - 0.21 * y), z)
 canyon = desert.sheet("canyon", x, y, z, [("steep", land.slope(x, y, 4) / 90), ("patch", 0.3 + 0.0 * z), ("close", 0 * z)])
 canyon.data.materials.append(desert.red_rock("canyon"))
 
@@ -60,12 +62,12 @@ stone = p.mix(0.7, stone, p.ramp(stain, (0.2, 0.55), (0.6, 1.05)), "MULTIPLY")
 p.put(stone, p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value = 0.9
 p.body.inputs["Specular IOR Level"].default_value = 0.25
-grain = p.bump(p.scan("rock_face_03", "disp", 0.9, 0.5, True), 0.02)
+grain = p.bump(p.scan("rock_face_03", "disp", 0.9, 0.5, True), 0.032)
 p.put(p.bump(p.scan("rock_face", "disp", 1.3, 1.0, True), 0.03, 1.0, grain), p.body.inputs["Normal"])
 m.materials.append(p.m)
 
 if light == "night":
-    desert.sky("qwantani_moonrise_puresky", -68, 26, 2.4, (0.66, 0.78, 1), 0.24)
+    desert.sky("qwantani_moonrise_puresky", -68, 26, 2.4, (0.66, 0.78, 1), 0.34)
 else:
     desert.sky("table_mountain_1_puresky", -62, 15, 7.5, (1, 0.74, 0.48), 0.8)
 

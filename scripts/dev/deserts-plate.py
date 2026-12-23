@@ -1,8 +1,9 @@
 """Readies a desert's two renders for places/plate.py, and runs it.
 
-    python scripts/dev/deserts-plate.py <name> <folder with <name>-day.exr and <name>-night.exr> <eye> <pitch> <half> <day> <night> [stars]
+    python scripts/dev/deserts-plate.py <name> <folder with <name>-day.exr and <name>-night.exr> <eye> <pitch> <half> <day> <night> [stars] [lift]
 
-The last ones are how bright each picture is and how many stars there are. The denoiser rubs out the finest sand, so
+The last ones are how bright each picture is, how many stars there are, and how far to open the day's deep shade (0 to 1,
+as one does with a photograph taken against the light). The denoiser rubs out the finest sand, so
 a share of the render's own grain is laid back; a moonlit night turns blue and nearly grey, as an eye sees it, and
 gets fine stars in place of the photograph's blurred ones.
 """
@@ -18,6 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 name, folder = sys.argv[1:3]
 eye, pitch, half, by_day, by_night = map(float, sys.argv[3:8])
 count = int(sys.argv[8]) if len(sys.argv) > 8 else 700
+lift = float(sys.argv[9]) if len(sys.argv) > 9 else 0
 
 
 def read(light):
@@ -29,6 +31,8 @@ def read(light):
 
     c = get("Combined")[..., :3].astype("f4")
     where = np.stack([get("Position." + a) for a in "XYZ"], -1).astype("f4")
+    far = np.linalg.norm(where, axis=-1, keepdims=True)
+    where = where * np.minimum(1, 50000 / np.maximum(far, 1))  # farther land would count as sky
     raw = get("Noisy Image", True)
     if raw is not None:
         raw = raw[..., :3].astype("f4")
@@ -44,7 +48,11 @@ def write(light, c, where):
     OpenEXR.File({"type": OpenEXR.scanlineimage}, channels).write(f"{folder}/{light}.exr")
 
 
-write("both-day", *read("day"))
+day, where = read("day")
+if lift:
+    grey = day.mean(-1, keepdims=True)
+    day = day * np.clip(0.16 / by_day / (grey + 0.004), 1, 8) ** lift
+write("both-day", day, where)
 night, where = read("night")
 h, w = night.shape[:2]
 sky = np.abs(where).sum(-1) < 1e-3
@@ -65,7 +73,7 @@ if count:
     stars, size = np.zeros((h, w, 3), "f4"), 0.58 * w / 1920
     np.add.at(stars, (y.astype(int), x.astype(int)), np.minimum(power, 0.7)[:, None] * tint)
     stars = np.stack([gaussian_filter(stars[..., k], size) for k in range(3)], -1) * (2 * np.pi * size**2 + 1)
-    night = night + np.where(sky[..., None], stars * np.clip(1.15 - 2.4 * np.arange(h)[:, None, None] / h, 0, 1), 0) / by_night
+    night = night + np.where(sky[..., None], stars * np.clip(1.3 - 2.0 * np.arange(h)[:, None, None] / h, 0, 1), 0) / by_night
 write("both-night", night, where)
 subprocess.run(
     [sys.executable, f"{HERE}/places/plate.py", name, f"{folder}/both-day.exr", f"{folder}/both-night.exr", *map(str, (eye, pitch, half, by_day, by_night))],
