@@ -17,7 +17,7 @@ kit, rng = m.kit, m.rng
 light, out, width, height, samples = m.arguments()
 EYE, PITCH, HALF = 1.5, 1.6, 19.5
 kit.start()
-land = m.Truth(50.22, 87.93, 229.0, ["45/U/WR/2020/9/S2B_45UWR_20200920_1_L2A"], 30000, tall=1.25).unlit(164.5, 39.8)
+land = m.Truth(50.22, 87.93, 229.0, ["45/U/WR/2020/9/S2B_45UWR_20200920_1_L2A"], 30000, tall=1.25).unlit(164.5, 39.8).carve(((430, 34), (200, 20), (92, 11), (42, 5)), 0.5)
 lump, swell, blot, small = m.soft(12, 3), m.soft(26, 4), m.soft(9, 6), m.soft(5, 7)
 
 
@@ -31,21 +31,22 @@ def ground(x, y):
 
 BASE = 0.0
 BASE = float(ground(np.array([0.0]), np.array([0.0]))[0])
-ahead, across = np.meshgrid(np.concatenate([np.geomspace(0.8, 6000, 330), np.geomspace(6030, 29000, 1500)]), np.linspace(-1, 1, 2000), indexing="ij")
+ahead, across = np.meshgrid(np.concatenate([np.geomspace(0.8, 6000, 330), np.geomspace(6030, 9000, 160), np.linspace(9010, 22000, 1500), np.geomspace(22050, 29000, 150)]), np.linspace(-1, 1, 2000), indexing="ij")
 side = across * (ahead * 0.40 + 2)
 z = ground(side, ahead)
 steep = np.clip((m.slope(land, side, ahead, 25) - 27) / 16, 0, 1) * np.clip((ahead - 6000) / 3000, 0, 1)
-bare = np.clip((0.42 - land.colour(side, ahead).mean(-1)) / 0.2, 0, 1)  # snow lies smooth; only rock is broken
-z += steep * (0.12 + 0.88 * bare) * m.craggy(m.crags(), side, ahead, z, ((900, 18), (360, 11), (150, 6), (70, 3)))
 turf = m.sheet("land", side, ahead, z, [("steep", steep), ("near", np.clip(1.5 - ahead / 1100, 0, 1)), ("blot", np.clip(0.5 + 0.28 * m.over(blot, side, ahead, 2600) + 0.16 * m.over(small, side, ahead, 700), 0, 1))])
 p = m.Paint("land")
-c = p.seen(land)
+c = p.tone(p.seen(land), 0.503, 0.66)
 crack, coarse = p.relief("marble_cliff_05", 95, 0.4), p.relief("marble_cliff_05", 330, 1.1)
-both = p.sum("ADD", p.sum("MULTIPLY", crack, 0.5), p.sum("MULTIPLY", coarse, 0.5))
+fine = p.relief("marble_cliff_05", 37, 1.9)
+both = p.sum("ADD", p.sum("MULTIPLY", crack, 0.42), p.sum("ADD", p.sum("MULTIPLY", coarse, 0.26), p.sum("MULTIPLY", fine, 0.32)))
 # finer than ten metres: rock keeps its cracks, and snow ends in a clean edge, not a gray one
 bright = p.node("ShaderNodeRGBToBW", c).outputs[0]
-snow = p.ramp(p.sum("ADD", bright, p.sum("MULTIPLY", p.sum("SUBTRACT", both, 0.5), 0.42)), (0.36, 0.0), (0.46, 1.0))
-bare = p.mix(1.0, c, p.ramp(both, (0.25, 0.45), (0.75, 1.35)), "MULTIPLY")
+up = p.node("ShaderNodeSeparateXYZ", p.node("ShaderNodeNewGeometry").outputs["Normal"]).outputs[2]
+holds = p.sum("MULTIPLY", p.sum("MINIMUM", p.sum("SUBTRACT", up, 0.66), 0.0), 1.5)  # too steep for snow to lie
+snow = p.ramp(p.sum("ADD", p.sum("ADD", bright, holds), p.sum("MULTIPLY", p.sum("SUBTRACT", both, 0.5), 0.62)), (0.38, 0.0), (0.44, 1.0))
+bare = p.mix(1.0, c, p.ramp(both, (0.25, 0.30), (0.75, 1.5)), "MULTIPLY")
 bare = p.mix(p.sum("MULTIPLY", p.number("steep"), p.ramp(bright, (0.2, 0.0), (0.5, 0.8))), bare, (0.105, 0.098, 0.094, 1))
 c = p.mix(snow, bare, p.mix(0.25, c, (0.86, 0.88, 0.91, 1)))
 straw = p.mix(0.5, p.scan("withered_grass", "diff", 5), p.scan("withered_grass", "diff", 23, 0.8))

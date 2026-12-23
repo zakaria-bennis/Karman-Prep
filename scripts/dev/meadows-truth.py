@@ -26,12 +26,13 @@ class Truth:
             self.fetch(lat, lon, scenes, kept)
         got = np.load(kept)
         self.z = gaussian_filter(got["z"], soft)
+        self.step, self.kept = 20.0, kept
         self.curves = spline_filter(self.z, 3, output="f4")
         self.rgb = got["rgb"][..., :3].astype("f4") / 65535 if "rgb" in got else None
         if self.rgb is not None:  # leaves throw back infrared and swallow red: where they do, plants grow
             red, warm = self.rgb[..., 0], got["rgb"][..., 3].astype("f4") / 65535
             self.green = ((warm - red) / np.maximum(warm + red, 0.02)).astype("f4")
-        self.sea = float(self._at(self.curves, [0.0], [0.0], 20.0, 3)[0])
+        self.sea = float(self._at(self.curves, [0.0], [0.0], self.step, 3)[0])
 
     def fetch(self, lat, lon, scenes, kept):
         import rasterio
@@ -77,7 +78,7 @@ class Truth:
         return map_coordinates(field, [(self.half - north) / step - 0.5, (self.half + east) / step - 0.5], order=order, mode="nearest", prefilter=False)
 
     def height(self, x, y, order=3):
-        return (self._at(self.curves if order == 3 else self.z, x, y, 20.0, order) - self.sea) * self.tall
+        return (self._at(self.curves if order == 3 else self.z, x, y, self.step, order) - self.sea) * self.tall
 
     __call__ = height
 
@@ -87,6 +88,40 @@ class Truth:
 
     def colour(self, x, y):
         return np.stack([self._at(self.rgb[..., k], x, y, 10.0) for k in range(3)], -1)
+
+    def carve(self, sizes=((430, 60), (200, 30), (92, 14), (42, 6)), least=0.42, seed=3):
+        """Gives steep ground back what a survey with a point every thirty metres rounds off: ribs and gullies that run
+        downhill, sharp on top, at several sizes (metres wide, metres deep). Call it after `unlit`."""
+        kept = f"{self.kept[:-4]}-{"_".join(f"{a}x{b}" for a, b in sizes)}-{least}-{seed}.npy"
+        if not os.path.exists(kept):
+            from scipy.ndimage import zoom
+
+            z = zoom(self.z, 2, order=3).astype("f4")
+            for k, (wide, deep) in enumerate(sizes):
+                gy, gx = np.gradient(gaussian_filter(z, wide / 60), 10.0)
+                steep = np.hypot(gx, gy)
+                r, c = np.nonzero(steep > least * 0.7)
+                g = steep[r, c]
+                px, py = -gy[r, c] / g, gx[r, c] / g  # along the slope's own contour
+                x, y = (c * 10.0 / wide / 1.3).astype("f4"), (r * 10.0 / wide / 1.3).astype("f4")
+                cx, cy = np.floor(x), np.floor(y)
+                real = np.zeros(len(r), "f4")
+                other = np.zeros(len(r), "f4")
+                for i in (-1, 0, 1):
+                    for j in (-1, 0, 1):
+                        n = (cx + i) * 127.1 + (cy + j) * 311.7 + seed * 17.3 + k * 91.7
+                        ox, oy = np.sin(n) * 43758.5453 % 1, np.sin(n + 57.3) * 24634.6345 % 1
+                        dx, dy = x - (cx + i + ox), y - (cy + j + oy)
+                        w = np.exp(-2.2 * (dx * dx + dy * dy))
+                        turn = (dx * px + dy * py) * 1.3 * 2 * math.pi + np.sin(n + 11.1) * 43.7
+                        real += (w * np.cos(turn)).astype("f4")
+                        other += (w * np.sin(turn)).astype("f4")
+                rib = 1 - 2 * np.abs(np.arctan2(other, real)) / math.pi  # 1 on a sharp crest, -1 in a gully
+                z[r, c] += (rib - 0.35) * 0.5 * deep * np.clip((g - least * 0.7) / (least * 0.8), 0, 1.25)
+            np.save(kept, z)
+        self.z, self.step = np.load(kept), 10.0
+        self.curves = spline_filter(self.z, 3, output="f4")
+        return self
 
     def unlit(self, sun, high, most=2.4):
         """Takes the light of the moment out of the photograph from above, so that ours can fall on it: `sun`, `high`:
@@ -116,11 +151,12 @@ def seen_from(truth, eye, pitch, half, width=1600, height=1000, sun=250, high=20
     """A quick look from the ground, in true colours: no plants, no shadows cast."""
     t = math.tan(math.radians(half))
     across = np.linspace(-t, t, width)
-    far = np.geomspace(near, reach or truth.half * 0.97, 1500)
+    reach = reach or truth.half * 0.97
+    far = np.concatenate([np.geomspace(near, reach * 0.3, 500), np.linspace(reach * 0.3, reach, 1900)[1:]])
     y = far[:, None] * np.ones(width)
     x = y * across
     z = truth(x, y, 1)
-    q = 14.0
+    q = 7.0
     gx, gy = (truth(x + q, y, 1) - truth(x - q, y, 1)) / 2 / q, (truth(x, y + q, 1) - truth(x, y - q, 1)) / 2 / q
     s, h = math.radians(sun) - truth.turn, math.radians(high)
     lit = np.clip((-gx * math.sin(s) * math.cos(h) - gy * math.cos(s) * math.cos(h) + math.sin(h)) / np.sqrt(1 + gx**2 + gy**2), 0, 1)

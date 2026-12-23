@@ -1,9 +1,10 @@
-"""The green hills: on a hillside among the round green hills of Sumadija, Serbia, on a May morning (measured land).
+"""The green hills: oak ravines in the hills above the Santa Clara Valley, California, on a March afternoon (true land and
+colours; the oaks stand where a satellite saw them green in September, when all the grass is dead).
 
     python scripts/dev/places/assets.py 1k <the plants and trees named in public/places/green-hills/CREDITS.md>
-    python scripts/dev/places/assets.py 2k leafy_grass qwantani_moonrise_puresky
-    python scripts/dev/places/assets.py 8k rustig_koppie_puresky
-    python scripts/dev/green-hills-scene.py day /tmp/day.exr 1920 1200 36      (then night)
+    python scripts/dev/places/assets.py 2k leafy_grass rock_moss_set_01 rock_moss_set_02 qwantani_moonrise_puresky
+    python scripts/dev/places/assets.py 16k rustig_koppie_puresky
+    python scripts/dev/green-hills-scene.py day /tmp/day.exr 2560 1600 128      (then night)
 """
 import importlib
 import os
@@ -15,92 +16,109 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 m = importlib.import_module("meadows-kit")
 kit, rng = m.kit, m.rng
 light, out, width, height, samples = m.arguments()
-EYE, PITCH, HALF = 1.7, -0.5, 27.0
+EYE, PITCH, HALF = 1.7, -1.2, 26.0
 kit.start()
-land = m.Land(44.0955, 20.2484, 24.0, half=12000, soft=2.2, tall=1.5)
-lump = m.soft(14, 3)
-wild, blot, small = m.soft(16, 5), m.soft(9, 6), m.soft(5, 7)
+SPOT = (37.36836, -121.7615, 92.0)
+land = m.Truth(*SPOT, ["10/S/FG/2024/3/S2B_10SFG_20240319_0_L2A"], 9000, tall=1.08).unlit(153.2, 49.2)
+autumn = m.Truth(*SPOT, ["10/S/FG/2026/9/S2C_10SFG_20260930_0_L2A"], 9000)
+lump, blot, small, tiny = m.soft(12, 3), m.soft(9, 6), m.soft(5, 7), m.soft(3, 8)
 
 
 def ground(x, y):
-    return land(x, y) + np.exp(-np.hypot(x, y) / 200) * m.over(lump, x, y, 30) * 0.06
+    """The true hills; and what is too small for a survey: hummocks, cattle steps, slips and dry gullies."""
+    r = np.hypot(x, y)
+    z = land(x, y)
+    far = np.clip((r - 60) / 300, 0, 1)
+    steps = m.over(tiny, x * 0.25, y + z * 4, 60) * 0.10  # they run level along a slope
+    return z + m.over(lump, x, y, 40) * 0.09 + far * (m.over(small, x, y, 330) * 0.5 + m.over(blot, x, y, 900) * 0.7 + steps) - BASE
 
 
-ahead, across = np.meshgrid(np.concatenate([np.geomspace(1.0, 400, 300), np.geomspace(404, 11500, 1100)]), np.linspace(-1, 1, 1200), indexing="ij")
-side = across * (ahead * 0.63 + 3)
+BASE = 0.0
+BASE = float(ground(np.array([0.0]), np.array([0.0]))[0])
+ahead, across = np.meshgrid(np.concatenate([np.geomspace(0.8, 400, 260), np.linspace(403, 3600, 1000), np.geomspace(3615, 8800, 160)]), np.linspace(-1, 1, 1500), indexing="ij")
+side = across * (ahead * 0.56 + 3)
 z = ground(side, ahead)
-# slips, cattle steps and old gullies that a survey is too coarse for
-z += np.clip((ahead - 150) / 500, 0, 1) * (m.over(wild, side, ahead + z, 1500) * 1.1 + m.over(small, side * 0.6, ahead + z * 2, 420) * 0.36 + m.over(small, side * 0.5, ahead + z * 3, 130) * 0.10)
-damp = np.clip(m.hollow(land, side, ahead) / 7, -1, 1)
-steep = np.clip((m.slope(land, side, ahead) - 8) / 18, 0, 1)
-turf = m.sheet("land", side, ahead, z, [("damp", damp * 0.5 + 0.5), ("steep", steep), ("far", np.clip(ahead / 900, 0, 1)), ("wild", np.clip(0.5 + 0.28 * m.over(wild, side, ahead, 5200) + 0.12 * m.over(small, side, ahead, 1900), 0, 1))])
+leaf = autumn.leafy(side, ahead)
+turf = m.sheet("land", side, ahead, z, [("wood", np.clip((leaf - 0.34) / 0.2, 0, 1)), ("steep", np.clip((m.slope(ground, side, ahead, 12) - 24) / 14, 0, 1)), ("far", np.clip(ahead / 700, 0, 1)), ("blot", np.clip(0.5 + 0.22 * m.over(blot, side, ahead, 1700) + 0.18 * m.over(small, side, ahead, 420) + 0.10 * m.over(tiny, side, ahead, 260), 0, 1))])
 p = m.Paint("land")
-one, two = p.scan("leafy_grass", "diff", 11), p.scan("leafy_grass", "diff", 47, 0.8)
-blades = p.mix(0.5, one, two)
-tone = p.ramp(p.number("wild"), (0.25, (0.066, 0.108, 0.013)), (0.5, (0.098, 0.140, 0.017)), (0.75, (0.150, 0.158, 0.027)))
-tone = p.mix(p.ramp(p.number("damp"), (0.45, 0.0), (0.85, 1.0)), tone, (0.040, 0.082, 0.014, 1))
-tone = p.mix(1.0, tone, p.ramp(p.relief("leafy_grass", 160, 0.3), (0.3, 0.74), (0.7, 1.12)), "MULTIPLY")
-tone = p.mix(1.0, tone, p.ramp(p.relief("leafy_grass", 33, 1.3), (0.3, 0.72), (0.7, 1.15)), "MULTIPLY")
-p.put(p.mix(p.ramp(p.number("far"), (0.0, 0.3), (0.7, 0.94)), blades, tone), p.body.inputs["Base Color"])
+# the true tones, a fine spring's green: new grass, last year's straw showing through on dry crests, bare slips
+true = p.seen(land)
+grass = p.ramp(p.number("blot"), (0.22, (0.058, 0.094, 0.022)), (0.45, (0.080, 0.116, 0.026)), (0.62, (0.108, 0.128, 0.040)), (0.82, (0.150, 0.138, 0.070)))
+grass = p.mix(0.42, grass, p.tone(true, 0.515, 1.25, 1.25))
+near = p.mix(0.5, p.scan("leafy_grass", "diff", 7), p.scan("leafy_grass", "diff", 29, 0.8))
+grass = p.mix(p.ramp(p.number("far"), (0.0, 0.5), (0.5, 0.97)), near, grass)
+for metres, turn, low, high in ((9, 1.3, 0.62, 1.22), (37, 0.3, 0.72, 1.18), (140, 2.0, 0.80, 1.12)):
+    grass = p.mix(1.0, grass, p.ramp(p.relief("leafy_grass", metres, turn), (0.3, low), (0.7, high)), "MULTIPLY")
+earth = p.mix(p.relief("leafy_grass", 11, 0.4), (0.120, 0.092, 0.060, 1), (0.205, 0.165, 0.112, 1))
+slip = p.ramp(p.sum("ADD", p.number("steep"), p.sum("MULTIPLY", p.sum("SUBTRACT", p.relief("marble_cliff_05", 48, 0.7), 0.5), 1.3)), (0.72, 0.0), (0.92, 0.85))
+c = p.mix(slip, grass, earth)
+c = p.mix(p.ramp(p.number("wood"), (0.35, 0.0), (0.9, 0.85)), c, (0.030, 0.036, 0.014, 1))
+p.put(c, p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value, p.body.inputs["Specular IOR Level"].default_value = 0.95, 0.1
-bump = p.node("ShaderNodeBump", 0.55)
-bump.inputs["Distance"].default_value = 0.6
-p.put(p.sum("ADD", p.relief("leafy_grass", 21), p.relief("leafy_grass", 75, 0.6)), bump.inputs["Height"])
+bump = p.node("ShaderNodeBump", 0.6)
+bump.inputs["Distance"].default_value = 0.8
+p.put(p.sum("ADD", p.relief("leafy_grass", 9), p.sum("MULTIPLY", p.relief("leafy_grass", 41, 0.6), 1.6)), bump.inputs["Height"])
 p.put(bump.outputs[0], p.body.inputs["Normal"])
 turf.data.materials.append(p.m)
 
-# ---- grass on the slope at the eye's feet, and on across the nearest hills
-green = dict(hue=0.512, sat=1.1, value=2.0, through=0.5)
-blade, tuft = m.leaves("grass_medium_01", **green), m.leaves("grass_medium_02", dry=0.12, **green)
-wide_blade = m.leaves("grass_bermuda_01", hue=0.508, sat=1.05, value=1.7)
+# ---- grass at the eye's feet and across the valley
+green = dict(hue=0.508, sat=0.92, value=1.75, through=0.5)
+STRAW = dict(straw=(0.34, 0.27, 0.13))
+blade, tuft, wide_blade = m.leaves("grass_medium_01", dry=0.14, **STRAW, **green), m.leaves("grass_medium_02", dry=0.42, **STRAW, **green), m.leaves("grass_bermuda_01", hue=0.505, sat=0.9, value=1.5)
+far_blade, far_tuft = m.leaves("grass_medium_01", dry=0.14, cut=False, **STRAW, **green), m.leaves("grass_medium_02", dry=0.42, cut=False, **STRAW, **green)
 
 
-def grass(lod, thin, big):
+def grass_of(lod, thin, big):
     g = m.plants
-    return lambda: [
-        (g("grass_medium_01", rf"01_(large|mid)_._LOD{lod}"), blade, 34 * thin, 1.1 * big, 1.9 * big),
-        (g("grass_medium_01", rf"01_tall_._LOD{lod}"), blade, 75 * thin, 1.1 * big, 2.0 * big),
-        (g("grass_medium_02", r"02_[cde]$"), tuft, 12 * thin, 0.9 * big, 1.6 * big, 0.5),
-        (g("grass_bermuda_01", r"01_medium"), wide_blade, 50 * thin, 1.5 * big, 3.2 * big),
+    a, b = (far_blade, far_tuft) if lod == 2 else (blade, tuft)
+    kinds = [
+        (g("grass_medium_01", rf"01_(large|mid)_._LOD{lod}"), a, 40 * thin, 1.0 * big, 2.0 * big),
+        (g("grass_medium_01", rf"01_tall_._LOD{lod}"), a, 60 * thin, 0.9 * big, 2.1 * big, 0.5),
+        (g("grass_medium_02", r"02_[cde]$"), b, 13 * thin, 0.8 * big, 1.6 * big, 0.8),
     ]
+    return lambda: kinds + ([(g("grass_bermuda_01", r"01_medium"), wide_blade, 60 * thin, 1.5 * big, 3.2 * big)] if lod < 2 else [])
 
 
-m.carpet("grass", [(1.2, 9, 0.6, 3, grass(0, 1, 1)), (9, 45, 1.7, 3, grass(1, 0.8, 1)), (45, 170, 5, 3, grass(2, 0.45, 1.2)), (170, 700, 11, 2, grass(2, 0.12, 1.9))], ground, EYE, HALF)
+open_ground = lambda x, y: autumn.leafy(x, y) < 0.5  # noqa: E731
+m.carpet("grass", [(1.2, 9, 0.6, 4, grass_of(0, 1, 1)), (9, 45, 1.7, 4, grass_of(1, 0.8, 1)), (45, 170, 4, 3, grass_of(2, 0.45, 1.15)), (170, 900, 10, 2, grass_of(2, 0.13, 1.7))], ground, EYE, HALF)
+herb = dict(value=1.2, through=0.35, patches=False)
+odd = [
+    (m.plants("flower_ursinia", "_[abc]_LOD1"), m.leaves("flower_ursinia", hue=0.505, vary=0.5, **herb), 1.6, 1.2, 1.9, 0.9),
+    (m.plants("flower_stinkkruid", "_[abcd]_LOD1"), m.leaves("flower_stinkkruid", vary=0.5, **herb), 1.6, 1.0, 1.6, 0.9),
+    (m.plants("dandelion_01", "_[abcde]_LOD1"), m.leaves("dandelion_01", hue=0.49, **herb), 2.2, 1.0, 1.9, 0.8),
+    (m.plants("weed_plant_02", "_LOD1"), m.leaves("weed_plant_02", hue=0.49, **herb), 2.6, 1.5, 3.2, 0.8),
+    (m.plants("shrub_03", "_[abcd]_LOD1"), m.leaves("shrub_03", dry=0.9, straw=(0.22, 0.15, 0.08), hue=0.49), 0.7, 0.9, 1.9, 0.9),
+]
+m.carpet("odd plants", [(1.5, 34, 2.4, 4, lambda: odd)], ground, EYE, HALF, lambda x, y: m.over(tiny, x, y, 90) + rng.normal(0, 0.6, len(x)) > 0.1)
 
-
-# ---- trees: a few alone, small woods in the hollows
-def deciduous(level):
-    return kit.grab("island_tree_01", [f"island_tree_01_LOD{level}"]) + kit.grab("island_tree_02", [f"island_tree_02_LOD{level}"])
-
-
-def wood(x, y):
-    """How much a spot wants trees: hollows, stream lines and north sides, in patches."""
-    return m.hollow(land, x, y) / 9 + 0.75 * m.over(blot, x, y, 3600) + 0.3 * m.over(small, x, y, 1100) - 0.75
-
-
-x, y = m.places(150, 6500, 8.5, HALF, 30)
-want = wood(x, y)
-ok = (rng.uniform(size=len(x)) < np.clip(want * 2.4, 0, 0.92)) | (rng.uniform(size=len(x)) < 0.0016)
+# ---- oaks: crowns that touch in the ravines, a few alone on the grass
+oaks = kit.grab("island_tree_01", ["island_tree_01_LOD1"]) + kit.grab("island_tree_02", ["island_tree_02_LOD1"]) + kit.grab("tree_small_02", ["tree_small_02_LOD1"])
+m.freshen(oaks, 0.50, 0.85, 1.5)
+x, y = m.places(120, 6500, 6.2, HALF, 30)
+want = np.clip((autumn.leafy(x, y) - 0.36) / 0.16, 0, 1) * 0.92 + 0.0008
+ok = rng.uniform(size=len(x)) < want
 x, y = x[ok], y[ok]
-ok = m.seen(x, y, land, EYE, 14, 2)
-x, y = x[ok], y[ok]
-crowns = deciduous(1)
-m.freshen(crowns, 0.52, 1.15, 3.0)
-m.spread("trees", crowns, x, y, land, rng.uniform(1.8, 4.2, len(x)) * np.clip(0.75 + 0.3 * wood(x, y), 0.7, 1.15), [3, 2], 0.3, 0.0, 0.05)
-# one stands alone on the near slope
-alone = kit.grab("island_tree_01", ["island_tree_01_LOD0"])
-m.freshen(alone, 0.51, 1.1, 1.9)
-m.spread("alone", alone, np.array([19.5]), np.array([58.0]), ground, 2.5, None, 0.3, 0.0, 0.0)
-bush = kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD2" for k in "abc"]) + kit.grab("searsia_burchellii", ["searsia_burchellii_medium_LOD2"])
-m.freshen(bush, 0.525, 1.15, 2.1)
-x, y = m.places(60, 4000, 9, HALF, 20)
-ok = rng.uniform(size=len(x)) < np.clip(wood(x, y) * 1.2 + 0.1, 0.0008, 0.5)
-x, y = x[ok], y[ok]
-ok = m.seen(x, y, land, EYE, 4, 1)
-m.spread("bushes", bush, x[ok], y[ok], land, rng.uniform(0.9, 2.0, ok.sum()), None, 0.2, 0.0, 0.05)
+ok = m.seen(x, y, ground, EYE, 13, 2)
+x, y = x[ok][:60000], y[ok][:60000]
+tall = np.clip(rng.lognormal(np.log(8.0), 0.30, len(x)), 3.5, 15)
+for k in range(2):  # each crown twice, turned: a living oak has more leaves than its scan
+    m.spread(f"oaks {k}", oaks, x + k * 0.5, y, ground, tall / 4.6 * (1 - 0.12 * k), [5, 4, 1.2], 0.4, 0.0, 0.07)
+under = kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD2" for k in "abc"]) + kit.grab("searsia_burchellii", ["searsia_burchellii_medium_LOD2"])
+m.freshen(under, 0.50, 0.8, 1.2)
+pick = rng.uniform(size=len(x)) < 0.6
+m.spread("under the oaks", under, x[pick] + rng.normal(0, 4, pick.sum()), y[pick] + rng.normal(0, 4, pick.sum()), ground, rng.uniform(0.7, 1.7, pick.sum()), None, 0.2, 0.0, 0.1)
+# one old oak on our own slope
+old = kit.grab("island_tree_01", ["island_tree_01_LOD0"])
+m.freshen(old, 0.50, 0.9, 1.35)
+for k in range(2):
+    m.spread(f"old oak {k}", old, np.array([21.5 + 0.3 * k]), np.array([60.0]), ground, 2.6 - 0.25 * k, None, 0.35, 0.0, 0.02)
+rocks = m.stones("rock_moss_set_01") + m.stones("rock_moss_set_02")
+x, y = m.places(9, 700, 16, HALF, 5)
+ok = rng.uniform(size=len(x)) < np.clip(0.015 + 0.04 * m.over(small, x, y, 260), 0.002, 0.15)
+m.spread("rocks", rocks, x[ok], y[ok], ground, 0.4 + 1.6 * rng.uniform(size=ok.sum()) ** 2, None, 0.14, 0.6, 0.1)
 
 if light == "night":
-    m.photographed("qwantani_moonrise_puresky", -64, 22, 3.2, (0.62, 0.76, 1), 0.20, stars=False)
+    m.photographed("qwantani_moonrise_puresky", -78, 34, 3.2, (0.98, 0.99, 1.0), 0.14, stars=False, angle=0.5)
 else:
-    m.photographed("rustig_koppie_puresky", -64, 16, 6.0, (1, 0.82, 0.58), 1.5)
-m.shoot(out, width, height, samples, EYE, PITCH, HALF)
+    m.photographed("rustig_koppie_puresky", -80, 25, 5.6, (1, 0.88, 0.70), 1.25)
+m.shoot(out, width, height, samples, EYE, PITCH, HALF, light == "night")
