@@ -172,15 +172,16 @@ def fill(m, points, corners, starts):
 
 
 # ---- plants
-def leaves(asset, hue=0.5, sat=1.0, value=1.0, through=0.4, dry=0.0, straw=(0.42, 0.30, 0.13), vary=1.0, gloss=0.5, petals=None, tips=None, patches=True, cut=True):
+def leaves(asset, hue=0.5, sat=1.0, value=1.0, through=0.4, dry=0.0, straw=(0.42, 0.30, 0.13), vary=1.0, gloss=0.5, petals=None, tips=None, patches=True, cut=True, part=""):
     """A material for a scanned plant from its own pictures: light shines through it, every plant has its own shade,
     and `dry` of it is straw. `petals` gives a warm flower another colour, as its white and violet cousins have;
     `tips` (colour, how much, from where on the plant) colours its upper part: heather in flower, ripe grass.
-    `cut` False: without the cut-out edges of its leaves, for far off, where they only cost time."""
+    `cut` False: without the cut-out edges of its leaves, for far off, where they only cost time.
+    `part`: which of a tree's pictures, such as "leaves_"."""
     p = Paint(asset)
     uv = p.node("ShaderNodeUVMap").outputs[0]
     own = p.number("own")
-    c = p.picture(scanned(asset, "diff"), uv).outputs[0]
+    c = p.picture(scanned(asset, part + "diff"), uv).outputs[0]
     if petals:
         part = p.node("ShaderNodeSeparateColor", c)
         red, green, blue = part.outputs
@@ -203,7 +204,7 @@ def leaves(asset, hue=0.5, sat=1.0, value=1.0, through=0.4, dry=0.0, straw=(0.42
         top = p.mix(1.0, p.sum("ADD", 0.35, p.sum("MULTIPLY", grey, 4.0)), (*tips[0], 1), "MULTIPLY")
         some = p.sum("MULTIPLY", tips[1], p.sum("ADD", 0.5, own))
         c = p.mix(p.sum("MULTIPLY", some, p.ramp(p.number("tip"), (tips[2], 0.0), (min(tips[2] + 0.3, 1.0), 1.0))), c, top)
-    bump = p.node("ShaderNodeNormalMap", 0.7, p.picture(scanned(asset, "nor_gl"), uv, False).outputs[0]).outputs[0]
+    bump = p.node("ShaderNodeNormalMap", 0.7, p.picture(scanned(asset, part + "nor_gl"), uv, False).outputs[0]).outputs[0]
     body = p.body
     p.put(c, body.inputs["Base Color"])
     p.put(bump, body.inputs["Normal"])

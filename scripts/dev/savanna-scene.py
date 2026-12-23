@@ -72,13 +72,13 @@ turf.data.materials.append(p.m)
 
 # ---- dry grass in tussocks, red earth between, gray herbs
 PALE = ((0.55, 0.42, 0.25), 0.7, 0.45)
-gold = dict(hue=0.495, sat=0.75, value=1.15, through=0.45, straw=(0.40, 0.275, 0.125))
+gold = dict(hue=0.495, sat=0.62, value=1.0, through=0.45, straw=(0.40, 0.275, 0.125))
 mats = {}
 for cut in (True, False):
     mats[cut] = [
         m.leaves("grass_medium_01", dry=0.88, tips=PALE, cut=cut, **gold),
         m.leaves("grass_medium_02", dry=0.85, tips=PALE, cut=cut, **gold),
-        m.leaves("grass_medium_01", dry=0.35, hue=0.495, sat=0.7, value=1.3, straw=(0.36, 0.27, 0.12), cut=cut),
+        m.leaves("grass_medium_01", dry=0.30, hue=0.500, sat=0.62, value=1.25, straw=(0.33, 0.26, 0.13), cut=cut),
     ]
 
 
@@ -106,8 +106,8 @@ herb = [
 m.carpet("herbs", [(1.8, 60, 2.6, 4, lambda: herb)], ground, EYE, HALF, lambda x, y: m.over(small, x + 50, y, 47) + rng.normal(0, 0.5, len(x)) > 0.1)
 
 # ---- umbrella thorns, their young, the dead ones, and the thicket between
-old = [acacia(m, k, leaf=1.9) for k in (1, 2, 4, 5, 6, 8)]
-young = [acacia(m, k, leaf=2.4, small=True, hue=0.49) for k in (11, 12, 13)]
+old = [acacia(m, k, leaf=5.5) for k in (1, 2, 4, 5, 6, 8)]
+young = [acacia(m, k, leaf=5.0, small=True, hue=0.505) for k in (11, 12, 13)]
 gone = [acacia(m, k, dead=True, tall=5.0, wide=3.6) for k in (21, 22)]
 
 
@@ -123,7 +123,7 @@ stand(old[2], 45.0, 118.0, 1.0, 4.0)
 stand(young[0], -12.5, 52.0, 0.85, 1.0)
 stand(gone[0], -20.0, 88.0, 0.95, 2.6)
 bush = kit.grab("searsia_burchellii", [f"searsia_burchellii_{k}_LOD1" for k in ("large", "medium", "small")])
-m.freshen(bush, 0.485, 0.62, 1.05)
+m.freshen(bush, 0.495, 0.70, 1.25)
 gray = kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD1" for k in "abcdefg"])
 m.freshen(gray, 0.48, 0.5, 1.25)
 
@@ -137,9 +137,9 @@ def scatter(name, objects, near, far, apart, want, low, high, weights=None, lean
 
 thicket = lambda x, y: m.over(blot, x + 300, y, 700) * 0.5 + m.over(small, x, y, 260) * 0.35  # noqa: E731
 scatter("umbrella thorns", old, 105, 5200, 27, lambda x, y: 0.05 + 0.20 * thicket(x, y) + np.clip((y - 700) / 9000, 0, 0.16), 0.7, 1.15)
-scatter("young thorns", young, 60, 4000, 15, lambda x, y: 0.07 + 0.30 * thicket(x, y), 0.6, 1.3)
+scatter("young thorns", young, 60, 4000, 15, lambda x, y: 0.10 + 0.32 * thicket(x, y), 0.6, 1.5)
 scatter("dead trees", gone, 90, 2600, 34, lambda x, y: 0.035 + 0.05 * thicket(x, y), 0.6, 1.2, lean=0.12)
-scatter("bushes", bush, 42, 3600, 13, lambda x, y: 0.05 + 0.38 * thicket(x, y), 0.45, 1.15)
+scatter("bushes", bush, 42, 3600, 13, lambda x, y: 0.10 + 0.42 * thicket(x, y), 0.45, 1.25)
 scatter("gray bushes", gray, 24, 2600, 8, lambda x, y: 0.03 + 0.16 * thicket(x + 90, y), 0.6, 1.3)
 
 if light == "night":

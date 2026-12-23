@@ -7,10 +7,10 @@
 - **Colours of the land, its snow and where its woods stand:** contains modified Copernicus Sentinel data 2018
   (Sentinel-2).
 - **Trees and bushes:** Fir Tree 01, Fir Sapling Medium, Searsia Lucida, Searsia Burchellii. Poly Haven, CC0.
-- **Flowers:** Flower Ursinia (recoloured as balsamroot and white daisies), Shrub Sorrel 01 (as lupine), Flower
+- **Flowers:** Flower Ursinia (recoloured as balsamroot and white daisies), Flower
   Stinkkruid, Dandelion 01, Celandine 01, Shrub 03. Poly Haven, CC0.
 - **Grass:** Grass Medium 01, Grass Medium 02, Grass Bermuda 01, Nettle Plant. Poly Haven, CC0.
 - **Ground and rock:** Leafy Grass, Marble Cliff 05. Poly Haven, CC0.
 - **Skies:** Sunflowers (Pure Sky), Qwantani Moonrise (Pure Sky). Poly Haven, CC0.
 - **Stars:** the real ones over this valley (scripts/dev/places/camera.py says from where).
-- **Made in code:** the wind and the shadows of clouds.
+- **Made in code:** the lupine (scripts/dev/meadows-lupine.py), the wind and the shadows of clouds.

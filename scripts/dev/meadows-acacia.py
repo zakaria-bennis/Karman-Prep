@@ -81,7 +81,7 @@ def grow(seed, tall=8.0, wide=7.0, stems=1, bare=0.0):
     return at, parent, thick, children
 
 
-def acacia(m, seed, leaf=1.0, dead=False, small=False, hue=0.485, sides=7, **shape):
+def acacia(m, seed, leaf=1.0, dead=False, small=False, hue=0.500, sides=7, **shape):
     """A tree as one Blender object. `m`: the family kit. `dead`: no leaves. `small`: a young bushy one. `leaf`: how many leaves."""
     import bpy
 
@@ -100,7 +100,7 @@ def acacia(m, seed, leaf=1.0, dead=False, small=False, hue=0.485, sides=7, **sha
     third = np.cross(along, aside)
     t = np.arange(sides) / sides * math.tau
     ring = np.cos(t)[None, :, None] * aside[:, None] + np.sin(t)[None, :, None] * third[:, None]
-    low = np.minimum(thick[parent[k]], thick[k] * 1.35)
+    low = np.minimum(thick[parent[k]], thick[k] * 1.8)
     low = np.where(children[parent[k]] == 1, thick[parent[k]], low)
     uneven = 1 + 0.10 * np.sin(t * 2 + 1.3)[None, :, None]
     pts = np.concatenate([a[:, None] - along[:, None] * thick[k][:, None, None] * 0.4 + ring * low[:, None, None] * uneven, b[:, None] + ring * thick[k][:, None, None] * uneven], 1)
@@ -123,7 +123,7 @@ def acacia(m, seed, leaf=1.0, dead=False, small=False, hue=0.485, sides=7, **sha
         root = np.repeat(twig, n)
         n = len(root)
         turn, tip, roll = r.uniform(0, math.tau, n), r.normal(0.12, 0.42, n), r.normal(0, 0.6, n)
-        long = r.uniform(0.13, 0.30, n)
+        long = r.uniform(0.12, 0.27, n)
         e = np.stack([np.cos(turn) * np.cos(tip), np.sin(turn) * np.cos(tip), np.sin(tip)], -1)
         f = np.cross(e, [0, 0, 1.0])
         f /= np.linalg.norm(f, axis=1, keepdims=True)
@@ -148,7 +148,7 @@ def acacia(m, seed, leaf=1.0, dead=False, small=False, hue=0.485, sides=7, **sha
     me = bpy.data.meshes.new(f"acacia {seed}")
     m.fill(me, np.concatenate(points).astype("f4"), corners.astype("i4"), np.arange(0, len(corners), 4, dtype="i4"))
     me.materials.append(bark(m, dead))
-    me.materials.append(m.leaves("jacaranda_tree", hue=hue, sat=0.72, value=0.85, through=0.4, dry=0.10, straw=(0.30, 0.22, 0.10), patches=False))
+    me.materials.append(m.leaves("jacaranda_tree", hue=hue, sat=0.78, value=0.80, through=0.40, dry=0.07, straw=(0.30, 0.22, 0.10), patches=False, part="leaves_"))
     me.polygons.foreach_set("material_index", np.concatenate(slot))
     me.polygons.foreach_set("use_smooth", np.concatenate(slot) == 0)
     me.uv_layers.new(name="UVMap").data.foreach_set("uv", np.concatenate(uvs).astype("f4").ravel())

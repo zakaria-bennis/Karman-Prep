@@ -14,9 +14,10 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 m = importlib.import_module("meadows-kit")
+lupine = importlib.import_module("meadows-lupine")
 kit, rng = m.kit, m.rng
 light, out, width, height, samples = m.arguments()
-EYE, PITCH, HALF = 0.95, 4.6, 25.0
+EYE, PITCH, HALF = 1.1, 4.6, 25.0
 kit.start()
 land = m.Truth(43.705, -110.715, 300.0, ["12/T/WP/2018/6/S2A_12TWP_20180612_1_L2A"], 16000, tall=1.05)
 land.sharpen(["WY_GrandTetonNP_D22"], 12, (-6500, 6500, 2000, 12500), 3.0).unlit(135.7, 63.8)
@@ -35,7 +36,7 @@ BASE = 0.0
 BASE = float(ground(np.array([0.0]), np.array([0.0]))[0])
 
 # ---- the land: turf near by, sagebrush and woods, then rock and June's snow
-ahead, across = np.meshgrid(np.concatenate([np.geomspace(0.6, 3600, 380), np.linspace(3608, 11500, 1800), np.geomspace(11530, 15500, 90)]), np.linspace(-1, 1, 2000), indexing="ij")
+ahead, across = np.meshgrid(np.concatenate([np.geomspace(0.6, 3600, 380), np.linspace(3608, 11500, 1500), np.geomspace(11530, 15500, 90)]), np.linspace(-1, 1, 1700), indexing="ij")
 side = across * (ahead * 0.52 + 2)
 z = ground(side, ahead)
 steep = np.clip((m.slope(land, side, ahead, 14) - 33) / 14, 0, 1) * np.clip((ahead - 3300) / 900, 0, 1)
@@ -76,13 +77,14 @@ def wood(x, y):
 # ---- the meadow
 green = dict(hue=0.508, sat=0.88, value=1.6, through=0.5)
 blade, tuft = m.leaves("grass_medium_01", dry=0.12, **green), m.leaves("grass_medium_02", dry=0.35, **green)
+far_blade, far_tuft = m.leaves("grass_medium_01", dry=0.12, cut=False, **green), m.leaves("grass_medium_02", dry=0.35, cut=False, **green)
 wide_blade = m.leaves("grass_bermuda_01", hue=0.505, sat=0.85, value=1.45)
 herb = dict(value=1.35, through=0.35)
-YELLOW, WHITE, VIOLET = (0.95, 0.62, 0.02), (0.95, 0.92, 0.86), (0.30, 0.20, 0.62)
+YELLOW, WHITE = (0.90, 0.58, 0.03), (0.95, 0.92, 0.86)
 M = {
     "balsamroot": m.leaves("flower_ursinia", patches=False, petals=(YELLOW, 1.12), vary=0.5, **herb),
     "daisy": m.leaves("flower_ursinia", patches=False, petals=(WHITE, 1.12), vary=0.4, **herb),
-    "lupine": m.leaves("shrub_sorrel_01", patches=False, petals=(VIOLET, 1.05), vary=0.7, **herb),
+    "lupine": lupine.colours(m),
     "gold": m.leaves("flower_stinkkruid", patches=False, vary=0.5, **herb),
     "dandelion": m.leaves("dandelion_01", patches=False, hue=0.49, vary=0.4, **herb),
     "celandine": m.leaves("celandine_01", patches=False, vary=0.4, **herb),
@@ -93,24 +95,27 @@ M = {
 def meadow(lod, thin=1.0, big=1.0):
     """What a square metre of it holds, at one closeness."""
     g, f = m.plants, min(lod, 2)
+    a, b = (far_blade, far_tuft) if lod == 2 else (blade, tuft)
     return [
-        (g("grass_medium_01", rf"01_(large|mid)_._LOD{f}"), blade, 34 * thin, 1.1 * big, 1.9 * big),
-        (g("grass_medium_01", rf"01_tall_._LOD{f}"), blade, 75 * thin, 1.0 * big, 1.8 * big),
-        (g("grass_medium_02", r"02_[cde]$"), tuft, 9 * thin, 0.8 * big, 1.35 * big, 0.5),
+        (g("grass_medium_01", rf"01_(large|mid)_._LOD{f}"), a, 34 * thin, 1.1 * big, 1.9 * big),
+        (g("grass_medium_01", rf"01_tall_._LOD{f}"), a, 75 * thin, 1.0 * big, 1.8 * big),
+        (g("grass_medium_02", r"02_[cde]$"), b, 9 * thin, 0.8 * big, 1.35 * big, 0.5),
         (g("grass_bermuda_01", r"01_medium"), wide_blade, 60 * thin, 1.5 * big, 3.0 * big),
     ]
 
 
 def bloom(kind, lod, number, wide, low, high, seed, clump=0.6):
+    if kind == "lupine":
+        return m.patch(kind, [(lupine.plants(m, lod == 2), M[kind], number, low, high, clump)], wide, 0.10, seed, True)
     asset, pattern = {
-        "balsamroot": ("flower_ursinia", "_[abcd]_LOD"), "daisy": ("flower_ursinia", "_[abcd]_LOD"), "lupine": ("shrub_sorrel_01", "_[abcdefgh]$"), "gold": ("flower_stinkkruid", "_[abcd]_LOD"),
+        "balsamroot": ("flower_ursinia", "_[abcd]_LOD"), "daisy": ("flower_ursinia", "_[abcd]_LOD"), "gold": ("flower_stinkkruid", "_[abcd]_LOD"),
         "dandelion": ("dandelion_01", "_[abc]_LOD"), "celandine": ("celandine_01", "_[abcd]_LOD"), "spike": ("shrub_03", "_[abcd]_LOD"),
     }[kind]  # fmt: skip
     kinds = m.plants(asset, pattern + (str(lod) if pattern.endswith("LOD") else ""))
     return m.patch(kind, [(kinds, M[kind], number, low, high, clump)], wide, 0.14, seed, True)
 
 
-tiers = [(0.9, 7, 0.55, 0, 1.0, 1.0, 3), (7, 34, 1.5, 1, 0.85, 1.05, 3), (34, 150, 4.5, 2, 0.5, 1.2, 3), (150, 900, 11, 2, 0.13, 1.9, 3)]
+tiers = [(0.9, 7, 0.55, 0, 1.0, 1.0, 3), (7, 34, 1.5, 1, 0.85, 1.05, 3), (34, 150, 4.5, 2, 0.42, 1.25, 2), (150, 900, 11, 2, 0.10, 2.0, 2)]
 for start, end, wide, lod, thin, big, kinds in tiers:
     x, y = m.places(start, end, wide * 1.22, HALF, wide)
     keep = m.seen(x, y, ground, EYE, 0.8, 0.3) & (wood(x, y) < 0.35)
@@ -125,7 +130,7 @@ ok = rng.uniform(size=len(x)) < np.clip((gather - 1.0) * 0.5, 0.003, 0.5)
 x, y = x[ok], y[ok]
 ok = m.seen(x, y, ground, EYE, 2, 0.5)
 m.spread("bushes", bush, x[ok], y[ok], ground, rng.uniform(0.5, 1.15, ok.sum()), None, 0.1, 0.0, 0.05)
-rank = [(m.plants("grass_medium_02", "02_[de]$"), tuft, 9, 1.6, 2.6), (m.plants("grass_medium_01", "01_tall_._LOD2"), blade, 40, 1.9, 2.9), (m.plants("nettle_plant", "tall_._LOD2"), m.leaves("nettle_plant", patches=False, hue=0.49, value=1.5), 7, 2.2, 3.6), (m.plants("shrub_03", "_[abcd]_LOD2"), M["spike"], 4, 1.2, 2.2)]
+rank = [(m.plants("grass_medium_02", "02_[de]$"), far_tuft, 7, 1.6, 2.6), (m.plants("grass_medium_01", "01_tall_._LOD2"), far_blade, 28, 1.9, 2.9), (m.plants("nettle_plant", "tall_._LOD2"), m.leaves("nettle_plant", patches=False, hue=0.49, value=1.5), 7, 2.2, 3.6), (m.plants("shrub_03", "_[abcd]_LOD2"), M["spike"], 4, 1.2, 2.2)]
 x, y = m.places(40, 700, 6, HALF, 10)
 gather = m.over(m.soft(12, 23), x, y, 260)
 ok = (rng.uniform(size=len(x)) < np.clip((gather - 0.45) * 0.8, 0.02, 0.85)) & m.seen(x, y, ground, EYE, 0.8, 0.3)
@@ -134,7 +139,7 @@ m.spread("tall growth", [m.patch("rank", rank, 3.2, 0.12, k, True) for k in rang
 # flowers stand in drifts: each kind has its own map of where it likes to be
 drift = {k: m.soft(26, 40 + i) for i, k in enumerate(M)}
 for kind, number, low, high, like, close in (
-    ("balsamroot", 13, 2.2, 3.9, 0.85, 0.9), ("lupine", 22, 2.4, 4.4, 0.75, 0.8), ("daisy", 6, 1.3, 2.2, 0.35, 0.9), ("gold", 7, 1.2, 1.9, 0.35, 0.8),
+    ("balsamroot", 8, 1.5, 2.6, 0.55, 0.9), ("lupine", 11, 0.75, 1.3, 0.75, 0.7), ("daisy", 6, 1.3, 2.2, 0.35, 0.9), ("gold", 7, 1.2, 1.9, 0.35, 0.8),
     ("dandelion", 5, 1.6, 2.3, 0.3, 0.6), ("celandine", 5, 1.6, 2.4, 0.25, 0.7), ("spike", 6, 0.8, 1.5, 0.3, 1.3),
 ):  # fmt: skip
     for start, end, wide, lod, thin in ((close, 9, 0.55, 0, 0.7), (9, 45, 1.6, 1, 0.45), (45, 420, 6.0, 2, 0.16)):
