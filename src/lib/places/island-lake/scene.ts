@@ -20,6 +20,7 @@ vec2 stir(vec2 at, float far) {
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float sky = step(50000., far), water = mask(at);
+  if (water > .5) far = reach(at);
   light *= 1. + (breath(at, far) - .35) * .12 * water;
   float sun = exp(-pow(dir.x / dir.y / uHalf - .92, 2.) / .55);
   vec3 haze = mix(vec3(.018, .026, .042), mix(vec3(.50, .55, .62), vec3(1.05, .80, .54), sun), uLight);

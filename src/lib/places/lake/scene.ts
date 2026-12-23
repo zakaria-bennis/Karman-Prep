@@ -15,6 +15,7 @@ vec2 stir(vec2 at, float far) {
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float water = mask(at), night = 1. - uLight;
+  if (water > .5) far = reach(at);
   // the lights breathe; only what is green follows
   float green = clamp((light.g - light.r) / (light.g + light.r + .004) * 2.6 - .15, 0., 1.);
   float swell = along(at.x * .31 + uTime * .0012, .0021) * 1.5 + along(at.x * 1.3 - uTime * .0019, .0043) * .8;

@@ -17,6 +17,7 @@ vec2 stir(vec2 at, float far) {
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float sky = step(50000., far), water = mask(at);
+  if (water > .5) far = reach(at);
   vec2 ground = dir.xy / dir.y * min(far, 9000.) / 2600.;
   float cloud = smoothstep(.50, .70, noise(ground + vec2(-uTime * .0016, uTime * .0005)));
   light *= 1. - .34 * cloud * uLight * (1. - sky) * smoothstep(150., 500., far);
