@@ -152,4 +152,5 @@ def crags(h):
         0.55**k * (1 - np.abs(2 * layered(n, 96 * 2**k, r, 2) - 1) * 2.2) for k in range(4 if n > 1024 else 3)
     )
     ledges = np.sin(h * 46 + 9 * layered(n, 24, r, 3)) * 0.006
+    h = gaussian_filter(h, 0.012 / cell, mode="wrap")
     return np.where(h > 0, np.maximum(h + np.clip(slope, 0, 1.6) * (0.026 * (ribs - 0.9) + ledges), 0), 0)

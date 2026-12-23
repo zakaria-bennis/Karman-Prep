@@ -2,10 +2,10 @@
 # sizes and formats here match its land.ts and shader.ts. Everything repeats without a seam.
 # Writes public/places/clouds/: land.bin (heights, each as its step from its neighbours, zlib), sun.webp
 # (where the low sun reaches the mountains), level.webp (how high their shadow stands over the clouds),
-# dome.webp (cloud tops from above, heaps on heaps), soft.webp (soft noise), puff.webp (a cube of small
+# rock.webp (broken rock, close by), dome.webp (cloud tops from above, heaps on heaps), soft.webp (soft noise), puff.webp (a cube of small
 # billows, cut in slices) and milky.webp (the Milky Way).
 # Usage: python scripts/dev/clouds-bake.py [part ...]   (needs numpy, pillow, scipy and numba)
-# Parts: land, clouds, sky; all of them when none is named. The land takes about half a minute.
+# Parts: land, rock, clouds, sky; all of them when none is named. The land takes about half a minute.
 import importlib
 import os
 import sys
@@ -59,7 +59,7 @@ def bake_land():
     sun = gaussian_filter(np.clip(0.5 + (z - level) / 0.03, 0, 1), 0.7, mode="wrap")
     sun = np.where(z > FLOOR + 0.02, sun, 1)
     save("sun.webp", sun, 74)
-    save("level.webp", (half(level) - FLOOR) / LEVEL, 88)
+    save("level.webp", (gaussian_filter(half(level), 1.6, mode="wrap") - FLOOR) / LEVEL, 88)
 
 
 def heaps(n, rng):
@@ -92,18 +92,39 @@ def puffs(n, rng):
     return unit(total.reshape(n, n, n))
 
 
+def bake_rock():
+    """A wall of broken rock: flat faces, each tilted its own way, with smaller faces broken out of them,
+    longer than they are wide, as rock splits on a steep mountain."""
+    n, rng = 1024, np.random.default_rng(4)
+    g = (np.arange(n) + 0.5) / n
+    X, Y = np.meshgrid(g, g)
+    bend = [0.05 * (layered(n, 6, rng, 6) - 0.5) for _ in range(2)]
+    X, Y = X + bend[0], Y + bend[1]
+    out = np.zeros((n, n))
+    for wide, tall, much in ((9, 4, 1.0), (22, 11, 0.55), (52, 28, 0.30), (120, 70, 0.15)):
+        c = np.stack(np.meshgrid(np.arange(wide), np.arange(tall)), -1).reshape(-1, 2) + rng.random((wide * tall, 2))
+        at = np.stack([(X * wide) % wide, (Y * tall) % tall], -1).reshape(-1, 2)
+        _, k = cKDTree(c, boxsize=[wide, tall]).query(at)
+        d = at - c[k]
+        d -= np.round(d / [wide, tall]) * [wide, tall]
+        tilt = rng.normal(0, 0.55, (len(c), 2))
+        out += much * ((d * tilt[k]).sum(1) + 0.5 * rng.random(len(c))[k]).reshape(n, n)
+    save("rock.webp", unit(np.clip(gaussian_filter(out, 0.7, mode="wrap"), *np.percentile(out, [0.3, 99.7]))), 82)
+
+
 def bake_clouds():
     rng = np.random.default_rng(21)
     save("dome.webp", heaps(1024, rng), 86)
     save("soft.webp", unit(layered(1024, 5, rng, 8, 0.52)), 84)
-    cube = puffs(96, rng)  # [z, y, x], twelve slices across and eight down
-    save("puff.webp", np.concatenate([np.concatenate(list(cube[r * 12 : r * 12 + 12]), 1) for r in range(8)]), 84)
+    # twelve slices across and eight down, each with its far side repeated around it so that none bleeds
+    cube = np.pad(puffs(96, rng), ((0, 0), (8, 8), (8, 8)), mode="wrap")  # [z, y, x]
+    save("puff.webp", np.concatenate([np.concatenate(list(cube[r * 12 : r * 12 + 12]), 1) for r in range(8)]), 90)
 
 
 def bake_sky():
     """The Milky Way as a camera catches it: a mottled glow, dark dust lanes along its middle, no colour to
     speak of. Across the picture is along the band (100 degrees); down it is across the band (36 degrees)."""
-    w, h, n = 1280, 640, 1280
+    w, h, n = 2048, 1024, 2048
     rng = np.random.default_rng(77)
     noise = lambda cells, layers, fall=0.55: unit(layered(n, cells, rng, layers, fall))[:h, :w]
     along, over = np.meshgrid(np.linspace(0, 1, w), np.linspace(-1, 1, h))
@@ -119,15 +140,18 @@ def bake_sky():
     clots = np.clip((noise(10, 7, 0.6) - 0.52) / 0.2, 0, 1) * np.exp(-((bend / 0.22) ** 2))
     dust = np.clip(1.25 * lane * (0.35 + 1.1 * noise(14, 6, 0.6)) + 0.55 * arms + 0.75 * clots, 0, 1)
     light = glow * mottle * np.exp(-2.5 * dust)
+    # what makes it glow: more faint stars than can be told apart
+    dots = gaussian_filter(rng.random((h, w)) ** 14, 0.75) + 0.6 * gaussian_filter(rng.random((h, w)) ** 40, 0.9)
+    light = light * (0.88 + 0.12 * dots / dots.mean())
     warm = np.clip(bulge * 0.7 + dust * 0.6, 0, 1) * np.exp(-((bend / 0.4) ** 2))
     tint = np.array([0.80, 0.90, 1.08]) + warm[..., None] * np.array([0.32, 0.02, -0.34])
     fade = np.clip((1 - np.abs(over)) / 0.3, 0, 1)
     out = light[..., None] * tint * (fade * fade * (3 - 2 * fade))[..., None]
-    save("milky.webp", np.clip(out / np.percentile(out, 99.9), 0, 1) ** (1 / 1.6), 86)
+    save("milky.webp", np.clip(out / np.percentile(out, 99.9), 0, 1) ** (1 / 1.6), 74)
 
 
-parts = sys.argv[1:] or ["land", "clouds", "sky"]
+parts = sys.argv[1:] or ["land", "rock", "clouds", "sky"]
 for part in parts:
-    {"land": bake_land, "clouds": bake_clouds, "sky": bake_sky}[part]()
+    {"land": bake_land, "rock": bake_rock, "clouds": bake_clouds, "sky": bake_sky}[part]()
 for name in sorted(os.listdir(OUT)):
     print(name, os.path.getsize(os.path.join(OUT, name)) // 1024, "KB")

@@ -84,6 +84,7 @@ async function loadHeights(): Promise<Float32Array> {
 /** The cube of small billows, put back together from its picture: 96 slices, twelve across, eight down. */
 function cube(img: HTMLImageElement): Data3DTexture {
   const n = 96;
+  const cut = n + 16; // each slice repeats eight more of itself all around
   const canvas = document.createElement("canvas");
   canvas.width = img.width;
   canvas.height = img.height;
@@ -94,7 +95,8 @@ function cube(img: HTMLImageElement): Data3DTexture {
   for (let z = 0, k = 0; z < n; z++)
     for (let y = 0; y < n; y++)
       for (let x = 0; x < n; x++)
-        data[k++] = from[((Math.floor(z / 12) * n + y) * img.width + (z % 12) * n + x) * 4];
+        data[k++] =
+          from[((Math.floor(z / 12) * cut + 8 + y) * img.width + (z % 12) * cut + 8 + x) * 4];
   const t = new Data3DTexture(data, n, n, n);
   t.format = RedFormat;
   t.wrapS = t.wrapT = t.wrapR = RepeatWrapping;
@@ -156,7 +158,7 @@ function stars(count: number, band: Vector3, across: Vector3): BufferGeometry {
     d.divideScalar(l);
     if (d.x * WAY[0] + d.y * WAY[1] < -0.1) continue;
     const off = d.dot(across);
-    if (next() > 0.35 + 0.65 * Math.exp(-off * off * 14)) continue;
+    if (next() > 0.28 + 0.72 * Math.exp(-off * off * 40)) continue;
     d.toArray(position, i * 3);
     const bright = 0.075 * Math.pow(Math.max(next(), 0.0006), -0.42);
     star.set([Math.min(1.25, bright), next(), next(), 0.5], i * 4);
@@ -199,7 +201,7 @@ class Clouds implements Place {
     pictures: HTMLImageElement[],
     private small: boolean
   ) {
-    const [dome, soft, puff, milky, sunny, level] = pictures;
+    const [dome, soft, puff, milky, sunny, level, rock] = pictures;
     renderer.autoClear = false;
     const target = (size: number, mips: boolean) => {
       const t = new WebGLRenderTarget(size, size, {
@@ -243,6 +245,7 @@ class Clouds implements Place {
       uPuff: { value: cube(puff) },
       uMilky: { value: texture(milky) },
       uSunny: { value: texture(sunny, true) },
+      uRock: { value: texture(rock, true) },
       uLevel: { value: texture(level, true) },
       uFace: {
         value: numbers(facing(heights, small ? 1024 : GRID), small ? 1024 : GRID, RGFormat),
@@ -281,7 +284,7 @@ class Clouds implements Place {
     this.sky = new Mesh(sheet, paint(SKY_FRAG));
     this.sky.renderOrder = -2;
     this.starry = new Points(
-      stars(small ? 1500 : 3200, band, across),
+      stars(small ? 2200 : 5200, band, across),
       new ShaderMaterial({
         uniforms: this.u,
         vertexShader: STAR_VERT,
@@ -338,8 +341,9 @@ class Clouds implements Place {
   size(width: number, height: number) {
     this.renderer.setSize(width, height, false);
     this.full.setSize(width, height);
-    const w = Math.ceil(width / 2);
-    const h = Math.ceil(height / 2);
+    const part = this.small ? 0.5 : 0.62;
+    const w = Math.ceil(width * part);
+    const h = Math.ceil(height * part);
     this.half.setSize(w, h);
     this.u.uHalf.value.set(w, h);
     this.u.uPx.value = height;
@@ -414,7 +418,7 @@ export const load: LoadPlace = async (canvas, small, soft) => {
     renderer.dispose();
     throw new Error("clouds: this graphics card cannot keep the light");
   }
-  const names = ["dome", "soft", "puff", "milky", "sun", "level"];
+  const names = ["dome", "soft", "puff", "milky", "sun", "level", "rock"];
   const [heights, ...pictures] = await Promise.all([
     loadHeights(),
     ...names.map((name) => picture(file(`${name}.webp`))),

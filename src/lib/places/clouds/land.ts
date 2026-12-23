@@ -63,7 +63,7 @@ export function nearness(heights: Float32Array, size: number): Uint8Array {
     for (let i = 0; i < GRID; i++)
       a[Math.floor(j / by) * size + Math.floor(i / by)] +=
         Math.min(1, Math.max(0, (heights[j * GRID + i] + 0.3) / 0.45)) / (by * by);
-  for (let pass = 0; pass < 6; pass++) {
+  for (let pass = 0; pass < 16; pass++) {
     const b = new Float32Array(size * size);
     for (let j = 0; j < size; j++)
       for (let i = 0; i < size; i++) {
@@ -151,7 +151,7 @@ export function flight(time: number, lean: [number, number], tall: boolean) {
   const eye = [
     wrap(wx * s + wy * side, TILE),
     wrap(wy * s - wx * side, TILE),
-    0.6 + 0.03 * Math.sin(turn * 11) - lean[1] * 0.012,
+    0.68 + 0.03 * Math.sin(turn * 11) - lean[1] * 0.012,
   ] as const;
   const aside = swing * 0.7 + lean[0] * 0.03;
   const tilt = (tall ? -0.035 : -0.045) - lean[1] * 0.014;
