@@ -5,7 +5,7 @@ sand under a skin of still water, between low dunes with yellow dune grass.
     A=scripts/dev/places/assets.py
     python $A 8k scythian_tombs_puresky kloppenheim_02_puresky
     python $A 4k marble_cliff_03 cliff_side rock_face_03 snow_02 aerial_rocks_04 aerial_grass_rock damp_beach_sand coast_sand_02 aerial_rocks_01
-    python $A 2k grass_medium_01 grass_medium_02
+    python $A 2k grass_medium_01 grass_medium_02 namaqualand_boulder_02 namaqualand_boulder_03 namaqualand_boulder_04 namaqualand_boulder_06 boulder_01
     python scripts/dev/black-sand-scene.py day /tmp/day.exr 1920 1200 64
 """
 import importlib
@@ -79,9 +79,7 @@ def crags(x, y, z, p, n):
         v = h.laid(h.relief(scan), p, n, repeat)
         out = out + tall * 1.5 * np.where(v > face, face + (v - face) * 0.12, v)
     # the runnels that stones come down by
-    bend = 14 * patches(x, y, 210, 25)
-    line = patches(x + bend, y / 11, 26, 22)
-    fall = -3.2 * smooth(0.5, 1.7, line) + 0.5 * patches(x + bend, y / 9, 9, 23)
+    fall = -1.1 * smooth(0.6, 1.8, patches(x, y / 5, 21, 22)) + 0.35 * patches(x, y / 4, 8, 23)
     fall = fall * smooth(-0.6, 0.8, patches(x, y, 240, 26))  # some slopes are cut by them, others are whole
     fall = fall * smooth(0.75, 0.97, np.abs(lie[..., 1]) / np.maximum(np.hypot(lie[..., 0], lie[..., 1]), 1e-6))  # straight down only
     stones = 3.4 * h.laid(h.relief("aerial_rocks_04"), p, n, 120) + 1.6 * h.laid(h.relief("aerial_rocks_01"), p, n, 75)
@@ -108,7 +106,7 @@ def dunes(x, y):
     right = smooth(0.0, 11.0, x - 1.5 - 0.25 * y + 1.6 * patches(x, y, 26, 6))
     far = smooth(260, 420, y + 70 * patches(x, y, 260, 7)) * smooth(1500, 900, y)
     humps = 0.62 + 0.30 * patches(x, y, 7.5, 8) + 0.16 * patches(x, y, 2.6, 9)
-    return (left * 1.45 + right * 1.25) * np.maximum(humps, 0.05) + far * (1.6 + 0.9 * patches(x, y, 60, 10))
+    return (left * 1.45 + right * 1.25) * np.maximum(humps, 0.05) + far * np.maximum(1.5 + 1.5 * patches(x, y, 75, 10) + 0.8 * patches(x, y, 21, 30), 0.2)
 
 
 def beach(x, y):
@@ -153,6 +151,20 @@ tuft = np.maximum(tuft, 0.035 * (top > 0.06) * smooth(0.0, 1.2, patches(q[:, 0],
 q = q[rng.uniform(size=n) < tuft * np.clip(q[:, 1] / 22, 0.25, 1)]
 size = rng.uniform(0.7, 2.1, len(q))
 o = kit.scatter("dune grass", blades + tall_ + young, np.stack([q[:, 0], q[:, 1], beach(q[:, 0], q[:, 1]) - 0.03], -1), size, [1] * len(blades) + [2] * 3 + [0.8] * len(young), 0.16)
+
+# and the far shore: rough grass on its low dunes, and stones that rolled down from the mountain
+n = 60000
+q = np.stack([rng.uniform(-1, 1, n), np.sqrt(rng.uniform(300**2, 1240**2, n))], -1)
+q[:, 0] *= q[:, 1] * 0.6
+z = beach(q[:, 0], q[:, 1])
+q, z = (a[(z > 0.9) & (patches(q[:, 0], q[:, 1], 45, 31) > -0.2)] for a in (q, z))
+kit.scatter("far grass", blades + young, np.stack([q[:, 0], q[:, 1], z - 0.05], -1), rng.uniform(2.0, 5.0, len(q)), [1] * (len(blades) + len(young)), 0.1)
+n = 2600
+q = np.stack([rng.uniform(-1, 1, n), 1250 - np.abs(rng.normal(0, 210, n))], -1)
+q[:, 0] *= q[:, 1] * 0.6
+z = beach(q[:, 0], q[:, 1])
+q, z = (a[z > 0.1] for a in (q, z))
+kit.scatter("stones", h.boulders(0.2, 0.55, (0.95, 0.97, 1.0)), np.stack([q[:, 0], q[:, 1], z - 0.3], -1), 0.8 + 1.1 * rng.pareto(2.2, len(q)).clip(0, 7), [1] * 5, 0.4)
 
 # ---- the skin of water
 r = np.radians
