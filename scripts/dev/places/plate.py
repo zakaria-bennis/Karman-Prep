@@ -34,8 +34,8 @@ def light_file(c, name):
     top = float(max(np.percentile(c, 99.9), 0.4 if name == "night" else 0))  # room for the bright stars
     q = np.sqrt(np.clip(c / top, 0, 1)) + np.random.default_rng(1).uniform(-0.5, 0.5, c.shape) / 255
     whole = Image.fromarray((np.clip(q, 0, 1) * 255 + 0.5).astype("u1"))
-    whole.save(f"{out}/{name}.webp", quality=94 if name == "night" else 90, method=6)
-    whole.resize((SMALL, round(SMALL * c.shape[0] / c.shape[1])), Image.LANCZOS).save(f"{out}/{name}-small.webp", quality=92 if name == "night" else 88, method=6)
+    whole.save(f"{out}/{name}.webp", quality=94 if name == "night" else 90, method=6, use_sharp_yuv=True)
+    whole.resize((SMALL, round(SMALL * c.shape[0] / c.shape[1])), Image.LANCZOS).save(f"{out}/{name}-small.webp", quality=92 if name == "night" else 88, method=6, use_sharp_yuv=True)
     return top
 
 

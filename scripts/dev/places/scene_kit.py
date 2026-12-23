@@ -101,6 +101,7 @@ def sky(asset, sun_left, sun_high, sun_power, sun_colour, strength=0.9):
     world = bpy.data.worlds.new("sky")
     scene.world = world
     world.use_nodes = True
+    world.cycles.sampling_method, world.cycles.sample_map_resolution = "MANUAL", 1024  # or a 16k sky eats all memory
     nodes, link = world.node_tree.nodes, world.node_tree.links.new
     photo, place, where = nodes.new("ShaderNodeTexEnvironment"), nodes.new("ShaderNodeMapping"), nodes.new("ShaderNodeTexCoord")
     photo.image = img
