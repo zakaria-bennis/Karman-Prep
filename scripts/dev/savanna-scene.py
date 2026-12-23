@@ -110,5 +110,5 @@ m.spread("bushes", bush, x[ok], y[ok], ground, rng.uniform(0.5, 1.2, ok.sum()), 
 if light == "night":
     m.photographed("qwantani_moonrise_puresky", 62, 24, 3.4, (0.62, 0.76, 1), 0.22, stars=False)
 else:
-    m.photographed("evening_road_01_puresky", 58, 10, 6.5, (1, 0.68, 0.36), 0.8, clouds=46)
+    m.photographed("evening_road_01_puresky", 58, 10, 8.5, (1, 0.66, 0.34), 0.36, clouds=64)
 m.shoot(out, width, height, samples, EYE, PITCH, HALF)
