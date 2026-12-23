@@ -31,12 +31,12 @@ vec2 breeze(vec2 at, float far, float reach) {
 // between a leaf and the sky is not a hill far off. A point on the skyline is part land, part sky, and takes the land's
 vec3 air(vec3 light, vec2 at, vec3 dir, vec3 haze, float thick) {
   ivec2 p = ivec2(clamp(at, 0., .9999) * uPlate), x = ivec2(1, 0), y = ivec2(0, 1);
-  float d = texelFetch(uDepth, p, 0).r;
-  if (d > .985) d = min(min(texelFetch(uDepth, p + x, 0).r, texelFetch(uDepth, p - x, 0).r),
+  float d = texelFetch(uDepth, p, 0).r, share = 1.;
+  if (d > .996) share = .5, d = min(min(texelFetch(uDepth, p + x, 0).r, texelFetch(uDepth, p - x, 0).r),
                         min(texelFetch(uDepth, p + y, 0).r, texelFetch(uDepth, p - y, 0).r));
   float far = NEAR * exp(d * log(FAR / NEAR));
   float land = step(d, .996);
-  return mix(light, haze, (1. - exp(-far * thick)) * land * exp(-max(dir.z, 0.) * 6.));
+  return mix(light, haze, (1. - exp(-far * thick)) * land * share * exp(-max(dir.z, 0.) * 6.));
 }
 // where a point of the ground is, in metres, turned so that x runs along the wind (an angle from the right)
 vec2 ground(vec3 dir, float far, float wind) {

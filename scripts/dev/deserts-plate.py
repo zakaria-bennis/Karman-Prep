@@ -14,7 +14,7 @@ import sys
 import numpy as np
 import OpenEXR
 from PIL import Image
-from scipy.ndimage import gaussian_filter
+from scipy.ndimage import binary_dilation, gaussian_filter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 name, folder = sys.argv[1:3]
@@ -66,7 +66,12 @@ if count:
     night = np.where(sky[..., None], night, night * np.clip(grey / level, 0.02, 1.5) ** 0.22)
     share = gaussian_filter(sky.astype("f4"), 9 * w / 1920) + 1e-4  # only sky counts, or the land would leave a rim on it
     smooth = np.stack([gaussian_filter(np.where(sky, night[..., k], 0), 9 * w / 1920) / share for k in range(3)], -1)
+    # a night sky is never bright: where little of it shows it is the part near the ground, the palest
+    pale = float(np.percentile((smooth * deep).mean(-1)[sky], 70)) * by_night
+    deep = deep * min(1, 0.088 / pale)
     night = np.where(sky[..., None], np.minimum(night, smooth * 1.02) * deep, night)
+    rim = binary_dilation(sky, iterations=2) & ~sky  # part land, part the sky as it was
+    night = np.where(rim[..., None], np.minimum(night, smooth * deep), night)
     r = np.random.default_rng(12)
     y, x = r.uniform(0, h * 0.7, count), r.uniform(0, w, count)
     power = 0.0075 * r.uniform(0.0015, 1, count) ** -0.80
