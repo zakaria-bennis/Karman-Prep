@@ -1,11 +1,12 @@
 /* The shore at Reine in Lofoten, with broken sea ice riding a slow swell (scripts/dev/arctic-bay-scene.py).
  * The mask is where the water is open. */
 import { loadPlate } from "@/lib/places/plate";
-import { GLITTER, SLOW_SKY } from "@/lib/places/winter";
+import { GLITTER, SKYLINE, SLOW_SKY } from "@/lib/places/winter";
 
 const shader =
   GLITTER +
   SLOW_SKY +
+  SKYLINE +
   /* glsl */ `
 vec2 stir(vec2 at, float far) {
   vec2 to = at + cloudward(at, .007);
@@ -28,6 +29,9 @@ vec2 stir(vec2 at, float far) {
   return to;
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
+  far = solid(at, far);
+  // open sky on every side fills the shade of dark rock and deep water
+  light += uLight * vec3(.022, .028, .036) * exp(-dot(light, vec3(.33)) * 7.);
   float water = mask(at), sky = step(50000., far);
   light *= 1. + 3. * (1. - water) * glitter(at, far, dot(light, vec3(.33)) * mix(9., 1., uLight));
   light = mix(light, mix(vec3(.028, .042, .062), vec3(.56, .62, .74), uLight), (1. - exp(-far * .00002)) * (1. - sky));
