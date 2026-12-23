@@ -129,8 +129,8 @@ def fallen(name, height, sheets, count, box, r, long=(0.8, 1.25), keep=None):
     """Leaves on the ground: `sheets` are (leaves, material, share)."""
     kinds, share = [], []
     for found, material, part in sheets:
-        for k, (flat, uv, tris) in enumerate(found * 2):
-            kinds.append(surface_of(f"fallen {material.name} {k}", [(bent(flat, r, 0.5), uv, tris, r.uniform(size=3))], material))
+        for k, (flat, uv, tris) in enumerate(found * 3):
+            kinds.append(surface_of(f"fallen {material.name} {k}", [(bent(flat, r, 0.35 if k % 3 else 1.3), uv, tris, r.uniform(size=3) * [0.9 if k % 3 else 0.5, 1, 1])], material))
             share.append(part / len(found))
     return woods.strew(name, kinds, height, count, box, long, share, keep, -0.006, 0.12)
 
@@ -170,7 +170,7 @@ def tree(name, seed, high, radius, sheets, bark, across=1.0, crown=4.0, first=0.
         return off
 
     taper = lambda h: np.clip(1 - np.maximum(h, 0) / high, 0.012, 1) ** 0.75  # noqa: E731
-    bole = woods.trunk(name, radius, high * 0.93, bark, across, 0.02, 0.7, int(260 * detail), int(700 * detail), seed, True, 5, path, taper)
+    bole = woods.trunk(name, radius, high * 0.93, bark, across, 0.02, 0.7 + min(radius, 0.5) * 2.4, int(260 * detail), int(700 * detail), seed, True, 5, path, taper)
     tubes, ends = [], []
     last = 2 if len(twigs) else 3
 
