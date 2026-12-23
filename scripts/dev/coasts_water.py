@@ -198,7 +198,15 @@ def water_material(close, everywhere, place_, look):
         L(more.outputs[0], haze.inputs[2])
         L(haze.outputs[0], all_.inputs[0])
         L(lively.outputs["Fac"], all_.inputs[1])
-        L(all_.outputs[0], power.inputs[0])
+        # what the picture shows is held back so it never burns out; the sand beside it gets the light it would really throw
+        thrown, ray = N.new("ShaderNodeMapRange"), N.new("ShaderNodeLightPath")
+        thrown.inputs["To Min"].default_value, thrown.inputs["To Max"].default_value = 1.0, look.get("throws", 7.0)
+        L(ray.outputs["Is Diffuse Ray"], thrown.inputs["Value"])
+        share = N.new("ShaderNodeMath")
+        share.operation = "MULTIPLY"
+        L(all_.outputs[0], share.inputs[0])
+        L(thrown.outputs[0], share.inputs[1])
+        L(share.outputs[0], power.inputs[0])
         power.inputs[1].default_value = look["glow"]
         light.inputs[0].default_value = (0.02, 0.34, 1.0, 1)
         L(power.outputs[0], light.inputs[1])
