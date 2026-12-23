@@ -99,21 +99,22 @@ for m in rocks.materials:
     s.wetted(q, level, (0.70, 0.46, 0.20), 0.5)
 
 # ---- leaves, one by one: on the banks, on the stones, on the water
-maple = s.cut_leaves("LeafSet027", 0.115, 0.30) + s.cut_leaves("LeafSet028", 0.105, 0.35) + s.cut_leaves("LeafSet021", 0.10, 0.30)
-beech = s.cut_leaves("LeafSet007", 0.080, 0.30) + s.cut_leaves("LeafSet008", 0.080, 0.45) + s.cut_leaves("LeafSet011", 0.085, 0.45)
+DULL = (0.74, 0.62, 0.52)  # they have lain a week: the scans are of leaves picked fresh
+maple = s.cut_leaves("LeafSet027", 0.115, 0.45, colour=DULL) + s.cut_leaves("LeafSet028", 0.100, 0.50, colour=DULL) + s.cut_leaves("LeafSet021", 0.10, 0.45, colour=DULL)
+beech = s.cut_leaves("LeafSet007", 0.080, 0.45, colour=(0.70, 0.55, 0.42)) + s.cut_leaves("LeafSet008", 0.080, 0.45) + s.cut_leaves("LeafSet011", 0.085, 0.45)
 fallen = maple + beech
-weights = [2.0 / len(maple)] * len(maple) + [1.6 / len(beech)] * len(beech)
+weights = [2.0 / len(maple)] * len(maple) + [3.4 / len(beech)] * len(beech)
 
 tops = s.Map("tops", (solid,), X0, Y0, CELL)
 x, y = (np.concatenate(v) for v in zip(s.sow(150000, 1.3, 26, 0.72, 1.5), s.sow(110000, 6, 20, 0.72, 1.5, -1.0)))
 inside = (x > X0) & (x < X0 + 400 * CELL) & (y < 24)
 h = np.where(inside, tops.at(0, x, y), ground(x, y))
 wet = np.where(inside, level.at(2, x, y), 0) > 0.012
-ok = ~wet & (mid(x + 40, y) > -1.3 + rng.normal(0, 0.3, len(x)))
-s.plant("fallen", fallen, x[ok], y[ok], h[ok] + 0.012 + 0.02 * rng.uniform(size=ok.sum()), 0.8, 1.25, weights, 0.42)
-x, y = s.sow(170000, 18, 85, 0.72, 1.5, 0.3)
+ok = ~wet & (mid(x + 40, y) > -2.6 + rng.normal(0, 0.5, len(x)))
+s.plant("fallen", fallen, x[ok], y[ok], h[ok] + 0.012 + 0.02 * rng.uniform(size=ok.sum()), 0.55, 1.35, weights, 0.6)
+x, y = s.sow(330000, 18, 170, 0.72, 1.5, -0.1)
 ok = np.abs(x - middle(y)) - half(y) > 0.1
-s.plant("fallen far", fallen, x[ok], y[ok], ground(x[ok], y[ok]) + 0.02 + 0.03 * rng.uniform(size=ok.sum()), 1.2, 2.2, weights, 0.45)
+s.plant("fallen far", fallen, x[ok], y[ok], ground(x[ok], y[ok]) + 0.02 + 0.03 * rng.uniform(size=ok.sum()), 1.0, 2.6, weights, 0.5)
 # afloat: gathered in the slow water by the banks and behind the stones
 x, y = s.sow(9000, 1.3, 22, 0.6, 1.5)
 inside = (x > X0) & (x < X0 + 400 * CELL)
@@ -163,6 +164,15 @@ ferns = s.leaves(s.tinted(kit.grab("fern_02", [f"fern_02_{k}" for k in "abcd"]),
 x, y = s.sow(1800, 2.2, 50, 0.72, 1.5)
 ok = (np.abs(x - middle(y)) - half(y) > 0.4) & (mid(x + 70, y) > 0.35)
 s.plant("ferns", ferns, x[ok], y[ok], ground(x[ok], y[ok]) - 0.03, 0.5, 1.1, None, 0.18)
+# undergrowth between the trees, thicker further back
+low = autumn(kit.grab("shrub_02", [f"shrub_02_{k}_LOD0" for k in "abcd"]), ("shrub",), 0.38, 0.47, 0.9, 1.0)
+low = s.leaves(low)
+x, y = s.sow(2600, 13, 150, 0.75, 3, 0.1)
+ok = (np.abs(x - middle(np.minimum(y, 26))) - 2.7 > 1.2) & (big(x + 33, y) > -0.5)
+s.plant("undergrowth", low, x[ok], y[ok], ground(x[ok], y[ok]) - 0.03, 0.8, 1.9, None, 0.1)
+x, y = s.sow(3000, 12, 90, 0.75, 3, 0.1)
+ok = (np.abs(x - middle(np.minimum(y, 26))) - 2.7 > 0.8) & (mid(x + 70, y) > -0.1)
+s.plant("far ferns", ferns, x[ok], y[ok], ground(x[ok], y[ok]) - 0.03, 0.7, 1.5, None, 0.18)
 grass = s.leaves(s.tinted(kit.grab("grass_medium_01", [f"grass_medium_01_{k}_LOD0" for k in ("tall_a", "tall_b", "tall_c", "mid_c")]), 0.9, 1.1, 0.46))
 x, y = s.sow(14000, 1.5, 40, 0.72, 1.5)
 d = np.abs(x - middle(y)) - half(y)
