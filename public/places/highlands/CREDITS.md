@@ -8,4 +8,6 @@
 - **Rocks:** Rock Moss Set 01, Rock Moss Set 02, Lichen Rock, Marble Cliff 05. Poly Haven, CC0.
 - **Turf:** Leafy Grass. Poly Haven, CC0.
 - **Skies:** Table Mountain 1 (Pure Sky), Qwantani Moonrise (Pure Sky). Poly Haven, CC0.
-- **Made in code:** the fine stars, the wind, the shadows of clouds and the mist.
+- **Stars:** the ones that really stand over Glen Coe. Hipparcos Catalogue, ESA, through XHIP (Anderson and Francis,
+  2012), as packed in d3-celestial (BSD-3-Clause).
+- **Made in code:** the wind and the shadows of clouds.
