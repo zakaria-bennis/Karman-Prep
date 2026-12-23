@@ -5,6 +5,7 @@ import { buildBookingIcs } from "@/lib/ics/builder";
 import type { Mail } from "@/lib/mail/mail";
 import * as parent from "@/lib/mail/parent";
 import { sendMail } from "@/lib/mail/send";
+import { momentAt, sessionAt } from "@/lib/mail/session-at";
 import * as student from "@/lib/mail/student";
 import { appUrl } from "@/lib/reserve/notify";
 import type { BookingPlanTier } from "@/lib/supabase/queries/bookings";
@@ -25,26 +26,6 @@ interface BaseCtx {
 }
 
 const ORGANIZER_EMAIL = process.env.RESEND_FROM_EMAIL || "hello@karmanprep.com";
-
-const day = (d: Date, timeZone: string) =>
-  d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone });
-const clock = (d: Date, timeZone: string, zone: boolean) =>
-  d.toLocaleTimeString("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone,
-    ...(zone ? { timeZoneName: "short" } : {}),
-  });
-
-/** "Tuesday, January 5" and "5:00 to 6:00 PM CST" (or "11:30 AM to 12:30 PM CST"). */
-export function sessionAt(start: Date, end: Date, timeZone: string): student.Session {
-  const [from, to] = [clock(start, timeZone, false), clock(end, timeZone, true)];
-  const half = from.slice(-2);
-  return {
-    day: day(start, timeZone),
-    time: `${to.includes(` ${half} `) || to.includes(`\u202f${half} `) ? from.slice(0, -3) : from} to ${to}`,
-  };
-}
 
 /** The student's first: refused, it throws and the caller queues the lot. A parent's copy that fails after
  *  that is logged, never retried, so the student is not written to twice. */
@@ -99,7 +80,7 @@ export async function sendBookingConfirmation(ctx: BaseCtx) {
 
 export async function sendBookingReschedule(ctx: BaseCtx & { oldStart: Date }) {
   const b = base(ctx);
-  const was = `${day(ctx.oldStart, ctx.timeZone)}, ${clock(ctx.oldStart, ctx.timeZone, true)}`;
+  const was = momentAt(ctx.oldStart, ctx.timeZone);
   await sendAll(
     ctx,
     "REQUEST",

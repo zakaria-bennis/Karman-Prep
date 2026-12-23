@@ -19,6 +19,7 @@ export const APP_ROUTES: readonly string[] = [
   "/admin/crm/[id]",
   "/admin/curriculum",
   "/admin/curriculum/[nodeId]",
+  "/admin/emails",
   "/admin/generated",
   "/admin/jobs",
   "/admin/leads",
