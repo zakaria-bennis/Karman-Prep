@@ -57,8 +57,11 @@ sand = p.mix(0.5, p.tone(wide, 0.7, 1.25), p.tone(close, 0.7, 1.5))
 sand = p.mix(1.0, sand, (1.25, 1.17, 1.02), "MULTIPLY")
 level = p.sum("ADD", p.height(), p.sum("MULTIPLY", p.sum("SUBTRACT", p.scan("coast_sand_02", "disp", 9, 0.9), 0.5), 0.05))
 dry = p.ramp(level, 0.035, 0.15)
-sand = p.mix(dry, p.mix(1.0, sand, (0.50, 0.47, 0.44), "MULTIPLY"), sand)
-p.bump(p.sum("ADD", p.scan("damp_beach_sand", "disp", 2.0, 1.0), p.sum("MULTIPLY", p.scan("coast_sand_02", "disp", 15, 0.4), 3.0)), 0.035, 0.7)
+# dark only along the tide line: under the water white sand is white again
+dull = p.sum("MULTIPLY", p.sum("SUBTRACT", 1.0, dry), p.ramp(p.height(), -0.16, -0.02))
+sand = p.mix(dull, sand, p.mix(1.0, sand, (0.56, 0.53, 0.50), "MULTIPLY"))
+sand = p.mix(p.ramp(p.height(), -0.30, -0.05), p.mix(1.0, sand, (1.12, 1.20, 1.18), "MULTIPLY"), sand)
+p.bump(p.sum("ADD", p.scan("damp_beach_sand", "disp", 2.0, 1.0), p.sum("MULTIPLY", p.scan("coast_sand_02", "disp", 15, 0.4), 1.2)), 0.022, 0.6)
 beach.data.materials.append(p.finish(sand, p.ramp(level, 0.03, 0.12, 0.28, 0.95)))
 
 # a few rocks at the edge of the water, low ones on the left and one group on the right
@@ -118,7 +121,7 @@ gx, gy = np.meshgrid(np.arange(sea.WEST, sea.EAST, sea.CELL) + sea.CELL / 2, np.
 shore = np.stack([gx, gy, ground(gx, gy)], -1).reshape(-1, 3).astype("f4")
 waves = sea.waves(((22, 0.040), (15, 0.030), (13, 0.022)), (0.16, -1.0), wind=0.0045, longest=6.0, slow=0.62)
 moments = [n / FPS for n in range(int(sea.LOOP * FPS))]
-look = dict(shallow=(0.03, 0.17, 0.16), deep=(0.012, 0.10, 0.125), body=0.05, thick=0.20, airy=(0.22, 0.45, 0.42))
+look = dict(shallow=(0.03, 0.17, 0.16), deep=(0.012, 0.10, 0.125), body=0.03, thick=0.34, airy=(0.22, 0.45, 0.42))
 if light == "night":
     look.update(glow=2.3, crests=0.10)
 water = Water([*rocks, shore], EYE, HALF, moments if frames else moments[:1], waves, (-14, 14, 5.5, 26), kit.ASSETS, bool(frames), down=26,
