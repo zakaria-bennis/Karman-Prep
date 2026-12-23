@@ -356,17 +356,12 @@ export default function Homework({
   const minutes = day.work
     .filter((w) => w.state !== "done")
     .reduce((n, w) => n + minutesOf(w), daily);
-  /* the streak: any one task keeps it, which is said until the first is done; then it is the new count */
+  /* the streak, in the page's top corner whatever day is shown: any one task keeps it */
   const run = useStreak();
-  const kept = data ? data.today.kept : done > 0;
-  const streakLine =
-    day.from !== 0 || kept === null
-      ? null
-      : kept
-        ? `${data ? run : run + 1} day streak`
-        : run > 0
-          ? `One task keeps your ${run} day streak`
-          : "One task starts a streak";
+  const kept = data
+    ? data.today.kept
+    : dailyDone || challenge === "done" || todaysWork.some((w) => w.state === "done");
+  const streak = kept && !data ? run + 1 : run;
   const lines =
     all === 0
       ? // nothing was ever set for this day: say so, without praise for work that never existed
@@ -423,6 +418,20 @@ export default function Homework({
       {lesson.layer}
       {lesson.failed && <Say tone="problem">This didn&rsquo;t load. Try again in a moment.</Say>}
       {planned && check && <LevelCheckLeft {...check} />}
+      {kept !== null && (
+        <p className={`${lib.glass} ${styles.streak}`}>
+          <span>
+            <StreakFlame days={streak} kept={kept} />
+            {streak > 0 ? (
+              <>
+                <b>{streak}</b> day streak
+              </>
+            ) : (
+              "One task starts a streak"
+            )}
+          </span>
+        </p>
+      )}
       {!examLast && exam}
       {(challenge === "asks" || challenge === "go") && (
         <ChallengeFlight
@@ -459,12 +468,6 @@ export default function Homework({
             <Buddy size={104} cheer={cheer} />
           </div>
           <Ticker lines={lines} />
-          {streakLine && (
-            <p className={styles.streakLine}>
-              <StreakFlame days={kept && !data ? run + 1 : run} kept={!!kept} />
-              <span>{streakLine}</span>
-            </p>
-          )}
           {/* the plan already leads with what the last exam cost them */}
           {!planned && <HomeworkReinforce />}
 

@@ -7,13 +7,13 @@ import { useEffect, useRef } from "react";
 import { useStill } from "@/lib/painting/useStill";
 import styles from "./streakFlame.module.css";
 
-/** Each size: the first day of it, and how wide and tall it stands on a wide screen. */
+/** Each size: the first day of it, and how wide and tall it stands in the corner of Today. */
 export const SIZES = [
-  { from: 30, name: "roar", w: 48, h: 86 },
-  { from: 14, name: "large", w: 37, h: 70 },
-  { from: 7, name: "middle", w: 32, h: 48 },
-  { from: 3, name: "small", w: 27, h: 38 },
-  { from: 0, name: "ember", w: 32, h: 24 },
+  { from: 30, name: "roar", w: 23, h: 40 },
+  { from: 14, name: "large", w: 21, h: 40 },
+  { from: 7, name: "middle", w: 21, h: 32 },
+  { from: 3, name: "small", w: 19, h: 27 },
+  { from: 0, name: "ember", w: 22, h: 17 },
 ] as const;
 export const sizeFor = (days: number) => SIZES.find((s) => days >= s.from) ?? SIZES[4];
 

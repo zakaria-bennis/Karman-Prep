@@ -222,15 +222,15 @@ describe("Today", () => {
     expect(screen.getByLabelText("3 left today")).toBeTruthy();
   });
 
-  it("says any one task keeps the streak, then the streak as it stands", () => {
+  it("shows the streak in the corner, and what starts one", () => {
     const says = (over: Parameters<typeof student>[0]) => {
       data = student(over);
       show();
-      const line = screen.queryByText(/streak/)?.textContent ?? null;
+      const line = screen.queryByText(/streak$/)?.textContent ?? null;
       cleanup();
       return line;
     };
-    expect(says({ streak: 6 })).toBe("One task keeps your 6 day streak");
+    expect(says({ streak: 6 })).toBe("6 day streak");
     expect(says({ streak: 0 })).toBe("One task starts a streak");
     // whatever kept it: here a set, with the Daily 10 still open
     expect(says({ streak: 7, kept: true })).toBe("7 day streak");

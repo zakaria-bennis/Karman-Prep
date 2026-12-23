@@ -10,6 +10,7 @@
   --rw: #ff3d9a;
   --math: #2f8bff;
   --mixed: #22c36b;
+  position: relative;
   grid-template-columns: minmax(0, 1fr);
 }
 
@@ -23,6 +24,37 @@
 
 .homework [data-kind="mixed"] {
   --kind: var(--mixed);
+}
+
+/* ---- the streak: the page's top corner, across from its name and as tall. The flame's coal, the number and
+   the words all stand on one line; the row sits a little low in its glass, as the flame rises above it ---- */
+.homework .streak {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 16px);
+  display: grid;
+  align-items: center;
+  height: 56px;
+  margin: 0;
+  padding: 0 20px 0 16px;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.streak > span {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  translate: 0 3px;
+}
+
+.homework .streak b {
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 /* ---- the exam's banner ---- */
@@ -289,20 +321,6 @@
 
 .ticker span {
   display: block;
-}
-
-/* the one streak, still under the turning line: its flame (flame/StreakFlame.tsx), then what keeps it or the
-   new count. The flame stands over the words on a wide screen, and beside them on a phone */
-.homework .streakLine {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.3;
-  text-wrap: balance;
 }
 
 /* the next class: a big button with a chalkboard that draws itself and a clock counting down */
@@ -873,10 +891,6 @@
   align-content: stretch;
 }
 
-.side[data-planned]:has(> .streakLine) {
-  grid-template-rows: auto auto auto minmax(0, 1fr);
-}
-
 /* ---- a phone ---- */
 @media (max-width: 959px) {
   .exam .long {
@@ -958,21 +972,20 @@
     max-width: 100%;
   }
 
-  /* with the streak under it, the two lines sit together at the ring's middle */
-  .side:has(> .streakLine) > .ring {
-    grid-row: 1 / span 2;
-  }
-
-  .homework .side:has(> .streakLine) > .ticker {
-    align-self: end;
-  }
-
-  .homework .side > .streakLine {
-    grid-column: 2;
-    grid-row: 2;
-    align-self: start;
-    flex-direction: row;
+  .homework .streak {
+    bottom: calc(100% + 20px);
+    height: 44px;
+    padding: 0 14px 0 12px;
     font-size: 14px;
+  }
+
+  .homework .streak b {
+    font-size: 17px;
+  }
+
+  .streak > span {
+    gap: 5px;
+    translate: 0 2px;
   }
 
   .ring {

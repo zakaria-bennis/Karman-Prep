@@ -106,7 +106,7 @@ He went through a page of before and after pictures. Everything not named here h
 - **The Library's icon tiles** are plain glass: their touch of amber read as a murky yellow at night.
 - **A level check left halfway.** He asked whether it can happen. It can (Exit, a closed tab, a dead battery), and
   the answers are kept, but it reopened on question 1. It opens on the first question with no answer now.
-- **Next:** the free day's introduction with the streak's flame, once he has seen the flame (below).
+- **Next:** the free day's introduction with the streak's flame (below).
 
 ## The streak is a flame (his word, 2026-12-23)
 
@@ -116,10 +116,12 @@ an ember on a short streak, a roaring flame on a long one, and full, never "like
 
 - It is burning gas worked out in 3D and recorded as five loops (`scripts/streak-flame`, about a minute to remake),
   shown beside the streak's words by `flame/StreakFlame.tsx`.
+- He likes the flame. Under Today's turning line it "doesn't have its own home", so of three places he picked the
+  page's top corner, across from "Today": flame, number and words on one line, and the number not loud.
 - Days 1 and 2 are a glowing ember, day 3 a small flame, day 7 a middle one, day 14 a large one, day 30 a roar.
 - Until the day's first task it burns a little lower. The first time it is seen after that task, it leaps up.
 - With motion turned off it is a still picture.
-- **Still to build, after his word on the flame:** the free day (burned down to the ember, and the fox blows it back
+- **Still to build:** the free day (burned down to the ember, and the fox blows it back
   to life; only the approved fox face), and this flame in the endings, the Library, Progress, Rewards and the Streak
   saver in place of the flat icon.
 
