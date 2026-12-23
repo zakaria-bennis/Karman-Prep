@@ -314,10 +314,11 @@ def seen(x, y, ground, eye, tall, low=0.5):
     return ok
 
 
-def photographed(asset, sun_left, sun_high, power, colour, strength, angle=0.6, stars=True):
+def photographed(asset, sun_left, sun_high, power, colour, strength, angle=0.6, stars=True, clouds=None):
     """kit.sky for large photographs (read in one piece, not number by number), with the photograph's own sun taken
     out: the lamp is the sun, and shadows then agree with it. `stars` False wipes the photograph's own, which are blots at this size
-    (meadows-plate.py adds fine ones)."""
+    (meadows-plate.py adds fine ones). `clouds`: how far left the bright part of the sky stands,
+    when that is not where the sun comes from: under broken cloud it need not be."""
     img = bpy.data.images.load(f"{kit.ASSETS}/{asset}/{asset}.hdr")
     w, h = img.size
     a = np.empty(w * h * 4, "f4")
@@ -344,7 +345,7 @@ def photographed(asset, sun_left, sun_high, power, colour, strength, angle=0.6, 
     link(photo.outputs[0], nodes["Background"].inputs[0])
     nodes["Background"].inputs[1].default_value = strength
     bearing = (column + 0.5) / w * math.tau - math.pi
-    place.inputs["Rotation"].default_value = (0, 0, -bearing - (math.pi / 2 + left))
+    place.inputs["Rotation"].default_value = (0, 0, -bearing - (math.pi / 2 + (left if clouds is None else math.radians(clouds))))
     lamp = bpy.data.lights.new("sun", "SUN")
     lamp.energy, lamp.angle, lamp.color = power, math.radians(angle), colour
     o = bpy.data.objects.new("sun", lamp)

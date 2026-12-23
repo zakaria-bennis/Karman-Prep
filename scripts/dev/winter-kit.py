@@ -8,6 +8,7 @@ winter-land.py; scans from places/assets.py (Poly Haven) and, for snow and ice, 
     python scripts/dev/winter-kit.py peek <in.exr> <out.jpg> [brightness] [night]
     PLACE_STRIP=0.55,0.65[,left,right] python scripts/dev/<place>-scene.py ...     renders only that part, from the top down
     python scripts/dev/winter-kit.py stars <in.exr> <out.exr> [brightness]                                   fine stars over a night
+    python scripts/dev/winter-kit.py squeeze <place> [quality]
     python scripts/dev/winter-kit.py patch <whole.exr> <strip.exr> <out.exr> 0.55 0.65 [left right]
 """
 import glob
@@ -54,10 +55,10 @@ def peek(path, out, bright=1.3, night=False):
     Image.fromarray((np.clip(c, 0, 1) ** (1 / 2.2) * 255).astype("u1")).save(out, quality=93)
 
 
-def stars(path, out, much=1.0, colour=1.0):
+def stars(path, out, much=1.0, colour=1.0, ground=1.0):
     """Fine stars over the sky of a night render: very many faint ones, a few bright, dying away toward the horizon
     and wherever the sky is light (as in lake-plate.py). `much`: how bright; `colour`: under 1
-    greys the picture itself, for a dusk that is too blue."""
+    greys the picture itself, for a dusk that is too blue; `ground` lifts the land under the sky."""
     import OpenEXR
 
     every = {f"{p.name() or ''}.{k}": c.pixels for p in OpenEXR.File(path).parts for k, c in p.channels.items()}
@@ -68,6 +69,7 @@ def stars(path, out, much=1.0, colour=1.0):
     where = np.stack([get("Position." + a) for a in "XYZ"], -1).astype("f4")
     h, w = light.shape[:2]
     sky = np.abs(where).sum(-1) < 1e-3
+    light = np.where(sky[..., None], light, light * float(ground)).astype("f4")
     low = np.nonzero(sky)[0].max()  # the horizon, or near it
     r = np.random.default_rng(12)
     n = 2600
@@ -81,6 +83,17 @@ def stars(path, out, much=1.0, colour=1.0):
     light = light + np.where(gaussian_filter(sky.astype("f4"), 1)[..., None] > 0.99, dots * fade * float(much) * np.exp(-light.mean(-1, keepdims=True) * 6), 0)
     channels = {"Combined": np.ascontiguousarray(light, "f4")} | {"Position." + a: np.ascontiguousarray(where[..., k]) for k, a in enumerate("XYZ")}
     OpenEXR.File({"type": OpenEXR.scanlineimage}, channels).write(out)
+
+
+def squeeze(place, quality=84):
+    """Packs a place's two pictures tighter, where a wood of fine needles makes them too large (2.5 MB in all)."""
+    from PIL import Image
+
+    for light in ("day", "night"):
+        path = f"public/places/{place}/{light}.webp"
+        img = Image.open(path)
+        img.load()
+        img.save(path, quality=int(quality), method=6)
 
 
 def patch(whole, part, out, top, bottom, left=0.0, right=1.0):
@@ -106,7 +119,7 @@ def patch(whole, part, out, top, bottom, left=0.0, right=1.0):
 
 
 if __name__ == "__main__":
-    {"ambient": ambient, "peek": peek, "patch": patch, "stars": stars}[sys.argv[1]](*sys.argv[2:])
+    {"ambient": ambient, "peek": peek, "patch": patch, "stars": stars, "squeeze": squeeze}[sys.argv[1]](*sys.argv[2:])
     sys.exit()
 
 import bpy  # noqa: E402
@@ -144,6 +157,8 @@ def lay(h, u, v, wide, turn=0.0, long=1.0):
     """A relief laid flat on the ground, `wide` metres to a repeat; `long` draws it out along the wind."""
     n = len(h)
     c, s = math.cos(turn), math.sin(turn)
+    if np.ndim(u) == 0:
+        return float(lay(h, np.array([u]), np.array([v]), wide, turn, long)[0])
     return map_coordinates(h, [(c * v - s * u) / wide * n % n, (c * u + s * v) / wide / long * n % n], order=1, mode="grid-wrap")
 
 
@@ -400,20 +415,24 @@ def snowy_tree(o, load=1.0, cell=0.16, above=0.5):
     return o
 
 
-def whiten(p, by=None, colour=WHITE, rough=0.7, dark=None, hue=0.55):
-    """Lays white over a scanned material where `by` (an attribute or a socket) says so."""
-    for body in [n for n in p.t.nodes if n.type == "BSDF_PRINCIPLED"]:
-        base, rough_in = body.inputs["Base Color"], body.inputs["Roughness"]
-        much = by or p.ramp(p.number("snow"), (0.18, 0.0), (0.62, 1.0))
+def whiten(p, by=None, colour=WHITE, rough=0.7, dark=None, hue=0.55, stops=((0.18, 0.0), (0.62, 1.0))):
+    """Lays white over a scanned material: where the number "snow" on its points says so (between `stops`), or where
+    the socket `by` does. Many scans keep their colours inside a group of nodes, so it goes in there too."""
+    for g in [n for n in p.t.nodes if n.type == "GROUP" and n.node_tree and by is None]:
+        if not g.node_tree.get("white"):
+            g.node_tree["white"] = True
+            inner = Paint.__new__(Paint)
+            inner.m, inner.t = p.m, g.node_tree
+            whiten(inner, None, colour, rough, dark, hue, stops)
+    for body in [n for n in p.t.nodes if n.type in ("BSDF_PRINCIPLED", "BSDF_TRANSLUCENT", "BSDF_DIFFUSE")]:
+        base = body.inputs["Base Color" if body.type == "BSDF_PRINCIPLED" else "Color"]
+        much = by or p.ramp(p.number("snow"), *stops)
         old = base.links[0].from_socket if base.links else tuple(base.default_value)
         if dark:  # a conifer in winter is nearly black, and wet rock is grey
             old = p.tone(old, hue, dark)
         p.put(p.mix(much, old, colour), base)
-        if rough_in.links:
-            p.put(p.mix(much, rough_in.links[0].from_socket, (rough,) * 3), rough_in)
-        for key in ("Transmission Weight", "Subsurface Weight"):
-            if body.inputs[key].links:
-                p.put(p.sum("MULTIPLY", body.inputs[key].links[0].from_socket, p.sum("SUBTRACT", 1.0, much)), body.inputs[key])
+        if body.type == "BSDF_PRINCIPLED" and body.inputs["Roughness"].links:
+            p.put(p.mix(much, body.inputs["Roughness"].links[0].from_socket, (rough,) * 3), body.inputs["Roughness"])
     return p
 
 
@@ -486,10 +505,15 @@ def stand(o, x, y, z, size=1.0, turn=0.0, lean=(0.0, 0.0)):
     return c
 
 
-def firs(level, load=1.0, kinds=("fir",)):
+def firs(level, load=1.0, kinds=("fir",), slim=1.0):
+    """Firs carrying snow; `slim` narrows their crowns, as a heavy winter does."""
     names = {k: [f"{k}_tree_01_{a}_LOD{level}" for a in "abc"] for k in kinds}
     cell, above = {0: (0.16, 0.5), 1: (0.2, 0.7), 2: (0.35, 1.2)}[level]
-    return [snowy_tree(t, load, cell, above) for k in kinds for t in kit.grab(f"{k}_tree_01", names[k])]
+    trees = [t for k in kinds for t in kit.grab(f"{k}_tree_01", names[k])]
+    for t in trees if slim != 1 else ():
+        t.data.vertices.foreach_set("co", (points_of(t) * [slim, slim, 1]).astype("f4").ravel())
+        t.data.update()
+    return [snowy_tree(t, load, cell, above) for t in trees]
 
 
 def grow(name, trees, weights, land, eye, start, end, apart, low, high, thick, half=33, top=1e9):

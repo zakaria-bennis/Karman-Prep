@@ -281,6 +281,41 @@
 }
 
 /* ---- choices ---- */
+.choose,
+.answer {
+  display: contents;
+}
+
+@media (min-width: 760px) {
+  .choose[data-beside] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+    align-items: center;
+    gap: 36px;
+    width: 100%;
+  }
+
+  .choose[data-beside] .figure {
+    justify-self: center;
+    width: min(100%, 340px);
+  }
+
+  .choose[data-beside] .answer {
+    display: grid;
+    gap: 20px;
+    min-width: 0;
+  }
+
+  .choose[data-beside] .sentence {
+    font-size: 22px;
+    text-align: left;
+  }
+
+  .choose[data-beside] .options {
+    width: 100%;
+  }
+}
+
 .options {
   display: grid;
   gap: 10px;

@@ -1,0 +1,42 @@
+/* Still water between walls of tall reeds, with the evening sky lying in it (scripts/dev/reed-pond-scene.py). */
+import { SHADE } from "@/lib/places/canyons";
+import { loadPlate } from "@/lib/places/plate";
+import { STREAM } from "@/lib/places/streams";
+
+const shader = /* glsl */ `
+#define CURRENT 0.
+#define REACH .02
+${STREAM}
+${SHADE}
+// a breath of wind that wanders over the pond
+float breath(vec2 at, float far) {
+  return smoothstep(.45, .75, noise(vec2((at.x - .5) * .7 - uTime * .0024, log(far) * .24 + uTime * .0011)));
+}
+vec2 stir(vec2 at, float far) {
+  vec2 to = at + wind(at, far, .0010);
+  float w = wet(at);
+  if (w > 0.) {
+    vec2 by = waves(at, far, .0062) * smoothstep(90., 6., far) * (.35 + 1.1 * breath(at, far));
+    // never reach onto a stalk or the far bank
+    to += by * w * wet(at + by) * wet(at + by * 2.);
+  }
+  return to;
+}
+vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
+  float w = wet(at);
+  light = lifted(light, .75); // the wood and its reflection by day, so words on the glass over them read
+  light = mix(light, mix(vec3(.012, .019, .030), vec3(.42, .46, .50), uLight), w * breath(at, far) * .07);
+  // evening mist lying low on the water, at one distance so that nothing behind it shows in its shape
+  // the smoothed distance, so it wraps the thin stalks instead of breaking them into specks
+  float deep = min(mix(far, soft(at), .75), 70.);
+  float height = uEye + dir.z * min(far, 60.);
+  float slow = noise(vec2(at.x * .9 - uTime * .0014, .3 + height * .012));
+  float torn = noise(vec2(at.x * 3.1 - uTime * .0037, .7 + height * .085 - uTime * .0022));
+  float top = .35 + 3.2 * slow * slow;
+  float mist = smoothstep(9., 62., deep) * smoothstep(.22, .85, slow * .55 + torn * .45)
+    * exp(-max(height, 0.) / top) * .46;
+  return mix(light, mix(vec3(.030, .050, .088), vec3(.95, .82, .68), uLight), mist);
+}
+`;
+
+export const load = loadPlate("reed-pond", { shader, drift: [0.035, 0.035, 0.015] });

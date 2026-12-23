@@ -54,7 +54,7 @@ p.put(p.bump(waves, 0.019, p.number("ripple"), wide), p.body.inputs["Normal"])
 sand.data.materials.append(p.m)
 
 if light == "night":
-    desert.sky("qwantani_moonrise_puresky", 75, 33, 1.9, (0.66, 0.78, 1), 0.42)
+    desert.sky("qwantani_moonrise_puresky", 75, 14.5, 3.4, (0.66, 0.78, 1), 0.30)
 else:
     desert.sky("evening_road_01_puresky", 75, 15, 8.5, (1, 0.73, 0.47), 0.52)
 kit.render(out, width, height, samples, EYE, PITCH, HALF)

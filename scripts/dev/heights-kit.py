@@ -210,13 +210,14 @@ class Paint:
 
 # ---- mountains
 def mountains(land, name, start, end, half, paint, rows=None, cols=2100, rock=((15, "marble_cliff_01", 260), (7, "marble_cliff_05", 95), (2.4, "marble_cliff_01", 41)),
-              snow=lambda x, y, h, flat: np.full(h.shape, -99.0), green=lambda x, y, h, flat: np.zeros(h.shape), raw=0.15, wide=None, keep=None, shape=None, order=3, face=0.0, more=lambda x, y, h, flat: [], calm=None):  # fmt: skip
+              snow=lambda x, y, h, flat: np.full(h.shape, -99.0), green=lambda x, y, h, flat: np.zeros(h.shape), raw=0.15, wide=None, keep=None, shape=None, order=3, face=0.0, more=lambda x, y, h, flat: [], calm=None, fill=4.5):  # fmt: skip
     """The land from `start` to `end` metres ahead, as fine as the picture shows it.
 
     rock: (metres tall, scan, metres to a repeat): the scans laid larger than life, one inside another, since rock
     breaks the same way at every size; full on steep ground, `raw` of it on flat. snow(x, y, height, flat) says how
     many metres of snow would lie there (flat: 1 is level, 0 a wall); it fills hollows first and buries what is
     lower than itself. green(...) from 0 to 1: grass or forest floor. Both are numbers on the surface for `paint`, as are those of more(...).
+    fill: how far, in places, snow evens out the rock under it.
     calm(x, y, height, points, facing): relief of its own to add, for a glacier's ice."""
     ratio = 1.15 * math.tan(math.radians(half)) * 2 / cols * fine  # a step ahead is as long as a step across
     y = np.geomspace(start, end, int((rows or math.log(end / start) / ratio / 1.7) / (fine if rows else 1)))
@@ -237,7 +238,7 @@ def mountains(land, name, start, end, half, paint, rows=None, cols=2100, rock=((
     if calm:
         stone = stone + calm(X, Y, h, p, n)
     lie = snow(X, Y, h, flat)
-    cover = gaussian_filter(stone, 4.5 * px) + lie
+    cover = gaussian_filter(stone, fill * px) + lie
     soft = 0.08 * rock[0][0] * 0.4
     much = 1 / (1 + np.exp(np.clip((stone - cover) / soft * 2, -30, 30)))
     q = p + n * np.maximum(stone, cover)[..., None]

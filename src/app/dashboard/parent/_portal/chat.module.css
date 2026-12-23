@@ -181,9 +181,12 @@
   box-shadow: inset 0 0 0 1px var(--lens-edge);
 }
 
+/* the whole glass to its edge starts the typing, 44 tall for a thumb */
 .write label {
   flex: 1 1 auto;
   min-width: 0;
+  margin: -4px 0 -4px -4px;
+  padding: 4px 0 4px 4px;
 }
 
 .write:focus-within {
@@ -205,8 +208,9 @@
   field-sizing: content;
 }
 
+/* the glass round it wears the ring: the portal's own, a square inside it, is off as in the student's Chat */
 .write textarea:focus-visible {
-  outline: 0;
+  outline: none !important;
 }
 
 .write textarea::placeholder {

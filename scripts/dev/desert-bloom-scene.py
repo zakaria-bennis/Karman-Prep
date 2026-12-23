@@ -124,7 +124,7 @@ for k, (bx, by, size, turn) in enumerate(((-5.4, 11.5, 0.62, 0.5), (-7.4, 13.0, 
     put(rocks[k % 3], bx, by, size, turn, 0.12)
 
 if light == "night":
-    desert.sky("qwantani_moonrise_puresky", -75, 27, 2.4, (0.66, 0.78, 1), 0.24)
+    desert.sky("qwantani_moonrise_puresky", -94, 27, 3.6, (0.66, 0.78, 1), 0.18)
 else:
     desert.sky("table_mountain_1_puresky", -75, 24, 9.0, (1, 0.86, 0.70), 0.85)
 kit.render(out, width, height, samples, EYE, PITCH, HALF)

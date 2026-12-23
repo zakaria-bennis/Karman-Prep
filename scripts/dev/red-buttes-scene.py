@@ -2,7 +2,7 @@
 Utah, one metre survey); rock, sand, stones and plants are scanned. public/places/red-buttes/CREDITS.md names them all.
 
     python scripts/dev/deserts-kit.py land red-buttes red-buttes-near red-buttes-wide
-    python scripts/dev/places/assets.py 4k marble_cliff_02 marble_cliff_04 rock_face rock_face_03 cliff_side red_sand \
+    python scripts/dev/places/assets.py 4k marble_cliff_02 marble_cliff_03 marble_cliff_04 rock_face rock_face_03 cliff_side red_sand \
         red_laterite_soil_stones
     python scripts/dev/places/assets.py 8k wasteland_clouds_puresky qwantani_moonrise_puresky
     python scripts/dev/places/assets.py 1k wild_rooibos_bush searsia_burchellii grass_medium_02 namaqualand_rocks_01 \
@@ -36,7 +36,7 @@ steep = land.slope(x, y, 1.5)
 slow = desert.soft((512, 512), 12, 3)
 # a metre survey melts the ledges of the gullies: scanned rock gives them back, where it is steep and not too far
 rough = np.clip((steep - 11) / 14, 0, 1) * np.clip((1500 - y) / 900, 0, 1)
-for asset, metres, tall in (("cliff_side", 31, 2.4), ("rock_face_03", 8.5, 0.55), ("marble_cliff_03", 3.6, 0.16)):
+for asset, metres, tall in (("cliff_side", 31, 0.85), ("rock_face_03", 8.5, 0.26), ("marble_cliff_03", 3.6, 0.10)):
     relief = desert.relief(asset, 2048)
     n = len(relief)
     z += rough * tall * desert.map_coordinates(relief, [(-(z * 1.9 + y * 0.25) / metres * n) % n, (x + 0.6 * y) / metres * n % n], order=1, mode="grid-wrap")

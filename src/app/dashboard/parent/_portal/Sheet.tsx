@@ -3,7 +3,7 @@
 // The message sheet: a placard to write to the tutor and the team, or to say a class will be missed. What
 // was pressed says what it is about, so it asks for the words alone. The message lands in the family's
 // conversation (Chat, Messages), where the answer comes back.
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import type { SendKind } from "@/lib/parent/messages-model";
 import { sendMessageAction } from "../actions";
 import { kit } from "@/components/portal-kit/kit";
@@ -22,8 +22,15 @@ export function Sheet({ ask, onClose }: { ask: MessageAsk | null; onClose: () =>
   const [body, setBody] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [sending, start] = useTransition();
+  /** What the words in the box were written about. */
+  const about = useRef("");
   useEffect(() => {
-    if (ask) setError(null);
+    if (!ask) return;
+    setError(null);
+    // words left unsent wait for the same ask, and never show under another
+    const now = `${ask.kind} ${ask.sessionId ?? ""}`;
+    if (about.current !== now) setBody("");
+    about.current = now;
   }, [ask]);
 
   if (!child) return null;
