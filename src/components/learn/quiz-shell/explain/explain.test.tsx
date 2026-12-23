@@ -179,7 +179,7 @@ describe("the ask bar", () => {
     expect(screen.getByRole("log").textContent).toMatch(/Why not C\?.*Read it again\./);
     expect(screen.getByText("2 left today")).toBeInTheDocument();
     await ask("And A?");
-    expect(onAsk).toHaveBeenLastCalledWith("explained-word", "And A?", [
+    expect(onAsk).toHaveBeenLastCalledWith("explained-word", { how: "ask", text: "And A?" }, [
       { from: "student", text: "Why not C?" },
       { from: "karman", text: "Read it again." },
     ]);
@@ -195,6 +195,31 @@ describe("the ask bar", () => {
     await ask("Why not C?");
     expect(bar()).toBeNull();
     expect(screen.getByText("No questions left today")).toBeInTheDocument();
+  });
+
+  it("takes the idea back in the student's own words, once a miss has been talked over", async () => {
+    const onAsk = vi.fn<AskHost>(async (_, said) =>
+      said.how === "back"
+        ? { ok: true, reply: "Yes, exactly.", left: 1, gotIt: true }
+        : { ok: true, reply: "It turns there.", left: 2 }
+    );
+    show("word", { onAsk });
+    const offer = () => screen.queryByRole("button", { name: "Say it in your own words" });
+    expect(offer()).toBeNull();
+    await ask("Why not C?");
+    fireEvent.click(offer()!);
+    const back = screen.getByRole("textbox", { name: "Say it in your own words" });
+    fireEvent.change(back, { target: { value: "The sentence turns, so the word does too." } });
+    await act(async () => void fireEvent.submit(back.closest("form")!));
+    expect(onAsk.mock.lastCall?.[1]).toMatchObject({ how: "back" });
+    // they have it: the bar is for questions again, and the offer has done its work
+    expect(bar()).toBeInTheDocument();
+    expect(offer()).toBeNull();
+  });
+
+  it("has no microphone unless the server says so and the browser can record", async () => {
+    show("word", { onAsk: vi.fn() });
+    expect(screen.queryByRole("button", { name: "Ask out loud" })).toBeNull();
   });
 
   it("keeps the host's own part under it", () => {

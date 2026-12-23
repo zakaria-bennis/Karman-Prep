@@ -4,7 +4,8 @@
 // Every hour: emails each student whose free trial's first payment is within the next day, once
 // (src/lib/billing/trial-reminder.ts). The payment page promises this reminder. Then the email the day
 // before a 1:1 session, a class or a workshop (src/lib/session-reminders), off unless
-// SESSION_REMINDERS=on.
+// SESSION_REMINDERS=on. Then the transcripts of sessions that ended, from each tutor's connected Zoom
+// (src/lib/tutor-portal/zoom-catch-up.ts).
 //
 // Auth: Bearer CRON_SECRET (same pattern as the other crons).
 // Schedule: "0 * * * *" in wrangler.toml, dispatched by scripts/build/patch-cf-worker.mjs.
@@ -15,6 +16,7 @@ import { sendTrialReminders } from "@/lib/billing/trial-reminder";
 import { runRemindersNow } from "@/lib/session-reminders/cron";
 import { withCronInstrumentation } from "@/lib/observability/cron";
 import { fromOurCron } from "@/lib/security/cron-secret";
+import { catchUpTranscripts } from "@/lib/tutor-portal/zoom-catch-up";
 
 export const runtime = "nodejs";
 
@@ -24,6 +26,11 @@ export const POST = withCronInstrumentation("trial-reminders", async (req: Reque
   }
   // never throws, and is seen through even when the trial reminders fail
   const sessions = runRemindersNow();
-  const sent = await sendTrialReminders().finally(() => sessions);
-  return NextResponse.json({ sent, sessions: await sessions });
+  const transcripts = catchUpTranscripts();
+  const sent = await sendTrialReminders().finally(() => Promise.all([sessions, transcripts]));
+  return NextResponse.json({
+    sent,
+    sessions: await sessions,
+    transcripts: await transcripts,
+  });
 });

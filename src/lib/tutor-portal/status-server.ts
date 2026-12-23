@@ -29,6 +29,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { computePayout } from "@/lib/payouts/compute-amount";
 import { EMAIL_ON, FROM, resend } from "@/lib/integrations/resend/client";
+import { taughtIn } from "@/lib/student-memory/store";
 import { createAdminClient } from "@/lib/supabase/server";
 import { tutorById, type TutorCaller } from "./access";
 import { askModel } from "./ai";
@@ -130,7 +131,7 @@ export async function buildStatusDraft(
     parentsOf(booking.studentId),
     d
       .from("session_transcripts")
-      .select("body, source")
+      .select("id, body, source")
       .eq("booking_id", bookingId)
       .order("created_at", { ascending: false })
       .limit(1),
@@ -152,7 +153,8 @@ export async function buildStatusDraft(
   const first = s.first_name?.trim() || view.first;
   const zone =
     parents.map((p) => lived(p.time_zone)).find((z) => z) || lived(s.time_zone) || caller.zone;
-  const kept = ((transcriptRows.data ?? []) as { body: string; source: string }[])[0] ?? null;
+  const kept =
+    ((transcriptRows.data ?? []) as { id: string; body: string; source: string }[])[0] ?? null;
   const transcript = kept?.body ?? null;
   const st = state.data as { recap_email_sent: boolean | null; status_pending: Kept | null } | null;
   const stored = st?.status_pending ?? null;
@@ -162,14 +164,18 @@ export async function buildStatusDraft(
       ? stored
       : null;
 
-  // what was taught: marked covered in session mode, else the plan, else what the transcript names
+  // what was taught: marked covered in session mode, else what was read in the transcript, else the
+  // skills it names, else the plan
   const marked = view.plan.filter((p) => p.covered).map((p) => p.skill);
+  const heard = kept && !reuse ? await taughtIn(booking.studentId, kept.id) : [];
   const covered =
     marked.length > 0
       ? marked
-      : transcript && skillsNamed(transcript).length > 0
-        ? skillsNamed(transcript)
-        : view.plan.map((p) => p.skill).slice(0, 3);
+      : heard.length > 0
+        ? heard
+        : transcript && skillsNamed(transcript).length > 0
+          ? skillsNamed(transcript)
+          : view.plan.map((p) => p.skill).slice(0, 3);
   const openHomework = view.homework.filter((h) => h.state !== "done");
   // homework: what was taught, and the last 7 days in the portal
   const week = (view.student.sittings ?? [])

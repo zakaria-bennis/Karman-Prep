@@ -1,7 +1,7 @@
 import "server-only";
 /*
- * What the study plan reads of a student's answers: every quiz and full-length exam of the last weeks,
- * each with its skill, its difficulty, its time against the usual time, the way to the answer (picks,
+ * What the study plan reads of a student's answers: every quiz, full-length exam and "Try one like it" of
+ * the last weeks, each with its skill, its difficulty, its time against the usual time, the way to the answer (picks,
  * cross-outs) and its place in the sitting. student-profile/ turns them into a picture of the student.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -13,6 +13,7 @@ import {
 import { expectedSeconds } from "@/lib/exams/pacing";
 import { paceNorms } from "@/lib/exams/store";
 import { skills72Of } from "@/lib/play/server/pool72";
+import { skill72 } from "@/lib/skills/ids72";
 import { dayKey } from "@/lib/student/streak";
 import type { ExamPath } from "@/lib/quiz/signals";
 import type { Path, PlanAnswer } from "@/lib/student-profile/evidence";
@@ -63,6 +64,14 @@ type Question = {
   answer_format: string | null;
 };
 
+type RemixRow = {
+  is_correct: boolean;
+  answered_at: string;
+  question_remixes: { skill72: string } | { skill72: string }[];
+};
+/** A remix is as hard as the question it came from, which is not kept with it. */
+const MIDDLE = 4;
+
 /** The quizzes with a clock running. */
 const TIMED = ["time-trial", "diagnostic"];
 
@@ -92,7 +101,7 @@ export async function loadPlanAnswers(
   clerkId: string,
   since: string
 ): Promise<PlanAnswers> {
-  const [quiz, exam, signals, norms] = await Promise.all([
+  const [quiz, exam, signals, norms, remixes] = await Promise.all([
     db
       .from("quiz_run_responses")
       .select(
@@ -120,6 +129,13 @@ export async function loadPlanAnswers(
       .order("updated_at", { ascending: false })
       .limit(MOST),
     paceNorms(),
+    db
+      .from("question_remix_tries")
+      .select("is_correct, answered_at, question_remixes!inner(skill72)")
+      .eq("student_id", clerkId)
+      .gte("answered_at", since)
+      .not("is_correct", "is", null)
+      .limit(MOST),
   ]);
   if (quiz.error) throw quiz.error;
   if (exam.error) throw exam.error;
@@ -242,6 +258,23 @@ export async function loadPlanAnswers(
         of: examSize.get(moduleOf(r))!,
         timed: true,
       },
+    });
+  }
+  // a new question like one they missed, answered alone: the plainest sign of whether it is mended. It
+  // keeps no time, so it is taken as an ordinary one. Without the table there are none
+  for (const r of (remixes.data ?? []) as unknown as RemixRow[]) {
+    const skillId = (Array.isArray(r.question_remixes) ? r.question_remixes[0] : r.question_remixes)
+      ?.skill72;
+    if (!skillId || !skill72(skillId)) continue;
+    const expected = expectedSeconds(skillId, MIDDLE, norms);
+    kept.push({
+      at: r.answered_at,
+      day: dayKey(r.answered_at),
+      skillId,
+      difficulty: MIDDLE,
+      ok: r.is_correct,
+      seconds: expected,
+      expected,
     });
   }
   kept.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));

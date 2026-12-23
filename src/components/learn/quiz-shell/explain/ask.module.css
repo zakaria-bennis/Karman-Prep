@@ -104,6 +104,58 @@
   opacity: 0.5;
   cursor: progress;
 }
+/* the microphone, stop and cancel: there when wanted, never louder than the words */
+.bar button[data-quiet] {
+  background: none;
+  color: var(--quiz-text);
+}
+@media (hover: hover) {
+  .bar button[data-quiet]:hover {
+    background: var(--quiz-lens);
+  }
+}
+.bar[data-listening] {
+  padding-left: 4px;
+  box-shadow: inset 0 0 0 2px var(--quiz-accent);
+}
+.voice {
+  min-width: 0;
+  height: 36px;
+  flex: 1;
+  color: var(--quiz-text);
+}
+.seconds {
+  min-width: 2ch;
+  padding-right: 4px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  text-align: right;
+}
+.solid {
+  fill: currentColor;
+}
+.back {
+  display: block;
+  min-height: 44px;
+  margin: 0 0 8px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--quiz-lens);
+  box-shadow: inset 0 0 0 1px var(--quiz-line);
+  color: var(--quiz-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.back:focus-visible {
+  outline: 2px solid var(--quiz-accent);
+  outline-offset: 2px;
+}
+.back:active {
+  scale: 0.98;
+}
 .bar svg {
   width: 22px;
   height: 22px;
