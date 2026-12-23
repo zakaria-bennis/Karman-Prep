@@ -5,8 +5,7 @@
     python scripts/dev/clouds-bake.py land         where the mountains stand in the clouds, and their shadows
     python scripts/dev/clouds-bake.py clouds       soft noise, heaps and billows
 
-Needs $PLACE_ASSETS with clouds-land.py's files; for the stars, the 16k rogland_clear_night.hdr from Poly Haven in
-its folder. Writes public/places/clouds/. The numbers match clouds-scene.py and src/lib/places/clouds/.
+Needs $PLACE_ASSETS with clouds-land.py's files; for the stars, assets.py 16k rogland_clear_night (450 MB). Writes public/places/clouds/. The numbers match clouds-scene.py and src/lib/places/clouds/.
 """
 import json
 import math
@@ -77,10 +76,40 @@ def bake_plates(day, night):
     json.dump({"width": w, "height": h, "top": top}, open(f"{OUT}/plate.json", "w"))
 
 
+def photographed_night(path):
+    """The upper half of a 16k .hdr, unpacked by hand: whole, it would not fit in memory."""
+    from numba import njit
+
+    @njit
+    def unpack(d, at, h, w):
+        out = np.empty((h, w, 4), np.uint8)
+        for y in range(h):
+            at += 4
+            for c in range(4):
+                x = 0
+                while x < w:
+                    n = int(d[at])
+                    if n > 128:  # the same value, n - 128 times
+                        out[y, x : x + n - 128, c] = d[at + 1]
+                        x, at = x + n - 128, at + 2
+                    else:
+                        out[y, x : x + n, c] = d[at + 1 : at + 1 + n]
+                        x, at = x + n, at + 1 + n
+        return out
+
+    raw = np.fromfile(path, "u1")
+    head = raw[:2000].tobytes()
+    size = head.index(b"\n\n") + 2
+    start = head.index(b"\n", size) + 1
+    _, h, _, w = head[size:start].split()
+    p = unpack(raw, start, int(h) // 2 + 400, int(w))
+    return p[..., :3] * np.ldexp(np.float32(1), p[..., 3].astype("i4") - 136)[..., None]
+
+
 def bake_stars():
     """A real night, turned so that its Milky Way climbs from behind the mountains. The photograph's own brown glow is
     taken away and only stars and band are kept, for the site to lay on its own dark sky."""
-    e = np.load(f"{ASSETS}/rogland_clear_night/sky.npy", mmap_mode="r")
+    e = photographed_night(f"{ASSETS}/rogland_clear_night/rogland_clear_night.hdr")
     w, h, over = 1920, 600, 2
     half = math.tan(math.radians(HALF))
     X, Y = np.meshgrid((np.arange(w * over) + 0.5) / (w * over) * 2 - 1, (np.arange(h * over) + 0.5) / (1200 * over))
