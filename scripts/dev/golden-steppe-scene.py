@@ -133,7 +133,7 @@ ok = rng.uniform(size=len(x)) < np.clip(0.02 + 0.05 * m.over(small, x, y, 210), 
 m.spread("rocks", rocks, x[ok], y[ok], ground, 0.4 + 1.3 * rng.uniform(size=ok.sum()) ** 2, None, 0.1, 0.6, 0.1)
 
 if light == "night":
-    m.photographed("qwantani_moonrise_puresky", -112, 32, 3.0, (0.98, 0.99, 1.0), 0.16, stars=False, angle=0.5)
+    m.photographed("qwantani_moonrise_puresky", -104, 21, 4.4, (0.94, 0.97, 1.0), 0.10, stars=False, angle=0.5)
 else:
     m.photographed("kloppenheim_03_puresky", -116, 21, 7.0, (1, 0.87, 0.69), 0.66, clouds=-72)
 m.shoot(out, width, height, samples, EYE, PITCH, HALF, light == "night")
