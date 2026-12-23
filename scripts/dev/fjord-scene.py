@@ -20,7 +20,7 @@ EYE, PITCH, HALF = 426.0, -6.5, 33.0
 source = lakes.fine_tiles("geiranger-wide", 6.55, 61.98, 7.45, 62.25)
 land = lakes.Land(source, 62.1186, 7.19418, 266, 0, 15000, 22000, near=-40, cell=9, smooth=1.7, shape=lambda z, x, y: lakes.drowned(z, z < 1.5, 9))
 land.snows(1230, spread=600, more=0.04)
-land.woods(660, steep=31, clumps=0.95, fade=260)
+land.woods(660, steep=32, clumps=0.55, fade=260)
 GRASS = (0.7, 0.24, (0.80, 1.0, 0.74))
 paint = lakes.range_paint(0.42, (0.92, 0.98, 1.05), grass=GRASS, low=((0.006, 0.009, 0.004), (0.022, 0.028, 0.011)), wet=0.8)
 lakes.hills(land, 26, 21500, 0.74, fine, 1.2, 1700, 2400).data.materials.append(paint)
