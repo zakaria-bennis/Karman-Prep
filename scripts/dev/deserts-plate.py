@@ -17,7 +17,7 @@ from scipy.ndimage import gaussian_filter
 HERE = os.path.dirname(os.path.abspath(__file__))
 name, folder = sys.argv[1:3]
 eye, pitch, half, by_day, by_night = map(float, sys.argv[3:8])
-count = int(sys.argv[8]) if len(sys.argv) > 8 else 900
+count = int(sys.argv[8]) if len(sys.argv) > 8 else 700
 
 
 def read(light):
@@ -52,16 +52,19 @@ if count:
     grey = (night * [0.2, 0.55, 0.25]).sum(-1, keepdims=True)
     night = (grey * 0.72 + night * 0.28) * np.array([0.5, 0.72, 1.18])
     deep = 0.55 + 0.35 * np.clip(np.arange(h)[:, None, None] / h * 2.2, 0, 1)
+    # and the eye loses what lies in shadow: a steeper curve on the land
+    level = np.median(grey[~sky]) * 1.25
+    night = np.where(sky[..., None], night, night * np.clip(grey / level, 0.02, 4) ** 0.22)
     smooth = np.stack([gaussian_filter(np.where(sky, night[..., k], night[sky][:, k].mean()), 9 * w / 1920) for k in range(3)], -1)
     night = np.where(sky[..., None], np.minimum(night, smooth * 1.02) * deep, night)
     r = np.random.default_rng(12)
     y, x = r.uniform(0, h * 0.7, count), r.uniform(0, w, count)
-    power = 0.020 * r.uniform(0.02, 1, count) ** -0.72
+    power = 0.0075 * r.uniform(0.0015, 1, count) ** -0.80
     tint = np.stack([r.uniform(0.75, 1.1, count), np.ones(count), r.uniform(0.85, 1.25, count)], -1)
     stars, size = np.zeros((h, w, 3), "f4"), 0.58 * w / 1920
-    np.add.at(stars, (y.astype(int), x.astype(int)), np.minimum(power, 0.4)[:, None] * tint)
+    np.add.at(stars, (y.astype(int), x.astype(int)), np.minimum(power, 0.7)[:, None] * tint)
     stars = np.stack([gaussian_filter(stars[..., k], size) for k in range(3)], -1) * (2 * np.pi * size**2 + 1)
-    night = night + np.where(sky[..., None], stars * np.clip(1.4 - 1.9 * np.arange(h)[:, None, None] / h, 0, 1), 0) / by_night
+    night = night + np.where(sky[..., None], stars * np.clip(1.15 - 2.4 * np.arange(h)[:, None, None] / h, 0, 1), 0) / by_night
 write("both-night", night, where)
 subprocess.run(
     [sys.executable, f"{HERE}/places/plate.py", name, f"{folder}/both-day.exr", f"{folder}/both-night.exr", *map(str, (eye, pitch, half, by_day, by_night))],

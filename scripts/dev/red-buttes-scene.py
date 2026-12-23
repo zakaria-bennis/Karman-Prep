@@ -34,6 +34,12 @@ x = across * (y * 0.53 + 5)
 z = land.at(x, y) - (y / 1000) ** 2 * 0.067  # the Earth is round
 steep = land.slope(x, y, 1.5)
 slow = desert.soft((512, 512), 12, 3)
+# a metre survey melts the ledges of the gullies: scanned rock gives them back, where it is steep and not too far
+rough = np.clip((steep - 11) / 14, 0, 1) * np.clip((1500 - y) / 900, 0, 1)
+for asset, metres, tall in (("cliff_side", 31, 2.4), ("rock_face_03", 8.5, 0.55), ("marble_cliff_03", 3.6, 0.16)):
+    relief = desert.relief(asset, 2048)
+    n = len(relief)
+    z += rough * tall * desert.map_coordinates(relief, [(-(z * 1.9 + y * 0.25) / metres * n) % n, (x + 0.6 * y) / metres * n % n], order=1, mode="grid-wrap")
 patch = desert.map_coordinates(slow, [y / 5 % 512, x / 5 % 512], order=1, mode="wrap")
 ground = desert.sheet("land", x, y, z, [("steep", steep / 90), ("patch", 0.5 + patch * 0.25), ("close", np.clip((420 - y) / 300, 0, 1))])
 
@@ -42,7 +48,7 @@ ground.data.materials.append(desert.red_rock("land"))
 # ---- what grows on it, as thick as it does there: low brush on the flats, bunches of dry grass, stones
 def flats(x, y):
     dry = desert.map_coordinates(slow, [y / 2.2 % 512, x / 2.2 % 512 + 90], order=1, mode="wrap")
-    return np.clip((17 - land.slope(x, y)) / 8, 0, 1) * np.clip(0.55 + 0.35 * dry, 0.06, 1)
+    return np.clip((17 - land.slope(x, y)) / 8, 0, 1) * np.clip(0.42 + 0.75 * dry, 0.04, 1)
 
 
 rooibos = desert.models("wild_rooibos_bush")

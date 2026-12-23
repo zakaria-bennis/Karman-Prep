@@ -372,7 +372,7 @@ def red_rock(name):
     beds = p.scan("cliff_side", "diff", 44, 0.5, True)
     skirt = p.mix(0.45, p.shade(beds, 0.49, 0.95, 0.85), (0.24, 0.092, 0.052))
     skirt = p.mix(0.4, skirt, p.shade(p.scan("red_laterite_soil_stones", "diff", 9, 0.9, True), 0.5, 1.0, 1.2))
-    near_rock = p.mix(0.5, p.shade(p.scan("rock_face_03", "diff", 2.6, 0.5, True), 0.485, 1.2, 1.15), (0.30, 0.125, 0.070))
+    near_rock = p.mix(0.5, p.shade(p.scan("rock_face_03", "diff", 2.6, 0.5, True), 0.485, 1.2, 0.95), (0.27, 0.098, 0.050))
     skirt = p.mix(close, skirt, near_rock)
     sandy = p.shade(p.scan("red_sand", "diff", 3.1), 0.497, 1.35, 0.98)
     stony = p.shade(p.scan("red_laterite_soil_stones", "diff", 2.7, 0.7), 0.505, 1.1, 1.6)
