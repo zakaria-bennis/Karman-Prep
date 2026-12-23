@@ -13,7 +13,7 @@
 .shell {
   --ink: #1d1a22;
   --clay: #b8683c;
-  --glass: rgb(255 251 244 / 0.44);
+  --glass: rgb(255 251 244 / 0.54);
   --glass-edge: rgb(255 255 255 / 0.62);
   --glass-shine: rgb(255 255 255 / 0.7);
   --lens: rgb(255 255 255 / 0.24);
@@ -42,7 +42,7 @@
 :global(html[data-kp-mode="dark"]) .shell[data-mode="auto"] {
   --ink: #f6f1e7;
   --clay: #eaa67c;
-  --glass: rgb(14 16 34 / 0.46);
+  --glass: rgb(14 16 34 / 0.54);
   --glass-edge: rgb(255 255 255 / 0.16);
   --glass-shine: rgb(255 255 255 / 0.22);
   --lens: rgb(255 255 255 / 0.11);
@@ -997,7 +997,7 @@
     max-width: none;
     margin: 0;
     overflow: hidden;
-    --glass: rgb(255 251 244 / 0.44);
+    --glass: rgb(255 251 244 / 0.54);
     --frost: blur(calc(22px * var(--frost-k))) saturate(1.7) brightness(1.06);
   }
 
@@ -1201,7 +1201,7 @@
   }
 
   .shell[data-mode="dark"] .nav:not([data-open]) {
-    --glass: rgb(14 16 34 / 0.46);
+    --glass: rgb(14 16 34 / 0.54);
     --frost: blur(calc(22px * var(--frost-k))) saturate(1.5) brightness(0.9);
   }
 

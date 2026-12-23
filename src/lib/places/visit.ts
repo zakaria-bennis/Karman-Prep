@@ -1,5 +1,9 @@
 /** Set on the page's root before it paints: which place this visit is in, from 0 (portal-mode.ts). Apart from
  *  places.ts, so the script that sets it carries none of the places' code. */
 export const VISIT_ATTR = "data-kp-visit";
-/** How many places there are. A test keeps it, places.ts and places.css in step. */
-export const PLACE_COUNT = 1;
+/** The places, in the order visits go through them. A name is a folder in public/places, and its scene is in
+ *  lib/places/<name>. Neighbours here should look nothing alike: a student meets them on following days. */
+export const PLACE_NAMES = ["clouds", "river", "forest", "lake"] as const;
+export const PLACE_COUNT = PLACE_NAMES.length;
+/** Where the page's root says each still picture is, for components/portal/places.css. */
+export const STILLS = ["day", "night", "day-phone", "night-phone"] as const;

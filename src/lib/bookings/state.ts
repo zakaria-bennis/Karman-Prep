@@ -245,18 +245,23 @@ export async function recordChange(db: SupabaseClient, c: NewChange): Promise<vo
 }
 
 /** How long a student's booking lock is held (users.booking_lock_until). It stops two changes at
- *  once from both passing the rules (a double press, two tabs), and runs out by itself. */
-export const LOCK_MS = 10_000;
+ *  once from both passing the rules (a double press, two tabs), and runs out by itself. Longer than a change can
+ *  take: each call to Cal.com or Zoom gives up after OUTSIDE_MS (lib/integrations/outside.ts). */
+export const LOCK_MS = 60_000;
 
-/** Takes the student's booking lock: "held", "busy" (another change holds it) or "error". */
+/** The lock one change holds: only it can let it go. */
+export type BookingLock = { until: string };
+
+/** Takes the student's booking lock: the lock, "busy" (another change holds it) or "error". */
 export async function takeLock(
   db: SupabaseClient,
   studentUuid: string,
   now = Date.now()
-): Promise<"held" | "busy" | "error"> {
+): Promise<BookingLock | "busy" | "error"> {
+  const until = new Date(now + LOCK_MS).toISOString();
   const { data, error } = await db
     .from("users")
-    .update({ booking_lock_until: new Date(now + LOCK_MS).toISOString() })
+    .update({ booking_lock_until: until })
     .eq("id", studentUuid)
     .or(`booking_lock_until.is.null,booking_lock_until.lt.${new Date(now).toISOString()}`)
     .select("id")
@@ -265,11 +270,20 @@ export async function takeLock(
     console.error("[bookings] lock could not be taken:", error.message);
     return "error";
   }
-  return data ? "held" : "busy";
+  return data ? { until } : "busy";
 }
 
-export async function dropLock(db: SupabaseClient, studentUuid: string): Promise<void> {
-  await db.from("users").update({ booking_lock_until: null }).eq("id", studentUuid);
+/** Lets go of this lock, and never of one another change has taken since. */
+export async function dropLock(
+  db: SupabaseClient,
+  studentUuid: string,
+  lock: BookingLock
+): Promise<void> {
+  await db
+    .from("users")
+    .update({ booking_lock_until: null })
+    .eq("id", studentUuid)
+    .eq("booking_lock_until", lock.until);
 }
 
 /** The student's own tutor by Clerk id, with the booking calendar they bound; null when this is not

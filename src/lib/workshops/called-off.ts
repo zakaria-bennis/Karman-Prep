@@ -1,0 +1,76 @@
+import "server-only";
+// Tells every student who saved a spot that a workshop is called off, once each. Never throws: the workshop is
+// already off when this runs.
+import { adb } from "@/lib/admin/portal/db";
+import { claimOnce } from "@/lib/billing/alerts";
+import { sendMail } from "@/lib/mail/send";
+import { workshopOff } from "@/lib/mail/student";
+import { appUrl } from "@/lib/reserve/notify";
+
+const dayOf = (iso: string) =>
+  new Date(iso).toLocaleDateString("en-US", {
+    timeZone: "America/Chicago",
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  });
+
+type Event = { title: string; starts_at: string; cancelled_at: string | null };
+
+export async function tellCalledOff(eventId: string): Promise<number> {
+  try {
+    const db = adb();
+    const [event, saved, next] = await Promise.all([
+      db
+        .from("live_events")
+        .select("title, starts_at, cancelled_at")
+        .eq("id", eventId)
+        .maybeSingle(),
+      db.from("live_event_rsvps").select("user_id").eq("event_id", eventId).limit(1000),
+      db
+        .from("live_events")
+        .select("starts_at")
+        .is("cancelled_at", null)
+        .neq("id", eventId)
+        .gt("starts_at", new Date().toISOString())
+        .order("starts_at")
+        .limit(1)
+        .maybeSingle(),
+    ]);
+    if (event.error || saved.error) throw new Error((event.error ?? saved.error)!.message);
+    const e = event.data as Event | null;
+    // put back in the meantime: nobody is told it is off
+    if (!e?.cancelled_at) return 0;
+    const ids = ((saved.data ?? []) as { user_id: string }[]).map((r) => r.user_id);
+    const after = (next.data as { starts_at: string } | null)?.starts_at;
+    let sent = 0;
+    for (let i = 0; i < ids.length; i += 200) {
+      const { data, error } = await db
+        .from("users")
+        .select("id, email")
+        .in("id", ids.slice(i, i + 200));
+      if (error) throw new Error(error.message);
+      for (const u of (data ?? []) as { id: string; email: string | null }[]) {
+        if (!u.email) continue;
+        // the moment it was called off is in the key: called off, put back and off again, they hear again
+        const key = `workshop-off:${eventId}:${e.cancelled_at}:${u.id}`;
+        if (!(await claimOnce(key, "workshop-off", undefined, "workshop-email"))) continue;
+        const mail = workshopOff({
+          title: e.title,
+          day: dayOf(e.starts_at),
+          next: after ? dayOf(after) : null,
+          url: `${appUrl()}/dashboard/student?page=schedule`,
+        });
+        const ok = await sendMail(u.email, mail).catch((err) => {
+          console.error("[workshops] a called-off email was not sent", err);
+          return false;
+        });
+        if (ok) sent += 1;
+      }
+    }
+    return sent;
+  } catch (e) {
+    console.error("[workshops] the called-off emails were not sent", e);
+    return 0;
+  }
+}

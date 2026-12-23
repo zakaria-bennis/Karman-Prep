@@ -885,6 +885,7 @@
   left: 82%;
 }
 .ks.lit[data-mode="dark"] .sc {
+  --a: #8fb0ff;
   background: var(--card-night);
 }
 .ks.lit[data-mode="dark"] .sc text {

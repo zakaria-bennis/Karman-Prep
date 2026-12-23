@@ -40,6 +40,9 @@ first; fix that; look again.
 - One clear subject, one strong light direction, near, middle and far, air between them.
 - **Calm in the middle:** cards cover the centre. Interest at the top, the sides and the bottom. On a tall phone
   the picture is cropped to its middle third, and that crop must hold up too.
+- **Words stand on it.** `place-stills.mjs` prints how dark the day and how bright the night are behind the cards, and
+  says when either is past what the portal's small gray words can stand. Fix it in the picture (light, air, mist), not
+  with a white veil.
 - Always moving, slowly; nothing flashes. `time` grows for hours: no jump, no reset, no dissolve.
 - Night is a real night: dark, blue, readable. Nothing neon, no outer space, no lens flare, no four-pointed stars.
 - No AI-generated pictures. Nothing man-made, no people, no words. Free only.

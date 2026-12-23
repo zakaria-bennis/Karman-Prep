@@ -16,6 +16,7 @@
 // API version pinned via the `cal-api-version` header.
 // ============================================================
 
+import { giveUp } from "@/lib/integrations/outside";
 import type { CreateBookingParams, AvailableSlot, CalBookingResponse } from "./types";
 import { CalAdapterError } from "./types";
 
@@ -67,6 +68,7 @@ async function callCal<T>(opts: RequestOptions): Promise<T> {
   let res: Response;
   try {
     res = await fetch(url, {
+      signal: giveUp(),
       method,
       headers: {
         Authorization: `Bearer ${bearerToken}`,
