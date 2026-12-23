@@ -548,6 +548,8 @@ def standing(scan, radius, high):
     o.data.vertices.foreach_set("co", v.ravel())
     steps = np.arange(1.0 * size, v[:, 2].max(), 0.4)
     ring = [v[np.abs(v[:, 2] - h) < 0.3] for h in steps]
+    full = [k for k, p in enumerate(ring) if len(p) > 5]  # some scans have few points high up
+    steps, ring = steps[full], [ring[k] for k in full]
     x, y = (np.array([np.median(p[:, k]) for p in ring]) for k in (0, 1))
     wide = np.array([np.median(np.hypot(p[:, 0] - a, p[:, 1] - b)) for p, a, b in zip(ring, x, y)]) / radius
     top = steps[-1]
