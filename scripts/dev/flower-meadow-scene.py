@@ -29,21 +29,21 @@ def ground(x, y):
     """The measured hill with the small rise and fall of turf on it."""
     near = np.exp(-np.hypot(x, y) / 260)
     level = near * 0.85 * (land([8.0], [60.0]) - land([-8.0], [60.0])) / 16  # it falls away to one side: less so here
-    return land(x, y) - level * x + near * (m.over(lump, x, y, 26) * 0.05 + m.over(swell, x, y, 90) * 0.16 - BASE)
+    return land(x, y) - level * x + near * (m.over(lump, x, y, 34) * 0.08 + m.over(swell, x, y, 150) * 0.42 - BASE)
 
 
 BASE = 0.0
 BASE = float(ground(np.array([0.0]), np.array([0.0]))[0])
 
 # ---- the land: turf near by, woods and pastures, then rock
-ahead, across = np.meshgrid(np.concatenate([np.geomspace(0.6, 2500, 600), np.geomspace(2510, 9500, 1500)]), np.linspace(-1, 1, 2000), indexing="ij")
+ahead, across = np.meshgrid(np.concatenate([np.geomspace(0.6, 2500, 500), np.geomspace(2510, 8500, 1150)]), np.linspace(-1, 1, 1600), indexing="ij")
 side = across * (ahead * 0.68 + 2)
 z = ground(side, ahead)
 q = 14.0
 slant = np.degrees(np.arctan(np.hypot(land(side + q, ahead) - land(side - q, ahead), land(side, ahead + q) - land(side, ahead - q)) / 2 / q))
 cliff = m.crags()
 steep = np.clip((slant - 38) / 14, 0, 1)
-z += np.clip((slant - 43) / 16, 0, 1) * np.clip((ahead - 2300) / 1200, 0, 1) * np.clip((z - 150) / 650, 0.25, 1) * m.craggy(cliff, side, ahead, z, ((1500, 20), (640, 7), (270, 2.8), (120, 1.3)))
+z += np.clip((slant - 43) / 16, 0, 1) * np.clip((ahead - 2300) / 1200, 0, 1) * np.clip((z - 150) / 650, 0.25, 1) * m.craggy(cliff, side, ahead, z, ((1500, 20), (640, 9), (270, 3.4), (120, 1.0)))
 woody, patchy = m.soft(9, 6), m.soft(3.5, 7)
 
 
@@ -108,11 +108,11 @@ grow("forest", far, mix, 3200, 7500, 11, 1.1, 2.0)
 # young firs close the edges of the woods down to the ground, and stand about in the pasture
 x, y = m.places(330, 2600, 6.5, HALF, 40)
 want = wood(x, y)
-ok = rng.uniform(size=len(x)) < np.where(want > 0.22, 0.75 * np.exp(-(((want - 0.36) / 0.16) ** 2)), 0.004)
+ok = rng.uniform(size=len(x)) < np.where(want > 0.22, 0.8 * np.exp(-(((want - 0.40) / 0.22) ** 2)), 0.004)
 x, y = x[ok], y[ok]
 ok = m.seen(x, y, land, EYE, 8, 1)
 tall = max(o.dimensions.z for o in young)
-m.spread("young firs", young, x[ok], y[ok], land, rng.uniform(2.0, 9.0, ok.sum()) / tall, None, 0.2, 0.0, 0.03)
+m.spread("young firs", young, x[ok], y[ok], land, rng.uniform(2.5, 15.0, ok.sum()) / tall, None, 0.2, 0.0, 0.03)
 
 # ---- the meadow
 green = dict(hue=0.512, sat=1.12, value=2.0, through=0.5)
@@ -151,7 +151,7 @@ def bloom(kind, lod, number, wide, low, high, seed, clump=0.6):
     return m.patch(kind, [(kinds, M[kind], number, low, high, clump)], wide, 0.14, seed, True)
 
 
-tiers = [(0.9, 7, 0.55, 0, 1.0, 1.0, 3), (7, 34, 1.5, 1, 0.85, 1.05, 3), (34, 150, 4.5, 2, 0.5, 1.2, 3), (150, 620, 14, 2, 0.13, 1.9, 2)]
+tiers = [(0.9, 7, 0.55, 0, 1.0, 1.0, 3), (7, 34, 1.5, 1, 0.85, 1.05, 3), (34, 150, 4.5, 2, 0.5, 1.2, 3), (150, 620, 11, 2, 0.13, 1.9, 2)]
 for start, end, wide, lod, thin, big, kinds in tiers:
     x, y = m.places(start, end, wide * 1.22, HALF, wide)
     keep = m.seen(x, y, ground, EYE, 0.8, 0.3) & (wood(x, y) < 0.35)
@@ -162,14 +162,14 @@ bush = kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD2" for k in "abcd"]) 
 m.freshen(bush, 0.50, 1.1, 1.5)
 x, y = m.places(75, 1500, 8, HALF, 20)
 gather = m.over(m.soft(16, 21), x, y, 520) + 0.6 * m.over(m.soft(6, 22), x, y, 300)
-ok = rng.uniform(size=len(x)) < np.clip((gather - 1.15) * 0.5, 0.0015, 0.5)
+ok = rng.uniform(size=len(x)) < np.clip((gather - 1.0) * 0.5, 0.003, 0.5)
 x, y = x[ok], y[ok]
 ok = m.seen(x, y, ground, EYE, 2, 0.5)
 m.spread("bushes", bush, x[ok], y[ok], ground, rng.uniform(0.5, 1.15, ok.sum()), None, 0.1, 0.0, 0.05)
-rank = [(m.plants("nettle_plant", "tall_._LOD2"), m.leaves("nettle_plant", patches=False, hue=0.49, value=1.5), 7, 2.2, 3.6), (m.plants("shrub_03", "_[abcd]_LOD2"), M["spike"], 4, 1.2, 2.2)]
+rank = [(m.plants("grass_medium_02", "02_[de]$"), tuft, 9, 1.6, 2.6), (m.plants("grass_medium_01", "01_tall_._LOD2"), blade, 40, 1.9, 2.9), (m.plants("nettle_plant", "tall_._LOD2"), m.leaves("nettle_plant", patches=False, hue=0.49, value=1.5), 7, 2.2, 3.6), (m.plants("shrub_03", "_[abcd]_LOD2"), M["spike"], 4, 1.2, 2.2)]
 x, y = m.places(40, 700, 6, HALF, 10)
 gather = m.over(m.soft(12, 23), x, y, 260)
-ok = (rng.uniform(size=len(x)) < np.clip((gather - 0.9) * 0.8, 0.0, 0.8)) & m.seen(x, y, ground, EYE, 0.8, 0.3)
+ok = (rng.uniform(size=len(x)) < np.clip((gather - 0.45) * 0.8, 0.02, 0.85)) & m.seen(x, y, ground, EYE, 0.8, 0.3)
 m.spread("tall growth", [m.patch("rank", rank, 3.2, 0.12, k, True) for k in range(3)], x[ok], y[ok], ground, 1.0, wide=2)
 
 # flowers stand in drifts: each kind has its own map of where it likes to be

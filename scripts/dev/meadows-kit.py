@@ -3,6 +3,7 @@
 Grass is scanned tufts gathered into round patches, a few kinds of each, laid by the hundred: fine near the eye,
 coarser and wider farther off, so there is real grass for a kilometre before the ground's own picture takes over.
 """
+import gc
 import importlib
 import math
 import os
@@ -170,9 +171,9 @@ def leaves(asset, hue=0.5, sat=1.0, value=1.0, through=0.4, dry=0.0, straw=(0.42
     c = p.tone(c, p.sum("ADD", hue, p.sum("MULTIPLY", p.sum("SUBTRACT", own, 0.5), 0.035 * vary)), sat, p.sum("MULTIPLY", much, value))
     # ground is never one green: patches a few strides wide, and wider ones, are darker or yellower
     where = p.node("ShaderNodeNewGeometry").outputs["Position"]
-    small, large = (p.node("ShaderNodeTexNoise", where, None, k, 3.0).outputs[0] for k in (0.16, 0.035))
-    patchy = p.sum("ADD", p.sum("MULTIPLY", small, 0.5), p.sum("MULTIPLY", large, 0.5))
-    c = p.mix(1.0, c, p.ramp(patchy, (0.36, (0.60, 0.70, 0.62)), (0.5, (1.0, 1.0, 1.0)), (0.64, (1.32, 1.14, 0.92))), "MULTIPLY") if patches else c
+    small, large, wide = (p.node("ShaderNodeTexNoise", where, None, k, 3.0).outputs[0] for k in (0.16, 0.035, 0.010))
+    patchy = p.sum("ADD", p.sum("MULTIPLY", small, 0.3), p.sum("ADD", p.sum("MULTIPLY", large, 0.4), p.sum("MULTIPLY", wide, 0.3)))
+    c = p.mix(1.0, c, p.ramp(patchy, (0.40, (0.44, 0.58, 0.50)), (0.5, (1.0, 1.0, 1.0)), (0.60, (1.42, 1.18, 0.90))), "MULTIPLY") if patches else c
     if dry:
         grey = p.node("ShaderNodeRGBToBW", c).outputs[0]
         old = p.mix(1.0, p.sum("ADD", 0.25, p.sum("MULTIPLY", grey, 5.0)), (*straw, 1), "MULTIPLY")
@@ -362,8 +363,8 @@ def craggy(cliff, x, y, z, sizes):
     """How much higher or lower rock stands; `sizes`: (metres wide, metres high) from large to small."""
     up, total = y + z * 1.5, 0
     for k, (wide, high) in enumerate(sizes):
-        c, s = math.cos(0.35 + k), math.sin(0.35 + k)
-        total = total + over(cliff, c * x - s * up, s * x + c * up, wide) * high
+        c, s = math.cos(0.22 * k - 0.2), math.sin(0.22 * k - 0.2)
+        total = total + over(cliff, c * x - s * up + 431 * k, (s * x + c * up) * 0.36, wide) * high  # tall faces, not knobs
     return total
 
 
@@ -373,7 +374,13 @@ def shoot(out, width, height, samples, eye, pitch, half):
         r = bpy.context.scene.render
         r.use_border = r.use_crop_to_border = True
         r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = map(float, os.environ["PLACE_CROP"].split())
-    bpy.context.scene.cycles.sample_clamp_indirect = 6
+    c = bpy.context.scene.cycles
+    c.sample_clamp_indirect, c.debug_use_compact_bvh = 6, True
+    # the numbers it was all built from are not needed to draw it: a gigabyte
+    scene = vars(sys.modules["__main__"])
+    for key in [k for k, v in scene.items() if isinstance(v, (np.ndarray, Land))]:
+        del scene[key]
+    gc.collect()
     kit.render(out, width, height, samples, eye, pitch, half)
 
 
