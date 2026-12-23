@@ -1,0 +1,242 @@
+"""Broad-leaved trees whose every leaf is a photograph of a real one, for the woods.
+
+ambientCG's leaf sets (CC0) are sheets of real leaves, each photographed flat. `leaves` cuts every leaf out along its
+own edge; `tree` grows a trunk in scanned bark that divides as trees do, down to twigs, and hangs those leaves on them;
+`fallen` lays them on the ground by the ten thousand, curled as dry leaves curl.
+"""
+import glob
+import importlib.util
+import math
+import os
+
+import bpy
+import cv2
+import numpy as np
+from mathutils import Vector
+from mathutils.geometry import tessellate_polygon
+
+spec = importlib.util.spec_from_file_location("woods", os.path.join(os.path.dirname(os.path.abspath(__file__)), "woods-kit.py"))
+woods = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(woods)
+kit = woods.kit
+
+
+def sheet(name, value=1.0, saturation=1.0, through=0.5, hue=0.5):
+    """The material of a leaf set: light falls on a leaf and also through it. Every leaf has its own shade."""
+    folder = f"{kit.ASSETS}/{name}"
+    m = bpy.data.materials.new(name + " leaf")
+    m.use_nodes = True
+    t = m.node_tree
+    new, link = t.nodes.new, t.links.new
+    photo, own, split, grade, skin, glow, mix = (new("ShaderNode" + n) for n in (
+        "TexImage", "Attribute", "SeparateColor", "HueSaturation", "BsdfPrincipled", "BsdfTranslucent", "MixShader"))  # fmt: skip
+    photo.image = bpy.data.images.load(glob.glob(folder + "/*_Color.jpg")[0], check_existing=True)
+    own.attribute_name = "own"
+    link(own.outputs["Color"], split.inputs[0])
+
+    def ranged(socket, low, high, to):
+        n = new("ShaderNodeMapRange")
+        n.inputs[3].default_value, n.inputs[4].default_value = low, high
+        link(socket, n.inputs[0])
+        link(n.outputs[0], to)
+
+    ranged(split.outputs[0], value * 0.6, value * 1.3, grade.inputs["Value"])
+    ranged(split.outputs[1], saturation * 0.75, saturation * 1.1, grade.inputs["Saturation"])
+    ranged(split.outputs[2], hue - 0.018, hue + 0.012, grade.inputs["Hue"])
+    link(photo.outputs[0], grade.inputs["Color"])
+    link(grade.outputs[0], skin.inputs["Base Color"])
+    link(grade.outputs[0], glow.inputs[0])
+    skin.inputs["Roughness"].default_value, skin.inputs["Specular IOR Level"].default_value = 0.5, 0.3
+    mix.inputs[0].default_value = through
+    link(skin.outputs[0], mix.inputs[1])
+    link(glow.outputs[0], mix.inputs[2])
+    link(mix.outputs[0], next(n for n in t.nodes if n.type == "OUTPUT_MATERIAL").inputs["Surface"])
+    return m
+
+
+def leaves(name, long=0.11, fine=0.012):
+    """Every leaf on a sheet: its outline (stalk at the origin, growing along y, `long` metres), where that lies on the
+    photograph, and its triangles. `fine`: how closely the outline follows the edge, as a share of the leaf."""
+    mask = cv2.imread(glob.glob(f"{kit.ASSETS}/{name}/*_Opacity.jpg")[0], 0) > 128
+    h, w = mask.shape
+    n, label, stats, _ = cv2.connectedComponentsWithStats(mask.astype("u1"))
+    found = []
+    for k in range(1, n):
+        if stats[k, 4] < h * w * 0.004:
+            continue
+        one = np.pad((label == k).astype("u1"), 40)
+        blade = cv2.morphologyEx(one, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (25, 25)))
+        middle = np.argwhere(blade).mean(0)
+        stalk = np.argwhere((one > 0) & (cv2.dilate(blade, np.ones((5, 5), "u1")) == 0))
+        if not len(stalk):
+            continue
+        tip = stalk[np.linalg.norm(stalk - middle, axis=1).argmax()]
+        size = np.linalg.norm(np.argwhere(one) - tip, axis=1).max()
+        edge = max(cv2.findContours(one, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0], key=len)
+        edge = cv2.approxPolyDP(edge, size * fine, True)[:, 0].astype(float)
+        up = (middle - tip)[::-1] / np.linalg.norm(middle - tip)
+        rel = edge - tip[::-1]
+        x, y = rel @ [-up[1], up[0]], rel @ up
+        flat = np.stack([x, y], -1) / size * long
+        uv = np.stack([(edge[:, 0] - 39.5) / w, 1 - (edge[:, 1] - 39.5) / h], -1)
+        tris = np.array(tessellate_polygon([[Vector((*p, 0)) for p in flat]]))
+        found.append((flat, uv, tris))
+    print(name, len(found), "leaves,", sum(len(f[2]) for f in found) // len(found), "faces each", flush=True)
+    return found
+
+
+def bent(flat, r, much=1.0):
+    """A flat leaf as it really hangs or lies: folded a little on its middle vein, and curled along it."""
+    long = flat[:, 1].max()
+    fold, curl, twist = r.uniform(-0.1, 0.5) * much, r.normal(-0.5, 0.8) * much / long, r.normal(0, 3.0) * much
+    x, y = flat[:, 0], flat[:, 1]
+    return np.stack([x, y, fold * np.abs(x) + curl * y**2 * 0.6 + twist * x * y + much * 0.004 * np.sin(x * 90 + y * 70 + r.uniform(0, 6))], -1)
+
+
+def surface_of(name, parts, material):
+    """One mesh of many leaves: parts are (points n x 3, uv, triangles, own shade)."""
+    counts = [len(p[0]) for p in parts]
+    start = np.repeat(np.concatenate([[0], np.cumsum(counts)[:-1]]), [len(p[2]) for p in parts])
+    verts, uv = np.concatenate([p[0] for p in parts]), np.concatenate([p[1] for p in parts])
+    tris = np.concatenate([p[2] for p in parts]) + start[:, None]
+    m = bpy.data.meshes.new(name)
+    m.vertices.add(len(verts))
+    m.vertices.foreach_set("co", verts.astype("f4").ravel())
+    m.loops.add(tris.size)
+    m.loops.foreach_set("vertex_index", tris.astype("i4").ravel())
+    m.polygons.add(len(tris))
+    m.polygons.foreach_set("loop_start", np.arange(0, tris.size, 3, dtype="i4"))
+    m.uv_layers.new(name="UVMap").data.foreach_set("uv", uv[tris.ravel()].astype("f4").ravel())
+    shade = np.repeat(np.array([[*p[3], 1] for p in parts], "f4"), counts, 0)
+    m.attributes.new("own", "FLOAT_COLOR", "POINT").data.foreach_set("color", shade.ravel())
+    m.update(calc_edges=True)
+    m.materials.append(material)
+    return bpy.data.objects.new(name, m)
+
+
+def fallen(name, height, sheets, count, box, r, long=(0.8, 1.25), keep=None):
+    """Leaves on the ground: `sheets` are (leaves, material, share)."""
+    kinds, share = [], []
+    for found, material, part in sheets:
+        for k, (flat, uv, tris) in enumerate(found * 2):
+            kinds.append(surface_of(f"fallen {material.name} {k}", [(bent(flat, r, 0.5), uv, tris, r.uniform(size=3))], material))
+            share.append(part / len(found))
+    return woods.strew(name, kinds, height, count, box, long, share, keep, -0.006, 0.10)
+
+
+def tube(points, wide, sides, across):
+    """A branch: rings round a line, with room for bark."""
+    d = np.gradient(points, axis=0)
+    d /= np.linalg.norm(d, axis=1, keepdims=True) + 1e-9
+    side = np.cross(d, [0.31, 0.17, 0.93])
+    side /= np.linalg.norm(side, axis=1, keepdims=True) + 1e-9
+    other = np.cross(d, side)
+    a = np.linspace(0, math.tau, sides + 1)
+    ring = side[:, None] * np.cos(a)[None, :, None] + other[:, None] * np.sin(a)[None, :, None]
+    verts = points[:, None] + ring * wide[:, None, None]
+    along = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(points, axis=0), axis=1))])
+    uv = np.stack(np.broadcast_arrays(a[None] / math.tau * max(wide[0] * 6.3, 0.12), along[:, None]), -1) / across
+    i = np.arange(verts.shape[0] * verts.shape[1]).reshape(verts.shape[:2])
+    faces = np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]], -1).reshape(-1, 4)
+    return verts.reshape(-1, 3), faces, uv.reshape(-1, 2)
+
+
+def tree(name, seed, high, radius, sheets, bark, across=1.0, crown=4.0, first=0.4, full=1.0, detail=1.0, lean=0.03, leafy=1.0):
+    """One tree. `high` metres, `radius` of the trunk, `crown` how far its branches reach, `first` where they begin
+    (share of the height), `full` how closely they stand, `leafy` the share of leaves still on. `sheets` as in fallen."""
+    r = np.random.default_rng(seed + 400)
+    waves = [(r.normal(0, 0.22) * high / 20 / k, r.uniform(0.2, 0.5) * k, r.uniform(0, 6), r.uniform(0, 6)) for k in (1, 2, 3)]
+    tilt = r.normal(0, lean, 2)
+
+    def path(h):
+        h = np.maximum(np.asarray(h, float), 0)
+        off = [tilt[0] * h, tilt[1] * h]
+        for much, speed, p, q in waves:
+            off[0] = off[0] + much * (np.sin(h * speed + p) - math.sin(p)) * np.minimum(h / 4, 1)
+            off[1] = off[1] + much * (np.sin(h * speed + q) - math.sin(q)) * np.minimum(h / 4, 1)
+        return off
+
+    taper = lambda h: np.clip(1 - np.maximum(h, 0) / high, 0.012, 1) ** 0.75  # noqa: E731
+    bole = woods.trunk(name, radius, high * 0.93, bark, across, 0.02, 0.7, int(260 * detail), int(700 * detail), seed, True, 5, path, taper)
+    tubes, ends = [], []
+
+    def branch(p, d, length, wide, level):
+        """Grows one and all that springs from it; a shoot of the last level carries leaves."""
+        n = max(4, int(length / (0.28 if level == 1 else 0.16)))
+        step, at, line = length / n, np.array(p, float), [np.array(p, float)]
+        d = np.array(d, float)
+        for i in range(n):
+            d = d + r.normal(0, 0.13 if level == 1 else 0.2, 3) + [0, 0, (0.045 if level == 1 else 0.02) * (1 if d[2] < 0.75 else -1)]
+            d /= np.linalg.norm(d)
+            at = at + d * step
+            line.append(at)
+            share = (i + 1) / n
+            if level < 3 and share > (0.22 if level == 1 else 0.12):
+                chance = step * full * (3.4 if level == 1 else 4.6)
+                for _ in range(int(chance + r.uniform())):
+                    side = np.cross(d, [0, 0, 1]) * r.choice([-1, 1]) + r.normal(0, 0.3, 3)
+                    out = d * r.uniform(0.5, 1.0) + side * r.uniform(0.6, 1.1)
+                    branch(at, out / np.linalg.norm(out), max(length * (1.05 - share) * r.uniform(0.3, 0.6), 0.25), wide * (1 - share * 0.8) * 0.5, level + 1)
+            elif level == 3:
+                ends.append((at, d))
+        if level < 3:
+            ends.append((at, d))
+        line = np.array(line)
+        thin = np.maximum(wide * (1 - np.linspace(0, 0.9, n + 1)), 0.0016)
+        tubes.append(tube(line, thin, {1: 8, 2: 5, 3: 3}[level], across))
+
+    h, turn = high * first, r.uniform(0, 6)
+    while h < high * 0.9:
+        t = (h / high - first) / (1 - first)
+        reach = crown * max(1 - ((t - 0.42) / 0.66) ** 2, 0.12) ** 0.5 * r.uniform(0.55, 1.15)  # a round head
+        turn += 2.4 + r.normal(0, 0.5)
+        steep = r.uniform(0.35, 0.85) + 0.9 * t
+        d = np.array([math.cos(turn), math.sin(turn), steep])
+        off = path(h)
+        branch((float(off[0]), float(off[1]), h), d / np.linalg.norm(d), reach, radius * float(taper(h)) * r.uniform(0.3, 0.5), 1)
+        h += r.uniform(0.25, 0.75) * high / 20 / full
+    counts = np.cumsum([0] + [len(t[0]) for t in tubes[:-1]])
+    wood = woods.quads(name + " wood", np.concatenate([t[0] for t in tubes]), np.concatenate([t[1] + c for t, c in zip(tubes, counts)]))
+    wood.data.uv_layers.new(name="UVMap")
+    faces = np.concatenate([t[1] + c for t, c in zip(tubes, counts)])
+    wood.data.uv_layers[0].data.foreach_set("uv", np.concatenate([t[2] for t in tubes])[faces.ravel()].astype("f4").ravel())
+    wood.data.materials.append(bark)
+    bpy.context.scene.collection.objects.unlink(wood)
+
+    made, share = [bole, wood], np.array([s[2] for s in sheets], float)
+    hung = [[] for _ in sheets]
+    mood = r.uniform(size=3) * 0.4  # a whole branch turns together, more or less
+    for at, d in ends:
+        if r.uniform() < 0.08:
+            mood = r.uniform(size=3) * 0.4
+        which = r.choice(len(sheets), p=share / share.sum())
+        found, _, _ = sheets[which]
+        for _ in range(r.binomial(9, leafy)):
+            flat, uv, tris = found[r.integers(len(found))]
+            v = bent(flat, r, 0.7) * r.uniform(0.65, 1.15)
+            # it grows out and away from the twig, hangs a little, and turns its face to the light
+            out = d * 0.5 + np.cross(d, [0, 0, 1]) * r.choice([-1, 1]) + r.normal(0, 0.45, 3) - [0, 0, 0.35]
+            out /= np.linalg.norm(out)
+            face = np.array([0, 0, 1.0]) + r.normal(0, 0.38, 3)
+            face -= out * (face @ out)
+            face /= np.linalg.norm(face)
+            v = at - d * r.uniform(0, 0.26) + r.normal(0, 0.03, 3) + v @ np.stack([np.cross(out, face), out, face])
+            hung[which].append((v, uv, tris, np.clip(mood + r.uniform(size=3) * 0.6, 0, 1)))
+    for parts, (_, material, _) in zip(hung, sheets):
+        if parts:
+            made.append(surface_of(f"{name} {material.name}", parts, material))
+    print(name, len(ends), "twigs,", sum(map(len, hung)), "leaves", flush=True)
+    return joined(name, made)
+
+
+def joined(name, objects):
+    """Trunk, branches and leaves as one object, so that the whole tree can be scattered."""
+    whole = objects[0]
+    for o in objects:
+        if o.name not in bpy.context.scene.collection.objects:
+            bpy.context.scene.collection.objects.link(o)
+    with bpy.context.temp_override(active_object=whole, selected_editable_objects=objects):
+        bpy.ops.object.join()
+    bpy.context.scene.collection.objects.unlink(whole)
+    whole.name = name
+    return whole
