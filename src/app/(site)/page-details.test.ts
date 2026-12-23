@@ -16,10 +16,10 @@ vi.mock("@/lib/reserve/service", () => ({ openReservation: vi.fn() }));
 vi.mock("@/app/(site)/reserve/actions", () => ({}));
 vi.mock("@/app/(site)/lead-actions", () => ({}));
 
-const PAGES = import.meta.glob<{ metadata?: Metadata }>("./**/page.tsx");
+const PAGES = import.meta.glob("./**/page.tsx");
 const load = async (route: string) => {
   const found = PAGES[route === "/" ? "./page.tsx" : `.${route}/page.tsx`];
-  return (await found()).metadata as Metadata;
+  return ((await found()) as { metadata: Metadata }).metadata;
 };
 const listed = sitemap().map(({ url }) => url.slice(siteOrigin().length) || "/");
 

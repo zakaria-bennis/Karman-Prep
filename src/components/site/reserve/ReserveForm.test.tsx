@@ -132,6 +132,6 @@ describe("the choices from a keyboard", () => {
     expect(payForSeat).not.toHaveBeenCalled();
     fireEvent.click(pay()[1]); // Space on the one already picked
     await waitFor(() => expect(payForSeat).toHaveBeenCalledTimes(1));
-    expect(vi.mocked(payForSeat).mock.calls[0][0].payment).toBe("installments");
+    expect(vi.mocked(payForSeat).mock.calls[0][0]).toMatchObject({ payment: "installments" });
   });
 });
