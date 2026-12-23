@@ -390,3 +390,38 @@ def sun(left, high, power=None):
     o.rotation_euler = (math.radians(90 - high), 0, math.radians(left) + math.pi)
     if power is not None:
         o.data.energy = power
+
+
+def stars(asset, turn, level=0.034):
+    """Lights the place, and what its water mirrors, with the photographed night that plate.py lays behind the land:
+    `turn` as in PLACE_STARS. `level`: how bright the middle of the sky is. The lamp is the moon: aim it with `sun`."""
+    scene = bpy.context.scene
+    img = bpy.data.images.load(f"{kit.ASSETS}/{asset}/{asset}.hdr")
+    w, h = img.size
+    pix = np.empty(w * h * 4, "f4")
+    img.pixels.foreach_get(pix)
+    above = pix.reshape(h, w, 4)[h * 5 // 8 :, :, :3] @ np.array([0.2126, 0.7152, 0.0722], "f4")
+    world = bpy.data.worlds.new("sky")
+    scene.world = world
+    world.use_nodes = True
+    nodes, link = world.node_tree.nodes, world.node_tree.links.new
+    photo, place_, where = (nodes.new("ShaderNode" + k) for k in ("TexEnvironment", "Mapping", "TexCoord"))
+    photo.image = img
+    link(where.outputs["Generated"], place_.inputs[0])
+    link(place_.outputs[0], photo.inputs[0])
+    link(photo.outputs[0], nodes["Background"].inputs[0])
+    nodes["Background"].inputs[1].default_value = level / float(np.median(above))
+    place_.inputs["Rotation"].default_value = (0, 0, -math.radians(turn) - math.pi / 2)
+    lamp = bpy.data.lights.new("sun", "SUN")
+    lamp.angle, lamp.color = 0.009, (0.93, 0.97, 1)
+    scene.collection.objects.link(bpy.data.objects.new("sun", lamp))
+
+
+def photograph(out, width, height, samples, eye, pitch, half, night=False):
+    """The finished picture; by night without its sky, which plate.py lays in from the photograph. CROP="left,right,
+    bottom,top" (0 to 1) draws only that part, at the full picture's own fineness."""
+    if os.environ.get("CROP"):
+        r = bpy.context.scene.render
+        r.use_border = r.use_crop_to_border = True
+        r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = map(float, os.environ["CROP"].split(","))
+    kit.render(out, width, height, samples, eye, pitch, half, clear=night)

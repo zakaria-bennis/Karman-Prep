@@ -5,10 +5,12 @@ and trees are scanned. public/places/sea-stacks/CREDITS.md names it all.
     A=scripts/dev/places/assets.py
     python scripts/dev/sea-stacks-rock.py
     python scripts/dev/deserts-kit.py scans 4K Rock026
-    python $A 8k kloofendal_28d_misty_puresky qwantani_moonrise_puresky
+    python $A 8k aristea_wreck_puresky
+    python $A 4k aarfontein_night    (and once more at 16k, as aarfontein_night_16k.hdr, for plate.py)
     python $A 4k marble_cliff_02 marble_cliff_03 marble_cliff_05 rock_face_03 damp_beach_sand coast_sand_02 aerial_grass_rock
     python $A 1k fir_tree_01
-    for l in day night; do python scripts/dev/sea-stacks-scene.py $l /tmp/stacks/sea-stacks-$l.exr 1920 1200 72; done
+    python $A 2k namaqualand_boulder_02 namaqualand_boulder_03 namaqualand_boulder_04 namaqualand_boulder_06 boulder_01
+    for l in day night; do python scripts/dev/sea-stacks-scene.py $l /tmp/stacks/sea-stacks-$l.exr 2560 1600 192; done
 """
 import importlib
 import math
@@ -44,7 +46,7 @@ def stone():
     up = p.node("SeparateXYZ", p.node("NewGeometry").outputs["True Normal"]).outputs[2]
     z = p.height()
     face = p.mix(0.5, p.scan("marble_cliff_02", "diff", 12, 0.0, True), p.scan("marble_cliff_05", "diff", 17, 0.6, True))
-    face = p.mix(0.45, p.tone(face, 0.42, 0.52), p.tone(p.scan("rock_face_03", "diff", 9, 0.3, True), 0.55, 0.50))
+    face = p.mix(0.45, p.tone(face, 0.40, 0.25), p.tone(p.scan("rock_face_03", "diff", 9, 0.3, True), 0.50, 0.24))
     big = p.scan("marble_cliff_05", "disp", 26, 0.9, True)
     face = p.mix(0.75, face, p.mix(p.ramp(big, 0.3, 0.62), (0.42, 0.41, 0.40), (1.12, 1.08, 1.03)), "MULTIPLY")
     cracks = p.scan("marble_cliff_02", "disp", 12, 0.0, True)
@@ -54,6 +56,10 @@ def stone():
     green = p.sum("MULTIPLY", p.ramp(p.sum("ADD", up, rough), 0.52, 0.74), p.ramp(p.sum("ADD", z, p.sum("MULTIPLY", rough, 14.0)), 11.0, 19.0))
     turf = p.mix(1.0, p.scan("aerial_grass_rock", "diff", 9, 0.7), (0.42, 0.52, 0.30), "MULTIPLY")
     face = p.mix(green, face, turf)
+    # old moss and lichen, gold and olive, on what leans back even a little
+    lichen = p.sum("MULTIPLY", p.ramp(p.sum("ADD", up, p.sum("MULTIPLY", rough, 1.5)), 0.12, 0.50), p.ramp(p.sum("ADD", z, p.sum("MULTIPLY", rough, 9.0)), 5.0, 12.0))
+    lichen = p.sum("MULTIPLY", lichen, p.ramp(p.scan("rock_face_03", "disp", 7, 1.3, True), 0.40, 0.62))
+    face = p.mix(p.sum("MULTIPLY", lichen, 0.75), face, p.mix(1.0, turf, (1.15, 0.95, 0.55), "MULTIPLY"))
     # black and wet where the sea reaches, then a paler band of barnacles above it
     ragged = p.sum("ADD", z, p.sum("MULTIPLY", p.sum("SUBTRACT", big, 0.5), 3.0))
     wet = p.sum("SUBTRACT", 1.0, p.ramp(ragged, 1.6, 3.6))
@@ -61,7 +67,7 @@ def stone():
     # the swell washes up its foot in broken white
     wash = p.sum("ADD", z, p.sum("MULTIPLY", p.sum("SUBTRACT", p.scan("marble_cliff_05", "disp", 19, 0.2, True), 0.5), 3.4))
     wash = p.sum("ADD", wash, p.sum("MULTIPLY", p.sum("SUBTRACT", p.scan("rock_face_03", "disp", 3.1, 0.6, True), 0.5), 1.4))
-    face = p.mix(p.sum("MULTIPLY", p.sum("SUBTRACT", 1.0, p.ramp(wash, 0.9, 1.8)), 0.85), face, (0.74, 0.77, 0.77))
+    face = p.mix(p.sum("MULTIPLY", p.sum("SUBTRACT", 1.0, p.ramp(wash, 0.5, 1.1)), 0.55), face, (0.62, 0.66, 0.66))
     p.bump(p.sum("ADD", cracks, p.sum("MULTIPLY", p.scan("rock_face_03", "disp", 2.6, 0.3, True), 0.3)), 0.5, 0.9)
     return p.finish(face, p.sum("SUBTRACT", 0.92, p.sum("MULTIPLY", wet, 0.5)))
 
@@ -130,7 +136,7 @@ sand = p.mix(0.35, p.tone(close, 0.75, 1.0), p.tone(wide, 0.6, 0.85))
 film_ = p.number("film")
 grain = p.sum("MULTIPLY", p.sum("SUBTRACT", p.scan("damp_beach_sand", "disp", 2.4, 1.0), 0.5), 0.5)
 mirror = p.ramp(p.sum("ADD", film_, grain), 0.42, 0.78)
-sand = p.mix(1.0, sand, p.mix(mirror, (0.80, 0.76, 0.70), (0.40, 0.38, 0.36)), "MULTIPLY")
+sand = p.mix(1.0, sand, p.mix(mirror, (0.46, 0.45, 0.435), (0.20, 0.20, 0.20)), "MULTIPLY")
 p.body.inputs["Specular IOR Level"].default_value = 0.5
 relief = p.sum("ADD", p.scan("damp_beach_sand", "disp", 2.4, 1.0), p.sum("MULTIPLY", p.scan("damp_beach_sand", "disp", 0.9, 0.3), 0.3))
 n = p.node("Bump")
@@ -152,14 +158,14 @@ look = dict(shallow=(0.050, 0.095, 0.092), deep=(0.020, 0.052, 0.066), body=0.22
 water = Water([*clouds, shore], EYE, HALF, [0.0], waves, (-42, 46, 12, 78), kit.ASSETS, not fine, down=22, foam=dict(strong=3.0, reach=3.4, fade=0.24, churn=0.8), fine=(0.014, 0.06), look=look)
 
 # the surf: long low waves that break in lines along the beach, whole here and broken there, each trailing its lace
-LINES = ((3.4, 0.04, 2.4, 0.62), (11.5, 0.12, 4.2, 0.55), (25, 0.24, 6.5, 0.44), (47, 0.42, 9.0, 0.42), (82, 0.60, 12.0, 0.34))  # out, tall, trail, how often
+LINES = ((3.4, 0.03, 4.2, 0.72, 0.035), (17, 0.16, 7.5, 0.46, -0.11), (52, 0.42, 12.0, 0.34, 0.16), (110, 0.60, 14.0, 0.24, -0.2))  # out, tall, trail, how often, how far askew: no two waves come in quite alike
 
 
 def surf(x, y):
     """How much new foam there is, and how high the water stands, in the breaking lines."""
     d, white, lift = out_to(x, y), 0, 0
-    for k, (off, tall, trail, often) in enumerate(LINES):
-        line = off * (1 + 0.16 * land.roll(x + 31 * k, 0 * x + 7 * k, 90 + 30 * k)) + 0.05 * off * land.roll(x, 0 * x + 3 * k, 19)
+    for k, (off, tall, trail, often, askew) in enumerate(LINES):
+        line = off + askew * x + 0.34 * off * land.roll(x + 31 * k, 0 * x + 7 * k, 90 + 30 * k) + 0.09 * off * land.roll(x, 0 * x + 3 * k, 19)
         swell = d - line  # the wave itself is smooth; only its foam is ragged
         u = swell + 0.10 * math.sqrt(off) * (land.roll(x, y * 0.6 + 5 * k, 5.3) + 0.6 * land.roll(x, y * 0.6 + 9 * k, 1.9))
         gate = np.clip((land.roll(x * 1.0 + 57 * k, 0 * x + 11 * k, 70 + 34 * k) + (often - 0.5) * 3.4) / 0.55, 0, 1)
@@ -187,11 +193,20 @@ co[:, 2] = np.minimum(co[:, 2], np.maximum(out_to(water.x, water.y), -3) * 0.035
 water.mesh.vertices.foreach_set("co", co.ravel())
 water.mesh.update()
 
+# pebbles and shell the tide has dropped, most of them small
+stones = importlib.import_module("heights-kit").boulders(0.35, 0.55, (0.95, 0.97, 1.0))
+n = 5200
+q = np.stack([rng.uniform(-1, 1, n), rng.uniform(2.4, 24, n)], -1)
+q[:, 0] *= q[:, 1] * 0.6 + 1.5
+q = q[(out_to(q[:, 0], q[:, 1]) < -0.4) & (rng.uniform(size=n) < np.clip(0.15 + 0.5 * land.roll(q[:, 0], q[:, 1] * 2, 9), 0.02, 0.9))]
+size = 0.012 + 0.016 * rng.pareto(1.9, len(q)).clip(0, 9)
+kit.scatter("pebbles", stones, np.stack([q[:, 0], q[:, 1], ground(q[:, 0], q[:, 1]) - size * 0.12], -1), size, [1] * 5, 0.5)["not_rock"] = True
+
 if light == "night":
-    land.sky("qwantani_moonrise_puresky", 58, 30, 2.2, (0.66, 0.78, 1), 0.26, 0.6)
+    land.stars("aarfontein_night", 20)
+    land.sun(70, 26, 0.9)
 else:
-    land.sky("kloofendal_28d_misty_puresky", 50, 27, 3.4, (1, 0.88, 0.72), 0.46, 9.0, (0.94, 1.0, 1.10), 1.7)
-    land.sun(76, 23, 5.2)
-scene.view_layers[0].cycles.denoising_store_passes = True
+    land.sky("aristea_wreck_puresky", 104, 47, 3.0, (1, 0.93, 0.84), 0.62, 9.0, (0.96, 1.0, 1.06), 1.1)
+    land.sun(74, 30, 3.4)
 scene.view_layers[0].use_pass_object_index = True
-kit.render(out, width, height, samples, EYE, PITCH, HALF)
+land.photograph(out, width, height, samples, EYE, PITCH, HALF, light == "night")
