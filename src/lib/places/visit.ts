@@ -29,6 +29,7 @@ export const PLACE_NAMES = [
   "great-canyon",
   "blue-ridges",
   "red-buttes",
+  "waterfall-pool",
   "winter-valley",
   "redwoods",
   "frost-meadow",
