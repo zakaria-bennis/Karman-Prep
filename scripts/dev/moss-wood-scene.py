@@ -25,7 +25,7 @@ light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.arg
 EYE, PITCH, HALF = 2.2, -3.0, 32.0
 kit.start()
 
-NEAR = ((-4.3, 7.0, 1.0, 0.4, 0), (5.4, 9.6, 1.0, 2.0, 1), (-9.5, 13, 1.0, 4.0, 2), (10.4, 16, 1.0, 1.0, 0), (-2.4, 18, 1.0, 3.0, 3), (3.6, 21, 1.0, 5.0, 2),
+NEAR = ((-4.3, 7.0, 1.0, 0.4, 0), (6.9, 11.5, 0.9, 2.0, 1), (-9.5, 13, 1.0, 4.0, 2), (10.4, 16, 1.0, 1.0, 0), (-2.4, 18, 1.0, 3.0, 3), (3.6, 21, 1.0, 5.0, 2),
         (-7.4, 25, 1.0, 0.9, 1), (0.6, 31, 1.0, 2.7, 4), (8.4, 29, 1.0, 5.9, 3), (-14, 21, 1.0, 1.9, 4))  # fmt: skip
 
 
@@ -53,7 +53,7 @@ cut = {n: trees.leaves(f"LeafSet{n}", long, 0.05) for n, long in SIZES.items()}
 green = {n: trees.sheet(f"LeafSet{n}", *how, turn=0.018, sheen=0.35) for n, how in {"014": (0.62, 0.95, 0.5, 0.49), "016": (0.55, 0.95, 0.5, 0.49), "024": (0.8, 1.1, 0.5, 0.48)}.items()}
 of = lambda **share: [(cut[k[1:]], green[k[1:]], v) for k, v in share.items()]  # noqa: E731
 beech, oak = of(_014=2, _024=3), of(_016=1)
-MOSS = (0.50, 0.68, 0.26)
+MOSS = (0.24, 0.34, 0.11)  # what shows between the strands is as dark as they are
 gray = woods.surface("trident_maple_bark", 1.1, 0.7, 0.7, (0.95, 1.0, 0.92), bump=0.012, uv=True)
 rough = woods.surface("jolcham_oak_bark_01", 1.0, 0.6, 0.8, (0.95, 1.0, 0.9), bump=0.03, uv=True)
 for m in (gray, rough):  # moss climbs the side the rain comes from
@@ -79,7 +79,7 @@ woods.strew("young", young, land, 520, (-110, 110, 8, 185), (0.5, 1.4), [3, 3, 2
 
 r = np.random.default_rng(12)
 short = trees.cushions(r, 3, 0.15, 1300)
-shaggy = trees.cushions(r, 3, 0.13, 900, 2.6, 0.06)  # what hangs on trunks
+shaggy = trees.cushions(r, 3, 0.12, 700, 1.9, 0.03)  # what hangs on trunks
 plump = trees.cushions(r, 3, 0.13, 1700, 1.3, 0.11)
 golden = woods.turned(short, "moss", 1.25, 1.0, (1.0, 0.92, 0.55), 0.3, 0.47)
 dull = woods.turned(short + plump, "moss", 0.6, 0.65, (1.0, 0.95, 0.7), 0.4, 0.49)
@@ -94,8 +94,8 @@ stones = []
 for x, y in trees.apart(NEAR, (-9, 9, 4.6, 17), 160, 0.8, lambda x, y: float(abs(x) < y * 0.62 + 0.5) * (0.75 if np.sin(x * 0.7) * np.sin(y * 0.6) > 0 else 0.2)):
     size = float(np.clip(rng.lognormal(-1.1, 0.5), 0.12, 0.85))
     stones.append(woods.put(woods.again(rocks[int(rng.integers(len(rocks)))]), x, y, float(land(x, y)) - 0.10, rng.uniform(0, 6), size, (rng.normal() * 0.2, rng.normal() * 0.2)))
-trees.clothe("moss on stones", stones, plump + golden + dull, 7000, r, (0, 0, 1), 0.25, (0.35, 1.0))
-trees.clothe("moss on trunks", close[:7], shaggy + short + golden, 11000, r, (-0.35, -0.55, 0.5), 0.35, (0.35, 1.0), 5.0)
+trees.clothe("moss on stones", stones, plump + golden + dull, 14000, r, (0, 0, 1), 0.0, (0.35, 1.0))
+trees.clothe("moss on trunks", close[:7], shaggy + short + golden, 26000, r, (-0.35, -0.55, 0.5), 0.0, (0.3, 0.9), 6.0)
 fallen = [woods.put(woods.every("tree_stump_01", "stump_01")[0], 2.5, 7.4, float(land(2.5, 7.4)) - 0.08, 0.4, 0.8)]
 fallen.append(woods.put(woods.every("dead_tree_trunk_02", "LOD1")[0], -1.2, 11.5, float(land(-1.2, 11.5)) - 0.12, 0.5, 1.2))
 trees.clothe("moss on wood", fallen, plump + dull, 2600, r, (0, 0, 1), 0.15, (0.4, 0.9))
@@ -103,14 +103,13 @@ ferns = trees.fernery(np.random.default_rng(3), 20)
 woods.strew("ferns", ferns, land, 420, (-30, 30, 4.2, 60), (0.4, 1.15), None, lambda x, y: np.clip(np.sin(x * 0.8) * np.sin(y * 0.5) * 2, 0, 1), 0.0, 0.25)
 woods.strew("tufts", woods.every("grass_medium_01", "LOD1"), land, 1300, (-26, 26, 2.2, 46), (0.4, 1.2), None, lambda x, y: np.clip(np.sin(x * 0.7 + 1) + np.sin(y * 0.6), 0, 1), 0.0, 0.2)
 small = [o for o in woods.every("celandine_01", "LOD1") if "geo" not in o.name]
-woods.strew("seedlings", [young[3], young[4]], land, 420, (-14, 14, 2.4, 24), (0.08, 0.30), None, None, 0.0, 0.1)
 woods.strew("celandine", small, land, 900, (-18, 18, 2.2, 26), (0.5, 1.1), None, lambda x, y: np.clip(np.sin(x * 1.1 + 3) * np.sin(y * 0.8) * 2, 0, 1), 0.0, 0.2)
 woods.strew("bark", woods.every("bark_debris_01", "LOD1"), land, 900, (-16, 16, 2.0, 28), (0.3, 1.1), None, None, -0.012, 0.25)
 woods.strew("twigs", woods.every("dry_branches_medium_01", ("_a", "_b", "_c")), land, 800, (-18, 18, 2.2, 30), (0.2, 1.1), None, None, -0.012, 0.25)
 for m in list(bpy.data.materials):  # moss lies on whatever has faced the sky long enough
     if m.use_nodes and any(k in m.name for k in ("stump", "dead_tree", "root_cluster", "rock_moss")):
         woods.whiten(m, 0.05, 0.45, 0.35, MOSS, "mossy_rock")
-woods.grade("moss_01", 0.95, 0.95, (0.95, 1.0, 0.7))
+woods.grade("moss_01", 1.5, 0.9, (0.97, 1.0, 0.7))
 woods.grade("grass_medium", 0.7, 0.85, (0.9, 1.0, 0.65))
 woods.grade("fern_02", 0.85, 0.9, (0.95, 1.0, 0.66))
 

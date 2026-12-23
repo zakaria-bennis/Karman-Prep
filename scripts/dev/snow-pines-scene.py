@@ -35,7 +35,7 @@ def land(x, y):
     z = z + 0.07 * np.sin(x * 1.7 + 1.9 * np.sin(y * 1.1)) * np.sin(y * 1.4 + 1.6 * np.sin(x * 0.8)) + 0.022 * np.sin(x * 4.7 + 2.2 * np.sin(y * 2.9)) * np.sin(y * 4.1 + 1.5 * np.sin(x * 2.3))
     for a, b, *_ in NEAR:
         d = np.hypot(x - a, y - b)
-        z = z - 0.16 * np.exp(-((d / 0.42) ** 2)) + 0.07 * np.exp(-(((d - 0.85) / 0.35) ** 2))
+        z = z - 0.24 * np.exp(-((d / 0.50) ** 2)) * (1 + 0.5 * np.sin(np.arctan2(y - b, x - a) + a)) + 0.09 * np.exp(-(((d - 1.0) / 0.40) ** 2))
     return z
 
 
@@ -75,7 +75,7 @@ pines = [
 for x, y, s, turn, k in NEAR:
     woods.put(woods.again(pines[k]), x, y, float(land(x, y)) - 0.05, turn, s)
 
-p = trees.apart(NEAR, (-130, 130, 28, 225), 3800, 4.4, lambda x, y: float(abs(x) < y * 0.7 + 12))
+p = trees.apart(NEAR, (-130, 130, 28, 225), 3800, 4.4, lambda x, y: float(abs(x) < y * 0.7 + 12) * (0.35 if x > 4 and y < 70 else 1))  # a way in for the sun
 kit.scatter("wood", pines, np.stack([p[:, 0], p[:, 1], land(p[:, 0], p[:, 1]) - 0.1], -1), rng.uniform(0.75, 1.2, len(p)), [4, 3, 4, 3, 2, 1], 0.02)
 firs = kit.grab("fir_tree_01", [f"fir_tree_01_{k}_LOD2" for k in "abc"])  # the dark wall behind
 q = trees.apart(NEAR, (-140, 140, 34, 225), 2600, 3.6, lambda x, y: float(abs(x) < y * 0.7 + 12) * float(np.clip((y - 30) / 60 + (abs(x) - 6) / 40, 0, 1)))
@@ -86,7 +86,9 @@ clear = lambda x, y: np.clip((np.abs(x - 0.6) - 3.0) / 3 + np.clip((y - 24) / 10
 woods.strew("young firs", young, land, 260, (-90, 90, 13, 150), (0.4, 1.5), None, clear, 0.2, 0.04)
 woods.strew("little firs", tiny, land, 60, (-26, 26, 6.5, 40), (0.6, 1.7), None, clear, 0.12, 0.05)
 woods.strew("twigs", woods.every("dry_branches_medium_01", ("_a", "_b", "_c")), land, 90, (-20, 20, 3.0, 30), (0.3, 0.9), None, None, 0.02, 0.25)
-woods.strew("flakes", woods.every("bark_debris_01", "LOD1"), land, 260, (-14, 14, 2.0, 24), (0.25, 0.8), None, None, 0.004, 0.2)
+shed = lambda x, y: np.clip(sum(np.exp(-np.hypot(x - a, y - b) / 0.7) for a, b, *_ in NEAR), 0.02, 1)  # noqa: E731
+woods.strew("flakes", woods.every("bark_debris_01", "LOD1"), land, 2600, (-14, 14, 2.0, 30), (0.08, 0.45), None, shed, 0.006, 0.25)
+woods.strew("needles", far, land, 1500, (-14, 14, 2.0, 30), (0.10, 0.35), None, shed, 0.0, 0.5)
 woods.strew("dropped sprays", far, land, 120, (-14, 14, 2.4, 26), (0.3, 0.7), None, None, 0.0, 0.3)
 rocks = woods.every("rock_moss_set_01", tuple(f"rock0{k}" for k in range(1, 7)))
 for x, y, s, turn, k in ((3.4, 7.4, 0.34, 1.0, 1), (-5.4, 10.4, 0.5, 0.4, 2)):
@@ -98,8 +100,8 @@ for m in list(bpy.data.materials):
 if light == "night":
     woods.moonlit(-36, 27)
 else:
-    kit.sky("qwantani_sunrise_puresky", -36, 14, 0.0, (1, 1, 1), 0.42)
-    woods.lamp(-36, 17, 13, (1, 0.78, 0.52), 0.5)
+    kit.sky("qwantani_sunrise_puresky", -36, 14, 0.0, (1, 1, 1), 0.5)
+    woods.lamp(-36, 21, 24, (1, 0.78, 0.52), 0.5)
 woods.corner()
 woods.steady()
 woods.lens(HALF, 10, 2.8)

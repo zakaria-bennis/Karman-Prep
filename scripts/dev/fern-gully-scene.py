@@ -50,7 +50,7 @@ def wall(x, y):
 
 stones = []
 for x, y in trees.apart(((0, 0),), (-8, 8, 3.2, 17), 260, 0.75, lambda x, y: float(wall(x, y)) * 0.6 * float(abs(x) < y * 0.75 + 0.6)):
-    size = float(np.clip(rng.lognormal(-0.75, 0.45), 0.15, 1.05))
+    size = float(np.clip(rng.lognormal(-0.75, 0.45), 0.15, 0.75))
     stones.append(woods.put(woods.again(rocks[int(rng.integers(len(rocks)))]), x, y, float(land(x, y)) - 0.2, rng.uniform(0, 6), size, (rng.normal() * 0.3, rng.normal() * 0.3)))
 woods.strew("rocks", rocks, land, 330, (-15, 15, 16, 55), (0.2, 1.05), None, wall, 0.25, 0.35)
 ferns = trees.fernery(np.random.default_rng(3))
@@ -61,7 +61,7 @@ for k, (x, y, s, turn) in enumerate(((-1.9, 2.5, 1.9, 0.3), (-1.0, 2.1, 1.2, 2.2
     woods.put(ferns[3 + 5 * k].copy(), x, y, float(land(x, y)), turn, s)
 woods.strew("shrubs", woods.every("shrub_02", "LOD1"), land, 110, (-18, 18, 5, 50), (0.7, 1.3), None, wall, 0.05)
 
-MOSS = (0.50, 0.68, 0.26)
+MOSS = (0.24, 0.34, 0.11)  # what shows between the strands is as dark as they are
 SIZES = {"014": 0.09, "009": 0.10, "024": 0.095, "004": 0.09, "016": 0.11}
 cut = {n: trees.leaves(f"LeafSet{n}", long, 0.045) for n, long in SIZES.items()}
 green = {n: trees.sheet(f"LeafSet{n}", *how, turn=0.018, sheen=0.35) for n, how in {
@@ -101,13 +101,13 @@ woods.strew("tufts", woods.every("grass_medium_01", "LOD1"), land, 900, (-16, 16
 woods.strew("twigs", woods.every("dry_branches_medium_01", ("_a", "_b", "_c")), land, 700, (-14, 14, 1.6, 30), (0.2, 1.1), None, None, 0.0, 0.25)
 woods.put(woods.every("root_cluster_01", "cluster_01")[0], -3.6, 6.2, float(land(-3.6, 6.2)) - 0.1, 0.9, 0.8, (0.2, 0.4))
 log = woods.put(woods.every("dead_tree_trunk_02", "LOD1")[0], 0.6, 9.5, float(land(0.6, 9.5)) + 0.45, 0.25, 1.3, (0.0, 0.12))
-trees.clothe("moss on stones", [*stones, log], moss, 12000, r, (0, 0, 1), 0.1, (0.45, 1.0))
-trees.clothe("moss on trunks", close[:4], moss, 9000, r, (-0.35, -0.55, 0.5), 0.05, (0.45, 0.95), 7.0)
+trees.clothe("moss on stones", [*stones, log], moss, 34000, r, (0, 0, 1), -0.15, (0.45, 1.0))
+trees.clothe("moss on trunks", close[:4], short, 16000, r, (-0.35, -0.55, 0.5), 0.0, (0.45, 0.95), 7.0)
 for m in list(bpy.data.materials):
     if m.use_nodes and any(k in m.name for k in ("rock_moss", "dead_tree", "root_cluster")):
         woods.whiten(m, 0.05, 0.5, 0.4, MOSS, "mossy_rock")
 woods.grade("fern_02", 0.95, 0.9, (0.97, 1.0, 0.66), own=0.4)
-woods.grade("moss_01", 0.95, 0.95, (0.95, 1.0, 0.7))
+woods.grade("moss_01", 1.5, 0.9, (0.97, 1.0, 0.7))
 woods.grade("grass_medium", 0.7, 0.85, (0.9, 1.0, 0.65))
 
 if light == "night":

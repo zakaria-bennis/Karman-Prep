@@ -433,7 +433,7 @@ def clothe(name, objects, kinds, count, r, toward=(0, 0, 1), above=0.0, size=(0.
     of them, only on faces that look `toward` that way more than `above`, in ragged patches, and none higher than `low`
     metres over the foot of its object. Leaves carry none."""
     bpy.context.view_layer.update()
-    spots, faces, share = [], [], []
+    spots, faces, share, thick = [], [], [], []
     toward = np.array(toward) / np.linalg.norm(toward)
     for o in objects:
         m = o.data
@@ -448,16 +448,17 @@ def clothe(name, objects, kinds, count, r, toward=(0, 0, 1), above=0.0, size=(0.
         bare = np.array([not (x and "leaf" in x.name) for x in m.materials] or [True])[kind]
         x, y, z = at.T
         patch = np.sin(x * 3.1 + 1.7 * np.sin(z * 2.3)) + np.sin(y * 3.7 + 1.5 * np.sin(x * 2.9)) + np.sin(z * 2.7 + y * 2)
-        fits = np.clip((normal @ toward - above) * 3 + patch * 0.35, 0, 1) * bare * (z < world[2, 3] + low) * np.clip(1.3 - (z - world[2, 3]) / low, 0.1, 1)
+        fits = np.clip((normal @ toward - above) * 1.3 + patch * 0.22, 0, 1) ** 2 * bare * (z < world[2, 3] + low) * np.clip(1.3 - (z - world[2, 3]) / low, 0.1, 1)
         w = area * fits * np.linalg.norm(world[:3, 0]) ** 2
         some = np.flatnonzero(w > 0)
         spots.append(at[some])
         faces.append(normal[some])
         share.append(w[some])
-    spots, faces, share = np.concatenate(spots), np.concatenate(faces), np.concatenate(share)
+        thick.append(fits[some])
+    spots, faces, share, thick = map(np.concatenate, (spots, faces, share, thick))
     pick = r.choice(len(spots), count, p=share / share.sum())
     normal = faces[pick]
-    points = kit.scatter(name, kinds, spots[pick] + r.normal(0, 0.012, (count, 3)) - normal * 0.006, r.uniform(*size, count), [1] * len(kinds))
+    points = kit.scatter(name, kinds, spots[pick] + r.normal(0, 0.012, (count, 3)) - normal * 0.006, r.uniform(*size, count) * (0.45 + 0.55 * thick[pick] ** 0.5), [1] * len(kinds))  # thin at its edges
     turn = np.stack([np.zeros(count), np.arccos(np.clip(normal[:, 2], -1, 1)), np.arctan2(normal[:, 1], normal[:, 0])], -1)
     points.data.attributes["turn"].data.foreach_set("vector", turn.astype("f4").ravel())
     return points

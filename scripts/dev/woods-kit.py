@@ -115,6 +115,10 @@ def whiten(material, above, soft=0.25, patch=0.35, white=(0.86, 0.89, 0.93), mos
     cold.inputs["Base Color"].default_value = (*white, 1)
     cold.inputs["Roughness"].default_value = 0.6
     cold.inputs["Subsurface Weight"].default_value = 0
+    # between the needles there is nothing to lie on: what is cut away stays cut away, or every spray is a white blade
+    for n in t.nodes:
+        if n.type == "BSDF_PRINCIPLED" and n is not cold and n.inputs["Alpha"].links:
+            link(n.inputs["Alpha"].links[0].from_socket, cold.inputs["Alpha"])
     if moss:
         place, photo, rough = new("ShaderNodeMapping"), new("ShaderNodeTexImage"), new("ShaderNodeTexImage")
         dye, bumps = new("ShaderNodeMix"), new("ShaderNodeBump")
