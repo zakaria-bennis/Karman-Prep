@@ -38,7 +38,13 @@ across = gaussian_filter(np.interp(np.arange(w), np.flatnonzero(known), across[k
 glow = rows[:, None] * across[None, :, None] * sky_by
 
 # the same view of a real night, for where its stars are and how bright
-photo = np.load(f"{ASSETS}/rogland_clear_night/sky.npy", mmap_mode="r")
+kept = f"{ASSETS}/rogland_clear_night/sky.npy"
+if not os.path.exists(kept):  # once: the photograph's upper half, unpacked by clouds-bake.py's own reader
+    text = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "clouds-bake.py")).read()
+    reader = {"np": np}
+    exec(text[text.index("def photographed_night") : text.index("def bake_stars")], reader)
+    np.save(kept, reader["photographed_night"](kept.replace("sky.npy", "rogland_clear_night.hdr")).astype("f4"))
+photo = np.load(kept, mmap_mode="r")
 tan = math.tan(math.radians(half))
 X, Y = np.meshgrid((np.arange(w) + 0.5) / w * 2 - 1, (np.arange(h) + 0.5) / h)
 d = np.stack([X * tan, np.ones_like(X), (1 - Y * 2) * tan * h / w], -1)
