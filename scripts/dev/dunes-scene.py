@@ -3,7 +3,7 @@ Colorado, one metre survey); the ripples and the sand are scanned (ambientCG, CC
 
     python scripts/dev/deserts-kit.py land dunes dunes-near
     python scripts/dev/deserts-kit.py scans 4K Ground093A Ground097 Ground098
-    python scripts/dev/places/assets.py 8k table_mountain_2_puresky rogland_moonlit_night
+    python scripts/dev/places/assets.py 2k table_mountain_2_puresky rogland_moonlit_night
     for l in day night; do python scripts/dev/dunes-scene.py $l /tmp/dunes/dunes-$l.exr 2560 1600 192; done
     PLACE_SKY=<16k table_mountain_2_puresky.hdr>:60:0:0.5 PLACE_STARS=<16k rogland_clear_night.hdr>:-20:5 \\
         python scripts/dev/deserts-plate.py dunes /tmp/dunes 5 -4 30 1.1 1.0

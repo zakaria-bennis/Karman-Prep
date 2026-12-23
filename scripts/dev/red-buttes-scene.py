@@ -6,7 +6,7 @@ scanned, the dry brush is grown (deserts-brush.py). public/places/red-buttes/CRE
     python scripts/dev/deserts-kit.py scans 4K Rock026
     A=scripts/dev/places/assets.py
     python $A 4k marble_cliff_02 marble_cliff_03 marble_cliff_04 rock_face rock_face_03 cliff_side red_sand red_laterite_soil_stones
-    python $A 8k rustig_koppie_puresky rogland_moonlit_night
+    python $A 2k rustig_koppie_puresky rogland_moonlit_night      for the light; the skies one sees are 16k
     python $A 1k namaqualand_rocks_01 namaqualand_boulders_01 namaqualand_boulder_02 namaqualand_boulder_04
     for l in day night; do python scripts/dev/red-buttes-scene.py $l /tmp/buttes/red-buttes-$l.exr 2560 1600 192; done
     PLACE_SKY=<16k rustig_koppie_puresky.hdr>:150:0:0.42 PLACE_STARS=<rogland_moonlit_night.hdr>:-60:9 \
@@ -57,8 +57,8 @@ def under(x, y):
 
 # ---- the land: finest near the eye, and fine again where the mesa stands
 fine = 1.35 if width > 2000 else 1.0 if width > 1200 else 0.6
-rows = np.concatenate([np.geomspace(4, 700, int(1300 * fine)), np.geomspace(701, 1200, int(350 * fine)), np.arange(1201, 4300, 1.6 / fine), np.geomspace(4300, 40000, 700)])
-y, across = np.meshgrid(rows, np.linspace(-1, 1, int(1900 * fine)), indexing="ij")
+rows = np.concatenate([np.geomspace(4, 700, int(1300 * fine)), np.geomspace(701, 1200, int(350 * fine)), np.arange(1201, 4300, 3.2 / fine), np.geomspace(4300, 40000, 500)])
+y, across = np.meshgrid(rows, np.linspace(-1, 1, int(1700 * fine)), indexing="ij")
 x = across * (y * 0.53 + 5)
 z = round_(x, y) - under(x, y)
 steep = land.slope(x, y, 1.5)

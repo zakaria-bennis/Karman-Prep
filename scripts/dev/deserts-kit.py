@@ -352,6 +352,7 @@ def sky(asset, sun_left, sun_high, sun_power, sun_colour, strength, turn=None, s
     o = bpy.data.objects.new("sun", lamp)
     o.rotation_euler = (math.radians(90 - sun_high), 0, math.radians(sun_left) + math.pi)
     scene.collection.objects.link(o)
+    scene.cycles.debug_use_compact_bvh = True  # these scenes are large: memory before speed
     scene.view_layers[0].cycles.denoising_store_passes = True  # camera.py gives a little of the grain back
 
 
