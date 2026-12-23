@@ -6,6 +6,7 @@
 # billows, cut in slices) and milky.webp (the Milky Way).
 # Usage: python scripts/dev/clouds-bake.py [part ...]   (needs numpy, pillow, scipy and numba)
 # Parts: land, clouds, sky; all of them when none is named. The land takes about half a minute.
+import importlib
 import os
 import sys
 import zlib
@@ -15,7 +16,9 @@ from PIL import Image
 from scipy.ndimage import gaussian_filter, map_coordinates
 from scipy.spatial import cKDTree
 
-from clouds_land import P, land, layered
+sys.dont_write_bytecode = True
+shape = importlib.import_module("clouds-land")
+P, land, layered = shape.P, shape.land, shape.layered
 
 OUT = os.path.join(os.path.dirname(__file__), "../../public/places/clouds")
 os.makedirs(OUT, exist_ok=True)

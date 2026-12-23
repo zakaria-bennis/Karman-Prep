@@ -37,7 +37,7 @@ def layered(n, cells, rng, layers, fall=0.5):
     )
 
 
-@njit(cache=True)
+@njit
 def wear(h, up, fixed, cell, k, m, dt, steep, turns):
     """Water cuts down along its way to the sea, faster the more of it there is; what stands too steep falls."""
     n = h.shape[0]
