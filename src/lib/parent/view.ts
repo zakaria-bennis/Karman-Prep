@@ -7,6 +7,7 @@
  */
 import type { PlanId } from "@/lib/plans/catalog";
 import type { Student } from "@/app/dashboard/student/_portal/progressData";
+import type { RealSchedule } from "@/lib/portal/schedule";
 import type { FamilyMessage } from "./messages-model";
 import type { GuaranteeStatus } from "./guarantee";
 import type { Standing as ProStanding } from "@/lib/pro-guarantee/rules";
@@ -95,6 +96,8 @@ export interface ChildView {
   upcoming: SessionView[];
   past: SessionView[];
   hours: { total: number; used: number; booked: number; left: number } | null;
+  /** Private: what booking, moving and canceling in the tutor's calendar need. */
+  booking: RealSchedule | null;
   notes: { id: string; from: string | null; body: string; at: string }[];
   tutor: string | null;
   chat: ChatLine[];

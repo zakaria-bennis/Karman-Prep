@@ -9,6 +9,7 @@
 // ============================================================
 
 import "server-only";
+import { NOT_ERASED } from "@/lib/account/erased";
 import { untypedAdmin } from "@/lib/school/db";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ReadFailed, readAll } from "@/lib/db/read-all";
@@ -113,7 +114,13 @@ export async function loadRevenueInput(now: number): Promise<RevenueInput> {
           .range(f, t)
       ),
       readAll<{ clerk_id: string }>((f, t) =>
-        db.from("users").select("id, clerk_id").eq("role", "student").order("id").range(f, t)
+        db
+          .from("users")
+          .select("id, clerk_id")
+          .eq("role", "student")
+          .not(...NOT_ERASED)
+          .order("id")
+          .range(f, t)
       ),
     ]);
   if (snapsRes.error) throw new ReadFailed(snapsRes.error.message);

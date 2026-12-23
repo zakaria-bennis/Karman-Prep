@@ -174,7 +174,8 @@ export function CodeStatus({
       live = false;
     };
   }, [asking, held]);
-  useEffect(() => setSaid(null), [text]);
+  // what was said goes when the tutor changes something, not when the page is read again after a send
+  useEffect(() => setSaid(null), [own, picked, taught, at, written]);
   const problem = (words: string) => setSaid({ tone: "problem", text: words });
 
   const flipHomework = (skill: string) => {
@@ -234,13 +235,18 @@ export function CodeStatus({
             subject: draft.subject,
             text,
           });
-        await actionKeepCodeStatus({ studentClerkId: v.clerkId, text, sessionId: held?.id }).catch(
-          () => null
-        );
-        setSaid({
-          tone: "done",
-          text: `${how === "mail" ? "Opened in your email." : "Copied."}${andHomework}`,
-        });
+        const kept = await actionKeepCodeStatus({
+          studentClerkId: v.clerkId,
+          text,
+          sessionId: held?.id,
+        }).catch(() => null);
+        // it still shows as one to send, so it says why
+        if (!kept?.ok) problem(kept?.error ?? "It wasn't kept here. The copy you have is fine.");
+        else
+          setSaid({
+            tone: "done",
+            text: `${how === "mail" ? "Opened in your email." : "Copied."}${andHomework}`,
+          });
         onKept();
       }
     }

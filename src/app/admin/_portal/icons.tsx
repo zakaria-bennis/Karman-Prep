@@ -132,6 +132,13 @@ const ART: Partial<Record<AdminPlace, ReactNode>> = {
       <circle data-move="pop" cx="19" cy="6" r="2.6" fill={RED} stroke="none" />
     </>
   ),
+  // a paper plane on its way
+  emails: (
+    <>
+      <path d="M3.500 11.500 20.500 4 15 20l-3.800-6.700Z" {...WASH} />
+      <path data-move="pop" d="M11.200 13.300 20.500 4" stroke={BLUE} strokeWidth="1.900" />
+    </>
+  ),
 };
 
 export function AdminIcon({ place, size = 26 }: { place: AdminPlace | "more"; size?: number }) {

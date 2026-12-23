@@ -2,11 +2,12 @@
  * The places behind the portals and the quizzes (PortalPlace, lib/places). Each backdrop's own picture is this
  * visit's place at its first moment, so the live place appears over it with no change; it is all there is under
  * Reduce motion, on a data saver, or where the place cannot be drawn. The pictures are taken by
- * scripts/dev/place-stills.mjs. `data-kp-visit` is the place's number (lib/places/places.ts); with none, the first.
+ * scripts/dev/place-stills.mjs. The page's root names this visit's four pictures before the first paint
+ * (lib/themes/portal-mode.ts, `--still-*`); with none, the first place's.
  */
 .kp-place {
-  --place-day: url("/places/clouds/still-day.webp");
-  --place-night: url("/places/clouds/still-night.webp");
+  --place-day: var(--still-day, url("/places/clouds/still-day.webp"));
+  --place-night: var(--still-night, url("/places/clouds/still-night.webp"));
   background: var(--place-day) center / cover no-repeat;
   background-color: var(--bg, #f2efe8);
 }
@@ -15,8 +16,8 @@
 }
 @media (max-width: 700px) and (orientation: portrait) {
   .kp-place {
-    --place-day: url("/places/clouds/still-day-phone.webp");
-    --place-night: url("/places/clouds/still-night-phone.webp");
+    --place-day: var(--still-day-phone, url("/places/clouds/still-day-phone.webp"));
+    --place-night: var(--still-night-phone, url("/places/clouds/still-night-phone.webp"));
   }
 }
 .kp-place-stage {

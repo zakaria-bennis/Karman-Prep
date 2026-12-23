@@ -1,12 +1,10 @@
-"use client";
-
 // The opening of the SAT Program page and of the Private tutoring page (founder's pick, 2026-11-13).
 // The valley rests behind it (SiteValley.tsx). The headline starts hidden in fog, which
 // clears off it to either side in about two seconds, and each word warms as the light reaches it. The fog
 // takes the colour of the hour: warm white by day, blue-grey by night.
-// This component asks for the opening with data-intro on the page, and SiteValley answers at once
-// (karman:opened); if nothing answers, the headline arrives anyway after a moment.
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+// It plays from the page's styles alone, over the valley's photograph, which is there from the first paint. It
+// used to wait for the page's code: eight seconds without a headline on a slow phone (found 2026-12-23).
+import type { CSSProperties, ReactNode } from "react";
 import { Arrow } from "@/components/site/parts";
 
 /** One bank of fog: soft noise, coloured by the page's mode (hero.css sets flood-color). */
@@ -40,31 +38,8 @@ export default function HeroLab({
   /** Shown under the buttons (the Program page's promise switch). */
   children?: ReactNode;
 }) {
-  /** Set once the opening starts; until then the words wait unseen. */
-  const [go, setGo] = useState(false);
-
-  useEffect(() => {
-    const ks = document.getElementById("ks");
-    if (!ks) return;
-    ks.dataset.intro = "1";
-    let begun = false;
-    const begin = () => {
-      begun = true;
-      setGo(true);
-    };
-    document.addEventListener("karman:opened", begin);
-    // nothing may answer (a page without the valley): the headline does not wait long for it
-    const fallback = setTimeout(() => !begun && begin(), 1400);
-    document.dispatchEvent(new Event("karman:intro"));
-    return () => {
-      clearTimeout(fallback);
-      document.removeEventListener("karman:opened", begin);
-      delete ks.dataset.intro;
-    };
-  }, []);
-
   return (
-    <section className="pg-hero hx" data-page={page} data-go={go || undefined} id="top">
+    <section className="pg-hero hx" data-page={page} id="top">
       <div className="mist" aria-hidden="true" />
       <div className="pg-in">
         <div className="hx-say">

@@ -13,7 +13,8 @@ function client() {
   return {
     from(table: string) {
       const chain: Record<string, unknown> = {};
-      for (const k of ["select", "is", "gte", "in", "eq", "order", "limit"]) chain[k] = () => chain;
+      for (const k of ["select", "is", "gte", "in", "eq", "not", "order", "limit"])
+        chain[k] = () => chain;
       const answer = (rows: unknown[]) =>
         db.failing === table
           ? { data: null, error: { message: `${table} failed` } }

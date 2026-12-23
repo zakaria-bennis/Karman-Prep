@@ -336,7 +336,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .book .times button:hover:not(:disabled) {
+  .book .times button:hover:not(:disabled, [aria-pressed="true"]) {
     background: color-mix(in srgb, var(--sky) 30%, var(--lens));
   }
 }
@@ -506,6 +506,13 @@
   font-size: 13px;
   font-weight: 600;
   text-align: right;
+}
+
+/* on a phone the whole of it fits, down to the button */
+@media (max-width: 520px) and (max-height: 900px) {
+  .times {
+    max-height: 192px;
+  }
 }
 
 @media (max-width: 520px) {

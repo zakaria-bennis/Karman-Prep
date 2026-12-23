@@ -3,6 +3,7 @@ import "server-only";
  * People: everyone in one list, and one person on one page (plan, payments, progress, guarantee,
  * family, class, sessions, notes). Reads only; the actions are in src/app/admin/people/actions.ts.
  */
+import { NOT_ERASED } from "@/lib/account/erased";
 import {
   PLAN_LABEL,
   activeAffiliateSponsors,
@@ -127,6 +128,7 @@ export async function listPeople(opts: {
       adb()
         .from("users")
         .select("id, clerk_id, role, email, first_name, last_name, created_at")
+        .not(...NOT_ERASED)
         .order("created_at", { ascending: false })
         .limit(5000)
     ),

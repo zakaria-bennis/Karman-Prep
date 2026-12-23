@@ -44,7 +44,11 @@ const toItem = (r: Row): HomeworkItem => ({
 });
 
 function check(error: { code: string } | null): void {
-  if (error) throw new Error(`Homework could not be saved (${error.code}).`);
+  if (error) {
+    // the message is shown to the tutor: the code is for us
+    console.error("[tutor plan] homework not saved:", error.code);
+    throw new Error("That didn't go through. Try again in a minute.");
+  }
 }
 
 export const supabaseHomeworkStore: HomeworkStore = {

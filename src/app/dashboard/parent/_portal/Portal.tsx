@@ -32,7 +32,7 @@ import { useStill } from "@/lib/painting/useStill";
 import { earlyLens, formsFor, type NavForm } from "@/components/portal-kit/navForms";
 import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import type { ParentView } from "@/lib/parent/view";
-import { Ctx, type Ask, type ParentPortal } from "./context";
+import { Ctx, isBooking, type Ask, type ParentPortal } from "./context";
 import { Icon, type ParentIcon } from "./icons";
 import { LABEL, barOf, pageOf, pagesOf, railOf, type Page } from "./nav";
 import { kitRoot } from "@/components/portal-kit/kit";
@@ -46,6 +46,7 @@ import { Account } from "./Account";
 import { Day } from "./Day";
 import { LinkFirst } from "./LinkFirst";
 import { Sheet } from "./Sheet";
+import { BookSheet } from "./BookSheet";
 import { ChildSwitch } from "./ChildSwitch";
 
 export default function Portal({
@@ -74,6 +75,7 @@ export default function Portal({
   /* the desktop rail: closed to its icons, open over the page on hover (useHoverRail.ts) */
   const hoverRail = useHoverRail(rail, menu);
   const [asking, setAsking] = useState<Ask | null>(null);
+  const hush = useCallback(() => setAsking(null), []);
   const [note, setNote] = useState<{ text: string; ok: boolean; n: number } | null>(null);
   const [pending, startTransition] = useTransition();
   // the day asked for while its page is on the way (Day.tsx names it at once)
@@ -398,7 +400,8 @@ export default function Portal({
           )}
         </main>
 
-        <Sheet ask={asking} onClose={() => setAsking(null)} />
+        <Sheet ask={asking && !isBooking(asking) ? asking : null} onClose={hush} />
+        <BookSheet ask={asking && isBooking(asking) ? asking : null} onClose={hush} />
 
         <AnimatePresence>
           {note && (
