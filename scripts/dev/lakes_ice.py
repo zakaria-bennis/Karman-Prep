@@ -114,13 +114,14 @@ def ice(Paint, scale=1.0):
     crust = p.sum("ADD", p.sum("MULTIPLY", up, 0.55), p.sum("MULTIPLY", patch, 1.0))
     crust = p.sum("SUBTRACT", crust, p.sum("MULTIPLY", p.number("hollow"), 0.16))
     white = p.ramp(crust, (0.38, 0.0), (0.72, 1.0))
-    c = p.mix(white, (0.42, 0.57, 0.62, 1), (0.74, 0.76, 0.765, 1))
+    c = p.mix(white, (0.40, 0.56, 0.61, 1), (0.70, 0.755, 0.775, 1))
     wet = p.ramp(p.sum("DIVIDE", level, 0.5 * scale), (0.12, 1.0), (0.9, 0.0))
     c = p.mix(p.sum("MULTIPLY", wet, 0.75), c, (0.24, 0.37, 0.40, 1))
     grit = p.node("ShaderNodeTexNoise", geo.outputs["Position"], None, 7.0 / scale, 8.0, 0.75).outputs[0]
     dusty = p.sum("MULTIPLY", p.ramp(up, (0.35, 0.0), (0.95, 0.6)), p.ramp(patch, (0.50, 0.0), (0.66, 1.0)))
     dirt = p.sum("MULTIPLY", p.sum("ADD", p.number("dirt"), dusty), p.ramp(grit, (0.36, 0.15), (0.60, 1.0)))
     c = p.mix(p.ramp(dirt, (0.05, 0.0), (0.85, 0.92)), c, p.mix(grit, (0.055, 0.056, 0.055, 1), (0.20, 0.19, 0.175, 1)))
+    c = p.mix(p.sum("MULTIPLY", white, 0.8), c, p.mix(1.0, c, p.ramp(grit, (0.34, 0.72), (0.58, 1.04)), "MULTIPLY"))
     p.put(c, b.inputs["Base Color"])
     p.put(p.sum("SUBTRACT", 0.45, p.sum("MULTIPLY", wet, 0.33)), b.inputs["Roughness"])
     p.put(p.sum("MULTIPLY", p.sum("SUBTRACT", 1.0, p.ramp(dirt, (0.05, 0.0), (0.6, 1.0))), 0.6), b.inputs["Subsurface Weight"])
@@ -128,7 +129,8 @@ def ice(Paint, scale=1.0):
     b.inputs["Subsurface Scale"].default_value = 0.14 * scale
     b.inputs["IOR"].default_value = 1.31
     bump = p.node("ShaderNodeBump")
-    bump.inputs["Distance"].default_value, bump.inputs["Strength"].default_value = 0.09 * scale, 0.9
-    p.put(p.sum("ADD", grit, p.sum("MULTIPLY", patch, 1.5)), bump.inputs["Height"])
+    bump.inputs["Distance"].default_value, bump.inputs["Strength"].default_value = 0.16 * scale, 1.0
+    crystals = p.node("ShaderNodeTexVoronoi", geo.outputs["Position"], None, 26.0 / scale).outputs[0]
+    p.put(p.sum("ADD", p.sum("ADD", grit, p.sum("MULTIPLY", patch, 1.5)), p.sum("MULTIPLY", crystals, 0.35)), bump.inputs["Height"])
     p.put(bump.outputs[0], b.inputs["Normal"])
     return p.m

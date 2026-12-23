@@ -3,7 +3,7 @@ land is a 1 m laser scan under photographs from the air (Land Information New Ze
 gravel and stones (Poly Haven, CC0); the ice is carved in lakes_ice.py. public/places/glacier-lagoon/CREDITS.md
 
     for l in day night; do python scripts/dev/glacier-lagoon-scene.py $l /tmp/lagoon/$l.exr 2560 1600 192; done
-    python scripts/dev/lakes-plate.py glacier-lagoon /tmp/lagoon eye=2.3 pitch=6 half=33
+    python scripts/dev/lakes-plate.py glacier-lagoon /tmp/lagoon eye=2.3 pitch=6 half=33 day=1.3 night=0.95 stars=-43.7:14:13
 """
 import importlib
 import os
@@ -77,7 +77,7 @@ p.put(bump.outputs[0], p.body.inputs["Normal"])
 range_.data.materials.append(p.m)
 
 # ---- the shore: gray gravel the glacier ground, wet at the edge. The water is full of the same flour, pale and blind.
-FLOUR = (0.150, 0.178, 0.160)
+FLOUR = (0.082, 0.100, 0.092)
 MILK = dict(left=((0.0, (1.0, 1.0, 1.0)), (0.008, (0.55, 0.59, 0.53)), (0.028, 0.0), (1.0, 0.0)), own=((0.0, 0.0), (0.008, tuple(v * 0.45 for v in FLOUR)), (0.028, FLOUR), (1.0, FLOUR)))
 wander = lakes.soft(4096, (130, 45, 15), 2)
 
@@ -98,14 +98,17 @@ x = across * (y * 0.8 + 1.5)
 patch = np.clip(0.5 + lakes.soft((512, 512), (9,), 3) * 0.8, 0, 1)
 which = map_coordinates(patch, [y * 9 % 512, x * 9 % 512], order=1, mode="wrap")
 rise = lakes.lay(pebble, x, y, 1.5) * which + lakes.lay(pebble, x * 0.8 + y * 0.6, y * 0.8 - x * 0.6, 2.3) * (1 - which)
-gravel = lakes.sheet("gravel", x, y, bed(x, y) + (rise - 0.5) * 0.07, [("which", which)])
+gravel = lakes.sheet("gravel", x, y, bed(x, y) + (rise - 0.5) * 0.07 * survey.smooth(-0.30, -0.06, bed(x, y)), [("which", which)])
 p = Paint("gravel")
 c = p.mix(p.number("which"), p.scan("ganges_river_pebbles", "diff", 2.3, 0.6435, False), p.scan("ganges_river_pebbles", "diff", 1.5, 0, False))
 p.put(p.node("ShaderNodeHueSaturation", None, 0.45, 0.50, 1.0, c).outputs[0], p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value = 0.8
 lakes.wetted(p, look=MILK, colour=1.0, value=0.8)
+# under pale water nothing glints
+level = p.node("ShaderNodeSeparateXYZ", p.node("ShaderNodeNewGeometry").outputs["Position"]).outputs[2]
+p.put(p.ramp(p.sum("ADD", level, 0.5), (0.44, 0.0), (0.50, 0.5)), p.body.inputs["Specular IOR Level"])
 gravel.data.materials.append(p.m)
-lakes.deep(p.m, 14000, -0.7)
+lakes.deep(p.m, 14000, -0.74)
 small = [o for a in ("rock_07", "rock_09", "namaqualand_boulder_05", "namaqualand_boulder_03") for o in lakes.stones(a, look=MILK, colour=0.35, value=0.42)]
 n = 9000
 sy = 1 / rng.uniform(1 / 17, 1 / 3.6, n)
