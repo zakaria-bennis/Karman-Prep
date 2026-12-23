@@ -82,7 +82,7 @@ export default function ChatThread({
   /** Connected: until then what is written waits in the box. */
   ready: boolean;
   /** Who the other person in a private chat is. */
-  peer: string;
+  peer: "Classmate" | "Student";
   /** Real messages: a private chat says so while its messages are being fetched. */
   live: boolean;
   presence: Presence;
@@ -400,17 +400,20 @@ export default function ChatThread({
                 }}
               />
             </label>
-            <button
-              type="button"
-              className={styles.tool}
-              aria-label="Bring a question"
-              aria-expanded={bringing}
-              onClick={() => setBringing(!bringing)}
-            >
-              <svg viewBox="0 0 24 24" width="22" height="22">
-                <path d="M7 4h10v16l-5-3.500L7 20z" />
-              </svg>
-            </button>
+            {/* a student's own saved questions: a tutor has none to bring */}
+            {peer === "Classmate" && (
+              <button
+                type="button"
+                className={styles.tool}
+                aria-label="Bring a question"
+                aria-expanded={bringing}
+                onClick={() => setBringing(!bringing)}
+              >
+                <svg viewBox="0 0 24 24" width="22" height="22">
+                  <path d="M7 4h10v16l-5-3.500L7 20z" />
+                </svg>
+              </button>
+            )}
             <input
               className={styles.field}
               value={draft}

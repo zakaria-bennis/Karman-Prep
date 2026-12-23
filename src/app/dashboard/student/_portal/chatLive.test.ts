@@ -313,6 +313,35 @@ describe("Chat left and opened again while its first read is still on its way", 
   });
 });
 
+describe("a message sent with the connection down", () => {
+  it("says so in plain words, never the browser's own", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url === "/api/chat/me")
+          return reply({
+            selfUuid: "self-d",
+            classes: [],
+            tutor: { clerkId: "user_tutor_d", name: "Tutor D", here: true },
+          });
+        if (init?.method === "POST") throw new TypeError("Failed to fetch");
+        return reply({ threads: [], messages: [] });
+      })
+    );
+    chat.account("user_d");
+    const stop = await connectLive();
+    chat.send("tutor", { text: "Hello" });
+    await vi.waitFor(() =>
+      expect(store.get().threads[0].msgs.at(-1)).toMatchObject({
+        text: "Hello",
+        state: "blocked",
+        note: "That didn't send. Try again in a minute.",
+      })
+    );
+    if (typeof stop === "function") stop();
+  });
+});
+
 describe("a message the check stopped", () => {
   it("is shown once, though the server keeps a copy of its own", async () => {
     let stopped = false;

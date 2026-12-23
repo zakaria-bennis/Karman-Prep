@@ -498,7 +498,9 @@ export async function connectLive(
               paused: !!sent.body.paused || store.get().paused,
             });
         } catch (error) {
-          mark({ state: "blocked", note: error instanceof Error ? error.message : "Not sent." });
+          // a photo that can't be used says why itself; a lost connection has only the browser's words
+          const why = error instanceof Error && !(error instanceof TypeError) ? error.message : "";
+          mark({ state: "blocked", note: why || "That didn't send. Try again in a minute." });
         }
       })();
     },
