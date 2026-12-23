@@ -41,7 +41,7 @@ lakes.grow("rim", land, far, pick, 3600, 11000, 12.0, 0.9, 1.6, EYE, 0.7, most=0
 # where one stands: broken lava and pumice on the rim, with twisted pines at the sides
 earth, x, y, z = lakes.ledge(EYE, 3.45, 6.2, fine=2 * fine, scan=("gray_rocks", 2.4, 0.20))
 p = Paint("rubble")
-scree = p.node("ShaderNodeHueSaturation", None, 0.35, 0.62, 1.0, p.scan("gray_rocks", "diff", 2.4, 0, False)).outputs[0]
+scree = p.node("ShaderNodeHueSaturation", None, 0.35, 0.36, 1.0, p.scan("gray_rocks", "diff", 2.4, 0, False)).outputs[0]
 p.put(p.mix(1.0, scree, (1.08, 0.97, 0.88, 1), "MULTIPLY"), p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value = 0.92
 earth.data.materials.append(p.m)

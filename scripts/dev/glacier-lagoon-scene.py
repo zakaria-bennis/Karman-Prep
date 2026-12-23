@@ -3,7 +3,7 @@ New Zealand's 8 m model through AWS Terrain Tiles); scanned rock and gravel (Pol
 scanned boulders and cliffs. public/places/glacier-lagoon/CREDITS.md
 
     for l in day night; do python scripts/dev/glacier-lagoon-scene.py $l /tmp/lagoon/$l.exr 1920 1200 48; done
-    python scripts/dev/lakes-plate.py glacier-lagoon /tmp/lagoon eye=2.3 pitch=6 half=33 dusk=1
+    python scripts/dev/lakes-plate.py glacier-lagoon /tmp/lagoon eye=2.3 pitch=6 half=33 dusk=1 stars=0.5 day=1.4 night=0.42 soften=0.8
 """
 import importlib
 import os
