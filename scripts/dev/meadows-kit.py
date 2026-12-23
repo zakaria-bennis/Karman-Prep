@@ -443,8 +443,9 @@ def shoot(out, width, height, samples, eye, pitch, half, clear=False):
     kit.render(out, width, height, samples, eye, pitch, half, clear)
 
 
-def carpet(name, tiers, ground, eye, half, keep=None, low=0.3):
-    """Ground cover in rings: `tiers` of (from, to, patch radius, how many kinds, a function giving the mixes)."""
+def carpet(name, tiers, ground, eye, half, keep=None, low=0.3, vary=0.0):
+    """Ground cover in rings: `tiers` of (from, to, patch radius, how many kinds, a function giving the mixes).
+    `vary`: how much one patch differs from the next in size, from 40 metres on; 0.5 leaves no pattern to see."""
     for start, end, wide, kinds, mixes in tiers:
         x, y = places(start, end, wide * 1.22, half, wide)
         ok = seen(x, y, ground, eye, 0.8, low) if end > 60 else np.ones(len(x), bool)
@@ -452,7 +453,7 @@ def carpet(name, tiers, ground, eye, half, keep=None, low=0.3):
             ok &= keep(x, y)
         patches = [patch(name, mixes(), wide, seed=k + int(start)) for k in range(kinds)]
         if ok.any():
-            spread(f"{name} {start}", patches, x[ok], y[ok], ground, 1.0, None, 0.01 + wide * 0.004, wide=wide * 0.7)
+            spread(f"{name} {start}", patches, x[ok], y[ok], ground, rng.uniform(1 - vary, 1 + vary, ok.sum()) if vary and start >= 40 else 1.0, None, 0.01 + wide * 0.004, wide=wide * 0.7)
 
 
 def slope(land, x, y, q=14.0):

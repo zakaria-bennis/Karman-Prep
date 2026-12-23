@@ -148,6 +148,52 @@ class Truth:
         self.sure = None if known.mean() > 0.995 else np.clip(distance_transform_edt(small)[1:-1, 1:-1] * step * 8 / 150 - 0.1, 0, 1).astype("f4")
         return self
 
+    def drain(self, box, step=2.5):
+        """Finds where water truly runs, from the laser shape: every spot drains to its lowest neighbour, hollows fill until
+        they spill. Afterwards `water(x, y)` gives the size of the land that drains through a spot, in square metres."""
+        import heapq
+
+        a, b, c, d = self.wet_box = box
+        self.wet_step = step
+        kept = f"{self.kept[:-4]}-water-{math.degrees(self.turn):.0f}-{'_'.join(map(str, box))}-{step}.npy"
+        if not os.path.exists(kept):
+            x, y = np.meshgrid(np.arange(a, b, step), np.arange(c, d, step))
+            z = gaussian_filter(self.height(x, y, 1), 0.6).astype("f8")
+            rows, cols = z.shape
+            level, into = z.ravel().tolist(), [-1] * z.size
+            seen = bytearray(z.size)
+            edge = np.zeros(z.shape, bool)
+            edge[[0, -1]] = edge[:, [0, -1]] = True
+            heap = [(level[k], k) for k in np.flatnonzero(edge.ravel()).tolist()]
+            for _, k in heap:
+                seen[k] = 1
+            heapq.heapify(heap)
+            order = []
+            around = [(r, q) for r in (-1, 0, 1) for q in (-1, 0, 1) if r or q]
+            while heap:
+                h, k = heapq.heappop(heap)
+                order.append(k)
+                r, q = divmod(k, cols)
+                for dr, dq in around:
+                    r2, q2 = r + dr, q + dq
+                    if 0 <= r2 < rows and 0 <= q2 < cols:
+                        n = r2 * cols + q2
+                        if not seen[n]:
+                            seen[n] = 1
+                            into[n] = k
+                            heapq.heappush(heap, (max(level[n], h + 1e-4), n))
+            area = [step * step] * z.size
+            for k in reversed(order):
+                if into[k] >= 0:
+                    area[into[k]] += area[k]
+            np.save(kept, np.array(area, "f4").reshape(rows, cols))
+        self.area = np.log10(np.load(kept))
+        return self
+
+    def water(self, x, y):
+        a, b, c, d = self.wet_box
+        return 10 ** map_coordinates(self.area, [(np.asarray(y) - c) / self.wet_step, (np.asarray(x) - a) / self.wet_step], order=1, mode="constant", cval=1.0)
+
     def aerial(self, box, metres=1.5, near=22.0):
         """The grain of the land from aeroplane photographs (NAIP and orthoimagery, USDA and U.S. Geological Survey, public
         domain; the United States only) for a `box` of the view, as in `sharpen`: every dot against what lies `near`
