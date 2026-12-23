@@ -240,13 +240,11 @@ export function CodeStatus({
           text,
           sessionId: held?.id,
         }).catch(() => null);
+        const did = `${how === "mail" ? "Opened in your email." : "Copied."}${andHomework}`;
+        if (kept?.ok) setSaid({ tone: "done", text: did });
         // it still shows as one to send, so it says why
-        if (!kept?.ok) problem(kept?.error ?? "It wasn't kept here. The copy you have is fine.");
-        else
-          setSaid({
-            tone: "done",
-            text: `${how === "mail" ? "Opened in your email." : "Copied."}${andHomework}`,
-          });
+        else problem(`${did} ${kept?.error ?? "It wasn't kept here. The copy you have is fine."}`);
+        // either way the homework is set, so the page is read again
         onKept();
       }
     }

@@ -16,7 +16,11 @@ import { actionAccount, type AccountState } from "./actions";
 import { Chev, Head } from "./Bits";
 import { pickCalEventTypeAction } from "./booking-actions";
 import type { Go } from "./go";
-import { actionGetExpressDashboardLink, actionStartOnboarding } from "./payment-actions";
+import {
+  actionGetExpressDashboardLink,
+  actionRefreshAccountStatus,
+  actionStartOnboarding,
+} from "./payment-actions";
 import { returnNotice } from "./returnNotice";
 import { Face, useTutor } from "./tutorData";
 import s from "./account.module.css";
@@ -59,7 +63,12 @@ export default function Account({
   const [failed, setFailed] = useState(false);
   const load = useCallback(() => {
     setFailed(false);
-    actionAccount().then(
+    // back from Stripe's setup: its own answer is read first, so a finished one never says "Finish setup"
+    const fromStripe = new URLSearchParams(window.location.search).get("payouts") === "back";
+    const asked = fromStripe
+      ? actionRefreshAccountStatus().then(actionAccount, actionAccount)
+      : actionAccount();
+    asked.then(
       (r) => (r.ok ? setAcct(r.value) : setFailed(true)),
       () => setFailed(true)
     );
@@ -96,7 +105,9 @@ export default function Account({
       Try again
     </button>
   ) : null;
-  const calDone = !!acct?.cal.connected && acct.cal.types.length === 0;
+  const calDone = !!acct?.cal.connected && !acct.cal.pick;
+  // connected, but with nothing to choose from: connecting again reads Cal.com afresh
+  const calEmpty = !!acct?.cal.pick && acct.cal.types.length === 0;
 
   return (
     <div className={t.page}>
@@ -153,12 +164,14 @@ export default function Account({
                     ? "This didn't load. Check the connection and try again."
                     : calDone
                       ? (acct.cal.title ?? "Connected")
-                      : "Students book the times open on your calendar"
+                      : calEmpty
+                        ? "No event to book was found in your Cal.com. Make one there, then connect again."
+                        : "Students book the times open on your calendar"
                 }
               >
                 {!acct ? (
                   waiting
-                ) : !acct.cal.connected ? (
+                ) : !acct.cal.connected || calEmpty ? (
                   <a
                     className={kit.go}
                     // while an admin only views as the tutor there is nothing to connect

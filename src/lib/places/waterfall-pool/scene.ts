@@ -5,6 +5,7 @@ import { STREAM } from "@/lib/places/streams";
 const shader = /* glsl */ `
 #define CURRENT .6
 #define REACH .040
+#define BED .3
 ${STREAM}
 vec2 stir(vec2 at, float far) {
   vec2 to = at + wind(at, far, .0011);

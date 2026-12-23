@@ -1,0 +1,51 @@
+// What a search result and a shared link say about each public page: every page in the sitemap has a title
+// and a description of its own, its own address, and Karman's share picture.
+import type { Metadata } from "next";
+import { describe, expect, it, vi } from "vitest";
+import { SHARE_PICTURE } from "@/components/site/meta";
+import { ROUTES } from "@/components/site/routes";
+import sitemap from "@/app/sitemap";
+import { siteOrigin } from "@/lib/marketing/public-pages";
+
+vi.mock("server-only", () => ({}));
+vi.mock("next/font/local", () => ({ default: () => ({ variable: "", className: "" }) }));
+vi.mock("next/navigation", () => ({ redirect: vi.fn(), useRouter: vi.fn(), usePathname: vi.fn() }));
+vi.mock("@/components/site/SitePage", () => ({ default: () => null }));
+vi.mock("@/lib/reserve/buyer", () => ({ reserveProfile: vi.fn() }));
+vi.mock("@/lib/reserve/service", () => ({ openReservation: vi.fn() }));
+vi.mock("@/app/(site)/reserve/actions", () => ({}));
+vi.mock("@/app/(site)/lead-actions", () => ({}));
+
+const PAGES = import.meta.glob("./**/page.tsx");
+const load = async (route: string) => {
+  const found = PAGES[route === "/" ? "./page.tsx" : `.${route}/page.tsx`];
+  return ((await found()) as { metadata: Metadata }).metadata;
+};
+const listed = sitemap().map(({ url }) => url.slice(siteOrigin().length) || "/");
+
+describe("each public page's details", () => {
+  it("are its own: title, description, address and picture", { timeout: 60_000 }, async () => {
+    const pages = await Promise.all(
+      [...listed, ROUTES.reserve, ROUTES.privateStart, ROUTES.call].map(async (route) => ({
+        route,
+        meta: await load(route),
+      }))
+    );
+    const titles = pages.map(({ meta }) => (meta.title as { absolute: string }).absolute);
+    expect(new Set(titles).size).toBe(pages.length);
+    expect(new Set(pages.map(({ meta }) => meta.description)).size).toBe(pages.length);
+    for (const { route, meta } of pages) {
+      expect(meta.description, route).toBeTruthy();
+      expect(`${JSON.stringify(meta.title)} ${meta.description}`, route).not.toMatch(
+        /—|undefined|NaN/
+      );
+      expect(meta.alternates?.canonical, route).toBe(route);
+      expect(meta.openGraph, route).toMatchObject({ url: route, images: [SHARE_PICTURE] });
+    }
+  });
+
+  it("leave Reserve out of the sitemap: a visitor with no account is sent to sign up", () => {
+    expect(listed).toContain(ROUTES.program);
+    expect(listed).not.toContain(ROUTES.reserve);
+  });
+});

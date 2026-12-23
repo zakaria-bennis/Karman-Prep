@@ -12,6 +12,8 @@ export interface SendExtras {
   /** Where this reader turns these emails off; also given to the mail program itself. */
   stop?: string;
   attachments?: CreateEmailOptions["attachments"];
+  /** One name for this exact email: the provider sends it once, however often it is asked within a day. */
+  once?: string;
 }
 
 /** True when it went out (or was written to DEV_MAIL_LOG); false when email is switched off. */
@@ -25,7 +27,7 @@ export async function sendMail(to: string, mail: Mail, x: SendExtras = {}): Prom
     import("@/lib/integrations/resend/client"),
     import("@/lib/integrations/resend/send-checked-email"),
   ]);
-  await sendCheckedEmail(resend, {
+  const email = {
     from: FROM,
     to,
     subject,
@@ -33,6 +35,9 @@ export async function sendMail(to: string, mail: Mail, x: SendExtras = {}): Prom
     text,
     ...(x.attachments ? { attachments: x.attachments } : {}),
     ...(x.stop ? { headers: stopHeaders(x.stop) } : {}),
-  });
+  };
+  await (x.once
+    ? sendCheckedEmail(resend, email, { idempotencyKey: x.once })
+    : sendCheckedEmail(resend, email));
   return true;
 }

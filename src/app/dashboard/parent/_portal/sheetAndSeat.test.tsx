@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-// Two things pressed through on 2026-12-23: Tab stays inside the parent's message sheet and focus goes back
-// when it closes; and a seat's link that could not be copied is shown, so the parent is never left with a
-// button that did nothing.
+// Pressed through on 2026-12-23: Tab stays inside the parent's message sheet and focus goes back when it
+// closes; the booking sheet has a way out for a screen reader; and a seat's link that could not be copied
+// is shown, so the parent is never left with a button that did nothing.
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { sampleView } from "@/app/dev/parent/samples";
@@ -17,7 +17,8 @@ vi.mock("next/font/local", () => ({
   default: () => ({ className: "", variable: "", style: { fontFamily: "" } }),
 }));
 
-import { Ctx, type MessageAsk, type ParentPortal } from "./context";
+import { BookSheet } from "./BookSheet";
+import { Ctx, type BookingAsk, type MessageAsk, type ParentPortal } from "./context";
 import { SeatLink } from "./LinkFirst";
 import { Sheet } from "./Sheet";
 
@@ -76,6 +77,29 @@ describe("the parent's message sheet", () => {
     rerender(page(null));
     rerender(page({ kind: "message" }));
     expect(words().value).toBe("");
+  });
+});
+
+describe("the parent's booking sheet", () => {
+  it("can be closed by a screen reader, and Tab never stops on that Close", () => {
+    const onClose = vi.fn();
+    const page = (ask: BookingAsk | null) => (
+      <Ctx.Provider value={{ ...value, child: data.child && { ...data.child, booking: null } }}>
+        <BookSheet ask={ask} onClose={onClose} />
+      </Ctx.Provider>
+    );
+    render(page({ kind: "book" }));
+    const close = screen.getByRole("button", { name: "Close" });
+    const write = screen.getByRole("button", { name: "Write a message" });
+    expect(close.tabIndex).toBe(-1);
+    // the only Tab stop goes round to itself, both ways
+    write.focus();
+    fireEvent.keyDown(window, { key: "Tab" });
+    expect(document.activeElement).toBe(write);
+    fireEvent.keyDown(window, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(write);
+    fireEvent.click(close);
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
 
