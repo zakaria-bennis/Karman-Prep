@@ -25,6 +25,7 @@ import { GoButton } from "./GoButton";
 import { UpcomingWorkshops } from "./Workshops";
 import { openStudy } from "./study";
 import { requestOf } from "./play/requestOf";
+import { knowOf } from "./knowOf";
 import { useWarm } from "./play/warm";
 import { usePlay } from "./play/usePlay";
 import { useStill } from "@/lib/painting/useStill";
@@ -592,17 +593,7 @@ export function Modes({
                 if (mode.icon === "exam") window.location.assign("/learn/tests");
                 // the five questions on the strategy of the skill to work on here
                 if (mode.icon === "strategy" && section)
-                  router.push(
-                    strategyQuiz(
-                      workOn(section, {
-                        costly: real.reinforce.map((r) => r.skillId),
-                        focus: real.homework?.plan?.focus,
-                        levels: Object.fromEntries(
-                          Object.entries(real.skills).map(([name, s]) => [name, s.level])
-                        ),
-                      }).id
-                    ).path
-                  );
+                  router.push(strategyQuiz(workOn(section, knowOf(real)).id).path);
               }}
             >
               <Tile name={mode.icon} />

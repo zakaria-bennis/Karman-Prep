@@ -43,14 +43,16 @@ export function ringColor(full: number) {
   return `rgb(${c.join(" ")})`;
 }
 
-/** The portal's world and glass around an ending: the way back and the page's name at the top
- *  left, the coin counter at the top right. */
+/** The portal's world and glass around an ending: a small way out and the page's name at the top left, the
+ *  coin counter at the top right, and at the foot the next step, on the screen however long the page is
+ *  (founder, 2026-12-23: on a phone it lay below the answers, out of sight, while Done was at the top). */
 export function Frame({
   title,
   corner,
   wallet,
   onDone,
   noWorld,
+  foot,
   children,
 }: {
   title: string;
@@ -59,6 +61,7 @@ export function Frame({
   onDone: () => void;
   /** The host's own picture stays behind (the challenge's city): no landscape of its own. */
   noWorld?: boolean;
+  foot?: ReactNode;
   children: ReactNode;
 }) {
   // the ending lies on the page's body, outside the portal's frame, so it takes the student's light or
@@ -77,17 +80,21 @@ export function Frame({
       {!noWorld && <QuizWorld />}
       <div className={`${lib.library} ${p.page}`}>
         <header className={p.top}>
-          <button type="button" className={shell.back} onClick={onDone}>
+          <button
+            type="button"
+            className={`${shell.back} ${p.leave}`}
+            aria-label="Done"
+            onClick={onDone}
+          >
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
               <path
-                d="M14.500 6.500L9 12l5.500 5.500"
+                d="M7 7l10 10M17 7L7 17"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="2"
                 strokeLinecap="round"
               />
             </svg>
-            Done
           </button>
           <h1 className={shell.title}>{title}</h1>
           <div className={p.corner} ref={corner} aria-label="Coins">
@@ -97,6 +104,7 @@ export function Frame({
         </header>
         {children}
       </div>
+      {foot}
     </div>
   );
 }
@@ -259,11 +267,20 @@ export function Mood({
   );
 }
 
-/** The one main button: the portal's own (kit.module.css .go). */
-export function Go({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+/** The one main button: the portal's own (kit.module.css .go). `note` is said small, before the arrow. */
+export function Go({
+  onClick,
+  note,
+  children,
+}: {
+  onClick: () => void;
+  note?: string;
+  children: ReactNode;
+}) {
   return (
     <button type="button" className={`${kit.go} ${p.go}`} onClick={onClick} data-rise>
       <span>{children}</span>
+      {note && <small>{note}</small>}
       <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
         <path
           d="M5 12h13M12.500 6.500L18 12l-5.500 5.500"

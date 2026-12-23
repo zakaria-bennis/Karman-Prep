@@ -1,6 +1,6 @@
 "use client";
 // Every activity, played for real from its start page to its ending (overnight build, 2026-11-22).
-// A start page (the skill page, the Daily 10's, endless's, a time trial's, the challenge banner, a
+// A start page (the skill page, the Daily 10's, endless's, a time trial's, the challenge card, a
 // lesson's compass) calls `play(request, from)`; this layer covers the portal and:
 //   placard  a time trial, endless and the Daily 10 open under their placard (Placard.tsx), over the quiz,
 //            blurred, while the questions load behind it: its Start is the start (founder, 2026-12-22)
@@ -27,6 +27,9 @@ import { offersPro } from "@/lib/portal/locks";
 import { skill72 } from "@/lib/skills/ids72";
 import { isFinishing, untilFinished } from "@/lib/quiz/until-finished";
 import { readPlay } from "./readPlay";
+import { workOn } from "@/lib/skills/work-on";
+import { knowOf } from "../knowOf";
+import { useNextTask } from "../nextTask";
 import { usePortalData } from "../portalData";
 import { TRIAL_WORDS } from "../trial/words";
 import { askUpgrade } from "../upgradeStore";
@@ -169,6 +172,9 @@ export function PlayLayer({
     day: string;
   } | null>(null);
   const [looking, setLooking] = useState(false);
+  // what is next on the student's day: the page that started this knows best, else the account says
+  const fromAccount = useNextTask(request);
+  const step = actions?.next === undefined ? fromAccount : actions.next;
   // reopening after a reload, until the activity is on screen again
   const reopening = useRef(resume ?? null);
   // put back for the next load (it could not be reached): leaving must not let it go
@@ -367,6 +373,17 @@ export function PlayLayer({
   const upgrade = (text: string) => {
     close();
     askUpgrade(text === HARDEST_MESSAGE ? "hardest" : "questions");
+  };
+
+  /** The skill to work on after this one, in its section. */
+  const nextSkill = (r: PlayRequest) => {
+    const here = r.kind === "set" ? skill72(r.skillId) : undefined;
+    if (!here || !portal) return undefined;
+    const to = workOn(here.section, { ...knowOf(portal), not: here.id });
+    return {
+      name: to.name,
+      go: () => setRequest({ kind: "set", skillId: to.id, skill: to.name }),
+    };
   };
 
   // a wait that runs long offers the way back, so nobody is left watching a spinner
@@ -587,6 +604,15 @@ export function PlayLayer({
           paused={looking}
           actions={endActions(request, {
             ...actions,
+            next: step && {
+              ...step,
+              go: () => {
+                // this one closes first, so its row is checked off as the next one opens
+                close();
+                step.go();
+              },
+            },
+            nextSkill: nextSkill(request),
             done: close,
             again: () => {
               setBegun(false);
@@ -643,6 +669,7 @@ function endActions(
     again,
     review,
     lesson: can.lesson,
+    next: can.next,
     nextSkill: can.nextSkill,
     practice:
       skill && (request.kind === "strategy" || request.kind === "review")

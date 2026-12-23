@@ -35,9 +35,8 @@ vi.mock("./equipped", () => ({
 }));
 vi.mock("./play/warm", () => ({ useWarm: () => () => {} }));
 vi.mock("./HomeworkChallenge", () => ({
-  ChallengeBanner: () => null,
+  ChallengeFlight: () => null,
   ChallengeCard: () => null,
-  firstToday: () => false,
 }));
 vi.mock("./homeworkMotion", () => ({ arrive: vi.fn(), useClock: () => Date.now() }));
 vi.mock("@/lib/painting/useStill", () => ({ useStill: () => true }));
@@ -55,6 +54,8 @@ const piece = {
   from: 0,
 };
 const homework = (work: unknown[], failed: boolean) => ({
+  planId: "cohort",
+  access: { questionsLeft: null },
   homework: {
     work,
     classes: [],
@@ -66,7 +67,7 @@ const homework = (work: unknown[], failed: boolean) => ({
   },
   placementPending: false,
 });
-const draw = () => render(<Homework examOpen={false} intro={0} onTrail={() => {}} />);
+const draw = () => render(<Homework examOpen={false} onTrail={() => {}} />);
 
 beforeEach(() => {
   window.matchMedia = ((query: string) => ({

@@ -73,10 +73,21 @@ vi.mock("./RunPlay", () => ({
 }));
 vi.mock("./ChallengePlay", () => ({ ChallengePlay: () => null, ChallengeLook: () => null }));
 vi.mock("./ActivityEnd", () => ({
-  ActivityEnd: ({ actions }: { actions: { review?(): void } }) => (
-    <button type="button" onClick={actions.review}>
-      review
-    </button>
+  ActivityEnd: ({
+    actions,
+  }: {
+    actions: { review?(): void; next?: { name: string; go(): void } | null };
+  }) => (
+    <>
+      <button type="button" onClick={actions.review}>
+        review
+      </button>
+      {actions.next && (
+        <button type="button" onClick={actions.next.go}>
+          {`next ${actions.next.name}`}
+        </button>
+      )}
+    </>
   ),
 }));
 
@@ -85,6 +96,19 @@ vi.mock("../portalData", () => ({ usePortalData: () => portal.now, useStreak: ()
 
 const { PlayLayer } = await import("./PlayLayer");
 const { closeUpgrade, useUpgrade } = await import("../upgradeStore");
+const { tookTask, useAskedTask } = await import("../nextTask");
+
+/** A signed-in student with nothing done today, and no list of their own but the Daily 10. */
+const account = (over: object = {}) => ({
+  planId: "pro",
+  viewer: "u",
+  access: { questionsLeft: null, maxDifficulty: 7 },
+  today: { dailyDone: false, challengeDone: false },
+  homework: { work: [] },
+  reinforce: [],
+  skills: {},
+  ...over,
+});
 
 const daily = { kind: "daily" } as const;
 const press = async (name: string) => act(async () => screen.getByRole("button", { name }).click());
@@ -117,9 +141,51 @@ it("says how far they got when it is left early, and that it was done once its e
   expect(onClose.mock.lastCall![0]).toBe(true);
 });
 
+it("leads on from an ending: closes this one, then opens the next, as the page or the account says", async () => {
+  const order: string[] = [];
+  const next = { name: "Percentages", go: () => order.push("next") };
+  const onClose = () => order.push("closed");
+  const set = { kind: "set", skillId: "k", skill: "K" } as const;
+  render(
+    <PlayLayer request={set} starting={opened("a set")} actions={{ next }} onClose={onClose} />
+  );
+  await act(async () => {});
+  await press("finish");
+  await press("next Percentages");
+  expect(order).toEqual(["closed", "next"]);
+  cleanup();
+  // started from the Library: the account knows the day
+  portal.now = account();
+  const Asked = () => <output>{useAskedTask() ?? "nothing"}</output>;
+  render(
+    <>
+      <PlayLayer request={set} starting={opened("a set")} onClose={onClose} />
+      <Asked />
+    </>
+  );
+  await act(async () => {});
+  await press("finish");
+  await press("next Daily 10");
+  expect(screen.getByText("daily")).toBeTruthy();
+  act(() => tookTask());
+  cleanup();
+  // the page that knows nothing is left has the last word
+  render(
+    <PlayLayer
+      request={set}
+      starting={opened("a set")}
+      actions={{ next: null }}
+      onClose={onClose}
+    />
+  );
+  await act(async () => {});
+  await press("finish");
+  expect(screen.queryByRole("button", { name: /^next/ })).toBeNull();
+});
+
 it("offers the free trial at the plan's limit, never a Try again that fails again", async () => {
   const onClose = vi.fn();
-  portal.now = { planId: "free", viewer: "u" };
+  portal.now = account({ planId: "free" });
   const limit = { error: "You have used the Free plan's 50 questions.", limit: true };
   const Sheet = () => <output>{useUpgrade() ?? "shut"}</output>;
   render(

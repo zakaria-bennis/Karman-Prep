@@ -111,3 +111,16 @@ it("one layer on the page: a second player's Start waits until the first layer c
   expect(start).toHaveBeenCalledTimes(3);
   act(() => closeLayer());
 });
+
+it("an ending can lead straight on: the layer closes, and the next activity opens in its place", () => {
+  start.mockReturnValue(Promise.resolve({ kind: "local", questions: [], title: "" }));
+  render(<Page />);
+  act(() => play({ kind: "daily" }));
+  const next = { kind: "set", skillId: "m-percentages", skill: "Percentages" } as const;
+  act(() => {
+    closeLayer();
+    play(next);
+  });
+  expect(start).toHaveBeenLastCalledWith(next, "user_a");
+  expect(layer.mock.lastCall![0]).toMatchObject({ request: next });
+});

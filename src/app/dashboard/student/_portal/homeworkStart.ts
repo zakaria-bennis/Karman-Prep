@@ -24,3 +24,12 @@ export function startOf(piece: Work, real: boolean): PlayRequest | null {
     return { kind: "set", skillId: skill.id, skill: skill.name, aim: task.aim };
   return piece.review ? { kind: "review", setId: piece.review } : null;
 }
+
+/** The name the account keeps an activity by (src/lib/portal/begun.ts), so a row and what was played are
+ *  known as one; null for what it does not keep. */
+export function keyOf(request: PlayRequest | null): string | null {
+  if (request?.kind === "daily") return "daily";
+  if (request?.kind === "set") return `set:${request.skillId}`;
+  if (request?.kind === "review" && !request.setId) return `review:${request.skillId ?? "log"}`;
+  return null;
+}

@@ -101,8 +101,14 @@ export type ChallengeResultView = {
   } | null;
 };
 
+/** A step onto something with a name: the day's next task, or the next skill. */
+export type NextStep = { name: string; minutes?: number; go(): void };
+
 /** What the ending's buttons do. The player passes only the ones that apply. */
 export type EndActions = {
+  /** What is next on the student's day: the main button of nearly every ending. Null when nothing is
+   *  left; left out, the player works it out from the account (nextTask.ts). */
+  next?: NextStep | null;
   /** Back to where the activity was started (the skill page, Homework, the Library). */
   done(): void;
   /** The same activity again (another set, another endless run, the next trial round). */
@@ -113,6 +119,6 @@ export type EndActions = {
   lesson?(): void;
   /** A skill set on this skill (from a strategy quiz or a review). */
   practice?(): void;
-  /** The next skill in the Library. */
-  nextSkill?(): void;
+  /** Another skill of the same section to work on. */
+  nextSkill?: NextStep;
 };

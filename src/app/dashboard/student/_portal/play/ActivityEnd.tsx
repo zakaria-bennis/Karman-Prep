@@ -29,6 +29,7 @@ import { Intro, type IntroKind } from "./intro/Intro";
 import { unfold } from "./intro/unfold";
 import { LevelUp } from "./LevelUp";
 import "./moods.css";
+import p from "./endParts.module.css";
 import o from "./activityEnd.module.css";
 
 const R = 74;
@@ -69,26 +70,40 @@ export function verdictOf(view: EndView, share: number) {
   return VERDICT[toneOf(share)];
 }
 
-/** The next step chosen from the result, and the others, small. Only steps with an action show. */
+/** Under the bar's main button, at most this many others. */
+const OTHERS = 2;
+
+/** The next step, and the others, small. What is next on the student's day comes first, whatever the
+ *  result (founder, 2026-12-23: after the Daily 10 the Challenge, mistakes or not), with the mistakes one
+ *  press away. The one exception is a tough set: its lesson comes first, since more questions on a skill
+ *  they do not have yet teach little. Only steps with an action show. */
 export function nextFor(view: EndView, share: number, a: EndActions) {
-  type Step = { label: string; onClick?: () => void };
+  type Step = { label: string; note?: string; onClick?: () => void };
   const done: Step = { label: "Done", onClick: a.done };
   const review: Step = { label: "Review mistakes", onClick: a.review };
   const missed = view.right < view.total;
+  const tough = view.activity === "set" && toneOf(share) === "tough" && !!a.lesson;
   const plan: Step[] = (() => {
     switch (view.activity) {
       case "set": {
         const tone = toneOf(share);
         const lesson = { label: "Go to the lesson", onClick: a.lesson };
         const again = { label: tone === "tough" ? "Try again" : "Another set", onClick: a.again };
+        // the day's next task already says "Next": two of them would be a puzzle
+        const skill = {
+          label: `Next: ${a.nextSkill?.name}`,
+          onClick: a.next ? undefined : a.nextSkill?.go,
+        };
         if (tone === "tough") return [lesson, again, review];
         if (tone === "middle") return [review, again, lesson];
         if (tone === "strong") return [again, review];
-        return [again, { label: "Next skill", onClick: a.nextSkill }];
+        // Proficient: there is no level left to climb here, so the way on is another skill
+        return view.level?.to === 3 ? [skill, again] : [again, skill];
       }
       case "daily":
-      case "challenge":
         return missed ? [review, done] : [done];
+      case "challenge":
+        return [{ label: "Review", onClick: a.review }, done];
       case "endless":
         return [{ label: "Go again", onClick: a.again }, review];
       case "trial":
@@ -104,9 +119,29 @@ export function nextFor(view: EndView, share: number, a: EndActions) {
           : [{ label: "Start a skill set", onClick: a.practice }, done];
     }
   })();
-  const steps = plan.filter((s): s is Required<Step> => !!s.onClick);
-  const main = steps[0] ?? (done as Required<Step>);
-  return { main, others: steps.slice(1).filter((s) => s.label !== main.label) };
+  const onward: Step[] = a.next
+    ? [
+        {
+          label: `Next: ${a.next.name}`,
+          note: a.next.minutes ? `${a.next.minutes} min` : undefined,
+          onClick: a.next.go,
+        },
+      ]
+    : [];
+  // with somewhere to go, the X is the way out: Done is not said twice
+  const rest = a.next ? plan.filter((s) => s !== done) : plan;
+  const first = tough ? 1 : 0;
+  const steps = [...rest.slice(0, first), ...onward, ...rest.slice(first)].filter(
+    (s): s is Step & { onClick: () => void } => !!s.onClick
+  );
+  const main = steps[0] ?? { label: "Done", onClick: a.done };
+  return {
+    main,
+    others: steps
+      .slice(1)
+      .filter((s) => s.label !== main.label)
+      .slice(0, OTHERS),
+  };
 }
 
 function Fact({ view, shown }: { view: EndView; shown: number }) {
@@ -186,6 +221,7 @@ export function ActivityEnd({
   const big = useRef<HTMLElement>(null);
   const levelRow = useRef<HTMLParagraphElement>(null);
   const hero = useRef<HTMLDivElement>(null);
+  const foot = useRef<HTMLElement>(null);
   const transition = intro?.card && !prefersStill() ? intro : null;
   const [begun, setBegun] = useState(!transition);
   const [leveled, setLeveled] = useState(false);
@@ -256,7 +292,7 @@ export function ActivityEnd({
       )
       .call(() => setHome(true), [], plan.home)
       .fromTo(
-        el.querySelectorAll("[data-next]"),
+        foot.current,
         { y: 16, opacity: 0 },
         { y: 0, opacity: 1, duration: 0.5, stagger: 0.1, ease: "back.out(1.5)" },
         up ? plan.home + 4.4 : plan.next
@@ -285,6 +321,14 @@ export function ActivityEnd({
       wallet={view.wallet}
       onDone={actions.done}
       noWorld={noWorld}
+      foot={
+        <nav className={p.foot} ref={foot} data-held={!begun || undefined} aria-label="Next">
+          {next.others.length > 0 && <Others links={next.others} />}
+          <Go onClick={next.main.onClick} note={next.main.note}>
+            {next.main.label}
+          </Go>
+        </nav>
+      }
     >
       {burst}
       {transition?.card && (
@@ -385,12 +429,7 @@ export function ActivityEnd({
 
         <section className={`${lib.glass} ${hw.main} ${o.main}`} data-pane aria-label="Answers">
           {challenge ? (
-            <ChallengeResults
-              results={view.results ?? []}
-              onLeave={actions.done}
-              onReview={actions.review}
-              paused={paused}
-            />
+            <ChallengeResults results={view.results ?? []} onLeave={actions.done} paused={paused} />
           ) : view.activity === "trial" && view.trial ? (
             <div className={o.bars} aria-label="Seconds a question">
               {view.answers.map((a, i) => (
@@ -444,18 +483,6 @@ export function ActivityEnd({
                 </li>
               ))}
             </ol>
-          )}
-          {!challenge && (
-            <div className={o.next}>
-              <div data-next>
-                <Go onClick={next.main.onClick}>{next.main.label}</Go>
-              </div>
-              {next.others.length > 0 && (
-                <div data-next>
-                  <Others links={next.others} />
-                </div>
-              )}
-            </div>
           )}
         </section>
       </div>

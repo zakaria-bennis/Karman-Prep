@@ -2,17 +2,10 @@
 import { useCallback, useState } from "react";
 import type { Begun } from "@/lib/portal/begun";
 import type { Work } from "./homeworkData";
+import { keyOf } from "./homeworkStart";
 import { useLessons } from "./lesson/lessonStore";
 import { usePortalData } from "./portalData";
 import type { PlayRequest } from "./play/usePlay";
-
-/** Where the account keeps it (src/lib/portal/begun.ts); null for what it does not keep. */
-function keyOf(request: PlayRequest | null): string | null {
-  if (request?.kind === "daily") return "daily";
-  if (request?.kind === "set") return `set:${request.skillId}`;
-  if (request?.kind === "review" && !request.setId) return `review:${request.skillId ?? "log"}`;
-  return null;
-}
 
 export function useBegun() {
   const kept = usePortalData()?.begun;

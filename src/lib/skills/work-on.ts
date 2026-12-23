@@ -12,9 +12,11 @@ export function workOn(
     focus?: readonly string[];
     /** Each skill's level, by name: 0 not started to 3 Proficient. */
     levels: Readonly<Record<string, number>>;
+    /** The skill they are coming from, by id. */
+    not?: string;
   }
 ): (typeof SKILLS72)[number] {
-  const here = SKILLS72.filter((s) => s.section === section);
+  const here = SKILLS72.filter((s) => s.section === section && s.id !== know.not);
   const level = (name: string) => know.levels[name] ?? 0;
   const begun = here
     .filter((s) => level(s.name) > 0 && level(s.name) < 3)

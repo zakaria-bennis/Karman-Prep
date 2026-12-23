@@ -58,7 +58,6 @@ type Props = {
   guided: boolean;
   welcome: boolean;
   entering: boolean;
-  intro: number;
   examOpen: boolean;
   extraTime: ComponentProps<typeof Progress>["extraTime"];
   free: boolean;
@@ -103,7 +102,6 @@ export const ShellPage = memo(function ShellPage({
   guided,
   welcome,
   entering,
-  intro,
   examOpen,
   extraTime,
   free,
@@ -213,7 +211,7 @@ export const ShellPage = memo(function ShellPage({
         <LibraryHero onPick={setSection} onReady={() => setHeld(null)} />
       )}
       {homeIsLibrary && !guided && view === "library" && !section && !welcome && !entering && (
-        <LibraryChallenge intro={intro} />
+        <LibraryChallenge />
       )}
       {/* opening a skill slides its page in from the right, over the Library; going back slides it away */}
       {page === "library" && section && (
@@ -305,12 +303,7 @@ export const ShellPage = memo(function ShellPage({
           <Chat key={plan} rail={rail} alone={plan === "private"} onTrail={setTrail} />
         )}
         {view === "homework" && !welcome && !entering && mounted && (
-          <Homework
-            examOpen={examOpen}
-            intro={intro}
-            onTrail={setTrail}
-            planned={menu.today === true}
-          />
+          <Homework examOpen={examOpen} onTrail={setTrail} planned={menu.today === true} />
         )}
         {view === "schedule" && plan === "private" && <Schedule onGo={go} />}
         {view === "rewards" && !unread && <Rewards rail={railNow} onTrail={setTrail} />}

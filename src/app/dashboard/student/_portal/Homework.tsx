@@ -26,8 +26,18 @@ import { ExamBanner, Item, wearing } from "./HomeworkBits";
 import { HomeworkList } from "./HomeworkList";
 import { HomeworkReinforce } from "./HomeworkReinforce";
 import { Buddy, ClassButton, Ticker } from "./HomeworkBuddy";
-import { ChallengeBanner, firstToday } from "./HomeworkChallenge";
+import { ChallengeFlight } from "./HomeworkChallenge";
 import { DAILY, startOf } from "./homeworkStart";
+import {
+  CHALLENGE,
+  CHALLENGE_MINUTES,
+  DAILY_MINUTES,
+  minutesOf,
+  stepTo,
+  tasksLeft,
+  tookTask,
+  useAskedTask,
+} from "./nextTask";
 import { arrive, finish, useClock } from "./homeworkMotion";
 import {
   CLASS,
@@ -38,7 +48,6 @@ import {
   planWeekOf,
   weekOf,
   type HomeworkDay,
-  type Work as WorkPiece,
 } from "./homeworkData";
 import { usePortalData, useToday } from "./portalData";
 import DidntLoad, { UNREAD_WORDS } from "./DidntLoad";
@@ -49,6 +58,7 @@ import { FocusLine, LevelCheckLeft, MoreEndless, NextWorkshop } from "./TodayPar
 import plan from "./todayParts.module.css";
 import { demoOf } from "./play/requestOf";
 import { useWarm } from "./play/warm";
+import { isLocked } from "@/lib/portal/locks";
 import { useBegun } from "./useBegun";
 import { planTaskDoneAction } from "@/lib/study-plan/actions";
 import { deckPack, type DeckPack } from "@/lib/vocabulary/packs";
@@ -94,14 +104,12 @@ const Chevron = ({ back = false }: { back?: boolean }) => (
 
 export default function Homework({
   examOpen,
-  intro,
   onTrail,
   planned = false,
 }: {
   /** Pro and Free: the page is the student's own study plan, called Today. */
   planned?: boolean;
   examOpen: boolean;
-  intro: number;
   /** Names the page opened inside Homework (the Daily 10's start), with its way back. */
   onTrail: (trail: Trail | null) => void;
 }) {
@@ -140,11 +148,35 @@ export default function Homework({
     if (row) finish(row, done);
     else done();
   };
+  /** The challenge question: on the list, being answered, or done. */
+  const [challenge, setChallenge] = useState<"card" | "go" | "done">(
+    real?.challengeDone ? "done" : "card"
+  );
+  const mark = (list: HomeworkDay[]) =>
+    list.map((d) => ({
+      ...d,
+      work: d.work.map((w) => (finished.includes(w.id) ? { ...w, state: "done" as const } : w)),
+    }));
+  const todaysWork = mark(weekFor(0))[today.getDay()].work;
+  const tasks = tasksLeft({
+    dailyDone,
+    challengeDone: challenge === "done",
+    work: todaysWork,
+    out: !!data && isLocked("questions", data.planId, data.access),
+    real: !!real,
+  });
+  /** What an ending leads on to: the first thing left on today's list, but the one just done. */
+  const after = (id: string) =>
+    stepTo(
+      tasks.find((t) => t.id !== id),
+      start
+    );
+  /** What is being played over the page. */
+  const [playing, setPlaying] = useState<string | null>(null);
   // a review set the tutor sent opens here; finished, it is marked done on the spot
-  const playing = useRef<string | null>(null);
-  const { layer, play } = usePlay(undefined, (done, at) => {
-    const id = playing.current;
-    playing.current = null;
+  const { layer, play } = usePlay(playing ? { next: after(playing) } : undefined, (done, at) => {
+    const id = playing;
+    setPlaying(null);
     if (!id) return;
     // left before its end: it stays on the list, with how far they got. Closed on its last question's
     // feedback, every answer is in and the account has it as done
@@ -177,6 +209,51 @@ export default function Homework({
     onTrail(null);
     window.scrollTo({ top: 0 });
   };
+  /** Opens a piece of the day's work, from its row or from the ending before it. */
+  function start(id: string) {
+    if (id === DAILY) {
+      setPlaying(DAILY);
+      return play(real ? { kind: "daily" } : demoOf("daily"));
+    }
+    if (id === CHALLENGE) return setChallenge("go");
+    const piece = [...todaysWork, ...day.work].find((w) => w.id === id);
+    const task = piece?.task;
+    if (task?.type === "cards") {
+      const pack = deckPack(task.skillId);
+      if (!pack) return;
+      setCards({ pack, id, taskId: task.id });
+      onTrail({ name: pack.label, back: "Today", go: closeCards });
+      return window.scrollTo({ top: 0 });
+    }
+    // its trial, set or review starts over the page
+    const request = piece && startOf(piece, !!real);
+    if (request) {
+      setPlaying(id);
+      return play(request);
+    }
+    if (task && real) {
+      // the lesson opens over the page, and counts when it is finished
+      if (task.type === "lesson") {
+        learning.current = { id, taskId: task.id };
+        void lesson.open(task.skillId);
+      }
+      return;
+    }
+    if (piece?.href) return window.location.assign(piece.href);
+    // a signed-in student's work is done only when it really is (the design page
+    // marks it done on the spot)
+    if (real) return;
+    settle(id);
+    setCheer(cheer + 1);
+  }
+  // asked for by an ending somewhere else in the portal (nextTask.ts)
+  const asked = useAskedTask();
+  useEffect(() => {
+    if (!asked) return;
+    tookTask();
+    start(asked);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asked]);
   /** The pack's last card came up: it is done, on the account first. */
   const cardsSeen = async () => {
     if (!cards) return;
@@ -202,27 +279,15 @@ export default function Homework({
   }, []);
   // leaving Homework with it open takes its heading away too
   useEffect(() => () => onTrail(null), [onTrail]);
-  /** The challenge question: its banner is up, or sent away, or the question is done. */
-  const [challenge, setChallenge] = useState<"banner" | "go" | "later" | "done">(
-    real?.challengeDone ? "done" : "later"
-  );
-  // its banner comes up once a day: the first time Homework is opened that day (remembered in
-  // this browser). `intro` shows it again, to look at it.
+  // answered after a reload brought it back (play/ResumePlay.tsx), not from this page's own Start
   useEffect(() => {
-    if (firstToday(intro > 0) && !real?.challengeDone) setChallenge("banner");
-    // answered after a reload brought it back (play/ResumePlay.tsx), not from this page's own Start
-    if (real?.challengeDone) setChallenge((c) => (c === "later" ? "done" : c));
-  }, [intro, real?.challengeDone]);
+    if (real?.challengeDone) setChallenge((c) => (c === "card" ? "done" : c));
+  }, [real?.challengeDone]);
   const still = useStill();
   /** The day shown, in days from today. */
   const [at, setAt] = useState(0);
   const [whole, setWhole] = useState(false);
   const week = Math.floor((at + today.getDay()) / 7);
-  const mark = (list: HomeworkDay[]) =>
-    list.map((d) => ({
-      ...d,
-      work: d.work.map((w) => (finished.includes(w.id) ? { ...w, state: "done" as const } : w)),
-    }));
   const days = mark(weekFor(week));
   const day = days[addDays(today, at).getDay()];
   // the week's exam: any day of its week, but not the day of a class or session. A real student's
@@ -241,8 +306,10 @@ export default function Homework({
   const all = count.all + things;
   const done = count.done + (things ? (dailyDone ? 1 : 0) + (challenge === "done" ? 1 : 0) : 0);
   const left = all - done;
-  const todays = tally(mark(weekFor(0))[today.getDay()]);
-  const leftToday = todays.all - todays.done + (dailyDone ? 0 : 1) + (challenge === "done" ? 0 : 1);
+  const leftToday =
+    todaysWork.filter((w) => w.state !== "done").length +
+    (dailyDone ? 0 : 1) +
+    (challenge === "done" ? 0 : 1);
   /* the exam the plan has them take, and the day it is due */
   const due = planned
     ? real
@@ -263,9 +330,7 @@ export default function Homework({
     real
       ? [
           ...(dailyDone ? [] : [{ kind: "daily" } as const]),
-          ...mark(weekFor(0))
-            [today.getDay()].work.filter((w) => w.state !== "done")
-            .flatMap((w) => startOf(w, true) ?? []),
+          ...todaysWork.filter((w) => w.state !== "done").flatMap((w) => startOf(w, true) ?? []),
         ].slice(0, 2)
       : null
   );
@@ -278,17 +343,13 @@ export default function Homework({
     if (from.current !== 0) arrive(body.current, from.current);
   }, [at, whole]);
   // the words under the character: what is left, about how long it will take, and the class
-  // (a piece that does not say how many questions it has, like a cohort post, adds no time; with no
-  // piece that says, the line is left out: it once read "About NaN minutes")
-  const takes = (w: WorkPiece) =>
-    w.sort === "cards"
-      ? 4
-      : w.sort === "trial"
-        ? 20
-        : (parseInt(w.much, 10) || 0) * 1.3 || (planned ? 6 : 0);
-  // the Daily 10 is ten questions, the Challenge two hard ones
-  const daily = things ? (dailyDone ? 0 : 13) + (challenge === "done" ? 0 : 4) : 0;
-  const minutes = day.work.filter((w) => w.state !== "done").reduce((n, w) => n + takes(w), daily);
+  const daily = things
+    ? (dailyDone ? 0 : DAILY_MINUTES) + (challenge === "done" ? 0 : CHALLENGE_MINUTES)
+    : 0;
+  // with no piece that says how long it takes, the line is left out: it once read "About NaN minutes"
+  const minutes = day.work
+    .filter((w) => w.state !== "done")
+    .reduce((n, w) => n + minutesOf(w), daily);
   const lines =
     all === 0
       ? // nothing was ever set for this day: say so, without praise for work that never existed
@@ -305,6 +366,19 @@ export default function Homework({
             ...(minutes > 0 ? [`About ${Math.max(5, Math.round(minutes / 5) * 5)} minutes`] : []),
             ...(day.class ? [`Class at ${day.class}`] : []),
           ];
+  // on a study plan the exam waits under the day's tasks until the day it is due: at the top, its Start was
+  // the first button a student met, and it opens more than two hours of testing (founder, 2026-12-23)
+  const examLast = planned && !!due && now < due.getTime();
+  const exam = due !== null && (
+    <ExamBanner
+      opens={planned ? 0 : examOpens}
+      closes={planned ? Infinity : addDays(days[6].date, 1).getTime()}
+      now={now}
+      number={planned ? (real?.plan?.examNumber ?? 1) : weekNow + week}
+      open={examOpen}
+      due={due}
+    />
+  );
   const R = 74;
   const round = 2 * Math.PI * R;
 
@@ -313,6 +387,7 @@ export default function Homework({
       <FlashcardsPage
         only={cards.pack}
         onLast={() => void cardsSeen()}
+        next={after(cards.id)}
         onDone={() => {
           closeCards();
           setCheer(cheer + 1);
@@ -325,29 +400,20 @@ export default function Homework({
       className={`${lib.library} ${styles.homework}`}
       data-whole={whole || undefined}
       data-check={(planned && !!check) || undefined}
+      data-exam-last={(examLast && !!exam) || undefined}
     >
       {layer}
       {lesson.layer}
       {lesson.failed && <Say tone="problem">This didn&rsquo;t load. Try again in a moment.</Say>}
       {planned && check && <LevelCheckLeft {...check} />}
-      {due !== null && (
-        <ExamBanner
-          opens={planned ? 0 : examOpens}
-          closes={planned ? Infinity : addDays(days[6].date, 1).getTime()}
-          now={now}
-          number={planned ? (real?.plan?.examNumber ?? 1) : weekNow + week}
-          open={examOpen}
-          due={due}
-        />
-      )}
-      {(challenge === "banner" || challenge === "go") && (
-        <ChallengeBanner
-          now={challenge === "go"}
-          onStart={() => {
-            setChallenge("done");
-            setCheer(cheer + 1);
+      {!examLast && exam}
+      {challenge === "go" && (
+        <ChallengeFlight
+          next={after(CHALLENGE)}
+          onClosed={(finished) => {
+            setChallenge(finished ? "done" : "card");
+            if (finished) setCheer((n) => n + 1);
           }}
-          onLater={() => setChallenge("later")}
         />
       )}
 
@@ -498,8 +564,8 @@ export default function Homework({
               planned={planned}
               behind={!!check}
               has={has}
-              challenge={day.from === 0 && challenge === "later"}
-              onChallenge={() => setChallenge("go")}
+              challenge={day.from === 0 && challenge === "card"}
+              onChallenge={() => start(CHALLENGE)}
               extra={
                 day.from === 0
                   ? [
@@ -520,41 +586,8 @@ export default function Homework({
                   : []
               }
               daily={day.from === 0 && !dailyDone}
-              onDaily={() => {
-                playing.current = DAILY;
-                play(real ? { kind: "daily" } : demoOf("daily"));
-              }}
-              onStart={(id) => {
-                const piece = day.work.find((w) => w.id === id);
-                const task = piece?.task;
-                if (task?.type === "cards") {
-                  const pack = deckPack(task.skillId);
-                  if (!pack) return;
-                  setCards({ pack, id, taskId: task.id });
-                  onTrail({ name: pack.label, back: "Today", go: closeCards });
-                  return window.scrollTo({ top: 0 });
-                }
-                // its trial, set or review starts over the page
-                const start = piece && startOf(piece, !!real);
-                if (start) {
-                  playing.current = id;
-                  return play(start);
-                }
-                if (task && real) {
-                  // the lesson opens over the page, and counts when it is finished
-                  if (task.type === "lesson") {
-                    learning.current = { id, taskId: task.id };
-                    void lesson.open(task.skillId);
-                  }
-                  return;
-                }
-                if (piece?.href) return window.location.assign(piece.href);
-                // a signed-in student's work is done only when it really is (the design page
-                // marks it done on the spot)
-                if (real) return;
-                settle(id);
-                setCheer(cheer + 1);
-              }}
+              onDaily={() => start(DAILY)}
+              onStart={start}
             />
           </div>
         )}
@@ -564,6 +597,7 @@ export default function Homework({
           onPlay={(section) => play({ kind: "endless", scope: { kind: "section", section } })}
         />
       )}
+      {examLast && exam}
       {planned && !whole && <NextWorkshop where="foot" />}
     </div>
   );

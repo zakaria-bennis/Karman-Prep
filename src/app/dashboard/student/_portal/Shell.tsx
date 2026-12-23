@@ -35,6 +35,7 @@ import type { Unread as UnreadPart } from "@/lib/portal/data";
 /** The tabs replaced whole when their read failed (Homework says it inside itself: its exam banner stays). */
 const UNREAD_TABS: readonly UnreadPart[] = ["progress", "mistakes", "rewards"];
 import { closeStudy, useStudyTrail } from "./study";
+import { useAskedTask } from "./nextTask";
 import { accountEarly } from "./Heading";
 import { hasCohort, hasGuarantee } from "./settingsFolders";
 import type { Trail } from "./MistakeLog";
@@ -162,7 +163,6 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
   /* demo only: the exam's banner as it is once open, and the challenge's banner asked for again */
   const [examOpen, setExamOpen] = useState(false);
   useChatPlan(plan, real !== null);
-  const [intro, setIntro] = useState(0);
   const [free, setFree] = useState(false);
   /* which way the next page slides: 1 going deeper, -1 coming back */
   const dir = useRef(1);
@@ -229,6 +229,13 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
     },
     [page, setAim, setPage, setViaProgress, setSkill, setSection, setDomain, setStat]
   );
+
+  /* an ending somewhere in the portal leads on to a task of the day: the home page opens and starts it */
+  const task = useAskedTask();
+  useEffect(() => {
+    if (task) go(real?.homework ? "homework" : planMenu.home);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [task]);
 
   /* Back and forward (founder, 2026-12-20): each tab the student moves to is a step in the browser's
      history (?page=), so Back returns to the tab before, and leaves the portal only from the first.
@@ -309,7 +316,6 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
       guided={guided && (real ? real.planId === "free" : free)}
       welcome={welcome}
       entering={entering}
-      intro={intro}
       examOpen={examOpen}
       extraTime={extraTime}
       free={free}
@@ -400,7 +406,6 @@ function Shell({ viewingAs }: { viewingAs: boolean }) {
           onFree={setFree}
           examOpen={examOpen}
           onExamOpen={setExamOpen}
-          onIntro={() => setIntro(intro + 1)}
         />
       )}
     </div>

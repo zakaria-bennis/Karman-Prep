@@ -17,3 +17,7 @@ it("starts a new student at the first skill of the section", () => {
   expect(workOn("Math", { levels: {} })).toBe(first);
   expect(workOn("Reading and Writing", { levels: {} }).section).toBe("Reading and Writing");
 });
+
+it("never gives back the skill they are coming from", () => {
+  expect(workOn("Math", { costly: [first.id], levels: {}, not: first.id })).toBe(second);
+});

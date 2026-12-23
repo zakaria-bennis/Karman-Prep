@@ -47,10 +47,6 @@ async function signIn(page: Page, look: Look) {
   await page.addLocatorHandler(page.getByRole("dialog", { name: /Help us debug/i }), (d) =>
     d.getByRole("button", { name: "Decline" }).click()
   );
-  await page.addLocatorHandler(
-    page.getByRole("dialog", { name: "Today's challenge question" }),
-    (d) => d.getByRole("button", { name: "Later" }).click()
-  );
   // a full-screen ask the portal shows once (the Streak saver and the like), answered as a student would
   const ask = page
     .locator('[role="dialog"][aria-modal="true"]')

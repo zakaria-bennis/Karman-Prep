@@ -13,6 +13,8 @@
   inset: 0;
   z-index: 70;
   min-height: 0;
+  display: flex;
+  flex-direction: column;
   overflow: hidden auto;
   overscroll-behavior: contain;
   font-family: var(--font-hanken), "Hanken Grotesk", system-ui, sans-serif;
@@ -44,9 +46,17 @@
 
 .page {
   position: relative;
-  min-height: 100%;
+  flex: 1 0 auto;
   padding: 16px;
   align-content: start;
+}
+
+/* the way out: a small round X, so the bright button is the one that is seen */
+.frame .leave {
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  padding: 0;
 }
 
 .top {
@@ -137,9 +147,83 @@
   transform-origin: 50% 90%;
 }
 
-/* the main button is the portal's own (kit.module.css .go); here only where it sits */
+/* ---- the foot: the next step, on a bar of glass that stays at the bottom of the screen ---- */
+.foot {
+  position: sticky;
+  z-index: 3;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 22px;
+  margin: 0 16px max(12px, env(safe-area-inset-bottom));
+  padding: 10px 10px 10px 22px;
+  border-radius: 32px;
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
+  box-shadow:
+    var(--lift),
+    inset 0 0 0 1px var(--glass-edge);
+}
+
+/* until the ending has begun there is nothing to go on from */
+.foot[data-held] {
+  visibility: hidden;
+}
+
+/* a wide screen: only as wide as its buttons, under the answers, and at the window's foot once they are
+   longer than the window */
+@media (min-width: 960px) {
+  .page {
+    flex-grow: 0;
+    padding-bottom: 12px;
+  }
+
+  .foot {
+    align-self: flex-end;
+  }
+
+  .foot > :only-child {
+    margin-left: -12px;
+  }
+}
+
+@media (max-width: 959px) {
+  .foot {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    padding: 10px;
+  }
+
+  .foot .others {
+    padding: 0 8px;
+  }
+}
+
+/* the main button is the portal's own (kit.module.css .go); here only where it sits. A long name gives
+   way before the minutes and the arrow do */
 .go {
   min-width: min(320px, 100%);
+}
+
+.go > span {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.go > small {
+  flex: none;
+  margin-left: auto;
+  font-size: 14px;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.go > svg {
+  flex: none;
 }
 
 .why {

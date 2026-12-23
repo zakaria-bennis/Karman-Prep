@@ -785,6 +785,15 @@
     grid-template-rows: auto auto minmax(0, 1fr);
   }
 
+  /* the exam waits under the day until it is due */
+  .homework[data-exam-last] {
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .homework[data-check][data-exam-last]:has(> .exam) {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+
   .exam,
   .homework[data-whole] .main {
     grid-column: 1 / -1;

@@ -28,8 +28,10 @@ vi.mock("./lesson/useLessonPlayer", () => ({
   },
 }));
 let closed: (finished: boolean, at?: { answered: number; total: number }) => void = () => {};
+let next: { name: string; minutes?: number; go(): void } | null | undefined;
 vi.mock("./play/usePlay", () => ({
-  usePlay: (_: unknown, onClosed: typeof closed) => {
+  usePlay: (actions: { next?: typeof next } | undefined, onClosed: typeof closed) => {
+    next = actions?.next;
     closed = onClosed;
     return { layer: null, play };
   },
@@ -47,11 +49,28 @@ vi.mock("./equipped", () => ({
 }));
 vi.mock("./play/warm", () => ({ useWarm: warm }));
 vi.mock("./HomeworkChallenge", () => ({
-  ChallengeBanner: () => null,
-  ChallengeCard: ({ quiet }: { quiet: boolean }) => (
-    <div>Challenge {quiet ? "quiet" : "bright"}</div>
+  ChallengeFlight: ({
+    onClosed,
+    next,
+  }: {
+    onClosed(done: boolean): void;
+    next?: { go(): void } | null;
+  }) => (
+    <button
+      type="button"
+      onClick={() => {
+        onClosed(true);
+        next?.go();
+      }}
+    >
+      answer both
+    </button>
   ),
-  firstToday: () => false,
+  ChallengeCard: ({ quiet, onStart }: { quiet: boolean; onStart(): void }) => (
+    <button type="button" onClick={onStart}>
+      Challenge {quiet ? "quiet" : "bright"}
+    </button>
+  ),
 }));
 vi.mock("./homeworkMotion", async (actual) => ({
   ...(await actual<typeof import("./homeworkMotion")>()),
@@ -66,6 +85,7 @@ vi.mock("@/lib/study-plan/actions", () => ({ planTaskDoneAction: opened }));
 vi.mock("@/lib/painting/useStill", () => ({ useStill: () => true }));
 
 import Homework from "./Homework";
+import { startAtHome } from "./nextTask";
 import { closeTrialOffer, useTrialOffer } from "./trial/offerStore";
 import type { TaskType } from "@/lib/study-plan/engine";
 import { workOfTask } from "@/lib/study-plan/work";
@@ -79,6 +99,8 @@ const task = (type: TaskType, skillId: string) => ({
   since: TODAY,
 });
 const student = (over: { dailyDone?: boolean; locked?: boolean; due?: string | null } = {}) => ({
+  planId: "pro",
+  access: { questionsLeft: null as number | null },
   homework: {
     work: [task("lesson", "rw-main-idea"), task("set", "m-percentages")].map((t) =>
       workOfTask(t, TODAY, TODAY, over.locked ?? false)
@@ -92,7 +114,7 @@ const student = (over: { dailyDone?: boolean; locked?: boolean; due?: string | n
     plan: { examDue: over.due === undefined ? "2026-12-26" : over.due, examNumber: 2 },
   },
 });
-const show = () => render(<Homework examOpen={false} intro={0} onTrail={() => {}} planned />);
+const show = () => render(<Homework examOpen={false} onTrail={() => {}} planned />);
 
 afterEach(() => {
   cleanup();
@@ -155,7 +177,9 @@ describe("Today", () => {
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(opened).toHaveBeenCalledExactlyOnceWith({ taskId: `cards:transitions-1:${TODAY}` });
     await waitFor(() => expect(refresh).toHaveBeenCalled());
-    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    // its last button goes on to what is next on the day
+    fireEvent.click(screen.getByRole("button", { name: "Next: Daily 10" }));
+    expect(play).toHaveBeenCalledExactlyOnceWith({ kind: "daily" });
     expect(screen.queryByRole("button", { name: "Start Transitions" })).toBeNull();
     expect(screen.getByLabelText("4 left today")).toBeTruthy();
   });
@@ -179,6 +203,57 @@ describe("Today", () => {
     act(() => closed(true));
     expect(screen.queryByRole("button", { name: /the Daily 10$/ })).toBeNull();
     expect(screen.getByLabelText("3 left today")).toBeTruthy();
+  });
+
+  it("leads from each ending to the next thing: the Challenge after the Daily 10, then the plan", () => {
+    data = student();
+    show();
+    fireEvent.click(screen.getByRole("button", { name: "Start the Daily 10" }));
+    expect(next).toMatchObject({ name: "Challenge", minutes: 5 });
+    // the ending's button closes the Daily 10, then opens what is next
+    act(() => {
+      closed(true);
+      next!.go();
+    });
+    expect(screen.queryByRole("button", { name: "Start the Daily 10" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "answer both" }));
+    expect(openLesson).toHaveBeenCalledWith("rw-main-idea");
+    expect(screen.queryByText(/^Challenge/)).toBeNull();
+    // out of order, it still goes to the first thing left, never to the one just done
+    fireEvent.click(screen.getByRole("button", { name: "Start Percentages" }));
+    expect(next).toMatchObject({ name: "Central ideas" });
+  });
+
+  it("offers nothing more when the day's last thing is done", () => {
+    data = student({ dailyDone: true });
+    (data as ReturnType<typeof student>).homework.work = [
+      workOfTask(task("set", "m-percentages"), TODAY, TODAY, false),
+    ];
+    show();
+    fireEvent.click(screen.getByRole("button", { name: "Start Percentages" }));
+    expect(next).toBeNull();
+  });
+
+  it("starts what an ending elsewhere in the portal asked for", () => {
+    data = student();
+    startAtHome("daily");
+    show();
+    expect(play).toHaveBeenCalledExactlyOnceWith({ kind: "daily" });
+  });
+
+  it("keeps the exam under the day's tasks until the day it is due", () => {
+    const above = () => {
+      const exam = screen.getByRole("region", { name: "Full-length exam" });
+      const day = screen.getByRole("region", { name: "Day" });
+      return !!(exam.compareDocumentPosition(day) & Node.DOCUMENT_POSITION_FOLLOWING);
+    };
+    data = student({ due: "2026-12-26" });
+    show();
+    expect(above()).toBe(false);
+    cleanup();
+    data = student({ due: TODAY });
+    show();
+    expect(above()).toBe(true);
   });
 
   it("counts a Daily 10 closed on its last question's feedback as done", () => {
