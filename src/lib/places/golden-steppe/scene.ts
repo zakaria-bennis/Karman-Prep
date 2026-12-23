@@ -1,4 +1,4 @@
-/* Feather grass in the wind before the snows of the Altai (scripts/dev/golden-steppe-scene.py). */
+/* Ripe grass in the wind on the high plain below the Crestone peaks (scripts/dev/golden-steppe-scene.py). */
 import { OPEN_LAND } from "@/lib/places/meadows";
 import { loadPlate } from "@/lib/places/plate";
 

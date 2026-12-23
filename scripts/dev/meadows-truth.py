@@ -10,7 +10,7 @@ import math
 import os
 
 import numpy as np
-from scipy.ndimage import gaussian_filter, map_coordinates, spline_filter
+from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates, spline_filter
 
 ROOT = os.path.join(os.path.realpath(os.environ.get("PLACE_ASSETS", "/tmp/place-assets")), "truth")
 SCENE = "/vsicurl/https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/{}/{}.tif"
@@ -18,9 +18,10 @@ SHAPE = "/vsicurl/https://copernicus-dem-30m.s3.amazonaws.com/{0}/{0}.tif"
 
 
 class Truth:
-    def __init__(self, lat, lon, bearing, scenes, half=30000, soft=0.6, tall=1.0, look=None):
-        self.turn, self.tall, self.half = math.radians(bearing), tall, half
-        kept = f"{ROOT}/{lat}_{lon}_{half}_{(look or 'four-' + (scenes[0].split('/')[-1] if scenes else 'bare'))}.npz"
+    def __init__(self, lat, lon, bearing, scenes, half=30000, soft=0.6, tall=1.0, grain=10):
+        # `grain`: metres to a dot of the colours; 20 will do for a view of forty kilometres
+        self.turn, self.tall, self.half, self.grain = math.radians(bearing), tall, half, float(grain)
+        kept = f"{ROOT}/{lat}_{lon}_{half}_four-{scenes[0].split('/')[-1] if scenes else 'bare'}{'' if grain == 10 else f'-{grain}'}.npz"
         if not os.path.exists(kept):
             os.makedirs(ROOT, exist_ok=True)
             self.fetch(lat, lon, scenes, kept)
@@ -59,13 +60,13 @@ class Truth:
                 z = np.where(np.isfinite(z), z, part)
         found["z"] = np.nan_to_num(z)
         if scenes:
-            n = int(2 * self.half / 10)
+            n = int(2 * self.half / self.grain)
             rgb = np.zeros((n, n, 4), "u2")
             for scene in scenes:
                 for k, band in enumerate(("B04", "B03", "B02", "B08")):
                     part = np.zeros((n, n), "f4")
                     with rasterio.open(SCENE.format(scene, band)) as d:
-                        reproject(rasterio.band(d, 1), part, src_nodata=0, dst_nodata=0, dst_transform=from_origin(-self.half, self.half, 10, 10), dst_crs=flat, resampling=Resampling.cubic)
+                        reproject(rasterio.band(d, 1), part, src_nodata=0, dst_nodata=0, dst_transform=from_origin(-self.half, self.half, self.grain, self.grain), dst_crs=flat, resampling=Resampling.cubic if self.grain == 10 else Resampling.average)
                     new = np.clip(part * 1e-4, 0, 1) * 65535
                     rgb[..., k] = np.where(rgb[..., k] == 0, new, rgb[..., k])
             found["rgb"] = rgb
@@ -84,6 +85,8 @@ class Truth:
             row, col = (np.asarray(y) - c) / self.fine_step, (np.asarray(x) - a) / self.fine_step
             f = map_coordinates(self.fine, [row, col], order=1, mode="constant", cval=np.nan)
             edge = np.clip(np.minimum(np.minimum(row, len(self.fine) - row), np.minimum(col, self.fine.shape[1] - col)) * self.fine_step / 300, 0, 1)
+            if self.sure is not None:
+                edge = np.minimum(edge, map_coordinates(self.sure, [row / 8, col / 8], order=1, mode="nearest"))
             z = np.where(np.isfinite(f), z + (np.nan_to_num(f) - z) * edge, z)
         return (z - self.sea) * self.tall
 
@@ -91,15 +94,15 @@ class Truth:
 
     def leafy(self, x, y):
         """How green a spot is, by infrared: 0 bare, 0.3 dry grass, 0.5 and more woods and lush grass."""
-        return self._at(self.green, x, y, 10.0)
+        return self._at(self.green, x, y, self.grain)
 
     def colour(self, x, y):
-        return np.stack([self._at(self.rgb[..., k], x, y, 10.0) for k in range(3)], -1)
+        return np.stack([self._at(self.rgb[..., k], x, y, self.grain) for k in range(3)], -1)
 
     def sharpen(self, projects, zone, box, step=3.0):
         """Puts a laser survey of the U.S. Geological Survey (1 m, public domain) in place of the coarse shape, for a
         `box` of the view: left, right, near and far, in metres. `projects`: its folders under
-        Elevation/1m/Projects, the best first."""
+        Elevation/1m/Projects, the best first; or survey files of any other country, by path."""
         import rasterio
         from rasterio.enums import Resampling
         from rasterio.transform import Affine
@@ -116,10 +119,10 @@ class Truth:
             grid = Affine(k * step, s * step, k * a + s * c, -s * step, k * step, -s * a + k * c)
             out = np.full((int((d - c) / step), int((b - a) / step)), np.nan, "f4")
             xs, ys = zip(*[(k * x + s * y, -s * x + k * y) for x in np.linspace(a, b, 9) for y in np.linspace(c, d, 9)])
-            e, n = transform(flat, f"EPSG:269{zone:02d}", xs, ys)
-            tiles = {(int(p // 10000), int(q // 10000) + 1) for p, q in zip(e, n)}
-            for project, (i, j) in ((p, t) for p in projects for t in sorted(tiles)):
-                name = f"/vsicurl/https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/{project}/TIFF/USGS_1M_{zone}_x{i}y{j}_{project}.tif"
+            tiles = {(int(p // 10000), int(q // 10000) + 1) for p, q in zip(*transform(flat, f"EPSG:269{zone:02d}", xs, ys))} if zone else {}
+            usgs = "/vsicurl/https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/{0}/TIFF/USGS_1M_{1}_x{2}y{3}_{0}.tif"
+            names = [n for p in projects for n in ([p] if p.endswith(".tif") else [usgs.format(p, zone, *t) for t in sorted(tiles)])]
+            for name in names:
                 part = np.full_like(out, np.nan)
                 try:
                     with rasterio.open(name) as t:
@@ -129,16 +132,20 @@ class Truth:
                         small[(small < -500) | (small > 9000)] = np.nan
                         reproject(small, part, src_transform=t.transform * Affine.scale(t.width / cols, t.height / rows), src_crs=t.crs, src_nodata=np.nan, dst_transform=grid, dst_crs=flat, dst_nodata=np.nan, resampling=Resampling.bilinear, num_threads=4)
                 except rasterio.errors.RasterioIOError:
-                    print("no survey for", i, j, flush=True)
+                    print("no survey", os.path.basename(name), flush=True)
                     continue
-                print("laser", i, j, round(float(np.isfinite(part).mean()), 2), flush=True)
+                print("laser", os.path.basename(name), round(float(np.isfinite(part).mean()), 2), flush=True)
                 out = np.where(np.isfinite(out), out, part)
             np.save(kept, out)
         fine = np.load(kept)
         y, x = np.mgrid[c : c + step * fine.shape[0] : step * 8, a : a + step * fine.shape[1] : step * 8]
         rough = self._at(self.curves, x, y, self.step, 3)
         gap = np.nan_to_num(np.nanmedian(fine[::8, ::8] - rough[: len(fine[::8, ::8]), : len(fine[0, ::8])]))
-        self.fine = np.where(np.isfinite(fine), fine - gap, np.nan)
+        known = np.isfinite(fine)
+        self.fine = np.where(known, fine - gap, np.nan)
+        # a survey with a ragged end melts into the coarse one over 150 m
+        small = np.pad(known[::8, ::8], 1)
+        self.sure = None if known.mean() > 0.995 else np.clip(distance_transform_edt(small)[1:-1, 1:-1] * step * 8 / 150 - 0.1, 0, 1).astype("f4")
         return self
 
     def carve(self, sizes=((430, 60), (200, 30), (92, 14), (42, 6)), least=0.42, seed=3):
@@ -179,13 +186,13 @@ class Truth:
         """Takes the light of the moment out of the photograph from above, so that ours can fall on it: `sun`, `high`:
         where the sun stood then (its bearing and height, degrees)."""
         if getattr(self, "fine", None) is None:
-            z = gaussian_filter(self.z, 0.8).repeat(2, 0).repeat(2, 1)[: len(self.rgb), : len(self.rgb)]
-            z = gaussian_filter(z, 1.0)
+            z, k = gaussian_filter(self.z, 0.8), round(self.step / self.grain)
+            z = gaussian_filter(z.repeat(k, 0).repeat(k, 1), 1.0)[: len(self.rgb), : len(self.rgb)] if k > 1 else z
         else:  # by the laser survey, so that every rib loses its own shade
-            line = np.arange(len(self.rgb)) * 10.0 + 5 - self.half
+            line = np.arange(len(self.rgb)) * self.grain + self.grain / 2 - self.half
             t, k = math.sin(self.turn), math.cos(self.turn)
             z = np.stack([self.height(k * line - t * n, t * line + k * n, 1) for n in -line]).astype("f4") / self.tall
-        gy, gx = np.gradient(z, 10.0)
+        gy, gx = np.gradient(z, self.grain)
         s, h = math.radians(sun), math.radians(high)
         lit = (-gx * math.sin(s) * math.cos(h) + gy * math.cos(s) * math.cos(h) + math.sin(h)) / np.sqrt(1 + gx**2 + gy**2)
         lit = gaussian_filter(lit, 0.7)
