@@ -608,6 +608,10 @@ export const ENROLL_LINKS = {
   strategyCallUrl: process.env.NEXT_PUBLIC_STRATEGY_CALL_URL || null,
 } as const;
 
+/** The day the Terms of Service in force took effect: said on the page, and kept on every payment
+ *  (Stripe metadata `terms`) as the version the buyer agreed to. Change it with the terms. */
+export const TERMS_EFFECTIVE = "November 8, 2026";
+
 /** Every value the public lead form may send as `source`. */
 export const LEAD_SOURCES = [
   "coming-soon",

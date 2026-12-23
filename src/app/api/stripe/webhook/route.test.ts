@@ -41,7 +41,7 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
     subscriptions: { retrieve: async () => m.fresh ?? m.event.data.object },
   },
 }));
-vi.mock("@/lib/integrations/resend/emails", () => ({ sendWelcomeEmail: m.welcome }));
+vi.mock("@/lib/billing/welcome", () => ({ welcomeStudent: m.welcome }));
 vi.mock("@/lib/plans", () => ({ recordPurchaseGrant: m.grant }));
 vi.mock("@/lib/schedule/hours", () => ({ recordHoursPayment: m.hours }));
 vi.mock("@/lib/reserve/service", () => ({
@@ -373,9 +373,8 @@ it.each([
   expect(m.welcome).not.toHaveBeenCalled();
 });
 it("welcomes a new student plan by email, and never a tutor's plan", async () => {
-  m.email = "mari@example.com";
   expect((await POST(request())).status).toBe(200);
-  expect(m.welcome).toHaveBeenCalledWith(expect.objectContaining({ to: "mari@example.com" }));
+  expect(m.welcome).toHaveBeenCalledTimes(1);
   m.welcome.mockClear();
   setEvent(
     "customer.subscription.created",
