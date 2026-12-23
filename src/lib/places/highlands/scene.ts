@@ -12,7 +12,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   // breaks in the cloud: sunlight walks over the moor and up the mountain
   light *= mix(1., shadow(at, dir, 3600., .34, 20., 200.), uLight);
   light *= 1. + shimmer(spot(dir, near), near, 60.) * .10;
-  return airlight(light, dir, near, mix(90000., 70000., uLight), mix(vec3(.016, .020, .027), vec3(.42, .50, .62), uLight));
+  return airlight(moonlit(light), dir, near, mix(75000., 70000., uLight), mix(NIGHT_AIR, vec3(.42, .50, .62), uLight));
 }
 `;
 

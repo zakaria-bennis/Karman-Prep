@@ -12,7 +12,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   // sun and shadow wander over the meadow and up the mountain
   light *= mix(1., shadow(at, dir, 5200., .55, 25., 160.), uLight);
   light *= 1. + shimmer(spot(dir, near), near, 70.) * .16;
-  return airlight(light, dir, near, mix(130000., 90000., uLight), mix(vec3(.014, .018, .025), vec3(.40, .49, .62), uLight));
+  return airlight(moonlit(light), dir, near, mix(110000., 90000., uLight), mix(NIGHT_AIR, vec3(.40, .49, .62), uLight));
 }
 `;
 
