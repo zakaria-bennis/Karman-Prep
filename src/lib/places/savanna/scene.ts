@@ -9,8 +9,9 @@ vec2 stir(vec2 at, float far) {
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   if (far > 58000.) return light;
-  vec2 ground = spot(dir, far);
-  light *= 1. + shimmer(ground, far, 60.) * .20;
+  float near = behind(at, far); // or the edge of the grass turns to specks
+  vec2 ground = spot(dir, near);
+  light *= 1. + shimmer(ground, near, 60.) * .20;
   // warm dust in the air, thick along the ground, brighter toward the sun
   float sun = exp(-pow(dir.x / dir.y / uHalf + 1.25, 2.) / 1.0);
   float up = uEye + dir.z * far;
