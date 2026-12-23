@@ -1,6 +1,7 @@
 """Turns a coast's rendered water into what the site plays, after plate.py has written the stills.
 
     export PLACE_MASK=/tmp/mask.png PLACE_DUSK=1
+    python scripts/dev/coasts-film.py develop coast night /tmp/night.exr /tmp/night-2.exr    (and the day)
     python scripts/dev/coasts-film.py mask coast /tmp/film-day
     python scripts/dev/places/plate.py coast /tmp/day.exr /tmp/night.exr 23 -5.5 27 <day> <night>
     python scripts/dev/coasts-film.py film coast /tmp/film-day /tmp/film-night <day> <night>
@@ -22,6 +23,25 @@ FPS, LOOP, MORE = 12, 12, 1.2  # as in the scene and coasts_sea.py
 OUT = f"public/places/{sys.argv[2]}"
 
 
+# how each place is developed, as a photographer would: the brightest light it may keep (and where it starts to be
+# held back), and how much its deepest shadows are lifted. The still and the film go through the same.
+DEVELOP = {
+    ("coast", "night"): dict(hold=0.10, most=0.62, lift=0.006),
+    ("coast", "day"): dict(hold=9.0, most=9.9, lift=0.032),
+}
+
+
+def developed(c, place, light):
+    way = DEVELOP.get((place, light))
+    if not way:
+        return c
+    bright = np.maximum(c.max(-1, keepdims=True), 1e-6)
+    k, room = way["hold"], way["most"] - way["hold"]
+    held = np.where(bright > k, k + room * (1 - np.exp(-(bright - k) / room)), bright)
+    held = held + way["lift"] * np.exp(-held / (way["lift"] * 3))
+    return c * (held / bright)
+
+
 def layer(path, word):
     for part in OpenEXR.File(path).parts:
         for key, channel in part.channels.items():
@@ -30,10 +50,16 @@ def layer(path, word):
     raise KeyError(word)
 
 
-if sys.argv[1] == "mask":
+if sys.argv[1] == "develop":  # develop <place> <day|night> <in.exr> <out.exr>, before plate.py
+    parts = OpenEXR.File(sys.argv[4]).parts
+    light_ = layer(sys.argv[4], "Combined").astype("f4")
+    light_[..., :3] = developed(light_[..., :3], sys.argv[2], sys.argv[3])
+    keep = {k: v.pixels for p in parts for k, v in p.channels.items() if "Position" in k}
+    OpenEXR.File({"compression": OpenEXR.ZIP_COMPRESSION, "type": OpenEXR.scanlineimage}, {"Combined": light_, **keep}).write(sys.argv[5])
+elif sys.argv[1] == "mask":
     seen = 0
     for n in range(0, LOOP * FPS, 6):
-        seen = np.maximum(seen, layer(f"{sys.argv[3]}/{n:04d}.exr", "IndexOB") > 0.5)
+        seen = np.maximum(seen, layer(f"{sys.argv[3]}/{n:04d}.exr", "Object Index") > 0.5)
     h, w = seen.shape[:2]
     whole = np.zeros((round(w * 0.625), w), "f4")
     whole[-h:] = seen.reshape(h, w)
@@ -54,7 +80,8 @@ else:
             last = ["-f", "null", "/dev/null"] if turn == 1 else ["-movflags", "+faststart", f"{OUT}/water-{light}.mp4"]
             pipe = subprocess.Popen(cmd + ["-pass", str(turn), "-passlogfile", f"{folder}/pass", *last], stdin=subprocess.PIPE)
             for n in range(int((LOOP + MORE) * FPS)):
-                c = layer(f"{folder}/{n % (LOOP * FPS):04d}.exr", "Combined")[:h, :w, :3].astype("f4") * bright
+                c = layer(f"{folder}/{n % (LOOP * FPS):04d}.exr", "Combined")[:h, :w, :3].astype("f4")
+                c = developed(c, sys.argv[2], light) * bright
                 q = np.sqrt(np.clip(c / info["top"][light], 0, 1))
                 pipe.stdin.write((q * 255 + 0.5).astype("u1").tobytes())
             pipe.stdin.close()

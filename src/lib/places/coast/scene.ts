@@ -20,10 +20,10 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float drift = noise(vec2(at.x * .7 + uTime * .0010, log(far) * .3 - uTime * .0004));
   float haze = 1. - exp(-far * mix(.000100, .000085, uLight) * (.5 + drift));
   float sun = exp(-pow((dir.x / dir.y + .20) / .34, 2.));
-  vec3 night = mix(vec3(.17, .13, .19), vec3(.62, .36, .22), sun);
+  vec3 night = mix(vec3(.11, .075, .115), vec3(.25, .13, .07), sun);
   vec3 day = mix(vec3(.50, .62, .80), vec3(.82, .86, .88), sun);
   return mix(light, mix(night, day, uLight), haze);
 }
 `;
 
-export const load = loadPlate("coast", { shader, drift: [0.07, 0.05, 0.03] });
+export const load = loadPlate("coast", { shader, drift: [0.022, 0.016, 0.01] });

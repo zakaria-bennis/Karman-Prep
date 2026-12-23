@@ -13,8 +13,8 @@ vec2 stir(vec2 at, float far) {
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float night = 1. - uLight, water = mask(at);
-  // each spark on the wet sand, and each star, brightens and dims in its own time
-  float spot = smoothstep(.02, .10, light.b - .04) * (1. - water);
+  // each spark on the wet sand brightens and dims in its own time
+  float spot = smoothstep(.04, .14, light.b - light.r) * (1. - water) * smoothstep(.72, .76, at.y);
   float own = noise(floor(at * vec2(420., 260.)) * vec2(.137, .311) + uTime * .012);
   light *= 1. + (own - .5) * 1.3 * spot * night;
   if (far > 40000.) return light;
