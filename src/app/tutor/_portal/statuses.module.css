@@ -308,7 +308,8 @@ textarea.words:focus-visible,
   }
 }
 
-.to input::placeholder {
+.to input::placeholder,
+.write .skill::placeholder {
   color: var(--ink);
   opacity: 0.75;
 }
