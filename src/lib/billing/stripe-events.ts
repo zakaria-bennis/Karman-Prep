@@ -383,14 +383,13 @@ export async function onBankPaymentFailed(session: Stripe.Checkout.Session) {
     checkoutSessionId: session.id,
     to: buyer.email ?? session.customer_details?.email ?? null,
     props: {
-      firstName: buyer.name?.split(" ")[0] ?? null,
       what: buyerWhat(planId),
       amount: money(session.amount_total ?? 0),
-      payUrl: payAgainUrl({
+      url: payAgainUrl({
         checkoutSessionId: session.id,
         reservationId: session.metadata?.reservationId,
       }),
-      pausedPlan: ended ? buyerWhat(planId) : null,
+      paused: ended ? buyerWhat(planId) : null,
     },
   });
 }

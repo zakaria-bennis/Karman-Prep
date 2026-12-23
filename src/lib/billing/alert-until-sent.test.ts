@@ -46,7 +46,7 @@ function table() {
 }
 
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({ from: table }) }));
-vi.mock("@/lib/reserve/notify", () => ({ captured: async () => false, tellFounder: vi.fn() }));
+vi.mock("@/lib/reserve/notify", () => ({ tellFounder: vi.fn() }));
 vi.mock("@/lib/integrations/resend/client", () => ({
   FROM: "alerts@example.test",
   resend: { emails: { send: m.send } },

@@ -6,6 +6,7 @@ vi.mock("./client", () => ({
 }));
 import {
   sendBookingConfirmation,
+  sessionAt,
   sendBookingCancellation,
   sendBookingReschedule,
 } from "./booking-emails";
@@ -33,6 +34,7 @@ const sends = [
 ];
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.stubEnv("RESEND_API_KEY", "made-up");
   vi.stubGlobal("fetch", () => {
     throw new Error("Network disabled in regression test");
   });
@@ -50,9 +52,54 @@ it.each(sends)("requires an accepted email ID", async (send) => {
 });
 it.each(sends)("preserves accepted sends, recipients and calendar attachment", async (send) => {
   m.send.mockResolvedValue({ data: { id: "synthetic-email" }, error: null });
-  expect((await send()).data?.id).toBe("synthetic-email");
+  await send();
   expect(m.send.mock.calls[0][0]).toMatchObject({
-    to: [base.studentEmail],
+    to: base.studentEmail,
     attachments: [expect.objectContaining({ filename: expect.stringMatching(/\.ics$/) })],
   });
+});
+
+it("writes to each parent on their own, in a parent's words, and a refused copy stops nothing", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  m.send
+    .mockResolvedValueOnce({ data: { id: "1" }, error: null })
+    .mockResolvedValueOnce({ data: null, error: { name: "x", message: "refused" } })
+    .mockResolvedValueOnce({ data: { id: "3" }, error: null });
+  await sendBookingConfirmation({
+    ...base,
+    parentEmails: ["one@example.invalid", "two@example.invalid", base.studentEmail],
+  });
+  const calls = m.send.mock.calls.map(([c]) => [c.to, c.subject]);
+  expect(calls).toEqual([
+    [base.studentEmail, "Booked: Sunday, November 1 with Synthetic Tutor"],
+    ["one@example.invalid", "Fixture's session is booked: Sunday, November 1"],
+    ["two@example.invalid", "Fixture's session is booked: Sunday, November 1"],
+  ]);
+});
+it("says what a cancellation did to a package's hours, and nothing on a plan without hours", async () => {
+  m.send.mockResolvedValue({ data: { id: "1" }, error: null });
+  const cancel = (planTier: "private" | "pro", creditForfeited: boolean) =>
+    sendBookingCancellation({
+      ...base,
+      withinWindow: true,
+      creditForfeited,
+      planTier: planTier as never,
+    });
+  await cancel("private", true);
+  await cancel("private", false);
+  await cancel("pro", false);
+  const texts = m.send.mock.calls.map(([c]) => c.text as string);
+  expect(texts[0]).toContain("counts as an hour used");
+  expect(texts[1]).toContain("Your hour is back");
+  expect(texts[2]).not.toMatch(/hour (used|is back)/);
+});
+it("says a session's time once, with the zone", () => {
+  const at = (h: number, m = 0) => new Date(Date.UTC(2027, 0, 5, h, m));
+  expect(sessionAt(at(23), at(24), "America/Chicago")).toEqual({
+    day: "Tuesday, January 5",
+    time: "5:00 to 6:00 PM CST",
+  });
+  expect(sessionAt(at(17, 30), at(18, 30), "America/Chicago").time).toBe(
+    "11:30 AM to 12:30 PM CST"
+  );
 });
