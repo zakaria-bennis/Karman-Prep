@@ -449,5 +449,6 @@ def photograph(out, width, height, samples, eye, pitch, half, night=False):
     import gc
 
     gc.collect()
+    bpy.context.scene.cycles.debug_use_compact_bvh = True
     bpy.context.scene.cycles.denoising_quality = "BALANCED"  # at this size the best one needs 2 GB more
     kit.render(out, width, height, samples, eye, pitch, half, clear=night)
