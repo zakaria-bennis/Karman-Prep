@@ -40,7 +40,7 @@ export const SURVEYS = {
     changed: "Stretched a little taller, with cracks and ledges added",
   },
   europe: {
-    land: "Bavaria, Germany",
+    land: "Bavaria, Germany and Scotland",
     by: "EU-DEM, produced using Copernicus data and information funded by the European Union",
     href: "https://www.copernicus.eu",
     terms: "Free to use, with this credit",
@@ -140,6 +140,12 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
   "frost-meadow": {
     name: "The frost meadow",
     where: "The Murnau moor, Bavaria, Germany",
+    survey: "europe",
+  },
+  "glow-lagoon": { name: "The glowing lagoon", where: "Built from scanned trees, rocks and sand" },
+  highlands: {
+    name: "The highlands",
+    where: "Buachaille Etive Mòr, Glen Coe, Scotland",
     survey: "europe",
   },
 };
