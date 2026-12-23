@@ -249,10 +249,31 @@ class Truth:
         known = out[1] > 0
         for band in range(3):
             v = (out[band].astype("f4") / 255) ** 2.2 + 0.012
-            v /= gaussian_filter(v, near / metres)  # against its surroundings
+            k = max(int(near / metres / 6), 1)  # against its surroundings: a wide blur is done on a small copy
+            small = v[: v.shape[0] // k * k, : v.shape[1] // k * k].reshape(v.shape[0] // k, k, v.shape[1] // k, k).mean((1, 3))
+            row, col = np.ogrid[: v.shape[0], : v.shape[1]]
+            wide = gaussian_filter(small, near / metres / k)
+            for start in range(0, len(v), 500):
+                part = np.broadcast_arrays((row[start : start + 500] + 0.5) / k - 0.5, (col + 0.5) / k - 0.5)
+                v[start : start + 500] /= map_coordinates(wide, part, order=1, mode="nearest")
             out[band] = np.where(known, np.clip(v ** (1 / 2.2) * 127.5, 0, 255), 127.5)
         Image.fromarray(out.transpose(1, 2, 0)).save(grain)
         return self
+
+    def from_air(self, x, y, which=0):
+        """What an aeroplane saw at a spot: red, green and blue, 0 to 1 (after `aerial`); below 0 outside its box."""
+        from PIL import Image
+
+        Image.MAX_IMAGE_PIXELS = None
+        (a, b, c, d), file = self.grains[which]
+        kept = self.__dict__.setdefault("seen_from_air", {})
+        if which not in kept:
+            kept[which] = np.asarray(Image.open(file[:-4] + "-photo.jpg"))
+        photo = kept[which]
+        row, col = (np.asarray(y) - c) / (d - c) * photo.shape[0], (np.asarray(x) - a) / (b - a) * photo.shape[1]
+        ok = (row >= 0) & (row < photo.shape[0]) & (col >= 0) & (col < photo.shape[1])
+        got = photo[np.where(ok, row, 0).astype(int), np.where(ok, col, 0).astype(int)] / 255.0
+        return np.where(ok[..., None], got, -1.0)
 
     def carve(self, sizes=((430, 60), (200, 30), (92, 14), (42, 6)), least=0.42, seed=3):
         """Gives steep ground back what a survey with a point every thirty metres rounds off: ribs and gullies that run

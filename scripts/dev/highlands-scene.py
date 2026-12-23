@@ -53,7 +53,7 @@ broken = np.abs(z - m.gaussian_filter(z, 5)) + np.abs(lean - wide) * 0.03
 bare = np.clip((lean - 40) / 22 + (broken - 0.55) * 0.35, 0, 1) * np.clip((ahead - 700) / 400, 0, 1)
 scree = np.clip((wide - 24) / 9, 0, 1) * np.clip((0.62 - land.leafy(side, ahead)) / 0.2, 0, 1)
 # the laser rounds rock off: cracks and edges of a scanned cliff, a stone's throw wide, put back where it is bare
-z += np.clip(bare * 1.6, 0, 1) * m.craggy(m.crags(smooth=45), side, ahead, z, ((210, 3.0), (74, 1.1), (23, 0.38)))
+z += np.clip(bare * 1.6, 0, 1) * np.clip((3050 - ahead) / 250, 0, 1) * m.craggy(m.crags(smooth=45), side, ahead, z, ((210, 3.0), (74, 1.1), (23, 0.38)))
 brooks, dry = brook(side, ahead), rises(side, ahead)
 turf = m.sheet("land", side, ahead, z, [("scree", scree), ("brook", brooks), ("dry", np.clip(0.5 + 0.5 * dry, 0, 1)), ("bare", bare), ("damp", np.clip(0.5 + m.hollow(land, side, ahead, 9) * 0.5, 0, 1)), ("blot", np.clip(0.5 + 0.24 * m.over(blot, side, ahead, 1300) + 0.2 * m.over(small, side, ahead, 420), 0, 1)), ("far", np.clip((ahead - 60) / 500, 0, 1))])
 p = m.Paint("land")

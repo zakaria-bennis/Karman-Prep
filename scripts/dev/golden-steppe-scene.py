@@ -21,7 +21,7 @@ kit.start()
 SURVEYS = ["CO_SanLuisJuanMiguel_2020_D20", "CO_ParkFremontCuster_2018_C21", "CO_EasternColorado_2018_A18"]
 land = m.Truth(37.9769, -105.7742, 87.0, ["13/S/DC/2024/11/S2A_13SDC_20241101_0_L2A"], 27000, tall=1.12)
 land.sharpen(SURVEYS, 13, (-9500, 9500, 7000, 25000), 4.0).unlit(167.4, 36.0)
-land.aerial((-3200, 3200, 100, 7700), 1.0, 45).aerial((-7600, 7600, 7000, 18500), 2.5)
+land.aerial((-3200, 3200, 100, 7700), 1.0, 420).aerial((-7600, 7600, 7000, 18500), 2.5)
 lump, swell, blot, small = m.soft(12, 3), m.soft(26, 4), m.soft(9, 6), m.soft(5, 7)
 
 
@@ -40,12 +40,8 @@ side = across * (ahead * 0.41 + 2)
 z = ground(side, ahead)
 steep = np.clip((m.slope(land, side, ahead, 25) - 27) / 16, 0, 1) * np.clip((ahead - 5500) / 1500, 0, 1)
 dips = np.clip(m.hollow(land, side, ahead, 45) / 9, -1, 1) * np.clip((ahead - 6500) / 800, 0, 1) + np.clip(m.hollow(land, side, ahead, 160) / 1.6, -1, 1) * np.clip((8200 - ahead) / 1500, 0, 1)
-# what people and water leave on a plain: two tracks, a fence line where the grazing changes, damp streaks lying flat to the eye
-wander = lambda k, much: much * np.interp(side / 4000, np.linspace(-1, 1, 41), np.convolve(np.random.default_rng(k).normal(0, 1, 49), np.ones(9) / 3, "valid"))  # noqa: E731
-track = sum(np.exp(-(((ahead - far - side * lean - wander(k, 90)) / wide) ** 2)) for k, far, lean, wide in ((1, 2150, 0.10, 5), (2, 3900, -0.16, 9), (3, 5600, 0.22, 12)))
-grazed = np.clip((ahead - 3050 + side * 0.24) / 12, 0, 1) * np.clip((4900 + side * 0.1 - ahead) / 12, 0, 1)
 damp = m.over(small, side * 0.22, ahead, 900) * 0.55 + m.over(blot, side * 0.35 + 500, ahead, 1700) * 0.45
-turf = m.sheet("land", side, ahead, z, [("dips", 0.5 + 0.5 * dips), ("track", np.clip(track, 0, 1)), ("streak", np.clip(0.5 + 0.3 * damp + 0.13 * grazed, 0, 1)), ("steep", steep), ("near", np.clip(1.5 - ahead / 1100, 0, 1)), ("plain", np.clip((8200 - ahead) / 2500, 0, 1)), ("blot", np.clip(0.5 + 0.28 * m.over(blot, side, ahead, 2600) + 0.16 * m.over(small, side, ahead, 700), 0, 1))])
+turf = m.sheet("land", side, ahead, z, [("dips", 0.5 + 0.5 * dips), ("streak", np.clip(0.5 + 0.3 * damp, 0, 1)), ("steep", steep), ("near", np.clip(1.5 - ahead / 1100, 0, 1)), ("plain", np.clip((8200 - ahead) / 2500, 0, 1)), ("blot", np.clip(0.5 + 0.28 * m.over(blot, side, ahead, 2600) + 0.16 * m.over(small, side, ahead, 700), 0, 1))])
 p = m.Paint("land")
 true = p.seen(land)
 c = p.mix(p.number("plain"), p.tone(true, 0.503, 1.12), p.tone(true, 0.503, 0.9))
@@ -62,9 +58,8 @@ bare = p.mix(p.sum("MULTIPLY", p.number("steep"), p.ramp(bright, (0.2, 0.0), (0.
 c = p.mix(snow, bare, p.mix(0.25, c, (0.86, 0.88, 0.91, 1)))
 # the plain beyond: the same grass, gone gray with sagebrush here and there
 dry = p.ramp(p.number("blot"), (0.25, (0.120, 0.100, 0.066)), (0.5, (0.205, 0.160, 0.088)), (0.75, (0.250, 0.190, 0.098)))
-dry = p.mix(1.0, dry, p.ramp(p.number("streak"), (0.2, (0.52, 0.56, 0.58)), (0.45, (0.86, 0.86, 0.80)), (0.62, (1.05, 1.0, 0.92)), (0.85, (1.32, 1.24, 1.08))), "MULTIPLY")
+dry = p.mix(1.0, dry, p.ramp(p.number("streak"), (0.2, (0.78, 0.80, 0.80)), (0.5, (1.0, 1.0, 0.96)), (0.85, (1.15, 1.12, 1.04))), "MULTIPLY")
 dry = p.mix(1.0, dry, p.grain(land), "MULTIPLY")  # real sagebrush, washes and tracks, from the air
-dry = p.mix(p.sum("MULTIPLY", p.number("track"), 0.0), dry, (0.330, 0.275, 0.195, 1))
 c = p.mix(p.sum("MULTIPLY", p.number("plain"), 0.62), c, dry)
 # timber and damp ground darken the gullies, ribs stand pale between
 c = p.mix(1.0, c, p.grain(land, 1.0, 1), "MULTIPLY")
@@ -109,13 +104,27 @@ m.freshen(bush, 0.49, 0.6, 1.1)
 x, y = m.places(40, 2600, 13, HALF, 20)
 ok = rng.uniform(size=len(x)) < np.clip(0.03 + 0.07 * m.over(small, x, y, 420) + 0.04 * m.over(blot, x, y, 1500), 0.002, 0.3)
 m.spread("bushes", bush, x[ok], y[ok], ground, rng.uniform(0.4, 1.0, ok.sum()), None, 0.1, 0.0, 0.08)
-for start, end, apart in ((1100, 2600, 9), (2600, 4600, 12), (4600, 8200, 16)):  # sagebrush and greasewood, closer and closer to the eye, all the way to the woods
+def bushes_seen(x, y):
+    """How surely something grows here, by the photograph from the air: darker and greener than bare ground."""
+    red, green, blue = np.moveaxis(land.from_air(x, y), -1, 0)
+    return np.where(red < 0, 0, np.clip((0.50 - red) / 0.16, 0, 1) + np.clip((green - red) / 0.05, 0, 1))
+
+
+for start, end, apart in ((700, 2600, 5), (2600, 4600, 6.5), (4600, 7600, 8)):  # sagebrush and juniper, where they truly stand
     x, y = m.places(start, end, apart, HALF, 30)
-    thick = 0.26 + 0.30 * m.over(blot, x * 0.35 + 500, y, 1700) + 0.26 * m.over(small, x * 0.4, y, 700) + 0.10 * np.clip((y - 4000) / 4000, 0, 1)
-    ok = rng.uniform(size=len(x)) < np.clip(thick, 0.02, 0.85)
+    ok = rng.uniform(size=len(x)) < np.clip(0.03 + 0.45 * bushes_seen(x, y), 0, 0.8)
     x, y = x[ok], y[ok]
-    m.spread(f"far bushes {start}", bush, x, y, ground, 1.5 * np.clip(rng.lognormal(0, 0.3, len(x)), 0.5, 2.0), None, 0.1, 0.0, 0.08)
+    m.spread(f"far bushes {start}", bush, x, y, ground, 1.1 * np.clip(rng.lognormal(0, 0.35, len(x)), 0.5, 2.2), None, 0.1, 0.0, 0.08)
     print("far bushes", len(x), flush=True)
+# the cottonwoods along the creek, in the last gold of the year, some already bare
+cottonwood = kit.grab("tree_small_02", ["tree_small_02_LOD1"]) + kit.grab("island_tree_01", ["island_tree_01_LOD1"]) + kit.grab("island_tree_02", ["island_tree_02_LOD1"])
+m.freshen(cottonwood, 0.445, 0.80, 1.35)
+x, y = m.places(600, 7600, 7.5, HALF, 30)
+red, green, blue = np.moveaxis(land.from_air(x, y), -1, 0)
+ok = (red >= 0) & (red < 0.36) & (green > red + 0.02) & (rng.uniform(size=len(x)) < 0.55)
+x, y = x[ok], y[ok]
+print("cottonwoods", len(x), flush=True)
+m.spread("cottonwoods", cottonwood, x, y, ground, np.clip(rng.lognormal(np.log(8.5), 0.28, len(x)), 4, 15) / 4.6, [5, 3, 2], 0.4, 0.0, 0.08)
 # dead stalks, green herbs and low plants between: no field is one kind of grass
 stalk = m.leaves("shrub_03", dry=0.95, straw=(0.24, 0.155, 0.080), hue=0.48, sat=0.7, value=1.0)
 herb = m.leaves("nettle_plant", hue=0.48, sat=0.7, value=0.9)
