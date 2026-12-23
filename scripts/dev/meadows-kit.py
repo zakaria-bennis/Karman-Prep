@@ -19,6 +19,7 @@ sys.path[:0] = [HERE, os.path.join(HERE, "places")]
 import scene_kit as kit  # noqa: E402
 
 Land = importlib.import_module("meadows-land").Land
+Truth = importlib.import_module("meadows-truth").Truth
 rng = kit.rng
 
 
@@ -81,6 +82,23 @@ class Paint:
 
     def number(self, key):
         return self.node("ShaderNodeAttribute", attribute_name=key).outputs["Fac"]
+
+    def seen(self, truth):
+        """The land's own colour, as photographed from above (meadows-truth.py)."""
+        kept = f"{kit.ASSETS}/truth/seen-{os.path.basename(sys.argv[0])}.exr"
+        import OpenEXR
+
+        if not getattr(truth, "written", False):
+            OpenEXR.File({"type": OpenEXR.scanlineimage}, {"RGB": np.ascontiguousarray(truth.rgb, "f2")}).write(kept)
+            truth.written = True
+        place = self.node("ShaderNodeMapping", self.node("ShaderNodeNewGeometry").outputs["Position"])
+        place.inputs["Location"].default_value = (0.5, 0.5, 0)
+        place.inputs["Rotation"].default_value = (0, 0, -truth.turn)
+        place.inputs["Scale"].default_value = (0.5 / truth.half,) * 3
+        n = self.picture(kept, place.outputs[0])
+        n.image.colorspace_settings.name = "Linear Rec.709"
+        n.interpolation = "Cubic"
+        return n.outputs[0]
 
     def tone(self, c, hue=0.5, sat=1.0, value=1.0):
         return self.node("ShaderNodeHueSaturation", hue, sat, value, 1.0, c).outputs[0]
@@ -154,10 +172,11 @@ def fill(m, points, corners, starts):
 
 
 # ---- plants
-def leaves(asset, hue=0.5, sat=1.0, value=1.0, through=0.4, dry=0.0, straw=(0.42, 0.30, 0.13), vary=1.0, gloss=0.5, petals=None, tips=None, patches=True):
+def leaves(asset, hue=0.5, sat=1.0, value=1.0, through=0.4, dry=0.0, straw=(0.42, 0.30, 0.13), vary=1.0, gloss=0.5, petals=None, tips=None, patches=True, cut=True):
     """A material for a scanned plant from its own pictures: light shines through it, every plant has its own shade,
     and `dry` of it is straw. `petals` gives a warm flower another colour, as its white and violet cousins have;
-    `tips` (colour, how much, from where on the plant) colours its upper part: heather in flower, ripe grass."""
+    `tips` (colour, how much, from where on the plant) colours its upper part: heather in flower, ripe grass.
+    `cut` False: without the cut-out edges of its leaves, for far off, where they only cost time."""
     p = Paint(asset)
     uv = p.node("ShaderNodeUVMap").outputs[0]
     own = p.number("own")
@@ -193,8 +212,10 @@ def leaves(asset, hue=0.5, sat=1.0, value=1.0, through=0.4, dry=0.0, straw=(0.42
     shine = p.node("ShaderNodeBsdfTranslucent", p.tone(c, 0.49, 1.15, 1.5), bump).outputs[0]
     whole = p.node("ShaderNodeMixShader", through, body.outputs[0], shine).outputs[0]
     try:
-        cut = p.picture(scanned(asset, "alpha"), uv, False).outputs[0]
-        whole = p.node("ShaderNodeMixShader", p.sum("GREATER_THAN", cut, 0.4), p.node("ShaderNodeBsdfTransparent").outputs[0], whole).outputs[0]
+        if not cut:
+            raise StopIteration
+        edge = p.picture(scanned(asset, "alpha"), uv, False).outputs[0]
+        whole = p.node("ShaderNodeMixShader", p.sum("GREATER_THAN", edge, 0.4), p.node("ShaderNodeBsdfTransparent").outputs[0], whole).outputs[0]
     except StopIteration:
         pass
     p.put(whole, p.end)
@@ -350,6 +371,7 @@ def photographed(asset, sun_left, sun_high, power, colour, strength, angle=0.6, 
     world = bpy.data.worlds.new("sky")
     bpy.context.scene.world = world
     world.use_nodes = True
+    world.cycles.sampling_method, world.cycles.sample_map_resolution = "MANUAL", 1024  # else as large as the photograph
     nodes, link = world.node_tree.nodes, world.node_tree.links.new
     photo, place, where = nodes.new("ShaderNodeTexEnvironment"), nodes.new("ShaderNodeMapping"), nodes.new("ShaderNodeTexCoord")
     photo.image = img
@@ -382,7 +404,7 @@ def craggy(cliff, x, y, z, sizes):
     return total
 
 
-def shoot(out, width, height, samples, eye, pitch, half):
+def shoot(out, width, height, samples, eye, pitch, half, clear=False):
     """kit.render; PLACE_CROP="left right bottom top" (0 to 1) draws only that part, to look closely at full size."""
     if os.environ.get("PLACE_CROP"):
         r = bpy.context.scene.render
@@ -392,10 +414,10 @@ def shoot(out, width, height, samples, eye, pitch, half):
     c.sample_clamp_indirect, c.debug_use_compact_bvh = 6, True
     # the numbers it was all built from are not needed to draw it: a gigabyte
     scene = vars(sys.modules["__main__"])
-    for key in [k for k, v in scene.items() if isinstance(v, (np.ndarray, Land))]:
+    for key in [k for k, v in scene.items() if isinstance(v, (np.ndarray, Land, Truth))]:
         del scene[key]
     gc.collect()
-    kit.render(out, width, height, samples, eye, pitch, half)
+    kit.render(out, width, height, samples, eye, pitch, half, clear)
 
 
 def carpet(name, tiers, ground, eye, half, keep=None, low=0.3):
@@ -430,6 +452,35 @@ def freshen(objects, hue=0.5, sat=1.0, value=1.0):
             own = p.node("ShaderNodeObjectInfo").outputs["Random"]
             lift = p.sum("MULTIPLY", value, p.sum("ADD", 0.65, p.sum("MULTIPLY", own, 0.7)))
             p.put(p.tone(to.links[0].from_socket, p.sum("ADD", hue - 0.015, p.sum("MULTIPLY", own, 0.03)), sat, lift), to)
+
+
+def dress(objects, truth, gain=1.6, share=0.75):
+    """Gives far trees the colour that the place itself has there, from above."""
+    for mat in {k for o in objects for k in o.data.materials if k and not re.search("bark|trunk|branches", k.name)}:
+        p = Paint("", mat)
+        ends = [n.inputs[0] for n in p.t.nodes if n.type in ("BSDF_PRINCIPLED", "BSDF_TRANSLUCENT") and n.inputs[0].links]
+        own = p.node("ShaderNodeObjectInfo").outputs["Random"]
+        there = p.tone(p.seen(truth), p.sum("ADD", 0.485, p.sum("MULTIPLY", own, 0.03)), 1.0, p.sum("MULTIPLY", gain, p.sum("ADD", 0.6, p.sum("MULTIPLY", own, 0.8))))
+        for to in ends:
+            p.put(p.mix(share, to.links[0].from_socket, there), to)
+
+
+def woods(name, trees, truth, ground, eye, half, start, end, apart, tall, least=0.50, dark=0.10, thick=0.9, most=160000):
+    """Trees where the satellite saw them: green by infrared, and dark. `tall`: from and to, in metres."""
+    x, y = places(start, end, apart, half, 30)
+    leaf, shade = truth.leafy(x, y), truth.colour(x, y).mean(-1)
+    want = np.clip((leaf - least) / 0.14, 0, 1) * np.clip((dark - shade) / 0.03, 0, 1)
+    ok = rng.uniform(size=len(x)) < want * thick
+    x, y = x[ok], y[ok]
+    ok = seen(x, y, ground, eye, tall[1], 2)
+    x, y = x[ok], y[ok]
+    if len(x) > most:
+        ok = rng.permutation(len(x))[:most]
+        x, y = x[ok], y[ok]
+    if len(x):
+        high = float(np.median([o.dimensions.z for o in trees]))
+        size = np.clip(rng.lognormal(math.log((tall[0] + tall[1]) / 2), 0.32, len(x)), tall[0] * 0.5, tall[1] * 1.3) / high
+        spread(name, trees, x, y, ground, size, None, 0.3, 0.0, 0.035)
 
 
 def stones(asset, only="LOD0|^(?!.*LOD)"):

@@ -1,0 +1,138 @@
+"""The true colours and shape of a piece of land, for the open-land family (scripts/dev/meadows-kit.py): photographed from
+above by Sentinel-2 at 10 m (free to use: "contains modified Copernicus Sentinel data") and measured by the
+Copernicus GLO-30 elevation model, far crisper on mountains than the older surveys.
+
+    truth = Truth(50.22, 87.93, 222, ["45/U/WR/2022/10/S2A_45UWR_20221008_0_L2A"], half=30000)
+    truth.height(x, y)      metres above where you stand; x right, y ahead (the bearing, degrees from north)
+    truth.colour(x, y)      how much of red, green and blue light the ground throws back
+"""
+import math
+import os
+
+import numpy as np
+from scipy.ndimage import gaussian_filter, map_coordinates, spline_filter
+
+ROOT = os.path.join(os.path.realpath(os.environ.get("PLACE_ASSETS", "/tmp/place-assets")), "truth")
+SCENE = "/vsicurl/https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/{}/{}.tif"
+SHAPE = "/vsicurl/https://copernicus-dem-30m.s3.amazonaws.com/{0}/{0}.tif"
+
+
+class Truth:
+    def __init__(self, lat, lon, bearing, scenes, half=30000, soft=0.6, tall=1.0, look=None):
+        self.turn, self.tall, self.half = math.radians(bearing), tall, half
+        kept = f"{ROOT}/{lat}_{lon}_{half}_{(look or 'four-' + (scenes[0].split('/')[-1] if scenes else 'bare'))}.npz"
+        if not os.path.exists(kept):
+            os.makedirs(ROOT, exist_ok=True)
+            self.fetch(lat, lon, scenes, kept)
+        got = np.load(kept)
+        self.z = gaussian_filter(got["z"], soft)
+        self.curves = spline_filter(self.z, 3, output="f4")
+        self.rgb = got["rgb"][..., :3].astype("f4") / 65535 if "rgb" in got else None
+        if self.rgb is not None:  # leaves throw back infrared and swallow red: where they do, plants grow
+            red, warm = self.rgb[..., 0], got["rgb"][..., 3].astype("f4") / 65535
+            self.green = ((warm - red) / np.maximum(warm + red, 0.02)).astype("f4")
+        self.sea = float(self._at(self.curves, [0.0], [0.0], 20.0, 3)[0])
+
+    def fetch(self, lat, lon, scenes, kept):
+        import rasterio
+        from rasterio.enums import Resampling
+        from rasterio.transform import from_origin
+        from rasterio.warp import reproject
+
+        os.environ.setdefault("GDAL_DISABLE_READDIR_ON_OPEN", "EMPTY_DIR")
+        # a flat map with this spot in its middle: metres east and north
+        flat = f"+proj=aeqd +lat_0={lat} +lon_0={lon} +datum=WGS84 +units=m"
+        found = {}
+        n = int(2 * self.half / 20)
+        z = np.full((n, n), np.nan, "f4")
+        reach = self.half / 111000 * 1.5
+        for la in range(math.floor(lat - reach), math.floor(lat + reach) + 1):
+            for lo in range(math.floor(lon - reach * 1.7), math.floor(lon + reach * 1.7) + 1):
+                name = "Copernicus_DSM_COG_10_{}{:02d}_00_{}{:03d}_00_DEM".format("N" if la >= 0 else "S", abs(la), "E" if lo >= 0 else "W", abs(lo))
+                part = np.full_like(z, np.nan)
+                try:
+                    with rasterio.open(SHAPE.format(name)) as d:
+                        reproject(rasterio.band(d, 1), part, dst_transform=from_origin(-self.half, self.half, 20, 20), dst_crs=flat, dst_nodata=np.nan, resampling=Resampling.cubic)
+                except rasterio.errors.RasterioIOError:
+                    continue  # open sea
+                z = np.where(np.isfinite(z), z, part)
+        found["z"] = np.nan_to_num(z)
+        if scenes:
+            n = int(2 * self.half / 10)
+            rgb = np.zeros((n, n, 4), "u2")
+            for scene in scenes:
+                for k, band in enumerate(("B04", "B03", "B02", "B08")):
+                    part = np.zeros((n, n), "f4")
+                    with rasterio.open(SCENE.format(scene, band)) as d:
+                        reproject(rasterio.band(d, 1), part, src_nodata=0, dst_nodata=0, dst_transform=from_origin(-self.half, self.half, 10, 10), dst_crs=flat, resampling=Resampling.cubic)
+                    new = np.clip(part * 1e-4, 0, 1) * 65535
+                    rgb[..., k] = np.where(rgb[..., k] == 0, new, rgb[..., k])
+            found["rgb"] = rgb
+        np.savez(kept, **found)
+
+    def _at(self, field, x, y, step, order=1):
+        s, c = math.sin(self.turn), math.cos(self.turn)
+        x, y = np.asarray(x, "f8"), np.asarray(y, "f8")
+        east, north = s * y + c * x, c * y - s * x
+        return map_coordinates(field, [(self.half - north) / step - 0.5, (self.half + east) / step - 0.5], order=order, mode="nearest", prefilter=False)
+
+    def height(self, x, y, order=3):
+        return (self._at(self.curves if order == 3 else self.z, x, y, 20.0, order) - self.sea) * self.tall
+
+    __call__ = height
+
+    def leafy(self, x, y):
+        """How green a spot is, by infrared: 0 bare, 0.3 dry grass, 0.5 and more woods and lush grass."""
+        return self._at(self.green, x, y, 10.0)
+
+    def colour(self, x, y):
+        return np.stack([self._at(self.rgb[..., k], x, y, 10.0) for k in range(3)], -1)
+
+    def unlit(self, sun, high, most=2.4):
+        """Takes the light of the moment out of the photograph from above, so that ours can fall on it: `sun`, `high`:
+        where the sun stood then (its bearing and height, degrees)."""
+        z = gaussian_filter(self.z, 0.8)
+        gy, gx = np.gradient(z, 20.0)
+        s, h = math.radians(sun), math.radians(high)
+        lit = (-gx * math.sin(s) * math.cos(h) + gy * math.cos(s) * math.cos(h) + math.sin(h)) / np.sqrt(1 + gx**2 + gy**2)
+        lit = lit.repeat(2, 0).repeat(2, 1)[: len(self.rgb), : len(self.rgb)]
+        lit = gaussian_filter(lit, 1.0)
+        sky = np.array([0.10, 0.13, 0.19])  # what reaches the shade is blue
+        light = np.maximum(lit, 0)[..., None] * (1 - sky) + sky
+        c = self.rgb * np.clip(math.sin(h) / light, 0.55, most)
+        # what lay in shade was seen by blue light alone: its colour is a guess, so keep it quiet
+        gray, dim = c.mean(-1, keepdims=True), np.clip(1.15 - lit / math.sin(h), 0.12, 0.72)[..., None]
+        # the finest detail is the land's own (gullies, rock bands, crowns of trees): a little more of it than a satellite sees
+        fine = (c.mean(-1) + 0.01) / (gaussian_filter(c.mean(-1), 2.2) + 0.01)
+        c = c * np.clip(fine, 0.5, 1.8)[..., None] ** 0.8
+        # nothing grows on bare rock, and rock is nearly gray
+        rock = np.clip((0.26 - self.green) / 0.16, 0, 1) * np.clip((0.5 - c.mean(-1)) / 0.2, 0, 1)
+        dim = np.maximum(dim, rock[..., None] * 0.78)
+        self.rgb = np.clip(c + (gray * [1.04, 1.0, 0.95] - c) * dim, 0, 0.95).astype("f4")
+        return self
+
+
+def seen_from(truth, eye, pitch, half, width=1600, height=1000, sun=250, high=20, near=60.0, reach=None, sky=(0.55, 0.62, 0.72), clear=60000.0):
+    """A quick look from the ground, in true colours: no plants, no shadows cast."""
+    t = math.tan(math.radians(half))
+    across = np.linspace(-t, t, width)
+    far = np.geomspace(near, reach or truth.half * 0.97, 1500)
+    y = far[:, None] * np.ones(width)
+    x = y * across
+    z = truth(x, y, 1)
+    q = 14.0
+    gx, gy = (truth(x + q, y, 1) - truth(x - q, y, 1)) / 2 / q, (truth(x, y + q, 1) - truth(x, y - q, 1)) / 2 / q
+    s, h = math.radians(sun) - truth.turn, math.radians(high)
+    lit = np.clip((-gx * math.sin(s) * math.cos(h) - gy * math.cos(s) * math.cos(h) + math.sin(h)) / np.sqrt(1 + gx**2 + gy**2), 0, 1)
+    c = truth.colour(x, y) * (lit[..., None] * np.array([1.0, 0.93, 0.82]) * 2.6 + np.array([0.16, 0.20, 0.28]) * 1.6)
+    lost = np.exp(-3 * y[..., None] / clear * np.array([0.72, 0.95, 1.42]))
+    c = c * lost + np.array(sky) * (1 - lost)
+    up = np.arctan2(z - eye, np.hypot(x, y)) - math.radians(pitch)
+    row = (0.5 - np.tan(up) / (t * height / width) / 2) * height
+    top = np.minimum.accumulate(np.concatenate([row, np.full((1, width), -1.0)]), 0)
+    out = np.tile(np.array(sky), (height, width, 1)).astype("f4")
+    for i in range(width):  # for every dot, the nearest land that reaches so high
+        k = np.searchsorted(-top[:, i], -np.arange(height), side="left")
+        land = (k < len(far)) & (row[:, i].min() <= np.arange(height))
+        out[land, i] = c[k[land], i]
+    return out
