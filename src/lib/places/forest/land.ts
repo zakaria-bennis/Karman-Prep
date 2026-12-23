@@ -30,8 +30,7 @@ export function readHeights(bytes: Uint8Array): Float32Array<ArrayBuffer> {
   for (let j = 0, i = 0; j < GRID; j++)
     for (let c = 0; c < GRID; c++, i++) {
       const step = ((bytes[i] | (bytes[count + i] << 8)) << 16) >> 16;
-      n[i] =
-        step + (c ? n[i - 1] : 0) + (j ? n[i - GRID] : 0) - (c && j ? n[i - GRID - 1] : 0);
+      n[i] = step + (c ? n[i - 1] : 0) + (j ? n[i - GRID] : 0) - (c && j ? n[i - GRID - 1] : 0);
       out[i] = STEP * n[i];
     }
   return out;
@@ -49,7 +48,9 @@ export function groundAt(h: Float32Array, x: number, y: number): number {
   const a = (j % GRID) * GRID;
   const b = ((j + 1) % GRID) * GRID;
   const i0 = i % GRID;
-  return (h[a + i0] * (1 - f) + h[a + i1] * f) * (1 - g) + (h[b + i0] * (1 - f) + h[b + i1] * f) * g;
+  return (
+    (h[a + i0] * (1 - f) + h[a + i1] * f) * (1 - g) + (h[b + i0] * (1 - f) + h[b + i1] * f) * g
+  );
 }
 
 const STOPS = 512;
@@ -87,9 +88,7 @@ export function flightAt(path: Float32Array, along: number): number {
   const p = (d: number) => path[(k + d + STOPS) % STOPS];
   // a smooth curve through the stops: no change of slope to feel
   const [a, b, c, d] = [p(-1), p(0), p(1), p(2)];
-  return (
-    b + 0.5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)))
-  );
+  return b + 0.5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)));
 }
 
 /** Soft noise in four layers of grey (red, green, blue, and a second red) that repeats without a seam. */

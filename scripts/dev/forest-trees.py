@@ -22,6 +22,9 @@ CELL = 128
 AROUND = [-46, -23, 0, 23, 46]  # which way the camera looks at it, right of the way it travels
 DOWN = [3, 20, 40]  # how steeply it looks down
 SUN, MOON = (-64, 20), (24, 27)  # each light: degrees right of the way ahead, degrees up
+# light is kept as its logarithm, STOPS doublings up from FAINT: each leaf's own tone is then the same step in
+# all three lights, which a picture keeps sharp (it blurs the differences between its colours)
+FAINT, STOPS = 0.003, 7.5
 # name, leaf or needle, seed, height, half its width, how full
 KINDS = [
     ("maple", "leaf", 1, 17, 5.2, 1.0),
@@ -292,8 +295,10 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     os.makedirs(LIB, exist_ok=True)
     only = [k for k, kind in enumerate(KINDS) if len(sys.argv) < 2 or kind[0] == sys.argv[1]]
-    with tempfile.TemporaryDirectory() as folder:
-        waiting, running = list(only), []
+    with tempfile.TemporaryDirectory() as new:
+        # FOREST_SHOTS keeps the photographs, so that packing them again takes a second
+        folder = os.environ.get("FOREST_SHOTS", new)
+        waiting, running = [k for k in only if not os.path.exists(os.path.join(folder, f"{k}.npz"))], []
         while waiting or running:
             while waiting and len(running) < (os.cpu_count() or 4):
                 running.append(subprocess.Popen([sys.executable, __file__, "--one", str(waiting.pop(0)), folder]))
@@ -308,7 +313,7 @@ def main():
                 # what shows through a gap in the crown is dark, not air: colours are kept unmixed
                 rgb = shot[..., :3] / np.maximum(a, 1e-3)[..., None]
                 light.append([round(float((rgb[..., c] * a).sum() / a.sum()), 3) for c in range(3)])
-                rgb = np.sqrt(np.clip(spread(rgb, a) * 3, 0, 1))  # the shader undoes this
+                rgb = np.clip(np.log2(np.maximum(spread(rgb, a), 1e-6) / FAINT) / STOPS, 0, 1)
                 row.append(np.concatenate([rgb, np.clip(a * 1.15, 0, 1)[..., None]], -1))
             rows.append(np.concatenate(row, 1))
             about.append({"name": KINDS[k][0], "side": round(float(got["side"]), 2), "wide": round(min(1.0, float(got["wide"])), 3), "middle": round(float(got["middle"]), 2), "high": KINDS[k][3], "half": KINDS[k][4], "light": light})
@@ -317,9 +322,9 @@ def main():
         Image.fromarray(sheet).save(f"{sys.argv[1]}.png")
         return
     path = os.path.join(OUT, "trees.webp")
-    Image.fromarray(sheet).save(path, quality=74, alpha_quality=80, method=6, exact=True)
+    Image.fromarray(sheet).save(path, quality=76, alpha_quality=80, method=6, exact=True, use_sharp_yuv=True)
     with open(os.path.join(LIB, "trees.json"), "w") as f:
-        json.dump({"cell": CELL, "around": AROUND, "down": DOWN, "sun": SUN, "moon": MOON, "kinds": about}, f)
+        json.dump({"cell": CELL, "faint": FAINT, "stops": STOPS, "around": AROUND, "down": DOWN, "sun": SUN, "moon": MOON, "kinds": about}, f)
     print("trees.webp", sheet.shape, os.path.getsize(path) // 1024, "KB")
 
 

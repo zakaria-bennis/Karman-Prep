@@ -20,6 +20,11 @@ const [sunR, moonR] = [TREES.sun, TREES.moon].map(([az, el]) => {
 });
 /** Where the moon hangs in the picture: lower than the light that falls from it, so it can be seen. */
 const HANGS = [17, 8.6].map((d) => (d * Math.PI) / 180);
+export const MOON_AT = [
+  Math.sin(HANGS[0]) * Math.cos(HANGS[1]),
+  Math.sin(HANGS[1]),
+  -Math.cos(HANGS[0]) * Math.cos(HANGS[1]),
+] as const;
 const wind = toward(62);
 
 /** The kinds' average light for each way of looking, so that far hills are as bright as near trees. */
@@ -47,12 +52,12 @@ vec2 onSquare(vec3 p) {
 }
 vec2 drift(float rate) { return fract(-WIND * uTime * rate); }
 vec3 sunC() { return vec3(9.6, 6.1, 3.15) * uBreath * uDay; }
-vec3 moonC() { return vec3(.60, .82, 1.12) * uBreath * (1. - uDay) * 2.5; }
-vec3 skyC() { return mix(vec3(.030, .066, .098), vec3(.66, .92, 1.42), uDay); }
+vec3 moonC() { return vec3(.50, .80, .98) * uBreath * (1. - uDay) * 1.15; }
+vec3 skyC() { return mix(vec3(.022, .050, .074), vec3(.66, .92, 1.42), uDay); }
 vec3 skyBase(vec3 d) {
   float up = max(d.y, 0.);
   float s = max(dot(d, normalize(vec3(SUN.x, .10, SUN.z))), 0.);
-  vec3 day = mix(vec3(.62, .70, .78), vec3(.13, .30, .60), smoothstep(-.02, .40, up));
+  vec3 day = mix(vec3(.60, .71, .82), vec3(.10, .26, .58), smoothstep(-.02, .36, up));
   day = mix(day, vec3(1.18, .82, .48), pow(s, 2.5) * .72 * exp(-up * 3.2));
   float m = max(dot(d, DISC), 0.);
   vec3 night = mix(vec3(.022, .048, .068), vec3(.0045, .011, .025), smoothstep(-.02, .42, up));
@@ -78,8 +83,8 @@ float thick(vec3 p) {
   vec2 q = onSquare(p) / ${f(SIDE)};
   float a = textureLod(uNoise, q * 3. + drift(.00042), 0.).r;
   float b = textureLod(uNoise, q * 8. + drift(.0011) + a * .05, 0.).g;
-  float top = 72. + (a - .5) * 120. + (b - .5) * 70. + (1. - uDay) * 8.;
-  return smoothstep(0., 58., top - p.y) * (.4 + .9 * b);
+  float top = 84. + (a - .5) * 110. + (b - .5) * 62. + (1. - uDay) * 12.;
+  return smoothstep(0., 72., top - p.y) * (.4 + .9 * b);
 }
 vec4 through(vec3 p, float jitter) {
   vec3 V = p - uCam;
@@ -97,9 +102,9 @@ vec4 through(vec3 p, float jitter) {
     t0 = max(t0, dist - 1500.);
     float st = (dist - t0) / ${steps}., deep = 0.;
     for (int i = 0; i < ${steps}; i++) deep += thick(uCam + V * (t0 + st * (float(i) + jitter)));
-    T = exp(-deep * st * mix(.0085, .0078, uDay));
+    T = exp(-deep * st * mix(.0066, .0074, uDay));
   }
-  vec3 mist = mix(vec3(.058, .098, .118), vec3(.70, .76, .84), uDay);
+  vec3 mist = mix(vec3(.044, .078, .097), vec3(.70, .76, .84), uDay);
   mist += mix(vec3(.10, .135, .15) * pow(max(dot(V, DISC), 0.), 6.), vec3(.62, .40, .20) * pow(s, 2.), uDay);
   mist = mix(mist, haze, 1. - clear);
   return vec4(mix(mist, haze * (1. - clear), T), T * clear);
@@ -145,7 +150,7 @@ void main() {
   float a = clamp((degrees(atan(V.x, -V.z)) + 46.) / 23., 0., 4.);
   float d = degrees(asin(clamp(-V.y, -1., 1.)));
   float e = clamp(d < 20. ? (d - 3.) / 17. : 1. + (d - 20.) / 20., 0., 2.);
-  float sharp = mix(.5, .16, smoothstep(250., 700., dist)), when = .5 + (own - .5) * (1. - 2. * sharp) * .9;
+  float sharp = .13, when = .5 + (own - .5) * (1. - 2. * sharp) * .9;
   float a0 = min(floor(a), 3.), e0 = min(floor(e), 1.);
   float wa = smoothstep(when - sharp, when + sharp, a - a0), we = smoothstep(when - sharp, when + sharp, e - e0);
   vRow = vec4(e0 * 5. + a0, float(kind), 0., 0.);
@@ -164,7 +169,8 @@ void main() {
   vTint = tint.rgb * tint.rgb * (1. + (smoothstep(.45, .8, gust) - .3) * .16);
   float c = cloud(t);
   vShade = vec4(more.y / 255. * ${f(TALL)}, more.z / 255. * ${f(TALL)}, c, K.y * size);
-  vAir = through(P, .5);
+  // the mist changes less up a tree than it would, or a stand of them combs it into upright streaks
+  vAir = through(vec3(P.x, mix(P.y, spot.y + 14., .4), P.z), .5);
   gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.);
 }
 `;
@@ -203,7 +209,10 @@ void main() {
   if (wa > .01 && we > .01) s += side(6., c) * wa * we;
   float alpha = s.a * (1. + .16 * vBlend.z);
   ${small ? "if (alpha < .5) discard;" : "alpha = clamp((alpha - .5) / max(fwidth(alpha), .02) + .5, 0., 1.); if (alpha < .06) discard;"}
-  vec3 L = s.rgb * s.rgb / 3.;
+  vec3 L = exp2(s.rgb * ${f(TREES.stops)}) * ${f(TREES.faint)} * (1. + .10 * vBlend.z);
+  // deeper inside a crown it is darker still, and by moonlight only the edge that faces the moon is bright
+  L *= clamp(.30 + L.b * 7.5, .35, 1.25);
+  L.g *= mix(clamp(.12 + L.g * 9., .15, 1.6), 1., uDay);
   float ragged = (s.b - .5) * 3.;
   float sun = smoothstep(-2.2, 2.2, vUp - vShade.x + ragged);
   float moon = smoothstep(-2.2, 2.2, vUp - vShade.y + ragged);
@@ -244,7 +253,7 @@ export const hillFrag = (steps: number) =>
   CLOUD +
   LIT +
   /* glsl */ `
-uniform sampler2D uAbove, uAbove2, uSlope;
+uniform sampler2D uAbove, uAbove2;
 in vec3 vP;
 in float vFar;
 out vec4 colour;
@@ -283,28 +292,30 @@ export const SKY_FRAG =
   /* glsl */ `
 in vec3 vD;
 out vec4 colour;
+uniform vec2 uMoon;
+uniform float uPx;
 void main() {
   vec3 d = normalize(vD), c = skyBase(d);
   vec2 q = d.xz / (max(d.y, 0.) + .16);
   float a = texture(uNoise, q * vec2(.045, .10) + vec2(fract(uTime * .0004), 0.)).r;
   float b = texture(uNoise, q * vec2(.13, .34) + vec2(fract(uTime * .0009), a * .25)).g;
-  float wisp = smoothstep(.42, .80, a * .60 + b * .46) * smoothstep(.0, .07, d.y);
+  float streak = texture(uNoise, q * vec2(.34, 1.3) + vec2(fract(uTime * .0013), b * .3)).b;
+  float wisp = smoothstep(.44, .80, a * .56 + b * .36 + streak * .16) * smoothstep(.0, .09, d.y);
   float m = max(dot(d, DISC), 0.), s = max(dot(d, SUN), 0.);
   vec3 lit = mix(vec3(.022, .040, .055) + vec3(.16, .19, .20) * (pow(m, 60.) + pow(m, 8.) * .16),
     vec3(.92, .93, .96) + vec3(.35, .20, .05) * s * s, uDay);
-  // the moon itself: a pale disc with its own grey seas
-  vec3 across = normalize(cross(DISC, vec3(0., 1., 0.)));
-  vec2 at = vec2(dot(d, across), dot(d, cross(across, DISC))) / .0128;
-  float r = length(at), disc = (1. - smoothstep(.95, 1.02, r)) * step(0., dot(d, DISC));
-  float seas = texture(uNoise, at * .085 + vec2(.31, .62)).r;
-  float face = mix(.52, 1., smoothstep(.36, .60, seas)) * (1. - .22 * r * r);
+  // the moon itself: a pale disc with its own grey seas, drawn flat to the picture so that it stays round
+  vec2 at = (gl_FragCoord.xy - uMoon) / (uPx * .0098);
+  float r = length(at), disc = (1. - smoothstep(.86, 1.06, r)) * step(0., dot(d, DISC));
+  float seas = texture(uNoise, at * .11 + vec2(.12, .44)).r * .7 + texture(uNoise, at * .16).g * .3;
+  float face = mix(.56, 1., smoothstep(.36, .60, seas)) * (1. - .22 * r * r);
   float night = 1. - uDay;
   vec2 k = vec2(atan(d.x, -d.z), d.y) * 88., id = floor(k), g = fract(k) - .5;
   float n = fract(sin(dot(id, vec2(127.1, 311.7))) * 43758.5);
   float star = smoothstep(.085, 0., length(g - (vec2(fract(n * 57.), fract(n * 131.)) - .5) * .7)) * step(.93, n)
     * smoothstep(.05, .35, d.y) * (.75 + .25 * sin(mod(uTime * (.5 + n), 6.28318) + n * 90.)) * (1. - pow(m, 20.));
   c += star * vec3(.20, .24, .30) * night;
-  c = mix(c, vec3(1.0, .98, .90) * face * 1.25, disc * night);
+  c = mix(c, vec3(1.0, .98, .90) * face * .62, disc * night);
   c = mix(c, lit, wisp * mix(.55 - .25 * disc, .50, uDay));
   colour = vec4(finish(c) + (grain(gl_FragCoord.xy) - .5) / 255., 1.);
 }

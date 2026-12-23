@@ -1,7 +1,7 @@
 /*
  * The forest: fold after fold of wooded hills, seen from above the treetops on a flight that never ends.
  *
- * One square of land repeats for ever both ways, and the camera crosses it at a slant, so it is half an hour
+ * One square of land repeats for ever both ways, and the camera crosses it at a slant, so it is more than forty minutes
  * before it passes the same tree again (land.ts). Near by, every tree stands by itself (plant.ts): a picture
  * of a real crown, turned to the eye. Further off fewer and fewer do, and the ground between them wears the
  * same trees seen from above, until only that is left. What it looks like is in shader.ts.
@@ -10,7 +10,9 @@ import {
   BackSide,
   BufferAttribute,
   BufferGeometry,
+  CustomBlending,
   DataTexture,
+  DynamicDrawUsage,
   FloatType,
   GLSL3,
   InstancedBufferAttribute,
@@ -20,6 +22,7 @@ import {
   LinearFilter,
   LinearMipmapLinearFilter,
   Mesh,
+  OneFactor,
   PerspectiveCamera,
   RGBAFormat,
   RawShaderMaterial,
@@ -29,7 +32,9 @@ import {
   Sphere,
   SphereGeometry,
   Vector2,
+  Vector3,
   Vector4,
+  ZeroFactor,
   type Texture,
   type WebGLRenderer,
 } from "three";
@@ -55,20 +60,23 @@ import {
   readHeights,
   wrap,
 } from "./land";
-import { PLOTS, plant, slopes, type Forest } from "./plant";
-import { HILL_VERT, SKY_FRAG, SKY_VERT, TREE_VERT, hillFrag, treeFrag } from "./shader";
+import { PLOTS, plant, type Forest } from "./plant";
+import { MOON_AT, HILL_VERT, SKY_FRAG, SKY_VERT, TREE_VERT, hillFrag, treeFrag } from "./shader";
 import TREES from "./trees.json";
 
 /** Metres a second. */
-const PACE = 5;
+const PACE = 2.8;
+/** Where on the way round it begins: a good first view. */
+const START = ROUND - 40;
 const PLOT = SIDE / PLOTS;
 const WIDE = 200;
 /** How finely the ground is drawn: squares along a 200 m plot, and out to how far. */
 const FINE = [
   [32, 500],
   [16, 1500],
-  [8, 4200],
-  [4, 11000],
+  [8, 3600],
+  [4, 6000],
+  [2, 10500],
 ] as const;
 
 async function loadGround(): Promise<Float32Array<ArrayBuffer>> {
@@ -116,12 +124,16 @@ function plotGeometry(n: number, most: number): InstancedBufferGeometry {
 
 class ForestScene implements Place {
   private scene = new Scene();
-  private camera = new PerspectiveCamera(44, 1, 4, 16000);
+  private camera = new PerspectiveCamera(44, 1, 20, 16000);
   private path: Float32Array;
   private sky: Mesh;
+  private moon = new Vector3();
   private trees = new InstancedBufferGeometry();
   private spots: InstancedInterleavedBuffer;
   private looks: InstancedInterleavedBuffer;
+  /** The next choice of trees, while it is being made. */
+  private nextSpots: Float32Array;
+  private nextLooks: Uint32Array;
   private hills: InstancedBufferGeometry[];
   /** How far along the way the trees and the ground were last gathered. */
   private gathered = Infinity;
@@ -134,14 +146,14 @@ class ForestScene implements Place {
     private renderer: WebGLRenderer,
     private ground: Float32Array<ArrayBuffer>,
     sheet: Texture,
+    noise: Uint8Array<ArrayBuffer>,
+    forest: Forest,
     small: boolean
   ) {
-    const noise = noisePicture(256);
-    const forest = plant(ground, noise, 256, small ? 1024 : 2048);
     this.forest = forest;
     this.path = flightPath(ground);
-    this.near = small ? 420 : 800;
-    this.far = small ? 1500 : 2700;
+    this.near = small ? 640 : 1000;
+    this.far = small ? 2300 : 3200;
     this.most = small ? 30000 : 78000;
     sheet.minFilter = LinearMipmapLinearFilter;
     const heights = new DataTexture(ground, GRID, GRID, RedFormat, FloatType);
@@ -152,18 +164,16 @@ class ForestScene implements Place {
       uBreath: { value: 1 },
       uPx: { value: 1 },
       uCam: { value: this.camera.position },
+      uMoon: { value: new Vector2() },
       uAnchor: { value: new Vector2() },
       uFar: { value: new Vector2(this.near * 0.8, this.far * 0.9) },
       uNoise: { value: dots(noise, 256) },
       uTrees: { value: sheet },
       uGround: { value: heights },
-      uSlope: { value: dots(slopes(ground), GRID) },
       uAbove: { value: dots(forest.fromAbove, forest.size) },
       uAbove2: { value: dots(forest.fromAbove2, forest.size) },
       uKind: {
-        value: TREES.kinds.map(
-          (k) => new Vector4(k.side, k.middle, k.wide, 0)
-        ),
+        value: TREES.kinds.map((k) => new Vector4(k.side, k.middle, k.wide, 0)),
       },
     };
     this.uniforms = uniforms;
@@ -178,16 +188,26 @@ class ForestScene implements Place {
     this.trees.boundingSphere = new Sphere();
     this.spots = new InstancedInterleavedBuffer(new Float32Array(this.most * 4), 4);
     this.looks = new InstancedInterleavedBuffer(new Uint8Array(this.most * 8), 8);
-    this.spots.setUsage(35048);
-    this.looks.setUsage(35048);
+    this.spots.setUsage(DynamicDrawUsage);
+    this.looks.setUsage(DynamicDrawUsage);
+    this.nextSpots = new Float32Array(this.most * 4);
+    this.nextLooks = new Uint32Array(this.most * 2);
     this.trees.setAttribute("spot", new InterleavedBufferAttribute(this.spots, 4, 0));
     this.trees.setAttribute("tint", new InterleavedBufferAttribute(this.looks, 4, 0, true));
     this.trees.setAttribute("more", new InterleavedBufferAttribute(this.looks, 4, 4));
     const crowns = paint(TREE_VERT, treeFrag(small));
     crowns.alphaToCoverage = !small;
+    // a crown's see-through edge thins the crown, never the canvas itself
+    crowns.blending = CustomBlending;
+    crowns.blendSrc = OneFactor;
+    crowns.blendDst = ZeroFactor;
+    crowns.blendSrcAlpha = ZeroFactor;
+    crowns.blendDstAlpha = OneFactor;
     const wood = new Mesh(this.trees, crowns);
 
-    this.hills = FINE.map(([n], k) => plotGeometry(small ? n / 2 : n, [60, 260, 900, 3600][k]));
+    this.hills = FINE.map(([n], k) =>
+      plotGeometry(small ? n / 2 : n, [60, 260, 900, 1600, 3600][k])
+    );
     const cover = paint(HILL_VERT, hillFrag(small ? 7 : 10));
     const land = this.hills.map((g) => new Mesh(g, cover));
 
@@ -201,6 +221,7 @@ class ForestScene implements Place {
     });
   }
 
+  private work: Generator<void, void> | null = null;
   private forest: Forest;
   private most: number;
 
@@ -211,12 +232,20 @@ class ForestScene implements Place {
     this.camera.updateProjectionMatrix();
     this.uniforms.uPx.value = height / (2 * Math.tan((this.camera.fov * Math.PI) / 360));
     this.gathered = Infinity;
+    this.work = null;
   }
 
   draw({ time, day, lean }: PlaceMoment) {
-    const along = wrap(time * PACE + 5200, ROUND);
+    const along = wrap(time * PACE + START, ROUND);
     const since = wrap(along - this.gathered, ROUND);
-    if (!(since < 8)) this.gather(along);
+    // gathering again takes a moment, so it is shared out over the next few pictures
+    if (!(since < 16)) {
+      this.work = this.gather(along);
+      while (!this.work.next().done);
+      this.work = null;
+    } else if ((this.work ??= since > 7 ? this.gather(along) : null)) {
+      if (this.work.next().done) this.work = null;
+    }
     const on = wrap(along - this.gathered, ROUND);
     const tall = this.camera.aspect < 1;
     const breath = (rate: number, turn = 0) => Math.sin(((time * rate) % 1) * 2 * Math.PI + turn);
@@ -230,6 +259,14 @@ class ForestScene implements Place {
     const drop = (tall ? 0.2 : 0.155) + 0.006 * breath(1 / 67) + lean[1] * 0.012;
     this.camera.rotation.set(-drop, -turn, 0.004 * breath(1 / 89, 4), "YXZ");
     this.sky.position.copy(this.camera.position);
+    this.camera.updateMatrixWorld();
+    const at = this.moon
+      .set(...MOON_AT)
+      .multiplyScalar(9000)
+      .add(this.camera.position);
+    at.project(this.camera);
+    const { width, height } = this.renderer.domElement;
+    this.uniforms.uMoon.value.set(((at.x + 1) / 2) * width, ((at.y + 1) / 2) * height);
     this.uniforms.uTime.value = time;
     this.uniforms.uDay.value = day;
     this.uniforms.uBreath.value = 1 + 0.05 * breath(1 / 53);
@@ -237,11 +274,9 @@ class ForestScene implements Place {
   }
 
   /** Chooses the trees and the ground to draw from here, the nearest first. */
-  private gather(along: number) {
-    this.gathered = along;
+  private *gather(along: number): Generator<void, void> {
     const { forest, near, far } = this;
     const [ax, ay] = [wrap(AHEAD[0] * along, SIDE), wrap(AHEAD[1] * along, SIDE)];
-    this.uniforms.uAnchor.value.set(ax, ay);
     const eye = flightAt(this.path, along);
     const half = Math.atan(Math.tan((this.camera.fov * Math.PI) / 360) * this.camera.aspect);
     const turned = this.camera.aspect < 1 ? 0.17 : 0;
@@ -277,14 +312,26 @@ class ForestScene implements Place {
         if (dist > far + PLOT || !inside(r, a, PLOT * 0.8)) continue;
         const p = wrap(j, PLOTS) * PLOTS + wrap(i, PLOTS);
         if (dist > 260 && hidden(tx, ty, forest.high[p] + 28, dist)) continue;
-        plots.push({ p, ox: Math.floor(i / PLOTS) * SIDE, oy: Math.floor(j / PLOTS) * SIDE, ahead: a, dist });
+        plots.push({
+          p,
+          ox: Math.floor(i / PLOTS) * SIDE,
+          oy: Math.floor(j / PLOTS) * SIDE,
+          ahead: a,
+          dist,
+        });
       }
     plots.sort((one, two) => one.ahead - two.ahead);
-    const spots = this.spots.array as Float32Array;
-    const looks = new Uint32Array(this.looks.array.buffer);
+    yield;
+    const spots = this.nextSpots;
+    const looks = this.nextLooks;
     const lookFrom = new Uint32Array(forest.look.buffer);
     let n = 0;
+    let rest = 6000;
     for (const { p, ox, oy, dist } of plots) {
+      if (n > rest) {
+        rest = n + 6000;
+        yield;
+      }
       const [bx, by] = [ox - ax, oy - ay];
       const all = dist < near - PLOT;
       for (let k = forest.start[p]; k < forest.start[p + 1] && n < this.most; k++) {
@@ -308,6 +355,37 @@ class ForestScene implements Place {
         n++;
       }
     }
+    yield;
+
+    const counts = FINE.map(() => 0);
+    const ground = FINE.map((): number[] => []);
+    const farthest = FINE[FINE.length - 1][1];
+    const wide = Math.ceil(farthest / WIDE);
+    const [gi, gj] = [Math.floor(ax / WIDE), Math.floor(ay / WIDE)];
+    for (let j = gj - wide; j <= gj + wide; j++) {
+      if ((j - gj) % 24 === 0) yield;
+      for (let i = gi - wide; i <= gi + wide; i++) {
+        const [r, a] = place((i + 0.5) * WIDE, (j + 0.5) * WIDE);
+        const dist = Math.hypot(r, a);
+        if (dist > farthest || !inside(r, a, WIDE * 0.8)) continue;
+        const [p, q] = [wrap(i, SIDE / WIDE) * 2, wrap(j, SIDE / WIDE) * 2];
+        const top = Math.max(
+          ...[0, 1, PLOTS, PLOTS + 1].map((d) => forest.high[q * PLOTS + p + d])
+        );
+        const [tx, ty] = [(i + 0.5) * WIDE, (j + 0.5) * WIDE];
+        if (dist > 500 && hidden(tx, ty, top + 34, dist)) continue;
+        const k = FINE.findIndex(([, to]) => dist <= to);
+        if (counts[k] >= this.hills[k].getAttribute("plot").count) continue;
+        counts[k]++;
+        ground[k].push(i * WIDE, j * WIDE, WIDE);
+      }
+    }
+
+    // all chosen: change over at once
+    this.gathered = along;
+    this.uniforms.uAnchor.value.set(ax, ay);
+    (this.spots.array as Float32Array).set(spots.subarray(0, n * 4));
+    new Uint32Array(this.looks.array.buffer).set(looks.subarray(0, n * 2));
     this.trees.instanceCount = n;
     for (const [buffer, each] of [
       [this.spots, 4],
@@ -317,24 +395,11 @@ class ForestScene implements Place {
       buffer.addUpdateRange(0, n * each);
       buffer.needsUpdate = true;
     }
-
-    const counts = FINE.map(() => 0);
-    const farthest = FINE[FINE.length - 1][1];
-    const wide = Math.ceil(farthest / WIDE);
-    const [gi, gj] = [Math.floor(ax / WIDE), Math.floor(ay / WIDE)];
-    for (let j = gj - wide; j <= gj + wide; j++)
-      for (let i = gi - wide; i <= gi + wide; i++) {
-        const [r, a] = place((i + 0.5) * WIDE, (j + 0.5) * WIDE);
-        const dist = Math.hypot(r, a);
-        if (dist > farthest || !inside(r, a, WIDE * 0.8)) continue;
-        const k = FINE.findIndex(([, to]) => dist <= to);
-        const plot = this.hills[k].getAttribute("plot") as InstancedBufferAttribute;
-        if (counts[k] >= plot.count) continue;
-        plot.setXYZ(counts[k]++, i * WIDE, j * WIDE, WIDE);
-      }
     this.hills.forEach((g, k) => {
       g.instanceCount = counts[k];
-      g.getAttribute("plot").needsUpdate = true;
+      const plot = g.getAttribute("plot") as InstancedBufferAttribute;
+      plot.array.set(ground[k]);
+      plot.needsUpdate = true;
     });
     this.counted = { trees: n, triangles: 0 };
     this.counted.triangles =
@@ -354,8 +419,8 @@ class ForestScene implements Place {
       (o.geometry as BufferGeometry).dispose();
       (o.material as RawShaderMaterial).dispose();
     });
-    const { uNoise, uTrees, uGround, uSlope, uAbove, uAbove2 } = this.uniforms;
-    for (const t of [uNoise, uTrees, uGround, uSlope, uAbove, uAbove2]) t.value.dispose();
+    const { uNoise, uTrees, uGround, uAbove, uAbove2 } = this.uniforms;
+    for (const t of [uNoise, uTrees, uGround, uAbove, uAbove2]) t.value.dispose();
     this.renderer.dispose();
   }
 }
@@ -366,5 +431,7 @@ export const load: LoadPlace = async (canvas, small, soft) => {
     loadGround(),
     picture(placeFile("forest", "trees.webp")),
   ]);
-  return new ForestScene(renderer, ground, texture(trees), small);
+  const noise = noisePicture(256);
+  const forest = await plant(ground, noise, 256, small ? 1024 : 2048);
+  return new ForestScene(renderer, ground, texture(trees), noise, forest, small);
 };
