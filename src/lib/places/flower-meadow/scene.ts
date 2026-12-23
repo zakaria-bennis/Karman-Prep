@@ -17,11 +17,10 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float air = haze(dir, far, mix(.000060, .000050, uLight), 900.);
   light = mix(light, mix(vec3(.030, .046, .072), vec3(.42, .53, .68), uLight), air);
   // at night thin mist lies along the foot of the woods
-  float up = uEye + dir.z * far;
-  float roll = two(vec2(at.x * .8, up * .004 + .3), vec2(-.0011, .0004));
-  float mist = smoothstep(260., 900., far) * smoothstep(3200., 1500., far) * smoothstep(.36, .7, roll);
-  return mix(light, mix(vec3(.040, .058, .082), vec3(.60, .67, .74), uLight), mist * mix(.42, .10, uLight));
+  float mist = veil(at, .53, .075, 250., 1100.);
+  return mix(light, mix(vec3(.040, .058, .082), vec3(.60, .67, .74), uLight), mist * mix(.50, .10, uLight));
 }
 `;
 
-export const load = loadPlate("flower-meadow", { shader: OPEN_LAND + shader, drift: [0.03, 0.02, 0.012] });
+export const load = loadPlate("flower-meadow", { shader: `#define CLOUDS vec2(.30, .55)
+${OPEN_LAND}${shader}`, drift: [0.03, 0.02, 0.012] });

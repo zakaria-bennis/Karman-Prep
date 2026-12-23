@@ -29,9 +29,13 @@ c = np.where(sky[..., None], c * (0.55 + 0.35 * np.clip(down * 2.2, 0, 1)), c * 
 
 # very many faint stars and a few bright, fewer near the ground
 r = np.random.default_rng(12)
-n = int(2600 * many)
+n = int(4200 * many)
 y, x = r.uniform(0, h * 0.75, n), r.uniform(0, w, n)
-power = np.minimum(0.020 * r.uniform(0.015, 1, n) ** -0.8, 0.55)
+thick = gaussian_filter(r.normal(size=(h // 8 + 1, w // 8 + 1)), 14)  # they gather in some parts of the sky
+keep = thick[(y / 8).astype(int), (x / 8).astype(int)] / thick.std() > r.normal(0, 1.1, n) - 0.3
+y, x = y[keep], x[keep]
+n = len(y)
+power = np.minimum(0.007 * r.uniform(0.003, 1, n) ** -0.85, 0.6)
 tint = np.stack([r.uniform(0.75, 1.1, n), np.ones(n), r.uniform(0.85, 1.25, n)], -1)
 stars = np.zeros((h, w, 3), "f4")
 np.add.at(stars, (y.astype(int), x.astype(int)), power[:, None] * tint)

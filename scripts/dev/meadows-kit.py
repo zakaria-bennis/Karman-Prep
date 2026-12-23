@@ -153,7 +153,7 @@ def fill(m, points, corners, starts):
 
 
 # ---- plants
-def leaves(asset, hue=0.5, sat=1.0, value=1.0, through=0.4, dry=0.0, straw=(0.42, 0.30, 0.13), vary=1.0, gloss=0.5, petals=None, tips=None):
+def leaves(asset, hue=0.5, sat=1.0, value=1.0, through=0.4, dry=0.0, straw=(0.42, 0.30, 0.13), vary=1.0, gloss=0.5, petals=None, tips=None, patches=True):
     """A material for a scanned plant from its own pictures: light shines through it, every plant has its own shade,
     and `dry` of it is straw. `petals` gives a warm flower another colour, as its white and violet cousins have;
     `tips` (colour, how much, from where on the plant) colours its upper part: heather in flower, ripe grass."""
@@ -168,6 +168,11 @@ def leaves(asset, hue=0.5, sat=1.0, value=1.0, through=0.4, dry=0.0, straw=(0.42
         c = p.mix(p.ramp(warm, (0.10, 0.0), (0.28, 1.0)), c, p.mix(1.0, p.sum("ADD", 0.25, red), (*petals[0], 1), "MULTIPLY"))
     much = p.sum("ADD", 1.0, p.sum("MULTIPLY", p.sum("SUBTRACT", own, 0.5), 0.55 * vary))
     c = p.tone(c, p.sum("ADD", hue, p.sum("MULTIPLY", p.sum("SUBTRACT", own, 0.5), 0.035 * vary)), sat, p.sum("MULTIPLY", much, value))
+    # ground is never one green: patches a few strides wide, and wider ones, are darker or yellower
+    where = p.node("ShaderNodeNewGeometry").outputs["Position"]
+    small, large = (p.node("ShaderNodeTexNoise", where, None, k, 3.0).outputs[0] for k in (0.16, 0.035))
+    patchy = p.sum("ADD", p.sum("MULTIPLY", small, 0.5), p.sum("MULTIPLY", large, 0.5))
+    c = p.mix(1.0, c, p.ramp(patchy, (0.36, (0.60, 0.70, 0.62)), (0.5, (1.0, 1.0, 1.0)), (0.64, (1.32, 1.14, 0.92))), "MULTIPLY") if patches else c
     if dry:
         grey = p.node("ShaderNodeRGBToBW", c).outputs[0]
         old = p.mix(1.0, p.sum("ADD", 0.25, p.sum("MULTIPLY", grey, 5.0)), (*straw, 1), "MULTIPLY")
@@ -393,3 +398,14 @@ def hollow(land, x, y, q=60.0):
     """Above 0 in hollows, below 0 on crests, in metres."""
     x, y = np.asarray(x, "f8"), np.asarray(y, "f8")
     return (land(x + q, y) + land(x - q, y) + land(x, y + q) + land(x, y - q)) / 4 - land(x, y)
+
+
+def freshen(objects, hue=0.5, sat=1.0, value=1.0):
+    """Lifts the colour of scanned trees' leaves (not their bark), each tree a little differently."""
+    for mat in {m for o in objects for m in o.data.materials if m and not re.search("bark|trunk|branches", m.name)}:
+        p = Paint("", mat)
+        ends = [n.inputs[0] for n in p.t.nodes if n.type in ("BSDF_PRINCIPLED", "BSDF_TRANSLUCENT") and n.inputs[0].links]
+        for to in ends:
+            own = p.node("ShaderNodeObjectInfo").outputs["Random"]
+            lift = p.sum("MULTIPLY", value, p.sum("ADD", 0.65, p.sum("MULTIPLY", own, 0.7)))
+            p.put(p.tone(to.links[0].from_socket, p.sum("ADD", hue - 0.015, p.sum("MULTIPLY", own, 0.03)), sat, lift), to)

@@ -1,4 +1,4 @@
-"""The green hills: high over the rolling Palouse in Washington State on a May morning (measured land, all of it grass).
+"""The green hills: on a hillside among the round green hills of Sumadija, Serbia, on a May morning (measured land).
 
     python scripts/dev/places/assets.py 1k <the plants and trees named in public/places/green-hills/CREDITS.md>
     python scripts/dev/places/assets.py 2k leafy_grass qwantani_moonrise_puresky
@@ -15,9 +15,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 m = importlib.import_module("meadows-kit")
 kit, rng = m.kit, m.rng
 light, out, width, height, samples = m.arguments()
-EYE, PITCH, HALF = 1.9, -4.2, 21.0
+EYE, PITCH, HALF = 1.7, -1.0, 28.0
 kit.start()
-land = m.Land(47.0312, -117.3012, 238.0, half=15000, soft=1.6, tall=1.45)
+land = m.Land(44.10, 20.25, 18.0, half=12000, soft=2.2, tall=1.15)
 lump = m.soft(14, 3)
 wild, blot, small = m.soft(16, 5), m.soft(9, 6), m.soft(5, 7)
 
@@ -26,8 +26,8 @@ def ground(x, y):
     return land(x, y) + np.exp(-np.hypot(x, y) / 200) * m.over(lump, x, y, 30) * 0.06
 
 
-ahead, across = np.meshgrid(np.concatenate([np.geomspace(1.0, 400, 300), np.geomspace(404, 14500, 1500)]), np.linspace(-1, 1, 1300), indexing="ij")
-side = across * (ahead * 0.44 + 3)
+ahead, across = np.meshgrid(np.concatenate([np.geomspace(1.0, 400, 300), np.geomspace(404, 11500, 1500)]), np.linspace(-1, 1, 1300), indexing="ij")
+side = across * (ahead * 0.63 + 3)
 z = ground(side, ahead)
 damp = np.clip(m.hollow(land, side, ahead) / 7, -1, 1)
 steep = np.clip((m.slope(land, side, ahead) - 8) / 18, 0, 1)
@@ -73,19 +73,22 @@ def deciduous(level):
 
 
 def wood(x, y):
-    """How much a spot wants trees: hollows and stream lines, in some valleys and not in others."""
-    return m.hollow(land, x, y) / 9 + 0.55 * m.over(blot, x, y, 6000) + 0.2 * m.over(small, x, y, 1500) - 1.25
+    """How much a spot wants trees: hollows, stream lines and north sides, in patches."""
+    return m.hollow(land, x, y) / 9 + 0.75 * m.over(blot, x, y, 3600) + 0.3 * m.over(small, x, y, 1100) - 0.75
 
 
-x, y = m.places(420, 9000, 15, HALF, 30)
+x, y = m.places(150, 8000, 11, HALF, 30)
 want = wood(x, y)
-ok = (rng.uniform(size=len(x)) < np.clip(want * 1.4, 0, 0.75)) | (rng.uniform(size=len(x)) < 0.0006)
+ok = (rng.uniform(size=len(x)) < np.clip(want * 1.6, 0, 0.85)) | (rng.uniform(size=len(x)) < 0.0016)
 x, y = x[ok], y[ok]
 ok = m.seen(x, y, land, EYE, 14, 2)
 x, y = x[ok], y[ok]
-m.spread("trees", deciduous(1), x, y, land, rng.uniform(1.5, 2.9, len(x)), [3, 2], 0.3, 0.0, 0.05)
+crowns = deciduous(1)
+m.freshen(crowns, 0.505, 1.1, 1.5)
+m.spread("trees", crowns, x, y, land, rng.uniform(1.5, 2.9, len(x)), [3, 2], 0.3, 0.0, 0.05)
 bush = kit.grab("searsia_burchellii", [f"searsia_burchellii_{k}_LOD2" for k in ("large", "medium")])
-x, y = m.places(260, 5000, 13, HALF, 20)
+m.freshen(bush, 0.505, 1.1, 1.5)
+x, y = m.places(60, 4000, 9, HALF, 20)
 ok = rng.uniform(size=len(x)) < np.clip(wood(x, y) * 1.2 + 0.25, 0.0008, 0.6)
 x, y = x[ok], y[ok]
 ok = m.seen(x, y, land, EYE, 4, 1)

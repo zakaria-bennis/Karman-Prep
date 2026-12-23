@@ -42,8 +42,8 @@ z = ground(side, ahead)
 q = 14.0
 slant = np.degrees(np.arctan(np.hypot(land(side + q, ahead) - land(side - q, ahead), land(side, ahead + q) - land(side, ahead - q)) / 2 / q))
 cliff = m.crags()
-steep = np.clip((slant - 33) / 14, 0, 1)
-z += steep * np.clip((ahead - 2300) / 1200, 0, 1) * m.craggy(cliff, side, ahead, z, ((1500, 20), (640, 7), (270, 2.8), (120, 1.3)))
+steep = np.clip((slant - 38) / 14, 0, 1)
+z += np.clip((slant - 43) / 16, 0, 1) * np.clip((ahead - 2300) / 1200, 0, 1) * np.clip((z - 150) / 650, 0.25, 1) * m.craggy(cliff, side, ahead, z, ((1500, 20), (640, 7), (270, 2.8), (120, 1.3)))
 woody, patchy = m.soft(9, 6), m.soft(3.5, 7)
 
 
@@ -94,11 +94,25 @@ def firs(level):
     return [t for kind in ("fir",) for t in kit.grab(f"{kind}_tree_01", [f"{kind}_tree_01_{k}_LOD{level}" for k in "abc"])]
 
 
+def saplings(level):
+    return kit.grab("fir_sapling_medium", [f"fir_sapling_medium_{k}_LOD{level}" for k in "abc"])
+
+
 mix = [5, 5, 3]
-far = firs(2)
-grow("wood", firs(1), mix, 380, 900, 6.5, 0.9, 1.6)
-grow("woods", far, mix, 900, 3200, 7.5, 0.9, 1.7)
+near, far, young = firs(1), firs(2), saplings(1)
+for some in (near, far, young):
+    m.freshen(some, 0.488, 1.05, 1.7)
+grow("wood", near, mix, 380, 900, 5.6, 0.8, 1.7)
+grow("woods", far, mix, 900, 3200, 7.0, 0.8, 1.8)
 grow("forest", far, mix, 3200, 7500, 11, 1.1, 2.0)
+# young firs close the edges of the woods down to the ground, and stand about in the pasture
+x, y = m.places(330, 2600, 6.5, HALF, 40)
+want = wood(x, y)
+ok = rng.uniform(size=len(x)) < np.where(want > 0.22, 0.75 * np.exp(-(((want - 0.36) / 0.16) ** 2)), 0.004)
+x, y = x[ok], y[ok]
+ok = m.seen(x, y, land, EYE, 8, 1)
+tall = max(o.dimensions.z for o in young)
+m.spread("young firs", young, x[ok], y[ok], land, rng.uniform(2.0, 9.0, ok.sum()) / tall, None, 0.2, 0.0, 0.03)
 
 # ---- the meadow
 green = dict(hue=0.512, sat=1.12, value=2.0, through=0.5)
@@ -107,13 +121,13 @@ wide_blade = m.leaves("grass_bermuda_01", hue=0.508, sat=1.05, value=1.7)
 herb = dict(value=1.35, through=0.35)
 YELLOW, WHITE, VIOLET, BLUE = (1.0, 0.72, 0.02), (1.05, 1.02, 0.96), (0.52, 0.20, 0.72), (0.24, 0.30, 0.95)
 M = {
-    "daisy": m.leaves("flower_ursinia", petals=(WHITE, 1.12), vary=0.4, **herb),
-    "bell": m.leaves("flower_ursinia", petals=(VIOLET, 1.12), vary=0.6, **herb),
-    "gold": m.leaves("flower_stinkkruid", vary=0.5, **herb),
-    "dandelion": m.leaves("dandelion_01", hue=0.49, vary=0.4, **herb),
-    "celandine": m.leaves("celandine_01", vary=0.4, **herb),
-    "sorrel": m.leaves("shrub_sorrel_01", vary=0.5, **herb),
-    "spike": m.leaves("shrub_03", hue=0.49, value=1.3),
+    "daisy": m.leaves("flower_ursinia", patches=False, petals=(WHITE, 1.12), vary=0.4, **herb),
+    "bell": m.leaves("flower_ursinia", patches=False, petals=(VIOLET, 1.12), vary=0.6, **herb),
+    "gold": m.leaves("flower_stinkkruid", patches=False, vary=0.5, **herb),
+    "dandelion": m.leaves("dandelion_01", patches=False, hue=0.49, vary=0.4, **herb),
+    "celandine": m.leaves("celandine_01", patches=False, vary=0.4, **herb),
+    "sorrel": m.leaves("shrub_sorrel_01", patches=False, vary=0.5, **herb),
+    "spike": m.leaves("shrub_03", patches=False, hue=0.49, value=1.3),
 }
 
 
@@ -143,6 +157,21 @@ for start, end, wide, lod, thin, big, kinds in tiers:
     keep = m.seen(x, y, ground, EYE, 0.8, 0.3) & (wood(x, y) < 0.35)
     m.spread(f"grass {lod}", [m.patch("grass", meadow(lod, thin, big), wide, seed=k) for k in range(kinds)], x[keep], y[keep], ground, 1.0, None, 0.01 + wide * 0.004, wide=wide * 0.7)
 
+# taller growth and small bushes break up the open ground
+bush = kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD2" for k in "abcd"]) + kit.grab("searsia_burchellii", ["searsia_burchellii_medium_LOD2", "searsia_burchellii_small_LOD2"])
+m.freshen(bush, 0.50, 1.1, 1.5)
+x, y = m.places(75, 1500, 8, HALF, 20)
+gather = m.over(m.soft(16, 21), x, y, 520) + 0.6 * m.over(m.soft(6, 22), x, y, 300)
+ok = rng.uniform(size=len(x)) < np.clip((gather - 1.15) * 0.5, 0.0015, 0.5)
+x, y = x[ok], y[ok]
+ok = m.seen(x, y, ground, EYE, 2, 0.5)
+m.spread("bushes", bush, x[ok], y[ok], ground, rng.uniform(0.5, 1.15, ok.sum()), None, 0.1, 0.0, 0.05)
+rank = [(m.plants("nettle_plant", "tall_._LOD2"), m.leaves("nettle_plant", patches=False, hue=0.49, value=1.5), 7, 2.2, 3.6), (m.plants("shrub_03", "_[abcd]_LOD2"), M["spike"], 4, 1.2, 2.2)]
+x, y = m.places(40, 700, 6, HALF, 10)
+gather = m.over(m.soft(12, 23), x, y, 260)
+ok = (rng.uniform(size=len(x)) < np.clip((gather - 0.9) * 0.8, 0.0, 0.8)) & m.seen(x, y, ground, EYE, 0.8, 0.3)
+m.spread("tall growth", [m.patch("rank", rank, 3.2, 0.12, k, True) for k in range(3)], x[ok], y[ok], ground, 1.0, wide=2)
+
 # flowers stand in drifts: each kind has its own map of where it likes to be
 drift = {k: m.soft(26, 40 + i) for i, k in enumerate(M)}
 for kind, number, low, high, like, close in (
@@ -157,7 +186,7 @@ for kind, number, low, high, like, close in (
             m.spread(f"{kind} {lod}", [bloom(kind, lod, number * thin, wide, low, high, k) for k in range(2)], x[keep], y[keep], ground, 1.0, wide=wide * 0.7)
 
 if light == "night":
-    m.photographed("qwantani_moonrise_puresky", 74, 30, 1.5, (0.62, 0.76, 1), 0.34, stars=False)
+    m.photographed("qwantani_moonrise_puresky", 78, 25, 3.4, (0.62, 0.76, 1), 0.20, stars=False)
 else:
     m.photographed("sunflowers_puresky", 74, 27, 6.0, (1, 0.86, 0.66), 0.8)
 m.shoot(out, width, height, samples, EYE, PITCH, HALF)
