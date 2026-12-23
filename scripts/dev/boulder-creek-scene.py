@@ -101,10 +101,10 @@ def boulder(asset, x, y, size, turn, sink, tilt=0.12):
 
 
 for x, y, size, turn, k in (
-    (-3.7, 5.6, 2.6, 0.5, 2), (4.0, 5.9, 3.0, 2.0, 3), (-3.6, 9.3, 3.2, 1.1, 3), (3.7, 9.6, 2.4, 4.0, 0), (1.5, 8.3, 1.4, 3.0, 4), (-1.7, 7.1, 1.2, 0.3, 0),
+    (-3.9, 5.9, 1.25, 2.4, 0), (4.0, 5.9, 3.0, 2.0, 3), (-3.6, 9.3, 3.2, 1.1, 3), (3.7, 9.6, 2.4, 4.0, 0), (1.5, 8.3, 1.4, 3.0, 4), (-1.7, 7.1, 1.2, 0.3, 0),
     (5.6, 13.0, 4.0, 5.2, 2), (-4.2, 14.6, 3.8, 0.8, 2), (1.8, 12.7, 1.9, 2.6, 3), (-1.4, 12.4, 1.6, 1.7, 1), (4.0, 18.4, 3.2, 1.5, 3), (-2.6, 18.8, 2.8, 0.2, 0),
     (1.2, 18.0, 2.0, 2.9, 2), (-4.9, 23.5, 4.2, 4.4, 3), (4.9, 25.0, 4.2, 3.4, 2), (0.9, 24.0, 2.4, 0.1, 0), (7.2, 32.0, 4.6, 1.0, 3), (-3.8, 31.0, 4.0, 2.4, 2),
-    (-2.7, 4.0, 1.0, 5.0, 4), (2.8, 4.1, 1.2, 1.4, 1), (-8.0, 12.0, 3.4, 2.2, 0), (9.0, 17.0, 3.8, 0.9, 3),
+    (2.8, 4.1, 1.2, 1.4, 1), (-8.0, 12.0, 3.4, 2.2, 0), (9.0, 17.0, 3.8, 0.9, 3),
 ):  # fmt: skip
     boulder(BIG[k], x, y, size, turn, 0.32)
 for at, drop in STEPS:
@@ -116,15 +116,17 @@ for _ in range(420):
     x, y = (float(v[0]) for v in s.sow(1, 3.0, 45, 0.55))
     d = abs(x - float(middle(np.array(y)))) - float(half(np.array(y)))
     if -1.6 < d < 1.6 or rng.uniform() < 0.2:
-        boulder(LOOSE[rng.integers(5)], x, y, 0.2 + 1.0 * rng.uniform() ** 2.6, rng.uniform(0, 6.3), 0.4)
+        kind, size, turn = LOOSE[rng.integers(5)], 0.2 + 1.0 * rng.uniform() ** 2.6, rng.uniform(0, 6.3)
+        if y > 6.5 or size < 0.45:  # nothing big and sunlit under the eye: it would be the brightest thing there
+            boulder(kind, x, y, size, turn, 0.4)
 
 CELL, X0, Y0 = 0.055, -7.0, 2.0
 gy, gx = np.meshgrid(Y0 + np.arange(790) * CELL, X0 + np.arange(290) * CELL, indexing="ij")
 solid = rocks.over(ground(gx, gy), X0, Y0, CELL)
 full = ground(gx, gy) + 0.30 - 9 * (np.abs(gx - middle(gy)) > half(gy) - 0.5)
-level = s.run("boulder-creek", solid, X0, Y0, CELL, 0.75, 18, full, fine=2, foam=0.45, thread=0.5, life=0.9, rough=0.05, rush=(1.35, 0.42, 0.6))
+level = s.run("boulder-creek", solid, X0, Y0, CELL, 0.75, 18, full, fine=3, foam=0.20, thread=0.45, life=1.5, rough=0.05, rush=(1.25, 0.5, 0.5), heap=1.7)
 water = s.water_sheet(level, 1, 0.1)
-water.data.materials.append(s.water_material(level, ridge=0.006, ripple=0.004, tint=(0.88, 0.97, 0.94), broken=2.2))
+water.data.materials.append(s.water_material(level, ridge=0.006, ripple=0.004, tint=(0.88, 0.97, 0.94), broken=2.0, threads=0.9))
 
 # ---- its ground
 dirt = s.height_picture("ganges_river_pebbles")
@@ -160,6 +162,9 @@ s.plant("grass", grass, x[ok], y[ok], ground(x[ok], y[ok]) - 0.01, 0.7, 1.5, Non
 x, y = s.sow(42000, 11, 110, 0.75, 2, 0.35)
 ok = beside(x, y, 0.4) & (mid(x + 30, y) > -0.6 + rng.normal(0, 0.4, len(x)))
 s.plant("far grass", grass, x[ok], y[ok], ground(x[ok], y[ok]) - 0.01, 1.0, 2.6, None, 0.2)
+x, y = s.sow(60000, 3.0, 30, 0.72, 2)
+ok = beside(x, y, -0.1) & (mid(x + 11, y + 4) > -1.0 + rng.normal(0, 0.4, len(x)))
+s.litter("bank", ground, x[ok], y[ok], 0.9, 0.012, 0.11)
 bush = s.leaves(kit.grab("shrub_02", [f"shrub_02_{k}_LOD0" for k in "abcd"]) + kit.grab("shrub_04", [f"shrub_04_{k}_LOD0" for k in "abcd"]))
 x, y = s.sow(1900, 4.0, 90, 0.75, 2, 0.5)
 ok = beside(x, y, 0.7) & (big(x + 60, y) > -0.2)
@@ -189,7 +194,7 @@ s.plant("slopes", far, x[ok], y[ok], h[ok] - 0.6, 0.7, 1.4, [1, 1, 1, 2, 2, 2], 
 
 s.light_up(
     light,
-    ("kloofendal_48d_partly_cloudy_puresky", -68, 34, 9.5, (1, 0.88, 0.70), 0.75),
+    ("kloofendal_48d_partly_cloudy_puresky", -68, 34, 9.5, (1, 0.88, 0.70), 1.15),
     ("qwantani_moonrise_puresky", -75, 34, 2.4, (0.62, 0.76, 1), 0.30),
 )
 kit.render(out, width, height, samples, EYE, PITCH, HALF)

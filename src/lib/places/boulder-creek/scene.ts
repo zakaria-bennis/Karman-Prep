@@ -1,5 +1,6 @@
 /* Clear snow water between pale granite boulders, below Cathedral Peak in California
  * (scripts/dev/boulder-creek-scene.py). */
+import { SHADE } from "@/lib/places/canyons";
 import { loadPlate } from "@/lib/places/plate";
 import { STREAM } from "@/lib/places/streams";
 
@@ -8,6 +9,7 @@ const shader = /* glsl */ `
 #define REACH .024
 #define BED .25
 ${STREAM}
+${SHADE}
 vec2 stir(vec2 at, float far) {
   vec2 to = at + wind(at, far, .0012);
   // the clouds drift, slowly there and back
@@ -18,7 +20,10 @@ vec2 stir(vec2 at, float far) {
   return to;
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
-  light = carried(light, at, 1.2);
+  // the pines' shade opens a little by day, so words on the glass over it read
+  float pines = smoothstep(.50, .38, at.y) * (1. - step(50000., far));
+  light = lifted(carried(light, at, 1.2), 1.15 + 1.0 * pines);
+  light = dappled(light, .5 + 2.2 * pines);
   // the shadow of a cloud passing over the mountain
   float slope = smoothstep(300., 900., far) * (1. - step(50000., far));
   float shade = smoothstep(.45, .8, noise(vec2(at.x * .55 - uTime * .0013, at.y * .4 + log(far) * .1)));
