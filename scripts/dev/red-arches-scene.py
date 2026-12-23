@@ -109,4 +109,5 @@ def more_light(scene, *_):  # the shaded side is lit only by what the sunlit roc
 
 
 bpy.app.handlers.render_pre.append(more_light)
+desert.forget(globals())
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=True)

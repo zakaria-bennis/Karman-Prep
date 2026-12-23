@@ -59,4 +59,5 @@ if light == "night":
     desert.sky("qwantani_moonrise_puresky", 60, 27, 1.9, (0.66, 0.78, 1), 0.32)
 else:
     desert.sky("mpumalanga_veld_puresky", 60, 17, 5.6, (1, 0.86, 0.70), 0.55)
+desert.forget(globals())
 kit.render(out, width, height, samples, EYE, PITCH, HALF)

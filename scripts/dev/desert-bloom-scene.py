@@ -127,4 +127,5 @@ if light == "night":
     desert.sky("qwantani_moonrise_puresky", -94, 27, 3.6, (0.66, 0.78, 1), 0.18)
 else:
     desert.sky("table_mountain_1_puresky", -75, 24, 9.0, (1, 0.86, 0.70), 0.85)
+desert.forget(globals())
 kit.render(out, width, height, samples, EYE, PITCH, HALF)

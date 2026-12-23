@@ -359,8 +359,20 @@ def sky(asset, sun_left, sun_high, sun_power, sun_colour, strength, turn=None, s
     o = bpy.data.objects.new("sun", lamp)
     o.rotation_euler = (math.radians(90 - sun_high), 0, math.radians(sun_left) + math.pi)
     scene.collection.objects.link(o)
-    scene.cycles.debug_use_compact_bvh = True  # these scenes are large: memory before speed
+    # these scenes are large: memory before speed. Scans at 2048 points are still finer than the camera sees
+    scene.cycles.debug_use_compact_bvh = True
+    scene.render.use_simplify, scene.cycles.texture_limit_render = True, "2048"
     scene.view_layers[0].cycles.denoising_store_passes = True  # camera.py gives a little of the grain back
+
+
+def forget(names):
+    """Lets go of everything large a scene's script still holds (`globals()`): Blender has its own copy by now."""
+    import gc
+
+    for key, v in list(names.items()):
+        if isinstance(v, np.ndarray) and v.nbytes > 1e6 or type(v).__name__ in ("Land", "Seen", "Plain"):
+            del names[key]
+    gc.collect()
 
 
 def red_rock(name):

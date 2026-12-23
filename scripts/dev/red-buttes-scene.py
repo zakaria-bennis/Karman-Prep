@@ -57,8 +57,8 @@ def under(x, y):
 
 
 # ---- the land: finest near the eye, and fine again where the mesa stands
-fine = 1.35 if width > 2000 else 1.0 if width > 1200 else 0.6
-rows = np.concatenate([np.geomspace(4, 700, int(1300 * fine)), np.geomspace(701, 1200, int(350 * fine)), np.arange(1201, 4300, 3.2 / fine), np.geomspace(4300, 40000, 500)])
+fine = 1.2 if width > 2000 else 1.0 if width > 1200 else 0.6
+rows = np.concatenate([np.geomspace(4, 700, int(1300 * fine)), np.geomspace(701, 1200, int(200 * fine)), np.arange(1201, 4300, 5 / fine), np.geomspace(4300, 40000, 350)])
 y, across = np.meshgrid(rows, np.linspace(-1, 1, int(1700 * fine)), indexing="ij")
 x = across * (y * 0.53 + 5)
 z = round_(x, y) - under(x, y)
@@ -162,4 +162,5 @@ if light == "night":
     desert.sky("rogland_moonlit_night", 124, 34, 3.3, (1, 1, 1), 0.26, soft=0.008)
 else:
     desert.sky("rustig_koppie_puresky", 124, 29, 7.6, (1, 0.90, 0.77), 0.52, soft=0.0093)
+desert.forget(globals())
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=True)

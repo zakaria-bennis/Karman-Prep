@@ -88,4 +88,5 @@ if light == "night":
     desert.sky("rogland_moonlit_night", 74, 20, 3.0, (1, 1, 1), 0.30, soft=0.008)
 else:
     desert.sky("table_mountain_2_puresky", 74, 15, 7.0, (1, 0.80, 0.58), 0.72, soft=0.0093)
+desert.forget(globals())
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=True)
