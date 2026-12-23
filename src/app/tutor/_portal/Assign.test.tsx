@@ -164,6 +164,15 @@ describe("the Assign screen", () => {
     );
   });
 
+  it("says when no skill has the name typed, and nothing once one does", async () => {
+    show("u-leo");
+    const field = await screen.findByLabelText("Find any skill");
+    fireEvent.change(field, { target: { value: "zzzz" } });
+    expect(screen.getByText("No skill by that name.")).toBeInTheDocument();
+    fireEvent.change(field, { target: { value: SKILLS72[40].name } });
+    expect(screen.queryByText("No skill by that name.")).toBeNull();
+  });
+
   it("lets the tutor pick another exam, but not one already taken", async () => {
     show();
     fireEvent.click(await screen.findByRole("button", { name: "Change" }));
