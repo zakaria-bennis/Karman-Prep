@@ -11,6 +11,8 @@ export const PLACE_NAMES = [
   "flower-meadow",
   "frozen-lake",
   "red-arches",
+  "reed-pond",
+  "snowfield",
   "forest",
   "pale-towers",
 ] as const;
