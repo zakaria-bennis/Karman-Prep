@@ -37,7 +37,7 @@ slant = m.slope(land, side, ahead, 40)
 steep = np.clip((slant - 26) / 18, 0, 1)
 z += steep * m.craggy(cliff, side, ahead, z, ((4200, 45), (1800, 16), (760, 6)))
 gully = np.clip(m.hollow(land, side, ahead, 110) / 26, -1, 1)
-snow = (z / 1.55 - 1150) / 700 + 0.45 * gully - 0.35 * np.clip((slant - 48) / 14, 0, 1) + 0.12 * m.over(small, side, ahead, 2600)
+snow = (z / 1.55 - 1300) / 700 + 0.45 * gully - 0.35 * np.clip((slant - 48) / 14, 0, 1) + 0.12 * m.over(small, side, ahead, 2600)
 turf = m.sheet("land", side, ahead, z, [("steep", steep), ("snow", np.clip(snow + 0.5, 0, 1)), ("high", np.clip(z / 1.55 / 1500, 0, 1)), ("far", np.clip(ahead / 800, 0, 1)), ("blot", np.clip(0.5 + 0.28 * m.over(blot, side, ahead, 7000) + 0.16 * m.over(small, side, ahead, 1700), 0, 1))])
 p = m.Paint("land")
 straw = p.mix(0.5, p.scan("withered_grass", "diff", 7), p.scan("withered_grass", "diff", 29, 0.8))
@@ -61,11 +61,11 @@ p.put(bump.outputs[0], p.body.inputs["Normal"])
 turf.data.materials.append(p.m)
 
 # ---- feather grass: long, pale at the tips
-gold = dict(hue=0.495, sat=0.85, value=1.8, through=0.5)
-CREAM = (0.95, 0.80, 0.52)
-feather = m.leaves("grass_medium_02", dry=0.8, straw=(0.72, 0.52, 0.22), tips=(CREAM, 0.95, 0.35), **gold)
-blade = m.leaves("grass_medium_01", dry=0.8, straw=(0.66, 0.46, 0.18), tips=(CREAM, 0.7, 0.45), **gold)
-sage = m.leaves("grass_medium_01", dry=0.3, hue=0.50, sat=0.7, value=1.7, straw=(0.52, 0.40, 0.18))
+gold = dict(hue=0.497, sat=0.95, value=1.05, through=0.45)
+CREAM = (0.56, 0.44, 0.27)
+feather = m.leaves("grass_medium_02", dry=0.8, straw=(0.42, 0.29, 0.115), tips=(CREAM, 0.95, 0.35), **gold)
+blade = m.leaves("grass_medium_01", dry=0.8, straw=(0.40, 0.265, 0.095), tips=(CREAM, 0.7, 0.45), **gold)
+sage = m.leaves("grass_medium_01", dry=0.3, hue=0.50, sat=0.7, value=1.3, straw=(0.30, 0.24, 0.12))
 
 
 def grass(lod, thin, big):
@@ -74,11 +74,18 @@ def grass(lod, thin, big):
         (g("grass_medium_02", r"02_e$"), feather, 34 * thin, 1.1 * big, 1.9 * big, 0.6),
         (g("grass_medium_02", r"02_[cd]$"), feather, 26 * thin, 1.4 * big, 2.2 * big),
         (g("grass_medium_01", rf"01_tall_._LOD{lod}"), blade, 40 * thin, 1.2 * big, 2.1 * big),
-        (g("grass_medium_01", rf"01_(large|mid)_._LOD{lod}"), sage, 18 * thin, 1.0 * big, 1.8 * big, 0.5),
+        (g("grass_medium_01", rf"01_(large|mid)_._LOD{lod}"), sage, 34 * thin, 1.0 * big, 1.8 * big, 0.5),
     ]
 
 
 m.carpet("grass", [(1.2, 8, 0.6, 3, grass(0, 1, 1)), (8, 45, 1.7, 3, grass(1, 0.8, 1)), (45, 190, 4, 2, grass(2, 0.32, 1.3)), (190, 1100, 12, 2, grass(2, 0.07, 2.2))], ground, EYE, HALF)
+
+# a few old stones in the grass
+rocks = m.stones("rock_moss_set_01") + m.stones("rock_moss_set_02")
+x, y = m.places(7, 420, 14, HALF, 5)
+ok = rng.uniform(size=len(x)) < np.clip(0.02 + 0.05 * m.over(small, x, y, 210), 0.004, 0.2)
+x, y = x[ok], y[ok]
+m.spread("rocks", rocks, x, y, ground, 0.5 + 1.6 * rng.uniform(size=len(x)) ** 2, None, 0.1, 0.6, 0.1)
 
 if light == "night":
     m.photographed("qwantani_moonrise_puresky", -64, 24, 3.4, (0.62, 0.76, 1), 0.22, stars=False)

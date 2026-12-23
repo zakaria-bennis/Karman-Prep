@@ -13,6 +13,10 @@ float behind(vec2 at, float z) {
   z = max(z, max(far(at + vec2(d.x, 0.)), far(at - vec2(d.x, 0.))));
   return max(z, max(far(at + vec2(0., d.y)), far(at - vec2(0., d.y))));
 }
+// the distance at one of nine neighbours
+float far9(vec2 at, int i) {
+  return far(at + vec2(float(i % 3) - 1., float(i / 3) - 1.) * 1.7 / uPlate);
+}
 // a place on the ground, in metres, where the picture looks
 vec2 spot(vec3 dir, float far) { return dir.xy * far; }
 // gusts that walk over the ground: 0 calm, 1 blowing. "wide": metres from one to the next, about
@@ -45,7 +49,7 @@ float clouded(vec2 ground, float wide, float deep) {
 float shadow(vec2 at, vec3 dir, float wide, float deep, float from, float to) {
   float sum = 0.;
   for (int i = 0; i < 9; i++) {
-    float z = far(at + vec2(float(i % 3) - 1., float(i / 3) - 1.) * 1.7 / uPlate);
+    float z = far9(at, i);
     sum += mix(1., clouded(spot(dir, z), wide, deep), smoothstep(from, to, z));
   }
   return sum / 9.;

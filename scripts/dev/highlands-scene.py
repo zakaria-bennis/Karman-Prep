@@ -100,25 +100,7 @@ m.carpet("heather", [(1.3, 9, 0.7, 3, heath(0, 1, 1)), (9, 45, 1.6, 3, heath(1, 
 
 
 # ---- rocks left by the ice
-def stones(asset, only="LOD0|^(?!.*LOD)"):
-    """Scanned stones a metre across, sitting on the ground."""
-    import re
-
-    with bpy.data.libraries.load(f"{kit.ASSETS}/{asset}/{asset}.blend") as (there, _):
-        names = [n for n in there.objects if re.search(only, n)]
-    found = [o for o in kit.grab(asset, names) if o.type == "MESH"]
-    for o in found:
-        co = np.empty(len(o.data.vertices) * 3, "f4")
-        o.data.vertices.foreach_get("co", co)
-        co = co.reshape(-1, 3) * np.array(o.scale)
-        a, b = co.min(0), co.max(0)
-        o.data.vertices.foreach_set("co", ((co - [*((a + b) / 2)[:2], a[2]]) / max(b - a)).astype("f4").ravel())
-        o.data.update()
-        o.scale, o.rotation_euler, o.parent = (1, 1, 1), (0, 0, 0), None
-    return found
-
-
-rocks = stones("rock_moss_set_01") + stones("rock_moss_set_02")
+rocks = m.stones("rock_moss_set_01") + m.stones("rock_moss_set_02")
 print(len(rocks), "rocks", [o.name for o in rocks][:20])
 x, y = m.places(6, 900, 9, HALF, 5)
 ok = rng.uniform(size=len(x)) < np.clip(0.10 - 0.05 * heathery(x, y), 0.01, 0.2)
