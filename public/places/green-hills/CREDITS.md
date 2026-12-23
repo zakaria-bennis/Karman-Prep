@@ -2,7 +2,7 @@
 
 - **Hills:** oak country in the hills above the Santa Clara Valley, California, seen from 37.387 N, 121.758 W.
   Shape: U.S. Geological Survey, 3D Elevation Program, 1 m laser survey (public domain); beyond it Copernicus GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under Copernicus by the
-  European Union and ESA. Drawn 8% taller.
+  European Union and ESA. Drawn 8% taller, the shoulder in front a little lowered.
 - **Colours of the land, and where its oaks stand:** contains modified Copernicus Sentinel data 2024 and 2026 (Sentinel-2).
 - **Oaks and bushes:** Island Tree 01, Island Tree 02, Tree Small 02, Searsia Lucida, Searsia Burchellii. Poly Haven, CC0.
 - **Grass and low plants:** Grass Medium 01, Grass Medium 02, Grass Bermuda 01, Flower Ursinia, Flower Stinkkruid,
