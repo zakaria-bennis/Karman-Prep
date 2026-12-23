@@ -66,6 +66,16 @@ float veil(vec2 at, float level, float deep, float from, float to) {
   float z = soft(at);
   return smoothstep(.36, .72, roll) * exp(-pow((at.y - level) / deep, 2.)) * smoothstep(from, to, z);
 }
+// the same, evened out over neighbours, for a skyline of near grass
+float haze9(vec2 at, vec3 dir, float thick, float fall) {
+  float sum = 0.;
+  for (int i = 0; i < 9; i++) sum += haze(dir, min(far9(at, i), 30000.), thick, fall);
+  return sum / 9.;
+}
+// moonlight through thin cloud: "low" behind it. In the picture's own plane, so no edge shows in it
+float moon(vec2 at, float low, float high) {
+  return mix(mix(low, high, clouded(at * vec2(2600., 1900.), 2600., 0.)), 1., uLight);
+}
 // the sky slides a little and comes back, over minutes
 vec2 skies(vec2 at, float wide) {
   float open = smoothstep(.965, .998, texture(uDepth, at).g);

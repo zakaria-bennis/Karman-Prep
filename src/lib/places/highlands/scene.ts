@@ -14,8 +14,8 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     light *= mix(1., shadow(at, dir, 3600., .34, 20., 200.), uLight);
     light *= 1. + shimmer(ground, near, 60.) * .10;
     // the moon too goes behind thin cloud, here and there
-    light *= mix(mix(.6, 1.1, clouded(ground + at * 900., 2600., 0.)), 1., uLight);
-    float air = haze(dir, behind(at, far), .000052, 900.);
+    light *= moon(at, .6, 1.1);
+    float air = haze9(at, dir, .000052, 900.);
     light = mix(light, mix(vec3(.028, .042, .064), vec3(.47, .54, .62), uLight), air);
   }
   float back = behind(at, far);

@@ -13,7 +13,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float shade = clouded(ground, 6400., .66);
   light *= mix(1., shade, smoothstep(300., 900., far) * uLight);
   // the moon too goes behind thin cloud, here and there
-  light *= mix(mix(.55, 1.12, clouded(ground + at * 900., 2600., 0.)), 1., uLight);
+  light *= moon(at, .55, 1.12);
   far = min(behind(at, far), 9000.);
   // mist lies in the hollows and pours slowly from one into the next
   float through = 1., mist = 0., a = 260.;
