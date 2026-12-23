@@ -96,6 +96,13 @@
   transition: color 0.2s var(--out);
 }
 
+/* a narrow phone draws the days 42px wide: the finger has 44, the gap between two shared by both */
+.book .day::before {
+  position: absolute;
+  inset: -1px;
+  content: "";
+}
+
 /* the date's own square. Shaded: the tutor has time that day. Clear: nothing to book. */
 .day > span {
   position: relative;
