@@ -3,7 +3,7 @@ night the moon does. Every leaf is a photograph of a real one, and the moss is s
 
     python scripts/dev/places/assets.py 2k pine_tree_01 moss_01 mossy_rock jolcham_oak_bark_01 trident_maple_bark leaves_forest_ground \\
         rock_moss_set_01 rock_moss_set_02 tree_stump_01 root_cluster_01 dead_tree_trunk_02 fern_02 grass_medium_01 \\
-        celandine_01 bark_debris_01 dry_branches_medium_01 kloofendal_misty_morning_puresky
+        celandine_01 bark_debris_01 dry_branches_medium_01 kloppenheim_06_puresky
     (and from ambientCG, unpacked beside them: LeafSet011 012 014 016 023 024 025 029)
     python scripts/dev/moss-wood-scene.py day /tmp/day.exr 2560 1600 192      (then night, then where)
     PLACE_STARS=52:140:18:0.045:-44 python scripts/dev/places/plate.py moss-wood /tmp/day.exr /tmp/night.exr 2.2 -3 32
@@ -50,7 +50,7 @@ def mossy(x, y):
 woods.ground(land, woods.surface("leaves_forest_ground", 2.4, 0.26, 0.8, (0.92, 1.0, 0.66), bump=0.02), "leaves_forest_ground", 2.4, 0.05, far=190, near=1.6, spread=1.0)
 SIZES = {"014": 0.085, "016": 0.11, "024": 0.09}
 cut = {n: trees.leaves(f"LeafSet{n}", long, 0.05) for n, long in SIZES.items()}
-green = {n: trees.sheet(f"LeafSet{n}", *how, turn=0.018, sheen=0.35) for n, how in {"014": (0.62, 0.95, 0.5, 0.49), "016": (0.55, 0.95, 0.5, 0.49), "024": (0.8, 1.1, 0.5, 0.48)}.items()}
+green = {n: trees.sheet(f"LeafSet{n}", *how, turn=0.03, sheen=0.55) for n, how in {"014": (0.62, 0.95, 0.5, 0.49), "016": (0.55, 0.95, 0.5, 0.49), "024": (0.8, 1.1, 0.5, 0.48)}.items()}
 of = lambda **share: [(cut[k[1:]], green[k[1:]], v) for k, v in share.items()]  # noqa: E731
 beech, oak = of(_014=2, _024=3), of(_016=1)
 MOSS = (0.24, 0.34, 0.11)  # what shows between the strands is as dark as they are
@@ -60,11 +60,11 @@ for m in (gray, rough):  # moss climbs the side the rain comes from
     woods.whiten(m, 0.42, 0.35, 0.45, MOSS, "mossy_rock", (-0.45, -0.60, 0.66))
 real = trees.boles()
 high = [
-    trees.tree("old beech", 1, 24, 0.46, beech, gray, 1.1, 6.6, 0.30, 1.2, 1.0, 0.04, 0.9, 1, 14, bole=real[1]),
-    trees.tree("old oak", 2, 21, 0.52, oak, rough, 1.0, 6.8, 0.24, 1.2, 1.0, 0.06, 0.9, 2, 14, bole=real[2]),
-    trees.tree("beech", 3, 22, 0.28, beech, gray, 1.1, 5.0, 0.34, 1.2, 1.0, 0.06, 0.9, 0, 14, bole=real[0]),
-    trees.tree("crooked oak", 4, 17, 0.30, oak, rough, 1.0, 5.6, 0.20, 1.1, 1.0, 0.16, 0.85, 3, 13, bole=real[2]),
-    trees.tree("thin beech", 5, 18, 0.15, beech, gray, 1.1, 3.6, 0.38, 1.1, 0.7, 0.09, 0.9, 0, 13, bole=real[0]),
+    trees.tree("old beech", 1, 24, 0.46, beech, gray, 1.1, 6.6, 0.30, 1.7, 1.0, 0.04, 0.9, 1, 8, bole=real[1]),
+    trees.tree("old oak", 2, 21, 0.52, oak, rough, 1.0, 6.8, 0.24, 1.7, 1.0, 0.06, 0.9, 2, 8, bole=real[2]),
+    trees.tree("beech", 3, 22, 0.28, beech, gray, 1.1, 5.0, 0.34, 1.7, 1.0, 0.06, 0.9, 0, 8, bole=real[0]),
+    trees.tree("crooked oak", 4, 17, 0.30, oak, rough, 1.0, 5.6, 0.20, 1.7, 1.0, 0.16, 0.85, 3, 8, bole=real[2]),
+    trees.tree("thin beech", 5, 18, 0.15, beech, gray, 1.1, 3.6, 0.38, 1.7, 0.7, 0.09, 0.9, 0, 8, bole=real[0]),
     trees.tree("dead oak", 6, 11, 0.26, oak, rough, 1.0, 2.6, 0.4, 0.6, 1.0, 0.09, 0.0, 1, bole=real[1]),
 ]
 close = []
@@ -125,8 +125,8 @@ woods.grade("fern_02", 0.85, 0.9, (0.95, 1.0, 0.66))
 if light == "night":
     woods.moonlit(44, 44)
 else:
-    kit.sky("kloofendal_misty_morning_puresky", 44, 48, 0.0, (1, 1, 1), 3.2)
-    woods.lamp(44, 44, 85, (1, 0.93, 0.80), 0.5)
+    kit.sky("kloppenheim_06_puresky", 44, 48, 0.0, (1, 1, 1), 1.1)
+    woods.lamp(44, 44, 125, (1, 0.93, 0.80), 0.5)
 woods.corner()
 woods.steady()
 woods.lens(HALF, 6.5, 1.8)

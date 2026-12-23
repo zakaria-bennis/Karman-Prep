@@ -402,12 +402,12 @@ def fernery(r, kinds=36):
             long = v[:, 1].max()
             y, share = v[:, 1], np.clip(v[:, 1] / long, 0, 1)
             wilted = old > 0.72 and r.uniform() < 0.4
-            v = np.stack([v[:, 0] * r.uniform(0.8, 1.2) + r.normal(0, 0.16) * long * share**2, y, v[:, 2] + long * (r.uniform(0.1, 0.5) * share * (1 - share) - (0.1 + 0.35 * old) * share**2.2)], -1)
+            v = np.stack([v[:, 0] * r.uniform(0.8, 1.2) + r.normal(0, 0.24) * long * share**2 + 0.05 * long * np.sin(share * r.uniform(2, 6) + r.uniform(0, 6)) * share, y, v[:, 2] + long * (r.uniform(0.1, 0.5) * share * (1 - share) - (0.12 + 0.55 * old * r.uniform(0.5, 1.4)) * share**2.2)], -1)
             twist = r.normal(0, 0.5) * share
             v = np.stack([v[:, 0] * np.cos(twist) - 0.3 * v[:, 0] * np.sin(twist), v[:, 1], v[:, 2] + v[:, 0] * np.sin(twist)], -1)
             up = 0.05 if wilted else max(r.normal(1.15 - 1.0 * old, 0.18), 0.0)
             v = np.stack([v[:, 0], v[:, 1] * math.cos(up) - v[:, 2] * math.sin(up), v[:, 1] * math.sin(up) + v[:, 2] * math.cos(up)], -1)
-            v = v * age * r.uniform(0.55, 1.15) * (0.6 + 0.6 * old)
+            v = v * age * r.uniform(0.35, 1.25) * (0.6 + 0.6 * old)
             turn += 2.4 + r.normal(0, 0.45)
             verts.append(np.stack([v[:, 0] * math.cos(turn) - v[:, 1] * math.sin(turn), v[:, 0] * math.sin(turn) + v[:, 1] * math.cos(turn), np.maximum(v[:, 2], 0.004)], -1))
             corners.append(corner + n)

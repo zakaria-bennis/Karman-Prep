@@ -3,7 +3,7 @@ sun coming down through their leaves; by night only the moon finds its way in. E
 
     python scripts/dev/places/assets.py 2k pine_tree_01 fern_02 rock_moss_set_01 rock_moss_set_02 moss_01 mossy_rock dead_tree_trunk_02 \\
         root_cluster_01 leaves_forest_ground shrub_02 celandine_01 grass_medium_01 dry_branches_medium_01 \\
-        jolcham_oak_bark_01 trident_maple_bark kloofendal_misty_morning_puresky
+        jolcham_oak_bark_01 trident_maple_bark kloppenheim_06_puresky
     (and from ambientCG, unpacked beside them: LeafSet004 009 011 014 016 018 023 024 025 029)
     python scripts/dev/fern-gully-scene.py day /tmp/day.exr 2560 1600 192      (then night, then where)
     PLACE_STARS=44:90:20:0.045:-18 python scripts/dev/places/plate.py fern-gully /tmp/day.exr /tmp/night.exr 0.95 9 35
@@ -64,7 +64,7 @@ woods.strew("shrubs", woods.every("shrub_02", "LOD1"), land, 110, (-18, 18, 5, 5
 MOSS = (0.24, 0.34, 0.11)  # what shows between the strands is as dark as they are
 SIZES = {"014": 0.09, "009": 0.10, "024": 0.095, "004": 0.09, "016": 0.11}
 cut = {n: trees.leaves(f"LeafSet{n}", long, 0.045) for n, long in SIZES.items()}
-green = {n: trees.sheet(f"LeafSet{n}", *how, turn=0.018, sheen=0.35) for n, how in {
+green = {n: trees.sheet(f"LeafSet{n}", *how, turn=0.03, sheen=0.55) for n, how in {
     "014": (0.62, 0.95, 0.5, 0.49), "009": (0.6, 0.9, 0.5, 0.49), "024": (0.8, 1.1, 0.5, 0.48), "004": (1.0, 0.95, 0.5, 0.49), "016": (0.55, 0.95, 0.5, 0.49)}.items()}  # fmt: skip
 of = lambda **share: [(cut[k[1:]], green[k[1:]], v) for k, v in share.items()]  # noqa: E731
 beech, hazel, lime, oak = of(_014=2, _024=3), of(_009=1), of(_004=3, _014=1), of(_016=1)
@@ -74,11 +74,11 @@ for m in (gray, rough):
     woods.whiten(m, 0.40, 0.35, 0.45, MOSS, "mossy_rock", (-0.45, -0.60, 0.66))
 real = trees.boles()
 high = [
-    trees.tree("beech", 1, 21, 0.34, beech, gray, 1.1, 5.8, 0.26, 1.2, 1.0, 0.08, 0.9, 1, 14, bole=real[1]),
-    trees.tree("oak", 2, 18, 0.38, oak, rough, 1.0, 6.0, 0.22, 1.2, 1.0, 0.08, 0.9, 2, 13, bole=real[2]),
-    trees.tree("lime", 3, 19, 0.24, lime, rough, 1.0, 4.8, 0.28, 1.2, 1.0, 0.09, 0.9, 0, 13, bole=real[0]),
-    trees.tree("leaning beech", 4, 16, 0.24, beech, gray, 1.1, 5.4, 0.22, 1.1, 1.0, 0.20, 0.9, 2, 13, bole=real[2]),
-    trees.tree("thin beech", 5, 16, 0.13, beech, gray, 1.1, 3.6, 0.32, 1.1, 0.7, 0.10, 0.9, 0, 12, bole=real[0]),
+    trees.tree("beech", 1, 21, 0.34, beech, gray, 1.1, 5.8, 0.26, 1.7, 1.0, 0.08, 0.9, 1, 8, bole=real[1]),
+    trees.tree("oak", 2, 18, 0.38, oak, rough, 1.0, 6.0, 0.22, 1.7, 1.0, 0.08, 0.9, 2, 8, bole=real[2]),
+    trees.tree("lime", 3, 19, 0.24, lime, rough, 1.0, 4.8, 0.28, 1.7, 1.0, 0.09, 0.9, 0, 8, bole=real[0]),
+    trees.tree("leaning beech", 4, 16, 0.24, beech, gray, 1.1, 5.4, 0.22, 1.7, 1.0, 0.20, 0.9, 2, 8, bole=real[2]),
+    trees.tree("thin beech", 5, 16, 0.13, beech, gray, 1.1, 3.6, 0.32, 1.7, 0.7, 0.10, 0.9, 0, 8, bole=real[0]),
 ]
 bush = [trees.tree(f"hazel {k}", 40 + k, tall, 0.03, what, gray, 1.0, wide, 0.12, 1.2, 0.3, 0.16, 0.9, forks, 5)
         for k, (what, tall, wide, forks) in enumerate(((hazel, 4.4, 2.0, 4), (hazel, 2.6, 1.4, 3), (beech, 3.4, 1.6, 1), (lime, 1.8, 1.0, 1), (oak, 1.2, 0.6, 0)))]  # fmt: skip
@@ -127,8 +127,8 @@ woods.grade("grass_medium", 0.7, 0.85, (0.9, 1.0, 0.65))
 if light == "night":
     woods.moonlit(18, 48)
 else:
-    kit.sky("kloofendal_misty_morning_puresky", 18, 50, 0.0, (1, 1, 1), 2.8)
-    woods.lamp(18, 50, 66, (1, 0.90, 0.70), 0.5)
+    kit.sky("kloppenheim_06_puresky", 18, 50, 0.0, (1, 1, 1), 1.0)
+    woods.lamp(18, 50, 105, (1, 0.90, 0.70), 0.5)
 woods.corner()
 woods.steady()
 woods.lens(HALF, 5)
