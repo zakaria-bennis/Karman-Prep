@@ -47,6 +47,11 @@ it("the plan cards: each row of choices is one Tab stop, and the arrows move and
   expect(screen.getByRole("tabpanel", { name: plans.sides.tutor })).toBeTruthy();
 });
 
+it("one plan's card alone, in the free-trial pop-up: every term can be reached with Tab", () => {
+  render(<PlanCards {...plans} only="pro" />);
+  expect(screen.getAllByRole("radio").map((t) => t.tabIndex)).toEqual([0, 0, 0]);
+});
+
 it("the plan cards: the price is read out when the term changes", () => {
   render(<PlanCards {...plans} start={{ side: "self" }} />);
   const live = () => document.querySelector(".pz-price")!.parentElement!;

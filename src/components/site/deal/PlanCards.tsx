@@ -249,7 +249,9 @@ export default function PlanCards({
                 type="button"
                 role="radio"
                 aria-checked={picked === k}
-                tabIndex={picked === k ? 0 : -1}
+                // in the free-trial pop-up every one stays a Tab stop: it keeps Tab inside by its
+                // first button, which is one of these
+                tabIndex={only || picked === k ? 0 : -1}
                 onClick={() => {
                   setTerm((m) => ({ ...m, [p.id]: k }));
                   onTerm?.(p.id, k);
