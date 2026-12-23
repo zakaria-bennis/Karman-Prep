@@ -5,5 +5,5 @@
 - **Snow:** Snow 02, Snow Field Aerial. Poly Haven, CC0. Snow 006 and Snow 008 A. ambientCG, CC0.
 - **Rock:** Marble Cliff 02 and Marble Cliff 05. Poly Haven, CC0. Rock 026 and Rock 048. ambientCG, CC0.
 - **Skies:** Mpumalanga Veld (Pure Sky), Qwantani Moonrise (Pure Sky). Poly Haven, CC0.
-- **Stars:** Rogland Clear Night, a photograph. Poly Haven, CC0.
+- **Stars:** where they really stand, from the Hipparcos Catalogue, European Space Agency (ESA SP-1200).
 - **Made in code:** the snow the wind draws over the ground.
