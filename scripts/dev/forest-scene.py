@@ -6,7 +6,8 @@ elevation data). The worked example for scripts/dev/places/.
     python scripts/dev/places/assets.py 2k kloppenheim_06_puresky qwantani_moonrise_puresky kloppenheim_07_puresky
     python scripts/dev/forest-scene.py day /tmp/day.exr 2560 1600 160
     python scripts/dev/forest-scene.py night /tmp/night.exr 2560 1600 160
-    python scripts/dev/places/plate.py forest /tmp/day.exr /tmp/night.exr 33 -3.5 25
+    python scripts/dev/forest-scene.py edges /tmp/edges.exr 2560 1600 64     (how much of each dot is a near tree)
+    PLACE_MASK=/tmp/edges.png python scripts/dev/places/plate.py forest /tmp/day.exr /tmp/night.exr 33 -3.5 25
 Look at 768 x 480 with 24 samples first. Nothing is smoothed afterwards: that turned the needles to feathers.
 """
 import math
@@ -16,6 +17,8 @@ import sys
 import bpy
 import bmesh  # only there once bpy is
 import numpy as np
+import OpenEXR
+from PIL import Image
 from scipy.ndimage import gaussian_filter, map_coordinates, median_filter
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "places"))
@@ -147,6 +150,8 @@ def roof(right):
 
 grow("near", close[:3] + young + dead[:1], [3, 3, 3, 1, 1, 1, 0.5], 34, 150, 5.4, 0.8, 1.35, roof=roof)
 mix = [3, 3, 3, 1, 1, 1]
+if light == "edges":
+    grow = lambda *_: None  # only the near trees matter  # noqa: E731
 grow("middle", trees(1) + dead[:1], mix + [0.25], 150, 520, 6.0, 0.8, 1.9)
 far = trees(2)
 grow("far", far, mix, 520, 2600, 6.6, 0.9, 2.0)
@@ -194,6 +199,8 @@ def render(samples):
 
     def settings(*_):
         c = scene.cycles
+        if light == "edges":
+            c.max_bounces = 0
         c.use_denoising, c.adaptive_threshold, c.filter_width, c.transparent_max_bounces = False, 0.008, 1.15, 24
 
     bpy.app.handlers.render_init.append(settings)
@@ -208,8 +215,16 @@ def aim(left, high):
 
 if light == "night":
     kit.sky(moonlit_sky(), 84, 24, 10, (0.66, 0.80, 1), 0.13)
-    aim(112, 27)
+    aim(74, 30)
 else:
     kit.sky("kloppenheim_06_puresky", 84, 24, 13, (1, 0.78, 0.52))
     aim(102, 21)
+if light == "edges":
+    scene = bpy.context.scene
+    scene.view_layers[0].use_pass_mist = True
+    scene.world.mist_settings.start, scene.world.mist_settings.depth, scene.world.mist_settings.falloff = 200, 1, "LINEAR"
 render(samples)
+if light == "edges":
+    channels = {k: v.pixels for part in OpenEXR.File(out).parts for k, v in part.channels.items()}
+    beyond = next(v for k, v in channels.items() if "Mist" in k)
+    Image.fromarray((np.clip(1 - beyond, 0, 1) * 255 + 0.5).astype("u1")).save(os.path.splitext(out)[0] + ".png")

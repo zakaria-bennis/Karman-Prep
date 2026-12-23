@@ -12,18 +12,29 @@ vec2 stir(vec2 at, float far) {
                           sin(uTime * 1.1 + at.x * 60.) * .00025);
 }
 // sharp small stars, as the eye sees them: a few bright, most faint, fewer near the horizon and behind cloud
-vec3 stars(vec3 dir, float glow) {
+vec3 stars(vec3 dir) {
   dir = normalize(dir);
   vec2 p = vec2(atan(dir.x, dir.y), dir.z) * 62., cell = floor(p);
   float r = fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);
   vec2 off = .2 + .6 * vec2(fract(r * 57.31), fract(r * 131.7));
-  float size = length(fwidth(p)) * .62, d = length(p - cell - off);
-  float bright = pow(fract(r * 917.3), 7.) * .9 + .07;
+  float size = length(fwidth(p)) * .5, d = length(p - cell - off);
+  float bright = pow(fract(r * 917.3), 5.) * .85 + .035;
   float shimmer = .86 + .14 * sin(mod(uTime * (.9 + r), 6.28318) + r * 80.);
-  return mix(vec3(.80, .88, 1.), vec3(1., .92, .82), fract(r * 23.7)) * bright * shimmer * step(.52, r)
-    * exp(-d * d / (size * size)) * smoothstep(.02, .16, dir.z) * glow;
+  return mix(vec3(.80, .88, 1.), vec3(1., .92, .82), fract(r * 23.7)) * bright * shimmer * step(.76, r)
+    * exp(-d * d / (size * size)) * smoothstep(.04, .26, dir.z);
+}
+// what lies behind a dot that a thin twig only partly covers
+float beyond(vec2 at, float here) {
+  for (int i = 0; i < 12; i++) {
+    float turn = float(i) * 2.4, reach = 1.5 + float(i) * .55;
+    here = max(here, texelFetch(uDepth, ivec2(at * uPlate + vec2(cos(turn), sin(turn)) * reach), 0).r);
+  }
+  return here;
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
+  // the mask is how much of each dot a near tree covers: the mist lies behind that much of it
+  float tree = mask(at);
+  if (tree > .01 && tree < .99) far = NEAR * exp(beyond(at, texture(uDepth, at).r) * log(FAR / NEAR));
   float through = 1., mist = 0., a = 70.;
   for (int i = 0; i < 30; i++) {
     float b = min(a * 1.19, far);
@@ -39,12 +50,14 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     through *= 1. - hidden;
     a = a * 1.19;
   }
+  through = mix(through, 1., tree);
+  mist *= 1. - tree;
   float sun = exp(-pow(dir.x / dir.y / uHalf + 1.1, 2.) / .9);
   vec3 day = mix(vec3(.40, .48, .60), vec3(1.23, .99, .72), sun);
   vec3 night = mix(vec3(.062, .088, .130), vec3(.150, .180, .222), sun * .8);
-  if (far > 50000.) light += stars(dir, 1.) * (1. - uLight) * .5;
+  if (far > 50000.) light += stars(dir) * (1. - tree) * (1. - uLight) * .5;
   // by moonlight the eye loses what the moon does not reach
-  else light = mix(light * clamp(pow(dot(light, vec3(.34)) / .030, .20), .45, 1.12), light, uLight);
+  else light = mix(light * clamp(pow(dot(light, vec3(.34)) / .030, .20), .45, 1.12) * mix(1., .72, tree), light, uLight);
   return light * through + mix(night, day, uLight) * mist;
 }
 `;
