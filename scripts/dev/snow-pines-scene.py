@@ -99,7 +99,6 @@ for x, y, size, _, k in NEAR:
 spots = np.concatenate(spots)
 kit.scatter("broken snow", clods, spots, np.clip(r.lognormal(-0.1, 0.55, len(spots)), 0.3, 2.6), [1] * len(clods), 0.6)
 woods.whiten(bark, 0.98, 0.12, 0.5, toward=(-0.80, -0.35, 0.45), cracks="bark_brown_02", foot=0.38)
-woods.grade("dry_branches", 0.4, 0.8, (1, 0.92, 0.8))
 woods.grade("pine_tree_01_twig", 0.9, 1.1, (0.88, 1.0, 0.85))
 
 p = trees.apart(NEAR, (-130, 130, 28, 225), 3800, 4.4, lambda x, y: float(abs(x) < y * 0.7 + 12) * (0.35 if x > 4 and y < 70 else 1))  # a way in for the sun
@@ -120,6 +119,7 @@ woods.strew("dropped sprays", far, land, 160, (-14, 14, 2.4, 26), (0.3, 0.7), No
 rocks = woods.every("rock_moss_set_01", tuple(f"rock0{k}" for k in range(1, 7)))
 for x, y, s, turn, k in ((3.4, 7.4, 0.34, 1.0, 1), (-5.4, 10.4, 0.5, 0.4, 2)):
     woods.put(rocks[k].copy(), x, y, float(land(x, y)) - 0.16, turn, s)
+woods.grade("dry_branches", 0.4, 0.8, (1, 0.92, 0.8))
 for m in list(bpy.data.materials):
     if m.use_nodes and m is not bark and any(k in m.name for k in ("fir_", "pine_tree", "rock_moss")):
         woods.whiten(m, *((0.42, 0.3, 0.45) if "twig" in m.name else (0.35, 0.3, 0.3)))
