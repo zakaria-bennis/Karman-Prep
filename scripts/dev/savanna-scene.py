@@ -2,7 +2,7 @@
 
     python scripts/dev/places/assets.py 1k <the plants and trees named in public/places/savanna/CREDITS.md>
     python scripts/dev/places/assets.py 2k marble_cliff_05 withered_grass qwantani_moonrise_puresky
-    python scripts/dev/places/assets.py 8k wasteland_clouds_puresky
+    python scripts/dev/places/assets.py 8k evening_road_01_puresky
     python scripts/dev/savanna-scene.py day /tmp/day.exr 1920 1200 36      (then night)
 """
 import importlib
@@ -16,16 +16,16 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 m = importlib.import_module("meadows-kit")
 kit, rng = m.kit, m.rng
 light, out, width, height, samples = m.arguments()
-EYE, PITCH, HALF = 1.55, 5.0, 28.0
+EYE, PITCH, HALF = 3.1, 3.6, 28.0
 kit.start()
-land = m.Land(-2.66, 37.25, 160.0, zoom=11, half=60000, soft=0.7, tall=1.5)
+land = m.Land(-2.66, 37.25, 160.0, zoom=11, half=60000, soft=0.7, tall=1.4)
 lump, swell, blot, small = m.soft(12, 3), m.soft(28, 4), m.soft(9, 6), m.soft(5, 7)
 
 
 def ground(x, y):
     """The measured plain, with the small rise and fall a survey is too coarse for."""
     near = np.exp(-np.hypot(x, y) / 1500)
-    return land(x, y) + near * (m.over(lump, x, y, 60) * 0.09 + m.over(swell, x, y, 420) * 0.9 - BASE)
+    return land(x, y) + near * (m.over(lump, x, y, 60) * 0.09 + m.over(swell, x, y, 420) * 0.28 - BASE)
 
 
 BASE = 0.0
@@ -33,7 +33,7 @@ BASE = float(ground(np.array([0.0]), np.array([0.0]))[0])
 ahead, across = np.meshgrid(np.concatenate([np.geomspace(0.8, 9000, 450), np.geomspace(9050, 58000, 850)]), np.linspace(-1, 1, 1250), indexing="ij")
 side = across * (ahead * 0.62 + 2)
 z = ground(side, ahead)
-sea = land.sea / 1.5 + z / 1.5  # its true height above the sea
+sea = land.sea / 1.4 + z / 1.4  # its true height above the sea
 fall = m.hollow(land, side, ahead, 220) / 40
 turf = m.sheet("land", side, ahead, z, [("sea", sea / 6000), ("fall", np.clip(0.5 + fall * 0.5, 0, 1)), ("far", np.clip(ahead / 700, 0, 1)), ("blot", np.clip(0.5 + 0.28 * m.over(blot, side, ahead, 9000) + 0.16 * m.over(small, side, ahead, 2100), 0, 1))])
 p = m.Paint("land")
@@ -58,8 +58,8 @@ p.put(bump.outputs[0], p.body.inputs["Normal"])
 turf.data.materials.append(p.m)
 
 # ---- ripe grass
-gold = dict(hue=0.495, sat=0.9, value=1.7, through=0.5, straw=(0.66, 0.42, 0.13))
-blade = m.leaves("grass_medium_01", dry=0.85, tips=((0.74, 0.50, 0.20), 0.6, 0.45), **gold)
+gold = dict(hue=0.495, sat=0.8, value=1.35, through=0.45, straw=(0.50, 0.345, 0.155))
+blade = m.leaves("grass_medium_01", dry=0.85, tips=((0.62, 0.46, 0.27), 0.7, 0.45), **gold)
 tuft = m.leaves("grass_medium_02", dry=0.8, **gold)
 fresh = m.leaves("grass_medium_01", dry=0.2, hue=0.50, sat=0.9, value=1.6, straw=(0.55, 0.38, 0.13))
 
@@ -67,7 +67,7 @@ fresh = m.leaves("grass_medium_01", dry=0.2, hue=0.50, sat=0.9, value=1.6, straw
 def grass(lod, thin, big):
     g = m.plants
     return lambda: [
-        (g("grass_medium_01", rf"01_(large|mid)_._LOD{lod}"), fresh, 16 * thin, 1.2 * big, 2.2 * big, 0.5),
+        (g("grass_medium_01", rf"01_(large|mid)_._LOD{lod}"), fresh, 26 * thin, 1.2 * big, 2.2 * big, 0.5),
         (g("grass_medium_01", rf"01_(large|mid)_._LOD{lod}"), blade, 22 * thin, 1.4 * big, 2.4 * big, 0.5),
         (g("grass_medium_01", rf"01_tall_._LOD{lod}"), blade, 80 * thin, 1.4 * big, 2.7 * big, 0.5),
         (g("grass_medium_02", r"02_[de]$"), tuft, 14 * thin, 1.2 * big, 2.1 * big, 0.6),
@@ -91,12 +91,12 @@ def flat_trees(name, trees, x, y, size, squash):
     a.foreach_set("vector", s.astype("f4").ravel())
 
 
-flat_trees("big tree", wide_tree, [15.5], [47.0], np.array([0.62]), 0.70)
-flat_trees("second", wide_tree, [-70.0, -98.0, 74.0, -30.0], [185.0, 240.0, 210.0, 330.0], np.array([0.62, 0.55, 0.6, 0.6]), 0.68)
-x, y = m.places(320, 5200, 46, HALF, 60)
-want = 0.16 + 0.14 * m.over(blot, x, y, 2600) + 0.05 * m.over(small, x, y, 900) + np.clip((y - 1200) / 9000, 0, 0.2)
+flat_trees("big tree", wide_tree, [21.0], [60.0], np.array([0.86]), 0.64)
+flat_trees("second", wide_tree, [-58.0, -74.0, -128.0, 96.0, -22.0, 40.0], [150.0, 168.0, 290.0, 215.0, 330.0, 380.0], np.array([0.95, 0.75, 1.0, 0.9, 0.95, 0.9]), 0.68)
+x, y = m.places(260, 5200, 40, HALF, 60)
+want = 0.24 + 0.16 * m.over(blot, x, y, 2600) + 0.05 * m.over(small, x, y, 900) + np.clip((y - 1200) / 9000, 0, 0.2)
 ok = rng.uniform(size=len(x)) < np.clip(want, 0.004, 0.5)
-flat_trees("trees", wide_tree, x[ok], y[ok], rng.uniform(0.38, 0.70, ok.sum()), 0.66)
+flat_trees("trees", wide_tree, x[ok], y[ok], rng.uniform(0.6, 1.05, ok.sum()), 0.62)
 x, y = m.places(90, 5200, 30, HALF, 60)
 want = 0.06 + 0.09 * m.over(blot, x + 700, y, 2600) + 0.06 * m.over(small, x, y, 600)
 ok = rng.uniform(size=len(x)) < np.clip(want, 0.002, 0.4)
@@ -110,5 +110,5 @@ m.spread("bushes", bush, x[ok], y[ok], ground, rng.uniform(0.5, 1.2, ok.sum()), 
 if light == "night":
     m.photographed("qwantani_moonrise_puresky", 62, 24, 3.4, (0.62, 0.76, 1), 0.22, stars=False)
 else:
-    m.photographed("wasteland_clouds_puresky", 62, 11, 6.5, (1, 0.68, 0.38), 0.34)
+    m.photographed("evening_road_01_puresky", 58, 10, 6.5, (1, 0.68, 0.36), 0.8, clouds=46)
 m.shoot(out, width, height, samples, EYE, PITCH, HALF)
