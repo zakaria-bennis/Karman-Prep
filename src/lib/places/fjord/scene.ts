@@ -27,7 +27,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   // the firs in front stand in shade: open them, more than the far walls
   float shade = exp(-dot(light, vec3(.3, .55, .15)) * 14.) * uLight * smoothstep(420., 40., far);
   light = light * (1. + .8 * shade) + vec3(.009, .012, .010) * shade;
-  light = lifted(light, .024 * uLight * (1. - sky));
+  light = lifted(light, .028 * uLight * (1. - sky));
   light *= 1. + (breath(at, far) - .35) * .16 * water;
   light = mix(light, haze, (1. - exp(-far * mix(.000030, .000020, uLight))) * (1. - sky));
   return mix(light, white, banks(at, dir, far) * mix(.62, .86, uLight));
