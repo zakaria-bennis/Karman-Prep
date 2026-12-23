@@ -42,7 +42,7 @@ rust = woods.turned(small, "leaves", 2.2, 1.6, (1, 0.62, 0.45), 0.25, 0.31)
 orange = woods.turned(small, "leaves", 2.6, 1.6, (1, 0.80, 0.5), 0.25, 0.35)
 
 for x, y, s, turn, kind in (
-    (-8.6, 12.5, 0.80, 0.6, gold), (10.2, 15.5, 0.86, 2.6, amber), (-17, 27, 0.9, 4.1, amber), (17.5, 31, 0.92, 1.4, gold),
+    (-8.6, 12.5, 0.80, 0.6, gold), (12.4, 16.0, 0.90, 4.3, amber), (-17, 27, 0.9, 4.1, amber), (17.5, 31, 0.92, 1.4, gold),
     (-7.5, 43, 0.95, 5.2, gold), (8.5, 52, 0.95, 3.3, green), (-25, 47, 1.0, 0.2, green), (28, 50, 1.0, 2.2, amber),
 ):  # fmt: skip
     woods.put(kind[0].copy(), x, y, float(land(x, y)) - 0.15, turn, s)

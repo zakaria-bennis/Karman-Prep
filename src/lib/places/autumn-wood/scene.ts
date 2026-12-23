@@ -10,6 +10,8 @@ vec2 stir(vec2 at, float far) {
                           sin(uTime * .7 + at.x * 43.) * .0003);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
+  // moonlight has one color
+  light = mix(mix(light, dot(light, vec3(.25, .5, .25)) * vec3(.62, .92, 1.42), .8), light, uLight);
   if (far > 50000.) return light;
   // the crowns move in the sun, so the patches of light on the ground wander, slowly
   float down = -dir.z / max(dir.y, .01);
@@ -21,7 +23,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light *= 1. + patches * ground * mix(.18, .5, bright);
   // thin warm air between the far trees comes and goes
   float haze = smoothstep(18., 110., far) * (.5 + (noise(at * vec2(.5, .3) + vec2(uTime * .0022, 0.)) - .5) * 1.6);
-  return light + mix(vec3(.010, .016, .026), vec3(.085, .070, .046), uLight) * max(haze, 0.);
+  return light + mix(vec3(.010, .016, .026), vec3(.105, .088, .060), uLight) * max(haze, 0.);
 }
 `;
 
