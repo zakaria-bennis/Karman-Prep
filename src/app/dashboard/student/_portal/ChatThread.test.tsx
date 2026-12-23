@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // One chat, before it is connected: what is written waits in the box, and is never lost or sent nowhere
-// (pressed through on 2026-12-23). And a tutor's private chat says who the other person is.
+// (pressed through on 2026-12-23). And what a tutor's chat says and offers.
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import ChatThread from "./ChatThread";
@@ -16,8 +16,8 @@ const thread: Thread = {
   unread: 0,
   msgs: [],
 };
-const page = (ready: boolean) => (
-  <ChatThread thread={thread} presence="online" paused={false} live ready={ready} peer="Student" />
+const page = (ready: boolean, peer: "Student" | "Classmate" = "Student") => (
+  <ChatThread thread={thread} presence="online" paused={false} live ready={ready} peer={peer} />
 );
 
 beforeAll(() => {
@@ -49,5 +49,12 @@ describe("a chat before it is connected", () => {
     render(page(true));
     expect(screen.getByText("Student")).toBeInTheDocument();
     expect(screen.queryByText("Classmate")).toBeNull();
+  });
+
+  it("offers saved questions to a student only: pressed by a tutor, it took the page down", () => {
+    const { rerender } = render(page(true));
+    expect(screen.queryByRole("button", { name: "Bring a question" })).toBeNull();
+    rerender(page(true, "Classmate"));
+    expect(screen.getByRole("button", { name: "Bring a question" })).toBeInTheDocument();
   });
 });
