@@ -1,0 +1,70 @@
+"""Readies a desert's two renders for places/plate.py, and runs it.
+
+    python scripts/dev/deserts-plate.py <name> <folder with <name>-day.exr and <name>-night.exr> <eye> <pitch> <half> <day> <night> [stars]
+
+The last ones are how bright each picture is and how many stars there are. The denoiser rubs out the finest sand, so
+a share of the render's own grain is laid back; a moonlit night turns blue and nearly grey, as an eye sees it, and
+gets fine stars in place of the photograph's blurred ones.
+"""
+import os
+import subprocess
+import sys
+
+import numpy as np
+import OpenEXR
+from scipy.ndimage import gaussian_filter
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+name, folder = sys.argv[1:3]
+eye, pitch, half, by_day, by_night = map(float, sys.argv[3:8])
+count = int(sys.argv[8]) if len(sys.argv) > 8 else 900
+
+
+def read(light):
+    parts = OpenEXR.File(f"{folder}/{name}-{light}.exr").parts
+    every = {f"{p.name() or ''}.{k}": c.pixels for p in parts for k, c in p.channels.items()}
+
+    def get(word, noisy=False):
+        return next((v for k, v in every.items() if word in k and ("Noisy" in k) == noisy), None)
+
+    c = get("Combined")[..., :3].astype("f4")
+    where = np.stack([get("Position." + a) for a in "XYZ"], -1).astype("f4")
+    raw = get("Noisy Image", True)
+    if raw is not None:
+        raw = raw[..., :3].astype("f4")
+        grey = lambda v: v.mean(-1, keepdims=True)
+        grain = (grey(raw) + 1e-4) / (grey(c) + 1e-4)
+        c = c * (1 + 0.35 * np.clip(grain - 1, -0.35, 0.35))
+    return c, where
+
+
+def write(light, c, where):
+    channels = {"Combined": np.ascontiguousarray(c, "f4")}
+    channels |= {"Position." + a: np.ascontiguousarray(where[..., k]) for k, a in enumerate("XYZ")}
+    OpenEXR.File({"type": OpenEXR.scanlineimage}, channels).write(f"{folder}/{light}.exr")
+
+
+write("both-day", *read("day"))
+night, where = read("night")
+h, w = night.shape[:2]
+sky = np.abs(where).sum(-1) < 1e-3
+if count:
+    grey = (night * [0.2, 0.55, 0.25]).sum(-1, keepdims=True)
+    night = (grey * 0.72 + night * 0.28) * np.array([0.5, 0.72, 1.18])
+    deep = 0.55 + 0.35 * np.clip(np.arange(h)[:, None, None] / h * 2.2, 0, 1)
+    smooth = np.stack([gaussian_filter(np.where(sky, night[..., k], night[sky][:, k].mean()), 9 * w / 1920) for k in range(3)], -1)
+    night = np.where(sky[..., None], np.minimum(night, smooth * 1.02) * deep, night)
+    r = np.random.default_rng(12)
+    y, x = r.uniform(0, h * 0.7, count), r.uniform(0, w, count)
+    power = 0.020 * r.uniform(0.02, 1, count) ** -0.72
+    tint = np.stack([r.uniform(0.75, 1.1, count), np.ones(count), r.uniform(0.85, 1.25, count)], -1)
+    stars, size = np.zeros((h, w, 3), "f4"), 0.58 * w / 1920
+    np.add.at(stars, (y.astype(int), x.astype(int)), np.minimum(power, 0.4)[:, None] * tint)
+    stars = np.stack([gaussian_filter(stars[..., k], size) for k in range(3)], -1) * (2 * np.pi * size**2 + 1)
+    night = night + np.where(sky[..., None], stars * np.clip(1.4 - 1.9 * np.arange(h)[:, None, None] / h, 0, 1), 0) / by_night
+write("both-night", night, where)
+subprocess.run(
+    [sys.executable, f"{HERE}/places/plate.py", name, f"{folder}/both-day.exr", f"{folder}/both-night.exr", *map(str, (eye, pitch, half, by_day, by_night))],
+    env={**os.environ, "PLACE_DUSK": "1"},
+    check=True,
+)
