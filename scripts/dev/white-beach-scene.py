@@ -83,13 +83,13 @@ def wood_of(name, y0, y1, apart, low, high):
     z, back = inlet.ground(x, y)
     keep = back > 17 + 7 * land.roll(x, y, 300)
     x, y, z, back = x[keep], y[keep], z[keep], back[keep]
-    tall = rng.uniform(low, high, len(x)) * np.clip(0.45 + (back - 14) / 60, 0.45, 1) * (1 + 0.16 * land.roll(x, y, 500)) * np.where(rng.uniform(size=len(x)) < 0.06, 1.5, 1)
-    o = kit.scatter(name, greens, np.stack([x, y, z - 0.3], -1), np.clip(tall, 0.5, 4), [6, 4, 2, 3, 2, 1, 4, 3, 1])
+    tall = rng.uniform(low, high, len(x)) * np.clip(0.45 + (back - 14) / 60, 0.45, 1) * (1 + 0.16 * land.roll(x, y, 500)) * np.where(rng.uniform(size=len(x)) < 0.10, 1.5, 1)
+    o = kit.scatter(name, greens, np.stack([x, y, z - 0.3], -1), np.clip(tall, 0.6, 5.5), [6, 4, 2, 3, 2, 1, 4, 3, 1])
     o["not_rock"] = True
 
 
-wood_of("near wood", 250, 2000, 4.6, 1.5, 2.6)
-wood_of("far wood", 2000, 4500, 8.0, 2.2, 3.6)
+wood_of("near wood", 250, 2000, 6.2, 2.0, 3.6)
+wood_of("far wood", 2000, 4500, 9.0, 2.4, 4.0)
 wood_of("farthest wood", 4500, 9000, 16.0, 4.0, 6.5)
 
 # the crowns of trees that stand on the slope just below the lookout
@@ -125,6 +125,6 @@ if light == "night":
     land.graze(38, 26, 3.0, (0.72, 0.84, 1))
 else:
     land.sky("kloppenheim_05_puresky", 24, 74, 3.9, (1, 0.95, 0.87), 0.62, 12.0, (0.80, 1.0, 1.16), 1.25)
-    land.sun(80, 44)
+    land.sun(84, 36)
 
 shoot(water, moments, frames, sys.argv[2], *map(int, sys.argv[3:6]), EYE, PITCH, HALF, BAND)

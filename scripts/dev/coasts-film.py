@@ -30,6 +30,7 @@ DEVELOP = {
     ("coast", "night"): dict(hold=0.10, most=0.62, lift=0.006),
     ("coast", "day"): dict(hold=9.0, most=9.9, lift=0.032),
     ("white-beach", "night"): dict(hold=0.20, most=0.55, lift=0.004),
+    ("white-beach", "day"): dict(hold=9.0, most=9.9, lift=0.018),
 }
 
 # a longer exposure, in frames: living light swells and sinks, it never switches on

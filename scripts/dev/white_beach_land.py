@@ -9,7 +9,7 @@ import urllib.request
 
 import numpy as np
 from PIL import Image
-from scipy.ndimage import binary_closing, binary_opening, distance_transform_edt, gaussian_filter, label, map_coordinates
+from scipy.ndimage import binary_closing, binary_opening, distance_transform_edt, gaussian_filter, label, map_coordinates, spline_filter
 
 URL = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/14/{}/{}.png"
 X0, Y0, ACROSS, DOWN = 14971, 9130, 7, 7  # the tiles
@@ -49,7 +49,8 @@ class Inlet:
         self.shore = gaussian_filter(distance_transform_edt(land) - distance_transform_edt(~land), 1.6).astype("f4") * self.step
         self.high = gaussian_filter(np.where(h > -5, h, 0), 1.0).astype("f4")
         nx, ny = int((EAST_ - WEST_) / CELL), int((FAR_ - NEAR_) / CELL)
-        self.banks_ = self.banks(*np.meshgrid(WEST_ + np.arange(nx) * CELL, NEAR_ + np.arange(ny) * CELL)).astype("f4")
+        self.banks_ = self.banks(*np.meshgrid(WEST_ + np.arange(nx) * CELL, NEAR_ + np.arange(ny) * CELL))
+        self.banks_ = spline_filter(self.banks_, 3).astype("f4")
 
     def read(self, grid, x, y, order=1):
         t = math.radians(BEARING)
@@ -79,10 +80,11 @@ class Inlet:
         z = -1.25 + 1.35 * tongue + 0.32 * (fine - 0.5) + 0.42 * small(110, 7) + 0.16 * small(30, 8)
         z = gaussian_filter(z, 1.6)
         # and the ridges the ebb leaves on them, a few metres apart, plain in one place and washed out in the next
-        phase = s / 17 + 0.8 * np.sin(t / 40) + 1.1 * c + 0.6 * d
-        z = z + 0.12 * np.sin(math.tau * phase) * np.clip(0.5 + 0.8 * small(60, 9), 0, 1.4)
-        phase = s / 7 + 0.7 * np.sin(t / 19) + 2.3 * c + 1.3 * d
-        z = z + 0.05 * np.sin(math.tau * phase) * np.clip(0.3 + 0.9 * small(35, 10), 0, 1.5)
+        phase = s / 19 + 0.8 * np.sin(t / 40) + 1.1 * c + 0.6 * d + 1.5 * small(30, 13) + 0.5 * small(14, 14)
+        z = z + 0.10 * np.sin(math.tau * phase) * np.clip(0.8 * small(42, 9) + 0.3 * small(14, 15), 0, 1.3)
+        phase = s / 7.5 + 0.7 * np.sin(t / 19) + 2.3 * c + 1.3 * d + 1.6 * small(13, 16)
+        z = z + 0.045 * np.sin(math.tau * phase) * np.clip(0.9 * small(24, 10), 0, 1.5)
+        z = np.where(z > 0, z * 1.9, z)  # what stands dry was heaped up by the last high tide
         return z + 0.035 * noise(shape, 2.6 / CELL, 11) + 0.05 * noise(shape, 7 / CELL, 12)
 
     def ground(self, x, y):
@@ -92,7 +94,7 @@ class Inlet:
         back = self.read(self.shore, x, y)  # metres inland, below 0 out in the water
         hill = np.maximum(self.read(self.high, x, y, 1), 0)
         out = -back
-        banks = map_coordinates(self.banks_, [(y - NEAR_) / CELL, (x - WEST_) / CELL], order=3, mode="nearest")
+        banks = map_coordinates(self.banks_, [(y - NEAR_) / CELL, (x - WEST_) / CELL], order=3, mode="nearest", prefilter=False)
         # sandbanks fill the mouth; towards the open sea (left, and near on the left) the bed falls away
         open_ = np.clip((-x - 0.20 * y - 40) / 330, 0, 1)
         open_ = np.maximum(open_, np.clip((y - 2500) / 200, 0, 1))
