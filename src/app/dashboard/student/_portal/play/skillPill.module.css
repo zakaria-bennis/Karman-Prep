@@ -35,11 +35,12 @@
 }
 
 .face {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 13px;
   height: 78px;
-  padding: 0 10px 0 15px;
+  padding: 0 15px;
 }
 
 .gem {
@@ -73,9 +74,17 @@
 }
 
 /* the level's word, turned over like a counter: up, the new one rises in; down, it drops in */
+.level {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+/* as wide as the word it ends on, so the double arrow stands right beside it */
 .reel {
+  position: relative;
   display: grid;
-  overflow: clip;
+  overflow: visible clip;
   height: 22px;
   font-size: 18px;
   font-weight: 700;
@@ -97,6 +106,9 @@
 }
 
 .reel > [data-old] {
+  position: absolute;
+  top: 0;
+  left: 0;
   visibility: hidden;
   animation: leave 0.42s cubic-bezier(0.5, 0, 0.75, 0);
 }
@@ -120,14 +132,6 @@
   from {
     transform: translateY(var(--from));
   }
-}
-
-/* the speed pad's place, kept before it runs so the words never move */
-.way {
-  display: flex;
-  flex: none;
-  align-self: stretch;
-  width: 58px;
 }
 
 /* one part a skill, along the foot; the one on show fills while it plays */

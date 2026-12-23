@@ -1,6 +1,6 @@
 "use client";
 // Each skill an activity moved, played one after another inside one pill (founder, 2026-12-23): the skill's
-// name, its gem changing (LevelGem.tsx), a speed pad for which way it went (WayArrow.tsx), and the level's
+// name, its gem changing (LevelGem.tsx), a sweep of light for which way it went (WaySweep.tsx), and the level's
 // word turning over from the old one to the new, up or down. A thin line at the foot has one part a skill,
 // filling as each plays. Played through once; after that a press shows the next one again.
 // With less motion asked for, each is simply shown as it ended.
@@ -11,7 +11,7 @@ import { prefersStill } from "@/lib/painting/motion";
 import { LevelGem } from "../LevelGem";
 import { LEVELS } from "../skills72";
 import type { Level } from "./end-view";
-import { WayArrow } from "./WayArrow";
+import { Rank, Sweep } from "./WaySweep";
 import s from "./skillPill.module.css";
 
 export type Move = { skill: string; from: Level; to: Level };
@@ -91,6 +91,7 @@ export function SkillPill({
       ))}
     </span>
   );
+  const sweep = turned && way && <Sweep key={at} way={way} />;
   const face = (
     <AnimatePresence mode="wait" initial={false}>
       <motion.span
@@ -106,12 +107,14 @@ export function SkillPill({
         </span>
         <span className={s.words}>
           <span className={s.skill}>{move.skill}</span>
-          <b className={s.reel} data-way={way}>
-            <span data-old={(turned && !!way) || undefined}>{LEVELS[move.from]}</span>
-            {turned && way && <span data-new>{LEVELS[move.to]}</span>}
-          </b>
+          <span className={s.level}>
+            <b className={s.reel} data-way={way}>
+              <span data-old={(turned && !!way) || undefined}>{LEVELS[move.from]}</span>
+              {turned && way && <span data-new>{LEVELS[move.to]}</span>}
+            </b>
+            {turned && way && <Rank way={way} />}
+          </span>
         </span>
-        {way && <span className={s.way}>{turned && <WayArrow way={way} />}</span>}
       </motion.span>
     </AnimatePresence>
   );
@@ -136,11 +139,13 @@ export function SkillPill({
             setAt((at + 1) % moves.length);
           }}
         >
+          {sweep}
           {face}
           {parts}
         </button>
       ) : (
         <div className={s.pill} data-way={turned ? way : undefined} aria-hidden="true">
+          {sweep}
           {face}
         </div>
       )}

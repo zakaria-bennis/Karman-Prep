@@ -3,7 +3,7 @@
 // moved out of the dev demo for the overnight build, 2026-11-22; reworked on his notes of 2026-12-23):
 //   Left    the student's character, dressed as they have it, in a ring that fills to the result and
 //           changes color as it goes (red, orange, yellow, green; gold only when every answer is
-//           right), with the word for how it went on a plate at the card's corner (ResultWord.tsx); under it the big number,
+//           right), with the word for how it went in pixel letters on the card's corner (ResultWord.tsx); under it the big number,
 //           each skill that moved (SkillPill.tsx) or the activity's own fact (endless's best run, a time
 //           trial's pace, the challenge's multiplier, the strategy quiz's compass), the streak, and the
 //           coins, which fly up into the corner by themselves.
@@ -308,7 +308,7 @@ export function ActivityEnd({
       // the word lands on the card's corner as the character celebrates: what is inside its h2 moves, since
       // GSAP folds an element's own `rotate` into what it writes, which would undo the slant
       .fromTo(
-        el.querySelectorAll("[data-verdict] > span"),
+        el.querySelectorAll("[data-verdict] > svg"),
         { scale: 1.5, opacity: 0, rotation: 12, y: -10 },
         { scale: 1, opacity: 1, rotation: 0, y: 0, duration: 0.42, ease: "back.out(1.6)" },
         plan.home + 0.1

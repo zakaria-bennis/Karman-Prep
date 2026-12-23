@@ -1,24 +1,20 @@
-/* The result's word on its plate of glass (ResultWord.tsx). The plate is nearly solid, since it hangs half over
-   the card and half over the landscape, and the words read the same on both. */
+/* The result's word in pixel letters (ResultWord.tsx), hung on the card's top corner. Its yellow is the splash
+   line's own, not the buttons'. */
 .word.word.word {
-  --plate: #fff;
-  --over: -5px;
+  --over: -4px;
   position: absolute;
+  z-index: 4;
   /* measured from the card's own edge, not from the column its pane puts everything else in */
   grid-area: auto;
-  z-index: 4;
-  top: -9px;
+  top: 10px;
   width: max-content;
   margin: 0;
   pointer-events: none;
-  rotate: -9deg;
+  translate: 0 -50%;
+  rotate: -16deg;
 }
 
-:global([data-kp-mode="dark"]) .word.word.word {
-  --plate: #25244a;
-}
-
-/* over the card's edge, never near the screen's: 8 pixels are left on a phone */
+/* over the card's edge, never near the screen's */
 .word[data-corner="right"] {
   right: var(--over);
 }
@@ -27,52 +23,58 @@
   left: var(--over);
 }
 
-.word > span {
+.word > svg {
   display: block;
-  padding: 9px 14px;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--plate) 88%, transparent);
-  box-shadow:
-    var(--lift),
-    inset 0 0 0 1px var(--glass-edge);
-  color: var(--ink);
-  font: 700 18px/1.15 var(--font-sans);
-  letter-spacing: 0;
-  white-space: nowrap;
+  overflow: visible;
 }
 
-/* a few breaths once it is there, then still (no endless motion on a working screen) */
-.word[data-on] > span {
-  animation: breathe 0.9s ease-in-out 0.5s 4 alternate;
+/* by day the glass is pale, so each letter has a thin dark edge as well as its shadow */
+.ink {
+  fill: #ffff55;
+  stroke: #35340f;
+  stroke-width: 0.8;
+  paint-order: stroke;
 }
 
-@keyframes breathe {
-  to {
-    transform: scale(1.05);
+.shade {
+  fill: #35340f;
+}
+
+:global([data-kp-mode="dark"]) .ink {
+  stroke: none;
+}
+
+:global([data-kp-mode="dark"]) .shade {
+  fill: #3f3f15;
+}
+
+/* two beats a second, as on the title screen, while the skills play; then still, since nothing on a screen
+   that is read moves for ever */
+.word[data-on] > svg {
+  animation: beat 0.5s ease-in-out 0.45s 20;
+}
+
+@keyframes beat {
+  50% {
+    transform: scale(0.93);
   }
 }
 
-/* a computer's ring is bigger and its card narrower: a little higher and further out, clear of the ring by the
-   longest word and still short of the answers' pane */
 @media (min-width: 960px) {
-  .word.word.word {
-    top: -12px;
-  }
-
   .word.word.word[data-corner="right"] {
-    --over: -8px;
+    --over: -14px;
+    top: 5px;
   }
 }
 
 @media (max-width: 359px) {
-  .word > span {
-    padding: 7px 11px;
-    font-size: 15px;
+  .word > svg {
+    zoom: 0.8;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .word[data-on] > span {
+  .word[data-on] > svg {
     animation: none;
   }
 }
