@@ -91,8 +91,7 @@ def _drifts(x, y, seed):
     """Smooth, slow unevenness, about -1 to 1."""
     rng = np.random.default_rng(int(seed * 1000) + 11)
     field = rng.normal(size=(24, 24))
-    grid = np.stack([(y + 12) % 23, (x + 12) % 23])
-    return map_coordinates(spline_filter(field, 3, mode="grid-wrap"), grid, order=3, mode="grid-wrap", prefilter=False) * 0.8
+    return map_coordinates(spline_filter(field, 3, mode="grid-wrap"), np.stack([y + 12, x + 12]), order=3, mode="grid-wrap", prefilter=False) * 0.8
 
 
 def night_sky(width, height, pitch, half, latitude, facing, hour, moonlit=0.045, moon=100):
