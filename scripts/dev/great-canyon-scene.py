@@ -12,6 +12,8 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import canyons_kit as canyon  # noqa: E402
+import canyons_rock as cut  # noqa: E402
+import canyons_truth as truth  # noqa: E402
 import scene_kit as kit  # noqa: E402
 
 began = time.time()
@@ -25,7 +27,8 @@ TILES = ["n37w113", "n37w112", "n37w114", "n36w113"]
 def sheet(name, west, south, east, north, step, far):
     box = (E - west, N - south, E + east, N + north)
     box = tuple(round(v / 10) * 10 for v in box)
-    return canyon.survey(f"grand-{name}", box, step, 26912, FINE_SURVEYS, TILES), box, step, far
+    z = canyon.survey(f"grand-{name}", box, step, 26912, FINE_SURVEYS, TILES)
+    return cut.mended(z, step) if step < 5 else z, box, step, far
 
 
 ground = canyon.Ground(E, N, BEARING, [
@@ -55,20 +58,34 @@ BEDS = (
     (1965, (0.365, 0.260, 0.170)),  # Toroweap
     (2040, (0.425, 0.325, 0.215)),  # Kaibab limestone
 )
-SCANS = [canyon.relief(k, 1024) for k in ("marble_cliff_03", "marble_cliff_06")]
+SCANS = [canyon.relief(k, 1024) for k in ("marble_cliff_03", "rock_face_03")]
+beds = cut.Beds(31, 500, 3200, thick=(5.0, 14.0, 40.0), share=(0.4, 0.35, 0.25), slant=3)
+above = truth.Seen("12/S/UF/2022/6/S2A_12SUF_20220601_0_L2A", (371000, 3990300, 405000, 4018000), ground)
 
 
-rockface = canyon.stone("rock", (("marble_cliff_03", 26), ("marble_cliff_06", 110), ("marble_cliff_03", 520)),
-                        (("aerial_ground_rock", 24), ("coast_land_rocks_01", 130), ("coast_land_rocks_01", 640)), 0.85)
-canyon.land(ground, EYE, HALF, 3.0, 60000, (2900 / fine, 2100 / fine), kit.rng, rockface, BEDS, SCANS,
-            dust=(0.29, 0.215, 0.145), green=(0.135, 0.122, 0.072))
+def colour(x, y, z, n, steep, bed, field):
+    """Faces by the bed they are cut in, slopes and shelves as a satellite sees them."""
+    shade = beds.shade[bed]
+    rock = canyon.beds(z + 7 * field(x, y, 300), BEDS)
+    rock = rock * np.exp(0.13 * shade[..., :1] + np.stack([0.02 * shade[..., 1], -0.02 * shade[..., 1], -0.05 * shade[..., 1]], -1))
+    seen = above.ground_colour(x, y, 0.70, 1.25) * np.exp(0.10 * field(x, y, 14) + 0.10 * field(x, y, 5))[..., None]
+    beyond = np.clip((np.hypot(x, y) - 19000) / 3000, 0, 1)[..., None]
+    seen = seen * (1 - beyond) + beyond * np.array([0.215, 0.150, 0.100])
+    face = 0.55 * steep[..., None]
+    return seen * (1 - face) + rock * face
+
+
+rockface = cut.stone("rock", (("marble_cliff_03", 26), ("cliff_side", 130), ("cliff_side", 620)),
+                     (("aerial_rocks_04", 21), ("aerial_ground_rock", 60), ("aerial_ground_rock", 420)), drip=(5.0, 80.0), stain=0.7, calm=0.55, stony=0.018)
+shown = cut.land(cut.Cut(ground, beds, much=0.6, slope=(0.55, 1.3)), beds, EYE, HALF, 3.0, 60000, (3000 / fine, 2600 / fine), rockface, colour, SCANS, -0.75,
+                 sizes=(45, 210, 900), scale=700, ways=(15, 80, 136), apart=26.0, out=2.0, block=2.4, crack=2.4, rough=0.6)
 # the whole of the land, plain and a little lower, for the shadows of what the picture does not show
-canyon.shadow(ground, 9000, 40000)
+cut.shadow(ground, shown, 9000, 40000, lower=6)
 print("land", round(time.time() - began), "s", flush=True)
 
 # junipers and scrub on every slope that holds soil, as far as one can be made out
-bushes = kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD2" for k in "abc"])
-small = kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD2" for k in "def"])
+bushes = cut.vary(kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD2" for k in "abc"]), (0.50, 0.48, 0.40), 0.5, share=0.15)
+small = cut.vary(kit.grab("shrub_02", [f"shrub_02_{k}_LOD2" for k in "abcd"]), (0.66, 0.58, 0.46), 0.5, share=0.6)
 
 
 def soil(x, y, z, level):
@@ -97,7 +114,8 @@ for x, y, z, k, size in ((-10.5, 17, 7.0, 0, 0.9), (13.6, 20, 9.3, 1, 1.0), (16.
 
 if light == "night":
     kit.sky("qwantani_dusk_2_puresky", 62, 10.5, 4.2, (1, 0.38, 0.14), 0.15)
-    canyon.tinted_sky((0.72, 0.84, 1.25))
+    canyon.tinted_sky((0.80, 0.88, 1.15))
 else:
     kit.sky("kloppenheim_06_puresky", 112, 27, 6.5, (1, 0.83, 0.62), 0.6)
+cut.only(os.environ.get("CROP"))
 kit.render(out, width, height, samples, EYE, PITCH, HALF)

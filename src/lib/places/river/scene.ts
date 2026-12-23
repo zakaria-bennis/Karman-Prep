@@ -1,5 +1,5 @@
 /* A clear river in a gorge, built from scanned cliffs, boulders and plants (scripts/dev/river-scene.py). The water
- * runs toward the eye along the river's own bends, the bushes stir, and thin mist lies on the water at dusk. */
+ * runs toward the eye along the river's own bends, and the bushes stir. */
 import { SHADE } from "@/lib/places/canyons";
 import { loadPlate } from "@/lib/places/plate";
 
@@ -42,23 +42,13 @@ vec2 stir(vec2 at, float far) {
                            sin(uTime * .9 + at.x * 63.) * .0003);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
-  light = lifted(light, 1.1);
+  light = lifted(light, .9);
   float w = wet(at);
   if (w > 0.) {
     float s = ripples(at).y;
     light *= 1. + w * s * .07 * rest() / (1. + far * .012);
   }
-  // clear air by day; at dusk it is thicker, and gathers over the water
-  vec2 ground = dir.xy * far;
-  float drift = noise(ground / 90. + vec2(uTime * .0016, uTime * .0009)) * .7
-    + noise(ground / 37. - vec2(uTime * .0023, 0.)) * .5 - .6;
-  float d = min(far, 400.);
-  float air = d * mix(.0014, .0006, uLight);
-  float low = under(uEye, uEye + dir.z * far, 1.2, 1.1);
-  float mist = low * min(d, 160.) * mix(.0050, .0004, uLight) * clamp(.7 + 3. * drift, .15, 2.);
-  float through = exp(-(air + mist) * smoothstep(12., 90., far));
-  vec3 veil = mix(vec3(.105, .125, .185), vec3(.80, .84, .84), uLight);
-  return mix(veil, light, far > 5000. ? 1. : through);
+  return light; // a hundred metres of clean air: there is nothing to see in it
 }
 `;
 

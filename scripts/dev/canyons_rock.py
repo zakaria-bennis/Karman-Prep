@@ -140,7 +140,7 @@ def land(ground, beds, eye, half, start, end, grid, material, colour, scans, low
     return o
 
 
-def stone(name, cliffs, grounds, varnish=(0.36, 0.30, 0.31), stain=1.0, layers=1.0, drip=(3.0, 60.0), bump=1.0, calm=0.5, rich=0.5):
+def stone(name, cliffs, grounds, varnish=(0.36, 0.30, 0.31), stain=1.0, layers=1.0, drip=(3.0, 60.0), bump=1.0, calm=0.5, rich=0.5, stony=0.006):
     """The rock's skin. `cliffs` and `grounds`: three (scan, metres to a repeat) each, for near, middle and far. Over the
     land's own tint: the scans' grain and relief, thin layers, and varnish run down from the ledges."""
     import bpy
@@ -227,13 +227,15 @@ def stone(name, cliffs, grounds, varnish=(0.36, 0.30, 0.31), stain=1.0, layers=1
     size, steep = value("size"), value("steep")
     beyond = do("SUBTRACT", size, 1.0)
     skins, reliefs = [], []
-    for three, tall in ((cliffs, 0.05), (grounds, 0.006)):
+    for three, tall in ((cliffs, 0.05), (grounds, stony)):
         skins.append(mix(mix(picture(three[0][0], "_diff_", three[0][1], at), picture(three[1][0], "_diff_", three[1][1], at), size),
                          picture(three[2][0], "_diff_", three[2][1], at), beyond))
         # the relief, in metres: a cliff's is about a twentieth of its width, open ground's far less
         reliefs.append(mix(mix(times(picture(three[0][0], "_disp_", three[0][1], at), (three[0][1] * tall,) * 3), times(picture(three[1][0], "_disp_", three[1][1], at), (three[1][1] * tall,) * 3), size),
                            times(picture(three[2][0], "_disp_", three[2][1], at), (three[2][1] * tall,) * 3), beyond))
-    skin = mix(mix((1, 1, 1, 1), skins[1], calm), mix((1, 1, 1, 1), skins[0], rich), steep)
+    plain = nodes.new("ShaderNodeRGBToBW")  # open ground: the scan's light and dark only, its colours are of another land
+    link(skins[1], plain.inputs[0])
+    skin = mix(mix((1, 1, 1, 1), plain.outputs[0], calm), mix((1, 1, 1, 1), skins[0], rich), steep)
 
     # thin layers: lines of harder and softer sand, following each bed's own slant
     lay = value("lay")

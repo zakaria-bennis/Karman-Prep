@@ -14,6 +14,7 @@ import numpy as np
 from scipy.ndimage import gaussian_filter, map_coordinates
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "places"))
+import canyons_rock as cut  # noqa: E402
 import scene_kit as kit  # noqa: E402
 
 spec = importlib.util.spec_from_file_location("river_walls", os.path.join(os.path.dirname(os.path.abspath(__file__)), "river-walls.py"))
@@ -92,7 +93,7 @@ def wash(material, tint, grey=0.0, bright=1.0):
     link(down.outputs[0], pos.inputs[0])
     pos.inputs[1].default_value = 0
     each = new("ShaderNodeCombineXYZ")
-    for i, k in enumerate((1.35, 0.26, 0.46)):
+    for i, k in enumerate((1.30, 0.46, 0.68)):
         e = new("ShaderNodeMath")
         e.operation = "MULTIPLY"
         link(pos.outputs[0], e.inputs[0])
@@ -112,7 +113,7 @@ def wash(material, tint, grey=0.0, bright=1.0):
     body = new("ShaderNodeVectorMath")
     body.operation = "MULTIPLY"
     link(inv.outputs[0], body.inputs[0])
-    body.inputs[1].default_value = (0.030, 0.235, 0.170)
+    body.inputs[1].default_value = (0.012, 0.064, 0.042)
     total = new("ShaderNodeVectorMath")
     link(through.outputs[0], total.inputs[0])
     link(body.outputs[0], total.inputs[1])
@@ -129,6 +130,7 @@ def scan(asset, names, tint=(1, 1, 1), grey=0.0, bright=1.0):
 
 def cliff(asset, near, far, *more):
     both = scan(asset, list(dict.fromkeys([near, far])), *more)
+    cut.stained(both, damp=0.30, much=0.6)
     return walls.Scan(both[0], both[-1])
 
 
@@ -312,9 +314,9 @@ if "bare" not in sys.argv:
     spots = spots[keep]
     r = rng.random(len(spots))
     deals = (
-        ("bushes", [*scan("searsia_lucida", [f"searsia_lucida_{k}_LOD0" for k in "abcdef"], (1.0, 0.95, 0.82), 0.15, 0.9)], (0.0, 0.10), 0.45, 1.9),
-        ("scrub", [*kit.grab("shrub_02", [f"shrub_02_{k}_LOD0" for k in "abcd"])], (0.10, 0.20), 0.6, 1.9),
-        ("tufts", kit.grab("grass_medium_01", [f"grass_medium_01_{k}_LOD0" for k in ("large_a", "large_b", "large_c", "tall_a", "tall_b", "mid_a")]), (0.20, 1.0), 1.6, 3.6),
+        ("bushes", [*scan("searsia_lucida", [f"searsia_lucida_{k}_LOD0" for k in "abcdef"], (0.86, 0.80, 0.66), 0.3, 0.8)], (0.0, 0.06), 0.35, 1.9),
+        ("scrub", cut.vary(kit.grab("shrub_02", [f"shrub_02_{k}_LOD0" for k in "abcd"]), (0.80, 0.72, 0.58), 0.45, share=0.6), (0.06, 0.24), 0.6, 1.9),
+        ("tufts", kit.grab("grass_medium_01", [f"grass_medium_01_{k}_LOD0" for k in ("large_a", "large_b", "large_c", "tall_a", "tall_b", "mid_a")]), (0.24, 1.0), 1.6, 3.6),
     )
     # green along the banks, out of the water's reach
     by = 5 + 85 * rng.random(5200) ** 1.4
@@ -344,6 +346,7 @@ if "bare" not in sys.argv:
     woods = kit.grab("fir_sapling_medium", [f"fir_sapling_medium_{k}_LOD2" for k in "abc"])
     woods += kit.grab("pine_sapling_medium", [f"pine_sapling_medium_{k}_LOD2" for k in "abc"])
     kit.scatter("woods", woods, np.array(at), rng.uniform(0.55, 1.25, len(ty)), [2, 2, 2, 1, 1, 1], 0.05)
+    cut.vary(deals[0][1], (1, 1, 1), 0.45, share=0.3)
     for name, objects, (a, z), low, high in deals:
         p = spots[(r >= a) & (r < z)]
         if len(p) and objects:
@@ -356,7 +359,7 @@ if light == "night":
     cool = nodes.new("ShaderNodeMix")
     cool.data_type, cool.blend_type = "RGBA", "MULTIPLY"
     cool.inputs["Factor"].default_value = 1
-    cool.inputs["B"].default_value = (0.50, 0.74, 1.22, 1)
+    cool.inputs["B"].default_value = (0.70, 0.84, 1.15, 1)
     link(nodes["Background"].inputs[0].links[0].from_socket, cool.inputs["A"])
     link(cool.outputs["Result"], nodes["Background"].inputs[0])
 else:
@@ -369,6 +372,7 @@ if "film" not in sys.argv:
 gc.collect()
 print("ready", round(time.time() - began), "s", flush=True)
 scene.view_layers[0].use_pass_object_index = True
+cut.only(os.environ.get("CROP"))
 if "film" not in sys.argv:
     kit.render(out, width, height, samples, EYE, PITCH, HALF)
     sys.exit()

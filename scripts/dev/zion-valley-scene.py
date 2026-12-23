@@ -14,6 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import canyons_kit as canyon  # noqa: E402
 import canyons_rock as cut  # noqa: E402
 import canyons_stream as stream  # noqa: E402
+import canyons_truth as truth  # noqa: E402
 import scene_kit as kit  # noqa: E402
 
 light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:6])
@@ -66,21 +67,25 @@ ROCK = np.array([(0.250, 0.115, 0.068), (0.265, 0.110, 0.062), (0.310, 0.118, 0.
                  (0.400, 0.220, 0.142), (0.455, 0.335, 0.240), (0.470, 0.385, 0.290), (0.330, 0.190, 0.120)])
 
 
+above = truth.Seen("12/S/UG/2022/6/S2A_12SUG_20220601_0_L2A", (320000, 4119000, 334000, 4139000), measured)
+
+
 def colour(x, y, z, n, steep, bed, field):
+    seen = above.ground_colour(x, y)
     z = z + 16 * field(x, y, 260) + 6 * field(x, y, 40)
     rock = np.stack([np.interp(z, HIGH, ROCK[:, k]) for k in range(3)], -1)
     shade = beds.shade[bed]
     rock = rock * np.exp(0.10 * shade[..., :1] + np.stack([0.02 * shade[..., 1], -0.02 * shade[..., 1], -0.05 * shade[..., 1]], -1))
-    # slopes: red sand and broken rock, and a dark skin of oak scrub and litter
-    loose = 0.45 * rock + 0.55 * np.array([0.270, 0.125, 0.070])
-    grown = np.clip(0.50 + 0.45 * field(x, y, 70) + 0.25 * field(x, y, 15), 0, 1) * np.clip((n[..., 2] - 0.62) / 0.15, 0, 1)
-    loose = loose * (1 - 0.75 * grown[..., None]) + 0.75 * grown[..., None] * np.array([0.088, 0.080, 0.038])
+    # slopes as a satellite sees them, woods and all; finer than it can see, litter and sand
+    loose = seen * np.exp(0.14 * field(x, y, 11) + 0.12 * field(x, y, 4))[..., None]
+    beyond = np.clip((np.hypot(x, y) - 9000) / 3000, 0, 1)[..., None]
+    loose = loose * (1 - beyond) + beyond * np.array([0.20, 0.135, 0.085])
     return loose * (1 - steep[..., None]) + rock * steep[..., None]
 
 
 SCANS = [canyon.relief(k, 1024) for k in ("marble_cliff_03", "rock_face_03")]
 rock = cut.stone("rock", (("marble_cliff_03", 30), ("cliff_side", 150), ("cliff_side", 560)),
-                 (("aerial_ground_rock", 18), ("aerial_rocks_04", 70), ("aerial_ground_rock", 260)), drip=(7.0, 190.0), layers=0.8)
+                 (("aerial_rocks_04", 19), ("aerial_ground_rock", 45), ("aerial_ground_rock", 260)), drip=(8.0, 190.0), layers=0.8, calm=0.6, stony=0.018)
 shown = cut.land(cut.Cut(ground, beds, much=0.35, slope=(0.8, 1.7)), beds, EYE, HALF, 6.0, 30000, (3000 / fine, 2500 / fine), rock, colour, SCANS, -0.75,
                  sizes=(50, 240, 1000), scale=600, ways=(12, 74, 128), apart=30.0, out=2.2, block=3.2, crack=4.0, rough=0.7)
 cut.shadow(measured, shown, 4000, 12000, 1500, 5)
