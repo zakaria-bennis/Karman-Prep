@@ -62,6 +62,8 @@ class Water:
         m.attributes.new("crest", "FLOAT", "POINT")
         self.glows, self.near = bool((look or {}).get("glow")), near
         self.patch = np.clip(roll(self.x, self.y, 60) * 0.8 + 0.1, 0, 1) if self.glows else None
+        m.attributes.new("lively", "FLOAT", "POINT")  # some water has more living light in it than other water
+        m.attributes["lively"].data.foreach_set("value", np.clip(0.55 + 0.45 * roll(self.x, self.y, 23) + 0.25 * roll(self.x, self.y, 6), 0.08, 1.7).astype("f4"))
         # how far out from the rock: shallow and green, then deep and blue
         m.attributes.new("open", "FLOAT", "POINT").data.foreach_set("value", np.clip((near - 4) / 60, 0, 1).astype("f4"))
         rough = sea.unseen(self.short, waves) * np.sqrt(np.clip(self.gust, 0.4, 1.5))
@@ -188,7 +190,15 @@ def water_material(close, everywhere, place_, look):
         L(froth_.outputs[0], fresh.inputs[0])
         L(crest.outputs["Fac"], more.inputs[0])
         L(fresh.outputs[0], more.inputs[2])
-        L(more.outputs[0], power.inputs[0])
+        haze, lively, all_ = N.new("ShaderNodeMath"), N.new("ShaderNodeAttribute"), N.new("ShaderNodeMath")
+        haze.operation, all_.operation = "MULTIPLY_ADD", "MULTIPLY"
+        haze.inputs[1].default_value = 0.05  # and faintly all through the water that was stirred
+        lively.attribute_name = "lively"
+        L(milky.outputs["Fac"], haze.inputs[0])
+        L(more.outputs[0], haze.inputs[2])
+        L(haze.outputs[0], all_.inputs[0])
+        L(lively.outputs["Fac"], all_.inputs[1])
+        L(all_.outputs[0], power.inputs[0])
         power.inputs[1].default_value = look["glow"]
         light.inputs[0].default_value = (0.02, 0.34, 1.0, 1)
         L(power.outputs[0], light.inputs[1])

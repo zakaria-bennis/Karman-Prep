@@ -32,7 +32,7 @@ rng = land.rng
 def out_to(x, y):
     """How far out from the water's edge a place is: below 0 on the sand. The shore runs across in front of the
     camera and then away along the right side."""
-    front = y - (8.6 + 0.012 * (x + 4) ** 2 * (x < -4) + 0.35 * land.roll(x, 0 * x, 34) + 0.9 * np.sin(x * 0.21 + 0.6))
+    front = y - (8.6 + 0.0045 * (x + 4) ** 2 * (x < -4) + 0.35 * land.roll(x, 0 * x, 34) + 0.9 * np.sin(x * 0.21 + 0.6))
     right = 11.5 + 0.055 * y + 3.2 * np.sin(y * 0.034 + 0.5) + 0.5 * land.roll(0 * y, y, 40) - x
     h = np.clip(0.5 + 0.5 * (front - right) / 9, 0, 1)
     return front * (1 - h) + right * h - 9 * h * (1 - h)
@@ -120,19 +120,19 @@ waves = sea.waves(((22, 0.040), (15, 0.030), (13, 0.022)), (0.16, -1.0), wind=0.
 moments = [n / FPS for n in range(int(sea.LOOP * FPS))]
 look = dict(shallow=(0.03, 0.17, 0.16), deep=(0.012, 0.10, 0.125), body=0.05, thick=0.20, airy=(0.22, 0.45, 0.42))
 if light == "night":
-    look.update(glow=2.6, crests=0.16)
+    look.update(glow=2.3, crests=0.10)
 water = Water([*rocks, shore], EYE, HALF, moments if frames else moments[:1], waves, (-14, 14, 5.5, 26), kit.ASSETS, bool(frames), down=26,
               foam=dict(strong=9.0, reach=1.3, fade=0.42, churn=0.55), fine=(0.010, 0.025), look=look)
 
 if light == "night":
-    kit.sky("qwantani_night_puresky", 158, 40, 0.012, (0.55, 0.72, 1), 0.05)
-    land.tint_sky(3.0, (0.50, 0.74, 1.35), 0.6)
+    kit.sky("qwantani_night_puresky", 158, 40, 0.02, (0.55, 0.72, 1), 0.15)
+    land.tint_sky(60.0, (0.36, 0.66, 1.42), 0.5)
     # sparks left behind on the wet sand
-    n = 26000
+    n = 90000
     q = np.stack([rng.uniform(-24, 16, n), rng.uniform(5, 40, n)], -1)
     d = out_to(q[:, 0], q[:, 1])
     q = q[(d < 0.5) & (d > -1.5) & (rng.uniform(size=n) < np.exp(-np.abs(d + 0.2) / 0.5) * np.clip(0.5 + land.roll(q[:, 0], q[:, 1], 11) * 0.6, 0, 1))]
-    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.0022)
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.0011)
     dot = bpy.context.object
     scene.collection.objects.unlink(dot)
     s = land.Paint("spark")
