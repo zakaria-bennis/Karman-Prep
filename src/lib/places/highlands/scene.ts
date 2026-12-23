@@ -29,4 +29,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
 }
 `;
 
-export const load = loadPlate("highlands", { shader: OPEN_LAND + shader, drift: [0.05, 0.03, 0.018] });
+export const load = loadPlate("highlands", {
+  shader: OPEN_LAND + shader,
+  drift: [0.05, 0.03, 0.018],
+});
