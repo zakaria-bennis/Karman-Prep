@@ -38,7 +38,7 @@ ahead, across = np.meshgrid(np.concatenate([np.geomspace(0.8, 6900, 330), np.lin
 side = across * (ahead * 0.41 + 2)
 z = ground(side, ahead)
 steep = np.clip((m.slope(land, side, ahead, 25) - 27) / 16, 0, 1) * np.clip((ahead - 5500) / 1500, 0, 1)
-turf = m.sheet("land", side, ahead, z, [("steep", steep), ("near", np.clip(1.5 - ahead / 1100, 0, 1)), ("blot", np.clip(0.5 + 0.28 * m.over(blot, side, ahead, 2600) + 0.16 * m.over(small, side, ahead, 700), 0, 1))])
+turf = m.sheet("land", side, ahead, z, [("steep", steep), ("near", np.clip(1.5 - ahead / 1100, 0, 1)), ("plain", np.clip((8200 - ahead) / 2500, 0, 1)), ("blot", np.clip(0.5 + 0.28 * m.over(blot, side, ahead, 2600) + 0.16 * m.over(small, side, ahead, 700), 0, 1))])
 p = m.Paint("land")
 c = p.tone(p.seen(land), 0.503, 0.66)
 crack, coarse = p.relief("marble_cliff_05", 95, 0.4), p.relief("marble_cliff_05", 330, 1.1)
@@ -52,6 +52,9 @@ snow = p.ramp(p.sum("ADD", p.sum("ADD", bright, holds), p.sum("MULTIPLY", p.sum(
 bare = p.mix(1.0, c, p.ramp(both, (0.25, 0.30), (0.75, 1.5)), "MULTIPLY")
 bare = p.mix(p.sum("MULTIPLY", p.number("steep"), p.ramp(bright, (0.2, 0.0), (0.5, 0.8))), bare, (0.105, 0.098, 0.094, 1))
 c = p.mix(snow, bare, p.mix(0.25, c, (0.86, 0.88, 0.91, 1)))
+# the plain beyond: the same grass, gone gray with sagebrush here and there
+dry = p.ramp(p.number("blot"), (0.25, (0.120, 0.100, 0.066)), (0.5, (0.205, 0.160, 0.088)), (0.75, (0.250, 0.190, 0.098)))
+c = p.mix(p.sum("MULTIPLY", p.number("plain"), 0.72), c, dry)
 straw = p.mix(0.5, p.scan("withered_grass", "diff", 5), p.scan("withered_grass", "diff", 23, 0.8))
 straw = p.mix(1.0, straw, p.ramp(p.number("blot"), (0.3, (0.62, 0.60, 0.55)), (0.7, (1.05, 1.0, 0.92))), "MULTIPLY")
 p.put(p.mix(p.number("near"), c, straw), p.body.inputs["Base Color"])
@@ -90,6 +93,9 @@ m.freshen(bush, 0.49, 0.6, 1.1)
 x, y = m.places(40, 2600, 13, HALF, 20)
 ok = rng.uniform(size=len(x)) < np.clip(0.03 + 0.07 * m.over(small, x, y, 420) + 0.04 * m.over(blot, x, y, 1500), 0.002, 0.3)
 m.spread("bushes", bush, x[ok], y[ok], ground, rng.uniform(0.4, 1.0, ok.sum()), None, 0.1, 0.0, 0.08)
+x, y = m.places(1500, 7600, 19, HALF, 30)  # sagebrush and greasewood, all the way to the woods
+ok = rng.uniform(size=len(x)) < np.clip(0.20 + 0.30 * m.over(blot, x, y, 1900) + 0.22 * m.over(small, x, y, 700), 0.01, 0.8)
+m.spread("far bushes", bush, x[ok], y[ok], ground, rng.uniform(0.7, 1.7, ok.sum()), None, 0.1, 0.0, 0.08)
 # dead stalks, green herbs and low plants between: no field is one kind of grass
 stalk = m.leaves("shrub_03", dry=0.95, straw=(0.24, 0.155, 0.080), hue=0.48, sat=0.7, value=1.0)
 herb = m.leaves("nettle_plant", hue=0.48, sat=0.7, value=0.9)
