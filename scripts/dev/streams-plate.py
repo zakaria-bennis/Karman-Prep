@@ -17,7 +17,8 @@ from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinat
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 KEPT = os.path.join(os.path.realpath(os.environ.get("PLACE_ASSETS", "/tmp/place-assets")), "_kept")
-SHOULDER, LIMIT = 0.12, 0.30  # night light: where it starts to lean over, and what it never passes
+DARK = 0.016  # night light: below about this much, it falls away to black
+SHOULDER, LIMIT = 0.12, 0.30  # where it starts to lean over, and what it never passes
 PLACES = {
     # eye, pitch, half; the water's map (x, y, cell); brightness, share of haze a metre, its colour, power of the shafts
     "forest-stream": {
@@ -39,7 +40,8 @@ PLACES = {
     },
     "autumn-brook": {
         "view": (0.95, 3.0, 31.0), "stars": True, "night sky": 0.35, "map": (-5.5, 1.0, 0.0175),
-        "day": (1.6, 0.007, (0.62, 0.52, 0.34), 0.8), "night": (1.9, 0.010, (0.032, 0.036, 0.038), 0.8),
+        "quality": 84,
+        "day": (1.45, 0.0035, (0.62, 0.52, 0.34), 0.38), "night": (1.35, 0.004, (0.024, 0.034, 0.048), 0.36),
     },
 }  # fmt: skip
 
@@ -91,7 +93,9 @@ def main(name, folder):
         c = day if light == "day" else read(f"{folder}/night.exr")[0]
         c = np.maximum(c, 0) * bright
         # what shows between trees at night is night sky, not a window
-        c = np.where(sky[..., None], c * s.get(f"{light} sky", 1.0), c)
+        # (and so are the leaf edges it shines through, or they would sparkle)
+        edge = np.maximum(sky, np.clip(gaussian_filter(sky.astype("f4"), 1.6 * w / 1920) * 1.7, 0, 1) if light == "night" else 0)
+        c = c * (1 + edge * (s.get(f"{light} sky", 1.0) - 1))[..., None]
         lost = np.exp(-thick * np.where(sky, 0 if thick < 0.005 else 140, np.minimum(far, 140 if thick > 0.001 else 9000)))[..., None]
         c = c * np.where(sky[..., None], np.maximum(lost, 0.35), lost) + np.array(colour) * (1 - lost)
         if os.path.exists(f"{folder}/{light}-air.exr"):
@@ -103,6 +107,9 @@ def main(name, folder):
         if light == "night":
             grey = (c * [0.2, 0.55, 0.25]).sum(-1, keepdims=True)
             c = (grey * 0.72 + c * 0.28) * np.array([0.5, 0.72, 1.18])
+            # true darks: what the moon does not reach is nearly black, and the sky deepens overhead
+            level = c.max(-1, keepdims=True)
+            c = c * np.where(sky[..., None], 0.62 + 0.75 * np.clip(np.arange(h)[:, None, None] / h, 0, 0.5), level / (level + DARK))
             # the brightest places lean over softly, or the blue in them would clip first and leave yellow
             peak = c.max(-1, keepdims=True)
             c = c * np.where(peak > SHOULDER, (SHOULDER + (LIMIT - SHOULDER) * (1 - np.exp(-(peak - SHOULDER) / (LIMIT - SHOULDER)))) / np.maximum(peak, 1e-6), 1)
@@ -163,6 +170,10 @@ def main(name, folder):
         [sys.executable, f"{HERE}/places/plate.py", name, f"{folder}/day-both.exr", f"{folder}/night-both.exr", str(eye), str(pitch), str(half), "1", "1"],
         env={**os.environ, "PLACE_MASK": f"{folder}/mask.png", "PLACE_DUSK": "1"}, check=True,
     )  # fmt: skip
+    if "quality" in s:  # thousands of leaves weigh more than the page may carry
+        for f in ("day", "night"):
+            whole = Image.open(f"public/places/{name}/{f}.webp").convert("RGB")
+            whole.save(f"public/places/{name}/{f}.webp", quality=s["quality"], method=6)
     path = f"public/places/{name}/noise.webp"
     noise = np.asarray(Image.open(path).convert("RGB")).copy()
     top = max(float(np.percentile(np.abs([across, down]), 99.7)), 1e-3)

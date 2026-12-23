@@ -35,6 +35,7 @@ export const PLACE_NAMES = [
   "red-buttes",
   "waterfall-pool",
   "winter-valley",
+  "autumn-brook",
   "redwoods",
   "frost-meadow",
   "granite-dome",

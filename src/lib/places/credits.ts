@@ -177,6 +177,10 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     where: "Yosemite Valley, California",
     survey: "usgs",
   },
+  "autumn-brook": {
+    name: "The autumn brook",
+    where: "Built from scanned trees, leaves and ferns",
+  },
   "meadow-tarn": {
     name: "The meadow tarn",
     where: "The Nydiver Lakes and the Ritter Range, California",
