@@ -24,12 +24,15 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   if (at.y > .70 && night > .01) {
     float thrown = 0.;
     for (int i = 1; i < 9; i++) {
-      vec3 up = texture(uNight, at - vec2(0., float(i) * .0095)).rgb;
+      // spread wider the further it falls, as light does
+      float wide = float(i) * .0060;
+      vec3 up = (texture(uNight, at - vec2(wide, float(i) * .0095)).rgb + texture(uNight, at - vec2(-wide, float(i) * .0095)).rgb
+        + texture(uNight, at - vec2(wide * .4, float(i) * .0095 + .004)).rgb) / 3.;
       thrown += max(up.b * up.b - up.r * up.r - .05, 0.) * (1. - float(i) / 9.);
     }
-    light += vec3(.004, .034, .085) * thrown * (1. - water) * night;
+    light += vec3(.003, .022, .056) * thrown * (1. - .55 * water) * night;
   }
-  if (far > 40000.) return light + stars(dir) * night * .42;
+  if (far > 40000.) return light + stars(dir) * night * .8;
   float drift = noise(vec2(at.x * .6 + uTime * .0012, .3 + log(far) * .25 - uTime * .0005));
   float haze = 1. - exp(-far * mix(.00028, .00020, uLight) * (.4 + 1.2 * drift));
   return mix(light, mix(vec3(.020, .032, .058), vec3(.58, .70, .84), uLight), haze);
