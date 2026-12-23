@@ -53,7 +53,7 @@ broken = np.abs(z - m.gaussian_filter(z, 5)) + np.abs(lean - wide) * 0.03
 bare = np.clip((lean - 40) / 22 + (broken - 0.55) * 0.35, 0, 1) * np.clip((ahead - 700) / 400, 0, 1)
 scree = np.clip((wide - 24) / 9, 0, 1) * np.clip((0.62 - land.leafy(side, ahead)) / 0.2, 0, 1)
 # the laser rounds rock off: cracks and edges of a scanned cliff, a stone's throw wide, put back where it is bare
-z += np.clip(bare * 1.6, 0, 1) * m.craggy(m.crags(smooth=45), side, ahead, z, ((130, 2.6), (47, 1.5), (17, 0.6)))
+z += np.clip(bare * 1.6, 0, 1) * m.craggy(m.crags(smooth=45), side, ahead, z, ((210, 3.0), (74, 1.1), (23, 0.38)))
 brooks, dry = brook(side, ahead), rises(side, ahead)
 turf = m.sheet("land", side, ahead, z, [("scree", scree), ("brook", brooks), ("dry", np.clip(0.5 + 0.5 * dry, 0, 1)), ("bare", bare), ("damp", np.clip(0.5 + m.hollow(land, side, ahead, 9) * 0.5, 0, 1)), ("blot", np.clip(0.5 + 0.24 * m.over(blot, side, ahead, 1300) + 0.2 * m.over(small, side, ahead, 420), 0, 1)), ("far", np.clip((ahead - 60) / 500, 0, 1))])
 p = m.Paint("land")
@@ -65,7 +65,7 @@ stone = p.tone(p.mix(0.5, p.scan("lichen_rock", "diff", 17, 0.3), p.scan("marble
 stone = p.mix(0.35, stone, p.tone(true, 0.5, 0.6, 0.95))
 stone = p.mix(0.9, stone, p.ramp(p.sum("ADD", p.sum("MULTIPLY", coarse, 0.4), p.sum("ADD", p.sum("MULTIPLY", crack, 0.35), p.sum("MULTIPLY", fine, 0.25))), (0.34, 0.26), (0.62, 1.08)), "MULTIPLY")
 # hollows: sphagnum and black peat; flats: deer grass; knolls: heather. And the true tones, from above
-moor = p.ramp(p.sum("ADD", p.number("dry"), p.sum("MULTIPLY", p.sum("SUBTRACT", p.number("blot"), 0.5), 0.45)), (0.10, (0.030, 0.028, 0.018)), (0.26, (0.066, 0.078, 0.022)), (0.42, (0.112, 0.100, 0.040)), (0.60, (0.138, 0.106, 0.050)), (0.74, (0.074, 0.050, 0.036)), (0.95, (0.060, 0.038, 0.038)))
+moor = p.ramp(p.sum("ADD", p.number("dry"), p.sum("MULTIPLY", p.sum("SUBTRACT", p.number("blot"), 0.5), 0.45)), (0.10, (0.036, 0.031, 0.018)), (0.26, (0.080, 0.082, 0.024)), (0.42, (0.112, 0.100, 0.040)), (0.60, (0.138, 0.106, 0.050)), (0.74, (0.074, 0.050, 0.036)), (0.95, (0.060, 0.038, 0.038)))
 moor = p.mix(p.sum("MULTIPLY", p.number("far"), 0.45), moor, p.tone(true, 0.495, 1.1, 1.05))
 for grain, low, high in ((tuft, 0.66, 1.2), (turfy, 0.70, 1.15)):
     moor = p.mix(1.0, moor, p.ramp(grain, (0.3, low), (0.7, high)), "MULTIPLY")
@@ -120,7 +120,7 @@ def heathery(x, y):
 
 def thins(x, y):
     """Plants grow sparser up the mountain, leave the bogs and the beds of burns open, and stop nowhere all at once."""
-    wet = np.where(y < 60, 1, np.clip(1.25 + rises(x, y) * 1.3, 0, 1) * (brook(x, y) < 0.12))
+    wet = np.where(y < 60, 1, np.clip(1.25 + rises(x, y) * 1.3, 0.22, 1) * (brook(x, y) < 0.12))
     return rng.uniform(size=len(x)) < np.clip(1.25 - m.slope(land, x, y, 12) / 42, 0, 1) * np.clip((2500 - y) / 1500, 0, 1) * wet
 
 
