@@ -47,8 +47,13 @@ for x, y, s, turn, o in (
     woods.put(o.copy(), x, y, float(land(x, y)) - 0.2, turn, s)
 
 
+# trees behind the camera, only for the long shadows they lay across the snow
+for x, y, s, turn, o in ((-15, -7, 1.0, 1.0, mid[0]), (-19, -3, 1.2, 2.0, mid[1]), (-24, -13, 1.2, 3.0, mid[0]), (-12.5, -12, 0.9, 4.0, mid[2]), (-27, 2, 1.1, 0.3, mid[1])):
+    woods.put(o.copy(), x, y, 0.0, turn, s)
+
+
 def edge(x, y):
-    return np.clip((np.abs(x - 1.2 * np.sin(y / 15)) - 5.5) / 5, 0, 1)
+    return np.maximum(np.clip((np.abs(x - 1.2 * np.sin(y / 15)) - 5.5) / 5, 0, 1), np.clip((y - 70) / 25, 0, 1))
 
 
 woods.strew("trees", mid + young, land, 900, (-120, 120, 26, 185), (0.75, 1.5), [3, 3, 3, 2, 3, 3, 3], edge, 0.2, 0.02)
@@ -60,13 +65,13 @@ import bpy  # noqa: E402
 
 for m in list(bpy.data.materials):
     if m.use_nodes and any(k in m.name for k in ("fir_", "pine_", "rock_moss")):
-        woods.whiten(m, *((-0.35, 0.4, 0.42) if "twig" in m.name else (0.25, 0.3, 0.3)))
+        woods.whiten(m, *((0.0, 0.35, 0.42) if "twig" in m.name else (0.25, 0.3, 0.3)))
 
 AIR = (0.0032, (-120, 120, -20, 200, -4, 40), (1, 1, 1), 0.6)
 if light == "night":
     kit.sky("qwantani_sunrise_puresky", 52, 14, 0.0, (1, 1, 1), 0.02)
-    woods.lamp(52, 24, 2.6, (0.66, 0.80, 1))
+    woods.lamp(112, 27, 2.2, (0.66, 0.80, 1))
 else:
     kit.sky("qwantani_sunrise_puresky", 52, 14, 0.0, (1, 1, 1), 0.75)
-    woods.lamp(52, 15, 5.0, (1, 0.76, 0.50))
+    woods.lamp(122, 17, 6.0, (1, 0.78, 0.54))
 woods.render(out, width, height, samples, EYE, PITCH, HALF, AIR)

@@ -82,8 +82,9 @@ def surface(name, across, value=1.0, saturation=1.0, tint=(1, 1, 1), bump=0.01, 
     return m
 
 
-def whiten(material, above, soft=0.25, patch=0.35, white=(0.86, 0.89, 0.93)):
-    """Snow on whatever faces the sky: `above` is how flat (1 is level) a face must be to hold it."""
+def whiten(material, above, soft=0.25, patch=0.35, white=(0.86, 0.89, 0.93), moss=None):
+    """Snow on whatever faces the sky: `above` is how flat (1 is level) a face must be to hold it. Or moss: `moss` is
+    then a scan of it, whose own colour and relief it wears, tinted by `white`."""
     t = material.node_tree
     new, link = t.nodes.new, t.links.new
     out = next(n for n in t.nodes if n.type == "OUTPUT_MATERIAL")
@@ -103,6 +104,27 @@ def whiten(material, above, soft=0.25, patch=0.35, white=(0.86, 0.89, 0.93)):
     cold.inputs["Base Color"].default_value = (*white, 1)
     cold.inputs["Roughness"].default_value = 0.6
     cold.inputs["Subsurface Weight"].default_value = 0
+    if moss:
+        place, photo, rough = new("ShaderNodeMapping"), new("ShaderNodeTexImage"), new("ShaderNodeTexImage")
+        dye, bumps = new("ShaderNodeMix"), new("ShaderNodeBump")
+        place.inputs["Scale"].default_value = [1 / 1.3] * 3
+        link(shape.outputs["Position"], place.inputs[0])
+        photo.image = bpy.data.images.load(scan(moss, "diff"), check_existing=True)
+        rough.image = bpy.data.images.load(scan(moss, "disp"), check_existing=True)
+        rough.image.colorspace_settings.name = "Non-Color"
+        for n in (photo, rough):
+            n.projection, n.projection_blend = "BOX", 0.4
+            link(place.outputs[0], n.inputs[0])
+        dye.data_type, dye.blend_type = "RGBA", "MULTIPLY"
+        dye.inputs[0].default_value = 1
+        a, b = [i for i in dye.inputs if i.type == "RGBA"][:2]
+        b.default_value = (*white, 1)
+        link(photo.outputs[0], a)
+        link(next(o for o in dye.outputs if o.type == "RGBA"), cold.inputs["Base Color"])
+        link(rough.outputs[0], bumps.inputs["Height"])
+        bumps.inputs["Distance"].default_value = 0.05
+        link(bumps.outputs[0], cold.inputs["Normal"])
+        cold.inputs["Roughness"].default_value, cold.inputs["Specular IOR Level"].default_value = 1, 0.1
     link(much.outputs[0], mix.inputs[0])
     link(before, mix.inputs[1])
     link(cold.outputs[0], mix.inputs[2])
@@ -193,6 +215,18 @@ def crowns(objects, above=6.0):
         b = bmesh.new()
         b.from_mesh(o.data)
         bmesh.ops.delete(b, geom=[f for f in b.faces if f.calc_center_median().z < above], context="FACES")
+        b.to_mesh(o.data)
+        b.free()
+    return objects
+
+
+def boughs(objects):
+    """Trees without their trunks: leaves and branches only, to hang in from above."""
+    for o in objects:
+        bare = [i for i, m in enumerate(o.data.materials) if m and "leaves" not in m.name and "branch" not in m.name]
+        b = bmesh.new()
+        b.from_mesh(o.data)
+        bmesh.ops.delete(b, geom=[f for f in b.faces if f.material_index in bare], context="FACES")
         b.to_mesh(o.data)
         b.free()
     return objects

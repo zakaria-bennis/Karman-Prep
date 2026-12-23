@@ -44,7 +44,7 @@ def wall(x, y):
     return np.clip((side - 1.2) / 0.8, 0, 1) * np.clip((9 - side) / 3, 0, 1)
 
 
-woods.strew("rocks", rocks, land, 330, (-15, 15, 3.0, 55), (0.35, 1.7), None, wall, 0.25, 0.35)
+woods.strew("rocks", rocks, land, 420, (-15, 15, 3.4, 55), (0.2, 1.05), None, wall, 0.25, 0.35)
 ferns = kit.grab("fern_02", [f"fern_02_{k}" for k in "abcd"])
 woods.strew("ferns", ferns, land, 5200, (-20, 20, 1.5, 55), (0.7, 1.9), [1, 2, 2, 1], lambda x, y: np.clip((np.abs(x - middle(y)) - 0.35) / 1.0, 0.06, 1), -0.02, 0.3)
 for x, y, s, turn in ((-1.7, 2.3, 1.9, 0.3), (-1.15, 2.0, 1.5, 2.2), (1.55, 2.2, 2.0, 1.0), (2.1, 2.8, 2.1, 4.0), (-2.3, 3.2, 2.2, 5.1), (1.2, 3.4, 1.6, 3.1)):
@@ -62,10 +62,16 @@ log = woods.every("dead_tree_trunk_02", "LOD1")[0]
 woods.put(log, 0.6, 9.5, float(land(0.6, 9.5)) + 0.7, 0.25, 1.3, (0.0, 0.12))
 p = np.stack([rng.uniform(-22, 22, 210), rng.uniform(4, 62, 210)], -1)
 high = land(p[:, 0], p[:, 1])
-kit.scatter("roof", canopy, np.stack([p[:, 0], p[:, 1], np.maximum(high, 0) + rng.uniform(4.0, 9.0, 210)], -1), rng.uniform(1.0, 1.9, 210), [3, 2], 0.25)
+over = woods.boughs(kit.grab("tree_small_02", ["tree_small_02_LOD1"]) + kit.grab("island_tree_01", ["island_tree_01_LOD1"]))
+kit.scatter("roof", over, np.stack([p[:, 0], p[:, 1], np.maximum(high, 0) + rng.uniform(4.0, 9.0, 210)], -1), rng.uniform(1.0, 1.9, 210), [3, 2], 0.25)
 q = np.stack([rng.uniform(-24, 24, 120), rng.uniform(26, 68, 120)], -1)
 kit.scatter("beyond", canopy, np.stack([q[:, 0], q[:, 1], land(q[:, 0], q[:, 1])], -1), rng.uniform(0.9, 1.6, 120), [3, 2], 0.05)
 
+import bpy  # noqa: E402
+
+for m in list(bpy.data.materials):
+    if m.use_nodes and any(k in m.name for k in ("rock_moss", "dead_tree", "root_cluster", "jolcham")):
+        woods.whiten(m, 0.30 if "jolcham" in m.name else 0.05, 0.5, 0.4, (0.62, 0.85, 0.34), "mossy_rock")
 woods.grade("fern_02", 1.35, 1.1, (0.95, 1.0, 0.62))
 woods.grade("leaves", 1.5, 1.1, (0.98, 1.0, 0.7))
 

@@ -2,7 +2,7 @@
 feet of the oaks. Seen from a bank, looking a little down, in the still light after rain; by night under the moon.
 
     python scripts/dev/places/assets.py 2k mossy_rock jolcham_oak_bark_01 rock_moss_set_01 rock_moss_set_02 \\
-        tree_stump_01 tree_stump_02 dead_tree_trunk dead_tree_trunk_02 root_cluster_01 root_cluster_02 jacaranda_tree \\
+        tree_stump_01 tree_stump_02 dead_tree_trunk dead_tree_trunk_02 root_cluster_01 root_cluster_02 shrub_02 \\
         tree_small_02 fern_02 shrub_04 dry_branches_medium_01 kloofendal_misty_morning_puresky
     python scripts/dev/moss-wood-scene.py day /tmp/day.exr 1920 1200 96      (then night)
     python scripts/dev/places/plate.py moss-wood /tmp/day.exr /tmp/night.exr 2.6 -5 32
@@ -31,7 +31,7 @@ def land(x, y):
     return humps * np.clip(y / 6, 0.2, 1) + 1.4 * np.clip((np.abs(x) - 7) / 14, 0, 1.4) ** 1.4 + 0.02 * np.maximum(y - 14, 0)
 
 
-woods.ground(land, woods.surface("mossy_rock", 2.2, 1.0, 1.05, (0.86, 1.0, 0.58), bump=0.03), "mossy_rock", 2.2, 0.10, far=110, near=1.6, spread=1.0)
+woods.ground(land, woods.surface("mossy_rock", 2.2, 0.8, 1.0, (0.78, 1.0, 0.52), bump=0.03), "mossy_rock", 2.2, 0.10, far=110, near=1.6, spread=1.0)
 bark = woods.surface("jolcham_oak_bark_01", 1.0, 0.95, 1.15, (0.92, 1.0, 0.8), bump=0.02, uv=True)
 for k, (x, y, r) in enumerate((
     (-5.4, 7.6, 0.62), (6.6, 9.4, 0.75), (-10.5, 14, 0.7), (11.2, 17, 0.6), (-3.6, 19, 0.45), (4.4, 22, 0.55), (-13, 25, 0.65),
@@ -56,23 +56,24 @@ woods.strew("sprigs", woods.every("shrub_04", "LOD1"), land, 900, (-16, 16, 2.4,
 woods.strew("twigs", woods.every("dry_branches_medium_01", ("_a", "_b", "_c")), land, 200, (-18, 18, 2.4, 26), (0.5, 1.2), None, None, 0.0, 0.2)
 leafy = kit.grab("tree_small_02", ["tree_small_02_LOD1"])
 q = np.stack([rng.uniform(-45, 45, 260), rng.uniform(5, 100, 260)], -1)
-kit.scatter("roof", leafy, np.stack([q[:, 0], q[:, 1], rng.uniform(5.5, 13, 260)], -1), rng.uniform(1.1, 2.1, 260), [1], 0.3)
-woods.strew("young", leafy, land, 60, (-40, 40, 17, 90), (0.6, 1.1), None, None, 0.1)
+kit.scatter("roof", woods.boughs(kit.grab("tree_small_02", ["tree_small_02_LOD1"])), np.stack([q[:, 0], q[:, 1], rng.uniform(5.5, 13, 260)], -1), rng.uniform(1.1, 2.1, 260), [1], 0.3)
+woods.strew("young", leafy, land, 26, (-40, 40, 30, 95), (0.9, 2.0), None, None, 0.1)
+woods.strew("shrubs", woods.every("shrub_02", "LOD1"), land, 120, (-34, 34, 9, 80), (0.5, 1.2), None, None, 0.05)
 
 import bpy  # noqa: E402
 
 # moss lies on whatever has faced the sky long enough
 for m in list(bpy.data.materials):
     if m.use_nodes and any(k in m.name for k in ("stump", "dead_tree", "root_cluster", "jolcham", "rock_moss")):
-        woods.whiten(m, 0.05 if "jolcham" not in m.name else 0.30, 0.45, 0.35, (0.060, 0.095, 0.018))
+        woods.whiten(m, 0.05 if "jolcham" not in m.name else 0.30, 0.45, 0.35, (0.62, 0.85, 0.34), "mossy_rock")
 woods.grade("fern_02", 1.2, 1.0, (0.92, 1.0, 0.62))
 woods.grade("leaves", 1.5, 1.0, (0.95, 1.0, 0.65))
 
-AIR = (0.013, (-70, 70, -15, 120, -3, 30), (1, 1, 1), 0.45)
+AIR = (0.0085, (-70, 70, -15, 120, -3, 30), (1, 1, 1), 0.45)
 if light == "night":
     kit.sky("kloofendal_misty_morning_puresky", 40, 48, 0.0, (1, 1, 1), 0.22)
     woods.lamp(46, 44, 9, (0.66, 0.80, 1))
 else:
-    kit.sky("kloofendal_misty_morning_puresky", 40, 48, 0.0, (1, 1, 1), 2.6)
+    kit.sky("kloofendal_misty_morning_puresky", 40, 48, 0.0, (1, 1, 1), 1.1)
     woods.lamp(46, 46, 16, (1, 0.93, 0.80), 6)
 woods.render(out, width, height, samples, EYE, PITCH, HALF, AIR)
