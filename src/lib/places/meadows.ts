@@ -7,6 +7,12 @@ export const OPEN_LAND = /* glsl */ `
 #define CLOUDS vec2(0.)
 #endif
 float two(vec2 p, vec2 by) { return noise(p + by * uTime) * .62 + noise(p * 2.7 - by * uTime * 1.6 + .37) * .38; }
+// how far the air reaches at an edge: between stems the land behind shows, though the depth there says "stem"
+float behind(vec2 at, float z) {
+  vec2 d = 1.5 / uPlate;
+  z = max(z, max(far(at + vec2(d.x, 0.)), far(at - vec2(d.x, 0.))));
+  return max(z, max(far(at + vec2(0., d.y)), far(at - vec2(0., d.y))));
+}
 // a place on the ground, in metres, where the picture looks
 vec2 spot(vec3 dir, float far) { return dir.xy * far; }
 // gusts that walk over the ground: 0 calm, 1 blowing. "wide": metres from one to the next, about

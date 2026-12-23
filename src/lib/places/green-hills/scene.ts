@@ -12,6 +12,9 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light *= 1. + shimmer(ground, far, 90.) * .14;
   float shade = clouded(ground, 6400., .66);
   light *= mix(1., shade, smoothstep(300., 900., far) * uLight);
+  // the moon too goes behind thin cloud, here and there
+  light *= mix(mix(.55, 1.12, clouded(ground + at * 900., 2600., 0.)), 1., uLight);
+  far = min(behind(at, far), 9000.);
   // mist lies in the hollows and pours slowly from one into the next
   float through = 1., mist = 0., a = 260.;
   for (int i = 0; i < 22; i++) {
@@ -20,15 +23,15 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     float mid = (a + b) * .5;
     vec2 p = dir.xy * mid / 5200.;
     float v = (noise(p + vec2(uTime * .0011, 0.)) - .5) * 3. + (noise(p * 3.6 - vec2(uTime * .0019, uTime * .0006)) - .5) * 1.7;
-    float low = under(uEye + dir.z * a, uEye + dir.z * b, MIST_TOP + 16. * v, 9.);
+    float low = under(uEye + dir.z * a, uEye + dir.z * b, MIST_TOP + 14. * v, 24.);
     float air = .000052 * exp(-max(uEye + dir.z * mid + 300., 0.) / 700.);
-    float hidden = 1. - exp(-(clamp(.45 + .55 * v, .06, 1.5) * .0011 * low + air) * (b - a));
+    float hidden = 1. - exp(-(clamp(.45 + .55 * v, .06, 1.5) * .0010 * low + air) * (b - a));
     mist += through * hidden;
     through *= 1. - hidden;
     a *= 1.2;
   }
   float sun = exp(-pow(dir.x / dir.y / uHalf - 1.2, 2.) / 1.1);
-  vec3 day = mix(vec3(.46, .54, .60), vec3(1.05, .88, .62), sun);
+  vec3 day = mix(vec3(.58, .69, .80), vec3(1.02, .93, .78), sun);
   vec3 night = mix(vec3(.052, .074, .108), vec3(.095, .112, .138), sun * .4);
   return light * through + mix(night, day, uLight) * mist;
 }

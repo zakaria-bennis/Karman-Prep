@@ -37,17 +37,19 @@ z = ground(side, ahead)
 steep = np.clip((m.slope(land, side, ahead, 30) - 22) / 16, 0, 1) * np.clip((ahead - 700) / 500, 0, 1)
 rough = m.craggy(cliff, side, ahead, z, ((1700, 20), (700, 7), (290, 2.8), (120, 1.3)))
 z += steep * rough
+# hummocks, burns and old turf across the lower slopes
+z += (1 - steep) * np.clip((ahead - 300) / 600, 0, 1) * (m.over(small, side, ahead + z, 620) * 1.6 + m.over(small, side * 0.7, ahead + z * 2, 170) * 0.5)
 turf = m.sheet("land", side, ahead, z, [("steep", np.clip(steep + 0.018 * steep * rough, 0, 1)), ("blot", np.clip(0.5 + 0.28 * m.over(blot, side, ahead, 2600) + 0.16 * m.over(small, side, ahead, 700), 0, 1)), ("far", np.clip(ahead / 500, 0, 1))])
 p = m.Paint("land")
 fine, crack, coarse = p.relief("marble_cliff_05", 31, 2.1), p.relief("marble_cliff_05", 85, 0.4), p.relief("marble_cliff_05", 260, 1.1)
-stone = p.tone(p.mix(0.5, p.scan("lichen_rock", "diff", 24, 0.3), p.scan("marble_cliff_05", "diff", 160, 1.3)), 0.5, 0.55, 0.62)
+stone = p.tone(p.mix(0.5, p.scan("lichen_rock", "diff", 24, 0.3), p.scan("marble_cliff_05", "diff", 160, 1.3)), 0.5, 0.55, 0.95)
 stone = p.mix(0.85, stone, p.ramp(p.sum("ADD", p.sum("MULTIPLY", coarse, 0.5), p.sum("MULTIPLY", crack, 0.5)), (0.36, 0.28), (0.62, 1.0)), "MULTIPLY")
 moor = p.ramp(p.number("blot"), (0.22, (0.050, 0.030, 0.034)), (0.42, (0.060, 0.046, 0.022)), (0.6, (0.082, 0.078, 0.022)), (0.8, (0.070, 0.088, 0.020)))
 moor = p.mix(1.0, moor, p.ramp(p.relief("leafy_grass", 43, 0.3), (0.3, 0.6), (0.7, 1.2)), "MULTIPLY")
 moor = p.mix(1.0, moor, p.ramp(p.relief("leafy_grass", 190, 1.3), (0.3, 0.7), (0.7, 1.15)), "MULTIPLY")
 gate = p.ramp(p.number("steep"), (0.03, 0.0), (0.2, 1.0))
 edge = p.sum("ADD", p.number("steep"), p.sum("MULTIPLY", gate, p.sum("MULTIPLY", p.sum("SUBTRACT", p.sum("ADD", crack, fine), 1.0), 0.5)))
-bare = p.ramp(edge, (0.34, 0.0), (0.60, 1.0))
+bare = p.ramp(edge, (0.42, 0.0), (0.66, 1.0))
 p.put(p.mix(bare, moor, stone), p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value, p.body.inputs["Specular IOR Level"].default_value = 0.85, 0.25
 bump = p.node("ShaderNodeBump", p.sum("ADD", 0.25, p.sum("MULTIPLY", bare, 0.7)))
@@ -57,7 +59,7 @@ p.put(bump.outputs[0], p.body.inputs["Normal"])
 turf.data.materials.append(p.m)
 
 # ---- the moor at the eye's feet: heather, deer grass, moss between
-HEATHER, FADED = (0.62, 0.20, 0.50), (0.60, 0.34, 0.42)
+HEATHER, FADED = (0.40, 0.19, 0.33), (0.40, 0.25, 0.29)
 heather = m.leaves("wild_rooibos_bush", hue=0.52, sat=0.9, value=1.5, through=0.25, tips=(HEATHER, 0.95, 0.34))
 pale = m.leaves("wild_rooibos_bush", hue=0.52, sat=0.8, value=1.4, through=0.25, tips=(FADED, 0.8, 0.40))
 sedge = m.leaves("grass_medium_02", dry=0.45, hue=0.505, sat=0.95, value=1.8, straw=(0.50, 0.36, 0.14))
@@ -118,7 +120,7 @@ for k, (x, y, size, turn) in enumerate(((-3.6, 6.6, 1.9, 0.4), (-5.6, 9.4, 2.6, 
     bpy.context.scene.collection.objects.link(o)
 
 if light == "night":
-    m.photographed("qwantani_moonrise_puresky", -62, 26, 1.5, (0.62, 0.76, 1), 0.34, stars=False)
+    m.photographed("qwantani_moonrise_puresky", 98, 24, 3.4, (0.62, 0.76, 1), 0.22, stars=False)
 else:
-    m.photographed("table_mountain_1_puresky", -68, 24, 4.6, (1, 0.88, 0.72), 1.0)
+    m.photographed("table_mountain_1_puresky", 98, 21, 6.0, (1, 0.84, 0.64), 1.3)
 m.shoot(out, width, height, samples, EYE, PITCH, HALF)

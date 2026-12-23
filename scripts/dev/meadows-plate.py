@@ -28,7 +28,7 @@ c = (grey * 0.72 + c * 0.28) * np.array([0.5, 0.72, 1.18]) * moon
 # moonlight has deep shadows, and pale flowers do not glow in it
 lum = np.maximum(c.sum(-1, keepdims=True), 1e-6)
 mid = np.median(lum[~sky]) if (~sky).any() else 1
-c = np.where(sky[..., None], c, c * (np.minimum(lum / mid, 1) ** 0.35) / (1 + np.maximum(lum / mid - 3.5, 0) * 0.10))
+c = np.where(sky[..., None], c, c * (np.minimum(lum / mid, 1) ** 0.18) / (1 + np.maximum(lum / mid - 3.5, 0) * 0.10))
 c = np.where(sky[..., None], c * (0.55 + 0.35 * np.clip(down * 2.2, 0, 1)), c * land)
 
 # very many faint stars and a few bright, fewer near the ground
