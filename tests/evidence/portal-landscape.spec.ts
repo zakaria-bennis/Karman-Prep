@@ -19,10 +19,25 @@
 // E2E suite plays quizzes to their ending (end-screens.spec.ts).
 //
 // Every picture is saved before anything is checked, and the checks are soft.
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test as base, type Browser, type Page } from "@playwright/test";
 import { writeFileSync, mkdirSync } from "node:fs";
 import sharp from "sharp";
 
+/** A browser for each test. A picture that hangs (`picture` below) can take the whole browser down with it,
+ *  and the shared one then failed the next test before it began ("Failed to find browser context", main's
+ *  quiz in the dark, 2026-12-22 and 23). */
+const test = base.extend<{ own: Browser }>({
+  own: async ({ playwright, launchOptions, headless }, give) => {
+    const own = await playwright.chromium.launch({ headless, ...launchOptions });
+    await give(own);
+    // one that hangs may not close either
+    await Promise.race([own.close().catch(() => {}), new Promise((r) => setTimeout(r, 10_000))]);
+  },
+  page: async ({ own, baseURL }, give) => {
+    const context = await own.newContext({ baseURL });
+    await give(await context.newPage());
+  },
+});
 test.describe.configure({ retries: 0 });
 
 const OUT = "portal-evidence";
@@ -258,10 +273,12 @@ for (const look of LOOKS) {
 }
 
 test("the home on a phone, scrolled down and back, recorded, with late frames counted", async ({
-  browser,
+  own,
+  baseURL,
 }) => {
   test.setTimeout(240_000);
-  const context = await browser.newContext({
+  const context = await own.newContext({
+    baseURL,
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 2,
     hasTouch: true,
