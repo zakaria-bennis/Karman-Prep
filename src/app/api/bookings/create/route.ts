@@ -22,13 +22,15 @@
 // that consume or release it stay consistent.
 //
 // Every refusal is one short plain sentence in `error`.
-// Email is NOT sent here — that's the Cal webhook's job.
+// The confirmation email goes out here or from the Cal webhook, whichever
+// is first (src/lib/bookings/emails.ts).
 // ============================================================
 
 import { NextRequest, NextResponse } from "next/server";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { accountEmail } from "@/lib/auth/account-email";
+import { emailBooked, loadBookingPeople } from "@/lib/bookings/emails";
 import { createBooking, CalAdapterError } from "@/lib/integrations/cal";
 import {
   enableMeetingRegistration,
@@ -198,6 +200,15 @@ export async function POST(req: NextRequest) {
       await assignTokenToBooking({ userUuid: studentUuid, bookingId: row.id });
     } catch (err) {
       console.error("[api/bookings/create] token assignment failed:", err);
+    }
+
+    // Cal's own message may have come before the session was saved here, and then it sends nothing. An
+    // email that fails never takes back a booked session.
+    try {
+      const people = await loadBookingPeople(row);
+      if (people) await emailBooked(row, people, body.timeZone);
+    } catch (err) {
+      console.error("[api/bookings/create] confirmation email failed:", err);
     }
 
     return NextResponse.json({ booking: row }, { status: 201 });
