@@ -16,8 +16,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light = mix(light, grain * (lit * 1.9 + .02), sand * .28);
   float plume = smoke(at, far, vec2(-.045, .020), .034);
   light = mix(light, grain * mix(.55, .80, uLight), min(plume, 1.) * .42);
-  vec3 haze = mix(vec3(.028, .040, .060), vec3(.62, .60, .56), uLight);
-  return mix(light, haze, (1. - exp(-far * .000035)) * land);
+  return air(light, at, dir, mix(vec3(.028, .040, .060), vec3(.62, .60, .56), uLight), .000035);
 }
 `;
 
