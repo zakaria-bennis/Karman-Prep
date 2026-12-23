@@ -139,6 +139,15 @@ def scanned(asset, what):
     return f"{folder}/{next(f for f in sorted(os.listdir(folder)) if f'_{what}' in f)}"
 
 
+def average(asset, part=""):
+    """The colour of a plant's leaves, all together."""
+    from PIL import Image
+
+    c = np.asarray(Image.open(scanned(asset, part + "diff")).convert("RGB").resize((256, 256)), "f4") / 255
+    a = np.asarray(Image.open(scanned(asset, "alpha")).convert("L").resize((256, 256)), "f4") / 255
+    return [float(v) for v in (c[a > 0.6] ** 2.2).mean(0)]
+
+
 def height_picture(asset, size=2048):
     img = bpy.data.images.load(scanned(asset, "disp"))
     img.colorspace_settings.name = "Non-Color"
@@ -176,15 +185,17 @@ def leaves(asset, hue=0.5, sat=1.0, value=1.0, through=0.4, dry=0.0, straw=(0.42
     """A material for a scanned plant from its own pictures: light shines through it, every plant has its own shade,
     and `dry` of it is straw. `petals` gives a warm flower another colour, as its white and violet cousins have;
     `tips` (colour, how much, from where on the plant) colours its upper part: heather in flower, ripe grass.
-    `cut` False: without the cut-out edges of its leaves, for far off, where they only cost time.
+    `cut` False: without the cut-out edges of its leaves, for far off, where they only cost time ("flat": and in their
+    average colour, since what lies outside the edges is dark).
     `part`: which of a tree's pictures, such as "leaves_"."""
     p = Paint(asset)
     uv = p.node("ShaderNodeUVMap").outputs[0]
     own = p.number("own")
     c = p.picture(scanned(asset, part + "diff"), uv).outputs[0]
+    if cut == "flat":
+        c = p.mix(1.0, (*average(asset, part), 1), p.sum("ADD", 0.55, p.sum("MULTIPLY", p.number("tip"), 0.8)), "MULTIPLY")
     if petals:
-        part = p.node("ShaderNodeSeparateColor", c)
-        red, green, blue = part.outputs
+        red, green, blue = p.node("ShaderNodeSeparateColor", c).outputs
         warm = p.sum("DIVIDE", p.sum("SUBTRACT", red, p.sum("MAXIMUM", p.sum("MULTIPLY", green, petals[1]), blue)), p.sum("ADD", red, 0.02))
         c = p.mix(p.ramp(warm, (0.10, 0.0), (0.28, 1.0)), c, p.mix(1.0, p.sum("ADD", 0.25, red), (*petals[0], 1), "MULTIPLY"))
     much = p.sum("ADD", 1.0, p.sum("MULTIPLY", p.sum("SUBTRACT", own, 0.5), 0.55 * vary))
@@ -213,7 +224,7 @@ def leaves(asset, hue=0.5, sat=1.0, value=1.0, through=0.4, dry=0.0, straw=(0.42
     shine = p.node("ShaderNodeBsdfTranslucent", p.tone(c, 0.49, 1.15, 1.5), bump).outputs[0]
     whole = p.node("ShaderNodeMixShader", through, body.outputs[0], shine).outputs[0]
     try:
-        if not cut:
+        if cut is not True:
             raise StopIteration
         edge = p.picture(scanned(asset, "alpha"), uv, False).outputs[0]
         whole = p.node("ShaderNodeMixShader", p.sum("GREATER_THAN", edge, 0.4), p.node("ShaderNodeBsdfTransparent").outputs[0], whole).outputs[0]

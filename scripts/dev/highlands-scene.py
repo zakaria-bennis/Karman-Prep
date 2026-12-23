@@ -79,7 +79,7 @@ turf.data.materials.append(p.m)
 HEATHER, FADED = (0.36, 0.17, 0.29), (0.34, 0.22, 0.22)
 CREAM = (0.52, 0.41, 0.23)
 kinds = {}
-for cut in (True, False):  # far off, leaves need no holes cut in them
+for cut in (True, "flat"):  # far off, leaves need no holes cut in them
     kinds[cut] = dict(
         heather=m.leaves("wild_rooibos_bush", hue=0.52, sat=0.85, value=1.4, through=0.25, tips=(HEATHER, 0.9, 0.40), cut=cut),
         pale=m.leaves("wild_rooibos_bush", hue=0.51, sat=0.7, value=1.2, through=0.25, tips=(FADED, 0.7, 0.45), cut=cut),
@@ -89,13 +89,13 @@ for cut in (True, False):  # far off, leaves need no holes cut in them
 
 
 def heath(lod, thin, big):
-    g, f, k = m.plants, min(lod, 3), kinds[lod < 2]
+    g, f, k = m.plants, min(lod, 3), kinds[True if lod < 2 else "flat"]
     bush = g("wild_rooibos_bush", rf"bush_[a-e]_LOD{f}$" if f else r"bush_[a-e]$")
     return lambda: [(bush, k["heather"], 11 * thin, 0.34 * big, 0.95 * big, 0.9), (bush, k["pale"], 7 * thin, 0.3 * big, 0.8 * big, 0.8)]
 
 
 def grass(lod, thin, big):
-    g, f, k = m.plants, min(lod, 2), kinds[lod < 2]
+    g, f, k = m.plants, min(lod, 2), kinds[True if lod < 2 else "flat"]
     return lambda: [
         (g("grass_medium_01", rf"01_(large|mid)_._LOD{f}"), k["blade"], 48 * thin, 0.8 * big, 1.9 * big, 0.5),
         (g("grass_medium_01", rf"01_tall_._LOD{f}"), k["blade"], 34 * thin, 0.7 * big, 1.9 * big, 0.6),

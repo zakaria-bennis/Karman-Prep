@@ -77,7 +77,7 @@ def wood(x, y):
 # ---- the meadow
 green = dict(hue=0.508, sat=0.88, value=1.6, through=0.5)
 blade, tuft = m.leaves("grass_medium_01", dry=0.12, **green), m.leaves("grass_medium_02", dry=0.35, **green)
-far_blade, far_tuft = m.leaves("grass_medium_01", dry=0.12, cut=False, **green), m.leaves("grass_medium_02", dry=0.35, cut=False, **green)
+far_blade, far_tuft = m.leaves("grass_medium_01", dry=0.12, cut="flat", **green), m.leaves("grass_medium_02", dry=0.35, cut="flat", **green)
 wide_blade = m.leaves("grass_bermuda_01", hue=0.505, sat=0.85, value=1.45)
 herb = dict(value=1.35, through=0.35)
 YELLOW, WHITE = (0.90, 0.58, 0.03), (0.95, 0.92, 0.86)

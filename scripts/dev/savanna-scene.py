@@ -74,7 +74,7 @@ turf.data.materials.append(p.m)
 PALE = ((0.55, 0.42, 0.25), 0.7, 0.45)
 gold = dict(hue=0.495, sat=0.62, value=1.0, through=0.45, straw=(0.40, 0.275, 0.125))
 mats = {}
-for cut in (True, False):
+for cut in (True, "flat"):
     mats[cut] = [
         m.leaves("grass_medium_01", dry=0.88, tips=PALE, cut=cut, **gold),
         m.leaves("grass_medium_02", dry=0.85, tips=PALE, cut=cut, **gold),
@@ -84,7 +84,7 @@ for cut in (True, False):
 
 def grass(lod, thin, big):
     g = m.plants
-    blade, tuft, fresh = mats[lod < 2]
+    blade, tuft, fresh = mats[True if lod < 2 else "flat"]
     return lambda: [
         (g("grass_medium_01", rf"01_(large|mid)_._LOD{lod}"), fresh, 20 * thin, 0.8 * big, 1.8 * big, 0.95),
         (g("grass_medium_01", rf"01_(large|mid)_._LOD{lod}"), blade, 34 * thin, 0.9 * big, 1.9 * big, 0.7),

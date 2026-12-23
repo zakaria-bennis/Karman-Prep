@@ -41,7 +41,7 @@ ahead, across = np.meshgrid(np.concatenate([np.geomspace(0.8, 400, 260), np.lins
 side = across * (ahead * 0.56 + 3)
 z = ground(side, ahead)
 leaf = autumn.leafy(side, ahead)
-turf = m.sheet("land", side, ahead, z, [("wood", np.clip((leaf - 0.34) / 0.2, 0, 1)), ("steep", np.clip((m.slope(ground, side, ahead, 12) - 24) / 14, 0, 1)), ("far", np.clip(ahead / 700, 0, 1)), ("blot", np.clip(0.5 + 0.22 * m.over(blot, side, ahead, 1700) + 0.18 * m.over(small, side, ahead, 420) + 0.10 * m.over(tiny, side, ahead, 260), 0, 1))])
+turf = m.sheet("land", side, ahead, z, [("wood", np.clip((leaf - 0.36) / 0.2, 0, 1)), ("steep", np.clip((m.slope(ground, side, ahead, 12) - 24) / 14, 0, 1)), ("far", np.clip(ahead / 700, 0, 1)), ("blot", np.clip(0.5 + 0.22 * m.over(blot, side, ahead, 1700) + 0.18 * m.over(small, side, ahead, 420) + 0.10 * m.over(tiny, side, ahead, 260), 0, 1))])
 p = m.Paint("land")
 # the true tones, a fine spring's green: new grass, last year's straw showing through on dry crests, bare slips
 true = p.seen(land)
@@ -54,7 +54,7 @@ for metres, turn, low, high in ((9, 1.3, 0.62, 1.22), (37, 0.3, 0.72, 1.18), (14
 earth = p.mix(p.relief("leafy_grass", 11, 0.4), (0.120, 0.092, 0.060, 1), (0.205, 0.165, 0.112, 1))
 slip = p.ramp(p.sum("ADD", p.number("steep"), p.sum("MULTIPLY", p.sum("SUBTRACT", p.relief("marble_cliff_05", 48, 0.7), 0.5), 1.3)), (0.92, 0.0), (1.12, 0.85))
 c = p.mix(slip, grass, earth)
-c = p.mix(p.ramp(p.number("wood"), (0.35, 0.0), (0.9, 0.85)), c, (0.030, 0.036, 0.014, 1))
+c = p.mix(p.ramp(p.number("wood"), (0.55, 0.0), (1.0, 0.7)), c, (0.040, 0.054, 0.018, 1))
 p.put(c, p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value, p.body.inputs["Specular IOR Level"].default_value = 0.95, 0.1
 bump = p.node("ShaderNodeBump", 0.6)
@@ -67,7 +67,7 @@ turf.data.materials.append(p.m)
 green = dict(hue=0.508, sat=0.92, value=1.75, through=0.5)
 STRAW = dict(straw=(0.34, 0.27, 0.13))
 blade, tuft, wide_blade = m.leaves("grass_medium_01", dry=0.05, **STRAW, **green), m.leaves("grass_medium_02", dry=0.15, **STRAW, **green), m.leaves("grass_bermuda_01", hue=0.505, sat=0.9, value=1.5)
-far_blade, far_tuft = m.leaves("grass_medium_01", dry=0.03, cut=False, **STRAW, **green), m.leaves("grass_medium_02", dry=0.08, cut=False, **STRAW, **green)
+far_blade, far_tuft = m.leaves("grass_medium_01", dry=0.03, cut="flat", **STRAW, **green), m.leaves("grass_medium_02", dry=0.08, cut="flat", **STRAW, **green)
 
 
 def grass_of(lod, thin, big):
@@ -81,7 +81,6 @@ def grass_of(lod, thin, big):
     return lambda: kinds + ([(g("grass_bermuda_01", r"01_medium"), wide_blade, 60 * thin, 1.5 * big, 3.2 * big)] if lod < 2 else [])
 
 
-open_ground = lambda x, y: autumn.leafy(x, y) < 0.5  # noqa: E731
 m.carpet("grass", [(1.2, 9, 0.6, 4, grass_of(0, 1, 1)), (9, 45, 1.7, 4, grass_of(1, 0.8, 1)), (45, 170, 4, 3, grass_of(2, 0.45, 1.15)), (170, 900, 10, 2, grass_of(2, 0.13, 1.7))], ground, EYE, HALF)
 herb = dict(value=1.2, through=0.35, patches=False)
 odd = [
