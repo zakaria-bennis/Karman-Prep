@@ -264,6 +264,10 @@ def shoot(water, moments, frames, out, width, height, samples, eye, pitch, half,
     if not frames:
         kit.render(out, width, height, samples, eye, pitch, half)
         return
+    # the film shows only through the mask of the water: what neither stands in it nor is mirrored by it can go
+    for o in scene.objects:
+        if o.name.split(".")[0] in ("grass", "near ground", "dune grass", "bushes", "sparks"):
+            o.hide_render = True
     os.makedirs(out, exist_ok=True)
     r = scene.render
     r.use_border = r.use_crop_to_border = True
