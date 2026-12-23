@@ -128,7 +128,7 @@ water = Water([*rocks, shore], EYE, HALF, moments if frames else moments[:1], wa
               foam=dict(strong=9.0, reach=1.3, fade=0.42, churn=0.55), fine=(0.010, 0.025), look=look)
 
 if light == "night":
-    land.sky("qwantani_night_puresky", 158, 40, 0.02, (0.55, 0.72, 1), 0.15, 60.0, (0.36, 0.66, 1.42), 0.5)
+    land.sky("qwantani_night_puresky", 158, 40, 0.02, (0.55, 0.72, 1), 0.15, 0.75, (0.36, 0.66, 1.42), 0.5)
     # sparks left behind on the wet sand
     n = 90000
     q = np.stack([rng.uniform(-24, 16, n), rng.uniform(5, 40, n)], -1)
@@ -141,7 +141,8 @@ if light == "night":
     glow = s.node("Emission", (0.05, 0.42, 1.0, 1), 14.0)
     s.t.links.new(glow.outputs[0], next(m for m in s.t.nodes if m.type == "OUTPUT_MATERIAL").inputs[0])
     dot.data.materials.append(s.m)
-    kit.scatter("sparks", [dot], np.stack([q[:, 0], q[:, 1], ground(q[:, 0], q[:, 1]) + 0.004], -1), rng.uniform(0.5, 1.6, len(q)) ** 2, [1])
+    dot.visible_glossy = False  # or each has its mirror image in the wet sand, like a tick below it
+    kit.scatter("sparks", [dot], np.stack([q[:, 0], q[:, 1], ground(q[:, 0], q[:, 1]) + 0.004], -1), rng.uniform(0.5, 1.6, len(q)) ** 2, [1]).visible_glossy = False
 else:
     land.sky("rustig_koppie_puresky", 58, 50, 6.0, (1, 0.95, 0.86), 1.0)
     land.sun(105, 52)
