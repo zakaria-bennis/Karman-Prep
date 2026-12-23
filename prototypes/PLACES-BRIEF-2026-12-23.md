@@ -45,7 +45,7 @@ first; fix that; look again.
   with a white veil.
 - **It travels, like a screensaver** (the founder, 2026-12-23: "a little bit of movement through the terrain, very slow
   and not distracting"). `src/lib/places/glide.ts` does it for every place: forward and slightly to a side, 150 seconds
-  there and back, starting halfway in on the still. Your `drift` sets how far it walks: about 1/50 of the distance to
+  there and back, starting halfway in on the still. The speed is approved (2026-12-23): do not change it. Your `drift` sets how far it walks: about 1/50 of the distance to
   the nearest thing. Look at the furthest points before you hand over (`place-look.mjs <name> <out> 1200x750 a,1,0
   b,1,38 c,1,112 d,1,188 e,1,338`): no smeared edges on trees or spires, nothing stretched at the sides. Smears mean
   a smaller `drift`. On top of that, one thing in the place itself moves, slowly: water, mist, cloud, grass, snow.

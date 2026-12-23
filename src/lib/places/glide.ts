@@ -3,6 +3,7 @@
  * one side, comes back, and turns to the other. About two and a half minutes there and back. It begins halfway in,
  * on the still picture, so a page is moving within its first seconds and nothing jumps when the place appears.
  */
+/** The founder approved this speed on 2026-12-23. */
 const THERE_AND_BACK_S = 150;
 /** Seconds the first push takes: from rest, never a start you can see. */
 const SET_OFF_S = 3;
