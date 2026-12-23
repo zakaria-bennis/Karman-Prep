@@ -25,12 +25,17 @@ land.sharpen([os.path.join(kit.ASSETS, "truth/scot/NN25.tif")], 0, (-1900, 1900,
 lump, swell, blot, small = m.soft(12, 3), m.soft(28, 4), m.soft(9, 6), m.soft(5, 7)
 
 
+def uneven(x, y):
+    """Nothing on a moor is spread evenly: 0 smooth lawn of deer grass, 1.4 hags and tussocks."""
+    return np.clip(0.45 + 0.5 * m.over(blot, x, y, 760) + 0.3 * m.over(small, x, y, 1900), 0.02, 1.4)
+
+
 def ground(x, y):
     """The measured moor, with the tussocks a survey smooths away."""
     r = np.hypot(x, y)
     near = np.exp(-r / 420)
     mid = np.clip((r - 120) / 300, 0, 1) * np.clip((2600 - r) / 900, 0, 1)
-    return land(x, y) + near * (m.over(lump, x, y, 34) * 0.16 + m.over(swell, x, y, 120) * 0.5) + mid * (m.over(small, x, y, 210) * 0.28 + m.over(lump, x, y, 90) * 0.14) - BASE
+    return land(x, y) + near * (m.over(lump, x, y, 34) * 0.16 + m.over(swell, x, y, 120) * 0.5) + mid * uneven(x, y) * (m.over(small, x, y, 260) * 0.24 + m.over(lump, x, y, 120) * 0.10) - BASE
 
 
 BASE = 0.0
@@ -78,8 +83,8 @@ for cut in (True, False):  # far off, leaves need no holes cut in them
     kinds[cut] = dict(
         heather=m.leaves("wild_rooibos_bush", hue=0.52, sat=0.85, value=1.4, through=0.25, tips=(HEATHER, 0.9, 0.40), cut=cut),
         pale=m.leaves("wild_rooibos_bush", hue=0.51, sat=0.7, value=1.2, through=0.25, tips=(FADED, 0.7, 0.45), cut=cut),
-        sedge=m.leaves("grass_medium_02", dry=0.62, hue=0.50, sat=0.9, value=1.5, straw=(0.46, 0.31, 0.12), tips=(CREAM, 0.6, 0.45), cut=cut),
-        blade=m.leaves("grass_medium_01", dry=0.45, hue=0.505, sat=0.9, value=1.4, straw=(0.42, 0.29, 0.12), tips=(CREAM, 0.5, 0.5), cut=cut),
+        sedge=m.leaves("grass_medium_02", dry=0.5, hue=0.502, sat=0.8, value=1.35, straw=(0.40, 0.29, 0.135), tips=(CREAM, 0.6, 0.45), cut=cut),
+        blade=m.leaves("grass_medium_01", dry=0.36, hue=0.508, sat=0.82, value=1.35, straw=(0.37, 0.275, 0.13), tips=(CREAM, 0.5, 0.5), cut=cut),
     )
 
 
@@ -99,18 +104,19 @@ def grass(lod, thin, big):
 
 
 def heathery(x, y):
-    return m.over(blot, x, y, 95) * 0.7 + m.over(small, x, y, 40) * 0.5
+    near = m.over(blot, x, y, 95) * 0.7 + m.over(small, x, y, 40) * 0.5
+    return np.where(y < 160, near, near * 0.35 + m.over(blot, x + 500, y, 620) * 0.6 + m.over(small, x, y, 1500) * 0.35)
 
 
 def thins(x, y):
     """Plants grow sparser up the mountain, and stop nowhere all at once."""
-    return rng.uniform(size=len(x)) < np.clip(1.25 - m.slope(land, x, y, 12) / 42, 0, 1) * np.clip((2500 - y) / 1500, 0, 1)
+    return rng.uniform(size=len(x)) < np.clip(1.25 - m.slope(land, x, y, 12) / 42, 0, 1) * np.clip((2500 - y) / 1500, 0, 1) * np.where(y < 120, 1, np.clip(0.25 + 0.8 * uneven(x + 300, y), 0, 1))
 
 
 m.carpet("grass", [(1.1, 8, 0.6, 4, grass(0, 1, 1)), (8, 40, 1.6, 4, grass(1, 0.8, 1)), (40, 160, 3.6, 3, grass(2, 0.45, 1.2)), (160, 700, 8, 3, grass(2, 0.13, 1.8)), (700, 2500, 14, 3, grass(2, 0.030, 2.7))], ground, EYE, HALF, thins)
 m.carpet("heather", [(1.3, 9, 0.7, 4, heath(0, 1, 1)), (9, 45, 1.6, 4, heath(1, 0.9, 1)), (45, 170, 3.2, 3, heath(3, 0.55, 1.15)), (170, 800, 7, 3, heath(3, 0.14, 1.7)), (800, 2500, 13, 3, heath(3, 0.032, 2.5))], ground, EYE, HALF, lambda x, y: (heathery(x, y) > 0.05) & thins(x, y))
 stalk = m.leaves("shrub_03", dry=0.95, straw=(0.22, 0.135, 0.066), hue=0.48, sat=0.7, value=1.0)
-bracken = m.leaves("fern_02", dry=0.35, straw=(0.30, 0.17, 0.06), hue=0.49, sat=0.85, value=1.1)
+bracken = m.leaves("fern_02", dry=0.45, straw=(0.28, 0.17, 0.07), hue=0.488, sat=0.6, value=0.95)
 m.carpet("odd plants", [(1.8, 40, 2.4, 4, lambda: [(m.plants("shrub_03", "_[abcd]_LOD1"), stalk, 2.2, 0.8, 2.0, 0.9), (m.plants("fern_02", "02_[abcd]"), bracken, 1.4, 0.7, 1.6, 0.95)])], ground, EYE, HALF, lambda x, y: m.over(small, x, y, 60) + rng.normal(0, 0.5, len(x)) > 0.2)
 
 
