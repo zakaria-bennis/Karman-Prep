@@ -382,7 +382,7 @@ export function Calendar({
       <div className={styles.detail} aria-live="polite">
         <div className={styles.detailHead}>
           <h3>
-            {when.toLocaleDateString("en-US", { weekday: "short", month: "long", day: "numeric" })}
+            {when.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}
           </h3>
           <p className={styles.streak}>
             <Icon name="flame" size={18} />

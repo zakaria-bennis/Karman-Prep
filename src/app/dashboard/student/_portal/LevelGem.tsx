@@ -1,8 +1,8 @@
 // A skill's level, as a gem in a hexagon (founder, 2026-12-20: simpler than the fox's tails, easy to
 // read at a glance). The hexagon's sides light up clockwise from the top: none for Not started, two
 // for Learning, four for Understanding, all six for Proficient. Inside sits a cut stone, lit from
-// the upper left, that grows clearer with each level, and a soft aura behind grows with it. The
-// outline is one joined line with sharp corners. Blue, green, gold are his picks.
+// the upper left, that deepens with each level, and a soft aura behind grows with it. The
+// outline is one joined line with sharp corners. Its three blues are in src/app/level-colors.css.
 //
 // When `level` changes the sides, the color, the stone and the aura all move to the new level by
 // themselves (levelGem.module.css), which is the whole of the level-up moment's change.

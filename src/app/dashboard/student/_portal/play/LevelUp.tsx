@@ -9,7 +9,7 @@
 // turns over, and it is celebrated by the size of the step:
 //   to Learning       a burst of confetti
 //   to Understanding  more, and it all jumps
-//   to Proficient     the most, in two waves, a gold aura, and the screen shakes
+//   to Proficient     the most, in two waves, the deepest blue, and the screen shakes
 // then it shrinks and flies down into the level row it belongs to, which takes the new level as it
 // lands. A press anywhere skips to the end. With less motion asked for, none of it plays: the row
 // simply shows the new level. Played by a skill set's ending (ActivityEnd.tsx).

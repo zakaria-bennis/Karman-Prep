@@ -24,23 +24,24 @@
 
 .gem[data-level="1"] {
   --kp-gem-lit: 2;
-  --gem: #6ec1ff;
-  --stone: 0.55;
-  --aura: 0.34;
+  --gem: var(--level-learning);
+  /* the palest blue: a clearer stone, or it reads as the gray of not started */
+  --stone: 0.92;
+  --aura: 0.42;
   --reach: 1.15;
 }
 
 .gem[data-level="2"] {
   --kp-gem-lit: 4;
-  --gem: #5fe0a8;
-  --stone: 0.78;
+  --gem: var(--level-understanding);
+  --stone: 0.95;
   --aura: 0.5;
   --reach: 1.35;
 }
 
 .gem[data-level="3"] {
   --kp-gem-lit: 6;
-  --gem: #ffc94a;
+  --gem: var(--level-proficient);
   --stone: 1;
   --aura: 0.68;
   --reach: 1.6;

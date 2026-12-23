@@ -19,7 +19,7 @@
   cursor: pointer;
 }
 
-/* the bigger the step, the warmer the light in the pool */
+/* the bigger the step, the bluer the light in the pool */
 .veil[data-step="2"] {
   background: radial-gradient(
     ellipse 46% 52% at 50% 50%,
@@ -32,9 +32,9 @@
 .veil[data-step="3"] {
   background: radial-gradient(
     ellipse 46% 52% at 50% 50%,
-    rgb(40 26 4 / 0.62) 0%,
-    rgb(20 12 4 / 0.44) 55%,
-    rgb(10 8 6 / 0.24) 100%
+    rgb(8 24 66 / 0.62) 0%,
+    rgb(6 14 40 / 0.44) 55%,
+    rgb(6 9 24 / 0.24) 100%
   );
 }
 
@@ -68,6 +68,7 @@
   margin: 0 0 40px;
 }
 
+/* white, as the name over it: the gem beside it carries the level's color */
 .name {
   margin: 0;
   height: 32px;
@@ -76,20 +77,6 @@
   text-shadow:
     0 1px 2px rgb(0 0 0 / 0.45),
     0 2px 14px rgb(0 0 0 / 0.55);
-}
-
-/* each stage's own color, the gem's (levelGem.module.css): Learning blue, Understanding green,
-   Proficient gold */
-.name[data-level="1"] {
-  color: #6ec1ff;
-}
-
-.name[data-level="2"] {
-  color: #5fe0a8;
-}
-
-.name[data-level="3"] {
-  color: #ffc94a;
 }
 
 .flip {

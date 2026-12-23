@@ -98,12 +98,15 @@ He went through a page of before and after pictures. Everything not named here h
   word turning over (`SkillPill.tsx`). The answers are the quiz's own circles, lighting up in order, and each
   row names its skill, never "Correct" or "Missed". The next step is one big squared button with the website's
   effects and nothing drawn round it.
+- **The skill levels are three shades of blue** (his pick over green and violet), the deepest for Proficient, in
+  one file: `src/app/level-colors.css`. The Library, a skill's gem, Progress, the endings, the level-up moment,
+  the parent, tutor and school portals and the school's class report all read it. The Library's ring is three
+  quarters as thick as it was (12, from 16), and so are the same rings on Progress and the parent's page.
 - **Rewards.** "6 day streak" is back under the multiplier.
 - **The Library's icon tiles** are plain glass: their touch of amber read as a murky yellow at night.
 - **A level check left halfway.** He asked whether it can happen. It can (Exit, a closed tab, a dead battery), and
   the answers are kept, but it reopened on question 1. It opens on the first question with no answer now.
-- **Still open, each needs his pick:** how the streak looks and moves (with how the free day is introduced), and
-  the skill levels as three shades of one color.
+- **Still open, needs his pick:** how the streak looks and moves, with how the free day is introduced.
 
 ## The streak's look: three ideas for him to pick from
 
