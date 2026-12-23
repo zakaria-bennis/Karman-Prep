@@ -98,6 +98,7 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
 }
 .choiceRow {
+  container: choice / inline-size;
   position: relative;
   display: flex;
   align-items: stretch;
@@ -313,6 +314,19 @@
 .toolRoom[data-cross="1"][data-calc="1"] {
   width: 142px;
 }
+/* A narrow answer (the calculator open on a laptop): the chip drops its word, so a short answer
+   stays on its letter's line rather than below it. */
+@container choice (max-width: 320px) {
+  .choiceRow > .tools :global([data-transfer-label]) {
+    display: none;
+  }
+  .toolRoom[data-calc="1"] {
+    width: 24px;
+  }
+  .toolRoom[data-cross="1"][data-calc="1"] {
+    width: 58px;
+  }
+}
 /* Under a finger the cross-out is 44 px (cross-out.module.css) and the calculator chip is larger;
    on a phone the chip is its icon alone, a 44 px square, and crossing out is the switch beside the
    bookmark (cross-mode.tsx). */
@@ -328,6 +342,14 @@
   }
   .toolRoom[data-cross="1"][data-calc="1"] {
     width: 164px;
+  }
+  @container choice (max-width: 320px) {
+    .toolRoom[data-calc="1"] {
+      width: 40px;
+    }
+    .toolRoom[data-cross="1"][data-calc="1"] {
+      width: 86px;
+    }
   }
 }
 @media (any-pointer: coarse) and (max-width: 599px) {
