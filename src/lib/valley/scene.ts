@@ -10,20 +10,16 @@ import {
   BackSide,
   BufferAttribute,
   BufferGeometry,
-  ClampToEdgeWrapping,
-  LinearSRGBColorSpace,
   Mesh,
-  NoColorSpace,
   PerspectiveCamera,
   Points,
-  RepeatWrapping,
   Scene,
   ShaderMaterial,
   SphereGeometry,
-  Texture,
   Vector3,
-  WebGLRenderer,
+  type WebGLRenderer,
 } from "three";
+import { makeRenderer, picture, texture } from "@/lib/places/kit";
 import { gridHeights, heightAt, look, middle, type Heights } from "./land";
 import { FLAKE_FRAG, FLAKE_VERT, LAND, LAND_VERT, SKY_FRAG, SKY_VERT, landFrag } from "./shader";
 
@@ -40,28 +36,11 @@ export interface Moment {
 
 const file = (name: string) => `/valley/${name}`;
 
-async function picture(name: string): Promise<HTMLImageElement> {
-  const img = new Image();
-  img.src = file(name);
-  await img.decode();
-  return img;
-}
-
 async function loadHeights(): Promise<Heights> {
   const res = await fetch(file("height.bin"));
   if (!res.ok || !res.body) throw new Error(`valley: ${res.status}`);
   const raw = res.body.pipeThrough(new DecompressionStream("deflate"));
   return gridHeights(new Uint8Array(await new Response(raw).arrayBuffer()));
-}
-
-function texture(img: HTMLImageElement, repeats = false): Texture {
-  const t = new Texture(img);
-  t.flipY = false;
-  t.colorSpace = NoColorSpace;
-  t.wrapS = t.wrapT = repeats ? RepeatWrapping : ClampToEdgeWrapping;
-  t.anisotropy = 8;
-  t.needsUpdate = true;
-  return t;
 }
 
 /** The land as a mesh of `cols` by rows, and where along the valley each row lies. */
@@ -109,16 +88,6 @@ function flakes(count: number): BufferGeometry {
   return g;
 }
 
-/** True where the browser only pretends to have a graphics card and draws on the main processor instead (an
- *  old computer, a remote desktop): seconds a picture. The browser's own switch for this
- *  (failIfMajorPerformanceCaveat) lets Chrome's imitation through (measured 2026-12-23), so ask its name. */
-function imitation(renderer: WebGLRenderer): boolean {
-  const gl = renderer.getContext();
-  const names = gl.getExtension("WEBGL_debug_renderer_info");
-  const name = String(gl.getParameter(names ? names.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
-  return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
-}
-
 export class ValleyScene {
   private scene = new Scene();
   private camera = new PerspectiveCamera(44, 1, 0.05, 200);
@@ -133,7 +102,6 @@ export class ValleyScene {
     pictures: HTMLImageElement[],
     small: boolean
   ) {
-    renderer.outputColorSpace = LinearSRGBColorSpace;
     const [slopes, open, noise] = pictures;
     const uniforms = {
       uTime: { value: 0 },
@@ -190,21 +158,12 @@ export class ValleyScene {
     small: boolean,
     soft: boolean
   ): Promise<ValleyScene> {
-    const renderer = new WebGLRenderer({
-      canvas,
-      antialias: !small,
-      alpha: false,
-      powerPreference: "high-performance",
-    });
-    if (!soft && imitation(renderer)) {
-      renderer.dispose();
-      throw new Error("valley: no graphics card");
-    }
+    const renderer = makeRenderer(canvas, small, soft);
     const [heights, ...pictures] = await Promise.all([
       loadHeights(),
-      picture("land.webp"),
-      picture("open.webp"),
-      picture("noise.webp"),
+      picture(file("land.webp")),
+      picture(file("open.webp")),
+      picture(file("noise.webp")),
     ]);
     return new ValleyScene(renderer, heights, pictures, small);
   }
