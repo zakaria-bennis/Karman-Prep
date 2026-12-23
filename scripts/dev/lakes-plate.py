@@ -71,7 +71,11 @@ def write(name, light, where):
 write("both", both, where)
 
 day, spot = read("day")
-write("calm", day / (1 + s["calm"] * (0.4 * day + 0.6 * day @ np.array([[0.25], [0.55], [0.2]]))), spot)
+bright = day @ np.array([[0.25], [0.55], [0.2]])
+if s["calm"]:  # and toward cream, since a film burns a low sun to pale warmth, never to yellow
+    cream = np.clip((bright - 0.35) / 1.2, 0, 1) * (day[..., 2:] < bright)
+    day = day + (bright * [1.09, 0.985, 0.86] - day) * cream * (2 - cream)
+write("calm", day / (1 + s["calm"] * bright), spot)
 water = (np.abs(spot[..., 2] - s["level"]) < 0.004) & (spot[..., 1] > 1)
 Image.fromarray((gaussian_filter(water.astype("f4"), 0.8) * 255).astype("u1")).save(f"{folder}/water.png")
 subprocess.run(
