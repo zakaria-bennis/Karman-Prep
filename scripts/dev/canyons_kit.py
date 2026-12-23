@@ -126,7 +126,7 @@ def beds(z, table):
 
 # ---- the mesh: as many places as the picture can show, no more, and none behind a ridge
 
-def fan(ground, eye, half, start, end, rows, cols, low):
+def fan(ground, eye, half, start, end, rows, cols, low, even=45):
     """Places on the land, one fan of columns from the camera; along each column they are close together where the
     picture shows much land (a cliff that faces the eye) and wide apart where it shows little."""
     from numba import njit, prange
@@ -143,7 +143,7 @@ def fan(ground, eye, half, start, end, rows, cols, low):
     rise = np.abs(np.diff(lift, axis=0))
     want = rise * shown + 0.05 * rise + 6e-6 + 0.018 * (math.log(end / start) / len(y)) * shown
     # neighbouring columns must share their places alike, or the mesh between them tears
-    want = gaussian_filter(want / want.sum(0), (2.5, cols / 45))
+    want = gaussian_filter(want / want.sum(0), (2.5, cols / even))
     total = np.concatenate([np.zeros((1, cols)), np.cumsum(want, 0)])
 
     @njit(parallel=True)
@@ -416,7 +416,7 @@ def river(rng, ground, eye, half, start, end, level, deep, shallow, wave, rows=1
     X = X * Y
     wet = ground(X, Y) + (X**2 + Y**2) / 14.9e6 < level + 0.7
     bank = distance_transform_edt(wet) * (x[1] - x[0]) * Y
-    tint = np.array(shallow) + (np.array(deep) - np.array(shallow)) * np.clip(bank / 15, 0, 1)[..., None] ** 0.6
+    tint = np.array(shallow) + (np.array(deep) - np.array(shallow)) * np.clip(bank / (15 * np.exp(0.8 * noise(rng, X.shape, (70, 25)))), 0, 1)[..., None] ** 0.6
     # slow water is never one colour: silt and depth draw long soft streaks in it
     tint = tint * np.exp(0.30 * noise(rng, X.shape, (90, 34, 12)))[..., None]
     o = shell("river", np.stack([X, Y, np.full_like(X, level + 0.75) - (X**2 + Y**2) / 14.9e6], -1).astype("f4"), gaussian_filter(wet.astype("f4"), 2) > 0.02, tint=tint)
