@@ -2,7 +2,7 @@
 Geological Survey, public domain); scanned grass, flowers, rock and trees (Poly Haven, CC0). public/places/meadow-tarn/CREDITS.md
 
     for l in day night; do python scripts/dev/meadow-tarn-scene.py $l /tmp/tarn/$l.exr 1920 1200 48; done
-    python scripts/dev/lakes-plate.py meadow-tarn /tmp/tarn eye=1.35 pitch=6 half=33 dusk=1
+    python scripts/dev/lakes-plate.py meadow-tarn /tmp/tarn eye=1.35 pitch=6 half=33 dusk=1 stars=0.3 day=1.7 night=0.6 soften=1.2
 """
 import importlib
 import os
@@ -27,8 +27,8 @@ source = lakes.usgs("n38w120", -119.35, 37.55, -119.0, 37.80)
 land = lakes.Land(source, 37.69349, -119.17397, 250, 3083.65, 5200, 7600, near=-60, cell=5, shape=tarn)
 land.snows(330, spread=420, steep=42, more=-0.10)
 land.woods(120, steep=36, clumps=0.7, fade=120)
-GRASS = (0.8, 0.36, (0.92, 1.0, 0.72))
-lakes.hills(land, 16, 7500, 0.76, fine, 0.45, 1700, 1700).data.materials.append(lakes.range_paint(0.42, (0.92, 0.97, 1.06), grass=GRASS, scale=0.45, shore=False))
+GRASS = (1.0, 0.15, (0.95, 1.0, 0.62))
+lakes.hills(land, 16, 7500, 0.76, fine, 1.5, 1900, 2000).data.materials.append(lakes.range_paint(0.42, (0.92, 0.97, 1.06), grass=GRASS, scale=0.30, shore=False, wet=0.7, low=((0.008, 0.011, 0.005), (0.040, 0.042, 0.018))))
 pick = [4, 4, 4, 2, 2, 2]
 lakes.grow("shore", land, lakes.trees(1), pick, 60, 420, 4.6, 0.2, 0.8, EYE, 0.75, shrink=900, most=0.95, full=8)
 lakes.grow("slopes", land, lakes.trees(2), pick, 420, 2200, 5.2, 0.25, 0.8, EYE, 0.75, shrink=900, most=0.95, full=8)
