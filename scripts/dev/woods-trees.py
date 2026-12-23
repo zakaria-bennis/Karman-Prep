@@ -300,8 +300,9 @@ def apart(near, box, count, gap, keep):
     return np.array(kept[len(near):])
 
 
-def cushions(r, kinds=4, wide=0.17, strands=1500):
-    """Cushions of moss, strand by scanned strand (Poly Haven's moss_01), to lie on the ground by the ten thousand."""
+def cushions(r, kinds=4, wide=0.17, strands=1500, long=1.0, high=0.045):
+    """Cushions of moss, strand by scanned strand (Poly Haven's moss_01), to lie on the ground by the ten thousand. `long`: how
+    long the strands are, `high` how far the cushion swells."""
     from_scan = [o for o in woods.every("moss_01", "LOD1") if o.type == "MESH" and "strand" in o.name and len(o.data.polygons)]
     shapes = []
     for o in from_scan:
@@ -318,9 +319,9 @@ def cushions(r, kinds=4, wide=0.17, strands=1500):
         for _ in range(strands):
             v, corner, uv, first = shapes[r.integers(len(shapes))]
             far, way, turn = wide * r.uniform() ** 0.5, r.uniform(0, math.tau), r.uniform(0, math.tau)
-            rise = 0.045 * max(1 - (far / wide) ** 2, 0) * (0.6 + 0.4 * math.sin(way * 3 + k))
+            rise = high * max(1 - (far / wide) ** 2, 0) * (0.6 + 0.4 * math.sin(way * 3 + k))
             lean = r.normal(0, 0.35, 2) + 0.6 * far / wide * np.array([math.cos(way), math.sin(way)])
-            v = v * r.uniform(0.8, 1.5)
+            v = v * r.uniform(0.8, 1.5) * [1, 1, long]
             x, y = v[:, 0] * math.cos(turn) - v[:, 1] * math.sin(turn) + v[:, 2] * lean[0], v[:, 0] * math.sin(turn) + v[:, 1] * math.cos(turn) + v[:, 2] * lean[1]
             verts.append(np.stack([x + far * math.cos(way), y + far * math.sin(way), v[:, 2] + rise], -1))
             corners.append(corner + n)
