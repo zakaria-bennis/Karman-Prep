@@ -11,9 +11,10 @@ G = 9.81
 rng = np.random.default_rng(12)
 
 
-def waves(swell, toward, wind=0.024, longest=12.0, count=620, turn=0.35):
+def waves(swell, toward, wind=0.024, longest=12.0, count=620, turn=0.35, slow=1.0):
     """Rows of (kx, ky, speed, height, phase, length). `swell`: (length, height) pairs, the long waves from far away.
-    `wind`: how rough the wind makes the rest (their mean square slope: 0.024 is a light breeze, 0.010 nearly calm)."""
+    `wind`: how rough the wind makes the rest (their mean square slope: 0.024 is a light breeze, 0.010 nearly calm). `slow`: under 1 where the
+    water is so shallow that the long waves drag on the ground."""
     head = math.atan2(toward[1], toward[0])
     rows = []
     for length, high in swell:
@@ -28,7 +29,8 @@ def waves(swell, toward, wind=0.024, longest=12.0, count=620, turn=0.35):
     out = []
     for length, a, high in rows:
         k = 2 * math.pi / length
-        speed = 2 * math.pi / LOOP * max(1, round(math.sqrt(G * k * (1 + (0.017 / length) ** 2)) * LOOP / (2 * math.pi)))
+        drag = slow if length > longest else 1.0
+        speed = 2 * math.pi / LOOP * max(1, round(drag * math.sqrt(G * k * (1 + (0.017 / length) ** 2)) * LOOP / (2 * math.pi)))
         out.append((k * math.cos(a), k * math.sin(a), speed, high, rng.uniform(0, 2 * math.pi), length))
     return np.array(out)
 

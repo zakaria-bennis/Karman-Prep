@@ -59,6 +59,9 @@ class Water:
         m.update(calc_edges=True)
         m.shade_smooth()
         m.attributes.new("milk", "FLOAT", "POINT")
+        m.attributes.new("crest", "FLOAT", "POINT")
+        self.glows, self.near = bool((look or {}).get("glow")), near
+        self.patch = np.clip(roll(self.x, self.y, 60) * 0.8 + 0.1, 0, 1) if self.glows else None
         # how far out from the rock: shallow and green, then deep and blue
         m.attributes.new("open", "FLOAT", "POINT").data.foreach_set("value", np.clip((near - 4) / 60, 0, 1).astype("f4"))
         rough = sea.unseen(self.short, waves) * np.sqrt(np.clip(self.gust, 0.4, 1.5))
@@ -85,6 +88,10 @@ class Water:
         milk = sea.read(state[0], self.x, self.y)
         points[:, 2] += np.clip(milk, 0, 1) * 0.04
         self.mesh.vertices.foreach_set("co", points.ravel())
+        if self.glows:  # the tops of the few small swells that are stirred enough to light up
+            top = sea.surface(self.x, self.y, np.full(len(self.x), 3.0), self.calm, self.gust, self.waves, when, 0.75)[:, 2]
+            crest = np.clip((top / top.std() - 1.1) / 1.1, 0, 1) ** 1.5 * self.patch * np.exp(-self.near / 16)
+            self.mesh.attributes["crest"].data.foreach_set("value", crest.astype("f4"))
         self.mesh.attributes["milk"].data.foreach_set("value", milk.astype("f4"))
         self.mesh.update()
         for image, px, py, shape in self.pictures:
@@ -171,7 +178,24 @@ def water_material(close, everywhere, place_, look):
     L(thick.outputs[0], foamy.inputs[0])
     L(some.outputs[0], foamy.inputs[1])
     L(white_.outputs[0], foamy.inputs[2])
-    L(foamy.outputs[0], mix.inputs[1])
+    lit = foamy.outputs[0]
+    if look.get("glow"):  # living light, only where the water is stirred: strongest where the foam is freshest
+        light, both = N.new("ShaderNodeEmission"), N.new("ShaderNodeAddShader")
+        crest, fresh, more, power = (N.new("ShaderNode" + k) for k in ("Attribute", "Math", "Math", "Math"))
+        crest.attribute_name = "crest"
+        fresh.operation, more.operation, power.operation = "POWER", "MULTIPLY_ADD", "MULTIPLY"
+        fresh.inputs[1].default_value, more.inputs[1].default_value = 1.7, look.get("crests", 0.12)
+        L(froth_.outputs[0], fresh.inputs[0])
+        L(crest.outputs["Fac"], more.inputs[0])
+        L(fresh.outputs[0], more.inputs[2])
+        L(more.outputs[0], power.inputs[0])
+        power.inputs[1].default_value = look["glow"]
+        light.inputs[0].default_value = (0.02, 0.34, 1.0, 1)
+        L(power.outputs[0], light.inputs[1])
+        L(lit, both.inputs[0])
+        L(light.outputs[0], both.inputs[1])
+        lit = both.outputs[0]
+    L(lit, mix.inputs[1])
     L(clear.outputs[0], mix.inputs[2])
     L(mix.outputs[0], end.inputs[0])
     soak = N.new("ShaderNodeVolumeAbsorption")
@@ -215,3 +239,36 @@ def wet(material, high=0.9, dark_=(0.38, 0.36, 0.34)):
         sheen.inputs[2].default_value = 0.8
     sheen.inputs[3].default_value = 0.42
     link(sheen.outputs[0], skin.inputs["Roughness"])
+
+
+def shoot(water, moments, frames, out, width, height, samples, eye, pitch, half, band):
+    """One still, or (with `frames`) the moving water: only the part of the picture below `band`, frame after frame
+    into the folder `out`. A frame that is already there is left alone, so it can be stopped and started again."""
+    import time
+
+    import scene_kit as kit
+
+    scene = bpy.context.scene
+    scene.render.use_persistent_data = True
+    scene.view_layers[0].use_pass_object_index = True
+    if not frames:
+        kit.render(out, width, height, samples, eye, pitch, half)
+        return
+    os.makedirs(out, exist_ok=True)
+    r = scene.render
+    r.use_border = r.use_crop_to_border = True
+    r.border_min_y, r.border_max_y = 0, 1 - band
+    ready = False
+    for n in frames:
+        path = f"{out}/{n:04d}.exr"
+        if os.path.exists(path):
+            continue
+        began = time.time()
+        water.at(moments[n % len(moments)])
+        if ready:
+            r.filepath = path
+            bpy.ops.render.render(write_still=True)
+        else:
+            kit.render(path, width, height, samples, eye, pitch, half)
+            ready = True
+        print("frame", n, round(time.time() - began, 1), "s", flush=True)
