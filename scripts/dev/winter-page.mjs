@@ -54,6 +54,16 @@ swap(
       .day #places a[aria-current] { color: #fff; }
       nav {`
 );
+// Kartverket's data asks for its name wherever it is shown (CC BY 4.0)
+swap(
+  "    </main>",
+  '<p id="credit">Arctic bay: terrain data © Kartverket, CC BY 4.0.</p>\n    </main>'
+);
+swap(
+  "      nav {",
+  `      #credit { justify-self: start; margin: 0; padding: 6px 14px; border-radius: 99px; background: var(--glass); font-size: 14px; }
+      nav {`
+);
 swap(
   "<main>",
   `<main>
