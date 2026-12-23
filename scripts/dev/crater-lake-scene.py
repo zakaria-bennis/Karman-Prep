@@ -52,5 +52,5 @@ if light == "night":
     survey.night_air(64)
 else:
     kit.sky("kloofendal_43d_clear_puresky", 70, 34, 4.8, (1, 0.93, 0.84), 0.75)
-kit.render(*picture, EYE, PITCH, HALF, clear=light == "night")
+kit.render(*picture, EYE, PITCH, HALF, clear=True)
 lakes.memory()

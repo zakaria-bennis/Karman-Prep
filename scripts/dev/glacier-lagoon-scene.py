@@ -1,9 +1,10 @@
 """The glacier lagoon: Hooker Lake under Aoraki / Mount Cook, New Zealand, from its own southern shore, with ice adrift. The
 land is a 1 m laser scan under photographs from the air (Land Information New Zealand, CC BY 4.0); the shore is scanned
-gravel and stones (Poly Haven, CC0); the ice is carved in lakes_ice.py. public/places/glacier-lagoon/CREDITS.md
+gravel and stones (Poly Haven, CC0); the ice is photographed ice over our own shapes (lakes_floes.py),
+its crumbs carved in lakes_ice.py. public/places/glacier-lagoon/CREDITS.md
 
     for l in day night; do python scripts/dev/glacier-lagoon-scene.py $l /tmp/lagoon/$l.exr 2560 1600 192; done
-    python scripts/dev/lakes-plate.py glacier-lagoon /tmp/lagoon eye=2.3 pitch=6 half=33 day=2.4 night=0.95 stars=-43.7:14:13:0.045:-62
+    python scripts/dev/lakes-plate.py glacier-lagoon /tmp/lagoon eye=2.3 pitch=6 half=33 day=2.4 night=0.95 sky=767991:0:0.8:0.5 nightsky=2406397:0:1:1.1:0.42
 """
 import importlib
 import os

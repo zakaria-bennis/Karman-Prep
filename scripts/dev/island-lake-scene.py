@@ -62,5 +62,5 @@ if light == "night":
     survey.night_air(66)
 else:
     kit.sky("qwantani_morning_puresky", -76, 20, 4.4, (1, 0.86, 0.70), 0.75)
-kit.render(*picture, EYE, PITCH, HALF, clear=light == "night")
+kit.render(*picture, EYE, PITCH, HALF, clear=True)
 lakes.memory()
