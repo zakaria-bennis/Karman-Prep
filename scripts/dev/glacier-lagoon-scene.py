@@ -3,7 +3,7 @@ New Zealand's 8 m model through AWS Terrain Tiles); scanned rock and gravel (Pol
 scanned boulders and cliffs. public/places/glacier-lagoon/CREDITS.md
 
     for l in day night; do python scripts/dev/glacier-lagoon-scene.py $l /tmp/lagoon/$l.exr 1920 1200 48; done
-    python scripts/dev/lakes-plate.py glacier-lagoon /tmp/lagoon eye=2.3 pitch=6 half=33 dusk=1 stars=0.5 day=1.4 night=0.42 soften=0.8
+    python scripts/dev/lakes-plate.py glacier-lagoon /tmp/lagoon eye=2.3 pitch=6 half=33 dusk=1 stars=0 day=1.4 night=0.42 soften=0.8
 """
 import importlib
 import os
@@ -90,7 +90,7 @@ for o in shapes:
         p.put(flat.outputs[0], band.inputs["Vector"])
         dirt = p.sum("MULTIPLY", p.ramp(band.outputs[0], (0.50, 0.0), (0.63, 0.85)), p.ramp(dark, (0.10, 1.0), (0.45, 0.2)))
         ice = p.mix(p.ramp(up, (0.15, 0.0), (0.75, 1.0)), (0.52, 0.71, 0.80, 1), (0.84, 0.88, 0.91, 1))
-        ice = p.mix(p.ramp(level, (0.0, 1.0), (0.45, 0.0)), ice, (0.26, 0.52, 0.62, 1))
+        ice = p.mix(p.ramp(level, (0.0, 1.0), (0.45, 0.0)), ice, (0.42, 0.62, 0.69, 1))
         p.put(p.mix(dirt, ice, (0.10, 0.105, 0.11, 1)), b.inputs["Base Color"])
         b.inputs["Subsurface Weight"].default_value = 0.7
         b.inputs["Subsurface Radius"].default_value = (0.45, 0.80, 1.0)
@@ -105,11 +105,27 @@ for k, px, py, s, sunk, turn, lean in (
     (0, 74.0, 300.0, 40.0, 0.2, 3.0, (0.2, 0.0)), (5, -120.0, 330.0, 42.0, 0.24, 0.2, (0.0, 0.1)), (0, -3.2, 19.5, 1.5, 0.30, 4.0, (0.3, 0.2)), (3, 12.5, 26.0, 2.6, 0.30, 2.0, (0.1, 0.3)),
 ):  # fmt: skip
     lakes.place(shapes[k], px, py, -s * sunk, s, turn, lean)
-n = 260
-py = 14 * (700 / 14) ** rng.uniform(size=n)
+# the crumbs: in loose drifts where the wind has pushed them, most of them small, a few flat floes
+n = 5200
+py = 13 * (650 / 13) ** rng.uniform(size=n)
 px = rng.uniform(-0.7, 0.7, n) * py
-size = (0.16 + 1.1 * rng.uniform(size=n) ** 3) * np.clip(py / 40, 0.5, 6)
-kit.scatter("bits", shapes, np.stack([px, py, -size * 0.27], -1), size, [1] * len(shapes), 0.5)
+drift = map_coordinates(lakes.soft((300, 300), (14, 5, 2), 21), [np.log(py) * 62 % 300, px / py * 60 % 300], order=1, mode="wrap")
+keep = drift > 1.15 + 0.5 * rng.uniform(size=n)
+px, py = px[keep], py[keep]
+size = (0.05 + 1.0 * rng.uniform(size=len(px)) ** 7) * np.clip(py / 34, 0.6, 7)
+kit.scatter("bits", shapes, np.stack([px, py, -size * 0.31], -1), size, [1] * len(shapes), 0.5)
+
+# stones fallen from the walls, down to the water
+drop = lakes.rocks("namaqualand_boulder_02", "namaqualand_boulder_04", "coast_rocks_05", "boulder_01")
+lakes.tone(drop, 0.25, 0.55, (0.94, 0.98, 1.05))
+n = 16000
+y = 100 * (2600 / 100) ** rng.uniform(size=n)
+x = rng.uniform(-0.75, 0.75, n) * y
+h = land.at(land.z, x, y)
+keep = (h > 1.5) & (h < 420) & (land.at(land.slant, x, y) < 37)
+x, y, h = x[keep], y[keep], h[keep]
+size = 0.8 + 9 * rng.uniform(size=len(x)) ** 6
+kit.scatter("fallen", drop, np.stack([x, y, h - size * 0.2], -1), size, [1] * len(drop), 0.3)
 
 lakes.lake(waves=((2.4, 0.3, 0.0030), (8.0, -0.4, 0.0028), (37.0, 0.15, 0.0014)), rough=(0.012, 0.060), calm=0.50, gust=1.8, streak=(260, 80), far=14000)
 
