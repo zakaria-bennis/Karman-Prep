@@ -21,7 +21,7 @@ spec.loader.exec_module(woods)
 kit = woods.kit
 
 
-def sheet(name, value=1.0, saturation=1.0, through=0.5, hue=0.5):
+def sheet(name, value=1.0, saturation=1.0, through=0.5, hue=0.5, turn=0.03):
     """The material of a leaf set: light falls on a leaf and also through it. Every leaf has its own shade."""
     folder = f"{kit.ASSETS}/{name}"
     m = bpy.data.materials.new(name + " leaf")
@@ -44,8 +44,19 @@ def sheet(name, value=1.0, saturation=1.0, through=0.5, hue=0.5):
     ranged(split.outputs[1], saturation * 0.75, saturation * 1.1, grade.inputs["Saturation"])
     ranged(split.outputs[2], hue - 0.018, hue + 0.012, grade.inputs["Hue"])
     link(photo.outputs[0], grade.inputs["Color"])
-    link(grade.outputs[0], skin.inputs["Base Color"])
-    link(grade.outputs[0], glow.inputs[0])
+    # and every tree has its own: one still greener, one nearly brown
+    each, season = new("ShaderNodeObjectInfo"), new("ShaderNodeHueSaturation")
+    much = new("ShaderNodeMath")
+    much.operation, much.inputs[1].default_value = "MULTIPLY", 7.13
+    link(each.outputs["Random"], much.inputs[0])
+    part = new("ShaderNodeMath")
+    part.operation = "FRACT"
+    link(much.outputs[0], part.inputs[0])
+    ranged(each.outputs["Random"], 0.5 - turn, 0.5 + turn, season.inputs["Hue"])
+    ranged(part.outputs[0], 0.6, 1.2, season.inputs["Value"])
+    link(grade.outputs[0], season.inputs["Color"])
+    link(season.outputs[0], skin.inputs["Base Color"])
+    link(season.outputs[0], glow.inputs[0])
     skin.inputs["Roughness"].default_value, skin.inputs["Specular IOR Level"].default_value = 0.5, 0.3
     mix.inputs[0].default_value = through
     link(skin.outputs[0], mix.inputs[1])
@@ -121,7 +132,7 @@ def fallen(name, height, sheets, count, box, r, long=(0.8, 1.25), keep=None):
         for k, (flat, uv, tris) in enumerate(found * 2):
             kinds.append(surface_of(f"fallen {material.name} {k}", [(bent(flat, r, 0.5), uv, tris, r.uniform(size=3))], material))
             share.append(part / len(found))
-    return woods.strew(name, kinds, height, count, box, long, share, keep, -0.006, 0.10)
+    return woods.strew(name, kinds, height, count, box, long, share, keep, -0.006, 0.12)
 
 
 def tube(points, wide, sides, across):
@@ -141,9 +152,10 @@ def tube(points, wide, sides, across):
     return verts.reshape(-1, 3), faces, uv.reshape(-1, 2)
 
 
-def tree(name, seed, high, radius, sheets, bark, across=1.0, crown=4.0, first=0.4, full=1.0, detail=1.0, lean=0.03, leafy=1.0):
+def tree(name, seed, high, radius, sheets, bark, across=1.0, crown=4.0, first=0.4, full=1.0, detail=1.0, lean=0.03, leafy=1.0, forks=0):
     """One tree. `high` metres, `radius` of the trunk, `crown` how far its branches reach, `first` where they begin
-    (share of the height), `full` how closely they stand, `leafy` the share of leaves still on. `sheets` as in fallen."""
+    (share of the height), `full` how closely they stand, `leafy` the share of leaves still on, `forks` how many times
+    its trunk divides. `sheets` as in fallen."""
     r = np.random.default_rng(seed + 400)
     waves = [(r.normal(0, 0.22) * high / 20 / k, r.uniform(0.2, 0.5) * k, r.uniform(0, 6), r.uniform(0, 6)) for k in (1, 2, 3)]
     tilt = r.normal(0, lean, 2)
@@ -176,6 +188,7 @@ def tree(name, seed, high, radius, sheets, bark, across=1.0, crown=4.0, first=0.
                 for _ in range(int(chance + r.uniform())):
                     side = np.cross(d, [0, 0, 1]) * r.choice([-1, 1]) + r.normal(0, 0.3, 3)
                     out = d * r.uniform(0.5, 1.0) + side * r.uniform(0.6, 1.1)
+                    out[2] *= 0.35  # boughs of leaves lie in tiers, with air between them
                     branch(at, out / np.linalg.norm(out), max(length * (1.05 - share) * r.uniform(0.3, 0.6), 0.25), wide * (1 - share * 0.8) * 0.5, level + 1)
             elif level == 3:
                 ends.append((at, d))
@@ -183,7 +196,7 @@ def tree(name, seed, high, radius, sheets, bark, across=1.0, crown=4.0, first=0.
             ends.append((at, d))
         line = np.array(line)
         thin = np.maximum(wide * (1 - np.linspace(0, 0.9, n + 1)), 0.0016)
-        tubes.append(tube(line, thin, {1: 8, 2: 5, 3: 3}[level], across))
+        tubes.append(tube(line, thin, {1: 12, 2: 5, 3: 3}[level], across))
 
     h, turn = high * first, r.uniform(0, 6)
     while h < high * 0.9:
@@ -195,6 +208,10 @@ def tree(name, seed, high, radius, sheets, bark, across=1.0, crown=4.0, first=0.
         off = path(h)
         branch((float(off[0]), float(off[1]), h), d / np.linalg.norm(d), reach, radius * float(taper(h)) * r.uniform(0.3, 0.5), 1)
         h += r.uniform(0.25, 0.75) * high / 20 / full
+    for k in range(forks):
+        h, way = high * r.uniform(0.18, 0.5), r.uniform(0, 6.3)
+        d, off = np.array([math.cos(way), math.sin(way), r.uniform(1.6, 2.8)]), path(h)
+        branch((float(off[0]), float(off[1]), h), d / np.linalg.norm(d), (high - h) * r.uniform(0.6, 0.85), radius * float(taper(h)) * r.uniform(0.5, 0.75), 1)
     counts = np.cumsum([0] + [len(t[0]) for t in tubes[:-1]])
     wood = woods.quads(name + " wood", np.concatenate([t[0] for t in tubes]), np.concatenate([t[1] + c for t, c in zip(tubes, counts)]))
     wood.data.uv_layers.new(name="UVMap")
@@ -211,9 +228,11 @@ def tree(name, seed, high, radius, sheets, bark, across=1.0, crown=4.0, first=0.
             mood = r.uniform(size=3) * 0.4
         which = r.choice(len(sheets), p=share / share.sum())
         found, _, _ = sheets[which]
-        for _ in range(r.binomial(9, leafy)):
+        if math.sin(at[0] * 2.3 + seed) + math.sin(at[1] * 2.1 + seed * 2) + math.sin(at[2] * 1.7) < r.uniform(-2.6, 0.2):
+            continue  # some boughs have dropped theirs
+        for _ in range(r.binomial(16, leafy)):
             flat, uv, tris = found[r.integers(len(found))]
-            v = bent(flat, r, 0.7) * r.uniform(0.65, 1.15)
+            v = bent(flat, r, 0.7) * r.uniform(0.45, 1.2)
             # it grows out and away from the twig, hangs a little, and turns its face to the light
             out = d * 0.5 + np.cross(d, [0, 0, 1]) * r.choice([-1, 1]) + r.normal(0, 0.45, 3) - [0, 0, 0.35]
             out /= np.linalg.norm(out)
