@@ -2,8 +2,8 @@
 
     python scripts/dev/lake-plate.py <folder with day.exr night.exr lights.exr> [moonlight] [northern lights]
 
-plate.py turns the night blue and nearly grey, as moonlight looks. The northern lights keep their own colour, so
-they are laid over the night here already turned the opposite way. Fine stars are added to the dark of the sky.
+The moonlit night is turned blue and nearly grey, as an eye sees it, and the northern lights are laid over it in
+their own colour. Fine stars are added to the dark of the sky.
 """
 import os
 import subprocess
@@ -16,8 +16,7 @@ from scipy.ndimage import gaussian_filter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 folder = sys.argv[1]
-moon, glow = [*map(float, sys.argv[2:4]), 0.42, 0.42][:2] if len(sys.argv) != 3 else (float(sys.argv[2]), 0.42)
-NIGHT = 0.85  # plate.py's brightness for the night
+moon, glow = [*map(float, sys.argv[2:4]), 0.36, 0.42][:2] if len(sys.argv) != 3 else (float(sys.argv[2]), 0.42)
 
 
 def read(name):
@@ -51,13 +50,9 @@ stars = np.stack([gaussian_filter(stars[..., k], size) for k in range(3)], -1) *
 low = np.clip(1.5 - 1.6 * np.arange(h)[:, None, None] / h, 0, 1)
 lights += np.where(sky[..., None], stars * low * np.exp(-lights.sum(-1, keepdims=True) * 5), 0)
 
-# plate.py's moonlit(), undone for what is added
-grey = np.array([0.2, 0.55, 0.25])
-turn = (0.28 * np.eye(3) + 0.72 * np.ones((3, 1)) * grey) * np.array([0.5, 0.72, 1.18])[:, None]
-down = np.arange(h)[:, None, None] / h
-fade = np.where(sky[..., None], 0.55 + 0.35 * np.clip(down * 2.2, 0, 1), 1)
-# (its darker sky is undone too: it has a hard edge, which would leave a pale rim along the ridges)
-both = night * moon / fade + (lights / fade) @ np.linalg.inv(turn).T / NIGHT
+# moonlight as an eye sees it: hardly any colour, and blue; the lights keep theirs
+grey = (night * [0.2, 0.55, 0.25]).sum(-1, keepdims=True)
+both = (grey * 0.72 + night * 0.28) * np.array([0.5, 0.72, 1.18]) * moon + lights
 channels = {"Combined": np.ascontiguousarray(both, "f4")}
 channels |= {"Position." + a: np.ascontiguousarray(where[..., k]) for k, a in enumerate("XYZ")}
 OpenEXR.File({"type": OpenEXR.scanlineimage}, channels).write(f"{folder}/both.exr")
@@ -66,7 +61,7 @@ day, spot = read("day")
 water = (np.abs(spot[..., 2]) < 0.004) & (spot[..., 1] > 4)
 Image.fromarray((gaussian_filter(water.astype("f4"), 0.8) * 255).astype("u1")).save(f"{folder}/water.png")
 subprocess.run(
-    [sys.executable, f"{HERE}/places/plate.py", "lake", f"{folder}/day.exr", f"{folder}/both.exr", "2.7", "4.6", "33", "1.55", str(NIGHT)],
-    env={**os.environ, "PLACE_MASK": f"{folder}/water.png"},
+    [sys.executable, f"{HERE}/places/plate.py", "lake", f"{folder}/day.exr", f"{folder}/both.exr", "2.7", "4.6", "33", "1.55", "1"],
+    env={**os.environ, "PLACE_MASK": f"{folder}/water.png", "PLACE_DUSK": "1"},
     check=True,
 )
