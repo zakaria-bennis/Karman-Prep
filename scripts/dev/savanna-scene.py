@@ -42,7 +42,7 @@ fall = m.hollow(land, side, ahead, 160) / 40
 
 def bare_earth(x, y):
     """Above 0.5: trodden red earth. Below: grass."""
-    return 0.40 + 0.34 * m.over(small, x, y, 33) + 0.30 * m.over(blot, x, y, 110)
+    return 0.40 + 0.26 * m.over(small, x, y, 33) + 0.30 * m.over(blot, x, y, 110) + 0.13 * m.over(small, x, y, 7) + 0.07 * m.over(small, x + 9, y, 1.9)
 
 
 turf = m.sheet("land", side, ahead, z, [("sea", sea / 6000), ("fall", np.clip(0.5 + fall * 0.5, 0, 1)), ("far", np.clip(ahead / 900, 0, 1)), ("earth", np.clip(bare_earth(side, ahead), 0, 1)), ("blot", np.clip(0.5 + 0.28 * m.over(blot, side, ahead, 9000) + 0.16 * m.over(small, side, ahead, 2100), 0, 1))])
@@ -97,7 +97,16 @@ def grassy(x, y):
     return rng.uniform(size=len(x)) < np.clip((0.60 - bare_earth(x, y)) / 0.16, 0.05, 1)
 
 
-m.carpet("grass", [(1.4, 9, 0.5, 5, grass(0, 1, 1)), (9, 50, 1.3, 5, grass(1, 0.8, 1)), (50, 200, 3.2, 3, grass(2, 0.4, 1.2)), (200, 1300, 9, 3, grass(2, 0.10, 1.9))], ground, EYE, HALF, grassy)
+def grazed(x, y):
+    return m.over(blot, x + 77, y, 75) * 0.7 + m.over(small, x, y, 24) * 0.45 > 0.25
+
+
+def short(lod, thin, big):
+    return grass(lod, thin * 1.1, big * 0.42)
+
+
+m.carpet("grass", [(1.4, 9, 0.5, 5, grass(0, 1, 1)), (9, 50, 1.3, 5, grass(1, 0.8, 1)), (50, 200, 2.6, 5, grass(2, 0.4, 1.2)), (200, 1300, 7, 4, grass(2, 0.10, 1.8))], ground, EYE, HALF, lambda x, y: grassy(x, y) & ~grazed(x, y), vary=0.5)
+m.carpet("short grass", [(1.4, 9, 0.5, 4, short(0, 1, 1)), (9, 50, 1.3, 4, short(1, 0.8, 1.1)), (50, 200, 2.6, 4, short(2, 0.45, 1.4)), (200, 700, 7, 3, short(2, 0.12, 2.2))], ground, EYE, HALF, lambda x, y: grassy(x, y) & grazed(x, y), vary=0.5)
 herb = [
     (m.plants("shrub_03", "_[abcd]_LOD1"), m.leaves("shrub_03", dry=0.9, straw=(0.24, 0.17, 0.10), hue=0.48, sat=0.6), 1.5, 0.8, 2.0, 0.9),
     (m.plants("shrub_01", "_[abcd]_LOD1"), m.leaves("shrub_01", dry=0.2, straw=(0.30, 0.25, 0.15), hue=0.49, sat=0.5, value=1.25), 0.5, 0.5, 1.2, 0.95),
@@ -106,9 +115,9 @@ herb = [
 m.carpet("herbs", [(1.8, 60, 2.6, 4, lambda: herb)], ground, EYE, HALF, lambda x, y: m.over(small, x + 50, y, 47) + rng.normal(0, 0.5, len(x)) > 0.1)
 
 # ---- umbrella thorns, their young, the dead ones, and the thicket between
-old = [acacia(m, k, leaf=5.5) for k in (1, 2, 4, 5, 6, 8)]
-young = [acacia(m, k, leaf=5.0, small=True, hue=0.505) for k in (11, 12, 13)]
-gone = [acacia(m, k, dead=True, tall=5.0, wide=3.6) for k in (21, 22)]
+old = [acacia(m, k, leaf=float(v), hue=float(h), tall=float(a), wide=float(b)) for k, v, h, a, b in zip(range(1, 15), rng.uniform(2.6, 6.5, 14), rng.uniform(0.485, 0.507, 14), rng.uniform(5.0, 10.5, 14), rng.uniform(3.8, 8.6, 14))]
+young = [acacia(m, k, leaf=float(v), small=True, hue=float(h)) for k, v, h in zip(range(31, 37), rng.uniform(2.5, 6, 6), rng.uniform(0.49, 0.512, 6))]
+gone = [acacia(m, k, dead=True, tall=a, wide=b) for k, a, b in ((21, 5.0, 3.6), (22, 6.8, 3.0), (23, 3.6, 3.4), (24, 8.0, 5.0))]
 
 
 def stand(o, x, y, size, turn):
@@ -117,11 +126,12 @@ def stand(o, x, y, size, turn):
     bpy.context.scene.collection.objects.link(o)
 
 
-stand(old[4], 20.5, 47.0, 1.18, 0.6)
-stand(old[1], -31.0, 66.0, 1.10, 2.0)
-stand(old[2], 45.0, 118.0, 1.0, 4.0)
-stand(young[0], -12.5, 52.0, 0.85, 1.0)
-stand(gone[0], -20.0, 88.0, 0.95, 2.6)
+stand(old[4], 21.5, 49.0, 1.12, 0.6)
+stand(old[1], -38.0, 84.0, 1.05, 2.0)
+stand(old[9], -31.0, 97.0, 0.9, 5.1)
+stand(old[6], 13.0, 176.0, 1.1, 4.0)
+stand(young[0], 27.0, 58.0, 0.8, 1.0)
+stand(gone[1], -9.0, 118.0, 0.9, 2.6)
 bush = kit.grab("searsia_burchellii", [f"searsia_burchellii_{k}_LOD1" for k in ("large", "medium", "small")])
 m.freshen(bush, 0.495, 0.70, 1.25)
 gray = kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD1" for k in "abcdefg"])
@@ -136,14 +146,18 @@ def scatter(name, objects, near, far, apart, want, low, high, weights=None, lean
 
 
 thicket = lambda x, y: m.over(blot, x + 300, y, 700) * 0.5 + m.over(small, x, y, 260) * 0.35  # noqa: E731
-scatter("umbrella thorns", old, 105, 5200, 27, lambda x, y: 0.05 + 0.20 * thicket(x, y) + np.clip((y - 700) / 9000, 0, 0.16), 0.7, 1.15)
-scatter("young thorns", young, 60, 4000, 15, lambda x, y: 0.10 + 0.32 * thicket(x, y), 0.6, 1.5)
+clumped = lambda x, y: np.clip(m.over(small, x + 170, y + 60, 340) * 0.6 + m.over(blot, x, y, 900) * 0.45, -0.5, 1.6)  # noqa: E731  trees keep company, with wide gaps between
+scatter("umbrella thorns", old, 170, 5200, 21, lambda x, y: -0.06 + 0.42 * clumped(x, y) + np.clip((y - 900) / 9000, 0, 0.16), 0.6, 1.25)
+scatter("young thorns", young, 70, 4000, 11, lambda x, y: 0.02 + 0.34 * clumped(x, y), 0.4, 1.7)
 scatter("dead trees", gone, 90, 2600, 34, lambda x, y: 0.035 + 0.05 * thicket(x, y), 0.6, 1.2, lean=0.12)
 scatter("bushes", bush, 42, 3600, 13, lambda x, y: 0.10 + 0.42 * thicket(x, y), 0.45, 1.25)
+low = kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD0" for k in "abcdefg"]) + kit.grab("shrub_04", m.names("shrub_04", "LOD0|^(?!.*LOD)"))
+m.freshen(low, 0.478, 0.45, 1.3)
+scatter("low shrubs", low, 7, 90, 3.4, lambda x, y: 0.05 + 0.22 * m.over(small, x + 40, y, 60), 0.35, 1.2)
 scatter("gray bushes", gray, 24, 2600, 8, lambda x, y: 0.03 + 0.16 * thicket(x + 90, y), 0.6, 1.3)
 
 if light == "night":
-    m.photographed("qwantani_moonrise_puresky", -112, 34, 3.0, (0.98, 0.99, 1.0), 0.16, stars=False, angle=0.5)
+    m.photographed("qwantani_moonrise_puresky", -106, 24, 4.4, (0.94, 0.97, 1.0), 0.10, stars=False, angle=0.5)
 else:
-    m.photographed("evening_road_01_puresky", -104, 14, 6.6, (1, 0.80, 0.56), 0.62, clouds=64)
+    m.photographed("evening_road_01_puresky", -104, 15, 9.4, (1, 0.82, 0.60), 0.46, clouds=64)
 m.shoot(out, width, height, samples, EYE, PITCH, HALF, light == "night")

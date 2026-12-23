@@ -17,21 +17,26 @@ def grow(seed, tall=8.0, wide=7.0, stems=1, bare=0.0):
     """The skeleton: points, each one's parent, thickness; and which are twigs' ends."""
     r = np.random.default_rng(seed)
     want = []
-    plates = int(r.integers(17, 26))
+    plates = int(r.integers(12, 27))
+    # no two alike: a flat crown or a domed one, blown to one side, in one storey or two, with a piece torn out
+    dome, blown, low = r.uniform(0.07, 0.36), r.normal(0, 0.16, 2) * wide, r.uniform(0.0, 0.5)
+    torn, wound = r.uniform(0, math.tau), r.uniform(0.0, 0.9)
     for k in range(plates):  # plates of leaf, the highest in the middle, all nearly flat
-        d, a = wide * 0.88 * math.sqrt((k + 0.3) / plates), k * 2.39996 + r.normal(0, 0.35)
-        big = wide * r.uniform(0.17, 0.31)
+        d, a = wide * 0.88 * math.sqrt((k + 0.3) / plates), k * 2.39996 + r.normal(0, 0.5)
+        if k > 3 and abs((a - torn + math.pi) % math.tau - math.pi) < wound and d > wide * 0.3:
+            continue
+        big = wide * r.uniform(0.13, 0.34)
         n = int(125 * (big / (wide * 0.24)) ** 2)
         q, t = big * np.sqrt(r.uniform(size=n)), r.uniform(0, math.tau, n)
-        high = tall * (1 - 0.17 * (d / wide) ** 2) - r.uniform(0, 0.12) * tall * (r.uniform() < 0.45)
-        x, y = d * math.cos(a) * r.uniform(0.9, 1.1) + q * np.cos(t), d * math.sin(a) + q * np.sin(t)
+        high = tall * (1 - dome * (d / wide) ** 2) - r.uniform(0.02, 0.30) * tall * (r.uniform() < low)
+        x, y = blown[0] + d * math.cos(a) * r.uniform(0.85, 1.15) + q * np.cos(t), blown[1] + d * math.sin(a) + q * np.sin(t)
         want.append(np.stack([x, y, high + 0.045 * tall * (1 - (q / big) ** 2) + r.normal(0, 0.10, n)], -1))
     want = np.concatenate(want)
     want = want[r.uniform(size=len(want)) > bare]
     step = 0.21
     at, parent = [np.zeros(3)], [-1]
-    side = r.normal(0, 0.10, 2)
-    fork = tall * r.uniform(0.12, 0.26)
+    side = r.normal(0, 0.16, 2)
+    fork = tall * r.uniform(0.05, 0.34)
     while at[-1][2] < fork:
         side = side * 0.93 + r.normal(0, 0.05, 2)
         d = np.array([*side, 1.0])
@@ -39,7 +44,7 @@ def grow(seed, tall=8.0, wide=7.0, stems=1, bare=0.0):
         at.append(at[-1] + d / np.linalg.norm(d) * step)
     base = len(at) - 1
     turn = r.uniform(0, math.tau)
-    limbs = int(r.integers(3, 6))
+    limbs = int(r.integers(2, 6))
     for k in range(limbs):  # the limbs leave the trunk like the ribs of an umbrella, and bend as they go
         a, rise = turn + k * math.tau / limbs + r.normal(0, 0.28), r.uniform(0.95, 1.7)
         last, d = max(base - int(r.integers(0, 4)), 1), np.array([math.cos(a), math.sin(a), rise])

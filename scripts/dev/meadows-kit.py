@@ -260,6 +260,12 @@ class Plant:
         self.high = float(self.co[:, 2].max())
 
 
+def names(asset, pattern):
+    """The names of an asset's own objects that fit."""
+    with bpy.data.libraries.load(f"{kit.ASSETS}/{asset}/{asset}.blend") as (there, _):
+        return [n for n in sorted(there.objects) if re.search(pattern, n) and "geo" not in n]
+
+
 def plants(asset, pattern):
     """The plants of an asset whose names fit."""
     with bpy.data.libraries.load(f"{kit.ASSETS}/{asset}/{asset}.blend") as (there, _):
