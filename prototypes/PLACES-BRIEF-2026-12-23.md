@@ -50,6 +50,8 @@ first; fix that; look again.
   samples) only when the composition is right, in the background.
 - `node scripts/dev/place-look.mjs <name> <folder> 960x600 night,0 day,1 later,0,60` draws it as the site will.
   Look at 390x844 and 1920x900 too, and at a run of moments half a second apart.
+- **Water close to the eye** (surf, a fast river) needs real motion: `src/lib/places/loop.ts` plays a film of the
+  water alone through your mask. Up to 1.2 MB for each light, on top of the 2.5 MB; only the light in use is played.
 - **Delete your first version** (old scene, shaders, bake script and files) in the same change.
 - **Only your own files:** `src/lib/places/<name>/`, `public/places/<name>/`, `scripts/dev/<name>-*`,
   `prototypes/places/<name>/`. If a shared file needs a change, tell the coordinator.
