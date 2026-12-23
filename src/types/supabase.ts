@@ -3154,6 +3154,7 @@ export type Database = {
       users: {
         Row: {
           timing_accommodation: string;
+          erased_at: string | null;
           available_days: string[] | null;
           available_times: string[] | null;
           avatar_url: string | null;
@@ -3200,6 +3201,7 @@ export type Database = {
         };
         Insert: {
           timing_accommodation?: string;
+          erased_at?: string | null;
           available_days?: string[] | null;
           available_times?: string[] | null;
           avatar_url?: string | null;
@@ -3246,6 +3248,7 @@ export type Database = {
         };
         Update: {
           timing_accommodation?: string;
+          erased_at?: string | null;
           available_days?: string[] | null;
           available_times?: string[] | null;
           avatar_url?: string | null;
@@ -4038,6 +4041,10 @@ export type Database = {
       };
     };
     Functions: {
+      erase_person: {
+        Args: { p_user: string; p_check?: boolean };
+        Returns: undefined;
+      };
       start_quiz_attempt_atomic: {
         Args: { p_student_id: string; p_node_id: string };
         Returns: Database["public"]["Tables"]["quiz_attempts"]["Row"];

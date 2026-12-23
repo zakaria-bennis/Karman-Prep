@@ -3,6 +3,7 @@
  * goes through here. Throws when the provider refuses it, so the caller can say so or try again. Server only.
  */
 import type { CreateEmailOptions } from "resend";
+import { isErased } from "@/lib/account/erased";
 import { stopHeaders } from "@/lib/email-stop/link";
 import { captured } from "./capture";
 import { drawMail, type Mail } from "./mail";
@@ -15,6 +16,7 @@ export interface SendExtras {
 
 /** True when it went out (or was written to DEV_MAIL_LOG); false when email is switched off. */
 export async function sendMail(to: string, mail: Mail, x: SendExtras = {}): Promise<boolean> {
+  if (isErased(to)) return true; // nobody is there any more
   const { subject, html, text } = drawMail(mail, { stop: x.stop });
   if (await captured(subject, text.split("\n"), to).catch(() => false)) return true;
   if (!process.env.RESEND_API_KEY) return false;

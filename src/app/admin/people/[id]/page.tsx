@@ -10,6 +10,7 @@ import { loadPerson, openClasses, roleWord, tutorChoices } from "@/lib/admin/por
 import { PLAN_LABEL } from "@/lib/admin/plans";
 import { isBillingTerm } from "@/lib/integrations/stripe/prices";
 import { centralDay } from "@/lib/dates/test-day";
+import { DeletePerson } from "./DeletePerson";
 import { StartSet } from "./StartSet";
 import { StartVoid } from "./StartVoid";
 import {
@@ -107,7 +108,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
     hasFamily ? "Family" : null,
     p.students.length > 0 ? "Students" : null,
     "Notes",
-    "Role",
+    "Account",
   ]
     .filter(Boolean)
     .join(", ");
@@ -485,8 +486,11 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
               )}
             </div>
             <div className={ui.stack}>
-              <h3 className={ui.sub3}>Role</h3>
+              <h3 className={ui.sub3}>Account</h3>
               <MoreControls userId={p.id} role={p.role} student={student} retakes={p.retakes} />
+              {hasFamily && p.email && (
+                <DeletePerson userId={p.id} name={p.name} email={p.email} student={student} />
+              )}
             </div>
           </div>
         </Fold>
