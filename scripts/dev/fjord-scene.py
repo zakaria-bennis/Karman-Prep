@@ -27,7 +27,7 @@ lakes.hills(land, 26, 21500, 0.74, fine, 1.2, 1700, 2400).data.materials.append(
 
 pick = [7, 7, 7, 1, 1, 1]
 near = lakes.trees(1)
-lakes.tone(near, 0.72, 0.55, (0.78, 0.96, 1.0))  # wet and dark after the rain
+lakes.tone(near, 0.72, 1.05, (0.80, 0.96, 0.96))  # wet and dark after the rain
 lakes.grow("near", land, near, pick, 34, 700, 4.3, 0.55, 1.3, EYE, 0.7, most=0.97, full=5)
 far = lakes.trees(2)
 lakes.grow("middle", land, far, pick, 700, 3200, 4.6, 0.6, 1.3, EYE, 0.7, most=0.98, full=11)
