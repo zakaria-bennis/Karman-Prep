@@ -17,10 +17,8 @@ vec2 stir(vec2 at, float far) {
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   far = solid(at, far);
   light *= 1. + 5. * glitter(at, far, dot(light, vec3(.33)) * mix(9., 1.2, uLight));
-  // clear, cold air, warm toward the sun
-  float sun = exp(-pow(dir.x / dir.y / uHalf - 1.35, 2.) / .9);
-  light = airlight(light, dir, far, 42000., mix(vec3(.022, .038, .056), mix(vec3(.40, .45, .55), vec3(.72, .56, .42), sun), uLight));
-  // and over the moor, from a stone's throw on, one thin sheet of ground mist no higher than a man
+  float sun = exp(-pow(dir.x / dir.y / uHalf + 1.35, 2.) / .9);
+  // over the moor, from a stone's throw on, one thin sheet of ground mist no higher than a man
   float through = 1., a = 24.;
   for (int i = 0; i < 14; i++) {
     float b = min(a * 1.5, far);

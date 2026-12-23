@@ -450,24 +450,29 @@ def snowy_tree(o, load=1.0, cell=0.16, above=0.5):
     return o
 
 
-def whiten(p, by=None, colour=WHITE, rough=0.7, dark=None, hue=0.55, stops=((0.18, 0.0), (0.62, 1.0)), grit=None):
+def whiten(p, by=None, colour=WHITE, rough=0.7, dark=None, hue=0.55, stops=((0.18, 0.0), (0.62, 1.0)), grit=None, vary=0.0):
     """Lays white over a scanned material: where the number "snow" on its points says so (between `stops`), or where
-    the socket `by` does, broken up into crystals `grit` metres wide. Many scans keep their colours inside a group of nodes, so it goes in there too."""
+    the socket `by` does, broken up into crystals `grit` metres wide; `vary`: how much it
+    differs from plant to plant and from one patch of ground to the next. Many scans keep their colours inside a group of nodes, so it goes in there too."""
     for g in [n for n in p.t.nodes if n.type == "GROUP" and n.node_tree and by is None]:
         if not g.node_tree.get("white"):
             g.node_tree["white"] = True
             inner = Paint.__new__(Paint)
             inner.m, inner.t = p.m, g.node_tree
-            whiten(inner, None, colour, rough, dark, hue, stops, grit)
+            whiten(inner, None, colour, rough, dark, hue, stops, grit, vary)
     for body in [n for n in p.t.nodes if n.type in ("BSDF_PRINCIPLED", "BSDF_TRANSLUCENT", "BSDF_DIFFUSE")]:
         base = body.inputs["Base Color" if body.type == "BSDF_PRINCIPLED" else "Color"]
         lies = p.number("snow")
         if grit:
             lies = p.sum("ADD", lies, p.sum("MULTIPLY", p.sum("SUBTRACT", p.scan("Rock048", "height", grit * 90), 0.5), 1.1))
+        if vary:
+            own = p.node("ShaderNodeObjectInfo").outputs["Random"]
+            patch_ = p.node("ShaderNodeTexNoise", p.node("ShaderNodeNewGeometry").outputs["Position"], None, 0.7, 3.0).outputs[0]
+            lies = p.sum("ADD", lies, p.sum("MULTIPLY", p.sum("ADD", p.sum("MULTIPLY", p.sum("SUBTRACT", patch_, 0.5), 2.6), p.sum("SUBTRACT", own, 0.55)), vary))
         much = by or p.ramp(lies, *stops)
         old = base.links[0].from_socket if base.links else tuple(base.default_value)
         if dark:  # a conifer in winter is nearly black, and wet rock is grey
-            old = p.tone(old, hue, dark)
+            old = p.tone(old, hue, p.sum("MULTIPLY_ADD", own, 0.9 * dark, 0.55 * dark) if vary else dark)
         p.put(p.mix(much, old, colour), base)
         if body.type == "BSDF_PRINCIPLED" and body.inputs["Roughness"].links:
             p.put(p.mix(much, body.inputs["Roughness"].links[0].from_socket, (rough,) * 3), body.inputs["Roughness"])
@@ -573,6 +578,78 @@ def snags(level, load=0.6):
     return out
 
 
+def bare_tree(seed, tall, stems=1, frost=0.9, spread=1.0, droop=0.25, bark=(0.115, 0.098, 0.082)):
+    """A leafless tree or bush, grown twig by twig: every branch thins, bends toward the light, forks where it likes and
+    ends in fine shoots that hang a little (`droop`). `stems`: over 1 for a willow bush that comes out of the ground in
+    a sheaf. `frost`: how white its twigs are; the trunk keeps its bark."""
+    r = np.random.default_rng(seed)
+    lines, widths = [], []
+
+    def branch(p, d, length, thick, level):
+        steps = (14, 9, 7, 5, 4, 3)[level]
+        pull = (0.05, 0.10, 0.05, -0.3 * droop, -droop, -droop)[level]
+        way, at, line, wide = d, p, [p], [thick]
+        for k in range(steps):
+            way = way + r.normal(0, (0.07, 0.15, 0.19, 0.22, 0.22, 0.22)[level], 3) + [0, 0, pull]
+            way = way / np.linalg.norm(way)
+            at = at + way * length / steps
+            line.append(at)
+            wide.append(thick * (1 - (0.62 if level < 3 else 0.75) * ((k + 1) / steps) ** 0.8))
+        lines.append(np.array(line))
+        widths.append(np.array(wide))
+        if level == 5 or length < 0.05:
+            return
+        many = int(r.integers(*((9, 14), (7, 11), (6, 9), (4, 8), (3, 6))[level]))
+        turn = r.uniform(0, 6.3)
+        for t in np.sort(np.append(r.uniform(0.28 if level == 0 and stems == 1 else 0.12, 1.0, many), 1.0)):
+            k = min(int(t * steps), steps - 1)
+            f = t * steps - k
+            start, own = line[k] * (1 - f) + line[k + 1] * f, wide[k] * (1 - f) + wide[k + 1] * f
+            ahead = (line[k + 1] - line[k]) / (length / steps)
+            turn += 2.4 + r.normal(0, 0.5)
+            side = np.cross(ahead, [math.cos(turn), math.sin(turn), 0.3])
+            side /= np.linalg.norm(side) + 1e-6
+            open_ = (r.normal(0.95, 0.18) if level == 0 else r.normal(0.75, 0.2)) * spread * (0.45 if t == 1 else 1 - 0.3 * t)
+            branch(start, ahead * math.cos(open_) + side * math.sin(open_), length * r.uniform(0.38, 0.68) * (1.12 - 0.55 * t), own * (0.85 if t == 1 else r.uniform(0.42, 0.7)), level + 1)
+
+    for _ in range(stems):
+        lean = r.normal(0, 0.08 if stems == 1 else 0.38, 2)
+        d = np.array([*lean, 1.0])
+        first = 0 if stems == 1 else 1
+        branch(np.array([*(r.normal(0, 0.12, 2) if stems > 1 else (0, 0)), -0.2]), d / np.linalg.norm(d), tall * (0.74 if stems == 1 else r.uniform(0.6, 0.95)), tall * (0.021 if stems == 1 else 0.007), first)
+    data = bpy.data.hair_curves.new("bare")
+    data.add_curves([len(a) for a in lines])
+    co, wide = np.concatenate(lines), np.maximum(np.concatenate(widths), 0.0008)
+    hoar = frost * np.clip(1.25 - wide / 0.022, 0.12, 1)
+    data.attributes["position"].data.foreach_set("vector", co.astype("f4").ravel())
+    (data.attributes.get("radius") or data.attributes.new("radius", "FLOAT", "POINT")).data.foreach_set("value", (wide + 0.0022 * hoar).astype("f4"))
+    data.attributes.new("snow", "FLOAT", "POINT").data.foreach_set("value", hoar.astype("f4"))
+    p = Paint("bare")
+    n = p.nodes if hasattr(p, "nodes") else p.m.node_tree.nodes
+    link = p.m.node_tree.links.new
+    have, face, split = n.new("ShaderNodeAttribute"), n.new("ShaderNodeNewGeometry"), n.new("ShaderNodeSeparateXYZ")
+    have.attribute_name = "snow"
+    link(face.outputs["Normal"], split.inputs[0])
+    patch_ = n.new("ShaderNodeTexNoise")
+    patch_.inputs["Scale"].default_value = 9
+    top = n.new("ShaderNodeMath")  # hoar everywhere on the twigs, snow and hoar on what faces the sky lower down
+    top.operation = "MULTIPLY_ADD"
+    link(split.outputs[2], top.inputs[0])
+    link(patch_.outputs[0], top.inputs[1])
+    link(have.outputs["Fac"], top.inputs[2])
+    mix = n.new("ShaderNodeMix")
+    mix.data_type, mix.clamp_factor = "RGBA", True
+    mix.inputs[6].default_value, mix.inputs[7].default_value = (*bark, 1), (0.84, 0.87, 0.91, 1)
+    link(top.outputs[0], mix.inputs[0])
+    link(mix.outputs[2], p.body.inputs["Base Color"])
+    p.body.inputs["Roughness"].default_value = 0.8
+    data.materials.append(p.m)
+    o = bpy.data.objects.new("bare", data)
+    bpy.context.scene.cycles_curves.shape = "THICK"
+    print("bare tree", len(lines), "branches", flush=True)
+    return o
+
+
 def grow(name, trees, weights, land, eye, start, end, apart, low, high, thick, half=33, top=1e9):
     """Trees from `start` to `end` metres away, where the camera can see them; `thick(x, y, z)` from 0 to 1 says how
     close they stand."""
@@ -608,6 +685,42 @@ def deepen_sky(colour, value=1.0, tint=(1, 1, 1)):
     m.inputs[0].default_value, m.inputs[7].default_value = 1.0, (*tint, 1)
     t.links.new(n.outputs[0], m.inputs[6])
     t.links.new(m.outputs[2], back)
+
+
+def air(clear, glow, warm=None, left=0.0):
+    """Clear air between the eye and everything made so far, drawn by the renderer itself: twigs that cover half a dot
+    before a far hill need it there (the page's `airlight` only knows one distance a dot). `clear`: how far one can
+    see, in metres; `glow`: the sky's colour near the ground; `warm`: the same toward the sun, `left` degrees away."""
+    for m in bpy.data.materials:
+        if not m.node_tree or m.get("air") or not (out := next((n for n in m.node_tree.nodes if n.type == "OUTPUT_MATERIAL" and n.is_active_output), None)) or not out.inputs[0].links:
+            continue
+        m["air"] = True
+        n, link = m.node_tree.nodes, m.node_tree.links.new
+
+        def sum_(kind, a, b, c=0.0):
+            q = n.new("ShaderNodeMath")
+            q.operation = kind
+            for k, v in enumerate((a, b, c)):
+                if isinstance(v, (int, float)):
+                    q.inputs[k].default_value = v
+                else:
+                    link(v, q.inputs[k])
+            return q.outputs[0]
+
+        where, path = n.new("ShaderNodeCameraData"), n.new("ShaderNodeLightPath")
+        at, shine, mix = n.new("ShaderNodeSeparateXYZ"), n.new("ShaderNodeEmission"), n.new("ShaderNodeMixShader")
+        lost = sum_("SUBTRACT", 1.0, sum_("EXPONENT", sum_("MULTIPLY", where.outputs["View Distance"], -2.9 / clear), 0))
+        link(sum_("MULTIPLY", lost, path.outputs["Is Camera Ray"]), mix.inputs[0])
+        tone = n.new("ShaderNodeMix")
+        tone.data_type = "RGBA"
+        tone.inputs[6].default_value, tone.inputs[7].default_value = (*glow, 1), (*(warm or glow), 1)
+        link(where.outputs["View Vector"], at.inputs[0])
+        aside = sum_("SUBTRACT", sum_("DIVIDE", at.outputs[0], at.outputs[2]), -math.tan(math.radians(left)))
+        link(sum_("EXPONENT", sum_("MULTIPLY", sum_("MULTIPLY", aside, aside), -3.5), 0), tone.inputs[0])
+        link(tone.outputs[2], shine.inputs[0])
+        link(out.inputs[0].links[0].from_socket, mix.inputs[1])
+        link(shine.outputs[0], mix.inputs[2])
+        link(mix.outputs[0], out.inputs[0])
 
 
 def still_water(eye, end, tint=(0, 0, 0), rough=1.0):
