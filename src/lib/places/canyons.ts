@@ -7,6 +7,6 @@ vec3 lifted(vec3 light, float much) {
 }
 // for shade so deep that nothing is left in it to brighten: a little of the sky's light, as leaves let through
 vec3 dappled(vec3 light, float much) {
-  return light + uLight * much * vec3(.017, .021, .015) * exp(-dot(light, vec3(.3, .55, .15)) / .05);
+  return light + uLight * much * vec3(.0185, .0200, .0165) * exp(-dot(light, vec3(.3, .55, .15)) / .05);
 }
 `;
