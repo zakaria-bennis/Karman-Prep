@@ -119,6 +119,8 @@ def whiten(material, above, soft=0.25, patch=0.35, white=(0.86, 0.89, 0.93), mos
     for n in t.nodes:
         if n.type == "BSDF_PRINCIPLED" and n is not cold and n.inputs["Alpha"].links:
             link(n.inputs["Alpha"].links[0].from_socket, cold.inputs["Alpha"])
+        elif n.type == "MIX_SHADER" and n.inputs[0].links and n.inputs[1].links and n.inputs[1].links[0].from_node.type == "BSDF_TRANSPARENT":
+            link(n.inputs[0].links[0].from_socket, cold.inputs["Alpha"])
     if moss:
         place, photo, rough = new("ShaderNodeMapping"), new("ShaderNodeTexImage"), new("ShaderNodeTexImage")
         dye, bumps = new("ShaderNodeMix"), new("ShaderNodeBump")
