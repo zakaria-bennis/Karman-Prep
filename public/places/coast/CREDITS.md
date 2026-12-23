@@ -5,6 +5,6 @@
 - **Hills:** Aerial Grass Rock and Coast Land Rocks 01, scanned from the air. Poly Haven, CC0. Their shape is our own.
 - **Grass at the camera's feet:** Grass Medium 01 and Grass Medium 02. Poly Haven, CC0.
 - **Sea bed:** Coast Sand Rocks 02. Poly Haven, CC0.
-- **Skies:** Table Mountain 1 (Pure Sky) by day, Belfast Sunset (Pure Sky) at dusk. Poly Haven, CC0.
+- **Skies:** Pizzo Pernice (Pure Sky) by day, Belfast Sunset (Pure Sky) at dusk. Poly Haven, CC0.
 - **Made in code:** the waves, each length travelling at its own real speed, and the foam, worked out from where they
   strike the rock.

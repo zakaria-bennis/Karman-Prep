@@ -25,6 +25,8 @@ class Water:
         os.makedirs(self.kept, exist_ok=True)
         name = lambda t: f"{self.kept}/{t:.4f}.npz"
         lack = [t for t in moments if not os.path.exists(name(t))]
+        if not os.path.exists(f"{self.kept}/away.npy"):  # stopped halfway the last time
+            lack = moments
         if lack:
             put_away = lambda t, much, one, two, age: np.savez(name(t), much=much, one=one, two=two, age=age)
             np.save(f"{self.kept}/away.npy", sea.foam(high, self.waves, lack, **(foam or {}), keep_at=put_away))

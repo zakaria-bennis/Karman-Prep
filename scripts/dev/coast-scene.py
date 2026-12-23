@@ -3,7 +3,7 @@ long low swell.
 
     A=scripts/dev/places/assets.py
     python $A 8k coastal_cliff_02 coastal_cliff_04
-    python $A 8k belfast_sunset_puresky table_mountain_1_puresky
+    python $A 8k belfast_sunset_puresky pizzo_pernice_puresky
     python $A 4k coastal_cliff_01 aerial_grass_rock coast_sand_rocks_02 coast_land_rocks_01 marble_cliff_05
     python $A 2k grass_medium_01 grass_medium_02
     python scripts/dev/coast-scene.py day /tmp/day.exr 1920 1200 64
@@ -39,7 +39,7 @@ land.grass_edge(lambda x: 3.3 + 0.95 * np.maximum(x + 0.2, 0) ** 0.8 + 0.25 * la
 
 # the land behind the cliffs, rising to low hills
 def hill(x, y, back):
-    z = 20 + 22 * (1 - np.exp(-np.maximum(back - 8, 0) / 20)) + 46 * (1 - np.exp(-np.maximum(back - 35, 0) / 260)) * (1 + 0.35 * land.roll(x, y, 2600))
+    z = 20 + 24 * (1 - np.exp(-np.maximum(back - 4, 0) / 11)) + 46 * (1 - np.exp(-np.maximum(back - 35, 0) / 260)) * (1 + 0.35 * land.roll(x, y, 2600))
     return z + (land.roll(x, y, 420) * 3.2 + land.roll(x, y, 90) * 0.7) * np.clip(back / 60, 0, 1)
 
 
@@ -59,12 +59,12 @@ for o in land.SCANS.values():
         wet(skin, 3.4)
 
 if light == "night":
-    land.sky("belfast_sunset_puresky", 12, 4, 0.22, (1, 0.50, 0.24), 0.17, 40.0, (1.0, 0.89, 1.12))
+    land.sky("belfast_sunset_puresky", 12, 4, 0.22, (1, 0.50, 0.24), 0.075, 40.0, (1.0, 0.80, 1.16), 1.12)
     land.sun(11, 3.5)
     land.graze(52, 9, 1.1, (1, 0.55, 0.42))
     bpy.data.objects["sun"].visible_transmission = False
 else:
-    land.sky("table_mountain_1_puresky", 46, 38, 6.5, (1, 0.92, 0.80), 1.1)
+    land.sky("pizzo_pernice_puresky", 52, 38, 6.5, (1, 0.92, 0.80), 1.15)
     land.sun(72, 38)
 
 shoot(water, moments, frames, out, width, height, samples, EYE, PITCH, HALF, BAND)
