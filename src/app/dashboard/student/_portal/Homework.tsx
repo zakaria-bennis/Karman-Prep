@@ -381,7 +381,8 @@ export default function Homework({
             // a teacher's work can wait on Today while it is due later: it is to do, not left today
             `${left} ${day.from < 0 ? "missed" : day.from === 0 && !day.work.some((w) => w.waits && w.state !== "done") ? "left today" : "to do"}`,
             ...(minutes > 0 ? [`About ${Math.max(5, Math.round(minutes / 5) * 5)} min`] : []),
-            ...(day.class ? [`Class at ${day.class}`] : []),
+            // short, so it stops before the campfire on a phone
+            ...(day.class ? [`Class ${day.class.replace(":00", "")}`] : []),
           ];
   // on a study plan the exam waits under the day's tasks until the day it is due: at the top, its Start was
   // the first button a student met, and it opens more than two hours of testing (founder, 2026-12-23)
