@@ -121,6 +121,27 @@
   display: none;
 }
 
+.examWords {
+  min-width: 0;
+}
+
+/* the exam before its day: glass of the scene's own color, quieter than the day's first Start (named
+   through the page, so it wins over the kit's own fills in either mode) */
+.homework .exam .early.early {
+  --kit-ink: currentColor;
+  --kit-edge: rgb(255 255 255 / 0.42);
+  --kit-quiet-rest: rgb(8 12 36 / 0.34);
+  --kit-quiet-hover: rgb(8 12 36 / 0.5);
+  flex: none;
+  margin-left: auto;
+}
+
+:global([data-kp-mode="light"]) .homework .exam .early.early {
+  --kit-edge: rgb(58 20 48 / 0.38);
+  --kit-quiet-rest: rgb(255 248 240 / 0.42);
+  --kit-quiet-hover: rgb(255 248 240 / 0.62);
+}
+
 .exam .over {
   margin-left: auto;
   font-size: 16px;
@@ -859,6 +880,19 @@
     font-size: 19px;
   }
 
+  /* smaller to the eye, still a full 44px to the thumb */
+  .homework .exam .early.early {
+    min-height: 36px;
+    padding: 0 14px;
+    font-size: 14px;
+  }
+
+  .exam .early::before {
+    content: "";
+    position: absolute;
+    inset: -4px 0;
+  }
+
   .exam p {
     font-size: 13px;
   }
@@ -1004,13 +1038,19 @@
   opacity: 0.65;
 }
 
-/* the narrowest phones: the exam's due day needs the fox's room, and a long name wraps in its row */
+/* the narrowest phones: the exam's clock or its button needs the fox's room */
 @media (max-width: 379px) {
-  .exam:has(> div) .examFox {
+  .exam:has(> .clock, > .go) .examFox {
     display: none;
   }
 
-  .homework .exam h2 {
+  .examWords {
     padding-left: 10px;
+  }
+}
+
+@media (max-width: 349px) {
+  .exam:has(> .early) .examFox {
+    display: none;
   }
 }

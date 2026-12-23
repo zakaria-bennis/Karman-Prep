@@ -19,9 +19,22 @@
 // E2E suite plays quizzes to their ending (end-screens.spec.ts).
 //
 // Every picture is saved before anything is checked, and the checks are soft.
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test as base, type Page } from "@playwright/test";
 import { writeFileSync, mkdirSync } from "node:fs";
 import sharp from "sharp";
+
+/** A browser of its own for each look. A picture that hangs (picture(), below) leaves its browser unable to
+ *  open another page, so with one browser for the whole file the next look failed before it began: every
+ *  failure of this check on 2026-12-22 and 23, always on main's side. The config's own launch and page
+ *  settings still apply: Playwright gives them to any browser it starts. */
+const test = base.extend({
+  page: async ({ playwright }, give) => {
+    const own = await playwright.chromium.launch();
+    await give(await own.newPage());
+    // a stuck browser may never answer; the worker stops what is left of it when it ends
+    await Promise.race([own.close(), new Promise((done) => setTimeout(done, 10_000))]);
+  },
+});
 
 test.describe.configure({ retries: 0 });
 

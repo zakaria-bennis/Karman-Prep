@@ -326,18 +326,24 @@ export function ExamBanner({
         />
       </span>
       {/* a phone has room for the short name only */}
-      <h2>
-        <span className={styles.long}>Full-length exam</span>
-        <span className={styles.short}>Exam</span> {number}
-      </h2>
+      <div className={styles.examWords}>
+        <h2>
+          <span className={styles.long}>Full-length exam</span>
+          <span className={styles.short}>Exam</span> {number}
+        </h2>
+        {early && <ExamDue due={due} now={now} />}
+      </div>
       {early ? (
-        <ExamDue
-          due={due}
-          now={now}
-          onStart={() => {
+        // an exam on the plan is never locked: it can be started before its day
+        <button
+          type="button"
+          className={`${kit.quiet} ${styles.early}`}
+          onClick={() => {
             if (real) window.location.assign(fullLengthTest(number).path);
           }}
-        />
+        >
+          Start anyway
+        </button>
       ) : over ? (
         <p className={styles.over}>Done</p>
       ) : open ? (

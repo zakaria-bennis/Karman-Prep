@@ -1,6 +1,6 @@
 "use client";
 // What Today has that a class's Homework does not (founder, 2026-12-22): the next workshop, with its
-// Register button, the exam banner's "due" with a small Start anyway, and the way back to a level check
+// Register button, when the exam is due, and the way back to a level check
 // left half way.
 import kit from "@/components/portal-kit/kit.module.css";
 import lib from "./library.module.css";
@@ -109,26 +109,21 @@ export function MoreEndless({
   );
 }
 
-/** "Due Saturday, 4d 13h", and a way to start it early: an exam on the plan is never locked. */
-export function ExamDue({ due, now, onStart }: { due: Date; now: number; onStart: () => void }) {
+/** "Due Saturday 4d 13h", under the exam's name. */
+export function ExamDue({ due, now }: { due: Date; now: number }) {
   const t = cut(due.getTime() - now);
   return (
-    <div className={styles.due}>
-      <p>
-        <small>
-          Due{" "}
-          {t.days >= 6
-            ? due.toLocaleDateString("en-US", { month: "short", day: "numeric" })
-            : due.toLocaleDateString("en-US", { weekday: "long" })}
-        </small>
-        {/* the server and the browser read the time a moment apart */}
-        <b suppressHydrationWarning>
-          {t.days ? `${t.days}d ${t.hours}h` : `${t.hours}h ${t.minutes}m`}
-        </b>
-      </p>
-      <button type="button" onClick={onStart}>
-        Start anyway
-      </button>
-    </div>
+    <p className={styles.due}>
+      <span>
+        Due{" "}
+        {t.days >= 6
+          ? due.toLocaleDateString("en-US", { month: "short", day: "numeric" })
+          : due.toLocaleDateString("en-US", { weekday: "long" })}
+      </span>{" "}
+      {/* the server and the browser read the time a moment apart */}
+      <b suppressHydrationWarning>
+        {t.days ? `${t.days}d ${t.hours}h` : `${t.hours}h ${t.minutes}m`}
+      </b>
+    </p>
   );
 }

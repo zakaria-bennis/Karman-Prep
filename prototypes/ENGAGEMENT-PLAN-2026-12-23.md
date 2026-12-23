@@ -28,6 +28,8 @@ Nothing here is merged or deployed until he says so.
 - **The Daily 10 keeps its start card.** Two taps (25 is a no).
 
 - **No "3 quick questions" shortcut** for the streak (27 is a no).
+- **The exam card's white plate is gone** ("I don't like how jarring the white is"). He left the fix to us: the
+  due day sits under the exam's name, as on every other row, and "Start anyway" is a smaller glass button.
 - **One missed day a week is free.** The first time it happens the student is told, with something nice. The
   Streak saver stays, for a second missed day in the same week.
 
