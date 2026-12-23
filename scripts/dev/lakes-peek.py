@@ -1,4 +1,4 @@
-"""A quick look at a render of the lake, developed roughly as the site does. python lake-peek.py <in.exr> <out.jpg> [brightness]"""
+"""A quick look at a render of a lake, developed roughly as the site does. python lakes-peek.py <in.exr> <out.jpg> [brightness]"""
 import sys
 
 import numpy as np
