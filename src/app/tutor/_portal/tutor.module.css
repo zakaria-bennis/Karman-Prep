@@ -370,7 +370,7 @@ a.row:active {
   font-weight: 600;
 }
 
-/* Session notes: the kept transcript, word for word, opened on demand */
+/* The kept transcript, word for word, opened on demand */
 .transcript {
   padding: 8px 10px;
   border-radius: var(--r-row);

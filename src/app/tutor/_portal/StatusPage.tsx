@@ -6,7 +6,7 @@
 //   Homework      chosen from the session and the last 7 days, ticked. What is ticked is set as the
 //                 status goes out, so the parents are never told of homework that was not
 //   Where         their portal always; Messages and email when the parents have them
-// Under it, the session's notes (StatusNotes.tsx): the draft is made again from them.
+// Under it, the session's transcript when there is one (StatusNotes.tsx).
 // "They didn't come" closes a session with no status at all.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
@@ -270,8 +270,8 @@ export default function StatusPage({
           <small>
             {draft.edited
               ? "Your edits are kept"
-              : draft.polished || draft.fromTranscript
-                ? "Written from your notes"
+              : draft.fromTranscript
+                ? "Written from the transcript"
                 : "Written from the session"}
           </small>
         </header>

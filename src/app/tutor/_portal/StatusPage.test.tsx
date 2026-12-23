@@ -15,11 +15,11 @@ const calls = vi.hoisted(() => ({
 vi.mock("./actions", () => ({ actionAssign: calls.assign }));
 vi.mock("./status-actions", () => ({
   actionDraftStatus: calls.draft,
+  actionFetchTranscript: vi.fn(),
   actionKeepStatus: vi.fn(async () => ({ ok: true })),
   actionNoShow: calls.noShow,
   actionSendStatus: calls.send,
 }));
-vi.mock("./StatusNotes", () => ({ StatusNotes: () => null }));
 vi.mock("./tutorData", async (real) => ({
   ...(await real<typeof import("./tutorData")>()),
   useTutor: () => ({ readOnly: false }),
@@ -109,5 +109,33 @@ describe("sending a status", () => {
     late({ ok: true, value: DRAFT });
     await new Promise((r) => setTimeout(r, 20));
     expect(words).toHaveValue("My own words");
+  });
+});
+
+describe("the session's transcript", () => {
+  it("offers nothing to paste or upload, and says nothing without a transcript", async () => {
+    const { container } = render(<StatusPage bookingId="b1" reviewed={0} onDone={vi.fn()} />);
+    expect(await screen.findAllByRole("textbox")).toHaveLength(1); // the status itself
+    expect(container.querySelector('input[type="file"]')).toBeNull();
+    expect(screen.queryByText("Session transcript")).not.toBeInTheDocument();
+    expect(screen.getByText("Written from the session")).toBeInTheDocument();
+  });
+
+  it("shows the one Zoom sent, and can fetch it again", async () => {
+    calls.draft.mockResolvedValue({
+      ok: true,
+      value: {
+        ...DRAFT,
+        zoom: true,
+        fromTranscript: true,
+        notes: { source: "zoom", body: "Ana: OK, ready.", lines: 1, speakers: ["Ana"] },
+      },
+    });
+    render(<StatusPage bookingId="b1" reviewed={0} onDone={vi.fn()} />);
+    expect(await screen.findByText("Session transcript")).toBeInTheDocument();
+    expect(screen.getByText("From Zoom: 1 line, Ana")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Get it from Zoom" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: /Fireflies/ })).not.toBeInTheDocument();
+    expect(screen.getByText("Written from the transcript")).toBeInTheDocument();
   });
 });

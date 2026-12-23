@@ -3,7 +3,7 @@
 //
 // Drafted from what the portal knows: the last exam, what is weak and what is improving, the plan and what
 // was marked covered, the questions gone through, homework done and set, the next booking, and the
-// session's transcript or notes when there are any (./status.ts, ./status-facts.ts). With an Anthropic key
+// session's transcript when there is one (./status.ts, ./status-facts.ts). With an Anthropic key
 // configured (./ai.ts) the summary is written from the same facts in the founder's way (./status-ai.ts);
 // with none, the draft comes from that structured data alone and costs nothing. When the session ended on the tutor's connected Zoom and no transcript is kept
 // yet, it is fetched first (./zoom.ts).
@@ -71,12 +71,12 @@ export interface StatusDraft extends Status {
   open: number;
   /** The next session with this student (ISO): homework is due that day. */
   nextAt: string | null;
-  /** The kept transcript or notes, word for word (private to the tutor and admins). */
+  /** The kept transcript, word for word (private to the tutor and admins). */
   notes: { source: string; body: string; lines: number; speakers: string[] } | null;
   /** The tutor's own Zoom is connected; a Fireflies key is saved. */
   zoom: boolean;
   fireflies: boolean;
-  /** A transcript or notes were used. */
+  /** A transcript was used. */
   fromTranscript: boolean;
   /** The summary was written by the model, from the facts and any transcript. */
   polished: boolean;

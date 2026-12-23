@@ -192,7 +192,8 @@ perfects before it goes live.
 - **A status is written once**, from Zoom's transcript. No notes box and no second try; the tutor edits it.
 - **Made-up people look real**: a short name, a normal Gmail. The one used is too short for anyone to own.
 - **Icons are reused** from the menus he worked on, each with a color of its own.
-- **Open:** whether the notes and transcript box also goes from Karman's own tutors' status page.
+- **The notes and transcript box is gone from Karman's own tutors' status page too** (founder, 2026-12-23: tutors
+  only assign homework and teach). With no transcript the status is written from the student's record.
 
 ## The laptop picture, fitted (2026-12-22, midnight)
 
