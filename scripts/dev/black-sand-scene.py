@@ -102,7 +102,7 @@ def look(m, x, y, order=1):
 
 # ---- the mountain: its own shape, with rock standing out of it only where it is too steep for stones to lie
 upright = np.rot90(h.relief("cliff_side"))  # its beds stood on end, as the ribs of this rock are
-Y, U = np.meshgrid(np.geomspace(1500, 5100, int(3300 / h.fine)), np.linspace(-1, 1, int(2700 / h.fine)), indexing="ij")
+Y, U = np.meshgrid(np.geomspace(1500, 5100, int(2500 / h.fine)), np.linspace(-1, 1, int(2300 / h.fine)), indexing="ij")
 X = U * Y * 0.585
 Z = land.at(X, Y, 3)
 points = np.stack([X, Y, Z], -1).astype("f4")
@@ -119,7 +119,7 @@ grass = smooth(0.35, 0.75, np.interp(Z, [1, 26, 70, 330], [1.3, 0.85, 0.15, -0.1
 massif = coast.sheet("mountain", *(q[..., k] for k in range(3)), bare=bare, runs=0.5 + 0.13 * thin + 0.13 * broad + 0.12 * band - 0.05 * large, grass=grass, moss=smooth(0.55, 0.85, lie + 0.1 * patches(X, Y, 90, 25)))
 del X, Y, U, Z, points, n, out, lie, large, thin, broad, band, bare, stone, stones, q, grass, hollow
 gc.collect()
-p = coast.Paint("mountain")
+p = coast.Paint("mountain", dots=1024)
 crag = p.mix(0.5, p.scan("cliff_side", "diff", 47, 0.2, True), p.scan("rock_face_03", "diff", 19, 0.9, True))
 crag = p.mix(1.0, p.tone(crag, 0.34, 0.31), (0.92, 0.88, 0.86), "MULTIPLY")
 crack = p.mix(0.5, p.scan("cliff_side", "disp", 47, 0.2, True), p.scan("rock_face_03", "disp", 19, 0.9, True))
@@ -153,13 +153,13 @@ def beach(x, y):
 
 
 detail = h.relief("damp_beach_sand", 120)
-Y, U = np.meshgrid(np.geomspace(2.0, 1250, int(2600 / h.fine)), np.linspace(-1, 1, int(2000 / h.fine)), indexing="ij")
+Y, U = np.meshgrid(np.geomspace(2.0, 1250, int(2100 / h.fine)), np.linspace(-1, 1, int(1700 / h.fine)), indexing="ij")
 X = U * (Y * 0.60 + 1.5)
 Z = beach(X, Y)
 k = 2048 / 1.6
 Z = Z + 0.012 * h.map_coordinates(detail, np.stack([-Y * k % 2048, X * k % 2048]), order=1, mode="grid-wrap") * smooth(40, 8, Y) * smooth(-0.01, 0.06, Z)
 sand = coast.sheet("sand", X, Y, Z)
-p = coast.Paint("sand")
+p = coast.Paint("sand", dots=2048)
 near, wide = p.scan("damp_beach_sand", "diff", 1.6), p.scan("coast_sand_02", "diff", 15, 0.4)
 c = p.mix(0.45, p.tone(near, 0.22, 0.105), p.tone(wide, 0.22, 0.085))
 c = p.mix(1.0, c, (0.92, 0.97, 1.06), "MULTIPLY")
@@ -229,6 +229,8 @@ deep = kit.mesh("floor", [(-60000, 150, -2.5), (60000, 150, -2.5), (60000, 60000
 p = coast.Paint("floor")
 deep.data.materials.append(p.finish((0.012, 0.026, 0.032, 1), 1.0))
 
+del land, X, Y, Z, film, rough, short, gust, ahead, q
+h._reliefs.clear()
 if h.light == "night":
     coast.stars(64.25, 3, 2.0, left=106, high=27, power=1.0)
 else:

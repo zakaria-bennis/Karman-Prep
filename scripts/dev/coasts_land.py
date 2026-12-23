@@ -175,7 +175,9 @@ def sheet(name, x, y, z, **fields):
 class Paint:
     """A material, one node at a time."""
 
-    def __init__(self, name, material=None):
+    def __init__(self, name, material=None, dots=0):
+        """`dots`: how many across its scans need be, for things far away; 0 leaves them as they are."""
+        self.dots = dots
         self.m = material or bpy.data.materials.new(name)
         self.m.use_nodes = True
         self.t = self.m.node_tree
@@ -225,6 +227,8 @@ class Paint:
         img = bpy.data.images.load(f"{folder}/{next(f for f in sorted(os.listdir(folder)) if f'_{what}' in f)}", check_existing=True)
         if what != "diff":
             img.colorspace_settings.name = "Non-Color"
+        if self.dots and img.size[0] > self.dots:
+            img.scale(self.dots, self.dots)
         place = self.node("Mapping", self.node("NewGeometry").outputs["Position"])
         place.inputs["Rotation"].default_value = (0, 0, turn)
         place.inputs["Scale"].default_value = (1 / metres,) * 3
@@ -442,4 +446,8 @@ def photograph(out, width, height, samples, eye, pitch, half, night=False):
         r = bpy.context.scene.render
         r.use_border = r.use_crop_to_border = True
         r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = map(float, os.environ["CROP"].split(","))
+    import gc
+
+    gc.collect()
+    bpy.context.scene.cycles.denoising_quality = "BALANCED"  # at this size the best one needs 2 GB more
     kit.render(out, width, height, samples, eye, pitch, half, clear=night)
