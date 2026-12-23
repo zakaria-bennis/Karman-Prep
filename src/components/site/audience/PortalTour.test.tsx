@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-// The five points and their screens: each point has its own real screen, the next comes when the ring
-// closes, and a press or an arrow key shows a point and stops the turning.
+// The five points and their screens: each point has its own real screen, the next comes when the clock
+// ends, and a press or an arrow key shows a point and stops the turning.
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { fireEvent, render, screen } from "@testing-library/react";
@@ -19,12 +19,12 @@ const rows = pairs(section(113).rows);
 const alts = list(section(142).screens);
 const draw = () => render(<PortalTour rows={rows} alts={alts} label="Points" />).container;
 const chosen = () => screen.getByRole("tab", { selected: true }).querySelector("b")?.textContent;
-const ring = (c: HTMLElement) => c.querySelector(".pt-ring");
-/** The ring closes: the event under both of its names, since jsdom has React listen for the old one. */
-const close = (c: HTMLElement) => {
-  const on = ring(c)!;
+const clock = (c: HTMLElement) => c.querySelector(".pt-clock");
+/** The clock ends: the event under both of its names, since jsdom has React listen for the old one. */
+const end = (c: HTMLElement) => {
+  const on = clock(c)!;
   for (const name of ["animationend", "webkitAnimationEnd"])
-    if (ring(c) === on) fireEvent(on, new Event(name, { bubbles: true }));
+    if (clock(c) === on) fireEvent(on, new Event(name, { bubbles: true }));
 };
 
 describe("PortalTour", () => {
@@ -38,10 +38,10 @@ describe("PortalTour", () => {
         );
   });
 
-  it("turns to the next when the ring closes, and round to the first", () => {
+  it("turns to the next when the clock ends, and round to the first", () => {
     const c = draw();
     for (const [name] of [...rows.slice(1), rows[0]]) {
-      close(c);
+      end(c);
       expect(chosen()).toBe(name);
     }
   });
@@ -50,7 +50,7 @@ describe("PortalTour", () => {
     const c = draw();
     fireEvent.click(screen.getByRole("tab", { name: new RegExp(rows[2][0]) }));
     expect(chosen()).toBe(rows[2][0]);
-    expect(ring(c)).toBeNull();
+    expect(clock(c)).toBeNull();
     expect(
       [...c.querySelectorAll(".pt-desk .mac-screen img")].map((i) => i.getAttribute("alt"))
     ).toEqual(alts.map((a, i) => (i === 2 ? a : "")));

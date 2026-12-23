@@ -24,7 +24,7 @@ import type { Go } from "./go";
 import { HomeworkList } from "./HomeworkList";
 import { AddSession } from "./OwnSession";
 import { StudentFacts } from "./StudentFacts";
-import { Habits, LastExam, MyNotes } from "./StudentPanels";
+import { LastExam, MyNotes } from "./StudentPanels";
 import { Blank, TeachList, type TeachItem } from "./TeachList";
 import { dateLong, dayIn, useTutor } from "./tutorData";
 import { usePlan } from "./usePlan";
@@ -170,7 +170,7 @@ function PlanView({
           promised={v.promised}
           empty={{
             title: "Nothing to teach from yet",
-            line: `What ${v.first} misses in practice shows here, the most points first.`,
+            line: `What ${v.first} misses in practice shows here.`,
           }}
         >
           {(booking || questions) && (
@@ -189,14 +189,14 @@ function PlanView({
           )}
           {!data.readOnly && v.track === "code" && (
             <button type="button" className={kit.quiet} onClick={onStatus}>
-              Write to the parents
+              Write to parents
             </button>
           )}
         </TeachList>
         <MyNotes v={v} />
       </div>
       <div>
-        <Habits findings={v.findings} first={v.first} />
+        <LastExam exam={v.exam} />
         <section className={`${glass} ${s.panel}`} aria-labelledby="hw">
           <header>
             <h2 id="hw">Homework</h2>
@@ -221,7 +221,6 @@ function PlanView({
             <HomeworkList rows={v.homework} readOnly={data.readOnly} onChanged={onChanged} />
           )}
         </section>
-        <LastExam exam={v.exam} />
       </div>
     </div>
   );

@@ -114,6 +114,7 @@
 }
 
 .seats b {
+  white-space: nowrap;
   font: 400 24px/1 var(--font-serif);
   font-variant-numeric: lining-nums;
 }

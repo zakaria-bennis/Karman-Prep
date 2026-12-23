@@ -226,7 +226,7 @@ textarea.words:focus-visible,
   }
 }
 
-/* an outside tutor's status: when it was and what was taught, beside the words */
+/* an outside tutor's status: the words, then when it was and what was taught beside them */
 .write {
   display: grid;
   gap: 24px;
@@ -269,28 +269,37 @@ textarea.words:focus-visible,
   font: 500 16px/1.4 var(--font-sans);
 }
 
-/* Send stays in reach while a long status scrolls under it */
+/* the words scroll inside their own edge, whole lines at a time, so the button under them is always in view
+   and never lies over them. --rest is what else the form shows with them */
+.write textarea.words {
+  --rest: 386px;
+  max-height: calc(100dvh - var(--rest));
+  max-height: calc(16px + round(down, 100dvh - var(--rest), 24px));
+  line-height: 24px;
+  resize: none;
+}
+
+/* the ways to send it, under the words */
 .sendBar {
-  position: sticky;
-  bottom: 12px;
-  z-index: 1;
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
-  padding: 10px;
-  border-radius: 14px;
-  box-shadow: inset 0 0 0 1px var(--lens-edge);
-  /* it lies inside a pane of glass, where a blur has nothing to blur, so it is nearly solid */
-  background: rgb(255 251 244 / 0.96);
 }
 
-[data-mode="dark"] .sendBar {
-  background: rgb(24 28 48 / 0.97);
+@media (max-width: 599px) {
+  .sendBar > button {
+    flex: 1 1 auto;
+  }
+
+  .sendBar > button:first-of-type {
+    flex-basis: 100%;
+  }
 }
 
-@media (max-width: 959px) {
-  .sendBar {
-    bottom: calc(var(--bar-h, 72px) + 12px);
+@media (min-width: 1024px) {
+  .write textarea.words {
+    --rest: 272px;
   }
 }
 
@@ -333,6 +342,6 @@ textarea.words:focus-visible,
 
 @media (min-width: 1024px) {
   .write {
-    grid-template-columns: minmax(300px, 2fr) 3fr;
+    grid-template-columns: 3fr minmax(300px, 2fr);
   }
 }

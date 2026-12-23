@@ -18,9 +18,6 @@ const ROSTER = [
   ["Eli Brandt", 1400, 143, 2, 2, 0, null],
   ["Noor Haddad", 1390, 171, 20, 1, 0, null],
   ["Camille Ford", 1380, 96, 26, 1, 0, null],
-  ["Marcus Bell", 1350, 128, 7, 2, 0, null],
-  ["Hana Ito", 1340, 151, 4, 1, 0, null],
-  ["Gabriel Nunes", 1310, 88, 30, 1, 0, null],
   ["Wyatt Greer", 1300, 12, 118, 0, 2, "homework"],
 ] as const;
 const DATES = ["2027-03-13", "2027-05-01", "2027-03-13", "2027-06-05"];
@@ -30,7 +27,7 @@ const ZOOM = "https://us02web.zoom.us/j/84031557291";
 
 /** When the tutor meets them, in hours from the next full hour; Maya's is the next one, or, looking back
  *  on it (`after`), the one that has just ended. */
-const MEETS = [1, 3, 25, 27, 49, 52, 73, 76, 97, 99];
+const MEETS = [1, 3, 25, 27, 49, 52, 73];
 const hour = (now: number) => Math.ceil(now / HOUR) * HOUR;
 
 function sessions(now: number, after: boolean): TutorSession[] {
@@ -51,7 +48,7 @@ function sessions(now: number, after: boolean): TutorSession[] {
   });
   return [
     // last week's: all sent but the two just held
-    ...MEETS.map((h, i) => one(i, h - 168, i < 8)),
+    ...MEETS.map((h, i) => one(i, h - 168, i < MEETS.length - 2)),
     ...MEETS.map((h, i) => (after && i === 0 ? one(0, -2) : one(i, h))),
     ...MEETS.map((h, i) => one(i, h + (after && i === 0 ? 165 : 168))),
   ].sort((a, b) => a.start.localeCompare(b.start));
@@ -142,7 +139,6 @@ export function sampleStudent(now: number, after: boolean): StudentView {
         { name: "Percentages", points: 20, missed: 2, total: 3 },
         { name: "Boundaries: sentences", points: 20, missed: 2, total: 4 },
       ],
-      slow: { count: 6, of: 98, domains: [{ name: "Advanced Math", slow: 4, total: 13 }] },
     },
     findings: {
       teach: [
@@ -164,18 +160,7 @@ export function sampleStudent(now: number, after: boolean): StudentView {
           9
         ),
       ],
-      habits: [
-        {
-          id: "changes-hurt",
-          title: "Changing answers",
-          says: "Maya changed 11 answers this month. Eight of them were right before.",
-          todo: "Ask why before each change.",
-          pairs: [
-            { name: "Right before", value: 8 / 11, say: "8" },
-            { name: "Right after", value: 3 / 11, say: "3" },
-          ],
-        },
-      ],
+      habit: "changes-hurt",
       answers: 640,
     },
     flagged: [],
@@ -212,14 +197,6 @@ export function sampleStudent(now: number, after: boolean): StudentView {
         dueOn: day(-1),
         state: "done",
         doneAt: new Date(now - 20 * HOUR).toISOString(),
-        mine: true,
-      },
-      {
-        id: "h3",
-        title: "Transitions: contrast",
-        dueOn: day(-3),
-        state: "done",
-        doneAt: new Date(now - 4 * DAY).toISOString(),
         mine: true,
       },
     ],

@@ -2,8 +2,8 @@
 // one-on-one student struggled on the most; their score and whatnot on their most recent
 // full-length exam; just what they're struggling on... in easy-to-understand formats").
 // What to teach, and why, is ./findings.ts. Pure, so it is unit-tested (brief.test.ts):
-//   examGlance   the latest full-length exam: total, the two sections, the change, the skills that
-//                cost the most points, and where the student ran slow
+//   examGlance   the latest full-length exam: total, the two sections, the change, and the skills
+//                that cost the most points
 //   spread       a class's latest exam totals, low to high, with the middle one
 //   Plan         "Next lesson": the tutor's own ordered list, started from the brief
 import type { ExamResult } from "@/lib/exams/result";
@@ -18,8 +18,6 @@ export interface ExamGlance {
   math: { score: number; change: number | null };
   /** The skills whose misses cost the most points, most first, four at most. */
   costly: { name: string; points: number; missed: number; total: number }[];
-  /** Questions that ran far over their expected time, of all answered. */
-  slow: { count: number; of: number; domains: { name: string; slow: number; total: number }[] };
 }
 
 export function examGlance(
@@ -27,7 +25,6 @@ export function examGlance(
   before: ExamResult | null
 ): ExamGlance {
   const r = latest.result;
-  const marks = r.pacing?.modules.flatMap((m) => m.marks) ?? [];
   const diff = (now: number, then: number | undefined) =>
     then === undefined ? null : Math.round(now - then);
   return {
@@ -40,11 +37,6 @@ export function examGlance(
       .filter((s) => s.points > 0)
       .slice(0, 4)
       .map((s) => ({ name: s.name, points: s.points, missed: s.missed, total: s.total })),
-    slow: {
-      count: marks.filter((m) => m === "slow").length,
-      of: marks.filter((m) => m !== "blank").length,
-      domains: (r.pacing?.domains ?? []).slice(0, 2),
-    },
   };
 }
 

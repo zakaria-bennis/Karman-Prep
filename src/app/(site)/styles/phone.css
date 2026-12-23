@@ -7,6 +7,8 @@
   --band: calc(var(--pw) * 0.014);
   --bez: calc(var(--pw) * 0.03);
   --r: calc(var(--pw) * 0.19);
+  /* one of the screen's own points: it is 402 of them wide */
+  --pt: calc(var(--pw) * 0.912 / 402);
   position: relative;
   flex: none;
   width: var(--pw);

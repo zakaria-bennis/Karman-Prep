@@ -6,60 +6,23 @@
 // on a MacBook, or in the iPhone frame on a phone. It turns to the next by itself while it is on
 // screen. The pointer or the keyboard on it holds it, a press on a point shows that one and stops the
 // turning for good, and with less motion it never turns.
-//   The ring drawing itself round a point's symbol is the clock: the next point comes when it closes.
-import {
-  useEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-  type KeyboardEvent,
-  type ReactNode,
-} from "react";
+//   The clock is an animation nobody sees (.pt-clock): holding the show pauses it, and the next point comes
+// when it ends.
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { Sticker } from "@/app/dashboard/student/_portal/stickers";
 import { Mark } from "@/app/tutor/_portal/marks";
 import MacFrame from "@/components/site/MacFrame";
-import PhoneFrame from "@/components/site/PhoneFrame";
+import PhoneFrame, { PhoneStatus } from "@/components/site/PhoneFrame";
 
 /** The points in their order, each with its screen's file name, its symbol and that symbol's own color.
  *  The symbols are the portals' own menu icons (stickers.tsx, marks.tsx). */
 export const POINTS = [
-  { shot: "prepare", color: "#4f7fc4", icon: <Sticker name="library" size={28} /> },
-  { shot: "session", color: "#e2772e", icon: <Sticker name="mistakes" size={28} /> },
-  { shot: "parents", color: "#e8588a", icon: <Mark name="statuses" size={28} /> },
-  { shot: "students", color: "#8d7bea", icon: <Mark name="students" size={28} /> },
-  { shot: "progress", color: "#2f9e6f", icon: <Sticker name="progress" size={28} /> },
+  { shot: "prepare", color: "#4f7fc4", icon: <Sticker name="library" size={44} /> },
+  { shot: "session", color: "#e2772e", icon: <Sticker name="mistakes" size={44} /> },
+  { shot: "parents", color: "#e8588a", icon: <Mark name="statuses" size={44} /> },
+  { shot: "students", color: "#8d7bea", icon: <Mark name="students" size={44} /> },
+  { shot: "progress", color: "#2f9e6f", icon: <Sticker name="progress" size={44} /> },
 ] as const;
-
-function Symbol({
-  icon,
-  color,
-  turning,
-  onDone,
-}: {
-  icon: ReactNode;
-  color: string;
-  turning: boolean;
-  onDone: () => void;
-}) {
-  return (
-    <span className="pt-sym" style={{ "--mark": color } as CSSProperties} aria-hidden="true">
-      <svg viewBox="0 0 48 48">
-        <circle className="pt-disc" cx="24" cy="24" r="22" />
-        {turning && (
-          <circle
-            className="pt-ring"
-            cx="24"
-            cy="24"
-            r="22"
-            pathLength={1}
-            onAnimationEnd={onDone}
-          />
-        )}
-      </svg>
-      {icon}
-    </span>
-  );
-}
 
 export default function PortalTour({
   rows,
@@ -127,18 +90,27 @@ export default function PortalTour({
             tabIndex={i === at ? 0 : -1}
             onClick={() => show(i)}
           >
-            <Symbol
-              icon={POINTS[i]?.icon}
-              color={POINTS[i]?.color ?? ""}
-              turning={turns && i === at}
-              onDone={() => setAt((i + 1) % rows.length)}
-            />
+            <span
+              className="pt-sym"
+              style={{ "--mark": POINTS[i]?.color } as CSSProperties}
+              aria-hidden="true"
+            >
+              {POINTS[i]?.icon}
+            </span>
             <span className="pt-say">
               <b>{name}</b>
               <small>{line}</small>
             </span>
           </button>
         ))}
+        {turns && (
+          <i
+            key={at}
+            className="pt-clock"
+            aria-hidden="true"
+            onAnimationEnd={() => setAt((at + 1) % rows.length)}
+          />
+        )}
       </div>
       <div className="pt-screen" role="tabpanel" id="pt-screen" aria-labelledby={`pt-${at}`}>
         <div className="pt-desk">
@@ -150,8 +122,8 @@ export default function PortalTour({
                 alt={i === at ? alts[i] : ""}
                 aria-hidden={i !== at || undefined}
                 data-on={i === at || undefined}
-                width={1104}
-                height={714}
+                width={1240}
+                height={802}
                 loading="lazy"
                 decoding="async"
               />
@@ -161,6 +133,7 @@ export default function PortalTour({
         <div className="pt-phone">
           <PhoneFrame>
             <div className="scr-host">
+              <PhoneStatus />
               {POINTS.map((p, i) => (
                 <img
                   key={p.shot}
@@ -168,8 +141,8 @@ export default function PortalTour({
                   alt={i === at ? alts[i] : ""}
                   aria-hidden={i !== at || undefined}
                   data-on={i === at || undefined}
-                  width={440}
-                  height={956}
+                  width={320}
+                  height={701}
                   loading="lazy"
                   decoding="async"
                 />

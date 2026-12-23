@@ -35,7 +35,7 @@ const view = {
       { name: "Verb tense", missed: 1, of: 10 },
       { name: "Radians", missed: 5, of: 6 },
     ],
-    habits: [{ id: "slips" }],
+    habit: "slips",
   },
   homework: [
     { title: "Practice: Radians", state: "done", doneAt: "2026-12-19T00:00:00Z" },

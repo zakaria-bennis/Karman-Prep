@@ -522,7 +522,7 @@ note: ${GP.without}
 
 ## 113 Tutors: what you get
 headline: You teach. We take the notes.
-rows: Prepare in minutes = Open a student and see what to teach next, how they work, and what cost them points on their last practice test. | Go over mistakes together = Every question they missed, on the same screen they practice on. Then set the homework, and see when they finish it. | Keep parents updated = We write the status email for you, based on the session. Edit it, then send it to the parents in one click. | All your students, one screen = Scores, homework, practice and test dates. Anyone falling behind is at the top. | Practice that works = Daily questions, timed sets and full-length tests, each backed by a published study.
+rows: Prepare in minutes = Open a student and see what to teach next, which homework is done, and what cost them points on their last practice test. | Go over mistakes together = Every question they missed, on the same screen they practice on. Then set the homework, and see when they finish it. | Keep parents updated = We write the status email for you, based on the session. Edit it, then send it to the parents in one click. | All your students, one screen = Scores, homework, practice and test dates. Anyone falling behind is at the top. | Practice that works = Daily questions, timed sets and full-length tests, each backed by a published study.
 research link: See the research behind it
 
 ## 114 Tutors: close
@@ -546,7 +546,7 @@ sample: A sample school. Every name and number here is made up.
 
 ## 142 Tutors: the portal's screens
 opening: A student's page in the tutor portal: a predicted 1430, the SAT date, this week's practice, the next session with a button to join it, and the next lesson. | The status email to that student's parents, already written.
-screens: A student's page: a predicted 1430, four hours of practice this week, the next session with a button to join it, the three skills of the next lesson, a habit that costs points, and the homework. | A session: the student's mistakes grouped by domain and skill, each with where it was made, a graph, the question with the student's answer and the right one, and the explanation. | The status email to the parents, written from the skills taught, the last practice exam and the homework being set. | Ten students on one screen, predicted 1300 to 1470, each with an SAT date, homework, this week's questions, their next session and whether they are on track. | A student's progress: a predicted 1430, up from 1290 in two months, with a calendar of the days practiced.
+screens: A student's page: a predicted 1430, four hours of practice this week, the next session with a button to join it, the three skills of the next lesson, the last practice exam with the skills that lost the most points, and the homework. | A session: the student's mistakes grouped by domain and skill, each with where it was made, a graph, the question with the student's answer and the right one, and the explanation. | The status email to the parents, written from the skills taught, the last practice exam and the homework being set. | Seven students on one screen, predicted 1300 to 1470, each with an SAT date, homework, this week's questions, their next session and whether they are on track. | A student's progress: a predicted 1430, up from 1290 in two months, with a calendar of the days practiced.
 sample: The students are made up. The portal is real.
 
 ## 144 Tutors: teach for us

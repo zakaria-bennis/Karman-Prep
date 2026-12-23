@@ -20,7 +20,7 @@ const view = {
       { name: B, missed: 3, of: 8 },
       { name: C, missed: 2, of: 5 },
     ],
-    habits: [],
+    habit: null,
     answers: 60,
   },
   homework: [{ title: `Practice: ${B}`, state: "open", doneAt: null, mine: true }],

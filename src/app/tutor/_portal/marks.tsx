@@ -33,23 +33,24 @@ const ART: Partial<Record<TutorPage, ReactNode>> = {
       <path d="M6 20.500h12" strokeOpacity="0.6" />
     </>
   ),
-  // two people, one in front: the students. The For tutors page gives it a color of its own (--mark)
+  // two people: the one in front whole, the one behind only where they show, so no line crosses another.
+  // The For tutors page gives them a color of their own (--mark)
   students: (
     <>
-      <circle cx="15.800" cy="8" r="2.700" {...WASH} />
-      <path d="M11.600 19.500c.4-3.300 2-5 4.200-5s3.800 1.700 4.200 5" {...WASH} />
+      <path d="M15.300 4.900a3.300 3.300 0 0 1 0 6.400" />
+      <path d="M17.200 14.300c2.400.7 3.900 2.700 4.200 5.700" />
       <circle
         data-move="pop"
-        cx="8.600"
-        cy="9.300"
-        r="3.100"
+        cx="9"
+        cy="8.100"
+        r="3.600"
         fill="var(--mark, #2f9e6f)"
-        fillOpacity="0.3"
+        fillOpacity="0.45"
       />
       <path
-        d="M3.600 20.500c.5-3.800 2.400-5.900 5-5.900s4.500 2.100 5 5.900Z"
+        d="M2.600 20c.5-3.900 2.900-6 6.400-6s5.900 2.100 6.400 6Z"
         fill="var(--mark, #2f9e6f)"
-        fillOpacity="0.3"
+        fillOpacity="0.45"
       />
     </>
   ),

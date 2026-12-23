@@ -10,13 +10,8 @@ vi.mock("@/lib/tutor-portal/access", () => ({
   teachable: vi.fn(async (_: unknown, ids: string[]) => ids.filter((id) => id === "mine")),
   leadsClass: vi.fn(async (_: unknown, id: string) => id === CLASS),
 }));
-vi.mock("@/lib/tutor-portal/load", () => ({
-  people: vi.fn(async (ids: string[]) =>
-    ids.map((id) => ({ id: `u-${id}`, clerk_id: id, first_name: "Ana", last_name: null }))
-  ),
-}));
 vi.mock("@/lib/tutor-portal/findings-server", () => ({
-  loadFindings: vi.fn(async () => ({ teach: [], habits: [], answers: 0 })),
+  loadFindings: vi.fn(async () => ({ teach: [], habit: null, answers: 0 })),
   loadClassFindings: vi.fn(async () => []),
 }));
 

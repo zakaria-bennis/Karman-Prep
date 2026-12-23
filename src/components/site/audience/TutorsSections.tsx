@@ -6,7 +6,7 @@
 // Every price comes from offer.ts; words from site-copy.ts sections 111 to 114, 142 and 144.
 import { Arrow, Btn } from "@/components/site/parts";
 import MacFrame from "@/components/site/MacFrame";
-import PhoneFrame from "@/components/site/PhoneFrame";
+import PhoneFrame, { PhoneStatus } from "@/components/site/PhoneFrame";
 import { ROUTES } from "@/components/site/routes";
 import { CONTACT } from "@/lib/marketing/offer";
 import { list, pairs, section } from "@/lib/marketing/site-copy";
@@ -46,18 +46,19 @@ export default function TutorsSections({ start }: { start: string }) {
               <img
                 src="/site/tutors/prepare-desk.webp"
                 alt={onMac}
-                width={1104}
-                height={714}
+                width={1240}
+                height={802}
                 decoding="async"
               />
             </MacFrame>
             <PhoneFrame>
               <div className="scr-host">
+                <PhoneStatus />
                 <img
                   src="/site/tutors/parents-phone.webp"
                   alt={onPhone}
-                  width={440}
-                  height={956}
+                  width={320}
+                  height={701}
                   decoding="async"
                 />
               </div>

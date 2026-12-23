@@ -177,7 +177,7 @@ export async function loadStudentView(
         .eq("student_user_id", userId)
         .limit(1)
     ),
-    loadFindings({ clerkId, first }, nowMs),
+    loadFindings(clerkId, nowMs),
     rows<{ body: string }>(
       d
         .from("tutor_private_notes")

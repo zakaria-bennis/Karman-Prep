@@ -182,7 +182,7 @@ perfects before it goes live.
 
 ## A laptop, a phone, and a fuller tutor portal (2026-12-22, near midnight)
 
-- **The opening of For tutors** is a real MacBook with the portal, and a phone at its bottom left with the status.
+- **The opening of For tutors** is a real MacBook with the portal, and a phone at its bottom right with the status.
   The MacBook is a licensed 3D model, credited (`public/site/tutors/CREDITS.md`), never drawn from memory.
 - **Next, not last.** "Next lesson" lists what is still to be taught, never what is done. The next session and its
   "Click to join" button replace "Last on" everywhere.
@@ -193,3 +193,15 @@ perfects before it goes live.
 - **Made-up people look real**: a short name, a normal Gmail. The one used is too short for anyone to own.
 - **Icons are reused** from the menus he worked on, each with a color of its own.
 - **Open:** whether the notes and transcript box also goes from Karman's own tutors' status page.
+
+## The laptop picture, fitted (2026-12-22, midnight)
+
+- **The laptop has no keyboard** and is seen straight on. The screen runs under the bezel, which cuts its corners;
+  no corner is rounded twice. Nothing on a pictured screen is cut off, least of all a button.
+- **The phone is big enough to read** and stands at the laptop's bottom right.
+- **Menu icons stand alone**: no circle or color behind them.
+- **"Today at 5 PM"**, one line and large. The join button is a white outline in the corner of its card.
+- **A line on a tutor's screen must be something to act on.** "How Maya works" and "After that" were neither, so
+  both are gone. The last exam and the skills that lost the most points stand there instead.
+- **Bars are the main button's yellow**, growing stronger toward their end, in every portal.
+- **Where a mistake was made** uses the plain Homework pictures, not the big practice ones.

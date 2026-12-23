@@ -257,6 +257,68 @@ export function CodeStatus({
       </header>
       <div className={st.write}>
         <div>
+          {sends && (
+            <label className={st.to}>
+              Parents&apos; email
+              <input
+                type="email"
+                value={email}
+                autoComplete="off"
+                placeholder="name@gmail.com"
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </label>
+          )}
+          <textarea
+            className={st.words}
+            value={text}
+            aria-label="Status"
+            aria-busy={asking}
+            maxLength={3800}
+            readOnly={readOnly || busy}
+            onChange={(e) => setOwn(e.target.value)}
+          />
+          {asking && own === null && (
+            <p className={s.quiet} role="status">
+              Checking Zoom for the transcript. This is written from {v.first}&apos;s practice.
+            </p>
+          )}
+          {own !== null && (
+            <button type="button" className={s.more} disabled={busy} onClick={() => setOwn(null)}>
+              Undo my changes
+            </button>
+          )}
+          <div className={st.sendBar}>
+            {said && <Say tone={said.tone}>{said.text}</Say>}
+            {sends && (
+              <button
+                type="button"
+                className={kit.go}
+                disabled={!ready || !EMAIL.test(email.trim())}
+                onClick={() => void send()}
+              >
+                {homework.length > 0 && !set ? "Send and set homework" : "Send"}
+              </button>
+            )}
+            <button
+              type="button"
+              className={sends ? kit.quiet : kit.go}
+              disabled={!ready}
+              onClick={() => void byHand("mail")}
+            >
+              Open in my email
+            </button>
+            <button
+              type="button"
+              className={kit.quiet}
+              disabled={!ready}
+              onClick={() => void byHand("copy")}
+            >
+              Copy it
+            </button>
+          </div>
+        </div>
+        <div>
           <div className={st.when}>
             <label>
               Day
@@ -333,68 +395,6 @@ export function CodeStatus({
               />
             </div>
           )}
-        </div>
-        <div>
-          {sends && (
-            <label className={st.to}>
-              Parents&apos; email
-              <input
-                type="email"
-                value={email}
-                autoComplete="off"
-                placeholder="name@gmail.com"
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </label>
-          )}
-          <textarea
-            className={st.words}
-            value={text}
-            aria-label="Status"
-            aria-busy={asking}
-            maxLength={3800}
-            readOnly={readOnly || busy}
-            onChange={(e) => setOwn(e.target.value)}
-          />
-          {asking && own === null && (
-            <p className={s.quiet} role="status">
-              Checking Zoom for the transcript. This is written from {v.first}&apos;s practice.
-            </p>
-          )}
-          {own !== null && (
-            <button type="button" className={s.more} disabled={busy} onClick={() => setOwn(null)}>
-              Undo my changes
-            </button>
-          )}
-          <div className={st.sendBar}>
-            {said && <Say tone={said.tone}>{said.text}</Say>}
-            {sends && (
-              <button
-                type="button"
-                className={kit.go}
-                disabled={!ready || !EMAIL.test(email.trim())}
-                onClick={() => void send()}
-              >
-                {homework.length > 0 && !set ? "Send and set homework" : "Send"}
-              </button>
-            )}
-            <button
-              type="button"
-              className={sends ? kit.quiet : kit.go}
-              disabled={!ready}
-              onClick={() => void byHand("mail")}
-            >
-              Open in my email
-            </button>
-            <button
-              type="button"
-              className={kit.quiet}
-              disabled={!ready}
-              onClick={() => void byHand("copy")}
-            >
-              Copy it
-            </button>
-          </div>
         </div>
       </div>
     </section>

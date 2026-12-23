@@ -113,7 +113,7 @@ export function statusFacts(v: Facts, now = Date.now()): StatusFacts {
       .filter((t) => !better.has(t.name))
       .slice(0, 4)
       .map((t) => ({ skill: t.name, missed: t.missed, of: t.of })),
-    habit: HABITS[v.findings?.habits[0]?.id ?? ""] ?? null,
+    habit: HABITS[v.findings?.habit ?? ""] ?? null,
     sat: v.testDate && Date.parse(v.testDate) > now ? v.testDate.slice(0, 10) : null,
   };
 }

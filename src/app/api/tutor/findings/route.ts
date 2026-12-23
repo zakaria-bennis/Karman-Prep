@@ -8,7 +8,6 @@ import { z } from "zod";
 import { leadsClass, teachable, tutorCaller } from "@/lib/tutor-portal/access";
 import { loadClassFindings, loadFindings } from "@/lib/tutor-portal/findings-server";
 import type { ClassFinding, Findings } from "@/lib/tutor-portal/findings";
-import { people } from "@/lib/tutor-portal/load";
 
 export interface FindingsReply {
   /** By Clerk id; null when that student's answers could not be read. */
@@ -38,20 +37,8 @@ export async function GET(req: NextRequest) {
       parsed.data.classes.map((id) => leadsClass(caller, id).then((ok) => (ok ? [id] : [])))
     ).then((x) => x.flat()),
   ]);
-  const who = await people(mine, "clerk_id");
   const [students, classes] = await Promise.all([
-    Promise.all(
-      who.map(
-        async (p) =>
-          [
-            p.clerk_id,
-            await loadFindings({
-              clerkId: p.clerk_id,
-              first: p.first_name?.trim() || "This student",
-            }),
-          ] as const
-      )
-    ),
+    Promise.all(mine.map(async (id) => [id, await loadFindings(id)] as const)),
     Promise.all(led.map(async (id) => [id, await loadClassFindings(id)] as const)),
   ]);
   const reply: FindingsReply = {

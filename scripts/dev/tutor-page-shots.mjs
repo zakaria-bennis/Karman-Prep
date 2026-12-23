@@ -13,33 +13,32 @@ const OUT = "public/site/tutors";
 mkdirSync(OUT, { recursive: true });
 
 const TUTOR = "/dev/tutor-tour?sample=1";
-/** Wide enough for the graph beside its question, and for every column of Students. */
-const WIDE = { viewport: { width: 1240, height: 802 }, deviceScaleFactor: 1.8 };
 /** place: which of the night film's five it stands in (src/lib/film/clips.ts). */
 const SHOTS = {
-  students: { path: `${TUTOR}&page=students`, place: 4, desk: WIDE },
-  prepare: { path: `${TUTOR}&student=sample-0`, place: 1 },
+  students: { path: `${TUTOR}&page=students`, place: 4 },
+  // the page ends with its buttons: My notes, further down, is left out of the picture
+  prepare: { path: `${TUTOR}&student=sample-0`, place: 1, below: "section:has(#mine)" },
   session: {
     path: `${TUTOR}&student=sample-0&session=review`,
     place: 2,
     press: ["Show answer"],
-    desk: WIDE,
   },
   parents: {
     path: `${TUTOR}&after=1&student=sample-0&view=statuses`,
     place: 3,
-    // a desktop from the form's own top, a phone from the words
-    hide: "section:has(> header > #write) > div > :first-child",
-    top: { desk: "section:has(> header > #write)", phone: 'textarea[aria-label="Status"]' },
+    // from the form's own top, on the narrowest phone: it stands in the hero, where its words are read
+    phone: { width: 320, height: 701 },
+    top: "section:has(> header > #write)",
   },
   progress: { path: "/dev/shell?real=0&page=progress", place: 0, press: ["2 months"] },
 };
 const SIZES = {
   // the MacBook's own screen shape (MacFrame.tsx)
-  desk: { viewport: { width: 1104, height: 714 }, deviceScaleFactor: 2 },
+  desk: { viewport: { width: 1240, height: 802 }, deviceScaleFactor: 1.8 },
   phone: {
-    viewport: { width: 440, height: 956 },
-    deviceScaleFactor: 2,
+    // the iPhone frame's own screen shape
+    viewport: { width: 375, height: 822 },
+    deviceScaleFactor: 2.4,
     isMobile: true,
     hasTouch: true,
   },
@@ -48,7 +47,7 @@ const HIDE = `nextjs-portal, [aria-label="Demo switches"] { display: none !impor
   *, *::before, *::after { caret-color: transparent !important }`;
 
 /** The height of the iPhone frame's Dynamic Island and the air round it, in the page's own pixels. */
-const INSET = 54;
+const INSET = 46;
 
 const browser = await chromium.launch({
   args: ["--disable-3d-apis"],
@@ -59,7 +58,8 @@ for (const [size, view] of Object.entries(SIZES)) {
   for (const [name, shot] of Object.entries(SHOTS)) {
     if (only && !only.split(",").includes(name)) continue;
     const ctx = await browser.newContext({
-      ...(shot[size] ?? view),
+      ...view,
+      ...(size === "phone" && shot.phone ? { viewport: shot.phone } : {}),
       colorScheme: "dark",
       timezoneId: "America/Los_Angeles",
     });
@@ -73,9 +73,22 @@ for (const [size, view] of Object.entries(SIZES)) {
       });
     }, shot.place);
     const page = await ctx.newPage();
+    // the strip along an iPhone's foot that its home bar has to itself
+    if (size === "phone")
+      await (
+        await ctx.newCDPSession(page)
+      ).send("Emulation.setSafeAreaInsetsOverride", { insets: { bottom: 16, bottomMax: 16 } });
     await page.goto(base + shot.path, { waitUntil: "domcontentloaded" });
     await page.addStyleTag({ content: HIDE });
     await page.waitForTimeout(6000);
+    // the predicted score has counted up to its number
+    if (shot.counts)
+      await page.waitForFunction(
+        (to) =>
+          [...document.querySelectorAll("h2")].find((h) => h.textContent === "Predicted")
+            ?.nextElementSibling?.textContent === to,
+        shot.counts
+      );
     for (const press of shot.press ?? [])
       // sent straight to the button: the made-up student's own is among the switches hidden above
       await page
@@ -85,17 +98,33 @@ for (const [size, view] of Object.entries(SIZES)) {
     // a phone's captures stand in the iPhone frame, so the page starts under its Dynamic Island
     const inset = size === "phone" ? INSET : 0;
     if (inset) await page.addStyleTag({ content: `main { padding-top: ${inset}px !important }` });
-    if (inset && shot.hide)
-      await page.addStyleTag({ content: `${shot.hide} { visibility: hidden !important }` });
+    if (!inset && shot.below)
+      await page.addStyleTag({ content: `${shot.below} { display: none !important }` });
     if (shot.top)
       await page.evaluate(
         ([sel, gap]) => {
-          const at = document.querySelector(sel)?.getBoundingClientRect().top ?? 0;
-          window.scrollTo({ top: window.scrollY + at - gap, behavior: "instant" });
+          const at = document.querySelector(sel);
+          if (!at) return;
+          const top = window.scrollY + at.getBoundingClientRect().top - gap;
+          window.scrollTo({ top, behavior: "instant" });
+          // nothing of what stands over it peeks in at the top
+          for (let el = at; el.parentElement && el.tagName !== "MAIN"; el = el.parentElement)
+            for (let up = el.previousElementSibling; up; up = up.previousElementSibling)
+              up.style.visibility = "hidden";
         },
-        [shot.top[size], inset ? inset + 92 : 16]
+        [shot.top, inset + 16]
       );
     await page.waitForTimeout(1600);
+    // and the page ends behind the bar at the foot, so no edge of a panel shows under it
+    if (size === "phone")
+      await page.evaluate(() => {
+        for (const el of document.querySelectorAll("main section")) {
+          const { top, bottom } = el.getBoundingClientRect();
+          const end = innerHeight - 70;
+          if (bottom > end && top < end)
+            el.style.maskImage = `linear-gradient(#000 ${end - top}px, transparent ${end - top + 24}px)`;
+        }
+      });
     const png = await page.screenshot();
     const file = `${OUT}/${name}-${size}.webp`;
     const { size: bytes } = await sharp(png).webp({ quality: 80 }).toFile(file);

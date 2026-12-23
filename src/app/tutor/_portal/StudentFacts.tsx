@@ -15,7 +15,7 @@ import { actionSaveStudentDates } from "./teach-actions";
 import type { Go } from "./go";
 import { JoinNext } from "./OwnSession";
 import { StartZoom } from "./StartZoom";
-import { clock, dayWord, daysFrom, useTutor } from "./tutorData";
+import { dayAt, dayWord, daysFrom, useTutor } from "./tutorData";
 import s from "./student.module.css";
 
 /** A number that counts up to its place when the page opens. */
@@ -209,28 +209,27 @@ export function StudentFacts({
       <Fact name={v.next || v.track === "code" || !v.last ? "Next session" : "Last session"}>
         <b className={s.big}>
           {v.next
-            ? dayWord(v.next.at, now)
+            ? dayAt(v.next.at, now)
             : v.last && v.track !== "code"
               ? dayWord(v.last.at, now)
               : "None yet"}
         </b>
-        {v.next ? (
-          <p className={s.join}>
-            <span>{clock(v.next.at)}</span>
-            {v.track === "private" ? (
-              <StartZoom bookingId={v.next.id} label="Click to join" />
+        {v.next || v.track === "code" ? (
+          <div className={s.join}>
+            {v.next ? (
+              v.track === "private" ? (
+                <StartZoom bookingId={v.next.id} quiet label="Click to join" />
+              ) : (
+                <JoinNext url={v.next.joinUrl} onGo={onGo} quiet />
+              )
             ) : (
-              <JoinNext url={v.next.joinUrl} onGo={onGo} />
+              !readOnly && (
+                <button type="button" className={kit.quiet} onClick={onAdd}>
+                  Add a session
+                </button>
+              )
             )}
-          </p>
-        ) : v.track === "code" ? (
-          <p className={s.join}>
-            {!readOnly && (
-              <button type="button" className={kit.quiet} onClick={onAdd}>
-                Add a session
-              </button>
-            )}
-          </p>
+          </div>
         ) : (
           <p>{v.last ? "Nothing booked since" : `${v.first} books it on your calendar.`}</p>
         )}

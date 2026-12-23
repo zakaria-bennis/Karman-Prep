@@ -31,11 +31,6 @@ const result = (total: number, rw: number, m: number, improvement: number | null
       { skillId: "b", name: "Boundaries", points: 20, missed: 2, total: 5 },
       { skillId: "c", name: "Ratios", points: 0, missed: 0, total: 3 },
     ],
-    pacing: {
-      modules: [{ key: "m1", marks: ["pace", "slow", "slow", "blank", "fast"] }],
-      slowest: [],
-      domains: [{ name: "Advanced Math", slow: 2, total: 6 }],
-    },
     minutes: { rw1: 32, rw2: 32, m1: 35, m2: 35 },
     completedAt: "2026-11-28T15:00:00Z",
   }) as unknown as ExamResult;
@@ -53,11 +48,6 @@ describe("examGlance", () => {
   });
   it("lists only skills that cost points, most first", () => {
     expect(glance.costly.map((c) => c.name)).toEqual(["Circles", "Boundaries"]);
-  });
-  it("counts slow questions out of those answered", () => {
-    expect(glance.slow.count).toBe(2);
-    expect(glance.slow.of).toBe(4);
-    expect(glance.slow.domains[0].name).toBe("Advanced Math");
   });
   it("has no change on a first exam", () => {
     const first = examGlance({ at: "x", result: result(1200, 600, 600, null) }, null);
