@@ -33,7 +33,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     float mid = (a + b) * .5;
     vec2 ground = dir.xy * mid / 7168.;
     float v = (noise(ground + vec2(uTime * .0011, 0.)) - .5) * 3.4
-            + (noise(ground * 3.7 - vec2(uTime * .0021, uTime * .0007)) - .5) * 2.
+            + (noise(ground * 3.7 - vec2(uTime * .0021, uTime * .0007)) - .5) * 2.;
     float low = under(uEye + dir.z * a, uEye + dir.z * b, -165. + 44. * v, 20.);
     float air = .000055 * exp(-max(uEye + dir.z * mid + 300., 0.) / 900.);
     float hidden = 1. - exp(-(clamp(.5 + .5 * v, .1, 1.5) * .0021 * low + air) * (b - a));
