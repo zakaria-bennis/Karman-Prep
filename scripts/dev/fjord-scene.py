@@ -8,7 +8,6 @@ import importlib
 import os
 import sys
 
-import bpy
 import numpy as np
 
 sys.dont_write_bytecode = True
