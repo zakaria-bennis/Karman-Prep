@@ -25,8 +25,8 @@ out vec4 colour;
 uniform float uDay;
 uniform vec3 uCam, uSun;
 const float TILE = ${TILE}.;
-vec3 sunC() { return mix(vec3(.142, .196, .290), vec3(7.5, 5.5, 3.05), uDay); }
-vec3 airC() { return mix(vec3(.010, .0175, .037), vec3(.44, .64, 1.0), uDay); }
+vec3 sunC() { return mix(vec3(.190, .255, .365), vec3(6.6, 4.75, 2.6), uDay); }
+vec3 airC() { return mix(vec3(.0085, .0150, .0320), vec3(.44, .64, 1.0), uDay); }
 /** The air itself, seen along a line of sight: warm toward the sun, on the left. */
 vec3 hazeC(vec3 d, float t) {
   float side = clamp(.5 - d.x * 1.1, 0., 1.);
@@ -96,7 +96,8 @@ void main() {
 }
 `;
 
-/** Red: the height of the clouds' tops. Green: how torn and thin their edge is. Each uSlide is a drift already
+/** Red: the height of the clouds' tops. Green: how torn and thin their edge is. Blue: how lumpy they
+ *  are. Each uSlide is a drift already
  *  wrapped to one square, so nothing runs out of exactness however long it runs. */
 export const MAP_FRAG =
   COMMON +
@@ -112,10 +113,12 @@ void main() {
   float mid = texture(uDome, ((vUv - uSlide[3]) * 5. + w * 2.4).yx).r;
   float thin = texture(uSoft, (vUv - uSlide[4]) * 7.).r;
   float heap = smoothstep(.36, .68, swell);
-  float h = -.14 + (swell - .5) * .26 + (big - .5) * mix(.26, .60, heap) + (mid - .5) * mix(.09, .23, heap);
+  float h = -.14 + (swell - .5) * .26 + (big - .5) * mix(.26, .60, heap) + (mid - .5) * mix(.05, .23, heap);
   // no tower may reach the eye, or the place where each line of sight begins
   h = min(h, .13 + .17 * (1. - exp(-max(h - .13, 0.) / .17)));
-  colour = vec4(h, smoothstep(.42, .72, thin) * (1. - .5 * heap), 0., 1.);
+  // calm stretches between the billows: blue is how lumpy the clouds are there
+  float lumpy = smoothstep(.40, .62, texture(uSoft, (vUv - uSlide[4]) * 4. + .19).r);
+  colour = vec4(h, smoothstep(.42, .72, thin) * (1. - .5 * heap), lumpy, 1.);
 }
 `;
 
@@ -148,21 +151,21 @@ float close(vec3 p) { return smoothstep(5., 1.4, length(p - uCam)); }
 /** How far inside the clouds a place is, in kilometres; below zero outside. m: how torn the edge is there, and how
  *  far out of its creases it stands. */
 float inside(vec3 p, float lod, float fine, out vec2 m) {
-  vec2 h = textureLod(uMap, p.xy / TILE, lod).rg;
+  vec3 h = textureLod(uMap, p.xy / TILE, lod).rgb;
   m = vec2(h.g, .5);
   float g = h.r + landAt(p.xy).b * .10 - p.z - dot(p.xy, p.xy) * 6.7e-5;
   if (g < -.19 || fine < .02) return g;
   vec3 q = vec3(p.xy - uMove, p.z);
   float a = textureLod(uPuff, q * .625 + vec3(0., 0., uBoil.x), lod * .5).r;
   float b = textureLod(uPuff, q * 2.5 + vec3(0., 0., uBoil.y), lod).r;
-  g += ((a - .55) * .22 + (b - .55) * .17 * (.6 + m.x)) * fine;
+  g += ((a - .55) * mix(.13, .27, h.b) + (b - .55) * mix(.05, .19, h.b) * (.6 + m.x)) * fine;
   float n = close(p);
   if (n > 0.) {
     float c = (textureLod(uPuff, q * 8.75 + vec3(.3, .1, uBoil.z), 0.).r - .55) * n;
-    g += c * .052;
-    b += c * .34;
+    g += c * mix(.030, .075, h.b);
+    b += c * mix(.2, .4, h.b);
   }
-  m.y = mix(.5, a * .5 + b * .5, fine);
+  m.y = mix(.5, a * .5 + b * .5, fine * mix(.6, 1., h.b));
   return g;
 }
 /** The light a place in the clouds sends to the eye. */
@@ -190,32 +193,38 @@ void main() {
   vec3 col = vec3(0.);
   float T = 1.;
   if (t < end) {
-    float gap = .005 + .0032 * t, hurry = 1., last = 0., most = 9.;
-    t += gap * grain(gl_FragCoord.xy);
-    vec3 p;
+    float gap = .005 + .0032 * t, hurry = 1., last = 0., most = 9., before = -1.;
+    float j = grain(gl_FragCoord.xy);
+        vec3 p;
     vec2 m;
     for (int i = 0; i < ${steps}; i++) {
       if (t > end || T < .02) break;
       p = uCam + V * t;
-      float fine = exp(-t * .04), lod = clamp(log2(t * .28), 0., 5.);
+      float fine = exp(-t * .04), lod = clamp(log2(t * .28) + .8 * smoothstep(6., 18., t), 0., 5.);
       float g = inside(p, lod, fine, m);
       if (i > ${steps >> 1}) hurry *= 1.05;
       gap = (.005 + .0032 * t) * hurry;
       if (g <= 0.) {
         last = min(max(gap, -g * .75), max(gap, most));
         most *= 1.3;
+        before = g;
         t += last;
         continue;
       }
       // a long stride can land deep inside a steep wall of cloud: step back and come up to it slowly
       if (last > gap * 1.3) {
         t -= last;
-        most = last * .25;
-        last = 0.;
-        t += max(gap, most);
+        last = most = max(gap, last * .25);
+        t += last;
         continue;
       }
-      last = 0.;
+      // start from where the line really enters, not from wherever the strides happened to fall: as the clouds
+      // move, that would sparkle
+      if (last > 0.) {
+        t += gap * j - last * g / (g - before);
+        last = 0.;
+        continue;
+      }
       float edge = mix(.009, .11, m.x) + .0018 * t;
       float rho = smoothstep(0., edge, g) * mix(75., 18., m.x);
       float a = 1. - exp(-rho * min(gap, end - t));
@@ -256,19 +265,26 @@ void main() {
     night = mix(hazeC(dir, 80.), vec3(.0019, .0042, .0108), 1. - exp(-h * 9.));
     vec3 s = texture(uStars, vec2(warp.x, warp.y * 2.)).rgb;
     float beat = 1. - .3 * smoothstep(.25, .6, s.g) * (.5 + .5 * sin(uTwinkle * floor(3. + 9. * grain(floor(warp.xy * 90.)))));
-    night += s * s * vec3(.070, .078, .095) * beat * smoothstep(.0, .16, h);
+    night += s * s * vec3(.070, .078, .095) * beat * smoothstep(.07, .22, h);
+  }
+  else {
+    // shade on the rock is blue with sky; only the sun is warm
+    float lit = smoothstep(.10, .55, dot(day, vec3(.35, .5, .15)));
+    day *= mix(vec3(.74, .90, 1.16), vec3(1.06, 1., .94), lit);
   }
   vec3 col = mix(night, day, uDay);
   col = mix(col, hazeC(dir, warp.b), warp.b > 100. ? exp(-max(dir.z, 0.) * 26.) * .8 : hazeA(warp.b));
   // the clouds were drawn smaller: gather the near ones that belong to the same distance
   // (the distance to where the line of sight goes under for good: what lies deeper is never seen)
   float sum = 0., under = (-.12 - uCam.z) / min(dir.z, -.001), here = min(warp.b, under);
+  float loose = mix(1.5, .6, smoothstep(5., 16., here)); // far off, one step is many billows: gather wider
+
   vec2 q = vUv * uPart - .5, i = floor(q), f = q - i;
   vec4 c = vec4(0.);
   for (int y = -1; y <= 2; y++)
     for (int x = -1; x <= 2; x++) {
       vec2 o = vec2(float(x), float(y)), uv = (i + o + .5) / uPart, d = o - f;
-      float w = exp(-dot(d, d) * 1.5) / (1. + 14. * abs(min(texture(uWarp, uv).b, under) - here) / here) + .0001;
+      float w = exp(-dot(d, d) * loose) / (1. + 14. * abs(min(texture(uWarp, uv).b, under) - here) / here) + .0001;
       c += textureLod(uClouds, uv, 0.) * w;
       sum += w;
     }
@@ -280,7 +296,8 @@ void main() {
   col = pow(clamp(col, 0., 1.), vec3(1. / 2.2));
   col = mix(col, col * col * (3. - 2. * col), mix(.55, .12, uDay));
   float l = dot(col, vec3(1. / 3.));
-  col = l + (col - l) * 1.1 + vec3(.024, 0., -.028) * (l - .45);
+  float silver = (1. - uDay) * (1. - c.a); // moonlit clouds are nearly without colour
+  col = l + (col - l) * mix(1.1, .8, silver) + vec3(.024, 0., -.028) * (l - .45);
   colour = vec4(col + (grain(gl_FragCoord.xy) - .5) / 200., 1.);
 }
 `;
