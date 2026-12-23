@@ -474,6 +474,23 @@ def steady(threshold=0.02):
     bpy.app.handlers.render_init.append(lambda *_: setattr(bpy.context.scene.cycles, "adaptive_threshold", threshold))
 
 
+def lens(half, focus, stop=2.0):
+    """A real lens, focused `focus` metres off at f/`stop`: what is nearer or much further is a little soft, as in every
+    photograph. Say it before kit.render; the light "where" renders without it, and quickly, for woods-where.py."""
+
+    def fit(scene, *_):
+        c = scene.camera.data
+        c.dof.use_dof, c.dof.focus_distance, c.dof.aperture_fstop, c.dof.aperture_blades = True, focus, stop, 7
+        c.sensor_width = 36
+        c.lens = 18 / math.tan(math.radians(half))
+
+    def bare(scene, *_):
+        k = scene.cycles
+        k.samples, k.max_bounces, k.use_denoising, k.use_adaptive_sampling = 1, 0, False, False
+
+    bpy.app.handlers.render_init.append(bare if sys.argv[1:2] == ["where"] else fit)
+
+
 def render(out, width, height, samples, eye, pitch, half, mist=None, bounces=5):
     """The picture, sharp and with nothing smoothed. `mist` is what fog() needs: the air is then drawn by itself, at
     half the size and smoothed (air has no sharp edges to lose), and laid over the clear picture, so that

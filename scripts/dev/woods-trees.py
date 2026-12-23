@@ -21,7 +21,7 @@ spec.loader.exec_module(woods)
 kit = woods.kit
 
 
-def sheet(name, value=1.0, saturation=1.0, through=0.5, hue=0.5, turn=0.03):
+def sheet(name, value=1.0, saturation=1.0, through=0.5, hue=0.5, turn=0.03, sheen=0.3):
     """The material of a leaf set: light falls on a leaf and also through it. Every leaf has its own shade."""
     folder = f"{kit.ASSETS}/{name}"
     m = bpy.data.materials.new(name + " leaf")
@@ -57,7 +57,7 @@ def sheet(name, value=1.0, saturation=1.0, through=0.5, hue=0.5, turn=0.03):
     link(grade.outputs[0], season.inputs["Color"])
     link(season.outputs[0], skin.inputs["Base Color"])
     link(season.outputs[0], glow.inputs[0])
-    skin.inputs["Roughness"].default_value, skin.inputs["Specular IOR Level"].default_value = 0.5, 0.3
+    skin.inputs["Roughness"].default_value, skin.inputs["Specular IOR Level"].default_value = 0.8 - sheen, sheen
     mix.inputs[0].default_value = through
     link(skin.outputs[0], mix.inputs[1])
     link(glow.outputs[0], mix.inputs[2])
