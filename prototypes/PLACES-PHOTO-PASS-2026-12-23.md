@@ -70,6 +70,10 @@ ones. Delete what is no longer used.
   credit). `meadows-truth.py` on the open-land branch lays them on the land, takes the old sunlight out and finds real woods
   by infrared. New Zealand gives photographs from the air and laser scans with the treetops (LINZ, CC BY 4.0):
   `lakes_survey.py` on the lakes' branch.
+  In the United States there are photographs from the air, 0.3 to 1 m, with every bush in them (allowed by the founder on
+  December 23): `https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer/exportImage`. Slow: tiles of
+  1500 dots at most, one at a time, and try again when it times out. Public domain; credit "NAIP and orthoimagery, USDA and
+  U.S. Geological Survey". That day's sun is baked in: soften its shadows, and leave walls to scanned rock.
 - **Trees:** never speckle. A slope is either wooded, with crowns touching and shade between them, or bare with a few.
   Three or more kinds, all ages, leaning, some dead.
 - **Water:** dark where it reflects dark, a true mirror far off, ripples of mixed sizes with calm lanes between them.
