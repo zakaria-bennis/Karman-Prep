@@ -23,18 +23,9 @@ vec3 stars(vec3 dir) {
   return mix(vec3(.80, .88, 1.), vec3(1., .92, .82), fract(r * 23.7)) * bright * shimmer * step(.76, r)
     * exp(-d * d / (size * size)) * smoothstep(.04, .26, dir.z);
 }
-// what lies behind a dot that a thin twig only partly covers
-float beyond(vec2 at, float here) {
-  for (int i = 0; i < 12; i++) {
-    float turn = float(i) * 2.4, reach = 1.5 + float(i) * .55;
-    here = max(here, texelFetch(uDepth, ivec2(at * uPlate + vec2(cos(turn), sin(turn)) * reach), 0).r);
-  }
-  return here;
-}
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
-  // the mask is how much of each dot a near tree covers: the mist lies behind that much of it
+  // the mask is how much of each dot a near tree covers; the distance is of what lies behind it, and so does the mist
   float tree = mask(at);
-  if (tree > .01 && tree < .99) far = NEAR * exp(beyond(at, texture(uDepth, at).r) * log(FAR / NEAR));
   float through = 1., mist = 0., a = 70.;
   for (int i = 0; i < 30; i++) {
     float b = min(a * 1.19, far);
@@ -61,6 +52,8 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   }
   // by moonlight the eye loses what the moon does not reach
   else light = mix(light * clamp(pow(dot(light, vec3(.34)) / .030, .20), .45, 1.12) * mix(1., .72, tree), light, uLight);
+  // morning air among the near trees: it lifts their shadows, so that words can be read over them
+  if (far < 50000. || tree > .5) light = mix(light, light * 1.12 + vec3(.0125, .0140, .0145), uLight);
   return light * through + mix(night, day, uLight) * mist;
 }
 `;

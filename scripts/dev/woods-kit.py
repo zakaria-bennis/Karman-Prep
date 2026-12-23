@@ -145,9 +145,9 @@ def trunk(name, radius, high, bark, across, deep, foot=1.0, around=480, along=90
     a = np.linspace(0, math.tau, around + 1)
     h = np.concatenate([np.linspace(-0.6, 0, 20, endpoint=False), np.geomspace(0.02, high, along)])
     H, A = np.meshgrid(h, a, indexing="ij")
-    lobes = sum(r.uniform(0.3, 1) / k * np.cos(k * A + r.uniform(0, 7) + 0.03 * k * H) for k in (2, 3, 4, 5, 7))
+    lobes = sum(r.uniform(0.3, 1) / k * np.cos(k * A + r.uniform(0, 7) + 0.03 * k * H) for k in (2, 3, 5, 7, 11, 16))
     base = foot * np.exp(-np.maximum(H, 0) / (radius * 0.75))
-    wide = radius * (1 - 0.55 * np.maximum(H, 0) / max(high, 60)) * (1 + 0.035 * lobes + base * (0.45 + 0.22 * lobes))
+    wide = radius * (1 - 0.55 * np.maximum(H, 0) / max(high, 60)) * (1 + 0.055 * lobes + base * (0.45 + 0.22 * lobes))
     turns = max(1, round(math.tau * radius / across))  # the scan meets itself round the back
     u, v = A / math.tau * turns * across, H
     wide = wide + relief(bark.name.split(".")[0], u, v, across) * deep
@@ -271,9 +271,6 @@ def render(out, width, height, samples, eye, pitch, half, mist=None, bounces=5):
         c.max_bounces, c.diffuse_bounces = bounces, 3
         c.volume_bounces = 1 if airy["on"] else 0
         c.sample_clamp_indirect = 4
-        if airy["on"]:
-            v = scene.view_layers[0]
-            v.use_pass_volume_direct = v.use_pass_volume_indirect = True
 
     bpy.app.handlers.render_init.append(settings)
     kit.render(out, width, height, samples, eye, pitch, half)
@@ -288,6 +285,8 @@ def render(out, width, height, samples, eye, pitch, half, mist=None, bounces=5):
     bpy.data.objects.remove(scene.camera)
     box = fog(*mist)
     airy["on"] = True
+    v = scene.view_layers[0].cycles
+    v.use_pass_volume_direct = v.use_pass_volume_indirect = True
     kit.render(out + ".air.exr", width // 4, height // 4, samples * 3, eye, pitch, half)
     air = layers(out + ".air.exr")
     glow = sum(air[k][..., :3].astype("f4") for k in air if "Volume" in k and "Noisy" not in k)
@@ -299,5 +298,6 @@ def render(out, width, height, samples, eye, pitch, half, mist=None, bounces=5):
     whole[..., :3] = whole[..., :3] * through + glow
     OpenEXR.File({"compression": OpenEXR.ZIP_COMPRESSION, "type": OpenEXR.scanlineimage}, {
         "Combined": whole.astype("f2"), **{f"Position.{a}": clear[k].astype("f4") for a, k in zip("XYZ", spot)}}).write(out)
-    os.remove(out + ".air.exr")
+    if not os.environ.get("KEEP_AIR"):
+        os.remove(out + ".air.exr")
     box.hide_render = True

@@ -7,7 +7,8 @@ elevation data). The worked example for scripts/dev/places/.
     python scripts/dev/forest-scene.py day /tmp/day.exr 2200 1375 128
     python scripts/dev/forest-scene.py night /tmp/night.exr 2200 1375 128
     python scripts/dev/forest-scene.py edges /tmp/edges.exr 2200 1375 64     (how much of each dot is a near tree)
-    PLACE_MASK=/tmp/edges.png python scripts/dev/places/plate.py forest /tmp/day.exr /tmp/night.exr 33 -3.5 25
+    PLACE_MASK=/tmp/edges.png python scripts/dev/places/plate.py forest /tmp/day.exr /tmp/night.exr 33 -3.5 25 1.3 1.15
+    python scripts/dev/woods-pack.py forest 89 148
 Each of the two lights takes about half an hour on four cores. Look at 960 x 600 with 32 samples first. Nothing is smoothed afterwards: that turned the needles to feathers.
 """
 import math
@@ -186,7 +187,7 @@ grow("floor", young, [1, 1, 1], 55, 190, 3.4, 0.35, 0.85, 0.8, roof, 8)
 grow("ferns", kit.grab("fern_02", [f"fern_02_{k}" for k in "abcd"]), [1] * 4, 45, 150, 1.0, 0.8, 1.6, 0.8, roof, 0.5)
 mix = [3, 3, 3, 1, 1, 1]
 if light == "edges":
-    grow = lambda *_: None  # only the near trees matter  # noqa: E731
+    grow = lambda *_, **__: None  # only the near trees matter  # noqa: E731
 second = trees(1) + dead[:1]
 grow("second", second, mix + [0.25], 150, 250, 6.0, 0.8, 1.9, roof=lambda right: roof(right) + 2)
 grow("middle", second, mix + [0.25], 250, 520, 6.0, 0.8, 1.9)

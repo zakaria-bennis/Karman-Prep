@@ -1,7 +1,7 @@
 """Redwoods: standing among giant trunks in morning fog, ferns to the knee, light falling in shafts; by night the
-moon does the same. Trunks wear scanned Japanese cedar bark (the redwood's near cousin: the same long red furrows).
+moon does the same. Trunks wear scanned dawn redwood bark.
 
-    python scripts/dev/places/assets.py 2k japanese_cedar_bark forest_ground_04 fern_02 fir_tree_01 fir_sapling_medium \\
+    python scripts/dev/places/assets.py 2k metasequoia_bark forest_floor fern_02 fir_tree_01 fir_sapling_medium \\
         fir_sapling dead_tree_trunk_02 root_cluster_01 dry_branches_medium_01 shrub_04 kloofendal_misty_morning_puresky
     python scripts/dev/redwoods-scene.py day /tmp/day.exr 1920 1200 96      (then night)
     python scripts/dev/places/plate.py redwoods /tmp/day.exr /tmp/night.exr 1.7 7 33
@@ -31,16 +31,16 @@ def land(x, y):
     return 0.75 * bank**1.5 + 0.012 * np.maximum(y, 0) + 0.13 * np.sin(x * 0.9 + y * 0.31) * np.sin(y * 0.47 - x * 0.2)
 
 
-woods.ground(land, woods.surface("forest_ground_04", 3.15, 0.6, 0.9, bump=0.03), "forest_ground_04", 3.15, 0.09, far=150, spread=1.0)
+woods.ground(land, woods.surface("forest_floor", 2.14, 0.42, 0.75, (1, 0.9, 0.82), bump=0.03), "forest_floor", 2.14, 0.09, far=150, spread=1.0)
 
 # the giants: metres right, metres ahead, half their width at the chest
-bark = woods.surface("japanese_cedar_bark", 1.0, 0.62, 1.0, (1.0, 0.80, 0.68), bump=0.02, uv=True)
+bark = woods.surface("metasequoia_bark", 1.2, 0.62, 0.72, bump=0.025, uv=True)
 GIANTS = [(-5.2, 8.2, 1.35), (6.6, 10.4, 1.7), (-9.6, 15.5, 1.5), (-3.9, 21, 0.95), (11.5, 19, 1.3), (5.2, 26, 1.2), (-13, 27, 1.7), (-6.6, 34, 1.4), (9.6, 36, 1.5), (16.5, 31, 1.4), (-1.9, 47, 1.25), (4.3, 52, 1.5), (-10.5, 50, 1.6)]
 for k, (x, y, r) in enumerate(GIANTS):
     near = y < 23
-    t = woods.trunk(f"giant {k}", r, 48, bark, 1.0, 0.085, 1.0, 1100 if near else 240, 1500 if near else 340, k)
+    t = woods.trunk(f"giant {k}", r, 48, bark, 1.2, 0.15, 1.0, 1100 if near else 240, 1500 if near else 340, k)
     woods.put(t, x, y, float(land(x, y)) - 0.1, rng.uniform(0, 6))
-far = [woods.trunk(f"far {k}", r, 48, bark, 1.0, 0.08, 1.0, 120, 160, 40 + k, hide=True) for k, r in enumerate((0.7, 1.0, 1.4, 1.8))]
+far = [woods.trunk(f"far {k}", r, 48, bark, 1.2, 0.13, 1.0, 120, 160, 40 + k, hide=True) for k, r in enumerate((0.7, 1.0, 1.4, 1.8))]
 p = np.stack([rng.uniform(-75, 75, 210), rng.uniform(56, 150, 210)], -1)
 p = p[np.abs(p[:, 0]) > 2.4]
 kit.scatter("far giants", far, np.stack([p[:, 0], p[:, 1], land(p[:, 0], p[:, 1])], -1), rng.uniform(0.85, 1.15, len(p)), [1] * 4, 0.01)
@@ -53,7 +53,7 @@ ferns = kit.grab("fern_02", [f"fern_02_{k}" for k in "abcd"])
 
 
 def off_path(x, y):
-    return np.clip((np.abs(x - 0.9 * np.sin(y / 11)) - 0.9) / 1.6, 0.02, 1)
+    return np.clip((np.abs(x - 0.9 * np.sin(y / 11)) - 0.55) / 1.5, 0.05, 1)
 
 
 woods.strew("ferns", ferns, land, 5200, (-34, 34, 2.2, 60), (0.9, 2.0), [1, 2, 2, 1], off_path, 0.0, 0.22)
