@@ -312,7 +312,10 @@ export const satWeek = (p: { student: string; day: string; url: string }): Mail 
     {
       steps: [
         { do: "Check the test center and the drive", why: "It may not be their own school." },
-        { do: "Find their photo ID tonight", why: "Not on Saturday morning." },
+        {
+          do: "Find their photo ID tonight",
+          why: "The real card, not expired. A photo or a digital ID is refused.",
+        },
         {
           do: "Keep the evenings quiet",
           why: "Sleep this week is worth more than one more practice set.",

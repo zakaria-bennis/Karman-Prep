@@ -1,158 +1,97 @@
 import "server-only";
-/*
- * The email to everyone with a spot when a workshop is called off: one each, once. Sent as the admin
- * calls it off (src/app/admin/workshops/actions.ts); the hourly job (/api/cron/trial-reminders) sends
- * any that failed again, until the workshop would have ended.
- *
- * Who was told is kept in session_reminder_log, one row a person and a workshop's start, under
- * "called-off:<id>" (the day-before reminder's own rows are "event:<id>"). The row is taken before the
- * email goes, so two runs at once never both write to someone; only a send the provider refused is tried
- * again. A workshop put back and called off a second time does not write to the same people twice.
- */
-import { appUrl } from "@/lib/billing-portal/stripe";
-import { readAll } from "@/lib/db/read-all";
-import { safeTimeZone } from "@/lib/daily-ten/day";
+// Tells every student who saved a spot that a workshop is called off, once each. Never throws: the workshop is
+// already off when this runs. An email the provider refuses gives its claim back, and the hourly job
+// (/api/cron/trial-reminders) tries it again until the workshop would have ended.
+import { adb } from "@/lib/admin/portal/db";
+import { claimOnce, releaseClaim } from "@/lib/billing/alerts";
 import { sendMail } from "@/lib/mail/send";
 import { workshopOff } from "@/lib/mail/student";
-import { untypedAdmin } from "@/lib/school/db";
+import { appUrl } from "@/lib/reserve/notify";
 
-type Off = { id: string; title: string; starts_at: string };
-type Spot = {
-  event_id: string;
-  user: { id: string; email: string | null; time_zone: string | null } | null;
-};
-type Told = { user_id: string; item: string; starts_at: string; status: string };
-
-/** Emails in one run, a few database calls each. */
-export const BATCH = 150;
-const LOG = "session_reminder_log";
-const itemOf = (event: Off) => `called-off:${event.id}`;
-/** "January 3", where the reader is. */
-const dayOf = (iso: string, zone: string | null) =>
+const dayOf = (iso: string) =>
   new Date(iso).toLocaleDateString("en-US", {
+    timeZone: "America/Chicago",
+    weekday: "long",
     month: "long",
     day: "numeric",
-    timeZone: safeTimeZone(zone),
   });
 
-/** True when this email is ours to send: nobody was told yet, or the last try was refused. */
-async function claim(userId: string, event: Off): Promise<boolean> {
-  const db = untypedAdmin();
-  const row = { user_id: userId, item: itemOf(event), starts_at: event.starts_at };
-  const first = await db
-    .from(LOG)
-    .upsert(row, { onConflict: "user_id,item,starts_at", ignoreDuplicates: true })
-    .select("user_id");
-  if (first.error) throw new Error(first.error.message);
-  if ((first.data ?? []).length > 0) return true;
-  const again = await db
-    .from(LOG)
-    .update({ status: "sending" })
-    .eq("user_id", userId)
-    .eq("item", row.item)
-    .eq("starts_at", row.starts_at)
-    .eq("status", "failed")
-    .select("user_id");
-  if (again.error) throw new Error(again.error.message);
-  return (again.data ?? []).length > 0;
-}
+const SOURCE = "workshop-email";
+type Event = { title: string; starts_at: string; cancelled_at: string | null };
 
-async function mark(userId: string, event: Off, status: "sent" | "failed") {
-  const { error } = await untypedAdmin()
-    .from(LOG)
-    .update({ status })
-    .eq("user_id", userId)
-    .eq("item", itemOf(event))
-    .eq("starts_at", event.starts_at);
-  if (error) console.error("[workshops] an email's outcome was not kept:", error.message);
-}
-
-/** Tells everyone with a spot in a called-off workshop that is not over yet: this one, or all of them.
- *  Never throws. */
-export async function tellCalledOff({
-  eventId,
-  now = new Date(),
-}: { eventId?: string; now?: Date } = {}): Promise<{ sent: number; failed: number }> {
-  const result = { sent: 0, failed: 0 };
+export async function tellCalledOff(eventId: string): Promise<number> {
   try {
-    const db = untypedAdmin();
-    const ahead = await readAll<Off & { cancelled_at: string | null }>((a, b) =>
+    const db = adb();
+    const [event, saved, next] = await Promise.all([
       db
         .from("live_events")
-        .select("id, title, starts_at, cancelled_at")
-        .eq("kind", "workshop")
-        .gt("ends_at", now.toISOString())
+        .select("title, starts_at, cancelled_at")
+        .eq("id", eventId)
+        .maybeSingle(),
+      db.from("live_event_rsvps").select("user_id").eq("event_id", eventId).limit(1000),
+      db
+        .from("live_events")
+        .select("starts_at")
+        .is("cancelled_at", null)
+        .neq("id", eventId)
+        .gt("starts_at", new Date().toISOString())
         .order("starts_at")
-        .order("id")
-        .range(a, b)
-    );
-    const off = ahead.filter((e) => e.cancelled_at && (!eventId || e.id === eventId));
-    if (off.length === 0) return result;
-    const [spots, log] = await Promise.all([
-      readAll<Spot>((a, b) =>
-        db
-          .from("live_event_rsvps")
-          .select("event_id, user:users!live_event_rsvps_user_id_fkey (id, email, time_zone)")
-          .in(
-            "event_id",
-            off.map((e) => e.id)
-          )
-          .order("event_id")
-          .order("user_id")
-          .range(a, b)
-          .returns<Spot[]>()
-      ),
-      readAll<Told>((a, b) =>
-        db
-          .from(LOG)
-          .select("user_id, item, starts_at, status")
-          .in("item", off.map(itemOf))
-          .order("user_id")
-          .order("item")
-          .order("starts_at")
-          .range(a, b)
-      ),
+        .limit(1)
+        .maybeSingle(),
     ]);
-    const key = (user: string, item: string, at: string) => `${user} ${item} ${Date.parse(at)}`;
-    const told = new Set(
-      log.filter((r) => r.status !== "failed").map((r) => key(r.user_id, r.item, r.starts_at))
-    );
-    const due = off
-      .flatMap((event) =>
-        spots.flatMap(({ event_id, user }) =>
-          event_id === event.id &&
-          user?.email &&
-          !told.has(key(user.id, itemOf(event), event.starts_at))
-            ? [{ event, user, email: user.email }]
-            : []
-        )
-      )
-      .slice(0, BATCH);
-    for (const { event, user, email } of due) {
-      const next = ahead.find((e) => !e.cancelled_at && e.starts_at > event.starts_at);
-      let mine = false;
-      try {
-        mine = await claim(user.id, event);
-        if (!mine) continue;
+    if (event.error || saved.error) throw new Error((event.error ?? saved.error)!.message);
+    const e = event.data as Event | null;
+    // put back in the meantime: nobody is told it is off
+    if (!e?.cancelled_at) return 0;
+    const ids = ((saved.data ?? []) as { user_id: string }[]).map((r) => r.user_id);
+    const after = (next.data as { starts_at: string } | null)?.starts_at;
+    let sent = 0;
+    for (let i = 0; i < ids.length; i += 200) {
+      const { data, error } = await db
+        .from("users")
+        .select("id, email")
+        .in("id", ids.slice(i, i + 200));
+      if (error) throw new Error(error.message);
+      for (const u of (data ?? []) as { id: string; email: string | null }[]) {
+        if (!u.email) continue;
+        // the moment it was called off is in the key: called off, put back and off again, they hear again
+        const key = `workshop-off:${eventId}:${e.cancelled_at}:${u.id}`;
+        if (!(await claimOnce(key, "workshop-off", undefined, SOURCE))) continue;
         const mail = workshopOff({
-          title: event.title,
-          day: dayOf(event.starts_at, user.time_zone),
-          next: next ? dayOf(next.starts_at, user.time_zone) : null,
+          title: e.title,
+          day: dayOf(e.starts_at),
+          next: after ? dayOf(after) : null,
           url: `${appUrl()}/dashboard/student?page=schedule`,
         });
-        if (!(await sendMail(email, mail, { once: `${itemOf(event)}:${user.id}` })))
-          throw new Error("email is off");
-      } catch (error) {
-        result.failed += 1;
-        console.error("[workshops] a called-off email failed:", String(error));
-        if (mine) await mark(user.id, event, "failed");
-        continue;
+        const ok = await sendMail(u.email, mail, { once: key }).catch((err) => {
+          console.error("[workshops] a called-off email was not sent", err);
+          return false;
+        });
+        if (ok) sent += 1;
+        else await releaseClaim(key, SOURCE);
       }
-      result.sent += 1;
-      await mark(user.id, event, "sent");
     }
-  } catch (error) {
-    console.error("[workshops] telling people a workshop is off failed:", error);
+    return sent;
+  } catch (e) {
+    console.error("[workshops] the called-off emails were not sent", e);
+    return 0;
   }
-  return result;
+}
+
+/** Every called-off workshop still ahead or on now: anyone not told yet is told. Never throws. */
+export async function tellAllCalledOff(): Promise<number> {
+  const { data, error } = await adb()
+    .from("live_events")
+    .select("id")
+    .eq("kind", "workshop")
+    .not("cancelled_at", "is", null)
+    .gt("ends_at", new Date().toISOString())
+    .limit(100);
+  if (error) {
+    console.error("[workshops] the called-off workshops were not read", error.message);
+    return 0;
+  }
+  let sent = 0;
+  for (const { id } of (data ?? []) as { id: string }[]) sent += await tellCalledOff(id);
+  return sent;
 }

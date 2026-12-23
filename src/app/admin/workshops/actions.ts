@@ -2,17 +2,17 @@
 
 // Workshops: change one (topic, host, Zoom link), add an extra one, call one off, put it back, and
 // paste the recording afterwards. Zod first, then the real admin role; each change writes one line to
-// the founder's log (admin_activity). Only live_events is written. Calling one off emails everyone with a
-// spot (src/lib/workshops/called-off.ts); nothing else here emails anyone.
+// the founder's log (admin_activity). Only live_events is written. Calling one off emails the students who saved a
+// spot (lib/workshops/called-off.ts); nothing else here emails anyone.
 // Nothing is revalidated here: these pages are read fresh every time, and the screen that pressed asks
 // for them again itself. Doing it here would hold the answer until the whole page was drawn.
-import { after } from "next/server";
 import { z } from "zod";
 import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/admin-guard";
 import { logAdmin } from "@/lib/admin/portal/activity";
 import { adb } from "@/lib/admin/portal/db";
 import { centralMoment, linkIn } from "@/lib/admin/portal/workshop-rules";
 import { hostsList } from "@/lib/admin/portal/workshops";
+import { later } from "@/lib/reserve/notify";
 import { tellCalledOff } from "@/lib/workshops/called-off";
 import { weeklyWorkshops } from "@/lib/workshops/weekly";
 
@@ -172,8 +172,8 @@ export async function addWorkshop(input: unknown): Promise<WorkshopResult> {
 
 const offInput = z.object({ which, off: z.boolean() });
 
-/** Calls one off (it leaves every student's calendar, and everyone with a spot is emailed) or puts it
- *  back. The sign-ups are kept. */
+/** Calls one off (it leaves every student's calendar, and those who saved a spot are emailed) or puts it back.
+ *  The sign-ups are kept. */
 export async function callOffWorkshop(input: unknown): Promise<WorkshopResult> {
   return run(offInput, input, async (v, admin) => {
     const w = await find(v.which);
@@ -185,8 +185,10 @@ export async function callOffWorkshop(input: unknown): Promise<WorkshopResult> {
       `workshop:${w.id}`,
       `${v.off ? "Called off" : "Put back"} ${w.title}, ${dayWords(w.starts_at)}`
     );
-    if (v.off) after(() => tellCalledOff({ eventId: w.id }));
-    return v.off ? "Called off." : "Back on the calendar.";
+    if (v.off) later(() => tellCalledOff(w.id));
+    return v.off
+      ? "Called off. Everyone who saved a spot is being emailed."
+      : "Back on the calendar. Nobody is emailed about that.";
   });
 }
 

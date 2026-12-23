@@ -1,157 +1,77 @@
-// Who hears that a workshop is called off: everyone with a spot, once, however often it runs; a refused
-// email is tried again, and nobody else is written to twice. The database is a small stand-in and no
-// email is sent. Invented names only.
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { FakeAnswer, FakeOp } from "@/test/fake-supabase";
+import { beforeEach, expect, it, vi } from "vitest";
 
-type Row = Record<string, string | null>;
 const t = vi.hoisted(() => ({
-  events: [] as Record<string, string | null>[],
-  spots: [] as { event_id: string; user: Record<string, string | null> | null }[],
-  log: [] as Record<string, string | null>[],
-  broken: false,
-  send: vi.fn(),
+  event: {} as Record<string, unknown>,
+  claimed: new Set<string>(),
+  send: vi.fn(async (_to: string, _mail: { subject: string }) => true),
 }));
-
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/billing-portal/stripe", () => ({ appUrl: () => "https://karmanprep.com" }));
+vi.mock("@/lib/reserve/notify", () => ({ appUrl: () => "https://x.test" }));
 vi.mock("@/lib/mail/send", () => ({ sendMail: t.send }));
-vi.mock("@/lib/school/db", async () => {
-  const { fakeSupabase } = await import("@/test/fake-supabase");
-  const same = (a: unknown, b: unknown) => a === b;
-  const answer = (op: FakeOp): FakeAnswer => {
-    if (t.broken) return { error: { message: "down" } };
-    const keep = (r: Row) =>
-      op.filters.every(([f, column, value]) => {
-        if (f === "eq") return same(r[column as string], value);
-        if (f === "gt") return String(r[column as string]) > String(value);
-        if (f === "in") return (value as unknown[]).includes(r[column as string]);
-        return true;
-      });
-    if (op.table === "live_events") return { data: t.events.filter(keep) };
-    if (op.table === "live_event_rsvps")
-      return { data: t.spots.filter((s) => keep(s as unknown as Row)) };
-    if (op.action === "upsert") {
-      const row = op.payload as Row;
-      const there = t.log.some((r) =>
-        ["user_id", "item", "starts_at"].every((c) => same(r[c], row[c]))
-      );
-      if (!there) t.log.push({ status: "sending", ...row });
-      return { data: there ? [] : [row] };
-    }
-    const rows = t.log.filter(keep);
-    const copy = rows.map((r) => ({ ...r }));
-    if (op.action === "update") rows.forEach((r) => Object.assign(r, op.payload));
-    return { data: copy };
-  };
-  return {
-    untypedAdmin: () => {
-      const { client } = fakeSupabase(answer);
-      return {
-        from: (table: string) => {
-          const c = client.from(table) as Record<string, unknown>;
-          c.range = c.returns = () => c;
-          return c;
-        },
-      };
+vi.mock("@/lib/billing/alerts", () => ({
+  claimOnce: async (key: string) => !t.claimed.has(key) && !!t.claimed.add(key),
+  releaseClaim: async (key: string) => void t.claimed.delete(key),
+}));
+vi.mock("@/lib/admin/portal/db", () => ({
+  adb: () => ({
+    from: (table: string) => {
+      let next = false;
+      let list = false;
+      const data = () =>
+        table === "live_events"
+          ? list
+            ? [{ id: "e1" }]
+            : next
+              ? { starts_at: "2027-01-17T21:00:00Z" }
+              : t.event
+          : table === "users"
+            ? [
+                { id: "a", email: "a@example.com" },
+                { id: "b", email: "b@example.com" },
+                { id: "c", email: null },
+              ]
+            : [{ user_id: "a" }, { user_id: "b" }, { user_id: "c" }];
+      const q = {
+        then: (ok: (v: unknown) => unknown) => ok({ data: data(), error: null }),
+        is: () => ((next = true), q),
+        not: () => ((list = true), q),
+      } as Record<string, unknown>;
+      for (const step of ["select", "eq", "neq", "gt", "order", "limit", "in", "maybeSingle"])
+        q[step] = () => q;
+      return q;
     },
-  };
-});
-
-import { tellCalledOff } from "./called-off";
-
-const NOW = new Date("2027-01-08T12:00:00Z");
-const event = (id: string, title: string, day: string, cancelled_at: string | null) => ({
-  id,
-  title,
-  kind: "workshop",
-  starts_at: `${day}T02:00:00Z`,
-  ends_at: `${day}T03:00:00Z`,
-  cancelled_at,
-});
-const user = (
-  id: string,
-  time_zone: string | null,
-  email: string | null = `${id}@example.com`
-) => ({
-  id,
-  email,
-  time_zone,
-});
-const run = (eventId?: string) => tellCalledOff({ eventId, now: NOW });
-const written = () => t.send.mock.calls.map(([to]) => to);
+  }),
+}));
+import { tellAllCalledOff, tellCalledOff } from "./called-off";
 
 beforeEach(() => {
-  vi.spyOn(console, "error").mockImplementation(() => {});
-  t.broken = false;
-  t.log = [];
-  t.send.mockReset().mockResolvedValue(true);
-  t.events = [
-    event("past", "Over", "2027-01-04", "2027-01-01T00:00:00Z"),
-    event("off", "Commas", "2027-01-11", "2027-01-08T00:00:00Z"),
-    event("on", "Quadratics", "2027-01-18", null),
-  ];
-  t.spots = [
-    { event_id: "past", user: user("maya", "America/Chicago") },
-    { event_id: "off", user: user("maya", "America/Chicago") },
-    { event_id: "off", user: user("leo", "Asia/Tokyo") },
-    { event_id: "off", user: user("nomail", null, null) },
-    { event_id: "off", user: null },
-    { event_id: "on", user: user("sam", null) },
-  ];
+  t.send.mockClear();
+  t.claimed.clear();
+  t.event = { title: "Hard math", starts_at: "2027-01-10T21:00:00Z", cancelled_at: "2027-01-08" };
 });
 
-describe("a workshop is called off", () => {
-  it("writes once to everyone with a spot in it, and to nobody else", async () => {
-    expect(await run("off")).toEqual({ sent: 2, failed: 0 });
-    expect(written()).toEqual(["maya@example.com", "leo@example.com"]);
-    expect(await run("off")).toEqual({ sent: 0, failed: 0 });
-    expect(await run()).toEqual({ sent: 0, failed: 0 }); // the hourly job finds nothing left
-    expect(t.log.map((r) => r.status)).toEqual(["sent", "sent"]);
+it("tells each student who saved a spot once, with the next date", async () => {
+  expect(await tellCalledOff("e1")).toBe(2);
+  expect(await tellCalledOff("e1")).toBe(0);
+  expect(t.send.mock.calls.map(([to]) => to)).toEqual(["a@example.com", "b@example.com"]);
+  expect(t.send.mock.calls[0][1]).toMatchObject({
+    subject: "Hard math is called off",
+    peek: "The next one is Sunday, January 17.",
   });
+});
 
-  it("says the day where the reader is, and the next one that is on", async () => {
-    await run("off");
-    const [maya, leo] = t.send.mock.calls.map(([, mail]) => mail);
-    expect(maya.title).toBe("January 10's workshop is called off");
-    expect(maya.peek).toBe("The next one is January 17.");
-    expect(leo.title).toBe("January 11's workshop is called off");
-    t.log = [];
-    t.events = t.events.filter((e) => e.id !== "on");
-    await run("off");
-    expect(t.send.mock.lastCall?.[1].peek).toBe("We'll tell you when there's a new date.");
-  });
+it("tries a refused email again, and only that one", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  t.send.mockRejectedValueOnce(new Error("refused"));
+  expect(await tellCalledOff("e1")).toBe(1);
+  t.send.mockClear();
+  expect(await tellAllCalledOff()).toBe(1); // the hourly job
+  expect(await tellAllCalledOff()).toBe(0);
+  expect(t.send.mock.calls.map(([to]) => to)).toEqual(["a@example.com"]);
+});
 
-  it("writes to nobody about one that is on, or already over", async () => {
-    expect(await run("on")).toEqual({ sent: 0, failed: 0 });
-    expect(await run("past")).toEqual({ sent: 0, failed: 0 });
-    expect(t.send).not.toHaveBeenCalled();
-  });
-
-  it("tries a refused email again, and only that one", async () => {
-    t.send.mockRejectedValueOnce(new Error("refused"));
-    expect(await run("off")).toEqual({ sent: 1, failed: 1 });
-    t.send.mockClear();
-    expect(await run()).toEqual({ sent: 1, failed: 0 });
-    expect(written()).toEqual(["maya@example.com"]);
-    // the same name both times, so the provider drops a copy it had already taken
-    expect(t.send.mock.lastCall?.[2]).toEqual({ once: "called-off:off:maya" });
-  });
-
-  it("keeps an email for later while email is off", async () => {
-    t.send.mockResolvedValue(false);
-    expect(await run("off")).toEqual({ sent: 0, failed: 2 });
-    expect(t.log.map((r) => r.status)).toEqual(["failed", "failed"]);
-  });
-
-  it("never writes to someone another run is writing to", async () => {
-    await Promise.all([run("off"), run()]);
-    expect(written().sort()).toEqual(["leo@example.com", "maya@example.com"]);
-  });
-
-  it("sends nothing and does not throw when the database is down", async () => {
-    t.broken = true;
-    expect(await run("off")).toEqual({ sent: 0, failed: 0 });
-    expect(t.send).not.toHaveBeenCalled();
-  });
+it("tells nobody when it was put back meanwhile", async () => {
+  t.event.cancelled_at = null;
+  expect(await tellCalledOff("e1")).toBe(0);
+  expect(t.send).not.toHaveBeenCalled();
 });

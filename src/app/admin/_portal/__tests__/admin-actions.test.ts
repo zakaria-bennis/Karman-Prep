@@ -209,7 +209,7 @@ describe("workshops, remixes and Today", () => {
           ? { error: saves ? null : { message: "down" } }
           : { data: { id: Q1, title: "Commas", starts_at: far, ends_at: far } };
     expect((await callOffWorkshop({ which: { id: Q1 }, off: true })).ok).toBe(true);
-    expect(told.mock.calls).toEqual([[{ eventId: Q1 }]]);
+    expect(told.mock.calls).toEqual([[Q1]]);
     expect((await callOffWorkshop({ which: { id: Q1 }, off: false })).ok).toBe(true);
     saves = false;
     expect((await callOffWorkshop({ which: { id: Q1 }, off: true })).ok).toBe(false);
