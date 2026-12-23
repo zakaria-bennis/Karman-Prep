@@ -1,9 +1,9 @@
 """The arctic bay: at the water's edge at Reine, in the Lofoten islands (measured land), with broken sea ice drifting
 under white mountains. Scanned snow and rock; public/places/arctic-bay/CREDITS.md names them all.
 
-    python scripts/dev/winter-land.py reine 67.945 13.10 13,16000 11,50000
+    python scripts/dev/winter-land.py reine 67.945 13.10 13,16000 11,50000 arctic,2,9000,3,39.5
     python scripts/dev/places/assets.py 2k snow_field_aerial
-    python scripts/dev/places/assets.py 4k marble_cliff_05 marble_cliff_01 snow_02 table_mountain_2_puresky qwantani_moonrise_puresky
+    python scripts/dev/places/assets.py 4k marble_cliff_01 marble_cliff_02 marble_cliff_05 snow_02 table_mountain_2_puresky qwantani_moonrise_puresky
     python scripts/dev/winter-kit.py ambient 2K Snow008A
     for l in day night; do python scripts/dev/arctic-bay-scene.py $l /tmp/ab/$l.exr 1920 1200 64; done
 """
@@ -24,13 +24,13 @@ w = importlib.import_module("winter-kit")
 bpy = kit.bpy
 EYE, PITCH, HALF = 2.6, 4.2, 31.0
 fine = 1.0 if width > 1200 else 0.5
-land = w.Land("reine", 338, 250, -150, smooth=1.0)
+land = w.Land("reine", 338, 250, -150)
 
 shore = w.under_water(3.0, 18)
-rock = w.stone_and_snow("range", 120, (0.80, 0.90, 1.0), 0.30)
-w.mountains("range", land, 420, 12000, HALF, 0.0011 / fine, int(2200 * fine), 1.0, 1.2, shore, bank=5)[0].data.materials.append(rock.m)
-distant = w.stone_and_snow("distant", 320, (0.80, 0.90, 1.0), 0.34)
-w.mountains("behind", land, 12000, 36000, HALF, 0.003, 1400, 2.4, 1.2, shore)[0].data.materials.append(distant.m)
+rock = w.bare_rock("range", 64, (0.86, 0.93, 1.0), 0.40, 0.75)
+w.true_mountains("range", land, 420, 8800, HALF, 0.00085 / fine, int(2700 * fine), 0.25, shore, bank=5).data.materials.append(rock.m)
+distant = w.bare_rock("distant", 210, (0.86, 0.93, 1.0), 0.42, 0.75)
+w.true_mountains("behind", land, 8800, 36000, HALF, 0.0025, 1600, 0.3, shore, relief_=3).data.materials.append(distant.m)
 
 # ---- the drifting ice: plates broken by the swell, worn round where they rub, each with its snow
 drifts, ripple, grain = w.relief("snow_field_aerial"), w.relief("Snow008A"), w.relief("snow_02", coarse=200)
@@ -97,9 +97,9 @@ p.set(Base_Color=(0.004, 0.022, 0.028, 1), Roughness=1.0)
 bed.data.materials.append(p.m)
 
 if light == "night":
-    kit.sky("qwantani_moonrise_puresky", -74, 22, 2.6, (0.62, 0.76, 1), 0.22)
+    kit.sky("qwantani_moonrise_puresky", -74, 24, 3.4, (0.80, 0.88, 1), 0.16)
 else:
     kit.sky("table_mountain_2_puresky", -74, 11, 5.0, (1, 0.72, 0.48), 0.9)
 bpy.context.scene.cycles.sample_clamp_indirect = 6
 w.strip()
-kit.render(out, width, height, samples, EYE, PITCH, HALF)
+kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")
