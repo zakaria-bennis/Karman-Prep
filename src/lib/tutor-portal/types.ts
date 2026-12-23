@@ -182,7 +182,14 @@ export interface StudentView {
   notes: { at: string; body: string }[];
   /** The last session held with this tutor, and the next one booked. */
   last: { id: string; at: string } | null;
-  next: { id: string; at: string; joinUrl: string | null; minutes?: number } | null;
+  next: {
+    id: string;
+    at: string;
+    joinUrl: string | null;
+    minutes?: number;
+    /** What the family asked to work on when they booked it, and their line to the tutor. */
+    asked?: { skills: string[]; note: string | null };
+  } | null;
   /** Finished sessions still waiting for their parent note. */
   notesDue: { id: string; end: string }[];
   /** An outside tutor's student: the parents' address the tutor saved, whether Karman can email it from

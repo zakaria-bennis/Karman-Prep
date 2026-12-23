@@ -155,6 +155,7 @@ export type Database = {
           payout_amount: number | null;
           payout_request_id: string | null;
           payout_status: string;
+          note: string | null;
           plan_tier: string;
           recap_email_sent: boolean;
           recap_resend_message_id: string | null;
@@ -177,6 +178,7 @@ export type Database = {
           tutor_hours: number | null;
           tutor_id: string;
           updated_at: string;
+          work_on: string[];
           zoom_join_url: string | null;
           zoom_meeting_id: string | null;
           zoom_start_url: string | null;
@@ -196,6 +198,7 @@ export type Database = {
           payout_amount?: number | null;
           payout_request_id?: string | null;
           payout_status?: string;
+          note?: string | null;
           plan_tier: string;
           recap_email_sent?: boolean;
           recap_resend_message_id?: string | null;
@@ -218,6 +221,7 @@ export type Database = {
           tutor_hours?: number | null;
           tutor_id: string;
           updated_at?: string;
+          work_on?: string[];
           zoom_join_url?: string | null;
           zoom_meeting_id?: string | null;
           zoom_start_url?: string | null;
@@ -237,6 +241,7 @@ export type Database = {
           payout_amount?: number | null;
           payout_request_id?: string | null;
           payout_status?: string;
+          note?: string | null;
           plan_tier?: string;
           recap_email_sent?: boolean;
           recap_resend_message_id?: string | null;
@@ -259,6 +264,7 @@ export type Database = {
           tutor_hours?: number | null;
           tutor_id?: string;
           updated_at?: string;
+          work_on?: string[];
           zoom_join_url?: string | null;
           zoom_meeting_id?: string | null;
           zoom_start_url?: string | null;

@@ -4,8 +4,8 @@
 //   1. What is next, large, on its living painted photograph, with what a parent can do about it.
 //   2. Hours (Private): how many are left, and the package as one bar.
 //   3. The rest, upcoming and past, with recordings where there are some.
-// Booking and moving are Private only (founder, 2026-11-16) and go to the tutor and the team as a request,
-// answered in Messages.
+// Booking, moving and canceling are Private only (founder, 2026-11-16) and go straight into the tutor's
+// calendar (BookSheet.tsx). A class that will be missed is told to the tutor and the team.
 import { motion } from "framer-motion";
 import { useState } from "react";
 import DidntLoad from "@/app/dashboard/student/_portal/DidntLoad";
@@ -41,33 +41,37 @@ function Hours() {
   );
 }
 
-/** What a parent can do about one still to come. */
+/** What a parent can do about one still to come: move or cancel a session, or say a class is missed. */
 function Change({ session, next = false }: { session: SessionView; next?: boolean }) {
   const { ask } = useParent();
   const look = next ? styles.glassBtn : kit.quiet;
-  // on the photograph both stand; in the list a row keeps to one
-  const may = session.kind === "1:1";
+  if (session.kind !== "1:1")
+    return (
+      <button
+        type="button"
+        className={look}
+        onClick={() => ask({ kind: "miss_class", sessionId: session.id })}
+      >
+        Can&rsquo;t make it
+      </button>
+    );
   return (
-    <>
-      {may && (
-        <button
-          type="button"
-          className={look}
-          onClick={() => ask({ kind: "move_session", sessionId: session.id })}
-        >
-          Move
-        </button>
-      )}
-      {(next || !may) && (
-        <button
-          type="button"
-          className={look}
-          onClick={() => ask({ kind: "miss_class", sessionId: session.id })}
-        >
-          Can&rsquo;t make it
-        </button>
-      )}
-    </>
+    <span className={styles.changes}>
+      <button
+        type="button"
+        className={look}
+        onClick={() => ask({ kind: "move", sessionId: session.id })}
+      >
+        Move
+      </button>
+      <button
+        type="button"
+        className={look}
+        onClick={() => ask({ kind: "cancel", sessionId: session.id })}
+      >
+        Cancel
+      </button>
+    </span>
   );
 }
 
@@ -115,7 +119,7 @@ export function Schedule() {
         className={styles.sessions}
         action={
           child.private ? (
-            <button type="button" className={kit.go} onClick={() => ask({ kind: "book_session" })}>
+            <button type="button" className={kit.go} onClick={() => ask({ kind: "book" })}>
               Book
             </button>
           ) : undefined
