@@ -237,15 +237,26 @@ strew("pebbles", tiny, 9000, (2, 60), 0.7, 2.2, 0.01, 0.5)
 wy = np.concatenate([np.linspace(-3, 26, 1300), np.geomspace(26.03, 200, 900)])
 wu = np.linspace(-9.5, 9.5, 760)
 WY, WU = np.meshgrid(wy, wu, indexing="ij")
-W = np.zeros_like(WY)
+LOOP = 5.0  # seconds after which the moving water is back where it began
 calm = 0.55 + 0.45 * np.clip(rough(WU * 0.7, WY * 0.5, 14), -1, 1.4)
+bent = rough(WU, WY, 7)
+waves = []
 for _ in range(70):
     length = 0.16 * (3.6 / 0.16) ** rng.random()
-    a = rng.normal(0, 0.75)
-    kx, ky = math.sin(a) * math.tau / length, math.cos(a) * math.tau / length
+    a, start = rng.normal(0, 0.75), rng.uniform(0, 6.28)
     fade = np.exp(-((np.maximum(WY, 1) * 0.0035 / length) ** 2))
-    W += 0.0019 * length**0.9 * np.sin(kx * WU + ky * WY + rng.uniform(0, 6.28) + 0.8 * rough(WU, WY, 7)) * fade
-W *= calm * 1.6
+    high = (3.2 * 0.0019 * length**0.9 * calm * fade / 2).astype("f4")
+    phase = (math.tau / length * (math.sin(a) * WU + math.cos(a) * WY) + start + 0.8 * bent).astype("f4")
+    # carried toward the eye by the current; every wave comes round a whole number of times in one loop
+    waves.append((high, phase, math.tau * max(1, round(LOOP * (0.45 + 0.35 * math.sqrt(length)) / length))))
+
+
+def surface(part):
+    """The water's height, `part` of the way through the loop."""
+    return sum(high * np.sin(phase + turns * part) for high, phase, turns in waves)
+
+
+W = surface(0)
 wi = np.arange(WY.size).reshape(WY.shape)
 wf = np.stack([wi[:-1, :-1], wi[:-1, 1:], wi[1:, 1:], wi[1:, :-1]], -1).reshape(-1, 4)
 water = kit.mesh("water", np.stack([middle(WY) + WU, WY, W], -1).reshape(-1, 3), wf)
@@ -303,4 +314,26 @@ else:
     kit.sky("kloppenheim_06_puresky", -148, 45, 7.0, (1, 0.83, 0.62), 0.95)
 print("ready", round(time.time() - began), "s", flush=True)
 scene.view_layers[0].use_pass_object_index = True
-kit.render(out, width, height, samples, EYE, PITCH, HALF)
+if "film" not in sys.argv:
+    kit.render(out, width, height, samples, EYE, PITCH, HALF)
+    sys.exit()
+
+# ---- the water alone, moving: one picture for every moment of the loop, into the folder `out`
+first, step, count, top = (int(v) for v in sys.argv[sys.argv.index("film") + 1 :][:4])
+os.makedirs(out, exist_ok=True)
+kit.render(f"{out}/setup.exr", 64, 40, 1, EYE, PITCH, HALF)
+r = scene.render
+r.resolution_x, r.resolution_y, r.use_persistent_data = width, height, True
+r.use_border, r.use_crop_to_border = True, True
+r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = 0, 1, 0, 1 - top / height
+scene.cycles.samples = samples
+co = np.stack([middle(WY) + WU, WY, W], -1).reshape(-1, 3).astype("f4")
+for n in range(first, count, step):
+    if os.path.exists(f"{out}/{n:03}.exr"):
+        continue
+    co[:, 2] = surface(n / count).ravel()
+    water.data.vertices.foreach_set("co", co.ravel())
+    water.data.update()
+    r.filepath = os.path.abspath(f"{out}/{n:03}.exr")
+    bpy.ops.render.render(write_still=True)
+    print("moment", n, round(time.time() - began), "s", flush=True)
