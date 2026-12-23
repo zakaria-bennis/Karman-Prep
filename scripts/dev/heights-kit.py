@@ -191,6 +191,38 @@ class Paint:
     def number(self, key):
         return self.node("ShaderNodeAttribute", attribute_name=key).outputs["Fac"]
 
+    def place(self, metres, shift=0.0, warp=None):
+        """Where a point is in the world, counted in `metres` (one number, or one for each of x, y and z)."""
+        v = self.node("ShaderNodeNewGeometry").outputs["Position"]
+        if warp is not None:
+            v = self.node("ShaderNodeVectorMath", v, warp, operation="ADD").outputs[0]
+        m = metres if isinstance(metres, tuple) else (metres,) * 3
+        return self.node("ShaderNodeVectorMath", v, tuple(1 / k for k in m), (shift, shift * 1.7, shift * 0.6), operation="MULTIPLY_ADD").outputs[0]
+
+    def noise(self, metres, detail=6.0, rough=0.55, shift=0.0, bend=0.0):
+        """Cloudy numbers from 0 to 1 at their true size, as fine as the picture asks for."""
+        n = self.node("ShaderNodeTexNoise")
+        self.put(self.place(metres, shift), n.inputs["Vector"])
+        n.inputs["Scale"].default_value, n.inputs["Detail"].default_value, n.inputs["Roughness"].default_value, n.inputs["Distortion"].default_value = 1.0, detail, rough, bend
+        return n.outputs[0]
+
+    def cracks(self, metres, wide, shift=0.0, sway=6.0):
+        """1 in a crack, 0 between: the seams of blocks about `metres` across, each `wide` metres, swaying as rock's do."""
+        w = self.node("ShaderNodeTexNoise")
+        self.put(self.place(max(metres) if isinstance(metres, tuple) else metres, shift + 3), w.inputs["Vector"])
+        w.inputs["Scale"].default_value, w.inputs["Detail"].default_value = 1.6, 5.0
+        off = self.node("ShaderNodeVectorMath", w.outputs[1], (sway * 2,) * 3, (-sway,) * 3, operation="MULTIPLY_ADD").outputs[0]
+        v = self.node("ShaderNodeTexVoronoi", feature="DISTANCE_TO_EDGE")
+        self.put(self.place(metres, shift, off), v.inputs["Vector"])
+        v.inputs["Scale"].default_value = 1.0
+        size = min(metres) if isinstance(metres, tuple) else metres
+        return self.ramp(v.outputs[0], wide / size, 0.25 * wide / size)
+
+    def ramp(self, v, low, high, to_low=0.0, to_high=1.0):
+        n = self.node("ShaderNodeMapRange", v, low, high, to_low, to_high)
+        n.interpolation_type = "SMOOTHSTEP"
+        return n.outputs[0]
+
     def tone(self, c, colour, value, tint=(1, 1, 1)):
         c = self.node("ShaderNodeHueSaturation", None, colour, value, 1.0, c).outputs[0]
         return self.mix(1.0, c, tint, "MULTIPLY") if tint != (1, 1, 1) else c
@@ -220,6 +252,8 @@ def mountains(land, name, start, end, half, paint, rows=None, cols=2100, rock=((
     fill: how far, in places, snow evens out the rock under it.
     much(x, y): how much of all that relief there is, from 0 to 1, to ease one sheet into another.
     calm(x, y, height, points, facing): relief of its own to add, for a glacier's ice."""
+    if os.environ.get("SHOW") and name not in os.environ["SHOW"]:  # one sheet alone, for a quick look
+        return None
     ratio = 1.15 * math.tan(math.radians(half)) * 2 / cols * fine  # a step ahead is as long as a step across
     y = np.geomspace(start, end, int((rows or math.log(end / start) / ratio / 1.7) / (fine if rows else 1)))
     u = np.linspace(-1, 1, int(cols / fine)) * (wide or 1.12 * math.tan(math.radians(half)))
@@ -299,7 +333,43 @@ def grow(land, name, kinds, weights, start, end, apart, low, high, half, eye, th
     h = land.at(p[:, 0], p[:, 1], 3)  # read just as the ground's own surface is
     if len(p):
         size = np.clip(rng.normal((low + high) / 2, (high - low) / 3.2, len(p)), low * 0.6, high * 1.2)
-        kit.scatter(name, kinds, np.stack([p[:, 0], p[:, 1], h + land.bumps(p[:, 0], p[:, 1]) - sink], -1), size, weights, lean)
+        return kit.scatter(name, kinds, np.stack([p[:, 0], p[:, 1], h + land.bumps(p[:, 0], p[:, 1]) - sink], -1), size, weights, lean)
+
+
+def dyed(things, colours):
+    """The same plants in several greens: each colour is (how much colour, how bright, tint). They share their shapes."""
+    out = []
+    for colour in colours:
+        for o in things:
+            c = o.copy()
+            for slot in [k for k in c.material_slots if k.material]:
+                m = slot.material.copy()
+                for n in m.node_tree.nodes:
+                    if n.type == "GROUP" and n.node_tree:
+                        n.node_tree = n.node_tree.copy()
+                slot.link = "OBJECT"
+                slot.material = m
+                recolour([_Of(m)], *colour)
+            out.append(c)
+    return out
+
+
+class _Of:
+    """One material, dressed as a thing for recolour()."""
+
+    def __init__(self, material):
+        self.data = self
+        self.materials = [material]
+
+
+def slim(at, low, high):
+    """Narrows what grow() has planted: mountain firs are spires."""
+    n = len(at.data.vertices)
+    size = np.empty(n * 3, "f4")
+    at.data.attributes["size"].data.foreach_get("vector", size)
+    size = size.reshape(-1, 3)
+    size[:, :2] *= rng.uniform(low, high, n)[:, None]
+    at.data.attributes["size"].data.foreach_set("vector", size.ravel())
 
 
 def conifers(level, kinds=("fir", "pine")):
@@ -386,10 +456,10 @@ def boulders(colour, value, tint):
     return found
 
 
-def shoot(eye, pitch, half):
-    """Renders. CROP="left,right,bottom,top" (0 to 1) draws only that part, at the full picture's own fineness."""
+def shoot(eye, pitch, half, clear=False):
+    """Renders (`clear`: without the sky, for heights-sky.py and plate.py to lay one in). CROP="left,right,bottom,top" (0 to 1) draws only that part, at the full picture's own fineness."""
     if os.environ.get("CROP"):
         r = bpy.context.scene.render
         r.use_border = r.use_crop_to_border = True
         r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = map(float, os.environ["CROP"].split(","))
-    kit.render(out, width, height, samples, eye, pitch, half)
+    kit.render(out, width, height, samples, eye, pitch, half, clear)

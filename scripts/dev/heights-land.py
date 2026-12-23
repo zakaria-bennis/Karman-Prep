@@ -6,6 +6,11 @@ Geological Survey's surveys, down to 3 m; public domain).
 Writes $PLACE_ASSETS/<name>/: near (8 km around the point at about 6 m, or as asked), far (30 km at about 13 m) and
 wide (75 km at about 50 m), each a .npy of heights in metres, rows running south, and a .json with where its corner
 is and how wide a step is. Prints which survey each came from.
+
+    python scripts/dev/heights-land.py <name> <latitude> <longitude> fine <project>/<zone> <west> <east> <south> <north>
+
+One more layer, fine.npy at 1 m, between those metres from the point, out of the US Geological Survey's own laser
+surveys (public domain; for instance CA_YosemiteNP_2019_D19/11). Needs rasterio, and reads only what it uses.
 """
 import http.client
 import io
@@ -54,8 +59,38 @@ def fetch(name, lat, lon, layer, zoom, half):
     print(name, layer, len(got), "tiles", round(step, 1), "m", sorted({s.split("/")[-1][:40] for _, s in got})[:3], flush=True)
 
 
+def survey(name, lat, lon, project, zone, west, east, south, north):
+    import rasterio
+    from rasterio.enums import Resampling
+    from rasterio.transform import from_origin
+    from rasterio.vrt import WarpedVRT
+    from rasterio.warp import transform
+
+    here = f"+proj=aeqd +lat_0={lat} +lon_0={lon} +datum=WGS84 +units=m"
+    corners = transform(here, f"EPSG:269{zone}", [west, west, east, east], [south, north, south, north])
+    whole = np.full((int(north - south), int(east - west)), np.nan, "f4")
+    for x in range(int(min(corners[0]) // 10000), int(max(corners[0]) // 10000) + 1):
+        for y in range(int(min(corners[1]) // 10000) + 1, int(max(corners[1]) // 10000) + 2):  # named for its north side
+            url = f"/vsicurl/https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/{project}/TIFF/USGS_1M_{zone}_x{x}y{y}_{project}.tif"
+            try:
+                with rasterio.open(url) as src, WarpedVRT(src, crs=here, transform=from_origin(west, north, 1, 1), width=whole.shape[1], height=whole.shape[0], resampling=Resampling.cubic, nodata=-9999) as v:
+                    z = v.read(1)
+            except rasterio.errors.RasterioIOError as e:
+                print("no", x, y, str(e)[:80])
+                continue
+            whole = np.where(np.isnan(whole) & (z > -500), z, whole)
+            print(x, y, "read", flush=True)
+    print(name, "fine", whole.shape, "missing", float(np.isnan(whole).mean()))
+    root = f"{ASSETS}/{name}"
+    np.save(f"{root}/fine.npy", whole)
+    json.dump({"step": 1.0, "east": west + 0.5, "north": north - 0.5}, open(f"{root}/fine.json", "w"))
+
+
 if __name__ == "__main__":
     name, lat, lon = sys.argv[1], *map(float, sys.argv[2:4])
+    if sys.argv[4:5] == ["fine"]:
+        survey(name, lat, lon, *sys.argv[5].split("/"), *map(float, sys.argv[6:10]))
+        raise SystemExit
     zoom, half = [*map(float, sys.argv[4:6]), 14, 8][:2] if len(sys.argv) != 5 else (float(sys.argv[4]), 8)
     fetch(name, lat, lon, "near", int(zoom), half * 1000)
     fetch(name, lat, lon, "far", 13, 30000)
