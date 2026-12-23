@@ -4,7 +4,8 @@
 
 Writes public/places/<name>/: day.webp, night.webp (light, without mist), depth.webp (red: how far every point is;
 green: the same, smoothed, for the drifting view; blue: a mask of your own, from <mask.png> in $PLACE_MASK, for
-instance where the water is), noise.webp and plate.json.
+instance where the water is), noise.webp and plate.json. PLACE_DUSK=1 keeps the night picture's own colours, for a
+sunset or dusk; without it the eye's blue of moonlight is laid over them.
 """
 import json
 import os
@@ -58,7 +59,7 @@ sky = np.abs(where).sum(-1) < 1e-3
 far = np.where(sky, FAR, np.linalg.norm(where - [0, 0, eye], axis=-1))
 top = {"day": light_file(c * bright[0], f"{out}/day.webp")}
 c, _ = layers(night)
-top["night"] = light_file(moonlit(c * bright[1], sky), f"{out}/night.webp")
+top["night"] = light_file(c * bright[1] if os.environ.get("PLACE_DUSK") else moonlit(c * bright[1], sky), f"{out}/night.webp")
 d = np.clip(np.log(np.maximum(far, NEAR) / NEAR) / np.log(FAR / NEAR), 0, 1)
 soft = gaussian_filter(minimum_filter(d[::2, ::2], 13), 5).repeat(2, 0).repeat(2, 1)[:h, :w]
 mask = np.zeros_like(d)
