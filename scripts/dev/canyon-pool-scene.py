@@ -139,7 +139,7 @@ at, luck = np.stack([x, y, z - 0.03], -1)[ok], rng.random(ok.sum())
 kit.scatter("sedge", tufts, at[luck < 0.78], rng.uniform(1.8, 4.0, (luck < 0.78).sum()), [1] * 5, 0.12)
 kit.scatter("bank ferns", ferns, at[(luck >= 0.78) & (luck < 0.95)], rng.uniform(0.9, 1.9, ((luck >= 0.78) & (luck < 0.95)).sum()), [1] * 4, 0.12)
 kit.scatter("willow", bush, at[luck >= 0.95], rng.uniform(0.7, 1.4, (luck >= 0.95).sum()), [1] * 6, 0.12)
-tree = kit.grab("tree_small_02", ["tree_small_02_LOD1"])[0]
+tree = canyon.scan("tree_small_02", ["tree_small_02_LOD1"], (1.02, 0.94, 0.80), 0.25, 0.85)[0]
 canyon.put(tree, (-11.6, 10.6, float(pool.bed(np.array([-10.6]), np.array([10.6]))[0]) - 0.1), (4, 16, 120), 1.7)
 ta = rng.uniform(-2, ROUND, 90)
 crown = np.array([bowl.bend(1, np.array([t]), np.array([float(top(t)) - 0.4]), np.array([-b]))[0] for t, b in zip(ta, 1.5 + 9 * rng.random(90))])

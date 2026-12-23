@@ -99,7 +99,7 @@ grass = kit.grab("grass_medium_01", [f"grass_medium_01_{k}_LOD0" for k in ("larg
 kit.scatter("grass", grass, at[luck < 0.93], r.uniform(2.2, 4.8, (luck < 0.93).sum()), [1] * 5, 0.12)
 willow = kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD1" for k in "abcde"])
 kit.scatter("willow", willow, at[luck >= 0.93], r.uniform(0.7, 1.7, (luck >= 0.93).sum()), [1] * 5, 0.10)
-trees = kit.grab("tree_small_02", ["tree_small_02_LOD1"]) + kit.grab("island_tree_02", ["island_tree_02_LOD1"])
+trees = canyon.scan("tree_small_02", ["tree_small_02_LOD1"], (1.05, 0.97, 0.80), 0.2, 0.9) + canyon.scan("island_tree_02", ["island_tree_02_LOD1"], (1, 1, 0.9), 0.2, 0.9)
 n = 900
 y = 26 + 1100 * r.random(n) ** 1.7
 u = r.choice([-1, 1], n) * (13 + (12 + 0.16 * y) * r.random(n) + 0.03 * y)
