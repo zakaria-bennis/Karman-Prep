@@ -66,11 +66,11 @@ woods.put(woods.every("dead_tree_trunk", "trunk")[0], 5.0, 6.9, float(land(5.0, 
 woods.put(woods.every("tree_stump_01", "stump_01")[0], -3.6, 10.8, float(land(-3.6, 10.8)) - 0.05, 0.7, 0.8)
 woods.grade("fern_02", 1.0, 0.9, (1, 0.95, 0.7))
 
-AIR = (0.0042, (-110, 110, -20, 180, -3, 45), (1, 1, 1), 0.68)
+AIR = (0.0024, (-110, 110, -20, 180, -3, 45), (1, 1, 1), 0.68)
 if light == "night":
-    kit.sky("syferfontein_1d_clear_puresky", 28, 24, 0.0, (1, 1, 1), 0.035)
-    woods.lamp(28, 30, 9, (0.66, 0.80, 1))
+    kit.sky("syferfontein_1d_clear_puresky", 118, 24, 0.0, (1, 1, 1), 0.03)
+    woods.lamp(78, 34, 7, (0.66, 0.80, 1))
 else:
-    kit.sky("syferfontein_1d_clear_puresky", 28, 24, 0.0, (1, 1, 1), 1.0)
-    woods.lamp(28, 26, 15, (1, 0.80, 0.55))
+    kit.sky("syferfontein_1d_clear_puresky", 118, 24, 0.0, (1, 1, 1), 0.7)
+    woods.lamp(112, 27, 17, (1, 0.80, 0.54))
 woods.render(out, width, height, samples, EYE, PITCH, HALF, AIR)

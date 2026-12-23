@@ -12,7 +12,7 @@ import bpy
 import bmesh  # only there once bpy is
 import numpy as np
 import OpenEXR
-from scipy.ndimage import gaussian_filter, map_coordinates
+from scipy.ndimage import map_coordinates, median_filter
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "places"))
 import scene_kit as kit  # noqa: E402
@@ -298,21 +298,44 @@ def reach(every_one, eye):
     return np.where(np.abs(where).sum(-1) < 1e-3, 1e4, np.linalg.norm(where - [0, 0, eye], axis=-1))
 
 
-def laid(glow, small_far, far):
+def laid(glow, small_far, far, pure):
     """The small picture of the air at full size: every dot takes it from the neighbours that are as far off as itself,
-    so that no light leaks over the edge of a trunk."""
+    and only from those (`pure`) that no edge runs through, so that no light leaks over the edge of a trunk."""
     h, w = far.shape
     a, b = (np.arange(h) + 0.5) * glow.shape[0] / h - 0.5, (np.arange(w) + 0.5) * glow.shape[1] / w - 0.5
-    total, much, here = 0.0, 1e-5, np.log(far)
+    total, much, here = 0.0, 1e-9, np.log(far)
     near = np.log(small_far)
-    for i in range(-2, 4):
-        for j in range(-2, 4):
+    for i in range(-3, 5):
+        for j in range(-3, 5):
             p, q = np.floor(a).astype(int) + i, np.floor(b).astype(int) + j
-            close = np.exp(-(((a - p) ** 2)[:, None] + ((b - q) ** 2)[None]) / 1.6)
+            close = np.exp(-(((a - p) ** 2)[:, None] + ((b - q) ** 2)[None]) / 3.0)
             at = np.ix_(p.clip(0, glow.shape[0] - 1), q.clip(0, glow.shape[1] - 1))
-            weight = close * (np.exp(-((near[at] - here) ** 2) / 0.03) + 1e-3)
+            weight = close * (np.exp(-((near[at] - here) ** 2) / 0.02) + 1e-5) * (pure[at] + 1e-3)
             total, much = total + glow[at] * weight[..., None], much + weight
     return (total / np.asarray(much)[..., None]).astype("f4")
+
+
+def compose(out, eye, thickness, end):
+    """Lays the air (<out>.air.exr) over the clear picture (<out>.clear.exr): the light it adds, and what it hides."""
+    clear, air = layers(out + ".clear.exr"), layers(out + ".air.exr")
+    colour = next(k for k in clear if "Combined" in k)
+    spot = [next(k for k in clear if k.endswith("Position." + a)) for a in "XYZ"]
+    far = reach(clear, eye)
+    picture = clear[colour].astype("f4").copy()
+    through = np.exp(-thickness * np.minimum(far, end))[..., None]
+    misty = air[next(k for k in air if "Combined" in k and "Noisy" not in k)][..., :3].astype("f4")
+    h, w = misty.shape[:2]
+    size = far.shape[0] // h
+    blocks = lambda a: a[: h * size, : w * size].reshape(h, size, w, size, *a.shape[2:])  # noqa: E731
+    rest = blocks(picture[..., :3] * through).mean((1, 3))
+    deep = blocks(np.log(far))
+    pure = (deep.max((1, 3)) - deep.min((1, 3)) < 0.08).astype("f4")
+    # air is smooth: where the sun strikes a leaf the two pictures never agree dot for dot, and that is not air
+    glow = np.stack([median_filter((misty - rest)[..., k], 5) for k in range(3)], -1).clip(0)
+    glow = laid(glow, np.exp(deep.mean((1, 3))), far, pure)
+    picture[..., :3] = picture[..., :3] * through + glow
+    OpenEXR.File({"compression": OpenEXR.ZIP_COMPRESSION, "type": OpenEXR.scanlineimage}, {
+        "Combined": picture.astype("f2"), **{f"Position.{a}": clear[k].astype("f4") for a, k in zip("XYZ", spot)}}).write(out)
 
 
 def render(out, width, height, samples, eye, pitch, half, mist=None, bounces=5):
@@ -327,34 +350,19 @@ def render(out, width, height, samples, eye, pitch, half, mist=None, bounces=5):
         c.use_denoising, c.adaptive_threshold, c.filter_width, c.transparent_max_bounces = airy["on"], 0.01, 1.15, 24
         c.max_bounces, c.diffuse_bounces = bounces, 3
         c.volume_bounces = 1 if airy["on"] else 0
-        c.sample_clamp_indirect = 4
+        c.sample_clamp_indirect, c.sample_clamp_direct = 1.5, 12  # or leaves in the sun leave white specks
 
     bpy.app.handlers.render_init.append(settings)
     kit.render(out, width, height, samples, eye, pitch, half)
     if not mist:
         return
-    # how far each dot is, for how much of it the air lets through
-    clear = layers(out)
-    colour = next(k for k in clear if "Combined" in k)
-    spot = [next(k for k in clear if k.endswith("Position." + a)) for a in "XYZ"]
-    far = reach(clear, eye)
+    os.replace(out, out + ".clear.exr")
     bpy.data.objects.remove(scene.camera)
-    box = fog(*mist)
+    fog(*mist)
     airy["on"] = True
     kit.render(out + ".air.exr", width // 2, height // 2, samples, eye, pitch, half)
-    air = layers(out + ".air.exr")
-    # what the air adds: the misty picture less what still comes through it from the clear one
-    through = np.exp(-mist[0] * np.minimum(far, mist[1][3]))[..., None]
-    rest = clear[colour][..., :3].astype("f4") * through
-    h, w = height // 2, width // 2
-    rest = rest[: h * 2, : w * 2].reshape(h, 2, w, 2, 3).mean((1, 3))
-    glow = air[next(k for k in air if "Combined" in k)][..., :3].astype("f4") - rest
-    glow = np.stack([gaussian_filter(glow[..., k], 0.7) for k in range(3)], -1).clip(0)
-    glow = laid(glow, reach(air, eye), far)
-    whole = clear[colour].astype("f4").copy()
-    whole[..., :3] = whole[..., :3] * through + glow
-    OpenEXR.File({"compression": OpenEXR.ZIP_COMPRESSION, "type": OpenEXR.scanlineimage}, {
-        "Combined": whole.astype("f2"), **{f"Position.{a}": clear[k].astype("f4") for a, k in zip("XYZ", spot)}}).write(out)
-    if not os.environ.get("KEEP_AIR"):
-        os.remove(out + ".air.exr")
-    box.hide_render = True
+    compose(out, eye, mist[0], mist[1][3])
+
+
+if __name__ == "__main__":  # python scripts/dev/woods-kit.py <picture.exr> <eye> <thickness> <end>: lays the air again
+    compose(sys.argv[1], *map(float, sys.argv[2:5]))
