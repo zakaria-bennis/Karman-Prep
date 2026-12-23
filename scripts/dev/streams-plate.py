@@ -40,7 +40,8 @@ PLACES = {
     },
     "autumn-brook": {
         "view": (0.95, 3.0, 31.0), "stars": True, "night sky": 0.35, "map": (-5.5, 1.0, 0.0175),
-        "day": (1.6, 0.007, (0.62, 0.52, 0.34), 0.8), "night": (1.9, 0.010, (0.032, 0.036, 0.038), 0.8),
+        "quality": 84,
+        "day": (1.45, 0.0035, (0.62, 0.52, 0.34), 0.38), "night": (1.8, 0.005, (0.028, 0.036, 0.046), 0.45),
     },
 }  # fmt: skip
 
@@ -167,6 +168,10 @@ def main(name, folder):
         [sys.executable, f"{HERE}/places/plate.py", name, f"{folder}/day-both.exr", f"{folder}/night-both.exr", str(eye), str(pitch), str(half), "1", "1"],
         env={**os.environ, "PLACE_MASK": f"{folder}/mask.png", "PLACE_DUSK": "1"}, check=True,
     )  # fmt: skip
+    if "quality" in s:  # thousands of leaves weigh more than the page may carry
+        for f in ("day", "night"):
+            whole = Image.open(f"public/places/{name}/{f}.webp").convert("RGB")
+            whole.save(f"public/places/{name}/{f}.webp", quality=s["quality"], method=6)
     path = f"public/places/{name}/noise.webp"
     noise = np.asarray(Image.open(path).convert("RGB")).copy()
     top = max(float(np.percentile(np.abs([across, down]), 99.7)), 1e-3)
