@@ -16,6 +16,7 @@ from scipy.ndimage import map_coordinates, zoom
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 lakes = importlib.import_module("lakes-kit")
+import lakes_floes as floes  # noqa: E402
 import lakes_ice  # noqa: E402
 import lakes_survey as survey  # noqa: E402
 
@@ -62,10 +63,10 @@ long = np.sqrt(1 + (gx * gx + gy * gy) / 36)
 range_ = lakes.sheet("range", side - gx / 6 / long * push, ahead - gy / 6 / long * push, z + push / long, [("steep", steep)])
 p = Paint("range")
 c = survey.colours_on(p, *pictures)
-near = p.ramp(p.sum("DIVIDE", p.node("ShaderNodeCameraData").outputs["View Distance"], 2400.0), (0.05, 1.0), (1.0, 0.0))
+near = p.ramp(p.sum("DIVIDE", p.node("ShaderNodeCameraData").outputs["View Distance"], 4200.0), (0.05, 1.0), (1.0, 0.0))
 grain = p.mix(p.ramp(p.number("steep"), (0.2, 0.0), (0.7, 1.0)), p.scan("gray_rocks", "disp", 7.0), p.scan("marble_cliff_04", "disp", 26.0))
 rough = p.scan("aerial_rocks_04", "disp", 31.0, 0.7)
-c = p.mix(p.sum("MULTIPLY", near, 0.75), c, p.mix(1.0, c, p.ramp(p.sum("MULTIPLY", p.sum("ADD", grain, rough), 0.5), (0.36, 0.35), (0.60, 1.35)), "MULTIPLY"))
+c = p.mix(p.sum("MULTIPLY", near, 0.95), c, p.mix(1.0, c, p.ramp(p.sum("MULTIPLY", p.sum("ADD", grain, rough), 0.5), (0.36, 0.35), (0.60, 1.35)), "MULTIPLY"))
 p.put(c, p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value = 0.92
 p.body.inputs["Specular IOR Level"].default_value = 0.12
@@ -124,33 +125,46 @@ big = [o for a in ("boulder_01", "namaqualand_boulder_04", "namaqualand_boulder_
 for k, (px, py, s, turn) in enumerate(((-6.9, 9.6, 1.5, 0.3), (-8.9, 13.5, 2.7, 2.0), (-6.0, 11.4, 0.8, 5.0), (7.9, 10.6, 1.1, 4.0), (10.9, 15.0, 2.2, 5.2), (9.4, 12.4, 0.9, 1.7), (-4.6, 8.0, 0.5, 1.0))):
     lakes.place(big[k % len(big)], px, py, float(bed(np.array(px), np.array(py))) - s * 0.17, s, turn)
 
-# ---- the ice: low, ragged and dirty for the most part, with one tall piece that rolled over not long ago
-ice = lakes_ice.ice(Paint)
-#        x      y   long deep tall parts dirt ragged
-BERGS = (
-    (-19.0, 47.0, 17.0, 9.0, 3.1, 4, 0.95, 1.1), (4.5, 60.0, 9.5, 7.0, 5.4, 3, 0.45, 1.0), (23.0, 54.0, 21.0, 10.0, 2.5, 5, 1.05, 1.2),
-    (8.0, 27.5, 5.0, 3.4, 0.95, 3, 0.6, 1.3), (-6.5, 33.0, 3.4, 2.4, 0.55, 2, 0.7, 1.3), (-34.0, 100.0, 30.0, 16.0, 5.0, 4, 0.85, 1.0),
-    (33.0, 128.0, 34.0, 18.0, 7.0, 5, 0.65, 1.0), (-3.0, 150.0, 26.0, 15.0, 3.6, 4, 1.1, 1.1), (-70.0, 240.0, 46.0, 24.0, 7.5, 5, 0.8, 1.0), (52.0, 270.0, 50.0, 26.0, 9.0, 5, 0.5, 1.0),
+# ---- the ice: photographed pieces for all that is big enough to look at, and carved crumbs between them
+#         piece     x      y    long flip turn
+ADRIFT = (
+    ("wreck", -20.0, 50.0, 17.0, 0, 0.0), ("jewel", 3.5, 62.0, 12.5, 1, 0.1), ("glass", 24.5, 56.0, 20.0, 0, 0.0), ("arch", 14.5, 41.0, 7.5, 0, 0.1),
+    ("ridge", -36.0, 104.0, 34.0, 0, 0.0), ("castle", 35.0, 128.0, 36.0, 0, 0.0), ("slab", -5.0, 150.0, 25.0, 1, 0.1), ("twin", -74.0, 240.0, 46.0, 1, 0.0),
+    ("raft", -5.5, 82.0, 13.0, 0, 0.1), ("fin", 9.2, 28.0, 4.6, 1, 0.0), ("comb", -7.2, 34.0, 3.6, 0, 0.2), ("tent", -11.6, 40.0, 3.0, 1, 0.0),
+    ("cake", 5.2, 19.5, 1.9, 0, 0.0), ("salt", 2.7, 14.0, 0.7, 0, 0.0), ("fish", 11.8, 22.5, 2.7, 0, 0.1),
+    ("wash", 1.4, 37.0, 2.6, 0, 0.0), ("wedge", -9.8, 26.0, 1.7, 1, 0.0), ("knob", 18.6, 38.0, 1.8, 0, 0.0), ("loaf", 13.0, 31.0, 1.9, 1, 0.1),
+    ("fin", 58.0, 200.0, 24.0, 0, 0.2), ("arch", 90.0, 310.0, 52.0, 1, 0.0), ("wreck", -20.0, 330.0, 50.0, 1, 0.1), ("castle", -150.0, 420.0, 80.0, 1, 0.0),
 )  # fmt: skip
-kept = []
-for k, (px, py, long_, deep_, tall, parts, dirt, ragged) in enumerate(BERGS):
-    o = lakes_ice.berg(f"berg{k}", 31 + k, long_, deep_, tall, parts, ice, 1.15 if py < 70 else 0.8, ragged, dirt)
-    o.location, o.rotation_euler = (px, py, 0), (0, 0, rng.uniform(-0.5, 0.5))
-    bpy.context.scene.collection.objects.link(o)
-    kept.append(o)
-# crumbs of it, in drifts where the wind has pushed them
+LOW = dict(wedge=0.20, sugar=0.20, salt=0.24, fish=0.30, cake=0.16, tent=0.12, wash=0.12, knob=0.18, chip=0.2, flake=0.2, crust=0.25, comb=0.14, fin=0.10)
+pieces = {k: floes.floe(Paint, k, 0.16 if light == "night" else 0.33, sink=LOW.get(k, 0.07)) for k in floes.PIECES}
+for name, px, py, long_, flip, turn in ADRIFT:
+    floes.afloat(pieces[name], px, py, long_, flip, turn)
+# smaller ones, in drifts where the wind has pushed them
+drift = lakes.soft((300, 300), (14, 5, 2), 21)
+
+
+def adrift(n, near, far, most):
+    py = near * (far / near) ** rng.uniform(size=n)
+    px = rng.uniform(-0.72, 0.72, n) * py
+    thick = map_coordinates(drift, [np.log(py) * 62 % 300, px / py * 60 % 300], order=1, mode="wrap")
+    keep = (thick > most + 1.3 * rng.uniform(size=n)) & (np.abs(land.at(None, px, np.maximum(py, 60)) + 3) < 0.1)
+    return px[keep], py[keep]
+
+
+px, py = adrift(1500, 17, 900, 0.8)
+small_ones, last = ("chip", "flake", "crust", "knob", "wedge", "loaf", "wash", "comb", "fish", "tent", "salt", "raft", "cake", "fin"), ""
+for x, y in zip(px, py):
+    name = rng.choice([k for k in small_ones if k != last])
+    last = name
+    size = (0.25 + 1.5 * rng.uniform() ** 4) * np.clip(y / 40, 0.6, 7)
+    floes.afloat(pieces[name], x, y, size * (0.5 if name in ("chip", "flake", "crust") else 1), rng.uniform() < 0.5, rng.normal(0, 0.12))
 crumb = lakes_ice.ice(Paint, 0.3)
 bits = []
 for k in range(30):
     r = np.random.default_rng(k)
-    bits.append(lakes_ice.berg(f"bit{k}", 80 + k, 1.0, r.uniform(0.25, 0.9), r.uniform(0.05, 0.30), 1 + k % 3, crumb, 0.55, r.uniform(0.7, 1.6), r.uniform(0.0, 1.1)))
-n = 16000
-py = 11 * (1500 / 11) ** rng.uniform(size=n)
-px = rng.uniform(-0.72, 0.72, n) * py
-drift = map_coordinates(lakes.soft((300, 300), (14, 5, 2), 21), [np.log(py) * 62 % 300, px / py * 60 % 300], order=1, mode="wrap")
-keep = (drift > 0.9 + 1.3 * rng.uniform(size=n)) & (np.abs(land.at(None, px, np.maximum(py, 60)) + 3) < 0.1)
-px, py = px[keep], py[keep]
-size = (0.12 + 3.4 * rng.uniform(size=len(px)) ** 7) * np.clip(py / 40, 0.6, 5)
+    bits.append(lakes_ice.berg(f"bit{k}", 80 + k, 1.0, r.uniform(0.25, 0.9), r.uniform(0.05, 0.30), 1 + k % 3, crumb, 0.4, r.uniform(0.7, 1.6), r.uniform(0.0, 1.1)))
+px, py = adrift(16000, 11, 1500, 0.8)
+size = (0.04 + 0.28 * rng.uniform(size=len(px)) ** 4) * np.clip(py / 40, 0.6, 5)
 kit.scatter("bits", bits, np.stack([px, py, -size * 0.02], -1), size, [1] * len(bits), 0.05)
 
 # ---- what stands on the slopes: fallen stones, and low scrub where the ground is green
@@ -188,5 +202,5 @@ if light == "night":
     survey.night_air(-62)
 else:
     kit.sky("table_mountain_2_puresky", 62, 32, 4.4, (1, 0.94, 0.86), 0.8)
-kit.render(*picture, EYE, PITCH, HALF, clear=light == "night")
+kit.render(*picture, EYE, PITCH, HALF, clear=True)
 lakes.memory()
