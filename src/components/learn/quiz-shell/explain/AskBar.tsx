@@ -103,7 +103,8 @@ export function AskBar({ about, missed = false }: { about: AskAbout; missed?: bo
     void voice.stop().then(async (sound) => {
       if (!sound) return;
       const say = await about.talk(sound, how);
-      const reply = say && (await soundOf(say));
+      // a reply nobody is there to hear is not made
+      const reply = say && voice.here() && (await soundOf(say));
       if (reply) await voice.play(reply);
     });
   };
@@ -112,6 +113,19 @@ export function AskBar({ about, missed = false }: { about: AskAbout; missed?: bo
   useEffect(() => setAble(canRecord()), []);
   const mic = able && about.voice;
   const listening = voice.at === "listening" || voice.at === "opening";
+
+  // the button just pressed is gone, so the keyboard is given the next one: Send while listening, and the
+  // bar itself afterwards (never the text field, which would open a phone's keyboard)
+  const bar = useRef<HTMLFormElement>(null);
+  const was = useRef(voice.at);
+  useEffect(() => {
+    const before = was.current;
+    was.current = voice.at;
+    if (voice.at === "opening") bar.current?.querySelector("button")?.focus();
+    else if (voice.at === "listening")
+      bar.current?.querySelector<HTMLButtonElement>("button[type=submit]")?.focus();
+    else if (before === "opening" || before === "listening") bar.current?.focus();
+  }, [voice.at]);
 
   // a question that did not go through is put back, to send again
   useEffect(() => {
@@ -200,6 +214,8 @@ export function AskBar({ about, missed = false }: { about: AskAbout; missed?: bo
           </p>
         ) : (
           <form
+            ref={bar}
+            tabIndex={-1}
             className={styles.bar}
             data-listening={listening || undefined}
             onSubmit={send}

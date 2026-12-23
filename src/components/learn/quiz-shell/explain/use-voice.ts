@@ -19,6 +19,8 @@ export interface Voice {
   /** Ends whatever is going on, and sends nothing. */
   cancel(): void;
   play(sound: ArrayBuffer): Promise<void>;
+  /** Whether anyone is still here to listen: false once the student has turned the page. */
+  here(): boolean;
 }
 
 type Open = { stream: MediaStream; recorder: MediaRecorder; parts: Blob[]; ear: AnalyserNode };
@@ -168,7 +170,9 @@ export function useVoice(onFull: () => void): Voice {
     return Math.min(1, Math.sqrt(sum / wave.current.length) * 4);
   }, []);
 
-  return { at, secondsLeft, level, start, stop, cancel, play };
+  const here = useCallback(() => ctx.current !== null, []);
+
+  return { at, secondsLeft, level, start, stop, cancel, play, here };
 }
 
 /** The sound of a reply just given, once; null when there is none to hear. */
