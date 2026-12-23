@@ -67,7 +67,13 @@ export interface Sheet {
   geometry: BufferGeometry;
 }
 
-function sheet(part: Part, xyz: Float32Array[], step: number, along?: Float32Array): Sheet {
+function sheet(
+  part: Part,
+  xyz: Float32Array[],
+  step: number,
+  tall: number,
+  along?: Float32Array
+): Sheet {
   const { cols, rows } = part;
   const n = cols + 1; // the first column again at the end, so the picture does not run backwards there
   const pos = new Float32Array(n * rows * 3);
@@ -80,7 +86,7 @@ function sheet(part: Part, xyz: Float32Array[], step: number, along?: Float32Arr
       pos[k++] = xyz[1][i] * step;
       pos[k++] = xyz[2][i] * step + part.z;
       uv[t++] = part.u + (c / cols) * part.w;
-      uv[t++] = part.v + ((j / (rows - 1)) * (part.h * 960 - 1) + 0.5) / 960;
+      uv[t++] = part.v + ((j / (rows - 1)) * (part.h * tall - 1) + 0.5) / tall;
     }
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new BufferAttribute(pos, 3));
@@ -109,6 +115,8 @@ export async function loadShape(): Promise<Sheet[]> {
   const raw = await unpack("shape.bin");
   const size = new DataView(raw.buffer).getUint32(0, true);
   const head = JSON.parse(new TextDecoder().decode(raw.subarray(4, 4 + size))) as {
+    /** Rows in the rock's pictures. */
+    tall: number;
     step: number;
     parts: Part[];
   };
@@ -122,7 +130,7 @@ export async function loadShape(): Promise<Sheet[]> {
       at += part.cols * part.rows;
       return one;
     });
-    return sheet(part, xyz, head.step, i ? undefined : along);
+    return sheet(part, xyz, head.step, head.tall, i ? undefined : along);
   });
 }
 

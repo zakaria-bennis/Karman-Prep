@@ -22,8 +22,8 @@ OUT = os.path.join(os.path.dirname(__file__), "../../public/places/coast")
 os.makedirs(OUT, exist_ok=True)
 PERIOD = 3072.0
 Z0, Z1 = -640.0, 384.0  # the land and water that are mapped, sea to inland (x runs along the coast)
-TW, TH, FACE = 3072, 576, 400 / 576  # the wall's pictures: along, up, and the share of rows on the face
-GW, GH = 1536, 129  # the wall's mesh
+TW, TH, FACE = 3072, 384, 2 / 3  # the wall's pictures: along, up, and the share of rows on the face
+GW, GH = 1536, 97  # the wall's mesh
 rng = np.random.default_rng(5)
 PERM = rng.permutation(4096).astype(np.int64)
 RAND = rng.random((4096, 3))
@@ -125,9 +125,9 @@ def column(n):
 bed_at, bed_run, bed_tone = [-40.0], [], []
 while bed_at[-1] < 260:
     hard = rng.random() < 0.6
-    bed_at.append(bed_at[-1] + (rng.uniform(6, 17) if hard else rng.uniform(1.5, 5)))
-    bed_run.append(rng.uniform(0.02, 0.10) if hard else rng.uniform(0.7, 1.5))
-    bed_tone.append(rng.uniform(0.35, 0.8) if hard else rng.uniform(0.1, 0.45))
+    bed_at.append(bed_at[-1] + (rng.uniform(4, 12) if hard else rng.uniform(1.2, 3.5)))
+    bed_run.append(rng.uniform(0.02, 0.10) if hard else rng.uniform(0.8, 1.7))
+    bed_tone.append(rng.uniform(0.42, 0.95) if hard else rng.uniform(0.0, 0.35))
 bh = np.arange(-40, 260, 0.1)
 bi = np.clip(np.searchsorted(bed_at, bh) - 1, 0, len(bed_run) - 1)
 back = np.cumsum(np.array(bed_run)[bi]) * 0.1
@@ -162,11 +162,11 @@ def rock(x, h, z, size=1.0):
     v3, e3 = blocks(x, hb, z, 2.6, 0.9, 17)
     d += size * 3.4 * (v1 - 0.5) + 1.7 * (v2 - 0.5) + 0.75 * (v3 - 0.5)
     d -= 0.9 * np.exp(-e1 * 14) + 0.5 * np.exp(-e2 * 10)
-    d += 0.7 * noise(x, h, z, 2.2, 0.7, 18) + 0.35 * noise(x, h, z, 1.1, 0.7, 19)
+    d += 0.7 * noise(x, h, z, 2.2, 0.7, 18)
     foot = np.clip((11 - h) / 13, 0, 1.2) ** 1.6
     b1, f1 = blocks(x, h, z, 8, 0.8, 20)
     d += size * foot * (13 * np.clip(noise(x, 0 * h, z, 60, 1, 21) + 0.35, 0, 1.2) + 5 * b1 * np.clip(f1 * 3, 0, 1))
-    tone = np.interp(hb, bh, TONE) * 0.62 + 0.20 * v1 + 0.16 * v2 + 0.14 * noise(x, h, z, 24, 0.4, 22)
+    tone = np.interp(hb, bh, TONE) * 0.70 + 0.16 * v1 + 0.14 * v2 + 0.14 * noise(x, h, z, 24, 0.4, 22)
     tone += 0.10 * noise(x, h, z, 3, 0.25, 23) - 0.25 * np.exp(-e1 * 12) - 0.12 * np.exp(-e2 * 9)
     return d, tone, g1
 
@@ -206,15 +206,19 @@ def stack(cx, cz, r, high, oval, turn, cols, rows, top_share=0.24):
     v = np.arange(rows)[:, None] / (rows - 1)
     ex, ez = np.cos(a), np.sin(a)
     q = 1 / np.sqrt((np.cos(a - turn) / oval) ** 2 + (np.sin(a - turn) * oval) ** 2)
+    q = q * (1 + 0.13 * np.cos(3 * a + turn * 5) + 0.08 * np.cos(5 * a + turn * 11) + 0.05 * np.cos(7 * a + turn * 3))
     t, w = np.clip(v / (1 - top_share), 0, 1), np.clip((v - 1 + top_share) / top_share, 0, 1)
     tip = high * (1 + 0.16 * np.cos(a - turn * 2.3))
     h = -7 + (tip + 7) * t
     size = min(1.0, r / 48)
     bx, bz = cx + ex * r * q, cz + ez * r * q
     d, tone, _ = rock(bx * np.ones_like(h), h, bz * np.ones_like(h), size)
-    d = d - np.mean(d[: rows // 3]) + r * 0.05
-    lean = d * 0.8
-    reach = np.maximum(r * q + lean, r * 0.16) * (1 - w) ** 0.9
+    up = np.clip(h / high, 0, 1)
+    d = d - np.mean(d[: rows // 3]) + r * (0.30 * (1 - up) ** 2.5 - 0.05)
+    d += r * 0.34 * noise(bx * np.ones_like(h), h, bz * np.ones_like(h), max(r * 1.1, 12), 0.7, 28)
+    rim = np.maximum(r * q + 0.75 * d, r * 0.2)
+    calm = ndimage.gaussian_filter1d(rim, cols / 24, axis=1, mode="wrap")
+    reach = (calm + (rim - calm) * np.exp(-w * 7)) * (1 - w) ** 0.9
     X, Z = cx + ex * reach, cz + ez * reach
     ring = h + (high * 1.06 + min(high * 0.16, 9) - tip) * (1 - (1 - w) ** 2.2)
     H = ring + (w > 0) * 0.5 * noise(X, 0 * X, Z, 6, 1, 27) * np.clip(w * 5, 0, 1) * (1 - w)
@@ -222,19 +226,19 @@ def stack(cx, cz, r, high, oval, turn, cols, rows, top_share=0.24):
 
 
 # standing rocks: along, out, radius, height, how oval, turned. Then the low rocks the surf works on.
-BIG = [(205, -196, 27, 74, 1.25, 0.5), (985, -262, 34, 96, 1.2, 1.1), (1075, -292, 15, 44, 1.1, 0.2), (1545, -150, 22, 58, 1.3, 2.0),
-       (1890, -232, 30, 84, 1.15, 0.9), (2745, -212, 24, 62, 1.25, 2.4), (2420, -560, 32, 60, 1.35, 0.4), (640, -575, 26, 48, 1.3, 1.5)]  # fmt: skip
-LOW = [(265, -228, 9, 9, 1.4, 0.3), (330, -205, 6, 4, 1.3, 1.3), (1130, -262, 8, 8, 1.5, 0.6), (850, -250, 9, 7, 1.4, 2.2),
-       (1590, -172, 7, 6, 1.3, 0.1), (1955, -226, 9, 11, 1.3, 1.9), (1760, -238, 8, 6, 1.5, 0.8), (2805, -192, 8, 7, 1.5, 2.7),
-       (2462, -540, 10, 9, 1.4, 1.2), (2385, -585, 7, 5, 1.4, 0.2), (690, -560, 9, 8, 1.5, 2.0), (605, -600, 6, 4, 1.2, 0.5)]  # fmt: skip
-BW, BH, BGW, BGH = 384, 256, 96, 65  # one standing rock's pictures and mesh
-LW, LH, LGW, LGH = 256, 128, 48, 25  # one low rock's
+BIG = [(205, -205, 27, 70, 1.25, 0.5), (985, -232, 30, 104, 1.2, 1.1), (1062, -250, 14, 46, 1.15, 0.2),
+       (1890, -222, 36, 78, 1.25, 0.9), (2745, -214, 17, 52, 1.2, 2.4), (2400, -578, 30, 62, 1.4, 0.4)]  # fmt: skip
+LOW = [(268, -232, 9, 9, 1.4, 0.3), (330, -205, 6, 4, 1.3, 1.3), (1108, -236, 9, 8, 1.5, 0.6), (850, -240, 9, 7, 1.4, 2.2),
+       (1590, -152, 8, 7, 1.3, 0.1), (1960, -226, 9, 11, 1.3, 1.9), (1480, -130, 9, 8, 1.5, 0.8), (2790, -198, 8, 7, 1.5, 2.7),
+       (2446, -560, 10, 9, 1.4, 1.2), (590, -95, 9, 8, 1.5, 2.0), (2330, -110, 8, 6, 1.2, 0.5), (2452, -80, 7, 6, 1.2, 1.5)]  # fmt: skip
+BW, BH, BGW, BGH = 512, 192, 128, 65  # one standing rock's pictures and mesh
+LW, LH, LGW, LGH = 256, 96, 48, 25  # one low rock's
 
 print("shaping")
 sheets = [(wall(TW, TH), 0, 0)]
 sheets += [(stack(*s, BW, BH), i * BW, TH) for i, s in enumerate(BIG)]
 sheets += [(stack(*s, LW, LH, 0.4), i * LW, TH + BH) for i, s in enumerate(LOW)]
-AW, AH = TW, TH + BH + LH
+AW, AH = TW, TH + BH + LH  # AH is in shape.bin too, for shape.ts
 
 # --- everything seen from above, one metre to a pixel, to find shadows and the water's edge
 MW, MH = int(PERIOD), int(Z1 - Z0)
@@ -377,11 +381,12 @@ def half(A):
     return A.reshape(A.shape[0] // 2, 2, A.shape[1] // 2, 2).mean((1, 3))
 
 
-grey("rock.webp", [atlas["a"], atlas["b"], atlas["tone"]], 58)
-grey("light.webp", [half(atlas[k]) for k in ("day", "glow", "sky", "grass")], 62)
+soft = lambda A: ndimage.gaussian_filter(A, 0.6)  # the finest grain is drawn live, and costs too much here
+grey("rock.webp", [soft(atlas["a"]), soft(atlas["b"]), soft(atlas["tone"])], 42)
+grey("light.webp", [half(atlas[k]) for k in ("day", "glow", "sky", "grass")], 44)
 
 # --- the mesh
-STEP = 0.08
+STEP = 0.2
 parts, packed = [], []
 s0 = column(GW)[0]
 meshes = [(np.array([A[np.round(np.linspace(0, TH - 1, GH)).astype(int)][:, :: TW // GW] for A in sheets[0][0][:3]]), 0, 0, TW, TH)]
@@ -400,7 +405,7 @@ for i, (P, ax, ay, w, h) in enumerate(meshes):
     parts.append(dict(cols=P.shape[2], rows=P.shape[1], x=centre[0], z=centre[1], u=ax / AW, v=ay / AH, w=w / AW, h=h / AH))
 along = np.round(np.diff(np.concatenate([[0], s0])) / 0.01).astype("<i2")
 halves = np.concatenate([along, *packed]).view(np.uint8).reshape(-1, 2)
-head = json.dumps(dict(period=PERIOD, step=STEP, parts=parts)).encode()
+head = json.dumps(dict(tall=AH, step=STEP, parts=parts)).encode()
 with open(os.path.join(OUT, "shape.bin"), "wb") as f:
     f.write(zlib.compress(len(head).to_bytes(4, "little") + head + np.concatenate([halves[:, 0], halves[:, 1]]).tobytes(), 9))
 
@@ -531,7 +536,31 @@ def webbed(points, seed, warp):
     return (d[:, 1] - d[:, 0]).reshape(N, N) / np.sqrt(N * N / points)
 
 
-grey("noise.webp", [layered(4, 1, 7), layered(8, 20, 6, 0.62)], 80)
+
+
+def broken(across_, up_, seed):
+    """Stone split into blocks: each block's own height, and the cracks between."""
+    from scipy.spatial import cKDTree
+
+    gen = np.random.default_rng(seed)
+    pts = gen.random((across_ * up_, 2)) * (up_, across_)
+    y, x = np.meshgrid(np.arange(N) / N * up_, np.arange(N) / N * across_, indexing="ij")
+    y = y + 0.5 * (layered(5, seed + 1, 5) - 0.5) * up_ / 6
+    x = x + 0.9 * (layered(5, seed + 2, 5) - 0.5) * across_ / 6
+    d, i = cKDTree(pts, boxsize=(up_, across_)).query(np.stack([y.ravel() % up_, x.ravel() % across_], -1), 2)
+    tilt = gen.normal(size=(len(pts), 2)) * 0.35
+    off = np.stack([y.ravel() % up_, x.ravel() % across_], -1) - pts[i[:, 0]]
+    off = (off + np.array([up_, across_]) / 2) % np.array([up_, across_]) - np.array([up_, across_]) / 2
+    h = gen.random(len(pts))[i[:, 0]] + (off * tilt[i[:, 0]]).sum(1)
+    return h.reshape(N, N), (d[:, 1] - d[:, 0]).reshape(N, N)
+
+
+h1, c1 = broken(7, 12, 200)
+h2, c2 = broken(18, 30, 210)
+h3, c3 = broken(44, 70, 220)
+stone = 0.8 * h1 + 0.42 * h2 + 0.22 * h3 + 0.5 * layered(6, 230, 7, 0.6)
+stone -= 0.55 * np.exp(-c1 * 16) + 0.30 * np.exp(-c2 * 11) + 0.12 * np.exp(-c3 * 9)
+grey("noise.webp", [layered(4, 1, 7), layered(8, 20, 6, 0.62), norm(stone)], 78)
 web = np.minimum(webbed(70, 3, 90) * 1.0, webbed(260, 4, 60) * 1.35 + 0.05)
 web = np.minimum(web, webbed(1100, 5, 34) * 1.7 + 0.14)
 lace = norm(1 - np.clip(web * 1.9, 0, 1)) * 0.62 + 0.38 * layered(5, 70, 6, 0.6)

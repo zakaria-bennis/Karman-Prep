@@ -12,7 +12,8 @@ export const SWELL = { length: 104, x: -0.62246, z: 0.78264 } as const;
 const K = (2 * Math.PI) / SWELL.length;
 export const BEAT = (2 * Math.PI) / Math.sqrt(9.81 * K);
 
-const WAVES = /* glsl */ `
+/** The swell's timing, for everything it touches: the water, the foot of the rock, the spray. */
+export const WAVES = /* glsl */ `
 uniform sampler2D uPhase, uShore, uWater, uSmall;
 uniform float uSwell;
 const float TURN = 6.2831853;
@@ -106,7 +107,7 @@ void main() {
   vec3 mirror = sky(Rf);
   float to = max(dot(normalize(Rf.xz), -out_), 0.);
   float wall = (1. - smoothstep(.5, 1.25, Rf.y / max(length(Rf.xz), .05) * (d + 4.) / max(to, .05) / 85.)) * smoothstep(.1, .45, to);
-  mirror = mix(mirror, mix(vec3(.060, .046, .080), vec3(.085, .095, .085), uDay), wall * .85);
+  mirror = mix(mirror, mix(vec3(.058, .046, .098), vec3(.085, .095, .085), uDay), wall * .85 * (1. - smoothstep(15., 95., d)));
 
   // what comes back up out of the water
   float cloud = mix(1., smoothstep(.30, .58, texture2D(uNoise, p * 2. / PERIOD + vec2(fract(uTime * .0021), fract(uTime * -.0009))).r), .35);
@@ -124,7 +125,7 @@ void main() {
   float thin = clamp(vS.y * .30 + s1.r * .55, 0., 1.6) * (.4 + .6 * clamp(length(sl) * 3., 0., 1.));
   vec3 L = mix(LOW, SUN, uDay);
   float through = pow(max(dot(normalize(V.xz), normalize(L.xz)) * .5 + .5, 0.), 2.);
-  body += thin * mix(vec3(.050, .028, .022) * (.4 + through), vec3(.012, .115, .110) * (.5 + through) * sun, uDay);
+  body += thin * mix(vec3(.012, .017, .026) * (.4 + through), vec3(.012, .115, .110) * (.5 + through) * sun, uDay);
   vec3 c = mix(body, mirror, fres);
   // the sun itself on the water, by day
   float spark = pow(max(dot(normalize(Rf), SUN), 0.), 220.) * 5. + pow(max(dot(Rf, SUN), 0.), 24.) * .10;
@@ -138,13 +139,15 @@ void main() {
     float rag = (texture2D(uNoise, p * 60. / PERIOD).g - .5);
     for (int j = 0; j < ${small ? 2 : 3}; j++) {
       float t = age + float(j) * BEAT, id = n - float(j);
-      float s = size(id, p) * (.35 + .85 * open);
-      float reach = s * s * (5. + 30. * (1. - exp(-t / 2.6)));
+      float s = size(id, p) * (.55 + .65 * open);
+      float reach = s * s * (9. + 46. * (1. - exp(-t / 2.6)));
       float body_ = 1. - smoothstep(reach * .45, reach, d + rag * (8. + reach * .5));
-      float left_ = body_ * exp(-t / 5.2) * min(1., t * 2.5) * min(1.25, s + .35);
+      float left_ = body_ * exp(-t / 6.5) * min(1., t * 2.5) * min(1.3, s + .5);
       vec2 slide = out_ * (9. * (1. - exp(-t / 3.)) - 2.5 * sin(TURN * t / BEAT) * exp(-t / 9.));
       float web = lace(p - slide + vec2(id * 37., id * 91.));
-      foam += smoothstep(1.02 - left_ * 1.05, 1.36 - left_ * .85, web) * smoothstep(.0, .12, left_);
+      // thin lace first, solid white only where the water is still boiling
+      float cover = clamp(left_, 0., 1.);
+      foam += (.55 * smoothstep(1. - cover, 1.28 - cover * .7, web) + .55 * smoothstep(1.12 - cover, 1.75 - cover * .95, web)) * smoothstep(.0, .14, left_);
       milk += left_;
     }
     // a line of white water where the swell trips over the shallows
@@ -159,7 +162,8 @@ void main() {
   foam = clamp(foam, 0., 1.);
   vec3 churned = mix(vec3(.10, .075, .115), vec3(.10, .36, .37) * (.35 + .65 * sun), uDay);
   c = mix(c, churned, clamp(milk, 0., 1.) * .42);
-  vec3 white = mix(vec3(.46, .33, .44) * (.35 + .65 * W.a) + vec3(.34, .13, .04) * (1. - wall * .5), vec3(.40, .50, .62) * W.a + vec3(.62, .56, .47) * sun, uDay);
+  vec3 white = mix(vec3(.31, .235, .37) * (.35 + .65 * W.a) + vec3(.26, .095, .03) * (1. - wall * .5), vec3(.40, .50, .62) * W.a + vec3(.52, .47, .40) * sun, uDay);
+  white *= .70 + .42 * smoothstep(.2, 1., foam);
   white *= .82 + .3 * clamp(dot(N, L) * 1.2, 0., 1.);
   c = mix(c, white, foam * .93);
   gl_FragColor = vec4(finish(air(c, vP, V, dist)), 1.);

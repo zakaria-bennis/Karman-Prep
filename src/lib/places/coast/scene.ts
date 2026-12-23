@@ -11,6 +11,7 @@ import {
   BufferGeometry,
   DoubleSide,
   Mesh,
+  Points,
   PerspectiveCamera,
   Scene,
   ShaderMaterial,
@@ -29,6 +30,7 @@ import { SKY_FRAG, SKY_VERT } from "./air";
 import { LAND_VERT, landFrag } from "./land";
 import { BEAT, SEA_VERT, SWELL, seaFrag } from "./sea";
 import { joinUp, loadPhase, loadShape, MAP, together, type Sheet } from "./shape";
+import { SPRAY_FRAG, SPRAY_VERT, sprayPoints } from "./spray";
 import { SmallWaves } from "./swell";
 
 const PERIOD = MAP.period;
@@ -39,7 +41,7 @@ const PIECE = 96; // columns of the cliff wall drawn as one piece
 /** The eye's path: along the coast, easing in and out with it. It closes on itself after one period. */
 function path(x: number) {
   const a = (x / PERIOD) * 2 * Math.PI;
-  return { z: -330 - 26 * Math.sin(a * 2 + 0.6), y: 84 + 9 * Math.sin(a * 3 + 1) };
+  return { z: -362 - 20 * Math.sin(a * 2 + 0.6), y: 84 + 9 * Math.sin(a * 3 + 1) };
 }
 
 /** Rings of water around the eye, close together near it and far apart far off, ahead only. */
@@ -136,9 +138,10 @@ export const load: LoadPlace = async (canvas, small, soft) => {
   const uniforms = {
     uTime: { value: 0 },
     uDay: { value: 0 },
+    uPx: { value: 1 },
     uSwell: { value: 0 },
     uCam: { value: camera.position },
-    uNoise: { value: together(noise, 2, true) },
+    uNoise: { value: together(noise, 3, true) },
     uRock: { value: together(rock, 3) },
     uLight: { value: together(light, 4) },
     uShore: { value: together(shore, 1) },
@@ -159,7 +162,12 @@ export const load: LoadPlace = async (canvas, small, soft) => {
     paint(SKY_VERT, SKY_FRAG, { side: BackSide, depthWrite: false })
   );
   dome.renderOrder = 2;
-  for (const thing of [sea, dome]) {
+  const spray = new Points(
+    sprayPoints(sheets, small),
+    paint(SPRAY_VERT, SPRAY_FRAG, { transparent: true, depthWrite: false })
+  );
+  spray.renderOrder = 3;
+  for (const thing of [sea, dome, spray]) {
     thing.frustumCulled = false;
     scene.add(thing);
   }
@@ -176,6 +184,7 @@ export const load: LoadPlace = async (canvas, small, soft) => {
       tall = width < height;
       camera.fov = tall ? 56 : 44;
       camera.updateProjectionMatrix();
+      uniforms.uPx.value = height / (2 * Math.tan((camera.fov * Math.PI) / 360));
     },
     draw({ time, day, lean }: PlaceMoment) {
       const gone = START + time * PACE;
@@ -183,7 +192,7 @@ export const load: LoadPlace = async (canvas, small, soft) => {
       const x = gone - lap * PERIOD;
       const { y, z } = path(x);
       camera.position.set(x, y + 1.2 * Math.sin(time * 0.21) - lean[1] * 3, z + lean[0] * 5);
-      const turn = (tall ? 0.12 : 0.07) + 0.035 * Math.sin(time * 0.017) + lean[0] * 0.03;
+      const turn = (tall ? -0.1 : 0.07) + 0.035 * Math.sin(time * 0.017) + lean[0] * 0.03;
       const down = (tall ? -0.13 : -0.115) + 0.008 * Math.sin(time * 0.05) - lean[1] * 0.02;
       camera.up.set(0, 1, 0.006 * Math.sin(time * 0.11));
       camera.lookAt(
@@ -213,8 +222,10 @@ export const load: LoadPlace = async (canvas, small, soft) => {
     },
     dispose() {
       for (const { fine } of land) for (const g of fine) g.dispose();
-      for (const thing of [sea, dome]) thing.geometry.dispose();
-      scene.traverse((o) => o instanceof Mesh && (o.material as ShaderMaterial).dispose());
+      for (const thing of [sea, dome, spray]) thing.geometry.dispose();
+      scene.traverse((o) => {
+        if (o instanceof Mesh || o instanceof Points) (o.material as ShaderMaterial).dispose();
+      });
       for (const u of Object.values(uniforms))
         if (typeof u.value === "object" && "dispose" in u.value) u.value.dispose();
       renderer.dispose();
