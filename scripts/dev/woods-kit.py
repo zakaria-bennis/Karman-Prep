@@ -13,6 +13,9 @@ import bmesh  # only there once bpy is
 import numpy as np
 import OpenEXR
 from scipy.ndimage import gaussian_filter, map_coordinates, median_filter
+from scipy.sparse import bmat, coo_matrix
+from scipy.sparse.csgraph import connected_components
+from scipy.spatial import cKDTree
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "places"))
 import scene_kit as kit  # noqa: E402
@@ -217,6 +220,41 @@ def crowns(objects, above=6.0):
         bmesh.ops.delete(b, geom=[f for f in b.faces if f.calc_center_median().z < above], context="FACES")
         b.to_mesh(o.data)
         b.free()
+    return objects
+
+
+def thinned(objects, wood, most=140, reach=9.0):
+    """Trees whose scan piles many sprigs of leaves on one spot (dark balls against the sky): no half metre keeps more
+    than about `most` faces, and no sprig stays further than `reach` from the trunk and limbs (material `wood`)."""
+    for o in objects:
+        m = o.data
+        n, ends = len(m.polygons), len(m.loops)
+        kind, first, corner = np.empty(n, "i4"), np.empty(n, "i4"), np.empty(ends, "i4")
+        middle = np.empty(n * 3, "f4")
+        m.polygons.foreach_get("material_index", kind)
+        m.polygons.foreach_get("loop_start", first)
+        m.polygons.foreach_get("center", middle)
+        m.loops.foreach_get("vertex_index", corner)
+        middle = middle.reshape(-1, 3)
+        # a sprig is what hangs together
+        of = np.repeat(np.arange(n), np.diff(np.append(first, ends)))
+        links = coo_matrix((np.ones(ends, "i1"), (of, corner)), shape=(n, len(m.vertices))).tocsr()
+        _, sprig = connected_components(bmat([[None, links], [links.T, None]]), directed=False)
+        sprig = np.unique(sprig[:n], return_inverse=True)[1]
+        faces = np.bincount(sprig)
+        at = np.stack([np.bincount(sprig, middle[:, k]) / faces for k in range(3)], -1)
+        limbs = middle[kind == next(i for i, x in enumerate(m.materials) if x and wood in x.name)]
+        cell = np.unique(np.floor(at / 0.5).astype(int), axis=0, return_inverse=True)[1].ravel()
+        full = np.bincount(cell, faces)[cell]
+        stays = (rng.uniform(size=len(faces)) < most / np.maximum(full, most)) & (cKDTree(limbs).query(at)[0] < reach)
+        stays |= np.bincount(sprig, kind == next(i for i, x in enumerate(m.materials) if x and wood in x.name)) > 0
+        b = bmesh.new()
+        b.from_mesh(m)
+        b.faces.ensure_lookup_table()
+        bmesh.ops.delete(b, geom=[b.faces[i] for i in np.flatnonzero(~stays[sprig])], context="FACES")
+        b.to_mesh(m)
+        b.free()
+        print("thinned", o.name, n, "to", len(m.polygons), "faces,", int(stays.sum()), "of", len(stays), "sprigs", flush=True)
     return objects
 
 

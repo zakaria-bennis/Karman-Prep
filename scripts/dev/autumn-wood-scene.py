@@ -33,7 +33,7 @@ def land(x, y):
 
 woods.ground(land, woods.surface("leaves_forest_ground", 2.4, 0.95, 1.15, (1, 0.86, 0.66), bump=0.02), "leaves_forest_ground", 2.4, 0.05, far=170, spread=1.1)
 
-big = kit.grab("jacaranda_tree", ["jacaranda_tree_LOD1"])
+big = woods.thinned(kit.grab("jacaranda_tree", ["jacaranda_tree_LOD1"]), "trunk")
 small = kit.grab("tree_small_02", ["tree_small_02_LOD1"])
 gold = woods.turned(big, "leaves", 2.1, 1.35, (1, 0.93, 0.7), 0.2, 0.385)
 amber = woods.turned(big, "leaves", 1.8, 1.45, (1, 0.80, 0.55), 0.2, 0.36)
