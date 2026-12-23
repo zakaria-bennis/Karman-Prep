@@ -148,6 +148,17 @@ class Truth:
         self.sure = None if known.mean() > 0.995 else np.clip(distance_transform_edt(small)[1:-1, 1:-1] * step * 8 / 150 - 0.1, 0, 1).astype("f4")
         return self
 
+    def stands_out(self, x, y, metres):
+        """How far a spot stands out from what lies `metres` around it, in the laser survey: ribs and edges above 0, cracks below."""
+        kept = self.__dict__.setdefault("out", {})
+        if metres not in kept:
+            known = np.isfinite(self.fine)
+            z = np.where(known, self.fine, 0).astype("f4")
+            share = gaussian_filter(known.astype("f4"), metres / self.fine_step)
+            kept[metres] = np.where(known, z - gaussian_filter(z, metres / self.fine_step) / np.maximum(share, 1e-3), 0).astype("f4")
+        a, b, c, d = self.box
+        return map_coordinates(kept[metres], [(np.asarray(y) - c) / self.fine_step, (np.asarray(x) - a) / self.fine_step], order=1, mode="constant", cval=0.0)
+
     def drain(self, box, step=2.5):
         """Finds where water truly runs, from the laser shape: every spot drains to its lowest neighbour, hollows fill until
         they spill. Afterwards `water(x, y)` gives the size of the land that drains through a spot, in square metres."""

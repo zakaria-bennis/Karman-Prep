@@ -52,10 +52,12 @@ wide = m.slope(land, side, ahead, 30)
 broken = np.abs(z - m.gaussian_filter(z, 5)) + np.abs(lean - wide) * 0.03
 bare = np.clip((lean - 40) / 22 + (broken - 0.55) * 0.35, 0, 1) * np.clip((ahead - 700) / 400, 0, 1)
 scree = np.clip((wide - 24) / 9, 0, 1) * np.clip((0.62 - land.leafy(side, ahead)) / 0.2, 0, 1)
-# the laser rounds rock off: cracks and edges of a scanned cliff, a stone's throw wide, put back where it is bare
-z += np.clip(bare * 1.6, 0, 1) * np.clip((3050 - ahead) / 250, 0, 1) * m.craggy(m.crags(smooth=45), side, ahead, z, ((210, 3.0), (74, 1.1), (23, 0.38)))
+# the true ribs, ledges and cracks, as far apart as the laser saw them, brought out as low sun and a sharp lens would
+ribs, edges = land.stands_out(side, ahead, 7), land.stands_out(side, ahead, 2.2)
+z += np.clip(bare * 1.8, 0, 1) * np.clip((3050 - ahead) / 250, 0, 1) * (np.clip(ribs, -4, 4) * 0.55 + np.clip(edges, -1.5, 1.5) * 0.9)
+ledge = np.clip((44 - m.slope(land, side, ahead, 1.6)) / 12, 0, 1)
 brooks, dry = brook(side, ahead), rises(side, ahead)
-turf = m.sheet("land", side, ahead, z, [("scree", scree), ("brook", brooks), ("dry", np.clip(0.5 + 0.5 * dry, 0, 1)), ("bare", bare), ("damp", np.clip(0.5 + m.hollow(land, side, ahead, 9) * 0.5, 0, 1)), ("blot", np.clip(0.5 + 0.24 * m.over(blot, side, ahead, 1300) + 0.2 * m.over(small, side, ahead, 420), 0, 1)), ("far", np.clip((ahead - 60) / 500, 0, 1))])
+turf = m.sheet("land", side, ahead, z, [("scree", scree), ("ledge", ledge), ("rib", np.clip(0.5 + ribs / 5 + edges / 3, 0, 1)), ("brook", brooks), ("dry", np.clip(0.5 + 0.5 * dry, 0, 1)), ("bare", bare), ("damp", np.clip(0.5 + m.hollow(land, side, ahead, 9) * 0.5, 0, 1)), ("blot", np.clip(0.5 + 0.24 * m.over(blot, side, ahead, 1300) + 0.2 * m.over(small, side, ahead, 420), 0, 1)), ("far", np.clip((ahead - 60) / 500, 0, 1))])
 p = m.Paint("land")
 true = p.seen(land)
 fine, crack, coarse = p.relief("marble_cliff_05", 19, 2.1), p.relief("marble_cliff_05", 53, 0.4), p.relief("marble_cliff_05", 170, 1.1)
@@ -76,6 +78,9 @@ loose = p.mix(p.relief("marble_cliff_05", 9, 0.7), (0.060, 0.056, 0.054, 1), (0.
 moor = p.mix(p.ramp(p.sum("ADD", p.number("scree"), p.sum("MULTIPLY", p.sum("SUBTRACT", fine, 0.5), 1.1)), (0.45, 0.0), (0.8, 0.9)), moor, loose)
 edge = p.sum("ADD", p.number("bare"), p.sum("MULTIPLY", p.ramp(p.number("bare"), (0.02, 0.0), (0.2, 1.0)), p.sum("MULTIPLY", p.sum("SUBTRACT", p.sum("ADD", crack, fine), 1.0), 0.8)))
 rock = p.ramp(edge, (0.30, 0.0), (0.46, 1.0))
+# grass and heather hold on to every ledge; the cracks are wet and dark, the ribs dry and pale
+rock = p.sum("MULTIPLY", rock, p.sum("SUBTRACT", 1.0, p.sum("MULTIPLY", p.ramp(p.sum("ADD", p.number("ledge"), p.sum("MULTIPLY", p.sum("SUBTRACT", crack, 0.5), 0.7)), (0.35, 0.0), (0.65, 1.0)), 0.85)))
+stone = p.mix(1.0, stone, p.ramp(p.number("rib"), (0.18, (0.30, 0.30, 0.32)), (0.45, (0.82, 0.81, 0.80)), (0.62, (1.12, 1.08, 1.02)), (0.9, (1.42, 1.34, 1.24))), "MULTIPLY")
 p.put(p.mix(rock, moor, stone), p.body.inputs["Base Color"])
 p.put(p.ramp(p.number("brook"), (0.42, 0.85), (0.50, 0.12)), p.body.inputs["Roughness"])  # where the bed is full, water
 p.body.inputs["Specular IOR Level"].default_value = 0.35
@@ -121,11 +126,11 @@ def heathery(x, y):
 def thins(x, y):
     """Plants grow sparser up the mountain, leave the bogs and the beds of burns open, and stop nowhere all at once."""
     wet = np.where(y < 60, 1, np.clip(1.25 + rises(x, y) * 1.3, 0.22, 1) * (brook(x, y) < 0.12))
-    return rng.uniform(size=len(x)) < np.clip(1.25 - m.slope(land, x, y, 12) / 42, 0, 1) * np.clip((2500 - y) / 1500, 0, 1) * wet
+    return rng.uniform(size=len(x)) < np.clip(1.25 - m.slope(land, x, y, 12) / 42, 0, 1) * np.clip((2000 - y) / 1500, 0, 1) * wet
 
 
-m.carpet("grass", [(1.1, 8, 0.6, 4, grass(0, 1, 1)), (8, 40, 1.6, 4, grass(1, 0.8, 1)), (40, 160, 3.0, 4, grass(2, 0.45, 1.2)), (160, 600, 4.2, 4, grass(2, 0.20, 1.45)), (600, 2500, 7.5, 4, grass(2, 0.055, 1.9))], ground, EYE, HALF, thins, vary=0.45)
-m.carpet("heather", [(1.3, 9, 0.7, 4, heath(0, 1, 1)), (9, 45, 1.6, 4, heath(1, 0.9, 1)), (45, 170, 2.6, 4, heath(3, 0.6, 1.15)), (170, 700, 3.6, 4, heath(3, 0.28, 1.35)), (700, 2500, 6.5, 4, heath(3, 0.075, 1.8))], ground, EYE, HALF, lambda x, y: (heathery(x, y) > 0.05) & thins(x, y), vary=0.5)
+m.carpet("grass", [(1.1, 8, 0.6, 4, grass(0, 1, 1)), (8, 40, 1.6, 4, grass(1, 0.8, 1)), (40, 160, 3.0, 4, grass(2, 0.45, 1.2)), (160, 600, 4.2, 4, grass(2, 0.20, 1.45)), (600, 1700, 6.0, 4, grass(2, 0.060, 1.6))], ground, EYE, HALF, thins, vary=0.45)
+m.carpet("heather", [(1.3, 9, 0.7, 4, heath(0, 1, 1)), (9, 45, 1.6, 4, heath(1, 0.9, 1)), (45, 170, 2.6, 4, heath(3, 0.6, 1.15)), (170, 700, 3.6, 4, heath(3, 0.28, 1.35)), (700, 2100, 5.0, 4, heath(3, 0.075, 1.5))], ground, EYE, HALF, lambda x, y: (heathery(x, y) > 0.05) & thins(x, y), vary=0.5)
 stalk = m.leaves("shrub_03", dry=0.95, straw=(0.22, 0.135, 0.066), hue=0.48, sat=0.7, value=1.0)
 bracken = m.leaves("fern_02", dry=0.45, straw=(0.28, 0.17, 0.07), hue=0.488, sat=0.6, value=0.95)
 m.carpet("odd plants", [(1.8, 40, 2.4, 4, lambda: [(m.plants("shrub_03", "_[abcd]_LOD1"), stalk, 2.2, 0.8, 2.0, 0.9), (m.plants("fern_02", "02_[abcd]"), bracken, 1.4, 0.7, 1.6, 0.95)])], ground, EYE, HALF, lambda x, y: m.over(small, x, y, 60) + rng.normal(0, 0.5, len(x)) > 0.2)
@@ -150,7 +155,7 @@ for k, (x, y, size, turn) in enumerate(((-3.6, 6.6, 1.9, 0.4), (-5.6, 9.4, 2.6, 
     bpy.context.scene.collection.objects.link(o)
 
 if light == "night":
-    m.photographed("qwantani_moonrise_puresky", 104, 30, 3.2, (0.90, 0.96, 1.0), 0.15, stars=False, angle=0.5)
+    m.photographed("qwantani_moonrise_puresky", 106, 25, 4.6, (0.92, 0.97, 1.0), 0.09, stars=False, angle=0.5)
 else:
     m.photographed("farm_field_puresky", 112, 27, 7.6, (1, 0.90, 0.75), 0.72, face=0.80)
 m.shoot(out, width, height, samples, EYE, PITCH, HALF, light == "night")
