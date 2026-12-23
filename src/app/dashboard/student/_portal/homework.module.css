@@ -94,6 +94,29 @@
   );
 }
 
+/* the due day has no plate of its own, so the sea is hazier just behind the words, and clear past them */
+.exam:has(> .early)::after {
+  --haze: 6 10 30;
+  --words: 380px;
+  background: linear-gradient(
+    90deg,
+    rgb(var(--haze) / 0.78),
+    rgb(var(--haze) / 0.7) var(--words),
+    rgb(var(--haze) / 0.12) calc(var(--words) + 200px),
+    rgb(var(--haze) / 0.35)
+  );
+}
+
+:global([data-kp-mode="light"]) .exam:has(> .early)::after {
+  --haze: 255 244 232;
+}
+
+@media (max-width: 959px) {
+  .exam:has(> .early)::after {
+    --words: 215px;
+  }
+}
+
 .examFox {
   flex: none;
   transform-origin: 50% 100%;
