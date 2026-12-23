@@ -1,0 +1,4 @@
+- Trees: Jacaranda Tree and Tree Small 02, their leaves turned to autumn's colors, Poly Haven, CC0.
+- Ground: Leaves Forest Ground, Poly Haven, CC0.
+- Fern 02, Rock Moss Set 01, Dead Tree Trunk, Tree Stump 01, Dry Branches Medium 01, Poly Haven, CC0.
+- Sky: Syferfontein 1d Clear (Pure Sky), Poly Haven, CC0.
