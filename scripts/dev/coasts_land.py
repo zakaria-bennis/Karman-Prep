@@ -1,0 +1,335 @@
+"""Land for every coast (coast, white-beach, ...): cliffs built of scanned ones along a line, grassy land behind them,
+a bed under the water, plants. Used by the coast scenes, with coasts_water.py for the sea.
+
+World: metres, x right, y ahead of the camera, z up, the water at 0.
+"""
+import math
+import os
+
+import bpy
+import numpy as np
+import scene_kit as kit
+from scipy.ndimage import gaussian_filter, map_coordinates
+
+rng = np.random.default_rng(21)
+SCANS, SIDES = {}, {}
+LONG = {"coastal_cliff_01": 92, "coastal_cliff_02": 41, "coastal_cliff_04": 87}
+
+
+def sides(o):
+    """A scanned cliff is an open shell with thin edges. This closes it: its back edge
+    goes on as a grassy slope falling away inland, its two ends as broken rock."""
+    m = o.data
+    n = len(m.loops)
+    ends = np.empty(len(m.edges) * 2, "i4")
+    m.edges.foreach_get("vertices", ends)
+    used = np.empty(n, "i4")
+    m.loops.foreach_get("edge_index", used)
+    ends = ends.reshape(-1, 2)[np.bincount(used, minlength=len(m.edges)) == 1]
+    p = np.empty(len(m.vertices) * 3, "f4")
+    m.vertices.foreach_get("co", p)
+    p = p.reshape(-1, 3)
+    ends = ends[p[ends][:, :, 2].min(1) > 0.6]
+    a, b = p[ends[:, 0]], p[ends[:, 1]]
+    levels = np.linspace(0, 1, 26) ** 1.3
+    verts, faces, count = [], [], len(a)
+    for k, t in enumerate(levels):
+        for q in (a, b):
+            d = q.copy()
+            d[:, 2] = q[:, 2] * (1 - t) - 1.0 * t
+            back = np.clip((q[:, 1] + 1.0) / 2.5, 0, 1)
+            rough = roll(q[:, 0] * 3, t * 14 + q[:, 1], 40) * min(1, t * 6)
+            fall = q[:, 2] - d[:, 2]
+            d[:, 1] += back * (fall * 1.25 + 0.35 * rough)
+            d[:, 0] += np.sign(q[:, 0]) * (1 - back) * (fall * 0.12 + 0.45 * rough)
+            d[:, 2] += 0.35 * rough
+            verts.append(d)
+    for k in range(len(levels) - 1):
+        i = np.arange(count) + k * 2 * count
+        faces.append(np.stack([i, i + count, i + 3 * count, i + 2 * count], -1))
+    skirt = kit.mesh(o.name + " sides", np.concatenate(verts), np.concatenate(faces))
+    bpy.context.scene.collection.objects.unlink(skirt)
+    skirt.data.shade_smooth()
+    skirt.data.materials.append(turf("sides"))
+    return skirt
+
+
+def put(asset, x, y, turn, size=1.0, z=0.0, flip=False, lean=0.0, tall=1.0):
+    """A scan, its foot at the water. `turn`: 0 faces the camera, negative turns it to face left."""
+    if asset not in SCANS:
+        SCANS[asset] = kit.grab(asset, [f"{asset}_LOD0"])[0]
+        SIDES[asset] = sides(SCANS[asset]) if asset in LONG else None
+    if SIDES[asset]:
+        place(SIDES[asset].copy(), x, y, turn, size, z, flip, lean, tall)["not_rock"] = True
+    return place(SCANS[asset].copy(), x, y, turn, size, z, flip, lean, tall)
+
+
+def place(o, x, y, turn, size, z, flip, lean, tall):
+    o.location = (x, y, z)
+    o.rotation_mode = "XYZ"
+    o.rotation_euler = (lean, 0, math.radians(turn))
+    o.scale = (-size if flip else size, size, size * tall)
+    bpy.context.scene.collection.objects.link(o)
+    return o
+
+
+def cliffs(line, order, size, sink=0.6, wander=4.0):
+    """Scanned cliffs end to end along a line of points (n x 2, the sea on the left of its direction), and a second row
+    set back behind the joints. Returns the line they really stand on."""
+    line = np.asarray(line, float)
+    arc = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(line, axis=0).T))])
+    where = lambda q: np.array([np.interp(q, arc, line[:, k]) for k in (0, 1)])
+    at, n, ends = 0.0, 0, [where(0)]
+    while at < arc[-1]:
+        asset = order(at) if callable(order) else order[n % len(order)]
+        grow = size * rng.uniform(0.92, 1.12)
+        wide = LONG[asset] * grow * 0.84
+        a, b = where(at), where(min(at + wide, arc[-1]))
+        way = (b - a) / max(np.hypot(*(b - a)), 1e-6)
+        inland = np.array([way[1], -way[0]])
+        turn = math.degrees(math.atan2(way[1], way[0])) + 180
+        put(asset, *((a + b) / 2), turn + rng.normal(0, wander), grow, -sink * grow * rng.uniform(0.5, 1.2), flip=bool(n % 2))
+        behind = b + inland * 3.2 * grow
+        put("coastal_cliff_02", *behind, turn + rng.normal(0, wander), grow * 1.12, -sink * grow, flip=bool(n % 3))
+        at, n = at + np.hypot(*(b - a)) + 1e-3, n + 1
+        ends.append(b)
+    return np.array(ends)
+
+
+def behind(line, start, far, rows=140, cols=900, slant=0.17, soften=9):
+    """A grid of land going back from the cliffs: x, y and how far back each point is."""
+    arc = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(line, axis=0).T))])
+    s = np.interp(np.linspace(0, 1, cols), np.linspace(0, 1, len(arc)), arc)
+    q = np.stack([np.interp(s, arc, line[:, k]) for k in (0, 1)], -1)
+    q = np.stack([np.convolve(np.pad(q[:, k], soften, mode="edge"), np.ones(2 * soften + 1) / (2 * soften + 1), "valid") for k in (0, 1)], -1)
+    back = np.concatenate([np.linspace(start, start + 45, rows // 3), np.geomspace(start + 47, far, rows - rows // 3)])[None]
+    return q[:, :1] + back * math.cos(slant), q[:, 1:] + back * math.sin(slant), back
+
+
+def meet(clouds, x, y, z, above=15.0, cell=1.5, slope=0.7, reach=34, far=1000):
+    """Lifts land behind the cliffs to their own tops, falling away from there: no scan's back edge is left hanging."""
+    from scipy.ndimage import grey_dilation
+
+    west, south = float(x.min()) - 40, float(y.min()) - 40
+    shape = (int((min(far, y.max()) - south) / cell) + 40, int((x.max() - west) / cell) + 40)
+    top = np.full(shape, -99.0, "f4")
+    for p in clouds:
+        p = p[p[:, 2] > above]
+        r, c = ((p[:, 1] - south) / cell).astype(int), ((p[:, 0] - west) / cell).astype(int)
+        ok = (r >= 0) & (c >= 0) & (r < shape[0]) & (c < shape[1])
+        np.maximum.at(top, (r[ok], c[ok]), p[ok, 2])
+    n = int(reach / cell)
+    j, i = np.mgrid[-n : n + 1, -n : n + 1]
+    top = grey_dilation(top, structure=-np.hypot(i, j) * cell * slope)
+    top = gaussian_filter(top, 1.0)
+    return np.maximum(z, map_coordinates(top, [(y - south) / cell - 0.5, (x - west) / cell - 0.5], order=1, mode="constant", cval=-99) - 0.25)
+
+
+def points(low=-0.6):
+    """Every scan's own points above `low`, for finding where the water meets rock."""
+    out = []
+    for o in bpy.context.scene.objects:
+        if o.type != "MESH" or o.get("not_rock"):
+            continue
+        p = np.empty(len(o.data.vertices) * 3, "f4")
+        o.data.vertices.foreach_get("co", p)
+        p = p.reshape(-1, 3) * np.array(o.scale) @ np.array(o.rotation_euler.to_matrix()).T + np.array(o.location)
+        out.append(p[p[:, 2] > low].astype("f4"))
+    return out
+
+
+def sheet(name, x, y, z, **fields):
+    """A surface from a grid of points, with numbers on every point for its material."""
+    m = bpy.data.meshes.new(name)
+    i = np.arange(x.size).reshape(x.shape)
+    faces = np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]], -1).reshape(-1, 4)
+    m.vertices.add(x.size)
+    m.vertices.foreach_set("co", np.stack([x, y, z], -1).astype("f4").ravel())
+    m.loops.add(faces.size)
+    m.loops.foreach_set("vertex_index", faces.astype("i4").ravel())
+    m.polygons.add(len(faces))
+    m.polygons.foreach_set("loop_start", np.arange(0, faces.size, 4, dtype="i4"))
+    for key, values in fields.items():
+        m.attributes.new(key, "FLOAT", "POINT").data.foreach_set("value", np.asarray(values).astype("f4").ravel())
+    m.update(calc_edges=True)
+    m.shade_smooth()
+    o = bpy.data.objects.new(name, m)
+    o["not_rock"] = True
+    bpy.context.scene.collection.objects.link(o)
+    return o
+
+
+class Paint:
+    """A material, one node at a time."""
+
+    def __init__(self, name, material=None):
+        self.m = material or bpy.data.materials.new(name)
+        self.m.use_nodes = True
+        self.t = self.m.node_tree
+
+    def node(self, kind, *into, **settings):
+        n = self.t.nodes.new("ShaderNode" + kind)
+        for k, v in settings.items():
+            setattr(n, k, v)
+        for k, v in enumerate(into):
+            self.put(v, n.inputs[k])
+        return n
+
+    def put(self, v, socket):
+        if isinstance(v, bpy.types.NodeSocket):
+            self.t.links.new(v, socket)
+        elif v is not None:
+            socket.default_value = v
+
+    def sum(self, op, *v):
+        return self.node("Math", *v, operation=op).outputs[0]
+
+    def mix(self, f, a, b, how="MIX"):
+        n = self.node("Mix", data_type="RGBA", blend_type=how)
+        for v, key in ((f, 0), (a, 6), (b, 7)):
+            self.put(v if not isinstance(v, tuple) or len(v) == 4 else (*v, 1), n.inputs[key])
+        return n.outputs[2]
+
+    def ramp(self, v, low, high, a=0.0, b=1.0):
+        n = self.node("MapRange", v, low, high, a, b, interpolation_type="SMOOTHSTEP")
+        return n.outputs[0]
+
+    def number(self, key):
+        return self.node("Attribute", attribute_name=key).outputs["Fac"]
+
+    def height(self):
+        return self.node("SeparateXYZ", self.node("NewGeometry").outputs["Position"]).outputs[2]
+
+    def tone(self, colour, saturation=1.0, value=1.0, hue=0.5):
+        n = self.node("HueSaturation")
+        for key, v in (("Hue", hue), ("Saturation", saturation), ("Value", value), ("Color", colour)):
+            self.put(v, n.inputs[key])
+        return n.outputs[0]
+
+    def scan(self, asset, what, metres, turn=0.0, box=False):
+        """A scanned picture laid over the world, `metres` wide: seen from above, or from every side with `box`."""
+        folder = f"{kit.ASSETS}/{asset}/textures"
+        img = bpy.data.images.load(f"{folder}/{next(f for f in sorted(os.listdir(folder)) if f'_{what}' in f)}", check_existing=True)
+        if what != "diff":
+            img.colorspace_settings.name = "Non-Color"
+        place = self.node("Mapping", self.node("NewGeometry").outputs["Position"])
+        place.inputs["Rotation"].default_value = (0, 0, turn)
+        place.inputs["Scale"].default_value = (1 / metres,) * 3
+        n = self.node("TexImage", place.outputs[0], image=img)
+        if box:
+            n.projection, n.projection_blend = "BOX", 0.3
+        return n.outputs[0]
+
+    @property
+    def body(self):
+        return next(n for n in self.t.nodes if n.type == "BSDF_PRINCIPLED")
+
+    def bump(self, height, metres, strength=0.8):
+        n = self.node("Bump")
+        n.inputs["Distance"].default_value, n.inputs["Strength"].default_value = metres, strength
+        self.put(height, n.inputs["Height"])
+        self.put(n.outputs[0], self.body.inputs["Normal"])
+
+    def finish(self, colour, rough=0.9):
+        self.put(colour, self.body.inputs["Base Color"])
+        self.put(rough, self.body.inputs["Roughness"])
+        return self.m
+
+
+def grass_edge(edge, top, west, east, apart=0.075, size=(0.9, 1.7), deep=7.0):
+    """The clifftop the camera stands on: scanned grass, thick, up to a line `edge(x)` ahead; `top(x, y)` its height."""
+    x, y = np.meshgrid(np.linspace(west, east, 160), np.linspace(0, 1, 90))
+    y = edge(x) - (1 - y) * deep
+    z = top(x, y) - 2.5 * np.clip((y - edge(x) + 0.5) / 0.5, 0, 1) ** 2
+    o = sheet("near ground", x, y, z)
+    p = Paint("near ground")
+    o.data.materials.append(p.finish(p.tone(p.scan("aerial_grass_rock", "diff", 6, 0.3), 1.0, 0.45)))
+    n = int((east - west) * deep / apart**2)
+    q = np.stack([rng.uniform(west, east, n), rng.uniform(0, 1, n)], -1)
+    q[:, 1] = edge(q[:, 0]) - 0.05 - q[:, 1] * (deep - 0.1)
+    q = q[q[:, 1] > 1.6]
+    blades = kit.grab("grass_medium_01", [f"grass_medium_01_{k}_LOD0" for k in ("large_a", "large_b", "large_c", "mid_a", "mid_b", "mid_c", "tall_a", "tall_b", "tall_c")])
+    blades += kit.grab("grass_medium_02", [f"grass_medium_02_{k}" for k in "bcde"])
+    clump = np.clip(1 + 0.25 * roll(q[:, 0], q[:, 1], 9), 0.5, 1.6)
+    at = kit.scatter("grass", blades, np.stack([q[:, 0], q[:, 1], top(q[:, 0], q[:, 1]) - 0.03], -1), rng.uniform(*size, len(q)) * clump, [3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1], 0.18)
+    at["not_rock"] = True
+
+
+def rolling(size=512, sizes=(40, 17, 7, 3), fall=0.5, seed=4):
+    """Soft uneven ground, repeating, about -2 to 2."""
+    r, total = np.random.default_rng(seed), 0
+    for k, s in enumerate(sizes):
+        n = gaussian_filter(r.normal(size=(size, size)), s, mode="wrap")
+        total = total + n / n.std() * fall**k
+    return total / total.std()
+
+
+ROLL = rolling()
+
+
+def roll(x, y, metres):
+    n = len(ROLL)
+    return map_coordinates(ROLL, [np.asarray(y) / metres * n % n, np.asarray(x) / metres * n % n], order=1, mode="wrap")
+
+
+def turf(name, dry=0.35, green=(0.50, 0.63, 0.40)):
+    """Grass seen from a distance: a scan from the air at two sizes, tufts, and bare rock where it is steep."""
+    p = Paint(name)
+    near, wide = p.scan("aerial_grass_rock", "diff", 15, 0.3), p.scan("aerial_grass_rock", "diff", 47, 1.2)
+    grass = p.mix(0.45, near, wide)
+    patch = p.scan("aerial_grass_rock", "disp", 130, 0.8)
+    grass = p.mix(p.ramp(patch, 0.35, 0.65, 0.0, dry * 1.6), grass, p.tone(grass, 0.75, 1.25, 0.47))
+    bumps = p.sum("ADD", p.scan("aerial_grass_rock", "disp", 15, 0.3), p.sum("MULTIPLY", p.scan("aerial_grass_rock", "disp", 47, 1.2), 2.0))
+    grass = p.mix(1.0, grass, green, "MULTIPLY")
+    # where it is steep the grass lets go and the rock shows
+    level = p.node("SeparateXYZ", p.node("NewGeometry").outputs["True Normal"]).outputs[2]
+    level = p.sum("ADD", level, p.sum("MULTIPLY", p.sum("SUBTRACT", p.scan("aerial_grass_rock", "disp", 47, 1.2), 0.5), 0.5))
+    stone = p.tone(p.scan("coast_land_rocks_01", "diff", 20, 0.5, box=True), 0.4, 0.8)
+    grass = p.mix(p.ramp(level, 0.66, 0.80), stone, grass)
+    p.bump(bumps, 0.9, 0.9)
+    return p.finish(grass, 0.95)
+
+
+def bed(away, height_of, west, east, south, north, name="coast_sand_rocks_02", metres=15, step=0.8):
+    """What lies under the water, going down from the rock. `height_of(distance)` gives its depth below 0."""
+    x, y = np.meshgrid(np.arange(west, east, step), np.arange(south, north, step))
+    d = away(x.ravel(), y.ravel()).reshape(x.shape)
+    z = height_of(d) + roll(x, y, 60) * 0.35 * np.clip(d / 8, 0, 1)
+    o = sheet("bed", x, y, z)
+    p = Paint("bed")
+    stone = p.mix(0.4, p.scan(name, "diff", metres), p.scan(name, "diff", metres * 2.7, 1.1))
+    o.data.materials.append(p.finish(stone))
+    low = float(z.min()) - 0.05
+    floor = kit.mesh("floor", [(-9000, -90, low), (9000, -90, low), (9000, 60000, low - 6), (-9000, 60000, low - 6)], [(0, 1, 2, 3)])
+    floor["not_rock"] = True
+    floor.data.materials.append(o.data.materials[0])
+    return o
+
+
+def tint_sky(clip, colour=(1, 1, 1), more=1.0):
+    """After kit.sky: no sun in the photograph itself (the lamp is the sun), and its colours a little moved."""
+    photo = next(i for i in bpy.data.images if i.filepath.endswith(".hdr"))
+    pix = np.minimum(np.array(photo.pixels[:], "f4"), clip).reshape(-1, 4)
+    grey = pix[:, :3].mean(1, keepdims=True)
+    pix[:, :3] = np.clip(grey + (pix[:, :3] - grey) * more, 0, None) * np.array(colour, "f4")
+    photo.pixels.foreach_set(pix.ravel())
+    scene = bpy.context.scene
+    scene.world.cycles_visibility.transmission = False  # no sky seen through a wave from behind
+    scene.cycles.sample_clamp_indirect = 4
+
+
+def graze(left, high, power, colour):
+    """A second light on the land alone: the glow of the whole bright side of the sky, which the water does not mirror."""
+    lamp = bpy.data.lights.new("graze", "SUN")
+    lamp.energy, lamp.angle, lamp.color = power, 0.25, colour
+    o = bpy.data.objects.new("graze", lamp)
+    o.rotation_euler = (math.radians(90 - high), 0, math.radians(left) + math.pi)
+    o.visible_glossy = o.visible_transmission = False
+    bpy.context.scene.collection.objects.link(o)
+
+
+def sun(left, high, power=None):
+    o = bpy.data.objects["sun"]
+    o.rotation_euler = (math.radians(90 - high), 0, math.radians(left) + math.pi)
+    if power is not None:
+        o.data.energy = power

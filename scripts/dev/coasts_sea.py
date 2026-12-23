@@ -1,5 +1,5 @@
-"""The coast's water: real waves, each length travelling at its own speed, summed at every point the camera sees.
-Used by coast-scene.py. Everything repeats after LOOP seconds exactly, so the moving water can be a loop.
+"""The water of every coast (coast, white-beach, ...): real waves, each length travelling at its own speed, summed at every point the camera sees.
+Used by coasts_water.py. Everything repeats after LOOP seconds exactly, so the moving water can be a loop.
 """
 import math
 
@@ -11,18 +11,20 @@ G = 9.81
 rng = np.random.default_rng(12)
 
 
-def waves(swell=0.30, wind=0.95, toward=(0.45, -0.89), count=520):
-    """Rows of (kx, ky, speed, height, phase, length). Long swell first, then the wind's own waves down to ripples."""
+def waves(swell, toward, wind=0.024, longest=12.0, count=620, turn=0.35):
+    """Rows of (kx, ky, speed, height, phase, length). `swell`: (length, height) pairs, the long waves from far away.
+    `wind`: how rough the wind makes the rest (their mean square slope: 0.024 is a light breeze, 0.010 nearly calm)."""
     head = math.atan2(toward[1], toward[0])
     rows = []
-    for length, share in ((46, 1.0), (38, 0.7), (31, 0.55), (25, 0.4), (20, 0.32)):
-        for _ in range(3):
-            a = head + rng.normal(0, 0.14)
-            rows.append((length * rng.uniform(0.9, 1.1), a, swell * share * rng.uniform(0.25, 0.5)))
-    for length in np.exp(rng.uniform(math.log(0.05), math.log(14), count)):
-        spread = 0.45 + 0.35 * max(0.0, math.log(6 / length) / math.log(20))
-        a = head + 0.35 + rng.normal(0, spread)
-        rows.append((length, a, wind * 0.0046 * length**0.86 * abs(rng.normal(0, 1)) * min(1, (9 / length) ** 1.3)))
+    for length, high in swell:
+        for _ in range(4):
+            rows.append((length * rng.uniform(0.88, 1.13), head + rng.normal(0, 0.12), high / 4 * rng.uniform(0.6, 1.4)))
+    small = []
+    for length in np.exp(rng.uniform(math.log(0.03), math.log(longest), count)):
+        spread = 0.40 + 0.40 * max(0.0, math.log(6 / length) / math.log(20))
+        small.append((length, head + turn + rng.normal(0, spread), length**0.95 * abs(rng.normal(0, 1)) * min(1, (longest * 0.6 / length) ** 1.3)))
+    slope = sum((2 * math.pi / n * a) ** 2 / 2 for n, _, a in small)
+    rows += [(n, d, a * math.sqrt(wind / slope)) for n, d, a in small]
     out = []
     for length, a, high in rows:
         k = 2 * math.pi / length
@@ -31,9 +33,18 @@ def waves(swell=0.30, wind=0.95, toward=(0.45, -0.89), count=520):
     return np.array(out)
 
 
+def unseen(short, w):
+    """How rough the water looks where its waves are too small to draw: from the slopes left out."""
+    order = np.argsort(w[:, 5])
+    slope = np.cumsum((w[order, 3] * 2 * np.pi / w[order, 5]) ** 2 / 2)
+    left = np.interp(np.log(short * 1.8), np.log(w[order, 5]), slope, left=0)
+    return np.clip(np.maximum(left, 1e-6) ** 0.25, 0.04, 0.5)
+
+
 @njit(parallel=True, fastmath=True)
-def surface(x, y, fine, calm, w, time, pinch):
-    """Where each point of the still water goes. `fine`: the shortest wave worth drawing there. `calm`: 0 to 1."""
+def surface(x, y, fine, calm, gust, w, time, pinch):
+    """Where each point of the still water goes. `fine`: the shortest wave worth drawing there. `calm` and `gust`:
+    how much of the swell and of the wind's waves is there, about 1."""
     n = x.size
     out = np.empty((n, 3), np.float32)
     for i in prange(n):
@@ -42,7 +53,7 @@ def surface(x, y, fine, calm, w, time, pinch):
             keep = (w[j, 5] / fine[i] - 1.0) * 0.5
             if keep <= 0:
                 continue
-            a = w[j, 3] * min(1.0, keep) * (calm[i] if w[j, 5] > 3 else 0.35 + 0.65 * calm[i])
+            a = w[j, 3] * min(1.0, keep) * (calm[i] if w[j, 5] > 15 else gust[i])
             p = w[j, 0] * x[i] + w[j, 1] * y[i] - w[j, 2] * time + w[j, 4]
             k = 2 * np.pi / w[j, 5]
             s = np.sin(p) * a * pinch / k
@@ -55,7 +66,12 @@ def surface(x, y, fine, calm, w, time, pinch):
 
 # --- foam: made where the swell meets rock, then carried about by the water until it thins away
 CELL = 0.06
-WEST, EAST, SOUTH, NORTH = -30.0, 30.0, 3.0, 75.0
+WEST, EAST, SOUTH, NORTH = -30.0, 30.0, 3.0, 75.0  # the water that has foam: `region` sets it for each place
+
+
+def region(west, east, south, north, cell):
+    global WEST, EAST, SOUTH, NORTH, CELL
+    WEST, EAST, SOUTH, NORTH, CELL = west, east, south, north, cell
 
 
 def solid(clouds):
@@ -85,11 +101,11 @@ def field(xs, ys, w, time):
     return out
 
 
-def eddies(count=90):
+def eddies(count=90, small=0.9):
     """Slow turning in the water, which draws foam out into threads."""
     rows = []
     for _ in range(count):
-        length = math.exp(rng.uniform(math.log(0.9), math.log(8)))
+        length = math.exp(rng.uniform(math.log(small), math.log(small * 9)))
         k, a = 2 * math.pi / length, rng.uniform(0, 2 * math.pi)
         rows.append((k * math.cos(a), k * math.sin(a), 2 * math.pi / LOOP * rng.integers(-3, 4), 0.07 * length**0.4 / k, rng.uniform(0, 6.28)))
     return np.array(rows)
@@ -107,7 +123,7 @@ def swirl(xs, ys, e, time):
     return out
 
 
-def foam(high, w, times, step=0.0625):
+def foam(high, w, times, step=0.0625, strong=1.0, reach=2.4, fade=0.24, churn=1.0):
     """For each of these moments of the loop: how much foam (thick is 1), and how far the water has carried it, in
     two staggered copies, so that its lace can be drawn as fine as the picture needs. Repeats every LOOP seconds."""
     import cv2
@@ -119,9 +135,9 @@ def foam(high, w, times, step=0.0625):
     gy, gx = np.gradient(gaussian_filter(away, 6), CELL)
     at = lambda n, big, low: low + (np.arange(0, n, big) + big / 2) * CELL
     full = lambda a: cv2.resize(a, (cols, rows), interpolation=cv2.INTER_LINEAR)
-    long, e = w[w[:, 5] > 5], eddies()
+    long, e = w[w[:, 5] > 5], eddies(small=max(0.9, CELL * 12))
     C, R = np.meshgrid(np.arange(cols, dtype="f4"), np.arange(rows, dtype="f4"))
-    edge, near = np.exp(-away / 0.35), np.exp(-away / 2.4)
+    edge, near = np.exp(-away / (0.15 * reach)), np.exp(-away / reach)
     turns = int(round(LOOP / step))
     part = turns // 6  # the lace starts afresh this often, before it is pulled out of shape
     now = np.zeros((rows, cols), "f4")
@@ -131,12 +147,12 @@ def foam(high, w, times, step=0.0625):
         t = n * step
         up, rise, u, v = (full(q) for q in field(at(cols, 14, WEST), at(rows, 14, SOUTH), long, t))
         a, b = (full(q) for q in swirl(at(cols, 5, WEST), at(rows, 5, SOUTH), e, t))
-        hit = np.clip(rise * 1.3 + up * 0.5, 0, 1.4)
+        hit = strong * np.clip(rise * 1.3 + up * 0.5, 0, 1.4 / strong)
         push = hit * near * 1.2
-        u, v = u * 0.55 + a * (0.5 + 0.9 * near) + gx * push, v * 0.55 + b * (0.5 + 0.9 * near) + gy * push
+        u, v = u * 0.55 + a * churn * (0.5 + 0.9 * near) + gx * push, v * 0.55 + b * churn * (0.5 + 0.9 * near) + gy * push
         mx, my = (C - u * (step / CELL)).astype("f4"), (R - v * (step / CELL)).astype("f4")
         move = lambda q: cv2.remap(q, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
-        now = np.clip(move(now) * (1 - step * 0.24) + (edge * hit * 3.4 + near**2 * np.clip(hit - 0.35, 0, 1) * 1.5) * step, 0, 1.5)
+        now = np.clip(move(now) * (1 - step * fade) + (edge * hit * 3.4 + near**2 * np.clip(hit - 0.35, 0, 1) * 1.5) * step, 0, 1.5)
         now[rock] = 0
         for i in (0, 1):
             trail[i] = move(trail[i]) + np.dstack([u, v]).astype("f4") * step
@@ -160,8 +176,8 @@ def read(grid, x, y, outside=0.0):
     return got.reshape(-1, *np.shape(grid)[2:])[: len(x)]
 
 
-def bubbles():
-    """The look of foam on water, 6 metres square and repeating: 1 on the threads, 0 in the holes between them."""
+def bubbles(size=6.0):
+    """The look of foam on water, `size` metres square and repeating: 1 on the threads, 0 in the holes between them."""
     from scipy.ndimage import gaussian_filter
     from scipy.spatial import cKDTree
 
@@ -178,7 +194,7 @@ def bubbles():
     return np.clip(total + 0.06 * bend(1.5), 0, 1.1).astype("f4")
 
 
-def cover(state, web, x, y):
+def cover(state, web, x, y, size=6.0):
     """How white the water is at each point: solid where the foam is thick, threads where it is thin."""
     import cv2
 
@@ -188,7 +204,7 @@ def cover(state, web, x, y):
         moved = read(state[1 + i], x, y)
         age = (state[3] + i * 0.5) % 1
         share = 1 - abs(age * 2 - 1) + 1e-3
-        c, r = (((q - moved[:, k] + 3.1 * i) % 6.0) / 6.0 * web.shape[0] for k, q in enumerate((x, y)))
+        c, r = (((q - moved[:, k] + 3.1 * i) % size) / size * web.shape[0] for k, q in enumerate((x, y)))
         n = 30000
         pad = -len(c) % n
         c, r = (np.pad(q, (0, pad)).reshape(-1, n).astype("f4") for q in (c, r))

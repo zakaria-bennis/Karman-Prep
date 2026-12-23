@@ -1,9 +1,9 @@
-"""Turns the coast's rendered water into what the site plays, after plate.py has written the stills.
+"""Turns a coast's rendered water into what the site plays, after plate.py has written the stills.
 
     export PLACE_MASK=/tmp/mask.png PLACE_DUSK=1
-    python scripts/dev/coast-film.py mask /tmp/film-day
-    python scripts/dev/places/plate.py coast /tmp/day.exr /tmp/night.exr 3.4 2 27 <day> <night>
-    python scripts/dev/coast-film.py film /tmp/film-day /tmp/film-night <day> <night>
+    python scripts/dev/coasts-film.py mask coast /tmp/film-day
+    python scripts/dev/places/plate.py coast /tmp/day.exr /tmp/night.exr 23 -5.5 27 <day> <night>
+    python scripts/dev/coasts-film.py film coast /tmp/film-day /tmp/film-night <day> <night>
 
 `mask`: where water ever reaches, over the whole loop, softened at its edge. `film`: water-day.mp4 and
 water-night.mp4, with the first second again at the end for the two players to change over in.
@@ -18,8 +18,8 @@ import OpenEXR
 from PIL import Image
 from scipy.ndimage import gaussian_filter, maximum_filter
 
-FPS, BAND, LOOP, MORE = 15, 0.52, 12, 1.2  # as in coast-scene.py
-OUT = "public/places/coast"
+FPS, LOOP, MORE = 15, 12, 1.2  # as in the scene and coasts_sea.py
+OUT = f"public/places/{sys.argv[2]}"
 
 
 def layer(path, word):
@@ -33,19 +33,19 @@ def layer(path, word):
 if sys.argv[1] == "mask":
     seen = 0
     for n in range(0, LOOP * FPS, 6):
-        seen = np.maximum(seen, layer(f"{sys.argv[2]}/{n:04d}.exr", "IndexOB") > 0.5)
+        seen = np.maximum(seen, layer(f"{sys.argv[3]}/{n:04d}.exr", "IndexOB") > 0.5)
     h, w = seen.shape[:2]
     whole = np.zeros((round(w * 0.625), w), "f4")
     whole[-h:] = seen.reshape(h, w)
     # rock beside the water moves in and out of it, so the film covers a little of that too
-    soft = gaussian_filter(maximum_filter(whole, 13), 3.0)
+    soft = gaussian_filter(maximum_filter(whole, 5), 1.5)
     soft[: len(whole) - h + 3] = 0
     soft[len(whole) - h + 3 :] *= np.clip(np.arange(h - 3) / 6, 0, 1)[:, None]
     Image.fromarray((np.clip(soft, 0, 1) * 255).astype("u1")).save(os.environ["PLACE_MASK"])
     print(h, w, float(seen.mean()))
 else:
     info = json.load(open(f"{OUT}/plate.json"))
-    for light, folder, bright in (("day", sys.argv[2], float(sys.argv[4])), ("night", sys.argv[3], float(sys.argv[5]))):
+    for light, folder, bright in (("day", sys.argv[3], float(sys.argv[5])), ("night", sys.argv[4], float(sys.argv[6]))):
         h, w = layer(f"{folder}/0000.exr", "Combined").shape[:2]
         w, h = w // 2 * 2, h // 2 * 2
         cmd = f"ffmpeg -y -v error -f rawvideo -pix_fmt rgb24 -s {w}x{h} -r {FPS} -i - -an -vf scale=out_color_matrix=bt709:out_range=tv,format=yuv420p".split()

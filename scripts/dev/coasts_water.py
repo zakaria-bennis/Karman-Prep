@@ -1,40 +1,41 @@
-"""The coast's water as something Blender can draw: a mesh as fine as the picture, with the foam laid on it as a
-picture of its own, and the wet foot of the rock. Used by coast-scene.py; the waves and foam are in coast_sea.py.
+"""The water of a coast as something Blender can draw: a mesh as fine as the picture, with the foam laid on it as a
+picture of its own, and the wet foot of the rock. Used by the coast scenes; the waves and foam are in coasts_sea.py.
 """
 import hashlib
 import math
 import os
 
 import bpy
-import coast_sea as sea
+import coasts_sea as sea
 import numpy as np
-
-CLOSE = (-14.0, 14.0, 5.0, 25.0)  # where the foam is drawn finest: left, right, near, far
 
 
 class Water:
     """The sea at one moment, and at any other."""
 
-    def __init__(self, clouds, eye, half, moments, keep, coarse):
-        self.waves = sea.waves()
+    def __init__(self, clouds, eye, half, moments, waves, close, keep, coarse=False, down=38, foam=None, fine=(0.007, 0.022), look=None):
+        """`clouds`: the points of every rock that stands in it. `close`: where the foam is drawn finest (left, right,
+        near, far). `down`: how far below level the picture reaches, in degrees. `look`: see water_material."""
+        self.waves, self.size = waves, 6.0 * max(1.0, fine[0] / 0.012)
         high = sea.solid(clouds)
-        mark = hashlib.sha1(high.tobytes() + self.waves.tobytes() + open(sea.__file__, "rb").read()).hexdigest()[:12]
+        given = repr((sorted((foam or {}).items()), sea.WEST, sea.SOUTH, sea.CELL)).encode()
+        mark = hashlib.sha1(given + high.tobytes() + waves.tobytes() + open(sea.__file__, "rb").read()).hexdigest()[:12]
         self.kept = f"{keep}/foam-{mark}"
         os.makedirs(self.kept, exist_ok=True)
         name = lambda t: f"{self.kept}/{t:.4f}.npz"
         lack = [t for t in moments if not os.path.exists(name(t))]
         if lack:
-            states, away = sea.foam(high, self.waves, lack)
+            states, away = sea.foam(high, self.waves, lack, **(foam or {}))
             np.save(f"{self.kept}/away.npy", away)
             for t, state in zip(lack, states):
                 np.savez(name(t), much=state[0], one=state[1], two=state[2], age=state[3])
         self.file = name
         self.web = sea.bubbles()
-        self.fine = (0.014, 0.035) if coarse else (0.007, 0.022)
-        rows, cols = (760, 960) if coarse else (1000, 1200)
+        self.fine = [f * 1.7 for f in fine] if coarse else fine
+        rows, cols = (800, 1050) if coarse else (1150, 1500)
         first = rows * 2 // 3
         r = math.radians
-        ahead = eye / np.tan(np.concatenate([np.linspace(r(38), r(3), first), np.geomspace(r(3), r(0.012), rows - first + 1)[1:]]))
+        ahead = eye / np.tan(np.concatenate([np.linspace(r(down), r(down / 9), first), np.geomspace(r(down / 9), r(0.012), rows - first + 1)[1:]]))
         side = np.linspace(-1.25, 1.25, cols) * math.tan(r(half))
         Y, X = np.repeat(ahead[:, None], cols, 1), ahead[:, None] * side[None]
         self.x, self.y = X.ravel(), Y.ravel()
@@ -42,6 +43,9 @@ class Water:
         self.short = (gap * 2.2).ravel()
         near = sea.read(np.load(f"{self.kept}/away.npy"), self.x, self.y, 60.0)
         self.calm = 0.45 + 0.55 * np.clip(near / 5, 0, 1)
+        # breezes: the wind's waves are never equally rough everywhere
+        gust = sum(np.sin(self.x * a + self.y * b + c) for a, b, c in ((0.021, 0.013, 1), (-0.013, 0.031, 4), (0.047, -0.022, 2), (0.006, 0.0052, 0)))
+        self.gust = np.clip(1 + 0.22 * gust, 0.35, 1.6) * (0.6 + 0.4 * np.clip(near / 12, 0, 1))
         i = np.arange(X.size).reshape(X.shape)
         faces = np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]], -1).reshape(-1, 4)
         m = self.mesh = bpy.data.meshes.new("sea")
@@ -54,11 +58,13 @@ class Water:
         m.shade_smooth()
         m.attributes.new("milk", "FLOAT", "POINT")
         # how far out from the rock: shallow and green, then deep and blue
-        m.attributes.new("open", "FLOAT", "POINT").data.foreach_set("value", np.clip((near - 4) / 26, 0, 1).astype("f4"))
+        m.attributes.new("open", "FLOAT", "POINT").data.foreach_set("value", np.clip((near - 4) / 60, 0, 1).astype("f4"))
+        rough = sea.unseen(self.short, waves) * np.sqrt(np.clip(self.gust, 0.4, 1.5))
+        m.attributes.new("rough", "FLOAT", "POINT").data.foreach_set("value", rough.astype("f4"))
         still = np.stack([(self.x - sea.WEST) / (sea.EAST - sea.WEST), (self.y - sea.SOUTH) / (sea.NORTH - sea.SOUTH)], -1)
         m.uv_layers.new(name="still").data.foreach_set("uv", still[faces.ravel()].astype("f4").ravel())
-        self.pictures = [self.picture(*CLOSE, self.fine[0]), self.picture(sea.WEST, sea.EAST, sea.SOUTH, sea.NORTH, self.fine[1])]
-        m.materials.append(water_material(*(p[0] for p in self.pictures)))
+        self.pictures = [self.picture(*close, self.fine[0]), self.picture(sea.WEST, sea.EAST, sea.SOUTH, sea.NORTH, self.fine[1])]
+        m.materials.append(water_material(*(p[0] for p in self.pictures), close, look or {}))
         self.object = bpy.data.objects.new("sea", m)
         self.object.pass_index = 1
         bpy.context.scene.collection.objects.link(self.object)
@@ -73,14 +79,14 @@ class Water:
         """Moves the water to this moment."""
         f = np.load(self.file(when))
         state = (f["much"].astype("f4"), f["one"].astype("f4"), f["two"].astype("f4"), float(f["age"]))
-        points = sea.surface(self.x, self.y, self.short, self.calm, self.waves, when, 0.75)
+        points = sea.surface(self.x, self.y, self.short, self.calm, self.gust, self.waves, when, 0.75)
         milk = sea.read(state[0], self.x, self.y)
         points[:, 2] += np.clip(milk, 0, 1) * 0.04
         self.mesh.vertices.foreach_set("co", points.ravel())
         self.mesh.attributes["milk"].data.foreach_set("value", milk.astype("f4"))
         self.mesh.update()
         for image, px, py, shape in self.pictures:
-            white = sea.cover(state, self.web, px, py)[0].reshape(shape)
+            white = sea.cover(state, self.web, px, py, self.size)[0].reshape(shape)
             white[[0, -1]] = 0
             white[:, [0, -1]] = 0
             image.pixels.foreach_set(np.dstack([white] * 3 + [np.ones_like(white)]).astype("f4").ravel())
@@ -88,7 +94,13 @@ class Water:
             image.update_tag()  # or the renderer goes on using the last moment's foam
 
 
-def water_material(close, everywhere):
+LOOK = {"shallow": (0.014, 0.078, 0.086), "deep": (0.007, 0.036, 0.070), "body": 0.16, "soak": (0.10, 0.80, 0.86), "thick": 0.30, "airy": (0.10, 0.36, 0.36)}
+
+
+def water_material(close, everywhere, place_, look):
+    """`look`: the water's own colour near the rock and far out, how much of it shows, what it takes from light that
+    goes through it and how fast, and its colour where it is full of air."""
+    look = {**LOOK, **look}
     mat = bpy.data.materials.new("water")
     mat.use_nodes = True
     N, L = mat.node_tree.nodes, mat.node_tree.links.new
@@ -97,7 +109,9 @@ def water_material(close, everywhere):
     glass.inputs["Base Color"].default_value = (1, 1, 1, 1)
     glass.inputs["Transmission Weight"].default_value = 1
     glass.inputs["IOR"].default_value = 1.333
-    glass.inputs["Roughness"].default_value = 0.04
+    rough = N.new("ShaderNodeAttribute")
+    rough.attribute_name = "rough"
+    L(rough.outputs["Fac"], glass.inputs["Roughness"])
     clear, path, mix = N.new("ShaderNodeBsdfTransparent"), N.new("ShaderNodeLightPath"), N.new("ShaderNodeMixShader")
     deep, some = N.new("ShaderNodeBsdfDiffuse"), N.new("ShaderNodeMixShader")
     deep.inputs[0].default_value = (0.010, 0.085, 0.10, 1)
@@ -111,8 +125,8 @@ def water_material(close, everywhere):
     shot, wide = N.new("ShaderNodeMapping"), N.new("ShaderNodeTexImage")
     shot.vector_type = "TEXTURE"
     W_, H_ = sea.EAST - sea.WEST, sea.NORTH - sea.SOUTH
-    shot.inputs["Location"].default_value = ((CLOSE[0] - sea.WEST) / W_, (CLOSE[2] - sea.SOUTH) / H_, 0)
-    shot.inputs["Scale"].default_value = ((CLOSE[1] - CLOSE[0]) / W_, (CLOSE[3] - CLOSE[2]) / H_, 1)
+    shot.inputs["Location"].default_value = ((place_[0] - sea.WEST) / W_, (place_[2] - sea.SOUTH) / H_, 0)
+    shot.inputs["Scale"].default_value = ((place_[1] - place_[0]) / W_, (place_[3] - place_[2]) / H_, 1)
     tight = N.new("ShaderNodeTexImage")
     wide.image, tight.image = everywhere, close
     wide.extension = tight.extension = "CLIP"
@@ -138,16 +152,16 @@ def water_material(close, everywhere):
     L(froth_.outputs[0], dent.inputs["Height"])
     L(dent.outputs[0], white_.inputs["Normal"])
     airy, pale = N.new("ShaderNodeMapRange"), N.new("ShaderNodeMix")
-    airy.inputs["From Max"].default_value, airy.inputs["To Min"].default_value, airy.inputs["To Max"].default_value = 0.6, 0.16, 0.50
+    airy.inputs["From Max"].default_value, airy.inputs["To Min"].default_value, airy.inputs["To Max"].default_value = 0.6, look["body"], look["body"] + 0.34
     pale.data_type = "RGBA"
-    pale.inputs[6].default_value, pale.inputs[7].default_value = (0.010, 0.085, 0.10, 1), (0.10, 0.36, 0.36, 1)
+    pale.inputs[6].default_value, pale.inputs[7].default_value = (*look["shallow"], 1), (*look["airy"], 1)
     L(froth_.outputs[0], thick.inputs["Value"])
     L(milky.outputs["Fac"], airy.inputs["Value"])
     L(milky.outputs["Fac"], pale.inputs[0])
     out_, tint = N.new("ShaderNodeAttribute"), N.new("ShaderNodeMix")
     out_.attribute_name = "open"
     tint.data_type = "RGBA"
-    tint.inputs[6].default_value, tint.inputs[7].default_value = (0.014, 0.078, 0.086, 1), (0.007, 0.036, 0.070, 1)
+    tint.inputs[6].default_value, tint.inputs[7].default_value = (*look["shallow"], 1), (*look["deep"], 1)
     L(out_.outputs["Fac"], tint.inputs[0])
     L(tint.outputs[2], pale.inputs[6])
     L(pale.outputs[2], deep.inputs[0])
@@ -159,14 +173,14 @@ def water_material(close, everywhere):
     L(clear.outputs[0], mix.inputs[2])
     L(mix.outputs[0], end.inputs[0])
     soak = N.new("ShaderNodeVolumeAbsorption")
-    soak.inputs[0].default_value = (0.10, 0.80, 0.86, 1)
-    soak.inputs[1].default_value = 0.30
+    soak.inputs[0].default_value = (*look["soak"], 1)
+    soak.inputs[1].default_value = look["thick"]
     L(soak.outputs[0], end.inputs[1])
     return mat
 
 
 
-def wet(material):
+def wet(material, high=0.9, dark_=(0.38, 0.36, 0.34)):
     """Rock near the water is dark and shines."""
     nodes, link = material.node_tree.nodes, material.node_tree.links.new
     skin = next(n for n in nodes if n.type == "BSDF_PRINCIPLED")
@@ -179,7 +193,7 @@ def wet(material):
     link(spot.outputs["Position"], rag.inputs["Vector"])
     link(rag.outputs[0], add.inputs[0])
     link(split.outputs["Z"], add.inputs[2])
-    height.inputs["From Min"].default_value, height.inputs["From Max"].default_value = 0.0, 0.9
+    height.inputs["From Min"].default_value, height.inputs["From Max"].default_value = 0.0, high
     link(add.outputs[0], height.inputs["Value"])
     dark.data_type = "RGBA"
     dark.blend_type = "MULTIPLY"
@@ -190,12 +204,12 @@ def wet(material):
     link(height.outputs[0], how.inputs[1])
     link(how.outputs[0], dark.inputs[0])
     link(base, dark.inputs[6])
-    dark.inputs[7].default_value = (0.30, 0.29, 0.28, 1)
+    dark.inputs[7].default_value = (*dark_, 1)
     link(dark.outputs[2], skin.inputs["Base Color"])
     link(how.outputs[0], sheen.inputs[0])
     if skin.inputs["Roughness"].links:
         link(skin.inputs["Roughness"].links[0].from_socket, sheen.inputs[2])
     else:
         sheen.inputs[2].default_value = 0.8
-    sheen.inputs[3].default_value = 0.22
+    sheen.inputs[3].default_value = 0.42
     link(sheen.outputs[0], skin.inputs["Roughness"])
