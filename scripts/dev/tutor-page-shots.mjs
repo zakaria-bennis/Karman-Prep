@@ -1,6 +1,6 @@
 // The pictures on the For tutors page (public/site/tutors/), taken from the real portals in dark mode: the
 // tutor portal over a made-up roster (/dev/tutor-tour?sample=1) and a made-up student's Progress
-// (/dev/shell?real=0). Each stands in its own place of the portal's night film. Run it again whenever one of
+// (/dev/shell?real=0). Each stands in one of the portal's own places. Run it again whenever one of
 // these screens changes, then look at every picture.
 // Usage: node scripts/dev/tutor-page-shots.mjs [names, comma separated] [desk|phone] [baseUrl]
 //        with the dev server running; needs Playwright's Chromium, or CHROMIUM=<path to one>.
@@ -13,7 +13,7 @@ const OUT = "public/site/tutors";
 mkdirSync(OUT, { recursive: true });
 
 const TUTOR = "/dev/tutor-tour?sample=1";
-/** place: which of the night film's five it stands in (src/lib/film/clips.ts). */
+/** place: which of the portal's places it stands in (src/lib/places/places.ts); past the last, the first. */
 const SHOTS = {
   students: { path: `${TUTOR}&page=students`, place: 4 },
   // the page ends with its buttons: My notes, further down, is left out of the picture

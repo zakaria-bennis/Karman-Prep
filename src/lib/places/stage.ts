@@ -1,0 +1,223 @@
+/*
+ * The one live place on the page, kept between screens: whichever backdrop was mounted last shows it, and when
+ * that one leaves it goes back to the one before (a quiz opens over the portal and closes again) or waits a
+ * moment for the next screen. So nothing ever starts again in front of the student.
+ *
+ * It never shows a spinner or a blank: the backdrop's own still picture (places.css) is the place's first moment,
+ * and it stays wherever the place cannot be drawn: reduced motion, data saver, no graphics card, no network.
+ */
+import { onZoom, zoomed } from "@/lib/flight/hold";
+import { Sharpness } from "@/lib/flight/sharpness";
+import { MOTION_EVENT, prefersStill } from "@/lib/painting/motion";
+import type { Place } from "./kit";
+import { PLACES } from "./places";
+import { VISIT_ATTR } from "./visit";
+
+/** How long the place waits, off the page, for the next screen before it is put away. */
+const PARK_MS = 4000;
+/** 30 pictures a second, 20 once nothing has been touched for a minute: a long exam must not warm the phone. */
+const FRAME_MS = 1000 / 30;
+const IDLE_FRAME_MS = 1000 / 20;
+const IDLE_MS = 60_000;
+/** The light turning between day and night. */
+const TURN_MS = 1500;
+
+/** The page flag a test sets (before the page loads) to see the place live. */
+export const LIVE_IN_TESTS = "kpPlaceInTests";
+
+const root = () => document.documentElement;
+const dayNow = () => (root().getAttribute("data-kp-mode") === "dark" ? 0 : 1);
+const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+
+/** A data saver keeps the still picture; so does a browser driven by a test, unless the test asks, because
+ *  drawing a landscape with no graphics card slows every test on the page. */
+function stillOnly(): boolean {
+  const c = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+  if (c?.saveData) return true;
+  if (navigator.webdriver !== true) return false;
+  return (window as unknown as Record<string, unknown>)[LIVE_IN_TESTS] !== true;
+}
+
+const watchers = new Set<(picture: HTMLCanvasElement) => void>();
+
+/** Calls `fn` right after each picture is drawn, the only moment its pixels can be copied (the skills tile's
+ *  windows show the place behind the page). Returns the way to stop. */
+export function eachPicture(fn: (picture: HTMLCanvasElement) => void): () => void {
+  watchers.add(fn);
+  return () => watchers.delete(fn);
+}
+
+class Stage {
+  readonly el = document.createElement("div");
+  private canvas = document.createElement("canvas");
+  private place: Place | null = null;
+  private asked = false;
+  private on = false;
+  private sharp = new Sharpness();
+  private gone = new AbortController();
+  private raf = 0;
+  private last = 0;
+  private touched = 0;
+  /** Seconds the place has been moving; it stops while the page is hidden, so nothing leaps on return. */
+  private time = 0;
+  private day = dayNow();
+  private turn: { from: number; to: number; at: number } | null = null;
+  private lean: [number, number] = [0, 0];
+  private pointer: [number, number] = [0, 0];
+
+  constructor() {
+    this.el.className = "kp-place-stage";
+    this.el.append(this.canvas);
+    const { signal } = this.gone;
+    const wake = () => this.wake();
+    const modes = new MutationObserver(wake);
+    modes.observe(root(), { attributes: true, attributeFilter: ["data-kp-mode"] });
+    signal.addEventListener("abort", () => modes.disconnect());
+    addEventListener(MOTION_EVENT, wake, { signal });
+    matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", wake, { signal });
+    document.addEventListener("visibilitychange", wake, { signal });
+    onZoom(wake, signal);
+    for (const type of ["pointerdown", "keydown", "scroll", "resize"] as const)
+      addEventListener(type, wake, { passive: true, signal });
+    addEventListener(
+      "pointermove",
+      (e) => {
+        if (e.pointerType === "mouse")
+          this.pointer = [(e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1];
+        this.touched = performance.now();
+      },
+      { passive: true, signal }
+    );
+    // the graphics card was taken away (a phone short of memory): the still, until it is given back
+    this.canvas.addEventListener("webglcontextlost", () => this.show(false), { signal });
+    this.canvas.addEventListener("webglcontextrestored", wake, { signal });
+  }
+
+  /** Something changed (the screen, the mode, the still choice): look again. */
+  wake() {
+    this.touched = performance.now();
+    const still = prefersStill();
+    this.el.toggleAttribute("data-still", still);
+    if (still) return;
+    if (!this.asked) {
+      this.asked = true;
+      void this.start();
+    }
+    if (!this.raf && this.place) {
+      this.last = 0;
+      this.raf = requestAnimationFrame(this.frame);
+    }
+  }
+
+  private async start() {
+    const at = Number(root().getAttribute(VISIT_ATTR)) || 0;
+    try {
+      const { load } = await PLACES[at % PLACES.length].load();
+      if (this.gone.signal.aborted) return;
+      const place = await load(this.canvas, this.sharp.small, this.sharp.soft);
+      if (this.gone.signal.aborted) return place.dispose();
+      this.place = place;
+      this.wake();
+    } catch {
+      // this device cannot draw it: the still picture stays
+    }
+  }
+
+  private show(on: boolean) {
+    if (this.on === on) return;
+    this.on = on;
+    this.el.toggleAttribute("data-on", on);
+    this.el.parentElement?.toggleAttribute("data-painted", on);
+  }
+
+  private frame = (now: number) => {
+    this.raf = 0;
+    if (!this.place || this.gone.signal.aborted || document.hidden || prefersStill()) return;
+    // pinched bigger: hold the last picture (lib/flight/hold.ts)
+    if (this.on && zoomed()) return;
+    this.raf = requestAnimationFrame(this.frame);
+    if (!this.el.isConnected) return;
+    const every = now - this.touched >= IDLE_MS && !this.turn ? IDLE_FRAME_MS : FRAME_MS;
+    if (this.last && now - this.last < every - 2) return;
+    const dt = this.last ? Math.min(0.1, (now - this.last) / 1000) : 0;
+    this.last = now;
+    this.time += dt;
+    const want = dayNow();
+    if (!this.on) this.day = want;
+    else if (want !== (this.turn ? this.turn.to : this.day))
+      this.turn = { from: this.day, to: want, at: now };
+    if (this.turn) {
+      const t = Math.min(1, (now - this.turn.at) / TURN_MS);
+      this.day = this.turn.from + (this.turn.to - this.turn.from) * ease(t);
+      if (t >= 1) this.turn = null;
+    }
+    const k = 1 - Math.exp(-dt * 2.2);
+    this.lean = [
+      this.lean[0] + (this.pointer[0] - this.lean[0]) * k,
+      this.lean[1] + (this.pointer[1] - this.lean[1]) * k,
+    ];
+    this.sharp.draw(
+      () => this.draw(),
+      () => this.place?.finish()
+    );
+    this.show(true);
+  };
+
+  private draw() {
+    const [w, h] = this.sharp.target(this.canvas);
+    if (this.canvas.width !== w || this.canvas.height !== h) this.place?.size(w, h);
+    this.place?.draw({ time: this.time, day: this.day, lean: this.lean });
+    for (const fn of watchers) fn(this.canvas);
+  }
+
+  dispose() {
+    this.gone.abort();
+    cancelAnimationFrame(this.raf);
+    this.place?.dispose();
+    this.place = null;
+    this.el.remove();
+  }
+}
+
+let stage: Stage | null = null;
+const hosts: HTMLElement[] = [];
+let parkTimer: ReturnType<typeof setTimeout> | null = null;
+
+/** Puts the place in the backdrop mounted last. */
+function adopt() {
+  const host = hosts.at(-1);
+  if (!host) return;
+  if (parkTimer) clearTimeout(parkTimer);
+  parkTimer = null;
+  stage ??= new Stage();
+  if (stage.el.parentElement !== host) {
+    const painted = stage.el.parentElement?.hasAttribute("data-painted") ?? false;
+    host.append(stage.el);
+    host.toggleAttribute("data-painted", painted || stage.el.hasAttribute("data-on"));
+  }
+  stage.wake();
+}
+
+/**
+ * Shows this visit's place in this backdrop until the returned function is called. With several backdrops on the
+ * page (a quiz over the portal) the one mounted last shows it.
+ */
+export function showPlace(host: HTMLElement): () => void {
+  // nowhere to ask about the screen (a test page, a very old browser): the still picture stays
+  if (typeof matchMedia !== "function" || stillOnly()) return () => {};
+  hosts.push(host);
+  adopt();
+  return () => {
+    const at = hosts.lastIndexOf(host);
+    if (at >= 0) hosts.splice(at, 1);
+    if (hosts.length) return adopt();
+    const s = stage;
+    if (!s) return;
+    parkTimer = setTimeout(() => {
+      parkTimer = null;
+      if (hosts.length || stage !== s) return;
+      stage = null;
+      s.dispose();
+    }, PARK_MS);
+  };
+}

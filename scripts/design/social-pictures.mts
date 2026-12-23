@@ -1,6 +1,6 @@
 // The pictures for Karman's pages on Instagram, TikTok, Facebook and YouTube, drawn from the logo
 // (src/lib/brand/logo.ts) over one of the portal's own places
-// (the lake at dusk, public/film/CREDITS.md):
+// (above the clouds at night, public/places/clouds/CREDITS.md):
 //   npx tsx scripts/design/social-pictures.mts [folder]      (default prototypes/socials)
 // profile.png is the fox alone, because every one of them cuts it to a circle and shows it small.
 import { chromium } from "playwright";
@@ -15,7 +15,7 @@ const { iconSvg, logoSvg, LOGO_TONES } = (
 const REPO = new URL("../..", import.meta.url).pathname.replace(/\/$/, "");
 const OUT = process.argv[2] ?? `${REPO}/prototypes/socials`;
 mkdirSync(OUT, { recursive: true });
-const land = `data:image/webp;base64,${readFileSync(`${REPO}/public/film/night-desktop-03.webp`).toString("base64")}`;
+const land = `data:image/webp;base64,${readFileSync(`${REPO}/public/places/clouds/still-night.webp`).toString("base64")}`;
 const vars = (t: keyof typeof LOGO_TONES) =>
   ` style="--kl-ink:${LOGO_TONES[t].ink};--kl-shade:${LOGO_TONES[t].shade};--kl-tip:${LOGO_TONES[t].tip}"`;
 

@@ -140,6 +140,21 @@ export async function setRole(input: unknown): Promise<PersonActionResult> {
   return run(roleSchema, input, async ({ userId, role }: z.infer<typeof roleSchema>, admin) => {
     if (userId === admin.userId && role !== "admin")
       throw new Refused("You cannot take away your own admin role.");
+    if (role !== "tutor" && role !== "admin") {
+      // a tutor who leaves hands over first: their classes and students would be left with nobody
+      const [classes, students] = await Promise.all([
+        adb().from("cohorts").select("id").eq("tutor_user_id", userId).neq("status", "completed"),
+        adb()
+          .from("tutor_assignments")
+          .select("id")
+          .eq("tutor_user_id", userId)
+          .is("ended_at", null),
+      ]);
+      const failed = classes.error ?? students.error;
+      if (failed) throw new Error(failed.message);
+      const left = (classes.data?.length ?? 0) + (students.data?.length ?? 0);
+      if (left) throw new Refused("Give their classes and students to another tutor first.");
+    }
     const { error } = await adb().from("users").update({ role }).eq("id", userId);
     if (error) throw new Error(error.message);
     return "Role changed.";

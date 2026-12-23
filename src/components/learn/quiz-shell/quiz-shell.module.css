@@ -1556,7 +1556,7 @@
   padding-bottom: calc(var(--pane-gap) + 14px);
 }
 
-/* Under the film's still picture the world is a solid floor in the look's own sky, never see-through:
+/* Under the place's still picture the world is a solid floor in the look's own sky, never see-through:
    the quiz is portaled over the page, and through clear glass the page's cards and Start buttons showed
    under the questions (founder, 2026-12-07: flicker). */
 .world {
@@ -1568,13 +1568,8 @@
 }
 
 /* A quiz page with no mode yet is dark (QuizWorld sets it a moment later), and so is its picture. */
-:global(:root:not([data-kp-mode])) .world :global(.kp-film) {
-  background-image: url("/film/night-desktop.webp");
-}
-@media (max-width: 700px) and (orientation: portrait) {
-  :global(:root:not([data-kp-mode])) .world :global(.kp-film) {
-    background-image: url("/film/night-phone.webp");
-  }
+:global(:root:not([data-kp-mode])) .world :global(.kp-place) {
+  background-image: var(--place-night);
 }
 
 /* Settings, Reduce motion (data-kp-still, set before the first paint by portal-mode.ts): every

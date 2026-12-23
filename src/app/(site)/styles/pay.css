@@ -457,20 +457,18 @@
   justify-content: center;
   width: 100%;
 }
-/* the terms and the privacy policy, quiet, under the pay button */
+/* what paying agrees to, quiet, under the pay button: one sentence with its two links */
 .ks .co-legal {
-  margin: -8px 0 -10px;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0 22px;
+  margin: 0;
+  text-align: center;
+  text-wrap: balance;
   font-size: 14.5px;
   font-weight: 600;
+  line-height: 1.6;
 }
 .ks .co-legal a {
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
+  /* a full finger's height to press, without spreading the lines */
+  padding: 11px 0;
   color: inherit;
   text-decoration: underline;
   text-underline-offset: 4px;

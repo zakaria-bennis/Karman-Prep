@@ -20,6 +20,7 @@
  *   from the first place (public/valley/still-*, SiteValley.module.css).
  */
 import { behind, onLayers, onZoom, show, zoomed } from "@/lib/flight/hold";
+import { Sharpness } from "@/lib/flight/sharpness";
 import { ValleyScene } from "./scene";
 
 export interface FlightOptions {
@@ -45,26 +46,8 @@ const REST_FRAME_MS = 1000 / 20;
 const PULL = 30;
 const DRAG = 11;
 const TURN_MS = 1500;
-/** sessionStorage: "1" draws the valley even with no graphics card (scripts/dev, tests). */
-const SOFT_KEY = "karman:valley-soft";
 const STOPS = 6;
 const STILL_TIME = 40;
-/* How many pixels to draw: where it starts, how far it may go either way, and how long one picture may
-   take (slower than SLOW_MS: draw fewer pixels; quicker than FAST_MS: draw more). A phone's graphics chip
-   also has to scroll the page, at up to 120 pictures a second, so a phone starts smaller and the landscape
-   may only use a small share of each moment; otherwise scrolling drags. */
-interface Pace {
-  start: number;
-  max: number;
-  min: number;
-  slowMs: number;
-  fastMs: number;
-}
-const DESK: Pace = { start: 1_300_000, max: 3_000_000, min: 200_000, slowMs: 16, fastMs: 7 };
-const PHONE: Pace = { start: 420_000, max: 900_000, min: 130_000, slowMs: 8, fastMs: 3.5 };
-const paceFor = (): Pace =>
-  matchMedia("(pointer: coarse)").matches || Math.min(innerWidth, innerHeight) < 700 ? PHONE : DESK;
-
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
 export class Flight {
@@ -77,15 +60,7 @@ export class Flight {
   private p = -1;
   private night = 0;
   private turn: { from: number; to: number; at: number } | null = null;
-  private rate = DESK;
-  private budget = DESK.start;
-  /* a timed frame waits for the GPU (gl.finish), a small hitch: every 24 frames while the budget is
-     finding its level, every 120 once six timings in a row changed nothing (speed pass, 2026-12-03) */
-  private probeEvery = 24;
-  private steady = 0;
-  private slow = 0;
-  private fast = 0;
-  private frames = 0;
+  private sharp = new Sharpness();
   /** How fast the camera is going along the valley. */
   private speed = 0;
   private lean: [number, number] = [0, 0];
@@ -105,18 +80,9 @@ export class Flight {
 
   /** Sets everything up. False when this browser or device cannot draw the landscape. */
   async start(): Promise<boolean> {
-    this.rate = paceFor();
-    this.budget = this.rate.start;
-    let soft = false;
+    const { small, soft } = this.sharp;
     try {
-      // the picture scripts draw it without a graphics card
-      soft = sessionStorage.getItem(SOFT_KEY) === "1";
-    } catch {
-      // storage blocked: an ordinary visit
-    }
-    if (soft) this.budget = this.rate.min;
-    try {
-      const scene = await ValleyScene.load(this.canvas, this.rate === PHONE, soft);
+      const scene = await ValleyScene.load(this.canvas, small, soft);
       if (this.stop.signal.aborted) {
         scene.dispose();
         return false;
@@ -149,9 +115,9 @@ export class Flight {
       p: number | null,
       night = 0,
       time = STILL_TIME,
-      pixels = this.budget
+      pixels = this.sharp.budget
     ) => {
-      this.budget = pixels;
+      this.sharp.budget = pixels;
       this.frozen = p !== null;
       if (p !== null) this.draw(p, night, time);
       else this.wake();
@@ -185,24 +151,15 @@ export class Flight {
    *  canvas changed size, which clears it). */
   private resting(): boolean {
     if (!this.ready || !behind("page")) return false;
-    const [cw, ch] = this.target();
+    const [cw, ch] = this.sharp.target(this.canvas);
     return this.canvas.width === cw && this.canvas.height === ch;
-  }
-
-  /** The canvas's size in pixels for its size on the page and the pixel budget. */
-  private target(): [number, number] {
-    const w = this.canvas.clientWidth;
-    const h = this.canvas.clientHeight;
-    if (!w || !h) return [this.canvas.width, this.canvas.height];
-    const scale = Math.min(Math.sqrt(this.budget / (w * h)), Math.min(devicePixelRatio || 1, 2));
-    return [Math.max(2, Math.round(w * scale)), Math.max(2, Math.round(h * scale))];
   }
 
   private size() {
     if (!this.scene || !this.canvas.clientWidth || !this.canvas.clientHeight) return;
     /* pinched bigger: no new pixel budget while Safari is painting the page bigger (hold.ts) */
     if (this.ready && zoomed()) return;
-    const [cw, ch] = this.target();
+    const [cw, ch] = this.sharp.target(this.canvas);
     if (this.canvas.width !== cw || this.canvas.height !== ch) {
       this.scene.size(cw, ch);
     }
@@ -217,28 +174,6 @@ export class Flight {
       this.ready = true;
       this.o.onReady?.();
     }
-  }
-
-  /** Every so often, time one picture and draw softer or sharper to suit the device. */
-  private pace(p: number, night: number, time: number) {
-    if (!this.scene) return;
-    const t0 = performance.now();
-    this.draw(p, night, time);
-    this.scene.finish();
-    const ms = performance.now() - t0;
-    const { min, max, slowMs, fastMs } = this.rate;
-    this.slow = ms > slowMs ? this.slow + 1 : 0;
-    this.fast = ms < fastMs ? this.fast + 1 : 0;
-    const before = this.budget;
-    if (this.slow >= 2 && this.budget > min) {
-      this.budget = Math.max(min, this.budget * 0.7);
-      this.slow = 0;
-    } else if (this.fast >= 4 && this.budget < max) {
-      this.budget = Math.min(max, this.budget * 1.25);
-      this.fast = 0;
-    }
-    this.steady = this.budget === before && !this.slow ? this.steady + 1 : 0;
-    this.probeEvery = this.steady >= 6 ? 120 : 24;
   }
 
   /** Moves the camera toward `goal` as a weight on a damped spring, and leans it with the pointer. */
@@ -314,10 +249,10 @@ export class Flight {
         this.night = this.turn.from + (this.turn.to - this.turn.from) * ease(t);
         if (t >= 1) this.turn = null;
       }
-      this.frames++;
-      const time = now / 1000;
-      if (this.frames % this.probeEvery === 8) this.pace(this.p, this.night, time);
-      else this.draw(this.p, this.night, time);
+      this.sharp.draw(
+        () => this.draw(this.p, this.night, now / 1000),
+        () => this.scene?.finish()
+      );
     }
     this.raf = requestAnimationFrame(this.frame);
   };

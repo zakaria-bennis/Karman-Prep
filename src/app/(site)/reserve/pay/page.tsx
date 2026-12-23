@@ -4,6 +4,7 @@ import { litFonts } from "@/components/site/home/fonts";
 import { planBullets } from "@/components/site/deal/pricing-data";
 import Paid from "@/components/site/reserve/Paid";
 import PayStage from "@/components/site/reserve/PayStage";
+import PayTrouble from "@/components/site/reserve/PayTrouble";
 import { ROUTES } from "@/components/site/routes";
 import { MARCH_PROGRAM as MP, formatPrice } from "@/lib/marketing/offer";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
@@ -30,6 +31,8 @@ export default async function ReservePayPage({
   const { id = "", s = "" } = await searchParams;
   const pay = await paymentFor(id, s);
   if (!pay) redirect(ROUTES.reserve);
+  if (pay.state === "trouble")
+    return <PayTrouble again={`/reserve/pay?id=${id}${s ? `&s=${encodeURIComponent(s)}` : ""}`} />;
   const { seat } = pay;
   // a Pro plan this seat ends, said before paying (founder, 2026-12-17)
   const ends = pay.state === "open" ? await seatEndsLine(seat) : null;
@@ -74,10 +77,10 @@ export default async function ReservePayPage({
             email={seat.parent_email}
             phone={seat.parent_phone ?? ""}
             promo={!deposit}
-            legal={[
-              { href: ROUTES.terms, label: SITE["terms link"] },
-              { href: ROUTES.privacy, label: SITE["privacy link"] },
-            ]}
+            legal={{
+              terms: { href: ROUTES.terms, label: SITE["terms link"] },
+              privacy: { href: ROUTES.privacy, label: SITE["privacy link"] },
+            }}
             notice={pay.retried ? RESERVE.payPage.bankFailed : undefined}
             info={ends}
             paid={paid}

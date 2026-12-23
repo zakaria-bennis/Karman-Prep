@@ -18,7 +18,7 @@ import { withWebhookInstrumentation } from "@/lib/observability/webhook";
 import { chargeMetadataSchema, purchaseMetadataSchema } from "@/lib/integrations/stripe/schemas";
 import { hasNoRowByDesign, subscriptionRow } from "@/lib/integrations/stripe/subscription-row";
 import { createAdminClient } from "@/lib/supabase/server";
-import { sendWelcomeEmail } from "@/lib/integrations/resend/emails";
+import { welcomeStudent } from "@/lib/billing/welcome";
 import { recordPurchaseGrant } from "@/lib/plans";
 import {
   alertCohortOverPrivate,
@@ -111,29 +111,12 @@ export const POST = withWebhookInstrumentation(
           const becameLive =
             event.type === "customer.subscription.created" ||
             !!(event.data.previous_attributes as { status?: string } | undefined)?.status;
-          if (becameLive && ["active", "trialing"].includes(sub.status))
+          if (becameLive && ["active", "trialing"].includes(sub.status)) {
             await trackServer("paid", parsed.userId, { plan: parsed.row.plan_id });
-
-          // A tutor's plan is not a student's: no student welcome for it. The tutor's code and
-          // link are on /tutor, where /tutors/welcome sends them after paying.
-          if (
-            event.type === "customer.subscription.created" &&
-            parsed.row.plan_id !== "tutor-affiliate"
-          ) {
-            const { data: user, error: userError } = await supabase
-              .from("users")
-              .select("email")
-              .eq("clerk_id", parsed.userId)
-              .maybeSingle();
-            if (userError) throw userError;
-
-            if (user?.email) {
-              await sendWelcomeEmail({
-                to: user.email,
-                firstName: user.email.split("@")[0],
-                role: "student",
-              });
-            }
+            // A tutor's plan is not a student's: no student welcome for it. The tutor's code and
+            // link are on /tutor, where /tutors/welcome sends them after paying.
+            if (parsed.row.plan_id !== "tutor-affiliate")
+              await welcomeStudent(parsed.userId, sub.id);
           }
           break;
         }
