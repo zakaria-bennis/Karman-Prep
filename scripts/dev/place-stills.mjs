@@ -24,7 +24,7 @@ for (const [size, end] of [
       throw new Error(`${name} drew an empty ${light} picture: read the errors above`);
     const to = `public/places/${name}/still-${light}${end}.webp`;
     await sharp(join(out, `${light}.jpg`))
-      .webp({ quality: 80, effort: 6 })
+      .webp({ quality: 90, smartSubsample: true, effort: 6 }) // or a night sky breaks into patches
       .toFile(to);
     console.log(to, Math.round(statSync(to).size / 1000), "KB");
     await behindTheCards(to, light);
