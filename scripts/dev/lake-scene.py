@@ -130,20 +130,23 @@ def lay(picture, x, y, metres):
 
 # ---- the range
 cliff = height_picture("marble_cliff_05")
-cliff = (cliff - cliff.mean()) / cliff.std()
+cliff -= gaussian_filter(cliff, 45, mode="wrap")  # only its cracks and ledges: the measured land has the shape
+cliff /= cliff.std()
 fine = 1.0 if width > 1200 else 0.6
 ahead, across = np.meshgrid(np.geomspace(420, 11000, int(1500 * fine)), np.linspace(-1, 1, int(1700 * fine)), indexing="ij")
 side = across * ahead * 0.74
 z = land.at(land.Z, side, ahead, 3)
 steep = np.clip((land.at(land.SLANT, side, ahead) - 24) / 22, 0, 1)
 up = ahead + z * 1.4
-z += steep * (lay(cliff, side, up, 640) * 7 + lay(cliff, up * 0.8, side, 210) * 3.2)
-snowy = land.at(land.SNOW, side, ahead) + 0.17 - 0.05 * steep * lay(cliff, side, up, 640)
+z += steep * (lay(cliff, side, up, 900) * 3.4 + lay(cliff, up * 0.8, side, 380) * 1.8)
+snowy = land.at(land.SNOW, side, ahead) + 0.17 - 0.05 * steep * lay(cliff, side, up, 900)
 hills = sheet("range", side, ahead, z, [("snow", snowy), ("wood", land.at(land.WOOD, side, ahead)), ("steep", steep)])
 p = Paint("range")
-crack, coarse = p.scan("marble_cliff_05", "disp", 60, 0.4), p.scan("marble_cliff_05", "disp", 230, 1.1)
-stone = p.mix(0.5, p.scan("marble_cliff_05", "diff", 75, 0.3), p.scan("marble_cliff_05", "diff", 330, 1.3))
-stone = p.node("ShaderNodeHueSaturation", None, 0.28, 0.32, 1.0, stone).outputs[0]
+crack, coarse = p.scan("marble_cliff_05", "disp", 85, 0.4), p.scan("marble_cliff_05", "disp", 290, 1.1)
+stone = p.mix(0.5, p.scan("marble_cliff_05", "diff", 130, 0.3), p.scan("marble_cliff_05", "diff", 420, 1.3))
+stone = p.node("ShaderNodeHueSaturation", None, 0.25, 0.47, 1.0, stone).outputs[0]
+stone = p.node("ShaderNodeBrightContrast", stone, -0.01, 0.20).outputs[0]  # its dark cracks, darker
+stone = p.mix(1.0, stone, (0.88, 0.97, 1.10, 1), "MULTIPLY")
 stone = p.mix(0.75, stone, p.ramp(coarse, (0.3, 0.45), (0.7, 1.0)), "MULTIPLY")
 loose = p.node("ShaderNodeHueSaturation", None, 0.7, 0.55, 1.0, p.scan("gray_rocks", "diff", 34)).outputs[0]
 stone = p.mix(p.ramp(p.number("steep"), (0.1, 0.0), (0.5, 1.0)), loose, stone)
@@ -369,11 +372,13 @@ def curtain(points, foot, tall, power, seed):
     c = p.ramp(p.number("high"), (0.0, (0.40, 1.0, 0.50)), (0.35, (0.42, 0.95, 0.64)), (0.75, (0.58, 0.50, 0.62)), (1.0, (0.62, 0.34, 0.55)))
     add = p.node("ShaderNodeAddShader", p.node("ShaderNodeEmission", c, p.number("glow")).outputs[0], p.node("ShaderNodeBsdfTransparent").outputs[0])
     p.put(add.outputs[0], next(n for n in p.t.nodes if n.type == "OUTPUT_MATERIAL").inputs[0])
+    p.m.cycles.emission_sampling = "NONE"  # else every triangle is a lamp to remember: too much memory
     # it is a few kilometres deep, so its folds have no hard edge
     for k in range(9):
         x, y = path[:, 0] + 190 * (k - 4), path[:, 1] + 260 * (k * 4 % 9 - 4)
         fields = [("glow", glow), ("high", np.broadcast_to(high, glow.shape))]
-        o = sheet("curtain", np.tile(x, (140, 1)), np.tile(y, (140, 1)), lower + rise, fields)
+        thin = lambda a: np.array(a)[::2, ::2]  # noqa: E731
+        o = sheet("curtain", thin(np.tile(x, (140, 1))), thin(np.tile(y, (140, 1))), thin(lower + rise), [(k, thin(a)) for k, a in fields])
         o.data.materials.append(p.m)
 
 
