@@ -2,7 +2,7 @@
 through AWS Terrain Tiles); scanned rock, moss, grass and trees (Poly Haven, CC0). public/places/fjord/CREDITS.md
 
     for l in day night; do python scripts/dev/fjord-scene.py $l /tmp/fjord/$l.exr 1920 1200 48; done
-    python scripts/dev/lakes-plate.py fjord /tmp/fjord eye=426 pitch=-6.5 half=33 dusk=1 stars=0.4
+    python scripts/dev/lakes-plate.py fjord /tmp/fjord eye=426 pitch=-6.5 half=33 dusk=1 stars=0.4 day=1.7 night=0.46 soften=2.4
 """
 import importlib
 import os
@@ -18,12 +18,12 @@ light, picture, fine = lakes.begin()
 EYE, PITCH, HALF = 426.0, -6.5, 33.0
 
 source = lakes.fine_tiles("geiranger-wide", 6.55, 61.98, 7.45, 62.25)
-land = lakes.Land(source, 62.1186, 7.19418, 266, 0, 15000, 22000, near=-40, cell=9, smooth=0.8, shape=lambda z, x, y: np.where(z < 1.5, -25, z))
+land = lakes.Land(source, 62.1186, 7.19418, 266, 0, 15000, 22000, near=-40, cell=9, smooth=1.7, shape=lambda z, x, y: lakes.drowned(z, z < 1.5, 9))
 land.snows(1230, spread=600, more=0.04)
 land.woods(660, steep=35, clumps=0.75, fade=260)
 GRASS = (0.8, 0.42, (0.80, 1.0, 0.72))
-paint = lakes.range_paint(0.33, (0.92, 0.98, 1.05), grass=GRASS, low=((0.006, 0.009, 0.004), (0.022, 0.028, 0.011)))
-lakes.hills(land, 26, 21500, 0.74, fine, 1.0, 1700, 1900).data.materials.append(paint)
+paint = lakes.range_paint(0.42, (0.92, 0.98, 1.05), grass=GRASS, low=((0.006, 0.009, 0.004), (0.022, 0.028, 0.011)))
+lakes.hills(land, 26, 21500, 0.74, fine, 1.2, 1700, 2400).data.materials.append(paint)
 
 pick = [7, 7, 7, 1, 1, 1]
 lakes.grow("near", land, lakes.trees(1), pick, 34, 700, 4.3, 0.55, 1.3, EYE, 0.7, most=0.97, full=5)
@@ -76,9 +76,9 @@ grass, often = lakes.grasses()
 lakes.tone(grass, 1.0, 1.15, (0.95, 1.0, 0.8))
 kit.scatter("grass", grass, np.stack([ledge_x.ravel()[i] + rng.uniform(-0.1, 0.1, n), ledge_y.ravel()[i] + rng.uniform(-0.1, 0.1, n), ledge.ravel()[i] - 0.02], -1), rng.uniform(0.7, 1.5, n), often, 0.2)
 
-FJORD = dict(left=((0.0, (1.0, 1.0, 1.0)), (0.3, (0.1, 0.3, 0.3)), (1.0, 0.0)), own=((0.0, 0.0), (0.3, (0.006, 0.040, 0.040)), (1.0, (0.005, 0.034, 0.040))))
+FJORD = dict(left=((0.0, (1.0, 1.0, 1.0)), (0.3, (0.1, 0.3, 0.3)), (1.0, 0.0)), own=((0.0, 0.0), (0.3, (0.004, 0.026, 0.026)), (1.0, (0.003, 0.018, 0.022))))
 lakes.deep(lakes.plain("floor", (0.1, 0.1, 0.1), look=FJORD), 24000)
-lakes.lake(waves=((23.0, 0.3, 0.012), (71.0, -0.4, 0.012), (260.0, 0.15, 0.006)), rough=(0.10, 0.17), calm=0.47, gust=1.4, streak=(700, 1500), far=26000)
+lakes.lake(waves=((23.0, 0.3, 0.006), (71.0, -0.4, 0.006), (260.0, 0.15, 0.003)), rough=(0.05, 0.085), calm=0.55, gust=1.0, streak=(700, 1500), far=26000)
 
 if light == "night":
     kit.sky("belfast_sunset_puresky", 15, 3, 0.0, (1, 0.6, 0.4), 0.9)

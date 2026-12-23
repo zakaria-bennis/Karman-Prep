@@ -20,8 +20,7 @@ EYE, PITCH, HALF = 1.35, 6.0, 33.0
 
 
 def tarn(z, x, y):
-    z = np.where(z < 0.28, -30.0, z)
-    return np.where((y < 34) & (np.abs(x) < 30), -30.0, z)
+    return lakes.drowned(z, (z < 0.28) | ((y < 34) & (np.abs(x) < 30)), 5, 1.0)
 
 
 source = lakes.usgs("n38w120", -119.35, 37.55, -119.0, 37.80)

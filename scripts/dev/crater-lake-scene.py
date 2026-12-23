@@ -23,7 +23,7 @@ def open_view(z, x, y):
     # the summit's own shoulder is cut back, so the lake lies open
     away = np.hypot(x, y)
     z = np.where(away < 1000, np.minimum(z, 300 - 0.42 * away), z)
-    return np.where(z < 1.2, -30, z)
+    return lakes.drowned(z, z < 1.2, 8)
 
 
 source = lakes.usgs("n44w123+n43w123", -122.32, 42.85, -121.93, 43.12)
@@ -41,10 +41,10 @@ lakes.grow("rim", land, far, pick, 3600, 11000, 12.0, 0.9, 1.6, EYE, 0.7, most=0
 # where one stands: broken lava and pumice on the rim, with twisted pines at the sides
 earth, x, y, z = lakes.ledge(EYE, 3.3, 6.2, fine=fine)
 p = Paint("pumice")
-scree = p.node("ShaderNodeHueSaturation", None, 0.6, 0.75, 1.0, p.scan("gray_rocks", "diff", 1.8)).outputs[0]
+scree = p.node("ShaderNodeHueSaturation", None, 0.6, 0.75, 1.0, p.scan("rocky_trail", "diff", 2.0)).outputs[0]
 p.put(p.mix(1.0, scree, (1.12, 0.98, 0.84, 1), "MULTIPLY"), p.body.inputs["Base Color"])
 bump = p.node("ShaderNodeBump", 0.8, 0.06)
-p.put(p.scan("gray_rocks", "disp", 1.8), bump.inputs["Height"])
+p.put(p.scan("rocky_trail", "disp", 2.0), bump.inputs["Height"])
 p.put(bump.outputs[0], p.body.inputs["Normal"])
 earth.data.materials.append(p.m)
 lava = lakes.rocks("boulder_01", "namaqualand_boulder_03", "namaqualand_boulder_04", "namaqualand_boulder_06")
@@ -55,9 +55,9 @@ for k, (px, py, size, turn) in enumerate((
     (-5.4, 6.9, 2.6, 0.3), (-3.6, 5.9, 1.2, 1.9), (-7.2, 8.4, 3.0, 4.0), (4.9, 6.3, 2.0, 2.8), (6.6, 7.8, 3.2, 5.3), (2.9, 5.6, 0.8, 0.9), (-1.7, 5.4, 0.55, 3.3),
 )):  # fmt: skip
     lakes.place(lava[k % len(lava)], px, py, ground(px, py) - size * 0.16, size, turn)
-n = 900
+n = 5200
 i = rng.integers(0, x.size, n)
-kit.scatter("stones", small, np.stack([x.ravel()[i], y.ravel()[i], z.ravel()[i] - 0.03], -1), 0.07 + 0.34 * rng.uniform(size=n) ** 3, [1] * len(small), 0.3)
+kit.scatter("stones", small, np.stack([x.ravel()[i], y.ravel()[i], z.ravel()[i] - 0.03], -1), 0.03 + 0.36 * rng.uniform(size=n) ** 6, [1] * len(small), 0.3)
 grass, often = lakes.grasses(tall=False)
 lakes.tone(grass, 0.7, 0.9, (1.15, 1.0, 0.7))
 i = rng.integers(0, x.size, 700)

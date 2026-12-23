@@ -23,13 +23,12 @@ source = lakes.fine_tiles("cook", 169.95, -43.80, 170.32, -43.48)
 
 
 def lagoon(z, x, y):
-    z = np.where(z < 1.5, -40, z)
-    return np.where((y < 90) & (np.abs(x) < 70), -40, z)
+    return lakes.drowned(z, (z < 1.5) | ((y < 90) & (np.abs(x) < 70)), 8, 0.5)
 
 
 land = lakes.Land(source, -43.6872, 170.1036, 14, 874.5, 8000, 14500, near=-80, cell=8, smooth=0.7, tall=1.12, shape=lagoon)
-land.snows(760, spread=800, steep=47, more=0.10)
-lakes.hills(land, 60, 14000, 0.76, fine, 1.0, 1700, 1700).data.materials.append(lakes.range_paint(0.33, (0.93, 0.98, 1.06), scale=0.8))
+land.snows(760, spread=800, steep=47, more=0.22)
+lakes.hills(land, 60, 14000, 0.76, fine, 1.0, 1700, 1700).data.materials.append(lakes.range_paint(0.33, (0.93, 0.98, 1.06), grass=(0.45, 0.50, (1.05, 0.98, 0.84)), scale=0.8))
 
 MILK = dict(
     left=((0.0, (1.0, 1.0, 1.0)), (0.03, (0.72, 0.80, 0.78)), (0.1, (0.20, 0.28, 0.28)), (0.25, 0.0), (1.0, 0.0)),
@@ -89,12 +88,12 @@ for o in shapes:
         flat = p.node("ShaderNodeMapping", where.outputs["Position"])
         flat.inputs["Scale"].default_value = (0.12, 0.12, 1.1)
         p.put(flat.outputs[0], band.inputs["Vector"])
-        dirt = p.sum("MULTIPLY", p.ramp(band.outputs[0], (0.56, 0.0), (0.66, 0.75)), p.ramp(dark, (0.10, 1.0), (0.45, 0.2)))
-        ice = p.mix(p.ramp(up, (0.15, 0.0), (0.75, 1.0)), (0.42, 0.70, 0.82, 1), (0.86, 0.91, 0.94, 1))
-        ice = p.mix(p.ramp(level, (0.0, 1.0), (0.45, 0.0)), ice, (0.20, 0.52, 0.66, 1))
+        dirt = p.sum("MULTIPLY", p.ramp(band.outputs[0], (0.50, 0.0), (0.63, 0.85)), p.ramp(dark, (0.10, 1.0), (0.45, 0.2)))
+        ice = p.mix(p.ramp(up, (0.15, 0.0), (0.75, 1.0)), (0.52, 0.71, 0.80, 1), (0.84, 0.88, 0.91, 1))
+        ice = p.mix(p.ramp(level, (0.0, 1.0), (0.45, 0.0)), ice, (0.26, 0.52, 0.62, 1))
         p.put(p.mix(dirt, ice, (0.10, 0.105, 0.11, 1)), b.inputs["Base Color"])
-        b.inputs["Subsurface Weight"].default_value = 0.85
-        b.inputs["Subsurface Radius"].default_value = (0.25, 0.75, 1.0)
+        b.inputs["Subsurface Weight"].default_value = 0.7
+        b.inputs["Subsurface Radius"].default_value = (0.45, 0.80, 1.0)
         b.inputs["Subsurface Scale"].default_value = 0.7
         for key, v in (("Roughness", 0.32), ("IOR", 1.31), ("Metallic", 0.0)):
             for k in list(b.inputs[key].links):
@@ -106,10 +105,10 @@ for k, px, py, s, sunk, turn, lean in (
     (0, 74.0, 300.0, 40.0, 0.2, 3.0, (0.2, 0.0)), (5, -120.0, 330.0, 42.0, 0.24, 0.2, (0.0, 0.1)), (0, -3.2, 19.5, 1.5, 0.30, 4.0, (0.3, 0.2)), (3, 12.5, 26.0, 2.6, 0.30, 2.0, (0.1, 0.3)),
 ):  # fmt: skip
     lakes.place(shapes[k], px, py, -s * sunk, s, turn, lean)
-n = 420
+n = 260
 py = 14 * (700 / 14) ** rng.uniform(size=n)
 px = rng.uniform(-0.7, 0.7, n) * py
-size = (0.10 + 0.9 * rng.uniform(size=n) ** 4) * np.clip(py / 40, 0.5, 6)
+size = (0.16 + 1.1 * rng.uniform(size=n) ** 3) * np.clip(py / 40, 0.5, 6)
 kit.scatter("bits", shapes, np.stack([px, py, -size * 0.27], -1), size, [1] * len(shapes), 0.5)
 
 lakes.lake(waves=((2.4, 0.3, 0.0030), (8.0, -0.4, 0.0028), (37.0, 0.15, 0.0014)), rough=(0.012, 0.060), calm=0.50, gust=1.8, streak=(260, 80), far=14000)

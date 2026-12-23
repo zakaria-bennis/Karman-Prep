@@ -22,7 +22,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   vec3 haze = mix(vec3(.060, .062, .085), vec3(.60, .66, .72), uLight);
   vec3 white = mix(vec3(.105, .098, .125), vec3(.82, .85, .88), uLight);
   light *= 1. + (breath(at, far) - .35) * .16 * water;
-  light = mix(light, haze, (1. - exp(-far * .000030)) * (1. - sky));
+  light = mix(light, haze, (1. - exp(-far * mix(.000030, .000020, uLight))) * (1. - sky));
   return mix(light, white, banks(at, dir, far) * mix(.62, .86, uLight));
 }
 `;

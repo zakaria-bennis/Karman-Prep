@@ -11,7 +11,7 @@ import urllib.request
 
 import bpy
 import numpy as np
-from scipy.ndimage import gaussian_filter, map_coordinates
+from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.dont_write_bytecode = True
@@ -199,6 +199,12 @@ def fine_tiles(name, west, south, east, north, zoom=13):
     return np.load(kept), west, north, step
 
 
+def drowned(z, water, cell, slope=0.6, floor=-30.0):
+    """The bed under `water`: it slopes down from the shore, since maps give water a flat top and no floor."""
+    out = distance_transform_edt(water) * cell
+    return np.where(water, np.maximum(-0.4 - slope * out, floor), np.maximum(z, 0.15))
+
+
 class Land:
     """A piece of the real world seen from one place: `lat`, `lon` where the camera stands, `bearing` where it looks
     (degrees from north, clockwise), `level` the water's height above the sea. `shape(z, x, ahead)` may change it."""
@@ -247,20 +253,35 @@ def cracks():
     return c / c.std()
 
 
-def rows(near, far, n):
-    return np.geomspace(near, far, n)
+def rows(land, near, far, half, n):
+    """How far off each row of points lies: closer together where the camera is close and where the land stands steep,
+    so a cliff gets as many points up as across."""
+    a = np.geomspace(near, far, 7000)
+    x = np.linspace(-1, 1, 160)
+    z = land.at(land.z, a[:, None] * half * x, np.repeat(a[:, None], len(x), 1))
+    rise = np.sort(np.abs(np.diff(z, axis=0)), 1)[:, 60:].mean(1) / a[1:]
+    share = np.diff(np.log(a)) + gaussian_filter(rise, 6) * 2.4
+    total = np.concatenate([[0], np.cumsum(share)])
+    return np.interp(np.linspace(0, total[-1], n), total, a)
 
 
 def hills(land, near, far, half, fine=1.0, crag=1.0, across=1700, along=1500, name="range"):
     """The land as a surface, close where the camera is close. `half`: how wide, as a share of the distance."""
-    ahead, side = np.meshgrid(rows(near, far, int(along * fine)), np.linspace(-1, 1, int(across * fine)), indexing="ij")
+    ahead, side = np.meshgrid(rows(land, near, far, half, int(along * fine)), np.linspace(-1, 1, int(across * fine)), indexing="ij")
     side = side * ahead * half
     z = land.at(land.z, side, ahead, 3)
     steep = np.clip((land.at(land.slant, side, ahead) - 24) / 22, 0, 1)
     up, c = ahead + z * 1.4, cracks()
-    z += crag * steep * (lay(c, side, up, 900) * 3.4 + lay(c, up * 0.8, side, 380) * 1.8) * np.clip(ahead / 1500, 0.15, 1)
-    snowy = land.at(land.snow, side, ahead) - 0.05 * steep * lay(c, side, up, 900)
-    return sheet(name, side, ahead, z, [("snow", snowy), ("wood", land.at(land.wood, side, ahead)), ("steep", steep)])
+    # what the scan adds stands out from the face of the cliff, not up from it: along the contour, and up the wall
+    wall, high = side + ahead * 0.35, z * 1.25 + ahead * 0.25
+    push = lay(c, wall, high, 1100) * 3.0 + lay(c, high * 0.9, wall, 520) * 1.6
+    push *= crag * steep * np.clip(ahead / 1500, 0.15, 1)
+    gy, gx = (gaussian_filter(g, 1.5) for g in np.gradient(land.z, land.cell))
+    gx, gy = land.at(gx, side, ahead), land.at(gy, side, ahead)
+    long = np.sqrt(1 + gx * gx + gy * gy)
+    snowy = land.at(land.snow, side, ahead) - 0.05 * steep * lay(c, side, up, 900) + 0.045 * lay(c, side, up, 420) + 0.03 * lay(c, up, side, 130)
+    fields = [("snow", snowy), ("wood", land.at(land.wood, side, ahead)), ("steep", steep)]
+    return sheet(name, side - gx / long * push, ahead - gy / long * push, z + push / long, fields)
 
 
 def range_paint(value=0.47, tint=(0.88, 0.97, 1.10), low=((0.018, 0.024, 0.010), (0.050, 0.055, 0.026)), grass=None, scale=1.0, shore=True):
@@ -273,6 +294,8 @@ def range_paint(value=0.47, tint=(0.88, 0.97, 1.10), low=((0.018, 0.024, 0.010),
     stone = p.node("ShaderNodeBrightContrast", stone, -0.01, 0.20).outputs[0]
     stone = p.mix(1.0, stone, (*tint, 1), "MULTIPLY")
     stone = p.mix(0.75, stone, p.ramp(coarse, (0.3, 0.45), (0.7, 1.0)), "MULTIPLY")
+    close = p.scan(CLIFF, "disp", 38 * scale, 2.2)
+    stone = p.mix(0.55, stone, p.ramp(close, (0.25, 0.35), (0.6, 1.0)), "MULTIPLY")
     if grass:
         turf = p.mix(0.5, p.scan("aerial_grass_rock", "diff", 31 * scale, 0.5), p.scan("aerial_grass_rock", "diff", 118 * scale, 1.9))
         loose = p.node("ShaderNodeHueSaturation", None, grass[0], grass[1], 1.0, turf).outputs[0]
@@ -281,19 +304,21 @@ def range_paint(value=0.47, tint=(0.88, 0.97, 1.10), low=((0.018, 0.024, 0.010),
         loose = p.node("ShaderNodeHueSaturation", None, 0.7, value * 1.17, 1.0, p.scan("gray_rocks", "diff", 34 * scale)).outputs[0]
     ragged = p.sum("ADD", p.number("steep"), p.sum("MULTIPLY", p.sum("SUBTRACT", coarse, 0.5), 0.7))
     stone = p.mix(p.ramp(ragged if grass else p.number("steep"), (0.1, 0.0), (0.5, 1.0)), loose, stone)
+    drift = p.sum("ADD", p.sum("MULTIPLY", coarse, 0.6), p.sum("MULTIPLY", crack, 0.4))
+    white = p.mix(p.ramp(drift, (0.25, 0.0), (0.7, 1.0)), (0.60, 0.65, 0.73, 1), (0.82, 0.84, 0.88, 1))
     edge = p.sum("ADD", p.number("snow"), p.sum("MULTIPLY", p.sum("SUBTRACT", p.sum("ADD", crack, coarse), 1.0), -0.55))
-    snow = p.ramp(edge, (0.46, 0.0), (0.56, 1.0))
+    snow = p.ramp(edge, (0.43, 0.0), (0.51, 0.55), (0.62, 1.0))
     floor = p.mix(p.scan("gray_rocks", "disp", 90 * scale), (*low[0], 1), (*low[1], 1))
-    colour = p.mix(p.ramp(p.number("wood"), (0.24, 0.0), (0.42, 1.0)), p.mix(snow, stone, (0.80, 0.83, 0.88, 1)), floor)
+    colour = p.mix(p.ramp(p.number("wood"), (0.24, 0.0), (0.42, 1.0)), p.mix(snow, stone, white), floor)
     if shore:
         level = p.node("ShaderNodeSeparateXYZ", p.node("ShaderNodeNewGeometry").outputs["Position"]).outputs[2]
         colour = p.mix(1.0, colour, p.ramp(p.sum("DIVIDE", level, 10.0), (0.05, 0.22), (0.7, 1.0)), "MULTIPLY")
     p.put(colour, p.body.inputs["Base Color"])
     p.put(p.sum("SUBTRACT", 0.95, p.sum("MULTIPLY", snow, 0.35)), p.body.inputs["Roughness"])
     bump = p.node("ShaderNodeBump", None)
-    bump.inputs["Distance"].default_value = 5.0 * scale
+    bump.inputs["Distance"].default_value = 9.0 * scale
     p.put(p.sum("SUBTRACT", 0.85, p.sum("MULTIPLY", snow, 0.6)), bump.inputs["Strength"])
-    p.put(p.sum("ADD", crack, coarse), bump.inputs["Height"])
+    p.put(p.sum("ADD", p.sum("ADD", crack, coarse), p.sum("MULTIPLY", close, 0.4)), bump.inputs["Height"])
     p.put(bump.outputs[0], p.body.inputs["Normal"])
     return p.m
 
@@ -308,16 +333,19 @@ def grow(name, land, objects, weights, start, end, apart, low, high, eye, half, 
     lines = [np.stack([x := np.arange(-(y * half + 30), y * half + 30, apart), np.full(len(x), y)], -1) for y in np.arange(start, end, apart)]
     q = np.concatenate(lines)
     q += rng.uniform(-0.5, 0.5, q.shape) * apart
-    thick = land.at(land.wood, q[:, 0], q[:, 1])
-    q = q[rng.uniform(size=len(q)) < np.clip((thick - 0.28) * full, 0, most)]
+    stand = soft((400, 400), (17, 6, 2.2), len(name) + int(start) % 97)
+    grade = map_coordinates(stand, [q[:, 1] / 9 % 400, q[:, 0] / 9 % 400], order=1, mode="wrap")
+    thick = land.at(land.wood, q[:, 0], q[:, 1]) - 0.10 * np.clip(-grade - 0.7, 0, 2)
+    keep = (rng.uniform(size=len(q)) < np.clip((thick - 0.28) * full, 0, most))
+    q, grade = q[keep], grade[keep]
     h = land.at(land.z, q[:, 0], q[:, 1])
     seen = h > 0.7
     for k in np.linspace(0.04, 0.97, 30):
         x, y = q[:, 0] * k, q[:, 1] * k
         seen &= eye + (h + 30 - eye) * k > np.where(y > land.ys[0], land.at(land.z, x, y), -999) - 2
-    q, h = q[seen], h[seen]
-    size = rng.normal((low + high) / 2, (high - low) / 3, len(q)) * np.clip(1.15 - h / shrink, 0.55, 1.1)
-    return kit.scatter(name, objects, np.stack([q[:, 0], q[:, 1], h - 0.5], -1), np.clip(size, low * 0.5, high * 1.2), weights)
+    q, h, grade = q[seen], h[seen], grade[seen]
+    size = (low + (high - low) * rng.uniform(size=len(q)) ** 1.3) * (1 + 0.26 * np.clip(grade, -1.6, 1.6)) * np.clip(1.15 - h / shrink, 0.55, 1.1)
+    return kit.scatter(name, objects, np.stack([q[:, 0], q[:, 1], h - 0.5], -1), np.clip(size, low * 0.4, high * 1.5), weights)
 
 
 # ---- the near shore

@@ -1,11 +1,12 @@
 """Puts a lake's renders together and hands them to places/plate.py.
 
     python scripts/dev/lakes-plate.py <name> <folder> eye=2.7 pitch=4.6 half=33 [day=1.55] [night=0.62] [lights=0.42]
-                                      [stars=1] [dusk=1] [level=0]
+                                      [stars=1] [dusk=1] [level=0] [soften=0]
 
 The folder holds day.exr and night.exr, and lights.exr if northern lights are laid over the night. A moonlit night is
 turned blue and nearly grey, as an eye sees it (`dusk=1` leaves the night its own colours); lights keep theirs. Fine
-stars are added to the dark of the sky. The water (at height `level`) becomes the mask.
+stars are added to the dark of the sky. The water (at height `level`) becomes the mask. `soften`
+holds back the brightest parts of the night, such as a sunset sky, for dark mode.
 """
 import os
 import subprocess
@@ -18,7 +19,7 @@ from scipy.ndimage import gaussian_filter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 name, folder = sys.argv[1:3]
-s = {"day": 1.55, "night": 0.62, "lights": 0.42, "stars": 1, "dusk": 0, "level": 0} | {k: float(v) for k, v in (a.split("=") for a in sys.argv[3:])}
+s = {"day": 1.55, "night": 0.62, "lights": 0.42, "stars": 1, "dusk": 0, "level": 0, "soften": 0} | {k: float(v) for k, v in (a.split("=") for a in sys.argv[3:])}
 
 
 def read(name):
@@ -57,6 +58,7 @@ if s["dusk"]:
 else:
     grey = (night * [0.2, 0.55, 0.25]).sum(-1, keepdims=True)
     both = (grey * 0.72 + night * 0.28) * np.array([0.5, 0.72, 1.18]) * s["night"] + lights
+both = both / (1 + s["soften"] * (both * [0.25, 0.55, 0.2]).sum(-1, keepdims=True))
 channels = {"Combined": np.ascontiguousarray(both, "f4")}
 channels |= {"Position." + a: np.ascontiguousarray(where[..., k]) for k, a in enumerate("XYZ")}
 OpenEXR.File({"type": OpenEXR.scanlineimage}, channels).write(f"{folder}/both.exr")
