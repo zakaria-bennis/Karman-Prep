@@ -437,7 +437,7 @@ def red_rock(name):
     p.put(p.mix(wall, p.mix(slant, flat, skirt), p.mix(close, rock, near_rock)), p.body.inputs["Base Color"])
     p.body.inputs["Roughness"].default_value = 0.92
     p.body.inputs["Specular IOR Level"].default_value = 0.2
-    small = p.bump(p.mix(0.28, p.scan("red_sand", "disp", 3.1), p.scan("red_laterite_soil_stones", "disp", 2.7, 0.7)), 0.035)
+    small = p.bump(p.mix(0.28, p.scan("red_sand", "disp", 3.1), p.scan("red_laterite_soil_stones", "disp", 2.7, 0.7)), 0.040, p.ramp(streaks(2.2, 2.2, 5, 67), (0.40, 0.10), (0.64, 1.0)))
     small = p.bump(p.scan("rock_face_03", "disp", 2.6, 0.5, True), 0.16, p.sum("MULTIPLY", slant, close), small)
     distant = p.sum("MULTIPLY", slant, p.sum("SUBTRACT", 1.0, close))
     height = p.sum("ADD", joint, p.sum("MULTIPLY", crack, 0.5))

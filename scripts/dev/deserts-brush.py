@@ -10,10 +10,10 @@ import numpy as np
 # stems, forks at each level, wide, tall (metres), thickness of a stem, how much it bends, how upright (0 flat, 1 a broom),
 # leaves to a twig, a leaf's length; colours at the foot, in the middle and at the tips
 KINDS = {
-    "blackbrush": dict(stems=46, forks=(9, 8), wide=1.35, tall=0.85, thick=0.0085, bend=0.34, up=0.30, leaves=1, leaf=0.010, foot=(0.075, 0.058, 0.048), mid=(0.23, 0.185, 0.155), tip=(0.40, 0.315, 0.225)),
-    "rabbitbrush": dict(stems=210, forks=(7,), wide=1.15, tall=0.85, thick=0.0042, bend=0.16, up=0.58, leaves=3, leaf=0.022, foot=(0.12, 0.095, 0.07), mid=(0.30, 0.265, 0.15), tip=(0.50, 0.42, 0.19)),
-    "sage": dict(stems=30, forks=(8, 6), wide=1.0, tall=0.75, thick=0.009, bend=0.28, up=0.45, leaves=5, leaf=0.020, foot=(0.09, 0.07, 0.055), mid=(0.235, 0.235, 0.155), tip=(0.37, 0.37, 0.25)),
-    "snakeweed": dict(stems=260, forks=(4,), wide=0.55, tall=0.36, thick=0.0025, bend=0.14, up=0.55, leaves=1, leaf=0.010, foot=(0.14, 0.105, 0.07), mid=(0.33, 0.255, 0.13), tip=(0.50, 0.40, 0.19)),
+    "blackbrush": dict(stems=64, forks=(10, 8), wide=1.35, tall=0.85, thick=0.0085, bend=0.34, up=0.30, leaves=1, leaf=0.010, foot=(0.075, 0.058, 0.048), mid=(0.23, 0.185, 0.155), tip=(0.40, 0.315, 0.225)),
+    "rabbitbrush": dict(stems=330, forks=(8,), wide=1.15, tall=0.85, thick=0.0042, bend=0.16, up=0.58, leaves=3, leaf=0.022, foot=(0.12, 0.095, 0.07), mid=(0.30, 0.265, 0.15), tip=(0.50, 0.42, 0.19)),
+    "sage": dict(stems=44, forks=(9, 7), wide=1.0, tall=0.75, thick=0.009, bend=0.28, up=0.45, leaves=5, leaf=0.020, foot=(0.09, 0.07, 0.055), mid=(0.235, 0.235, 0.155), tip=(0.37, 0.37, 0.25)),
+    "snakeweed": dict(stems=380, forks=(5,), wide=0.55, tall=0.36, thick=0.0025, bend=0.14, up=0.55, leaves=1, leaf=0.010, foot=(0.14, 0.105, 0.07), mid=(0.33, 0.255, 0.13), tip=(0.50, 0.40, 0.19)),
     "ricegrass": dict(stems=420, forks=(), wide=0.55, tall=0.50, thick=0.0016, bend=0.42, up=0.80, leaves=0, leaf=0, foot=(0.17, 0.13, 0.08), mid=(0.42, 0.34, 0.20), tip=(0.60, 0.50, 0.32)),
     "skeleton": dict(stems=20, forks=(6, 5), wide=1.1, tall=0.42, thick=0.0095, bend=0.42, up=0.05, leaves=0, leaf=0, foot=(0.15, 0.125, 0.105), mid=(0.30, 0.26, 0.225), tip=(0.42, 0.375, 0.33)),
     "litter": dict(stems=26, forks=(3,), wide=0.55, tall=0.03, thick=0.0028, bend=0.25, up=0.0, leaves=0, leaf=0, foot=(0.30, 0.24, 0.18), mid=(0.38, 0.31, 0.23), tip=(0.46, 0.38, 0.28)),
@@ -67,6 +67,7 @@ def plant(kind, seed):
         far = np.clip(np.linalg.norm(p, axis=-1) / whole, 0, 1) * 2
         low = np.minimum(far.astype(int), 1)
         c = colours[low] + (colours[low + 1] - colours[low]) * (far - low)[..., None]
+        c = c * (0.42 + 0.58 * np.clip(far - 0.35, 0, 1))[..., None]  # the heart of a bush is dark old wood
         return c * own
 
     for path, thick in levels:

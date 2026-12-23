@@ -49,7 +49,7 @@ def flown(name):
     for i in range(rows):
         for j in range(cols):
             kept = f"{folder}/{i}-{j}.jpg"
-            for again in range(6):
+            for again in range(12):
                 if os.path.exists(kept):
                     break
                 a, d = west + j * wide, north - i * wide
@@ -60,7 +60,7 @@ def flown(name):
                     with open(kept, "wb") as f:
                         f.write(got)
                     print(name, i, j, len(got) // 1000, "KB", flush=True)
-                except (OSError, ValueError) as e:
+                except Exception as e:  # the service often says no: ask again
                     print(name, i, j, "again:", str(e)[:80], flush=True)
                     time.sleep(8 * (again + 1))
             out[i * side : (i + 1) * side, j * side : (j + 1) * side] = np.asarray(Image.open(kept).convert("RGB"))
