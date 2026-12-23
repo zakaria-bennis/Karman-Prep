@@ -9,8 +9,8 @@ scanned, the dry brush is grown (deserts-brush.py). public/places/red-buttes/CRE
     python $A 2k rustig_koppie_puresky rogland_moonlit_night      for the light; the skies one sees are 16k
     python $A 1k namaqualand_rocks_01 namaqualand_boulders_01 namaqualand_boulder_02 namaqualand_boulder_04
     for l in day night; do python scripts/dev/red-buttes-scene.py $l /tmp/buttes/red-buttes-$l.exr 2560 1600 192; done
-    PLACE_SKY=<16k rustig_koppie_puresky.hdr>:150:2.5:0.42 PLACE_STARS=37.03:237:19.6:0.045:-97 \
-        python scripts/dev/deserts-plate.py red-buttes /tmp/buttes 2.6 1.5 25 1.0 1.0
+    PLACE_SKY=<16k rustig_koppie_puresky.hdr>:150:2.5:0.42 PLACE_STARS=37.02:252:19.6:0.045:-124 \
+        python scripts/dev/deserts-plate.py red-buttes /tmp/buttes 2.3 2.6 25 1.15 1.0
 """
 import importlib
 import os
@@ -24,9 +24,9 @@ import scene_kit as kit  # noqa: E402
 
 desert, cliffs, brush = map(importlib.import_module, ("deserts-kit", "deserts-rock", "deserts-brush"))
 light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:6])
-EYE, PITCH, HALF = 2.6, 1.5, 25.0
+EYE, PITCH, HALF = 2.3, 2.6, 25.0
 kit.start()
-land = desert.Land("red-buttes", 582196, 4098468, 237)
+land = desert.Land("red-buttes", 582656, 4097574, 252)
 
 
 def wave(size, seed):
@@ -36,7 +36,7 @@ def wave(size, seed):
 
 
 # ---- what stands out of the desert, as solid rock: x and y from the eye, lowest height, size of a cube, foot of the walls
-BLOCKS = {"mesa": (-985, -20, 2660, 3130, -30, 1.1, 96), "spire": (-240, 120, 1560, 1990, -8, 0.72, 122)}
+BLOCKS = {"mesa": (-850, 160, 2530, 3150, -28, 1.15, 174), "spire": (235, 660, 1650, 2010, -4, 0.75, 200)}
 round_ = lambda x, y: land.at(x, y) - (y / 1000) ** 2 * 0.067  # the Earth is round
 skin = desert.red_rock("land")
 seen = importlib.import_module("deserts-truth").Seen("red-buttes")
@@ -97,8 +97,8 @@ def flats(much, seed):
 
 
 r = np.random.default_rng(21)
-mounds = np.stack([r.uniform(-1, 1, 6200) * 37, 10.5 + 57 * r.uniform(0, 1, 6200)], -1)
-mounds = mounds[r.uniform(size=6200) < flats(0.62, 31)(*mounds.T)]
+mounds = np.stack([r.uniform(-1, 1, 9500) * 37, 10.5 + 57 * r.uniform(0, 1, 9500)], -1)
+mounds = mounds[r.uniform(size=9500) < flats(0.80, 31)(*mounds.T)]
 wide = 0.40 + 1.15 * r.uniform(size=len(mounds)) ** 1.8
 # a clump right at one's feet, and small ones before it
 feet = np.array([[3.35, 9.3, 1.25], [4.1, 8.9, 1.05], [4.75, 10.0, 1.45], [2.6, 10.1, 0.6], [1.7, 9.2, 0.42], [-1.1, 10.4, 0.5], [-4.6, 11.0, 1.1], [-3.8, 10.2, 0.55], [0.4, 11.6, 0.8]])
@@ -121,8 +121,8 @@ big = kinds["blackbrush"] + kinds["rabbitbrush"] + kinds["sage"][:4] + kinds["sk
 base = land.at(*mounds.T) + 0.035 * close_patch(*mounds.T) + 0.07 * wide
 kit.scatter("mounded brush", big, np.c_[mounds, base], wide, [2.0] * 9 + [1.6] * 9 + [1.5] * 4 + [1.2] * 4, 0.16)
 for name, count, near_, far_, low, high, power, much in (
-    ("blackbrush", 15, 66, 900, 0.40, 1.6, 1.9, 0.55), ("rabbitbrush", 12, 64, 900, 0.4, 1.4, 1.6, 0.50), ("sage", 8, 50, 700, 0.4, 1.3, 1.6, 0.46),
-    ("snakeweed", 150, 8, 260, 0.35, 1.5, 1.7, 0.46), ("ricegrass", 260, 8, 220, 0.3, 1.3, 1.5, 0.46)):  # fmt: skip
+    ("blackbrush", 26, 66, 900, 0.40, 1.6, 1.9, 0.68), ("rabbitbrush", 22, 64, 900, 0.4, 1.4, 1.6, 0.62), ("sage", 15, 50, 700, 0.4, 1.3, 1.6, 0.56),
+    ("snakeweed", 230, 8, 300, 0.35, 1.6, 1.7, 0.56), ("ricegrass", 420, 8, 260, 0.3, 1.3, 1.5, 0.56)):  # fmt: skip
     desert.strew(name, kinds[name], land, count, near_, far_, 0.52, low, high, power, 0.02, flats(much, 40 + int(count)), 0.12, seed=int(count * 7))
 desert.strew("far brush", [v[0] for v in kinds.values()][:3], land, 30, 880, 3000, 0.52, 0.7, 2.1, 1.7, 0.05, flats(0.5, 51), seed=3)
 # dead twigs and straw blown about on the sand
@@ -133,7 +133,7 @@ drop = np.linalg.norm(fell - mounds[i], axis=1) / wide[i]
 base = land.at(*fell.T) + 0.035 * close_patch(*fell.T) + 0.13 * wide[i] * np.exp(-((drop / 0.62) ** 2)) + 0.004
 kit.scatter("litter under the brush", litter, np.c_[fell, base], r.uniform(0.5, 1.4, len(i)), [1] * 8, 0.12)
 desert.strew("litter", litter, land, 700, 5, 70, 0.52, 0.4, 1.3, 1.5, 0.0, lambda x, y: np.clip(0.30 + 0.6 * low_brush(x, y), 0.06, 1), 0.05, seed=77)
-desert.strew("junipers", kinds["juniper"], land, 0.10, 70, 2600, 0.52, 0.45, 1.25, 1.2, 0.03, flats(0.30, 52), seed=8)
+desert.strew("junipers", kinds["juniper"], land, 0.16, 90, 2600, 0.52, 0.45, 1.25, 1.2, 0.03, flats(0.30, 52), seed=8)
 
 
 # ---- stones: rubble on the slopes and below the walls, and a few on the flats, all of the same red rock
@@ -159,7 +159,7 @@ desert.strew("fallen blocks", blocks, land, 1.6, 60, 1300, 0.52, 0.4, 4.0, 5, 0.
 desert.strew("great blocks", blocks, land, 0.42, 1300, 3050, 0.52, 1.6, 9.0, 5, 0.25, fallen, 0.5, seed=16)
 
 if light == "night":
-    desert.sky("rogland_moonlit_night", 97, 32, 3.3, (1, 1, 1), 0.26, soft=0.008)
+    desert.sky("rogland_moonlit_night", 124, 34, 3.3, (1, 1, 1), 0.26, soft=0.008)
 else:
-    desert.sky("rustig_koppie_puresky", 97, 27, 7.6, (1, 0.90, 0.77), 0.62, soft=0.0093)
+    desert.sky("rustig_koppie_puresky", 124, 29, 7.6, (1, 0.90, 0.77), 0.52, soft=0.0093)
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=True)
