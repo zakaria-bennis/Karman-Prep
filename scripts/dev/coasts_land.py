@@ -18,7 +18,7 @@ LONG = {"coastal_cliff_01": 92, "coastal_cliff_02": 41, "coastal_cliff_04": 87}
 
 def sides(o):
     """A scanned cliff is an open shell with thin edges. This closes it: its back edge
-    goes on as a grassy slope falling away inland, its two ends as broken rock."""
+    goes on as a grassy slope falling away inland."""
     m = o.data
     n = len(m.loops)
     ends = np.empty(len(m.edges) * 2, "i4")
@@ -29,24 +29,35 @@ def sides(o):
     p = np.empty(len(m.vertices) * 3, "f4")
     m.vertices.foreach_get("co", p)
     p = p.reshape(-1, 3)
-    ends = ends[p[ends][:, :, 2].min(1) > 0.6]
-    a, b = p[ends[:, 0]], p[ends[:, 1]]
-    levels = np.linspace(0, 1, 26) ** 1.3
-    verts, faces, count = [], [], len(a)
-    for k, t in enumerate(levels):
-        for q in (a, b):
-            d = q.copy()
-            d[:, 2] = q[:, 2] * (1 - t) - 1.0 * t
-            back = np.clip((q[:, 1] + 1.0) / 2.5, 0, 1)
-            rough = roll(q[:, 0] * 3, t * 14 + q[:, 1], 40) * min(1, t * 6)
-            fall = q[:, 2] - d[:, 2]
-            d[:, 1] += back * (fall * 1.25 + 0.35 * rough)
-            d[:, 0] += np.sign(q[:, 0]) * (1 - back) * (fall * 0.12 + 0.45 * rough)
-            d[:, 2] += 0.35 * rough
-            verts.append(d)
-    for k in range(len(levels) - 1):
-        i = np.arange(count) + k * 2 * count
-        faces.append(np.stack([i, i + count, i + 3 * count, i + 2 * count], -1))
+    ends = ends[(p[ends][:, :, 2].min(1) > 0.6) & (p[ends][:, :, 1].min(1) > 0.3)]
+    own, ends = np.unique(ends, return_inverse=True)
+    ends = ends.reshape(-1, 2)
+    p, count = p[own].astype(float), len(own)
+    share = np.bincount(ends.ravel(), minlength=count)[:, None] + 1.0
+
+    def smoother(q, times):
+        for _ in range(times):  # each point goes to the middle of its neighbours along the edge
+            add = q.copy()
+            np.add.at(add, ends[:, 0], q[ends[:, 1]])
+            np.add.at(add, ends[:, 1], q[ends[:, 0]])
+            q = add / share
+        return q
+
+    verts, faces, line, levels = [p], [], p, np.linspace(0, 1, 22) ** 1.2
+    for k, t in enumerate(levels[1:], 1):
+        line = smoother(line, 12)
+        d = line.copy()
+        fall = (line[:, 2] + 1.0) * t
+        back = np.clip((line[:, 1] + 1.0) / 2.5, 0, 1)
+        d[:, 1] += back * fall * 1.25
+        d[:, 0] += np.sign(line[:, 0]) * (1 - back) * fall * 0.15
+        d[:, 2] -= fall
+        rough = min(1, t * 8) * 0.8
+        d[:, 0] += rough * (roll(d[:, 1], d[:, 2], 9) * 0.5 + roll(d[:, 1], d[:, 2], 31))
+        d[:, 1] += rough * 0.6 * roll(d[:, 0], d[:, 2], 23)
+        verts.append(d)
+        i, j = ends[:, 0] + (k - 1) * count, ends[:, 1] + (k - 1) * count
+        faces.append(np.stack([i, j, j + count, i + count], -1))
     skirt = kit.mesh(o.name + " sides", np.concatenate(verts), np.concatenate(faces))
     bpy.context.scene.collection.objects.unlink(skirt)
     skirt.data.shade_smooth()
@@ -82,15 +93,15 @@ def cliffs(line, order, size, sink=0.6, wander=4.0):
     at, n, ends = 0.0, 0, [where(0)]
     while at < arc[-1]:
         asset = order(at) if callable(order) else order[n % len(order)]
-        grow = size * rng.uniform(0.92, 1.12)
+        grow = size * rng.uniform(0.86, 1.18)
         wide = LONG[asset] * grow * 0.84
         a, b = where(at), where(min(at + wide, arc[-1]))
         way = (b - a) / max(np.hypot(*(b - a)), 1e-6)
         inland = np.array([way[1], -way[0]])
         turn = math.degrees(math.atan2(way[1], way[0])) + 180
-        put(asset, *((a + b) / 2), turn + rng.normal(0, wander), grow, -sink * grow * rng.uniform(0.5, 1.2), flip=bool(n % 2))
+        put(asset, *((a + b) / 2), turn + rng.normal(0, wander), grow, -sink * grow * rng.uniform(0.5, 1.2))  # its high end away from the camera
         behind = b + inland * 3.2 * grow
-        put("coastal_cliff_02", *behind, turn + rng.normal(0, wander), grow * 1.12, -sink * grow, flip=bool(n % 3))
+        put("coastal_cliff_02", *behind, turn + rng.normal(0, wander), grow * 1.12, -sink * grow)
         at, n = at + np.hypot(*(b - a)) + 1e-3, n + 1
         ends.append(b)
     return np.array(ends)
