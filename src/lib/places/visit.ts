@@ -6,14 +6,17 @@ export const VISIT_ATTR = "data-kp-visit";
 export const PLACE_NAMES = [
   "clouds",
   "lake",
-  "lone-volcano",
+  "dunes",
   "river",
   "flower-meadow",
+  "lone-volcano",
   "frozen-lake",
   "red-arches",
   "reed-pond",
   "snowfield",
   "forest",
+  "white-sands",
+  "crater-lake",
   "pale-towers",
 ] as const;
 export const PLACE_COUNT = PLACE_NAMES.length;
