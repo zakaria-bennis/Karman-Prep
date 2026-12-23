@@ -21,7 +21,7 @@ source = lakes.fine_tiles("geiranger-wide", 6.55, 61.98, 7.45, 62.25)
 land = lakes.Land(source, 62.1186, 7.19418, 266, 0, 15000, 22000, near=-40, cell=9, smooth=1.7, shape=lambda z, x, y: lakes.drowned(z, z < 1.5, 9))
 land.snows(1230, spread=600, more=0.04)
 land.woods(660, steep=31, clumps=0.95, fade=260)
-GRASS = (0.8, 0.42, (0.80, 1.0, 0.72))
+GRASS = (0.7, 0.24, (0.80, 1.0, 0.74))
 paint = lakes.range_paint(0.42, (0.92, 0.98, 1.05), grass=GRASS, low=((0.006, 0.009, 0.004), (0.022, 0.028, 0.011)), wet=0.8)
 lakes.hills(land, 26, 21500, 0.74, fine, 1.2, 1700, 2400).data.materials.append(paint)
 
@@ -30,7 +30,7 @@ near = lakes.trees(1)
 lakes.tone(near, 0.72, 0.55, (0.78, 0.96, 1.0))  # wet and dark after the rain
 lakes.grow("near", land, near, pick, 34, 700, 4.3, 0.55, 1.3, EYE, 0.7, most=0.97, full=5)
 far = lakes.trees(2)
-lakes.grow("middle", land, far, pick, 700, 3200, 5.0, 0.55, 1.2, EYE, 0.7, most=0.97, full=5)
+lakes.grow("middle", land, far, pick, 700, 3200, 4.6, 0.6, 1.3, EYE, 0.7, most=0.98, full=11)
 lakes.grow("far", land, far, pick, 3200, 7500, 8.5, 0.8, 1.5, EYE, 0.7, most=0.97, full=5)
 
 # waterfalls: down the steepest way from hanging valleys on the measured cliff
