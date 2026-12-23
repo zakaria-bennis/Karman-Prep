@@ -1,5 +1,5 @@
 // Every word on the Reserve a seat pages (/reserve and /reserve/welcome). Numbers come from offer.ts.
-import { GUARANTEE as G, MARCH_PROGRAM as MP, formatPrice } from "./offer";
+import { CONTACT, GUARANTEE as G, MARCH_PROGRAM as MP, formatPrice } from "./offer";
 
 const COHORT = `The ${MP.weeks}-week SAT cohort`;
 
@@ -48,6 +48,12 @@ export const RESERVE = {
     line: "Every cohort has closed its registration. Book a call and we'll see what we can do.",
     button: "Book a call",
     href: "/call",
+  },
+  /** Signed in with an account that has no email: a seat's receipt and class link are emailed. */
+  noEmail: {
+    headline: "Your account needs an email.",
+    line: `We email your receipt and class details. Write to ${CONTACT.general} and we'll add yours.`,
+    button: "Email us",
   },
   score: {
     headline: "Which SAT is the goal?",
@@ -107,8 +113,21 @@ export const RESERVE = {
     paying: "Paying",
     loading: "Loading payment",
     errors: {
-      load: "Payment didn't load. Refresh the page, or email hello@karmanprep.com.",
+      /** An ad blocker is the usual reason, and a refresh alone does not help with one. */
+      load: `Payment didn't load. If you use an ad blocker, turn it off for this page and refresh. Still stuck? Email ${CONTACT.general}.`,
       pay: "That payment didn't go through. Try again, or pay another way.",
+    },
+    /** Under the pay button. {terms} and {privacy} are the two links; a free trial pays nothing today. */
+    agree: {
+      pay: "By paying, you agree to the {terms} and {privacy}.",
+      trial: "By starting, you agree to the {terms} and {privacy}.",
+    },
+    /** Stripe could not be asked about this payment, often just after it was made: never sent back
+     *  to buy again. */
+    trouble: {
+      title: "We couldn't check your payment.",
+      line: `If you just paid, don't pay again. Check again in a minute, or email ${CONTACT.billing} and we'll look it up.`,
+      again: "Check again",
     },
     /** The moment the payment is made (Paid.tsx). {name} is the student's first name. */
     /** Back on the payment page after a bank payment that failed (founder, 2026-11-29). */

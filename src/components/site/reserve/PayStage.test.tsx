@@ -26,7 +26,10 @@ const props: PayStageProps = {
   email: "family@example.com",
   phone: "",
   promo: false,
-  legal: [],
+  legal: {
+    terms: { href: "/terms", label: "Terms of Service" },
+    privacy: { href: "/privacy", label: "Privacy Policy" },
+  },
   paid: {} as PayStageProps["paid"],
 };
 

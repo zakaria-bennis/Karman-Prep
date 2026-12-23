@@ -156,6 +156,15 @@ describe("the plan payment page", () => {
     expect(client.createPlanPaySession.mock.calls[0][0]).not.toHaveProperty("receiptEmail");
   });
 
+  it("says so when Stripe does not answer, so a buyer who just paid is never sent to buy again", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { retrieve } = client.stripe.checkout.sessions;
+    retrieve.mockRejectedValueOnce(new Error("made-up outage"));
+    expect(await planPayment("user_1", ID, APP)).toEqual({ state: "trouble" });
+    retrieve.mockRejectedValueOnce(Object.assign(new Error("none"), { code: "resource_missing" }));
+    expect(await planPayment("user_1", ID, APP)).toBeNull();
+  });
+
   it("is closed to anyone else, to a made-up id and to the tutor plan", async () => {
     expect(await planPayment("user_2", ID, APP)).toBeNull();
     expect(await planPayment("user_1", "not-a-checkout", APP)).toBeNull();

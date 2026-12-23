@@ -156,8 +156,8 @@ export interface PayStageProps {
   phone: string;
   /** Whether a promotion code can be entered (not on a deposit). */
   promo: boolean;
-  /** Links under the pay button: the terms and the privacy policy. */
-  legal: { href: string; label: string }[];
+  /** The two links in the sentence under the pay button: what paying agrees to. */
+  legal: Record<"terms" | "privacy", { href: string; label: string }>;
   /** A problem above the payment, such as "your bank payment didn't go through": said in red. */
   notice?: string;
   /** Something to read before paying, such as a plan this payment ends: plain text, not a problem. */
@@ -624,11 +624,18 @@ export default function PayStage(p: PayStageProps) {
           </p>
         ) : null}
         <p className="co-legal">
-          {p.legal.map((l) => (
-            <a key={l.href} href={l.href} target="_blank" rel="noreferrer">
-              {l.label}
-            </a>
-          ))}
+          {/* "...agree to the {terms} and {privacy}.": the two links in their places */}
+          {(p.trial ? W.agree.trial : W.agree.pay).split(/(\{\w+\})/).map((part, i) => {
+            const link =
+              part === "{terms}" ? p.legal.terms : part === "{privacy}" ? p.legal.privacy : null;
+            return link ? (
+              <a key={i} href={link.href} target="_blank" rel="noreferrer">
+                {link.label}
+              </a>
+            ) : (
+              part
+            );
+          })}
         </p>
       </section>
     </div>
