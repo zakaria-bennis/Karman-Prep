@@ -16,10 +16,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 m = importlib.import_module("meadows-kit")
 kit, rng = m.kit, m.rng
 light, out, width, height, samples = m.arguments()
-EYE, PITCH, HALF = 1.7, -1.2, 26.0
+EYE, PITCH, HALF = 1.7, -1.5, 25.0
 kit.start()
-SPOT = (37.36836, -121.7615, 92.0)
-land = m.Truth(*SPOT, ["10/S/FG/2024/3/S2B_10SFG_20240319_0_L2A"], 9000, tall=1.08).unlit(153.2, 49.2)
+SPOT = (37.3868, -121.75848, 32.0)
+land = m.Truth(*SPOT, ["10/S/FG/2024/3/S2B_10SFG_20240319_0_L2A"], 9000, tall=1.08)
+land.sharpen(["CA_SantaClaraCounty_2020_A20", "CA_AlamedaCounty_2021_B21"], 10, (-4000, 4000, -300, 8000), 4.0).unlit(153.2, 49.2)
 autumn = m.Truth(*SPOT, ["10/S/FG/2026/9/S2C_10SFG_20260930_0_L2A"], 9000)
 lump, blot, small, tiny = m.soft(12, 3), m.soft(9, 6), m.soft(5, 7), m.soft(3, 8)
 
@@ -35,7 +36,7 @@ def ground(x, y):
 
 BASE = 0.0
 BASE = float(ground(np.array([0.0]), np.array([0.0]))[0])
-ahead, across = np.meshgrid(np.concatenate([np.geomspace(0.8, 400, 260), np.linspace(403, 3600, 1000), np.geomspace(3615, 8800, 160)]), np.linspace(-1, 1, 1500), indexing="ij")
+ahead, across = np.meshgrid(np.concatenate([np.geomspace(0.8, 400, 260), np.linspace(403, 7900, 1900), np.geomspace(7915, 8800, 20)]), np.linspace(-1, 1, 1700), indexing="ij")
 side = across * (ahead * 0.56 + 3)
 z = ground(side, ahead)
 leaf = autumn.leafy(side, ahead)
@@ -43,14 +44,14 @@ turf = m.sheet("land", side, ahead, z, [("wood", np.clip((leaf - 0.34) / 0.2, 0,
 p = m.Paint("land")
 # the true tones, a fine spring's green: new grass, last year's straw showing through on dry crests, bare slips
 true = p.seen(land)
-grass = p.ramp(p.number("blot"), (0.22, (0.058, 0.094, 0.022)), (0.45, (0.080, 0.116, 0.026)), (0.62, (0.108, 0.128, 0.040)), (0.82, (0.150, 0.138, 0.070)))
+grass = p.ramp(p.number("blot"), (0.22, (0.056, 0.098, 0.022)), (0.5, (0.078, 0.122, 0.026)), (0.7, (0.102, 0.136, 0.036)), (0.9, (0.140, 0.146, 0.062)))
 grass = p.mix(0.42, grass, p.tone(true, 0.515, 1.25, 1.25))
 near = p.mix(0.5, p.scan("leafy_grass", "diff", 7), p.scan("leafy_grass", "diff", 29, 0.8))
 grass = p.mix(p.ramp(p.number("far"), (0.0, 0.5), (0.5, 0.97)), near, grass)
 for metres, turn, low, high in ((9, 1.3, 0.62, 1.22), (37, 0.3, 0.72, 1.18), (140, 2.0, 0.80, 1.12)):
     grass = p.mix(1.0, grass, p.ramp(p.relief("leafy_grass", metres, turn), (0.3, low), (0.7, high)), "MULTIPLY")
 earth = p.mix(p.relief("leafy_grass", 11, 0.4), (0.120, 0.092, 0.060, 1), (0.205, 0.165, 0.112, 1))
-slip = p.ramp(p.sum("ADD", p.number("steep"), p.sum("MULTIPLY", p.sum("SUBTRACT", p.relief("marble_cliff_05", 48, 0.7), 0.5), 1.3)), (0.72, 0.0), (0.92, 0.85))
+slip = p.ramp(p.sum("ADD", p.number("steep"), p.sum("MULTIPLY", p.sum("SUBTRACT", p.relief("marble_cliff_05", 48, 0.7), 0.5), 1.3)), (0.92, 0.0), (1.12, 0.85))
 c = p.mix(slip, grass, earth)
 c = p.mix(p.ramp(p.number("wood"), (0.35, 0.0), (0.9, 0.85)), c, (0.030, 0.036, 0.014, 1))
 p.put(c, p.body.inputs["Base Color"])
@@ -64,8 +65,8 @@ turf.data.materials.append(p.m)
 # ---- grass at the eye's feet and across the valley
 green = dict(hue=0.508, sat=0.92, value=1.75, through=0.5)
 STRAW = dict(straw=(0.34, 0.27, 0.13))
-blade, tuft, wide_blade = m.leaves("grass_medium_01", dry=0.14, **STRAW, **green), m.leaves("grass_medium_02", dry=0.42, **STRAW, **green), m.leaves("grass_bermuda_01", hue=0.505, sat=0.9, value=1.5)
-far_blade, far_tuft = m.leaves("grass_medium_01", dry=0.14, cut=False, **STRAW, **green), m.leaves("grass_medium_02", dry=0.42, cut=False, **STRAW, **green)
+blade, tuft, wide_blade = m.leaves("grass_medium_01", dry=0.05, **STRAW, **green), m.leaves("grass_medium_02", dry=0.15, **STRAW, **green), m.leaves("grass_bermuda_01", hue=0.505, sat=0.9, value=1.5)
+far_blade, far_tuft = m.leaves("grass_medium_01", dry=0.03, cut=False, **STRAW, **green), m.leaves("grass_medium_02", dry=0.08, cut=False, **STRAW, **green)
 
 
 def grass_of(lod, thin, big):
@@ -94,11 +95,11 @@ m.carpet("odd plants", [(1.5, 34, 2.4, 4, lambda: odd)], ground, EYE, HALF, lamb
 # ---- oaks: crowns that touch in the ravines, a few alone on the grass
 oaks = kit.grab("island_tree_01", ["island_tree_01_LOD1"]) + kit.grab("island_tree_02", ["island_tree_02_LOD1"]) + kit.grab("tree_small_02", ["tree_small_02_LOD1"])
 m.freshen(oaks, 0.50, 0.85, 1.5)
-x, y = m.places(120, 6500, 6.2, HALF, 30)
+x, y = m.places(90, 7600, 6.6, HALF, 30)
 want = np.clip((autumn.leafy(x, y) - 0.36) / 0.16, 0, 1) * 0.92 + 0.0008
 ok = rng.uniform(size=len(x)) < want
 x, y = x[ok], y[ok]
-ok = m.seen(x, y, ground, EYE, 13, 2)
+ok = m.seen(x, y, ground, EYE, 13, 2) & (rng.uniform(size=len(x)) < np.clip(1.3 - y / 9000, 0, 1))
 x, y = x[ok][:60000], y[ok][:60000]
 tall = np.clip(rng.lognormal(np.log(8.0), 0.30, len(x)), 3.5, 15)
 for k in range(2):  # each crown twice, turned: a living oak has more leaves than its scan
@@ -111,14 +112,14 @@ m.spread("under the oaks", under, x[pick] + rng.normal(0, 4, pick.sum()), y[pick
 old = kit.grab("island_tree_01", ["island_tree_01_LOD0"])
 m.freshen(old, 0.50, 0.9, 1.35)
 for k in range(2):
-    m.spread(f"old oak {k}", old, np.array([21.5 + 0.3 * k]), np.array([60.0]), ground, 2.6 - 0.25 * k, None, 0.35, 0.0, 0.02)
+    m.spread(f"old oak {k}", old, np.array([17.5 + 0.3 * k]), np.array([52.0]), ground, 2.6 - 0.25 * k, None, 0.35, 0.0, 0.02)
 rocks = m.stones("rock_moss_set_01") + m.stones("rock_moss_set_02")
 x, y = m.places(9, 700, 16, HALF, 5)
 ok = rng.uniform(size=len(x)) < np.clip(0.015 + 0.04 * m.over(small, x, y, 260), 0.002, 0.15)
 m.spread("rocks", rocks, x[ok], y[ok], ground, 0.4 + 1.6 * rng.uniform(size=ok.sum()) ** 2, None, 0.14, 0.6, 0.1)
 
 if light == "night":
-    m.photographed("qwantani_moonrise_puresky", -78, 34, 3.2, (0.98, 0.99, 1.0), 0.14, stars=False, angle=0.5)
+    m.photographed("qwantani_moonrise_puresky", 108, 34, 3.2, (0.98, 0.99, 1.0), 0.14, stars=False, angle=0.5)
 else:
-    m.photographed("rustig_koppie_puresky", -80, 25, 5.6, (1, 0.88, 0.70), 1.25)
+    m.photographed("rustig_koppie_puresky", 112, 26, 5.6, (1, 0.88, 0.70), 1.25)
 m.shoot(out, width, height, samples, EYE, PITCH, HALF, light == "night")
