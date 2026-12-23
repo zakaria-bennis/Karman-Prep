@@ -37,7 +37,7 @@ const db = {
   },
 };
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => db }));
+vi.mock("@/lib/school/db", () => ({ untypedAdmin: () => db }));
 vi.mock("@/lib/score-reports/store", () => ({ BUCKET: "score-reports" }));
 vi.mock("@/lib/scholarship/storage", () => ({
   getPrivateFileStore: () => ({ delete: async (k: string) => said.push(`claim: ${k}`) }),

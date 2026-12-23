@@ -5,7 +5,7 @@ import "server-only";
 import { clerkClient } from "@clerk/nextjs/server";
 import { BUCKET as REPORTS } from "@/lib/score-reports/store";
 import { getPrivateFileStore, type StorageDriver } from "@/lib/scholarship/storage";
-import { createAdminClient } from "@/lib/supabase/server";
+import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
 
 /** Why it was not done, in words for the person who pressed. */
 export class CannotErase extends Error {}
@@ -18,9 +18,7 @@ const WHY: Record<string, string> = {
   claim: "They have a guarantee claim waiting. Decide it first.",
 };
 
-type Db = ReturnType<typeof createAdminClient>;
-
-async function erase(db: Db, userId: string, check: boolean) {
+async function erase(db: UntypedAdmin, userId: string, check: boolean) {
   const { error } = await db.rpc("erase_person", { p_user: userId, p_check: check });
   if (!error) return;
   const why = WHY[error.message.match(/erase_person: (\w+)/)?.[1] ?? ""];
@@ -29,7 +27,7 @@ async function erase(db: Db, userId: string, check: boolean) {
 }
 
 /** Asks Stripe, not our copy of it: the Cohort's deposit plan charges from a schedule that only Stripe has. */
-async function stillCharging(db: Db, clerkId: string): Promise<boolean> {
+async function stillCharging(db: UntypedAdmin, clerkId: string): Promise<boolean> {
   if (!process.env.STRIPE_SECRET_KEY) return false;
   const [subs, seats] = await Promise.all([
     db.from("subscriptions").select("stripe_customer_id").eq("user_id", clerkId),
@@ -46,7 +44,7 @@ async function stillCharging(db: Db, clerkId: string): Promise<boolean> {
       { stripe_customer_id: (await findCustomer(clerkId))?.id },
     ]
       .map((r) => r.stripe_customer_id)
-      .filter((c): c is string => !!c?.startsWith("cus_"))
+      .filter((c): c is string => typeof c === "string" && c.startsWith("cus_"))
   );
   for (const customer of customers) {
     const [plans, schedules] = await Promise.all([
@@ -61,7 +59,7 @@ async function stillCharging(db: Db, clerkId: string): Promise<boolean> {
 }
 
 /** Their score reports, claim reports and chat photos. Throws if one could not be deleted. */
-async function removeFiles(db: Db, userId: string, clerkId: string) {
+async function removeFiles(db: UntypedAdmin, userId: string, clerkId: string) {
   const [reports, claims] = await Promise.all([
     db.from("score_reports").select("storage_path").eq("student_clerk_id", clerkId),
     db
@@ -71,15 +69,18 @@ async function removeFiles(db: Db, userId: string, clerkId: string) {
   ]);
   if (reports.error ?? claims.error)
     throw new Error(`erase files: ${(reports.error ?? claims.error)!.message}`);
-  const paths = (reports.data ?? []).map((r) => r.storage_path).filter((p) => p !== "deleted");
+  const paths = ((reports.data ?? []) as { storage_path: string }[])
+    .map((r) => r.storage_path)
+    .filter((p) => p !== "deleted");
   if (paths.length) {
     const { error } = await db.storage.from(REPORTS).remove(paths);
     if (error) throw new Error(`erase reports: ${error.message}`);
   }
-  for (const c of claims.data ?? [])
-    await getPrivateFileStore(c.report_storage_driver as StorageDriver).delete(
-      c.report_storage_key
-    );
+  for (const c of (claims.data ?? []) as {
+    report_storage_driver: StorageDriver;
+    report_storage_key: string;
+  }[])
+    await getPrivateFileStore(c.report_storage_driver).delete(c.report_storage_key);
   const photos = db.storage.from("chat-media");
   // a folder is listed a page at a time; each page is deleted before the next is read
   for (;;) {
@@ -93,7 +94,7 @@ async function removeFiles(db: Db, userId: string, clerkId: string) {
 
 /** Says whether the sign-in went too; when it did not, pressing again finishes it. */
 export async function erasePerson(userId: string): Promise<{ signInGone: boolean }> {
-  const db = createAdminClient();
+  const db = untypedAdmin();
   const { data: who, error } = await db
     .from("users")
     .select("clerk_id")
