@@ -126,4 +126,9 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     survey: "usgs",
   },
   redwoods: { name: "The redwoods", where: "Built from scanned bark, ferns and fallen trunks" },
+  "red-buttes": {
+    name: "The red buttes",
+    where: "Eagle Mesa, Monument Valley, Utah",
+    survey: "usgs",
+  },
 };

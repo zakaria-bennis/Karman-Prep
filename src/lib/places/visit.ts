@@ -27,6 +27,7 @@ export const PLACE_NAMES = [
   "pale-towers",
   "great-canyon",
   "redwoods",
+  "red-buttes",
 ] as const;
 export const PLACE_COUNT = PLACE_NAMES.length;
 /** Where the page's root says each still picture is, for components/portal/places.css. */
