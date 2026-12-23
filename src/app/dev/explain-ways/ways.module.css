@@ -1,0 +1,454 @@
+/* /dev/explain-ways: what the three versions add to the quiz screen, in its own colors. */
+.way :global([data-ink-block="explanation"]) > :not([data-way-host]),
+.way :global([data-ink-block="passage"]) > :not([data-way-host]) {
+  display: none !important;
+}
+.way :global([data-explanation-marks]) {
+  display: none;
+}
+:global(body):has(.way) :global(.consent-choice) {
+  display: none;
+}
+
+/* the passage */
+.piece {
+  border-radius: 4px;
+  cursor: pointer;
+  text-decoration: underline dotted color-mix(in srgb, var(--quiz-text) 45%, transparent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 6px;
+  transition: background-color 0.16s ease;
+}
+.piece:focus-visible {
+  outline: 2px solid var(--quiz-accent);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .piece:hover {
+    background: color-mix(in srgb, var(--quiz-text) 14%, transparent);
+  }
+}
+.lit {
+  border-radius: 4px;
+  background: linear-gradient(
+      color-mix(in srgb, var(--quiz-correct) 32%, transparent),
+      color-mix(in srgb, var(--quiz-correct) 32%, transparent)
+    )
+    no-repeat;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  padding: 2px 3px;
+  margin: 0 -3px;
+  text-decoration: none;
+  animation: sweep 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes sweep {
+  from {
+    background-size: 0 100%;
+  }
+  to {
+    background-size: 100% 100%;
+  }
+}
+.hint {
+  animation: hint 1.4s ease-in-out infinite;
+}
+@keyframes hint {
+  50% {
+    background: color-mix(in srgb, var(--quiz-accent) 34%, transparent);
+  }
+}
+.margin {
+  display: inline-block;
+  margin-left: 6px;
+  color: var(--quiz-correct);
+  font-size: 0.84em;
+  font-style: normal;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* what is not in hand steps back */
+.way :global([data-quiz-pane]),
+.way :global([data-ink-choice]) {
+  transition: opacity 0.35s ease;
+}
+.way[data-on="reading"][data-step="1"] :global([data-quiz-pane="question"]),
+.way[data-on="math"]:is([data-step="1"], [data-step="2"]) :global([data-ink-choice]) {
+  opacity: 0.42;
+}
+
+/* the choices */
+.tapper {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  cursor: pointer;
+}
+.tapper:focus-visible {
+  outline: 2px solid var(--quiz-accent);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .tapper:hover {
+    background: color-mix(in srgb, var(--quiz-text) 6%, transparent);
+  }
+}
+.note {
+  display: block;
+  overflow: hidden;
+  color: var(--quiz-text);
+  font-size: 0.92em;
+  line-height: 1.5;
+}
+.note > * {
+  padding-top: 6px;
+}
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.checks > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--quiz-wrong);
+  font-weight: 600;
+}
+.checks > span[data-yes] {
+  color: var(--quiz-correct);
+}
+.checks svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* the figure */
+.board {
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+.plane {
+  position: relative;
+  width: min(100%, 660px);
+  margin: 0 auto;
+}
+.plane > svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.plane > svg path {
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.plane > svg .half {
+  fill: color-mix(in srgb, var(--quiz-accent) 16%, transparent);
+}
+.plane > svg .badHalf {
+  fill: color-mix(in srgb, var(--quiz-wrong) 16%, transparent);
+}
+.plane > svg .ink,
+.plane > svg .thin {
+  stroke: var(--quiz-ink);
+}
+.plane > svg .thin {
+  stroke-width: 1.2;
+}
+.plane > svg .bad {
+  stroke: var(--quiz-wrong);
+}
+.plane > svg .good {
+  stroke: var(--quiz-correct);
+  stroke-width: 3;
+}
+.plane > svg .edge {
+  stroke: var(--quiz-correct);
+  stroke-width: 3.4;
+}
+.plane > svg .across {
+  stroke: var(--quiz-correct);
+  stroke-dasharray: none;
+  stroke-width: 1.6;
+}
+.tag,
+.corner {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  color: var(--quiz-ink);
+  font-size: 1rem;
+  white-space: nowrap;
+}
+.tag[data-on="good"] {
+  color: var(--quiz-correct);
+}
+.tag[data-on="bad"] {
+  color: var(--quiz-wrong);
+}
+.corner {
+  display: grid;
+  min-width: 44px;
+  height: 36px;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  font-size: 0.86rem;
+  cursor: pointer;
+}
+.corner:not(:disabled) {
+  background: color-mix(in srgb, var(--quiz-text) 14%, transparent);
+}
+.corner:disabled {
+  cursor: default;
+}
+.corner[data-picked] {
+  color: var(--quiz-wrong);
+}
+.corner[data-good] {
+  color: var(--quiz-correct);
+}
+.corner[data-hint] {
+  animation: hint 1.4s ease-in-out infinite;
+}
+.tiles,
+.after {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.after {
+  justify-content: flex-start;
+}
+.tiles button,
+.after button,
+.start {
+  min-height: 48px;
+  padding: 0 20px;
+  border: 1.5px solid var(--quiz-choice-edge);
+  border-radius: 14px;
+  background: var(--quiz-lens);
+  color: var(--quiz-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.14s ease,
+    transform 0.14s ease;
+}
+.tiles button:active,
+.after button:active,
+.start:active {
+  transform: scale(0.97);
+}
+@media (hover: hover) {
+  .tiles button:hover,
+  .after button:hover,
+  .start:hover {
+    background: color-mix(in srgb, var(--quiz-text) 16%, transparent);
+  }
+}
+.tiles button[data-bad] {
+  border-color: var(--quiz-wrong);
+  color: var(--quiz-wrong);
+}
+
+/* 1. the panel */
+.panel {
+  display: grid;
+  gap: 20px;
+  line-height: 1.6;
+}
+.panel p {
+  margin: 0;
+}
+.answer {
+  font-size: 1.4em;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.reason h4 {
+  margin: 0 0 2px;
+  color: var(--quiz-text-muted);
+  font-size: 0.9em;
+  font-weight: 600;
+}
+.start {
+  justify-self: start;
+}
+.cue {
+  min-height: 4.4em;
+  font-size: 1.24em;
+  font-weight: 500;
+  line-height: 1.45;
+}
+.skip {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 14px;
+  margin-left: -14px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--quiz-text-muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.soft {
+  margin: 0;
+  color: var(--quiz-text-muted);
+}
+
+/* 2. the conversation */
+.thread {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  line-height: 1.55;
+}
+.thread p {
+  margin: 0;
+}
+.tutor {
+  max-width: 94%;
+}
+.you {
+  align-self: flex-end;
+  max-width: 84%;
+  padding: 8px 14px;
+  border-radius: 16px 16px 4px;
+  background: color-mix(in srgb, var(--quiz-pick) 34%, transparent);
+}
+.foot {
+  display: grid;
+  gap: 14px;
+  padding-top: 6px;
+}
+
+/* 3. on the page: no panel, the question has the whole screen */
+.way[data-way="3"] :global(aside[data-quiz-scroll]) {
+  display: none !important;
+}
+.way[data-way="3"] :global([data-quiz-split-frame]) {
+  right: 0 !important;
+  bottom: 0 !important;
+}
+.way[data-way="3"] :global([data-quiz-scroll]) {
+  padding-bottom: 150px;
+}
+.dock {
+  position: absolute;
+  z-index: 30;
+  bottom: calc(var(--quiz-bar-h, 64px) + 18px);
+  left: 50%;
+  display: grid;
+  gap: 10px;
+  width: min(620px, calc(100vw - 24px));
+  padding: 14px 20px;
+  border: 1px solid var(--quiz-line);
+  border-radius: 20px;
+  background: var(--quiz-solid);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.35);
+  color: var(--quiz-text);
+  line-height: 1.5;
+  translate: -50% 0;
+}
+.dock > p {
+  margin: 0;
+  font-size: 1.06rem;
+}
+.dockRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+.dockRow .skip {
+  margin-left: 0;
+}
+.dockRow > .skip:last-of-type {
+  margin-left: auto;
+}
+
+.switch {
+  position: fixed;
+  z-index: 2147483000;
+  bottom: 14px;
+  left: 50%;
+  display: flex;
+  gap: 2px;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  padding: 4px;
+  border-radius: 12px;
+  background: rgb(18 20 30 / 0.94);
+  font:
+    600 13px/1 system-ui,
+    sans-serif;
+  transform: translateX(-50%);
+}
+.switch a {
+  padding: 9px 10px;
+  border-radius: 8px;
+  color: #f4f1ea;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.switch a[aria-current] {
+  background: rgb(255 255 255 / 0.2);
+}
+.switch i {
+  width: 1px;
+  margin: 4px 3px;
+  background: rgb(255 255 255 / 0.25);
+}
+@media (max-width: 700px) {
+  .switch {
+    top: 64px;
+    bottom: auto;
+    font-size: 11px;
+  }
+  .switch a {
+    padding: 7px 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lit,
+  .hint,
+  .corner[data-hint] {
+    animation: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .tag {
+    font-size: 0.88rem;
+  }
+  .corner {
+    min-width: 34px;
+    font-size: 0.74rem;
+  }
+}
+
+/* the calculator: a row of its own in the bar */
+.calc {
+  flex: 1 1 100%;
+  order: 9;
+  min-width: 0;
+}
+.calc > div > div > button {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
