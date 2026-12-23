@@ -85,11 +85,11 @@ def plant(name, kinds, n, x0, x1, y0, y1, low, high, back0, back1, weights):
     o["not_rock"] = True
 
 
-trees = [kit.grab(f"island_tree_0{k}", [f"island_tree_0{k}_LOD0"])[0] for k in (1, 2, 3)]
+# the lighter models: a million leaves each are lost at this distance
 small = [kit.grab(f"island_tree_0{k}", [f"island_tree_0{k}_LOD1"])[0] for k in (1, 2, 3)]
 bushes = kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD0" for k in "cdef"])
 blades = kit.grab("grass_medium_02", [f"grass_medium_02_{k}" for k in "cde"]) + kit.grab("grass_medium_01", [f"grass_medium_01_tall_{k}_LOD0" for k in "abc"])
-plant("near trees", trees, 60, 14, 44, 20, 60, 0.95, 1.5, 6, 26, [3, 2, 1])
+plant("near trees", small, 60, 14, 44, 20, 60, 0.95, 1.5, 6, 26, [3, 2, 1])
 plant("bank trees", small, 900, 14, 90, 60, 330, 1.0, 1.7, 5, 60, [3, 2, 1])
 plant("bushes", bushes, 260, 10, 50, 15, 110, 0.8, 1.5, 4.5, 20, [2, 2, 1, 1])
 plant("dune grass", blades, 9000, 8, 40, 8, 60, 0.9, 1.9, 3.6, 16, [2, 2, 2, 1, 1, 1])
