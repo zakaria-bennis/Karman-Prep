@@ -12,7 +12,7 @@ import bpy
 import bmesh  # only there once bpy is
 import numpy as np
 import OpenEXR
-from scipy.ndimage import map_coordinates, median_filter
+from scipy.ndimage import gaussian_filter, map_coordinates, median_filter
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "places"))
 import scene_kit as kit  # noqa: E402
@@ -30,16 +30,18 @@ def scan(name, key):
 _relief = {}
 
 
-def relief(name, x, y, across):
-    """The scan's own height at x, y (metres), -0.5 to 0.5. `across` is how many metres the scan covers."""
-    if name not in _relief:
+def relief(name, x, y, across, soft=0):
+    """The scan's own height at x, y (metres), -0.5 to 0.5. `across` is how many metres the scan covers; `soft`
+    leaves out what is finer than so many dots of it (the mesh cannot hold it: the material's own bumps do)."""
+    if (name, soft) not in _relief:
         img = bpy.data.images.load(scan(name, "disp"))
         img.colorspace_settings.name = "Non-Color"
         w, h = img.size
         a = np.array(img.pixels[:], "f4").reshape(h, w, 4)[..., 0]
         low, high = np.percentile(a, [1, 99])
-        _relief[name] = np.clip((a - low) / (high - low), -0.1, 1.1) - 0.5
-    a = _relief[name]
+        a = np.clip((a - low) / (high - low), -0.1, 1.1) - 0.5
+        _relief[name, soft] = gaussian_filter(a, soft, mode="wrap") if soft else a
+    a = _relief[name, soft]
     return map_coordinates(a, [np.asarray(y) / across % 1 * a.shape[0], np.asarray(x) / across % 1 * a.shape[1]], order=1, mode="wrap")
 
 
@@ -153,7 +155,7 @@ def trunk(name, radius, high, bark, across, deep, foot=1.0, around=480, along=90
     turns = max(1, round(math.tau * radius / across))  # the scan meets itself round the back
     # the furrows run on past the scan's own height and wander sideways, so that it never repeats in rings
     u, v = A / math.tau * turns * across + 0.16 * H + 0.05 * np.sin(H * 0.7 + seed), H / 2.1 + 0.09 * np.sin(A * 3 + seed) + seed * 0.37
-    wide = wide + relief(bark.name.split(".")[0], u, v, across) * deep
+    wide = wide + relief(bark.name.split(".")[0], u, v, across, 13) * deep
     lean = r.normal(0, 0.012, 2)
     x, y = np.cos(A) * wide + lean[0] * H, np.sin(A) * wide + lean[1] * H
     i = np.arange(H.size).reshape(H.shape)

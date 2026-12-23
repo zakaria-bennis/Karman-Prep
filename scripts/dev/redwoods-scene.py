@@ -68,14 +68,20 @@ woods.put(log[0], 3.4, 7.4, float(land(3.4, 7.4)) + 0.25, 0.55, 1.25)
 q = np.stack([rng.uniform(-60, 60, 300), rng.uniform(-30, 120, 300)], -1)
 kit.scatter("roof", firs, np.stack([q[:, 0], q[:, 1], rng.uniform(13, 34, 300)], -1), rng.uniform(0.9, 1.5, 300), [1] * 3, 0.1)
 
+# firs beyond the giants, so that far gaps show green and trunks, not bare sky
+v = np.stack([rng.uniform(-110, 110, 520), rng.uniform(48, 165, 520)], -1)
+v = v[(np.abs(v[:, 0]) > 1.5) | (v[:, 1] > 95)]
+v = np.concatenate([v, [(-0.6, 74), (0.5, 88), (-1.4, 101), (1.2, 112)]])  # where the path is lost to sight
+whole = kit.grab("fir_tree_01", [f"fir_tree_01_{k}_LOD2" for k in "abc"])
+kit.scatter("far firs", whole, np.stack([v[:, 0], v[:, 1], land(v[:, 0], v[:, 1]) - 0.3], -1), rng.uniform(0.9, 2.1, len(v)), [1] * 3)
 woods.grade("fern", 0.95, 0.95, (0.95, 1.0, 0.72), 0.45)
 woods.grade("twig", 0.75, 0.8, (0.9, 1.0, 0.85))
 
-AIR = (0.0115, (-90, 90, -20, 160, -3, 60), (1, 1, 1), 0.62)
+AIR = (0.0092, (-90, 90, -20, 160, -3, 60), (1, 1, 1), 0.62)
 if light == "night":
-    kit.sky("kloofendal_misty_morning_puresky", 24, 40, 0.0, (1, 1, 1), 0.16)
-    woods.lamp(24, 38, 13, (0.66, 0.80, 1))
+    kit.sky("kloofendal_misty_morning_puresky", 50, 40, 0.0, (1, 1, 1), 0.12)
+    woods.lamp(56, 38, 15, (0.66, 0.80, 1))
 else:
-    kit.sky("kloofendal_misty_morning_puresky", 24, 40, 0.0, (1, 1, 1), 1.3)
-    woods.lamp(24, 38, 40, (1, 0.80, 0.56))
+    kit.sky("kloofendal_misty_morning_puresky", 50, 40, 0.0, (1, 1, 1), 0.9)
+    woods.lamp(56, 38, 46, (1, 0.80, 0.56))
 woods.render(out, width, height, samples, EYE, PITCH, HALF, AIR)
