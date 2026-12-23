@@ -134,16 +134,22 @@ def lay(picture, x, y, metres):
 
 
 # ---- measured land
-def usgs(tile, west, south, east, north):
-    """10 m land in the United States: (heights, west, north, degrees a cell)."""
-    kept = f"{kit.ASSETS}/{tile}_{west}_{south}_{east}_{north}.npy"
+def usgs(tiles, west, south, east, north):
+    """10 m land in the United States: (heights, west, north, degrees a cell). `tiles`: one, or two from north to south
+    joined by a plus, such as n44w123+n43w123."""
+    kept = f"{kit.ASSETS}/{tiles}_{west}_{south}_{east}_{north}.npy"
     if not os.path.exists(kept):
         import rasterio
         from rasterio.windows import from_bounds
 
-        url = f"https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/13/TIFF/current/{tile}/USGS_13_{tile}.tif"
-        with rasterio.open("/vsicurl/" + url) as d:
-            np.save(kept, d.read(1, window=from_bounds(west, south, east, north, d.transform)).astype("f4"))
+        parts = []
+        for tile in tiles.split("+"):
+            top = float(tile[1:3])
+            url = f"https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/13/TIFF/current/{tile}/USGS_13_{tile}.tif"
+            with rasterio.open("/vsicurl/" + url) as d:
+                box = from_bounds(west, max(south, top - 1), east, min(north, top), d.transform)
+                parts.append(d.read(1, window=box).astype("f4"))
+        np.save(kept, np.concatenate(parts, 0))
     return np.load(kept), west, north, 1 / 10800
 
 
@@ -258,7 +264,8 @@ def hills(land, near, far, half, fine=1.0, crag=1.0, across=1700, along=1500, na
 
 
 def range_paint(value=0.47, tint=(0.88, 0.97, 1.10), low=((0.018, 0.024, 0.010), (0.050, 0.055, 0.026)), grass=None, scale=1.0, shore=True):
-    """Scanned rock and scree by slope, snow over it, and the floor of the woods. `grass`: two colours for open slopes."""
+    """Scanned rock and scree by slope, snow over it, and the floor of the woods. `grass`: scanned turf on
+    open slopes instead of scree (how strong its colour, how light, its tint)."""
     p = Paint("range")
     crack, coarse = p.scan(CLIFF, "disp", 85 * scale, 0.4), p.scan(CLIFF, "disp", 290 * scale, 1.1)
     stone = p.mix(0.5, p.scan(CLIFF, "diff", 130 * scale, 0.3), p.scan(CLIFF, "diff", 420 * scale, 1.3))
@@ -267,7 +274,9 @@ def range_paint(value=0.47, tint=(0.88, 0.97, 1.10), low=((0.018, 0.024, 0.010),
     stone = p.mix(1.0, stone, (*tint, 1), "MULTIPLY")
     stone = p.mix(0.75, stone, p.ramp(coarse, (0.3, 0.45), (0.7, 1.0)), "MULTIPLY")
     if grass:
-        loose = p.mix(p.scan("gray_rocks", "disp", 47 * scale), (*grass[0], 1), (*grass[1], 1))
+        turf = p.mix(0.5, p.scan("aerial_grass_rock", "diff", 31 * scale, 0.5), p.scan("aerial_grass_rock", "diff", 118 * scale, 1.9))
+        loose = p.node("ShaderNodeHueSaturation", None, grass[0], grass[1], 1.0, turf).outputs[0]
+        loose = p.mix(1.0, loose, (*grass[2], 1), "MULTIPLY")
     else:
         loose = p.node("ShaderNodeHueSaturation", None, 0.7, value * 1.17, 1.0, p.scan("gray_rocks", "diff", 34 * scale)).outputs[0]
     ragged = p.sum("ADD", p.number("steep"), p.sum("MULTIPLY", p.sum("SUBTRACT", coarse, 0.5), 0.7))
@@ -275,7 +284,7 @@ def range_paint(value=0.47, tint=(0.88, 0.97, 1.10), low=((0.018, 0.024, 0.010),
     edge = p.sum("ADD", p.number("snow"), p.sum("MULTIPLY", p.sum("SUBTRACT", p.sum("ADD", crack, coarse), 1.0), -0.55))
     snow = p.ramp(edge, (0.46, 0.0), (0.56, 1.0))
     floor = p.mix(p.scan("gray_rocks", "disp", 90 * scale), (*low[0], 1), (*low[1], 1))
-    colour = p.mix(p.ramp(p.number("wood"), (0.30, 0.0), (0.50, 1.0)), p.mix(snow, stone, (0.80, 0.83, 0.88, 1)), floor)
+    colour = p.mix(p.ramp(p.number("wood"), (0.24, 0.0), (0.42, 1.0)), p.mix(snow, stone, (0.80, 0.83, 0.88, 1)), floor)
     if shore:
         level = p.node("ShaderNodeSeparateXYZ", p.node("ShaderNodeNewGeometry").outputs["Position"]).outputs[2]
         colour = p.mix(1.0, colour, p.ramp(p.sum("DIVIDE", level, 10.0), (0.05, 0.22), (0.7, 1.0)), "MULTIPLY")
@@ -294,13 +303,13 @@ def trees(level, kinds=("fir", "pine"), which="abc"):
     return [t for kind in kinds for t in kit.grab(f"{kind}_tree_01", [f"{kind}_tree_01_{k}_LOD{level}" for k in which])]
 
 
-def grow(name, land, objects, weights, start, end, apart, low, high, eye, half, shrink=1500, most=0.93):
+def grow(name, land, objects, weights, start, end, apart, low, high, eye, half, shrink=1500, most=0.93, full=2.2):
     """Trees on the land's woods from `start` to `end` metres away, where the camera can see them."""
     lines = [np.stack([x := np.arange(-(y * half + 30), y * half + 30, apart), np.full(len(x), y)], -1) for y in np.arange(start, end, apart)]
     q = np.concatenate(lines)
     q += rng.uniform(-0.5, 0.5, q.shape) * apart
     thick = land.at(land.wood, q[:, 0], q[:, 1])
-    q = q[rng.uniform(size=len(q)) < np.clip((thick - 0.28) * 2.2, 0, most)]
+    q = q[rng.uniform(size=len(q)) < np.clip((thick - 0.28) * full, 0, most)]
     h = land.at(land.z, q[:, 0], q[:, 1])
     seen = h > 0.7
     for k in np.linspace(0.04, 0.97, 30):
@@ -417,6 +426,10 @@ def begin():
     kit.start()
     light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:6])
     bpy.context.scene.cycles.sample_clamp_indirect = 6
+    if len(sys.argv) > 6:  # only a part of the picture, for a close look: left, right, bottom, top, 0 to 1
+        r = bpy.context.scene.render
+        r.use_border = True
+        r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = map(float, sys.argv[6:10])
     return light, (out, width, height, samples), 1.0 if width > 1200 else 0.6
 
 
@@ -432,3 +445,54 @@ def plain(name, colour, **look):
     p.body.inputs["Roughness"].default_value = 0.9
     wetted(p, **look)
     return p.m
+
+
+def grasses(tall=True):
+    """Scanned tufts of grass, 15 to 40 cm: (objects, how often each)."""
+    first = ("mid_a", "mid_b", "mid_c", "large_a", "large_b", "large_c") + (("tall_a", "tall_b", "tall_c") if tall else ())
+    found = kit.grab("grass_medium_01", [f"grass_medium_01_{k}_LOD0" for k in first])
+    return found + kit.grab("grass_medium_02", [f"grass_medium_02_{k}" for k in "abcde"]), [3, 3, 3, 4, 4, 4] + [2] * 3 * tall + [2] * 5
+
+
+def rocks(*assets, **look):
+    """Scanned stones a metre across, dry unless a `look` for the water is given."""
+    every = []
+    for asset in assets:
+        with bpy.data.libraries.load(f"{kit.ASSETS}/{asset}/{asset}.blend") as (there, _):
+            names = [n for n in there.objects if "LOD" not in n or "LOD0" in n]
+        for o in kit.grab(asset, names):
+            if o.type != "MESH":
+                continue
+            co = np.empty(len(o.data.vertices) * 3, "f4")
+            o.data.vertices.foreach_get("co", co)
+            co = co.reshape(-1, 3) * np.array(o.scale)
+            low, high = co.min(0), co.max(0)
+            o.data.vertices.foreach_set("co", ((co - [*((low + high) / 2)[:2], low[2]]) / max(high - low)).astype("f4").ravel())
+            o.data.update()
+            o.scale, o.rotation_euler, o.parent = (1, 1, 1), (0, 0, 0), None
+            every.append(o)
+    return every
+
+
+def tone(objects, saturation, value, tint=(1, 1, 1)):
+    """Turns a scan's colour a little toward its new surroundings."""
+    for m in {m for o in objects for m in o.data.materials if m}:
+        p = Paint("", m)
+        for n in [n for n in p.t.nodes if n.type == "TEX_IMAGE" and n.image and n.image.colorspace_settings.name == "sRGB"]:
+            to = [k.to_socket for k in n.outputs[0].links]
+            if not to:
+                continue
+            c = p.node("ShaderNodeHueSaturation", None, saturation, value, 1.0, n.outputs[0]).outputs[0]
+            c = p.mix(1.0, c, (*tint, 1), "MULTIPLY")
+            for socket in to:
+                p.put(c, socket)
+
+
+def ledge(eye, down, brink, wide=14.0, slope=0.09, bend=0.05, rough=0.16, fine=1.0, seed=6):
+    """The ground where one stands, high up: level with the feet, `down` metres under the eye, then falling away at
+    `brink` metres. Returns (object, x, y, z)."""
+    x, y = np.meshgrid(np.linspace(-wide, wide, int(700 * fine)), np.linspace(1.2, brink + 9, int(500 * fine)))
+    shape = soft((80, 160), (12, 5, 2), seed)
+    lumps = map_coordinates(shape, [(y - 1.2) / (brink + 7.8) * 79, (x + wide) / (2 * wide) * 159], order=3, mode="nearest")
+    z = eye - down - slope * (y - 3) - np.clip(y - brink - bend * x**2 - 0.5 * lumps, 0, 12) * 1.1 + rough * lumps
+    return sheet("ledge", x, y, z), x, y, z
