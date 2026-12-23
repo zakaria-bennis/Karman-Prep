@@ -10,7 +10,6 @@ vec2 stir(vec2 at, float far) {
                           sin(uTime * .7 + at.x * 43.) * .0003);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
-  if (far > 50000.) return light;
   // the crowns move in the sun, so the patches of light on the ground wander, slowly
   float down = -dir.z / max(dir.y, .01);
   vec2 floor_ = dir.xy * min(uEye / max(down, .03), 60.) / 60.;
@@ -19,7 +18,10 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
                 + (noise(floor_ * 2.6 - vec2(uTime * .0031, uTime * .0012)) - .5) * .5;
   float bright = smoothstep(.02, .22, dot(light, vec3(.33)) / mix(.10, 1., uLight));
   light *= 1. + patches * ground * mix(.18, .5, bright);
-  return airlight(light, dir, far, 9000., mix(vec3(.004, .006, .010), vec3(.50, .47, .42), uLight));
+  // the deepest shade is opened a little by day, as one does with a photograph: small gray words stand on it
+  light *= mix(1., 1.1 + 2. * exp(-dot(light, vec3(.2126, .7152, .0722)) / .05), uLight);
+  // sky and leaf alike: a dot between them is part of both, and would stand out as a speck
+  return airlight(light, dir, min(far, 160.), 9000., mix(vec3(.004, .006, .010), vec3(.50, .47, .42), uLight));
 }
 `;
 
