@@ -4,7 +4,7 @@ import { loadPlate } from "@/lib/places/plate";
 
 const shader = /* glsl */ `
 vec2 stir(vec2 at, float far) {
-  return at + sway(at, far, .05) * smoothstep(60., 10., far) + skies(at, .006);
+  return at + sway(at, far, .05) * smoothstep(45., 14., far) + skies(at, .006);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   if (far > 50000.) return light;
@@ -27,7 +27,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     through *= 1. - hidden;
     a *= 1.2;
   }
-  float sun = exp(-pow(dir.x / dir.y / uHalf + 1.2, 2.) / 1.1);
+  float sun = exp(-pow(dir.x / dir.y / uHalf - 1.2, 2.) / 1.1);
   vec3 day = mix(vec3(.46, .54, .60), vec3(1.05, .88, .62), sun);
   vec3 night = mix(vec3(.052, .074, .108), vec3(.095, .112, .138), sun * .4);
   return light * through + mix(night, day, uLight) * mist;
@@ -35,6 +35,6 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
 `;
 
 export const load = loadPlate("green-hills", {
-  shader: OPEN_LAND + "const float MIST_TOP = -205.;\n" + shader,
+  shader: OPEN_LAND + "const float MIST_TOP = -158.;\n" + shader,
   drift: [0.05, 0.03, 0.02],
 });
