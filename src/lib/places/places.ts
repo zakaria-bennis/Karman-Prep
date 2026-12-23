@@ -42,6 +42,7 @@ const SCENES: Record<(typeof PLACE_NAMES)[number], () => Promise<{ load: LoadPla
   "winter-valley": () => import("./winter-valley/scene"),
   "arctic-bay": () => import("./arctic-bay/scene"),
   "waterfall-pool": () => import("./waterfall-pool/scene"),
+  "canyon-pool": () => import("./canyon-pool/scene"),
 };
 
 export const PLACES = PLACE_NAMES.map((name) => ({ name, load: SCENES[name] }));

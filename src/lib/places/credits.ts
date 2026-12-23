@@ -177,6 +177,10 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     where: "Yosemite Valley, California",
     survey: "usgs",
   },
+  "canyon-pool": {
+    name: "The canyon pool",
+    where: "Built from scanned cliffs, stones and ferns",
+  },
   "waterfall-pool": {
     name: "The waterfall",
     where: "Built from scanned cliffs, moss and ferns",
