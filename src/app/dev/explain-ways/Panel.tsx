@@ -1,12 +1,12 @@
 "use client";
-// The explanation beside the question. It opens as a plain explanation: the answer, why theirs is wrong, why
-// the right one is right. The hands-on part is one row under it, and happens on the question itself.
+// The explanation beside the question. It opens on why they missed it and how to solve it; the choices
+// already show which one is right. The hands-on part is one row under it, and happens on the question itself.
 import { motion } from "framer-motion";
 import { useState } from "react";
 import kit from "@/components/portal-kit/kit.module.css";
 import MathText from "@/components/learn/MathText";
 import { CalculatorWalk } from "@/components/learn/quiz-shell/explain/CalculatorWalk";
-import { CHECKS, WORK, type Said } from "./content";
+import { CHECKS, ROWS, type On } from "./content";
 import { CheckIcon, TaskIcon } from "./icons";
 import styles from "./panel.module.css";
 import type { Way } from "./use-way";
@@ -15,55 +15,28 @@ const OUT = [0.16, 1, 0.3, 1] as const;
 const LINES = [
   {
     line: "3\\cdot2\\cdot\\frac{9}{\\sqrt{3}}",
-    why: "The short side, doubled for an edge, then three edges.",
+    why: "The short side, doubled for a full side, times three sides.",
   },
   { line: "18\\sqrt{3}", why: "The same number, so the answer is B." },
 ];
 
-function Answer({ letter, tone, children }: { letter: string; tone: string; children: string }) {
+/** The solution, row by row. While the student works on the figure, what is not found yet is a "?". */
+function Rows({ on, known }: { on: On; known: boolean }) {
   return (
-    <p>
-      <span className={styles.letter} data-tone={tone}>
-        {letter}
-      </span>
-      {children}
-    </p>
-  );
-}
-
-function Why({ said, is }: { said: Said; is: "right" | "wrong" }) {
-  return (
-    <section>
-      <h5>
-        Why {said.letter} is {is}
-      </h5>
-      <p>
-        <MathText text={said.why} />
-      </p>
-    </section>
-  );
-}
-
-/** The solution, line by line. While the student works on the figure, what is not found yet is a "?". */
-function Work({ known }: { known: boolean }) {
-  return (
-    <dl className={styles.work}>
-      {WORK.map(({ name, how, value }, i) => {
-        const on = known || !how;
-        return (
-          <div key={name}>
-            <dt>{name}</dt>
-            <motion.dd
-              key={String(on)}
-              initial={known && how ? { opacity: 0, y: 6 } : false}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3, delay: i * 0.2, ease: OUT }}
-            >
-              {on ? <MathText text={`\\(${how ? `${how} = ` : ""}${value}\\)`} /> : "?"}
-            </motion.dd>
-          </div>
-        );
-      })}
+    <dl className={styles.rows} data-on={on}>
+      {ROWS[on].map(({ name, is }, i) => (
+        <div key={name}>
+          <dt>{name}</dt>
+          <motion.dd
+            key={String(known)}
+            initial={known ? { opacity: 0, y: 6 } : false}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, delay: i * 0.12, ease: OUT }}
+          >
+            {known ? <MathText text={is} /> : "?"}
+          </motion.dd>
+        </div>
+      ))}
     </dl>
   );
 }
@@ -96,7 +69,7 @@ function Doing({ way }: { way: Way }) {
           <MathText text={way.cue} />
         </p>
       </section>
-      {way.on === "reading" ? <Checks way={way} /> : <Work known={false} />}
+      {way.on === "reading" ? <Checks way={way} /> : <Rows on={way.on} known={false} />}
     </>
   );
 }
@@ -160,43 +133,45 @@ export function Panel({ way }: { way: Way }) {
             <CalculatorWalk lines={LINES} auto />
           </div>
         ) : (
-          <>
-            <div className={styles.answers}>
-              <Answer letter={lesson.right.letter} tone="right">
-                Correct answer
-              </Answer>
-              <Answer letter={lesson.yours.letter} tone="wrong">
-                Your answer
-              </Answer>
-            </div>
-            <div className={styles.body} key={doing ? "doing" : "read"}>
-              {doing ? (
-                <Doing way={way} />
-              ) : (
-                <>
-                  <Why said={lesson.yours} is="wrong" />
-                  <Why said={lesson.right} is="right" />
-                  {on === "math" && <Work known />}
-                  {step === 3 && (
-                    <section>
-                      <h5>Next time</h5>
-                      <p>
-                        <MathText text={lesson.carry} />
-                      </p>
-                    </section>
-                  )}
-                  <p className={styles.others}>
-                    Tap {on === "reading" ? "B or D" : "A or C"} to see why it&apos;s wrong.
+          <div className={styles.body} key={doing ? "doing" : "read"}>
+            {doing ? (
+              <Doing way={way} />
+            ) : (
+              <>
+                <section>
+                  <h5>Why {lesson.yours.letter} is wrong</h5>
+                  <p>
+                    <MathText text={lesson.yours.why} />
                   </p>
-                </>
-              )}
-            </div>
-          </>
+                </section>
+                <section>
+                  <h5>How to solve it</h5>
+                  <p>
+                    <MathText text={lesson.how} />
+                  </p>
+                  <Rows on={on} known />
+                  {lesson.so && <p>{lesson.so}</p>}
+                </section>
+                {step === 3 && (
+                  <section>
+                    <h5>Next time</h5>
+                    <p>
+                      <MathText text={lesson.carry} />
+                    </p>
+                  </section>
+                )}
+                <p className={styles.others}>
+                  Tap {on === "reading" ? "B or D" : "A or C"} to see why it&apos;s wrong.
+                </p>
+              </>
+            )}
+          </div>
         )}
       </div>
 
       <div
         className={styles.task}
+        data-doing={doing || undefined}
         data-kind={step === 3 ? "mixed" : on === "reading" ? "rw" : "math"}
       >
         <TaskIcon of={step === 3 ? "again" : on} />

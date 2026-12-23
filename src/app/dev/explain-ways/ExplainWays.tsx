@@ -87,7 +87,9 @@ export default function ExplainWays({ on, night }: { on: On; night: boolean }) {
   // what the step is about comes into view: on a phone the panel covers half the question
   const { step } = way;
   useEffect(() => {
-    if (!hosts || step === 0 || step === 3) return;
+    // the solved figure is part of the solution, so on a phone it is in view from the start
+    const figure = on === "math" && step === 0 && matchMedia("(max-width: 700px)").matches;
+    if (!hosts || step === 3 || (step === 0 && !figure)) return;
     const part =
       on === "math"
         ? hosts.figure.firstElementChild
@@ -127,7 +129,7 @@ export default function ExplainWays({ on, night }: { on: On; night: boolean }) {
         <>
           {hosts.passage &&
             createPortal(<Passage way={way} className={hosts.para} />, hosts.passage)}
-          {on === "math" && way.step > 0 && createPortal(<Board way={way} />, hosts.figure)}
+          {on === "math" && createPortal(<Board way={way} />, hosts.figure)}
           {hosts.rows.map(({ letter, row, text }) => (
             <span key={letter} hidden>
               {createPortal(<InChoice way={way} letter={letter} />, text)}

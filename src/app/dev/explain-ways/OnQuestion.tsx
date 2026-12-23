@@ -21,7 +21,7 @@ export function Passage({ way, className }: { way: Way; className: string }) {
       <p className={`${className} ${styles.text}`} data-live={live || undefined}>
         {PIECES.map((p, i) => {
           if (p.still) return <span key={i}>{p.text}</span>;
-          const lit = !!p.check && (way.step === 3 || way.found.includes(p.check));
+          const lit = !!p.check && (way.solved || way.found.includes(p.check));
           const state = lit ? "right" : live && way.help && p.check ? "hint" : undefined;
           return live ? (
             <span
@@ -144,8 +144,8 @@ function Tiles({ way }: { way: Way }) {
 export function Board({ way }: { way: Way }) {
   const { reduced } = useShellMotion();
   const { step, corner, move } = way;
-  const slip = move === "times";
-  const done = step === 3;
+  const done = way.solved;
+  const slip = move === "times" && !done;
   const right = X + (slip ? SLIP : HALF);
   const glide = { duration: reduced ? 0 : 0.9, ease: EASE };
   const draw = (delay: number) => ({
@@ -215,8 +215,9 @@ export function Board({ way }: { way: Way }) {
         <Tag x={X - 13} y={(TOP + BASE) / 2 + 12} on={corner === "side" ? "good" : undefined}>
           {"\\(9\\)"}
         </Tag>
-        {!done &&
-          corners.map(([c, x, y, name]) => (
+        {corners
+          .filter(([c]) => !done || c !== "foot")
+          .map(([c, x, y, name]) => (
             <motion.button
               key={c}
               type="button"
@@ -234,14 +235,14 @@ export function Board({ way }: { way: Way }) {
               <MathText text={`\\(${name}\\)`} />
             </motion.button>
           ))}
-        {move === "times" && (
+        {slip && (
           <Tag x={X + SLIP / 2} y={BASE + 19} on="bad">
             {"\\(9\\sqrt{3} \\approx 15.6\\)"}
           </Tag>
         )}
-        {(move === "over" || done) && (
-          <Tag x={X} y={BASE + 19} on="good">
-            {"\\(6\\sqrt{3}\\)"}
+        {done && (
+          <Tag x={X + HALF / 2} y={BASE + 19} on="good">
+            {"\\(3\\sqrt{3}\\)"}
           </Tag>
         )}
         {done && (

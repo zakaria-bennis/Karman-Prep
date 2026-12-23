@@ -89,6 +89,8 @@ export function useWay(on: On) {
     on,
     lesson,
     step,
+    /** The solution is up on the question: before the hands-on part, and after it. */
+    solved: step === 0 || step === 3,
     found,
     opened,
     tested,

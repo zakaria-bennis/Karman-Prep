@@ -5,13 +5,13 @@ import math from "../explanation-layouts/skills/m-right-triangles.json";
 
 export type On = "reading" | "math";
 
-export type Said = { letter: string; why: string };
-
 export type Lesson = {
   sample: LayoutSample;
-  /** What they answered and why it fails, then the right one and why it holds. */
-  yours: Said;
-  right: Said;
+  /** What they picked, and why it fails. */
+  yours: { letter: string; why: string };
+  /** How to solve it: a line, the solution's rows (`ROWS`), and what they add up to. */
+  how: string;
+  so?: string;
   /** A line for each choice, shown inside it when it is tapped. */
   inChoice: Record<string, string>;
   task: string;
@@ -29,38 +29,33 @@ export const LESSONS: Record<On, Lesson> = {
     sample: bare(reading),
     yours: {
       letter: "A",
-      why: "It explains only the knots. She also checks the life vests and the forecast.",
+      why: "A is only about the ropes. The captain also checks the life vests and the forecast.",
     },
-    right: {
-      letter: "C",
-      why: "It covers all three checks. Each one was already fine, and she checked anyway.",
-    },
+    how: "Look at each thing she checks. Every one was already fine.",
+    so: "Nothing was wrong, and she checked anyway. That is C.",
     inChoice: {
       A: "Explains only the knots.",
       B: "The forecast hadn't changed, and she laughs. She isn't afraid.",
-      C: "Covers all three checks.",
+      C: "Fits all three: the knots, the vests and the forecast.",
       D: "She is careful, but the text never gives her a problem to hide.",
     },
-    task: "See it in the passage",
+    task: "Find it yourself",
     carry: "List what the person does. The main idea covers the whole list.",
   },
   math: {
     sample: bare(math),
     yours: {
       letter: "D",
-      why: "It multiplies 9 by \\(\\sqrt{3}\\). That makes the short side longer than the height.",
+      why: "You multiplied 9 by \\(\\sqrt{3}\\). The short side has to be shorter than the height, so you divide.",
     },
-    right: {
-      letter: "B",
-      why: "The height is \\(\\sqrt{3}\\) times the short side, so divide 9 by \\(\\sqrt{3}\\).",
-    },
+    how: "The height cuts the triangle in half. In each half, the height is \\(\\sqrt{3}\\) times the short side.",
     inChoice: {
-      A: "Uses 9 as an edge. The slanted edge is longer than the height.",
-      B: "Three edges of \\(6\\sqrt{3}\\).",
+      A: "Uses 9 as a full side. The slanted side is longer than the height.",
+      B: "Three sides of \\(6\\sqrt{3}\\).",
       C: "Puts 9 across from \\(30^\\circ\\). It is across from \\(60^\\circ\\).",
       D: "Multiplies by \\(\\sqrt{3}\\) where it should divide.",
     },
-    task: "See it on the triangle",
+    task: "Build it yourself",
     carry: "Find the angle your number is across from before you touch \\(\\sqrt{3}\\).",
   },
 };
@@ -97,10 +92,16 @@ export const COVERS: Record<string, string[]> = {
 export const CHECKS = ["Knots", "Vests", "Forecast"] as const;
 export type Check = (typeof CHECKS)[number];
 
-/** The solution, a line for each length. The board's height is given. */
-export const WORK: { name: string; how?: string; value: string }[] = [
-  { name: "Height", value: "9" },
-  { name: "Short side", how: "9 \\div \\sqrt{3}", value: "3\\sqrt{3}" },
-  { name: "Edge", how: "2 \\cdot 3\\sqrt{3}", value: "6\\sqrt{3}" },
-  { name: "Perimeter", how: "3 \\cdot 6\\sqrt{3}", value: "18\\sqrt{3}" },
-];
+/** The solution, a row for each thing found. */
+export const ROWS: Record<On, { name: string; is: string }[]> = {
+  reading: [
+    { name: "Knots", is: "Her crew had tied them." },
+    { name: "Life vests", is: "The number was painted on the locker." },
+    { name: "Forecast", is: "It had not changed since breakfast." },
+  ],
+  math: [
+    { name: "Short side", is: "\\(9 \\div \\sqrt{3} = 3\\sqrt{3}\\)" },
+    { name: "Full side", is: "\\(2 \\cdot 3\\sqrt{3} = 6\\sqrt{3}\\)" },
+    { name: "Perimeter", is: "\\(3 \\cdot 6\\sqrt{3} = 18\\sqrt{3}\\)" },
+  ],
+};

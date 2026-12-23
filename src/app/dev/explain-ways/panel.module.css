@@ -58,7 +58,7 @@
     inset 0 1px 0 1px var(--glass-shine);
 }
 
-/* ---- the name of the panel, then the two answers ---- */
+/* ---- the name of the panel ---- */
 .head {
   display: flex;
   min-height: 52px;
@@ -70,35 +70,6 @@
   font: 400 26px/1.15 var(--font-serif);
   letter-spacing: -0.01em;
 }
-.answers {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 28px;
-  padding-bottom: 20px;
-  border-bottom: 1px solid var(--lens-edge);
-}
-.answers > p {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-weight: 600;
-}
-.letter {
-  display: grid;
-  width: 32px;
-  height: 32px;
-  place-items: center;
-  border-radius: 50%;
-  color: #14121c;
-  font-weight: 700;
-}
-.letter[data-tone="right"] {
-  background: #3ddc84;
-}
-.letter[data-tone="wrong"] {
-  background: #ff6b5b;
-}
-
 /* ---- the explanation itself ---- */
 .body {
   display: grid;
@@ -131,20 +102,27 @@
   font-size: 15px;
   opacity: 0.85;
 }
-.work > div {
+.stack .rows {
+  margin: 12px 0;
+  border-block: 1px solid var(--hover);
+}
+.rows > div {
   display: grid;
-  grid-template-columns: 108px minmax(0, 1fr);
-  min-height: 42px;
+  grid-template-columns: 96px minmax(0, 1fr);
+  min-height: 46px;
   align-items: center;
 }
-.work > div + div {
+.rows > div + div {
   border-top: 1px solid var(--hover);
 }
-.work dt {
-  font-size: 15px;
+.rows dt {
+  font-weight: 600;
 }
-.work dd {
-  font-size: 18px;
+.rows[data-on="math"] dd {
+  font-size: 19px;
+}
+.stack .rows:last-child {
+  margin-bottom: 0;
 }
 
 /* ---- the two ways, in the portal's tray with its sliding lens ---- */
@@ -335,16 +313,6 @@
   .head h4 {
     font-size: 22px;
   }
-  .answers {
-    gap: 8px 20px;
-    padding-bottom: 12px;
-    font-size: 15px;
-  }
-  .letter {
-    width: 28px;
-    height: 28px;
-    font-size: 14px;
-  }
   .body {
     gap: 14px;
     padding-top: 0;
@@ -358,20 +326,19 @@
     min-height: 72px;
     gap: 4px;
   }
-  /* the next step is always in reach */
+  /* never over the solution; only the step in hand stays in reach */
   .task {
+    min-height: 68px;
+    padding-block: 10px;
+  }
+  .task[data-doing] {
     position: sticky;
     bottom: 0;
     z-index: 1;
-    min-height: 68px;
-    padding-block: 10px;
     background: color-mix(in srgb, var(--kind) 40%, var(--under));
   }
 }
 @media (max-width: 700px) {
-  .stack[data-keys] .task {
-    position: static;
-  }
   .keys > div[data-auto] {
     min-height: 476px;
   }
