@@ -44,10 +44,11 @@ Tutors type nothing. They teach and assign homework. What happened in a session 
 
 ## The model
 
-DeepSeek V4.1 Flash, through `AI_API_URL` and `AI_MODEL`, so another host of the same model is a setting and not a
-change of code. DeepSeek's own service stores data in China, may train on what it is sent, and says it does not
-knowingly process children's data. Hosts in the United States run the same model without training on it, for
-somewhat more. **The founder chooses the host before anything goes on**, since most students are under 18.
+DeepSeek V4.1 Flash, run by DeepSeek itself (founder, 2026-12-23, having been told of the hosts in the United States).
+DeepSeek stores data in China, may train on what it is sent, asks that under-18s read its terms with a guardian, and
+says it does not knowingly process children's data. So what is sent stays small: the question, its explanation, what
+the student asked and one-line notes, with no name, email or account id. `AI_API_URL` and `AI_MODEL` can point at
+another host of the same model without a change of code.
 
 Not moved: the after-hours chat, the home page's question bar and chat checks stay on Claude Haiku, which costs less.
 Status updates to parents and the remix stay on Claude Opus.
@@ -71,7 +72,7 @@ real session's transcript.
 
 To add with the switches, not before:
 
-> **[The chosen host].** AI: answers questions students ask about a question they missed, and reads transcripts of
+> **DeepSeek (China).** AI: answers questions students ask about a question they missed, and reads transcripts of
 > sessions and classes, with names removed, to note which SAT ideas a student finds hard.
 >
 > **Cloudflare.** Speech: when a student chooses to talk to the tutor, turns their words into text and the reply
