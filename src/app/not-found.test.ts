@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { SITE } from "@/lib/marketing/site-copy";
 
 const read = (file: string) => readFileSync(join(process.cwd(), "src/app", file), "utf8");
 const imports = (source: string) =>
@@ -15,10 +16,21 @@ describe("the app-wide 404 page", () => {
     }
   });
 
-  it("keeps the painting out of what every route loads", () => {
-    const loader = readFileSync(join(process.cwd(), "src/components/lost/LostMist.tsx"), "utf8");
-    expect(imports(loader)).toEqual(["react"]);
-    expect(loader).toContain('import("./paint-mist")');
+  it("keeps the stars and the fox out of what every route loads", () => {
+    const lost = (file: string) =>
+      readFileSync(join(process.cwd(), "src/components/lost", file), "utf8");
+    expect(imports(lost("LateAdrift.tsx"))).toEqual(["react", "./Adrift"]);
+    expect(lost("LateAdrift.tsx")).toContain('import("./late")');
+    expect(imports(lost("Adrift.tsx"))).toEqual(["react", "@/components/shared/KarmanLogo"]);
+    for (const screen of ["not-found.tsx", "error.tsx", "global-error.tsx"])
+      for (const path of imports(read(screen)))
+        expect(path, screen).not.toMatch(/\.css$|lost\/(late|scene)$|site-copy|components\/site\//);
+  });
+
+  it("says the site's own words for a missing page", () => {
+    const page = read("not-found.tsx");
+    for (const word of ["title", "text", "home"])
+      expect(page).toContain(`"${SITE[`not found ${word}`]}"`);
   });
 
   it("leaves the marketing styles to the (site) layout alone", () => {
