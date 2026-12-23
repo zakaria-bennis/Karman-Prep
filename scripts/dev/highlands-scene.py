@@ -52,14 +52,14 @@ wide = m.slope(land, side, ahead, 30)
 # rock breaks through where the ground is steep, or where the laser found it broken
 broken = np.abs(z - m.gaussian_filter(z, 5)) + np.abs(lean - wide) * 0.03
 bare = np.clip((lean - 40) / 22 + (broken - 0.55) * 0.35, 0, 1) * np.clip((ahead - 700) / 400, 0, 1)
-scree = np.clip((wide - 24) / 9, 0, 1) * np.clip((0.62 - land.leafy(side, ahead)) / 0.2, 0, 1)
+scree = np.clip((wide - 24) / 9, 0, 1) * np.clip((0.66 - land.leafy(side, ahead)) / 0.2, 0, 1) * np.clip(0.45 + 0.8 * m.over(small, side * 0.9 + ahead * 0.12, ahead * 0.10, 260), 0.05, 1.3)
 # the true ribs, ledges and cracks, as far apart as the laser saw them, brought out as low sun and a sharp lens would
 broken_up = np.clip(0.45 + 0.5 * m.over(blot, side + z, ahead * 0.5 + z, 420) + 0.35 * m.over(small, side + 0.5 * z, z, 170), 0, 1.5)  # slabs here, shattered there
 ribs, edges = land.stands_out(side, ahead, 7), land.stands_out(side, ahead, 2.2)
 z += np.clip(bare * 1.8, 0, 1) * np.clip((3050 - ahead) / 250, 0, 1) * (np.clip(ribs, -4, 4) * 0.16 + np.clip(edges, -1.5, 1.5) * 0.35 + broken_up * m.craggy(m.crags(smooth=45), side, ahead, z, ((95, 1.3), (31, 0.55))))
 ledge = np.clip((44 - m.slope(land, side, ahead, 1.6)) / 12, 0, 1)
 brooks, dry = brook(side, ahead), rises(side, ahead)
-turf = m.sheet("land", side, ahead, z, [("scree", scree), ("ledge", ledge), ("line", np.clip((z - 250) / 330, 0, 1)), ("rib", np.clip(0.5 + ribs / 5 + edges / 3, 0, 1)), ("brook", brooks), ("dry", np.clip(0.5 + 0.5 * dry, 0, 1)), ("bare", bare), ("damp", np.clip(0.5 + m.hollow(land, side, ahead, 9) * 0.5, 0, 1)), ("blot", np.clip(0.5 + 0.24 * m.over(blot, side, ahead, 1300) + 0.2 * m.over(small, side, ahead, 420), 0, 1)), ("far", np.clip((ahead - 60) / 500, 0, 1))])
+turf = m.sheet("land", side, ahead, z, [("scree", scree), ("ledge", ledge), ("hag", np.clip(-land.stands_out(side, ahead, 2.2) * 3.2, 0, 1) * np.clip((40 - wide) / 10, 0, 1)), ("path", np.exp(-(((side - 38 - ahead * 0.055 - 26 * np.sin(ahead / 170) - 9 * np.sin(ahead / 47)) / 1.5) ** 2)) * np.clip((ahead - 90) / 60, 0, 1) * np.clip((1500 - ahead) / 200, 0, 1)), ("line", np.clip((z - 250) / 330, 0, 1)), ("rib", np.clip(0.5 + ribs / 5 + edges / 3, 0, 1)), ("brook", brooks), ("dry", np.clip(0.5 + 0.5 * dry, 0, 1)), ("bare", bare), ("damp", np.clip(0.5 + m.hollow(land, side, ahead, 9) * 0.5, 0, 1)), ("blot", np.clip(0.5 + 0.24 * m.over(blot, side, ahead, 1300) + 0.2 * m.over(small, side, ahead, 420), 0, 1)), ("far", np.clip((ahead - 60) / 500, 0, 1))])
 p = m.Paint("land")
 true = p.seen(land)
 fine, crack, coarse = p.relief("marble_cliff_05", 19, 2.1), p.relief("marble_cliff_05", 53, 0.4), p.relief("marble_cliff_05", 170, 1.1)
@@ -74,6 +74,8 @@ moor = p.mix(p.sum("MULTIPLY", p.number("far"), 0.28), moor, p.tone(true, 0.44, 
 for grain, low, high in ((tuft, 0.66, 1.2), (turfy, 0.70, 1.15)):
     moor = p.mix(1.0, moor, p.ramp(grain, (0.3, low), (0.7, high)), "MULTIPLY")
 moor = p.mix(1.0, moor, p.ramp(p.number("damp"), (0.3, 1.18), (0.85, 0.45)), "MULTIPLY")
+moor = p.mix(p.ramp(p.number("hag"), (0.25, 0.0), (0.6, 0.9)), moor, (0.020, 0.016, 0.013, 1))  # black peat, where the turf has broken
+moor = p.mix(p.ramp(p.number("path"), (0.3, 0.0), (0.7, 0.85)), moor, (0.190, 0.165, 0.140, 1))
 banks = p.mix(p.relief("marble_cliff_05", 5, 0.2), (0.050, 0.045, 0.042, 1), (0.255, 0.240, 0.225, 1))  # washed stones
 moor = p.mix(p.ramp(p.sum("ADD", p.number("brook"), p.sum("MULTIPLY", p.sum("SUBTRACT", fine, 0.5), 0.35)), (0.12, 0.0), (0.30, 0.85)), moor, banks)
 loose = p.mix(p.relief("marble_cliff_05", 9, 0.7), (0.060, 0.056, 0.054, 1), (0.200, 0.185, 0.175, 1))
@@ -151,7 +153,9 @@ m.spread("rocks", rocks, x, y, ground, 0.35 + 2.6 * rng.uniform(size=len(x)) ** 
 # ---- broken stone under the cliffs, thinning down the slope
 x, y = m.places(800, 3000, 4.2, HALF, 5)
 tilt = m.slope(land, x, y, 14)
-ok = rng.uniform(size=len(x)) < np.clip((tilt - 19) / 26, 0, 0.75) * np.clip((0.70 - land.leafy(x, y)) / 0.22, 0.03, 1) * np.clip((62 - tilt) / 12, 0, 1)
+ok = rng.uniform(size=len(x)) < np.clip((tilt - 19) / 26, 0, 0.75) * np.clip((0.70 - land.leafy(x, y)) / 0.22, 0.03, 1) * np.clip((62 - tilt) / 12, 0, 1) * (ground(x, y) < 520)  # none on the skyline, where they would stand like teeth
+fans = m.over(small, x * 0.9 + y * 0.12, y * 0.10, 260)  # it lies in fans below the gullies
+ok &= rng.uniform(size=len(x)) < np.clip(0.35 + fans * 0.9, 0.03, 1)
 x, y = x[ok], y[ok]
 print("broken stone", len(x), flush=True)
 m.spread("broken stone", rocks, x, y, ground, 0.35 + 2.6 * rng.uniform(size=len(x)) ** 5, None, 0.2, 0.7, 0.3)

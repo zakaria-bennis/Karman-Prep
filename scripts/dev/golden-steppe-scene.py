@@ -21,7 +21,7 @@ kit.start()
 SURVEYS = ["CO_SanLuisJuanMiguel_2020_D20", "CO_ParkFremontCuster_2018_C21", "CO_EasternColorado_2018_A18"]
 land = m.Truth(37.9769, -105.7742, 87.0, ["13/S/DC/2024/11/S2A_13SDC_20241101_0_L2A"], 27000, tall=1.12)
 land.sharpen(SURVEYS, 13, (-9500, 9500, 7000, 25000), 4.0).unlit(167.4, 36.0)
-land.aerial((-3200, 3200, 100, 7700), 1.0, 420).aerial((-7600, 7600, 7000, 18500), 2.5)
+land.aerial((-3200, 3200, 100, 7700), 1.0, 420).aerial((-6600, 6600, 7000, 17800), 1.5)
 lump, swell, blot, small = m.soft(12, 3), m.soft(26, 4), m.soft(9, 6), m.soft(5, 7)
 
 
@@ -29,8 +29,9 @@ def ground(x, y):
     """The true steppe, seen from a low rise in it; near by, the swells a survey is too coarse for."""
     r = np.hypot(x, y)
     near = np.exp(-r / 1500)
-    rise = 15 * np.exp(-((r / 105) ** 2)) + 7 * np.exp(-(((x - 60) / 70) ** 2) - ((y - 120) / 90) ** 2)
-    return land(x, y) * np.clip((r - 200) / 1800, 0, 1) + rise + near * (m.over(lump, x, y, 50) * 0.10 + m.over(swell, x, y, 420) * 0.9) - BASE
+    # it flattens out as it falls and has no crest: nothing lies hidden behind an edge, and grass turns to plain bit by bit
+    rise = 19 * np.exp(-r / 560) + 1.3 * np.exp(-(((x - 60) / 90) ** 2) - ((y - 130) / 110) ** 2)
+    return land(x, y) * np.clip((r - 200) / 1800, 0, 1) + rise + near * (m.over(lump, x, y, 50) * 0.10 + m.over(swell, x, y, 420) * 0.55) - BASE
 
 
 BASE = 0.0
@@ -96,9 +97,22 @@ def grass(lod, thin, big):
     ]
 
 
-m.carpet("grass", [(1.2, 8, 0.6, 4, grass(0, 1, 1)), (8, 45, 1.7, 4, grass(1, 0.8, 1)), (45, 190, 4, 3, grass(2, 0.32, 1.3)), (190, 1500, 12, 2, grass(2, 0.07, 2.0))], ground, EYE, HALF)
-# it thins out over two kilometres, and ends nowhere
-m.carpet("last grass", [(1400, 4200, 17, 2, grass(2, 0.022, 2.8))], ground, EYE, HALF, lambda x, y: rng.uniform(size=len(x)) < np.clip((4300 - y) / 2900 + 0.4 * m.over(small, x * 0.4, y, 700), 0, 1))
+def flattened(x, y):
+    """Where wind, snow and cattle have laid the grass down or eaten it: swathes, not spots."""
+    return m.over(blot, x + 40, y * 0.55, 130) * 0.65 + m.over(small, x, y * 0.6, 45) * 0.45 + m.over(blot, x, y * 0.5 + 900, 700) * 0.35 > 0.30
+
+
+def low(lod, thin, big):
+    return grass(lod, thin * 0.9, big * 0.45)
+
+
+def stands(x, y):
+    """Fewer and fewer tall patches from three hundred metres on, with bare ground between; the last ones two kilometres out."""
+    return rng.uniform(size=len(x)) < np.clip(1.25 - y / 1500 + 0.45 * m.over(small, x, y * 0.4, 420), 0, 1)
+
+
+m.carpet("grass", [(1.2, 8, 0.6, 4, grass(0, 1, 1)), (8, 45, 1.7, 4, grass(1, 0.8, 1)), (45, 190, 3.2, 4, grass(2, 0.34, 1.25)), (190, 700, 6, 4, grass(2, 0.10, 1.7)), (700, 2300, 11, 3, grass(2, 0.04, 2.2))], ground, EYE, HALF, lambda x, y: ~flattened(x, y) & stands(x, y), vary=0.5)
+m.carpet("low grass", [(1.2, 8, 0.6, 3, low(0, 1, 1)), (8, 45, 1.7, 3, low(1, 0.8, 1.1)), (45, 190, 3.2, 3, low(2, 0.40, 1.5)), (190, 900, 6, 3, low(2, 0.12, 2.2))], ground, EYE, HALF, lambda x, y: flattened(x, y) & stands(x, y), vary=0.5)
 bush = kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD2" for k in "cdefg"])
 m.freshen(bush, 0.49, 0.6, 1.1)
 x, y = m.places(40, 2600, 13, HALF, 20)
@@ -144,5 +158,5 @@ m.spread("rocks", rocks, x[ok], y[ok], ground, 0.4 + 1.3 * rng.uniform(size=ok.s
 if light == "night":
     m.photographed("qwantani_moonrise_puresky", -104, 21, 4.4, (0.94, 0.97, 1.0), 0.10, stars=False, angle=0.5)
 else:
-    m.photographed("kloppenheim_03_puresky", -116, 21, 7.0, (1, 0.87, 0.69), 0.66, clouds=-72)
+    m.photographed("kloppenheim_03_puresky", -114, 16, 8.0, (1, 0.84, 0.63), 0.56, clouds=-72)
 m.shoot(out, width, height, samples, EYE, PITCH, HALF, light == "night")
