@@ -2,7 +2,7 @@
 Survey, public domain); scanned rock and trees (Poly Haven, CC0). public/places/crater-lake/CREDITS.md
 
     for l in day night; do python scripts/dev/crater-lake-scene.py $l /tmp/crater/$l.exr 1920 1200 48; done
-    python scripts/dev/lakes-plate.py crater-lake /tmp/crater eye=347 pitch=-8 half=33 day=1.5 night=0.7 soften=3
+    python scripts/dev/lakes-plate.py crater-lake /tmp/crater eye=347 pitch=-8 half=33 day=1.5 night=0.6 soften=3
 """
 import importlib
 import os
