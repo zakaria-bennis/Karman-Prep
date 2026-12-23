@@ -1,6 +1,6 @@
 "use server";
 
-// After a session: the status (draft, send), the session's transcript or notes, and Zoom's Start.
+// After a session: the status (draft, send), the session's transcript, and Zoom's Start.
 // Each action reads the tutor again, checks the session is theirs (ownsBooking), validates its
 // input with Zod, and refuses while an admin is only viewing as the tutor. Transcripts are private:
 // they are read only here, by the session's tutor, and never reach a student or parent.
@@ -19,7 +19,6 @@ import {
   type StatusDraft,
 } from "@/lib/tutor-portal/status-server";
 import { consumeTokenForBooking } from "@/lib/supabase/queries/tokens";
-import { parseTranscript, transcriptText } from "@/lib/tutor-portal/transcript";
 import { pullZoomTranscript, zoomMeeting } from "@/lib/tutor-portal/zoom";
 import type { Done } from "./actions";
 
@@ -138,51 +137,7 @@ export async function actionNoShow(input: z.infer<typeof absentSchema>): Promise
 }
 
 // ---------------------------------------------------------------------------------------------
-// A session's transcript or notes, from any notetaker
-
-const transcriptSchema = z.object({
-  bookingId,
-  body: z.string().trim().min(20).max(200_000),
-  source: z.enum(["paste", "upload"]),
-});
-
-export async function actionSaveTranscript(input: z.infer<typeof transcriptSchema>): Promise<Done> {
-  const parsed = transcriptSchema.safeParse(input);
-  if (!parsed.success)
-    return { ok: false, error: "Paste the transcript or notes (a few lines at least)." };
-  const caller = await tutorWriter();
-  if (typeof caller === "string") return { ok: false, error: caller };
-  const booking = await ownsBooking(caller, parsed.data.bookingId);
-  if (!booking) return { ok: false, error: NOT_YOURS };
-  return keep(
-    caller.userId,
-    parsed.data.bookingId,
-    booking.studentId,
-    parsed.data.source,
-    transcriptText(parseTranscript(parsed.data.body))
-  );
-}
-
-async function keep(
-  tutorUserId: string,
-  booking: string,
-  studentUserId: string,
-  source: "paste" | "upload" | "fireflies" | "zoom",
-  body: string
-): Promise<Done> {
-  const { error } = await db()
-    .from("session_transcripts")
-    .insert({
-      tutor_user_id: tutorUserId,
-      student_user_id: studentUserId,
-      booking_id: booking,
-      source,
-      body: body.slice(0, 200_000),
-    });
-  return error
-    ? { ok: false, error: "That didn't save. Try again." }
-    : { ok: true, value: undefined };
-}
+// A session's transcript, fetched from the tutor's own Zoom or Fireflies
 
 const fetchSchema = z.object({ bookingId, from: z.enum(["fireflies", "zoom"]) });
 
@@ -207,7 +162,18 @@ export async function actionFetchTranscript(input: z.infer<typeof fetchSchema>):
   if (!key) return { ok: false, error: "Add your Fireflies key in Account first." };
   const text = await firefliesNear(key, booking.start).catch(() => null);
   if (!text) return { ok: false, error: none };
-  return keep(caller.userId, parsed.data.bookingId, booking.studentId, "fireflies", text);
+  const { error } = await db()
+    .from("session_transcripts")
+    .insert({
+      tutor_user_id: caller.userId,
+      student_user_id: booking.studentId,
+      booking_id: parsed.data.bookingId,
+      source: "fireflies",
+      body: text.slice(0, 200_000),
+    });
+  return error
+    ? { ok: false, error: "That didn't save. Try again." }
+    : { ok: true, value: undefined };
 }
 
 // ---------------------------------------------------------------------------------------------

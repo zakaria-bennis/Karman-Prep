@@ -37,7 +37,7 @@ export const PORTAL_FACTS = [
   `A full-length practice exam can be started on any day. A student can start at most ${EXAMS_PER_WEEK} in any 7 days, counted from the time each one was started. The placement exam can always be started.`,
   "Cohort and private students take one full-length practice exam every week. They cannot start one on the day of a live class or tutoring session.",
   "A skill has four levels: Not started, Learning, Understanding, Proficient. A skill set is 8 questions and can move a skill up one level at a time.",
-  "The Daily 10 is ten questions a day across a student's skills. The challenge question is one hard question a day.",
+  "The Daily 10 is ten questions a day across a student's skills. The Challenge is two hard questions a day, one Math and one Reading and Writing.",
   "Homework is assigned by the tutor: skill sets, strategy quizzes, flashcards and time trials. Late homework closes and shows as missing.",
   "The Mistake Log keeps every question a student has answered, with bookmarks and flags. A bookmarked or flagged question can be sent into a chat to ask about it.",
   "Chat is for working questions out together. Sharing answers, contact details or social accounts is not allowed.",

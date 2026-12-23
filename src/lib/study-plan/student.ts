@@ -9,6 +9,7 @@ import { TRIAL_FLOOR } from "@/lib/student/time-trial";
 import type { PlanAnswer } from "@/lib/student-profile/evidence";
 import { profileOf } from "@/lib/student-profile/profile";
 import { isStrong, notKnown, skillsNow } from "./read";
+import { openNotes, type StudentNote } from "@/lib/student-memory/notes";
 import type { PlanRun } from "./work";
 
 /** A score the portal knows: a level check's prediction or a full-length exam's. */
@@ -106,6 +107,8 @@ export function studentOf(input: {
   satDate: string | null;
   choice: StudyChoice | null;
   packs: readonly string[];
+  /** What Karman remembers of how they think (src/lib/student-memory). */
+  notes?: readonly StudentNote[];
 }): Student {
   const exams = [...input.exams].sort((a, b) => a.completed_at.localeCompare(b.completed_at));
   const [before, last] = [exams.at(-2), exams.at(-1)];
@@ -127,6 +130,7 @@ export function studentOf(input: {
       last && last.completed_at >= since
         ? Object.fromEntries(last.reinforce.map((r) => [r.skillId, r.points]))
         : undefined,
+    noted: openNotes(input.notes ?? [], input.answers, input.today),
   });
   const score = [...input.scores].sort((a, b) => a.at.localeCompare(b.at)).at(-1);
   const strong = (section?: number) => isStrong(section ?? null, score?.total ?? null, input.goal);

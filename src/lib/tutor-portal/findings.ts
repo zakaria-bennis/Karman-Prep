@@ -5,6 +5,7 @@
 // The profile only ever says what most likely happened, so the words here do too ("look like
 // guesses"). Tutors and admins read this; the student and the parents never do.
 import { SKILLS72, type Section72 } from "@/lib/skills/ids72";
+import { openNotes, type StudentNote } from "@/lib/student-memory/notes";
 import type { PlanAnswer } from "@/lib/student-profile/evidence";
 import { profileOf, type Habit } from "@/lib/student-profile/profile";
 import type { Reading } from "@/lib/student-profile/skill";
@@ -58,6 +59,8 @@ const WORDS: Record<Reading, { says: string; todo: string } | null> = {
 };
 export const readingWords = (r: Reading) => WORDS[r];
 
+const sentence = (line: string) => line.charAt(0).toUpperCase() + line.slice(1);
+
 /** Well over the usual time on what they get right. */
 const SLOW_PACE = 1.25;
 
@@ -68,18 +71,27 @@ export function findingsOf(input: {
   levels: Readonly<Record<string, number>>;
   /** Points each skill's misses cost on the last full-length exam. */
   cost?: Readonly<Record<string, number>>;
+  /** What was noticed under a question or in a session, and today's day. */
+  notes?: readonly StudentNote[];
+  today?: string;
 }): Findings {
   const profile = profileOf(input.answers);
+  const noted = input.today ? openNotes(input.notes ?? [], input.answers, input.today) : [];
   const now = skillsNow({
     levels: input.levels,
     answers: input.answers,
     profile,
     sets: [],
     cost: input.cost,
+    noted,
   });
   const teach = SKILLS72.flatMap((s): (SkillFinding & { gain: number })[] => {
     const at = now[s.id];
-    const words = WORDS[at.reading];
+    // the wrong idea itself, when it is known, says more than the pattern of the misses
+    const note = noted.find((n) => n.skillId === s.id);
+    const words = note
+      ? { says: sentence(note.note), todo: WORDS[at.reading]?.todo ?? "Go back over it together" }
+      : WORDS[at.reading];
     if (!words) return [];
     return [
       {

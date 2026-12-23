@@ -198,7 +198,9 @@ test.describe("tutor portal on a phone", () => {
     // it for good (tutor_settings.tour_offered_at), so the pages after this open without it
     await settle(page);
     const welcome = page.getByRole("dialog", { name: /Welcome to Karman/ });
-    if (await welcome.isVisible().catch(() => false)) {
+    // it can open a moment after the page has settled; missed, it would cover every page after this one
+    await welcome.waitFor({ state: "visible", timeout: 8_000 }).catch(() => {});
+    if (await welcome.isVisible()) {
       await checkPage(page, "welcome", problems);
       const saved = page.waitForResponse((r) => r.request().method() === "POST", {
         timeout: 30_000,

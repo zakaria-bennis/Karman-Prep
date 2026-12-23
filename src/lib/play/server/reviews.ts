@@ -8,6 +8,10 @@ import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-co
 import { dueSkills, nextReview, outcomesOf, REVIEWS_MAX, type ReviewState } from "../reviews";
 import { makeMath } from "./generated";
 import { pool72, type Item72 } from "./pool72";
+import { addDayKey } from "@/lib/dates/calendar-days";
+import { notedSkills } from "@/lib/student-memory/notes";
+import { readNotes, userIdOf } from "@/lib/student-memory/store";
+import { dayKey } from "@/lib/student/streak";
 import { inTakenGroup, variantGroup } from "@/lib/assembler/variant-family";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
@@ -85,6 +89,19 @@ export type ReviewPick = { item: Item72; snapshot: CatalogDeliverySnapshot };
 /** The skills due for review today (at most `max`) and a dozen questions of each to choose from. */
 export type ReviewPool = { due: string[]; pool: Awaited<ReturnType<typeof pool72>> };
 
+/** Of the reviews, at most this many go to a mix-up the tutor or a session noticed. */
+const NOTED_MAX = 2;
+/** The skills with a note that keeps coming back, seen in the last two weeks: worth a question before
+ *  their day comes round. One seen once waits for its day. */
+async function notedOf(clerkId: string): Promise<string[]> {
+  const userId = await userIdOf(clerkId).catch(() => null);
+  const since = addDayKey(dayKey(Date.now()), -14);
+  const back = (userId ? await readNotes(userId) : []).filter(
+    (n) => n.kind !== "taught" && n.times > 1 && n.lastOn >= since
+  );
+  return notedSkills(back);
+}
+
 /** The reads behind `pickReviews`, which a caller can start before it knows what else is taken
  *  (the Daily 10 reads them beside its own questions; speed pass, 2026-12-03). */
 export async function loadReviewPool(
@@ -97,7 +114,12 @@ export async function loadReviewPool(
     max?: number;
   }
 ): Promise<ReviewPool> {
-  const due = dueSkills(await loadReviews(clerkId), today, opts.max ?? REVIEWS_MAX);
+  const most = opts.max ?? REVIEWS_MAX;
+  const [states, noted] = await Promise.all([loadReviews(clerkId), notedOf(clerkId)]);
+  const due = [...new Set([...noted.slice(0, NOTED_MAX), ...dueSkills(states, today, most)])].slice(
+    0,
+    most
+  );
   if (!due.length) return { due, pool: { items: [], snapshots: new Map() } };
   // one fresh question a due skill: a dozen of each to choose from
   const pool = (await pool72(due, opts.maxDifficulty, opts.practiceSet, 12, {

@@ -308,9 +308,14 @@ export default function CabinStage({
     return () => clearTimeout(wipe);
   }, [email]);
 
-  // once the email field is unfolded, the cursor goes straight into it
+  // once the email field is unfolded, the cursor goes straight into it; folded away again, the focus goes
+  // to the pill that opened it, since the Back button just pressed is gone
+  const unfolded = useRef(false);
   useEffect(() => {
     if (email) form.current?.querySelector<HTMLInputElement>(".cl-formFieldInput")?.focus();
+    else if (unfolded.current)
+      form.current?.querySelector<HTMLButtonElement>(".cb-email-pill")?.focus();
+    unfolded.current = email;
   }, [email]);
 
   return (

@@ -11,7 +11,8 @@ const SERVICES = new Set<LinkService>(["google", "microsoft", "zoom"]);
 
 export async function GET(req: NextRequest, ctx: { params: Promise<{ service: string }> }) {
   const { service } = await ctx.params;
-  const back = new URL("/tutor?page=account", req.url);
+  // every refusal goes back with the word the account page says it from (returnNotice.ts)
+  const back = new URL("/tutor?page=account&linked=failed", req.url);
   if (!SERVICES.has(service as LinkService)) return NextResponse.redirect(back);
   // an account that could not be read goes back to the account page, never a bare 500 page
   const caller = await tutorCaller().catch((error: unknown) => {

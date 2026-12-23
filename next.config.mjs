@@ -76,9 +76,10 @@ const SECURITY_HEADERS = [
     ? []
     : [{ key: "X-Frame-Options", value: "SAMEORIGIN" }]),
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  // the microphone is for talking to the tutor (src/lib/voice): our own pages only, and the browser asks
   {
     key: "Permissions-Policy",
-    value: "camera=(), microphone=(), geolocation=(), browsing-topics=()",
+    value: "camera=(), microphone=(self), geolocation=(), browsing-topics=()",
   },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
   // Left off in development too: the dev server's hot reload uses eval and would flood the console.

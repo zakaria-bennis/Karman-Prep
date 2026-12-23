@@ -81,3 +81,30 @@ describe("a class", () => {
     expect(names(["Ada", "Sam", "Nina", "Luca", "Jo"])).toBe("Ada, Sam and 3 more");
   });
 });
+
+describe("what was noticed under a question or in a session", () => {
+  const noted = {
+    id: "1",
+    skillId: "m-circle-equations",
+    kind: "mix-up" as const,
+    note: "uses the diameter where the radius is needed",
+    source: "session" as const,
+    times: 1,
+    lastOn: "2027-01-10",
+  };
+  const of = (notes: (typeof noted)[]) =>
+    findingsOf({ answers: [], levels: {}, notes, today: "2027-01-12" }).teach;
+  it("is the thing to teach, in its own words, even before any answers", () => {
+    expect(of([noted])).toMatchObject([
+      {
+        id: noted.skillId,
+        says: "Uses the diameter where the radius is needed",
+        todo: "Go back over it together",
+      },
+    ]);
+    expect(of([])).toEqual([]);
+  });
+  it("is gone once it is old", () => {
+    expect(of([{ ...noted, lastOn: "2026-11-01" }])).toEqual([]);
+  });
+});
