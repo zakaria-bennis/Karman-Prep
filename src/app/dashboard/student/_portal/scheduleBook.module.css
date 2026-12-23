@@ -257,6 +257,7 @@
 }
 
 .book .lengths button {
+  position: relative;
   flex: 1;
   height: 38px;
   padding: 0 16px;
@@ -268,6 +269,13 @@
   transition:
     background 0.18s var(--out),
     color 0.18s var(--out);
+}
+
+/* 38px to look at, 44 to press: its glass's own edge is pressed too */
+.book .lengths button::before {
+  position: absolute;
+  inset: -3px 0;
+  content: "";
 }
 
 .book .lengths button[aria-pressed="true"] {
