@@ -11,7 +11,7 @@ import sys
 
 import bpy
 import numpy as np
-from scipy.ndimage import distance_transform_edt, gaussian_filter, grey_closing, label, map_coordinates
+from scipy.ndimage import distance_transform_edt, gaussian_filter, grey_closing, grey_opening, label, map_coordinates
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, "places")]
@@ -292,7 +292,7 @@ def grained(p, scan="Rock030", metres=0.9, strength=0.6):
     p.put(p.bump(tall, 0.035, 1.0, under), p.body.inputs["Normal"])
 
 
-def mossy(p, amount, scan="Moss003", metres=0.55, tint=(1, 1, 1), wander=1.3):
+def mossy(p, amount, scan="Moss003", metres=0.55, tint=(1, 1, 1), wander=1.3, worn=0.26):
     """Real moss over whatever faces the sky: `amount` 0 to 1 is how far down the sides it creeps."""
     up = p.node("ShaderNodeSeparateXYZ", p.node("ShaderNodeNewGeometry").outputs["Normal"]).outputs[2]
     tall = p.scan(scan, "disp", metres, 0.3, True)
@@ -301,7 +301,7 @@ def mossy(p, amount, scan="Moss003", metres=0.55, tint=(1, 1, 1), wander=1.3):
     # thin and torn at its edge, where single tufts stand on bare stone
     fine = p.node("ShaderNodeTexNoise", p.spot, None, 26.0, 4.0, 0.7).outputs[0]
     f = p.sum("ADD", f, p.sum("MULTIPLY", p.sum("SUBTRACT", fine, 0.5), 1.1))
-    f = p.step(f, 1.30 - amount * 1.35, 1.56 - amount * 1.35)
+    f = p.step(f, 1.43 - worn / 2 - amount * 1.35, 1.43 + worn / 2 - amount * 1.35)
     colour = p.mix(1.0, p.scan(scan, "diff", metres, 0.3, True), (*tint, 1), "MULTIPLY")
     age = p.node("ShaderNodeTexNoise", p.spot, None, 3.2, 3.0).outputs[0]
     colour = p.tone(colour, 0.72, p.ramp(age, (0.3, 0.75), (0.7, 1.25)), p.ramp(age, (0.3, 0.475), (0.7, 0.50)))
@@ -330,7 +330,7 @@ def wetted(p, level, tint=(0.75, 0.62, 0.36), clear=0.55, splash=0.10):
 # ---- the water
 
 
-def run(name, solid, x0, y0, cell, inlet, seconds, start=None, fine=2, foam=1.0, thread=0.5, life=1.1, rough=0.035, rush=None):
+def run(name, solid, x0, y0, cell, inlet, seconds, start=None, fine=2, foam=1.0, thread=0.5, life=1.1, rough=0.035, rush=None, heap=None, quiet=()):
     """Works out the stream (once: it is kept) and returns a Map: level, foam, depth, threads; and its speed."""
     water = importlib.import_module("streams-water")
     key = hashlib.md5(np.round(solid, 3).tobytes() + repr((inlet, seconds, cell, rough, 5)).encode()).hexdigest()[:12]
@@ -342,12 +342,14 @@ def run(name, solid, x0, y0, cell, inlet, seconds, start=None, fine=2, foam=1.0,
     d = np.load(path)
     h, u, v, b = (d[k] for k in "huvb")
     wet = h > 0.006
-    made = path[:-4] + f"-{hashlib.md5(repr((fine, foam, thread, life, 6) + ((rush,) if rush else ())).encode()).hexdigest()[:8]}.npz"
+    made = path[:-4] + f"-{hashlib.md5(repr((fine, foam, thread, life, 6) + ((rush,) if rush else ()) + ((heap,) if heap else ()) + tuple(quiet)).encode()).hexdigest()[:8]}.npz"
     if not os.path.exists(made):
         top = np.where(wet, solid + h, 0)
         # past the edge the surface goes on level into the bank, so it meets the ground in a clean line
         near = distance_transform_edt(~wet, return_distances=False, return_indices=True)
         top = gaussian_filter(top[tuple(near)], 2.6)
+        if heap:  # no mound of water narrower than this many metres: a small fall lands low and spreads
+            top = np.minimum(top, gaussian_filter(grey_opening(top, round(heap / cell)), 1.5) + 0.012)
         points = np.meshgrid(np.arange(top.shape[0] * fine) / fine, np.arange(top.shape[1] * fine) / fine, indexing="ij")
         top, h, u, v, b = (map_coordinates(f, points, order=1, mode="nearest") for f in (top, h, u, v, b))
         # it breaks unevenly along any one line
@@ -359,6 +361,9 @@ def run(name, solid, x0, y0, cell, inlet, seconds, start=None, fine=2, foam=1.0,
         # thinner toward the bank, and never a hard corner
         shore = distance_transform_edt(h > 0.012) * cell / fine
         white *= smooth(0.0, 0.30, shore) * np.clip(0.75 + 0.9 * torn / torn.max(), 0, 1)
+        for x, y, wide in quiet:  # where the picture wants no foam, whatever the water does: a corner it would draw
+            away = np.hypot(x0 + np.arange(b.shape[1]) * cell / fine - x, (y0 + np.arange(b.shape[0]) * cell / fine - y)[:, None])
+            white *= 1 - np.exp(-((away / wide) ** 2))
         lines = np.clip(water.streaks(u, v, cell / fine, 0.75, thread), -3, 3)
         wide = np.clip(water.streaks(u, v, cell / fine, 2.4, thread * 1.6, 9), -3, 3)
         wet = map_coordinates(gaussian_filter(wet.astype("f4"), 0.5), points, order=1, mode="nearest")
@@ -372,7 +377,7 @@ def run(name, solid, x0, y0, cell, inlet, seconds, start=None, fine=2, foam=1.0,
     return m
 
 
-def water_material(level, ridge=0.006, ripple=0.004, tint=(0.92, 0.94, 0.9), roughness=0.03, white=(0.86, 0.89, 0.9), broken=0.0):
+def water_material(level, ridge=0.006, ripple=0.004, tint=(0.92, 0.94, 0.9), roughness=0.03, white=(0.86, 0.89, 0.9), broken=0.0, threads=0.55):
     """Clear water with a true mirror on it; foam in threads along the flow where it breaks."""
     p = Paint("water")
     _, foam, depth, lines = level.read(p)
@@ -387,7 +392,7 @@ def water_material(level, ridge=0.006, ripple=0.004, tint=(0.92, 0.94, 0.9), rou
     fresnel = p.node("ShaderNodeFresnel", 1.33, normal).outputs[0]
     surface = p.node("ShaderNodeMixShader", fresnel, clear.outputs[0], mirror.outputs[0]).outputs[0]
     # foam: soft white, thicker where it breaks hardest, torn into threads elsewhere
-    f = p.sum("ADD", foam, p.sum("MULTIPLY", lines, p.sum("MULTIPLY", p.sum("MINIMUM", foam, 0.45), 0.55)))
+    f = p.sum("ADD", foam, p.sum("MULTIPLY", lines, p.sum("MULTIPLY", p.sum("MINIMUM", foam, 0.45), threads)))
     if broken:  # bubbles and gaps in it, for water that tumbles
         gaps = p.node("ShaderNodeTexNoise", p.spot, None, 13.0, 6.0, 0.72).outputs[0]
         f = p.sum("ADD", f, p.sum("MULTIPLY", p.sum("SUBTRACT", gaps, 0.55), p.sum("MULTIPLY", p.step(foam, 0.02, 0.4), broken)))
@@ -471,6 +476,24 @@ def plant(name, objects, x, y, z, low, high, weights=None, lean=0.08):
         o.rotation_euler = (0, 0, 0)
     size = rng.uniform(low, high, len(x))
     return kit.scatter(name, objects, np.stack([x, y, z], -1), size, weights or [1] * len(objects), lean)
+
+
+def litter(name, ground, x, y, needles=1.0, twigs=0.02, stones=0.0):
+    """What lies about under trees: dry needles, twigs and small stones, at these places (each a share of them)."""
+    kinds = (
+        ("pine_sapling_medium", ["pine_sapling_medium_dry_needle_a", "pine_sapling_medium_dry_needle_b"], needles, 0.30, 0.62, 0.003, 1.5),
+        ("dry_branches_medium_01", [f"dry_branches_medium_01_{k}" for k in "abc"], twigs, 0.25, 0.7, 0.0, 0.12),
+        ("bark_debris_01", [f"bark_debris_01_{k}_LOD1" for k in "abcd"], twigs, 0.2, 0.55, 0.0, 0.3),
+        ("rock_07", ["rock_07_LOD0"], stones, 0.10, 0.45, -0.008, 0.5),
+        ("stone_01", ["stone_01_LOD2"], stones, 0.15, 0.6, -0.006, 0.5),
+    )
+    for asset, names, share, low, high, up, lean in kinds:
+        ok = rng.uniform(size=len(x)) < share
+        if ok.any():
+            found = kit.grab(asset, names)
+            if "needle" in names[0]:
+                tinted(found, 0.62, 0.42)
+            plant(f"{name} {asset}", found, x[ok], y[ok], ground(x[ok], y[ok]) + up, low, high, None, lean)
 
 
 def tinted(objects, saturation=1.0, value=1.0, hue=0.5):

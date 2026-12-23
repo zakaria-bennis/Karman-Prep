@@ -17,12 +17,12 @@ from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinat
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 KEPT = os.path.join(os.path.realpath(os.environ.get("PLACE_ASSETS", "/tmp/place-assets")), "_kept")
-DARK = 0.016  # night light: below about this much, it falls away to black
+DARK = 0.011  # night light: below about this much, it falls away to black
 SHOULDER, LIMIT = 0.12, 0.30  # where it starts to lean over, and what it never passes
 PLACES = {
     # eye, pitch, half; the water's map (x, y, cell); brightness, share of haze a metre, its colour, power of the shafts
     "forest-stream": {
-        "night sky": 0.12,
+        "night sky": 0.12, "day sky": 0.22,
         "view": (1.55, -4.5, 29.0), "map": (-4.6, 1.6, 0.0175),
         "day": (1.75, 0.0075, (0.34, 0.42, 0.38), 0.60), "night": (1.9, 0.012, (0.030, 0.036, 0.040), 0.8),
     },
@@ -31,11 +31,11 @@ PLACES = {
         "day": (1.5, 0.0016, (0.60, 0.54, 0.48), 0), "night": (0.85, 0.004, (0.026, 0.036, 0.052), 0),
     },
     "waterfall-pool": {
-        "view": (1.6, 6.5, 31.0), "map": (-8.0, 1.0, 0.02), "lip": 7.6, "night sky": 0.3,
+        "view": (1.6, 6.5, 31.0), "map": (-8.0, 1.0, 0.02), "lip": 7.6, "dark": 0.0, "night sky": 0.3,
         "day": (1.75, 0.0015, (0.42, 0.50, 0.50), 0.09), "night": (2.5, 0.002, (0.030, 0.036, 0.040), 0.10),
     },
     "boulder-creek": {
-        "view": (2.5, 0.5, 32.0), "stars": True, "night sky": 0.45, "map": (-7.0, 2.0, 0.055 / 2),
+        "view": (2.5, 0.5, 32.0), "stars": True, "night sky": 0.45, "map": (-7.0, 2.0, 0.055 / 3),
         "day": (1.5, 0.00005, (0.45, 0.60, 0.85), 0), "night": (1.15, 0.00006, (0.030, 0.036, 0.046), 0),
     },
     "autumn-brook": {
@@ -94,7 +94,7 @@ def main(name, folder):
         c = np.maximum(c, 0) * bright
         # what shows between trees at night is night sky, not a window
         # (and so are the leaf edges it shines through, or they would sparkle)
-        edge = np.maximum(sky, np.clip(gaussian_filter(sky.astype("f4"), 1.6 * w / 1920) * 1.7, 0, 1) if light == "night" else 0)
+        edge = np.maximum(sky, np.clip(gaussian_filter(sky.astype("f4"), 1.6 * w / 1920) * 1.7, 0, 1) if light == "night" or s.get("day sky", 1) < 0.5 else 0)
         c = c * (1 + edge * (s.get(f"{light} sky", 1.0) - 1))[..., None]
         lost = np.exp(-thick * np.where(sky, 0 if thick < 0.005 else 140, np.minimum(far, 140 if thick > 0.001 else 9000)))[..., None]
         c = c * np.where(sky[..., None], np.maximum(lost, 0.35), lost) + np.array(colour) * (1 - lost)
@@ -109,7 +109,8 @@ def main(name, folder):
             c = (grey * 0.72 + c * 0.28) * np.array([0.5, 0.72, 1.18])
             # true darks: what the moon does not reach is nearly black, and the sky deepens overhead
             level = c.max(-1, keepdims=True)
-            c = c * np.where(sky[..., None], 0.62 + 0.75 * np.clip(np.arange(h)[:, None, None] / h, 0, 0.5), level / (level + DARK))
+            dark = s.get("dark", DARK)
+            c = c * np.where(sky[..., None], 1.0 if not dark else 0.62 + 0.75 * np.clip(np.arange(h)[:, None, None] / h, 0, 0.5), level / (level + dark + 1e-9))
             # the brightest places lean over softly, or the blue in them would clip first and leave yellow
             peak = c.max(-1, keepdims=True)
             c = c * np.where(peak > SHOULDER, (SHOULDER + (LIMIT - SHOULDER) * (1 - np.exp(-(peak - SHOULDER) / (LIMIT - SHOULDER)))) / np.maximum(peak, 1e-6), 1)

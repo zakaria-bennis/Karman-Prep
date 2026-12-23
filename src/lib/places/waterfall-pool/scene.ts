@@ -1,4 +1,5 @@
 /* A thin fall coming over a mossy cliff into a clear green pool (scripts/dev/waterfall-pool-scene.py). */
+import { SHADE } from "@/lib/places/canyons";
 import { loadPlate } from "@/lib/places/plate";
 import { STREAM } from "@/lib/places/streams";
 
@@ -7,6 +8,7 @@ const shader = /* glsl */ `
 #define REACH .040
 #define BED .3
 ${STREAM}
+${SHADE}
 vec2 stir(vec2 at, float far) {
   vec2 to = at + wind(at, far, .0011);
   float w = wet(at);
@@ -14,7 +16,8 @@ vec2 stir(vec2 at, float far) {
   return to;
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
-  light = carried(light, at, 1.3);
+  // the cliff's shade opens a little by day, so words on the glass over it read
+  light = lifted(carried(light, at, 1.3), .75);
   // the fall itself: bright and thin places running down it, faster than the picture could carry them
   float fall = white(at) * smoothstep(.815, .79, at.y);
   float run = noise(vec2(at.x * 7.3, at.y * .85 - fract(uTime * .37))) + noise(vec2(at.x * 17.1, at.y * 1.6 - fract(uTime * .61))) - 1.;
