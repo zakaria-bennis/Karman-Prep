@@ -12,7 +12,7 @@
 -- session_transcripts: when a transcript was read for notes, so it is read once.
 --
 -- Safe beside the code that is live before the next deploy: new tables and new empty columns it neither
--- reads nor writes. Rollback: supabase/rollbacks/20261223120000_student_memory.down.sql
+-- reads nor writes. Rollback: supabase/rollbacks/20261223130000_student_memory.down.sql
 create table if not exists public.student_notes (
   id uuid primary key default gen_random_uuid(),
   student_user_id uuid not null references public.users(id) on delete cascade,

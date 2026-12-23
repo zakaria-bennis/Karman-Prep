@@ -30,6 +30,7 @@ declare
     'student_reward_wear.student_id', 'student_saved_questions.student_id', 'student_skill72_levels.student_id',
     'student_skill72_reviews.student_id', 'student_skill_levels.student_id', 'student_streak_saves.student_id',
     'tester_plans.user_id', 'time_trial_runs.student_id', 'student_assignments.student_id',
+    'voice_turns.student_id',
     'tutor_checkpoint_assignments.student_id', 'tutor_node_overrides.student_id',
     'catalog_assignments.student_clerk_id'
   ];
@@ -50,7 +51,8 @@ declare
     'school_members.user_id', 'school_nudges.student_user_id', 'school_seats.student_user_id',
     'session_reminder_log.user_id', 'session_reminder_stops.user_id', 'session_transcripts.student_user_id',
     'status_email_log.student_user_id', 'student_daily_email_log.student_user_id',
-    'student_email_settings.student_user_id', 'student_invites.parent_user_id', 'student_settings.user_id',
+    'student_email_settings.student_user_id', 'student_invites.parent_user_id', 'student_notes.student_user_id',
+    'student_settings.user_id',
     'student_test_dates.user_id', 'study_plan_days.user_id', 'study_plans.user_id', 'tokens.user_id',
     'tutor_affiliate_redemptions.student_user_id', 'tutor_assignments.student_user_id',
     'tutor_homework.student_user_id', 'tutor_notes.student_user_id', 'tutor_own_sessions.student_user_id',
