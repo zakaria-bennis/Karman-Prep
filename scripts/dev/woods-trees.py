@@ -342,6 +342,41 @@ def cushions(r, kinds=4, wide=0.17, strands=1500):
     return made
 
 
+def clothe(name, objects, kinds, count, r, toward=(0, 0, 1), above=0.0, size=(0.5, 1.1), low=9.0):
+    """Lays small things (cushions of moss) on objects that stand in the scene, square to their surface: `count` over all
+    of them, only on faces that look `toward` that way more than `above`, in ragged patches, and none higher than `low`
+    metres over the foot of its object. Leaves carry none."""
+    bpy.context.view_layer.update()
+    spots, faces, share = [], [], []
+    toward = np.array(toward) / np.linalg.norm(toward)
+    for o in objects:
+        m = o.data
+        n = len(m.polygons)
+        at, normal, area, kind = np.empty(n * 3, "f4"), np.empty(n * 3, "f4"), np.empty(n, "f4"), np.empty(n, "i4")
+        for key, to in (("center", at), ("normal", normal), ("area", area), ("material_index", kind)):
+            m.polygons.foreach_get(key, to)
+        world = np.array(o.matrix_world)
+        at = at.reshape(-1, 3) @ world[:3, :3].T + world[:3, 3]
+        turn = world[:3, :3] / np.linalg.norm(world[:3, :3], axis=0)
+        normal = normal.reshape(-1, 3) @ turn.T
+        bare = np.array([not (x and "leaf" in x.name) for x in m.materials] or [True])[kind]
+        x, y, z = at.T
+        patch = np.sin(x * 3.1 + 1.7 * np.sin(z * 2.3)) + np.sin(y * 3.7 + 1.5 * np.sin(x * 2.9)) + np.sin(z * 2.7 + y * 2)
+        fits = np.clip((normal @ toward - above) * 3 + patch * 0.35, 0, 1) * bare * (z < world[2, 3] + low) * np.clip(1.3 - (z - world[2, 3]) / low, 0.1, 1)
+        w = area * fits * np.linalg.norm(world[:3, 0]) ** 2
+        some = np.flatnonzero(w > 0)
+        spots.append(at[some])
+        faces.append(normal[some])
+        share.append(w[some])
+    spots, faces, share = np.concatenate(spots), np.concatenate(faces), np.concatenate(share)
+    pick = r.choice(len(spots), count, p=share / share.sum())
+    normal = faces[pick]
+    points = kit.scatter(name, kinds, spots[pick] + r.normal(0, 0.012, (count, 3)) - normal * 0.006, r.uniform(*size, count), [1] * len(kinds))
+    turn = np.stack([np.zeros(count), np.arccos(np.clip(normal[:, 2], -1, 1)), np.arctan2(normal[:, 1], normal[:, 0])], -1)
+    points.data.attributes["turn"].data.foreach_set("vector", turn.astype("f4").ravel())
+    return points
+
+
 def joined(name, objects):
     """Trunk, branches and leaves as one object, so that the whole tree can be scattered."""
     whole = objects[0]

@@ -65,8 +65,9 @@ high = [
     trees.tree("thin beech", 5, 18, 0.15, beech, gray, 1.1, 3.6, 0.38, 1.1, 0.7, 0.09, 0.9, 0, 13),
     trees.tree("dead oak", 6, 11, 0.26, oak, rough, 1.0, 2.6, 0.4, 0.6, 1.0, 0.09, 0.0, 1),
 ]
+close = []
 for x, y, s, turn, k in NEAR:
-    woods.put(woods.again(high[k]), x, y, float(land(x, y)) - 0.12, turn, s)
+    close.append(woods.put(woods.again(high[k]), x, y, float(land(x, y)) - 0.12, turn, s))
 p = trees.apart(NEAR, (-110, 110, 25, 185), 3600, 5.0, lambda x, y: float(abs(x) < y * 0.7 + 12))
 kit.scatter("wood", high, np.stack([p[:, 0], p[:, 1], land(p[:, 0], p[:, 1]) - 0.15], -1), rng.uniform(0.8, 1.2, len(p)), [3, 3, 4, 3, 3, 1], 0.04)
 p = trees.apart(NEAR, (-26, 26, -24, 6), 50, 6.5, lambda x, y: float(abs(x) > 6 or y < -6))
@@ -82,10 +83,17 @@ woods.strew("moss far", moss, land, 60000, (-34, 34, 6, 60), (1.0, 2.2), None, m
 brown = [(trees.leaves(f"LeafSet{n}", long), trees.sheet(f"LeafSet{n}", value, 0.95, 0.2, sheen=0.12), 1) for n, long, value in (("011", 0.09, 0.6), ("012", 0.11, 0.5))]
 trees.fallen("old leaves", land, brown, 60000, (-26, 26, 1.7, 40), r, (0.7, 1.2), lambda x, y: 1.05 - 0.92 * mossy(x, y))
 rocks = woods.every("rock_moss_set_01", tuple(f"rock0{k}" for k in range(1, 7))) + woods.every("rock_moss_set_02", tuple(f"rock{k:02}" for k in range(7, 14)))
-woods.strew("stones", rocks, land, 90, (-30, 30, 5.0, 60), (0.15, 1.0), None, None, 0.16, 0.25)
-woods.put(woods.every("tree_stump_01", "stump_01")[0], 2.5, 7.4, float(land(2.5, 7.4)) - 0.08, 0.4, 0.8)
+woods.strew("stones", rocks, land, 90, (-34, 34, 16, 70), (0.3, 1.1), None, None, 0.16, 0.25)
+stones = []
+for x, y in trees.apart(NEAR, (-9, 9, 4.6, 17), 160, 0.8, lambda x, y: float(abs(x) < y * 0.62 + 0.5) * (0.75 if np.sin(x * 0.7) * np.sin(y * 0.6) > 0 else 0.2)):
+    size = float(np.clip(rng.lognormal(-1.1, 0.5), 0.12, 0.85))
+    stones.append(woods.put(woods.again(rocks[int(rng.integers(len(rocks)))]), x, y, float(land(x, y)) - 0.10, rng.uniform(0, 6), size, (rng.normal() * 0.2, rng.normal() * 0.2)))
+trees.clothe("moss on stones", stones, moss, 9000, r, (0, 0, 1), 0.1, (0.45, 1.0))
+trees.clothe("moss on trunks", close[:7], moss, 16000, r, (-0.35, -0.55, 0.5), 0.05, (0.45, 0.95), 7.0)
+fallen = [woods.put(woods.every("tree_stump_01", "stump_01")[0], 2.5, 7.4, float(land(2.5, 7.4)) - 0.08, 0.4, 0.8)]
 woods.put(woods.every("root_cluster_01", "cluster_01")[0], 5.0, 8.4, float(land(5.0, 8.4)) - 0.15, 1.2, 0.8)
-woods.put(woods.every("dead_tree_trunk_02", "LOD1")[0], -1.2, 11.5, float(land(-1.2, 11.5)) - 0.02, 0.5, 1.2)
+fallen.append(woods.put(woods.every("dead_tree_trunk_02", "LOD1")[0], -1.2, 11.5, float(land(-1.2, 11.5)) - 0.12, 0.5, 1.2))
+trees.clothe("moss on wood", fallen, moss, 3000, r, (0, 0, 1), 0.15, (0.4, 0.9))
 ferns = kit.grab("fern_02", [f"fern_02_{k}" for k in "abcd"])
 woods.strew("ferns", ferns, land, 420, (-30, 30, 4.2, 60), (0.4, 1.15), None, lambda x, y: np.clip(np.sin(x * 0.8) * np.sin(y * 0.5) * 2, 0, 1), 0.0, 0.25)
 woods.strew("tufts", woods.every("grass_medium_01", "LOD1"), land, 1300, (-26, 26, 2.2, 46), (0.4, 1.2), None, lambda x, y: np.clip(np.sin(x * 0.7 + 1) + np.sin(y * 0.6), 0, 1), 0.0, 0.2)

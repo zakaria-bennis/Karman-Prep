@@ -48,7 +48,11 @@ def wall(x, y):
     return np.clip((side - 1.2) / 0.8, 0, 1) * np.clip((9 - side) / 3, 0, 1)
 
 
-woods.strew("rocks", rocks, land, 420, (-15, 15, 3.4, 55), (0.2, 1.05), None, wall, 0.25, 0.35)
+stones = []
+for x, y in trees.apart(((0, 0),), (-8, 8, 3.2, 17), 260, 0.75, lambda x, y: float(wall(x, y)) * 0.6 * float(abs(x) < y * 0.75 + 0.6)):
+    size = float(np.clip(rng.lognormal(-0.75, 0.45), 0.15, 1.05))
+    stones.append(woods.put(woods.again(rocks[int(rng.integers(len(rocks)))]), x, y, float(land(x, y)) - 0.2, rng.uniform(0, 6), size, (rng.normal() * 0.3, rng.normal() * 0.3)))
+woods.strew("rocks", rocks, land, 330, (-15, 15, 16, 55), (0.2, 1.05), None, wall, 0.25, 0.35)
 ferns = kit.grab("fern_02", [f"fern_02_{k}" for k in "abcd"])
 old = woods.turned(ferns, "fern", 0.8, 0.8, (1, 0.70, 0.42), 0.3, 0.42)
 woods.strew("ferns", ferns + old, land, 3000, (-20, 20, 1.5, 55), (0.35, 1.9), [6, 12, 12, 6, 1, 1, 1, 1], lambda x, y: np.clip((np.abs(x - middle(y)) - 0.35) / 1.0, 0.06, 1), -0.02, 0.3)
@@ -77,8 +81,7 @@ high = [
 bush = [trees.tree(f"hazel {k}", 40 + k, tall, 0.03, what, gray, 1.0, wide, 0.12, 1.2, 0.3, 0.16, 0.9, forks, 5)
         for k, (what, tall, wide, forks) in enumerate(((hazel, 4.4, 2.0, 4), (hazel, 2.6, 1.4, 3), (beech, 3.4, 1.6, 1), (lime, 1.8, 1.0, 1), (oak, 1.2, 0.6, 0)))]  # fmt: skip
 NEAR = ((-5.6, 8.0, 0.95, 0.6, 0), (5.4, 6.6, 1.0, 2.1, 1), (-4.2, 15, 1.0, 4.0, 3), (6.3, 14, 1.0, 5.2, 2), (-7.5, 20, 1.0, 1.0, 1), (3.9, 24, 1.0, 3.3, 4), (-2.9, 31, 1.0, 2.0, 2), (7.5, 30, 1.0, 0.1, 0))
-for x, y, size, turn, k in NEAR:
-    woods.put(woods.again(high[k]), x, y, float(land(x, y)) - 0.15, turn, size, (0, -0.07 * np.sign(x)))
+close = [woods.put(woods.again(high[k]), x, y, float(land(x, y)) - 0.15, turn, size, (0, -0.07 * np.sign(x))) for x, y, size, turn, k in NEAR]
 p = trees.apart(NEAR, (-70, 70, 18, 115), 1500, 4.6, lambda x, y: float(abs(x) < y * 0.8 + 10 and (abs(x - middle(y)) > 2.4 or y > 45)))
 kit.scatter("wood", high, np.stack([p[:, 0], p[:, 1], land(p[:, 0], p[:, 1]) - 0.2], -1), rng.uniform(0.8, 1.2, len(p)), [3, 3, 3, 3, 3], 0.06)
 p = trees.apart(NEAR, (-22, 22, -20, 5), 40, 6.5, lambda x, y: float(abs(x) > 5 or y < -5))
@@ -95,7 +98,9 @@ woods.strew("celandine", small, land, 1500, (-14, 14, 1.6, 24), (0.6, 1.3), None
 woods.strew("tufts", woods.every("grass_medium_01", "LOD1"), land, 900, (-16, 16, 2.0, 36), (0.5, 1.3), None, lambda x, y: np.clip(np.sin(x * 0.7 + 1) + np.sin(y * 0.6), 0, 1), 0.0, 0.2)
 woods.strew("twigs", woods.every("dry_branches_medium_01", ("_a", "_b", "_c")), land, 220, (-14, 14, 1.8, 30), (0.3, 1.1), None, None, 0.0, 0.25)
 woods.put(woods.every("root_cluster_01", "cluster_01")[0], -3.6, 6.2, float(land(-3.6, 6.2)) - 0.1, 0.9, 0.8, (0.2, 0.4))
-woods.put(woods.every("dead_tree_trunk_02", "LOD1")[0], 0.6, 9.5, float(land(0.6, 9.5)) + 0.45, 0.25, 1.3, (0.0, 0.12))
+log = woods.put(woods.every("dead_tree_trunk_02", "LOD1")[0], 0.6, 9.5, float(land(0.6, 9.5)) + 0.45, 0.25, 1.3, (0.0, 0.12))
+trees.clothe("moss on stones", [*stones, log], moss, 12000, r, (0, 0, 1), 0.1, (0.45, 1.0))
+trees.clothe("moss on trunks", close[:4], moss, 9000, r, (-0.35, -0.55, 0.5), 0.05, (0.45, 0.95), 7.0)
 for m in list(bpy.data.materials):
     if m.use_nodes and any(k in m.name for k in ("rock_moss", "dead_tree", "root_cluster")):
         woods.whiten(m, 0.05, 0.5, 0.4, MOSS, "mossy_rock")
