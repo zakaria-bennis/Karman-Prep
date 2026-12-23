@@ -89,12 +89,13 @@ He went through a page of before and after pictures. Everything not named here h
 - **Today.** "This week" and its skill bubbles are gone. The count beside Day is red glass, like the quiz's Exit,
   with each number in its true middle (`portal-kit/Numeral.tsx`). The Challenge's card says "1 hard question per
   section".
-- **Every ending** (`play/ActivityEnd.tsx`). The result's word stands at a slant beside the ring, in
-  the score's own lettering and color (`ResultWord.tsx`; a cartoon sticker was tried and dropped: it matched
-  neither the text nor the portal). Each skill that moved plays in one pill: its name, its gem changing, up or down, and the
-  level's word turning over (`SkillPill.tsx`). The answers are the quiz's own circles, lighting up in order, and
-  each row names its skill, never "Correct" or "Missed". The next step is one big squared button with the
-  website's effects and nothing drawn round it.
+- **Every ending** (`play/ActivityEnd.tsx`). The result's word is on a small plate of glass at a slant,
+  hanging a little over the card's top right corner, now and then the top left (`ResultWord.tsx`; he picked the
+  plate over the word alone, after a cartoon sticker that matched nothing). Each skill that moved plays in one
+  pill: its name, its gem changing, a speed pad of arrows streaming up or down (`WayArrow.tsx`; the plain arrow
+  with "3 of 3" was "a little too lazy"), and the level's word turning over (`SkillPill.tsx`). The answers are
+  the quiz's own circles, lighting up in order, and each row names its skill, never "Correct" or "Missed". The
+  next step is one big squared button with the website's effects and nothing drawn round it.
 - **Rewards.** "6 day streak" is back under the multiplier.
 - **The Library's icon tiles** are plain glass: their touch of amber read as a murky yellow at night.
 - **A level check left halfway.** He asked whether it can happen. It can (Exit, a closed tab, a dead battery), and

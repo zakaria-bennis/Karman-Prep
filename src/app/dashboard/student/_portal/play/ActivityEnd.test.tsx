@@ -5,7 +5,6 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ActivityEnd } from "./ActivityEnd";
 import type { EndView } from "./end-view";
-import { linesOf } from "./ResultWord";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/components/portal/fonts", () => ({ portalFontVars: "" }));
@@ -74,9 +73,15 @@ it("plays every skill that moved in the pill, up or down, one press at a time on
   ]);
   const pill = screen.getByRole("button", { name: "Next skill" });
   expect(pill.getAttribute("data-way")).toBe("up");
-  expect(pill.textContent).toContain("1 of 2");
+  // one part of the line at its foot for each skill, the first of them filled
+  const full = () =>
+    ([...pill.lastElementChild!.children] as HTMLElement[]).map(
+      (i) => !!i.dataset.full || !!i.dataset.now
+    );
+  expect(full()).toEqual([true, false]);
   fireEvent.click(pill);
   expect(screen.getByRole("button", { name: "Next skill" }).textContent).toContain("Percentages");
+  expect(full()).toEqual([true, true]);
   expect(screen.getByText("6 day streak")).toBeTruthy();
 });
 
@@ -96,8 +101,14 @@ it("shows a set's circles alone, its skill and level in the pill", () => {
   expect(screen.queryByRole("button", { name: "Next skill" })).toBeNull();
 });
 
-it("sets the result's word on two short lines", () => {
-  expect(linesOf("Strong")).toEqual(["Strong"]);
-  expect(linesOf("Getting there")).toEqual(["Getting", "there"]);
-  expect(linesOf("All 5 fixed")).toEqual(["All 5", "fixed"]);
+it("puts the result's word on the card's right corner, and now and then on its left", () => {
+  const roll = vi.spyOn(Math, "random").mockReturnValue(0.2);
+  show(daily);
+  const word = () => screen.getByRole("heading", { name: "Getting there" });
+  expect(word().dataset.corner).toBe("right");
+  cleanup();
+  roll.mockReturnValue(0.9);
+  show(daily);
+  expect(word().dataset.corner).toBe("left");
+  roll.mockRestore();
 });

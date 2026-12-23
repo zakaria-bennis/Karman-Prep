@@ -1,7 +1,8 @@
 "use client";
 // Each skill an activity moved, played one after another inside one pill (founder, 2026-12-23): the skill's
-// name, its gem changing (LevelGem.tsx), an arrow for which way it went, and the level's word turning over
-// from the old one to the new, up or down. Played through once; after that a press shows the next one again.
+// name, its gem changing (LevelGem.tsx), a speed pad for which way it went (WayArrow.tsx), and the level's
+// word turning over from the old one to the new, up or down. A thin line at the foot has one part a skill,
+// filling as each plays. Played through once; after that a press shows the next one again.
 // With less motion asked for, each is simply shown as it ended.
 import { AnimatePresence, motion } from "framer-motion";
 import gsap from "gsap";
@@ -10,6 +11,7 @@ import { prefersStill } from "@/lib/painting/motion";
 import { LevelGem } from "../LevelGem";
 import { LEVELS } from "../skills72";
 import type { Level } from "./end-view";
+import { WayArrow } from "./WayArrow";
 import s from "./skillPill.module.css";
 
 export type Move = { skill: string; from: Level; to: Level };
@@ -17,8 +19,6 @@ export type Move = { skill: string; from: Level; to: Level };
 /** How long a skill is shown before its change, and after it, in milliseconds. */
 const BEFORE = 650;
 const AFTER = 2300;
-
-const SPARKS = [0, 1, 2, 3, 4, 5, 6, 7];
 
 export function SkillPill({
   moves,
@@ -79,6 +79,18 @@ export function SkillPill({
   }, [turned, way]);
 
   const many = moves.length > 1;
+  const parts = many && (
+    <span className={s.parts} aria-hidden="true">
+      {moves.map((m, i) => (
+        <i
+          key={m.skill}
+          data-full={i < at || (i === at && pressed.current) || undefined}
+          data-now={(i === at && begin && !pressed.current) || undefined}
+          style={{ animationDuration: `${before + AFTER}ms` }}
+        />
+      ))}
+    </span>
+  );
   const face = (
     <AnimatePresence mode="wait" initial={false}>
       <motion.span
@@ -91,15 +103,6 @@ export function SkillPill({
       >
         <span className={s.gem} ref={gem}>
           <LevelGem level={turned ? move.to : move.from} size={42} />
-          {turned && way === "up" && (
-            <span className={s.sparks} aria-hidden="true">
-              {SPARKS.map((i) => (
-                <svg key={i} viewBox="0 0 12 12" style={{ rotate: `${i * 45}deg` }}>
-                  <path d="M6 0c.5 3.600 1.900 5 6 6-4.100 1-5.500 2.400-6 6-.5-3.600-1.900-5-6-6 4.100-1 5.500-2.400 6-6Z" />
-                </svg>
-              ))}
-            </span>
-          )}
         </span>
         <span className={s.words}>
           <span className={s.skill}>{move.skill}</span>
@@ -108,23 +111,7 @@ export function SkillPill({
             {turned && way && <span data-new>{LEVELS[move.to]}</span>}
           </b>
         </span>
-        {way && (
-          <span className={s.side}>
-            <svg
-              viewBox="0 0 24 24"
-              className={s.arrow}
-              data-way={way}
-              data-on={turned || undefined}
-            >
-              <path d="M12 20V5M5.500 11.500L12 5l6.500 6.500" />
-            </svg>
-            {many && (
-              <small>
-                {at + 1} of {moves.length}
-              </small>
-            )}
-          </span>
-        )}
+        {way && <span className={s.way}>{turned && <WayArrow way={way} />}</span>}
       </motion.span>
     </AnimatePresence>
   );
@@ -150,6 +137,7 @@ export function SkillPill({
           }}
         >
           {face}
+          {parts}
         </button>
       ) : (
         <div className={s.pill} data-way={turned ? way : undefined} aria-hidden="true">

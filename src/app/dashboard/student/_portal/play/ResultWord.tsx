@@ -1,25 +1,15 @@
-// The word for how it went ("Strong"), written beside the ring at a slant, the way Minecraft's splash line
-// leans on its title: the score's own lettering, in the score's own color, with nothing round it. It was a
-// cartoon sticker for a day, and matched neither the text nor the portal (founder, 2026-12-23).
+"use client";
+// The word for how it went ("Strong") on a small plate of glass, stuck on the card's top corner at a slant and
+// a little over its edge: on the right, or now and then the left, a different one each time (founder,
+// 2026-12-23, after a cartoon sticker that matched neither the text nor the portal).
+import { useState } from "react";
 import w from "./resultWord.module.css";
 
-/** Two short lines rather than one long one, so it stays beside the ring: "Getting" over "there". */
-export function linesOf(words: string): string[] {
-  const parts = words.split(" ");
-  if (parts.length < 2) return [words];
-  const half = Math.ceil(parts.length / 2);
-  return [parts.slice(0, half).join(" "), parts.slice(half).join(" ")];
-}
-
 export function ResultWord({ words }: { words: string }) {
-  const lines = linesOf(words);
+  const [corner] = useState(() => (Math.random() < 0.6 ? "right" : "left"));
   return (
-    <h2 className={w.word} data-verdict data-two={lines.length > 1 || undefined}>
-      <span>
-        {lines.map((line, i) => (
-          <span key={i}>{line} </span>
-        ))}
-      </span>
+    <h2 className={w.word} data-verdict data-corner={corner}>
+      <span>{words}</span>
     </h2>
   );
 }

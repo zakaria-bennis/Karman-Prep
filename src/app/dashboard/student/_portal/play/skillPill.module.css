@@ -13,6 +13,7 @@
 }
 
 .pill.pill {
+  position: relative;
   display: block;
   width: 100%;
   padding: 0;
@@ -38,7 +39,7 @@
   align-items: center;
   gap: 13px;
   height: 78px;
-  padding: 0 14px 0 15px;
+  padding: 0 10px 0 15px;
 }
 
 .gem {
@@ -64,6 +65,11 @@
   font-size: 14px;
   font-weight: 550;
   line-height: 1.2;
+}
+
+/* the line at the foot takes its room from the words above it */
+.face:has(+ .parts) {
+  padding-bottom: 7px;
 }
 
 /* the level's word, turned over like a counter: up, the new one rises in; down, it drops in */
@@ -116,85 +122,56 @@
   }
 }
 
-.side {
-  display: grid;
+/* the speed pad's place, kept before it runs so the words never move */
+.way {
+  display: flex;
   flex: none;
-  justify-items: center;
-  gap: 2px;
+  align-self: stretch;
+  width: 58px;
 }
 
-.side small {
-  font-size: 12px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums lining-nums;
-  line-height: 1;
-  opacity: 0.8;
+/* one part a skill, along the foot; the one on show fills while it plays */
+.parts {
+  position: absolute;
+  right: 16px;
+  bottom: 7px;
+  left: 16px;
+  display: flex;
+  gap: 4px;
 }
 
-.arrow {
-  width: 26px;
-  height: 26px;
-  fill: none;
-  stroke: var(--up);
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  opacity: 0;
+.parts i {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  height: 3px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--ink) 18%, transparent);
 }
 
-.arrow[data-way="down"] {
-  --turn: 180deg;
-  stroke: var(--down);
-}
-
-.arrow[data-on] {
-  opacity: 1;
-  rotate: var(--turn, 0deg);
-  animation: point 0.6s cubic-bezier(0.2, 1.5, 0.4, 1) 0.3s backwards;
-}
-
-@keyframes point {
-  from {
-    opacity: 0;
-    transform: translateY(16px) scale(0.6);
-  }
-}
-
-/* the light a gem throws off as it lands a level up */
-.sparks {
+.parts i::after {
+  content: "";
   position: absolute;
   inset: 0;
-  pointer-events: none;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--ink) 74%, transparent);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
 }
 
-.sparks svg {
-  position: absolute;
-  top: calc(50% - 5px);
-  left: calc(50% - 5px);
-  width: 10px;
-  height: 10px;
-  fill: var(--up);
+.parts [data-full]::after,
+.parts [data-now]::after {
+  transform: none;
 }
 
-.sparks path {
-  opacity: 0;
-  transform-origin: 6px 6px;
-  animation: fly 0.7s cubic-bezier(0.1, 0.8, 0.3, 1) 0.6s;
+.parts [data-now]::after {
+  animation: fill linear backwards;
+  animation-duration: inherit;
 }
 
-@keyframes fly {
-  0% {
-    opacity: 1;
-    transform: translateY(-18px) scale(0.4);
-  }
-
-  60% {
-    opacity: 1;
-  }
-
-  100% {
-    opacity: 0;
-    transform: translateY(-46px) scale(1);
+@keyframes fill {
+  from {
+    transform: scaleX(0);
   }
 }
 
@@ -206,8 +183,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .reel > span,
-  .arrow[data-on],
-  .sparks path {
+  .parts [data-now]::after {
     animation: none;
   }
 }

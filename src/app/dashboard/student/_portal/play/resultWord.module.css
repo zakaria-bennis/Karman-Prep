@@ -1,30 +1,44 @@
-/* The result's word (ResultWord.tsx): the score's lettering and color, leaning up to the right in the room the
-   ring leaves at its lower right, clear of the ring and of the score. */
-.word.word {
+/* The result's word on its plate of glass (ResultWord.tsx). The plate is nearly solid, since it hangs half over
+   the card and half over the landscape, and the words read the same on both. */
+.word.word.word {
+  --plate: #fff;
+  --over: -5px;
   position: absolute;
-  z-index: 3;
-  top: 138px;
-  left: calc(50% + 106px);
+  /* measured from the card's own edge, not from the column its pane puts everything else in */
+  grid-area: auto;
+  z-index: 4;
+  top: -9px;
   width: max-content;
   margin: 0;
-  color: inherit;
-  font: 400 27px/1 var(--font-serif);
-  letter-spacing: 0;
-  text-align: center;
   pointer-events: none;
-  translate: -50% -50%;
-  rotate: -13deg;
+  rotate: -9deg;
 }
 
-/* two lines reach higher up the ring, where it is wider: smaller, and further out */
-.word.word[data-two] {
-  top: 140px;
-  left: calc(50% + 114px);
-  font-size: 22px;
+:global([data-kp-mode="dark"]) .word.word.word {
+  --plate: #25244a;
 }
 
-.word span {
+/* over the card's edge, never near the screen's: 8 pixels are left on a phone */
+.word[data-corner="right"] {
+  right: var(--over);
+}
+
+.word[data-corner="left"] {
+  left: var(--over);
+}
+
+.word > span {
   display: block;
+  padding: 9px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--plate) 88%, transparent);
+  box-shadow:
+    var(--lift),
+    inset 0 0 0 1px var(--glass-edge);
+  color: var(--ink);
+  font: 700 18px/1.15 var(--font-sans);
+  letter-spacing: 0;
+  white-space: nowrap;
 }
 
 /* a few breaths once it is there, then still (no endless motion on a working screen) */
@@ -34,35 +48,26 @@
 
 @keyframes breathe {
   to {
-    transform: scale(1.07);
+    transform: scale(1.05);
   }
 }
 
-@media (max-width: 959px) {
-  .word.word {
-    top: 86px;
-    left: calc(50% + 112px);
-    font-size: 31px;
+/* a computer's ring is bigger and its card narrower: a little higher and further out, clear of the ring by the
+   longest word and still short of the answers' pane */
+@media (min-width: 960px) {
+  .word.word.word {
+    top: -12px;
   }
 
-  .word.word[data-two] {
-    top: 88px;
-    left: calc(50% + 113px);
-    font-size: 27px;
+  .word.word.word[data-corner="right"] {
+    --over: -8px;
   }
 }
 
-/* the narrowest phones: the card leaves less room beside the ring */
 @media (max-width: 359px) {
-  .word.word {
-    left: calc(50% + 96px);
-    font-size: 24px;
-  }
-
-  .word.word[data-two] {
-    top: 88px;
-    left: calc(50% + 98px);
-    font-size: 20px;
+  .word > span {
+    padding: 7px 11px;
+    font-size: 15px;
   }
 }
 

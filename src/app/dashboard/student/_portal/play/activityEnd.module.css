@@ -32,6 +32,7 @@
 
 /* ---- left: the character in its ring, the percent right under it, and how the set went ---- */
 .side {
+  position: relative;
   align-content: start;
   transition:
     background 0.35s var(--out),
@@ -58,7 +59,7 @@
   color: var(--ink);
 }
 
-/* at night the number and the word beside the ring take the ring's color; by day a gold or an orange dark
+/* at night the number takes the ring's color; by day a gold or an orange dark
    enough to read is a murky one, so the ring alone carries it */
 :global([data-kp-mode="dark"]) .hero {
   color: color-mix(in srgb, var(--ring) 70%, var(--ink));
