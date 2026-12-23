@@ -124,7 +124,7 @@ def beds(z, table):
 
 # ---- the mesh: as many places as the picture can show, no more, and none behind a ridge
 
-def fan(ground, eye, half, start, end, rows, cols):
+def fan(ground, eye, half, start, end, rows, cols, low):
     """Places on the land, one fan of columns from the camera; along each column they are close together where the
     picture shows much land (a cliff that faces the eye) and wide apart where it shows little."""
     from numba import njit, prange
@@ -135,11 +135,13 @@ def fan(ground, eye, half, start, end, rows, cols):
     for k in range(0, len(y), 500):
         Y, U = np.meshgrid(y[k : k + 500], u, indexing="ij")
         lift[k : k + 500] = (ground(U * Y, Y) - eye) / Y
+    lift = np.clip(lift, low, 1.2)  # what lies below the picture's edge must not claim places
     top = np.maximum.accumulate(lift, 0)
     shown = lift[1:] > top[1:] - 0.004
     rise = np.abs(np.diff(lift, axis=0))
     want = rise * shown + 0.05 * rise + 6e-6 + 0.018 * (math.log(end / start) / len(y)) * shown
-    want = gaussian_filter(want, (1.5, 5))
+    # neighbouring columns must share their places alike, or the mesh between them tears
+    want = gaussian_filter(want / want.sum(0), (2.5, cols / 45))
     total = np.concatenate([np.zeros((1, cols)), np.cumsum(want, 0)])
 
     @njit(parallel=True)
@@ -353,10 +355,10 @@ def tinted_sky(rgb):
 
 
 def land(ground, eye, half, start, end, grid, rng, material, table, scans, dust, green, sizes=(60, 260, 1200),
-         rough=1.0, gentle=0.22, wander=9.0, scale=500.0, level=(0.60, 0.86), much=0.55, name="land"):
+         rough=1.0, gentle=0.22, wander=9.0, scale=500.0, level=(0.60, 0.86), much=0.55, name="land", low=-0.75):
     """The land the picture shows, with scanned rock pressed into it (larger the farther off it is) and coloured by its
     beds. Slopes wear what fell from above, `dust`, and `green` where it is level."""
-    p, seen = fan(ground, eye, half, start, end, int(grid[0]), int(grid[1]))
+    p, seen = fan(ground, eye, half, start, end, int(grid[0]), int(grid[1]), low)
     n = facing(p)
     far = np.hypot(p[..., 0], p[..., 1])
     steep = np.clip((level[1] - gaussian_filter(n[..., 2], 1.2)) / (level[1] - level[0]), 0, 1)
