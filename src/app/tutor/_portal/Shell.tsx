@@ -23,7 +23,7 @@ import {
 } from "react";
 import "@/components/portal/portal.css";
 import "@/components/portal/portal-lit.css";
-import PortalFilm from "@/components/portal/PortalFilm";
+import PortalPlace from "@/components/portal/PortalPlace";
 import { portalFontVars } from "@/components/portal/fonts";
 import styles from "@/app/dashboard/student/_portal/shell.module.css";
 import { AccountMenu } from "@/app/dashboard/student/_portal/More";
@@ -269,7 +269,7 @@ function Shell({ data }: { data: TutorData }) {
       suppressHydrationWarning
     >
       <KeptModeScript look={look} />
-      <PortalFilm />
+      <PortalPlace />
       <motion.nav
         className={styles.nav}
         aria-label="Tutor portal"
