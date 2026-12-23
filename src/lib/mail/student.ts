@@ -388,8 +388,8 @@ export const satEve = (p: { first: string | null }): Mail => ({
       rows: [
         { name: "Admission ticket", much: "Printed, from Bluebook", state: "todo" },
         { name: "Photo ID", much: "The real card, not expired", state: "todo" },
-        { name: "Laptop or tablet", much: "Charged, with Bluebook", state: "todo" },
-        { name: "Charger", much: "Outlets aren't certain", state: "todo" },
+        { name: "Laptop or tablet", much: "Fully charged", state: "todo" },
+        { name: "Charger", much: "In case there's an outlet", state: "todo" },
         { name: "Pencil or pen", much: "Scratch paper is given", state: "todo" },
         { name: "Snack and water", much: "For the break", state: "todo" },
       ],
