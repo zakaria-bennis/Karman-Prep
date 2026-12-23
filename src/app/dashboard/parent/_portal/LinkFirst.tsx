@@ -116,7 +116,7 @@ type Seat = { name: string | null; path: string | null; asked: boolean; billingI
  *  the parent who paid. Also on Account, for a parent who already follows another student. */
 export function SeatLink({ seat }: { seat: Seat }) {
   const W = FINDER_PARENT.plan;
-  const [state, setState] = useState<"idle" | "sent" | "copied">("idle");
+  const [state, setState] = useState<"idle" | "sent" | "copied" | "ready">("idle");
   const { name, path } = seat;
   const who = name ?? "your student";
   if (!path)
@@ -148,17 +148,27 @@ export function SeatLink({ seat }: { seat: Seat }) {
               await navigator.clipboard.writeText(url);
               setState("copied");
             }
-          } catch {
-            /* the share sheet was closed */
+          } catch (error) {
+            // the share sheet was closed: nothing went wrong. Anything else shows the link itself
+            if ((error as Error)?.name !== "AbortError") setState("ready");
           }
         }}
       >
         Send {who} their link
       </button>
-      {state !== "idle" && (
+      {(state === "sent" || state === "copied") && (
         <p className={styles.small} role="status">
           {state === "sent" ? "Sent." : "Link copied."}
         </p>
+      )}
+      {state === "ready" && (
+        <input
+          className={styles.input}
+          readOnly
+          aria-label={W.link}
+          value={`${window.location.origin}${path}`}
+          onFocus={(e) => e.currentTarget.select()}
+        />
       )}
       {seat.billingId && <SeatBilling id={seat.billingId} />}
     </Piece>
