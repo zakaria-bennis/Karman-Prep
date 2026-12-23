@@ -34,7 +34,7 @@ def land(x, y):
 woods.ground(land, woods.surface("forest_floor", 2.14, 0.42, 0.75, (1, 0.9, 0.82), bump=0.03), "forest_floor", 2.14, 0.09, far=150, spread=1.0)
 
 # the giants: metres right, metres ahead, half their width at the chest
-bark = woods.surface("metasequoia_bark", 1.2, 0.62, 0.72, bump=0.025, uv=True)
+bark = woods.surface("metasequoia_bark", 1.2, 0.75, 0.85, bump=0.025, uv=True)
 GIANTS = [(-5.2, 8.2, 1.35), (6.6, 10.4, 1.7), (-9.6, 15.5, 1.5), (-3.9, 21, 0.95), (11.5, 19, 1.3), (5.2, 26, 1.2), (-13, 27, 1.7), (-6.6, 34, 1.4), (9.6, 36, 1.5), (16.5, 31, 1.4), (-1.9, 47, 1.25), (4.3, 52, 1.5), (-10.5, 50, 1.6)]
 for k, (x, y, r) in enumerate(GIANTS):
     near = y < 23
@@ -46,7 +46,7 @@ p = p[np.abs(p[:, 0]) > 2.4]
 kit.scatter("far giants", far, np.stack([p[:, 0], p[:, 1], land(p[:, 0], p[:, 1])], -1), rng.uniform(0.85, 1.15, len(p)), [1] * 4, 0.01)
 
 # what grows below
-firs = kit.grab("fir_tree_01", [f"fir_tree_01_{k}_LOD1" for k in "abc"])
+firs = woods.crowns(kit.grab("fir_tree_01", [f"fir_tree_01_{k}_LOD1" for k in "abc"]))
 young = kit.grab("fir_sapling_medium", [f"fir_sapling_medium_{k}_LOD0" for k in "abc"])
 tiny = woods.every("fir_sapling", ("_a", "_b", "_c"))
 ferns = kit.grab("fern_02", [f"fern_02_{k}" for k in "abcd"])
@@ -64,17 +64,17 @@ for x, y, s, turn in ((-8.5, 24, 1.5, 0.4), (8.2, 16.5, 1.1, 2.0), (-15, 19, 1.5
 log = woods.every("dead_tree_trunk_02", "LOD0") or woods.every("dead_tree_trunk_02", "LOD1")
 woods.put(log[0], 3.4, 7.4, float(land(3.4, 7.4)) + 0.25, 0.55, 1.25)
 # boughs of the roof far overhead, which break the light into shafts
-q = np.stack([rng.uniform(-60, 60, 420), rng.uniform(-30, 120, 420)], -1)
-kit.scatter("roof", firs, np.stack([q[:, 0], q[:, 1], rng.uniform(13, 34, 420)], -1), rng.uniform(0.9, 1.5, 420), [1] * 3, 0.1)
+q = np.stack([rng.uniform(-60, 60, 300), rng.uniform(-30, 120, 300)], -1)
+kit.scatter("roof", firs, np.stack([q[:, 0], q[:, 1], rng.uniform(13, 34, 300)], -1), rng.uniform(0.9, 1.5, 300), [1] * 3, 0.1)
 
-woods.grade("fern", 0.62, 0.85, (0.86, 1.0, 0.8))
+woods.grade("fern", 0.95, 0.95, (0.95, 1.0, 0.72))
 woods.grade("twig", 0.75, 0.8, (0.9, 1.0, 0.85))
 
-AIR = (0.017, (-90, 90, -20, 160, -3, 60), (1, 1, 1), 0.62)
+AIR = (0.0115, (-90, 90, -20, 160, -3, 60), (1, 1, 1), 0.62)
 if light == "night":
-    kit.sky("kloofendal_misty_morning_puresky", 24, 40, 0.0, (1, 1, 1), 0.05)
-    woods.lamp(24, 38, 16, (0.66, 0.80, 1))
+    kit.sky("kloofendal_misty_morning_puresky", 24, 40, 0.0, (1, 1, 1), 0.16)
+    woods.lamp(24, 38, 13, (0.66, 0.80, 1))
 else:
-    kit.sky("kloofendal_misty_morning_puresky", 24, 40, 0.0, (1, 1, 1), 0.7)
-    woods.lamp(24, 38, 26, (1, 0.83, 0.62))
+    kit.sky("kloofendal_misty_morning_puresky", 24, 40, 0.0, (1, 1, 1), 1.3)
+    woods.lamp(24, 38, 40, (1, 0.80, 0.56))
 woods.render(out, width, height, samples, EYE, PITCH, HALF, AIR)

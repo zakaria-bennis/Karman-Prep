@@ -9,9 +9,10 @@ import os
 import sys
 
 import bpy
+import bmesh  # only there once bpy is
 import numpy as np
 import OpenEXR
-from scipy.ndimage import gaussian_filter, map_coordinates, zoom
+from scipy.ndimage import gaussian_filter, map_coordinates
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "places"))
 import scene_kit as kit  # noqa: E402
@@ -149,7 +150,8 @@ def trunk(name, radius, high, bark, across, deep, foot=1.0, around=480, along=90
     base = foot * np.exp(-np.maximum(H, 0) / (radius * 0.75))
     wide = radius * (1 - 0.55 * np.maximum(H, 0) / max(high, 60)) * (1 + 0.055 * lobes + base * (0.45 + 0.22 * lobes))
     turns = max(1, round(math.tau * radius / across))  # the scan meets itself round the back
-    u, v = A / math.tau * turns * across, H
+    # the furrows run on past the scan's own height and wander sideways, so that it never repeats in rings
+    u, v = A / math.tau * turns * across + 0.16 * H + 0.05 * np.sin(H * 0.7 + seed), H / 2.1 + 0.09 * np.sin(A * 3 + seed) + seed * 0.37
     wide = wide + relief(bark.name.split(".")[0], u, v, across) * deep
     lean = r.normal(0, 0.012, 2)
     x, y = np.cos(A) * wide + lean[0] * H, np.sin(A) * wide + lean[1] * H
@@ -180,6 +182,17 @@ def every(asset, ending=""):
     with bpy.data.libraries.load(f"{kit.ASSETS}/{asset}/{asset}.blend") as (there, _):
         names = [n for n in there.objects if n.endswith(ending) and "geo" not in n]
     return kit.grab(asset, names)
+
+
+def crowns(objects, above=6.0):
+    """Trees without the foot of their trunk, for boughs that hang in from overhead."""
+    for o in objects:
+        b = bmesh.new()
+        b.from_mesh(o.data)
+        bmesh.ops.delete(b, geom=[f for f in b.faces if f.calc_center_median().z < above], context="FACES")
+        b.to_mesh(o.data)
+        b.free()
+    return objects
 
 
 def strew(name, objects, height, count, box, size, weights=None, keep=None, sink=0.02, lean=0.1):
@@ -235,7 +248,7 @@ def fog(thickness, box, colour=(1, 1, 1), forward=0.55):
     """Even mist in a box (x0, x1, y0, y1, z0, z1), that light and shadow fall through."""
     x0, x1, y0, y1, z0, z1 = box
     v = [(x, y, z) for z in (z0, z1) for y in (y0, y1) for x in (x0, x1)]
-    f = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+    f = [(0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)]  # facing out, or it is not air
     o = kit.mesh("fog", v, f)
     m = bpy.data.materials.new("fog")
     m.use_nodes = True
@@ -258,9 +271,32 @@ def layers(path):
     return every_one
 
 
+def reach(every_one, eye):
+    """How far every dot of a render is, in metres."""
+    where = np.stack([every_one[next(k for k in every_one if k.endswith("Position." + a))] for a in "XYZ"], -1).astype("f4")
+    return np.where(np.abs(where).sum(-1) < 1e-3, 1e4, np.linalg.norm(where - [0, 0, eye], axis=-1))
+
+
+def laid(glow, small_far, far):
+    """The small picture of the air at full size: every dot takes it from the neighbours that are as far off as itself,
+    so that no light leaks over the edge of a trunk."""
+    h, w = far.shape
+    a, b = (np.arange(h) + 0.5) * glow.shape[0] / h - 0.5, (np.arange(w) + 0.5) * glow.shape[1] / w - 0.5
+    total, much, here = 0.0, 1e-5, np.log(far)
+    near = np.log(small_far)
+    for i in range(-2, 4):
+        for j in range(-2, 4):
+            p, q = np.floor(a).astype(int) + i, np.floor(b).astype(int) + j
+            close = np.exp(-(((a - p) ** 2)[:, None] + ((b - q) ** 2)[None]) / 1.6)
+            at = np.ix_(p.clip(0, glow.shape[0] - 1), q.clip(0, glow.shape[1] - 1))
+            weight = close * (np.exp(-((near[at] - here) ** 2) / 0.03) + 1e-3)
+            total, much = total + glow[at] * weight[..., None], much + weight
+    return (total / np.asarray(much)[..., None]).astype("f4")
+
+
 def render(out, width, height, samples, eye, pitch, half, mist=None, bounces=5):
-    """The picture, sharp and with nothing smoothed. `mist` is what fog() needs: the air is then drawn by itself, a
-    quarter of the size with many samples (air has no sharp edges to lose), and laid over the clear picture, so that
+    """The picture, sharp and with nothing smoothed. `mist` is what fog() needs: the air is then drawn by itself, at
+    half the size and smoothed (air has no sharp edges to lose), and laid over the clear picture, so that
     its light never leaves grain on the bark."""
     scene = bpy.context.scene
     airy = {"on": False}
@@ -280,23 +316,21 @@ def render(out, width, height, samples, eye, pitch, half, mist=None, bounces=5):
     clear = layers(out)
     colour = next(k for k in clear if "Combined" in k)
     spot = [next(k for k in clear if k.endswith("Position." + a)) for a in "XYZ"]
-    where = np.stack([clear[k] for k in spot], -1).astype("f4")
-    far = np.where(np.abs(where).sum(-1) < 1e-3, 1e4, np.linalg.norm(where - [0, 0, eye], axis=-1))
+    far = reach(clear, eye)
     bpy.data.objects.remove(scene.camera)
     box = fog(*mist)
     airy["on"] = True
-    kit.render(out + ".air.exr", width // 4, height // 4, samples * 3, eye, pitch, half)
+    kit.render(out + ".air.exr", width // 2, height // 2, samples, eye, pitch, half)
     air = layers(out + ".air.exr")
     # what the air adds: the misty picture less what still comes through it from the clear one
     through = np.exp(-mist[0] * np.minimum(far, mist[1][3]))[..., None]
     rest = clear[colour][..., :3].astype("f4") * through
-    h, w = height // 4, width // 4
-    rest = rest[: h * 4, : w * 4].reshape(h, 4, w, 4, 3).mean((1, 3))
+    h, w = height // 2, width // 2
+    rest = rest[: h * 2, : w * 2].reshape(h, 2, w, 2, 3).mean((1, 3))
     glow = air[next(k for k in air if "Combined" in k)][..., :3].astype("f4") - rest
     glow = np.stack([gaussian_filter(glow[..., k], 0.7) for k in range(3)], -1).clip(0)
-    glow = zoom(glow, (height / glow.shape[0], width / glow.shape[1], 1), order=1)
+    glow = laid(glow, reach(air, eye), far)
     whole = clear[colour].astype("f4").copy()
-    # the air was drawn to its own depth at a quarter of the size; near edges take what their depth allows
     whole[..., :3] = whole[..., :3] * through + glow
     OpenEXR.File({"compression": OpenEXR.ZIP_COMPRESSION, "type": OpenEXR.scanlineimage}, {
         "Combined": whole.astype("f2"), **{f"Position.{a}": clear[k].astype("f4") for a, k in zip("XYZ", spot)}}).write(out)

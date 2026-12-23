@@ -1,0 +1,3 @@
+- Bark: Metasequoia Bark (dawn redwood); ground: Forest Floor, Poly Haven, CC0.
+- Plants: Fern 02, Fir Tree 01, Fir Sapling, Fir Sapling Medium, Dead Tree Trunk 02, Dry Branches Medium 01, Poly Haven, CC0.
+- Sky: Kloofendal Misty Morning (Pure Sky), Poly Haven, CC0.
