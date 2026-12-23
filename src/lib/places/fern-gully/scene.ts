@@ -10,6 +10,9 @@ vec2 stir(vec2 at, float far) {
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   // moonlight has one color
   light = mix(mix(light, dot(light, vec3(.25, .5, .25)) * vec3(.62, .92, 1.42), .8), light, uLight);
+  // a leaf with the sun in it is never neon: the purest greens are calmed
+  float pure = 1. - min(light.r, light.b) / max(light.g, 1e-4);
+  light = mix(light, dot(light, vec3(.25, .6, .15)) * vec3(1.04, 1.03, .80), smoothstep(.55, 1., pure) * .42);
   // the shafts of light swell and fade as leaves move far overhead, each in its own time
   float deep = smoothstep(5., 34., far) * smoothstep(.85, .45, at.y);
   vec2 p = vec2(at.x * 1.3 + at.y * .5, at.y * .22);
