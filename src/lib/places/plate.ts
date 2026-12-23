@@ -1,0 +1,164 @@
+/*
+ * A photographic place: one picture of real scanned nature, rendered beforehand with true light (Blender), and
+ * the distance to every point in it. On the device the view drifts a little inside that depth, and what lives
+ * (mist, water, leaves in the wind) is drawn on top, for hours. The files come from scripts/dev/places/plate.py.
+ */
+import {
+  GLSL3,
+  Mesh,
+  OrthographicCamera,
+  PlaneGeometry,
+  RawShaderMaterial,
+  Scene,
+  Vector2,
+  Vector3,
+} from "three";
+import { makeRenderer, picture, placeFile, texture, type LoadPlace } from "@/lib/places/kit";
+
+interface PlateInfo {
+  eye: number;
+  pitch: number;
+  half: number;
+  width: number;
+  height: number;
+  top: { day: number; night: number };
+}
+
+export interface PlateSettings {
+  /** GLSL, two functions of the place's own (see HEAD for what they can use):
+   *  `vec2 stir(vec2 at, float far)` moves the picture itself, for wind in near leaves or ripples on water;
+   *  `vec3 live(vec3 light, vec2 at, vec3 dir, float far)` adds mist, foam or glints. Light is linear. */
+  shader: string;
+  /** How far the view drifts, in metres: right, ahead, up. About 1/50 of the distance to the nearest thing. */
+  drift: [number, number, number];
+}
+
+const HEAD = /* glsl */ `
+precision highp float;
+uniform sampler2D uDay, uNight, uDepth, uNoise;
+uniform vec2 uSize, uPlate;
+uniform float uTime, uLight, uEye, uPitch, uHalf, uTopDay, uTopNight;
+uniform vec3 uCam;
+out vec4 colour;
+const float NEAR = 2., FAR = 60000.;
+// distance to the point at a place in the picture; smoothed, for the drift; and the place's own mask
+float far(vec2 at) { return NEAR * exp(texture(uDepth, at).r * log(FAR / NEAR)); }
+float soft(vec2 at) { return NEAR * exp(texture(uDepth, at).g * log(FAR / NEAR)); }
+float mask(vec2 at) { return texture(uDepth, at).b; }
+float noise(vec2 p) { return texture(uNoise, p).r; }
+vec3 pitched(vec3 v, float a) {
+  return vec3(v.x, cos(a) * v.y - sin(a) * v.z, sin(a) * v.y + cos(a) * v.z);
+}
+// the picture's own camera: where a point of it looks, and where something in the world falls on it
+vec3 look(vec2 at) {
+  return pitched(vec3((at.x * 2. - 1.) * uHalf, 1., (1. - at.y * 2.) * uHalf * uPlate.y / uPlate.x), uPitch);
+}
+vec2 onPicture(vec3 p) {
+  p = pitched(p, -uPitch);
+  return vec2(p.x / p.y / uHalf, -p.z / p.y / uHalf * uPlate.x / uPlate.y) * .5 + .5;
+}
+float softplus(float x) { return x > 12. ? x : log(1. + exp(x)); }
+// how much of a stretch between two heights lies below a soft ceiling: mist that never shows its steps
+float under(float a, float b, float ceiling, float softness) {
+  if (abs(b - a) < .5) return 1. / (1. + exp(((a + b) * .5 - ceiling) / softness));
+  return softness * (softplus((ceiling - a) / softness) - softplus((ceiling - b) / softness)) / (b - a);
+}
+`;
+
+const MAIN = /* glsl */ `
+void main() {
+  vec2 p = gl_FragCoord.xy / uSize;
+  p.y = 1. - p.y;
+  float screen = uSize.x / uSize.y, plate = uPlate.x / uPlate.y;
+  vec2 at = screen > plate ? vec2(p.x, (p.y - .5) * plate / screen + .5)
+                           : vec2((p.x - .5) * screen / plate + .5, p.y);
+  at = (at - .5) * .965 + .5; // room for the drift
+  vec3 dir = normalize(look(at));
+  vec2 q = at;
+  float z = soft(q);
+  for (int i = 0; i < 4; i++) {
+    q = onPicture(uCam + dir * z);
+    z = mix(z, soft(q), .7);
+  }
+  q = stir(q, z);
+  vec3 a = texture(uDay, q).rgb, b = texture(uNight, q).rgb;
+  vec3 c = live(mix(b * b * uTopNight, a * a * uTopDay, uLight), q, dir, far(q));
+  // a film's curve, then a little warmth in the lights and cool in the darks
+  c *= 2.;
+  c = ((c * (.22 * c + .03) + .002) / (c * (.22 * c + .3) + .06) - .0333) / .7951;
+  c = pow(clamp(c, 0., 1.), vec3(1. / 2.2));
+  float l = dot(c, vec3(1. / 3.));
+  c = l + (c - l) * 1.12 + vec3(.024, 0., -.028) * (l - .45);
+  float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
+  colour = vec4(c + (grain - .5) / 200., 1.);
+}
+`;
+
+export const loadPlate =
+  (name: string, { shader, drift }: PlateSettings): LoadPlace =>
+  async (canvas, small, soft) => {
+    const renderer = makeRenderer(canvas, true, soft); // one flat picture: nothing to smooth
+    const [info, ...images] = await Promise.all([
+      fetch(placeFile(name, "plate.json")).then((r) => r.json() as Promise<PlateInfo>),
+      ...["day", "night", "depth", "noise"].map((f) => picture(placeFile(name, `${f}.webp`))),
+    ]);
+    const maps = images.map((image, i) => texture(image, i === 3));
+    maps.forEach((t) => (t.generateMipmaps = false));
+    maps.forEach((t) => (t.minFilter = t.magFilter));
+    const size = new Vector2();
+    const cam = new Vector3();
+    const uniforms = {
+      uDay: { value: maps[0] },
+      uNight: { value: maps[1] },
+      uDepth: { value: maps[2] },
+      uNoise: { value: maps[3] },
+      uSize: { value: size },
+      uPlate: { value: new Vector2(info.width, info.height) },
+      uTime: { value: 0 },
+      uLight: { value: 0 },
+      uEye: { value: info.eye },
+      uPitch: { value: (info.pitch * Math.PI) / 180 },
+      uHalf: { value: Math.tan((info.half * Math.PI) / 180) },
+      uTopDay: { value: info.top.day },
+      uTopNight: { value: info.top.night },
+      uCam: { value: cam },
+    };
+    const material = new RawShaderMaterial({
+      glslVersion: GLSL3,
+      uniforms,
+      defines: small ? { SMALL: 1 } : {},
+      vertexShader: "in vec3 position; void main() { gl_Position = vec4(position.xy, 0., 1.); }",
+      fragmentShader: HEAD + shader + MAIN,
+      depthTest: false,
+    });
+    const quad = new Mesh(new PlaneGeometry(2, 2), material);
+    quad.frustumCulled = false;
+    const scene = new Scene().add(quad);
+    const eye = new OrthographicCamera();
+    return {
+      size: (w, h) => {
+        renderer.setSize(w, h, false);
+        size.set(w, h);
+      },
+      draw: ({ time, day, lean }) => {
+        uniforms.uTime.value = time;
+        uniforms.uLight.value = day;
+        cam.set(
+          (Math.sin(time * 0.105) * 0.6 + lean[0] * 0.4) * drift[0],
+          Math.sin(time * 0.061) * drift[1],
+          (Math.sin(time * 0.083 + 1) * 0.6 - lean[1] * 0.4) * drift[2]
+        );
+        renderer.render(scene, eye);
+      },
+      finish: () => {
+        const gl = renderer.getContext();
+        gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+      },
+      dispose: () => {
+        maps.forEach((t) => t.dispose());
+        quad.geometry.dispose();
+        material.dispose();
+        renderer.dispose();
+      },
+    };
+  };
