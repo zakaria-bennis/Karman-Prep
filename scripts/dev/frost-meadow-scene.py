@@ -91,11 +91,11 @@ def lie(x, y):
     return tall * (1 - 0.78 * np.exp(-(((x - way) / (0.24 + 0.010 * y)) ** 4)))
 
 
-def sow(name, kinds, weights, start, end, count, low, high, flock=0.0, sink=0.01, lean=0.16):
+def sow(name, kinds, weights, start, end, count, low, high, flock=0.0, sink=0.01, lean=0.16, of=0):
     """Plants over the meadow, as many to a part of the picture near and far."""
     y = 1 / rng.uniform(1 / end, 1 / start, count) if end < 40 else start * (end / start) ** rng.uniform(size=count)
     x = rng.uniform(-1, 1, count) * (y * 0.60 + 0.5)
-    thick, clump = lie(x, y), w.map_coordinates(patchy, [y / 0.3 % 512, x / 0.3 % 512], order=1, mode="grid-wrap")
+    thick, clump = lie(x, y), w.map_coordinates(patchy, [(y / 0.3 + 91 * of) % 512, (x / 0.3 + 57 * of) % 512], order=1, mode="grid-wrap")
     keep = clump * flock + rng.uniform(size=count) > flock * 0.9
     x, y, thick = x[keep], y[keep], thick[keep]
     size = rng.uniform(low, high, len(x)) * thick
@@ -108,17 +108,25 @@ reeds = grass("grass_medium_02", ("b", "c", "d", "e"), foot=0.15, tip=0.95, reac
 seeds = grass("grass_bermuda_01", [f"seedling_{k}" for k in "abcd"], foot=0.2, tip=1.0, reach=0.12)
 heather = grass("wild_rooibos_bush", [f"{k}_LOD1" for k in "abcde"], foot=-0.1, tip=0.55, reach=0.5)
 many = 1.0 if width > 1200 else 0.6
-sow("near", tufts, [3, 3, 3, 2, 2, 3, 3, 3], 2.6, 18, int(75000 * many), 0.8, 1.5)
-sow("middle", thin, [3, 3, 2, 3, 3], 16, 190, int(420000 * many), 1.0, 1.9)
-sow("reeds", reeds, [2, 3, 2, 3], 2.2, 70, 9000, 0.7, 1.25, 0.9)
-sow("seeds", seeds, [3, 3, 3, 3], 1.2, 30, 9000, 1.4, 2.4, 0.7)
-sow("heather", heather, [2, 2, 3, 3, 3], 3.5, 90, 620, 0.45, 1.3, 1.0, lean=0.3)
-sow("matted", tufts, [1, 1, 1, 3, 3, 3, 3, 3], 2.6, 26, int(30000 * many), 0.8, 1.6, 0.5, -0.03, 0.95)  # what the first snow pressed down
+# every kind keeps to its own patches; where none of them does well the ground is nearly bare
+sow("broad", tufts[:3], [1, 1, 1], 2.6, 18, int(52000 * many), 0.8, 1.6, 1.3, of=1)
+sow("short", tufts[3:5], [1, 1], 2.6, 18, int(46000 * many), 0.6, 1.2, 1.3, of=2)
+sow("tall", tufts[5:], [1, 1, 1], 2.6, 18, int(46000 * many), 0.8, 1.7, 1.5, of=3)
+sow("middle", thin[:3], [3, 3, 2], 16, 190, int(230000 * many), 0.8, 1.7, 1.0, of=1)
+sow("yonder", thin[3:], [1, 1], 16, 190, int(210000 * many), 0.9, 2.1, 1.2, of=3)
+sow("reeds", reeds, [2, 3, 2, 3], 2.2, 70, 12000, 0.7, 1.35, 1.6, of=4)
+sow("seeds", seeds, [3, 3, 3, 3], 1.2, 30, 9000, 1.4, 2.4, 0.7, of=5)
+sow("heather", heather, [2, 2, 3, 3, 3], 3.5, 90, 620, 0.45, 1.3, 1.0, lean=0.3, of=6)
+sow("matted", tufts, [1, 1, 1, 3, 3, 3, 3, 3], 2.6, 26, int(30000 * many), 0.8, 1.6, 0.9, -0.03, 0.95, of=2)  # what the first snow pressed down
 
 
 # ---- bare trees and willow bushes, every twig white: near ones, a loose row along a ditch, and the edge of the moor
 r = np.random.default_rng(17)
-trees = [t.bare_tree(k, tall, 1, 0.95, wide, hang) for k, tall, wide, hang in ((3, 11, 1.0, 0.25), (4, 8, 0.9, 0.3), (7, 13, 0.9, 0.5), (8, 10, 1.15, 0.15), (11, 12, 0.7, 0.35))]
+# alder, birch, poplar, oak and willow: each grows its own way and has its own share of the frost
+trees = [t.bare_tree(k, tall, 1, white, wide, hang, bark) for k, tall, white, wide, hang, bark in (
+    (3, 11, 0.95, 1.0, 0.25, (0.115, 0.098, 0.082)), (4, 8, 0.45, 0.9, 0.3, (0.10, 0.075, 0.055)), (7, 14, 0.8, 0.75, 0.75, (0.42, 0.40, 0.37)),
+    (8, 10, 0.6, 1.2, 0.1, (0.09, 0.08, 0.07)), (11, 16, 0.7, 0.42, -0.1, (0.13, 0.12, 0.10)), (12, 6, 0.3, 1.0, 0.2, (0.12, 0.07, 0.045)), (15, 9, 1.0, 1.05, 0.5, (0.11, 0.10, 0.09)),
+)]  # fmt: skip
 bushes = [t.bare_tree(k, tall, n, 0.6, 0.42, hang) for k, tall, n, hang in ((21, 3.2, 9, 0.02), (22, 2.3, 13, 0.0), (23, 1.6, 11, 0.1), (24, 4.2, 6, 0.05), (25, 2.8, 15, -0.05))]
 on = lambda x, y: ground(x, y) * np.clip(1.4 - y / 700, 0, 1)  # noqa: E731
 near = [(trees, 0, -11.5, 27.0, 1.0), (trees, 1, -16.5, 31.0, 1.0), (trees, 3, 19.0, 44.0, 0.95), (trees, 4, -31.0, 60.0, 1.0), (trees, 1, 26.5, 52.0, 0.8)]
@@ -198,10 +206,10 @@ for side in (-1, 1):
 if light == "night":
     kit.sky("qwantani_moonrise_puresky", 70, 15, 5.0, (1, 0.97, 0.92), 0.2)
     w.deepen_sky(1.0, 1.0, (0.62, 0.90, 1.14))  # the shade is lit by the blue sky
-    w.air(18000, (0.017, 0.040, 0.072))
+    w.air(7000, (0.017, 0.040, 0.072))
 else:
     kit.sky("industrial_sunset_02_puresky", 33, 6.5, 7.5, (1, 0.60, 0.35), 0.36)
-    w.air(11000, (0.22, 0.245, 0.30), (0.52, 0.37, 0.28), 36)
+    w.air(4200, (0.27, 0.295, 0.35), (0.60, 0.44, 0.33), 36)
 bpy.context.scene.cycles.sample_clamp_indirect = 6
 w.focus(24.0, 0.0028)
 w.strip()
