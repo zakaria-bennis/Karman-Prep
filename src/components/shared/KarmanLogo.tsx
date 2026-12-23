@@ -1,7 +1,9 @@
-// Karman's logo and app icon (founder's pick, 2026-12-17), drawn inline: no extra request and no
-// flash. The drawing, and the rules that give it the light or dark colors, are in lib/brand/logo.ts.
+// Karman's logo and app icon, drawn inline: no extra request and no flash. The logo's drawing, and the
+// rules that give it the light or dark colors, are in lib/brand/logo.ts; the icon's is in
+// lib/brand/app-icon.ts.
 import { useId } from "react";
-import { iconMarkup, logoMarkup, LOGO_VIEWBOX, type LogoTone } from "@/lib/brand/logo";
+import { iconMarkup } from "@/lib/brand/app-icon";
+import { logoMarkup, LOGO_VIEWBOX, type LogoTone } from "@/lib/brand/logo";
 
 export type { LogoTone };
 
@@ -22,7 +24,7 @@ export function KarmanLogo({ tone, className }: { tone: LogoTone; className?: st
   );
 }
 
-/** The app icon: the fox's head on a yellow rounded square. The same in light and dark. */
+/** The app icon: the fox looking up from the corner of a night sky. The same in light and dark. */
 export function KarmanIcon({
   size,
   className,
@@ -33,6 +35,7 @@ export function KarmanIcon({
   /** A name for screen readers; leave it out where the icon sits beside its own label. */
   label?: string;
 }) {
+  const id = `ki${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   return (
     <svg
       className={className}
@@ -41,7 +44,7 @@ export function KarmanIcon({
       height={size}
       focusable="false"
       {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}
-      dangerouslySetInnerHTML={{ __html: iconMarkup() }}
+      dangerouslySetInnerHTML={{ __html: iconMarkup({ id }) }}
     />
   );
 }

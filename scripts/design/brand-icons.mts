@@ -1,12 +1,13 @@
-// Renders Karman's tab, home screen and manifest icons and the email logo from src/lib/brand/logo.ts
-// (founder's pick, 2026-12-17; straight letters and a fox-only tab icon, the same day), and checks the inline logo against his files pixel by pixel.
+// Renders Karman's tab, home screen and manifest icons and the email logo from src/lib/brand/logo.ts and
+// app-icon.ts (founder's picks: the logo and the fox-only tab icon 2026-12-17, the app icon 2026-12-23), and checks the inline logo against his files pixel by pixel.
 //   npx tsx scripts/design/brand-icons.mts --check           only the comparison
 //   npx tsx scripts/design/brand-icons.mts [sheet folder]    write the icons, and a sheet to look at
 // The founder's files are in Karman-Prep-ops/finish-1217/logo-final (FINAL below).
 import { chromium } from "playwright";
 import sharp from "sharp";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
-import { foxSvg, iconSvg, logoSvg, LOGO_TONES } from "../../src/lib/brand/logo";
+import { iconSvg } from "../../src/lib/brand/app-icon";
+import { foxSvg, logoSvg, LOGO_TONES } from "../../src/lib/brand/logo";
 
 const REPO = new URL("../..", import.meta.url).pathname.replace(/\/$/, "");
 const FINAL =
@@ -41,23 +42,13 @@ for (const t of ["light", "dark"] as const) {
   for (let i = 0; i < ra.length; i++) if (Math.abs(ra[i] - rb[i]) > 2) diff++;
   console.log(`logo ${t}: ${diff} channel values differ out of ${ra.length}`);
 }
-{
-  const a = await shot(readFileSync(`${FINAL}/icon-yellow.svg`, "utf8"), 400, 400, "#808080");
-  const b = await shot(iconSvg(), 400, 400, "#808080");
-  const ra = await sharp(a).raw().toBuffer();
-  const rb = await sharp(b).raw().toBuffer();
-  let diff = 0;
-  for (let i = 0; i < ra.length; i++) if (Math.abs(ra[i] - rb[i]) > 2) diff++;
-  console.log(`icon: ${diff} channel values differ out of ${ra.length}`);
-}
 if (CHECK) {
   await browser.close();
   process.exit(0);
 }
 
-// 2. the icons. The tab and the manifest's ordinary icons are the fox alone on no background (founder,
-// 2026-12-17); only Apple's home screen icon and the maskable icon keep the yellow square, because iOS and
-// Android fill a transparent icon with a color of their own.
+// 2. the icons. The tab is the fox alone on no background (founder, 2026-12-17); every other icon is the app
+// icon, square where the system rounds the corners itself.
 const png = (svg: string, s: number) => shot(svg, s, s);
 const p16 = await png(foxSvg(), 16);
 const p32 = await png(foxSvg(), 32);
@@ -65,11 +56,11 @@ const p48 = await png(foxSvg(), 48);
 writeFileSync(`${FINAL}/icon-fox.svg`, foxSvg());
 writeFileSync(`${REPO}/src/app/apple-icon.png`, await png(iconSvg({ shape: "square" }), 180));
 mkdirSync(`${REPO}/public/brand`, { recursive: true });
-writeFileSync(`${REPO}/public/brand/icon-192.png`, await png(foxSvg(), 192));
-writeFileSync(`${REPO}/public/brand/icon-512.png`, await png(foxSvg(), 512));
+writeFileSync(`${REPO}/public/brand/icon-192.png`, await png(iconSvg(), 192));
+writeFileSync(`${REPO}/public/brand/icon-512.png`, await png(iconSvg(), 512));
 writeFileSync(
   `${REPO}/public/brand/icon-maskable-512.png`,
-  await png(iconSvg({ shape: "square", zoom: 0.8 }), 512)
+  await png(iconSvg({ shape: "square", zoom: 0.95 }), 512)
 );
 // the email logo: the light logo, twice the size it is shown at (160 by 49), on no background
 writeFileSync(

@@ -1,7 +1,7 @@
 // Karman's logo (founder's pick, 2026-12-17; straightened at his word the same day: "if it's just the
 // straight logo, it would look at least somewhat similar to a high school SAT prep program"): the word
-// "karman" with every letter on one baseline and the fox's head in front of the first a, and the app icon, the fox's head on a yellow square. Drawn by
-// Karman-Prep-ops/finish-1217/logos-8/draw.py and icons.py; the letterforms and their spacing are
+// "karman" with every letter on one baseline and the fox's head in front of the first a. The app icon is in
+// app-icon.ts. Drawn by Karman-Prep-ops/finish-1217/logos-8/draw.py; the letterforms and their spacing are
 // those files' unchanged, only the per-letter offsets and tilts are gone (the jumping files are kept in
 // logo-final/jumping-old).
 //
@@ -48,9 +48,18 @@ export const LOGO_STYLE =
 /** The fox's outline, for its soft shadow. */
 const OUTLINE = "M-34 -80L-8 -56L0 -58L8 -56L34 -80L30 -42L40 -32L30 0L0 8L-30 0L-40 -32L-30 -42Z";
 
-/** The fox's head, drawn around (0, 0); the ear tips read --kl-tip. */
-const HEAD =
-  '<g data-part="ear1"><path d="M-30 -42 L-34 -80 L-8 -56Z" fill="#E89A2C"/><path d="M-34 -80 L-32 -68 L-22 -72Z" style="fill:var(--kl-tip,#2A2A2A)"/><path d="M-28 -48 L-30 -68 L-16 -56Z" fill="#FFF0DA"/></g><g data-part="ear2"><path d="M30 -42 L34 -80 L8 -56Z" fill="#E89A2C"/><path d="M34 -80 L32 -68 L22 -72Z" style="fill:var(--kl-tip,#2A2A2A)"/><path d="M28 -48 L30 -68 L16 -56Z" fill="#FFF0DA"/></g><path d="M-40 -32 L0 -58 L40 -32 L0 -26Z" fill="#F6B652"/><path d="M-40 -32 L0 -26 L-4 8 L-30 0Z" fill="#E89A2C"/><path d="M40 -32 L0 -26 L4 8 L30 0Z" fill="#CC8020"/><path d="M-40 -32 L-16 -14 L0 8 L-30 0Z M40 -32 L16 -14 L0 8 L30 0Z" fill="#FFF8EE"/><g><path d="M-16 -14 L0 -24 L16 -14 L0 8Z" fill="#FFF8EE"/><path d="M-40 -32 L0 -58" stroke="#fff" stroke-width="1" opacity=".28"/><g><g><g data-part="lid"><ellipse cx="-15" cy="-28" rx="6.0" ry="6.8" fill="#24180F"/><ellipse cx="15" cy="-28" rx="6.0" ry="6.8" fill="#24180F"/><g><circle cx="-12.6" cy="-30.8" r="2.3" fill="#fff"/><circle cx="17.4" cy="-30.8" r="2.3" fill="#fff"/><circle cx="-17" cy="-25" r="1" fill="#fff" opacity=".7"/><circle cx="13" cy="-25" r="1" fill="#fff" opacity=".7"/></g></g></g></g><ellipse cx="-26" cy="-16" rx="6" ry="3.4" fill="#F28B7E" opacity=".55"/><ellipse cx="26" cy="-16" rx="6" ry="3.4" fill="#F28B7E" opacity=".55"/><path d="M-5 -15 L5 -15 L0 -10Z" fill="#24180F"/><path d="M-4 -7 Q0 -4 4 -7" stroke="#24180F" stroke-width="1.8" fill="none" stroke-linecap="round"/></g>';
+/** The fox's head around (0, 0), without his blush, nose and mouth; the ear tips read --kl-tip. The logo and
+ *  the app icon (app-icon.ts) both draw from these pieces, so they are the same fox. It leaves its last group
+ *  open: FOX_END closes it. */
+export const FOX_FACE =
+  '<g data-part="ear1"><path d="M-30 -42 L-34 -80 L-8 -56Z" fill="#E89A2C"/><path d="M-34 -80 L-32 -68 L-22 -72Z" style="fill:var(--kl-tip,#2A2A2A)"/><path d="M-28 -48 L-30 -68 L-16 -56Z" fill="#FFF0DA"/></g><g data-part="ear2"><path d="M30 -42 L34 -80 L8 -56Z" fill="#E89A2C"/><path d="M34 -80 L32 -68 L22 -72Z" style="fill:var(--kl-tip,#2A2A2A)"/><path d="M28 -48 L30 -68 L16 -56Z" fill="#FFF0DA"/></g><path d="M-40 -32 L0 -58 L40 -32 L0 -26Z" fill="#F6B652"/><path d="M-40 -32 L0 -26 L-4 8 L-30 0Z" fill="#E89A2C"/><path d="M40 -32 L0 -26 L4 8 L30 0Z" fill="#CC8020"/><path d="M-40 -32 L-16 -14 L0 8 L-30 0Z M40 -32 L16 -14 L0 8 L30 0Z" fill="#FFF8EE"/><g><path d="M-16 -14 L0 -24 L16 -14 L0 8Z" fill="#FFF8EE"/><path d="M-40 -32 L0 -58" stroke="#fff" stroke-width="1" opacity=".28"/><g><g><g data-part="lid"><ellipse cx="-15" cy="-28" rx="6.0" ry="6.8" fill="#24180F"/><ellipse cx="15" cy="-28" rx="6.0" ry="6.8" fill="#24180F"/><g><circle cx="-12.6" cy="-30.8" r="2.3" fill="#fff"/><circle cx="17.4" cy="-30.8" r="2.3" fill="#fff"/><circle cx="-17" cy="-25" r="1" fill="#fff" opacity=".7"/><circle cx="13" cy="-25" r="1" fill="#fff" opacity=".7"/></g></g></g></g>';
+export const FOX_NOSE = '<path d="M-5 -15 L5 -15 L0 -10Z" fill="#24180F"/>';
+export const FOX_END = "</g>";
+const BLUSH =
+  '<ellipse cx="-26" cy="-16" rx="6" ry="3.4" fill="#F28B7E" opacity=".55"/><ellipse cx="26" cy="-16" rx="6" ry="3.4" fill="#F28B7E" opacity=".55"/>';
+const SMILE =
+  '<path d="M-4 -7 Q0 -4 4 -7" stroke="#24180F" stroke-width="1.8" fill="none" stroke-linecap="round"/>';
+const HEAD = FOX_FACE + BLUSH + FOX_NOSE + SMILE + FOX_END;
 
 /** The logo's inner markup, its rules first. `id` names this copy's mask: letters, digits, "-" and "_"
  *  only. */
@@ -63,37 +72,8 @@ export function logoSvg(id: string, tone: LogoTone, attrs = ""): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" class="k-logo" data-tone="${tone}" viewBox="${LOGO_VIEWBOX}" role="img" aria-label="Karman"${attrs}>${logoMarkup(id)}</svg>`;
 }
 
-/** How the icon's square is cut: "round" as the app icon (rx 22.5), "square" for the systems that round
- *  the corners themselves (Apple's home screen, Android's maskable icons). */
-export type IconShape = "round" | "square";
-
-/**
- * The app icon (icon-yellow.svg) on a 100 by 100 frame: the fox's head on the yellow square. Only the
- * Apple home screen icon and the maskable icon use it now, since iOS and Android fill a transparent icon
- * themselves. `zoom` below 1 draws the head smaller around the middle, for maskable icons, whose safe zone
- * is the middle 80%.
- */
-export function iconMarkup({
-  shape = "round",
-  zoom = 1,
-}: { shape?: IconShape; zoom?: number } = {}): string {
-  const at = "translate(50 77) rotate(5 0 -33) scale(.9)";
-  const frame = zoom === 1 ? "" : ` transform="translate(50 50) scale(${zoom}) translate(-50 -50)"`;
-  return (
-    `<rect width="100" height="100" rx="${shape === "round" ? 22.5 : 0}" fill="#FBC55C"/>` +
-    `<g${frame}>` +
-    `<path d="${OUTLINE}" transform="translate(2 4.5) ${at}" fill="#B4690F" stroke="#B4690F" stroke-width="4.5" stroke-linejoin="round" opacity=".75"/>` +
-    `<g transform="${at}" style="--kl-tip:#2A2A2A">${HEAD}</g></g>`
-  );
-}
-
-/** The app icon as a whole SVG document (the Apple home screen and maskable pictures). */
-export function iconSvg(opts?: Parameters<typeof iconMarkup>[0]): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${iconMarkup(opts)}</svg>`;
-}
-
 /** The fox's head alone, upright, filling a 100 by 100 frame on no background (founder, 2026-12-17: "just
- *  have the fox there for the Chrome tab logo"): the tab icon and the manifest's ordinary icons. The head
+ *  have the fox there for the Chrome tab logo"): the tab icon. The head
  *  spans 80 by 88 of its own units, so it is drawn 1.1 times larger, centred. */
 export function foxSvg(): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g transform="translate(50 89.6) scale(1.1)" style="--kl-tip:#2A2A2A">${HEAD}</g></svg>`;
