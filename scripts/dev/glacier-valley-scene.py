@@ -6,7 +6,7 @@ rock sweeping in one great curve toward Denali, with scanned rock, ice, snow and
     python scripts/dev/places/assets.py 2k namaqualand_boulder_02 namaqualand_boulder_03 namaqualand_boulder_04 namaqualand_boulder_06 boulder_01
     python scripts/dev/places/assets.py 4k marble_cliff_01 marble_cliff_03 marble_cliff_05 snow_02 snow_field_aerial aerial_rocks_04 aerial_ground_rock gray_rocks scythian_tombs_puresky rosendal_park_sunset_puresky
     for l in day night; do python scripts/dev/glacier-valley-scene.py $l /tmp/$l.exr 1920 1200 48; done
-    PLACE_DUSK=1 python scripts/dev/places/plate.py glacier-valley /tmp/day.exr /tmp/night.exr 9 -3.5 28 1.35 0.5
+    PLACE_DUSK=1 python scripts/dev/places/plate.py glacier-valley /tmp/day.exr /tmp/night.exr 9 -3.5 28 1.35 0.36
 """
 import importlib
 import os
