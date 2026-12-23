@@ -28,7 +28,8 @@ lump, blot, small, tiny = m.soft(12, 3), m.soft(9, 6), m.soft(5, 7), m.soft(3, 8
 def ground(x, y):
     """The true hills; and what is too small for a survey: hummocks, cattle steps, slips and dry gullies."""
     r = np.hypot(x, y)
-    z = land(x, y)
+    # our own shoulder falls away a little faster than the true one, to open the view into the ravine
+    z = land(x, y) - 17 * np.clip((r - 14) / 170, 0, 1) * np.exp(-((r / 520) ** 2))
     far = np.clip((r - 60) / 300, 0, 1)
     steps = m.over(tiny, x * 0.25, y + z * 4, 60) * 0.10  # they run level along a slope
     return z + m.over(lump, x, y, 40) * 0.09 + far * (m.over(small, x, y, 330) * 0.5 + m.over(blot, x, y, 900) * 0.7 + steps) - BASE
