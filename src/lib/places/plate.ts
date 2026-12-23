@@ -119,7 +119,7 @@ void main() {
   float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
 #ifdef CAMERA
   // a camera's own answer to light: firm darks, a straight middle, lights that roll over and lose their colour
-  c = .18 * pow(max(c, 0.) / .18, vec3(1.18));
+  c = .18 * pow(max(c, 0.) / .18, vec3(mix(1.3, 1.18, uLight)));
   c = pow(clamp(c * (1. + c / 25.) / (1. + .8 * c), 0., 1.), vec3(1. / 2.2));
   float l = dot(c, vec3(.2126, .7152, .0722));
   c = l + (c - l) * (1. - .35 * clamp((l - .75) * 4., 0., 1.));
@@ -127,7 +127,7 @@ void main() {
   vec2 off = (p - .5) * uSize / max(uSize.x, uSize.y);
   c *= 1. - .34 * dot(off, off);
   float speck = fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453);
-  colour = vec4(c + (speck + grain - 1.) * .016 * (1. - .7 * l), 1.);
+  colour = vec4(c + (speck + grain - 1.) * mix(.03, .016, uLight) * (1. - .7 * l), 1.);
 #else
   // a film's curve, then a little warmth in the lights and cool in the darks
   c *= 2.;
