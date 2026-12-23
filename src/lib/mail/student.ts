@@ -342,7 +342,7 @@ export const workshopOff = (p: {
   subject: `${p.title} is called off`,
   peek: p.next ? `The next one is ${p.next}.` : "We'll tell you when there's a new date.",
   picture: "river-night",
-  title: `${p.day}'s workshop is called off`,
+  title: "This workshop is called off",
   body: [
     `${p.title} won't happen on ${p.day}. Sorry for the change of plans.`,
     p.next
@@ -366,7 +366,7 @@ export const satWeek = (p: { first: string | null; day: string; url: string }): 
         { do: "Go over your last exam's mistakes", why: "They're the likeliest to come up again." },
         {
           do: "Finish exam setup in Bluebook",
-          why: "Do it on the laptop or tablet you're bringing. It opens a few days before.",
+          why: "Do it on the laptop or tablet you're bringing. It opens 5 days before.",
         },
         { do: "Go to bed at the same time every night", why: "Start now, not the night before." },
       ],
@@ -375,6 +375,8 @@ export const satWeek = (p: { first: string | null; day: string; url: string }): 
   ],
 });
 
+// The list is College Board's own ("What to Bring" and the Fall 2026 proctor manual, read 2026-12-23): an ID on a
+// phone is refused, a printed ticket is preferred, a phone or smartwatch is collected. Read it again each season.
 export const satEve = (p: { first: string | null }): Mail => ({
   subject: "Tomorrow. Close the laptop",
   peek: "Pack your bag, then do nothing.",
@@ -384,12 +386,15 @@ export const satEve = (p: { first: string | null }): Mail => ({
     `${p.first ? `${p.first}, nothing` : "Nothing"} you study tonight will help as much as sleep. Pack this, set two alarms, and stop.`,
     {
       rows: [
-        { name: "Your admission ticket", much: "Printed or saved", state: "todo" },
-        { name: "Photo ID", much: "The real card", state: "todo" },
-        { name: "Laptop or tablet", much: "Fully charged", state: "todo" },
-        { name: "Charger, pencil, water, snack", much: "", state: "todo" },
+        { name: "Admission ticket", much: "Printed, from Bluebook", state: "todo" },
+        { name: "Photo ID", much: "The real card, not expired", state: "todo" },
+        { name: "Laptop or tablet", much: "Charged, with Bluebook", state: "todo" },
+        { name: "Charger", much: "Outlets aren't certain", state: "todo" },
+        { name: "Pencil or pen", much: "Scratch paper is given", state: "todo" },
+        { name: "Snack and water", much: "For the break", state: "todo" },
       ],
     },
+    "Bluebook has a calculator built in. Bring your own only if you like it better. Leave your smartwatch at home.",
     "If a question looks impossible tomorrow, mark it and move on. Get the points you know first, then come back to it.",
   ],
   foot: "Good luck. We'll be thinking of you.",
