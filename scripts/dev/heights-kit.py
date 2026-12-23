@@ -242,7 +242,7 @@ class Paint:
         """1 in a crack, 0 between: the seams of blocks about `metres` across, each `wide` metres, swaying as rock's do."""
         w = self.node("ShaderNodeTexNoise")
         self.put(self.place(max(metres) if isinstance(metres, tuple) else metres, shift + 3), w.inputs["Vector"])
-        w.inputs["Scale"].default_value, w.inputs["Detail"].default_value = 1.6, 5.0
+        w.inputs["Scale"].default_value, w.inputs["Detail"].default_value = 1.6, 3.0
         off = self.node("ShaderNodeVectorMath", w.outputs[1], (sway * 2,) * 3, (-sway,) * 3, operation="MULTIPLY_ADD").outputs[0]
         v = self.node("ShaderNodeTexVoronoi", feature="DISTANCE_TO_EDGE")
         self.put(self.place(metres, shift, off), v.inputs["Vector"])
@@ -350,27 +350,27 @@ def true_rock(name, dark=(0.132, 0.128, 0.124), light=(0.238, 0.230, 0.219), war
     up = p.node("ShaderNodeSeparateXYZ", p.node("ShaderNodeNewGeometry").outputs["Normal"]).outputs[2]
     wall = p.ramp(up, 0.90, 0.62)
     # the rock: gray crystals, paler where a sheet has lately gone, warmer where iron has run
-    c = p.mix(p.ramp(p.noise(26, 8, 0.6, 1), 0.36, 0.64), dark, light)
+    c = p.mix(p.ramp(p.noise(26, 6, 0.6, 1), 0.36, 0.64), dark, light)
     c = p.mix(p.sum("MULTIPLY", 0.55, p.ramp(p.noise(70, 6, 0.6, 2), 0.50, 0.68)), c, warm)
-    c = p.mix(p.sum("MULTIPLY", 0.6, p.ramp(p.noise((34, 34, 90), 7, 0.62, 3), 0.56, 0.68)), c, fresh)
+    c = p.mix(p.sum("MULTIPLY", 0.6, p.ramp(p.noise((34, 34, 90), 6, 0.62, 3), 0.56, 0.68)), c, fresh)
     # lichen and shade in every small pit
-    c = p.mix(1.0, c, p.ramp(p.noise(2.6, 10, 0.72, 4), 0.30, 0.66, 0.52, 1.28), "MULTIPLY")
-    c = p.mix(1.0, c, p.ramp(p.noise(0.45, 6, 0.7, 5), 0.25, 0.75, 0.72, 1.25), "MULTIPLY")
+    c = p.mix(1.0, c, p.ramp(p.noise(2.6, 3, 0.72, 4), 0.30, 0.66, 0.52, 1.28), "MULTIPLY")
+    c = p.mix(1.0, c, p.ramp(p.noise(0.7, 1, 0.7, 5), 0.25, 0.75, 0.72, 1.25), "MULTIPLY")
     # water: thin black threads and broad gray ones, straight down, from where a seam lets it out
-    from_seam = p.ramp(p.noise((48, 48, 70), 5, 0.6, 6), 0.36, 0.54, 0.25, 1.0)
-    thin = p.ramp(p.noise((5.5, 5.5, 260), 7, 0.70, 7), 0.45, 0.53)
-    broad = p.ramp(p.noise((24, 24, 520), 6, 0.62, 8), 0.44, 0.58)
+    from_seam = p.ramp(p.noise((48, 48, 70), 3, 0.6, 6), 0.36, 0.54, 0.25, 1.0)
+    thin = p.ramp(p.noise((5.5, 5.5, 260), 4, 0.70, 7), 0.45, 0.53)
+    broad = p.ramp(p.noise((24, 24, 520), 5, 0.62, 8), 0.44, 0.58)
     wet = p.sum("MULTIPLY", p.sum("MULTIPLY", stains, wall), p.sum("MULTIPLY", from_seam, p.sum("MAXIMUM", p.sum("MULTIPLY", 0.92, thin), p.sum("MULTIPLY", 0.80, broad))))
     c = p.mix(wet, c, (0.040, 0.042, 0.046))
-    pale = p.sum("MULTIPLY", wall, p.sum("MULTIPLY", 0.4, p.ramp(p.noise((5.5, 5.5, 190), 5, 0.6, 9), 0.56, 0.66)))
+    pale = p.sum("MULTIPLY", wall, p.sum("MULTIPLY", 0.4, p.ramp(p.noise((5.5, 5.5, 190), 3, 0.6, 9), 0.56, 0.66)))
     c = p.mix(pale, c, (0.40, 0.385, 0.36))
     # seams between the shells, and the upright joints that cut them
-    seam = p.sum("MULTIPLY", p.ramp(p.noise(80, 4, 0.5, 10), 0.50, 0.62), p.cracks((120 * scale, 120 * scale, 40 * scale), 0.6, 11, 26.0 * scale))
-    joint = p.sum("MULTIPLY", p.ramp(p.noise(55, 4, 0.5, 12), 0.54, 0.64), p.cracks((26 * scale, 26 * scale, 150 * scale), 0.35, 13, 7.0 * scale))
-    small = p.sum("MULTIPLY", p.ramp(p.noise(22, 4, 0.5, 14), 0.54, 0.66), p.cracks(9.0 * scale, 0.16, 15, 4.0 * scale))
+    seam = p.sum("MULTIPLY", p.ramp(p.noise(80, 2, 0.5, 10), 0.50, 0.62), p.cracks((120 * scale, 120 * scale, 40 * scale), 0.6, 11, 26.0 * scale))
+    joint = p.sum("MULTIPLY", p.ramp(p.noise(55, 2, 0.5, 12), 0.54, 0.64), p.cracks((26 * scale, 26 * scale, 150 * scale), 0.35, 13, 7.0 * scale))
+    small = p.sum("MULTIPLY", p.ramp(p.noise(22, 2, 0.5, 14), 0.54, 0.66), p.cracks(9.0 * scale, 0.16, 15, 4.0 * scale))
     split = p.sum("MAXIMUM", p.sum("MAXIMUM", seam, joint), p.sum("MULTIPLY", 0.8, small))
     c = p.mix(p.sum("MULTIPLY", 0.86 * seams, split), c, (0.030, 0.029, 0.027))
-    height = p.sum("ADD", p.sum("MULTIPLY", 0.9, p.noise(3.2, 9, 0.68, 16)), p.sum("MULTIPLY", 0.35, p.noise(0.6, 5, 0.65, 17)))
+    height = p.sum("ADD", p.sum("MULTIPLY", 0.9, p.noise(3.2, 4, 0.68, 16)), p.sum("MULTIPLY", 0.35, p.noise(0.8, 1, 0.65, 17)))
     height = p.sum("SUBTRACT", height, p.sum("MULTIPLY", 0.9, split))
     p.colour, p.height, p.split = c, height, split
     return p
@@ -402,30 +402,30 @@ def grow(land, name, kinds, weights, start, end, apart, low, high, half, eye, th
         return kit.scatter(name, kinds, np.stack([p[:, 0], p[:, 1], h + land.bumps(p[:, 0], p[:, 1]) - sink], -1), size, weights, lean)
 
 
-def dyed(things, colours):
-    """The same plants in several greens: each colour is (how much colour, how bright, tint). They share their shapes."""
-    out = []
-    for colour in colours:
-        for o in things:
-            c = o.copy()
-            for slot in [k for k in c.material_slots if k.material]:
-                m = slot.material.copy()
-                for n in m.node_tree.nodes:
-                    if n.type == "GROUP" and n.node_tree:
-                        n.node_tree = n.node_tree.copy()
-                slot.link = "OBJECT"
-                slot.material = m
-                recolour([_Of(m)], *colour)
-            out.append(c)
-    return out
-
-
-class _Of:
-    """One material, dressed as a thing for recolour()."""
-
-    def __init__(self, material):
-        self.data = self
-        self.materials = [material]
+def varied(things, colours):
+    """The same plants in many greens: every one that is planted takes its own shade between these (how much colour, how
+    bright, tint). Copies would each cost the renderer a whole tree."""
+    done = set()
+    for m in {m for o in things for m in o.data.materials if m}:
+        for t in {m.node_tree, *(n.node_tree for n in m.node_tree.nodes if n.type == "GROUP" and n.node_tree)} - done:
+            done.add(t)
+            for n in [n for n in t.nodes if n.type == "TEX_IMAGE" and n.image and ("diff" in n.image.name or "_col" in n.image.name)]:
+                to = [k.to_socket for k in n.outputs[0].links]
+                one, shade, hue, dye = (t.nodes.new("ShaderNode" + k) for k in ("ObjectInfo", "ValToRGB", "HueSaturation", "Mix"))
+                dye.data_type, dye.blend_type, dye.inputs[0].default_value = "RGBA", "MULTIPLY", 1
+                stops = shade.color_ramp.elements
+                while len(stops) < len(colours):
+                    stops.new(0.5)
+                for k, (_, bright, tint) in enumerate(colours):
+                    stops[k].position, stops[k].color = k / max(1, len(colours) - 1), (*(bright * c for c in tint), 1)
+                hue.inputs["Saturation"].default_value = sum(c[0] for c in colours) / len(colours)
+                t.links.new(one.outputs["Random"], shade.inputs[0])
+                t.links.new(n.outputs[0], hue.inputs["Color"])
+                t.links.new(hue.outputs[0], dye.inputs[6])
+                t.links.new(shade.outputs[0], dye.inputs[7])
+                for socket in to:
+                    t.links.new(dye.outputs[2], socket)
+    return things
 
 
 def slim(at, low, high):
