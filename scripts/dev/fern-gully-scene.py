@@ -1,7 +1,7 @@
 """Fern gully: low among ferns in a wet green cleft, mossy rock on both sides, beeches and hazels leaning over and the
 sun coming down through their leaves; by night only the moon finds its way in. Every leaf is a photograph of a real one.
 
-    python scripts/dev/places/assets.py 2k fern_02 rock_moss_set_01 rock_moss_set_02 moss_01 mossy_rock dead_tree_trunk_02 \\
+    python scripts/dev/places/assets.py 2k pine_tree_01 fern_02 rock_moss_set_01 rock_moss_set_02 moss_01 mossy_rock dead_tree_trunk_02 \\
         root_cluster_01 leaves_forest_ground shrub_02 celandine_01 grass_medium_01 dry_branches_medium_01 \\
         jolcham_oak_bark_01 trident_maple_bark kloofendal_misty_morning_puresky
     (and from ambientCG, unpacked beside them: LeafSet004 009 011 014 016 018 023 024 025 029)
@@ -72,12 +72,13 @@ gray = woods.surface("trident_maple_bark", 1.1, 0.65, 0.7, (0.95, 1.0, 0.92), bu
 rough = woods.surface("jolcham_oak_bark_01", 1.0, 0.6, 0.8, (0.95, 1.0, 0.9), bump=0.03, uv=True)
 for m in (gray, rough):
     woods.whiten(m, 0.40, 0.35, 0.45, MOSS, "mossy_rock", (-0.45, -0.60, 0.66))
+real = trees.boles()
 high = [
-    trees.tree("beech", 1, 21, 0.34, beech, gray, 1.1, 5.8, 0.26, 1.2, 1.0, 0.08, 0.9, 1, 14),
-    trees.tree("oak", 2, 18, 0.38, oak, rough, 1.0, 6.0, 0.22, 1.2, 1.0, 0.08, 0.9, 2, 13),
-    trees.tree("lime", 3, 19, 0.24, lime, rough, 1.0, 4.8, 0.28, 1.2, 1.0, 0.09, 0.9, 0, 13),
-    trees.tree("leaning beech", 4, 16, 0.24, beech, gray, 1.1, 5.4, 0.22, 1.1, 1.0, 0.20, 0.9, 2, 13),
-    trees.tree("thin beech", 5, 16, 0.13, beech, gray, 1.1, 3.6, 0.32, 1.1, 0.7, 0.10, 0.9, 0, 12),
+    trees.tree("beech", 1, 21, 0.34, beech, gray, 1.1, 5.8, 0.26, 1.2, 1.0, 0.08, 0.9, 1, 14, bole=real[1]),
+    trees.tree("oak", 2, 18, 0.38, oak, rough, 1.0, 6.0, 0.22, 1.2, 1.0, 0.08, 0.9, 2, 13, bole=real[2]),
+    trees.tree("lime", 3, 19, 0.24, lime, rough, 1.0, 4.8, 0.28, 1.2, 1.0, 0.09, 0.9, 0, 13, bole=real[0]),
+    trees.tree("leaning beech", 4, 16, 0.24, beech, gray, 1.1, 5.4, 0.22, 1.1, 1.0, 0.20, 0.9, 2, 13, bole=real[2]),
+    trees.tree("thin beech", 5, 16, 0.13, beech, gray, 1.1, 3.6, 0.32, 1.1, 0.7, 0.10, 0.9, 0, 12, bole=real[0]),
 ]
 bush = [trees.tree(f"hazel {k}", 40 + k, tall, 0.03, what, gray, 1.0, wide, 0.12, 1.2, 0.3, 0.16, 0.9, forks, 5)
         for k, (what, tall, wide, forks) in enumerate(((hazel, 4.4, 2.0, 4), (hazel, 2.6, 1.4, 3), (beech, 3.4, 1.6, 1), (lime, 1.8, 1.0, 1), (oak, 1.2, 0.6, 0)))]  # fmt: skip
@@ -117,6 +118,7 @@ trees.clothe("moss on trunks", close[:4], short, 16000, r, (-0.35, -0.55, 0.5), 
 for m in list(bpy.data.materials):
     if m.use_nodes and any(k in m.name for k in ("rock_moss", "dead_tree", "root_cluster")):
         woods.whiten(m, 0.05, 0.5, 0.4, MOSS, "mossy_rock")
+woods.grade("trunk", 1.0, 0.95, (0.95, 1.0, 0.88), own=0.3)
 woods.grade("fern_02", 0.95, 0.9, (0.97, 1.0, 0.66), own=0.4)
 woods.grade("dry_branches", 0.42, 0.8, (1, 0.92, 0.8))
 woods.grade("moss_01", 1.5, 0.9, (0.97, 1.0, 0.7))

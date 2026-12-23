@@ -75,16 +75,17 @@ t.links.new(next(o for o in much.outputs if o.type == "RGBA"), colour)
 
 fine = woods.every("pine_tree_01", tuple(f"_twig_{k}_LOD1" for k in "abcfg"))
 far = woods.every("pine_tree_01", tuple(f"_twig_{k}_LOD2" for k in "abcfg"))
+real = trees.boles()
 pines = [
-    trees.tree("pine", 1, 21, 0.23, [], bark, 1.0, 2.9, 0.55, 0.9, 1.0, 0.02, 0.9, twigs=fine, wander=0.3, deep=0.06, foot=0.55, rise=1.6),
-    trees.tree("old pine", 2, 23, 0.29, [], bark, 1.0, 3.6, 0.50, 0.9, 1.0, 0.03, 0.9, 0, twigs=fine, wander=0.3, deep=0.06, foot=0.55, rise=1.6),
-    trees.tree("slim pine", 3, 19, 0.16, [], bark, 1.0, 2.4, 0.58, 0.9, 1.0, 0.03, 0.9, twigs=far, wander=0.3, deep=0.06, foot=0.55, rise=1.6),
-    trees.tree("low pine", 4, 17, 0.19, [], bark, 1.0, 2.8, 0.36, 0.8, 1.0, 0.04, 0.85, twigs=far, wander=0.3, deep=0.06, foot=0.55, rise=1.6),
-    trees.tree("leaning pine", 5, 20, 0.18, [], bark, 1.0, 2.6, 0.54, 0.9, 1.0, 0.09, 0.85, twigs=far, wander=0.3, deep=0.06, foot=0.55, rise=1.6),
-    trees.tree("dead pine", 6, 14, 0.14, [], bark, 1.0, 1.3, 0.22, 0.6, 1.0, 0.05, 0.0, twigs=far, wander=0.3, deep=0.06, foot=0.55, rise=1.6),
+    trees.tree("pine", 1, 21, 0.23, [], bark, 1.0, 2.9, 0.55, 0.9, 1.0, 0.02, 0.9, twigs=fine, wander=0.3, deep=0.06, foot=0.55, rise=1.6, bole=real[0]),
+    trees.tree("old pine", 2, 23, 0.29, [], bark, 1.0, 3.6, 0.50, 0.9, 1.0, 0.03, 0.9, 0, twigs=fine, wander=0.3, deep=0.06, foot=0.55, rise=1.6, bole=real[1]),
+    trees.tree("slim pine", 3, 19, 0.16, [], bark, 1.0, 2.4, 0.58, 0.9, 1.0, 0.03, 0.9, twigs=far, wander=0.3, deep=0.06, foot=0.55, rise=1.6, bole=real[2]),
+    trees.tree("low pine", 4, 17, 0.19, [], bark, 1.0, 2.8, 0.36, 0.8, 1.0, 0.04, 0.85, twigs=far, wander=0.3, deep=0.06, foot=0.55, rise=1.6, bole=real[0]),
+    trees.tree("leaning pine", 5, 20, 0.18, [], bark, 1.0, 2.6, 0.54, 0.9, 1.0, 0.09, 0.85, twigs=far, wander=0.3, deep=0.06, foot=0.55, rise=1.6, bole=real[2]),
+    trees.tree("dead pine", 6, 14, 0.14, [], bark, 1.0, 1.3, 0.22, 0.6, 1.0, 0.05, 0.0, twigs=far, wander=0.3, deep=0.06, foot=0.55, rise=1.6, bole=real[1]),
 ]
 lean = np.random.default_rng(8).normal(0, 0.035, (len(NEAR), 2))  # each its own way
-close = [woods.put(woods.again(pines[k]), x, y, float(land(x, y)) - 0.02, turn, s, tuple(lean[i])) for i, (x, y, s, turn, k) in enumerate(NEAR)]
+close = [woods.put(woods.again(pines[k]), x, y, float(land(x, y)) - 0.10, turn, s, tuple(lean[i])) for i, (x, y, s, turn, k) in enumerate(NEAR)]
 r = np.random.default_rng(6)
 clods = trees.clods(r)
 for o in clods:
@@ -98,7 +99,11 @@ for x, y, size, _, k in NEAR:
     spots.append(np.stack([a, b, land(a, b) + 0.05 * np.exp(-(away - wide) / 0.07) * r.uniform(-0.3, 1, 260)], -1))
 spots = np.concatenate(spots)
 kit.scatter("broken snow", clods, spots, np.clip(r.lognormal(-0.1, 0.55, len(spots)), 0.3, 2.6), [1] * len(clods), 0.6)
-woods.whiten(bark, 0.98, 0.12, 0.5, toward=(-0.80, -0.35, 0.45), cracks="bark_brown_02", foot=0.38)
+for m in list(bpy.data.materials):
+    if m.use_nodes and "trunk" in m.name:  # it lies on the roots, and the wind has thrown a little against the bark
+        woods.regrade(m, 1.2, 0.95, (1.08, 0.97, 0.88), own=0.3)
+        woods.whiten(m, 0.10, 0.25, 0.42)
+        woods.whiten(m, 1.12, 0.15, 0.5, toward=(-0.80, -0.35, 0.45))
 woods.grade("pine_tree_01_twig", 0.9, 1.1, (0.88, 1.0, 0.85))
 
 p = trees.apart(NEAR, (-130, 130, 28, 225), 3800, 4.4, lambda x, y: float(abs(x) < y * 0.7 + 12) * (0.35 if x > 4 and y < 70 else 1))  # a way in for the sun
@@ -121,7 +126,7 @@ for x, y, s, turn, k in ((3.4, 7.4, 0.34, 1.0, 1), (-5.4, 10.4, 0.5, 0.4, 2)):
     woods.put(rocks[k].copy(), x, y, float(land(x, y)) - 0.16, turn, s)
 woods.grade("dry_branches", 0.4, 0.8, (1, 0.92, 0.8))
 for m in list(bpy.data.materials):
-    if m.use_nodes and m is not bark and any(k in m.name for k in ("fir_", "pine_tree", "rock_moss")):
+    if m.use_nodes and m is not bark and "trunk" not in m.name and any(k in m.name for k in ("fir_", "pine_tree", "rock_moss")):
         woods.whiten(m, *((0.42, 0.3, 0.45) if "twig" in m.name else (0.35, 0.3, 0.3)))
 
 if light == "night":

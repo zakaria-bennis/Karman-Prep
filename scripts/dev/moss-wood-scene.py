@@ -1,7 +1,7 @@
 """An old wood all under moss, after rain: beeches and oaks over humps and stones, the sun just coming through; by
 night the moon does. Every leaf is a photograph of a real one, and the moss is strands, not a picture of moss.
 
-    python scripts/dev/places/assets.py 2k moss_01 mossy_rock jolcham_oak_bark_01 trident_maple_bark leaves_forest_ground \\
+    python scripts/dev/places/assets.py 2k pine_tree_01 moss_01 mossy_rock jolcham_oak_bark_01 trident_maple_bark leaves_forest_ground \\
         rock_moss_set_01 rock_moss_set_02 tree_stump_01 root_cluster_01 dead_tree_trunk_02 fern_02 grass_medium_01 \\
         celandine_01 bark_debris_01 dry_branches_medium_01 kloofendal_misty_morning_puresky
     (and from ambientCG, unpacked beside them: LeafSet011 012 014 016 023 024 025 029)
@@ -58,13 +58,14 @@ gray = woods.surface("trident_maple_bark", 1.1, 0.7, 0.7, (0.95, 1.0, 0.92), bum
 rough = woods.surface("jolcham_oak_bark_01", 1.0, 0.6, 0.8, (0.95, 1.0, 0.9), bump=0.03, uv=True)
 for m in (gray, rough):  # moss climbs the side the rain comes from
     woods.whiten(m, 0.42, 0.35, 0.45, MOSS, "mossy_rock", (-0.45, -0.60, 0.66))
+real = trees.boles()
 high = [
-    trees.tree("old beech", 1, 24, 0.46, beech, gray, 1.1, 6.6, 0.30, 1.2, 1.0, 0.04, 0.9, 1, 14),
-    trees.tree("old oak", 2, 21, 0.52, oak, rough, 1.0, 6.8, 0.24, 1.2, 1.0, 0.06, 0.9, 2, 14),
-    trees.tree("beech", 3, 22, 0.28, beech, gray, 1.1, 5.0, 0.34, 1.2, 1.0, 0.06, 0.9, 0, 14),
-    trees.tree("crooked oak", 4, 17, 0.30, oak, rough, 1.0, 5.6, 0.20, 1.1, 1.0, 0.16, 0.85, 3, 13),
-    trees.tree("thin beech", 5, 18, 0.15, beech, gray, 1.1, 3.6, 0.38, 1.1, 0.7, 0.09, 0.9, 0, 13),
-    trees.tree("dead oak", 6, 11, 0.26, oak, rough, 1.0, 2.6, 0.4, 0.6, 1.0, 0.09, 0.0, 1),
+    trees.tree("old beech", 1, 24, 0.46, beech, gray, 1.1, 6.6, 0.30, 1.2, 1.0, 0.04, 0.9, 1, 14, bole=real[1]),
+    trees.tree("old oak", 2, 21, 0.52, oak, rough, 1.0, 6.8, 0.24, 1.2, 1.0, 0.06, 0.9, 2, 14, bole=real[2]),
+    trees.tree("beech", 3, 22, 0.28, beech, gray, 1.1, 5.0, 0.34, 1.2, 1.0, 0.06, 0.9, 0, 14, bole=real[0]),
+    trees.tree("crooked oak", 4, 17, 0.30, oak, rough, 1.0, 5.6, 0.20, 1.1, 1.0, 0.16, 0.85, 3, 13, bole=real[2]),
+    trees.tree("thin beech", 5, 18, 0.15, beech, gray, 1.1, 3.6, 0.38, 1.1, 0.7, 0.09, 0.9, 0, 13, bole=real[0]),
+    trees.tree("dead oak", 6, 11, 0.26, oak, rough, 1.0, 2.6, 0.4, 0.6, 1.0, 0.09, 0.0, 1, bole=real[1]),
 ]
 close = []
 for x, y, s, turn, k in NEAR:
@@ -118,6 +119,7 @@ woods.grade("dry_branches", 0.42, 0.8, (1, 0.92, 0.8))
 woods.grade("bark_debris", 0.5, 0.9, (1, 0.92, 0.85))
 woods.grade("moss_01", 1.5, 0.9, (0.97, 1.0, 0.7))
 woods.grade("grass_medium", 0.7, 0.85, (0.9, 1.0, 0.65))
+woods.grade("trunk", 1.0, 0.95, (0.95, 1.0, 0.88), own=0.3)
 woods.grade("fern_02", 0.85, 0.9, (0.95, 1.0, 0.66))
 
 if light == "night":

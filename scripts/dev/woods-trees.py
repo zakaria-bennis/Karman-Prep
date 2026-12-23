@@ -164,12 +164,13 @@ def tube(points, wide, sides, across):
     return verts.reshape(-1, 3), faces, uv.reshape(-1, 2)
 
 
-def tree(name, seed, high, radius, sheets, bark, across=1.0, crown=4.0, first=0.4, full=1.0, detail=1.0, lean=0.03, leafy=1.0, forks=0, per=16, twigs=(), wander=1.0, deep=0.02, foot=None, rise=0.75):
+def tree(name, seed, high, radius, sheets, bark, across=1.0, crown=4.0, first=0.4, full=1.0, detail=1.0, lean=0.03, leafy=1.0, forks=0, per=16, twigs=(), wander=1.0, deep=0.02, foot=None, rise=0.75, bole=None):
     """One tree. `high` metres, `radius` of the trunk, `crown` how far its branches reach, `first` where they begin
     (share of the height), `full` how closely they stand, `leafy` the share of leaves still on, `forks` how many times
     its trunk divides, `per` how many leaves a twig has: few, and each is seen by itself; `twigs`
     (scanned sprays of needles, grown along y) take the place of leaves; `wander`: how crooked it grows,
-    `deep` its bark, `foot` and `rise` as in woods.trunk. `sheets` as in fallen."""
+    `deep` its bark, `foot` and `rise` as in woods.trunk.
+    `bole`: a real trunk (see boles) in place of one made here; the branches grow from where it stands. `sheets` as in fallen."""
     r = np.random.default_rng(seed + 400)
     waves = [(r.normal(0, 0.22) * wander * high / 20 / k, r.uniform(0.2, 0.5) * k, r.uniform(0, 6), r.uniform(0, 6)) for k in (1, 2, 3)]
     tilt = r.normal(0, lean, 2)
@@ -183,7 +184,10 @@ def tree(name, seed, high, radius, sheets, bark, across=1.0, crown=4.0, first=0.
         return off
 
     taper = lambda h: np.clip(1 - np.maximum(h, 0) / high, 0.012, 1) ** 0.75  # noqa: E731
-    bole = woods.trunk(name, radius, high * 0.93, bark, across, deep, 0.7 + min(radius, 0.5) * 2.4 if foot is None else foot, int(300 * detail), int(1100 * detail), seed, True, 3, path, taper, 1.15, rise)
+    if bole:
+        bole, path, taper, high = standing(bole, radius, high)
+    else:
+        bole = woods.trunk(name, radius, high * 0.93, bark, across, deep, 0.7 + min(radius, 0.5) * 2.4 if foot is None else foot, int(300 * detail), int(1100 * detail), seed, True, 3, path, taper, 1.15, rise)
     tubes, ends = [], []
     last = 2 if len(twigs) else 3
 
@@ -520,6 +524,36 @@ def clothe(name, objects, kinds, count, r, toward=(0, 0, 1), above=0.0, size=(0.
     turn = np.stack([np.zeros(count), np.arccos(np.clip(normal[:, 2], -1, 1)), np.arctan2(normal[:, 1], normal[:, 0])], -1)
     points.data.attributes["turn"].data.foreach_set("vector", turn.astype("f4").ravel())
     return points
+
+
+def boles():
+    """Three trunks scanned from the wood, 12 to 17 metres of each, with their roots, moss and the soil about them."""
+    found = kit.grab("pine_tree_01", [f"pine_tree_01_trunk_{k}" for k in "abc"])
+    for o in found:
+        o.data.uv_layers[0].name = "UVMap"
+    return found
+
+
+def standing(scan, radius, high):
+    """A copy of a scanned trunk made `radius` thick at the chest, and how its middle and thickness run with height."""
+    o = bpy.data.objects.new(scan.name, scan.data.copy())
+    n = len(o.data.vertices)
+    v = np.empty(n * 3, "f4")
+    o.data.vertices.foreach_get("co", v)
+    v = v.reshape(-1, 3)
+    chest = v[np.abs(v[:, 2] - 1.4) < 0.15]
+    middle = np.median(chest[:, :2], axis=0)
+    size = radius / np.median(np.linalg.norm(chest[:, :2] - middle, axis=1))
+    v = v * size
+    o.data.vertices.foreach_set("co", v.ravel())
+    steps = np.arange(1.0 * size, v[:, 2].max(), 0.4)
+    ring = [v[np.abs(v[:, 2] - h) < 0.3] for h in steps]
+    x, y = (np.array([np.median(p[:, k]) for p in ring]) for k in (0, 1))
+    wide = np.array([np.median(np.hypot(p[:, 0] - a, p[:, 1] - b)) for p, a, b in zip(ring, x, y)]) / radius
+    top = steps[-1]
+    path = lambda h: [np.interp(h, steps, x), np.interp(h, steps, y)]  # noqa: E731
+    taper = lambda h: np.interp(h, steps, wide) * np.clip((high - np.asarray(h, float)) / max(high - top, 0.1), 0.05, 1)  # noqa: E731
+    return o, path, taper, min(high, top + 0.3)
 
 
 def joined(name, objects):
