@@ -103,3 +103,6 @@ quiz-screens/
 
 # the local Worker preview's variables (wrangler)
 .dev.vars
+
+# Python leaves these beside the place scripts
+__pycache__/
