@@ -185,6 +185,7 @@ const FOOTER: [string, [string, string][]][] = [
       [ROUTES.privacy, "privacy link"],
       [ROUTES.refunds, "refunds link"],
       [ROUTES.cookies, "cookies link"],
+      [ROUTES.credits, "credits link"],
     ],
   ],
 ];

@@ -7,4 +7,4 @@
 
 What was changed in the model: it is Space Black, its lid is opened, and it was rendered once, straight on
 from desk height so the keyboard is out of sight, as a still picture with the screen left out. CC BY 4.0 allows this and asks for the maker's name, the
-licence and a note of the changes. The Terms page names them too.
+licence and a note of the changes. The Picture credits page (/credits) names them.
