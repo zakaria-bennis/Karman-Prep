@@ -268,6 +268,24 @@ def grass_edge(edge, top, west, east, apart=0.075, size=(0.9, 1.7), deep=7.0):
     at["not_rock"] = True
 
 
+def cracked(material, wide=26.0, strong=0.75):
+    """Finer cracks and beds over a scan drawn larger than life, from a second scan laid across it: without them a
+    tall cliff reads as a boulder."""
+    p = Paint("", material)
+    skin = p.body.inputs
+    a, b = (p.scan("marble_cliff_05", "disp", wide * k, 0.3 + k, box=True) for k in (1.0, 0.31))
+    colour = skin["Base Color"].links[0].from_socket
+    depth = p.sum("ADD", p.sum("MULTIPLY", a, 0.6), p.sum("MULTIPLY", b, 0.4))
+    colour = p.mix(strong, colour, p.mix(p.ramp(depth, 0.30, 0.62), (0.34, 0.32, 0.30), (1.10, 1.09, 1.07)), "MULTIPLY")
+    p.put(colour, skin["Base Color"])
+    n = p.node("Bump")
+    n.inputs["Distance"].default_value, n.inputs["Strength"].default_value = wide * 0.035, strong
+    p.put(depth, n.inputs["Height"])
+    if skin["Normal"].links:
+        p.put(skin["Normal"].links[0].from_socket, n.inputs["Normal"])
+    p.put(n.outputs[0], skin["Normal"])
+
+
 def rolling(size=512, sizes=(40, 17, 7, 3), fall=0.5, seed=4):
     """Soft uneven ground, repeating, about -2 to 2."""
     r, total = np.random.default_rng(seed), 0

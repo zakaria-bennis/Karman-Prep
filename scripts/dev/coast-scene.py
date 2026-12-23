@@ -3,8 +3,9 @@ long low swell.
 
     A=scripts/dev/places/assets.py
     python $A 8k coastal_cliff_02 coastal_cliff_04
-    python $A 4k coastal_cliff_01 aerial_grass_rock coast_sand_rocks_02 belfast_sunset_puresky table_mountain_1_puresky
-    python $A 2k grass_medium_01 grass_medium_02 coast_rocks_05
+    python $A 8k belfast_sunset_puresky table_mountain_1_puresky
+    python $A 4k coastal_cliff_01 aerial_grass_rock coast_sand_rocks_02 coast_land_rocks_01 marble_cliff_05
+    python $A 2k grass_medium_01 grass_medium_02
     python scripts/dev/coast-scene.py day /tmp/day.exr 1920 1200 64
     python scripts/dev/coast-scene.py day /tmp/film-day 1280 800 16 <first> <last>    the moving water, FPS a second
 Then scripts/dev/coasts-film.py.
@@ -55,6 +56,7 @@ away = np.load(f"{water.kept}/away.npy")
 land.bed(lambda x, y: sea.read(away, x, y, 60.0), lambda d: -0.5 - 9 * (1 - np.exp(-d / 26)), -70, 130, 60, 520)
 for o in land.SCANS.values():
     for skin in o.data.materials:
+        land.cracked(skin)
         wet(skin, 3.4)
 
 if light == "night":
