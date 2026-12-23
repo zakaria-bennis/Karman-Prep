@@ -7,7 +7,8 @@
 // ============================================================
 
 import { createAdminClient } from "@/lib/supabase/server";
-import { captured, tellFounder } from "@/lib/reserve/notify";
+import { captured } from "@/lib/mail/capture";
+import { tellFounder } from "@/lib/reserve/notify";
 import { FROM, resend } from "@/lib/integrations/resend/client";
 import type { AlertText, Buyer } from "./alert-text";
 

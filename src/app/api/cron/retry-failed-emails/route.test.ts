@@ -48,6 +48,7 @@ const request = () =>
 beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv("CRON_SECRET", "synthetic-secret");
+  vi.stubEnv("RESEND_API_KEY", "made-up");
   m.success.mockResolvedValue(undefined);
   m.retry.mockResolvedValue(undefined);
   m.booking.mockResolvedValue(undefined);
