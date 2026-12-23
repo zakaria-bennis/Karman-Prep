@@ -4,7 +4,7 @@ night the moon does. Every leaf is a photograph of a real one, and the moss is s
     python scripts/dev/places/assets.py 2k moss_01 mossy_rock jolcham_oak_bark_01 trident_maple_bark leaves_forest_ground \\
         rock_moss_set_01 rock_moss_set_02 tree_stump_01 root_cluster_01 dead_tree_trunk_02 fern_02 grass_medium_01 \\
         celandine_01 bark_debris_01 dry_branches_medium_01 kloofendal_misty_morning_puresky
-    (and from ambientCG, unpacked beside them: LeafSet011 012 014 016 024 029)
+    (and from ambientCG, unpacked beside them: LeafSet011 012 014 016 023 024 025 029)
     python scripts/dev/moss-wood-scene.py day /tmp/day.exr 2560 1600 192      (then night, then where)
     PLACE_STARS=52:140:18:0.045:-44 python scripts/dev/places/plate.py moss-wood /tmp/day.exr /tmp/night.exr 2.2 -3 32
 """
@@ -78,14 +78,19 @@ young = [trees.tree(f"young {k}", 30 + k, tall, 0.008 * tall, what, gray, 1.0, w
 woods.strew("young", young, land, 520, (-110, 110, 8, 185), (0.5, 1.4), [3, 3, 2, 4, 4], lambda x, y: np.clip((np.abs(x) - 2) / 3 + (y - 22) / 10, 0, 1), 0.02, 0.06)
 
 r = np.random.default_rng(12)
-short = trees.cushions(r, 3, 0.15, 1300)
-shaggy = trees.cushions(r, 3, 0.12, 700, 1.9, 0.03)  # what hangs on trunks
-plump = trees.cushions(r, 3, 0.13, 1700, 1.3, 0.11)
+short = trees.cushions(r, 3, 0.14, 3400, 0.8, 0.03, 0.55)
+shaggy = trees.cushions(r, 3, 0.11, 1300, 1.7, 0.02, 0.6)  # what hangs on trunks
+plump = trees.cushions(r, 3, 0.12, 3400, 0.9, 0.09, 0.6)
 golden = woods.turned(short, "moss", 1.25, 1.0, (1.0, 0.92, 0.55), 0.3, 0.47)
 dull = woods.turned(short + plump, "moss", 0.6, 0.65, (1.0, 0.95, 0.7), 0.4, 0.49)
 moss = short + plump + golden + dull
-woods.strew("moss near", moss, land, 24000, (-8, 8, 1.7, 13), (0.4, 1.4), None, mossy, 0.014, 0.2)
+woods.strew("moss near", moss, land, 34000, (-8, 8, 1.7, 13), (0.5, 1.5), None, mossy, 0.014, 0.2)
 woods.strew("moss far", moss, land, 52000, (-34, 34, 6, 60), (0.7, 2.2), None, mossy, 0.014, 0.2)
+low = lambda n, long, *how: [(trees.leaves(f"LeafSet{n}", long, 0.02), trees.sheet(f"LeafSet{n}", *how, turn=0.02, sheen=0.35), 1)]  # noqa: E731
+some = lambda a, b: lambda x, y: np.clip(np.sin(x * 1.2 + a + np.sin(y * 0.9)) + np.sin(y * 1.1 + b) - 0.5, 0, 1)  # noqa: E731
+for n, (what, count, size, a, b) in enumerate(((trees.herbs("sorrel", r, low("023", 0.05, 0.55, 0.9, 0.5, 0.49), 8, (6, 26), (0.03, 0.10), 0.16), 2600, (0.5, 1.2), 2, 4), (trees.herbs("ivy", r, low("029", 0.06, 0.55, 0.8, 0.4, 0.49), 8, (14, 40), (0.01, 0.04), 0.05, True), 900, (0.7, 1.3), 4, 2),
+                                               (trees.herbs("geranium", r, low("025", 0.07, 0.6, 0.85, 0.5, 0.49), 6, (3, 12), (0.05, 0.16)), 700, (0.5, 1.2), 0, 1))):  # fmt: skip
+    woods.strew(f"low {n}", what, land, count, (-18, 18, 1.7, 34), size, None, some(a, b), 0.0, 0.15)
 brown = [(trees.leaves(f"LeafSet{n}", long), trees.sheet(f"LeafSet{n}", value, 0.95, 0.2, sheen=0.12), 1) for n, long, value in (("011", 0.09, 0.6), ("012", 0.11, 0.5))]
 trees.fallen("old leaves", land, brown, 90000, (-26, 26, 1.7, 40), r, (0.7, 1.2), lambda x, y: 1.05 - 0.72 * mossy(x, y))
 rocks = woods.every("rock_moss_set_01", tuple(f"rock0{k}" for k in range(1, 7))) + woods.every("rock_moss_set_02", tuple(f"rock{k:02}" for k in range(7, 14)))
@@ -109,6 +114,8 @@ woods.strew("twigs", woods.every("dry_branches_medium_01", ("_a", "_b", "_c")), 
 for m in list(bpy.data.materials):  # moss lies on whatever has faced the sky long enough
     if m.use_nodes and any(k in m.name for k in ("stump", "dead_tree", "root_cluster", "rock_moss")):
         woods.whiten(m, 0.05, 0.45, 0.35, MOSS, "mossy_rock")
+woods.grade("dry_branches", 0.42, 0.8, (1, 0.92, 0.8))
+woods.grade("bark_debris", 0.5, 0.9, (1, 0.92, 0.85))
 woods.grade("moss_01", 1.5, 0.9, (0.97, 1.0, 0.7))
 woods.grade("grass_medium", 0.7, 0.85, (0.9, 1.0, 0.65))
 woods.grade("fern_02", 0.85, 0.9, (0.95, 1.0, 0.66))
@@ -120,5 +127,5 @@ else:
     woods.lamp(44, 44, 85, (1, 0.93, 0.80), 0.5)
 woods.corner()
 woods.steady()
-woods.lens(HALF, 9)
+woods.lens(HALF, 6.5, 1.8)
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")

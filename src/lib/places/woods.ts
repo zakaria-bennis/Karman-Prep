@@ -20,6 +20,11 @@ vec3 wander(vec3 light, vec2 at, vec3 dir, float top, float much) {
 vec3 opened(vec3 light, float much) {
   return light * (1. + much * exp(-dot(light, vec3(.2126, .7152, .0722)) / .05) * uLight);
 }
+// what the sun leaves in a lens when it stands just outside the picture: a wide soft glow from its side
+vec3 glare(vec3 light, vec2 at, vec2 sun, vec3 colour) {
+  float d = length((at - sun) * vec2(1.6, 1.));
+  return light + colour * (.75 * exp(-d * d * 5.) + .25 * exp(-d * 2.2)) * uLight;
+}
 // the air of a damp wood. Sky and leaf alike: a dot between them is part of both, and would stand out as a speck
 vec3 damp(vec3 light, vec3 dir, float far, vec3 night, vec3 day) {
   return airlight(light, dir, min(far, 160.), 9000., mix(night, day, uLight));

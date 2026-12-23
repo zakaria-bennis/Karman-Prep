@@ -90,7 +90,7 @@ kit.scatter("behind", high, np.stack([p[:, 0], p[:, 1], land(p[:, 0], p[:, 1]) -
 woods.strew("hazels", bush, land, 230, (-30, 30, 7, 70), (0.6, 1.3), [2, 3, 2, 4, 4], lambda x, y: np.clip((np.abs(x - middle(y)) - 2.2) / 2.5, 0, 0.9), 0.03, 0.1)
 
 r = np.random.default_rng(14)
-short, plump = trees.cushions(r, 3, 0.15, 1300), trees.cushions(r, 3, 0.13, 1700, 1.3, 0.11)
+short, plump = trees.cushions(r, 3, 0.14, 3400, 0.8, 0.03, 0.55), trees.cushions(r, 3, 0.12, 3400, 0.9, 0.09, 0.6)
 moss = short + plump + woods.turned(short, "moss", 1.25, 1.0, (1.0, 0.92, 0.55), 0.3, 0.47) + woods.turned(short + plump, "moss", 0.6, 0.65, (1.0, 0.95, 0.7), 0.4, 0.49)
 woods.strew("moss", moss, land, 45000, (-16, 16, 1.4, 34), (0.8, 1.7), None, lambda x, y: np.clip(0.5 + 0.6 * np.sin(x * 1.6 + 1.7 * np.sin(y * 1.2)) + 0.5 * np.sin(y * 2.3 + x), 0.0, 1) * np.clip((np.abs(x - middle(y)) - 0.5) / 0.9, 0.12, 1), 0.012, 0.15)
 brown = [(trees.leaves("LeafSet011", 0.09), trees.sheet("LeafSet011", 0.55, 0.95, 0.2, sheen=0.12), 1)]
@@ -118,6 +118,7 @@ for m in list(bpy.data.materials):
     if m.use_nodes and any(k in m.name for k in ("rock_moss", "dead_tree", "root_cluster")):
         woods.whiten(m, 0.05, 0.5, 0.4, MOSS, "mossy_rock")
 woods.grade("fern_02", 0.95, 0.9, (0.97, 1.0, 0.66), own=0.4)
+woods.grade("dry_branches", 0.42, 0.8, (1, 0.92, 0.8))
 woods.grade("moss_01", 1.5, 0.9, (0.97, 1.0, 0.7))
 woods.grade("grass_medium", 0.7, 0.85, (0.9, 1.0, 0.65))
 

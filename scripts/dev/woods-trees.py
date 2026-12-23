@@ -252,7 +252,7 @@ def tree(name, seed, high, radius, sheets, bark, across=1.0, crown=4.0, first=0.
             continue  # some boughs have dropped theirs
         for _ in range(r.binomial(per, leafy)):
             flat, uv, tris = found[r.integers(len(found))]
-            v = bent(flat, r, 0.7) * r.uniform(0.45, 1.2)
+            v = bent(flat, r, 1.0) * np.clip(r.lognormal(-0.25, 0.38), 0.25, 1.5)  # young ones, full ones, a few great ones
             # it grows out and away from the twig, hangs a little, and turns its face to the light
             out = d * 0.5 + np.cross(d, [0, 0, 1]) * r.choice([-1, 1]) + r.normal(0, 0.45, 3) - [0, 0, 0.35 if per > 9 else 0.15]
             out /= np.linalg.norm(out)
@@ -314,9 +314,9 @@ def apart(near, box, count, gap, keep):
     return np.array(kept[len(near):])
 
 
-def cushions(r, kinds=4, wide=0.17, strands=1500, long=1.0, high=0.045):
+def cushions(r, kinds=4, wide=0.17, strands=1500, long=1.0, high=0.045, fine=1.0):
     """Cushions of moss, strand by scanned strand (Poly Haven's moss_01), to lie on the ground by the ten thousand. `long`: how
-    long the strands are, `high` how far the cushion swells."""
+    long the strands are, `high` how far the cushion swells, `fine` how large they are at all."""
     from_scan = [o for o in woods.every("moss_01", "LOD1") if o.type == "MESH" and "strand" in o.name and len(o.data.polygons)]
     shapes = []
     for o in from_scan:
@@ -335,7 +335,7 @@ def cushions(r, kinds=4, wide=0.17, strands=1500, long=1.0, high=0.045):
             far, way, turn = wide * r.uniform() ** 0.5, r.uniform(0, math.tau), r.uniform(0, math.tau)
             rise = high * max(1 - (far / wide) ** 2, 0) * (0.6 + 0.4 * math.sin(way * 3 + k))
             lean = r.normal(0, 0.35, 2) + 0.6 * far / wide * np.array([math.cos(way), math.sin(way)])
-            v = v * r.uniform(0.8, 1.5) * [1, 1, long]
+            v = v * r.uniform(0.6, 1.5) * fine * [1, 1, long]
             x, y = v[:, 0] * math.cos(turn) - v[:, 1] * math.sin(turn) + v[:, 2] * lean[0], v[:, 0] * math.sin(turn) + v[:, 1] * math.cos(turn) + v[:, 2] * lean[1]
             verts.append(np.stack([x + far * math.cos(way), y + far * math.sin(way), v[:, 2] + rise], -1))
             corners.append(corner + n)

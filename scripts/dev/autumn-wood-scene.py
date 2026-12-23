@@ -1,7 +1,7 @@
 """An autumn wood: maples and hornbeams turning gold over a hollow deep in fallen leaves, the sun low behind them; by
 night the moon stands where the sun was. Every leaf, on the trees and on the ground, is a photograph of a real one.
 
-    python scripts/dev/places/assets.py 2k tree_small_02 leaves_forest_ground fern_02 rock_moss_set_01 jolcham_oak_bark_01 \\
+    python scripts/dev/places/assets.py 2k tree_small_02 leaves_forest_ground fern_02 rock_moss_set_01 bark_brown_02 metasequoia_bark \\
         mossy_rock dry_branches_medium_01 tree_stump_01 syferfontein_1d_clear_puresky
     (and from ambientCG, 2K-JPG, unpacked beside them: LeafSet007 008 010 011 012 021 027 028 030)
     python scripts/dev/autumn-wood-scene.py day /tmp/day.exr 2560 1600 192      (then night)
@@ -48,24 +48,24 @@ of = lambda **share: [(high_up[k[1:]], paint[k[1:]], v) for k, v in share.items(
 maple, amber, hornbeam = of(_027=3, _028=1), of(_028=3, _021=1), of(_007=4, _008=1)
 
 green = [(trees.leaves("LeafSet010", 0.15, 0.045), trees.sheet("LeafSet010", 0.75, 0.9, 0.55, 0.485), 1)]
-bark = woods.surface("jolcham_oak_bark_01", 1.0, 0.6, 0.7, (1, 0.96, 0.9), bump=0.03, uv=True, own=0.4)
+bark = woods.surface("bark_brown_02", 1.1, 0.55, 0.6, (1, 0.94, 0.86), bump=0.05, uv=True, own=0.4)
 woods.whiten(bark, 0.62, 0.4, 0.45, (0.50, 0.66, 0.28), "mossy_rock", (-0.7, -0.4, 0.5))
 grey = woods.surface("metasequoia_bark", 1.0, 0.7, 0.35, (0.92, 0.96, 1), bump=0.02, uv=True, own=0.4)
 woods.whiten(grey, 0.70, 0.4, 0.45, (0.50, 0.66, 0.28), "mossy_rock", (-0.7, -0.4, 0.5))
 high = [
-    trees.tree("maple", 1, 21, 0.27, maple, bark, 1.0, 5.6, 0.36, 1.35, 1.0, leafy=0.8, forks=1),
-    trees.tree("amber", 2, 19, 0.22, amber, bark, 1.0, 5.0, 0.34, 1.3, 1.0, leafy=0.65),
-    trees.tree("hornbeam", 3, 18, 0.19, hornbeam, grey, 1.0, 5.0, 0.28, 1.35, 1.0, leafy=0.85),
-    trees.tree("bare", 4, 20, 0.24, maple, bark, 1.0, 4.4, 0.36, 1.2, 1.0, leafy=0.3, forks=1),
+    trees.tree("maple", 1, 21, 0.27, maple, bark, 1.0, 5.6, 0.36, 1.9, 1.0, leafy=0.8, forks=1, per=9, deep=0.05, foot=1.3, rise=1.2),
+    trees.tree("amber", 2, 19, 0.22, amber, bark, 1.0, 5.0, 0.34, 1.8, 1.0, leafy=0.65, per=9, deep=0.05, foot=1.3, rise=1.2),
+    trees.tree("hornbeam", 3, 18, 0.19, hornbeam, grey, 1.0, 5.0, 0.28, 1.8, 1.0, leafy=0.85, per=9, deep=0.05, foot=1.3, rise=1.2),
+    trees.tree("bare", 4, 20, 0.24, maple, bark, 1.0, 4.4, 0.36, 1.2, 1.0, leafy=0.3, forks=1, per=9, deep=0.05, foot=1.3, rise=1.2),
 ]
 high += [
-    trees.tree("old maple", 8, 23, 0.34, maple, bark, 1.0, 6.4, 0.30, 1.2, 1.0, 0.05, 0.75, 2),
-    trees.tree("crooked", 11, 15, 0.17, hornbeam, grey, 1.0, 4.8, 0.2, 1.1, 1.0, 0.2, 0.7, 3),
+    trees.tree("old maple", 8, 23, 0.34, maple, bark, 1.0, 6.4, 0.30, 1.7, 1.0, 0.05, 0.75, 2, per=9, deep=0.05, foot=1.3, rise=1.2),
+    trees.tree("crooked", 11, 15, 0.17, hornbeam, grey, 1.0, 4.8, 0.2, 1.1, 1.0, 0.2, 0.7, 3, per=9, deep=0.05, foot=1.3, rise=1.2),
     trees.tree("dead", 12, 13, 0.16, maple, bark, 1.0, 2.6, 0.3, 0.6, 1.0, 0.08, 0.0, 1),
-    trees.tree("thin", 9, 17, 0.12, hornbeam, bark, 1.0, 3.2, 0.45, 1.1, 0.7, 0.08, 0.6),
-    trees.tree("still green", 15, 18, 0.21, green, bark, 1.0, 4.8, 0.3, 1.2, 1.0, 0.06, 0.9, 1),
-    trees.tree("nearly bare", 16, 19, 0.2, amber, grey, 1.0, 4.6, 0.32, 1.2, 1.0, 0.05, 0.12, 1),
-    trees.tree("leaning", 10, 19, 0.20, amber, bark, 1.0, 5.2, 0.32, 1.1, 1.0, 0.13, 0.7, 1),
+    trees.tree("thin", 9, 17, 0.12, hornbeam, bark, 1.0, 3.2, 0.45, 1.1, 0.7, 0.08, 0.6, per=9, deep=0.05, foot=1.3, rise=1.2),
+    trees.tree("still green", 15, 18, 0.21, green, bark, 1.0, 4.8, 0.3, 1.2, 1.0, 0.06, 0.9, 1, per=9, deep=0.05, foot=1.3, rise=1.2),
+    trees.tree("nearly bare", 16, 19, 0.2, amber, grey, 1.0, 4.6, 0.32, 1.2, 1.0, 0.05, 0.12, 1, per=9, deep=0.05, foot=1.3, rise=1.2),
+    trees.tree("leaning", 10, 19, 0.20, amber, bark, 1.0, 5.2, 0.32, 1.1, 1.0, 0.13, 0.7, 1, per=9, deep=0.05, foot=1.3, rise=1.2),
 ]
 young = []
 for k, (what, bole, tall, wide, few) in enumerate(((hornbeam, grey, 5.5, 1.9, 6), (maple, bark, 6.5, 2.0, 3), (maple, bark, 4.2, 1.5, 3), (amber, bark, 5.0, 1.9, 3), (hornbeam, grey, 3.6, 1.5, 5),
@@ -127,5 +127,5 @@ else:
     woods.lamp(38, 34, 60, (1, 0.83, 0.60), 0.5)
 woods.corner()
 woods.steady()
-woods.lens(HALF, 9, 2.8)
+woods.lens(HALF, 7.5, 1.8)
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")
