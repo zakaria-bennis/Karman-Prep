@@ -8,7 +8,7 @@ stars were dots of one size; and nothing bright ever spilled a little light, as 
 import cv2
 import numpy as np
 import OpenEXR
-from scipy.ndimage import gaussian_filter
+from scipy.ndimage import gaussian_filter, uniform_filter
 
 LUMA = np.array([0.2126, 0.7152, 0.0722], "f4")
 #: The light of the moon in a camera set for daylight, a little cool. Never more than this.
@@ -60,6 +60,20 @@ def night_sky(photo, width, height, pitch, half, turn, lift, level=0.034, colour
     return c * level / np.median(c @ LUMA) * np.array(colour, "f4")
 
 
+def _areas(v, radius, step=0.05):
+    """The wide differences alone, stopping at strong edges (a guided filter): a plain blur would leave a pale glow
+    around dark rock against the sky."""
+
+    def mean(x):
+        return uniform_filter(x, round(2 * radius) + 1, mode="nearest")
+
+    v = v.astype("f8")
+    middle = mean(v)
+    spread = np.maximum(mean(v * v) - middle**2, 0)
+    a = spread / (spread + step)
+    return mean(a) * v + mean(middle * (1 - a))
+
+
 def develop(c, open_shade=0.10):
     """The lens and the raw file: what is bright spills a little; wide differences are held back, fine ones kept.
     `open_shade`: how far large dark areas are lifted, as one does with a photograph; 0.2 by day, since small gray
@@ -69,7 +83,7 @@ def develop(c, open_shade=0.10):
     spill = sum(gaussian_filter(low, (s * wide, s * wide, 0)) * k for s, k in ((3, 0.5), (14, 0.3), (60, 0.2)))
     c = c * 0.95 + spill * 0.05
     light = np.maximum(c @ LUMA, 0)[..., None] + 1e-5
-    around = np.exp(gaussian_filter(np.log(light), (45 * wide, 45 * wide, 0)))
+    around = np.exp(_areas(np.log(light[..., 0]), 45 * wide))[..., None]
     middle = np.exp(np.median(np.log(light)))
     lift = np.clip(middle / around, 1, 12) ** open_shade
     return np.maximum(c * (light / around) ** 0.10 * lift, 0)
