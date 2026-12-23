@@ -10,7 +10,6 @@ firs, pines and boulders (Poly Haven, CC0). It took the place of a glacier that 
     for l in day night; do python scripts/dev/granite-dome-scene.py $l /tmp/$l.exr 2560 1600 192; done
 """
 import importlib
-import json
 import os
 import sys
 
@@ -22,26 +21,13 @@ kit, smooth, patches = h.kit, h.smooth, h.patches
 EYE, PITCH, HALF = 25.0, 1.0, 20.0
 kit.start()
 land = h.Land("halfdome", 1951, 1219, 237)
-root = f"{kit.ASSETS}/halfdome"
-land.layers.append((np.load(f"{root}/fine.npy"), json.load(open(f"{root}/fine.json"))))
-land.foot = 0.0
-land.foot = land.at(0.0, 0.0)
-print("feet", land.foot, "m above the sea")
-
-
-def steep(x, y, d=5.0):
-    return np.hypot(land.at(x + d, y) - land.at(x - d, y), land.at(x, y + d) - land.at(x, y - d)) / 2 / d
-
-
-def hollow(x, y, d):
-    """How far a spot lies below the ground around it: where soil gathers, and trees."""
-    return sum(land.at(x + d * a, y + d * b) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1), (0.7, 0.7), (-0.7, 0.7), (0.7, -0.7), (-0.7, -0.7))) / 8 - land.at(x, y)
+land.finer("halfdome")
 
 
 def soil(x, y):
     """Where trees can stand: hollows, seams and shelves; never the dome itself."""
     x, y = np.asarray(x, "f8"), np.asarray(y, "f8")
-    keep = 0.9 * hollow(x, y, 9) + 0.32 * hollow(x, y, 32) + 0.55 * patches(x, y, 95, 5) + 0.35 * patches(x, y, 28, 6) - 2.6 * np.maximum(steep(x, y) - 0.42, 0) + 0.32 + 0.35 * smooth(2600, 3300, y)
+    keep = 0.9 * land.hollow(x, y, 9) + 0.32 * land.hollow(x, y, 32) + 0.55 * patches(x, y, 95, 5) + 0.35 * patches(x, y, 28, 6) - 2.6 * np.maximum(land.steep(x, y) - 0.42, 0) + 0.32 + 0.35 * smooth(2600, 3300, y)
     crown = smooth(2390, 2450, land.above(land.at(x, y))) * smooth(560, 420, np.hypot(x - 60, y - 2300))
     return smooth(-0.15, 0.55, keep) * (1 - crown)
 
@@ -56,44 +42,10 @@ def shells(x, y, z, p, n):
     return out * smooth(0.02, 0.2, 1 - n[..., 2])
 
 
-def granite():
-    p = h.Paint("granite")
-    up = p.node("ShaderNodeSeparateXYZ", p.node("ShaderNodeNewGeometry").outputs["Normal"]).outputs[2]
-    wall = p.ramp(up, 0.90, 0.62)
-    # the rock: gray crystals, paler where a sheet has lately gone, warmer where iron has run
-    c = p.mix(p.ramp(p.noise(26, 8, 0.6, 1), 0.36, 0.64), (0.132, 0.128, 0.124), (0.238, 0.230, 0.219))
-    c = p.mix(p.sum("MULTIPLY", 0.55, p.ramp(p.noise(70, 6, 0.6, 2), 0.50, 0.68)), c, (0.27, 0.215, 0.155))
-    c = p.mix(p.sum("MULTIPLY", 0.6, p.ramp(p.noise((34, 34, 90), 7, 0.62, 3), 0.56, 0.68)), c, (0.36, 0.348, 0.332))
-    # lichen and shade in every small pit
-    c = p.mix(1.0, c, p.ramp(p.noise(2.6, 10, 0.72, 4), 0.30, 0.66, 0.52, 1.28), "MULTIPLY")
-    c = p.mix(1.0, c, p.ramp(p.noise(0.45, 6, 0.7, 5), 0.25, 0.75, 0.72, 1.25), "MULTIPLY")
-    # water: thin black threads and broad gray ones, straight down, from where a seam lets it out
-    from_seam = p.ramp(p.noise((48, 48, 70), 5, 0.6, 6), 0.36, 0.54, 0.25, 1.0)
-    thin = p.ramp(p.noise((5.5, 5.5, 260), 7, 0.70, 7), 0.45, 0.53)
-    broad = p.ramp(p.noise((24, 24, 520), 6, 0.62, 8), 0.44, 0.58)
-    wet = p.sum("MULTIPLY", wall, p.sum("MULTIPLY", from_seam, p.sum("MAXIMUM", p.sum("MULTIPLY", 0.92, thin), p.sum("MULTIPLY", 0.80, broad))))
-    c = p.mix(wet, c, (0.040, 0.042, 0.046))
-    pale = p.sum("MULTIPLY", wall, p.sum("MULTIPLY", 0.4, p.ramp(p.noise((5.5, 5.5, 190), 5, 0.6, 9), 0.56, 0.66)))
-    c = p.mix(pale, c, (0.40, 0.385, 0.36))
-    # seams between the shells, and the upright joints that cut them
-    seam = p.sum("MULTIPLY", p.ramp(p.noise(80, 4, 0.5, 10), 0.50, 0.62), p.cracks((120, 120, 40), 0.6, 11, 26.0))
-    joint = p.sum("MULTIPLY", p.ramp(p.noise(55, 4, 0.5, 12), 0.54, 0.64), p.cracks((26, 26, 150), 0.35, 13, 7.0))
-    small = p.sum("MULTIPLY", p.ramp(p.noise(22, 4, 0.5, 14), 0.54, 0.66), p.cracks(9.0, 0.16, 15, 4.0))
-    split = p.sum("MAXIMUM", p.sum("MAXIMUM", seam, joint), p.sum("MULTIPLY", 0.8, small))
-    c = p.mix(p.sum("MULTIPLY", 0.86, split), c, (0.030, 0.029, 0.027))
-    # gravel, needles and thin soil on what is nearly level
-    scan = p.scan("aerial_ground_rock", "diff", 14)
-    duff = p.mix(0.5, p.tone(scan, 0.7, 0.42, (1.0, 0.92, 0.80)), (0.085, 0.066, 0.046))
-    c = p.mix(p.number("soil"), c, duff)
-    height = p.sum("ADD", p.sum("MULTIPLY", 0.9, p.noise(3.2, 9, 0.68, 16)), p.sum("MULTIPLY", 0.35, p.noise(0.6, 5, 0.65, 17)))
-    height = p.sum("SUBTRACT", height, p.sum("MULTIPLY", 0.9, split))
-    bump = p.node("ShaderNodeBump", 0.75, 0.85)
-    p.put(height, bump.inputs["Height"])
-    p.set(Base_Color=c, Roughness=0.82, Normal=bump.outputs[0])
-    return p
-
-
-paint = granite()
+paint = h.true_rock("granite")
+# gravel, needles and thin soil on what is nearly level
+duff = paint.mix(0.5, paint.tone(paint.scan("aerial_ground_rock", "diff", 14), 0.7, 0.42, (1.0, 0.92, 0.80)), (0.085, 0.066, 0.046))
+paint.finish(paint.mix(paint.number("soil"), paint.colour, duff), paint.height)
 more = lambda x, y, z, flat: [("soil", soil(x, y) * smooth(0.62, 0.86, flat))]  # noqa: E731
 sides = dict(raw=1.0, face=0.0, more=more, calm=shells, fill=0.01)
 near = dict(sides, rock=((0.9, "marble_cliff_05", 60), (0.4, "marble_cliff_03", 17)))
@@ -115,7 +67,7 @@ if h.ONLY != "land":
     h.slim(h.grow(land, "far firs", far, share, 1250, 4200, 5.0, 0.4, 1.2, HALF, EYE, wood, 22, 0.8), 0.6, 0.9)
     h.slim(h.grow(land, "farthest firs", far, share, 4200, 13000, 9.5, 0.8, 1.6, HALF, EYE, wood, 22, 0.8), 0.7, 1.0)
     stones = h.boulders(0.22, 0.62, (1.0, 0.98, 0.95))
-    lie = lambda x, y, z: smooth(0.75, 0.45, steep(x, y)) * smooth(-0.6, 1.6, patches(x, y, 34, 40)) * 0.7  # noqa: E731
+    lie = lambda x, y, z: smooth(0.75, 0.45, land.steep(x, y)) * smooth(-0.6, 1.6, patches(x, y, 34, 40)) * 0.7  # noqa: E731
     h.grow(land, "boulders", stones, [1] * len(stones), 60, 1400, 4.4, 0.5, 2.8, HALF, EYE, lie, 2, 0.25, 0.5)
     h.grow(land, "blocks", stones, [1] * len(stones), 1400, 2700, 7.0, 1.5, 5.5, HALF, EYE, lie, 3, 0.6, 0.5)
 

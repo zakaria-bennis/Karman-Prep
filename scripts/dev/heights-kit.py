@@ -67,6 +67,32 @@ class Land:
 
         return look
 
+    def finer(self, name, below=None):
+        """Lays the laser survey (heights-land.py ... fine) over the rest, moved up or down to meet it, and puts the
+        camera's feet back on the ground. `below`: what it says under this height is water, and is left alone."""
+        z, at = np.load(f"{kit.ASSETS}/{name}/fine.npy"), json.load(open(f"{kit.ASSETS}/{name}/fine.json"))
+        rough, coarse = self.layers[-1]
+        n, e = at["north"] - np.arange(z.shape[0]) * at["step"], at["east"] + np.arange(z.shape[1]) * at["step"]
+        old = np.empty_like(z)
+        for k in range(0, len(n), 400):
+            r, c = np.meshgrid((coarse["north"] - n[k : k + 400]) / coarse["step"], (e - coarse["east"]) / coarse["step"], indexing="ij")
+            old[k : k + 400] = map_coordinates(rough, [r, c], order=1, mode="nearest")
+        bad = np.isnan(z) | (z < below if below is not None else False)
+        z = np.where(bad, old, z - np.median((z - old)[~bad][::97]))
+        self.layers.append((z.astype("f4"), at))
+        change, self.change, self.foot = self.change, None, 0.0
+        self.foot, self.change = self.at(0.0, 0.0), change
+        print("feet", self.foot, "m above the sea", flush=True)
+
+    def steep(self, x, y, d=5.0):
+        """How steep it is over `d` metres: 1 is 45 degrees."""
+        return np.hypot(self.at(x + d, y) - self.at(x - d, y), self.at(x, y + d) - self.at(x, y - d)) / 2 / d
+
+    def hollow(self, x, y, d):
+        """How far a spot lies below the ground `d` metres around it: where soil, snow and trees gather."""
+        turns = ((1, 0), (-1, 0), (0, 1), (0, -1), (0.7, 0.7), (-0.7, 0.7), (0.7, -0.7), (-0.7, -0.7))
+        return sum(self.at(x + d * a, y + d * b) for a, b in turns) / 8 - self.at(x, y)
+
     def above(self, h):
         """Metres above the sea."""
         return h + self.foot
@@ -191,6 +217,12 @@ class Paint:
     def number(self, key):
         return self.node("ShaderNodeAttribute", attribute_name=key).outputs["Fac"]
 
+    def finish(self, colour, height, rough=0.82, strength=0.75, deep=0.85):
+        """The last step: a colour, and how high every point stands, in about metres."""
+        bump = self.node("ShaderNodeBump", strength, deep)
+        self.put(height, bump.inputs["Height"])
+        self.set(Base_Color=colour, Roughness=rough, Normal=bump.outputs[0])
+
     def place(self, metres, shift=0.0, warp=None):
         """Where a point is in the world, counted in `metres` (one number, or one for each of x, y and z)."""
         v = self.node("ShaderNodeNewGeometry").outputs["Position"]
@@ -307,6 +339,40 @@ def stone_paint(name, wide, tone=(0.42, 0.46), tint=(0.86, 0.95, 1.0), scans=("m
     white = p.mix(0.7, p.tone(p.scan("snow_02", "diff", 60), 0.3, 1.6), snow)
     p.put(p.sum("MULTIPLY", 0.8, p.sum("SUBTRACT", 1.0, p.number("snow"))), bump.inputs["Strength"])
     p.set(Base_Color=p.mix(p.number("snow"), c, white), Roughness=0.78, Normal=bump.outputs[0])
+    return p
+
+
+def true_rock(name, dark=(0.132, 0.128, 0.124), light=(0.238, 0.230, 0.219), warm=(0.27, 0.215, 0.155), fresh=(0.36, 0.348, 0.332), stains=1.0, seams=1.0, scale=1.0):
+    """Rock at its true size, as a long lens sees it: crystals, lichen, water stains a metre or two wide, seams between
+    peeling shells and upright joints. `scale`: how large its blocks are beside Yosemite's. The caller lays soil, grass
+    or snow over `colour`, then calls finish()."""
+    p = Paint(name)
+    up = p.node("ShaderNodeSeparateXYZ", p.node("ShaderNodeNewGeometry").outputs["Normal"]).outputs[2]
+    wall = p.ramp(up, 0.90, 0.62)
+    # the rock: gray crystals, paler where a sheet has lately gone, warmer where iron has run
+    c = p.mix(p.ramp(p.noise(26, 8, 0.6, 1), 0.36, 0.64), dark, light)
+    c = p.mix(p.sum("MULTIPLY", 0.55, p.ramp(p.noise(70, 6, 0.6, 2), 0.50, 0.68)), c, warm)
+    c = p.mix(p.sum("MULTIPLY", 0.6, p.ramp(p.noise((34, 34, 90), 7, 0.62, 3), 0.56, 0.68)), c, fresh)
+    # lichen and shade in every small pit
+    c = p.mix(1.0, c, p.ramp(p.noise(2.6, 10, 0.72, 4), 0.30, 0.66, 0.52, 1.28), "MULTIPLY")
+    c = p.mix(1.0, c, p.ramp(p.noise(0.45, 6, 0.7, 5), 0.25, 0.75, 0.72, 1.25), "MULTIPLY")
+    # water: thin black threads and broad gray ones, straight down, from where a seam lets it out
+    from_seam = p.ramp(p.noise((48, 48, 70), 5, 0.6, 6), 0.36, 0.54, 0.25, 1.0)
+    thin = p.ramp(p.noise((5.5, 5.5, 260), 7, 0.70, 7), 0.45, 0.53)
+    broad = p.ramp(p.noise((24, 24, 520), 6, 0.62, 8), 0.44, 0.58)
+    wet = p.sum("MULTIPLY", p.sum("MULTIPLY", stains, wall), p.sum("MULTIPLY", from_seam, p.sum("MAXIMUM", p.sum("MULTIPLY", 0.92, thin), p.sum("MULTIPLY", 0.80, broad))))
+    c = p.mix(wet, c, (0.040, 0.042, 0.046))
+    pale = p.sum("MULTIPLY", wall, p.sum("MULTIPLY", 0.4, p.ramp(p.noise((5.5, 5.5, 190), 5, 0.6, 9), 0.56, 0.66)))
+    c = p.mix(pale, c, (0.40, 0.385, 0.36))
+    # seams between the shells, and the upright joints that cut them
+    seam = p.sum("MULTIPLY", p.ramp(p.noise(80, 4, 0.5, 10), 0.50, 0.62), p.cracks((120 * scale, 120 * scale, 40 * scale), 0.6, 11, 26.0 * scale))
+    joint = p.sum("MULTIPLY", p.ramp(p.noise(55, 4, 0.5, 12), 0.54, 0.64), p.cracks((26 * scale, 26 * scale, 150 * scale), 0.35, 13, 7.0 * scale))
+    small = p.sum("MULTIPLY", p.ramp(p.noise(22, 4, 0.5, 14), 0.54, 0.66), p.cracks(9.0 * scale, 0.16, 15, 4.0 * scale))
+    split = p.sum("MAXIMUM", p.sum("MAXIMUM", seam, joint), p.sum("MULTIPLY", 0.8, small))
+    c = p.mix(p.sum("MULTIPLY", 0.86 * seams, split), c, (0.030, 0.029, 0.027))
+    height = p.sum("ADD", p.sum("MULTIPLY", 0.9, p.noise(3.2, 9, 0.68, 16)), p.sum("MULTIPLY", 0.35, p.noise(0.6, 5, 0.65, 17)))
+    height = p.sum("SUBTRACT", height, p.sum("MULTIPLY", 0.9, split))
+    p.colour, p.height, p.split = c, height, split
     return p
 
 

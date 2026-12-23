@@ -10,7 +10,8 @@ is and how wide a step is. Prints which survey each came from.
     python scripts/dev/heights-land.py <name> <latitude> <longitude> fine <project>/<zone> <west> <east> <south> <north>
 
 One more layer, fine.npy at 1 m, between those metres from the point, out of the US Geological Survey's own laser
-surveys (public domain; for instance CA_YosemiteNP_2019_D19/11). Needs rasterio, and reads only what it uses.
+surveys (public domain; for instance CA_YosemiteNP_2019_D19/11), or `arctic/0`: 2 m, from ArcticDEM (Polar
+Geospatial Center, CC BY 4.0: it needs a credit; its heights are some metres off the others'). Needs rasterio, and reads only what it uses.
 """
 import http.client
 import io
@@ -67,23 +68,30 @@ def survey(name, lat, lon, project, zone, west, east, south, north):
     from rasterio.warp import transform
 
     here = f"+proj=aeqd +lat_0={lat} +lon_0={lon} +datum=WGS84 +units=m"
-    corners = transform(here, f"EPSG:269{zone}", [west, west, east, east], [south, north, south, north])
-    whole = np.full((int(north - south), int(east - west)), np.nan, "f4")
-    for x in range(int(min(corners[0]) // 10000), int(max(corners[0]) // 10000) + 1):
-        for y in range(int(min(corners[1]) // 10000) + 1, int(max(corners[1]) // 10000) + 2):  # named for its north side
-            url = f"/vsicurl/https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/{project}/TIFF/USGS_1M_{zone}_x{x}y{y}_{project}.tif"
-            try:
-                with rasterio.open(url) as src, WarpedVRT(src, crs=here, transform=from_origin(west, north, 1, 1), width=whole.shape[1], height=whole.shape[0], resampling=Resampling.cubic, nodata=-9999) as v:
-                    z = v.read(1)
-            except rasterio.errors.RasterioIOError as e:
-                print("no", x, y, str(e)[:80])
-                continue
-            whole = np.where(np.isnan(whole) & (z > -500), z, whole)
-            print(x, y, "read", flush=True)
+    arctic, step = project == "arctic", 2 if project == "arctic" else 1
+    corners = transform(here, "EPSG:3413" if arctic else f"EPSG:269{zone}", [west, west, east, east], [south, north, south, north])
+    x0, x1, y0, y1 = min(corners[0]), max(corners[0]), min(corners[1]), max(corners[1])
+    if arctic:  # tiles of 50 km: row, column, then which quarter
+        spots = {(int((y + 4e6) // 5e4), int((x + 4e6) // 5e4)) for x in (x0, x1) for y in (y0, y1)}
+        root = "https://pgc-opendata-dems.s3.us-west-2.amazonaws.com/arcticdem/mosaics/v4.1/2m"
+        urls = [f"{root}/{r // 2 + 1:02d}_{c // 2 + 1:02d}/{r // 2 + 1:02d}_{c // 2 + 1:02d}_{c % 2 + 1}_{r % 2 + 1}_2m_v4.1_dem.tif" for r, c in sorted(spots)]
+    else:  # tiles of 10 km, named for their north side
+        root = f"https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/{project}/TIFF"
+        urls = [f"{root}/USGS_1M_{zone}_x{x}y{y}_{project}.tif" for x in range(int(x0 // 1e4), int(x1 // 1e4) + 1) for y in range(int(y0 // 1e4) + 1, int(y1 // 1e4) + 2)]
+    whole = np.full((int((north - south) / step), int((east - west) / step)), np.nan, "f4")
+    for url in urls:
+        try:
+            with rasterio.open("/vsicurl/" + url) as src, WarpedVRT(src, crs=here, transform=from_origin(west, north, step, step), width=whole.shape[1], height=whole.shape[0], resampling=Resampling.cubic, nodata=-9999) as v:
+                z = v.read(1)
+        except rasterio.errors.RasterioIOError as e:
+            print("no", url.split("/")[-1], str(e)[:80])
+            continue
+        whole = np.where(np.isnan(whole) & (z > -500), z, whole)
+        print(url.split("/")[-1], flush=True)
     print(name, "fine", whole.shape, "missing", float(np.isnan(whole).mean()))
     root = f"{ASSETS}/{name}"
     np.save(f"{root}/fine.npy", whole)
-    json.dump({"step": 1.0, "east": west + 0.5, "north": north - 0.5}, open(f"{root}/fine.json", "w"))
+    json.dump({"step": step, "east": west + step / 2, "north": north - step / 2}, open(f"{root}/fine.json", "w"))
 
 
 if __name__ == "__main__":
