@@ -1,5 +1,8 @@
 # Where things stand, and what comes next (2026-11-18)
 
+> **2026-12-22:** history. The new student portal described below as not live is now the only one, and it reads
+> real data. For what is open now, read `prototypes/SHIP-LIST-2026-12-31.md`.
+
 Written at the end of a very long session, so a new one can start cold. The founder's plan, in his words:
 "work on the rest of the portal from there, and then wire it properly, and then swap."
 
