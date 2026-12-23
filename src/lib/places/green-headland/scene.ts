@@ -28,11 +28,13 @@ vec2 stir(vec2 at, float far) {
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float open = isSky(far), water = mask(at), land = 1. - smoothstep(50000., 58000., far);
   vec2 p = onSea(dir);
+  // the picture's own distances go in steps, which would show on open water: there it is known exactly
+  if (water > .5) far = min(SEA / max(-dir.z, .004), 40000.);
   light = lifted(light, .45 * (1. - water));
   light *= mix(1., mix(.70, 1.05, cloudShade(dir, far, 2600.)), smoothstep(120., 700., far) * uLight * (1. - open));
   // foam washes in and draws back; breezes wander over the open water
   float white = smoothstep(.10, .34, min(light.r, light.b) / mix(.62, 1., uLight)) * water * smoothstep(2600., 1200., far);
-  light *= 1. + white * .30 * sin(dot(p, vec2(-.030, .034)) - uTime * .72 + noise(p / 160.) * 8.);
+  light *= 1. + white * .22 * sin(dot(p, vec2(-.030, .034)) - uTime * .72 + noise(p / 160.) * 8.);
   light *= 1. + (1. - white) * water * .20 * (noise(p / vec2(900., 1500.) + vec2(uTime * .0034, -uTime * .0022)) - .5) * 2.;
   // the blue hour: a band of light low over the sea, deep blue above it, and all of it on the water and the grass
   float up = clamp(dir.z / .34, 0., 1.), right = smoothstep(-.35, .55, dir.x);

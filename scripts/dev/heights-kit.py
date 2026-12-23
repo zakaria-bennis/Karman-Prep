@@ -375,7 +375,7 @@ def ground(land, name, reach, half, scan, metres, tone, tint, tall=0.5, near=2.0
 def grasses():
     """The fuller clumps of the two grass scans."""
     one = [o for o in whole("grass_medium_01") if "large" in o.name or "mid" in o.name]
-    return one + [o for o in whole("grass_medium_02") if o.name[-1] in "cde"]
+    return one + [o for o in whole("grass_medium_02") if o.name.split(".")[0][-1] in "cde"]
 
 
 def boulders(colour, value, tint):
