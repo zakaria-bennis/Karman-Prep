@@ -46,7 +46,8 @@ ripple = np.clip((33 - steep) / 6, 0, 1) * np.clip(0.72 + 0.3 * patch, 0.45, 1.1
 # behind the dunes the Sangre de Cristo mountains rise: rock and dry grass, wooded in the hollows
 e, n = land.spot(x, y)
 mountain = np.clip((n - 4186200 + 0.9 * (e - 451400)) / 350, 0, 1) * np.clip((e - 451000) / 300, 0, 1)
-sand = desert.sheet("sand", x, y, z, [("afar", np.clip((np.hypot(x, y) - 45) / 90, 0, 1) * np.clip((420 - np.hypot(x, y)) / 260, 0, 1) * ripple), ("ripple", ripple * (1 - mountain)), ("mountain", mountain), ("which", np.clip(0.5 + patch * 1.4, 0, 1)), ("other", np.clip(0.5 + again * 1.4, 0, 1))])
+seen = importlib.import_module("deserts-truth").Seen("dunes")
+sand = desert.sheet("sand", x, y, z, [("afar", np.clip((np.hypot(x, y) - 45) / 90, 0, 1) * np.clip((420 - np.hypot(x, y)) / 260, 0, 1) * ripple), ("ripple", ripple * (1 - mountain)), ("mountain", mountain), ("true", seen.colour(land, x, y)), ("which", np.clip(0.5 + patch * 1.4, 0, 1)), ("other", np.clip(0.5 + again * 1.4, 0, 1))])
 
 p = desert.Paint("sand")
 WIND = 0.62  # the ripples lie across the wind
@@ -59,7 +60,8 @@ broad = p.scan("Ground093A", "disp", 61, 0.3)
 colour = p.mix(0.35, colour, p.ramp(broad, (0.2, (0.80, 0.77, 0.74)), (0.8, (1.08, 1.06, 1.03))), "MULTIPLY")
 colour = p.shade(colour, 0.494, 0.92, 0.92)
 rocky = p.mix(0.5, p.scan("aerial_rocks_02", "diff", 420, 0.3, True), p.scan("aerial_grass_rock", "diff", 160, 0.9, True))
-rocky = p.mix(0.5, p.shade(rocky, 0.5, 0.8, 0.8), (0.17, 0.135, 0.095))
+# as the satellite saw it, with a scan's own fine detail
+rocky = p.mix(0.75, p.colour("true"), p.ramp(p.shade(rocky, 0.5, 0.0, 1.0), (0.08, 0.55), (0.42, 1.4)), "MULTIPLY")
 colour = p.mix(p.number("mountain"), colour, rocky)
 p.put(colour, p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value = 0.9
@@ -77,10 +79,10 @@ ty = np.sqrt(r.uniform(2800**2, 9500**2, 900000))
 tx = r.uniform(-0.1, 1, len(ty)) * ty * 0.62
 e, n = land.spot(tx, ty)
 high, damp = land.at(tx, ty), desert.map_coordinates(slow, [ty / 21 % 512, tx / 21 % 512], order=1, mode="grid-wrap")
-hollow = (land.at(tx + 60, ty) + land.at(tx - 60, ty) + land.at(tx, ty + 60) + land.at(tx, ty - 60)) / 4 - high
-wooded = np.clip((n - 4186400 + 0.9 * (e - 451400)) / 200, 0, 1) * (e > 451100) * np.clip(0.25 + hollow / 7 + 0.45 * damp, 0.01, 1)
-ok = (r.uniform(size=len(ty)) < wooded) & (high > 20)
-kit.scatter("mountain firs", firs, np.stack([tx, ty, high - 0.4], -1)[ok], 0.45 + 0.6 * r.uniform(size=ok.sum()), [1, 1, 1], 0.04)
+# they stand where the satellite's infrared shows woods
+wooded = np.clip((seen.leafy(land, tx, ty) - 0.36) / 0.22 + 0.2 * damp, 0, 1) * np.clip((n - 4186200 + 0.9 * (e - 451400)) / 200, 0, 1) * (e > 451000)
+ok = r.uniform(size=len(ty)) < wooded
+kit.scatter("mountain firs", firs, np.stack([tx, ty, high - 0.4], -1)[ok], 0.35 + 0.5 * r.uniform(size=ok.sum()), [1, 1, 1], 0.04)
 
 if light == "night":
     desert.sky("rogland_moonlit_night", 74, 20, 3.0, (1, 1, 1), 0.30, soft=0.008)

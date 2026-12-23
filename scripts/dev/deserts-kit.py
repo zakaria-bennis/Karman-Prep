@@ -186,7 +186,11 @@ def sheet(name, x, y, z, fields=()):
     m.polygons.foreach_set("loop_start", np.arange(0, faces.size, 4, dtype="i4"))
     m.polygons.foreach_set("use_smooth", np.ones(len(faces), bool))
     for key, values in fields:
-        m.attributes.new(key, "FLOAT", "POINT").data.foreach_set("value", values.astype("f4").ravel())
+        if values.ndim > x.ndim:  # a colour
+            values = np.concatenate([values, np.ones((*x.shape, 1))], -1)
+            m.attributes.new(key, "FLOAT_COLOR", "POINT").data.foreach_set("color", values.astype("f4").ravel())
+        else:
+            m.attributes.new(key, "FLOAT", "POINT").data.foreach_set("value", values.astype("f4").ravel())
     m.update(calc_edges=True)
     o = bpy.data.objects.new(name, m)
     bpy.context.scene.collection.objects.link(o)
@@ -283,6 +287,9 @@ class Paint:
 
     def number(self, key):
         return self.node("Attribute", attribute_name=key).outputs["Fac"]
+
+    def colour(self, key):
+        return self.node("Attribute", attribute_name=key).outputs["Color"]
 
     def shade(self, colour, hue=0.5, sat=1.0, value=1.0):
         return self.node("HueSaturation", hue, sat, value, 1.0, colour).outputs[0]
