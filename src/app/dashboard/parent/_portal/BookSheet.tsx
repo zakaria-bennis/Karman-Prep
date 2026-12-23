@@ -174,6 +174,10 @@ export function BookSheet({ ask, onClose }: { ask: BookingAsk | null; onClose: (
       wide={ask?.kind === "book" || ask?.kind === "move"}
     >
       {ask && <Body key={ask.kind} ask={ask} onClose={onClose} />}
+      {/* the way out for a screen reader on a phone, which has no Escape and cannot press outside */}
+      <button type="button" className={styles.hidden} tabIndex={-1} onClick={onClose}>
+        Close
+      </button>
     </Placard>
   );
 }
