@@ -16,6 +16,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 lakes = importlib.import_module("lakes-kit")
 import lakes_survey as survey  # noqa: E402
+import lakes_water as water  # noqa: E402
 
 kit = lakes.kit
 light, picture, fine = lakes.begin()
@@ -55,7 +56,7 @@ for name, some, kinds in (("near", near & ~small, (survey.BUSH[3],)), ("young", 
 
 FJORD = dict(left=((0.0, (1.0, 1.0, 1.0)), (0.2, (0.1, 0.22, 0.2)), (0.6, 0.0), (1.0, 0.0)), own=((0.0, 0.0), (0.2, (0.004, 0.012, 0.012)), (1.0, (0.003, 0.010, 0.012))))
 lakes.deep(lakes.plain("floor", (0.1, 0.1, 0.1), look=FJORD), 24000)
-lakes.lake(waves=((9.0, 0.8, 0.010), (23.0, 0.3, 0.008), (71.0, -0.4, 0.006), (260.0, 0.15, 0.003)), rough=(0.02, 0.05), calm=0.52, gust=1.5, streak=(700, 1500), far=26000)
+water.still(EYE, HALF, 31, wind=0.0016, shortest=0.6, longest=26.0, breath=160.0)
 if light == "night":
     kit.sky("qwantani_moonrise_puresky", -70, 38, 2.6, (0.90, 0.95, 1.0), 0.25)
     survey.night_air(70)

@@ -1,12 +1,13 @@
 """Hands a lake's renders to places/plate.py, with its water as the mask and, by day, a photographed sky behind its land.
 
-    python scripts/dev/lakes-plate.py <name> <folder> eye=2.7 pitch=4.6 half=33 [day=1.3] [night=0.85] [level=0]
+    python scripts/dev/lakes-plate.py <name> <folder> eye=2.7 pitch=4.6 half=33 [day=1.3] [night=0.85] [level=0] [swell=0.004]
            [stars=<latitude>:<facing>:<sidereal hour>:<moonlit>:<moon degrees right>] [dusk=1]
            [sky=<photograph>:<flip 0 or 1>:<light>:<colour kept>[:<share of its height used>]] [nightsky=the same]
 
 The folder holds day.exr and night.exr. `stars`: see camera.night_sky; `dusk=1` keeps a sunset's own colours. `level`: how
-high the water stands. `sky`: a photograph in $PLACE_ASSETS/skies, its foot laid on the horizon; the day must then have been
-rendered with a clear film. `nightsky`: a photograph of real stars in place of the calculated ones.
+high the water stands, `swell`: how far its waves lift it. `sky`: a photograph in $PLACE_ASSETS/skies, its foot laid on the
+horizon; the day must then have been rendered with a clear film. `nightsky`: a photograph of real stars in place of the
+calculated ones.
 """
 import os
 import runpy
@@ -22,10 +23,10 @@ sys.path.insert(0, f"{HERE}/places")
 import camera  # noqa: E402
 
 name, folder = sys.argv[1:3]
-s = {"day": "1.3", "night": "0.85", "level": "0"} | dict(a.split("=", 1) for a in sys.argv[3:])
+s = {"day": "1.3", "night": "0.85", "level": "0", "swell": "0.004"} | dict(a.split("=", 1) for a in sys.argv[3:])
 every = {k: c.pixels for part in OpenEXR.File(f"{folder}/day.exr").parts for k, c in part.channels.items()}
 high, ahead = (next(v for k, v in every.items() if k.endswith("Position." + a)) for a in "ZY")
-water = (np.abs(high - float(s["level"])) < 0.004) & (ahead > 1)
+water = (np.abs(high - float(s["level"])) < float(s["swell"])) & (ahead > 1)
 Image.fromarray((gaussian_filter(water.astype("f4"), 0.8) * 255).astype("u1")).save(f"{folder}/water.png")
 
 
