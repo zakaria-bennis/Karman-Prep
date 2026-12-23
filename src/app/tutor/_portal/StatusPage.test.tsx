@@ -10,13 +10,14 @@ const calls = vi.hoisted(() => ({
   send: vi.fn(),
   draft: vi.fn(),
   noShow: vi.fn(),
+  keep: vi.fn(),
   order: [] as string[],
 }));
 vi.mock("./actions", () => ({ actionAssign: calls.assign }));
 vi.mock("./status-actions", () => ({
   actionDraftStatus: calls.draft,
   actionFetchTranscript: vi.fn(),
-  actionKeepStatus: vi.fn(async () => ({ ok: true })),
+  actionKeepStatus: calls.keep,
   actionNoShow: calls.noShow,
   actionSendStatus: calls.send,
 }));
@@ -59,6 +60,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   calls.order.length = 0;
   calls.draft.mockResolvedValue({ ok: true, value: DRAFT });
+  calls.keep.mockResolvedValue({ ok: true });
   calls.assign.mockImplementation(
     async () => (calls.order.push("homework"), { ok: true, value: 1 })
   );
@@ -110,6 +112,23 @@ describe("sending a status", () => {
     await new Promise((r) => setTimeout(r, 20));
     expect(words).toHaveValue("My own words");
   });
+});
+
+describe("an edit that isn't kept", () => {
+  it("is said, and the words go once one is", async () => {
+    calls.keep.mockResolvedValueOnce({ ok: false, error: "Your edits weren't kept." });
+    await open();
+    const words = screen.getByRole("textbox", { name: "Status" });
+    fireEvent.change(words, { target: { value: "My own words" } });
+    expect(await screen.findByRole("alert", {}, { timeout: 8000 })).toHaveTextContent(
+      "Your edits weren't kept."
+    );
+    fireEvent.change(words, { target: { value: "My own words, again" } });
+    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument(), {
+      timeout: 8000,
+    });
+    expect(calls.keep).toHaveBeenCalledTimes(2);
+  }, 20_000);
 });
 
 describe("the session's transcript", () => {

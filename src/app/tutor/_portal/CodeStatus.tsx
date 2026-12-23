@@ -234,14 +234,19 @@ export function CodeStatus({
             subject: draft.subject,
             text,
           });
-        await actionKeepCodeStatus({ studentClerkId: v.clerkId, text, sessionId: held?.id }).catch(
-          () => null
-        );
-        setSaid({
-          tone: "done",
-          text: `${how === "mail" ? "Opened in your email." : "Copied."}${andHomework}`,
-        });
-        onKept();
+        const kept = await actionKeepCodeStatus({
+          studentClerkId: v.clerkId,
+          text,
+          sessionId: held?.id,
+        }).catch(() => null);
+        const did = how === "mail" ? "Opened in your email." : "Copied.";
+        if (kept?.ok) {
+          setSaid({ tone: "done", text: `${did}${andHomework}` });
+          onKept();
+        } else
+          problem(
+            `${did}${andHomework} ${kept?.error ?? "It wasn't kept here. Check the connection."}`
+          );
       }
     }
     setBusy(false);

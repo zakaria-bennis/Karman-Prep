@@ -79,6 +79,8 @@ export default function StatusPage({
   const [absent, setAbsent] = useState<"ask" | "saved" | null>(null);
   const [said, setSaid] = useState<{ tone: "done" | "problem"; text: string } | null>(null);
   const problem = (words: string) => setSaid({ tone: "problem", text: words });
+  /** Why the last edit was not kept; gone once one is. */
+  const [unkept, setUnkept] = useState<string | null>(null);
 
   // the words as last loaded or kept: an edit differing from them is kept after a pause
   const keptWords = useRef("");
@@ -122,8 +124,9 @@ export default function StatusPage({
       actionKeepStatus({ bookingId, subject, text, picks }).then(
         (r) => {
           if (r.ok) keptWords.current = words;
+          setUnkept(r.ok ? null : r.error);
         },
-        () => undefined // kept at the next pause
+        () => setUnkept("Your edits weren't kept. Check the connection.")
       );
     }, 1000);
     return () => window.clearTimeout(id);
@@ -345,6 +348,7 @@ export default function StatusPage({
                 </div>
               </div>
             )}
+            {unkept && <Say tone="problem">{unkept}</Say>}
             {said && <Say tone={said.tone}>{said.text}</Say>}
             <div className={s.go}>
               <button

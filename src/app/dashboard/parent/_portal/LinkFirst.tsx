@@ -116,6 +116,7 @@ type Seat = { name: string | null; path: string | null; asked: boolean; billingI
  *  the parent who paid. Also on Account, for a parent who already follows another student. */
 export function SeatLink({ seat }: { seat: Seat }) {
   const W = FINDER_PARENT.plan;
+  const { say } = useParent();
   const [state, setState] = useState<"idle" | "sent" | "copied">("idle");
   const { name, path } = seat;
   const who = name ?? "your student";
@@ -148,8 +149,10 @@ export function SeatLink({ seat }: { seat: Seat }) {
               await navigator.clipboard.writeText(url);
               setState("copied");
             }
-          } catch {
-            /* the share sheet was closed */
+          } catch (error) {
+            // the share sheet was closed: nothing went wrong
+            if ((error as Error)?.name === "AbortError") return;
+            say("That didn't copy. Try again.", false);
           }
         }}
       >
