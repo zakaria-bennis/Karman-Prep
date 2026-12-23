@@ -14,9 +14,9 @@ const lesson: Lesson = {
     x: [-4, 12],
     y: [-10, 4],
     draw: [
-      { line: [0.75, -6], label: "3x - 4y = 24", tone: "blue" },
+      { line: [0.75, -6], label: "3x − 4y = 24", tone: "blue" },
       { point: [8, 0], label: "(8, 0)", tone: "green" },
-      { point: [0, -6], label: "(0, -6)", tone: "gold" },
+      { point: [0, -6], label: "(0, −6)", tone: "gold" },
     ],
   },
   strategy: {

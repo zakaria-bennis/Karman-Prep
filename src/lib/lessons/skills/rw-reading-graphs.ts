@@ -81,15 +81,16 @@ const lesson: Lesson = {
         "Class A read more because its teacher gave prizes.",
       ],
       right: 1,
-      why: "The claim has two parts: Class A starts behind and ends ahead. Only the second choice gives both classes at both ends: 15 against 25 at the start, 38 against 31 at the end. The third choice reads Class A's line backward, the **Reversed comparison** trap.",
+      why: "The claim has two parts: Class A starts behind and ends ahead. Only the second choice gives both classes at both ends: 15 against 25 at the start, 38 against 31 at the end. The third choice reads Class A's bars backward, the **Reversed comparison** trap.",
       figure: {
         kind: "data",
-        chart: "line",
+        chart: "bar",
         labels: ["Sept.", "Oct.", "Nov.", "Dec."],
-        series: [
-          { name: "Class A", values: [15, 22, 30, 38] },
-          { name: "Class B", values: [25, 27, 29, 31] },
+        values: [
+          [15, 22, 30, 38],
+          [25, 27, 29, 31],
         ],
+        legend: ["Class A", "Class B"],
         yLabel: "Books read",
       },
       twin: {
