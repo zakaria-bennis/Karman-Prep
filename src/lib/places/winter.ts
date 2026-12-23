@@ -47,9 +47,9 @@ vec2 cloudward(vec2 at, float amount) {
  *  distances run together, and haze laid by those would draw a bright line round every peak. */
 export const SKYLINE = /* glsl */ `
 float solid(vec2 at, float far) {
-  ivec2 p = ivec2(floor(at * uPlate - .5)), last = ivec2(uPlate) - 1;
+  ivec2 last = textureSize(uDepth, 0) - 1, p = ivec2(floor(at * vec2(last + 1) - .5));
   float d = 1.;
-  for (int i = 0; i < 4; i++) // the four points of the picture that the light here is made of
+  for (int i = 0; i < 4; i++) // the four points around, near and far
     d = min(d, texelFetch(uDepth, clamp(p + ivec2(i & 1, i >> 1), ivec2(0), last), 0).r);
   return d > .995 ? far : min(far, NEAR * exp(d * log(FAR / NEAR)));
 }
