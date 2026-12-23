@@ -71,8 +71,8 @@ export async function newestAnswer(d: SupabaseClient, clerkId: string): Promise<
     rows<{ answered_at: string }>(
       d
         .from("quiz_run_responses")
-        .select("answered_at, quiz_runs!inner(student_id)")
-        .eq("quiz_runs.student_id", clerkId)
+        .select("answered_at")
+        .eq("student_id", clerkId)
         .order("answered_at", { ascending: false })
         .limit(1),
       "newest answer"
@@ -89,8 +89,8 @@ export async function newestAnswer(d: SupabaseClient, clerkId: string): Promise<
     rows<{ updated_at: string }>(
       d
         .from("exam_responses")
-        .select("updated_at, exam_sittings!inner(student_id)")
-        .eq("exam_sittings.student_id", clerkId)
+        .select("updated_at")
+        .eq("student_id", clerkId)
         .order("updated_at", { ascending: false })
         .limit(1),
       "newest exam answer"

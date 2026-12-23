@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { HANDLED, KEPT, STAFF } from "./erase-map";
+import { GOES_WITH, HANDLED, KEPT, STAFF } from "./erase-map";
 
 const DIR = "supabase/migrations/";
 const PERSON =
@@ -59,14 +59,26 @@ describe("deleting a person", () => {
   it("reads the migrations", () => expect(all.size).toBeGreaterThan(150));
 
   it("every column that names a person has a decision", () => {
-    const sorted = new Set([...deletedBy, ...Object.keys(HANDLED), ...Object.keys(KEPT), ...STAFF]);
+    const sorted = new Set([
+      ...deletedBy,
+      ...[HANDLED, KEPT, GOES_WITH].flatMap((m) => Object.keys(m)),
+      ...STAFF,
+    ]);
     // a new table with a person in it: add it to erase_person in a new migration, or say here why it stays
     expect([...all].filter((c) => !sorted.has(c))).toEqual([]);
   });
 
   it("decides nothing about a column that is gone", () => {
-    const named = [...Object.keys(HANDLED), ...Object.keys(KEPT), ...STAFF];
+    const named = [...[HANDLED, KEPT, GOES_WITH].flatMap((m) => Object.keys(m)), ...STAFF];
     expect(named.filter((c) => !all.has(c))).toEqual([]);
+  });
+
+  it("what goes with another row: that row is deleted", () => {
+    for (const parent of Object.values(GOES_WITH))
+      expect(
+        [...deletedBy].some((c) => c.startsWith(`${parent}.`)),
+        parent
+      ).toBe(true);
   });
 
   it("everything said to be handled is in the function", () => {

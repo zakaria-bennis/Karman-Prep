@@ -96,18 +96,18 @@ export async function loadPlanAnswers(
     db
       .from("quiz_run_responses")
       .select(
-        `run_id, ordinal, section_key, question_id, skill_id, difficulty, student_answer, is_correct, used_hint, response_time_seconds, answered_at, quiz_runs!inner(student_id, kind), ${QUESTION_ORIGIN}`
+        `run_id, ordinal, section_key, question_id, skill_id, difficulty, student_answer, is_correct, used_hint, response_time_seconds, answered_at, quiz_runs!inner(kind), ${QUESTION_ORIGIN}`
       )
-      .eq("quiz_runs.student_id", clerkId)
+      .eq("student_id", clerkId)
       .gte("answered_at", since)
       .order("answered_at", { ascending: false })
       .limit(MOST),
     db
       .from("exam_responses")
       .select(
-        "sitting_id, module, position, question_id, answer, is_correct, seconds, path, exam_sittings!inner(student_id, completed_at)"
+        "sitting_id, module, position, question_id, answer, is_correct, seconds, path, exam_sittings!inner(completed_at)"
       )
-      .eq("exam_sittings.student_id", clerkId)
+      .eq("student_id", clerkId)
       .gte("exam_sittings.completed_at", since)
       .eq("trial", false)
       .not("is_correct", "is", null)

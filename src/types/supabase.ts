@@ -1857,6 +1857,7 @@ export type Database = {
         Row: {
           answered_at: string | null;
           attempt_id: string;
+          student_id: string;
           difficulty_at_time: Database["public"]["Enums"]["question_difficulty"];
           flag_note: string | null;
           flagged: boolean | null;
@@ -1869,6 +1870,7 @@ export type Database = {
         Insert: {
           answered_at?: string | null;
           attempt_id: string;
+          student_id?: string;
           difficulty_at_time: Database["public"]["Enums"]["question_difficulty"];
           flag_note?: string | null;
           flagged?: boolean | null;
@@ -1881,6 +1883,7 @@ export type Database = {
         Update: {
           answered_at?: string | null;
           attempt_id?: string;
+          student_id?: string;
           difficulty_at_time?: Database["public"]["Enums"]["question_difficulty"];
           flag_note?: string | null;
           flagged?: boolean | null;

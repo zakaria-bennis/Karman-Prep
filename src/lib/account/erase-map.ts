@@ -57,6 +57,14 @@ export const KEPT: Record<string, string> = {
   "student_email_settings.daily_email": "a switch, not an address",
 };
 
+/** Goes when the row it belongs to does (deleting the quiz or exam deletes its answers). */
+export const GOES_WITH: Record<string, string> = {
+  "quiz_run_responses.student_id": "quiz_runs",
+  "exam_responses.student_id": "exam_sittings",
+  "catalog_practice_responses.student_id": "catalog_practice_sessions",
+  "question_responses.student_id": "quiz_attempts",
+};
+
 /** Columns that hold a tutor's, a teacher's or our own id. Only a student or a parent is deleted this way. */
 export const STAFF: readonly string[] = [
   "admin_view_as_log.admin_user_id",
