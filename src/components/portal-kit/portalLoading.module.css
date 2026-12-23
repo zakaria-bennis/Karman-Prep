@@ -8,7 +8,7 @@
 .frame,
 .page {
   --ink: #1d1a22;
-  --glass: rgb(255 251 244 / 0.44);
+  --glass: rgb(255 251 244 / 0.54);
   --glass-edge: rgb(255 255 255 / 0.62);
   box-sizing: border-box;
 }
