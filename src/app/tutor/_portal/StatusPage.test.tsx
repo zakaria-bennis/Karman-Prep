@@ -10,16 +10,17 @@ const calls = vi.hoisted(() => ({
   send: vi.fn(),
   draft: vi.fn(),
   noShow: vi.fn(),
+  keep: vi.fn(),
   order: [] as string[],
 }));
 vi.mock("./actions", () => ({ actionAssign: calls.assign }));
 vi.mock("./status-actions", () => ({
   actionDraftStatus: calls.draft,
-  actionKeepStatus: vi.fn(async () => ({ ok: true })),
+  actionFetchTranscript: vi.fn(),
+  actionKeepStatus: calls.keep,
   actionNoShow: calls.noShow,
   actionSendStatus: calls.send,
 }));
-vi.mock("./StatusNotes", () => ({ StatusNotes: () => null }));
 vi.mock("./tutorData", async (real) => ({
   ...(await real<typeof import("./tutorData")>()),
   useTutor: () => ({ readOnly: false }),
@@ -59,6 +60,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   calls.order.length = 0;
   calls.draft.mockResolvedValue({ ok: true, value: DRAFT });
+  calls.keep.mockResolvedValue({ ok: true });
   calls.assign.mockImplementation(
     async () => (calls.order.push("homework"), { ok: true, value: 1 })
   );
@@ -109,5 +111,50 @@ describe("sending a status", () => {
     late({ ok: true, value: DRAFT });
     await new Promise((r) => setTimeout(r, 20));
     expect(words).toHaveValue("My own words");
+  });
+});
+
+describe("an edit that isn't kept", () => {
+  it("is said, and the words go once one is", async () => {
+    calls.keep.mockResolvedValueOnce({ ok: false, error: "Your edits weren't kept." });
+    await open();
+    const words = screen.getByRole("textbox", { name: "Status" });
+    fireEvent.change(words, { target: { value: "My own words" } });
+    expect(await screen.findByRole("alert", {}, { timeout: 8000 })).toHaveTextContent(
+      "Your edits weren't kept."
+    );
+    fireEvent.change(words, { target: { value: "My own words, again" } });
+    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument(), {
+      timeout: 8000,
+    });
+    expect(calls.keep).toHaveBeenCalledTimes(2);
+  }, 20_000);
+});
+
+describe("the session's transcript", () => {
+  it("offers nothing to paste or upload, and says nothing without a transcript", async () => {
+    const { container } = render(<StatusPage bookingId="b1" reviewed={0} onDone={vi.fn()} />);
+    expect(await screen.findAllByRole("textbox")).toHaveLength(1); // the status itself
+    expect(container.querySelector('input[type="file"]')).toBeNull();
+    expect(screen.queryByText("Session transcript")).not.toBeInTheDocument();
+    expect(screen.getByText("Written from the session")).toBeInTheDocument();
+  });
+
+  it("shows the one Zoom sent, and can fetch it again", async () => {
+    calls.draft.mockResolvedValue({
+      ok: true,
+      value: {
+        ...DRAFT,
+        zoom: true,
+        fromTranscript: true,
+        notes: { source: "zoom", body: "Ana: OK, ready.", lines: 1, speakers: ["Ana"] },
+      },
+    });
+    render(<StatusPage bookingId="b1" reviewed={0} onDone={vi.fn()} />);
+    expect(await screen.findByText("Session transcript")).toBeInTheDocument();
+    expect(screen.getByText("From Zoom: 1 line, Ana")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Get it from Zoom" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: /Fireflies/ })).not.toBeInTheDocument();
+    expect(screen.getByText("Written from the transcript")).toBeInTheDocument();
   });
 });

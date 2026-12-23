@@ -21,8 +21,12 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float sky = step(50000., far), water = mask(at);
   vec3 haze = mix(vec3(.060, .062, .085), vec3(.60, .66, .72), uLight);
   vec3 white = mix(vec3(.105, .098, .125), vec3(.82, .85, .88), uLight);
+  light = lifted(light, .035 * uLight * (1. - sky));
   light *= 1. + (breath(at, far) - .35) * .16 * water;
-  light = mix(light, haze, (1. - exp(-far * mix(.000030, .000020, uLight))) * (1. - sky));
+  if (water > .5) far = reach(at); // smooth, where the picture's distances go in steps
+  // by day the air is clear to the first bend, and only what lies beyond it is veiled
+  float air = mix(far * .000030, max(far - 2700., 0.) * .000085, uLight);
+  light = mix(light, haze, (1. - exp(-air)) * (1. - sky));
   return mix(light, white, banks(at, dir, far) * mix(.62, .86, uLight));
 }
 `;

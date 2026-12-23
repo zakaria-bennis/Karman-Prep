@@ -75,8 +75,14 @@ export default function ChatThread({
   presence,
   paused,
   live,
+  ready,
+  peer,
 }: {
   thread: Thread;
+  /** Connected: until then what is written waits in the box. */
+  ready: boolean;
+  /** Who the other person in a private chat is. */
+  peer: "Classmate" | "Student";
   /** Real messages: a private chat says so while its messages are being fetched. */
   live: boolean;
   presence: Presence;
@@ -105,9 +111,10 @@ export default function ChatThread({
   useEffect(() => {
     if (thread.unread) chat.read(thread.id);
   }, [thread.id, thread.unread]);
-  useEffect(() => chat.opened(thread.id), [thread.id]);
+  useEffect(() => chat.opened(thread.id), [thread.id, ready]);
 
   const send = (body: { text?: string }) => {
+    if (!ready) return;
     chat.send(thread.id, { ...body, question: held ?? undefined, replyTo: replyTo ?? undefined });
     setDraft("");
     setReplyTo(null);
@@ -150,7 +157,7 @@ export default function ChatThread({
                 ? "Class and tutor"
                 : thread.kind === "tutor"
                   ? "Your tutor"
-                  : "Classmate"}
+                  : peer}
           </span>
         </p>
         {thread.kind === "tutor" && <Here presence={presence} />}
@@ -383,6 +390,7 @@ export default function ChatThread({
               <input
                 type="file"
                 accept="image/*"
+                disabled={!ready}
                 onChange={(e) => {
                   const file = e.target.files?.[0];
                   if (file) {
@@ -392,17 +400,20 @@ export default function ChatThread({
                 }}
               />
             </label>
-            <button
-              type="button"
-              className={styles.tool}
-              aria-label="Bring a question"
-              aria-expanded={bringing}
-              onClick={() => setBringing(!bringing)}
-            >
-              <svg viewBox="0 0 24 24" width="22" height="22">
-                <path d="M7 4h10v16l-5-3.500L7 20z" />
-              </svg>
-            </button>
+            {/* a student's own saved questions: a tutor has none to bring */}
+            {peer === "Classmate" && (
+              <button
+                type="button"
+                className={styles.tool}
+                aria-label="Bring a question"
+                aria-expanded={bringing}
+                onClick={() => setBringing(!bringing)}
+              >
+                <svg viewBox="0 0 24 24" width="22" height="22">
+                  <path d="M7 4h10v16l-5-3.500L7 20z" />
+                </svg>
+              </button>
+            )}
             <input
               className={styles.field}
               value={draft}
@@ -425,7 +436,7 @@ export default function ChatThread({
               type="submit"
               className={styles.send}
               aria-label="Send"
-              disabled={!draft.trim() && !held}
+              disabled={!ready || (!draft.trim() && !held)}
             >
               <svg viewBox="0 0 24 24" width="20" height="20">
                 <path d="M12 19V5.500M6 11l6-6 6 6" />

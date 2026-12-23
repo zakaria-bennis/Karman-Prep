@@ -28,10 +28,8 @@ export async function missedQuestions(
   const wrong = await readAll<Wrong>((from, to) =>
     db()
       .from("quiz_run_responses")
-      .select(
-        `question_id, skill_id, is_correct, answered_at, quiz_runs!inner(student_id), ${QUESTION_ORIGIN}`
-      )
-      .eq("quiz_runs.student_id", clerkId)
+      .select(`question_id, skill_id, is_correct, answered_at, ${QUESTION_ORIGIN}`)
+      .eq("student_id", clerkId)
       .eq("is_correct", false)
       .order("answered_at", { ascending: false })
       .order("id", { ascending: true })
@@ -61,8 +59,8 @@ export async function missedQuestions(
         readAll<{ question_id: string; is_correct: boolean; answered_at: string }>((from, to) =>
           db()
             .from("quiz_run_responses")
-            .select("question_id, is_correct, answered_at, quiz_runs!inner(student_id)")
-            .eq("quiz_runs.student_id", clerkId)
+            .select("question_id, is_correct, answered_at")
+            .eq("student_id", clerkId)
             .eq("is_correct", true)
             .in("question_id", part)
             .order("id", { ascending: true })

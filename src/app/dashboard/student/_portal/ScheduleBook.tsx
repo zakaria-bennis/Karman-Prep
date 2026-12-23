@@ -12,6 +12,9 @@
 //             scrolls on its own: the open ones to press, the taken ones grayed out.
 //   Work on   three skills that most need work, pacing (with the student's pace now) and a
 //             full-length exam's review, to tap, and a line of the student's own.
+// A parent books for their child on the same screen (parent/_portal/BookSheet.tsx, `child`): what to work
+// on is the student's and the tutor's to say, so a parent has the line to the tutor alone, and the page
+// says it is booked where a student's screen celebrates.
 import gsap from "gsap";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { activity } from "./progressData";
@@ -47,12 +50,14 @@ import {
   sayBlocked,
   schedule,
   tutorFirst,
+  useSchedule,
 } from "./scheduleStore";
 import { LEVELS } from "./skills72";
 import page from "./schedule.module.css";
 import styles from "./scheduleBook.module.css";
 import { addDays } from "@/lib/dates/calendar-days";
 
+const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const sameDay = (a: number, b: number) => new Date(a).toDateString() === new Date(b).toDateString();
 
 export default function Book({
@@ -64,6 +69,7 @@ export default function Book({
   onMoved,
   onBuy,
   onChat,
+  child,
 }: {
   account: Account;
   now: number;
@@ -71,10 +77,12 @@ export default function Book({
   moving: Session | null;
   /** The tutor has nothing open (shown as its own state). */
   full: boolean;
-  onBooked: () => void;
+  onBooked: (booked: { start: number; minutes: Length }) => void;
   onMoved: () => void;
   onBuy: () => void;
   onChat: () => void;
+  /** A parent is booking: their child's first name. */
+  child?: string;
 }) {
   const lengths = lengthsFor(account.pack);
   // what to work on: a real student's own skill levels and pace; the design page's made-up ones
@@ -90,9 +98,13 @@ export default function Book({
   const [minutes, setMinutes] = useState<Length>(moving?.minutes ?? lengths[0]);
   // the page's clock ticks every second; the open times only need the minute
   const minute = Math.floor(now / 60_000) * 60_000;
+  // the tutor's open times come a moment after the page, and the days are drawn again with them
+  const { times: known } = useSchedule();
+  const looking = known === "loading";
   const days = useMemo(
     () => choices(account, minute, minutes, moving ?? undefined, full),
-    [account, minute, minutes, moving, full]
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `known` says the times choices() reads have changed
+    [account, minute, minutes, moving, full, known]
   );
   const mine = useMemo(
     () => account.sessions.filter((s) => s.state === "booked" && s.id !== moving?.id),
@@ -190,7 +202,14 @@ export default function Book({
   }, []);
 
   const times = useRef<HTMLUListElement>(null);
-  useEffect(() => wave(times.current), [day, minutes]);
+  useEffect(() => {
+    // the list opens at the first time that can be had, not at a morning of taken ones
+    const list = times.current;
+    const free = list?.querySelector("button:not(:disabled)");
+    if (list && free)
+      list.scrollTop += free.getBoundingClientRect().top - list.getBoundingClientRect().top - 2;
+    return wave(list);
+  }, [day, minutes, known]);
 
   // the celebration waits for the booking to go through; a refusal is said by the store
   const send = async () => {
@@ -201,8 +220,8 @@ export default function Book({
       : await schedule.book({ start, minutes, focus, note: note.trim() || undefined });
     setBusy(false);
     if (!ok) return;
-    onBooked();
-    setDone({ start, minutes });
+    onBooked({ start, minutes });
+    if (!child) setDone({ start, minutes });
   };
 
   const month = new Date(day).toLocaleDateString("en-US", { month: "long" });
@@ -222,7 +241,7 @@ export default function Book({
         />
       )}
       <header className={styles.head}>
-        <h2>{moving ? "Move" : "Book"}</h2>
+        <h2 id="book-title">{moving ? "Move" : "Book"}</h2>
         {moving ? (
           <button type="button" className={page.quiet} onClick={onMoved}>
             Keep {dateShort(moving.start)}
@@ -232,7 +251,7 @@ export default function Book({
         )}
       </header>
 
-      {nothing ? (
+      {nothing && !(looking && !short) ? (
         short ? (
           <div className={styles.none}>
             <b>No hours left</b>
@@ -242,13 +261,15 @@ export default function Book({
           </div>
         ) : (
           <div className={styles.none}>
-            <b>Nothing open</b>
+            <b>{known === "failed" ? "No times yet" : "Nothing open"}</b>
             <p>
               {!hasTutor()
-                ? "Matching you with a tutor"
+                ? `Matching ${child ?? "you"} with a tutor`
                 : blocked
-                  ? `${tutorFirst()} is setting up their calendar.`
-                  : `${tutorFirst()} has no open times in the next 4 weeks.`}
+                  ? `${upper(tutorFirst())} is setting up their calendar.`
+                  : known === "failed"
+                    ? `${upper(tutorFirst())}\u2019s calendar didn\u2019t open. Try again in a minute.`
+                    : `${upper(tutorFirst())} has no open times in the next 4 weeks.`}
             </p>
             {hasTutor() && (
               <button type="button" className={page.go} onClick={onChat}>
@@ -285,7 +306,7 @@ export default function Book({
                       data-open={open > 0 || undefined}
                       data-sat={satHere || undefined}
                       data-sky={own ? skyOf(own.start) : undefined}
-                      aria-label={`${dateLong(cell)}${open > 0 ? `, ${open} open` : ", nothing open"}${own ? `, your session at ${clock(own.start)}` : ""}${satHere ? ", your SAT" : ""}`}
+                      aria-label={`${dateLong(cell)}${open > 0 ? `, ${open} open` : ", nothing open"}${own ? `, ${child ? "a" : "your"} session at ${clock(own.start)}` : ""}${satHere ? `, ${child ? `${child}'s` : "your"} SAT` : ""}`}
                       onClick={(e) => {
                         press(e.currentTarget.querySelector("[data-face]"));
                         setPicked(cell);
@@ -322,7 +343,9 @@ export default function Book({
               </div>
             )}
 
-            {today && today.slots.length > 0 && !today.why ? (
+            {looking ? (
+              <p className={styles.shut}>Opening {tutorFirst()}&rsquo;s calendar</p>
+            ) : today && today.slots.length > 0 && !today.why ? (
               <ul
                 className={styles.times}
                 ref={times}
@@ -360,9 +383,9 @@ export default function Book({
 
           {!moving && (
             <div className={styles.focus}>
-              <h3>Work on</h3>
-              <ol className={styles.picks}>
-                {picks.map(({ skill, subject, level, value }) => {
+              {!child && <h3>Work on</h3>}
+              <ol className={styles.picks} hidden={!!child}>
+                {(child ? [] : picks).map(({ skill, subject, level, value }) => {
                   const on = focus.includes(skill);
                   return (
                     <li key={skill}>
@@ -425,7 +448,7 @@ export default function Book({
               {moving ? "Move session" : "Confirm"}
             </button>
             {moving && start !== null && moving.start - now < RULES.noticeHours * HOUR && (
-              <small>Uses your one late change.</small>
+              <small>Uses {child ? "the" : "your"} one late change.</small>
             )}
           </footer>
         </>

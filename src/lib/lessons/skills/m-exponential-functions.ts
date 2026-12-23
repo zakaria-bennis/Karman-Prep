@@ -14,8 +14,8 @@ const lesson: Lesson = {
     x: [-4, 5],
     y: [-1, 20],
     draw: [
-      { exp: [4, 1.5], label: "growth, b = 1.5", tone: "green" },
-      { exp: [4, 0.5], label: "decay, b = 0.5", tone: "red" },
+      { exp: [4, 1.5], label: "b = 1.5", tone: "green" },
+      { exp: [4, 0.5], label: "b = 0.5", tone: "red" },
       { point: [0, 4], label: "start, a = 4", tone: "gold" },
     ],
   },

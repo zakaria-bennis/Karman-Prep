@@ -102,11 +102,7 @@ export async function actionSaveFirefliesKey(input: { key: string | null }): Pro
   if (caller.kind !== "staff") return { ok: false, error: "Only Karman tutors have this." };
   if (parsed.data.key === null) return save(caller.userId, { fireflies_key_enc: null });
   const sealed = seal(parsed.data.key);
-  if (!sealed)
-    return {
-      ok: false,
-      error: "Keys can't be kept safely here yet. Type it in when you fetch a transcript.",
-    };
+  if (!sealed) return { ok: false, error: "Keys can't be kept safely here yet." };
   return save(caller.userId, { fireflies_key_enc: sealed });
 }
 

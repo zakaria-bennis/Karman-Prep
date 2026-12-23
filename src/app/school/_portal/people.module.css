@@ -206,6 +206,25 @@
   .one:not([data-need="steady"]) .shows {
     display: none;
   }
+
+  /* the days go under the words, so the name and "Practiced 2 days ago" keep the row's whole width */
+  .list .row {
+    flex-wrap: wrap;
+  }
+
+  .one .row small {
+    white-space: normal;
+  }
+
+  .list .shows {
+    order: 1;
+    flex: 1 0 100%;
+    margin: -4px 0 4px 52px;
+  }
+
+  .one[data-open] .shows {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

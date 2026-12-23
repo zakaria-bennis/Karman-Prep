@@ -96,6 +96,13 @@
   transition: color 0.2s var(--out);
 }
 
+/* a narrow phone draws the days 42px wide: the finger has 44, the gap between two shared by both */
+.book .day::before {
+  position: absolute;
+  inset: -1px;
+  content: "";
+}
+
 /* the date's own square. Shaded: the tutor has time that day. Clear: nothing to book. */
 .day > span {
   position: relative;
@@ -250,6 +257,7 @@
 }
 
 .book .lengths button {
+  position: relative;
   flex: 1;
   height: 38px;
   padding: 0 16px;
@@ -261,6 +269,13 @@
   transition:
     background 0.18s var(--out),
     color 0.18s var(--out);
+}
+
+/* 38px to look at, 44 to press: its glass's own edge is pressed too */
+.book .lengths button::before {
+  position: absolute;
+  inset: -3px 0;
+  content: "";
 }
 
 .book .lengths button[aria-pressed="true"] {
@@ -336,7 +351,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .book .times button:hover:not(:disabled) {
+  .book .times button:hover:not(:disabled, [aria-pressed="true"]) {
     background: color-mix(in srgb, var(--sky) 30%, var(--lens));
   }
 }
@@ -506,6 +521,13 @@
   font-size: 13px;
   font-weight: 600;
   text-align: right;
+}
+
+/* on a phone the whole of it fits, down to the button */
+@media (max-width: 520px) and (max-height: 900px) {
+  .times {
+    max-height: 192px;
+  }
 }
 
 @media (max-width: 520px) {

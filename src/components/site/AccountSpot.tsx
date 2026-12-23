@@ -2,7 +2,8 @@
 
 // The top right of the site for someone signed in (founder, 2026-11-14): their own picture, in place of
 // "Sign in" and "Get started". Pressing it opens a small menu: who they are, their portal, their account,
-// billing, and Sign out, which brings them back to the home page. Escape or a press anywhere else closes it. Whether someone is signed in is
+// billing, and Sign out, which brings them back to the home page. Escape, a press anywhere else or tabbing
+// out of it closes it. Whether someone is signed in is
 // known before the page paints (SitePage.tsx, SIGNED_IN_BOOT), so the circle is there at once; the picture
 // fills it when Clerk has loaded. If Clerk disagrees with that first guess, the header is put right.
 // A picture is shown only when the person has one of their own: Clerk's stand-in picture is left out, and
@@ -73,12 +74,17 @@ export default function AccountSpot({ label }: { label: string }) {
   const email = user?.primaryEmailAddress?.emailAddress ?? "";
   const picture = user?.hasImage && !broken ? user.imageUrl : null;
   return (
-    <div className="acct-wrap when-in" ref={wrap}>
+    <div
+      className="acct-wrap when-in"
+      ref={wrap}
+      onBlur={(e) => {
+        if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+      }}
+    >
       <button
         type="button"
         className="acct"
         aria-label={label}
-        aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
       >
@@ -96,20 +102,19 @@ export default function AccountSpot({ label }: { label: string }) {
         )}
       </button>
       {open ? (
-        <div className="acct-menu" role="menu">
+        <div className="acct-menu">
           {name ? (
             <p className="acct-who">
               <b>{user?.fullName || name}</b>
               {email && email !== name ? <span>{email}</span> : null}
             </p>
           ) : null}
-          <a role="menuitem" href={ROUTES.portal}>
+          <a href={ROUTES.portal}>
             <Icon d={ICONS.portal} />
             {label}
           </a>
           <button
             type="button"
-            role="menuitem"
             onClick={() => {
               setOpen(false);
               clerk.openUserProfile();
@@ -118,14 +123,13 @@ export default function AccountSpot({ label }: { label: string }) {
             <Icon d={ICONS.account} />
             {WORDS.account}
           </button>
-          <a role="menuitem" href="/billing">
+          <a href="/billing">
             <Icon d={ICONS.billing} />
             {WORDS.billing}
           </a>
           <hr />
           <button
             type="button"
-            role="menuitem"
             disabled={leaving}
             onClick={() => {
               setLeaving(true);

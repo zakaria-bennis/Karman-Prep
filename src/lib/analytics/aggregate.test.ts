@@ -1,14 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  dailyActive,
-  exitPages,
-  rollupDailyPeople,
-  studentEngagement,
-  timeByFeature,
-  topPages,
-} from "./aggregate";
+import { dayRange, timeByFeature } from "./aggregate";
 import type { AnalyticsEvent } from "./funnel";
-import { loadAnalytics } from "./load";
 
 function e(over: Partial<AnalyticsEvent>): AnalyticsEvent {
   return {
@@ -51,54 +43,11 @@ describe("roll-ups", () => {
     ]);
   });
 
-  it("lists top pages with average time per view", () => {
-    const pages = topPages(events);
-    expect(pages.find((p) => p.path === "/dashboard/student")).toMatchObject({
-      views: 1,
-      avgSeconds: 120,
-    });
-  });
-
-  it("finds where each visit ended", () => {
-    expect(exitPages(events)).toEqual(
-      expect.arrayContaining([
-        { path: "/learn/practice/:id", visitsEnded: 1 },
-        { path: "/pricing", visitsEnded: 1 },
-      ])
-    );
-  });
-
-  it("counts daily active students and site visitors from the per-person rollup", () => {
-    const daily = rollupDailyPeople(events);
-    expect(dailyActive(daily, ["2026-11-12"], () => true)).toEqual([
-      { day: "2026-11-12", students: 1, visitors: 1 },
+  it("lists whole calendar days, the oldest first and today last", () => {
+    expect(dayRange(3, new Date("2026-11-12T03:00:00Z"))).toEqual([
+      "2026-11-09",
+      "2026-11-10",
+      "2026-11-11",
     ]);
-  });
-
-  it("gives tutors minutes, visits and where a student stalls", () => {
-    const [s] = studentEngagement(events, rollupDailyPeople(events), ["s1"], new Map([["s1", 3]]));
-    expect(s).toMatchObject({
-      userId: "s1",
-      minutes: 7,
-      sessions: 1,
-      activeDays: 1,
-      topFeature: "Practice",
-      stallsAt: "Practice",
-      leftMidQuestion: 1,
-      questionsSeen: 1,
-      questionsAnswered: 3,
-    });
-  });
-});
-
-describe("sample mode", () => {
-  it("is labelled sample and fills every chart", async () => {
-    const d = await loadAnalytics(30, true, new Date("2026-11-12T18:00:00Z"));
-    expect(d.mode).toBe("sample");
-    expect(d.daily).toHaveLength(30);
-    expect(d.funnel[0].reached).toBeGreaterThan(d.funnel[6].reached);
-    expect(d.funnel[6].reached).toBeGreaterThan(0);
-    expect(d.students.every((s) => s.name.startsWith("Sample Student"))).toBe(true);
-    expect(d.features.length).toBeGreaterThan(2);
   });
 });

@@ -1,0 +1,30 @@
+/* Clear snow water between pale granite boulders, below Cathedral Peak in California
+ * (scripts/dev/boulder-creek-scene.py). */
+import { loadPlate } from "@/lib/places/plate";
+import { STREAM } from "@/lib/places/streams";
+
+const shader = /* glsl */ `
+#define CURRENT .6
+#define REACH .024
+#define BED .25
+${STREAM}
+vec2 stir(vec2 at, float far) {
+  vec2 to = at + wind(at, far, .0012);
+  // the clouds drift, slowly there and back
+  float open = smoothstep(.965, .998, texture(uDepth, at).g);
+  to.x += open * sin(uTime * .0071) * .007;
+  float w = wet(at);
+  if (w > 0.) to += waves(at, far, .0024) * w * (1. - white(at)) * wet(at + vec2(0., .004));
+  return to;
+}
+vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
+  light = carried(light, at, 1.2);
+  // the shadow of a cloud passing over the mountain
+  float slope = smoothstep(300., 900., far) * (1. - step(50000., far));
+  float shade = smoothstep(.45, .8, noise(vec2(at.x * .55 - uTime * .0013, at.y * .4 + log(far) * .1)));
+  light *= 1. - .30 * shade * slope * uLight;
+  return light;
+}
+`;
+
+export const load = loadPlate("boulder-creek", { shader, drift: [0.07, 0.07, 0.035] });

@@ -3,7 +3,7 @@
 //
 // Drafted from what the portal knows: the last exam, what is weak and what is improving, the plan and what
 // was marked covered, the questions gone through, homework done and set, the next booking, and the
-// session's transcript or notes when there are any (./status.ts, ./status-facts.ts). With an Anthropic key
+// session's transcript when there is one (./status.ts, ./status-facts.ts). With an Anthropic key
 // configured (./ai.ts) the summary is written from the same facts in the founder's way (./status-ai.ts);
 // with none, the draft comes from that structured data alone and costs nothing. When the session ended on the tutor's connected Zoom and no transcript is kept
 // yet, it is fetched first (./zoom.ts).
@@ -29,6 +29,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { computePayout } from "@/lib/payouts/compute-amount";
 import { EMAIL_ON, FROM, resend } from "@/lib/integrations/resend/client";
+import { taughtIn } from "@/lib/student-memory/store";
 import { createAdminClient } from "@/lib/supabase/server";
 import { tutorById, type TutorCaller } from "./access";
 import { askModel } from "./ai";
@@ -71,12 +72,12 @@ export interface StatusDraft extends Status {
   open: number;
   /** The next session with this student (ISO): homework is due that day. */
   nextAt: string | null;
-  /** The kept transcript or notes, word for word (private to the tutor and admins). */
+  /** The kept transcript, word for word (private to the tutor and admins). */
   notes: { source: string; body: string; lines: number; speakers: string[] } | null;
   /** The tutor's own Zoom is connected; a Fireflies key is saved. */
   zoom: boolean;
   fireflies: boolean;
-  /** A transcript or notes were used. */
+  /** A transcript was used. */
   fromTranscript: boolean;
   /** The summary was written by the model, from the facts and any transcript. */
   polished: boolean;
@@ -130,7 +131,7 @@ export async function buildStatusDraft(
     parentsOf(booking.studentId),
     d
       .from("session_transcripts")
-      .select("body, source")
+      .select("id, body, source")
       .eq("booking_id", bookingId)
       .order("created_at", { ascending: false })
       .limit(1),
@@ -152,7 +153,8 @@ export async function buildStatusDraft(
   const first = s.first_name?.trim() || view.first;
   const zone =
     parents.map((p) => lived(p.time_zone)).find((z) => z) || lived(s.time_zone) || caller.zone;
-  const kept = ((transcriptRows.data ?? []) as { body: string; source: string }[])[0] ?? null;
+  const kept =
+    ((transcriptRows.data ?? []) as { id: string; body: string; source: string }[])[0] ?? null;
   const transcript = kept?.body ?? null;
   const st = state.data as { recap_email_sent: boolean | null; status_pending: Kept | null } | null;
   const stored = st?.status_pending ?? null;
@@ -162,14 +164,18 @@ export async function buildStatusDraft(
       ? stored
       : null;
 
-  // what was taught: marked covered in session mode, else the plan, else what the transcript names
+  // what was taught: marked covered in session mode, else what was read in the transcript, else the
+  // skills it names, else the plan
   const marked = view.plan.filter((p) => p.covered).map((p) => p.skill);
+  const heard = kept && !reuse ? await taughtIn(booking.studentId, kept.id) : [];
   const covered =
     marked.length > 0
       ? marked
-      : transcript && skillsNamed(transcript).length > 0
-        ? skillsNamed(transcript)
-        : view.plan.map((p) => p.skill).slice(0, 3);
+      : heard.length > 0
+        ? heard
+        : transcript && skillsNamed(transcript).length > 0
+          ? skillsNamed(transcript)
+          : view.plan.map((p) => p.skill).slice(0, 3);
   const openHomework = view.homework.filter((h) => h.state !== "done");
   // homework: what was taught, and the last 7 days in the portal
   const week = (view.student.sittings ?? [])

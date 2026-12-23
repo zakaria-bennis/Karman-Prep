@@ -378,6 +378,8 @@ export const chat = {
     const real = state.threads.find((x) => x.id === thread);
     if (real && remote)
       return remote.send(real, { text: body.text, question: body.question, replyTo: body.replyTo });
+    // people answer a live chat: with no connection nothing is sent, and no stand-in answers
+    if (state.live) return;
     const mine = made("me", 0, body.text ?? "", { ...body, state: "sending" });
     change(thread, (t) => ({ ...t, msgs: [...t.msgs, mine] }));
     const mark = (to: Msg["state"]) =>

@@ -4,6 +4,8 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import type { ExamResult } from "@/lib/exams/result";
+import { readNotes, userIdOf } from "@/lib/student-memory/store";
+import { dayKey } from "@/lib/student/streak";
 import { loadPlanAnswers } from "@/lib/study-plan/answers";
 import { classFindings, findingsOf, type ClassFinding, type Findings } from "./findings";
 
@@ -17,7 +19,7 @@ export async function loadFindings(clerkId: string, nowMs = Date.now()): Promise
   const d = db();
   const since = new Date(nowMs - LOOK_BACK).toISOString();
   try {
-    const [read, levels, exam] = await Promise.all([
+    const [read, levels, exam, notes] = await Promise.all([
       loadPlanAnswers(d, clerkId, since),
       d.from("student_skill72_levels").select("skill_id, level").eq("student_id", clerkId),
       d
@@ -29,6 +31,9 @@ export async function loadFindings(clerkId: string, nowMs = Date.now()): Promise
         .order("completed_at", { ascending: false })
         .limit(1)
         .maybeSingle(),
+      userIdOf(clerkId, d)
+        .then((id) => (id ? readNotes(id, d, nowMs) : []))
+        .catch(() => []),
     ]);
     const cost = (exam.data as { result: ExamResult | null } | null)?.result?.reinforce;
     return findingsOf({
@@ -40,6 +45,8 @@ export async function loadFindings(clerkId: string, nowMs = Date.now()): Promise
         ])
       ),
       cost: cost ? Object.fromEntries(cost.map((r) => [r.skillId, r.points])) : undefined,
+      notes,
+      today: dayKey(nowMs),
     });
   } catch (e) {
     console.error("[tutor] findings could not be read:", (e as Error)?.message ?? e);

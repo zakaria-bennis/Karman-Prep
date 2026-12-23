@@ -51,7 +51,7 @@ export const ALSO_DRAWS_LIVE: Record<string, readonly number[]> = {
   "/faq": [13],
 };
 
-const LEGAL_PATHS = ["/privacy", "/terms", "/cookies", "/refunds"];
+const LEGAL_PATHS = ["/privacy", "/terms", "/cookies", "/refunds", "/credits"];
 const GUARANTEE_SECTIONS = [8, 10, 24, 51, 52, 53, 54, 55, 56];
 const CLAIM_SECTIONS = [9, 14];
 

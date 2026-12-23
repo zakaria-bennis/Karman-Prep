@@ -13,8 +13,8 @@ const lesson: Lesson = {
     x: [-4, 4],
     y: [-6, 12],
     draw: [
-      { poly: [-2, 2, 2], label: "y = (x + 2)(x - 2)^2", tone: "warm" },
-      { point: [-2, 0], label: "crosses at -2", tone: "blue" },
+      { poly: [-2, 2, 2], label: "y = (x + 2)(x − 2)²", tone: "warm" },
+      { point: [-2, 0], label: "crosses at −2", tone: "blue" },
       { point: [2, 0], label: "touches at 2", tone: "green" },
       { point: [0, 8], label: "(0, 8)", tone: "gold" },
     ],

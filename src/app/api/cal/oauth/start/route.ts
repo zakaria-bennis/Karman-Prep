@@ -6,28 +6,39 @@
 // HTTP-only cookie, and redirects to Cal's authorize page. The
 // callback verifies the cookie matches the ?state= it gets back.
 //
-// Only tutors can start the flow. Admins / students get 403.
+// Only tutors can start the flow. A press on Connect opens this
+// address as a page, so every refusal goes back to the account page
+// with the reason (returnNotice.ts says it), never raw JSON.
 // ============================================================
 
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { randomBytes } from "node:crypto";
+import { AccountReadError } from "@/lib/auth/account-read";
 import { fetchUserRole } from "@/lib/supabase/queries/admin";
 import { getAuthorizeUrl } from "@/lib/integrations/cal/oauth";
-import { VIEWING, viewingAs } from "@/lib/tutor-portal/viewing";
+import { viewingAs } from "@/lib/tutor-portal/viewing";
 
 export const runtime = "nodejs";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const back = (error: string) => {
+    const url = new URL("/tutor?page=account", req.nextUrl.origin);
+    url.searchParams.set("cal_error", error);
+    return NextResponse.redirect(url);
+  };
   const { userId } = await auth();
-  if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  // an admin only viewing as a tutor would connect their own Cal.com account: refused
-  if (await viewingAs(userId)) return NextResponse.json({ error: VIEWING }, { status: 403 });
-
-  const role = await fetchUserRole(userId);
-  if (role !== "tutor" && role !== "admin") {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!userId) return NextResponse.redirect(new URL("/auth/sign-in", req.nextUrl.origin));
+  let role: string | null;
+  try {
+    // an admin only viewing as a tutor would connect their own Cal.com account: refused
+    if (await viewingAs(userId)) return back("viewing");
+    role = await fetchUserRole(userId);
+  } catch (error) {
+    if (error instanceof AccountReadError) return back("account_unread");
+    throw error;
   }
+  if (role !== "tutor" && role !== "admin") return back("forbidden");
 
   const state = randomBytes(24).toString("base64url");
   let url: string;
@@ -35,7 +46,7 @@ export async function GET() {
     url = getAuthorizeUrl(state);
   } catch (err) {
     console.error("[cal/oauth/start] env not configured:", err);
-    return NextResponse.json({ error: "Cal OAuth is not configured yet" }, { status: 500 });
+    return back("not_configured");
   }
 
   const res = NextResponse.redirect(url);

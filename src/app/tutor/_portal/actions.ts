@@ -350,7 +350,14 @@ export async function actionAnswerFlag(input: { flagId: string }): Promise<Done>
 // Account: the booking calendar and payouts, for a Karman tutor
 
 export type AccountState = {
-  cal: { connected: boolean; title: string | null; types: { id: number; title: string }[] };
+  cal: {
+    connected: boolean;
+    title: string | null;
+    /** Connected, with no event chosen yet: students can't book. */
+    pick: boolean;
+    /** The events to choose from; empty when Cal.com has none, or would not list them. */
+    types: { id: number; title: string }[];
+  };
   payouts: { account: boolean; enabled: boolean };
 };
 
@@ -387,7 +394,12 @@ export async function actionAccount(): Promise<Done<AccountState>> {
   return {
     ok: true,
     value: {
-      cal: { connected: !!cal?.connected, title: cal?.eventTypeTitle ?? null, types },
+      cal: {
+        connected: !!cal?.connected,
+        title: cal?.eventTypeTitle ?? null,
+        pick: !!cal?.needsEventTypePick,
+        types,
+      },
       payouts: {
         account: !!row?.stripe_connect_account_id,
         enabled: !!row?.stripe_payouts_enabled,

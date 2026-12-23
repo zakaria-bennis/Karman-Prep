@@ -1,0 +1,448 @@
+"""What the five open-land places share (scripts/dev/<place>-scene.py): measured ground covered in real grass.
+
+Grass is scanned tufts gathered into round patches, a few kinds of each, laid by the hundred: fine near the eye,
+coarser and wider farther off, so there is real grass for a kilometre before the ground's own picture takes over.
+"""
+import gc
+import importlib
+import math
+import os
+import re
+import sys
+
+import bpy
+import numpy as np
+from scipy.ndimage import gaussian_filter, map_coordinates, minimum_filter
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [HERE, os.path.join(HERE, "places")]
+import scene_kit as kit  # noqa: E402
+
+Land = importlib.import_module("meadows-land").Land
+rng = kit.rng
+
+
+def arguments():
+    """day|night <out.exr> <width> <height> <samples>"""
+    return sys.argv[1], sys.argv[2], *map(int, sys.argv[3:6])
+
+
+def soft(size, seed, wide=1024):
+    """Soft patches of more and less, about -2 to 2, repeating; read with `over`."""
+    n = gaussian_filter(np.random.default_rng(seed).normal(size=(wide, wide)), size, mode="wrap")
+    return (n / n.std()).astype("f4")
+
+
+def over(field, x, y, metres):
+    n = len(field)
+    return map_coordinates(field, [np.asarray(y) / metres * n % n, np.asarray(x) / metres * n % n], order=1, mode="grid-wrap")
+
+
+class Paint:
+    """A material, one node at a time."""
+
+    def __init__(self, name, material=None):
+        self.m = material or bpy.data.materials.new(name)
+        self.m.use_nodes = True
+        self.t = self.m.node_tree
+
+    def node(self, kind, *into, **settings):
+        n = self.t.nodes.new(kind)
+        for k, v in settings.items():
+            setattr(n, k, v)
+        for k, v in enumerate(into):
+            self.put(v, n.inputs[k])
+        return n
+
+    def put(self, v, socket):
+        if v is None:
+            return
+        if isinstance(v, bpy.types.NodeSocket):
+            self.t.links.new(v, socket)
+        else:
+            socket.default_value = v
+
+    def sum(self, op, *v):
+        return self.node("ShaderNodeMath", *v, operation=op).outputs[0]
+
+    def mix(self, f, a, b, how="MIX"):
+        n = self.node("ShaderNodeMix", data_type="RGBA", blend_type=how)
+        for v, key in ((f, 0), (a, 6), (b, 7)):
+            self.put(v, n.inputs[key])
+        return n.outputs[2]
+
+    def ramp(self, v, *stops):
+        n = self.node("ShaderNodeValToRGB", v)
+        while len(n.color_ramp.elements) < len(stops):
+            n.color_ramp.elements.new(0.5)
+        for e, (p, c) in zip(n.color_ramp.elements, stops):
+            e.position, e.color = p, (*c, 1) if isinstance(c, tuple) else (c, c, c, 1)
+        return n.outputs[0]
+
+    def number(self, key):
+        return self.node("ShaderNodeAttribute", attribute_name=key).outputs["Fac"]
+
+    def tone(self, c, hue=0.5, sat=1.0, value=1.0):
+        return self.node("ShaderNodeHueSaturation", hue, sat, value, 1.0, c).outputs[0]
+
+    def picture(self, file, where, colour=True):
+        img = bpy.data.images.load(file, check_existing=True)
+        if not colour:
+            img.colorspace_settings.name = "Non-Color"
+        return self.node("ShaderNodeTexImage", where, image=img)
+
+    def scan(self, asset, what, metres, turn=0.0, box=True):
+        """A scanned picture laid over the world, `metres` wide."""
+        place = self.node("ShaderNodeMapping", self.node("ShaderNodeNewGeometry").outputs["Position"])
+        place.inputs["Rotation"].default_value = (0, 0, turn)
+        place.inputs["Scale"].default_value = (1 / metres,) * 3
+        n = self.picture(scanned(asset, what), place.outputs[0], what == "diff")
+        if box:
+            n.projection, n.projection_blend = "BOX", 0.3
+        return n.outputs[0]
+
+    def relief(self, asset, metres, turn=0.0):
+        """How high a scanned surface stands, spread around 0.5 whatever the scan's own range (most of it 0.2 to 0.8)."""
+        middle, wide = {"marble_cliff_05": (0.825, 0.039), "leafy_grass": (0.370, 0.081), "withered_grass": (0.362, 0.068)}[asset]
+        off = self.sum("DIVIDE", self.sum("SUBTRACT", self.scan(asset, "disp", metres, turn), middle), wide)
+        return self.sum("ADD", 0.5, self.sum("MULTIPLY", off, 0.16))
+
+    @property
+    def body(self):
+        return next(n for n in self.t.nodes if n.type == "BSDF_PRINCIPLED")
+
+    @property
+    def end(self):
+        return next(n for n in self.t.nodes if n.type == "OUTPUT_MATERIAL").inputs[0]
+
+
+def scanned(asset, what):
+    folder = f"{kit.ASSETS}/{asset}/textures"
+    return f"{folder}/{next(f for f in sorted(os.listdir(folder)) if f'_{what}' in f)}"
+
+
+def height_picture(asset, size=2048):
+    img = bpy.data.images.load(scanned(asset, "disp"))
+    img.colorspace_settings.name = "Non-Color"
+    img.scale(size, size)
+    return np.array(img.pixels[:], "f4").reshape(size, size, 4)[..., 0]
+
+
+def sheet(name, x, y, z, fields=()):
+    """A surface from a grid of points, with numbers on every point for its material."""
+    m = bpy.data.meshes.new(name)
+    rows, cols = x.shape
+    i = np.arange(rows * cols).reshape(rows, cols)
+    faces = np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]], -1).reshape(-1, 4)
+    fill(m, np.stack([x, y, z], -1).reshape(-1, 3), faces.ravel(), np.arange(0, faces.size, 4))
+    for key, values in fields:
+        m.attributes.new(key, "FLOAT", "POINT").data.foreach_set("value", np.asarray(values, "f4").ravel())
+    m.update(calc_edges=True)
+    o = bpy.data.objects.new(name, m)
+    bpy.context.scene.collection.objects.link(o)
+    return o
+
+
+def fill(m, points, corners, starts):
+    m.vertices.add(len(points))
+    m.vertices.foreach_set("co", np.ascontiguousarray(points, "f4").ravel())
+    m.loops.add(len(corners))
+    m.loops.foreach_set("vertex_index", np.ascontiguousarray(corners, "i4"))
+    m.polygons.add(len(starts))
+    m.polygons.foreach_set("loop_start", np.ascontiguousarray(starts, "i4"))
+    m.polygons.foreach_set("use_smooth", np.ones(len(starts), bool))
+
+
+# ---- plants
+def leaves(asset, hue=0.5, sat=1.0, value=1.0, through=0.4, dry=0.0, straw=(0.42, 0.30, 0.13), vary=1.0, gloss=0.5, petals=None, tips=None, patches=True):
+    """A material for a scanned plant from its own pictures: light shines through it, every plant has its own shade,
+    and `dry` of it is straw. `petals` gives a warm flower another colour, as its white and violet cousins have;
+    `tips` (colour, how much, from where on the plant) colours its upper part: heather in flower, ripe grass."""
+    p = Paint(asset)
+    uv = p.node("ShaderNodeUVMap").outputs[0]
+    own = p.number("own")
+    c = p.picture(scanned(asset, "diff"), uv).outputs[0]
+    if petals:
+        part = p.node("ShaderNodeSeparateColor", c)
+        red, green, blue = part.outputs
+        warm = p.sum("DIVIDE", p.sum("SUBTRACT", red, p.sum("MAXIMUM", p.sum("MULTIPLY", green, petals[1]), blue)), p.sum("ADD", red, 0.02))
+        c = p.mix(p.ramp(warm, (0.10, 0.0), (0.28, 1.0)), c, p.mix(1.0, p.sum("ADD", 0.25, red), (*petals[0], 1), "MULTIPLY"))
+    much = p.sum("ADD", 1.0, p.sum("MULTIPLY", p.sum("SUBTRACT", own, 0.5), 0.55 * vary))
+    c = p.tone(c, p.sum("ADD", hue, p.sum("MULTIPLY", p.sum("SUBTRACT", own, 0.5), 0.035 * vary)), sat, p.sum("MULTIPLY", much, value))
+    # ground is never one green: patches a few strides wide, and wider ones, are darker or yellower
+    where = p.node("ShaderNodeNewGeometry").outputs["Position"]
+    small, large, wide = (p.node("ShaderNodeTexNoise", where, None, k, 3.0).outputs[0] for k in (0.16, 0.035, 0.010))
+    patchy = p.sum("ADD", p.sum("MULTIPLY", small, 0.3), p.sum("ADD", p.sum("MULTIPLY", large, 0.4), p.sum("MULTIPLY", wide, 0.3)))
+    c = p.mix(1.0, c, p.ramp(patchy, (0.40, (0.44, 0.58, 0.50)), (0.5, (1.0, 1.0, 1.0)), (0.60, (1.42, 1.18, 0.90))), "MULTIPLY") if patches else c
+    if dry:
+        grey = p.node("ShaderNodeRGBToBW", c).outputs[0]
+        old = p.mix(1.0, p.sum("ADD", 0.25, p.sum("MULTIPLY", grey, 5.0)), (*straw, 1), "MULTIPLY")
+        turn = p.sum("FRACT", p.sum("MULTIPLY", own, 7.31))
+        c = p.mix(p.ramp(turn, (max(1 - dry - 0.25, 0.0), 0.0), (min(1 - dry + 0.25, 1.0), 1.0)), c, old)
+    if tips:
+        grey = p.node("ShaderNodeRGBToBW", c).outputs[0]
+        top = p.mix(1.0, p.sum("ADD", 0.35, p.sum("MULTIPLY", grey, 4.0)), (*tips[0], 1), "MULTIPLY")
+        some = p.sum("MULTIPLY", tips[1], p.sum("ADD", 0.5, own))
+        c = p.mix(p.sum("MULTIPLY", some, p.ramp(p.number("tip"), (tips[2], 0.0), (min(tips[2] + 0.3, 1.0), 1.0))), c, top)
+    bump = p.node("ShaderNodeNormalMap", 0.7, p.picture(scanned(asset, "nor_gl"), uv, False).outputs[0]).outputs[0]
+    body = p.body
+    p.put(c, body.inputs["Base Color"])
+    p.put(bump, body.inputs["Normal"])
+    p.put(gloss, body.inputs["Roughness"])
+    p.put(0.35, body.inputs["Specular IOR Level"])
+    shine = p.node("ShaderNodeBsdfTranslucent", p.tone(c, 0.49, 1.15, 1.5), bump).outputs[0]
+    whole = p.node("ShaderNodeMixShader", through, body.outputs[0], shine).outputs[0]
+    try:
+        cut = p.picture(scanned(asset, "alpha"), uv, False).outputs[0]
+        whole = p.node("ShaderNodeMixShader", p.sum("GREATER_THAN", cut, 0.4), p.node("ShaderNodeBsdfTransparent").outputs[0], whole).outputs[0]
+    except StopIteration:
+        pass
+    p.put(whole, p.end)
+    return p.m
+
+
+class Plant:
+    """One scanned plant as numbers, so that thousands can be put into one patch."""
+
+    def __init__(self, o):
+        m = o.data
+        n = len(m.vertices), len(m.loops), len(m.polygons)
+        self.co, self.corners, self.starts, self.uv = np.empty(n[0] * 3, "f4"), np.empty(n[1], "i4"), np.empty(n[2], "i4"), np.empty(n[1] * 2, "f4")
+        m.vertices.foreach_get("co", self.co)
+        m.loops.foreach_get("vertex_index", self.corners)
+        m.polygons.foreach_get("loop_start", self.starts)
+        m.uv_layers.active.data.foreach_get("uv", self.uv)
+        self.co = self.co.reshape(-1, 3) * np.array(o.scale, "f4")
+        self.high = float(self.co[:, 2].max())
+
+
+def plants(asset, pattern):
+    """The plants of an asset whose names fit."""
+    with bpy.data.libraries.load(f"{kit.ASSETS}/{asset}/{asset}.blend") as (there, _):
+        names = [n for n in sorted(there.objects) if re.search(pattern, n) and "geo" not in n]
+    if not names:
+        raise KeyError(f"{asset}: nothing like {pattern}")
+    return [Plant(o) for o in kit.grab(asset, names)]
+
+
+def patch(name, mixes, wide, lean=0.12, seed=0, fades=False):
+    """A round patch of ground cover, `wide` metres in radius. `mixes`: (plants, material, plants in a square metre,
+    smallest, largest size[, how strongly it gathers in clumps]) for each kind. `fades`: thinner toward its edge, for drifts of flowers."""
+    r = np.random.default_rng(seed)
+    points, corners, starts, uvs, slots, own, tip = [], [], [], [], [], [], []
+    at_point = at_corner = 0
+    m = bpy.data.meshes.new(name)
+    lumps = soft(40, seed + 77, 256)
+    for slot, (kinds, material, thick, low, high, *clump) in enumerate(mixes):
+        m.materials.append(material)
+        n = max(int(thick * math.pi * wide**2), 1)
+        out = wide * np.sqrt(r.uniform(0, 1, n))
+        out *= r.uniform(0, 1, n) ** 0.35 if fades else 1
+        a = r.uniform(0, math.tau, n)
+        x, y = out * np.cos(a), out * np.sin(a)
+        if clump and n > 12:
+            keep = r.uniform(size=n) < np.clip(0.5 + clump[0] * over(lumps, x, y, max(wide * 1.7, 1.5)), 0.04, 1)
+            x, y = x[keep], y[keep]
+        which = r.integers(0, len(kinds), len(x))
+        size = r.uniform(low, high, len(x))
+        for k, kind in enumerate(kinds):
+            me = np.flatnonzero(which == k)
+            if not len(me):
+                continue
+            t, s = r.uniform(0, math.tau, len(me)), size[me, None]
+            c, d = np.cos(t)[:, None], np.sin(t)[:, None]
+            px, py, pz = kind.co[None, :, 0] * s, kind.co[None, :, 1] * s, kind.co[None, :, 2] * s * r.uniform(0.85, 1.2, (len(me), 1))
+            bend = r.normal(0, lean, (2, len(me), 1))
+            co = np.stack([c * px - d * py + bend[0] * pz + x[me, None], d * px + c * py + bend[1] * pz + y[me, None], pz], -1)
+            v, l = len(kind.co), len(kind.corners)
+            points.append(co.reshape(-1, 3).astype("f4"))
+            corners.append((kind.corners[None] + at_point + np.arange(len(me))[:, None] * v).ravel())
+            starts.append((kind.starts[None] + at_corner + np.arange(len(me))[:, None] * l).ravel())
+            uvs.append(np.tile(kind.uv, len(me)))
+            slots.append(np.full(len(me) * len(kind.starts), slot, "i4"))
+            own.append(np.repeat(r.uniform(0, 1, len(me)), v).astype("f4"))
+            tip.append(np.tile(np.clip(kind.co[:, 2] / max(kind.high, 1e-4), 0, 1), len(me)).astype("f4"))
+            at_point += v * len(me)
+            at_corner += l * len(me)
+    fill(m, np.concatenate(points), np.concatenate(corners), np.concatenate(starts))
+    m.polygons.foreach_set("material_index", np.concatenate(slots))
+    m.uv_layers.new(name="UVMap").data.foreach_set("uv", np.concatenate(uvs))
+    m.attributes.new("own", "FLOAT", "POINT").data.foreach_set("value", np.concatenate(own))
+    m.attributes.new("tip", "FLOAT", "POINT").data.foreach_set("value", np.concatenate(tip))
+    m.update(calc_edges=True)
+    print(name, f"{len(m.polygons) / 1e6:.2f}M faces", flush=True)
+    return bpy.data.objects.new(name, m)
+
+
+def spread(name, objects, x, y, ground, size=1.0, weights=None, sink=0.0, flat=1.0, lean=0.0, wide=0.5):
+    """One of the objects on every point, turned at random and lying along the ground (`flat` 1) or upright (0).
+    `wide`: over how much ground it lies."""
+    n = len(x)
+    q = wide
+    gx, gy = (ground(x + q, y) - ground(x - q, y)) / 2 / q * flat, (ground(x, y + q) - ground(x, y - q)) / 2 / q * flat
+    at = kit.scatter(name, objects, np.stack([x, y, ground(x, y) - sink], -1), np.broadcast_to(np.asarray(size, "f4"), n), weights or [1] * len(objects), lean)
+    # the kit turns about z last; lying along the slope has to come after that, so work the three angles out
+    t = rng.uniform(0, math.tau, n)
+    up = np.stack([-gx, -gy, np.ones(n)], -1)
+    up /= np.linalg.norm(up, axis=1)[:, None]
+    ex = np.stack([np.cos(t), np.sin(t), np.zeros(n)], -1)
+    ex -= up * (ex * up).sum(1)[:, None]
+    ex /= np.linalg.norm(ex, axis=1)[:, None]
+    ey = np.cross(up, ex)
+    turn = np.stack([np.arctan2(ey[:, 2], up[:, 2]), -np.arcsin(np.clip(ex[:, 2], -1, 1)), np.arctan2(ex[:, 1], ex[:, 0])], -1)
+    turn[:, :2] += rng.normal(0, lean, (n, 2)) if lean else 0
+    at.data.attributes["turn"].data.foreach_set("vector", turn.astype("f4").ravel())
+    return at
+
+
+def places(near, far, apart, half, edge=1.0):
+    """Loose rows of points between two distances, wherever the camera looks and a little beside it."""
+    wide = math.tan(math.radians(half)) * 1.12
+    rows = [np.stack([x := np.arange(-(d * wide + edge), d * wide + edge, apart), np.full(len(x), d)], -1) for d in np.arange(near, far, apart * 0.87)]
+    p = np.concatenate(rows)
+    p[:, 0] += np.repeat(np.arange(len(rows)) % 2 * apart / 2, [len(r) for r in rows])
+    p += rng.uniform(-0.28, 0.28, p.shape) * apart
+    return p[:, 0], p[:, 1]
+
+
+def seen(x, y, ground, eye, tall, low=0.5):
+    """Which points are not behind nearer land, for things `tall` metres high."""
+    top = ground(x, y) + tall
+    ok = np.ones(len(x), bool)
+    for k in np.concatenate([np.geomspace(0.004, 0.1, 8), np.linspace(0.13, 0.985, 30)]):
+        ok &= eye + (top - eye) * k > ground(x * k, y * k) - low
+    return ok
+
+
+def prepare(asset, kept, stars):
+    """A photographed sky without its own sun, and where that stood, written once."""
+    import OpenEXR
+
+    img = bpy.data.images.load(f"{kit.ASSETS}/{asset}/{asset}.hdr")
+    w, h = img.size
+    a = np.empty(w * h * 4, "f4")
+    img.pixels.foreach_get(a)
+    bpy.data.images.remove(img)
+    a = a.reshape(h, w, 4)[..., :3]
+    most = a.max(-1)
+    column = np.unravel_index(gaussian_filter(np.minimum(most, 1e4)[::4, ::4], 2).argmax(), (len(range(0, h, 4)), len(range(0, w, 4))))[1] * 4
+    top = np.percentile(most[::4, ::4], 99.0) * 1.6
+    a = a * np.minimum(1, top / np.maximum(most, 1e-6))[..., None]
+    if not stars:
+        for k in range(3):
+            a[..., k] = gaussian_filter(minimum_filter(a[..., k], 9, mode=("nearest", "wrap")), 5, mode=("nearest", "wrap"))
+    OpenEXR.File({"type": OpenEXR.scanlineimage}, {"RGB": np.ascontiguousarray(a[::-1], "f2")}).write(kept)
+    np.save(kept + ".npy", np.array([column, w]))
+
+
+def photographed(asset, sun_left, sun_high, power, colour, strength, angle=0.6, stars=True, clouds=None):
+    """kit.sky for large photographs (read in one piece, not number by number), with the photograph's own sun taken
+    out: the lamp is the sun, and shadows then agree with it. `stars` False wipes the photograph's own, which are blots at this size
+    (meadows-plate.py adds fine ones). `clouds`: how far left the bright part of the sky stands,
+    when that is not where the sun comes from: under broken cloud it need not be."""
+    kept = f"{kit.ASSETS}/{asset}/{asset}-{'plain' if not stars else 'still'}.exr"
+    if not os.path.exists(kept):  # as a file, Cycles reads it small; pixels set by hand it holds twice, at full size
+        prepare(asset, kept, stars)
+    img = bpy.data.images.load(kept)
+    img.colorspace_settings.name = "Linear Rec.709"
+    column, w = np.load(kept + ".npy")
+    left = math.radians(sun_left)
+    world = bpy.data.worlds.new("sky")
+    bpy.context.scene.world = world
+    world.use_nodes = True
+    nodes, link = world.node_tree.nodes, world.node_tree.links.new
+    photo, place, where = nodes.new("ShaderNodeTexEnvironment"), nodes.new("ShaderNodeMapping"), nodes.new("ShaderNodeTexCoord")
+    photo.image = img
+    link(where.outputs["Generated"], place.inputs[0])
+    link(place.outputs[0], photo.inputs[0])
+    link(photo.outputs[0], nodes["Background"].inputs[0])
+    nodes["Background"].inputs[1].default_value = strength
+    bearing = (column + 0.5) / w * math.tau - math.pi
+    place.inputs["Rotation"].default_value = (0, 0, -bearing - (math.pi / 2 + (left if clouds is None else math.radians(clouds))))
+    lamp = bpy.data.lights.new("sun", "SUN")
+    lamp.energy, lamp.angle, lamp.color = power, math.radians(angle), colour
+    o = bpy.data.objects.new("sun", lamp)
+    o.rotation_euler = (math.radians(90 - sun_high), 0, left + math.pi)
+    bpy.context.scene.collection.objects.link(o)
+
+
+def crags(asset="marble_cliff_05", smooth=70):
+    """The cracks and ledges of a scanned cliff, to give measured rock back what a survey smooths away."""
+    c = height_picture(asset)
+    c -= gaussian_filter(c, smooth, mode="wrap")
+    return c / c.std()
+
+
+def craggy(cliff, x, y, z, sizes):
+    """How much higher or lower rock stands; `sizes`: (metres wide, metres high) from large to small."""
+    up, total = y + z * 1.5, 0
+    for k, (wide, high) in enumerate(sizes):
+        c, s = math.cos(0.22 * k - 0.2), math.sin(0.22 * k - 0.2)
+        total = total + over(cliff, c * x - s * up + 431 * k, (s * x + c * up) * 0.36, wide) * high  # tall faces, not knobs
+    return total
+
+
+def shoot(out, width, height, samples, eye, pitch, half):
+    """kit.render; PLACE_CROP="left right bottom top" (0 to 1) draws only that part, to look closely at full size."""
+    if os.environ.get("PLACE_CROP"):
+        r = bpy.context.scene.render
+        r.use_border = r.use_crop_to_border = True
+        r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = map(float, os.environ["PLACE_CROP"].split())
+    c = bpy.context.scene.cycles
+    c.sample_clamp_indirect, c.debug_use_compact_bvh = 6, True
+    # the numbers it was all built from are not needed to draw it: a gigabyte
+    scene = vars(sys.modules["__main__"])
+    for key in [k for k, v in scene.items() if isinstance(v, (np.ndarray, Land))]:
+        del scene[key]
+    gc.collect()
+    kit.render(out, width, height, samples, eye, pitch, half)
+
+
+def carpet(name, tiers, ground, eye, half, keep=None, low=0.3):
+    """Ground cover in rings: `tiers` of (from, to, patch radius, how many kinds, a function giving the mixes)."""
+    for start, end, wide, kinds, mixes in tiers:
+        x, y = places(start, end, wide * 1.22, half, wide)
+        ok = seen(x, y, ground, eye, 0.8, low) if end > 60 else np.ones(len(x), bool)
+        if keep is not None:
+            ok &= keep(x, y)
+        patches = [patch(name, mixes(), wide, seed=k + int(start)) for k in range(kinds)]
+        if ok.any():
+            spread(f"{name} {start}", patches, x[ok], y[ok], ground, 1.0, None, 0.01 + wide * 0.004, wide=wide * 0.7)
+
+
+def slope(land, x, y, q=14.0):
+    """How steep the land is, in degrees."""
+    return np.degrees(np.arctan(np.hypot(land(x + q, y) - land(x - q, y), land(x, y + q) - land(x, y - q)) / 2 / q))
+
+
+def hollow(land, x, y, q=60.0):
+    """Above 0 in hollows, below 0 on crests, in metres."""
+    x, y = np.asarray(x, "f8"), np.asarray(y, "f8")
+    return (land(x + q, y) + land(x - q, y) + land(x, y + q) + land(x, y - q)) / 4 - land(x, y)
+
+
+def freshen(objects, hue=0.5, sat=1.0, value=1.0):
+    """Lifts the colour of scanned trees' leaves (not their bark), each tree a little differently."""
+    for mat in {m for o in objects for m in o.data.materials if m and not re.search("bark|trunk|branches", m.name)}:
+        p = Paint("", mat)
+        ends = [n.inputs[0] for n in p.t.nodes if n.type in ("BSDF_PRINCIPLED", "BSDF_TRANSLUCENT") and n.inputs[0].links]
+        for to in ends:
+            own = p.node("ShaderNodeObjectInfo").outputs["Random"]
+            lift = p.sum("MULTIPLY", value, p.sum("ADD", 0.65, p.sum("MULTIPLY", own, 0.7)))
+            p.put(p.tone(to.links[0].from_socket, p.sum("ADD", hue - 0.015, p.sum("MULTIPLY", own, 0.03)), sat, lift), to)
+
+
+def stones(asset, only="LOD0|^(?!.*LOD)"):
+    """Scanned stones a metre across, sitting on the ground."""
+    with bpy.data.libraries.load(f"{kit.ASSETS}/{asset}/{asset}.blend") as (there, _):
+        names = [n for n in there.objects if re.search(only, n)]
+    found = [o for o in kit.grab(asset, names) if o.type == "MESH"]
+    for o in found:
+        co = np.empty(len(o.data.vertices) * 3, "f4")
+        o.data.vertices.foreach_get("co", co)
+        co = co.reshape(-1, 3) * np.array(o.scale)
+        a, b = co.min(0), co.max(0)
+        o.data.vertices.foreach_set("co", ((co - [*((a + b) / 2)[:2], a[2]]) / max(b - a)).astype("f4").ravel())
+        o.data.update()
+        o.scale, o.rotation_euler, o.parent = (1, 1, 1), (0, 0, 0), None
+    return found

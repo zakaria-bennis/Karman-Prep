@@ -28,7 +28,7 @@ export interface PaidProps {
     line: string;
     clearing: string;
   };
-  /** "The 9-week SAT cohort, March" */
+  /** "The 9-week cohort for the March 6 SAT" */
   what: string;
   /** What was paid today: "$995". */
   amount: string;

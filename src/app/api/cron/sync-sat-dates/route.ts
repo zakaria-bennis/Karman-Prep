@@ -25,6 +25,7 @@ import { takeRevenueSnapshot } from "@/lib/admin/money/snapshot";
 import { rollPassedSatDates } from "@/lib/student/sat-dates";
 import { dropOldQuestions } from "@/lib/site-ask/limit";
 import { dropOldAsks } from "@/lib/question-ask/limit";
+import { dropOldTurns } from "@/lib/voice/turns";
 import { keepWeeklyWorkshops } from "@/lib/workshops/weekly";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -92,6 +93,12 @@ export const GET = withCronInstrumentation("sync-sat-dates", async (req: Request
   } catch (err) {
     console.error("[sync-sat-dates] deleting old ask-bar rows threw:", err);
   }
+  // and for what was said to the tutor out loud (src/lib/voice/turns.ts)
+  try {
+    await dropOldTurns(supabase as unknown as SupabaseClient);
+  } catch (err) {
+    console.error("[sync-sat-dates] deleting old spoken turns threw:", err);
+  }
 
   // The next four Sundays' workshops are on the calendar (src/lib/workshops/weekly.ts)
   try {
@@ -134,7 +141,7 @@ export const GET = withCronInstrumentation("sync-sat-dates", async (req: Request
   const { error } = await supabase.from("sat_dates").upsert(rows, { onConflict: "test_date" });
   if (error) {
     console.error("[sync-sat-dates] Supabase upsert error:", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: "Could not save the SAT dates." }, { status: 500 });
   }
 
   return NextResponse.json({

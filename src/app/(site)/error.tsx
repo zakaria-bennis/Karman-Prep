@@ -30,7 +30,7 @@ export default function SiteError({
           <div className="lost-links">
             <button
               type="button"
-              className="lk"
+              className="btn"
               onClick={() =>
                 startTransition(() => {
                   router.refresh();
@@ -38,7 +38,7 @@ export default function SiteError({
                 })
               }
             >
-              {SITE["error retry"]}
+              <span className="lb">{SITE["error retry"]}</span>
             </button>
             <TextLink label={SITE["not found home"]} href={ROUTES.home} />
           </div>

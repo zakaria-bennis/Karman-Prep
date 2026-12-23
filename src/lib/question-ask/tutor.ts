@@ -1,0 +1,46 @@
+import "server-only";
+/*
+ * The one place the ask bar calls Karman's own AI (src/lib/ai). Server only. Tests pass a fake `ask`, so
+ * no test calls it.
+ */
+import { askJson, type AiMessage } from "@/lib/ai/ask-json";
+import { plainReply } from "@/lib/site-ask/model";
+import { ASK_SHAPE, ASK_SYSTEM, askOutput, type AskOutput } from "./model";
+
+export type AskTutor = (
+  brief: string,
+  messages: AiMessage[],
+  /** What is known of the student (student-memory/notes.ts tellTutor). */
+  known: string | null
+) => Promise<AskOutput | null>;
+
+const askKarman: AskTutor = (brief, messages, known) =>
+  askJson({
+    name: "tutor",
+    schema: askOutput,
+    shape: ASK_SHAPE,
+    // the rules, then the question, then the student: what is the same for the most calls comes first
+    system: [ASK_SYSTEM, `THE QUESTION\n${brief}`, known ? `NOTES ON THIS STUDENT\n${known}` : null]
+      .filter(Boolean)
+      .join("\n\n"),
+    messages,
+    maxTokens: 4000,
+    timeoutMs: 30_000,
+  });
+
+/** One answer, or null when none could be had. It never throws. */
+export async function answerAsk(
+  brief: string,
+  messages: AiMessage[],
+  known: string | null = null,
+  ask: AskTutor = askKarman
+): Promise<AskOutput | null> {
+  try {
+    const answer = await ask(brief, messages, known);
+    const reply = plainReply(answer?.reply ?? "");
+    return answer && reply ? { ...answer, reply } : null;
+  } catch (error) {
+    console.error("[question-ask] call failed:", error instanceof Error ? error.name : "unknown");
+    return null;
+  }
+}

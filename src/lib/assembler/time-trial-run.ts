@@ -83,9 +83,9 @@ export async function loadBaselineAnswers(
     db
       .from("quiz_run_responses")
       .select(
-        `question_id, skill_id, is_correct, answered_at, quiz_runs!inner(student_id, kind), ${QUESTION_ORIGIN}`
+        `question_id, skill_id, is_correct, answered_at, quiz_runs!inner(kind), ${QUESTION_ORIGIN}`
       )
-      .eq("quiz_runs.student_id", clerkId)
+      .eq("student_id", clerkId)
       .in("quiz_runs.kind", BASELINE_RUN_KINDS)
       .gte("answered_at", since)
       .order("answered_at", { ascending: false })
