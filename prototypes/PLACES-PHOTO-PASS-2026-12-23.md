@@ -88,6 +88,24 @@ shared `night_sky` now has thin haze in long bands, more glow on the moon's side
 strength. Merge `claude/sleepy-knuth-s5t3cm`, run `plate.py` again for the night, and make the stills again. No new render is
 needed. A photograph of a real night sky is still welcome where it fits the place.
 
+**Merge again if you took it before 23:50 UTC:** the haze had a short straight edge where its pattern began again (found by
+the coasts' session). If you already made a night with it, run `plate.py` for that night once more.
+
+## Still water that mirrors: the coasts' recipe
+
+The best water we have is black-sand's (`scripts/dev/black-sand-scene.py`, "the skin of water", with `coasts_sea.py` and
+`coasts_land.py`, on `claude/place-coast`):
+
+1. One mesh from the camera's side: rows evenly spaced by angle, down to 0.004 degrees below the horizon.
+2. Move it with `coasts_sea.surface`, never a bump map: hundreds of real wave lengths, `wind=0.00055` and swells of 1 to 2 mm
+   for a near mirror.
+3. A "gust" field from 0.05 to 2.2 scales the ripples in patches: calm lanes beside breaths of wind.
+4. Waves too small for the mesh become roughness (`coasts_sea.unseen`), times 0.75, at least 0.012.
+5. Principled: transmission 1, IOR 1.333, over a dark bed.
+6. At night `coasts_land.stars()` lights the scene with the same `night_sky` that `plate.py` lays in, so the stars mirror
+   themselves.
+7. The wet shore is dark and nearly matte (roughness 0.38, specular 0.16), not shiny.
+
 ## Traps the families have found
 
 - Merge `claude/sleepy-knuth-s5t3cm` right before every `plate.py`: the camera still gets better.
