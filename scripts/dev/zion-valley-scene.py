@@ -66,11 +66,11 @@ BEDS = (
     (1900, (0.500, 0.390, 0.285)),  # and white above
     (2080, (0.350, 0.200, 0.130)),
 )
-SCANS = [canyon.relief(k, 1024) for k in ("marble_cliff_03", "marble_cliff_04")]
+SCANS = [canyon.relief(k, 1024) for k in ("marble_cliff_05", "marble_cliff_06")]
 rock = canyon.stone("rock", (("marble_cliff_04", 44), ("marble_cliff_04", 130), ("marble_cliff_03", 520)),
                     (("aerial_ground_rock", 18), ("coast_land_rocks_01", 90), ("coast_land_rocks_01", 420)), 0.9)
 canyon.land(ground, EYE, HALF, 6.0, 30000, (2700 / fine, 2100 / fine), kit.rng, rock, BEDS, SCANS,
-            dust=(0.300, 0.165, 0.095), green=(0.085, 0.100, 0.040), sizes=(50, 210, 900), rough=1.35, gentle=0.02, scale=600, much=0.75)
+            dust=(0.300, 0.165, 0.095), green=(0.085, 0.100, 0.040), sizes=(50, 210, 900), rough=1.15, gentle=0.02, scale=600, much=0.75)
 canyon.shadow(measured, 4000, 12000, 1500, 100, 5)
 
 # the river
@@ -99,7 +99,7 @@ grass = kit.grab("grass_medium_01", [f"grass_medium_01_{k}_LOD0" for k in ("larg
 kit.scatter("grass", grass, at[luck < 0.93], r.uniform(2.2, 4.8, (luck < 0.93).sum()), [1] * 5, 0.12)
 willow = kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD1" for k in "abcde"])
 kit.scatter("willow", willow, at[luck >= 0.93], r.uniform(0.7, 1.7, (luck >= 0.93).sum()), [1] * 5, 0.10)
-trees = kit.grab("tree_small_02", ["tree_small_02_LOD1"]) + kit.grab("island_tree_02", ["island_tree_02_LOD1"])
+trees = canyon.scan("tree_small_02", ["tree_small_02_LOD1"], (1.05, 0.97, 0.80), 0.2, 0.9) + canyon.scan("island_tree_02", ["island_tree_02_LOD1"], (1, 1, 0.9), 0.2, 0.9)
 n = 900
 y = 26 + 1100 * r.random(n) ** 1.7
 u = r.choice([-1, 1], n) * (13 + (12 + 0.16 * y) * r.random(n) + 0.03 * y)

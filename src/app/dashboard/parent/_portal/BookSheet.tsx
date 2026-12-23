@@ -1,0 +1,179 @@
+"use client";
+
+// A parent books, moves or cancels their child's Private session, straight in the tutor's calendar
+// (founder, 2026-11-16: "a Private student, or their parent"). It is the student's own booking screen
+// (ScheduleBook.tsx) on a placard, with the student's own hours and rules, so both see the same days open.
+//   Book      the calendar and its times, with a line to the tutor
+//   Move      the same, for one session; or why it can't be moved
+//   Cancel    what goes back, and yes or no
+import { useEffect, useState } from "react";
+import Book from "@/app/dashboard/student/_portal/ScheduleBook";
+import { useClock } from "@/app/dashboard/student/_portal/homeworkMotion";
+import { unsay, useSaid } from "@/app/dashboard/student/_portal/say";
+import {
+  changeOf,
+  clock,
+  dateLong,
+  lengthText,
+  type Account,
+  type Session,
+} from "@/app/dashboard/student/_portal/scheduleData";
+import { schedule, useSchedule } from "@/app/dashboard/student/_portal/scheduleStore";
+import sky from "@/app/dashboard/student/_portal/schedule.module.css";
+import { kit } from "@/components/portal-kit/kit";
+import { useChild, useParent, type BookingAsk } from "./context";
+import { Placard } from "./Placard";
+import styles from "./styles";
+
+/** Why this session can't be changed here, or null when it can. */
+export function whyNot(
+  account: Account,
+  session: Session | undefined,
+  now: number,
+  to: "move" | "cancel",
+  tutor: string
+): string | null {
+  if (!session) return `Message ${tutor} to change this session.`;
+  const change = changeOf(account, session, now);
+  if (to === "move" ? change.move : change.cancel) return null;
+  if (change.why === "started") return "This session has started.";
+  if (change.why === "pass")
+    return `It starts in less than 24 hours. Message ${tutor} to change it.`;
+  if (change.why === "moved")
+    return `It was moved once already. Message ${tutor} to move it again.`;
+  return "This month\u2019s 3 moves are used. They come back on the 1st.";
+}
+
+const at = (start: number) => `${dateLong(start)}, ${clock(start)}`;
+
+function Stopped({ title, why }: { title: string; why: string }) {
+  const { ask } = useParent();
+  return (
+    <>
+      <h2 id="book-title" className={styles.sheetTitle}>
+        {title}
+      </h2>
+      <p>{why}</p>
+      {why.includes("Message") && (
+        <div className={styles.sheetRow}>
+          <button type="button" className={kit.go} onClick={() => ask({ kind: "message" })}>
+            Write a message
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
+
+function Cancel({
+  session,
+  late,
+  onClose,
+}: {
+  session: Session;
+  late: boolean;
+  onClose: () => void;
+}) {
+  const { say, refresh } = useParent();
+  const [busy, setBusy] = useState(false);
+  return (
+    <>
+      <h2 id="book-title" className={styles.sheetTitle}>
+        Cancel {at(session.start)}?
+      </h2>
+      <p>
+        {lengthText(session.minutes)} goes back.{late && " Uses the one late change."}
+      </p>
+      <div className={styles.sheetRow}>
+        <button type="button" className={kit.quiet} onClick={onClose}>
+          Keep it
+        </button>
+        <button
+          type="button"
+          className={kit.go}
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            const done = await schedule.cancel(session.id, Date.now());
+            setBusy(false);
+            if (!done) return;
+            say("Canceled");
+            onClose();
+            refresh();
+          }}
+        >
+          Yes, cancel
+        </button>
+      </div>
+    </>
+  );
+}
+
+function Body({ ask: asked, onClose }: { ask: BookingAsk; onClose: () => void }) {
+  const child = useChild();
+  const { ask, go, say, refresh } = useParent();
+  const { account } = useSchedule();
+  const now = useClock();
+  const { booking, id } = child;
+  useEffect(() => {
+    if (booking) schedule.load(booking, id);
+  }, [booking, id]);
+  // the store says its sentences in the student's portal; here they are the parent's own small note
+  const said = useSaid();
+  useEffect(() => {
+    if (!said) return;
+    say(said.text, false);
+    unsay();
+  }, [said, say]);
+
+  const tutor = child.tutor?.split(" ")[0] ?? "Karman";
+  // their sessions could not be read just now
+  if (!booking) return <Stopped title="Sessions" why={`Message ${tutor} to book or change one.`} />;
+  if (!account) return null;
+  const session =
+    asked.kind === "book" ? undefined : account.sessions.find((s) => s.id === asked.sessionId);
+  if (asked.kind !== "book") {
+    const why = whyNot(account, session, now, asked.kind, tutor);
+    if (why || !session)
+      return <Stopped title={session ? at(session.start) : "This session"} why={why ?? ""} />;
+    if (asked.kind === "cancel")
+      return (
+        <Cancel session={session} late={changeOf(account, session, now).late} onClose={onClose} />
+      );
+  }
+  return (
+    <div className={sky.schedule}>
+      <Book
+        account={account}
+        now={now}
+        moving={session ?? null}
+        full={false}
+        child={child.firstName}
+        onBooked={({ start }) => {
+          say(`${session ? "Moved to" : "Booked for"} ${at(start)}`);
+          onClose();
+          refresh();
+        }}
+        onMoved={onClose}
+        onBuy={() => {
+          onClose();
+          go("account");
+        }}
+        onChat={() => ask({ kind: "message" })}
+      />
+    </div>
+  );
+}
+
+export function BookSheet({ ask, onClose }: { ask: BookingAsk | null; onClose: () => void }) {
+  return (
+    <Placard
+      open={ask !== null}
+      onClose={onClose}
+      labelledBy="book-title"
+      wide={ask?.kind === "book" || ask?.kind === "move"}
+    >
+      {ask && <Body key={ask.kind} ask={ask} onClose={onClose} />}
+    </Placard>
+  );
+}

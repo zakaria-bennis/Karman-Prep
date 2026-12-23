@@ -8,7 +8,7 @@ import { ledger } from "@/lib/admin/money/ledger";
 import { loadRevenueOrNull } from "@/lib/admin/money/load";
 import { PLAN_LABEL } from "@/lib/admin/plans";
 import { didSince } from "./activity";
-import { answerTimesSince } from "./answers-since";
+import { answersPerDay } from "./answers-per-day";
 import { adb, DAY, fullName, rows } from "./db";
 import { leadWords } from "./today";
 
@@ -97,7 +97,7 @@ export async function loadDays(now = Date.now()): Promise<AdminDay[]> {
         .lte("starts_at", new Date(now + DAY).toISOString())
         .limit(50)
     ),
-    answerTimesSince(db, since),
+    answersPerDay(db, since),
     didSince(since),
   ]);
 
@@ -189,9 +189,6 @@ export async function loadDays(now = Date.now()): Promise<AdminDay[]> {
     ),
   ];
 
-  const answered = new Map<string, number>();
-  for (const t of answers ?? []) answered.set(dayOf(t), (answered.get(dayOf(t)) ?? 0) + 1);
-
   // by noon of each day, so a clock change never gives one day twice
   const noon = Date.parse(`${dayOf(now)}T18:00:00Z`);
   return Array.from({ length: DAYS_BACK }, (_, i) => {
@@ -201,7 +198,7 @@ export async function loadDays(now = Date.now()): Promise<AdminDay[]> {
       key,
       money: revenue ? mine.reduce((t, x) => t + (x.worth ?? 0), 0) : null,
       people: mine.filter((x) => x.kind === "person").length,
-      answers: answers ? (answered.get(key) ?? 0) : null,
+      answers: answers ? (answers.get(key) ?? 0) : null,
       sessions: mine.filter((x) => x.kind === "session").length,
       items: mine.sort((a, b) => b.at.localeCompare(a.at)),
       did: did.filter((d) => dayOf(d.at) === key).map((d) => d.words),

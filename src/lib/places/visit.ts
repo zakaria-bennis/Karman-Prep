@@ -3,7 +3,41 @@
 export const VISIT_ATTR = "data-kp-visit";
 /** The places, in the order visits go through them. A name is a folder in public/places, and its scene is in
  *  lib/places/<name>. Neighbours here should look nothing alike: a student meets them on following days. */
-export const PLACE_NAMES = ["clouds", "lake", "forest", "river"] as const;
+export const PLACE_NAMES = [
+  "clouds",
+  "lake",
+  "dunes",
+  "river",
+  "flower-meadow",
+  "lone-volcano",
+  "coast",
+  "frozen-lake",
+  "green-hills",
+  "river-bend",
+  "fjord",
+  "red-arches",
+  "reed-pond",
+  "snowfield",
+  "forest",
+  "white-sands",
+  "crater-lake",
+  "desert-bloom",
+  "glacier-lagoon",
+  "zion-valley",
+  "forest-stream",
+  "pale-towers",
+  "great-canyon",
+  "blue-ridges",
+  "red-buttes",
+  "winter-valley",
+  "redwoods",
+  "frost-meadow",
+  "granite-dome",
+  "glow-lagoon",
+  "arctic-bay",
+  "highlands",
+  "island-lake",
+] as const;
 export const PLACE_COUNT = PLACE_NAMES.length;
 /** Where the page's root says each still picture is, for components/portal/places.css. */
 export const STILLS = ["day", "night", "day-phone", "night-phone"] as const;

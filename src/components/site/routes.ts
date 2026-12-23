@@ -23,6 +23,7 @@ export const ROUTES = {
   privacy: "/privacy",
   refunds: "/refunds",
   cookies: "/cookies",
+  credits: "/credits",
   signIn: "/auth/sign-in",
   signUp: "/auth/sign-up",
   /** The plan-finder: it asks student or parent first, so one button serves both. */
@@ -51,4 +52,5 @@ export const SITE_PAGES = [
   ROUTES.privacy,
   ROUTES.refunds,
   ROUTES.cookies,
+  ROUTES.credits,
 ] as const;

@@ -40,10 +40,8 @@ export async function loadFlagged(
       loadSkill72OfQuestions(db, ids),
       db
         .from("quiz_run_responses")
-        .select(
-          "question_id, student_answer, is_correct, response_time_seconds, answered_at, run:quiz_runs!inner(student_id)"
-        )
-        .eq("run.student_id", who.clerkId)
+        .select("question_id, student_answer, is_correct, response_time_seconds, answered_at")
+        .eq("student_id", who.clerkId)
         .in("question_id", ids)
         .order("answered_at", { ascending: false })
         .limit(200),

@@ -7,4 +7,4 @@
 - **Rock, turf and gravel:** Marble Cliff 05, Gray Rocks, Aerial Grass Rock, Ganges River Pebbles, Rock 07, Rock 09, Namaqualand Boulder 05. Poly
   Haven, CC0.
 - **Skies:** Kloofendal Overcast (Pure Sky), Qwantani Dusk 2 (Pure Sky). Poly Haven, CC0.
-- **Made in code:** the small waves, drifting mist and fine stars.
+- **Made in code:** the small waves and drifting mist.

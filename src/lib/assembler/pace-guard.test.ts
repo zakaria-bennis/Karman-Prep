@@ -11,7 +11,7 @@ vi.mock("@/lib/supabase/server", () => ({
       const q: Record<string, unknown> = {};
       q.select = () => q;
       q.eq = (col: string, v: string) => {
-        if (col === "quiz_runs.student_id") keep.push((r) => r.student === v);
+        if (col === "student_id") keep.push((r) => r.student === v);
         return q;
       };
       q.not = (col: string, op: string, list: string) => {

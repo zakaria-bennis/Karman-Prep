@@ -47,6 +47,17 @@ describe("the welcome", () => {
     expect(start).toHaveBeenCalledTimes(1);
     expect(skip).toHaveBeenCalledTimes(1);
   });
+
+  it("keeps Tab between its two answers", () => {
+    render(<Welcome first="Daniel" kind="staff" onStart={() => {}} onSkip={() => {}} />);
+    const start = screen.getByRole("button", { name: "Show me around" });
+    const skip = screen.getByRole("button", { name: "I'll look around myself" });
+    expect(document.activeElement).toBe(start);
+    fireEvent.keyDown(window, { key: "Tab" });
+    expect(document.activeElement).toBe(skip);
+    fireEvent.keyDown(window, { key: "Tab" });
+    expect(document.activeElement).toBe(start);
+  });
 });
 
 describe("the tour", () => {

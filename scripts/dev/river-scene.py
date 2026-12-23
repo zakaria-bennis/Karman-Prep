@@ -256,7 +256,10 @@ wy = np.concatenate([np.linspace(-3, 26, 1000), np.geomspace(26.03, 200, 700)])
 wu = np.linspace(-12.5, 12.5, 860)
 WY, WU = np.meshgrid(wy, wu, indexing="ij")
 LOOP = 11.0  # seconds after which the moving water is back where it began
-calm = 0.55 + 0.45 * np.clip(rough(WU * 0.7, WY * 0.5, 14), -1, 1.4)
+# glassy in places, ruffled in others, and lively where a rock or a bank stands in the current
+calm = np.clip(0.62 + 0.62 * rough(WU * 0.7, WY * 0.5, 22) + 0.25 * rough(WU, WY * 0.6, 6), 0.10, 1.9)
+for y0, u0 in zip(my, mu):
+    calm = calm + 1.5 * np.exp(-(((WU - u0) / 1.3) ** 2) - (((WY - y0 + 2.2) / 2.6) ** 2))
 bent = rough(WU, WY, 7)
 waves = []
 for _ in range(70):
@@ -309,8 +312,8 @@ if "bare" not in sys.argv:
     spots = spots[keep]
     r = rng.random(len(spots))
     deals = (
-        ("bushes", [*kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD0" for k in "abcdef"])], (0.0, 0.13), 0.7, 1.5),
-        ("scrub", [*kit.grab("shrub_02", [f"shrub_02_{k}_LOD0" for k in "abcd"])], (0.13, 0.20), 0.6, 1.2),
+        ("bushes", [*scan("searsia_lucida", [f"searsia_lucida_{k}_LOD0" for k in "abcdef"], (1.0, 0.95, 0.82), 0.15, 0.9)], (0.0, 0.10), 0.45, 1.9),
+        ("scrub", [*kit.grab("shrub_02", [f"shrub_02_{k}_LOD0" for k in "abcd"])], (0.10, 0.20), 0.6, 1.9),
         ("tufts", kit.grab("grass_medium_01", [f"grass_medium_01_{k}_LOD0" for k in ("large_a", "large_b", "large_c", "tall_a", "tall_b", "mid_a")]), (0.20, 1.0), 1.6, 3.6),
     )
     # green along the banks, out of the water's reach
@@ -329,7 +332,7 @@ if "bare" not in sys.argv:
         p = banks[(luck >= a) & (luck < z)]
         kit.scatter(name, objects, p, rng.uniform(low, high, len(p)), [1] * len(objects), 0.14)
     # one tree leaning over the pool from the left bank
-    tree = kit.grab("tree_small_02", ["tree_small_02_LOD1"])[0]
+    tree = scan("tree_small_02", ["tree_small_02_LOD1"], (1.02, 0.94, 0.80), 0.32, 0.80)[0]
     link_in(tree)
     tree.location = (float(middle(24)) - 10.4, 24, float(bed(np.array([-10.4]), np.array([24.0]))[0]) - 0.1)
     tree.rotation_euler, tree.scale = (0.05, 0.30, 2.2), (1.55, 1.55, 1.6)
