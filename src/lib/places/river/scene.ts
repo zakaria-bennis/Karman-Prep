@@ -19,7 +19,7 @@ float rest() {
 #endif
   return rise;
 }
-/* The slope of small waves coming down the river, across and along. The film of the water (loop.ts) is the real
+/* The slope of small waves coming down the river, across and along.
  * movement; this is only what shows until it plays, or where a browser will not play it. */
 vec2 ripples(vec2 at) {
   vec3 dir = look(at);
