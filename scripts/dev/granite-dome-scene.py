@@ -50,10 +50,10 @@ paint.finish(paint.mix(paint.number("soil"), paint.colour, duff), paint.height)
 more = lambda x, y, z, flat: [("soil", soil(x, y) * smooth(0.62, 0.86, flat))]  # noqa: E731
 sides = dict(raw=1.0, face=0.0, more=more, calm=shells, fill=0.01)
 near = dict(sides, rock=((2.6, "marble_cliff_05", 95), (1.4, "marble_cliff_01", 38), (0.7, "marble_cliff_03", 15), (0.3, "marble_cliff_05", 6)))
-h.mountains(land, "ridge", 60, 1500, HALF, paint, rows=2000, cols=1700, **near)
-h.mountains(land, "dome", 1492, 2720, HALF, paint, rows=2500, cols=2200, **dict(sides, rock=((0.7, "marble_cliff_05", 70), (0.35, "marble_cliff_01", 24))))
-h.mountains(land, "valley", 2690, 14000, HALF, paint, rows=1500, cols=1500, **dict(sides, rock=((11, "marble_cliff_05", 430), (6, "marble_cliff_01", 180), (3, "marble_cliff_03", 75))))
-h.mountains(land, "range", 13900, 44000, HALF, paint, rows=500, cols=1200, **dict(sides, rock=((16, "marble_cliff_03", 1300),)))
+h.mountains(land, "ridge", 60, 1500, HALF, paint, eye=EYE, rows=2000, cols=1700, **near)
+h.mountains(land, "dome", 1492, 2720, HALF, paint, eye=EYE, rows=2500, cols=2200, **dict(sides, rock=((0.7, "marble_cliff_05", 70), (0.35, "marble_cliff_01", 24))))
+h.mountains(land, "valley", 2690, 14000, HALF, paint, eye=EYE, rows=1500, cols=1500, **dict(sides, rock=((11, "marble_cliff_05", 430), (6, "marble_cliff_01", 180), (3, "marble_cliff_03", 75))))
+h.mountains(land, "range", 13900, 44000, HALF, paint, eye=EYE, rows=500, cols=1200, **dict(sides, rock=((16, "marble_cliff_03", 1300),)))
 
 if h.ONLY != "land":
     greens = ((0.78, 0.66, (0.80, 0.98, 0.78)), (0.60, 0.44, (0.84, 1.0, 0.88)), (0.85, 0.82, (0.96, 1.0, 0.64)), (0.62, 0.60, (1.0, 0.95, 0.74)))

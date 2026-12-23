@@ -59,8 +59,8 @@ old = p.mix(p.ramp(p.noise(70, 6, 0.6, 32), 0.35, 0.65), (0.60, 0.64, 0.69), (0.
 p.finish(p.mix(white, c, old), p.node("ShaderNodeMix", white, p.height, p.sum("MULTIPLY", 1.1, p.noise((9, 9, 60), 5, 0.58, 33))).outputs[0])
 rock = ((13, "marble_cliff_05", 470), (8, "marble_cliff_01", 190), (5, "marble_cliff_03", 84), (2.8, "marble_cliff_01", 36), (1.4, "marble_cliff_03", 15))
 sides = dict(rock=rock, green=green, raw=0.08, face=-0.05, fill=0.01, more=lambda x, y, z, flat: [("lie", snow(x, y, z, flat))])
-h.mountains(land, "forest", 240, 4200, HALF, p, rows=2100, cols=2000, **sides)
-h.mountains(land, "volcano", 4170, 10500, HALF, p, rows=3000, cols=2400, **sides)
+h.mountains(land, "forest", 240, 4200, HALF, p, eye=EYE, rows=2100, cols=2000, **sides)
+h.mountains(land, "volcano", 4170, 10500, HALF, p, eye=EYE, rows=3000, cols=2400, **sides)
 
 # ---- the slope we stand on: heath, grass and flowers
 h.ground(land, "slope", 270, HALF, "aerial_grass_rock", 15, (0.7, 0.26), (0.85, 1.0, 0.72), 0.4)

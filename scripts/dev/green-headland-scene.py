@@ -77,10 +77,10 @@ p.finish(c, p.height)
 paint = p
 rock = ((6.0, "marble_cliff_03", 170), (3.4, "marble_cliff_05", 74), (1.8, "marble_cliff_03", 30), (0.8, "marble_cliff_01", 12))
 sides = dict(rock=rock, green=green, raw=0.05, face=-0.05, fill=0.01, calm=ledges, more=lambda x, y, z, flat: [("wet", wet(x, y, z))])
-h.mountains(land, "cliffs", 45, 560, HALF, paint, rows=2300, cols=1700, much=lambda x, y: smooth(135, 210, y), **sides)
-h.mountains(land, "headlands", 556, 2300, HALF, paint, rows=3000, cols=1900, **sides)
-h.mountains(land, "farther", 2290, 7000, HALF, paint, rows=900, cols=1500, **sides)
-h.mountains(land, "far shore", 6990, 45000, HALF, paint, rows=700, cols=1500, rock=((9, "aerial_rocks_04", 700),), green=lambda x, y, z, flat: 0.9 * np.ones(z.shape), raw=0.6, more=sides["more"])
+h.mountains(land, "cliffs", 45, 560, HALF, paint, eye=EYE, rows=2300, cols=1700, much=lambda x, y: smooth(135, 210, y), **sides)
+h.mountains(land, "headlands", 556, 2300, HALF, paint, eye=EYE, rows=3000, cols=1900, **sides)
+h.mountains(land, "farther", 2290, 7000, HALF, paint, eye=EYE, rows=900, cols=1500, **sides)
+h.mountains(land, "far shore", 6990, 45000, HALF, paint, eye=EYE, rows=700, cols=1500, rock=((9, "aerial_rocks_04", 700),), green=lambda x, y, z, flat: 0.9 * np.ones(z.shape), raw=0.6, more=sides["more"])
 
 # ---- the sea: real waves, and foam made where they meet the measured rock
 WEST, EAST, SOUTH, NORTH, CELL = -320.0, 560.0, 60.0, 1900.0, 0.8

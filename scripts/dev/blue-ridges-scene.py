@@ -24,9 +24,9 @@ land = h.Land("smokies", 0, 0, 276)
 print("feet", land.foot, "m above the sea")
 paint = h.stone_paint("forest floor", 120, (0.3, 0.3), (0.9, 0.95, 1.0), green=("aerial_grass_rock", 60, (0.8, 0.13), (0.72, 1.0, 0.70)))
 all_green = lambda x, y, z, flat: np.ones(z.shape)  # noqa: E731
-h.mountains(land, "ridges", 110, 20000, HALF, paint, rows=2600, cols=1400, rock=((2.0, "aerial_grass_rock", 130),), green=all_green, raw=1)
+h.mountains(land, "ridges", 110, 20000, HALF, paint, eye=EYE, rows=2600, cols=1400, rock=((2.0, "aerial_grass_rock", 130),), green=all_green, raw=1)
 # beyond the last planted tree, the treetops are a scan's relief: at this distance a crown is less than a dot
-h.mountains(land, "far ridges", 20000, 50000, HALF, paint, rows=1100, cols=1500, rock=((16, "aerial_rocks_04", 900), (10, "aerial_grass_rock", 260)), green=all_green, raw=1)
+h.mountains(land, "far ridges", 20000, 50000, HALF, paint, eye=EYE, rows=1100, cols=1500, rock=((16, "aerial_rocks_04", 900), (10, "aerial_grass_rock", 260)), green=all_green, raw=1)
 
 mix = [4, 4, 4, 1, 1, 1]
 wood = lambda x, y, z: np.clip(0.97 + 0.16 * np.minimum(patches(x, y, 120, 2) + 1.1, 0), 0.2, 0.97)  # noqa: E731

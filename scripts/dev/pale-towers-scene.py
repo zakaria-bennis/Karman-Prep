@@ -53,10 +53,10 @@ white = p.snowed(p.number("lie"), 0.66, 2.4)
 p.finish(p.mix(white, c, (0.70, 0.725, 0.75)), p.node("ShaderNodeMix", white, p.height, p.sum("MULTIPLY", 0.8, p.noise(5, 5, 0.55, 32))).outputs[0])
 rock = ((8, "marble_cliff_05", 260), (5, "marble_cliff_01", 110), (3, "marble_cliff_03", 48), (1.6, "marble_cliff_01", 21), (0.8, "marble_cliff_03", 9))
 walls = dict(rock=rock, raw=0.12, face=-0.05, fill=0.01, more=lambda x, y, z, flat: [("grass", grass(x, y, z, flat)), ("lie", snow(x, y, z, flat))])
-h.mountains(land, "foot", 520, 1400, HALF, p, rows=1500, cols=2200, much=lambda x, y: smooth(520, 700, y), **walls)
+h.mountains(land, "foot", 520, 1400, HALF, p, eye=EYE, rows=1500, cols=2200, much=lambda x, y: smooth(520, 700, y), **walls)
 # the walls are seen square on: rows near enough together to climb them in even steps
-h.mountains(land, "towers", 1385, 3900, HALF, p, rows=3600, cols=2500, **walls)
-h.mountains(land, "behind", 3850, 9000, HALF, p, rows=1300, cols=1600, **walls)
+h.mountains(land, "towers", 1385, 3900, HALF, p, eye=EYE, rows=3600, cols=2500, **walls)
+h.mountains(land, "behind", 3850, 9000, HALF, p, eye=EYE, rows=1300, cols=1600, **walls)
 
 # ---- the meadow
 h.ground(land, "meadow", 560, HALF, "aerial_grass_rock", 13, (0.70, 0.26), (0.92, 0.98, 0.72), 0.55)

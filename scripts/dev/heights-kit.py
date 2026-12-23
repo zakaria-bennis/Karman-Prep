@@ -284,8 +284,27 @@ class Paint:
 
 
 # ---- mountains
+def facets(p, size, tall, seed=0, beds=(0.0, 0.0, 1.6)):
+    """Rock as it breaks: blocks about `size` metres across, each with one flat face tilted its own way, and a sharp
+    step to the next. `tall`: how far they stand in and out, in metres. `beds`: which way it splits most easily."""
+    from scipy.spatial import cKDTree
+
+    gen = np.random.default_rng(700 + seed + int(size * 10))
+    q = p.reshape(-1, 3).astype("f4")
+    a = np.linalg.norm(np.cross(p[1:, :-1] - p[:-1, :-1], p[:-1, 1:] - p[:-1, :-1]), axis=-1).ravel()  # how much ground each dot stands for
+    where = np.flatnonzero(gen.random(len(a)) < a / size**2)
+    rows, cols = np.unravel_index(where, (p.shape[0] - 1, p.shape[1] - 1))
+    s = p[rows, cols] * (1, 1, beds[2])
+    _, near = cKDTree(s).query(q * np.array((1, 1, beds[2]), "f4"), workers=-1)
+    tilt = gen.normal(size=(len(s), 3)).astype("f4")
+    tilt /= np.linalg.norm(tilt, axis=1, keepdims=True)
+    base = gen.uniform(-0.5, 0.5, len(s)).astype("f4")
+    off = np.einsum("ij,ij->i", q - p[rows, cols][near], tilt[near]) / size
+    return (tall * (np.clip(off, -0.8, 0.8) * 0.9 + base[near])).reshape(p.shape[:2])
+
+
 def mountains(land, name, start, end, half, paint, rows=None, cols=2100, rock=((15, "marble_cliff_01", 260), (7, "marble_cliff_05", 95), (2.4, "marble_cliff_01", 41)),
-              snow=lambda x, y, h, flat: np.full(h.shape, -99.0), green=lambda x, y, h, flat: np.zeros(h.shape), raw=0.15, wide=None, keep=None, shape=None, order=3, face=0.0, more=lambda x, y, h, flat: [], calm=None, fill=4.5, much=None):  # fmt: skip
+              snow=lambda x, y, h, flat: np.full(h.shape, -99.0), green=lambda x, y, h, flat: np.zeros(h.shape), raw=0.15, wide=None, keep=None, shape=None, order=3, face=0.0, more=lambda x, y, h, flat: [], calm=None, fill=4.5, much=None, blocks=(), quiet=None, eye=None):  # fmt: skip
     """The land from `start` to `end` metres ahead, as fine as the picture shows it.
 
     rock: (metres tall, scan, metres to a repeat): the scans laid larger than life, one inside another, since rock
@@ -294,6 +313,9 @@ def mountains(land, name, start, end, half, paint, rows=None, cols=2100, rock=((
     lower than itself. green(...) from 0 to 1: grass or forest floor. Both are numbers on the surface for `paint`, as are those of more(...).
     fill: how far, in places, snow evens out the rock under it.
     much(x, y): how much of all that relief there is, from 0 to 1, to ease one sheet into another.
+    eye: the camera's height: leaves out what is hidden from it, often half of everything.
+    blocks: (metres across, metres in and out), see facets(). quiet(x, y, height, flat): how much of the relief shows,
+    from 0 to 1: deep snow buries it.
     calm(x, y, height, points, facing): relief of its own to add, for a glacier's ice."""
     if os.environ.get("SHOW") and name not in os.environ["SHOW"]:  # one sheet alone, for a quick look
         return None
@@ -315,6 +337,10 @@ def mountains(land, name, start, end, half, paint, rows=None, cols=2100, rock=((
     stone = stone * np.clip((1.02 - flat) / 0.3, raw, 1)
     if calm:
         stone = stone + calm(X, Y, h, p, n)
+    if blocks:
+        stone = stone + sum(facets(p, size, tall, i) for i, (size, tall) in enumerate(blocks)) * np.clip((1.02 - flat) / 0.3, raw, 1)
+    if quiet:
+        stone = stone * quiet(X, Y, h, flat)
     if much:
         stone = stone * much(X, Y)
     lie = snow(X, Y, h, flat)
@@ -323,7 +349,14 @@ def mountains(land, name, start, end, half, paint, rows=None, cols=2100, rock=((
     white = 1 / (1 + np.exp(np.clip((stone - cover) / soft * 2, -30, 30)))
     q = p + n * np.maximum(stone, cover)[..., None]
     fields = [("snow", white), ("green", green(X, Y, h, flat)), ("steep", 1 - flat), ("high", h / 1000), *more(X, Y, h, flat)]
-    o = sheet(name, q, fields, keep(X, Y, q[..., 2]) if keep else None)
+    if keep:
+        kept = keep(X, Y, q[..., 2])
+    elif eye:  # each column is one line of sight: what lies well below its highest so far, nobody sees
+        rise = (q[..., 2] - eye) / Y
+        kept = rise >= np.maximum.accumulate(rise, 0) - np.maximum(5, 0.004 * Y) / Y
+    else:
+        kept = None
+    o = sheet(name, q, fields, kept)
     o.data.materials.append(paint.m)
     return o
 
