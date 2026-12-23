@@ -285,14 +285,16 @@ def render(out, width, height, samples, eye, pitch, half, mist=None, bounces=5):
     bpy.data.objects.remove(scene.camera)
     box = fog(*mist)
     airy["on"] = True
-    v = scene.view_layers[0].cycles
-    v.use_pass_volume_direct = v.use_pass_volume_indirect = True
     kit.render(out + ".air.exr", width // 4, height // 4, samples * 3, eye, pitch, half)
     air = layers(out + ".air.exr")
-    glow = sum(air[k][..., :3].astype("f4") for k in air if "Volume" in k and "Noisy" not in k)
-    glow = np.stack([gaussian_filter(glow[..., k], 0.8) for k in range(3)], -1)
-    glow = zoom(glow, (height / glow.shape[0], width / glow.shape[1], 1), order=1)
+    # what the air adds: the misty picture less what still comes through it from the clear one
     through = np.exp(-mist[0] * np.minimum(far, mist[1][3]))[..., None]
+    rest = clear[colour][..., :3].astype("f4") * through
+    h, w = height // 4, width // 4
+    rest = rest[: h * 4, : w * 4].reshape(h, 4, w, 4, 3).mean((1, 3))
+    glow = air[next(k for k in air if "Combined" in k)][..., :3].astype("f4") - rest
+    glow = np.stack([gaussian_filter(glow[..., k], 0.7) for k in range(3)], -1).clip(0)
+    glow = zoom(glow, (height / glow.shape[0], width / glow.shape[1], 1), order=1)
     whole = clear[colour].astype("f4").copy()
     # the air was drawn to its own depth at a quarter of the size; near edges take what their depth allows
     whole[..., :3] = whole[..., :3] * through + glow

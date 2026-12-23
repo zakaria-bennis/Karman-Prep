@@ -26,10 +26,13 @@ if near:
     close = d[..., 0] < 255 * np.log(near / 2) / np.log(30000)  # plate.py's scale: 2 m to 60 km
     close = gaussian_filter(close.astype("f4"), 1.0) > 0.02
     # filled in from round about, from the nearest first, with no edge anywhere
+    sky = d[..., 0] == 255
+    low = np.arange(len(sky)) > np.where(sky.mean(1) > 0.3)[0].max()
+    seen = ~close & ~(sky & low[:, None])  # no sky low down
     behind, sure = np.zeros(close.shape, "f4"), np.zeros(close.shape, "f4")
     for size in (2, 6, 18, 54, 160):
-        weight = gaussian_filter((~close).astype("f4"), size)
-        value = gaussian_filter(np.where(close, 0, d[..., 0]).astype("f4"), size) / np.maximum(weight, 1e-6)
+        weight = gaussian_filter(seen.astype("f4"), size)
+        value = gaussian_filter(np.where(seen, d[..., 0], 0).astype("f4"), size) / np.maximum(weight, 1e-6)
         share = np.clip(weight * 8, 0, 1) * (1 - sure)
         behind, sure = behind + value * share, sure + share
     d[..., 0] = np.where(close, behind / np.maximum(sure, 1e-6), d[..., 0])

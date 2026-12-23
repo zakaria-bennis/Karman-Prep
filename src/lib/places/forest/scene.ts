@@ -33,7 +33,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     float mid = (a + b) * .5;
     vec2 ground = dir.xy * mid / 7168.;
     float v = (noise(ground + vec2(uTime * .0011, 0.)) - .5) * 3.4
-            + (noise(ground * 3.7 - vec2(uTime * .0021, uTime * .0007)) - .5) * 2.;
+            + (noise(ground * 3.7 - vec2(uTime * .0021, uTime * .0007)) - .5) * 2.
     float low = under(uEye + dir.z * a, uEye + dir.z * b, -165. + 44. * v, 20.);
     float air = .000055 * exp(-max(uEye + dir.z * mid + 300., 0.) / 900.);
     float hidden = 1. - exp(-(clamp(.5 + .5 * v, .1, 1.5) * .0021 * low + air) * (b - a));
@@ -45,13 +45,15 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   mist *= 1. - tree;
   float sun = exp(-pow(dir.x / dir.y / uHalf + 1.1, 2.) / .9);
   vec3 day = mix(vec3(.40, .48, .60), vec3(1.23, .99, .72), sun);
-  vec3 night = mix(vec3(.068, .096, .140), vec3(.185, .222, .272), sun * .8);
+  vec3 night = mix(vec3(.044, .066, .102), vec3(.165, .200, .246), sun * .8);
   if (far > 50000.) {
     vec3 sky = texture(uDay, at).rgb; // both lights have the same clouds
     light += stars(dir) * smoothstep(.95, .78, sky.r / sky.b) * (1. - tree) * (1. - uLight) * .5;
   }
   // by moonlight the eye loses what the moon does not reach
   else light = mix(light * clamp(pow(dot(light, vec3(.34)) / .030, .20), .45, 1.12) * mix(1., .72, tree), light, uLight);
+  // the moon stands off to the left: that side of the night is lighter, the far side deep
+  light *= mix(mix(1.25, .62, smoothstep(0., .9, at.x)), 1., max(uLight, tree * .5));
   // morning air among the near trees: it lifts their shadows, so that words can be read over them
   if (far < 50000. || tree > .5) light = mix(light, light * 1.12 + vec3(.0125, .0140, .0145), uLight);
   return light * through + mix(night, day, uLight) * mist;
