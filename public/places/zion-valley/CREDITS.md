@@ -1,0 +1,3 @@
+- Land: Zion Canyon, Utah, US Geological Survey 3D Elevation Program (1 m and 1/3 arc-second), public domain. The river's near bed is laid into it.
+- Scans from Poly Haven (polyhaven.com), all CC0: Marble Cliff 03 and 04, Aerial Ground Rock, Coast Land Rocks 01, Ganges River Pebbles; Namaqualand Boulder 02 to 06, Boulder 01, Namaqualand Rocks 01, Namaqualand Boulders 01; Tree Small 02, Island Tree 02, Searsia Lucida, Grass Medium 01.
+- Skies from Poly Haven (polyhaven.com), all CC0: Kloofendal 48d Partly Cloudy (Pure Sky), Qwantani Dusk 2 (Pure Sky).

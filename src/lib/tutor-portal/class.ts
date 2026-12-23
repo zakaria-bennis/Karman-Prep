@@ -41,7 +41,7 @@ export interface ClassView {
   teach: ClassFinding[];
   /** Each student's latest full-length exam, low to high. */
   spread: ReturnType<typeof spread>;
-  /** "Teach next" for the class. */
+  /** "Next lesson" for the class. */
   plan: PlanItem[];
 }
 

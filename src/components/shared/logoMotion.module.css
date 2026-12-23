@@ -3,9 +3,7 @@
    on the group inside it, so a transform here moves it from there. Transform and opacity only.
    - .parts: how each piece turns and squashes: about its own foot, the ears about their roots.
    - .hop: the loading motion, a small, calm wave that runs along the word and lands every letter back on the one straight line. The
-     loading screen (LoadingLogo.tsx) wears it always; the home intro (home/intro) puts it on while it waits
-     for the valley (html.intro-hold, boot.ts). One round is 1.5 s; from 1.34 s to the end of a round every
-     piece is at rest (boot.ts: INTRO_HOP_REST). */
+     loading screen (LoadingLogo.tsx) wears it. One round is 1.5 s. */
 .parts :global([data-part]) {
   transform-box: fill-box;
   transform-origin: 50% 100%;
@@ -66,52 +64,39 @@
   }
 }
 
-/* the loading logo always; the intro's only while it holds (doubled, to win over the intro's own fall) */
-.hop :global([data-part]),
-:global(html.intro-hold.intro-hold) .hopper :global([data-part]) {
+.hop :global([data-part]) {
   --up: -12px;
   animation: hop 1.5s var(--at, 0s) infinite both;
 }
-.hop :global([data-part]:is([data-part="a1"], [data-part="bowl"])),
-:global(html.intro-hold.intro-hold)
-  .hopper
-  :global([data-part]:is([data-part="a1"], [data-part="bowl"])) {
+.hop :global([data-part]:is([data-part="a1"], [data-part="bowl"])) {
   --up: -18px;
   --at: 0.1s;
 }
-.hop :global([data-part="r"]),
-:global(html.intro-hold.intro-hold) .hopper :global([data-part="r"]) {
+.hop :global([data-part="r"]) {
   --at: 0.2s;
 }
-.hop :global([data-part="m"]),
-:global(html.intro-hold.intro-hold) .hopper :global([data-part="m"]) {
+.hop :global([data-part="m"]) {
   --at: 0.3s;
 }
-.hop :global([data-part="a2"]),
-:global(html.intro-hold.intro-hold) .hopper :global([data-part="a2"]) {
+.hop :global([data-part="a2"]) {
   --at: 0.4s;
 }
-.hop :global([data-part="n"]),
-:global(html.intro-hold.intro-hold) .hopper :global([data-part="n"]) {
+.hop :global([data-part="n"]) {
   --at: 0.5s;
 }
-.hop :global([data-part="fox"]),
-:global(html.intro-hold.intro-hold) .hopper :global([data-part="fox"]) {
+.hop :global([data-part="fox"]) {
   --up: -20px;
   --at: 0.11s;
 }
-.hop :global([data-part="ear1"]),
-:global(html.intro-hold.intro-hold) .hopper :global([data-part="ear1"]) {
+.hop :global([data-part="ear1"]) {
   animation-name: ear1;
   --at: 0.11s;
 }
-.hop :global([data-part="ear2"]),
-:global(html.intro-hold.intro-hold) .hopper :global([data-part="ear2"]) {
+.hop :global([data-part="ear2"]) {
   animation-name: ear2;
   --at: 0.11s;
 }
-.hop :global([data-part="lid"]),
-:global(html.intro-hold.intro-hold) .hopper :global([data-part="lid"]) {
+.hop :global([data-part="lid"]) {
   animation: none;
 }
 /* reduced motion: the loading logo stands still (LoadingLogo.module.css fades it in softly) */

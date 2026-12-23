@@ -102,7 +102,7 @@ export default function TutorChat({
       </Head>
       {mounted && (
         <PortalDataProvider data={SIGNED_IN}>
-          <Chat rail={rail} alone={false} onTrail={setTrail} openWith={target} />
+          <Chat rail={rail} alone={false} onTrail={setTrail} openWith={target} peer="Student" />
         </PortalDataProvider>
       )}
     </div>

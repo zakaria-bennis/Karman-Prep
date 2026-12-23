@@ -1,8 +1,9 @@
 // ============================================================
 // POST /api/bookings/create
 //
-// Self-booking for Private 10 and Private 20 students. Flow:
-//   1. Clerk auth → 401
+// Self-booking for Private 10 and Private 20 students, by the student
+// or a parent connected to them (src/lib/bookings/family.ts). Flow:
+//   1. Clerk auth → 401, and who the session is for → 403
 //   2. Plan gate: only Private 10/20 self-book, else 403
 //   3. The tutor must be the student's own, on the calendar they bound
 //   4. Per-student lock and the 24-hour rate limit
@@ -22,13 +23,16 @@
 // that consume or release it stay consistent.
 //
 // Every refusal is one short plain sentence in `error`.
-// Email is NOT sent here — that's the Cal webhook's job.
+// The confirmation email goes out here or from the Cal webhook, whichever
+// is first (src/lib/bookings/emails.ts).
 // ============================================================
 
 import { NextRequest, NextResponse } from "next/server";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { accountEmail } from "@/lib/auth/account-email";
+import { emailBooked, loadBookingPeople } from "@/lib/bookings/emails";
+import { bookingFor, type BookingFor } from "@/lib/bookings/family";
 import { createBooking, CalAdapterError } from "@/lib/integrations/cal";
 import {
   enableMeetingRegistration,
@@ -37,12 +41,7 @@ import {
   ZoomAdapterError,
 } from "@/lib/integrations/zoom";
 import { createAdminClient } from "@/lib/supabase/server";
-import {
-  canSelfBook,
-  getActiveSubscription,
-  getUserUuidByClerkId,
-  insertBooking,
-} from "@/lib/supabase/queries/bookings";
+import { canSelfBook, getActiveSubscription, insertBooking } from "@/lib/supabase/queries/bookings";
 import { assignTokenToBooking } from "@/lib/supabase/queries/tokens";
 import { BOOKING, checkBook, isPack, lengthOf, refusal, zoneOr } from "@/lib/bookings/rules";
 import { dropLock, loadStudentBookings, othersOf, ownTutor, takeLock } from "@/lib/bookings/state";
@@ -54,23 +53,44 @@ import { createBookingBodySchema } from "../schemas";
  *  book/cancel/book/cancel infrastructure-spam pattern. */
 const MAX_BOOKINGS_PER_24H = 10;
 
+/** Whose name and email the tutor's calendar and Zoom take: the student's own, whoever is booking. */
+async function attendee(db: SupabaseClient, who: BookingFor) {
+  if (who.byParent) {
+    const { data, error } = await db
+      .from("users")
+      .select("first_name, last_name, email")
+      .eq("id", who.studentUuid)
+      .maybeSingle();
+    if (error) throw new Error(`student could not be read: ${error.message}`);
+    const s = data as {
+      first_name: string | null;
+      last_name: string | null;
+      email: string | null;
+    } | null;
+    return { first: s?.first_name ?? "", last: s?.last_name ?? "", email: s?.email ?? null };
+  }
+  const me = await currentUser();
+  return { first: me?.firstName ?? "", last: me?.lastName ?? "", email: accountEmail(me) };
+}
+
 export async function POST(req: NextRequest) {
   const { userId } = await auth();
   if (!userId) return say(401, SAY.signIn);
-
-  const sub = await getActiveSubscription(userId);
-  const pack = sub && canSelfBook(sub.tier) && isPack(sub.planId) ? sub.planId : null;
-  if (!pack) return refuse(refusal("plan"));
 
   const parsed = createBookingBodySchema.safeParse(await req.json().catch(() => ({})));
   if (!parsed.success) return say(400, SAY.body, { issues: parsed.error.issues });
   const body = parsed.data;
   const minutes = body.minutes ?? BOOKING.plainMinutes;
 
-  const studentUuid = await getUserUuidByClerkId(userId);
-  if (!studentUuid) return say(404, SAY.account);
-
   const db = createAdminClient() as unknown as SupabaseClient;
+  const who = await bookingFor(db, userId, body.studentId);
+  if (!who) return body.studentId ? say(403, SAY.notYours) : say(404, SAY.account);
+  const { studentUuid, clerkId } = who;
+
+  const sub = await getActiveSubscription(clerkId);
+  const pack = sub && canSelfBook(sub.tier) && isPack(sub.planId) ? sub.planId : null;
+  if (!pack) return refuse(refusal("plan"));
+
   const tutor = await ownTutor(db, studentUuid, body.tutorClerkId);
   if (!tutor) return say(403, "Sessions are booked with your own tutor.");
   if (tutor.eventTypeId !== String(body.eventTypeId))
@@ -96,7 +116,7 @@ export async function POST(req: NextRequest) {
 
     // The Schedule's rules, on the same ledger the page shows.
     const now = Date.now();
-    const state = await loadStudentBookings(db, { studentUuid, clerkId: userId, pack }, now, {
+    const state = await loadStudentBookings(db, { studentUuid, clerkId, pack }, now, {
       strict: true,
     });
     const verdict = checkBook({
@@ -110,10 +130,10 @@ export async function POST(req: NextRequest) {
     });
     if (!verdict.ok) return refuse(verdict);
 
-    const clerkUser = await currentUser();
+    const student = await attendee(db, who);
     const attendeeName =
-      [clerkUser?.firstName, clerkUser?.lastName].filter(Boolean).join(" ") || "Karman Student";
-    const attendeeEmail = accountEmail(clerkUser);
+      [student.first, student.last].filter(Boolean).join(" ") || "Karman Student";
+    const attendeeEmail = student.email;
     if (!attendeeEmail) {
       return say(400, "Your account has no email address. Add one in Settings, then try again.");
     }
@@ -133,7 +153,7 @@ export async function POST(req: NextRequest) {
           language: "en",
         },
         metadata: {
-          student_id: userId,
+          student_id: clerkId,
           plan_tier: "private",
         },
       });
@@ -158,8 +178,8 @@ export async function POST(req: NextRequest) {
         await enableMeetingRegistration(zoomMeetingId);
         const reg = await registerAttendee({
           meetingId: zoomMeetingId,
-          firstName: clerkUser?.firstName ?? attendeeName.split(" ")[0] ?? "Karman",
-          lastName: clerkUser?.lastName ?? "",
+          firstName: student.first || attendeeName.split(" ")[0] || "Karman",
+          lastName: student.last,
           email: attendeeEmail,
         });
         zoomJoinUrl = reg.join_url;
@@ -185,6 +205,8 @@ export async function POST(req: NextRequest) {
         zoom_start_url: null,
         scheduled_start: calResp.start,
         scheduled_end: calResp.end,
+        work_on: body.focus ?? [],
+        note: body.note || null,
       });
     } catch (err) {
       console.error("[api/bookings/create] supabase persist failed:", err);
@@ -200,11 +222,20 @@ export async function POST(req: NextRequest) {
       console.error("[api/bookings/create] token assignment failed:", err);
     }
 
+    // Cal's own message may have come before the session was saved here, and then it sends nothing. An
+    // email that fails never takes back a booked session.
+    try {
+      const people = await loadBookingPeople(row);
+      if (people) await emailBooked(row, people, body.timeZone);
+    } catch (err) {
+      console.error("[api/bookings/create] confirmation email failed:", err);
+    }
+
     return NextResponse.json({ booking: row }, { status: 201 });
   } catch (err) {
     console.error("[api/bookings/create] failed:", err);
     return say(500, SAY.broke);
   } finally {
-    await dropLock(db, studentUuid);
+    await dropLock(db, studentUuid, lock);
   }
 }

@@ -406,7 +406,7 @@ export default function OnboardingClient({
   const askWho = at === "hello" && (!sure || chose);
   const isLast = at === "plan";
 
-  // The valley is flown on with each answer (SiteValley), from the home page's haze down to the sea.
+  // The valley is flown on with each answer (SiteValley), from where the home page opens to its far end.
   const flown = flownAt(step, STEPS.length);
   useEffect(() => {
     const ks = document.getElementById("ks");

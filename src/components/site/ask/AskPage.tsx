@@ -88,7 +88,7 @@ export default function AskPage({
   const add = (from: Msg["from"], text: string) =>
     setMsgs((was) => [...was, { id: next.current++, from, text }]);
 
-  const ask = async (question: string) => {
+  const ask = async (question: string, typed = false) => {
     if (!question || waiting) return;
     const known = topics.flatMap((t) => t.items).find(([q]) => plain(q) === plain(question));
     add("visitor", known?.[0] ?? question);
@@ -99,8 +99,9 @@ export default function AskPage({
       add("karman", known[1]);
     } else {
       add("karman", await askKarman(question, msgs, words, email));
-      field.current?.focus();
     }
+    // back to the field for the next one: Send was switched off meanwhile, which drops the focus
+    if (typed) field.current?.focus();
     setWaiting(false);
   };
 
@@ -129,7 +130,7 @@ export default function AskPage({
           words={words}
           draft={draft}
           onDraft={setDraft}
-          onSend={() => void ask(draft.trim())}
+          onSend={() => void ask(draft.trim(), true)}
           waiting={waiting}
           box={box}
           field={field}
@@ -146,7 +147,8 @@ export default function AskPage({
       <ul className="fa-list" key={topic}>
         {topics[topic].items.map(([q], i) => (
           <li key={q} style={{ animationDelay: `${i * 35}ms` }}>
-            <button type="button" onClick={() => void ask(q)} disabled={waiting}>
+            {/* never switched off for real while Karman types: that would drop the keyboard's place */}
+            <button type="button" onClick={() => void ask(q)} aria-disabled={waiting || undefined}>
               {q}
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" />

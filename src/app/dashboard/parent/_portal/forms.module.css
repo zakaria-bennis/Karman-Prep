@@ -144,6 +144,23 @@
     inset 0 0 0 1px var(--glass-edge);
 }
 
+/* the calendar, with its times beside it on a wide screen; it scrolls inside itself on a short one */
+.sheet[data-wide] {
+  max-width: 860px;
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.sheet:focus {
+  outline: none;
+}
+
+.sheetForm {
+  display: grid;
+  gap: 16px;
+}
+
 .sheetTitle {
   font-size: 20px;
   font-weight: 600;

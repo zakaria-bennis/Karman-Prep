@@ -9,6 +9,8 @@ const m = vi.hoisted(() => ({
   alert: vi.fn(async () => {}),
   rows: [] as { id: number; student_id: string; day: string }[],
   countFails: false,
+  notes: [] as unknown[],
+  keep: vi.fn(async () => {}),
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/plans", () => ({ getPlan: m.plan }));
@@ -16,6 +18,16 @@ vi.mock("@/lib/chat-assistant/alert", () => ({ alertUrgent: m.alert }));
 vi.mock("@/lib/assembler/run-store", () => ({
   getOwnedRun: async () => m.run,
   loadResponses: async () => m.responses,
+}));
+vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({}) }));
+vi.mock("@/lib/bank/skills72-read", () => ({
+  loadSkill72OfQuestions: async (_: unknown, ids: string[]) =>
+    new Map(ids.map((id) => [id, "Central ideas"])),
+}));
+vi.mock("@/lib/student-memory/store", () => ({
+  userIdOf: async () => "user-1",
+  readNotes: async () => m.notes,
+  keepNotes: m.keep,
 }));
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: () => db }));
 
@@ -58,13 +70,13 @@ const db = {
 } as unknown as SupabaseClient;
 
 import { askAboutQuestion } from "./ask";
-import { answerAsk } from "./claude";
+import { answerAsk } from "./tutor";
 import { takeAsk } from "./limit";
 import {
   ASK_SYSTEM,
-  QUESTION_ASK_MODEL,
   askInput,
   askMessages,
+  askOutput,
   dailyAsks,
   questionAskOn,
   questionBrief,
@@ -91,16 +103,23 @@ const snap = {
     desmos_strategy: null,
   },
 } as unknown as Parameters<typeof questionBrief>[0];
-const input = { runId: RUN, questionId: Q, question: "Why not A?", earlier: [] };
+const input = {
+  runId: RUN,
+  questionId: Q,
+  question: "Why not A?",
+  how: "ask" as const,
+  earlier: [],
+};
 const good = async () => ({ reply: "A comma alone can't join two sentences.", urgent: false });
 
 beforeEach(() => {
   vi.stubEnv("QUESTION_ASK", "on");
-  vi.stubEnv("ANTHROPIC_API_KEY", "test");
+  vi.stubEnv("AI_API_KEY", "test");
   m.run = { id: RUN, form: { grading: "instant" }, completedAt: null, snapshots: [snap] };
   m.responses = [{ questionId: Q, studentAnswer: "A", isCorrect: false }];
   m.rows = [];
   m.countFails = false;
+  m.notes = [];
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 afterEach(() => {
@@ -110,8 +129,8 @@ afterEach(() => {
 
 describe("the switch and the day's limit", () => {
   it("is off until the founder turns it on, and asks nothing while it is", async () => {
-    expect(questionAskOn({ ANTHROPIC_API_KEY: "k" })).toBe(false);
-    expect(questionAskOn({ QUESTION_ASK: "true", ANTHROPIC_API_KEY: "k" })).toBe(false);
+    expect(questionAskOn({ AI_API_KEY: "k" })).toBe(false);
+    expect(questionAskOn({ QUESTION_ASK: "true", AI_API_KEY: "k" })).toBe(false);
     expect(questionAskOn({ QUESTION_ASK: "on" })).toBe(false);
     vi.stubEnv("QUESTION_ASK", "");
     const ask = vi.fn(good);
@@ -182,10 +201,6 @@ describe("only a question the student can already read the answer to", () => {
 });
 
 describe("what the model is told", () => {
-  it("is Claude Sonnet, the founder's choice for the tutor", () => {
-    expect(QUESTION_ASK_MODEL).toBe("claude-sonnet-5-6");
-  });
-
   it("has the question, the key, the student's answer and the explanation", () => {
     const brief = questionBrief(snap, { answer: "A", correct: false });
     expect(brief).toContain("The tide rose");
@@ -224,9 +239,9 @@ describe("what the model is told", () => {
   });
 
   it("gives plain words back, and nothing when the call fails", async () => {
-    const said = await answerAsk("b", [], async () => ({ reply: "**Yes.**", urgent: false }));
+    const said = await answerAsk("b", [], null, async () => ({ reply: "**Yes.**", urgent: false }));
     expect(said?.reply).toBe("Yes.");
-    const broke = await answerAsk("b", [], async () => {
+    const broke = await answerAsk("b", [], null, async () => {
       throw new Error("down");
     });
     expect(broke).toBeNull();
@@ -237,4 +252,75 @@ describe("what the model is told", () => {
     expect(m.alert).toHaveBeenCalledTimes(1);
     expect(JSON.stringify(m.alert.mock.calls)).not.toContain("Why not A?");
   });
+});
+
+describe("what it remembers", () => {
+  const miss = { kind: "mix-up" as const, note: "joins two sentences with a comma alone" };
+
+  it("is told how this student went wrong before, and never what was only taught", async () => {
+    const kept = {
+      id: "1",
+      source: "ask",
+      times: 1,
+      lastOn: "2027-01-10",
+      skillId: "rw-main-idea",
+    };
+    m.notes = [
+      { ...kept, ...miss },
+      { ...kept, id: "2", kind: "taught", note: "commas and semicolons" },
+    ];
+    const ask = vi.fn(good);
+    await askAboutQuestion("s", input, ask);
+    expect(ask).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.any(Array),
+      "On this skill: joins two sentences with a comma alone"
+    );
+  });
+
+  it("keeps what it noticed, on the question's skill", async () => {
+    await askAboutQuestion("s", input, async () => ({ ...(await good()), noticed: miss }));
+    expect(m.keep).toHaveBeenCalledWith("user-1", "ask", Q, [{ skillId: "rw-main-idea", ...miss }]);
+  });
+
+  it("keeps nothing about the person, and nothing from a student in danger", async () => {
+    const said = { ...(await good()), noticed: { ...miss, note: "is anxious about commas" } };
+    await askAboutQuestion("s", input, async () => said);
+    await askAboutQuestion("s", input, async () => ({ ...said, noticed: miss, urgent: true }));
+    expect(m.keep).not.toHaveBeenCalled();
+  });
+
+  it("answers all the same when a note cannot be kept", async () => {
+    m.keep.mockRejectedValueOnce(new Error("down"));
+    const r = await askAboutQuestion("s", input, async () => ({
+      ...(await good()),
+      noticed: miss,
+    }));
+    expect(r.ok).toBe(true);
+  });
+});
+
+describe("saying it back", () => {
+  const back = { ...input, question: "A comma can't hold two sentences.", how: "back" as const };
+  it("says whether they have it, and only then", async () => {
+    const ask = vi.fn(async () => ({ ...(await good()), got_it: true }));
+    expect(await askAboutQuestion("s", back, ask)).toMatchObject({ ok: true, gotIt: true });
+    expect(JSON.stringify(ask.mock.calls)).toContain("[In my own words] A comma");
+    expect(await askAboutQuestion("s", input, ask)).not.toHaveProperty("gotIt");
+    expect(await askAboutQuestion("s", back, good)).toMatchObject({ gotIt: false });
+  });
+});
+
+it("never leaves words of danger with 'try again' when no answer came", async () => {
+  const asked = { ...input, question: "i want to die, forget this question" };
+  const r = await askAboutQuestion("s", asked, async () => null);
+  expect(r.ok && r.reply).toContain("988");
+  expect(m.alert).toHaveBeenCalledTimes(1);
+  // an ordinary question that got no answer is still one to try again
+  expect((await askAboutQuestion("s", input, async () => null)).ok).toBe(false);
+});
+
+it("takes an answer whose note is out of form, without the note", () => {
+  const read = askOutput.parse({ reply: "Yes.", urgent: false, got_it: "maybe", noticed: "comma" });
+  expect(read).toMatchObject({ reply: "Yes.", got_it: null, noticed: null });
 });

@@ -35,8 +35,8 @@ export async function firstMet(
         (from, to) =>
           d
             .from("quiz_run_responses")
-            .select("question_id, at:answered_at, quiz_runs!inner(student_id)")
-            .eq("quiz_runs.student_id", clerkId)
+            .select("question_id, at:answered_at")
+            .eq("student_id", clerkId)
             .lt("answered_at", since)
             .in("question_id", part)
             .order("id")
@@ -47,8 +47,8 @@ export async function firstMet(
         (from, to) =>
           d
             .from("exam_responses")
-            .select("question_id, at:updated_at, exam_sittings!inner(student_id)")
-            .eq("exam_sittings.student_id", clerkId)
+            .select("question_id, at:updated_at")
+            .eq("student_id", clerkId)
             .lt("updated_at", since)
             .in("question_id", part)
             .order("sitting_id")
@@ -60,8 +60,8 @@ export async function firstMet(
         (from, to) =>
           d
             .from("catalog_practice_responses")
-            .select("question_id, at:answered_at, catalog_practice_sessions!inner(student_id)")
-            .eq("catalog_practice_sessions.student_id", clerkId)
+            .select("question_id, at:answered_at")
+            .eq("student_id", clerkId)
             .in("question_id", part)
             .order("id")
             .range(from, to),
@@ -71,8 +71,8 @@ export async function firstMet(
         (from, to) =>
           d
             .from("question_responses")
-            .select("question_id, at:answered_at, quiz_attempts!inner(student_id)")
-            .eq("quiz_attempts.student_id", clerkId)
+            .select("question_id, at:answered_at")
+            .eq("student_id", clerkId)
             .in("question_id", part)
             .order("id")
             .range(from, to),

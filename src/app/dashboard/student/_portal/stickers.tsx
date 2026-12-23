@@ -164,7 +164,10 @@ const ART: Record<StickerName, ReactNode> = {
         {book(7.8, 8, 4.2, GREEN)}
       </g>
       <g data-move="book" data-n="2">
-        <g data-move="stand">{book(17, 6.9, 4, BLUE)}</g>
+        {/* tipped over wherever it is drawn; the menu stands it up when its row is hovered */}
+        <g data-move="stand" transform="rotate(-21 17 19.7)">
+          {book(17, 6.9, 4, BLUE)}
+        </g>
       </g>
       <path d="M2 20.500h20" />
     </>

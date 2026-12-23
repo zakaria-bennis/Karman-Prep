@@ -7,6 +7,9 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/admin-guard";
 import { adb } from "@/lib/admin/portal/db";
+import { welcomeKarmanTutor } from "@/lib/mail/tutor";
+import { postNow } from "@/lib/mail/post";
+import { appUrl, later } from "@/lib/reserve/notify";
 import { exactly } from "@/lib/db/exact-email";
 import { effectivePlan, mapGrant, mapSubscription } from "@/lib/admin/plans";
 import type { Row } from "@/lib/admin/portal/db";
@@ -140,9 +143,38 @@ export async function setRole(input: unknown): Promise<PersonActionResult> {
   return run(roleSchema, input, async ({ userId, role }: z.infer<typeof roleSchema>, admin) => {
     if (userId === admin.userId && role !== "admin")
       throw new Refused("You cannot take away your own admin role.");
+    if (role !== "tutor" && role !== "admin") {
+      // a tutor who leaves hands over first: their classes and students would be left with nobody
+      const [classes, students] = await Promise.all([
+        adb().from("cohorts").select("id").eq("tutor_user_id", userId).neq("status", "completed"),
+        adb()
+          .from("tutor_assignments")
+          .select("id")
+          .eq("tutor_user_id", userId)
+          .is("ended_at", null),
+      ]);
+      const failed = classes.error ?? students.error;
+      if (failed) throw new Error(failed.message);
+      const left = (classes.data?.length ?? 0) + (students.data?.length ?? 0);
+      if (left) throw new Refused("Give their classes and students to another tutor first.");
+    }
     const { error } = await adb().from("users").update({ role }).eq("id", userId);
     if (error) throw new Error(error.message);
+    if (role === "tutor") later(() => welcomeTeam(userId));
     return "Role changed.";
+  });
+}
+
+/** Their first email as one of Karman's tutors: once, and only while its switch is on. */
+async function welcomeTeam(userId: string) {
+  const { data } = await adb().from("users").select("email, first_name").eq("id", userId).single();
+  if (!data) return;
+  await postNow({
+    id: "tutor/welcome-team",
+    about: "role",
+    userId,
+    to: data.email,
+    mail: welcomeKarmanTutor({ first: data.first_name ?? "tutor", url: `${appUrl()}/tutor` }),
   });
 }
 

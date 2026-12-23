@@ -1,27 +1,17 @@
-// ============================================================
-// Booking-flow transactional emails.
-//
-// Each function:
-//   1. Builds a .ics calendar invite (REQUEST or CANCEL)
-//   2. Renders the React Email template to HTML
-//   3. Sends via Resend with the .ics attached as base64
-//
-// Recipients = student + every linked parent. Parent emails are
-// resolved by the caller (the Cal webhook handler) so this module
-// stays free of Supabase queries.
-// ============================================================
-
-import { render } from "@react-email/components";
-import { resend, FROM } from "./client";
-import { sendCheckedEmail } from "./send-checked-email";
+// The emails about one session: booked, moved, canceled. The student gets the student's words and each
+// parent their own (src/lib/mail), all with the calendar invite. The caller looks up the people, so nothing
+// here reads the database. Server only.
 import { buildBookingIcs } from "@/lib/ics/builder";
-import { BookingConfirmation, type BookingConfirmationProps } from "@/emails/BookingConfirmation";
-import { BookingCancellation, type BookingCancellationProps } from "@/emails/BookingCancellation";
-import { BookingReschedule, type BookingRescheduleProps } from "@/emails/BookingReschedule";
+import type { Mail } from "@/lib/mail/mail";
+import * as parent from "@/lib/mail/parent";
+import { sendMail } from "@/lib/mail/send";
+import { momentAt, sessionAt } from "@/lib/mail/session-at";
+import * as student from "@/lib/mail/student";
+import { appUrl } from "@/lib/reserve/notify";
 import type { BookingPlanTier } from "@/lib/supabase/queries/bookings";
 
 interface BaseCtx {
-  /** cal_booking_uid — stable across reschedules so .ics events update in place. */
+  /** cal_booking_uid: stays the same when a session moves, so the calendar event moves too. */
   uid: string;
   studentEmail: string;
   studentFirstName: string;
@@ -31,46 +21,15 @@ interface BaseCtx {
   start: Date;
   end: Date;
   meetingUrl?: string | null;
-  /** IANA TZ for date/time formatting (e.g. America/New_York). */
+  /** The time zone the times are said in, "America/New_York". */
   timeZone: string;
 }
 
 const ORGANIZER_EMAIL = process.env.RESEND_FROM_EMAIL || "hello@karmanprep.com";
 
-function formatDate(d: Date, tz: string): string {
-  return new Intl.DateTimeFormat("en-US", {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-    timeZone: tz,
-  }).format(d);
-}
-
-function formatTime(d: Date, tz: string): string {
-  return new Intl.DateTimeFormat("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-    timeZoneName: "short",
-    timeZone: tz,
-  }).format(d);
-}
-
-function recipients(ctx: BaseCtx): string[] {
-  return [ctx.studentEmail, ...ctx.parentEmails.filter((e) => e && e !== ctx.studentEmail)];
-}
-
-function icsAttachment(filename: string, ics: string) {
-  return {
-    filename,
-    content: Buffer.from(ics).toString("base64"),
-  };
-}
-
-// ─────────────────────────────────────────────────────────────
-// Confirmation
-// ─────────────────────────────────────────────────────────────
-export async function sendBookingConfirmation(ctx: BaseCtx) {
+/** The student's first: refused, it throws and the caller queues the lot. A parent's copy that fails after
+ *  that is logged, never retried, so the student is not written to twice. */
+async function sendAll(ctx: BaseCtx, how: "REQUEST" | "CANCEL", mine: Mail, theirs: Mail) {
   const ics = buildBookingIcs(
     {
       uid: ctx.uid,
@@ -81,106 +40,66 @@ export async function sendBookingConfirmation(ctx: BaseCtx) {
       meetingUrl: ctx.meetingUrl,
       organizerEmail: ORGANIZER_EMAIL,
     },
-    "REQUEST"
+    how
   );
-
-  const props: BookingConfirmationProps = {
-    studentFirstName: ctx.studentFirstName,
-    tutorName: ctx.tutorName,
-    sessionDate: formatDate(ctx.start, ctx.timeZone),
-    sessionTime: formatTime(ctx.start, ctx.timeZone),
-    joinUrl: ctx.meetingUrl ?? "",
-  };
-  const html = await render(BookingConfirmation(props));
-
-  return sendCheckedEmail(resend, {
-    from: FROM,
-    to: recipients(ctx),
-    subject: "Your Karman Session is Confirmed",
-    html,
-    attachments: [icsAttachment("session.ics", ics)],
-  });
-}
-
-// ─────────────────────────────────────────────────────────────
-// Cancellation
-// ─────────────────────────────────────────────────────────────
-export async function sendBookingCancellation(
-  ctx: BaseCtx & {
-    withinWindow: boolean;
-    creditForfeited: boolean;
-    planTier: BookingPlanTier;
+  const attachments = [
+    {
+      filename: how === "CANCEL" ? "cancellation.ics" : "session.ics",
+      content: Buffer.from(ics).toString("base64"),
+    },
+  ];
+  // switched off is not sent: it stays in the queue
+  if (!(await sendMail(ctx.studentEmail, mine, { attachments }))) throw new Error("email is off");
+  const parents = new Set(ctx.parentEmails.filter((e) => e && e !== ctx.studentEmail));
+  for (const to of parents) {
+    await sendMail(to, theirs, { attachments }).catch((e) =>
+      console.error("[bookings] a parent's copy was not sent", e)
+    );
   }
-) {
-  const ics = buildBookingIcs(
-    {
-      uid: ctx.uid,
-      studentName: ctx.studentFullName,
-      tutorName: ctx.tutorName,
-      start: ctx.start,
-      end: ctx.end,
-      meetingUrl: ctx.meetingUrl,
-      organizerEmail: ORGANIZER_EMAIL,
-    },
-    "CANCEL"
-  );
-
-  const props: BookingCancellationProps = {
-    studentFirstName: ctx.studentFirstName,
-    tutorName: ctx.tutorName,
-    sessionDate: formatDate(ctx.start, ctx.timeZone),
-    sessionTime: formatTime(ctx.start, ctx.timeZone),
-    withinWindow: ctx.withinWindow,
-    creditForfeited: ctx.creditForfeited,
-    planTier: ctx.planTier,
-  };
-  const html = await render(BookingCancellation(props));
-
-  return sendCheckedEmail(resend, {
-    from: FROM,
-    to: recipients(ctx),
-    subject: "Your Karman Session Has Been Cancelled",
-    html,
-    attachments: [icsAttachment("cancellation.ics", ics)],
-  });
 }
 
-// ─────────────────────────────────────────────────────────────
-// Reschedule
-// ─────────────────────────────────────────────────────────────
-export async function sendBookingReschedule(ctx: BaseCtx & { oldStart: Date }) {
-  // Reschedule uses METHOD:REQUEST with the same UID — calendar
-  // clients update the existing event in place rather than
-  // creating a duplicate.
-  const ics = buildBookingIcs(
-    {
-      uid: ctx.uid,
-      studentName: ctx.studentFullName,
-      tutorName: ctx.tutorName,
-      start: ctx.start,
-      end: ctx.end,
-      meetingUrl: ctx.meetingUrl,
-      organizerEmail: ORGANIZER_EMAIL,
-    },
-    "REQUEST"
+const base = (ctx: BaseCtx) => ({
+  first: ctx.studentFirstName === "there" ? null : ctx.studentFirstName,
+  // "there" is what the callers say when the account has no name
+  student: ctx.studentFirstName === "there" ? "Your student" : ctx.studentFirstName,
+  tutor: ctx.tutorName,
+  session: sessionAt(ctx.start, ctx.end, ctx.timeZone),
+  joinUrl: ctx.meetingUrl ?? null,
+});
+const parentUrl = () => `${appUrl()}/dashboard/parent`;
+
+export async function sendBookingConfirmation(ctx: BaseCtx) {
+  const b = base(ctx);
+  await sendAll(
+    ctx,
+    "REQUEST",
+    student.booked(b),
+    parent.sessionNews({ ...b, kind: "booked", url: parentUrl() })
   );
+}
 
-  const props: BookingRescheduleProps = {
-    studentFirstName: ctx.studentFirstName,
-    tutorName: ctx.tutorName,
-    oldSessionDate: formatDate(ctx.oldStart, ctx.timeZone),
-    oldSessionTime: formatTime(ctx.oldStart, ctx.timeZone),
-    newSessionDate: formatDate(ctx.start, ctx.timeZone),
-    newSessionTime: formatTime(ctx.start, ctx.timeZone),
-    joinUrl: ctx.meetingUrl ?? "",
-  };
-  const html = await render(BookingReschedule(props));
+export async function sendBookingReschedule(ctx: BaseCtx & { oldStart: Date }) {
+  const b = base(ctx);
+  const was = momentAt(ctx.oldStart, ctx.timeZone);
+  await sendAll(
+    ctx,
+    "REQUEST",
+    student.moved({ ...b, was }),
+    parent.sessionNews({ ...b, was, kind: "moved", url: parentUrl() })
+  );
+}
 
-  return sendCheckedEmail(resend, {
-    from: FROM,
-    to: recipients(ctx),
-    subject: "Your Karman Session Has Been Rescheduled",
-    html,
-    attachments: [icsAttachment("session.ics", ics)],
-  });
+export async function sendBookingCancellation(
+  ctx: BaseCtx & { withinWindow: boolean; creditForfeited: boolean; planTier: BookingPlanTier }
+) {
+  const b = base(ctx);
+  // only a package is counted in hours
+  const counted = ctx.planTier === "private" || ctx.planTier === "elite";
+  const hours = !counted ? null : ctx.creditForfeited ? "used" : "kept";
+  await sendAll(
+    ctx,
+    "CANCEL",
+    student.canceled({ ...b, hours, url: `${appUrl()}/dashboard/student?page=schedule` }),
+    parent.sessionNews({ ...b, hours, kind: "canceled", url: parentUrl() })
+  );
 }

@@ -51,7 +51,8 @@ export function Bar({
 /** Karman is typing: three dots in a grey bubble. */
 export function Dots({ label }: { label: string }) {
   return (
-    <p className="chat-a chat-dots" aria-label={label}>
+    <p className="chat-a chat-dots">
+      <span className="sr">{label}</span>
       <i />
       <i />
       <i />

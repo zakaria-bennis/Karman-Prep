@@ -11,6 +11,8 @@ export interface Act {
   run: (fn: () => Promise<Result>, after?: (r: Result) => void) => void;
   pending: boolean;
   problem: string | null;
+  /** Opened again: what went wrong last time is not said about this one. */
+  clear: () => void;
 }
 
 export function useAct(): Act {
@@ -32,7 +34,7 @@ export function useAct(): Act {
       after?.(r);
     });
   };
-  return { run, pending, problem };
+  return { run, pending, problem, clear: () => setProblem(null) };
 }
 
 /** Why the last press did not work, or nothing. */

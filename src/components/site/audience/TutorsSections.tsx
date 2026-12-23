@@ -1,28 +1,29 @@
 // The For tutors page (founder, 2026-11-11: every page in the home page's world). It sells the Tutor
 // affiliate plan to independent tutors. Three screens on a desktop, in the SAT Program page's language:
-// 1, the offer and a sum of what it costs per student (TutorMath); 2, what the tutor gets, beside every
-// student at a glance (portals/Roster.tsx, made-up students, labelled as such); 3, what the students
-// get beside the close. Every price comes from offer.ts; words from site-copy.ts sections 111 to 114 and
-// 142 to 144.
+// 1, the offer beside the portal on a MacBook, with the email to the parents on a phone at its foot; 2, the five things a tutor asks for (founder,
+// 2026-12-22), each with its own real screen of the portal (PortalTour); 3, what the students get beside
+// the close. The screens are the portal itself over made-up students (scripts/dev/tutor-page-shots.mjs).
+// Every price comes from offer.ts; words from site-copy.ts sections 111 to 114, 142 and 144.
 import { Arrow, Btn } from "@/components/site/parts";
-import { CONTACT, TUTOR_AFFILIATE_PLAN as TA } from "@/lib/marketing/offer";
+import MacFrame from "@/components/site/MacFrame";
+import PhoneFrame, { PhoneStatus } from "@/components/site/PhoneFrame";
+import { ROUTES } from "@/components/site/routes";
+import { CONTACT } from "@/lib/marketing/offer";
 import { list, pairs, section } from "@/lib/marketing/site-copy";
-import { Moves, TickCard } from "./bits";
-import Roster from "@/components/site/portals/Roster";
-import { WALL } from "@/components/site/portals/sample";
-import TutorMath from "./TutorMath";
+import { TickCard } from "./bits";
+import PortalTour from "./PortalTour";
 
 export default function TutorsSections({ start }: { start: string }) {
   const open = section(111);
   const theirs = section(112);
   const yours = section(113);
   const close = section(114);
-  const sum = section(142);
-  const dash = section(143);
+  const screens = section(142);
+  const [onMac, onPhone] = list(screens.opening);
   const teach = section(144);
   return (
     <>
-      {/* 1. The offer, and what it costs per student */}
+      {/* 1. The offer, beside the portal */}
       <section className="pg-hero au-hero" id="top">
         <div className="mist" aria-hidden="true" />
         <div className="pg-in pg-two">
@@ -32,7 +33,7 @@ export default function TutorsSections({ start }: { start: string }) {
             <div className="pg-close">
               <div className="go-row">
                 <Btn label={open.button} href={start} />
-                <a className="more" href="#dash">
+                <a className="more" href="#portal">
                   {open["second button"]}
                   <Arrow />
                 </a>
@@ -40,38 +41,49 @@ export default function TutorsSections({ start }: { start: string }) {
               <p className="fine">{open["button note"]}</p>
             </div>
           </div>
-          <TutorMath
-            monthly={TA.monthly}
-            max={TA.maxStudents}
-            start={Math.min(20, TA.maxStudents)}
-            w={{
-              ask: sum.ask,
-              unit: sum.unit,
-              per: sum.per,
-              note: sum.note,
-            }}
-          />
+          <div className="au-set">
+            <MacFrame>
+              <img
+                src="/site/tutors/prepare-desk.webp"
+                alt={onMac}
+                width={1240}
+                height={802}
+                decoding="async"
+              />
+            </MacFrame>
+            <PhoneFrame>
+              <div className="scr-host">
+                <PhoneStatus />
+                <img
+                  src="/site/tutors/parents-phone.webp"
+                  alt={onPhone}
+                  width={320}
+                  height={701}
+                  decoding="async"
+                />
+              </div>
+            </PhoneFrame>
+          </div>
         </div>
       </section>
 
-      {/* 2. What the tutor gets, beside the dashboard */}
-      <section className="sect pg-sect" id="dash" aria-labelledby="dash-h">
+      {/* 2. What the tutor gets, each on its own screen */}
+      <section className="sect pg-sect" id="portal" aria-labelledby="portal-h">
         <div className="mist" aria-hidden="true" />
-        <div className="pg-in rv">
-          <Roster
-            kind="tutor"
-            count={WALL}
-            seed={7}
-            groups={list(dash.groups)}
-            showAll={dash["show all"]}
-            heading={dash.headline}
-            sample={dash.sample}
-          >
-            <div className="pg-say">
-              <h2 id="dash-h">{yours.headline}</h2>
-              <Moves rows={pairs(yours.rows)} />
-            </div>
-          </Roster>
+        <div className="pg-in au-tour rv">
+          <h2 id="portal-h">{yours.headline}</h2>
+          <PortalTour
+            rows={pairs(yours.rows)}
+            alts={list(screens.screens)}
+            label={yours.headline}
+          />
+          <p className="au-under">
+            <span className="pg-small">{screens.sample}</span>
+            <a className="more" href={ROUTES.research}>
+              {yours["research link"]}
+              <Arrow />
+            </a>
+          </p>
         </div>
       </section>
 
@@ -91,7 +103,6 @@ export default function TutorsSections({ start }: { start: string }) {
               <div className="go-row">
                 <Btn label={close.button} href={start} />
               </div>
-              <p className="pg-small">{open["button note"]}</p>
             </div>
             <p className="au-teach">
               {teach.text}{" "}

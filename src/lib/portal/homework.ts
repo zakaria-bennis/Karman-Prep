@@ -25,7 +25,14 @@ export type RealWork = Work & { from: number; href: string | null };
 export interface RealHomework {
   work: RealWork[];
   /** Live classes and 1:1 sessions ahead and just past: days from today, the time, the start. */
-  classes: { from: number; time: string; at: number; joinUrl: string | null }[];
+  classes: {
+    from: number;
+    time: string;
+    at: number;
+    joinUrl: string | null;
+    /** An outside tutor's own session, drawn on the student's own clock: how long it is. */
+    minutes?: number;
+  }[];
   dailyDone: boolean;
   challengeDone: boolean;
   /** The cohort's week now, and how many it has; a Private student has no count of weeks. */
@@ -139,6 +146,19 @@ const timeFormat = new Intl.DateTimeFormat("en-US", {
   minute: "2-digit",
   timeZone: "America/Chicago",
 });
+
+/** An outside tutor's sessions with this student, as Homework shows them (tutor_own_sessions). */
+export const sessionsOf = (
+  own: readonly { start: string; end: string; join: string | null }[],
+  todayKey: string
+): RealHomework["classes"] =>
+  own.map((s) => ({
+    from: between(todayKey, dayKey(s.start)),
+    time: timeFormat.format(new Date(s.start)),
+    at: Date.parse(s.start),
+    joinUrl: s.join,
+    minutes: Math.round((Date.parse(s.end) - Date.parse(s.start)) / 60_000),
+  }));
 
 export async function loadHomework(
   db: SupabaseClient,

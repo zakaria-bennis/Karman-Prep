@@ -151,6 +151,28 @@ describe("the Assign screen", () => {
     expect(skills[3]).toHaveAttribute("aria-pressed", "false");
   });
 
+  it("finds any skill by its name, and keeps it once ticked and the search is cleared", async () => {
+    show("u-leo");
+    const field = await screen.findByLabelText("Find any skill");
+    const other = SKILLS72[40];
+    fireEvent.change(field, { target: { value: other.name } });
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${other.name}`) }));
+    fireEvent.change(field, { target: { value: "" } });
+    expect(screen.getByRole("button", { name: new RegExp(`^${other.name}`) })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+  });
+
+  it("says when no skill has the name typed, and nothing once one does", async () => {
+    show("u-leo");
+    const field = await screen.findByLabelText("Find any skill");
+    fireEvent.change(field, { target: { value: "zzzz" } });
+    expect(screen.getByText("No skill by that name.")).toBeInTheDocument();
+    fireEvent.change(field, { target: { value: SKILLS72[40].name } });
+    expect(screen.queryByText("No skill by that name.")).toBeNull();
+  });
+
   it("lets the tutor pick another exam, but not one already taken", async () => {
     show();
     fireEvent.click(await screen.findByRole("button", { name: "Change" }));

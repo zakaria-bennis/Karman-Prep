@@ -1,7 +1,7 @@
 /*
  * The tutor's Assign screen (Assign.tsx): who on the left, their numbers, weak spots, exam and due
  * date on the right. On the tutor portal's glass and tokens (tutor.module.css); a skill to tick is the
- * row of Teach next (student.module.css), with a check in its ring.
+ * row of Next lesson (student.module.css), with a check in its ring.
  */
 .cols {
   display: grid;
@@ -54,6 +54,7 @@
 
 .person small {
   margin-top: 2px;
+  white-space: normal;
   font-size: 13px;
   font-weight: 500;
 }
@@ -170,7 +171,7 @@
   font-weight: 500;
 }
 
-/* a row that is ticked: a skill in its subject's color, as in Teach next, or the exam */
+/* a row that is ticked: a skill in its subject's color, as in Next lesson, or the exam */
 .row {
   --kind: var(--rw);
   display: grid;

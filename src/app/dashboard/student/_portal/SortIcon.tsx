@@ -1,11 +1,12 @@
 // The picture that says what sort of work a piece of Homework is: a skill, cards, a trial, a lesson, a
-// review or a strategy quiz. On its own so the school portal draws the same picture without the rest of
+// review or a strategy quiz; and, where a tutor sees what was missed, the Daily 10, the
+// Challenge, Endless and a full-length exam. On its own so the school portal draws the same picture without the rest of
 // Homework.
 import type { Sort } from "./homeworkData";
 import styles from "./homework.module.css";
 
 /** A small picture for each sort of work, so its name need not be written. */
-export function SortIcon({ sort }: { sort: Sort }) {
+export function SortIcon({ sort }: { sort: Sort | "daily" | "challenge" | "endless" | "exam" }) {
   return (
     <svg
       className={styles.sort}
@@ -41,6 +42,29 @@ export function SortIcon({ sort }: { sort: Sort }) {
           <circle cx="14" cy="16" r="9" />
           <path d="M11 3.500h6M14 3.500V7" />
           <path d="M14 16V10.500" data-part="hand" />
+        </>
+      )}
+      {sort === "daily" && (
+        // a sun
+        <>
+          <circle cx="14" cy="14" r="5" data-fill />
+          <path d="M14 3.500v2.700M14 21.800v2.700M3.500 14h2.700M21.800 14h2.700M6.600 6.600l1.900 1.900M19.500 19.500l1.900 1.900M6.600 21.400l1.900-1.900M19.500 8.500l1.900-1.900" />
+        </>
+      )}
+      {sort === "challenge" && (
+        // a bolt
+        <path d="M15.500 3.500L6.500 15.500h6l-1 9 9.500-12.500h-6.500z" data-fill />
+      )}
+      {sort === "endless" && (
+        // a loop with no end
+        <path d="M9 9.500c-2.700 0-4.700 2-4.700 4.500s2 4.500 4.700 4.500c4.500 0 5.500-9 10-9 2.700 0 4.700 2 4.700 4.500s-2 4.500-4.700 4.500c-4.500 0-5.500-9-10-9z" />
+      )}
+      {sort === "exam" && (
+        // a paper with another behind it, seen only where it shows
+        <>
+          <path d="M9.500 4.500h11A2.500 2.500 0 0 1 23 7v12.500" />
+          <rect x="5" y="8" width="14" height="16" rx="2.500" data-fill />
+          <path d="M8.800 13h6.400M8.800 16.500h6.400M8.800 20h3.500" />
         </>
       )}
       {sort === "lesson" && (

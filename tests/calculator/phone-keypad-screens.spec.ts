@@ -8,9 +8,8 @@
 // - The page Safari or Chrome gives with its bars showing (SAFARI below): the 123 page, to see
 //   which phones get 49, a shorter key, or the usual 36 in real use.
 // - At 900 px with a mouse: the tray that must never change.
-// Everything goes to calculator-screens/, with measurements.json beside the pictures. GitHub's
-// calculator-screens job uploads the folder. Nothing here is retried: every wait is on a real
-// signal.
+// Everything goes to calculator-screens/, with measurements.json beside the pictures. Nothing here
+// is retried: every wait is on a real signal.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";

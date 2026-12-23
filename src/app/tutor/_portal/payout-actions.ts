@@ -33,7 +33,9 @@ import {
   createPayoutFromConnectedAccount,
   fetchAccountStatus,
 } from "@/lib/integrations/stripe/connect";
-import { resend, FROM } from "@/lib/integrations/resend/client";
+import { sendMail } from "@/lib/mail/send";
+import { paid as paidMail } from "@/lib/mail/tutor";
+import { appUrl } from "@/lib/reserve/notify";
 import { alertOnce } from "@/lib/billing/alerts";
 import * as Sentry from "@sentry/nextjs";
 
@@ -205,9 +207,10 @@ export async function actionRequestPayout(input: PayoutMethod): Promise<PayoutRe
     }
   }
 
-  // 8. Payout from connected account → bank or debit card (net dollars
-  //    — Stripe automatically deducts the application fee from the
-  //    transferred balance).
+  // 8. Payout from connected account → bank or debit card (net dollars). An instant payout's fee is
+  //    taken by Stripe, not here: its payout API has no fee field (read 2026-12-23), so the founder
+  //    sets 2.5% in Stripe's Dashboard (Connect, Platform pricing, Instant payouts). Until he does,
+  //    the 2.5% stays in the tutor's Stripe balance. `net` leaves room for it.
   let payoutId: string;
   try {
     payoutId = await createPayoutFromConnectedAccount({
@@ -264,22 +267,21 @@ export async function actionRequestPayout(input: PayoutMethod): Promise<PayoutRe
 
   // Notify tutor by email (nice-to-have, not blocking)
   try {
-    const tutorName = [caller.first_name, caller.last_name].filter(Boolean).join(" ") || "there";
-    await resend.emails.send({
-      from: FROM,
-      to: caller.email!,
-      subject: `Payout sent: $${net.toFixed(2)}`,
-      html: `<p>Hi ${tutorName},</p>
-<p>Your KarmanPrep payout of <strong>$${net.toFixed(2)}</strong> is on its way${
-        method === "instant"
-          ? ", and should reach your debit card within 30 minutes"
-          : " by ACH, and usually arrives in 1 to 2 business days"
-      }.</p>
-<p>${eligible.length} session${eligible.length === 1 ? "" : "s"}, ${totalHours.toFixed(2)} hours, ${
-        method === "instant" ? `a $${fee.toFixed(2)} fee` : "no fee"
-      }, $${gross.toFixed(2)} before fees.</p>
-<p>KarmanPrep</p>`,
-    });
+    await sendMail(
+      caller.email!,
+      paidMail({
+        net: `$${net.toFixed(2)}`,
+        gross: `$${gross.toFixed(2)}`,
+        fee: method === "instant" ? `$${fee.toFixed(2)}` : null,
+        sessions: eligible.length,
+        hours: totalHours.toFixed(2).replace(/\.?0+$/, ""),
+        arrives:
+          method === "instant"
+            ? "On your debit card within 30 minutes"
+            : "In your bank in 1 to 2 business days",
+        url: `${appUrl()}/tutor/earnings`,
+      })
+    );
   } catch (err) {
     console.warn("[payouts] notification email failed (non-fatal):", err);
   }

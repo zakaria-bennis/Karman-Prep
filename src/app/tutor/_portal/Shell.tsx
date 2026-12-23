@@ -2,12 +2,13 @@
 
 // The tutor portal (/tutor): the student portal's world and menu (its glass, rail, phone bar, lens
 // and springs, from ../../dashboard/student/_portal), with the tutor's own pages.
-//   ?page=today|students|schedule|chat|pay|code|account   a page
+//   ?page=today|students|schedule|homework|statuses|chat|pay|code|account   a page
 //   ?student=<clerk id>                                    one student's page
 //   ?session=<booking id>                                  a Private session in session mode
 //   ?class=<cohort id>                                     a class's page
 //   ?page=chat&with=<clerk id>                             Chat, open on that student's chat
-// A Karman tutor's menu: Today, Students, Schedule, Chat, Pay. An affiliate tutor's: Students, Code.
+// A Karman tutor's menu: Today, Students, Schedule, Chat, Pay. An affiliate tutor's: Today, Students,
+// Schedule, Homework, Statuses, Code.
 import { useHoverRail } from "@/components/portal-kit/useHoverRail";
 import { animate, motion, useMotionValue, useTransform } from "framer-motion";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -22,7 +23,7 @@ import {
 } from "react";
 import "@/components/portal/portal.css";
 import "@/components/portal/portal-lit.css";
-import PortalFilm from "@/components/portal/PortalFilm";
+import PortalPlace from "@/components/portal/PortalPlace";
 import { portalFontVars } from "@/components/portal/fonts";
 import styles from "@/app/dashboard/student/_portal/shell.module.css";
 import { AccountMenu } from "@/app/dashboard/student/_portal/More";
@@ -43,6 +44,8 @@ import StudentPage from "./StudentPage";
 import SessionMode from "./SessionMode";
 import ClassPage from "./ClassPage";
 import Schedule from "./Schedule";
+import AllHomework from "./AllHomework";
+import OwnStatuses from "./OwnStatuses";
 import Pay from "./Pay";
 import Code from "./Code";
 import Account from "./Account";
@@ -55,6 +58,8 @@ const LABEL: Record<TutorPage, string> = {
   today: "Today",
   students: "Students",
   schedule: "Schedule",
+  homework: "Homework",
+  statuses: "Statuses",
   chat: "Chat",
   pay: "Pay",
   code: "Code",
@@ -69,9 +74,10 @@ const MENUS = {
     home: "today",
   },
   affiliate: {
-    rail: ["students", "code"],
-    bar: ["students", "code", "account"],
-    home: "students",
+    rail: ["today", "students", "schedule", "homework", "statuses", "code"],
+    // Homework and the code are reached from Account on a phone, as Pay is
+    bar: ["today", "students", "schedule", "statuses", "account"],
+    home: "today",
   },
 } as const satisfies Record<
   string,
@@ -138,6 +144,8 @@ function Shell({ data }: { data: TutorData }) {
   const go = useCallback(
     (to: Where) => {
       if (to.page === "today") setVisits((n) => n + 1);
+      // another page chosen in the menu leaves the tour, which Account still offers
+      setTour((now) => (now === "run" ? null : now));
       const next = new URLSearchParams();
       if (to.page && to.page !== menu.home) next.set("page", to.page);
       if (to.student) next.set("student", to.student);
@@ -221,7 +229,7 @@ function Shell({ data }: { data: TutorData }) {
     session && student ? (
       <SessionMode clerkId={student} bookingId={session} onGo={go} />
     ) : student ? (
-      <StudentPage clerkId={student} onGo={go} />
+      <StudentPage clerkId={student} onGo={go} statuses={q.get("view") === "statuses"} />
     ) : klass ? (
       <ClassPage cohortId={klass} onGo={go} />
     ) : page === "today" ? (
@@ -230,6 +238,10 @@ function Shell({ data }: { data: TutorData }) {
       <Students onGo={go} />
     ) : page === "schedule" ? (
       <Schedule onGo={go} />
+    ) : page === "homework" ? (
+      <AllHomework onGo={go} />
+    ) : page === "statuses" ? (
+      <OwnStatuses open={q.get("status")} onGo={go} />
     ) : page === "chat" ? (
       <TutorChat
         rail={rail}
@@ -259,7 +271,7 @@ function Shell({ data }: { data: TutorData }) {
       suppressHydrationWarning
     >
       <KeptModeScript look={look} />
-      <PortalFilm />
+      <PortalPlace />
       <motion.nav
         className={styles.nav}
         aria-label="Tutor portal"

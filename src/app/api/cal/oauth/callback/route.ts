@@ -71,7 +71,9 @@ export async function GET(req: NextRequest) {
     return redirectToSettings(req, { cal_error: "bad_state" });
   }
 
-  const tutorUuid = await getUserUuidByClerkId(userId);
+  // undefined: it could not be read; null: there is no profile
+  const tutorUuid = await getUserUuidByClerkId(userId).catch(() => undefined);
+  if (tutorUuid === undefined) return redirectToSettings(req, { cal_error: "account_unread" });
   if (!tutorUuid) return redirectToSettings(req, { cal_error: "no_profile" });
 
   let tokens;

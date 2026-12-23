@@ -25,7 +25,7 @@ web
 
 Karman Prep helps students raise their SAT scores, measurably. It sells a
 ladder of plans (founder, 2026-11-08; `docs/business/plan-ladder-2026-11-08.md`):
-Free (100 questions and one full-length test), Pro, the one self-study plan a
+Free (50 questions and one full-length test), Pro, the one self-study plan a
 family buys (founder, 2026-12-20: $99 a month, $199 every 3 months, or $399 for
 12 months, one payment that does not renew; the 3-month term is the one chosen
 by default), a 9-week live Cohort ($995,
@@ -104,11 +104,15 @@ Existing portal data plumbing is kept; redesign replaces the look and flows.
 
 - Name: **Karman Prep** (wordmark KARMAN). The old name "Strata" must never appear, and
   neither may the former partner's name.
-- Voice (founder, 2026-12-22: "Clarity is first, and then personality comes afterward"):
-  say plainly what a thing is, then add personality only where it stays clear. No line that
-  tells the reader what they can already see, and none that is cute but unclear. It is a
-  guarantee, never a "promise". Karman speaks as "we" and "our", in short sentences and the
-  active voice, and says why it is worth paying for. No invented claims, testimonials or scarcity.
+- Voice (founder, 2026-12-21 and 22: "Clarity is first, and then personality comes afterward"):
+  say plainly what a thing is, then add personality only where it stays clear. Direct and warm, not
+  whimsical, never boring and never giving orders, with offer-first sales language in the manner of
+  Alex Hormozi. No line that tells the reader what they can already see, and none that is cute but
+  unclear. It is a guarantee, never a "promise". Karman speaks as "we" and "our", in short sentences
+  and the active voice, and says why it is worth paying for. No invented claims, testimonials or
+  scarcity.
+- Who "you" is (founder, 2026-12-22): the home page talks to the student. The guarantee, pricing, SAT
+  Program and private tutoring pages talk to the parent.
 - The main button on every marketing page is **Get your study plan**: sign up, take the free
   30-minute level check, and see a score and a study plan. A signed-in visitor sees **Go to my
   portal** in its place. A sign-in link must be easy to find.
@@ -118,21 +122,25 @@ Existing portal data plumbing is kept; redesign replaces the look and flows.
   claims still hold everywhere.
 - Founder direction for the marketing site, 2026-11-09, replacing the 2026-10-19
   "professional and serious first" note and the Jack Westin reference:
-  - The world behind the marketing site is the drawn valley (`src/lib/valley/`,
-    `SiteValley`; founder, 2026-12-11, replacing the filmed descent of 2026-12-08:
-    "the version prior to changing to the space one"). The home page flies it as the
-    page scrolls, from above the clouds, down through them and along the valley to
-    the sea. Every other page rests high in its haze (founder, 2026-12-16: one world,
-    no space). The guided forms (the sign-up questions, the reserve welcome) fly the
-    same valley one answer at a time (founder, 2026-12-19: no break from the home
-    page). Behind the portals, the quizzes and the exams is a film (founder,
-    2026-12-18; `src/lib/film/`, `PortalFilm`, files in `public/film/`): a slow
-    bird's flight through real places, bright and colorful by day and vivid by
-    night, one place dissolving into the next with no end, so a long exam never sees
-    a jump. He rejected the space film behind them on 2026-12-09 ("I don't like the
-    space theme at all") and the code-drawn landscape there on 2026-12-18. Free
-    footage only, credited in `public/film/CREDITS.md`. Nothing man-made in view. No
-    video-game or AI look.
+  - The world behind the marketing site is a snowy valley in three dimensions, drawn
+    live in the browser (`src/lib/valley/`, `SiteValley`; founder, 2026-12-23: "Build
+    it into the site", replacing the flat drawn valley of 2026-12-11). Dusk in dark
+    mode, a bright winter day in light mode. The home page flies along it as the page
+    scrolls; mist drifts, cloud shadows cross the slopes and snow blows past. Every
+    other page rests at its first place (founder, 2026-12-16: one world, no space).
+    The guided forms (the sign-up questions, the reserve welcome) fly the same valley
+    one answer at a time (founder, 2026-12-19: no break from the home page). The home
+    page opens on the logo falling over the valley and flying to the menu while the
+    headline rises. He rejected machines, cogs and a pop-up book there (2026-12-23:
+    "It feels forced"): keep it simple, clean and glassy. Behind the portals, the quizzes
+    and the exams are our own places (founder, 2026-12-23: "hyperrealistic", in place of the stock
+    clips of 2026-12-18; `src/lib/places/`, `PortalPlace`, `public/places/`): real scanned trees, rock
+    and snow on measured land, rendered with true light and alive on the device. A visit stays in one
+    place from start to end, by day or by night, so a long exam never sees a change; the next visit
+    is in the next. How they are made: `prototypes/PLACES-BRIEF-2026-12-23.md`. He rejected shapes
+    invented in code there ("Play-Doh or plastic", 2026-12-23), the space film on 2026-12-09 ("I don't
+    like the space theme at all") and the code-drawn landscape on 2026-12-18. Free assets only,
+    credited in each place's `CREDITS.md`. Nothing man-made in view. No video-game or AI look.
   - The feeling is Studio Ghibli (founder, 2026-11-09, after first choosing Duolingo and
     finding the result childish): hand-painted, soft, quietly magical. No bright orange,
     no toy-like chunky shapes. Actions are ink on the painting; the painting is the colour.

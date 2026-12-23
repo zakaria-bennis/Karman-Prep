@@ -3,7 +3,7 @@
 // Code (affiliate tutors): the one code that puts students on Karman, its link, the seats it
 // holds, the students on it (any of whom can be removed, which frees the seat), and the plan.
 // What the tutors page promises: one code for up to TUTOR_AFFILIATE_PLAN.maxStudents students,
-// Practice free for each while the plan is active, remove a student, see progress, assign work.
+// Pro free for each while the plan is active, remove a student, see progress, assign work.
 // Laid out as Pay is (pay.module.css): the one thing at the left, the list at the right.
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -52,6 +52,7 @@ export default function Code({ onGo }: { onGo: Go }) {
 
   const copy = async () => {
     if (!seats.code) return;
+    setError(null);
     const link = joinLink(seats.code);
     try {
       if (navigator.share && matchMedia("(pointer: coarse)").matches)
@@ -77,6 +78,11 @@ export default function Code({ onGo }: { onGo: Go }) {
     return res;
   };
 
+  const close = () => {
+    setAsk(null);
+    setError(null);
+  };
+
   const plan = seats.unread
     ? "This didn't load. Check the connection and try again."
     : planLine(seats.status, seats.active, seats.renews);
@@ -96,7 +102,11 @@ export default function Code({ onGo }: { onGo: Go }) {
                 {copied ? "Link copied" : "Share link"}
               </button>
               {!readOnly && seats.active && (
-                <button type="button" className={kit.quiet} onClick={() => setAsk("code")}>
+                <button
+                  type="button"
+                  className={kit.quiet}
+                  onClick={() => (setError(null), setAsk("code"))}
+                >
                   New code
                 </button>
               )}
@@ -104,7 +114,7 @@ export default function Code({ onGo }: { onGo: Go }) {
           ) : (
             <p className={c.line}>Your code appears here once the tutor plan is active.</p>
           )}
-          {error && <Say tone="problem">{error}</Say>}
+          {error && ask === null && <Say tone="problem">{error}</Say>}
           <div className={c.seats}>
             <p>
               <b>Seats</b>
@@ -173,7 +183,7 @@ export default function Code({ onGo }: { onGo: Go }) {
                         type="button"
                         className={kit.quiet}
                         aria-label={`Remove ${s.name}`}
-                        onClick={() => setAsk({ id: s.id, name: s.first })}
+                        onClick={() => (setError(null), setAsk({ id: s.id, name: s.first }))}
                       >
                         Remove
                       </button>
@@ -189,7 +199,7 @@ export default function Code({ onGo }: { onGo: Go }) {
       <Sheet
         open={ask !== null}
         title={ask === "code" ? "Make a new code?" : "Remove this student?"}
-        onClose={() => setAsk(null)}
+        onClose={close}
       >
         <p style={{ fontWeight: 500 }}>
           {ask === "code"
@@ -198,6 +208,8 @@ export default function Code({ onGo }: { onGo: Go }) {
               ? `${ask.name} moves to the Free plan and the seat opens. Open homework from you is taken back.`
               : ""}
         </p>
+        {/* said where it was pressed: the page's own line can be a long list away */}
+        {error && <Say tone="problem">{error}</Say>}
         <button
           type="button"
           className={ask === "code" ? kit.go : kit.danger}
@@ -209,10 +221,9 @@ export default function Code({ onGo }: { onGo: Go }) {
                 : ask
                   ? await run("remove", () => removeStudentAction({ studentUserId: ask.id }))
                   : { ok: false };
+            if (!res.ok) return;
             setAsk(null);
-            if (res.ok) {
-              router.refresh();
-            }
+            router.refresh();
           }}
         >
           {ask === "code" ? "Make a new code" : "Remove"}

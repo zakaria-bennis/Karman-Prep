@@ -7,7 +7,7 @@ import { SKILLS72 } from "@/lib/skills/ids72";
 import { useMemo } from "react";
 import "@/components/portal/portal.css";
 import "@/components/portal/portal-lit.css";
-import PortalFilm from "@/components/portal/PortalFilm";
+import PortalPlace from "@/components/portal/PortalPlace";
 import { portalFontVars } from "@/components/portal/fonts";
 import { AskBarOn, type AskHost } from "@/components/learn/quiz-shell/explain/ask-state";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
@@ -74,14 +74,26 @@ function askedOf(key: SampleKey, s: LayoutSample, how: { parts: boolean; right: 
 const madeUpAnswer = (how: Props["ask"]): AskHost | undefined => {
   if (process.env.NODE_ENV === "production" || how === "0") return undefined;
   let left = 3;
-  return async (_id, question) => {
+  return async (_id, said) => {
+    const question = "text" in said ? said.text : "Why does the sentence turn there?";
     await new Promise((done) => setTimeout(done, 1400));
     if (how === "error") return { ok: false, why: "error" };
     if (how === "limit") return { ok: false, why: "limit" };
     left -= 1;
+    const spoken = "text" in said ? {} : { heard: question, say: null };
+    if (said.how === "back")
+      return {
+        ok: true,
+        left,
+        ...spoken,
+        gotIt: true,
+        reply:
+          "Yes: the word has to agree with the turn, not with the topic. Try a new one like it.",
+      };
     return {
       ok: true,
       left,
+      ...spoken,
       reply: /\d/.test(question)
         ? "Put the number back into the first line and read across. If both sides come out the same, it works; if they do not, it is one of the slips above."
         : "Your choice fits the topic, but not what the sentence is doing. Read the sentence again and stop at the green words: they point the other way. The right answer has to agree with them.",
@@ -150,7 +162,7 @@ export default function ExplanationLayouts(props: Props) {
   );
   const onAsk = useMemo(() => madeUpAnswer(ask), [ask]);
   return (
-    <AskBarOn on={ask !== "0"}>
+    <AskBarOn on={ask !== "0"} voice>
       {view === "quiz" && !mounted ? null : view === "quiz" ? (
         // Inside the portal's own type (kp-shell), as the quiz is when a student opens it there.
         <div className={`kp-shell ${portalFontVars}`}>
@@ -176,7 +188,7 @@ export default function ExplanationLayouts(props: Props) {
           className={`kp-shell ${portalFontVars} ${shell.shell}`}
           data-mode={night ? "dark" : "light"}
         >
-          <PortalFilm />
+          <PortalPlace />
           <main className={`${lib.library} ${mlog.mistakes} ${styles.log}`}>
             <section
               className={`figure-glass ${lib.glass} ${mlog.reading}`}

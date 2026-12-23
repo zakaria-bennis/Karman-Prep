@@ -10,7 +10,9 @@
 //
 //   node scripts/dev/public-contrast-check.mjs --base http://localhost:3000 --out audit/contrast
 //     [--pages /,/faq] [--modes light,dark] [--sizes phone,desk] [--concurrency 3] [--no-halo]
-// Uses the installed Chrome; PW_BUNDLED=1 uses Playwright's own Chromium.
+// The home page flies the valley as it scrolls, so there it is drawn even with no graphics card, held still
+// at each stop (lib/valley/engine.ts). Every other page rests at the place in the still pictures.
+// Uses the installed Chrome (or PW_CHROME, a path); PW_BUNDLED=1 uses Playwright's own Chromium.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
 import sharp from "sharp";
@@ -36,7 +38,13 @@ const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 const slug = (p) => (p === "/" ? "home" : p.slice(1).replaceAll("/", "-"));
 
 mkdirSync(`${out}/crops`, { recursive: true });
-const browser = await chromium.launch(process.env.PW_BUNDLED ? {} : { channel: "chrome" });
+const browser = await chromium.launch(
+  process.env.PW_CHROME
+    ? { executablePath: process.env.PW_CHROME }
+    : process.env.PW_BUNDLED
+      ? {}
+      : { channel: "chrome" }
+);
 
 /** Every line of text on the screen that a reader can see, with its colour and where it sits. */
 function findLines({ withHeader }) {
@@ -254,6 +262,13 @@ async function check(path, mode, sizeName) {
   await page.route("**/*", (r) =>
     ["GET", "HEAD"].includes(r.request().method()) ? r.continue() : r.abort()
   );
+  if (path === "/")
+    await page.addInitScript(() => {
+      try {
+        sessionStorage.setItem("karman:valley-soft", "1");
+        localStorage.setItem("karman-motion", "off");
+      } catch {}
+    });
   await page.addInitScript((m) => {
     try {
       localStorage.setItem("karman-site-theme", m);
@@ -272,13 +287,11 @@ async function check(path, mode, sizeName) {
       await page.waitForTimeout(5000);
     }
   }
-  // the home page flies the film on a canvas; every other page rests on the valley's last frame (a poster)
-  const film = (await page.locator("[data-backdrop] canvas").count())
-    ? await page
-        .waitForSelector("[data-backdrop] canvas[data-on]", { timeout: 20000 })
-        .then(() => true)
-        .catch(() => false)
-    : (await page.locator("[data-backdrop]").count()) > 0;
+  // the valley is drawn, or this browser cannot draw it and its still picture stays (SiteValley.tsx)
+  const film = await page
+    .waitForSelector("#ks[data-valley='ready']", { state: "attached", timeout: 40000 })
+    .then(() => true)
+    .catch(() => false);
   await page.waitForTimeout(2500);
   const landed = new URL(page.url()).pathname;
   const shown = await page.evaluate(() => document.getElementById("ks")?.dataset.mode ?? null);

@@ -60,7 +60,7 @@ export function NextBanner({
           </p>
         )}
         {next && (lessons === null || lessons.length > 0) && (
-          <ul className={s.lessons} aria-label="Teach next">
+          <ul className={s.lessons} aria-label="Next lesson">
             {(lessons ?? []).map((l) => (
               <li key={l.name} data-kind={l.section === "Math" ? "math" : "rw"}>
                 {l.name}

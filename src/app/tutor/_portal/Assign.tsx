@@ -22,6 +22,9 @@ import t from "./tutor.module.css";
 const MAX = 3;
 /** Skills listed before any search. */
 const SHOW = 8;
+/** Found by its name or its domain's. */
+const named = (s: (typeof SKILLS72)[number], q: string) =>
+  s.name.toLowerCase().includes(q) || s.domain.toLowerCase().includes(q);
 type When = "next" | "three" | "week";
 const ALL = "all";
 const SECTION = new Map(SKILLS72.map((s) => [s.id, s.section as string]));
@@ -45,11 +48,12 @@ export default function Assign({
   demo,
 }: {
   title: string;
-  back: { label: string; go: () => void };
+  /** Absent when it is a page of its own (Homework). */
+  back?: { label: string; go: () => void };
   source: { cohortId: string } | { clerkIds: string[] };
   /** Who is chosen on arrival: a student's users.id, or "all" for the whole class. */
   start: string;
-  /** Skills in hand on arrival (from "Teach today"). */
+  /** Skills in hand on arrival (from "Next lesson"). */
   picked?: string[];
   onChanged?: () => void;
   /** The first-visit tour (Tour.tsx): practice students held in the page and never saved. Nothing is
@@ -183,14 +187,6 @@ export default function Assign({
         ? inDays(7)
         : inDays(3);
 
-  const q = find.trim().toLowerCase();
-  const found = q
-    ? SKILLS72.filter(
-        (s) =>
-          ![...weak, ...also].some((w) => w.id === s.id) &&
-          (s.name.toLowerCase().includes(q) || s.domain.toLowerCase().includes(q))
-      ).slice(0, 8)
-    : [];
   // what their answers say is hard right now (src/lib/tutor-portal/findings.ts): why each one is
   // missed goes under its name, and those the exam did not show come after the ones it did
   const hard = whole
@@ -208,6 +204,14 @@ export default function Assign({
   const also = hard
     .filter((f) => !weak.some((w) => w.id === f.id))
     .slice(0, Math.max(0, SHOW - weak.length));
+
+  const q = find.trim().toLowerCase();
+  const found = q
+    ? SKILLS72.filter((s) => ![...weak, ...also].some((w) => w.id === s.id) && named(s, q)).slice(
+        0,
+        8
+      )
+    : [];
 
   // a skill found by name stays in view once ticked, after the search is cleared
   const extra = skills
@@ -430,12 +434,19 @@ export default function Assign({
                   placeholder="Find any skill"
                   aria-label="Find any skill"
                 />
+                {q && !SKILLS72.some((s) => named(s, q)) && (
+                  <p className={a.now} role="status">
+                    No skill by that name.
+                  </p>
+                )}
               </div>
 
               <div className={a.part}>
                 <h3>Exam</h3>
                 {examForm === null ? (
-                  <p className={a.now}>Every exam is taken</p>
+                  <p className={a.now}>
+                    {taken.length > 0 ? "Every exam is taken" : "No exams yet"}
+                  </p>
                 ) : (
                   <div className={a.examRow}>
                     <button

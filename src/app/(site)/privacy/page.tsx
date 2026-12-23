@@ -11,7 +11,7 @@ import { ROUTES } from "@/components/site/routes";
 export const metadata = pageMeta(
   ROUTES.privacy,
   "Karman Prep: Privacy Policy",
-  "How Karman collects, uses, and protects your personal information. GDPR and CCPA compliant."
+  "How Karman collects, uses and protects your personal information, and the rights you have over it."
 );
 
 const SECTIONS = [
@@ -57,6 +57,8 @@ const SECTIONS = [
           "Email address for transactional emails (receipts, session reminders, progress reports)",
           "Email address for marketing communications (only with your explicit consent)",
           "Support messages sent to Karman",
+          "A parent's email address typed in by a student's own tutor, used only to send that parent the tutor's updates after a session",
+          "When tutoring sessions are held and, if the tutor has connected Zoom, the transcript of the session, used to write the update to the parents",
         ],
       },
       {
@@ -112,6 +114,12 @@ const SECTIONS = [
         link: "https://supabase.com/privacy",
       },
       {
+        service: "Zoom",
+        purpose:
+          "Video: runs live classes and tutoring sessions, and gives us a session's transcript when the tutor has connected Zoom",
+        link: "https://www.zoom.com/en/trust/privacy/privacy-statement/",
+      },
+      {
         service: "Resend",
         purpose: "Email delivery: sends transactional and marketing emails",
         link: "https://resend.com/legal/privacy-policy",
@@ -124,7 +132,7 @@ const SECTIONS = [
       {
         service: "Anthropic",
         purpose:
-          "AI: answers questions typed into the question bar on our home page and questions sent to the after-hours assistant in a tutor's chat. It also checks chat messages before they are delivered, reads uploaded SAT score reports, drafts replies our staff review before sending, and writes the summaries and homework picks in a tutor's portal. We do not store the text of questions typed into the question bar.",
+          "AI: answers questions typed into the question bar on our home page and questions sent to the after-hours assistant in a tutor's chat. It also checks chat messages before they are delivered, reads uploaded SAT score reports, drafts replies our staff review before sending, and writes the summaries, the homework picks and, from a session's transcript, the update to the parents in a tutor's portal. We do not store the text of questions typed into the question bar.",
         link: "https://www.anthropic.com/legal/privacy",
       },
     ],

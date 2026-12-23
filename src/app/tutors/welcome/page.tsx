@@ -19,7 +19,7 @@ import { affiliateDeps } from "@/lib/tutor-affiliate/server";
 import { activateAffiliateTutor } from "@/lib/tutor-affiliate/service";
 import { SITE } from "@/lib/marketing/site-copy";
 
-export const metadata: Metadata = { title: "Welcome — Karman tutor plan" };
+export const metadata: Metadata = { title: "Your tutor plan" };
 export const dynamic = "force-dynamic";
 
 /** Seconds between the page's own checks, and how many it makes before leaving it to the link. */

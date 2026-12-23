@@ -7,7 +7,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { tutorCaller, tutorWriter } from "@/lib/tutor-portal/access";
-import { linkReady } from "@/lib/tutor-portal/links";
+import { linkReady, zoomOpenTo } from "@/lib/tutor-portal/links";
 import { canStoreSecrets, seal } from "@/lib/tutor-portal/secrets";
 import { zoomSetup } from "@/lib/tutor-portal/zoom";
 import { setupLines, type SetupLine } from "@/lib/tutor-portal/zoom-setup";
@@ -29,8 +29,7 @@ export type TutorLinks = {
 
 export async function actionTutorLinks(): Promise<Done<TutorLinks>> {
   const caller = await tutorCaller();
-  if (!caller || caller.kind !== "staff")
-    return { ok: false, error: "Only Karman tutors have this." };
+  if (!caller) return { ok: false, error: "Sign in as a tutor to see this." };
   const { data } = await db()
     .from("tutor_settings")
     .select("zoom_link, zoom_connected_at, fireflies_key_enc, mail_provider, mail_address")
@@ -43,7 +42,7 @@ export async function actionTutorLinks(): Promise<Done<TutorLinks>> {
     mail_provider: "google" | "microsoft" | null;
     mail_address: string | null;
   } | null;
-  const ready = linkReady("zoom");
+  const ready = zoomOpenTo(caller.kind);
   const connected = ready && !!s?.zoom_connected_at;
   const facts = connected ? await zoomSetup(caller.userId).catch(() => null) : null;
   return {
@@ -92,7 +91,6 @@ export async function actionSaveZoomLink(input: { link: string | null }): Promis
     return { ok: false, error: "Paste your Zoom meeting link, starting with https://" };
   const caller = await tutorWriter();
   if (typeof caller === "string") return { ok: false, error: caller };
-  if (caller.kind !== "staff") return { ok: false, error: "Only Karman tutors have this." };
   return save(caller.userId, { zoom_link: parsed.data.link });
 }
 
@@ -104,11 +102,7 @@ export async function actionSaveFirefliesKey(input: { key: string | null }): Pro
   if (caller.kind !== "staff") return { ok: false, error: "Only Karman tutors have this." };
   if (parsed.data.key === null) return save(caller.userId, { fireflies_key_enc: null });
   const sealed = seal(parsed.data.key);
-  if (!sealed)
-    return {
-      ok: false,
-      error: "Keys can't be kept safely here yet. Type it in when you fetch a transcript.",
-    };
+  if (!sealed) return { ok: false, error: "Keys can't be kept safely here yet." };
   return save(caller.userId, { fireflies_key_enc: sealed });
 }
 
