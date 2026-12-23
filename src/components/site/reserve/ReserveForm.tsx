@@ -25,6 +25,7 @@ import {
   useState,
   useTransition,
   type CSSProperties,
+  type KeyboardEvent,
   type ReactNode,
 } from "react";
 import { payForSeat, saveEmail, saveNames } from "@/app/(site)/reserve/actions";
@@ -197,6 +198,14 @@ export default function ReserveForm({
       )?.focus();
     }
   }, [ready, step]);
+  // the choices are switched off while payment opens, which drops the focus: if it did not open, the
+  // keyboard is put back on the step
+  const wasBusy = useRef(false);
+  useEffect(() => {
+    if (wasBusy.current && !busy && document.activeElement === document.body)
+      card.current?.querySelector<HTMLElement>("h1")?.focus();
+    wasBusy.current = busy;
+  }, [busy]);
   // leaving with the form unfinished: which step it was
   useEffect(() => {
     const leave = () => {
@@ -223,9 +232,16 @@ export default function ReserveForm({
   /** Which SAT: the tap is the answer, so it shows for a moment and the form moves on (founder,
    *  2026-11-25: a question answered by a tap has no Continue). */
   const choosing = useRef(0);
+  /** The arrow keys walk through the choices, so they only pick one; Space or Enter then goes on, as a
+   *  tap does. Otherwise no one on a keyboard could get past the first choice. */
+  const walking = useRef(false);
+  const onKeys = (e: KeyboardEvent) => {
+    walking.current = e.key.startsWith("Arrow");
+  };
   const choose = (programId: string) => {
     setProgram(programId);
     window.clearTimeout(choosing.current);
+    if (walking.current) return;
     choosing.current = window.setTimeout(() => go(at("pay")), 260);
   };
   /** How to pay: the same, and the payment page opens. */
@@ -233,6 +249,7 @@ export default function ReserveForm({
     if (busy || !id) return;
     setPay(how);
     window.clearTimeout(choosing.current);
+    if (walking.current) return;
     choosing.current = window.setTimeout(
       () =>
         start(async () => {
@@ -344,7 +361,9 @@ export default function ReserveForm({
     date: () => {
       if (program) go(at("pay"));
     },
-    pay: () => {},
+    pay: () => {
+      if (pay) choosePay(pay);
+    },
   };
 
   const field = (k: Field, label: string, opts: { optional?: boolean } = {}) => (
@@ -446,7 +465,12 @@ export default function ReserveForm({
     date: (
       <>
         <h1 tabIndex={-1}>{W.score.headline}</h1>
-        <fieldset className="rs-dates" data-n={programs.length}>
+        <fieldset
+          className="rs-dates"
+          data-n={programs.length}
+          onKeyDown={onKeys}
+          onKeyUp={() => (walking.current = false)}
+        >
           <legend className="rs-trap">{W.score.headline}</legend>
           {programs.map((p) => (
             <label key={p.id} data-on={p.id === program || undefined}>
@@ -495,7 +519,12 @@ export default function ReserveForm({
           </button>
         </p>
         <h1 tabIndex={-1}>{W.pay.headline}</h1>
-        <fieldset className="rs-pay" disabled={busy}>
+        <fieldset
+          className="rs-pay"
+          disabled={busy}
+          onKeyDown={onKeys}
+          onKeyUp={() => (walking.current = false)}
+        >
           <legend className="rs-trap">{W.pay.headline}</legend>
           {(
             [

@@ -40,6 +40,16 @@ export async function claimOnce(
   return false;
 }
 
+/** Gives a key back after a send that failed, so the next try can claim it. */
+export async function releaseClaim(key: string, source: string = SOURCE): Promise<void> {
+  const { error } = await createAdminClient()
+    .from("webhook_events")
+    .delete()
+    .eq("source", source)
+    .eq("external_event_id", key);
+  if (error) console.error("[billing] a claim was not given back", error.message);
+}
+
 /** Sends one alert, once per key. */
 export async function alertOnce(key: string, kind: string, text: AlertText): Promise<void> {
   try {

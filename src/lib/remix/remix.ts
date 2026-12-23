@@ -16,9 +16,11 @@ import { evaluateQuizAnswer } from "@/lib/quiz-session";
 import type { QuizQuestionWithChoices, StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 import { canRemix, type RemixSource } from "./brief";
 import { askClaude } from "./claude";
+import { askKarman } from "./karman";
 import { makeRemix, type RemixAsk } from "./make";
 import { remixReview } from "./review";
 import {
+  byKarman,
   dailyRemixes,
   FAILED_MOST,
   remixesForEveryone,
@@ -108,7 +110,10 @@ export async function startRemix(
     state: "write",
     write: async () => {
       try {
-        const result = await makeRemix(source, deps.ask ?? askClaude);
+        const result = await makeRemix(
+          source,
+          deps.ask ?? (byKarman(process.env) ? askKarman : askClaude)
+        );
         if (!result) {
           await store.fail(id);
           return { state: "error" };

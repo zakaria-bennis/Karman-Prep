@@ -4,6 +4,7 @@ import { chanceRight } from "@/lib/student-profile/check";
 import type { PlanAnswer } from "@/lib/student-profile/evidence";
 import { profileOf, type Profile } from "@/lib/student-profile/profile";
 import type { Reading } from "@/lib/student-profile/skill";
+import { weightOf, type StudentNote } from "@/lib/student-memory/notes";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { ON_THE_SAT, UNDER } from "./skill-map";
 
@@ -48,6 +49,8 @@ export function skillsNow(input: {
   fastest?: ReadonlySet<string>;
   /** Points each skill's misses cost on the last full-length exam, when there is one. */
   cost?: Readonly<Record<string, number>>;
+  /** The mix-ups and gaps still standing, from the tutor and from sessions: they come sooner. */
+  noted?: readonly StudentNote[];
 }): Record<string, SkillNow> {
   const by = new Map<string, PlanAnswer[]>();
   for (const a of input.answers) by.set(a.skillId, [...(by.get(a.skillId) ?? []), a]);
@@ -76,6 +79,8 @@ export function skillsNow(input: {
       ...(input.fastest?.has(s.id) ? { fastest: true } : {}),
     };
   }
+  for (const n of new Set(input.noted?.map((x) => x.skillId)))
+    if (out[n]) out[n].gain *= weightOf(n, input.noted!);
   // what can move soon counts for more: a skill whose basics are missing waits for them
   for (const s of SKILLS72) {
     const weak = (UNDER[s.id] ?? []).filter((id) => notKnown(out[id].reading));

@@ -75,7 +75,7 @@ export function transcriptText(t: Transcript): string {
     .join("\n");
 }
 
-/** What a kept transcript holds, for the line under the notes box. */
+/** What a kept transcript holds, for the line over it on the status page. */
 export function transcriptGlance(kept: string): { lines: number; speakers: string[] } {
   const t = parseTranscript(kept.replace(/^\[\d+:\d{2}:\d{2}\]\s/gm, ""));
   return { lines: t.turns.length, speakers: t.speakers };
