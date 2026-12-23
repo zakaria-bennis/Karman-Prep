@@ -148,4 +148,9 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     where: "Buachaille Etive Mòr, Glen Coe, Scotland",
     survey: "europe",
   },
+  "island-lake": {
+    name: "The island lake",
+    where: "The Narrows of Lake George, New York",
+    survey: "usgs",
+  },
 };

@@ -31,6 +31,7 @@ export const PLACE_NAMES = [
   "frost-meadow",
   "glow-lagoon",
   "highlands",
+  "island-lake",
 ] as const;
 export const PLACE_COUNT = PLACE_NAMES.length;
 /** Where the page's root says each still picture is, for components/portal/places.css. */
