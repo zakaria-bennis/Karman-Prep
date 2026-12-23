@@ -16,6 +16,12 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float fine = noise(p * 1.7 - vec2(uTime * .0034, uTime * .0011)) - .5;
   // by night the brightest fog is held back, and stays blue
   light = mix(light / (1. + light * vec3(3.6, 2.8, 2.0)), light, uLight);
+  // moonlight has one color: no lilac on the bark, no yellow in the sky
+  float grey = dot(light, vec3(.25, .5, .25));
+  light = mix(mix(light, grey * vec3(.62, .92, 1.42), .8), light, uLight);
+  // the fog lets a little more through: darks deeper, lights as they are
+  float much = dot(light, vec3(.33));
+  light *= mix(1., clamp(pow(much / mix(.045, .24, uLight), .28), .55, 1.12), .85);
   light *= 1. + deep * (slow * .62 + fine * .34);
   // and a thin veil of it goes by nearer the eye
   float veil = max(noise(at * vec2(.42, .8) + vec2(-uTime * .0028, uTime * .0004)) - .42, 0.) * smoothstep(5., 26., far);

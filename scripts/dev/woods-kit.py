@@ -155,7 +155,7 @@ def trunk(name, radius, high, bark, across, deep, foot=1.0, around=480, along=90
     turns = max(1, round(math.tau * radius / across))  # the scan meets itself round the back
     # the furrows run on past the scan's own height and wander sideways, so that it never repeats in rings
     u, v = A / math.tau * turns * across + 0.16 * H + 0.05 * np.sin(H * 0.7 + seed), H / 2.1 + 0.09 * np.sin(A * 3 + seed) + seed * 0.37
-    wide = wide + relief(bark.name.split(".")[0], u, v, across, 13) * deep
+    wide = wide + relief(bark.name.split(".")[0], u, v, across, 5) * deep
     lean = r.normal(0, 0.012, 2)
     x, y = np.cos(A) * wide + lean[0] * H, np.sin(A) * wide + lean[1] * H
     i = np.arange(H.size).reshape(H.shape)
