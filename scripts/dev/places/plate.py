@@ -31,7 +31,7 @@ SMALL = 1920  # a phone's picture, and the depth: distance needs no more
 
 def light_file(c, name):
     c = camera.develop(c, 0.22 if name == "day" else 0)
-    top = float(max(np.percentile(c, 99.9), 0.4 if name == "night" else 0))  # room for the bright stars
+    top = float(max(np.percentile(c, 99.9), 1.0 if name == "night" else 0))  # room for the bright stars
     q = np.sqrt(np.clip(c / top, 0, 1)) + np.random.default_rng(1).uniform(-0.5, 0.5, c.shape) / 255
     whole = Image.fromarray((np.clip(q, 0, 1) * 255 + 0.5).astype("u1"))
     whole.save(f"{out}/{name}.webp", quality=94 if name == "night" else 90, method=6, use_sharp_yuv=True)

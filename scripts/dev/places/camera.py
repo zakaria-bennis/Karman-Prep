@@ -47,7 +47,7 @@ def by_moon(c, keep=0.55, colour=MOON):
     return np.maximum(gray + (c - gray) * keep, 0) * (np.array(SHADE, "f4") * (1 - lit) + np.array(colour, "f4") * lit)
 
 
-def stars(width, height, pitch, half, latitude, facing, hour, seconds=14, faintest=9.3):
+def stars(width, height, pitch, half, latitude, facing, hour, seconds=8, faintest=9.3):
     """The real sky over a real place: 83,000 stars where they stand, as bright and as warm as they are (Hipparcos,
     ESA, through the XHIP catalogue). `latitude` of the place, `facing` in degrees from north by east, `hour`: the
     sidereal time from 0 to 24, which is to say the season and the time of night. In a shutter of `seconds` they
@@ -58,9 +58,9 @@ def stars(width, height, pitch, half, latitude, facing, hour, seconds=14, fainte
     ra, dec = np.radians(kept["place"][seen].T / 100)
     mag, bv, lat = mag[seen], bv[seen], np.radians(latitude)
     # What a developed picture shows: the bright ones are full and stop growing, the faint thousands come up.
-    mag = np.where(mag < 4, 4 - (4 - mag) * 0.55, 4 + (mag - 4) * 0.82)
+    mag = np.where(mag < 4, 4 - (4 - mag) * 0.55, 4 + (mag - 4) * 0.72)
     warm = 4600 * (1 / (0.92 * bv + 1.7) + 1 / (0.92 * bv + 0.62))
-    colour = np.stack([(6500 / warm) ** 0.55, np.ones_like(warm), (warm / 6500) ** 0.75], -1)
+    colour = np.stack([0.9 * (6500 / warm) ** 0.35, np.ones_like(warm), 1.14 * (warm / 6500) ** 0.45], -1)
     out, t, tilt = np.zeros((height + 2, width + 2, 3), "f4"), np.tan(np.radians(half)), np.radians(pitch)
     steps = 7
     for step in range(steps):
@@ -84,15 +84,14 @@ def stars(width, height, pitch, half, latitude, facing, hour, seconds=14, fainte
                 np.add.at(out, (iy + dy, ix + dx), (light * share[:, None]).astype("f4"))
     out, sharp = out[:height, :width], width / 2560
     # A sharp middle, and the faint skirt every lens has.
-    return sum(gaussian_filter(out, (s, s, 0)) * k for s, k in ((0.55 * sharp + 0.12, 0.95), (1.7 * sharp, 0.046), (8 * sharp, 0.004)))
+    return sum(gaussian_filter(out, (s, s, 0)) * k for s, k in ((0.42 * sharp, 0.955), (1.6 * sharp, 0.042), (8 * sharp, 0.003)))
 
 
 def _drifts(x, y, seed):
     """Smooth, slow unevenness, about -1 to 1."""
     rng = np.random.default_rng(int(seed * 1000) + 11)
     field = rng.normal(size=(24, 24))
-    grid = np.stack([(y + 12) % 23, (x + 12) % 23])
-    return map_coordinates(spline_filter(field, 3, mode="grid-wrap"), grid, order=3, mode="grid-wrap", prefilter=False) * 0.8
+    return map_coordinates(spline_filter(field, 3, mode="grid-wrap"), np.stack([y + 12, x + 12]), order=3, mode="grid-wrap", prefilter=False) * 0.8
 
 
 def night_sky(width, height, pitch, half, latitude, facing, hour, moonlit=0.045, moon=100):
