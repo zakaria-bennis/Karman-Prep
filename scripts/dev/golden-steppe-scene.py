@@ -1,7 +1,7 @@
 """The golden steppe: ripe grass on the high plain of the San Luis Valley, Colorado, on the first of November, before the
 Crestone peaks (true land: a laser survey of the range, and its colours from above).
 
-    python scripts/dev/places/assets.py 1k grass_medium_01 grass_medium_02
+    python scripts/dev/places/assets.py 1k <the plants and trees named in public/places/golden-steppe/CREDITS.md>
     python scripts/dev/places/assets.py 2k marble_cliff_05 withered_grass rock_moss_set_01 rock_moss_set_02 qwantani_moonrise_puresky
     python scripts/dev/places/assets.py 16k kloppenheim_03_puresky
     python scripts/dev/golden-steppe-scene.py day /tmp/day.exr 2560 1600 192      (then night)
@@ -42,6 +42,9 @@ z = ground(side, ahead)
 steep = np.clip((m.slope(land, side, ahead, 25) - 27) / 16, 0, 1) * np.clip((ahead - 5500) / 1500, 0, 1)
 dips = np.clip(m.hollow(land, side, ahead, 45) / 9, -1, 1) * np.clip((ahead - 6500) / 800, 0, 1) + np.clip(m.hollow(land, side, ahead, 160) / 1.6, -1, 1) * np.clip((8200 - ahead) / 1500, 0, 1)
 damp = m.over(small, side * 0.22, ahead, 900) * 0.55 + m.over(blot, side * 0.35 + 500, ahead, 1700) * 0.45
+# broken rock where it is steep, not everywhere alike
+shattered = np.clip(0.4 + 0.55 * m.over(blot, side + z, ahead * 0.6 + z, 1500) + 0.4 * m.over(small, side + 0.5 * z, z, 520), 0, 1.6)
+z += steep * shattered * m.craggy(m.crags(smooth=45), side, ahead, z, ((330, 9.0), (120, 4.2), (46, 1.7)))
 turf = m.sheet("land", side, ahead, z, [("dips", 0.5 + 0.5 * dips), ("streak", np.clip(0.5 + 0.3 * damp, 0, 1)), ("steep", steep), ("near", np.clip(1.5 - ahead / 1100, 0, 1)), ("plain", np.clip((8200 - ahead) / 2500, 0, 1)), ("blot", np.clip(0.5 + 0.28 * m.over(blot, side, ahead, 2600) + 0.16 * m.over(small, side, ahead, 700), 0, 1))])
 p = m.Paint("land")
 true = p.seen(land)
@@ -53,7 +56,7 @@ both = p.sum("ADD", p.sum("MULTIPLY", crack, 0.42), p.sum("ADD", p.sum("MULTIPLY
 bright = p.node("ShaderNodeRGBToBW", c).outputs[0]
 up = p.node("ShaderNodeSeparateXYZ", p.node("ShaderNodeNewGeometry").outputs["Normal"]).outputs[2]
 holds = p.sum("MULTIPLY", p.sum("MINIMUM", p.sum("SUBTRACT", up, 0.55), 0.0), 0.9)  # too steep for snow to lie
-snow = p.ramp(p.sum("ADD", p.sum("ADD", bright, holds), p.sum("MULTIPLY", p.sum("SUBTRACT", both, 0.5), 0.64)), (0.28, 0.0), (0.33, 1.0))
+snow = p.ramp(p.sum("ADD", p.sum("ADD", bright, holds), p.sum("MULTIPLY", p.sum("SUBTRACT", p.sum("ADD", both, p.sum("MULTIPLY", p.number("dips"), 0.62)), 0.81), 0.64)), (0.285, 0.0), (0.315, 1.0))
 bare = p.mix(1.0, c, p.ramp(both, (0.25, 0.30), (0.75, 1.5)), "MULTIPLY")
 bare = p.mix(p.sum("MULTIPLY", p.number("steep"), p.ramp(bright, (0.2, 0.0), (0.5, 0.8))), bare, (0.105, 0.098, 0.094, 1))
 c = p.mix(snow, bare, p.mix(0.25, c, (0.86, 0.88, 0.91, 1)))
@@ -140,17 +143,41 @@ x, y = x[ok], y[ok]
 print("cottonwoods", len(x), flush=True)
 m.spread("cottonwoods", cottonwood, x, y, ground, np.clip(rng.lognormal(np.log(8.5), 0.28, len(x)), 4, 15) / 4.6, [3, 2], 0.4, 0.0, 0.08)
 # dead stalks, green herbs and low plants between: no field is one kind of grass
-stalk = m.leaves("shrub_03", dry=0.95, straw=(0.24, 0.155, 0.080), hue=0.48, sat=0.7, value=1.0)
+stalk = m.leaves("shrub_03", dry=0.95, straw=(0.25, 0.190, 0.115), hue=0.49, sat=0.5, value=1.0)
 herb = m.leaves("nettle_plant", hue=0.48, sat=0.7, value=0.9)
-odd = [(m.plants("shrub_03", "_[abcd]_LOD1"), stalk, 2.6, 0.9, 2.1, 0.9), (m.plants("nettle_plant", "(medium|small)_._LOD1"), herb, 2.0, 1.2, 2.6, 0.9)]
+odd = [(m.plants("shrub_03", "_[abcd]_LOD1"), stalk, 0.9, 0.5, 2.3, 0.95), (m.plants("nettle_plant", "(medium|small)_._LOD1"), herb, 2.0, 1.2, 2.6, 0.9)]
 m.carpet("odd plants", [(1.6, 30, 2.4, 4, lambda: odd)], ground, EYE, HALF, lambda x, y: rng.uniform(size=len(x)) < 0.75)
 
 # ---- the woods along the river and up the slopes, where they truly stand
 firs = kit.grab("fir_tree_01", [f"fir_tree_01_{k}_LOD2" for k in "abc"]) + kit.grab("fir_sapling_medium", [f"fir_sapling_medium_{k}_LOD2" for k in "abc"])
 m.dress(firs, land)
 m.woods("plain woods", firs[:3], land, ground, EYE, HALF, 2500, 7600, 9, (4, 11), least=0.36, dark=0.13)
-m.woods("slope woods", firs[:3], land, ground, EYE, HALF, 7000, 16500, 9.5, (7, 17), least=0.30, dark=0.15, most=320000)
+# On the slopes, seen from the side, a photograph from above is only a smear: so the forest is made of trees, each where the
+# air photograph shows a dark crown. Its clearings, avalanche lanes and tree line are the true ones.
+snag = kit.grab("dead_quiver_branch_01", ["dead_quiver_branch_01"])
+xs, ys = [], []
+for start, end in ((7000, 9500), (9500, 12500), (12500, 16500)):
+    x, y = m.places(start, end, 5.6, HALF, 20)
+    red, green, blue = np.moveaxis(land.from_air(x, y, 1), -1, 0)
+    lum = red * 0.3 + green * 0.6 + blue * 0.1
+    ok = (red >= 0) & (green > red * 0.98) & (rng.uniform(size=len(x)) < np.clip((0.40 - lum) / 0.12, 0, 0.92))
+    x, y = x[ok], y[ok]
+    ok = m.seen(x, y, ground, EYE, 9, 2)
+    xs.append(x[ok]), ys.append(y[ok])
+x, y = np.concatenate(xs), np.concatenate(ys)
+print("trees on the slopes", len(x), flush=True)
+if len(x) > 520000:
+    ok = rng.permutation(len(x))[:520000]
+    x, y = x[ok], y[ok]
+up = ground(x, y)
+tall = np.clip(rng.lognormal(np.log(10.5), 0.34, len(x)), 3, 24) * np.clip(1.25 - up / 2100, 0.35, 1.05)  # stunted toward the tree line
+m.spread("slope trees", firs[:3], x, y, ground, tall / firs[0].dimensions.z, None, 0.3, 0.0, 0.04)
+dead = rng.uniform(size=len(x)) < 0.02
+m.spread("snags", snag, x[dead] + 3, y[dead], ground, rng.uniform(4, 11, dead.sum()) / 0.44, None, 0.2, 0.0, 0.12)
 rocks = m.stones("rock_moss_set_01") + m.stones("rock_moss_set_02")
+x, y = m.places(1.5, 50, 0.45, HALF, 1)
+ok = flattened(x, y) & (rng.uniform(size=len(x)) < 0.22)
+m.spread("pebbles", rocks, x[ok], y[ok], ground, 0.015 + 0.16 * rng.uniform(size=ok.sum()) ** 5, None, 0.2, 0.8, 0.4)
 x, y = m.places(7, 420, 14, HALF, 5)
 ok = rng.uniform(size=len(x)) < np.clip(0.02 + 0.05 * m.over(small, x, y, 210), 0.004, 0.2)
 m.spread("rocks", rocks, x[ok], y[ok], ground, 0.4 + 1.3 * rng.uniform(size=ok.sum()) ** 2, None, 0.1, 0.6, 0.1)
