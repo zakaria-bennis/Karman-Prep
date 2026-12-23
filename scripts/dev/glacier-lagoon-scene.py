@@ -3,7 +3,7 @@ land is a 1 m laser scan under photographs from the air (Land Information New Ze
 gravel and stones (Poly Haven, CC0); the ice is carved in lakes_ice.py. public/places/glacier-lagoon/CREDITS.md
 
     for l in day night; do python scripts/dev/glacier-lagoon-scene.py $l /tmp/lagoon/$l.exr 2560 1600 192; done
-    python scripts/dev/lakes-plate.py glacier-lagoon /tmp/lagoon eye=2.3 pitch=6 half=33 day=1.3 night=0.95 stars=-43.7:14:13:0.045:-62
+    python scripts/dev/lakes-plate.py glacier-lagoon /tmp/lagoon eye=2.3 pitch=6 half=33 day=2.4 night=0.95 stars=-43.7:14:13:0.045:-62
 """
 import importlib
 import os
