@@ -41,7 +41,7 @@ vec2 stir(vec2 at, float far) {
     sin(uTime * .9 + at.x * 63.) * .0003);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
-  light = lifted(light, 1.1);
+  light = dappled(lifted(light, 1.6), 1.8);
   if (far > 28000.) return light;
   float w = wet(at);
   if (w > 0.) light *= 1. + w * ripples(at).y * .07 * rest() / (1. + far * .012);
@@ -49,7 +49,8 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float cloud = noise(ground / 9000. + vec2(uTime * .0012, uTime * .0005)) * .8
     + noise(ground / 3300. + vec2(uTime * .0021, .3)) * .35 - .56;
   light *= mix(vec3(1.), vec3(.55, .60, .70), smoothstep(0., .18, cloud) * smoothstep(200., 700., far) * uLight);
-  float air = far * mix(.000080, .000050, uLight)
+  // a leaf's edge against the sky reads as half-way to it: never give that the haze of thirty kilometres
+  float air = min(far, 3500.) * mix(.000080, .000050, uLight)
     + under(uEye, uEye + dir.z * far, WATER + 14., 14.) * min(far, 1600.) * mix(.00042, .00010, uLight);
   vec3 veil = mix(vec3(.100, .100, .165), vec3(.66, .74, .82), uLight);
   return mix(veil, light, exp(-air * smoothstep(12., 90., far)));

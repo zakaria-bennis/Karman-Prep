@@ -26,7 +26,7 @@ export const SURVEYS = {
     terms: "Public domain",
   },
   srtm: {
-    land: "Serbia and western Washington",
+    land: "Serbia, South Africa and western Washington",
     by: "Shuttle Radar Topography Mission, NASA and the U.S. Geological Survey",
     href: "https://www.earthdata.nasa.gov",
     terms: "Public domain",
@@ -38,6 +38,35 @@ export const SURVEYS = {
     terms: "CC BY 4.0",
     licence: CC_BY,
     changed: "Stretched a little taller, with cracks and ledges added",
+  },
+  europe: {
+    land: "Bavaria, Germany and Scotland",
+    by: "EU-DEM, produced using Copernicus data and information funded by the European Union",
+    href: "https://www.copernicus.eu",
+    terms: "Free to use, with this credit",
+  },
+  norway: {
+    land: "Geiranger, Norway",
+    by: "Contains data under the Norwegian licence for Open Government data (NLOD) distributed by Kartverket",
+    href: "https://www.kartverket.no",
+    terms: "NLOD",
+    licence: "https://data.norge.no/nlod/en",
+  },
+  lofoten: {
+    land: "Lofoten, Norway",
+    by: "Digital terrain model, © Kartverket, the Norwegian Mapping Authority",
+    href: "https://www.kartverket.no",
+    terms: "CC BY 4.0",
+    licence: CC_BY,
+    changed: "With our own snow, rock and sea ice added",
+  },
+  newZealand: {
+    land: "New Zealand",
+    by: "Sourced from the LINZ Data Service",
+    href: "https://data.linz.govt.nz",
+    terms: "CC BY 4.0",
+    licence: CC_BY,
+    changed: "With our own water, ice and mist added",
   },
 } as const satisfies Record<string, Survey>;
 
@@ -88,4 +117,78 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     where: "The Cirque of the Towers, Wind River Range, Wyoming",
     survey: "usgs",
   },
+  coast: { name: "The coast", where: "Built from scanned sea cliffs and grass" },
+  "river-bend": { name: "The river bend", where: "Horseshoe Bend, Arizona", survey: "usgs" },
+  fjord: { name: "The fjord", where: "Geirangerfjord, Norway", survey: "norway" },
+  "desert-bloom": {
+    name: "The desert in bloom",
+    where: "Springbok, Namaqualand, South Africa",
+    survey: "srtm",
+  },
+  "glacier-lagoon": {
+    name: "The glacier lagoon",
+    where: "Hooker Lake and Aoraki / Mount Cook, New Zealand",
+    survey: "newZealand",
+  },
+  "forest-stream": {
+    name: "The forest stream",
+    where: "Built from scanned trees, ferns and rocks",
+  },
+  "great-canyon": {
+    name: "The great canyon",
+    where: "The Grand Canyon from Hopi Point, Arizona",
+    survey: "usgs",
+  },
+  redwoods: { name: "The redwoods", where: "Built from scanned bark, ferns and fallen trunks" },
+  "red-buttes": {
+    name: "The red buttes",
+    where: "Eagle Mesa, Monument Valley, Utah",
+    survey: "usgs",
+  },
+  "frost-meadow": {
+    name: "The frost meadow",
+    where: "The Murnau moor, Bavaria, Germany",
+    survey: "europe",
+  },
+  "glow-lagoon": { name: "The glowing lagoon", where: "Built from scanned trees, rocks and sand" },
+  highlands: {
+    name: "The highlands",
+    where: "Buachaille Etive Mòr, Glen Coe, Scotland",
+    survey: "europe",
+  },
+  "island-lake": {
+    name: "The island lake",
+    where: "The Narrows of Lake George, New York",
+    survey: "usgs",
+  },
+  "zion-valley": { name: "The Zion valley", where: "Zion Canyon, Utah", survey: "usgs" },
+  "blue-ridges": {
+    name: "The blue ridges",
+    where: "The Great Smoky Mountains, Tennessee and North Carolina",
+    survey: "usgs",
+  },
+  "granite-dome": {
+    name: "The granite dome",
+    where: "Half Dome, Yosemite, California",
+    survey: "usgs",
+  },
+  "winter-valley": {
+    name: "The winter valley",
+    where: "Yosemite Valley, California",
+    survey: "usgs",
+  },
+  "sharp-peak": {
+    name: "The sharp peak",
+    where: "Mount Huntington, the Alaska Range",
+    survey: "usgs",
+  },
+  "canyon-pool": {
+    name: "The canyon pool",
+    where: "Built from scanned cliffs, stones and ferns",
+  },
+  "waterfall-pool": {
+    name: "The waterfall",
+    where: "Built from scanned cliffs, moss and ferns",
+  },
+  "arctic-bay": { name: "The arctic bay", where: "Reine, Lofoten, Norway", survey: "lofoten" },
 };

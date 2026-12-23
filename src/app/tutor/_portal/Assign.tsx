@@ -22,6 +22,9 @@ import t from "./tutor.module.css";
 const MAX = 3;
 /** Skills listed before any search. */
 const SHOW = 8;
+/** Found by its name or its domain's. */
+const named = (s: (typeof SKILLS72)[number], q: string) =>
+  s.name.toLowerCase().includes(q) || s.domain.toLowerCase().includes(q);
 type When = "next" | "three" | "week";
 const ALL = "all";
 const SECTION = new Map(SKILLS72.map((s) => [s.id, s.section as string]));
@@ -204,11 +207,10 @@ export default function Assign({
 
   const q = find.trim().toLowerCase();
   const found = q
-    ? SKILLS72.filter(
-        (s) =>
-          ![...weak, ...also].some((w) => w.id === s.id) &&
-          (s.name.toLowerCase().includes(q) || s.domain.toLowerCase().includes(q))
-      ).slice(0, 8)
+    ? SKILLS72.filter((s) => ![...weak, ...also].some((w) => w.id === s.id) && named(s, q)).slice(
+        0,
+        8
+      )
     : [];
 
   // a skill found by name stays in view once ticked, after the search is cleared
@@ -432,12 +434,19 @@ export default function Assign({
                   placeholder="Find any skill"
                   aria-label="Find any skill"
                 />
+                {q && !SKILLS72.some((s) => named(s, q)) && (
+                  <p className={a.now} role="status">
+                    No skill by that name.
+                  </p>
+                )}
               </div>
 
               <div className={a.part}>
                 <h3>Exam</h3>
                 {examForm === null ? (
-                  <p className={a.now}>Every exam is taken</p>
+                  <p className={a.now}>
+                    {taken.length > 0 ? "Every exam is taken" : "No exams yet"}
+                  </p>
                 ) : (
                   <div className={a.examRow}>
                     <button

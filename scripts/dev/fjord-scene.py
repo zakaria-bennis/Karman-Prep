@@ -2,7 +2,7 @@
 through AWS Terrain Tiles); scanned rock, moss, grass and trees (Poly Haven, CC0). public/places/fjord/CREDITS.md
 
     for l in day night; do python scripts/dev/fjord-scene.py $l /tmp/fjord/$l.exr 1920 1200 48; done
-    python scripts/dev/lakes-plate.py fjord /tmp/fjord eye=426 pitch=-6.5 half=33 dusk=1 stars=0.4 day=1.7 night=0.46 soften=2.4
+    python scripts/dev/lakes-plate.py fjord /tmp/fjord eye=426 pitch=-6.5 half=33 dusk=1 stars=0.4 day=1.95 night=0.46 soften=2.4
 """
 import importlib
 import os

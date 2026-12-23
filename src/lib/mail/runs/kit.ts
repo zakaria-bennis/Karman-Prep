@@ -1,5 +1,6 @@
 import "server-only";
 /* What every email's reader in this folder shares: people, families, links, and the hour where the reader is. */
+import { NOT_ERASED } from "@/lib/account/erased";
 import { dayKeyIn, safeTimeZone } from "@/lib/daily-ten/day";
 import { localMinutes } from "@/lib/parent/daily-email-schedule";
 import { appUrl } from "@/lib/reserve/notify";
@@ -80,6 +81,7 @@ export const newPeople = (db: UntypedAdmin, role: string, from: string, to: stri
       .from("users")
       .select(PERSON)
       .eq("role", role)
+      .not(...NOT_ERASED)
       .gte("created_at", from)
       .lt("created_at", to)
       .limit(500)

@@ -13,7 +13,8 @@ import sys
 
 import numpy as np
 import OpenEXR
-from scipy.ndimage import gaussian_filter
+from PIL import Image
+from scipy.ndimage import binary_dilation, gaussian_filter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 name, folder = sys.argv[1:3]
@@ -62,11 +63,16 @@ if count:
     deep = 0.55 + 0.35 * np.clip(np.arange(h)[:, None, None] / h * 2.2, 0, 1)
     # and the eye loses what lies in shadow: a steeper curve on the land
     level = np.median(grey[~sky]) * 1.25
-    night = np.where(sky[..., None], night, night * np.clip(grey / level, 0.02, 1.5) ** 0.22)
+    night = np.where(sky[..., None], night, night * np.clip(grey / level, 0.12, 1.5) ** 0.22)
     share = gaussian_filter(sky.astype("f4"), 9 * w / 1920) + 1e-4  # only sky counts, or the land would leave a rim on it
     smooth = np.stack([gaussian_filter(np.where(sky, night[..., k], 0), 9 * w / 1920) / share for k in range(3)], -1)
+    # a night sky is never bright: where little of it shows it is the part near the ground, the palest
+    pale = float(np.percentile((smooth * deep).mean(-1)[sky], 70)) * by_night
+    deep = deep * min(1, 0.088 / pale)
     night = np.where(sky[..., None], np.minimum(night, smooth * 1.02) * deep, night)
-    r = np.random.default_rng(12)
+    rim = binary_dilation(sky, iterations=2) & ~sky  # part land, part the sky as it was
+    night = np.where(rim[..., None], np.minimum(night, smooth * deep), night)
+    r = np.random.default_rng(list(name.encode()))  # every place under its own stars
     y, x = r.uniform(0, h * 0.7, count), r.uniform(0, w, count)
     power = 0.0075 * r.uniform(0.0015, 1, count) ** -0.80
     tint = np.stack([r.uniform(0.75, 1.1, count), np.ones(count), r.uniform(0.85, 1.25, count)], -1)
@@ -80,3 +86,7 @@ subprocess.run(
     env={**os.environ, "PLACE_DUSK": "1"},
     check=True,
 )
+# a place may weigh 2.5 MB, its four still pictures included: a field of flowers needs its night stored more tightly
+kept = f"public/places/{name}/night.webp"
+if os.path.getsize(kept) > 600_000:
+    Image.open(kept).convert("RGB").save(kept, quality=88, method=6)

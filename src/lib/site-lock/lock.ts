@@ -18,13 +18,15 @@ export const LOCK_PATH = "/site-lock";
 const LABEL = "karman-site-lock-v1";
 const MONTH_SECONDS = 60 * 60 * 24 * 30;
 
-/** Addresses called by other services, never by a visitor's browser. Each one checks its own secret. */
+/** Addresses called by other services, never by a visitor's browser. Each one checks its own secret, but the
+ *  last, which only says whether the site is up. */
 const MACHINE_PATHS = [
   /^\/api\/stripe\/webhook$/,
   /^\/api\/webhooks(\/|$)/,
   /^\/api\/cron(\/|$)/,
   /^\/api\/calendar\/feed\//,
   /^\/api\/email\/stop$/, // the link in an email that stops it; signed
+  /^\/api\/up$/,
 ];
 
 function hex(bytes: ArrayBuffer): string {

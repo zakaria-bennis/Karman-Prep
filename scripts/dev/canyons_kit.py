@@ -76,6 +76,8 @@ class Ground:
     (heights, box, step, as far as it is used)."""
 
     def __init__(self, east, north, bearing, sheets):
+        # a cliff is only a few survey steps wide: joined by straight lines, every step would show as a contour line
+        sheets = [(gaussian_filter(z, 1.1 if step < 4 else 0.6), box, step, far) for z, box, step, far in sheets]
         self.e, self.n, self.b, self.sheets = east, north, math.radians(bearing), sheets
 
     def __call__(self, x, y):
@@ -87,7 +89,7 @@ class Ground:
             use = (soft > 0) & (far < end if k < len(self.sheets) - 1 else True)
             if use.any():
                 at = [(box[3] - n[use]) / step - 0.5, (e[use] - box[0]) / step - 0.5]
-                h = map_coordinates(z, at, order=3 if step > 1.5 else 1, mode="nearest", prefilter=False)
+                h = map_coordinates(z, at, order=3, mode="nearest", prefilter=False)
                 out[use] = out[use] * (1 - soft[use]) + h * soft[use]
             start = end
         return out - far**2 / 14.9e6  # the curve of the earth, less what the air bends
@@ -174,10 +176,19 @@ def relief(asset, size=2048):
     return np.clip((h - lo) / (hi - lo), -0.2, 1.2) - 0.5
 
 
-def bent(rng, p, wide):
-    """The same places pushed about a little, so that what is laid on them does not repeat in rows."""
-    shape = p.shape[:2]
-    return p + wide * 0.22 * np.stack([noise(rng, shape, (60, 25)) for _ in range(3)], -1)
+# the same scan laid again at a slant, so that no line in it runs level for long
+TURNED = np.array([[0.94, 0.0, 0.34], [0.0, 0.94, 0.30], [-0.34, -0.30, 0.89]], "f4")
+
+
+def bent(p, wide):
+    """The same places pushed about a little, so that what is laid on them does not repeat in rows: slowly, over
+    several repeats, or the rock's own lines would swirl."""
+    q = p / (wide * 0.52)
+    x, y, z = q[..., 0], q[..., 1], q[..., 2]
+    push = np.stack([np.sin(y + 1.7 * np.sin(0.41 * z + 1)) + 0.6 * np.sin(1.63 * z - 0.7 * x),
+                     np.sin(z + 1.3 * np.sin(0.37 * x + 2)) + 0.6 * np.sin(1.47 * x + 0.8 * y),
+                     np.sin(x + 1.5 * np.sin(0.43 * y + 3)) + 0.6 * np.sin(1.71 * y - 0.6 * z)], -1)
+    return p + wide * 0.11 * push
 
 
 def laid(h, p, n, wide):
@@ -252,10 +263,10 @@ def stone(name, cliffs, grounds, contrast=1.0):
         even.operation = "DIVIDE"
         even.inputs[1].default_value = tuple(mean)
         warp, push = nodes.new("ShaderNodeTexNoise"), nodes.new("ShaderNodeVectorMath")
-        warp.inputs["Scale"].default_value = 0.8 / metres
+        warp.inputs["Scale"].default_value = 0.45 / metres
         warp.inputs["Detail"].default_value = 1
         push.operation = "MULTIPLY_ADD"
-        push.inputs[1].default_value = (metres * 0.55,) * 3
+        push.inputs[1].default_value = (metres * 0.22,) * 3
         link(where.outputs["Position"], warp.inputs["Vector"])
         link(warp.outputs["Color"], push.inputs[0])
         link(where.outputs["Position"], push.inputs[2])
@@ -369,8 +380,11 @@ def land(ground, eye, half, start, end, grid, rng, material, table, scans, dust,
     for k, wide in enumerate(sizes):
         w = np.clip(1 - np.abs(size - k), 0, 1)
         if w.max() > 0:
-            q = bent(rng, p, wide)
-            deep += w * wide * (0.045 * laid(scans[0], q, n, wide) + 0.034 * laid(scans[1], q, n, wide * 0.43))
+            q = bent(p, wide)
+            turned = q @ TURNED
+            here = 0.5 + 0.5 * np.clip(noise(rng, p.shape[:2], (150, 60)), -1, 1)
+            deep += w * wide * (0.045 * laid(scans[0], q, n, wide) * here + 0.045 * laid(scans[0], turned, n, wide * 1.7) * (1 - here)
+                                + 0.034 * laid(scans[1], turned, n, wide * 0.43))
     p = p + n * (rough * deep * (gentle + 1.05 * steep))[..., None]
     rock = beds(z0 + warp + deep * 0.6, table)
     slope = 0.38 * rock + 0.32 * beds(z0 + warp + 45, table) + 0.30 * np.array(dust)
@@ -391,7 +405,7 @@ def shadow(ground, wide, end, behind=6000, hole=260, lower=6):
     o.visible_camera = o.visible_diffuse = o.visible_glossy = False
 
 
-def river(ground, eye, half, start, end, level, deep, shallow, wave, rows=1500, cols=1600):
+def river(rng, ground, eye, half, start, end, level, deep, shallow, wave, rows=1500, cols=1600):
     """A river as measured: a sheet at `level` where the land lies no higher, glossy over its own colour, which
     pales toward the banks."""
     import bpy
@@ -403,6 +417,8 @@ def river(ground, eye, half, start, end, level, deep, shallow, wave, rows=1500, 
     wet = ground(X, Y) + (X**2 + Y**2) / 14.9e6 < level + 0.7
     bank = distance_transform_edt(wet) * (x[1] - x[0]) * Y
     tint = np.array(shallow) + (np.array(deep) - np.array(shallow)) * np.clip(bank / 15, 0, 1)[..., None] ** 0.6
+    # slow water is never one colour: silt and depth draw long soft streaks in it
+    tint = tint * np.exp(0.30 * noise(rng, X.shape, (90, 34, 12)))[..., None]
     o = shell("river", np.stack([X, Y, np.full_like(X, level + 0.75) - (X**2 + Y**2) / 14.9e6], -1).astype("f4"), gaussian_filter(wet.astype("f4"), 2) > 0.02, tint=tint)
     o.pass_index = 1
     mat = bpy.data.materials.new("river")
@@ -420,7 +436,7 @@ def river(ground, eye, half, start, end, level, deep, shallow, wave, rows=1500, 
         link(where.outputs["Position"], w.inputs["Vector"])
         link(w.outputs[0], both.inputs[slot])
     link(both.outputs[0], bump.inputs["Height"])
-    bump.inputs["Strength"].default_value, bump.inputs["Distance"].default_value = 0.35, 0.05 * wave
+    bump.inputs["Strength"].default_value, bump.inputs["Distance"].default_value = 0.6, 0.05 * wave
     link(bump.outputs[0], body.inputs["Normal"])
     o.data.materials.append(mat)
     return o

@@ -158,7 +158,7 @@ export async function check(
             .select(
               "run_id, ordinal, question_id, skill_id, difficulty, student_answer, is_correct, used_hint, response_time_seconds, answered_at, quiz_runs!inner(kind, started_at)"
             )
-            .eq("quiz_runs.student_id", clerkId)
+            .eq("student_id", clerkId)
             .gte("answered_at", since)
             .order("answered_at")
             .order("id")
@@ -187,7 +187,7 @@ export async function check(
             .select(
               "sitting_id, module, position, question_id, answer, is_correct, seconds, updated_at, exam_sittings!inner(form, started_at)"
             )
-            .eq("exam_sittings.student_id", clerkId)
+            .eq("student_id", clerkId)
             .not("is_correct", "is", null)
             .gte("updated_at", since)
             .order("updated_at")

@@ -152,7 +152,9 @@
   animation: rise 0.34s var(--out) both;
 }
 
-.ringTick {
+/* in the ring's middle: the ring's own drawing lies over the whole of it (homework.module.css) */
+.today .ringTick {
+  position: static;
   fill: none;
   stroke: var(--mixed);
   stroke-width: 5;

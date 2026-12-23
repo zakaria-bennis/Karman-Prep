@@ -31,7 +31,7 @@ def ground(x, y):
 BASE = 0.0
 BASE = float(ground(np.array([0.0]), np.array([0.0]))[0])
 cliff = m.crags()
-ahead, across = np.meshgrid(np.concatenate([np.geomspace(0.8, 900, 600), np.geomspace(905, 14000, 1300)]), np.linspace(-1, 1, 1700), indexing="ij")
+ahead, across = np.meshgrid(np.concatenate([np.geomspace(0.8, 900, 350), np.geomspace(905, 4200, 900), np.geomspace(4230, 13000, 150)]), np.linspace(-1, 1, 1350), indexing="ij")
 side = across * (ahead * 0.66 + 2)
 z = ground(side, ahead)
 steep = np.clip((m.slope(land, side, ahead, 30) - 27) / 17, 0, 1) * np.clip((ahead - 700) / 500, 0, 1)
@@ -79,7 +79,7 @@ def heath(lod, thin, big):
 def grass(lod, thin, big):
     g, f = m.plants, min(lod, 2)
     return lambda: [
-        (g("grass_medium_01", rf"01_(large|mid)_._LOD{f}"), blade, 40 * thin, 1.0 * big, 1.8 * big),
+        (g("grass_medium_01", rf"01_(large|mid)_._LOD{f}"), blade, 62 * thin, 1.0 * big, 1.9 * big),
         (g("grass_medium_01", rf"01_tall_._LOD{f}"), blade, 30 * thin, 1.0 * big, 1.6 * big),
         (g("grass_medium_02", r"02_[cde]$"), sedge, 26 * thin, 0.9 * big, 1.5 * big, 0.5),
     ]
@@ -95,8 +95,8 @@ def heathery(x, y):
     return np.where(y < 300, near, -m.over(blot, x, y * 0.4, 3400))
 
 
-m.carpet("grass", [(1.1, 8, 0.6, 3, grass(0, 1, 1)), (8, 40, 1.6, 3, grass(1, 0.8, 1)), (40, 160, 4.5, 3, grass(2, 0.45, 1.2)), (160, 700, 12, 2, grass(2, 0.12, 1.9)), (700, 2300, 26, 2, grass(2, 0.018, 3.6))], ground, EYE, HALF, gentle)
-m.carpet("heather", [(1.3, 9, 0.7, 3, heath(0, 1, 1)), (9, 45, 1.6, 3, heath(1, 0.9, 1)), (45, 170, 4.5, 3, heath(2, 0.55, 1.15)), (170, 800, 12, 2, heath(3, 0.12, 1.9)), (800, 2300, 24, 2, heath(3, 0.020, 3.4))], ground, EYE, HALF, lambda x, y: (heathery(x, y) > 0.05) & gentle(x, y))
+m.carpet("grass", [(1.1, 8, 0.6, 3, grass(0, 1, 1)), (8, 40, 1.6, 3, grass(1, 0.8, 1)), (40, 160, 3.6, 2, grass(2, 0.45, 1.2)), (160, 700, 10, 2, grass(2, 0.12, 1.9)), (700, 2300, 22, 2, grass(2, 0.018, 3.6))], ground, EYE, HALF, gentle)
+m.carpet("heather", [(1.3, 9, 0.7, 3, heath(0, 1, 1)), (9, 45, 1.6, 3, heath(1, 0.9, 1)), (45, 170, 3.2, 2, heath(3, 0.55, 1.15)), (170, 800, 8, 2, heath(3, 0.12, 1.9)), (800, 2300, 22, 2, heath(3, 0.020, 3.4))], ground, EYE, HALF, lambda x, y: (heathery(x, y) > 0.05) & gentle(x, y))
 
 
 # ---- rocks left by the ice

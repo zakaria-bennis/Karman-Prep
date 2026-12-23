@@ -40,6 +40,16 @@ float clouded(vec2 ground, float wide, float deep) {
   float c = two(ground / wide + CLOUDS, vec2(.0021, .0008));
   return mix(1., deep, smoothstep(.50, .68, c));
 }
+// the same, from "from" metres on, evened out over neighbours: at the edge of near grass depth jumps from pixel to
+// pixel, and one shadow would show as specks
+float shadow(vec2 at, vec3 dir, float wide, float deep, float from, float to) {
+  float sum = 0.;
+  for (int i = 0; i < 9; i++) {
+    float z = far(at + vec2(float(i % 3) - 1., float(i / 3) - 1.) * 1.7 / uPlate);
+    sum += mix(1., clouded(spot(dir, z), wide, deep), smoothstep(from, to, z));
+  }
+  return sum / 9.;
+}
 // the air between: thicker low down
 float haze(vec3 dir, float far, float thick, float fall) {
   float up = max(dir.z * far * .5, 0.);

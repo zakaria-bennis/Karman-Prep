@@ -19,7 +19,7 @@ export function NewClass({ tone = "go", label }: { tone?: BtnTone; label: string
   };
   return (
     <>
-      <button type="button" className={BTN[tone]} onClick={() => setOpen(true)}>
+      <button type="button" className={BTN[tone]} onClick={() => (act.clear(), setOpen(true))}>
         {label}
       </button>
       <Sheet open={open} onClose={close} title="New class" small>

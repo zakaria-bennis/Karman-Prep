@@ -8,7 +8,7 @@ winter-land.py; scans from places/assets.py (Poly Haven) and, for snow and ice, 
     python scripts/dev/winter-kit.py peek <in.exr> <out.jpg> [brightness] [night]
     PLACE_STRIP=0.55,0.65[,left,right] python scripts/dev/<place>-scene.py ...     renders only that part, from the top down
     python scripts/dev/winter-kit.py stars <in.exr> <out.exr> [brightness]                                   fine stars over a night
-    python scripts/dev/winter-kit.py squeeze <place> [quality]
+    python scripts/dev/winter-kit.py water <in.exr> <mask.png>
     python scripts/dev/winter-kit.py patch <whole.exr> <strip.exr> <out.exr> 0.55 0.65 [left right]
 """
 import glob
@@ -70,6 +70,11 @@ def stars(path, out, much=1.0, colour=1.0, ground=1.0):
     h, w = light.shape[:2]
     sky = np.abs(where).sum(-1) < 1e-3
     light = np.where(sky[..., None], light, light * float(ground)).astype("f4")
+    # the photographed sky's own stars are too large and soft: fine ones take their place
+    inner = gaussian_filter(sky.astype("f4"), 9 * w / 1920)[..., None] > 0.98
+    for _ in range(5):
+        wide = np.stack([gaussian_filter(light[..., k], 9 * w / 1920) for k in range(3)], -1)
+        light = np.where(inner, np.minimum(light, wide * 1.004), light)
     low = np.nonzero(sky)[0].max()  # the horizon, or near it
     r = np.random.default_rng(12)
     n = 2600
@@ -85,15 +90,15 @@ def stars(path, out, much=1.0, colour=1.0, ground=1.0):
     OpenEXR.File({"type": OpenEXR.scanlineimage}, channels).write(out)
 
 
-def squeeze(place, quality=84):
-    """Packs a place's two pictures tighter, where a wood of fine needles makes them too large (2.5 MB in all)."""
+def water_mask(path, out):
+    """Where a render shows open water at height 0, as a picture for PLACE_MASK (places/plate.py)."""
+    import OpenEXR
     from PIL import Image
 
-    for light in ("day", "night"):
-        path = f"public/places/{place}/{light}.webp"
-        img = Image.open(path)
-        img.load()
-        img.save(path, quality=int(quality), method=6)
+    every = {f"{p.name() or ''}.{k}": c.pixels for p in OpenEXR.File(path).parts for k, c in p.channels.items()}
+    y, z = (next(v for k, v in every.items() if "Position." + a in k).astype("f4") for a in "YZ")
+    wet = (np.abs(z) < 0.004) & (y > 2)
+    Image.fromarray((gaussian_filter(wet.astype("f4"), 0.8) * 255).astype("u1")).save(out)
 
 
 def patch(whole, part, out, top, bottom, left=0.0, right=1.0):
@@ -119,7 +124,7 @@ def patch(whole, part, out, top, bottom, left=0.0, right=1.0):
 
 
 if __name__ == "__main__":
-    {"ambient": ambient, "peek": peek, "patch": patch, "stars": stars, "squeeze": squeeze}[sys.argv[1]](*sys.argv[2:])
+    {"ambient": ambient, "peek": peek, "patch": patch, "stars": stars, "water": water_mask}[sys.argv[1]](*sys.argv[2:])
     sys.exit()
 
 import bpy  # noqa: E402

@@ -7,6 +7,7 @@
 // ============================================================
 
 import "server-only";
+import { isErased } from "@/lib/account/erased";
 import { mapGrant, mapSubscription, selectRows, type Row } from "@/lib/admin/plans";
 import { buildContacts } from "./model";
 import {
@@ -128,18 +129,20 @@ export async function loadCrm(
 
   const cohortStatus = new Map(cohortRows.rows.map((r) => [String(r.id), String(r.status)]));
   const raw: CrmRaw = {
-    users: users.rows.map((r) => ({
-      id: String(r.id),
-      clerkId: s(r.clerk_id),
-      role: s(r.role) ?? "student",
-      email: s(r.email),
-      firstName: s(r.first_name),
-      lastName: s(r.last_name),
-      createdAt: s(r.created_at),
-      onboardedAt: s(r.onboarding_completed_at),
-      heardAbout: s(r.heard_about_karman),
-      parentEmail: s(r.parent_email_collected),
-    })),
+    users: users.rows
+      .filter((r) => !isErased(r.email as string | null))
+      .map((r) => ({
+        id: String(r.id),
+        clerkId: s(r.clerk_id),
+        role: s(r.role) ?? "student",
+        email: s(r.email),
+        firstName: s(r.first_name),
+        lastName: s(r.last_name),
+        createdAt: s(r.created_at),
+        onboardedAt: s(r.onboarding_completed_at),
+        heardAbout: s(r.heard_about_karman),
+        parentEmail: s(r.parent_email_collected),
+      })),
     leads: leads.rows.map((r) => ({
       id: String(r.id),
       email: String(r.email ?? ""),

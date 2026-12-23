@@ -330,7 +330,7 @@ def wetted(p, level, tint=(0.75, 0.62, 0.36), clear=0.55, splash=0.10):
 # ---- the water
 
 
-def run(name, solid, x0, y0, cell, inlet, seconds, start=None, fine=2, foam=1.0, thread=0.5, life=1.1, rough=0.035):
+def run(name, solid, x0, y0, cell, inlet, seconds, start=None, fine=2, foam=1.0, thread=0.5, life=1.1, rough=0.035, rush=None):
     """Works out the stream (once: it is kept) and returns a Map: level, foam, depth, threads; and its speed."""
     water = importlib.import_module("streams-water")
     key = hashlib.md5(np.round(solid, 3).tobytes() + repr((inlet, seconds, cell, rough, 5)).encode()).hexdigest()[:12]
@@ -342,7 +342,7 @@ def run(name, solid, x0, y0, cell, inlet, seconds, start=None, fine=2, foam=1.0,
     d = np.load(path)
     h, u, v, b = (d[k] for k in "huvb")
     wet = h > 0.006
-    made = path[:-4] + f"-{hashlib.md5(repr((fine, foam, thread, life, 6)).encode()).hexdigest()[:8]}.npz"
+    made = path[:-4] + f"-{hashlib.md5(repr((fine, foam, thread, life, 6) + ((rush,) if rush else ())).encode()).hexdigest()[:8]}.npz"
     if not os.path.exists(made):
         top = np.where(wet, solid + h, 0)
         # past the edge the surface goes on level into the bank, so it meets the ground in a clean line
@@ -353,6 +353,9 @@ def run(name, solid, x0, y0, cell, inlet, seconds, start=None, fine=2, foam=1.0,
         # it breaks unevenly along any one line
         torn = np.exp(0.8 * np.clip(gaussian_filter(np.random.default_rng(6).normal(size=b.shape), 9) * 32, -2.5, 1.5))
         white = np.clip(water.carried(gaussian_filter(b, 5) * torn, u, v, cell / fine, life) * foam, 0, 1.2)
+        if rush:  # water that runs this fast is white all the way down, not only where it lands
+            fast = gaussian_filter(np.hypot(u, v), 1.5)
+            white = np.minimum(white, rush[2]) + rush[1] * smooth(rush[0], rush[0] * 2, fast) * np.clip(0.4 + torn * 0.5, 0, 1.3)
         # thinner toward the bank, and never a hard corner
         shore = distance_transform_edt(h > 0.012) * cell / fine
         white *= smooth(0.0, 0.30, shore) * np.clip(0.75 + 0.9 * torn / torn.max(), 0, 1)
@@ -369,7 +372,7 @@ def run(name, solid, x0, y0, cell, inlet, seconds, start=None, fine=2, foam=1.0,
     return m
 
 
-def water_material(level, ridge=0.006, ripple=0.004, tint=(0.92, 0.94, 0.9), roughness=0.03, white=(0.86, 0.89, 0.9)):
+def water_material(level, ridge=0.006, ripple=0.004, tint=(0.92, 0.94, 0.9), roughness=0.03, white=(0.86, 0.89, 0.9), broken=0.0):
     """Clear water with a true mirror on it; foam in threads along the flow where it breaks."""
     p = Paint("water")
     _, foam, depth, lines = level.read(p)
@@ -385,6 +388,9 @@ def water_material(level, ridge=0.006, ripple=0.004, tint=(0.92, 0.94, 0.9), rou
     surface = p.node("ShaderNodeMixShader", fresnel, clear.outputs[0], mirror.outputs[0]).outputs[0]
     # foam: soft white, thicker where it breaks hardest, torn into threads elsewhere
     f = p.sum("ADD", foam, p.sum("MULTIPLY", lines, p.sum("MULTIPLY", p.sum("MINIMUM", foam, 0.45), 0.55)))
+    if broken:  # bubbles and gaps in it, for water that tumbles
+        gaps = p.node("ShaderNodeTexNoise", p.spot, None, 13.0, 6.0, 0.72).outputs[0]
+        f = p.sum("ADD", f, p.sum("MULTIPLY", p.sum("SUBTRACT", gaps, 0.55), p.sum("MULTIPLY", p.step(foam, 0.02, 0.4), broken)))
     f = p.sum("MULTIPLY", p.step(f, 0.05, 0.95), p.step(depth, 0.002, 0.02))
     soft = p.node("ShaderNodeBsdfDiffuse", (*white, 1))
     p.put(p.bump(p.sum("ADD", p.sum("MULTIPLY", lines, 0.010), p.sum("MULTIPLY", foam, 0.03)), 1.0), soft.inputs["Normal"])
@@ -455,7 +461,7 @@ def cut_leaves(asset, size, bend=0.25, least=900, colour=None, thin=0.45, seed=4
 
 def sow(n, near, far, spread, extra=1.5, bend=1.0):
     """`n` places on the ground, more of them near, as the eye needs."""
-    y = rng.uniform((1 / far) ** bend, (1 / near) ** bend, n) ** (-1 / bend)
+    y = rng.uniform(*sorted(((1 / far) ** bend, (1 / near) ** bend)), n) ** (-1 / bend)
     return rng.uniform(-1, 1, n) * (y * spread + extra), y
 
 

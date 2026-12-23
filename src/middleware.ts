@@ -67,6 +67,7 @@ const isMaintenanceExempt = createRouteMatcher([
   "/api/consent", // the session-replay consent banner, shown to signed-out visitors too
   "/api/ask", // the home page's question bar; the route caps how often it answers
   "/api/build", // which build is serving: a page left open across a deploy asks before it reloads
+  "/api/up", // asked every half hour from outside: do the site and its database answer
   "/api/track", // first-party usage events; the route applies the consent rules itself
   "/api/calendar/feed/(.*)", // Calendar apps fetch it; the secret token is the credential
 ]);
@@ -115,6 +116,7 @@ const isPublicRoute = createRouteMatcher([
   "/api/consent",
   "/api/ask",
   "/api/build",
+  "/api/up",
   "/api/track",
   "/api/cron(.*)",
   "/api/calendar/feed/(.*)",

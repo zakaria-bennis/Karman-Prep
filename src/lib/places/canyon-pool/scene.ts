@@ -35,8 +35,14 @@ vec2 stir(vec2 at, float far) {
     sin(uTime * .8 + at.x * 63.) * .0003);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
-  light = lifted(light, 1.1);
+  // late in the evening the sky is deeper than its photograph (told by its blue, not its distance, so that the twigs
+  // against it stay clean), and the hollow still holds a little of its light
+  float dusk = (1. - uLight) * smoothstep(.04, .30, light.b - light.r) * smoothstep(.48, .36, at.y);
+  light *= mix(vec3(1.), vec3(.46, .38, .36), dusk);
   if (far > 5000.) return light;
+  light = dappled(lifted(light, 2.), 1.2);
+  light *= 1. + (1. - uLight) * .9 * exp(-dot(light, vec3(.3, .55, .15)) / .05);
+  light += (1. - uLight) * vec3(.0022, .0036, .0062) * smoothstep(300., 60., far);
   float w = wet(at);
   if (w > 0.) light *= 1. + w * ripples(at).y * .055 * rest() / (1. + far * .012);
   else {

@@ -11,8 +11,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   if (far > 50000.) return light;
   vec2 ground = spot(dir, far);
   // sun and shadow wander over the meadow and up the mountain
-  float shade = clouded(ground, 5200., .68);
-  shade = mix(1., shade, smoothstep(25., 160., far) * uLight);
+  float shade = mix(1., shadow(at, dir, 5200., .68, 25., 160.), uLight);
   light *= shade * (1. + shimmer(ground, far, 70.) * .16);
   // the moon too goes behind thin cloud, here and there
   light *= mix(mix(.62, 1.10, clouded(ground + at * 900., 2600., 0.)), 1., uLight);
