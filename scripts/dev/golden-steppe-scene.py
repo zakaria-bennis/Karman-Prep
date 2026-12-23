@@ -21,6 +21,7 @@ kit.start()
 SURVEYS = ["CO_SanLuisJuanMiguel_2020_D20", "CO_ParkFremontCuster_2018_C21", "CO_EasternColorado_2018_A18"]
 land = m.Truth(37.9769, -105.7742, 87.0, ["13/S/DC/2024/11/S2A_13SDC_20241101_0_L2A"], 27000, tall=1.12)
 land.sharpen(SURVEYS, 13, (-9500, 9500, 7000, 25000), 4.0).unlit(167.4, 36.0)
+land.aerial((-3200, 3200, 100, 7700), 1.0, 45).aerial((-7600, 7600, 7000, 18500), 2.5)
 lump, swell, blot, small = m.soft(12, 3), m.soft(26, 4), m.soft(9, 6), m.soft(5, 7)
 
 
@@ -62,9 +63,11 @@ c = p.mix(snow, bare, p.mix(0.25, c, (0.86, 0.88, 0.91, 1)))
 # the plain beyond: the same grass, gone gray with sagebrush here and there
 dry = p.ramp(p.number("blot"), (0.25, (0.120, 0.100, 0.066)), (0.5, (0.205, 0.160, 0.088)), (0.75, (0.250, 0.190, 0.098)))
 dry = p.mix(1.0, dry, p.ramp(p.number("streak"), (0.2, (0.52, 0.56, 0.58)), (0.45, (0.86, 0.86, 0.80)), (0.62, (1.05, 1.0, 0.92)), (0.85, (1.32, 1.24, 1.08))), "MULTIPLY")
-dry = p.mix(p.sum("MULTIPLY", p.number("track"), 0.75), dry, (0.330, 0.275, 0.195, 1))
+dry = p.mix(1.0, dry, p.grain(land), "MULTIPLY")  # real sagebrush, washes and tracks, from the air
+dry = p.mix(p.sum("MULTIPLY", p.number("track"), 0.0), dry, (0.330, 0.275, 0.195, 1))
 c = p.mix(p.sum("MULTIPLY", p.number("plain"), 0.62), c, dry)
 # timber and damp ground darken the gullies, ribs stand pale between
+c = p.mix(1.0, c, p.grain(land, 1.0, 1), "MULTIPLY")
 c = p.mix(1.0, c, p.ramp(p.number("dips"), (0.1, (1.28, 1.24, 1.18)), (0.5, (1.0, 1.0, 1.0)), (0.9, (0.50, 0.60, 0.50))), "MULTIPLY")
 straw = p.mix(0.5, p.scan("withered_grass", "diff", 5), p.scan("withered_grass", "diff", 23, 0.8))
 straw = p.mix(1.0, straw, p.ramp(p.number("blot"), (0.3, (0.62, 0.60, 0.55)), (0.7, (1.05, 1.0, 0.92))), "MULTIPLY")

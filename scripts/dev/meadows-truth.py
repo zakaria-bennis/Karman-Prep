@@ -152,7 +152,7 @@ class Truth:
         """The grain of the land from aeroplane photographs (NAIP and orthoimagery, USDA and U.S. Geological Survey, public
         domain; the United States only) for a `box` of the view, as in `sharpen`: every dot against what lies `near`
         metres around it, so that the shade of that day goes and rock, scree, bushes and tracks stay. Writes a picture
-        for the kit's Paint.grain: middle gray is no change."""
+        for the kit's Paint.grain: middle gray is no change. Called again, it adds a second box."""
         import subprocess
         import time
 
@@ -162,10 +162,11 @@ class Truth:
         from rasterio.transform import Affine, from_bounds
         from rasterio.warp import reproject, transform
 
-        a, b, c, d = self.grain_box = box
+        a, b, c, d = box
         lat, lon = map(float, os.path.basename(self.kept).split("_")[:2])
-        self.grain_file = f"{self.kept[:-4]}-aerial-{math.degrees(self.turn):.0f}-{'_'.join(map(str, box))}-{metres}-{near}.png"
-        if os.path.exists(self.grain_file):
+        grain = f"{self.kept[:-4]}-aerial-{math.degrees(self.turn):.0f}-{'_'.join(map(str, box))}-{metres}-{near}.png"
+        self.grains = [*getattr(self, "grains", []), (box, grain)]
+        if os.path.exists(grain):
             return self
         flat = f"+proj=aeqd +lat_0={lat} +lon_0={lon} +datum=WGS84 +units=m"
         s, k = math.sin(self.turn), math.cos(self.turn)
@@ -198,13 +199,13 @@ class Truth:
                 part = np.zeros(out.shape[1:], "u1")
                 reproject(rgb[band], part, src_transform=from_bounds(*edge, 1500, 1500), src_crs="EPSG:3857", dst_transform=grid, dst_crs=flat, resampling=Resampling.bilinear, num_threads=2)
                 np.maximum(out[band], part, out=out[band])
-        Image.fromarray(out.transpose(1, 2, 0)).save(self.grain_file[:-4] + "-photo.jpg", quality=92)
+        Image.fromarray(out.transpose(1, 2, 0)).save(grain[:-4] + "-photo.jpg", quality=92)
         known = out[1] > 0
         for band in range(3):
             v = (out[band].astype("f4") / 255) ** 2.2 + 0.012
             v /= gaussian_filter(v, near / metres)  # against its surroundings
             out[band] = np.where(known, np.clip(v ** (1 / 2.2) * 127.5, 0, 255), 127.5)
-        Image.fromarray(out.transpose(1, 2, 0)).save(self.grain_file)
+        Image.fromarray(out.transpose(1, 2, 0)).save(grain)
         return self
 
     def carve(self, sizes=((430, 60), (200, 30), (92, 14), (42, 6)), least=0.42, seed=3):
