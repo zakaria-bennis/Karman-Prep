@@ -437,8 +437,8 @@ def clods(r, kinds=8):
         p, q = r.uniform(0, 6, (3, 3)), r.uniform(1.2, 3.2, (3, 3))
         for v in b.verts:
             n = np.array(v.co)
-            much = 1 + sum(0.16 * math.sin(q[i] @ n * (i + 1) + p[i, 0]) for i in range(3))
-            v.co = Vector(n * much * [0.045, 0.030 + 0.03 * p[0, 1] / 6, 0.022])
+            much = 1 + sum(0.24 * math.sin(q[i] @ n * (i + 1.5) + p[i, 0]) for i in range(3))
+            v.co = Vector(n * much * [0.05, 0.022 + 0.03 * p[0, 1] / 6, 0.012])
         m = bpy.data.meshes.new(f"clod {k}")
         b.to_mesh(m)
         b.free()
@@ -447,7 +447,7 @@ def clods(r, kinds=8):
     return made
 
 
-def clothe(name, objects, kinds, count, r, toward=(0, 0, 1), above=0.0, size=(0.5, 1.1), low=9.0):
+def clothe(name, objects, kinds, count, r, toward=(0, 0, 1), above=0.0, size=(0.5, 1.1), low=9.0, ragged=0.0):
     """Lays small things (cushions of moss) on objects that stand in the scene, square to their surface: `count` over all
     of them, only on faces that look `toward` that way more than `above`, in ragged patches, and none higher than `low`
     metres over the foot of its object. Leaves carry none."""
@@ -466,7 +466,7 @@ def clothe(name, objects, kinds, count, r, toward=(0, 0, 1), above=0.0, size=(0.
         normal = normal.reshape(-1, 3) @ turn.T
         bare = np.array([not (x and "leaf" in x.name) for x in m.materials] or [True])[kind]
         x, y, z = at.T
-        patch = np.sin(x * 3.1 + 1.7 * np.sin(z * 2.3)) + np.sin(y * 3.7 + 1.5 * np.sin(x * 2.9)) + np.sin(z * 2.7 + y * 2)
+        patch = np.sin(x * 3.1 + 1.7 * np.sin(z * 2.3)) + np.sin(y * 3.7 + 1.5 * np.sin(x * 2.9)) + np.sin(z * 2.7 + y * 2) + ragged * np.sin(z * 9.3 + 3 * np.sin(x * 7 + z * 4))
         fits = np.clip((normal @ toward - above) * 1.3 + patch * 0.22, 0, 1) ** 2 * bare * (z < world[2, 3] + low) * np.clip(1.3 - (z - world[2, 3]) / low, 0.1, 1)
         w = area * fits * np.linalg.norm(world[:3, 0]) ** 2
         some = np.flatnonzero(w > 0)

@@ -89,7 +89,9 @@ r = np.random.default_rng(6)
 clods = trees.clods(r)
 for o in clods:
     o.data.materials.append(snow)
-trees.clothe("snow in the bark", close, clods, 5200, r, (-0.80, -0.35, 0.25), 0.55, (0.25, 1.5), 8.0)
+trees.clothe("snow in the bark", close, clods, 1500, r, (-0.80, -0.35, 0.25), 0.80, (0.10, 1.2), 9.0, 3.0)
+woods.whiten(bark, 1.0, 0.15, 0.5, toward=(-0.80, -0.35, 0.45))  # and its dust in the cracks
+woods.grade("pine_tree_01_twig", 0.9, 1.1, (0.88, 1.0, 0.85))
 
 p = trees.apart(NEAR, (-130, 130, 28, 225), 3800, 4.4, lambda x, y: float(abs(x) < y * 0.7 + 12) * (0.35 if x > 4 and y < 70 else 1))  # a way in for the sun
 kit.scatter("wood", pines, np.stack([p[:, 0], p[:, 1], land(p[:, 0], p[:, 1]) - 0.1], -1), rng.uniform(0.75, 1.2, len(p)), [4, 3, 4, 3, 2, 1], 0.02)
