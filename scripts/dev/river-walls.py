@@ -71,8 +71,8 @@ class Gorge:
         at = self.bend(side, t + run, h + up, p[:, 2])
         m = scan.meshes[level].copy()
         m.vertices.foreach_set("co", at.astype("f4").ravel())
-        if m.has_custom_normals:
-            m.normals_split_custom_set(np.zeros((len(m.loops), 3), "f4").tolist())
+        if m.has_custom_normals:  # they belong to the straight scan
+            m.attributes.remove(m.attributes["custom_normal"])
         # keep the outside out: a scan seen in a mirror is inside out
         if flip == (side > 0):
             m.flip_normals()
@@ -105,7 +105,7 @@ class Gorge:
                 scan, size = scans[name][0], self.rng.uniform(*scans[name][1])
                 wide, tall = scan.wide * size, scan.tall * size
                 self.hang(scan, side, t + wide * 0.4, h + tall * 0.36 + self.rng.uniform(-1.2, 1.2), size,
-                          self.rng.normal(0, 0.07), self.rng.random() < 0.5, "near" if t < near else "far")
+                          self.rng.normal(0, 0.07), self.rng.random() < 0.5, "near" if 5 < t < near else "far")
                 tallest += (tall * 0.55 - tallest) * 0.3 if tallest else tall * 0.55
                 t += wide * 0.52
             h += max(2.4, tallest)
