@@ -66,6 +66,10 @@ ones. Delete what is no longer used.
   `StagedProducts/Elevation/1m/Projects/`), and 2 m ArcticDEM and REMA for the far north and south
   (`pgc-opendata-dems.s3.us-west-2.amazonaws.com`, CC BY 4.0, needs a credit). `survey()` in the winter branch's
   `scripts/dev/winter-land.py` fetches both.
+  True colours too, for any place on Earth: Sentinel-2, 10 m, free ("contains modified Copernicus Sentinel data", needs a
+  credit). `meadows-truth.py` on the open-land branch lays them on the land, takes the old sunlight out and finds real woods
+  by infrared. New Zealand gives photographs from the air and laser scans with the treetops (LINZ, CC BY 4.0):
+  `lakes_survey.py` on the lakes' branch.
 - **Trees:** never speckle. A slope is either wooded, with crowns touching and shade between them, or bare with a few.
   Three or more kinds, all ages, leaning, some dead.
 - **Water:** dark where it reflects dark, a true mirror far off, ripples of mixed sizes with calm lanes between them.

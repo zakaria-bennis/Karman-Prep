@@ -60,7 +60,7 @@ for (const moment of moments) {
   const shot = await page.evaluate(
     ([d, t]) => {
       window.place.draw({ time: t, day: d, lean: [0, 0] });
-      return document.getElementById("c").toDataURL("image/jpeg", 0.94);
+      return document.getElementById("c").toDataURL("image/jpeg", 1);
     },
     [Number(day), Number(time ?? 20)]
   );
