@@ -39,6 +39,12 @@ export const SURVEYS = {
     licence: CC_BY,
     changed: "Stretched a little taller, with cracks and ledges added",
   },
+  europe: {
+    land: "Bavaria, Germany",
+    by: "EU-DEM, produced using Copernicus data and information funded by the European Union",
+    href: "https://www.copernicus.eu",
+    terms: "Free to use, with this credit",
+  },
   norway: {
     land: "Norway",
     by: "Contains data under the Norwegian licence for Open Government data (NLOD) distributed by Kartverket",
@@ -130,5 +136,10 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     name: "The red buttes",
     where: "Eagle Mesa, Monument Valley, Utah",
     survey: "usgs",
+  },
+  "frost-meadow": {
+    name: "The frost meadow",
+    where: "The Murnau moor, Bavaria, Germany",
+    survey: "europe",
   },
 };

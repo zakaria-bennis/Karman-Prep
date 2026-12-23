@@ -16,6 +16,7 @@ describe("the picture credits", () => {
       usgs: /U\.?S\.? Geological Survey/,
       srtm: /SRTM/,
       austria: /data\.gv\.at/,
+      europe: /Copernicus/,
       norway: /Kartverket/,
       newZealand: /LINZ/,
     } satisfies Record<keyof typeof SURVEYS, RegExp>;
