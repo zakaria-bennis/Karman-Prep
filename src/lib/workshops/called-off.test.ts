@@ -69,7 +69,11 @@ const event = (id: string, title: string, day: string, cancelled_at: string | nu
   ends_at: `${day}T03:00:00Z`,
   cancelled_at,
 });
-const user = (id: string, time_zone: string | null, email: string | null = `${id}@example.com`) => ({
+const user = (
+  id: string,
+  time_zone: string | null,
+  email: string | null = `${id}@example.com`
+) => ({
   id,
   email,
   time_zone,

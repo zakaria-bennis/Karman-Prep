@@ -69,9 +69,10 @@ async function mark(userId: string, event: Off, status: "sent" | "failed") {
 
 /** Tells everyone with a spot in a called-off workshop that is not over yet: this one, or all of them.
  *  Never throws. */
-export async function tellCalledOff(
-  { eventId, now = new Date() }: { eventId?: string; now?: Date } = {}
-): Promise<{ sent: number; failed: number }> {
+export async function tellCalledOff({
+  eventId,
+  now = new Date(),
+}: { eventId?: string; now?: Date } = {}): Promise<{ sent: number; failed: number }> {
   const result = { sent: 0, failed: 0 };
   try {
     const db = untypedAdmin();

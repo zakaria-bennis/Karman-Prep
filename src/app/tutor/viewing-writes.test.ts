@@ -174,9 +174,7 @@ describe("Cal.com connect and disconnect", () => {
   });
 
   it("still connects and disconnects for a tutor as themself", async () => {
-    expect((await calStart(calPress())).headers.get("location")).toBe(
-      "https://cal.test/authorize"
-    );
+    expect((await calStart(calPress())).headers.get("location")).toBe("https://cal.test/authorize");
     expect((await calDisconnect()).status).toBe(200);
     expect(cal.clear).toHaveBeenCalledWith("t1");
   });
