@@ -60,4 +60,4 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
 }
 `;
 
-export const load = loadPlate("forest", { shader, drift: [0.9, 0.9, 0.45] });
+export const load = loadPlate("forest", { shader, drift: [0.4, 0.45, 0.2] });

@@ -33,6 +33,7 @@ import {
   type Place,
   type PlaceMoment,
 } from "@/lib/places/kit";
+import { framing, glide } from "@/lib/places/glide";
 import { FINAL_FRAG, FULL_VERT, MAP_FRAG, REACH_FRAG, TILE, WARP_FRAG, marchFrag } from "./shader";
 
 interface PlateInfo {
@@ -67,6 +68,10 @@ const BOIL = [0.0016, 0.0052, 0.0135] as const;
 const SHIMMER = 40;
 /** How far the view drifts, in kilometres: right, ahead, up. */
 const DRIFT = [0.03, 0.03, 0.01] as const;
+/** How many times that the slow travel goes ahead (glide.ts): to the side the thin spires would smear. */
+const WALK = 4;
+/** How much of the picture is seen furthest back. */
+const ROOM = 0.975;
 
 /** What is left of `a` after whole turns of `n`, never below zero. */
 const wrap = (a: number, n: number) => ((a % n) + n) % n;
@@ -151,6 +156,7 @@ class Clouds implements Place {
       uDay: { value: 0 },
       uCam: { value: new Vector3() },
       uDrift: { value: new Vector3() },
+      uFrame: { value: new Vector3() },
       uSun: { value: new Vector3() },
       uHalf: { value: Math.tan(radians(HALF)) },
       uPitch: { value: radians(PITCH) },
@@ -212,10 +218,13 @@ class Clouds implements Place {
   draw({ time, day, lean }: PlaceMoment) {
     const { u } = this;
     u.uDay.value = day;
+    const way = glide(time);
+    const { ahead, side, up } = way;
+    u.uFrame.value.set(...framing(way, ROOM));
     u.uDrift.value.set(
-      (Math.sin(time * 0.071) * 0.6 + lean[0] * 0.4) * DRIFT[0],
-      Math.sin(time * 0.047) * DRIFT[1],
-      (Math.sin(time * 0.059 + 1) * 0.6 - lean[1] * 0.4) * DRIFT[2]
+      (side * 1.2 + lean[0] * 0.4) * DRIFT[0],
+      ahead * WALK * DRIFT[1],
+      (up * 1.2 - lean[1] * 0.4) * DRIFT[2]
     );
     u.uCam.value.set(0, 0, EYE).add(u.uDrift.value);
     const high = radians(SUN_HIGH.night + (SUN_HIGH.day - SUN_HIGH.night) * day);
