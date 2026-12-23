@@ -5,6 +5,7 @@
   rest: Copernicus GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under
   Copernicus by the European Union and ESA. Drawn 12% taller.
 - **Colours of the land, and where its woods stand:** contains modified Copernicus Sentinel data 2024 (Sentinel-2).
+- **Grain of the plain and the slopes:** NAIP and orthoimagery, USDA and U.S. Geological Survey (public domain).
 - **Trees:** Fir Tree 01, Fir Sapling Medium. Poly Haven, CC0.
 - **Rocks:** Rock Moss Set 01, Rock Moss Set 02. Poly Haven, CC0.
 - **Grass and low plants:** Grass Medium 01, Grass Medium 02 (their tips coloured as ripe grass), Searsia Lucida,
