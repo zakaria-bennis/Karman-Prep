@@ -59,6 +59,7 @@ def survey(name, box, step, epsg, projects, coarse):
                 part = np.full(shape, np.nan, "f4")
                 reproject(rasterio.band(d, 1), part, dst_transform=from_origin(west, north, step, step), dst_crs=f"EPSG:{epsg}", resampling=Resampling.cubic, dst_nodata=np.nan)
                 fill = np.where(np.isnan(fill), part, fill)
+        fill += np.nanmedian((z - fill)[::7, ::7]) if not gaps.all() else 0  # the two may count from different seas
         # the coarse survey meets the fine one softly
         near = np.clip(distance_transform_edt(~gaps) * step / 60, 0, 1) if step < 20 else 1
         z = np.where(gaps, fill, z * near + np.where(np.isnan(fill), z, fill) * (1 - near))
@@ -93,6 +94,12 @@ class Ground:
 def facing(p):
     n = np.cross(np.gradient(p, axis=1), np.gradient(p, axis=0))
     return n / np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-9)
+
+
+def spread(half, pitch):
+    """How far to the side the picture's lower corners look, in degrees, when the camera looks down."""
+    h, p = math.tan(math.radians(half)), math.radians(-pitch)
+    return math.degrees(math.atan(h / (math.cos(p) - h * 0.625 * math.sin(p))))
 
 
 def noise(rng, shape, sizes, keep=0.6):
@@ -341,3 +348,75 @@ def tinted_sky(rgb):
     mult.inputs["B"].default_value = (*rgb, 1)
     tree.links.new(tree.nodes["Background"].inputs[0].links[0].from_socket, mult.inputs["A"])
     tree.links.new(mult.outputs["Result"], tree.nodes["Background"].inputs[0])
+
+
+def land(ground, eye, half, start, end, grid, rng, material, table, scans, dust, green, sizes=(60, 260, 1200),
+         rough=1.0, gentle=0.22, wander=9.0, scale=500.0, level=(0.60, 0.86), much=0.55, name="land"):
+    """The land the picture shows, with scanned rock pressed into it (larger the farther off it is) and coloured by its
+    beds. Slopes wear what fell from above, `dust`, and `green` where it is level."""
+    p, seen = fan(ground, eye, half, start, end, int(grid[0]), int(grid[1]))
+    n = facing(p)
+    far = np.hypot(p[..., 0], p[..., 1])
+    steep = np.clip((level[1] - gaussian_filter(n[..., 2], 1.2)) / (level[1] - level[0]), 0, 1)
+    size = np.clip(np.log(far / scale) / math.log(9), 0, 2)
+    z0 = p[..., 2] + far**2 / 14.9e6
+    warp = noise(rng, p.shape[:2], (110, 40, 12)) * wander
+    deep = np.zeros(far.shape, "f4")
+    for k, wide in enumerate(sizes):
+        w = np.clip(1 - np.abs(size - k), 0, 1)
+        if w.max() > 0:
+            q = bent(rng, p, wide)
+            deep += w * wide * (0.045 * laid(scans[0], q, n, wide) + 0.034 * laid(scans[1], q, n, wide * 0.43))
+    p = p + n * (rough * deep * (gentle + 1.05 * steep))[..., None]
+    rock = beds(z0 + warp + deep * 0.6, table)
+    slope = 0.38 * rock + 0.32 * beds(z0 + warp + 45, table) + 0.30 * np.array(dust)
+    grown = np.clip(0.45 + 0.35 * noise(rng, p.shape[:2], (40, 12, 4)), 0, 1) * np.clip((n[..., 2] - 0.72) / 0.2, 0, 1) * much
+    slope = slope * (1 - grown[..., None]) + np.array(green) * grown[..., None]
+    tint = slope * (1 - steep[..., None]) + rock * steep[..., None]
+    o = shell(name, p, seen, tint=tint, steep=steep, size=size)
+    o.data.materials.append(material)
+    return o
+
+
+def shadow(ground, wide, end, behind=6000, hole=260, lower=6):
+    """The whole of the land, plain and a little lower: it only casts the shadows of what the picture does not show."""
+    x, y = np.meshgrid(np.linspace(-1, 1, 500), np.concatenate([np.linspace(-behind, 0, 150), np.geomspace(30, end, 500)]))
+    x = x * (wide + np.maximum(y, 0))
+    z = ground(x, y) - np.maximum(lower, 0.006 * np.hypot(x, y))
+    o = shell("shadow", np.stack([x, y, z], -1).astype("f4"), np.hypot(x, y) > hole)
+    o.visible_camera = o.visible_diffuse = o.visible_glossy = False
+
+
+def river(ground, eye, half, start, end, level, deep, shallow, wave, rows=1500, cols=1600):
+    """A river as measured: a sheet at `level` where the land lies no higher, glossy over its own colour, which
+    pales toward the banks."""
+    import bpy
+
+    y = np.geomspace(start, end, rows)
+    x = np.linspace(-1, 1, cols) * math.tan(math.radians(half + 2.5))
+    Y, X = np.meshgrid(y, x, indexing="ij")
+    X = X * Y
+    wet = ground(X, Y) + (X**2 + Y**2) / 14.9e6 < level + 0.7
+    bank = distance_transform_edt(wet) * (x[1] - x[0]) * Y
+    tint = np.array(shallow) + (np.array(deep) - np.array(shallow)) * np.clip(bank / 15, 0, 1)[..., None] ** 0.6
+    o = shell("river", np.stack([X, Y, np.full_like(X, level + 0.75) - (X**2 + Y**2) / 14.9e6], -1).astype("f4"), gaussian_filter(wet.astype("f4"), 2) > 0.02, tint=tint)
+    o.pass_index = 1
+    mat = bpy.data.materials.new("river")
+    mat.use_nodes = True
+    nodes, link = mat.node_tree.nodes, mat.node_tree.links.new
+    body, colour = nodes["Principled BSDF"], nodes.new("ShaderNodeAttribute")
+    colour.attribute_name = "tint"
+    link(colour.outputs["Vector"], body.inputs["Base Color"])
+    body.inputs["Roughness"].default_value, body.inputs["IOR"].default_value = 0.06, 1.33
+    where, bump = nodes.new("ShaderNodeNewGeometry"), nodes.new("ShaderNodeBump")
+    waves = [nodes.new("ShaderNodeTexNoise") for _ in range(2)]
+    both = nodes.new("ShaderNodeMath")
+    for w, scale, slot in zip(waves, (1 / wave, 0.09 / wave), (0, 1)):
+        w.inputs["Scale"].default_value, w.inputs["Detail"].default_value = scale, 3
+        link(where.outputs["Position"], w.inputs["Vector"])
+        link(w.outputs[0], both.inputs[slot])
+    link(both.outputs[0], bump.inputs["Height"])
+    bump.inputs["Strength"].default_value, bump.inputs["Distance"].default_value = 0.35, 0.05 * wave
+    link(bump.outputs[0], body.inputs["Normal"])
+    o.data.materials.append(mat)
+    return o

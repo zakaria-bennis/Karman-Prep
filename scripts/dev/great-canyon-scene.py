@@ -4,14 +4,11 @@ shelf of the Tonto, dark Vishnu schist by the river.
 
     python scripts/dev/great-canyon-scene.py day /tmp/day.exr 1920 1200 40
 """
-import math
 import os
 import sys
 import time
 
-import bpy
 import numpy as np
-from scipy.ndimage import gaussian_filter, map_coordinates
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import canyons_kit as canyon  # noqa: E402
@@ -58,44 +55,15 @@ BEDS = (
     (1965, (0.390, 0.300, 0.210)),  # Toroweap
     (2040, (0.450, 0.370, 0.265)),  # Kaibab limestone
 )
-SCANS = {k: canyon.relief(k, 1024) for k in ("marble_cliff_03", "marble_cliff_06")}
-
-
-def land(name, start, end, rows, cols):
-    p, seen = canyon.fan(ground, EYE, HALF, start, end, int(rows / fine), int(cols / fine))
-    n = canyon.facing(p)
-    far = np.hypot(p[..., 0], p[..., 1])
-    steep = np.clip((0.86 - gaussian_filter(n[..., 2], 1.2)) / 0.26, 0, 1)
-    size = np.clip(np.log(far / 500) / math.log(9), 0, 2)
-    z0 = p[..., 2] + far**2 / 14.9e6
-    warp = canyon.noise(kit.rng, p.shape[:2], (110, 40, 12)) * 9
-    # the rock's own breaks, laid larger the farther off it is
-    a, b = SCANS.values()
-    deep = np.zeros(far.shape, "f4")
-    for k, wide in enumerate((60, 260, 1200)):
-        w = np.clip(1 - np.abs(size - k), 0, 1)
-        q = canyon.bent(kit.rng, p, wide)
-        deep += w * wide * (0.045 * canyon.laid(a, q, n, wide) + 0.034 * canyon.laid(b, q, n, wide * 0.43))
-    p = p + n * (deep * (0.22 + 1.05 * steep))[..., None]
-    rock = canyon.beds(z0 + warp + deep * 0.6, BEDS)
-    # slopes are covered with what fell from above, and with low grey-green scrub
-    above = canyon.beds(z0 + warp + 45, BEDS)
-    slope = 0.38 * rock + 0.32 * above + 0.30 * np.array([0.29, 0.215, 0.145])
-    scrub = np.clip(0.45 + 0.35 * canyon.noise(kit.rng, p.shape[:2], (40, 12, 4)), 0, 1) * np.clip((n[..., 2] - 0.72) / 0.2, 0, 1)
-    slope = slope * (1 - 0.55 * scrub[..., None]) + np.array([0.135, 0.122, 0.072]) * 0.55 * scrub[..., None]
-    tint = slope * (1 - steep[..., None]) + rock * steep[..., None]
-    canyon.shell(name, p, seen, tint=tint, steep=steep, size=size).data.materials.append(rockface)
+SCANS = [canyon.relief(k, 1024) for k in ("marble_cliff_03", "marble_cliff_06")]
 
 
 rockface = canyon.stone("rock", (("marble_cliff_03", 26), ("marble_cliff_06", 110), ("marble_cliff_03", 520)),
                         (("aerial_ground_rock", 24), ("coast_land_rocks_01", 130), ("coast_land_rocks_01", 640)), 0.85)
-land("land", 3.0, 60000, 2600, 2100)
+canyon.land(ground, EYE, HALF, 3.0, 60000, (2600 / fine, 2100 / fine), kit.rng, rockface, BEDS, SCANS,
+            dust=(0.29, 0.215, 0.145), green=(0.135, 0.122, 0.072))
 # the whole of the land, plain and a little lower, for the shadows of what the picture does not show
-sx, sy = np.meshgrid(np.linspace(-1, 1, 500), np.concatenate([np.linspace(-6000, 0, 150), np.geomspace(30, 40000, 500)]))
-sx = sx * (9000 + np.maximum(sy, 0))
-sz = ground(sx, sy) - np.maximum(6, 0.006 * np.hypot(sx, sy))
-shade = canyon.shell("shade", np.stack([sx, sy, sz], -1).astype("f4"), np.hypot(sx, sy) > 260)
-shade.visible_camera = shade.visible_diffuse = shade.visible_glossy = False
+canyon.shadow(ground, 9000, 40000)
 print("land", round(time.time() - began), "s", flush=True)
 
 # junipers and scrub on every slope that holds soil, as far as one can be made out
