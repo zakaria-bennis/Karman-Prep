@@ -317,7 +317,7 @@ wide = p.node("ShaderNodeMapping", where)
 wide.inputs["Scale"].default_value = (1 / 420, 1 / 150, 1)
 wind = p.ramp(p.node("ShaderNodeTexNoise", wide.outputs[0], None, 1.0, 4.0).outputs[0], (0.50, 0.0), (0.68, 1.0))
 total = None
-for metres, turn, slope in ((3.1, 0.3, 0.0045), (11.0, -0.4, 0.0045), (47.0, 0.15, 0.003)):
+for metres, turn, slope in ((3.1, 0.3, 0.0016), (11.0, -0.4, 0.0016), (47.0, 0.15, 0.0010)):
     place = p.node("ShaderNodeMapping", where)
     place.inputs["Rotation"].default_value, place.inputs["Scale"].default_value = (0, 0, turn), (1 / metres,) * 3
     tall = p.sum("MULTIPLY", p.node("ShaderNodeTexImage", place.outputs[0], image=img).outputs[0], metres * slope)
@@ -326,7 +326,7 @@ bump = p.node("ShaderNodeBump")
 bump.inputs["Distance"].default_value, bump.inputs["Strength"].default_value = 1.0, 1.0
 p.put(p.sum("MULTIPLY", total, p.sum("ADD", 1.0, p.sum("MULTIPLY", wind, 1.6))), bump.inputs["Height"])
 distance = p.node("ShaderNodeCameraData").outputs["View Distance"]
-rough = p.node("ShaderNodeMapRange", distance, 15.0, 500.0, 0.015, 0.075).outputs[0]
+rough = p.node("ShaderNodeMapRange", distance, 15.0, 500.0, 0.008, 0.040).outputs[0]
 rough = p.sum("ADD", rough, p.sum("MULTIPLY", p.sum("MULTIPLY", wind, rough), 1.3))
 mirror = p.node("ShaderNodeBsdfAnisotropic", (1, 1, 1, 1), rough)
 clear = p.node("ShaderNodeBsdfRefraction", (1, 1, 1, 1), 0.0, 1.33)
@@ -385,8 +385,8 @@ if light == "lights":
     world.use_nodes = True
     world.node_tree.nodes["Background"].inputs[1].default_value = 0
 elif light == "night":
-    kit.sky("qwantani_moonrise_puresky", 108, 26, 1.2, (0.62, 0.76, 1), 0.5)
+    kit.sky("qwantani_moonrise_puresky", 97, 24, 1.3, (0.62, 0.76, 1), 0.32)
 else:
-    kit.sky("kloofendal_48d_partly_cloudy_puresky", 108, 21, 6.0, (1, 0.80, 0.58), 0.62)
+    kit.sky("kloofendal_48d_partly_cloudy_puresky", 97, 19, 7.0, (1, 0.79, 0.56), 0.5)
 bpy.context.scene.cycles.sample_clamp_indirect = 6
 kit.render(out, width, height, samples, EYE, PITCH, HALF)

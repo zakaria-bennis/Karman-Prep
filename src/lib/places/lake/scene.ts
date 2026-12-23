@@ -41,7 +41,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light = mix(light, mix(vec3(.010, .017, .027), vec3(.30, .43, .52), uLight), wind * .16);
   // the air, and thin mist standing on the far water
   float sky = step(50000., far);
-  float air = 1. - exp(-far * .000030 * (1. - sky));
+  float air = 1. - exp(-far * mix(.000022, .000012, uLight) * (1. - sky));
   float height = uEye + dir.z * far;
   float shore = smoothstep(120., 900., far) * (1. - sky);
   vec2 lie = vec2((at.x - .5) * 1.2 * (1. + shore), log(far) * .35);
