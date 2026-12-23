@@ -3,7 +3,7 @@ scan of the treetops and the ground (1 m) under photographs from the air (Land I
 tree close by stands where the scan found one. Trees, grass and sky: Poly Haven, CC0. public/places/fjord/CREDITS.md
 
     for l in day night; do python scripts/dev/fjord-scene.py $l /tmp/fjord/$l.exr 2560 1600 192; done
-    python scripts/dev/lakes-plate.py fjord /tmp/fjord eye=308.53 pitch=-7.5 half=33 stars=-45.2:295:20:0.045:-70
+    python scripts/dev/lakes-plate.py fjord /tmp/fjord eye=308.53 pitch=-7.5 half=33 stars=-45.2:295:20:0.045:70
 """
 import importlib
 import os
@@ -58,6 +58,7 @@ lakes.deep(lakes.plain("floor", (0.1, 0.1, 0.1), look=FJORD), 24000)
 lakes.lake(waves=((9.0, 0.8, 0.010), (23.0, 0.3, 0.008), (71.0, -0.4, 0.006), (260.0, 0.15, 0.003)), rough=(0.02, 0.05), calm=0.52, gust=1.5, streak=(700, 1500), far=26000)
 if light == "night":
     kit.sky("qwantani_moonrise_puresky", -70, 38, 2.6, (0.90, 0.95, 1.0), 0.25)
+    survey.night_air(70)
 else:
     kit.sky("kloofendal_48d_partly_cloudy_puresky", 78, 36, 4.6, (1, 0.94, 0.86), 0.75)
 kit.render(*picture, EYE, PITCH, HALF, clear=light == "night")

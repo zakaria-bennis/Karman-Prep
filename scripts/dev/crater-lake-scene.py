@@ -3,7 +3,7 @@ Tarawera behind. The land is a laser scan of the treetops and the ground (1 m) u
 Information New Zealand, CC BY 4.0). Trees and sky: Poly Haven, CC0. public/places/crater-lake/CREDITS.md
 
     for l in day night; do python scripts/dev/crater-lake-scene.py $l /tmp/crater/$l.exr 2560 1600 192; done
-    python scripts/dev/lakes-plate.py crater-lake /tmp/crater eye=170 pitch=-3.5 half=22 stars=-38.3:38:17:0.045:-64
+    python scripts/dev/lakes-plate.py crater-lake /tmp/crater eye=170 pitch=-3.5 half=22 stars=-38.3:38:17:0.045:64
 """
 import importlib
 import os
@@ -49,6 +49,7 @@ lakes.deep(lakes.plain("floor", (0.16, 0.15, 0.12), look=BLUE), 20000)
 lakes.lake(waves=((7.0, 0.8, 0.010), (19.0, 0.3, 0.009), (61.0, -0.4, 0.006), (240.0, 0.15, 0.003)), rough=(0.03, 0.06), calm=0.46, gust=1.8, streak=(900, 380), far=18000)
 if light == "night":
     kit.sky("qwantani_moonrise_puresky", -64, 36, 2.6, (0.90, 0.95, 1.0), 0.25)
+    survey.night_air(64)
 else:
     kit.sky("kloofendal_43d_clear_puresky", 70, 34, 4.8, (1, 0.93, 0.84), 0.75)
 kit.render(*picture, EYE, PITCH, HALF, clear=light == "night")

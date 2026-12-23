@@ -3,7 +3,7 @@ land is a 1 m laser scan under photographs from the air (Land Information New Ze
 gravel and stones (Poly Haven, CC0); the ice is carved in lakes_ice.py. public/places/glacier-lagoon/CREDITS.md
 
     for l in day night; do python scripts/dev/glacier-lagoon-scene.py $l /tmp/lagoon/$l.exr 2560 1600 192; done
-    python scripts/dev/lakes-plate.py glacier-lagoon /tmp/lagoon eye=2.3 pitch=6 half=33 day=1.3 night=0.95 stars=-43.7:14:13
+    python scripts/dev/lakes-plate.py glacier-lagoon /tmp/lagoon eye=2.3 pitch=6 half=33 day=1.3 night=0.95 stars=-43.7:14:13:0.045:-62
 """
 import importlib
 import os
@@ -77,7 +77,7 @@ p.put(bump.outputs[0], p.body.inputs["Normal"])
 range_.data.materials.append(p.m)
 
 # ---- the shore: gray gravel the glacier ground, wet at the edge. The water is full of the same flour, pale and blind.
-FLOUR = (0.082, 0.100, 0.092)
+FLOUR = (0.020, 0.032, 0.038) if light == "night" else (0.056, 0.071, 0.067)  # by moonlight the sky in it wins
 MILK = dict(left=((0.0, (1.0, 1.0, 1.0)), (0.008, (0.55, 0.59, 0.53)), (0.028, 0.0), (1.0, 0.0)), own=((0.0, 0.0), (0.008, tuple(v * 0.45 for v in FLOUR)), (0.028, FLOUR), (1.0, FLOUR)))
 wander = lakes.soft(4096, (130, 45, 15), 2)
 
@@ -109,7 +109,7 @@ level = p.node("ShaderNodeSeparateXYZ", p.node("ShaderNodeNewGeometry").outputs[
 p.put(p.ramp(p.sum("ADD", level, 0.5), (0.44, 0.0), (0.50, 0.5)), p.body.inputs["Specular IOR Level"])
 # and light spreads in it, so what lies in a shadow is only half dark
 p.put(p.mix(p.ramp(p.sum("ADD", level, 0.5), (0.30, 1.0), (0.46, 0.0)), (0, 0, 0, 1), (*FLOUR, 1)), p.body.inputs["Emission Color"])
-p.body.inputs["Emission Strength"].default_value = 0.42 if light == "night" else 0.85
+p.body.inputs["Emission Strength"].default_value = 0.35 if light == "night" else 0.85
 gravel.data.materials.append(p.m)
 lakes.deep(p.m, 14000, -0.74)
 small = [o for a in ("rock_07", "rock_09", "namaqualand_boulder_05", "namaqualand_boulder_03") for o in lakes.stones(a, look=MILK, colour=0.35, value=0.42)]
@@ -182,9 +182,10 @@ at = kit.scatter("scrub", scrub, np.stack([x, y, h - 0.15], -1), 0.4 + 1.3 * rng
 tint = np.clip(c / np.median(c, 0), 0.5, 2.4) * rng.uniform(0.75, 1.25, (len(x), 1))
 at.data.attributes.new("tint", "FLOAT_COLOR", "POINT").data.foreach_set("color", np.concatenate([tint, np.ones((len(x), 1))], 1).astype("f4").ravel())
 
-lakes.lake(waves=((0.9, 0.7, 0.0030), (2.4, 0.3, 0.0034), (8.0, -0.4, 0.0030), (37.0, 0.15, 0.0014)), rough=(0.010, 0.060), calm=0.47, gust=2.4, streak=(260, 80), far=14000)
+lakes.lake(waves=((0.9, 0.7, 0.0012), (2.4, 0.3, 0.0016), (8.0, -0.4, 0.0016), (37.0, 0.15, 0.0009)), rough=(0.004, 0.030), calm=0.52, gust=4.0, streak=(260, 80), far=14000)
 if light == "night":
     kit.sky("qwantani_moonrise_puresky", 62, 34, 2.6, (0.90, 0.95, 1.0), 0.25)
+    survey.night_air(-62)
 else:
     kit.sky("table_mountain_2_puresky", 62, 32, 4.4, (1, 0.94, 0.86), 0.8)
 kit.render(*picture, EYE, PITCH, HALF, clear=light == "night")

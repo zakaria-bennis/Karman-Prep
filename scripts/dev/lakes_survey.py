@@ -330,3 +330,24 @@ def ashore(top, ground, metres, least=1500):
     big = np.bincount(parts.ravel()) * metres**2 >= least
     big[0] = False
     return np.where(big[parts], top, -4.0)
+
+
+def night_air(moon, moonlit=0.045):
+    """The night's own light for the land and the water: air lit blue by a moon `moon` degrees to the right of the view, the
+    same as camera.night_sky lays behind the land, so that still water mirrors the sky one sees."""
+    import bpy
+
+    lon, lat = np.meshgrid((np.arange(512) + 0.5) / 512 * 2 * np.pi - np.pi, (np.arange(256) + 0.5) / 256 * np.pi - np.pi / 2)
+    x, y, z = -np.cos(lon) * np.cos(lat), np.sin(lon) * np.cos(lat), np.sin(lat)
+    low = np.exp(-np.maximum(np.degrees(lat), 0) / 11)[..., None]
+    side, up = np.radians(moon), np.radians(35)
+    near = np.arccos(np.clip((x * np.sin(side) + y * np.cos(side)) * np.cos(up) + z * np.sin(up), -1, 1))[..., None]
+    light = 0.62 * (1 + np.cos(near) ** 2) + 0.9 * np.exp(-((near / 0.6) ** 2))
+    air = moonlit * light * (np.array((0.30, 1.0, 2.2)) * (1 - low) + np.array((0.46, 1.08, 1.75)) * 2.9 * low)
+    image = bpy.data.images.new("night air", 512, 256, float_buffer=True)
+    image.pixels.foreach_set(np.concatenate([air, np.ones_like(low)], -1).astype("f4").ravel())
+    nodes = bpy.context.scene.world.node_tree.nodes
+    photo = next(n for n in nodes if n.type == "TEX_ENVIRONMENT")
+    photo.image = image
+    next(n for n in nodes if n.type == "MAPPING").inputs["Rotation"].default_value = (0, 0, 0)
+    nodes["Background"].inputs[1].default_value = 1.0
