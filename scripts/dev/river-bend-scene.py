@@ -45,7 +45,7 @@ SCANS = [canyon.relief(k, 1024) for k in ("marble_cliff_03", "marble_cliff_04")]
 rock = canyon.stone("rock", (("marble_cliff_04", 34), ("marble_cliff_03", 90), ("marble_cliff_03", 420)),
                     (("aerial_ground_rock", 31), ("coast_land_rocks_01", 140), ("aerial_ground_rock", 560)), 0.8)
 canyon.land(ground, EYE, SIDE, 70.0, 50000, (2700 / fine, 2100 / fine), kit.rng, rock, BEDS, SCANS,
-            dust=(0.290, 0.155, 0.085), green=(0.16, 0.135, 0.075), sizes=(46, 200, 900), rough=1.0, gentle=0.03, scale=700, level=(0.70, 0.90), much=0.40)
+            dust=(0.290, 0.155, 0.085), green=(0.16, 0.135, 0.075), sizes=(46, 200, 900), rough=1.0, gentle=0.03, scale=700, level=(0.70, 0.90), much=0.40, low=-1.35)
 canyon.shadow(ground, 3000, 20000, 1500, 60, 3)
 canyon.river(ground, EYE, SIDE, 200, 9000, WATER, (0.006, 0.034, 0.022), (0.050, 0.075, 0.036), 5.0)
 

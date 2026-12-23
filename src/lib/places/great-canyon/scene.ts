@@ -1,8 +1,11 @@
 /* The Grand Canyon as measured, from its south rim (scripts/dev/great-canyon-scene.py). Cloud shadows cross it by
  * day; at dusk the haze gathers in its depths, and the old tree on the rim stirs. */
+import { SHADE } from "@/lib/places/canyons";
 import { loadPlate } from "@/lib/places/plate";
 
-const shader = /* glsl */ `
+const shader =
+  SHADE +
+  /* glsl */ `
 vec2 stir(vec2 at, float far) {
   float leaf = smoothstep(.08, .36, mask(at));
   float gust = noise(vec2(uTime * .012, uTime * .005) + at * .2) - .5;
@@ -10,6 +13,7 @@ vec2 stir(vec2 at, float far) {
                           sin(uTime * .9 + at.x * 73.) * .00022);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
+  light = lifted(light, 1.1);
   if (far > 58000.) {
     // the last of the sky meets the haze
     vec3 low = mix(vec3(.165, .125, .195), vec3(.74, .76, .80), uLight);
