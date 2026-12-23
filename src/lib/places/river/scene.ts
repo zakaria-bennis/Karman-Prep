@@ -10,17 +10,9 @@ float middle(float y) {
 }
 // the mask: 1 is water, up to .4 is leaves
 float wet(vec2 at) { return smoothstep(.62, .95, mask(at)); }
-// Where the film of the water does not play, small waves are drawn instead. They rise slowly after the first
-// seconds, so that where it does play they were never seen.
-float rest() {
-  float rise = smoothstep(5., 14., uTime);
-#ifdef WATER
-  rise *= 1. - mix(uFlow.w, uFlow.y, uLight);
-#endif
-  return rise;
-}
-/* The slope of small waves coming down the river, across and along.
- * movement; this is only what shows until it plays, or where a browser will not play it. */
+// they rise from nothing, so that the first moment is the still picture itself
+float rest() { return smoothstep(0., 6., uTime); }
+/* The slope of small waves coming down the river, across and along. */
 vec2 ripples(vec2 at) {
   vec3 dir = look(at);
   float t = uEye / max(-dir.z, .012);
