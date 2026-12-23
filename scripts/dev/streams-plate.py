@@ -3,7 +3,7 @@
     python scripts/dev/streams-plate.py <place> <folder with day.exr night.exr>
 
 It marks what is water, foam and leaves, and writes the current into noise.webp for src/lib/places/streams.ts. The
-night's stars are a photographed sky (Poly Haven), another part of it for each place.
+night's stars are the real ones over each place (places/camera.py).
 """
 import importlib
 import os
@@ -21,12 +21,12 @@ import camera  # noqa: E402
 ASSETS = os.path.realpath(os.environ.get("PLACE_ASSETS", "/tmp/place-assets"))
 KEPT = f"{ASSETS}/_kept"
 PLACES = {
-    # eye, pitch, half; the water's map (x, y, cell); brightness by day and by night; stars: panorama, turn, lift, level
-    "forest-stream": {"view": (1.55, -4.5, 29.0), "map": (-4.6, 0.2, 0.0175), "spray": {"shutter": 0.22, "thick": 0.6}, "bright": (2.3, 1.7), "stars": ("rogland_clear_night", 40, 14, 0.030)},
-    "reed-pond": {"view": (1.55, 0.5, 31.0), "still": True, "bright": (1.4, 1.2), "stars": ("qwantani_night", 120, 12, 0.034)},
-    "waterfall-pool": {"view": (1.6, 6.5, 31.0), "map": (-8.0, 1.0, 0.02), "lip": 7.6, "spray": {"shutter": 0.12, "thick": 0.6}, "fall": {"middle": 1.1, "wide": 0.62, "shutter": 0.10}, "bright": (1.6, 1.6), "stars": ("rogland_clear_night", 200, 20, 0.034)},
-    "boulder-creek": {"view": (2.5, 0.5, 32.0), "map": (-7.0, 0.6, 0.055 / 3), "spray": {"shutter": 0.14, "thick": 1.3}, "bright": (1.5, 1.2), "stars": ("aarfontein_night", 60, 14, 0.034)},
-    "autumn-brook": {"view": (0.95, 3.0, 31.0), "map": (-5.5, 1.0, 0.0175), "bright": (1.4, 1.3), "stars": ("rogland_moonlit_night", 300, 14, 0.034)},
+    # eye, pitch, half; the water's map (x, y, cell); brightness by day and by night; stars: latitude, facing, hour, moonlit, moon (camera.night_sky)
+    "forest-stream": {"view": (1.55, -4.5, 29.0), "map": (-4.6, 0.2, 0.0175), "spray": {"shutter": 0.22, "thick": 0.6}, "bright": (2.3, 1.7), "stars": (47.5, 150, 5.5, 0.045, -24)},
+    "reed-pond": {"view": (1.55, 0.5, 31.0), "still": True, "bright": (1.4, 1.2), "stars": (52.5, 230, 21, 0.045, -38)},
+    "waterfall-pool": {"view": (1.6, 6.5, 31.0), "map": (-8.0, 1.0, 0.02), "lip": 7.6, "spray": {"shutter": 0.12, "thick": 0.6}, "fall": {"middle": 1.1, "wide": 0.62, "shutter": 0.10}, "bright": (1.6, 1.6), "stars": (45.0, 20, 1, 0.045, -75)},
+    "boulder-creek": {"view": (2.5, 0.5, 32.0), "map": (-7.0, 0.6, 0.055 / 3), "spray": {"shutter": 0.14, "thick": 1.3}, "bright": (1.5, 1.2), "stars": (37.86, 152, 17.5, 0.045, 75)},
+    "autumn-brook": {"view": (0.95, 3.0, 31.0), "map": (-5.5, 1.0, 0.0175), "bright": (1.4, 1.3), "stars": (44.0, 95, 2.5, 0.045, 40)},
 }  # fmt: skip
 
 
@@ -119,10 +119,9 @@ def main(name, folder):
         across, down = across[tuple(near)], down[tuple(near)]
     Image.fromarray((np.clip(mask, 0, 1) * 255).astype("u1")).save(f"{folder}/mask.png")
     wet = "-wet" if "spray" in s else ""
-    panorama, *turned = s["stars"]
     subprocess.run(
         [sys.executable, f"{HERE}/places/plate.py", name, f"{folder}/day{wet}.exr", f"{folder}/night{wet}.exr", *map(str, (eye, pitch, half, *s["bright"]))],
-        env={**os.environ, "PLACE_MASK": f"{folder}/mask.png", "PLACE_STARS": ":".join([f"{ASSETS}/{panorama}/{panorama}.hdr", *map(str, turned)])},
+        env={**os.environ, "PLACE_MASK": f"{folder}/mask.png", "PLACE_STARS": ":".join(map(str, s["stars"]))},
         check=True,
     )  # fmt: skip
     path = f"public/places/{name}/noise.webp"

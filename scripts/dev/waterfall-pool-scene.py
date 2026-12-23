@@ -261,6 +261,6 @@ for x, y, z, size, k, turn in (
 s.light_up(
     light,
     ("kloofendal_43d_clear_puresky", 75, 62, 13.0, (1, 0.90, 0.74), 3.6),
-    ("qwantani_moonrise_puresky", 75, 60, 8.0, (0.80, 0.88, 1), 0.6),
+    ("qwantani_moonrise_puresky", 75, 60, 8.0, (1, 1, 1), 0.6),
 )
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")

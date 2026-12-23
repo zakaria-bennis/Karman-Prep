@@ -211,6 +211,6 @@ s.focus(11.0, 4.0)
 s.light_up(
     light,
     ("kloofendal_48d_partly_cloudy_puresky", -68, 38, 10.0, (1, 0.90, 0.76), 3.4),
-    ("qwantani_moonrise_puresky", -75, 34, 5.5, (0.80, 0.88, 1), 0.35),
+    ("qwantani_moonrise_puresky", -75, 34, 5.5, (1, 1, 1), 0.35),
 )
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")
