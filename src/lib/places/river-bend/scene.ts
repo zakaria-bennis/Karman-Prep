@@ -40,7 +40,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     + noise(ground / 5200. + vec2(uTime * .0017, .3)) * .35 - .575;
   float shade = smoothstep(-.02, .17, cloud) * smoothstep(120., 600., far);
   light *= mix(vec3(1.), vec3(.52, .58, .68), shade * uLight * (1. - .6 * w));
-  float air = far * mix(.000050, .000020, uLight) + under(uEye, uEye + dir.z * far, 1010., 60.) * min(far, 3000.) * mix(.000085, .000006, uLight);
+  float air = min(far, 20000.) * mix(.000050, .000020, uLight) + under(uEye, uEye + dir.z * far, 1010., 60.) * min(far, 3000.) * mix(.000085, .000006, uLight);
   vec3 veil = mix(vec3(.105, .095, .155), vec3(.62, .70, .80), uLight);
   return mix(veil, light, exp(-air));
 }
