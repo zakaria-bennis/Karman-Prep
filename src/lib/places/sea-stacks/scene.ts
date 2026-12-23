@@ -20,15 +20,18 @@ vec2 stir(vec2 at, float far) {
   return at + by * smoothstep(.1, .4, mask(at + by));
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
-  float side = dir.x / dir.y, land = step(far, 50000.);
+  float side = dir.x / dir.y, land, there = exact(at, land);
   float sun = exp(-pow((side + .62) / .62, 2.));
   // haze lies on the water: thickest at the foot of the rocks, thinner toward their tops, and it wanders between them
-  float high = max(uEye + dir.z * far, 0.);
-  float roll = noise(vec2(at.x * .42 - uTime * .0016, .3 + log(far) * .21 + uTime * .0005)) * .65
+  float high = max(uEye + dir.z * min(there, 9000.), 0.);
+  float roll = noise(vec2(at.x * .42 - uTime * .0016, .3 + log(there) * .21 + uTime * .0005)) * .65
              + noise(vec2(at.x * 1.1 - uTime * .0034, .7 + high * .0021)) * .35;
   float thick = .00125 * (.35 + 1.5 * smoothstep(.22, .80, roll)) * (.45 + .9 * exp(-high / 17.));
-  vec3 haze = mix(mix(vec3(.030, .044, .070), vec3(.052, .068, .094), sun), mix(vec3(.60, .70, .80), vec3(1.12, .98, .80), sun), uLight);
-  light = mix(light, haze, (1. - exp(-far * thick)) * land);
+  vec3 haze = mix(mix(vec3(.030, .044, .070), vec3(.052, .068, .094), sun), mix(vec3(.52, .65, .80), vec3(1.14, .97, .76), sun), uLight);
+  light = mix(light, haze, (1. - exp(-there * thick)) * land);
+  // the mirror on the sand shows the rocks through that haze too
+  float film = smoothstep(.12, .4, mask(at)) * (1. - smoothstep(.72, .9, mask(at)));
+  light = mix(light, haze, film * (.10 + .11 * smoothstep(.22, .80, roll)));
   // the same haze seen against the sky, low down
   float low = exp(-max(dir.z, 0.) * 7.5) * (1. - land);
   return mix(light, haze, low * (.35 + .4 * smoothstep(.25, .8, roll)));

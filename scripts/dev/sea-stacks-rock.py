@@ -73,7 +73,7 @@ def carve(name, cell, deep=1.0):
     share = face[tuple(near.T)]
     push = np.zeros(len(near), "f4")
     # beds of rock dip to one side, as they do on that coast; big blocks, then ledges, then broken edges
-    for asset, metres, much, lean in (("marble_cliff_03", 31, 2.6, 0.22), ("Rock026", 13, 1.5, 0.35), ("coast_land_rocks_01", 7.5, 0.55, 0.0), ("rock_face_03", 3.4, 0.22, 0.0)):
+    for asset, metres, much, lean in (("marble_cliff_03", 31, 2.4, 0.22), ("Rock026", 15, 0.8, 0.35), ("marble_cliff_02", 12, 0.75, 0.0), ("marble_cliff_05", 5.5, 0.30, 0.2)):
         img = desert.relief(asset, 2048)
         n = len(img)
 

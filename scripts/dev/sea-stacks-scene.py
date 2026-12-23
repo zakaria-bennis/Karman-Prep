@@ -6,7 +6,7 @@ and trees are scanned. public/places/sea-stacks/CREDITS.md names it all.
     python scripts/dev/sea-stacks-rock.py
     python scripts/dev/deserts-kit.py scans 4K Rock026
     python $A 8k kloofendal_28d_misty_puresky qwantani_moonrise_puresky
-    python $A 4k coast_land_rocks_01 marble_cliff_03 marble_cliff_05 rock_face_03 damp_beach_sand coast_sand_02 aerial_grass_rock
+    python $A 4k marble_cliff_02 marble_cliff_03 marble_cliff_05 rock_face_03 damp_beach_sand coast_sand_02 aerial_grass_rock
     python $A 1k fir_tree_01
     for l in day night; do python scripts/dev/sea-stacks-scene.py $l /tmp/stacks/sea-stacks-$l.exr 1920 1200 72; done
 """
@@ -43,10 +43,12 @@ def stone():
     p = land.Paint("stack")
     up = p.node("SeparateXYZ", p.node("NewGeometry").outputs["True Normal"]).outputs[2]
     z = p.height()
-    face = p.mix(0.5, p.scan("coast_land_rocks_01", "diff", 7.5, 0.0, True), p.scan("marble_cliff_05", "diff", 17, 0.6, True))
-    face = p.mix(0.45, p.tone(face, 0.75, 0.62), p.tone(p.scan("rock_face_03", "diff", 9, 0.3, True), 0.75, 0.55))
+    face = p.mix(0.5, p.scan("marble_cliff_02", "diff", 12, 0.0, True), p.scan("marble_cliff_05", "diff", 17, 0.6, True))
+    face = p.mix(0.45, p.tone(face, 0.42, 0.52), p.tone(p.scan("rock_face_03", "diff", 9, 0.3, True), 0.55, 0.50))
     big = p.scan("marble_cliff_05", "disp", 26, 0.9, True)
     face = p.mix(0.75, face, p.mix(p.ramp(big, 0.3, 0.62), (0.42, 0.41, 0.40), (1.12, 1.08, 1.03)), "MULTIPLY")
+    cracks = p.scan("marble_cliff_02", "disp", 12, 0.0, True)
+    face = p.mix(0.85, face, p.mix(p.ramp(cracks, 0.32, 0.58), (0.36, 0.35, 0.35), (1.08, 1.06, 1.03)), "MULTIPLY")
     # grass and low bushes hold on wherever it is not too steep and above the spray
     rough = p.sum("MULTIPLY", p.sum("SUBTRACT", p.scan("aerial_grass_rock", "disp", 21, 0.4), 0.5), 0.6)
     green = p.sum("MULTIPLY", p.ramp(p.sum("ADD", up, rough), 0.52, 0.74), p.ramp(p.sum("ADD", z, p.sum("MULTIPLY", rough, 14.0)), 11.0, 19.0))
@@ -56,7 +58,11 @@ def stone():
     ragged = p.sum("ADD", z, p.sum("MULTIPLY", p.sum("SUBTRACT", big, 0.5), 3.0))
     wet = p.sum("SUBTRACT", 1.0, p.ramp(ragged, 1.6, 3.6))
     face = p.mix(wet, face, p.mix(1.0, face, (0.30, 0.31, 0.29), "MULTIPLY"))
-    p.bump(p.sum("ADD", p.scan("coast_land_rocks_01", "disp", 7.5, 0.0, True), p.sum("MULTIPLY", p.scan("rock_face_03", "disp", 2.6, 0.3, True), 0.4)), 0.35, 0.8)
+    # the swell washes up its foot in broken white
+    wash = p.sum("ADD", z, p.sum("MULTIPLY", p.sum("SUBTRACT", p.scan("marble_cliff_05", "disp", 19, 0.2, True), 0.5), 3.4))
+    wash = p.sum("ADD", wash, p.sum("MULTIPLY", p.sum("SUBTRACT", p.scan("rock_face_03", "disp", 3.1, 0.6, True), 0.5), 1.4))
+    face = p.mix(p.sum("MULTIPLY", p.sum("SUBTRACT", 1.0, p.ramp(wash, 0.9, 1.8)), 0.85), face, (0.74, 0.77, 0.77))
+    p.bump(p.sum("ADD", cracks, p.sum("MULTIPLY", p.scan("rock_face_03", "disp", 2.6, 0.3, True), 0.3)), 0.5, 0.9)
     return p.finish(face, p.sum("SUBTRACT", 0.92, p.sum("MULTIPLY", wet, 0.5)))
 
 
@@ -95,7 +101,7 @@ near = np.hypot(tops[:, 0], tops[:, 1]) < 480
 for part, level in ((tops[near], 1), (tops[~near], 2)):
     if len(part):
         firs = kit.grab("fir_tree_01", [f"fir_tree_01_{k}_LOD{level}" for k in "abc"])
-        kit.scatter(f"firs {level}", firs, part - [0, 0, 1.3], rng.uniform(0.26, 0.60, len(part)) * np.clip(1 + 0.25 * land.roll(part[:, 0], part[:, 1], 23), 0.6, 1.5), [1, 1, 1], 0.10)["not_rock"] = True
+        kit.scatter(f"firs {level}", firs, part - [0, 0, 1.3], rng.uniform(0.22, 0.48, len(part)) * np.clip(1 + 0.25 * land.roll(part[:, 0], part[:, 1], 23), 0.6, 1.5), [1, 1, 1], 0.10)["not_rock"] = True
 
 
 # ---- the beach: nearly level, so that a film of water lies on it
@@ -153,13 +159,16 @@ def surf(x, y):
     """How much new foam there is, and how high the water stands, in the breaking lines."""
     d, white, lift = out_to(x, y), 0, 0
     for k, (off, tall, trail, often) in enumerate(LINES):
-        line = off * (1 + 0.16 * land.roll(x + 31 * k, 0 * x + 7 * k, 90 + 30 * k)) + 0.05 * off * land.roll(x, 0 * x + 3 * k, 19) + 0.10 * math.sqrt(off) * (land.roll(x, y * 0.6 + 5 * k, 5.3) + 0.6 * land.roll(x, y * 0.6 + 9 * k, 1.9))
-        u = d - line
+        line = off * (1 + 0.16 * land.roll(x + 31 * k, 0 * x + 7 * k, 90 + 30 * k)) + 0.05 * off * land.roll(x, 0 * x + 3 * k, 19)
+        swell = d - line  # the wave itself is smooth; only its foam is ragged
+        u = swell + 0.10 * math.sqrt(off) * (land.roll(x, y * 0.6 + 5 * k, 5.3) + 0.6 * land.roll(x, y * 0.6 + 9 * k, 1.9))
         gate = np.clip((land.roll(x * 1.0 + 57 * k, 0 * x + 11 * k, 70 + 34 * k) + (often - 0.5) * 3.4) / 0.55, 0, 1)
         front = np.clip(u / (0.10 + 0.02 * off) + 1, 0, 1)
-        torn = np.clip(0.80 + 0.45 * land.roll(x + 13 * k, y, 6.1) + 0.25 * land.roll(x, y + 5 * k, 2.3), 0.12, 1.25)
-        white = np.maximum(white, gate * torn * front * (np.exp(-np.maximum(u, 0) / (trail * 0.22)) + 0.50 * np.exp(-np.maximum(u, 0) / trail)))
-        lift = lift + tall * (0.35 + 0.65 * gate) * np.where(u < 0, np.exp(-((u / (0.5 + 0.03 * off)) ** 2)), np.exp(-((u / (1.4 + 0.10 * off)) ** 2)))
+        # torn into lace: gaps between the pieces of a line, holes and threads inside each piece
+        torn = 0.62 + 0.42 * land.roll(x + 13 * k, y, 6.1) + 0.30 * land.roll(x, y * 1.6 + 5 * k, 2.3) + 0.24 * land.roll(x + 3 * k, y * 1.8, 0.8)
+        fresh = np.exp(-np.maximum(u, 0) / (trail * 0.15)) + 0.46 * np.exp(-np.maximum(u, 0) / trail)
+        white = np.maximum(white, np.minimum(gate * np.clip(torn, 0, 1.1) * front * fresh, 0.86))
+        lift = lift + tall * (0.35 + 0.65 * gate) * np.where(swell < 0, np.exp(-((swell / (0.8 + 0.05 * off)) ** 2)), np.exp(-((swell / (1.6 + 0.10 * off)) ** 2)))
     return white, lift
 
 
