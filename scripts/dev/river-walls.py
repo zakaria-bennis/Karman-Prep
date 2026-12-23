@@ -20,7 +20,7 @@ class Scan:
     """One scanned cliff, front toward -y: how proud each place stands of its own general run, and how far it is from
     the torn edge."""
 
-    def __init__(self, near, far, wave=2.2, press=2.6, rim=1.3):
+    def __init__(self, near, far, wave=2.2, press=1.7, rim=1.7):
         self.meshes = {"near": near.data, "far": far.data}
         self.points, self.weights = {}, {}
         v = read(near)

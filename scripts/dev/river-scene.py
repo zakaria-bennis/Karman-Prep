@@ -134,7 +134,7 @@ scans = {
     "slaty": (cliff("mountainside", "mountainside_LOD0", "mountainside_LOD3", (1.05, 0.98, 0.90), 0.2, 1.25), (1.0, 1.5)),
     "long": (cliff("coastal_cliff_02", "coastal_cliff_02_LOD0", "coastal_cliff_02_LOD3", (1.12, 0.98, 0.84), 0.1, 1.1), (0.75, 1.0)),
 }
-chance = {"jointed": 0.34, "layered": 0.2, "mossy": 0.12, "slaty": 0.16, "long": 0.18}
+chance = {"jointed": 0.40, "layered": 0.05, "mossy": 0.13, "slaty": 0.20, "long": 0.22}
 gorge = walls.Gorge(middle, half, back, rng)
 
 
@@ -142,8 +142,22 @@ def rim(y, side):
     return 31 - 8 * np.clip((np.asarray(y) - 45) / 60, 0, 1) + 2.0 * np.sin(np.asarray(y) / 12 + 2 * side)
 
 
-for side, end in ((-1, 175), (1, 95)):
+for side, end in ((-1, 175), (1, 130)):
     gorge.build(scans, side, -8, end, -1.5, lambda y, side=side: rim(y, side), 42, chance)
+# solid ground behind it all, so no light comes through, and the land above the rim
+for side, end in ((-1, 175), (1, 130)):
+    gy = np.linspace(-10, end, 150)
+    gb = np.concatenate([np.full(24, 1.7), np.linspace(1.9, 40, 14)])
+    gh = np.concatenate([np.linspace(-2, 1, 24), np.full(14, 1.0)])
+    rows = []
+    for y in gy:
+        top = float(rim(y, side)) - 0.6
+        h = np.where(gb < 1.8, -2 + (gh + 2) / 3 * (top + 2), top)
+        rows.append(gorge.bend(side, np.full(len(h), y), h, -gb))
+    n, m = len(gy), len(gb)
+    q = np.arange(n * m).reshape(n, m)
+    core = kit.mesh("core", np.concatenate(rows), np.stack([q[:-1, :-1], q[:-1, 1:], q[1:, 1:], q[1:, :-1]], -1).reshape(-1, 4))
+    core.data.materials.append(scans["layered"][0].meshes["near"].materials[0])
 print("walls", gorge.count, round(time.time() - began), "s", flush=True)
 
 # ---- the bed: a scanned river floor, shaped into a channel and gravel banks
@@ -213,6 +227,9 @@ def strew(name, objects, count, ends, low, high, sink, edge_only=0.0, weights=No
 
 
 strew("boulders", boulders, 130, (7, 150), 0.45, 1.7, 0.25, 0.9)
+my = np.array([20.0, 27, 35, 46])
+mu = np.array([-2.4, 2.4, -0.4, 1.8])
+kit.scatter("midstream", boulders, np.stack([middle(my) + mu, my, bed(mu, my) - 0.1], -1), np.array([1.0, 1.05, 1.15, 1.3]), [0, 1, 1, 0, 0, 0], 0.2)
 strew("stones", small, 2600, (2, 120), 0.6, 2.6, 0.05, 0.6)
 strew("pebbles", tiny, 9000, (2, 60), 0.7, 2.2, 0.01, 0.5)
 
@@ -281,9 +298,9 @@ if "bare" not in sys.argv:
             kit.scatter(name, objects, p[:, :3] - [0, 0, 0.04], rng.uniform(low, high, len(p)), [1] * len(objects), 0.12)
 
 if light == "night":
-    kit.sky("qwantani_moonrise_puresky", -118, 17, 3.0, (1, 0.55, 0.28), 0.6)
+    kit.sky("qwantani_moonrise_puresky", -120, 17, 5.5, (1, 0.47, 0.20), 0.6)
 else:
-    kit.sky("kloppenheim_06_puresky", -128, 40, 6.5, (1, 0.84, 0.64), 1.0)
+    kit.sky("kloppenheim_06_puresky", -148, 45, 7.0, (1, 0.83, 0.62), 0.95)
 print("ready", round(time.time() - began), "s", flush=True)
 scene.view_layers[0].use_pass_object_index = True
 kit.render(out, width, height, samples, EYE, PITCH, HALF)
