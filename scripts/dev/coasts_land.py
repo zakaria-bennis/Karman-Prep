@@ -341,9 +341,10 @@ def bed(away, height_of, west, east, south, north, name="coast_sand_rocks_02", m
     return o
 
 
-def sky(asset, left, high, power, sun_colour, strength, clip=30.0, colour=(1, 1, 1), more=1.0):
+def sky(asset, left, high, power, sun_colour, strength, clip=30.0, colour=(1, 1, 1), more=1.0, filtered=1.0):
     """As kit.sky, for the large skies: it never holds a picture twice (an 8k sky read the plain way takes 4 GB). The
-    photograph loses its own sun (`clip`; the lamp is the sun) and its colours move a little (`colour`, `more`)."""
+    photograph loses its own sun (`clip`; the lamp is the sun) and its colours move a little (`colour`, `more`). `filtered`: the gray filter
+    a photographer slides over a bright sky, so that it and its mirror in the water get this share of their light."""
     scene = bpy.context.scene
     img = bpy.data.images.load(f"{kit.ASSETS}/{asset}/{asset}.hdr")
     w, h = img.size
@@ -368,7 +369,13 @@ def sky(asset, left, high, power, sun_colour, strength, clip=30.0, colour=(1, 1,
     link(where.outputs["Generated"], place_.inputs[0])
     link(place_.outputs[0], photo.inputs[0])
     link(photo.outputs[0], nodes["Background"].inputs[0])
-    nodes["Background"].inputs[1].default_value = strength
+    ray, seen, how = (nodes.new("ShaderNode" + k) for k in ("LightPath", "Math", "MapRange"))
+    seen.operation = "MAXIMUM"
+    link(ray.outputs["Is Camera Ray"], seen.inputs[0])
+    link(ray.outputs["Is Glossy Ray"], seen.inputs[1])
+    link(seen.outputs[0], how.inputs["Value"])
+    how.inputs["To Min"].default_value, how.inputs["To Max"].default_value = strength, strength * filtered
+    link(how.outputs[0], nodes["Background"].inputs[1])
     place_.inputs["Rotation"].default_value = (0, 0, -bearing - (math.pi / 2 + turn))
     world.cycles_visibility.transmission = False  # no sky seen through a wave from behind
     scene.cycles.sample_clamp_indirect = 4
@@ -448,6 +455,18 @@ def photograph(out, width, height, samples, eye, pitch, half, night=False):
         r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = map(float, os.environ["CROP"].split(","))
     import gc
 
+    # every scan taken out of its file brings its pictures again: one of each is enough, and small things need small ones
+    first = {}
+    for img in list(bpy.data.images):
+        if img.source == "FILE" and img.filepath:
+            key = (os.path.realpath(bpy.path.abspath(img.filepath)), img.colorspace_settings.name, tuple(img.size))
+            if key in first:
+                img.user_remap(first[key])
+                bpy.data.images.remove(img)
+            else:
+                first[key] = img
+                if any(k in key[0] for k in ("boulder", "bark_debris")) and img.size[0] > 512:
+                    img.scale(512, 512)
     gc.collect()
     bpy.context.scene.cycles.debug_use_compact_bvh = True
     bpy.context.scene.cycles.denoising_quality = "BALANCED"  # at this size the best one needs 2 GB more

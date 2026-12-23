@@ -103,9 +103,10 @@ def look(m, x, y, order=1):
 
 # ---- the mountain: its own shape, with rock standing out of it only where it is too steep for stones to lie
 upright = np.rot90(h.relief("cliff_side"))  # its beds stood on end, as the ribs of this rock are
-Y, U = np.meshgrid(np.geomspace(1300, 5100, int(2000 / h.fine)), np.linspace(-1, 1, int(2000 / h.fine)), indexing="ij")
+Y, U = np.meshgrid(np.geomspace(1300, 5100, int(1500 / h.fine)), np.linspace(-1, 1, int(1700 / h.fine)), indexing="ij")
 X = U * Y * 0.585
 Z = land.at(X, Y, 3)
+Z = np.where(Z > -1, -1 + (Z + 1) * smooth(1300, 1430, Y), Z)  # it rises out of the water, where the beach before it ends
 points = np.stack([X, Y, Z], -1).astype("f4")
 n = h.facing(points)
 out = h.facing(np.stack([X, Y, gaussian_filter(Z, 5 / h.fine)], -1))  # the way the slope as a whole looks
@@ -119,23 +120,24 @@ stones = 0.5 * h.laid(h.relief("aerial_rocks_01"), points, n, 46) + 0.35 * thin 
 q = points + out * (stone * bare + stones * (1 - bare))[..., None]
 broken = h.laid(h.relief("aerial_rocks_04"), points, n, 74) + 0.5 * h.laid(h.relief("aerial_rocks_01"), points, n, 31)
 grass = smooth(0.46, 0.60, np.interp(Z, [1, 26, 70, 330], [1.3, 0.85, 0.15, -0.1]) + 0.22 * patches(X, Y, 120, 23) + 0.10 * patches(X, Y, 18, 24) + 0.10 * broad + 0.55 * broken) * smooth(0.55, 0.72, lie)
-step = 6 if h.fine == 1 else 3
+step = 5 if h.fine == 1 else 3
 spots = [np.asarray(a)[::step, ::step].reshape(-1, *np.shape(a)[2:]) for a in (points, wall, bare, grass)]
 # the same for the great forms: how the whole buttress looks, and how much of what is around is rock
-spots += [np.asarray(a)[::step, ::step].reshape(-1, *np.shape(a)[2:]) for a in (h.facing(np.stack([X, Y, gaussian_filter(Z, 55 / h.fine)], -1)), gaussian_filter(bare, 26 / h.fine))]
+spots += [np.asarray(a)[::step, ::step].reshape(-1, *np.shape(a)[2:]) for a in (h.facing(np.stack([X, Y, gaussian_filter(Z, 55 / h.fine)], -1)), gaussian_filter(bare, 26 / h.fine), 0.4 * thin + 0.6 * broad + 0.5 * band)]
 del wall
+q[..., 2][(out[..., 1] > 0.42) & (Z > 60)] = np.nan  # its far side is never seen
 massif = coast.sheet("mountain", *(q[..., k] for k in range(3)), bare=bare, runs=0.5 + 0.13 * thin + 0.13 * broad + 0.12 * band - 0.05 * large, grass=grass, moss=smooth(0.55, 0.85, lie + 0.1 * patches(X, Y, 90, 25)))
 del X, Y, U, Z, points, n, out, lie, large, thin, broad, band, bare, stone, stones, q, grass, broken, hollow
 gc.collect()
 p = coast.Paint("mountain", dots=1024)
 crag = p.mix(0.5, p.scan("cliff_side", "diff", 47, 0.2, True), p.scan("rock_face_03", "diff", 19, 0.9, True))
-crag = p.mix(1.0, p.tone(crag, 0.34, 0.31), (0.92, 0.88, 0.86), "MULTIPLY")
+crag = p.mix(1.0, p.tone(crag, 0.16, 0.23), (0.98, 0.98, 0.97), "MULTIPLY")
 crack = p.mix(0.5, p.scan("cliff_side", "disp", 47, 0.2, True), p.scan("rock_face_03", "disp", 19, 0.9, True))
 crag = p.mix(1.0, crag, p.mix(p.ramp(crack, 0.25, 0.62), (0.22, 0.21, 0.21), (1.18, 1.15, 1.12)), "MULTIPLY")
 # old moss on the ledges
 crag = p.mix(p.sum("MULTIPLY", p.number("moss"), 0.85), crag, p.mix(1.0, crag, (1.35, 1.30, 0.62), "MULTIPLY"))
 scree = p.mix(0.5, p.scan("gravelly_sand", "diff", 7, 0.3), p.scan("aerial_rocks_01", "diff", 38, 1.2))
-scree = p.mix(1.0, p.tone(scree, 0.42, 0.37), (1.05, 0.95, 0.84), "MULTIPLY")
+scree = p.mix(1.0, p.tone(scree, 0.22, 0.21), (1.03, 0.99, 0.93), "MULTIPLY")
 scree = p.mix(1.0, scree, p.mix(p.ramp(p.number("runs"), 0.15, 0.85), (1.55, 1.42, 1.22), (0.30, 0.30, 0.31)), "MULTIPLY")
 c = p.mix(p.number("bare"), scree, crag)
 straw = p.mix(0.5, p.scan("aerial_grass_rock", "diff", 24, 0.4), p.scan("aerial_rocks_04", "diff", 33, 1.0))
@@ -175,11 +177,11 @@ def pieces(asset, colour, value, tint, level=0):
     return o
 
 
-tones = ((0.36, 0.30, (1.10, 0.98, 0.86)), (0.30, 0.24, (1.00, 0.97, 0.93)), (0.42, 0.37, (1.12, 1.00, 0.80)))
+tones = ((0.16, 0.22, (1.02, 0.99, 0.95)), (0.12, 0.17, (0.98, 0.99, 1.00)), (0.24, 0.27, (1.05, 1.00, 0.88)))
 slabs = [pieces("mountainside", *t) for t in tones]
 cloths = [pieces("mountainside", *t, level=2) for t in tones]
-block = pieces("namaqualand_cliff_02", 0.32, 0.29, (1.06, 0.97, 0.88))
-where, way, steep, mossy, face_, bulk = spots
+block = pieces("namaqualand_cliff_02", 0.16, 0.21, (1.0, 0.99, 0.97))
+where, way, steep, mossy, face_, bulk, chute = spots
 able = np.nonzero((steep > 0.75) & (way[:, 1] < 0.25) & (where[:, 2] > 25))[0]
 rng.shuffle(able)
 
@@ -194,7 +196,7 @@ def turned(look_, lean=0.0, roll=0.0, turn=0.0):
 taken = []
 for i in able[bulk[able] > 0.42]:
     big = rng.uniform(85, 150)
-    if any((abs(where[i] - a) < 0.50 * (big + b) / 2).all() for a, b in taken):
+    if any((abs(where[i] - a) < 0.56 * (big + b) / 2).all() for a, b in taken):
         continue
     taken.append((where[i], big))
     first = cloths[rng.choice(3, p=(0.5, 0.3, 0.2))]
@@ -241,13 +243,17 @@ for least, most, apart, need, looks, deep_ in ((34, 62, 1.10, 0.55, way, 0.07), 
 # stones that came down: many small, a few as big as a house, thickest under the crags and at the foot of the fans
 loose = np.nonzero((steep < 0.3) & (where[:, 2] > 3) & (mossy < 0.9))[0]
 near_foot = np.interp(where[loose, 2], [3, 30, 120, 400], [1.0, 0.75, 0.30, 0.16]) * smooth(-0.6, 1.0, patches(where[loose, 0], where[loose, 1], 110, 41))
-loose = loose[rng.uniform(size=len(loose)) < near_foot]
-loose = np.repeat(loose, 2)
-stones_ = [h.boulders(0.25, v, (1.0, 0.96, 0.92)) for v in (0.22, 0.42)]
+loose = np.repeat(loose, 2)[rng.uniform(size=2 * len(loose)) < np.repeat(near_foot, 2)]
+# and streams of coarse stones down the chutes, side by side with fine ones
+streams = np.nonzero((steep < 0.35) & (where[:, 2] > 12) & (mossy < 0.8))[0]
+streams = np.repeat(streams, 5)
+streams = streams[rng.uniform(size=len(streams)) < 0.75 * smooth(0.35, 1.5, chute[streams])]
+loose = np.concatenate([loose, streams])
+stones_ = [h.boulders(0.25, v, (1.0, 0.96, 0.92)) for v in (0.17, 0.30)]
 q = where[loose] + np.stack([rng.normal(0, 5, len(loose)), rng.normal(0, 5, len(loose)), np.zeros(len(loose))], -1)
 q[:, 2] = land.at(q[:, 0], q[:, 1], 3) - 0.15
 kit.scatter("fallen", stones_[0] + stones_[1], q, 0.7 + 0.75 * rng.pareto(2.0, len(q)).clip(0, 9), [1] * 10, 0.5)
-del where, way, steep, mossy, face_, bulk, spots
+del where, way, steep, mossy, face_, bulk, chute, streams, spots
 gc.collect()
 
 
@@ -257,7 +263,7 @@ def dunes(x, y):
     left = smooth(0.0, 9.0, -x - 0.9 - 0.21 * y + 1.3 * patches(x, y, 22, 5))
     right = smooth(0.0, 11.0, x - 1.5 - 0.25 * y + 1.6 * patches(x, y, 26, 6))
     right = right * smooth(150, 60, y)  # further out the bay lies open to the sea
-    far = smooth(-0.04, -0.12, x / np.maximum(y, 1) + 0.03 * patches(x, y, 300, 32)) * smooth(260, 420, y + 70 * patches(x, y, 260, 7)) * smooth(1500, 900, y)
+    far = smooth(-0.04, -0.12, x / np.maximum(y, 1) + 0.03 * patches(x, y, 300, 32)) * smooth(260, 420, y + 70 * patches(x, y, 260, 7)) * smooth(1230, 940, y)
     humps = 0.62 + 0.30 * patches(x, y, 7.5, 8) + 0.16 * patches(x, y, 2.6, 9)
     return (left * 1.45 + right * 1.25) * np.maximum(humps, 0.05) + far * np.maximum(1.5 + 1.5 * patches(x, y, 75, 10) + 0.8 * patches(x, y, 21, 30), 0.2)
 
@@ -268,7 +274,7 @@ def beach(x, y):
 
 
 detail = h.relief("damp_beach_sand", 120)
-Y, U = np.meshgrid(np.geomspace(2.0, 1250, int(1900 / h.fine)), np.linspace(-1, 1, int(1500 / h.fine)), indexing="ij")
+Y, U = np.meshgrid(np.geomspace(2.0, 1250, int(1550 / h.fine)), np.linspace(-1, 1, int(1250 / h.fine)), indexing="ij")
 X = U * (Y * 0.60 + 1.5)
 Z = beach(X, Y)
 k = 2048 / 1.6
@@ -327,7 +333,7 @@ bark = kit.grab("bark_debris_01", [f"bark_debris_01_{k}_LOD1" for k in "abcd"])
 kit.scatter("straws", straws, np.stack([q[litter, 0], q[litter, 1], z[litter] + 0.004], -1), rng.uniform(0.12, 0.42, litter.sum()), [1] * 3, 1.5)
 some = litter & (rng.uniform(size=n) < 0.25)
 kit.scatter("bark", bark, np.stack([q[some, 0], q[some, 1], z[some]], -1), rng.uniform(0.05, 0.22, some.sum()), [1] * 4, 0.3)
-some = (z > 0.004) & (rng.uniform(size=n) < 0.05 + 0.5 * smooth(0.2, 1.4, patches(q[:, 0], q[:, 1], 4.5, 46)) + 0.25 * line)
+some = (z > 0.004) & (rng.uniform(size=n) < 0.006 + 0.7 * smooth(0.7, 1.9, patches(q[:, 0], q[:, 1], 3.4, 46)) + 0.30 * line * smooth(0, 1, patches(q[:, 0], q[:, 1], 2.1, 47)))
 size = 0.010 + 0.014 * rng.pareto(1.8, some.sum()).clip(0, 8)
 kit.scatter("pebbles", stones_[0] + stones_[1], np.stack([q[some, 0], q[some, 1], z[some] - size * 0.1], -1), size, [1] * 5 + [0.5] * 5, 0.6)
 
@@ -347,7 +353,7 @@ kit.scatter("stones", stones_[0], np.stack([q[:, 0], q[:, 1], z - 0.3], -1), 0.8
 
 # ---- the skin of water
 r = np.radians
-rows, cols = int(1300 / h.fine), int(1300 / h.fine)
+rows, cols = int(1050 / h.fine), int(1000 / h.fine)
 ahead = EYE / np.tan(np.concatenate([np.linspace(r(36), r(3), rows * 2 // 3), np.geomspace(r(3), r(0.004), rows // 3 + 1)[1:]]))
 Y = np.repeat(ahead[:, None], cols, 1)
 X = np.linspace(-1.25, 1.25, cols)[None] * math.tan(r(HALF)) * Y
@@ -373,8 +379,8 @@ deep.data.materials.append(p.finish((0.012, 0.026, 0.032, 1), 1.0))
 del land, X, Y, Z, film, rough, short, gust, ahead, q
 h._reliefs.clear()
 if h.light == "night":
-    coast.stars(64.25, 3, 2.0, left=84, high=23, power=1.7)
+    coast.stars(64.25, 3, 2.0, left=76, high=21, power=2.0)
 else:
-    coast.sky("scythian_tombs_puresky", 76, 13, 7.0, (1, 0.77, 0.54), 0.62, 20.0, (0.98, 1.0, 1.05), 1.1)
+    coast.sky("scythian_tombs_puresky", 76, 13, 7.0, (1, 0.77, 0.54), 0.62, 20.0, (0.98, 1.0, 1.05), 1.1, filtered=0.50)
     coast.sun(80, 21)
 coast.photograph(h.out, h.width, h.height, h.samples, EYE, PITCH, HALF, h.light == "night")
