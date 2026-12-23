@@ -13,7 +13,7 @@ import type { RedeemResult } from "@/lib/tutor-affiliate/service";
 // ---------------------------------------------------------------- links into Settings
 
 /** The folders other pages link to (the keys in Settings.tsx). */
-export type LinkedFolder = "people" | "plan" | "scholarship";
+export type LinkedFolder = "people" | "plan" | "sat" | "scholarship";
 
 /** The portal's Account page with a folder open: `/join` and `/join/class` send a code, `/billing` a
  *  plan. Empty values are left out. */

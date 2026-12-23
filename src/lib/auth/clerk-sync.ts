@@ -1,0 +1,69 @@
+import "server-only";
+// What Clerk tells us about an account after sign-up (/api/webhooks/clerk): a new email or name, and a deleted
+// account. Throws when our database or Stripe could not be written, so Clerk sends the event again.
+import { clerkClient } from "@clerk/nextjs/server";
+import { alertUntilSent } from "@/lib/billing/alerts";
+import { stripe } from "@/lib/integrations/stripe/client";
+import { SUBSCRIPTION_PLAN_IDS } from "@/lib/plans/catalog";
+import { createAdminClient } from "@/lib/supabase/server";
+import { verifiedPrimaryEmail } from "./account-email";
+
+/** The account as Clerk has it now, not as the event says: events can arrive late or out of order. Only an
+ *  email Clerk has verified replaces ours, since bills and school invites trust it. */
+export async function syncClerkUser(clerkId: string): Promise<void> {
+  const clerk = await (await clerkClient()).users.getUser(clerkId).catch((e: unknown) => {
+    if ((e as { status?: number })?.status === 404) return null; // deleted since: its own event says so
+    throw e;
+  });
+  if (!clerk) return;
+  const email = verifiedPrimaryEmail(clerk);
+  const { error } = await createAdminClient()
+    .from("users")
+    .update({
+      ...(email ? { email } : {}),
+      ...(clerk.firstName ? { first_name: clerk.firstName } : {}),
+      ...(clerk.lastName ? { last_name: clerk.lastName } : {}),
+    })
+    .eq("clerk_id", clerkId);
+  if (error) throw new Error(`clerk sync: ${error.message}`);
+}
+
+/** The account is gone, so nobody can sign in to cancel: its monthly plan is set to end, never to renew. Its
+ *  record and work stay until the founder deletes them, and the founder is told. A Cohort or a package is only
+ *  named: money may still be owed on it, either way. */
+export async function closeClerkUser(clerkId: string): Promise<void> {
+  const db = createAdminClient();
+  const [{ data: user, error: userError }, { data: plans, error }] = await Promise.all([
+    db.from("users").select("id, role").eq("clerk_id", clerkId).maybeSingle(),
+    db
+      .from("subscriptions")
+      .select("plan_id, stripe_subscription_id, cancel_at_period_end")
+      .eq("user_id", clerkId)
+      .in("status", ["active", "trialing", "past_due", "unpaid"]),
+  ]);
+  if (userError ?? error) throw new Error(`clerk delete: ${(userError ?? error)!.message}`);
+  if (!user) return;
+  const renews = new Set<string>(SUBSCRIPTION_PLAN_IDS);
+  const ended: string[] = [];
+  const left: string[] = [];
+  for (const p of plans ?? []) {
+    if (!renews.has(p.plan_id) || !p.stripe_subscription_id.startsWith("sub_")) {
+      left.push(p.plan_id);
+      continue;
+    }
+    if (!p.cancel_at_period_end)
+      await stripe.subscriptions.update(p.stripe_subscription_id, { cancel_at_period_end: true });
+    ended.push(p.plan_id);
+  }
+  await alertUntilSent(`clerk-deleted:${clerkId}`, "account-deleted", {
+    subject: `An account was deleted (${user.role ?? "student"})`,
+    lines: [
+      "Someone deleted their sign-in, so they can no longer open Karman.",
+      ended.length
+        ? `Set to end and never renew: ${ended.join(", ")}.`
+        : "They had no plan that renews.",
+      ...(left.length ? [`Still open, for you to decide: ${left.join(", ")}.`] : []),
+      `Their record and work are still in our database. User ${user.id}.`,
+    ],
+  });
+}

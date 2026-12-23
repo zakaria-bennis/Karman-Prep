@@ -10,6 +10,8 @@ it("frames the legal text on the rebuilt pages' sections, with a contents card t
       contents={[
         { id: "acceptance", title: "1. Acceptance of Terms" },
         { id: "billing", title: "2. Plans & Billing" },
+        { id: "pro", title: "2a. Pro Score Guarantee" },
+        { id: "use", title: "3. Acceptable Use" },
       ]}
     >
       <section id="acceptance">
@@ -23,6 +25,9 @@ it("frames the legal text on the rebuilt pages' sections, with a contents card t
   expect(html).toContain('<article class="co-card legal">');
   expect(html).toContain('href="#acceptance"');
   expect(html).toContain("<span>Plans &amp; Billing</span>");
+  // each entry carries the number its part has in the text, so an added "2a" does not shift the rest
+  expect(html).toContain('data-n="2a"><span>Pro Score Guarantee</span>');
+  expect(html).toContain('data-n="3"><span>Acceptable Use</span>');
   // the text itself is untouched, number and all
   expect(html).toContain("<h2>1. Acceptance of Terms</h2><p>Words, kept exactly.</p>");
   // no reveal on the long card: a reveal waits for a share of the element to be on screen, which a very

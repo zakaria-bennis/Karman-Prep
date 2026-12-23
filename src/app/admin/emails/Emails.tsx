@@ -1,0 +1,143 @@
+"use client";
+
+// The emails that wait for his yes. A row is when it goes and its subject, with its switch beside it; it opens to
+// the email itself.
+import { useEffect, useState } from "react";
+import { Say, Toggle } from "@/app/dashboard/student/_portal/settingsControls";
+import settings from "@/app/dashboard/student/_portal/settings.module.css";
+import { Panel, kit } from "@/components/portal-kit/kit";
+import type { EmailGroup, SwitchedEmail } from "@/lib/admin/portal/emails";
+import PageTabs from "../_portal/PageTabs";
+import { Follows, OpenList, OpenRow, usePress } from "../_portal/opens";
+import ui from "../_portal/admin.module.css";
+import { seeEmail, sendMeEmail, switchEmail } from "./actions";
+import e from "./emails.module.css";
+
+const TABS = [
+  ["/admin/emails", "Students"],
+  ["/admin/emails?to=parent", "Parents"],
+  ["/admin/emails?to=tutor", "Tutors"],
+] as const;
+type Reader = EmailGroup["to"];
+
+export default function Emails({ groups, to }: { groups: EmailGroup[]; to: Reader }) {
+  const [on, setOn] = useState(
+    () => new Set(groups.flatMap((g) => g.emails.filter((m) => m.on).map((m) => m.id)))
+  );
+  const { problem, press } = usePress();
+  const turn = (id: string, next: boolean) => {
+    const show = (v: boolean) =>
+      setOn((was) => {
+        const now = new Set(was);
+        if (v) now.add(id);
+        else now.delete(id);
+        return now;
+      });
+    show(next);
+    void press(id, async () => {
+      const r = await switchEmail({ id, on: next }).catch(() => null);
+      if (!r?.ok) show(!next);
+      return r ?? { ok: false, error: "That did not go through. Try again." };
+    });
+  };
+  const count = (r: Reader) => {
+    const all = groups.filter((g) => g.to === r).flatMap((g) => g.emails);
+    return `${all.filter((m) => on.has(m.id)).length} of ${all.length} on`;
+  };
+  return (
+    <div className={ui.stack}>
+      <PageTabs
+        label="Who gets them"
+        here={to === "student" ? "/admin/emails" : `/admin/emails?to=${to}`}
+        tabs={TABS}
+      />
+      <p className={e.count} aria-live="polite">
+        {count(to)}
+      </p>
+      {problem && <Say tone="problem">{problem}</Say>}
+      {groups
+        .filter((g) => g.to === to)
+        .map((g) => (
+          <Follows key={`${g.to} ${g.name}`}>
+            <Panel title={g.name}>
+              <OpenList label={g.name}>
+                {g.emails.map((m, i) => (
+                  <Row key={m.id} m={m} i={i} on={on.has(m.id)} turn={(v) => turn(m.id, v)} />
+                ))}
+              </OpenList>
+            </Panel>
+          </Follows>
+        ))}
+    </div>
+  );
+}
+
+function Row({
+  m,
+  i,
+  on,
+  turn,
+}: {
+  m: SwitchedEmail;
+  i: number;
+  on: boolean;
+  turn: (on: boolean) => void;
+}) {
+  return (
+    <OpenRow
+      id={m.id}
+      i={i}
+      title={m.when}
+      detail={m.subject}
+      beside={
+        <span className={`${settings.settings} ${e.switch}`}>
+          <Toggle on={on} onChange={turn} label={`${m.when}: ${m.subject}`} />
+        </span>
+      }
+    >
+      <Email id={m.id} />
+    </OpenRow>
+  );
+}
+
+function Email({ id }: { id: string }) {
+  const [html, setHtml] = useState<string | null>(null);
+  const [sent, setSent] = useState<string | null>(null);
+  const { busy, problem, press } = usePress();
+  useEffect(() => {
+    void press("see", async () => {
+      const r = await seeEmail({ id });
+      if (r.ok) setHtml(r.html);
+      return r;
+    });
+  }, [id, press]);
+  return (
+    <div className={e.open}>
+      <iframe
+        className={e.page}
+        title="The email"
+        srcDoc={html ?? ""}
+        sandbox=""
+        data-ready={html ? "" : undefined}
+      />
+      <div className={ui.actions}>
+        <button
+          type="button"
+          className={kit.go}
+          disabled={busy !== null}
+          onClick={() =>
+            press(
+              "send",
+              () => sendMeEmail({ id }),
+              (m) => setSent(m ?? null)
+            )
+          }
+        >
+          {busy === "send" ? "Sending" : "Send it to me"}
+        </button>
+        {sent && <Say tone="done">{sent}</Say>}
+        {problem && <Say tone="problem">{problem}</Say>}
+      </div>
+    </div>
+  );
+}

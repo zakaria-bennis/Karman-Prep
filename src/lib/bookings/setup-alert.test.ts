@@ -10,7 +10,6 @@ vi.mock("@/lib/integrations/resend/client", () => ({
   FROM: "hello@example.com",
   resend: { emails: { send } },
 }));
-vi.mock("@/lib/reserve/notify", () => ({ captured: async () => false }));
 vi.mock("@/lib/supabase/queries/cal-oauth", () => claim);
 
 import { alertTutorSetup, setupAlertText } from "./setup-alert";

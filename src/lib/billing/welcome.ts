@@ -1,17 +1,12 @@
-// The welcome email for a student whose Pro plan just started (src/emails/Welcome.tsx). Called by the
+// The welcome email for a student whose Pro plan just started (welcomePlan in src/lib/mail/student.ts). Called by the
 // Stripe webhook when the plan is live: paid, or in its free days. Once per plan, and never throws: an
 // email that cannot be sent must not make Stripe repeat a payment that is already saved. Server only.
 import { PRO_PLAN } from "@/lib/marketing/offer";
-import { appUrl, captured } from "@/lib/reserve/notify";
+import { sendMail } from "@/lib/mail/send";
+import { welcomePlan } from "@/lib/mail/student";
+import { appUrl } from "@/lib/reserve/notify";
 import { untypedAdmin } from "@/lib/school/db";
 import { createAdminClient } from "@/lib/supabase/server";
-import {
-  WELCOME_FOOT,
-  welcomeButton,
-  welcomeLines,
-  welcomeSubject,
-  type WelcomeProps,
-} from "@/emails/Welcome";
 import { claimOnce } from "./alerts";
 
 export async function welcomeStudent(clerkId: string, subscriptionId: string): Promise<void> {
@@ -30,17 +25,15 @@ export async function welcomeStudent(clerkId: string, subscriptionId: string): P
     ]);
     if (!user?.email) return;
     if (!(await claimOnce(`welcome:${subscriptionId}`, "welcome", undefined, "welcome"))) return;
-    const props: WelcomeProps = {
-      firstName: user.first_name,
-      plan: PRO_PLAN.name,
-      checked: !!run,
-      url: `${appUrl()}${run ? "/dashboard/student" : "/learn/diagnostic"}`,
-    };
-    const lines = [...welcomeLines(props), `${welcomeButton(props)}: ${props.url}`, WELCOME_FOOT];
-    if (await captured(welcomeSubject(props), lines, user.email).catch(() => false)) return;
-    if (!process.env.RESEND_API_KEY) return;
-    const { sendWelcomeEmail } = await import("@/lib/integrations/resend/welcome-email");
-    await sendWelcomeEmail(user.email, props);
+    await sendMail(
+      user.email,
+      welcomePlan({
+        first: user.first_name,
+        plan: PRO_PLAN.name,
+        checked: !!run,
+        url: `${appUrl()}${run ? "/dashboard/student" : "/learn/diagnostic"}`,
+      })
+    );
   } catch (e) {
     console.error("[billing] the welcome email was not sent", e);
   }
