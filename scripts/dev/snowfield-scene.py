@@ -20,7 +20,7 @@ import scene_kit as kit  # noqa: E402
 light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:6])
 kit.start()
 w = importlib.import_module("winter-kit")
-EYE, PITCH, HALF = 2.1, 1.3, 17.0
+EYE, PITCH, HALF = 2.1, 4.6, 17.0
 fine = 1.0 if width > 1200 else 0.5
 land = w.Land("ulve", 262, 8800, -1500)
 land.level = land(0.0, 0.0)
@@ -35,7 +35,7 @@ w.true_mountains("behind", land, 14000, 50000, HALF, 0.0015, 1800, 0.0, relief_=
 drifts, ripple, pits, grain = w.relief("snow_field_aerial"), w.relief("Snow008A"), w.relief("Snow006"), w.relief("snow_02", coarse=120)
 WIND = 0.42
 broad = w.gaussian_filter(drifts, 16, mode="wrap")  # only its wide shapes: the small ones have scans of their own
-y = np.concatenate([1 / np.linspace(1 / 7.0, 1 / 700, int(2000 * fine)), np.geomspace(712, 3200, int(200 * fine))])
+y = np.concatenate([1 / np.linspace(1 / 7.0, 1 / 700, int(2000 * fine)), np.geomspace(712, 3200, int(500 * fine))])
 y, across = np.meshgrid(y, np.linspace(-1, 1, int(2300 * fine)), indexing="ij")
 x = across * (y * 0.36 + 0.6)
 z = land(x, y, 3)
@@ -44,6 +44,17 @@ calm = np.clip(1.2 - y / 100, 0.05, 1)  # far off, seen edge on, they would stan
 cut = np.clip(0.55 + 2.2 * w.lay(broad, x + 90, y + 40, 74, WIND + 0.6, 1.5), 0.12, 1.25)  # here it is carved, there smooth
 z += calm * cut * (0.10 * w.lay(ripple, x + 5.1, y + 3.7, 13, WIND, 2.2) + 0.05 * w.lay(drifts, x + 9, y + 2.9, 8.0, WIND - 0.25, 1.8) + 0.030 * w.lay(ripple, x + 4, y + 1.7, 4.7, WIND + 0.2, 1.9))
 z += np.clip(1.4 - y / 40, 0, 1) * (0.006 * w.lay(pits, x + 1.1, y + 0.9, 2.6, WIND) + 0.002 * w.lay(grain, x + 0.7, y + 1.3, 2.0))
+# low swells of the ice, one behind another, so that no straight line ends the plain
+swell = w.gaussian_filter(drifts, 70, mode="wrap")
+swell = swell / np.abs(swell).max()
+z += np.clip((y - 60) / 340, 0, 1) * 3.2 * w.lay(swell, x + 210, y + 330, 1900, WIND + 0.5, 1.2)
+# three long drifts across the view: a slow rise on the wind's side, a short fall behind
+for at, lean, tall, a, b, rise, fall in ((96, 0.55, 2.3, -6, 34, 26, 6), (190, -0.35, 3.3, 12, -62, 44, 10), (420, 0.2, 4.6, -30, 120, 80, 22)):
+    crest = at + lean * x + at * 0.10 * w.lay(swell, x + at, x * 0.3, 260) + at * 0.03 * w.lay(broad, x + at, x * 0.2, 240)
+    along = np.clip((x - a) / (b - a), 0, 1)
+    along = along * along * (3 - 2 * along) * (1 + 0.35 * w.lay(swell, x + 7 * at, x * 0.4, at * 1.7))
+    from_ = y - crest
+    z += tall * along * np.where(from_ < 0, np.exp(-((from_ / rise) ** 2)), np.exp(-np.abs(from_ / fall) ** 1.4))
 middle = len(z[0]) // 2
 z -= z[: int(60 * fine), middle - 100 : middle + 100].max() - 0.05
 ground = w.sheet("snow", x, y, z)
@@ -52,7 +63,7 @@ p.set(Normal=p.bump(p.scan("snow_02", "height", 1.1, 0.8, True, 0.37), 0.012, 0.
 ground.data.materials.append(p.m)
 
 if light == "night":
-    kit.sky("qwantani_moonrise_puresky", 96, 24, 3.4, (0.80, 0.88, 1), 0.16)
+    kit.sky("qwantani_moonrise_puresky", 78, 9.5, 4.2, (0.80, 0.88, 1), 0.16)
 else:
     kit.sky("mpumalanga_veld_puresky", 64, 8.5, 6.0, (1, 0.80, 0.60), 0.8)
     w.deepen_sky(0.9)

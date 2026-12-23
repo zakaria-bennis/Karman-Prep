@@ -5,9 +5,7 @@ World as in places/scene_kit.py: metres, x right, y ahead, z up, the camera at (
 winter-land.py; scans from places/assets.py (Poly Haven) and, for snow and ice, ambientCG (both CC0).
 
     python scripts/dev/winter-kit.py ambient <1K|2K|4K> <id> ...       ambientCG scans into $PLACE_ASSETS/ambient/
-    python scripts/dev/winter-kit.py peek <in.exr> <out.jpg> [brightness] [night]
     PLACE_STRIP=0.55,0.65[,left,right] python scripts/dev/<place>-scene.py ...     renders only that part, from the top down
-    python scripts/dev/winter-kit.py stars <in.exr> <out.exr> [brightness]                                   fine stars over a night
     python scripts/dev/winter-kit.py water <in.exr> <mask.png>
     python scripts/dev/winter-kit.py patch <whole.exr> <strip.exr> <out.exr> 0.55 0.65 [left right]
 """
@@ -39,55 +37,6 @@ def ambient(res, *ids):
             if n.endswith(".jpg"):
                 open(f"{to}/{os.path.basename(n)}", "wb").write(pack.read(n))
         print(i, flush=True)
-
-
-def peek(path, out, bright=1.3, night=False):
-    """Develops a render roughly as the site does."""
-    import OpenEXR
-    from PIL import Image
-
-    every = {f"{p.name() or ''}.{k}": c.pixels for p in OpenEXR.File(path).parts for k, c in p.channels.items()}
-    c = next(v for k, v in every.items() if "Combined" in k)[..., :3].astype("f4")
-    if night:
-        c = ((c * [0.2, 0.55, 0.25]).sum(-1, keepdims=True) * 0.72 + c * 0.28) * np.array([0.5, 0.72, 1.18])
-    c = c * float(bright) * 2
-    c = ((c * (0.22 * c + 0.03) + 0.002) / (c * (0.22 * c + 0.3) + 0.06) - 0.0333) / 0.7951
-    Image.fromarray((np.clip(c, 0, 1) ** (1 / 2.2) * 255).astype("u1")).save(out, quality=93)
-
-
-def stars(path, out, much=1.0, colour=1.0, ground=1.0):
-    """Fine stars over the sky of a night render: very many faint ones, a few bright, dying away toward the horizon
-    and wherever the sky is light (as in lake-plate.py). `much`: how bright; `colour`: under 1
-    greys the picture itself, for a dusk that is too blue; `ground` lifts the land under the sky."""
-    import OpenEXR
-
-    every = {f"{p.name() or ''}.{k}": c.pixels for p in OpenEXR.File(path).parts for k, c in p.channels.items()}
-    get = lambda word: next(v for k, v in every.items() if word in k and "Noisy" not in k)  # noqa: E731
-    light = get("Combined")[..., :3].astype("f4")
-    grey = light.mean(-1, keepdims=True)
-    light = grey + (light - grey) * float(colour)
-    where = np.stack([get("Position." + a) for a in "XYZ"], -1).astype("f4")
-    h, w = light.shape[:2]
-    sky = np.abs(where).sum(-1) < 1e-3
-    light = np.where(sky[..., None], light, light * float(ground)).astype("f4")
-    # the photographed sky's own stars are too large and soft: fine ones take their place
-    inner = gaussian_filter(sky.astype("f4"), 9 * w / 1920)[..., None] > 0.98
-    for _ in range(5):
-        wide = np.stack([gaussian_filter(light[..., k], 9 * w / 1920) for k in range(3)], -1)
-        light = np.where(inner, np.minimum(light, wide * 1.004), light)
-    low = np.nonzero(sky)[0].max()  # the horizon, or near it
-    r = np.random.default_rng(12)
-    n = 2600
-    y, x = r.uniform(0, h * 0.75, n), r.uniform(0, w, n)
-    power = np.minimum(0.016 * r.uniform(0.012, 1, n) ** -0.8, 0.16)[:, None] * np.stack([r.uniform(0.75, 1.1, n), np.ones(n), r.uniform(0.85, 1.25, n)], -1)
-    dots = np.zeros((h, w, 3), "f4")
-    np.add.at(dots, (y.astype(int), x.astype(int)), power)
-    size = 0.58 * w / 1920
-    dots = np.stack([gaussian_filter(dots[..., k], size) for k in range(3)], -1) * (2 * np.pi * size**2 + 1)
-    fade = np.clip((low - np.arange(h)) / (0.55 * low), 0, 1)[:, None, None] ** 1.3
-    light = light + np.where(gaussian_filter(sky.astype("f4"), 1)[..., None] > 0.99, dots * fade * float(much) * np.exp(-light.mean(-1, keepdims=True) * 6), 0)
-    channels = {"Combined": np.ascontiguousarray(light, "f4")} | {"Position." + a: np.ascontiguousarray(where[..., k]) for k, a in enumerate("XYZ")}
-    OpenEXR.File({"type": OpenEXR.scanlineimage}, channels).write(out)
 
 
 def water_mask(path, out):
@@ -124,7 +73,7 @@ def patch(whole, part, out, top, bottom, left=0.0, right=1.0):
 
 
 if __name__ == "__main__":
-    {"ambient": ambient, "peek": peek, "patch": patch, "stars": stars, "water": water_mask}[sys.argv[1]](*sys.argv[2:])
+    {"ambient": ambient, "patch": patch, "water": water_mask}[sys.argv[1]](*sys.argv[2:])
     sys.exit()
 
 import bpy  # noqa: E402
@@ -395,7 +344,7 @@ def true_mountains(name, land, start, end, half, step, cols, snow=0.0, shape=Non
     rock = 13.0 * around(broken, p, n, 210) + 6.0 * around(broken, p, n, 71) + 2.6 * around(cracked, p, n, 43) + 1.4 * around(broken, p, n, 19)
     wind = 0.5 * soft(z.shape, (30, 11), 2)
     lie = np.interp(fine, hold, [-1.6, 0.0, 1.4]) + 0.75 * hollow + 0.35 * wind + snow
-    much = 1 / (1 + np.exp(np.clip(-(lie - 0.08 * rock) * 5.5, -30, 30)))
+    much = 1 / (1 + np.exp(np.clip(-(lie - 0.08 * rock) * 2.6, -30, 30)))
     if bank:
         much = np.maximum(much, np.clip((bank * 1.5 - z) / (bank * 0.5), 0, 1))
     steep = np.clip((0.97 - fine) / 0.3, 0.05, 1)
@@ -422,9 +371,12 @@ def bare_rock(name, wide, tint, dark, dust=0.5, colour=0.5):
     up = p.node("ShaderNodeSeparateXYZ", lines).outputs[2]
     ledge = p.sum("ADD", up, p.sum("MULTIPLY", p.sum("SUBTRACT", p.scan("snow_02", "height", 37), 0.5), 0.5))
     ledge = p.sum("ADD", ledge, p.sum("MULTIPLY", p.sum("SUBTRACT", p.number("snow"), 0.35), 0.9))
-    dusted = p.sum("MULTIPLY", p.ramp(ledge, (0.52, 0.0), (0.74, 1.0)), dust)
-    edge = p.sum("ADD", p.number("snow"), p.sum("MULTIPLY", p.sum("SUBTRACT", small, 1.0), 0.45))
-    lying = p.sum("MAXIMUM", p.ramp(edge, (0.42, 0.0), (0.58, 1.0)), dusted)
+    dusted = p.sum("MULTIPLY", p.ramp(ledge, (0.42, 0.0), (0.86, 1.0)), dust)
+    # between bare rock and deep snow there is every stage: first cracks fill, then only the edges of ledges show
+    tiny = p.sum("ADD", p.scan("Rock048", "height", wide * 0.11, 0.3), p.scan("marble_cliff_02", "height", wide * 0.05, 1.7))
+    rough = p.sum("ADD", p.sum("MULTIPLY", p.sum("SUBTRACT", big, 1.0), 0.45), p.sum("ADD", p.sum("MULTIPLY", p.sum("SUBTRACT", small, 1.0), 0.6), p.sum("MULTIPLY", p.sum("SUBTRACT", tiny, 1.0), 0.7)))
+    edge = p.sum("SUBTRACT", p.number("snow"), rough)
+    lying = p.sum("MAXIMUM", p.ramp(edge, (0.40, 0.0), (0.66, 1.0)), dusted)
     old = p.mix(p.scan("snow_field_aerial", "height", 260, 0.4), (0.80, 0.815, 0.84), WHITE)
     p.set(Base_Color=p.mix(lying, stone, old), Roughness=p.sum("SUBTRACT", 0.9, p.sum("MULTIPLY", lying, 0.25)), Specular_IOR_Level=0.2)
     wind = p.bump(p.scan("snow_field_aerial", "height", 85, 0.4), 1.6, p.sum("MULTIPLY", lying, 0.7))
