@@ -1,10 +1,14 @@
 /* A slot canyon (scripts/dev/slot-canyon-scene.py). Nothing grows here and no water runs: what lives is the light.
  * It swells and fades as clouds pass far above, slides over the walls, and shows the dust that hangs in it. */
+import { SHADE } from "@/lib/places/canyons";
 import { loadPlate } from "@/lib/places/plate";
 
-const shader = /* glsl */ `
+const shader =
+  SHADE +
+  /* glsl */ `
 vec2 stir(vec2 at, float far) { return at; }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
+  light = lifted(light, 1.1);
   float rest = smoothstep(0., 8., uTime);
   vec3 p = vec3(0., 0., uEye) + dir * min(far, 60.);
   // a cloud's edge passing over the slot, felt most where the light is strongest

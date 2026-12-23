@@ -1,8 +1,11 @@
 /* A clear river in a gorge, built from scanned cliffs, boulders and plants (scripts/dev/river-scene.py). The water
  * runs toward the eye along the river's own bends, the bushes stir, and thin mist lies on the water at dusk. */
+import { SHADE } from "@/lib/places/canyons";
 import { loadPlate } from "@/lib/places/plate";
 
-const shader = /* glsl */ `
+const shader =
+  SHADE +
+  /* glsl */ `
 // the river's middle, as in scripts/dev/river-scene.py
 float middle(float y) {
   float b = max(0., y - 32.);
@@ -39,6 +42,7 @@ vec2 stir(vec2 at, float far) {
                            sin(uTime * .9 + at.x * 63.) * .0003);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
+  light = lifted(light, 1.1);
   float w = wet(at);
   if (w > 0.) {
     float s = ripples(at).y;

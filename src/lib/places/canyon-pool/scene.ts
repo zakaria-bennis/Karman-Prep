@@ -1,8 +1,11 @@
 /* A still pool at the foot of a hanging wall (scripts/dev/canyon-pool-scene.py): slow rings of ripples cross it, the
  * ferns nod, and the light the water throws up wanders over the rock. */
+import { SHADE } from "@/lib/places/canyons";
 import { loadPlate } from "@/lib/places/plate";
 
-const shader = /* glsl */ `
+const shader =
+  SHADE +
+  /* glsl */ `
 float wet(vec2 at) { return smoothstep(.62, .95, mask(at)); }
 // the ripples rise from nothing, so that the first moment is the still picture itself
 float rest() { return smoothstep(0., 6., uTime); }
@@ -32,6 +35,7 @@ vec2 stir(vec2 at, float far) {
     sin(uTime * .8 + at.x * 63.) * .0003);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
+  light = lifted(light, 1.1);
   if (far > 5000.) return light;
   float w = wet(at);
   if (w > 0.) light *= 1. + w * ripples(at).y * .055 * rest() / (1. + far * .012);

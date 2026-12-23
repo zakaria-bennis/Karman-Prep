@@ -1,8 +1,11 @@
 /* The Virgin River under the towers of Zion (scripts/dev/zion-valley-scene.py): the water runs toward the eye, the
  * cottonwoods stir, and by day cloud shadows cross the cliffs. */
+import { SHADE } from "@/lib/places/canyons";
 import { loadPlate } from "@/lib/places/plate";
 
-const shader = /* glsl */ `
+const shader =
+  SHADE +
+  /* glsl */ `
 const float WATER = 1296.6;
 // the river's middle, as in scripts/dev/zion-valley-scene.py
 float middle(float y) {
@@ -38,6 +41,7 @@ vec2 stir(vec2 at, float far) {
     sin(uTime * .9 + at.x * 63.) * .0003);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
+  light = lifted(light, 1.1);
   if (far > 28000.) return light;
   float w = wet(at);
   if (w > 0.) light *= 1. + w * ripples(at).y * .07 * rest() / (1. + far * .012);
