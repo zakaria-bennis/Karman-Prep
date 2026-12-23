@@ -66,7 +66,7 @@ export function Explanation({
           ) : (
             <Plain q={q} review={review} />
           )}
-          {ask && <AskBar key={`ask-${q.id}`} about={ask} />}
+          {ask && <AskBar key={`ask-${q.id}`} about={ask} missed={review.isCorrect === false} />}
           {after}
           {footer}
         </div>

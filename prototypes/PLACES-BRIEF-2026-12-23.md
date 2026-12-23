@@ -1,5 +1,7 @@
 # Our own places behind the portals and the quiz
 
+**Nights, mist, size and the last test now follow `PLACES-PHOTO-PASS-2026-12-23.md`.** Where the two differ, that one is right.
+
 The founder, 2026-12-23: "maybe even having new, nicer backgrounds instead of using stock image and video. We
 can maybe create even better videos, images, and backgrounds that look just as realistic in our many different
 scenes and environments." He approved the marketing site's live 3D valley (`src/lib/valley/`) the same day and
@@ -50,7 +52,7 @@ first; fix that; look again.
   b,1,38 c,1,112 d,1,188 e,1,338`): no smeared edges on trees or spires, nothing stretched at the sides. Smears mean
   a smaller `drift`. On top of that, one thing in the place itself moves, slowly: water, mist, cloud, grass, snow.
 - Always moving, slowly; nothing flashes. `time` grows for hours: no jump, no reset, no dissolve.
-- Night is a real night: dark, blue, readable. Nothing neon, no outer space, no lens flare, no four-pointed stars.
+- Night is a photograph taken by moonlight: colours stay, darks are dark. Nothing neon, no lens flare, no four-pointed stars.
 - No AI-generated pictures. Nothing man-made, no people, no words. Free only.
 
 ## Working

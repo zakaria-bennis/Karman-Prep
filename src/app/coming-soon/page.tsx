@@ -17,7 +17,7 @@ import { KarmanLogo } from "@/components/shared/KarmanLogo";
 import ComingSoonForm from "./ComingSoonForm";
 
 export const metadata: Metadata = {
-  title: "Karman — Coming Soon",
+  title: { absolute: "Karman Prep: Coming soon" },
   description: "Coming soon.",
   // Discourage indexing while the site is gated. Robots that
   // honor this won't archive coming-soon as the canonical page.

@@ -20,6 +20,7 @@ export default function GlobalError({
       <body>
         {!reloading && (
           <SkyNote
+            alert
             tone="device"
             title="Something went wrong on our side."
             text="The page didn't load. Try again, or come back in a minute."

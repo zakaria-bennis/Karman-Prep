@@ -25,7 +25,7 @@ web
 
 Karman Prep helps students raise their SAT scores, measurably. It sells a
 ladder of plans (founder, 2026-11-08; `docs/business/plan-ladder-2026-11-08.md`):
-Free (100 questions and one full-length test), Pro, the one self-study plan a
+Free (50 questions and one full-length test), Pro, the one self-study plan a
 family buys (founder, 2026-12-20: $99 a month, $199 every 3 months, or $399 for
 12 months, one payment that does not renew; the 3-month term is the one chosen
 by default), a 9-week live Cohort ($995,

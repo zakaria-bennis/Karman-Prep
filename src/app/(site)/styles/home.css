@@ -100,6 +100,8 @@
 }
 .ks .askbar-box input {
   flex: 1;
+  /* as tall as the bar's inside, so a finger anywhere on it writes */
+  align-self: stretch;
   min-width: 0;
   border: 0;
   background: transparent;

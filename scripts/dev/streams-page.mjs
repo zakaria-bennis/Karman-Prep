@@ -82,7 +82,11 @@ swap(
       const show = async (name) => {
         const mine = ++turn;
         buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.place === name)));
-        place?.dispose();
+        if (place) {
+          place.dispose();
+          // give the drawing back at once: a browser only keeps about sixteen
+          canvas.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext();
+        }
         place = null;
         const fresh = canvas.cloneNode();
         canvas.replaceWith(fresh);

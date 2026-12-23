@@ -11,7 +11,7 @@ export const STREAM = /* glsl */ `
 float wet(vec2 at) { return smoothstep(.42, .5, mask(at)); }
 float white(vec2 at) { return clamp(mask(at) * 2. - 1., 0., 1.); }
 float leafy(vec2 at) { return smoothstep(.02, .4, mask(at)) * (1. - step(.45, mask(at))); }
-/** The current here, in pictures a second (CURRENT and REACH: the place's own numbers). */
+/** The current here, in pictures a second (CURRENT, REACH and BED: the place's own numbers). */
 vec2 current(vec2 at) {
   vec2 c = texture(uNoise, clamp(at, .002, .998)).gb * 2. - 1.00392;
   return c * abs(c) * CURRENT;
@@ -29,6 +29,8 @@ vec3 carried(vec3 light, vec2 at, float turn) {
   if (speed < .0004) return light;
   // never far in one turn, or the picture would tear; fast water still goes further than slow
   c *= REACH / turn * (1. - exp(-speed * turn / REACH)) / speed;
+  // foam travels; through clear water the bed is seen, and that must stay where it is
+  c *= mix(BED, 1., smoothstep(.02, .35, white(at)));
   float t = uTime / turn + noise(at * vec2(.9, .7)) * .9;
   float a = fract(t), b = fract(t + .5), k = abs(a * 2. - 1.);
   vec2 one = at - c * (a - .5) * turn, two = at - c * (b - .5) * turn;

@@ -1,0 +1,147 @@
+import "server-only";
+/*
+ * The notes as they are kept (student_notes; the rules are in notes.ts). Reading never breaks a page: a
+ * table that cannot be read is a student with no notes. The table is new, so it is read untyped.
+ */
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { addDayKey } from "@/lib/dates/calendar-days";
+import { untypedAdmin } from "@/lib/school/db";
+import { dayKey } from "@/lib/student/streak";
+import { SKILLS72 } from "@/lib/skills/ids72";
+import { knownAs, NOTE_DAYS, type NoteKind, type NoteSource, type StudentNote } from "./notes";
+
+const MOST = 200;
+/** As many places as a note remembers it was seen in. */
+const SEEN_MOST = 50;
+const REAL = new Set(SKILLS72.map((s) => s.id));
+
+type Row = {
+  id: string;
+  skill_id: string;
+  kind: NoteKind;
+  note: string;
+  source: NoteSource;
+  seen_in: string[];
+  last_on: string;
+};
+type Kept = StudentNote & { seenIn: string[] };
+
+const ofRow = (r: Row): Kept => ({
+  id: r.id,
+  skillId: r.skill_id,
+  kind: r.kind,
+  note: r.note,
+  source: r.source,
+  times: r.seen_in.length,
+  lastOn: r.last_on,
+  seenIn: r.seen_in,
+});
+
+async function rowsOf(db: SupabaseClient, userId: string, now: number): Promise<Kept[]> {
+  const { data, error } = await db
+    .from("student_notes")
+    .select("id, skill_id, kind, note, source, seen_in, last_on")
+    .eq("student_user_id", userId)
+    .gte("last_on", addDayKey(dayKey(now), -NOTE_DAYS))
+    .order("last_on", { ascending: false })
+    .limit(MOST);
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as Row[]).filter((r) => REAL.has(r.skill_id)).map(ofRow);
+}
+
+/** A student's notes of the last weeks, newest first; none when they could not be read. */
+export async function readNotes(
+  userId: string,
+  db: SupabaseClient = untypedAdmin(),
+  now = Date.now()
+): Promise<StudentNote[]> {
+  try {
+    return await rowsOf(db, userId, now);
+  } catch (error) {
+    console.error("[student-memory] could not be read:", (error as Error).message);
+    return [];
+  }
+}
+
+/** users.id of a Clerk id. */
+export async function userIdOf(
+  clerkId: string,
+  db: SupabaseClient = untypedAdmin()
+): Promise<string | null> {
+  const { data } = await db.from("users").select("id").eq("clerk_id", clerkId).maybeSingle();
+  return (data as { id: string } | null)?.id ?? null;
+}
+
+export type FreshNote = { skillId: string; kind: NoteKind; note: string };
+
+/**
+ * Keeps what was noticed in one place (`seenIn`: a question's id, a transcript's id). A note already known
+ * is not written again: the place is added to it, once, so it counts how often it really came back. Throws
+ * when it could not be kept, so a transcript is read again later.
+ */
+export async function keepNotes(
+  userId: string,
+  source: NoteSource,
+  seenIn: string,
+  fresh: readonly FreshNote[],
+  db: SupabaseClient = untypedAdmin(),
+  now = Date.now()
+): Promise<void> {
+  if (!fresh.length) return;
+  const day = dayKey(now);
+  const notes = await rowsOf(db, userId, now);
+  for (const f of fresh) {
+    if (!REAL.has(f.skillId)) continue;
+    const known = knownAs(notes, f) as Kept | undefined;
+    if (known) {
+      if (known.seenIn.includes(seenIn)) continue;
+      known.seenIn = [...known.seenIn, seenIn].slice(-SEEN_MOST);
+      const { error } = await db
+        .from("student_notes")
+        .update({ seen_in: known.seenIn, last_on: day })
+        .eq("id", known.id);
+      if (error) throw new Error(error.message);
+      continue;
+    }
+    const { data, error } = await db
+      .from("student_notes")
+      .insert({
+        student_user_id: userId,
+        skill_id: f.skillId,
+        kind: f.kind,
+        note: f.note,
+        source,
+        seen_in: [seenIn],
+        first_on: day,
+        last_on: day,
+      })
+      .select("id")
+      .single();
+    if (error) throw new Error(error.message);
+    notes.push({
+      ...f,
+      id: (data as { id: string }).id,
+      source,
+      times: 1,
+      lastOn: day,
+      seenIn: [seenIn],
+    });
+  }
+}
+
+/** The skills one transcript says were taught, for the status written from it. */
+export async function taughtIn(
+  userId: string,
+  transcriptId: string,
+  db: SupabaseClient = untypedAdmin()
+): Promise<string[]> {
+  const { data, error } = await db
+    .from("student_notes")
+    .select("skill_id")
+    .eq("student_user_id", userId)
+    .eq("kind", "taught")
+    .contains("seen_in", [transcriptId]);
+  if (error) return [];
+  const ids = new Set(((data ?? []) as { skill_id: string }[]).map((r) => r.skill_id));
+  return SKILLS72.filter((s) => ids.has(s.id)).map((s) => s.name);
+}
