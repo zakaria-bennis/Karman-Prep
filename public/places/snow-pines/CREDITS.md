@@ -1,4 +1,4 @@
 - Trees: Pine Tree 01, Pine Bark, Fir Sapling, Fir Sapling Medium, Poly Haven, CC0.
-- Snow, rock and wood: Snow 03, Rock Moss Set 01, Dry Branches Medium 01, Bark Debris 01, Poly Haven, CC0.
+- Snow, rock and wood: Snow 02, Fir Tree 01, Rock Moss Set 01, Dry Branches Medium 01, Bark Debris 01, Poly Haven, CC0.
 - Sky: Qwantani Sunrise (Pure Sky) by day, Poly Haven, CC0.
 - Stars by night: the Hipparcos satellite's catalogue (ESA), through XHIP.

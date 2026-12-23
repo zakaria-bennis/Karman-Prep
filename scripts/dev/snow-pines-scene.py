@@ -1,7 +1,7 @@
 """Snow pines: tall pines on a slope of old snow, the low sun behind them laying their shadows toward you; by night
 the moon does the same.
 
-    python scripts/dev/places/assets.py 2k pine_tree_01 pine_bark fir_sapling_medium fir_sapling snow_02 snow_03 \\
+    python scripts/dev/places/assets.py 2k pine_tree_01 pine_bark fir_sapling_medium fir_sapling snow_02 fir_tree_01 \\
         rock_moss_set_01 dry_branches_medium_01 bark_debris_01 qwantani_sunrise_puresky
     python scripts/dev/snow-pines-scene.py day /tmp/day.exr 2560 1600 192      (then night)
     PLACE_STARS=62:20:5:0.045:36 python scripts/dev/places/plate.py snow-pines /tmp/day.exr /tmp/night.exr 1.7 5 32
@@ -39,14 +39,14 @@ def land(x, y):
     return z
 
 
-snow = woods.surface("snow_03", 1.7, 1.75, 0.3, (0.98, 0.99, 1.0), bump=0.02)
+snow = woods.surface("snow_02", 2.6, 1.75, 0.3, (0.98, 0.99, 1.0), bump=0.012)
 skin = snow.node_tree.nodes["Principled BSDF"]
 skin.inputs["Subsurface Weight"].default_value = 0.5
 skin.inputs["Subsurface Radius"].default_value = (0.03, 0.035, 0.04)
 skin.inputs["Roughness"].default_value, skin.inputs["Specular IOR Level"].default_value = 0.45, 0.35
-woods.ground(land, snow, "snow_03", 1.7, 0.05, far=230, spread=1.0, fine=(1500, 1300))
+woods.ground(land, snow, "snow_02", 2.6, 0.035, far=230, spread=1.0, fine=(1500, 1300))
 
-bark = woods.surface("pine_bark", 0.9, 1.0, 1.0, bump=0.03, uv=True)
+bark = woods.surface("pine_bark", 0.9, 0.62, 0.85, bump=0.05, uv=True, own=0.3)
 t = bark.node_tree  # an old pine is gray and furrowed below, and thin and orange further up
 where, up, high, flake, much = (t.nodes.new("ShaderNode" + n) for n in ("TexCoord", "SeparateXYZ", "MapRange", "HueSaturation", "Mix"))
 t.links.new(where.outputs["Object"], up.inputs[0])
@@ -56,27 +56,30 @@ colour = t.nodes["Principled BSDF"].inputs["Base Color"]
 before = colour.links[0].from_socket
 much.data_type, much.blend_type = "RGBA", "MULTIPLY"
 a, b = [i for i in much.inputs if i.type == "RGBA"][:2]
-b.default_value = (1.9, 0.98, 0.52, 1)
+b.default_value = (1.75, 1.0, 0.62, 1)
 t.links.new(high.outputs[0], much.inputs[0])
 t.links.new(before, a)
 t.links.new(next(o for o in much.outputs if o.type == "RGBA"), colour)
-woods.whiten(bark, 0.60, 0.25, 0.42, toward=(-0.80, -0.35, 0.45))  # thrown on by the last storm
+woods.whiten(bark, 1.02, 0.2, 0.5, toward=(-0.80, -0.35, 0.45))  # thrown on by the last storm
 
 fine = woods.every("pine_tree_01", tuple(f"_twig_{k}_LOD1" for k in "abcfg"))
 far = woods.every("pine_tree_01", tuple(f"_twig_{k}_LOD2" for k in "abcfg"))
 pines = [
-    trees.tree("pine", 1, 21, 0.23, [], bark, 0.9, 2.9, 0.55, 0.9, 1.0, 0.02, 0.9, twigs=fine),
-    trees.tree("old pine", 2, 23, 0.29, [], bark, 0.9, 3.6, 0.50, 0.9, 1.0, 0.03, 0.9, 1, twigs=fine),
-    trees.tree("slim pine", 3, 19, 0.16, [], bark, 0.9, 2.4, 0.58, 0.9, 1.0, 0.03, 0.9, twigs=far),
-    trees.tree("low pine", 4, 17, 0.19, [], bark, 0.9, 2.8, 0.36, 0.8, 1.0, 0.04, 0.85, twigs=far),
-    trees.tree("leaning pine", 5, 20, 0.18, [], bark, 0.9, 2.6, 0.54, 0.9, 1.0, 0.09, 0.85, twigs=far),
-    trees.tree("dead pine", 6, 14, 0.14, [], bark, 0.9, 1.3, 0.22, 0.6, 1.0, 0.05, 0.0, twigs=far),
+    trees.tree("pine", 1, 21, 0.23, [], bark, 0.9, 2.9, 0.55, 0.9, 1.0, 0.02, 0.9, twigs=fine, wander=0.25, deep=0.05),
+    trees.tree("old pine", 2, 23, 0.29, [], bark, 0.9, 3.6, 0.50, 0.9, 1.0, 0.03, 0.9, 0, twigs=fine, wander=0.25, deep=0.05),
+    trees.tree("slim pine", 3, 19, 0.16, [], bark, 0.9, 2.4, 0.58, 0.9, 1.0, 0.03, 0.9, twigs=far, wander=0.25, deep=0.05),
+    trees.tree("low pine", 4, 17, 0.19, [], bark, 0.9, 2.8, 0.36, 0.8, 1.0, 0.04, 0.85, twigs=far, wander=0.25, deep=0.05),
+    trees.tree("leaning pine", 5, 20, 0.18, [], bark, 0.9, 2.6, 0.54, 0.9, 1.0, 0.09, 0.85, twigs=far, wander=0.25, deep=0.05),
+    trees.tree("dead pine", 6, 14, 0.14, [], bark, 0.9, 1.3, 0.22, 0.6, 1.0, 0.05, 0.0, twigs=far, wander=0.25, deep=0.05),
 ]
 for x, y, s, turn, k in NEAR:
     woods.put(woods.again(pines[k]), x, y, float(land(x, y)) - 0.05, turn, s)
 
 p = trees.apart(NEAR, (-130, 130, 28, 225), 3800, 4.4, lambda x, y: float(abs(x) < y * 0.7 + 12))
 kit.scatter("wood", pines, np.stack([p[:, 0], p[:, 1], land(p[:, 0], p[:, 1]) - 0.1], -1), rng.uniform(0.75, 1.2, len(p)), [4, 3, 4, 3, 2, 1], 0.02)
+firs = kit.grab("fir_tree_01", [f"fir_tree_01_{k}_LOD2" for k in "abc"])  # the dark wall behind
+q = trees.apart(NEAR, (-140, 140, 34, 225), 2600, 3.6, lambda x, y: float(abs(x) < y * 0.7 + 12) * float(np.clip((y - 30) / 60 + (abs(x) - 6) / 40, 0, 1)))
+kit.scatter("firs", firs, np.stack([q[:, 0], q[:, 1], land(q[:, 0], q[:, 1]) - 0.2], -1), rng.uniform(0.6, 1.4, len(q)), [1] * 3, 0.02)
 young = woods.every("fir_sapling_medium", tuple(f"_{k}_LOD1" for k in "abc"))
 tiny = woods.every("fir_sapling", ("_a", "_b", "_c"))
 clear = lambda x, y: np.clip((np.abs(x - 0.6) - 3.0) / 3 + np.clip((y - 24) / 10, 0, 1), 0, 1)  # noqa: E731
@@ -90,13 +93,14 @@ for x, y, s, turn, k in ((3.4, 7.4, 0.34, 1.0, 1), (-5.4, 10.4, 0.5, 0.4, 2)):
     woods.put(rocks[k].copy(), x, y, float(land(x, y)) - 0.16, turn, s)
 for m in list(bpy.data.materials):
     if m.use_nodes and m is not bark and any(k in m.name for k in ("fir_", "pine_tree", "rock_moss", "dry_branches")):
-        woods.whiten(m, *((0.10, 0.35, 0.42) if "twig" in m.name else (0.25, 0.3, 0.3)))
+        woods.whiten(m, *((0.42, 0.3, 0.45) if "twig" in m.name else (0.35, 0.3, 0.3)))
 
 if light == "night":
     woods.moonlit(-36, 27)
 else:
-    kit.sky("qwantani_sunrise_puresky", -36, 14, 0.0, (1, 1, 1), 1.2)
-    woods.lamp(-36, 17, 26, (1, 0.80, 0.56), 0.5)
+    kit.sky("qwantani_sunrise_puresky", -36, 14, 0.0, (1, 1, 1), 0.42)
+    woods.lamp(-36, 17, 13, (1, 0.78, 0.52), 0.5)
 woods.corner()
 woods.steady()
+woods.lens(HALF, 10, 2.8)
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")

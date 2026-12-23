@@ -164,13 +164,14 @@ def tube(points, wide, sides, across):
     return verts.reshape(-1, 3), faces, uv.reshape(-1, 2)
 
 
-def tree(name, seed, high, radius, sheets, bark, across=1.0, crown=4.0, first=0.4, full=1.0, detail=1.0, lean=0.03, leafy=1.0, forks=0, per=16, twigs=()):
+def tree(name, seed, high, radius, sheets, bark, across=1.0, crown=4.0, first=0.4, full=1.0, detail=1.0, lean=0.03, leafy=1.0, forks=0, per=16, twigs=(), wander=1.0, deep=0.02):
     """One tree. `high` metres, `radius` of the trunk, `crown` how far its branches reach, `first` where they begin
     (share of the height), `full` how closely they stand, `leafy` the share of leaves still on, `forks` how many times
     its trunk divides, `per` how many leaves a twig has: few, and each is seen by itself; `twigs`
-    (scanned sprays of needles, grown along y) take the place of leaves. `sheets` as in fallen."""
+    (scanned sprays of needles, grown along y) take the place of leaves; `wander`: how crooked it grows,
+    `deep` its bark. `sheets` as in fallen."""
     r = np.random.default_rng(seed + 400)
-    waves = [(r.normal(0, 0.22) * high / 20 / k, r.uniform(0.2, 0.5) * k, r.uniform(0, 6), r.uniform(0, 6)) for k in (1, 2, 3)]
+    waves = [(r.normal(0, 0.22) * wander * high / 20 / k, r.uniform(0.2, 0.5) * k, r.uniform(0, 6), r.uniform(0, 6)) for k in (1, 2, 3)]
     tilt = r.normal(0, lean, 2)
 
     def path(h):
@@ -182,7 +183,7 @@ def tree(name, seed, high, radius, sheets, bark, across=1.0, crown=4.0, first=0.
         return off
 
     taper = lambda h: np.clip(1 - np.maximum(h, 0) / high, 0.012, 1) ** 0.75  # noqa: E731
-    bole = woods.trunk(name, radius, high * 0.93, bark, across, 0.02, 0.7 + min(radius, 0.5) * 2.4, int(260 * detail), int(700 * detail), seed, True, 5, path, taper)
+    bole = woods.trunk(name, radius, high * 0.93, bark, across, deep, 0.7 + min(radius, 0.5) * 2.4, int(260 * detail), int(700 * detail), seed, True, 5, path, taper)
     tubes, ends = [], []
     last = 2 if len(twigs) else 3
 
