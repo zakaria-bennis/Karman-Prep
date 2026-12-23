@@ -17,7 +17,8 @@ from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinat
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 KEPT = os.path.join(os.path.realpath(os.environ.get("PLACE_ASSETS", "/tmp/place-assets")), "_kept")
-SHOULDER, LIMIT = 0.12, 0.30  # night light: where it starts to lean over, and what it never passes
+DARK = 0.016  # night light: below about this much, it falls away to black
+SHOULDER, LIMIT = 0.12, 0.30  # where it starts to lean over, and what it never passes
 PLACES = {
     # eye, pitch, half; the water's map (x, y, cell); brightness, share of haze a metre, its colour, power of the shafts
     "forest-stream": {
@@ -103,6 +104,9 @@ def main(name, folder):
         if light == "night":
             grey = (c * [0.2, 0.55, 0.25]).sum(-1, keepdims=True)
             c = (grey * 0.72 + c * 0.28) * np.array([0.5, 0.72, 1.18])
+            # true darks: what the moon does not reach is nearly black, and the sky deepens overhead
+            level = c.max(-1, keepdims=True)
+            c = c * np.where(sky[..., None], 0.62 + 0.75 * np.clip(np.arange(h)[:, None, None] / h, 0, 0.5), level / (level + DARK))
             # the brightest places lean over softly, or the blue in them would clip first and leave yellow
             peak = c.max(-1, keepdims=True)
             c = c * np.where(peak > SHOULDER, (SHOULDER + (LIMIT - SHOULDER) * (1 - np.exp(-(peak - SHOULDER) / (LIMIT - SHOULDER)))) / np.maximum(peak, 1e-6), 1)
