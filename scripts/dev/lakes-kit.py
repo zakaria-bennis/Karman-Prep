@@ -284,9 +284,10 @@ def hills(land, near, far, half, fine=1.0, crag=1.0, across=1700, along=1500, na
     return sheet(name, side - gx / long * push, ahead - gy / long * push, z + push / long, fields)
 
 
-def range_paint(value=0.47, tint=(0.88, 0.97, 1.10), low=((0.018, 0.024, 0.010), (0.050, 0.055, 0.026)), grass=None, scale=1.0, shore=True):
+def range_paint(value=0.47, tint=(0.88, 0.97, 1.10), low=((0.018, 0.024, 0.010), (0.050, 0.055, 0.026)), grass=None, scale=1.0, shore=True, wet=0.0):
     """Scanned rock and scree by slope, snow over it, and the floor of the woods. `grass`: scanned turf on
-    open slopes instead of scree (how strong its colour, how light, its tint)."""
+    open slopes instead of scree (how strong its colour, how light, its tint).
+    `wet`: how dark the streaks are where water runs down the cliffs."""
     p = Paint("range")
     crack, coarse = p.scan(CLIFF, "disp", 85 * scale, 0.4), p.scan(CLIFF, "disp", 290 * scale, 1.1)
     stone = p.mix(0.5, p.scan(CLIFF, "diff", 130 * scale, 0.3), p.scan(CLIFF, "diff", 420 * scale, 1.3))
@@ -302,6 +303,11 @@ def range_paint(value=0.47, tint=(0.88, 0.97, 1.10), low=((0.018, 0.024, 0.010),
         loose = p.mix(1.0, loose, (*grass[2], 1), "MULTIPLY")
     else:
         loose = p.node("ShaderNodeHueSaturation", None, 0.7, value * 1.17, 1.0, p.scan("gray_rocks", "diff", 34 * scale)).outputs[0]
+    if wet:
+        runs = p.node("ShaderNodeMapping", p.node("ShaderNodeNewGeometry").outputs["Position"])
+        runs.inputs["Scale"].default_value = (1 / 34, 1 / 34, 1 / 420)
+        run = p.ramp(p.node("ShaderNodeTexNoise", runs.outputs[0], None, 1.0, 5.0).outputs[0], (0.50, 0.0), (0.62, wet))
+        stone = p.mix(run, stone, p.mix(1.0, stone, (0.30, 0.32, 0.36, 1), "MULTIPLY"))
     ragged = p.sum("ADD", p.number("steep"), p.sum("MULTIPLY", p.sum("SUBTRACT", coarse, 0.5), 0.7))
     stone = p.mix(p.ramp(ragged if grass else p.number("steep"), (0.1, 0.0), (0.5, 1.0)), loose, stone)
     drift = p.sum("ADD", p.sum("MULTIPLY", coarse, 0.6), p.sum("MULTIPLY", crack, 0.4))
