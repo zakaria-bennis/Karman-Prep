@@ -25,11 +25,22 @@ All 42 were laid beside real photographs. The same few things, over and over:
 
 - `scripts/dev/places/camera.py`: the camera. `by_moon`, `night_sky`, `develop`, and `read`, which gives the grain back.
 - `scripts/dev/places/plate.py` uses it, writes `-small` pictures for phones, and marks `plate.json` with `"camera": 2`.
-- `scene_kit.render(..., clear=True)` leaves the sky out of the night, and `PLACE_STARS="<panorama>:<turn>:<lift>"`
-  lays a photographed one behind the land, clean at every leaf.
+- `scene_kit.render(..., clear=True)` leaves the sky out of the night, and
+  `PLACE_STARS="<latitude>:<facing>:<sidereal hour>[:<moonlit>[:<moon>]]"` lays the stars that really stand over that place
+  behind the land (83,000 of them, measured by the Hipparcos satellite), in air lit blue by the moon.
 - `src/lib/places/plate.ts`: `airlight(light, dir, far, clear, glow)` is the only haze. With `"camera": 2` the picture
   goes through the new response, lens and sensor.
-- `highlands` has been through it, as an example: `src/lib/places/highlands/scene.ts`.
+- `highlands` has been through it, as an example of the light only: `src/lib/places/highlands/scene.ts`. It failed the blind
+  test twice over (95 and 97 sure), and this is what gave it away. Look for the same in yours.
+  1. **Rock with bumps of one size.** Real rock is a few big forms, buttresses and gullies running top to bottom, with small
+     detail inside the large and smooth faces beside broken ones. Never one displacement at one scale.
+  2. **The middle distance.** Crisp blades of grass, then at once a smooth painted slope. Tufts, stones and stream cuts must get
+     smaller step by step, all the way out.
+  3. **The line where rock meets grass.** Fans of broken stone and loose boulders below, grass climbing the ledges above.
+     Never a fade.
+  4. **One plant, repeated.** The same starburst tuft, evenly spaced clumps of one purple.
+  5. **A black sky over lit ground.** By moonlight the sky is a deep blue, as bright as the land or brighter, and moonlight on
+     rock is a little warm, never lavender. The camera does this now.
 
 If your family has its own finishing script (`deserts-plate.py`, `lakes-plate.py`, `meadows-plate.py`,
 `streams-plate.py`, the woods' air): take the blue tint, the drawn stars and the drawn haze out of it, and use the shared
@@ -38,10 +49,10 @@ ones. Delete what is no longer used.
 ## The standard
 
 - **Render 2560 x 1600.** At least 192 samples, more where it is dark or leafy. One render at a time; 20% of memory free.
-- **Night:** `by_moon` colours. A moon lamp hard enough to cast crisp shadows. Stars from a real photograph: Poly Haven
-  `rogland_moonlit_night`, `rogland_clear_night`, `qwantani_night`, `aarfontein_night`, or ambientCG `NightSkyHDRI001`
-  to `016` (16k for sharp stars; ask its API for the download link), a different part of the sky for every place. The
-  Milky Way in a few places, not all. A dusk or a sunset stays a dusk. The land must read: lift the moon, not the tint.
+- **Night:** `by_moon` colours. A moon lamp hard enough to cast crisp shadows, and `moon` in `PLACE_STARS` on the same side.
+  Stars from `PLACE_STARS` only. Give the place's true latitude and the way the view faces; choose the hour for a good part
+  of the sky, a different one for each place. The land stands a little darker than the sky, with real blacks under trees.
+  Never use ambientCG's `NightSkyHDRI`: up close it is painted, its stars are little worms. A dusk stays a dusk.
 - **Air:** `airlight` only. Mist only where a photographer would really meet it (a pond at dawn, a redwood morning),
   low, thin, soft on every side, never across the near ground and never cut off in a line.
 - **Contrast:** real darks under trees, in cracks, below rocks. `place-stills.mjs` still has the last word behind the
@@ -51,6 +62,10 @@ ones. Delete what is no longer used.
 - **Rock and land:** edges that are sharp where rock is sharp. If the measured land is smooth (1 m surveys round off every
   cliff), break it with scanned cliffs, real displacement at several sizes, layers that follow the real beds, stains
   and fallen stones. If aerial photographs of the place are within reach, its true colours come from them.
+  Finer land is in reach and free: 1 m laser surveys of the United States (`prd-tnm.s3.amazonaws.com`, under
+  `StagedProducts/Elevation/1m/Projects/`), and 2 m ArcticDEM and REMA for the far north and south
+  (`pgc-opendata-dems.s3.us-west-2.amazonaws.com`, CC BY 4.0, needs a credit). `survey()` in the winter branch's
+  `scripts/dev/winter-land.py` fetches both.
 - **Trees:** never speckle. A slope is either wooded, with crowns touching and shade between them, or bare with a few.
   Three or more kinds, all ages, leaning, some dead.
 - **Water:** dark where it reflects dark, a true mirror far off, ripples of mixed sizes with calm lanes between them.
