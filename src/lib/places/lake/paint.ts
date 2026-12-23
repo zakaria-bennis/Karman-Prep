@@ -167,8 +167,11 @@ varying float vTone, vHigh;
 uniform sampler2D uTrees;
 void main() {
   if (vW.y < 0.) discard;
-  vec4 t = texture2D(uTrees, vUv);
-  float a = clamp((t.a - .42) / max(fwidth(t.a), .08) + .5, 0., 1.);
+  vec4 t = texture2D(uTrees, vUv, -.9);
+  /* small and far, a tree's picture blurs thin: keep its body */
+  float thin = clamp(log2(max(fwidth(vUv.y) * 256., 1.)) * .07, 0., .26);
+  t.r /= max(t.a, .3);
+  float a = clamp((t.a - .42 + thin) / max(fwidth(t.a), .08) + .5, 0., 1.);
   if (a < .3) discard;
   vec3 V = vW - cameraPosition;
   float dist = length(V);
@@ -208,7 +211,7 @@ vec3 shine(vec3 c, vec3 N, vec3 V, float wet) {
   float edge = pow(1. - max(dot(-V, N), 0.), 5.);
   vec3 s = skyBase(vec3(R.x, abs(R.y) + .05, R.z));
   s += textureLod(uAurora, vec2(.5 + atan(R.x, max(-R.z, .05)) / 2.4, clamp(R.y, .1, .9)), 4.).rgb * (1. - uDay);
-  c += s * wet * (.035 + .55 * edge);
+  c += s * wet * (.03 + .34 * edge);
   return c + sunLight() * wet * .35 * pow(max(dot(R, SUN), 0.), 60.);
 }
 `;
@@ -235,7 +238,7 @@ void main() {
   vec2 bend = texture2D(uWaves, vW.xz * .27 + uWave[0].xy).rg - .5;
   q += bend * min(deep, 1.6) * .34;
   /* the taller stones hide the ones behind them */
-  vec2 slide = V.xz / max(-V.y, .22) * .13;
+  vec2 slide = V.xz / max(-V.y, .24) * .10;
   float h = 0.;
   if (dist < 34.) for (int i = 0; i < 5; i++) {
     float level = 1. - float(i + 1) / 6.;
@@ -271,7 +274,7 @@ void main() {
 export const ROCK_VERT =
   GROUND +
   /* glsl */ `
-varying vec3 vW, vN, vO;
+varying vec3 vW, vN, vO, vM;
 varying float vTone;
 void main() {
   mat4 m = modelMatrix * instanceMatrix;
@@ -281,6 +284,7 @@ void main() {
   vO = position * size + vTone * 37.;
   vW = w.xyz;
   vN = normalize(mat3(m) * normal);
+  vM = normal;
   w.y = lifted(w.y, length(w.xz));
   gl_Position = projectionMatrix * viewMatrix * w;
 }
@@ -290,7 +294,7 @@ export const ROCK_FRAG =
   COMMON +
   STONE +
   /* glsl */ `
-varying vec3 vW, vN, vO;
+varying vec3 vW, vN, vO, vM;
 varying float vTone;
 vec4 around(vec3 p, vec3 w, float s) {
   return texture2D(uNoise, p.zy * s) * w.x + texture2D(uNoise, p.xz * s) * w.y + texture2D(uNoise, p.xy * s) * w.z;
@@ -298,14 +302,14 @@ vec4 around(vec3 p, vec3 w, float s) {
 void main() {
   if (uMirror > .5 && vW.y < 0.) discard;
   vec3 N = normalize(vN), V = normalize(vW - cameraPosition);
-  vec3 w = pow(abs(N), vec3(4.));
+  vec3 w = pow(abs(normalize(vM)), vec3(4.));
   w /= w.x + w.y + w.z;
-  vec4 a = around(vO, w, .55), b = around(vO.yzx, w, 2.3);
-  N = normalize(N + (a.gba - .5) * .9 + (b.gba - .5) * .75);
+  vec4 a = around(vO, w, .55), b = around(vO + 3.3, w, 2.3), e = around(vO + 7.7, w, 6.1);
+  N = normalize(N + (a.gba - .5) * .9 + (b.gba - .5) * .7 + (e.gba - .5) * .7);
   float wet = 1. - smoothstep(.02, .13, vW.y + (a.r - .5) * .12);
-  vec3 c = stone(vTone * .62 + a.r * .1, b.g * .6 + a.a * .4) * (.55 + .9 * smoothstep(.25, .7, b.b * .5 + a.b * .5));
+  vec3 c = stone(vTone * .62 + a.r * .1, b.g * .6 + a.a * .4) * (.62 + .38 * a.r + .5 * (e.g * .6 + b.b * .4));
   /* dry lichen on the tops */
-  c = mix(c, vec3(.24, .24, .20), smoothstep(.60, .74, a.g * .6 + b.r * .4) * smoothstep(.2, .8, N.y) * .6 * (1. - wet));
+  c = mix(c, vec3(.24, .24, .20), smoothstep(.58, .70, a.g * .45 + b.r * .25 + e.r * .3) * smoothstep(.2, .8, N.y) * .6 * (1. - wet));
   c *= mix(1., .36, wet);
   float low = smoothstep(-.25, .35, vW.y + .12) * .5 + .5;
   vec3 col = c * (sunLight() * max(dot(N, SUN), 0.) + skyLight() * low * (.45 + .55 * N.y));
@@ -314,6 +318,21 @@ void main() {
   col = shine(col, N, V, wet * step(0., vW.y) + .05);
   gl_FragColor = give(under(col, vW.y, V), 1.);
 }
+`;
+
+/** The dark on the ground under each boulder. */
+export const SHADE_VERT = /* glsl */ `
+varying vec2 vQ;
+void main() {
+  vQ = position.xz;
+  gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.);
+}
+`;
+
+export const SHADE_FRAG = /* glsl */ `
+precision highp float;
+varying vec2 vQ;
+void main() { gl_FragColor = vec4(.008, .010, .014, .72 * smoothstep(1., .25, length(vQ))); }
 `;
 
 /** Thin mist standing off the water: a few soft sheets, one behind another. */
@@ -341,12 +360,12 @@ void main() {
   vec2 p = vW.xy;
   vec4 a = texture2D(uNoise, vec2(p.x / 900. + o.x, p.y / 420. + o.z));
   vec4 b = texture2D(uNoise, vec2(p.x / 310. + o.y + a.r * .10, p.y / 120. - o.w + a.g * .12));
-  float body = smoothstep(.36, .82, a.r * .55 + b.r * .30 + b.g * .22);
+  float body = smoothstep(.34, .72, a.r * .55 + b.r * .30 + b.g * .22);
   float reach = .25 + .75 * a.g;
   float m = body * exp(-vUp * 2.6 / reach) * smoothstep(1., .55, vUp) * smoothstep(-.01, .10, vUp);
   vec3 V = normalize(vW - cameraPosition);
   vec3 c = mix(skyLight() * .55 + textureLod(uAurora, vec2(.5, .4), 6.).rgb * .22, vec3(.80, .86, .93), uDay);
   c = mix(c, skyBase(vec3(V.x, .05, V.z)), .35);
-  gl_FragColor = give(c, m * mix(.30, .62, uDay));
+  gl_FragColor = give(c, m * mix(.34, .85, uDay));
 }
 `;

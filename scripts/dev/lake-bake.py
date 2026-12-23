@@ -187,8 +187,9 @@ Image.fromarray(grey).save(os.path.join(OUT, "land.webp"), quality=62, method=6)
 grid = Z.reshape(GH, 2, GW, 2).mean((1, 3))
 shown = view.reshape(GH, 2, GW, 2).max((1, 3)) > 0
 q = np.round((grid - LOW) / STEP).astype(np.int32)
+known = maximum_filter(shown, (5, 5), mode=("nearest", "wrap"))
 for j in range(1, GH):  # what nobody sees carries on level from the row in front
-    q[j] = np.where(shown[j], q[j], q[j - 1])
+    q[j] = np.where(known[j], q[j], q[j - 1])
 p = np.pad(q, ((1, 0), (1, 0)))
 step = (q - p[:-1, 1:] - p[1:, :-1] + p[:-1, :-1]).astype("<i2")
 bits = np.packbits(shown)

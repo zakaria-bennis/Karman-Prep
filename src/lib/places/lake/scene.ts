@@ -43,7 +43,7 @@ import { WATER_VERT, waterFrag } from "./water";
 
 /** Metres a second along the shore, and where the first picture is taken. */
 const SPEED = 0.2;
-const START = 3600;
+const START = 12300;
 const EYE = 2.7;
 const RAD = Math.PI / 180;
 /** What the mirror sees, from under the water: from just below level to high up. */
@@ -109,7 +109,7 @@ class Lake implements Place {
   private below = new PerspectiveCamera(MIRROR.fov, 1, 0.8, 24000);
   private boulders: Boulders;
   private land: { mesh: Mesh; x: number }[] = [];
-  private linesAt = new WebGLRenderTarget(384, 64, { type: HalfFloatType, depthBuffer: false });
+  private linesAt = new WebGLRenderTarget(896, 64, { type: HalfFloatType, depthBuffer: false });
   private lightsAt: WebGLRenderTarget;
   private mirrorAt = new WebGLRenderTarget(4, 4, {
     type: HalfFloatType,
@@ -130,7 +130,7 @@ class Lake implements Place {
       trees: Awaited<ReturnType<typeof loadTrees>>;
     }
   ) {
-    this.lightsAt = new WebGLRenderTarget(small ? 256 : 512, small ? 128 : 224, {
+    this.lightsAt = new WebGLRenderTarget(small ? 448 : 896, small ? 128 : 192, {
       type: HalfFloatType,
       depthBuffer: false,
       minFilter: LinearMipmapLinearFilter,
@@ -195,7 +195,12 @@ class Lake implements Place {
       ])
         this.land.push({ mesh: mesh as Mesh, x: s.x });
     }
-    this.boulders = new Boulders(paintOf(paint.ROCK_VERT, paint.ROCK_FRAG), small);
+    this.boulders = new Boulders(
+      paintOf(paint.ROCK_VERT, paint.ROCK_FRAG),
+      paintOf(paint.SHADE_VERT, paint.SHADE_FRAG, { transparent: true, depthWrite: false }),
+      small
+    );
+    put(this.boulders.shade, 2.5, 0);
     for (const m of this.boulders.meshes) put(m, 0, 0, 1);
     const always = (thing: Mesh | Points) => {
       thing.frustumCulled = false;
@@ -285,6 +290,7 @@ class Lake implements Place {
   /** Everything that moves, worked out here in full numbers and handed over already wrapped, so nothing
    *  loses its fineness after hours. */
   private move(t: number, x: number) {
+    const n = t + 170; // the northern lights begin on a good moment
     const u = this.uniforms;
     u.uTime.value = wrap(t, 7200 * Math.PI);
     u.uFar.value = wrap(x, SPAN);
@@ -296,10 +302,10 @@ class Lake implements Place {
     set(drift.value[0], t * 0.0011, t * 0.0004, 0, 0);
     set(drift.value[1], t * 0.00042, t * 0.0001, t * 0.0008, t * 0.0002);
     set(drift.value[2], t * 0.0015, -t * 0.0005, 0, 0);
-    set(fold.value[0], t * 0.00055, t * 0.0004, -t * 0.0011, t * 0.0009);
-    set(fold.value[1], t * 0.0009, 0, -t * 0.0021, 0);
-    set(fold.value[2], t * 0.0042, 0, -t * 0.0085, 0);
-    set(fold.value[3], t * 0.0016, -t * 0.0013, 0, 0);
+    set(fold.value[0], n * 0.00055, n * 0.0004, -n * 0.0011, n * 0.0009);
+    set(fold.value[1], n * 0.0009, 0, -n * 0.0021, 0);
+    set(fold.value[2], n * 0.0042, 0, -n * 0.0085, 0);
+    set(fold.value[3], n * 0.0016, -n * 0.0013, 0, 0);
     const layer = (
       v: Vector4,
       turn: number,
@@ -341,7 +347,7 @@ class Lake implements Place {
     this.boulders.follow(x);
 
     const y = EYE + 0.035 * Math.sin(time * 0.37) + 0.02 * Math.sin(time * 0.23) - lean[1] * 0.12;
-    const tilt = (this.tall ? 8 : 7) + 0.12 * Math.sin(time * 0.19) - lean[1] * 0.5;
+    const tilt = (this.tall ? 7 : 5.3) + 0.12 * Math.sin(time * 0.19) - lean[1] * 0.5;
     const turn =
       (0.35 * Math.sin(time * 0.041) + 0.1 * Math.sin(time * 0.29) + lean[0] * 1.1) * RAD;
     const aim = (camera: PerspectiveCamera, high: number, up: number) => {

@@ -133,7 +133,7 @@ function stands(land: Land, forest: Uint8Array, at: number, small: boolean) {
         const size = next();
         const dx = next();
         const dz = next();
-        if (!land.shown[i] || land.heights[i] < 1.5) continue;
+        if (!land.shown[i] || land.heights[i] < (near ? 1.5 : 14)) continue;
         if (r > (thick - 0.32) * (near ? 1.5 : small ? 0.55 : 0.8)) continue;
         place.push(
           (at * cols + c + 0.5 + (dx - 0.5) * 1.6) * CELL,

@@ -35,19 +35,19 @@ void main() {
   vec2 q0 = warp(dir * (r - STEP * .5)), q1 = warp(dir * (r + STEP * .5)), q = (q0 + q1) * .5;
   float total = 0., tall = 0., rose = 0.;
   for (int k = 0; k < 3; k++) {
-    float fk = float(k), line = -(2.9 + fk * 1.1);
+    float fk = float(k), line = -(3.5 + fk * 1.15);
     /* each lies at its own slant, so one end stands nearer and taller */
     float slant = .34 - .30 * fk;
     float s0 = q0.y - line + q0.x * slant, s1 = q1.y - line + q1.x * slant, s = (s0 + s1) * .5;
     /* a thin sheet, never thinner than this step: sharp on its lower side, soft behind */
     float w = .055 + .05 * fk, wide = sqrt(w * w + .30 * (s1 - s0) * (s1 - s0));
-    float sheet = w / wide * exp(-s * s / (wide * wide)) + .10 * exp(-s * s / .30);
+    float sheet = w / wide * exp(-s * s / (wide * wide)) + .045 * exp(-s * s / .22);
     float x = q.x + fk * 3.7;
     float broad = texture2D(uNoise, vec2(x * .045, .13 + fk * .31) + uFold[1].xy).r;
     float mid = texture2D(uNoise, vec2(x * .16, .57 + fk * .23) + uFold[1].zw).g;
-    float fine = texture2D(uNoise, vec2(x * .42, .81 + fk * .17) + uFold[2].xy).g;
-    float hair = texture2D(uNoise, vec2(x * 1.05, .37 + fk * .29) + uFold[2].zw).b;
-    float much = smoothstep(.26, .66, broad) * (.35 + .9 * mid) * (.45 + .75 * fine * fine * 1.6) * (.72 + .56 * hair);
+    float fine = texture2D(uNoise, vec2(x * .55, .81 + fk * .17) + uFold[2].xy).g;
+    float hair = texture2D(uNoise, vec2(x * 1.7, .37 + fk * .29) + uFold[2].zw).b;
+    float much = smoothstep(.36, .74, broad) * (.35 + .9 * mid) * (.34 + 1.5 * fine * fine) * (.64 + .72 * hair);
     much *= 1. - .22 * fk;
     total += sheet * much;
     tall += sheet * much * (.30 + 1.0 * mid * (.55 + .8 * fine));
@@ -70,14 +70,14 @@ void main() {
     float h = r * up * (1. + r * .012);
     float tall = l.g / max(l.r, 1e-4);
     float foot = smoothstep(.86, 1.10, h), rise = max(h - 1.04, 0.);
-    float body = foot * (exp(-rise / (.16 + .30 * tall)) * .72 + exp(-rise / (.55 + 1.1 * tall)) * .34);
+    float body = foot * (exp(-rise / (.16 + .30 * tall)) * .72 + exp(-rise / (.40 + .70 * tall)) * .34);
     float top = foot * exp(-rise / (.9 + 1.3 * tall)) * smoothstep(.35, 1.35, rise);
-    vec3 c = mix(vec3(.13, 1., .42), vec3(.26, .95, .62), smoothstep(.1, 1., rise)) * body;
-    c += vec3(.50, .10, .34) * top * (.10 + .55 * l.b / max(l.r, 1e-4));
+    vec3 c = mix(vec3(.27, 1., .40), vec3(.28, .92, .56), smoothstep(.1, 1., rise)) * body;
+    c += vec3(.60, .085, .40) * top * (.30 + .28 * l.b / max(l.r, 1e-4));
     c += vec3(.55, .16, .34) * smoothstep(.84, .95, h) * smoothstep(1.10, .98, h) * l.b * .16;
     sum += l.r * c * exp(-(r - 2.2) * .10);
   }
-  sum *= ${(6.8 * 2.3).toFixed(3)} / ${steps}. * smoothstep(1., .72, vUv.y);
+  sum *= ${(6.8 * 1.75).toFixed(3)} / ${steps}. * smoothstep(1., .72, vUv.y);
   gl_FragColor = vec4(sum, 1.);
 }
 `;

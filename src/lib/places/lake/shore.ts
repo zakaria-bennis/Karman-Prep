@@ -9,6 +9,7 @@ import {
   IcosahedronGeometry,
   InstancedMesh,
   Matrix4,
+  PlaneGeometry,
   Quaternion,
   Vector3,
   type Material,
@@ -21,7 +22,7 @@ export const EDGE = [
   [743, 0.85, 2.1],
   [1693, 0.38, 4.4],
 ] as const;
-export const SHORE = 11.2;
+export const SHORE = 9.6;
 
 export const edgeAt = (x: number) =>
   EDGE.reduce(
@@ -93,10 +94,13 @@ const REACH = 34;
 /** The boulders along the shore around the camera. */
 export class Boulders {
   meshes: InstancedMesh[];
+  /** The dark under each one, where neither sun nor sky gets in. */
+  shade: InstancedMesh;
   private from = NaN;
 
   constructor(
-    private material: Material,
+    material: Material,
+    dark: Material,
     private small: boolean
   ) {
     const kinds = [0, 1, 2, 3].flatMap((k) => [
@@ -108,6 +112,8 @@ export class Boulders {
       m.frustumCulled = false;
       return m;
     });
+    this.shade = new InstancedMesh(new PlaneGeometry(2, 2).rotateX(-Math.PI / 2), dark, 260);
+    this.shade.frustumCulled = false;
   }
 
   /** `x`: how far along the shore the camera is. */
@@ -117,11 +123,12 @@ export class Boulders {
       this.from = cell;
       this.deal(cell);
     }
-    for (const m of this.meshes) m.position.x = cell * CELL - x;
+    for (const m of [...this.meshes, this.shade]) m.position.x = cell * CELL - x;
   }
 
   private deal(cell: number) {
     const count = this.meshes.map(() => 0);
+    let shades = 0;
     const put = new Matrix4();
     const turn = new Quaternion();
     const tilt = new Quaternion();
@@ -149,11 +156,20 @@ export class Boulders {
         at.set(x, bedAt(q) + s * (0.12 + 0.3 * r(11)), z);
         size.set(s, s * (0.75 + 0.4 * r(12)), s);
         m.setMatrixAt(count[which]++, put.compose(at, tilt.multiply(turn), size));
+        if (q > 1 || shades >= this.shade.instanceMatrix.count) continue;
+        // it falls away from the sun
+        at.set(x + s * 0.3, bedAt(q) + 0.03, z - s * 0.2);
+        this.shade.setMatrixAt(
+          shades++,
+          put.compose(at, turn.identity(), size.set(s * 1.9, 1, s * 1.7))
+        );
       }
     this.meshes.forEach((m, i) => {
       m.count = count[i];
       m.instanceMatrix.needsUpdate = true;
     });
+    this.shade.count = shades;
+    this.shade.instanceMatrix.needsUpdate = true;
   }
 }
 

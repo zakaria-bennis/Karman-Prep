@@ -45,7 +45,7 @@ void main() {
   vec4 p1 = texture2D(uNoise, vW.xz * vec2(1. / 900., 1. / 420.) + uPaw[0].xy);
   vec4 p2 = texture2D(uNoise, vW.xz * vec2(1. / 260., 1. / 150.) + uPaw[0].zw + p1.rg * .15);
   vec4 p3 = texture2D(uNoise, vW.xz * vec2(1. / 47., 1. / 30.) + uPaw[1].xy + p2.rg * .1);
-  float wind = smoothstep(.50, .80, p1.r * .62 + p2.r * .34 + (p3.g - .5) * .22);
+  float wind = smoothstep(.44, .68, p1.r * .62 + p2.r * .34 + (p3.g - .5) * .22);
   wind *= mix(.55, 1., uDay) * smoothstep(8., 60., dist);
 
   /* waves big enough to see, each layer on its own way */
@@ -56,6 +56,8 @@ void main() {
   vec2 slope = (s0 * .55 + s1 * .8 + s2 * (.55 + wind)) * 2.6 * size;
   /* and those too small or too far to see, which blur the mirror instead */
   float rough = size * (.16 + .62 * smoothstep(12., 260., dist)) + .0012;
+  /* at night the eye, like a camera, gathers light for longer: the mirror is drawn out further */
+  rough += (1. - uDay) * .012;
 
   float low = max(-V.y, .0004);
   /* near the edge of sight only the sides that face the eye are seen */
@@ -65,12 +67,12 @@ void main() {
   vec3 sum = vec3(0.);
   float weight = 0.;
   for (int i = 0; i < ${taps}; i++) {
-    float t = ((float(i) + .5 + jitter * .8) / ${taps}. - .5) * 2.;
+    float t = ((float(i) + .5 + jitter * .55) / ${taps}. - .5) * 2.;
     float g = exp(-t * t * 1.6);
     vec3 N = normalize(vec3(-slope.x, 1., -slope.y + lift + t * rough * 1.7));
     vec3 R = reflect(V, N);
     R.y = abs(R.y) + .0008;
-    sum += mirrored(R, clamp(log2(1. + rough * 60.), 0., 4.)) * g;
+    sum += mirrored(R, clamp(log2(1. + rough * mix(120., 60., uDay)), 0., 4.)) * g;
     weight += g;
   }
   vec3 seen = sum / weight;
