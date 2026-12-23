@@ -12,6 +12,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import canyons_kit as canyon  # noqa: E402
+import canyons_photo as photo  # noqa: E402
 import canyons_rock as cut  # noqa: E402
 import canyons_stream as stream  # noqa: E402
 import canyons_truth as truth  # noqa: E402
@@ -68,16 +69,18 @@ ROCK = np.array([(0.250, 0.115, 0.068), (0.265, 0.110, 0.062), (0.310, 0.118, 0.
 
 
 above = truth.Seen("12/S/UG/2022/6/S2A_12SUG_20220601_0_L2A", (320000, 4119000, 334000, 4139000), measured)
+flown = photo.Photo((325000, 4123200, 328000, 4127700), 1.0, measured, dark=0.03)
 
 
 def colour(x, y, z, n, steep, bed, field):
-    seen = above.ground_colour(x, y)
+    lit = flown.at(flown.lit, x, y)[..., None]
+    seen = above.ground_colour(x, y, rich=1.3)
     z = z + 16 * field(x, y, 260) + 6 * field(x, y, 40)
     rock = np.stack([np.interp(z, HIGH, ROCK[:, k]) for k in range(3)], -1)
     shade = beds.shade[bed]
     rock = rock * np.exp(0.10 * shade[..., :1] + np.stack([0.02 * shade[..., 1], -0.02 * shade[..., 1], -0.05 * shade[..., 1]], -1))
-    # slopes as a satellite sees them, woods and all; finer than it can see, litter and sand
-    loose = seen * np.exp(0.14 * field(x, y, 11) + 0.12 * field(x, y, 4))[..., None]
+    # slopes as a satellite sees them, woods and all; finer than it can see, as photographed from an aeroplane
+    loose = seen * (lit * flown.grain(x, y) + (1 - lit) * np.exp(0.14 * field(x, y, 11) + 0.12 * field(x, y, 4))[..., None])
     beyond = np.clip((np.hypot(x, y) - 9000) / 3000, 0, 1)[..., None]
     loose = loose * (1 - beyond) + beyond * np.array([0.20, 0.135, 0.085])
     return loose * (1 - steep[..., None]) + rock * steep[..., None]
@@ -85,7 +88,7 @@ def colour(x, y, z, n, steep, bed, field):
 
 SCANS = [canyon.relief(k, 1024) for k in ("marble_cliff_03", "rock_face_03")]
 rock = cut.stone("rock", (("marble_cliff_03", 30), ("cliff_side", 150), ("cliff_side", 560)),
-                 (("aerial_rocks_04", 19), ("aerial_ground_rock", 45), ("aerial_ground_rock", 260)), drip=(8.0, 190.0), layers=0.8, calm=0.6, stony=0.018)
+                 (("aerial_rocks_04", 19), ("aerial_ground_rock", 45), ("aerial_ground_rock", 260)), drip=(8.0, 190.0), layers=0.8, calm=0.35, stony=0.014)
 shown = cut.land(cut.Cut(ground, beds, much=0.35, slope=(0.8, 1.7)), beds, EYE, HALF, 6.0, 30000, (3000 / fine, 2500 / fine), rock, colour, SCANS, -0.75,
                  sizes=(50, 240, 1000), scale=600, ways=(12, 74, 128), apart=30.0, out=2.2, block=3.2, crack=4.0, rough=0.7)
 cut.shadow(measured, shown, 4000, 12000, 1500, 5)
@@ -126,8 +129,16 @@ z = ground(x, y)
 ok = z < WATER + 26
 kit.scatter("cottonwoods", trees, np.stack([x, y, z - 0.2], -1)[ok], r.uniform(2.0, 3.6, ok.sum()), [3, 1], 0.06)
 shrubs = cut.vary(kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD2" for k in "abc"]), (0.55, 0.52, 0.44), 0.4)
-canyon.scrub("slopes", shrubs, ground, HALF, 160, 2200, 6.0, 0.8, 4.2, r,
-             lambda x, y, z, level: np.clip((level - 0.62) / 0.14, 0, 1) * (z > WATER + 8) * (0.35 + 0.45 * np.sin(x / 51 + np.sin(y / 37)) * np.sin(y / 67)))
+
+
+def bushy(x, y, z, level):
+    """They stand where the photograph shows them; where it shows only shade, by chance."""
+    lit = flown.at(flown.lit, x, y)
+    chance = 0.35 * (0.35 + 0.45 * np.sin(x / 51 + np.sin(y / 37)) * np.sin(y / 67))
+    return np.clip((level - 0.58) / 0.14, 0, 1) * (z > WATER + 8) * (lit * flown.at(flown.bush, x, y) + (1 - lit) * chance)
+
+
+canyon.scrub("slopes", shrubs, ground, HALF, 160, 2600, 3.6, 0.9, 4.2, r, bushy)
 
 if light == "night":
     kit.sky("qwantani_dusk_2_puresky", -118, 17, 4.6, (1, 0.40, 0.16), 0.20)

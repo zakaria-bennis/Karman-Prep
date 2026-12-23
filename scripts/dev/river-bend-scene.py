@@ -12,6 +12,7 @@ from scipy.ndimage import gaussian_filter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import canyons_kit as canyon  # noqa: E402
+import canyons_photo as photo  # noqa: E402
 import canyons_rock as cut  # noqa: E402
 import canyons_truth as truth  # noqa: E402
 import scene_kit as kit  # noqa: E402
@@ -44,12 +45,14 @@ def measured(x, y):
     return z - here * here * (3 - 2 * here) * np.maximum(z - (EYE - 40 - 1.95 * far), 0)
 
 
-above = truth.Seen("12/S/VF/2023/7/S2A_12SVF_20230716_0_L2A", (450000, 4078000, 456000, 4085000), survey)
+above = truth.Seen("12/S/VF/2023/7/S2A_12SVF_20230716_0_L2A", (446000, 4077000, 456000, 4087000), survey)
+flown = photo.Photo((452100, 4079975, 454650, 4083350), 0.75, survey)
+around = photo.Photo((442000, 4076000, 454600, 4088000), 4.0, survey, even=60)
 beds = cut.Beds(11, 850, 2600, thick=(5.0, 15.0, 36.0), share=(0.3, 0.4, 0.3))
 ground = cut.Cut(measured, beds, much=0.4, slope=(0.7, 1.5))
 kit.start()
 
-LOW, MIDDLE, TOP = np.array([0.360, 0.170, 0.103]), np.array([0.425, 0.220, 0.143]), np.array([0.290, 0.122, 0.071])
+LOW, MIDDLE, TOP = np.array([0.345, 0.150, 0.083]), np.array([0.400, 0.186, 0.108]), np.array([0.285, 0.114, 0.062])
 
 
 def island(x, y, z):
@@ -63,9 +66,15 @@ def colour(x, y, z, n, steep, bed, field):
     rock = (LOW * (1 - h) + MIDDLE * h) * (1 - t) + TOP * t
     shade = beds.shade[bed]
     rock = rock * np.exp(0.13 * shade[..., :1] + np.stack([0.02 * shade[..., 1], -0.03 * shade[..., 1], -0.06 * shade[..., 1]], -1))
-    # what lies level is as a satellite sees it, and finer than it can see, sand and thin soil
-    flat = above.ground_colour(x, y) * np.exp(0.10 * field(x, y, 9) + 0.10 * field(x, y, 3.5) + 0.14 * field(x, y, 38))[..., None]
-    beyond = np.clip((np.hypot(x, y) - 2300) / 600, 0, 1)[..., None]
+    # what lies level is as a satellite sees it, and finer than it can see, as photographed from an aeroplane
+    lit = flown.at(flown.lit, x, y)[..., None]
+    fine = lit * flown.grain(x, y) ** 1.15 + (1 - lit) * np.exp(0.10 * field(x, y, 9) + 0.10 * field(x, y, 3.5) + 0.14 * field(x, y, 38))[..., None]
+    seen = above.ground_colour(x, y, rich=1.35)
+    seen = seen * lit + (1 - lit) * np.array([0.235, 0.100, 0.056]) * np.exp(0.10 * field(x, y, 120))[..., None]  # in the shade no colour can be read
+    flat = seen * fine
+    far = around.at(around.lit, x, y)[..., None]
+    flat = np.where((lit < 0.05) & (np.hypot(x, y) > 1500)[..., None], flat * (far * around.grain(x, y) ** 1.2 + 1 - far), flat)
+    beyond = np.clip((np.hypot(x, y) - 5200) / 900, 0, 1)[..., None]
     flat = flat * (1 - beyond) + beyond * np.array([0.262, 0.122, 0.076]) * np.exp(0.10 * field(x, y, 300) + 0.10 * field(x, y, 900))[..., None]
     c = flat * (1 - steep[..., None]) + rock * steep[..., None]
     # the river's edge: wet sand, a strip of grass, then a beach
@@ -80,7 +89,7 @@ def colour(x, y, z, n, steep, bed, field):
 
 SCANS = [canyon.relief(k, 1024) for k in ("marble_cliff_03", "rock_face_03")]
 rock = cut.stone("rock", (("marble_cliff_03", 26), ("cliff_side", 120), ("cliff_side", 460)),
-                 (("aerial_rocks_04", 23), ("aerial_ground_rock", 37), ("aerial_ground_rock", 290)), layers=0.75, drip=(5.0, 110.0), calm=0.6, stony=0.018)
+                 (("aerial_rocks_04", 23), ("aerial_ground_rock", 37), ("aerial_ground_rock", 290)), layers=0.75, drip=(5.0, 110.0), calm=0.4, stony=0.014)
 shown = cut.land(ground, beds, EYE, SIDE, 60.0, 50000, (2900 / fine, 2700 / fine), rock, colour, SCANS, -2.0, sizes=(40, 170, 800), rough=0.6, out=1.8, block=1.7, crack=2.6, slick=island)
 cut.shadow(survey, shown, 3000, 20000, 1500)
 
@@ -89,25 +98,35 @@ def water(x, y, tint, bank):
     """Its true green, its weed beds and its shallows, where the satellite saw no bank mixed in."""
     c = np.stack([gaussian_filter(v, 2) for v in np.moveaxis(above.water(x, y), -1, 0)], -1)
     true = np.clip((bank - 9) / 12, 0, 1)[..., None] * (np.hypot(x, y) < 2300)[..., None]
+    near = np.clip(1 - bank / 9, 0, 1)[..., None] * (np.hypot(x, y) < 2000)[..., None]  # weed and sand under the first metres
+    tint = tint * (1 - near) + np.minimum(flown.at(flown.calm, x, y), 0.09) * 0.55 * near
     return tint * (1 - true) + (np.minimum(c * 0.24, 0.02) + np.array([0.0005, 0.0026, 0.0036])) * true
 
 
 canyon.river(kit.rng, measured, EYE, SIDE, 200, 9000, WATER, (0.0030, 0.0085, 0.0070), (0.011, 0.017, 0.009), 5.0, seen=water)
 
 # willow and tamarisk in a dark line behind the beach, thin scrub on every sill that holds soil
-tall = cut.vary(kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD2" for k in "abcde"]), (0.46, 0.42, 0.37), 0.6, share=0.4)
-low = cut.vary(kit.grab("shrub_02", [f"shrub_02_{k}_LOD2" for k in "abcd"]), (0.62, 0.52, 0.40), 0.6, share=0.6)
+tall = cut.vary(kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD2" for k in "abcde"]), (0.27, 0.215, 0.205), 0.65, share=0.4)
+low = cut.vary(kit.grab("shrub_02", [f"shrub_02_{k}_LOD2" for k in "abcd"]), (0.42, 0.32, 0.27), 0.65, share=0.6)
 patch = cut.Field(41)
+
+
+def stands(x, y, else_):
+    """A bush stands where the photograph shows one; where it shows only shade, by chance."""
+    lit = flown.at(flown.lit, x, y)
+    return lit * flown.at(flown.bush, x, y) + (1 - lit) * else_
+
+
 willows = lambda x, y, z: np.clip((z - WATER - 2.2) / 1.5, 0, 1) * np.clip((WATER + 13 + 5 * patch(x, y, 150) - z) / 5, 0, 1)
 canyon.scrub("bank", tall, measured, SIDE, 250, 1900, 1.9, 0.8, 4.6, kit.rng,
              lambda x, y, z, level: willows(x, y, z) * np.clip(0.55 + 0.9 * patch(x, y, 70), 0, 1))
 canyon.scrub("under", low, measured, SIDE, 250, 1900, 2.2, 0.6, 1.8, kit.rng,
              lambda x, y, z, level: willows(x, y, z) * np.clip(0.55 + 0.6 * patch(y, x, 50), 0, 1))
-canyon.scrub("scrub", low, measured, SIDE, 130, 1900, 2.7, 0.35, 1.8, kit.rng,
-             lambda x, y, z, level: np.clip((level - 0.70) / 0.15, 0, 1) * (z > WATER + 8) * np.clip(0.30 + 0.45 * patch(x, y, 45) + 0.35 * patch(y, x, 13), 0, 1))
+canyon.scrub("scrub", low, measured, SIDE, 130, 1900, 1.8, 0.45, 1.7, kit.rng,
+             lambda x, y, z, level: np.clip((level - 0.70) / 0.15, 0, 1) * (z > WATER + 2) * stands(x, y, 0.4 * np.clip(0.30 + 0.45 * patch(x, y, 45) + 0.35 * patch(y, x, 13), 0, 1)))
 
-canyon.scrub("shrubs", tall, measured, SIDE, 130, 1900, 6.0, 0.7, 2.6, kit.rng,
-             lambda x, y, z, level: np.clip((level - 0.74) / 0.12, 0, 1) * (z > WATER + 6) * np.clip(0.30 + 0.5 * patch(x, y, 55) + 0.3 * patch(y, x, 17), 0.03, 1))
+canyon.scrub("shrubs", tall, measured, SIDE, 130, 1900, 3.4, 0.9, 2.8, kit.rng,
+             lambda x, y, z, level: np.clip((level - 0.74) / 0.12, 0, 1) * (z > WATER + 2) * stands(x, y, 0.3 * np.clip(0.30 + 0.5 * patch(x, y, 55) + 0.3 * patch(y, x, 17), 0.03, 1)))
 
 # blocks fallen from the cliffs lie on the loose slopes under them
 names = [f"namaqualand_boulder_0{k}" for k in (2, 3, 4, 5, 6)]
@@ -119,7 +138,8 @@ if light == "night":
     kit.sky("qwantani_dusk_2_puresky", 64, 13, 3.4, (1, 0.42, 0.18), 0.17)
     canyon.tinted_sky((0.80, 0.88, 1.15))
 else:
-    kit.sky("kloofendal_43d_clear_puresky", 163, 25, 7.0, (1, 0.83, 0.62), 1.0)  # early: the rim's own shadow lies across the river
+    kit.sky("kloofendal_43d_clear_puresky", 163, 34, 8.0, (1, 0.86, 0.68), 0.95)
+    canyon.tinted_sky((0.84, 0.96, 1.14))  # early: the rim's own shadow lies across the river
 import bpy  # noqa: E402
 
 cut.only(os.environ.get("CROP"))

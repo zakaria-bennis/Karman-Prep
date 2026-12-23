@@ -6,7 +6,7 @@ const shader = /* glsl */ `
 float wet(vec2 at) { return smoothstep(.62, .95, mask(at)); }
 // slow gleams far below: long, soft, carried round the bend about the foot of the tower
 vec2 gleam(vec2 p) {
-  vec2 q = p - vec2(-20., 940.);
+  vec2 q = p - vec2(-55., 841.);
   float turn = atan(q.x, q.y), r = length(q);
   vec2 s = vec2(0.);
   float bent = noise(p / 420.) * 22. + noise(p / 130.) * 8.;
@@ -38,4 +38,4 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
 }
 `;
 
-export const load = loadPlate("river-bend", { shader, drift: [0.28, 0.28, 0.13] });
+export const load = loadPlate("river-bend", { shader, drift: [0.6, 0.6, 0.25] });

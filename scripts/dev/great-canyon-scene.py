@@ -12,6 +12,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import canyons_kit as canyon  # noqa: E402
+import canyons_photo as photo  # noqa: E402
 import canyons_rock as cut  # noqa: E402
 import canyons_truth as truth  # noqa: E402
 import scene_kit as kit  # noqa: E402
@@ -61,6 +62,8 @@ BEDS = (
 SCANS = [canyon.relief(k, 1024) for k in ("marble_cliff_03", "rock_face_03")]
 beds = cut.Beds(31, 500, 3200, thick=(5.0, 14.0, 40.0), share=(0.4, 0.35, 0.25), slant=3)
 above = truth.Seen("12/S/UF/2022/6/S2A_12SUF_20220601_0_L2A", (371000, 3990300, 405000, 4018000), ground)
+flown = photo.Photo((391000, 3991500, 396250, 3996750), 1.75, ground, dark=0.03, even=40)
+far_off = photo.Photo((384000, 3990298, 397002, 4003300), 6.0, ground, dark=0.03, even=90)
 
 
 def colour(x, y, z, n, steep, bed, field):
@@ -68,7 +71,10 @@ def colour(x, y, z, n, steep, bed, field):
     shade = beds.shade[bed]
     rock = canyon.beds(z + 7 * field(x, y, 300), BEDS)
     rock = rock * np.exp(0.13 * shade[..., :1] + np.stack([0.02 * shade[..., 1], -0.02 * shade[..., 1], -0.05 * shade[..., 1]], -1))
-    seen = above.ground_colour(x, y, 0.70, 1.25) * np.exp(0.10 * field(x, y, 14) + 0.10 * field(x, y, 5))[..., None]
+    seen = above.ground_colour(x, y, 0.70, 1.3)
+    near, wide = (f.at(f.lit, x, y)[..., None] for f in (flown, far_off))
+    other = wide * far_off.grain(x, y) + (1 - wide) * np.exp(0.10 * field(x, y, 14) + 0.10 * field(x, y, 5))[..., None]
+    seen = seen * (near * flown.grain(x, y) + (1 - near) * other)
     beyond = np.clip((np.hypot(x, y) - 19000) / 3000, 0, 1)[..., None]
     seen = seen * (1 - beyond) + beyond * np.array([0.215, 0.150, 0.100])
     face = 0.55 * steep[..., None]
@@ -76,7 +82,7 @@ def colour(x, y, z, n, steep, bed, field):
 
 
 rockface = cut.stone("rock", (("marble_cliff_03", 26), ("cliff_side", 130), ("cliff_side", 620)),
-                     (("aerial_rocks_04", 21), ("aerial_ground_rock", 60), ("aerial_ground_rock", 420)), drip=(5.0, 80.0), stain=0.7, calm=0.55, stony=0.018)
+                     (("aerial_rocks_04", 21), ("aerial_ground_rock", 60), ("aerial_ground_rock", 420)), drip=(5.0, 80.0), stain=0.7, calm=0.35, stony=0.014)
 shown = cut.land(cut.Cut(ground, beds, much=0.6, slope=(0.55, 1.3)), beds, EYE, HALF, 3.0, 60000, (3000 / fine, 2600 / fine), rockface, colour, SCANS, -0.75,
                  sizes=(45, 210, 900), scale=700, ways=(15, 80, 136), apart=26.0, out=2.0, block=2.4, crack=2.4, rough=0.6)
 # the whole of the land, plain and a little lower, for the shadows of what the picture does not show
@@ -90,11 +96,13 @@ small = cut.vary(kit.grab("shrub_02", [f"shrub_02_{k}_LOD2" for k in "abcd"]), (
 
 def soil(x, y, z, level):
     clump = 0.5 + 0.5 * np.sin(x / 41 + 2 * np.sin(y / 67)) * np.sin(y / 53 + 2 * np.sin(x / 71))
-    return np.clip((level - 0.60) / 0.16, 0, 1) * (0.25 + 0.75 * clump) * np.clip((z - 1150) / 500, 0.25, 1)
+    lit = flown.at(flown.lit, x, y) * (np.hypot(x, y) > 60)
+    there = lit * flown.at(flown.bush, x, y) + (1 - lit) * (0.08 + 0.25 * clump) * np.clip((z - 1150) / 500, 0.25, 1)
+    return np.clip((level - 0.56) / 0.16, 0, 1) * there
 
 
-canyon.scrub("junipers", bushes, ground, HALF, 14, 2800, 8.0, 1.2, 3.0, kit.rng, soil)
-canyon.scrub("scrub", small, ground, HALF, 8, 1500, 4.4, 0.6, 1.8, kit.rng, soil)
+canyon.scrub("junipers", bushes, ground, HALF, 14, 3400, 4.0, 1.2, 3.0, kit.rng, soil)
+canyon.scrub("scrub", small, ground, HALF, 8, 1500, 2.6, 0.6, 1.8, kit.rng, soil)
 
 # the rim underfoot: broken limestone at both sides, and one old tree
 warm = ((1.04, 0.95, 0.80), 0.25, 1.05)
