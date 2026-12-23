@@ -38,7 +38,7 @@ wood = lambda x, y, z: np.where(z < 2.0, 0, stands(x, y))  # noqa: E731
 
 def grow(name, level, load, *a):
     """Firs in their skirts and pines of every age, and here and there a dead one."""
-    trees = t.wild(w.firs(level, load, ("fir", "pine")), 3 - level) + t.wild(w.firs(level, load * 0.8, ("young",)), 1) + t.snags(level)
+    trees = t.wild(t.firs(level, load, ("fir", "pine")), 3 - level) + t.wild(t.firs(level, load * 0.8, ("young",)), 1) + t.snags(level)
     n = len(trees) - 2
     t.grow(name, trees, [1.0] * n + [0.02 * n] * 2, land, EYE, *a, wood, HALF)
 

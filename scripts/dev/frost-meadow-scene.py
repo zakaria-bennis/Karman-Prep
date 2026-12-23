@@ -20,7 +20,7 @@ import scene_kit as kit  # noqa: E402
 
 light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:6])
 kit.start()
-w = importlib.import_module("winter-kit")
+w, t = importlib.import_module("winter-kit"), importlib.import_module("winter-trees")
 bpy, rng = kit.bpy, kit.rng
 EYE, PITCH, HALF = 1.35, 1.2, 28.0
 fine = 1.0 if width > 1200 else 0.5
@@ -40,9 +40,9 @@ def wood(x, y, z):
     return np.clip(np.where(z > 14, 0.95 + 0.4 * clump, 0.9 * (clump - 1.15)), 0, 0.95)
 
 
-far = w.firs(2, 0.08)  # white only at their tips: from here the woods are dark
-w.grow("copses", far, [1] * 3, land, EYE, 900, 3000, 9, 0.7, 1.3, wood, HALF)
-w.grow("slopes", far, [1] * 3, land, EYE, 3000, 11000, 11.5, 0.8, 2.1, wood, HALF, top=1000)
+far = t.firs(2, 0.08)  # white only at their tips: from here the woods are dark
+t.grow("copses", far, [1] * 3, land, EYE, 900, 3000, 9, 0.7, 1.3, wood, HALF)
+t.grow("slopes", far, [1] * 3, land, EYE, 3000, 11000, 11.5, 0.8, 2.1, wood, HALF, top=1000)
 
 # ---- the ground: a meadow that swells and dips a little
 swell = w.relief("snow_field_aerial")
@@ -118,8 +118,8 @@ sow("matted", tufts, [1, 1, 1, 3, 3, 3, 3, 3], 2.6, 26, int(30000 * many), 0.8, 
 
 # ---- bare trees and willow bushes, every twig white: near ones, a loose row along a ditch, and the edge of the moor
 r = np.random.default_rng(17)
-trees = [w.bare_tree(k, t, 1, 0.95, wide, hang) for k, t, wide, hang in ((3, 11, 1.0, 0.25), (4, 8, 0.9, 0.3), (7, 13, 0.9, 0.5), (8, 10, 1.15, 0.15), (11, 12, 0.7, 0.35))]
-bushes = [w.bare_tree(k, t, n, 0.6, 0.42, hang) for k, t, n, hang in ((21, 3.2, 9, 0.02), (22, 2.3, 13, 0.0), (23, 1.6, 11, 0.1), (24, 4.2, 6, 0.05), (25, 2.8, 15, -0.05))]
+trees = [t.bare_tree(k, tall, 1, 0.95, wide, hang) for k, tall, wide, hang in ((3, 11, 1.0, 0.25), (4, 8, 0.9, 0.3), (7, 13, 0.9, 0.5), (8, 10, 1.15, 0.15), (11, 12, 0.7, 0.35))]
+bushes = [t.bare_tree(k, tall, n, 0.6, 0.42, hang) for k, tall, n, hang in ((21, 3.2, 9, 0.02), (22, 2.3, 13, 0.0), (23, 1.6, 11, 0.1), (24, 4.2, 6, 0.05), (25, 2.8, 15, -0.05))]
 on = lambda x, y: ground(x, y) * np.clip(1.4 - y / 700, 0, 1)  # noqa: E731
 near = [(trees, 0, -11.5, 27.0, 1.0), (trees, 1, -16.5, 31.0, 1.0), (trees, 3, 19.0, 44.0, 0.95), (trees, 4, -31.0, 60.0, 1.0), (trees, 1, 26.5, 52.0, 0.8)]
 near += [(bushes, 2, 5.2, 13.5, 0.7), (bushes, 0, 9.6, 22.0, 0.8), (bushes, 1, -4.2, 19.0, 0.65), (bushes, 1, 12.0, 25.0, 1.0), (bushes, 3, -21.0, 38.0, 1.0)]
@@ -160,8 +160,8 @@ def box(name, size, at, turn=(0, 0, 0), material=None):
 
 gray = wooden("wood", (0.17, 0.145, 0.12))
 tops = []
-for t in np.linspace(0, 1, 38):
-    x, y = -46 + 88 * t + r.normal(0, 0.15), 34 + 40 * t + 3 * np.sin(5 * t) + r.normal(0, 0.15)
+for along in np.linspace(0, 1, 38):
+    x, y = -46 + 88 * along + r.normal(0, 0.15), 34 + 40 * along + 3 * np.sin(5 * along) + r.normal(0, 0.15)
     a, b = r.normal(0, 0.09, 2)
     tall = r.uniform(1.0, 1.3)
     if r.uniform() > 0.08:
