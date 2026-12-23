@@ -10,7 +10,7 @@ scanned, the dry brush is grown (deserts-brush.py). public/places/red-buttes/CRE
     python $A 1k namaqualand_rocks_01 namaqualand_boulders_01 namaqualand_boulder_02 namaqualand_boulder_04
     for l in day night; do python scripts/dev/red-buttes-scene.py $l /tmp/buttes/red-buttes-$l.exr 2560 1600 192; done
     PLACE_SKY=<16k rustig_koppie_puresky.hdr>:150:2.5:0.42 PLACE_STARS=37.02:252:19.6:0.045:-124 \
-        python scripts/dev/deserts-plate.py red-buttes /tmp/buttes 2.3 2.6 25 1.15 1.0
+        python scripts/dev/deserts-plate.py red-buttes /tmp/buttes 2.3 2.6 25 1.0 1.0 -0.2
 """
 import importlib
 import os
@@ -35,13 +35,13 @@ def wave(size, seed):
     return lambda x, y: desert.map_coordinates(field, [y / size * 20 % 512, x / size * 20 % 512], order=1, mode="grid-wrap")
 
 
-# ---- what stands out of the desert, as solid rock: x and y from the eye, lowest height, size of a cube, foot of the walls
-BLOCKS = {"mesa": (-850, 160, 2530, 3150, -28, 1.15, 174), "spire": (235, 660, 1650, 2010, -4, 0.75, 200)}
+# ---- what stands out of the desert, as solid rock: x and y from the eye, lowest height, size of a cube, foot of the walls, how wide its slabs are
+BLOCKS = {"mesa": (-850, 160, 2530, 3150, -28, 1.15, 174, (66, 21)), "spire": (235, 660, 1650, 2010, -4, 0.75, 200, (27, 10))}
 round_ = lambda x, y: land.at(x, y) - (y / 1000) ** 2 * 0.067  # the Earth is round
 skin = desert.red_rock("land")
 seen = importlib.import_module("deserts-truth").Seen("red-buttes")
-for name, (x0, x1, y0, y1, low, cell, split) in BLOCKS.items():
-    points, faces = cliffs.carve(name, round_, x0, x1, y0, y1, low, cell, split)
+for name, (x0, x1, y0, y1, low, cell, split, joints) in BLOCKS.items():
+    points, faces = cliffs.carve(name, round_, x0, x1, y0, y1, low, cell, split, joints=joints)
     px, py, pz = points.T
     steep = land.slope(px, py, 2.5) / 90
     solid = cliffs.solid(name, points, faces, [("steep", steep), ("patch", np.full(len(px), 0.6)), ("close", np.zeros(len(px))), ("true", seen.colour(land, px, py))])
@@ -50,10 +50,11 @@ for name, (x0, x1, y0, y1, low, cell, split) in BLOCKS.items():
 
 def under(x, y):
     """How far the plain sheet of land sinks below the carved rock."""
-    deep = 0
+    deep, below = 0, 0
     for x0, x1, y0, y1, low, *_ in BLOCKS.values():
+        below = np.maximum(below, np.minimum.reduce([x - x0, x1 - x, y - y0, y1 - y, 6 * (round_(x, y) - low)]) > 4)
         deep = np.maximum(deep, np.clip(np.minimum.reduce([x - x0, x1 - x, y - y0, y1 - y, round_(x, y) - low - 3]) / 12, 0, 1))
-    return deep * np.clip((land.slope(x, y, 4) - 12) / 14, 0.12, 1) * 9
+    return np.maximum(deep * np.clip((land.slope(x, y, 4) - 12) / 14, 0.12, 1) * 9, 0.45 * below)
 
 
 # ---- the land: finest near the eye, and fine again where the mesa stands
@@ -110,29 +111,39 @@ z += np.clip((60 - y) / 30, 0, 1) * (0.022 * wave(1.6, 81)(x, y) - 0.03 * np.cli
 for (mx, my), w in zip(mounds, wide):
     part = near & (np.abs(rows - my) < 3 * w)
     away = (x[part] - mx) ** 2 + (y[part] - my) ** 2
-    lift[part] = np.maximum(lift[part], 0.13 * w * np.exp(-away / (0.62 * w) ** 2))
+    lift[part] = np.maximum(lift[part], 0.21 * w * np.exp(-away / (0.62 * w) ** 2))
     crumbs[part] = np.maximum(crumbs[part], np.exp(-away / (0.50 * w) ** 2))
 z += lift + 0.035 * close_patch(x, y) * np.clip((70 - y) / 30, 0, 1)
 ground = desert.sheet("land", x, y, z, [("steep", steep / 90), ("patch", 0.5 + patch(x, y) * 0.25), ("close", np.clip((420 - y) / 300, 0, 1)), ("bed", bed), ("wash", drained), ("crumbs", crumbs), ("true", seen.colour(land, x, y))])
 ground.data.materials.append(skin)
 
-kinds = {k: brush.grow(k, 9, seed=n + 1) for n, k in enumerate(("blackbrush", "rabbitbrush", "sage", "snakeweed", "ricegrass", "juniper", "skeleton"))}
-big = kinds["blackbrush"] + kinds["rabbitbrush"] + kinds["sage"][:4] + kinds["skeleton"][:4]
-base = land.at(*mounds.T) + 0.035 * close_patch(*mounds.T) + 0.07 * wide
-kit.scatter("mounded brush", big, np.c_[mounds, base], wide, [2.0] * 9 + [1.6] * 9 + [1.5] * 4 + [1.2] * 4, 0.16)
+kinds = {k: brush.grow(k, 9, seed=n + 1) for n, k in enumerate(("blackbrush", "rabbitbrush", "sage", "snakeweed", "ricegrass", "juniper", "skeleton", "yucca"))}
+big = kinds["blackbrush"] + kinds["rabbitbrush"] + kinds["sage"][:4] + kinds["skeleton"][:4] + kinds["yucca"][:3]
+base = land.at(*mounds.T) + 0.035 * close_patch(*mounds.T) + 0.12 * wide
+kit.scatter("mounded brush", big, np.c_[mounds, base], wide, [2.0] * 9 + [1.6] * 9 + [1.5] * 4 + [1.2] * 4 + [0.9] * 3, 0.16)
 for name, count, near_, far_, low, high, power, much in (
     ("blackbrush", 26, 66, 900, 0.40, 1.6, 1.9, 0.68), ("rabbitbrush", 22, 64, 900, 0.4, 1.4, 1.6, 0.62), ("sage", 15, 50, 700, 0.4, 1.3, 1.6, 0.56),
     ("snakeweed", 230, 8, 300, 0.35, 1.6, 1.7, 0.56), ("ricegrass", 420, 8, 260, 0.3, 1.3, 1.5, 0.56)):  # fmt: skip
     desert.strew(name, kinds[name], land, count, near_, far_, 0.52, low, high, power, 0.02, flats(much, 40 + int(count)), 0.12, seed=int(count * 7))
+# stubble, seedlings and tufts, thickest round the feet of the bushes
+stubble = kinds["ricegrass"] + kinds["snakeweed"]
+i = np.repeat(np.arange(len(mounds)), 7)
+by = mounds[i] + r.normal(0, 0.75, (len(i), 2)) * wide[i, None]
+drop = np.linalg.norm(by - mounds[i], axis=1) / wide[i]
+kit.scatter("tufts by the brush", stubble, np.c_[by, land.at(*by.T) + 0.21 * wide[i] * np.exp(-((drop / 0.62) ** 2))], r.uniform(0.18, 0.75, len(i)), [1] * len(stubble), 0.15)
+desert.strew("stubble", stubble, land, 520, 6, 60, 0.52, 0.08, 0.34, 1.6, 0.0, flats(0.42, 91), 0.15, seed=91)
+# a few junipers stand by themselves
+alone = np.array([[13.5, 58, 1.15], [17.2, 66, 0.85], [-21, 92, 1.2], [44, 150, 1.3], [-4, 128, 0.95]])
+kit.scatter("junipers alone", kinds["juniper"], np.c_[alone[:, :2], land.at(*alone[:, :2].T) - 0.05], alone[:, 2], [1] * 9, 0.05)
 desert.strew("far brush", [v[0] for v in kinds.values()][:3], land, 30, 880, 3000, 0.52, 0.7, 2.1, 1.7, 0.05, flats(0.5, 51), seed=3)
 # dead twigs and straw blown about on the sand
 litter = brush.grow("litter", 8, seed=9)
 i = np.repeat(np.arange(len(mounds)), 11)
 fell = mounds[i] + r.normal(0, 0.52, (len(i), 2)) * wide[i, None]
 drop = np.linalg.norm(fell - mounds[i], axis=1) / wide[i]
-base = land.at(*fell.T) + 0.035 * close_patch(*fell.T) + 0.13 * wide[i] * np.exp(-((drop / 0.62) ** 2)) + 0.004
+base = land.at(*fell.T) + 0.035 * close_patch(*fell.T) + 0.21 * wide[i] * np.exp(-((drop / 0.62) ** 2)) + 0.004
 kit.scatter("litter under the brush", litter, np.c_[fell, base], r.uniform(0.5, 1.4, len(i)), [1] * 8, 0.12)
-desert.strew("litter", litter, land, 700, 5, 70, 0.52, 0.4, 1.3, 1.5, 0.0, lambda x, y: np.clip(0.30 + 0.6 * low_brush(x, y), 0.06, 1), 0.05, seed=77)
+desert.strew("litter", litter, land, 1500, 5, 70, 0.52, 0.4, 1.3, 1.5, 0.0, lambda x, y: np.clip(0.30 + 0.6 * low_brush(x, y), 0.06, 1), 0.05, seed=77)
 desert.strew("junipers", kinds["juniper"], land, 0.16, 90, 2600, 0.52, 0.45, 1.25, 1.2, 0.03, flats(0.30, 52), seed=8)
 
 
@@ -161,6 +172,6 @@ desert.strew("great blocks", blocks, land, 0.42, 1300, 3050, 0.52, 1.6, 9.0, 5, 
 if light == "night":
     desert.sky("rogland_moonlit_night", 124, 34, 3.3, (1, 1, 1), 0.26, soft=0.008)
 else:
-    desert.sky("rustig_koppie_puresky", 124, 29, 7.6, (1, 0.90, 0.77), 0.52, soft=0.0093)
+    desert.sky("rustig_koppie_puresky", 124, 29, 8.8, (1, 0.90, 0.77), 0.31, soft=0.0093)
 desert.forget(globals())
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=True)

@@ -396,11 +396,11 @@ def red_rock(name):
         return n.outputs[0]
 
     rock = p.mix(0.5, p.scan("rock_face", "diff", 41, 0.2, True), p.scan("marble_cliff_02", "diff", 33, 0.8, True))
-    rock = p.mix(0.45, p.shade(rock, 0.5, 0.95, 1.05), (0.42, 0.158, 0.078))
+    rock = p.mix(0.45, p.shade(rock, 0.5, 1.0, 1.10), (0.47, 0.172, 0.078))
     # beds seen on the wall as faint level lines, a little paler or redder than each other
     rock = p.mix(0.45, rock, p.ramp(streaks(400, 5.5, 6), (0.34, (0.62, 0.52, 0.48)), (0.52, (1.0, 1.0, 1.0)), (0.68, (1.32, 1.22, 1.14))), "MULTIPLY")
     # varnish: nearly black, down from the ledges in curtains, each with thinner threads inside
-    curtain = p.sum("MULTIPLY", p.ramp(streaks(26, 210, 4, 11), (0.47, 0.0), (0.60, 1.0)), p.ramp(streaks(4.5, 95, 5, 3), (0.36, 0.25), (0.56, 1.0)))
+    curtain = p.sum("MULTIPLY", p.ramp(streaks(44, 260, 4, 11), (0.45, 0.0), (0.56, 1.0)), p.ramp(streaks(4.5, 95, 5, 3), (0.36, 0.25), (0.56, 1.0)))
     rock = p.mix(p.sum("MULTIPLY", curtain, 0.80), rock, p.mix(1.0, rock, (0.30, 0.27, 0.29), "MULTIPLY"))
     rock = p.mix(p.sum("MULTIPLY", p.ramp(streaks(3.2, 60, 4, 29), (0.60, 0.0), (0.72, 1.0)), 0.35), rock, (0.47, 0.25, 0.16))
     rock = p.mix(0.75, rock, p.ramp(joint, (0.22, 0.32), (0.55, 1.10)), "MULTIPLY")
@@ -420,7 +420,7 @@ def red_rock(name):
     skirt = p.mix(close, skirt, near_rock)
     sandy = p.shade(p.scan("red_sand", "diff", 3.1), 0.505, 1.12, 1.30)
     stony = p.shade(p.scan("red_laterite_soil_stones", "diff", 2.7, 0.7), 0.506, 1.05, 1.75)
-    flat = p.mix(p.ramp(p.number("patch"), (0.35, 0.0), (0.65, 1.0)), sandy, stony)
+    flat = p.mix(p.ramp(p.sum("ADD", p.sum("MULTIPLY", p.number("patch"), 0.7), p.sum("MULTIPLY", streaks(2.6, 2.6, 5, 53), 0.5)), (0.60, 0.0), (0.76, 0.85)), sandy, stony)
     flat = p.mix(0.5, flat, p.ramp(streaks(3.4, 3.4, 6, 17), (0.36, (0.60, 0.57, 0.56)), (0.64, (1.24, 1.18, 1.12))), "MULTIPLY")
     # pale washed sand where water runs after rain, and dark crumbs of dead wood below the brush
     wash, crumbs = p.number("wash"), p.number("crumbs")
@@ -433,11 +433,11 @@ def red_rock(name):
     known = p.sum("GREATER_THAN", p.shade(true, 0.5, 0.0, 1.0), 0.001)
     grain = lambda c, middle: p.mix(1.0, p.shade(c, 0.5, 0.0, 1.0), (1 / middle,) * 3, "MULTIPLY")
     flat = p.mix(p.sum("MULTIPLY", known, 0.62), flat, p.mix(1.0, true, grain(flat, 0.19), "MULTIPLY"))
-    skirt = p.mix(p.sum("MULTIPLY", known, 0.45), skirt, p.mix(1.0, true, grain(skirt, 0.115), "MULTIPLY"))
+    skirt = p.mix(p.sum("MULTIPLY", known, 0.22), skirt, p.mix(1.0, true, grain(skirt, 0.115), "MULTIPLY"))
     p.put(p.mix(wall, p.mix(slant, flat, skirt), p.mix(close, rock, near_rock)), p.body.inputs["Base Color"])
     p.body.inputs["Roughness"].default_value = 0.92
     p.body.inputs["Specular IOR Level"].default_value = 0.2
-    small = p.bump(p.mix(0.5, p.scan("red_sand", "disp", 3.1), p.scan("red_laterite_soil_stones", "disp", 2.7, 0.7)), 0.05)
+    small = p.bump(p.mix(0.28, p.scan("red_sand", "disp", 3.1), p.scan("red_laterite_soil_stones", "disp", 2.7, 0.7)), 0.035)
     small = p.bump(p.scan("rock_face_03", "disp", 2.6, 0.5, True), 0.16, p.sum("MULTIPLY", slant, close), small)
     distant = p.sum("MULTIPLY", slant, p.sum("SUBTRACT", 1.0, close))
     height = p.sum("ADD", joint, p.sum("MULTIPLY", crack, 0.5))

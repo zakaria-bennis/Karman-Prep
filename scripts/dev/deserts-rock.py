@@ -11,7 +11,7 @@ from scipy.ndimage import distance_transform_edt, gaussian_filter, label, map_co
 desert = importlib.import_module("deserts-kit")
 
 # scan, metres from left to right, how deep, how much taller than wide it is laid (below 1: flat beds), how sharp its hollows
-JOINTED = (("marble_cliff_04", 88, 3.0, 2.2, 1.5), ("marble_cliff_02", 47, 1.5, 1.6, 1.4), ("Rock026", 21, 1.0, 1.3, 1.0), ("marble_cliff_03", 9, 0.55, 0.9, 1.0))  # fmt: skip
+JOINTED = (("marble_cliff_04", 88, 1.7, 1.5, 1.5), ("marble_cliff_02", 47, 0.8, 1.2, 1.4), ("Rock026", 21, 0.75, 1.1, 1.0), ("marble_cliff_03", 9, 0.5, 0.9, 1.0))  # fmt: skip
 BEDDED = (("cliff_side", 44, 2.6, 0.40, 1.0), ("marble_cliff_03", 23, 1.7, 0.5, 1.2), ("rock_face_03", 11, 0.8, 0.8, 1.0))
 
 
@@ -26,15 +26,16 @@ def slabs(x, y, z, size, seed=3):
     spots = np.stack([x0 + r.uniform(0, wide, n), y0 + r.uniform(0, long, n)], -1)
     away, who = cKDTree(spots).query(np.stack([x, y], -1), 2, workers=-1)
     gap, who = away[:, 1] - away[:, 0], who[:, 0]
-    out = r.normal(0, 0.15, n)[who] * size
+    out = r.normal(0, 0.105, n)[who] * size
     low, high = z.min(), z.max()
     broken = low + r.uniform(0.15, 0.95, n)[who] * (high - low) + 1.5 * np.sin(x / 3.1 + who) + 1.5 * np.sin(y / 2.3)
     out -= np.clip((z - broken) / 1.2, 0, 1) * (np.abs(r.normal(0, 0.11, n)) * (r.uniform(size=n) < 0.55))[who] * size
-    deep = r.uniform(0.02, 0.24, n)[who] * size
-    return out - deep * np.clip(1 - gap / (0.11 * size), 0, 1) ** 0.7
+    # few cracks run deep; most joints are a mere line
+    deep = (0.015 + 0.17 * r.uniform(size=n) ** 3)[who] * size
+    return out - deep * np.clip(1 - gap / ((0.03 + 0.09 * r.uniform(size=n) ** 2)[who] * size), 0, 1) ** 0.7
 
 
-def carve(name, height, x0, x1, y0, y1, low, cell, split=None, walls=JOINTED, skirts=BEDDED, soft=8.0, joints=(34, 11)):
+def carve(name, height, x0, x1, y0, y1, low, cell, split=None, walls=JOINTED, skirts=BEDDED, soft=8.0, joints=(66, 21)):
     """Points and faces of the land between x0..x1 and y0..y1 (metres from the eye), `height(x, y)` above `low`.
     Walls above the height `split` get `walls`, everything steep below it `skirts`."""
     given = repr((name, x0, x1, y0, y1, low, cell, split, walls, skirts, soft, joints)).encode()

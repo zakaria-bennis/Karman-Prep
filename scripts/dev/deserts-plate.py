@@ -5,7 +5,7 @@
 
 Both are rendered with a clear film. By day a photographed sky is laid behind the land: from the 16k photograph the clouds
 are as sharp as the rock, which no sky inside the render can be. By night plate.py lays the real stars there. `open` (0 to
-1) opens the day's deep shade, as one does with a photograph taken against the light.
+1) opens the day's deep shade, as one does with a photograph taken against the light; below 0 it deepens it.
 """
 import os
 import subprocess
@@ -44,7 +44,8 @@ far = np.linalg.norm(where, axis=-1, keepdims=True)
 where = where * np.minimum(1, 50000 / np.maximum(far, 1))  # farther land would count as sky
 if shade:
     gray = (c @ camera.LUMA)[..., None]
-    c = c * np.clip(0.16 / by_day / (gray + 0.004), 1, 8) ** shade
+    level = 0.16 / by_day / (gray + 0.004)
+    c = c * (np.clip(level, 1, 8) ** shade if shade > 0 else np.clip(level, 0.6, 5) ** shade)
 if land is not None:
     photo, turn, lift, level = os.environ["PLACE_SKY"].split(":")
     h, w = land.shape
