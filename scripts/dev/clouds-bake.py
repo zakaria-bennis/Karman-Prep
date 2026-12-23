@@ -1,65 +1,151 @@
-# Works out the sea of clouds once, so a browser only has to draw it (src/lib/places/clouds/). The numbers,
-# sizes and formats here match its land.ts and shader.ts. Everything repeats without a seam.
-# Writes public/places/clouds/: land.bin (heights, each as its step from its neighbours, zlib), sun.webp
-# (where the low sun reaches the mountains), level.webp (how high their shadow stands over the clouds),
-# rock.webp (broken rock, close by), dome.webp (cloud tops from above, heaps on heaps), soft.webp (soft noise), puff.webp (a cube of small
-# billows, cut in slices) and milky.webp (the Milky Way).
-# Usage: python scripts/dev/clouds-bake.py [part ...]   (needs numpy, pillow, scipy and numba)
-# Parts: land, rock, clouds, sky; all of them when none is named. The land takes about half a minute.
-import importlib
+"""Everything the sea of clouds needs on the device: the two renders, and the shapes its moving clouds are made of.
+
+    python scripts/dev/clouds-bake.py plates /tmp/day.exr /tmp/night.exr     (from clouds-scene.py)
+    python scripts/dev/clouds-bake.py stars        the Milky Way, out of a photographed night
+    python scripts/dev/clouds-bake.py land         where the mountains stand in the clouds, and their shadows
+    python scripts/dev/clouds-bake.py clouds       soft noise, heaps and billows
+
+Needs $PLACE_ASSETS with clouds-land.py's files; for the stars, the 16k rogland_clear_night.hdr from Poly Haven in
+its folder. Writes public/places/clouds/. The numbers match clouds-scene.py and src/lib/places/clouds/.
+"""
+import json
+import math
 import os
 import sys
-import zlib
 
 import numpy as np
 from PIL import Image
-from scipy.ndimage import gaussian_filter, map_coordinates
+from scipy.ndimage import gaussian_filter, map_coordinates, median_filter, minimum_filter
 from scipy.spatial import cKDTree
 
-sys.dont_write_bytecode = True
-shape = importlib.import_module("clouds-land")
-P, land, layered = shape.P, shape.land, shape.layered
-
-OUT = os.path.join(os.path.dirname(__file__), "../../public/places/clouds")
+OUT = "public/places/clouds"
+ASSETS = os.path.realpath(os.environ.get("PLACE_ASSETS", "/tmp/place-assets"))
 os.makedirs(OUT, exist_ok=True)
-SUN = np.array([-0.5667, 0.7973, 0.2079])  # the same as SUN in shader.ts
-FLOOR, STEP = -0.36, 0.002  # a height is FLOOR + STEP * n; lower than this is always under the clouds
-LEVEL = 2.9  # level.webp runs from FLOOR to FLOOR + LEVEL
+EYE, PITCH, HALF = 2450.0, -1.0, 25.0
+AWAY, FROM, TURN = 6000.0, 38.0, 12.0
+SUN_LEFT, SUN_HIGH, MOON_HIGH = 96.0, 9.0, 22.0
+BASE = 1860.0  # where the clouds' tops lie, metres above the sea: zero for the clouds
+NEAR, FAR = 2500.0, 62000.0  # the distances depth.webp runs between
+AZIMUTH, LIFT, ROLL = 172.0, 34.0, 0.0  # where in the photographed night the camera looks
+WIDE = 32000.0  # land.webp: this square, half of it left of the camera and half right
 
 
-def save(name, a, quality=80):
-    img = Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8))
-    img.save(os.path.join(OUT, name), quality=quality, method=6)
+def save(name, a, quality=80, **more):
+    a = np.clip(a, 0, 1) * 255
+    Image.fromarray((a + np.random.default_rng(1).uniform(0, 1, a.shape)).clip(0, 255).astype("u1")).save(f"{OUT}/{name}", quality=quality, method=6, **more)
 
 
 def unit(a):
     return (a - a.min()) / (a.max() - a.min())
 
 
+def layers(path):
+    import OpenEXR
+
+    light = where = None
+    for part in OpenEXR.File(path).parts:
+        for key, channel in part.channels.items():
+            name = f"{part.name() or ''}.{key}"
+            if "Combined" in name:
+                light = channel.pixels[..., :3].astype("f4")
+            elif "Position" in name:
+                where = where or {}
+                where[key[-1]] = channel.pixels.astype("f4")
+    if set(where) != set("XYZ"):
+        raise SystemExit(f"no positions in {path}: {list(where)}")
+    return light, np.stack([where[a] for a in "XYZ"], -1)
+
+
+def bake_plates(day, night):
+    """day.webp and night.webp: the square root of the light, over its brightest. depth.webp: red and green, how far
+    each point is, in twelve bits (all 255 for the sky); near.webp, the same, soft, for the drifting view."""
+    c, where = layers(day)
+    h, w = c.shape[:2]
+    far = np.linalg.norm(where - [0, 0, EYE], axis=-1)
+    sky = np.abs(where).sum(-1) < 1e-3
+    top = {}
+    for name, light in (("day", c), ("night", layers(night)[0])):
+        top[name] = float(np.percentile(light[~sky] if name == "night" else light, 99.8))
+        save(f"{name}.webp", np.sqrt(np.clip(light / top[name], 0, 1)), 92)
+    d = np.clip(np.log(np.where(sky, FAR, far).clip(NEAR, FAR) / NEAR) / np.log(FAR / NEAR), 0, 1)
+    n = np.minimum((d * 4096).astype(int), 4095)
+    code = np.stack([n >> 4, (n & 15) * 17, np.zeros_like(n)], -1)
+    code[sky] = 255
+    Image.fromarray(code.astype("u1")).save(f"{OUT}/depth.webp", lossless=True, method=6)
+    small = d[: h // 4 * 4, : w // 4 * 4].reshape(h // 4, 4, w // 4, 4).min((1, 3))
+    save("near.webp", gaussian_filter(minimum_filter(small, 7), 4), 90)
+    json.dump({"width": w, "height": h, "top": top}, open(f"{OUT}/plate.json", "w"))
+
+
+def bake_stars():
+    """A real night, turned so that its Milky Way climbs from behind the mountains. The photograph's own brown glow is
+    taken away and only stars and band are kept, for the site to lay on its own dark sky."""
+    e = np.load(f"{ASSETS}/rogland_clear_night/sky.npy", mmap_mode="r")
+    w, h, over = 1920, 600, 2
+    half = math.tan(math.radians(HALF))
+    X, Y = np.meshgrid((np.arange(w * over) + 0.5) / (w * over) * 2 - 1, (np.arange(h * over) + 0.5) / (1200 * over))
+    d = np.stack([X * half, np.ones_like(X), (1 - Y * 2) * half * 1200 / w], -1)
+    d /= np.linalg.norm(d, axis=-1, keepdims=True)
+    roll, up, az = math.radians(ROLL), math.radians(LIFT), math.radians(AZIMUTH)
+    x, y, z = d[..., 0], d[..., 1], d[..., 2]
+    x, z = x * math.cos(roll) - z * math.sin(roll), x * math.sin(roll) + z * math.cos(roll)
+    y, z = y * math.cos(up) - z * math.sin(up), y * math.sin(up) + z * math.cos(up)
+    u = ((np.arctan2(x, y) + az) / math.tau % 1) * 16384 - 0.5
+    v = (0.5 - np.arcsin(z) / math.pi) * 8192 - 0.5
+    c = np.stack([map_coordinates(np.asarray(e[..., k]), [v, u], order=1) for k in range(3)], -1)
+    c = c.reshape(h, over, w, over, 3).mean((1, 3))
+    glow = np.stack([gaussian_filter(median_filter(c[..., k], 13), 3) for k in range(3)], -1)  # the sky without its stars
+    points = np.clip(c - glow, 0, None)
+    points = np.clip(points - 1.6 * np.median(points[points > 0]), 0, None)
+    grey = glow.mean(-1)
+    floor = gaussian_filter(np.percentile(grey, 8, axis=1), 40)[:, None]
+    band = np.clip(grey - floor, 0, None)[..., None] * glow / grey[..., None]
+    print("stars", np.percentile(points, [90, 99, 99.9]), "band", np.percentile(band, [50, 90, 99]))
+    save("stars.webp", np.sqrt(np.clip(points * 0.8 + band * 0.9, 0, 1)), 88)
+
+
 def bake_land():
-    n = 2048
-    z = np.maximum(land(n) * 0.95 - 1.1, FLOOR)
-    q = np.round((z - FLOOR) / STEP).astype(np.int32)
-    p = np.pad(q, ((1, 0), (1, 0)))
-    step = (q - p[:-1, 1:] - p[1:, :-1] + p[:-1, :-1]).astype("<i2")
-    halves = step.view(np.uint8).reshape(-1, 2)
-    with open(os.path.join(OUT, "land.bin"), "wb") as f:
-        f.write(zlib.compress(np.concatenate([halves[:, 0], halves[:, 1]]).tobytes(), 9))
-    # from every place, walk toward the sun: how high would you have to stand to see it over the land?
-    half = lambda a: a.reshape(a.shape[0] // 2, 2, -1, 2).mean((1, 3))
-    z, n = half(z), n // 2
-    flat, cell = np.hypot(SUN[0], SUN[1]), P / n
-    i, j = np.meshgrid(np.arange(n), np.arange(n), indexing="ij")
-    level = np.full((n, n), FLOOR)
-    t = 1.5 * cell
-    while t < 12:
-        far = map_coordinates(z, [i + SUN[1] / flat * t / cell, j + SUN[0] / flat * t / cell], order=1, mode="grid-wrap")
-        level = np.maximum(level, far - t * SUN[2] / flat)
-        t += max(cell, t * 0.02)
-    sun = gaussian_filter(np.clip(0.5 + (z - level) / 0.03, 0, 1), 0.7, mode="wrap")
-    sun = np.where(z > FLOOR + 0.02, sun, 1)
-    save("sun.webp", sun, 74)
-    save("level.webp", (gaussian_filter(half(level), 1.6, mode="wrap") - FLOOR) / LEVEL, 88)
+    """land.webp, seen from above, the camera in the middle of its near side: how high the mountains' shadow stands
+    over the clouds by day (red) and by moonlight (green), and how close the land comes (blue)."""
+    n, a = 1024, math.radians(FROM)
+    cx, cy, b = AWAY * math.sin(a), AWAY * math.cos(a), a + math.pi + math.radians(TURN)
+    land = {k: (np.load(f"{ASSETS}/clouds/{k}.npy"), json.load(open(f"{ASSETS}/clouds/{k}.json"))) for k in ("near", "far", "wide")}
+
+    def ground(x, y):
+        east, north = cx + y * math.sin(b) + x * math.cos(b), cy + y * math.cos(b) - x * math.sin(b)
+        out = None
+        for k, reach in (("wide", 9e9), ("far", 29000), ("near", 11500)):
+            z, at = land[k]
+            v = map_coordinates(z, [(at["north"] - north) / at["step"], (east - at["east"]) / at["step"]], order=1, mode="nearest")
+            out = v if out is None else np.where(np.maximum(abs(east), abs(north)) < reach, v, out)
+        return out - (x * x + y * y) / 14.9e6 - BASE
+
+    g = (np.arange(n) + 0.5) / n * WIDE
+    x, y = np.meshgrid(g - WIDE / 2, g)
+    z = ground(x, y)
+    bands = []
+    for high in (SUN_HIGH, MOON_HIGH):
+        left, rise, level, t = math.radians(SUN_LEFT), math.tan(math.radians(high)), np.full((n, n), -600.0), 40.0
+        while t * rise < 1600:
+            level = np.maximum(level, ground(x - math.sin(left) * t, y + math.cos(left) * t) - t * rise)
+            t += max(30, t * 0.02)
+        bands.append((gaussian_filter(level, 1.5) + 600) / 2200)
+    bands.append(gaussian_filter(np.clip((z + 260) / 420, 0, 1), 7))
+    save("land.webp", np.stack(bands, -1).reshape(n // 2, 2, n // 2, 2, 3).mean((1, 3)), 95)
+
+
+def soft_noise(n, cells, rng):
+    """Smooth noise on an n by n square that repeats."""
+    r, g = rng.random((cells, cells)), np.arange(n) / n * cells
+    i = g.astype(int)
+    f = g - i
+    f, j = f * f * f * (f * (f * 6 - 15) + 10), (i + 1) % cells
+    top = r[np.ix_(i, i)] * (1 - f) + r[np.ix_(i, j)] * f
+    return top * (1 - f[:, None]) + (r[np.ix_(j, i)] * (1 - f) + r[np.ix_(j, j)] * f) * f[:, None]
+
+
+def layered(n, cells, rng, layers, fall):
+    return unit(sum(soft_noise(n, cells * 2**k, rng) * fall**k for k in range(layers)))
 
 
 def heaps(n, rng):
@@ -92,66 +178,14 @@ def puffs(n, rng):
     return unit(total.reshape(n, n, n))
 
 
-def bake_rock():
-    """A wall of broken rock: flat faces, each tilted its own way, with smaller faces broken out of them,
-    longer than they are wide, as rock splits on a steep mountain."""
-    n, rng = 1024, np.random.default_rng(4)
-    g = (np.arange(n) + 0.5) / n
-    X, Y = np.meshgrid(g, g)
-    bend = [0.05 * (layered(n, 6, rng, 6) - 0.5) for _ in range(2)]
-    X, Y = X + bend[0], Y + bend[1]
-    out = np.zeros((n, n))
-    for wide, tall, much in ((9, 4, 1.0), (22, 11, 0.55), (52, 28, 0.30), (120, 70, 0.15)):
-        c = np.stack(np.meshgrid(np.arange(wide), np.arange(tall)), -1).reshape(-1, 2) + rng.random((wide * tall, 2))
-        at = np.stack([(X * wide) % wide, (Y * tall) % tall], -1).reshape(-1, 2)
-        _, k = cKDTree(c, boxsize=[wide, tall]).query(at)
-        d = at - c[k]
-        d -= np.round(d / [wide, tall]) * [wide, tall]
-        tilt = rng.normal(0, 0.55, (len(c), 2))
-        out += much * ((d * tilt[k]).sum(1) + 0.5 * rng.random(len(c))[k]).reshape(n, n)
-    save("rock.webp", unit(np.clip(gaussian_filter(out, 0.7, mode="wrap"), *np.percentile(out, [0.3, 99.7]))), 82)
-
-
 def bake_clouds():
     rng = np.random.default_rng(21)
-    save("dome.webp", heaps(1024, rng), 86)
-    save("soft.webp", unit(layered(1024, 5, rng, 8, 0.52)), 84)
+    save("dome.webp", heaps(1024, rng), 88)
+    save("soft.webp", layered(1024, 5, rng, 8, 0.52), 86)
     # twelve slices across and eight down, each with its far side repeated around it so that none bleeds
     cube = np.pad(puffs(96, rng), ((0, 0), (8, 8), (8, 8)), mode="wrap")  # [z, y, x]
     save("puff.webp", np.concatenate([np.concatenate(list(cube[r * 12 : r * 12 + 12]), 1) for r in range(8)]), 90)
 
 
-def bake_sky():
-    """The Milky Way as a camera catches it: a mottled glow, dark dust lanes along its middle, no colour to
-    speak of. Across the picture is along the band (100 degrees); down it is across the band (36 degrees)."""
-    w, h, n = 2048, 1024, 2048
-    rng = np.random.default_rng(77)
-    noise = lambda cells, layers, fall=0.55: unit(layered(n, cells, rng, layers, fall))[:h, :w]
-    along, over = np.meshgrid(np.linspace(0, 1, w), np.linspace(-1, 1, h))
-    bend = over + 0.16 * (noise(5, 5) - 0.5) + 0.05 * np.sin(along * 5)
-    bulge = np.exp(-(((along - 0.30) / 0.17) ** 2))
-    wide = 0.20 + 0.13 * bulge
-    glow = np.exp(-((np.abs(bend) / wide) ** 1.5)) * (0.42 + 0.75 * bulge) + 0.13 * np.exp(-((bend / 0.5) ** 2))
-    mottle = 0.50 + 1.0 * noise(12, 7, 0.68) * noise(26, 6, 0.7) ** 0.5
-    # the dust: a torn dark river near the middle, with side arms leaning out of it
-    lane = np.exp(-(((bend + 0.035 + 0.13 * (noise(7, 6) - 0.5)) / 0.07) ** 2))
-    veins = 1 - np.abs(2 * noise(9, 7, 0.62) - 1)
-    arms = np.clip((veins - 0.80) / 0.17, 0, 1) * np.exp(-((bend / 0.30) ** 2))
-    clots = np.clip((noise(10, 7, 0.6) - 0.52) / 0.2, 0, 1) * np.exp(-((bend / 0.22) ** 2))
-    dust = np.clip(1.25 * lane * (0.35 + 1.1 * noise(14, 6, 0.6)) + 0.55 * arms + 0.75 * clots, 0, 1)
-    light = glow * mottle * np.exp(-2.5 * dust)
-    # what makes it glow: more faint stars than can be told apart
-    dots = gaussian_filter(rng.random((h, w)) ** 14, 0.75) + 0.6 * gaussian_filter(rng.random((h, w)) ** 40, 0.9)
-    light = light * (0.88 + 0.12 * dots / dots.mean())
-    warm = np.clip(bulge * 0.7 + dust * 0.6, 0, 1) * np.exp(-((bend / 0.4) ** 2))
-    tint = np.array([0.80, 0.90, 1.08]) + warm[..., None] * np.array([0.32, 0.02, -0.34])
-    fade = np.clip((1 - np.abs(over)) / 0.3, 0, 1)
-    out = light[..., None] * tint * (fade * fade * (3 - 2 * fade))[..., None]
-    save("milky.webp", np.clip(out / np.percentile(out, 99.9), 0, 1) ** (1 / 1.6), 74)
-
-
-parts = sys.argv[1:] or ["land", "rock", "clouds", "sky"]
-for part in parts:
-    {"land": bake_land, "rock": bake_rock, "clouds": bake_clouds, "sky": bake_sky}[part]()
-for name in sorted(os.listdir(OUT)):
-    print(name, os.path.getsize(os.path.join(OUT, name)) // 1024, "KB")
+{"plates": bake_plates, "stars": bake_stars, "land": bake_land, "clouds": bake_clouds}[sys.argv[1]](*sys.argv[2:])
+print({f: os.path.getsize(f"{OUT}/{f}") // 1000 for f in sorted(os.listdir(OUT))}, "KB")
