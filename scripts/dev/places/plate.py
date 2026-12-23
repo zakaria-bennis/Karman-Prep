@@ -7,9 +7,10 @@ for phones (day-small, night-small), depth.webp (red: how far every point is; gr
 drifting view; blue: a mask of your own, from <mask.png> in $PLACE_MASK, for instance where the water is), noise.webp
 and plate.json.
 
-The night: render it with a clear film (scene_kit.render(..., clear=True)) and name a photographed night sky in
-PLACE_STARS="<panorama.hdr>:<turn>:<lift>[:<level>]"; it is laid behind the land, clean at every leaf. PLACE_DUSK=1 keeps
-the picture's own colours, for a sunset or dusk; without it camera.by_moon makes it a photograph taken by moonlight.
+The night: render it with a clear film (scene_kit.render(..., clear=True)) and say where on Earth it is, in
+PLACE_STARS="<latitude>:<facing, degrees from north by east>:<sidereal hour, 0 to 24>[:<moonlit>[:<moon>]]"; the stars that
+really stand there are laid behind the land, clean at every leaf (camera.night_sky says what the last two do). PLACE_DUSK=1
+keeps the picture's own colours, for a sunset or dusk; without it camera.by_moon makes it a photograph taken by moonlight.
 """
 import json
 import os
@@ -29,12 +30,12 @@ SMALL = 1920  # a phone's picture, and the depth: distance needs no more
 
 
 def light_file(c, name):
-    c = camera.develop(c, 0.22 if name == "day" else 0.10)
-    top = float(np.percentile(c, 99.9))
+    c = camera.develop(c, 0.22 if name == "day" else 0)
+    top = float(max(np.percentile(c, 99.9), 0.4 if name == "night" else 0))  # room for the bright stars
     q = np.sqrt(np.clip(c / top, 0, 1)) + np.random.default_rng(1).uniform(-0.5, 0.5, c.shape) / 255
     whole = Image.fromarray((np.clip(q, 0, 1) * 255 + 0.5).astype("u1"))
-    whole.save(f"{out}/{name}.webp", quality=90, method=6)
-    whole.resize((SMALL, round(SMALL * c.shape[0] / c.shape[1])), Image.LANCZOS).save(f"{out}/{name}-small.webp", quality=88, method=6)
+    whole.save(f"{out}/{name}.webp", quality=94 if name == "night" else 90, method=6)
+    whole.resize((SMALL, round(SMALL * c.shape[0] / c.shape[1])), Image.LANCZOS).save(f"{out}/{name}-small.webp", quality=92 if name == "night" else 88, method=6)
     return top
 
 
@@ -49,8 +50,8 @@ top = {"day": light_file(c * bright[0], "day")}
 c, _, land = camera.read(night)
 c = c * bright[1] if os.environ.get("PLACE_DUSK") else camera.by_moon(c * bright[1])
 if land is not None:
-    photo, turn, lift, *level = os.environ["PLACE_STARS"].split(":")
-    c = c + (1 - land[..., None]) * camera.night_sky(photo, w, h, pitch, half, float(turn), float(lift), *map(float, level))
+    sky = camera.night_sky(w, h, pitch, half, *map(float, os.environ["PLACE_STARS"].split(":")))
+    c = c + (1 - land[..., None]) * sky
 top["night"] = light_file(c, "night")
 sky = np.abs(where).sum(-1) < 1e-3
 far = np.where(sky, FAR, np.linalg.norm(where - [0, 0, eye], axis=-1))
