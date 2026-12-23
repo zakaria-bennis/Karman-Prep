@@ -106,21 +106,22 @@ He went through a page of before and after pictures. Everything not named here h
 - **The Library's icon tiles** are plain glass: their touch of amber read as a murky yellow at night.
 - **A level check left halfway.** He asked whether it can happen. It can (Exit, a closed tab, a dead battery), and
   the answers are kept, but it reopened on question 1. It opens on the first question with no answer now.
-- **Still open, needs his pick:** how the streak looks and moves, with how the free day is introduced.
+- **Next:** the free day's introduction at the campfire, once he has seen the fire (below).
 
-## The streak's look: three ideas for him to pick from
+## The streak is a campfire (his pick, 2026-12-23)
 
-He likes the idea and wants it "a lot more artistic, thoughtful, and creative"; the flame icon is too simple.
-Each idea says what a normal day, a free missed day and the Streak saver look like. Nothing is drawn yet.
+Over paw prints in snow and a cherry tree. It is drawn in code (`campfire/shader.ts`, `engine.ts`), studied from
+photographs: logs that lean to a point, black and cracked where they burn, coals, a ring of stones, grass and
+daisies, all lit by the fire itself. It is on Today's left card, and at the card's right end on a phone.
 
-1. **A campfire that grows** (our pick: it is still a flame, so it says "streak" at once). Day one is a few
-   twigs and a small flame; a week in it is a real fire. Finish a task and the fox drops on a log: it flares and
-   sparks go up. After a free missed day it has burned down to embers and the fox blows it back to life, which
-   is the free day's introduction. A saver is a split log stacked beside it.
-2. **Paw prints across the snow.** A glowing print a day, up a hill; every seventh reaches a new view. On the
-   free day snow has covered one, and the fox leaps over the gap.
-3. **A cherry tree.** A sapling that opens a blossom a day; petals go up when a task is done. On the free day it
-   sleeps for a night. A long streak is a full tree with the fox asleep under it.
+- Day 1 is twigs. A log goes on each day for a week, then the fire keeps growing to about day 30. A whole pile
+  loses a log each night, so there is always one to throw on.
+- Until the day's first task it burns low. The first time Today opens after that task, the log drops, the fire
+  dips, sparks go up and it flares.
+- With motion turned off it is one still picture. Without a graphics card it is the small flame it was.
+- **Still to build, after his word on the fire:** the free day (burned down to embers, the fox blows it back to
+  life; only the approved fox face, looking over a log), the Streak saver as a split log beside it, and the fire
+  in the endings, the Library, Progress and Rewards in place of the flame icon.
 
 ## Items to weigh against SAT prep before building
 
