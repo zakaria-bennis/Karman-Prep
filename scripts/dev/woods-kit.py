@@ -92,10 +92,11 @@ def surface(name, across, value=1.0, saturation=1.0, tint=(1, 1, 1), bump=0.01, 
     return m
 
 
-def whiten(material, above, soft=0.25, patch=0.35, white=(0.86, 0.89, 0.93), moss=None, toward=(0, 0, 1)):
+def whiten(material, above, soft=0.25, patch=0.35, white=(0.86, 0.89, 0.93), moss=None, toward=(0, 0, 1), cracks=None, foot=0.0):
     """Snow on whatever faces the sky: `above` is how flat (1 is level) a face must be to hold it. Or moss: `moss` is
     then a scan of it, whose own colour and relief it wears, tinted by `white`. `toward`: the way a face must look; the
-    sky, or where the wind threw the snow from."""
+    sky, or where the wind threw the snow from. `cracks`: a bark's scan, in whose furrows it lodges first; `foot`: metres
+    up from the ground that it clings to all round, raggedly."""
     t = material.node_tree
     new, link = t.nodes.new, t.links.new
     out = next(n for n in t.nodes if n.type == "OUTPUT_MATERIAL")
@@ -111,7 +112,32 @@ def whiten(material, above, soft=0.25, patch=0.35, white=(0.86, 0.89, 0.93), mos
     add.inputs[1].default_value = patch * 2
     link(up.outputs["Value"], add.inputs[2])
     much.inputs[1].default_value, much.inputs[2].default_value = above + patch - soft / 2, above + patch + soft / 2
-    link(add.outputs[0], much.inputs[0])
+    total = add.outputs[0]
+
+    def more(socket, times, plus):
+        nonlocal total
+        n, sum_ = new("ShaderNodeMath"), new("ShaderNodeMath")
+        n.operation, n.inputs[1].default_value, n.inputs[2].default_value = "MULTIPLY_ADD", times, plus
+        link(socket, n.inputs[0])
+        link(n.outputs[0], sum_.inputs[0])
+        link(total, sum_.inputs[1])
+        total = sum_.outputs[0]
+
+    if cracks:
+        furrow = new("ShaderNodeTexImage")
+        furrow.image = bpy.data.images.load(scan(cracks, "disp"), check_existing=True)
+        furrow.image.colorspace_settings.name = "Non-Color"
+        source = next(n for n in t.nodes if n.type == "MAPPING")
+        link(source.outputs[0], furrow.inputs[0])
+        more(furrow.outputs[0], -1.6, 0.8)
+    if foot:
+        low, own = new("ShaderNodeSeparateXYZ"), new("ShaderNodeTexCoord")
+        link(own.outputs["Object"], low.inputs[0])
+        near = new("ShaderNodeMapRange")
+        near.inputs[1].default_value, near.inputs[2].default_value, near.inputs[3].default_value, near.inputs[4].default_value = 0.0, foot, 1.5, 0.0
+        link(low.outputs[2], near.inputs[0])
+        more(near.outputs[0], 1.0, 0.0)
+    link(total, much.inputs[0])
     cold, mix = new("ShaderNodeBsdfPrincipled"), new("ShaderNodeMixShader")
     cold.inputs["Base Color"].default_value = (*white, 1)
     cold.inputs["Roughness"].default_value = 0.6

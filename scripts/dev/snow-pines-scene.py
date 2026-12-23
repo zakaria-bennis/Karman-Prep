@@ -89,8 +89,17 @@ r = np.random.default_rng(6)
 clods = trees.clods(r)
 for o in clods:
     o.data.materials.append(snow)
-trees.clothe("snow in the bark", close, clods, 1500, r, (-0.80, -0.35, 0.25), 0.80, (0.10, 1.2), 9.0, 3.0)
-woods.whiten(bark, 1.0, 0.15, 0.5, toward=(-0.80, -0.35, 0.45))  # and its dust in the cracks
+# it lies broken round every foot, clings to the lowest bark, and has blown into the furrows on one side
+spots = []
+for x, y, size, _, k in NEAR:
+    way, wide = r.uniform(0, 6.3, 260), (0.23, 0.29, 0.16, 0.19)[k] * size * 1.35
+    away = wide + np.abs(r.normal(0, 0.13, 260))
+    a, b = x + away * np.cos(way), y + away * np.sin(way)
+    spots.append(np.stack([a, b, land(a, b) + 0.05 * np.exp(-(away - wide) / 0.07) * r.uniform(-0.3, 1, 260)], -1))
+spots = np.concatenate(spots)
+kit.scatter("broken snow", clods, spots, np.clip(r.lognormal(-0.1, 0.55, len(spots)), 0.3, 2.6), [1] * len(clods), 0.6)
+woods.whiten(bark, 0.98, 0.12, 0.5, toward=(-0.80, -0.35, 0.45), cracks="bark_brown_02", foot=0.38)
+woods.grade("dry_branches", 0.4, 0.8, (1, 0.92, 0.8))
 woods.grade("pine_tree_01_twig", 0.9, 1.1, (0.88, 1.0, 0.85))
 
 p = trees.apart(NEAR, (-130, 130, 28, 225), 3800, 4.4, lambda x, y: float(abs(x) < y * 0.7 + 12) * (0.35 if x > 4 and y < 70 else 1))  # a way in for the sun
@@ -103,16 +112,16 @@ tiny = woods.every("fir_sapling", ("_a", "_b", "_c"))
 clear = lambda x, y: np.clip((np.abs(x - 0.6) - 3.0) / 3 + np.clip((y - 24) / 10, 0, 1), 0, 1)  # noqa: E731
 woods.strew("young firs", young, land, 260, (-90, 90, 13, 150), (0.4, 1.5), None, clear, 0.2, 0.04)
 woods.strew("little firs", tiny, land, 60, (-26, 26, 6.5, 40), (0.6, 1.7), None, clear, 0.12, 0.05)
-woods.strew("twigs", woods.every("dry_branches_medium_01", ("_a", "_b", "_c")), land, 90, (-20, 20, 3.0, 30), (0.3, 0.9), None, None, 0.02, 0.25)
 shed = lambda x, y: np.clip(sum(np.exp(-np.hypot(x - a, y - b) / 0.7) for a, b, *_ in NEAR), 0.02, 1)  # noqa: E731
+woods.strew("twigs", woods.every("dry_branches_medium_01", ("_a", "_b", "_c")), land, 420, (-20, 20, 3.0, 30), (0.3, 0.9), None, shed, 0.03, 0.3)
 woods.strew("flakes", woods.every("bark_debris_01", "LOD1"), land, 2600, (-14, 14, 2.0, 30), (0.08, 0.45), None, shed, 0.006, 0.25)
 woods.strew("needles", far, land, 1500, (-14, 14, 2.0, 30), (0.10, 0.35), None, shed, 0.0, 0.5)
-woods.strew("dropped sprays", far, land, 120, (-14, 14, 2.4, 26), (0.3, 0.7), None, None, 0.0, 0.3)
+woods.strew("dropped sprays", far, land, 160, (-14, 14, 2.4, 26), (0.3, 0.7), None, shed, 0.01, 0.4)
 rocks = woods.every("rock_moss_set_01", tuple(f"rock0{k}" for k in range(1, 7)))
 for x, y, s, turn, k in ((3.4, 7.4, 0.34, 1.0, 1), (-5.4, 10.4, 0.5, 0.4, 2)):
     woods.put(rocks[k].copy(), x, y, float(land(x, y)) - 0.16, turn, s)
 for m in list(bpy.data.materials):
-    if m.use_nodes and m is not bark and any(k in m.name for k in ("fir_", "pine_tree", "rock_moss", "dry_branches")):
+    if m.use_nodes and m is not bark and any(k in m.name for k in ("fir_", "pine_tree", "rock_moss")):
         woods.whiten(m, *((0.42, 0.3, 0.45) if "twig" in m.name else (0.35, 0.3, 0.3)))
 
 if light == "night":
