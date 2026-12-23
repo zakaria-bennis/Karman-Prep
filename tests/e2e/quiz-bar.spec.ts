@@ -145,6 +145,10 @@ async function signIn(page: Page) {
   await page.addLocatorHandler(page.getByRole("dialog", { name: /Help us debug/i }), (d) =>
     d.getByRole("button", { name: "Decline" }).click()
   );
+  await page.addLocatorHandler(
+    page.getByRole("dialog", { name: "Today's challenge question" }),
+    (d) => d.getByRole("button", { name: "Later" }).click()
+  );
 }
 
 /** Whether the page still answers: a page whose main thread is stuck takes no resize and no

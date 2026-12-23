@@ -26,7 +26,7 @@ import { ExamBanner, Item, wearing } from "./HomeworkBits";
 import { HomeworkList } from "./HomeworkList";
 import { HomeworkReinforce } from "./HomeworkReinforce";
 import { Buddy, ClassButton, Ticker } from "./HomeworkBuddy";
-import { ChallengeFlight } from "./HomeworkChallenge";
+import { ChallengeFlight, firstToday } from "./HomeworkChallenge";
 import { Icon } from "./practice";
 import { DAILY, startOf } from "./homeworkStart";
 import {
@@ -39,13 +39,13 @@ import {
   tookTask,
   useAskedTask,
 } from "./nextTask";
+import { Numeral } from "@/components/portal-kit/Numeral";
 import { arrive, finish, useClock } from "./homeworkMotion";
 import {
   CLASS,
   WEEK_NOW,
   WEEKS,
   realWeek,
-  PLAN_FOCUS,
   planWeekOf,
   weekOf,
   type HomeworkDay,
@@ -55,7 +55,7 @@ import DidntLoad, { UNREAD_WORDS } from "./DidntLoad";
 import { Say } from "./settingsControls";
 import { useLessonPlayer } from "./lesson/useLessonPlayer";
 import { usePlay } from "./play/usePlay";
-import { FocusLine, LevelCheckLeft, MoreEndless, NextWorkshop } from "./TodayParts";
+import { LevelCheckLeft, MoreEndless, NextWorkshop } from "./TodayParts";
 import plan from "./todayParts.module.css";
 import { demoOf } from "./play/requestOf";
 import { useWarm } from "./play/warm";
@@ -149,8 +149,8 @@ export default function Homework({
     if (row) finish(row, done);
     else done();
   };
-  /** The challenge question: on the list, being answered, or done. */
-  const [challenge, setChallenge] = useState<"card" | "go" | "done">(
+  /** The challenge question: its opening is up, or it is on the list, being answered, or done. */
+  const [challenge, setChallenge] = useState<"asks" | "card" | "go" | "done">(
     real?.challengeDone ? "done" : "card"
   );
   const mark = (list: HomeworkDay[]) =>
@@ -249,6 +249,11 @@ export default function Homework({
   }
   // asked for by an ending somewhere else in the portal (nextTask.ts)
   const asked = useAskedTask();
+  // the challenge comes up by itself the first time Today is opened each day (remembered in this browser)
+  useEffect(() => {
+    if (!asked && firstToday() && !real?.challengeDone) setChallenge("asks");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     if (!asked) return;
     tookTask();
@@ -419,8 +424,10 @@ export default function Homework({
       {lesson.failed && <Say tone="problem">This didn&rsquo;t load. Try again in a moment.</Say>}
       {planned && check && <LevelCheckLeft {...check} />}
       {!examLast && exam}
-      {challenge === "go" && (
+      {(challenge === "asks" || challenge === "go") && (
         <ChallengeFlight
+          key={challenge}
+          asks={challenge === "asks"}
           next={after(CHALLENGE)}
           onClosed={(finished) => {
             setChallenge(finished ? "done" : "card");
@@ -522,11 +529,11 @@ export default function Homework({
                     }
                   />
                 )}
-                <span>
+                <span className={plan.counted}>
                   {w ? "Week" : "Day"}
                   {planned && !w && leftToday > 0 && (
                     <i className={plan.count} aria-label={`${leftToday} left today`}>
-                      {leftToday}
+                      <Numeral n={leftToday} />
                     </i>
                   )}
                 </span>
@@ -535,7 +542,6 @@ export default function Homework({
           </div>
         </header>
 
-        {planned && week === 0 && <FocusLine skills={real ? real.plan?.focus : PLAN_FOCUS} />}
         {/* beside what did load, so the student knows the list may be short */}
         {failed && <DidntLoad inline />}
         {whole ? (

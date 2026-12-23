@@ -373,7 +373,6 @@ function TimedRun({
   const router = useRouter();
   const sectionIndex = run.current ?? 0;
   const section = run.sections[sectionIndex];
-  const [index, setIndex] = useState(0);
   const [breakDone, setBreakDone] = useState<string | null>(null);
   // each answer is saved on the server as it is given (kept-answers.ts), one section at a time
   const attemptKey = `${run.id}:${section.key}`;
@@ -389,6 +388,13 @@ function TimedRun({
       }),
     };
   const answers = kept.current.answers;
+  /** A section left part way opens on the first question with no answer yet, not back at its start. */
+  const opensAt = () => {
+    const given = answers.answers();
+    const open = section.questions.findIndex((q) => !given[q.id]);
+    return open < 0 ? section.questions.length - 1 : open;
+  };
+  const [index, setIndex] = useState(opensAt);
   useEffect(() => {
     answers.flush();
     return answers.stop;
@@ -398,8 +404,9 @@ function TimedRun({
   const onBreak = section.breakBefore && breakDone !== section.key && sectionIndex > 0;
 
   useEffect(() => {
-    setIndex(0);
+    setIndex(opensAt());
     startedAt.current = Date.now();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [section.key]);
 
   function finish() {

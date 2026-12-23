@@ -23,8 +23,8 @@ vi.mock("@/app/learn/saved-question-actions", () => ({
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 vi.mock("@/components/learn/quiz-shell/QuizShell", () => ({
-  QuizShell: ({ questions }: { questions: { id: string }[] }) => (
-    <p>{`question screen ${questions[0]?.id}`}</p>
+  QuizShell: ({ questions, index }: { questions: { id: string }[]; index: number }) => (
+    <p>{`question screen ${questions[index]?.id}`}</p>
   ),
 }));
 vi.mock("./RunEnd", () => ({ RunEnd: () => <p>the ending</p> }));
@@ -143,4 +143,22 @@ it("never finished in time: the usual error with Try again, which asks again", a
   await act(async () => screen.getByText("Try again").click());
   await act(() => vi.advanceTimersByTimeAsync(2000));
   expect(screen.getByText("the ending")).toBeTruthy();
+});
+
+it("a level check left part way opens on the first question with no answer, not on its first", () => {
+  const at = "2026-12-06T10:05:00Z";
+  const section = full().sections[0];
+  const questions = ["a", "b", "c"].map((id) => ({
+    ...section.questions[0],
+    id: `invented-${id}`,
+  }));
+  const left = full({
+    kind: "diagnostic",
+    current: 0,
+    finishing: undefined,
+    sections: [{ ...section, done: false, total: 3, questions }],
+    picked: { "invented-a": { answer: "B", at }, "invented-b": { answer: "C", at } },
+  });
+  render(player(left));
+  expect(screen.getByText("question screen invented-c")).toBeTruthy();
 });

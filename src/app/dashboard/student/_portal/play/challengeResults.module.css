@@ -147,6 +147,7 @@
 /* the multiplier, rolling */
 .roll {
   display: flex;
+  justify-content: center;
   margin: 0;
   font-size: 40px;
   font-weight: 900;

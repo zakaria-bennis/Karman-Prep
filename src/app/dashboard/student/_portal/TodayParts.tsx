@@ -55,21 +55,8 @@ function Spot({ workshop }: { workshop: ReturnType<typeof useWorkshops>[number] 
   );
 }
 
-/** The three or four skills the plan is about this week (founder, 2026-12-22: shown to the student). */
-export function FocusLine({ skills }: { skills?: readonly string[] }) {
-  if (!skills?.length) return null;
-  return (
-    <p className={styles.focus}>
-      <b>This week</b>
-      {skills.map((name) => (
-        <span key={name}>{name}</span>
-      ))}
-    </p>
-  );
-}
-
 /** A level check left half way: it leads the page, because the plan is worked out from it. It opens on
- *  the question they left. */
+ *  the first question with no answer yet (RunPlayer.tsx). */
 export function LevelCheckLeft({ answered, total }: Begun) {
   return (
     <section className={`${lib.glass} ${styles.check}`} aria-label="Level check">

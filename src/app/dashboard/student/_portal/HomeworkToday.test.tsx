@@ -49,7 +49,9 @@ vi.mock("./equipped", () => ({
   setEquipped: vi.fn(),
 }));
 vi.mock("./play/warm", () => ({ useWarm: warm }));
+const first = vi.hoisted(() => ({ today: false }));
 vi.mock("./HomeworkChallenge", () => ({
+  firstToday: () => first.today,
   ChallengeFlight: ({
     onClosed,
     next,
@@ -357,18 +359,27 @@ describe("Today", () => {
     expect(warm.mock.lastCall![0]).toEqual([set]);
   });
 
-  it("names the week's focus, and offers Endless mode only once the day is done", () => {
+  it("opens with the Challenge the first time each day, until it is done", () => {
+    first.today = true;
     data = student();
     show();
-    expect(screen.queryByText("This week")).toBeNull();
+    expect(screen.getByRole("button", { name: "answer both" })).toBeTruthy();
+    cleanup();
+    data = student({ dailyDone: true });
+    show();
+    expect(screen.queryByRole("button", { name: "answer both" })).toBeNull();
+    first.today = false;
+  });
+
+  it("offers Endless mode only once the day is done", () => {
+    data = student();
+    show();
     expect(screen.queryByRole("region", { name: "Want more?" })).toBeNull();
     cleanup();
     data = student({ dailyDone: true });
     const { homework } = data as ReturnType<typeof student>;
     homework.work = [];
-    Object.assign(homework.plan, { focus: ["Percentages", "Central ideas"] });
     show();
-    expect(screen.getByText("This week").parentElement?.textContent).toContain("Percentages");
     fireEvent.click(screen.getByRole("button", { name: "Math" }));
     expect(play).toHaveBeenCalledWith({
       kind: "endless",

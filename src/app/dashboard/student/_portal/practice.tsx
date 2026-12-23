@@ -179,16 +179,6 @@ const ICONS = {
 } satisfies Record<string, ReactNode>;
 export type IconName = keyof typeof ICONS | "trial" | "endless" | "word";
 
-/** The tile behind each practice icon takes a little of this colour. */
-const TINTS: Partial<Record<IconName, string>> = {
-  daily: "#f2a93b",
-  challenge: "#ffb81f",
-  cards: "#e6c65a",
-  word: "#6aaa64",
-  exam: "#8a93c9",
-  strategy: "#c9862e",
-};
-
 /** The home page's racing stopwatch, flames streaming off its back, made small. */
 function TrialWatch({ size }: { size: number }) {
   return (
@@ -381,7 +371,7 @@ export function Icon({ name, size = 24 }: { name: IconName; size?: number }) {
 /** An icon on its tile, in its own colour. */
 export function Tile({ name }: { name: IconName }) {
   return (
-    <span className={styles.tile} style={{ "--tint": TINTS[name] ?? "#d9a441" } as CSSProperties}>
+    <span className={styles.tile}>
       <Icon name={name} size={name === "trial" ? 44 : 28} />
     </span>
   );
@@ -400,7 +390,7 @@ const TASKS = [
     key: "challenge",
     icon: "challenge",
     name: "Challenge question",
-    what: "2 hard questions",
+    what: "1 hard question per section",
   },
 ] as const;
 

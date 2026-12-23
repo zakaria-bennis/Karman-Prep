@@ -202,9 +202,6 @@ export const planWeekOf = (week: number, today: Date): HomeworkDay[] =>
       })),
   }));
 
-/** The design page's focus skills for the week. */
-export const PLAN_FOCUS = ["Central ideas", "Percentages", "Subject-verb agreement"];
-
 /** The cohort is in its third week of nine. */
 export const WEEK_NOW = 3;
 export const WEEKS = 9;

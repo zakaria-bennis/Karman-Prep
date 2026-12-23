@@ -1,11 +1,12 @@
 "use client";
 
 // The daily challenge question (founder, 2026-11-16).
+//   ChallengeFlight  the fox flying over the city (HomeworkHero.tsx). The first time each day that the
+//                    student's home is opened it comes up by itself and asks, with Take it on and Later
+//                    (`asks`; founder, 2026-12-23: "bring back the old"); from the card's Start or the
+//                    Daily 10's ending it goes straight in. Taken on, he speeds off and the two questions
+//                    come in over the city.
 //   ChallengeCard    beside the Daily 10 in the same row, with its own look, until it is done.
-//   ChallengeFlight  its way in, from the card's Start or from the Daily 10's ending: the fox speeds off
-//                    over the city (HomeworkHero.tsx) and the two questions come in over it.
-// It never comes up by itself: a full-screen ask stood between the student and their day (founder,
-// 2026-12-23: right after the Daily 10 instead).
 // Coins are not spoken of here: they appear only on Rewards.
 import kit from "@/components/portal-kit/kit.module.css";
 import gsap from "gsap";
@@ -15,10 +16,11 @@ import { usePlay } from "./play/usePlay";
 import type { LocalQuestion } from "./play/LocalPlay";
 import { HeroFlight } from "./HomeworkHero";
 import { calm } from "./homeworkMotion";
+import { challengeDayKey } from "@/lib/daily-challenge/selection";
 import { CHALLENGE, tookTask, useAskedTask } from "./nextTask";
 import type { NextStep } from "./play/end-view";
 import styles from "./homeworkChallenge.module.css";
-import { usePortalData } from "./portalData";
+import { usePortalData, useStreak } from "./portalData";
 
 /** A hexagon with a question mark that tips from side to side: the challenge question's own mark
  *  on the Homework page (he asked for this one to stay there, 2026-11-16). */
@@ -53,17 +55,22 @@ export const TODAY: LocalQuestion[] = [
   },
 ];
 
-/** The card fills the screen, Karman speeds off to the right, and the quiz comes in from the left until it
- *  covers everything (founder, 2026-11-21). */
+/** Taken on, the card fills the screen, Karman speeds off to the right, and the quiz comes in from the left
+ *  until it covers everything (founder, 2026-11-21). */
 export function ChallengeFlight({
   onClosed,
   next,
+  asks = false,
 }: {
   /** It has left the screen; `finished` when both questions are answered. */
   onClosed: (finished: boolean) => void;
   /** What its ending leads on to (nextTask.ts). */
   next?: NextStep | null;
+  /** The day's opening: it waits for Take it on, or Later. */
+  asks?: boolean;
 }) {
+  const streak = useStreak();
+  const [going, setGoing] = useState(!asks);
   /* a signed-in student answers the real two questions, over the same city */
   const real = usePortalData() !== null;
   const ref = useRef<HTMLDivElement>(null);
@@ -72,9 +79,35 @@ export function ChallengeFlight({
   const { layer, play, playing } = usePlay({ next }, (finished) => leave(finished));
   /* pinched bigger: no blur, and no city under a quiz (homeworkChallenge.module.css) */
   const pinched = usePinched();
+  // it arrives: the dark comes up, the card springs in, and its pieces follow one after another. Before the
+  // first paint (a layout effect), so the card is never drawn whole and then snapped away to start its
+  // entrance: that blink read as a gap on a phone (2026-12-04)
+  const entrance = useRef<gsap.core.Timeline | null>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || !asks || calm()) return;
+    const tl = (entrance.current = gsap
+      .timeline()
+      .fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.3 })
+      .fromTo(
+        el.querySelector("[data-card]"),
+        { y: 12, scale: 0.96, opacity: 0 },
+        { y: 0, scale: 1, opacity: 1, duration: 0.22, ease: "expo.out" },
+        "<0.05"
+      )
+      .fromTo(
+        el.querySelectorAll("[data-rise]"),
+        { y: 18, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.45, stagger: 0.07, ease: "power3.out" },
+        "<0.2"
+      ));
+    return () => void tl.kill();
+  }, [asks]);
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!going || !el) return;
+    // a quick Take it on stops the entrance, which would otherwise keep bringing the words back
+    entrance.current?.progress(1).kill();
     const begin = () =>
       real
         ? play({ kind: "challenge", noWorld: true }, null)
@@ -98,6 +131,7 @@ export function ChallengeFlight({
     const speed = { k: 1 };
     const tl = gsap
       .timeline()
+      .to(el.querySelectorAll("[data-rise]"), { opacity: 0, y: -10, duration: 0.2 }, 0)
       .to(
         card,
         {
@@ -140,7 +174,7 @@ export function ChallengeFlight({
       down();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [going]);
   // Once the questions are up, the city fills the screen by the stylesheet's rule, not by the sizes the
   // grow left on the card: those were the window's when it began, so a window resized since, or a frame
   // the card was not drawn in, showed the Library through the see-through quiz (founder, 2026-12-21,
@@ -156,12 +190,29 @@ export function ChallengeFlight({
     closed.current = true;
     const el = ref.current;
     if (!el || calm()) return onClosed(finished);
+    if (!going)
+      gsap.to(el.querySelector("[data-card]"), {
+        y: 40,
+        scale: 0.94,
+        duration: 0.25,
+        ease: "power2.in",
+      });
     gsap.to(el, { opacity: 0, duration: 0.28, onComplete: () => onClosed(finished) });
   };
+  // Escape sends the opening away, as Later does
+  const later = useRef(() => {});
+  later.current = () => leave(false);
+  useEffect(() => {
+    if (going) return;
+    const key = (e: KeyboardEvent) => e.key === "Escape" && later.current();
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [going]);
   return (
     <div
       ref={ref}
       className={styles.screen}
+      data-going={going || undefined}
       data-up={up || undefined}
       data-pinched={pinched || undefined}
       role="dialog"
@@ -170,6 +221,32 @@ export function ChallengeFlight({
     >
       <div className={styles.card} data-card>
         <HeroFlight />
+        {asks && (
+          <>
+            <span className={styles.shade} aria-hidden="true" />
+            {/* the words stand in the sky at the top, and the choice at the foot, over the rooftops */}
+            <h2 data-rise>Challenge question</h2>
+            <p data-rise>1 question per subject to get the ball rolling</p>
+            <span className={styles.room} />
+            <p className={styles.streak} data-rise>
+              {streak > 0 ? (
+                <>
+                  <b>{streak}</b> day streak
+                </>
+              ) : (
+                "Start a streak today"
+              )}
+            </p>
+            <div className={styles.pair} data-rise inert={going || undefined}>
+              <button type="button" className={kit.go} autoFocus onClick={() => setGoing(true)}>
+                Take it on
+              </button>
+              <button type="button" className={styles.later} onClick={() => leave(false)}>
+                Later
+              </button>
+            </div>
+          </>
+        )}
       </div>
       {layer}
     </div>
@@ -203,7 +280,7 @@ export function ChallengeCard({
       <Mark size={40} />
       <p>
         <b>Challenge</b>
-        <small>2 hard questions</small>
+        <small>1 hard question per section</small>
       </p>
       <button
         type="button"
@@ -217,20 +294,47 @@ export function ChallengeCard({
   );
 }
 
-/** The challenge for students whose home is the Library (founder, 2026-11-20: every plan gets it): the small
- *  card waits in the corner until it is started, there or from the Daily 10's ending. */
+/** True the first time this is asked on a challenge day, in this browser: the challenge's opening comes up
+ *  then, on whichever page the student lands. A challenge day is the Central day (challengeDayKey: the same
+ *  two questions for every student, new at midnight Central), so the opening turns over with the challenge,
+ *  not at this browser's own midnight. */
+export function firstToday() {
+  const today = challengeDayKey(new Date());
+  let seen = "";
+  try {
+    seen = window.localStorage.getItem("kp-challenge-day") ?? "";
+    window.localStorage.setItem("kp-challenge-day", today);
+  } catch {
+    // nothing can be remembered in a private window: it is shown each time
+  }
+  return seen !== today;
+}
+
+/** The challenge for students whose home is the Library (founder, 2026-11-20: every plan gets it). Its
+ *  opening comes up once a day as on Today; sent away with Later, the small card waits in the corner until
+ *  it is started, there or from the Daily 10's ending. */
 export function LibraryChallenge() {
   const done = usePortalData()?.today.challengeDone ?? false;
-  const [state, setState] = useState<"card" | "go" | "done">(done ? "done" : "card");
+  const [state, setState] = useState<"asks" | "card" | "go" | "done">(done ? "done" : "card");
   const asked = useAskedTask();
+  useEffect(() => {
+    if (!asked && firstToday() && !done) setState("asks");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     if (asked !== CHALLENGE) return;
     tookTask();
     setState("go");
   }, [asked]);
   if (state === "done") return null;
-  if (state === "go")
-    return <ChallengeFlight onClosed={(finished) => setState(finished ? "done" : "card")} />;
+  if (state === "asks" || state === "go")
+    return (
+      <ChallengeFlight
+        key={state}
+        asks={state === "asks"}
+        onClosed={(finished) => setState(finished ? "done" : "card")}
+      />
+    );
   return (
     <div className={styles.corner}>
       <ChallengeCard onStart={() => setState("go")} />

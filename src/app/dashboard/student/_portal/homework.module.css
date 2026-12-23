@@ -148,15 +148,19 @@
   min-width: 0;
 }
 
-/* the exam before its day: glass of the scene's own color, quieter than the day's first Start (named
-   through the page, so it wins over the kit's own fills in either mode) */
+/* the exam before its day: as big as the white plate it replaced (founder, 2026-12-23), see-through glass of
+   the scene's own color, quieter than the day's first Start (named through the page, so it wins over the
+   kit's own fills in either mode) */
 .homework .exam .early.early {
   --kit-ink: currentColor;
   --kit-edge: rgb(255 255 255 / 0.42);
   --kit-quiet-rest: rgb(8 12 36 / 0.34);
   --kit-quiet-hover: rgb(8 12 36 / 0.5);
   flex: none;
+  min-width: 234px;
+  min-height: 60px;
   margin-left: auto;
+  font-size: 18px;
 }
 
 :global([data-kp-mode="light"]) .homework .exam .early.early {
@@ -903,17 +907,11 @@
     font-size: 19px;
   }
 
-  /* smaller to the eye, still a full 44px to the thumb */
   .homework .exam .early.early {
-    min-height: 36px;
-    padding: 0 14px;
-    font-size: 14px;
-  }
-
-  .exam .early::before {
-    content: "";
-    position: absolute;
-    inset: -4px 0;
+    min-width: 0;
+    min-height: 56px;
+    padding: 0 18px;
+    font-size: 16px;
   }
 
   .exam p {

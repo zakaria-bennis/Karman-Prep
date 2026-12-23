@@ -36,6 +36,7 @@ vi.mock("./equipped", () => ({
 }));
 vi.mock("./play/warm", () => ({ useWarm: () => () => {} }));
 vi.mock("./HomeworkChallenge", () => ({
+  firstToday: () => false,
   ChallengeFlight: () => null,
   ChallengeCard: () => null,
 }));

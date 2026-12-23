@@ -1,0 +1,73 @@
+/* The result's word (ResultWord.tsx): the score's lettering and color, leaning up to the right in the room the
+   ring leaves at its lower right, clear of the ring and of the score. */
+.word.word {
+  position: absolute;
+  z-index: 3;
+  top: 138px;
+  left: calc(50% + 106px);
+  width: max-content;
+  margin: 0;
+  color: inherit;
+  font: 400 27px/1 var(--font-serif);
+  letter-spacing: 0;
+  text-align: center;
+  pointer-events: none;
+  translate: -50% -50%;
+  rotate: -13deg;
+}
+
+/* two lines reach higher up the ring, where it is wider: smaller, and further out */
+.word.word[data-two] {
+  top: 140px;
+  left: calc(50% + 114px);
+  font-size: 22px;
+}
+
+.word span {
+  display: block;
+}
+
+/* a few breaths once it is there, then still (no endless motion on a working screen) */
+.word[data-on] > span {
+  animation: breathe 0.9s ease-in-out 0.5s 4 alternate;
+}
+
+@keyframes breathe {
+  to {
+    transform: scale(1.07);
+  }
+}
+
+@media (max-width: 959px) {
+  .word.word {
+    top: 86px;
+    left: calc(50% + 112px);
+    font-size: 31px;
+  }
+
+  .word.word[data-two] {
+    top: 88px;
+    left: calc(50% + 113px);
+    font-size: 27px;
+  }
+}
+
+/* the narrowest phones: the card leaves less room beside the ring */
+@media (max-width: 359px) {
+  .word.word {
+    left: calc(50% + 96px);
+    font-size: 24px;
+  }
+
+  .word.word[data-two] {
+    top: 88px;
+    left: calc(50% + 98px);
+    font-size: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .word[data-on] > span {
+    animation: none;
+  }
+}

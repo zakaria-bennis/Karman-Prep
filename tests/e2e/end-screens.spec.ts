@@ -8,8 +8,8 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 // with its toolbars and a bookmarks bar, a phone and an iPad upright. The start page is checked at the
 // same six sizes. The seeded questions are invented (scripts/dev/seed-practice-math.ts).
 //
-// The next step is on a bar that stays at the foot of the screen (founder, 2026-12-23): at every size it
-// is there before anything is scrolled.
+// The next step is one big button, at the foot of the screen on a phone and in the answers' pane on a
+// computer (founder, 2026-12-23): at every size it is there before anything is scrolled.
 //
 // "Reached" means what a person can do: scroll with the wheel until the control is on screen, and
 // the control is then what is under the pointer at its middle. Pictures go to end-screens/ (the
@@ -41,6 +41,10 @@ async function signIn(page: Page) {
   );
   await page.addLocatorHandler(page.getByRole("dialog", { name: /Help us debug/i }), (d) =>
     d.getByRole("button", { name: "Decline" }).click()
+  );
+  await page.addLocatorHandler(
+    page.getByRole("dialog", { name: "Today's challenge question" }),
+    (d) => d.getByRole("button", { name: "Later" }).click()
   );
 }
 
@@ -247,9 +251,9 @@ test("an ending's every control can be reached, on four laptops, an iPad and a p
     );
     expect(position, `${size.name}: the ending's frame stays fixed`).toBe("fixed");
     const whole = page.locator(".kp-shell").filter({ has: page.locator("[data-activity]") });
-    const bar = await whole.getByRole("navigation", { name: "Next" }).boundingBox(QUICK);
-    expect(bar!.y, `${size.name}: the next step is on screen`).toBeGreaterThan(0);
-    expect(bar!.y + bar!.height, `${size.name}: all of it`).toBeLessThanOrEqual(size.height);
+    const go = await whole.getByRole("navigation", { name: "Next" }).boundingBox(QUICK);
+    expect(go!.y, `${size.name}: the next step is on screen`).toBeGreaterThan(0);
+    expect(go!.y + go!.height, `${size.name}: all of it`).toBeLessThanOrEqual(size.height);
     const { count, missed } = await unreachable(page, whole.first());
     expect(count, `${size.name}: the ending has its buttons`).toBeGreaterThan(1);
     // and the foot of the ending: nothing below it is cut off

@@ -90,6 +90,7 @@ radio, check, caret) becomes `--p2`. `--soft` at 84% (Settings) and 74% (Schedul
 | A row, tile, field, or lens in a panel                                                 | `--r-lens` (10)               |
 | A button or pill                                                                       | half its height (44 gives 22) |
 | Exit, the clock, Submit and Next in a quiz, and the Calculator chip on a chosen answer | 12 (10 on the 32 tall chip)   |
+| The one big button that ends an activity (68 tall, `play/endParts.module.css`)         | 18                            |
 | A bar                                                                                  | 4                             |
 | A round icon button, an avatar                                                         | 50%                           |
 | A sheet                                                                                | 24 (24 24 0 0 on a phone)     |

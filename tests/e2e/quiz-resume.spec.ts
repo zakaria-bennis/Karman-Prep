@@ -49,6 +49,10 @@ async function signIn(page: Page) {
   await page.addLocatorHandler(page.getByRole("dialog", { name: /Help us debug/i }), (d) =>
     d.getByRole("button", { name: "Decline" }).click()
   );
+  await page.addLocatorHandler(
+    page.getByRole("dialog", { name: "Today's challenge question" }),
+    (d) => d.getByRole("button", { name: "Later" }).click()
+  );
 }
 
 test("a reload reopens the quiz on its question with the picked answer; after Exit nothing reopens", async ({

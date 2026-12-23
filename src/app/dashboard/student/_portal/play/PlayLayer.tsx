@@ -39,6 +39,7 @@ import { ChallengeLook, ChallengePlay } from "./ChallengePlay";
 import { useClerkWho, waitsForClerk } from "./useClerkWho";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 import { endFromRun } from "./end-from-run";
+import { localEnd } from "./local-end";
 import { holdFocus } from "./hold-focus";
 import type { EndActions, EndView } from "./end-view";
 import { RemixPlay } from "@/components/learn/remix/RemixPlay";
@@ -81,25 +82,6 @@ async function beginOnServer(runId: string) {
     const r = await actionBeginTrial({ runId }).catch(() => null);
     if (r?.ok) return;
   }
-}
-
-/** The made-up ending of a local play (a strategy quiz's coins come from the server). */
-function localEnd(request: PlayRequest, right: boolean[], wallet: number): EndView {
-  const strategy = request.kind === "strategy";
-  return {
-    activity: strategy ? "strategy" : "set",
-    title: strategy ? request.skill : request.kind === "demo" ? request.title : "",
-    right: right.filter(Boolean).length,
-    total: right.length,
-    answers: right.map((ok) => ({ ok })),
-    coins: 0,
-    coinLines: [],
-    wallet,
-    multiplier: 1,
-    level: strategy
-      ? undefined
-      : { skill: "", from: 1, to: right.filter(Boolean).length >= 4 ? 2 : 1 },
-  };
 }
 
 /** How the activity on screen would reopen after a reload (resume.ts); null when it is not kept. */

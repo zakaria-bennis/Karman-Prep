@@ -9,10 +9,10 @@
 import gsap from "gsap";
 import type { IntroKind } from "./Intro";
 
-/** When the rest of the ending comes in: the lines under the character, the next step, and the
- *  moment the character is home and may celebrate. */
-export type Plan = { about: number; next: number; home: number };
-const PLAIN: Plan = { about: 1.0, next: 3.0, home: 2.0 };
+/** When the rest of the ending comes in: the lines under the character, the next step, the moment the
+ *  character is home and may celebrate, and the moment the answers, all in place, light up in order. */
+export type Plan = { about: number; next: number; home: number; light: number };
+const PLAIN: Plan = { about: 1.0, next: 3.0, home: 2.0, light: 2.2 };
 
 /** The gap between one answer's arrival and the next: `each`, or less when there are many. */
 const gap = (each: number, count: number, within = 1) =>
@@ -202,7 +202,7 @@ export function unfold(
         1.8
       );
     grow(line, el, 1.95);
-    return { about: 1.5, next: 2.3, home: 1.65 };
+    return { about: 1.5, next: 2.3, home: 1.65, light: 2.35 };
   }
 
   // no transition: a plain rise

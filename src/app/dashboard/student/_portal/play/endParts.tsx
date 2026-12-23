@@ -1,9 +1,7 @@
 "use client";
 // What every activity's ending is made of (ActivityEnd.tsx), moved out of the old dev demo
 // (founder, 2026-11-19): the portal's world and glass, the coin counter in the corner that the coins
-// fly up into, the character with a face for the result, the one main button (the portal's kit.go),
-// and the small links after it.
-import kit from "@/components/portal-kit/kit.module.css";
+// fly up into, the character with a face for the result, the one big button, and the small links after it.
 import gsap from "gsap";
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Coin } from "@/components/portal/Coin";
@@ -44,15 +42,13 @@ export function ringColor(full: number) {
 }
 
 /** The portal's world and glass around an ending: a small way out and the page's name at the top left, the
- *  coin counter at the top right, and at the foot the next step, on the screen however long the page is
- *  (founder, 2026-12-23: on a phone it lay below the answers, out of sight, while Done was at the top). */
+ *  coin counter at the top right. */
 export function Frame({
   title,
   corner,
   wallet,
   onDone,
   noWorld,
-  foot,
   children,
 }: {
   title: string;
@@ -61,7 +57,6 @@ export function Frame({
   onDone: () => void;
   /** The host's own picture stays behind (the challenge's city): no landscape of its own. */
   noWorld?: boolean;
-  foot?: ReactNode;
   children: ReactNode;
 }) {
   // the ending lies on the page's body, outside the portal's frame, so it takes the student's light or
@@ -104,7 +99,6 @@ export function Frame({
         </header>
         {children}
       </div>
-      {foot}
     </div>
   );
 }
@@ -134,8 +128,8 @@ export function useCoins(
   const burst = (
     <CoinBurst
       className={p.burst}
-      // coins kept unpaid (the multiplier unread): none fly to a counter that does not move
-      coins={set.unpaid ? 0 : Math.max(4, Math.min(10, Math.round(set.coins / 2)))}
+      // none earned, or kept unpaid (the multiplier unread): none fly to a counter that does not move
+      coins={set.unpaid || set.coins < 1 ? 0 : Math.max(4, Math.min(10, Math.round(set.coins / 2)))}
       play={play}
       target={corner}
       from={chip}
@@ -267,7 +261,9 @@ export function Mood({
   );
 }
 
-/** The one main button: the portal's own (kit.module.css .go). `note` is said small, before the arrow. */
+/** The one main button, big and squared off for a thumb, with the website's own effects (founder,
+ *  2026-12-23): a light on its face, a ring of light as it arrives and under a mouse, the arrow that slides,
+ *  and a small lean toward the pointer. `note` is said small, before the arrow. */
 export function Go({
   onClick,
   note,
@@ -278,7 +274,23 @@ export function Go({
   children: ReactNode;
 }) {
   return (
-    <button type="button" className={`${kit.go} ${p.go}`} onClick={onClick} data-rise>
+    <button
+      type="button"
+      className={p.go}
+      onClick={onClick}
+      onPointerMove={(e) => {
+        if (e.pointerType !== "mouse" || prefersStill()) return;
+        const box = e.currentTarget.getBoundingClientRect();
+        const lean = (at: number, middle: number, most: number) =>
+          `${(Math.max(-1, Math.min(1, (at - middle) / (box.width / 2))) * most).toFixed(1)}px`;
+        e.currentTarget.style.setProperty("--pull-x", lean(e.clientX, box.x + box.width / 2, 6));
+        e.currentTarget.style.setProperty("--pull-y", lean(e.clientY, box.y + box.height / 2, 6));
+      }}
+      onPointerLeave={(e) => {
+        e.currentTarget.style.removeProperty("--pull-x");
+        e.currentTarget.style.removeProperty("--pull-y");
+      }}
+    >
       <span>{children}</span>
       {note && <small>{note}</small>}
       <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
@@ -298,7 +310,7 @@ export function Go({
 /** The other steps, small, after the main one. */
 export function Others({ links }: { links: { label: string; onClick: () => void }[] }) {
   return (
-    <p className={p.others}>
+    <p className={p.others} data-others>
       {links.map((l) => (
         <button key={l.label} type="button" onClick={l.onClick}>
           {l.label}
