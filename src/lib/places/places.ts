@@ -19,6 +19,7 @@ const SCENES: Record<(typeof PLACE_NAMES)[number], () => Promise<{ load: LoadPla
   "crater-lake": () => import("./crater-lake/scene"),
   dunes: () => import("./dunes/scene"),
   "white-sands": () => import("./white-sands/scene"),
+  "green-hills": () => import("./green-hills/scene"),
   "red-arches": () => import("./red-arches/scene"),
   "flower-meadow": () => import("./flower-meadow/scene"),
   lake: () => import("./lake/scene"),
