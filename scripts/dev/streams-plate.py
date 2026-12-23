@@ -22,10 +22,10 @@ ASSETS = os.path.realpath(os.environ.get("PLACE_ASSETS", "/tmp/place-assets"))
 KEPT = f"{ASSETS}/_kept"
 PLACES = {
     # eye, pitch, half; the water's map (x, y, cell); brightness by day and by night; stars: latitude, facing, hour, moonlit, moon (camera.night_sky)
-    "forest-stream": {"view": (1.55, -4.5, 29.0), "map": (-4.6, 0.2, 0.0175), "spray": {"shutter": 0.22, "thick": 0.6}, "bright": (2.3, 1.7), "stars": (47.5, 150, 5.5, 0.045, -24)},
+    "forest-stream": {"view": (1.55, -4.5, 29.0), "map": (-4.6, 0.2, 0.0175), "spray": "photo", "open": 0.095, "calm": [(0.55, 0.76, 0.76, 0.86)], "bright": (2.3, 1.7), "stars": (47.5, 150, 5.5, 0.045, -24)},
     "reed-pond": {"view": (1.55, 0.5, 31.0), "still": True, "bright": (1.4, 1.2), "stars": (52.5, 230, 21, 0.045, -38)},
-    "waterfall-pool": {"view": (1.6, 6.5, 31.0), "map": (-8.0, 1.0, 0.02), "lip": 7.6, "spray": {"shutter": 0.12, "thick": 0.6}, "fall": {"middle": 1.1, "wide": 0.62, "shutter": 0.10}, "bright": (1.6, 1.6), "stars": (45.0, 20, 1, 0.045, -75)},
-    "boulder-creek": {"view": (2.5, 0.5, 32.0), "map": (-7.0, 0.6, 0.055 / 3), "spray": {"shutter": 0.14, "thick": 1.3}, "bright": (1.5, 1.2), "stars": (37.86, 152, 17.5, 0.045, 75)},
+    "waterfall-pool": {"view": (1.6, 6.5, 31.0), "map": (-8.0, 1.0, 0.02), "lip": 7.6, "spray": "photo", "open": 0.10, "fall": {"middle": 1.1, "wide": 0.62, "shutter": 0.10}, "bright": (1.6, 1.6), "stars": (45.0, 20, 1, 0.045, -75)},
+    "boulder-creek": {"view": (2.5, 0.5, 32.0), "map": (-7.0, 0.6, 0.055 / 3), "spray": "photo", "open": 0.08, "bright": (1.3, 1.2), "stars": (37.86, 152, 17.5, 0.045, 75)},
     "autumn-brook": {"view": (0.95, 3.0, 31.0), "map": (-5.5, 1.0, 0.0175), "bright": (1.4, 1.3), "stars": (44.0, 95, 2.5, 0.045, 40)},
 }  # fmt: skip
 
@@ -39,7 +39,14 @@ def object_index(path):
                 return channel.pixels
 
 
-def with_spray(folder, light, white, land_too=None):
+def opened(c, floor, most=6.0):
+    """Words stand on these pictures, so by day no large part of one may be too dark. Light is given to whole dark areas,
+    never to single dots: the blacks between leaves and under stones stay black, as when a photographer opens the shade."""
+    around = gaussian_filter(np.minimum(np.maximum(c @ camera.LUMA, 0), 2 * floor), 55 * c.shape[1] / 1920)
+    return c * np.clip(floor / around, 1, most)[..., None]
+
+
+def with_spray(folder, light, white, tone=1.0, sheet=1.0, floor=0.0, calm=()):
     """Lays the white water over a render, lit as a white sheet is lit there, and writes it as <light>-wet.exr."""
     import OpenEXR
 
@@ -48,7 +55,13 @@ def with_spray(folder, light, white, land_too=None):
     h, w = white.shape
     lit = np.stack([np.asarray(Image.fromarray(lit[..., k]).resize((w, h), Image.BILINEAR)) for k in range(3)], -1)
     soft = np.stack([gaussian_filter(lit[..., k], 5 * w / 1920) for k in range(3)], -1)
-    c = c * (1 - white[..., None]) + (0.35 * lit + 0.65 * soft) * white[..., None]
+    c = c * (1 - white[..., None]) + (0.25 * lit + 0.75 * soft) * (white * tone * sheet)[..., None]
+    for x0, y0, x1, y1 in calm:  # bits of bright sky in a pool, true but hard to believe
+        box = (slice(round(y0 * h), round(y1 * h)), slice(round(x0 * w), round(x1 * w)))
+        around = np.stack([gaussian_filter(np.minimum(c[box][..., k], 0.3 * lit.mean()), 12 * w / 1920) for k in range(3)], -1)
+        c[box] = np.where(white[box][..., None] > 0.05, c[box], np.minimum(c[box], 1.6 * around + 0.01))
+    if floor and light == "day":
+        c = opened(c, floor)
     both = np.dstack([c, np.ones((h, w), "f4") if land is None else np.maximum(land, white)]).astype("f4")
     channels = {"V.Combined": np.ascontiguousarray(both)}
     channels |= {"V.Position." + a: np.ascontiguousarray(where[..., k]) for k, a in enumerate("XYZ")}
@@ -81,13 +94,19 @@ def main(name, folder):
         water = gaussian_filter(water.astype("f4"), 1.0)
         spray = None
         if "spray" in s:
-            spray = importlib.import_module("streams-spray").cover(d, x0, y0, cell, far, eye, pitch, half, **s["spray"]).astype("f4")
+            tone, sheet = 1.0, 1.0
+            if s["spray"] == "photo":
+                spray, tone, falling = importlib.import_module("streams-photo").cover(name, w, h)
+                sheet = 0.42  # real white water returns well under half of what a white sheet does
+            else:
+                spray = importlib.import_module("streams-spray").cover(d, x0, y0, cell, far, eye, pitch, half, **s["spray"]).astype("f4")
             if "fall" in s:
                 rock = np.load(f"{KEPT}/waterfall-rock.npz")
-                falling = importlib.import_module("streams-spray").fall(rock, **s["fall"], far=np.where(sky, 1e5, far), eye=eye, pitch=pitch, half=half)
-                spray = 1 - (1 - spray) * (1 - falling.astype("f4"))
+                drops = importlib.import_module("streams-spray").fall(rock, **s["fall"], far=np.where(sky, 1e5, far), eye=eye, pitch=pitch, half=half)
+                spray, falling = (1 - (1 - f) * (1 - drops.astype("f4")) for f in (spray, falling))
+            spray = spray * (~sky & ((leaf < 0.3) | (far > 11.5)))
             for light in ("day", "night"):
-                with_spray(folder, light, spray)
+                with_spray(folder, light, spray, tone, sheet, s.get("open", 0) / s["bright"][0], s.get("calm", ()))
         mask = np.where(water > 0.5, 0.5 + 0.5 * np.clip(look(d["white"]) if spray is None else spray * 1.15, 0, 1) * np.clip(water * 2 - 1, 0, 1), mask * (1 - water))
         # the current as it falls on the picture: where each point of water would be a moment later
         u, v = look(d["u"]), look(d["v"])

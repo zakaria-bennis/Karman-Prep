@@ -209,6 +209,9 @@ for m in rocks.materials:
     s.mossy(q, 0.46 if m in steep else 0.6, tint=(1.15, 1.02, 0.85))
     s.wetted(q, level, (0.44, 0.70, 0.54), 1.5)
 
+# real moss on every face that looks up, the wall's ledges too
+rocks.moss("moss", 1100000, 19, level, (1.2, 3.4), 0.0)
+
 # ---- plants: where they can hold, on the ledges too (dropped straight down onto the rock)
 def ledges(n, x0, x1, y0, y1, flat):
     found = []

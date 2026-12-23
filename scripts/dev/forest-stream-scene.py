@@ -93,7 +93,7 @@ land = s.sheet("land", x, y, z, [("bed", bed), ("bare", big(x + 40, y) * 0.5 + m
 p = s.Paint("land")
 green = p.mix(0.5, p.scan("Ground037", "diff", 1.7), p.scan("Moss003", "diff", 0.9, 0.7))
 green = p.mix(1.0, green, (0.44, 0.52, 0.40, 1), "MULTIPLY")
-litter = p.tone(p.scan("forest_leaves_02", "diff", 2.2, 0.5), 0.75, 0.62)
+litter = p.tone(p.mix(p.step(p.number("bare"), -0.2, 0.4), p.scan("forest_floor", "diff", 1.5, 0.5), p.scan("forest_leaves_02", "diff", 1.6, 1.9)), 0.62, 0.36)
 torn = p.sum("ADD", p.number("bare"), p.sum("MULTIPLY", p.sum("SUBTRACT", p.scan("Ground037", "disp", 1.7), 0.5), -2.5))
 top = p.mix(p.step(torn, -0.9, 0.5), green, litter)
 stones = p.tone(p.scan("ganges_river_pebbles", "diff", 1.6), 0.8, 0.75)
@@ -105,12 +105,14 @@ land.data.materials.append(p.m)
 
 for m in rocks.materials:
     q = s.Paint("", m)
-    s.varied(q, (0.25, 0.65), (0.30, 0.62))
-    s.mossy(q, 0.50, tint=(0.50, 0.47, 0.30), worn=0.6)
+    s.varied(q, (0.12, 0.42), (0.28, 0.60))
+    s.mossy(q, 0.62, tint=(0.50, 0.47, 0.30), worn=0.6)
     s.wetted(q, level)
 
 # ---- plants
 rocks.moss("moss", 900000, 10.5, level, (0.9, 2.2), 0.15)
+
+
 def beside(x, y, by=0.25):
     return np.abs(x - middle(y)) - half(y) > by
 
@@ -122,19 +124,35 @@ def spread(name, objects, n, near, far, low, high, clump, by=0.3, sink=0.02, lea
     return s.plant(name, objects, x, y, ground(x, y) - sink, low, high, None, lean)
 
 
-ferns = s.leaves(s.tinted(kit.grab("fern_02", [f"fern_02_{k}" for k in "abcd"]), 0.9, 0.85, 0.485))
-spread("ferns", ferns, 5200, 3.2, 75, 0.6, 1.35, s.Wander(3.5, 11), 0.35, 0.03, 0.16, -0.1)
-for x, y, size, turn, k in ((-2.05, 3.7, 1.25, 0.3, 1), (-2.6, 4.5, 1.4, 2.0, 2), (2.15, 3.45, 1.2, 4.0, 1), (2.75, 4.3, 1.35, 1.0, 2), (-1.75, 5.9, 1.1, 5.0, 1), (-1.5, 2.9, 0.9, 1.4, 2), (-3.1, 5.6, 1.4, 4.0, 1), (1.95, 6.9, 1.2, 3.0, 2)):
+ferns = s.leaves(s.tinted(kit.grab("fern_02", [f"fern_02_{k}" for k in "abcd"]), (0.68, 0.95), (0.5, 0.95), (0.455, 0.495)))
+spread("ferns", ferns, 5200, 3.2, 75, 0.35, 1.5, s.Wander(3.5, 11), 0.35, 0.03, 0.3, -0.1)
+for x, y, size, turn, k in ((-2.05, 3.7, 1.25, 0.3, 1), (-2.6, 4.5, 1.4, 2.0, 2), (2.15, 3.45, 1.2, 4.0, 1), (2.75, 4.3, 1.35, 1.0, 2), (-1.75, 5.9, 1.1, 5.0, 1), (-1.5, 2.9, 0.9, 1.4, 2), (-3.1, 5.6, 1.4, 4.0, 1), (1.95, 6.9, 1.2, 3.0, 2),
+    (-1.75, 5.45, 0.9, 1.2, 1), (-1.45, 5.75, 0.75, 3.3, 0), (-1.3, 5.45, 0.8, 5.1, 3), (-2.1, 4.75, 0.7, 2.2, 3), (-1.05, 6.6, 0.8, 0.2, 1), (-1.6, 5.1, 0.6, 4.4, 3)):
     o = s.link(ferns[k].copy())
     o.location, o.scale, o.rotation_euler = (x, y, float(ground(np.array(x), np.array(y))) - 0.02), (size,) * 3, (0.1, 0.05, turn)
-spread("far ferns", ferns, 7000, 9, 60, 0.6, 1.4, s.Wander(5, 16), 0.5, 0.03, 0.16, -0.35, 0.35)
-herbs = s.leaves(s.tinted(kit.grab("shrub_04", [f"shrub_04_{k}_LOD0" for k in "abcd"]), 0.95, 0.9))
-spread("herbs", herbs, 2600, 3.0, 45, 0.5, 1.1, s.Wander(2.2, 12), 0.3, 0.02, 0.2, 0.2)
+spread("far ferns", ferns, 22000, 9, 95, 0.6, 1.6, s.Wander(5, 16), 0.5, 0.03, 0.16, -0.6, 0.15)
+# the floor between them is grown over: moss in cushions, then a dozen small things, each in its own corner
+x, y = s.sow(130000, 2.4, 13, 0.62, 0.8, 1.2)
+cushion, tuft = s.Wander(0.9, 31), s.Wander(0.16, 32)
+ok = beside(x, y, 0.12) & (cushion(x, y) + 0.5 * tuft(x, y) > -0.35)
+x, y = x[ok], y[ok]
+strands = s.tinted(kit.grab("moss_01", [f"moss_strand_{k}_LOD1" for k in ("tall_a", "tall_b", *"abcdefghij")]), 0.8, 0.72, 0.493)
+s.plant("floor moss", s.tufts(strands, 24, 0.055, 8, 6), x, y, ground(x, y) + 0.012 * tuft(x, y) - 0.002, 0.9, 2.3, None, 0.15)
+
+
+def grown(asset, names, saturation=0.85, value=0.8):
+    """A plant whose copies differ: greener, yellower or darker, one from the next."""
+    return s.leaves(s.tinted(kit.grab(asset, names), (saturation * 0.7, saturation), (value * 0.55, value * 1.1), (0.47, 0.505)))
+
+
+bilberry = grown("shrub_04", [f"shrub_04_{k}_LOD0" for k in "abcd"], 0.9, 0.55)
+spread("bilberry", bilberry, 3800, 3.0, 45, 0.35, 1.0, s.Wander(1.7, 12), 0.3, 0.03, 0.3, 0.3)
+spread("periwinkle", grown("periwinkle_plant", [f"periwinkle_plant_0{k}_LOD1" for k in range(1, 7)], 0.8, 0.6), 2600, 2.6, 30, 0.5, 1.3, s.Wander(1.3, 41), 0.15, 0.02, 0.3, 0.55)
+spread("celandine", grown("celandine_01", [f"celandine_01_geonodes_{k}_LOD1" for k in "abcde"], 0.8, 0.6), 1800, 2.6, 26, 0.6, 1.5, s.Wander(1.1, 42), 0.1, 0.02, 0.25, 0.6)
+spread("nettles", grown("nettle_plant", [f"nettle_plant_{k}_LOD1" for k in ("tall_a", "tall_b", "small_a", "small_b")], 0.8, 0.6), 700, 3.4, 40, 0.4, 0.9, s.Wander(1.9, 43), 0.5, 0.02, 0.2, 0.8)
 grass = s.leaves(kit.grab("grass_medium_01", [f"grass_medium_01_{k}_LOD0" for k in ("tall_a", "tall_b", "tall_c", "mid_c", "small_a", "small_b")]))
-spread("grass", grass, 42000, 2.4, 48, 0.6, 1.2, s.Wander(1.6, 13), 0.1, 0.01, 0.2, 0.0)
+spread("grass", grass, 34000, 2.4, 48, 0.4, 1.0, s.Wander(1.6, 13), 0.1, 0.01, 0.3, 0.45)
 spread("far grass", grass, 30000, 9, 60, 0.9, 2.0, s.Wander(3, 17), 0.3, 0.01, 0.2, -0.3, 0.4)
-twigs = kit.grab("dry_branches_medium_01", [f"dry_branches_medium_01_{k}" for k in "abc"])
-spread("twigs", twigs, 70, 3, 24, 0.5, 1.0, s.Wander(3, 14), 0.2, 0.0, 0.1, 0.0)
 
 # what the firs have dropped: on the ground, and on the stones as well
 lies = s.Map("lies", (solid,), X0, Y0, CELL)
@@ -147,25 +165,26 @@ def on_top(x, y):
 
 x, y = s.sow(110000, 2.5, 26, 0.62, 1.2)
 ok = beside(x, y, 0.0) | (on_top(x, y) > ground(x, y) + 0.25)
-s.litter("dropped", on_top, x[ok], y[ok], 0.8, 0.0028)
+s.litter("dropped", on_top, x[ok], y[ok], 0.8, 0.004)
 # ---- the trees
-bark = kit.grab("fir_tree_01", [f"fir_tree_01_{k}_LOD0" for k in "ab"])
-for name, x, y, size, turn in (("a", -5.1, 9.0, 1.5, 0.4), ("b", 5.0, 8.2, 1.45, 2.0), ("a", 4.0, 14.5, 1.5, 4.0), ("a", -4.6, 16.5, 1.6, 3.3)):
-    o = s.link(bark["ab".index(name)].copy())
+trunk = kit.grab("fir_tree_01", ["fir_tree_01_b_LOD0"])[0]
+bark = kit.grab("fir_tree_01", [f"fir_tree_01_{k}_LOD1" for k in "ab"])
+for x, y, size, turn in ((-5.1, 9.0, 1.5, 0.4), (5.0, 8.2, 1.45, 2.0), (4.0, 14.5, 1.25, 4.0), (-4.6, 16.5, 1.7, 3.3)):
+    o = s.link(trunk.copy())
     o.location, o.scale, o.rotation_euler = (x, y, float(ground(np.array(x), np.array(y))) - 0.15), (size,) * 3, (0.02, 0.02, turn)
-n, thin = 1500, s.Wander(9, 21)
-x, y = rng.uniform(-75, 75, n * 3), rng.uniform(-14, 100, n * 3)
+n, thin = 2600, s.Wander(9, 21)
+x, y = rng.uniform(-90, 90, n * 3), rng.uniform(-14, 135, n * 3)
 ok = (np.abs(x - middle(np.clip(y, 0, 30))) > np.where(y > 32, 0.0, 3.4)) & ((y > 17) | (np.abs(x) > 6.5)) & (y > np.abs(x) * 0.6 - 14)
 # the sun comes in over the stream: thin the wood along its way
 aside = (x - 0.3) * math.cos(math.radians(SUN)) + (y - 7) * math.sin(math.radians(SUN))
 along = -(x - 0.3) * math.sin(math.radians(SUN)) + (y - 7) * math.cos(math.radians(SUN))
-ok &= ~((np.abs(aside) < 4.6) & (along > 0) & (along < 27))
-ok &= ~((y > 0) & (y < 60) & (thin(x, y) > 0.25))  # and other gaps, for shafts
+ok &= ~((aside > -8.0) & (aside < 4.6) & (along > 0) & (along < 27))
+ok &= ~((y > 0) & (y < 60) & (thin(x, y) > 0.05))  # and other gaps, for shafts
 x, y = x[ok][:n], y[ok][:n]
 far = y > 24
 old = lambda k: np.clip(rng.normal(1.35, 0.33, k), 0.45, 2.0)  # noqa: E731  all ages, some leaning
 kit.scatter("wood", bark, np.stack([x, y, ground(x, y) - 0.5], -1)[~far], old((~far).sum()), [1, 1], 0.045)
-mixed = kit.grab("fir_tree_01", [f"fir_tree_01_{k}_LOD1" for k in "abc"]) + kit.grab("pine_tree_01", [f"pine_tree_01_{k}_LOD1" for k in "ab"])
+mixed = kit.grab("fir_tree_01", [f"fir_tree_01_{k}_LOD1" for k in "abc"]) + kit.grab("pine_tree_01", [f"pine_tree_01_{k}_LOD2" for k in "ab"])
 kit.scatter("far wood", mixed, np.stack([x, y, ground(x, y) - 0.5], -1)[far], old(far.sum()), [3, 3, 3, 1, 1], 0.05)
 # half-grown firs between them, their branches down to the ground
 half_grown = kit.grab("fir_sapling_medium", [f"fir_sapling_medium_{k}_LOD1" for k in "abc"])
@@ -179,12 +198,12 @@ spread("young", young, 420, 7, 70, 0.8, 1.9, s.Wander(5, 15), 1.2, 0.03, 0.04, 0
 fallen_ = kit.grab("dead_tree_trunk_02", ["dead_tree_trunk_02_LOD0"]) + kit.grab("dead_tree_trunk", ["dead_tree_trunk"])
 for m in {m for o in fallen_ for m in o.data.materials}:
     s.mossy(s.Paint("", m), 0.42, tint=(0.62, 0.60, 0.42), worn=0.5)
-for k, x, y, size, turn, tip in ((0, 5.0, 11.4, 1.3, 0.35, 0.10), (1, -3.6, 12.0, 1.6, -0.5, -0.12), (1, 3.6, 19.0, 1.9, 0.9, 0.06), (1, -5.5, 22.0, 2.2, 0.3, 0.05), (1, 7.5, 24.0, 2.4, -0.4, 0.08), (0, -7.0, 28.0, 1.5, 2.4, 0.1)):
+for k, x, y, size, turn, tip in ((0, 5.0, 11.4, 1.3, 0.35, 0.10), (1, 3.6, 19.0, 1.9, 0.9, 0.06), (1, -5.5, 22.0, 2.2, 0.3, 0.05), (1, 7.5, 24.0, 2.4, -0.4, 0.08), (0, -7.0, 28.0, 1.5, 2.4, 0.1)):
     o = s.link(fallen_[k].copy())
     o.parent = None
     o.location, o.scale, o.rotation_euler = (x, y, float(ground(np.array(x), np.array(y))) + 0.05), (size,) * 3, (0.0, tip, turn)
 
-s.focus(8.0, 2.8)
+s.focus(7.5, 7.0)
 s.light_up(
     light,
     ("kloofendal_28d_misty_puresky", SUN, 50, 15.0, (1, 0.86, 0.68), 4.4),

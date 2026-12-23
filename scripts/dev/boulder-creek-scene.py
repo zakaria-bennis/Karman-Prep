@@ -118,8 +118,8 @@ for at, drop in STEPS:
         bed_.stone(c + t * w + rng.normal(0, 0.15), at + rng.normal(0.05, 0.3), size, 0.28)
 bed_.pack(90, 1.0, 1.9, 6.0, 48, -1.2, 2.4, 0.85, 0.2)
 bed_.pack(260, 0.5, 1.0, 4.5, 45, -2.4, 2.0, 0.82, 0.17)
-bed_.pack(620, 0.25, 0.5, 3.0, 36, -2.8, 1.7, 0.78, 0.14)
-bed_.pack(1100, 0.12, 0.25, 2.7, 20, -2.9, 1.5, 0.75, 0.12)
+bed_.pack(760, 0.25, 0.5, 2.8, 36, -2.8, 2.6, 0.78, 0.14)
+bed_.pack(1500, 0.12, 0.25, 2.6, 20, -2.9, 2.6, 0.75, 0.12)
 
 CELL, X0, Y0 = 0.055, -7.0, 0.6
 gy, gx = np.meshgrid(Y0 + np.arange(816) * CELL, X0 + np.arange(290) * CELL, indexing="ij")
@@ -136,7 +136,7 @@ under = 1 - smooth(-0.4, 0.45, np.abs(x - middle(y)) - half(y) + 0.4 * small(x, 
 z = ground(x, y) + smooth(60, 15, y) * (s.lay(dirt, x, y, 2.4) - 0.5) * 0.065 * (0.35 + 0.65 * under)
 land = s.sheet("land", x, y, z, [("bed", under), ("wild", 0.6 * mid(x + 9, y) + 0.4 * big(x, y + 5))])
 p = s.Paint("land")
-turf = p.mix(p.step(p.number("wild"), -0.7, 0.7), p.tone(p.scan("forest_leaves_02", "diff", 2.4), 0.8, 0.42), p.tone(p.scan("rocks_ground_09", "diff", 2.2), 0.9, 0.34))
+turf = p.mix(p.step(p.number("wild"), -0.7, 0.7), p.tone(p.scan("forest_floor", "diff", 1.6), 0.7, 0.42), p.tone(p.scan("rocks_ground_09", "diff", 2.2), 0.9, 0.34))
 gravel = p.tone(p.scan("ganges_river_pebbles", "diff", 2.4), 0.5, 0.72)
 p.put(p.mix(p.step(p.number("bed"), 0.25, 0.75), turf, gravel), p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value = 0.92
@@ -176,10 +176,10 @@ x, y = s.sow(150, 7.0, 70, 0.75, 2)
 ok = beside(x, y, 2.0)
 s.plant("young", young, x[ok], y[ok], ground(x[ok], y[ok]) - 0.03, 0.8, 2.4, None, 0.04)
 # their second-closest versions: the closest would not leave the machine room to breathe
-middle_ = kit.grab("pine_tree_01", [f"pine_tree_01_{k}_LOD1" for k in "ab"]) + kit.grab("fir_tree_01", [f"fir_tree_01_{k}_LOD1" for k in "abc"])
+middle_ = kit.grab("pine_tree_01", ["pine_tree_01_b_LOD1", "pine_tree_01_a_LOD2"]) + kit.grab("fir_tree_01", [f"fir_tree_01_{k}_LOD1" for k in "abc"])
 s.tinted(middle_[:2], 0.8, 0.95, 0.52)  # the pine's scan is of a dry one
 near = [middle_[k] for k in (0, 1, 2, 3, 4)]
-for x, y, size, k, turn in ((-9.5, 15.5, 1.05, 0, 0.4), (-12.5, 20.0, 1.25, 1, 2.0), (12.5, 19.0, 1.15, 2, 1.0), (-8.8, 27.0, 1.0, 3, 1.0), (14.0, 27.0, 1.3, 0, 4.0), (16.5, 23.0, 1.0, 4, 0.0), (-15.5, 29.0, 1.4, 2, 5.0)):
+for x, y, size, k, turn in ((-9.5, 15.5, 1.05, 0, 0.4), (-12.5, 20.0, 1.25, 0, 2.0), (12.5, 19.0, 1.15, 2, 1.0), (-8.8, 27.0, 1.0, 3, 1.0), (14.0, 27.0, 1.3, 0, 4.0), (16.5, 23.0, 1.0, 4, 0.0), (-15.5, 29.0, 1.4, 2, 5.0)):
     o = s.link(near[k].copy())
     o.location, o.scale, o.rotation_euler = (x, y, float(ground(np.array(x), np.array(y))) - 0.3), (size,) * 3, (0.02, 0.02, turn)
 x, y = s.sow(1500, 32, 240, 0.75, 4)
@@ -207,7 +207,7 @@ ok = (measured(SLANT, x, y) < 37 + 6 * patch) & (h < 390 + 80 * patch) & (patch 
 s.plant("slopes", far, x[ok], y[ok], h[ok] - 0.6, 0.7, 1.4, [1, 1, 1, 2, 2, 2], 0.02)
 
 rocks.moss("moss", 500000, 16, level, (0.9, 2.0), 0.75)
-s.focus(11.0, 4.0)
+s.focus(11.0, 7.0)
 s.light_up(
     light,
     ("kloofendal_48d_partly_cloudy_puresky", -68, 38, 10.0, (1, 0.90, 0.76), 3.4),

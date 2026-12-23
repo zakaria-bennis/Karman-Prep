@@ -240,6 +240,8 @@ class Map:
 class Rocks:
     """Scanned rocks placed one by one, remembered so the water can run around them."""
 
+    TUFT = 10  # strands of moss that grow as one
+
     def __init__(self):
         self.kinds, self.placed, self.whole = {}, [], []
 
@@ -311,7 +313,8 @@ class Rocks:
         q = q[q[:, 2] > level.at(0, q[:, 0], q[:, 1]) + 0.05]
         strands = [f"moss_strand_{k}_LOD0" for k in ("tall_a", "tall_b", *"abcdefghij")]
         kinds = tinted(kit.grab("moss_01", strands), 0.85, 0.85, 0.495)
-        return plant(name, kinds, q[:, 0], q[:, 1], q[:, 2] - 0.003, *high, None, 0.5)
+        q = q[:: self.TUFT]
+        return plant(name, tufts(kinds, self.TUFT, 0.022), q[:, 0], q[:, 1], q[:, 2] - 0.003, *high, None, 0.35)
 
     def over(self, ground, x0, y0, cell):
         """The ground's heights with the rocks standing on it."""
@@ -363,10 +366,14 @@ class Bed:
 
 def varied(p, saturation=(0.3, 0.7), value=(0.5, 1.0), hue=(0.49, 0.51)):
     """Every stone its own: lighter or darker, grayer or browner than the scan it came from."""
+    p.put(p.tone(p.current("Base Color"), *each(p, saturation, value, hue)), p.body.inputs["Base Color"])
+
+
+def each(p, *ranges):
+    """A number between two for every copy of a thing, or the same one for all if only one is given."""
     r = p.node("ShaderNodeObjectInfo").outputs["Random"]
     more = lambda k, a, b: p.sum("ADD", a, p.sum("MULTIPLY", p.sum("FRACT", p.sum("MULTIPLY", r, k)), b - a))  # noqa: E731
-    c = p.tone(p.current("Base Color"), more(7.31, *saturation), more(1.0, *value), more(13.7, *hue))
-    p.put(c, p.body.inputs["Base Color"])
+    return [more(k, *v) if isinstance(v, tuple) else v for k, v in zip((7.31, 1.0, 13.7), ranges)]
 
 
 def of_many(p, scans, metres=0.8, strength=0.75):
@@ -595,6 +602,31 @@ def plant(name, objects, x, y, z, low, high, weights=None, lean=0.08):
     return kit.scatter(name, objects, np.stack([x, y, z], -1), size, weights or [1] * len(objects), lean)
 
 
+def tufts(objects, strands, reach, n=8, seed=5):
+    """Small plants grown together into `n` tufts of so many `strands`: one thing to keep in mind instead of dozens."""
+    import bmesh
+    from mathutils import Euler, Matrix
+
+    r, made = np.random.default_rng(seed), []
+    for k in range(n):
+        b = bmesh.new()
+        for _ in range(strands):
+            start = len(b.verts)
+            b.from_mesh(objects[r.integers(len(objects))].data)
+            b.verts.ensure_lookup_table()
+            away, way = reach * math.sqrt(r.uniform()), r.uniform(0, 2 * math.pi)
+            turn = Matrix.Translation((away * math.cos(way), away * math.sin(way), -0.004 * r.uniform())) @ Euler((*r.normal(0, 0.4, 2), r.uniform(0, 6.3))).to_matrix().to_4x4()
+            bmesh.ops.transform(b, matrix=turn @ Matrix.Scale(r.uniform(0.6, 1.35), 4), verts=b.verts[start:])
+        m = bpy.data.meshes.new(f"tuft {k}")
+        b.to_mesh(m)
+        b.free()
+        for material in objects[0].data.materials:
+            m.materials.append(material)
+        m.polygons.foreach_set("use_smooth", np.ones(len(m.polygons), bool))
+        made.append(link(bpy.data.objects.new(f"tuft {k}", m)))
+    return made
+
+
 def litter(name, ground, x, y, needles=1.0, twigs=0.02, stones=0.0):
     """What lies about under trees: dry needles, twigs and small stones, at these places (each a share of them)."""
     kinds = (
@@ -610,18 +642,20 @@ def litter(name, ground, x, y, needles=1.0, twigs=0.02, stones=0.0):
             found = kit.grab(asset, names)
             if "needle" in names[0]:
                 tinted(found, 0.62, 0.42)
+            if "branches" in names[0]:
+                tinted(found, 0.8, 0.40)
             plant(f"{name} {asset}", found, x[ok], y[ok], ground(x[ok], y[ok]) + up, low, high, None, lean)
 
 
 def tinted(objects, saturation=1.0, value=1.0, hue=0.5):
-    """Turns a plant's leaf colour a little: a season, or a softer green than the scan's."""
+    """Turns a plant's leaf colour a little: a season, or a softer green than the scan's. Pairs: a range, copy by copy."""
     done = set()
     for m in {m for o in objects for m in o.data.materials if m and m.use_nodes}:
         p = Paint("", m)
         for n in [n for n in p.t.nodes if n.type == "TEX_IMAGE" and n.image and n.image.colorspace_settings.name == "sRGB" and "alpha" not in n.image.name]:
             for l in list(n.outputs[0].links):
                 to = l.to_socket
-                p.t.links.new(p.tone(n.outputs[0], saturation, value, hue), to)
+                p.t.links.new(p.tone(n.outputs[0], *each(p, saturation, value, hue)), to)
         done.add(m.name)
     return objects
 
