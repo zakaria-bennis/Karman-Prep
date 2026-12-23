@@ -32,7 +32,7 @@ patch = desert.map_coordinates(slow, [y * 2.2 % 512, x * 2.2 % 512], order=1, mo
 again = desert.map_coordinates(slow, [y * 5.3 % 512, x * 5.3 % 512 + 200], order=1, mode="wrap")
 # ripples everywhere but on the slip faces, where sand slides, and fainter here and there
 ripple = np.clip((33 - steep) / 6, 0, 1) * np.clip(0.72 + 0.3 * patch, 0.45, 1.15)
-sand = desert.sheet("sand", x, y, z, [("ripple", ripple), ("which", np.clip(0.5 + patch * 1.4, 0, 1)), ("other", np.clip(0.5 + again * 1.4, 0, 1))])
+sand = desert.sheet("sand", x, y, z, [("afar", np.clip((np.hypot(x, y) - 45) / 90, 0, 1) * ripple), ("ripple", ripple), ("which", np.clip(0.5 + patch * 1.4, 0, 1)), ("other", np.clip(0.5 + again * 1.4, 0, 1))])
 
 p = desert.Paint("sand")
 WIND = 0.62  # the ripples lie across the wind
@@ -49,7 +49,7 @@ p.body.inputs["Roughness"].default_value = 0.9
 p.body.inputs["Specular IOR Level"].default_value = 0.15
 wide = p.bump(p.scan("Ground093A", "disp", 23, 1.1), 0.012)
 # broader ripples of coarser sand among the fine ones: what is left to see of them from far off
-wide = p.bump(p.scan("Ground098", "disp", 7.4, WIND + 0.1, long=1.6), 0.050, p.sum("MULTIPLY", p.number("ripple"), 0.8), wide)
+wide = p.bump(p.scan("Ground098", "disp", 7.4, WIND + 0.1, long=1.6), 0.034, p.number("afar"), wide)
 p.put(p.bump(waves, 0.019, p.number("ripple"), wide), p.body.inputs["Normal"])
 sand.data.materials.append(p.m)
 

@@ -55,7 +55,8 @@ if count:
     # and the eye loses what lies in shadow: a steeper curve on the land
     level = np.median(grey[~sky]) * 1.25
     night = np.where(sky[..., None], night, night * np.clip(grey / level, 0.02, 4) ** 0.22)
-    smooth = np.stack([gaussian_filter(np.where(sky, night[..., k], night[sky][:, k].mean()), 9 * w / 1920) for k in range(3)], -1)
+    share = gaussian_filter(sky.astype("f4"), 9 * w / 1920) + 1e-4  # only sky counts, or the land would leave a rim on it
+    smooth = np.stack([gaussian_filter(np.where(sky, night[..., k], 0), 9 * w / 1920) / share for k in range(3)], -1)
     night = np.where(sky[..., None], np.minimum(night, smooth * 1.02) * deep, night)
     r = np.random.default_rng(12)
     y, x = r.uniform(0, h * 0.7, count), r.uniform(0, w, count)

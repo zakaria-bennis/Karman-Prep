@@ -27,9 +27,15 @@ vec2 breeze(vec2 at, float far, float reach) {
   float beat = sin(uTime * 1.7 + at.x * 70. + at.y * 40.) * (.5 + gust);
   return at + near * vec2(gust * .0040 + small * .0032 + beat * .00045, small * .0011);
 }
-// air between the eye and a thing, thinner higher up
-vec3 air(vec3 light, vec3 dir, float far, vec3 haze, float thick) {
-  float land = 1. - step(50000., far);
+// air between the eye and a thing, thinner higher up. A point on the skyline is part ridge, part sky: it takes the
+// ridge's air, or the ridge would wear a dark thread
+vec3 air(vec3 light, vec2 at, vec3 dir, vec3 haze, float thick) {
+  vec2 one = 1. / uPlate;
+  float d = texture(uDepth, at).r;
+  if (d > .985) d = min(min(texture(uDepth, at + vec2(one.x, 0.)).r, texture(uDepth, at - vec2(one.x, 0.)).r),
+                        min(texture(uDepth, at + vec2(0., one.y)).r, texture(uDepth, at - vec2(0., one.y)).r));
+  float far = NEAR * exp(d * log(FAR / NEAR));
+  float land = 1. - smoothstep(43000., 58000., far); // soft, or a far ridge would show its steps against the sky
   return mix(light, haze, (1. - exp(-far * thick)) * land * exp(-max(dir.z, 0.) * 6.));
 }
 // where a point of the ground is, in metres, turned so that x runs along the wind (an angle from the right)

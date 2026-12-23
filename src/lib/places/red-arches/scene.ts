@@ -14,7 +14,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float high = uEye + dir.z * far, roll = noise(p * .00016 - vec2(uTime * .0009, uTime * .0003));
   float mist = beyond * land * smoothstep(-90., -420., high) * smoothstep(.30, .75, roll) * .42;
   light = mix(light, mix(vec3(.046, .064, .096), vec3(.80, .66, .58), uLight), mist);
-  return air(light, dir, far, mix(vec3(.036, .052, .080), vec3(.62, .60, .63), uLight), .000055);
+  return air(light, at, dir, mix(vec3(.036, .052, .080), vec3(.62, .60, .63), uLight), .000055);
 }
 `;
 

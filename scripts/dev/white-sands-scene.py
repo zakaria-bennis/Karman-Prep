@@ -7,7 +7,7 @@ public/places/white-sands/CREDITS.md names them all.
     python scripts/dev/places/assets.py 4k aerial_ground_rock
     python scripts/dev/places/assets.py 8k mpumalanga_veld_puresky qwantani_moonrise_puresky
     for l in day night; do python scripts/dev/white-sands-scene.py $l /tmp/white/white-sands-$l.exr 1920 1200 72; done
-    python scripts/dev/deserts-plate.py white-sands /tmp/white 4.6 -3 30 1.35 0.6
+    python scripts/dev/deserts-plate.py white-sands /tmp/white 4.6 -3 30 1.35 0.42
 """
 import importlib
 import os
@@ -35,7 +35,7 @@ steep = land.slope(x, y)
 patch = desert.map_coordinates(desert.soft((512, 512), 14, 3), [y * 2.4 % 512, x * 2.4 % 512], order=1, mode="wrap")
 ripple = np.clip((31 - steep) / 8, 0, 1) * np.clip(0.75 + 0.3 * patch, 0.3, 1.15)
 rock = np.clip((y - 9000) / 9000, 0, 1) * np.clip((z + (y / 1000) ** 2 * 0.067 - 12) / 60 + 0.4, 0, 1)
-sand = desert.sheet("sand", x, y, z, [("ripple", ripple), ("which", np.clip(0.5 + patch * 1.4, 0, 1)), ("rock", rock)])
+sand = desert.sheet("sand", x, y, z, [("afar", np.clip((np.hypot(x, y) - 30) / 70, 0, 1) * ripple), ("ripple", ripple), ("which", np.clip(0.5 + patch * 1.4, 0, 1)), ("rock", rock)])
 
 p = desert.Paint("sand")
 WIND = 1.02
@@ -51,8 +51,8 @@ p.body.inputs["Roughness"].default_value = 0.85
 p.body.inputs["Specular IOR Level"].default_value = 0.2
 wide = p.bump(broad, 0.02)
 # broader ripples of coarser sand among the fine ones: what is left to see of them from far off
-wide = p.bump(p.scan("Ground092A", "disp", 7.8, WIND + 0.1, long=1.6), 0.040, p.sum("MULTIPLY", p.number("ripple"), 0.7), wide)
-p.put(p.bump(waves, 0.026, p.number("ripple"), wide), p.body.inputs["Normal"])
+wide = p.bump(p.scan("Ground092A", "disp", 7.8, WIND + 0.1, long=1.6), 0.026, p.number("afar"), wide)
+p.put(p.bump(waves, 0.021, p.number("ripple"), wide), p.body.inputs["Normal"])
 sand.data.materials.append(p.m)
 
 if light == "night":
