@@ -24,11 +24,15 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float w = wet(at);
   light = mix(light, mix(vec3(.012, .019, .030), vec3(.42, .46, .50), uLight), w * breath(at, far) * .07);
   // evening mist lying low on the water, at one distance so that nothing behind it shows in its shape
+  // the smoothed distance, so it wraps the thin stalks instead of breaking them into specks
+  float deep = min(mix(far, soft(at), .75), 70.);
   float height = uEye + dir.z * min(far, 60.);
-  float roll = noise(vec2(at.x * .7 - uTime * .0014, .3 + height * .020)) * .62
-             + noise(vec2(at.x * 1.9 + uTime * .0026, .7 + height * .05 - uTime * .0015)) * .38;
-  float mist = smoothstep(14., 58., far) * smoothstep(.26, .74, roll) * exp(-max(height, 0.) / 1.5) * .45;
-  return mix(light, mix(vec3(.050, .066, .088), vec3(.95, .82, .68), uLight), mist);
+  float slow = noise(vec2(at.x * .9 - uTime * .0014, .3 + height * .012));
+  float torn = noise(vec2(at.x * 3.1 - uTime * .0037, .7 + height * .085 - uTime * .0022));
+  float top = .35 + 3.2 * slow * slow;
+  float mist = smoothstep(9., 62., deep) * smoothstep(.22, .85, slow * .55 + torn * .45)
+    * exp(-max(height, 0.) / top) * .46;
+  return mix(light, mix(vec3(.030, .050, .088), vec3(.95, .82, .68), uLight), mist);
 }
 `;
 
