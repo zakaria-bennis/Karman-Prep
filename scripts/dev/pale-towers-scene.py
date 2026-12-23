@@ -49,9 +49,9 @@ def snow(x, y, z, flat):
 p = h.true_rock("granite", (0.150, 0.140, 0.128), (0.265, 0.246, 0.222), (0.255, 0.180, 0.112), (0.34, 0.318, 0.285), stains=0.85, scale=0.55)
 turf = p.tone(p.mix(0.5, p.scan("aerial_grass_rock", "diff", 24, 0.3), p.scan("aerial_grass_rock", "diff", 90, 1.3)), 0.72, 0.36, (0.92, 0.98, 0.72))
 c = p.mix(p.ramp(p.sum("ADD", p.number("grass"), p.sum("MULTIPLY", 0.9, p.sum("SUBTRACT", p.noise(4, 7, 0.68, 30), 0.5))), 0.38, 0.56), p.colour, turf)
-white = p.ramp(p.sum("ADD", p.number("lie"), p.sum("MULTIPLY", 1.3, p.sum("SUBTRACT", p.noise((6, 6, 12), 6, 0.65, 31), 0.5))), -0.06, 0.08)
+white = p.snowed(p.number("lie"), 0.66, 2.4)
 p.finish(p.mix(white, c, (0.70, 0.725, 0.75)), p.node("ShaderNodeMix", white, p.height, p.sum("MULTIPLY", 0.8, p.noise(5, 5, 0.55, 32))).outputs[0])
-rock = ((4.5, "marble_cliff_03", 150), (2.4, "marble_cliff_05", 62), (1.2, "marble_cliff_03", 25), (0.6, "marble_cliff_01", 10))
+rock = ((8, "marble_cliff_05", 260), (5, "marble_cliff_01", 110), (3, "marble_cliff_03", 48), (1.6, "marble_cliff_01", 21), (0.8, "marble_cliff_03", 9))
 walls = dict(rock=rock, raw=0.12, face=-0.05, fill=0.01, more=lambda x, y, z, flat: [("grass", grass(x, y, z, flat)), ("lie", snow(x, y, z, flat))])
 h.mountains(land, "foot", 520, 1400, HALF, p, rows=1500, cols=2200, much=lambda x, y: smooth(520, 700, y), **walls)
 # the walls are seen square on: rows near enough together to climb them in even steps

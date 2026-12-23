@@ -250,6 +250,17 @@ class Paint:
         size = min(metres) if isinstance(metres, tuple) else metres
         return self.ramp(v.outputs[0], wide / size, 0.25 * wide / size)
 
+    def snowed(self, lie, level=0.47, share=1.25, small=0.55):
+        """Where snow covers the rock, 0 to 1. It answers to the broken surface itself, from gullies down to ledges no
+        wider than a boot; `lie`: how well the land at large would hold it (0: hardly), `level`: how flat a ledge must be,
+        `small`: how much the smallest shapes count. Too much of that is a sprinkle; the great gullies must stay clean."""
+        up = self.node("ShaderNodeSeparateXYZ", self.node("ShaderNodeNewGeometry").outputs["Normal"]).outputs[2]
+        beds = self.sum("SUBTRACT", self.noise((7, 7, 1.7), 5, 0.70, 30), 0.5)
+        ragged = self.sum("SUBTRACT", self.noise((3.2, 3.2, 8), 5, 0.70, 31), 0.5)
+        lie = self.sum("ADD", self.sum("MULTIPLY", share, lie), self.sum("MULTIPLY", 3.6, self.sum("SUBTRACT", up, level)))
+        lie = self.sum("ADD", lie, self.sum("ADD", self.sum("MULTIPLY", 2.6 * small, beds), self.sum("MULTIPLY", 2.0 * small, ragged)))
+        return self.ramp(lie, -0.12, 0.16)
+
     def ramp(self, v, low, high, to_low=0.0, to_high=1.0):
         n = self.node("ShaderNodeMapRange", v, low, high, to_low, to_high)
         n.interpolation_type = "SMOOTHSTEP"

@@ -27,19 +27,24 @@ land.finer("huntington")
 def snow(x, y, z, flat):
     """How sure the snow is here: above 0 it lies. Gullies and shelves hold it; ribs and the steepest walls shed it."""
     up = land.above(z)
-    lie = np.interp(flat, [0.22, 0.36, 0.50, 0.66, 0.85], [-2.6, -1.5, -0.65, 0.25, 1.7])
-    lie = lie + np.clip(land.hollow(x, y, 9) / 2.6, -1.5, 1.5) + np.clip(land.hollow(x, y, 34) / 13, -1.2, 1.2)
+    lie = np.interp(flat, [0.22, 0.36, 0.50, 0.66, 0.85], [-2.9, -1.9, -0.8, 0.35, 2.2])
+    lie = lie + np.clip(land.hollow(x, y, 11) / 2.0, -2.0, 2.4) + np.clip(land.hollow(x, y, 36) / 9, -1.8, 2.2)
     return lie + 0.35 * patches(x, y, 300, 1) + 0.25 * patches(x, y, 60, 2) + np.interp(up, [500, 1100, 2000, 3600], [-2.4, -0.7, 0.05, 0.25])
 
 
+def ledges(x, y, z, p, n):
+    """The beds this face is built of: they dip to one side, stand out as ledges, and hold the snow in long lines."""
+    wall = 1 - smooth(0.66, 0.88, n[..., 2])
+    tilt = z - 0.38 * x + 0.12 * y + 30 * patches(x, y, 420, 25) + 5 * patches(x, y, 70, 26)
+    out = 0
+    for apart, deep, seed in ((64, 9.0, 27), (24, 4.2, 28), (9, 1.8, 29)):
+        step = (tilt / apart) % 1
+        out = out + deep * (step - smooth(0.80, 1.0, step)) * smooth(-0.5, 0.7, patches(x, y, 330, seed))
+    return out * wall
+
+
 p = h.true_rock("granite", (0.055, 0.052, 0.050), (0.130, 0.121, 0.112), (0.185, 0.130, 0.088), (0.21, 0.198, 0.182), stains=0.5, scale=0.8)
-# the snow answers to the broken surface itself, from gullies to ledges no wider than a boot
-up = p.node("ShaderNodeSeparateXYZ", p.node("ShaderNodeNewGeometry").outputs["Normal"]).outputs[2]
-beds = p.sum("SUBTRACT", p.noise((7, 7, 1.7), 5, 0.70, 30), 0.5)
-ragged = p.sum("SUBTRACT", p.noise((3.2, 3.2, 8), 5, 0.70, 31), 0.5)
-lie = p.sum("ADD", p.sum("MULTIPLY", 0.62, p.number("lie")), p.sum("MULTIPLY", 4.2, p.sum("SUBTRACT", up, 0.47)))
-lie = p.sum("ADD", lie, p.sum("ADD", p.sum("MULTIPLY", 2.6, beds), p.sum("MULTIPLY", 2.0, ragged)))
-cover = p.ramp(lie, -0.12, 0.16)
+cover = p.snowed(p.number("lie"))
 white = p.mix(p.ramp(p.noise(40, 6, 0.6, 32), 0.35, 0.65), (0.74, 0.77, 0.80), (0.86, 0.87, 0.88))
 # runnels where loose snow has slid, and the wind's own small waves
 runs = p.sum("ADD", p.sum("MULTIPLY", 1.5, p.noise((5.5, 5.5, 130), 5, 0.6, 33)), p.sum("MULTIPLY", 0.22, p.noise((2.6, 2.6, 14), 5, 0.55, 34)))
@@ -47,12 +52,12 @@ height = p.node("ShaderNodeMix", cover, p.height, p.sum("ADD", 0.5, runs)).outpu
 p.finish(p.mix(cover, p.colour, white), height, 0.7, 0.7)
 more = lambda x, y, z, flat: [("lie", snow(x, y, z, flat))]  # noqa: E731
 sides = dict(raw=0.35, face=0.0, more=more, fill=0.01)
-walls = dict(sides, face=-0.06, rock=((9, "marble_cliff_05", 610), (9, "marble_cliff_01", 190), (5.5, "marble_cliff_03", 82), (3.0, "marble_cliff_01", 36), (1.5, "marble_cliff_03", 15)))
+walls = dict(sides, calm=ledges, face=-0.06, rock=((9, "marble_cliff_05", 610), (9, "marble_cliff_01", 190), (5.5, "marble_cliff_03", 82), (3.0, "marble_cliff_01", 36), (1.5, "marble_cliff_03", 15)))
 h.mountains(land, "near", 260, 3900, HALF, p, rows=1500, cols=1700, **walls)
 # its face is seen nearly square on: rows close enough together to climb it in even steps
 h.mountains(land, "peak", 3860, 6500, HALF, p, rows=3400, cols=2500, **walls)
 h.mountains(land, "behind", 6420, 12000, HALF, p, rows=2400, cols=1800, **walls)
-h.mountains(land, "range", 11900, 56000, HALF, p, rows=2000, cols=1700, **dict(sides, rock=((38, "marble_cliff_03", 1100), (20, "marble_cliff_05", 430), (11, "marble_cliff_01", 170)), more=lambda x, y, z, flat: [("lie", snow(x, y, z, flat) - 1.5)]))
+h.mountains(land, "range", 11900, 56000, HALF, p, rows=2000, cols=1700, **dict(sides, rock=((38, "marble_cliff_03", 1100), (20, "marble_cliff_05", 430), (11, "marble_cliff_01", 170)), more=lambda x, y, z, flat: [("lie", snow(x, y, z, flat) - 1.2)]))
 
 if h.light == "night":
     kit.sky("qwantani_dusk_1_puresky", 128, 1.2, 1.9, (1, 0.40, 0.24), 0.13)
