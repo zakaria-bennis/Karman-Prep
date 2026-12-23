@@ -12,7 +12,9 @@ import {
   Scene,
   Vector2,
   Vector3,
+  Vector4,
 } from "three";
+import { WaterLoop } from "@/lib/places/loop";
 import { makeRenderer, picture, placeFile, texture, type LoadPlace } from "@/lib/places/kit";
 
 interface PlateInfo {
@@ -22,6 +24,10 @@ interface PlateInfo {
   width: number;
   height: number;
   top: { day: number; night: number };
+  /** Moving water, if the place has it: water-day.mp4 and water-night.mp4, as wide as the picture and as tall as
+   *  the band (top and bottom, 0 to 1), light written like the still's (root of light over `top`). Starts at the
+   *  still's own moment, repeats after `seconds`, and shows where the mask is. */
+  water?: { band: [number, number]; seconds: number };
 }
 
 export interface PlateSettings {
@@ -39,6 +45,17 @@ uniform sampler2D uDay, uNight, uDepth, uNoise;
 uniform vec2 uSize, uPlate;
 uniform float uTime, uLight, uEye, uPitch, uHalf, uTopDay, uTopNight;
 uniform vec3 uCam;
+#ifdef WATER
+uniform sampler2D uDayA, uDayB, uNightA, uNightB;
+uniform vec4 uFlow; // day: second player, shown; night: the same
+uniform vec2 uBand;
+vec3 water(sampler2D one, sampler2D two, vec2 at, vec2 flow, vec3 still) {
+  vec2 p = vec2(at.x, (at.y - uBand.x) / (uBand.y - uBand.x));
+  if (flow.y == 0. || p.y < 0. || p.y > 1.) return still;
+  vec3 film = mix(texture(one, p).rgb, texture(two, p).rgb, flow.x);
+  return mix(still, film, texture(uDepth, at).b);
+}
+#endif
 out vec4 colour;
 const float NEAR = 2., FAR = 60000.;
 // distance to the point at a place in the picture; smoothed, for the drift; and the place's own mask
@@ -82,6 +99,10 @@ void main() {
   }
   q = stir(q, z);
   vec3 a = texture(uDay, q).rgb, b = texture(uNight, q).rgb;
+#ifdef WATER
+  a = water(uDayA, uDayB, q, uFlow.xy, a);
+  b = water(uNightA, uNightB, q, uFlow.zw, b);
+#endif
   vec3 c = live(mix(b * b * uTopNight, a * a * uTopDay, uLight), q, dir, far(q));
   // a film's curve, then a little warmth in the lights and cool in the darks
   c *= 2.;
@@ -105,6 +126,10 @@ export const loadPlate =
     const maps = images.map((image, i) => texture(image, i === 3));
     maps.forEach((t) => (t.generateMipmaps = false));
     maps.forEach((t) => (t.minFilter = t.magFilter));
+    const flow = info.water;
+    const loops = flow
+      ? ["day", "night"].map((l) => new WaterLoop(placeFile(name, `water-${l}.mp4`), flow.seconds))
+      : [];
     const size = new Vector2();
     const cam = new Vector3();
     const uniforms = {
@@ -122,11 +147,19 @@ export const loadPlate =
       uTopDay: { value: info.top.day },
       uTopNight: { value: info.top.night },
       uCam: { value: cam },
+      ...(flow && {
+        uDayA: { value: loops[0].maps[0] },
+        uDayB: { value: loops[0].maps[1] },
+        uNightA: { value: loops[1].maps[0] },
+        uNightB: { value: loops[1].maps[1] },
+        uBand: { value: new Vector2(...flow.band) },
+      }),
+      uFlow: { value: new Vector4() },
     };
     const material = new RawShaderMaterial({
       glslVersion: GLSL3,
       uniforms,
-      defines: small ? { SMALL: 1 } : {},
+      defines: { ...(small && { SMALL: 1 }), ...(flow && { WATER: 1 }) },
       vertexShader: "in vec3 position; void main() { gl_Position = vec4(position.xy, 0., 1.); }",
       fragmentShader: HEAD + shader + MAIN,
       depthTest: false,
@@ -148,6 +181,11 @@ export const loadPlate =
           Math.sin(time * 0.061) * drift[1],
           (Math.sin(time * 0.083 + 1) * 0.6 - lean[1] * 0.4) * drift[2]
         );
+        if (flow) {
+          loops[0].tick(day > 0);
+          loops[1].tick(day < 1);
+          uniforms.uFlow.value.set(loops[0].mix, loops[0].shown, loops[1].mix, loops[1].shown);
+        }
         renderer.render(scene, eye);
       },
       finish: () => {
@@ -156,6 +194,7 @@ export const loadPlate =
       },
       dispose: () => {
         maps.forEach((t) => t.dispose());
+        loops.forEach((l) => l.dispose());
         quad.geometry.dispose();
         material.dispose();
         renderer.dispose();
