@@ -1,4 +1,4 @@
-/* Heather and wet rock under Buachaille Etive Mor (scripts/dev/highlands-scene.py). */
+/* Autumn moor and first snow under Buachaille Etive Mor (scripts/dev/highlands-scene.py). */
 import { OPEN_LAND } from "@/lib/places/meadows";
 import { loadPlate } from "@/lib/places/plate";
 

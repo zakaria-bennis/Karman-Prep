@@ -1,4 +1,5 @@
-"""The highlands: heather and wet rock under Buachaille Etive Mor, Glen Coe, on a clearing morning in August. True land: the
+"""The highlands: rust-red moor under Buachaille Etive Mor, Glen Coe, on a clearing morning at the end of October, the
+first snow on its ledges. True land: the
 mountain and its moor from Scotland's laser survey (1 m), its colours from above.
 
     python scripts/dev/places/assets.py 1k <the plants named in public/places/highlands/CREDITS.md>
@@ -53,11 +54,12 @@ broken = np.abs(z - m.gaussian_filter(z, 5)) + np.abs(lean - wide) * 0.03
 bare = np.clip((lean - 40) / 22 + (broken - 0.55) * 0.35, 0, 1) * np.clip((ahead - 700) / 400, 0, 1)
 scree = np.clip((wide - 24) / 9, 0, 1) * np.clip((0.62 - land.leafy(side, ahead)) / 0.2, 0, 1)
 # the true ribs, ledges and cracks, as far apart as the laser saw them, brought out as low sun and a sharp lens would
+broken_up = np.clip(0.45 + 0.5 * m.over(blot, side + z, ahead * 0.5 + z, 420) + 0.35 * m.over(small, side + 0.5 * z, z, 170), 0, 1.5)  # slabs here, shattered there
 ribs, edges = land.stands_out(side, ahead, 7), land.stands_out(side, ahead, 2.2)
-z += np.clip(bare * 1.8, 0, 1) * np.clip((3050 - ahead) / 250, 0, 1) * (np.clip(ribs, -4, 4) * 0.55 + np.clip(edges, -1.5, 1.5) * 0.9)
+z += np.clip(bare * 1.8, 0, 1) * np.clip((3050 - ahead) / 250, 0, 1) * (np.clip(ribs, -4, 4) * 0.16 + np.clip(edges, -1.5, 1.5) * 0.35 + broken_up * m.craggy(m.crags(smooth=45), side, ahead, z, ((95, 1.3), (31, 0.55))))
 ledge = np.clip((44 - m.slope(land, side, ahead, 1.6)) / 12, 0, 1)
 brooks, dry = brook(side, ahead), rises(side, ahead)
-turf = m.sheet("land", side, ahead, z, [("scree", scree), ("ledge", ledge), ("rib", np.clip(0.5 + ribs / 5 + edges / 3, 0, 1)), ("brook", brooks), ("dry", np.clip(0.5 + 0.5 * dry, 0, 1)), ("bare", bare), ("damp", np.clip(0.5 + m.hollow(land, side, ahead, 9) * 0.5, 0, 1)), ("blot", np.clip(0.5 + 0.24 * m.over(blot, side, ahead, 1300) + 0.2 * m.over(small, side, ahead, 420), 0, 1)), ("far", np.clip((ahead - 60) / 500, 0, 1))])
+turf = m.sheet("land", side, ahead, z, [("scree", scree), ("ledge", ledge), ("line", np.clip((z - 250) / 330, 0, 1)), ("rib", np.clip(0.5 + ribs / 5 + edges / 3, 0, 1)), ("brook", brooks), ("dry", np.clip(0.5 + 0.5 * dry, 0, 1)), ("bare", bare), ("damp", np.clip(0.5 + m.hollow(land, side, ahead, 9) * 0.5, 0, 1)), ("blot", np.clip(0.5 + 0.24 * m.over(blot, side, ahead, 1300) + 0.2 * m.over(small, side, ahead, 420), 0, 1)), ("far", np.clip((ahead - 60) / 500, 0, 1))])
 p = m.Paint("land")
 true = p.seen(land)
 fine, crack, coarse = p.relief("marble_cliff_05", 19, 2.1), p.relief("marble_cliff_05", 53, 0.4), p.relief("marble_cliff_05", 170, 1.1)
@@ -67,8 +69,8 @@ stone = p.tone(p.mix(0.5, p.scan("lichen_rock", "diff", 17, 0.3), p.scan("marble
 stone = p.mix(0.35, stone, p.tone(true, 0.5, 0.6, 0.95))
 stone = p.mix(0.9, stone, p.ramp(p.sum("ADD", p.sum("MULTIPLY", coarse, 0.4), p.sum("ADD", p.sum("MULTIPLY", crack, 0.35), p.sum("MULTIPLY", fine, 0.25))), (0.34, 0.26), (0.62, 1.08)), "MULTIPLY")
 # hollows: sphagnum and black peat; flats: deer grass; knolls: heather. And the true tones, from above
-moor = p.ramp(p.sum("ADD", p.number("dry"), p.sum("MULTIPLY", p.sum("SUBTRACT", p.number("blot"), 0.5), 0.45)), (0.10, (0.036, 0.031, 0.018)), (0.26, (0.080, 0.082, 0.024)), (0.42, (0.112, 0.100, 0.040)), (0.60, (0.138, 0.106, 0.050)), (0.74, (0.074, 0.050, 0.036)), (0.95, (0.060, 0.038, 0.038)))
-moor = p.mix(p.sum("MULTIPLY", p.number("far"), 0.45), moor, p.tone(true, 0.495, 1.1, 1.05))
+moor = p.ramp(p.sum("ADD", p.number("dry"), p.sum("MULTIPLY", p.sum("SUBTRACT", p.number("blot"), 0.5), 0.45)), (0.10, (0.036, 0.031, 0.018)), (0.26, (0.092, 0.074, 0.026)), (0.42, (0.150, 0.092, 0.034)), (0.60, (0.172, 0.108, 0.042)), (0.74, (0.082, 0.050, 0.032)), (0.95, (0.062, 0.038, 0.030)))
+moor = p.mix(p.sum("MULTIPLY", p.number("far"), 0.28), moor, p.tone(true, 0.44, 1.0, 1.05))
 for grain, low, high in ((tuft, 0.66, 1.2), (turfy, 0.70, 1.15)):
     moor = p.mix(1.0, moor, p.ramp(grain, (0.3, low), (0.7, high)), "MULTIPLY")
 moor = p.mix(1.0, moor, p.ramp(p.number("damp"), (0.3, 1.18), (0.85, 0.45)), "MULTIPLY")
@@ -81,7 +83,11 @@ rock = p.ramp(edge, (0.30, 0.0), (0.46, 1.0))
 # grass and heather hold on to every ledge; the cracks are wet and dark, the ribs dry and pale
 rock = p.sum("MULTIPLY", rock, p.sum("SUBTRACT", 1.0, p.sum("MULTIPLY", p.ramp(p.sum("ADD", p.number("ledge"), p.sum("MULTIPLY", p.sum("SUBTRACT", crack, 0.5), 0.7)), (0.35, 0.0), (0.65, 1.0)), 0.85)))
 stone = p.mix(1.0, stone, p.ramp(p.number("rib"), (0.18, (0.30, 0.30, 0.32)), (0.45, (0.82, 0.81, 0.80)), (0.62, (1.12, 1.08, 1.02)), (0.9, (1.42, 1.34, 1.24))), "MULTIPLY")
-p.put(p.mix(rock, moor, stone), p.body.inputs["Base Color"])
+# the first snow: on every true ledge and in the cracks from six hundred metres up, none where it is too steep to lie
+holds = p.sum("ADD", p.sum("MULTIPLY", p.number("ledge"), 0.55), p.sum("MULTIPLY", p.sum("SUBTRACT", 0.5, p.number("rib")), 0.55))
+holds = p.sum("ADD", holds, p.sum("ADD", p.sum("MULTIPLY", p.number("line"), 0.62), p.sum("MULTIPLY", p.sum("SUBTRACT", p.sum("ADD", crack, fine), 1.0), 0.42)))
+snow = p.ramp(holds, (0.74, 0.0), (0.86, 0.95))
+p.put(p.mix(snow, p.mix(rock, moor, stone), (0.78, 0.81, 0.86, 1)), p.body.inputs["Base Color"])
 p.put(p.ramp(p.number("brook"), (0.42, 0.85), (0.50, 0.12)), p.body.inputs["Roughness"])  # where the bed is full, water
 p.body.inputs["Specular IOR Level"].default_value = 0.35
 bump = p.node("ShaderNodeBump", p.sum("ADD", 0.35, p.sum("MULTIPLY", rock, 0.6)))
@@ -91,15 +97,15 @@ p.put(bump.outputs[0], p.body.inputs["Normal"])
 turf.data.materials.append(p.m)
 
 # ---- the moor at the eye's feet: heather, deer grass, moss between
-HEATHER, FADED = (0.36, 0.17, 0.29), (0.34, 0.22, 0.22)
+HEATHER, FADED = (0.235, 0.125, 0.105), (0.30, 0.17, 0.115)  # long over, brown in the seed
 CREAM = (0.52, 0.41, 0.23)
 kinds = {}
 for cut in (True, "flat"):  # far off, leaves need no holes cut in them
     kinds[cut] = dict(
         heather=m.leaves("wild_rooibos_bush", hue=0.52, sat=0.85, value=1.4, through=0.25, tips=(HEATHER, 0.9, 0.40), cut=cut),
         pale=m.leaves("wild_rooibos_bush", hue=0.51, sat=0.7, value=1.2, through=0.25, tips=(FADED, 0.7, 0.45), cut=cut),
-        sedge=m.leaves("grass_medium_02", dry=0.5, hue=0.502, sat=0.8, value=1.35, straw=(0.40, 0.29, 0.135), tips=(CREAM, 0.6, 0.45), cut=cut),
-        blade=m.leaves("grass_medium_01", dry=0.36, hue=0.508, sat=0.82, value=1.35, straw=(0.37, 0.275, 0.13), tips=(CREAM, 0.5, 0.5), cut=cut),
+        sedge=m.leaves("grass_medium_02", dry=0.86, hue=0.495, sat=0.8, value=1.35, straw=(0.42, 0.245, 0.092), tips=(CREAM, 0.6, 0.45), cut=cut),
+        blade=m.leaves("grass_medium_01", dry=0.74, hue=0.498, sat=0.82, value=1.35, straw=(0.40, 0.255, 0.105), tips=(CREAM, 0.5, 0.5), cut=cut),
     )
 
 
