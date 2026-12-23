@@ -39,6 +39,12 @@ let page = readFileSync(new URL("./place-page.html", import.meta.url), "utf8")
   .replaceAll("PLACE_TITLE", "Karman Prep: the canyons");
 page = swap(
   page,
+  "a live, moving landscape",
+  "six live, moving canyon landscapes, picked by name,"
+);
+page = swap(page, "a draft background for", "draft backgrounds for");
+page = swap(
+  page,
   "</style>",
   `  #names { display: flex; flex-wrap: wrap; gap: 8px; }
       #names button { min-height: 44px; padding: 0 16px; }
