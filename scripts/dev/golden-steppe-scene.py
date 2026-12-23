@@ -48,7 +48,7 @@ both = p.sum("ADD", p.sum("MULTIPLY", crack, 0.42), p.sum("ADD", p.sum("MULTIPLY
 bright = p.node("ShaderNodeRGBToBW", c).outputs[0]
 up = p.node("ShaderNodeSeparateXYZ", p.node("ShaderNodeNewGeometry").outputs["Normal"]).outputs[2]
 holds = p.sum("MULTIPLY", p.sum("MINIMUM", p.sum("SUBTRACT", up, 0.55), 0.0), 0.9)  # too steep for snow to lie
-snow = p.ramp(p.sum("ADD", p.sum("ADD", bright, holds), p.sum("MULTIPLY", p.sum("SUBTRACT", both, 0.5), 0.46)), (0.27, 0.0), (0.34, 1.0))
+snow = p.ramp(p.sum("ADD", p.sum("ADD", bright, holds), p.sum("MULTIPLY", p.sum("SUBTRACT", both, 0.5), 0.64)), (0.28, 0.0), (0.33, 1.0))
 bare = p.mix(1.0, c, p.ramp(both, (0.25, 0.30), (0.75, 1.5)), "MULTIPLY")
 bare = p.mix(p.sum("MULTIPLY", p.number("steep"), p.ramp(bright, (0.2, 0.0), (0.5, 0.8))), bare, (0.105, 0.098, 0.094, 1))
 c = p.mix(snow, bare, p.mix(0.25, c, (0.86, 0.88, 0.91, 1)))
@@ -115,5 +115,5 @@ m.spread("rocks", rocks, x[ok], y[ok], ground, 0.4 + 1.3 * rng.uniform(size=ok.s
 if light == "night":
     m.photographed("qwantani_moonrise_puresky", -112, 32, 3.0, (0.98, 0.99, 1.0), 0.16, stars=False, angle=0.5)
 else:
-    m.photographed("kloppenheim_03_puresky", -116, 21, 6.2, (1, 0.86, 0.66), 0.80, clouds=-72)
+    m.photographed("kloppenheim_03_puresky", -116, 21, 7.0, (1, 0.87, 0.69), 0.66, clouds=-72)
 m.shoot(out, width, height, samples, EYE, PITCH, HALF, light == "night")

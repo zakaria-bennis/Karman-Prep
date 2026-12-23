@@ -12,7 +12,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   // the wind itself can be seen here: pale waves run over the grass
   light *= 1. + shimmer(spot(dir, near), near, 48.) * .20;
   light *= mix(1., shadow(at, dir, 9000., .55, 60., 500.), uLight);
-  return airlight(moonlit(light), dir, near, mix(110000., 95000., uLight), mix(NIGHT_AIR, vec3(.40, .48, .60), uLight));
+  return airlight(moonlit(light), dir, near, mix(110000., 160000., uLight), mix(NIGHT_AIR, vec3(.40, .48, .60), uLight));
 }
 `;
 
