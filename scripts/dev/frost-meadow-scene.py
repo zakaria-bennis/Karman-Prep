@@ -24,14 +24,14 @@ w = importlib.import_module("winter-kit")
 bpy, rng = kit.bpy, kit.rng
 EYE, PITCH, HALF = 0.62, 2.6, 28.0
 fine = 1.0 if width > 1200 else 0.5
-land = w.Land("murnau", 180, smooth=1.5)
+land = w.Land("murnau", 180, smooth=0.5)
 land.level = land(0.0, 0.0)
 FROST = (0.80, 0.86, 0.93)
 
 # ---- the mountains behind, under dark woods white with frost
-meet = lambda x, y, z: z - 8 * np.clip((1300 - y) / 500, 0, 1)  # noqa: E731    under the meadow, where they meet
-hills = w.stone_and_snow("hills", 160, dark=0.4)
-w.mountains("hills", land, 700, 30000, HALF, 0.002 / fine, int(1500 * fine), 1.2, -0.6, meet)[0].data.materials.append(hills.m)
+meet = lambda x, y, z: z - 45 * np.clip((1400 - y) / 600, 0, 1)  # noqa: E731    under the meadow, where they meet
+hills = w.stone_and_snow("hills", 610, dark=0.4)
+w.mountains("hills", land, 700, 30000, HALF, 0.0014 / fine, int(1900 * fine), 3.1, 0.7, meet)[0].data.materials.append(hills.m)
 patchy = w.soft((512, 512), (16, 6, 2), 4)
 
 

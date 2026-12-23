@@ -1,10 +1,11 @@
 /* Low in the white grass of the Murnau moor at sunrise, mist between the trees (scripts/dev/frost-meadow-scene.py). */
 import { loadPlate } from "@/lib/places/plate";
-import { GLITTER, SLOW_SKY } from "@/lib/places/winter";
+import { GLITTER, SKYLINE, SLOW_SKY } from "@/lib/places/winter";
 
 const shader =
   GLITTER +
   SLOW_SKY +
+  SKYLINE +
   /* glsl */ `
 vec2 stir(vec2 at, float far) {
   // the nearest blades nod; what stands farther is stiff with frost
@@ -14,6 +15,7 @@ vec2 stir(vec2 at, float far) {
   return at + cloudward(at, .004) + near * smoothstep(1., .8, at.y) * vec2(nod, abs(nod) * .15);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
+  far = solid(at, far);
   light *= 1. + 5. * glitter(at, far, dot(light, vec3(.33)) * mix(9., 1.2, uLight));
   float sun = exp(-pow(dir.x / dir.y / uHalf + 1.35, 2.) / .75);
   // the mist lies on the moor a few metres deep, thicker with distance, and rolls slowly

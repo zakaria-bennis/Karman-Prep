@@ -1,17 +1,19 @@
 /* Low on the Juneau Icefield, the wind drawing snow off its carved surface past one lone peak
  * (scripts/dev/snowfield-scene.py). */
 import { loadPlate } from "@/lib/places/plate";
-import { BLOWN_SNOW, GLITTER, SLOW_SKY } from "@/lib/places/winter";
+import { BLOWN_SNOW, GLITTER, SKYLINE, SLOW_SKY } from "@/lib/places/winter";
 
 const shader =
   BLOWN_SNOW +
   GLITTER +
   SLOW_SKY +
+  SKYLINE +
   /* glsl */ `
 vec2 stir(vec2 at, float far) {
   return at + cloudward(at, .004);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
+  far = solid(at, far);
   float snow = dot(light, vec3(.33));
   light *= 1. + 4. * glitter(at, far, mix(snow * 8., snow, uLight));
   float sky = step(50000., far);

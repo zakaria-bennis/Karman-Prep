@@ -42,3 +42,15 @@ vec2 cloudward(vec2 at, float amount) {
   return vec2(sin(uTime * .0058) * amount, sin(uTime * .0041 + 1.) * amount * .2) * open;
 }
 `;
+
+/** `float solid(at, far)`: the distance, but on a skyline the mountain's own. Between it and the sky the picture's
+ *  distances run together, and haze laid by those would draw a bright line round every peak. */
+export const SKYLINE = /* glsl */ `
+float solid(vec2 at, float far) {
+  ivec2 p = ivec2(floor(at * uPlate - .5)), last = ivec2(uPlate) - 1;
+  float d = 1.;
+  for (int i = 0; i < 4; i++) // the four points of the picture that the light here is made of
+    d = min(d, texelFetch(uDepth, clamp(p + ivec2(i & 1, i >> 1), ivec2(0), last), 0).r);
+  return d > .995 ? far : min(far, NEAR * exp(d * log(FAR / NEAR)));
+}
+`;
