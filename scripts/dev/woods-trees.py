@@ -152,10 +152,11 @@ def tube(points, wide, sides, across):
     return verts.reshape(-1, 3), faces, uv.reshape(-1, 2)
 
 
-def tree(name, seed, high, radius, sheets, bark, across=1.0, crown=4.0, first=0.4, full=1.0, detail=1.0, lean=0.03, leafy=1.0, forks=0, per=16):
+def tree(name, seed, high, radius, sheets, bark, across=1.0, crown=4.0, first=0.4, full=1.0, detail=1.0, lean=0.03, leafy=1.0, forks=0, per=16, twigs=()):
     """One tree. `high` metres, `radius` of the trunk, `crown` how far its branches reach, `first` where they begin
     (share of the height), `full` how closely they stand, `leafy` the share of leaves still on, `forks` how many times
-    its trunk divides, `per` how many leaves a twig has: few, and each is seen by itself. `sheets` as in fallen."""
+    its trunk divides, `per` how many leaves a twig has: few, and each is seen by itself; `twigs`
+    (scanned sprays of needles, grown along y) take the place of leaves. `sheets` as in fallen."""
     r = np.random.default_rng(seed + 400)
     waves = [(r.normal(0, 0.22) * high / 20 / k, r.uniform(0.2, 0.5) * k, r.uniform(0, 6), r.uniform(0, 6)) for k in (1, 2, 3)]
     tilt = r.normal(0, lean, 2)
@@ -171,6 +172,7 @@ def tree(name, seed, high, radius, sheets, bark, across=1.0, crown=4.0, first=0.
     taper = lambda h: np.clip(1 - np.maximum(h, 0) / high, 0.012, 1) ** 0.75  # noqa: E731
     bole = woods.trunk(name, radius, high * 0.93, bark, across, 0.02, 0.7, int(260 * detail), int(700 * detail), seed, True, 5, path, taper)
     tubes, ends = [], []
+    last = 2 if len(twigs) else 3
 
     def branch(p, d, length, wide, level):
         """Grows one and all that springs from it; a shoot of the last level carries leaves."""
@@ -183,16 +185,16 @@ def tree(name, seed, high, radius, sheets, bark, across=1.0, crown=4.0, first=0.
             at = at + d * step
             line.append(at)
             share = (i + 1) / n
-            if level < 3 and share > (0.22 if level == 1 else 0.12):
+            if level < last and share > (0.22 if level == 1 else 0.12):
                 chance = step * full * (3.4 if level == 1 else 4.6)
                 for _ in range(int(chance + r.uniform())):
                     side = np.cross(d, [0, 0, 1]) * r.choice([-1, 1]) + r.normal(0, 0.3, 3)
                     out = d * r.uniform(0.5, 1.0) + side * r.uniform(0.6, 1.1)
                     out[2] *= 0.35  # boughs of leaves lie in tiers, with air between them
                     branch(at, out / np.linalg.norm(out), max(length * (1.05 - share) * r.uniform(0.3, 0.6), 0.25), wide * (1 - share * 0.8) * 0.5, level + 1)
-            elif level == 3:
+            elif level == last and (i % 2 or last == 3):
                 ends.append((at, d))
-        if level < 3:
+        if level < last or last == 2:
             ends.append((at, d))
         line = np.array(line)
         thin = np.maximum(wide * (1 - np.linspace(0, 0.9, n + 1)), 0.0016)
@@ -222,7 +224,11 @@ def tree(name, seed, high, radius, sheets, bark, across=1.0, crown=4.0, first=0.
 
     made, share = [bole, wood], np.array([s[2] for s in sheets], float)
     hung = [[] for _ in sheets]
+    share = share if len(share) else np.ones(1)
     mood = r.uniform(size=3) * 0.4  # a whole branch turns together, more or less
+    if twigs:
+        made += sprays(name, twigs, [e for e in ends if r.uniform() < leafy], r)
+        ends = []
     for at, d in ends:
         if r.uniform() < 0.08:
             mood = r.uniform(size=3) * 0.4
@@ -246,6 +252,42 @@ def tree(name, seed, high, radius, sheets, bark, across=1.0, crown=4.0, first=0.
             made.append(surface_of(f"{name} {material.name}", parts, material))
     print(name, len(ends), "twigs,", sum(map(len, hung)), "leaves", flush=True)
     return joined(name, made)
+
+
+def sprays(name, twigs, ends, r):
+    """Scanned twigs, one on every shoot, as a single mesh with their own paint."""
+    shapes = []
+    for o in twigs:
+        m = o.data
+        v, corner = np.empty(len(m.vertices) * 3, "f4"), np.empty(len(m.loops), "i4")
+        uv, first = np.empty(len(m.loops) * 2, "f4"), np.empty(len(m.polygons), "i4")
+        m.vertices.foreach_get("co", v)
+        m.loops.foreach_get("vertex_index", corner)
+        m.uv_layers[0].data.foreach_get("uv", uv)
+        m.polygons.foreach_get("loop_start", first)
+        shapes.append((v.reshape(-1, 3), corner, uv, first))
+    verts, corners, uvs, firsts, n, k = [], [], [], [], 0, 0
+    for at, d in ends:
+        v, corner, uv, first = shapes[r.integers(len(shapes))]
+        up = np.array([0, 0, 1.0]) + r.normal(0, 0.3, 3)
+        up -= d * (up @ d)
+        up /= np.linalg.norm(up) + 1e-6
+        verts.append(at - d * 0.12 + v * r.uniform(0.7, 1.15) @ np.stack([np.cross(d, up), d, up]))
+        corners.append(corner + n)
+        firsts.append(first + k)
+        uvs.append(uv)
+        n, k = n + len(v), k + len(corner)
+    m = bpy.data.meshes.new(name + " needles")
+    m.vertices.add(n)
+    m.vertices.foreach_set("co", np.concatenate(verts).astype("f4").ravel())
+    m.loops.add(k)
+    m.loops.foreach_set("vertex_index", np.concatenate(corners))
+    m.polygons.add(sum(map(len, firsts)))
+    m.polygons.foreach_set("loop_start", np.concatenate(firsts))
+    m.uv_layers.new(name="UVMap").data.foreach_set("uv", np.concatenate(uvs))
+    m.update(calc_edges=True)
+    m.materials.append(twigs[0].data.materials[0])
+    return [bpy.data.objects.new(m.name, m)]
 
 
 def joined(name, objects):

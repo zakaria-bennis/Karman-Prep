@@ -85,22 +85,24 @@ def surface(name, across, value=1.0, saturation=1.0, tint=(1, 1, 1), bump=0.01, 
     return m
 
 
-def whiten(material, above, soft=0.25, patch=0.35, white=(0.86, 0.89, 0.93), moss=None):
+def whiten(material, above, soft=0.25, patch=0.35, white=(0.86, 0.89, 0.93), moss=None, toward=(0, 0, 1)):
     """Snow on whatever faces the sky: `above` is how flat (1 is level) a face must be to hold it. Or moss: `moss` is
-    then a scan of it, whose own colour and relief it wears, tinted by `white`."""
+    then a scan of it, whose own colour and relief it wears, tinted by `white`. `toward`: the way a face must look; the
+    sky, or where the wind threw the snow from."""
     t = material.node_tree
     new, link = t.nodes.new, t.links.new
     out = next(n for n in t.nodes if n.type == "OUTPUT_MATERIAL")
     before = out.inputs["Surface"].links[0].from_socket
-    shape, up, ragged, add, much = new("ShaderNodeNewGeometry"), new("ShaderNodeSeparateXYZ"), new("ShaderNodeTexNoise"), new("ShaderNodeMath"), new("ShaderNodeMapRange")
+    shape, up, ragged, add, much = new("ShaderNodeNewGeometry"), new("ShaderNodeVectorMath"), new("ShaderNodeTexNoise"), new("ShaderNodeMath"), new("ShaderNodeMapRange")
     ragged.inputs["Scale"].default_value = 3.1
     ragged.inputs["Detail"].default_value = 5
     link(shape.outputs["Position"], ragged.inputs["Vector"])
+    up.operation, up.inputs[1].default_value = "DOT_PRODUCT", toward
     link(shape.outputs["Normal"], up.inputs[0])
     add.operation = "MULTIPLY_ADD"
     link(ragged.outputs[0], add.inputs[0])
     add.inputs[1].default_value = patch * 2
-    link(up.outputs[2], add.inputs[2])
+    link(up.outputs["Value"], add.inputs[2])
     much.inputs[1].default_value, much.inputs[2].default_value = above + patch - soft / 2, above + patch + soft / 2
     link(add.outputs[0], much.inputs[0])
     cold, mix = new("ShaderNodeBsdfPrincipled"), new("ShaderNodeMixShader")

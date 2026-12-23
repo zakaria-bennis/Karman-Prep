@@ -1,10 +1,10 @@
-"""Snow pines: a white glade between heavy pines on a still winter morning, long blue shadows over fresh snow; by
-night the moon does the same.
+"""Snow pines: tall pines on a slope of old snow, the low sun behind them laying their shadows toward you; by night
+the moon does the same.
 
-    python scripts/dev/places/assets.py 2k fir_tree_01 pine_tree_01 fir_sapling_medium fir_sapling snow_02 \\
-        rock_moss_set_01 dead_tree_trunk qwantani_sunrise_puresky
-    python scripts/dev/snow-pines-scene.py day /tmp/day.exr 1920 1200 96      (then night)
-    python scripts/dev/places/plate.py snow-pines /tmp/day.exr /tmp/night.exr 1.7 5 32
+    python scripts/dev/places/assets.py 2k pine_tree_01 pine_bark fir_sapling_medium fir_sapling snow_02 snow_03 \\
+        rock_moss_set_01 dry_branches_medium_01 bark_debris_01 qwantani_sunrise_puresky
+    python scripts/dev/snow-pines-scene.py day /tmp/day.exr 2560 1600 192      (then night)
+    PLACE_STARS=<rogland_clear_night_16k.hdr>:150:12 python scripts/dev/places/plate.py snow-pines /tmp/day.exr /tmp/night.exr 1.7 5 32
 """
 import importlib.util
 import os
@@ -13,66 +13,100 @@ import sys
 import numpy as np
 
 here = os.path.dirname(os.path.abspath(__file__))
-spec = importlib.util.spec_from_file_location("woods", os.path.join(here, "woods-kit.py"))
-woods = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(woods)
+spec = importlib.util.spec_from_file_location("trees", os.path.join(here, "woods-trees.py"))
+trees = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(trees)
+woods, bpy = trees.woods, trees.bpy
 kit, rng = woods.kit, woods.rng
 
 light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:6])
 EYE, PITCH, HALF = 1.7, 5.0, 32.0
-SNOW = 1.9  # brings the scan to fresh snow's own brightness, about 0.85
 kit.start()
+
+NEAR = ((-3.4, 7.6, 1.0, 0.4, 0), (1.5, 11.2, 1.0, 2.0, 1), (5.9, 9.2, 1.0, 4.0, 2), (-7.6, 12.5, 1.05, 1.0, 3), (-1.6, 17.5, 1.0, 3.0, 2), (4.6, 18.5, 0.95, 5.0, 0),
+        (9.6, 15.0, 1.0, 0.9, 1), (-11.5, 20, 1.0, 2.7, 0), (-5.6, 25, 1.0, 5.9, 1), (1.9, 27, 1.05, 1.9, 3), (13.5, 24, 1.0, 3.3, 3))  # fmt: skip
 
 
 def land(x, y):
-    """A glade that dips and then climbs away between the trees, with drifts across it."""
+    """A slope that climbs away, with drifts across it, humps where things lie buried, and a hollow round every trunk."""
     x, y = np.asarray(x, float), np.asarray(y, float)
-    side = np.abs(x - 1.2 * np.sin(y / 15))
-    bank = np.clip((side - 4) / 12, 0, 1.5)
-    drift = 0.13 * np.sin(x * 0.42 + 1.3 * np.sin(y * 0.16)) + 0.09 * np.sin(y * 0.55 + x * 0.21)
-    return 1.3 * bank**1.5 + 0.035 * np.maximum(y - 12, 0) + drift
+    z = 0.045 * np.maximum(y - 6, 0) + 0.05 * np.maximum(-x, 0) ** 1.2 * 0.6
+    z = z + 0.15 * np.sin(x * 0.42 + 1.3 * np.sin(y * 0.16)) + 0.10 * np.sin(y * 0.55 + x * 0.21)
+    z = z + 0.07 * np.sin(x * 1.7 + 1.9 * np.sin(y * 1.1)) * np.sin(y * 1.4 + 1.6 * np.sin(x * 0.8)) + 0.022 * np.sin(x * 4.7 + 2.2 * np.sin(y * 2.9)) * np.sin(y * 4.1 + 1.5 * np.sin(x * 2.3))
+    for a, b, *_ in NEAR:
+        d = np.hypot(x - a, y - b)
+        z = z - 0.16 * np.exp(-((d / 0.42) ** 2)) + 0.07 * np.exp(-(((d - 0.85) / 0.35) ** 2))
+    return z
 
 
-snow = woods.surface("snow_02", 2.0, SNOW, 0.35, (0.98, 0.99, 1.0), bump=0.012)
-woods.ground(land, snow, "snow_02", 2.0, 0.035, far=190, spread=1.0)
+snow = woods.surface("snow_03", 1.7, 1.75, 0.3, (0.98, 0.99, 1.0), bump=0.02)
+skin = snow.node_tree.nodes["Principled BSDF"]
+skin.inputs["Subsurface Weight"].default_value = 0.5
+skin.inputs["Subsurface Radius"].default_value = (0.03, 0.035, 0.04)
+skin.inputs["Roughness"].default_value, skin.inputs["Specular IOR Level"].default_value = 0.45, 0.35
+woods.ground(land, snow, "snow_03", 1.7, 0.05, far=230, spread=1.0, fine=(1500, 1300))
 
-near = kit.grab("fir_tree_01", [f"fir_tree_01_{k}_LOD0" for k in "abc"])
-mid = kit.grab("fir_tree_01", [f"fir_tree_01_{k}_LOD1" for k in "abc"]) + kit.grab("pine_tree_01", ["pine_tree_01_b_LOD1"])
-young = kit.grab("fir_sapling_medium", [f"fir_sapling_medium_{k}_LOD0" for k in "abc"])
+bark = woods.surface("pine_bark", 0.9, 1.0, 1.0, bump=0.03, uv=True)
+t = bark.node_tree  # an old pine is gray and furrowed below, and thin and orange further up
+where, up, high, flake, much = (t.nodes.new("ShaderNode" + n) for n in ("TexCoord", "SeparateXYZ", "MapRange", "HueSaturation", "Mix"))
+t.links.new(where.outputs["Object"], up.inputs[0])
+t.links.new(up.outputs[2], high.inputs[0])
+high.inputs[1].default_value, high.inputs[2].default_value = 2.5, 8.5
+colour = t.nodes["Principled BSDF"].inputs["Base Color"]
+before = colour.links[0].from_socket
+much.data_type, much.blend_type = "RGBA", "MULTIPLY"
+a, b = [i for i in much.inputs if i.type == "RGBA"][:2]
+b.default_value = (1.9, 0.98, 0.52, 1)
+t.links.new(high.outputs[0], much.inputs[0])
+t.links.new(before, a)
+t.links.new(next(o for o in much.outputs if o.type == "RGBA"), colour)
+woods.whiten(bark, 0.60, 0.25, 0.42, toward=(-0.80, -0.35, 0.45))  # thrown on by the last storm
+
+fine = woods.every("pine_tree_01", tuple(f"_twig_{k}_LOD1" for k in "abcfg"))
+far = woods.every("pine_tree_01", tuple(f"_twig_{k}_LOD2" for k in "abcfg"))
+pines = [
+    trees.tree("pine", 1, 21, 0.23, [], bark, 0.9, 2.9, 0.55, 0.9, 1.0, 0.02, 0.9, twigs=fine),
+    trees.tree("old pine", 2, 23, 0.29, [], bark, 0.9, 3.6, 0.50, 0.9, 1.0, 0.03, 0.9, 1, twigs=fine),
+    trees.tree("slim pine", 3, 19, 0.16, [], bark, 0.9, 2.4, 0.58, 0.9, 1.0, 0.03, 0.9, twigs=far),
+    trees.tree("low pine", 4, 17, 0.19, [], bark, 0.9, 2.8, 0.36, 0.8, 1.0, 0.04, 0.85, twigs=far),
+    trees.tree("leaning pine", 5, 20, 0.18, [], bark, 0.9, 2.6, 0.54, 0.9, 1.0, 0.09, 0.85, twigs=far),
+    trees.tree("dead pine", 6, 14, 0.14, [], bark, 0.9, 1.3, 0.22, 0.6, 1.0, 0.05, 0.0, twigs=far),
+]
+for x, y, s, turn, k in NEAR:
+    woods.put(woods.again(pines[k]), x, y, float(land(x, y)) - 0.05, turn, s)
+
+
+def apart(box, count, gap, keep):
+    kept = [np.array(p[:2]) for p in NEAR]
+    for q in np.stack([rng.uniform(*box[:2], count), rng.uniform(*box[2:], count)], -1):
+        if rng.uniform() < keep(*q) and min(np.hypot(*(q - k)) for k in kept) > gap:
+            kept.append(q)
+    return np.array(kept[len(NEAR):])
+
+
+p = apart((-130, 130, 28, 225), 3800, 4.4, lambda x, y: float(abs(x) < y * 0.7 + 12))
+kit.scatter("wood", pines, np.stack([p[:, 0], p[:, 1], land(p[:, 0], p[:, 1]) - 0.1], -1), rng.uniform(0.75, 1.2, len(p)), [4, 3, 4, 3, 2, 1], 0.02)
+young = woods.every("fir_sapling_medium", tuple(f"_{k}_LOD1" for k in "abc"))
 tiny = woods.every("fir_sapling", ("_a", "_b", "_c"))
-for x, y, s, turn, o in (
-    (-7.0, 12.0, 1.05, 0.5, young[0]), (-10.5, 15.5, 1.2, 2.2, near[0]), (-6.0, 19.5, 0.95, 4.0, young[1]), (-13.5, 22, 1.1, 1.0, near[1]),
-    (8.2, 11.0, 1.15, 3.0, young[0]), (11.8, 15.0, 1.15, 5.0, near[0]), (7.4, 21.0, 0.85, 1.8, young[2]), (14.5, 23, 1.2, 0.2, near[2]),
-    (-4.6, 9.2, 0.55, 5.5, young[2]), (5.6, 8.2, 0.42, 2.4, young[1]),
-):  # fmt: skip
-    woods.put(o.copy(), x, y, float(land(x, y)) - 0.2, turn, s)
-
-
-# trees behind the camera, only for the long shadows they lay across the snow
-for x, y, s, turn, o in ((-15, -7, 1.0, 1.0, mid[0]), (-19, -3, 1.2, 2.0, mid[1]), (-24, -13, 1.2, 3.0, mid[0]), (-12.5, -12, 0.9, 4.0, mid[2]), (-27, 2, 1.1, 0.3, mid[1])):
-    woods.put(o.copy(), x, y, 0.0, turn, s)
-
-
-def edge(x, y):
-    return np.maximum(np.clip((np.abs(x - 1.2 * np.sin(y / 15)) - 5.5) / 5, 0, 1), np.clip((y - 70) / 25, 0, 1))
-
-
-woods.strew("trees", mid + young, land, 900, (-120, 120, 26, 185), (0.75, 1.5), [3, 3, 3, 2, 3, 3, 3], edge, 0.2, 0.02)
-woods.strew("little firs", tiny, land, 46, (-24, 24, 5.5, 40), (0.6, 1.5), None, lambda x, y: edge(x + 2 * np.sign(x), y), 0.12)
+clear = lambda x, y: np.clip((np.abs(x - 0.6) - 3.0) / 3 + np.clip((y - 24) / 10, 0, 1), 0, 1)  # noqa: E731
+woods.strew("young firs", young, land, 260, (-90, 90, 13, 150), (0.4, 1.5), None, clear, 0.2, 0.04)
+woods.strew("little firs", tiny, land, 60, (-26, 26, 6.5, 40), (0.6, 1.7), None, clear, 0.12, 0.05)
+woods.strew("twigs", woods.every("dry_branches_medium_01", ("_a", "_b", "_c")), land, 90, (-20, 20, 3.0, 30), (0.3, 0.9), None, None, 0.02, 0.25)
+woods.strew("flakes", woods.every("bark_debris_01", "LOD1"), land, 260, (-14, 14, 2.0, 24), (0.25, 0.8), None, None, 0.004, 0.2)
+woods.strew("dropped sprays", far, land, 120, (-14, 14, 2.4, 26), (0.3, 0.7), None, None, 0.0, 0.3)
 rocks = woods.every("rock_moss_set_01", tuple(f"rock0{k}" for k in range(1, 7)))
-for x, y, s, turn, k in ((3.6, 6.8, 0.4, 1.0, 1), (4.7, 7.4, 0.28, 3.0, 4), (-3.8, 13, 0.5, 0.4, 2)):
-    woods.put(rocks[k].copy(), x, y, float(land(x, y)) - 0.18, turn, s)
-import bpy  # noqa: E402
-
+for x, y, s, turn, k in ((3.4, 7.4, 0.34, 1.0, 1), (-5.4, 10.4, 0.5, 0.4, 2)):
+    woods.put(rocks[k].copy(), x, y, float(land(x, y)) - 0.16, turn, s)
 for m in list(bpy.data.materials):
-    if m.use_nodes and any(k in m.name for k in ("fir_", "pine_", "rock_moss")):
-        woods.whiten(m, *((0.0, 0.35, 0.42) if "twig" in m.name else (0.25, 0.3, 0.3)))
+    if m.use_nodes and m is not bark and any(k in m.name for k in ("fir_", "pine_tree", "rock_moss", "dry_branches")):
+        woods.whiten(m, *((0.10, 0.35, 0.42) if "twig" in m.name else (0.25, 0.3, 0.3)))
 
-AIR = (0.0032, (-120, 120, -20, 200, -4, 40), (1, 1, 1), 0.6)
 if light == "night":
-    kit.sky("qwantani_sunrise_puresky", 52, 14, 0.0, (1, 1, 1), 0.02)
-    woods.lamp(112, 27, 2.2, (0.66, 0.80, 1))
+    kit.sky("qwantani_sunrise_puresky", -36, 24, 0.0, (1, 1, 1), 0.05)
+    woods.lamp(-36, 27, 7, (0.72, 0.87, 1.10), 0.5)
 else:
-    kit.sky("qwantani_sunrise_puresky", 52, 14, 0.0, (1, 1, 1), 0.75)
-    woods.lamp(122, 17, 6.0, (1, 0.78, 0.54))
-woods.render(out, width, height, samples, EYE, PITCH, HALF, AIR)
+    kit.sky("qwantani_sunrise_puresky", -36, 14, 0.0, (1, 1, 1), 1.2)
+    woods.lamp(-36, 17, 26, (1, 0.80, 0.56), 0.5)
+woods.corner()
+woods.steady()
+kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")
