@@ -1,8 +1,6 @@
-/* The legal pages (terms, refunds, privacy, cookies) and the not-found and error pages, in the home page's
-   world (SitePage kind="lit", classes "rl-legal" and "relit rl-lost"; the not-found page's night colours are
-   in relit.css). They fly the same calm stretch: the open sea at the end of the route. The legal text reads in
-   one column on a rounded cream card, so contrast holds over the moving landscape in light and dark. One
-   rule to a line; never run Prettier on this. */
+/* The legal pages (terms, refunds, privacy, cookies) in the home page's world (SitePage kind="lit", class
+   "rl-legal"). The legal text reads in one column on a rounded cream card, so contrast holds over the
+   landscape in light and dark. One rule to a line; never run Prettier on this. */
 
 /* ---------- the legal pages, on the SAT Program page's frame (LegalFrame.tsx; program.css and company.css):
    the title on the mist beside a numbered contents card, then the text on one rounded cream card ---------- */
@@ -279,81 +277,6 @@
   }
 }
 
-/* ---------- not found and error: one centred screen on the mist, the way on as round links ---------- */
-.ks.rl-lost .lost {
-  min-height: 100svh;
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  padding: clamp(120px, 16svh, 160px) var(--gutter) clamp(64px, 10svh, 110px);
-  text-align: center;
-}
-.ks.rl-lost .lost-in {
-  width: min(760px, 100%);
-  display: grid;
-  gap: 22px;
-  justify-items: center;
-}
-.ks.rl-lost .lost h1 {
-  font-size: clamp(38px, 4.8vw, 72px);
-  line-height: 1.12;
-  max-width: 14ch;
-}
-.ks.rl-lost .lost .lede {
-  max-width: 30em;
-}
-.ks.rl-lost .lost-links {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
-  margin-top: 8px;
-}
-.ks.rl-lost .lost-links .lk {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 50px;
-  padding: 0 20px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--card);
-  color: var(--ink);
-  box-shadow: var(--card-lift);
-  font: inherit;
-  font-size: 16px;
-  font-weight: 800;
-  text-decoration: none;
-  cursor: pointer;
-  transition:
-    transform 0.45s var(--spring),
-    background-color 0.25s var(--out),
-    color 0.25s var(--out);
-}
-.ks.rl-lost .lost-links .lk svg {
-  width: 15px;
-  height: 15px;
-  transition: transform 0.4s var(--spring);
-}
-@media (hover: hover) and (pointer: fine) {
-  .ks.rl-lost .lost-links .lk:hover {
-    background: var(--solid);
-    color: var(--on-solid);
-  }
-  .ks.rl-lost .lost-links .lk:hover svg {
-    transform: translateX(4px);
-  }
-}
-.ks.rl-lost .lost-links .lk:active {
-  transform: scale(0.96);
-  transition-duration: var(--t-press);
-}
-@media (prefers-reduced-motion: reduce) {
-  .ks.rl-lost .lost-links .lk,
-  .ks.rl-lost .lost-links .lk svg {
-    transition: none;
-  }
-}
 /* The cookie page's choice switch (ConsentChoice): two pills, the current choice filled. */
 .ks.rl-legal .consent-choice {
   display: grid;

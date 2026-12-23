@@ -38,10 +38,6 @@
   --ink: #e6e0d5;
   --paper: #151412;
 }
-.ks.relit[data-mode="dark"] main {
-  --ink: var(--cream-night);
-  --solid: var(--cream-night);
-}
 .ks.lit[data-mode="dark"] .ways {
   --i: var(--cream-night);
 }
