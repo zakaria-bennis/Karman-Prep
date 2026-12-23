@@ -12,11 +12,18 @@ vec2 stir(vec2 at, float far) {
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float land = 1. - smoothstep(50000., 58000., far), open = isSky(far);
   // clear air, pale where one looks through most of it
-  vec3 low = mix(vec3(.050, .052, .092), vec3(.55, .69, .87), uLight);
-  light = mix(light, low, open * exp(-max(dir.z, 0.) * mix(9., 15., uLight)) * .92);
-  // overhead the dusk is already blue
-  vec3 above = mix(vec3(.112, .083, .118), vec3(.022, .032, .068), smoothstep(.02, .32, dir.z));
-  light = mix(mix(light, above, open * smoothstep(.0, .10, dir.z) * .82), light, uLight);
+  vec3 low = mix(vec3(.066, .058, .090), vec3(.55, .69, .87), uLight);
+  light = mix(light, low, uLight * open * exp(-max(dir.z, 0.) * mix(9., 15., uLight)) * .92);
+  // dusk: warm low down, deep blue overhead, in one long slope; the stars are what stands out of the photograph's own glow
+  if (open > .5 && uLight < 1.) {
+    vec3 round = min(min(texture(uNight, at + vec2(.0035, 0.)).rgb, texture(uNight, at - vec2(.0035, 0.)).rgb),
+                     min(texture(uNight, at + vec2(0., .0045)).rgb, texture(uNight, at - vec2(0., .0045)).rgb));
+    vec3 own = texture(uNight, at).rgb;
+    float star = max(0., dot(own * own - round * round, vec3(.33)) - .05) * uTopNight * smoothstep(.05, .20, dir.z);
+    float up = clamp((dir.z + .02) / .25, 0., 1.);
+    vec3 evening = mix(vec3(.128, .088, .104), vec3(.016, .027, .064), 1. - pow(1. - up, 1.7));
+    light = mix(evening + star * vec3(.9, .95, 1.1), light, uLight);
+  }
   light *= mix(1., mix(.62, 1.04, cloudShade(dir, far, 5200.)), smoothstep(400., 1800., far) * uLight);
   // at dusk the shadow of the earth has climbed all but the highest of it
   float tall = dir.z * far + 90. * (noise(vec2(at.x * 5., at.y * 3.)) - .5);
