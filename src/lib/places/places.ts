@@ -9,6 +9,8 @@ import { PLACE_NAMES } from "./visit";
 
 const SCENES: Record<(typeof PLACE_NAMES)[number], () => Promise<{ load: LoadPlace }>> = {
   clouds: () => import("./clouds/scene"),
+  river: () => import("./river/scene"),
+  forest: () => import("./forest/scene"),
   lake: () => import("./lake/scene"),
 };
 

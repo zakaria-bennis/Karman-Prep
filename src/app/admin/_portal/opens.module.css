@@ -100,6 +100,22 @@
   font-variant-numeric: tabular-nums;
 }
 
+.card[data-beside] {
+  position: relative;
+}
+
+.card[data-beside] .head.head {
+  padding-right: 78px;
+}
+
+.beside {
+  position: absolute;
+  z-index: 1;
+  top: 16px;
+  right: 14px;
+  display: flex;
+}
+
 .mark {
   flex: none;
   fill: none;

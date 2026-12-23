@@ -18,6 +18,10 @@ for (const [size, end] of [
   const look = ["scripts/dev/place-look.mjs", name, out, size, "night,0,0", "day,1,0"];
   execFileSync(process.execPath, look, { stdio: "inherit" });
   for (const light of ["night", "day"]) {
+    // a scene whose code does not compile draws nothing: never keep that as its picture (the forest, 2026-12-23)
+    const { channels } = await sharp(join(out, `${light}.jpg`)).stats();
+    if (Math.max(...channels.map((c) => c.stdev)) < 3)
+      throw new Error(`${name} drew an empty ${light} picture: read the errors above`);
     const to = `public/places/${name}/still-${light}${end}.webp`;
     await sharp(join(out, `${light}.jpg`))
       .webp({ quality: 80, effort: 6 })
