@@ -6,9 +6,6 @@ import {
   INTRO_FAILSAFE_MS,
   INTRO_FLY_AT,
   INTRO_FLY_MS,
-  INTRO_HOLD_MAX,
-  INTRO_HOP_MS,
-  INTRO_HOP_REST,
   INTRO_OUT_MS,
   INTRO_SEEN,
   INTRO_SKIP_MS,
@@ -44,7 +41,7 @@ beforeEach(() => {
   html.removeAttribute("style");
   flights = [];
   anims = [];
-  document.body.innerHTML = `<div id="ks" data-valley="ready"><header class="hd"><a class="mark"><svg class="k-logo"></svg></a></header><div id="ki-fly"><svg></svg></div><button id="skip">Skip</button></div>`;
+  document.body.innerHTML = `<div id="ks"><header class="hd"><a class="mark"><svg class="k-logo"></svg></a></header><div id="ki-fly"><svg></svg></div><button id="skip">Skip</button></div>`;
   const fly = document.getElementById("ki-fly")!;
   fly.animate = ((frames: Keyframe[]) => {
     flights.push(frames);
@@ -80,9 +77,7 @@ describe("home intro boot", () => {
   });
 
   it("flies the logo onto the header's own, measured as it leaves, then hands over and cleans up", () => {
-    const asked = vi.fn();
     const done = vi.fn();
-    document.addEventListener("karman:intro", asked);
     document.addEventListener("karman:intro-done", done);
     boot();
     vi.advanceTimersByTime(INTRO_FLY_AT - 1);
@@ -92,8 +87,6 @@ describe("home intro boot", () => {
     expect(flights).toHaveLength(1);
     // from its own box (330, 200, 620 wide) onto the header's (64, 30, 120 wide)
     expect(flights[0][1].transform).toBe(`translate(-266px,-170px) scale(${120 / 620})`);
-    expect(asked).toHaveBeenCalledTimes(1);
-    expect(document.getElementById("ks")?.dataset.intro).toBe("1");
     vi.advanceTimersByTime(INTRO_CLAIM_MS);
     expect(has("claim-go")).toBe(true);
     expect(has("claim-wait")).toBe(false);
@@ -110,7 +103,6 @@ describe("home intro boot", () => {
     expect(has("claim-go")).toBe(true);
     expect(html.style.getPropertyValue("--ki-top")).toBe("");
     expect(done).toHaveBeenCalledTimes(1);
-    document.removeEventListener("karman:intro", asked);
     document.removeEventListener("karman:intro-done", done);
   });
 
@@ -125,8 +117,10 @@ describe("home intro boot", () => {
       throw new Error("no animations here");
     };
     // and the hand-off itself breaks, before it can set its own ending
-    vi.spyOn(document, "dispatchEvent").mockImplementation(() => {
-      throw new Error("broken");
+    const add = DOMTokenList.prototype.add;
+    vi.spyOn(DOMTokenList.prototype, "add").mockImplementation(function (this: DOMTokenList, ...c) {
+      if (c.includes("intro-out")) throw new Error("broken");
+      add.apply(this, c);
     });
     boot();
     expect(() => vi.advanceTimersByTime(INTRO_FLY_AT)).toThrow("broken");
@@ -137,8 +131,8 @@ describe("home intro boot", () => {
     expect(has("claim-wait")).toBe(false);
   });
 
-  it("is over in under 4 seconds", () => {
-    expect(INTRO_FLY_AT + INTRO_OUT_MS).toBeLessThan(4000);
+  it("is over in under 3 seconds", () => {
+    expect(INTRO_FLY_AT + INTRO_OUT_MS).toBeLessThan(3000);
   });
 
   it("fades the logo where it is when the header's logo cannot be measured", () => {
@@ -168,9 +162,7 @@ describe("home intro boot", () => {
     expect(html.className).toBe("");
   });
 
-  it("a click skips at once: the words are there and the valley is not asked to open", () => {
-    const asked = vi.fn();
-    document.addEventListener("karman:intro", asked);
+  it("a click skips at once and the words are there", () => {
     boot();
     vi.advanceTimersByTime(500);
     document.getElementById("skip")?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
@@ -183,8 +175,6 @@ describe("home intro boot", () => {
     vi.advanceTimersByTime(INTRO_FLY_AT * 2);
     expect(has("intro-out")).toBe(false);
     expect(flights).toHaveLength(0);
-    expect(asked).not.toHaveBeenCalled();
-    document.removeEventListener("karman:intro", asked);
   });
 
   it("a click in flight ends it too", () => {
@@ -208,37 +198,6 @@ describe("home intro boot", () => {
     boot();
     window.dispatchEvent(new Event("wheel"));
     expect(has("intro-skip")).toBe(true);
-  });
-
-  it("while the valley is not drawn the letters hop, and the logo leaves once it is, as they land", () => {
-    delete document.getElementById("ks")?.dataset.valley;
-    boot();
-    vi.advanceTimersByTime(INTRO_FLY_AT);
-    expect(has("intro-hold")).toBe(true);
-    expect(has("intro-out")).toBe(false);
-    vi.advanceTimersByTime(200);
-    document.dispatchEvent(new Event("karman:valley-ready"));
-    // the logo may leave once its last letters will be down before it lands
-    vi.advanceTimersByTime(INTRO_HOP_REST - INTRO_FLY_MS - 200 - 1);
-    expect(has("intro-out")).toBe(false);
-    vi.advanceTimersByTime(1);
-    expect(has("intro-out")).toBe(true);
-    expect(has("intro-hold")).toBe(true);
-    // every letter is at rest before the logo lands
-    vi.advanceTimersByTime(INTRO_FLY_MS);
-    expect(has("intro-hold")).toBe(false);
-    anims[0].onfinish?.();
-    expect(has("intro-landed")).toBe(true);
-  });
-
-  it("hops no longer than INTRO_HOLD_MAX when the valley never comes, and leaves with every letter down", () => {
-    delete document.getElementById("ks")?.dataset.valley;
-    boot();
-    vi.advanceTimersByTime(INTRO_FLY_AT + INTRO_HOLD_MAX);
-    expect(has("intro-hold")).toBe(false);
-    expect(has("intro-out")).toBe(true);
-    expect(INTRO_HOLD_MAX % INTRO_HOP_MS).toBeGreaterThanOrEqual(INTRO_HOP_REST);
-    expect(INTRO_HOLD_MAX).toBeLessThanOrEqual(1500);
   });
 
   it("leaves the page alone when storage is blocked", () => {

@@ -71,7 +71,9 @@ export function letCanvasGo(canvas: HTMLCanvasElement) {
     canvas,
     setTimeout(() => {
       letting.delete(canvas);
-      canvas.getContext("webgl")?.getExtension("WEBGL_lose_context")?.loseContext();
+      // a canvas has only the kind of context it was first drawn with; asking for the other gives nothing
+      const gl = canvas.getContext("webgl2") ?? canvas.getContext("webgl");
+      gl?.getExtension("WEBGL_lose_context")?.loseContext();
     }, 0)
   );
 }

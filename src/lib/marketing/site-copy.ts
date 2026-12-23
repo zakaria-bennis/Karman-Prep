@@ -125,10 +125,9 @@ const OPEN_GAIN = guaranteedGain(OPEN_START, G.trackOf["private-10"]);
 
 const COPY = copyWithFills`
 ## 1 Opening
-headline: Our average student gains ${TR.averageGain} points. You don't have to be average.
-text: Take a free 30-minute level check. Get a study plan built from what you got wrong.
+headline: The SAT prep machine that raises scores by ${TR.averageGain} points on average.
 button: Get your study plan
-button note: ${FREE.questionLimit} practice questions and a full-length practice exam. No payment required.
+button note: Average from Karman 1:1 tutoring. Free to start, no payment required.
 
 ## 2 Live classes
 headline: Live classes with only ${w(CLASS)} students.

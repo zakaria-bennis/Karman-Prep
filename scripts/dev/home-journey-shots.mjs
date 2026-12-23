@@ -29,7 +29,7 @@ for (const [name, [width, height]] of Object.entries(SIZES)) {
     await page.waitForTimeout(1200);
     await page.screenshot({ path: `${out}/${name}-${scheme}-0-opening.jpg`, quality: 70 });
     await page
-      .waitForSelector("[data-backdrop] canvas[data-on]", { timeout: 30000 })
+      .waitForSelector("#ks[data-valley='ready']", { state: "attached", timeout: 40000 })
       .catch(() => errors.push("the film was not drawn in 30 s"));
     await page.waitForTimeout(1500);
     let i = 1;

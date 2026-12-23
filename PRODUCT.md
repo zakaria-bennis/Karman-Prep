@@ -122,14 +122,17 @@ Existing portal data plumbing is kept; redesign replaces the look and flows.
   claims still hold everywhere.
 - Founder direction for the marketing site, 2026-11-09, replacing the 2026-10-19
   "professional and serious first" note and the Jack Westin reference:
-  - The world behind the marketing site is the drawn valley (`src/lib/valley/`,
-    `SiteValley`; founder, 2026-12-11, replacing the filmed descent of 2026-12-08:
-    "the version prior to changing to the space one"). The home page flies it as the
-    page scrolls, from above the clouds, down through them and along the valley to
-    the sea. Every other page rests high in its haze (founder, 2026-12-16: one world,
-    no space). The guided forms (the sign-up questions, the reserve welcome) fly the
-    same valley one answer at a time (founder, 2026-12-19: no break from the home
-    page). Behind the portals, the quizzes and the exams is a film (founder,
+  - The world behind the marketing site is a snowy valley in three dimensions, drawn
+    live in the browser (`src/lib/valley/`, `SiteValley`; founder, 2026-12-23: "Build
+    it into the site", replacing the flat drawn valley of 2026-12-11). Dusk in dark
+    mode, a bright winter day in light mode. The home page flies along it as the page
+    scrolls; mist drifts, cloud shadows cross the slopes and snow blows past. Every
+    other page rests at its first place (founder, 2026-12-16: one world, no space).
+    The guided forms (the sign-up questions, the reserve welcome) fly the same valley
+    one answer at a time (founder, 2026-12-19: no break from the home page). The home
+    page opens on the logo falling over the valley and flying to the menu while the
+    headline rises. He rejected machines, cogs and a pop-up book there (2026-12-23:
+    "It feels forced"): keep it simple, clean and glassy. Behind the portals, the quizzes and the exams is a film (founder,
     2026-12-18; `src/lib/film/`, `PortalFilm`, files in `public/film/`): a slow
     bird's flight through real places, bright and colorful by day and vivid by
     night, one place dissolving into the next with no end, so a long exam never sees

@@ -205,3 +205,16 @@ perfects before it goes live.
   both are gone. The last exam and the skills that lost the most points stand there instead.
 - **Bars are the main button's yellow**, growing stronger toward their end, in every portal.
 - **Where a mistake was made** uses the plain Homework pictures, not the big practice ones.
+
+## The home opening and the background (2026-12-23)
+
+- **For tutors is approved.**
+- **The headline:** "The SAT prep machine that raises scores by 280 points on average." Button: "Get your study
+  plan". Small line: "Average from Karman 1:1 tutoring. Free to start, no payment required." No second sentence.
+- **Left-aligned**, like the rest of the site. A centered button "was never really part of the plan".
+- **Rejected:** a clockwork mountain, a cable car, a walking machine, a pop-up book. "It feels forced." The
+  opening is a product's, not a designer's portfolio: simple, tasteful, never distracting.
+- **Kept:** the logo dropping in and flying to the menu, and the words arriving. The glass stays clean.
+- **The background** is a snowy valley in three dimensions, drawn live ("Build it into the site").
+- **Next:** our own places in place of the stock clips behind the portals and quizzes, each shown before it is
+  built. Suggested first: an alpine lake under the northern lights.

@@ -9,6 +9,11 @@
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
   X-Content-Type-Options: nosniff
 
+# The valley behind the marketing site (public/valley, src/lib/valley)
+/valley/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+  X-Content-Type-Options: nosniff
+
 # The film behind the portals and the quiz (public/film): a place of it is asked for again each time the
 # film comes round, so it must come from the browser's own copy, with no question to the network
 /film/*

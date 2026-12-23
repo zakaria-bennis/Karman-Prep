@@ -125,7 +125,6 @@ export default async function PreviewHomePage() {
       <section className="sect pv-air" data-hour="0.16">
         <div className="mist" aria-hidden="true" />
         <div className="pv-lede-wrap">
-          <p className="pv-lede fly">{claim.text}</p>
           {/* the promise in words, for anyone who stops here; the full offer comes at sunset */}
           <p className="pv-vow fly">
             <a className="more" href={ROUTES.guarantee}>

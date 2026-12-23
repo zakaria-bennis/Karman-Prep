@@ -8,13 +8,10 @@
 // hour when it leaves. The page's top is hour 0 and its bottom hour 1.
 //
 // It tells the landscape the hour through SiteValley's "steps" mode (karman:fly), so the engine is shared,
-// unchanged. Positions are measured on load and on resize, never while scrolling. On a first visit it also
-// asks the landscape for its opening: the sun rises behind the paper's cut.
+// unchanged. Positions are measured on load and on resize, never while scrolling.
 import { useEffect } from "react";
 
 type Mark = [scroll: number, hour: number];
-
-const SUNRISE_SEEN = "karman:pv-sunrise";
 
 const smoothstep = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -117,20 +114,6 @@ export default function DayClock() {
       if (!raf) raf = requestAnimationFrame(tick);
     };
 
-    /* the sunrise behind the cut, once per visit, from the top of the page */
-    try {
-      const calm =
-        matchMedia("(prefers-reduced-motion: reduce)").matches ||
-        sessionStorage.getItem(SUNRISE_SEEN) === "1";
-      if (!calm && scrollY < 40) {
-        ks.dataset.intro = "1";
-        sessionStorage.setItem(SUNRISE_SEEN, "1");
-        document.dispatchEvent(new Event("karman:intro"));
-      }
-    } catch {
-      /* no storage: no sunrise */
-    }
-
     measure();
     const size = new ResizeObserver(measure);
     size.observe(main);
@@ -176,7 +159,6 @@ export default function DayClock() {
       modes.disconnect();
       removeEventListener("resize", measure);
       removeEventListener("scroll", onScroll);
-      delete ks.dataset.intro;
     };
   }, []);
   return null;

@@ -245,13 +245,11 @@ export function gapLine(baseline: number | null, goal: number): string {
   return `From ${baseline} to ${goal}. That's ${gap} points. Let's go get them.`;
 }
 
-/** Where the fox's two moments rest on the valley (lib/valley, the home page's landscape; founder,
- *  2026-12-19: the forms keep the home page's background). Their words sit on the landscape with no card
- *  behind them, so each rests where the words were measured to read by day and by night. The hello rests
- *  high in the haze, where the home page's headline sits; the gap line rests where the valley opens to the
- *  water. By day a patch of mist sits behind the words (intake.css). Measured 2026-12-19; the readings are
- *  in tests/unit/valley/onboarding-rest.test.ts. */
-export const HELLO_AT = 0.03;
+/** Where the fox's two moments rest on the valley (lib/valley; founder, 2026-12-19: no break from the home
+ *  page): the hello at the first place, where the home page opens; the gap line where the valley turns. A
+ *  patch of mist sits behind the words (intake.css). The readings are in
+ *  tests/unit/valley/onboarding-rest.test.ts. */
+export const HELLO_AT = 0;
 export const GAP_AT = 0.42;
 /** The plan-finder's steps (OnboardingClient.tsx), in order. */
 export const ONBOARDING_STEPS = [
@@ -283,10 +281,9 @@ export const GAP_STEP = 5;
 
 /** The reserve welcome flow (components/site/reserve/RegistrationFlight.tsx) has the same two moments, at
  *  its steps 0 (hello) and 3 (gap line), and drifts on while each step is on screen (RESERVE_DRIFT), so a
- *  moment must read from where it arrives to where it stops. Its hello drifts 0.01 to 0.05: past 0.07 the
- *  night's ivory words meet the bright cloud (2.8 at 0.09). Its gap line carries a small link ("Change the
+ *  moment must read from where it arrives to where it stops. Its hello drifts 0.01 to 0.05. Its gap line carries a small link ("Change the
  *  scores", body text: 4.5 to 1) as well as the headline, and holds still. The questions after keep
- *  RESERVE_LEG. Measured 2026-12-19; the readings are in tests/unit/valley/onboarding-rest.test.ts. */
+ *  RESERVE_LEG. Measured 2026-12-23; the readings are in tests/unit/valley/onboarding-rest.test.ts. */
 export const RESERVE_LEG = 0.065;
 export const RESERVE_DRIFT = 0.04;
 export const RESERVE_HELLO_FROM = 0.01;
@@ -304,7 +301,7 @@ export function reserveDriftAt(step: number): number {
   return step === RESERVE_GAP_STEP ? 0 : RESERVE_DRIFT;
 }
 
-/** How far along the valley the plan-finder rests at a step, from HELLO_AT to 1 (the sea): the questions
+/** How far along the valley the plan-finder rests at a step, from HELLO_AT to 1 (its far end): the questions
  *  before the gap line share the leg down to it, the ones after share the rest. */
 export function flownAt(step: number, total: number): number {
   const last = total - 1;
