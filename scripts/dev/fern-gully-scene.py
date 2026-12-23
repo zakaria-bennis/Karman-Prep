@@ -36,7 +36,7 @@ def land(x, y):
     side = np.abs(x - middle(y))
     wall = np.clip((side - 1.3) / 5.5, 0, 2.2)
     rough = 0.10 * np.sin(x * 2.2 + 1.7 * np.sin(y * 1.3)) * np.sin(y * 1.9 + 1.5 * np.sin(x)) + 0.035 * np.sin(x * 5.7 + 2 * np.sin(y * 3)) * np.sin(y * 5.3 + x)
-    return rough + 5.2 * wall**1.25 + 0.075 * np.maximum(y, 0) + 0.16 * np.sin(x * 1.1 + y * 0.4) * np.sin(y * 0.7 - x * 0.3)
+    return rough + 5.2 * wall**1.25 + 0.075 * np.maximum(y, 0) + 0.0016 * np.maximum(y - 26, 0) ** 2 + 0.16 * np.sin(x * 1.1 + y * 0.4) * np.sin(y * 0.7 - x * 0.3)
 
 
 woods.ground(land, woods.surface("leaves_forest_ground", 2.3, 0.24, 0.8, (0.92, 1.0, 0.68), bump=0.02), "leaves_forest_ground", 2.3, 0.05, far=120, near=0.6, spread=1.5)
@@ -53,11 +53,12 @@ for x, y in trees.apart(((0, 0),), (-8, 8, 3.2, 17), 260, 0.75, lambda x, y: flo
     size = float(np.clip(rng.lognormal(-0.75, 0.45), 0.15, 1.05))
     stones.append(woods.put(woods.again(rocks[int(rng.integers(len(rocks)))]), x, y, float(land(x, y)) - 0.2, rng.uniform(0, 6), size, (rng.normal() * 0.3, rng.normal() * 0.3)))
 woods.strew("rocks", rocks, land, 330, (-15, 15, 16, 55), (0.2, 1.05), None, wall, 0.25, 0.35)
-ferns = kit.grab("fern_02", [f"fern_02_{k}" for k in "abcd"])
-old = woods.turned(ferns, "fern", 0.8, 0.8, (1, 0.70, 0.42), 0.3, 0.42)
-woods.strew("ferns", ferns + old, land, 3000, (-20, 20, 1.5, 55), (0.35, 1.9), [6, 12, 12, 6, 1, 1, 1, 1], lambda x, y: np.clip((np.abs(x - middle(y)) - 0.35) / 1.0, 0.06, 1), -0.02, 0.3)
-for x, y, s, turn in ((-1.7, 2.3, 1.9, 0.3), (-1.15, 2.0, 1.5, 2.2), (1.55, 2.2, 2.0, 1.0), (2.1, 2.8, 2.1, 4.0), (-2.3, 3.2, 2.2, 5.1), (1.2, 3.4, 1.6, 3.1)):
-    woods.put(ferns[1 + int(x > 0)].copy(), x, y, float(land(x, y)), turn, s)
+ferns = trees.fernery(np.random.default_rng(3))
+# they stand in groups, with old leaves and wet earth between
+grouped = lambda x, y: np.clip((np.abs(x - middle(y)) - 0.35) / 1.0, 0.06, 1) * np.clip(0.55 + 0.6 * np.sin(x * 1.3 + 1.6 * np.sin(y * 0.9)) + 0.4 * np.sin(y * 1.7 + x * 0.6), 0.08, 1)  # noqa: E731
+woods.strew("ferns", ferns, land, 4200, (-20, 20, 1.5, 55), (0.5, 2.0), None, grouped, 0.0, 0.18)
+for k, (x, y, s, turn) in enumerate(((-1.9, 2.5, 1.9, 0.3), (-1.0, 2.1, 1.2, 2.2), (1.7, 2.3, 1.8, 1.0), (2.5, 3.1, 2.0, 4.0), (-2.7, 3.6, 2.1, 5.1))):
+    woods.put(ferns[3 + 5 * k].copy(), x, y, float(land(x, y)), turn, s)
 woods.strew("shrubs", woods.every("shrub_02", "LOD1"), land, 110, (-18, 18, 5, 50), (0.7, 1.3), None, wall, 0.05)
 
 MOSS = (0.50, 0.68, 0.26)
@@ -89,14 +90,15 @@ kit.scatter("behind", high, np.stack([p[:, 0], p[:, 1], land(p[:, 0], p[:, 1]) -
 woods.strew("hazels", bush, land, 230, (-30, 30, 7, 70), (0.6, 1.3), [2, 3, 2, 4, 4], lambda x, y: np.clip((np.abs(x - middle(y)) - 2.2) / 2.5, 0, 0.9), 0.03, 0.1)
 
 r = np.random.default_rng(14)
-moss = trees.cushions(r)
+short, plump = trees.cushions(r, 3, 0.15, 1300), trees.cushions(r, 3, 0.13, 1700, 1.3, 0.11)
+moss = short + plump + woods.turned(short, "moss", 1.25, 1.0, (1.0, 0.92, 0.55), 0.3, 0.47) + woods.turned(short + plump, "moss", 0.6, 0.65, (1.0, 0.95, 0.7), 0.4, 0.49)
 woods.strew("moss", moss, land, 45000, (-16, 16, 1.4, 34), (0.8, 1.7), None, lambda x, y: np.clip(0.6 + 0.5 * np.sin(x * 1.1 + np.sin(y)) + 0.4 * np.sin(y * 1.3), 0.05, 1), 0.012, 0.15)
 brown = [(trees.leaves("LeafSet011", 0.09), trees.sheet("LeafSet011", 0.55, 0.95, 0.2, sheen=0.12), 1)]
-trees.fallen("old leaves", land, brown, 26000, (-12, 12, 1.4, 26), r, (0.7, 1.2))
+trees.fallen("old leaves", land, brown, 60000, (-14, 14, 1.4, 30), r, (0.7, 1.2))
 small = [o for o in woods.every("celandine_01", "LOD1") if "geo" not in o.name]
 woods.strew("celandine", small, land, 1500, (-14, 14, 1.6, 24), (0.6, 1.3), None, lambda x, y: np.clip(np.sin(x * 1.1 + 3) * np.sin(y * 0.8) * 2, 0, 1), 0.0, 0.2)
 woods.strew("tufts", woods.every("grass_medium_01", "LOD1"), land, 900, (-16, 16, 2.0, 36), (0.5, 1.3), None, lambda x, y: np.clip(np.sin(x * 0.7 + 1) + np.sin(y * 0.6), 0, 1), 0.0, 0.2)
-woods.strew("twigs", woods.every("dry_branches_medium_01", ("_a", "_b", "_c")), land, 220, (-14, 14, 1.8, 30), (0.3, 1.1), None, None, 0.0, 0.25)
+woods.strew("twigs", woods.every("dry_branches_medium_01", ("_a", "_b", "_c")), land, 700, (-14, 14, 1.6, 30), (0.2, 1.1), None, None, 0.0, 0.25)
 woods.put(woods.every("root_cluster_01", "cluster_01")[0], -3.6, 6.2, float(land(-3.6, 6.2)) - 0.1, 0.9, 0.8, (0.2, 0.4))
 log = woods.put(woods.every("dead_tree_trunk_02", "LOD1")[0], 0.6, 9.5, float(land(0.6, 9.5)) + 0.45, 0.25, 1.3, (0.0, 0.12))
 trees.clothe("moss on stones", [*stones, log], moss, 12000, r, (0, 0, 1), 0.1, (0.45, 1.0))
@@ -111,8 +113,8 @@ woods.grade("grass_medium", 0.7, 0.85, (0.9, 1.0, 0.65))
 if light == "night":
     woods.moonlit(18, 48)
 else:
-    kit.sky("kloofendal_misty_morning_puresky", 18, 50, 0.0, (1, 1, 1), 1.8)
-    woods.lamp(18, 50, 44, (1, 0.90, 0.70), 0.5)
+    kit.sky("kloofendal_misty_morning_puresky", 18, 50, 0.0, (1, 1, 1), 2.8)
+    woods.lamp(18, 50, 66, (1, 0.90, 0.70), 0.5)
 woods.corner()
 woods.steady()
 woods.lens(HALF, 5)

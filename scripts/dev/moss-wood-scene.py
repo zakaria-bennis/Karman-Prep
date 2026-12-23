@@ -99,7 +99,7 @@ trees.clothe("moss on trunks", close[:7], shaggy + short + golden, 11000, r, (-0
 fallen = [woods.put(woods.every("tree_stump_01", "stump_01")[0], 2.5, 7.4, float(land(2.5, 7.4)) - 0.08, 0.4, 0.8)]
 fallen.append(woods.put(woods.every("dead_tree_trunk_02", "LOD1")[0], -1.2, 11.5, float(land(-1.2, 11.5)) - 0.12, 0.5, 1.2))
 trees.clothe("moss on wood", fallen, plump + dull, 2600, r, (0, 0, 1), 0.15, (0.4, 0.9))
-ferns = kit.grab("fern_02", [f"fern_02_{k}" for k in "abcd"])
+ferns = trees.fernery(np.random.default_rng(3), 20)
 woods.strew("ferns", ferns, land, 420, (-30, 30, 4.2, 60), (0.4, 1.15), None, lambda x, y: np.clip(np.sin(x * 0.8) * np.sin(y * 0.5) * 2, 0, 1), 0.0, 0.25)
 woods.strew("tufts", woods.every("grass_medium_01", "LOD1"), land, 1300, (-26, 26, 2.2, 46), (0.4, 1.2), None, lambda x, y: np.clip(np.sin(x * 0.7 + 1) + np.sin(y * 0.6), 0, 1), 0.0, 0.2)
 small = [o for o in woods.every("celandine_01", "LOD1") if "geo" not in o.name]

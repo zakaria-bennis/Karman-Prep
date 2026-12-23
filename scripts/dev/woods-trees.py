@@ -135,6 +135,18 @@ def fallen(name, height, sheets, count, box, r, long=(0.8, 1.25), keep=None):
     return woods.strew(name, kinds, height, count, box, long, share, keep, -0.006, 0.12)
 
 
+def banked(name, height, sheets, near, count, r, wide=1.1, high=0.16):
+    """Leaves the wind has heaped against the feet of the trees `near` (x, y, ...): most on the side it blew from."""
+    kinds = [surface_of(f"banked {m.name} {k}", [(bent(flat, r, 0.9), uv, tris, r.uniform(size=3) * [0.6, 1, 1])], m) for found, m, _ in sheets for k, (flat, uv, tris) in enumerate(found)]
+    spots = []
+    for x, y, *_ in near:
+        far, way = 0.25 + r.exponential(wide / 3, count), r.normal(-1.9, 1.3, count)
+        a, b = x + far * np.cos(way), y + far * np.sin(way)
+        spots.append(np.stack([a, b, height(a, b) + high * np.exp(-((far / (wide * 0.6)) ** 2)) * r.uniform(0.2, 1, count)], -1))
+    spots = np.concatenate(spots)
+    return kit.scatter(name, kinds, spots, r.uniform(0.6, 1.2, len(spots)), [1] * len(kinds), 0.45)
+
+
 def tube(points, wide, sides, across):
     """A branch: rings round a line, with room for bark."""
     d = np.gradient(points, axis=0)
@@ -227,7 +239,8 @@ def tree(name, seed, high, radius, sheets, bark, across=1.0, crown=4.0, first=0.
     share = share if len(share) else np.ones(1)
     mood = r.uniform(size=3) * 0.4  # a whole branch turns together, more or less
     if twigs:
-        made += sprays(name, twigs, [e for e in ends if r.uniform() < leafy], r)
+        ends = [e for e in ends if r.uniform() < leafy]
+        made += sprays(name, twigs, ends, r) if ends else []
         ends = []
     for at, d in ends:
         if r.uniform() < 0.08:
@@ -340,6 +353,77 @@ def cushions(r, kinds=4, wide=0.17, strands=1500, long=1.0, high=0.045):
         m.materials.append(from_scan[0].data.materials[0])
         made.append(bpy.data.objects.new(m.name, m))
         print(m.name, len(m.polygons), "faces", flush=True)
+    return made
+
+
+def fernery(r, kinds=36):
+    """Ferns no two of which are alike: the scanned ones (Poly Haven's fern_02) taken apart into their 53 fronds and put
+    together anew, few or many, young or old, every frond bent its own way; the lowest are brown and lie down."""
+    fronds = []
+    for o in kit.grab("fern_02", [f"fern_02_{k}" for k in "abcd"]):
+        m = o.data
+        n = len(m.vertices)
+        v, edges, corner = np.empty(n * 3, "f4"), np.empty(len(m.edges) * 2, "i4"), np.empty(len(m.loops), "i4")
+        uv, first = np.empty(len(m.loops) * 2, "f4"), np.empty(len(m.polygons), "i4")
+        m.vertices.foreach_get("co", v)
+        m.edges.foreach_get("vertices", edges)
+        m.loops.foreach_get("vertex_index", corner)
+        m.uv_layers[0].data.foreach_get("uv", uv)
+        m.polygons.foreach_get("loop_start", first)
+        v, edges, uv = v.reshape(-1, 3), edges.reshape(-1, 2), uv.reshape(-1, 2)
+        size = np.diff(np.append(first, len(corner)))
+        _, of = woods.connected_components(woods.coo_matrix((np.ones(len(edges)), edges.T), (n, n)), directed=False)
+        for k in range(of.max() + 1):
+            mine = np.flatnonzero(of == k)
+            faces = np.flatnonzero(of[corner[first]] == k)
+            loops = np.concatenate([np.arange(first[f], first[f] + size[f]) for f in faces])
+            at = v[mine]
+            foot = at[np.linalg.norm(at[:, :2], axis=1).argmin()]
+            way = at.mean(0) - foot
+            a = math.atan2(way[0], way[1])
+            at = at - foot
+            at = np.stack([at[:, 0] * math.cos(a) - at[:, 1] * math.sin(a), at[:, 0] * math.sin(a) + at[:, 1] * math.cos(a), at[:, 2]], -1)
+            fronds.append((at, np.searchsorted(mine, corner[loops]), uv[loops], np.cumsum(np.append(0, size[faces][:-1]))))
+        green = m.materials[0]
+    brown = green.copy()
+    woods.regrade(brown, 0.85, 0.85, (1, 0.68, 0.40), 0.35, 0.42)
+    made = []
+    for k in range(kinds):
+        verts, corners, uvs, firsts, dead, n, c = [], [], [], [], [], 0, 0
+        many, age, turn = int(r.integers(4, 21)), r.uniform(0.7, 1.35), r.uniform(0, 6)
+        for i in range(many):
+            v, corner, uv, first = fronds[r.integers(len(fronds))]
+            old = i / many  # the outer ones are older: longer, lower, and at last brown
+            long = v[:, 1].max()
+            y, share = v[:, 1], np.clip(v[:, 1] / long, 0, 1)
+            wilted = old > 0.72 and r.uniform() < 0.4
+            v = np.stack([v[:, 0] * r.uniform(0.8, 1.2) + r.normal(0, 0.16) * long * share**2, y, v[:, 2] + long * (r.uniform(0.1, 0.5) * share * (1 - share) - (0.1 + 0.35 * old) * share**2.2)], -1)
+            twist = r.normal(0, 0.5) * share
+            v = np.stack([v[:, 0] * np.cos(twist) - 0.3 * v[:, 0] * np.sin(twist), v[:, 1], v[:, 2] + v[:, 0] * np.sin(twist)], -1)
+            up = 0.05 if wilted else max(r.normal(1.15 - 1.0 * old, 0.18), 0.0)
+            v = np.stack([v[:, 0], v[:, 1] * math.cos(up) - v[:, 2] * math.sin(up), v[:, 1] * math.sin(up) + v[:, 2] * math.cos(up)], -1)
+            v = v * age * r.uniform(0.55, 1.15) * (0.6 + 0.6 * old)
+            turn += 2.4 + r.normal(0, 0.45)
+            verts.append(np.stack([v[:, 0] * math.cos(turn) - v[:, 1] * math.sin(turn), v[:, 0] * math.sin(turn) + v[:, 1] * math.cos(turn), np.maximum(v[:, 2], 0.004)], -1))
+            corners.append(corner + n)
+            uvs.append(uv)
+            firsts.append(first + c)
+            dead.append(np.full(len(first), int(wilted)))
+            n, c = n + len(v), c + len(corner)
+        m = bpy.data.meshes.new(f"fern {k}")
+        m.vertices.add(n)
+        m.vertices.foreach_set("co", np.concatenate(verts).astype("f4").ravel())
+        m.loops.add(c)
+        m.loops.foreach_set("vertex_index", np.concatenate(corners).astype("i4"))
+        m.polygons.add(sum(map(len, firsts)))
+        m.polygons.foreach_set("loop_start", np.concatenate(firsts).astype("i4"))
+        m.uv_layers.new(name="UVMap").data.foreach_set("uv", np.concatenate(uvs).ravel())
+        m.materials.append(green)
+        m.materials.append(brown)
+        m.polygons.foreach_set("material_index", np.concatenate(dead).astype("i4"))
+        m.update(calc_edges=True)
+        made.append(bpy.data.objects.new(m.name, m))
+    print(kinds, "ferns of", len(fronds), "fronds", flush=True)
     return made
 
 

@@ -48,8 +48,9 @@ def relief(name, x, y, across, soft=0):
     return map_coordinates(a, [np.asarray(y) / across % 1 * a.shape[0], np.asarray(x) / across % 1 * a.shape[1]], order=1, mode="wrap")
 
 
-def surface(name, across, value=1.0, saturation=1.0, tint=(1, 1, 1), bump=0.01, uv=False, snow=None):
-    """A scanned surface as a material. `snow` (a scan's name) lies wherever it is flat enough."""
+def surface(name, across, value=1.0, saturation=1.0, tint=(1, 1, 1), bump=0.01, uv=False, snow=None, own=0.0):
+    """A scanned surface as a material. `snow` (a scan's name) lies wherever it is flat enough. `own`: how much
+    lighter or darker each thing that wears it may be, so that no two trunks are one tone."""
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     t = m.node_tree
@@ -68,6 +69,11 @@ def surface(name, across, value=1.0, saturation=1.0, tint=(1, 1, 1), bump=0.01, 
 
     grade, dye, bumps = new("ShaderNodeHueSaturation"), new("ShaderNodeMix"), new("ShaderNodeBump")
     grade.inputs["Value"].default_value, grade.inputs["Saturation"].default_value = value, saturation
+    if own:
+        each, tone = new("ShaderNodeObjectInfo"), new("ShaderNodeMapRange")
+        tone.inputs[3].default_value, tone.inputs[4].default_value = value * (1 - own), value * (1 + own)
+        link(each.outputs["Random"], tone.inputs[0])
+        link(tone.outputs[0], grade.inputs["Value"])
     link(photo(name, "diff", False), grade.inputs["Color"])
     dye.data_type, dye.blend_type = "RGBA", "MULTIPLY"
     dye.inputs[0].default_value = 1
