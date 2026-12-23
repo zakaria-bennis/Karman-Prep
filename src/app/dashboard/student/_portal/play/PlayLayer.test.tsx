@@ -74,11 +74,14 @@ vi.mock("./RunPlay", () => ({
 vi.mock("./ChallengePlay", () => ({ ChallengePlay: () => null, ChallengeLook: () => null }));
 vi.mock("./ActivityEnd", () => ({
   ActivityEnd: ({
+    view,
     actions,
   }: {
+    view: { streak?: { days: number } };
     actions: { review?(): void; next?: { name: string; go(): void } | null };
   }) => (
     <>
+      <output>streak {view.streak?.days ?? "not said"}</output>
       <button type="button" onClick={actions.review}>
         review
       </button>
@@ -103,7 +106,8 @@ const account = (over: object = {}) => ({
   planId: "pro",
   viewer: "u",
   access: { questionsLeft: null, maxDifficulty: 7 },
-  today: { dailyDone: false, challengeDone: false },
+  today: { dailyDone: false, challengeDone: false, kept: false as boolean | null },
+  streak: 6,
   homework: { work: [] },
   reinforce: [],
   skills: {},
@@ -139,6 +143,28 @@ it("says how far they got when it is left early, and that it was done once its e
   expect(screen.getByText("playing its mistakes")).toBeTruthy();
   await press("leave");
   expect(onClose.mock.lastCall![0]).toBe(true);
+});
+
+it("says the new streak on the first task finished today, whatever it is, and only then", async () => {
+  const says = async (kept: boolean | null) => {
+    portal.now = account({ today: { dailyDone: false, challengeDone: false, kept } });
+    render(
+      <PlayLayer
+        request={{ kind: "set", skillId: "k", skill: "K" }}
+        starting={opened("a set")}
+        onClose={() => {}}
+      />
+    );
+    await act(async () => {});
+    await press("finish");
+    const line = screen.getByText(/^streak/).textContent;
+    cleanup();
+    return line;
+  };
+  expect(await says(false)).toBe("streak 7");
+  expect(await says(true)).toBe("streak not said");
+  // unread: nothing is made up
+  expect(await says(null)).toBe("streak not said");
 });
 
 it("leads on from an ending: closes this one, then opens the next, as the page or the account says", async () => {

@@ -17,7 +17,7 @@ export function FlowFrame({
   children,
   side,
 }: {
-  /** The student. The old painted shell showed their name, streak and menu; this frame needs none. */
+  /** The student. The old painted shell showed their name and menu; this frame needs none. */
   user: ShellUser;
   title?: string;
   children: ReactNode;

@@ -7,7 +7,7 @@ vi.mock("@/components/portal/fonts", () => ({ portalFontVars: "" }));
 import { FlowFrame, Message } from "./FlowFrame";
 import { StageFrame } from "./StageFrame";
 
-const user = { name: "Sam", email: null, streak: 4 };
+const user = { name: "Sam", email: null };
 
 describe("FlowFrame", () => {
   it("stands on the stage with the Library as the way back and the name as the heading", () => {

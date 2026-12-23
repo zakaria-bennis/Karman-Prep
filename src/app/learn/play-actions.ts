@@ -27,7 +27,6 @@ import { coinsFor } from "@/lib/coins/earn";
 import { challengeDaysOf, multiplierOn } from "@/lib/coins/multiplier";
 import { challengeCoinKey, strategyCoinKey } from "@/lib/coins/award-keys";
 import { skill72 } from "@/lib/skills/ids72";
-import { streaks } from "@/lib/student/streak";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 import {
   bankCoins,
@@ -247,7 +246,6 @@ export type ChallengeToday = {
   /** Subjects the student may still answer today (Free: one of the two). */
   open: ("reading" | "math")[];
   multiplier: number;
-  streak: number;
   seed: string;
 };
 
@@ -301,7 +299,6 @@ export async function actionChallengeToday() {
         answered,
         open,
         multiplier: multiplierOn(days, day, saved),
-        streak: streaks([...new Set([...days.map((d) => d.day), ...saved])].sort(), day).current,
         seed: seedOf(id),
       };
     })
@@ -330,7 +327,6 @@ export type ChallengeResult = {
 
 export type ChallengeDone = {
   multiplier: { before: number; after: number };
-  streak: { days: number; best: number };
   coins: { total: number; lines: { label: string; coins: number }[]; walletBefore: number };
   results: ChallengeResult[];
 };
@@ -427,10 +423,8 @@ export async function actionAnswerChallenge(input: z.input<typeof challengeAnswe
     const inWallet =
       banked || (earned.total > 0 && (await coinsBanked(id, challengeCoinKey(id, parsed.day).key)));
     const walletBefore = inWallet ? Math.max(0, balance - earned.total) : balance;
-    const run = streaks([...new Set([...days.map((d) => d.day), ...saved])].sort(), parsed.day);
     const done: ChallengeDone = {
       multiplier: { before, after },
-      streak: { days: run.current, best: run.longest },
       coins: { total: earned.total, lines: earned.lines, walletBefore },
       results: await challengeResults(id, parsed.day),
     };

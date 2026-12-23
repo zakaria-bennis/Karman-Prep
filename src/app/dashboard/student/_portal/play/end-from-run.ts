@@ -49,9 +49,7 @@ export function endFromRun(
       activity: "daily",
       title: "Daily 10",
       moves: (play?.moves ?? []).map((m) => ({ skill: m.skill, from: m.from, to: m.to })),
-      streak:
-        play?.streak ??
-        (view.result?.streak ? { days: view.result.streak, best: view.result.streak } : undefined),
+      streak: play?.streak ?? (view.result?.streak ? { days: view.result.streak } : undefined),
     };
   if (mode === "endless") {
     const run = play?.endless?.run ?? right;

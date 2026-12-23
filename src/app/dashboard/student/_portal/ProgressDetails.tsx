@@ -30,7 +30,6 @@ import {
   byWeekday,
   daysShown,
   examRows,
-  longestStreak,
   mostMissed,
   paceOf,
   recentGains,
@@ -41,7 +40,7 @@ import {
   type PacePart,
 } from "./progressBreakdowns";
 import { addDays } from "@/lib/dates/calendar-days";
-import { dateOf, streak, type DayLog, type Student } from "./progressData";
+import { dateOf, streakOf, type DayLog, type Student } from "./progressData";
 import styles from "./progressDetails.module.css";
 import { clock, minSec, type StatKey } from "./progressStats";
 import { LEVELS, SECTIONS } from "./skills72";
@@ -414,6 +413,7 @@ export default function Details({
     );
   }
 
+  const run = streakOf(student, logs);
   // days practiced: the last 100 days, 200 days or year, a column a week, today the last square
   const shownDays = daysShown(student);
   const firstDay = to - (shownDays.many - 1);
@@ -450,8 +450,8 @@ export default function Details({
       </Pane>
       <Pane title="Streaks">
         <div className={styles.facts}>
-          <Fact value={daysOf(streak(logs))} label="Current" />
-          <Fact value={daysOf(longestStreak(logs))} label="Longest" />
+          <Fact value={daysOf(run.current)} label="Current" />
+          <Fact value={daysOf(run.longest)} label="Longest" />
         </div>
         <Fact value={`${best.name}s`} label="Best weekday" />
       </Pane>

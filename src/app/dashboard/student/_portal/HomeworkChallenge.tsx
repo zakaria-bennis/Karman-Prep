@@ -18,7 +18,7 @@ import { calm } from "./homeworkMotion";
 import { CHALLENGE, tookTask, useAskedTask } from "./nextTask";
 import type { NextStep } from "./play/end-view";
 import styles from "./homeworkChallenge.module.css";
-import { usePortalData, useStreak } from "./portalData";
+import { usePortalData } from "./portalData";
 
 /** A hexagon with a question mark that tips from side to side: the challenge question's own mark
  *  on the Homework page (he asked for this one to stay there, 2026-11-16). */
@@ -183,7 +183,6 @@ export function ChallengeCard({
   onStart: () => void;
   quiet?: boolean;
 }) {
-  const streak = useStreak();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!ref.current || calm()) return;
@@ -204,11 +203,7 @@ export function ChallengeCard({
       <Mark size={40} />
       <p>
         <b>Challenge</b>
-        <small>
-          {streak > 0
-            ? `${streak} ${streak === 1 ? "day" : "days"} in a row`
-            : "Start a streak today"}
-        </small>
+        <small>2 hard questions</small>
       </p>
       <button
         type="button"

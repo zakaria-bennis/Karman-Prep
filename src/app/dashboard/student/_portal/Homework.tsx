@@ -27,6 +27,7 @@ import { HomeworkList } from "./HomeworkList";
 import { HomeworkReinforce } from "./HomeworkReinforce";
 import { Buddy, ClassButton, Ticker } from "./HomeworkBuddy";
 import { ChallengeFlight } from "./HomeworkChallenge";
+import { Icon } from "./practice";
 import { DAILY, startOf } from "./homeworkStart";
 import {
   CHALLENGE,
@@ -49,7 +50,7 @@ import {
   weekOf,
   type HomeworkDay,
 } from "./homeworkData";
-import { usePortalData, useToday } from "./portalData";
+import { usePortalData, useStreak, useToday } from "./portalData";
 import DidntLoad, { UNREAD_WORDS } from "./DidntLoad";
 import { Say } from "./settingsControls";
 import { useLessonPlayer } from "./lesson/useLessonPlayer";
@@ -350,6 +351,17 @@ export default function Homework({
   const minutes = day.work
     .filter((w) => w.state !== "done")
     .reduce((n, w) => n + minutesOf(w), daily);
+  /* the streak: any one task keeps it, which is said until the first is done; then it is the new count */
+  const run = useStreak();
+  const kept = data ? data.today.kept : done > 0;
+  const streakLine =
+    day.from !== 0 || kept === null
+      ? null
+      : kept
+        ? `${data ? run : run + 1} day streak`
+        : run > 0
+          ? `One task keeps your ${run} day streak`
+          : "One task starts a streak";
   const lines =
     all === 0
       ? // nothing was ever set for this day: say so, without praise for work that never existed
@@ -440,6 +452,12 @@ export default function Homework({
             <Buddy size={104} cheer={cheer} />
           </div>
           <Ticker lines={lines} />
+          {streakLine && (
+            <p className={styles.streakLine}>
+              <Icon name="flame" size={18} />
+              {streakLine}
+            </p>
+          )}
           {/* the plan already leads with what the last exam cost them */}
           {!planned && <HomeworkReinforce />}
 

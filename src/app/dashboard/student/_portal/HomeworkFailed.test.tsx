@@ -11,6 +11,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("./portalData", () => ({
   usePortalData: () => data,
+  useStreak: () => 0,
   useToday: () => new Date(2026, 11, 9),
 }));
 vi.mock("./play/usePlay", () => ({ usePlay: () => ({ layer: null, play: vi.fn() }) }));
@@ -56,6 +57,7 @@ const piece = {
 const homework = (work: unknown[], failed: boolean) => ({
   planId: "cohort",
   access: { questionsLeft: null },
+  today: { dailyDone: true, challengeDone: true, kept: null },
   homework: {
     work,
     classes: [],

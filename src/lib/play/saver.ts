@@ -1,16 +1,18 @@
 // Streak savers, used by hand (founder, round 2, 2026-11-22: the morning after a missed day the
 // student is asked whether to spend one). Pure.
 //
-// A streak counts days in a row. When yesterday was missed but the day before was kept, the streak
-// is about to break: a student who holds a Streak saver is asked once whether to spend it. A saved
-// day counts as kept, for the streak and for the coin multiplier, but adds nothing to either.
+// The streak (src/lib/student/streak.ts) forgives one missed day in seven by itself, so a student who
+// holds a saver is asked only when it would really keep a longer streak: it is never spent on a day that
+// was free. A saved day counts as kept, and bridges the coin multiplier's gap too.
+import { streaks } from "@/lib/student/streak";
 import { addDays } from "./reviews";
 
 /** The day a saver would keep (yesterday), or null when there is nothing to save. `kept` are the
- *  days that count for a streak (practiced or already saved). */
+ *  days that count for the streak (a finished task, or already saved). */
 export function dayToSave(kept: readonly string[], today: string): string | null {
-  const days = new Set(kept);
   const yesterday = addDays(today, -1);
-  if (days.has(today) || days.has(yesterday)) return null;
-  return days.has(addDays(today, -2)) ? yesterday : null;
+  if (kept.includes(today) || kept.includes(yesterday)) return null;
+  const without = streaks(kept, today).current;
+  // the saved day itself adds one
+  return streaks([...kept, yesterday], today).current > without + 1 ? yesterday : null;
 }

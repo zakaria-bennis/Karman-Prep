@@ -12,7 +12,7 @@ const portal = vi.hoisted(() => ({
   rewards: { coins: 0 },
   planId: "pro",
   access: { questionsLeft: null },
-  today: { dailyDone: true, challengeDone: true },
+  today: { dailyDone: true, challengeDone: true, kept: true },
   homework: null,
 }));
 vi.mock("../portalData", () => ({ usePortalData: () => portal, useStreak: () => 0 }));

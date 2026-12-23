@@ -395,14 +395,12 @@ const TASKS = [
     icon: "daily",
     name: "Daily 10",
     what: "10 questions",
-    streak: null,
   },
   {
     key: "challenge",
     icon: "challenge",
     name: "Challenge question",
-    what: "1 hard question",
-    streak: true,
+    what: "2 hard questions",
   },
 ] as const;
 
@@ -458,7 +456,13 @@ export function Today() {
   };
   return (
     <section className={`${lib.glass} ${styles.today}`} aria-label="Today">
-      <h2>Today</h2>
+      <div className={styles.todayHead}>
+        <h2>Today</h2>
+        <p className={styles.streak}>
+          <Icon name="flame" size={18} />
+          {streak > 0 ? `${streak} day streak` : "Start a streak today"}
+        </p>
+      </div>
       {real?.access.questionsLeft != null && <FreeLeft left={real.access.questionsLeft} />}
       <ul>
         {TASKS.map((task) => (
@@ -473,12 +477,6 @@ export function Today() {
             <span className={styles.taskWords}>
               <b>{task.name}</b>
               <span>{done[task.key] ? "Done for today" : task.what}</span>
-              {task.streak && (
-                <span className={styles.streak}>
-                  <Icon name="flame" size={18} />
-                  {streak > 0 ? `${streak} day streak` : "Start a streak today"}
-                </span>
-              )}
             </span>
             {!done[task.key] && (
               <GoButton

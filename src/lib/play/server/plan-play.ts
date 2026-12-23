@@ -8,17 +8,15 @@
  * stand without an extra wait on a normal finish.
  */
 import "server-only";
-import { dailyTenDays } from "@/lib/assembler/run-store";
 import type { RunRecord, RunResponse, RunResult } from "@/lib/assembler/run-types";
 import { sourceInRun } from "@/lib/assembler/variant-source";
 import { answerCoins, coinsFor, RIGHT_LABEL, type CoinActivity } from "@/lib/coins/earn";
 import { challengeDayKey } from "@/lib/daily-challenge/selection";
 import { skill72 } from "@/lib/skills/ids72";
-import { streaks } from "@/lib/student/streak";
 import { dailyMoves, setAnswersOf, setMove } from "../mastery";
 import type { Level72, PlayForm, PlayResult } from "../types";
 import { answeredBefore } from "./answered-before";
-import { coinBalance, currentMultiplierRead, runCoinsOf, savedDays, type RunBank } from "./coins";
+import { coinBalance, currentMultiplierRead, runCoinsOf, type RunBank } from "./coins";
 import { loadLevels72 } from "./levels72";
 import { bestEndless, HEARTS, SET_SIZE } from "./play-runs";
 import { skills72Of } from "./pool72";
@@ -126,15 +124,9 @@ export async function planPlay(
           before: was(m.skillId),
           after: { level: m.to, sets: was(m.skillId)?.sets ?? 0 },
         });
-      const [days, saved] = await Promise.all([
-        dailyTenDays(clerkId).catch(() => [] as string[]),
-        savedDays(clerkId),
-      ]);
-      const today = run.scope ?? "";
-      const run_ = streaks([...new Set([...days, ...saved, today])].filter(Boolean).sort(), today);
-      // the Daily 10 days unread when the run finished (finishRun): no streak shown, coins kept unpaid
+      // the days unread when the run finished (finishRun): no streak shown, coins kept unpaid
       if (result.streak === undefined) streakUnread = run.scope ?? challengeDayKey(new Date());
-      else out.streak = { days: result.streak, best: run_.longest };
+      else out.streak = { days: result.streak };
     }
     // every skill touched moves along its spaced-review schedule (a miss: back tomorrow)
     writes.reviews = await reviewRowsFor(

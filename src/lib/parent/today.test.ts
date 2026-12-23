@@ -24,7 +24,7 @@ const log = (day: number, over: object = {}) => ({
 const read = (over: object = {}) =>
   ({
     prefs: { studyPlan: { hours: 5, days: [1, 2, 3, 4, 5] } },
-    today: { dailyDone: true, challengeDone: false },
+    today: { dailyDone: true, challengeDone: false, kept: true },
     student: { log: [log(0), log(1, { daily10: true }), log(2)] },
     homework: {
       work: [

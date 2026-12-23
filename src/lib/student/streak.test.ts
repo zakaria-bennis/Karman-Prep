@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayKey, streaks } from "./streak";
+import { dayKey, keepsStreak, streaks } from "./streak";
 
 const days = (...keys: string[]) => keys;
 
@@ -32,5 +32,20 @@ describe("study streak", () => {
 
   it("reads days in Central time", () => {
     expect(dayKey("2026-11-08T03:00:00Z")).toBe("2026-11-07");
+  });
+});
+
+describe("what keeps the streak", () => {
+  it("is any finished task", () => {
+    for (const what of ["daily", "challenge", "set", "exam"] as const)
+      expect(keepsStreak(what, 2)).toBe(true);
+    for (const what of ["trial", "review"] as const) expect(keepsStreak(what, 5)).toBe(true);
+  });
+
+  it("is never a handful of quick questions (founder, 2026-12-23)", () => {
+    for (const what of ["trial", "review"] as const) expect(keepsStreak(what, 3)).toBe(false);
+    // three misses close an endless run, so none counts
+    expect(keepsStreak("endless", 40)).toBe(false);
+    expect(keepsStreak("strategy", 5)).toBe(false);
   });
 });

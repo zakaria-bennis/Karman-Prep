@@ -58,7 +58,7 @@ export function recentWin(
   if (up.length === 1) return `You brought ${up[0].name} up to Proficient.`;
   if (up.length > 1)
     return `You brought ${up.length} skills up to Proficient in the last few days.`;
-  if (data.streak >= 3) return `You've done the Challenge ${data.streak} days in a row.`;
+  if (data.streak >= 3) return `You're on a ${data.streak} day streak.`;
   return null;
 }
 

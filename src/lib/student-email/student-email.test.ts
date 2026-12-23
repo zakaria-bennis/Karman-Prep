@@ -31,7 +31,7 @@ function portal(over: object = {}): PortalData {
     firstName: "Maya",
     testDate: "2027-03-06",
     prefs: { studyPlan: { hours: 5, days: [1, 2, 3, 4, 5] } },
-    today: { dailyDone: false, challengeDone: true },
+    today: { dailyDone: false, challengeDone: true, kept: true },
     streak: 0,
     skills: {},
     student: { exams: [], days: 10, now: 0, testIn: null, log: [] },
@@ -71,7 +71,7 @@ describe("what the student's email says", () => {
     expect(studentEmail(portal({ unread: ["progress"] }), TUE)).toBe("unread");
     expect(studentEmail(portal(), "2027-01-10")).toBe("rest-day");
     expect(studentEmail(portal({ testDate: "2027-01-13" }), TUE)).toBe("sat");
-    const done = portal({ today: { dailyDone: true, challengeDone: true } });
+    const done = portal({ today: { dailyDone: true, challengeDone: true, kept: true } });
     done.homework!.work = [];
     expect(studentEmail(done, TUE)).toBe("nothing-left");
   });
@@ -104,7 +104,7 @@ describe("what the student's email says", () => {
     expect(win([], [moved("m-linear-functions", 8)])).toBeNull();
     expect(win([], [moved("m-linear-functions", 12, 2)])).toBeNull();
     expect(win([], [moved("m-slope-and-rate-of-change", 12)])).toBeNull();
-    expect(win([], [], 5)).toContain("5 days in a row");
+    expect(win([], [], 5)).toContain("5 day streak");
   });
 
   it("reads well, and keeps a name from breaking the page", () => {

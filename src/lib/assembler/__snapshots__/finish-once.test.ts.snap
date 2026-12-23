@@ -12590,7 +12590,6 @@ exports[`one normal finish of every quiz type writes what it wrote before > the 
         },
       ],
       "streak": {
-        "best": 1,
         "days": 1,
       },
     },
@@ -13039,7 +13038,6 @@ exports[`one normal finish of every quiz type writes what it wrote before > the 
               },
             ],
             "streak": {
-              "best": 1,
               "days": 1,
             },
           },

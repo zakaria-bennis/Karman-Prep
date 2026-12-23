@@ -282,9 +282,6 @@ export default function Rewards({
               </div>
               <p className={styles.ends}>
                 <span>
-                  <b>{streak}</b> day streak
-                </span>
-                <span>
                   {multiplier < top
                     ? `${paid ? "Up to " : ""}${times(tomorrow)} tomorrow`
                     : "At the top"}

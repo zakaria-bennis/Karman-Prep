@@ -243,6 +243,22 @@
   display: block;
 }
 
+/* the one streak, still under the turning line: what keeps it, then the new count */
+.homework .streakLine {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.streakLine svg {
+  flex: none;
+}
+
 /* the next class: a big button with a chalkboard that draws itself and a clock counting down */
 .homework .classButton {
   position: relative;
@@ -811,6 +827,10 @@
   align-content: stretch;
 }
 
+.side[data-planned]:has(> .streakLine) {
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+}
+
 /* ---- a phone ---- */
 @media (max-width: 959px) {
   .exam .long {
@@ -883,6 +903,23 @@
     grid-row: 1;
     justify-self: start;
     max-width: 100%;
+  }
+
+  /* with the streak under it, the two lines sit together at the ring's middle */
+  .side:has(> .streakLine) > .ring {
+    grid-row: 1 / span 2;
+  }
+
+  .homework .side:has(> .streakLine) > .ticker {
+    align-self: end;
+  }
+
+  .homework .side > .streakLine {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+    align-items: flex-start;
+    font-size: 14px;
   }
 
   .ring {

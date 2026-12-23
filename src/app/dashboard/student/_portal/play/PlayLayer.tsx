@@ -28,6 +28,7 @@ import { skill72 } from "@/lib/skills/ids72";
 import { isFinishing, untilFinished } from "@/lib/quiz/until-finished";
 import { readPlay } from "./readPlay";
 import { workOn } from "@/lib/skills/work-on";
+import { keepsStreak } from "@/lib/student/streak";
 import { knowOf } from "../knowOf";
 import { useNextTask } from "../nextTask";
 import { usePortalData } from "../portalData";
@@ -345,10 +346,17 @@ export function PlayLayer({
     []
   );
 
-  const finish = useCallback((opened: Opened, end: EndView) => {
+  const finish = (opened: Opened, end: EndView) => {
     setCard(quiz.current?.querySelector<HTMLElement>("[data-quiz-shell]") ?? null);
-    setPhase({ at: "ending", opened, end });
-  }, []);
+    // the first task finished today keeps the streak: its ending says so, whatever it was
+    const keeps =
+      !end.streak && portal?.today.kept === false && keepsStreak(end.activity, end.total);
+    setPhase({
+      at: "ending",
+      opened,
+      end: keeps ? { ...end, streak: { days: portal.streak + 1 } } : end,
+    });
+  };
 
   const finished = phase.at === "ending" || phase.at === "ended";
   // how far into the activity asked for they are, and whether it reached its ending: a review of its
@@ -470,7 +478,6 @@ export function PlayLayer({
             coinLines: done?.coins.lines ?? [],
             wallet: done?.coins.walletBefore ?? wallet,
             multiplier: done?.multiplier.after ?? opened.today.multiplier,
-            streak: done?.streak,
             challenge: done?.multiplier ?? {
               before: opened.today.multiplier,
               after: opened.today.multiplier,

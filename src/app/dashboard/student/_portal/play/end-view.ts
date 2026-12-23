@@ -55,8 +55,8 @@ export type EndView = {
   level?: { skill: string; from: Level; to: Level };
   /** Daily 10: each skill that moved, up or down. */
   moves?: { skill: string; from: Level; to: Level }[];
-  /** Daily 10 and challenge: days in a row, with today, and the best. */
-  streak?: { days: number; best: number };
+  /** The streak with today in it: always on the Daily 10, else on the task that keeps today. */
+  streak?: { days: number };
   /** Endless: right answers in the run, the best run before it, and whether this one beat it. */
   endless?: { run: number; best: number; newBest: boolean; hearts: number };
   /** Time trial: pace and accuracy. Seconds are whole seconds. */
@@ -80,7 +80,7 @@ export type EndView = {
     held: boolean;
     timeUp: boolean;
   };
-  /** Challenge: the multiplier before and after today, and the streak of days. */
+  /** Challenge: the multiplier before and after today. */
   challenge?: { before: number; after: number };
   /** Challenge: each question beside everyone who played it today (challenge-results.ts). */
   results?: ChallengeResultView[];

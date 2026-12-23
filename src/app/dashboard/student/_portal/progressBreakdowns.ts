@@ -165,14 +165,3 @@ export const daysShown = (student: Student) =>
     : student.days <= 200
       ? { many: 200, title: "Past 200 days" }
       : { many: 365, title: "Past year" };
-
-/** The longest run of days in a row with the Daily 10, anywhere in the log. */
-export function longestStreak(logs: DayLog[]): number {
-  let best = 0;
-  let run = 0;
-  logs.forEach((l) => {
-    run = l.daily10 ? run + 1 : 0;
-    best = Math.max(best, run);
-  });
-  return best;
-}

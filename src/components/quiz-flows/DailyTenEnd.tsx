@@ -78,13 +78,13 @@ export function DailyTenEnd({
   };
   const rw = bySection("reading");
   const math = bySection("math");
-  // The portal's practice streak; today counts once the Daily 10 is done.
-  const streak = Math.max(user.streak, result.streak ?? 0);
+  // The one streak, today's Daily 10 in it.
+  const streak = result.streak ?? 0;
   const animal = rewards?.wear.animal ?? "fox";
 
   if (phase === null || phase === "companion" || phase === "box")
     return (
-      <FlowFrame user={{ ...user, streak }} title="Daily 10">
+      <FlowFrame user={user} title="Daily 10">
         <Card>
           {phase === "companion" && fresh[joining] ? (
             <CompanionMoment
@@ -140,7 +140,7 @@ export function DailyTenEnd({
         <p className={s.facts}>
           {streak > 0 && (
             <span>
-              <Num count>{streak}</Num> {streak === 1 ? "day" : "days"} in a row
+              <Num count>{streak}</Num> day streak
             </span>
           )}
           {result.tokens > 0 && (
@@ -167,7 +167,7 @@ export function DailyTenEnd({
     </Card>
   );
   return (
-    <FlowFrame user={{ ...user, streak }} title="Daily 10">
+    <FlowFrame user={user} title="Daily 10">
       {rewards ? (
         <PeekStage animal={animal} perfect={result.total > 0 && result.right === result.total}>
           {hero}

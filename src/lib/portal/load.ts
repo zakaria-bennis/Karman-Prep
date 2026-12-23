@@ -35,8 +35,8 @@ import type { PortalData, Unread } from "./data";
 import { portalPlanOf } from "./plan";
 import { loadEntry } from "@/lib/score-reports/entry";
 import { loadProGuarantee } from "@/lib/pro-guarantee/store";
+import { keptDaysRead } from "@/lib/student/kept-days";
 import { dayKey } from "@/lib/student/streak";
-import { challengeRun } from "@/lib/daily-challenge/streak-run";
 import { loadHomework, workshopOf } from "./homework";
 import { loadStudyPlan } from "@/lib/study-plan/store";
 import { loadLessonProgress } from "@/lib/lessons/progress";
@@ -343,16 +343,11 @@ export function startPortalReads(
     ),
     // every skill's questions by level and set; filtered by the student's plan once it is known
     reach: quiet(loadSkill72Reach(db)),
-    // days kept with a Streak saver count as kept (src/lib/play/saver.ts)
-    saved: db
-      .from("student_streak_saves")
-      .select("day")
-      .eq("student_id", clerkId)
-      .limit(1000)
-      .then(
-        (r) => ((r.data ?? []) as { day: string }[]).map((d) => d.day),
-        () => [] as string[]
-      ),
+    // the days that count for the streak, the same ones the Daily 10 is paid for
+    kept: keptDaysRead(clerkId).then((days) => {
+      if (!days) lost();
+      return days;
+    }),
     challengeToday: challengeAnsweredCount(clerkId, challengeDayKey(new Date(nowMs))).catch(
       () => 0
     ),
@@ -537,8 +532,10 @@ export async function loadPortalData(
         total: predictedFromRange(d.score_range_low, d.score_range_high),
       })),
   ];
+  const kept = await early.kept;
   const student = buildStudent({
     nowMs,
+    kept: kept ?? [],
     answers: every,
     counted: [...examCounted.counted, ...challengeCounted(challenges)],
     exams,
@@ -556,11 +553,6 @@ export async function loadPortalData(
     proficientNow: Object.values(skills).filter((s) => s.level === 3).length,
   });
 
-  const run = challengeRun(
-    challenges.map((c) => c.day),
-    await early.saved,
-    new Date(nowMs)
-  );
   const [calendar, challengeToday, usage, satDates, settings] = await Promise.all([
     calendarRead,
     early.challengeToday,
@@ -637,15 +629,15 @@ export async function loadPortalData(
     }),
     firstName: ctx.firstName,
     name: [ctx.firstName, ctx.lastName].filter(Boolean).join(" ") || ctx.firstName || "",
-    today: done,
+    today: { ...done, kept: kept && kept.includes(today) },
     testDate: ctx.testDate ? ctx.testDate.slice(0, 10) : null,
     workshops,
     skills,
     student: { ...student, sittings },
     homework,
     school: ctx.inSchool,
-    streak: run.current,
-    bestStreak: run.longest,
+    streak: student.streak?.current ?? 0,
+    bestStreak: student.streak?.longest ?? 0,
     schedule,
     rewards,
     generatedAdmin,

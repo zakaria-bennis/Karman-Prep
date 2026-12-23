@@ -9,9 +9,9 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
-import { dailyTenDaysRead } from "@/lib/assembler/run-store";
 import type { RunResult } from "@/lib/assembler/run-types";
-import { streakDays } from "@/lib/daily-ten/day";
+import { keptDaysRead } from "@/lib/student/kept-days";
+import { streaks } from "@/lib/student/streak";
 import { rightLine, streakLine, withMultiplier, type CoinActivity } from "@/lib/coins/earn";
 import { multiplierOn } from "@/lib/coins/multiplier";
 import type { PlayCoins } from "../types";
@@ -67,7 +67,7 @@ async function settle(clerkId: string, now: Date): Promise<{ paid: number; rescu
     if (!facts) return { paid: 0, rescued };
     // a Daily 10's streak, worked out for its own day; read once, only when one waits on it
     const days = runs.some((r) => r.result!.play!.coins.unpaid!.streakDay)
-      ? await dailyTenDaysRead(clerkId)
+      ? await keptDaysRead(clerkId)
       : null;
     let paid = 0;
     for (const run of runs) {
@@ -137,7 +137,7 @@ function partsOf(
   right: Line | null
 ) {
   const streak =
-    unpaid.streakDay && days ? streakDays([...days, unpaid.streakDay], unpaid.streakDay) : 0;
+    unpaid.streakDay && days ? streaks([...days, unpaid.streakDay], unpaid.streakDay).current : 0;
   const lines = right ? [right, ...unpaid.lines] : unpaid.lines;
   const parts: { part: Part; key: string; source: CoinActivity; lines: Line[] }[] = [
     {

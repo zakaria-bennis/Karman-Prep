@@ -1,5 +1,5 @@
 // How far a signed-in student really is toward each character (Rewards). Worked out from what the
-// portal already reads: skill levels, full-length exams, the best challenge streak and lifetime
+// portal already reads: skill levels, full-length exams, the longest streak and lifetime
 // coins. A challenge the portal cannot count yet (time trials, endless runs, perfect Daily 10s,
 // missed questions looked back at, the multiplier) shows no progress rather than a made-up number.
 import type { Character } from "./rewardsData";

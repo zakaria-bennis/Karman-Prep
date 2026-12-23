@@ -51,8 +51,9 @@ export interface PortalData {
   welcomed: boolean;
   /** Onboarding could not place them with a tutor or cohort yet: "We're matching you with a tutor". */
   placementPending: boolean;
-  /** Whether today's Daily 10 and challenge are done. */
-  today: { dailyDone: boolean; challengeDone: boolean };
+  /** Whether today's Daily 10 and challenge are done, and whether any finished task has kept the streak
+   *  today (null when that could not be read: no streak is shown then). */
+  today: { dailyDone: boolean; challengeDone: boolean; kept: boolean | null };
   /** Workshops coming up, for the Library. */
   workshops: RealWorkshop[];
   /** Each of the 72 skills: the student's level (0 to 3) and the questions behind it. */
@@ -64,7 +65,7 @@ export interface PortalData {
   homework: RealHomework | null;
   /** Seated in a school class: the menu then has a Homework tab (plans.ts, menuOf). */
   school: boolean;
-  /** Days in a row with the challenge question answered. */
+  /** The one streak: days with a finished task (src/lib/student/streak.ts), and the longest. */
   streak: number;
   bestStreak: number;
   /** Schedule, for Private students. */

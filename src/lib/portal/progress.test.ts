@@ -11,6 +11,7 @@ const base: ProgressInput = {
   nowMs: NOW,
   answers: [],
   exams: [],
+  kept: [],
   dailyDays: [],
   challengeDays: [],
   sets: [],

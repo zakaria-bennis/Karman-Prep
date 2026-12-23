@@ -39,11 +39,20 @@
   font-weight: 500;
 }
 
-.taskWords .streak {
+/* the streak belongs to the day, not to one task in it */
+.todayHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.today .streak {
   display: flex;
   align-items: center;
   gap: 4px;
-  margin-top: 2px;
+  font-size: 15px;
   font-weight: 600;
 }
 

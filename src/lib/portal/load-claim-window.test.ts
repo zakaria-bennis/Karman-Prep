@@ -43,8 +43,6 @@ const ctx = (plan: Parameters<typeof studentPlan>[0]) => ({
   testDate: null,
   testType: null,
   plan: studentPlan(plan),
-  streak: { current: 0, longest: 0 },
-  practiceDays: [],
   homeworkOpen: 0,
   hasTutor: false,
   inSchool: false,

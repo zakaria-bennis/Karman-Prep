@@ -27,6 +27,10 @@ Nothing here is merged or deployed until he says so.
   beside it, smaller.
 - **The Daily 10 keeps its start card.** Two taps (25 is a no).
 
+- **No "3 quick questions" shortcut** for the streak (27 is a no).
+- **One missed day a week is free.** The first time it happens the student is told, with something nice. The
+  Streak saver stays, for a second missed day in the same week.
+
 ## The steps
 
 One step at a time: build it, test it, show him before and after, then ask what the next one needs.
@@ -35,7 +39,7 @@ One step at a time: build it, test it, show him before and after, then ask what 
 | --- | --- | --- | --- |
 | 1 | Broken things that stop a student who wanted to go on | 1, 3, 4, 5, 9, 36, 37 | Built |
 | 2 | The path: every ending names the next task, always on the screen | 33, 34, 35, 40, 24 | Built |
-| 3 | One streak | 8, 26, 27 | Next. Rule decided; 27 needs his word |
+| 3 | One streak | 8, 26 | Built. The free day's introduction needs his pick from pictures |
 | 4 | One big Start on the phone | 23, 38, 39, 32, 41 | Needs his pick from pictures |
 | 5 | The Mistake Log and exams lead somewhere | 56, 57, 58, 59, 51 | |
 | 6 | The other dead ends | 54, 55, 60 to 68 | |
@@ -61,9 +65,21 @@ One step at a time: build it, test it, show him before and after, then ask what 
 - **24.** On a study plan the full-length exam sits under the day's tasks, and moves to the top on the day it is
   due. It is never hidden or locked. Class and 1:1 students keep it at the top.
 
+## What step 3 does
+
+- **8.** `src/lib/student/streak.ts` is the one rule and `kept-days.ts` the one read. A Daily 10, a set, a lesson,
+  a pack of the plan's flashcards, the whole Challenge, a full-length exam or the level check keeps the day. So
+  does a review or a time trial of five questions or more. Endless mode does not: three misses end it, which
+  would be the shortcut he turned down.
+- Every place says the same number the same way ("6 day streak"): Today, the Library, the Daily 10, Progress,
+  Rewards' records, the emails. The coin multiplier still asks for the Challenge, and says nothing of a streak.
+- One missed day in seven is free (his word, 2026-12-23). The Streak saver is offered only when
+  a day would really be lost, never for the free one.
+- **26.** Today says "One task keeps your 6 day streak" until the first is done, then "7 day streak". The first
+  ending of the day says it too.
+
 ## Items to weigh against SAT prep before building
 
-- **27, a two-minute day.** Three questions must never stand in for the day's plan.
 - **44, 45, 53, surprise rewards.** Never inside a quiz, and never for speed or guessing.
 - **69, a heart back in Endless.** Only by getting a missed question right.
 - **72, "too easy" and "too hard".** It may nudge the plan. It must not let a student skip a weak skill.

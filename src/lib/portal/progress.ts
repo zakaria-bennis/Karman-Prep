@@ -8,6 +8,7 @@
  */
 import type { DayLog, Exam, Student } from "@/app/dashboard/student/_portal/progressData";
 import { activeSeconds } from "@/lib/student/progress";
+import { streaks } from "@/lib/student/streak";
 import { centralDay, endOfCentralDay } from "@/lib/dates/test-day";
 import { addDayKey } from "@/lib/dates/calendar-days";
 
@@ -37,6 +38,8 @@ export interface ProgressInput {
     /** Its number in exam_forms, for an exam taken from the forms. */
     form?: number;
   }[];
+  /** The days that count for the streak (src/lib/student/kept-days.ts). */
+  kept: readonly string[];
   /** Days (YYYY-MM-DD) with a finished Daily 10. */
   dailyDays: readonly string[];
   /** Days with a challenge question answered. */
@@ -158,6 +161,7 @@ export function buildStudent(input: ProgressInput): Student {
     // the day this record counts to, read for this request: the portal dates every day of the log
     // from it (progressData.ts todayOf), so the server's page and the browser agree
     today,
+    streak: streaks(input.kept, today),
     exams: examList,
     // a prediction needs two exams (progressData.ts); until then there is none to show
     now: examList.length >= 2 ? examList[examList.length - 1].score : 0,

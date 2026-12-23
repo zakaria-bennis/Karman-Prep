@@ -144,6 +144,17 @@ export function nextFor(view: EndView, share: number, a: EndActions) {
   };
 }
 
+function Streak({ days }: { days: number }) {
+  return (
+    <>
+      <span className={o.factIcon} data-flame>
+        <Icon name="flame" size={30} />
+      </span>
+      <b>{days} day streak</b>
+    </>
+  );
+}
+
 function Fact({ view, shown }: { view: EndView; shown: number }) {
   if (view.activity === "set" && view.level)
     return (
@@ -154,17 +165,7 @@ function Fact({ view, shown }: { view: EndView; shown: number }) {
         <b>{LEVELS[shown]}</b>
       </>
     );
-  if (view.activity === "daily" && view.streak)
-    return (
-      <>
-        <span className={o.factIcon} data-flame>
-          <Icon name="flame" size={30} />
-        </span>
-        <b>
-          {view.streak.days} {view.streak.days === 1 ? "day" : "days"} in a row
-        </b>
-      </>
-    );
+  if (view.activity === "daily" && view.streak) return <Streak days={view.streak.days} />;
   if (view.activity === "endless" && view.endless)
     return (
       <>
@@ -405,6 +406,11 @@ export function ActivityEnd({
           ) : (
             <p className={o.levelRow} ref={levelRow} data-lit={leveled || undefined} data-about>
               <Fact view={view} shown={shown} />
+            </p>
+          )}
+          {view.streak && view.activity !== "daily" && (
+            <p className={o.levelRow} data-about>
+              <Streak days={view.streak.days} />
             </p>
           )}
           {/* the skills that moved come before the coins: progress first (founder, 2026-12-02, from the UX

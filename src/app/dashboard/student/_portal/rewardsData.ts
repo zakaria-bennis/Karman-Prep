@@ -161,7 +161,7 @@ export const CHARACTERS: Character[] = [
     name: "Bruno",
     kind: "Bear",
     story: "Two weeks without a miss. He will hibernate after the SAT.",
-    challenge: "Answer the challenge question 14 days in a row",
+    challenge: "Keep a 14 day streak",
     done: 6,
     of: 14,
     face: "bear",

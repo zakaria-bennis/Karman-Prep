@@ -21,7 +21,7 @@ type Data = Parameters<typeof dailyEmail>[1];
 const child = (over: object = {}, student: object = {}) =>
   ({
     prefs: { studyPlan: { hours: 5, days: [1, 2, 3, 4, 5] } },
-    today: { dailyDone: true, challengeDone: false },
+    today: { dailyDone: true, challengeDone: false, kept: true },
     streak: 0,
     skills: { "Linear functions": { level: 3 }, "Circle theorems": { level: 3 } },
     student: { exams: [], days: 10, now: 0, log: [], ...student },
@@ -55,7 +55,7 @@ const LINKS = {
   stop: "https://x.test/s?a=1&b=2",
 };
 const none = child({
-  today: { dailyDone: false, challengeDone: false },
+  today: { dailyDone: false, challengeDone: false, kept: false },
   homework: { work: [task("Transitions", 0)], plan: { examDue: null, examNumber: 1 } },
 });
 
@@ -128,7 +128,7 @@ describe("a day with work done", () => {
 
   it("counts a tutor's piece finished early, and says when everything is done", () => {
     const all = child({
-      today: { dailyDone: true, challengeDone: true },
+      today: { dailyDone: true, challengeDone: true, kept: true },
       homework: { work: [], plan: null },
     });
     const early = [
@@ -170,7 +170,7 @@ describe("a day with nothing done", () => {
   it("counts the rest of a long list instead of dropping it", () => {
     const work = Array.from({ length: 9 }, (_, i) => task(`Skill ${i + 1}`, 0));
     const long = child({
-      today: { dailyDone: false, challengeDone: false },
+      today: { dailyDone: false, challengeDone: false, kept: false },
       homework: { work, plan: null },
     });
     expect(dailyHtml(dailyEmail("Maya", long, report(), [], TUE), LINKS)).toContain("And 6 more");

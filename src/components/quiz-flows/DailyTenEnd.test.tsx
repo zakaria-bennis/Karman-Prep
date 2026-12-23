@@ -43,7 +43,7 @@ const run: RunView = {
   result: { right: 8, total: 10, sections: [], skills: [], tokens: 90, streak: 7 },
 } as unknown as RunView;
 
-const user = { name: "Sam", email: null, streak: 6 };
+const user = { name: "Sam", email: null };
 
 const rewards = (over: Partial<RewardState> = {}): RewardState => ({
   earned: 420,

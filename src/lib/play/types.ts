@@ -86,8 +86,8 @@ export type PlayResult = {
   moves?: { skillId: string; skill: string; from: Level72; to: Level72 }[];
   /** Endless: right answers in the run, and the best run before it. */
   endless?: { run: number; best: number; hearts: number };
-  /** Daily 10: days in a row with today, and the best. */
-  streak?: { days: number; best: number };
+  /** Daily 10: the streak with today in it (src/lib/student/streak.ts). */
+  streak?: { days: number };
   /** Skill set: the question a Second chance put right, once its level and coins are in this result
    *  (play/server/second-chance.ts). */
   rescued?: string;

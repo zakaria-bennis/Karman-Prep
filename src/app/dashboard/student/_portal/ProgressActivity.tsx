@@ -10,7 +10,7 @@
 //   Calendar   one month at a time. Each day is a rounded square shaded by how much was done. Pressing
 //              a day shows what was done that day, with the streak on the same line as the date.
 //              Pressing the month's name opens the list of months; Today goes back in one press. The
-//              streak counts days in a row with the Daily 10.
+//              streak is the portal's one: a finished task a day.
 // A student is never compared with other students here. Time is active time only.
 // Anything that changes on a press has its place kept, so nothing below it moves. Today and the day
 // pressed are marked inside their own squares, so no square ever lies over its neighbor.
@@ -28,7 +28,7 @@ import {
 import lib from "./library.module.css";
 import { Icon } from "./practice";
 import styles from "./progressActivity.module.css";
-import { dateOf, proficientOn, streak, todayOf, type DayLog, type Student } from "./progressData";
+import { dateOf, proficientOn, streakOf, todayOf, type DayLog, type Student } from "./progressData";
 import { spanFor, type SpanKey } from "./ProgressGraph";
 import { Spans } from "./ProgressSpans";
 import {
@@ -186,7 +186,7 @@ export function Calendar({
   const [picked, setPicked] = useState(student.days);
   const [listing, setListing] = useState(false);
   const head = useRef<HTMLElement>(null);
-  const run = useMemo(() => streak(logs), [logs]);
+  const run = useMemo(() => streakOf(student, logs).current, [student, logs]);
 
   // the two days the calendar rings (founder, 2026-11-16), in the countdown badge's own colors: the
   // day of the SAT in ruby, and the day 30 days before it in gold. Counted as days of the log, so the

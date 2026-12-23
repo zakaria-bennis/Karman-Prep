@@ -18,6 +18,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("./portalData", () => ({
   usePortalData: () => data,
+  useStreak: () => (data as { streak: number }).streak,
   useToday: () => new Date(2026, 11, 22),
 }));
 let lessonClosed: (lesson: string, finished: boolean) => void = () => {};
@@ -98,7 +99,21 @@ const task = (type: TaskType, skillId: string) => ({
   why: "New skill",
   since: TODAY,
 });
-const student = (over: { dailyDone?: boolean; locked?: boolean; due?: string | null } = {}) => ({
+const student = (
+  over: {
+    dailyDone?: boolean;
+    locked?: boolean;
+    due?: string | null;
+    kept?: boolean | null;
+    streak?: number;
+  } = {}
+) => ({
+  streak: over.streak ?? 6,
+  today: {
+    dailyDone: over.dailyDone ?? false,
+    challengeDone: over.dailyDone ?? false,
+    kept: over.kept === undefined ? !!over.dailyDone : over.kept,
+  },
   planId: "pro",
   access: { questionsLeft: null as number | null },
   homework: {
@@ -203,6 +218,22 @@ describe("Today", () => {
     act(() => closed(true));
     expect(screen.queryByRole("button", { name: /the Daily 10$/ })).toBeNull();
     expect(screen.getByLabelText("3 left today")).toBeTruthy();
+  });
+
+  it("says any one task keeps the streak, then the streak as it stands", () => {
+    const says = (over: Parameters<typeof student>[0]) => {
+      data = student(over);
+      show();
+      const line = screen.queryByText(/streak/)?.textContent ?? null;
+      cleanup();
+      return line;
+    };
+    expect(says({ streak: 6 })).toBe("One task keeps your 6 day streak");
+    expect(says({ streak: 0 })).toBe("One task starts a streak");
+    // whatever kept it: here a set, with the Daily 10 still open
+    expect(says({ streak: 7, kept: true })).toBe("7 day streak");
+    // unread: nothing is made up
+    expect(says({ streak: 0, kept: null })).toBeNull();
   });
 
   it("leads from each ending to the next thing: the Challenge after the Daily 10, then the plan", () => {
