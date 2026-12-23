@@ -36,7 +36,9 @@ import {
   onInstallmentInvoice,
   onRefund,
   onSchoolSubscription,
+  onUpcomingInvoice,
 } from "@/lib/billing/stripe-events";
+import { planEnded } from "@/lib/mail/billing";
 import { PRO_GUARANTEE } from "@/lib/marketing/offer";
 import Stripe from "stripe";
 import * as Sentry from "@sentry/nextjs";
@@ -139,6 +141,7 @@ export const POST = withWebhookInstrumentation(
             const { markProLapse } = await import("@/lib/pro-guarantee/store");
             await markProLapse(saved.user_id);
           }
+          if (saved?.user_id && saved.plan_id) await planEnded(saved, sub.id);
           if (saved || hasNoRowByDesign(sub)) break;
           // Its created event never landed, or has not landed yet: save the plan as canceled so a
           // late one cannot start it again (the guard above), and tell Sentry, by Stripe id only.
@@ -286,6 +289,7 @@ export const POST = withWebhookInstrumentation(
           // loaded only here, like the school tables in stripe-events.ts
           const { syncSchoolForInvoice } = await import("@/lib/school/seat-sync");
           await syncSchoolForInvoice(event.data.object as Stripe.Invoice);
+          await onUpcomingInvoice(event.data.object as Stripe.Invoice);
           break;
         }
 
@@ -350,7 +354,8 @@ export const POST = withWebhookInstrumentation(
             if (!saved) throw new Error("Refund was not persisted");
           }
           // a full refund takes the plan back; the founder is told either way (billing/rules.ts)
-          await onRefund(charge);
+          const was = event.data.previous_attributes as { amount_refunded?: number } | undefined;
+          await onRefund(charge, was?.amount_refunded ?? 0);
           break;
         }
 

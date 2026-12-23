@@ -88,3 +88,6 @@ export function drawMail(
       .join("\n\n"),
   };
 }
+
+/** "the placement exam" where a line starts with it. */
+export const capital = (s: string) => s.replace(/^the /, "").replace(/^./, (c) => c.toUpperCase());

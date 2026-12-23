@@ -1,3 +1,4 @@
+import { sessionAt } from "@/lib/mail/session-at";
 import { beforeEach, expect, it, vi } from "vitest";
 const m = vi.hoisted(() => ({ send: vi.fn() }));
 vi.mock("./client", () => ({
@@ -6,7 +7,6 @@ vi.mock("./client", () => ({
 }));
 import {
   sendBookingConfirmation,
-  sessionAt,
   sendBookingCancellation,
   sendBookingReschedule,
 } from "./booking-emails";

@@ -3,7 +3,7 @@
  * the question they have ("is it working?", "did they go?"), and the email gives one way to help. Never blames the
  * student or the parent, and never says more than we know. Pure.
  */
-import { ASK, type Mail } from "./mail";
+import { ASK, capital, type Mail } from "./mail";
 import type { EmailRow } from "./look";
 import type { Session } from "./student";
 
@@ -185,7 +185,7 @@ export const examDone = (p: {
   body: [
     {
       figure: {
-        label: p.exam,
+        label: capital(p.exam),
         value: String(p.score),
         note: p.since > 0 ? `Up ${p.since} since starting` : "",
       },
@@ -272,7 +272,8 @@ export const hoursLow = (p: { student: string; left: string; url: string }): Mai
   title: `${p.left} left`,
   body: [
     `When ${p.student}'s hours run out, sessions stop. Add hours before then and nothing changes: same tutor, same schedule.`,
-    { button: "Add hours", href: p.url },
+    `Hours are added from ${p.student}'s portal, on the Schedule page.`,
+    { button: `Open ${p.student}'s schedule`, href: p.url },
   ],
   foot: "Not sure they need more? Reply and ask. We'll tell you honestly.",
 });
@@ -329,17 +330,22 @@ export const satWeek = (p: { student: string; day: string; url: string }): Mail 
   ],
 });
 
-export const scoresOut = (p: { student: string; url: string; claimDays: number | null }): Mail => ({
+export const scoresOut = (p: {
+  student: string;
+  url: string;
+  /** The last day to send it for the guarantee, "May 5"; null without one. */
+  claimBy: string | null;
+}): Mail => ({
   subject: `${p.student}'s SAT score is out`,
-  peek: "Add the report, and the guarantee checks itself.",
+  peek: "Here's what to do with it.",
   picture: "clouds-day",
   title: "The score is out",
   body: [
     `It's in ${p.student}'s College Board account. Let them be the one to tell you.`,
-    p.claimDays
-      ? `Then add the score report to Karman within ${p.claimDays} days. If ${p.student} didn't reach the target, we check the guarantee and write to you with what comes back.`
-      : "Then add the score report to Karman, so the plan starts from the real number.",
-    { button: "Add the score report", href: p.url },
+    p.claimBy
+      ? `Then have them add the score report in their portal, under Settings, My SAT, by ${p.claimBy}. If ${p.student} didn't reach the target, we check the guarantee and write to you with what comes back.`
+      : "Then have them add the score report in their portal, under Settings, My SAT, so the plan starts from the real number.",
+    { button: `See ${p.student}'s progress`, href: p.url },
   ],
   foot: ASK,
 });
@@ -386,7 +392,7 @@ export const paymentComing = (p: {
       ],
     },
     "There's nothing to do if your card is still good.",
-    { button: "Check my card", href: p.url },
+    { button: "Open my account", href: p.url },
   ],
   foot: ASK,
 });
@@ -437,7 +443,7 @@ export const refunded = (p: { amount: string; what: string; days: string }): Mai
   picture: "lake-day",
   title: `We sent back ${p.amount}`,
   body: [
-    `That's your refund for ${p.what}. It goes to the card you paid with and takes ${p.days} to show up.`,
+    `That's your refund for ${p.what}. It goes back to the card or bank you paid with and takes ${p.days} to show up.`,
     "Nothing else to do.",
   ],
   foot: ASK,

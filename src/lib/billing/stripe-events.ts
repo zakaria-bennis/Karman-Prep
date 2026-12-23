@@ -13,6 +13,7 @@ import { MARCH_PROGRAM, PRIVATE_PACKAGES, PRO_PLAN } from "@/lib/marketing/offer
 import { termLabel } from "@/lib/integrations/stripe/prices";
 import { createAdminClient } from "@/lib/supabase/server";
 import { HOURS_KIND } from "@/lib/schedule/hours-shared";
+import * as mails from "@/lib/mail/billing";
 import { hoursStillPaid } from "@/lib/bookings/rules";
 import { testDateOpen } from "@/lib/dates/test-day";
 import {
@@ -168,7 +169,10 @@ export async function onInstallmentInvoice(invoice: Stripe.Invoice, paid: boolea
   const subId = idOf(invoice.parent?.subscription_details?.subscription);
   if (!subId) return;
   const plan = await installmentPlan(subId);
-  if (!plan) return;
+  if (!plan) {
+    if (!paid) await mails.renewalDeclined(invoice, subId);
+    return;
+  }
   const action = installmentRule({ paid, nextAttempt: invoice.next_payment_attempt });
   const buyer = await payerOf(plan, invoice.customer_phone ?? null);
   const amount = money(paid ? invoice.amount_paid : invoice.amount_due);
@@ -197,11 +201,20 @@ export async function onInstallmentInvoice(invoice: Stripe.Invoice, paid: boolea
           timeZone: "America/Chicago",
         })
       : null;
+  await mails.installmentDeclined(invoice, plan, buyer, retryOn);
   await alertOnce(
     `installment-${action}:${invoice.id}:${invoice.attempt_count}`,
     "installment",
     installmentFailedText({ amount, buyer, retryOn })
   );
+}
+
+/** A renewing payment is a few days away: a cohort installment's payer is told. */
+export async function onUpcomingInvoice(invoice: Stripe.Invoice) {
+  const subId = idOf(invoice.parent?.subscription_details?.subscription);
+  const plan = subId ? await installmentPlan(subId) : null;
+  if (!subId || !plan) return;
+  await mails.installmentComing(invoice, plan, await payerOf(plan, null), subId);
 }
 
 // ---------- refunds ----------
@@ -250,14 +263,15 @@ async function stopInstallments(customerId: string | null, depositSession: strin
 
 /** A charge was refunded, in full or in part: the plan is taken back or kept (refundRule), and the
  *  founder is told either way. */
-export async function onRefund(charge: Stripe.Charge) {
+export async function onRefund(charge: Stripe.Charge, before = 0) {
   const piId = idOf(charge.payment_intent);
   if (!piId) return;
   const pi = await stripe.paymentIntents.retrieve(piId);
   const meta = pi.metadata ?? {};
-  if (meta.kind === HOURS_KIND) return onHoursRefund(charge, piId, meta.userId ?? null);
+  if (meta.kind === HOURS_KIND) return onHoursRefund(charge, piId, meta.userId ?? null, before);
   let paidFor: PaidFor;
   let what: string;
+  let planId = meta.planId ?? "";
   let userId: string | null = meta.userId ?? null;
   let subscriptionId: string | null = null;
   let checkoutSession: string | null = null;
@@ -283,6 +297,7 @@ export async function onRefund(charge: Stripe.Charge) {
     paidFor = installment ? "cohort-installment" : "subscription";
     userId =
       userId ?? installment?.userId ?? inv?.parent?.subscription_details?.metadata?.userId ?? null;
+    planId = installment ? "cohort" : (inv?.parent?.subscription_details?.metadata?.planId ?? "");
     what = installment
       ? `a ${MARCH_PROGRAM.planName} installment`
       : planLabel(
@@ -314,13 +329,19 @@ export async function onRefund(charge: Stripe.Charge) {
       removed: action !== "keep",
     })
   );
+  await mails.refunded(charge, before, buyerWhat(planId), buyer);
 }
 
 /** Extra hours bought on the Schedule, refunded in full or in part: only the hours still paid for
  *  count from now on (bookings/state.ts), and the founder is told. Keeps Stripe's running total, so a
  *  second refund or a repeated event lands on the same number. Throws when it cannot be kept, so the
  *  webhook is retried. */
-async function onHoursRefund(charge: Stripe.Charge, piId: string, userId: string | null) {
+async function onHoursRefund(
+  charge: Stripe.Charge,
+  piId: string,
+  userId: string | null,
+  before: number
+) {
   const { data, error } = await createAdminClient()
     .from("private_hour_purchases")
     .update({ refunded_cents: charge.amount_refunded })
@@ -351,6 +372,7 @@ async function onHoursRefund(charge: Stripe.Charge, piId: string, userId: string
           : `${left} of ${row!.hours} hours still count on the account.`,
     })
   );
+  await mails.refunded(charge, before, "private hours", buyer);
 }
 
 // ---------- a bank payment that failed ----------

@@ -180,14 +180,22 @@ export const weekAhead = (p: {
   ],
 });
 
-export const statusDue = (p: { student: string; day: string; url: string }): Mail => ({
+export const statusDue = (p: {
+  student: string;
+  day: string;
+  /** A draft from the session's transcript is waiting. */
+  drafted: boolean;
+  url: string;
+}): Mail => ({
   subject: `${p.student}'s parents are waiting to hear`,
-  peek: "It's drafted. Read it, change it, send it.",
+  peek: p.drafted ? "It's drafted. Read it, change it, send it." : "A few lines is enough.",
   picture: "river-day",
   title: `How did ${p.student}'s session go?`,
   body: [
-    `The status for ${p.day} is drafted. Read it, fix what's wrong, and send it while you still remember the session.`,
-    { button: "Read the draft", href: p.url },
+    p.drafted
+      ? `The status for ${p.day} is drafted. Read it, fix what's wrong, and send it while you still remember the session.`
+      : `The status for ${p.day} isn't written yet. Write it while you still remember the session.`,
+    { button: p.drafted ? "Read the draft" : "Write it", href: p.url },
   ],
 });
 

@@ -75,6 +75,7 @@ import {
   liftChatPause,
   warnSender,
 } from "../../moderation/actions";
+import { seeEmail, sendMeEmail, switchEmail } from "../../emails/actions";
 import { markHandled, putDraftAway, redraft, sendReply } from "../../messages/actions";
 
 const U1 = "22222222-2222-4222-8222-222222222222";
@@ -146,6 +147,9 @@ const CALLS: Array<[string, () => Promise<{ ok: boolean }>]> = [
   ["sendReply", () => sendReply({ parentId: U1, studentId: U2, body: "Yes" })],
   ["markHandled", () => markHandled({ parentId: U1, studentId: U2 })],
   ["redraft", () => redraft({ parentId: U1, studentId: U2 })],
+  ["switchEmail", () => switchEmail({ id: "student/week", on: true })],
+  ["seeEmail", () => seeEmail({ id: "student/week" })],
+  ["sendMeEmail", () => sendMeEmail({ id: "student/week" })],
   ["putDraftAway", () => putDraftAway({ parentId: U1, studentId: U2, draftId: Q1 })],
 ];
 
@@ -155,6 +159,28 @@ describe("a non-admin is refused by every admin action", () => {
     const r = await call();
     expect(r.ok).toBe(false);
     expect(db.ops.filter((o) => o.action !== "select")).toEqual([]);
+  });
+});
+
+describe("the emails' switches", () => {
+  it("turns one on from now, and leaves one that is on already as it was", async () => {
+    const ops: FakeOp[] = [];
+    let was = false;
+    db.answer = (op) => {
+      ops.push(op);
+      return op.table === "mail_switches" && op.action === "select" ? { data: { is_on: was } } : {};
+    };
+    const press = () => switchEmail({ id: "student/week", on: true });
+    expect(await press()).toEqual({ ok: true });
+    const writes = () => ops.filter((o) => o.table === "mail_switches" && o.action === "upsert");
+    expect(writes()[0].payload).toMatchObject({ mail: "student/week", is_on: true });
+    was = true;
+    expect(await press()).toEqual({ ok: true });
+    expect(writes()).toHaveLength(1);
+  });
+  it("knows only the emails that have one", async () => {
+    expect((await switchEmail({ id: "student/welcome-plan", on: true })).ok).toBe(false);
+    expect((await seeEmail({ id: "../x" })).ok).toBe(false);
   });
 });
 
