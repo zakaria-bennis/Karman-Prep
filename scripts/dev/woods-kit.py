@@ -111,7 +111,8 @@ def whiten(material, above, soft=0.25, patch=0.35, white=(0.86, 0.89, 0.93), mos
         place, photo, rough = new("ShaderNodeMapping"), new("ShaderNodeTexImage"), new("ShaderNodeTexImage")
         dye, bumps = new("ShaderNodeMix"), new("ShaderNodeBump")
         place.inputs["Scale"].default_value = [1 / 1.3] * 3
-        link(shape.outputs["Position"], place.inputs[0])
+        # each thing in its own space, as box projection takes its sides: in the world's, a turned rock is smeared
+        link(new("ShaderNodeTexCoord").outputs["Object"], place.inputs[0])
         photo.image = bpy.data.images.load(scan(moss, "diff"), check_existing=True)
         rough.image = bpy.data.images.load(scan(moss, "disp"), check_existing=True)
         rough.image.colorspace_settings.name = "Non-Color"
@@ -167,7 +168,7 @@ def quads(name, verts, faces, uv=None):
     return o
 
 
-def trunk(name, radius, high, bark, across, deep, foot=1.0, around=480, along=900, seed=0, hide=False):
+def trunk(name, radius, high, bark, across, deep, foot=1.0, around=480, along=900, seed=0, hide=False, soft=5):
     """A standing trunk in scanned bark, true to size: it flares to its roots, tapers, leans and is never quite
     round. `across` is how wide the bark scan is; `deep` its relief, in metres; `foot` how much the base spreads."""
     r = np.random.default_rng(seed + 11)
@@ -180,7 +181,7 @@ def trunk(name, radius, high, bark, across, deep, foot=1.0, around=480, along=90
     turns = max(1, round(math.tau * radius / across))  # the scan meets itself round the back
     # the furrows run on past the scan's own height and wander sideways, so that it never repeats in rings
     u, v = A / math.tau * turns * across + 0.16 * H + 0.05 * np.sin(H * 0.7 + seed), H / 2.1 + 0.09 * np.sin(A * 3 + seed) + seed * 0.37
-    wide = wide + relief(bark.name.split(".")[0], u, v, across, 5) * deep
+    wide = wide + relief(bark.name.split(".")[0], u, v, across, soft) * deep
     lean = r.normal(0, 0.012, 2)
     x, y = np.cos(A) * wide + lean[0] * H, np.sin(A) * wide + lean[1] * H
     i = np.arange(H.size).reshape(H.shape)

@@ -17,9 +17,12 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
               + (noise(at * vec2(1.5, 2.4) - vec2(uTime * .0044, 0.)) - .5) * .5;
   vec3 air = mix(vec3(.022, .034, .054), vec3(.34, .37, .31), uLight);
   light = mix(light, air * 1.25, clamp(deep * low * (.16 + drift * .55), 0., .5));
+  // the air after rain is clear close by: darks deeper, lights as they are
+  float much = dot(light, vec3(.33));
+  light *= clamp(pow(much / mix(.16, .40, uLight), mix(.55, .62, uLight)), .30, 1.15) * mix(.72, .98, uLight);
   float cloud = noise(vec2(uTime * .0016, .3) + at * .22) - .5;
   return light * (1. + cloud * .45 * (1. - deep * .5));
 }
 `;
 
-export const load = loadPlate("moss-wood", { shader, drift: [0.055, 0.08, 0.025] });
+export const load = loadPlate("moss-wood", { shader, drift: [0.02, 0.03, 0.01] });

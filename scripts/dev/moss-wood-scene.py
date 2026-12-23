@@ -3,7 +3,7 @@ feet of the oaks. Seen from a bank, looking a little down, in the still light af
 
     python scripts/dev/places/assets.py 2k mossy_rock jolcham_oak_bark_01 rock_moss_set_01 rock_moss_set_02 \\
         tree_stump_01 tree_stump_02 dead_tree_trunk dead_tree_trunk_02 root_cluster_01 root_cluster_02 shrub_02 \\
-        tree_small_02 fern_02 shrub_04 dry_branches_medium_01 kloofendal_misty_morning_puresky
+        tree_small_02 fern_02 shrub_04 bark_debris_01 grass_medium_01 dry_branches_medium_01 kloofendal_misty_morning_puresky
     python scripts/dev/moss-wood-scene.py day /tmp/day.exr 1920 1200 96      (then night)
     python scripts/dev/places/plate.py moss-wood /tmp/day.exr /tmp/night.exr 2.6 -5 32
 """
@@ -37,8 +37,8 @@ for k, (x, y, r) in enumerate((
     (-5.4, 7.6, 0.62), (6.6, 9.4, 0.75), (-10.5, 14, 0.7), (11.2, 17, 0.6), (-3.6, 19, 0.45), (4.4, 22, 0.55), (-13, 25, 0.65),
     (-7.0, 30, 0.55), (9.0, 31, 0.6), (15.5, 27, 0.7), (0.9, 36, 0.5), (-2.8, 46, 0.55), (6.0, 48, 0.55), (-16, 42, 0.6), (17, 46, 0.6),
 )):  # fmt: skip
-    t = woods.trunk(f"oak {k}", r, 20, bark, 1.0, 0.05, 1.7, 700 if y < 20 else 220, 1300 if y < 20 else 300, k)
-    woods.put(t, x, y, float(land(x, y)) - 0.12, rng.uniform(0, 6), 1.0, (0.06 * rng.normal(), 0.06 * rng.normal()))
+    t = woods.trunk(f"oak {k}", r, 20, bark, 1.0, 0.07, 1.7, 700 if y < 20 else 220, 1300 if y < 20 else 300, k, soft=16)
+    woods.put(t, x, y, float(land(x, y)) - 0.12, rng.uniform(0, 6), 1.0, (0.10 * rng.normal(), 0.10 * rng.normal()))
 far = [woods.trunk(f"far {k}", r, 20, bark, 1.0, 0.04, 1.5, 100, 140, 60 + k, hide=True) for k, r in enumerate((0.3, 0.45, 0.6))]
 p = np.stack([rng.uniform(-60, 60, 190), rng.uniform(50, 108, 190)], -1)
 kit.scatter("far oaks", far, np.stack([p[:, 0], p[:, 1], land(p[:, 0], p[:, 1]) - 0.1], -1), rng.uniform(0.85, 1.2, 190), [1] * 3, 0.05)
@@ -51,7 +51,10 @@ for asset, end, x, y, s, turn, up in (
 ):  # fmt: skip
     woods.put(woods.every(asset, end)[0], x, y, float(land(x, y)) + up, turn, s)
 ferns = kit.grab("fern_02", [f"fern_02_{k}" for k in "abcd"])
-woods.strew("ferns", ferns, land, 620, (-30, 30, 3.2, 60), (0.5, 1.2), None, lambda x, y: 0.25 + 0.75 * (np.sin(x * 0.8) * np.sin(y * 0.5) > 0.1), 0.0, 0.25)
+# what has fallen, and small green things, so that the ground is never a bare sheet
+woods.strew("bark", woods.every("bark_debris_01", "LOD2"), land, 700, (-22, 22, 2.4, 34), (0.4, 1.1), None, None, 0.0, 0.3)
+woods.strew("tufts", woods.every("grass_medium_01", "LOD1"), land, 3200, (-26, 26, 2.4, 46), (0.7, 1.6), None, None, 0.0, 0.2)
+woods.strew("ferns", ferns, land, 1700, (-30, 30, 3.2, 60), (0.5, 1.2), None, lambda x, y: 0.25 + 0.75 * (np.sin(x * 0.8) * np.sin(y * 0.5) > 0.1), 0.0, 0.25)
 woods.strew("sprigs", woods.every("shrub_04", "LOD1"), land, 900, (-16, 16, 2.4, 22), (0.5, 1.1), None, None, 0.0, 0.2)
 woods.strew("twigs", woods.every("dry_branches_medium_01", ("_a", "_b", "_c")), land, 200, (-18, 18, 2.4, 26), (0.5, 1.2), None, None, 0.0, 0.2)
 leafy = kit.grab("tree_small_02", ["tree_small_02_LOD1"])
@@ -66,6 +69,7 @@ import bpy  # noqa: E402
 for m in list(bpy.data.materials):
     if m.use_nodes and any(k in m.name for k in ("stump", "dead_tree", "root_cluster", "jolcham", "rock_moss")):
         woods.whiten(m, 0.05 if "jolcham" not in m.name else 0.30, 0.45, 0.35, (0.62, 0.85, 0.34), "mossy_rock")
+woods.grade("grass_medium", 0.9, 0.9, (0.85, 1.0, 0.6))
 woods.grade("fern_02", 1.2, 1.0, (0.92, 1.0, 0.62))
 woods.grade("leaves", 1.5, 1.0, (0.95, 1.0, 0.65))
 
