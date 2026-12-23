@@ -58,7 +58,7 @@ other = p.ramp(p.number("other"), (0.35, 0.0), (0.65, 1.0))
 waves, colour = [p.mix(other, p.mix(which, *(p.scan(a, w, m, t, long=1.5) for a, m, t in lay[:2])), p.scan(lay[2][0], w, *lay[2][1:], long=1.5)) for w in ("disp", "diff")]
 broad = p.scan("Ground093A", "disp", 61, 0.3)
 colour = p.mix(0.35, colour, p.ramp(broad, (0.2, (0.80, 0.77, 0.74)), (0.8, (1.08, 1.06, 1.03))), "MULTIPLY")
-colour = p.shade(colour, 0.494, 0.92, 0.92)
+colour = p.mix(1.0, colour, (0.62, 0.70, 0.92), "MULTIPLY")  # the scan is yellow; this sand is a pinkish gray
 rocky = p.mix(0.5, p.scan("aerial_rocks_02", "diff", 420, 0.3, True), p.scan("aerial_grass_rock", "diff", 160, 0.9, True))
 # as the satellite saw it, with a scan's own fine detail
 rocky = p.mix(0.75, p.colour("true"), p.ramp(p.shade(rocky, 0.5, 0.0, 1.0), (0.08, 0.55), (0.42, 1.4)), "MULTIPLY")
