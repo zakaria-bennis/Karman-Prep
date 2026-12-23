@@ -10,15 +10,15 @@ from scipy.ndimage import gaussian_filter, map_coordinates, maximum_filter, medi
 import canyons_kit as canyon
 
 
-def mended(z, step=1.0):
+def mended(z, step=1.0, crisp=1.0):
     """A 1 m survey tears where a cliff overhangs: its rows jump between the lip and the foot. There, and only there,
     the middle of what is around stands in for each height."""
     gy, gx = np.gradient(z)
     torn = maximum_filter(np.hypot(gx, gy) > 2.2 * step, 5)  # steeper than 65 degrees
     soft = gaussian_filter(torn.astype("f4"), 2)
-    z = z * (1 - soft) + gaussian_filter(median_filter(z, 11), 1.2) * soft
+    z = z * (1 - soft) + gaussian_filter(median_filter(z, 5), 0.9) * soft
     # the survey's own blur taken back: lips and cracks sharper than it left them
-    return z + 0.7 * np.clip(z - gaussian_filter(z, 4), -4, 4)
+    return z + crisp * (0.7 * np.clip(z - gaussian_filter(z, 3), -4, 4) + 0.9 * np.clip(z - gaussian_filter(z, 12), -7, 7))
 
 
 class Field:
@@ -131,7 +131,7 @@ def land(ground, beds, eye, half, start, end, grid, material, colour, scans, low
         bare = slick(x, y, z0) * np.clip((n[..., 2] - 0.55) / 0.1, 0, 1)
         side, near = joints(x, y, seed + 50, (33, 118), 85.0, 14.0)
         width = np.clip(far / 700, 0.8, 5)
-        split = bare * np.exp(-((near / width) ** 2)) * np.clip(0.6 + field(x, y, 200), 0, 1)
+        split = bare * np.exp(-((near / width) ** 2)) * np.clip(0.15 + 0.9 * field(x, y, 90), 0, 1)
         p[..., 2] += (bare * 1.2 * side - 3.0 * split).astype("f4")
     a = beds.way[k]
     lay = z0 + beds.slant[k] * (x * np.cos(a) + y * np.sin(a)) + 37.0 * k
@@ -250,9 +250,9 @@ def stone(name, cliffs, grounds, varnish=(0.36, 0.30, 0.31), stain=1.0, layers=1
 
     # varnish: thin and thick curtains, each beginning at some ledge, only on faces, and only on some of them
     curtain = cloud(times(where, (1 / drip[0], 1 / drip[0], 1 / drip[1])), 4, 0.62)
-    broad = cloud(times(where, (0.22 / drip[0], 0.22 / drip[0], 0.7 / drip[1])), 3, 0.55)
+    broad = cloud(times(where, (0.12 / drip[0], 0.12 / drip[0], 0.5 / drip[1])), 3, 0.55)
     patch = cloud(times(where, (0.010, 0.010, 0.014)), 3, 0.55)
-    dark = do("MULTIPLY", ramp(do("ADD", do("MULTIPLY", curtain, 0.55), do("MULTIPLY", broad, 0.45)), 0.44, 0.58), do("MULTIPLY", ramp(patch, 0.36, 0.54), ramp(steep, 0.35, 0.95)))
+    dark = do("MULTIPLY", ramp(do("ADD", do("MULTIPLY", curtain, 0.38), do("MULTIPLY", broad, 0.62)), 0.45, 0.55), do("MULTIPLY", ramp(patch, 0.36, 0.54), ramp(steep, 0.35, 0.95)))
     colour = mix(colour, mix(colour, (*varnish, 1), 1.0, "MULTIPLY"), do("MULTIPLY", dark, stain))
     # where a slab has come away the stone is fresh and pale
     fresh = do("MULTIPLY", ramp(cloud(times(where, (0.022, 0.022, 0.03)), 2, 0.5), 0.60, 0.68), do("SUBTRACT", steep, dark))

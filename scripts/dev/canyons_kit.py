@@ -38,6 +38,12 @@ def survey(name, box, step, epsg, projects, coarse):
         path = f"{USGS}1m/Projects/{project}/TIFF/USGS_{kind}_x{x}y{y}_{project}.tif"
         try:
             with rasterio.open(path) as d:
+                # a survey that covers part of its tile comes as a smaller file: ask for no more than it holds, or what
+                # it holds is stretched over the rest
+                b, up = d.bounds, lambda v: math.ceil(v / step) * step
+                a = max(a[0], up(b.left)), max(a[1], up(b.bottom)), min(a[2], b.right // step * step), min(a[3], b.top // step * step)
+                if a[2] <= a[0] or a[3] <= a[1]:
+                    return None
                 size = max(1, round((a[3] - a[1]) / step)), max(1, round((a[2] - a[0]) / step))
                 got = d.read(1, window=from_bounds(*a, d.transform), out_shape=size, resampling=Resampling.average if step > 1.5 else Resampling.nearest).astype("f4")
         except rasterio.errors.RasterioIOError:
@@ -405,7 +411,7 @@ def shadow(ground, wide, end, behind=6000, hole=260, lower=6):
     o.visible_camera = o.visible_diffuse = o.visible_glossy = False
 
 
-def river(rng, ground, eye, half, start, end, level, deep, shallow, wave, rows=1500, cols=1600):
+def river(rng, ground, eye, half, start, end, level, deep, shallow, wave, rows=1500, cols=1600, seen=None):
     """A river as measured: a sheet at `level` where the land lies no higher, glossy over its own colour, which
     pales toward the banks."""
     import bpy
@@ -419,6 +425,8 @@ def river(rng, ground, eye, half, start, end, level, deep, shallow, wave, rows=1
     tint = np.array(shallow) + (np.array(deep) - np.array(shallow)) * np.clip(bank / (15 * np.exp(0.8 * noise(rng, X.shape, (70, 25)))), 0, 1)[..., None] ** 0.6
     # slow water is never one colour: silt and depth draw long soft streaks in it
     tint = tint * np.exp(0.30 * noise(rng, X.shape, (90, 34, 12)))[..., None]
+    if seen is not None:
+        tint = seen(X, Y, tint, bank)
     o = shell("river", np.stack([X, Y, np.full_like(X, level + 0.75) - (X**2 + Y**2) / 14.9e6], -1).astype("f4"), gaussian_filter(wet.astype("f4"), 2) > 0.02, tint=tint)
     o.pass_index = 1
     mat = bpy.data.materials.new("river")
