@@ -291,9 +291,13 @@
   display: block;
 }
 
-/* the one streak, still under the turning line: what keeps it, then the new count. Its campfire is under
-   it (campfire/Campfire.tsx), or at the card's right end on a phone */
+/* the one streak, still under the turning line: its flame (flame/StreakFlame.tsx), then what keeps it or the
+   new count. The flame stands over the words on a wide screen, and beside them on a phone */
 .homework .streakLine {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
   margin: 0;
   font-size: 15px;
   font-weight: 600;
@@ -870,7 +874,7 @@
 }
 
 .side[data-planned]:has(> .streakLine) {
-  grid-template-rows: auto auto auto minmax(176px, 1fr) auto;
+  grid-template-rows: auto auto auto minmax(0, 1fr);
 }
 
 /* ---- a phone ---- */
@@ -955,27 +959,19 @@
   }
 
   /* with the streak under it, the two lines sit together at the ring's middle */
-  .side.side:has(> .streakLine) {
-    position: relative;
-    grid-template-rows: auto auto;
-  }
-
   .side:has(> .streakLine) > .ring {
     grid-row: 1 / span 2;
   }
 
-  /* short enough that its longest line stops before the campfire's flames */
   .homework .side:has(> .streakLine) > .ticker {
     align-self: end;
-    font-size: 20px;
   }
 
   .homework .side > .streakLine {
     grid-column: 2;
     grid-row: 2;
     align-self: start;
-    justify-self: start;
-    max-width: calc(100% - 100px);
+    flex-direction: row;
     font-size: 14px;
   }
 
@@ -1075,21 +1071,5 @@
 @media (max-width: 349px) {
   .exam:has(> .early) .examFox {
     display: none;
-  }
-}
-
-/* the narrowest phones: a smaller ring, so the words keep their room beside the campfire */
-@media (max-width: 359px) {
-  .side:has(> .streakLine) > .ring {
-    zoom: 0.46;
-  }
-
-  .homework .side.side:has(> .streakLine) > .ticker {
-    font-size: 17px;
-  }
-
-  .homework .side > .streakLine {
-    max-width: calc(100% - 76px);
-    font-size: 13px;
   }
 }

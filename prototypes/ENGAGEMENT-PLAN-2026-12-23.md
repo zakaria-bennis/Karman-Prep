@@ -106,22 +106,22 @@ He went through a page of before and after pictures. Everything not named here h
 - **The Library's icon tiles** are plain glass: their touch of amber read as a murky yellow at night.
 - **A level check left halfway.** He asked whether it can happen. It can (Exit, a closed tab, a dead battery), and
   the answers are kept, but it reopened on question 1. It opens on the first question with no answer now.
-- **Next:** the free day's introduction at the campfire, once he has seen the fire (below).
+- **Next:** the free day's introduction with the streak's flame, once he has seen the flame (below).
 
-## The streak is a campfire (his pick, 2026-12-23)
+## The streak is a flame (his word, 2026-12-23)
 
-Over paw prints in snow and a cherry tree. It is drawn in code (`campfire/shader.ts`, `engine.ts`), studied from
-photographs: logs that lean to a point, black and cracked where they burn, coals, a ring of stones, grass and
-daisies, all lit by the fire itself. It is on Today's left card, and at the card's right end on a phone.
+A campfire on Today's card came first, then a clearing by a lake round it. He turned both down: he wants things
+"more hyperrealistic", and would "rather just have a really nice flame" that is "small and just serves as an icon":
+an ember on a short streak, a roaring flame on a long one, and full, never "like a line". Both are deleted.
 
-- Day 1 is twigs. A log goes on each day for a week, then the fire keeps growing to about day 30. A whole pile
-  loses a log each night, so there is always one to throw on.
-- Until the day's first task it burns low. The first time Today opens after that task, the log drops, the fire
-  dips, sparks go up and it flares.
-- With motion turned off it is one still picture. Without a graphics card it is the small flame it was.
-- **Still to build, after his word on the fire:** the free day (burned down to embers, the fox blows it back to
-  life; only the approved fox face, looking over a log), the Streak saver as a split log beside it, and the fire
-  in the endings, the Library, Progress and Rewards in place of the flame icon.
+- It is burning gas worked out in 3D and recorded as five loops (`scripts/streak-flame`, about a minute to remake),
+  shown beside the streak's words by `flame/StreakFlame.tsx`.
+- Days 1 and 2 are a glowing ember, day 3 a small flame, day 7 a middle one, day 14 a large one, day 30 a roar.
+- Until the day's first task it burns a little lower. The first time it is seen after that task, it leaps up.
+- With motion turned off it is a still picture.
+- **Still to build, after his word on the flame:** the free day (burned down to the ember, and the fox blows it back
+  to life; only the approved fox face), and this flame in the endings, the Library, Progress, Rewards and the Streak
+  saver in place of the flat icon.
 
 ## Items to weigh against SAT prep before building
 

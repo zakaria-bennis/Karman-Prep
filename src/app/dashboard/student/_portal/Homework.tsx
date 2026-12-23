@@ -22,12 +22,12 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { FaceKind } from "./characters";
 import { setEquipped } from "./equipped";
-import { Campfire } from "./campfire/Campfire";
 import { ExamBanner, Item, wearing } from "./HomeworkBits";
 import { HomeworkList } from "./HomeworkList";
 import { HomeworkReinforce } from "./HomeworkReinforce";
 import { Buddy, ClassButton, Ticker } from "./HomeworkBuddy";
 import { ChallengeFlight, firstToday } from "./HomeworkChallenge";
+import { StreakFlame } from "./flame/StreakFlame";
 import { DAILY, startOf } from "./homeworkStart";
 import {
   CHALLENGE,
@@ -380,9 +380,8 @@ export default function Homework({
         : [
             // a teacher's work can wait on Today while it is due later: it is to do, not left today
             `${left} ${day.from < 0 ? "missed" : day.from === 0 && !day.work.some((w) => w.waits && w.state !== "done") ? "left today" : "to do"}`,
-            ...(minutes > 0 ? [`About ${Math.max(5, Math.round(minutes / 5) * 5)} min`] : []),
-            // short, so it stops before the campfire on a phone
-            ...(day.class ? [`Class ${day.class.replace(":00", "")}`] : []),
+            ...(minutes > 0 ? [`About ${Math.max(5, Math.round(minutes / 5) * 5)} minutes`] : []),
+            ...(day.class ? [`Class at ${day.class}`] : []),
           ];
   // on a study plan the exam waits under the day's tasks until the day it is due: at the top, its Start was
   // the first button a student met, and it opens more than two hours of testing (founder, 2026-12-23)
@@ -461,10 +460,10 @@ export default function Homework({
           </div>
           <Ticker lines={lines} />
           {streakLine && (
-            <>
-              <p className={styles.streakLine}>{streakLine}</p>
-              <Campfire days={kept && !data ? run + 1 : run} kept={!!kept} />
-            </>
+            <p className={styles.streakLine}>
+              <StreakFlame days={kept && !data ? run + 1 : run} kept={!!kept} />
+              <span>{streakLine}</span>
+            </p>
           )}
           {/* the plan already leads with what the last exam cost them */}
           {!planned && <HomeworkReinforce />}
