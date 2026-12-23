@@ -54,10 +54,8 @@ float shadow(vec2 at, vec3 dir, float wide, float deep, float from, float to) {
   }
   return sum / 9.;
 }
-// the light of the moon is a little cooler than a camera set for daylight would show it; and the air at night has the
-// colour of the sky low down (camera.night_sky), which far mountains take on
-vec3 moonlit(vec3 light) { return light * mix(vec3(.88, .98, 1.12), vec3(1.), uLight); }
-const vec3 NIGHT_AIR = vec3(.033, .068, .110);
+// the air at night has the colour of the sky low down (camera.night_sky), which far mountains take on
+const vec3 NIGHT_AIR = vec3(.037, .077, .124);
 // the sky slides a little and comes back, over minutes
 vec2 skies(vec2 at, float wide) {
   float open = smoothstep(.965, .998, texture(uDepth, at).g);

@@ -38,9 +38,16 @@ ahead, across = np.meshgrid(np.concatenate([np.geomspace(0.8, 6900, 330), np.lin
 side = across * (ahead * 0.41 + 2)
 z = ground(side, ahead)
 steep = np.clip((m.slope(land, side, ahead, 25) - 27) / 16, 0, 1) * np.clip((ahead - 5500) / 1500, 0, 1)
-turf = m.sheet("land", side, ahead, z, [("steep", steep), ("near", np.clip(1.5 - ahead / 1100, 0, 1)), ("plain", np.clip((8200 - ahead) / 2500, 0, 1)), ("blot", np.clip(0.5 + 0.28 * m.over(blot, side, ahead, 2600) + 0.16 * m.over(small, side, ahead, 700), 0, 1))])
+dips = np.clip(m.hollow(land, side, ahead, 45) / 9, -1, 1) * np.clip((ahead - 6500) / 800, 0, 1) + np.clip(m.hollow(land, side, ahead, 160) / 1.6, -1, 1) * np.clip((8200 - ahead) / 1500, 0, 1)
+# what people and water leave on a plain: two tracks, a fence line where the grazing changes, damp streaks lying flat to the eye
+wander = lambda k, much: much * np.interp(side / 4000, np.linspace(-1, 1, 41), np.convolve(np.random.default_rng(k).normal(0, 1, 49), np.ones(9) / 3, "valid"))  # noqa: E731
+track = sum(np.exp(-(((ahead - far - side * lean - wander(k, 90)) / wide) ** 2)) for k, far, lean, wide in ((1, 2150, 0.10, 5), (2, 3900, -0.16, 9), (3, 5600, 0.22, 12)))
+grazed = np.clip((ahead - 3050 + side * 0.24) / 12, 0, 1) * np.clip((4900 + side * 0.1 - ahead) / 12, 0, 1)
+damp = m.over(small, side * 0.22, ahead, 900) * 0.55 + m.over(blot, side * 0.35 + 500, ahead, 1700) * 0.45
+turf = m.sheet("land", side, ahead, z, [("dips", 0.5 + 0.5 * dips), ("track", np.clip(track, 0, 1)), ("streak", np.clip(0.5 + 0.3 * damp + 0.13 * grazed, 0, 1)), ("steep", steep), ("near", np.clip(1.5 - ahead / 1100, 0, 1)), ("plain", np.clip((8200 - ahead) / 2500, 0, 1)), ("blot", np.clip(0.5 + 0.28 * m.over(blot, side, ahead, 2600) + 0.16 * m.over(small, side, ahead, 700), 0, 1))])
 p = m.Paint("land")
-c = p.tone(p.seen(land), 0.503, 0.66)
+true = p.seen(land)
+c = p.mix(p.number("plain"), p.tone(true, 0.503, 1.12), p.tone(true, 0.503, 0.9))
 crack, coarse = p.relief("marble_cliff_05", 95, 0.4), p.relief("marble_cliff_05", 330, 1.1)
 fine = p.relief("marble_cliff_05", 37, 1.9)
 both = p.sum("ADD", p.sum("MULTIPLY", crack, 0.42), p.sum("ADD", p.sum("MULTIPLY", coarse, 0.26), p.sum("MULTIPLY", fine, 0.32)))
@@ -54,7 +61,11 @@ bare = p.mix(p.sum("MULTIPLY", p.number("steep"), p.ramp(bright, (0.2, 0.0), (0.
 c = p.mix(snow, bare, p.mix(0.25, c, (0.86, 0.88, 0.91, 1)))
 # the plain beyond: the same grass, gone gray with sagebrush here and there
 dry = p.ramp(p.number("blot"), (0.25, (0.120, 0.100, 0.066)), (0.5, (0.205, 0.160, 0.088)), (0.75, (0.250, 0.190, 0.098)))
-c = p.mix(p.sum("MULTIPLY", p.number("plain"), 0.72), c, dry)
+dry = p.mix(1.0, dry, p.ramp(p.number("streak"), (0.2, (0.52, 0.56, 0.58)), (0.45, (0.86, 0.86, 0.80)), (0.62, (1.05, 1.0, 0.92)), (0.85, (1.32, 1.24, 1.08))), "MULTIPLY")
+dry = p.mix(p.sum("MULTIPLY", p.number("track"), 0.75), dry, (0.330, 0.275, 0.195, 1))
+c = p.mix(p.sum("MULTIPLY", p.number("plain"), 0.62), c, dry)
+# timber and damp ground darken the gullies, ribs stand pale between
+c = p.mix(1.0, c, p.ramp(p.number("dips"), (0.1, (1.28, 1.24, 1.18)), (0.5, (1.0, 1.0, 1.0)), (0.9, (0.50, 0.60, 0.50))), "MULTIPLY")
 straw = p.mix(0.5, p.scan("withered_grass", "diff", 5), p.scan("withered_grass", "diff", 23, 0.8))
 straw = p.mix(1.0, straw, p.ramp(p.number("blot"), (0.3, (0.62, 0.60, 0.55)), (0.7, (1.05, 1.0, 0.92))), "MULTIPLY")
 p.put(p.mix(p.number("near"), c, straw), p.body.inputs["Base Color"])
@@ -88,14 +99,20 @@ def grass(lod, thin, big):
 
 
 m.carpet("grass", [(1.2, 8, 0.6, 4, grass(0, 1, 1)), (8, 45, 1.7, 4, grass(1, 0.8, 1)), (45, 190, 4, 3, grass(2, 0.32, 1.3)), (190, 1500, 12, 2, grass(2, 0.07, 2.0))], ground, EYE, HALF)
+# it thins out over two kilometres, and ends nowhere
+m.carpet("last grass", [(1400, 4200, 17, 2, grass(2, 0.022, 2.8))], ground, EYE, HALF, lambda x, y: rng.uniform(size=len(x)) < np.clip((4300 - y) / 2900 + 0.4 * m.over(small, x * 0.4, y, 700), 0, 1))
 bush = kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD2" for k in "cdefg"])
 m.freshen(bush, 0.49, 0.6, 1.1)
 x, y = m.places(40, 2600, 13, HALF, 20)
 ok = rng.uniform(size=len(x)) < np.clip(0.03 + 0.07 * m.over(small, x, y, 420) + 0.04 * m.over(blot, x, y, 1500), 0.002, 0.3)
 m.spread("bushes", bush, x[ok], y[ok], ground, rng.uniform(0.4, 1.0, ok.sum()), None, 0.1, 0.0, 0.08)
-x, y = m.places(1500, 7600, 19, HALF, 30)  # sagebrush and greasewood, all the way to the woods
-ok = rng.uniform(size=len(x)) < np.clip(0.20 + 0.30 * m.over(blot, x, y, 1900) + 0.22 * m.over(small, x, y, 700), 0.01, 0.8)
-m.spread("far bushes", bush, x[ok], y[ok], ground, rng.uniform(0.7, 1.7, ok.sum()), None, 0.1, 0.0, 0.08)
+for start, end, apart in ((1100, 2600, 9), (2600, 4600, 12), (4600, 8200, 16)):  # sagebrush and greasewood, closer and closer to the eye, all the way to the woods
+    x, y = m.places(start, end, apart, HALF, 30)
+    thick = 0.26 + 0.30 * m.over(blot, x * 0.35 + 500, y, 1700) + 0.26 * m.over(small, x * 0.4, y, 700) + 0.10 * np.clip((y - 4000) / 4000, 0, 1)
+    ok = rng.uniform(size=len(x)) < np.clip(thick, 0.02, 0.85)
+    x, y = x[ok], y[ok]
+    m.spread(f"far bushes {start}", bush, x, y, ground, 1.5 * np.clip(rng.lognormal(0, 0.3, len(x)), 0.5, 2.0), None, 0.1, 0.0, 0.08)
+    print("far bushes", len(x), flush=True)
 # dead stalks, green herbs and low plants between: no field is one kind of grass
 stalk = m.leaves("shrub_03", dry=0.95, straw=(0.24, 0.155, 0.080), hue=0.48, sat=0.7, value=1.0)
 herb = m.leaves("nettle_plant", hue=0.48, sat=0.7, value=0.9)
@@ -105,7 +122,7 @@ m.carpet("odd plants", [(1.6, 30, 2.4, 4, lambda: odd)], ground, EYE, HALF, lamb
 # ---- the woods along the river and up the slopes, where they truly stand
 firs = kit.grab("fir_tree_01", [f"fir_tree_01_{k}_LOD2" for k in "abc"]) + kit.grab("fir_sapling_medium", [f"fir_sapling_medium_{k}_LOD2" for k in "abc"])
 m.dress(firs, land)
-m.woods("plain woods", firs[:3], land, ground, EYE, HALF, 1200, 7000, 11, (5, 11), least=0.40, dark=0.13)
+m.woods("plain woods", firs[:3], land, ground, EYE, HALF, 2500, 7600, 9, (4, 11), least=0.36, dark=0.13)
 m.woods("slope woods", firs[:3], land, ground, EYE, HALF, 7000, 16500, 9.5, (7, 17), least=0.30, dark=0.15, most=320000)
 rocks = m.stones("rock_moss_set_01") + m.stones("rock_moss_set_02")
 x, y = m.places(7, 420, 14, HALF, 5)

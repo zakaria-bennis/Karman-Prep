@@ -11,7 +11,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float near = behind(at, far); // or the edge of the grass turns to specks
   light *= 1. + shimmer(spot(dir, near), near, 60.) * .16;
   // the dust of the plain makes its air a little warmer than mountain air
-  return airlight(moonlit(light), dir, near, mix(130000., 120000., uLight), mix(NIGHT_AIR, vec3(.47, .49, .56), uLight));
+  return airlight(light, dir, near, mix(130000., 120000., uLight), mix(NIGHT_AIR, vec3(.47, .49, .56), uLight));
 }
 `;
 
