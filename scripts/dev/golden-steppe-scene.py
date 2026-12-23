@@ -35,7 +35,7 @@ def ground(x, y):
 
 BASE = 0.0
 BASE = float(ground(np.array([0.0]), np.array([0.0]))[0])
-ahead, across = np.meshgrid(np.concatenate([np.geomspace(0.8, 6900, 330), np.linspace(6910, 22000, 2000), np.geomspace(22020, 26000, 120)]), np.linspace(-1, 1, 2000), indexing="ij")
+ahead, across = np.meshgrid(np.concatenate([np.geomspace(0.8, 6900, 330), np.linspace(6910, 20500, 1500), np.geomspace(20520, 26000, 110)]), np.linspace(-1, 1, 1750), indexing="ij")
 side = across * (ahead * 0.41 + 2)
 z = ground(side, ahead)
 steep = np.clip((m.slope(land, side, ahead, 25) - 27) / 16, 0, 1) * np.clip((ahead - 5500) / 1500, 0, 1)
@@ -117,14 +117,14 @@ for start, end, apart in ((700, 2600, 5), (2600, 4600, 6.5), (4600, 7600, 8)):  
     m.spread(f"far bushes {start}", bush, x, y, ground, 1.1 * np.clip(rng.lognormal(0, 0.35, len(x)), 0.5, 2.2), None, 0.1, 0.0, 0.08)
     print("far bushes", len(x), flush=True)
 # the cottonwoods along the creek, in the last gold of the year, some already bare
-cottonwood = kit.grab("tree_small_02", ["tree_small_02_LOD1"]) + kit.grab("island_tree_01", ["island_tree_01_LOD1"]) + kit.grab("island_tree_02", ["island_tree_02_LOD1"])
+cottonwood = kit.grab("tree_small_02", ["tree_small_02_LOD1"]) + kit.grab("island_tree_01", ["island_tree_01_LOD1"])
 m.freshen(cottonwood, 0.375, 0.78, 1.15)
 x, y = m.places(600, 7600, 7.5, HALF, 30)
 red, green, blue = np.moveaxis(land.from_air(x, y), -1, 0)
 ok = (red >= 0) & (red < 0.36) & (green > red + 0.02) & (rng.uniform(size=len(x)) < 0.55)
 x, y = x[ok], y[ok]
 print("cottonwoods", len(x), flush=True)
-m.spread("cottonwoods", cottonwood, x, y, ground, np.clip(rng.lognormal(np.log(8.5), 0.28, len(x)), 4, 15) / 4.6, [5, 3, 2], 0.4, 0.0, 0.08)
+m.spread("cottonwoods", cottonwood, x, y, ground, np.clip(rng.lognormal(np.log(8.5), 0.28, len(x)), 4, 15) / 4.6, [3, 2], 0.4, 0.0, 0.08)
 # dead stalks, green herbs and low plants between: no field is one kind of grass
 stalk = m.leaves("shrub_03", dry=0.95, straw=(0.24, 0.155, 0.080), hue=0.48, sat=0.7, value=1.0)
 herb = m.leaves("nettle_plant", hue=0.48, sat=0.7, value=0.9)
