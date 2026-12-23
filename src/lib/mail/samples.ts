@@ -187,10 +187,10 @@ const rows: Row[] = [
     "Sessions",
     "workshop-off",
     "A workshop is called off",
-    null,
+    "workshops/called-off.ts",
     student.workshopOff({
       title: "Hard math, together",
-      day: "Saturday",
+      day: "January 9",
       next: "January 16",
       url: URL,
     }),

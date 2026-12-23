@@ -241,7 +241,8 @@ function Ahead({ event: e, hosts }: { event: AdminWorkshop; hosts: Host[] }) {
       <>
         <p className={op.quote}>
           It is off every student&rsquo;s calendar.
-          {e.people.length > 0 && ` ${coming(e.people.length)} had signed up.`}
+          {e.people.length > 0 &&
+            ` ${coming(e.people.length)} had signed up. Everyone with a spot is emailed once that it is off; putting it back sends no email.`}
         </p>
         <div className={op.buttons}>
           <button
@@ -276,7 +277,7 @@ function Ahead({ event: e, hosts }: { event: AdminWorkshop; hosts: Host[] }) {
         <p>
           {e.title}, {long(e.startsAt)}. It leaves every student&rsquo;s calendar.
           {e.people.length > 0 &&
-            ` ${coming(e.people.length)} signed up, and no email is sent to them.`}
+            ` ${coming(e.people.length)} signed up. Everyone with a spot gets an email.`}
         </p>
         <div className={op.buttons}>
           <button

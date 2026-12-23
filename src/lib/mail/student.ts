@@ -335,6 +335,7 @@ export const firstClass = (p: {
 
 export const workshopOff = (p: {
   title: string;
+  /** "January 3": it may be weeks away. */
   day: string;
   next: string | null;
   url: string;

@@ -11,6 +11,9 @@ const db = vi.hoisted(() => ({
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+const told = vi.hoisted(() => vi.fn());
+vi.mock("next/server", () => ({ after: (work: () => unknown) => void work() }));
+vi.mock("@/lib/workshops/called-off", () => ({ tellCalledOff: told }));
 vi.mock("@/lib/auth/admin-guard", () => {
   class AdminRequiredError extends Error {}
   return {
@@ -194,6 +197,23 @@ describe("workshops, remixes and Today", () => {
       error: "That does not look like a link.",
     });
     expect(writes()).toEqual([]);
+  });
+  it("emails everyone with a spot when one is called off, and nobody when it is put back", async () => {
+    told.mockClear();
+    let saves = true;
+    const far = "2999-01-03T23:00:00Z";
+    db.answer = (op) =>
+      op.table !== "live_events"
+        ? {}
+        : op.action === "update"
+          ? { error: saves ? null : { message: "down" } }
+          : { data: { id: Q1, title: "Commas", starts_at: far, ends_at: far } };
+    expect((await callOffWorkshop({ which: { id: Q1 }, off: true })).ok).toBe(true);
+    expect(told.mock.calls).toEqual([[{ eventId: Q1 }]]);
+    expect((await callOffWorkshop({ which: { id: Q1 }, off: false })).ok).toBe(true);
+    saves = false;
+    expect((await callOffWorkshop({ which: { id: Q1 }, off: true })).ok).toBe(false);
+    expect(told).toHaveBeenCalledTimes(1);
   });
   it("keeps a done row in the log, and refuses a row of a kind it does not know", async () => {
     const done = (id: string) => settleNeed({ id, title: "Ava Patel", how: { do: "done" } });
