@@ -3,7 +3,7 @@
  * the subject says something true about THEM, never about us. Numbers are always their own. No exclamation marks,
  * no guilt, no invented urgency (CLAUDE.md, Marketing honesty). Pure.
  */
-import { ASK, type Mail } from "./mail";
+import { ASK, capital, type Mail } from "./mail";
 import type { EmailRow } from "./look";
 
 export interface Session {
@@ -77,7 +77,9 @@ export const levelCheckDone = (p: {
   url: string;
 }): Mail => ({
   subject: `Your starting score: ${p.score}`,
-  peek: `And the ${p.skills.length === 1 ? "skill" : `${p.skills.length} skills`} to fix first.`,
+  peek: p.skills.length
+    ? `And the ${p.skills.length === 1 ? "skill" : `${p.skills.length} skills`} to fix first.`
+    : "And your study plan is ready.",
   picture: "clouds-day",
   title: "This is your starting line",
   body: [
@@ -88,9 +90,11 @@ export const levelCheckDone = (p: {
         note: p.goal && p.goal > p.score ? `${p.goal - p.score} to your goal of ${p.goal}` : "",
       },
     },
-    "You don't raise a score by studying everything. You raise it by fixing what costs you the most. For you, that's:",
-    { rows: p.skills.map((name): EmailRow => ({ name, much: "", state: "todo" })) },
-    { button: "Start with the first one", href: p.url },
+    `You don't raise a score by studying everything. You raise it by fixing what costs you the most.${p.skills.length ? " For you, that's:" : " Your study plan is built that way."}`,
+    p.skills.length > 0 && {
+      rows: p.skills.map((name): EmailRow => ({ name, much: "", state: "todo" })),
+    },
+    { button: p.skills.length ? "Start with the first one" : "Open my study plan", href: p.url },
   ],
 });
 
@@ -146,11 +150,11 @@ export const examDone = (p: {
     subject: up ? `${p.score}. Your best score yet` : `You scored ${p.score} on ${p.exam}`,
     peek: `Reading and Writing ${p.reading}, Math ${p.math}.`,
     picture: up ? "clouds-day" : "lake-day",
-    title: up ? "Your best score yet" : `${p.exam}, done`,
+    title: up ? "Your best score yet" : `${capital(p.exam)}, done`,
     body: [
       {
         figure: {
-          label: p.exam,
+          label: capital(p.exam),
           value: String(p.score),
           note: up ? `Up ${up} from your last best` : "",
         },
@@ -297,9 +301,11 @@ export const missedSession = (p: {
   first: string | null;
   tutor: string;
   day: string;
+  /** It was today where they are. */
+  today: boolean;
   url: string;
 }): Mail => ({
-  subject: `${p.tutor} missed you today`,
+  subject: `${p.tutor} missed you ${p.today ? "today" : `on ${p.day.split(",")[0]}`}`,
   peek: "Here's how to catch up.",
   picture: "river-night",
   title: named(p.first, "we missed you"),

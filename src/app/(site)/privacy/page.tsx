@@ -11,7 +11,7 @@ import { ROUTES } from "@/components/site/routes";
 export const metadata = pageMeta(
   ROUTES.privacy,
   "Karman Prep: Privacy Policy",
-  "How Karman collects, uses, and protects your personal information. GDPR and CCPA compliant."
+  "How Karman collects, uses and protects your personal information, and the rights you have over it."
 );
 
 const SECTIONS = [

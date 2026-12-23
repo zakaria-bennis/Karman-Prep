@@ -14,6 +14,7 @@
 //   GET  /meetings/{id}/recordings          a session's own meeting's recording files
 //   GET  /users/me/recordings?from&to       recordings by day, for sessions on a personal link
 //   a recording file with file_type "TRANSCRIPT" is the audio transcript (.vtt, "Name: words")
+import { giveUp } from "@/lib/integrations/outside";
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -25,7 +26,10 @@ const API = "https://api.zoom.us/v2";
 const db = () => createAdminClient() as unknown as SupabaseClient;
 
 async function get<T>(access: string, path: string): Promise<T | null> {
-  const res = await fetch(`${API}${path}`, { headers: { authorization: `Bearer ${access}` } });
+  const res = await fetch(`${API}${path}`, {
+    signal: giveUp(),
+    headers: { authorization: `Bearer ${access}` },
+  });
   return res.ok ? ((await res.json()) as T) : null;
 }
 
@@ -38,6 +42,7 @@ export async function zoomMeeting(
   const access = await accessFor("zoom", tutorUserId);
   if (!access) return null;
   const res = await fetch(`${API}/users/me/meetings`, {
+    signal: giveUp(),
     method: "POST",
     headers: { authorization: `Bearer ${access}`, "content-type": "application/json" },
     body: JSON.stringify({
@@ -138,7 +143,10 @@ export async function zoomTranscript(
     (f) => f.file_type === "TRANSCRIPT" && f.download_url && f.status !== "processing"
   );
   if (!file?.download_url) return null;
-  const res = await fetch(file.download_url, { headers: { authorization: `Bearer ${access}` } });
+  const res = await fetch(file.download_url, {
+    signal: giveUp(30_000),
+    headers: { authorization: `Bearer ${access}` },
+  });
   if (!res.ok) return null;
   const text = transcriptText(parseTranscript(await res.text()));
   return text.length >= 20

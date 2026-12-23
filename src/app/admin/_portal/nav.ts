@@ -1,5 +1,5 @@
 // The admin portal's menu and page names (pure, so it can be unit-tested).
-// Eleven places; the phone's bar holds the four he opens most and More (founder's order in the brief:
+// Twelve places; the phone's bar holds the four he opens most and More (founder's order in the brief:
 // Today, People, then money and the question bank he checks daily).
 
 export type AdminPlace =
@@ -13,6 +13,7 @@ export type AdminPlace =
   | "questions"
   | "claims"
   | "leads"
+  | "emails"
   | "settings";
 
 export interface AdminNavItem {
@@ -32,6 +33,7 @@ export const ADMIN_MENU: readonly AdminNavItem[] = [
   { place: "questions", href: "/admin/bank", label: "Questions" },
   { place: "claims", href: "/admin/claims", label: "Claims" },
   { place: "leads", href: "/admin/leads", label: "Leads" },
+  { place: "emails", href: "/admin/emails", label: "Emails" },
   { place: "settings", href: "/admin/settings", label: "Settings" },
 ];
 
@@ -55,6 +57,7 @@ const PLACE_OF: Array<[string, AdminPlace]> = [
   ["/admin/crm", "leads"],
   ["/admin/messages", "leads"],
   ["/admin/leads", "leads"],
+  ["/admin/emails", "emails"],
   ["/admin/settings", "settings"],
   ["/admin/jobs", "settings"],
   ["/admin/moderation", "settings"],

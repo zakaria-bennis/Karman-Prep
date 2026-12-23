@@ -377,6 +377,9 @@ export default function ReserveForm({
     </div>
   );
 
+  /** The cohort chosen; none while the SAT date is still undecided. */
+  const picked = programs.find((p) => p.id === program);
+
   const steps: Record<(typeof STEPS)[number], ReactNode> = {
     who: (
       <>
@@ -474,12 +477,11 @@ export default function ReserveForm({
       <>
         {/* which cohort this is, with a way to change it: it may have been filled in for them */}
         <p className="rs-note rs-chosen">
-          {program === UNDECIDED || !program
-            ? W.pay.chosenOpen
-            : W.pay.chosen.replace(
-                "{month}",
-                programs.find((p) => p.id === program)?.month ?? ""
-              )}{" "}
+          {picked
+            ? W.pay.chosen
+                .replace("{sat}", picked.sat)
+                .replace("{starts}", picked.starts.replace(/, \d{4}$/, ""))
+            : W.pay.chosenOpen}{" "}
           <button
             type="button"
             className="rs-change"
