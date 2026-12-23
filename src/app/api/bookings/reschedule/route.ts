@@ -1,9 +1,10 @@
 // ============================================================
 // POST /api/bookings/reschedule
 //
-// Moves a booking to a new start time, by the student or their tutor.
+// Moves a booking to a new start time, by the student, a parent
+// connected to them, or their tutor.
 //
-// A student's move follows the Schedule's rules (src/lib/bookings/rules.ts):
+// A student's move (a parent's is the same) follows the Schedule's rules (src/lib/bookings/rules.ts):
 //   · one move per session (the DB CHECK bookings_reschedule_cap, kept as
 //     it is; it also stops "daisy chaining" a session along),
 //   · three moves a month across all sessions, in the student's own month,
@@ -23,6 +24,7 @@
 // ============================================================
 
 import { emailMoved, loadBookingPeople } from "@/lib/bookings/emails";
+import { clerkIdOf, isParentOf } from "@/lib/bookings/family";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -72,12 +74,16 @@ export async function POST(req: NextRequest) {
   if (booking.status !== "scheduled") return already(booking.status);
   if (!booking.cal_booking_uid) return say(409, SAY.noCalendar);
 
-  const callerUuid = await getUserUuidByClerkId(userId);
-  if (!callerUuid || (callerUuid !== booking.student_id && callerUuid !== booking.tutor_id)) {
-    return say(403, SAY.forbidden);
-  }
-  const byTutor = callerUuid === booking.tutor_id;
   const db = createAdminClient() as unknown as SupabaseClient;
+  const callerUuid = await getUserUuidByClerkId(userId);
+  if (!callerUuid) return say(403, SAY.forbidden);
+  const byTutor = callerUuid === booking.tutor_id;
+  const byStudent = callerUuid === booking.student_id;
+  if (!byTutor && !byStudent && !(await isParentOf(db, callerUuid, booking.student_id)))
+    return say(403, SAY.forbidden);
+  // the plan and the hours are the student's, whoever is asking
+  const clerkId = byTutor || byStudent ? userId : await clerkIdOf(db, booking.student_id);
+  if (!clerkId) return say(404, SAY.account);
   const start = Date.parse(booking.scheduled_start);
 
   let pack: Pack | null = null;
@@ -85,7 +91,7 @@ export async function POST(req: NextRequest) {
   if (!byTutor) {
     // the Schedule is for Private sessions; anything else is moved by the tutor or the admin
     if (booking.plan_tier !== "private") return say(403, SAY.tutorOnly);
-    const sub = await getActiveSubscription(userId);
+    const sub = await getActiveSubscription(clerkId);
     pack = sub && isPack(sub.planId) ? sub.planId : null;
     if (!pack) return refuse(refusal("plan"));
     const taken = await takeLock(db, booking.student_id);
@@ -100,7 +106,7 @@ export async function POST(req: NextRequest) {
     if (pack) {
       const state = await loadStudentBookings(
         db,
-        { studentUuid: booking.student_id, clerkId: userId, pack },
+        { studentUuid: booking.student_id, clerkId, pack },
         now,
         { strict: true }
       );

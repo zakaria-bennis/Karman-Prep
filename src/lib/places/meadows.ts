@@ -1,0 +1,60 @@
+/*
+ * What moves in the open-land places (flower-meadow, green-hills, highlands, savanna, golden-steppe): wind in the
+ * grass, shadows of clouds crossing the land, thin mist. GLSL for `shader` in plate.ts, put before a place's own.
+ */
+export const OPEN_LAND = /* glsl */ `
+#ifndef CLOUDS
+#define CLOUDS vec2(0.)
+#endif
+float two(vec2 p, vec2 by) { return noise(p + by * uTime) * .62 + noise(p * 2.7 - by * uTime * 1.6 + .37) * .38; }
+// how far the air reaches at an edge: between stems the land behind shows, though the depth there says "stem"
+float behind(vec2 at, float z) {
+  vec2 d = 1.5 / uPlate;
+  z = max(z, max(far(at + vec2(d.x, 0.)), far(at - vec2(d.x, 0.))));
+  return max(z, max(far(at + vec2(0., d.y)), far(at - vec2(0., d.y))));
+}
+// a place on the ground, in metres, where the picture looks
+vec2 spot(vec3 dir, float far) { return dir.xy * far; }
+// gusts that walk over the ground: 0 calm, 1 blowing. "wide": metres from one to the next, about
+float gust(vec2 ground, float wide) {
+  return smoothstep(.40, .72, two(ground / wide, vec2(-.0125, .0045)));
+}
+// how grass and flowers lean: neighbours together, or the picture tears; more in a gust, less with distance.
+// "tall": how far a stem's head moves, in metres
+vec2 sway(vec2 at, float far, float tall) {
+  far = soft(at);
+  float blow = .35 + .65 * smoothstep(.4, .7, noise(at * vec2(.16, .10) - vec2(uTime * .012, 0.)));
+  float own = noise(at * vec2(.30, .22)) * 15.;
+  float slow = sin(uTime * 1.05 + own) * .6 + sin(uTime * 1.71 + own * 1.6 + 1.) * .4;
+  float lean = (slow * .6 + (noise(vec2(uTime * .021, .3) + at * .08) - .5) * 1.4) * blow;
+  float size = tall / max(far, 1.6) / uHalf * .5;
+  return vec2(lean, slow * .10) * min(size, .0034);
+}
+// light running over grass that bends: a soft shimmer, brighter where it leans
+float shimmer(vec2 ground, float far, float wide) {
+  float near = smoothstep(900., 120., far) * smoothstep(3., 14., far);
+  return (gust(ground, wide) - .4) * near;
+}
+// shadows of clouds on far and near land: 1 in the sun, "deep" in the middle of a shadow
+float clouded(vec2 ground, float wide, float deep) {
+  float c = two(ground / wide + CLOUDS, vec2(.0021, .0008));
+  return mix(1., deep, smoothstep(.50, .68, c));
+}
+// the air between: thicker low down
+float haze(vec3 dir, float far, float thick, float fall) {
+  float up = max(dir.z * far * .5, 0.);
+  return 1. - exp(-far * thick * exp(-up / fall));
+}
+// thin mist lying across the land between two distances, drifting: in the picture's own plane, so that no tree
+// or ridge can print its shape into it. "level", "deep": where it lies, 0 top to 1 bottom of the picture
+float veil(vec2 at, float level, float deep, float from, float to) {
+  float roll = two(vec2(at.x * .42, at.y * 1.1 + .3), vec2(-.0011, .0004));
+  float z = soft(at);
+  return smoothstep(.36, .72, roll) * exp(-pow((at.y - level) / deep, 2.)) * smoothstep(from, to, z);
+}
+// the sky slides a little and comes back, over minutes
+vec2 skies(vec2 at, float wide) {
+  float open = smoothstep(.965, .998, texture(uDepth, at).g);
+  return vec2(sin(uTime * .0071) * wide, 0.) * open;
+}
+`;

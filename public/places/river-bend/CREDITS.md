@@ -1,0 +1,3 @@
+- Land: Horseshoe Bend, Arizona, US Geological Survey 3D Elevation Program (1 m and 1/3 arc-second), public domain.
+- Scans from Poly Haven (polyhaven.com), all CC0: Marble Cliff 03 and 04, Aerial Ground Rock, Coast Land Rocks 01; Namaqualand Cliff 02, Rock Face 01, Namaqualand Boulder 02 to 04; Searsia Lucida.
+- Skies from Poly Haven (polyhaven.com), all CC0: Kloofendal 43d Clear (Pure Sky), Qwantani Dusk 2 (Pure Sky).

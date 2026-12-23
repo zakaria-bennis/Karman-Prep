@@ -22,6 +22,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   // wind takes a little of the mirror
   float wind = breath(at, far) * water * smoothstep(12., 60., far);
   light = mix(light, mix(vec3(.010, .017, .027), vec3(.30, .43, .52), uLight), wind * .08);
+  light = lifted(light, .014 * uLight * step(far, 50000.));
   // the air, and thin mist standing on the far water
   float sky = step(50000., far);
   float air = 1. - exp(-far * mix(.000022, .000012, uLight) * (1. - sky));
@@ -30,7 +31,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float roll = noise(vec2(at.x * .55 - uTime * .0011, .2 + height * .0011)) * .62
              + noise(vec2(at.x * 1.6 - uTime * .0024, .7 + height * .0042 - uTime * .0012)) * .38;
   float mist = smoothstep(180., 640., far) * smoothstep(.28, .74, roll) * exp(-abs(height) / 15.) * .6;
-  vec3 haze = mix(vec3(.020, .032, .050), vec3(.47, .57, .70), uLight);
+  vec3 haze = mix(vec3(.020, .032, .050), vec3(.33, .42, .55), uLight);
   vec3 white = mix(vec3(.030, .046, .064), vec3(.74, .79, .84), uLight);
   light = mix(light, haze, air);
   return mix(light, white, mist);

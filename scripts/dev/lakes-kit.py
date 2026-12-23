@@ -279,7 +279,7 @@ def hills(land, near, far, half, fine=1.0, crag=1.0, across=1700, along=1500, na
     gy, gx = (gaussian_filter(g, 1.5) for g in np.gradient(land.z, land.cell))
     gx, gy = land.at(gx, side, ahead), land.at(gy, side, ahead)
     long = np.sqrt(1 + gx * gx + gy * gy)
-    snowy = land.at(land.snow, side, ahead) - 0.05 * steep * lay(c, side, up, 900) + 0.045 * lay(c, side, up, 420) + 0.03 * lay(c, up, side, 130)
+    snowy = land.at(land.snow, side, ahead) - 0.05 * steep * lay(c, side, up, 900) + 0.04 * lay(c, wall, high, 700)
     fields = [("snow", snowy), ("wood", land.at(land.wood, side, ahead)), ("steep", steep)]
     return sheet(name, side - gx / long * push, ahead - gy / long * push, z + push / long, fields)
 
@@ -312,7 +312,7 @@ def range_paint(value=0.47, tint=(0.88, 0.97, 1.10), low=((0.018, 0.024, 0.010),
     stone = p.mix(p.ramp(ragged if grass else p.number("steep"), (0.1, 0.0), (0.5, 1.0)), loose, stone)
     drift = p.sum("ADD", p.sum("MULTIPLY", coarse, 0.6), p.sum("MULTIPLY", crack, 0.4))
     white = p.mix(p.ramp(drift, (0.25, 0.0), (0.7, 1.0)), (0.60, 0.65, 0.73, 1), (0.82, 0.84, 0.88, 1))
-    edge = p.sum("ADD", p.number("snow"), p.sum("MULTIPLY", p.sum("SUBTRACT", p.sum("ADD", crack, coarse), 1.0), -0.55))
+    edge = p.sum("ADD", p.number("snow"), p.sum("MULTIPLY", p.sum("SUBTRACT", p.sum("ADD", crack, coarse), 1.0), -0.85))
     snow = p.ramp(edge, (0.43, 0.0), (0.51, 0.55), (0.62, 1.0))
     floor = p.mix(p.scan("gray_rocks", "disp", 90 * scale), (*low[0], 1), (*low[1], 1))
     colour = p.mix(p.ramp(p.number("wood"), (0.24, 0.0), (0.42, 1.0)), p.mix(snow, stone, white), floor)

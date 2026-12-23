@@ -1,0 +1,26 @@
+// A survey that asks to be named is named: whatever a place's own credit file says it needs, the Picture
+// credits page says too.
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { PLACE_CREDITS, SURVEYS } from "./credits";
+import { PLACE_NAMES } from "./visit";
+
+const file = (name: string) =>
+  readFileSync(`public/places/${name}/CREDITS.md`, "utf8").replace(/\s+/g, " ");
+
+describe("the picture credits", () => {
+  it.each(PLACE_NAMES)("%s: its survey is the one its file names", (name) => {
+    const { survey } = PLACE_CREDITS[name];
+    const said = file(name);
+    const asks = {
+      usgs: /U\.?S\.? Geological Survey/,
+      srtm: /SRTM/,
+      austria: /data\.gv\.at/,
+    } satisfies Record<keyof typeof SURVEYS, RegExp>;
+    if (survey) expect(said).toMatch(asks[survey]);
+    else expect(said).not.toMatch(/survey|terrain tiles|elevation/i);
+    // a licence that must be named is never left behind in the file
+    for (const needs of [/CC BY/, /NLOD/, /LINZ/, /Copernicus/])
+      if (needs.test(said)) expect(JSON.stringify(SURVEYS[survey!])).toMatch(needs);
+  });
+});

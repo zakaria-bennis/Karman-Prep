@@ -11,6 +11,17 @@ const SCENES: Record<(typeof PLACE_NAMES)[number], () => Promise<{ load: LoadPla
   clouds: () => import("./clouds/scene"),
   river: () => import("./river/scene"),
   forest: () => import("./forest/scene"),
+  "frozen-lake": () => import("./frozen-lake/scene"),
+  "lone-volcano": () => import("./lone-volcano/scene"),
+  "pale-towers": () => import("./pale-towers/scene"),
+  "reed-pond": () => import("./reed-pond/scene"),
+  snowfield: () => import("./snowfield/scene"),
+  "crater-lake": () => import("./crater-lake/scene"),
+  dunes: () => import("./dunes/scene"),
+  "white-sands": () => import("./white-sands/scene"),
+  "green-hills": () => import("./green-hills/scene"),
+  "red-arches": () => import("./red-arches/scene"),
+  "flower-meadow": () => import("./flower-meadow/scene"),
   lake: () => import("./lake/scene"),
 };
 

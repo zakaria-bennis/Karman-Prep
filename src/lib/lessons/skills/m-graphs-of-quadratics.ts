@@ -15,11 +15,11 @@ const lesson: Lesson = {
     y: [-6, 8],
     draw: [
       { vertical: 3, label: "x = 3", tone: "ink", dashed: true },
-      { parabola: [1, 3, -4], label: "y = (x - 1)(x - 5)", tone: "warm" },
+      { parabola: [1, 3, -4], label: "y = (x − 1)(x − 5)", tone: "warm" },
       { point: [1, 0], label: "(1, 0)", tone: "blue" },
       { point: [5, 0], label: "(5, 0)", tone: "blue" },
       { point: [0, 5], label: "(0, 5)", tone: "gold" },
-      { point: [3, -4], label: "vertex (3, -4)", tone: "green" },
+      { point: [3, -4], label: "vertex (3, −4)", tone: "green" },
     ],
   },
   strategy: {

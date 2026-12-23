@@ -51,18 +51,12 @@ export default function SiteValley({
       ks.dataset.valley = "ready";
     };
     let dispose: (() => void) | null = null;
-    // a page's opening (HeroLab.tsx) waits for the background to begin; a resting valley is there at once
-    const opened = () => document.dispatchEvent(new Event("karman:opened"));
     const steps = drive === "steps";
     /* where a guided form is now: its last word (data-flown), or its hello until it has spoken */
     const flownNow = () => {
       const p = Number(ks.dataset.flown);
       return ks.dataset.flown && Number.isFinite(p) ? p : HELLO_AT;
     };
-    if (rest || steps) {
-      if (ks.dataset.intro) opened();
-      document.addEventListener("karman:intro", opened);
-    }
     void import("@/lib/valley/engine").then(({ Flight }) => {
       if (gone) return;
       const flight = new Flight(el, {
@@ -101,7 +95,6 @@ export default function SiteValley({
     }, ready);
     return () => {
       gone = true;
-      document.removeEventListener("karman:intro", opened);
       dispose?.();
       letCanvasGo(el);
     };

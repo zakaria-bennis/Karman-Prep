@@ -45,6 +45,8 @@ type Booking = {
   zoom_join_url: string | null;
   recap_email_sent: boolean | null;
   status_draft: { subjects_to_cover_next_session?: string } | null;
+  work_on: string[] | null;
+  note: string | null;
 };
 
 export async function loadStudentView(
@@ -106,7 +108,7 @@ export async function loadStudentView(
           d
             .from("bookings")
             .select(
-              "id, scheduled_start, scheduled_end, status, zoom_start_url, zoom_join_url, recap_email_sent, status_draft"
+              "id, scheduled_start, scheduled_end, status, zoom_start_url, zoom_join_url, recap_email_sent, status_draft, work_on, note"
             )
             .eq("student_id", userId)
             .eq("tutor_id", caller.userId)
@@ -262,6 +264,11 @@ export async function loadStudentView(
   const past = held.filter((h) => Date.parse(h.end) <= nowMs);
   const last = past.at(-1) ?? null;
   const next = held.find((h) => Date.parse(h.end) > nowMs && h.status === "scheduled") ?? null;
+  const booked = next && bookings.find((b) => b.id === next.id);
+  const asked =
+    booked && (booked.work_on?.length || booked.note)
+      ? { skills: booked.work_on ?? [], note: booked.note }
+      : null;
   const lastPromise =
     [...bookings]
       .reverse()
@@ -368,6 +375,7 @@ export async function loadStudentView(
           at: next.start,
           joinUrl: next.join,
           minutes: Math.round((Date.parse(next.end) - Date.parse(next.start)) / 60_000),
+          ...(asked ? { asked } : {}),
         }
       : null,
     ...(parentEmail

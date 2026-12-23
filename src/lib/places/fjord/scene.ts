@@ -23,10 +23,15 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   vec3 white = mix(vec3(.105, .098, .125), vec3(.82, .85, .88), uLight);
   // wet firs: a rainy sky takes the yellow out of them
   float leaf = clamp((light.g - max(light.r, light.b)) / (light.g + .01) * 2.4, 0., 1.) * uLight * smoothstep(900., 60., far);
-  light = mix(light, dot(light, vec3(.25, .6, .15)) * vec3(.62, .84, .66), leaf * .62);
-  light = lifted(light, .021 * uLight * (1. - sky));
+  light = mix(light, dot(light, vec3(.25, .6, .15)) * vec3(.62, .84, .66), leaf * .4);
+  // the firs in front stand in shade: open them, more than the far walls
+  float shade = exp(-dot(light, vec3(.3, .55, .15)) * 14.) * uLight * smoothstep(420., 40., far);
+  light = light * (1. + .8 * shade) + vec3(.009, .012, .010) * shade;
+  light = lifted(light, .028 * uLight * (1. - sky));
   light *= 1. + (breath(at, far) - .35) * .16 * water;
-  light = mix(light, haze, (1. - exp(-far * mix(.000030, .000020, uLight))) * (1. - sky));
+  // by day the air is clear to the first bend, and only what lies beyond it is veiled
+  float air = mix(far * .000030, max(far - 2700., 0.) * .000085, uLight);
+  light = mix(light, haze, (1. - exp(-air)) * (1. - sky));
   return mix(light, white, banks(at, dir, far) * mix(.62, .86, uLight));
 }
 `;

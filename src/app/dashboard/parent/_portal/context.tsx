@@ -1,17 +1,22 @@
 "use client";
 
 // What every parent screen can reach: the data read on the server, a way to another page, the
-// message sheet (to the tutor and the team, or a session request) and the small note that says a
-// thing was saved or sent.
+// placard for a message or a session, and the small note that says a thing was saved or sent.
 import { createContext, useContext } from "react";
-import type { MessageKind } from "@/lib/parent/messages-model";
+import type { SendKind } from "@/lib/parent/messages-model";
 import type { ChildView, ParentView } from "@/lib/parent/view";
 import type { Page } from "./nav";
 
-export interface Ask {
-  kind: MessageKind;
+/** Writing to the tutor and the team (Sheet.tsx). */
+export interface MessageAsk {
+  kind: SendKind;
   sessionId?: string;
 }
+/** Booking, moving or canceling a Private session (BookSheet.tsx). */
+export type BookingAsk = { kind: "book" } | { kind: "move" | "cancel"; sessionId: string };
+export type Ask = MessageAsk | BookingAsk;
+export const isBooking = (ask: Ask): ask is BookingAsk =>
+  ask.kind === "book" || ask.kind === "move" || ask.kind === "cancel";
 
 export interface ParentPortal {
   data: ParentView;

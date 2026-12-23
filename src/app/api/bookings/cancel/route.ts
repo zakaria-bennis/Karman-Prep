@@ -1,9 +1,10 @@
 // ============================================================
 // POST /api/bookings/cancel
 //
-// Cancels a booking, by the student or their tutor.
+// Cancels a booking, by the student, a parent connected to them, or
+// their tutor.
 //
-// A student's cancel follows the Schedule's rules (src/lib/bookings/rules.ts):
+// A student's cancel (a parent's is the same) follows the Schedule's rules (src/lib/bookings/rules.ts):
 //   · with more than 24 hours to go it is free and the hours go back,
 //   · with less, it spends the package's one free late pass and the hours
 //     still go back,
@@ -28,6 +29,7 @@ import {
   getUserUuidByClerkId,
 } from "@/lib/supabase/queries/bookings";
 import { carryOutCancel } from "@/lib/bookings/cancel";
+import { clerkIdOf, isParentOf } from "@/lib/bookings/family";
 import { checkCancel, isPack, refusal, type Pack } from "@/lib/bookings/rules";
 import { dropLock, loadStudentBookings, takeLock, type BookingLock } from "@/lib/bookings/state";
 import { already, calSays, refuse, say, SAY } from "../replies";
@@ -45,20 +47,24 @@ export async function POST(req: NextRequest) {
   if (!booking) return say(404, SAY.notFound);
   if (booking.status !== "scheduled") return already(booking.status);
 
-  // Ownership: only the student or tutor on the booking may cancel.
-  const callerUuid = await getUserUuidByClerkId(userId);
-  if (!callerUuid || (callerUuid !== booking.student_id && callerUuid !== booking.tutor_id)) {
-    return say(403, SAY.forbidden);
-  }
-  const byTutor = callerUuid === booking.tutor_id;
+  // Ownership: only the student, their parent or the tutor on the booking may cancel.
   const db = createAdminClient() as unknown as SupabaseClient;
+  const callerUuid = await getUserUuidByClerkId(userId);
+  if (!callerUuid) return say(403, SAY.forbidden);
+  const byTutor = callerUuid === booking.tutor_id;
+  const byStudent = callerUuid === booking.student_id;
+  if (!byTutor && !byStudent && !(await isParentOf(db, callerUuid, booking.student_id)))
+    return say(403, SAY.forbidden);
+  // the plan and the hours are the student's, whoever is asking
+  const clerkId = byTutor || byStudent ? userId : await clerkIdOf(db, booking.student_id);
+  if (!clerkId) return say(404, SAY.account);
   const start = Date.parse(booking.scheduled_start);
 
   let pack: Pack | null = null;
   let lock: BookingLock | null = null;
   if (!byTutor) {
     if (booking.plan_tier !== "private") return say(403, SAY.tutorOnly);
-    const sub = await getActiveSubscription(userId);
+    const sub = await getActiveSubscription(clerkId);
     pack = sub && isPack(sub.planId) ? sub.planId : null;
     if (!pack) return refuse(refusal("plan"));
     const taken = await takeLock(db, booking.student_id);
@@ -71,12 +77,9 @@ export async function POST(req: NextRequest) {
     const now = Date.now();
     const latePass = pack
       ? (
-          await loadStudentBookings(
-            db,
-            { studentUuid: booking.student_id, clerkId: userId, pack },
-            now,
-            { strict: true }
-          )
+          await loadStudentBookings(db, { studentUuid: booking.student_id, clerkId, pack }, now, {
+            strict: true,
+          })
         ).latePass
       : false;
     const verdict = checkCancel({ start, now, byTutor, latePass });

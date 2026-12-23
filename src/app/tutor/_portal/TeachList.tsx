@@ -44,6 +44,7 @@ export function TeachList({
   readOnly,
   error,
   promised,
+  asked,
   empty,
   children,
 }: {
@@ -55,6 +56,8 @@ export function TeachList({
   error: string | null;
   /** What the tutor told the parents they would cover. */
   promised?: string | null;
+  /** What the family asked for when they booked: who asked, the skills and their own line. */
+  asked?: { who: string; skills: string[]; note: string | null } | null;
   empty: { title: string; line: string };
   children?: ReactNode;
 }) {
@@ -91,6 +94,15 @@ export function TeachList({
       <header>
         <h2 id={id}>{title}</h2>
       </header>
+      {asked && (
+        <p className={s.promised}>
+          <b>{asked.who} asked for</b>{" "}
+          {asked.skills.length > 0
+            ? new Intl.ListFormat("en-US").format(asked.skills)
+            : `\u201c${asked.note}\u201d`}
+          {asked.skills.length > 0 && asked.note && `. \u201c${asked.note}\u201d`}
+        </p>
+      )}
       {promised && !lesson.some((r) => promised.toLowerCase().includes(r.name.toLowerCase())) && (
         <p className={s.promised}>
           <b>You said you&apos;d cover</b> {promised}

@@ -14,8 +14,8 @@ const lesson: Lesson = {
     y: [-5, 5],
     draw: [
       { line: [2, 1], label: "slope 2", tone: "blue" },
-      { line: [2, -3], label: "parallel: slope 2", tone: "green", dashed: true },
-      { line: [-0.5, 1], label: "perpendicular: slope -1/2", tone: "gold" },
+      { line: [2, -3], label: "slope 2", tone: "green", dashed: true },
+      { line: [-0.5, 1], label: "slope −1/2", tone: "gold" },
     ],
   },
   strategy: {

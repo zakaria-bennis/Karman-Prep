@@ -1,8 +1,11 @@
 /* A clear river in a gorge, built from scanned cliffs, boulders and plants (scripts/dev/river-scene.py). The water
  * runs toward the eye along the river's own bends, the bushes stir, and thin mist lies on the water at dusk. */
+import { SHADE } from "@/lib/places/canyons";
 import { loadPlate } from "@/lib/places/plate";
 
-const shader = /* glsl */ `
+const shader =
+  SHADE +
+  /* glsl */ `
 // the river's middle, as in scripts/dev/river-scene.py
 float middle(float y) {
   float b = max(0., y - 32.);
@@ -10,17 +13,9 @@ float middle(float y) {
 }
 // the mask: 1 is water, up to .4 is leaves
 float wet(vec2 at) { return smoothstep(.62, .95, mask(at)); }
-// Where the film of the water does not play, small waves are drawn instead. They rise slowly after the first
-// seconds, so that where it does play they were never seen.
-float rest() {
-  float rise = smoothstep(5., 14., uTime);
-#ifdef WATER
-  rise *= 1. - mix(uFlow.w, uFlow.y, uLight);
-#endif
-  return rise;
-}
-/* The slope of small waves coming down the river, across and along.
- * movement; this is only what shows until it plays, or where a browser will not play it. */
+// they rise from nothing, so that the first moment is the still picture itself
+float rest() { return smoothstep(0., 6., uTime); }
+/* The slope of small waves coming down the river, across and along. */
 vec2 ripples(vec2 at) {
   vec3 dir = look(at);
   float t = uEye / max(-dir.z, .012);
@@ -47,6 +42,7 @@ vec2 stir(vec2 at, float far) {
                            sin(uTime * .9 + at.x * 63.) * .0003);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
+  light = lifted(light, 1.1);
   float w = wet(at);
   if (w > 0.) {
     float s = ripples(at).y;
