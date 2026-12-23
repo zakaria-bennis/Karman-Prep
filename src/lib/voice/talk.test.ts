@@ -30,8 +30,8 @@ function query(act: (found: Row[]) => unknown) {
   const add = (name: string, make: (k: keyof Row, v: never, w: never) => (r: Row) => boolean) =>
     (q[name] = (k: keyof Row, v: never, w: never) => (tests.push(make(k, v, w)), q));
   add("eq", (k, v) => (r) => r[k] === v);
-  add("lte", (k, v) => (r) => r[k]! <= v);
-  add("gte", (k, v) => (r) => r[k]! >= v);
+  add("lte", (k, v) => (r) => (r[k] as number) <= (v as number));
+  add("gte", (k, v) => (r) => (r[k] as string) >= (v as string));
   add("not", (k) => (r) => r[k] !== null);
   q.order = q.select = () => q;
   q.range = async () => run();
