@@ -3,7 +3,7 @@
     python scripts/dev/lakes-plate.py <name> <folder> eye=2.7 pitch=4.6 half=33 [day=1.3] [night=0.85] [level=0] [swell=0.004]
            [stars=<latitude>:<facing>:<sidereal hour>:<moonlit>:<moon degrees right>] [dusk=1]
            [sky=<photograph>:<flip 0 or 1>:<light>:<colour kept>[:<share of its height used>]] [nightsky=the same] [glow=the same]
-           [heal=<left>,<right>,<top>,<bottom>[;...]] [sparks=<top>,<bottom>]
+           [heal=<left>,<right>,<top>,<bottom>[;...]] [sparks=<top>,<bottom>] [bright=1] [day_q=90] [night_q=94]
 
 The folder holds day.exr and night.exr. `stars`: see camera.night_sky; `dusk=1` keeps a sunset's own colours. `level`: how
 high the water stands, `swell`: how far its waves lift it. `sky`: a photograph in $PLACE_ASSETS/skies, its foot laid on the
@@ -13,7 +13,6 @@ calculated ones,
 of the day the renderer left bright smudges on smooth far water: nothing there stays brighter than the water around it.
 """
 import os
-import runpy
 import sys
 
 import cv2
@@ -73,4 +72,14 @@ if s.get("glow"):
     camera.night_sky = with_glow
 os.environ |= {"PLACE_MASK": f"{folder}/water.png", "PLACE_STARS": s.get("stars", ""), "PLACE_DUSK": s.get("dusk", "")}
 sys.argv = ["plate.py", name, f"{folder}/day.exr", f"{folder}/night.exr", *(s[k] for k in ("eye", "pitch", "half", "day", "night"))]
-runpy.run_path(f"{HERE}/places/plate.py", run_name="__main__")
+# plate.py keeps room for full bright stars, and the dark land then gets few steps of light. An evening has none, or they may be
+# held a little: `bright=1` keeps the room. `day_q`, `night_q`: how finely the pictures are packed
+code = open(f"{HERE}/places/plate.py").read()
+for old, new in (
+    ('"night", land is not None)', f'"night", {s.get("bright") == "1"})'),
+    ("quality=94 if", f"quality={s.get('night_q', 94)} if"),
+    ("else 90, method", f"else {s.get('day_q', 90)}, method"),
+):
+    assert old in code, old
+    code = code.replace(old, new)
+exec(compile(code, "plate.py", "exec"), {"__name__": "__main__", "__file__": f"{HERE}/places/plate.py"})
