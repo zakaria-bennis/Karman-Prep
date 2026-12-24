@@ -1,7 +1,7 @@
 // Where each place behind the portal comes from, for the Picture credits page (/credits). A place cannot join
-// the rotation (visit.ts) without a line here. The full list of what each is made of is beside its pictures,
+// the rotation (today.ts) without a line here. The full list of what each is made of is beside its pictures,
 // in public/places/<name>/CREDITS.md; the names each survey asks for are in SURVEYS.
-import type { PLACE_NAMES } from "./visit";
+import type { PLACE_NAMES } from "./today";
 
 export const CC_BY = "https://creativecommons.org/licenses/by/4.0/";
 
@@ -76,7 +76,7 @@ export const SURVEYS = {
     changed: "With snow, cracks and ledges added",
   },
   arctic: {
-    land: "Alaska",
+    land: "Alaska, and the mountains of Lofoten",
     by: "ArcticDEM, Polar Geospatial Center, University of Minnesota, made from Maxar imagery",
     href: "https://www.pgc.umn.edu/data/arcticdem/",
     terms: "CC BY 4.0",
@@ -207,6 +207,7 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     name: "The great canyon",
     where: "The Grand Canyon from Hopi Point, Arizona",
     survey: "usgs",
+    also: ["naip", "sentinel"],
   },
   redwoods: { name: "The redwoods", where: "Built from scanned bark, ferns and fallen trunks" },
   "red-buttes": {
@@ -300,5 +301,10 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     name: "The waterfall",
     where: "Built from scanned cliffs, moss and ferns",
   },
-  "arctic-bay": { name: "The arctic bay", where: "Reine, Lofoten, Norway", survey: "lofoten" },
+  "arctic-bay": {
+    name: "The arctic bay",
+    where: "Reine, Lofoten, Norway",
+    survey: "lofoten",
+    also: ["arctic"],
+  },
 };
