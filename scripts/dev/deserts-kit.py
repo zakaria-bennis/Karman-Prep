@@ -207,8 +207,9 @@ def sheet(name, x, y, z, fields=()):
 
 
 def fan(near, far, rows, cols, spread, extra):
-    """Points for a sheet that is as fine as the picture everywhere: wider and coarser with distance."""
-    y, across = np.meshgrid(np.geomspace(near, far, rows), np.linspace(-1, 1, cols), indexing="ij")
+    """Points for a sheet that is as fine as the picture everywhere: wider and coarser with distance.
+    `rows` may also be the distances themselves, closer together where the land stands up."""
+    y, across = np.meshgrid(np.geomspace(near, far, rows) if np.isscalar(rows) else rows, np.linspace(-1, 1, cols), indexing="ij")
     return across * (y * spread + extra), y
 
 
@@ -319,6 +320,19 @@ class Paint:
             n.projection, n.projection_blend = "BOX", 0.3
         return n.outputs[0]
 
+    def ripples(self, kind, turn, shift=(0, 0, 0), times=1.0):
+        """Grown wind ripples (deserts-ripples.py), their crests across `turn` (radians, the way the wind blows);
+        `times` as large for the long ones that show from far off."""
+        import importlib
+
+        file, wide = importlib.import_module("deserts-ripples").file(kind)
+        img = self.bpy.data.images.load(file, check_existing=True)
+        img.colorspace_settings.name = "Non-Color"
+        place = self.node("Mapping", self.node("NewGeometry").outputs["Position"], vector_type="TEXTURE")
+        place.inputs["Location"].default_value, place.inputs["Rotation"].default_value = shift, (0, 0, turn)
+        place.inputs["Scale"].default_value = (wide * times,) * 3
+        return self.node("TexImage", place.outputs[0], image=img, interpolation="Cubic").outputs[0]
+
     def bump(self, height, metres, strength=1.0, under=None):
         """Relief from a picture whose white stands `metres` above its black."""
         n = self.node("Bump")
@@ -333,7 +347,7 @@ class Paint:
         return next(n for n in self.t.nodes if n.type == "BSDF_PRINCIPLED")
 
 
-def sky(asset, sun_left, sun_high, sun_power, sun_colour, strength, turn=None, soft=0.012):
+def sky(asset, sun_left, sun_high, sun_power, sun_colour, strength, turn=None, soft=0.012, tint=None):
     """As scene_kit's sky, for photographs of 8000 points and more: it reads them without unpacking every number.
     `turn` sets the photograph's own sun somewhere else than the lamp (degrees left), to bring good clouds into view."""
     import bpy
@@ -350,6 +364,8 @@ def sky(asset, sun_left, sun_high, sun_power, sun_colour, strength, turn=None, s
     cap = np.percentile(small[small.shape[0] // 2 :], 98.5)
     over = light[..., :3].sum(-1)
     light[..., :3] *= np.minimum(1, cap / np.maximum(over, 1e-6))[..., None]
+    if tint:  # how much bluer the open sky lights the shade than this photograph of it does
+        light[..., :3] *= np.array(tint, "f4")
     img.pixels.foreach_set(light.ravel())
     img.update()
     world = bpy.data.worlds.new("sky")

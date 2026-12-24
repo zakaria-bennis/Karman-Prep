@@ -8,13 +8,14 @@ are as sharp as the rock, which no sky inside the render can be. By night plate.
 1) opens the day's deep shade, as one does with a photograph taken against the light; below 0 it deepens it.
 """
 import os
-import subprocess
+import runpy
 import sys
 
 import cv2
 import numpy as np
 import OpenEXR
 from PIL import Image
+from scipy.ndimage import gaussian_filter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, f"{HERE}/places")
@@ -36,6 +37,25 @@ def photographed(photo, width, height, pitch, half, turn, lift, level):
     return c * level / np.median(c @ camera.LUMA)
 
 
+every_star = camera.stars
+
+
+def stars_by_moon(*view, **more):
+    """A desert's moon is bright, and its stars are few: the faint ones sink into the lit air, those anyone knows by
+    name stand out and spread a little in the lens, and between them lies every size there is."""
+    steps = (2.2, 3.0, 3.8, 4.8, 6.0, 8.2)
+    upto = [every_star(*view, **more | {"faintest": f}) for f in steps]
+    wide, whole = view[0] / 2560, 0
+    for k, (spread, strength) in enumerate(((1.0, 1.5), (0.8, 1.35), (0.62, 1.15), (0.45, 0.9), (0.3, 0.55), (0, 0.24))):
+        these = upto[k] - (upto[k - 1] if k else 0)
+        whole = whole + strength * (gaussian_filter(these, (spread * wide, spread * wide, 0)) if spread else these)
+        if k < 2:  # and the brightest have a faint skirt
+            whole = whole + 0.16 * gaussian_filter(these, (2.6 * wide, 2.6 * wide, 0))
+    return whole
+
+
+camera.stars = stars_by_moon
+
 name, folder = sys.argv[1:3]
 eye, pitch, half, by_day, by_night = map(float, sys.argv[3:8])
 shade = float(sys.argv[8]) if len(sys.argv) > 8 else 0
@@ -56,7 +76,8 @@ channels = {"Combined": np.ascontiguousarray(c, "f4")}
 channels |= {"Position." + a: np.ascontiguousarray(where[..., k]) for k, a in enumerate("XYZ")}
 OpenEXR.File({"type": OpenEXR.scanlineimage}, channels).write(f"{folder}/both-day.exr")
 day, night = f"{folder}/both-day.exr", f"{folder}/{name}-night.exr"
-subprocess.run([sys.executable, f"{HERE}/places/plate.py", name, day, night, *map(str, (eye, pitch, half, by_day, by_night))], check=True)
+sys.argv = ["plate.py", name, day, night, *map(str, (eye, pitch, half, by_day, by_night))]
+runpy.run_path(f"{HERE}/places/plate.py", run_name="__main__")  # in this process, for the stars above
 # a place may weigh 4 MB with its four still pictures, and one visit load 2.6: thick brush and flowers need storing more
 # tightly, from the picture as it was, never from one already squeezed
 for light, best, room in (("day", 88, 780_000), ("night", 91, 780_000), ("day-small", 86, 440_000), ("night-small", 88, 440_000)):
