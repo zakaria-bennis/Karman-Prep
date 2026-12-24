@@ -7,7 +7,7 @@ scanned grass, boulders and firs (Poly Haven, CC0).
     python scripts/dev/heights-land.py cirque 42.773 -109.217 photo 2 -3400 2400 -2600 2200
     python scripts/dev/places/assets.py 1k fir_tree_01 pine_tree_01 fir_sapling_medium wild_rooibos_bush grass_medium_01 grass_medium_02
     python scripts/dev/places/assets.py 2k namaqualand_boulder_02 namaqualand_boulder_03 namaqualand_boulder_04 namaqualand_boulder_06 boulder_01
-    python scripts/dev/places/assets.py 4k marble_cliff_01 marble_cliff_03 marble_cliff_05 snow_02 aerial_grass_rock gray_rocks sunflowers_puresky qwantani_dusk_2_puresky
+    python scripts/dev/places/assets.py 4k marble_cliff_05 aerial_rocks_02 aerial_rocks_04 aerial_grass_rock gray_rocks sunflowers_puresky qwantani_dusk_2_puresky
     for l in day night; do python scripts/dev/pale-towers-scene.py $l /tmp/$l.exr 2560 1600 192; done
 """
 import importlib
@@ -54,10 +54,13 @@ turf = p.tone(p.mix(0.5, p.scan("aerial_grass_rock", "diff", 24, 0.3), p.scan("a
 turf = p.mix(p.sum("MULTIPLY", 0.7, there), turf, p.tone(photo, 1.0, 1.0))
 # broken stone lies on whatever is not steep, in the colours it has from the air
 bare = p.mix(p.sum("MULTIPLY", there, p.ramp(p.number("steep"), 0.34, 0.16)), p.colour, p.mix(1.0, p.tone(photo, 0.9, 1.0), p.ramp(p.noise(2.2, 8, 0.72, 41), 0.28, 0.70, 0.60, 1.25), "MULTIPLY"))
+# where it steepens, slabs with turf between them, scanned from the air on a real mountainside
+slabs = p.tone(p.mix(p.ramp(p.noise(90, 5, 0.6, 43), 0.42, 0.58), p.scan("aerial_rocks_02", "diff", 78), p.scan("aerial_rocks_04", "diff", 74)), 0.55, 0.95, (1.0, 0.98, 0.95))
+bare = p.mix(p.sum("MULTIPLY", 0.8, p.sum("MULTIPLY", p.ramp(p.number("steep"), 0.14, 0.26), p.ramp(p.number("steep"), 0.58, 0.40))), bare, slabs)
 c = p.mix(p.ramp(p.sum("ADD", p.number("grass"), p.sum("MULTIPLY", 0.9, p.sum("SUBTRACT", p.noise(4, 7, 0.68, 30), 0.5))), 0.38, 0.56), bare, turf)
 white = p.snowed(p.number("lie"), 0.66, 2.4)
 p.finish(p.mix(white, c, (0.70, 0.725, 0.75)), p.node("ShaderNodeMix", white, p.height, p.sum("MULTIPLY", 0.8, p.noise(5, 5, 0.55, 32))).outputs[0])
-rock = ((3, "marble_cliff_05", 420), (1.2, "marble_cliff_01", 110))
+rock = ((3, "marble_cliff_05", 420), (2.2, "aerial_rocks_02", 78))
 # this granite splits upright, into ribs and corners; ledges cross them, far apart; much of it is whole
 joints = h.split((84, 11.0, (1, 0.3, 0.06), 81), (30, 5.0, (1, -0.25, -0.04), 82), (11, 2.0, (1, 0.1, 0.08), 83), (4.2, 0.7, (1, 0.2, 0), 84), (120, 7.0, (0.15, 0, 1), 85), (37, 2.6, (-0.1, 0, 1), 86), (9, 0.7, (0.1, 0, 1), 87), sway=9)
 walls = dict(rock=rock, calm=joints, blocks=((90, 3.0), (30, 2.4), (11, 1.4), (4, 0.7)), raw=0.12, face=-0.05, fill=0.01, more=lambda x, y, z, flat: [("grass", grass(x, y, z, flat)), ("lie", snow(x, y, z, flat))])
