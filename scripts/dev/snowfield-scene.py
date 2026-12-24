@@ -46,8 +46,19 @@ calm = np.clip(1.2 - y / 100, 0.05, 1)  # far off, seen edge on, they would stan
 ridges, crisp, old = (np.load(f"{w.ASSETS}/photo-ice/{k}.npy") for k in ("height", "crisp", "blue"))
 cut = np.clip(0.50 + 3.4 * w.lay(broad, x + 90, y + 40, 74, WIND + 0.6, 1.5) + 1.6 * w.lay(broad, x + 20, y + 11, 23, WIND + 0.2, 2.5), 0.06, 1.3)  # here it is carved, there smooth
 RUN = WIND - 0.35
-z += calm * cut * (0.50 * w.lay(ridges, x + 11, y + 6, 31, RUN) + 0.085 * w.lay(ridges, x + 2.3, y + 5.1, 7.3, RUN + 0.2) + 0.03 * w.lay(ripple, x + 4, y + 1.7, 4.7, WIND + 0.2, 1.9))
-z += calm * np.clip(cut - 0.25, 0.03, 1) ** 1.5 * (0.030 * w.lay(crisp, x + 11, y + 6, 31, RUN) + 0.008 * w.lay(crisp, x + 2.3, y + 5.1, 7.3, RUN + 0.2) + 0.002 * w.lay(crisp, x + 0.3, y + 1.1, 2.1, RUN - 0.1))
+
+
+def undercut(u, v, wide, turn, by):
+    """The ridges as the wind leaves them: pushed over to one side the higher they stand, so that this side is a steep, sharp
+    edge and the other a long slope."""
+    h = w.lay(ridges, u, v, wide, turn)
+    for _ in range(3):
+        h = w.lay(ridges, u - by * wide * h * np.cos(WIND + 0.5), v - by * wide * h * np.sin(WIND + 0.5), wide, turn)
+    return h
+
+
+z += calm * cut * (0.46 * undercut(x + 11, y + 6, 31, RUN, 0.045) + 0.095 * undercut(x + 2.3, y + 5.1, 7.3, RUN + 0.2, 0.045) + 0.03 * w.lay(ripple, x + 4, y + 1.7, 4.7, WIND + 0.2, 1.9))
+z += calm * np.clip(cut - 0.25, 0.03, 1) ** 1.5 * (0.045 * w.lay(crisp, x + 11, y + 6, 31, RUN) + 0.008 * w.lay(crisp, x + 2.3, y + 5.1, 7.3, RUN + 0.2) + 0.002 * w.lay(crisp, x + 0.3, y + 1.1, 2.1, RUN - 0.1))
 blue = np.clip(w.lay(old, x + 11, y + 6, 31, RUN), 0, 1) * np.clip(cut, 0, 1)
 z += np.clip(1.4 - y / 40, 0, 1) * (0.006 * w.lay(pits, x + 1.1, y + 0.9, 2.6, WIND) + 0.002 * w.lay(grain, x + 0.7, y + 1.3, 2.0))
 # low swells of the ice, one behind another, so that no straight line ends the plain
@@ -83,7 +94,7 @@ p = w.snow_paint(w.Paint("snow"))
 worn = p.sum("MULTIPLY", p.number("blue"), 0.55)  # where the wind has laid the old ice bare it is bluer, and shines a little
 p.set(Base_Color=p.mix(worn, p.mix(0.82, p.tone(p.scan("snow_02", "colour", 2.0), 0.2, 1.7), w.WHITE), (0.50, 0.68, 0.80)))
 p.set(Roughness=p.sum("SUBTRACT", 0.62, p.sum("MULTIPLY", worn, 0.45)))
-p.set(Normal=p.bump(p.scan("snow_02", "height", 1.1, 0.8, True, 0.37), 0.02, 0.9))
+p.set(Normal=p.bump(p.scan("snow_02", "height", 1.1, 0.8, True, 0.37), 0.008, 0.7))
 ground.data.materials.append(p.m)
 
 if light == "night":
