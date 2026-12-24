@@ -22,9 +22,9 @@ const missing = (shader: string): string[] => {
   const code = shader.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*/g, "");
   const known = new Map(GIVEN.map((name) => [name, -1]));
   for (const m of code.matchAll(
-    /(?:#define\s+|\b(?:void|bool|int|float|[iu]?vec[234]|mat[234])\s+)(\w+)\(/g
+    /(?:#define\s+(\w+)|\b(?:void|bool|int|float|[iu]?vec[234]|mat[234])\s+(\w+)\()/g
   ))
-    if (!known.has(m[1])) known.set(m[1], m.index);
+    if (!known.has(m[1] ?? m[2])) known.set(m[1] ?? m[2], m.index);
   const calls = [...code.matchAll(/\b([A-Za-z_]\w*)\s*\(/g)];
   return [
     ...new Set(calls.filter((m) => (known.get(m[1]) ?? Infinity) > m.index).map((m) => m[1])),

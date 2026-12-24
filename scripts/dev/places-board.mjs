@@ -106,6 +106,15 @@ for (const hour of ["day", "night"])
 for (const font of ["young-serif-latin-400-normal", "hanken-grotesk-latin-wght-normal"])
   cpSync(`src/app/fonts/web/${font}.woff2`, `${out}/${font}.woff2`);
 
+// what is still to come stands in the plan: | place | where | colours | what moves |, bold once it is begun
+const plan = [
+  ...read("../../prototypes/PLACES-NEXT-2026-12-24.md").matchAll(
+    /^\| (\**)([a-z-]+)\** +\| ([^|]*[a-z][^|]*?) +\| [^|]+\| [^|]+\|$/gm
+  ),
+]
+  .filter(([, , name]) => !PLACE_NAMES.includes(name))
+  .map(([, bold, , what]) => ({ begun: bold !== "", what: what[0].toUpperCase() + what.slice(1) }));
+
 const near = ([day, night]) => day + night;
 const entry = (name) => ({
   id: name,
@@ -124,8 +133,9 @@ const data = {
   done: done.sort((a, b) => near(board.rebuilt[a]) - near(board.rebuilt[b])).map(entry),
   now: board.now.map(entry),
   next: PLACE_NAMES.filter((n) => !done.includes(n) && !board.now.includes(n)).map(entry),
-  fresh: board.new,
-  ideas: board.ideas,
+  goal: board.goal,
+  begun: plan.filter((p) => p.begun).map((p) => p.what),
+  ahead: plan.filter((p) => !p.begun).map((p) => p.what),
 };
 const json = JSON.stringify(data).replaceAll("<", "\\u003c");
 writeFileSync(

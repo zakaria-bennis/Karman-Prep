@@ -3,6 +3,12 @@ import { OPEN_LAND } from "@/lib/places/meadows";
 import { loadPlate } from "@/lib/places/plate";
 
 const shader = /* glsl */ `
+// moonlight through thin cloud: "low" behind it. In the picture's own plane, so no edge shows in it; so wide and
+// so soft that the land only dims and clears, since a patch crossing the grass under a clear sky draws the eye
+float moon(vec2 at, float low, float high) {
+  float c = two(at * vec2(.7, .4) + CLOUDS, vec2(.0021, .0008));
+  return mix(mix(high, low, smoothstep(.20, .85, c)), 1., uLight);
+}
 vec2 stir(vec2 at, float far) {
   return at + sway(at, far, .05) * smoothstep(45., 14., far);
 }
