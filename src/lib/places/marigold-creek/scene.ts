@@ -21,6 +21,8 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   // the shadow of a cloud goes over the meadow now and then
   float cloud = noise(vec2(at.x * .5 - uTime * .006, .4 + log(far + 1.) * .05)) - .5;
   light *= 1. + cloud * .22 * step(far, 5000.) * uLight;
+  // flowers, new leaves and a clear bed are strong already: the camera's full colours would make them a postcard
+  light = mix(vec3(dot(light, vec3(.2126, .7152, .0722))), light, mix(.80, .66, uLight));
   return airlight(light, dir, min(far, 400.), 14000., mix(vec3(.006, .009, .014), vec3(.36, .44, .52), uLight));
 }
 `;
