@@ -126,6 +126,9 @@ glow = q.sum("MULTIPLY", q.sum("MULTIPLY", q.node("ShaderNodeMath", q.number("th
 glow = q.sum("MULTIPLY", q.sum("MULTIPLY", glow, q.sum("ADD", 1.0, q.sum("MULTIPLY", white, 2.4))), q.sum("SUBTRACT", 1.0, dark))
 q.set(Base_Color=q.mix(dark, q.mix(white, (0.020, 0.075, 0.095), (0.30, 0.40, 0.43)), (0.012, 0.013, 0.014)), Roughness=0.10, IOR=1.31, Specular_IOR_Level=0.3)
 deep = q.mix(q.ramp(glow, (0.12, 0.0), (1.2, 1.0)), (0.012, 0.125, 0.185), (0.265, 0.520, 0.560))  # the thicker, the bluer
+old = noise(c, 0.33, 4.0, 0.55)  # young ice is grey and full of air, old ice deep blue, and where water stood it is green
+deep = q.mix(q.ramp(old, (0.36, 0.75), (0.50, 0.0)), deep, q.mix(1.0, deep, (0.62, 0.74, 1.25), "MULTIPLY"))
+deep = q.mix(q.ramp(old, (0.54, 0.0), (0.68, 0.80)), deep, q.mix(0.45, q.mix(1.0, deep, (1.5, 1.02, 0.80), "MULTIPLY"), (0.30, 0.40, 0.42)))
 q.set(Emission_Color=deep, Emission_Strength=q.sum("MULTIPLY", glow, 2.5 if light == "day" else 0.092))
 q.m.cycles.emission_sampling = "NONE"
 m.materials.append(q.m)
@@ -192,7 +195,7 @@ if light == "night":
     kit.sky("qwantani_moonrise_puresky", 14, 20, 4.2, (1, 0.97, 0.92), 0.2)
     w.deepen_sky(1.0, 1.0, (0.62, 0.90, 1.14))
 else:
-    kit.sky("syferfontein_0d_clear_puresky", 14, 11, 6.0, (1, 0.84, 0.68), 0.20)
+    kit.sky("syferfontein_0d_clear_puresky", 14, 11, 3.0, (1, 0.86, 0.72), 0.20)
     w.one_sun(4.0)
     w.deepen_sky(0.6)
 # the cave goes on behind us to another mouth: its soft daylight falls on the ice near by
