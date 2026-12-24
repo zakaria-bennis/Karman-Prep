@@ -32,11 +32,12 @@ def laid(shape, half, pitch, spec, night=False):
 
 
 def mirrored(half, pitch, spec, gain, night=False):
-    """Only what shines sees it: the land keeps the light of its own sky. `gain`: the brightness plate.py will give the picture."""
+    """Only what shines sees it: the land keeps the light of its own sky. `gain`: the brightness plate.py will give the picture.
+    `night`: True under the moon, "dusk" for a dusk, which keeps its colours."""
     import bpy
 
-    sky = laid((800, 1280), half, pitch, spec, night) / gain
-    if night:  # camera.by_moon will take almost half the colour away
+    sky = laid((800, 1280), half, pitch, spec, bool(night)) / gain
+    if night is True:  # camera.by_moon will take almost half the colour away
         gray = (sky @ camera.LUMA)[..., None]
         sky = np.maximum(gray + (sky - gray) / 0.55, 0)
     lon, lat = np.meshgrid((np.arange(4096) + 0.5) / 4096 * 2 * np.pi - np.pi, (np.arange(2048) + 0.5) / 2048 * np.pi - np.pi / 2)
