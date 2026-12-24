@@ -272,6 +272,11 @@ export function viewOf(cell: Element): { frame: HTMLElement; left: number; right
  *  the others as far as there is room. */
 export function slideTo(cells: readonly Element[], smooth: boolean) {
   const cell = cells.find(viewOf);
+  const table = cell?.closest("table");
+  const names = table?.querySelector<HTMLElement>("tbody tr > :first-child");
+  // the room an earlier step gave to the names of the rows (below)
+  names?.style.removeProperty("min-width");
+  delete table?.dataset.room;
   const view = cell && viewOf(cell);
   if (!view) return;
   let [from, to] = [Infinity, -Infinity];
@@ -283,10 +288,20 @@ export function slideTo(cells: readonly Element[], smooth: boolean) {
   }
   let by = to > view.right ? to - view.right : from < view.left ? from - view.left : 0;
   // it stops at the edge of a column, never with half of one beside the names of the rows
-  if (by > 0) {
+  if (by >= 0) {
     const row = [...(cell.parentElement?.children ?? [])].map((c) => c.getBoundingClientRect());
     const edge = row.map((c) => c.left - view.left).find((left) => left >= by - 1);
-    if (edge !== undefined && edge <= from - view.left + 1) by = edge;
+    if (edge !== undefined && edge <= from - view.left + 1) {
+      by = edge;
+      // at its end a table stops wherever its last column does, and "58,346" would read as "346": the names
+      // take the room that is missing
+      const { scrollWidth, clientWidth, scrollLeft } = view.frame;
+      const missing = by - (scrollWidth - clientWidth - scrollLeft);
+      if (table && names && missing > 0) {
+        names.style.minWidth = `${names.getBoundingClientRect().width + missing}px`;
+        table.dataset.room = String(missing);
+      }
+    }
   }
   if (Math.abs(by) > 1) view.frame.scrollBy?.({ left: by, behavior: smooth ? "smooth" : "auto" });
 }

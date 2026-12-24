@@ -157,23 +157,19 @@ function EdgeFade({ shown }: { shown: boolean }) {
   );
 }
 
-/** Above a table too wide for its frame: how to see the rest. Gone from sight at the last column,
- *  its room kept, so the table never jumps under the finger. */
-function SwipeLine({ shown }: { shown: boolean }) {
+/** Above a table too wide for its frame: how to see the rest. At the last column it points back,
+ *  so the table never jumps under the finger. */
+function SwipeLine({ right }: { right: boolean }) {
+  const line = (verb: string) =>
+    right ? `${verb} for more columns →` : `← ${verb} for more columns`;
   return (
     <p
       aria-hidden
       data-swipe-line=""
-      data-shown={shown ? "true" : "false"}
-      className={cn(
-        "mt-4 w-full pb-2 text-center text-sm font-semibold text-[color:var(--figure-ink-muted)] transition-opacity [[data-figure-stack]>&]:!-mb-4 [[data-figure-stack]>&]:mt-0",
-        shown ? "opacity-100" : "opacity-0"
-      )}
+      className="mt-4 w-full pb-2 text-center text-sm font-semibold text-[color:var(--figure-ink-muted)] [[data-figure-stack]>&]:!-mb-4 [[data-figure-stack]>&]:mt-0"
     >
-      <span className="[@media(pointer:fine)]:hidden">Swipe for more columns →</span>
-      <span className="hidden [@media(pointer:fine)]:inline">
-        Scroll sideways for more columns →
-      </span>
+      <span className="[@media(pointer:fine)]:hidden">{line("Swipe")}</span>
+      <span className="hidden [@media(pointer:fine)]:inline">{line("Scroll sideways")}</span>
     </p>
   );
 }
@@ -305,7 +301,7 @@ export default function TableView({
   const wide = view > 0;
   return (
     <>
-      {wide && <SwipeLine shown={right} />}
+      {wide && <SwipeLine right={right} />}
       <figure
         ref={title.figureRef}
         data-scrolled={left ? "" : undefined}

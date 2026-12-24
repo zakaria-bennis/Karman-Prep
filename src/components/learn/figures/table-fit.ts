@@ -32,8 +32,24 @@ function setStep(table: HTMLElement, step: { text: number; pad: number }) {
   table.style.setProperty("--table-pad", `${step.pad}px`);
 }
 
-/** Draws `table` at the largest step that fits `frame`; at full size when none does. */
+/** The width of each frame and of its table when it was last fitted. */
+const fitted = new WeakMap<HTMLElement, { frame: number; table: number }>();
+
+/** Draws `table` at the largest step that fits `frame`; at full size when none does. Trying the steps stops a
+ *  slide that is under way, so a table that only gave its names some room (`data-room`, in px, lit-places.ts)
+ *  is left as it is. */
 export function fitTable(frame: HTMLElement, table: HTMLElement) {
+  const now = () => ({
+    frame: frame.clientWidth,
+    table: frame.scrollWidth - Number(table.dataset.room ?? 0),
+  });
+  const [was, is] = [fitted.get(frame), now()];
+  if (was && was.frame === is.frame && Math.abs(was.table - is.table) <= 1) return;
+  chooseStep(frame, table);
+  fitted.set(frame, now());
+}
+
+function chooseStep(frame: HTMLElement, table: HTMLElement) {
   const fits = () => frame.scrollWidth <= frame.clientWidth + 1;
   setStep(table, TABLE_STEPS[0]);
   if (fits() || !window.matchMedia) return;
