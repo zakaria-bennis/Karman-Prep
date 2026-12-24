@@ -20,9 +20,9 @@ const photo = (file: string) => `/site/tutors/people/${file}.webp`;
 export const TUTOR_PHOTOS: TutorPhoto[] = [
   { src: photo("yeamin-a"), name: "Yeamin A.", kind: "Published writers" },
   { src: photo("sarah-d"), name: "Sarah D.", kind: "Peer-reviewed researchers" },
-  { src: photo("zakaria-b"), name: "Zakaria B.", line: "Founder" },
+  { src: photo("zakaria-b"), name: "Zakaria B.", line: "Founder. Top 1% on the SAT." },
   { src: photo("mohammed-a"), name: "Mohammed A.", kind: "Professors" },
-  { src: photo("zaynab-b"), name: "Zaynab B." },
+  { src: photo("zaynab-b"), name: "Zaynab B.", line: "Scored a perfect 1600 on the SAT." },
   { src: photo("zeeshawn-w"), name: "Zeeshawn W.", kind: "Medical students" },
 ];
 
