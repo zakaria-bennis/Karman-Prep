@@ -8,9 +8,9 @@ import sys
 import OpenEXR
 
 picture, where = OpenEXR.File(sys.argv[1]), OpenEXR.File(sys.argv[2])
-true = {k: c.pixels for p in where.parts for k, c in p.channels.items() if "Position" in f"{p.name()}{k}"}
+true = {k[-1]: c.pixels for p in where.parts for k, c in p.channels.items() if "Position" in f"{p.name()}{k}"}
 for p in picture.parts:
     for k, c in p.channels.items():
         if "Position" in f"{p.name()}{k}":
-            c.pixels[:] = true[k]
+            c.pixels[:] = true[k[-1]]
 picture.write(sys.argv[1])

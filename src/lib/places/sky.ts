@@ -45,7 +45,8 @@ vec3 stars(vec3 still, vec2 at) {
   vec3 own = still; // the sky between the stars: the darkest of what lies around
   for (int i = 0; i < 5; i++) {
     float a = float(i) * 1.2566;
-    own = min(own, texture(uNight, at + vec2(cos(a), sin(a) * 1.6) * .0024).rgb);
+    vec2 by = at + vec2(cos(a), sin(a) * 1.6) * .0024;
+    if (skyAt(by) > .99) own = min(own, texture(uNight, by).rgb); // never the land's, or its edge flickers too
   }
   vec3 star = max(still - own - .03, 0.);
   float low = smoothstep(.42, -.02, normalize(look(at)).z); // more air to look through: they flicker more
