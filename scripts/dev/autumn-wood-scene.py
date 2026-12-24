@@ -98,6 +98,12 @@ def drifts(x, y):
     return np.clip(0.72 + 0.35 * n + root, 0.35, 1)
 
 
+def gathered(x, y):
+    """And the last ones lie where they fell and blew together: thick here, none there."""
+    n = np.sin(x * 0.9 + 1.9 * np.sin(y * 0.6 + 1)) + np.sin(y * 1.1 + 1.6 * np.sin(x * 0.7)) + 0.6 * np.sin(x * 2.7 + y * 2.1)
+    return np.clip(0.28 + 0.42 * n, 0.02, 1)
+
+
 # what has fallen lies damp and dull: no shine toward the low sun
 flat = {n: trees.sheet(f"LeafSet{n}", *how, sheen=0.08) for n, how in {
     "027": (0.75, 1.0, 0.3), "028": (0.8, 1.05, 0.3), "007": (0.7, 1.0, 0.3), "021": (0.7, 1.1, 0.3), "011": (0.42, 0.95, 0.15), "012": (0.42, 1.0, 0.15), "008": (0.5, 0.95, 0.15), "030": (0.45, 0.9, 0.15)}.items()}  # fmt: skip
@@ -109,7 +115,7 @@ trees.fallen("leaves near", land, litter, 130000, (-9, 9, 1.2, 14), r, (0.45, 1.
 trees.fallen("leaves far", land, litter, 300000, (-46, 46, 7, 62), r, (0.8, 1.6), lambda x, y: 0.35 + 0.65 * drifts(x, y))
 trees.fallen("crumbs", land, litter, 150000, (-8, 8, 1.2, 11), r, (0.12, 0.4))  # what the year has broken up
 trees.fallen("leaves farther", land, litter + bright[:3], 160000, (-40, 40, 16, 75), r, (1.3, 2.2))
-trees.fallen("last leaves", land, bright, 62000, (-26, 26, 1.2, 46), r, (0.8, 1.2), drifts)
+trees.fallen("last leaves", land, bright, 110000, (-26, 26, 1.2, 46), r, (0.55, 1.2), gathered)
 trees.banked("banked", land, litter + bright, near, 1500, r)
 ferns = trees.fernery(np.random.default_rng(3), 16)
 dry = woods.turned(ferns, "fern", 1.2, 0.8, (1, 0.72, 0.42), 0.3, 0.40)
@@ -127,7 +133,14 @@ for x, y, s, turn, k in ((5.4, 24, 0.6, 0.3, 2),):
 for m in list(kit.bpy.data.materials):
     if m.use_nodes and any(k in m.name for k in ("rock_moss",)):
         woods.whiten(m, 0.2, 0.5, 0.4, (0.60, 0.72, 0.34), "mossy_rock")
-woods.grade("trunk", 1.15, 0.8, (1, 0.96, 0.9), own=0.35)
+woods.grade("trunk", 1.3, 0.8, (1, 0.96, 0.9), own=0.35)
+for m in list(kit.bpy.data.materials):  # old bark: pale lichen in patches all round, moss climbing from the foot
+    if m.use_nodes and "trunk" in m.name:
+        for n in m.node_tree.nodes:
+            if n.type == "NORMAL_MAP":
+                n.inputs["Strength"].default_value = 2.2
+        woods.whiten(m, 0.16, 0.22, 1.0, (0.95, 1.0, 0.82), "mossy_rock")
+        woods.whiten(m, 0.55, 0.4, 0.6, (0.42, 0.60, 0.20), "mossy_rock", (-0.7, -0.4, 0.3), foot=1.1)
 woods.grade("fern_02", 0.8, 0.8, (1, 0.95, 0.7))
 
 if light == "night":
