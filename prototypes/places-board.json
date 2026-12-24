@@ -52,7 +52,7 @@
     ],
     "frost-meadow": [
       93,
-      90
+      93
     ],
     "crater-lake": [
       90,
@@ -71,7 +71,7 @@
       84
     ],
     "waterfall-pool": [
-      95,
+      96,
       93
     ],
     "winter-valley": [
@@ -168,7 +168,7 @@
     ],
     "fjord": [
       82,
-      88
+      89
     ],
     "rock-islands": [
       93,
@@ -177,11 +177,18 @@
     "cenote": [
       96,
       88
+    ],
+    "green-hills": [
+      95,
+      90
+    ],
+    "pink-lake": [
+      84,
+      85
     ]
   },
   "passed": [],
   "now": [
-    "green-hills",
     "coast"
   ]
 }

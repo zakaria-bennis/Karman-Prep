@@ -51,7 +51,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float flat_ = min(uEye / max(-dir.z, .004), 60000.);
   far = mix(far, flat_, smoothstep(.07, .035, abs(far / flat_ - 1.)));
   vec2 p = dir.xy * far;
-  light *= mix(1., mix(.56, 1.05, cloudShade(dir, far, 1900.)), smoothstep(500., 1500., far) * smoothstep(15000., 5000., far) * mix(.6, 1., uLight));
+  light *= mix(1., mix(.56, 1.05, cloudShade(dir, far, 1900.)), smoothstep(500., 1500., far) * smoothstep(15000., 5000., far) * uLight); // no sun, no shade
   // the wind draws the open sea out into long lanes, smooth ones and rough ones, and between them it is never one blue
   float lanes = noise(p / vec2(9200., 1500.) + vec2(uTime * .0005, -uTime * .0010)) * .6 + noise(p / vec2(3900., 640.) + vec2(uTime * .0012, -uTime * .0024)) * .4;
   light *= 1. + mask(at) * smoothstep(400., 900., far) * mix(.70, .62, uLight) * (lanes - .5);
@@ -67,8 +67,8 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float leaf = clamp((light.g - max(light.r, light.b)) / max(light.g, .001), 0., 1.) * (1. - mask(at)) * uLight;
   light = mix(light, vec3(dot(light, vec3(.3, .55, .15))), leaf * .38);
   // the breeze goes over the silver of the water, smooth here and ruffled there
-  float path = noise(p / vec2(5200., 2600.) + vec2(uTime * .0010, -uTime * .0012)) - .5;
-  light *= 1. + (1. - uLight) * mask(at) * 0.5 * path;
+  float path = noise(p / vec2(5200., 2600.) + vec2(uTime * .0010, -uTime * .0012)) * .55 + noise(p / vec2(2100., 1100.) + vec2(uTime * .0029, -uTime * .0016)) * .45 - .5;
+  light *= 1. + (1. - uLight) * mask(at) * 1.0 * path;
   // the wood's shade opened a little, so that words on the glass over it stay readable
   light = mix(dappled(lifted(light, .55), .5), light, mask(at));
   // at dusk the sea has the sky's gray in it and only a little blue of its own; under the shower it is darker
