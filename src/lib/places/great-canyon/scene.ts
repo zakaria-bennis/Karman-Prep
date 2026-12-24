@@ -19,8 +19,12 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   // and thin cloud before it dims it here and there, slowly
   float evening = 1. - uLight, rim = smoothstep(900., 250., far);
   light *= mix(vec3(1.), vec3(.66, .58, .52), evening * rim);
+  // the ridge before us was measured from the air, too coarse for its ledges and scrub: they are drawn in finely
+  float ridge = evening * smoothstep(300., 700., far) * smoothstep(5200., 2200., far);
+  float ledges = noise(vec2(at.x * 4.3, at.y * 17.)) * .5 + noise(vec2(at.x * 9., at.y * 13.) + .3) * .5 - .5;
+  light *= 1. + ridge * clamp(ledges * 2.6, -.42, .5) + ridge * .22;
   light = mix(light, vec3(dot(light, vec3(.3, .55, .15))), evening * .16);
-  light *= 1. - evening * .42 * smoothstep(.42, .66, noise(dir.xy * far / 21000. + vec2(uTime * .0014, uTime * .0004))) * smoothstep(300., 1500., far);
+  light *= 1. - evening * .42 * smoothstep(.42, .66, noise(dir.xy * far / 21000. + vec2(uTime * .0014, uTime * .0004))) * smoothstep(2500., 6000., far);
   vec2 ground = dir.xy * far;
   // shadows of clouds, a kilometre or two across, crossing in some minutes
   float cloud = noise(ground / 26000. + vec2(.4 + uTime * .00100, uTime * .00042)) * .8
