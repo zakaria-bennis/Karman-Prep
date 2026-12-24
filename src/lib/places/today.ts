@@ -13,8 +13,8 @@ export const PLACE_ATTR = "data-kp-place";
  *  on, add a new place at the end, so that no day already planned changes; until then it may go anywhere. */
 export const PLACE_NAMES = [
   "winter-valley",
-  "red-arches",
   "rock-islands",
+  "red-arches",
   "blue-iceberg",
   "river",
   "arctic-bay",
