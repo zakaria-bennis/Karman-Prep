@@ -13,6 +13,7 @@ launch is whatever we have at launch." After launch we go on: one place a day, f
 3. A new scene starts as two or three small drafts from different spots. Take the one you would stop scrolling for.
 4. It joins the portal when its first full-size test is no worse than the middle of what is in already (93 by day, 88 by
    night), and nothing in it looks wrong at a glance. Send two lines when it is there. Someone else joins it.
+   (In `today.ts` it stands between two days that look nothing like it; `today.test.ts` holds what each place is.)
 5. Pick from your list in any order: first what your tools and free data already do well. Add your own ideas to it.
 
 ## Diverse first

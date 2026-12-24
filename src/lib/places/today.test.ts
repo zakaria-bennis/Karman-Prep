@@ -1,0 +1,67 @@
+/* The order of the days: two places that look alike never follow each other (founder, 2026-12-24: "keep it diverse"). */
+import { describe, expect, it } from "vitest";
+import { PLACE_NAMES, placeOf } from "./today";
+
+type Name = (typeof PLACE_NAMES)[number];
+
+/** What the eye meets first in each place. A new place needs a line here. */
+const LOOKS: Record<Name, string[]> = {
+  "arctic-bay": ["mountains", "snow"],
+  "autumn-brook": ["wood"],
+  "autumn-wood": ["wood"],
+  "blue-iceberg": ["sea", "snow"],
+  "blue-ridges": ["mountains"],
+  "canyon-pool": ["water"],
+  clouds: ["mountains", "snow"],
+  coast: ["sea"],
+  "crater-lake": ["water"],
+  "desert-bloom": ["desert"],
+  dunes: ["desert"],
+  fjord: ["mountains", "water"],
+  "flower-meadow": ["mountains", "grass"],
+  forest: ["wood"],
+  "forest-stream": ["wood", "water"],
+  "frost-meadow": ["snow", "grass"],
+  "frozen-lake": ["mountains", "snow"],
+  "glacier-lagoon": ["mountains", "snow"],
+  "glow-lagoon": ["sea"],
+  "golden-steppe": ["mountains", "grass"],
+  "granite-dome": ["mountains"],
+  "great-canyon": ["red rock"],
+  "green-hills": ["grass"],
+  highlands: ["mountains"],
+  "island-lake": ["water"],
+  lake: ["mountains", "water"],
+  "lone-volcano": ["mountains"],
+  "meadow-tarn": ["mountains", "water"],
+  "pale-towers": ["mountains"],
+  "red-arches": ["red rock"],
+  "red-buttes": ["red rock"],
+  redwoods: ["wood"],
+  "reed-pond": ["water"],
+  river: ["water"],
+  "river-bend": ["red rock"],
+  savanna: ["grass"],
+  "sea-stacks": ["sea"],
+  "sharp-peak": ["mountains", "snow"],
+  snowfield: ["mountains", "snow"],
+  "waterfall-pool": ["water", "wood"],
+  "white-beach": ["sea"],
+  "white-sands": ["desert"],
+  "winter-valley": ["mountains", "snow"],
+  "zion-valley": ["red rock"],
+};
+
+describe("the place of the day", () => {
+  it.each(PLACE_NAMES.map((name, i) => [name, PLACE_NAMES[(i + 1) % PLACE_NAMES.length]] as const))(
+    "%s, and the day after %s: nothing alike",
+    (today, tomorrow) => {
+      expect(LOOKS[today].filter((look) => LOOKS[tomorrow].includes(look))).toEqual([]);
+    }
+  );
+
+  it("shows every place once before any comes again", () => {
+    const days = PLACE_NAMES.map((_, i) => placeOf(new Date(2026, 11, 31 + i, 12)));
+    expect(days).toEqual(PLACE_NAMES.map((_, i) => i));
+  });
+});
