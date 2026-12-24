@@ -20,24 +20,42 @@ EYE, PITCH, HALF = 70.0, -3.5, 14.0  # a long lens from well above the trees lay
 kit.start()
 land = h.Land("smokies", 0, 0, 276)
 print("feet", land.foot, "m above the sea")
-paint = h.stone_paint("forest floor", 120, (0.3, 0.3), (0.9, 0.95, 1.0), green=("aerial_grass_rock", 60, (0.8, 0.13), (0.72, 1.0, 0.70)))
+paint = h.stone_paint("forest floor", 120, (0.3, 0.3), (0.9, 0.95, 1.0), green=("aerial_grass_rock", 60, (0.8, 0.07), (0.78, 1.0, 0.66)))
+distant = h.stone_paint("treetops", 120, (0.3, 0.2), (0.9, 0.95, 1.0), green=("aerial_grass_rock", 260, (0.7, 0.045), (0.74, 1.0, 0.78)))
 all_green = lambda x, y, z, flat: np.ones(z.shape)  # noqa: E731
 h.mountains(land, "ridges", 110, 20000, HALF, paint, eye=EYE, rows=2600, cols=1400, rock=((2.0, "aerial_grass_rock", 130),), green=all_green, raw=1)
 # beyond the last planted tree, the treetops are a scan's relief: at this distance a crown is less than a dot
-h.mountains(land, "far ridges", 20000, 50000, HALF, paint, eye=EYE, rows=1100, cols=1500, rock=((16, "aerial_rocks_04", 900), (10, "aerial_grass_rock", 260)), green=all_green, raw=1)
+h.mountains(land, "far ridges", 20000, 50000, HALF, distant, eye=EYE, rows=1100, cols=1500, rock=((16, "aerial_rocks_04", 900), (10, "aerial_grass_rock", 260)), green=all_green, raw=1)
 
-mix = [4, 4, 4, 1, 1, 1]
-wood = lambda x, y, z: np.clip(0.97 + 0.16 * np.minimum(patches(x, y, 120, 2) + 1.1, 0), 0.2, 0.97)  # noqa: E731
+def oaks(x, y):
+    """Where broad crowns stand instead of firs: in the coves and on the lower slopes, in stands with ragged edges."""
+    return smooth(-0.35, 0.75, patches(x, y, 420, 3) + 0.55 * patches(x, y, 90, 4) + 0.10 * np.clip(land.hollow(x, y, 120), -6, 6) + 0.25)
+
+
+def age(x, y):
+    """Old stands and young ones, and a giant here and there."""
+    n = h.rng.random(np.shape(x))
+    return np.clip(0.92 + 0.26 * patches(x, y, 170, 6) + 0.16 * patches(x, y, 45, 7), 0.45, 1.5) * np.where(n > 0.94, 1.45, 1.0)
+
+
+stand = lambda x, y, z: np.clip(0.97 + 0.22 * np.minimum(patches(x, y, 70, 2) + 1.1, 0), 0.45, 0.97)  # noqa: E731
+firs = lambda x, y, z: stand(x, y, z) * (1 - 0.80 * oaks(x, y))  # noqa: E731
+broad = lambda x, y, z: stand(x, y, z) * np.minimum(1.25 * oaks(x, y), 1)  # noqa: E731
 if h.ONLY != "land":
-    # spruce, fir, pine and the grayer dead among them; crown against crown to the edge of sight
+    # spruce, fir, pine and the grayer dead among them, oak and beech between: crown against crown to the edge of sight
     greens = ((0.75, 0.60, (0.80, 0.98, 0.80)), (0.60, 0.46, (0.86, 1.0, 0.90)), (0.85, 0.78, (0.94, 1.0, 0.68)), (0.66, 0.66, (0.98, 0.98, 0.76)))
-    h.slim(h.grow(land, "near firs", h.varied(h.wild(h.thin(h.conifers(1, ("fir",)), 0.6), 2), greens), [1] * 6, 130, 420, 4.8, 0.6, 1.5, HALF, EYE, wood), 0.65, 0.95)
-    h.slim(h.grow(land, "firs", h.varied(h.wild(h.thin(h.conifers(1), 0.6), 2), greens), [4] * 6 + [1] * 6, 420, 1500, 5.0, 0.6, 1.5, HALF, EYE, wood), 0.65, 0.95)
-    far = h.varied(h.wild(h.thin(h.conifers(2), 0.3), 4, 1), greens)
-    mix = [12, 12, 12, 12, 1] * 3 + [3, 3, 3, 3, 1] * 3
-    h.slim(h.grow(land, "far firs", far, mix, 1500, 6000, 6.0, 0.7, 1.6, HALF, EYE, wood), 0.7, 1.0)
-    h.grow(land, "farther firs", far, mix, 6000, 12000, 9.0, 0.9, 1.9, HALF, EYE, wood)
-    h.grow(land, "farthest firs", far, mix, 12000, 20000, 15, 1.3, 2.6, HALF, EYE, wood)
+    leaves = ((0.80, 0.70, (0.86, 1.0, 0.62)), (0.70, 0.50, (0.84, 1.0, 0.72)), (0.90, 0.95, (1.0, 0.98, 0.56)), (0.75, 0.62, (0.96, 0.98, 0.66)))
+    crowns = h.varied(h.whole("shrub_02", 1), leaves)
+    tall = max(o.dimensions.z for o in crowns)
+    print("crowns", len(crowns), round(tall, 2), "m,", sum(len(o.data.polygons) for o in crowns), "faces")
+    kinds = h.varied(h.wild(h.conifers(1), 2), greens)
+    share = [2, 2] * 3 + [1, 1] * 3
+    far = h.varied(h.wild(h.thin(h.conifers(2), 0.3), 5, 1), greens)
+    mix = [12, 12, 12, 12, 12, 2] * 3 + [5, 5, 5, 5, 5, 1] * 3
+    for name, among, how, start, end, apart, low, high in (("near", kinds, share, 130, 1500, 4.4, 0.65, 1.55), ("far", far, mix, 1500, 6000, 5.6, 0.7, 1.7), ("farther", far, mix, 6000, 12000, 9.5, 0.8, 1.9), ("farthest", far, mix, 12000, 20000, 15, 1.2, 2.6)):
+        h.slim(h.grow(land, name + " firs", among, how, start, end, apart, low, high, HALF, EYE, firs), 0.75, 1.35, age)
+        wide = apart * 1.2
+        h.slim(h.grow(land, name + " oaks", crowns, [1] * len(crowns), start, end, wide, 0.9 * wide * 2.1 / tall, 1.35 * wide * 2.1 / tall, HALF, EYE, broad, sink=1.2), 0.85, 1.35, age)
 
 if h.light == "night":
     kit.sky("qwantani_dusk_2_puresky", 50, 1.5, 0.02, (1, 0.6, 0.45), 0.42)
