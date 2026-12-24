@@ -1,6 +1,7 @@
 /* Balsamroot and lupine under the Grand Teton on a June morning (scripts/dev/flower-meadow-scene.py).
  * Wind: the way the clouds go (plate.json, sky.ts); gentle, 3.5 m/s: grass in waves. */
 import { OPEN_LAND } from "@/lib/places/meadows";
+import { eveningOf, lastSun } from "@/lib/places/evening";
 import { loadPlate } from "@/lib/places/plate";
 
 const shader = /* glsl */ `
@@ -20,8 +21,23 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
 }
 `;
 
+// the sun is down behind the meadow: a peach band over the range, and its highest rocks still in the light
+const EVENING =
+  lastSun(700, 1500) +
+  eveningOf({
+    band: [0.2, 0.12, 0.085],
+    above: [0.034, 0.05, 0.078],
+    at: 0.16,
+    thick: 0.1,
+    high: 0.6,
+    side: -0.1,
+    land: [0.62, 0.66, 0.78],
+    own: 0.7,
+    snow: [0.012, 0.01, 0.016],
+  });
+
 export const load = loadPlate("flower-meadow", {
   shader: `#define CLOUDS vec2(.30, .55)
-${OPEN_LAND}${shader}`,
+${OPEN_LAND}${shader}${EVENING}`,
   drift: [0.03, 0.02, 0.012],
 });

@@ -52,13 +52,20 @@ vec3 dusky(float up, float side) {
 vec3 evening(vec3 light, vec2 at, vec3 dir) {
   float up = abs(dir.z), side = dir.x / dir.y - ${f(e.side)};
   float level = dot(light, vec3(.2126, .7152, .0722));
-  // thin cloud, lit from where the sun went, sails with the wind
+  // The clouds are the real ones of the place's own day, which sail on: their thin parts take the light from where the
+  // sun went, their thick ones stand dark against it
+#ifdef CLOUDS_BY_DAY
+  vec3 add = skyAt(at) > 0. ? passing(uCloudsDay, uStripDay, at) - .5 : vec3(0.);
+  float full = dot(add, vec3(.6, .3, .1)), cloud = smoothstep(.0, .26, full), thick = smoothstep(.06, .62, full);
+#else
   vec2 p = vec2(side * 1.1 - DOWNWIND * uTime * .0045 + uEye * .73, up * 6.5 + uTime * .0006 + uPitch * 9. + uHalf * 7.);
-  float wisp = noise(p) * .52 + noise(p * vec2(2.3, 2.9) + .37) * .30 + noise(p * vec2(6.1, 7.7) + .71) * .18;
-  // the moon's blue goes, the stars stay: but none shines through a lit cloud, nor low down in the afterglow
-  float shows = .9 * smoothstep(.10, .44, up) * (1. - smoothstep(.42, .60, wisp));
+  float thick = 0., cloud = smoothstep(.44, .78, noise(p) * .52 + noise(p * vec2(2.3, 2.9) + .37) * .30 + noise(p * vec2(6.1, 7.7) + .71) * .18) * .6;
+#endif
+  // the moon's blue goes, the stars stay: but none shines through a cloud, nor low down in the afterglow
+  float shows = .9 * smoothstep(.10, .44, up) * (1. - smoothstep(.05, .35, cloud));
   vec3 air = level * mix(bare, 1., shows) * vec3(.76, .82, 1.08) + dusky(up, side);
-  air += smoothstep(.44, .78, wisp) * dusky(up * .6, side) * .55;
+  vec3 lit = dusky(up * .5, side) * vec3(1.05, .95, .90);
+  air = mix(air, air * (.80 - .45 * thick) + lit * (.72 - .62 * thick), cloud * .85);
   vec3 land = mix(vec3(level), light, ${f(e.own)}) * ${v(e.land)};
   land += ${v(e.snow)} * smoothstep(.02, .20, level);
 #ifdef EVENING_WATER
@@ -88,5 +95,24 @@ ${e.spread ? "  waves = mix(land * .8, level * vec3(.80, .86, 1.12), open); // t
   land = mix(land, waves + seen * .85, wet);
 #endif
   return mix(land, air, skyAt(at));
+}
+`;
+
+/**
+ * The last sun, which has left us and still lies on what stands high: `from` where it begins and `full` where all of it
+ * is, in metres over the place's own zero. Only on what faces the light: the moonlit side of the picture, what is
+ * brighter there than `faint`. Needs an evening.
+ */
+export const lastSun = (
+  from: number,
+  full: number,
+  light: Colour = [1.45, 0.42, 0.1],
+  faint = 0.022
+) => /* glsl */ `
+vec3 lit(vec3 light, vec2 at, vec3 dir, float far) {
+  if (uLight >= 1. || far > 50000.) return light;
+  float up = uEye + dir.z * far, level = dot(light, vec3(.2126, .7152, .0722));
+  float high = smoothstep(${f(from)}, ${f(full)}, up) * smoothstep(900., 2200., far) * smoothstep(${f(faint)}, ${f(faint * 3.4)}, level);
+  return light + (1. - uLight) * high * level * ${v(light)};
 }
 `;
