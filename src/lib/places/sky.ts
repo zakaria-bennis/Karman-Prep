@@ -50,6 +50,7 @@ vec3 clouds(sampler2D strip, sampler2D own, vec4 lies, vec3 still, vec2 at) {
   }
   return mix(still, max(texture(own, at).rgb + cloud - .5, 0.), much);
 }
+float bare = 1.; // what is left of this point's light without its star
 vec3 stars(vec3 still, vec2 at) {
   float much = skyAt(at);
   if (much <= 0.) return still;
@@ -60,6 +61,7 @@ vec3 stars(vec3 still, vec2 at) {
     if (skyAt(by) > .99) own = min(own, texture(uNight, by).rgb); // never the land's, or its edge flickers too
   }
   vec3 star = max(still - own - .03, 0.);
+  bare = min(dot(pow(own + .012, vec3(2.)), vec3(.2126, .7152, .0722)) / max(dot(still * still, vec3(.2126, .7152, .0722)), 1e-5), 1.);
   float low = smoothstep(.42, -.02, normalize(look(at)).z); // more air to look through: they flicker more
   float beat = noise(at * 2.7) * 60.;
   float flicker = (sin(uTime * 1.9 + beat) * .6 + sin(uTime * 3.1 + beat * 1.7) * .4) * mix(.3, .55, low);
