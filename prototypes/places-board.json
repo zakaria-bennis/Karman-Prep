@@ -75,8 +75,8 @@
       93
     ],
     "winter-valley": [
-      95,
-      93
+      96,
+      88
     ],
     "sea-stacks": [
       97,
@@ -172,7 +172,7 @@
     ],
     "rock-islands": [
       93,
-      82
+      38
     ],
     "cenote": [
       96,
@@ -188,7 +188,23 @@
     ],
     "sunflower-field": [
       93,
+      85
+    ],
+    "jade-islands": [
+      93,
       88
+    ],
+    "coral-atoll": [
+      93,
+      82
+    ],
+    "ocean-swell": [
+      77,
+      88
+    ],
+    "jungle": [
+      93,
+      85
     ]
   },
   "passed": [],

@@ -183,6 +183,8 @@ camera's side.
   the repository.
 - Good for: broken ice, wind-cut snow, sea and river foam, wet sand, scree, bark and moss close by, and skies with real clouds
   at full sharpness (our panoramas are soft at this width).
+- **The open sea may be all film.** Asked, with its picture: "May the open sea be all real film, with a photographed sky?" The
+  founder, December 24: **"Use the film sea"**. That is a yes for `ocean-swell` alone; any other place asks again.
 - **Moving water may come from real film.** Asked: "May the moving water also come from real, free film clips?", only the
   water itself, flowing through our own rocks and banks. The founder, December 23: **"Yes, use real film."** Clips from a
   camera that stands still, seen from about our height, lit from our side; played as a loop without a jump or a dissolve
