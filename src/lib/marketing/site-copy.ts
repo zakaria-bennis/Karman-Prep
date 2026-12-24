@@ -125,7 +125,7 @@ const OPEN_GAIN = guaranteedGain(OPEN_START, G.trackOf["private-10"]);
 
 const COPY = copyWithFills`
 ## 1 Opening
-headline: The SAT prep machine that raises scores by ${TR.averageGain} points on average.
+headline: Personalized SAT tutoring that raises scores by ${TR.averageGain} points on average.
 button: Get your study plan
 button note: Average from Karman 1:1 tutoring. Free to start, no payment required.
 
