@@ -3,18 +3,20 @@
     python scripts/dev/lakes-plate.py <name> <folder> eye=2.7 pitch=4.6 half=33 [day=1.3] [night=0.85] [level=0] [swell=0.004]
            [stars=<latitude>:<facing>:<sidereal hour>:<moonlit>:<moon degrees right>] [dusk=1]
            [sky=<photograph>:<flip 0 or 1>:<light>:<colour kept>[:<share of its height used>]] [nightsky=the same] [glow=the same]
-           [heal=<left>,<right>,<top>,<bottom>[;...]]
+           [heal=<left>,<right>,<top>,<bottom>[;...]] [sparks=<top>,<bottom>]
 
 The folder holds day.exr and night.exr. `stars`: see camera.night_sky; `dusk=1` keeps a sunset's own colours. `level`: how
 high the water stands, `swell`: how far its waves lift it. `sky`: a photograph in $PLACE_ASSETS/skies, its foot laid on the
 horizon; the day must then have been rendered with a clear film. `nightsky`: a photograph of real stars in place of the
 calculated ones,
-`glow`: polar lights over them (lakes_sky.by_night). `heal`: dots to cover with the water beside them.
+`glow`: polar lights over them (lakes_sky.by_night). `heal`: dots to cover with the water beside them. `sparks`: between these rows
+of the day the renderer left bright smudges on smooth far water: nothing there stays brighter than the water around it.
 """
 import os
 import runpy
 import sys
 
+import cv2
 import numpy as np
 import OpenEXR
 from PIL import Image
@@ -35,7 +37,7 @@ Image.fromarray((gaussian_filter(water.astype("f4"), 0.8) * 255).astype("u1")).s
 
 
 half, pitch = float(s["half"]), float(s["pitch"])
-if s.get("sky") or s.get("heal"):
+if s.get("sky") or s.get("heal") or s.get("sparks"):
     plain = camera.read
 
     def read(path, *more):
@@ -45,6 +47,14 @@ if s.get("sky") or s.get("heal"):
             for a in (c, where, land):
                 if a is not None:
                     a[y0:y1, x0:x1] = a[2 * y0 - y1 : y0, x0:x1][::-1]
+        if s.get("sparks") and path.endswith("day.exr"):
+            top, foot = map(int, s["sparks"].split(","))
+            band = c[top:foot].astype("f4")
+            small = cv2.resize(band, (band.shape[1] // 8, band.shape[0] // 2), interpolation=cv2.INTER_AREA)
+            wide = np.sort(np.stack([np.roll(small, k, 1) for k in range(-44, 45, 4)]), 0)[7]  # what lies there without them
+            wide = cv2.resize(cv2.GaussianBlur(wide, (0, 0), 9, sigmaY=1.2), (band.shape[1], band.shape[0]), interpolation=cv2.INTER_LINEAR)
+            keep = np.clip((np.arange(top, foot) - top) / 6, 0, 1) * np.clip((foot - np.arange(top, foot)) / 90, 0, 1)
+            c[top:foot] = band + (np.minimum(band, wide * 1.03) - band) * keep[:, None, None]
         if s.get("sky") and path.endswith("day.exr"):
             c = c + (1 - land[..., None]) * laid(land.shape, half, pitch, s["sky"]) / float(s["day"])
         return c, where, land

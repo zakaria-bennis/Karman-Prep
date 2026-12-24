@@ -3,7 +3,7 @@ into crystals over damp sand; on a clear morning and in a rose and violet dusk. 
 public/places/pink-lake/CREDITS.md
 
     for l in day night; do python scripts/dev/pink-lake-scene.py $l /tmp/pink/$l.exr 2560 1600 192; done
-    python scripts/dev/lakes-plate.py pink-lake /tmp/pink eye=4.2 pitch=-6.5 half=33 day=0.95 night=1.0 swell=0.012 sky=767991:1:1:0.65 dusk=1 nightsky=3970396:0:0.42:0.85:1.0
+    python scripts/dev/lakes-plate.py pink-lake /tmp/pink eye=4.2 pitch=-6.5 half=33 day=0.95 night=1.0 swell=0.012 sparks=592,980 sky=767991:1:1:0.65 dusk=1 nightsky=3970396:0:0.42:0.85:1.0
 """
 import importlib
 import os
@@ -166,5 +166,6 @@ else:
     # moving water runs the clouds together from side to side
     clouds = lakes_sky.laid((800, 1280), HALF, PITCH, DAY[1])
     lakes_sky.mirrored(HALF, PITCH, gaussian_filter(clouds, (5, 40, 0), mode="nearest"), DAY[0])
+bpy.context.scene.cycles.sample_clamp_indirect = 3.0  # else the sun leaves sparks on the far water
 kit.render(*picture, EYE, PITCH, HALF, clear=True)
 lakes.memory()
