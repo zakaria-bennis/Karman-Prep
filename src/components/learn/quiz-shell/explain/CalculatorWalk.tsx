@@ -208,7 +208,13 @@ export function CalculatorWalk({
           </button>
         </div>
       )}
-      <div ref={setFrame} className={styles.screen} tabIndex={-1} aria-label="Karman calculator">
+      <div
+        ref={setFrame}
+        className={styles.screen}
+        data-calculator-walk=""
+        tabIndex={-1}
+        aria-label="Karman calculator"
+      >
         <div ref={setChrome} className={styles.chrome} />
         <CalculatorHostIdContext.Provider value={hostId}>
           <CalculatorLoader
