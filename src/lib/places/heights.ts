@@ -44,4 +44,9 @@ float valleyMist(vec3 dir, float far, float start, float low, float soft, float 
 float airOver(float far, float thick, float last) {
   return (1. - exp(-min(far, last) * thick)) * (1. - smoothstep(last * 1.05, last * 1.6, far));
 }
+/** A low sun on red rock or red leaves is strong already: the camera's full colours (camera.ts) would burn it out. By day. */
+vec3 calmed(vec3 light, float much) {
+  float grey = dot(light, vec3(.2126, .7152, .0722)), hot = clamp((light.r - light.b) / max(light.r, .001), 0., 1.);
+  return mix(vec3(grey), light, 1. - much * hot * hot * uLight);
+}
 `;

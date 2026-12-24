@@ -21,13 +21,15 @@ import type { HighlightColor } from "@/lib/quiz/workspace";
 import shell from "./quiz-shell.module.css";
 import styles from "./annotate.module.css";
 import { useAnnotations } from "./annotation-context";
-import { HighlightMenu, MENU_HEIGHT, MENU_WIDTH } from "./HighlightMenu";
+import { HighlightMenu, MENU_WIDTH, type Place } from "./HighlightMenu";
 import { NoteIcon } from "./icons";
 import { useShellMotion } from "./motion";
 
 type Box = { left: number; top: number; width: number; height: number };
-type Menu = { id: number; at: Box; byKey: boolean; below: boolean; top: number };
+type Menu = { id: number; at: Box; end: number; byKey: boolean; place: Place };
 type Painted = { id: number; color: HighlightColor; note: boolean; boxes: Box[]; blockEnd: number };
+
+const BOX = ["left", "top", "width", "height"] as const;
 
 function rectsOf(pane: HTMLElement, range: Range): Box[] {
   const o = pane.getBoundingClientRect();
@@ -57,16 +59,15 @@ const GAP = 10;
  *  above the question's first line counts), so the lines a student reads next stay clear;
  *  otherwise under the whole block of text, never over the lines straight after the highlight
  *  (founder's review through the orchestrator, 2026-12-09). */
-export function placeMenu(
-  pane: HTMLElement,
-  at: Box,
-  end: number
-): { below: boolean; top: number } {
+export function placeMenu(pane: HTMLElement, at: Box, end: number): Place {
   const o = pane.getBoundingClientRect();
   const bar = pane.closest("[data-quiz-shell]")?.querySelector("[data-quiz-bar='top']");
   const ceiling = Math.max(0, bar?.getBoundingClientRect().bottom ?? 0);
-  if (o.top + at.top - GAP - MENU_HEIGHT >= ceiling + 4) return { below: false, top: at.top - GAP };
-  return { below: true, top: Math.max(at.top + at.height, end) + GAP };
+  return {
+    room: o.top + at.top - GAP - (ceiling + 4),
+    over: at.top - GAP,
+    under: Math.max(at.top + at.height, end) + GAP,
+  };
 }
 
 export function AnnotationLayer() {
@@ -86,23 +87,33 @@ export function AnnotationLayer() {
     if (!el) return;
     if (typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(() => setTick((t) => t + 1));
-    ro.observe(el);
+    // the page itself, and what is in it: words can move without the page growing
+    for (const part of [el, ...el.children, ...el.querySelectorAll("[data-ink-block]")])
+      ro.observe(part);
     return () => ro.disconnect();
   }, []);
 
   useLayoutEffect(() => {
     const el = pane();
     if (!el || !ctx) return;
-    setPainted(
-      ctx.highlights.flatMap((h) => {
-        const r = domRange(el, h.range);
-        const boxes = r ? rectsOf(el, r) : [];
-        if (!r || !boxes.length) return [];
-        return [
-          { id: h.id, color: h.color, note: !!h.note?.trim(), boxes, blockEnd: blockEnd(el, r) },
-        ];
-      })
-    );
+    const now = ctx.highlights.flatMap((h) => {
+      const r = domRange(el, h.range);
+      const boxes = r ? rectsOf(el, r) : [];
+      if (!r || !boxes.length) return [];
+      return [
+        { id: h.id, color: h.color, note: !!h.note?.trim(), boxes, blockEnd: blockEnd(el, r) },
+      ];
+    });
+    setPainted(now);
+    // the words moved (a picture that came late, a phone's keyboard): an open menu goes along with its highlight,
+    // and a note being written stays open
+    setMenu((m) => {
+      const p = m && now.find((n) => n.id === m.id);
+      if (!m || !p) return null;
+      const at = union(p.boxes);
+      const still = m.end === p.blockEnd && BOX.every((k) => m.at[k] === at[k]);
+      return still ? m : { ...m, at, end: p.blockEnd, place: placeMenu(el, at, p.blockEnd) };
+    });
   }, [ctx?.highlights, tick]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // With the highlighter on, a finished selection inside this pane is highlighted at once.
@@ -232,8 +243,7 @@ export function AnnotationLayer() {
     };
   }, []);
 
-  // Escape closes the menu first (the shell's own Escape then puts the tool away); a page that
-  // changes size closes it too, so it never floats away from its highlight.
+  // Escape closes the menu first (the shell's own Escape then puts the tool away).
   useEffect(() => {
     if (!menu) return;
     const onKey = (e: KeyboardEvent) => {
@@ -244,7 +254,6 @@ export function AnnotationLayer() {
     document.addEventListener("keydown", onKey, true);
     return () => document.removeEventListener("keydown", onKey, true);
   }, [menu]);
-  useEffect(() => setMenu(null), [tick]);
 
   // Putting the pane away hands the focus back to the highlight it was opened from.
   const close = () => {
@@ -263,7 +272,7 @@ export function AnnotationLayer() {
     const el = pane();
     if (!el) return;
     const at = union(p.boxes);
-    setMenu({ id: p.id, at, byKey, ...placeMenu(el, at, p.blockEnd) });
+    setMenu({ id: p.id, at, end: p.blockEnd, byKey, place: placeMenu(el, at, p.blockEnd) });
   };
   const openRef = useRef(openMenu);
   openRef.current = openMenu;
@@ -338,8 +347,7 @@ export function AnnotationLayer() {
               4,
               Math.min(menu.at.left, (pane()?.clientWidth ?? MENU_WIDTH + 8) - MENU_WIDTH - 4)
             )}
-            top={menu.top}
-            below={menu.below}
+            place={menu.place}
             byKey={menu.byKey}
             onClose={close}
           />
