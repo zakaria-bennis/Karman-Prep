@@ -6,8 +6,6 @@
   Succulent, Quiver Tree 01 and 02, Wild Rooibos Bush, Othonna Cerarioides, Searsia Burchellii. Poly Haven, CC0.
 - **Stones:** Namaqualand Boulder 02, 03, 04, 05 and 06, Namaqualand Boulders 01, Namaqualand Rocks 01, Namaqualand
   Cliff 01. Poly Haven, CC0.
-- **Ground and granite:** Dry Ground Rocks, Sandy Gravel 02, Rock Face 03, Gray Rocks, Marble Cliff 03 and 05. Poly
-  Haven, CC0.
-- **Skies:** Rustig Koppie (Pure Sky) by day; Rogland Moonlit Night lights the plain (Poly Haven, CC0). The stars are the
-  real ones over that place: the Hipparcos catalogue (ESA), through XHIP.
-- **Made in code:** the wind and the shadows of clouds.
+- **Ground and granite:** Dry Ground Rocks, Sandy Gravel 02, Rock Face 03, Gray Rocks. Poly Haven, CC0.
+- **Skies:** Table Mountain 1 (Pure Sky), Qwantani Moonrise (Pure Sky). Poly Haven, CC0.
+- **Made in code:** the fine stars, the wind, the shadows of clouds and the haze.
