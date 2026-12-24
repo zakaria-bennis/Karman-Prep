@@ -84,20 +84,21 @@ half. A choice takes a part's color only when the match is certain.
   the regression menu: never a typed `y_1 \sim`). `point` presses a point to read it, with `first` when
   its curve has to be chosen first. `view` frames the graph so the answer is in sight. In a word problem,
   the phrases take the color of their piece of the equation.
-- **How many solutions a quadratic has** (founder, 2026-12-23): the discriminant, and nothing longer.
+- **How many solutions a quadratic has** (founder, 2026-12-23), always by the shortest way:
   - _Exactly one solution, find the constant_: one line on the calculator, the discriminant with its numbers
-    and `\sim0` ("b^{2}-4\cdot2\cdot18\sim0"). The calculator solves for the letter. Say why the
-    discriminant is 0, and that `\sim` is typed in place of the equals sign. No graph to check afterwards.
-    When two values are possible, make sure the calculator shows the one the question asks for.
-  - _The least or greatest integer for two solutions, or for none_: a slider with a step of 1. Move every
-    term to one side and graph that one curve, so the solutions are where the curve meets the \(x\)-axis.
-    `slider` ({ min, max, step: 1 }) on the letter's line ("k=-3"), then `slide` to the last integer that
-    fails, then `slide` to the first that works, each with its reason. `view` shows the curve's lowest or
-    highest point and the axis. By hand is the discriminant as an inequality.
-    Say where the slider starts and that the curve moves one way with every step: the first integer that
-    works proves nothing by itself. A typed slider runs only from about -10 to 10, so say which end value to set. Move down to
-    find the greatest integer and up to find the least. The letter `r` gets no "add slider" button (the calculator reads it as
-    polar), so its line is typed.
+    and `\sim0` ("b^{2}-4\cdot2\cdot18\sim0"). Say it his way: "You can regress \(b\) on the calculator using
+    the discriminant equation", then what to type. No graph to check afterwards. The calculator shows one
+    value, so make sure it is the one the question asks for.
+  - _The least or greatest integer for two solutions, or for none_: count lines. For a system, substitute
+    first ("Substitute \(rx\) for \(y\)"). Move every term to one side and type the equation with `=0` and no
+    \(y\) ("24x^{2}-rx+17=0"): the calculator draws one vertical line for each real solution, so there is
+    nothing to zoom in on. Never graph a system's two curves, or \(y=\) one side, to see whether they touch.
+    Then a slider with a step of 1: `slider` ({ min, max, step: 1 }) on the letter's line ("k=-3"), `slide`
+    to the last integer that fails, `slide` to the first that works, each with its reason. `view` keeps the
+    lines a little apart. By hand is the discriminant as an inequality.
+  - A typed slider runs only from about -10 to 10, so say which end value to set. Move down to find the
+    greatest integer and up to find the least. The letter `r` gets no "add slider" button (the calculator
+    reads it as polar), so its line is typed.
 - **Geometry, and any question a drawing explains**: `stages`, a whole figure for each step where something
   new is drawn, in one frame. If the question has a figure, every stage holds it.
 
