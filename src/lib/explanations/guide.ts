@@ -44,6 +44,10 @@ export type GuideLine = CalculatorStop & {
   /** A point that is pressed to read it; `first` when its line has to be chosen before that. */
   point?: [number, number];
   first?: boolean;
+  /** The line is a letter with a value ("r=-38"), and this is its slider. */
+  slider?: { min: number; max: number; step: number };
+  /** Moves the slider of an earlier line to this value, one step at a time. */
+  slide?: number;
   tint?: Record<string, Tone>;
 };
 export type Guide = {

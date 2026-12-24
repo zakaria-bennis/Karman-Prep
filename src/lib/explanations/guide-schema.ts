@@ -65,6 +65,10 @@ export const guideSchema = z.strictObject({
         fit: words(40).optional(),
         point: z.tuple([z.number(), z.number()]).optional(),
         first: z.boolean().optional(),
+        slider: z
+          .object({ min: z.number(), max: z.number(), step: z.number().positive() })
+          .optional(),
+        slide: z.number().optional(),
         tint: z.record(id, tone).optional(),
       })
     )

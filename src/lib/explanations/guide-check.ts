@@ -9,6 +9,7 @@ import type { ExplainedQuestion } from "./from-text";
 import { uncolored, type Light } from "./guide";
 import { guideSchema, type WrittenGuide } from "./guide-schema";
 import { findQuote, quotableTexts } from "./quotes";
+import { slideFrom, sliderAt } from "./slide";
 
 // the founder, 2026-12-23: name every subject, never "it" or "the thing"
 const VAGUE = /\b(it|it's|its|thing|things|stuff|somehow)\b/i;
@@ -130,6 +131,12 @@ export function guideProblems(q: ExplainedQuestion, answer: string, input: unkno
   if (g.calculator?.length) {
     if (q.subject !== "math") out.push("calculator: only a math question is typed into it");
     if (!g.calculator.some((c) => c.line || c.table)) out.push("calculator: nothing is typed");
+    g.calculator.forEach((c, i) => {
+      if (c.slider && !sliderAt(g.calculator!, i))
+        out.push(`calculator[${i}]: a slider needs a line such as "r=-38", between its two ends`);
+      if (c.slide !== undefined && !slideFrom(g.calculator!, i).length)
+        out.push(`calculator[${i}]: no slider before this line steps to ${c.slide}`);
+    });
   }
   return out;
 }

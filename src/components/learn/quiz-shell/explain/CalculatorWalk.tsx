@@ -11,6 +11,7 @@ import {
   type CalculatorLoaderProps,
 } from "@/components/calculator/CalculatorLoader";
 import { sightAt } from "@/lib/explanations/sight";
+import { slideFrom } from "@/lib/explanations/slide";
 import { uncolored, type GuideLine } from "@/lib/explanations/guide";
 import kit from "@/components/portal-kit/kit.module.css";
 import MathText from "../../MathText";
@@ -18,14 +19,20 @@ import { useShellMotion } from "../motion";
 import shell from "../quiz-shell.module.css";
 import styles from "./explain.module.css";
 import { keystrokes } from "./keystrokes";
-import { pressFit, pressPoint } from "./press-fit";
+import { pressFit, pressPoint, showRow } from "./press-fit";
 
 type Handle = Parameters<CalculatorLoaderProps["onHandle"]>[0];
 const quiet = () => {};
 const lineId = (i: number) => `walk-${i}`;
+/** How long a slider rests on each value. */
+const SLIDE = 650;
 /** How long a line takes to be typed or pressed, and then looked at. */
-const shownFor = (l: GuideLine) =>
-  l.fit ? 5200 : l.point ? (l.first ? 4200 : 2600) : 1900 + keystrokes(l.line ?? "").length * 55;
+const shownFor = (l: GuideLine, steps: number) => {
+  if (steps) return 1500 + steps * SLIDE;
+  if (l.fit) return 5200;
+  if (l.point) return l.first ? 4200 : 2600;
+  return 1900 + keystrokes(l.line ?? "").length * 55;
+};
 /** Long enough to read its reason, at four words a second; a piece of math counts as two words. */
 const readFor = (why: string) =>
   600 +
@@ -106,14 +113,22 @@ export function CalculatorWalk({
     };
     for (let i = before; i > at; i--) calculator.removeExpression({ id: lineId(i - 1) });
     const put = (i: number, latex?: string) => {
-      const { line, table } = lines[i];
+      const { line, table, slider, slide } = lines[i];
+      if (slide !== undefined) {
+        const end = slideFrom(lines, i).at(-1);
+        if (end) calculator.setExpression({ id: lineId(end.row), latex: end.latex });
+        return;
+      }
       if (table)
         calculator.setExpression({
           id: lineId(i),
           type: "table",
           columns: table.map((c) => ({ latex: c.name, values: [...c.values] })),
         });
-      else if (line) calculator.setExpression({ id: lineId(i), latex: latex ?? line });
+      else if (line && slider) {
+        const [min, max, step] = [slider.min, slider.max, slider.step].map(String);
+        calculator.setExpression({ id: lineId(i), latex: line, sliderBounds: { min, max, step } });
+      } else if (line) calculator.setExpression({ id: lineId(i), latex: latex ?? line });
     };
     // more than one line at once only when a calculator that failed is mounted again
     for (let i = before; i < at - 1; i++) put(i);
@@ -133,7 +148,23 @@ export function CalculatorWalk({
         },
         { reduced, ring: styles.press, first }
       );
-    if (reduced || !line || lines[at - 1].table) return put(at - 1);
+    const moves = slideFrom(lines, at - 1);
+    if (moves.length && !reduced) {
+      let n = 0;
+      let step = 0;
+      const move = () => {
+        const { row, latex } = moves[n++];
+        calculator.setExpression({ id: lineId(row), latex });
+        if (n < moves.length) step = window.setTimeout(move, SLIDE);
+      };
+      step = window.setTimeout(move, SLIDE);
+      return () => {
+        window.clearTimeout(step);
+        if (n < moves.length && typed.current >= at) put(at - 1);
+      };
+    }
+    if (reduced || !line || lines[at - 1].table || lines[at - 1].slider || moves.length)
+      return put(at - 1);
     const keys = keystrokes(line);
     let k = 0;
     const key = () => {
@@ -150,11 +181,24 @@ export function CalculatorWalk({
 
   useEffect(() => onLine?.(at), [onLine, at]);
 
+  // the line in use is whole in the list: a short screen cuts the last one at its lower edge
+  useEffect(() => {
+    if (!frame || !handle || !at) return;
+    const { line, table } = lines[at - 1];
+    const row = line || table ? at - 1 : slideFrom(lines, at - 1)[0]?.row;
+    if (row === undefined) return;
+    const typedBy = 260 + keystrokes(line ?? "").length * 55;
+    const timer = window.setTimeout(() => showRow(frame, lineId(row), reduced), typedBy);
+    return () => window.clearTimeout(timer);
+  }, [frame, handle, at, lines, reduced]);
+
   // by itself: the next line once this one has been typed and read
   useEffect(() => {
     if (!handle || at === lines.length) return;
     const last = lines[at - 1];
-    const read = last ? Math.max(shownFor(last), readFor(last.why)) : 500;
+    const read = last
+      ? Math.max(shownFor(last, slideFrom(lines, at - 1).length), readFor(last.why))
+      : 500;
     const timer = window.setTimeout(() => setAt((n) => n + 1), read);
     return () => window.clearTimeout(timer);
   }, [handle, at, lines]);

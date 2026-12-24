@@ -61,6 +61,22 @@ export function pressPoint(
   };
 }
 
+/** Scrolls the calculator's own list, never the page around it, until this is clear of its lower edge. */
+function bringUp(el: HTMLElement, clear: number, reduced: boolean) {
+  let list = el.parentElement;
+  while (list && !/auto|scroll/.test(getComputedStyle(list).overflowY)) list = list.parentElement;
+  const under = list
+    ? el.getBoundingClientRect().bottom - list.getBoundingClientRect().bottom + clear
+    : 0;
+  if (under > 0) list?.scrollBy?.({ top: under, behavior: reduced ? "auto" : "smooth" });
+}
+
+/** Keeps the line that is being typed, or whose slider moves, whole and in sight. */
+export function showRow(frame: HTMLElement, id: string, reduced: boolean) {
+  const row = rootOf(frame).querySelector<HTMLElement>(`[data-row-id="${CSS.escape(id)}"]`);
+  if (row) bringUp(row, 4, reduced);
+}
+
 /** Presses its way to the model named as the menu names it ("Quadratic Regression"); returns a stop. */
 export function pressFit(
   frame: HTMLElement,
@@ -93,14 +109,7 @@ export function pressFit(
     if (at === steps.length) {
       // the calculator's own list moves, never the page around it
       const found = inside().querySelector<HTMLElement>(".kc-regression-params");
-      let list = found?.parentElement;
-      while (list && !/auto|scroll/.test(getComputedStyle(list).overflowY))
-        list = list.parentElement;
-      if (found && list)
-        list.scrollBy({
-          top: found.getBoundingClientRect().bottom - list.getBoundingClientRect().bottom + 24,
-          behavior: reduced ? "auto" : "smooth",
-        });
+      if (found) bringUp(found, 24, reduced);
       return;
     }
     const el = steps[at]();
