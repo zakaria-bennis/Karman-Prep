@@ -20,6 +20,12 @@ const mathOnly = (line: string) => {
 };
 /** Statements I, II and III. */
 const statement = (line: string) => /^(?:I|II|III|IV)\.\s+\S/.test(line);
+/** A statement stored as math, its number and words in \\text ("$$\\text{I. } y<3$$"), as the others are. */
+const asStatement = (line: string): string => {
+  const m = /^\$\$\s*\\text\{\s*(I|II|III|IV)\.\s*([^{}]*)\}\s*([\s\S]*?)\s*\$\$$/.exec(line);
+  if (!m) return line;
+  return [`${m[1]}.`, m[2].trim(), m[3] && `\\(${m[3]}\\)`].filter(Boolean).join(" ");
+};
 /** A list of numbers ("3,710; 3,710; 3,230"). */
 const numberList = (line: string) =>
   /^[-−–\d\s,;.%$()]+$/.test(line) && (line.match(/[;,]\s/g) ?? []).length >= 2;
@@ -49,7 +55,7 @@ export function layoutMathStem(text: string): MathStemBlock[] {
   const options: string[] = [];
   let blank = false;
   for (const raw of lines) {
-    const line = raw.trim();
+    const line = asStatement(raw.trim());
     if (!line) {
       blank = true;
       continue;

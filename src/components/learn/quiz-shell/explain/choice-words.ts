@@ -56,6 +56,13 @@ export function joined(words: string, choice: string): string {
   });
 }
 
+/** How long a choice is on the page: "\\left(0, -\\frac{16}{3}\\right)" is a short one. */
+export const printedLength = (choice: string): number =>
+  choice
+    .replace(/\\(?:left|right|[dt]?frac|text|mathrm|displaystyle|,|;|!|\(|\)|\[|\])/g, "")
+    .replace(/\\[a-zA-Z]+/g, "x")
+    .replace(/[{}$^_]/g, "").length;
+
 /** A minus sign or a fraction disappears under a level line, so the line runs from corner to corner. */
 export const slanted = (stored: string): boolean => {
   const words = stored.trim().replace(/^(?:\$|\\\()\s*|\s*(?:\$|\\\))$/g, "");

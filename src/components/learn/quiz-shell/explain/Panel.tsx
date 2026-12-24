@@ -11,7 +11,7 @@ import { holdsWords } from "@/lib/explanations/guide-text";
 import { evenSigns, orRows, raisePowers, roomyRows } from "@/lib/quiz/tidy-math";
 import { italicWords, italicsOf, withItalics } from "@/lib/quiz/printed-marks";
 import MathText from "../../MathText";
-import { joined, mathOf, onlyMarksDiffer, shortMath, slanted } from "./choice-words";
+import { joined, mathOf, onlyMarksDiffer, printedLength, shortMath, slanted } from "./choice-words";
 import { WholeChoice } from "./WholeChoice";
 import { useShellMotion } from "../motion";
 import { CalculatorWalk } from "./CalculatorWalk";
@@ -178,7 +178,10 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
   const { out = [], tint } = steps[stop];
   const choices = [...e.q.answer_choices].sort((a, b) => (a.letter > b.letter ? 1 : -1));
   // tables and graphs are stored under a name of their own, and the letters are shuffled: "A Table C" says nothing
-  if (choices.some((c) => /^(?:Table|Graph|Figure|Diagram) [A-D]\.?$/.test(c.choice_text.trim())))
+  // (and a table or graph with no words at all leaves only four letters)
+  if (
+    choices.some((c) => /^(?:(?:Table|Graph|Figure|Diagram) [A-D]\.?)?$/.test(c.choice_text.trim()))
+  )
     return null;
   const cut = Object.values(parts).some((p) => "in" in p && /^[A-D]$/.test(p.in));
   const gone = steps[stop - 1]?.out;
@@ -195,7 +198,10 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
   const leaves =
     out.some((l) => !gone?.includes(l)) && !choices.some((c) => newsOf(c.letter).length);
   if (!cut || leaves) {
-    if ((leaves || !Object.keys(kinds).length) && choices.some((c) => c.choice_text.length > 28))
+    if (
+      (leaves || !Object.keys(kinds).length) &&
+      choices.some((c) => printedLength(c.choice_text) > 28)
+    )
       return null;
     // a comma that every choice ends with says nothing here; one that only some have is the point
     const same = choices.every((c) => c.choice_text.endsWith(","));

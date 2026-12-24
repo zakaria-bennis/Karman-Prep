@@ -107,3 +107,13 @@ describe("layoutMathStem", () => {
     expect(isEquationLine("What is the value of x?")).toBe(false);
   });
 });
+
+it("lists statements stored as math under the question that asks about them", () => {
+  const blocks = layoutMathStem(
+    "Which of the following inequalities?\n$$\\text{I. } y<3x$$\n$$\\text{II. The mean}$$"
+  );
+  expect(blocks).toEqual([
+    { kind: "prose", paragraphs: ["Which of the following inequalities?"] },
+    { kind: "options", lines: ["I. \\(y<3x\\)", "II. The mean"] },
+  ]);
+});
