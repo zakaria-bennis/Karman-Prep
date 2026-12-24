@@ -55,7 +55,7 @@ export const slanted = (words: string): boolean =>
     !/\p{L}{4}/u.test(words.replace(/\\[a-z]+/g, "")));
 
 /** A choice that is math from end to end, and short: a piece of it alone would read as the whole ("A 5x"). */
-export function shortMath(choice: string): boolean {
+export function shortMath(choice: string, most = 30): boolean {
   const seen = choice.replace(/\\[a-z]+|\b(?:and|or|only)\b|[${}\\^_()\s]/g, "");
-  return seen.length < 30 && /\d|[=$\\]/.test(choice) && !/\p{L}{3}/u.test(seen);
+  return seen.length < most && /\d|[=$\\]/.test(choice) && !/\p{L}{3}/u.test(seen);
 }

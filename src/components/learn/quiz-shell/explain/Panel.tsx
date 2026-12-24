@@ -177,6 +177,9 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
   const { steps, parts, kinds } = e.guide;
   const { out = [], tint } = steps[stop];
   const choices = [...e.q.answer_choices].sort((a, b) => (a.letter > b.letter ? 1 : -1));
+  // tables and graphs are stored under a name of their own, and the letters are shuffled: "A Table C" says nothing
+  if (choices.some((c) => /^(?:Table|Graph|Figure|Diagram) [A-D]\.?$/.test(c.choice_text.trim())))
+    return null;
   const cut = Object.values(parts).some((p) => "in" in p && /^[A-D]$/.test(p.in));
   if (!cut) {
     if (!Object.keys(kinds).length && choices.some((c) => c.choice_text.length > 28)) return null;
@@ -220,13 +223,15 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
   if (said.length > 1 && said.length === inPlay && new Set(said).size === 1) return null;
   const fails = (letter: string) => newsOf(letter).some((n) => n.tone === "no" || n.tone === "bad");
   // a choice crossed out whole is dim, but not beside one with its words in red: both are out
+  // beside a choice that is whole, the first equation of another would look like all of it
+  const whole = shown.every((c) => shortMath(c.choice_text, 48));
   const red = shown.some((c) => out.includes(c.letter) && fails(c.letter));
   return (
     <span className={styles.found}>
       {shown.map(({ letter, choice_text }) => {
         const failing = fails(letter);
         const news = newsOf(letter);
-        if (shortMath(choice_text))
+        if (whole || shortMath(choice_text))
           return (
             <span key={letter} data-out={(out.includes(letter) && !failing && !red) || undefined}>
               <b>{letter}</b>
