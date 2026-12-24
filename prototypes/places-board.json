@@ -14,8 +14,8 @@
       72
     ],
     "dunes": [
-      88,
-      80
+      85,
+      72
     ],
     "red-buttes": [
       88,
@@ -100,16 +100,22 @@
     "great-canyon": [
       93,
       88
+    ],
+    "frozen-lake": [
+      96,
+      88
+    ],
+    "pale-towers": [
+      95,
+      93
     ]
   },
   "passed": [],
   "now": [
     "river",
     "fjord",
-    "pale-towers",
     "lone-volcano",
     "glow-lagoon",
-    "frozen-lake",
     "redwoods",
     "flower-meadow",
     "green-hills",
@@ -118,5 +124,24 @@
     "autumn-brook",
     "canyon-pool"
   ],
-  "new": "A slot canyon, a boulder creek, a green headland, a fern gully, an autumn wood, a blossoming orchard, a mossy wood and a black beach"
+  "new": [
+    "slot canyon",
+    "boulder creek",
+    "green headland",
+    "fern gully",
+    "autumn wood",
+    "blossoming orchard",
+    "mossy wood",
+    "black beach",
+    "clay hills in bands",
+    "golden aspens",
+    "blue crater lake",
+    "lavender rows",
+    "cherry blossom before a white volcano",
+    "moss garden",
+    "white stone terraces",
+    "bluebell wood",
+    "wisteria walk"
+  ],
+  "ideas": 73
 }
