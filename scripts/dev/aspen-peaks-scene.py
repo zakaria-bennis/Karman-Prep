@@ -100,7 +100,7 @@ if h.ONLY != "land":
     greens = ((0.75, 0.55, (0.80, 0.98, 0.80)), (0.60, 0.42, (0.86, 1.0, 0.92)), (0.80, 0.68, (0.92, 1.0, 0.70)))
     near = h.varied(h.wild(h.conifers(1, ("fir",)), 3, 1, 0.05, 0.16), greens)
     far = h.varied(h.wild(h.thin(h.conifers(2, ("fir",)), 0.4), 4, 1, 0.05, 0.16), greens)
-    for name, start, end, apart in (("near", 180, 1500, 4.3), ("mid", 1500, 4000, 5.2), ("far", 4000, 7500, 7.0)):
+    for name, start, end, apart in (("near", 340, 1500, 4.3), ("mid", 1500, 4000, 5.2), ("far", 4000, 7500, 7.0)):
         big = apart / 4.3
         for kinds, which in ((slim, lambda x, y, z: aspen(x, y, z) * (1 - green_yet(x, y))), (late, lambda x, y, z: aspen(x, y, z) * green_yet(x, y))):
             h.slim(h.grow(land, name + " aspens", kinds, [1] * len(kinds), start, end, apart, 0.85 * big**0.5, 1.5 * big**0.5, HALF, EYE, which, 12, 0.8, 0.05), 0.85 * big**0.5, 1.25 * big**0.5, age)
