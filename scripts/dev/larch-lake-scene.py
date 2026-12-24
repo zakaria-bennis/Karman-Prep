@@ -44,7 +44,7 @@ land.woods(330, steep=40, clumps=0.30, fade=170)
 groups = lakes.soft(land.z.shape, (24, 9, 4), 21)
 land.wood *= np.clip(0.80 + 1.2 * groups, 0.1, 1)
 land.scree = np.clip(0.55 + (land.z - 120) / 300 + 0.25 * land.patchy, 0, 1)
-HEATH = (0.75, 0.42, (0.95, 0.72, 0.40), (0.85, 0.42, 0.28))  # blueberry and grass, red and straw in October
+HEATH = (0.50, 0.46, (0.92, 0.84, 0.62), (0.86, 0.60, 0.48))  # straw, and blueberry gone red in patches
 paint = lakes.range_paint(0.50, (1.00, 0.98, 0.96), grass=HEATH, scale=0.30, shore=False, wet=0.4, under=True, bare=(0.55, 0.90), rock="marble_cliff_04", low=((0.016, 0.013, 0.006), (0.060, 0.042, 0.018)))
 lakes.hills(land, 40, 5500, 0.76, fine, 0.12, 2400, 2700, blocks=((52, 5.5), (21, 3.0), (9, 1.4))).data.materials.append(paint)
 firs = lakes_trees.clothed(lakes.trees(2), 2, 1)
@@ -65,7 +65,8 @@ size = 0.7 + 8 * rng.uniform(size=len(x)) ** 5
 kit.scatter("talus", drop, np.stack([x, y, h - size * 0.2], -1), size, [1] * len(drop), 0.25)
 
 #: a glacier's flour in clear water: the stones stay in sight for a long way, then turquoise
-beach = shore.Beach(15.0, lakes.TURQUOISE, open_=5.5, over=9.0, out=11.0, dry=0.10, falls=(0.050, 0.0012), fine=fine, tint=(1.05, 1.0, 0.94))
+FLOUR = dict(left=lakes.TURQUOISE["left"], own=((0.0, 0.0), (0.05, (0.010, 0.038, 0.046)), (0.16, (0.020, 0.120, 0.160)), (0.40, (0.016, 0.130, 0.200)), (1.0, (0.008, 0.070, 0.130))))
+beach = shore.Beach(15.0, FLOUR, open_=5.5, over=9.0, out=11.0, dry=0.10, falls=(0.050, 0.0012), fine=fine, tint=(1.05, 1.0, 0.94))
 beach.strew("cobbles", beach.small, 4200, 0.07, 0.30, 2.5, 7, 60, 0.12)
 beach.strew("stones", beach.small + beach.big, 520, 0.30, 0.95, 2.4, 9, 70, 0.16)
 beach.boulders((
