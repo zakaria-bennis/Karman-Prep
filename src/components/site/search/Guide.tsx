@@ -7,6 +7,8 @@ import { CHANCES, rateOf } from "@/lib/marketing/search/guides/chances";
 import type { Block, Guide as GuideWords } from "@/lib/marketing/search/guides/types";
 import { TestButton } from "./pieces";
 
+const past = (until: string | undefined, today: string) => until !== undefined && today > until;
+
 /** "December 24, 2026", from the date's own parts: no time zone can move it. */
 const dayInWords = (day: string) =>
   new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" });
@@ -72,13 +74,14 @@ function Chances({ about }: { about: string }) {
 }
 
 function Piece({ block, today }: { block: Block; today: string }) {
-  if ("p" in block) return <p>{rich(block.p)}</p>;
+  if ("p" in block) return past(block.until, today) ? null : <p>{rich(block.p)}</p>;
   if ("list" in block)
     return (
       <ul>
         {block.list.map((item) => {
-          const { text, until } = typeof item === "string" ? { text: item, until: null } : item;
-          return until && today > until ? null : <li key={text}>{rich(text)}</li>;
+          const { text, until } =
+            typeof item === "string" ? { text: item, until: undefined } : item;
+          return past(until, today) ? null : <li key={text}>{rich(text)}</li>;
         })}
       </ul>
     );
@@ -123,6 +126,7 @@ export default function Guide({
   country: Country;
   today: string;
 }) {
+  const sections = guide.sections.filter((s) => !past(s.until, today));
   return (
     <>
       <section className="pg-hero sp gd-hero" id="top">
@@ -137,7 +141,7 @@ export default function Guide({
         <div className="gd-in">
           <nav className="sp-glass gd-parts" aria-label="In this guide">
             <ol>
-              {guide.sections.map((s) => (
+              {sections.map((s) => (
                 <li key={s.id}>
                   <a href={`#${s.id}`}>{s.title}</a>
                 </li>
@@ -145,7 +149,7 @@ export default function Guide({
             </ol>
           </nav>
           <article className="sp-glass gd-text">
-            {guide.sections.map((s) => (
+            {sections.map((s) => (
               <section key={s.id} id={s.id} aria-labelledby={`${s.id}-title`}>
                 <h2 id={`${s.id}-title`}>{s.title}</h2>
                 {s.blocks.map((b, i) => (

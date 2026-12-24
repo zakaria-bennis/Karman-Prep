@@ -51,8 +51,10 @@ export const HARVARD_GRADES =
 export const CORNELL_STUDY: Block = {
   p: "[Cornell](https://irp.dpb.cornell.edu/wp-content/uploads/2024/04/Test-Score-Task-Force-update-release.pdf) studied the years when sending a score was a choice. In engineering, 30% of applicants had sent a score, but 61% of the students it admitted had. Students who send scores are often strong in other ways too. Even after allowing for grades and other factors, Cornell found that sending one made admission more likely. The study covers all applicants, not only international ones.",
 };
-export const NEXT_TEST =
-  "If you're applying this winter, the next test is March 6, 2027. That's too late for January and February deadlines, but it could help at a university that decides later, so ask each one.";
+export const NEXT_TEST: Block = {
+  p: "If you're applying now, the next test is March 6, 2027, and you have to register by February 19. That's too late for January and February deadlines, but it could help at a university that decides later, so ask each one.",
+  until: "2027-02-19",
+};
 export const KARMAN_TEST =
   "Karman's free practice test gives you a score out of 1600 and shows the skills costing you the most points, so you know what to work on first.";
 
@@ -84,8 +86,10 @@ export const FREE_TO_APPLY = `**Applying can be free.** [More than 650 colleges]
 export const FEE_WAIVER = `**If there's a fee, ask for a waiver,** which means you don't pay it. Each college decides whether to accept one from international students, and [this table](${GRID}) shows which do. Harvard says asking won't count against you.`;
 export const AID_PAPERS =
   "**Get the papers ready.** Families are usually asked for tax returns or a statement that they don't file, a letter from an employer, and bank statements.";
-export const CSS_PROFILE =
-  "**The CSS Profile is free this season.** Many universities use this College Board form for aid. It's offline and [expected back on January 15](https://newsroom.collegeboard.org/securityupdate), with fees waived for this year's applications. If you started one before November 22 and didn't submit it, you'll have to start again. Bates, Grinnell, Macalester and Wooster have free forms of their own.";
+export const CSS_PROFILE: List = {
+  text: "**The CSS Profile is free this season.** Many universities use this College Board form for aid. It's offline and [expected back on January 15](https://newsroom.collegeboard.org/securityupdate), with fees waived for this year's applications. If you started one before November 22 and didn't submit it, you'll have to start again. Bates, Grinnell, Macalester and Wooster have free forms of their own.",
+  until: "2027-03-01",
+};
 
 /* ---------- what to send ---------- */
 
@@ -132,6 +136,9 @@ export const YOUR_MIDNIGHT: Block = {
 
 /* ---------- dates: still open for fall 2027 ---------- */
 
+/** The last of these deadlines: the whole part leaves the guide after it. */
+export const LATE_UNTIL = "2027-05-03";
+
 export const STILL_OPEN: Block = {
   p: "You still have time for fall 2027, but not everywhere. These universities take international first-year students after New Year. Check the date on the university's own page before you start, because lists like the Common App's can be wrong for international students.",
 };
@@ -174,6 +181,8 @@ export const APPLY_SOON =
 export const SAME_MONEY = "**Bring the same proof of money** you showed the university.";
 export const SOCIAL_MEDIA =
   "**Your social media is part of it.** Applicants are asked for the accounts they've used in the last five years, and [told to set them to public](https://iss.washington.edu/screening-and-vetting-for-visa-applicants/).";
+export const FOUR_YEARS =
+  "**You may read that students can stay only four years.** That rule never started. A court [struck it down in November 2026](https://www.nafsa.org/legal-defense-DS), and the government could still appeal, so ask your university before you travel.";
 export const TRAVEL_BAN = "https://www.govinfo.gov/content/pkg/FR-2025-12-19/html/2025-23570.htm";
 
 /* ---------- help ---------- */

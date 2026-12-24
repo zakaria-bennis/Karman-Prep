@@ -18,11 +18,13 @@ import {
   DEPOSIT,
   ENGLISH_YEARS,
   FEE_WAIVER,
+  FOUR_YEARS,
   FREE_TO_APPLY,
   FULL_NEED,
   HARVARD_GRADES,
   KARMAN_TEST,
   LATE,
+  LATE_UNTIL,
   NEED,
   NEED_LISTS,
   NEXT_TEST,
@@ -96,8 +98,9 @@ export const PAKISTAN_GUIDE: Guide = {
         },
         CORNELL_STUDY,
         {
-          p: `A score won't replace your grades, your essays or your teachers' words. But your Matric or O Level results are already fixed, and your SAT score isn't. You can study for it, and you can take it again. ${NEXT_TEST}`,
+          p: "A score won't replace your grades, your essays or your teachers' words. But your Matric or O Level results are already fixed, and your SAT score isn't. You can study for it, and you can take it again.",
         },
+        NEXT_TEST,
         {
           p: `This is the part we do. ${KARMAN_TEST} [See the scores each program looks for](/sat-prep/pakistan), including IBA and LUMS at home.`,
         },
@@ -196,6 +199,7 @@ export const PAKISTAN_GUIDE: Guide = {
     {
       id: "late",
       title: "If you're in your last year now",
+      until: LATE_UNTIL,
       blocks: [
         STILL_OPEN,
         { list: LATE },
@@ -221,6 +225,7 @@ export const PAKISTAN_GUIDE: Guide = {
             "**Interviews are in Islamabad or Karachi.** [Lahore's consulate](https://tribune.com.pk/story/2617148/us-to-resume-regular-karachi-lahore-consular-services-from-july-20) now serves U.S. citizens only.",
             SAME_MONEY,
             SOCIAL_MEDIA,
+            FOUR_YEARS,
             `**Rules change quickly.** On the day we checked, Pakistan wasn't on the [U.S. travel ban list](${TRAVEL_BAN}). Read the [U.S. Embassy's page](https://pk.usembassy.gov/visas/) before you pay for anything.`,
           ],
         },

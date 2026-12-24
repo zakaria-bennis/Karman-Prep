@@ -38,6 +38,17 @@ describe.each(GUIDES)("the guide for $slug", (guide) => {
     }
   });
 
+  it("points inside its own country page, never at another country's", () => {
+    const own = [
+      ...lines(guide)
+        .join(" ")
+        .matchAll(/\]\((\/[^)]*)\)/g),
+    ].map((m) => m[1]);
+    expect(own.length).toBeGreaterThan(0);
+    for (const to of own)
+      expect(to).toMatch(new RegExp(`^/contact$|^/sat-prep/${guide.slug}(#spw-(worth|taking))?$`));
+  });
+
   it("promises nothing, and says where the numbers come from", () => {
     const all = lines(guide).join(" ");
     expect(all).not.toMatch(/—|\bpromise|guarantee|\bPro plan\b/i);

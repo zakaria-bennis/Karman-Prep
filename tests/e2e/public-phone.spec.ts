@@ -19,6 +19,7 @@ const PAGES = [
   "/sat-prep",
   "/sat-prep/kenya",
   "/sat-prep/pakistan/us-universities",
+  "/sat-prep/algeria/us-universities",
   "/call",
   "/reserve",
   "/faq",

@@ -3,8 +3,8 @@
 // Research, sources and what could not be confirmed: docs/search/guides/.
 
 export type Block =
-  | { p: string }
-  /** `until`: a line that is only true until a day leaves the page the day after. */
+  /** `until`: what is only true until a day leaves the page the day after, here and below. */
+  | { p: string; until?: string }
   | { list: readonly (string | { text: string; until: string })[] }
   /** Short answers under their own small headings. */
   | { points: readonly (readonly [heading: string, text: string])[] }
@@ -14,7 +14,12 @@ export type Block =
   /** The way into the free test, where the SAT is what the reader has just read about. */
   | { test: string };
 
-export type GuideSection = { id: string; title: string; blocks: readonly Block[] };
+export type GuideSection = {
+  id: string;
+  title: string;
+  until?: string;
+  blocks: readonly Block[];
+};
 
 export type Guide = {
   /** The country's page (countries/). */

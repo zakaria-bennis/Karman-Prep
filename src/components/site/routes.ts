@@ -61,7 +61,16 @@ export const SAT_PREP_PAGES = [
 ] as const;
 
 /** The admissions guides under them (lib/marketing/search/guides, whose test keeps this list the same). */
-export const GUIDE_PAGES = ["/sat-prep/pakistan/us-universities"] as const;
+export const GUIDE_PAGES = [
+  "/sat-prep/india/us-universities",
+  "/sat-prep/pakistan/us-universities",
+  "/sat-prep/bangladesh/us-universities",
+  "/sat-prep/egypt/us-universities",
+  "/sat-prep/morocco/us-universities",
+  "/sat-prep/algeria/us-universities",
+  "/sat-prep/tunisia/us-universities",
+  "/sat-prep/kenya/us-universities",
+] as const;
 
 /** Pages drawn with the marketing shell (its own header, theme switch and footer). */
 export const SITE_PAGES = [
