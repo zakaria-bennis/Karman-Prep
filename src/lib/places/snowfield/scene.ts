@@ -1,5 +1,6 @@
 /* On the ice of Queen Maud Land in Antarctica, the wind drawing snow off its carved surface toward the towers of
  * the Fenris range (scripts/dev/snowfield-scene.py). */
+import { eveningOf } from "@/lib/places/evening";
 import { loadPlate } from "@/lib/places/plate";
 import { BLOWN_SNOW, GLITTER, PLUME, SKYLINE } from "@/lib/places/winter";
 
@@ -26,4 +27,16 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
 }
 `;
 
-export const load = loadPlate("snowfield", { shader, drift: [0.07, 0.06, 0.02] });
+const EVENING = eveningOf({
+  band: [0.2, 0.165, 0.085],
+  above: [0.026, 0.058, 0.088],
+  at: 0.04,
+  thick: 0.075,
+  high: 0.6,
+  side: 0.2,
+  land: [0.57, 0.65, 0.74],
+  own: 0.35,
+  snow: [0.012, 0.018, 0.026],
+});
+
+export const load = loadPlate("snowfield", { shader: shader + EVENING, drift: [0.07, 0.06, 0.02] });

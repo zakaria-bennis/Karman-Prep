@@ -44,13 +44,6 @@ export const SURVEYS = {
     terms: "Open Government Licence v3.0",
     licence: "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
   },
-  norway: {
-    land: "Geiranger, Norway",
-    by: "Contains data under the Norwegian licence for Open Government data (NLOD) distributed by Kartverket",
-    href: "https://www.kartverket.no",
-    terms: "NLOD",
-    licence: "https://data.norge.no/nlod/en",
-  },
   lofoten: {
     land: "Lofoten, Norway",
     by: "Digital terrain model, © Kartverket, the Norwegian Mapping Authority",
@@ -150,7 +143,12 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     survey: "usgs",
     also: ["naip"],
   },
-  "green-hills": { name: "The green hills", where: "Šumadija, Serbia", survey: "srtm" },
+  "green-hills": {
+    name: "The green hills",
+    where: "The hills above the Santa Clara Valley, California",
+    survey: "usgs",
+    also: ["glo30", "sentinel", "naip"],
+  },
   "red-arches": {
     name: "The red arches",
     where: "Island in the Sky, Canyonlands, Utah. The arch is our own",
@@ -158,6 +156,7 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     also: ["sentinel", "naip"],
   },
   "autumn-wood": { name: "The autumn wood", where: "Built from scanned leaves, trunks and stones" },
+  "rock-islands": { name: "The rock islands", where: "Mecherchar, Palau", survey: "sentinel" },
   "jungle-river": { name: "The jungle river", where: "The Manu, Peru", survey: "sentinel" },
   "blue-iceberg": { name: "The blue iceberg", where: "Built in code, ice and sea alike" },
   "reed-pond": { name: "The reed pond", where: "Built from scanned trees, leaves and grass" },
@@ -191,7 +190,11 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     survey: "usgs",
     also: ["naip", "sentinel"],
   },
-  fjord: { name: "The fjord", where: "Geirangerfjord, Norway", survey: "norway" },
+  fjord: {
+    name: "The fjord",
+    where: "The South Fiord of Lake Te Anau, New Zealand",
+    survey: "newZealand",
+  },
   "desert-bloom": {
     name: "The desert in bloom",
     where: "Springbok, Namaqualand, South Africa",
@@ -296,9 +299,9 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     survey: "arctic",
     also: ["usgs"],
   },
-  "canyon-pool": {
-    name: "The canyon pool",
-    where: "Built from scanned cliffs, stones and ferns",
+  cenote: {
+    name: "The cenote",
+    where: "Built from scanned cliffs, sand, ferns and trees",
   },
   "waterfall-pool": {
     name: "The waterfall",

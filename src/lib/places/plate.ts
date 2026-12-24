@@ -40,7 +40,8 @@ interface PlateInfo {
 export interface PlateSettings {
   /** GLSL, two functions of the place's own (see HEAD for what they can use):
    *  `vec2 stir(vec2 at, float far)` moves the picture itself, for wind in near leaves or ripples on water;
-   *  `vec3 live(vec3 light, vec2 at, vec3 dir, float far)` adds mist, foam or glints. Light is linear. */
+   *  `vec3 live(vec3 light, vec2 at, vec3 dir, float far)` adds mist, foam or glints. Light is linear.
+   *  And if it has them: `vec3 evening(...)` (evening.ts), and `vec3 lit(...)`, like live, for lamps that shine in it. */
   shader: string;
   /** How far the view drifts, in metres: right, ahead, up. About 1/50 of the distance to the nearest thing. */
   drift: [number, number, number];
@@ -98,7 +99,7 @@ float under(float a, float b, float ceiling, float softness) {
 }
 `;
 
-const MAIN = /* glsl */ `
+const mainOf = (own: string) => /* glsl */ `
 void main() {
   vec2 p = gl_FragCoord.xy / uSize;
   p.y = 1. - p.y;
@@ -128,6 +129,8 @@ void main() {
   b = water(uNightA, uNightB, q, uFlow.zw, b);
 #endif
   vec3 c = live(mix(b * b * uTopNight, a * a * uTopDay, uLight), q, dir, far(q));
+  ${own.includes("vec3 evening(") ? "if (uLight < 1.) c = mix(evening(c, q, dir), c, uLight);" : ""}
+  ${own.includes("vec3 lit(") ? "c = lit(c, q, dir, far(q));" : ""}
   float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
 #ifdef CAMERA
   colour = vec4(camera(c, p, uSize, uLight) + (grain - .5) / 255., 1.);
@@ -144,7 +147,7 @@ void main() {
 `;
 
 /** A place's whole shader: its own part may use all that stands before it. */
-export const shaderOf = (own: string) => HEAD + SKY + CAMERA_LOOK + own + MAIN;
+export const shaderOf = (own: string) => HEAD + SKY + CAMERA_LOOK + own + mainOf(own);
 
 /** How much of the picture is seen furthest back: the rest is room to move in. */
 const ROOM = 0.965;
