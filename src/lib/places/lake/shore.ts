@@ -5,7 +5,7 @@
  *  for what hangs: slower, and only from side to side. `mist(light, at, dir, far, high, thick, colour)`: thin mist lying on the
  *  water up to about `high` metres, wandering; `thick`: how much of it there is over 100 metres.
  *  `fireflies(light, at)`: a few, low over the banks, each glowing and fading in its own time; for warm nights.
- *  `falling(light, at, colour, floor)`: small leaves on their way down to the water at `floor` (0 top, 1 bottom). */
+ *  `falling(light, at, colour)`: small leaves on their way down to the water, and lying on it for a while. */
 export const SHORE = /* glsl */ `
 float gustAt(vec2 at) {
   return smoothstep(.32, .74, noise(vec2(at.x * .62 - uTime * .021, at.y * .35 + uTime * .006)));
@@ -49,18 +49,26 @@ vec3 fireflies(vec3 light, vec2 at) {
   }
   return light;
 }
-vec3 falling(vec3 light, vec2 at, vec3 colour, float ground) {
-  float wide = uPlate.x / uPlate.y;
-  for (int i = 0; i < 11; i++) {
-    float n = float(i), lasts = 19. + 13. * fract(n * .618);
-    float turn = uTime / lasts + fract(n * .377), down = fract(turn), go = floor(turn) + n * 17.;
+vec3 falling(vec3 light, vec2 at, vec3 colour) {
+  float wide = uPlate.x / uPlate.y, tall = 2. * uHalf / wide, there = soft(at);
+  for (int i = 0; i < 9; i++) {
+    float n = float(i), every = 27. + 9. * fract(n * .618);
+    float turn = uTime / every + fract(n * .377), go = floor(turn) + n * 17., since = fract(turn) * every;
     vec3 h = fract(sin(vec3(go * 12.99, go * 78.23, go * 37.72)) * 43758.5);
-    vec2 spot = vec2(h.x + .020 * sin(uTime * .7 + n * 2.) + .05 * down, mix(-.05, ground + .22 * h.y, down));
-    float a = uTime * (.5 + h.z) + n;
+    // it hangs somewhere between 5 and 30 metres off and sinks a metre a second: near ones are large and soon down
+    float off = 5. * pow(6., h.y), top = uEye + off * (tall * .5 + tan(uPitch)) + .3, down = min(since, top);
+    float lies = smoothstep(0., .4, since - top);
+    if (there < off) continue;
+    // it swings to and fro and goes with the wind; on the water it rides on slowly
+    float side = (h.x * 2. - 1.) * uHalf * off + .30 * down + .05 * max(since - top, 0.) + .16 * sin(down * 2.3 + n) * (1. - lies);
+    vec3 p = pitched(vec3(side, off, top - down - uEye), -uPitch);
+    vec2 spot = vec2(.5 + p.x / p.y / uHalf * .5, .5 - p.z / p.y / tall);
+    float a = down * (1.1 + h.z) + n;
     vec2 d = (at - spot) * vec2(wide, 1.);
-    d = mat2(cos(a), -sin(a), sin(a), cos(a)) * d / (.0016 + .0032 * h.y * h.y);
-    float leaf = smoothstep(1.3, .7, length(d * vec2(.45, 1.6 + sin(uTime * 1.3 + n))));
-    light = mix(light, colour * mix(.10, 1., uLight) * (.6 + .5 * h.z), leaf * smoothstep(0., .04, down) * smoothstep(1., .97, down) * .9);
+    d = mat2(cos(a), -sin(a), sin(a), cos(a)) * d / (.020 / off / tall);
+    if (lies > 0.) d = mix(d, (at - spot) * vec2(wide, 1. / max(uEye / off, .1)) / (.020 / off / tall), lies);
+    float leaf = smoothstep(1.3, .7, length(d * mix(vec2(.45, 1.4 + .8 * sin(down * 3.1 + n)), vec2(.6, .9), lies)));
+    light = mix(light, colour * mix(.10, 1., uLight) * (.6 + .5 * h.z), leaf * (1. - smoothstep(6., 9., since - top)) * .9);
   }
   return light;
 }
