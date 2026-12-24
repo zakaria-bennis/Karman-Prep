@@ -60,13 +60,13 @@ p = w.Paint("sand")
 where = p.node("ShaderNodeNewGeometry").outputs["Position"]
 grit = p.node("ShaderNodeTexNoise", where, None, 420.0, 2.0, 0.6).outputs[0]
 patch = p.scan("snow_field_aerial", "height", 6.0, 0.4)
-wet = p.ramp(p.sum("ADD", p.number("low"), p.sum("MULTIPLY", p.sum("SUBTRACT", patch, 0.5), 0.22)), (0.05, 1.0), (0.40, 0.0))
+wet = p.ramp(p.sum("ADD", p.number("low"), p.sum("MULTIPLY", p.sum("SUBTRACT", patch, 0.5), 0.18)), (0.05, 1.0), (0.25, 0.0))
 p.set(Base_Color=p.mix(p.ramp(grit, (0.35, 0.0), (0.72, 1.0)), (0.0040, 0.0046, 0.0058), (0.017, 0.020, 0.025)))
 p.set(Roughness=p.sum("SUBTRACT", 0.88, p.sum("MULTIPLY", wet, 0.70)), Specular_IOR_Level=p.sum("ADD", 0.12, p.sum("MULTIPLY", wet, 0.38)))
 p.set(Coat_Weight=wet, Coat_Roughness=0.045, Coat_IOR=1.33)
 p.set(Normal=p.bump(grit, 0.0012, 0.9))
 # dry, it is dull at every angle: a low sun must not gild it
-dull = p.node("ShaderNodeBsdfDiffuse", p.mix(p.ramp(grit, (0.35, 0.0), (0.72, 1.0)), (0.013, 0.0145, 0.0175), (0.062, 0.068, 0.080)), 1.0)
+dull = p.node("ShaderNodeBsdfDiffuse", p.mix(p.ramp(grit, (0.35, 0.0), (0.72, 1.0)), (0.0065, 0.0074, 0.0092), (0.034, 0.038, 0.046)), 1.0)
 both = p.node("ShaderNodeMixShader", p.ramp(p.sum("ADD", wet, p.sum("MULTIPLY", patch, 0.30)), (0.12, 0.0), (0.72, 1.0)), dull.outputs[0], p.body.outputs[0])
 p.put(both.outputs[0], next(n for n in p.t.nodes if n.type == "OUTPUT_MATERIAL").inputs[0])
 sand.data.materials.append(p.m)
@@ -101,7 +101,18 @@ def clear_ice():
     p.set(Subsurface_Weight=p.sum("MULTIPLY", milk, 0.7), Subsurface_Scale=0.22)
     p.body.inputs["Subsurface Radius"].default_value = (0.75, 0.92, 1.0)
     dint = p.node("ShaderNodeTexVoronoi", at, None, 8.5, feature="SMOOTH_F1").outputs[0]  # melted into small cups all over
-    p.set(Normal=p.bump(p.sum("ADD", p.sum("MULTIPLY", dint, 0.9), p.sum("MULTIPLY", fine_, 0.10)), 0.050, 1.0))
+    skin = p.bump(p.sum("ADD", p.sum("MULTIPLY", dint, 0.9), p.sum("MULTIPLY", fine_, 0.10)), 0.050, 1.0)
+    p.set(Normal=skin)
+    # the low sun and the bright line of the horizon, as every small cup bends them toward us: the light in clear ice
+    geo = p.node("ShaderNodeNewGeometry")
+    way = p.node("ShaderNodeVectorMath", p.node("ShaderNodeVectorMath", geo.outputs["Incoming"], (-1, -1, -1), operation="MULTIPLY").outputs[0], skin, operation="REFRACT")
+    way.inputs["Scale"].default_value = 0.70
+    left, high = np.radians(9), np.radians(3.6 if light == "day" else 14)
+    toward = p.node("ShaderNodeVectorMath", way.outputs[0], (float(-np.sin(left) * np.cos(high)), float(np.cos(left) * np.cos(high)), float(np.sin(high))), operation="DOT_PRODUCT").outputs[1]
+    level = p.node("ShaderNodeMath", p.node("ShaderNodeSeparateXYZ", way.outputs[0]).outputs[2], operation="ABSOLUTE").outputs[0]
+    shine = p.sum("ADD", p.sum("MULTIPLY", p.ramp(toward, (0.86, 0.0), (0.995, 1.0)), 2.2), p.sum("MULTIPLY", p.ramp(level, (0.0, 1.0), (0.42, 0.0)), 0.50))
+    shine = p.sum("MULTIPLY", shine, p.ramp(cloud, (0.34, 1.15), (0.66, 0.25)))
+    p.set(Emission_Color=(1.0, 0.80, 0.56, 1) if light == "day" else (0.55, 0.78, 1.0, 1), Emission_Strength=p.sum("MULTIPLY", shine, 1.0 if light == "day" else 0.05))
     # its lost air passes the sun on from one bubble to the next: against the light the whole block glows
     end = next(n for n in p.t.nodes if n.type == "OUTPUT_MATERIAL")
     glowing = p.node("ShaderNodeBsdfTranslucent", p.mix(cloud, (0.80, 0.90, 0.95), (0.97, 0.95, 0.91)))

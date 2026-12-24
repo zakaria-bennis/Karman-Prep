@@ -79,10 +79,11 @@ geo = q.node("ShaderNodeNewGeometry")
 noise = lambda at, scale, detail=5.0, rough=0.6: q.node("ShaderNodeTexNoise", at, None, scale, detail, rough).outputs[0]  # noqa: E731
 vec = lambda a, b, how="ADD": q.node("ShaderNodeVectorMath", a, b, operation=how).outputs[0]  # noqa: E731
 # its wet skin is all small cups with sharp rims, drawn out along the tunnel, and each of them throws a glint
-drawn = q.node("ShaderNodeMapping", vec(where, vec(q.node("ShaderNodeTexNoise", where, None, 2.1, 5.0, 0.62).outputs[1], (0.62, 0.62, 0.62), "MULTIPLY")), None, None, (1.0, 0.5, 1.0)).outputs[0]
+drawn = q.node("ShaderNodeMapping", vec(where, vec(q.node("ShaderNodeTexNoise", where, None, 2.1, 5.0, 0.62).outputs[1], (0.50, 0.50, 0.50), "MULTIPLY")), None, None, (1.0, 0.5, 1.0)).outputs[0]
 dint = q.node("ShaderNodeTexVoronoi", drawn, None, 4.2).outputs[0]
 dint = q.sum("ADD", q.sum("MULTIPLY", dint, dint), q.sum("MULTIPLY", q.node("ShaderNodeTexVoronoi", drawn, None, 10.5).outputs[0], 0.10))
-skin = q.bump(q.sum("ADD", dint, q.sum("MULTIPLY", noise(where, 6.0, 2.0, 0.4), 0.16)), 0.080, 1.0)
+calm = q.ramp(noise(where, 0.42, 3.0), (0.40, 0.18), (0.60, 1.0))  # still and glassy here, all ripples there
+skin = q.bump(q.sum("MULTIPLY", calm, q.sum("ADD", dint, q.sum("MULTIPLY", noise(where, 6.0, 2.0, 0.4), 0.16))), 0.080, 1.0)
 q.set(Normal=skin, Coat_Weight=1.0, Coat_Roughness=0.015, Coat_IOR=1.36)
 q.put(skin, q.body.inputs["Coat Normal"])
 # and through that skin one sees into the ice, bent by every cup: what lies a hand deep, an arm deep, and a man's height deep
@@ -108,21 +109,21 @@ def dirt(at, scale, much):
     """Sand and ash, blown onto the snow each summer and frozen in: in layers, in clouds of specks."""
     apart = q.node("ShaderNodeSeparateXYZ", at)
     level = q.sum("ADD", q.sum("ADD", apart.outputs[2], q.sum("MULTIPLY", apart.outputs[0], 0.22)), q.sum("MULTIPLY", noise(at, 0.55, 3.0), 1.1))
-    year = q.ramp(noise(q.node("ShaderNodeCombineXYZ", 0.0, 0.0, level).outputs[0], 2.6, 5.0, 0.75), (0.53, 0.0), (0.66, 1.0))
+    year = q.ramp(noise(q.node("ShaderNodeCombineXYZ", 0.0, 0.0, level).outputs[0], 2.6, 5.0, 0.75), (0.48, 0.0), (0.58, 1.0))
     speck = q.ramp(noise(at, scale, 3.0, 0.65), (0.47, 0.0), (0.60, 1.0))
     return q.sum("MULTIPLY", q.sum("MULTIPLY", year, q.sum("ADD", 0.25, speck)), much)
 
 
 white = q.sum("MAXIMUM", q.sum("MAXIMUM", fissure(b, 0.75, 0.022, 0.55), fissure(c, 0.50, 0.050, 0.45)), q.ramp(noise(b, 0.9, 7.0, 0.65), (0.55, 0.0), (0.80, 0.40)))
-dark = q.sum("MAXIMUM", dirt(a, 26.0, 0.75), dirt(c, 7.0, 0.62))
-low = q.ramp(q.node("ShaderNodeSeparateXYZ", where).outputs[2], (0.0, 1.0), (0.5, 0.0))  # the melt has splashed the foot of the walls
-dark = q.sum("MAXIMUM", dark, q.sum("MULTIPLY", low, q.ramp(noise(where, 5.0, 7.0, 0.7), (0.42, 0.0), (0.60, 0.8))))
+dark = q.sum("MAXIMUM", dirt(a, 26.0, 0.95), dirt(c, 7.0, 0.90))
+low = q.ramp(q.node("ShaderNodeSeparateXYZ", where).outputs[2], (0.05, 1.0), (0.9, 0.0))  # the melt has splashed the foot of the walls
+dark = q.sum("MAXIMUM", dark, q.sum("MULTIPLY", low, q.ramp(noise(where, 5.0, 7.0, 0.7), (0.36, 0.0), (0.56, 0.95))))
 day = q.sum("ADD", q.sum("MULTIPLY", q.ramp(noise(c, 0.42, 5.0, 0.6), (0.38, 0.0), (0.62, 1.0)), 1.15), q.sum("MULTIPLY", q.ramp(noise(b, 1.9, 5.0, 0.6), (0.40, 0.0), (0.62, 1.0)), 0.60))
 # clear ice shows the day behind it bent: every facet looks somewhere else, one into the light, the next into the dark
 bent = q.node("ShaderNodeVectorMath", way.outputs[0], (0.35, 0.62, 0.70), operation="DOT_PRODUCT").outputs[1]
 bent = q.ramp(q.sum("ADD", q.sum("MULTIPLY", bent, 0.5), 0.5), (0.15, 0.50), (0.90, 1.30))
 glow = q.sum("MULTIPLY", q.sum("MULTIPLY", q.node("ShaderNodeMath", q.number("through"), 1.4, operation="POWER").outputs[0], bent), q.sum("ADD", 0.22, day))
-glow = q.sum("MULTIPLY", q.sum("MULTIPLY", glow, q.sum("ADD", 1.0, white)), q.sum("SUBTRACT", 1.0, dark))
+glow = q.sum("MULTIPLY", q.sum("MULTIPLY", glow, q.sum("ADD", 1.0, q.sum("MULTIPLY", white, 2.4))), q.sum("SUBTRACT", 1.0, dark))
 q.set(Base_Color=q.mix(dark, q.mix(white, (0.020, 0.075, 0.095), (0.30, 0.40, 0.43)), (0.012, 0.013, 0.014)), Roughness=0.10, IOR=1.31, Specular_IOR_Level=0.3)
 deep = q.mix(q.ramp(glow, (0.12, 0.0), (1.2, 1.0)), (0.012, 0.125, 0.185), (0.265, 0.520, 0.560))  # the thicker, the bluer
 q.set(Emission_Color=deep, Emission_Strength=q.sum("MULTIPLY", glow, 2.5 if light == "day" else 0.092))
@@ -168,7 +169,7 @@ def strew(name, many, low, high, near=1.2, far=END + 4):
 
 strew("grit", int(90000 * (1 if fine == 1 else 0.6)), 0.007, 0.03)
 strew("gravel", int(26000 * (1 if fine == 1 else 0.6)), 0.018, 0.14)
-strew("cobbles", 900, 0.07, 0.62)
+strew("cobbles", 900, 0.07, 0.75)
 pool = w.sheet("pool", *np.meshgrid([-9.0, 9.0], [0.5, END + 6]), np.full((2, 2), -0.115))
 k = w.Paint("pool")
 k.set(Base_Color=(0.006, 0.010, 0.012, 1), Roughness=0.02, IOR=1.33, Transmission_Weight=0.85)
@@ -184,19 +185,19 @@ s = w.snow_paint(w.Paint("outside"))
 s.set(Normal=s.bump(s.scan("snow_field_aerial", "height", 7.0, 0.5), 0.25, 1.0))
 a = END * 14 ** r.uniform(size=900)
 c = r.uniform(-0.8, 0.8, 900) * a
-kit.scatter("erratics", stones, np.stack([c, a, 0.025 * (a - END) ** 0.8 + 1.8 * w.lay(swell, c, a, 160) * np.clip((a - END) / 40, 0, 1) - 0.1], -1), np.clip(0.12 * (1 + r.pareto(1.5, 900)), 0, 1.6), [1] * len(stones), 0.6)
+kit.scatter("erratics", stones, np.stack([c, a, 0.025 * (a - END) ** 0.8 + 1.8 * w.lay(swell, c, a, 160) * np.clip((a - END) / 40, 0, 1) - 0.1], -1), np.clip(0.05 * (1 + r.pareto(1.6, 900)), 0, 0.5), [1] * len(stones), 0.6)
 snow.data.materials.append(s.m)
 
 if light == "night":
     kit.sky("qwantani_moonrise_puresky", 14, 20, 4.2, (1, 0.97, 0.92), 0.2)
     w.deepen_sky(1.0, 1.0, (0.62, 0.90, 1.14))
 else:
-    kit.sky("syferfontein_0d_clear_puresky", 14, 11, 9.0, (1, 0.80, 0.60), 0.20)
+    kit.sky("syferfontein_0d_clear_puresky", 14, 11, 6.0, (1, 0.84, 0.68), 0.20)
     w.one_sun(4.0)
     w.deepen_sky(0.6)
 # the cave goes on behind us to another mouth: its soft daylight falls on the ice near by
 lamp = bpy.data.lights.new("behind", "AREA")
-lamp.energy, lamp.size, lamp.color = (1100.0 if light == "day" else 13.0), 2.6, (0.80, 0.90, 1.0)
+lamp.energy, lamp.size, lamp.color = (1100.0 if light == "day" else 13.0), 4.2, (0.80, 0.90, 1.0)
 o = bpy.data.objects.new("behind", lamp)
 o.location, o.rotation_euler = (-0.5, -2.2, 1.7), (np.radians(98), 0, 0)
 bpy.context.scene.collection.objects.link(o)
