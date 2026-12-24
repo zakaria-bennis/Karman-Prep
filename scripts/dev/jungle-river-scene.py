@@ -5,6 +5,12 @@ modified Copernicus Sentinel data 2024); the trees are grown in heights_trees.py
     python scripts/dev/heights-space.py manu 19/L/BG/2024/8/S2A_19LBG_20240816_0_L2A 266000 8666000 13
     python scripts/dev/places/assets.py 4k aerial_grass_rock kloofendal_48d_partly_cloudy_puresky qwantani_dusk_2_puresky
     for l in day night; do python scripts/dev/jungle-river-scene.py $l /tmp/$l.exr 2560 1600 80; done
+    python scripts/dev/heights_above.py /tmp/day.exr /tmp/mask.png manu 271440 8662110 311
+    python scripts/dev/heights-sky.py /tmp/day.exr /tmp/d.exr <16k>/kloofendal_48d_partly_cloudy_puresky.hdr -11 27 60 14 0.5 1,0.95,0.9 0.6
+    python scripts/dev/heights-sky.py /tmp/night.exr /tmp/n.exr <16k>/qwantani_dusk_2_puresky.hdr -11 27 60 3 0.2 1,1,1 0.6
+    PLACE_MASK=/tmp/mask.png PLACE_DUSK=1 python scripts/dev/places/plate.py jungle-river /tmp/d.exr /tmp/n.exr 430 -11 27 1.3 0.6
+    python scripts/dev/places/sky.py jungle-river kloofendal_48d_partly_cloudy_puresky
+    python scripts/dev/places/sky.py jungle-river qwantani_dusk_2_puresky night
 """
 import importlib
 import json
