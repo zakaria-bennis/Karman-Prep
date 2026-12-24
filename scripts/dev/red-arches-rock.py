@@ -108,7 +108,7 @@ def shape(cell):
 
     rock = gaussian_filter(rock, 0.55)  # or the cubes show as little steps; the scans put the fine edges back
     points, faces, _, _ = marching_cubes(rock, 0.0, spacing=(cell,) * 3)
-    return finer(points + [xs[0], ys[0], zs[0]], faces[:, ::-1])
+    return finer(points + [xs[0], ys[0], zs[0]], faces)
 
 
 def finer(points, faces):

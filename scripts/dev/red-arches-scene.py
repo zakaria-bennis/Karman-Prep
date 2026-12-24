@@ -9,9 +9,9 @@ survey sees the underside of one. public/places/red-arches/CREDITS.md names it a
         red_sand red_laterite_soil_stones
     python scripts/dev/places/assets.py 2k namaqualand_stones_01 sand_rocks_small_01
     python scripts/dev/deserts-photo.py <Pexels 19371344, "Stone Wall on a Desert" by Alfo Medeiros> photo-sandstone
-    python scripts/dev/places/assets.py 2k kloppenheim_05_puresky rogland_moonlit_night
+    python scripts/dev/places/assets.py 2k kloppenheim_05_puresky rosendal_park_sunset_puresky
     for l in day night; do python scripts/dev/red-arches-scene.py $l /tmp/arches/red-arches-$l.exr 2560 1600 192; done
-    PLACE_SKY=<16k kloppenheim_05_puresky.hdr>:218:0:0.5 PLACE_STARS=38.37:60:21:0.045:68 \
+    PLACE_SKY=<16k kloppenheim_05_puresky.hdr>:218:0:0.5 PLACE_DUSK_SKY=<16k rosendal_park_sunset_puresky.hdr>:-40:2:0.11:1,1,1 \
         python scripts/dev/deserts-plate.py red-arches /tmp/arches 12 0 31 1.62 1.0 0.6
 """
 import importlib
@@ -62,7 +62,9 @@ x = across * (y * 0.66 + 5)
 z = round_(x, y) - under(x, y)
 z = np.where(y < 300, np.minimum(z, EYE - 8 - (y - 60) * 0.3), z)
 # a headland on the right stands square across the edge of the view: it goes down to the canyon floor
-z = np.where((y < 990) & (x > 0.3 * y), np.minimum(z, EYE - 0.21 * y), z)
+right = np.clip((x / y - 0.27) / 0.05, 0, 1)  # beyond it the land climbs back as a slope of fallen rock, never as a wall
+lower = np.where(y < 990, EYE - 0.21 * y, EYE - 0.21 * 990 + (y - 990) * 0.42 + 9 * desert.map_coordinates(desert.soft((512, 512), 10, 12), [y / 3.1 % 512, x / 3.1 % 512], order=1, mode="grid-wrap") * np.clip((y - 990) / 60, 0, 1))
+z = np.minimum(z, lower * right + (1 - right) * 1e4)
 steep = land.slope(x, y, 4)
 # slopes step down in their own beds, and scanned rock breaks their edges
 step, tone = cliffs.beds(low=-700, high=260, thin=1.0, thick=16)
@@ -115,15 +117,15 @@ lichen = p.sum("MULTIPLY", p.ramp(noise((0.06, 0.06, 0.06), 2.0, 4), (0.60, 0.0)
 stone = p.mix(lichen, stone, (0.23, 0.22, 0.17))
 # blown sand lies where the ledge is level
 level = p.ramp(p.node("SeparateXYZ", p.node("NewGeometry").outputs["Normal"]).outputs[2], (0.80, 0.0), (0.97, 1.0))
-sandy = p.sum("MULTIPLY", level, p.ramp(noise((1.1, 1.1, 1.1), 50.0, 5), (0.44, 0.0), (0.56, 0.9)))
-stone = p.mix(sandy, stone, p.shade(p.scan("red_sand", "diff", 1.7), 0.505, 1.25, 1.35))
+sandy = p.sum("MULTIPLY", level, p.ramp(noise((1.1, 1.1, 1.1), 50.0, 5), (0.38, 0.0), (0.50, 0.95)))
+stone = p.mix(sandy, stone, p.shade(p.scan("red_sand", "diff", 1.7), 0.51, 1.05, 1.8))
 p.put(stone, p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value = 0.92
 p.body.inputs["Specular IOR Level"].default_value = 0.2
 rocky = p.sum("SUBTRACT", 1.0, sandy)
 grain = p.mix(here, p.scan("photo-sandstone", "disp", **first), p.scan("photo-sandstone", "disp", **second))
 seams = p.bump(layers, 0.030, rocky)
-grain = p.bump(grain, 0.016, rocky, p.bump(p.scan("rock_face", "disp", 1.3, 1.0, True), 0.022, rocky, seams))
+grain = p.bump(grain, 0.030, rocky, p.bump(p.scan("rock_face", "disp", 1.3, 1.0, True), 0.040, rocky, p.bump(p.scan("rock_face_03", "disp", 0.42, 0.6, True), 0.012, rocky, seams)))
 p.put(p.bump(p.scan("red_sand", "disp", 1.7), 0.012, sandy, grain), p.body.inputs["Normal"])
 m.materials.append(p.m)
 
@@ -131,7 +133,7 @@ m.materials.append(p.m)
 a, b, c = ((points + [0, 0, EYE])[faces[:, k]] for k in range(3))
 way = np.cross(b - a, c - a)
 area = np.linalg.norm(way, axis=1)
-floor = np.nonzero((way[:, 2] > 0.86 * area) & (a[:, 2] < EYE - 1.2) & (a[:, 1] < 11))[0]
+floor = np.nonzero((way[:, 2] > 0.86 * area) & (a[:, 2] < EYE - 1.2) & (a[:, 1] < 11) & (a[:, 1] > 4.6) & (np.abs(a[:, 0]) < 0.62 * a[:, 1] + 0.4))[0]  # only what the camera sees
 r = np.random.default_rng(31)
 pick = r.choice(floor, 60000, p=area[floor] / area[floor].sum())
 u = r.uniform(size=(len(pick), 2))
@@ -142,16 +144,33 @@ thick = desert.map_coordinates(drift, [spots[:, 1] * 12 % 256, spots[:, 0] * 12 
 spots = spots[r.uniform(size=len(spots)) < np.clip(0.28 + 0.4 * thick, 0.03, 1)]
 chips = desert.models("namaqualand_stones_01", 1.0) + desert.models("sand_rocks_small_01", 1.0)
 own = desert.Paint("chips")
-own.put(own.mix(0.55, own.shade(own.scan("rock_face", "diff", 0.5, 0.3, True), 0.5, 1.2, 1.1), (0.36, 0.15, 0.075)), own.body.inputs["Base Color"])
+own.put(own.mix(0.7, own.shade(own.scan("rock_face", "diff", 0.5, 0.3, True), 0.52, 0.8, 1.6), (0.47, 0.235, 0.13)), own.body.inputs["Base Color"])
 own.body.inputs["Roughness"].default_value = 0.95
 for o in chips:
     o.data.materials.clear()
     o.data.materials.append(own.m)
 kit.scatter("chips", chips, spots, 0.006 + 0.085 * r.uniform(size=len(spots)) ** 7, [1] * len(chips), 0.4)
 print(len(spots), "chips on the ledge", flush=True)
+# and larger stones, some still sharp, some long lain; dry tufts and small bushes in the sand between them
+rusty = desert.pebble("fallen sandstone", (0.62, 0.27, 0.15), "rock_face_03")
+pale = desert.pebble("fresh sandstone", (0.95, 0.56, 0.36), "rock_face_03")
+dusky = desert.pebble("varnished sandstone", (0.30, 0.135, 0.095), "rock_face_03")
+blocks = [desert.clod(60 + k, (dusky, rusty, pale)[k % 3], 0.62) for k in range(9)]
+brush = importlib.import_module("deserts-brush")
+near_ = spots[spots[:, 1] < 10.5]
+crowd = desert.map_coordinates(drift, [near_[:, 1] * 9 % 256 + 80, near_[:, 0] * 9 % 256], order=1, mode="grid-wrap")
+for what, things, many, low_, high_, power, lean, where in (
+    ("stones", blocks, 2400, 0.02, 0.17, 3.2, 0.5, 0.35 + 0.5 * crowd), ("blocks", blocks, 34, 0.16, 0.60, 2.0, 0.35, 0.3 + 0.5 * crowd),
+    ("tufts", brush.grow("ricegrass", 5, seed=51), 34, 0.22, 0.75, 1.5, 0.12, 0.8 * crowd - 0.2), ("bushes", brush.grow("blackbrush", 5, seed=52), 11, 0.30, 0.75, 1.4, 0.08, 0.8 * crowd - 0.2),
+    ("twigs", brush.grow("litter", 5, seed=53) + brush.grow("skeleton", 3, seed=54), 70, 0.25, 0.8, 1.6, 0.4, 0.4 + 0.5 * crowd),
+):  # fmt: skip
+    chance = np.clip(where, 0.0, 1) + 1e-6
+    q = near_[r.choice(len(near_), min(many, len(near_)), replace=False, p=chance / chance.sum())]
+    kit.scatter(what, things, q, low_ + (high_ - low_) * r.uniform(size=len(q)) ** power, [1] * len(things), lean)
 
 if light == "night":
-    desert.sky("rogland_moonlit_night", -68, 22, 3.3, (0.70, 0.86, 1.0), 0.34, soft=0.008, tint=(0.75, 0.95, 1.2))
+    # the sun has just gone, to the right: soft light without an edge, warm from there and blue from above
+    desert.sky("rosendal_park_sunset_puresky", -75, 9, 1.5, (1, 0.60, 0.42), 0.32, soft=0.85, turn=-75, tint=(1.0, 0.98, 1.08))
 else:
     desert.sky("kloppenheim_05_puresky", -62, 9, 11.0, (1, 0.62, 0.33), 0.62, soft=0.0093, tint=(0.80, 0.96, 1.22))
 
