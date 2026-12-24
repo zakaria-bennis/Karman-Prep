@@ -2,7 +2,7 @@
 Geological Survey, public domain); scanned grass, flowers, rock and trees (Poly Haven, CC0). public/places/meadow-tarn/CREDITS.md
 
     for l in day night; do python scripts/dev/meadow-tarn-scene.py $l /tmp/tarn/$l.exr 2560 1600 192; done
-    python scripts/dev/lakes-plate.py meadow-tarn /tmp/tarn eye=1.95 pitch=3.6 half=33 dusk=1 day=2.2 night=1.0 sky=41504703:0:1:0.7 nightsky=12773115:0:0.9:0.85
+    python scripts/dev/lakes-plate.py meadow-tarn /tmp/tarn eye=1.95 pitch=3.6 half=33 dusk=1 swell=0.0006 day=2.2 night=1.0 sky=41504703:0:1:0.7 nightsky=12773115:0:0.9:0.85
 """
 import importlib
 import os
@@ -18,6 +18,7 @@ lakes = importlib.import_module("lakes-kit")
 import lakes_flowers as flowers  # noqa: E402
 import lakes_sky  # noqa: E402
 import lakes_trees  # noqa: E402
+import lakes_water as water  # noqa: E402
 
 kit, rng, Paint = lakes.kit, lakes.rng, lakes.Paint
 light, picture, fine = lakes.begin()
@@ -155,7 +156,7 @@ lakes.tone(stones, 0.35, 0.62, (0.96, 1.0, 1.04))
 for k, (px, py, size, turn) in enumerate(((-6.4, 9.6, 1.9, 0.6), (-4.7, 7.7, 0.8, 2.0), (7.3, 11.8, 2.5, 4.2), (5.6, 9.0, 0.7, 1.0), (2.6, 12.5, 0.9, 3.0), (-1.5, 17.0, 1.3, 5.0), (-11.5, 16.5, 3.0, 2.6))):
     lakes.place(stones[k % 3], px, py, max(float(bank(np.array(px), np.array(py))) - size * 0.18, -size * 0.3), size, turn)
 
-lakes.lake(waves=((2.1, 0.3, 0.0013), (7.0, -0.4, 0.0012), (31.0, 0.15, 0.0007)), rough=(0.006, 0.026), calm=0.53, gust=1.8, streak=(60, 26), far=400)
+water.still(EYE, HALF, 20, wind=0)  # a perfect mirror: the breeze on it is live (broken() in lib/places/lake/water.ts)
 
 if light == "night":
     kit.sky("qwantani_sunset_puresky", -142, 5, 8.5, (1, 0.34, 0.20), 1.15)

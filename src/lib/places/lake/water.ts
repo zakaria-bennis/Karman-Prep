@@ -125,7 +125,8 @@ vec3 alive(vec3 light, vec2 at, float span, float steep) {
   float glint = smoothstep(.75, 1.5, abs(face) + .4 * s.z) * smoothstep(.25, 1.1, bright);
   light *= 1. + water * (.13 * face + .15 * (s.z - .4) + .55 * glint);
 #ifndef STILL
-  // and over it the short crests of the breeze: each shows the sky above, a trough the dark of the water
+  // and over it the short crests of the breeze: each shows the sky above, a trough the dark of the water;
+  // fainter after sunset, whose own light brings out every wave
   vec3 d = look(at);
   float far = uEye / max(-d.z / length(d), .0004),
     crest = (unbroken.x < 0. ? rippled(d.xy / length(d) * far, far) : crestHere) * (.25 + s.z) * mix(.30, 1., uLight);

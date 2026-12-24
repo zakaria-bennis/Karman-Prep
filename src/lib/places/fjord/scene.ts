@@ -16,7 +16,7 @@ vec2 sway(vec2 at, float far) {
   return vec2(gust * .0018 + bough + twig, (bough - twig) * .4) * close;
 }
 vec2 stir(vec2 at, float far) {
-  return at + ripple(at, 40., .005) + sway(at, far);
+  return at + ripple(at, 9., .0015) + sway(at, far);
 }
 // the shadows of the clouds go over the land as fast as the clouds do: 1 in the sun, 0 under the thickest of them
 float open(vec3 dir, float far) {
@@ -30,7 +30,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float water = mask(at);
   if (water > .5) far = reach(at);
   vec3 calm = light;
-  light = alive(light, at, 40., .034);
+  light = alive(light, at, 9., .030);
   light += (light - calm) * (1. - uLight) * 1.6; // by night one sees the waves by their gleam alone
   // gusts darken the water where they touch it and run on with the wind
   vec2 p = (dir.xy * far - vec2(4. * uTime, 0.)) / vec2(900., 380.);
