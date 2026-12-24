@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { italicsOf, printedMarks, withItalics } from "./printed-marks";
+import { italicsOf, keptPieces, printedMarks, withItalics } from "./printed-marks";
 
 describe("printedMarks", () => {
   it("prints straight marks curly, one character for one", () => {
@@ -37,4 +37,19 @@ describe("the italics of a question, in its explanation", () => {
 it("keeps a number and its unit on one line", () => {
   expect(printedMarks("' characters")).toBe("’ characters"); // after a title in italics
   expect(printedMarks("8 cm tall, 5 mice")).toBe("8\u00a0cm tall, 5 mice");
+});
+
+it("keeps names with a number whole, and a dash with the word before it", () => {
+  expect(printedMarks("On Line 1, Fantasy No. 3 (In 1975, 5 mice)")).toBe(
+    "On Line\u00a01, Fantasy No.\u00a03 (In 1975, 5 mice)"
+  );
+  expect(keptPieces("the mycelium—a difference")).toEqual(["the ", "mycelium—", "a difference"]);
+  expect(keptPieces("an x-intercept, 925–1125 CE")).toEqual([
+    "an ",
+    "x-intercept",
+    ", ",
+    "925–1125",
+    " CE",
+  ]);
+  expect(keptPieces("a well-known 555-0123-99 fact")).toHaveLength(1);
 });

@@ -924,6 +924,11 @@
 .stem .mathDisplay :global(.math-equation-line) {
   margin: 0.1em auto;
 }
+/* a fraction does not touch the one in the equation under it */
+.stem .mathDisplayLine:has(:global(.mfrac)) + .mathDisplayLine:has(:global(.mfrac)),
+.stem .mathDisplay :global(.math-equation-line:has(.mfrac) + .math-equation-line:has(.mfrac)) {
+  margin-top: 0.6em;
+}
 .mathDisplayLine {
   display: block;
   margin: 0.2em 0;

@@ -241,6 +241,8 @@
   padding-top: 3px;
   font-size: 1.04rem;
   line-height: 1.5;
+  /* no last line of one short word */
+  text-wrap: pretty;
 }
 /* Graded: the answer's glass takes a tinge of its colour inside a ring of the same. The right
    answer is the brighter of the two, and glows a little. */
@@ -427,6 +429,17 @@
   border-radius: 16px;
   background: var(--quiz-lens);
   cursor: pointer;
+}
+/* ruled out by a step of the explanation: the card steps back whole, its letter and frame too */
+.tableChoice[data-ruled-out] {
+  opacity: 0.45;
+  transition: opacity 300ms ease;
+}
+.tableChoice[data-ruled-out="now"] {
+  opacity: 0.85;
+}
+.tableChoice[data-ruled-out] > * {
+  opacity: 1 !important;
 }
 .tableChoice[data-selected] {
   border-color: var(--quiz-pick);

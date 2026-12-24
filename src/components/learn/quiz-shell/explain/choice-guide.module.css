@@ -3,7 +3,10 @@
   top: 50%;
   right: 18px;
   color: var(--quiz-text);
-  font: 600 15px/1.2 var(--font-hanken, system-ui);
+  font:
+    600 15px/1.2 var(--font-hanken, system-ui),
+    system-ui,
+    sans-serif;
   pointer-events: none;
   transform: translateY(-50%);
 }

@@ -55,8 +55,15 @@ function rangesIn(block: Element, quote: string): Range[] | null {
     text += n.data;
     return { n, from };
   });
-  const spans = findQuote(text, quote);
-  if (!spans) return null;
+  const found = findQuote(text, quote);
+  if (!found) return null;
+  // pieces with only a space or the passage's own dots between them are one light
+  const spans = found.reduce<typeof found>((all, s) => {
+    const last = all[all.length - 1];
+    if (last && /^[\s.\u2026]*$/.test(text.slice(last.end, s.start))) last.end = s.end;
+    else all.push({ ...s });
+    return all;
+  }, []);
   const at = (offset: number, end: boolean): [Text, number] | null => {
     for (const { n, from } of nodes) {
       const left = offset - from;

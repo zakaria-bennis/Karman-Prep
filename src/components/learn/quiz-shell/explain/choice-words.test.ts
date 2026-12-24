@@ -30,3 +30,8 @@ it("prints pieces that stand side by side without dots between them", () => {
   expect(joined("from … to", "from an eagle to five volcanoes")).toBe("from … to");
   expect(mathOf("12m^2", "$12m^2+36$")).toBe("12m^2");
 });
+
+it("sets math that stands inside a sentence as math", () => {
+  expect(mathOf("x+6", "The first line is $y = x+6$ and the second is $y = 2x$.")).toBe("x+6");
+  expect(mathOf("the first", "The first line is $y = x+6$.")).toBeNull();
+});

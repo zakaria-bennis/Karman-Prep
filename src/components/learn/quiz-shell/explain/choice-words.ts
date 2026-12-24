@@ -16,7 +16,10 @@ export const onlyMarksDiffer = (choices: readonly string[]): boolean =>
 /** Words of a choice that is one piece of math, as math again: "-15t" is stored with the choice's own signs, and
  *  a guide quotes only its letters. Null when they are not math, or too much of it to be sure. */
 export function mathOf(words: string, choice: string): string | null {
-  if (!/^\s*(?:\$[^$]+\$|\\\([^]+\\\))\s*$/.test(choice)) return null;
+  const whole = /^\s*(?:\$[^$]+\$|\\\([^]+\\\))\s*$/.test(choice);
+  // or they stand in one of the pieces of math in a sentence
+  const within = () => (choice.match(/\$[^$]+\$/g) ?? []).some((m) => findQuote(m, words));
+  if (!whole && !within()) return null;
   const known = words.replace(/\b(?:sin|cos|tan)\b/g, "");
   if (!/^[\dA-Za-z\s.,=()+\-−/°^{}]+$/.test(words) || /[A-Za-z]{3}/.test(known)) return null;
   return words
