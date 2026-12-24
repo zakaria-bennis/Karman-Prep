@@ -1,0 +1,150 @@
+"""Rice terraces full of sky: the bowl of Duoyishu in Yuanyang, Yunnan, seen from its rim at sunrise in the first week of
+February, when every paddy stands under water. The shape of the hills, their woods and their colours are the true ones; the
+paddies follow the true contours, one step at a time.
+
+    python scripts/dev/places/assets.py 1k <the plants and trees named in public/places/rice-terraces/CREDITS.md>
+    python scripts/dev/places/assets.py 2k red_laterite_soil_stones leafy_grass qwantani_moonrise_puresky
+    python scripts/dev/places/assets.py 16k wasteland_clouds_puresky
+    python scripts/dev/rice-terraces-scene.py day /tmp/day.exr 2560 1600 128      (then night)
+"""
+import importlib
+import math
+import os
+import sys
+
+import bpy
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+m = importlib.import_module("meadows-kit")
+kit, rng = m.kit, m.rng
+light, out, width, height, samples = m.arguments()
+EYE, PITCH, HALF = 16.0, -8.5, 25.0
+kit.start()
+land = m.Truth(23.0855, 102.7986, 35.0, ["48/Q/TL/2024/2/S2B_48QTL_20240205_0_L2A"], 12000, soft=3.0).unlit(148.1, 44.9)
+blot, small, tiny = m.soft(9, 6), m.soft(5, 7), m.soft(3, 8)
+STEP = 1.5  # metres from one paddy to the next
+
+
+def slope_(x, y):
+    """The hillside before anyone dug it: the true one, with the folds of a few strides that a satellite smooths away."""
+    near = np.exp(-np.hypot(x, y) / 2600)
+    return land(x, y) + near * (m.over(blot, x, y, 420) * 2.6 + m.over(small, x, y, 150) * 0.8) - BASE
+
+
+BASE = 0.0
+BASE = float(slope_(np.array([0.0]), np.array([0.0]))[0])
+
+
+def plots(x, y):
+    """Where low walls part one paddy of a step from the next: at every whole number."""
+    return m.over(blot, x + 700, y, 520) * 2.2 + m.over(small, x, y + 300, 230) * 0.5 + x / 38
+
+
+def woods(x, y):
+    """How surely trees stand here and no paddies, as seen from above."""
+    return np.clip((land.leafy(x, y) - 0.47 + 0.05 * m.over(small, x, y, 90)) / 0.08, 0, 1)
+
+
+def paddies(x, y):
+    """The ground with its steps cut in: (height, metres from the lower wall, metres to the upper one, to a side wall)."""
+    h = slope_(x, y)
+    q = 0.6
+    lean = np.maximum(np.hypot(slope_(x + q, y) - slope_(x - q, y), slope_(x, y + q) - slope_(x, y - q)) / 2 / q, 0.03)
+    t = h / STEP
+    f = t - np.floor(t)
+    low, high = f * STEP / lean, (1 - f) * STEP / lean
+    c = plots(x, y)
+    turn = np.maximum(np.hypot(plots(x + q, y) - plots(x - q, y), plots(x, y + q) - plots(x, y - q)) / 2 / q, 0.004)
+    part = np.abs(c - np.round(c)) / turn
+    wall = np.clip(1 - high / 0.55, 0, 1)
+    rim = np.clip(1.6 - np.minimum(low, part + 0.15) / 0.36, 0, 1)
+    cut = STEP * (np.floor(t) + wall * wall * (3 - 2 * wall)) + 0.24 * rim * (1 - wall)
+    return h, lean, c, turn, cut
+
+
+def ground(x, y):
+    h, _, _, _, cut = paddies(x, y)
+    keep = np.clip((2300 - np.hypot(x, y)) / 500, 0, 1) * (1 - woods(x, y))
+    return h + (cut - h) * keep
+
+
+ahead, across = np.meshgrid(np.concatenate([np.geomspace(14, 1900, 1750), np.geomspace(1903, 11500, 330)]), np.linspace(-1, 1, 1700), indexing="ij")
+side = across * (ahead * 0.52 + 2)
+h, lean, c, turn, _ = paddies(side, ahead)
+z = ground(side, ahead)
+turf = m.sheet("land", side, ahead, z, [("h", h / STEP + 1000), ("lean", lean), ("plots", c + 1000), ("turn", turn), ("wood", woods(side, ahead)), ("far", np.clip((np.hypot(side, ahead) - 1800) / 500, 0, 1)), ("blot", np.clip(0.5 + 0.28 * m.over(blot, side, ahead, 700) + 0.16 * m.over(small, side, ahead, 160), 0, 1))])
+p = m.Paint("land")
+number = p.number
+f = p.sum("FRACT", number("h"))
+low = p.sum("DIVIDE", p.sum("MULTIPLY", f, STEP), number("lean"))
+high = p.sum("DIVIDE", p.sum("MULTIPLY", p.sum("SUBTRACT", 1.0, f), STEP), number("lean"))
+part = p.sum("DIVIDE", p.sum("ABSOLUTE", p.sum("SUBTRACT", number("plots"), p.sum("ROUND", number("plots")))), number("turn"))
+ragged = p.sum("MULTIPLY", p.sum("SUBTRACT", p.relief("leafy_grass", 3.1, 0.4), 0.5), 0.35)
+shore = p.sum("ADD", p.sum("MINIMUM", p.sum("MINIMUM", low, p.sum("ADD", part, 0.15)), p.sum("ADD", high, 0.05)), ragged)
+dry = p.sum("MAXIMUM", number("wood"), number("far"))
+water = p.sum("MULTIPLY", p.ramp(shore, (0.50, 0.0), (0.56, 1.0)), p.sum("SUBTRACT", 1.0, p.ramp(dry, (0.35, 0.0), (0.5, 1.0))))
+# each paddy is its own: most are bare water over mud, some are green or red with floating fern, some already hold seedlings
+which = p.node("ShaderNodeTexWhiteNoise", p.node("ShaderNodeCombineXYZ", p.sum("FLOOR", number("h")), p.sum("ROUND", number("plots")), 0.0).outputs[0]).outputs[0]
+fern = p.sum("MULTIPLY", p.ramp(which, (0.15, 1.0), (0.16, 0.0)), p.ramp(p.sum("ADD", p.relief("leafy_grass", 7, 1.1), p.number("blot")), (0.72, 0.0), (0.92, 1.0)))
+green = p.mix(p.ramp(which, (0.10, 0.0), (0.105, 1.0)), (0.085, 0.150, 0.022, 1), (0.190, 0.060, 0.030, 1))
+mud = p.mix(which, (0.040, 0.034, 0.024, 1), (0.075, 0.062, 0.044, 1))
+grass = p.mix(1.0, p.tone(p.mix(0.5, p.scan("leafy_grass", "diff", 4), p.scan("leafy_grass", "diff", 13, 0.8)), 0.505, 0.95, 0.85), p.ramp(p.number("blot"), (0.3, 0.7), (0.7, 1.2)), "MULTIPLY")
+bank = p.mix(p.ramp(p.relief("red_laterite_soil_stones", 2.7, 0.7), (0.45, 0.0), (0.62, 0.75)), grass, p.tone(p.scan("red_laterite_soil_stones", "diff", 2.2), 0.505, 0.7, 0.7))
+true = p.tone(p.seen(land), 0.503, 1.1, 0.95)
+soil = p.mix(p.ramp(dry, (0.35, 0.0), (0.6, 1.0)), bank, true)
+p.put(p.mix(water, soil, p.mix(fern, mud, green)), p.body.inputs["Base Color"])
+mirror = p.sum("MULTIPLY", water, p.sum("SUBTRACT", 1.0, fern))
+p.put(p.sum("SUBTRACT", 0.92, p.sum("MULTIPLY", mirror, 0.895)), p.body.inputs["Roughness"])
+p.put(p.sum("ADD", 0.12, p.sum("MULTIPLY", mirror, 0.38)), p.body.inputs["Specular IOR Level"])
+p.body.inputs["IOR"].default_value = 1.33
+own = p.node("ShaderNodeNewGeometry").outputs["Normal"]
+rough = p.node("ShaderNodeBump", 0.7)
+rough.inputs["Distance"].default_value = 0.08
+p.put(p.relief("leafy_grass", 4), rough.inputs["Height"])
+level = p.node("ShaderNodeMix", mirror, data_type="VECTOR")
+vectors = [s for s in level.inputs if s.type == "VECTOR" and s.enabled]
+p.put(rough.outputs[0], vectors[0])
+vectors[1].default_value = (0, 0, 1)
+p.put(next(s for s in level.outputs if s.type == "VECTOR" and s.enabled), p.body.inputs["Normal"])
+turf.data.materials.append(p.m)
+
+
+# ---- grass on the walls between, and trees where they truly stand
+def on_wall(x, y):
+    h, lean, c, turn, _ = paddies(x, y)
+    t = h / STEP
+    f = t - np.floor(t)
+    near = np.minimum(np.minimum(f, 1 - f) * STEP / lean, np.abs(c - np.round(c)) / turn)
+    return (near < 0.34) & (woods(x, y) < 0.4)
+
+
+green_ = dict(hue=0.505, sat=0.9, value=1.35, through=0.45, straw=(0.36, 0.28, 0.12))
+blade, tuft = m.leaves("grass_medium_01", dry=0.30, **green_), m.leaves("grass_medium_02", dry=0.45, **green_)
+flat = m.leaves("grass_medium_01", dry=0.30, cut="flat", **green_)
+for near, far, apart, wide, lod in ((22, 90, 0.42, 0.26, 1), (90, 330, 0.9, 0.42, 2)):
+    x, y = m.places(near, far, apart, HALF, 3)
+    ok = on_wall(x, y) & (rng.uniform(size=len(x)) < 0.8)
+    x, y = x[ok], y[ok]
+    ok = m.seen(x, y, ground, EYE, 0.8, 0.5)
+    x, y = x[ok], y[ok]
+    print("walls", near, len(x), flush=True)
+    a = flat if lod == 2 else blade
+    kinds = [(m.plants("grass_medium_01", rf"01_(large|mid|tall)_._LOD{lod}"), a, 60 if lod == 1 else 26, 0.5, 1.5, 0.5), (m.plants("grass_medium_02", r"02_[bcd]$"), tuft, 14 if lod == 1 else 5, 0.5, 1.2, 0.5)]
+    m.spread(f"walls {near}", [m.patch("walls", kinds, wide, 0.2, k) for k in range(5)], x, y, ground, rng.uniform(0.7, 1.2, len(x)), None, 0.03, 0.2, 0.05)
+trees = kit.grab("island_tree_01", ["island_tree_01_LOD1"]) + kit.grab("island_tree_02", ["island_tree_02_LOD1"]) + kit.grab("tree_small_02", ["tree_small_02_LOD1"])
+m.freshen(trees, 0.497, 0.85, 1.05)
+for near, far, apart, tall in ((45, 1200, 5.5, 8.5), (1200, 7500, 10, 12)):
+    x, y = m.places(near, far, apart, HALF, 20)
+    ok = rng.uniform(size=len(x)) < woods(x, y) * 0.85 + 0.0016 * (y < 1200)
+    x, y = x[ok], y[ok]
+    ok = m.seen(x, y, ground, EYE, 10, 2)
+    x, y = x[ok][:70000], y[ok][:70000]
+    print("trees", near, len(x), flush=True)
+    m.spread(f"trees {near}", trees, x, y, ground, np.clip(rng.lognormal(np.log(tall), 0.3, len(x)), 3, 20) / 4.6, None, 0.3, 0.0, 0.05)
+
+if light == "night":
+    m.photographed("qwantani_moonrise_puresky", -106, 24, 4.4, (0.94, 0.97, 1.0), 0.10, stars=False, angle=0.5)
+else:
+    m.photographed("wasteland_clouds_puresky", -52, 7, 4.6, (1, 0.66, 0.40), 0.60, face=0.46, shown=1.0)
+m.shoot(out, width, height, samples, EYE, PITCH, HALF, light == "night")
