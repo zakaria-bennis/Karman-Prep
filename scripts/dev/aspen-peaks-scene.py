@@ -65,8 +65,6 @@ h.grow(land, "grass", blades, [1] * len(blades), 14, 90, 0.17, 0.8, 1.9, HALF, E
 h.grow(land, "grass far", blades, [1] * len(blades), 90, 420, 0.42, 1.3, 2.6, HALF, EYE, tufts, 0.6, 0.04, 0.12)
 
 if h.ONLY != "land":
-    leaf = h.whole("shrub_02", 1)
-    gold = ((1.25, 2.3, (1.0, 0.70, 0.16)), (1.25, 2.0, (1.0, 0.54, 0.12)), (1.2, 2.5, (1.0, 0.82, 0.24)), (1.2, 1.7, (1.0, 0.40, 0.12)), (1.1, 1.5, (0.80, 0.92, 0.34)))
     oak = h.varied(h.whole("wild_rooibos_bush"), ((1.4, 1.5, (1.0, 0.24, 0.12)), (1.3, 1.3, (0.95, 0.38, 0.14)), (1.2, 1.1, (0.75, 0.55, 0.22))))
     drifts = lambda x, y, z: smooth(0.1, 0.9, patches(x, y, 30, 12) + 0.4 * patches(x, y, 8, 13)) * 0.9  # noqa: E731
     h.grow(land, "scrub oak", oak, [1] * len(oak), 16, 420, 1.2, 0.9, 2.8, HALF, EYE, drifts, 0.8, 0.06, 0.12)
@@ -75,8 +73,8 @@ if h.ONLY != "land":
         """How surely trees stand here, and which: 1 is all aspen, 0 all spruce."""
         k = seen(x, y)
         lum = k[..., :3].mean(-1)
-        trees = smooth(0.05, 0.16, k[..., 3]) * np.maximum(smooth(0.18, 0.32, k[..., 4]), 1 - smooth(0.035, 0.060, lum))
-        light = smooth(0.036, 0.062, lum + 0.004 * patches(x, y, 70, 20)) * smooth(0.10, 0.22, k[..., 3])
+        trees = smooth(0.02, 0.10, k[..., 5]) * np.maximum(smooth(0.16, 0.30, k[..., 4]), 1 - smooth(0.035, 0.060, lum))
+        light = smooth(0.17, 0.28, k[..., 5] + 0.035 * patches(x, y, 160, 20) + 0.015 * patches(x, y, 45, 21))
         high = land.above(land.at(x, y)) + 60 * patches(x, y, 260, 5)
         return trees * (1 - smooth(3480, 3620, high)), light * (1 - smooth(3150, 3350, high))
 
@@ -91,17 +89,23 @@ if h.ONLY != "land":
     def age(x, y):
         """A stand is one plant and one age: whole stands are tall or low; a giant spruce here and there."""
         n = h.rng.random(np.shape(x))
-        return np.clip(1.0 + 0.24 * patches(x, y, 150, 6) + 0.12 * patches(x, y, 40, 7), 0.5, 1.5) * np.where(n > 0.96, 1.35, 1.0)
+        return np.clip(1.0 + 0.24 * patches(x, y, 150, 6) + 0.14 * patches(x, y, 40, 7), 0.5, 1.5) * np.where(n > 0.93, 1.35, np.where(n < 0.15, 0.7, 1.0))
 
-    slim = h.varied(h.aspens(leaf), gold)
+    slim = h.aspens(((0.72, 0.50, 0.040), (0.68, 0.36, 0.030), (0.74, 0.57, 0.065), (0.70, 0.45, 0.035), (0.58, 0.50, 0.070)))
+    late = h.aspens(((0.30, 0.34, 0.050), (0.52, 0.44, 0.055), (0.20, 0.27, 0.045)))
+
+    def green_yet(x, y):
+        """A stand turns all at once, and some are weeks behind the others."""
+        return smooth(0.55, 0.95, patches(x, y, 230, 31) + 0.25 * patches(x, y, 60, 32))
     greens = ((0.75, 0.55, (0.80, 0.98, 0.80)), (0.60, 0.42, (0.86, 1.0, 0.92)), (0.80, 0.68, (0.92, 1.0, 0.70)))
-    near = h.varied(h.wild(h.thin(h.conifers(1, ("fir",)), 0.7), 3, 1), greens)
-    far = h.varied(h.wild(h.thin(h.conifers(2, ("fir",)), 0.35), 4, 1), greens)
-    for name, start, end, apart in (("near", 180, 1500, 3.6), ("mid", 1500, 4000, 4.6), ("far", 4000, 7500, 6.5)):
-        big = apart / 3.6
-        h.slim(h.grow(land, name + " aspens", slim, [1] * len(slim), start, end, apart, 0.75 * big**0.5, 1.35 * big**0.5, HALF, EYE, aspen, 12, 0.5, 0.05), 0.9 * big**0.5, 1.5 * big**0.5, age)
+    near = h.varied(h.wild(h.conifers(1, ("fir",)), 3, 1, 0.05, 0.16), greens)
+    far = h.varied(h.wild(h.thin(h.conifers(2, ("fir",)), 0.4), 4, 1, 0.05, 0.16), greens)
+    for name, start, end, apart in (("near", 180, 1500, 4.3), ("mid", 1500, 4000, 5.2), ("far", 4000, 7500, 7.0)):
+        big = apart / 4.3
+        for kinds, which in ((slim, lambda x, y, z: aspen(x, y, z) * (1 - green_yet(x, y))), (late, lambda x, y, z: aspen(x, y, z) * green_yet(x, y))):
+            h.slim(h.grow(land, name + " aspens", kinds, [1] * len(kinds), start, end, apart, 0.85 * big**0.5, 1.5 * big**0.5, HALF, EYE, which, 12, 0.8, 0.05), 0.85 * big**0.5, 1.25 * big**0.5, age)
         kinds, share = (near, [6, 6, 6, 1] * 3) if start < 1000 else (far, [8, 8, 8, 8, 1] * 3)
-        h.slim(h.grow(land, name + " spruces", kinds, share, start, end, apart * 1.15, 0.45 * big**0.5, 1.25 * big**0.5, HALF, EYE, spruce, 20, 0.6), 0.6, 0.95, age)
+        h.slim(h.grow(land, name + " spruces", kinds, share, start, end, apart * 1.15, 0.45 * big**0.5, 1.25 * big**0.5, HALF, EYE, spruce, 20, 0.6), 0.85, 1.35, age)
 
 if h.light == "night":
     kit.sky("kloppenheim_02_puresky", 70, 30, 2.0, (0.98, 1.0, 0.98), 0.12)

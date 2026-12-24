@@ -67,10 +67,10 @@ def thin(things, share):
     return things
 
 
-def wild(things, each, dead=0):
+def wild(things, each, dead=0, broken=0.3, tip=0.42):
     """Mountain trees out of a few scanned forest ones, which are bare for half their trunk: `each` new ones from every
     scan, in their skirts to the ground, the firs true cones, thinned on one side, bitten into, bent or broken off
-    short; and `dead` ones with the needles gone. Each keeps its bark and twigs as scanned."""
+    short; and `dead` ones with the needles gone. Each keeps its bark and twigs as scanned. `broken`: how many have lost their tops; `tip`: how wide the top is, 0.15 for the spires of high mountains."""
     out = []
     for o in things:
         n = len(o.data.vertices)
@@ -88,11 +88,11 @@ def wild(things, each, dead=0):
             bare = rng.uniform(0.26, 0.42) if fir else rng.uniform(0.08, 0.30)
             p[:, 2] = (p[:, 2] - bare * tall) / (1 - bare)
             up = np.clip(p[:, 2] / tall, 0, 1)
-            shape = shape * (np.interp(up, [0, 0.12, 0.6, 1], [1.25, 1.42, 0.86, 0.42]) if fir else np.interp(up, [0, 0.3, 0.75, 1], [0.9, 1.25, 1.05, 0.6]))
+            shape = shape * (np.interp(up, [0, 0.12, 0.6, 1], [1.25, 1.42, 0.5 + 0.86 * tip, tip]) if fir else np.interp(up, [0, 0.3, 0.75, 1], [0.9, 1.25, 1.05, 0.6]))
             p[:, :2] *= np.clip(shape * rng.uniform(0.72, 1.02), 0.25, 1.7)[:, None] ** np.clip(wide / 0.35, 0, 1)[:, None]
             lean = rng.normal(0, 0.05 * tall, 2)
             p[:, :2] += lean * up[:, None] ** 2
-            cut = rng.uniform(0.72, 0.9) if rng.random() < 0.3 else 2.0
+            cut = rng.uniform(0.72, 0.9) if rng.random() < broken else 2.0
             p[:, 2] = np.where(up > cut, cut * tall + (p[:, 2] - cut * tall) * 0.12, p[:, 2])
             c.data.vertices.foreach_set("co", p.ravel())
             c.data.update()
@@ -130,41 +130,74 @@ def recolour(things, colour, value, tint=(1, 1, 1)):
                     t.links.new(dye.outputs[2], socket)
 
 
-def aspens(crowns, tall=12.0):
-    """Aspens, a metre of them to a metre: a scanned crown drawn up slim over a pale stem that shows below it. Two from
-    each crown, one full and one spare."""
-    import bmesh
+def aspens(colours, tall=12.0, each=14, leaves=5200, leaf=0.21):
+    """`each` different aspens about `tall` metres high, grown here: a pale stem, and on it a dozen boughs, each a lump of
+    small tilted sprays of leaves that catch the sun on one side and shade each other on the other. Meant for 150 metres
+    and more. `colours`: every tree takes its own between these; every spray strays a little from its tree."""
     import bpy
 
-    bark = bpy.data.materials.new("aspen bark")
-    bark.use_nodes = True
-    bark.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.42, 0.40, 0.34, 1)
-    bark.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.8
+    def paint(name):
+        m = bpy.data.materials.new(name)
+        m.use_nodes = True
+        return m, m.node_tree.nodes, m.node_tree.links.new, m.node_tree.nodes["Principled BSDF"]
+
+    bark, _, _, body = paint("aspen bark")
+    body.inputs["Base Color"].default_value, body.inputs["Roughness"].default_value = (0.36, 0.345, 0.29, 1), 0.8
+    crown, nodes, link, body = paint("aspen leaves")
+    one, spray, ramp, vary = (nodes.new("ShaderNode" + k) for k in ("ObjectInfo", "NewGeometry", "ValToRGB", "HueSaturation"))
+    stops = ramp.color_ramp.elements
+    while len(stops) < len(colours):
+        stops.new(0.5)
+    for k, c in enumerate(colours):
+        stops[k].position, stops[k].color = k / max(1, len(colours) - 1), (*c, 1)
+    bright = nodes.new("ShaderNodeMapRange")
+    bright.inputs[3].default_value, bright.inputs[4].default_value = 0.62, 1.30
+    link(one.outputs["Random"], ramp.inputs[0])
+    link(spray.outputs["Random Per Island"], bright.inputs[0])
+    link(bright.outputs[0], vary.inputs["Value"])
+    link(ramp.outputs[0], vary.inputs["Color"])
+    link(vary.outputs[0], body.inputs["Base Color"])
+    body.inputs["Roughness"].default_value, body.inputs["Specular IOR Level"].default_value = 0.6, 0.2
+    through, both = nodes.new("ShaderNodeBsdfTranslucent"), nodes.new("ShaderNodeMixShader")
+    both.inputs[0].default_value = 0.30  # an aspen's leaves glow when the sun is behind them
+    link(vary.outputs[0], through.inputs[0])
+    link(body.outputs[0], both.inputs[1])
+    link(through.outputs[0], both.inputs[2])
+    link(both.outputs[0], nodes["Material Output"].inputs[0])
     out = []
-    for o in crowns:
-        for wide, low in ((0.34, 0.30), (0.24, 0.42)):
-            c = o.copy()
-            c.data = o.data.copy()
-            co = np.empty(len(c.data.vertices) * 3, "f4")
-            c.data.vertices.foreach_get("co", co)
-            co = co.reshape(-1, 3)
-            a, b = co.min(0), co.max(0)
-            up = (co[:, 2] - a[2]) / (b[2] - a[2])
-            co[:, :2] = (co[:, :2] - (a + b)[:2] / 2) / max(b[:2] - a[:2]) * tall * wide * np.interp(up, [0, 0.35, 0.75, 1], [0.55, 1.0, 0.85, 0.35])[:, None]
-            co[:, 2] = tall * (low + (1 - low) * up)
-            c.data.vertices.foreach_set("co", co.ravel())
-            c.data.materials.append(bark)
-            m = bmesh.new()
-            m.from_mesh(c.data)
-            had = len(m.faces)
-            bmesh.ops.create_cone(m, segments=6, radius1=tall * 0.013, radius2=tall * 0.006, depth=tall * 0.8)
-            m.verts.ensure_lookup_table()
-            m.faces.ensure_lookup_table()
-            for f in m.faces[had:]:
-                f.material_index = len(c.data.materials) - 1
-            bmesh.ops.translate(m, vec=(0, 0, tall * 0.4), verts=list({v for f in m.faces[had:] for v in f.verts}))
-            m.to_mesh(c.data)
-            m.free()
-            c.scale, c.rotation_euler, c.parent = (1, 1, 1), (0, 0, 0), None
-            out.append(c)
+    for t in range(each):
+        low, wide, boughs = rng.uniform(0.18, 0.52), rng.uniform(0.075, 0.165), rng.integers(9, 18)
+        full = int(leaves * (rng.uniform(0.18, 0.4) if t % 4 == 3 else rng.uniform(0.65, 1.0)) * (wide / 0.14))  # one in four has lost most of its leaves
+        up = np.sort(rng.uniform(0, 1, boughs))
+        girth = wide * np.sin(np.pi * (0.20 + 0.76 * up)) ** 0.7
+        turn = 2.4 * np.arange(boughs) + rng.uniform(-0.5, 0.5, boughs)
+        off = girth * rng.uniform(0.35, 0.85, boughs)
+        middle = np.stack([off * np.cos(turn), off * np.sin(turn), low + 0.04 + (0.90 - low) * up], -1) * tall
+        size = tall * girth * rng.uniform(0.40, 0.95, boughs)
+        of = rng.choice(boughs, full, p=size**2 / np.sum(size**2))
+        way = rng.normal(size=(full, 3))
+        way /= np.linalg.norm(way, axis=1, keepdims=True)
+        at = middle[of] + way * (size[of] * rng.uniform(0.55, 1.05, full) ** 0.5)[:, None] * (1, 1, 1.15)
+        face = way + rng.normal(size=(full, 3)) * 0.55  # turned mostly outward, as leaves are
+        a = np.cross(face, rng.normal(size=(full, 3)))
+        a /= np.linalg.norm(a, axis=1, keepdims=True)
+        b = np.cross(face, a)
+        b /= np.linalg.norm(b, axis=1, keepdims=True)
+        w = (leaf * rng.uniform(0.6, 1.4, full))[:, None] / 2
+        verts = np.stack([at - a * w, at - b * w * 0.7, at + a * w, at + b * w * 0.7], 1).reshape(-1, 3)
+        n, ring = len(verts), np.arange(5) / 5 * math.tau
+        bend = rng.normal(0, 0.02, 2) * tall
+        stem = np.concatenate([np.stack([np.cos(ring) * r + bend[0] * z * z, np.sin(ring) * r + bend[1] * z * z, np.full(5, z * tall)], -1) for z, r in ((0, 0.011 * tall), (0.45, 0.008 * tall), (0.9, 0.003 * tall))])
+        # limbs, from the stem up to the middle of every bough
+        root = np.stack([bend[0] * (middle[:, 2] / tall - 0.10) ** 2, bend[1] * (middle[:, 2] / tall - 0.10) ** 2, middle[:, 2] - 0.10 * tall], -1)
+        side = np.stack([-np.sin(turn), np.cos(turn), 0 * turn], -1) * tall * 0.0028
+        limbs = np.stack([root - side, root + side, middle + side * 0.4, middle - side * 0.4], 1).reshape(-1, 3)
+        faces = [*np.arange(n).reshape(-1, 4).tolist(), *[[n + 5 * r + k, n + 5 * r + (k + 1) % 5, n + 5 * r + 5 + (k + 1) % 5, n + 5 * r + 5 + k] for r in range(2) for k in range(5)], *(np.arange(4 * boughs).reshape(-1, 4) + n + 15).tolist()]
+        m = bpy.data.meshes.new(f"aspen {t}")
+        m.from_pydata(np.concatenate([verts, stem, limbs]).tolist(), [], faces)
+        m.materials.append(crown)
+        m.materials.append(bark)
+        m.polygons.foreach_set("material_index", np.r_[np.zeros(full, "i4"), np.ones(10 + boughs, "i4")])
+        m.update()
+        out.append(bpy.data.objects.new(f"aspen {t}", m))
     return out

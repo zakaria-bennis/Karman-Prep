@@ -71,7 +71,7 @@ class Land:
     def aerial(self, name, soften=9.0):
         """The ground photographed from the air (heights-land.py ... photo) with that day's sun taken out: shade is lifted
         over `soften` metres. Gives look(x, y) -> red, green, blue, how green a spot is (above 0.15: leaves) and how
-        uneven (crowns: above 0.3, a meadow: 0.1), and writes the picture Paint.above() lays."""
+        uneven (crowns: above 0.3, a meadow: 0.1), how green its whole stand is (leaf woods above needle woods), and writes the picture Paint.above() lays."""
         from PIL import Image
 
         root = f"{kit.ASSETS}/{name}/photo"
@@ -86,13 +86,14 @@ class Land:
         self.box, self.even = box, root + "-even.png"
         raw = np.log(dim)
         rough = np.sqrt(np.maximum(gaussian_filter(raw**2, 7 / step) - gaussian_filter(raw, 7 / step) ** 2, 0))
-        every = np.dstack([c, (infra - red) / (infra + red + 1), rough]).astype("f4")
+        leaves = (infra - red) / (infra + red + 1)
+        every = np.dstack([c, leaves, rough, gaussian_filter(leaves, 12 / step)]).astype("f4")
 
         def look(x, y):
             b, x, y = self.b, np.asarray(x, "f8"), np.asarray(y, "f8")
             e, n = self.east + y * math.sin(b) + x * math.cos(b), self.north + y * math.cos(b) - x * math.sin(b)
             at = [(box["north"] - n) / step - 0.5, (e - box["west"]) / step - 0.5]
-            return np.stack([map_coordinates(every[..., k], at, order=1, mode="nearest") for k in range(5)], -1)
+            return np.stack([map_coordinates(every[..., k], at, order=1, mode="nearest") for k in range(6)], -1)
 
         return look
 
