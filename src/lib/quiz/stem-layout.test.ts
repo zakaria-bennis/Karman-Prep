@@ -369,3 +369,11 @@ it("reads notes with an empty line after each as one list", () => {
     items: ["One.", "Two.", "Three."],
   });
 });
+
+it("gives a label with a colon a line of its own", () => {
+  const blocks = layoutStem(
+    "Text 1: The island split.\nText 2: Buckley found an age.\nBased on the texts, what would the author of Text 2 most likely say?"
+  );
+  expect(blocks.map((b) => b.kind).filter((k) => k === "label")).toHaveLength(2);
+  expect(blocks.map((b) => ("text" in b ? b.text : ""))).toContain("Buckley found an age.");
+});

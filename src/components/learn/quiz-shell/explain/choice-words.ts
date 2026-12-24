@@ -47,7 +47,7 @@ export function joined(words: string, choice: string): string {
 
 /** A minus sign or a fraction disappears under a level line, so the line runs from corner to corner. */
 export const slanted = (words: string): boolean =>
-  /^[-−]\s?\d.{0,12}$/.test(words) ||
+  /^(?:[-−]\s?\d.{0,12}|1)$/.test(words) ||
   (words.length < 40 &&
     (/\\d?frac|[\p{L}\d)]\s?\/\s?[\p{L}\d(]/u.test(words) ||
       /(?:^|[^\p{L}])[-−]\s?[\d.a-z\\(]/u.test(words)) &&

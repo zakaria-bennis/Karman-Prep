@@ -224,9 +224,9 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
       {shown.map(({ letter, choice_text }) => {
         const failing = fails(letter);
         const all = newsOf(letter);
-        // of a short expression the row has all, in the first piece's color: "5x" is not choice A
+        // of a short expression the row has all, unless its pieces differ in color: "5x" is not choice A
         const news =
-          !failing && all.length && shortMath(choice_text)
+          !failing && new Set(all.map((n) => n.tone)).size === 1 && shortMath(choice_text)
             ? [{ ...all[0], words: choice_text, at: { start: 0, end: choice_text.length } }]
             : all;
         // "a secret." is quoted without its period

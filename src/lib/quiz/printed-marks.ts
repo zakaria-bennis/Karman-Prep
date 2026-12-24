@@ -12,7 +12,7 @@ function curlyMarks(text: string): string {
 }
 
 const UNITS =
-  "(?:cm|mm|km|kWh|kW|MW|GW|(?:kilo|mega|giga|tera)watts?(?:-hours?)?|ft|kg|mg|mL|m|g|L|TeV|(?:centi|kilo|milli)?(?:meter|gram)s?|seconds?|minutes?|hours?|cups?|quarts?|values?)[²³]?(?![\\p{L}\\p{N}])";
+  "(?:cm|mm|km|pC|(?:pico|nano|micro)[a-z]{3,8}s?|kWh|kW|MW|GW|(?:kilo|mega|giga|tera)watts?(?:-hours?)?|ft|kg|mg|mL|m|g|L|TeV|(?:centi|kilo|milli)?(?:meter|gram)s?|seconds?|minutes?|hours?|cups?|quarts?|values?)[²³]?(?![\\p{L}\\p{N}])";
 const AFTER_NUMBER = new RegExp(`(?<=\\d) (?=${UNITS})`, "gu");
 /** " cm" right after a typeset number. */
 export const UNIT_AFTER = new RegExp(`^ ${UNITS}`, "u");
@@ -23,6 +23,11 @@ const wholeNames = (text: string): string =>
     .replace(/(?<![\p{L}\p{N}.])(\p{Lu}\.) (?=\p{Ll}{3})/gu, "$1\u00a0")
     // "J. Kenji", "January 17"
     .replace(/(?<=(?:^|[\s(“"])\p{Lu}\.) (?=\p{Lu}\p{Ll}+[ -]\p{Lu})/gu, "\u00a0")
+    // "George E. Bentley", "P.F. MacNeilage"
+    .replace(
+      /(?<=\p{Lu}\p{Ll}+ \p{Lu}\.|(?<!\p{L})(?:\p{Lu}\.){2}) (?=\p{Lu}\p{Ll}{2})/gu,
+      "\u00a0"
+    )
     .replace(
       /\b(January|February|March|April|May|June|July|August|September|October|November|December) (?=\d{1,2}(?!\d))/g,
       "$1\u00a0"

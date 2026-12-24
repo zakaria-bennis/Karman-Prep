@@ -111,23 +111,27 @@ function Blank({ close, next }: { close: boolean; next: boolean }) {
   const fill = useContext(BlankFillContext);
   if (fill)
     return (
-      <span
-        data-blank-fill={fill.tone}
-        style={{
-          marginLeft: close ? "0.25em" : undefined,
-          marginRight: next ? "0.25em" : undefined,
-          borderBottom: "2px solid currentColor",
-          // a little of the text's own ink, so that a word on light glass is dark enough to read
-          color: `color-mix(in srgb, var(--quiz-${fill.tone === "good" ? "correct" : "wrong"}) 80%, var(--quiz-text))`,
-          fontWeight: 700,
-          // the line under it ends with the last word of each line
-          whiteSpace: fill.text.length < 13 ? "nowrap" : "normal",
-        }}
-      >
-        {fill.text
-          .split(/(?:<i>|\[\[i\]\])(.*?)(?:<\/i>|\[\[\/i\]\])/)
-          .map((piece, i) => (i % 2 ? <i key={i}>{printedMarks(piece)}</i> : printedMarks(piece)))}
-      </span>
+      <>
+        {close && " "}
+        <span
+          data-blank-fill={fill.tone}
+          style={{
+            borderBottom: "2px solid currentColor",
+            // a little of the text's own ink, so that a word on light glass is dark enough to read
+            color: `color-mix(in srgb, var(--quiz-${fill.tone === "good" ? "correct" : "wrong"}) 80%, var(--quiz-text))`,
+            fontWeight: 700,
+            // the line under it ends with the last word of each line
+            whiteSpace: fill.text.length < 13 ? "nowrap" : "normal",
+          }}
+        >
+          {fill.text
+            .split(/(?:<i>|\[\[i\]\])(.*?)(?:<\/i>|\[\[\/i\]\])/)
+            .map((piece, i) =>
+              i % 2 ? <i key={i}>{printedMarks(piece)}</i> : printedMarks(piece)
+            )}
+        </span>
+        {next && " "}
+      </>
     );
   return (
     <span

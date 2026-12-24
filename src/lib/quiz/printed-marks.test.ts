@@ -14,8 +14,7 @@ describe("printedMarks", () => {
   });
   it("keeps a species' name whole, and nothing else", () => {
     expect(printedMarks("the ant P. ohioensis")).toBe("the ant P.\u00a0ohioensis");
-    for (const t of ["the U.S. government", "Angel J. Torres", "vitamin D. The"])
-      expect(printedMarks(t)).toBe(t);
+    for (const t of ["the U.S. government", "vitamin D. The"]) expect(printedMarks(t)).toBe(t);
   });
 });
 
@@ -117,4 +116,10 @@ it("keeps a name with its initial, a day with its month, and a short hyphen whol
 
 it("keeps a square unit with its number", () => {
   expect(printedMarks("an area of 30 cm² or 81 mm²")).toBe("an area of 30\u00a0cm² or 81\u00a0mm²");
+});
+
+it("keeps a surname with the initials before it", () => {
+  expect(printedMarks("by George E. Bentley")).toContain("E.\u00a0Bentley");
+  expect(printedMarks("P.F. MacNeilage")).toContain("P.F.\u00a0MacNeilage");
+  expect(printedMarks("in the U.S. The law")).toContain("U.S.");
 });
