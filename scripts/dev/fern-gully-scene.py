@@ -1,10 +1,10 @@
-"""Fern gully: low among ferns in a wet green cleft, mossy rock on both sides, beeches and hazels leaning over and the
+"""Fern gully: low among ferns in a wet green cleft, mossy rock on both sides, foxgloves in flower, hazels leaning over and the
 sun coming down through their leaves; by night only the moon finds its way in. Every leaf is a photograph of a real one.
 
     python scripts/dev/places/assets.py 2k pine_tree_01 fern_02 rock_moss_set_01 rock_moss_set_02 moss_01 mossy_rock dead_tree_trunk_02 \\
         root_cluster_01 leaves_forest_ground shrub_02 celandine_01 grass_medium_01 dry_branches_medium_01 \\
         jolcham_oak_bark_01 trident_maple_bark kloppenheim_06_puresky
-    (and from ambientCG, unpacked beside them: LeafSet004 009 011 014 016 018 023 024 025 029)
+    (and from ambientCG, unpacked beside them: LeafSet003 004 009 011 014 016 018 023 024 025 029)
     python scripts/dev/fern-gully-scene.py day /tmp/day.exr 2560 1600 192      (then night, then where)
     PLACE_STARS=44:90:20:0.045:-18 python scripts/dev/places/plate.py fern-gully /tmp/day.exr /tmp/night.exr 0.95 9 35
 """
@@ -18,6 +18,10 @@ here = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("trees", os.path.join(here, "woods-trees.py"))
 trees = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(trees)
+spec = importlib.util.spec_from_file_location("flowers", os.path.join(here, "woods-flowers.py"))
+flowers = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(flowers)
+flowers.trees = trees
 woods, bpy = trees.woods, trees.bpy
 kit, rng = woods.kit, woods.rng
 
@@ -59,6 +63,10 @@ grouped = lambda x, y: np.clip((np.abs(x - middle(y)) - 0.35) / 1.0, 0.06, 1) * 
 woods.strew("ferns", ferns, land, 4200, (-20, 20, 1.5, 55), (0.5, 2.0), None, grouped, 0.0, 0.18)
 for k, (x, y, s, turn) in enumerate(((-1.9, 2.5, 1.9, 0.3), (-1.0, 2.1, 1.2, 2.2), (1.7, 2.3, 1.8, 1.0), (2.5, 3.1, 2.0, 4.0), (-2.7, 3.6, 2.1, 5.1))):
     woods.put(ferns[3 + 5 * k].copy(), x, y, float(land(x, y)), turn, s)
+spires = flowers.foxgloves(np.random.default_rng(6), (trees.leaves("LeafSet003", 0.24, 0.02), trees.sheet("LeafSet003", 0.75, 1.0, 0.4, 0.49), 1))
+for k, (x, y, s, turn) in enumerate(((1.5, 4.6, 1.0, 0.4), (1.9, 5.1, 0.9, 2.0), (2.3, 4.9, 1.05, 4.0), (1.2, 5.6, 0.75, 1.0), (2.9, 5.9, 1.0, 5.0), (-1.9, 6.4, 0.95, 3.0), (-2.3, 6.9, 1.05, 0.2), (-1.5, 7.2, 0.8, 1.7))):
+    woods.put(woods.again(spires[k % 6]), x, y, float(land(x, y)), turn, s)
+woods.strew("foxgloves", spires, land, 330, (-14, 14, 6, 34), (0.65, 1.15), None, lambda x, y: np.clip((np.abs(x - middle(y)) - 0.6) / 0.5, 0, 1) * np.clip(np.sin(x * 0.9 + 1) + np.sin(y * 0.7), 0, 1), 0.0, 0.06)
 woods.strew("shrubs", woods.every("shrub_02", "LOD1"), land, 110, (-18, 18, 5, 50), (0.7, 1.3), None, wall, 0.05)
 
 MOSS = (0.24, 0.34, 0.11)  # what shows between the strands is as dark as they are
@@ -119,16 +127,16 @@ for m in list(bpy.data.materials):
     if m.use_nodes and any(k in m.name for k in ("rock_moss", "dead_tree", "root_cluster")):
         woods.whiten(m, 0.05, 0.5, 0.4, MOSS, "mossy_rock")
 woods.grade("trunk", 1.0, 0.95, (0.95, 1.0, 0.88), own=0.3)
-woods.grade("fern_02", 0.95, 0.9, (0.97, 1.0, 0.66), own=0.4)
+woods.grade("fern_02", 1.15, 0.9, (0.97, 1.0, 0.66), own=0.4)
 woods.grade("dry_branches", 0.42, 0.8, (1, 0.92, 0.8))
 woods.grade("moss_01", 1.5, 0.9, (0.97, 1.0, 0.7))
 woods.grade("grass_medium", 0.7, 0.85, (0.9, 1.0, 0.65))
 
 if light == "night":
-    woods.moonlit(18, 48)
+    woods.moonlit(38, 46)
 else:
-    kit.sky("kloppenheim_06_puresky", 18, 50, 0.0, (1, 1, 1), 1.0)
-    woods.lamp(18, 50, 105, (1, 0.90, 0.70), 0.5)
+    kit.sky("kloppenheim_06_puresky", 38, 46, 0.0, (1, 1, 1), 1.8)
+    woods.lamp(38, 46, 125, (1, 0.90, 0.70), 0.5)
 woods.corner()
 woods.steady()
 woods.lens(HALF, 5)

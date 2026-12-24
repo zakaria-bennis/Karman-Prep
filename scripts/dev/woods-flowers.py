@@ -334,3 +334,48 @@ def chains(r, kinds=9, long=(0.32, 0.62)):
         made.append(painted(f"chain {k}", parts, petal))
     print("chains", kinds, len(made[0].data.polygons), "faces each", flush=True)
     return made
+
+
+def foxgloves(r, leaf, kinds=6, high=(0.8, 1.45), pink=(0.55, 0.16, 0.38)):
+    """Foxgloves: a tall stem, long bells down one side of it, open below and still in bud above, and a ring of leaves
+    (`leaf` as a sheet for trees.fallen) at the foot."""
+    petal, made = bpy.data.materials.get("foxglove") or silk("foxglove", 0.45, 0.3), []
+    rows, columns = 9, 20
+    t, a = np.meshgrid(np.linspace(0, 1, rows), np.linspace(0, math.tau, columns, endpoint=False), indexing="ij")
+    for k in range(kinds):
+        tall, way, bow, parts, blades = r.uniform(*high), r.uniform(0, math.tau), r.normal(0, 0.07, 2), [], []
+        path = lambda s: np.array([bow[0] * s * s, bow[1] * s * s, s]) * tall  # noqa: B023, E731
+        v, f, _ = trees.tube(np.array([path(s) for s in np.linspace(-0.03, 1, 12)]), np.linspace(0.0065, 0.0016, 12), 7, 1.0)
+        parts.append((v, f, (0.14, 0.20, 0.08)))
+        tone, count = np.array(pink) * r.uniform(0.8, 1.2), int(tall * 30)
+        for i in range(count):
+            s = 0.42 + 0.57 * (i / count) ** 0.9
+            ripe = np.clip((0.97 - s) * 3.2, 0.12, 1)
+            round_ = way + r.normal(0, 0.75)
+            long = 0.050 * (0.25 + 0.75 * ripe) * r.uniform(0.9, 1.1)
+            lip = 0.10 * np.cos(a - math.pi) * t**4
+            wide = long * (0.10 + 0.19 * np.minimum(t * 2.6, 1) ** 1.3 + 0.10 * t**5)
+            p = np.stack([wide * np.cos(a), wide * np.sin(a), long * (t + lip)], -1).reshape(-1, 3)
+            droop = -0.55 if ripe > 0.35 else 0.35
+            z = np.array([math.cos(round_), math.sin(round_), droop])
+            z /= np.linalg.norm(z)
+            x = np.array([0, 0, 1.0]) - z * z[2]
+            x /= np.linalg.norm(x)
+            turn = np.stack([x, np.cross(z, x), z])
+            colour = tone * (0.75 + 0.35 * t[..., None]) + np.array([0.20, 0.22, 0.18]) * np.clip(1 - ripe * 1.4, 0, 1)
+            colour = colour + (np.array([0.62, 0.46, 0.55]) - colour) * (0.45 * np.clip(np.cos(a), 0, 1) ** 2)[..., None]
+            parts.append((path(s) + z * 0.006 + p @ turn, sheet_of(rows, columns, True), np.clip(colour, 0.02, 0.9).reshape(-1, 3)))
+            v, f, _ = trees.tube(np.array([path(s), path(s) + z * 0.012]), np.array([0.0035, 0.0055]), 6, 1.0)
+            parts.append((v, f, (0.13, 0.21, 0.07)))
+        for i in range(15):
+            low, turn_ = 0.36 * max(i - 8, 0) / 7, i * 2.4
+            out = np.array([math.cos(turn_), math.sin(turn_), 0.45 + low])
+            out /= np.linalg.norm(out)
+            face = np.array([0, 0, 1.0]) - out * out[2]
+            face /= np.linalg.norm(face)
+            flat, uv, tris = leaf[0][r.integers(len(leaf[0]))]
+            v = trees.bent(flat * [0.85, 1], r, 0.8) * r.uniform(0.7, 1.15) * (1 - low)
+            blades.append((path(low) + v @ np.stack([np.cross(out, face), out, face]), uv, tris, r.uniform(size=3)))
+        made.append(trees.joined(f"foxglove {k}", [painted(f"spire {k}", parts, petal), trees.surface_of(f"foxglove leaves {k}", blades, leaf[1])]))
+    print("foxgloves", kinds, len(made[0].data.polygons), "faces each", flush=True)
+    return made

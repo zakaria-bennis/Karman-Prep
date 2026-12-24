@@ -18,6 +18,10 @@ here = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("trees", os.path.join(here, "woods-trees.py"))
 trees = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(trees)
+spec = importlib.util.spec_from_file_location("flowers", os.path.join(here, "woods-flowers.py"))
+flowers = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(flowers)
+flowers.trees = trees
 woods, bpy = trees.woods, trees.bpy
 kit, rng = woods.kit, woods.rng
 
@@ -106,12 +110,20 @@ fallen = [woods.put(woods.every("tree_stump_01", "stump_01")[0], 2.5, 7.4, float
 fallen.append(woods.put(woods.every("dead_tree_trunk_02", "LOD1")[0], -1.2, 11.5, float(land(-1.2, 11.5)) - 0.12, 0.5, 1.2))
 trees.clothe("moss on wood", fallen, plump + dull, 2600, r, (0, 0, 1), 0.15, (0.4, 0.9))
 ferns = trees.fernery(np.random.default_rng(3), 20)
+# wood anemones, white, where the light gets down
+petal, star = flowers.silk("anemone", 0.5, 0.2), []
+for k in range(8):
+    way, tall = r.uniform(0, 6.3), r.uniform(0.09, 0.15)
+    top = np.array([0.25 * tall * np.cos(way), 0.25 * tall * np.sin(way), tall])
+    stalk = trees.tube(np.array([[0, 0, -0.01], top * [0.3, 0.3, 0.6], top]), np.full(3, 0.0011), 4, 1.0)
+    star.append(flowers.painted(f"anemone {k}", [(stalk[0], stalk[1], (0.16, 0.16, 0.06)), *flowers.placed(flowers.saucer(r, 0.034, 0.05, int(r.integers(6, 8))), top, top + [0, 0, 0.1], r)], petal))
+woods.strew("anemones", star, land, 5200, (-14, 14, 2.4, 30), (0.8, 1.3), None, some(1, 3), 0.0, 0.2)
 woods.strew("ferns", ferns, land, 420, (-30, 30, 4.2, 60), (0.4, 1.15), None, lambda x, y: np.clip(np.sin(x * 0.8) * np.sin(y * 0.5) * 2, 0, 1), 0.0, 0.25)
 woods.strew("tufts", woods.every("grass_medium_01", "LOD1"), land, 1300, (-26, 26, 2.2, 46), (0.4, 1.2), None, lambda x, y: np.clip(np.sin(x * 0.7 + 1) + np.sin(y * 0.6), 0, 1), 0.0, 0.2)
 small = [o for o in woods.every("celandine_01", "LOD1") if "geo" not in o.name]
 woods.strew("celandine", small, land, 900, (-18, 18, 2.2, 26), (0.5, 1.1), None, lambda x, y: np.clip(np.sin(x * 1.1 + 3) * np.sin(y * 0.8) * 2, 0, 1), 0.0, 0.2)
 woods.strew("bark", woods.every("bark_debris_01", "LOD1"), land, 900, (-16, 16, 2.0, 28), (0.3, 1.1), None, None, -0.012, 0.25)
-woods.strew("twigs", woods.every("dry_branches_medium_01", ("_a", "_b", "_c")), land, 800, (-18, 18, 2.2, 30), (0.2, 1.1), None, None, -0.012, 0.25)
+woods.strew("twigs", woods.every("dry_branches_medium_01", ("_a", "_b", "_c")), land, 260, (-18, 18, 3.4, 30), (0.2, 0.7), None, None, -0.012, 0.25)
 for m in list(bpy.data.materials):  # moss lies on whatever has faced the sky long enough
     if m.use_nodes and any(k in m.name for k in ("stump", "dead_tree", "root_cluster", "rock_moss")):
         woods.whiten(m, 0.05, 0.45, 0.35, MOSS, "mossy_rock")
@@ -125,7 +137,7 @@ woods.grade("fern_02", 0.85, 0.9, (0.95, 1.0, 0.66))
 if light == "night":
     woods.moonlit(44, 44)
 else:
-    kit.sky("kloppenheim_06_puresky", 44, 48, 0.0, (1, 1, 1), 1.1)
+    kit.sky("kloppenheim_06_puresky", 44, 48, 0.0, (1, 1, 1), 1.8)
     woods.lamp(44, 44, 125, (1, 0.93, 0.80), 0.5)
 woods.corner()
 woods.steady()
