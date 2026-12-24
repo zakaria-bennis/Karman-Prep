@@ -155,6 +155,10 @@
   -webkit-user-select: text;
   user-select: text;
 }
+/* over a question's first line there is room for one line (AnnotationLayer, placeMenu) */
+.note[rows="1"] {
+  min-height: 42px;
+}
 .note::placeholder {
   color: var(--quiz-text-muted);
 }

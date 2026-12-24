@@ -36,10 +36,6 @@ const STORAGE: [string, string][] = [
   ["karman-site-theme", "Your light or dark choice on the website, if you picked one."],
   ["karman-portal-mode", "Your light or dark choice in the portal, copied from your account."],
   [
-    "karman-place",
-    "Which place your last visit to the portal opened on, so the next opens on another.",
-  ],
-  [
     "karman-apply",
     "Your answers while you fill in an application to teach, so a refresh doesn't lose them. Gone when you send it or close the tab.",
   ],

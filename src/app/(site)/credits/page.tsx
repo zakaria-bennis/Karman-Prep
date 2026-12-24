@@ -6,7 +6,7 @@ import { litFonts } from "@/components/site/home/fonts";
 import { pageMeta } from "@/components/site/meta";
 import { ROUTES } from "@/components/site/routes";
 import { CC_BY, PLACE_CREDITS, SURVEYS, type Survey } from "@/lib/places/credits";
-import { PLACE_NAMES } from "@/lib/places/visit";
+import { PLACE_NAMES } from "@/lib/places/today";
 
 export const metadata = pageMeta(
   ROUTES.credits,
