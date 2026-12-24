@@ -334,9 +334,10 @@ for k, ((px, py), size) in enumerate(zip(at, wide)):
         f.scale, f.rotation_euler = (lily.uniform(0.85, 1.25),) * 3, (*lily.normal(0, 0.16, 2), lily.uniform(0, math.tau))
 
 s.focus(9.0, 9.0)
+# kloofendal_48d_large: Poly Haven's Kloofendal 48d Partly Cloudy (Pure Sky) at 8k, for clouds that stay sharp
 s.light_up(
     light,
-    ("kloofendal_48d_partly_cloudy_puresky", SUN, 13, 9.0, (1, 0.74, 0.46), 1.5),
+    ("kloofendal_48d_large", SUN, 13, 9.0, (1, 0.74, 0.46), 1.5),
     ("qwantani_moonrise_puresky", MOON, 26, 6.0, (1, 1, 1), 0.3),
 )
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")
