@@ -25,13 +25,15 @@ export function whenMoved(pane: HTMLElement, ignore: HTMLElement | null, moved: 
   let frame = 0;
   let still = 0;
   let was = places();
-  let told = was;
+  /** Where the marks were last drawn; the first time, once everything has arrived. */
+  let told: string | null = null;
   const look = () => {
     const now = places();
     still = now === was && !drawing() ? still + 1 : 0;
     was = now;
-    // still for a moment: the marks are drawn where things have come to rest
-    if (still === 2 && now !== told) {
+    // Still for a moment: the marks are drawn where things have come to rest. The first time the moment is
+    // longer, since a figure starts to draw itself in a little after the page is there.
+    if (still === (told === null ? FRAMES - 1 : 2) && now !== told) {
       told = now;
       moved();
     }

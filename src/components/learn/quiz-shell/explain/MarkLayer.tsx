@@ -76,7 +76,8 @@ export function MarkLayer() {
   const q = explained?.q;
   useLayoutEffect(() => {
     const el = pane();
-    if (!el || !guide || !q) return setLit([]);
+    // nothing is lit until the page has come to rest: a table still drawing itself in moves the words
+    if (!el || !guide || !q || !tick) return setLit([]);
     setLit(
       Object.entries(guide.parts)
         .map(([id, part]): Lit => {
