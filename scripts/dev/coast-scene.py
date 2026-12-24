@@ -56,7 +56,9 @@ def survey():
 z_ = survey()
 wet = z_ < 0.55
 away = distance_transform_edt(wet).astype("f4")
-z_ = np.where(wet, -0.6 - 7 * (1 - np.exp(-away / 40)), z_)  # the survey stops at the water; its floor is ours
+inland = distance_transform_edt(~wet).astype("f4")
+z_ = np.where(wet, -0.6 - 7 * (1 - np.exp(-away / 40)), z_ - 2.6 * np.exp(-inland / 9))  # the survey stops at the water; its floor is
+# ours, and the shore runs down to it under fallen rocks
 z_ = z_ + 0.7 * np.clip(z_ - gaussian_filter(z_, 2.5), -2, 2)  # it rounds every edge off: some of that is given back
 z_ = spline_filter(z_.astype("f4"), 3).astype("f4")
 s_, c_ = math.sin(math.radians(LOOKS)), math.cos(math.radians(LOOKS))
@@ -78,18 +80,20 @@ n = h.facing(points)
 lie = n[..., 2]
 step = np.maximum(np.gradient(Y, axis=0), 0.02)
 bare = smooth(0.80, 0.62, lie + 0.05 * patches(X, Y, 14, 21) + 0.03 * patches(X, Y, 4, 22))
+bare = np.maximum(bare, smooth(6.5, 4.5, Z + 0.8 * patches(X, Y, 6, 23)))  # the spray lets nothing grow so low
 rock = sum(tall * h.laid(h.relief(what), points, n, wide) for tall, what, wide in ((2.6, "marble_cliff_03", 47), (1.5, "marble_cliff_05", 19), (0.7, "marble_cliff_03", 8)))
 turf = 0.35 * patches(X, Y, 9, 5) + 0.13 * patches(X, Y, 2.6, 6) + 0.05 * patches(X, Y, 0.8, 7) * (Y < 60)
-q = points + n * (rock * bare)[..., None]
+q = points + n * (rock * bare * smooth(5, 16, Y))[..., None]
 q[..., 2] += turf * (1 - bare) * smooth(2, 7, Z)
-worn = smooth(1.0, 1.7, patches(X, Y, 16, 8) + 1.1 * smooth(0.93, 0.80, lie)) * (1 - bare)  # where the turf thins to earth
+worn = smooth(1.3, 2.0, patches(X, Y, 16, 8) + 1.1 * smooth(0.93, 0.80, lie)) * (1 - bare)  # where the turf thins to earth
 ground = coast.sheet("land", *(q[..., a] for a in range(3)), bare=bare, worn=worn, tide=np.clip(Z / 40, 0, 1))
 p = coast.Paint("land", dots=1024)
 grass = p.mix(0.5, p.scan("aerial_grass_rock", "diff", 5.3, 0.3), p.scan("aerial_grass_rock", "diff", 23, 1.2))
 grass = p.mix(1.0, grass, p.mix(p.ramp(p.scan("aerial_grass_rock", "disp", 61, 0.8), 0.35, 0.65), (0.36, 0.52, 0.22), (0.62, 0.62, 0.30)), "MULTIPLY")
-earth = p.tone(p.scan("gravelly_sand", "diff", 2.3), 0.9, 0.62)
+earth = p.mix(1.0, p.tone(p.scan("gravelly_sand", "diff", 2.3), 0.6, 0.62), (0.92, 0.84, 0.56), "MULTIPLY")
 c = p.mix(p.number("worn"), grass, earth)
 crag = p.mix(0.5, p.tone(p.scan("cliff_side", "diff", 23, 0.2, True), 0.32, 0.62), p.tone(p.scan("rock_face_03", "diff", 9, 0.9, True), 0.32, 0.66))
+crag = p.mix(1.0, crag, (0.90, 0.78, 0.56), "MULTIPLY")  # as brown as the scans that stand before it
 crack = p.mix(0.5, p.scan("cliff_side", "disp", 23, 0.2, True), p.scan("rock_face_03", "disp", 9, 0.9, True))
 crag = p.mix(1.0, crag, p.mix(p.ramp(crack, 0.25, 0.62), (0.32, 0.30, 0.28), (1.20, 1.15, 1.08)), "MULTIPLY")
 wash = p.sum("ADD", p.height(), p.sum("MULTIPLY", p.sum("SUBTRACT", crack, 0.5), 3.0))
@@ -149,12 +153,12 @@ for o in coast.SCANS.values():
 h.recolour(list(coast.SCANS.values()), 0.8, 0.95, (1.0, 0.97, 0.92))
 
 # rocks that came down, thickest along the water, and a few big ones standing in it
-low = np.nonzero((place[:, 2] < 3.5) & (place[:, 2] > -2.5) & (deep > 20) & (deep < 900))[0]
-low = low[rng.uniform(size=len(low)) < 0.55 * smooth(-0.3, 1.0, patches(place[low, 0], place[low, 1], 40, 31))]
+low = np.nonzero((place[:, 2] < 4.5) & (place[:, 2] > -2.5) & (deep > 20) & (deep < 900))[0]
+low = low[rng.uniform(size=len(low)) < 0.9 * smooth(-1.1, 0.7, patches(place[low, 0], place[low, 1], 40, 31))]
 stones = h.boulders(0.45, 0.42, (1.0, 0.95, 0.86))
 v = place[low] + np.stack([rng.normal(0, 1.5, len(low)), rng.normal(0, 1.5, len(low)), np.zeros(len(low))], -1)
 v[:, 2] = at(v[:, 0], v[:, 1])
-kit.scatter("fallen", stones, v, 0.5 + 0.8 * rng.pareto(1.8, len(v)).clip(0, 5), [1] * 5, 0.5)
+kit.scatter("fallen", stones, v, 0.45 + 0.75 * rng.pareto(1.7, len(v)).clip(0, 5.5), [1] * 5, 0.5)
 
 
 # ---- what grows: turf blade by blade near the eye, tufts and low bushes further off, flowers in drifts
@@ -196,8 +200,8 @@ sea.region(-260, 160, 20, 620, 0.25)
 gx, gy = np.meshgrid(np.arange(sea.WEST, sea.EAST, sea.CELL) + sea.CELL / 2, np.arange(sea.SOUTH, sea.NORTH, sea.CELL) + sea.CELL / 2)
 shore = np.stack([gx, gy, at(gx, gy, 1)], -1).reshape(-1, 3).astype("f4")
 swell = np.concatenate([sea.waves(((92, 0.20), (64, 0.13)), (0.80, -0.35), wind=0.022, longest=9.0), sea.waves(((41, 0.07), (27, 0.04)), (0.55, -0.8), wind=0.006, longest=14.0)])
-look = dict(shallow=(0.020, 0.13, 0.12), deep=(0.008, 0.060, 0.090), body=0.20, thick=0.5, airy=(0.30, 0.46, 0.45))
-water = Water([shore[shore[:, 2] > -0.6]], EYE, HALF, [0.0], swell, (-90, 40, 40, 260), kit.ASSETS, not fine, down=30, foam=dict(strong=3.4, reach=5.5, fade=0.20, churn=1.6), fine=(0.08, 0.20), look=look)
+look = dict(shallow=(0.020, 0.13, 0.12), deep=(0.008, 0.060, 0.090), body=0.20, thick=0.5, airy=(0.30, 0.46, 0.45), edge=(0.20, 0.62))
+water = Water([shore[shore[:, 2] > -0.6]], EYE, HALF, [0.0], swell, (-90, 40, 40, 260), kit.ASSETS, not fine, down=30, foam=dict(strong=2.1, reach=5.0, fade=0.11, churn=2.2), fine=(0.08, 0.20), look=look)
 
 if light == "night":
     coast.sky("belfast_sunset_puresky", -19, 4, 0.10, (1, 0.50, 0.24), 0.075, 40.0, (1.0, 0.80, 1.16), 1.12)
