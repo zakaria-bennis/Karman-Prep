@@ -4,7 +4,7 @@ every tree where it stands. The road and the car park are gone, and the river ru
 public/places/hot-spring/CREDITS.md names what it is made of.
 
     python scripts/dev/deserts-kit.py land hot-spring hot-spring-near; python scripts/dev/deserts-truth.py hot-spring
-    python scripts/dev/places/assets.py 4k aerial_grass_rock sandy_gravel_02; python scripts/dev/places/assets.py 1k fir_tree_01
+    python scripts/dev/places/assets.py 4k aerial_grass_rock sandy_gravel_02 rock_face_03; python scripts/dev/places/assets.py 1k fir_tree_01
     python scripts/dev/places/assets.py 2k kloppenheim_05_puresky rogland_moonlit_night
     for l in day night; do python scripts/dev/hot-spring-scene.py $l /tmp/spring/hot-spring-$l.exr 2560 1600 192; done
 """
@@ -23,7 +23,7 @@ import scene_kit as kit  # noqa: E402
 desert = importlib.import_module("deserts-kit")
 truth = importlib.import_module("deserts-truth")
 light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:6])
-EYE, PITCH, HALF = map(float, os.environ.get("VIEW", "34:-8.5:25").split(":"))
+EYE, PITCH, HALF = map(float, os.environ.get("VIEW", "34:-7.5:20").split(":"))
 kit.start()
 SPRING = (512858.0, 4930204.0)
 land = desert.Land("hot-spring", 512640, 4930025, 51)
@@ -48,9 +48,12 @@ gray = air @ np.array((0.21, 0.72, 0.07), "f4")
 lush = (air[..., 1] - 0.5 * (air[..., 0] + air[..., 2])) / (gray + 0.02)
 river = cv2.morphologyEx(((gray < 0.10) & (lush < 0.16) & (bed > 0)).astype("u1"), cv2.MORPH_CLOSE, np.ones((15, 15), "u1"))
 river = cv2.morphologyEx(river, cv2.MORPH_OPEN, np.ones((9, 9), "u1")) > 0
-dark = np.clip((0.085 - gray) / 0.05, 0, 1) * np.clip((lush - 0.02) / 0.12, 0, 1) * ~river
+dark = np.clip((0.135 - gray) / 0.07, 0, 1) * np.clip((lush - 0.05) / 0.12, 0, 1) * ~river
 crown = gaussian_filter(dark, 2.0)
-tops = (crown == maximum_filter(crown, 7)) & (crown > 0.24) & (made == 0)
+# on the white crust what is dark is a mat or a runnel, not a pine, unless it is a pine's own green
+white = cv2.GaussianBlur((gray > 0.36).astype("f4"), (0, 0), 14)
+crown = crown * np.clip(1.25 - 2.6 * white + 2.0 * np.clip(gaussian_filter(lush, 2.0) - 0.16, 0, 0.4), 0, 1)
+tops = (crown == maximum_filter(crown, 7)) & (crown > 0.20) & (made == 0)
 rows, cols = np.nonzero(tops)
 trees = np.stack([WEST + (cols + 0.5) * DOT, NORTH - (rows + 0.5) * DOT], -1)
 spread = gaussian_filter(dark, 5)[rows, cols]
@@ -75,15 +78,21 @@ def seen(field, x, y, order=1):
 
 # ---- the land
 fine = 1.25 if width > 2000 else 1.0 if width > 1200 else 0.6
-rows = np.r_[np.geomspace(4, 90, int(350 * fine))[:-1], np.arange(90, 700, 0.42 / fine), np.geomspace(700, 15000, int(900 * fine))]
+rows = np.r_[np.geomspace(4, 120, int(250 * fine))[:-1], np.arange(120, 640, 0.30 / fine), np.geomspace(640, 15000, int(900 * fine))]
 y, across = np.meshgrid(rows, np.linspace(-1, 1, int(2200 * fine)), indexing="ij")
-x = across * (y * 0.52 + 6)
+x = across * (y * 0.42 + 6)
 z = land.at(x, y)
 e, n = land.spot(x, y)
 from_spring = np.hypot(e - SPRING[0], n - SPRING[1])
 turn = np.arctan2(n - SPRING[1], e - SPRING[0])
 inside = np.clip(np.minimum.reduce([e - WEST, WEST + side * DOT - e, n - NORTH + side * DOT, NORTH - n]) / 90, 0, 1)
-near = np.stack([seen(bare[..., k], x, y) for k in range(3)], -1)
+# the photograph is sharp to half a metre; below that its edges fray, as the living mats' edges do
+fray = desert.soft((1024, 1024), 1.6, 12)
+wobble = lambda k, metres: map_coordinates(fray, [y / metres * 4 % 1024 + k, x / metres * 4 % 1024], order=1, mode="grid-wrap")
+close = np.clip((620 - y) / 200, 0, 1)
+fx_, fy_ = (0.42 * wobble(k, 1.1) + 0.20 * wobble(k + 50, 0.42) for k in (0, 300))
+bare = np.clip(bare + 0.9 * (bare - cv2.GaussianBlur(bare, (0, 0), 2.2)), 0.004, 0.95)
+near = np.stack([seen(bare[..., k], x + fx_ * close, y + fy_ * close, 3 if width > 1500 else 1) for k in range(3)], -1)
 far = truth.Seen("hot-spring")
 colour = far.colour(land, x, y) * (1 - inside[..., None]) + near * inside[..., None]
 light_ = colour @ np.array((0.21, 0.72, 0.07))
@@ -95,17 +104,22 @@ stream = np.clip(seen(gaussian_filter(river.astype("f4"), 2), x, y) * 1.6 - 0.3,
 crust = np.clip((light_ - 0.20) / 0.14 + strong * 1.4 - 0.6, 0, 1) * inside  # white sinter and the living mats on it
 # the hot water runs out over the crust in threads, finer than any photograph from the air can show
 threads = desert.soft((1024, 1024), 2.2, 5)
-run = map_coordinates(threads, [turn / np.pi * 1024 * 3 % 1024, np.log(from_spring + 9) * 190 % 1024], order=1, mode="grid-wrap")
-veins = map_coordinates(threads, [turn / np.pi * 1024 * 9 % 1024, np.log(from_spring + 9) * 420 % 1024], order=1, mode="grid-wrap")
-mats = crust * np.clip(strong * 3 - 0.5, 0, 1) * np.clip((230 - from_spring) / 80, 0, 1)
-detail = mats * (0.15 * run + 0.12 * veins)
+bend = 0.10 * map_coordinates(threads, [y / 3 % 1024, x / 3 % 1024], order=1, mode="grid-wrap")  # they wander, and never run like combed hair
+run = map_coordinates(threads, [(turn + bend) / np.pi * 512 % 1024, from_spring * 1.1 % 1024], order=1, mode="grid-wrap")
+veins = map_coordinates(threads, [y * 2.2 % 1024, x * 2.2 % 1024], order=1, mode="grid-wrap") * 0.6 + 0.4 * map_coordinates(threads, [y * 6 % 1024, x * 6 % 1024], order=1, mode="grid-wrap")
+mats = crust * (1 - pool) * np.clip(strong * 3 - 0.5, 0, 1) * np.clip((230 - from_spring) / 80, 0, 1)
+detail = mats * (0.09 * run + 0.13 * veins) + crust * (1 - mats) * 0.035 * veins
 colour = np.clip(colour * (1 + detail)[..., None] * (1 + mats * 0.10 * np.clip(run, -1, 1))[..., None] ** np.array((0.0, 1.0, 2.5)), 0.004, 0.9)
 z = z + crust * (1 - pool) * 0.02 * veins - 0.25 * stream
 ground = desert.sheet("ground", x, y, z, [("true", colour), ("pool", np.maximum(pool, stream)), ("wet", np.clip(mats * 1.2, 0, 1) * (1 - pool)), ("crust", crust), ("deep", pool)])
 
 p = desert.Paint("ground")
 base = p.colour("true")
-grass = p.ramp(p.shade(p.scan("aerial_grass_rock", "diff", 24, 0.4), 0.5, 0.0, 1.0), (0.05, 0.62), (0.40, 1.35))
+wall = p.ramp(p.node("SeparateXYZ", p.node("NewGeometry").outputs["Normal"]).outputs[2], (0.72, 1.0), (0.86, 0.0))
+stone = p.mix(1.0, p.shade(p.scan("rock_face_03", "diff", 26, 0.3, True), 0.49, 0.6, 1.0), p.mix(0.5, base, (0.50, 0.49, 0.46)), "OVERLAY")
+stone = p.shade(stone, 0.5, 0.35, 1.0)
+base = p.mix(wall, base, stone)
+grass = p.ramp(p.shade(p.scan("aerial_grass_rock", "diff", 24, 0.4), 0.5, 0.0, 1.0), (0.05, 0.45), (0.40, 1.45))
 grit = p.ramp(p.shade(p.scan("sandy_gravel_02", "diff", 5, 0.4), 0.5, 0.0, 1.0), (0.10, 0.86), (0.45, 1.08))
 dry = p.mix(1.0, base, p.mix(p.number("crust"), grass, grit), "MULTIPLY")
 p.put(p.mix(p.number("pool"), dry, base), p.body.inputs["Base Color"])
@@ -120,6 +134,31 @@ rough = p.bump(p.scan("aerial_grass_rock", "disp", 24, 0.4), 0.5, p.sum("SUBTRAC
 p.put(p.bump(wave.outputs[0], 0.012, p.number("pool"), rough), p.body.inputs["Normal"])
 ground.data.materials.append(p.m)
 
+def log(k):
+    """A fallen trunk, ten metres long, with the stubs of its branches."""
+    import bpy
+
+    own = np.random.default_rng(k)
+    t = np.linspace(0, 1, 9)
+    path = np.stack([t * 10 - 5, np.cumsum(own.normal(0, 0.05, 9)), 0.10 + 0.10 * own.uniform(size=9)], -1)
+    limb = importlib.import_module("deserts-quiver").limb
+    parts = [limb(path, np.linspace(0.16, 0.05, 9))]
+    for _ in range(9):
+        a = own.integers(2, 8)
+        way = own.normal(size=3) * [0.5, 1, 1]
+        parts.append(limb(path[a] + np.linspace(0, 1, 3)[:, None] * way * 0.8, np.array([0.03, 0.02, 0.008])))
+    base, points, faces = 0, [], []
+    for q, f in parts:
+        points.append(q), faces.append(f + base)
+        base += len(q)
+    m = bpy.data.meshes.new(f"log {k}")
+    m.from_pydata(np.concatenate(points).tolist(), [], np.concatenate(faces).tolist())
+    silver = desert.Paint("log")
+    silver.put((0.42, 0.40, 0.37, 1) if k % 2 else (0.33, 0.29, 0.25, 1), silver.body.inputs["Base Color"])
+    m.materials.append(silver.m)
+    return bpy.data.objects.new(f"log {k}", m)
+
+
 # ---- the trees: lodgepole pines, each where the photograph has one, and beyond it as thick as the satellite says
 firs = kit.grab("fir_tree_01", [f"fir_tree_01_{k}_LOD2" for k in "abc"])
 s, c = np.sin(land.turn), np.cos(land.turn)
@@ -127,6 +166,8 @@ de, dn = trees[:, 0] - land.e, trees[:, 1] - land.n
 tx, ty = de * c - dn * s, de * s + dn * c
 ok = (ty > 14) & (np.abs(tx) < ty * 0.55 + 12)
 tall = 0.34 + 0.42 * r.uniform(size=len(tx)) ** 1.5 + 0.10 * np.clip(spread * 2, 0, 1)
+alone = np.hypot(trees[:, 0] - SPRING[0], trees[:, 1] - SPRING[1])
+ok &= alone > 95  # none at the pool itself
 kit.scatter("pines", firs, np.stack([tx, ty, land.at(tx, ty) - 0.2], -1)[ok], tall[ok], [1, 1, 1], 0.03)
 fy = np.sqrt(r.uniform(300**2, 14000**2, 1500000))
 fx = r.uniform(-1, 1, len(fy)) * fy * 0.53
@@ -137,6 +178,13 @@ woods = np.clip((far.leafy(land, fx, fy) - 0.42) / 0.22 + 0.2 * patch, 0, 1) * o
 ok = r.uniform(size=len(fy)) < woods
 grown = 0.45 + 0.5 * r.uniform(size=ok.sum())
 kit.scatter("woods", firs, np.stack([fx, fy, land.at(fx, fy) - 0.3], -1)[ok], grown * np.clip(fy[ok] / 5000, 1, 1.8), [1, 1, 1], 0.03)
+# the fire of 1988 left its trunks lying all over the slopes, silver by now, and young pines among them
+i = r.choice(len(trees), 9000)
+lx, ly = trees[i, 0] + r.normal(0, 7, len(i)), trees[i, 1] + r.normal(0, 7, len(i))
+de, dn = lx - land.e, ly - land.n
+lx, ly = de * c - dn * s, de * s + dn * c
+ok = (ly > 60) & (ly < 1100) & (seen(white, lx, ly) < 0.25)
+kit.scatter("logs", [log(k) for k in range(5)], np.stack([lx, ly, land.at(lx, ly) + 0.12], -1)[ok], 0.6 + 0.7 * r.uniform(size=ok.sum()), [1] * 5, 0.05)
 # where the road was
 my, mx = np.nonzero(made)
 i = r.choice(len(my), 900)

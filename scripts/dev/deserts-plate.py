@@ -93,7 +93,7 @@ if by_moon != 1:  # moonlight is hard: bright where it falls, and only a little 
     key = next(k for k in channels if "Combined" in k)
     c = channels[key].astype("f4")
     gray = (c[..., :3] @ camera.LUMA)[..., None]
-    away = np.sqrt(sum(next(v for k, v in channels.items() if k.endswith("Position." + k_)).astype("f4") ** 2 for k_ in "XYZ"))[..., None]
+    away = np.linalg.norm(camera.read(f"{folder}/{name}-night.exr")[1], axis=-1, keepdims=True)
     c[..., :3] = calm(c[..., :3], by_moon * np.exp(-np.minimum(away, 5000) / 4000)) * np.array((0.93, 1.0, 1.10), "f4")
     c[..., :3] *= np.clip(gray / np.percentile(gray[c[..., 3] > 0.5], 80), 0.02, 3) ** 0.25
     channels[key] = c
