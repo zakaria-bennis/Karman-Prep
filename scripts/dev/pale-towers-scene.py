@@ -8,7 +8,10 @@ scanned grass, boulders and firs (Poly Haven, CC0).
     python scripts/dev/places/assets.py 1k fir_tree_01 pine_tree_01 fir_sapling_medium wild_rooibos_bush grass_medium_01 grass_medium_02
     python scripts/dev/places/assets.py 2k namaqualand_boulder_02 namaqualand_boulder_03 namaqualand_boulder_04 namaqualand_boulder_06 boulder_01
     python scripts/dev/places/assets.py 4k marble_cliff_05 aerial_rocks_02 aerial_rocks_04 aerial_grass_rock gray_rocks sunflowers_puresky qwantani_dusk_2_puresky
-    for l in day night; do python scripts/dev/pale-towers-scene.py $l /tmp/$l.exr 2560 1600 192; done
+    for l in day night; do python scripts/dev/pale-towers-scene.py $l /tmp/$l.exr 2560 1600 80; done        (FINE=1.2, or it needs more than 16 GB)
+    python scripts/dev/heights-sky.py /tmp/day.exr /tmp/day2.exr <16k sunflowers_puresky.hdr> 4 27 120 6 0.36 1.0,0.98,1.08 0.7
+    python scripts/dev/heights-sky.py /tmp/night.exr /tmp/night2.exr <16k qwantani_dusk_2_puresky.hdr> 4 27 150 4 0.17 0.86,0.95,1.10 0.4
+    PLACE_DUSK=1 python scripts/dev/places/plate.py pale-towers /tmp/day2.exr /tmp/night2.exr 2.2 4 27 1.5 0.72
 """
 import importlib
 import math
