@@ -524,6 +524,30 @@ def woods(name, trees, truth, ground, eye, half, start, end, apart, tall, least=
         spread(name, trees, x, y, ground, size, None, 0.3, 0.0, 0.035)
 
 
+def forest(name, trees, truth, ground, eye, half, bands, which, tall, tree_line, dark=0.40, apart=5.6, most=400000, keep=None):
+    """A forest of single trees, each where the air photograph (`which` of Truth.aerial's) shows a dark crown: its clearings,
+    avalanche lanes and tree line are the true ones. `bands`: distances, near to far; `tall`: metres, about;
+    `tree_line`: how high above the eye they are stunted to a third."""
+    xs, ys = [], []
+    for start, end in zip(bands, bands[1:]):
+        x, y = places(start, end, apart, half, 20)
+        red, green, blue = np.moveaxis(truth.from_air(x, y, which), -1, 0)
+        lum = red * 0.3 + green * 0.6 + blue * 0.1
+        ok = (red >= 0) & (green > red * 0.98) & (rng.uniform(size=len(x)) < np.clip((dark - lum) / 0.12, 0, 0.92))
+        ok &= keep(x, y) if keep else True
+        x, y = x[ok], y[ok]
+        ok = seen(x, y, ground, eye, 9, 2)
+        xs.append(x[ok]), ys.append(y[ok])
+    x, y = np.concatenate(xs), np.concatenate(ys)
+    print(name, len(x), flush=True)
+    far = np.clip((y - bands[0] - 1500) / (bands[-1] - bands[0]), 0, 1)  # the farthest are smaller than a dot: fewer there, a little larger
+    ok = rng.uniform(size=len(x)) < (1 - 0.72 * far) * min(1, most / np.sum(1 - 0.72 * far))
+    x, y, far = x[ok], y[ok], far[ok]
+    high = np.clip(rng.lognormal(np.log(tall), 0.34, len(x)), 3, tall * 2.3) * np.clip(1.25 - 0.9 * ground(x, y) / tree_line, 0.35, 1.05) * (1 + 0.35 * far)
+    spread(name, trees, x, y, ground, high / trees[0].dimensions.z, None, 0.3, 0.0, 0.04)
+    return x, y
+
+
 def stones(asset, only="LOD0|^(?!.*LOD)"):
     """Scanned stones a metre across, sitting on the ground."""
     with bpy.data.libraries.load(f"{kit.ASSETS}/{asset}/{asset}.blend") as (there, _):

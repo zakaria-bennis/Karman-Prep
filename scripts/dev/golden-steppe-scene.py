@@ -155,23 +155,7 @@ m.woods("plain woods", firs[:3], land, ground, EYE, HALF, 2500, 7600, 9, (4, 11)
 # On the slopes, seen from the side, a photograph from above is only a smear: so the forest is made of trees, each where the
 # air photograph shows a dark crown. Its clearings, avalanche lanes and tree line are the true ones.
 snag = kit.grab("dead_quiver_branch_01", ["dead_quiver_branch_01"])
-xs, ys = [], []
-for start, end in ((7000, 9500), (9500, 12500), (12500, 16500)):
-    x, y = m.places(start, end, 5.6, HALF, 20)
-    red, green, blue = np.moveaxis(land.from_air(x, y, 1), -1, 0)
-    lum = red * 0.3 + green * 0.6 + blue * 0.1
-    ok = (red >= 0) & (green > red * 0.98) & (rng.uniform(size=len(x)) < np.clip((0.40 - lum) / 0.12, 0, 0.92))
-    x, y = x[ok], y[ok]
-    ok = m.seen(x, y, ground, EYE, 9, 2)
-    xs.append(x[ok]), ys.append(y[ok])
-x, y = np.concatenate(xs), np.concatenate(ys)
-print("trees on the slopes", len(x), flush=True)
-far_off = np.clip((y - 8500) / 6000, 0, 1)  # the farthest are smaller than a dot: fewer there, and a little larger
-ok = rng.uniform(size=len(x)) < (1 - 0.72 * far_off) * min(1, 400000 / np.sum(1 - 0.72 * far_off))
-x, y = x[ok], y[ok]
-up = ground(x, y)
-tall = np.clip(rng.lognormal(np.log(10.5), 0.34, len(x)), 3, 24) * np.clip(1.25 - up / 2100, 0.35, 1.05) * (1 + 0.35 * far_off[ok])  # stunted toward the tree line
-m.spread("slope trees", firs[:3], x, y, ground, tall / firs[0].dimensions.z, None, 0.3, 0.0, 0.04)
+x, y = m.forest("slope trees", firs[:3], land, ground, EYE, HALF, (7000, 9500, 12500, 16500), 1, 10.5, 1900)
 dead = rng.uniform(size=len(x)) < 0.02
 m.spread("snags", snag, x[dead] + 3, y[dead], ground, rng.uniform(4, 11, dead.sum()) / 0.44, None, 0.2, 0.0, 0.12)
 rocks = m.stones("rock_moss_set_01") + m.stones("rock_moss_set_02")

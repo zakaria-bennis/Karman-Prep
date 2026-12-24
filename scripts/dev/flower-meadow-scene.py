@@ -28,7 +28,7 @@ def ground(x, y):
     """The true valley floor, with the small rise and fall of turf on it, seen from a low swell."""
     r = np.hypot(x, y)
     near = np.exp(-r / 260)
-    rise = 5.5 * np.exp(-((r / 85) ** 2))
+    rise = 11 * np.exp(-r / 360)  # it flattens out as it falls and has no crest, so the meadow ends nowhere
     return land(x, y) * np.clip((r - 90) / 900, 0, 1) + rise + near * (m.over(lump, x, y, 34) * 0.08 + m.over(swell, x, y, 150) * 0.42) - BASE
 
 
@@ -68,8 +68,8 @@ turf.data.materials.append(p.m)
 # ---- the woods, where they truly stand
 firs = kit.grab("fir_tree_01", [f"fir_tree_01_{k}_LOD2" for k in "abc"]) + kit.grab("fir_sapling_medium", [f"fir_sapling_medium_{k}_LOD2" for k in "abc"])
 m.dress(firs, land)
-m.woods("valley woods", firs[:3], land, ground, EYE, HALF, 500, 3600, 6.5, (8, 21), least=0.50, dark=0.10, most=90000)
-m.woods("slope woods", firs[:3], land, ground, EYE, HALF, 3600, 9500, 7.5, (8, 19), least=0.42, dark=0.12, most=230000)
+m.forest("valley trees", firs[:3], land, ground, EYE, HALF, (520, 3600), 0, 14, 3000, dark=0.42, apart=5.2, most=70000)
+m.forest("slope trees", firs[:3], land, ground, EYE, HALF, (3600, 6500, 9800), 0, 12, 1050, dark=0.42, most=230000)
 
 
 def wood(x, y):
@@ -141,12 +141,12 @@ m.spread("tall growth", [m.patch("rank", rank, 3.2, 0.12, k, True) for k in rang
 # flowers stand in drifts: each kind has its own map of where it likes to be
 drift = {k: m.soft(26, 40 + i) for i, k in enumerate(M)}
 for kind, number, low, high, like, close in (
-    ("balsamroot", 8, 1.5, 2.6, 0.55, 0.9), ("lupine", 11, 0.75, 1.3, 0.75, 0.7), ("daisy", 6, 1.3, 2.2, 0.35, 0.9), ("gold", 7, 1.2, 1.9, 0.35, 0.8),
+    ("balsamroot", 9, 1.3, 2.6, 0.60, 1.0), ("lupine", 9, 0.55, 1.35, 0.60, 1.1), ("daisy", 6, 1.3, 2.2, 0.35, 0.9), ("gold", 7, 1.2, 1.9, 0.35, 0.8),
     ("dandelion", 5, 1.6, 2.3, 0.3, 0.6), ("celandine", 5, 1.6, 2.4, 0.25, 0.7), ("spike", 6, 0.8, 1.5, 0.3, 1.3),
 ):  # fmt: skip
     for start, end, wide, lod, thin in ((close, 9, 0.55, 0, 0.7), (9, 45, 1.6, 1, 0.45), (45, 420, 6.0, 2, 0.16)):
         x, y = m.places(start, end, wide * (1.2 if start < 9 else 0.8), HALF, wide)
-        much = np.clip(0.42 + 0.34 * (m.over(drift[kind], x, y, 75) + like - 0.5), 0.04, 1)
+        much = np.clip(0.34 + 0.42 * (m.over(drift[kind], x, y, 75) + 0.5 * m.over(drift[kind], x + 31, y, 260) + like - 0.5), 0.02, 1)
         keep = (rng.uniform(size=len(x)) < much) & m.seen(x, y, ground, EYE, 0.8, 0.3) & (wood(x, y) < 0.35)
         if keep.any():
             m.spread(f"{kind} {lod}", [bloom(kind, lod, number * thin, wide, low, high, k) for k in range(2)], x[keep], y[keep], ground, 1.0, wide=wide * 0.7)
