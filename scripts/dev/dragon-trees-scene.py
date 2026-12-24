@@ -112,8 +112,16 @@ desert.strew("short grass", short, land, 1500, 3, 26, 0.53, 0.7, 1.5, where=lush
 desert.strew("grass", grass, land, 1100, 3, 45, 0.53, 0.55, 1.25, where=lush(), seed=2)
 desert.strew("grass far", grass, land, 260, 45, 260, 0.53, 0.9, 1.9, where=lush(), seed=3)
 desert.strew("dry grass", brush.grow("ricegrass", 6, seed=8), land, 90, 3, 160, 0.53, 0.5, 1.2, where=lush(), seed=4)
-desert.strew("low shrubs", brush.grow("rabbitbrush", 4, seed=5) + brush.grow("skeleton", 4, seed=6) + brush.grow("snakeweed", 4, seed=7), land, 0.8, 9, 900, 0.53, 0.35, 1.5, 3.0, where=lush(), seed=5)
+desert.strew("low shrubs", brush.grow("rabbitbrush", 4, seed=5) + brush.grow("skeleton", 4, seed=6), land, 0.8, 9, 900, 0.53, 0.35, 1.5, 3.0, where=lush(), seed=5)
 stones = [o for k in (1, 2, 3) for o in desert.models(f"coast_land_rocks_0{k}", 1.0)]
+lime = desert.Paint("limestone")  # the scans are of brown coast rock; here it is the ledges' own stone
+gray = lime.mix(0.5, lime.scan("gray_rocks", "diff", 3.0, 0.4, True), lime.scan("rock_face_03", "diff", 1.6, 0.9, True))
+lime.put(lime.mix(1.0, lime.shade(gray, 0.5, 0.35, 1.5), (1.0, 0.97, 0.92), "MULTIPLY"), lime.body.inputs["Base Color"])
+lime.body.inputs["Roughness"].default_value = 0.95
+lime.put(lime.bump(lime.scan("rock_face_03", "disp", 1.6, 0.9, True), 0.05), lime.body.inputs["Normal"])
+for o in stones:
+    o.data.materials.clear()
+    o.data.materials.append(lime.m)
 on_ledge = lambda x, y: np.clip(0.06 + land.bare(x, y), 0, 1)
 desert.strew("stones", stones, land, 90, 3, 45, 0.53, 0.05, 0.40, 3.0, 0.15, where=on_ledge, seed=6, lean=0.3)
 desert.strew("rocks", stones, land, 3.2, 8, 700, 0.53, 0.4, 1.7, 3.0, 0.25, where=on_ledge, seed=7, lean=0.25)
