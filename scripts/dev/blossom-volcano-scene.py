@@ -66,7 +66,7 @@ def cut(x, y, z):
     z = z + 15 * ribbed(x, y) * np.clip((z - 500) / 700, 0, 1)
     rim = np.exp(-(((away - 120) / 420) ** 2))
     side = (x - top[0]) / 330
-    teeth = 46 * np.exp(-(((side + 0.75) / 0.42) ** 2)) - 34 * np.exp(-(((side - 0.10) / 0.36) ** 2)) + 20 * np.exp(-(((side - 0.85) / 0.22) ** 2))
+    teeth = 27 * np.exp(-(((side + 0.75) / 0.42) ** 2)) - 34 * np.exp(-(((side - 0.10) / 0.36) ** 2)) + 24 * np.exp(-(((side - 0.85) / 0.22) ** 2))
     return z + rim * (teeth + 9 * np.sin(turn * 9 + 1) + 16 * w.lay(rough, x, y, 420))
 
 
