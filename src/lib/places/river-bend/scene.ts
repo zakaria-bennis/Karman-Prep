@@ -40,6 +40,9 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     + noise(ground / 5200. + vec2(uTime * .0017, .3)) * .35 - .575;
   float shade = smoothstep(-.02, .17, cloud) * smoothstep(120., 600., far);
   light *= mix(vec3(1.), vec3(.76, .80, .86), shade * uLight * (1. - .6 * w));
+  // this red rock is so strong already that the camera's full colours would burn it out
+  float grey = dot(light, vec3(.2126, .7152, .0722));
+  light = mix(vec3(grey), light, mix(.8, .62, uLight)) * (1. - .16 * uLight * smoothstep(.08, .4, grey));
   return airlight(light, dir, far, mix(110000., 140000., uLight), mix(vec3(.085, .062, .090), vec3(.42, .52, .66), uLight));
 }
 `;

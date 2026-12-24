@@ -207,6 +207,7 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     name: "The great canyon",
     where: "The Grand Canyon from Hopi Point, Arizona",
     survey: "usgs",
+    also: ["naip", "sentinel"],
   },
   redwoods: { name: "The redwoods", where: "Built from scanned bark, ferns and fallen trunks" },
   "red-buttes": {

@@ -96,11 +96,14 @@
     "forest-stream": [
       93,
       88
+    ],
+    "great-canyon": [
+      93,
+      88
     ]
   },
   "passed": [],
   "now": [
-    "great-canyon",
     "river",
     "fjord",
     "pale-towers",
@@ -112,7 +115,8 @@
     "green-hills",
     "coast",
     "reed-pond",
-    "autumn-brook"
+    "autumn-brook",
+    "canyon-pool"
   ],
   "new": "A slot canyon, a boulder creek, a green headland, a fern gully, an autumn wood, a blossoming orchard, a mossy wood and a black beach"
 }

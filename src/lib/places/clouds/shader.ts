@@ -8,11 +8,13 @@
  * 2. MAP: the clouds from above: how high their tops stand (heaps on heaps, sliding over one another).
  * 3. REACH: how high you would have to stand over each place to see the sun over the clouds around it.
  * 4. MARCH: each line of sight walked through the clouds, at about half size.
- * 5. FINAL: the clouds laid into the picture, and the colours finished as film does.
+ * 5. FINAL: the clouds laid into the picture, and all of it seen through the same camera as every other place.
  *
  * uDay goes from 0 (moonlight, dark mode) to 1 (early sun, light mode). Kilometres; x right, y ahead, z up, and
  * z = 0 is where the clouds' tops lie.
  */
+
+import { CAMERA_LOOK } from "@/lib/places/camera";
 
 /** The clouds repeat after this many kilometres, without a seam. */
 export const TILE = 32;
@@ -249,14 +251,10 @@ void main() {
 export const FINAL_FRAG =
   COMMON +
   VIEW +
+  CAMERA_LOOK +
   /* glsl */ `
 uniform sampler2D uWarp, uClouds, uPlateDay, uPlateNight;
 uniform vec2 uPart, uTop;
-vec3 sensor(vec2 at) {
-  vec3 q = fract(vec3(floor(at).xyx) * vec3(.1031, .103, .0973));
-  q += dot(q, q.yxz + 33.33);
-  return fract((q.xxy + q.yzz) * q.zyx);
-}
 void main() {
   vec3 warp = texture(uWarp, vUv).rgb;
   vec3 dir = normalize(look(framed(vUv)));
@@ -280,16 +278,6 @@ void main() {
     }
   c /= sum;
   col = col * c.a + c.rgb;
-  // the same camera as every other place (plate.ts)
-  col = .18 * pow(max(col, 0.) / .18, vec3(mix(1.3, 1.18, uDay)));
-  col = pow(clamp(col * (1. + col / 25.) / (1. + .8 * col), 0., 1.), vec3(1. / 2.2));
-  float l = dot(col, vec3(.2126, .7152, .0722));
-  col = l + (col - l) * (1. - .35 * clamp((l - .75) * 4., 0., 1.));
-  vec2 off = (vUv - .5) * uSize / max(uSize.x, uSize.y);
-  col *= 1. - .34 * dot(off, off);
-  vec3 noise = (sensor(gl_FragCoord.xy) + sensor(gl_FragCoord.xy + vec2(1., 0.)) + sensor(gl_FragCoord.xy + vec2(0., 1.))
-    + sensor(gl_FragCoord.xy + 1.)) / 4. - .5;
-  noise = mix(vec3(dot(noise, vec3(1. / 3.))), noise, .35);
-  colour = vec4(col + noise * mix(.11, .075, uDay) * (1. - .6 * l) + (grain(gl_FragCoord.xy) - .5) / 255., 1.);
+  colour = vec4(camera(col, vUv, uSize, uDay) + (grain(gl_FragCoord.xy) - .5) / 255., 1.);
 }
 `;
