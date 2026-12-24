@@ -60,7 +60,7 @@ def drifted(x, y, z):
     return z + close * (1.1 * np.clip(w.lay(smooth, x, y, 31, 0.3) * 2.2, -0.5, 1.2) + 0.55 * np.abs(w.lay(smooth, x + 7, y + 3, 11, 1.0)) * 2 + 0.16 * w.lay(swell, x, y, 4.1))
 
 
-w.true_mountains("valley", land, 25, 7600, HALF, 0.0016 / fine, int(1900 * fine), 0.0, drifted, hold=hold, relief_=1.15, gullies=1.0, edge=5.0, walls=int(13 * fine), clings=0.07).data.materials.append(rock.m)
+w.true_mountains("valley", land, 25, 7600, HALF, 0.0016 / fine, int(1900 * fine), 0.0, drifted, hold=hold, relief_=1.15, gullies=1.0, edge=5.0, walls=int(13 * fine), clings=0.07, calm=0.7).data.materials.append(rock.m)
 distant = w.bare_rock("distant", 240, (0.95, 0.97, 1.0), 0.84, 0.35, 0.16)
 w.true_mountains("behind", land, 7600, 38000, HALF, 0.0022, 1700, 0.1, relief_=2, gullies=1.0, edge=2.2).data.materials.append(distant.m)
 
@@ -72,7 +72,7 @@ gaps = w.soft((512, 512), (13, 5, 2), 21)
 def wood(x, y, z):
     """As the photograph shows them; and in it the openings where snow and wind have thrown a dozen trees."""
     open_ = w.map_coordinates(gaps, [(y / 9 + 40) % 512, (x / 9 + 90) % 512], order=1, mode="grid-wrap")
-    return np.where(t.slope(land, x, y, 6) > 58, 0.0, np.clip((stands(x, y) * np.clip(1.2 + 0.7 * open_, 0.05, 1.15) - 0.16) * 2.6, 0.006, 0.97))  # a closed roof, or a meadow: hardly anything between
+    return np.where(t.slope(land, x, y, 6) > 58, 0.0, np.clip((stands(x, y) * np.clip(1.2 + 0.7 * open_, 0.05, 1.15) - 0.10) * 3.6, 0.03 + 0.10 * np.clip(open_, 0, 1), 0.98))  # a closed roof, or a meadow: hardly anything between
 
 
 # the trees one can tell apart are grown bough by bough
@@ -80,8 +80,13 @@ def wood(x, y, z):
 LOADS = ((0.15, 1.0), (0.95, 0.62), (0.45, 1.3), (1.15, 0.9), (0.30, 0.7), (0.70, 1.15), (0.08, 0.55), (0.85, 1.45), (0.55, 0.8), (0.25, 1.2))
 
 
-def mixed(shoots, seed, much=1.0):
-    return [t.grown_fir(seed + 13 * k, 14, load * much, full, shoots, lost=0.72 if k == 5 else 1.0) for k, (load, full) in enumerate(LOADS)]
+def mixed(shoots, seed, much=1.0, broad=1.0):
+    return [t.grown_fir(seed + 13 * k, 14, load * much, full * broad, shoots, lost=0.72 if k == 5 else 1.0) for k, (load, full) in enumerate(LOADS)]
+
+
+def browned(shoots, seed):
+    """Killed by drought and beetles, their needles still on: whole stands of them are rust and grey in this valley."""
+    return [t.grown_fir(seed + 7 * k, 14, 0.1, full, shoots, green=c) for k, (full, c) in enumerate(((1.1, (0.085, 0.048, 0.028)), (0.8, (0.060, 0.046, 0.036))))]
 
 
 GROWN = [mixed(k, 400 + 200 * n) for n, k in enumerate((1.0, 0.5) if width > 1200 else (0.6, 0.4))]
@@ -94,10 +99,10 @@ def grow(name, level, load, *a):
         trees = [*GROWN[level], *PINES, *t.snags(1)]
         return t.grow(name, trees, [1.4] * 10 + [0.2] * len(PINES) + [0.5] * 2, land, EYE, *a, wood, HALF)
     if level not in KINDS:  # from afar a forest is a closed dark cover, its snow in the light on the crowns only
-        KINDS[level] = mixed(0.50 if fine == 1 else 0.3, 900, 0.34) + t.wild(t.firs(2, 0.7, ("pine",)), 2) + t.snags(2)
+        KINDS[level] = mixed(0.50 if fine == 1 else 0.3, 900, 0.16, 1.5) + browned(0.45 if fine == 1 else 0.3, 77) + t.wild(t.firs(2, 0.7, ("pine",)), 2) + t.snags(2)
     trees = KINDS[level]
     n = len(trees) - 2
-    t.grow(name, trees, [1.3] * 10 + [0.22] * (n - 10) + [0.03 * n] * 2, land, EYE, *a, wood, HALF)
+    t.grow(name, trees, [1.3] * 10 + [0.75, 0.6] + [0.30] * (n - 12) + [0.03 * n] * 2, land, EYE, *a, wood, HALF)
 
 
 grow("near", 0, 1.2, 62, 130, 6.4, 0.7, 2.5)
@@ -105,8 +110,8 @@ grow("middle", 1, 1.1, 130, 520, 5.2, 0.5, 2.8)
 HIGH = 90  # above this it is the rim: wind-cut, slow trees, close together, none much over twelve metres
 forest = wood
 wood = lambda x, y, z: forest(x, y, z) * (z < HIGH)  # noqa: E731
-grow("far", 2, 1.0, 520, 3000, 4.7, 0.5, 2.6)
-grow("farther", 2, 1.0, 3000, 7000, 7.4, 0.8, 2.6)
+grow("far", 2, 1.0, 520, 3000, 4.3, 0.5, 2.8)
+grow("farther", 2, 1.0, 3000, 7000, 6.4, 0.9, 2.7)
 # the old giants, a head taller than the rest, one here and one there
 grow("giants", 2, 1.0, 420, 3200, 24, 1.9, 2.9)
 wood = lambda x, y, z: np.clip(forest(x, y, z) * 1.5, 0, 0.95) * (z >= HIGH)  # noqa: E731
@@ -125,6 +130,14 @@ for _ in range(90):
 # ---- the tall ones that stand right below us, dark, their tops nearly as high as we are
 for x, y, k, size in ((-31, 50, 1, 2.9), (-23, 58, 3, 2.55), (-37, 66, 7, 3.0), (33, 60, 4, 2.7), (27, 74, 9, 2.75), (41, 78, 0, 3.0), (-15, 80, 6, 2.3)):
     w.stand(GROWN[0][k], x, y, float(land(np.array([x]), np.array([y]))[0]) - 0.5, size, r.uniform(0, 6.3))
+
+# ---- and close by, to the right, two old pines and a dead one, so near that one sees every bough: (x, y, degrees under the horizon of its top)
+for k, x, y, under in ((0, 17.5, 40, 5.0), (1, 25.5, 47, 8.5), (-1, 13.0, 45, 10.5)):
+    tree = PINES[k % len(PINES)] if k >= 0 else fallen[0]
+    foot = float(land(np.array([x]), np.array([y]))[0]) - 0.4
+    top = max(v.co.z for v in tree.data.vertices)
+    w.stand(tree, x, y, foot, (EYE - y * np.tan(np.radians(under)) - foot) / top, r.uniform(0, 6.3))
+    print("CLOSE", x, y, round(EYE - foot, 1), round(top, 1))
 
 # ---- round us on the knoll: brush and boulders that still look out
 brush = [t.bare_tree(k, tall, n, 0.75, 0.7, hang) for k, tall, n, hang in ((61, 1.8, 9, 0.0), (62, 1.1, 13, 0.1), (63, 2.6, 6, 0.1))]

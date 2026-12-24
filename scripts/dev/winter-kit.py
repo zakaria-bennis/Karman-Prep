@@ -282,7 +282,7 @@ class Land:
 LEDGES = {}
 
 
-def true_mountains(name, land, start, end, half, step, cols, snow=0.0, shape=None, bank=0, hold=(0.50, 0.66, 0.80), relief_=1.0, gullies=0.0, edge=5.0, walls=0, clings=0.0):
+def true_mountains(name, land, start, end, half, step, cols, snow=0.0, shape=None, bank=0, hold=(0.50, 0.66, 0.80), relief_=1.0, gullies=0.0, edge=5.0, walls=0, clings=0.0, calm=0.0):
     """Mountains from a fine survey (1 to 3 m): their own ribs, ledges and gullies are in it, so only what is smaller
     than a survey sees is added, and snow lies by the true slope: thin on ledges, deep in gullies, blown off ribs. `gullies`
     (1): the snow is laid by the survey alone, its slope over some 24 m and its hollows, with a hard edge, and slides
@@ -290,7 +290,7 @@ def true_mountains(name, land, start, end, half, step, cols, snow=0.0, shape=Non
     snow ends; under 3 there is a wide belt of half-covered rock, where `bare_rock` whitens one ledge after another.
     `clings`: how much steeper it may be and still hold snow (0.1: some eight degrees).
     `walls`: over how many columns a sheer face is smoothed, where a survey from above leaves only grooves; it gets its
-    long cracks and the dark streaks of water (`streak`) instead."""
+    long cracks and the dark streaks of water (`streak`) instead. `calm` (0 to 1): how much smoother than broken rock it is."""
     broken, cracked = (LEDGES.setdefault(k, relief(k)) for k in ("Rock026", "marble_cliff_02"))
     u = (np.linspace(-1, 1, cols) * math.tan(math.radians(half + 2.5))).astype("f4")
     rows = int(math.log(end / start) / step)
@@ -350,6 +350,8 @@ def true_mountains(name, land, start, end, half, step, cols, snow=0.0, shape=Non
         if gullies:  # the tide keeps the lowest rock wet and bare
             much = np.where(z < 1.1 + 0.9 * wind, 0, much)
     steep = np.clip((0.97 - fine) / 0.3, 0.05, 1)
+    if walls and calm:  # polished granite: no lumps, only its joints and stains
+        rock = rock * (1 - calm * sheer)
     p += n * (relief_ * rock * steep * (1 - 0.85 * much) + 0.5 * much)[..., None]
     fields = [("snow", much)]
     if walls:

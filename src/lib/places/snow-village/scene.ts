@@ -6,12 +6,12 @@ import { SNOWFALL } from "@/lib/places/winter";
 
 /** Ridges with a hearth under them: metres to the right, ahead and above the eye. */
 const CHIMNEYS = [
-  [-15.6, 58.1, -2.2],
-  [-5.2, 89.9, -2.5],
-  [25.3, 87.4, -0.9],
-  [-43.1, 100.0, -4.4],
-  [28.7, 138.3, 0.8],
-  [-34.1, 139.6, -0.3],
+  [-14.8, 60.6, -2.2],
+  [-5.3, 89.2, -2.5],
+  [25.8, 86.4, -0.9],
+  [-43.4, 99.8, -4.4],
+  [28.4, 137.9, 0.8],
+  [-34.0, 138.5, -0.3],
 ];
 
 const shader = /* glsl */ `
