@@ -7,6 +7,7 @@ winter-land.py; scans from places/assets.py (Poly Haven) and, for snow and ice, 
     python scripts/dev/winter-kit.py ambient <1K|2K|4K> <id> ...       ambientCG scans into $PLACE_ASSETS/ambient/
     PLACE_STRIP=0.55,0.65[,left,right] python scripts/dev/<place>-scene.py ...     renders only that part, from the top down
     python scripts/dev/winter-kit.py water <in.exr> <mask.png>
+    python scripts/dev/winter-kit.py glow <in.exr> <out.exr> 0.25       what a lens makes of lamps by night
     python scripts/dev/winter-kit.py patch <whole.exr> <strip.exr> <out.exr> 0.55 0.65 [left right]
 """
 import glob
@@ -72,8 +73,25 @@ def patch(whole, part, out, top, bottom, left=0.0, right=1.0):
     OpenEXR.File({"type": OpenEXR.scanlineimage}, channels).write(out)
 
 
+def glow(path, out, above):
+    """Lamps brighter than `above` shine a little round themselves, as through a real lens and thin snow."""
+    import OpenEXR
+
+    every = {f"{p.name() or ''}.{k}": c.pixels for p in OpenEXR.File(path).parts for k, c in p.channels.items()}
+    pick = lambda word: next(k for k in every if word in k and "Noisy" not in k)  # noqa: E731
+    light = every[pick("Combined")].astype("f4")
+    lamp = np.clip(light[..., :3] - float(above), 0, 6)
+    k = light.shape[1] / 1280
+    halo = sum(part * np.stack([gaussian_filter(lamp[..., c], wide * k) for c in range(3)], -1) for wide, part in ((1.2, 0.12), (5, 0.10), (20, 0.07)))
+    light = np.concatenate([light[..., :3] + halo, light[..., 3:]], -1)
+    channels = {"Combined": np.ascontiguousarray(light)}
+    for axis in "XYZ":
+        channels["Position." + axis] = np.ascontiguousarray(every[pick("Position." + axis)].astype("f4"))
+    OpenEXR.File({"type": OpenEXR.scanlineimage}, channels).write(out)
+
+
 if __name__ == "__main__":
-    {"ambient": ambient, "patch": patch, "water": water_mask}[sys.argv[1]](*sys.argv[2:])
+    {"ambient": ambient, "glow": glow, "patch": patch, "water": water_mask}[sys.argv[1]](*sys.argv[2:])
     sys.exit()
 
 import bpy  # noqa: E402
