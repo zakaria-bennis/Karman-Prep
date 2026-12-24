@@ -379,8 +379,17 @@ def shadow(ground, shown, wide, end, behind=6000, lower=6, cell=25.0):
 
 
 def only(crop):
-    """Renders a part of the picture only, to try things: "left,right,bottom,top", each 0 to 1."""
+    """Renders a part of the picture only, to try things: "left,right,bottom,top", each 0 to 1. NOISE=0.03 in the
+    environment stops sooner where the picture is calm already, with fewer bounces of light."""
     import bpy
+
+    if "NOISE" in os.environ:
+
+        def sooner(scene, *_):
+            c = scene.cycles
+            c.adaptive_threshold, c.max_bounces, c.diffuse_bounces = float(os.environ["NOISE"]), 4, 2
+
+        bpy.app.handlers.render_init.append(sooner)
 
     if crop:
         r = bpy.context.scene.render
