@@ -12,8 +12,14 @@ vec2 stir(vec2 at, float far) {
   return at + leaf * vec2(gust * .0050 + sin(uTime * 1.2 + at.x * 60. + at.y * 31.) * .00035,
                           sin(uTime * .9 + at.x * 73.) * .00022);
 }
-vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
-  if (far > 58000.) return light;
+// how much of the place round a dot is sky: the skyline would go in steps if its haze began from one dot to the next
+float open(vec2 at) {
+  float sky = 0.;
+  for (int i = -2; i <= 2; i++)
+    sky += step(58000., far(at + vec2(float(i) * .9, 0.) / uPlate)) + step(58000., far(at + vec2(0., float(i) * .7) / uPlate));
+  return sky / 10.;
+}
+vec3 canyon(vec3 light, vec2 at, vec3 dir, float far) {
   light = lifted(light, .4);
   // the last sun is as red on the rim's pale stone as on all the rest, and no brighter
   // and thin cloud before it dims it here and there, slowly
@@ -44,6 +50,10 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float veils = smoothstep(.40, .78, mist), deeps = max(.55 + 3.0 * (noise(m * .7 + vec2(uTime * .0032, uTime * .0010)) - .5), .05);
   mist = mix(deeps * smoothstep(1900., 700., high), veils * smoothstep(1700., 900., high), uLight) * smoothstep(1800., 5000., far);
   return mix(light, glow * mix(1.2, 1.1, uLight), clamp(mist, 0., 1.) * mix(.46, .22, uLight));
+}
+vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
+  float sky = abs(dir.z) < .06 ? open(at) : step(58000., far);
+  return sky > .99 ? light : mix(canyon(light, at, dir, far > 58000. ? 30000. : far), light, sky);
 }
 `;
 
