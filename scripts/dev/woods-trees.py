@@ -535,7 +535,7 @@ def boles():
 
 
 def standing(scan, radius, high):
-    """A copy of a scanned trunk made `radius` thick at the chest, and how its middle and thickness run with height."""
+    """A copy of a scanned trunk made `radius` thick at the chest and `high` tall, and how its middle and thickness run with height."""
     o = bpy.data.objects.new(scan.name, scan.data.copy())
     n = len(o.data.vertices)
     v = np.empty(n * 3, "f4")
@@ -544,9 +544,15 @@ def standing(scan, radius, high):
     chest = v[np.abs(v[:, 2] - 1.4) < 0.15]
     middle = np.median(chest[:, :2], axis=0)
     size = radius / np.median(np.linalg.norm(chest[:, :2] - middle, axis=1))
+    # the soil that was scanned with it dips away under ours, and its roots with it
+    away = np.linalg.norm(v[:, :2] - np.median(v[np.abs(v[:, 2] - 0.5) < 0.1][:, :2], axis=0), axis=1)
+    v[:, 2] -= np.where(v[:, 2] < 0.6, 0.10 + 0.55 * np.maximum(away - 0.36, 0), 0.10 * np.clip(1.6 - v[:, 2], 0, 1))
     v = v * size
+    up = v[:, 2] - 2.5  # as tall as it should be: what is above the eye is drawn together
+    v[:, 2] = np.where(up > 0, 2.5 + up * (high - 2.8) / up.max(), v[:, 2])
     o.data.vertices.foreach_set("co", v.ravel())
-    steps = np.arange(1.0 * size, v[:, 2].max(), 0.4)
+    high = v[:, 2].max() + 0.3
+    steps = np.arange(1.0 * size, high - 0.3, 0.4)
     ring = [v[np.abs(v[:, 2] - h) < 0.3] for h in steps]
     full = [k for k, p in enumerate(ring) if len(p) > 5]  # some scans have few points high up
     steps, ring = steps[full], [ring[k] for k in full]
@@ -555,7 +561,7 @@ def standing(scan, radius, high):
     top = steps[-1]
     path = lambda h: [np.interp(h, steps, x), np.interp(h, steps, y)]  # noqa: E731
     taper = lambda h: np.interp(h, steps, wide) * np.clip((high - np.asarray(h, float)) / max(high - top, 0.1), 0.05, 1)  # noqa: E731
-    return o, path, taper, min(high, top + 0.3)
+    return o, path, taper, top + 0.3
 
 
 def joined(name, objects):

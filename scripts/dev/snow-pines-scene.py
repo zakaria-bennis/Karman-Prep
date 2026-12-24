@@ -102,8 +102,8 @@ kit.scatter("broken snow", clods, spots, np.clip(r.lognormal(-0.1, 0.55, len(spo
 for m in list(bpy.data.materials):
     if m.use_nodes and "trunk" in m.name:  # it lies on the roots, and the wind has thrown a little against the bark
         woods.regrade(m, 1.2, 0.95, (1.08, 0.97, 0.88), own=0.3)
-        woods.whiten(m, 0.10, 0.25, 0.42)
-        woods.whiten(m, 1.12, 0.15, 0.5, toward=(-0.80, -0.35, 0.45))
+        woods.whiten(m, 0.42, 0.2, 0.3)
+        woods.whiten(m, 1.22, 0.12, 0.5, toward=(-0.80, -0.35, 0.45))
 woods.grade("pine_tree_01_twig", 0.9, 1.1, (0.88, 1.0, 0.85))
 
 p = trees.apart(NEAR, (-130, 130, 28, 225), 3800, 4.4, lambda x, y: float(abs(x) < y * 0.7 + 12) * (0.35 if x > 4 and y < 70 else 1))  # a way in for the sun
