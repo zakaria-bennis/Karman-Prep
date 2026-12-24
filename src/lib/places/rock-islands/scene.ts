@@ -77,6 +77,14 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light *= 1. - .34 * dusk * shower(vec3(dir.x, dir.y, .01), 60000.) * smoothstep(1100., 3200., far);
   // the last sun still touches the crowns on its side
   light *= 1. + (1. - uLight) * (1. - mask(at)) * vec3(1.5, .80, .20) * smoothstep(.05, -.50, dir.x) * smoothstep(.004, .03, dot(light, vec3(.3, .55, .15)));
+  // deep water by day: less of its own blue and some of the sky's gray on it, more the flatter one looks; and the wind's
+  // small waves, that catch the light and turn it away, coming from the right at some four metres a second
+  float deep = mask(at) * uLight * smoothstep(.01, .06, light.b - light.r) * (1. - smoothstep(.10, .24, light.g - light.r));
+  vec2 w = mat2(.94, .34, -.34, .94) * p;
+  float chop = noise(w / vec2(760., 1300.) + vec2(uTime * .0053, uTime * .0011)) * .6 + noise(w / vec2(330., 620.) + vec2(uTime * .0112, -uTime * .0016) + .37) * .4 - .5;
+  light = mix(light, vec3(dot(light, vec3(.2, .6, .2))) * vec3(.66, .98, 1.42), deep * .40);
+  light += deep * vec3(.016, .026, .036) * smoothstep(.45, .06, -dir.z);
+  light *= 1. + deep * chop * .7 * smoothstep(5200., 700., far);
   light = airlight(light, dir, far, mix(60000., 90000., uLight), air);
   light = mix(light, air * 1.1, smoothstep(mix(7000., 14000., uLight), mix(38000., 52000., uLight), far) * mix(.985, .9, uLight));
   // far off the sea is the mirror of the lowest sky: gray under the rain, gold only toward the sun

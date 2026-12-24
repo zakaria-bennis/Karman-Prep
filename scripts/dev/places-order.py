@@ -5,7 +5,7 @@
 
 Two places are compared as the eye does it: what colour lies where, by day and a little by night. What each one shows comes
 from LOOKS in today.test.ts. The first place stays the first, places still waiting for their new picture come late, and the
-best ones early. Only until launch: from then on a new place goes to the end (today.ts).
+best ones and those without mountains early. Only until launch: from then on a new place goes to the end (today.ts).
 """
 
 import json
@@ -33,19 +33,25 @@ N = len(names)
 
 
 def colours(name, light):
-    picture = cv2.imread(str(ROOT / f"public/places/{name}/{light}.webp")).astype(np.float32) / 255
+    picture = cv2.imread(str(ROOT / f"public/places/{name}/still-{light}.webp")).astype(np.float32) / 255
     small = cv2.resize(picture, (96, 60), interpolation=cv2.INTER_AREA)
     return cv2.resize(cv2.cvtColor(small, cv2.COLOR_BGR2LAB), (8, 5), interpolation=cv2.INTER_AREA)
 
 
 day, night = ({n: colours(n, light) for n in names} for light in ("day", "night"))
-apart, alike = np.zeros((N, N)), np.zeros((N, N))
+apart, alike, nights = np.zeros((N, N)), np.zeros((N, N)), np.zeros((N, N))
 for i, a in enumerate(names):
     for j, b in enumerate(names):
         gaps = [np.linalg.norm(x[a] - x[b], axis=2).mean() for x in (day, night)]
         apart[i, j] = gaps[0] + 0.35 * gaps[1]
+        # by night it is the tint that counts: a navy night, an ember, a rose one
+        nights[i, j] = np.linalg.norm(night[a][..., 1:].mean((0, 1)) - night[b][..., 1:].mean((0, 1)))
         alike[i, j] = len(looks[a] & looks[b])
 late = [40.0 if n not in board["rebuilt"] else max(0, sum(board["rebuilt"][n]) / 2 - 88) for n in names]
+
+
+# "I notice that there are a lot of mountains" (founder, 2026-12-24): the others first
+late = [x + 5 * ("mountains" in looks[n]) for x, n in zip(late, names)]
 
 
 def cost(order):
@@ -54,6 +60,7 @@ def cost(order):
         a, b, c = order[i], order[(i + 1) % N], order[(i + 2) % N]
         total += 1000 * alike[a, b] + max(0, 34 - apart[a, b]) ** 2
         total += 0.25 * max(0, 26 - apart[a, c]) ** 2 + 6 * (alike[a, c] > 0)
+        total += 1.5 * max(0, 13 - nights[a, b]) ** 2 + 0.6 * max(0, 11 - nights[a, c]) ** 2
         total += 3 * late[a] * max(0, 1 - i / 28)
     return total
 
@@ -63,25 +70,26 @@ def closest(order):
     return sorted(pairs)[:4]
 
 
-random.seed(5)
 now = list(range(N))
-here, value = now[:], cost(now)
-best, least = here[:], value
-print(f"now {value:.0f}, closest {closest(now)}")
-STEPS = 70000
-for step in range(STEPS):
-    heat = 60 * (1 - step / STEPS) + 0.5
-    trial = here[:]
-    i, j = random.randrange(1, N), random.randrange(1, N)
-    if random.random() < 0.5:
-        trial[i], trial[j] = trial[j], trial[i]
-    else:
-        trial.insert(j, trial.pop(i))
-    c = cost(trial)
-    if c < value or random.random() < np.exp((value - c) / heat):
-        here, value = trial, c
-        if c < least:
-            best, least = trial[:], c
+best, least = now[:], cost(now)
+print(f"now {least:.0f}, closest {closest(now)}")
+STEPS = 34000
+for seed in (5, 6, 7):
+    random.seed(seed)
+    here, value = now[:], cost(now)
+    for step in range(STEPS):
+        heat = 60 * (1 - step / STEPS) + 0.5
+        trial = here[:]
+        i, j = random.randrange(1, N), random.randrange(1, N)
+        if random.random() < 0.5:
+            trial[i], trial[j] = trial[j], trial[i]
+        else:
+            trial.insert(j, trial.pop(i))
+        c = cost(trial)
+        if c < value or random.random() < np.exp((value - c) / heat):
+            here, value = trial, c
+            if c < least:
+                best, least = trial[:], c
 print(f"best {least:.0f}, closest {closest(best)}")
 print(" ".join(names[i] for i in best))
 if "--write" in sys.argv:
