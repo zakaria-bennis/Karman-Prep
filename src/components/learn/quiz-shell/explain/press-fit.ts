@@ -90,7 +90,9 @@ export function showRow(frame: HTMLElement, id: string, reduced: boolean) {
   const list = row && scrollerOf(row);
   if (!row || !list) return;
   // back up, too, where the list has room again: the lines above are read with this one
-  const under = row.getBoundingClientRect().bottom - list.getBoundingClientRect().bottom + 4;
+  const [r, l] = [row.getBoundingClientRect(), list.getBoundingClientRect()];
+  // a row taller than the list (fractions in fractions) starts at the top of it
+  const under = Math.min(r.bottom - l.bottom + 4, r.top - l.top - 2);
   const top = Math.max(under, -list.scrollTop);
   if (Math.abs(top) > 1) list.scrollBy?.({ top, behavior: reduced ? "auto" : "smooth" });
 }
