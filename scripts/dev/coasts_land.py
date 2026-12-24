@@ -473,22 +473,25 @@ def photograph(out, width, height, samples, eye, pitch, half, night=False):
     kit.render(out, width, height, samples, eye, pitch, half, clear=night)
 
 
-def wood():
-    """Trees for a closed wood, and how often each stands in it: several kinds, each in greens of its own."""
+def dyed(things, *tint):
+    """Copies of things in a colour of their own (heights-kit's recolour: how much colour, how bright, and a tint)."""
     import importlib
 
-    more = importlib.import_module("heights-kit")
+    some = [t.copy() for t in things]
+    for t in some:
+        t.data = t.data.copy()
+        for k, m in enumerate(t.data.materials):
+            t.data.materials[k] = m.copy()
+    importlib.import_module("heights-kit").recolour(some, *tint)
+    return some
 
-    def dyed(things, *tint):
-        some = [t.copy() for t in things]
-        for t in some:
-            t.data = t.data.copy()
-            for k, m in enumerate(t.data.materials):
-                t.data.materials[k] = m.copy()
-        more.recolour(some, *tint)
-        return some
 
+def wood():
+    """What a closed wood is made of: tall trees with fine leaves (20 m at size 1) in two greens, how often each stands in
+    it, and what grows under them and at its edge (3 to 5 m), with how often, and a dead one."""
+    tall = kit.grab("jacaranda_tree", ["jacaranda_tree_LOD1"])
+    tall = dyed(tall, 0.62, 0.62, (0.92, 1.0, 0.80)) + dyed(tall, 0.55, 0.85, (1.06, 1.0, 0.72))
     small = [kit.grab(f"island_tree_0{k}", [f"island_tree_0{k}_LOD1"])[0] for k in (1, 2, 3)]
     broad = kit.grab("tree_small_02", ["tree_small_02_LOD1"])
-    trees = small + broad + dyed(small, 0.75, 0.62, (0.92, 1.0, 0.95)) + dyed(small + broad, 0.8, 1.25, (1.08, 1.0, 0.70))
-    return trees, [3, 2, 2, 3, 4, 3, 3, 1.2, 1, 1, 1], dyed(small[:1], 0.25, 0.9, (1.0, 0.93, 0.85))
+    low = small + broad + dyed(small[:2], 0.75, 0.62, (0.92, 1.0, 0.95))
+    return tall, [3, 2], low, [3, 2, 2, 3, 3, 2], dyed(small[:1], 0.25, 0.9, (1.0, 0.93, 0.85))

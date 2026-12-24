@@ -4,7 +4,7 @@ under clear shallow water, a sand spit and forested hills beyond.
     A=scripts/dev/places/assets.py
     python $A 8k kloppenheim_05_puresky
     python $A 4k coast_sand_01 coast_sand_02 damp_beach_sand aerial_grass_rock coast_land_rocks_01
-    python $A 2k island_tree_01 island_tree_02 island_tree_03 tree_small_02 searsia_lucida
+    python $A 2k island_tree_01 island_tree_02 island_tree_03 tree_small_02 jacaranda_tree searsia_lucida
     python scripts/dev/white-beach-scene.py day /tmp/day.exr 2560 1600 192   (and the night)
 """
 import math
@@ -60,7 +60,7 @@ p.bump(p.sum("ADD", p.scan("damp_beach_sand", "disp", 7, 0.3), p.sum("MULTIPLY",
 shore.data.materials.append(p.finish(p.mix(wood, sand, floor), 0.85))
 
 # the forest, and the bushes, the dead trees and the old giants in it
-trees, often, dead = land.wood()
+tall_, TALL, low_, LOW, dead = land.wood()
 bushes = kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD1" for k in "abcdef"])
 h.recolour(bushes, 0.8, 0.6, (0.95, 1.0, 0.85))
 close = [kit.grab(f"island_tree_0{k}", [f"island_tree_0{k}_LOD0"])[0] for k in (1, 2, 3)]
@@ -75,15 +75,15 @@ def wood_of(name, kinds, weights, y0, y1, apart, low, high, thick=1.0, edge=17):
     keep = (back > edge + 7 * land.roll(x, y, 300) + 3 * land.roll(x, y, 41)) & (rng.uniform(size=n) < thick * np.clip(0.95 + 0.3 * land.roll(x, y, 130), 0.3, 1))
     x, y, z, back = x[keep], y[keep], z[keep], back[keep]
     tall = np.exp(rng.uniform(np.log(low), np.log(high), len(x))) * np.clip(0.45 + (back - 14) / 60, 0.45, 1) * np.clip(1 + 0.2 * land.roll(x, y, 500) + 0.15 * land.roll(x, y, 90), 0.5, 1.7)
-    kit.scatter(name, kinds, np.stack([x, y, z - 0.3], -1), np.clip(tall, 0.5, 7), weights, 0.08)["not_rock"] = True
+    kit.scatter(name, kinds, np.stack([x, y, z - 0.3], -1), np.clip(tall, 0.2, 3), weights, 0.08)["not_rock"] = True
 
 
-wood_of("near wood", trees, often, 250, 2000, 6.0, 1.3, 3.9)
-wood_of("undergrowth", bushes, [1] * 6, 250, 1600, 4.5, 1.6, 4.0, edge=12)
-wood_of("giants", trees[3:7], [2, 1, 1, 1], 250, 4500, 34, 3.6, 5.2)
-wood_of("dead trees", dead, [1], 250, 2000, 46, 1.6, 3.4)
-wood_of("far wood", trees, often, 2000, 4500, 9.0, 1.9, 4.6)
-wood_of("farthest wood", trees, often, 4500, 9000, 16.0, 3.4, 7.0)
+wood_of("near wood", tall_, TALL, 250, 2000, 9.0, 0.34, 0.85, edge=26)
+wood_of("low trees", low_, LOW, 250, 2000, 6.0, 0.9, 2.2)
+wood_of("undergrowth", bushes, [1] * 6, 250, 1600, 4.5, 1.2, 3.0, edge=12)
+wood_of("dead trees", dead, [1], 250, 2000, 46, 1.2, 2.6)
+wood_of("far wood", tall_, TALL, 2000, 4500, 11.0, 0.45, 1.0)
+wood_of("farthest wood", tall_, TALL, 4500, 9000, 18.0, 0.7, 1.3)
 
 # the crowns of trees that stand on the slope just below the lookout
 sx, sy = np.meshgrid(np.linspace(2, 80, 120), np.linspace(22, 120, 120))

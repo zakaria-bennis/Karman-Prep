@@ -4,7 +4,7 @@ in it is real, filmed (glow-lagoon-film.py lays it in); this is the land around 
     A=scripts/dev/places/assets.py
     python $A 8k qwantani_sunrise_puresky
     python $A 4k coast_sand_02 damp_beach_sand aerial_grass_rock coast_land_rocks_01
-    python $A 2k island_tree_01 island_tree_02 island_tree_03 tree_small_02 pine_tree_01 searsia_lucida coast_land_rocks_02 coast_land_rocks_03 grass_medium_01 grass_medium_02
+    python $A 2k island_tree_01 island_tree_02 island_tree_03 tree_small_02 jacaranda_tree searsia_lucida coast_land_rocks_02 coast_land_rocks_03 grass_medium_01 grass_medium_02
     for l in day night; do python scripts/dev/glow-lagoon-scene.py $l /tmp/lagoon/$l.exr 2560 1600 192; done
 """
 import importlib
@@ -81,34 +81,14 @@ def plant(name, kinds, n, x0, x1, y0, y1, low, high, back0, back1, weights):
     o["not_rock"] = True
 
 
-# the lighter models: a million leaves each are lost at this distance. Several kinds, each in greens of its own, and here
-# and there a dead one: no real wood is one tree many times over
-def dyed(things, *tint):
-    some = [t.copy() for t in things]
-    for t in some:
-        t.data = t.data.copy()
-        for k, m in enumerate(t.data.materials):
-            t.data.materials[k] = m.copy()
-    more.recolour(some, *tint)
-    return some
-
-
-small = [kit.grab(f"island_tree_0{k}", [f"island_tree_0{k}_LOD1"])[0] for k in (1, 2, 3)]
-broad = kit.grab("tree_small_02", ["tree_small_02_LOD1"])
-pines = kit.grab("pine_tree_01", [f"pine_tree_01_{k}_LOD2" for k in "abc"])
-wood = small + broad + dyed(small, 0.75, 0.62, (0.92, 1.0, 0.95)) + dyed(small + broad, 0.8, 1.25, (1.08, 1.0, 0.70))
-WOOD = [3, 2, 2, 3, 4, 3, 3, 1.2, 1, 1, 1]
-grey = dyed(small[:1], 0.25, 0.9, (1.0, 0.93, 0.85))
+# tall trees, and under them and at the water's edge low ones: no real wood is one tree many times over
+tall_, TALL, low_, LOW, grey = land.wood()
 bushes = kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD0" for k in "cdef"])
-under = dyed(kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD1" for k in "abcdef"]), 0.8, 0.6, (0.95, 1.0, 0.85))
+under = land.dyed(kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD1" for k in "abcdef"]), 0.8, 0.6, (0.95, 1.0, 0.85))
 blades = kit.grab("grass_medium_02", [f"grass_medium_02_{k}" for k in "cde"]) + kit.grab("grass_medium_01", [f"grass_medium_01_tall_{k}_LOD0" for k in "abc"])
-plant("near trees", wood, 130, 14, 60, 36, 80, 0.7, 1.7, 6, 26, WOOD)
-plant("bank trees", wood, 2600, 14, 120, 70, 330, 0.8, 2.1, 5, 70, WOOD)
-giants = wood[3:4] + wood[4:7]  # a few old trees stand above the rest, and only three pines, no two alike
-plant("bank giants", giants, 40, 24, 130, 100, 330, 1.9, 3.0, 14, 70, [2, 1, 1, 1])
-for pine, x, y, tall in zip(pines, (66, 58, 93), (150, 205, 172), (0.62, 1.0, 0.8)):
-    z = ground(np.array([x]), np.array([y]))
-    kit.scatter(f"pine {x}", [pine], np.array([[x, y, z[0] - 0.2]]), np.array([tall]), [1], 0.05)["not_rock"] = True
+plant("near trees", low_, 130, 14, 60, 36, 80, 0.7, 1.5, 6, 26, LOW)
+plant("bank low trees", low_, 2200, 14, 120, 70, 330, 0.7, 1.6, 5, 50, LOW)
+plant("bank trees", tall_, 420, 24, 150, 74, 330, 0.36, 0.78, 13, 90, TALL)
 plant("bushes", bushes, 700, 10, 60, 34, 140, 0.6, 1.6, 4.5, 24, [2, 2, 1, 1])
 plant("undergrowth", under, 5000, 12, 120, 60, 330, 0.8, 1.9, 4.5, 60, [1] * 6)
 plant("dune grass", blades, 12000, 8, 50, 30, 90, 0.9, 1.9, 3.6, 16, [2, 2, 2, 1, 1, 1])
@@ -136,8 +116,8 @@ def far_wood(name, kinds, n, low, high, weights, thick, back=0.05):
 
 
 full = lambda x, y: np.clip(0.92 + 0.25 * land.roll(x, y, 70), 0.35, 1)  # noqa: E731
-far_wood("far trees", wood, 26000, 0.8, 2.3, WOOD, full)
-far_wood("far giants", giants, 700, 2.0, 3.2, [2, 1, 1, 1], lambda x, y: np.clip(0.5 * land.roll(x + 200, y, 160) + 0.25, 0, 0.9), 0.05)
+far_wood("far trees", tall_, 5200, 0.34, 0.86, TALL, full, 0.10)
+far_wood("far low trees", low_, 14000, 0.7, 1.7, LOW, full)
 far_wood("far dead", grey, 260, 0.9, 1.7, [1], full)
 far_wood("far bushes", under, 30000, 0.9, 2.2, [1] * 6, full, 0.0)
 for k in range(26):  # stones and ledges along the water over there
