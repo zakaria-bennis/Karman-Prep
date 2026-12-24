@@ -7,6 +7,10 @@
  * pictures by the distance: a light wind of about 1.5 metres a second, a leaf that sinks 1.2, a ring that opens .3.
  */
 export const ALIVE = /* glsl */ `
+/** Which way the wind goes, as the place's clouds show it (sky.ts): 1 to the right, -1 to the left. */
+#ifndef DOWNWIND
+#define DOWNWIND 1.
+#endif
 float chance(float n) { return fract(sin(n * 127.1 + 3.7) * 43758.5453); }
 /** Leaves and reeds lean with a gust that crosses the picture, and sway back. "reach": in pictures, near the eye. */
 vec2 lean(vec2 at, float far, float reach) {
@@ -14,7 +18,7 @@ vec2 lean(vec2 at, float far, float reach) {
   if (leaf <= 0.) return vec2(0.);
   float near = 1. / (1. + far * .045);
   // the gust itself, then each stalk's own answer to it, a little late
-  float gust = noise(vec2(at.x * .32 - uTime * .32 * 1.5 / (2. * uHalf * max(far, 4.)), .37 + uTime * .0034)) - .42;
+  float gust = noise(vec2(at.x * .32 - DOWNWIND * uTime * .32 * 1.5 / (2. * uHalf * max(far, 4.)), .37 + uTime * .0034)) - .42;
   float own = noise(at * vec2(2.3, .5)) * 21. + at.x * 23.;
   // a stalk springs back about once in a second and a half, and more so while the gust is on it
   float spring = .20 + abs(gust) * 1.1;
@@ -24,6 +28,31 @@ vec2 lean(vec2 at, float far, float reach) {
 }
 /** Where on the level water at height "level" the view meets it, in metres. */
 vec2 onWater(vec3 dir, float level) { return dir.xy * ((uEye - level) / max(-dir.z, .004)); }
+/** The waves of a light wind on open water, as slopes, across and away from us: "p" in metres. Each length from a hand
+ *  to a stride runs at its own speed (gravity, and for the short ones the water's skin); what is finer than a dot of the
+ *  screen is left out. Lengths fade in and out from place to place, so no pattern lasts. */
+vec2 ripples(vec2 p, float far) {
+  vec2 slope = vec2(0.);
+  float dot_ = far * far / uEye * 2. * uHalf / uSize.x;
+  for (int i = 0; i < 11; i++) {
+    float f = float(i), size = .075 * pow(1.36, f), k = 6.2832 / size;
+    float seen_ = smoothstep(2., 5., size / dot_);
+    if (seen_ <= 0.) continue; // too short to be made out from here
+    float way = (chance(f + 3.) - .5) * 2.3, own = chance(f + 60.) * 6.28;
+    vec2 to = vec2(cos(way) * DOWNWIND, sin(way));
+    float here = noise(p / (size * 61.) + vec2(chance(f), chance(f + 7.)) - to * uTime * .004);
+    float push = smoothstep(.36, .66, here) * seen_;
+    slope += to * push * cos(k * dot(p, to) - sqrt(9.81 * k + 7.4e-5 * k * k * k) * uTime + own + here * 9.);
+  }
+  return slope;
+}
+/** What those slopes do to the mirror: where it now looks, never onto a leaf or a stalk. */
+vec2 mirrored(vec2 at, vec2 slope) {
+  vec2 by = clamp(slope * vec2(.55, 1.) / uHalf * vec2(1., uPlate.x / uPlate.y), -.035, .035);
+  vec2 less = by * .3;
+  float free_ = wet(at + by) * wet(at + by * .6);
+  return mix(less * wet(at + less) * wet(at + less * .5), by, free_);
+}
 /** Rings that open on still water, as from a fish or a drop: "often" seconds apart, somewhere in "box" (left, near,
  *  right, far, in metres). What it gives bends the mirror: across and down the picture. */
 vec2 rings(vec2 p, vec4 box, float often, float size) {
@@ -64,7 +93,8 @@ vec3 leaves(vec3 light, vec2 at, vec3 one, vec3 two, float apart, float bright) 
   for (int i = 0; i < 4; i++) {
     float f = float(i), away = apart * (1. + .33 * f), across = 2. * uHalf * away; // metres from side to side there
     float falls = across / wide * 1.15 / 1.2, lasts = falls + 7. + 5. * f;
-    float turn = uTime / lasts + f * .27 + .13, n = floor(turn) * 7. + f, t = fract(turn) * lasts / falls;
+    float turn = uTime / lasts + .62 + f * .09, // none is in the air at the first moment
+       n = floor(turn) * 7. + f, t = fract(turn) * lasts / falls;
     if (t > 1. || far(at) < away) continue;
     float s = t * falls;
     vec2 q = vec2(mix(.04, .96, chance(n)), mix(-.08, 1.07, t));
