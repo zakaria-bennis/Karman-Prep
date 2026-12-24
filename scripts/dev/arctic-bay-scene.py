@@ -27,10 +27,10 @@ fine = 1.0 if width > 1200 else 0.5
 land = w.Land("reine", 338, 250, -150)
 
 shore = w.under_water(3.0, 18)
-rock = w.bare_rock("range", 64, (0.86, 0.93, 1.0), 0.40, 0.75)
-w.true_mountains("range", land, 420, 8800, HALF, 0.00085 / fine, int(2700 * fine), 0.25, shore, bank=5).data.materials.append(rock.m)
-distant = w.bare_rock("distant", 210, (0.86, 0.93, 1.0), 0.42, 0.75)
-w.true_mountains("behind", land, 8800, 36000, HALF, 0.0025, 1600, 0.3, shore, relief_=3).data.materials.append(distant.m)
+rock = w.bare_rock("range", 64, (0.86, 0.93, 1.0), 0.40, 0.22, grain=0.45)
+w.true_mountains("range", land, 420, 8800, HALF, 0.00085 / fine, int(2700 * fine), 0.1, shore, bank=5, relief_=0.35, gullies=1.0).data.materials.append(rock.m)
+distant = w.bare_rock("distant", 210, (0.86, 0.93, 1.0), 0.42, 0.22, grain=0.45)
+w.true_mountains("behind", land, 8800, 36000, HALF, 0.0025, 1600, 0.2, shore, relief_=1.2, gullies=1.0).data.materials.append(distant.m)
 
 # ---- the drifting ice: a sheet the swell has broken, angular where it is freshly cracked, worn where it rubs; every size
 # from a room to a hand, some plates tipped, and crumbs of ice between them
@@ -89,7 +89,7 @@ for cell, seed, much, reach in ((3.1, 4, 0.62, 260), (1.05, 5, 0.5, 90), (0.38, 
     inside, which, tip = np.where(use, more, inside), np.where(use, other, which), np.where(use, lean, tip)
     thick = np.where(use, (cell / 9.0) ** 0.62, thick)
 rise = (0.05 + 0.17 * which**3) * thick
-up = np.clip(inside / (0.035 + 0.006 * y), 0, 1) ** 0.6  # far off a sheer edge falls between the points
+up = np.clip(inside / (0.035 + 0.013 * y), 0, 1) ** 0.6  # far off a sheer edge falls between the points
 snowy = np.clip((inside - 0.03) / (0.10 + 0.003 * y), 0, 1) * np.clip(0.75 + 1.6 * w.lay(packed, x, y, 5.5, 0.4), 0, 1)
 steps = 4 * w.lay(packed, x + 9, y + 3, 11, 0.5, 2.2)
 cut = np.floor(steps) + np.clip((steps - np.floor(steps) - 0.8) / 0.2, 0, 1)

@@ -282,9 +282,11 @@ class Land:
 LEDGES = {}
 
 
-def true_mountains(name, land, start, end, half, step, cols, snow=0.0, shape=None, bank=0, hold=(0.50, 0.66, 0.80), relief_=1.0):
+def true_mountains(name, land, start, end, half, step, cols, snow=0.0, shape=None, bank=0, hold=(0.50, 0.66, 0.80), relief_=1.0, gullies=0.0):
     """Mountains from a fine survey (1 to 3 m): their own ribs, ledges and gullies are in it, so only what is smaller
-    than a survey sees is added, and snow lies by the true slope: thin on ledges, deep in gullies, blown off ribs."""
+    than a survey sees is added, and snow lies by the true slope: thin on ledges, deep in gullies, blown off ribs. `gullies`
+    (1): the snow is laid by the survey alone, its slope over some 24 m and its hollows, with a hard edge, and slides
+    down in flutes: for steep faces, where the smallest bumps must not decide it."""
     broken, cracked = (LEDGES.setdefault(k, relief(k)) for k in ("Rock026", "marble_cliff_02"))
     u = (np.linspace(-1, 1, cols) * math.tan(math.radians(half + 2.5))).astype("f4")
     rows = int(math.log(end / start) / step)
@@ -315,18 +317,32 @@ def true_mountains(name, land, start, end, half, step, cols, snow=0.0, shape=Non
     wind = 0.5 * soft(z.shape, (30, 11), 2)
     lie = np.interp(fine, hold, [-1.6, 0.0, 1.4]) + 0.75 * hollow + 0.35 * wind + snow
     much = 1 / (1 + np.exp(np.clip(-(lie - 0.08 * rock) * 2.6, -30, 30)))
+    if gullies:
+        d = 12.0
+        e, w_, a, b = land(x + d, Y, 1), land(x - d, Y, 1), land(x, Y + d, 1), land(x, Y - d, 1)
+        broad = 1 / np.sqrt(1 + ((e - w_) / 2 / d) ** 2 + ((a - b) / 2 / d) ** 2)
+        base = land(x, Y, 1)
+        close = (e + w_ + a + b) / 4 - base
+        d = 34.0
+        wide = (land(x + d, Y, 1) + land(x - d, Y, 1) + land(x, Y + d, 1) + land(x, Y - d, 1)) / 4 - base
+        flute = lay(gaussian_filter(broken, 2, mode="wrap"), U * 3000, base * 0.11, 210) + 0.75 * lay(broken, U * 9500, base * 0.30, 210)  # drawn out down the slope
+        lie = np.interp(broad, hold, [-1.7, 0.0, 1.7]) + 1.3 * np.clip(close / 2.5, -0.6, 1) + 1.5 * np.clip(wide / 9, -0.6, 1) + 1.25 * flute + 0.15 * wind + snow
+        much = much + gullies * (1 / (1 + np.exp(np.clip(-lie * 7, -30, 30))) - much)
+        del e, w_, a, b, close, wide, flute
     if bank:
         much = np.maximum(much, np.clip((bank * 1.5 - z) / (bank * 0.5), 0, 1))
+        if gullies:  # the tide keeps the lowest rock wet and bare
+            much = np.where(z < 1.1 + 0.9 * wind, 0, much)
     steep = np.clip((0.97 - fine) / 0.3, 0.05, 1)
     p += n * (relief_ * rock * steep * (1 - 0.85 * much) + 0.5 * much)[..., None]
     print(name, f"{(much > 0.5).mean():.0%} snow", flush=True)
     return sheet(name, p[..., 0], p[..., 1], p[..., 2], [("snow", much)])
 
 
-def bare_rock(name, wide, tint, dark, dust=0.5, colour=0.5):
+def bare_rock(name, wide, tint, dark, dust=0.5, colour=0.5, grain=1.0):
     """Weathered rock for `true_mountains`: three scans, none the same size, so that no pattern is met twice; stained
     in large patches; with snow caught on every small ledge the sky can reach (`dust`), and lying snow with the wind's
-    own texture in it. `wide`: metres to a repeat of the largest cracks."""
+    own texture in it. `wide`: metres to a repeat of the largest cracks. `grain`: how strong the small bumps are."""
     p = Paint(name)
     patch = p.ramp(p.scan("snow_field_aerial", "height", wide * 6.1, 0.9), (0.38, 0.0), (0.58, 1.0))
     one = p.mix(patch, p.scan("marble_cliff_02", "colour", wide, 0.2), p.scan("marble_cliff_05", "colour", wide * 1.9, 0.7))
@@ -337,7 +353,7 @@ def bare_rock(name, wide, tint, dark, dust=0.5, colour=0.5):
     stone = p.mix(1.0, p.mix(1.0, stone, stain, "MULTIPLY"), tint, "MULTIPLY")
     big = p.sum("ADD", p.scan("Rock026", "height", wide * 1.3, 0.4), p.scan("marble_cliff_02", "height", wide, 0.2))
     small = p.sum("ADD", p.scan("Rock026", "height", wide * 0.27, 2.0), p.scan("marble_cliff_02", "height", wide * 0.17, 0.9))
-    lines = p.bump(small, wide * 0.025, 1.0, p.bump(big, wide * 0.07, 1.0))
+    lines = p.bump(small, wide * 0.025 * grain, 1.0, p.bump(big, wide * 0.07 * grain, 1.0))
     up = p.node("ShaderNodeSeparateXYZ", lines).outputs[2]
     ledge = p.sum("ADD", up, p.sum("MULTIPLY", p.sum("SUBTRACT", p.scan("snow_02", "height", 37), 0.5), 0.5))
     ledge = p.sum("ADD", ledge, p.sum("MULTIPLY", p.sum("SUBTRACT", p.number("snow"), 0.35), 0.9))
@@ -345,7 +361,7 @@ def bare_rock(name, wide, tint, dark, dust=0.5, colour=0.5):
     # between bare rock and deep snow there is every stage: first cracks fill, then only the edges of ledges show
     tiny = p.sum("ADD", p.scan("Rock048", "height", wide * 0.11, 0.3), p.scan("marble_cliff_02", "height", wide * 0.05, 1.7))
     rough = p.sum("ADD", p.sum("MULTIPLY", p.sum("SUBTRACT", big, 1.0), 0.45), p.sum("ADD", p.sum("MULTIPLY", p.sum("SUBTRACT", small, 1.0), 0.6), p.sum("MULTIPLY", p.sum("SUBTRACT", tiny, 1.0), 0.7)))
-    edge = p.sum("SUBTRACT", p.number("snow"), rough)
+    edge = p.sum("SUBTRACT", p.number("snow"), p.sum("MULTIPLY", rough, grain))
     lying = p.sum("MAXIMUM", p.ramp(edge, (0.40, 0.0), (0.66, 1.0)), dusted)
     old = p.mix(p.scan("snow_field_aerial", "height", 260, 0.4), (0.80, 0.815, 0.84), WHITE)
     p.set(Base_Color=p.mix(lying, stone, old), Roughness=p.sum("SUBTRACT", 0.9, p.sum("MULTIPLY", lying, 0.25)), Specular_IOR_Level=0.2)
