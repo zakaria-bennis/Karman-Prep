@@ -220,7 +220,7 @@ function Step({ e, step, at }: { e: Explained; step: GuideStep; at: number }) {
       <span>
         {step.lead && (
           <b className={styles.lead}>
-            <MathText text={raisePowers(step.lead)} />
+            <Said>{step.lead}</Said>
           </b>
         )}
         <Said>{step.say}</Said>
