@@ -6,7 +6,7 @@ water is see-through as far as it reflects, so that the very sky of the picture 
     python scripts/dev/deserts-kit.py land salt-flat
     python scripts/dev/places/assets.py 2k kloppenheim_06_puresky rogland_moonlit_night
     for l in day night; do python scripts/dev/salt-flat-scene.py $l /tmp/salt/salt-flat-$l.exr 2560 1600 192; done
-    PLACE_MIRROR=1 PLACE_SKY=<16k kloppenheim_06_puresky.hdr>:71:0.5:0.4 PLACE_STARS=-20.25:315:12:0.02:60 \\
+    PLACE_MIRROR=1 PLACE_SKY=<16k kloppenheim_06_puresky.hdr>:71:0.5:0.4 PLACE_STARS=-20.15:276:6:0.02:60 \\
         python scripts/dev/deserts-plate.py salt-flat /tmp/salt 1.5 2 24 1.0 1.0
 """
 import importlib
@@ -26,7 +26,7 @@ desert = importlib.import_module("deserts-kit")
 light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:6])
 EYE, PITCH, HALF = 1.5, 2.0, 24.0
 kit.start()
-land = desert.Land("salt-flat", 646000, 7758600, 315)
+land = desert.Land("salt-flat", 610000, 7770000, 276)
 r = np.random.default_rng(4)
 
 # ---- the salt: plates a metre or two across, and at their seams the ridges that drying salt pushes up
@@ -95,19 +95,24 @@ link(clear.outputs[0], both.inputs[2])
 link(both.outputs[0], end.inputs[0])
 far.data.materials.append(w)
 
-# ---- the hills far off, and the same hills hanging below for the water to show
+# ---- the hills far off (the water shows them too: PLACE_MIRROR)
 hy, across = np.meshgrid(np.geomspace(9000, 95000, 1100), np.linspace(-1, 1, 1500), indexing="ij")
 hx = across * hy * 0.48
 hz = land.at(hx, hy)
 hz = hz - (hy / 1000) ** 2 * 0.067
-some = np.clip((hz + 40) / 60, 0, 1)  # the plain between them sinks out of sight
 p2 = desert.Paint("hills")
 rough = p2.node("TexNoise", p2.node("NewGeometry").outputs["Position"])
 rough.inputs["Scale"].default_value, rough.inputs["Detail"].default_value = 0.0012, 8.0
 p2.put(p2.ramp(rough.outputs[0], (0.35, (0.10, 0.075, 0.055)), (0.65, (0.24, 0.18, 0.13))), p2.body.inputs["Base Color"])
 p2.body.inputs["Roughness"].default_value = 0.95
-for name, way in (("hills", 1), ("hills below", -1)):
-    desert.sheet(name, hx, hy, np.where(some > 0, way * np.maximum(hz, 0) - (1 - some) * 700, -700)).data.materials.append(p2.m)
+# only what stands above the plain is there at all
+void, there = p2.node("BsdfTransparent"), p2.node("MixShader")
+tall_ = p2.sum("ABSOLUTE", p2.node("SeparateXYZ", p2.node("NewGeometry").outputs["Position"]).outputs[2])
+p2.put(p2.sum("GREATER_THAN", tall_, 6.0), there.inputs[0])
+p2.put(void.outputs[0], there.inputs[1])
+p2.put(p2.body.outputs[0], there.inputs[2])
+p2.put(there.outputs[0], next(n for n in p2.t.nodes if n.type == "OUTPUT_MATERIAL").inputs[0])
+desert.sheet("hills", hx, hy, np.maximum(hz, 0)).data.materials.append(p2.m)
 
 if light == "night":
     desert.sky("rogland_moonlit_night", -60, 28, 2.6, (0.72, 0.87, 1.0), 0.30, soft=0.008, tint=(0.75, 0.95, 1.2))
