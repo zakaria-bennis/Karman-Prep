@@ -7,8 +7,8 @@ grown (deserts-ripples.py, deserts-brush.py), the sand's colour scanned (ambient
     python scripts/dev/places/assets.py 4k aerial_rocks_02 aerial_grass_rock; python scripts/dev/places/assets.py 1k fir_tree_01
     python scripts/dev/places/assets.py 2k table_mountain_2_puresky rogland_moonlit_night
     for l in day night; do python scripts/dev/dunes-scene.py $l /tmp/dunes/dunes-$l.exr 2560 1600 192; done
-    PLACE_SKY=<16k rustig_koppie_puresky.hdr>:152:6:0.30 PLACE_STARS=37.8:350:22:0.018:-74 PLACE_CALM=0.72:0.45:0.4:0.55 \\
-        python scripts/dev/deserts-plate.py dunes /tmp/dunes 5 -4 30 1.5 1.4 0.2
+    PLACE_SKY=<16k rustig_koppie_puresky.hdr>:152:6:0.30 PLACE_STARS=37.8:350:22:0.018:-74 PLACE_CALM=0.72:0.45:0.36:0.62 PLACE_GRAIN=1.1 PLACE_HARD=0.42 \\
+        python scripts/dev/deserts-plate.py dunes /tmp/dunes 5 -4 30 1.5 1.75 0.2
 """
 import importlib
 import math
@@ -65,13 +65,18 @@ del ring
 r = np.random.default_rng(14)
 WIND = 1.05  # the way the wind blows, turned from straight right; the ripples lie across it
 keep = tufts[(r.uniform(size=len(tufts)) < 0.55) & (tufts[:, 1] > 60)]
-i = np.repeat(np.arange(len(keep)), r.integers(1, 6, len(keep)))
+i = np.repeat(np.arange(len(keep)), r.integers(1, 4, len(keep)))
 bushes = keep[i] + r.normal(0, 3.2, (len(i), 2))
-girth = 0.35 + 2.1 * r.uniform(size=len(bushes)) ** 2.6
+girth = 0.5 + 2.3 * r.uniform(size=len(bushes)) ** 1.9
 bushes = np.concatenate([bushes, [[25.5, 47.5], [27.8, 49.5], [-31, 62], [-36, 70], [22, 78]]])
 girth = np.concatenate([girth, [1.5, 0.8, 1.6, 0.9, 1.9]])
 heap = importlib.import_module("deserts-crests").heaps(x, y, ahead, bushes, girth, WIND)
 z = z + heap
+# a crest is a clean edge: the ripples die out before it, and here and there a hand's breadth of it has slid
+edge = crests.off(x, y)
+gone = np.clip(desert.map_coordinates(slow, [y * 9.1 % 512, x * 9.1 % 512 + 90], order=1, mode="grid-wrap") - 1.25, 0, 1)
+z = z - 0.16 * gone * np.exp(-((edge / 0.55) ** 2)) * np.clip((260 - y) / 100, 0, 1)
+ripple = ripple * np.clip((edge - 0.25) / 1.6, 0, 1)
 ripple = ripple * np.clip(1 - 4 * heap, 0.25, 1)
 seen = importlib.import_module("deserts-truth").Seen("dunes")
 # close by the ripples are the sand's own shape, and nibble at every shadow's edge
@@ -130,7 +135,7 @@ top = land.at(*bushes.T) + crests.lift(*bushes.T) + 0.30 * girth
 kit.scatter("brush", kinds, np.c_[bushes, top], girth, [1] * 5 + [1.6] * 6 + [0.6] * 3 + [1.2] * 6, 0.14)
 i = np.repeat(np.arange(len(bushes)), 7)
 by = bushes[i] + r.normal(0, 1.5, (len(i), 2)) * girth[i, None]
-kit.scatter("tufts", brush.grow("ricegrass", 8, seed=8) + brush.grow("snakeweed", 4, seed=3), np.c_[by, land.at(*by.T) + crests.lift(*by.T) - 0.03], r.uniform(0.35, 1.5, len(i)), [1] * 12, 0.15)
+kit.scatter("tufts", brush.grow("ricegrass", 8, seed=8) + brush.grow("snakeweed", 4, seed=3), np.c_[by, land.at(*by.T) + crests.lift(*by.T) - 0.03], r.uniform(0.6, 1.9, len(i)), [1] * 12, 0.28)
 print(len(bushes), "bushes", flush=True)
 
 firs = kit.grab("fir_tree_01", [f"fir_tree_01_{k}_LOD2" for k in "abc"])

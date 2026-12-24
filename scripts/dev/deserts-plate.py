@@ -9,6 +9,7 @@ Both are rendered with a clear film. By day a photographed sky is laid behind th
 are as sharp as the rock, which no sky inside the render can be. By night plate.py lays the real stars there. `open` (0
 to 1) opens the day's deep shade, as one does with a photograph taken against the light; below 0 it deepens it.
 """
+import functools
 import os
 import runpy
 import sys
@@ -24,6 +25,22 @@ sys.path.insert(0, f"{HERE}/places")
 import camera  # noqa: E402
 
 
+MIRROR = bool(os.environ.get("PLACE_MIRROR"))  # still water lies in front, and is see-through as far as it reflects
+
+
+def reflected(sky, pitch, half):
+    """A sky drawn as the camera sees it, with everything above the horizon also hanging below it."""
+    height, width = sky.shape[:2]
+    t, a = np.tan(np.radians(half)), np.radians(pitch)
+    x, v = np.meshgrid(np.linspace(-t, t, width), np.linspace(t * height / width, -t * height / width, height))
+    y, z = np.cos(a) - np.sin(a) * v, np.sin(a) + np.cos(a) * v
+    up = np.abs(z)
+    ahead, high = y * np.cos(a) + up * np.sin(a), up * np.cos(a) - y * np.sin(a)
+    col, row = (x / ahead / t + 1) / 2 * (width - 1), (1 - high / ahead / t * width / height) / 2 * (height - 1)
+    out = cv2.remap(sky.astype("f4"), col.astype("f4"), row.astype("f4"), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+    return np.where((z < 0)[..., None], out, sky)
+
+
 def photographed(photo, width, height, pitch, half, turn, lift, level):
     """The same view into a photographed sky. `turn`: which way it faces, in degrees; `lift`: how far above its own
     horizon the view's stands; `level`: how bright its middle is."""
@@ -33,6 +50,8 @@ def photographed(photo, width, height, pitch, half, turn, lift, level):
     a = np.radians(pitch + lift)
     y, z = np.cos(a) - np.sin(a) * z, np.sin(a) + np.cos(a) * z
     lon, lat = np.arctan2(x, y) + np.radians(turn), np.arctan2(z, np.hypot(x, y))
+    if MIRROR:  # below the horizon lies the same sky, upside down
+        lat = np.abs(lat - np.radians(lift)) + np.radians(lift)
     h, w = p.shape[:2]
     across, down = ((lon / np.pi / 2 + 0.5) % 1 * w - 0.5).astype("f4"), ((0.5 - lat / np.pi) * h - 0.5).astype("f4")
     c = np.maximum(cv2.remap(p, across, down, cv2.INTER_CUBIC, borderMode=cv2.BORDER_WRAP), 0)
@@ -44,16 +63,16 @@ every_star = camera.stars
 
 def stars_by_moon(*view, **more):
     """A desert's moon is bright, and its stars are few: the faint ones sink into the lit air, those anyone knows by
-    name stand out and spread a little in the lens, and between them lies every size there is."""
-    steps = (2.2, 3.0, 3.8, 4.8, 6.0, 8.2)
-    upto = [every_star(*view, **more | {"faintest": f}) for f in steps]
+    name stand out, drawn out a little while the shutter was open, and between them lies every size there is."""
+    steps = (2.2, 3.0, 3.8, 4.8, 6.0, 7.2, 9.3)
+    upto = [every_star(*view, **more | {"faintest": f, "seconds": 25}) for f in steps]
     wide, whole = view[0] / 2560, 0
-    for k, (spread, strength) in enumerate(((1.0, 1.5), (0.8, 1.35), (0.62, 1.15), (0.45, 0.9), (0.3, 0.55), (0, 0.24))):
+    for k, (spread, strength) in enumerate(((0.8, 2.3), (0.7, 2.0), (0.6, 1.7), (0.5, 1.4), (0.45, 1.1), (0.35, 0.8), (0, 0.55))):
         these = upto[k] - (upto[k - 1] if k else 0)
         whole = whole + strength * (gaussian_filter(these, (spread * wide, spread * wide, 0)) if spread else these)
-        if k < 2:  # and the brightest have a faint skirt
-            whole = whole + 0.16 * gaussian_filter(these, (2.6 * wide, 2.6 * wide, 0))
-    return whole
+        if k < 3:  # and the brightest have a faint skirt
+            whole = whole + 0.22 * gaussian_filter(these, (2.6 * wide, 3.4 * wide, 0))
+    return calm(whole, 1.7)  # their own warm and cold colours, which the lit air would drown
 
 
 camera.stars = stars_by_moon
@@ -65,6 +84,10 @@ def calm(c, much):
     return gray + (c - gray) * much
 
 
+# more of the render's own grain than elsewhere: smooth sand has nothing else to show that a sensor saw it
+camera.read = functools.partial(camera.read, grain=float(os.environ.get("PLACE_GRAIN", 0.35)))
+# moonlight on pale ground has one colour from end to end; the shared one turns yellow where it falls full on sand
+camera.by_moon = functools.partial(camera.by_moon, colour=(0.97, 1.0, 1.05))
 on_land, on_sky, by_moon, night_air = map(float, os.environ.get("PLACE_CALM", "1:1:1:1").split(":"))
 name, folder = sys.argv[1:3]
 eye, pitch, half, by_day, by_night = map(float, sys.argv[3:8])
@@ -93,11 +116,15 @@ if by_moon != 1:  # moonlight is hard: bright where it falls, and only a little 
     key = next(k for k in channels if "Combined" in k)
     c = channels[key].astype("f4")
     gray = (c[..., :3] @ camera.LUMA)[..., None]
-    c[..., :3] = calm(c[..., :3], by_moon) * np.array((0.93, 1.0, 1.10), "f4")
-    c[..., :3] *= np.clip(gray / np.percentile(gray[c[..., 3] > 0.5], 80), 0.02, 3) ** 0.25
+    away = np.linalg.norm(camera.read(f"{folder}/{name}-night.exr")[1], axis=-1, keepdims=True)
+    c[..., :3] = calm(c[..., :3], by_moon * np.exp(-np.minimum(away, 5000) / 4000)) * np.array((0.93, 1.0, 1.10), "f4")
+    c[..., :3] *= np.clip(gray / np.percentile(gray[c[..., 3] > 0.5], 80), 0.02, 3) ** float(os.environ.get("PLACE_HARD", 0.25))
     channels[key] = c
     true_sky = camera.night_sky
-    camera.night_sky = lambda *view: calm(true_sky(*view), night_air)
+    stars = camera.stars
+    camera.stars = lambda *view, **more: calm(stars(*view, **more), 1 / night_air)  # only the air is calmed
+    drawn = lambda *view: calm(true_sky(*view), night_air)
+    camera.night_sky = (lambda *view: reflected(drawn(*view), *view[2:4])) if MIRROR else drawn
     night = f"{folder}/calm-night.exr"
     OpenEXR.File({"type": OpenEXR.scanlineimage}, channels).write(night)
 sys.argv = ["plate.py", name, day, night, *map(str, (eye, pitch, half, by_day, by_night))]

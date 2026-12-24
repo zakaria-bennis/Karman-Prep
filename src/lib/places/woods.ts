@@ -76,7 +76,7 @@ float motes(vec2 at, float far) {
 // metres; "often": how many of the places for one are taken; "pace": metres in a second
 vec3 falling(vec3 light, vec2 at, float far, vec3 colour, vec3 other, float big, float often, float pace) {
   for (int i = 0; i < 4; i++) {
-    float n = float(i), away = 3. * pow(1.75, n);
+    float n = float(i), away = 7.5 * pow(1.5, n); // none close by: a leaf that fills twenty points looks drawn
     if (far < away) continue;
     float tall = 2. * away * uHalf * uPlate.y / uPlate.x, many = 2.6 + 1.9 * n;
     vec2 q = at * vec2(uPlate.x / uPlate.y, 1.) * many + n * 3.7;
@@ -93,7 +93,7 @@ vec3 falling(vec3 light, vec2 at, float far, vec3 colour, vec3 other, float big,
     c.x /= flat_;
     float edge = clamp(2. * tall / uSize.y / big, .08, .9);
     // pointed at both ends, folded along the middle: one half in the light, one turned from it
-    vec2 u = c * vec2(2.7, 2.);
+    vec2 u = c * vec2(2.9 + 1.6 * chance(k * 3.1), 2.);
     float cover = 1. - smoothstep(1. - edge, 1. + edge, abs(u.x) / max(1. - u.y * u.y, .04) + max(abs(u.y) - .9, 0.) * 4.);
     float fold = 1. + .26 * smoothstep(-.12, .12, u.x) - .20 * smoothstep(.12, .0, abs(u.x));
     light = mix(light, mix(colour, other, chance(k * 9.7)) * (.5 + .55 * flat_) * fold, cover * .95);
