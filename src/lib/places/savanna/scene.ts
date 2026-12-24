@@ -12,7 +12,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light *= 1. + shimmer(spot(dir, near), near, 60.) * .16;
   light *= mix(1., shadow(at, dir, 4200., .5, 40., 400.), uLight);
   // the dust of the plain makes its air a little warmer than mountain air
-  return airlight(light, dir, near, mix(130000., 120000., uLight), mix(NIGHT_AIR, vec3(.47, .49, .56), uLight));
+  return airlight(light, dir, near, mix(130000., 175000., uLight), mix(NIGHT_AIR, vec3(.47, .49, .56), uLight));
 }
 `;
 

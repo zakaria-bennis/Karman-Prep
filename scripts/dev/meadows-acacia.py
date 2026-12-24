@@ -83,10 +83,26 @@ def grow(seed, tall=8.0, wide=7.0, stems=1, bare=0.0):
     thick[:4] *= [1.5, 1.22, 1.08, 1.02]  # the foot spreads
     for _ in range(2):  # no zigzag in old wood
         at[1:] = np.where((children[1:] == 1)[:, None], at[1:] * 0.6 + at[parent[1:]] * 0.4, at[1:])
+    # the finest twigs: every thin branch carries short side shoots, some of them dead stubs lower down
+    thin = np.flatnonzero((thick < 0.030) & (at[:, 2] > fork))
+    root = np.repeat(thin, r.poisson(2.6, len(thin)))
+    turn, long = r.uniform(0, math.tau, len(root)), r.uniform(0.10, 0.34, len(root))
+    out = np.stack([np.cos(turn), np.sin(turn), r.normal(0.28, 0.45, len(root))], -1)
+    shoots = at[root] + out / np.linalg.norm(out, axis=1, keepdims=True) * long[:, None]
+    old = np.flatnonzero((thick > 0.035) & (at[:, 2] > fork * 0.8))
+    stub = r.choice(old, min(len(old), int(r.integers(5, 16))), replace=False) if len(old) else old
+    turn = r.uniform(0, math.tau, len(stub))
+    stubs = at[stub] + np.stack([np.cos(turn), np.sin(turn), r.uniform(-0.3, 0.9, len(stub))], -1) * r.uniform(0.15, 0.75, len(stub))[:, None]
+    # old wood is never a pipe: knots, swellings, a bend at every parting
+    knots = np.convolve(r.normal(0, 1, len(at) + 4), np.ones(5) / 5, "valid")
+    thick = thick * (1 + np.clip(knots * 0.30, -0.22, 0.38) * (thick > 0.03))
+    at, parent = np.vstack([at, shoots, stubs]), np.concatenate([parent, root, stub])
+    thick = np.concatenate([thick, np.full(len(root), 0.0045), np.full(len(stub), 0.011)])
+    children = np.concatenate([children + 0, np.zeros(len(root), int), np.full(len(stub), 9)])
     return at, parent, thick, children
 
 
-def acacia(m, seed, leaf=1.0, dead=False, small=False, hue=0.500, sides=7, **shape):
+def acacia(m, seed, leaf=1.0, dead=False, small=False, hue=0.500, sides=9, **shape):
     """A tree as one Blender object. `m`: the family kit. `dead`: no leaves. `small`: a young bushy one. `leaf`: how many leaves."""
     import bpy
 
@@ -105,15 +121,15 @@ def acacia(m, seed, leaf=1.0, dead=False, small=False, hue=0.500, sides=7, **sha
     third = np.cross(along, aside)
     t = np.arange(sides) / sides * math.tau
     ring = np.cos(t)[None, :, None] * aside[:, None] + np.sin(t)[None, :, None] * third[:, None]
-    low = np.minimum(thick[parent[k]], thick[k] * 1.8)
+    low = np.minimum(thick[parent[k]], thick[k] * 2.2)
     low = np.where(children[parent[k]] == 1, thick[parent[k]], low)
-    uneven = 1 + 0.10 * np.sin(t * 2 + 1.3)[None, :, None]
+    uneven = 1 + 0.16 * np.sin(t * 2 + 1.3)[None, :, None] + 0.09 * np.sin(t * 3 + 0.4)[None, :, None]
     pts = np.concatenate([a[:, None] - along[:, None] * thick[k][:, None, None] * 0.4 + ring * low[:, None, None] * uneven, b[:, None] + ring * thick[k][:, None, None] * uneven], 1)
     i = np.arange(sides)
     quad = np.stack([i, (i + 1) % sides, (i + 1) % sides + sides, i + sides], -1)
     faces = (quad[None] + (np.arange(len(k)) * 2 * sides)[:, None, None]).reshape(-1, 4)
     deep = np.zeros(len(at))
-    for j in range(1, len(at)):
+    for j in range(1, len(at)):  # how far along the wood, for its bark
         deep[j] = deep[parent[j]] + 0.21
     u0, u1 = np.tile(i / sides, (len(k), 1)), np.tile((i + 1) / sides, (len(k), 1))
     v0, v1 = np.repeat(deep[parent[k]][:, None], sides, 1), np.repeat(deep[k][:, None], sides, 1)
@@ -123,8 +139,8 @@ def acacia(m, seed, leaf=1.0, dead=False, small=False, hue=0.500, sides=7, **sha
     own = [np.full(pts.shape[0] * pts.shape[1], 0.5)]
     # ---- leaves: small feathers in tufts on every thin twig, lying nearly flat
     if not dead:
-        twig = np.flatnonzero((thick < 0.022) & (at[:, 2] > at[:, 2].max() * (0.3 if small else 0.6)))
-        n = r.poisson(np.where(children[twig] == 0, 15, 5.5) * leaf)
+        twig = np.flatnonzero((thick < 0.022) & (children < 9) & (at[:, 2] > at[:, 2].max() * (0.3 if small else 0.6)))
+        n = r.poisson(np.where(children[twig] == 0, 4.6, 1.6) * leaf)
         root = np.repeat(twig, n)
         n = len(root)
         turn, tip, roll = r.uniform(0, math.tau, n), r.normal(0.12, 0.42, n), r.normal(0, 0.6, n)
@@ -168,7 +184,7 @@ def bark(m, dead):
     uv = p.node("ShaderNodeUVMap").outputs[0]
     file = m.scanned("jacaranda_tree", "branches_diff")
     c = p.picture(file, uv).outputs[0]
-    p.put(p.tone(c, 0.5, 0.25 if dead else 0.6, 2.1 if dead else 1.35), p.body.inputs["Base Color"])
+    p.put(p.mix(1.0, p.tone(c, 0.5, 0.25 if dead else 0.55, 2.3 if dead else 1.55), p.ramp(p.node("ShaderNodeRGBToBW", c).outputs[0], (0.02, 0.35), (0.10, 1.15)), "MULTIPLY"), p.body.inputs["Base Color"])
     p.body.inputs["Roughness"].default_value, p.body.inputs["Specular IOR Level"].default_value = 0.9, 0.15
     bump = p.node("ShaderNodeBump", 0.8)
     bump.inputs["Distance"].default_value = 0.03

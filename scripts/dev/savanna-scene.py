@@ -112,6 +112,12 @@ def short(lod, thin, big):
 
 m.carpet("grass", [(1.4, 9, 0.5, 5, grass(0, 1, 1)), (9, 50, 1.3, 5, grass(1, 0.8, 1)), (50, 200, 2.6, 5, grass(2, 0.4, 1.2)), (200, 1300, 7, 4, grass(2, 0.10, 1.8))], ground, EYE, HALF, lambda x, y: grassy(x, y) & ~grazed(x, y), vary=0.5)
 m.carpet("short grass", [(1.4, 9, 0.5, 4, short(0, 1, 1)), (9, 50, 1.3, 4, short(1, 0.8, 1.1)), (50, 200, 2.6, 4, short(2, 0.45, 1.4)), (200, 700, 7, 3, short(2, 0.12, 2.2))], ground, EYE, HALF, lambda x, y: grassy(x, y) & grazed(x, y), vary=0.5)
+# stands of taller, redder grass where water stays longer
+RED = m.leaves("grass_medium_01", dry=0.9, hue=0.485, sat=0.7, value=0.95, through=0.45, straw=(0.34, 0.195, 0.095), tips=((0.46, 0.30, 0.17), 0.7, 0.5))
+stand_of = lambda x, y: m.over(blot, x + 210, y * 0.7, 160) * 0.7 + m.over(small, x, y + 30, 38) * 0.5 > 0.75  # noqa: E731
+tall = lambda lod, thin: lambda: [(m.plants("grass_medium_01", rf"01_tall_._LOD{lod}"), RED, 46 * thin, 1.7, 3.3, 0.8), (m.plants("grass_medium_02", r"02_[de]$"), RED, 12 * thin, 1.5, 2.8, 0.8)]  # noqa: E731
+m.carpet("tall grass", [(3, 12, 0.7, 3, tall(1, 0.8)), (12, 60, 1.6, 4, tall(1, 0.5)), (60, 420, 3.2, 4, tall(2, 0.25))], ground, EYE, HALF, stand_of, vary=0.4)
+
 # what lies on bare earth: seedlings, chaff, stones and dead twigs, down to the size of a finger
 m.carpet("litter", [(1.3, 12, 0.6, 5, lambda: [(m.plants("grass_medium_01", r"01_(large|mid)_._LOD1"), mats[True][0], 46, 0.10, 0.75, 0.9), (m.plants("grass_medium_02", r"02_[bcde]$"), mats[True][1], 22, 0.12, 0.7, 0.9)]), (12, 60, 1.6, 4, lambda: [(m.plants("grass_medium_01", r"01_(large|mid)_._LOD2"), mats["flat"][0], 26, 0.15, 0.9, 0.9)])], ground, EYE, HALF)
 pebbles = m.stones("rock_moss_set_01") + m.stones("rock_moss_set_02")
