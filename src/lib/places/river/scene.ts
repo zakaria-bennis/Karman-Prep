@@ -32,7 +32,7 @@ vec2 ripples(vec2 at) {
 vec2 stir(vec2 at, float far) {
   float m = mask(at), w = wet(at);
   if (w > 0.) {
-    vec2 s = ripples(at) * w * vec2(.0016, .0022) / (1. + far * .05) * rest();
+    vec2 s = ripples(at) * w * vec2(.0007, .0010) / (1. + far * .05) * rest();
     return at + s * wet(at + s);
   }
   float leaf = smoothstep(.08, .36, m);
@@ -45,8 +45,13 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light = lifted(light, .9);
   float w = wet(at);
   if (w > 0.) {
-    float s = ripples(at).y;
-    light *= 1. + w * s * .07 * rest() / (1. + far * .012);
+    // the bed stays where it is; light travels down over it: tongues of current, and the glitter within them
+    float t = uEye / max(-dir.z, .012);
+    vec2 p = vec2(dir.x * t - middle(dir.y * t), dir.y * t + uTime * .55);
+    float tongue = noise(p / vec2(9., 41.)) * noise(p / vec2(14.3, 67.) + vec2(.37, uTime * .0021)) * 4.;
+    float glitter = noise(p / vec2(3.1, 7.3)) * noise(p / vec2(4.7, 5.2) + vec2(uTime * .013, .4)) * 4.;
+    float fades = 1. / (1. + far * .010);
+    light *= 1. + w * rest() * fades * (ripples(at).y * .055 + (tongue - 1.) * .13 + max(glitter - 1.25, 0.) * .30 * smoothstep(.6, 1.5, tongue));
   }
   return light; // a hundred metres of clean air: there is nothing to see in it
 }

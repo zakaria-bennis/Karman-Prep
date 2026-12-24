@@ -32,7 +32,7 @@ vec2 ripples(vec2 at) {
 vec2 stir(vec2 at, float far) {
   float w = wet(at);
   if (w > 0.) {
-    vec2 s = ripples(at) * w * vec2(.0022, .0030) / (1. + far * .06) * rest();
+    vec2 s = ripples(at) * w * vec2(.0010, .0014) / (1. + far * .06) * rest();
     return at + s * wet(at + s);
   }
   float leaf = smoothstep(.08, .36, mask(at));
