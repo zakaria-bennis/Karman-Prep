@@ -91,7 +91,7 @@ if light == "night":
     kit.sky("qwantani_moonrise_puresky", 132, 38, 2.6, (0.90, 0.95, 1.0), 0.28)
     survey.night_air(-132)
 else:
-    kit.sky("qwantani_morning_puresky", 138, 27, 6.6, (1, 0.84, 0.64), 1.0)
+    kit.sky("qwantani_morning_puresky", 138, 27, 6.6, (1, 0.90, 0.76), 1.0)
     lakes_sky.mirrored(HALF, PITCH, DAY[1], DAY[0])
 scene = bpy.context.scene
 scene.render.use_simplify, scene.cycles.texture_limit_render = True, "2048"

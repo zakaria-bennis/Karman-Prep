@@ -12,10 +12,10 @@ import lakes_flowers as flowers  # noqa: E402
 Heap, way, UP = flowers.Heap, flowers.way, flowers.UP
 
 
-def bark(name="cypress bark", tint=(0.92, 0.86, 0.80), value=0.75, metres=1.3):
+def bark(name="cypress bark", tint=(0.94, 0.90, 0.86), value=0.75, metres=1.3):
     """Fibrous bark in long strips, dark and wet for the first hand above the water, with the pale line of last year's flood."""
     p = lakes.Paint(name)
-    c = p.node("ShaderNodeHueSaturation", None, 0.75, value, 1.0, p.scan("metasequoia_bark", "diff", metres)).outputs[0]
+    c = p.node("ShaderNodeHueSaturation", None, 0.34, value, 1.0, p.scan("metasequoia_bark", "diff", metres)).outputs[0]
     c = p.mix(1.0, c, (*tint, 1), "MULTIPLY")
     level = p.node("ShaderNodeSeparateXYZ", p.node("ShaderNodeNewGeometry").outputs["Position"]).outputs[2]
     noise = p.node("ShaderNodeTexNoise", p.node("ShaderNodeNewGeometry").outputs["Position"], None, 2.6, 6.0, 0.6).outputs[0]
