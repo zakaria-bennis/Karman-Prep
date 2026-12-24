@@ -1,3 +1,3 @@
 - Scans from Poly Haven (polyhaven.com), all CC0: Namaqualand Cliff 02, Rock Face 01 and 02, Marble Cliff 03, Aerial Rocks 04; Searsia Lucida; Jacaranda Tree, Island Tree 01 and 03, Tree Small 02.
-- Skies from Poly Haven (polyhaven.com), all CC0: Kloppenheim 06 (Pure Sky), Belfast Sunset (Pure Sky).
+- Skies from Poly Haven (polyhaven.com), all CC0: Kloppenheim 06 (Pure Sky), Qwantani Sunset (Pure Sky).
 - Made in code: the islands' shapes, the bay and its wind, the haze.

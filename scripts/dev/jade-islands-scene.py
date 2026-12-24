@@ -53,14 +53,22 @@ class Island(walls.Gorge):
         return np.stack([r * np.cos(a) + self.lean[0] * up, r * np.sin(a) + self.lean[1] * up, np.broadcast_to(h, np.shape(r))], -1)
 
 
-def cliff(asset, near, far, tint, grey, bright):
+def cliff(asset, near, far, tint, grey, bright, upright=False):
     both = canyon.scan(asset, list(dict.fromkeys([near, far])), tint, grey, bright)
+    if upright:  # the layers of the scan stood on end: rain has fluted this limestone from top to foot
+        for o in both:
+            v = walls.read(o)
+            o.data.vertices.foreach_set("co", np.stack([-v[:, 2], v[:, 1], v[:, 0]], -1).astype("f4").ravel())
+            if o.data.has_custom_normals:
+                o.data.attributes.remove(o.data.attributes["custom_normal"])
+            o.data.update()
     cut.stained(both, (0.5, 12.0), 0.85, (0.30, 0.29, 0.28), damp=0.8)
     return walls.Scan(both[0], both[-1])
 
 
 PALE = (1.02, 0.98, 0.90)
 scans = {
+    "fluted": (cliff("rock_face_01", "rock_face_01", "rock_face_01", PALE, 0.66, 1.05, True), (1.0, 1.6)),
     "jointed": (cliff("namaqualand_cliff_02", "namaqualand_cliff_02_LOD1", "namaqualand_cliff_02_LOD3", PALE, 0.66, 1.15), (0.7, 1.1)),
     "layered": (cliff("rock_face_01", "rock_face_01", "rock_face_01", PALE, 0.66, 1.05), (1.0, 1.5)),
     "blocky": (cliff("rock_face_02", "rock_face_02", "rock_face_02", PALE, 0.66, 1.05), (1.0, 1.5)),
@@ -69,7 +77,7 @@ made = []
 for k, wide in enumerate((11.0, 15.0, 19.0, 13.0)):
     i = Island(wide, 70 + k, rng)
     before = set(scene.collection.objects)
-    i.build(scans, -1, 0, i.round - 1.0, -1.0, lambda t: SHEER + 4.0, 0, {"jointed": 0.5, "layered": 0.15, "blocky": 0.35})
+    i.build(scans, -1, 0, i.round - 1.0, -1.0, lambda t: SHEER + 9.0, 0, {"fluted": 0.50, "jointed": 0.24, "layered": 0.06, "blocky": 0.20})
     parts = [o for o in scene.collection.objects if o not in before]
     hs, m = np.concatenate([np.linspace(-6, SHEER, 40), TALL - (TALL - SHEER) * np.linspace(1, 0, 40)[1:] ** 2]), 120
     t = np.linspace(0, i.round, m)
@@ -79,7 +87,7 @@ for k, wide in enumerate((11.0, 15.0, 19.0, 13.0)):
     core.data.materials.append(canyon.stone(f"within {k}", (("marble_cliff_03", 6),) * 3, (("aerial_rocks_04", 4),) * 3, 0.9))
     for key, v in (("steep", 1.0), ("size", 0.0)):
         core.data.attributes.new(key, "FLOAT", "POINT").data.foreach_set("value", np.full(len(core.data.vertices), v, "f4"))
-    core.data.attributes.new("tint", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", np.tile(np.array([0.20, 0.19, 0.13], "f4"), len(core.data.vertices)))
+    core.data.attributes.new("tint", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", np.tile(np.array([0.17, 0.17, 0.145], "f4"), len(core.data.vertices)))
     spots = np.concatenate(i.found)
     n = 9000
     a, h = rng.uniform(0, i.round, n), SHEER - 9 + (TALL - SHEER + 9) * rng.random(n) ** 0.9
@@ -159,9 +167,9 @@ water.data.materials.append(mat)
 water.pass_index = 1
 
 if light == "night":
-    kit.sky("belfast_sunset_puresky", -38, 7, 1.4, (1, 0.62, 0.36), 0.9)
+    kit.sky("qwantani_sunset_puresky", -46, 6, 2.6, (1, 0.50, 0.24), 0.45)
 else:
-    kit.sky("kloppenheim_06_puresky", -64, 40, 6.0, (1, 0.94, 0.84), 1.0)
+    kit.sky("kloppenheim_06_puresky", 108, 42, 6.5, (1, 0.94, 0.84), 1.0)
 cut.only(os.environ.get("CROP"))
 scene.view_layers[0].use_pass_object_index = True
 kit.render(out, width, height, samples, EYE, PITCH, HALF)
