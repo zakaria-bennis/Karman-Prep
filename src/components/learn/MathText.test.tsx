@@ -350,3 +350,17 @@ ______[[/i]]`}
     expect(container.textContent).toBe(passage.replace("<u>", "").replace("</u>", ""));
   });
 });
+
+describe("what stays on the line of the math before it", () => {
+  it.each(["What is the \\(x\\)-coordinate of the point?", "What is the value of \\(x\\)?"])(
+    "keeps the mark in %s",
+    (text) => {
+      const { container } = render(<MathText text={text} />);
+      const kept = [...container.querySelectorAll("span")].find(
+        (el) => el.style.whiteSpace === "nowrap"
+      );
+      expect(kept?.textContent?.endsWith(text.includes("-c") ? "-" : "?")).toBe(true);
+      expect(container.textContent).toContain(text.includes("-c") ? "-coordinate of" : "?");
+    }
+  );
+});

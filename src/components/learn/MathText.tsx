@@ -116,9 +116,10 @@ function Blank() {
   );
 }
 
-/** Punctuation that closes a sentence or clause right after a piece of math: it stays with it. */
+/** Punctuation that closes a sentence or clause right after a piece of math, or the hyphen that joins a word
+ *  to it ("x-coordinate"): it stays with it. */
 function trailingMark(text: string): string {
-  return /^[?.,;:!)\]%”’'"]+/.exec(text)?.[0] ?? "";
+  return /^(?:[?.,;:!)\]%”’'"]+|-(?=[a-z]))/.exec(text)?.[0] ?? "";
 }
 
 function renderKaTeX(latex: string, displayMode: boolean): string {

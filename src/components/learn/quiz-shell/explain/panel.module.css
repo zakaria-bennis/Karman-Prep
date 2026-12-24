@@ -266,6 +266,10 @@
   font-size: 15px;
   line-height: 1.4;
 }
+/* a step with no line of work: its words have the whole width */
+.parts[data-math] .part[data-words] > * {
+  grid-column: 1 / -1;
+}
 .parts[data-math] li + li {
   border-top: 1px solid var(--hover);
 }

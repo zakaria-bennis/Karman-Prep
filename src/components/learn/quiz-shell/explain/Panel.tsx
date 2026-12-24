@@ -170,6 +170,7 @@ function Step({ e, step, at }: { e: Explained; step: GuideStep; at: number }) {
       type="button"
       className={styles.part}
       data-tone="good"
+      data-words={(e.guide.sideBySide && !math) || undefined}
       aria-pressed={e.stop === at + 1}
       onClick={(event) => {
         e.go(at + 1);
