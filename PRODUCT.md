@@ -132,6 +132,11 @@ Existing portal data plumbing is kept; redesign replaces the look and flows.
     stands in solid letters, and the water ripples under the pointer (founder, 2026-12-24;
     `src/lib/valley/lake/`): ice on the banks only, growing out of their snow, and small broken
     pieces in the middle. Whatever is added to the valley is painted by the valley's own light.
+    The Research page is a gallery the visitor walks through (founder, 2026-12-24: "both beautiful
+    and easy to navigate", and never a distraction from the research; `src/lib/gallery/`): a hall of
+    real stone, oak and linen whose windows and last doorway open onto the same valley, with one
+    work of art for each study, made from that study's own numbers. Its words are ordinary text,
+    and the same page reads without the hall.
     The guided forms (the sign-up questions, the reserve welcome) fly the same valley
     one answer at a time (founder, 2026-12-19: no break from the home page). The home
     page opens on the logo falling over the valley and flying to the menu while the

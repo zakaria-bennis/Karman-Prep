@@ -45,17 +45,19 @@ export const placeFile = (name: string, file: string): string =>
   `${(globalThis as { __placeBase?: string }).__placeBase ?? "/places/"}${name}/${file}`;
 
 /** The renderer every place uses. Rejects a browser that only pretends to have a graphics card. `smoothEdges`: the
- *  card smooths the edges of shapes. A phone goes without unless the place needs it. */
+ *  card smooths the edges of shapes. A phone goes without unless the place needs it.
+ *  `seeThrough`: what is behind the canvas shows where nothing is drawn. */
 export function makeRenderer(
   canvas: HTMLCanvasElement,
   small: boolean,
   soft: boolean,
-  smoothEdges = !small
+  smoothEdges = !small,
+  seeThrough = false
 ): WebGLRenderer {
   const renderer = new WebGLRenderer({
     canvas,
     antialias: smoothEdges,
-    alpha: false,
+    alpha: seeThrough,
     powerPreference: "high-performance",
   });
   if (!soft && imitation(renderer)) {

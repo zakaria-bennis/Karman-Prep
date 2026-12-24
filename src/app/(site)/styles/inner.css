@@ -847,7 +847,3 @@
 .ks .i-sided {
   align-items: center;
 }
-.ks .rs-top {
-  align-items: end;
-  margin-bottom: clamp(28px, 4vw, 56px);
-}
