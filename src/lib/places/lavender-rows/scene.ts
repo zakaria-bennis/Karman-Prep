@@ -1,4 +1,4 @@
-/* Rows of lavender at sunset on a plateau in Provence, Mont Ventoux behind (scripts/dev/lavender-rows-scene.py). */
+/* Rows of lavender at sunset on a plateau in Provence (scripts/dev/lavender-rows-scene.py). */
 import { OPEN_LAND } from "@/lib/places/meadows";
 import { loadPlate } from "@/lib/places/plate";
 

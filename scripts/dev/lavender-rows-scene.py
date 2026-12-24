@@ -1,5 +1,5 @@
-"""Lavender rows at sunset: a field on the plateau of Ferrassieres in Provence, in the second week of July, with Mont
-Ventoux behind. The land's shape and the colours of its fields and woods are the true ones; the lavender is grown in code
+"""Lavender rows at sunset: a field on the plateau of Ferrassieres in Provence, in the second week of July; Mont
+Ventoux is only a pale line at the edge. The land's shape and the colours of its fields and woods are the true ones; the lavender is grown in code
 (meadows-lavender.py).
 
     python scripts/dev/places/assets.py 1k <the plants and trees named in public/places/lavender-rows/CREDITS.md>
@@ -22,7 +22,7 @@ kit, rng = m.kit, m.rng
 light, out, width, height, samples = m.arguments()
 EYE, PITCH, HALF = 2.0, 1.6, 25.0
 kit.start()
-land = m.Truth(44.135, 5.475, 270.0, ["31/T/FJ/2025/7/S2A_31TFJ_20250709_0_L2A", "31/T/GJ/2025/7/S2B_31TGJ_20250709_0_L2A"], 24000, tall=1.1).unlit(142.1, 64.5)
+land = m.Truth(44.135, 5.475, 262.0, ["31/T/FJ/2025/7/S2A_31TFJ_20250709_0_L2A", "31/T/GJ/2025/7/S2B_31TGJ_20250709_0_L2A"], 24000).unlit(142.1, 64.5)
 lump, swell, blot, small = m.soft(12, 3), m.soft(28, 4), m.soft(9, 6), m.soft(5, 7)
 ROW, TURN = 1.75, math.radians(8.0)  # metres from row to row, and how far right of the view they run
 
