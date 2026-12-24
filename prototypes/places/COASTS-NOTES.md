@@ -18,6 +18,7 @@ How sure a fresh helper was that ours is the computer picture, among five real p
 | palm beach, only shadows | 2 | 93, 90 | 86, 85 | in the bar. Named: a ruler-straight join in the sand (mended), prints smeared like plaster (drawn anew), two evening shadows of one shape (drawn anew), the sand moved with the shadows (mended: only the shade does) |
 | palm beach, mended | 3 | 93, 92 | 80, 75 | pale edge beside the stem's shadow, cobalt shade on foam, wet sand not dark: all mended |
 | palm beach, final | 4 | 93, 88 | 70, 22 | in the bar. Still named: even dimples in the dry sand, no trails one can follow |
+| folded cliffs | 1 | 98, 97 | 96, 96 | not in the bar. Small dark trees of one kind on smooth green; rock as flat brown patches, streaked downward, without ledges or cracks; surf as a flat white cut-out, no spray or wet rock; near water a woven grid without swell; milky light; a spike on the far headland. Evening motion 10% after 8 s (needs 12). No physics test. The clouds were believed |
 | glow-lagoon | 1 | 93 | 88 | the far trees: one kind, one size, evenly spaced on smooth bare ground. The filmed waves were called the most real part in both |
 | white-beach | 1 | 96 | 95 | one kind of bush all over the hill, sandbanks with torn flat edges and no wet band, ripples like a pattern |
 | glow-lagoon | 2 | 93 | 88 | the same pine again and again along the skyline |
@@ -84,3 +85,6 @@ In rounds 1 to 3 by day one of the five was a photograph of the same mountain; t
 - `place-look.mjs` does not play a film at its true speed. Judge the speed of water in the clip, not in those frames.
 - Lay a tint over a film, never new colours: real water painted anew went from 15 to 88.
 - A film with much fine detail needs few pictures of high quality: two clip pictures averaged into one, 15 a second, 1600 wide.
+- Folded cliffs: measured land and an air photo did not help (98, 97 by day). From 300 m up over the sea the steep walls
+  still show the photo pulled downward, and surf taken from the photo lies flat. A second try would need rock with ledges and
+  cracks of its own, closed forest in place of single trees, filmed surf and new near water: nearly a new place.
