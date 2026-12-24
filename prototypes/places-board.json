@@ -104,13 +104,16 @@
     "frozen-lake": [
       96,
       88
+    ],
+    "pale-towers": [
+      95,
+      93
     ]
   },
   "passed": [],
   "now": [
     "river",
     "fjord",
-    "pale-towers",
     "lone-volcano",
     "glow-lagoon",
     "redwoods",

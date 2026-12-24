@@ -181,6 +181,7 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     name: "The pale towers",
     where: "The Cirque of the Towers, Wind River Range, Wyoming",
     survey: "usgs",
+    also: ["naip"],
   },
   coast: { name: "The coast", where: "Built from scanned sea cliffs and grass" },
   "river-bend": {
