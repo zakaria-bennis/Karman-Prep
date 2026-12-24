@@ -23,7 +23,7 @@ EYE, PITCH, HALF = 1.45, 0.4, 25.0
 kit.start()
 lump, blot, small = m.soft(12, 3), m.soft(9, 6), m.soft(5, 7)
 BED, PATH, TURN = 1.25, 0.45, math.radians(24.0)  # a bed, the path beside it, and how far right of the view they run
-END = 520.0
+END = 420.0
 RED, YELLOW, PINK, WHITE, PLUM, ORANGE, GREEN = (0.56, 0.018, 0.012), (0.74, 0.46, 0.018), (0.66, 0.150, 0.215), (0.74, 0.70, 0.60), (0.150, 0.020, 0.095), (0.70, 0.165, 0.014), (0.075, 0.120, 0.036)
 # what was planted, from left to right: how many beds of each
 PLAN = [(PINK, 7), (WHITE, 4), (RED, 8), (YELLOW, 6), (PLUM, 5), (PINK, 5), (ORANGE, 7), (RED, 5), (WHITE, 5), (PLUM, 6), (YELLOW, 8), (GREEN, 3), (RED, 9), (PINK, 6), (YELLOW, 5), (ORANGE, 6), (PLUM, 7), (WHITE, 6), (RED, 7), (PINK, 8)]
@@ -106,12 +106,12 @@ on_path = lambda x, y: ((rows(x, y)[1] + SHIFT) / (BED + PATH)) % 1 * (BED + PAT
 weeds = lambda lod: lambda: [(m.plants("grass_medium_01", rf"01_(large|mid)_._LOD{lod}"), blade, 26, 0.25, 0.8, 0.95), (m.plants("weed_plant_02", "_LOD1"), m.leaves("weed_plant_02", hue=0.49, value=1.2), 1.6, 0.6, 1.5, 0.9)]  # noqa: E731
 m.carpet("weeds", [(0.8, 9, 0.22, 5, weeds(0)), (9, 40, 0.3, 5, weeds(1))], ground, EYE, HALF, lambda x, y: on_path(x, y) & (rng.uniform(size=len(x)) < 0.35 + 0.25 * m.over(small, x, y, 17)), vary=0.4)
 m.carpet("pasture", [(300, 1300, 6, 4, lambda: [(m.plants("grass_medium_01", r"01_(large|tall)_._LOD2"), far_blade, 16, 1.0, 2.2, 0.5)])], ground, EYE, HALF, lambda x, y: rows(x, y)[0] > END + 3, vary=0.5)
-trees = kit.grab("island_tree_01", ["island_tree_01_LOD1"]) + kit.grab("tree_small_02", ["tree_small_02_LOD1"])
+trees = kit.grab("island_tree_01", ["island_tree_01_LOD1"]) + kit.grab("island_tree_02", ["island_tree_02_LOD1"]) + kit.grab("tree_small_02", ["tree_small_02_LOD1"])
 m.freshen(trees, 0.507, 0.95, 1.25)
-x, y = m.places(900, 4200, 11, HALF, 20)
+x, y = m.places(900, 4200, 6.5, HALF, 20)
 line = np.minimum(np.abs(y - 1050 - 0.18 * x), np.minimum(np.abs(y - 1750 + 0.10 * x), np.abs(y - 2900 - 0.05 * x)))  # along dykes and roads
-ok = (line < 14) & (rng.uniform(size=len(x)) < np.clip(0.30 + 0.45 * m.over(small, x, y, 520), 0.02, 0.8))
-m.spread("trees", trees, x[ok], y[ok], ground, np.clip(rng.lognormal(np.log(11), 0.25, ok.sum()), 5, 19) / 4.6, None, 0.3, 0.0, 0.04)
+ok = (line < 20) & (rng.uniform(size=len(x)) < np.clip(0.42 + 0.55 * m.over(small, x, y, 2600) + 0.2 * m.over(small, x, y, 700), 0.0, 0.95))
+m.spread("trees", trees, x[ok], y[ok], ground, np.clip(rng.lognormal(np.log(10.5), 0.42, ok.sum()), 2.5, 22) * np.clip(1 + 0.3 * m.over(blot, x[ok], y[ok], 3000), 0.5, 1.6) / 4.6, None, 0.3, 0.0, 0.04)
 
 
 # ---- the mill: a brick foot, a thatched body with eight sides, a gallery, the cap, four sails of slats and laths
@@ -204,10 +204,10 @@ def mill(x0, y0, face):
         bpy.context.scene.collection.objects.link(o)
 
 
-mill(-128.0, 455.0, 0.55)
+mill(-104.0, 352.0, 0.62)
 
 if light == "night":
     m.photographed("qwantani_moonrise_puresky", -106, 24, 4.4, (0.94, 0.97, 1.0), 0.10, stars=False, angle=0.5)
 else:
-    m.photographed("kloppenheim_06_puresky", 88, 12, 6.0, (1, 0.74, 0.48), 0.60, face=0.85, shown=1.1)
+    m.photographed("kloppenheim_06_puresky", 84, 13, 11.0, (1, 0.74, 0.46), 0.52, face=0.85, shown=1.25)
 m.shoot(out, width, height, samples, EYE, PITCH, HALF, light == "night")

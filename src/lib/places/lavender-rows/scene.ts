@@ -8,11 +8,13 @@ vec2 stir(vec2 at, float far) {
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light = calm(light, mix(1., .8, uLight));
-  if (far > 45000.) return light;
-  float near = behind(at, far); // or the edge of the rows turns to specks
+  vec3 sky = light;
+  // or the edge of the rows turns to specks; and against the sky, no farther than the last hills
+  float near = min(behind(at, far), 20000.);
   light *= 1. + shimmer(spot(dir, near), near, 60.) * .16;
   // the last light hangs in the air
-  return airlight(light, dir, near, mix(70000., 48000., uLight), mix(NIGHT_AIR, vec3(.62, .44, .46), uLight));
+  light = airlight(light, dir, near, mix(70000., 48000., uLight), mix(NIGHT_AIR, vec3(.62, .44, .46), uLight));
+  return mix(light, sky, smoothstep(22000., 34000., far));
 }
 `;
 
