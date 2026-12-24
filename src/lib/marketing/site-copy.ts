@@ -578,6 +578,7 @@ faq link: FAQ
 about link: About
 research link: The research
 sign in link: Sign in
+sign up link: Sign up
 terms link: Terms of Service
 privacy link: Privacy Policy
 cookies link: Cookie Policy
