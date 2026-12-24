@@ -38,9 +38,9 @@ def pane(bright):
     u, v, each = p.number("u"), p.number("v"), p.number("board")
     glow = p.sum("SUBTRACT", 1.0, p.sum("MULTIPLY", p.sum("ADD", p.sum("MULTIPLY", u, u), p.sum("MULTIPLY", v, v)), 0.42))
     curtain = p.ramp(p.sum("SUBTRACT", p.node("ShaderNodeMath", u, operation="ABSOLUTE").outputs[0], p.sum("MULTIPLY", each, 0.9)), (0.0, 1.0), (0.06, 0.45))
-    on = p.ramp(each, (0.26, 0.0), (0.27, 1.0))
-    power = p.sum("MULTIPLY", p.sum("MULTIPLY", p.sum("MULTIPLY", glow, curtain), on), p.sum("MULTIPLY", p.sum("ADD", 0.45, each), bright))
-    p.set(Base_Color=(0.012, 0.014, 0.018, 1), Roughness=0.06, Emission_Color=(1.0, 0.46, 0.13, 1), Emission_Strength=power)
+    on = p.ramp(each, (0.40, 0.0), (0.41, 1.0))
+    power = p.sum("MULTIPLY", p.sum("MULTIPLY", p.sum("MULTIPLY", glow, curtain), on), p.sum("MULTIPLY", p.sum("ADD", 0.12, p.sum("MULTIPLY", each, each)), bright))
+    p.set(Base_Color=(0.012, 0.014, 0.018, 1), Roughness=0.06, Emission_Color=p.mix(p.ramp(p.sum("FRACT", p.sum("MULTIPLY", each, 7.3)), (0.2, 0.0), (0.9, 1.0)), (1.0, 0.40, 0.10), (1.0, 0.62, 0.30)), Emission_Strength=power)
     return p.m
 
 
@@ -150,7 +150,7 @@ def house(name, seed, materials, long=11.0, broad=8.0, low=2.6, high=2.3, pitch=
     x, y = np.meshgrid(np.linspace(-1, 1, n), np.linspace(-1, 1, m), indexing="ij")
     X, Y = x * (a + over + 0.12), y * (b + eave + 0.16)
     edge = np.minimum((a + over + 0.12) - np.abs(X), (b + eave + 0.16) - np.abs(Y))
-    lump = w.lay(swell, X + 31 * seed, Y + 17 * seed, 13, 0.0) * 0.5 + 0.35 * w.lay(swell, X + 5 * seed, Y, 4.1, 0.0)
+    lump = w.lay(swell, X + 31 * seed, Y + 17 * seed, 13, 0.0) * 0.8 + 0.75 * w.lay(swell, X + 5 * seed, Y, 4.1, 0.0)
     deep = snow * (1 + 0.45 * lump) * np.sqrt(np.clip(1 - (1 - np.clip(edge / (snow * 0.75), 0, 1)) ** 2, 0, 1))
     base = ridge - np.sqrt(Y**2 + 0.10) * t
     z = base + deep + 0.03

@@ -78,26 +78,35 @@ p = w.Paint("floor")
 w.snow_paint(p)
 where = p.node("ShaderNodeNewGeometry").outputs["Position"]
 crumb = p.node("ShaderNodeTexNoise", where, None, 34.0, 7.0, 0.68).outputs[0]
-p.set(Normal=p.bump(crumb, 0.010, 0.8, p.bump(p.scan("snow_03", "height", 0.9, 0.7), 0.016, 0.9)))
+p.set(Normal=p.bump(crumb, 0.0045, 0.7, p.bump(p.scan("snow_03", "height", 0.9, 0.7), 0.016, 0.9)))
 snow.data.materials.append(p.m)
 
 
 # ---- birch bark: chalk white, drawn round with fine dark lines, split into black diamonds at the foot, frosted on one side
-def bark():
+def bark(old=False):
+    """`old`: a pine's or an aspen's, grey brown and furrowed, for the few that are no birches."""
     p = w.Paint("birch")
-    around, up, thick = p.number("around"), p.number("up"), p.number("wide")
+    own = p.node("ShaderNodeObjectInfo").outputs["Random"]  # no two alike: another stretch of bark, more or less scarred
+    around, thick = p.sum("ADD", p.number("around"), p.sum("MULTIPLY", own, 40.0)), p.number("wide")
+    foot = p.number("up")
+    up = p.sum("ADD", foot, p.sum("MULTIPLY", own, 170.0))
     at = p.node("ShaderNodeCombineXYZ", p.sum("MULTIPLY", p.node("ShaderNodeMath", around, operation="SINE").outputs[0], thick), p.sum("MULTIPLY", p.node("ShaderNodeMath", around, operation="COSINE").outputs[0], thick), up).outputs[0]
     wide = lambda a, b, scale, detail, rough=0.6: p.node("ShaderNodeTexNoise", p.node("ShaderNodeMapping", at, None, None, (a, a, b)).outputs[0], None, scale, detail, rough).outputs[0]  # noqa: E731
     lines = p.ramp(wide(5.0, 95.0, 1.0, 3.0), (0.55, 0.0), (0.62, 1.0))  # the pores, long and thin, lying across
     band = p.ramp(wide(1.0, 3.0, 1.0, 5.0), (0.47, 0.0), (0.60, 1.0))  # many of them here, hardly one there
-    lines = p.sum("MULTIPLY", lines, p.sum("ADD", 0.25, p.sum("MULTIPLY", band, 0.75)))
+    lines = p.sum("MULTIPLY", lines, p.sum("ADD", 0.25, p.sum("MULTIPLY", band, p.sum("ADD", 0.15, own))))
     torn = wide(4.5, 2.2, 1.6, 7.0, 0.7)  # black where the bark has split
-    split = p.ramp(p.sum("ADD", torn, p.ramp(up, (0.0, 0.26), (2.2, 0.0))), (0.59, 0.0), (0.65, 1.0))
+    split = p.ramp(p.sum("ADD", torn, p.sum("ADD", p.ramp(foot, (0.0, 0.26), (1.0, 0.0)), p.sum("MULTIPLY", p.sum("SUBTRACT", own, 0.5), 0.12))), (0.59, 0.0), (0.65, 1.0))
     peel = wide(2.2, 16.0, 1.0, 6.0)
     c = p.mix(p.ramp(peel, (0.35, 0.0), (0.70, 1.0)), (0.66, 0.645, 0.62), (0.42, 0.37, 0.33))
     c = p.mix(p.sum("MULTIPLY", lines, 0.85), c, (0.055, 0.042, 0.036))
     c = p.mix(p.sum("MULTIPLY", split, 0.95), c, p.mix(torn, (0.012, 0.011, 0.011), (0.060, 0.054, 0.050)))
-    side = p.node("ShaderNodeMath", p.sum("SUBTRACT", around, 2.4), operation="COSINE").outputs[0]
+    c = p.tone(c, 1.0, p.sum("ADD", 0.72, p.sum("MULTIPLY", p.sum("FRACT", p.sum("MULTIPLY", own, 9.7)), 0.38)))
+    if old:
+        plates = wide(9.0, 2.6, 1.0, 8.0, 0.7)
+        c = p.mix(p.ramp(plates, (0.36, 0.0), (0.66, 1.0)), (0.030, 0.024, 0.021), (0.170, 0.140, 0.118))
+        lines, split = 0.0, p.ramp(plates, (0.30, 0.9), (0.55, 0.0))
+    side = p.node("ShaderNodeMath", p.sum("SUBTRACT", p.number("around"), 2.4), operation="COSINE").outputs[0]
     rime = p.ramp(p.sum("ADD", p.sum("MULTIPLY", side, 0.34), wide(9.0, 7.0, 3.0, 8.0, 0.75)), (0.66, 0.0), (0.86, 0.9))
     p.set(Base_Color=p.mix(rime, c, (0.84, 0.87, 0.91)), Roughness=0.72, Specular_IOR_Level=0.3)
     deep = p.sum("SUBTRACT", p.sum("ADD", p.sum("MULTIPLY", peel, 0.35), p.sum("MULTIPLY", rime, 0.6)), p.sum("ADD", p.sum("MULTIPLY", lines, 0.25), p.sum("MULTIPLY", split, 0.9)))
@@ -105,10 +114,10 @@ def bark():
     return p.m
 
 
-BARK = bark()
+BARK, OTHER = bark(), bark(True)
 
 
-def trunk(tree):
+def trunk(tree, skin):
     """A real body round the trunk of a grown tree: never quite straight or round, wider where it stands."""
     data = tree.data
     n = data.curves[0].points_length
@@ -127,7 +136,7 @@ def trunk(tree):
     ring[:, -1] = ring[:, 0]
     o = w.sheet("trunk", line[:, :1] + ring * np.cos(turn), line[:, 1:2] + ring * np.sin(turn), np.repeat(line[:, 2:3], 56, 1),
                 [("around", np.broadcast_to(turn, ring.shape)), ("up", np.repeat(up[:, None], 56, 1)), ("wide", np.repeat(wide[:, None], 56, 1))])  # fmt: skip
-    o.data.materials.append(BARK)
+    o.data.materials.append(skin)
     bpy.context.scene.collection.objects.unlink(o)
     return o
 
@@ -135,8 +144,8 @@ def trunk(tree):
 kinds = []
 for k in range(9):
     tall = r.uniform(13, 18)
-    tree = t.bare_tree(60 + k, tall, 1, 1.0, r.uniform(0.55, 0.8), r.uniform(0.55, 0.95), (0.40, 0.375, 0.355), stout=r.uniform(0.36, 0.52), foot=r.uniform(0.26, 0.42), limb=0.5)
-    kinds.append((tree, trunk(tree)))
+    tree = t.bare_tree(60 + k, tall, 1, 1.0, r.uniform(0.55, 0.8), r.uniform(0.55, 0.95), (0.12, 0.10, 0.09) if k in (3, 7) else (0.40, 0.375, 0.355), stout=r.uniform(0.27, 0.46), foot=r.uniform(0.26, 0.42), limb=0.5)
+    kinds.append((tree, trunk(tree, OTHER if k in (3, 7) else BARK)))
 for k, (x, y) in enumerate(spots):
     size, turn, lean = r.uniform(0.62, 1.12), r.uniform(0, 6.3), r.normal(0, 0.022, 2)
     for o in kinds[k % 9 if k < 9 else int(r.integers(0, 9))]:
@@ -148,6 +157,15 @@ a = 9.0 * 12 ** r.uniform(size=170)
 c = r.uniform(-1, 1, 170) * (a * 0.66 + 1)
 free = (np.abs(c - path(a)) > 1.6 + 0.06 * a) & (w.lay(smooth, c + 3, a, 17, 0.6) + 0.12 * r.normal(size=170) > 0.03)
 kit.scatter("under", under, np.stack([c, a, on(c, a) - 0.05], -1)[free], r.uniform(0.3, 0.8, free.sum()), [1] * 5, 0.06)
+# a few young firs under their snow, and stems the frost has brought down
+young = [t.grown_fir(311 + 7 * k, 14, load, full, 0.5 if fine < 1 else 0.8) for k, (load, full) in enumerate(((1.0, 1.4), (0.7, 1.7), (1.2, 1.2)))]
+a = 13 * 15 ** r.uniform(size=150)
+c = r.uniform(-1, 1, 150) * (a * 0.66 + 1)
+free = np.abs(c - path(a)) > 2.2 + 0.05 * a
+kit.scatter("young", young, np.stack([c, a, on(c, a) - 0.1], -1)[free], r.uniform(0.08, 0.42, free.sum()), [1] * 3, 0.04)
+for x, y, k, turn, up in ((4.2, 13.5, 2, 1.2, 1.50), (-9.5, 19.0, 5, -0.7, 1.46), (-5.0, 27.0, 0, 2.3, 0.95), (11.0, 24.0, 8, 0.3, 1.20)):
+    for o in kinds[k]:
+        w.stand(o, x, y, float(on(x, y)) + 0.05, 0.62, turn, (up, 0.0))
 blades = kit.grab("grass_medium_01", [f"grass_medium_01_{n}_LOD1" for n in ("tall_a", "tall_b", "tall_c")])
 for o in blades:
     o.data.attributes.new("snow", "FLOAT", "POINT").data.foreach_set("value", np.full(len(o.data.vertices), 0.54, "f4"))

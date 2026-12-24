@@ -2,7 +2,7 @@
 straight up. Houses, firs, fences and land are made in code; public/places/snow-village/CREDITS.md names the scans and skies.
 
     python scripts/dev/places/assets.py 1k fir_tree_01; python scripts/dev/places/assets.py 2k snow_field_aerial snow_03
-    python scripts/dev/places/assets.py 4k snow_02 kloppenheim_02_puresky qwantani_moonrise_puresky
+    python scripts/dev/places/assets.py 4k snow_02 kloppenheim_05_puresky qwantani_moonrise_puresky
     for l in day night; do python scripts/dev/snow-village-scene.py $l /tmp/sv/$l.exr 1920 1200 64; done
 """
 import importlib
@@ -33,7 +33,7 @@ def road(y):
     return bend(y, ((0, 3.0), (12, 2.0), (28, -3.0), (50, -4.5), (75, 2.0), (105, 4.0), (150, -9), (220, -34), (320, -60), (900, -60)))
 
 
-def height(x, y):
+def terrain(x, y):
     y = np.asarray(y, "f8")
     z = bend(y, ((0, 0), (15, -2.6), (32, -7.0), (52, -10.5), (80, -12.2), (120, -11.5), (170, -7.0), (240, 4), (400, 38), (700, 96), (1100, 138), (1900, 150)))
     away = np.clip((y - 130) / 300, 0, 1)
@@ -42,17 +42,17 @@ def height(x, y):
     return z + 0.004 * np.abs(x) ** 1.5 * np.exp(-(((y - 90) / 90) ** 2))
 
 
-zero = float(height(np.array([0.0]), np.array([0.0]))[0])
+zero = float(terrain(np.array([0.0]), np.array([0.0]))[0])
 
 
 def land(x, y):
     d = (x - road(y)) / 1.55
     cut = np.where(np.asarray(y) < 330, 1.0, 0.0)
-    return height(x, y) - zero - 0.42 * cut * np.exp(-(d**4)) + 0.22 * cut * np.exp(-(((np.abs(d) - 1.45) / 0.38) ** 2))
+    return terrain(x, y) - zero - 0.42 * cut * np.exp(-(d**4)) + 0.22 * cut * np.exp(-(((np.abs(d) - 1.45) / 0.38) ** 2))
 
 
 # ---- the houses, set by hand: x, y, turn, kind, size
-materials = [b.wood("burnt", (0.030, 0.017, 0.010), (0.125, 0.070, 0.040)), b.plaster(), b.wood("shutters", (0.030, 0.045, 0.030), (0.070, 0.085, 0.060)), b.wood("frames", (0.42, 0.40, 0.36), (0.60, 0.58, 0.54)), b.pane(2.2 if light == "day" else 3.4), b.thick_snow()]
+materials = [b.wood("burnt", (0.030, 0.017, 0.010), (0.125, 0.070, 0.040)), b.plaster(), b.wood("shutters", (0.030, 0.045, 0.030), (0.070, 0.085, 0.060)), b.wood("frames", (0.42, 0.40, 0.36), (0.60, 0.58, 0.54)), b.pane(1.3 if light == "day" else 2.6), b.thick_snow()]
 grey = [b.wood("silver", (0.050, 0.042, 0.036), (0.190, 0.165, 0.140)), *materials[1:]]
 kinds = [
     b.house("chalet", 1, materials),
@@ -98,7 +98,7 @@ p.set(Normal=p.bump(p.sum("MULTIPLY", steps, p.number("trodden")), 0.16, 0.9, p.
 floor.data.materials.append(p.m)
 
 # ---- the woods: dense behind, a few old firs among the houses, two close to us
-near = t.grown_firs(1.0 if fine == 1 else 0.6, 1.15)
+near = [t.grown_fir(211 + 7 * i, 14, load, full, 1.0 if fine == 1 else 0.6, lost=0.8 if i == 4 else 1.0) for i, (load, full) in enumerate(((0.9, 1.25), (0.6, 1.5), (1.1, 1.1), (0.5, 1.35), (0.85, 1.6), (0.75, 1.0)))]
 far = t.grown_firs(0.22, 0.9)
 patchy = w.soft((512, 512), (16, 6, 2), 4)
 
@@ -121,7 +121,7 @@ for x, y, k, size in ((-3.2, 66, 0, 1.0), (17.5, 82, 1, 0.9), (-33.5, 92, 2, 1.1
 
 # ---- a rail fence along the road, half buried, every rail with its own snow
 h = b.House(77)
-y = 9.0
+y = 15.0
 while y < 58:
     x, xx = road(y) - 2.7, road(y + 2.5) - 2.7
     z, zz = (float(land(np.array([q]), np.array([s]))[0]) for q, s in ((x, y), (xx, y + 2.5)))
@@ -142,7 +142,7 @@ if light == "night":
     w.deepen_sky(1.0, 1.0, (0.62, 0.90, 1.14))  # the shade is lit by the blue sky
     w.air(9000, (0.017, 0.038, 0.068))
 else:
-    kit.sky("kloppenheim_02_puresky", 58, 9, 5.0, (1, 0.78, 0.58), 0.28)
+    kit.sky("kloppenheim_05_puresky", 58, 13, 6.5, (1, 0.84, 0.68), 0.75)
     w.one_sun(7.0)
     w.deepen_sky(0.62)  # the page's camera adds the colour
     w.air(7000, (0.44, 0.45, 0.52), (0.62, 0.50, 0.44), 58)

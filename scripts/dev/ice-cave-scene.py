@@ -182,7 +182,7 @@ pool.data.materials.append(k.m)
 # ---- outside: snow in the sun
 Y, across = np.meshgrid(np.geomspace(END + 0.5, 900, 160), np.linspace(-1, 1, 160), indexing="ij")
 X = across * (Y * 0.9)
-rise = 0.25 * (Y - END) ** 0.8 * 0.10 + 1.8 * w.lay(swell, X, Y, 160) * np.clip((Y - END) / 40, 0, 1) - 0.05
+rise = 0.25 * (Y - END) ** 0.8 * 0.10 + 1.8 * w.lay(swell, X, Y, 160) * np.clip((Y - END) / 40, 0, 1) + 0.12
 snow = w.sheet("outside", X, Y, rise)
 s = w.snow_paint(w.Paint("outside"))
 s.set(Normal=s.bump(s.scan("snow_field_aerial", "height", 7.0, 0.5), 0.25, 1.0))
