@@ -35,7 +35,7 @@ rng = land.rng
 fine = width > 1200
 
 # ---- the stacks: which, where, turned how far, and how fine they must be
-STAND = (("needle", 66, 205, 200, 0.20), ("twin", -128, 330, 150, 0.36), ("spike", 158, 415, 20, 0.36), ("haystack", 22, 600, 60, 0.5),
+STAND = (("needle", 66, 205, 200, 0.24), ("twin", -128, 330, 150, 0.44), ("spike", 158, 415, 20, 0.44), ("haystack", 22, 600, 60, 0.5),
          ("low", -45, 880, 0, 0.7), ("island", -470, 1150, 30, 0.9), ("tooth", -33, 118, 120, 0.16))  # fmt: skip
 clouds, tops = [], []
 
@@ -104,13 +104,14 @@ tops = np.concatenate(tops)
 patch = land.roll(tops[:, 0], tops[:, 1], 37)
 tops = tops[rng.uniform(size=len(tops)) < np.clip(0.36 + 0.75 * patch, 0.03, 0.9)]
 near = np.hypot(tops[:, 0], tops[:, 1]) < 480
+pines = kit.grab("pine_tree_01", [f"pine_tree_01_{k}_LOD2" for k in "bc"])
+brush = kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD1" for k in "abcdef"])
 for part, level in ((tops[near], 0), (tops[~near], 1)):  # firs and wind-worn pines, small ones among tall, with their trunks showing
     if len(part):
-        firs = kit.grab("fir_tree_01", [f"fir_tree_01_{k}_LOD{level}" for k in "bc"]) + kit.grab("pine_tree_01", [f"pine_tree_01_{k}_LOD{level + 1}" for k in "abc"])
+        firs = kit.grab("fir_tree_01", ["fir_tree_01_b_LOD1", f"fir_tree_01_c_LOD{level}"]) + pines
         tall = np.exp(rng.uniform(np.log(0.14), np.log(0.62), len(part))) * np.clip(1 + 0.3 * land.roll(part[:, 0], part[:, 1], 23), 0.6, 1.5)
-        kit.scatter(f"firs {level}", firs, part - [0, 0, 0.35], tall, [4, 4, 2, 2, 2], 0.09)["not_rock"] = True
+        kit.scatter(f"firs {level}", firs, part - [0, 0, 0.35], tall, [4, 4, 3, 3], 0.09)["not_rock"] = True
         low = part[rng.uniform(size=len(part)) < 0.7] + [0.5, 0.4, -0.25]
-        brush = kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD1" for k in "abcdef"])
         kit.scatter(f"brush {level}", brush, low, rng.uniform(0.4, 1.2, len(low)), [1] * 6, 0.15)["not_rock"] = True
 for m in [m for m in bpy.data.materials if m.name.startswith(("fir_tree", "pine_tree", "searsia")) and m.use_nodes]:  # these firs are dark and salt-worn
     tree = m.node_tree

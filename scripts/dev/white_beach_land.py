@@ -84,6 +84,7 @@ class Inlet:
         z = z + 0.045 * np.sin(math.tau * phase) * np.clip(0.8 * small(42, 9) + 0.3 * small(14, 15), 0, 1.3)
         phase = s / 7.5 + 0.7 * np.sin(t / 19) + 2.3 * c + 1.3 * d + 1.6 * small(13, 16)
         z = z + 0.022 * np.sin(math.tau * phase) * np.clip(0.9 * small(24, 10), 0, 1.5)
+        z = gaussian_filter(z, 2.2)  # the tide leaves no teeth
         z = np.where(z > 0, z * 1.9, z)  # what stands dry was heaped up by the last high tide
         return z + 0.035 * noise(shape, 2.6 / CELL, 11) + 0.05 * noise(shape, 7 / CELL, 12)
 

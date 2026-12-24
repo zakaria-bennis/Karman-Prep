@@ -471,3 +471,24 @@ def photograph(out, width, height, samples, eye, pitch, half, night=False):
     bpy.context.scene.cycles.debug_use_compact_bvh = True
     bpy.context.scene.cycles.denoising_quality = "BALANCED"  # at this size the best one needs 2 GB more
     kit.render(out, width, height, samples, eye, pitch, half, clear=night)
+
+
+def wood():
+    """Trees for a closed wood, and how often each stands in it: several kinds, each in greens of its own."""
+    import importlib
+
+    more = importlib.import_module("heights-kit")
+
+    def dyed(things, *tint):
+        some = [t.copy() for t in things]
+        for t in some:
+            t.data = t.data.copy()
+            for k, m in enumerate(t.data.materials):
+                t.data.materials[k] = m.copy()
+        more.recolour(some, *tint)
+        return some
+
+    small = [kit.grab(f"island_tree_0{k}", [f"island_tree_0{k}_LOD1"])[0] for k in (1, 2, 3)]
+    broad = kit.grab("tree_small_02", ["tree_small_02_LOD1"])
+    trees = small + broad + dyed(small, 0.75, 0.62, (0.92, 1.0, 0.95)) + dyed(small + broad, 0.8, 1.25, (1.08, 1.0, 0.70))
+    return trees, [3, 2, 2, 3, 4, 3, 3, 1.2, 1, 1, 1], dyed(small[:1], 0.25, 0.9, (1.0, 0.93, 0.85))

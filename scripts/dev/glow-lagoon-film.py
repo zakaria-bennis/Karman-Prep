@@ -18,7 +18,7 @@ import sys
 import cv2
 import numpy as np
 import OpenEXR
-from scipy.ndimage import gaussian_filter, gaussian_filter1d
+from scipy.ndimage import gaussian_filter, gaussian_filter1d, median_filter
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "places"))
 import camera  # noqa: E402
@@ -120,6 +120,9 @@ def living(loop, folder):
         gone = c - small(loop[(k - 3) % count])
         fresh = np.clip((torn(k % count) - 1.15 * common - 0.004) / 0.030, 0, 1) * (0.45 + 0.55 * np.clip(blur(np.abs(gone), 2.0) / 0.06, 0, 1))
         fresh = fresh * np.clip((c - blur(c, 9)) / 0.05 + 0.55, 0.15, 1.6) * np.clip(rows / 0.10, 0, 1)
+        curl = np.clip((c - blur(c, 45)) / 0.10, 0, 1) * np.clip(blur(np.abs(gone), 3.0) / 0.05 - 0.35, 0, 1)
+        fresh = np.maximum(fresh, 0.8 * curl * np.clip(rows / 0.10, 0, 1) * (0.55 + 0.45 * np.clip(torn(k % count) / 0.02, 0, 1)))
+        fresh = fresh * np.clip(blur(fresh.astype("f4"), 22) / 0.10 - 0.25, 0, 1)
         held = np.maximum(held * fade, 0.55 * fresh + 0.45 * held)
         if k >= count:
             glow[k - count] = held
@@ -141,6 +144,8 @@ def night_glow(g, h, w):
 def picture_of(folder, k, w, night=False):
     c = np.load(f"{folder}/loop.npy", mmap_mode="r")[k][..., ::-1].astype("f4") / 255
     c = cv2.resize(c, (w, round(TALL * w / WIDE)), interpolation=cv2.INTER_AREA)
+    edge = round(12 * w / WIDE)
+    c[:edge] = c[edge : 2 * edge][::-1]  # not the pale line where its sea met its sky
     c = c**2.2
     keep = 0.2 if night else 0.55  # nobody sees the sunrise's pink by night; by day our own sky has less of it
     return (c @ camera.LUMA)[..., None] * (1 - keep) + c * keep
@@ -169,6 +174,7 @@ def lay(folder, given, out, mask, bright, night=False):
     tall = min(len(strip), h - top)
     film[top : top + tall] = strip[:tall]
     film[top + tall :] = strip[tall - 1]
+    film[: top + 1] = film[top : 2 * top + 1][::-1]  # only so that no blur below takes in black
     x, y = where[..., 0], where[..., 1]
     beach = (np.abs(where[..., 2]) < 3) & ~sea & (y > 0.5) & (y < 60) & (np.arange(h)[:, None] > top)
     # the bank of the bay is ours; the beach at our feet runs into it
@@ -202,15 +208,30 @@ def lay(folder, given, out, mask, bright, night=False):
     gain = (gain * shade[..., None]).astype("f4")
     share = share[..., None].astype("f4")
     laid = film * gain
-    if night:
-        shine = night_glow(np.load(f"{folder}/glow.npy", mmap_mode="r")[0], h, w)
-        laid[top : top + tall] += shine[:tall]
-    # far out the bay is a mirror: there our own water stays, with the film's ripples in it
+    # far out the bay is a mirror: each column shows what stands above its own waterline, drawn out and broken by the
+    # film's ripples, and in the same mist
     light_ = laid @ camera.LUMA
-    ripple = np.clip(light_ / np.maximum(blur(light_, w / 90), 1e-5), 0.6, 1.7)[..., None]
-    mirror = (np.clip(1.25 - (rows - top) / (0.10 * h), 0, 1) * sea)[..., None].astype("f4")
-    gain = gain * (1 - mirror) + mirror * gain * np.clip(blur(ours @ camera.LUMA, w / 700) / np.maximum(blur(light_, w / 90), 1e-5), 0.05, 3)[..., None]
-    laid = laid * (1 - mirror) + mirror * ours * ripple
+    ripple = np.clip(light_ / np.maximum(blur(light_, w / 90), 1e-5), 0.55, 1.8)
+    first = np.where(sea.any(0), sea.argmax(0), top)
+    first = median_filter(first, 2 * (w // 320) + 1)
+    wobble = blur(np.log(ripple).astype("f4"), 1.2 * w / 2560) * 26 * w / 2560
+    deep = np.maximum(rows - first[None], 0)
+    back = cv2.remap(ours, np.broadcast_to(np.arange(w, dtype="f4"), (h, w)).copy(), np.minimum(first[None] - deep + wobble * np.clip(deep / (0.03 * h), 0, 1.6), first[None] - 2).astype("f4"), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    if not night:
+        solid = (np.abs(where).sum(-1) > 1e-3).astype("f4")
+        there = cv2.remap(solid, np.broadcast_to(np.arange(w, dtype="f4"), (h, w)).copy(), (first[None] - deep).astype("f4"), cv2.INTER_LINEAR)[..., None]
+        back = back * (1 - 0.22 * there) + np.array((0.62, 0.61, 0.65), "f4") * 0.22 * there
+    for k, reach in ((1, 0.02), (2, 0.05), (4, 0.10)):  # the nearer, the longer each light is drawn
+        soft = cv2.GaussianBlur(back, (0, 0), 1.5 * k * w / 2560, sigmaY=6 * k * w / 2560)
+        part = np.clip(deep / (reach * h) - 0.4, 0, 1)[..., None]
+        back = back * (1 - part) + soft * part
+    back = back * (0.80 * np.clip(ripple, 0.75, 1.35))[..., None] + 0.12 * laid
+    mirror = (np.clip(1.2 - deep / (0.115 * h), 0, 1) ** 1.2 * sea)[..., None].astype("f4")
+    # the film plays over it too: what the mirror does to its first picture, it does to all
+    gain = gain * (1 - mirror) + mirror * np.clip(blur(back, w / 900) / np.maximum(blur(film, w / 90), 1e-5), 0, 6)
+    laid = film * gain
+    if night:
+        laid[top : top + tall] += night_glow(np.load(f"{folder}/glow.npy", mmap_mode="r")[0], h, w)[:tall]
     done = ours * (1 - share) + laid * share
     for key, channel in every:
         if "Combined" in key or "Noisy Image" in key:  # camera.read has already given its grain back
@@ -263,6 +284,8 @@ def play(folder, light, given):
 
 if sys.argv[1] == "cut":
     cut(*sys.argv[2:4])
+elif sys.argv[1] == "light":  # the living light again, on a loop that is there
+    living(np.load(f"{sys.argv[2]}/loop.npy", mmap_mode="r"), sys.argv[2])
 elif sys.argv[1] == "lay":
     lay(*sys.argv[2:6], float(sys.argv[6]), "night" in sys.argv[7:])
 else:
