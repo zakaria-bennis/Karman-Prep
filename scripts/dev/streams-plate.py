@@ -180,7 +180,7 @@ def main(name, folder):
         env={**os.environ, "PLACE_MASK": f"{folder}/mask.png", "PLACE_STARS": ":".join(map(str, s["stars"]))},
         check=True,
     )  # fmt: skip
-    for light, wide, small in (("day", 86, 80), ("night", 86, 80)):  # rock and leaves hide what a sky would show
+    for light, wide, small in (("day", 84, 78), ("night", 84, 78)):  # rock and leaves hide what a sky would show
         for sort, quality in (("", wide), ("-small", small)):
             file = f"public/places/{name}/{light}{sort}.webp"
             Image.open(file).convert("RGB").save(file, quality=quality, method=6, use_sharp_yuv=True)
