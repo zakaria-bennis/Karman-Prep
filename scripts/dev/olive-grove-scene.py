@@ -6,6 +6,7 @@ The land is the measured one (NASA SRTM, by way of AWS Terrain Tiles, public dom
         grass_medium_02 grass_bermuda_01 kloppenheim_06_puresky
     python scripts/dev/woods-survey.py
     python scripts/dev/olive-grove-scene.py day /tmp/day.exr 2560 1600 192      (then night, where)
+    python scripts/dev/olive-dawn.py /tmp/day.exr /tmp/night.exr /tmp/dawn.exr      (the night picture for plate.py)
 """
 import importlib
 import importlib.util
