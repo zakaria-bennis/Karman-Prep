@@ -40,9 +40,9 @@ vec2 stir(vec2 at, float far) {
 }
 // the net of light the sun draws on the bed through small waves; two unequal patterns, so it never repeats in sight
 float net(vec2 p) {
-  p += .22 * vec2(noise(p / 11. + uTime * .004), noise(p / 13. + vec2(.4, -uTime * .003)));
-  float a = noise(p / 3.7 + vec2(uTime * .013, uTime * .006)), b = noise(p.yx / 4.9 + vec2(-uTime * .010, uTime * .008));
-  float c = noise((p + p.yx * vec2(.4, -.4)) / 2.9 + vec2(uTime * .009, -uTime * .012));
+  p += .22 * vec2(noise(p / 17. + uTime * .006), noise(p / 19. + vec2(.4, -uTime * .005)));
+  float a = noise(p / 6.1 + vec2(uTime * .017, uTime * .008)), b = noise(p.yx / 7.9 + vec2(-uTime * .013, uTime * .010));
+  float c = noise((p + p.yx * vec2(.4, -.4)) / 5.0 + vec2(uTime * .011, -uTime * .015));
   float some = smoothstep(.30, .72, noise(p / 21. + vec2(uTime * .005, .6)));  // strong here, gone there
   return .56 + (exp(-abs(a - b) * 13.) + .7 * exp(-abs(b - c) * 15.) - .56) * mix(.15, .8, some);
 }
@@ -69,7 +69,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   if (w > 0.) {
     float sunny = smoothstep(mix(.05, .16, uLight), mix(.16, .42, uLight), dot(light, vec3(.3, .5, .2)));
     light *= 1. + w * ripples(at).y * .06 * rest();
-    light *= 1. + w * sunny * (net(dir.xy * (uEye + 1.4) / max(-dir.z, .03)) * .75 - .42);
+    light *= 1. + w * sunny * (net(dir.xy * (uEye + 1.4) / max(-dir.z, .03)) * .75 - .42) * smoothstep(26., 6., length(dir.xy) * uEye / max(-dir.z, .03));
   }
   return light + shaft(dir) * mix(vec3(.0016, .0023, .0034), vec3(.0140, .0142, .0124), uLight);
 }

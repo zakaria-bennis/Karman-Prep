@@ -25,7 +25,7 @@ walls = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(walls)
 light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:6])
 fine = float(os.environ.get("FINE", "1"))
-EYE, PITCH, HALF = 2.3, 10.5, 40.0
+EYE, PITCH, HALF = 2.3, 4.0, 44.0  # nearly level and wide, so that what hangs plumb looks plumb
 CX, CY, RX, RY = 0.0, 14.8, 17.0, 18.5  # the wall's foot
 TOP = 18.5  # how high the rim is over the water
 SUN = (62.0, 72.0)  # left of the view, and high: scene.ts has them too
@@ -148,16 +148,20 @@ def cords(name, strands, colour, rough=0.85):
 
 # a ragged fringe under the rim, not curtains: every root thins out to a hair, wanders, and forks near its end
 strands, leafy = [], []
-for t0 in np.concatenate([rng.uniform(20, ROUND - 20, 46), rng.uniform(38, 74, 20)]):
+for t0 in np.concatenate([rng.uniform(24, ROUND - 24, 40), rng.uniform(42, 70, 34)]):
     root = bell.bend(1, np.array([t0]), np.array([TOP - 0.2]), np.array([rng.uniform(0.0, 0.7)]))[0]
-    if root[1] < 9:  # none before the eye
+    if root[1] < 14:  # none near the eye
         continue
-    long_ = 0.8 + 4.6 * rng.random() ** 2.0
+    # only at the far wall does a curtain come all the way down, some of it into the water
+    curtain = root[1] > 23
+    long_ = 4.0 + 15.0 * rng.random() ** 0.9 if curtain else 0.8 + 4.0 * rng.random() ** 2.0
     for _ in range(int(3 + 26 * rng.random() ** 1.8)):
-        length, thick = long_ * rng.uniform(0.2, 1.0), 0.005 * 3.0 ** rng.random()
+        length, thick = long_ * rng.uniform(0.2, 1.0), (0.009 if curtain else 0.005) * 3.0 ** rng.random()
         k = np.linspace(0, 1, 40)
-        walk = np.cumsum(np.cumsum(rng.normal(0, 1, (40, 2)), 0), 0) / 40**1.5 * 0.35 * length
-        p = np.concatenate([root[:2] + rng.normal(0, 0.45, 2) + walk, (root[2] + 0.4 - (length + 0.4) * k)[:, None]], 1)
+        walk = np.cumsum(np.cumsum(rng.normal(0, 1, (40, 2)), 0), 0) / 40**1.5 * 0.30 * min(length, 4.0) * k[:, None] ** 0.3
+        crook = 0.035 * np.sin(k[:, None] * length * rng.uniform(1.2, 3.0, 2) + rng.uniform(0, 6, 2))
+        # they part and come together again on the way
+        p = np.concatenate([root[:2] + rng.normal(0, 0.42, 2) * (0.55 + 0.45 * np.cos(k[:, None] * rng.uniform(3, 8))) + walk + crook, (root[2] + 0.4 - (length + 0.4) * k)[:, None]], 1)
         strands.append((p, thick * (1 - 0.93 * k**1.3)))
         for _ in range(rng.integers(0, 5)):  # the fine ones it splits into
             i = int(rng.integers(12, 34))
