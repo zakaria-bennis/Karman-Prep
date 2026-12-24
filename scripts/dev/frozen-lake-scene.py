@@ -29,7 +29,7 @@ land = w.Land("stmary", 245, -1000, -500, level=1368.3)
 # ---- the mountains and their woods
 shore = w.under_water(2.5, 9)
 rock = w.bare_rock("range", 80, (0.90, 0.95, 1.0), 0.40, 0.60, 0.26, grain=1.0)
-w.true_mountains("range", land, 500, 12000, HALF, 0.0012 / fine, int(2200 * fine), 1.0, shore, bank=6, relief_=1.1, gullies=1.0, edge=1.9).data.materials.append(rock.m)
+w.true_mountains("range", land, 500, 12000, HALF, 0.0012 / fine, int(2200 * fine), 1.9, shore, bank=6, relief_=1.1, gullies=1.0, edge=1.9).data.materials.append(rock.m)
 distant = w.bare_rock("distant", 260, (0.90, 0.95, 1.0), 0.40, 0.6, 0.26, grain=1.0)
 w.true_mountains("behind", land, 12000, 42000, HALF, 0.003, 1400, 0.1, relief_=1.8, gullies=1.0, edge=1.9).data.materials.append(distant.m)
 stands = t.photographed("stmary", land)  # where trees stand, by an aerial photograph
@@ -45,7 +45,7 @@ def grow(name, level, load, *a):
         KINDS[level] = t.grown_firs(0.4 if level == 1 else 0.25, 0.45) + t.wild(t.firs(level, load, ("pine",)), 1) + t.snags(level)
     trees = KINDS[level]
     n = len(trees) - 2
-    t.grow(name, trees, [1.0] * 4 + [0.25] + [1.0] * (n - 5) + [0.02 * n] * 2, land, EYE, *a, wood, HALF)
+    t.grow(name, trees, [1.0] * 4 + [0.25] + [1.0] * (n - 5) + [0.02 * n] * 2, land, EYE, *a, wood, HALF, top=620)  # above that no tree lives here
 
 
 grow("shore", 1, 1.0, 500, 1100, 7.0, 0.5, 2.2)
@@ -54,8 +54,7 @@ grow("slopes", 2, 1.0, 3200, 7500, 9.0, 0.8, 2.5)
 
 # boulders held in the ice are placed by hand: how far right, how far ahead, how large, how turned
 BOULDERS = (
-    (-13.6, 21.0, 3.6, 2.0), (8.6, 12.0, 2.1, 5.1), (11.6, 16.5, 3.6, 0.9),
-    (-19.0, 34.0, 3.0, 1.0), (22.0, 38.0, 3.2, 3.3),
+    (-19.0, 34.0, 2.2, 1.0), (22.0, 41.0, 2.6, 3.3), (-24.0, 39.0, 1.2, 2.0),
 )  # fmt: skip
 
 # ---- the ice, and the snow the wind has left on it
@@ -104,7 +103,7 @@ floor.data.materials.append(p.m)
 # ---- boulders held in the ice, under caps of snow
 big = [o for a in ("boulder_01", *(f"namaqualand_boulder_0{k}" for k in (2, 3, 4))) for o in w.stones(a, 0.35)]
 for k, (x, y, size, turn) in enumerate(BOULDERS):
-    o = w.stand(big[k % len(big)], x, y, -0.2 * size, size, turn, (0.05, 0.08))
+    o = w.stand(big[k % len(big)], x, y, -0.33 * size, size, turn, (0.05, 0.08))
     w.snow_cap(o, 0.10 + 0.05 * size)
 
 if light == "night":

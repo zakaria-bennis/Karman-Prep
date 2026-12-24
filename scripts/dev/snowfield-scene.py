@@ -28,7 +28,7 @@ land.level = land(0.0, 0.0)
 
 meet = lambda x, y, z: z - 8 * np.clip((3300 - y) / 900, 0, 1)  # noqa: E731    under the near snow, where they meet
 rock = w.bare_rock("peaks", 74, (1.0, 0.95, 0.90), 0.5, 0.7, 0.35)
-w.true_mountains("peaks", land, 2300, 14000, HALF, 0.0006 / fine, int(2900 * fine), 0.0, meet, relief_=0.4).data.materials.append(rock.m)
+w.true_mountains("peaks", land, 2300, 14000, HALF, 0.0006 / fine, int(2900 * fine), 0.0, meet, relief_=0.9).data.materials.append(rock.m)
 distant = w.bare_rock("distant", 210, (1.0, 0.95, 0.90), 0.5, 0.7, 0.35)
 w.true_mountains("behind", land, 14000, 50000, HALF, 0.0015, 1800, 0.0, relief_=2).data.materials.append(distant.m)
 
@@ -44,18 +44,11 @@ z += np.clip(1.4 - y / 260, 0, 1) * 0.8 * w.lay(broad, x + 53, y + 71, 190, WIND
 calm = np.clip(1.2 - y / 100, 0.05, 1)  # far off, seen edge on, they would stand up like teeth
 # the ridges themselves are real ones, out of a photograph from the air (winter-photo.py), laid at two sizes
 ridges, crisp, old = (np.load(f"{w.ASSETS}/photo-ice/{k}.npy") for k in ("height", "crisp", "blue"))
-cut = np.clip(0.60 + 2.2 * w.lay(broad, x + 90, y + 40, 74, WIND + 0.6, 1.5), 0.15, 1.25)  # here it is carved, there smooth
+cut = np.clip(0.50 + 3.4 * w.lay(broad, x + 90, y + 40, 74, WIND + 0.6, 1.5) + 1.6 * w.lay(broad, x + 20, y + 11, 23, WIND + 0.2, 2.5), 0.06, 1.3)  # here it is carved, there smooth
 RUN = WIND - 0.35
 z += calm * cut * (0.50 * w.lay(ridges, x + 11, y + 6, 31, RUN) + 0.085 * w.lay(ridges, x + 2.3, y + 5.1, 7.3, RUN + 0.2) + 0.03 * w.lay(ripple, x + 4, y + 1.7, 4.7, WIND + 0.2, 1.9))
-z += calm * np.clip(cut, 0.35, 1) * (0.035 * w.lay(crisp, x + 11, y + 6, 31, RUN) + 0.014 * w.lay(crisp, x + 2.3, y + 5.1, 7.3, RUN + 0.2) + 0.005 * w.lay(crisp, x + 0.3, y + 1.1, 2.1, RUN - 0.1))
+z += calm * np.clip(cut - 0.25, 0.03, 1) ** 1.5 * (0.030 * w.lay(crisp, x + 11, y + 6, 31, RUN) + 0.008 * w.lay(crisp, x + 2.3, y + 5.1, 7.3, RUN + 0.2) + 0.002 * w.lay(crisp, x + 0.3, y + 1.1, 2.1, RUN - 0.1))
 blue = np.clip(w.lay(old, x + 11, y + 6, 31, RUN), 0, 1) * np.clip(cut, 0, 1)
-# three stones, near, farther and far: the wind digs before each one and lays a long tail behind it
-STONES = ((-2.6, 21.0, 0.34), (11.5, 82.0, 1.1), (-38.0, 300.0, 3.0))
-for a, b, d in STONES:
-    u, v = x - a, y - b
-    down, side = (u * np.cos(WIND) + v * np.sin(WIND)) / d, (v * np.cos(WIND) - u * np.sin(WIND)) / d
-    z += d * 0.42 * np.exp(-((side / (0.55 + 0.05 * np.maximum(down, 0))) ** 2)) * np.clip(down + 0.3, 0, 1) * np.exp(-np.maximum(down, 0) / 3.6)
-    z -= d * 0.22 * np.exp(-(((np.hypot(down + 0.25, side) - 0.72) / 0.26) ** 2)) * (down < 0.2)
 z += np.clip(1.4 - y / 40, 0, 1) * (0.006 * w.lay(pits, x + 1.1, y + 0.9, 2.6, WIND) + 0.002 * w.lay(grain, x + 0.7, y + 1.3, 2.0))
 # low swells of the ice, one behind another, so that no straight line ends the plain
 swell = w.gaussian_filter(drifts, 70, mode="wrap")
@@ -68,13 +61,22 @@ for at, lean, tall, a, b, rise, fall in ((96, 0.55, 1.2, -6, 34, 26, 6), (190, -
     along = along * along * (3 - 2 * along) * (1 + 0.35 * w.lay(swell, x + 7 * at, x * 0.4, at * 1.7))
     from_ = y - crest
     z += tall * along * np.where(from_ < 0, np.exp(-((from_ / rise) ** 2)), np.exp(-np.abs(from_ / fall) ** 1.4))
+# we stand on a long rise: beyond it the ice falls away to a basin, and lies open as far as the foot of the mountains
+ease = lambda v: (v := np.clip(v, 0, 1)) * v * (3 - 2 * v)  # noqa: E731
+z -= 24 * ease((y - 45) / 520) * (1 - ease((y - 1300) / 1500))
 middle = len(z[0]) // 2
 z -= z[: int(60 * fine), middle - 100 : middle + 100].max() - 0.05
 ground = w.sheet("snow", x, y, z, [("blue", blue)])
+# a moraine: the stones a glacier has carried down, in two loose strings along its flow, far out on the ice
 rocks = [o for a in ("boulder_01", "namaqualand_boulder_03", "namaqualand_boulder_04") for o in w.stones(a, 0.3)]
-for k, (a, b, d) in enumerate(STONES):
-    i = np.searchsorted(y[:, 0], b)
-    w.stand(rocks[k % len(rocks)], a, b, z[i, np.searchsorted(x[i], a)] - 0.3 * d, d, 1.3 + 2.1 * k, (0.15, -0.1))
+r = np.random.default_rng(8)
+far = 620 + 1500 * r.random(520) ** 1.2
+string = r.random(520) < 0.7
+side = np.where(string, 60 - 0.16 * far + 40 * np.sin(far / 330), 0.21 * far - 40 + 25 * np.sin(far / 210)) + r.normal(0, 7 + far / 160)
+row = np.clip(np.searchsorted(y[:, 0], far), 0, len(y) - 1)
+col = np.clip(((side / (far * 0.36 + 0.6)) + 1) / 2 * (x.shape[1] - 1), 0, x.shape[1] - 1).astype(int)
+size = np.clip(0.35 + 0.5 * r.pareto(1.9, 520), 0, 5.0)
+kit.scatter("moraine", rocks, np.stack([side, far, z[row, col] - 0.3 * size], -1), size, [1] * len(rocks), 0.4)
 p = w.snow_paint(w.Paint("snow"))
 worn = p.sum("MULTIPLY", p.number("blue"), 0.55)  # where the wind has laid the old ice bare it is bluer, and shines a little
 p.set(Base_Color=p.mix(worn, p.mix(0.82, p.tone(p.scan("snow_02", "colour", 2.0), 0.2, 1.7), w.WHITE), (0.50, 0.68, 0.80)))
