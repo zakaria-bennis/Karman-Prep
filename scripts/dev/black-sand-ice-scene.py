@@ -39,9 +39,10 @@ y, across = np.meshgrid(np.geomspace(0.5, 70, int(1100 * fine)), np.linspace(-1,
 x = across * (y * 0.72 + 1.2)
 # x, y, size, turn, kind: set by hand near by, then strewn
 near = [(1.75, 4.6, 1.15, 0.4, 0), (-2.3, 6.2, 0.85, 2.0, 1), (-0.55, 9.5, 0.62, 1.1, 2), (3.9, 9.0, 0.95, 4.0, 3), (-5.6, 11.5, 1.35, 0.9, 4), (0.95, 3.0, 0.20, 0.3, 5), (-1.15, 3.6, 0.27, 2.6, 6), (2.7, 6.9, 0.33, 5.0, 7)]
-for k in range(420):
-    a = 5.0 * 9.0 ** r.uniform()
-    near.append((r.uniform(-1, 1) * a * 0.68, a, np.clip(0.030 + 0.050 * r.pareto(1.15), 0, 1.0), r.uniform(0, 6.3), int(r.integers(0, 10))))
+for k in range(420):  # most of it lies in drifts along the line the last tide reached
+    a = np.clip(r.normal(13.5, 3.5), 5, 24) if k % 3 else 3.2 * 10.0 ** r.uniform()
+    side = r.normal(r.choice((-0.42, 0.10, 0.50)), 0.13) if k % 2 else r.uniform(-0.7, 0.7)
+    near.append((side * a, a, np.clip(0.035 + 0.075 * r.pareto(1.25), 0, 0.95 if a > 8 else 0.22), r.uniform(0, 6.3), int(r.integers(0, 10))))
 
 
 def dug(x, y):
@@ -59,13 +60,13 @@ p = w.Paint("sand")
 where = p.node("ShaderNodeNewGeometry").outputs["Position"]
 grit = p.node("ShaderNodeTexNoise", where, None, 420.0, 2.0, 0.6).outputs[0]
 patch = p.scan("snow_field_aerial", "height", 6.0, 0.4)
-wet = p.ramp(p.sum("ADD", p.number("low"), p.sum("MULTIPLY", p.sum("SUBTRACT", patch, 0.5), 0.16)), (0.10, 1.0), (0.30, 0.0))
+wet = p.ramp(p.sum("ADD", p.number("low"), p.sum("MULTIPLY", p.sum("SUBTRACT", patch, 0.5), 0.10)), (0.06, 1.0), (0.17, 0.0))
 p.set(Base_Color=p.mix(p.ramp(grit, (0.35, 0.0), (0.72, 1.0)), (0.0040, 0.0046, 0.0058), (0.017, 0.020, 0.025)))
 p.set(Roughness=p.sum("SUBTRACT", 0.88, p.sum("MULTIPLY", wet, 0.70)), Specular_IOR_Level=p.sum("ADD", 0.12, p.sum("MULTIPLY", wet, 0.38)))
 p.set(Coat_Weight=wet, Coat_Roughness=0.045, Coat_IOR=1.33)
 p.set(Normal=p.bump(grit, 0.0012, 0.9))
 # dry, it is dull at every angle: a low sun must not gild it
-dull = p.node("ShaderNodeBsdfDiffuse", p.mix(p.ramp(grit, (0.35, 0.0), (0.72, 1.0)), (0.0070, 0.0078, 0.0092), (0.036, 0.040, 0.047)), 1.0)
+dull = p.node("ShaderNodeBsdfDiffuse", p.mix(p.ramp(grit, (0.35, 0.0), (0.72, 1.0)), (0.0022, 0.0026, 0.0034), (0.0100, 0.0118, 0.0150)), 1.0)
 both = p.node("ShaderNodeMixShader", p.ramp(p.sum("ADD", wet, p.sum("MULTIPLY", patch, 0.30)), (0.12, 0.0), (0.72, 1.0)), dull.outputs[0], p.body.outputs[0])
 p.put(both.outputs[0], next(n for n in p.t.nodes if n.type == "OUTPUT_MATERIAL").inputs[0])
 sand.data.materials.append(p.m)
@@ -92,14 +93,16 @@ def clear_ice():
     fine_ = p.node("ShaderNodeTexNoise", at, None, 21.0, 6.0, 0.7).outputs[0]
     cell = p.node("ShaderNodeTexVoronoi", p.node("ShaderNodeVectorMath", at, p.node("ShaderNodeTexNoise", at, None, 2.0, 4.0, 0.6).outputs[1], operation="ADD").outputs[0], None, 3.1, feature="DISTANCE_TO_EDGE").outputs[0]
     flaw = p.sum("MULTIPLY", p.ramp(cell, (0.0, 1.0), (0.022, 0.0)), p.ramp(cloud, (0.46, 0.0), (0.60, 1.0)))
-    milk = p.sum("MAXIMUM", p.ramp(cloud, (0.60, 0.0), (0.80, 0.75)), p.sum("MULTIPLY", flaw, 0.8))
+    bubbles = p.ramp(fine_, (0.48, 0.0), (0.70, 0.42))  # lost air, everywhere, in small clouds: it is what makes ice glow
+    milk = p.sum("MAXIMUM", p.sum("MAXIMUM", p.ramp(cloud, (0.44, 0.10), (0.72, 0.80)), bubbles), p.sum("MULTIPLY", flaw, 0.85))
     p.set(Base_Color=p.mix(milk, (0.90, 0.965, 0.98), (0.86, 0.885, 0.895)), IOR=1.31)
-    p.set(Transmission_Weight=p.sum("SUBTRACT", 0.97, p.sum("MULTIPLY", milk, 0.80)))
+    p.set(Transmission_Weight=p.sum("SUBTRACT", 0.97, p.sum("MULTIPLY", milk, 0.88)))
     p.set(Roughness=p.sum("ADD", 0.035, p.sum("MULTIPLY", milk, 0.40)))
-    p.set(Subsurface_Weight=p.sum("MULTIPLY", milk, 0.7), Subsurface_Scale=0.10)
-    p.body.inputs["Subsurface Radius"].default_value = (0.5, 0.85, 1.0)
-    p.set(Normal=p.bump(fine_, 0.004, 0.4))
-    inside = p.node("ShaderNodeVolumeAbsorption", (0.52, 0.86, 0.95, 1), 1.1)  # the longer the way, the bluer
+    p.set(Subsurface_Weight=p.sum("MULTIPLY", milk, 0.7), Subsurface_Scale=0.22)
+    p.body.inputs["Subsurface Radius"].default_value = (0.75, 0.92, 1.0)
+    dint = p.node("ShaderNodeTexVoronoi", at, None, 8.5, feature="SMOOTH_F1").outputs[0]  # melted into small cups all over
+    p.set(Normal=p.bump(p.sum("ADD", p.sum("MULTIPLY", dint, 0.9), p.sum("MULTIPLY", fine_, 0.35)), 0.040, 1.0))
+    inside = p.node("ShaderNodeVolumeAbsorption", (0.72, 0.92, 0.97, 1), 0.8)  # the longer the way, the bluer
     p.put(inside.outputs[0], next(n for n in p.t.nodes if n.type == "OUTPUT_MATERIAL").inputs[1])
     return p.m
 
@@ -122,7 +125,30 @@ for k in range(10):
         o.location, o.rotation_euler, o.scale = (a, c, float(dug(np.array([a]), np.array([c]))[0]) - 0.07 * size), (r.normal(0, 0.10), r.normal(0, 0.10), turn), (size,) * 3
 
 # ---- the sea, just beyond: low, slow, drawing back, with a lace of foam where it ends
-w.still_water(EYE, 9000, (0.0, 0.010, 0.014), 2.2)
+w.still_water(EYE, 9000, (0.0, 0.010, 0.014), 5.0)
+# two low waves running in, white where they fall over; and the lace the last one left behind
+y, x = np.meshgrid(np.linspace(15, 47, int(1100 * fine)), np.linspace(-38, 38, int(1500 * fine)), indexing="ij")
+wander = 2.2 * w.lay(smooth, x, y * 0 + 5, 60, 0.0, 2.0) + 0.35 * w.lay(smooth, x + 9, y * 0 + 31, 9, 0.0, 2.0)
+z, white = np.full_like(y, -0.02), np.zeros_like(y)
+for at, tall, wide in ((26.5, 0.17, 0.55), (38.0, 0.30, 0.95)):
+    along = np.clip(0.55 + 1.5 * w.lay(smooth, x + at, y * 0 + at, 34, 0.0, 2.0), 0.0, 1.25)  # it does not break everywhere at once
+    d = (y - at - 1.6 * wander) / wide
+    front = np.where(d < 0, np.exp(-((d / 0.55) ** 2)), np.exp(-((d / 1.6) ** 2)))
+    lumps = 0.6 + 0.8 * w.lay(swell, x, y, 2.6, 0.4)
+    z = np.maximum(z, tall * along * front * (0.85 + 0.25 * lumps) - 0.02)
+    white = np.maximum(white, along * np.where(d < 0, np.exp(-((d / 2.6) ** 2)), np.exp(-((d / 0.55) ** 2))))
+depth = -beach(x, y)
+edge = np.exp(-(((depth - 0.015) / 0.030) ** 2))
+z = np.where((edge > 0.02) & (z < 0.004), np.maximum(z, 0.004), z)
+foam = w.sheet("foam", x, y, z, [("white", np.maximum(white, 0.75 * edge)), ("wave", np.clip(z / 0.02, 0, 1))])
+q = w.Paint("foam")
+where = q.node("ShaderNodeNewGeometry").outputs["Position"]
+cells = q.node("ShaderNodeTexVoronoi", q.node("ShaderNodeVectorMath", where, q.node("ShaderNodeTexNoise", where, None, 1.6, 5.0, 0.6).outputs[1], operation="ADD").outputs[0], None, 3.4, feature="DISTANCE_TO_EDGE").outputs[0]
+lace = q.sum("SUBTRACT", q.sum("ADD", q.sum("MULTIPLY", q.number("white"), 1.25), q.sum("MULTIPLY", q.node("ShaderNodeTexNoise", where, None, 3.2, 8.0, 0.7).outputs[0], 0.7)), q.sum("MULTIPLY", cells, 1.6))
+froth = q.ramp(lace, (0.72, 0.0), (1.05, 0.95))
+q.set(Base_Color=q.mix(froth, (0.008, 0.022, 0.026), (0.74, 0.76, 0.78)), Roughness=q.sum("ADD", 0.06, q.sum("MULTIPLY", froth, 0.6)), IOR=1.33)
+q.set(Alpha=q.sum("MAXIMUM", froth, q.ramp(q.number("wave"), (0.55, 0.0), (1.0, 1.0))), Normal=q.bump(lace, 0.03, 0.6))
+foam.data.materials.append(q.m)
 bed = w.sheet("bed", *np.meshgrid([-9000.0, 9000.0], [60.0, 9000.0]), np.full((2, 2), -4.0))
 q = w.Paint("bed")
 q.set(Base_Color=(0.004, 0.008, 0.010, 1), Roughness=1.0)
