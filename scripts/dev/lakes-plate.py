@@ -2,12 +2,13 @@
 
     python scripts/dev/lakes-plate.py <name> <folder> eye=2.7 pitch=4.6 half=33 [day=1.3] [night=0.85] [level=0] [swell=0.004]
            [stars=<latitude>:<facing>:<sidereal hour>:<moonlit>:<moon degrees right>] [dusk=1]
-           [sky=<photograph>:<flip 0 or 1>:<light>:<colour kept>[:<share of its height used>]] [nightsky=the same]
+           [sky=<photograph>:<flip 0 or 1>:<light>:<colour kept>[:<share of its height used>]] [nightsky=the same] [glow=the same]
 
 The folder holds day.exr and night.exr. `stars`: see camera.night_sky; `dusk=1` keeps a sunset's own colours. `level`: how
 high the water stands, `swell`: how far its waves lift it. `sky`: a photograph in $PLACE_ASSETS/skies, its foot laid on the
 horizon; the day must then have been rendered with a clear film. `nightsky`: a photograph of real stars in place of the
-calculated ones.
+calculated ones,
+`glow`: polar lights over them (lakes_sky.by_night).
 """
 import os
 import runpy
@@ -22,7 +23,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, f"{HERE}/places")
 sys.path.insert(0, HERE)
 import camera  # noqa: E402
-from lakes_sky import laid  # noqa: E402
+from lakes_sky import by_night, laid  # noqa: E402
 
 name, folder = sys.argv[1:3]
 s = {"day": "1.3", "night": "0.85", "level": "0", "swell": "0.004"} | dict(a.split("=", 1) for a in sys.argv[3:])
@@ -46,6 +47,14 @@ if s.get("sky"):
 if s.get("nightsky"):
     s.setdefault("stars", "0:0:0")
     camera.night_sky = lambda w, h, *_: laid((h, w), half, pitch, s["nightsky"], night=True)
+if s.get("glow"):
+    stars_alone, stars = camera.night_sky, s["stars"]
+
+    def with_glow(w, h, *_):
+        camera.night_sky = stars_alone
+        return by_night((h, w), half, pitch, stars, s["glow"])
+
+    camera.night_sky = with_glow
 os.environ |= {"PLACE_MASK": f"{folder}/water.png", "PLACE_STARS": s.get("stars", ""), "PLACE_DUSK": s.get("dusk", "")}
 sys.argv = ["plate.py", name, f"{folder}/day.exr", f"{folder}/night.exr", *(s[k] for k in ("eye", "pitch", "half", "day", "night"))]
 runpy.run_path(f"{HERE}/places/plate.py", run_name="__main__")

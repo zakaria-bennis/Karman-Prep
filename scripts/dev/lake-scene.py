@@ -4,7 +4,7 @@ Information New Zealand, CC BY 4.0); every tree stands where the scan found one.
 the southern lights stand where they do stand, in the south. public/places/lake/CREDITS.md
 
     for l in day night; do python scripts/dev/lake-scene.py $l /tmp/lake/$l.exr 2560 1600 192; done
-    python scripts/dev/lakes-plate.py lake /tmp/lake eye=2.7 pitch=5.5 half=32 day=1.7 night=1.6 sky=531756:0:1:0.6 nightsky=360912:0:1:0.9:0.62
+    python scripts/dev/lakes-plate.py lake /tmp/lake eye=2.7 pitch=5.5 half=32 day=1.7 night=1.6 sky=531756:0:1:0.6 stars=-41.8:186:1:0.045:-118 glow=5474505:1:0.32:0.38:0.8
 """
 import importlib
 import math
@@ -24,7 +24,7 @@ import lakes_survey as survey  # noqa: E402
 kit, rng, Paint, sheet = lakes.kit, lakes.rng, lakes.Paint, lakes.sheet
 light, picture, fine = lakes.begin()
 EYE, PITCH, HALF, LEVEL = 2.7, 5.5, 32.0, 617.4
-DAY, NIGHT = (1.7, "531756:0:1:0.6"), (1.6, "360912:0:1:0.9:0.62")  # as for lakes-plate.py: the water shows them
+DAY, NIGHT = (1.7, "531756:0:1:0.6"), (1.6, "-41.8:186:1:0.045:-118", "5474505:1:0.32:0.38:0.8")  # as for lakes-plate.py: the water shows them
 
 # ---- the land and its forest
 SHEETS = "BS24", "BR24", "BS25", "BR25"
@@ -140,7 +140,7 @@ lakes.lake(waves=((2.1, 0.3, 0.0030), (7.0, -0.4, 0.0026), (31.0, 0.15, 0.0016))
 if light == "night":
     kit.sky("qwantani_moonrise_puresky", 118, 24, 1.6, (0.90, 0.95, 1.0), 0.25)
     survey.night_air(-118)
-    lakes_sky.mirrored(HALF, PITCH, NIGHT[1], NIGHT[0], night=True)
+    lakes_sky.mirrored(HALF, PITCH, lakes_sky.by_night((800, 1280), HALF, PITCH, *NIGHT[1:]), NIGHT[0], night=True)
 else:
     kit.sky("kloofendal_48d_partly_cloudy_puresky", 112, 30, 5.2, (1, 0.93, 0.84), 0.7)
     lakes_sky.mirrored(HALF, PITCH, DAY[1], DAY[0])

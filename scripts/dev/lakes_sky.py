@@ -31,12 +31,26 @@ def laid(shape, half, pitch, spec, night=False):
     return np.concatenate([c, np.repeat(c[-1:], h - foot, 0)]) if foot < h else c
 
 
+def by_night(shape, half, pitch, stars, glow=None):
+    """The true stars (`stars`: see camera.night_sky) and, where a place has them, polar lights over them: `glow` is a `spec` of
+    a photograph, of which only the light above its own dark sky is taken, pale and soft."""
+    sky = camera.night_sky(shape[1], shape[0], pitch, half, *map(float, stars.split(":")))
+    if glow:
+        from scipy.ndimage import gaussian_filter
+
+        c = laid(shape, half, pitch, glow, night=True)
+        c = np.maximum(c - np.percentile(c.reshape(-1, 3), 45, axis=0) * 1.15, 0)
+        soft = shape[1] / 2560
+        sky = sky + gaussian_filter(c, (7 * soft, 7 * soft, 0))
+    return sky
+
+
 def mirrored(half, pitch, spec, gain, night=False):
-    """Only what shines sees it: the land keeps the light of its own sky. `gain`: the brightness plate.py will give the picture.
+    """`spec` may be a finished sky too, 1280 dots wide. Only what shines sees it: the land keeps the light of its own sky. `gain`: the brightness plate.py will give the picture.
     `night`: True under the moon, "dusk" for a dusk, which keeps its colours."""
     import bpy
 
-    sky = laid((800, 1280), half, pitch, spec, bool(night)) / gain
+    sky = (laid((800, 1280), half, pitch, spec, bool(night)) if isinstance(spec, str) else spec) / gain
     if night is True:  # camera.by_moon will take almost half the colour away
         gray = (sky @ camera.LUMA)[..., None]
         sky = np.maximum(gray + (sky - gray) / 0.55, 0)
