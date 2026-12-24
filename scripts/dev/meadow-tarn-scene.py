@@ -37,6 +37,7 @@ row, column = np.meshgrid(np.arange(scan.shape[0]), np.arange(scan.shape[1]), in
 back = map_coordinates(wide, [(n - north + (row + 0.5) * step) / coarse - 0.5, (west - w + (column + 0.5) * step) / coarse - 0.5], order=1)
 source = np.where(np.isnan(scan), back, scan), west, north, step
 land = lakes.Land(source, 37.69349, -119.17397, 250, 3083.24, 5200, 7600, near=-60, cell=3, shape=tarn)
+del scan, wide, row, column, back, source  # three gigabytes that nothing needs any more
 land.snows(330, spread=420, steep=42, more=-0.10)
 land.woods(150, steep=41, clumps=0.25, fade=120)
 groups = lakes.soft(land.z.shape, (24, 9, 4), 21)
@@ -165,6 +166,8 @@ if light == "night":
 else:
     kit.sky("kloofendal_48d_partly_cloudy_puresky", -72, 44, 5.6, (1, 0.94, 0.84), 0.6)
     lakes_sky.mirrored(HALF, PITCH, DAY[1], DAY[0])
+land.__dict__.clear()
+del land, x, y, h, keep, heath, lumps
 # so many scanned plants and stones: their pictures at half size, or the renderer runs out of memory
 scene = bpy.context.scene
 scene.render.use_simplify, scene.cycles.texture_limit_render = True, "2048"
