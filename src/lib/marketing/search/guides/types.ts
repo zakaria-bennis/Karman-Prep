@@ -19,11 +19,15 @@ export type GuideSection = { id: string; title: string; blocks: readonly Block[]
 export type Guide = {
   /** The country's page (countries/). */
   slug: string;
+  /** The day its facts were last read again, YYYY-MM-DD. */
+  updated: string;
   /** For a search result: at most 60 and 170 characters. */
   title: string;
   description: string;
   headline: string;
   lede: string;
+  /** What it holds, in half a sentence (llms.txt). */
+  holds: string;
   /** What the country page says to bring a reader here. */
   door: string;
   sections: readonly GuideSection[];

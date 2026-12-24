@@ -7,6 +7,10 @@ import { CHANCES, rateOf } from "@/lib/marketing/search/guides/chances";
 import type { Block, Guide as GuideWords } from "@/lib/marketing/search/guides/types";
 import { TestButton } from "./pieces";
 
+/** "December 24, 2026", from the date's own parts: no time zone can move it. */
+const dayInWords = (day: string) =>
+  new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" });
+
 /** **Bold** and [words](url), the two things a sentence in a guide can hold. */
 const PIECE = /(\*\*[^*]+\*\*|\[[^\]]+\]\([^)\s]+\))/;
 export function rich(text: string): ReactNode[] {
@@ -150,7 +154,7 @@ export default function Guide({
               </section>
             ))}
             <p className="gd-checked">
-              Written by Karman Prep. Last updated December 24, 2026.{" "}
+              Written by Karman Prep. Last updated {dayInWords(guide.updated)}.{" "}
               <a href={`${ROUTES.satPrep}/${country.slug}`}>SAT prep in {country.name}</a>
             </p>
           </article>

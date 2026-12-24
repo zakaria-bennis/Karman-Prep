@@ -21,6 +21,7 @@ import {
 import { siteOrigin } from "@/lib/marketing/public-pages";
 import { COLLEGE_COUNT } from "@/lib/marketing/search/college-scores";
 import { COUNTRIES, pathOf } from "@/lib/marketing/search/countries";
+import { GUIDES, guidePath } from "@/lib/marketing/search/guides";
 import { openPrograms } from "@/lib/reserve/programs";
 
 /** The whole file, with the cohorts whose registration is still open at `now`. */
@@ -54,7 +55,7 @@ export function llmsText(now: Date): string {
 ## Free SAT guides
 
 - [Average SAT scores at ${COLLEGE_COUNT} U.S. colleges](${at(ROUTES.collegeScores)}): type a score to see where it falls. The numbers are from the U.S. Department of Education's College Scorecard.
-- [How to get into a U.S. university from Pakistan](${at("/sat-prep/pakistan/us-universities")}): international acceptance rates, aid, what to send from FSc or A Levels, a calendar and the visa.
+${GUIDES.map((g) => `- [${g.headline}](${at(guidePath(g.slug))}): ${g.holds}.`).join("\n")}
 - [SAT prep outside the United States](${at(ROUTES.satPrep)}): SAT scores by program, what a score is worth in scholarships, and which test date misses the national exams, for India, Pakistan, Bangladesh, Egypt, Morocco, Algeria, Tunisia and Kenya.
 ${COUNTRIES.map((c) => `- [The SAT in ${c.name}](${at(pathOf(c))})${c.fr ? ` ([in French](${at(pathOf(c, "fr"))}))` : ""}`).join("\n")}
 
