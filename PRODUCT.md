@@ -128,6 +128,10 @@ Existing portal data plumbing is kept; redesign replaces the look and flows.
     mode, a bright winter day in light mode. The home page flies along it as the page
     scrolls; mist drifts, cloud shadows cross the slopes and snow blows past. Every
     other page rests at its first place (founder, 2026-12-16: one world, no space).
+    At the foot of every page the camera comes down to a half-frozen lake where Karman's name
+    stands in solid letters, and the water ripples under the pointer (founder, 2026-12-24;
+    `src/lib/valley/lake/`): ice on the banks only, growing out of their snow, and small broken
+    pieces in the middle. Whatever is added to the valley is painted by the valley's own light.
     The guided forms (the sign-up questions, the reserve welcome) fly the same valley
     one answer at a time (founder, 2026-12-19: no break from the home page). The home
     page opens on the logo falling over the valley and flying to the menu while the

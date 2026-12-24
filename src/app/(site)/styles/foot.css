@@ -1,149 +1,127 @@
-/* The home page's footer, over the landscape (founder, 2026-11-11: no black block, the picture carries on to
-   the bottom). He picked "the horizon" out of three layouts, with the links in columns: a last full view,
-   the name sitting on the horizon, and under it the four columns, the bottom row and the fine print, on
-   mist that rises from the bottom. Every other page keeps the plain black footer in film.css until its own
-   redesign. */
-.ks.lit .ft {
-  --foot-mist: rgb(18, 20, 42);
+/* The foot of every marketing page (founder, 2026-12-24, picked out of eight filmed ideas): the links stand in the
+   sky, and below them Karman's name rises in solid letters out of a half-frozen lake. The lake and the word are
+   the valley's own (SiteValley, lib/valley/lake). This keeps the word's room: the bottom edge of .ft-lake is
+   where its letters meet the water, and the picture moves to fit it. No veil and no box: the words are dark by
+   day and cream at dusk, straight on the sky. */
+.ks .ft {
+  --ft-ink: #1d1b1c;
+  --ft-glow: 0 0 10px rgb(236 244 252 / 0.75), 0 0 22px rgb(236 244 252 / 0.75);
   position: relative;
   z-index: 1;
-  min-height: 100vh;
-  min-height: 100svh;
   display: grid;
-  align-content: end;
-  background: none;
-  color: var(--cream);
-  padding: 120px var(--gutter) 30px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr calc(25.7 * var(--ft-h) - 24px);
+  --ft-h: 1vh;
+  min-height: calc(100 * var(--ft-h));
+  padding: 52px var(--gutter) 24px;
+  color: var(--ft-ink);
 }
-.ks.lit[data-mode="dark"] .ft {
-  --foot-mist: rgb(11, 13, 30);
-}
-.ks.lit .ft::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  pointer-events: none;
-  background: color-mix(in srgb, var(--foot-mist) 88%, transparent);
-  -webkit-mask-image: linear-gradient(transparent 38%, #000 66%);
-  mask-image: linear-gradient(transparent 38%, #000 66%);
-}
-/* in light mode the film ends on a bright day sky, so the night mist rises sooner behind the footer's
-   cream words (measured on the real pixels, scripts/dev/footage-contrast.mjs) */
-.ks.lit[data-mode="light"] .ft::before {
-  -webkit-mask-image: linear-gradient(transparent 0, #000 16%);
-  mask-image: linear-gradient(transparent 0, #000 16%);
-}
-.ks.lit .ft .ft-in {
-  width: 100%;
-  max-width: var(--max);
-  margin: 0 auto;
-}
-.ks.lit .ft .cols {
-  display: block;
-  max-width: none;
-  margin: 0;
-}
-.ks.lit .ft .mark {
-  display: block;
-  margin-bottom: clamp(30px, 5vh, 56px);
-}
-/* Karman's logo, sitting on the horizon in the last of the day's light: the warm glow below. Always the
-   night colors: the footer is night mist. Three fifths of the footer's width on a big screen, so at the
-   very bottom of the page it sits clear of the top bar's fade with air above it, and no taller than the old
-   word was (246px); near the full width on a phone. */
-.ks.lit .ft .mark .k-logo {
-  display: block;
-  width: min(60%, 780px);
-  height: auto;
-  margin: 0 auto;
-}
-@media (max-width: 760px) {
-  .ks.lit .ft .mark .k-logo {
-    width: 100%;
+@supports (height: 1svh) {
+  .ks .ft {
+    --ft-h: 1svh;
   }
 }
-.ks.lit .ft nav {
+.ks[data-mode="dark"] .ft {
+  --ft-ink: #fffaf3;
+  /* the dusk halo of the page openings (polish.css): the evening sky is bright orange behind these */
+  --ft-glow:
+    0 1px 2px rgb(30 10 36 / 0.65), 0 0 8px rgb(30 10 36 / 0.7), 0 0 15px rgb(30 10 36 / 0.65),
+    0 0 30px rgb(30 10 36 / 0.6), 0 0 44px rgb(30 10 36 / 0.5);
+}
+/* at the foot the top bar steps aside, unless the menu is open or the keyboard is in it */
+.ks .hd {
+  transition:
+    translate 0.5s var(--out),
+    opacity 0.35s var(--out);
+}
+.ks[data-foot] .hd:not(:focus-within, :has([aria-expanded="true"])) {
+  translate: 0 -100%;
+  opacity: 0;
+  pointer-events: none;
+}
+.ks .ft nav {
   display: grid;
   grid-template-columns: repeat(4, auto);
   justify-content: space-between;
   gap: 26px clamp(24px, 4vw, 60px);
+  width: 100%;
+  max-width: 940px;
+  margin: 0 auto;
 }
-.ks.lit .ft .col .h {
-  color: var(--cream);
-  font-size: 16px;
+.ks .ft .col {
+  display: grid;
+  align-content: start;
+  justify-items: start;
 }
-.ks.lit .ft .col a {
-  min-height: 44px;
-  color: color-mix(in srgb, var(--cream) 86%, transparent);
+.ks .ft .col .h {
+  margin: 0 0 4px;
   font-size: 16px;
+  font-weight: 700;
+}
+.ks .ft :is(.col .h, .col a, .motion, .ft-fine) {
+  text-shadow: var(--ft-glow);
+}
+.ks .ft .col a {
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+  color: inherit;
+  font-size: 17px;
   font-weight: 600;
+  text-decoration: none;
+  /* a line slides in under the words */
+  background: linear-gradient(currentColor, currentColor) no-repeat 0 calc(50% + 0.72em) / 0 1.5px;
+  transition: background-size 0.3s var(--out);
 }
-.ks.lit .ft .ft-base {
-  margin-top: 22px;
-  padding-top: 14px;
-  border-top-color: color-mix(in srgb, var(--cream) 26%, transparent);
+.ks .ft :focus-visible {
+  outline-color: var(--ft-ink);
 }
-.ks.lit .ft .ft-base a,
-.ks.lit .ft .credit .motion {
-  color: var(--cream);
-}
-.ks.lit .ft .ft-fine {
-  margin-top: 6px;
-  color: color-mix(in srgb, var(--cream) 74%, transparent);
-}
-@media (hover: hover) and (pointer: fine) {
-  .ks.lit .ft .col a:hover,
-  .ks.lit .ft .ft-base a:hover {
-    color: var(--cream);
-    text-decoration: underline;
-    text-underline-offset: 4px;
-  }
-}
-.ks.lit .ft :focus-visible {
-  outline-color: var(--cream);
-}
-@media (max-width: 760px) {
-  .ks.lit .ft nav {
-    grid-template-columns: 1fr 1fr;
-  }
-  .ks.lit .ft .col a {
-    min-height: 44px;
-  }
-  .ks.lit .ft::before {
-    -webkit-mask-image: linear-gradient(transparent 6%, #000 26%);
-    mask-image: linear-gradient(transparent 6%, #000 26%);
-  }
-}
-/* the name rises with the footer as it comes into view (the site's reveal, .rv then .on) */
-.ks .ft .mark.rv {
-  opacity: 1;
-  transform: none;
-}
-/* it never takes a click meant for a link */
-.ks .ft .mark {
+.ks .ft .ft-lake {
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  min-height: 210px;
   pointer-events: none;
 }
-.ks.lit .ft .mark {
-  filter: drop-shadow(0 6px 44px rgba(255, 160, 90, 0.28));
+/* the drawn logo waits out of sight for the solid one: it shows where the lake cannot be drawn, or when the page's
+   scripts never came */
+.ks .ft .ft-lake .k-logo {
+  width: min(88%, 640px);
+  height: auto;
+  opacity: 0;
+  animation: ft-word 0.6s 9s forwards;
 }
-/* a soft shadow is costly on a phone: phones go without it */
-@media (pointer: coarse), (max-width: 760px) {
-  .ks.lit .ft .mark {
-    filter: none;
+.ks[data-lake] .ft .ft-lake .k-logo {
+  animation: none;
+}
+.ks[data-lake="no"] .ft .ft-lake .k-logo {
+  opacity: 1;
+}
+@keyframes ft-word {
+  to {
+    opacity: 1;
   }
 }
-/* Karman's pages elsewhere, as each platform's own mark */
+.ks .ft .ft-base {
+  align-self: end;
+  display: flex;
+  align-items: center;
+  gap: 10px 26px;
+  /* clear of the light and dark switch pinned in the corner (film.css) */
+  padding-right: 58px;
+}
 .ks .ft .ft-social {
+  display: flex;
   gap: 10px;
 }
 .ks .ft .ft-social a {
   width: 44px;
-  min-height: 44px;
+  height: 44px;
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: rgba(255, 250, 243, 0.12);
+  color: inherit;
+  background: color-mix(in srgb, var(--ft-ink) 14%, transparent);
   transition:
     background-color 0.25s,
     transform 0.45s cubic-bezier(0.3, 1.5, 0.5, 1);
@@ -152,16 +130,80 @@
   width: 22px;
   height: 22px;
 }
-/* the right margin keeps the link clear of the light and dark switch pinned in the corner (film.css) */
-.ks .ft .credit {
-  margin-left: auto;
-  margin-right: 58px;
+.ks .ft .motion {
+  min-height: 44px;
+  padding: 0;
+  color: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  white-space: nowrap;
+}
+.ks .ft .motion[hidden] {
+  display: none;
+}
+/* the trademark line, in fine print at the very bottom of every page */
+.ks .ft .ft-fine {
+  max-width: 62ch;
+  margin: 0 0 0 auto;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  text-align: right;
+  text-wrap: balance;
 }
 @media (hover: hover) and (pointer: fine) {
+  .ks .ft .col a:hover {
+    background-size: 100% 1.5px;
+  }
   .ks .ft .ft-social a:hover {
-    background: rgba(255, 250, 243, 0.24);
+    background: color-mix(in srgb, var(--ft-ink) 26%, transparent);
     transform: translateY(-3px);
-    text-decoration: none;
+  }
+}
+@media (pointer: coarse) {
+  .ks .ft .col a {
+    min-height: 44px;
+  }
+}
+@media (max-width: 760px) {
+  .ks .ft {
+    grid-template-rows: auto minmax(150px, 1fr) auto;
+    padding-top: 40px;
+  }
+  .ks .ft nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* on a phone the links reach down to the brightest of the evening sky: a little more dusk behind them, with
+     no edge */
+  .ks[data-mode="dark"] .ft nav {
+    position: relative;
+  }
+  .ks[data-mode="dark"] .ft nav::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 30% calc(var(--gutter) * -1) -70px;
+    pointer-events: none;
+    background: linear-gradient(
+      transparent,
+      rgb(38 14 44 / 0.34) 38%,
+      rgb(38 14 44 / 0.34) 72%,
+      transparent
+    );
+  }
+  .ks .ft .ft-lake {
+    min-height: 0;
+  }
+  .ks .ft .ft-base {
+    flex-wrap: wrap;
+    padding: 118px 0 0;
+  }
+  .ks .ft .ft-fine {
+    margin: 0;
+    padding-right: 58px;
+    text-align: left;
   }
 }
 

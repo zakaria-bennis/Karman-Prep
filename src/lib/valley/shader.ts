@@ -11,6 +11,9 @@
  * words again (scripts/dev/public-contrast-check.mjs).
  */
 
+/** How high the lake's water stands (lake/): the footer's lake, on every page that has one. */
+export const LEVEL = -0.3;
+
 /** The land the pictures cover, in the valley's own units: across, and along. */
 export const LAND = { x0: -17, x1: 17, y0: -4, y1: 64 } as const;
 
@@ -51,12 +54,35 @@ void main() {
 }
 `;
 
+/** What lies on the land in place of its own snow and rock, in the same light and the same air: the lake's ice
+ *  (lake/paint.ts). Each part is a piece of the land's own shader; one left out stays the land's. */
+export interface Cover {
+  /** Before main. */
+  head?: string;
+  /** The first lines of main. */
+  start?: string;
+  /** Sets `vec3 N`. */
+  normal?: string;
+  /** Sets `open`, how much sky a place sees, from the land's own `open`. */
+  open?: string;
+  /** Sets `float snow`. */
+  snow?: string;
+  /** After `sun`, the share of sunlight, is known. */
+  sun?: string;
+  /** The color under the snow. */
+  body?: string;
+  /** Sets gl_FragColor from `col`. */
+  end?: string;
+}
+
 /** `steps`: how many times each line of sight stops in the mist. */
-export const landFrag = (steps: number) =>
+export const landFrag = (steps: number, on: Cover = {}) =>
   COMMON +
   /* glsl */ `
 varying vec3 vP;
 uniform sampler2D uLand, uOpen;
+// 0 everywhere on the site; 1 over the footer's lake, where the mist has lifted and snow lies to the water
+uniform float uLake;
 vec3 around(vec3 p, vec3 w, float s) {
   return texture2D(uNoise, p.zy * s).rgb * w.x + texture2D(uNoise, p.xz * s).rgb * w.y
     + texture2D(uNoise, p.xy * s).rgb * w.z;
@@ -68,14 +94,17 @@ float thick(vec3 p) {
   float c = texture2D(uNoise, q * 7.3 + w * 2.6 + b * .05).r;
   float d = a * .62 + b * .28 + c * .13;
   float top = -.62 + (d - .5) * 1.75 + uDay * .16;
-  return smoothstep(.0, .55, top - p.y) * smoothstep(.22, .62, d + .16);
+  return (1. - .9 * uLake) * smoothstep(.0, .55, top - p.y) * smoothstep(.22, .62, d + .16);
 }
+${on.head ?? ""}
 void main() {
+  ${on.start ?? ""}
   vec2 uv = vec2((vP.x - (${LAND.x0}.)) / ${LAND.x1 - LAND.x0}., (-vP.z - (${LAND.y0}.)) / ${LAND.y1 - LAND.y0}.);
   vec3 L = texture2D(uLand, uv).rgb;
   float open = texture2D(uOpen, uv).r;
+  ${on.open ?? ""}
   vec2 g = (L.xy - .5) * 2.;
-  vec3 N = normalize(vec3(-g.x, sqrt(max(.02, 1. - dot(g, g))), g.y));
+  ${on.normal ?? "vec3 N = normalize(vec3(-g.x, sqrt(max(.02, 1. - dot(g, g))), g.y));"}
   vec3 V = vP - uCam;
   float dist = length(V);
   V /= dist;
@@ -94,17 +123,19 @@ void main() {
 
   // snow lies where the ground is flat enough, a little lower on a fresh winter day
   float lie = N.y + (a.g - .5) * .42 + (b.g - .5) * .34 + (f.b - .5) * .20 + vP.y * .022 + uDay * .10;
-  float snow = smoothstep(.66, .715 + .03 * (1. - near), lie);
+  lie += uLake * .66 * (1. - smoothstep(.03, .10 + .55 * a.r * a.r + .20 * (b.g - .3), vP.y - (${LEVEL})));
+  ${on.snow ?? "float snow = smoothstep(.66, .715 + .03 * (1. - near), lie);"}
   float layer = b.r * .6 + texture2D(uNoise, vec2(vP.y * .9 + a.r * .35, .3)).g * .5;
   vec3 rock = mix(vec3(.010, .009, .018), vec3(.066, .062, .084), smoothstep(.25, .85, layer)) * (.65 + .7 * f.g);
   rock = mix(rock, rock * 2.2 + vec3(.085, .095, .115), uDay);
   vec3 white = mix(vec3(.72, .74, .90) * (.86 + .22 * a.g), vec3(.93, .95, .98), uDay);
-  vec3 body = mix(rock, white, snow);
+  vec3 body = mix(${on.body ?? "rock"}, white, snow);
   vec3 Ns = normalize(mix(Nr, N + (a - .5) * .18, snow));
 
   // clouds nobody sees pass over, and their shadows cross the slopes
   float cloud = smoothstep(.36, .62, texture2D(uNoise, vP.xz * .013 + vec2(uTime * .0045, -uTime * .002)).r);
   float sun = max(dot(Ns, SUN), 0.) * L.z * mix(.35, 1., cloud);
+  ${on.sun ?? ""}
   vec3 sunC = mix(vec3(5.6, 2.05, .70) * uBreath, vec3(3.5, 2.55, 1.65), uDay);
   vec3 skyC = mix(vec3(.205, .205, .43), vec3(.40, .58, .98), uDay);
   vec3 back = mix(vec3(.20, .10, .11), vec3(.24, .28, .36), uDay);
@@ -134,7 +165,7 @@ void main() {
     m += sunC * mix(.022, .040, uDay) * (.5 + 1.8 * pow(max(dot(V, SUN), 0.), 2.));
     col = mix(mix(m, haze, air * .8), col, T);
   }
-  gl_FragColor = vec4(finish(col) + (grain(gl_FragCoord.xy + 3.) - .5) / 255., 1.);
+  ${on.end ?? "gl_FragColor = vec4(finish(col) + (grain(gl_FragCoord.xy + 3.) - .5) / 255., 1.);"}
 }
 `;
 

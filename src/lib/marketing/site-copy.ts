@@ -637,7 +637,14 @@ refunds link: Refund Policy
 email: ${CONTACT.general}
 footer programs: Programs
 footer company: Company
+footer help: Help
 footer legal: Legal
+footer about: About Karman
+footer call: Book a free call
+footer terms: Terms
+footer privacy: Privacy
+footer refunds: Refunds
+footer cookies: Cookies
 footer follow: Follow
 facebook link: Facebook
 instagram link: Instagram

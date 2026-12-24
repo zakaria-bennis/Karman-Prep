@@ -21,6 +21,8 @@ import {
 } from "three";
 import { makeRenderer, picture, texture } from "@/lib/places/kit";
 import { gridHeights, heightAt, look, middle, type Heights } from "./land";
+import type { Lake, LakeMoment } from "./lake/lake";
+import { footOfWord, smooth } from "./lake/shape";
 import { FLAKE_FRAG, FLAKE_VERT, LAND, LAND_VERT, SKY_FRAG, SKY_VERT, landFrag } from "./shader";
 
 export interface Moment {
@@ -32,7 +34,28 @@ export interface Moment {
   day: number;
   /** Where the pointer leans the view, -1 to 1 each way. */
   lean: [number, number];
+  /** Over the footer (lake/): how far the camera has come down to its lake, 0 to 1. */
+  foot?: Foot;
 }
+
+export interface Foot extends LakeMoment {
+  down: number;
+  /** Where the page keeps room for the word: how far down the screen its foot stands, 0 to 1, once the page has
+   *  scrolled to its end. */
+  word: number;
+  /** How much of the page is left below, in screens. The picture moves with it, so the word keeps its place
+   *  among the links. */
+  left: number;
+}
+
+/** How tall a view the eye takes in, in degrees. */
+const fovFor = (width: number, height: number) => (width < height ? 58 : 44);
+/** Seconds for the lake to come through the mist when it was ready later than the visitor. */
+const ARRIVE = 0.8;
+/** How far the picture goes with the page as the footer scrolls away, in screens: exactly with it at first, so
+ *  the word and the links never cross, then it lets go, and by the top of the footer it is where the valley had
+ *  it. */
+const heldBy = (left: number) => left * (1 - smooth(Math.min(1, Math.max(0, (left - 0.3) / 0.65))));
 
 const file = (name: string) => `/valley/${name}`;
 
@@ -94,13 +117,17 @@ export class ValleyScene {
   private dome: Mesh;
   private land: ReturnType<typeof landMesh>;
   private target = new Vector3();
+  private snow: Points;
+  private lake: Lake | null = null;
+  /** How much of the lake has come, since it was ready. */
+  private come = 0;
   private uniforms;
 
   private constructor(
     private renderer: WebGLRenderer,
     private heights: Heights,
     pictures: HTMLImageElement[],
-    small: boolean
+    private small: boolean
   ) {
     const [slopes, open, noise] = pictures;
     const uniforms = {
@@ -112,6 +139,7 @@ export class ValleyScene {
       uNoise: { value: texture(noise, true) },
       uLand: { value: texture(slopes) },
       uOpen: { value: texture(open) },
+      uLake: { value: 0 },
     };
     this.uniforms = uniforms;
     this.land = landMesh(heights, small);
@@ -134,7 +162,7 @@ export class ValleyScene {
       })
     );
     this.dome.renderOrder = 1;
-    const snow = new Points(
+    this.snow = new Points(
       flakes(small ? 260 : 700),
       new ShaderMaterial({
         uniforms,
@@ -144,8 +172,8 @@ export class ValleyScene {
         depthWrite: false,
       })
     );
-    snow.renderOrder = 2;
-    for (const thing of [ground, this.dome, snow]) {
+    this.snow.renderOrder = 2;
+    for (const thing of [ground, this.dome, this.snow]) {
       thing.frustumCulled = false;
       this.scene.add(thing);
     }
@@ -158,7 +186,8 @@ export class ValleyScene {
     small: boolean,
     soft: boolean
   ): Promise<ValleyScene> {
-    const renderer = makeRenderer(canvas, small, soft);
+    /* smooth edges on a phone too: the footer's letters are large and plain, and their steps would show */
+    const renderer = makeRenderer(canvas, small, soft, true);
     const [heights, ...pictures] = await Promise.all([
       loadHeights(),
       picture(file("land.webp")),
@@ -168,27 +197,85 @@ export class ValleyScene {
     return new ValleyScene(renderer, heights, pictures, small);
   }
 
+  /** Gets the footer's lake ready: the one below `p` on the camera's way. False when the visitor has gone. */
+  async addLake(p: number, gone: () => boolean): Promise<boolean> {
+    const { Lake } = await import("./lake/lake");
+    if (gone()) return false;
+    const { renderer, scene, uniforms, heights, dome, snow, small } = this;
+    const y = look(heights, p, 0, [0, 0]).eye[1];
+    this.lake = await Lake.load({ renderer, scene, uniforms, heights, dome, snow, small }, y, gone);
+    if (!this.lake) return false;
+    const { width, height } = renderer.domElement;
+    this.lake.size(width, height);
+    return true;
+  }
+
   size(width: number, height: number) {
     this.renderer.setSize(width, height, false);
     this.camera.aspect = width / height;
-    this.camera.fov = width < height ? 58 : 44;
+    this.camera.fov = fovFor(width, height);
     this.camera.updateProjectionMatrix();
     this.uniforms.uPx.value = height;
+    this.lake?.size(width, height);
   }
 
-  draw({ time, p, day, lean }: Moment) {
+  /** Brings the camera down to the lake, moves the picture to the page's place for the word, and draws the
+   *  lake's own pictures. */
+  private overLake({ down, word, left, ...m }: Foot, lean: [number, number]) {
+    const { camera, lake, target, uniforms } = this;
+    if (!lake) return camera.lookAt(target);
+    this.come = m.dt ? Math.min(1, this.come + m.dt / ARRIVE) : 1;
+    const come = smooth(this.come);
+    const k = smooth(down) * come;
+    /* it is over the middle of the water before the word comes up */
+    const soon = smooth(Math.min(1, down / 0.6)) * come;
+    uniforms.uLake.value = soon;
+    const toward = (from: number, to: number, share: number) => from + (to - from) * share;
+    const { eye, target: at } = lake;
+    camera.position.set(
+      toward(camera.position.x, eye.x + 0.03 * Math.sin(m.time * 0.3) + lean[0] * 0.16, soon),
+      toward(camera.position.y, eye.y + 0.01 * Math.sin(m.time * 0.4), k),
+      toward(camera.position.z, eye.z, k)
+    );
+    target.set(
+      toward(target.x, at.x + lean[0] * 0.03, soon),
+      toward(target.y, at.y, k),
+      toward(target.z, at.z, k)
+    );
+    camera.up.x *= 1 - k;
+    camera.lookAt(target);
+    const { aspect } = camera;
+    const off = (word - footOfWord(camera.fov)) * k + heldBy(left) * come;
+    camera.setViewOffset(aspect, 1, 0, -off, aspect, 1);
+    camera.updateMatrixWorld();
+    lake.draw(camera, { ...m, up: m.up && soon > 0.98 });
+  }
+
+  draw({ time, p, day, lean, foot }: Moment) {
     const { eye, at, roll } = look(this.heights, p, time, lean);
     this.camera.position.set(eye[0], eye[2], -eye[1]);
     this.camera.up.set(roll, 1, 0);
-    this.camera.lookAt(this.target.set(at[0], at[2], -at[1]));
-    this.dome.position.copy(this.camera.position);
-    this.uniforms.uTime.value = time;
+    this.target.set(at[0], at[2], -at[1]);
     this.uniforms.uDay.value = day;
+    this.uniforms.uTime.value = time;
     this.uniforms.uBreath.value = 1 + 0.1 * Math.sin(time * 0.13);
-    const { geometry, rowsAt, perRow } = this.land;
-    const from = Math.max(0, rowsAt.findIndex((y) => y > eye[1] - 0.6) - 1);
-    geometry.setDrawRange(from * perRow, Infinity);
+    this.behind(this.camera.position.z);
+    if (foot && foot.down > 0) this.overLake(foot, lean);
+    else {
+      this.uniforms.uLake.value = 0;
+      this.lake?.hide();
+      if (this.camera.view) this.camera.clearViewOffset();
+      this.camera.lookAt(this.target);
+    }
+    this.dome.position.copy(this.camera.position);
     this.renderer.render(this.scene, this.camera);
+  }
+
+  /** What lies behind the camera is not drawn. */
+  private behind(z: number) {
+    const { geometry, rowsAt, perRow } = this.land;
+    const from = Math.max(0, rowsAt.findIndex((y) => y > -z - 0.6) - 1);
+    geometry.setDrawRange(from * perRow, Infinity);
   }
 
   /** Waits for the graphics card to finish, so a picture can be timed. */
@@ -197,6 +284,7 @@ export class ValleyScene {
   }
 
   dispose() {
+    this.lake?.dispose();
     this.scene.traverse((o) => {
       if (!(o instanceof Mesh || o instanceof Points)) return;
       o.geometry.dispose();
