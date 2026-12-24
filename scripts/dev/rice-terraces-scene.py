@@ -96,7 +96,7 @@ dry = p.sum("MAXIMUM", number("wood"), number("far"))
 water = p.sum("MULTIPLY", p.ramp(shore, (0.68, 0.0), (0.76, 1.0)), p.sum("SUBTRACT", 1.0, p.ramp(dry, (0.35, 0.0), (0.5, 1.0))))
 # each paddy is its own: most are bare water over mud, some are green or red with floating fern, some already hold seedlings
 which = p.node("ShaderNodeTexWhiteNoise", p.node("ShaderNodeCombineXYZ", p.sum("FLOOR", number("h")), p.sum("ROUND", number("plots")), 0.0).outputs[0]).outputs[0]
-fern = p.sum("MULTIPLY", p.ramp(which, (0.15, 1.0), (0.16, 0.0)), p.ramp(p.sum("ADD", p.relief("leafy_grass", 7, 1.1), p.number("blot")), (0.72, 0.0), (0.92, 1.0)))
+fern = p.sum("MULTIPLY", p.ramp(which, (0.125, 1.0), (0.13, 0.0)), p.ramp(p.sum("ADD", p.relief("leafy_grass", 7, 1.1), p.number("blot")), (0.72, 0.0), (0.92, 1.0)))
 green = p.mix(p.ramp(which, (0.10, 0.0), (0.105, 1.0)), (0.085, 0.150, 0.022, 1), (0.190, 0.060, 0.030, 1))
 mud = p.mix(which, (0.040, 0.034, 0.024, 1), (0.075, 0.062, 0.044, 1))
 grass = p.mix(1.0, p.tone(p.mix(0.5, p.scan("leafy_grass", "diff", 4), p.scan("leafy_grass", "diff", 13, 0.8)), 0.505, 0.95, 0.85), p.ramp(p.number("blot"), (0.3, 0.7), (0.7, 1.2)), "MULTIPLY")
@@ -130,9 +130,9 @@ def on_wall(x, y):
 
 
 green_ = dict(hue=0.505, sat=0.9, value=1.35, through=0.45, straw=(0.36, 0.28, 0.12))
-blade, tuft = m.leaves("grass_medium_01", dry=0.30, **green_), m.leaves("grass_medium_02", dry=0.45, **green_)
+blade, tuft = m.leaves("grass_medium_01", dry=0.12, **green_), m.leaves("grass_medium_02", dry=0.25, **green_)
 flat = m.leaves("grass_medium_01", dry=0.30, cut="flat", **green_)
-for near, far, apart, wide, lod in ((22, 100, 0.40, 0.26, 1), (100, 420, 0.60, 0.40, 2)):
+for near, far, apart, wide, lod in ((22, 100, 0.40, 0.26, 1), (100, 210, 0.42, 0.34, 2)):
     x, y = m.places(near, far, apart, HALF, 3)
     ok = on_wall(x, y) & (rng.uniform(size=len(x)) < 0.8)
     x, y = x[ok], y[ok]
@@ -146,7 +146,7 @@ trees = kit.grab("island_tree_01", ["island_tree_01_LOD1"]) + kit.grab("island_t
 m.freshen(trees, 0.497, 0.85, 1.05)
 for near, far, apart, tall in ((45, 1200, 5.5, 8.5), (1200, 7500, 10, 12)):
     x, y = m.places(near, far, apart, HALF, 20)
-    ok = rng.uniform(size=len(x)) < woods(x, y) * 0.85 + 0.0008 * (y < 1200) * (y > 160)
+    ok = rng.uniform(size=len(x)) < woods(x, y) * 0.85 * ((y > 150) | (np.abs(x) > 60)) * (np.hypot(x, y) > 110) + 0.0006 * (y < 1200) * (y > 260)
     x, y = x[ok], y[ok]
     ok = m.seen(x, y, ground, EYE, 10, 2)
     x, y = x[ok][:70000], y[ok][:70000]

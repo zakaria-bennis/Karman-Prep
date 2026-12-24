@@ -36,11 +36,21 @@ def pads(m, close, count=8):
     """Floating leaves, nearly round, slit to the middle; some lift an edge and show their red side."""
     p = m.Paint(f"pads {close}")
     own, vein, out = p.node("ShaderNodeObjectInfo").outputs["Random"], p.number("vein"), p.number("out")
-    c = p.ramp(own, (0.0, (0.055, 0.105, 0.022)), (0.55, (0.095, 0.150, 0.030)), (0.80, (0.155, 0.170, 0.036)), (0.93, (0.190, 0.120, 0.034)), (1.0, (0.140, 0.055, 0.026)))
+    c = p.ramp(own, (0.0, (0.055, 0.105, 0.022)), (0.55, (0.095, 0.150, 0.030)), (0.88, (0.135, 0.165, 0.036)), (0.97, (0.165, 0.120, 0.036)), (1.0, (0.120, 0.060, 0.028)))
+    # no leaf is one green: blotches, brown bites of age, dust
+    here = p.node("ShaderNodeTexCoord").outputs["Object"]
+    spots, fine = p.node("ShaderNodeTexNoise", here, None, 3.1, 6.0).outputs[0], p.node("ShaderNodeTexNoise", here, None, 26.0, 4.0).outputs[0]
+    c = p.mix(1.0, c, p.ramp(p.sum("ADD", p.sum("MULTIPLY", spots, 0.6), p.sum("MULTIPLY", fine, 0.4)), (0.35, (0.70, 0.74, 0.70)), (0.52, (1.0, 1.0, 1.0)), (0.68, (1.28, 1.20, 1.05))), "MULTIPLY")
+    c = p.mix(p.ramp(p.sum("ADD", fine, p.sum("MULTIPLY", p.sum("SUBTRACT", own, 0.5), 0.16)), (0.66, 0.0), (0.70, 0.8)), c, (0.075, 0.046, 0.020, 1))
     c = p.mix(1.0, c, p.ramp(vein, (0.0, 0.82), (1.0, 1.25)), "MULTIPLY")
-    c = p.mix(p.ramp(p.sum("ADD", out, p.sum("MULTIPLY", p.sum("SUBTRACT", own, 0.5), 0.5)), (0.80, 0.0), (1.05, 0.6)), c, (0.130, 0.052, 0.022, 1))
-    c = p.mix(p.node("ShaderNodeNewGeometry").outputs["Backfacing"], c, (0.170, 0.040, 0.050, 1))
-    p.body.inputs["Roughness"].default_value, p.body.inputs["Specular IOR Level"].default_value = 0.42, 0.5
+    c = p.mix(p.ramp(p.sum("ADD", out, p.sum("MULTIPLY", p.sum("SUBTRACT", own, 0.5), 0.5)), (0.90, 0.0), (1.15, 0.45)), c, (0.130, 0.052, 0.022, 1))
+    c = p.mix(p.node("ShaderNodeNewGeometry").outputs["Backfacing"], c, (0.085, 0.030, 0.034, 1))
+    p.body.inputs["Specular IOR Level"].default_value = 0.5
+    p.put(p.ramp(spots, (0.3, 0.36), (0.7, 0.55)), p.body.inputs["Roughness"])
+    skin = p.node("ShaderNodeBump", 0.35)
+    skin.inputs["Distance"].default_value = 0.02
+    p.put(p.sum("ADD", p.sum("MULTIPLY", vein, 0.6), p.sum("MULTIPLY", fine, 0.5)), skin.inputs["Height"])
+    p.put(skin.outputs[0], p.body.inputs["Normal"])
     two_sided(p, c, 0.12)
     made = []
     for seed in range(count):
@@ -48,7 +58,7 @@ def pads(m, close, count=8):
         n, rings = ((40, 5), (20, 3), (10, 1))[close]
         a = np.linspace(0.10, math.tau - 0.10, n + 1)
         edge = 1 + 0.03 * np.sin(a * 3 + seed) + 0.02 * np.sin(a * 7 + 2 * seed) + r.normal(0, 0.008, n + 1)
-        lift, where = (r.uniform(0.10, 0.45) if seed % 3 == 0 else 0.0), r.uniform(0, math.tau)
+        lift, where = (r.uniform(0.10, 0.34) if seed % 4 == 0 else 0.0), r.uniform(0, math.tau)
         t = np.linspace(0, 1, rings + 1)
         q, vein_, out_ = [], [], []
         def at(i, j):  # noqa: E306
@@ -66,11 +76,11 @@ def pads(m, close, count=8):
 def lilies(m, close, count=8):
     """Blue day lilies a hand above the water, a few white, a few still shut."""
     p = m.Paint(f"lilies {close}")
-    own, up, kind = p.node("ShaderNodeObjectInfo").outputs["Random"], p.number("up"), p.number("kind")
+    own, up, kind = p.node("ShaderNodeObjectInfo").outputs["Random"], p.number("up"), p.sum("MULTIPLY", p.number("kind"), 0.5)
     tone = p.ramp(own, (0.0, (0.300, 0.260, 0.760)), (0.35, (0.460, 0.360, 0.820)), (0.60, (0.640, 0.420, 0.760)), (0.72, (0.820, 0.800, 0.840)), (1.0, (0.880, 0.860, 0.860)))
     petal = p.mix(p.ramp(up, (0.0, 1.0), (0.55, 0.0)), tone, (0.86, 0.84, 0.80, 1))
-    c = p.mix(p.ramp(kind, (0.4, 0.0), (0.6, 1.0)), petal, (0.86, 0.52, 0.03, 1))  # stamens
-    c = p.mix(p.ramp(kind, (1.4, 0.0), (1.6, 1.0)), c, (0.130, 0.110, 0.045, 1))
+    c = p.mix(p.ramp(kind, (0.2, 0.0), (0.3, 1.0)), petal, (0.86, 0.52, 0.03, 1))  # stamens
+    c = p.mix(p.ramp(kind, (0.7, 0.0), (0.8, 1.0)), c, (0.085, 0.080, 0.034, 1))
     p.body.inputs["Roughness"].default_value, p.body.inputs["Specular IOR Level"].default_value = 0.6, 0.25
     two_sided(p, c, 0.45)
     made = []
@@ -181,7 +191,7 @@ def palms(m, count=7):
             side = np.cross(d, UP)
             side /= np.linalg.norm(side)
             up = np.cross(side, d)
-            reach, one = r.uniform(0.75, 1.15) * (0.7 if gone else 1), r.uniform()
+            reach, one = r.uniform(1.0, 1.55) * (0.7 if gone else 1), r.uniform()
             heart = head + d * reach + np.array([0, 0, -0.10 * reach])
             q += [[head - side * 0.02, head + side * 0.02, heart + side * 0.015, heart - side * 0.015]]
             own_.append(one), dead_.append(float(gone))
@@ -189,11 +199,11 @@ def palms(m, count=7):
                 e = (j / 25 - 0.5) * 2
                 fan = e * (2.0 if not gone else 1.1)
                 along = d * math.cos(fan) + side * math.sin(fan) + up * 0.18 * abs(e)
-                along *= r.uniform(0.72, 0.92) * (1 - 0.18 * e * e) / np.linalg.norm(along)
+                along *= r.uniform(1.0, 1.25) * (1 - 0.18 * e * e) / np.linalg.norm(along)
                 middle = heart + along * 0.62
                 tip = middle + along * 0.42 + np.array([0, 0, -0.16 - 0.10 * r.uniform()]) * (1 if tilt < 0.9 else 0.5)
                 w = np.cross(along, up)
-                w *= 0.036 / max(np.linalg.norm(w), 1e-6)
+                w *= 0.050 / max(np.linalg.norm(w), 1e-6)
                 fold = up * 0.016
                 q += [[heart, middle + w + fold, tip, middle], [heart, middle, tip, middle - w + fold]]
                 own_ += [min(max(one + r.normal(0, 0.12), 0), 1)] * 2

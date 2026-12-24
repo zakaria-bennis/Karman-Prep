@@ -97,7 +97,7 @@ def planted(near, far, step):
 
 for close, near, far, along in ((0, 1.6, 11, 1), (1, 11, 60, 1), (2, 60, 260, 3), (2, 260, 900, 6)):
     x, y = planted(near, far, 0.42 * along)
-    vigour = 1.2 * np.clip(1 + 0.10 * m.over(blot, x, y, 70) + 0.07 * m.over(small, x, y, 19) + rng.normal(0, 0.07, len(x)), 0.62, 1.25)
+    vigour = 1.1 * np.clip(1 + 0.10 * m.over(blot, x, y, 70) + 0.07 * m.over(small, x, y, 19) + rng.normal(0, 0.07, len(x)), 0.62, 1.25)
     ok = (rng.uniform(size=len(x)) > 0.018) & m.seen(x, y, ground, EYE, 0.7, 0.3)  # here and there one has died
     x, y, vigour = x[ok], y[ok], vigour[ok]
     print("rows", near, len(x), flush=True)

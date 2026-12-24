@@ -99,7 +99,7 @@ for k, (x0, y0, size) in enumerate(((-4.9, 9.6, 0.92), (6.6, 13.0, 1.05), (-9.5,
 trees = kit.grab("island_tree_01", ["island_tree_01_LOD1"]) + kit.grab("island_tree_02", ["island_tree_02_LOD1"])
 bush = kit.grab("searsia_burchellii", [f"searsia_burchellii_{k}_LOD1" for k in ("large", "medium", "small")]) + kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD1" for k in "abcd"])
 m.freshen(trees, 0.50, 0.85, 1.0), m.freshen(bush, 0.50, 0.85, 1.1)
-for name, kinds, near, far, apart, share, low, high, tall in (("bushes", bush, 80, 1500, 6, 0.32, 0.6, 1.5, 1.0), ("trees", trees, 90, 2500, 11, 0.20, 5.0, 12.0, 4.6), ("palms", wet.palms(m), 100, 2600, 12, 0.085, 0.72, 1.15, 1.0)):
+for name, kinds, near, far, apart, share, low, high, tall in (("bushes", bush, 80, 1500, 6, 0.32, 0.6, 1.5, 1.0), ("trees", trees, 90, 2500, 11, 0.20, 5.0, 12.0, 4.6), ("palms", wet.palms(m), 100, 2600, 12, 0.12, 0.72, 1.2, 1.0)):
     x, y = m.places(near, far, apart, HALF, 10)
     ok = (shore(x, y) > 2.5) & (rng.uniform(size=len(x)) < share * np.clip(0.9 + 1.0 * m.over(small, x + 300 * len(name), y, 520), 0.05, 2.5))
     ok &= (np.abs(x) > y * 0.10) | (y > 380)  # the middle stays open
