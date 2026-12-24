@@ -16,6 +16,8 @@ How sure a fresh helper was that ours is the computer picture, among five real p
 | ocean swell, second film | 4 | 72, 82 | 88, 88 | in the bar. Still named: smooth wave faces and wiry light lines (the clip is 1080p, sharpened by its camera), a ruler-straight horizon |
 | palm beach | 1 | 96, 96 | 93, 93 | the palm seen from above is a model; dark plants like blobs; dry sand without a footprint; the sun on one side morning and evening. The light, the palm shadows and the layout were believed |
 | palm beach, only shadows | 2 | 93, 90 | 86, 85 | in the bar. Named: a ruler-straight join in the sand (mended), prints smeared like plaster (drawn anew), two evening shadows of one shape (drawn anew), the sand moved with the shadows (mended: only the shade does) |
+| palm beach, mended | 3 | 93, 92 | 80, 75 | pale edge beside the stem's shadow, cobalt shade on foam, wet sand not dark: all mended |
+| palm beach, final | 4 | 93, 88 | 70, 22 | in the bar. Still named: even dimples in the dry sand, no trails one can follow |
 | glow-lagoon | 1 | 93 | 88 | the far trees: one kind, one size, evenly spaced on smooth bare ground. The filmed waves were called the most real part in both |
 | white-beach | 1 | 96 | 95 | one kind of bush all over the hill, sandbanks with torn flat edges and no wet band, ripples like a pattern |
 | glow-lagoon | 2 | 93 | 88 | the same pine again and again along the skyline |

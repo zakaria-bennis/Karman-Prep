@@ -192,9 +192,8 @@ def play(folder, light, given):
         c = c * (gain[:tall] * (1 - white) + crest[:tall] * white)
         q = np.sqrt(np.clip(c * ratio / top_, 0, 1))
         pictures.append((cv2.resize(q, (wide, high), interpolation=cv2.INTER_AREA) * 255 + 0.5).astype("u1"))
-    for name, quality in (("day", 82), ("day-small", 74), ("night", 86), ("night-small", 80)):  # the film lies over half of it
-        if name.startswith(light):
-            cv2.imwrite(f"{OUT}/{name}.webp", cv2.imread(f"{OUT}/{name}.webp"), [cv2.IMWRITE_WEBP_QUALITY, quality])
+    small = f"{OUT}/{light}-small.webp"  # a phone's visit has 1.6 MB, and most of that is the film
+    cv2.imwrite(small, cv2.imread(small), [cv2.IMWRITE_WEBP_QUALITY, 84])
     loops.write("palm-beach", light, folder, FPS, pictures, 0, tall, h, rate=int(os.environ.get("RATE", 700)), chroma=-6)
 
 
