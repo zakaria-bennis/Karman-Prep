@@ -10,7 +10,9 @@ vec2 sway(vec2 at, float far) {
   // the near leaves in the wind
   float close = smoothstep(160., 40., far) * smoothstep(.99, .8, at.y);
   float gust = noise(vec2(uTime * .017 - at.x * .3, uTime * .006)) - .5;
-  return vec2(gust * .0014 + sin(uTime * 1.5 + at.x * 60. + at.y * 23.) * .00022, 0.) * close;
+  // boughs in two seconds, twigs in one
+  float bough = sin(uTime * 3.1 + noise(at * 3.) * 14.) * .00045, twig = sin(uTime * 6.3 + noise(at * 17.) * 19.) * .00028;
+  return vec2(gust * .0018 + bough + twig, (bough - twig) * .4) * close;
 }
 vec2 stir(vec2 at, float far) {
   return at + ripple(at, 40., .010) + sway(at, far);

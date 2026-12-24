@@ -3,6 +3,7 @@ another piece of it, turned the other way, the two melted into each other, and t
 
     python scripts/dev/lakes-clouds.py <name> <light> pitch=3 half=32 sky=<as for lakes-plate.py>      after lakes-plate.py
 """
+import json
 import os
 import subprocess
 import sys
@@ -47,3 +48,10 @@ folder = f"{os.path.realpath(os.environ['PLACE_ASSETS'])}/8k/{sky}"
 os.makedirs(folder, exist_ok=True)
 cv2.imwrite(f"{folder}/{sky}.hdr", whole[..., ::-1])
 subprocess.run([sys.executable, f"{HERE}/places/sky.py", name, sky, light, "--span", f"{min(half * 4, 180):.0f}"], check=True)
+# the strip is endless, so it can sail either way: with the wind on our water (lib/places/lake/water.ts), which comes from the left
+file = f"{HERE}/../../public/places/{name}/plate.json"
+with open(file) as f:
+    info = json.load(f)
+info["clouds"][light]["way"] = -1
+with open(file, "w") as f:
+    json.dump(info, f)
