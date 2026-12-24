@@ -7,7 +7,7 @@ import { motion } from "framer-motion";
 import { useCallback, useRef, type ReactNode } from "react";
 import { coloredBits, type Guide, type GuideStep, type Part } from "@/lib/explanations/guide";
 import { holdsWords } from "@/lib/explanations/guide-text";
-import { orRows, raisePowers, roomyRows } from "@/lib/quiz/tidy-math";
+import { evenSigns, orRows, raisePowers, roomyRows } from "@/lib/quiz/tidy-math";
 import MathText from "../../MathText";
 import { useShellMotion } from "../motion";
 import { CalculatorWalk } from "./CalculatorWalk";
@@ -49,7 +49,7 @@ function Tray<T extends string>({
 
 /** What a step says; {1:these words} take the color of the part they are about. */
 function Said({ children: text }: { children: string }) {
-  const bits = coloredBits(text);
+  const bits = coloredBits(evenSigns(text));
   // a period or comma right after a short colored piece of math stays on its line
   const closing = (i: number) => {
     const { tint, words } = bits[i] ?? {};

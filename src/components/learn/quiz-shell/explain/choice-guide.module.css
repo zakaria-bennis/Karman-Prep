@@ -19,9 +19,18 @@
     right: 14px;
     font-size: 13px;
   }
-  :global([data-ink-choice]):has(> .kind) > button:not(.tapper) {
+  :global([data-ink-choice]):has(> .kind:not([data-under])) > button:not(.tapper) {
     padding-right: 6.8em;
   }
+}
+.kind[data-under] {
+  top: auto;
+  bottom: 11px;
+  transform: none;
+}
+:global([data-ink-choice]):has(> .kind[data-under]) > button:not(.tapper) {
+  padding-right: 14px;
+  padding-bottom: 36px;
 }
 .tapper {
   position: absolute;

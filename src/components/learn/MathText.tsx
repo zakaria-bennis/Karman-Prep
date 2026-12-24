@@ -116,6 +116,9 @@ function Blank() {
   );
 }
 
+/** A bracket or quotation mark that opens right before math goes to the next line with it. */
+const OPENING = /[([“‘]+$/;
+
 /** Punctuation that closes a sentence or clause right after a piece of math, or the hyphen that joins a word
  *  to it ("x-coordinate"): it stays with it. */
 function trailingMark(text: string): string {
@@ -204,6 +207,7 @@ export default function MathText({
         let value = segs[i - 1]?.kind === "inline" ? joinAfterMath(s.value) : s.value;
         // its leading punctuation went with the math before it (below)
         if (segs[i - 1]?.kind === "inline") value = value.slice(trailingMark(value).length);
+        if (segs[i + 1]?.kind === "inline") value = value.replace(OPENING, "");
         return <span key={i}>{renderTextWithBlanks(value, i, treatBlankWord)}</span>;
       }
       if (s.kind === "inline") {
@@ -212,6 +216,8 @@ export default function MathText({
         // globals.css does the heavy lifting here. The punctuation right after the math
         // ("... of x?") is kept on its line, never left alone on the next (founder, 2026-12-20).
         const next = segs[i + 1];
+        const before = segs[i - 1];
+        const open = before?.kind === "text" ? (OPENING.exec(before.value)?.[0] ?? "") : "";
         const mark = next?.kind === "text" ? trailingMark(joinAfterMath(next.value)) : "";
         const math = (
           <span
@@ -227,8 +233,9 @@ export default function MathText({
         );
         return (
           <Fragment key={i}>
-            {mark ? (
+            {mark || open ? (
               <span style={{ whiteSpace: "nowrap" }}>
+                {open}
                 {math}
                 {mark}
               </span>

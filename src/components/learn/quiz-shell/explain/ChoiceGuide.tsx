@@ -21,6 +21,9 @@ export function ChoiceGuide({ letter }: { letter: string }) {
   const e = useExplained();
   if (!e) return null;
   const kind = e.now.kinds?.[letter] ?? e.guide.kinds[letter];
+  // beside long words the class would squeeze them into a narrow column, so it stands under them
+  const words = e.q.answer_choices.find((c) => c.letter === letter)?.choice_text ?? "";
+  const under = words.length > 40 || (words.length > 14 && (kind?.length ?? 0) > 14);
   const says = letter === e.correct ? e.guide.steps.length > 0 : !!e.guide.wrong[letter];
   return (
     <>
@@ -28,6 +31,7 @@ export function ChoiceGuide({ letter }: { letter: string }) {
         <span
           className={styles.kind}
           data-bad={(e.stop === 0 && e.about === letter) || undefined}
+          data-under={under || undefined}
           data-choice-kind=""
         >
           {kind}

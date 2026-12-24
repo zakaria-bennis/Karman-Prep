@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { raisePowers, tidyMathText, roomyRows, orRows } from "./tidy-math";
+import { raisePowers, tidyMathText, roomyRows, orRows, evenSigns } from "./tidy-math";
 
 describe("math typed as plain text in an answer", () => {
   it("closes the gap between a number and a letter with a power", () => {
@@ -52,5 +52,17 @@ describe("orRows", () => {
     );
     for (const tex of ["x=22\\text{ or }x=4", "x-22=1\\text{ or }x-22=-1", "b=54\\text{ or }-54"])
       expect(orRows(tex)).toBe(tex);
+  });
+});
+
+describe("evenSigns", () => {
+  it("gives a sign at the edge of a piece the same room on both sides", () => {
+    expect(evenSigns("\\(180-\\) {2:\\(58\\)} \\(=122\\)")).toBe(
+      "\\(180\\;-\\) {2:\\(58\\)} \\(=122\\)"
+    );
+    expect(evenSigns("{1:\\(2w\\)} \\(+w+\\) {1:\\(2w\\)}")).toBe(
+      "{1:\\(2w\\)} \\(+\\;w\\;+\\) {1:\\(2w\\)}"
+    );
+    expect(evenSigns("{1:\\(a\\)} \\(+\\) {2:\\(b\\)}")).toBe("{1:\\(a\\)} \\(+\\) {2:\\(b\\)}");
   });
 });
