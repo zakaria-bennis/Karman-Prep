@@ -61,10 +61,23 @@ export function pressPoint(
   };
 }
 
-/** Scrolls the calculator's own list, never the page around it, until this is clear of its lower edge. */
-function bringUp(el: HTMLElement, clear: number, reduced: boolean) {
+function scrollerOf(el: HTMLElement): HTMLElement | null {
   let list = el.parentElement;
   while (list && !/auto|scroll/.test(getComputedStyle(list).overflowY)) list = list.parentElement;
+  return list;
+}
+
+/** The pane of the explanation, where a short screen has no room for all of it at once; or null. */
+export function shortPane(frame: HTMLElement): HTMLElement | null {
+  const pane = scrollerOf(frame);
+  return pane?.closest("[data-explanation-panel]") && pane.scrollHeight > pane.clientHeight + 12
+    ? pane
+    : null;
+}
+
+/** Scrolls the calculator's own list, never the page around it, until this is clear of its lower edge. */
+export function bringUp(el: HTMLElement, clear: number, reduced: boolean) {
+  const list = scrollerOf(el);
   const under = list
     ? el.getBoundingClientRect().bottom - list.getBoundingClientRect().bottom + clear
     : 0;

@@ -400,7 +400,36 @@
   content: "";
 }
 .stack[data-keys] .body {
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(min-content, 1fr);
+}
+/* a short screen: the calculator keeps its least height and is scrolled to, so it never lies over what
+   stands under the pane (scrolling, unlike frost, leaves the calculator's own menus free) */
+@media (min-width: 701px) {
+  .stack[data-keys] .body {
+    margin: 0 -24px -14px;
+    padding: 0 24px 14px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--lens-edge) transparent;
+  }
+}
+@media (min-width: 701px) and (max-height: 800px) {
+  .stack[data-keys] {
+    gap: 8px;
+  }
+  .stack[data-keys] .glass {
+    gap: 2px;
+    padding-top: 8px;
+  }
+}
+@media (min-width: 701px) and (max-width: 1100px) {
+  .head h4 {
+    font-size: 21px;
+  }
+  .head button {
+    white-space: nowrap;
+  }
 }
 .keys button {
   font-family: inherit;
