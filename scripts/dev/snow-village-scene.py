@@ -70,18 +70,27 @@ grey = [b.wood("silver", (0.050, 0.042, 0.036), (0.190, 0.165, 0.140)), *materia
 SORTS = ((11, 14), (14, 18), (8, 10), (10, 13), (7, 9), (15, 19))  # how long; no two are built alike
 
 
+fruit, lamp = w.Paint("persimmon"), w.Paint("lantern")
+fruit.set(**{"Base Color": (0.42, 0.105, 0.018, 1), "Roughness": 0.45})
+lamp.set(**{"Base Color": (0.75, 0.60, 0.42, 1), "Emission Color": (1.0, 0.52, 0.20, 1), "Emission Strength": 0.9 if light == "day" else 1.8})
+goods = [grey[0], b.wood("split", (0.16, 0.10, 0.055), (0.42, 0.29, 0.17)), lamp.m, fruit.m, materials[4], materials[5]]
+
+
 def built(k, sort):
     long = r.uniform(*SORTS[sort])
-    return b.thatched(f"house{k}", 100 + k, materials if r.uniform() < 0.6 else grey, long, np.clip(long * r.uniform(0.58, 0.72), 6.0, 11), r.uniform(2.5, 3.2), r.uniform(54, 60), r.uniform(0.30, 0.55), 2 if long < 10.5 else 3)
+    broad, low = np.clip(long * r.uniform(0.58, 0.72), 6.0, 11), r.uniform(2.5, 3.2)
+    house, flue = b.thatched(f"house{k}", 100 + k, materials if r.uniform() < 0.6 else grey, long, broad, low, r.uniform(54, 60), r.uniform(0.30, 0.55), 2 if long < 10.5 else 3)
+    return house, flue, b.yard(f"yard{k}", 300 + k, goods, long, broad, low)
 
 
 houses = [(-15.0, 60, 1.25, 0, 1.0), (12.5, 66, 1.95, 3, 1.0), (-27, 80, 1.05, 2, 1.0), (-5.5, 88, 1.40, 1, 1.0), (26, 86, 2.05, 5, 1.0), (13, 106, 1.55, 0, 1.0), (-22, 108, 1.80, 3, 1.0), (40, 114, 1.75, 4, 1.0), (-43, 100, 0.55, 4, 1.0),
           (-4, 131, 1.35, 2, 1.0), (28, 137, 1.10, 1, 1.0), (-34, 138, 1.65, 0, 1.0), (-54, 132, 1.0, 2, 1.0), (10, 160, 2.10, 3, 1.0), (50, 150, 1.2, 0, 1.0), (-15, 168, 1.45, 5, 1.0), (-62, 170, 0.5, 4, 1.0)]  # fmt: skip
 smoke = []
 for n, (x, y, turn, k, size) in enumerate(houses):
-    o, flue = built(n, k)
+    o, flue, farm = built(n, k)
     z = float(land(np.array([x]), np.array([y]))[0]) - 0.25
     w.stand(o, x, y, z, size, turn)
+    w.stand(farm, x, y, z, size, turn)
     smoke.append((x + size * (flue[0] * math.cos(turn) - flue[1] * math.sin(turn)), y + size * (flue[0] * math.sin(turn) + flue[1] * math.cos(turn)), z + size * flue[2]))
 print("SMOKE", " ".join(f"({a:.1f},{c:.1f},{d - EYE:.1f})" for a, c, d in smoke), flush=True)
 
