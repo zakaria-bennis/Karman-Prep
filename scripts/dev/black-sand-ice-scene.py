@@ -32,7 +32,7 @@ smooth = w.gaussian_filter(swell, 9, mode="wrap")
 def beach(x, y):
     fall = 0.34 - 0.020 * y + 0.035 * np.sin(x / 7.0 + 0.6)
     ribs = 0.010 * w.lay(smooth, x, y, 5.0, 0.2, 3.0) + 0.045 * w.lay(smooth, x + 4, y + 9, 23, 0.1, 2.0)
-    return np.maximum(fall, -1.2) + ribs + 0.0022 * w.lay(swell, x, y, 1.9)
+    return np.maximum(fall, -1.2) + ribs + 0.0060 * w.lay(swell, x, y, 1.9)
 
 
 y, across = np.meshgrid(np.geomspace(0.5, 70, int(1100 * fine)), np.linspace(-1, 1, int(1300 * fine)), indexing="ij")
@@ -66,7 +66,7 @@ p.set(Roughness=p.sum("SUBTRACT", 0.88, p.sum("MULTIPLY", wet, 0.70)), Specular_
 p.set(Coat_Weight=wet, Coat_Roughness=0.045, Coat_IOR=1.33)
 p.set(Normal=p.bump(grit, 0.0012, 0.9))
 # dry, it is dull at every angle: a low sun must not gild it
-dull = p.node("ShaderNodeBsdfDiffuse", p.mix(p.ramp(grit, (0.35, 0.0), (0.72, 1.0)), (0.0065, 0.0074, 0.0092), (0.034, 0.038, 0.046)), 1.0)
+dull = p.node("ShaderNodeBsdfDiffuse", p.mix(p.ramp(grit, (0.35, 0.0), (0.72, 1.0)), (0.018, 0.0200, 0.0240), (0.100, 0.110, 0.130)), 1.0)
 both = p.node("ShaderNodeMixShader", p.ramp(p.sum("ADD", wet, p.sum("MULTIPLY", patch, 0.30)), (0.12, 0.0), (0.72, 1.0)), dull.outputs[0], p.body.outputs[0])
 p.put(both.outputs[0], next(n for n in p.t.nodes if n.type == "OUTPUT_MATERIAL").inputs[0])
 sand.data.materials.append(p.m)
@@ -111,7 +111,7 @@ def clear_ice():
     toward = p.node("ShaderNodeVectorMath", way.outputs[0], (float(-np.sin(left) * np.cos(high)), float(np.cos(left) * np.cos(high)), float(np.sin(high))), operation="DOT_PRODUCT").outputs[1]
     level = p.node("ShaderNodeMath", p.node("ShaderNodeSeparateXYZ", way.outputs[0]).outputs[2], operation="ABSOLUTE").outputs[0]
     shine = p.sum("ADD", p.sum("MULTIPLY", p.ramp(toward, (0.86, 0.0), (0.995, 1.0)), 2.2), p.sum("MULTIPLY", p.ramp(level, (0.0, 1.0), (0.42, 0.0)), 0.50))
-    shine = p.sum("MULTIPLY", shine, p.ramp(cloud, (0.34, 1.15), (0.66, 0.25)))
+    shine = p.sum("MULTIPLY", shine, p.ramp(cloud, (0.36, 0.95), (0.62, 0.10)))
     p.set(Emission_Color=(1.0, 0.80, 0.56, 1) if light == "day" else (0.55, 0.78, 1.0, 1), Emission_Strength=p.sum("MULTIPLY", shine, 1.0 if light == "day" else 0.05))
     # its lost air passes the sun on from one bubble to the next: against the light the whole block glows
     end = next(n for n in p.t.nodes if n.type == "OUTPUT_MATERIAL")

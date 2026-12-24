@@ -149,9 +149,7 @@ for o in dry:
     for k, m in enumerate(o.data.materials):
         m = m.copy()
         o.data.materials[k] = m
-        q = w.Paint("", m)
-        if q.body.inputs["Base Color"].links:
-            q.set(Base_Color=q.mix(0.62, q.tone(q.body.inputs["Base Color"].links[0].from_socket, 0.45, 1.25), (0.34, 0.27, 0.15)))
+        w.whiten(w.Paint("", m), 0.66, (0.36, 0.28, 0.155), dark=1.1)
 strew("reeds", dry, 5200, 0.9, 2.3, 0.5, (-0.16, 0.13), 6.0, 14.0, [2, 3, 2, 3, 2, 2, 2], drifts=True)
 strew("rank", dry[4:], 2600, 0.8, 1.5, 0.6, (0.13, 9), 2.8, 12.0, drifts=True)
 petals = b.fallen()
