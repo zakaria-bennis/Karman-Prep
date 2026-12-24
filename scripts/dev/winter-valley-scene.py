@@ -99,7 +99,7 @@ def grow(name, level, load, *a):
         trees = [*GROWN[level], *PINES, *t.snags(1)]
         return t.grow(name, trees, [1.4] * 10 + [0.2] * len(PINES) + [0.5] * 2, land, EYE, *a, wood, HALF)
     if level not in KINDS:  # from afar a forest is a closed dark cover, its snow in the light on the crowns only
-        KINDS[level] = mixed(0.50 if fine == 1 else 0.3, 900, 0.16, 1.5) + browned(0.45 if fine == 1 else 0.3, 77) + t.wild(t.firs(2, 0.7, ("pine",)), 2) + t.snags(2)
+        KINDS[level] = mixed(0.50 if fine == 1 else 0.3, 900, 0.10, 1.5) + browned(0.45 if fine == 1 else 0.3, 77) + t.wild(t.firs(2, 0.12, ("pine",)), 3) + t.snags(2)
     trees = KINDS[level]
     n = len(trees) - 2
     t.grow(name, trees, [1.3] * 10 + [0.75, 0.6] + [0.30] * (n - 12) + [0.03 * n] * 2, land, EYE, *a, wood, HALF)
@@ -110,10 +110,10 @@ grow("middle", 1, 1.1, 130, 520, 5.2, 0.5, 2.8)
 HIGH = 90  # above this it is the rim: wind-cut, slow trees, close together, none much over twelve metres
 forest = wood
 wood = lambda x, y, z: forest(x, y, z) * (z < HIGH)  # noqa: E731
-grow("far", 2, 1.0, 520, 3000, 4.3, 0.5, 2.8)
+grow("far", 2, 1.0, 520, 3000, 4.3, 0.35, 3.0)
 grow("farther", 2, 1.0, 3000, 7000, 6.4, 0.9, 2.7)
 # the old giants, a head taller than the rest, one here and one there
-grow("giants", 2, 1.0, 420, 3200, 24, 1.9, 2.9)
+grow("giants", 2, 1.0, 420, 3200, 17, 1.9, 3.4)
 wood = lambda x, y, z: np.clip(forest(x, y, z) * 1.2 - 0.12, 0, 0.8) * (z >= HIGH)  # noqa: E731
 grow("rim", 2, 1.0, 420, 7000, 4.6, 0.2, 0.7)
 wood = forest

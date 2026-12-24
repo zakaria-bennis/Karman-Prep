@@ -359,6 +359,8 @@ def true_mountains(name, land, start, end, half, step, cols, snow=0.0, shape=Non
         crack = lay(gaussian_filter(broken, 3, mode="wrap"), a + 0.10 * up, up * 0.13, 900)
         thin = lay(gaussian_filter(broken, 2, mode="wrap"), a - 0.16 * up, up * 0.2, 380)  # and a net of thinner ones
         deep = 9.0 * np.exp(-((crack / 0.035) ** 2)) + 4.0 * np.exp(-((thin / 0.03) ** 2))
+        if calm:  # here a corner hundreds of metres high, there a blank wall
+            deep *= np.clip(0.55 + 2.4 * lay(gaussian_filter(broken, 6, mode="wrap"), a * 0.9 + 77, up * 0.5, 1700), 0.05, 1.7)
         p -= n * (sheer * deep)[..., None]
         run = 1.3 * lay(gaussian_filter(broken, 2, mode="wrap"), a, up * 0.05, 640) + 0.8 * lay(broken, a, up * 0.08, 210)
         fields.append(("streak", sheer * np.clip(np.clip(run * 2.4 + 0.1, 0, 1) + 0.09 * deep, 0, 1)))
