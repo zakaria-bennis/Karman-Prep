@@ -116,10 +116,11 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
       <span className={styles.left}>
         {choices.map((c) => {
           const words = <MathText text={same ? c.choice_text.slice(0, -1) : c.choice_text} />;
-          return out.includes(c.letter) ? (
-            <s key={c.letter}>{words}</s>
-          ) : (
-            <b key={c.letter}>{words}</b>
+          const Word = out.includes(c.letter) ? "s" : "b";
+          return (
+            <span key={c.letter} data-out={Word === "s" || undefined}>
+              {c.letter} <Word>{words}</Word>
+            </span>
           );
         })}
       </span>

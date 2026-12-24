@@ -59,6 +59,17 @@
   height: 100%;
   min-height: 0;
 }
+/* a phone is too narrow for a sentence beside a button: the button comes after the calculator */
+@media (max-width: 700px) {
+  .calculator {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .calculator > button {
+    order: 1;
+    justify-self: center;
+  }
+}
 
 /* where the walk presses the calculator's own buttons (press-fit.ts) */
 .press {

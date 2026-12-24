@@ -193,8 +193,10 @@
     margin-top: 6px;
     font-size: 15px;
   }
-  .left s {
+  .left [data-out] {
     opacity: 0.62;
+  }
+  .left s {
     text-decoration-thickness: 2px;
   }
 }
@@ -434,15 +436,19 @@
     padding-top: 0;
   }
   .tray button {
+    white-space: nowrap;
     min-height: 40px;
-    padding: 0 10px;
+    padding: 0 8px;
     font-size: 14px;
   }
+  /* too narrow for two columns: the reason has the whole width, under its line of work */
+  .parts[data-math],
+  .parts[data-math] li,
   .parts[data-math] .part {
-    gap: 12px;
+    grid-template-columns: minmax(0, 1fr);
   }
-  .math {
-    font-size: 16px;
+  .parts[data-math] .part {
+    gap: 6px;
   }
 }
 @media (max-width: 700px) {
