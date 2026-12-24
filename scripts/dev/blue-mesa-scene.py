@@ -145,12 +145,13 @@ patch = cut.Field(12)
 grass = cut.vary(kit.grab("grass_medium_01", [f"grass_medium_01_{k}_LOD0" for k in ("tall_a", "tall_b", "tall_c", "large_a")]), (0.80, 0.70, 0.55), 0.4, (0.62, 0.55, 0.42), 1.0)
 scrub = cut.vary(kit.grab("shrub_02", [f"shrub_02_{k}_LOD1" for k in "abcd"]), (0.75, 0.72, 0.60), 0.5, share=0.5)
 level_ = lambda z, level: np.clip((level - 0.965) / 0.02, 0, 1)
-canyon.scrub("grass", grass, carved, HALF + 6, 3, 110, 0.42, 2.0, 4.4, kit.rng, lambda x, y, z, level: level_(z, level) * np.clip(0.25 + 0.6 * patch(x, y, 7), 0, 0.8))
-canyon.scrub("scrub", scrub, carved, HALF + 3, 8, 1100, 2.8, 0.35, 1.2, kit.rng, lambda x, y, z, level: level_(z, level) * np.clip(0.15 + 0.4 * patch(x, y, 40), 0.01, 0.6))
+canyon.scrub("grass", grass, carved, HALF + 6, 34, 160, 0.42, 1.2, 2.6, kit.rng, lambda x, y, z, level: level_(z, level) * np.clip(0.25 + 0.6 * patch(x, y, 7), 0, 0.8))
+canyon.scrub("scrub", scrub, carved, HALF + 3, 40, 1100, 2.8, 0.35, 1.2, kit.rng, lambda x, y, z, level: level_(z, level) * np.clip(0.15 + 0.4 * patch(x, y, 40), 0.01, 0.6))
 
 if light == "night":
-    kit.sky("qwantani_dusk_2_puresky", -80, 9, 3.6, (1, 0.42, 0.20), 0.20)
-    canyon.tinted_sky((0.84, 0.90, 1.12))
+    # the sun just down on the right: a gold band, green over it, and the clay in its soft light
+    kit.sky("qwantani_sunset_puresky", 46, 4, 1.1, (1, 0.62, 0.30), 0.42)
+    canyon.tinted_sky((0.96, 1.05, 0.88))
 else:
     kit.sky("kloofendal_48d_partly_cloudy_puresky", -98, 24, 7.0, (1, 0.87, 0.70), 0.95)
 cut.only(os.environ.get("CROP"))
