@@ -99,7 +99,7 @@ export const SURVEYS = {
   },
   sentinel: {
     land: "The colors of the land",
-    by: "Contains modified Copernicus Sentinel data 2024 and 2025",
+    by: "Contains modified Copernicus Sentinel data 2022 to 2025",
     href: "https://dataspace.copernicus.eu",
     terms: "Free to use, with this credit",
   },
@@ -170,7 +170,12 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     survey: "usgs",
   },
   coast: { name: "The coast", where: "Built from scanned sea cliffs and grass" },
-  "river-bend": { name: "The river bend", where: "Horseshoe Bend, Arizona", survey: "usgs" },
+  "river-bend": {
+    name: "The river bend",
+    where: "Horseshoe Bend, Arizona",
+    survey: "usgs",
+    also: ["naip", "sentinel"],
+  },
   fjord: { name: "The fjord", where: "Geirangerfjord, Norway", survey: "norway" },
   "desert-bloom": {
     name: "The desert in bloom",
