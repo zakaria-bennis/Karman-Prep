@@ -499,7 +499,8 @@
   min-height: 44px;
   padding: 0 20px;
   border: 0;
-  border-radius: 22px;
+  /* a rounded rectangle, the quiz's own corner (founder, 2026-12-23: "the squared-off shape, but not too large") */
+  border-radius: 12px;
   font: 600 16px/1 var(--font-sans, var(--font-hanken, system-ui));
   letter-spacing: normal;
   text-decoration: none;
@@ -525,6 +526,22 @@
 .go.go {
   background: var(--kit-go);
   color: var(--kit-on-go);
+}
+
+/* the button that starts something: the main button, a little larger, lit from above, with its arrow */
+.go.go.start {
+  min-height: 48px;
+  padding: 0 16px 0 18px;
+  background: linear-gradient(rgb(255 255 255 / 0.16), rgb(255 255 255 / 0)) var(--kit-go);
+  box-shadow: 0 2px 20px -4px color-mix(in srgb, var(--kit-go) 70%, transparent);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.go.start svg {
+  width: 19px;
+  height: 19px;
+  stroke-width: 2.4;
 }
 
 /* hover is for a mouse: on a touch screen it would stick after the tap */

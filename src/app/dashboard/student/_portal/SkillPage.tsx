@@ -244,7 +244,7 @@ export default function SkillPage({ skill }: { skill: OpenSkill }) {
 
         <button
           type="button"
-          className={`${learned ? kit.go : kit.quiet} ${styles.start}`}
+          className={`${learned ? `${kit.go} ${kit.start}` : kit.quiet} ${styles.start}`}
           data-rise
           ref={startRef}
           onClick={() => start(startRef.current)}

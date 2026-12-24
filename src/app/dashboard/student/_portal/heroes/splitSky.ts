@@ -1,10 +1,9 @@
 // The Library's hero: one country cut in two on a slight slant, an even half each (its land is valleyLand.ts).
 //   Reading and Writing: a flower meadow as the sun goes down between the peaks, and the open book (book.ts).
-//   Math: the same country at night, under the northern lights: an observatory on its point in the lake, its
-//   telescope at work, and a few constellations.
-// The constellations are quiet on purpose (founder, 2026-11-15: "very subtle and low-key, but also
-// breathing and flowing ... just slightly more prominent than the background stars"). They are small,
-// made only of straight vectors from star to star, and they keep changing: each one is drawn, held,
+//   Math: the same country at night, under the northern lights: a brass orrery over a lake (orrery.ts), and the
+//   constellations round it.
+// The constellations breathe and flow (founder, 2026-11-15, and 2026-12-23: the stars must "still have that concept
+// of constellations"). They are made only of straight vectors from star to star, and they keep changing: each one is drawn, held,
 // drawn back, and comes again as another figure (an isosceles triangle, a parallelogram, a sideways M,
 // the sum sign). How many of them are joined up follows how many skills are Proficient: the rest wait
 // as loose stars.
@@ -14,8 +13,8 @@
 import { gsap } from "gsap";
 import * as THREE from "three";
 import { buildBook } from "./book";
+import { buildOrrery } from "./orrery";
 import type { Hero, Side, Stage } from "./stage";
-
 import { valleyScene } from "./valleyScene";
 import { SEAM, STAR_FRAG, STAR_VERT, VECTOR_FRAG, VECTOR_VERT } from "./splitSkyShaders";
 
@@ -239,17 +238,16 @@ const SHAPES: Shape[] = BASE.map((shape) => {
 /* Where the constellations sit: all over the night, high and low, as fractions of the stage from its
    centre on a desktop (wide) and on a phone (tall). They are joined up in this order as more skills
    become Proficient. */
-/* each figure's place, in halves of the stage: all in the sky, never on the land. Those on the far side of the seam
-   wait there until Math fills the stage. */
+/* each figure's place, in halves of the stage: in the sky, round the orrery and never behind it. Those on the far
+   side of the seam wait there until Math fills the stage. */
 const SLOTS: { wide: P; tall: P }[] = [
-  { wide: [0.62, 0.72], tall: [0.62, -0.01] },
-  { wide: [0.24, 0.56], tall: [0.18, 0.62] },
-  { wide: [0.88, 0.84], tall: [-0.6, 0.84] },
-  { wide: [0.84, 0.56], tall: [0.66, 0.4] },
-  { wide: [0.1, 0.84], tall: [-0.5, 0.3] },
-  { wide: [0.68, 0.42], tall: [0.7, 0.86] },
-  { wide: [-0.24, 0.62], tall: [-0.2, 0.1] },
-  { wide: [-0.62, 0.8], tall: [0.05, 0.9] },
+  { wide: [0.86, 0.7], tall: [0.76, 0.0] },
+  { wide: [0.16, 0.72], tall: [-0.36, -0.13] },
+  { wide: [0.52, 0.86], tall: [0.4, -0.02] },
+  { wide: [-0.08, 0.36], tall: [-0.6, 0.84] },
+  { wide: [0.14, 0.3], tall: [0.6, 0.62] },
+  { wide: [-0.24, 0.62], tall: [-0.3, 0.36] },
+  { wide: [-0.62, 0.8], tall: [0.1, 0.9] },
   { wide: [-0.56, 0.36], tall: [-0.75, 0.56] },
 ];
 const WIDTH = 0.11;
@@ -390,13 +388,14 @@ export function build(stage: Stage, options: { mathShare: number; box: HTMLEleme
       .to(shared.uFade, { value: 1, duration: 0.45, ease: "power1.out" }, 0.35);
   const book = buildBook(stage, reading);
   stage.stations[0].add(book.root);
+  const night = new THREE.Plane(new THREE.Vector3(1, 0, 0), 0);
+  const orrery = buildOrrery(stage, night);
+  stage.stations[1].add(orrery.root);
 
   // ---- the Math half: constellations ----
-  // the more skills are Proficient, the more of them are joined up; the rest wait as loose stars
-  const joined = Math.max(
-    1,
-    Math.round(Math.max(0, Math.min(1, options.mathShare)) * SLOTS.length)
-  );
+  // a few are always joined up, and more of them as more skills become Proficient; the rest wait as loose stars
+  const share = Math.max(0, Math.min(1, options.mathShare));
+  const joined = Math.round(3 + share * (SLOTS.length - 3));
   const glow = {
     transparent: true,
     depthWrite: false,
@@ -497,13 +496,14 @@ export function build(stage: Stage, options: { mathShare: number; box: HTMLEleme
     else normal.set(0.987, 0.159);
     // on a phone the book is as large as its half; its sign's glass lies over the foot of it
     book.root.scale.setScalar(l.portrait ? 1.3 : 1);
+    orrery.root.scale.setScalar(l.portrait ? 1.42 : 1);
     state.range = Math.abs(normal.x) * l.halfW + Math.abs(normal.y) * l.halfH;
     uniforms.uHalf.value.set(l.halfW, l.halfH);
     const px = (renderer.domElement.height / (2 * l.halfH)) * (l.portrait ? 0.26 : 0.34);
     slots.forEach((s) => {
       const at = l.portrait ? s.slot.tall : s.slot.wide;
       s.group.userData.home = [at[0] * l.halfW, at[1] * l.halfH];
-      s.group.scale.setScalar(l.portrait ? 0.3 : 0.4);
+      s.group.scale.setScalar(l.portrait ? 0.4 : 0.5);
       s.px.value = px;
     });
   });
@@ -543,19 +543,28 @@ export function build(stage: Stage, options: { mathShare: number; box: HTMLEleme
         reveal: uniforms.uReveal.value,
         open: uniforms.uOpen.value,
         focus: [uniforms.uFocus.value.x / halfH, uniforms.uFocus.value.y / halfH],
+        lamp: [stage.stations[1].position.x / halfH, stage.stations[1].position.y / halfH],
       });
     }
-    // inside Reading and Writing the book stands aside for the lists
-    const aside = state.s > 0 && !leaving ? views().part : 0;
+    // inside a subject its marvel stands aside for the lists
+    const part = leaving ? 0 : views().part;
+    const aside = state.s > 0 ? part : 0;
     const station = stage.stations[0];
     if (!leaving) {
       station.position.x = portrait ? 0 : -halfW * 0.5 + halfW * 1.18 * aside;
       station.position.y = portrait ? halfH * (0.56 - 1.12 * aside) : halfH * (0.1 - 0.1 * aside);
+      const mine = state.s < 0 ? part : 0;
+      const other = stage.stations[1];
+      other.position.x = portrait ? 0 : halfW * (0.53 + 0.28 * mine);
+      if (!portrait) orrery.root.scale.setScalar(1 - 0.34 * mine);
+      other.position.y = halfH * (portrait ? -0.29 - 0.25 * mine : 0.14 - 0.1 * mine);
     }
     shared.uTime.value = t;
     shared.uS.value = state.s;
     reading.normal.set(-normal.x, -normal.y, 0);
     reading.constant = state.s;
+    night.normal.set(normal.x, normal.y, 0);
+    night.constant = -state.s;
     // each constellation drifts a little about its place and turns very slowly
     slots.forEach((s) => {
       const home = s.group.userData.home as [number, number] | undefined;
@@ -594,6 +603,7 @@ export function build(stage: Stage, options: { mathShare: number; box: HTMLEleme
     dispose: () => land.dispose(),
     hover(side) {
       book.lively(side === 0);
+      orrery.lively(side === 1);
       gsap.to(shared.uSurge, {
         value: side === 1 ? 1 : 0,
         duration: 0.8,
@@ -620,7 +630,6 @@ export function build(stage: Stage, options: { mathShare: number; box: HTMLEleme
     },
     choose(side, done) {
       leaving = true;
-      const { halfW, halfH, portrait } = stage.layout;
       const tl = gsap.timeline({ onComplete: done }).to(
         state,
         {
@@ -642,22 +651,13 @@ export function build(stage: Stage, options: { mathShare: number; box: HTMLEleme
         );
         return;
       }
-      // the iris opens from the heart of the Math half
-      uniforms.uFocus.value.set(portrait ? 0 : halfW * 0.5, portrait ? -halfH * 0.4 : 0);
-      // the vectors brighten and the figures swell towards you as the night opens
-      tl.to(
-        stage.camera.position,
-        { z: stage.camera.position.z * 0.94, duration: 1.2, ease: "power2.inOut" },
-        0
-      )
-        .to(uniforms.uOpen, { value: 1, duration: 0.7, ease: "power2.inOut" }, 0.5)
+      // in between the orrery's rings to its sun, and the night opens from there
+      const leave = orrery.leave(stage.stations[1]);
+      uniforms.uFocus.value.copy(leave.focus);
+      tl.add(leave.tl, 0)
+        .to(uniforms.uOpen, { value: 1, duration: 0.45, ease: "power2.out" }, leave.tl.labels.open)
         .to(shared.uSurge, { value: 2.2, duration: 0.5 }, 0)
-        .to(
-          slots.map((s) => s.group.scale),
-          { x: "*=1.3", y: "*=1.3", duration: 1.3, ease: "power2.in" },
-          0.4
-        )
-        .to(shared.uFade, { value: 0, duration: 0.6, ease: "power2.in" }, 1.05);
+        .to(shared.uFade, { value: 0, duration: 0.45, ease: "power2.in" }, 0.75);
     },
   };
 }

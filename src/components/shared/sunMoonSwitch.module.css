@@ -1,0 +1,208 @@
+/*
+ * The light and dark switch (SunMoonSwitch.tsx). Everything is drawn from --sky: 0 is day, 1 is night. On the way:
+ *   --draw   0 to 0.34      the rays are drawn in and the sun darkens and grows
+ *   --ring   0.26 to 0.46   the eclipse: a ring of gold round the black sun
+ *   --wax    0.58 to 0.94   the black slides off to the upper right and leaves the crescent
+ * 1em is the switch's height, so a page sets its size with font-size alone.
+ */
+@property --sky {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+.switch.switch {
+  --sky: 0;
+  --draw: clamp(0, var(--sky) / 0.34, 1);
+  --ring: clamp(0, (var(--sky) - 0.26) / 0.2, 1);
+  --wax: clamp(0, (var(--sky) - 0.58) / 0.36, 1);
+  --night: calc(var(--sky) * 100%);
+  position: relative;
+  flex: none;
+  display: block;
+  box-sizing: border-box;
+  width: 2.24em;
+  height: 1em;
+  padding: 0;
+  border: 0;
+  border-radius: 1em;
+  font-size: 40px;
+  line-height: 1;
+  background:
+    linear-gradient(
+      168deg,
+      color-mix(in srgb, rgb(255 255 255 / 0.5), rgb(255 240 222 / 0.12) var(--night)),
+      transparent 55%
+    ),
+    color-mix(in srgb, rgb(196 188 180 / 0.72), rgb(24 21 22 / 0.72) var(--night));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, rgb(255 255 255 / 0.85), rgb(255 238 220 / 0.5) var(--night)),
+    inset 0 0.04em 0.1em rgb(40 30 24 / 0.22);
+  -webkit-backdrop-filter: blur(10px) saturate(1.3);
+  backdrop-filter: blur(10px) saturate(1.3);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.switch[data-dark],
+:global(.ks[data-mode="dark"]) .switch.switch {
+  --sky: 1;
+}
+
+/* the website eases every color for a moment after a press (.ks.theming): the switch keeps its own time */
+.switch.switch.switch.switch {
+  transition: --sky 1.25s cubic-bezier(0.45, 0.05, 0.3, 1) !important;
+}
+
+.switch.switch.switch.switch * {
+  transition: none !important;
+}
+
+/* a finger's room above and below */
+.switch::before {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
+}
+
+/* where the knob is not: the sun's or the moon's outline, waiting */
+.day,
+.night {
+  position: absolute;
+  top: 0.27em;
+  width: 0.46em;
+  height: 0.46em;
+  fill: none;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.day {
+  left: 0.37em;
+  stroke: #f3ece4;
+  opacity: clamp(0, (var(--sky) - 0.76) / 0.24, 1);
+  transform: scale(calc(0.7 + 0.3 * clamp(0, (var(--sky) - 0.76) / 0.24, 1)));
+}
+
+.night {
+  right: 0.37em;
+  stroke: #2b2522;
+  opacity: clamp(0, 1 - var(--sky) / 0.26, 1);
+  transform: scale(calc(1 - 0.3 * clamp(0, var(--sky) / 0.26, 1)));
+}
+
+/* the knob: thick clear glass, lit from the upper left, with the light it gathers low on the right */
+.knob {
+  position: absolute;
+  top: 0.06em;
+  left: 0.06em;
+  width: 1.08em;
+  height: 0.88em;
+  border-radius: 0.44em;
+  transform: translateX(calc(var(--sky) * 1.04em))
+    scale(calc(1 + 0.16 * var(--sky) * (1 - var(--sky))));
+  background:
+    radial-gradient(
+      60% 40% at 30% 8%,
+      color-mix(in srgb, rgb(255 255 255 / 0.75), rgb(255 246 234 / 0.3) var(--night)),
+      transparent
+    ),
+    radial-gradient(
+      58% 46% at 78% 98%,
+      color-mix(in srgb, rgb(255 244 230 / 0.7), rgb(255 220 184 / 0.44) var(--night)),
+      transparent
+    ),
+    color-mix(in srgb, rgb(214 207 200 / 0.94), rgb(52 47 46 / 0.94) var(--night));
+  box-shadow:
+    0 0.05em 0.14em rgb(20 12 8 / 0.42),
+    inset 0 0 0 0.018em
+      color-mix(in srgb, rgb(255 255 255 / 0.9), rgb(255 240 222 / 0.62) var(--night)),
+    inset 0 0 0.09em 0.025em
+      color-mix(in srgb, rgb(70 58 50 / 0.5), rgb(255 226 196 / 0.24) var(--night));
+}
+
+.knob > *,
+.light {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  border-radius: 50%;
+}
+
+.rays {
+  width: 0.62em;
+  height: 0.62em;
+  overflow: visible;
+  fill: none;
+  stroke: color-mix(in srgb, #1a1512, #ffe9b4 calc(var(--draw) * 100%));
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-dasharray: 3.4 12;
+  stroke-dashoffset: calc(var(--draw) * 3.4);
+  opacity: calc(1 - var(--ring));
+}
+
+/* the black sun, which is also the moon's dark side */
+.disc {
+  width: 0.36em;
+  height: 0.36em;
+  background: radial-gradient(circle at 40% 36%, #2c2622, #0c0a09 70%);
+  transform: translate(calc(0.105em * var(--wax)), calc(-0.08em * var(--wax)))
+    scale(calc(0.62 + 0.38 * var(--draw) - 0.11 * var(--wax)));
+  opacity: clamp(0, 2.2 - 2.2 * var(--wax), 1);
+}
+
+/* the light behind it: a thin ring at the eclipse, the crescent once the dark has slid away */
+.glow {
+  width: 0.41em;
+  height: 0.41em;
+  opacity: var(--ring);
+  filter: drop-shadow(0 0 0.07em rgb(255 200 96 / calc(1 - 0.85 * var(--wax))));
+}
+
+.light {
+  --dark: calc(0.18em - 0.02em * var(--wax));
+  background: color-mix(in srgb, #ffdf96, #fff calc(var(--wax) * 100%));
+  -webkit-mask: radial-gradient(
+    circle at calc(50% + 0.105em * var(--wax)) calc(50% - 0.08em * var(--wax)),
+    transparent calc(var(--dark) - 0.008em),
+    #000 calc(var(--dark) + 0.008em)
+  );
+  mask: radial-gradient(
+    circle at calc(50% + 0.105em * var(--wax)) calc(50% - 0.08em * var(--wax)),
+    transparent calc(var(--dark) - 0.008em),
+    #000 calc(var(--dark) + 0.008em)
+  );
+}
+
+/* the last of the sun at the ring's edge */
+.flash {
+  --off: calc(var(--sky) - 0.5);
+  width: 0.36em;
+  height: 0.36em;
+  translate: 0.17em -0.09em;
+  background: radial-gradient(#fffdf4 8%, rgb(255 224 150 / 0.75) 20%, rgb(255 200 100 / 0) 68%);
+  opacity: clamp(0, 1 - max(var(--off), -1 * var(--off)) / 0.13, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .switch:hover .knob {
+    filter: brightness(1.06);
+  }
+}
+
+.switch:focus-visible {
+  outline: 2px solid var(--focus-ink, currentColor);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch.switch.switch.switch {
+    transition: none !important;
+  }
+}
+
+:global([data-kp-still]) .switch.switch.switch.switch {
+  transition: none !important;
+}

@@ -13,6 +13,7 @@ import { calm, cut, stir, two } from "./homeworkMotion";
 import { Shore } from "./HomeworkShore";
 import { BIG, LeadStart, TIME } from "./LeadStart";
 import { DAILY_MINUTES } from "./nextTask";
+import { StartArrow } from "./StartArrow";
 import { SortIcon } from "./SortIcon";
 import { ExamDue } from "./TodayParts";
 import styles from "./homework.module.css";
@@ -126,7 +127,7 @@ export function Item({
         {open && !small && onStart && !task?.locked && (
           <button
             type="button"
-            className={quiet ? kit.quiet : kit.go}
+            className={quiet ? kit.quiet : `${kit.go} ${kit.start}`}
             aria-label={`${begun || midway ? "Keep going with" : "Start"} ${work.name}`}
             onClick={(e) => {
               const piece = e.currentTarget.closest("[data-kind]");
@@ -135,6 +136,7 @@ export function Item({
             }}
           >
             {begun || midway ? "Keep going" : "Start"}
+            {!quiet && <StartArrow />}
           </button>
         )}
         {/* a finished piece can be gone over again: its mistakes are looked at from here */}

@@ -7,26 +7,13 @@
 //   AccountMenu  the small menu the profile opens on a desktop (founder, 2026-11-15: Settings
 //                lives here, not in the rail).
 import { AnimatePresence, motion } from "framer-motion";
+import { SunMoonSwitch } from "@/components/shared/SunMoonSwitch";
 import type { Menu } from "./plans";
 import { Sticker, type StickerName } from "./stickers";
 import { useSignOut } from "./useSignOut";
 import shell from "./shell.module.css";
 
 const OPEN = { type: "spring", stiffness: 380, damping: 36, mass: 1 } as const;
-
-/** Light or dark, as two halves of one switch. */
-function Look({ dark, onDark }: { dark: boolean; onDark: (dark: boolean) => void }) {
-  return (
-    <div className={shell.look} role="group" aria-label="Appearance">
-      <button type="button" aria-pressed={!dark} onClick={() => onDark(false)}>
-        Light
-      </button>
-      <button type="button" aria-pressed={dark} onClick={() => onDark(true)}>
-        Dark
-      </button>
-    </div>
-  );
-}
 
 export function AccountMenu({
   open,
@@ -62,7 +49,10 @@ export function AccountMenu({
             <Sticker name="settings" size={24} />
             Settings
           </button>
-          <Look dark={dark} onDark={onDark} />
+          <div className={shell.look}>
+            <span aria-hidden="true">{dark ? "Dark" : "Light"}</span>
+            <SunMoonSwitch dark={dark} aria-label="Dark mode" onClick={() => onDark(!dark)} />
+          </div>
           <button
             type="button"
             role="menuitem"

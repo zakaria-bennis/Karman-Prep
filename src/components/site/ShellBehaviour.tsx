@@ -40,11 +40,7 @@ export default function ShellBehaviour() {
     /* ---------- light and dark: the device's setting until the visitor picks one, then remembered ---------- */
     const themes = [...ks.querySelectorAll<HTMLButtonElement>(".theme")];
     const paintTheme = () => {
-      const word = ks.dataset.mode === "dark" ? SITE["light mode"] : SITE["dark mode"];
-      themes.forEach((b) => {
-        b.setAttribute("aria-label", word);
-        b.title = word;
-      });
+      themes.forEach((b) => b.setAttribute("aria-checked", String(ks.dataset.mode === "dark")));
     };
     const flip = () => {
       ks.classList.add("theming");

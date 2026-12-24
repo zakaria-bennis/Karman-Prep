@@ -52,7 +52,7 @@ export const VECTOR_FRAG = /* glsl */ `
     float tip = exp(-abs(vAlong - t) * vLen * 22.0) * step(t, 0.999) * core;           // the end, while it is drawn
     float ends = smoothstep(0.0, 0.08, vAlong) * smoothstep(1.0, 0.92, vAlong);
     vec3 col = mix(vec3(0.60, 0.76, 1.0), vec3(0.95, 0.95, 1.0), core);
-    float a = (core * (0.30 + 0.16 * run) + halo * 0.055) * breath * ends * (1.0 + uSurge * 0.7) + tip * 0.5;
+    float a = (core * (0.52 + 0.24 * run) + halo * 0.1) * breath * ends * (1.0 + uSurge * 0.7) + tip * 0.5;
     gl_FragColor = vec4(col, a * uFade);
   }
 `;
@@ -81,11 +81,9 @@ export const STAR_FRAG = /* glsl */ `
     float flare = exp(-abs(reach) * 3.0) * uJoined;            // a small flare as the vector arrives
     float tw = 0.72 + 0.28 * sin(uTime * (1.4 + vPhase * 1.6) + vPhase * 30.0);
     float core = exp(-r * r * 260.0);
-    float halo = exp(-r * 12.0) * 0.22;
-    // four thin rays that breathe, as a bright star has through a lens
-    float rays = exp(-abs(c.x) * 70.0) * exp(-abs(c.y) * 9.0) + exp(-abs(c.y) * 70.0) * exp(-abs(c.x) * 9.0);
+    float halo = exp(-r * 11.0) * 0.4;
     vec3 col = mix(vec3(0.70, 0.84, 1.0), vec3(1.0, 0.97, 0.90), core);
-    float a = (core * 1.1 + halo * tw + rays * 0.28 * tw) * (0.5 + 0.5 * lit) * (1.0 + uSurge * 0.6) + flare * (core + halo * 0.8 + rays * 0.4);
+    float a = (core * 1.1 + halo * tw) * (0.5 + 0.5 * lit) * (1.0 + uSurge * 0.6) + flare * (core + halo * 0.8);
     a *= smoothstep(0.5, 0.3, r);                              // nothing reaches the corners of the point's square
     gl_FragColor = vec4(col, a * uFade);
   }

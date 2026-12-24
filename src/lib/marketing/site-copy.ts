@@ -603,7 +603,6 @@ menu: Menu
 pause: Reduce motion
 play: Resume motion
 dark mode: Dark mode
-light mode: Light mode
 intro skip: Skip
 not found title: Umm... where are we?
 not found text: This page does not exist.

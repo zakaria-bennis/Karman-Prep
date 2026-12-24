@@ -12,6 +12,8 @@ export interface LandView {
   /** The middle of each half's own view. */
   at: [number, number, number, number];
   lens: [number, number];
+  /** Where the orrery hangs, whose light lies on the lake. */
+  lamp: [number, number];
   lively: number;
   /** The two skies open out from the seam, 0 to 1. */
   reveal: number;
@@ -32,7 +34,7 @@ const NAMES = [
   "uS",
   "uAt",
   "uLens",
-  "uTurn",
+  "uLamp",
   "uLively",
   "uReveal",
   "uOpen",
@@ -85,8 +87,7 @@ export function valleyScene(box: HTMLElement) {
     gl.uniform1f(u.uS, v.slid);
     gl.uniform4f(u.uAt, ...v.at);
     gl.uniform2f(u.uLens, ...v.lens);
-    // the dome follows the stars it is measuring, very slowly
-    gl.uniform1f(u.uTurn, -0.5 + 0.22 * Math.sin(time * 0.05));
+    gl.uniform2f(u.uLamp, ...v.lamp);
     gl.uniform1f(u.uLively, v.lively);
     gl.uniform1f(u.uReveal, v.reveal);
     gl.uniform1f(u.uOpen, v.open);

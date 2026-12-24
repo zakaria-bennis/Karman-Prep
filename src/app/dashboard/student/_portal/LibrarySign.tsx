@@ -5,6 +5,7 @@ import kit from "@/components/portal-kit/kit.module.css";
 import type { NextSet } from "@/lib/skills/next-set";
 import { setMinutes } from "@/lib/study-plan/minutes";
 import styles from "./librarySign.module.css";
+import { StartArrow } from "./StartArrow";
 
 export function Chevron() {
   return (
@@ -33,11 +34,12 @@ export function NextUp({
       </button>
       <button
         type="button"
-        className={`${kit.go} ${styles.start}`}
+        className={`${kit.go} ${kit.start} ${styles.start}`}
         aria-label={`Start ${next.name}`}
         onClick={(e) => onStart(e.currentTarget)}
       >
         Start
+        <StartArrow />
       </button>
     </div>
   );

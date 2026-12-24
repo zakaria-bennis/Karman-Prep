@@ -96,7 +96,6 @@
 
 /* glass on glass: the lens, a chosen switch */
 .lens,
-.look button[aria-pressed="true"],
 .demo button[aria-pressed="true"] {
   background: var(--lens);
   box-shadow:
@@ -961,18 +960,15 @@
   transform: scale(0.985);
 }
 
+/* light or dark: its name, and the switch at the end of the line */
 .look {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  padding: 4px;
-  border-radius: var(--r-lens);
-  background: var(--hover);
-}
-
-.look button {
-  height: 44px;
-  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 52px;
+  padding: 0 10px 0 12px;
+  font-weight: 600;
 }
 
 /* ---- with a mouse and room: a narrow rail of icons at the left that opens over the page on hover

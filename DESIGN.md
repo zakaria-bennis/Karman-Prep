@@ -88,16 +88,17 @@ radio, check, caret) becomes `--p2`. `--soft` at 84% (Settings) and 74% (Schedul
 
 ## 5. Corners
 
-| What                                                                                   | Radius                        |
-| -------------------------------------------------------------------------------------- | ----------------------------- |
-| A panel of glass                                                                       | `--r-piece` (16)              |
-| A row, tile, field, or lens in a panel                                                 | `--r-lens` (10)               |
-| A button or pill                                                                       | half its height (44 gives 22) |
-| Exit, the clock, Submit and Next in a quiz, and the Calculator chip on a chosen answer | 12 (10 on the 32 tall chip)   |
-| The one big button that ends an activity (68 tall, `play/endParts.module.css`)         | 18                            |
-| A bar                                                                                  | 4                             |
-| A round icon button, an avatar                                                         | 50%                           |
-| A sheet                                                                                | 24 (24 24 0 0 on a phone)     |
+| What                                                                                   | Radius                      |
+| -------------------------------------------------------------------------------------- | --------------------------- |
+| A panel of glass                                                                       | `--r-piece` (16)            |
+| A row, tile, field, or lens in a panel                                                 | `--r-lens` (10)             |
+| A button (founder, 2026-12-23)                                                         | 12 (14 at 52 tall and over) |
+| A pill that only says something                                                        | half its height             |
+| Exit, the clock, Submit and Next in a quiz, and the Calculator chip on a chosen answer | 12 (10 on the 32 tall chip) |
+| The one big button that ends an activity (68 tall, `play/endParts.module.css`)         | 18                          |
+| A bar                                                                                  | 4                           |
+| A round icon button, an avatar                                                         | 50%                         |
+| A sheet                                                                                | 24 (24 24 0 0 on a phone)   |
 
 **To be replaced:** 12, 14 and 18 on controls; `--r-lens: 16px` in the shell and
 10 in the Library (two values under one name: the Library's 10 is the standard, the shell's 16 is the
