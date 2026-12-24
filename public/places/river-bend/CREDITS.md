@@ -1,3 +1,6 @@
 - Land: Horseshoe Bend, Arizona, US Geological Survey 3D Elevation Program (1 m and 1/3 arc-second), public domain.
-- Scans from Poly Haven (polyhaven.com), all CC0: Marble Cliff 03 and 04, Aerial Ground Rock, Coast Land Rocks 01; Namaqualand Cliff 02, Rock Face 01, Namaqualand Boulder 02 to 04; Searsia Lucida.
+- Aerial photographs: NAIP and orthoimagery, USDA and U.S. Geological Survey, public domain.
+- Colours from space: contains modified Copernicus Sentinel data 2023, free to use with this notice.
+- Scans from Poly Haven (polyhaven.com), all CC0: Marble Cliff 03, Cliff Side, Rock Face 03, Aerial Rocks 04, Aerial Ground Rock; Namaqualand Boulder 02 to 06; Searsia Lucida, Shrub 02.
+- The rim rock nearest the eye: photograph 345751 by Belle Co, Pexels (free to use under the Pexels licence).
 - Skies from Poly Haven (polyhaven.com), all CC0: Kloofendal 43d Clear (Pure Sky), Qwantani Dusk 2 (Pure Sky).

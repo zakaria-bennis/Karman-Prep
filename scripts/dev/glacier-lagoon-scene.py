@@ -4,7 +4,7 @@ gravel and stones (Poly Haven, CC0); the ice is photographed ice over our own sh
 its crumbs carved in lakes_ice.py. public/places/glacier-lagoon/CREDITS.md
 
     for l in day night; do python scripts/dev/glacier-lagoon-scene.py $l /tmp/lagoon/$l.exr 2560 1600 192; done
-    python scripts/dev/lakes-plate.py glacier-lagoon /tmp/lagoon eye=2.3 pitch=6 half=33 day=2.4 night=0.95 sky=767991:0:0.8:0.5 nightsky=2406397:0:1:1.1:0.42
+    python scripts/dev/lakes-plate.py glacier-lagoon /tmp/lagoon eye=2.3 pitch=6 half=33 day=2.4 night=1.05 sky=767991:0:1.05:0.5 stars=-43.7:14:6.4:0.045:58
 """
 import importlib
 import os
@@ -38,8 +38,12 @@ def painted(name, metres, box, z, cell):
         flown = ["canterbury/canterbury_2015-2016_0.3m", "west-coast/west-coast_2016-2017_0.3m", "new-zealand/new-zealand_2023-2024_10m"]
         files = [f for d in flown for q in SHEETS for f in survey.listed(PHOTOS, f"{d}/rgb/2193/{q}")]
         photo = view.cut(files, *box, metres, 3, name="lag_far" if box is FAR else "lag_near")
-        colour, white = survey.true_colours(photo, zoom(z, cell / metres, order=1)[: photo.shape[0], : photo.shape[1]], metres, 1250 - LEVEL)
-        survey.saved(name, colour)
+        colour, white = survey.true_colours(photo, zoom(z, cell / metres, order=1)[: photo.shape[0], : photo.shape[1]], metres, 1250 - LEVEL, quiet=1.4)
+        # scrub and tussock come out of the film nearly black: they are tawny and olive
+        grey = colour.mean(-1)
+        scrub = survey.smooth(0.95, 1.05, colour[..., 1] / (colour[..., 0] + 0.002)) * survey.smooth(0.075, 0.035, grey) * (1 - white)
+        tawny = np.array([0.098, 0.090, 0.046], "f4") * np.clip(grey / 0.032, 0.45, 1.7)[..., None]
+        survey.saved(name, colour + (tawny - colour) * 0.6 * scrub[..., None])
     return (file, *box)
 
 
@@ -129,14 +133,13 @@ for k, (px, py, s, turn) in enumerate(((-6.9, 9.6, 1.5, 0.3), (-8.9, 13.5, 2.7, 
 # ---- the ice: photographed pieces for all that is big enough to look at, and carved crumbs between them
 #         piece     x      y    long flip turn
 ADRIFT = (
-    ("wreck", -20.0, 50.0, 17.0, 0, 0.0), ("jewel", 3.5, 62.0, 12.5, 1, 0.1), ("glass", 24.5, 56.0, 20.0, 0, 0.0), ("arch", 14.5, 41.0, 7.5, 0, 0.1),
-    ("ridge", -36.0, 104.0, 34.0, 0, 0.0), ("castle", 35.0, 128.0, 36.0, 0, 0.0), ("slab", -5.0, 150.0, 25.0, 1, 0.1), ("twin", -74.0, 240.0, 46.0, 1, 0.0),
-    ("raft", -5.5, 82.0, 13.0, 0, 0.1), ("fin", 9.2, 28.0, 4.6, 1, 0.0), ("comb", -7.2, 34.0, 3.6, 0, 0.2), ("tent", -11.6, 40.0, 3.0, 1, 0.0),
-    ("cake", 5.2, 19.5, 1.9, 0, 0.0), ("salt", 2.7, 14.0, 0.7, 0, 0.0), ("fish", 11.8, 22.5, 2.7, 0, 0.1),
-    ("wash", 1.4, 37.0, 2.6, 0, 0.0), ("wedge", -9.8, 26.0, 1.7, 1, 0.0), ("knob", 18.6, 38.0, 1.8, 0, 0.0), ("loaf", 13.0, 31.0, 1.9, 1, 0.1),
-    ("fin", 58.0, 200.0, 24.0, 0, 0.2), ("arch", 90.0, 310.0, 52.0, 1, 0.0), ("wreck", -20.0, 330.0, 50.0, 1, 0.1), ("castle", -150.0, 420.0, 80.0, 1, 0.0),
+    ("wreck", -10.6, 31.0, 13.0, 0, 0.0), ("jewel", 9.5, 74.0, 12.5, 1, 0.1), ("glass", 41.0, 92.0, 24.0, 0, 0.0), ("arch", 23.0, 58.0, 9.0, 0, 0.1),
+    ("ridge", -62.0, 165.0, 40.0, 0, 0.0), ("castle", 62.0, 200.0, 40.0, 0, 0.0), ("slab", 2.0, 215.0, 30.0, 1, 0.1), ("twin", -110.0, 330.0, 60.0, 1, 0.0),
+    ("raft", -14.0, 110.0, 17.0, 0, 0.1), ("fin", 12.0, 34.0, 4.8, 1, 0.0), ("comb", -1.8, 46.0, 3.6, 0, 0.2), ("tent", -17.5, 44.0, 3.4, 1, 0.0),
+    ("cake", 5.0, 19.0, 1.9, 0, 0.0), ("fish", 13.6, 25.0, 2.7, 0, 0.1), ("wedge", 1.2, 25.0, 1.3, 1, 0.0), ("knob", 27.0, 47.0, 2.0, 0, 0.0),
+    ("fin", 78.0, 300.0, 34.0, 0, 0.2), ("arch", 120.0, 420.0, 60.0, 1, 0.0), ("wreck", -30.0, 460.0, 60.0, 1, 0.1), ("castle", -190.0, 560.0, 90.0, 1, 0.0),
 )  # fmt: skip
-LOW = dict(wedge=0.20, sugar=0.20, salt=0.24, fish=0.30, cake=0.16, tent=0.12, wash=0.12, knob=0.18, chip=0.2, flake=0.2, crust=0.25, comb=0.14, fin=0.10)
+LOW = dict(wreck=0.13, wedge=0.20, sugar=0.20, salt=0.24, fish=0.30, cake=0.16, tent=0.12, wash=0.12, knob=0.18, chip=0.2, flake=0.2, crust=0.25, comb=0.14, fin=0.10)
 pieces = {k: floes.floe(Paint, k, 0.16 if light == "night" else 0.33, sink=LOW.get(k, 0.07)) for k in floes.PIECES}
 for name, px, py, long_, flip, turn in ADRIFT:
     floes.afloat(pieces[name], px, py, long_, flip, turn)
@@ -152,13 +155,18 @@ def adrift(n, near, far, most):
     return px[keep], py[keep]
 
 
-px, py = adrift(1500, 17, 900, 0.8)
+px, py = adrift(1500, 26, 1100, 1.0)
 small_ones, last = ("chip", "flake", "crust", "knob", "wedge", "loaf", "wash", "comb", "fish", "tent", "salt", "raft", "cake", "fin"), ""
 for x, y in zip(px, py):
     name = rng.choice([k for k in small_ones if k != last])
     last = name
     size = (0.25 + 1.5 * rng.uniform() ** 4) * np.clip(y / 40, 0.6, 7)
     floes.afloat(pieces[name], x, y, size * (0.5 if name in ("chip", "flake", "crust") else 1), rng.uniform() < 0.5, rng.normal(0, 0.12))
+# and what the wind has brought to our own shore, rocking against the stones
+for x in np.concatenate([rng.normal(4.2, 1.5, 46), rng.normal(-3.4, 1.1, 14)]):
+    name = rng.choice(["chip", "flake", "crust", "crust", "knob", "salt", "wash", "comb"])
+    y = float(edge(x)) + 0.15 + 2.6 * rng.uniform() ** 1.7
+    floes.afloat(pieces[name], x, y, 0.10 + 0.36 * rng.uniform() ** 2, rng.uniform() < 0.5, rng.normal(0, 0.15))
 crumb = lakes_ice.ice(Paint, 0.3)
 bits = []
 for k in range(30):
@@ -181,17 +189,17 @@ size = 0.4 + 6 * rng.uniform(size=len(x)) ** 8
 kit.scatter("fallen", drop, np.stack([x, y, h - size * 0.25], -1), size, [1] * len(drop), 0.3)
 
 # scrub and tussock, in the colour the ground has there
-n = 420000
+n = 700000
 y = 90 * (1500 / 90) ** rng.uniform(size=n)
 x = rng.uniform(-0.72, 0.72, n) * y
 h = land.at(None, x, y)
 c = survey.colour_at(pictures[0], x, y)
-green = survey.smooth(0.93, 1.06, c[:, 1] / (c[:, 0] + 1e-4)) * survey.smooth(0.12, 0.05, c.mean(1))
+green = survey.smooth(0.93, 1.06, c[:, 1] / (c[:, 0] + 1e-4)) * survey.smooth(0.14, 0.08, c.mean(1))
 rise = np.hypot(land.at(None, x + 2, y) - land.at(None, x - 2, y), land.at(None, x, y + 2) - land.at(None, x, y - 2)) / 4
 keep = (h > 1.5) & (h < 420) & (rise < 0.95) & (rng.uniform(size=n) < 0.06 + 0.9 * green)
 x, y, h, c = x[keep], y[keep], h[keep], c[keep]
 scrub = kit.grab("shrub_02", [f"shrub_02_{k}_LOD2" for k in "abcd"])
-lakes.tone(scrub, 0.7, 0.55, (0.86, 1.0, 0.76))
+lakes.tone(scrub, 0.7, 0.80, (0.98, 1.0, 0.70))
 survey.own_tint(Paint, scrub)
 at = kit.scatter("scrub", scrub, np.stack([x, y, h - 0.15], -1), 0.4 + 1.3 * rng.uniform(size=len(x)) ** 2, [1] * 4, 0.12)
 tint = np.clip(c / np.median(c, 0), 0.5, 2.4) * rng.uniform(0.75, 1.25, (len(x), 1))
@@ -199,8 +207,8 @@ at.data.attributes.new("tint", "FLOAT_COLOR", "POINT").data.foreach_set("color",
 
 lakes.lake(waves=((0.9, 0.7, 0.0012), (2.4, 0.3, 0.0016), (8.0, -0.4, 0.0016), (37.0, 0.15, 0.0009)), rough=(0.004, 0.030), calm=0.52, gust=4.0, streak=(260, 80), far=14000)
 if light == "night":
-    kit.sky("qwantani_moonrise_puresky", 62, 34, 2.6, (0.90, 0.95, 1.0), 0.25)
-    survey.night_air(-62)
+    kit.sky("qwantani_moonrise_puresky", -58, 32, 2.6, (0.90, 0.95, 1.0), 0.25)
+    survey.night_air(58)
 else:
     kit.sky("table_mountain_2_puresky", 62, 32, 4.4, (1, 0.94, 0.86), 0.8)
 kit.render(*picture, EYE, PITCH, HALF, clear=True)

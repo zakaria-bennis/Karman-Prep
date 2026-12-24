@@ -3,7 +3,7 @@ scan of the treetops and the ground (1 m) under photographs from the air (Land I
 tree close by stands where the scan found one. Trees, grass and sky: Poly Haven, CC0. public/places/fjord/CREDITS.md
 
     for l in day night; do python scripts/dev/fjord-scene.py $l /tmp/fjord/$l.exr 2560 1600 192; done
-    python scripts/dev/lakes-plate.py fjord /tmp/fjord eye=308.53 pitch=-7.5 half=33 stars=-45.2:295:20:0.045:70
+    python scripts/dev/lakes-plate.py fjord /tmp/fjord eye=308.53 pitch=-7.5 half=33 day=2.0 night=2.0 swell=0.12 sky=31667974:0:1.1:0.6 stars=-45.2:295:20:0.045:70
 """
 import importlib
 import os
@@ -16,6 +16,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 lakes = importlib.import_module("lakes-kit")
 import lakes_survey as survey  # noqa: E402
+import lakes_water as water  # noqa: E402
 
 kit = lakes.kit
 light, picture, fine = lakes.begin()
@@ -31,18 +32,21 @@ def scan(kind, box, metres, name):
 
 
 flown = survey.linz_photos(SHEETS, "southland/southland_2005-2011_0.75m")
-wide, top, ground = scan("dsm", FAR, 6, "fjord_far"), scan("dsm", MID, 1, "fjord_top"), scan("dem", MID, 1, "fjord_ground")
+wide, base, top, ground = scan("dsm", FAR, 3, "fjord_far"), scan("dem", FAR, 3, "fjord_base"), scan("dsm", MID, 1, "fjord_top"), scan("dem", MID, 1, "fjord_ground")
 top, ground = survey.ashore(top, ground, 1), survey.ashore(ground, ground, 1)
 FILM = dict(grade=(0.90, 0.72, 0.46), quiet=0.92)  # the film was blue, and the forest is a dark olive
-pictures = survey.paint("fjord_mid", view, flown, MID, 0.75, top, 1, 1250 - LEVEL, **FILM), survey.paint("fjord_far", view, flown, FAR, 3, wide, 6, 1250 - LEVEL, **FILM)
+pictures = survey.paint("fjord_mid", view, flown, MID, 0.75, top, 1, 1250 - LEVEL, **FILM), survey.paint("fjord_far", view, flown, FAR, 3, wide, 3, 1250 - LEVEL, **FILM)
 
 x, y, h, tall = survey.crowns(top, ground, 1, MID[0], MID[2])
 # where the camera stands: over the treetops, with a gap before it
 EYE = float(ground[45:56, 2295:2306].max()) + 24.0
 print("eye", round(EYE, 2), flush=True)
 close = np.where(ground > 0, ground + 0.5 * minimum_filter(np.clip(top - ground, 0, 40), 9), ground)
-land = survey.Relief((close, MID[0], MID[2], 1), (wide, FAR[0], FAR[2], 6))
-del top, ground
+far = np.where(base > 0, base + 0.5 * minimum_filter(np.clip(wide - base, 0, 40), 3), base)
+land = survey.Relief((close, MID[0], MID[2], 1), (far, FAR[0], FAR[2], 3))
+# the woods beyond, tree by tree, as far as one can tell trees apart
+far_ones = survey.crowns(wide, base, 3, FAR[0], FAR[2], apart=4.5, least=3.0)
+del top, ground, wide, base
 survey.carpet(lakes, land, pictures, 40, 14800, 0.74, int(2700 * fine), int(2600 * fine), joints=((40, 3.0), (15, 1.4)), from_=2500, sharp=1500.0, grain=0.5)
 keep = (y > 48) & (np.abs(x) < y * 0.70 + 15) & (h > 0.5) & (y < 3900)
 keep &= (h + tall < EYE - 4 - 0.13 * y + 12.0 * (np.abs(x) > 0.42 * y + 8)) | (y > 260)  # leave the view open
@@ -53,13 +57,21 @@ small = near & (tall < 9)
 for name, some, kinds in (("near", near & ~small, (survey.BUSH[3],)), ("young", small, survey.BUSH[:3]), ("wood", ~near, survey.BUSH)):
     survey.wood(lakes, name, kinds, (x[some], y[some], h[some], tall[some]), pictures[0], tone=(0.62, 0.50, (0.84, 1.0, 0.84)))
 
+x, y, h, tall = far_ones
+keep = (y > 1000) & (y < 11000) & (np.abs(x) < y * 0.70) & (h > 0.3) & (tall < 45) & ((np.abs(x) > MID[1] - 60) | (y > 3890))
+x, y, h, tall = x[keep], y[keep], h[keep], tall[keep]
+keep = survey.seen(land, EYE, x, y, h + tall, 0.72) & (lakes.rng.uniform(size=len(x)) < (5200 / y) ** 2)
+print("far trees", keep.sum(), flush=True)
+survey.wood(lakes, "far wood", survey.BUSH, (x[keep], y[keep], h[keep], np.maximum(tall[keep], 7)), pictures[1], tone=(0.62, 0.50, (0.84, 1.0, 0.84)))
+
 FJORD = dict(left=((0.0, (1.0, 1.0, 1.0)), (0.2, (0.1, 0.22, 0.2)), (0.6, 0.0), (1.0, 0.0)), own=((0.0, 0.0), (0.2, (0.004, 0.012, 0.012)), (1.0, (0.003, 0.010, 0.012))))
 lakes.deep(lakes.plain("floor", (0.1, 0.1, 0.1), look=FJORD), 24000)
-lakes.lake(waves=((9.0, 0.8, 0.010), (23.0, 0.3, 0.008), (71.0, -0.4, 0.006), (260.0, 0.15, 0.003)), rough=(0.02, 0.05), calm=0.52, gust=1.5, streak=(700, 1500), far=26000)
+water.still(EYE, HALF, 31, wind=0.0016, shortest=0.6, longest=26.0, breath=160.0)
 if light == "night":
     kit.sky("qwantani_moonrise_puresky", -70, 38, 2.6, (0.90, 0.95, 1.0), 0.25)
     survey.night_air(70)
 else:
     kit.sky("kloofendal_48d_partly_cloudy_puresky", 78, 36, 4.6, (1, 0.94, 0.86), 0.75)
+    survey.air_tint((0.84, 1.0, 1.0))
 kit.render(*picture, EYE, PITCH, HALF, clear=True)
 lakes.memory()
