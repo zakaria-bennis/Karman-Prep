@@ -1,5 +1,6 @@
 /* The jade islands (scripts/dev/jade-islands-scene.py): a sheltered bay. Cat's-paws of wind cross the water, soft
- * gleams run in them, warm haze lies between the islands and cloud shadows pass over their backs. */
+ * gleams run in them, warm haze lies between the islands and cloud shadows pass over their backs. The wind is light, 2 m/s,
+ * from the left. */
 import { SHADE } from "@/lib/places/canyons";
 import { loadPlate } from "@/lib/places/plate";
 
@@ -39,8 +40,8 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     light *= 1. - uLight * .30 * smoothstep(.50, .70, cloud) * smoothstep(60., 300., far);
   }
   // warm, wet air: every island farther off is paler and bluer
-  vec3 air = mix(vec3(.30, .17, .15), vec3(.60, .72, .80), uLight);
-  float thick = (.90 + .35 * (noise(vec2(dir.x * 1.3 + uTime * .0016, far / 9000.)) - .5)) * (1. - exp(-far / 3600.));
+  vec3 air = mix(vec3(.165, .140, .150), vec3(.60, .72, .80), uLight);
+  float thick = (.90 + .35 * (noise(vec2(dir.x * 1.3 + uTime * .0016, far / 9000.)) - .5)) * (1. - exp(-far / 5200.));
   return mix(light, air, clamp(thick, 0., .92));
 }
 `;

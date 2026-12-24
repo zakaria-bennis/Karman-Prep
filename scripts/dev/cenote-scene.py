@@ -25,7 +25,7 @@ walls = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(walls)
 light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:6])
 fine = float(os.environ.get("FINE", "1"))
-EYE, PITCH, HALF = 2.3, 4.0, 44.0  # nearly level and wide, so that what hangs plumb looks plumb
+EYE, PITCH, HALF = 2.3, 7.0, 42.0  # nearly level and wide, so that what hangs plumb looks plumb
 CX, CY, RX, RY = 0.0, 14.8, 17.0, 18.5  # the wall's foot
 TOP = 18.5  # how high the rim is over the water
 SUN = (62.0, 72.0)  # left of the view, and high: scene.ts has them too
@@ -61,19 +61,27 @@ DEEP = dict(clear=(0.62, 0.135, 0.085), body=(0.004, 0.060, 0.092))
 wet = lambda asset, names, tone=TONE: stream.scan(asset, names, *tone, **DEEP)
 
 
-def cliff(asset, near, far, *tone):
+def cliff(asset, near, far, *tone, upright=False):
     both = wet(asset, list(dict.fromkeys([near, far])), tone)
+    if upright:  # its layers stood on end: water running down has fluted the stone
+        for o in both:
+            v = walls.read(o)
+            o.data.vertices.foreach_set("co", np.stack([-v[:, 2], v[:, 1], v[:, 0]], -1).astype("f4").ravel())
+            if o.data.has_custom_normals:
+                o.data.attributes.remove(o.data.attributes["custom_normal"])
+            o.data.update()
     cut.stained(both, (0.45, 9.0), 0.62, (0.32, 0.31, 0.29), damp=0.45)
     return walls.Scan(both[0], both[-1])
 
 
 scans = {
+    "fluted": (cliff("rock_face_01", "rock_face_01", "rock_face_01", (1.02, 0.98, 0.88), 0.62, 1.60, upright=True), (1.3, 2.1)),
     "jointed": (cliff("namaqualand_cliff_02", "namaqualand_cliff_02_LOD1", "namaqualand_cliff_02_LOD3", (1.02, 0.98, 0.88), 0.62, 1.75), (0.9, 1.3)),
     "layered": (cliff("rock_face_01", "rock_face_01", "rock_face_01", (1.02, 0.98, 0.88), 0.62, 1.60), (1.3, 1.9)),
     "mossy": (cliff("rock_face_02", "rock_face_02", "rock_face_02", (1.00, 0.98, 0.88), 0.62, 1.60), (1.4, 2.0)),
 }
 bell = Bell(None, None, None, rng)
-bell.build(scans, 1, 16, ROUND - 16, -5.5, lambda t: TOP - 2.2, 200, {"jointed": 0.72, "layered": 0.12, "mossy": 0.16})
+bell.build(scans, 1, 16, ROUND - 16, -5.5, lambda t: TOP - 2.2, 200, {"fluted": 0.46, "jointed": 0.17, "layered": 0.09, "mossy": 0.28})
 
 # solid rock behind the scans, the whole way round, and the forest's floor above
 ts, m = np.linspace(0, ROUND, 220), 46
@@ -111,6 +119,9 @@ x, y = 16.6 * np.cos(a), CY + 18.0 * np.sin(a)
 ok = y > 6
 kit.scatter("at the foot", big, np.stack([x, y, pool.bed(x, y) - 0.2], -1)[ok], 0.5 * (3.4 ** (rng.random(n) ** 1.8))[ok], [1] * 6, 0.4)
 
+n = 90
+x, y = rng.uniform(-9, 11, n), 4 + 12 * rng.random(n)
+kit.scatter("in the light", big, np.stack([x, y, pool.bed(x, y) - 0.12], -1), 0.16 * 4.5 ** (rng.random(n) ** 1.5), [1] * 6, 0.4)
 # single stones lie on the pale silt, in drifts, clear to see where the water is shallow
 stones = wet("namaqualand_stones_01", [f"namaqualand_stones_01_{k}_LOD1" for k in "abcde"], (TONE[0], 0.7, 1.0))
 n = 5200
