@@ -8,6 +8,7 @@ type Name = (typeof PLACE_NAMES)[number];
 const LOOKS: Record<Name, string[]> = {
   "arctic-bay": ["mountains", "snow"],
   "autumn-brook": ["wood"],
+  "blue-iceberg": ["sea", "snow"],
   "blue-ridges": ["mountains"],
   "canyon-pool": ["water"],
   clouds: ["mountains", "snow"],

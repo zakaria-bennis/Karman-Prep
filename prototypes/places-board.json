@@ -116,6 +116,10 @@
     "redwoods": [
       95,
       88
+    ],
+    "blue-iceberg": [
+      88,
+      72
     ]
   },
   "passed": [],
@@ -148,7 +152,18 @@
     "moss garden",
     "white stone terraces",
     "bluebell wood",
-    "wisteria walk"
+    "wisteria walk",
+    "ice cave",
+    "clear ice on black sand",
+    "hot spring",
+    "jungle",
+    "mangrove creek",
+    "mossy maple rainforest",
+    "palm beach",
+    "stone pillars in mist",
+    "rice terraces",
+    "tulip fields",
+    "water lily lake"
   ],
   "ideas": 73
 }
