@@ -13,7 +13,67 @@ GREEN = np.array([0.062, 0.118, 0.018])
 
 
 def skin(name="great leaf", through=0.42, sheen=0.5):
-    return bpy.data.materials.get(name) or flowers.silk(name, through, sheen)
+    """What great leaves are made of: flowers.silk, and on it fine veins side by side, dust and mould in patches, brown spots, and
+    a shine that is broken where the leaf is old. The veins run where the mesh says (its UV: across them, and out from the rib)."""
+    m = bpy.data.materials.get(name)
+    if m:
+        return m
+    m = flowers.silk(name, through, sheen)
+    if name != "great leaf":
+        return m
+    t = m.node_tree
+    new, link = t.nodes.new, t.links.new
+    paint = next(n for n in t.nodes if n.type == "ATTRIBUTE")
+    skin_, glow, lift = (next(n for n in t.nodes if n.type == k) for k in ("BSDF_PRINCIPLED", "BSDF_TRANSLUCENT", "BUMP"))
+
+    def maths(way, a, b=None, c=None):
+        n = new("ShaderNodeMath")
+        n.operation = way
+        for i, v in enumerate((a, b, c)):
+            if v is not None:
+                link(v, n.inputs[i]) if hasattr(v, "links") else setattr(n.inputs[i], "default_value", v)
+        return n.outputs[0]
+
+    def cloud(scale, detail, source, low, high):
+        n, r = new("ShaderNodeTexNoise"), new("ShaderNodeMapRange")
+        n.inputs["Scale"].default_value, n.inputs["Detail"].default_value = scale, detail
+        link(source, n.inputs["Vector"])
+        r.inputs[1].default_value, r.inputs[2].default_value = low, high
+        link(n.outputs[0], r.inputs[0])
+        return r.outputs[0]
+
+    lies, place, where = new("ShaderNodeUVMap"), new("ShaderNodeSeparateXYZ"), new("ShaderNodeTexCoord")
+    link(lies.outputs[0], place.inputs[0])
+    on = maths("GREATER_THAN", place.outputs[0], -5.0)
+    wobble = maths("MULTIPLY", cloud(9, 2, where.outputs["Object"], 0.3, 0.7), 0.35)
+    across = maths("ADD", place.outputs[0], wobble)
+    fine = maths("ABSOLUTE", maths("SINE", maths("MULTIPLY", across, math.pi * 11)))
+    vein = maths("MULTIPLY", maths("POWER", maths("SUBTRACT", 1.0, fine), 3.0), on)
+    patch, spot, dust = cloud(14, 5, where.outputs["Object"], 0.42, 0.72), cloud(75, 3, where.outputs["Object"], 0.66, 0.72), cloud(210, 4, where.outputs["Object"], 0.4, 0.75)
+
+    def mixed(first, colour, much, way="MIX"):
+        n = new("ShaderNodeMix")
+        n.data_type, n.blend_type = "RGBA", way
+        a, b = [i for i in n.inputs if i.type == "RGBA"][:2]
+        link(first, a)
+        b.default_value = (*colour, 1)
+        link(much, n.inputs[0])
+        return next(o for o in n.outputs if o.type == "RGBA")
+
+    c = mixed(paint.outputs["Color"], (0.13, 0.20, 0.055), maths("MULTIPLY", vein, 0.42))
+    c = mixed(c, (0.62, 0.70, 0.55), maths("MULTIPLY", patch, 0.55), "MULTIPLY")
+    c = mixed(c, (0.17, 0.17, 0.10), maths("MULTIPLY", dust, maths("MULTIPLY", patch, 0.30)))
+    c = mixed(c, (0.10, 0.055, 0.02), maths("MULTIPLY", spot, maths("MULTIPLY", patch, 0.85)))
+    for n in (skin_, glow):
+        for l in list(n.inputs[0].links):
+            t.links.remove(l)
+        link(c, n.inputs[0])
+    for l in list(lift.inputs["Height"].links):
+        t.links.remove(l)
+    link(maths("ADD", maths("MULTIPLY", vein, -1.0), maths("MULTIPLY", dust, 0.35)), lift.inputs["Height"])
+    lift.inputs["Strength"].default_value, lift.inputs["Distance"].default_value = 0.6, 0.0012
+    link(maths("ADD", maths("MULTIPLY", patch, 0.28), maths("ADD", maths("MULTIPLY", dust, 0.15), 0.34)), skin_.inputs["Roughness"])
+    return m
 
 
 def leaf(r, long, wide, shape="long", bend=0.9, rise=0.5, tone=GREEN, torn=0.0, pleats=30, rows=54):
@@ -25,7 +85,7 @@ def leaf(r, long, wide, shape="long", bend=0.9, rise=0.5, tone=GREEN, torn=0.0, 
     if shape == "ear":
         s = t * 1.28 - 0.28
         half = np.where(s < 0, 0.80 * np.sqrt(np.clip(1 - (s / 0.285) ** 2, 0, 1)) ** 0.8, 0.80 * np.clip(1 - s, 0, 1) ** 0.62 * (1 + 0.42 * s))
-        gap = np.where(s < 0, 0.62 * np.clip(-s / 0.28, 0, 1) ** 0.8, 0)
+        gap = np.where(s < 0, 0.20 * np.clip(-s / 0.28, 0, 1) ** 0.6, 0)
         x = np.sign(v) * (gap * half + half * (1 - gap) * side) * wide / 2
         phase = (s - 0.55 * side) * 9.0 / 1.28
     else:
@@ -58,7 +118,8 @@ def leaf(r, long, wide, shape="long", bend=0.9, rise=0.5, tone=GREEN, torn=0.0, 
     paint = paint + (np.array([0.20, 0.26, 0.08]) - paint) * (np.exp(-((side / 0.075) ** 2)) * 0.75)[..., None]
     old = np.clip((side - r.uniform(0.85, 1.25)) * 6 + np.clip(t - r.uniform(0.86, 1.2), 0, 1) * 6 + 0.5 * np.sin(t * 40 + v * 9), 0, 1)[..., None]
     paint = paint + (np.array([0.20, 0.13, 0.04]) - paint) * old * 0.8
-    return points, faces[keep], np.clip(paint, 0.004, 0.9).reshape(-1, 3)
+    lies = np.stack([phase + 40 * (v > 0), side], -1).reshape(-1, 2)  # where each point is among its veins
+    return points, faces[keep], np.clip(paint, 0.004, 0.9).reshape(-1, 3), lies
 
 
 def toward(way, lift=0.0):
@@ -91,8 +152,8 @@ def ears(r, kinds=5, high=(0.7, 1.5)):
             top = np.array([math.cos(way) * tall * 0.42, math.sin(way) * tall * 0.42, tall])
             parts.append(stalk(arch((0.05 * math.cos(way), 0.05 * math.sin(way), -0.05), top, 0.10), np.linspace(0.022, 0.009, 9)))
             long = tall * r.uniform(0.48, 0.66)
-            p, f, c = leaf(r, long, long * r.uniform(0.82, 1.0), "ear", r.uniform(0.3, 0.9), r.uniform(-0.9, -0.2), torn=0.8)
-            parts.append((top + p @ toward(way + r.normal(0, 0.3)), f, c))
+            p, f, c, on = leaf(r, long, long * r.uniform(0.82, 1.0), "ear", r.uniform(0.3, 0.9), r.uniform(-0.9, -0.2), torn=0.8)
+            parts.append((top + p @ toward(way + r.normal(0, 0.3)), f, c, on))
         made.append(flowers.painted(f"ears {k}", parts, skin()))
     return made
 
@@ -113,8 +174,8 @@ def bananas(r, kinds=4, stem=(1.2, 2.6), long=(1.7, 2.7), red=False):
                 lift = 1.25 - 0.13 * i + 0.2 * young
                 end = start + np.array([math.cos(way) * math.cos(lift), math.sin(way) * math.cos(lift), math.sin(lift)]) * size * 0.22
                 parts.append(stalk(arch(start, end, 0.02, 5), np.linspace(thick * 0.42, thick * 0.22, 5)))
-                p, f, c = leaf(r, size, size * r.uniform(0.22, 0.28), "long", r.uniform(1.1, 2.0), lift - 0.1, GREEN * [1.15, 1.1, 1], torn=2 if red else 11, pleats=46, rows=80)
-                parts.append((end + p @ toward(way), f, c))
+                p, f, c, on = leaf(r, size, size * r.uniform(0.22, 0.28), "long", r.uniform(1.1, 2.0), lift - 0.1, GREEN * [1.15, 1.1, 1], torn=2 if red else 11, pleats=46, rows=80)
+                parts.append((end + p @ toward(way), f, c, on))
             if red and one < 3:
                 parts += spike(r, top, tall)
         made.append(flowers.painted(f"{'heliconia' if red else 'banana'} {k}", parts, skin()))
@@ -133,7 +194,10 @@ def spike(r, foot, tall):
         half = 0.17 * np.sin(np.pi * np.clip(t * 0.93 + 0.05, 0, 1)) ** 0.6
         p = np.stack([v * half, t + 0 * v, 0.24 * np.abs(v) ** 1.3 * np.sin(np.pi * np.clip(t + 0.05, 0, 1)) + 0.12 * t**2], -1).reshape(-1, 3) * size
         edge = np.clip((np.abs(v) - 0.72) * 4, 0, 1)[..., None]
-        paint = np.array([0.62, 0.045, 0.022]) * r.uniform(0.85, 1.15) * (1 - edge) + np.array([0.68, 0.36, 0.05]) * edge
+        deep = np.array([0.42, 0.030, 0.028]) * r.uniform(0.8, 1.2) * (0.65 + 0.55 * t + 0.10 * np.sin(v * 21))[..., None]
+        paint = deep * (1 - edge) + np.array([0.58, 0.30, 0.05]) * edge
+        tip = np.clip((t - 0.80) * 5, 0, 1)[..., None]
+        paint = paint * (1 - tip * 0.7) + np.array([0.16, 0.20, 0.04]) * tip * 0.7
         out /= np.linalg.norm(out)
         face = np.array([0, 0, 1.0]) - out * out[2]
         face /= np.linalg.norm(face)
@@ -176,13 +240,16 @@ def palms(r, kinds=4, trunk=(0.0, 0.0), long=(1.6, 2.8), fronds=(9, 16)):
                 up = np.cross(cross, ahead)
                 span = size * 0.24 * math.sin(math.pi * min(at * 0.86 + 0.08, 1)) ** 0.6 * r.uniform(0.9, 1.1)
                 for side in (-1, 1):
+                    if r.uniform() < 0.05:
+                        continue
                     q, v = np.meshgrid(np.linspace(0, 1, 6), np.linspace(-1, 1, 3), indexing="ij")
-                    out = cross * side * 0.82 + ahead * 0.55 + up * r.normal(0.12, 0.08)
+                    out = cross * side * 0.82 + ahead * 0.55 + up * r.normal(0.12, 0.17) + ahead * r.normal(0, 0.13)
                     out /= np.linalg.norm(out)
                     width = span * 0.040 * np.sin(np.pi * np.clip(q * 0.93 + 0.07, 0, 1)) ** 0.5
                     p = here + (q * span)[..., None] * out + (v * width)[..., None] * ahead + (np.abs(v) * width * 0.7 - 0.42 * span * q**2)[..., None] * np.array([0, 0, 1.0])
                     c = np.array([0.24, 0.16, 0.07]) if dry else tone * r.uniform(0.85, 1.15)
-                    parts.append((p.reshape(-1, 3), flowers.sheet_of(6, 3), c))
+                    end = np.clip((q - r.uniform(0.70, 1.15)) * 5, 0, 1).reshape(-1, 1)
+                    parts.append((p.reshape(-1, 3), flowers.sheet_of(6, 3), c * (1 - end) + np.array([0.23, 0.17, 0.05]) * end))
         made.append(flowers.painted(f"palm {k}", parts, skin()))
         print("palm", k, len(made[-1].data.polygons), "faces", flush=True)
     return made

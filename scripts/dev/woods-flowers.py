@@ -41,12 +41,16 @@ def sheet_of(rows, columns, closed=False):
 
 
 def painted(name, parts, material):
-    """One mesh from many (points, faces, paint)."""
+    """One mesh from many (points, faces, paint[, where each point lies on its leaf: along its veins, and out from the middle])."""
     start = np.cumsum([0] + [len(p[0]) for p in parts[:-1]])
     o = trees.woods.quads(name, np.concatenate([p[0] for p in parts]), np.concatenate([p[1] + s for p, s in zip(parts, start)]))
     paint = np.concatenate([np.broadcast_to(p[2], (len(p[0]), 3)) for p in parts])
     o.data.attributes.new("paint", "FLOAT_COLOR", "POINT").data.foreach_set("color", np.c_[paint, np.ones(len(paint))].astype("f4").ravel())
-    o.data.uv_layers.new(name="UVMap")
+    layer = o.data.uv_layers.new(name="UVMap")
+    if any(len(p) > 3 for p in parts):
+        lies = np.concatenate([p[3] if len(p) > 3 else np.full((len(p[0]), 2), -9.0) for p in parts])
+        faces = np.concatenate([p[1] + s for p, s in zip(parts, start)])
+        layer.data.foreach_set("uv", lies[faces.ravel()].astype("f4").ravel())
     o.data.materials.append(material)
     bpy.context.scene.collection.objects.unlink(o)
     return o
