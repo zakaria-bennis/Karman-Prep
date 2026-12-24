@@ -24,7 +24,7 @@ vec2 stir(vec2 at, float far) {
   float w = wet(at);
   if (w <= 0.) return at;
   vec3 dir = look(at);
-  vec2 off = gleam(dir.xy * (uEye - 954.) / max(-dir.z, .02)) * vec2(.00030, .00055) * w;
+  vec2 off = gleam(dir.xy * (uEye - 954.) / max(-dir.z, .02)) * vec2(.00008, .00014) * w;
   return at + off * wet(at + off);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
@@ -38,18 +38,21 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     // the river goes by: long gleams, patches the wind has ruffled drifting down it, and small glints within them
     // (laid on the water's own level: the depth picture goes in steps)
     vec2 river = dir.xy * (uEye - 954.) / max(-dir.z, .02), q = river - vec2(-55., 841.);
-    vec2 along = vec2(atan(q.x, q.y) * 330. + uTime * 1.5, length(q));
+    vec2 along = vec2(atan(q.x, -q.y) * -330. + uTime * 1.7, length(q));
     float ruffled = smoothstep(.42, .66, noise(along / vec2(610., 150.)) * .6 + noise(along / vec2(190., 64.) + .3) * .4);
     vec2 g = gleam(river);
-    light *= (1. + w * (.07 + .11 * ruffled) * g.x) * (1. + .32 * w * uLight) * (1. + w * ruffled * mix(.42, .20, uLight));
-    float glint = noise(along / 21. + vec2(uTime * .010, .4)) * noise(river / 13. - vec2(.2, uTime * .021));
-    light += w * ruffled * smoothstep(.40, .56, glint) * mix(vec3(.010, .012, .020), vec3(.080, .088, .090), uLight);
+    // (only light travels: the bed, its weed and its stones stay where they are)
+    light *= (1. + .32 * w * uLight) * (1. + w * .022 * g.x);
+    light = mix(light, light * vec3(1.16, 1.22, 1.20) + vec3(.004, .010, .010) * mix(.5, 1., uLight), w * ruffled * mix(.7, .9, uLight));
+    // small waves catch the light: fine grain, drawn out across the wind, never an edge
+    float fine = noise(along / vec2(21., 8.) + vec2(uTime * .012, .4)) - noise(along / vec2(17., 6.5) + vec2(.3, uTime * .016));
+    light += w * (.35 + .65 * ruffled) * max(fine, 0.) * mix(vec3(.018, .021, .034), vec3(.105, .124, .120), uLight);
   }
   // the shadows of clouds cross the plateau and the tower
   float cloud = noise(ground / 14000. + vec2(.55 + uTime * .0020, uTime * .0008)) * .8
     + noise(ground / 5200. + vec2(uTime * .0038, .3)) * .35 - .575;
   float shade = smoothstep(-.02, .17, cloud) * smoothstep(120., 600., far);
-  light *= mix(vec3(1.), vec3(.76, .80, .86), shade * uLight * (1. - .6 * w));
+  light *= mix(vec3(1.), vec3(.70, .75, .83), shade * uLight * (1. - .6 * w));
   // this red rock is so strong already that the camera's full colours would burn it out
   float grey = dot(light, vec3(.2126, .7152, .0722));
   light = mix(vec3(grey), light, mix(.8, .62, uLight)) * (1. - .16 * uLight * smoothstep(.08, .4, grey));
