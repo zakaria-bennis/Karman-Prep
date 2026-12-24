@@ -23,7 +23,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light = mix(light, vec3(dot(light, vec3(.2126, .7152, .0722))), red * mix(.42, .22, uLight));
   // the wet air of the clearing gives light of its own. It begins some metres back: what is near stays dark in its gaps
   vec2 off = (at - vec2(.52, .50)) * vec2(1.9, 1.7);
-  light += uLight * vec3(.0170, .0205, .0140) * exp(-dot(off, off) * 1.6) * mix(.25, 1., smoothstep(4., 11., min(far, 130.)));
+  light += uLight * vec3(.0290, .0340, .0240) * exp(-dot(off, off) * 1.6) * mix(.25, 1., smoothstep(4., 11., min(far, 130.)));
   light += motes(at, far) * smoothstep(.05, .45, shaft) * vec3(.55, .50, .30) * uLight;
   light = mix(veil(light, min(far, 130.), 85., vec3(.030, .042, .034)), light, uLight);
   // at dusk it rains: the crowns above hold some of it back
