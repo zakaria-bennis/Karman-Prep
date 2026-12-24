@@ -254,13 +254,12 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
           // are tested, and not "II only", which a line makes another number of
           const crossed =
             out.includes(letter) && !pieces.length && !marks && !/^[IVX]+\b/.test(choice_text);
-          const Word = crossed ? "s" : "span";
+          // the choice itself is the cell of the row: inside another element its size is not watched
+          const choice = <WholeChoice text={choice_text} pieces={pieces} />;
           return (
             <span key={letter} data-out={(out.includes(letter) && !failing) || undefined}>
               <b>{letter}</b>
-              <Word data-slant={(crossed && slanted(choice_text)) || undefined}>
-                <WholeChoice text={choice_text} pieces={pieces} />
-              </Word>
+              {crossed ? <s data-slant={slanted(choice_text) || undefined}>{choice}</s> : choice}
             </span>
           );
         }

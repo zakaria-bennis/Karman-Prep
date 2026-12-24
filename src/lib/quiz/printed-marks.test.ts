@@ -128,3 +128,10 @@ it("keeps the name of a planet whole", () => {
   expect(keptPieces("the planet K2-18b orbits")).toContain("K2-18b");
   expect(printedMarks("about 2.5 Ga ago")).toContain("2.5\u00a0Ga");
 });
+
+it("keeps a letter that is a name with its noun", () => {
+  expect(printedMarks("the mean of data set A is")).toContain("set\u00a0A");
+  expect(printedMarks("Statement I is true of set S.")).toBe("Statement\u00a0I is true of set S.");
+  for (const same of ["In class I read", "at noon A dog", "the BBC", "a set is"])
+    expect(printedMarks(same)).toBe(same);
+});

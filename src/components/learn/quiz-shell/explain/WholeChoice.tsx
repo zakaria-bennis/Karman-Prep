@@ -25,10 +25,15 @@ export function WholeChoice({ text, pieces }: { text: string; pieces: readonly P
       );
     measure();
     // the row is not shown on a computer, and has no size until it is
-    if (typeof ResizeObserver === "undefined") return;
-    const watch = new ResizeObserver(measure);
-    watch.observe(el);
-    return () => watch.disconnect();
+    let here = true;
+    // the first math of a page is measured before its letters have come
+    void document.fonts?.ready.then(() => here && measure());
+    const watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    watch?.observe(el);
+    return () => {
+      here = false;
+      watch?.disconnect();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the key holds all of the pieces
   }, [text, key]);
   return (

@@ -44,7 +44,12 @@ const wholeNames = (text: string): string =>
     // "LH 4"
     .replace(/\b(\p{Lu}{2,3}) (?=\d{1,3}(?![\d,]))/gu, "$1\u00a0")
     .replace(/\bet al\b/g, "et\u00a0al")
-    .replace(/\b([Cc]hoice) (?=[A-D]\b)/g, "$1\u00a0");
+    .replace(/\b([Cc]hoice) (?=[A-D]\b)/g, "$1\u00a0")
+    // "data set A", "statement I": a letter that is a name never stands alone on the next line
+    .replace(
+      /(?<=\b(?:[Dd]ata set|[Ss]tatement|[Aa]ngle|[Cc]ircle|[Ss]quare|[Tt]riangle|[Pp]oint|[Gg]roup|[Ss]ample|[Cc]ompany|[Pp]lan)) (?=[A-Z](?![\p{L}\p{N}'’]))/gu,
+      "\u00a0"
+    );
 
 /** Pieces that stay on one line although a browser may break them at their dash or hyphen: a dash stays with the
  *  word before it, and "x-intercept", "u-type", "U-238", "-ly", "24-ton" and "925–1125" are whole. */
