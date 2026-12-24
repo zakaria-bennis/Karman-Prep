@@ -330,7 +330,7 @@
       const fresh = new Intl.ListFormat("en").format(board.fresh);
       $("fresh-title").textContent = `${board.fresh.length} new scenes being made`;
       $("fresh").textContent =
-        `${fresh[0].toUpperCase()}${fresh.slice(1)}. ${board.ideas} more ideas are on the list, and every new scene is one more day before a student sees the same place again.`;
+        `${fresh[0].toUpperCase()}${fresh.slice(1)}. ${board.ideas} more ideas are on the list. Beaches, oceans, rainforests and unusual places come first.`;
       $("at").textContent = `Updated ${new Date(board.at).toLocaleString([], {
         weekday: "long",
         month: "long",
