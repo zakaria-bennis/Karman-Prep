@@ -11,6 +11,7 @@ The night: render it with a clear film (scene_kit.render(..., clear=True)) and s
 PLACE_STARS="<latitude>:<facing, degrees from north by east>:<sidereal hour, 0 to 24>[:<moonlit>[:<moon>]]"; the stars that
 really stand there are laid behind the land, clean at every leaf (camera.night_sky says what the last two do). PLACE_DUSK=1
 keeps the picture's own colours, for a sunset or dusk; without it camera.by_moon makes it a photograph taken by moonlight.
+PLACE_QUALITY=96 packs the two big pictures less hard than the usual 90 and 94.
 """
 import json
 import os
@@ -42,10 +43,10 @@ def held(c):
 
 def light_file(c, name, stars=False):
     c = held(camera.develop(c, 0.22 if name == "day" else 0))
-    top = float(max(np.percentile(c, 99.9), 1.0 if stars else 0.05))  # room for the bright stars, where there are any
+    top = float(max(np.percentile(c, 99.9), float(os.environ.get("PLACE_ROOM", 1.0)) if stars else 0.05))  # room for the bright stars, where there are any
     q = np.sqrt(np.clip(c / top, 0, 1)) + np.random.default_rng(1).uniform(-0.5, 0.5, c.shape) / 255
     whole = Image.fromarray((np.clip(q, 0, 1) * 255 + 0.5).astype("u1"))
-    whole.save(f"{out}/{name}.webp", quality=94 if name == "night" else 90, method=6, use_sharp_yuv=True)
+    whole.save(f"{out}/{name}.webp", quality=int(os.environ.get("PLACE_QUALITY", 94 if name == "night" else 90)), method=6, use_sharp_yuv=True)
     whole.resize((SMALL, round(SMALL * c.shape[0] / c.shape[1])), Image.LANCZOS).save(f"{out}/{name}-small.webp", quality=92 if name == "night" else 88, method=6, use_sharp_yuv=True)
     return top
 
