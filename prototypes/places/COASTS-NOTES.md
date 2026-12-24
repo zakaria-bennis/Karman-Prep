@@ -7,6 +7,7 @@ How sure a fresh helper was that ours is the computer picture, among five real p
 | black-sand | 1 | 96 | not run | pale scalloped shore, scree without stones, repeating sand |
 | black-sand | 2 | 93 | 90 | crags in lumps of one size, soft scree, flat light by night |
 | black-sand | 3 | 93 | 88 | soft scree between the crags, water with one size of ripple, a hard waterline without shallows |
+| sea-stacks | 1 | 97 | 96 | the firs (leafy columns without trunks), rock lumpy at one size, thin surf in the still, flat dry sand |
 
 In rounds 1 to 3 by day one of the five was a photograph of the same mountain; two helpers said that it made them surer.
 
@@ -18,3 +19,10 @@ In rounds 1 to 3 by day one of the five was a photograph of the same mountain; t
   smaller and fainter.
 - Shore: a band of wet sand and a thin film of water beyond the waterline; grass with dead stalks at its feet.
 - The dark scrap on the far shore is retouched in the finished files. Find what it is before the next render.
+
+## Sea stacks, second pass
+
+- Firs with trunks and layered branches, none of them alike; none standing as a column on the very tip.
+- Rock with beds, breaks and fallen blocks: scanned faces laid over the survey, as on the black sand.
+- Begin the film on a breaking wave (its third second), so that the still shows one.
+- Dry sand with ripples and drainage lines; stones in hollows of their own.

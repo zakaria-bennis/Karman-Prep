@@ -18,7 +18,6 @@ import sys
 
 import bpy
 import numpy as np
-from scipy.ndimage import gaussian_filter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, "places")]
@@ -59,6 +58,7 @@ def stone():
     lichen = p.sum("MULTIPLY", p.ramp(p.sum("ADD", up, p.sum("MULTIPLY", rough, 1.5)), 0.12, 0.50), p.ramp(p.sum("ADD", z, p.sum("MULTIPLY", rough, 9.0)), 5.0, 12.0))
     lichen = p.sum("MULTIPLY", lichen, p.ramp(p.scan("rock_face_03", "disp", 7, 1.3, True), 0.40, 0.62))
     face = p.mix(p.sum("MULTIPLY", lichen, 0.75), face, p.mix(1.0, turf, (1.15, 0.95, 0.55), "MULTIPLY"))
+    face = p.mix(1.0, face, (0.62, 0.62, 0.64), "MULTIPLY")  # dark rock, as it is on that coast
     # black and wet where the sea reaches, then a paler band of barnacles above it
     ragged = p.sum("ADD", z, p.sum("MULTIPLY", p.sum("SUBTRACT", big, 0.5), 3.0))
     wet = p.sum("SUBTRACT", 1.0, p.ramp(ragged, 1.6, 3.6))
@@ -91,7 +91,7 @@ for name, x, y, turn, cell in STAND:
     world = points @ np.array([[math.cos(a), math.sin(a), 0], [-math.sin(a), math.cos(a), 0], [0, 0, 1]], "f4") + np.array([x, y, 0], "f4")
     clouds.append(world[(world[:, 2] > -0.6) & (world[:, 2] < 3)])
     # where a tree could stand: the highest point of every few metres, if the ground round it is not too steep
-    key = np.floor(world[:, :2] / 1.7).astype(int)
+    key = np.floor(world[:, :2] / 1.25).astype(int)
     order = np.lexsort((world[:, 2], key[:, 1], key[:, 0]))
     w, key = world[order], key[order]
     last = np.r_[np.any(key[1:] != key[:-1], 1), True]
@@ -101,24 +101,31 @@ for name, x, y, turn, cell in STAND:
     tops.append(top[(top[:, 2] > 17) & (flat < 2.6)])
 tops = np.concatenate(tops)
 patch = land.roll(tops[:, 0], tops[:, 1], 37)
-tops = tops[rng.uniform(size=len(tops)) < np.clip(0.55 + 0.6 * patch, 0.05, 0.95)]
+tops = tops[rng.uniform(size=len(tops)) < np.clip(0.62 + 0.9 * patch, 0.06, 0.98)]
 near = np.hypot(tops[:, 0], tops[:, 1]) < 480
 for part, level in ((tops[near], 1), (tops[~near], 2)):
     if len(part):
         firs = kit.grab("fir_tree_01", [f"fir_tree_01_{k}_LOD{level}" for k in "abc"])
-        kit.scatter(f"firs {level}", firs, part - [0, 0, 1.3], rng.uniform(0.22, 0.48, len(part)) * np.clip(1 + 0.25 * land.roll(part[:, 0], part[:, 1], 23), 0.6, 1.5), [1, 1, 1], 0.10)["not_rock"] = True
+        kit.scatter(f"firs {level}", firs, part - [0, 0, 1.3], rng.uniform(0.16, 0.50, len(part)) * np.clip(1 + 0.25 * land.roll(part[:, 0], part[:, 1], 23), 0.6, 1.5), [1, 1, 1], 0.10)["not_rock"] = True
+for m in [m for m in bpy.data.materials if m.name.startswith("fir_tree") and m.use_nodes]:  # these firs are dark and salt-worn
+    tree = m.node_tree
+    for body in [n for n in tree.nodes if n.type == "BSDF_PRINCIPLED" and n.inputs["Base Color"].is_linked]:
+        darker = tree.nodes.new("ShaderNodeHueSaturation")
+        darker.inputs["Saturation"].default_value, darker.inputs["Value"].default_value = 0.72, 0.5
+        tree.links.new(body.inputs["Base Color"].links[0].from_socket, darker.inputs["Color"])
+        tree.links.new(darker.outputs[0], body.inputs["Base Color"])
 
 
 # ---- the beach: nearly level, so that a film of water lies on it
 def out_to(x, y):
     """How far out from the water's edge a place is: below 0 on the sand."""
-    return y - (17.5 + 0.10 * x + 1.5 * np.sin(x * 0.11 + 1.0) + 0.7 * land.roll(x, 0 * x, 46) + 0.25 * land.roll(x, 0 * x, 13))
+    return y - (26.5 + 0.02 * x + 0.7 * land.roll(x, 0 * x, 46) + 0.25 * land.roll(x, 0 * x, 13))
 
 
 def ground(x, y):
     d = out_to(x, y)
     under = -0.020 * d - 2.6 * (1 - np.exp(-np.maximum(d - 20, 0) / 60))
-    over = -0.012 * d + 0.006 * land.roll(x, y, 9) * np.clip(-d / 3, 0, 1) + 0.0012 * land.roll(x, y, 1.1)
+    over = -0.012 * d + 0.005 * land.roll(x, y, 11) * np.clip(-d / 3, 0, 1) + 0.0002 * land.roll(x, y, 1.1)
     return np.where(d > 0, under, over)
 
 
@@ -127,7 +134,7 @@ Y = np.repeat(ahead[:, None], 1000, 1)
 X = np.linspace(-1, 1, 1000)[None] * (ahead[:, None] * 0.62 + 4)
 d = out_to(X, Y)
 # how wet: a mirror near the sea, going to damp sand toward the feet, in tongues the last waves left
-film = np.clip(1.28 + d / 17 + 0.30 * land.roll(X, Y, 15) + 0.10 * land.roll(X, Y, 3.7), 0, 1)
+film = np.clip(1.24 + d / 25 + 0.30 * land.roll(X, Y, 15) + 0.10 * land.roll(X, Y, 3.7), 0, 1)
 beach = land.sheet("sand", X, Y, ground(X, Y), film=film)
 p = land.Paint("sand")
 close, wide = p.scan("damp_beach_sand", "diff", 2.4, 1.0), p.scan("coast_sand_02", "diff", 13, 0.4)
@@ -143,7 +150,7 @@ n.inputs["Distance"].default_value = 0.012
 p.put(p.sum("SUBTRACT", 1.0, p.sum("MULTIPLY", mirror, 0.965)), n.inputs["Strength"])
 p.put(relief, n.inputs["Height"])
 p.put(n.outputs[0], p.body.inputs["Normal"])
-beach.data.materials.append(p.finish(sand, p.mix(mirror, (0.62,) * 3, (0.045,) * 3)))
+beach.data.materials.append(p.finish(sand, p.mix(mirror, (0.62,) * 3, (0.085,) * 3)))
 floor = kit.mesh("floor", [(-9000, 200, -7), (9000, 200, -7), (9000, 60000, -12), (-9000, 60000, -12)], [(0, 1, 2, 3)])
 floor["not_rock"] = True
 floor.data.materials.append(p.m)
@@ -156,55 +163,27 @@ waves = sea.waves(((64, 0.16), (47, 0.12), (33, 0.08)), (0.10, -1.0), wind=0.012
 look = dict(shallow=(0.050, 0.095, 0.092), deep=(0.020, 0.052, 0.066), body=0.22, thick=0.5, airy=(0.30, 0.42, 0.42))
 water = Water([*clouds, shore], EYE, HALF, [0.0], waves, (-42, 46, 12, 78), kit.ASSETS, not fine, down=22, foam=dict(strong=3.0, reach=3.4, fade=0.24, churn=0.8), fine=(0.014, 0.06), look=look)
 
-# the surf: long low waves that break in lines along the beach, whole here and broken there, each trailing its lace
-LINES = ((3.4, 0.03, 4.2, 0.72, 0.035), (17, 0.16, 7.5, 0.46, -0.11), (52, 0.42, 12.0, 0.34, 0.16), (110, 0.60, 14.0, 0.24, -0.2))  # out, tall, trail, how often, how far askew: no two waves come in quite alike
-
-
-def surf(x, y):
-    """How much new foam there is, and how high the water stands, in the breaking lines."""
-    d, white, lift = out_to(x, y), 0, 0
-    for k, (off, tall, trail, often, askew) in enumerate(LINES):
-        line = off + askew * x + 0.34 * off * land.roll(x + 31 * k, 0 * x + 7 * k, 90 + 30 * k) + 0.09 * off * land.roll(x, 0 * x + 3 * k, 19)
-        swell = d - line  # the wave itself is smooth; only its foam is ragged
-        u = swell + 0.10 * math.sqrt(off) * (land.roll(x, y * 0.6 + 5 * k, 5.3) + 0.6 * land.roll(x, y * 0.6 + 9 * k, 1.9))
-        gate = np.clip((land.roll(x * 1.0 + 57 * k, 0 * x + 11 * k, 70 + 34 * k) + (often - 0.5) * 3.4) / 0.55, 0, 1)
-        front = np.clip(u / (0.10 + 0.02 * off) + 1, 0, 1)
-        # torn into lace: gaps between the pieces of a line, holes and threads inside each piece
-        torn = 0.62 + 0.42 * land.roll(x + 13 * k, y, 6.1) + 0.30 * land.roll(x, y * 1.6 + 5 * k, 2.3) + 0.24 * land.roll(x + 3 * k, y * 1.8, 0.8)
-        fresh = np.exp(-np.maximum(u, 0) / (trail * 0.15)) + 0.46 * np.exp(-np.maximum(u, 0) / trail)
-        white = np.maximum(white, np.minimum(gate * np.clip(torn, 0, 1.1) * front * fresh, 0.86))
-        lift = lift + tall * (0.35 + 0.65 * gate) * np.where(swell < 0, np.exp(-((swell / (0.8 + 0.05 * off)) ** 2)), np.exp(-((swell / (1.6 + 0.10 * off)) ** 2)))
-    return white, lift
-
-
-kept = dict(np.load(water.file(0.0)))
-kept["much"] = np.maximum(kept["much"].astype("f4"), surf(gx, gy)[0]).astype("f2")
-broken = f"{kit.ASSETS}/sea-stacks-surf.npz"
-np.savez(broken, **kept)
-water.file = lambda when: broken
-water.at(0.0)
+# the breaking waves themselves are filmed ones, laid in afterwards (sea-stacks-film.py); this is the light on the water
 co = np.empty(len(water.mesh.vertices) * 3, "f4")
 water.mesh.vertices.foreach_get("co", co)
 co = co.reshape(-1, 3)
-co[:, 2] += surf(water.x, water.y)[1] * np.clip(1.4 - water.y / 260, 0, 1)
-# at its edge the sea thins to nothing on the sand
-co[:, 2] = np.minimum(co[:, 2], np.maximum(out_to(water.x, water.y), -3) * 0.035 + 0.012 + surf(water.x, water.y)[1])
+co[:, 2] = np.minimum(co[:, 2], np.maximum(out_to(water.x, water.y), -3) * 0.035 + 0.012)  # it thins to nothing on the sand
 water.mesh.vertices.foreach_set("co", co.ravel())
 water.mesh.update()
 
 # pebbles and shell the tide has dropped, most of them small
 stones = importlib.import_module("heights-kit").boulders(0.35, 0.55, (0.95, 0.97, 1.0))
-n = 5200
+n = 2600
 q = np.stack([rng.uniform(-1, 1, n), rng.uniform(2.4, 24, n)], -1)
 q[:, 0] *= q[:, 1] * 0.6 + 1.5
-q = q[(out_to(q[:, 0], q[:, 1]) < -0.4) & (rng.uniform(size=n) < np.clip(0.15 + 0.5 * land.roll(q[:, 0], q[:, 1] * 2, 9), 0.02, 0.9))]
-size = 0.012 + 0.016 * rng.pareto(1.9, len(q)).clip(0, 9)
-kit.scatter("pebbles", stones, np.stack([q[:, 0], q[:, 1], ground(q[:, 0], q[:, 1]) - size * 0.12], -1), size, [1] * 5, 0.5)["not_rock"] = True
+q = q[(out_to(q[:, 0], q[:, 1]) < -0.4) & (rng.uniform(size=n) < np.clip(1.1 * land.roll(q[:, 0], q[:, 1] * 3, 7) - 0.35, 0.02, 0.9))]
+size = 0.007 + 0.010 * rng.pareto(2.2, len(q)).clip(0, 9)
+kit.scatter("pebbles", stones, np.stack([q[:, 0], q[:, 1], ground(q[:, 0], q[:, 1]) - size * 0.05], -1), size, [1] * 5, 0.5)["not_rock"] = True
 
 if light == "night":
-    land.stars(48.2, 262, 14.0, left=70, high=26, power=0.9)
+    land.stars(48.2, 262, 14.0, left=70, high=26, power=2.0)
 else:
-    land.sky("aristea_wreck_puresky", 104, 47, 3.0, (1, 0.93, 0.84), 0.62, 9.0, (0.96, 1.0, 1.06), 1.1)
-    land.sun(74, 30, 3.4)
+    land.sky("aristea_wreck_puresky", 104, 47, 3.0, (1, 0.93, 0.84), 0.62, 9.0, (0.95, 1.0, 1.03), 0.9)
+    land.sun(82, 26, 6.0)
 scene.view_layers[0].use_pass_object_index = True
 land.photograph(out, width, height, samples, EYE, PITCH, HALF, light == "night")
