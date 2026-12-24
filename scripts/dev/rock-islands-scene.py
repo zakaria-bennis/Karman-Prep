@@ -63,17 +63,20 @@ def dome(x, y, order=1):
     rounded = 1 - (1 - np.clip((inland - 2) / 105, 0, 1)) ** 2.2  # broad backs, no cones
     up_ = wall * smooth(-1, 5 + 5 * smooth(-0.3, 0.9, patches(x, y, 60, 10)), inland) + 46 * np.exp(0.30 * patches(x, y, 420, 11)) * rounded
     up_ = up_ * (1 + 0.22 * patches(x, y, 210, 3) + 0.20 * patches(x, y, 80, 4)) + (2.6 * patches(x, y, 31, 5) + 1.2 * patches(x, y, 12, 12)) * smooth(8, 30, inland)
+    # rain has fluted the rock and eaten holes in it; the sea has cut a notch all along its foot
+    bare = smooth(-2, 1, inland) * (1 - smooth(6, 16, inland))
+    up_ = up_ + bare * (1.7 * patches(x, y, 7.5, 13) + 1.1 * patches(x, y, 3.2, 14) + 0.6 * patches(x, y, 1.5, 15))
     return np.where(inland > -4, up_ - 3.0 * smooth(1, -4, inland), -8.0) + level(x, y)
 
 
 near.at = dome
 p = h.Paint("limestone")
-stone = p.mix(p.ramp(p.noise((9, 9, 22), 6, 0.68, 41), 0.32, 0.68), (0.075, 0.070, 0.058), (0.30, 0.285, 0.245))
-stone = p.mix(p.ramp(p.noise((2.2, 2.2, 30), 4, 0.7, 42), 0.50, 0.62), stone, (0.045, 0.045, 0.042))
-under = p.mix(p.ramp(p.noise(8, 5, 0.7, 43), 0.35, 0.65), (0.016, 0.032, 0.008), (0.040, 0.066, 0.016))
+stone = p.mix(p.ramp(p.noise((9, 9, 22), 6, 0.68, 41), 0.32, 0.68), (0.050, 0.048, 0.042), (0.27, 0.258, 0.225))
+stone = p.mix(p.ramp(p.noise((1.6, 1.6, 14), 5, 0.72, 42), 0.46, 0.58), stone, (0.045, 0.045, 0.042))
+under = p.mix(p.ramp(p.noise(8, 5, 0.7, 43), 0.35, 0.65), (0.010, 0.021, 0.006), (0.030, 0.052, 0.013))
 c = p.mix(p.number("green"), stone, under)
-p.finish(p.mix(p.number("wet"), c, (0.020, 0.020, 0.018)), p.sum("MULTIPLY", 2.2, p.noise(5, 6, 0.68, 44)), 0.9, 0.7)
-X, Y = fan(380, 9500, 2600, 2100, HALF, h.fine)
+p.finish(p.mix(p.number("wet"), c, (0.020, 0.020, 0.018)), p.sum("ADD", p.sum("MULTIPLY", 2.6, p.noise(4.5, 7, 0.70, 44)), p.sum("MULTIPLY", 1.5, p.ramp(p.noise((2.4, 2.4, 4), 4, 0.6, 45), 0.40, 0.56))), 0.92, 1.0, 1.0)
+X, Y = fan(380, 9500, 3600, 2900, HALF, h.fine)
 Z = dome(X, Y)
 rise = Z - level(X, Y)
 isle = h.sheet("islands", np.stack([X, Y, Z], -1), [("green", smooth(4, 13, rise + 5 * patches(X, Y, 14, 6))), ("wet", 1 - smooth(0.6, 2.4, rise))], keep=rise > -5)
@@ -82,7 +85,7 @@ isle.data.materials.append(p.m)
 if h.ONLY != "land":
 
     def wood(x, y, z):
-        return smooth(1.5, 7, near.look(shore, x, y, 3) + 3.5 * patches(x, y, 16, 6) + 2.5 * patches(x, y, 60, 10))
+        return smooth(1.5, 7, near.look(shore, x, y, 3) + 4.2 * patches(x, y, 12, 6) + 2.5 * patches(x, y, 60, 10))
 
     greens = ((0.040, 0.086, 0.017), (0.078, 0.128, 0.023), (0.105, 0.150, 0.030), (0.052, 0.096, 0.028), (0.090, 0.112, 0.024))
     dark = ((0.020, 0.048, 0.013), (0.032, 0.070, 0.017), (0.026, 0.056, 0.022))
@@ -93,7 +96,7 @@ if h.ONLY != "land":
         (h.canopy("narrow", dark, tall=10, wide=0.24, each=5, leaves=2800, leaf=0.25, deep=1.7), 10),
         (h.canopy("umbrella", greens, tall=11, wide=0.50, each=5, leaves=4200, leaf=0.28, deep=0.4, flat=0.45), 6),
         (h.canopy("bare", ((0.24, 0.22, 0.17),), tall=9, wide=0.32, each=3, leaves=160, leaf=0.2), 1.6),
-        (h.palms(((0.105, 0.150, 0.030), (0.070, 0.115, 0.024)), tall=12, each=8), 7),
+        (h.palms(((0.060, 0.092, 0.022), (0.042, 0.072, 0.018)), tall=11, each=8), 2.5),
     ]
     kinds = [t for some, _ in sorts for t in some]
     shares = [share / len(some) for some, share in sorts for _ in some]

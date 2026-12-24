@@ -240,16 +240,17 @@ def palms(colours, tall=26.0, each=6):
     for t in range(each):
         verts, faces = [], []
         for k in range(rng.integers(13, 19)):
-            turn, rise, long = 2.4 * k + rng.uniform(-0.2, 0.2), rng.uniform(-0.1, 1.1), rng.uniform(4.0, 5.6)
-            s = np.linspace(0, 1, 9)
-            out_, up = long * s * math.cos(rise * 0.8), long * (s * math.sin(rise) - 0.75 * s**2)
-            for sign in (-1, 1):  # two rows of leaflets, folded down from the rib
-                width = 0.75 * np.sin(np.pi * np.clip(s * 0.93 + 0.07, 0, 1)) ** 0.6 * sign
-                rib = np.stack([out_ * math.cos(turn), out_ * math.sin(turn), up + 0.96 * tall], -1)
-                rim = rib + np.stack([-math.sin(turn) * width, math.cos(turn) * width, -0.35 * np.abs(width)], -1)
-                n = len(verts)
-                verts += [*rib.tolist(), *rim.tolist()]
-                faces += [[n + j, n + j + 1, n + 10 + j, n + 9 + j] for j in range(8) if j % 4 != 3]
+            turn, rise, long = 2.4 * k + rng.uniform(-0.2, 0.2), rng.uniform(-0.35, 1.1), rng.uniform(3.4, 4.8)
+            s = np.linspace(0.12, 1, 17)  # a rib that bows over, and on both its sides narrow leaflets with air between them
+            out_, up = long * s * math.cos(rise * 0.8), long * (s * math.sin(rise) - 0.80 * s**2)
+            along, side = np.array([math.cos(turn), math.sin(turn), 0]), np.array([-math.sin(turn), math.cos(turn), 0])
+            rib = out_[:, None] * along + (up + 0.96 * tall)[:, None] * np.array([0, 0, 1])
+            for sign in (-1, 1):
+                reach = (0.95 * np.sin(np.pi * np.clip(s * 0.86 + 0.10, 0, 1)) ** 0.7 * rng.uniform(0.75, 1.1, 17))[:, None]
+                tip = rib + reach * (side * sign * 0.80 + along * 0.55) + reach * np.array([0, 0, -0.45]) * rng.uniform(0.6, 1.5, 17)[:, None]
+                n, thick = len(verts), along * 0.055
+                verts += np.stack([rib - thick, rib + thick, tip + thick * 0.4, tip - thick * 0.4], 1).reshape(-1, 3).tolist()
+                faces += [[n + 4 * j, n + 4 * j + 1, n + 4 * j + 2, n + 4 * j + 3] for j in range(17)]
         leaves, n, ring = len(faces), len(verts), np.arange(5) / 5 * math.tau
         for z in (0, 0.5, 0.97):
             verts += np.stack([np.cos(ring) * 0.17, np.sin(ring) * 0.17, np.full(5, z * tall)], -1).tolist()
