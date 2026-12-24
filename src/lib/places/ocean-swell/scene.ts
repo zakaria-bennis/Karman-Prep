@@ -15,9 +15,9 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float shade = noise(p / vec2(5200., 2600.) - vec2(DOWNWIND * uTime * .0016, -uTime * .0010)) * .65
               + noise(p / vec2(1500., 800.) - vec2(DOWNWIND * uTime * .0040, -uTime * .0022) + .3) * .35;
   light *= 1. - .34 * smoothstep(.46, .72, shade) * smoothstep(120., 900., far);
-  // the far waves go soft in the damp air over them, and the horizon with them
-  vec3 air = mix(mix(vec3(.044, .033, .025), vec3(.140, .080, .042), smoothstep(-.35, .50, dir.x)), vec3(.44, .44, .47), uLight);
-  return airlight(light, dir, min(far, 3200.), mix(4200., 3600., uLight), air);
+  // a clean horizon, as on a dry day: only a breath of the sky's own colour over the farthest waves
+  vec3 air = mix(mix(vec3(.060, .044, .032), vec3(.170, .100, .048), smoothstep(-.35, .50, dir.x)), vec3(.46, .47, .54), uLight);
+  return airlight(light, dir, min(far, 3200.), 16000., air);
 }
 `;
 

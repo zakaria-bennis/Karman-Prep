@@ -124,7 +124,7 @@ def feather(root, way, long, rise, droop, one, old, r):
     return q, own_, age_
 
 
-def palm(x, y, tall, lean, way, seed, crown=1.0):
+def palm(x, y, tall, lean, way, seed, crown=1.0, count=30, dead=0.2):
     """A palm at a place, `lean` metres from foot to head towards `way` (radians)."""
     r = np.random.default_rng(seed)
     d = np.array([math.cos(way), math.sin(way), 0.0])
@@ -139,12 +139,11 @@ def palm(x, y, tall, lean, way, seed, crown=1.0):
     scene.collection.objects.link(stem)
     head = spine(1.0)
     q, own_, age_ = [], [], []
-    count = 30
     for k in range(count):
         young = k / count  # the youngest stand up in the middle, the oldest hang
         b = k * 2.39996 + r.normal(0, 0.12)
         side = np.array([math.cos(b), math.sin(b), 0.0])
-        old = 0.0 if young > 0.2 else r.choice([0.3, 0.7, 0.95])
+        old = 0.0 if young > dead else r.choice([0.3, 0.7, 0.95])
         one = np.clip(0.30 + 0.45 * young + r.normal(0, 0.10), 0, 1)
         parts = feather(head + UP * 0.1 + side * 0.10, side, crown * r.uniform(3.9, 5.0) * (1 - 0.35 * max(young - 0.75, 0) / 0.25), 0.05 + 0.85 * young**1.4, 0.30 + 0.25 * r.uniform() + 0.25 * (young < 0.2), one, old, r)
         for a_, b_ in zip((q, own_, age_), parts):
@@ -157,43 +156,61 @@ def palm(x, y, tall, lean, way, seed, crown=1.0):
         bpy.context.object.data.materials.append(nut.m)
 
 
-# a grove along the lower edge and in the corners; the middle, where the cards lie, stays open sand and water
+# four palms on one side, no two of an age: an old one that has leaned over the beach for eighty years, a tall one behind it, one in
+# its prime, and a young one that has hardly a stem. The middle, where the cards lie, stays open sand and water
 low = -HIGH
-for k, (x, y, tall, lean, way) in enumerate((
-    (-27.5, low + 0.5, 11.5, 5.5, 1.15), (-21.0, low - 3.5, 13.5, 4.0, 1.6), (-31.0, low + 6.5, 10.0, 6.0, 0.55), (-14.5, low - 5.0, 9.0, 3.0, 1.9), (-25.0, low - 8.0, 12.0, 2.5, 1.2),
-    (20.5, low - 2.5, 12.5, 6.5, 1.75), (27.5, low + 1.5, 10.5, 5.5, 2.2), (31.5, low + 8.0, 12.0, 5.0, 2.7), (13.5, low - 5.5, 10.0, 3.0, 1.2), (25.5, low - 8.5, 13.0, 3.0, 1.9),
-    (2.0, low - 7.5, 9.5, 2.0, 1.4), (34.5, low + 1.0, 14.0, 3.5, 2.4), (-35.5, low + 0.0, 13.0, 3.5, 0.9), (-5.5, low - 9.0, 12.0, 2.5, 1.7),
+for k, (x, y, tall, lean, way, crown, count, dead) in enumerate((
+    (-29.0, low + 3.0, 10.5, 10.5, 0.62, 1.02, 25, 0.30),
+    (-33.5, low + 11.5, 15.0, 5.0, 0.25, 0.94, 21, 0.24),
+    (-19.5, low - 3.0, 9.0, 3.6, 1.25, 1.12, 32, 0.12),
+    (-12.0, low + 0.6, 2.2, 0.5, 2.1, 0.62, 11, 0.0),
 )):  # fmt: skip
-    palm(x, y, tall, lean, way, 100 + k, rng.uniform(0.9, 1.12))
+    palm(x, y, tall, lean, way, 100 + k, crown, count, dead)
 
 # fallen leaves, dry and brown, coconuts, a bleached trunk, beach grass and low bushes under the palms
 q, own_, age_ = [], [], []
-for _ in range(16):
-    x, y = rng.uniform(-WIDE, WIDE), rng.uniform(low - 2, low + 9)
+for k in range(13):
+    x, y = (rng.normal(-19, 6), rng.uniform(low - 1, low + 9)) if k < 10 else (rng.uniform(-5, WIDE), rng.uniform(low - 1, low + 4))
     b = rng.uniform(0, math.tau)
     parts = feather(np.array([x, y, float(ground(np.array([x]), np.array([y]))[0]) + 0.12]), np.array([math.cos(b), math.sin(b), 0]), rng.uniform(2.6, 4.2), 0.05, 0.075, rng.uniform(), rng.uniform(0.88, 1), rng)
     for a_, b_ in zip((q, own_, age_), parts):
         a_ += b_
 fallen = mesh("fallen leaves", q, leaf.m, own=own_, age=age_)
 scene.collection.objects.link(fallen)
-n = 60
-v = np.stack([rng.uniform(-WIDE, WIDE, n), rng.uniform(low - 2, low + 10, n)], -1)
+n = 26
+v = np.stack([rng.normal(-20, 5, n), rng.uniform(low - 1, low + 9, n)], -1)
 kit.scatter("husks", more.boulders(0.5, 0.35, (1.0, 0.8, 0.55)), np.stack([v[:, 0], v[:, 1], ground(v[:, 0], v[:, 1]) + 0.05], -1), rng.uniform(0.18, 0.3, n), [1] * 5, 0.6)
-n = 1600
-v = np.stack([rng.uniform(-WIDE * 1.1, WIDE * 1.1, n), low + rng.normal(9.5, 0.5, n) + 0.6 * np.sin(rng.uniform(0, 6, n))], -1)
-v[:, 1] = low + 8.6 + 0.8 * land.roll(v[:, 0], 0 * v[:, 0], 23) + rng.normal(0, 0.22, n)
-kit.scatter("wrack", more.boulders(0.4, 0.5, (0.8, 0.62, 0.42)), np.stack([v[:, 0], v[:, 1], ground(v[:, 0], v[:, 1])], -1), 0.02 + 0.03 * rng.pareto(2.2, n).clip(0, 5), [1] * 5, 0.6)
+
+# what the sea has left: a high line of dry bits from the last storm, and nearer the water the lines of the last tides, weed and
+# shells in bows as each wash laid them, thick here and gone there
+
+
+def line(y, n, bow, thin, seed):
+    r = np.random.default_rng(seed)
+    x = r.uniform(-WIDE * 1.1, WIDE * 1.1, n)
+    x = x[r.uniform(size=n) < np.clip(0.5 + 1.1 * land.roll(x + seed * 31, 0 * x, 9), 0.03, 1)]
+    at_ = y + bow * np.abs(np.sin(x / 5.3 + 1.7 * land.roll(x, 0 * x + seed, 17))) + 0.4 * bow * land.roll(x, 0 * x + seed, 6) + r.normal(0, thin, len(x))
+    return np.stack([x, at_, ground(x, at_)], -1), r
+
+
+v, r_ = line(low + 8.4, 1500, 1.0, 0.24, 1)
+kit.scatter("wrack", more.boulders(0.4, 0.5, (0.8, 0.62, 0.42)), v, 0.02 + 0.03 * r_.pareto(2.2, len(v)).clip(0, 5), [1] * 5, 0.6)
+for k, (y, n) in enumerate(((SHORE - 1.9, 2600), (SHORE - 3.4, 1500))):
+    v, r_ = line(y, n, 0.9, 0.13, 5 + k)
+    kit.scatter(f"weed {k}", more.boulders(0.35, 0.6, (0.62, 0.50, 0.24)), v, 0.018 + 0.022 * r_.pareto(2.4, len(v)).clip(0, 4), [1] * 5, 0.8)
+    v, r_ = line(y - 0.2, 260, 0.9, 0.5, 9 + k)
+    kit.scatter(f"shells {k}", more.boulders(0.2, 2.2, (1.0, 0.93, 0.84)), v, 0.02 + 0.016 * r_.pareto(3, len(v)).clip(0, 3), [1] * 5, 0.8)
 bush = kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD1" for k in "abcdef"])
 more.recolour(bush, 0.95, 0.9, (0.9, 1.0, 0.6))
 n = 900
 v = np.stack([rng.uniform(-WIDE * 1.2, WIDE * 1.2, n), rng.uniform(low - 9, low + 5, n)], -1)
-thick = np.clip(0.4 * land.roll(v[:, 0], v[:, 1], 12) + 0.35 - (v[:, 1] - low) / 6 + 0.55 * (np.abs(v[:, 0]) / WIDE) ** 2, 0, 1)
+thick = np.clip(0.9 * land.roll(v[:, 0], v[:, 1], 12) + 0.10 - (v[:, 1] - low) / 6 + 0.55 * (np.abs(v[:, 0]) / WIDE) ** 2, 0, 1)
 v = v[rng.uniform(size=n) < thick]
-kit.scatter("bushes", bush, np.stack([v[:, 0], v[:, 1], ground(v[:, 0], v[:, 1]) - 0.05], -1), rng.uniform(0.7, 1.8, len(v)), [1] * 6, 0.1)
+kit.scatter("bushes", bush, np.stack([v[:, 0], v[:, 1], ground(v[:, 0], v[:, 1]) - 0.05], -1), 0.45 + 0.45 * rng.pareto(1.8, len(v)).clip(0, 4.5), [1] * 6, 0.1)
 blades = more.grasses()
 n = 26000
 v = np.stack([rng.uniform(-WIDE * 1.2, WIDE * 1.2, n), rng.uniform(low - 6, low + 7, n)], -1)
-thick = np.clip(0.55 * land.roll(v[:, 0], v[:, 1], 6) + 0.10 - (v[:, 1] - low) / 9 + 0.5 * (np.abs(v[:, 0]) / WIDE) ** 2, 0, 1)
+thick = np.clip(1.1 * land.roll(v[:, 0], v[:, 1], 6) - 0.10 - (v[:, 1] - low) / 9 + 0.5 * (np.abs(v[:, 0]) / WIDE) ** 2, 0, 1)
 v = v[rng.uniform(size=n) < thick]
 kit.scatter("beach grass", blades, np.stack([v[:, 0], v[:, 1], ground(v[:, 0], v[:, 1])], -1), rng.uniform(1.2, 2.6, len(v)), [1] * len(blades), 0.2)
 trunk = kit.grab("dead_tree_trunk", [o for o in ["dead_tree_trunk"]])[0]
@@ -202,7 +219,7 @@ scene.collection.objects.link(trunk)
 
 if light == "night":
     land.sky("belfast_sunset_puresky", 118, 4, 0.10, (1, 0.46, 0.20), 0.080, 40.0, (1.0, 0.80, 1.16), 1.12)
-    land.sun(118, 9, 1.6)  # the last of it, along the beach: every ripple of the sand has a shadow, and the palms long ones
+    land.sun(118, 9, 2.6)  # the last of it, along the beach: every ripple of the sand has a shadow, and the palms long ones
 else:
     land.sky("kloofendal_48d_partly_cloudy_puresky", 150, 50, 6.0, (1, 0.94, 0.84), 0.75, 14.0)
     land.sun(148, 44)  # from the lower left: the shadows reach up the beach towards the water

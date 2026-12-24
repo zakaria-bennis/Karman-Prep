@@ -75,30 +75,28 @@ def cut(clip, folder):
     os.remove(f"{folder}/all.npy")
 
 
-# the water of each light: what one sees down into, what it mirrors, and how bright that is
-WATER = {
-    "day": ((0.007, 0.040, 0.034), (0.36, 0.46, 0.50)),
-    "night": ((0.0045, 0.0100, 0.0095), (0.150, 0.094, 0.056)),
-}
-
-
 def sea(c, light):
-    """One picture of the film (0 to 1, as filmed) in the light of our sky. What the film knows is how each slope of water
-    leans: the steep ones let us look into the sea, the flat ones mirror the sky. Both get our colours."""
+    """One picture of the film (0 to 1, as filmed) in the light of our sky: its own colours, leaned toward ours and no more.
+    (Painted anew by brightness alone, the same water was called a render by four of four.) The sun is off to the right, so
+    the sea shines more that way, as the sky over it does."""
     h, w = c.shape[:2]
-    gray = (np.maximum(c, 0) ** 2.2 @ camera.LUMA)[..., None]
-    mirror = np.clip((gray - 0.055) / 0.40, 0, 1.4) ** 1.3
-    deep, bright = (np.array(v, "f4") for v in WATER[light])
-    if light == "night":  # the bright side of the evening is on the right
-        x = np.linspace(-1, 1, w, dtype="f4")[None, :, None]
-        bright = bright * (1.0 + 0.45 * x)
-    return deep * (0.6 + 2.2 * np.minimum(gray, 0.2) / 0.1 * 0.4) * (1 - np.minimum(mirror, 1)) + bright * mirror
+    c = np.maximum(cv2.GaussianBlur(c.astype("f4"), (0, 0), 0.7 * w / W), 0) ** 2.2
+    gray = (c @ camera.LUMA)[..., None]
+    x = np.linspace(-1, 1, w, dtype="f4")[None, :, None]
+    shine = np.clip((gray - 0.12) / 0.35, 0, 1)
+    c = gray + (c - gray) * 0.85
+    if light == "day":
+        tint = np.array((0.80, 1.05, 0.93), "f4") * (1 - shine) + np.array((1.04, 0.98, 0.95), "f4") * shine
+        return c * tint * (0.90 + shine * (0.22 + 0.42 * x))
+    low, high = np.array((0.70, 1.02, 0.92), "f4"), np.array((1.42, 0.92, 0.55), "f4")
+    c = (gray + (c - gray) * 0.4) * (low * (1 - shine) + high * shine)
+    return c * (0.20 + 0.10 * np.clip(x + 0.2, 0, 1.2) ** 1.5 * (0.5 + 2.2 * shine))
 
 
 SKIES = {
     # the sky, where its sun goes (degrees to the right), the brightest it may be, its colour, how strong its colours
     # are, and how much taller it is drawn
-    "day": ("kloofendal_48d_partly_cloudy_puresky", 118.0, 9.0, (0.98, 1.0, 1.0), 1.0, 1.0),
+    "day": ("kloofendal_48d_partly_cloudy_puresky", 46.0, 9.0, (0.98, 1.0, 1.0), 1.0, 1.0),
     "night": ("scythian_tombs_puresky", 34.0, 5.0, (1.08, 0.94, 0.80), 1.15, 1.15),
 }
 DIM = {"day": 0.52, "night": 0.066}
@@ -188,10 +186,7 @@ def picture_of(folder, k):
 def lay(folder, light, out, mask):
     c = seen(light, *panorama(light), *directions()).astype("f4") * DIM[light]
     c[LINE:] = sea(picture_of(folder, 0), light)
-    # the horizon of a real sea is never a knife's edge: the farthest wave tops are half air. Never above it, where the
-    # page counts all as sky
-    for k, share in enumerate((0.75, 0.5, 0.3, 0.15)):
-        c[LINE + k] = c[LINE + k] * (1 - share) + c[LINE - 1] * share
+    c[LINE] = c[LINE] * 0.6 + c[LINE - 1] * 0.4  # no knife's edge, and never above it, where the page counts all as sky
     x, z = np.meshgrid((np.arange(W) + 0.5 - W / 2) / LENS, (H / 2 - np.arange(H) - 0.5) / LENS)
     t = np.radians(PITCH)
     ahead, up = np.cos(t) - np.sin(t) * z, np.sin(t) + np.cos(t) * z

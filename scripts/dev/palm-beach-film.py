@@ -120,6 +120,14 @@ def lay(folder, given, out, mask, bright, night=False):
     wash = np.clip(both[0] / np.maximum(both[1], 1e-5) / np.maximum(own, 1e-4), 0.5, 1.6)
     there = np.clip(blur(rim[..., 0], 60 * k) * 2.2, 0, 1)[..., None]
     ours = np.where(near, ours * (1 + there * (wash - 1)), ours)
+    # above the highest wash the sand is still wet from the waves before: dark, in bows of its own, dry again a few steps up
+    edge_ = np.array([np.argwhere(wet[:, x] > 0.5).max() for x in range(w)], "f4")
+    x = np.arange(w) / k
+    bows = 1 + 0.55 * np.abs(np.sin(x / 210 + 1.3 * np.sin(x / 530))) + 0.25 * np.sin(x / 91 + 2)
+    up = (np.arange(h)[:, None] - gaussian_filter1d(edge_, 14 * k)[None]) / (40 * k * bows[None])
+    damp = np.clip(1.25 - up, 0, 1) ** 0.8 * (up > -3) * on
+    damp = blur(damp.astype("f4"), 2.2 * k)[..., None]
+    ours = ours * (1 - damp * np.array((0.30, 0.33, 0.35), "f4"))
     done = ours * (1 - share[..., None]) + laid * share[..., None]
     done = done * bright
     gain = soft * bright
