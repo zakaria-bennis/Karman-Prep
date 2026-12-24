@@ -43,8 +43,12 @@ export type Stop = {
   rows?: number[];
   /** The figure as it stands at this stop. */
   figure?: number;
-  /** A sentence set under the passage to hold against it: one the transition in hand would suit. */
-  beside?: { head: string; says: string };
+  /** What the step does, in a few words, before it is explained: "Rule out continuing". */
+  lead?: string;
+  /** The choices ruled out so far, by letter. */
+  out?: string[];
+  /** The class each choice belongs to, at the end of its row; here a choice can get its subclass. */
+  classes?: Record<string, string>;
 };
 
 export type Lesson = {
@@ -54,8 +58,8 @@ export type Lesson = {
   sample: LayoutSample;
   /** The passage a paragraph at a time. */
   passage?: Piece[][];
-  /** What each choice is for, said at the end of its row. */
-  jobs?: Record<string, string>;
+  /** The class each choice belongs to (transitions), until a step says more. */
+  classes?: Record<string, string>;
   /** Why each wrong choice is wrong, by its letter; `at` is what it lights. */
   wrong: Record<string, { say: string; at?: Omit<Stop, "say"> }>;
   stops: Stop[];
@@ -138,6 +142,90 @@ const LANTERNS: Lesson = {
   next: "In a phrase such as “a string of lanterns” or “a box of tools,” the subject is the noun before “of,” not the noun after “of.”",
 };
 
+/** The question it opens from the transition sample: here the two left over are both continuing. */
+const CACTUS: Lesson = {
+  name: "Transition",
+  sample: bare({
+    title: "Desert roots",
+    subject: "reading",
+    skill: "rw-transitions-adding-on",
+    text: "Which choice completes the text with the most logical transition?",
+    extra: {
+      passage:
+        "Many desert plants have roots that catch rainwater before the water sinks out of reach. ______ the saguaro cactus of the Sonoran Desert spreads most of its roots only a few inches below the surface.",
+    },
+    choices: ["However,", "For example,", "As a result,", "Likewise,"],
+    correct: "B",
+    picked: "D",
+  }),
+  classes: { A: "contrasting", B: "continuing", C: "cause and effect", D: "continuing" },
+  passage: [
+    [
+      { id: "many", t: "Many desert plants" },
+      { t: " have roots that " },
+      { id: "catch", t: "catch rainwater before the water sinks out of reach" },
+      { t: ". " },
+      { blank: true },
+      { t: " " },
+      { id: "one", t: "the saguaro cactus of the Sonoran Desert" },
+      { t: " spreads most of its roots " },
+      { id: "near", t: "only a few inches below the surface" },
+      { t: "." },
+    ],
+  ],
+  wrong: {
+    A: {
+      say: "“However” is a contrasting transition, so the second sentence would have to go against the first. Rain wets the top of the soil first, so roots “only a few inches below the surface” can catch rainwater early. The second sentence supports the first.",
+      at: { lit: ["catch", "near"], fill: "However," },
+    },
+    C: {
+      say: "“As a result” is a cause-and-effect transition, so the first sentence would have to cause the second. The roots of other desert plants do not make the saguaro cactus grow shallow roots.",
+      at: { lit: ["many", "one", "near"], fill: "As a result," },
+    },
+    D: {
+      say: "“Likewise” belongs to the right class, continuing, but to the wrong subclass. “Likewise” adds a separate, similar case, but the saguaro cactus is one of the “many desert plants” already mentioned.",
+      at: {
+        lit: ["many", "one"],
+        fill: "Likewise,",
+        classes: { D: "continuing: similar case" },
+      },
+    },
+  },
+  stops: [
+    {
+      lead: "Sort the choices by class",
+      say: "“However” is contrasting, and “as a result” shows cause and effect. “For example” and “likewise” are both continuing.",
+    },
+    {
+      lead: "Rule out contrasting",
+      say: "A contrasting transition needs a second sentence that differs from the first sentence or goes against that sentence. Rain wets the top of the soil first, so roots “only a few inches below the surface” can “catch rainwater before the water sinks.” The second sentence supports the first, so “however” is out.",
+      lit: ["catch", "near"],
+      out: ["A"],
+    },
+    {
+      lead: "Rule out cause and effect",
+      say: "“As a result” needs the first sentence to cause the second. The roots of other desert plants do not make the saguaro cactus grow roots “only a few inches below the surface,” so “as a result” is out.",
+      lit: ["many", "one", "near"],
+      out: ["A", "C"],
+    },
+    {
+      lead: "Choose between the two continuing transitions",
+      say: "“Likewise” adds a separate, similar case, while “for example” gives one case of a general statement. The saguaro cactus is one of the “many desert plants,” not a separate case, so “for example” is correct.",
+      lit: ["many", "one"],
+      fill: "For example,",
+      out: ["A", "C", "D"],
+      classes: { B: "continuing: example", D: "continuing: similar case" },
+    },
+  ],
+  next: "When “for example” and “likewise” are both left, check whether the second sentence gives one case of the first sentence or a separate, similar case.",
+  meanings: {
+    "However,": "Used to introduce an idea that goes against the one before.",
+    "For example,": "Used to introduce one case of a general statement.",
+    "As a result,": "Because of what was just said.",
+    "Likewise,": "In a similar way.",
+  },
+};
+
 export const LESSONS: Record<Sample, Lesson> = {
   grammar: {
     twin: LANTERNS,
@@ -204,18 +292,25 @@ export const LESSONS: Record<Sample, Lesson> = {
   },
 
   transition: {
+    twin: CACTUS,
     name: "Transition",
     sample: bare(cello),
+    classes: {
+      A: "cause and effect",
+      B: "contrasting",
+      C: "continuing",
+      D: "contrasting",
+    },
     passage: [
       [
         {
-          t: "When the cellist Odile Marchetti bought her instrument in 2009, a crack ran the length of its back. ",
+          t: "When the cellist Odile Marchetti bought her instrument in 2009, a crack ran the length of its back. Two repair shops told her that it was ",
         },
-        { id: "past", t: "Two repair shops told her that it was past saving." },
-        { t: " " },
+        { id: "past", t: "past saving" },
+        { t: ". " },
         { blank: true },
-        { t: " she has played that " },
-        { id: "same", t: "same cello" },
+        { t: " she has played " },
+        { id: "same", t: "that same cello" },
         { t: " in " },
         { id: "played", t: "more than four hundred concerts" },
         { t: " since then." },
@@ -223,34 +318,49 @@ export const LESSONS: Record<Sample, Lesson> = {
     ],
     wrong: {
       A: {
-        say: "“As a result” introduces an effect of what the previous sentence describes. The repair shops' judgment did not cause Marchetti to play the cello in more than four hundred concerts.",
-        at: { lit: ["past"], fill: "As a result," },
+        say: "“As a result” is a cause-and-effect transition, so the first idea would have to cause the second. Hearing that the cello was “past saving” gave Marchetti a reason to stop playing the cello, not a reason to play more than four hundred concerts.",
+        at: { lit: ["past", "played"], fill: "As a result," },
       },
       C: {
-        say: "“Likewise” introduces an idea that is similar to the previous one. The repair shops said that the cello could not be saved, while the four hundred concerts show that the cello still worked, so the two ideas conflict.",
+        say: "“Likewise” is a continuing transition, so the two ideas would have to agree. The repair shops called the cello “past saving,” but more than four hundred concerts show that the cello still works, so the two ideas disagree.",
         at: { lit: ["past", "played"], fill: "Likewise," },
       },
       D: {
-        say: "“By contrast” sets two subjects or situations side by side to show how they differ. The last sentence does not compare the cello with anything else. The sentence tells what Marchetti did with that same cello despite the repair shops' judgment.",
-        at: { lit: ["same"], fill: "By contrast," },
+        say: "“By contrast” belongs to the right class, contrasting, but to the wrong subclass. “By contrast” compares two separate subjects or situations, but this passage follows one cello, “that same cello.” The concerts happened despite the repair shops' judgment, not in comparison with another cello.",
+        at: {
+          lit: ["past", "same", "played"],
+          fill: "By contrast,",
+          classes: { D: "contrasting: comparison" },
+        },
       },
     },
     stops: [
       {
-        say: "Start with the sentence before the blank, which says that two repair shops called the cello “past saving.” After a judgment like that, a reader would expect Marchetti to stop playing the cello.",
-        lit: ["past"],
+        lead: "Sort the choices by class",
+        say: "“As a result” shows cause and effect, and “likewise” is continuing. “Even so” and “by contrast” are both contrasting.",
       },
       {
-        say: "The sentence after the blank says that Marchetti has played the same cello in more than four hundred concerts. Those concerts are the opposite of what the reader expected.",
-        lit: ["played"],
-      },
-      {
-        say: "The blank needs a transition that introduces an unexpected outcome. “Even so” means “despite what was just said,” which is exactly how the concerts relate to the repair shops' judgment.",
+        lead: "Rule out continuing",
+        say: "A continuing transition needs two ideas that agree. The repair shops said that the cello was “past saving,” but “more than four hundred concerts” show that the cello still works, so “likewise” is out.",
         lit: ["past", "played"],
+        out: ["C"],
+      },
+      {
+        lead: "Rule out cause and effect",
+        say: "“As a result” needs the first idea to cause the second. Hearing that a cello is “past saving” is a reason to stop playing the cello, not a reason to play “more than four hundred concerts,” so “as a result” is out.",
+        lit: ["past", "played"],
+        out: ["A", "C"],
+      },
+      {
+        lead: "Choose between the two contrasting transitions",
+        say: "“By contrast” compares two separate subjects or situations, while “even so” means “despite what was just said.” The passage follows one cello, “that same cello,” instead of comparing two. Marchetti played “more than four hundred concerts” despite hearing that the cello was “past saving,” so “even so” is correct.",
+        lit: ["past", "same", "played"],
         fill: "Even so,",
+        out: ["A", "C", "D"],
+        classes: { B: "contrasting: unexpected", D: "contrasting: comparison" },
       },
     ],
-    next: "Before reading the choices, decide whether the sentence after the blank adds to, results from, or goes against the sentence before the blank.",
+    next: "Use evidence from the passage to rule out a whole class of transitions at once. If two choices from the same class are left, look for the detail that fits only one subclass.",
     meanings: {
       "As a result,": "Because of what was just said.",
       "Even so,": "Despite what was just said.",

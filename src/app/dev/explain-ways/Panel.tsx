@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { useState } from "react";
 import MathText from "@/components/learn/MathText";
 import { CalculatorWalk } from "@/components/learn/quiz-shell/explain/CalculatorWalk";
+import { useShellMotion } from "@/components/learn/quiz-shell/motion";
 import { AgainCard } from "./icons";
 import styles from "./panel.module.css";
 import type { Way } from "./use-way";
@@ -71,7 +72,23 @@ function Why({ way }: { way: Way }) {
   );
 }
 
+/** On a phone the choices are out of sight while this is read: what is left of them, in a line. */
+function Left({ way, out }: { way: Way; out: string[] }) {
+  return (
+    <span className={styles.left}>
+      {way.lesson.sample.choices.map((c, i) =>
+        out.includes("ABCD"[i]) ? (
+          <s key={c}>{c.replace(/,$/, "")}</s>
+        ) : (
+          <b key={c}>{c.replace(/,$/, "")}</b>
+        )
+      )}
+    </span>
+  );
+}
+
 function Solve({ way }: { way: Way }) {
+  const { reduced } = useShellMotion();
   const { stops } = way.lesson;
   const math = stops.some((s) => s.math);
   return (
@@ -87,7 +104,14 @@ function Solve({ way }: { way: Way }) {
               className={styles.part}
               data-tone="good"
               aria-pressed={way.stop === i + 1}
-              onClick={() => way.go(i + 1)}
+              onClick={(e) => {
+                way.go(i + 1);
+                // the whole step is read, so it comes clear of the fade at the foot
+                e.currentTarget.scrollIntoView({
+                  block: "nearest",
+                  behavior: reduced ? "auto" : "smooth",
+                });
+              }}
             >
               {s.math && (
                 <span className={styles.math}>
@@ -95,8 +119,10 @@ function Solve({ way }: { way: Way }) {
                 </span>
               )}
               <span>
+                {s.lead && <b className={styles.lead}>{s.lead}</b>}
                 <MathText text={s.say} />
               </span>
+              {s.out && <Left way={way} out={s.out} />}
             </button>
           </li>
         ))}

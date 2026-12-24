@@ -1,6 +1,6 @@
 "use client";
 // What the part of the explanation in hand does to the question itself: words light or gray out, the
-// blank fills, a sentence is set beside the passage's own, and the figure is built.
+// blank fills, and the figure is built.
 import { motion } from "framer-motion";
 import MathText from "@/components/learn/MathText";
 import { useShellMotion } from "@/components/learn/quiz-shell/motion";
@@ -50,31 +50,11 @@ export function Passage({ way, className }: { way: Way; className: string }) {
   const { passage = [], stops } = way.lesson;
   // room for the labels is kept from the start, so no line moves when one appears
   const labeled = stops.some((s) => s.labels);
-  const { beside } = way.now;
-  return (
-    <>
-      {passage.map((pieces, i) => (
-        <p key={i} className={className} data-labeled={labeled || undefined}>
-          <Pieces way={way} pieces={pieces} />
-        </p>
-      ))}
-      {beside && (
-        <motion.div
-          key={beside.says}
-          className={styles.beside}
-          data-beside
-          data-tone={way.bad ? "bad" : "good"}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.3, ease: EASE }}
-          aria-live="polite"
-        >
-          <b>{beside.head}</b>
-          <p className={className}>{beside.says}</p>
-        </motion.div>
-      )}
-    </>
-  );
+  return passage.map((pieces, i) => (
+    <p key={i} className={className} data-labeled={labeled || undefined}>
+      <Pieces way={way} pieces={pieces} />
+    </p>
+  ));
 }
 
 // The board, 15 to an inch: the height is 9, so half the base is 5.2; the student's own slip makes it 15.6.
