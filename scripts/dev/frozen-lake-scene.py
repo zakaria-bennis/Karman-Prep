@@ -37,7 +37,7 @@ stands = t.photographed("stmary", land)  # where trees stand, by an aerial photo
 
 def wood(x, y, z):
     """And on the steep dark bands low on the slopes, where the photograph has only shade: trees hold on there too."""
-    steep = np.interp(t.slope(land, x, y, 12), (30, 40, 56, 64), (0.0, 0.75, 0.6, 0.0)) * np.interp(z, (10, 40, 330, 460), (0, 1, 1, 0))
+    steep = np.interp(t.slope(land, x, y, 12), (28, 38, 58, 68), (0.0, 0.9, 0.8, 0.1)) * np.interp(z, (10, 40, 330, 460), (0, 1, 1, 0))
     return np.where(z < 2.0, 0, np.maximum(stands(x, y), steep))
 
 
@@ -71,6 +71,8 @@ def deep(x, y):
     """How thick the snow lies on the ice, in metres; under zero the ice is bare."""
     d = 0.42 * w.lay(packed, x + 45.3, y + 36.0, 64, 4.72) + 0.02 * w.lay(drifts, x, y, 41, 2.0, 2.0) + 0.12 * w.lay(packed, x + 54.3, y + 36.0, 17, 4.92)
     d = d + 0.034 * w.lay(ripple, x, y, 19.0, 0.12, 2.6) + 0.004 * w.lay(ripple, x + 3, y, 4.6, 0.3, 2.0) + 0.005 * w.lay(ridge, x, y, 2.0)
+    # its edge is drawn out along the wind in thin tongues, and tracks of blown grains cross the bare ice
+    d = d + 0.030 * w.lay(ripple, x + 6, y + 2, 7.0, 0.12, 7.0) + 0.016 * w.lay(drifts, x + 1, y + 8, 5.2, 0.16, 5.0)
     for bx, by, size, _ in BOULDERS:  # the wind packs it round every boulder and draws it out behind
         away, side = (x - bx) / size, (y - by) / size
         d = d + 0.16 * size * np.exp(-(np.where(away > 0, away / 2.6, away / 0.9) ** 2) - (side / 0.75) ** 2)
@@ -84,7 +86,7 @@ x = across * (y * 0.75 + 1.5)
 d = deep(x, y)
 floor = w.sheet("ice", x, y, np.maximum(d, 0) ** 1.15 * 0.9, [("deep", d)])
 p = w.Paint("ice")
-snow = p.ramp(p.sum("ADD", p.number("deep"), p.sum("MULTIPLY", p.sum("SUBTRACT", p.scan("snow_02", "height", 0.9), 0.5), 0.03)), (0.0, 0.0), (0.018, 1.0))
+snow = p.ramp(p.sum("ADD", p.number("deep"), p.sum("MULTIPLY", p.sum("SUBTRACT", p.scan("snow_02", "height", 0.9), 0.5), 0.03)), (-0.006, 0.0), (0.040, 1.0))
 # three scans of cracked ice at different sizes and turns, so that no plate is met twice
 wide = p.scan("Ice003", "colour", 17.0, 1.3, False)
 which = p.ramp(p.scan("snow_field_aerial", "height", 23.0, 2.0, False), (0.40, 0.0), (0.52, 1.0))
@@ -116,7 +118,7 @@ if light == "night":
     w.deepen_sky(1.0, 1.0, (0.62, 0.90, 1.14))  # the shade is lit by the blue sky
     w.air(48000, (0.017, 0.038, 0.068))
 else:
-    kit.sky("kloppenheim_06_puresky", -80, 11, 8.0, (1, 0.71, 0.42), 0.36)
+    kit.sky("kloppenheim_06_puresky", -80, 11, 6.6, (1, 0.71, 0.42), 0.36)
     w.one_sun(2.2)
     w.air(60000, (0.27, 0.41, 0.64), (0.78, 0.62, 0.48), -62)
 kit.bpy.context.scene.cycles.sample_clamp_indirect = 6

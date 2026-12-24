@@ -87,7 +87,7 @@ def clusters(seed=3, many=5, size=0.0165):
     """Bunches of three to six open flowers and a bud or two on their stalks, as the Yoshino cherry carries them before its
     leaves come."""
     r = np.random.default_rng(seed)
-    mats = [petal_paint("petals", (0.93, 0.865, 0.885), (0.86, 0.60, 0.67)), petal_paint("buds", (0.84, 0.56, 0.63), (0.52, 0.24, 0.26)), petal_paint("stalks", (0.20, 0.19, 0.07), (0.20, 0.11, 0.05))]
+    mats = [petal_paint("petals", (0.94, 0.905, 0.915), (0.88, 0.68, 0.735)), petal_paint("buds", (0.84, 0.56, 0.63), (0.52, 0.24, 0.26)), petal_paint("stalks", (0.20, 0.19, 0.07), (0.20, 0.11, 0.05))]
     out = []
     for k in range(many):
         b = Build()
@@ -117,7 +117,7 @@ def clusters(seed=3, many=5, size=0.0165):
 
 def fallen(seed=5):
     """Single petals, as they lie on the grass and on the water."""
-    r, m, out = np.random.default_rng(seed), petal_paint("fallen", (0.91, 0.84, 0.86), (0.84, 0.64, 0.70)), []
+    r, m, out = np.random.default_rng(seed), petal_paint("fallen", (0.93, 0.89, 0.90), (0.88, 0.74, 0.785)), []
     for _ in range(4):
         b = Build()
         b.add(*petal(r, 0.0078, 0.0155, r.uniform(0.0, 0.25)), 0)
