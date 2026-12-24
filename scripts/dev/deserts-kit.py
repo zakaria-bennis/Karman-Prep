@@ -35,6 +35,8 @@ LANDS = {
     "white-sands-near": (["13_x38y364_NM_WhiteSandsNM_2020_D20", "13_x37y364_NM_WhiteSandsNM_2020_D20"], 379000, 3630800, 380700, 3632300, 1),
     "white-sands-wide": (["n33w107", "n34w107"], 320000, 3596000, 384000, 3668000, 15),
     "desert-bloom": (["S30E017", "S30E018"], 770000, 6683000, 820000, 6730000, 25),
+    "hot-spring": ([f"12_x{e}y{n}_WY_YellowstoneNP_2020_D20" for e in (50, 51, 52) for n in (493, 494)], 506000, 4924000, 522000, 4936000, 4),
+    "hot-spring-near": (["12_x51y494_WY_YellowstoneNP_2020_D20", "12_x51y493_WY_YellowstoneNP_2020_D20"], 512000, 4929600, 514000, 4931600, 1),
     "red-arches": ([f"12_x{e}y{n}_UT_WestEast_B22" for e in (59, 60) for n in (425, 426)], 596000, 4242000, 609000, 4256000, 5),
     "red-arches-near": ([f"12_x{e}y425_UT_WestEast_B22" for e in (59, 60)], 599300, 4247300, 602700, 4249990, 2),
     "red-arches-wide": (["n39w110"], 590000, 4215000, 650000, 4290000, 30),

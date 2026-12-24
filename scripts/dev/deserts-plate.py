@@ -45,15 +45,15 @@ every_star = camera.stars
 def stars_by_moon(*view, **more):
     """A desert's moon is bright, and its stars are few: the faint ones sink into the lit air, those anyone knows by
     name stand out and spread a little in the lens, and between them lies every size there is."""
-    steps = (2.2, 3.0, 3.8, 4.8, 6.0, 8.2)
+    steps = (2.2, 3.0, 3.8, 4.8, 6.0, 7.2, 9.3)
     upto = [every_star(*view, **more | {"faintest": f}) for f in steps]
     wide, whole = view[0] / 2560, 0
-    for k, (spread, strength) in enumerate(((1.0, 1.5), (0.8, 1.35), (0.62, 1.15), (0.45, 0.9), (0.3, 0.55), (0, 0.24))):
+    for k, (spread, strength) in enumerate(((1.25, 2.1), (1.0, 1.7), (0.75, 1.4), (0.55, 1.05), (0.4, 0.75), (0.3, 0.55), (0, 0.42))):
         these = upto[k] - (upto[k - 1] if k else 0)
         whole = whole + strength * (gaussian_filter(these, (spread * wide, spread * wide, 0)) if spread else these)
-        if k < 2:  # and the brightest have a faint skirt
-            whole = whole + 0.16 * gaussian_filter(these, (2.6 * wide, 2.6 * wide, 0))
-    return whole
+        if k < 3:  # and the brightest have a faint skirt
+            whole = whole + 0.22 * gaussian_filter(these, (3.0 * wide, 3.0 * wide, 0))
+    return calm(whole, 1.7)  # their own warm and cold colours, which the lit air would drown
 
 
 camera.stars = stars_by_moon
@@ -93,10 +93,13 @@ if by_moon != 1:  # moonlight is hard: bright where it falls, and only a little 
     key = next(k for k in channels if "Combined" in k)
     c = channels[key].astype("f4")
     gray = (c[..., :3] @ camera.LUMA)[..., None]
-    c[..., :3] = calm(c[..., :3], by_moon) * np.array((0.93, 1.0, 1.10), "f4")
+    away = np.sqrt(sum(next(v for k, v in channels.items() if k.endswith("Position." + k_)).astype("f4") ** 2 for k_ in "XYZ"))[..., None]
+    c[..., :3] = calm(c[..., :3], by_moon * np.exp(-np.minimum(away, 5000) / 4000)) * np.array((0.93, 1.0, 1.10), "f4")
     c[..., :3] *= np.clip(gray / np.percentile(gray[c[..., 3] > 0.5], 80), 0.02, 3) ** 0.25
     channels[key] = c
     true_sky = camera.night_sky
+    stars = camera.stars
+    camera.stars = lambda *view, **more: calm(stars(*view, **more), 1 / night_air)  # only the air is calmed
     camera.night_sky = lambda *view: calm(true_sky(*view), night_air)
     night = f"{folder}/calm-night.exr"
     OpenEXR.File({"type": OpenEXR.scanlineimage}, channels).write(night)

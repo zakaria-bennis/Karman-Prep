@@ -80,6 +80,7 @@ class Crests:
         line &= size[name] > 12 / STEP  # a crest runs on for a while
         far, (r, c) = distance_transform_edt(~line, return_indices=True)
         far *= STEP
+        self.edge = np.minimum(far, 30).astype("f4")
         near = np.nonzero(far < away)
         r, c = r[near], c[near]
         up, over = dr[r, c], dc[r, c]
@@ -102,6 +103,10 @@ class Crests:
         sure[near] = strong * np.clip((away - far[near]) / 5.0, 0, 1)
         change = np.where(sure > 0, gaussian_filter(change, 0.15 / STEP), 0)
         return z + edge * 2.4 * np.tanh(change / 2.4) * gaussian_filter(sure, 1.5 / STEP)
+
+    def off(self, x, y):
+        """How many metres a spot lies from the nearest crest (30 and more count as 30)."""
+        return map_coordinates(self.edge, [(np.asarray(y) - self.near) / STEP, (np.asarray(x) - self.left) / STEP], order=1, mode="constant", cval=30.0)
 
     def lift(self, x, y):
         return map_coordinates(self.delta, [(np.asarray(y) - self.near) / STEP, (np.asarray(x) - self.left) / STEP], order=3, prefilter=False, mode="constant")
