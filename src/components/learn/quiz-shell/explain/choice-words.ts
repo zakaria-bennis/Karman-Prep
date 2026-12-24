@@ -52,7 +52,7 @@ export function joined(words: string, choice: string): string {
   if (spans?.length !== pieces.length) return words;
   return pieces.reduce((all, piece, i) => {
     const between = choice.slice(spans[i - 1].end, spans[i].start);
-    return `${all}${/[\p{L}\p{N}]/u.test(between) ? " … " : " "}${piece}`;
+    return `${all}${/[\p{L}\p{N}]/u.test(between) ? " … " : /\s/.test(between) ? " " : ""}${piece}`;
   });
 }
 

@@ -17,6 +17,7 @@
 // ============================================================
 
 import {
+  Fragment,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -186,9 +187,16 @@ function renderText(text: string, renderMath: boolean): ReactNode {
         /^\s+$/.test(w) ? (
           " "
         ) : (
-          <span key={i} className="whitespace-nowrap">
-            {w}
-          </span>
+          // "Transportation/warehousing" may go on under its slash: the names of the rows would
+          // leave no room for the numbers beside them
+          <Fragment key={i}>
+            {(w.length > 14 ? w.split(/(?<=\p{L}\/)(?=\p{L})/u) : [w]).map((piece, n) => (
+              <Fragment key={n}>
+                {n > 0 && <wbr />}
+                <span className="whitespace-nowrap">{piece}</span>
+              </Fragment>
+            ))}
+          </Fragment>
         )
       )}
     </span>

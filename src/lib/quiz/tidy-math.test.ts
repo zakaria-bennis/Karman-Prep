@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   readablePowers,
-  withoutRoom,
+  wholeParens,
+  withSource,
   raisePowers,
   tidyMathText,
   roomyRows,
@@ -80,7 +81,6 @@ describe("a fraction in a power", () => {
     expect(readablePowers("2^{\\frac{t}{6}}")).toBe(
       "2^{\\frac{\\scriptstyle \\rule[-0.14em]{0pt}{0.14em}t}{\\scriptstyle \\rule{0pt}{0.68em}6}}"
     );
-    expect(withoutRoom(readablePowers("2^{\\frac{t}{6}}"))).toBe("2^{\\frac{t}{6}}");
     expect(readablePowers("\\sqrt[a]{x}")).toBe("\\sqrt[\\scriptstyle a]{x}");
     expect(readablePowers("\\sqrt[2n]{x}")).toBe("\\sqrt[\\scriptstyle 2n]{x}");
     for (const same of ["\\frac{1}{2}x^{2}", "x^{t/6}"]) expect(readablePowers(same)).toBe(same);
@@ -89,4 +89,17 @@ describe("a fraction in a power", () => {
     const rows = "\\begin{aligned}a&=x^{\\frac{7}{9}}\\\\b&=2\\end{aligned}";
     expect(roomyRows(rows)).toBe(rows);
   });
+});
+
+it("keeps what stands in a parenthesis on one line", () => {
+  expect(wholeParens("(x-3)^{2}+(y+5)^2=25")).toBe("{(x-3)^{2}}+{(y+5)^2}=25");
+  for (const same of ["f(x)=3", "\\left(x+1\\right)^2", "(3,-5"])
+    expect(wholeParens(same)).toBe(same);
+});
+
+it("keeps the hidden source of drawn math as it is stored", () => {
+  const html = '<annotation encoding="application/x-tex">{(x+1)}</annotation>';
+  expect(withSource(html, "(x+1)<2")).toBe(
+    '<annotation encoding="application/x-tex">(x+1)&lt;2</annotation>'
+  );
 });

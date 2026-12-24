@@ -244,7 +244,7 @@ function Left({ e, stop }: { e: Explained; stop: number }) {
         const news = newsOf(letter);
         if (whole || shortMath(choice_text))
           return (
-            <span key={letter} data-out={(out.includes(letter) && !failing && !red) || undefined}>
+            <span key={letter} data-out={(out.includes(letter) && !failing) || undefined}>
               <b>{letter}</b>
               <WholeChoice text={choice_text} pieces={news} />
             </span>
