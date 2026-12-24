@@ -2,7 +2,7 @@
 // The first time a student's one free missed day of the week is used (founder, 2026-12-23): the screen goes dark, their
 // streak has burned down to its ember, and their own character leaves its circle, leans over it and blows it back into a
 // flame. It is the only light, on the face, the ground and, as it grows, the page behind. Then the words: the streak is
-// safe, and one missed day a week is free. Shown once an account. There is never a second one of the character on
+// safe, and one missed day a week is okay. Shown once an account. There is never a second one of the character on
 // screen: its circle stands empty till it goes back (Homework.tsx hides it, and the exam's).
 //
 // A tap hurries it on. It comes up only once its pictures are here, so a slow connection never shows a dark screen;
@@ -301,7 +301,7 @@ export function FreeDay({
           <h2 id="free-day" ref={news} tabIndex={-1}>
             Your streak is safe
           </h2>
-          <p>One missed day a week is free.</p>
+          <p>One missed day a week is okay.</p>
           <button type="button" className={kit.go} onClick={() => leave(onStart ?? onClosed)}>
             <span>{onStart ? "Start the Daily 10" : "Got it"}</span>
           </button>

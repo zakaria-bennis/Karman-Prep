@@ -32,8 +32,8 @@ Nothing here is merged or deployed until he says so.
 - **No "3 quick questions" shortcut** for the streak (27 is a no).
 - **The exam card's white plate is gone** ("I don't like how jarring the white is"). The due day sits under the
   exam's name, and "Start anyway" is as big as the plate was, see-through by day and by night.
-- **One missed day a week is free.** The first time it happens the student is told, with something nice. The
-  Streak saver stays, for a second missed day in the same week.
+- **One missed day a week is okay.** ("Instead of saying free, say okay.") The first time it happens the student is
+  told, with something nice. The Streak saver stays, for a second missed day in the same week.
 
 ## The steps
 
@@ -128,7 +128,7 @@ an ember on a short streak, a roaring flame on a long one, and full, never "like
 
 The first time the week's free day keeps a streak, Today goes dark. The streak has burned down to its ember, and the
 student's own character leaves its circle and blows it back into a flame. "You missed Tuesday" turns to "Your streak
-is safe. One missed day a week is free." Then Start the Daily 10, or Later.
+is safe. One missed day a week is okay." Then Start the Daily 10, or Later.
 
 - His words: as it gets brighter "he can see a little bit more in the background", and "I never want it to be so that
   you can see two Karmans". So the page behind is lit by the fire, the circle stands empty and the exam card's

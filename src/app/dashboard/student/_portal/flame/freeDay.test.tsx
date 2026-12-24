@@ -59,6 +59,8 @@ describe("the free day's moment", () => {
     await open("2026-12-22", { start: vi.fn() });
     expect(screen.getByText("You missed Tuesday")).toBeTruthy();
     expect(screen.getByText("Your streak is safe")).toBeTruthy();
+    // "okay", never "free" (founder, 2026-12-23)
+    expect(screen.getByText("One missed day a week is okay.")).toBeTruthy();
     expect(saved).toHaveBeenCalledTimes(1);
     expect(window.localStorage.getItem("kp-free-day")).toBe("2026-12-22");
   });
