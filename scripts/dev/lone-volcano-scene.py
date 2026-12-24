@@ -125,5 +125,5 @@ if h.ONLY != "land":
 if h.light == "night":
     kit.sky("kloppenheim_02_puresky", 82, 28, 1.9, (0.80, 0.90, 1), 0.16)
 else:
-    kit.sky("wasteland_clouds_puresky", 128, 9, 7.0, (1, 0.47, 0.34), 0.5)
+    kit.sky("wasteland_clouds_puresky", 128, 9, 7.0, (1, 0.57, 0.43), 0.55)
 h.shoot(EYE, PITCH, HALF, clear=True)
