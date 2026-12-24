@@ -76,7 +76,7 @@ export const SURVEYS = {
     changed: "With snow, cracks and ledges added",
   },
   arctic: {
-    land: "Alaska",
+    land: "Alaska, and the mountains of Lofoten",
     by: "ArcticDEM, Polar Geospatial Center, University of Minnesota, made from Maxar imagery",
     href: "https://www.pgc.umn.edu/data/arcticdem/",
     terms: "CC BY 4.0",
@@ -300,5 +300,10 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     name: "The waterfall",
     where: "Built from scanned cliffs, moss and ferns",
   },
-  "arctic-bay": { name: "The arctic bay", where: "Reine, Lofoten, Norway", survey: "lofoten" },
+  "arctic-bay": {
+    name: "The arctic bay",
+    where: "Reine, Lofoten, Norway",
+    survey: "lofoten",
+    also: ["arctic"],
+  },
 };

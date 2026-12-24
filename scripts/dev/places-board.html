@@ -304,9 +304,11 @@
       BOARD_DATA
     </script>
     <script type="module">
-      // one noise picture for all, and the large pictures on a phone too (places-board.mjs)
-      globalThis.__file = (name, file) =>
-        `places/${file === "noise.webp" ? "" : `${name}-`}${file.replace("-small", "")}`;
+      // the common noise picture, and the large pictures on a phone too (places-board.mjs)
+      globalThis.__file = (name, file) => {
+        const shared = file === "noise.webp" && !board.ownNoise.includes(name);
+        return `places/${shared ? "" : `${name}-`}${file.replace("-small", "")}`;
+      };
       const $ = (id) => document.getElementById(id);
       const board = JSON.parse($("board").textContent);
       globalThis.__plates = board.plates;
