@@ -6,7 +6,7 @@ water is see-through as far as it reflects, so that the very sky of the picture 
     python scripts/dev/deserts-kit.py land salt-flat
     python scripts/dev/places/assets.py 2k kloppenheim_06_puresky rogland_moonlit_night; python scripts/dev/places/assets.py 4k marble_cliff_02
     for l in day night; do python scripts/dev/salt-flat-scene.py $l /tmp/salt/salt-flat-$l.exr 2560 1600 192; done
-    PLACE_MIRROR=1 PLACE_SKY=<16k kloppenheim_06_puresky.hdr>:71:0.5:0.4 PLACE_STARS=-20.15:276:6:0.02:60 \\
+    PLACE_MIRROR=1 PLACE_SKY=<16k kloppenheim_06_puresky.hdr>:71:0.5:0.4 PLACE_STARS=-20.15:276:6:0.012:60 PLACE_SMALL=5 \\
         python scripts/dev/deserts-plate.py salt-flat /tmp/salt 1.5 2 24 1.0 1.0
 """
 import importlib
@@ -54,8 +54,8 @@ z += 0.009 * np.exp(-((seam / 0.32) ** 2)) * (0.8 + 0.5 * noise(0.3, 120))
 z += (0.0020 * noise(0.05, 90) + 0.0012 * noise(0.018, 10)) * np.clip((22 - y) / 10, 0, 1)
 shoal = np.clip((z + 0.028) / 0.026, 0, 1)  # how near the salt comes to the top of the water
 z = z - 0.030 * np.clip((y - 9) / 30, 0, 1) ** 0.8  # farther out it all lies under
-salt = desert.sheet("salt", x, y, z, [("up", np.clip((z + 0.004) / 0.012, 0, 1))])
-twin = desert.sheet("salt in the mirror", x, y, -z, [("up", np.clip((z + 0.004) / 0.012, 0, 1))])
+salt = desert.sheet("salt", x, y, z, [("up", np.clip((z + 0.001) / 0.013, 0, 1))])
+twin = desert.sheet("salt in the mirror", x, y, -z, [("up", np.clip((z + 0.001) / 0.013, 0, 1))])
 p = desert.Paint("salt")
 grain = p.node("TexNoise", p.node("NewGeometry").outputs["Position"])
 grain.inputs["Scale"].default_value, grain.inputs["Detail"].default_value, grain.inputs["Roughness"].default_value = 45.0, 6.0, 0.7

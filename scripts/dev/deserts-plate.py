@@ -84,6 +84,8 @@ def stars_by_moon(*view, **more):
     wide, whole = view[0] / 2560, 0
     for k, (spread, strength) in enumerate(((0.8, 2.3), (0.7, 2.0), (0.6, 1.7), (0.5, 1.4), (0.45, 1.1), (0.35, 0.8), (0, 0.55))):
         these = upto[k] - (upto[k - 1] if k else 0)
+        if k > 2:  # a place far from any lamp shows more of the small ones
+            strength *= float(os.environ.get("PLACE_SMALL", 1))
         whole = whole + strength * (gaussian_filter(these, (spread * wide, spread * wide, 0)) if spread else these)
         if k < 3:  # and the brightest have a faint skirt
             whole = whole + 0.22 * gaussian_filter(these, (2.6 * wide, 3.4 * wide, 0))
