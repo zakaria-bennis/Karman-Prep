@@ -150,6 +150,7 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     name: "The frozen lake",
     where: "Saint Mary Lake, Glacier National Park, Montana",
     survey: "usgs",
+    also: ["naip"],
   },
   "green-hills": { name: "The green hills", where: "Šumadija, Serbia", survey: "srtm" },
   "red-arches": {
@@ -180,6 +181,7 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     name: "The pale towers",
     where: "The Cirque of the Towers, Wind River Range, Wyoming",
     survey: "usgs",
+    also: ["naip"],
   },
   coast: { name: "The coast", where: "Built from scanned sea cliffs and grass" },
   "river-bend": {
