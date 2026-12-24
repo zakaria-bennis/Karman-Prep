@@ -46,14 +46,14 @@ even = gaussian_filter(ground_, (60, 160))
 crust = np.clip(ground_ / even, 0.1, 1.6)
 # a ridge is a bright rim with its shadow beside it; far off they lie closer together, so the measure shrinks too
 rise = np.maximum(np.clip((crust - 1.05) / 0.14, 0, 1), np.clip((0.80 - crust) / 0.25, 0, 1))
-near_rise, far_rise = gaussian_filter(rise, (7, 9)), gaussian_filter(rise, (1.2, 4))
+near_rise, far_rise = gaussian_filter(rise, (3.5, 5)), gaussian_filter(rise, (1.2, 4))
 deep = np.clip(np.arange(len(rise)) / 500, 0, 1)[:, None]
-rise = np.clip((far_rise * (1 - deep) + near_rise * deep) * 2.0 - 0.15, 0, 1)
+rise = np.clip((far_rise * (1 - deep) + near_rise * deep) * 1.7 - 0.22, 0, 1)
 where_ = [np.clip(w_ / (2 * WIDE) * EYE / y - 3, 0, len(crust) - 1), np.clip((0.5 + x / (2 * WIDE * y)) * (w_ - 1), 0, w_ - 1)]
 seen = map_coordinates(crust, where_, order=1)
 ridge = map_coordinates(rise, where_, order=1)
 # the water stands over most of it: a ridge comes up here, and there it is only a pale line below the surface
-z = -0.017 + 0.0035 * noise(5.0) + 0.0025 * noise(1.1, 300) + ridge * (0.0205 + 0.0085 * noise(2.6, 200) + 0.004 * noise(0.6, 90))
+z = -0.017 + 0.0035 * noise(5.0) + 0.0025 * noise(1.1, 300) + ridge * (0.0180 + 0.0085 * noise(2.6, 200) + 0.004 * noise(0.6, 90))
 z = z - 0.012 * np.clip((y - 14) / 40, 0, 1) - (0.0015 if light == "night" else 0)
 up = np.clip(z / 0.006, 0, 1)
 tone = np.clip(seen, 0.18, 1.5)

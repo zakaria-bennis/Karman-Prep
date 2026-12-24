@@ -117,7 +117,7 @@ desert.strew("dry stalks", brush.grow("ricegrass", 6, seed=8), land, 60, 2, 90, 
 desert.strew("shrubs", brush.grow("skeleton", 5, seed=5) + brush.grow("sage", 4, seed=6), land, 0.10, 60, 1500, SPREAD, 0.7, 1.5, where=lush, seed=9)
 
 if light == "night":
-    desert.sky("qwantani_dusk_2_puresky", -66, 6, 0.5, (0.95, 0.62, 0.85), 1.0, soft=0.5, tint=(0.95, 0.85, 1.25))  # violet dusk: the sun is long down
+    desert.sky("qwantani_dusk_2_puresky", -66, 6, 0.5, (0.95, 0.62, 0.85), 1.0, soft=0.5, tint=(0.95, 0.88, 1.12))  # violet dusk: the sun is long down
 else:
     desert.sky("wasteland_clouds_puresky", 70, 24, 9.0, (1, 0.88, 0.70), 0.75, soft=0.0093, tint=(0.80, 0.97, 1.22))
 desert.forget(globals())
