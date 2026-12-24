@@ -229,3 +229,65 @@ def lianas(r, lines, bark, twisted=0.4):
     o = trees.woods.quads("lianas", np.concatenate([t[0] for t in made]), np.concatenate([t[1] + s for t, s in zip(made, start)]), np.concatenate([t[2] for t in made]))
     o.data.materials.append(bark)
     return o
+
+
+def culms(r, leaf, kinds=8, high=(12.0, 17.0), thick=(0.042, 0.066)):
+    """Bamboo: tall jointed canes, green or gone yellow, with a white bloom under every joint, bending at the top under
+    sprays of narrow leaves (`leaf` as a sheet for trees.fallen)."""
+    made, cane = [], skin("bamboo cane", 0.0, 0.55)
+    for k in range(kinds):
+        tall, wide, way = r.uniform(*high), r.uniform(*thick), r.uniform(0, math.tau)
+        old = r.uniform() ** 2
+        lean, bow = r.uniform(0.0, 0.05), r.uniform(0.05, 0.17)
+        rise = [0.0]
+        while rise[-1] < tall:  # joints stand close at the foot, far apart in the middle
+            rise.append(rise[-1] + min(0.09 + 0.045 * len(rise), 0.36) * r.uniform(0.94, 1.06))
+        h, ring, where = [-0.15], [1.0], [0.5]
+        for a, b in zip(rise[:-1], rise[1:]):
+            for s, w in ((0.0, 1.10), (0.012, 1.09), (0.03, 0.99), (0.10, 0.985), (0.35, 0.985), (0.65, 0.985), (0.88, 0.99), (0.955, 0.995), (0.985, 1.05)):
+                h.append(a + (b - a) * s)
+                ring.append(w)
+                where.append(s)
+        h, ring, where = map(np.array, (h, ring, where))
+        t = np.clip(h / tall, 0, 1.05)
+        off = tall * (lean * t + bow * t**3.2)
+        line = np.stack([off * math.cos(way), off * math.sin(way), h - tall * 0.25 * bow * t**4], -1)
+        radius = wide * np.clip(1 - t**1.7 * 0.93, 0.05, 1) * ring
+        v, f, _ = trees.tube(line, radius, 20, 1.0)
+        side = v.shape[0] // len(h)
+        base = np.array([0.105, 0.175, 0.040]) * (1 - old) + np.array([0.33, 0.27, 0.085]) * old
+        tone = base * (1 + 0.10 * np.sin(h * 2.1 + k))[:, None]
+        tone = np.where((where[:, None] > 0.8) & (where[:, None] < 0.98), tone * 0.55 + np.array([0.30, 0.33, 0.27]) * 0.45, tone)
+        tone = np.where((where[:, None] >= 0.98) | (where[:, None] < 0.02), tone * 0.55, tone)
+        around = np.tile(np.linspace(0, math.tau, side), len(h))
+        streak = 1 + 0.10 * np.sin(around * 5 + np.repeat(h, side) * 0.8 + k) + 0.06 * np.sin(around * 13 + 1) + r.normal(0, 0.03, len(v))
+        blotch = np.clip(np.sin(around * 2 + np.repeat(h, side) * 3.1) + np.sin(np.repeat(h, side) * 7.3 + around * 3) - 1.1, 0, 1)[:, None]
+        paint = np.repeat(tone, side, 0) * streak[:, None]
+        paint = paint + (np.array([0.20, 0.19, 0.13]) - paint) * blotch * 0.5
+        parts, blades = [(v, f, np.clip(paint, 0.01, 0.9))], []
+        for j, a in enumerate(rise):
+            share = a / tall
+            if share < 0.38 or share > 0.99 or r.uniform() < 0.15:
+                continue
+            here = np.array([np.interp(a, h, line[:, c]) for c in range(3)])
+            for one in range(2):
+                turn = way + j * math.pi + one * 0.9 + r.normal(0, 0.35)
+                long = (0.5 + 1.5 * math.sin(math.pi * min((share - 0.34) * 1.35, 1)) ** 0.8) * r.uniform(0.6, 1.15)
+                s = np.linspace(0, 1, 9)
+                reach, up = long * (0.80 * s), long * (0.62 * s - 0.75 * s**2.3)
+                twig = here + np.stack([reach * math.cos(turn), reach * math.sin(turn), up], -1)
+                parts.append(stalk(twig, np.linspace(0.006, 0.0015, 9), base * 0.9, 5))
+                for q in np.linspace(0.18, 1.0, int(9 * long) + 3):
+                    at = np.array([np.interp(q, s, twig[:, c]) for c in range(3)])
+                    fan = turn + r.normal(0, 0.8)
+                    for _ in range(int(r.integers(3, 7))):
+                        flat, uv, tris = leaf[0][r.integers(len(leaf[0]))]
+                        out = np.array([math.cos(fan + r.normal(0, 0.55)), math.sin(fan + r.normal(0, 0.55)), r.normal(-0.55, 0.35)])
+                        out /= np.linalg.norm(out)
+                        face = np.array([0, 0, 1.0]) + r.normal(0, 0.35, 3)
+                        face -= out * (face @ out)
+                        face /= np.linalg.norm(face)
+                        blades.append((at + r.normal(0, 0.02, 3) + trees.bent(flat * [0.75, 1], r, 0.6) * r.uniform(0.6, 1.15) @ np.stack([np.cross(out, face), out, face]), uv, tris, r.uniform(size=3)))
+        made.append(trees.joined(f"culm {k}", [flowers.painted(f"cane {k}", parts, cane), trees.surface_of(f"bamboo leaves {k}", blades, leaf[1])]))
+        print("culm", k, round(tall, 1), "m,", len(blades), "leaves", flush=True)
+    return made
