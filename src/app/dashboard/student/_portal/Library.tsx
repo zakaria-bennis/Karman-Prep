@@ -7,13 +7,12 @@
 //   DomainPage   one domain: a filter, then its skills (and, for grammar, the ten grammar lessons). Choosing a skill opens the skill's page.
 // On a phone the first page is itself split into three, with buttons to move between them, so nobody
 // scrolls a long way: Skills, Today, Practice.
-// A level takes its card's metal in both modes, and every mark has a
+// A level is one of four shades of blue in both modes (its card alone is metal), and every mark has a
 // thin edge so it stands clear of the glass. Bands are cut clean where two levels meet: no blending.
 // The levels and question counts are the student's own (useSkills); signed out, the stand-ins.
 import { motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { Empty } from "@/components/portal-kit/kit";
-import { CardMark } from "./cards/CardMark";
 import { CardPic } from "./cards/CardPic";
 import styles from "./library.module.css";
 import { GRAMMAR_DOMAIN } from "@/lib/lessons/grammar";
@@ -86,8 +85,8 @@ function Key({ skills, onLevel }: { skills: Skill[]; onLevel?: (level: number) =
       {TOP_DOWN.map((level) => {
         const inner = (
           <>
-            {/* the level's own card, as drawn everywhere else */}
-            <CardMark level={level} size={22} />
+            {/* the ring's own blue, so a part of the ring is found by its name */}
+            <i data-level={level} className={styles.swatch} />
             {LEVELS[level]}
             <b>{counts[level]}</b>
           </>

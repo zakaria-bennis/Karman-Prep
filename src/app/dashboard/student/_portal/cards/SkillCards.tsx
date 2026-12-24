@@ -18,7 +18,7 @@ import { useNextSets } from "../useNextSets";
 import { cardId, cardPicture, nextMetal } from "./card";
 import { CardClose, ShareIcon } from "./CardClose";
 import { CardPic } from "./CardPic";
-import { Metals } from "./Metals";
+import { LevelLine } from "./LevelLine";
 import { startRing, type Ring, type RingCard } from "./ring";
 import { ShareCards } from "./ShareCards";
 import { useView } from "./useView";
@@ -291,8 +291,8 @@ function Subject({
                   {held(d.skills)} of {d.skills.length} cards
                 </small>
               </h3>
-              <span className={styles.metals}>
-                <Metals skills={d.skills} />
+              <span className={styles.line}>
+                <LevelLine skills={d.skills} />
               </span>
               <ul>
                 {d.skills.map((s) => (
@@ -317,8 +317,8 @@ function Subject({
                 <small>
                   {held(d.skills)} of {d.skills.length} cards
                 </small>
-                <span className={styles.metals}>
-                  <Metals skills={d.skills} />
+                <span className={styles.line}>
+                  <LevelLine skills={d.skills} />
                 </span>
               </button>
             ))}

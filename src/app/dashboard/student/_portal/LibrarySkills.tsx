@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import kit from "@/components/portal-kit/kit.module.css";
 import type { NextSet } from "@/lib/skills/next-set";
 import { CardPic } from "./cards/CardPic";
-import { Metals } from "./cards/Metals";
+import { LevelLine } from "./cards/LevelLine";
 import { Chevron, NextUp } from "./LibrarySign";
 import { LEVELS, TOP, type Domain, type Section, type Skill } from "./skills72";
 import styles from "./librarySkills.module.css";
@@ -106,7 +106,7 @@ export function LibrarySkills({
                 {d.skills.filter((s) => s.level === TOP).length} of {d.skills.length} Platinum
               </small>
               <Chevron />
-              <Metals skills={d.skills} />
+              <LevelLine skills={d.skills} />
             </button>
             <div className={styles.body} inert={!shown}>
               <ul>

@@ -7,23 +7,23 @@
   width: 100%;
   aspect-ratio: 5 / 7;
   border-radius: 6.4% / 4.6%;
-  background: var(--level-none);
+  background: var(--metal-none);
 }
 
 .card[data-level="1"] {
-  background: color-mix(in srgb, var(--level-bronze) 24%, var(--level-none));
+  background: color-mix(in srgb, var(--metal-bronze) 24%, var(--metal-none));
 }
 
 .card[data-level="2"] {
-  background: color-mix(in srgb, var(--level-silver) 24%, var(--level-none));
+  background: color-mix(in srgb, var(--metal-silver) 24%, var(--metal-none));
 }
 
 .card[data-level="3"] {
-  background: color-mix(in srgb, var(--level-gold) 24%, var(--level-none));
+  background: color-mix(in srgb, var(--metal-gold) 24%, var(--metal-none));
 }
 
 .card[data-level="4"] {
-  background: color-mix(in srgb, var(--level-platinum) 24%, var(--level-none));
+  background: color-mix(in srgb, var(--metal-platinum) 24%, var(--metal-none));
 }
 
 /* the picture has a sliver of air round the card, for its soft edge */

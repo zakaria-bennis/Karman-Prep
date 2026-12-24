@@ -43,7 +43,8 @@ the `LOOK_KEY` switch in `PortalShell.tsx` and this section.
   is one labelled bar per day so days compare at a glance (founder, 2026-11-08).
 - **Open in place.** A card that has more to show slides open where it is instead of jumping to
   a new page, and the opened part links to the full page if one exists.
-- **A skill's level is the metal of its card:** Not started, Bronze, Silver, Gold, Platinum. Use `CardPic` where
+- **A skill's level is the metal of its card:** Not started, Bronze, Silver, Gold, Platinum. A line, ring or square shows it
+  in four shades of blue (`src/app/level-colors.css`); the cards alone are metal. Use `CardPic` where
   the skill is known and there is room for its picture, and `CardMark` elsewhere (both in
   `src/app/dashboard/student/_portal/cards/`).
 - **Numbers are Hanken Grotesk** with lining, even-width figures: wrap them in `Num`.

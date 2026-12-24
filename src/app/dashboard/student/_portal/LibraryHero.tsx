@@ -219,7 +219,7 @@ export default function LibraryHero({
                     <p className={styles.meta}>
                       <b>{counts[TOP]}</b> of {total} <span>Platinum</span>
                     </p>
-                    {/* where its skills stand, cut by metal, the best first */}
+                    {/* where its skills stand, cut by level, the best first */}
                     <span className={styles.band} aria-hidden="true">
                       {TOP_DOWN.map((level) => (
                         <i key={level} data-level={level} style={{ flexGrow: counts[level] }} />

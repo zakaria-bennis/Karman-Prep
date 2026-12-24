@@ -98,8 +98,9 @@ He went through a page of before and after pictures. Everything not named here h
   word turning over (`SkillPill.tsx`). The answers are the quiz's own circles, lighting up in order, and each
   row names its skill, never "Correct" or "Missed". The next step is one big squared button with the website's
   effects and nothing drawn round it.
-- **The skill levels were three shades of blue for a day.** The skill cards replaced them on 2026-12-24: the levels are
-  Not started, Bronze, Silver, Gold and Platinum, in the metals' own colors, in one file: `src/app/level-colors.css`. The Library,
+- **The skill levels were three shades of blue.** Skill cards replaced the names on 2026-12-24: the levels are
+  Not started, Bronze, Silver, Gold and Platinum. Lines, rings and squares show them in four shades of blue (his pick
+  over the metals, the same evening), and only the cards are metal. Both are in one file: `src/app/level-colors.css`. The Library,
   a skill's page, Progress, the endings, the parent, tutor and school portals and the emails all read it. The Library's
   ring is three quarters as thick as it was (12, from 16), and so are the same rings on Progress and the parent's page.
 - **Rewards.** "6 day streak" is back under the multiplier.
@@ -111,7 +112,7 @@ He went through a page of before and after pictures. Everything not named here h
   - A skill's level is a metal card. All 72 have their own picture, listed in `SKILL-CARDS-2026-12-24.md`.
   - **They do not take over the Library (his word, the same evening: "This is not like a game, right?").** The Library's
     skills are the plain list again (`LibrarySkills.tsx`), each with its small card where the gem was and its level in
-    words, and a thin line cut by metal on each domain. Rewards has a quiet section (`RewardsCards.tsx`): how many at each
+    words, and a thin line on each domain for where its skills stand. Rewards has a quiet section (`RewardsCards.tsx`): how many at each
     metal, the best ones, and See in 3D, which opens every card on the whole screen (`cards/SkillCards.tsx`): a ring in
     3D or a page in 2D with a switch, by domain. One card opens close, turns under a finger and shows its four metals. A
     picture of up to five cards can be shared or saved.

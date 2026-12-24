@@ -184,7 +184,7 @@
   color: var(--ink);
 }
 
-.metals {
+.line {
   display: block;
   margin-top: 7px;
 }
@@ -288,7 +288,7 @@
   font: 500 15px/1.2 var(--font-sans);
 }
 
-.set .metals {
+.set .line {
   margin: 10px 0 16px;
 }
 
@@ -404,7 +404,7 @@
     font-weight: 680;
   }
 
-  .domains .metals {
+  .domains .line {
     max-width: 220px;
     margin-top: 9px;
   }

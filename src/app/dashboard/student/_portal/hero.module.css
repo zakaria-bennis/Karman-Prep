@@ -169,7 +169,7 @@
   padding: 0 8px;
 }
 
-/* where the skills stand: one line cut by metal, that fills */
+/* where the skills stand: one line cut by level, that fills */
 .band {
   display: flex;
   flex: 1 0 100%;

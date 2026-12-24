@@ -39,10 +39,10 @@ commit 08c8c76.** A new shared token goes in `src/app/tokens.css`.
 | Text                       | `--ink`            | `#1d1a22`             | `#f6f1e7`             |
 | Quiet text                 | `--soft`           | ink at 90%            | ink at 90%            |
 | The action color (the 10)  | `--go` / `--on-go` | `#0a5a43` / `#fffdf8` | `#8fe6c3` / `#0d241c` |
-| Level: Bronze              | `--level-bronze`   | `#b9774a`             | the same              |
-| Level: Silver              | `--level-silver`   | `#b9c2ce`             | the same              |
-| Level: Gold                | `--level-gold`     | `#dea62c`             | the same              |
-| Level: Platinum            | `--level-platinum` | `#2f86e0`             | the same              |
+| Level: Bronze              | `--level-bronze`   | `#dcebff`             | the same              |
+| Level: Silver              | `--level-silver`   | `#9cc3ff`             | the same              |
+| Level: Gold                | `--level-gold`     | `#5f9dff`             | the same              |
+| Level: Platinum            | `--level-platinum` | `#1457e0`             | the same              |
 | Light green                | `--p1`             | `#86d0ac`             | `#9be0c0`             |
 | Green                      | `--p2`             | `#38a47b`             | `#45b48a`             |
 | Deep green                 | `--p3`             | `#0a5a43`             | `#0e6f53`             |

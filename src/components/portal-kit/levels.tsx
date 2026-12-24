@@ -1,15 +1,14 @@
 // The level marks every portal shares: the student Library's own band, ring and key, with its
-// five names and the skill cards' four metals. The classes are the Library's (library.module.css), so there is one
+// five names and four shades of blue. The classes are the Library's (library.module.css), so there is one
 // definition of each mark. They need the Library's `library` class on an ancestor (kitRoot in kit.tsx).
 import type { ReactNode } from "react";
 import lib from "@/app/dashboard/student/_portal/library.module.css";
-import { CardMark } from "@/app/dashboard/student/_portal/cards/CardMark";
 import { LEVELS, TOP, TOP_DOWN } from "@/app/dashboard/student/_portal/skills72";
 import kit from "./kit.module.css";
 
 export { LEVELS, TOP };
 
-/** Each level's color: none for Not started, then the four metals (src/app/level-colors.css). */
+/** Each level's color: none for Not started, then the four blues (src/app/level-colors.css). */
 const SHADE = ["--p0", "--level-bronze", "--level-silver", "--level-gold", "--level-platinum"];
 
 /** A ring cut clean by level: Platinum first, then down the levels. Where two levels meet there is a
@@ -55,14 +54,14 @@ export function LevelRing({ counts, children }: { counts: number[]; children: Re
   );
 }
 
-/** Each level's own card, with its name and its count. `only` keeps some levels (top first). */
+/** Each level's mark, with its name and its count. `only` keeps some levels (top first). */
 export function LevelKey({ counts, only = TOP_DOWN }: { counts: number[]; only?: number[] }) {
   return (
     <ul className={lib.key}>
       {only.map((level) => (
         <li key={level}>
           <span>
-            <CardMark level={level} size={22} />
+            <i data-level={level} className={lib.swatch} />
             {LEVELS[level]}
             <b>{counts[level] ?? 0}</b>
           </span>

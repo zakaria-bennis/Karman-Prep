@@ -1,11 +1,17 @@
-/* A skill's level is the metal of its card (founder, 2026-12-24, in place of the three blues): bronze, silver, gold and
-   platinum's blue, in one place. The same by day and by night. The small cards (cards/cardMark.module.css), the Library's ring and
-   bands (library.module.css), every portal that shares them and the school's class report all read these. A card not
-   started yet is raw dark metal. */
+/* A skill's level in two ways, both the same by day and by night.
+   --level-*  every line, ring, band, square and key: four shades of one blue, deeper as the level rises (founder,
+              2026-12-24: "Shades of blue"). The Library, Progress, the parent, tutor and school portals and the
+              school's class report all read these.
+   --metal-*  the skill cards themselves, large and small (cards/cardMark.module.css, cards/cardPic.module.css). */
 :root {
-  --level-none: #2c3346;
-  --level-bronze: #b9774a;
-  --level-silver: #b9c2ce;
-  --level-gold: #dea62c;
-  --level-platinum: #2f86e0;
+  --level-bronze: #dcebff;
+  --level-silver: #9cc3ff;
+  --level-gold: #5f9dff;
+  --level-platinum: #1457e0;
+
+  --metal-none: #2c3346;
+  --metal-bronze: #b9774a;
+  --metal-silver: #b9c2ce;
+  --metal-gold: #dea62c;
+  --metal-platinum: #2f86e0;
 }
