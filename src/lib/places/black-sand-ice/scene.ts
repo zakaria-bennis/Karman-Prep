@@ -6,7 +6,7 @@ const shader = /* glsl */ `
 vec2 stir(vec2 at, float far) {
   vec2 to = at;
   vec3 dir = look(at);
-  float d = min(far, uEye / max(-dir.z / dir.y, 1e-4));
+  float d = min(uEye / max(-dir.z / dir.y, 1e-4), 3000.);
   float water = mask(at);
   if (water > .01) { // the sea lifts and settles a very little; the ice and the sand lie still
     vec2 p = vec2((at.x - .5) * 2.7, log(d) * 1.2);

@@ -59,7 +59,7 @@ def patch(whole, part, out, top, bottom, left=0.0, right=1.0):
 
     a, b = read(whole), read(part)
     pick = lambda every, word: next(k for k in every if word in k and "Noisy" not in k)  # noqa: E731
-    light, new = a[pick(a, "Combined")][..., :3].astype("f4"), b[pick(b, "Combined")][..., :3].astype("f4")
+    light, new = a[pick(a, "Combined")].astype("f4"), b[pick(b, "Combined")].astype("f4")
     h, w = light.shape[:2]
     y, x = np.mgrid[:h, :w]
     y0, y1, x0, x1 = float(top) * h, float(bottom) * h, float(left) * w, float(right) * w

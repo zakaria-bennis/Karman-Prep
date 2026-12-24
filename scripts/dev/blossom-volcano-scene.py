@@ -37,19 +37,23 @@ ribs = [w.gaussian_filter(np.random.default_rng(40 + n).normal(size=(n * 3, 48))
 ribs = [a / a.std() for a in ribs]
 
 
+rough = w.gaussian_filter(w.relief("snow_field_aerial"), 3, mode="wrap")
+
+
 def ribbed(x, y):
     """Its gullies all run down from the top, side by side, and no two are alike: from about -1 to 1, low in a gully."""
     turn = np.arctan2(x - top[0], y - top[1]) / math.tau + 0.5
     away = np.hypot(x - top[0], y - top[1])
-    each = [w.map_coordinates(a, [turn * a.shape[0], away / 900 % 48], order=1, mode="grid-wrap") for a in ribs]
-    return (0.60 * each[0] + 0.42 * each[1] + 0.30 * each[2]) * np.clip(away / 1100, 0, 1)
+    turn = turn + 0.0050 * w.lay(rough, x, y, 5200) + 0.0022 * w.lay(rough, x + 900, y, 1500)  # they wander, join and part
+    each = [w.map_coordinates(a, [turn * a.shape[0], away / 520 % 48], order=1, mode="grid-wrap") for a in ribs]
+    return (0.62 * each[0] + 0.34 * each[1] + 0.16 * each[2] + 0.9 * w.lay(rough, x, y, 2600, 0.7)) * np.clip(away / 1100, 0, 1)
 
 
 def cut(x, y, z):
     return z + 34 * ribbed(x, y) * np.clip((z - 500) / 700, 0, 1)
 
 
-line = lambda x, y, z: np.clip((z - 1290 - 390 * ribbed(x, y)) / 95, -14, 5.0) - 2.2  # noqa: E731    snow stays longest in them
+line = lambda x, y, z: np.clip((z - 1230 - 430 * ribbed(x, y)) / 150, -14, 5.0) - 2.2  # noqa: E731    snow stays longest in them
 
 
 def volcano(name, wide):
@@ -91,7 +95,7 @@ swell = w.relief("snow_field_aerial")
 
 def bank(x, y):
     edge = 8.7 + 1.5 * w.lay(swell, x + 3, 0.0 * x + 7, 17) + 0.5 * w.lay(swell, x + 9, 0.0 * x + 2, 3.7) + 0.10 * np.abs(x)
-    rise = np.interp(edge - y, [-1.2, 0.0, 0.25, 1.6, 5.0], [-1.1, -0.06, 0.12, 0.27, 0.36])
+    rise = np.interp(edge - y, [-7.0, -4.0, -1.2, 0.0, 0.25, 1.6, 5.0], [-3.4, -2.3, -1.1, -0.06, 0.12, 0.27, 0.36])  # it slopes away under the lake: no edge down there
     return rise + 0.05 * w.lay(swell, x, y, 6.1) + 0.02 * w.lay(swell, x, y, 1.3)
 
 

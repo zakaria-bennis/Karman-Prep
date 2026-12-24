@@ -1,1 +1,1 @@
-{"eye": 1.75, "pitch": 6.5, "half": 35.0, "width": 2560, "height": 1600, "top": {"day": 1.3675408318786741, "night": 1.0}, "camera": 2, "clouds": {"day": {"start": -38.55, "span": 180, "low": 0.5, "high": 31.12, "way": 1, "sky": "autumn_field_puresky", "turn": 98.19, "lift": 0.0}}}
+{"eye": 1.75, "pitch": 6.5, "half": 35.0, "width": 2560, "height": 1600, "top": {"day": 1.3675848899380816, "night": 1.0}, "camera": 2, "clouds": {"day": {"start": -38.55, "span": 180, "low": 0.5, "high": 31.12, "way": 1, "sky": "autumn_field_puresky", "turn": 98.19, "lift": 0.0}}}
