@@ -44,7 +44,7 @@ def land(x, y):
     return rough * (1 - worn * 0.7) - 0.07 * worn + 0.35 * np.sin(x * 0.16 + 1) + 0.25 * np.sin(y * 0.13 + x * 0.05) + 0.0016 * np.maximum(y - 30, 0) ** 1.8 - 0.55
 
 
-woods.ground(land, woods.surface("forest_floor", 2.0, 0.40, 0.8, (1, 0.9, 0.78), bump=0.03), "forest_floor", 2.0, 0.05, far=230, spread=1.1)
+woods.ground(land, woods.surface("forest_floor", 2.0, 0.30, 0.6, (0.95, 1.0, 0.82), bump=0.03), "forest_floor", 2.0, 0.05, far=230, spread=1.1)
 
 # beeches: smooth gray trunks, and leaves a week old
 r = np.random.default_rng(8)
@@ -57,14 +57,14 @@ young = [trees.tree(f"young {k}", 95 + k, tall, 0.009 * tall, fresh, grey, 1.0, 
 near = ((-4.3, 8.4, 1.0, 0.5, 2), (5.0, 10.2, 1.0, 2.1, 0), (-7.6, 14.0, 1.0, 4.4, 1), (3.4, 18.5, 1.0, 1.0, 4), (-3.6, 21.0, 0.95, 3.0, 3), (9.4, 16.5, 1.05, 5.0, 1), (7.0, 26.0, 1.0, 0.3, 2), (-10.5, 23.5, 1.0, 2.6, 0))
 for x, y, s, turn, k in near:
     woods.put(woods.again(high[k]), x, y, float(land(x, y)) - 0.05, turn, s, (0.02 * rng.normal(), 0.02 * rng.normal()))
-p = trees.apart(near, (-120, 120, 26, 210), 5200, 5.2, lambda x, y: abs(x) < y * 0.7 + 12 and abs(x - path(y)) > 1.6)
+p = trees.apart(near, (-125, 125, 26, 225), 6400, 4.9, lambda x, y: abs(x) < y * 0.7 + 12 and abs(x - path(y)) > 1.6)
 kit.scatter("wood", high, np.stack([p[:, 0], p[:, 1], land(p[:, 0], p[:, 1]) - 0.1], -1), rng.uniform(0.8, 1.15, len(p)), [2, 3, 1, 3, 2], 0.03)
 p = trees.apart(near, (-26, 26, -24, 5), 45, 6.5, lambda x, y: abs(x) > 5 or y < -5)
 kit.scatter("behind", high, np.stack([p[:, 0], p[:, 1], land(p[:, 0], p[:, 1]) - 0.1], -1), rng.uniform(0.8, 1.15, len(p)), [1] * 5, 0.03)
-woods.strew("young", young, land, 130, (-80, 80, 16, 120), (0.6, 1.2), None, lambda x, y: np.abs(x - path(y)) > 2.5, 0.02, 0.05)
+woods.strew("young", young, land, 420, (-95, 95, 16, 200), (0.6, 1.2), None, lambda x, y: np.abs(x - path(y)) > 2.5, 0.02, 0.05)
 
 # last year's leaves, and over them the bluebells: thick in the hollows, thinner at the feet of the trees, none on the path
-old = [(trees.leaves(f"LeafSet{n}", s, 0.04), trees.sheet(f"LeafSet{n}", v, 0.9, 0.15, sheen=0.08), w) for n, s, v, w in (("011", 0.085, 0.5, 4), ("012", 0.10, 0.45, 1))]
+old = [(trees.leaves(f"LeafSet{n}", s, 0.04), trees.sheet(f"LeafSet{n}", v, 0.62, 0.15, sheen=0.08), w) for n, s, v, w in (("011", 0.085, 0.5, 4), ("012", 0.10, 0.45, 1))]
 trees.fallen("old leaves", land, old, 60000, (-10, 10, 1.2, 16), r, (0.5, 1.2))
 trees.fallen("old leaves far", land, old, 60000, (-40, 40, 10, 60), r, (1.0, 1.8))
 trees.banked("banked", land, old, near, 500, r)
@@ -82,13 +82,13 @@ single = flowers.bluebells(r, 9)
 woods.strew("bluebells", single, land, 46000, (-11, 11, 1.1, 13), (0.75, 1.2), None, carpet, 0.0, 0.10)
 some = flowers.bluebells(r, 6, 26, 0.55, leafy=3, bells=(5, 9))
 woods.strew("bluebells further", some, land, 26000, (-32, 32, 9, 50), (0.85, 1.15), None, carpet, 0.0, 0.04)
-q = np.stack([rng.uniform(-95, 95, 42000), rng.uniform(40, 170, 42000)], -1)
+q = np.stack([rng.uniform(-130, 130, 78000), rng.uniform(40, 215, 78000)], -1)
 q = q[rng.uniform(size=len(q)) < carpet(q[:, 0], q[:, 1])]
 kit.scatter("bluebells far", some, np.stack([q[:, 0], q[:, 1], land(q[:, 0], q[:, 1])], -1), rng.uniform(1.0, 1.4, len(q)), [1] * 6, 0.04)
 ferns = trees.fernery(np.random.default_rng(3), 14)
 woods.strew("ferns", ferns, land, 150, (-24, 24, 5, 40), (0.6, 1.1), None, lambda x, y: np.abs(x - path(y)) > 1.4, 0.0, 0.15)
 woods.strew("twigs", woods.every("dry_branches_medium_01", ("_a", "_b", "_c")), land, 160, (-14, 14, 2.4, 25), (0.2, 0.9), None, None, -0.01, 0.15)
-woods.grade("trunk", 1.5, 0.35, (0.92, 1.0, 0.94), own=0.3)
+woods.grade("trunk", 1.5, 0.16, (0.92, 1.0, 0.94), own=0.3)
 for m in list(bpy.data.materials):
     if m.use_nodes and "trunk" in m.name:
         woods.whiten(m, 0.20, 0.3, 1.0, (0.80, 0.90, 0.72), "mossy_rock")

@@ -49,7 +49,7 @@ def land(x, y):
     return rough * way - 0.05 * (1 - way) + 0.0012 * np.maximum(y - 50, 0) ** 1.6
 
 
-woods.ground(land, woods.surface("forest_floor", 1.6, 0.62, 0.55, (1, 0.93, 0.82), bump=0.015), "forest_floor", 1.6, 0.02, far=230, spread=1.0)
+woods.ground(land, woods.surface("forest_floor", 1.6, 0.34, 0.55, (1, 0.93, 0.82), bump=0.015), "forest_floor", 1.6, 0.02, far=230, spread=1.0)
 
 # the arbour: posts, rails and cross poles of rough chestnut, and what has climbed them for a hundred years
 wood = woods.surface("bark_willow_02", 0.5, 0.55, 0.45, (1, 0.96, 0.9), bump=0.02, uv=True, own=0.3)
@@ -137,19 +137,19 @@ for start, end, wide, lod, thin, big in ((1.2, 9, 0.35, 0, 1.0, 0.9), (9, 50, 0.
     m.spread(f"grass {lod}", [m.patch("grass", mixes, wide, seed=k) for k in range(3)], x[ok], y[ok], land, 1.0, None, 0.01, wide=wide * 0.7)
 bush = [o for k in ("02", "03", "04") for o in woods.every(f"shrub_{k}", "LOD1")]
 m.freshen(bush, 0.495, 0.95, 1.3)
-woods.strew("shrubs", bush, land, 1500, (-60, 60, 4, 110), (0.8, 2.6), None, lambda x, y: np.clip((np.abs(x - bend(y)) - 4.5) / 4, 0, 1) + (np.asarray(y) > LONG + 22), 0.03, 0.1)
+woods.strew("shrubs", bush, land, 5200, (-70, 70, 5, 120), (0.9, 2.8), None, lambda x, y: np.clip((np.abs(x - bend(y)) - 4.5) / 4, 0, 1) + (np.asarray(y) > LONG + 22), 0.03, 0.1)
 tall = [o for o in woods.every("tree_small_02", "LOD1")]
 m.freshen(tall, 0.495, 0.95, 1.2)
-p = np.stack([rng.uniform(-110, 110, 900), rng.uniform(4, 190, 900)], -1)
-p = p[(np.abs(p[:, 0] - bend(p[:, 1])) > 11) | (p[:, 1] > LONG + 34)]
+p = np.stack([rng.uniform(-130, 130, 5200), rng.uniform(10, 210, 5200)], -1)
+p = p[((np.abs(p[:, 0] - bend(p[:, 1])) > 15) & (rng.uniform(size=len(p)) < 0.35)) | (p[:, 1] > LONG + 26)]
 top = max(o.dimensions.z for o in tall)
 kit.scatter("garden trees", tall, np.stack([p[:, 0], p[:, 1], land(p[:, 0], p[:, 1]) - 0.2], -1), rng.uniform(5, 13, len(p)) / top, [1] * len(tall), 0.04)
 
 if light == "night":
     woods.moonlit(60, 46)
 else:
-    kit.sky("kloppenheim_06_puresky", 58, 40, 0.0, (1, 1, 1), 1.4)
-    woods.lamp(58, 40, 65, (1, 0.90, 0.76), 0.5)
+    kit.sky("kloppenheim_06_puresky", 58, 40, 0.0, (1, 1, 1), 1.0)
+    woods.lamp(58, 40, 42, (1, 0.90, 0.76), 0.5)
 woods.corner()
 woods.steady()
 woods.lens(HALF, 6, 2.2)

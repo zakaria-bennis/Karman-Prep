@@ -104,7 +104,7 @@ def leaf(r, long, wide, shape="long", bend=0.9, rise=0.5, tone=GREEN, torn=0.0, 
         phase = (s - 0.55 * side) * 9.0 / 1.28
     else:
         s = t
-        half = np.clip(t * 12, 0, 1) ** 0.6 * np.clip(1 - t**5, 0, 1) ** 0.6 * (0.90 + 0.10 * np.sin(np.pi * t))
+        half = np.sin(np.pi / 2 * np.clip(t * 5.5, 0, 1)) ** 0.8 * np.clip(1 - t**2.8, 0, 1) ** 0.8 * (0.92 + 0.10 * np.sin(np.pi * t))
         x = v * half * wide / 2
         phase = (t + 0.10 * side) * pleats
     ribs = np.abs(np.sin(np.pi * phase)) ** (0.32 if shape == "ear" else 0.5)
