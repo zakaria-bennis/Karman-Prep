@@ -73,7 +73,7 @@ scans = {
     "mossy": (cliff("rock_face_02", "rock_face_02", "rock_face_02", (1.00, 0.98, 0.88), 0.62, 1.60), (1.4, 2.0)),
 }
 bell = Bell(None, None, None, rng)
-bell.build(scans, 1, 16, ROUND - 16, -5.5, lambda t: TOP - 2.2, 200, {"jointed": 0.50, "layered": 0.16, "mossy": 0.34})
+bell.build(scans, 1, 16, ROUND - 16, -5.5, lambda t: TOP - 2.2, 200, {"jointed": 0.72, "layered": 0.12, "mossy": 0.16})
 
 # solid rock behind the scans, the whole way round, and the forest's floor above
 ts, m = np.linspace(0, ROUND, 220), 46
@@ -98,6 +98,7 @@ pool = stream.Stream(lambda y: CX + 0 * np.asarray(y, float), half, lambda y: 1.
 pool.floor("coast_sand_05", 5.2, 20, (int(1200 / fine), int(300 / fine), int(1000 / fine)), 0.07)
 pool.water(rng, 19, 20, (int(1100 / fine), int(300 / fine), int(1000 / fine)), strong=0.055, spread=1.6)
 big = [wet(f"namaqualand_boulder_0{k}", [f"namaqualand_boulder_0{k}_LOD1"], (TONE[0], 0.7, 1.1))[0] for k in (2, 3, 4, 5, 6)] + wet("boulder_01", ["boulder_01_LOD1"], (TONE[0], 0.7, 1.1))
+cut.stained(big, (0.6, 4.0), 0.3, (0.50, 0.48, 0.45), damp=0.13)  # a wet, dark line where the water laps
 # what fell from the roof lies in a heap under the opening, most of it drowned
 n = 150
 a, r = rng.uniform(0, math.tau, n), 7.5 * np.sqrt(rng.random(n))
@@ -145,28 +146,28 @@ def cords(name, strands, colour, rough=0.85):
     return o
 
 
+# a ragged fringe under the rim, not curtains: every root thins out to a hair, wanders, and forks near its end
 strands, leafy = [], []
-for t0 in np.concatenate([rng.uniform(20, ROUND - 20, 58), rng.uniform(38, 74, 26)]):
-    many = int(1 + 11 * rng.random() ** 2.2)
-    long_ = min(TOP + 0.4, 4 + 15 * rng.random() ** 0.8)
-    root = bell.bend(1, np.array([t0]), np.array([TOP - 0.2]), np.array([rng.uniform(0.2, 1.4)]))[0]
-    if root[1] < 7:  # none before the eye
+for t0 in np.concatenate([rng.uniform(20, ROUND - 20, 46), rng.uniform(38, 74, 20)]):
+    root = bell.bend(1, np.array([t0]), np.array([TOP - 0.2]), np.array([rng.uniform(0.0, 0.7)]))[0]
+    if root[1] < 9:  # none before the eye
         continue
-    for _ in range(many):
-        length = long_ * rng.uniform(0.25, 1.0)
-        k = np.linspace(0, 1, 26)
-        foot = rng.normal(0, 0.25 + 0.05 * long_, 2)
-        wave = 0.05 * np.sin(k[:, None] * rng.uniform(8, 26, 2) + rng.uniform(0, 6, 2)) * (1 - 0.4 * k[:, None])
-        side = foot * (k[:, None] ** 0.6) + wave + rng.normal(0, 0.22, 2)
-        p = np.concatenate([root[:2] + side, (root[2] + 0.4 - (length + 0.4) * k)[:, None]], 1)
-        strands.append((p, 0.009 * 2.8 ** rng.random() * (1.1 - 0.5 * k)))
-        if rng.random() < 0.20:
-            leafy.append(p[rng.random(len(p)) < rng.uniform(0.15, 0.9)])
-    if rng.random() < 0.35:  # one thick one among them
+    long_ = 0.8 + 4.6 * rng.random() ** 2.0
+    for _ in range(int(3 + 26 * rng.random() ** 1.8)):
+        length, thick = long_ * rng.uniform(0.2, 1.0), 0.005 * 3.0 ** rng.random()
         k = np.linspace(0, 1, 40)
-        p = np.stack([root[0] + 0.18 * np.sin(5 * k + t0), root[1] + 0.18 * np.cos(4 * k + t0), root[2] + 0.4 - (long_ + 0.4) * k], -1)
-        strands.append((p, 0.055 * (1.1 - 0.6 * k)))
-cords("roots", strands, (0.118, 0.092, 0.068))
+        walk = np.cumsum(np.cumsum(rng.normal(0, 1, (40, 2)), 0), 0) / 40**1.5 * 0.35 * length
+        p = np.concatenate([root[:2] + rng.normal(0, 0.45, 2) + walk, (root[2] + 0.4 - (length + 0.4) * k)[:, None]], 1)
+        strands.append((p, thick * (1 - 0.93 * k**1.3)))
+        for _ in range(rng.integers(0, 5)):  # the fine ones it splits into
+            i = int(rng.integers(12, 34))
+            j = np.linspace(0, 1, 16)[:, None]
+            off = rng.normal(0, 0.16, 2) * j**0.7 + np.cumsum(rng.normal(0, 0.012, (16, 2)), 0)
+            q = np.concatenate([p[i, :2] + off, p[i, 2] - rng.uniform(0.2, 0.9) * j], 1)
+            strands.append((q, thick * 0.5 * (1 - 0.9 * j[:, 0])))
+        if rng.random() < 0.10:
+            leafy.append(p[:22][rng.random(22) < 0.5])
+cords("roots", strands, (0.105, 0.085, 0.066))
 leafy = np.concatenate(leafy)
 
 # leaves: on some of the cords, over the rim, and wherever a ledge holds a little soil

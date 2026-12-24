@@ -43,7 +43,8 @@ float net(vec2 p) {
   p += .22 * vec2(noise(p / 11. + uTime * .004), noise(p / 13. + vec2(.4, -uTime * .003)));
   float a = noise(p / 3.7 + vec2(uTime * .013, uTime * .006)), b = noise(p.yx / 4.9 + vec2(-uTime * .010, uTime * .008));
   float c = noise((p + p.yx * vec2(.4, -.4)) / 2.9 + vec2(uTime * .009, -uTime * .012));
-  return exp(-abs(a - b) * 16.) + .7 * exp(-abs(b - c) * 18.);
+  float some = smoothstep(.30, .72, noise(p / 21. + vec2(uTime * .005, .6)));  // strong here, gone there
+  return .56 + (exp(-abs(a - b) * 13.) + .7 * exp(-abs(b - c) * 15.) - .56) * mix(.15, .8, some);
 }
 // how much of the shaft a ray goes through before it meets the water or the back wall
 // (not the depth picture: it goes in steps, and they would show in the light)
