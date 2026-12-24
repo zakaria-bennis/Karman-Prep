@@ -40,9 +40,9 @@ def held(c):
     return c * np.where(most > KNEE, KNEE + (WHITE - KNEE) * over, most) / most
 
 
-def light_file(c, name):
+def light_file(c, name, stars=False):
     c = held(camera.develop(c, 0.22 if name == "day" else 0))
-    top = float(max(np.percentile(c, 99.9), 1.0 if name == "night" else 0))  # room for the bright stars
+    top = float(max(np.percentile(c, 99.9), 1.0 if stars else 0.05))  # room for the bright stars, where there are any
     q = np.sqrt(np.clip(c / top, 0, 1)) + np.random.default_rng(1).uniform(-0.5, 0.5, c.shape) / 255
     whole = Image.fromarray((np.clip(q, 0, 1) * 255 + 0.5).astype("u1"))
     whole.save(f"{out}/{name}.webp", quality=94 if name == "night" else 90, method=6, use_sharp_yuv=True)
@@ -63,7 +63,7 @@ c = c * bright[1] if os.environ.get("PLACE_DUSK") else camera.by_moon(c * bright
 if land is not None:
     sky = camera.night_sky(w, h, pitch, half, *map(float, os.environ["PLACE_STARS"].split(":")))
     c = c + (1 - land[..., None]) * sky
-top["night"] = light_file(c, "night")
+top["night"] = light_file(c, "night", land is not None)
 sky = np.abs(where).sum(-1) < 1e-3
 far = np.where(sky, FAR, np.linalg.norm(where - [0, 0, eye], axis=-1))
 if w > SMALL:  # the nearest dot, never a mix of near and far
