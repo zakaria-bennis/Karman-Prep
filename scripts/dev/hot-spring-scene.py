@@ -77,7 +77,7 @@ wide_blue = cv2.dilate(cv2.GaussianBlur(np.clip((air[..., 2] - air[..., 0]) / (a
 def dry_land(x, y):
     """Nothing grows in hot water: true where neither a pool nor its rim lies."""
     e, n = land.spot(np.asarray(x, "f8"), np.asarray(y, "f8"))
-    return (seen(wide_blue, x, y) < 0.12) & (np.hypot(e - SPRING[0], n - SPRING[1]) > 92)
+    return (seen(wide_blue, x, y) < 0.04) & (np.hypot(e - SPRING[0], n - SPRING[1]) > 92)
 
 
 def seen(field, x, y, order=1):
@@ -138,6 +138,10 @@ grit = p.ramp(p.shade(p.scan("sandy_gravel_02", "diff", 5, 0.4), 0.5, 0.0, 1.0),
 plates = p.ramp(p.shade(p.scan("dry_ground_rocks", "diff", 17, 0.9), 0.5, 0.0, 1.0), (0.10, 0.78), (0.50, 1.14))  # the crust lies in broken sheets
 grit = p.mix(1.0, grit, plates, "MULTIPLY")
 dry = p.mix(1.0, base, p.mix(p.number("crust"), grass, grit), "MULTIPLY")
+speck = p.node("TexNoise", p.node("NewGeometry").outputs["Position"])  # tufts, pebbles, cracks: finer than any aeroplane sees
+speck.inputs["Scale"].default_value, speck.inputs["Detail"].default_value, speck.inputs["Roughness"].default_value = 0.55, 8.0, 0.86
+rubble = p.mix(p.number("crust"), p.ramp(speck.outputs[0], (0.36, 0.45), (0.50, 1.0), (0.64, 1.45)), p.ramp(speck.outputs[0], (0.36, 0.68), (0.50, 1.0), (0.64, 1.22)))
+dry = p.mix(1.0, dry, rubble, "MULTIPLY")
 p.put(p.mix(p.number("pool"), dry, base), p.body.inputs["Base Color"])
 film = p.node("TexNoise", p.node("NewGeometry").outputs["Position"])
 film.inputs["Scale"].default_value, film.inputs["Detail"].default_value = 0.45, 6.0
@@ -146,7 +150,8 @@ p.put(p.mix(p.number("pool"), p.mix(damp, (0.9, 0.9, 0.9), (0.16, 0.16, 0.16)), 
 p.body.inputs["Specular IOR Level"].default_value = 0.5
 wave = p.node("TexNoise", p.node("NewGeometry").outputs["Position"])
 wave.inputs["Scale"].default_value, wave.inputs["Detail"].default_value = 1.1, 4.0
-rough = p.bump(p.scan("aerial_grass_rock", "disp", 24, 0.4), 0.5, p.sum("SUBTRACT", 1.0, p.sum("MAXIMUM", p.number("crust"), p.number("pool"))))
+rough = p.bump(speck.outputs[0], 0.7, p.sum("SUBTRACT", 1.0, p.number("pool")))
+rough = p.bump(p.scan("aerial_grass_rock", "disp", 24, 0.4), 0.5, p.sum("SUBTRACT", 1.0, p.sum("MAXIMUM", p.number("crust"), p.number("pool"))), rough)
 p.put(p.bump(wave.outputs[0], 0.012, p.number("pool"), rough), p.body.inputs["Normal"])
 ground.data.materials.append(p.m)
 

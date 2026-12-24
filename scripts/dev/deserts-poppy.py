@@ -85,7 +85,7 @@ def cup(s, r, at, way, size, open_):
     a, b, up = frame(way)
     u, v = np.linspace(0, 1, 6)[:, None], np.linspace(-1, 1, 6)[None]
     start = r.uniform(0, math.tau)
-    hue = np.array((0.93, 0.235, 0.004)) * r.uniform(0.86, 1.08) + [0, r.uniform(-0.04, 0.07), 0]
+    hue = np.array((0.84, 0.165, 0.002)) * r.uniform(0.86, 1.08) + [0, r.uniform(-0.04, 0.07), 0]
     for k in range(4):
         q = start + k * math.tau / 4 + r.normal(0, 0.07)
         out = math.radians(r.normal(8 + 62 * open_, 6))  # how far it leans away from the middle
@@ -170,7 +170,7 @@ def lupines(count, seed=1):
                 w, size = j * 2.39996, 0.0125 * (1.15 - 0.85 * (h - 0.42) / 0.58)
                 at, way = top * h, np.array([math.cos(w), math.sin(w), 0.45])
                 a, b, up = frame(way)
-                tone = np.array((0.19, 0.085, 0.50)) * r.uniform(0.7, 1.25)
+                tone = np.array((0.15, 0.095, 0.33)) * r.uniform(0.7, 1.25)
                 tone = tone * 0.5 + 0.35 if r.uniform() < 0.12 else tone
                 g = np.linspace(-1, 1, 3)
                 grid = at + up * size * np.array([0.25, 0.8, 1.1])[:, None, None] + (a * g[:, None] * size * 0.55)[None] + (b * size * np.array([-0.3, 0.1, 0.6])[:, None])[:, None]
