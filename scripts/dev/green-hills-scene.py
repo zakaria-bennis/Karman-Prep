@@ -20,7 +20,7 @@ EYE, PITCH, HALF = 1.7, -1.5, 25.0
 kit.start()
 SPOT = (37.3868, -121.75848, 32.0)
 land = m.Truth(*SPOT, ["10/S/FG/2024/3/S2B_10SFG_20240319_0_L2A"], 9000, tall=1.08)
-land.sharpen(["CA_SantaClaraCounty_2020_A20", "CA_AlamedaCounty_2021_B21"], 10, (-4000, 4000, -300, 8000), 4.0).unlit(153.2, 49.2)
+land.sharpen(["CA_SantaClaraCounty_2020_A20", "CA_AlamedaCounty_2021_B21"], 10, (-4000, 4000, -300, 8000), 2.0).facing().unlit(153.2, 49.2)
 land.aerial((-4000, 4000, 60, 7900), 1.5, 30)
 autumn = m.Truth(*SPOT, ["10/S/FG/2026/9/S2C_10SFG_20260930_0_L2A"], 9000)
 lump, blot, small, tiny = m.soft(12, 3), m.soft(9, 6), m.soft(5, 7), m.soft(3, 8)
@@ -54,8 +54,8 @@ grass = p.mix(p.ramp(p.number("far"), (0.0, 0.5), (0.5, 0.97)), near, grass)
 _, turf_there, turfy = p.turfed("aerial_grass_rock", 15, 0.6, 0.53, 1.15, 0.85)
 _, slope_there, _ = p.turfed("aerial_rocks_01", 80, 1.9, 0.54, 1.25, 0.72)
 far_turf = p.mix(p.ramp(p.number("blot"), (0.40, 0.0), (0.62, 1.0)), turf_there, slope_there)
-grass = p.mix(p.sum("MULTIPLY", p.ramp(p.number("far"), (0.25, 0.0), (0.8, 1.0)), 0.62), grass, far_turf)
-for metres, turn, low, high in ((9, 1.3, 0.70, 1.18), (31, 0.3, 0.84, 1.10)):
+grass = p.mix(p.sum("MULTIPLY", p.ramp(p.number("far"), (0.25, 0.0), (0.8, 1.0)), 0.18), grass, far_turf)
+for metres, turn, low, high in ((9, 1.3, 0.74, 1.16),):
     grass = p.mix(1.0, grass, p.ramp(p.relief("leafy_grass", metres, turn), (0.3, low), (0.7, high)), "MULTIPLY")
 grass = p.mix(p.ramp(p.number("far"), (0.05, 0.0), (0.4, 0.9)), grass, p.mix(1.0, grass, p.grain(land), "MULTIPLY"))  # cattle paths, slips, seeps and lone trees, from the air
 earth = p.mix(p.relief("leafy_grass", 11, 0.4), (0.120, 0.092, 0.060, 1), (0.205, 0.165, 0.112, 1))
@@ -67,6 +67,8 @@ p.body.inputs["Roughness"].default_value, p.body.inputs["Specular IOR Level"].de
 bump = p.node("ShaderNodeBump", 0.6)
 bump.inputs["Distance"].default_value = 0.8
 p.put(p.sum("ADD", p.relief("leafy_grass", 9), p.sum("MULTIPLY", p.relief("aerial_grass_rock", 15, 0.6), 1.4)), bump.inputs["Height"])
+faces, _ = p.facing(land)  # cattle steps, slips and gullies, as the laser saw them
+p.put(faces, bump.inputs["Normal"])
 p.put(bump.outputs[0], p.body.inputs["Normal"])
 turf.data.materials.append(p.m)
 
@@ -88,7 +90,7 @@ def grass_of(lod, thin, big):
     return lambda: kinds + ([(g("grass_bermuda_01", r"01_medium"), wide_blade, 60 * thin, 1.5 * big, 3.2 * big)] if lod < 2 else [])
 
 
-m.carpet("grass", [(1.2, 9, 0.6, 4, grass_of(0, 1, 1)), (9, 45, 1.7, 4, grass_of(1, 0.8, 1)), (45, 170, 4, 3, grass_of(2, 0.45, 1.15)), (170, 900, 6, 3, grass_of(2, 0.13, 1.6))], ground, EYE, HALF, vary=0.45)
+m.carpet("grass", [(1.2, 9, 0.6, 4, grass_of(0, 1, 1)), (9, 45, 1.7, 4, grass_of(1, 0.8, 1)), (45, 170, 4, 3, grass_of(2, 0.45, 1.15)), (170, 900, 6, 3, grass_of(2, 0.13, 1.6)), (900, 3400, 11, 3, grass_of(2, 0.030, 2.2))], ground, EYE, HALF, vary=0.45)
 herb = dict(value=1.2, through=0.35, patches=False)
 odd = [
     (m.plants("flower_ursinia", "_[abc]_LOD1"), m.leaves("flower_ursinia", hue=0.505, vary=0.5, **herb), 1.6, 1.2, 1.9, 0.9),
@@ -102,7 +104,7 @@ m.carpet("odd plants", [(1.5, 34, 2.4, 4, lambda: odd)], ground, EYE, HALF, lamb
 # ---- oaks: crowns that touch in the ravines, a few alone on the grass
 oaks = kit.grab("island_tree_01", ["island_tree_01_LOD1"]) + kit.grab("island_tree_02", ["island_tree_02_LOD1"]) + kit.grab("tree_small_02", ["tree_small_02_LOD1"])
 m.freshen(oaks, 0.497, 0.78, 1.15)
-x, y = m.places(90, 7600, 6.6, HALF, 30)
+x, y = m.places(130, 7600, 6.6, HALF, 30)
 red, green_, blue = np.moveaxis(land.from_air(x, y), -1, 0)  # an oak is dark on summer's dead grass
 lum = red * 0.3 + green_ * 0.6 + blue * 0.1
 want = np.where(red < 0, np.clip((autumn.leafy(x, y) - 0.36) / 0.16, 0, 1), np.clip((0.43 - lum) / 0.12, 0, 1) * (green_ > red * 0.93)) * 0.92
@@ -117,11 +119,6 @@ under = kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD2" for k in "abc"]) 
 m.freshen(under, 0.50, 0.8, 1.2)
 pick = rng.uniform(size=len(x)) < 0.6
 m.spread("under the oaks", under, x[pick] + rng.normal(0, 4, pick.sum()), y[pick] + rng.normal(0, 4, pick.sum()), ground, rng.uniform(0.7, 1.7, pick.sum()), None, 0.2, 0.0, 0.1)
-# one old oak on our own slope
-old = kit.grab("island_tree_01", ["island_tree_01_LOD0"])
-m.freshen(old, 0.50, 0.9, 1.35)
-for k in range(4):  # a living oak has far more leaves than its scan
-    m.spread(f"old oak {k}", old, np.array([17.5 + 0.3 * k]), np.array([52.0]), ground, 2.6 - 0.17 * k, None, 0.35, 0.0, 0.02)
 rocks = m.stones("rock_moss_set_01") + m.stones("rock_moss_set_02")
 x, y = m.places(9, 700, 16, HALF, 5)
 ok = rng.uniform(size=len(x)) < np.clip(0.015 + 0.04 * m.over(small, x, y, 260), 0.002, 0.15)
