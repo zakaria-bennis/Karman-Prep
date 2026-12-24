@@ -167,7 +167,7 @@ class Paint:
 
     def relief(self, asset, metres, turn=0.0):
         """How high a scanned surface stands, spread around 0.5 whatever the scan's own range (most of it 0.2 to 0.8)."""
-        middle, wide = {"marble_cliff_05": (0.825, 0.039), "leafy_grass": (0.370, 0.081), "withered_grass": (0.362, 0.068), "dry_ground_rocks": (0.364, 0.084), "red_laterite_soil_stones": (0.29, 0.071), "aerial_grass_rock": (0.537, 0.13), "aerial_rocks_01": (0.38, 0.131), "aerial_rocks_02": (0.56, 0.165), "aerial_rocks_04": (0.562, 0.192)}[asset]
+        middle, wide = {"marble_cliff_05": (0.825, 0.039), "leafy_grass": (0.370, 0.081), "withered_grass": (0.362, 0.068), "dry_ground_rocks": (0.364, 0.084), "red_laterite_soil_stones": (0.29, 0.071), "aerial_grass_rock": (0.537, 0.13), "aerial_rocks_01": (0.38, 0.131), "aerial_rocks_02": (0.56, 0.165), "aerial_rocks_04": (0.562, 0.192), "castle_wall_slates": (0.718, 0.137), "clay_roof_tiles": (0.510, 0.208), "red_brick_03": (0.549, 0.150)}[asset]
         off = self.sum("DIVIDE", self.sum("SUBTRACT", self.scan(asset, "disp", metres, turn), middle), wide)
         return self.sum("ADD", 0.5, self.sum("MULTIPLY", off, 0.16))
 

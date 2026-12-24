@@ -4,7 +4,7 @@ paddies follow the true contours, one step at a time.
 
     python scripts/dev/places/assets.py 1k <the plants and trees named in public/places/rice-terraces/CREDITS.md>
     python scripts/dev/places/assets.py 2k red_laterite_soil_stones leafy_grass qwantani_moonrise_puresky
-    python scripts/dev/places/assets.py 16k wasteland_clouds_puresky
+    python scripts/dev/places/assets.py 16k kloppenheim_06_puresky
     python scripts/dev/rice-terraces-scene.py day /tmp/day.exr 2560 1600 128      (then night)
 """
 import importlib
@@ -19,7 +19,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 m = importlib.import_module("meadows-kit")
 kit, rng = m.kit, m.rng
 light, out, width, height, samples = m.arguments()
-EYE, PITCH, HALF = 16.0, -8.5, 25.0
+EYE, PITCH, HALF = 26.0, -11.0, 25.0
 kit.start()
 land = m.Truth(23.0855, 102.7986, 35.0, ["48/Q/TL/2024/2/S2B_48QTL_20240205_0_L2A"], 12000, soft=3.0).unlit(148.1, 44.9)
 blot, small, tiny = m.soft(9, 6), m.soft(5, 7), m.soft(3, 8)
@@ -29,7 +29,7 @@ STEP = 1.5  # metres from one paddy to the next
 def slope_(x, y):
     """The hillside before anyone dug it: the true one, with the folds of a few strides that a satellite smooths away."""
     near = np.exp(-np.hypot(x, y) / 2600)
-    return land(x, y) + near * (m.over(blot, x, y, 420) * 2.6 + m.over(small, x, y, 150) * 0.8) - BASE
+    return land(x, y) + near * (m.over(blot, x, y, 3000) * 1.7 + m.over(small, x, y, 1500) * 0.22) - BASE
 
 
 BASE = 0.0
@@ -38,12 +38,12 @@ BASE = float(slope_(np.array([0.0]), np.array([0.0]))[0])
 
 def plots(x, y):
     """Where low walls part one paddy of a step from the next: at every whole number."""
-    return m.over(blot, x + 700, y, 520) * 2.2 + m.over(small, x, y + 300, 230) * 0.5 + x / 38
+    return m.over(blot, x + 700, y, 4200) * 1.1 + m.over(small, x, y + 300, 2100) * 0.12 + x / 42
 
 
 def woods(x, y):
     """How surely trees stand here and no paddies, as seen from above."""
-    return np.clip((land.leafy(x, y) - 0.47 + 0.05 * m.over(small, x, y, 90)) / 0.08, 0, 1)
+    return np.clip((land.leafy(x, y) - 0.55 + 0.05 * m.over(small, x, y, 90)) / 0.08, 0, 1)
 
 
 def paddies(x, y):
@@ -136,7 +136,7 @@ trees = kit.grab("island_tree_01", ["island_tree_01_LOD1"]) + kit.grab("island_t
 m.freshen(trees, 0.497, 0.85, 1.05)
 for near, far, apart, tall in ((45, 1200, 5.5, 8.5), (1200, 7500, 10, 12)):
     x, y = m.places(near, far, apart, HALF, 20)
-    ok = rng.uniform(size=len(x)) < woods(x, y) * 0.85 + 0.0016 * (y < 1200)
+    ok = rng.uniform(size=len(x)) < woods(x, y) * 0.85 + 0.0008 * (y < 1200) * (y > 160)
     x, y = x[ok], y[ok]
     ok = m.seen(x, y, ground, EYE, 10, 2)
     x, y = x[ok][:70000], y[ok][:70000]
@@ -146,5 +146,5 @@ for near, far, apart, tall in ((45, 1200, 5.5, 8.5), (1200, 7500, 10, 12)):
 if light == "night":
     m.photographed("qwantani_moonrise_puresky", -106, 24, 4.4, (0.94, 0.97, 1.0), 0.10, stars=False, angle=0.5)
 else:
-    m.photographed("wasteland_clouds_puresky", -52, 7, 4.6, (1, 0.66, 0.40), 0.60, face=0.46, shown=1.0)
+    m.photographed("kloppenheim_06_puresky", -43, 8, 4.6, (1, 0.66, 0.40), 0.60, face=0.48, shown=1.0)
 m.shoot(out, width, height, samples, EYE, PITCH, HALF, light == "night")
