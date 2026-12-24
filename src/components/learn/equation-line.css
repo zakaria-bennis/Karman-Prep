@@ -29,7 +29,8 @@
 .math-fraction-lines .katex:has(.mfrac) {
   display: inline-block;
   padding-block: 0.35em;
-  vertical-align: middle;
+  /* on the line of the words: centered on it, tall parentheses lifted "= 100" off the period after it */
+  vertical-align: baseline;
 }
 
 /* Math inside a sentence that starts with an italic f or j: a little room in front, so the tail of

@@ -12,7 +12,7 @@ function curlyMarks(text: string): string {
 }
 
 const UNITS =
-  "(?:cubic |square )?(?:cm|mm|km|pC|(?:pico|nano|micro)[a-z]{3,8}s?|kWh|kW|MW|GW|(?:kilo|mega|giga|tera)watts?(?:-hours?)?|ft|kg|mg|mL|m|g|L|TeV|(?:centi|kilo|milli)?(?:meter|gram)s?|seconds?|minutes?|hours?|cups?|quarts?|units?|inch(?:es)?|pounds?|ounces?|miles?|feet|foot|yards?|acres?|days?|weeks?|months?|years?|dollars|degrees|Ga|Ma|values?)[²³]?(?![\\p{L}\\p{N}])";
+  "(?:cubic |square )?(?:cm|mm|km|pC|(?:pico|nano|micro)[a-z]{3,8}s?|kWh|kW|MW|GW|(?:kilo|mega|giga|tera)watts?(?:-hours?)?|ft|kg|mg|mL|m|g|L|TeV|(?:centi|kilo|milli)?(?:meter|gram)s?|seconds?|minutes?|hours?|cups?|quarts?|units?|inch(?:es)?|pounds?|ounces?|miles?|feet|foot|yards?|acres?|days?|weeks?|months?|years?|dollars|degrees|thousand|million|billion|trillion|Ga|Ma|values?)[²³]?(?![\\p{L}\\p{N}])";
 const AFTER_NUMBER = new RegExp(`(?<=\\d) (?=${UNITS})`, "gu");
 /** " cm" right after a typeset number. */
 export const UNIT_AFTER = new RegExp(`^ ${UNITS}`, "u");
@@ -52,9 +52,11 @@ const wholeNames = (text: string): string =>
     );
 
 /** Pieces that stay on one line although a browser may break them at their dash or hyphen: a dash stays with the
- *  word before it, and "x-intercept", "u-type", "U-238", "-ly", "24-ton" and "925–1125" are whole. */
+ *  word before it, and "x-intercept", "u-type", "U-238", "-ly", "24-ton" and "925–1125" are whole.
+ *  So is a word of another language that has a hyphen of its own, in italics or in quotation marks ("misip-lin"):
+ *  divided, it would look like an English word at the end of a line. */
 const KEPT =
-  /([^\s\u2014-]{1,18}\u2014|(?<![\p{L}\p{N}-])\p{Lu}{1,4}\d{0,2}-\d+[a-z]?|(?<=^|[\s“"‘])-\p{Ll}+|(?<![\p{L}\p{N}-])(?:[a-zA-Z]|co)-\p{Ll}{1,9}(?![\p{L}-])|(?<![\d-])\d{2}-\d{2}-\d{2}(?![\d-])|(?<![\d.,-])\d{1,4}-\p{Ll}{2,9}(?![\p{L}-])|(?<![\d-])\d{3,4}[-\u2013]\d{2,4}(?![\d-]))/u;
+  /(^\p{Ll}{1,9}-[\p{Ll}’']{1,9}$|(?<=[“‘])\p{Ll}{1,9}-[\p{Ll}’']{1,9}(?=[.,]?[”’])|[^\s\u2014-]{1,18}\u2014|(?<![\p{L}\p{N}-])\p{Lu}{1,4}\d{0,2}-\d+[a-z]?|(?<=^|[\s“"‘])-\p{Ll}+|(?<![\p{L}\p{N}-])(?:[a-zA-Z]|co)-\p{Ll}{1,9}(?![\p{L}-])|(?<![\d-])\d{2}-\d{2}-\d{2}(?![\d-])|(?<![\d.,-])\d{1,4}-\p{Ll}{2,9}(?![\p{L}-])|(?<![\d-])\d{3,4}[-\u2013]\d{2,4}(?![\d-]))/u;
 export const keptPieces = (text: string): string[] => text.split(KEPT);
 
 export function printedMarks(text: string): string {
@@ -71,8 +73,9 @@ export function italicsOf(question: readonly (string | null | undefined)[]): str
     /^\p{L}+$/u.test(name) && upright.some((t) => t.split(/[^\p{L}\p{N}]+/u).includes(name));
   const all = italicWords(question);
   // words that a passage speaks of as words (cacao, puma, "-ly"), not one word that it stresses
-  const terms = all.filter((t) => /^-?\p{Ll}{2,}$/u.test(t) && !both(t));
-  const spokenOf = terms.length > 1 ? terms : terms.filter((t) => t.startsWith("-"));
+  const terms = all.filter((t) => /^-?\p{Ll}[\p{Ll}’'-]+$/u.test(t) && !both(t));
+  const spokenOf =
+    terms.length > 1 ? terms : terms.filter((t) => t.startsWith("-") || times(question, t) > 1);
   return all.filter(
     (t) => (/^\p{Lu}/u.test(t) && t.length > 2 && !both(t)) || spokenOf.includes(t)
   );
@@ -88,9 +91,19 @@ export function italicWords(texts: readonly (string | null | undefined)[]): stri
   return [...new Set(found)].filter(Boolean).sort((a, b) => b.length - a.length);
 }
 
+const times = (texts: readonly (string | null | undefined)[], word: string): number =>
+  texts.reduce(
+    (n, t) =>
+      n + (t ?? "").split(new RegExp(`(?:<i>|\\[\\[i\\]\\])\\s*${word}\\s*[<[]`)).length - 1,
+    0
+  );
+
 export function withItalics(text: string, names: readonly string[]): string {
   if (!names.length) return text;
-  const any = names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
+  // a guide may write the apostrophe of a title straight, where the question has a curly one
+  const any = names
+    .map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/['’]/g, "['’]"))
+    .join("|");
   return text
     .split(/(\\\([\s\S]*?\\\))/)
     .map((piece, i) =>

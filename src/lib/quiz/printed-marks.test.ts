@@ -135,3 +135,12 @@ it("keeps a letter that is a name with its noun", () => {
   for (const same of ["In class I read", "at noon A dog", "the BBC", "a set is"])
     expect(printedMarks(same)).toBe(same);
 });
+
+it("keeps the italics and the hyphens of words from another language", () => {
+  expect(italicsOf(["a <i>mingei</i> bowl, and <i>mingei</i> is"])).toEqual(["mingei"]);
+  expect(italicsOf(["not a <i>secret</i> at all"])).toEqual([]);
+  expect(withItalics("The Bird's Nest", ["The Bird’s Nest"])).toContain("<i>");
+  expect(keptPieces("misip-lin")).toContain("misip-lin");
+  expect(keptPieces("the word “lataf-kan,” too")).toContain("lataf-kan");
+  expect(printedMarks("3 billion years")).toContain("3\u00a0billion");
+});
