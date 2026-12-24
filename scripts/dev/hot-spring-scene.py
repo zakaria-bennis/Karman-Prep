@@ -219,7 +219,8 @@ i = r.choice(len(my), 900)
 e, n = WEST + (mx[i] + r.uniform(size=900)) * DOT, NORTH - (my[i] + r.uniform(size=900)) * DOT
 de, dn = e - land.e, n - land.n
 tx, ty = de * c - dn * s, de * s + dn * c
-kit.scatter("pines on the road", firs, np.stack([tx, ty, land.at(tx, ty) - 0.2], -1), 0.3 + 0.45 * r.uniform(size=900), [1, 1, 1], 0.03)
+ok = dry_land(tx, ty) & (seen(white, tx, ty) < 0.25)  # and none on the crust, where only the boardwalk was
+kit.scatter("pines on the road", firs, np.stack([tx, ty, land.at(tx, ty) - 0.2], -1)[ok], 0.3 + 0.45 * r.uniform(size=ok.sum()), [1, 1, 1], 0.03)
 
 if light == "night":
     desert.sky("rogland_moonlit_night", 118, 34, 3.2, (0.72, 0.87, 1.0), 0.30, soft=0.008, tint=(0.75, 0.95, 1.2))
