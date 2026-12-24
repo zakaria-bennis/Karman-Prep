@@ -14,6 +14,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import canyons_kit as canyon  # noqa: E402
+import canyons_rock as cut  # noqa: E402
 import canyons_stream as stream  # noqa: E402
 import scene_kit as kit  # noqa: E402
 
@@ -53,21 +54,22 @@ def back(h, t, side):
     return hollow + over + 1.7 * np.maximum(0, np.floor(q) + f * f * (3 - 2 * f))
 
 
-TONE = ((1.12, 0.90, 0.72), 0.1, 1.0)
-DEEP = dict(clear=(1.05, 0.15, 0.25), body=(0.020, 0.270, 0.235))
+TONE = ((1.00, 0.88, 0.76), 0.35, 0.78)
+DEEP = dict(clear=(1.10, 0.42, 0.62), body=(0.010, 0.062, 0.042))
 wet = lambda asset, names, tone=TONE: stream.scan(asset, names, *tone, **DEEP)
 
 
 def cliff(asset, near, far, *tone):
     both = wet(asset, list(dict.fromkeys([near, far])), tone)
+    cut.stained(both, damp=0.35)
     return walls.Scan(both[0], both[-1])
 
 
 scans = {
-    "jointed": (cliff("namaqualand_cliff_02", "namaqualand_cliff_02_LOD1", "namaqualand_cliff_02_LOD3", (1.12, 0.92, 0.76), 0.05, 1.0), (0.9, 1.3)),
-    "layered": (cliff("rock_face_01", "rock_face_01", "rock_face_01", (1.15, 0.90, 0.72), 0.2, 0.95), (1.3, 1.9)),
-    "mossy": (cliff("rock_face_02", "rock_face_02", "rock_face_02", (1.08, 0.92, 0.76), 0.2, 0.95), (1.4, 2.0)),
-    "slaty": (cliff("mountainside", "mountainside_LOD1", "mountainside_LOD3", (1.12, 0.92, 0.78), 0.1, 1.2), (0.9, 1.3)),
+    "jointed": (cliff("namaqualand_cliff_02", "namaqualand_cliff_02_LOD1", "namaqualand_cliff_02_LOD3", (1.06, 0.90, 0.78), 0.20, 0.84), (0.9, 1.3)),
+    "layered": (cliff("rock_face_01", "rock_face_01", "rock_face_01", (1.08, 0.88, 0.74), 0.3, 0.80), (1.3, 1.9)),
+    "mossy": (cliff("rock_face_02", "rock_face_02", "rock_face_02", (1.04, 0.90, 0.77), 0.3, 0.80), (1.4, 2.0)),
+    "slaty": (cliff("mountainside", "mountainside_LOD1", "mountainside_LOD3", (1.06, 0.90, 0.79), 0.25, 1.0), (0.9, 1.3)),
 }
 bowl = Bowl(None, None, back, rng)
 top = lambda t: 19 + 3.0 * np.sin(t / 8.0) - 9.5 * np.exp(-(((t - 52) / 12) ** 2))  # a notch where the light comes in
@@ -112,8 +114,6 @@ def round_the_edge(name, objects, count, low, high, wide, sink):
 
 round_the_edge("boulders", big, 70, 0.4, 1.7, 0.06, 0.25)
 round_the_edge("stones", small, 1500, 0.6, 2.6, 0.13, 0.05)
-canyon.put(big[2], (-7.6, 9.4, float(pool.bed(np.array([-6.6]), np.array([9.4]))[0]) + 0.1), (0, 0, 40), 1.35)
-canyon.put(big[1], (6.9, 8.2, float(pool.bed(np.array([7.9]), np.array([8.2]))[0]) + 0.2), (0, 0, 200), 1.15)
 
 # ferns hang wherever the rock holds a little water; grass, willow and a tree stand on the banks
 spots = np.concatenate(bowl.found)
@@ -121,9 +121,9 @@ spots = spots[rng.random(len(spots)) < min(1, 20000 / len(spots))]
 clump = pool.rough(spots[:, 0] + spots[:, 2] * 0.6, spots[:, 1], 7)
 spots = spots[rng.random(len(spots)) < np.clip(0.45 + 0.5 * clump, 0.04, 1)]
 luck, low = rng.random(len(spots)), spots[:, 2] < 13
-ferns = kit.grab("fern_02", [f"fern_02_{k}" for k in "abcd"])
+ferns = cut.vary(kit.grab("fern_02", [f"fern_02_{k}" for k in "abcd"]), (0.78, 0.72, 0.62), 0.45, share=0.25)
 tufts = kit.grab("grass_medium_01", [f"grass_medium_01_{k}_LOD0" for k in ("large_a", "large_b", "large_c", "tall_a", "tall_b")])
-bush = kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD1" for k in "abcdef"])
+bush = cut.vary(kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD1" for k in "abcdef"]), (0.72, 0.68, 0.58), 0.4)
 for name, objects, use, a, b in (
     ("ferns", ferns, low & (luck < 0.68), 0.9, 2.3),
     ("tufts", tufts, luck >= 0.70, 1.6, 3.6),
@@ -147,9 +147,9 @@ woods = kit.grab("fir_sapling_medium", [f"fir_sapling_medium_{k}_LOD1" for k in 
 kit.scatter("woods", woods, crown, rng.uniform(0.6, 1.3, 90), [1, 1, 1, 1.5], 0.06)
 
 if light == "night":
-    kit.sky("qwantani_dusk_2_puresky", -132, 56, 0.75, (0.62, 0.76, 1), 0.34)
-    canyon.tinted_sky((0.25, 0.46, 0.92))
+    kit.sky("qwantani_moonrise_puresky", -132, 52, 1.5, (0.94, 0.97, 1), 0.10)
 else:
     kit.sky("kloofendal_48d_partly_cloudy_puresky", -148, 58, 7.0, (1, 0.90, 0.74), 1.0)
+cut.only(os.environ.get("CROP"))
 scene.view_layers[0].use_pass_object_index = True
-kit.render(out, width, height, samples, EYE, PITCH, HALF)
+kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")

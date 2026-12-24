@@ -27,7 +27,7 @@ land.level = land(0.0, 0.0)
 
 rock = w.bare_rock("granite", 82, (0.93, 0.97, 1.0), 0.82, 0.6, 0.35)
 hold = (0.56, 0.70, 0.82)
-w.true_mountains("valley", land, 25, 7600, HALF, 0.0011 / fine, int(2700 * fine), -0.15, hold=hold, relief_=0.8).data.materials.append(rock.m)
+w.true_mountains("valley", land, 25, 7600, HALF, 0.0016 / fine, int(1900 * fine), -0.15, hold=hold, relief_=0.8).data.materials.append(rock.m)
 distant = w.bare_rock("distant", 240, (0.93, 0.97, 1.0), 0.80, 0.6, 0.35)
 w.true_mountains("behind", land, 7600, 38000, HALF, 0.0022, 1700, 0.1, relief_=2).data.materials.append(distant.m)
 
@@ -36,26 +36,34 @@ stands = t.photographed("yosemite", land)
 wood = lambda x, y, z: np.where(t.slope(land, x, y, 6) > 58, 0.0, stands(x, y))  # noqa: E731
 
 
+PINES, KINDS = t.wild(t.firs(1, 1.2, ("pine",)), 1), {}  # the finest scans have two to six million faces: never those
+
+
 def grow(name, level, load, *a):
     """Firs in their skirts and pines of every age, and here and there a dead one."""
-    trees = t.wild(t.firs(level, load, ("fir", "pine")), (3, 2, 1)[level]) + t.wild(t.firs(level, load * 0.8, ("young",)), 1) + t.snags(level)
+    if level not in KINDS:
+        pines = PINES if level < 2 else t.wild(t.firs(2, load, ("pine",)), 1)
+        KINDS[level] = t.wild(t.firs(max(level, 1), load, ("fir",)), 2) + t.wild(t.firs(level, load * 0.8, ("young",)), 2 - level // 2) + pines + t.snags(max(level, 1))
+    trees = KINDS[level]
     n = len(trees) - 2
     t.grow(name, trees, [1.0] * n + [0.02 * n] * 2, land, EYE, *a, wood, HALF)
 
 
-grow("near", 0, 1.3, 45, 130, 5.2, 0.35, 1.6)
-grow("middle", 1, 1.2, 130, 520, 4.6, 0.3, 1.9)
-grow("far", 2, 1.1, 520, 3000, 5.0, 0.35, 2.0)
-grow("farther", 2, 1.1, 3000, 7000, 6.4, 0.5, 2.2)
+grow("near", 0, 1.2, 45, 130, 7.0, 0.5, 2.3)
+grow("middle", 1, 1.1, 130, 520, 7.2, 0.5, 2.6)
+grow("far", 2, 1.0, 520, 3000, 8.4, 0.6, 2.9)
+grow("farther", 2, 1.0, 3000, 7000, 10.0, 0.9, 3.0)
+# the old giants, a head taller than the rest, one here and one there
+grow("giants", 2, 1.0, 520, 5000, 26, 2.6, 3.7)
 
 if light == "night":
     kit.sky("qwantani_moonrise_puresky", -78, 22, 4.2, (1, 0.97, 0.92), 0.2)
     w.deepen_sky(1.0, 1.0, (0.62, 0.90, 1.14))  # the shade is lit by the blue sky
     w.air(42000, (0.017, 0.038, 0.068))
 else:
-    kit.sky("kloofendal_38d_partly_cloudy_puresky", -84, 15, 6.5, (1, 0.82, 0.62), 0.75)
+    kit.sky("kloofendal_38d_partly_cloudy_puresky", -84, 17, 9.0, (1, 0.84, 0.66), 0.85)
     w.deepen_sky(1.1)
-    w.air(42000, (0.34, 0.43, 0.57), (0.60, 0.62, 0.64), -60)
+    w.air(48000, (0.32, 0.41, 0.55), (0.56, 0.58, 0.61), -60)
 kit.bpy.context.scene.cycles.sample_clamp_indirect = 6
 w.strip()
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")

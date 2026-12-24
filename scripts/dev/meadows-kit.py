@@ -19,6 +19,7 @@ sys.path[:0] = [HERE, os.path.join(HERE, "places")]
 import scene_kit as kit  # noqa: E402
 
 Land = importlib.import_module("meadows-land").Land
+Truth = importlib.import_module("meadows-truth").Truth
 rng = kit.rng
 
 
@@ -82,6 +83,36 @@ class Paint:
     def number(self, key):
         return self.node("ShaderNodeAttribute", attribute_name=key).outputs["Fac"]
 
+    def seen(self, truth):
+        """The land's own colour, as photographed from above (meadows-truth.py)."""
+        kept = f"{kit.ASSETS}/truth/seen-{os.path.basename(sys.argv[0])}.exr"
+        import OpenEXR
+
+        if not getattr(truth, "written", False):
+            OpenEXR.File({"type": OpenEXR.scanlineimage}, {"RGB": np.ascontiguousarray(truth.rgb, "f2")}).write(kept)
+            truth.written = True
+        place = self.node("ShaderNodeMapping", self.node("ShaderNodeNewGeometry").outputs["Position"])
+        place.inputs["Location"].default_value = (0.5, 0.5, 0)
+        place.inputs["Rotation"].default_value = (0, 0, -truth.turn)
+        place.inputs["Scale"].default_value = (0.5 / truth.half,) * 3
+        n = self.picture(kept, place.outputs[0])
+        n.image.colorspace_settings.name = "Linear Rec.709"
+        n.interpolation = "Cubic"
+        return n.outputs[0]
+
+    def grain(self, truth, much=1.0, which=0):
+        """The fine grain of the true land from the air (Truth.aerial), to multiply a colour by: 1 is no change."""
+        (a, b, c, d), file = truth.grains[which]
+        place = self.node("ShaderNodeMapping", self.node("ShaderNodeNewGeometry").outputs["Position"])
+        place.inputs["Scale"].default_value = (1 / (b - a), -1 / (d - c), 0)
+        place.inputs["Location"].default_value = (-a / (b - a), 1 + c / (d - c), 0)
+        n = self.picture(file, place.outputs[0])
+        n.extension = "EXTEND"
+        x, y, _ = self.node("ShaderNodeSeparateXYZ", place.outputs[0]).outputs  # by hand: a gray picture does not say where it ends
+        inside = self.sum("MULTIPLY", self.sum("LESS_THAN", self.sum("ABSOLUTE", self.sum("SUBTRACT", x, 0.5)), 0.5), self.sum("LESS_THAN", self.sum("ABSOLUTE", self.sum("SUBTRACT", y, 0.5)), 0.5))
+        colour = self.mix(inside, (0.2122, 0.2122, 0.2122, 1), n.outputs[0])  # outside it: no change
+        return self.mix(much, (1, 1, 1, 1), self.mix(1.0, colour, (4.71, 4.71, 4.71, 1), "MULTIPLY"))
+
     def tone(self, c, hue=0.5, sat=1.0, value=1.0):
         return self.node("ShaderNodeHueSaturation", hue, sat, value, 1.0, c).outputs[0]
 
@@ -101,9 +132,17 @@ class Paint:
             n.projection, n.projection_blend = "BOX", 0.3
         return n.outputs[0]
 
+    def turfed(self, asset, metres, turn=0.0, hue=0.5, sat=1.0, value=1.0):
+        """Scanned mountain ground: its bare rock, its turf (in another season's colour, by `hue`), and where turf is, 0 to 1."""
+        c = self.scan(asset, "diff", metres, turn)
+        red, green, blue = self.node("ShaderNodeSeparateColor", c).outputs
+        warm = self.sum("MULTIPLY", self.sum("ADD", red, green), 0.5)
+        yellow = self.sum("DIVIDE", self.sum("SUBTRACT", warm, blue), self.sum("ADD", warm, 0.01))
+        return self.tone(c, 0.5, 0.55, value), self.tone(c, hue, sat, value), self.ramp(yellow, (0.42, 0.0), (0.72, 1.0))
+
     def relief(self, asset, metres, turn=0.0):
         """How high a scanned surface stands, spread around 0.5 whatever the scan's own range (most of it 0.2 to 0.8)."""
-        middle, wide = {"marble_cliff_05": (0.825, 0.039), "leafy_grass": (0.370, 0.081), "withered_grass": (0.362, 0.068)}[asset]
+        middle, wide = {"marble_cliff_05": (0.825, 0.039), "leafy_grass": (0.370, 0.081), "withered_grass": (0.362, 0.068), "dry_ground_rocks": (0.364, 0.084), "red_laterite_soil_stones": (0.29, 0.071), "aerial_grass_rock": (0.537, 0.13), "aerial_rocks_01": (0.38, 0.131), "aerial_rocks_02": (0.56, 0.165), "aerial_rocks_04": (0.562, 0.192)}[asset]
         off = self.sum("DIVIDE", self.sum("SUBTRACT", self.scan(asset, "disp", metres, turn), middle), wide)
         return self.sum("ADD", 0.5, self.sum("MULTIPLY", off, 0.16))
 
@@ -119,6 +158,15 @@ class Paint:
 def scanned(asset, what):
     folder = f"{kit.ASSETS}/{asset}/textures"
     return f"{folder}/{next(f for f in sorted(os.listdir(folder)) if f'_{what}' in f)}"
+
+
+def average(asset, part=""):
+    """The colour of a plant's leaves, all together."""
+    from PIL import Image
+
+    c = np.asarray(Image.open(scanned(asset, part + "diff")).convert("RGB").resize((256, 256)), "f4") / 255
+    a = np.asarray(Image.open(scanned(asset, "alpha")).convert("L").resize((256, 256)), "f4") / 255
+    return [float(v) for v in (c[a > 0.6] ** 2.2).mean(0)]
 
 
 def height_picture(asset, size=2048):
@@ -154,17 +202,21 @@ def fill(m, points, corners, starts):
 
 
 # ---- plants
-def leaves(asset, hue=0.5, sat=1.0, value=1.0, through=0.4, dry=0.0, straw=(0.42, 0.30, 0.13), vary=1.0, gloss=0.5, petals=None, tips=None, patches=True):
+def leaves(asset, hue=0.5, sat=1.0, value=1.0, through=0.4, dry=0.0, straw=(0.42, 0.30, 0.13), vary=1.0, gloss=0.5, petals=None, tips=None, patches=True, cut=True, part=""):
     """A material for a scanned plant from its own pictures: light shines through it, every plant has its own shade,
     and `dry` of it is straw. `petals` gives a warm flower another colour, as its white and violet cousins have;
-    `tips` (colour, how much, from where on the plant) colours its upper part: heather in flower, ripe grass."""
+    `tips` (colour, how much, from where on the plant) colours its upper part: heather in flower, ripe grass.
+    `cut` False: without the cut-out edges of its leaves, for far off, where they only cost time ("flat": and in their
+    average colour, since what lies outside the edges is dark).
+    `part`: which of a tree's pictures, such as "leaves_"."""
     p = Paint(asset)
     uv = p.node("ShaderNodeUVMap").outputs[0]
     own = p.number("own")
-    c = p.picture(scanned(asset, "diff"), uv).outputs[0]
+    c = p.picture(scanned(asset, part + "diff"), uv).outputs[0]
+    if cut == "flat":
+        c = p.mix(1.0, (*average(asset, part), 1), p.sum("ADD", 0.55, p.sum("MULTIPLY", p.number("tip"), 0.8)), "MULTIPLY")
     if petals:
-        part = p.node("ShaderNodeSeparateColor", c)
-        red, green, blue = part.outputs
+        red, green, blue = p.node("ShaderNodeSeparateColor", c).outputs
         warm = p.sum("DIVIDE", p.sum("SUBTRACT", red, p.sum("MAXIMUM", p.sum("MULTIPLY", green, petals[1]), blue)), p.sum("ADD", red, 0.02))
         c = p.mix(p.ramp(warm, (0.10, 0.0), (0.28, 1.0)), c, p.mix(1.0, p.sum("ADD", 0.25, red), (*petals[0], 1), "MULTIPLY"))
     much = p.sum("ADD", 1.0, p.sum("MULTIPLY", p.sum("SUBTRACT", own, 0.5), 0.55 * vary))
@@ -184,7 +236,7 @@ def leaves(asset, hue=0.5, sat=1.0, value=1.0, through=0.4, dry=0.0, straw=(0.42
         top = p.mix(1.0, p.sum("ADD", 0.35, p.sum("MULTIPLY", grey, 4.0)), (*tips[0], 1), "MULTIPLY")
         some = p.sum("MULTIPLY", tips[1], p.sum("ADD", 0.5, own))
         c = p.mix(p.sum("MULTIPLY", some, p.ramp(p.number("tip"), (tips[2], 0.0), (min(tips[2] + 0.3, 1.0), 1.0))), c, top)
-    bump = p.node("ShaderNodeNormalMap", 0.7, p.picture(scanned(asset, "nor_gl"), uv, False).outputs[0]).outputs[0]
+    bump = p.node("ShaderNodeNormalMap", 0.7, p.picture(scanned(asset, part + "nor_gl"), uv, False).outputs[0]).outputs[0]
     body = p.body
     p.put(c, body.inputs["Base Color"])
     p.put(bump, body.inputs["Normal"])
@@ -193,8 +245,10 @@ def leaves(asset, hue=0.5, sat=1.0, value=1.0, through=0.4, dry=0.0, straw=(0.42
     shine = p.node("ShaderNodeBsdfTranslucent", p.tone(c, 0.49, 1.15, 1.5), bump).outputs[0]
     whole = p.node("ShaderNodeMixShader", through, body.outputs[0], shine).outputs[0]
     try:
-        cut = p.picture(scanned(asset, "alpha"), uv, False).outputs[0]
-        whole = p.node("ShaderNodeMixShader", p.sum("GREATER_THAN", cut, 0.4), p.node("ShaderNodeBsdfTransparent").outputs[0], whole).outputs[0]
+        if cut is not True:
+            raise StopIteration
+        edge = p.picture(scanned(asset, "alpha"), uv, False).outputs[0]
+        whole = p.node("ShaderNodeMixShader", p.sum("GREATER_THAN", edge, 0.4), p.node("ShaderNodeBsdfTransparent").outputs[0], whole).outputs[0]
     except StopIteration:
         pass
     p.put(whole, p.end)
@@ -214,6 +268,12 @@ class Plant:
         m.uv_layers.active.data.foreach_get("uv", self.uv)
         self.co = self.co.reshape(-1, 3) * np.array(o.scale, "f4")
         self.high = float(self.co[:, 2].max())
+
+
+def names(asset, pattern):
+    """The names of an asset's own objects that fit."""
+    with bpy.data.libraries.load(f"{kit.ASSETS}/{asset}/{asset}.blend") as (there, _):
+        return [n for n in sorted(there.objects) if re.search(pattern, n) and "geo" not in n]
 
 
 def plants(asset, pattern):
@@ -335,28 +395,69 @@ def prepare(asset, kept, stars):
     np.save(kept + ".npy", np.array([column, w]))
 
 
-def photographed(asset, sun_left, sun_high, power, colour, strength, angle=0.6, stars=True, clouds=None):
+WINDOW = (68.0, -8.0, 44.0)  # what the camera can see of a sky, in degrees: how wide, from how low, to how high
+
+
+def framed(kept, ahead):
+    """Two small files in place of a 16384-dot sky, which costs three gigabytes: all of it at 2048 dots, for its light, and
+    the part before the camera at full sharpness. `ahead`: which part of the photograph stands straight ahead, 0 to 1."""
+    import OpenEXR
+
+    small, sharp = f"{kept[:-4]}-small.exr", f"{kept[:-4]}-{ahead % 1:.4f}.exr"
+    if not (os.path.exists(small) and os.path.exists(sharp)):
+        parts = OpenEXR.File(kept).parts[0].channels
+        a = next(v.pixels for v in parts.values())[..., :3]
+        h, w = a.shape[:2]
+        k = max(w // 2048, 1)
+        light = a[: h // k * k, : w // k * k].reshape(h // k, k, w // k, k, 3).astype("f4").mean((1, 3))
+        wide, low, high = WINDOW
+        columns = (np.arange(int(w * wide / 360)) + int((ahead - wide / 720) * w)) % w
+        top, bottom = int((0.5 - high / 180) * h), int((0.5 - low / 180) * h)
+        for file, part in ((small, light), (sharp, a[top:bottom][:, columns])):
+            OpenEXR.File({"type": OpenEXR.scanlineimage}, {"RGB": np.ascontiguousarray(part, "f2")}).write(file)
+    return small, sharp
+
+
+def photographed(asset, sun_left, sun_high, power, colour, strength, angle=0.6, stars=True, clouds=None, face=None, shown=1.0):
     """kit.sky for large photographs (read in one piece, not number by number), with the photograph's own sun taken
     out: the lamp is the sun, and shadows then agree with it. `stars` False wipes the photograph's own, which are blots at this size
-    (meadows-plate.py adds fine ones). `clouds`: how far left the bright part of the sky stands,
-    when that is not where the sun comes from: under broken cloud it need not be."""
+    (places/plate.py lays the real ones behind the land). `clouds`: how far left the bright part of the sky stands,
+    when that is not where the sun comes from: under broken cloud it need not be. `face`: or which part of the photograph
+    stands straight ahead, 0 its left edge, 1 its right. `shown`: how much brighter the camera sees the sky than it lights the
+    land; above 1 for deep shade under a bright sky."""
     kept = f"{kit.ASSETS}/{asset}/{asset}-{'plain' if not stars else 'still'}.exr"
     if not os.path.exists(kept):  # as a file, Cycles reads it small; pixels set by hand it holds twice, at full size
         prepare(asset, kept, stars)
-    img = bpy.data.images.load(kept)
-    img.colorspace_settings.name = "Linear Rec.709"
     column, w = np.load(kept + ".npy")
     left = math.radians(sun_left)
+    if face is not None:
+        clouds = (face - column / w) * 360
+    small, sharp = framed(kept, (column + 0.5) / w + (sun_left if clouds is None else clouds) / 360)
+    img, near = bpy.data.images.load(small), bpy.data.images.load(sharp)
+    img.colorspace_settings.name = near.colorspace_settings.name = "Linear Rec.709"
     world = bpy.data.worlds.new("sky")
     bpy.context.scene.world = world
     world.use_nodes = True
+    world.cycles.sampling_method, world.cycles.sample_map_resolution = "MANUAL", 1024  # else as large as the photograph
     nodes, link = world.node_tree.nodes, world.node_tree.links.new
     photo, place, where = nodes.new("ShaderNodeTexEnvironment"), nodes.new("ShaderNodeMapping"), nodes.new("ShaderNodeTexCoord")
     photo.image = img
     link(where.outputs["Generated"], place.inputs[0])
     link(place.outputs[0], photo.inputs[0])
-    link(photo.outputs[0], nodes["Background"].inputs[0])
+    # the sharp part, laid over it where the camera looks: the same turn, then the angles by hand
+    p = Paint("", world)
+    x, y, z = p.node("ShaderNodeSeparateXYZ", place.outputs[0]).outputs
+    around = p.sum("SUBTRACT", 0.5, p.sum("DIVIDE", p.sum("ARCTAN2", y, x), math.tau))
+    up = p.sum("DIVIDE", p.sum("ARCTAN2", z, p.sum("SQRT", p.sum("ADD", p.sum("MULTIPLY", x, x), p.sum("MULTIPLY", y, y)))), math.pi / 180)
+    wide, low, high = WINDOW
+    start = float((column + 0.5) / w + (sun_left if clouds is None else clouds) / 360 - wide / 720)
+    across = p.sum("MULTIPLY", p.sum("FRACT", p.sum("ADD", p.sum("SUBTRACT", around, start), 4.0)), 360 / wide)
+    window = p.node("ShaderNodeTexImage", p.node("ShaderNodeCombineXYZ", across, p.sum("DIVIDE", p.sum("SUBTRACT", up, low), high - low)).outputs[0], image=near, extension="CLIP")
+    link(p.mix(window.outputs[1], photo.outputs[0], window.outputs[0]), nodes["Background"].inputs[0])
     nodes["Background"].inputs[1].default_value = strength
+    if shown != 1:
+        p = Paint("", world)
+        p.put(p.sum("MULTIPLY", strength, p.sum("ADD", 1.0, p.sum("MULTIPLY", p.node("ShaderNodeLightPath").outputs[0], shown - 1))), nodes["Background"].inputs[1])
     bearing = (column + 0.5) / w * math.tau - math.pi
     place.inputs["Rotation"].default_value = (0, 0, -bearing - (math.pi / 2 + (left if clouds is None else math.radians(clouds))))
     lamp = bpy.data.lights.new("sun", "SUN")
@@ -382,7 +483,7 @@ def craggy(cliff, x, y, z, sizes):
     return total
 
 
-def shoot(out, width, height, samples, eye, pitch, half):
+def shoot(out, width, height, samples, eye, pitch, half, clear=False):
     """kit.render; PLACE_CROP="left right bottom top" (0 to 1) draws only that part, to look closely at full size."""
     if os.environ.get("PLACE_CROP"):
         r = bpy.context.scene.render
@@ -392,22 +493,23 @@ def shoot(out, width, height, samples, eye, pitch, half):
     c.sample_clamp_indirect, c.debug_use_compact_bvh = 6, True
     # the numbers it was all built from are not needed to draw it: a gigabyte
     scene = vars(sys.modules["__main__"])
-    for key in [k for k, v in scene.items() if isinstance(v, (np.ndarray, Land))]:
+    for key in [k for k, v in scene.items() if isinstance(v, (np.ndarray, Land, Truth))]:
         del scene[key]
     gc.collect()
-    kit.render(out, width, height, samples, eye, pitch, half)
+    kit.render(out, width, height, samples, eye, pitch, half, clear)
 
 
-def carpet(name, tiers, ground, eye, half, keep=None, low=0.3):
-    """Ground cover in rings: `tiers` of (from, to, patch radius, how many kinds, a function giving the mixes)."""
+def carpet(name, tiers, ground, eye, half, keep=None, low=0.3, vary=0.0):
+    """Ground cover in rings: `tiers` of (from, to, patch radius, how many kinds, a function giving the mixes).
+    `vary`: how much one patch differs from the next in size, from 40 metres on; 0.5 leaves no pattern to see."""
     for start, end, wide, kinds, mixes in tiers:
         x, y = places(start, end, wide * 1.22, half, wide)
         ok = seen(x, y, ground, eye, 0.8, low) if end > 60 else np.ones(len(x), bool)
         if keep is not None:
             ok &= keep(x, y)
-        patches = [patch(name, mixes(), wide, seed=k + int(start)) for k in range(kinds)]
+        patches = [patch(name, mixes(), wide, seed=k + int(start)) for k in range(min(kinds, 3))]  # turned and resized, three are many; more only cost memory
         if ok.any():
-            spread(f"{name} {start}", patches, x[ok], y[ok], ground, 1.0, None, 0.01 + wide * 0.004, wide=wide * 0.7)
+            spread(f"{name} {start}", patches, x[ok], y[ok], ground, rng.uniform(1 - vary, 1 + vary, ok.sum()) if vary and start >= 40 else 1.0, None, 0.01 + wide * 0.004, wide=wide * 0.7)
 
 
 def slope(land, x, y, q=14.0):
@@ -430,6 +532,59 @@ def freshen(objects, hue=0.5, sat=1.0, value=1.0):
             own = p.node("ShaderNodeObjectInfo").outputs["Random"]
             lift = p.sum("MULTIPLY", value, p.sum("ADD", 0.65, p.sum("MULTIPLY", own, 0.7)))
             p.put(p.tone(to.links[0].from_socket, p.sum("ADD", hue - 0.015, p.sum("MULTIPLY", own, 0.03)), sat, lift), to)
+
+
+def dress(objects, truth, gain=1.6, share=0.75):
+    """Gives far trees the colour that the place itself has there, from above."""
+    for mat in {k for o in objects for k in o.data.materials if k and not re.search("bark|trunk|branches", k.name)}:
+        p = Paint("", mat)
+        ends = [n.inputs[0] for n in p.t.nodes if n.type in ("BSDF_PRINCIPLED", "BSDF_TRANSLUCENT") and n.inputs[0].links]
+        own = p.node("ShaderNodeObjectInfo").outputs["Random"]
+        there = p.tone(p.seen(truth), p.sum("ADD", 0.485, p.sum("MULTIPLY", own, 0.03)), 1.0, p.sum("MULTIPLY", gain, p.sum("ADD", 0.6, p.sum("MULTIPLY", own, 0.8))))
+        for to in ends:
+            p.put(p.mix(share, to.links[0].from_socket, there), to)
+
+
+def woods(name, trees, truth, ground, eye, half, start, end, apart, tall, least=0.50, dark=0.10, thick=0.9, most=160000):
+    """Trees where the satellite saw them: green by infrared, and dark. `tall`: from and to, in metres."""
+    x, y = places(start, end, apart, half, 30)
+    leaf, shade = truth.leafy(x, y), truth.colour(x, y).mean(-1)
+    want = np.clip((leaf - least) / 0.14, 0, 1) * np.clip((dark - shade) / 0.03, 0, 1)
+    ok = rng.uniform(size=len(x)) < want * thick
+    x, y = x[ok], y[ok]
+    ok = seen(x, y, ground, eye, tall[1], 2)
+    x, y = x[ok], y[ok]
+    if len(x) > most:
+        ok = rng.permutation(len(x))[:most]
+        x, y = x[ok], y[ok]
+    if len(x):
+        high = float(np.median([o.dimensions.z for o in trees]))
+        size = np.clip(rng.lognormal(math.log((tall[0] + tall[1]) / 2), 0.32, len(x)), tall[0] * 0.5, tall[1] * 1.3) / high
+        spread(name, trees, x, y, ground, size, None, 0.3, 0.0, 0.035)
+
+
+def forest(name, trees, truth, ground, eye, half, bands, which, tall, tree_line, dark=0.40, apart=5.6, most=400000, keep=None):
+    """A forest of single trees, each where the air photograph (`which` of Truth.aerial's) shows a dark crown: its clearings,
+    avalanche lanes and tree line are the true ones. `bands`: distances, near to far; `tall`: metres, about;
+    `tree_line`: how high above the eye they are stunted to a third."""
+    xs, ys = [], []
+    for start, end in zip(bands, bands[1:]):
+        x, y = places(start, end, apart, half, 20)
+        red, green, blue = np.moveaxis(truth.from_air(x, y, which), -1, 0)
+        lum = red * 0.3 + green * 0.6 + blue * 0.1
+        ok = (red >= 0) & (green > red * 0.98) & (rng.uniform(size=len(x)) < np.clip((dark - lum) / 0.12, 0, 0.92))
+        ok &= keep(x, y) if keep else True
+        x, y = x[ok], y[ok]
+        ok = seen(x, y, ground, eye, 9, 2)
+        xs.append(x[ok]), ys.append(y[ok])
+    x, y = np.concatenate(xs), np.concatenate(ys)
+    print(name, len(x), flush=True)
+    far = np.clip((y - bands[0] - 1500) / (bands[-1] - bands[0]), 0, 1)  # the farthest are smaller than a dot: fewer there, a little larger
+    ok = rng.uniform(size=len(x)) < (1 - 0.72 * far) * min(1, most / np.sum(1 - 0.72 * far))
+    x, y, far = x[ok], y[ok], far[ok]
+    high = np.clip(rng.lognormal(np.log(tall), 0.34, len(x)), 3, tall * 2.3) * np.clip(1.25 - 0.9 * ground(x, y) / tree_line, 0.35, 1.05) * (1 + 0.35 * far)
+    spread(name, trees, x, y, ground, high / trees[0].dimensions.z, None, 0.3, 0.0, 0.04)
+    return x, y
 
 
 def stones(asset, only="LOD0|^(?!.*LOD)"):
