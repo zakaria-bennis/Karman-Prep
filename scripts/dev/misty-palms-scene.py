@@ -50,7 +50,12 @@ def land(x, y):
     x, y = np.asarray(x, "f8"), np.asarray(y, "f8")
     e, n = SPOT[0] + SIN * y + COS * x, SPOT[1] + COS * y - SIN * x
     z = map_coordinates(TRUE, [ROW - n / STEP, COL + e / STEP], order=3, mode="nearest", prefilter=False)
-    return z + m.over(blot, x, y, 900) * 1.6 + m.over(small, x, y, 1900) * 1.1 + m.over(small, x + 70, y, 260) * 0.22 - BASE
+    return z + m.over(blot, x, y, 900) * 1.6 + m.over(small, x, y, 1900) * 1.1 + m.over(small, x + 70, y, 260) * 0.32 + steps(x, y, z) - BASE
+
+
+def steps(x, y, z):
+    """The paths cattle tread level along a slope, one above another, broken here and there."""
+    return 0.26 * np.sin(z / 1.9 * 2 * np.pi + 2.5 * m.over(small, x, y, 700)) * np.clip(0.6 + m.over(small, x + 300, y, 420), 0, 1.3) * np.clip((np.hypot(x, y) - 30) / 60, 0, 1)
 
 
 BASE = 0.0
@@ -120,9 +125,9 @@ lift.inputs["Strength"].default_value, lift.inputs["Distance"].default_value = 0
 p.put(p.sum("SUBTRACT", cloud(14, 5, 5, 0.3, 0.7), p.sum("MULTIPLY", dark, 1.4)), lift.inputs["Height"])
 p.put(lift.outputs[0], skin.inputs["Normal"])
 
-crowns = tropics.palms(r, 5, (0, 0), (3.0, 4.3), (20, 30))
+crowns = tropics.palms(r, 10, (0, 0), (4.0, 5.8), (22, 40))
 palms = []
-for k, (tall, thick, lean) in enumerate(((46, 0.21, 0.7), (52, 0.23, 1.6), (39, 0.19, 0.4), (57, 0.24, 1.1), (30, 0.18, 0.9))):
+for k, (tall, thick, lean) in enumerate(((46, 0.24, 0.7), (52, 0.26, 1.6), (39, 0.22, 0.4), (57, 0.27, 1.1), (30, 0.21, 0.9), (48, 0.24, 2.4), (43, 0.25, 0.3), (55, 0.25, 1.9), (24, 0.20, 0.5), (50, 0.27, 0.8))):
     t = np.linspace(0, 1, 260)
     a = r.uniform(0, 6.28)
     bow = lean * (t**1.6) + 0.12 * np.sin(t * 7 + a)
@@ -147,16 +152,16 @@ q = np.concatenate(q)
 q = q[rng.uniform(size=len(q)) < company(q[:, 0], q[:, 1]) * 0.42]
 q = q[m.seen(q[:, 0], q[:, 1], land, EYE, 48, 2)]
 tall = np.clip(rng.lognormal(0, 0.20, len(q)), 0.45, 1.25)
-kit.scatter("palms", palms, np.stack([q[:, 0], q[:, 1], land(q[:, 0], q[:, 1]) - 0.3], -1), tall, [1] * 5, 0.022)
+kit.scatter("palms", palms, np.stack([q[:, 0], q[:, 1], land(q[:, 0], q[:, 1]) - 0.3], -1), tall, [1] * 10, 0.022)
 print("palms", len(q), "nearest", round(float(q[:, 1].min())), flush=True)
 
 # woods in the ravines, single bushes on the pasture, and grass as far as a tuft can be told
 bush = woods.every("tree_small_02", "LOD1") or woods.every("tree_small_02", "")
 m.freshen(bush, 0.485, 0.8, 0.62)
 size = max(o.dimensions.z for o in bush)
-for name, a, b, gap, chance, low, high in (("ravines", 130, 900, 5.5, 0.9, 5, 14), ("ravines far", 900, 5200, 11, 0.9, 8, 18), ("bushes", 110, 1500, 15, 0.05, 1.0, 3.5)):
+for name, a, b, gap, chance, low, high in (("ravines", 130, 900, 5.5, 0.9, 5, 14), ("ravines far", 900, 5200, 11, 0.9, 8, 18), ("bushes", 110, 2200, 9, 0.12, 0.8, 4.5), ("trees", 150, 3500, 30, 0.16, 5, 13)):
     x, y = m.places(a, b, gap, HALF, 30)
-    want = np.clip(wooded(x, y) * 1.5 - 0.35, 0, 1) if name != "bushes" else 1 - wooded(x, y)
+    want = np.clip(wooded(x, y) * 1.5 - 0.35, 0, 1) if "ravines" in name else 1 - wooded(x, y)
     ok = rng.uniform(size=len(x)) < want * chance
     x, y = x[ok], y[ok]
     ok = m.seen(x, y, land, EYE, high, 2)
@@ -181,7 +186,7 @@ woods.evening((0.66, 0.74, 0.78), (0.90, 0.93, 0.90), (-30, 32, 55, (1.5, 1.4, 1
 woods.lamp(-30, 36, 2.2, (1, 0.96, 0.88), 22)
 # the air of a wet morning, and cloud lying in the valley: seen, not lit. The page lets more drift through
 floor = float(np.min(land(np.linspace(-300, 300, 60), np.full(60, 700.0))))
-woods.milk(5200, (-9000, 9000, -40, 8990, -900, 1500), (0.80, 0.86, 0.86))
+woods.milk(9000, (-9000, 9000, -40, 8990, -900, 1500), (0.80, 0.86, 0.86))
 woods.milk(620, (-8900, 8900, 60, 8950, -890, floor + 48), (0.84, 0.89, 0.87))
 print("floor", floor, flush=True)
 woods.corner()
