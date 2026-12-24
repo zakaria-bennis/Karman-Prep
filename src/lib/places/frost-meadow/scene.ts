@@ -11,10 +11,11 @@ vec2 stir(vec2 at, float far) {
   // the nearest blades nod; what stands farther is stiff with frost
   float near = smoothstep(9., 1.5, far) * smoothstep(.45, .8, at.y);
   float gust = noise(vec2(uTime * .011 + at.x * .22, uTime * .004)) - .5;
-  float nod = gust * .0060 + sin(uTime * 1.2 + at.x * 38. + at.y * 9.) * .0005;
+  float nod = gust * .0085 + sin(uTime * 1.2 + at.x * 38. + at.y * 9.) * .0005;
   return at + near * smoothstep(1., .8, at.y) * vec2(nod, abs(nod) * .15);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
+  if (far > 50000.) light = mix(snowsky(light, dir, .15), light, uLight);
   far = solid(at, far);
   light *= 1. + 5. * glitter(at, far, dot(light, vec3(.33)) * mix(9., 1.2, uLight));
   float sun = exp(-pow(dir.x / dir.y / uHalf + 1.35, 2.) / .9);

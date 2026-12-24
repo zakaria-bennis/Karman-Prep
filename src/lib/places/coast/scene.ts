@@ -17,6 +17,7 @@ vec2 stir(vec2 at, float far) {
   return at + swell + near * vec2(gust * .0100 + flick * .0011 * (.4 + abs(gust) * 2.), abs(gust) * .0012);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
+  light *= mix(.93, 1., uLight); // or the words are hard to read on its moonlit sky
   if (far > 50000.) return light;
   float water = mask(at);
   // the shadows of clouds nobody sees pass over the land, very slowly

@@ -11,7 +11,7 @@ From ambientCG (ambientcg.com): Ground037, Moss003, Rock030 (textures).
 The white water comes from films and photographs on Pexels (pexels.com, free to use and to change). Only how thick the
 white lies was taken from them, laid over our own rock and lit by our own sun and moon:
 
-- I Am Sorin, film 10008516 (the fall).
+- I Am Sorin, film 10008516 (the fall: its water, falling as far and as fast as ours is high, scripts/dev/streams-tallfall.py).
 - Engin Akyurt, film 12374022 (its foot).
 - Erik Mclean, photo 9945618.
 - Petr Ganaj, photo 4072418.

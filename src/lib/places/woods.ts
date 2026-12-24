@@ -75,6 +75,7 @@ float motes(vec2 at, float far) {
 // what comes down from the trees, a few at a time: petals or leaves, turning over and swaying as they fall. "big": in
 // metres; "often": how many of the places for one are taken; "pace": metres in a second
 vec3 falling(vec3 light, vec2 at, float far, vec3 colour, vec3 other, float big, float often, float pace) {
+  float swing = uTime * (.4 + 1.9 * pace); // what sinks faster turns faster
   for (int i = 0; i < 4; i++) {
     float n = float(i), away = 7.5 * pow(1.5, n); // none close by: a leaf that fills twenty points looks drawn
     if (far < away) continue;
@@ -85,10 +86,10 @@ vec3 falling(vec3 light, vec2 at, float far, vec3 colour, vec3 other, float big,
     float k = chance(row * 1.7 + floor(q.y) * 3.1 + n * 11.);
     if (k > often) continue;
     k /= often;
-    vec2 c = vec2(fract(q.x) - .5 - (k - .5) * .5 - .15 * sin(uTime * (.5 + .4 * k) + k * 40.),
+    vec2 c = vec2(fract(q.x) - .5 - (k - .5) * .5 - .15 * sin(swing * (.5 + .4 * k) + k * 40.),
                   fract(q.y) - .5 - (chance(k * 5.3) - .5) * .5);
-    float a = k * 40. + uTime * (.25 + .5 * h) * (k > .5 ? 1. : -1.) + .5 * sin(uTime * .9 + k * 30.);
-    float flat_ = .30 + .70 * abs(cos(uTime * (.6 + .5 * h) + k * 20.));
+    float a = k * 40. + swing * (.25 + .5 * h) * (k > .5 ? 1. : -1.) + .5 * sin(swing * .9 + k * 30.);
+    float flat_ = .30 + .70 * abs(cos(swing * (.6 + .5 * h) + k * 20.));
     c = mat2(cos(a), sin(a), -sin(a), cos(a)) * c * tall / many / big;
     c.x /= flat_;
     float edge = clamp(2. * tall / uSize.y / big, .08, .9);

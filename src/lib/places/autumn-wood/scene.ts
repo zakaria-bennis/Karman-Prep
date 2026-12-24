@@ -14,7 +14,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light = calm(opened(wander(light, at, dir, .60, .5) * mix(1., 1.1, uLight), 1.7), .55, .60);
   light = glare(light, at, vec2(0., 0.), vec3(.45, .36, .23) * (.55 + .45 * shaft));
   light = falling(light, at, min(far, 160.), mix(vec3(.030, .032, .030), vec3(.72, .40, .06), uLight),
-                  mix(vec3(.016, .014, .014), vec3(.55, .13, .03), uLight), .075, .15, .55);
+                  mix(vec3(.016, .014, .014), vec3(.55, .13, .03), uLight), .075, .15, 1.1);
   light += motes(at, far) * smoothstep(.10, .50, shaft) * mix(vec3(.020, .026, .034), vec3(.80, .62, .34), uLight);
   return damp(light, dir, far, vec3(.004, .006, .010), vec3(.50, .47, .42));
 }
