@@ -114,10 +114,12 @@ function Blank({ close }: { close: boolean }) {
           color: `color-mix(in srgb, var(--quiz-${fill.tone === "good" ? "correct" : "wrong"}) 80%, var(--quiz-text))`,
           fontWeight: 700,
           // the line under it ends with the last word of each line
-          whiteSpace: "normal",
+          whiteSpace: fill.text.length < 13 ? "nowrap" : "normal",
         }}
       >
-        {printedMarks(fill.text)}
+        {fill.text
+          .split(/(?:<i>|\[\[i\]\])(.*?)(?:<\/i>|\[\[\/i\]\])/)
+          .map((piece, i) => (i % 2 ? <i key={i}>{printedMarks(piece)}</i> : printedMarks(piece)))}
       </span>
     );
   return (

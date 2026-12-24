@@ -360,3 +360,12 @@ it("begins the second text at its label, with no empty line before it too", () =
   const blocks = layoutStem("Text 1\nOne is here.\nText 2\nTwo is here.\n\nWhat is it?");
   expect(blocks.map((b) => b.kind)).toEqual(["label", "prose", "label", "prose", "prompt"]);
 });
+
+it("reads notes with an empty line after each as one list", () => {
+  const blocks = layoutStem(
+    "A student took notes:\n\n• One.\n\n• Two.\n\n• Three.\n\nWhich choice is best?"
+  );
+  expect(blocks.find((b) => b.kind === "notes")).toMatchObject({
+    items: ["One.", "Two.", "Three."],
+  });
+});

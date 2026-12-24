@@ -77,12 +77,16 @@
 .tag[data-bad] {
   color: color-mix(in srgb, var(--quiz-wrong) 80%, var(--quiz-text));
 }
-:global([data-labeled]) :global([data-ink-block^="passage"]) {
+/* room for a name over its word, the same wherever the passage is stored */
+:global([data-labeled])
+  :global(:is([data-ink-block^="passage"], [data-ink-block="lead"], [data-ink-block="stem"])) {
   padding-top: 8px;
 }
 :global([data-labeled]) :global([data-ink-block^="passage"]),
-:global([data-labeled]) :global([data-ink-block^="passage"]) p {
-  line-height: 2.3;
+:global([data-labeled])
+  :global(:is([data-ink-block^="passage"], [data-ink-block="lead"], [data-ink-block="stem"]))
+  p {
+  line-height: 2.15;
 }
 
 /* a word that can be tapped for what it means */

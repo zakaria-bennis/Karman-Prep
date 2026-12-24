@@ -222,7 +222,9 @@ export function layoutStem(
   const clean = underlineNamedPortion(text.replace(/\r\n?/g, "\n"))
     .trim()
     // "Text 2" on a line of its own begins the second text, with an empty line before it or not
-    .replace(/\n(?=Text[ \t]*2[ \t]*\n)/gi, "\n\n");
+    .replace(/\n(?=Text[ \t]*2[ \t]*\n)/gi, "\n\n")
+    // notes stored with an empty line after each are one list
+    .replace(/(?<=\n[ \t]*[•●][^\n]*)\n[ \t]*\n(?=[ \t]*[•●])/g, "\n");
   if (!clean) return [];
   const blocks = joinHalves(
     clean.split(/\n[ \t]*\n+/).flatMap((p) => blocksOfParagraph(p, `${intro ?? ""}\n${clean}`))

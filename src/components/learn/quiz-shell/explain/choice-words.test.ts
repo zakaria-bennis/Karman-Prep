@@ -44,3 +44,10 @@ it("knows a fraction that is typed with a slash", () => {
 it("prints a math choice whole when it is quoted in pieces", () => {
   expect(mathOf("5x - ... 5x +", "$\\frac{5x-1}{5x+2}$")).toBe("\\frac{5x-1}{5x+2}");
 });
+
+it("knows a year with a mark after it from a number", () => {
+  expect(onlyMarksDiffer(["2004;", "2004,", "2004", "2004—"])).toBe(true);
+  expect(onlyMarksDiffer(["1714,", "1714", "1714;", "1714:"])).toBe(true);
+  expect(onlyMarksDiffer(["3", "-3", "1", "2"])).toBe(false);
+  expect(onlyMarksDiffer(["1.5", "15", "2", "3"])).toBe(false);
+});

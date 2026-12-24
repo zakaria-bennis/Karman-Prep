@@ -10,7 +10,8 @@ const lettersOf = (text: string) =>
 /** Two of the choices have the same words, and only their marks differ ("yet," and "yet;"). A line through them
  *  would hide the one thing that is wrong, so in such a question the ones that are out only step back. */
 export const onlyMarksDiffer = (choices: readonly string[]): boolean =>
-  !choices.some((c) => /[$\\]|^[-−\d.,/\s]+$/.test(c)) &&
+  // "3" and "−3", "1.5" and "15" are numbers; "2004," and "2004;" are a year and a mark
+  !choices.some((c) => /[$\\]|^\s*[-−]\s?\d|^[\d\s]*\d[.,/]\d[\d\s]*$/.test(c)) &&
   new Set(choices.map(lettersOf)).size < choices.length;
 
 /** Words of a choice that is one piece of math, as math again: "-15t" is stored with the choice's own signs, and

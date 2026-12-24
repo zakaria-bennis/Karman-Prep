@@ -36,6 +36,7 @@ export function ChoiceGuide({ letter }: { letter: string }) {
           className={styles.kind}
           data-bad={(e.stop === 0 && e.about === letter) || undefined}
           data-under={under || undefined}
+          data-brief={kind.length < 10 || undefined}
           data-choice-kind=""
         >
           {kind}
