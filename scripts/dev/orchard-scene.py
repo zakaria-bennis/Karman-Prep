@@ -42,7 +42,7 @@ def land(x, y):
     return rough + 0.10 * np.sin(x * 0.25 + 1) + 0.0016 * np.maximum(y - 14, 0) ** 1.75 + 9 * np.exp(-(((y - 420) / 170) ** 2)) * (1 + 0.5 * np.sin(x / 130 + 1))
 
 
-woods.ground(land, woods.surface("leafy_grass", 2.0, 0.55, 1.0, (0.92, 1, 0.6), bump=0.02), "leafy_grass", 2.0, 0.03, far=700, spread=1.0)
+woods.ground(land, woods.surface("leafy_grass", 2.0, 0.42, 1.0, (0.72, 1, 0.42), bump=0.02), "leafy_grass", 2.0, 0.03, far=700, spread=1.0)
 
 # the trees: low, wide, forked at the height of a hand, each shoot covered in flower
 r = np.random.default_rng(12)
@@ -88,7 +88,7 @@ orchard(rows)
 green = dict(hue=0.505, sat=1.05, value=1.7, through=0.5)
 blade, tuft, broad = m.leaves("grass_medium_01", **green), m.leaves("grass_medium_02", **green), m.leaves("grass_bermuda_01", hue=0.505, value=1.6)
 daisy = m.leaves("flower_ursinia", patches=False, petals=((1.05, 1.02, 0.96), 1.12), vary=0.4, value=1.35, through=0.35)
-gold = m.leaves("dandelion_01", patches=False, hue=0.49, vary=0.4, value=1.35, through=0.35)
+gold = m.leaves("dandelion_01", patches=False, hue=0.512, vary=0.4, value=1.35, through=0.35)
 
 
 def grass(lod, thin, big):
@@ -100,12 +100,12 @@ def grass(lod, thin, big):
     ]
 
 
-for start, end, wide, lod, thin, big, many in ((1.2, 9, 0.6, 0, 1.0, 1.0, 4), (9, 36, 1.5, 1, 0.8, 1.05, 3), (36, 130, 4.5, 2, 0.45, 1.3, 3)):
+for start, end, wide, lod, thin, big, many in ((1.2, 9, 0.6, 0, 1.0, 1.0, 4), (9, 36, 1.5, 1, 0.8, 1.05, 3), (36, 130, 4.5, 2, 0.45, 1.3, 3), (130, 420, 11, 2, 0.12, 2.2, 2)):
     x, y = m.places(start, end, wide * 1.22, HALF, wide)
     mixes = grass(lod, thin, big)()
     m.spread(f"grass {lod}", [m.patch("grass", mixes, wide, seed=k) for k in range(many)], x, y, land, 1.0, None, 0.01, wide=wide * 0.7)
 drift = m.soft(26, 41)
-for name, asset, pattern, paint, number, low, high, like in (("daisy", "flower_ursinia", "_[abcd]_LOD", daisy, 12, 1.1, 1.9, 0.7), ("dandelion", "dandelion_01", "_[abc]_LOD", gold, 7, 1.0, 1.7, 0.45)):
+for name, asset, pattern, paint, number, low, high, like in (("daisy", "flower_ursinia", "_[abcd]_LOD", daisy, 7, 0.7, 1.25, 0.45), ("dandelion", "dandelion_01", "_[abc]_LOD", gold, 7, 1.0, 1.7, 0.5)):
     for start, end, wide, lod, thin in ((1.6, 9, 0.55, 0, 0.8), (9, 40, 1.6, 1, 0.5)):
         x, y = m.places(start, end, wide, HALF, wide)
         ok = rng.uniform(size=len(x)) < np.clip(0.35 + 0.4 * (m.over(drift, x + 7 * like, y, 40) + like - 0.5), 0.03, 1)
@@ -118,8 +118,8 @@ woods.strew("petals", fallen, land, 70000, (-20, 20, 1.5, 32), (0.8, 1.2), None,
 # a wood in new leaf on the hill behind
 hill = [o for o in woods.every("tree_small_02", "LOD1")] or woods.every("tree_small_02", "")
 m.freshen(hill, 0.49, 1.0, 1.7)
-p = np.stack([rng.uniform(-330, 330, 3400), rng.uniform(170, 480, 3400)], -1)
-p = p[np.sin(p[:, 0] / 45) + np.sin(p[:, 1] / 38 + p[:, 0] / 90) > -0.35]
+p = np.stack([rng.uniform(-360, 360, 13000), rng.uniform(150, 500, 13000)], -1)
+p = p[np.sin(p[:, 0] / 45) + np.sin(p[:, 1] / 38 + p[:, 0] / 90) > np.where(p[:, 1] < 260, 0.5, -1.3)]
 tall = max(o.dimensions.z for o in hill)
 kit.scatter("hill wood", hill, np.stack([p[:, 0], p[:, 1], land(p[:, 0], p[:, 1]) - 0.3], -1), rng.uniform(8, 15, len(p)) / tall, [1] * len(hill), 0.04)
 

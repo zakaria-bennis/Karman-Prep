@@ -91,7 +91,7 @@ small = [o for o in woods.every("celandine_01", "LOD1") if "geo" not in o.name]
 woods.strew("low green", small, land, 5200, (-16, 16, 1.7, 26), (0.5, 1.2), None, lambda x, y: off_path(x, y) * np.clip(np.sin(x * 0.9 + 3) + np.sin(y * 0.8 + x * 0.3), 0, 1), 0.0, 0.2)
 woods.strew("flakes", woods.every("bark_debris_01", "LOD1"), land, 1800, (-14, 14, 1.7, 26), (0.2, 1.1), None, None, -0.008, 0.25)
 woods.strew("ferns far", ferns, land, 5200, (-60, 60, 26, 100), (1.4, 3.0), None, None, 0.0, 0.18)
-woods.strew("ferns", ferns, land, 4200, (-34, 34, 2.2, 60), (0.8, 2.6), None, lambda x, y: off_path(x, y) * np.clip(0.6 + 0.6 * np.sin(x * 1.1 + 1.5 * np.sin(y * 0.8)) + 0.3 * np.sin(y * 1.9), 0.1, 1), 0.0, 0.18)
+woods.strew("ferns", ferns, land, 4200, (-34, 34, 2.7, 60), (0.8, 2.2), None, lambda x, y: off_path(x, y) * np.clip(0.6 + 0.6 * np.sin(x * 1.1 + 1.5 * np.sin(y * 0.8)) + 0.3 * np.sin(y * 1.9), 0.1, 1), 0.0, 0.18)
 woods.strew("small firs", tiny, land, 60, (-26, 26, 5, 50), (0.8, 1.7), None, lambda x, y: off_path(x, y) ** 3)
 woods.strew("twigs", woods.every("dry_branches_medium_01", ("_a", "_b", "_c")), land, 900, (-22, 22, 1.8, 30), (0.2, 1.2), None, None, 0.0, 0.2)
 for x, y, s, turn in ((-8.5, 24, 1.5, 0.4), (8.2, 16.5, 1.1, 2.0), (-15, 19, 1.5, 4.0), (13.5, 26, 1.7, 1.0), (7.2, 31, 1.4, 3.0)):
