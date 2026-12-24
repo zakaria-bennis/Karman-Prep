@@ -1,0 +1,99 @@
+"""The cypress swamp: bald cypresses in still dark water, russet in November and hung with moss, with the sun low between them,
+and under the moon. The trees are grown in lakes_swamp.py; bark and shore trees: Poly Haven, CC0.
+public/places/cypress-swamp/CREDITS.md
+
+    for l in day night; do python scripts/dev/cypress-swamp-scene.py $l /tmp/swamp/$l.exr 2560 1600 192; done
+    python scripts/dev/lakes-plate.py cypress-swamp /tmp/swamp eye=1.7 pitch=4 half=31 day=1.8 night=2.2 swell=0.02 sky=12141494:1:1:0.6:0.7 stars=32.7:200:22:0.045:60
+"""
+import importlib
+import os
+import sys
+
+import bpy
+import numpy as np
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+lakes = importlib.import_module("lakes-kit")
+import lakes_flowers as flowers  # noqa: E402
+import lakes_sky  # noqa: E402
+import lakes_survey as survey  # noqa: E402
+import lakes_swamp as swamp  # noqa: E402
+import lakes_water as water  # noqa: E402
+
+kit, rng = lakes.kit, lakes.rng
+light, picture, fine = lakes.begin()
+EYE, PITCH, HALF = 1.7, 4.0, 31.0
+DAY = 1.8, "12141494:1:1:0.6:0.7"  # as for lakes-plate.py: the water shows it
+
+skin = swamp.bark()
+RUST, RUBY, GOLD = (0.30, 0.095, 0.026), (0.27, 0.060, 0.028), (0.36, 0.170, 0.036)
+kinds = [swamp.cypress(f"cypress_{k}", 10 + k, tall, foot, skin, moss, leaf, full) for k, (tall, foot, moss, leaf, full) in enumerate(((21, 1.15, 1.0, RUST, 1.0), (17, 0.85, 1.1, RUBY, 0.9), (24, 1.30, 0.8, RUST, 1.1), (14, 0.70, 1.0, GOLD, 0.8), (19, 0.95, 0.9, GOLD, 1.0)))]
+feet = [swamp.knees(f"knees_{k}", 30 + k, skin) for k in range(4)]
+
+
+def channel(y):
+    """The middle of the open water, and half its width."""
+    return 5.0 * np.sin(y / 38 + 0.5) - 1.2, np.interp(y, [0, 18, 50, 110, 170], [6.8, 7.2, 7.5, 6.0, 1.0])
+
+
+# ---- the trees one looks at, by hand; the others keep their distance from each other and from the channel
+near = [(-7.4, 12.5, 0, 0.98, 0.4), (8.9, 17.5, 2, 0.92, 2.2), (-12.6, 21.0, 1, 1.0, 4.0), (5.9, 30.0, 4, 1.0, 1.1), (-8.6, 33.0, 3, 1.05, 5.0), (14.6, 27.0, 3, 1.0, 3.0)]
+done = [(x, y) for x, y, *_ in near]
+trees = list(near)
+for _ in range(9000):
+    y = 1 / rng.uniform(1 / 230, 1 / 24)
+    x = rng.uniform(-1, 1) * (y * 0.72 + 6)
+    middle, half = channel(y)
+    if abs(x - middle) > half and min(np.hypot(x - a, y - b) for a, b in done) > 3.4 + rng.exponential(1.2):
+        done.append((x, y))
+        trees.append((x, y, rng.integers(5), rng.uniform(0.72, 1.18), rng.uniform(0, 6.3)))
+    if len(trees) > 420:
+        break
+print("trees", len(trees), flush=True)
+for x, y, k, size, turn in trees:
+    for part in kinds[int(k)]:
+        swamp.stand(part, x, y, size, turn)
+    if y < 90 and rng.random() < 0.8:
+        swamp.stand(feet[rng.integers(4)], x + rng.normal(0, 1.5), y + rng.normal(0, 1.2), rng.uniform(0.7, 1.2), rng.uniform(0, 6.3))
+
+# ---- a far wood closes the view
+y, x = np.meshgrid(np.linspace(230, 330, 14), np.linspace(-240, 240, 90))
+x, y = x.ravel() + rng.uniform(-3, 3, x.size), y.ravel() + rng.uniform(-3, 3, y.size)
+which = rng.integers(0, 5, len(x))
+for k in range(5):
+    for part in kinds[k]:
+        s = which == k
+        kit.scatter(part.name + " far", [bpy.data.objects.new(part.name, part.data)], np.stack([x[s], y[s], 0 * x[s]], -1), rng.uniform(0.7, 1.1, s.sum()), [1], 0.02)
+
+# ---- what has fallen: feathers of rust on the water, thick where it is stillest
+leaf = []
+for k in range(4):
+    h = flowers.Heap(70 + k)
+    c = np.array((RUST, RUBY, GOLD, (0.20, 0.10, 0.045))[k])
+    for u in np.linspace(0.05, 1, 9):
+        for w in (-1, 1):
+            h.blade(np.array([0.09 * u, 0, 0.003]), np.array([0.6, w, 0.0]), flowers.UP, 0.030 * (1.1 - 0.5 * u), 0.008, c, droop=-0.05, rows=3)
+    leaf.append(h.plant(f"fallen_{k}"))
+n = 60000
+y = 1 / rng.uniform(1 / 70, 1 / 3.2, n)
+x = rng.uniform(-1, 1, n) * (y * 0.72 + 1)
+middle, half = channel(y)
+drift = lakes.soft((256, 256), (12, 4), 41)[(y * 6 % 256).astype(int), (x * 2.2 % 256).astype(int)]
+keep = drift + np.clip((np.abs(x - middle) - half * 0.55) / 3, -1.2, 1.5) > rng.normal(0.9, 0.45, n)
+x, y = x[keep], y[keep]
+kit.scatter("fallen", leaf, np.stack([x, y, 0 * x + 0.004], -1), rng.uniform(0.7, 1.5, len(x)), [4, 2, 2, 2], 0.02)
+
+DARK = dict(left=((0.0, 0.0), (1.0, 0.0)), own=((0.0, (0.0030, 0.0030, 0.0018)), (1.0, (0.0030, 0.0030, 0.0018))))
+lakes.deep(lakes.plain("floor", (0.05, 0.05, 0.04), look=DARK), 3000, -1.5)
+water.still(EYE, HALF, 17, wind=0.00018, shortest=0.10, longest=2.4, breath=8.0, calm=0.05)
+if light == "night":
+    kit.sky("qwantani_moonrise_puresky", -60, 36, 2.6, (0.90, 0.95, 1.0), 0.28)
+    survey.night_air(60)
+else:
+    kit.sky("qwantani_morning_puresky", -38, 17, 7.5, (1, 0.80, 0.58), 0.95)
+    lakes_sky.mirrored(HALF, PITCH, DAY[1], DAY[0])
+scene = bpy.context.scene
+scene.render.use_simplify, scene.cycles.texture_limit_render = True, "2048"
+kit.render(*picture, EYE, PITCH, HALF, clear=True)
+lakes.memory()
