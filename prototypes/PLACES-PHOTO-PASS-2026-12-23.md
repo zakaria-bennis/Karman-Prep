@@ -115,7 +115,7 @@ ones. Delete what is no longer used.
   Three or more kinds, all ages, leaning, some dead.
 - **Water:** dark where it reflects dark, a true mirror far off, ripples of mixed sizes with calm lanes between them.
   Foam is torn lace, never white paint.
-- **Size:** 4 MB a place with all its files; what one visit loads stays under 2.6 MB on a laptop and 1.6 MB on a phone.
+- **Size:** 5.5 MB a place with all its files; what one visit loads stays under 2.6 MB on a laptop and 1.6 MB on a phone.
 
 ## The camera changed on December 23, 23:20 UTC
 
