@@ -113,6 +113,27 @@ class Paint:
         colour = self.mix(inside, (0.2122, 0.2122, 0.2122, 1), n.outputs[0])  # outside it: no change
         return self.mix(much, (1, 1, 1, 1), self.mix(1.0, colour, (4.71, 4.71, 4.71, 1), "MULTIPLY"))
 
+    def facing(self, truth):
+        """Which way the true land faces, finer than the mesh (Truth.facing): a normal, and how level it lies, 0 to 1."""
+        a, b, c, d = truth.box
+        own = self.node("ShaderNodeNewGeometry").outputs
+        place = self.node("ShaderNodeMapping", own["Position"])
+        place.inputs["Scale"].default_value = (1 / (b - a), -1 / (d - c), 0)
+        place.inputs["Location"].default_value = (-a / (b - a), 1 + c / (d - c), 0)
+        n = self.picture(truth.face_file, place.outputs[0], False)
+        n.extension = "EXTEND"
+        x, y, _ = self.node("ShaderNodeSeparateXYZ", place.outputs[0]).outputs
+        inside = self.sum("MULTIPLY", self.sum("LESS_THAN", self.sum("ABSOLUTE", self.sum("SUBTRACT", x, 0.5)), 0.49), self.sum("LESS_THAN", self.sum("ABSOLUTE", self.sum("SUBTRACT", y, 0.5)), 0.49))
+        known = self.sum("MULTIPLY", inside, self.sum("GREATER_THAN", self.node("ShaderNodeSeparateColor", n.outputs[0]).outputs[2], 0.503))
+        read = self.node("ShaderNodeVectorMath", n.outputs[0], operation="MULTIPLY_ADD")
+        read.inputs[1].default_value, read.inputs[2].default_value = (2, 2, 2), (-1, -1, -1)
+        both = self.node("ShaderNodeMix", known, data_type="VECTOR")
+        vectors = [s for s in both.inputs if s.type == "VECTOR" and s.enabled]
+        self.put(own["Normal"], vectors[0])
+        self.put(read.outputs[0], vectors[1])
+        out = self.node("ShaderNodeVectorMath", next(s for s in both.outputs if s.type == "VECTOR" and s.enabled), operation="NORMALIZE").outputs[0]
+        return out, self.node("ShaderNodeSeparateXYZ", out).outputs[2]
+
     def tone(self, c, hue=0.5, sat=1.0, value=1.0):
         return self.node("ShaderNodeHueSaturation", hue, sat, value, 1.0, c).outputs[0]
 

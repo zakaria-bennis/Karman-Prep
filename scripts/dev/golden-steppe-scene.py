@@ -20,7 +20,7 @@ EYE, PITCH, HALF = 1.5, 2.2, 20.0
 kit.start()
 SURVEYS = ["CO_SanLuisJuanMiguel_2020_D20", "CO_ParkFremontCuster_2018_C21", "CO_EasternColorado_2018_A18"]
 land = m.Truth(37.9769, -105.7742, 87.0, ["13/S/DC/2024/11/S2A_13SDC_20241101_0_L2A"], 27000, tall=1.12)
-land.sharpen(SURVEYS, 13, (-9500, 9500, 7000, 25000), 4.0).unlit(167.4, 36.0)
+land.sharpen(SURVEYS, 13, (-9500, 9500, 7000, 25000), 2.5).facing().unlit(167.4, 36.0)
 land.aerial((-3200, 3200, 100, 7700), 1.0, 420).aerial((-6600, 6600, 7000, 17800), 1.5, gray=True)
 lump, swell, blot, small = m.soft(12, 3), m.soft(26, 4), m.soft(9, 6), m.soft(5, 7)
 
@@ -54,8 +54,8 @@ fine = p.relief("marble_cliff_05", 37, 1.9)
 both = p.sum("ADD", p.sum("MULTIPLY", crack, 0.42), p.sum("ADD", p.sum("MULTIPLY", coarse, 0.26), p.sum("MULTIPLY", fine, 0.32)))
 # finer than ten metres: rock keeps its cracks, and snow ends in a clean edge, not a gray one
 bright = p.node("ShaderNodeRGBToBW", c).outputs[0]
-up = p.node("ShaderNodeSeparateXYZ", p.node("ShaderNodeNewGeometry").outputs["Normal"]).outputs[2]
-holds = p.sum("MULTIPLY", p.sum("MINIMUM", p.sum("SUBTRACT", up, 0.55), 0.0), 0.9)  # too steep for snow to lie
+faces, up = p.facing(land)
+holds = p.sum("MULTIPLY", p.sum("MINIMUM", p.sum("SUBTRACT", up, 0.66), 0.0), 2.0)  # too steep for snow to lie: ledge by ledge, as measured
 snow = p.ramp(p.sum("ADD", p.sum("ADD", bright, holds), p.sum("MULTIPLY", p.sum("SUBTRACT", p.sum("ADD", both, p.sum("MULTIPLY", p.number("dips"), 0.62)), 0.81), 0.34)), (0.285, 0.0), (0.325, 1.0))
 bare = p.mix(1.0, c, p.ramp(both, (0.25, 0.30), (0.75, 1.5)), "MULTIPLY")
 bare = p.mix(p.sum("MULTIPLY", p.number("steep"), p.ramp(bright, (0.2, 0.0), (0.5, 0.8))), bare, (0.105, 0.098, 0.094, 1))
@@ -75,6 +75,7 @@ p.body.inputs["Roughness"].default_value, p.body.inputs["Specular IOR Level"].de
 bump = p.node("ShaderNodeBump", p.ramp(p.number("steep"), (0.0, 0.15), (0.5, 0.9)))
 bump.inputs["Distance"].default_value = 11.0
 p.put(both, bump.inputs["Height"])
+p.put(faces, bump.inputs["Normal"])
 p.put(bump.outputs[0], p.body.inputs["Normal"])
 turf.data.materials.append(p.m)
 
