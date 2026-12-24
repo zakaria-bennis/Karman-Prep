@@ -28,7 +28,7 @@ PLACES = {
     "stone-terraces": {"view": (1.75, 3.5, 31.0), "still": 9, "sheets": 0.8, "open": 0.06, "bright": (0.82, 0.42), "dusk": True},
     "jungle-fall": {"view": (1.35, 8.0, 32.0), "map": (-10.5, 1.0, 0.03), "lip": 15.4, "wall": 24.0, "spray": "photo", "balance": (1.07, 1.0, 0.84), "behind": 11.5, "sheet": 0.62, "dim": 0.6, "wets": 0.4, "moss": 0.32, "open": 0.21, "middle": 2.1, "bright": (2.0, 1.6), "stars": (10.0, 90, 22, 0.045, -148)},
     "fern-stream": {"view": (0.85, 7.0, 34.0), "map": (-5.0, 0.6, 0.0175), "open": 0.08, "middle": 0.8, "balance": (1.04, 1.0, 0.92), "bright": (2.0, 1.6), "stars": (-38.0, 160, 14, 0.045, -14)},
-    "marigold-creek": {"view": (0.95, -4.0, 31.0), "map": (-4.5, 0.7, 0.015), "open": 0.108, "middle": 1.0, "bright": (1.22, 0.9), "dusk": True},
+    "marigold-creek": {"view": (0.95, -4.0, 31.0), "map": (-4.5, 0.7, 0.015), "open": 0.165, "middle": 2.2, "bright": (1.22, 3.0), "dusk": True},
     "rain-pond": {"view": (1.5, 6.0, 31.0), "still": True, "open": 0.07, "bright": (1.3, 0.7), "sky": (0.74, 0.77, 0.80), "dusk": True},
     "lily-bridge": {"view": (1.45, -2.0, 30.0), "still": True, "open": 0.092, "middle": 1.3, "bright": (1.5, 2.6), "dusk": True},
     "waterfall-pool": {"view": (1.6, 6.5, 31.0), "map": (-8.0, 1.0, 0.02), "lip": 7.6, "spray": "photo", "behind": 11.5, "open": 0.13, "middle": 1.5, "sheet": 0.64, "moss": 0.55, "wets": 0.6, "balance": (1.10, 1.0, 0.86), "fall": {"middle": 1.1, "wide": 0.62, "shutter": 0.10, "thick": 0.35}, "bright": (1.6, 1.6), "stars": (45.0, 20, 1, 0.045, -75)},

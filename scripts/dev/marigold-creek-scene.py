@@ -4,6 +4,9 @@
 
 The flowers are the scan of a lesser celandine, grown to a marsh marigold's size: the two are cousins, with the same
 glossy yellow cups over the same round leaves.
+
+Dropped after two tries, 2026-12-24 (sure it is not a photograph: day 97 and 96, evening 95 and 93): one flower a hundred
+times over, no mud at the water's edge, white holes between the trunks.
 """
 import importlib
 import os

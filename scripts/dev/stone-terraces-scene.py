@@ -5,6 +5,11 @@
 Hot springs build such rims themselves: where water runs thinnest it leaves the most stone, so every edge grows into
 round lobes that hang over the pool below in folds. Here a field of lobes, cut into level steps, does the same. Nothing
 stands before the camera but water.
+
+Judged once, 2026-12-24 (sure it is not a photograph: day 96 and 93, evening 96 and 96). To mend in its second try: tiers
+too level and too alike, one above the other (real ones differ in height, break off and run into each other); blue and tan
+streaks that change colour abruptly along one face; comb-like teeth on some rims, where `folds` cuts the edge; ripples
+that marble the mirror near us; walls as smooth as clay, without holes, rust or crust.
 """
 import importlib
 import math
