@@ -3,7 +3,7 @@ first snow on its ledges. True land: the
 mountain and its moor from Scotland's laser survey (1 m), its colours from above.
 
     python scripts/dev/places/assets.py 1k <the plants named in public/places/highlands/CREDITS.md>
-    python scripts/dev/places/assets.py 2k marble_cliff_05 lichen_rock leafy_grass rock_moss_set_01 rock_moss_set_02 qwantani_moonrise_puresky
+    python scripts/dev/places/assets.py 2k marble_cliff_05 lichen_rock leafy_grass aerial_rocks_01 aerial_rocks_02 aerial_rocks_04 red_laterite_soil_stones rock_moss_set_01 rock_moss_set_02 qwantani_moonrise_puresky
     python scripts/dev/places/assets.py 16k farm_field_puresky
     curl -o $PLACE_ASSETS/truth/scot/NN25.tif https://srsp-open-data.s3.eu-west-2.amazonaws.com/lidar/phase-1/dtm/27700/gridded/NN25_1M_DTM_PHASE1.tif
     python scripts/dev/highlands-scene.py day /tmp/day.exr 2560 1600 128      (then night)
@@ -31,6 +31,21 @@ def brook(x, y):
     return np.clip((np.log10(land.water(x, y)) - 3.75) / 1.6, 0, 1)
 
 
+POOLS = [(-7.0, 41.0, 6.5, 5.0), (12.0, 66.0, 9.0, 7.0), (-24.0, 92.0, 12.0, 9.0), (30.0, 150.0, 16.0, 14.0), (-60.0, 205.0, 24.0, 20.0)]  # x, y, half as wide, half as deep
+LEVELS = [None] * len(POOLS)
+
+
+def pool(x, y, k):
+    """Above 0 inside a peat pool; its shore is ragged."""
+    cx, cy, wide, deep = POOLS[k]
+    return 1 - np.hypot((x - cx) / wide, (y - cy) / deep) + 0.22 * m.over(small, x, y, 11) + 0.10 * m.over(small, x, y, 3.1)
+
+
+def path(x, y):
+    """How surely feet have worn the ground here: one path, past the camera and on toward the mountain."""
+    return np.exp(-(((x - 3.4 - y * 0.075 - 5.5 * np.sin(y / 34) - 17 * np.clip(y / 400, 0, 1) * np.sin(y / 150)) / (0.55 + 0.35 * np.clip(y / 60, 0, 1.6))) ** 2)) * np.clip((1500 - y) / 300, 0, 1)
+
+
 def rises(x, y):
     """Above 0 on knolls, which are dry; below 0 in hollows, which are wet. The land's own shape decides what grows."""
     return np.clip(-m.hollow(land, x, y, 7) / 0.30, -1, 1) * 0.5 + np.clip(-m.hollow(land, x, y, 28) / 1.3, -1, 1) * 0.6
@@ -39,12 +54,17 @@ def rises(x, y):
 def ground(x, y):
     """The measured moor. Near by, the tussocks a survey smooths away."""
     near = np.exp(-np.hypot(x, y) / 260)
-    return land(x, y) - 0.9 * brook(x, y) + near * (m.over(lump, x, y, 34) * 0.16 + m.over(swell, x, y, 120) * 0.5) - BASE
+    z = land(x, y) - 0.9 * brook(x, y) + near * (m.over(lump, x, y, 34) * 0.16 + m.over(swell, x, y, 120) * 0.5) - 0.09 * path(x, y) - BASE
+    for k, level in enumerate(LEVELS):
+        if level is not None:  # peat cuts off sharply at the water
+            z = z + (level - z) * np.clip(pool(x, y, k) * 7, 0, 1)
+    return z
 
 
 BASE = 0.0
 BASE = float(ground(np.array([0.0]), np.array([0.0]))[0])
-ahead, across = np.meshgrid(np.concatenate([np.geomspace(0.8, 900, 560), np.linspace(902, 3100, 1850), np.geomspace(3106, 8700, 160)]), np.linspace(-1, 1, 2100), indexing="ij")
+LEVELS[:] = [float(ground(np.array([q[0]]), np.array([q[1] - q[3]]))[0]) - 0.30 for q in POOLS]
+ahead, across = np.meshgrid(np.concatenate([np.geomspace(0.8, 900, 760), np.linspace(902, 3100, 1850), np.geomspace(3103, 8700, 460)]), np.linspace(-1, 1, 2100), indexing="ij")
 side = across * (ahead * 0.56 + 2)
 z = ground(side, ahead)
 lean = m.slope(land, side, ahead, 5)
@@ -56,10 +76,10 @@ scree = np.clip((wide - 24) / 9, 0, 1) * np.clip((0.66 - land.leafy(side, ahead)
 # the true ribs, ledges and cracks, as far apart as the laser saw them, brought out as low sun and a sharp lens would
 broken_up = np.clip(0.45 + 0.5 * m.over(blot, side + z, ahead * 0.5 + z, 420) + 0.35 * m.over(small, side + 0.5 * z, z, 170), 0, 1.5)  # slabs here, shattered there
 ribs, edges = land.stands_out(side, ahead, 7), land.stands_out(side, ahead, 2.2)
-z += np.clip(bare * 1.8, 0, 1) * np.clip((3050 - ahead) / 250, 0, 1) * (np.clip(ribs, -4, 4) * 0.16 + np.clip(edges, -1.5, 1.5) * 0.35 + broken_up * m.craggy(m.crags(smooth=45), side, ahead, z, ((95, 1.3), (31, 0.55))))
+z += np.clip(bare * 1.8, 0, 1) * np.clip((3050 - ahead) / 250, 0, 1) * (np.clip(ribs, -4, 4) * 0.16 + np.clip(edges, -1.5, 1.5) * 0.35 + broken_up * m.craggy(m.crags(smooth=45), side, ahead, z, ((95, 1.2),)))
 ledge = np.clip((44 - m.slope(land, side, ahead, 1.6)) / 12, 0, 1)
 brooks, dry = brook(side, ahead), rises(side, ahead)
-turf = m.sheet("land", side, ahead, z, [("scree", scree), ("ledge", ledge), ("hag", np.clip(-land.stands_out(side, ahead, 2.2) * 3.2, 0, 1) * np.clip((40 - wide) / 10, 0, 1)), ("path", np.exp(-(((side - 38 - ahead * 0.055 - 26 * np.sin(ahead / 170) - 9 * np.sin(ahead / 47)) / 1.5) ** 2)) * np.clip((ahead - 90) / 60, 0, 1) * np.clip((1500 - ahead) / 200, 0, 1)), ("line", np.clip((z - 250) / 330, 0, 1)), ("rib", np.clip(0.5 + ribs / 5 + edges / 3, 0, 1)), ("brook", brooks), ("dry", np.clip(0.5 + 0.5 * dry, 0, 1)), ("bare", bare), ("damp", np.clip(0.5 + m.hollow(land, side, ahead, 9) * 0.5, 0, 1)), ("blot", np.clip(0.5 + 0.24 * m.over(blot, side, ahead, 1300) + 0.2 * m.over(small, side, ahead, 420), 0, 1)), ("far", np.clip((ahead - 60) / 500, 0, 1))])
+turf = m.sheet("land", side, ahead, z, [("scree", scree), ("ledge", ledge), ("hag", np.clip(-land.stands_out(side, ahead, 2.2) * 3.2, 0, 1) * np.clip((40 - wide) / 10, 0, 1)), ("path", path(side, ahead)), ("pool", np.max([pool(side, ahead, k) for k in range(len(POOLS))], 0).clip(0, 1) * (ahead < 260)), ("line", np.clip((z - 250) / 330, 0, 1)), ("rib", np.clip(0.5 + ribs / 5 + edges / 3, 0, 1)), ("brook", brooks), ("dry", np.clip(0.5 + 0.5 * dry, 0, 1)), ("bare", bare), ("damp", np.clip(0.5 + m.hollow(land, side, ahead, 9) * 0.5, 0, 1)), ("blot", np.clip(0.5 + 0.24 * m.over(blot, side, ahead, 1300) + 0.2 * m.over(small, side, ahead, 420), 0, 1)), ("far", np.clip((ahead - 60) / 500, 0, 1))])
 p = m.Paint("land")
 true = p.seen(land)
 fine, crack, coarse = p.relief("marble_cliff_05", 19, 2.1), p.relief("marble_cliff_05", 53, 0.4), p.relief("marble_cliff_05", 170, 1.1)
@@ -75,7 +95,13 @@ for grain, low, high in ((tuft, 0.66, 1.2), (turfy, 0.70, 1.15)):
     moor = p.mix(1.0, moor, p.ramp(grain, (0.3, low), (0.7, high)), "MULTIPLY")
 moor = p.mix(1.0, moor, p.ramp(p.number("damp"), (0.3, 1.18), (0.85, 0.45)), "MULTIPLY")
 moor = p.mix(p.ramp(p.number("hag"), (0.25, 0.0), (0.6, 0.9)), moor, (0.020, 0.016, 0.013, 1))  # black peat, where the turf has broken
-moor = p.mix(p.ramp(p.number("path"), (0.3, 0.0), (0.7, 0.85)), moor, (0.190, 0.165, 0.140, 1))
+trodden = p.mix(p.relief("red_laterite_soil_stones", 1.7, 0.6), (0.040, 0.032, 0.025, 1), (0.215, 0.190, 0.165, 1))
+moor = p.mix(p.ramp(p.number("path"), (0.35, 0.0), (0.75, 0.95)), moor, trodden)
+# farther than single plants can be told apart: a slope of turf and boulders as one was photographed, in its autumn colours
+rubble, turf_there, turfy_there = p.turfed("aerial_rocks_01", 80, 0.7, 0.45, 0.85, 0.62)
+heath_rock, heath_turf, heath_turfy = p.turfed("aerial_rocks_04", 80, 2.1, 0.425, 0.80, 0.85)
+slope_ground = p.mix(p.ramp(p.number("blot"), (0.42, 0.0), (0.58, 1.0)), p.mix(turfy_there, rubble, turf_there), p.mix(heath_turfy, heath_rock, heath_turf))
+moor = p.mix(p.sum("MULTIPLY", p.ramp(p.number("far"), (0.55, 0.0), (1.0, 1.0)), 0.72), moor, slope_ground)
 banks = p.mix(p.relief("marble_cliff_05", 5, 0.2), (0.050, 0.045, 0.042, 1), (0.255, 0.240, 0.225, 1))  # washed stones
 moor = p.mix(p.ramp(p.sum("ADD", p.number("brook"), p.sum("MULTIPLY", p.sum("SUBTRACT", fine, 0.5), 0.35)), (0.12, 0.0), (0.30, 0.85)), moor, banks)
 loose = p.mix(p.relief("marble_cliff_05", 9, 0.7), (0.060, 0.056, 0.054, 1), (0.200, 0.185, 0.175, 1))
@@ -83,18 +109,27 @@ moor = p.mix(p.ramp(p.sum("ADD", p.number("scree"), p.sum("MULTIPLY", p.sum("SUB
 edge = p.sum("ADD", p.number("bare"), p.sum("MULTIPLY", p.ramp(p.number("bare"), (0.02, 0.0), (0.2, 1.0)), p.sum("MULTIPLY", p.sum("SUBTRACT", p.sum("ADD", crack, fine), 1.0), 0.8)))
 rock = p.ramp(edge, (0.30, 0.0), (0.46, 1.0))
 # grass and heather hold on to every ledge; the cracks are wet and dark, the ribs dry and pale
-rock = p.sum("MULTIPLY", rock, p.sum("SUBTRACT", 1.0, p.sum("MULTIPLY", p.ramp(p.sum("ADD", p.number("ledge"), p.sum("MULTIPLY", p.sum("SUBTRACT", crack, 0.5), 0.7)), (0.35, 0.0), (0.65, 1.0)), 0.85)))
-stone = p.mix(1.0, stone, p.ramp(p.number("rib"), (0.18, (0.30, 0.30, 0.32)), (0.45, (0.82, 0.81, 0.80)), (0.62, (1.12, 1.08, 1.02)), (0.9, (1.42, 1.34, 1.24))), "MULTIPLY")
+rock = p.sum("MULTIPLY", rock, p.sum("SUBTRACT", 1.0, p.sum("MULTIPLY", p.ramp(p.sum("ADD", p.number("ledge"), p.sum("MULTIPLY", p.sum("SUBTRACT", crack, 0.5), 0.7)), (0.35, 0.0), (0.65, 1.0)), 0.45)))
+# the faces: slabs, cracks and turfed ledges as they were scanned on another mountain, fifty and eighty metres at a time
+slab, slab_turf, slab_turfy = p.turfed("aerial_rocks_02", 50, 0.25, 0.425, 0.85, 0.80)
+crag, crag_turf, crag_turfy = p.turfed("aerial_rocks_04", 80, 1.1, 0.425, 0.85, 0.85)
+which = p.ramp(p.number("blot"), (0.44, 0.0), (0.56, 1.0))
+face, face_turf, turfs = p.mix(which, slab, crag), p.mix(which, slab_turf, crag_turf), p.mix(which, slab_turfy, crag_turfy)
+hangs = p.sum("SUBTRACT", 1.0, p.sum("MULTIPLY", p.ramp(p.number("bare"), (0.45, 0.0), (0.95, 1.0)), 0.85))  # the steeper, the less turf holds
+face = p.mix(p.sum("MULTIPLY", turfs, hangs), p.mix(turfs, face, p.tone(stone, 0.5, 0.8, 0.75)), face_turf)
+stone = p.mix(0.80, stone, face)
+stone = p.mix(1.0, stone, p.ramp(p.number("rib"), (0.15, (0.42, 0.42, 0.44)), (0.42, (0.92, 0.91, 0.90)), (0.62, (1.08, 1.05, 1.02)), (0.9, (1.25, 1.20, 1.14))), "MULTIPLY")
 # the first snow: on every true ledge and in the cracks from six hundred metres up, none where it is too steep to lie
 holds = p.sum("ADD", p.sum("MULTIPLY", p.number("ledge"), 0.55), p.sum("MULTIPLY", p.sum("SUBTRACT", 0.5, p.number("rib")), 0.55))
 holds = p.sum("ADD", holds, p.sum("ADD", p.sum("MULTIPLY", p.number("line"), 0.62), p.sum("MULTIPLY", p.sum("SUBTRACT", p.sum("ADD", crack, fine), 1.0), 0.42)))
-snow = p.ramp(holds, (0.74, 0.0), (0.86, 0.95))
-p.put(p.mix(snow, p.mix(rock, moor, stone), (0.78, 0.81, 0.86, 1)), p.body.inputs["Base Color"])
-p.put(p.ramp(p.number("brook"), (0.42, 0.85), (0.50, 0.12)), p.body.inputs["Roughness"])  # where the bed is full, water
-p.body.inputs["Specular IOR Level"].default_value = 0.35
-bump = p.node("ShaderNodeBump", p.sum("ADD", 0.35, p.sum("MULTIPLY", rock, 0.6)))
-bump.inputs["Distance"].default_value = 1.6
-p.put(p.mix(rock, p.sum("MULTIPLY", p.sum("ADD", turfy, p.sum("MULTIPLY", tuft, 0.4)), 0.7), p.sum("ADD", p.sum("ADD", crack, coarse), p.sum("MULTIPLY", fine, 0.6))), bump.inputs["Height"])
+snow = p.sum("MULTIPLY", p.ramp(holds, (0.74, 0.0), (0.82, 0.95)), p.ramp(p.number("line"), (0.10, 0.0), (0.45, 1.0)))
+p.put(p.mix(p.ramp(p.number("pool"), (0.05, 0.0), (0.12, 1.0)), p.mix(snow, p.mix(rock, moor, stone), (0.78, 0.81, 0.86, 1)), (0.010, 0.007, 0.004, 1)), p.body.inputs["Base Color"])
+wet = p.sum("MAXIMUM", p.ramp(p.number("brook"), (0.42, 0.0), (0.50, 1.0)), p.ramp(p.number("pool"), (0.06, 0.0), (0.12, 1.0)))  # water; all else is dull
+p.put(p.sum("SUBTRACT", 0.92, p.sum("MULTIPLY", wet, 0.88)), p.body.inputs["Roughness"])
+p.put(p.sum("ADD", 0.06, p.sum("MULTIPLY", wet, 0.44)), p.body.inputs["Specular IOR Level"])
+bump = p.node("ShaderNodeBump", p.sum("MULTIPLY", p.sum("ADD", 0.35, p.sum("MULTIPLY", rock, 0.6)), p.sum("SUBTRACT", 1.0, wet)))
+bump.inputs["Distance"].default_value = 2.4
+p.put(p.mix(rock, p.sum("MULTIPLY", p.sum("ADD", turfy, p.sum("MULTIPLY", tuft, 0.4)), 0.7), p.sum("ADD", p.sum("MULTIPLY", p.mix(which, p.relief("aerial_rocks_02", 50, 0.25), p.relief("aerial_rocks_04", 80, 1.1)), 1.5), p.sum("ADD", p.sum("MULTIPLY", crack, 0.35), p.sum("MULTIPLY", fine, 0.35)))), bump.inputs["Height"])
 p.put(bump.outputs[0], p.body.inputs["Normal"])
 turf.data.materials.append(p.m)
 
@@ -133,7 +168,9 @@ def heathery(x, y):
 
 def thins(x, y):
     """Plants grow sparser up the mountain, leave the bogs and the beds of burns open, and stop nowhere all at once."""
-    wet = np.where(y < 60, 1, np.clip(1.25 + rises(x, y) * 1.3, 0.22, 1) * (brook(x, y) < 0.12))
+    wet = np.where(y < 60, 1, np.clip(1.25 + rises(x, y) * 1.3, 0.22, 1) * (brook(x, y) < 0.12)) * (path(x, y) < 0.45)
+    for k in range(len(POOLS)):
+        wet = wet * (pool(x, y, k) < 0.0)
     return rng.uniform(size=len(x)) < np.clip(1.25 - m.slope(land, x, y, 12) / 42, 0, 1) * np.clip((2000 - y) / 1500, 0, 1) * wet
 
 
@@ -150,6 +187,13 @@ x, y = m.places(6, 1700, 7, HALF, 5)
 ok = rng.uniform(size=len(x)) < np.clip(0.02 + 0.035 * m.over(small, x, y, 330) + 0.8 * (brook(x, y) > 0.1), 0.003, 0.7)
 x, y = x[ok], y[ok]
 m.spread("rocks", rocks, x, y, ground, 0.35 + 2.6 * rng.uniform(size=len(x)) ** 4, None, 0.16, 0.6, 0.1)
+boulders = [o for k in "2345" for o in kit.grab(f"namaqualand_boulder_0{k}", m.names(f"namaqualand_boulder_0{k}", "LOD1|^(?!.*LOD)")[:1])]
+spots = np.array([(-9.5, 27, 1.0), (-7.6, 28.6, 0.5), (15.5, 37, 0.8), (-17, 55, 1.5), (27, 78, 1.8), (24.6, 80, 0.7), (-44, 118, 1.7), (8, 128, 1.3), (52, 190, 2.4), (-80, 240, 2.6), (-20, 260, 1.9), (90, 330, 3.0)])
+for k, (x0, y0, size) in enumerate(spots):  # left by the ice, some split in two
+    o = boulders[k * 3 % len(boulders)].copy()
+    scale = size * 1.5 / max(o.dimensions)
+    o.location, o.scale, o.rotation_euler = (x0, y0, float(ground(np.array([x0]), np.array([y0]))[0]) - size * 0.14), (scale,) * 3, (0.1 * (k % 3), -0.08, k * 2.1)
+    bpy.context.scene.collection.objects.link(o)
 # ---- broken stone under the cliffs, thinning down the slope
 x, y = m.places(800, 3000, 4.2, HALF, 5)
 tilt = m.slope(land, x, y, 14)

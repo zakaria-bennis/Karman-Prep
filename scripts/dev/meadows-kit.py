@@ -130,9 +130,17 @@ class Paint:
             n.projection, n.projection_blend = "BOX", 0.3
         return n.outputs[0]
 
+    def turfed(self, asset, metres, turn=0.0, hue=0.5, sat=1.0, value=1.0):
+        """Scanned mountain ground: its bare rock, its turf (in another season's colour, by `hue`), and where turf is, 0 to 1."""
+        c = self.scan(asset, "diff", metres, turn)
+        red, green, blue = self.node("ShaderNodeSeparateColor", c).outputs
+        warm = self.sum("MULTIPLY", self.sum("ADD", red, green), 0.5)
+        yellow = self.sum("DIVIDE", self.sum("SUBTRACT", warm, blue), self.sum("ADD", warm, 0.01))
+        return self.tone(c, 0.5, 0.55, value), self.tone(c, hue, sat, value), self.ramp(yellow, (0.42, 0.0), (0.72, 1.0))
+
     def relief(self, asset, metres, turn=0.0):
         """How high a scanned surface stands, spread around 0.5 whatever the scan's own range (most of it 0.2 to 0.8)."""
-        middle, wide = {"marble_cliff_05": (0.825, 0.039), "leafy_grass": (0.370, 0.081), "withered_grass": (0.362, 0.068), "dry_ground_rocks": (0.364, 0.084), "red_laterite_soil_stones": (0.29, 0.071)}[asset]
+        middle, wide = {"marble_cliff_05": (0.825, 0.039), "leafy_grass": (0.370, 0.081), "withered_grass": (0.362, 0.068), "dry_ground_rocks": (0.364, 0.084), "red_laterite_soil_stones": (0.29, 0.071), "aerial_rocks_01": (0.38, 0.131), "aerial_rocks_02": (0.56, 0.165), "aerial_rocks_04": (0.562, 0.192)}[asset]
         off = self.sum("DIVIDE", self.sum("SUBTRACT", self.scan(asset, "disp", metres, turn), middle), wide)
         return self.sum("ADD", 0.5, self.sum("MULTIPLY", off, 0.16))
 
