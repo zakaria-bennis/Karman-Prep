@@ -44,9 +44,13 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
     // (only light travels: the bed, its weed and its stones stay where they are)
     light *= (1. + .32 * w * uLight) * (1. + w * .022 * g.x);
     light = mix(light, light * vec3(1.16, 1.22, 1.20) + vec3(.004, .010, .010) * mix(.5, 1., uLight), w * ruffled * mix(.7, .9, uLight));
-    // small waves catch the light: fine grain, drawn out across the wind, never an edge
-    float fine = noise(along / vec2(21., 8.) + vec2(uTime * .012, .4)) - noise(along / vec2(17., 6.5) + vec2(.3, uTime * .016));
-    light += w * (.35 + .65 * ruffled) * max(fine, 0.) * mix(vec3(.018, .021, .034), vec3(.105, .124, .120), uLight);
+    // small waves catch the light: the steep sides of two wide patterns of unequal size, laid askew so that neither
+    // is ever seen to repeat, and multiplied into the light, so shaded water stays dark
+    vec2 a = along / vec2(211., 118.) + vec2(uTime * .0011, .4);
+    vec2 b = (along + vec2(along.y, -along.x) * .13) / vec2(157., 89.) + vec2(.3, uTime * .0014);
+    float fine = noise(a) - noise(a + vec2(.008, .022)) + noise(b) - noise(b + vec2(-.008, .024));
+    light *= 1. + w * (.35 + .65 * ruffled) * clamp(fine, -.12, .3) * 1.15
+      * (1. - smoothstep(1100., 1900., far));
   }
   // the shadows of clouds cross the plateau and the tower
   float cloud = noise(ground / 14000. + vec2(.55 + uTime * .0020, uTime * .0008)) * .8
