@@ -100,14 +100,6 @@ def lay(folder, given, out, mask, bright, night=False):
     shade = np.clip(blur((light * on).astype("f4"), 2.5 * k) / np.maximum(blur(on, 2.5 * k), 1e-3) / open_, 0.05, 1)
     shade = np.where(blur(on, 2.5 * k) > 0.02, np.clip((shade - 0.12) / 0.66, 0, 1), 1)
     dry = np.clip((film[..., 0] / np.maximum(film[..., 2], 1e-3) - 0.95) / 0.22, 0, 1)
-    # on wet sand a shadow is as deep as on ours beside it; over water light from the bed fills it
-    deep = np.array([np.percentile((ours[..., c] * 1.0)[(on > 0.5) & (shade < 0.05)], 50) if ((on > 0.5) & (shade < 0.05)).sum() > 500 else 0.16 * open_ for c in range(3)], "f4")
-    lit = np.array([np.median(ours[..., c][(on > 0.5) & (shade > 0.95)]) for c in range(3)], "f4")
-    least = np.clip(deep / lit, 0.08, 0.6)
-    print("a shadow keeps", np.round(least, 2))
-    dry = blur(dry.astype("f4"), 9 * k)[..., None]
-    floor = np.array((0.42, 0.48, 0.55) if not night else (0.34, 0.38, 0.44), "f4") * (1 - dry) + least * dry
-    soft = floor + (1 - floor) * shade[..., None]
     # our sand in the light and the colour of the sand it runs out on
     edge = (on > 0.5) & (wet > 0.35) & (wet < 0.65) & (shade > 0.95)
     band = (on > 0.5) & (wet < 0.02) & (shade > 0.95) & (np.arange(h)[:, None] < 0.86 * h)
@@ -118,6 +110,14 @@ def lay(folder, given, out, mask, bright, night=False):
         film = film * lamp
     tone = np.median(film[edge], 0) / np.median(ours[band], 0)
     print("tone", np.round(tone, 2), "film ends", round(float(np.argwhere(wet > 0.5)[:, 0].max() / h), 3))
+    # on wet sand a shadow is what it is on ours, colour by colour: the sun's red goes, the sky's blue stays. Over water light
+    # from the bed fills it
+    smooth = np.stack([blur((ours[..., c] * on).astype("f4"), 2.5 * k) / np.maximum(blur(on, 2.5 * k), 1e-3) for c in range(3)], -1)
+    bare = np.median(smooth[(on > 0.5) & (shade > 0.95) & (wet > 0.2)], 0)
+    sandy = np.where((blur(on, 2.5 * k) > 0.02)[..., None], np.clip(smooth / bare / 0.94, 0.05, 1), 1)
+    dry = blur(dry.astype("f4"), 9 * k)[..., None]
+    floor = np.array((0.42, 0.48, 0.55) if not night else (0.34, 0.38, 0.46), "f4")
+    soft = (floor + (1 - floor) * shade[..., None]) * (1 - dry) + sandy * dry
     level = float(tone.mean())
     sand = on[..., None] * (1 - share[..., None])
     ours = ours * level * (1 + sand * (tone / level - 1))
