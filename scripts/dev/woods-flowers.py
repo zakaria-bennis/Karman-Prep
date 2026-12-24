@@ -257,6 +257,38 @@ def bell(r, long=0.017, blue=(0.17, 0.16, 0.52)):
     return [(points, sheet_of(rows, columns, True), np.clip(paint.reshape(-1, 3), 0, 0.9))]
 
 
+def panicles(r, kinds=8, mauve=(0.30, 0.19, 0.55), long=0.24):
+    """Jacaranda in flower, grown along z: a loose cone of thirty nodding trumpets, five lobes each, no two of one tone; buds at the tip."""
+    petal, made = bpy.data.materials.get("jacaranda") or silk("jacaranda", 0.5, 0.25), []
+    for k in range(kinds):
+        parts, tall = [], long * r.uniform(0.8, 1.25)
+        bow = r.normal(0, 0.10, 2)
+        stem = np.array([[bow[0] * t * t * tall, bow[1] * t * t * tall, t * tall] for t in np.linspace(-0.15, 1, 7)])
+        v, f, _ = trees.tube(stem, np.linspace(0.0034, 0.0012, 7), 5, 1.0)
+        parts.append((v, f, (0.16, 0.13, 0.08)))
+        n = int(r.integers(26, 40))
+        for i in range(n):
+            t = (i + 0.5) / n
+            at = np.array([bow[0] * t * t * tall, bow[1] * t * t * tall, t * tall])
+            a, reach = i * 2.4 + r.normal(0, 0.4), (0.095 * (1 - t) ** 0.8 + 0.018) * r.uniform(0.6, 1.2)
+            end = at + np.array([math.cos(a), math.sin(a), 0.35]) * reach
+            v, f, _ = trees.tube(np.array([at, (at + end) / 2 + [0, 0, 0.004], end]), np.array([0.0013, 0.0010, 0.0008]), 3, 1.0)
+            parts.append((v, f, (0.20, 0.15, 0.12)))
+            size = 0.041 * r.uniform(0.8, 1.12) * (1 if t < 0.8 else 0.45)
+            u, b = np.meshgrid(np.linspace(0, 1, 7), np.linspace(0, math.tau, 15, endpoint=False), indexing="ij")
+            lobe = 0.5 + 0.5 * np.cos(b * 5)
+            wide = size * (0.055 + 0.17 * np.clip((u - 0.12) * 2.2, 0, 1) ** 0.8 + (0.30 * np.maximum(u - 0.68, 0) / 0.32 * (0.35 + 0.65 * lobe) if t < 0.8 else 0))
+            p = np.stack([wide * np.cos(b), wide * np.sin(b) * 0.85, size * (u - 0.10 * np.maximum(u - 0.8, 0) / 0.2 * (1 - lobe))], -1).reshape(-1, 3)
+            p[:, 1] += size * 0.16 * u.ravel() ** 2
+            tone = np.array(mauve) * r.uniform(0.75, 1.3) * (1 + r.normal(0, 0.05, 3))
+            shade = (0.72 + 0.42 * u + 0.10 * np.cos(b * 5))[..., None]
+            d = np.array([math.cos(a), math.sin(a), r.uniform(-0.75, 0.25)])
+            parts.append((end + p @ frame(d, r), sheet_of(7, 15, True), np.clip(tone * shade, 0, 0.9).reshape(-1, 3)))
+        made.append(painted(f"panicle {k}", parts, petal))
+    print("panicles", kinds, len(made[0].data.polygons), "faces each", flush=True)
+    return made
+
+
 def bluebells(r, kinds=6, many=1, wide=0.0, high=(0.20, 0.36), leafy=5, bells=(6, 12), blue=(0.17, 0.16, 0.52)):
     """Bluebells as they grow: arching green stems, all their bells to one side and nodding, over long flat leaves.
     `many` of them within `wide` metres make one object, for further off."""

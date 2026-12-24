@@ -482,6 +482,26 @@ def fog(thickness, box, colour=(1, 1, 1), forward=0.55):
     return o
 
 
+def milk(clear, box, colour):
+    """Fog that is only seen, not lit: what stands `clear` metres off in it is two thirds gone, into `colour`. It costs next to
+    nothing, keeps every edge, and lies level on top, as fog does. Boxes may lie in one another: thick in the valley, thin above."""
+    o = fog(1.0, box)
+    o.name = "milk"
+    m = o.data.materials[0].copy()
+    o.data.materials[0] = m
+    t = m.node_tree
+    air, ray, much, own = t.nodes["Principled Volume"], t.nodes.new("ShaderNodeLightPath"), t.nodes.new("ShaderNodeMath"), t.nodes.new("ShaderNodeMath")
+    for n, by in ((much, 1 / clear), (own, 1 / clear)):
+        n.operation, n.inputs[1].default_value = "MULTIPLY", by
+        t.links.new(ray.outputs["Is Camera Ray"], n.inputs[0])
+    air.inputs["Color"].default_value = (0, 0, 0, 1)
+    air.inputs["Absorption Color"].default_value = (0, 0, 0, 1)
+    air.inputs["Emission Color"].default_value = (*colour, 1)
+    t.links.new(much.outputs[0], air.inputs["Density"])
+    t.links.new(own.outputs[0], air.inputs["Emission Strength"])
+    return o
+
+
 def layers(path):
     every_one = {}
     for part in OpenEXR.File(path).parts:
