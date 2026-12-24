@@ -14,6 +14,7 @@ import {
   Vector3,
   Vector4,
 } from "three";
+import { CAMERA_LOOK } from "@/lib/places/camera";
 import { framing, glide } from "@/lib/places/glide";
 import { WaterLoop } from "@/lib/places/loop";
 import { makeRenderer, picture, placeFile, texture, type LoadPlace } from "@/lib/places/kit";
@@ -95,13 +96,6 @@ float under(float a, float b, float ceiling, float softness) {
 `;
 
 const MAIN = /* glsl */ `
-#ifdef CAMERA
-vec3 sensor(vec2 at) {
-  vec3 q = fract(vec3(floor(at).xyx) * vec3(.1031, .103, .0973));
-  q += dot(q, q.yxz + 33.33);
-  return fract((q.xxy + q.yzz) * q.zyx);
-}
-#endif
 void main() {
   vec2 p = gl_FragCoord.xy / uSize;
   p.y = 1. - p.y;
@@ -125,19 +119,7 @@ void main() {
   vec3 c = live(mix(b * b * uTopNight, a * a * uTopDay, uLight), q, dir, far(q));
   float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
 #ifdef CAMERA
-  // a camera's own answer to light: firm darks, a straight middle, lights that roll over and lose their colour
-  c = .18 * pow(max(c, 0.) / .18, vec3(mix(1.3, 1.18, uLight)));
-  c = pow(clamp(c * (1. + c / 25.) / (1. + .8 * c), 0., 1.), vec3(1. / 2.2));
-  float l = dot(c, vec3(.2126, .7152, .0722));
-  c = l + (c - l) * (1. - .35 * clamp((l - .75) * 4., 0., 1.));
-  // the lens gives a little less light toward its corners, and a sensor is never quite even
-  vec2 off = (p - .5) * uSize / max(uSize.x, uSize.y);
-  c *= 1. - .34 * dot(off, off);
-  // its noise: no pattern in it, a little soft, a little of it in colour, and stronger at night
-  vec3 noise = (sensor(gl_FragCoord.xy) + sensor(gl_FragCoord.xy + vec2(1., 0.)) + sensor(gl_FragCoord.xy + vec2(0., 1.))
-    + sensor(gl_FragCoord.xy + 1.)) / 4. - .5;
-  noise = mix(vec3(dot(noise, vec3(1. / 3.))), noise, .35);
-  colour = vec4(c + noise * mix(.11, .075, uLight) * (1. - .6 * l) + (grain - .5) / 255., 1.);
+  colour = vec4(camera(c, p, uSize, uLight) + (grain - .5) / 255., 1.);
 #else
   // a film's curve, then a little warmth in the lights and cool in the darks
   c *= 2.;
@@ -208,7 +190,7 @@ export const loadPlate =
         ...(info.camera && { CAMERA: 1 }),
       },
       vertexShader: "in vec3 position; void main() { gl_Position = vec4(position.xy, 0., 1.); }",
-      fragmentShader: HEAD + shader + MAIN,
+      fragmentShader: HEAD + CAMERA_LOOK + shader + MAIN,
       depthTest: false,
     });
     const quad = new Mesh(new PlaneGeometry(2, 2), material);

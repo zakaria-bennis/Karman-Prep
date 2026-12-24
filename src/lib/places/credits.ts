@@ -1,7 +1,7 @@
 // Where each place behind the portal comes from, for the Picture credits page (/credits). A place cannot join
-// the rotation (visit.ts) without a line here. The full list of what each is made of is beside its pictures,
+// the rotation (today.ts) without a line here. The full list of what each is made of is beside its pictures,
 // in public/places/<name>/CREDITS.md; the names each survey asks for are in SURVEYS.
-import type { PLACE_NAMES } from "./visit";
+import type { PLACE_NAMES } from "./today";
 
 export const CC_BY = "https://creativecommons.org/licenses/by/4.0/";
 
@@ -76,7 +76,7 @@ export const SURVEYS = {
     changed: "With snow, cracks and ledges added",
   },
   arctic: {
-    land: "Alaska",
+    land: "Alaska, and the mountains of Lofoten",
     by: "ArcticDEM, Polar Geospatial Center, University of Minnesota, made from Maxar imagery",
     href: "https://www.pgc.umn.edu/data/arcticdem/",
     terms: "CC BY 4.0",
@@ -92,14 +92,15 @@ export const SURVEYS = {
     changed: "With our own water, ice and mist added",
   },
   glo30: {
-    land: "The land farther off",
+    land: "Kilimanjaro, and the land farther off in other places",
     by: "Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under Copernicus by the European Union and ESA",
     href: "https://dataspace.copernicus.eu",
     terms: "Free to use, with this credit",
+    changed: "With our own snow, ground and plants added",
   },
   sentinel: {
     land: "The colors of the land",
-    by: "Contains modified Copernicus Sentinel data 2022 to 2025",
+    by: "Contains modified Copernicus Sentinel data 2018 to 2025",
     href: "https://dataspace.copernicus.eu",
     terms: "Free to use, with this credit",
   },
@@ -125,6 +126,7 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     name: "Above the clouds",
     where: "Mount Shuksan and Mount Baker, Washington",
     survey: "usgs",
+    also: ["naip"],
   },
   lake: { name: "The lake", where: "The Teton Range, Wyoming", survey: "usgs" },
   dunes: {
@@ -139,7 +141,11 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     where: "The Wilder Kaiser, Tyrol, Austria",
     survey: "austria",
   },
-  "lone-volcano": { name: "The lone volcano", where: "Mount Hood, Oregon", survey: "usgs" },
+  "lone-volcano": {
+    name: "The lone volcano",
+    where: "Mount Hood, Oregon",
+    survey: "usgs",
+  },
   "frozen-lake": {
     name: "The frozen lake",
     where: "Saint Mary Lake, Glacier National Park, Montana",
@@ -163,6 +169,7 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     name: "The white sands",
     where: "White Sands and the San Andres Mountains, New Mexico",
     survey: "usgs",
+    also: ["sentinel"],
   },
   "crater-lake": {
     name: "The crater lake",
@@ -200,6 +207,7 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     name: "The great canyon",
     where: "The Grand Canyon from Hopi Point, Arizona",
     survey: "usgs",
+    also: ["naip", "sentinel"],
   },
   redwoods: { name: "The redwoods", where: "Built from scanned bark, ferns and fallen trunks" },
   "red-buttes": {
@@ -225,7 +233,12 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     where: "The Narrows of Lake George, New York",
     survey: "usgs",
   },
-  "zion-valley": { name: "The Zion valley", where: "Zion Canyon, Utah", survey: "usgs" },
+  "zion-valley": {
+    name: "The Zion valley",
+    where: "Zion Canyon, Utah",
+    survey: "usgs",
+    also: ["naip", "sentinel"],
+  },
   "blue-ridges": {
     name: "The blue ridges",
     where: "The Great Smoky Mountains, Tennessee and North Carolina",
@@ -240,6 +253,7 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     name: "The winter valley",
     where: "Yosemite Valley, California",
     survey: "usgs",
+    also: ["naip"],
   },
   "sea-stacks": {
     name: "The sea stacks",
@@ -264,7 +278,8 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
   savanna: {
     name: "The savanna",
     where: "Kilimanjaro, Tanzania, from Amboseli, Kenya",
-    survey: "srtm",
+    survey: "glo30",
+    also: ["sentinel"],
   },
   "golden-steppe": {
     name: "The golden steppe",
@@ -286,5 +301,10 @@ export const PLACE_CREDITS: Record<(typeof PLACE_NAMES)[number], PlaceCredit> = 
     name: "The waterfall",
     where: "Built from scanned cliffs, moss and ferns",
   },
-  "arctic-bay": { name: "The arctic bay", where: "Reine, Lofoten, Norway", survey: "lofoten" },
+  "arctic-bay": {
+    name: "The arctic bay",
+    where: "Reine, Lofoten, Norway",
+    survey: "lofoten",
+    also: ["arctic"],
+  },
 };

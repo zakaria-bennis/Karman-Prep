@@ -28,7 +28,7 @@ def snowy_tree(o, load=1.0, cell=0.16, above=0.5):
     lit = exposed(co, cell, above)
     # deeper in the crown some always lies too, patch by patch, as it falls through
     clump = soft((64, 64, 64), (3.0, 1.2), 7)
-    inner = map_coordinates(clump, (co / 0.45 % 64).T, order=1, mode="grid-wrap")
+    inner = map_coordinates(clump, (co / (2.8 * cell) % 64).T, order=1, mode="grid-wrap")  # in pads, larger seen from afar
     much = np.clip(lit * 1.25 + 0.30 * inner - 0.38 + 0.55 * (load - 1), 0, 1)
     o.data.attributes.new("snow", "FLOAT", "POINT").data.foreach_set("value", much.astype("f4"))
     for m in o.data.materials:
@@ -42,7 +42,7 @@ def firs(level, load=1.0, kinds=("fir",), slim=1.0):
     """Firs carrying snow; `slim` narrows their crowns, as a heavy winter does."""
     asset = {"fir": "fir_tree_01", "pine": "pine_tree_01", "young": "fir_sapling_medium"}
     names = {k: [f"{asset[k]}_{a}_LOD{level}" for a in "abc"] for k in kinds}
-    cell, above = {0: (0.16, 0.5), 1: (0.2, 0.7), 2: (0.35, 1.2)}[level]
+    cell, above = {0: (0.16, 0.5), 1: (0.35, 0.9), 2: (0.8, 1.5)}[level]
     trees = [t for k in kinds for t in kit.grab(asset[k], names[k])]
     for t in trees:
         tall = 2.3 if "sapling" in t.name else 1.0  # the young fir's crown, on a grown tree
@@ -173,6 +173,93 @@ def bare_tree(seed, tall, stems=1, frost=0.9, spread=1.0, droop=0.25, bark=(0.11
     return o
 
 
+def grown_fir(seed, tall=14.0, load=1.0, full=1.0, fine=1.0, lost=1.0, green=(0.020, 0.034, 0.020)):
+    """A mountain fir after a snowfall, grown bough by bough for a camera some 40 m away and more: whorls of boughs that
+    rise at the top and hang lower down, bent by what lies on them, combs of shoots along each, and pads of snow on
+    their backs, with the green showing underneath. `full`: how wide its crown is; `fine`: how many shoots; `lost`: where its top
+    broke off (1: it did not)."""
+    r = np.random.default_rng(seed)
+    lines, widths, white = [], [], []
+    broad = fine**-0.75  # fewer shoots are thicker ones: from afar the crown is as closed
+
+    def add(line, wide, snow):
+        lines.append(line)
+        widths.append(wide if len(wide) == 24 else wide * broad)
+        white.append(np.broadcast_to(snow, wide.shape))
+
+    h = np.linspace(0, lost, 24)
+    lean = r.normal(0, 0.02 * tall, 2)
+    add(np.stack([lean[0] * h**2, lean[1] * h**2, h * tall], -1), 0.013 * tall * (1.02 - h) + 0.01, 0.0)
+    z, turn = r.uniform(0.02, 0.08) * tall, 0.0
+    gap = r.uniform(0.2, 0.8), r.uniform(0, 6.3), r.uniform(0.1, 0.4)  # one side thinner over a part of its height
+    while z < 0.985 * lost * tall:
+        t = z / tall
+        reach = full * tall * 0.19 * ((1 - t) ** 0.85 * min(1.0, 0.55 + 3 * t) + 0.007)
+        for _ in range(int(r.integers(4, 7))):
+            turn += 2.4 + r.normal(0, 0.35)
+            long = reach * r.uniform(0.62, 1.15)
+            if abs(t - gap[0]) < 0.13 and math.cos(turn - gap[1]) > gap[2]:
+                long *= r.uniform(0.25, 0.7)
+            if r.random() < 0.05:
+                continue
+            held = max(0.0, r.normal(0.75, 0.35)) * load * min(1.0, 0.35 + 3 * (1 - t))  # what lies on this one
+            rise = math.radians(np.interp(t, [0, 0.35, 0.8, 1], [-14, -4, 22, 55]) + r.normal(0, 7) - 13 * held)
+            out = np.array([math.cos(turn), math.sin(turn), 0])
+            side = np.array([-out[1], out[0], 0])
+            s = np.linspace(0, 1, 8)
+            sway = r.normal(0, 0.07) * long
+            hang = 0.22 * long * (0.4 + 0.6 * held)
+            foot = np.array([lean[0] * t * t, lean[1] * t * t, z + r.normal(0, 0.12)])
+            bough = foot + np.outer(s * long * math.cos(rise), out) + np.outer(sway * np.sin(s * 3), side)
+            bough[:, 2] += s * long * math.sin(rise) - hang * s**2 + 0.10 * long * np.clip(s - 0.7, 0, 1)  # and its tip looks up
+            add(bough, 0.012 * long * (1.1 - s) + 0.006, 0.0)
+            many = max(int(long / 0.085 * fine), 3)
+            for k in range(many):
+                a = (k + r.uniform(0, 0.8)) / many * 0.94 + 0.06
+                at = np.array([np.interp(a, s, bough[:, j]) for j in range(3)])
+                off = (1 if k % 2 else -1) * side * r.uniform(0.75, 1.0) + out * r.uniform(0.35, 0.8)
+                off /= np.linalg.norm(off)
+                w_ = long * 0.40 * (1 - a) ** 0.75 * min(1.0, 0.3 + 2.6 * a) * r.uniform(0.6, 1.25) + 0.10
+                u = np.linspace(0, 1, 4)
+                shoot = at + np.outer(u * w_, off)
+                shoot[:, 2] -= (0.22 + 0.25 * held) * w_ * u**1.5 + r.uniform(0, 0.05)
+                add(shoot, 0.030 * (1.15 - u) + 0.006, 0.12 * held)
+                for m in range(int(w_ / 0.10 * fine)):  # the small shoots on it, green, hanging a little
+                    b = r.uniform(0.1, 1)
+                    q = at + (shoot[-1] - at) * b + [0, 0, 0.1 * w_ * b * (1 - b)]
+                    d = off * r.uniform(0.3, 1) + (1 if m % 2 else -1) * np.cross(off, [0, 0, 1]) + [0, 0, r.uniform(-0.75, -0.1)]
+                    d = d / np.linalg.norm(d) * r.uniform(0.09, 0.2)
+                    add(np.stack([q, q + d * 0.55, q + d + [0, 0, -0.02]]), np.array([0.016, 0.014, 0.004]), 0.25 * held * r.random())
+                if r.random() < 0.94 * min(held, 1.0) ** 0.6:  # snow on its back
+                    pad = shoot * [1, 1, 1] + [0, 0, 0.035 + 0.02 * held]
+                    pad = pad[0] + (pad - pad[0]) * r.uniform(0.7, 0.98)
+                    add(pad, (0.030 + 0.045 * held * r.uniform(0.5, 1.2)) * np.array([0.9, 1.1, 0.95, 0.45]), 1.0)
+            if held > 0.35:  # and along the bough, in lumps
+                add(bough[1:] + [0, 0, 0.05], (0.035 + 0.05 * held) * r.uniform(0.4, 1.3, 7), 1.0)
+        z += tall * r.uniform(0.012, 0.026) * (1.25 - 0.6 * t)
+    data = bpy.data.hair_curves.new("fir")
+    data.add_curves([len(a) for a in lines])
+    data.attributes["position"].data.foreach_set("vector", np.concatenate(lines).astype("f4").ravel())
+    (data.attributes.get("radius") or data.attributes.new("radius", "FLOAT", "POINT")).data.foreach_set("value", np.concatenate(widths).astype("f4"))
+    data.attributes.new("snow", "FLOAT", "POINT").data.foreach_set("value", np.concatenate(white).astype("f4"))
+    p = Paint("fir")
+    colour = p.mix(p.number("snow"), green, (0.84, 0.87, 0.91))
+    p.set(Base_Color=colour, Roughness=0.75, Specular_IOR_Level=0.25)
+    data.materials.append(p.m)
+    o = bpy.data.objects.new("grown", data)
+    bpy.context.scene.cycles_curves.shape = "THICK"
+    print("fir", len(lines), "shoots", sum(map(len, lines)), "points", flush=True)
+    return o
+
+
+FIRS = ((0.75, 0.85), (0.5, 1.15), (0.95, 0.68), (0.25, 1.0), (0.7, 1.3), (0.6, 0.6))
+
+
+def grown_firs(fine):
+    """Six that differ, by what lies on them and how wide they are; the fifth has lost its top."""
+    return [grown_fir(11 + 7 * i, 14, load, full, fine, lost=0.7 if i == 4 else 1.0) for i, (load, full) in enumerate(FIRS)]
+
+
 def photographed(name, land):
     """Where trees stand on this land, from 0 to 1, by an aerial photograph in infrared (winter-land.py, trees)."""
     green = gaussian_filter(np.load(f"{w.ASSETS}/land/{name}-trees.npy")[0].astype("f4") / 255, 0.7)
@@ -182,7 +269,7 @@ def photographed(name, land):
         e = land.e + y * math.sin(land.b) + x * math.cos(land.b)
         n = land.n + y * math.cos(land.b) - x * math.sin(land.b)
         v = map_coordinates(green, [(at["north"] - n) / at["step"], (e - at["east"]) / at["step"]], order=1, mode="nearest")
-        return np.interp(v, [0.10, 0.24], [0.0, 1.0])
+        return np.interp(v, [0.17, 0.36], [0.0, 1.0])  # below that it is brush, buried now
 
     return stands
 

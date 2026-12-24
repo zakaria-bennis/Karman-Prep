@@ -57,8 +57,15 @@ channels |= {"Position." + a: np.ascontiguousarray(where[..., k]) for k, a in en
 OpenEXR.File({"type": OpenEXR.scanlineimage}, channels).write(f"{folder}/both-day.exr")
 day, night = f"{folder}/both-day.exr", f"{folder}/{name}-night.exr"
 subprocess.run([sys.executable, f"{HERE}/places/plate.py", name, day, night, *map(str, (eye, pitch, half, by_day, by_night))], check=True)
-# a place may weigh 4 MB with its four still pictures, and one visit load 2.6: thick brush needs storing more tightly
-for light, quality in (("day", 87), ("night", 90)):
+# a place may weigh 4 MB with its four still pictures, and one visit load 2.6: thick brush and flowers need storing more
+# tightly, from the picture as it was, never from one already squeezed
+for light, best, room in (("day", 88, 780_000), ("night", 91, 780_000), ("day-small", 86, 440_000), ("night-small", 88, 440_000)):
     kept = f"public/places/{name}/{light}.webp"
-    if os.path.getsize(kept) > 830_000:
-        Image.open(kept).convert("RGB").save(kept, quality=quality, method=6)
+    room *= float(os.environ.get("PLACE_ROOM", 1))  # below 1 for a picture full of flowers
+    if os.path.getsize(kept) > room:
+        whole = Image.open(kept).convert("RGB")
+        for quality in range(best, 60, -4):
+            whole.save(kept, quality=quality, method=6)
+            if os.path.getsize(kept) <= room:
+                break
+        print(light, "at quality", quality, os.path.getsize(kept) // 1000, "KB")

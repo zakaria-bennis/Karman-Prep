@@ -44,13 +44,21 @@ vec2 cloudward(vec2 at, float amount) {
 `;
 
 /** `float solid(at, far)`: the distance, but on a skyline the mountain's own. Between it and the sky the picture's
- *  distances run together, and haze laid by those would draw a bright line round every peak. */
+ *  distances run together, and haze laid by those would draw a bright line round every peak. Where one thing stands
+ *  before another the two are blended, or the haze would stop round every tree in small square steps. */
 export const SKYLINE = /* glsl */ `
 float solid(vec2 at, float far) {
-  ivec2 last = textureSize(uDepth, 0) - 1, p = ivec2(floor(at * vec2(last + 1) - .5));
-  float d = 1.;
-  for (int i = 0; i < 4; i++) // the four points around, near and far
-    d = min(d, texelFetch(uDepth, clamp(p + ivec2(i & 1, i >> 1), ivec2(0), last), 0).r);
-  return d > .995 ? far : min(far, NEAR * exp(d * log(FAR / NEAR)));
+  ivec2 last = textureSize(uDepth, 0) - 1;
+  vec2 q = at * vec2(last + 1) - .5, f = fract(q);
+  float sum = 0., all = 0.;
+  for (int i = 0; i < 4; i++) { // the four points around, all but the sky
+    ivec2 o = ivec2(i & 1, i >> 1);
+    float d = texelFetch(uDepth, clamp(ivec2(floor(q)) + o, ivec2(0), last), 0).r;
+    vec2 near = mix(1. - f, f, vec2(o));
+    float w = (near.x * near.y + 1e-4) * step(d, .995);
+    sum += d * w;
+    all += w;
+  }
+  return all > 0. ? min(far, NEAR * exp(sum / all * log(FAR / NEAR))) : far;
 }
 `;

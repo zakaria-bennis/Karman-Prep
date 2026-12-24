@@ -320,7 +320,7 @@ def turf(name, dry=0.35, green=(0.50, 0.63, 0.40)):
     level = p.node("SeparateXYZ", p.node("NewGeometry").outputs["True Normal"]).outputs[2]
     level = p.sum("ADD", level, p.sum("MULTIPLY", p.sum("SUBTRACT", p.scan("aerial_grass_rock", "disp", 47, 1.2), 0.5), 0.5))
     stone = p.tone(p.scan("coast_land_rocks_01", "diff", 20, 0.5, box=True), 0.4, 0.8)
-    grass = p.mix(p.ramp(level, 0.66, 0.80), stone, grass)
+    grass = p.mix(p.ramp(level, 0.40, 0.58), stone, grass)
     p.bump(bumps, 0.9, 0.9)
     return p.finish(grass, 0.95)
 

@@ -63,7 +63,7 @@ moss = p.mix(p.sum("MULTIPLY", 0.7, there), moss, p.tone(photo, 0.95, 1.05))
 c = p.mix(p.ramp(p.sum("ADD", p.number("green"), p.sum("MULTIPLY", 0.8, p.sum("SUBTRACT", p.noise(12, 7, 0.68, 42), 0.5))), 0.36, 0.60), c, moss)
 white = p.snowed(p.number("lie"), 0.60, 1.15)
 old = p.mix(p.ramp(p.noise(70, 6, 0.6, 32), 0.35, 0.65), (0.60, 0.64, 0.69), (0.78, 0.80, 0.82))
-p.finish(p.mix(white, c, old), p.node("ShaderNodeMix", white, p.height, p.sum("MULTIPLY", 1.1, p.noise((9, 9, 60), 5, 0.58, 33))).outputs[0])
+p.finish(p.mix(white, c, old), p.blend(white, p.height, p.sum("MULTIPLY", 1.1, p.noise((9, 9, 60), 5, 0.58, 33))))
 # lava lies in flows, one upon another, dipping away from the top; upright joints cut them into ribs
 flows = h.split((62, 13.0, (0, -0.12, 1), 71), (23, 5.0, (0, -0.12, 1), 72), (8, 1.8, (0, -0.12, 1), 73), (90, 12.0, (1, 0.25, 0.05), 74), (31, 4.5, (1, -0.2, 0.05), 75), (11, 1.6, (1, 0.1, 0), 76), sway=12)
 rock = ((6, "marble_cliff_05", 470), (3.5, "marble_cliff_01", 150))
@@ -97,7 +97,7 @@ for k, (x, y, size, turn) in enumerate(((-4.2, 8.5, 1.5, 0.4), (-6.4, 12.5, 2.6,
 if h.ONLY != "land":
     small = [o for o in h.whole("fir_sapling_medium") if o.name.split(".")[0][:-5].endswith(("m_a", "m_b", "m_c"))]
     sides = lambda x, y, z: 0.6 * smooth(0.30, 0.55, np.abs(x) / y) * smooth(-0.6, 0.8, patches(x, y, 30, 11))  # noqa: E731
-    h.grow(land, "young firs", small, [1] * len(small), 14, 130, 4.5, 0.4, 1.0, HALF, EYE, sides, 8, 0.15)
+    h.grow(land, "young firs", small, [1] * len(small), 48, 150, 4.5, 0.4, 1.1, HALF, EYE, sides, 8, 0.15)
     greens = ((0.75, 0.62, (0.80, 0.98, 0.78)), (0.62, 0.48, (0.84, 1.0, 0.88)), (0.85, 0.80, (0.94, 1.0, 0.66)), (0.70, 0.70, (0.98, 0.96, 0.70)))
     # the slope we stand on is open; the forest begins below it, and stands close: crown against crown, dark between
     clear = lambda x, y, z: np.maximum(smooth(330, 480, y), smooth(-35, -70, z)) + 0.5 * smooth(0.40, 0.55, x / y)  # noqa: E731
@@ -109,9 +109,9 @@ if h.ONLY != "land":
         keep = 1.10 * trees + 0.03 - 0.8 * np.maximum(s - 0.9, 0)
         return np.clip(np.minimum(clear(x, y, z), 1) * tree_line(x, y, z) ** 0.6 * keep, 0, 0.98)
 
-    kinds, share = h.varied(h.wild(h.conifers(1), 2), greens), [4] * 6 + [1] * 6
+    kinds, share = h.varied(h.wild(h.thin(h.conifers(1), 0.6), 2), greens), [4] * 6 + [1] * 6
     h.slim(h.grow(land, "firs", kinds, share, 130, 700, 5.2, 0.45, 1.6, HALF, EYE, wood), 0.6, 0.9)
-    kinds, share = h.varied(h.wild(h.conifers(2), 4, 1), greens), [16, 16, 16, 16, 1] * 3 + [4, 4, 4, 4, 1] * 3
+    kinds, share = h.varied(h.wild(h.thin(h.conifers(2), 0.3), 4, 1), greens), [16, 16, 16, 16, 1] * 3 + [4, 4, 4, 4, 1] * 3
     h.slim(h.grow(land, "far firs", kinds, share, 700, 3200, 5.4, 0.5, 1.6, HALF, EYE, wood), 0.65, 0.95)
     h.slim(h.grow(land, "farthest firs", kinds, share, 3200, 8000, 8.0, 0.7, 1.7, HALF, EYE, wood), 0.75, 1.1)
 

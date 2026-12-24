@@ -7,7 +7,7 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
-from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates
+from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates, maximum_filter
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "places"))
 USGS = "/vsicurl/https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/"
@@ -163,7 +163,8 @@ def fan(ground, eye, half, start, end, rows, cols, low, even=45):
     X = u[None] * Y
     Z = np.concatenate([ground(X[k : k + 400], Y[k : k + 400]) for k in range(0, rows, 400)])
     seen = (Z - eye) / Y
-    seen = seen > np.maximum.accumulate(seen, 0) - np.maximum(0.01, 12 / Y)
+    seen = seen > np.maximum.accumulate(seen, 0) - np.maximum(0.01, 30 / Y)
+    seen = maximum_filter(seen, 7)  # or the sky shines through deep clefts
     return np.stack([X, Y, Z], -1).astype("f4"), seen
 
 
