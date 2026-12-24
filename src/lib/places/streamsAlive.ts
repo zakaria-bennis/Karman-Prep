@@ -36,10 +36,12 @@ vec2 ripples(vec2 p, float far) {
   float dot_ = far * far / uEye * 2. * uHalf / uSize.x;
   for (int i = 0; i < 11; i++) {
     float f = float(i), size = .075 * pow(1.36, f), k = 6.2832 / size;
+    float seen_ = smoothstep(2., 5., size / dot_);
+    if (seen_ <= 0.) continue; // too short to be made out from here
     float way = (chance(f + 3.) - .5) * 2.3, own = chance(f + 60.) * 6.28;
     vec2 to = vec2(cos(way) * DOWNWIND, sin(way));
     float here = noise(p / (size * 61.) + vec2(chance(f), chance(f + 7.)) - to * uTime * .004);
-    float push = smoothstep(.36, .66, here) * smoothstep(2., 5., size / dot_);
+    float push = smoothstep(.36, .66, here) * seen_;
     slope += to * push * cos(k * dot(p, to) - sqrt(9.81 * k + 7.4e-5 * k * k * k) * uTime + own + here * 9.);
   }
   return slope;
