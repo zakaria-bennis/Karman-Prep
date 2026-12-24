@@ -46,7 +46,7 @@ def ribbed(x, y):
 
 
 def cut(x, y, z):
-    return z + 17 * ribbed(x, y) * np.clip((z - 500) / 700, 0, 1)
+    return z + 34 * ribbed(x, y) * np.clip((z - 500) / 700, 0, 1)
 
 
 line = lambda x, y, z: np.clip((z - 1290 - 390 * ribbed(x, y)) / 95, -14, 5.0) - 2.2  # noqa: E731    snow stays longest in them
@@ -113,7 +113,8 @@ def strew(name, things, many, low, high, lean, on, near=2.5, far_=13.0, weights=
     if grows:
         keep &= r.uniform(size=many) < tufted(x, y) * 1.3
     if drifts:  # thick here and hardly any there, with no edge between
-        keep &= r.uniform(size=many) < np.clip(0.30 + 0.55 * w.map_coordinates(lumps, [(y / 0.05 + 40) % 512, x / 0.05 % 512], order=1, mode="grid-wrap"), 0.02, 1) ** 1.6
+        keep &= r.uniform(size=many) < np.clip(0.30 + 0.55 * w.map_coordinates(lumps, [(y / 0.05 + 40) % 512, x / 0.05 % 512], order=1, mode="grid-wrap"), 0.05, 1) ** 1.2 * (
+            0.05 + np.exp(-(((x + 4.3) / 3.4) ** 2) - ((y - 6.0) / 4.5) ** 2) + np.exp(-(((x - 5.6) / 3.2) ** 2) - ((y - 6.8) / 4.5) ** 2))  # most of it under the trees that shed it
     x, y, h = x[keep], y[keep], np.maximum(h[keep], 0.0)
     size = r.uniform(low, high, len(x)) * (np.clip(0.45 + 0.7 * tufted(x, y), 0.35, 1.5) if grows else 1)
     kit.scatter(name, things, np.stack([x, y, h + (0.002 if on[1] < 0.02 else lift * r.random(len(x)))], -1), size, weights or [1] * len(things), lean)
@@ -153,8 +154,8 @@ for o in dry:
 strew("reeds", dry, 5200, 0.9, 2.3, 0.5, (-0.16, 0.13), 6.0, 14.0, [2, 3, 2, 3, 2, 2, 2], drifts=True)
 strew("rank", dry[4:], 2600, 0.8, 1.5, 0.6, (0.13, 9), 2.8, 12.0, drifts=True)
 petals = b.fallen()
-strew("fallen", petals, 60000, 0.7, 1.4, 0.8, (0.05, 9), lift=0.035, drifts=True)
-strew("afloat", petals, 26000, 0.9, 1.4, 0.03, (-0.9, 0.0), 6.0, 22.0, drifts=True)
+strew("fallen", petals, 130000, 0.7, 1.4, 0.8, (0.05, 9), lift=0.035, drifts=True)
+strew("afloat", petals, 60000, 0.9, 1.4, 0.03, (-0.9, 0.0), 6.0, 22.0, drifts=True)
 
 # ---- the cherry trees: one we stand under, its boughs across the top of the view, and one farther along the shore
 bunches = b.clusters()
@@ -170,7 +171,7 @@ else:
     kit.sky("autumn_field_puresky", 62, 24, 5.0, (1, 0.90, 0.78), 0.7)
     w.one_sun(2.0)
     w.deepen_sky(0.62)  # the page's camera adds the colour
-    w.air(30000, (0.44, 0.49, 0.57), (0.62, 0.60, 0.58), 60, mirrored=True)
+    w.air(52000, (0.36, 0.45, 0.60), (0.62, 0.60, 0.58), 60, mirrored=True)
 bpy.context.scene.cycles.sample_clamp_indirect = 6
 w.focus(30.0, 0.0065)
 w.strip()
