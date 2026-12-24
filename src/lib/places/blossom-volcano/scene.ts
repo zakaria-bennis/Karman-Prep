@@ -52,14 +52,16 @@ vec3 lamps(vec2 at, vec3 dir, float far, float lake) {
   float x = dir.x / dir.y, z = dir.z / dir.y;
   if (abs(z + .0016) > .075 || (lake < .5 && (far < 700. || far > 9000.))) return all;
   for (int k = 0; k < 3; k++) {
-    float wide = k == 0 ? .0085 : k == 1 ? .0190 : .0420;
+    float wide = k == 0 ? .0052 : k == 1 ? .0110 : .0900;
     float cell = floor(x / wide);
     vec3 r = fract(sin(vec3(cell * 12.99, cell * 39.35, cell * 73.16) + float(k) * 5.1) * 43758.55);
-    float town = smoothstep(.52, .62, noise(vec2(cell * wide * 3.4 + .61, .37)));
-    if (r.x > (k == 2 ? .16 : .02) + .80 * town) continue;
-    float off = x - (cell + .3 + .4 * r.y) * wide, high = (3. + (k == 1 ? 14. : 7.) * r.z) / 1150.;
-    float power = (.05 + 1.0 * pow(r.z, 5.)) * (k == 2 ? 1.5 : 1.);
-    vec3 warm = r.y < .72 ? vec3(1., .70, .40) : r.y < .9 ? vec3(1., .80, .52) : vec3(.70, .88, 1.);
+    // three small groups close together, long dark shore between them
+    float cx = cell * wide;
+    float town = exp(-pow((cx + .335) / .034, 2.)) + .9 * exp(-pow((cx - .118) / .020, 2.)) + exp(-pow((cx - .395) / .046, 2.));
+    if (r.x > (k == 2 ? .34 : .0) + .80 * town) continue;
+    float off = x - (cell + .3 + .4 * r.y) * wide, high = (2.5 + (k == 1 ? 30. * r.y * r.z : 5. * r.z)) / 1150.; // a few stand up the slope
+    float power = (.05 + 1.0 * pow(r.z, 4.)) * (k == 2 ? 1.5 : 1.);
+    vec3 warm = r.z > .76 && r.z < .83 ? vec3(.72, .88, 1.) : r.z < .90 ? vec3(1., .70, .40) : vec3(1., .80, .56);
     float up = z + uEye / 1150. - high;
     if (lake < .5) {
       all += warm * power * (exp(-(off * off + up * up) / .0000007) * 2.2 + exp(-(off * off + up * up) / .000012) * .16 + exp(-(off * off + up * up * .4) / .00016) * .012);
