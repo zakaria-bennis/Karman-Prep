@@ -3,7 +3,7 @@ walls between the fields, and the Adriatic a thin line behind them; before sunri
 The land is the measured one (NASA SRTM, by way of AWS Terrain Tiles, public domain).
 
     python scripts/dev/places/assets.py 2k bark_willow_02 red_laterite_soil_stones leafy_grass namaqualand_stones_01 namaqualand_boulders_01 \\
-        grass_medium_02 grass_bermuda_01 qwantani_afternoon_puresky
+        grass_medium_02 grass_bermuda_01 kloppenheim_06_puresky
     python scripts/dev/woods-survey.py
     python scripts/dev/olive-grove-scene.py day /tmp/day.exr 2560 1600 192      (then night, where)
 """
@@ -81,20 +81,20 @@ turf = m.sheet("land", side, ahead, land(side, ahead), [("grown", np.clip((kind[
 p = m.Paint("land")
 here = p.node("ShaderNodeNewGeometry").outputs["Position"]
 tufts, clumps, wide = (p.node("ShaderNodeTexNoise", here, None, k, 6.0).outputs[0] for k in (1.1, 0.15, 0.018))
-earth = p.mix(p.number("tint"), (0.265, 0.098, 0.050, 1), (0.345, 0.170, 0.100, 1))
-scan = p.tone(p.scan("red_laterite_soil_stones", "diff", 6), 0.5, 0.8, 0.75)
+earth = p.mix(p.number("tint"), (0.150, 0.068, 0.042, 1), (0.215, 0.122, 0.080, 1))
+scan = p.tone(p.scan("red_laterite_soil_stones", "diff", 6), 0.5, 0.62, 0.55)
 earth = p.mix(p.ramp(p.number("far"), (0.0, 0.7), (0.5, 0.15)), earth, scan)
 earth = p.mix(1.0, earth, p.ramp(p.sum("ADD", p.sum("MULTIPLY", tufts, 0.5), p.sum("MULTIPLY", clumps, 0.5)), (0.36, (0.72, 0.70, 0.68)), (0.5, (1.0, 1.0, 1.0)), (0.64, (1.22, 1.20, 1.16))), "MULTIPLY")
 furrow = p.sum("SINE", p.sum("MULTIPLY", p.number("across"), 5.2))  # the plough's lines, every 1.2 m
-earth = p.mix(1.0, earth, p.ramp(p.sum("ADD", 0.5, p.sum("MULTIPLY", furrow, 0.5)), (0.0, (0.82, 0.80, 0.80)), (1.0, (1.10, 1.10, 1.10))), "MULTIPLY")
-green = p.mix(clumps, (0.062, 0.085, 0.024, 1), (0.150, 0.150, 0.052, 1))
+earth = p.mix(1.0, earth, p.ramp(p.sum("ADD", 0.5, p.sum("MULTIPLY", furrow, 0.5)), (0.0, (0.93, 0.92, 0.92)), (1.0, (1.04, 1.04, 1.04))), "MULTIPLY")
+green = p.mix(clumps, (0.055, 0.068, 0.026, 1), (0.135, 0.125, 0.058, 1))
 green = p.mix(p.number("dry"), green, (0.300, 0.235, 0.110, 1))
 much = p.sum("ADD", p.sum("MULTIPLY", p.number("grown"), 1.25), p.sum("ADD", p.sum("MULTIPLY", p.sum("SUBTRACT", clumps, 0.5), 2.2), p.sum("MULTIPLY", p.sum("SUBTRACT", tufts, 0.5), 1.8)))
 p.put(p.mix(p.ramp(much, (0.42, 0.0), (0.75, 1.0)), earth, green), p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value, p.body.inputs["Specular IOR Level"].default_value = 0.95, 0.1
 bump = p.node("ShaderNodeBump", 0.6)
 bump.inputs["Distance"].default_value = 0.25
-p.put(p.sum("ADD", p.sum("MULTIPLY", furrow, 0.4), tufts), bump.inputs["Height"])
+p.put(p.sum("ADD", p.sum("MULTIPLY", furrow, 0.15), tufts), bump.inputs["Height"])
 p.put(bump.outputs[0], p.body.inputs["Normal"])
 turf.data.materials.append(p.m)
 
@@ -116,7 +116,7 @@ for k, (wide_, fork, limbs, size) in enumerate(((0.62, 1.5, 3, 2.2), (0.50, 1.7,
     flat /= np.linalg.norm(flat, axis=1)[:, None]
     size_ = r.uniform(0.045, 0.080, (n, 1))
     v = np.stack([root, root + long * size_ * 0.5 + flat * size_ * 0.13, root + long * size_, root + long * size_ * 0.5 - flat * size_ * 0.13], 1).reshape(-1, 3)
-    tone = np.repeat(np.array([0.072, 0.086, 0.052]) * r.uniform(0.7, 1.5, (n, 1)), 4, 0)
+    tone = np.repeat(np.array([0.125, 0.140, 0.100]) * r.uniform(0.7, 1.5, (n, 1)), 4, 0)
     leafy = flowers.painted(f"olive leaves {k}", [(v, np.arange(4 * n).reshape(-1, 4), tone)], silver)
     crowns.append(trees.joined(f"olive {k}", [bole, wood, leafy]))
     print("olive", k, len(tips), "shoots", n, "leaves", flush=True)
@@ -124,7 +124,7 @@ for k, (wide_, fork, limbs, size) in enumerate(((0.62, 1.5, 3, 2.2), (0.50, 1.7,
 x, y = [], []
 edge = np.tan(np.radians(HALF)) * 1.12
 for i in range(len(seeds)):
-    if not full[i] or seeds[i, 1] > 9000 or abs(seeds[i, 0]) > seeds[i, 1] * edge + 260:
+    if not full[i] or seeds[i, 1] > 11500 or abs(seeds[i, 0]) > seeds[i, 1] * edge + 260:
         continue
     reach = 150 if seeds[i, 1] < 1700 else 260
     u, v = np.meshgrid(np.arange(-reach, reach, gap[i]), np.arange(-reach, reach, gap[i]))
@@ -158,7 +158,7 @@ high = np.tile([0.12, 0.40, 0.66], len(line) // 3 + 1)[: len(line)]
 line = line + r.normal(0, 0.10, line.shape)
 kit.scatter("walls", blocks, np.stack([line[:, 0], line[:, 1], land(line[:, 0], line[:, 1]) + high + r.normal(0, 0.05, len(line))], -1), r.uniform(0.26, 0.46, len(line)), [1] * len(blocks), 0.9)
 
-broad, tuft = m.leaves("grass_bermuda_01", hue=0.50, sat=0.85, value=1.4), m.leaves("grass_medium_02", hue=0.50, sat=0.8, value=1.5, through=0.4)
+broad, tuft = m.leaves("grass_bermuda_01", hue=0.485, sat=0.6, value=1.0), m.leaves("grass_medium_02", hue=0.485, sat=0.6, value=1.0, through=0.3)
 weeds = lambda: [(m.plants("grass_medium_02", r"02_[cde]$"), tuft, 5, 0.5, 1.1, 0.6), (m.plants("grass_bermuda_01", r"01_medium"), broad, 40, 1.0, 2.2, 0.5)]  # noqa: E731
 
 
@@ -174,9 +174,9 @@ if light == "night":
     woods.evening((0.070, 0.085, 0.150), (0.230, 0.130, 0.120), (-26, -1, 30, (1.25, 0.42, 0.12)))  # the first ember, over the sea
     woods.milk(15000, (-45000, 45000, -40, 57000, -BASE - 5, 420), (0.150, 0.100, 0.105))
 else:
-    kit.sky("qwantani_afternoon_puresky", 95, 38, 0.0, (1, 1, 1), 1.15)
-    woods.lamp(95, 38, 22, (1, 0.94, 0.84), 5)  # a thin veil of cloud before the sun: shadows, but no hard ones
-    woods.milk(15000, (-45000, 45000, -40, 57000, -BASE - 5, 420), (0.56, 0.66, 0.76))
+    kit.sky("kloppenheim_06_puresky", 95, 38, 0.0, (1, 1, 1), 0.9)
+    woods.lamp(95, 38, 9, (1, 0.94, 0.84), 8)  # a thin veil of cloud before the sun: shadows, but no hard ones
+    woods.milk(15000, (-45000, 45000, -40, 57000, -BASE - 5, 420), (0.42, 0.49, 0.56))
 woods.corner()
 woods.steady()
 kit.render(out, width, height, samples, EYE, PITCH, HALF)
