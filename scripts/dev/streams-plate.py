@@ -25,7 +25,7 @@ PLACES = {
     "forest-stream": {"view": (1.55, -4.5, 29.0), "map": (-4.6, 0.2, 0.0175), "spray": "photo", "behind": 7.0, "open": 0.084, "middle": 1.45, "dim": 0.5, "balance": (1.05, 1.0, 0.87), "calm": [(0.55, 0.76, 0.76, 0.86)], "bright": (3.3, 1.9), "stars": (47.5, 150, 5.5, 0.045, -24)},
     "reed-pond": {"view": (1.55, 0.5, 31.0), "still": True, "open": 0.07, "bright": (1.7, 1.2), "stars": (52.5, 230, 21, 0.045, -38)},
     "moss-garden": {"view": (1.35, -3.5, 29.0), "still": True, "open": 0.08, "middle": 0.5, "bright": (1.7, 1.5), "stars": (35.0, 95, 20, 0.045, -40)},
-    "stone-terraces": {"view": (4.2, -14.0, 31.0), "still": 9, "open": 0.07, "bright": (1.1, 1.4), "stars": (32.7, 0, 21, 0.045, -50)},
+    "stone-terraces": {"view": (1.75, 3.5, 31.0), "still": 9, "sheets": 0.8, "open": 0.06, "bright": (0.82, 0.42), "dusk": True},
     "jungle-fall": {"view": (1.35, 8.0, 32.0), "map": (-10.5, 1.0, 0.03), "lip": 15.4, "wall": 24.0, "spray": "photo", "balance": (1.07, 1.0, 0.84), "behind": 11.5, "sheet": 0.62, "dim": 0.6, "wets": 0.4, "moss": 0.32, "open": 0.21, "middle": 2.1, "bright": (2.0, 1.6), "stars": (10.0, 90, 22, 0.045, -148)},
     "fern-stream": {"view": (0.85, 7.0, 34.0), "map": (-5.0, 0.6, 0.0175), "open": 0.08, "middle": 0.8, "balance": (1.04, 1.0, 0.92), "bright": (2.0, 1.6), "stars": (-38.0, 160, 14, 0.045, -14)},
     "marigold-creek": {"view": (0.95, -4.0, 31.0), "map": (-4.5, 0.7, 0.015), "open": 0.108, "middle": 1.0, "bright": (1.22, 0.9), "dusk": True},
@@ -116,6 +116,8 @@ def main(name, folder):
         flat = np.abs(where[..., 2]) < 0.006 if s["still"] is True else np.abs(index - s["still"]) < 0.5
         pool = gaussian_filter((flat & ~sky & (leaf < 0.3)).astype("f4"), 0.8)
         mask = np.where(pool > 0.5, 0.5, mask * (1 - pool))
+        if "sheets" in s:  # thin water that runs down over stone (pass index 8): the scene's shader lets it slide
+            mask = np.where(gaussian_filter((np.abs(index - 8) < 0.5).astype("f4"), 0.8) > 0.5, 0.5 + 0.5 * s["sheets"], mask)
     if "map" in s:
         files = [f"{KEPT}/{f}" for f in os.listdir(KEPT) if f.startswith(name + "-") and f.count("-") == name.count("-") + 2]
         d = np.load(max(files, key=os.path.getmtime))
