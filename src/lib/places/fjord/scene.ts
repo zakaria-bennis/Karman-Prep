@@ -38,7 +38,7 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   // the moon shows hardly any colour, and the far mountain is no brighter than the haze before it lets through
   grey = dot(light, vec3(.2126, .7152, .0722));
   light = mix(mix(vec3(grey) * vec3(.88, 1., 1.16), light, .40) * mix(1., .72, smoothstep(2500., 6000., far)), light, uLight);
-  light = lifted(light * mix(1.18, 1., uLight), .058 * uLight);
+  light = lifted(light * mix(1.18, 1., uLight), mix(.022, .058, smoothstep(.92, .70, at.y)) * uLight);
   return airlight(light, dir, far, 100000., mix(vec3(.010, .013, .019), vec3(.30, .38, .50), uLight));
 }
 `;
