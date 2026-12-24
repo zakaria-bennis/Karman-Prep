@@ -5,7 +5,7 @@ public/places/frost-meadow/CREDITS.md names them all.
     python scripts/dev/winter-land.py murnau 47.655 11.170 13,16000 11,50000
     python scripts/dev/places/assets.py 1k fir_tree_01 pine_tree_01
     python scripts/dev/places/assets.py 2k grass_medium_01 grass_medium_02 grass_bermuda_01 wild_rooibos_bush snow_field_aerial snow_03
-    python scripts/dev/places/assets.py 4k marble_cliff_01 marble_cliff_02 marble_cliff_05 snow_02 industrial_sunset_02_puresky qwantani_moonrise_puresky
+    python scripts/dev/places/assets.py 4k marble_cliff_01 marble_cliff_02 marble_cliff_05 snow_02 qwantani_sunset_puresky qwantani_moonrise_puresky
     for l in day night; do python scripts/dev/frost-meadow-scene.py $l /tmp/fm/$l.exr 1920 1200 64; done
 """
 import importlib
@@ -40,9 +40,9 @@ def wood(x, y, z):
     return np.clip(np.where(z > 14, 0.95 + 0.4 * clump, 0.9 * (clump - 1.15)), 0, 0.95)
 
 
-far = t.firs(2, 0.08)  # white only at their tips: from here the woods are dark
-t.grow("copses", far, [1] * 3, land, EYE, 900, 3000, 9, 0.7, 1.3, wood, HALF)
-t.grow("slopes", far, [1] * 3, land, EYE, 3000, 11000, 11.5, 0.8, 2.1, wood, HALF, top=1000)
+far = t.grown_firs(0.2, 0.3)  # white only at their tips: from here the woods are dark
+t.grow("copses", far, [1] * 6, land, EYE, 900, 3000, 9, 0.7, 1.3, wood, HALF)
+t.grow("slopes", far, [1] * 6, land, EYE, 3000, 11000, 11.5, 0.8, 2.1, wood, HALF, top=1000)
 
 # ---- the ground: a meadow that swells and dips a little
 swell = w.relief("snow_field_aerial")
@@ -116,7 +116,7 @@ sow("middle", thin[:3], [3, 3, 2], 16, 190, int(230000 * many), 0.8, 1.7, 1.0, o
 sow("yonder", thin[3:], [1, 1], 16, 190, int(210000 * many), 0.9, 2.1, 1.2, of=3)
 sow("reeds", reeds, [2, 3, 2, 3], 2.2, 70, 12000, 0.7, 1.35, 1.6, of=4)
 sow("seeds", seeds, [3, 3, 3, 3], 1.2, 30, 9000, 1.4, 2.4, 0.7, of=5)
-sow("heather", heather, [2, 2, 3, 3, 3], 3.5, 90, 620, 0.45, 1.3, 1.0, lean=0.3, of=6)
+sow("heather", heather, [2, 2, 3, 3, 3], 9, 90, 520, 0.45, 1.3, 1.0, lean=0.3, of=6)
 sow("matted", tufts, [1, 1, 1, 3, 3, 3, 3, 3], 2.6, 26, int(30000 * many), 0.8, 1.6, 0.9, -0.03, 0.95, of=2)  # what the first snow pressed down
 
 
@@ -127,10 +127,10 @@ trees = [t.bare_tree(k, tall, 1, white, wide, hang, bark) for k, tall, white, wi
     (3, 11, 0.95, 1.0, 0.25, (0.115, 0.098, 0.082)), (4, 8, 0.45, 0.9, 0.3, (0.10, 0.075, 0.055)), (7, 14, 0.8, 0.75, 0.75, (0.42, 0.40, 0.37)),
     (8, 10, 0.6, 1.2, 0.1, (0.09, 0.08, 0.07)), (11, 16, 0.7, 0.42, -0.1, (0.13, 0.12, 0.10)), (12, 6, 0.3, 1.0, 0.2, (0.12, 0.07, 0.045)), (15, 9, 1.0, 1.05, 0.5, (0.11, 0.10, 0.09)),
 )]  # fmt: skip
-bushes = [t.bare_tree(k, tall, n, 0.6, 0.42, hang) for k, tall, n, hang in ((21, 3.2, 9, 0.02), (22, 2.3, 13, 0.0), (23, 1.6, 11, 0.1), (24, 4.2, 6, 0.05), (25, 2.8, 15, -0.05))]
+bushes = [t.bare_tree(k, tall, n, 0.5, 0.66, hang) for k, tall, n, hang in ((21, 3.2, 9, 0.02), (22, 2.3, 13, 0.0), (23, 1.6, 11, 0.1), (24, 4.2, 6, 0.05), (25, 2.8, 15, -0.05))]
 on = lambda x, y: ground(x, y) * np.clip(1.4 - y / 700, 0, 1)  # noqa: E731
 near = [(trees, 0, -11.5, 27.0, 1.0), (trees, 1, -16.5, 31.0, 1.0), (trees, 3, 19.0, 44.0, 0.95), (trees, 4, -31.0, 60.0, 1.0), (trees, 1, 26.5, 52.0, 0.8)]
-near += [(bushes, 2, 5.2, 13.5, 0.7), (bushes, 0, 9.6, 22.0, 0.8), (bushes, 1, -4.2, 19.0, 0.65), (bushes, 1, 12.0, 25.0, 1.0), (bushes, 3, -21.0, 38.0, 1.0)]
+near += [(bushes, 2, 5.2, 13.5, 0.7), (bushes, 0, 9.6, 22.0, 0.8), (bushes, 1, 12.0, 25.0, 1.0), (bushes, 3, -21.0, 38.0, 1.0)]
 for kind, k, x, y, size in near:
     w.stand(kind[k], x, y, on(x, y), size, r.uniform(0, 6.3))
 
@@ -208,8 +208,9 @@ if light == "night":
     w.deepen_sky(1.0, 1.0, (0.62, 0.90, 1.14))  # the shade is lit by the blue sky
     w.air(7000, (0.017, 0.040, 0.072))
 else:
-    kit.sky("industrial_sunset_02_puresky", 33, 6.5, 7.5, (1, 0.60, 0.35), 0.36)
-    w.air(4200, (0.27, 0.295, 0.35), (0.60, 0.44, 0.33), 36)
+    kit.sky("qwantani_sunset_puresky", 33, 4.8, 9.0, (1, 0.55, 0.28), 0.27)
+    w.one_sun(8.0)
+    w.air(4600, (0.25, 0.32, 0.45), (0.84, 0.55, 0.31), 36)
 bpy.context.scene.cycles.sample_clamp_indirect = 6
 w.focus(24.0, 0.0028)
 w.strip()
