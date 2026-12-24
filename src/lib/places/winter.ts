@@ -55,16 +55,17 @@ float solid(vec2 at, float far) {
 }
 `;
 
-/** `float snowfall(dir, far, much)`: snow coming down through still air, for any place whose sky would snow. Flakes hang
- *  at seven distances from 4 to 230 metres, and whatever stands nearer than they do hides them. Each keeps its own pace
- *  and sways a little as it sinks, all of them carried to one side by the same breath of wind. Near the eye they are few,
- *  large and soft; far off, fine and many. `much`: 1 is a quiet fall, .5 the last flakes of it. Gives how much of a flake
- *  covers that point: `light = mix(light, SNOW_LIGHT, snowfall(dir, far, 1.));` It is falling already at time 0, never
- *  comes round again, and costs seven small steps. */
+/** `float snowfall(dir, far, much)`: snow coming down on a light breeze. Flakes hang at seven distances from 4 to 230
+ *  metres, and whatever stands nearer than they do hides them. Every one sinks between half a metre and a metre a second and
+ *  drifts 0.4 m/s to the clouds' side, swaying a little, so near ones pass quickly and far ones hardly seem to move. Near
+ *  the eye they are few, large and soft; far off, fine and many. `much`: 1 is a quiet fall, .5 the last flakes of it. Gives
+ *  how much of a flake covers that point: `light = mix(light, SNOW_LIGHT, snowfall(dir, far, 1.));` It is falling already at
+ *  time 0, never comes round again, and costs seven small steps.
+ *  `vec3 snowsky(light, dir, open)`: the cloud it falls from, over the sky that is in the picture: no snow comes from a clear
+ *  one. `open`: how much of the sky still shows, 0 to 1. */
 export const SNOWFALL = /* glsl */ `
-#ifndef SNOW_WIND
-#define SNOW_WIND .35
-#endif
+// the wind's side is the clouds' (sky.ts): 1 to the right, -1 to the left
+#define BREEZE (uStripDay.y > 0. ? -1. : 1.)
 #define SNOW_LIGHT mix(vec3(.17, .20, .25), vec3(.93, .94, .96), uLight)
 float snowfall(vec3 dir, float far, float much) {
   float all = 0.;
@@ -73,16 +74,14 @@ float snowfall(vec3 dir, float far, float much) {
     if (far < d) break;
     vec2 p = dir.xz / dir.y * d; // where we look through that sheet of air, in metres
     float wide = d * .066 + .10; // one flake to a cell of this size
-    // the wind carries every flake as fast as it blows, near and far alike: that is why the near ones cross the view
-    // quickly and the far ones hardly move (metres a second to the right; a place may define its own SNOW_WIND, below 0 for the left)
-    p.x -= uTime * SNOW_WIND + (noise(vec2(uTime * .02, float(k) * .37)) - .5) * .6;
+    p.x += (noise(vec2(uTime * .006, float(k) * .37)) - .5) * min(.5 * wide, 1.2) - uTime * .40 * BREEZE;
     float lane = floor(p.x / wide);
     float own = fract(sin(lane * 91.7 + float(k) * 37.3) * 4375.85);
-    p.y += uTime * (.55 + .45 * own) + own * 77.; // small dry ones sink at half a metre a second, large ones at one
+    p.y += uTime * mix(.50, .95, own) + own * 77.;
     vec2 cell = vec2(lane, floor(p.y / wide));
     vec3 r = fract(sin(vec3(dot(cell, vec2(12.99, 78.23)), dot(cell, vec2(39.35, 11.14)), dot(cell, vec2(73.16, 52.24))) + float(k) * 7.7) * 43758.55);
     vec2 at = (r.xy - .5) * .5;
-    at.x += .13 * sin(uTime * (.35 + .5 * r.z) + r.x * 40.);
+    at.x += min(.13, .11 / wide) * sin(uTime * (.9 + .9 * r.z) + r.x * 40.);
     vec2 off = (fract(p / wide) - .5 - at) * wide / d; // now as an angle: a flake is as large as the camera sees it
     float size = (k == 0 ? .0088 : k == 1 ? .0048 : k == 2 ? .0029 : k == 3 ? .0021 : k == 4 ? .0017 : .0014) * (.7 + .6 * r.y);
     float soft = k == 0 ? 1. : k == 1 ? .95 : .8; // out of focus close by
@@ -97,6 +96,19 @@ float snowfall(vec3 dir, float far, float much) {
     all += (1. - all) * flake * there * min(glint * (k == 0 ? .30 : k == 1 ? .52 : k < 4 ? .70 : k == 4 ? .55 : .34), 1.);
   }
   return all;
+}
+vec3 snowsky(vec3 light, vec3 dir, float open) {
+  // a level ceiling seen from below: its folds draw together toward the horizon
+  vec2 p = dir.xy / (max(dir.z, 0.) + .13) * .16;
+  p.x -= uTime * .00055 * BREEZE;
+  vec2 bend = vec2(noise(p * .45 + .2), noise(p * .45 + .7)) - .5;
+  p += bend * .26;
+  float fold = noise(p) * .50 + noise(p * 2.1 + .3) * .27 + noise(p * 4.7 + vec2(uTime * .0004, .6)) * .15 + noise(p * 10.3) * .08;
+  float thick = smoothstep(.30 + .22 * open, .52 + .22 * open, fold);
+  float shade = smoothstep(.34, .72, fold);
+  vec3 cloud = mix(mix(vec3(.036, .050, .070), vec3(.019, .027, .040), shade), mix(vec3(1.06, 1.05, 1.04), vec3(.50, .56, .66), shade), uLight);
+  cloud = mix(cloud, light, .25); // the glow that is there shines through it
+  return mix(light, cloud, mix(.35, 1., thick) * (1. - .55 * open * (1. - thick)));
 }
 `;
 

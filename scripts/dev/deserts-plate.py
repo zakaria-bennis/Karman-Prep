@@ -80,7 +80,7 @@ def stars_by_moon(*view, **more):
     """A desert's moon is bright, and its stars are few: the faint ones sink into the lit air, those anyone knows by
     name stand out, drawn out a little while the shutter was open, and between them lies every size there is."""
     steps = (2.2, 3.0, 3.8, 4.8, 6.0, 7.2, 9.3)
-    upto = [every_star(*view, **more | {"faintest": f, "seconds": 25}) for f in steps]
+    upto = [every_star(*view, **more | {"faintest": f, "seconds": float(os.environ.get("PLACE_SHUTTER", 25))}) for f in steps]
     wide, whole = view[0] / 2560, 0
     for k, (spread, strength) in enumerate(((0.8, 2.3), (0.7, 2.0), (0.6, 1.7), (0.5, 1.4), (0.45, 1.1), (0.35, 0.8), (0, 0.55))):
         these = upto[k] - (upto[k - 1] if k else 0)
