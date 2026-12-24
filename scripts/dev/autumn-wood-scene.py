@@ -54,13 +54,13 @@ grey = woods.surface("metasequoia_bark", 1.0, 0.7, 0.35, (0.92, 0.96, 1), bump=0
 woods.whiten(grey, 0.70, 0.4, 0.45, (0.50, 0.66, 0.28), "mossy_rock", (-0.7, -0.4, 0.5))
 real = trees.boles()
 high = [
-    trees.tree("maple", 1, 21, 0.27, maple, bark, 1.0, 5.6, 0.36, 1.9, 1.0, leafy=0.8, forks=1, per=9, deep=0.05, foot=1.3, rise=1.2, bole=real[1]),
-    trees.tree("amber", 2, 19, 0.22, amber, bark, 1.0, 5.0, 0.34, 1.8, 1.0, leafy=0.65, per=9, deep=0.05, foot=1.3, rise=1.2, bole=real[0]),
+    trees.tree("maple", 1, 21, 0.27, maple, bark, 1.0, 5.6, 0.36, 1.5, 1.0, leafy=0.8, forks=1, per=9, deep=0.05, foot=1.3, rise=1.2, bole=real[1]),
+    trees.tree("amber", 2, 19, 0.22, amber, bark, 1.0, 5.0, 0.34, 1.5, 1.0, leafy=0.65, per=9, deep=0.05, foot=1.3, rise=1.2, bole=real[0]),
     trees.tree("hornbeam", 3, 18, 0.19, hornbeam, grey, 1.0, 5.0, 0.36, 1.8, 1.0, leafy=0.85, per=9, deep=0.05, foot=1.3, rise=1.2, bole=real[2]),
     trees.tree("bare", 4, 20, 0.24, maple, bark, 1.0, 4.4, 0.36, 1.2, 1.0, leafy=0.3, forks=1, per=9, deep=0.05, foot=1.3, rise=1.2, bole=real[0]),
 ]
 high += [
-    trees.tree("old maple", 8, 23, 0.34, maple, bark, 1.0, 6.4, 0.30, 1.7, 1.0, 0.05, 0.75, 2, per=9, deep=0.05, foot=1.3, rise=1.2, bole=real[1]),
+    trees.tree("old maple", 8, 23, 0.34, maple, bark, 1.0, 6.4, 0.30, 1.4, 1.0, 0.05, 0.75, 2, per=9, deep=0.05, foot=1.3, rise=1.2, bole=real[1]),
     trees.tree("crooked", 11, 15, 0.17, hornbeam, grey, 1.0, 4.8, 0.2, 1.1, 1.0, 0.2, 0.7, 3, per=9, deep=0.05, foot=1.3, rise=1.2, bole=real[2]),
     trees.tree("dead", 12, 13, 0.16, maple, bark, 1.0, 2.6, 0.3, 0.6, 1.0, 0.08, 0.0, 1, bole=real[0]),
     trees.tree("thin", 9, 17, 0.12, hornbeam, bark, 1.0, 3.2, 0.45, 1.1, 0.7, 0.08, 0.6, per=9, deep=0.05, foot=1.3, rise=1.2),

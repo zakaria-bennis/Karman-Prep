@@ -218,6 +218,11 @@ def render(samples):
         c.adaptive_threshold, c.filter_width, c.transparent_max_bounces = 0.015, 1.15, 24
 
     bpy.app.handlers.render_init.append(settings)
+    part = os.environ.get("PLACE_PART")  # "left,right,bottom,top": only that part (woods-patch.py joins them)
+    if part:
+        r = scene.render
+        r.use_border, r.use_crop_to_border = True, False
+        r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = map(float, part.split(","))
     kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")
 
 

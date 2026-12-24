@@ -503,6 +503,9 @@ def compose(out, eye, thickness, end, edges=None):
 def corner():
     """PLACE_PART="left,right,bottom,top", from 0 to 1: renders only that part, to look at, or for woods-patch.py."""
     part = os.environ.get("PLACE_PART")
+    for image in bpy.data.images:  # only colour needs a scan's full size, and memory is short
+        if max(image.size) > 2048 and "diff" not in image.name and image.source == "FILE" and "hdr" not in image.name:
+            image.scale(2048, 2048)
     if part:
         r = bpy.context.scene.render
         r.use_border, r.use_crop_to_border = True, False
