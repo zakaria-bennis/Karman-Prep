@@ -45,7 +45,13 @@ def grass(x, y, z, flat):
 def snow(x, y, z, flat):
     """What is left of the winter: in deep gullies and at the foot of the walls, never on open ground."""
     lie = 0.30 * land.hollow(x, y, 12) + 0.11 * land.hollow(x, y, 40) + np.interp(flat, [0.40, 0.62, 0.80, 0.95], [-1.8, -0.4, 0.1, -0.5])
+    lie = lie - 7.0 * np.clip(seen(x, y)[..., 3] - 0.03, 0, 0.3) - 1.6 * smooth(0.90, 0.97, flat) * (1 - smooth(140, 260, z))
     return lie - 0.95 + 0.35 * patches(x, y, 260, 1) + smooth(120, 520, z) * 0.55
+
+
+def water(x, y, z, flat):
+    """The lake on the valley floor: the survey has it as level as a table."""
+    return smooth(0.012, 0.004, land.steep(x, y, 9)) * (1 - smooth(60, 120, z)) * smooth(520, 600, y)
 
 
 p = h.true_rock("granite", (0.150, 0.140, 0.128), (0.265, 0.246, 0.222), (0.255, 0.180, 0.112), (0.34, 0.318, 0.285), stains=0.85, scale=0.55)
@@ -59,11 +65,14 @@ slabs = p.tone(p.mix(p.ramp(p.noise(90, 5, 0.6, 43), 0.42, 0.58), p.scan("aerial
 bare = p.mix(p.sum("MULTIPLY", 0.8, p.sum("MULTIPLY", p.ramp(p.number("steep"), 0.14, 0.26), p.ramp(p.number("steep"), 0.58, 0.40))), bare, slabs)
 c = p.mix(p.ramp(p.sum("ADD", p.number("grass"), p.sum("MULTIPLY", 0.9, p.sum("SUBTRACT", p.noise(4, 7, 0.68, 30), 0.5))), 0.38, 0.56), bare, turf)
 white = p.snowed(p.number("lie"), 0.66, 2.4)
-p.finish(p.mix(white, c, (0.70, 0.725, 0.75)), p.node("ShaderNodeMix", white, p.height, p.sum("MULTIPLY", 0.8, p.noise(5, 5, 0.55, 32))).outputs[0])
+lake = p.ramp(p.number("water"), 0.4, 0.6)
+height = p.blend(white, p.height, p.sum("MULTIPLY", 0.8, p.noise(5, 5, 0.55, 32)))
+height = p.blend(lake, height, p.sum("MULTIPLY", 0.012, p.noise((3, 1.1, 1), 4, 0.6, 44)))
+p.finish(p.mix(lake, p.mix(white, c, (0.70, 0.725, 0.75)), (0.012, 0.022, 0.022)), height, p.blend(lake, 0.82, 0.06))
 rock = ((3, "marble_cliff_05", 420), (2.2, "aerial_rocks_02", 78))
 # this granite splits upright, into ribs and corners; ledges cross them, far apart; much of it is whole
 joints = h.split((84, 11.0, (1, 0.3, 0.06), 81), (30, 5.0, (1, -0.25, -0.04), 82), (11, 2.0, (1, 0.1, 0.08), 83), (4.2, 0.7, (1, 0.2, 0), 84), (120, 7.0, (0.15, 0, 1), 85), (37, 2.6, (-0.1, 0, 1), 86), (9, 0.7, (0.1, 0, 1), 87), sway=9)
-walls = dict(rock=rock, calm=joints, blocks=((90, 3.0), (30, 2.4), (11, 1.4), (4, 0.7)), raw=0.12, face=-0.05, fill=0.01, more=lambda x, y, z, flat: [("grass", grass(x, y, z, flat)), ("lie", snow(x, y, z, flat))])
+walls = dict(rock=rock, calm=joints, blocks=((90, 3.0), (30, 2.4), (11, 1.4), (4, 0.7)), raw=0.12, face=-0.05, fill=0.01, more=lambda x, y, z, flat: [("grass", grass(x, y, z, flat)), ("lie", snow(x, y, z, flat)), ("water", water(x, y, z, flat))], quiet=lambda x, y, z, flat: (0.22 + 0.78 * smooth(0.80, 0.58, flat)) * (1 - water(x, y, z, flat)))
 h.mountains(land, "foot", 520, 1400, HALF, p, eye=EYE, rows=1500, cols=2200, much=lambda x, y: smooth(520, 700, y), **walls)
 # the walls are seen square on: rows near enough together to climb them in even steps
 h.mountains(land, "towers", 1385, 3900, HALF, p, eye=EYE, rows=3600, cols=2500, **walls)
@@ -106,11 +115,11 @@ def tall(x, y, z):
 
 if h.ONLY != "land":
     greens = ((0.75, 0.62, (0.80, 0.98, 0.78)), (0.62, 0.48, (0.86, 1.0, 0.86)), (0.85, 0.80, (0.94, 1.0, 0.66)))
-    firs = h.varied(h.wild(h.conifers(1, ("fir",)), 3, 1), greens)
+    firs = h.varied(h.wild(h.thin(h.conifers(1, ("fir",)), 0.6), 3, 1), greens)
     small = [o for o in h.whole("fir_sapling_medium") if o.name.split(".")[0][:-5].endswith(("m_a", "m_b", "m_c"))]
     h.grow(land, "young firs", h.varied(small, greens[:2]), [1] * len(small), 30, 520, 4.6, 0.3, 1.5, HALF, EYE, lambda x, y, z: copse(x, y, z) * 0.9, 9, 0.2)
     h.slim(h.grow(land, "firs", firs, [4, 4, 4, 1] * 3, 70, 420, 5.5, 0.3, 0.95, HALF, EYE, tall, 16), 0.6, 0.9)
-    far = h.varied(h.wild(h.conifers(2), 3, 1), greens)
+    far = h.varied(h.wild(h.thin(h.conifers(2), 0.3), 3, 1), greens)
     grove = lambda x, y, z: np.clip(1.6 * copse(x, y, z) ** 1.2, 0, 0.97)  # noqa: E731
     h.slim(h.grow(land, "far firs", far, [6, 6, 6, 1] * 3 + [2, 2, 2, 1] * 3, 420, 2600, 5.5, 0.35, 0.95, HALF, EYE, grove, 16), 0.6, 0.9)
 

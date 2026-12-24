@@ -7,7 +7,9 @@ firs, pines and boulders (Poly Haven, CC0). It took the place of a glacier that 
     python scripts/dev/places/assets.py 1k fir_tree_01 pine_tree_01 fir_sapling_medium shrub_02
     python scripts/dev/places/assets.py 2k namaqualand_boulder_02 namaqualand_boulder_03 namaqualand_boulder_04 namaqualand_boulder_06 boulder_01
     python scripts/dev/places/assets.py 4k marble_cliff_01 marble_cliff_03 marble_cliff_05 aerial_ground_rock autumn_field_puresky kloppenheim_02_puresky
-    for l in day night; do python scripts/dev/granite-dome-scene.py $l /tmp/$l.exr 2560 1600 192; done
+    for l in day night; do python scripts/dev/granite-dome-scene.py $l /tmp/$l.exr 2560 1600 128; done        (FINE=1.25, or it needs more than 16 GB)
+    python scripts/dev/heights-sky.py /tmp/day.exr /tmp/day2.exr <16k autumn_field_puresky.hdr> 1 20 60 10 0.42
+    PLACE_STARS="37.7:237:14.6:0.045:-74" python scripts/dev/places/plate.py granite-dome /tmp/day2.exr /tmp/night.exr 25 1 20 1.45 1.4
 """
 import importlib
 import os

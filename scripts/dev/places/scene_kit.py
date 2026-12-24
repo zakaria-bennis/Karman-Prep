@@ -94,7 +94,9 @@ def sky(asset, sun_left, sun_high, sun_power, sun_colour, strength=0.9):
     scene = bpy.context.scene
     img = bpy.data.images.load(f"{ASSETS}/{asset}/{asset}.hdr")
     w, h = img.size
-    light = np.array(img.pixels[:], "f4").reshape(h, w, 4)[..., :3].sum(-1)
+    every = np.empty(w * h * 4, "f4")
+    img.pixels.foreach_get(every)  # as a plain list it takes gigabytes
+    light = every.reshape(h, w, 4)[..., :3].sum(-1)
     column = np.unravel_index(light.argmax(), light.shape)[1]
     bearing = (column + 0.5) / w * math.tau - math.pi
     left = math.radians(sun_left)
