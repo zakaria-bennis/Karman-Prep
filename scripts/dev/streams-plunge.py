@@ -22,6 +22,7 @@ G, FPS, SECONDS, SHUTTER, FINER = 9.81, 25, 11.0, 1 / 28, 4
 # hard it is thrown up, and the part of a 2560 x 1600 picture that is made
 PLACES = {
     "jungle": dict(eye=1.35, pitch=8.0, half=32.0, at=(-1.58, 16.6), wide=1.30, deep=0.45, far=3.4, up=1.9, box=(400, 1000, 1776, 1400)),
+    "pool": dict(eye=1.6, pitch=6.5, half=31.0, at=(1.56, 13.6), wide=1.35, deep=0.45, far=2.6, up=1.55, box=(840, 1060, 2216, 1460)),
 }  # fmt: skip
 
 
@@ -149,6 +150,7 @@ def main(name, seed="5"):
             cx, cy, per = seen(mx * (1 + 0.6 * age), 0.0, 0.15 + mz * 1.5 * age)
             veil += 0.050 * np.sin(np.pi * age) ** 2 * np.exp(-(((xx - cx) / (0.95 * per)) ** 2) - ((yy - cy) / (0.45 * per)) ** 2)
         veil = veil * np.exp(0.35 * look(slow, (xx - 0.2 * per * now) / 125, (yy + 0.35 * per * now) / 125, 7.0))
+        veil = veil * smooth(0, 170, yy) * smooth(0, 260, xx) * smooth(w, w - 260, xx)
         lit = flat * under * (1 - heap) + heap * relief
         light = 0.62 * (lit + (1 - np.clip(lit, 0, 1)) * (1 - np.exp(-veil)))
         shown = np.where(light <= 0.0031308, 12.92 * light, 1.055 * np.maximum(light, 1e-6) ** (1 / 2.4) - 0.055)

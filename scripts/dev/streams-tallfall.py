@@ -24,7 +24,7 @@ G, FPS, WIDE, TALL, SECONDS, SHUTTER = 9.81, 25, 640, 1400, 13.0, 1 / 28
 LINE = {"10008516": (530, 512, 838)}  # the row of the film, and its water's left and right edge there
 START = 0.9  # metres a second with which it leaves the edge
 # clots, threads, drops: how many leave in a second, half as wide (m), how much each hides, its own push sideways (m/s), held back by the air
-KINDS = ((700, 0.085, 1.0, 0.03, 0.00), (3600, 0.036, 0.8, 0.06, 0.00), (14000, 0.012, 0.42, 0.10, 0.02), (34000, 0.0045, 0.22, 0.20, 0.07))
+KINDS = ((1700, 0.052, 1.0, 0.03, 0.00), (5000, 0.028, 0.8, 0.06, 0.00), (14000, 0.012, 0.42, 0.10, 0.02), (34000, 0.0045, 0.22, 0.20, 0.07))
 
 
 @njit(cache=True)
@@ -41,11 +41,11 @@ def draw(out, x, z, long, half, much):
             t = (r - top) / max(foot - top, 1.0)
             if t < -0.05 or t > 1.05:
                 continue
-            taper = min(1.0, max(0.0, t) * 1.6 + 0.10)  # a round head, a thin tail
-            if t > 0.8:
-                taper *= np.sqrt(max(0.0, 1 - ((t - 0.8) / 0.25) ** 2))
-                if taper < 0.05:
-                    continue
+            taper = min(1.0, max(0.0, t) * 1.6) ** 1.8  # a round head, a tail that thins to nothing
+            if t > 0.65:
+                taper *= max(0.0, 1 - ((t - 0.65) / 0.38) ** 2)
+            if taper < 0.002:
+                continue
             for c in range(max(0, int(x[i] - reach)), min(cols, int(x[i] + reach) + 2)):
                 d = (c - x[i]) / (h * (0.45 + 0.55 * taper))
                 out[r, c] += size * taper * np.exp(-d * d)
@@ -71,7 +71,7 @@ def main(film, name, metres, above, wide, seed=3):
         raise SystemExit("the film is too short for so high a fall")
     # neighbours leave with much the same push: so ropes form, part and cross
     sways = [gaussian_filter(r.normal(size=(int(span * 30), 160)), k) for k in ((7, 7), (2, 3))]
-    sway = sum(s / s.std() * w for s, w in zip(sways, (0.13, 0.07)))
+    sway = sum(s / s.std() * w for s, w in zip(sways, (0.10, 0.07)))
     # it does not leave evenly either: it comes in surges, some lanes thick and others nearly dry
     surge = [gaussian_filter(r.normal(size=(int(span * 60), 200)), k) for k in ((22, 9), (5, 4), (2, 1.5))]
     surge = np.exp(sum(s / s.std() * w for s, w in zip(surge, (0.75, 0.55, 0.35))) - 0.5)
@@ -102,13 +102,14 @@ def main(film, name, metres, above, wide, seed=3):
             z = START * t + G * t * t / 2 - above
             fast = (START + G * t) / held[on]
             seen = (z > -0.6) & (z < metres + 0.6)
-            draw(thick, (x[on] + side[on] * t)[seen] * per + WIDE / 2, z[seen] * down, fast[seen] * SHUTTER * down, half[on][seen] * per, hides[on][seen] * 26.0)
+            draw(thick, (x[on] + side[on] * t)[seen] * per + WIDE / 2, z[seen] * down, (np.maximum(fast * SHUTTER, 1.5 * half[on]) + 0.5 * half[on] * fast / START)[seen] * down,  # its head falls faster than its tail
+                 half[on][seen] * per, hides[on][seen] * 26.0)
         t = now - longest + 0.9 - born  # the splash
         z = metres - up * t + G * t * t / 2
         on = (t > 0) & (z < metres + 0.05)
         speed = np.abs(G * t - up)[on]
-        draw(thick, (about + aside * t)[on] * per + WIDE / 2, z[on] * down, np.maximum(speed * SHUTTER * down, 3.0), fine[on] * per, np.full(on.sum(), 0.32 * 26.0))
-        hidden = 1 - np.exp(-0.44 * thick)
+        draw(thick, (about + aside * t)[on] * per + WIDE / 2, z[on] * down, np.maximum(speed * SHUTTER * down, 5.0), fine[on] * per, np.full(on.sum(), 0.32 * 26.0))
+        hidden = 1 - np.exp(-0.44 * thick * np.clip(np.minimum(np.arange(WIDE), np.arange(WIDE)[::-1]) / 70, 0, 1) ** 1.5)
         light = 0.62 * hidden  # streams-photo.py reads light; the file holds what a screen shows
         shown = np.where(light <= 0.0031308, 12.92 * light, 1.055 * np.maximum(light, 1e-6) ** (1 / 2.4) - 0.055)
         pipe.stdin.write((np.clip(shown, 0, 1) * 255 + 0.5).astype("u1").tobytes())
