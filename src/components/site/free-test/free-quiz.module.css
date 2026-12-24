@@ -1,4 +1,4 @@
-/* The free test page's quiz (FreeQuiz.tsx): the layer it sits on, and the way on under the explanation. */
+/* The free test page's quiz (FreeQuiz.tsx): the layer it sits on. */
 .host {
   position: relative;
   z-index: 300;
@@ -13,53 +13,4 @@
 }
 :global([data-kp-mode="dark"]) .host {
   color-scheme: dark;
-}
-.next {
-  display: flex;
-  width: 100%;
-  min-height: 60px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 10px 20px;
-  border: 0;
-  border-radius: 16px;
-  background: color-mix(in srgb, #22c36b 34%, var(--quiz-panel, transparent));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--quiz-text, currentColor) 20%, transparent);
-  color: var(--quiz-text, currentColor);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: scale 120ms ease-out;
-}
-.next:active {
-  scale: 0.98;
-}
-.next:focus-visible {
-  outline: 2px solid var(--quiz-text, currentColor);
-  outline-offset: 2px;
-}
-.next b,
-.next small {
-  display: block;
-}
-.next b {
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 1.25;
-}
-.next small {
-  font-size: 13.5px;
-  font-weight: 500;
-  line-height: 1.35;
-}
-.next svg {
-  width: 20px;
-  height: 20px;
-  flex: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .next {
-    transition: none;
-  }
 }

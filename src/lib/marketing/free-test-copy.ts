@@ -15,8 +15,6 @@ export const FREE_TEST = {
   failed: "The question didn't open. Check your connection and tap your answer again.",
   quiz: {
     finish: "Take the full test",
-    title: "Create your free account",
-    line: "Then take the full practice test",
   },
   parts: {
     headline: "What's in the test",
@@ -40,10 +38,7 @@ export const FREE_TEST = {
   know: {
     headline: "Before you start",
     items: [
-      [
-        "Is it really free?",
-        "Yes. A free account comes with one full-length test, and you don't need a card.",
-      ],
+      ["Is it really free?", "Yes. You get one full-length test, and you don't need a card."],
       [
         "How long does it take?",
         `${hours(TEST_MINUTES)}, plus a ${BREAK_MINUTES}-minute break in the middle. The clock keeps running if you leave, so pick a time when you can finish.`,
@@ -62,15 +57,15 @@ export const FREE_TEST = {
       ],
       [
         "What if I only have 30 minutes?",
-        "Take the level check. It has 22 questions, and it gives you an estimated score and a study plan. You can choose it right after you make your account.",
+        "Take the level check instead. It has 22 questions, and it gives you an estimated score and a study plan. You can choose it before you start.",
       ],
     ] as [string, string][],
   },
   /** Right after the account: which one first (founder, 2026-12-24). */
   choice: {
     say: "You're in. How much time do you have right now?",
-    full: ["The full test", `${hours(TEST_MINUTES)}. A score out of 1600.`],
-    short: ["The level check", "About 30 minutes. An estimated score and your study plan."],
+    full: ["The full test", `${hours(TEST_MINUTES)}. More accurate than the level check.`],
+    short: ["The level check", "About 30 minutes. A quick estimate and your study plan."],
     busy: "One moment",
   },
 } as const;

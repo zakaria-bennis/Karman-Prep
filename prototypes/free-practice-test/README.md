@@ -21,3 +21,6 @@ styles, with no dev server (`source/`). The question and the score report are ma
 ## Built (2026-12-24)
 
 Pictures of the finished page, in `built/`: the page, the explanation, the choice after sign-up, and a phone.
+
+Pictures for the two cards after sign-up (`two-cards/`), for the founder to pick from: two sand clocks (the approved
+`SandClock`), a pencil sketch beside the finished valley, or the two real result screens with made-up scores.

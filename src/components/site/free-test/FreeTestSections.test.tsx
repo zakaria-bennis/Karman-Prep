@@ -2,6 +2,7 @@
 import { render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { BREAK_MINUTES, hours, TEST_MINUTES, TEST_QUESTIONS } from "@/lib/free-test/facts";
+import { FREE_TEST } from "@/lib/marketing/free-test-copy";
 import { FREE_PLAN, FREE_PRACTICE_TEST } from "@/lib/marketing/offer";
 import { safeNext } from "@/lib/auth/portal-home";
 
@@ -38,4 +39,11 @@ it("has one main heading, and its sample report adds up", () => {
   expect(of.reduce((a, b) => a + b, 0)).toBe(90);
   const [rw, math] = [...container.querySelectorAll(".ftr-h b")].map((b) => Number(b.textContent));
   expect(String(rw + math)).toBe(container.querySelector(".ftr-total")!.textContent);
+});
+
+// he wants the button pressed first; signing up is met after it (founder, 2026-12-24)
+it("never mentions an account before the button is pressed", () => {
+  const { container } = render(<FreeTestSections />);
+  expect(container.textContent).not.toMatch(/account|sign up|log in/i);
+  expect(JSON.stringify(FREE_TEST.quiz)).not.toMatch(/account|sign up|log in/i);
 });

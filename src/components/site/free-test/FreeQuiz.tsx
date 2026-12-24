@@ -13,7 +13,6 @@ import { FREE_QUESTION, FREE_SECTION, reviewFree } from "@/lib/free-test/questio
 import { FREE_TEST } from "@/lib/marketing/free-test-copy";
 import { modeFor } from "@/lib/quiz/mode";
 import { emptyWorkspace, loadWorkspaces, saveWorkspaces } from "@/lib/quiz/workspace";
-import { Arrow } from "@/components/site/parts";
 import { freeTestNext } from "./paths";
 import styles from "./free-quiz.module.css";
 
@@ -100,15 +99,6 @@ export default function FreeQuiz({ picked, answered, onAnswer, onExit }: FreeQui
           onExit={onExit}
           onSubmit={(_, letter) => onAnswer(letter)}
           onFinish={go}
-          explanationAfter={
-            <button type="button" className={styles.next} onClick={go}>
-              <span>
-                <b>{W.title}</b>
-                <small>{W.line}</small>
-              </span>
-              <Arrow />
-            </button>
-          }
         />
       </QuizGuardOff>
     </div>,

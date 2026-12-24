@@ -34,7 +34,7 @@ test("a wrong answer is explained, Back returns to the page, and the button lead
   await expect(answers.nth(2)).toHaveAttribute("data-mark", "right");
 
   await page.getByRole("button", { name: "See the explanation again" }).click();
-  await quiz.getByRole("button", { name: /Create your free account/ }).click();
+  await quiz.getByRole("button", { name: "Take the full test" }).click();
   await page.waitForURL("**/onboarding/first-test");
   await expect(page.getByRole("button", { name: /The full test/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /The level check/ })).toBeVisible();
