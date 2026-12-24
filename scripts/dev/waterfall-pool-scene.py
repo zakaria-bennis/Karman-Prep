@@ -53,11 +53,13 @@ cliffs = [rocks.put(a, x, y, z, size, turn) for a, x, y, z, size, turn in CLIFFS
 for x, y, size, turn, k, sink in (
     (-4.9, 5.4, 2.4, 0.5, 0, 0.3), (5.6, 4.9, 2.6, 2.0, 3, 0.3), (-4.2, 13.2, 2.2, 1.1, 6, 0.35), (5.2, 13.2, 2.0, 4.0, 8, 0.35), (-1.6, 14.4, 1.7, 3.0, 9, 0.4),
     (3.4, 14.4, 1.8, 0.3, 4, 0.35), (-2.6, 3.7, 1.2, 5.2, 7, 0.4), (3.3, 3.4, 1.3, 0.8, 10, 0.4), (-6.2, 9.6, 2.2, 2.6, 2, 0.3), (7.6, 9.4, 2.4, 1.7, 5, 0.3),
-    (0.1, 13.4, 0.9, 1.5, 12, 0.5), (-0.55, 14.1, 1.7, 2.2, 1, 0.3), (-1.9, 8.8, 0.9, 0.2, 11, 0.55), (4.3, 7.3, 0.8, 2.9, 9, 0.5),
+    (0.1, 13.4, 0.9, 1.5, 12, 0.5),  (-1.9, 8.8, 0.9, 0.2, 11, 0.55), (4.3, 7.3, 0.8, 2.9, 9, 0.5),
 ):  # fmt: skip
     a, n = MOSSY[k]
     z = max(float(ground(np.array(x), np.array(y))), -0.45)
     rocks.put(a, x, y, z - size * sink * 0.45, size, turn, n, tuple(rng.normal(0, 0.12, 2)))
+for x, y, z, size, turn, k in ((-0.55, 13.3, -0.35, 1.7, 2.2, 8), (0.02, 13.1, -0.25, 0.8, 0.6, 7), (-0.75, 14.0, 0.5, 1.3, 4.0, 4), (-5.9, 11.6, -0.2, 2.2, 1.2, 4)):  # over the ends of the slabs
+    rocks.put(MOSSY[k][0], x, y, z, size, turn, MOSSY[k][1], tuple(rng.normal(0, 0.12, 2)))
 for _ in range(150):  # broken rock along the foot of the cliff
     turn_ = rng.uniform(-0.15, math.pi + 0.15)
     far_ = 6.3 + rng.normal(0.35, 0.55)

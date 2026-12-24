@@ -312,7 +312,7 @@ class Rocks:
         q = np.concatenate(found)
         q = q[q[:, 2] > level.at(0, q[:, 0], q[:, 1]) + 0.05]
         strands = [f"moss_strand_{k}_LOD0" for k in ("tall_a", "tall_b", *"abcdefghij")]
-        kinds = tinted(kit.grab("moss_01", strands), 0.85, 0.85, 0.495)
+        kinds = tinted(kit.grab("moss_01", strands), (0.6, 0.85), (0.42, 0.82), (0.46, 0.495))
         q = q[:: self.TUFT]
         return plant(name, tufts(kinds, self.TUFT, 0.022), q[:, 0], q[:, 1], q[:, 2] - 0.003, *high, None, 0.35)
 
