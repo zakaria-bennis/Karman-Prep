@@ -1,4 +1,4 @@
-"""Old baobabs at the end of the day: gray columns far apart on a grassy plain in western Madagascar, their flat crowns in
+"""Old baobabs at the end of the day, and black against the red dusk after it: gray columns far apart on a grassy plain in western Madagascar, their flat crowns in
 the last light. Everything is made here or scanned: trees (deserts-baobab.py), brush (deserts-brush.py), grass and soil
 (Poly Haven, CC0). public/places/baobabs/CREDITS.md names what it is made of.
 
@@ -83,7 +83,8 @@ desert.strew("bushes", leafy, land, 1.8, 14, 700, SPREAD, 0.7, 2.6, 1.8, where=c
 desert.strew("scrub", brush.grow("juniper", 6, seed=9), land, 0.9, 260, 4500, SPREAD, 0.8, 1.9, where=lambda x, y: np.clip(crowds(x, y) + (y > 900), 0, 1), seed=7)
 
 if light == "night":
-    desert.sky("rogland_moonlit_night", 60, 30, 3.2, (0.72, 0.87, 1.0), 0.30, soft=0.008, tint=(0.75, 0.95, 1.2))
+    # the sun is down; what light there is comes from the red west behind the trees
+    desert.sky("belfast_sunset_puresky", 18, 2.5, 0.35, (1, 0.42, 0.25), 0.55, soft=0.35, tint=(1.25, 0.80, 0.72))
 else:
     desert.sky("evening_road_01_puresky", 66, 9, 9.0, (1, 0.66, 0.38), 0.80, soft=0.0093, tint=(0.80, 0.97, 1.22))
 desert.forget(globals())

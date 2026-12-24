@@ -113,7 +113,14 @@ channels = {"Combined": np.ascontiguousarray(c, "f4")}
 channels |= {"Position." + a: np.ascontiguousarray(where[..., k]) for k, a in enumerate("XYZ")}
 OpenEXR.File({"type": OpenEXR.scanlineimage}, channels).write(f"{folder}/both-day.exr")
 day, night = f"{folder}/both-day.exr", f"{folder}/{name}-night.exr"
-if by_moon != 1:  # moonlight is hard: bright where it falls, and only a little blue in what it does not reach
+dusk = os.environ.get("PLACE_DUSK_SKY")  # <photo>:<turn>:<lift>:<level>[:<r>,<g>,<b>]: the dark picture is no night but a dusk
+if dusk:
+    os.environ["PLACE_DUSK"] = "1"
+    os.environ.setdefault("PLACE_STARS", "0:0:0")
+    photo, *numbers = dusk.split(":")
+    shift = np.array([*map(float, numbers.pop().split(","))], "f4") if "," in numbers[-1] else 1
+    camera.night_sky = lambda w, h, pitch, half, *_: calm(photographed(photo, w, h, pitch, half, *map(float, numbers)) * shift, night_air)
+elif by_moon != 1:  # moonlight is hard: bright where it falls, and only a little blue in what it does not reach
     with OpenEXR.File(night) as whole:
         header, channels = whole.header(), {k: v.pixels.copy() for k, v in whole.channels().items()}
     key = next(k for k in channels if "Combined" in k)
