@@ -36,7 +36,7 @@
 }
 
 /* the press is the whole card's: a button that moved or was filtered would take its area back from under the finger */
-.big .start.start:is(:hover, :active) {
+.big .start.start:active {
   filter: none;
   transform: none;
 }
@@ -56,6 +56,7 @@
 @media (hover: hover) and (pointer: fine) {
   .big:hover .start.start {
     background: color-mix(in srgb, var(--kit-go) 90%, #fff);
+    filter: none;
   }
 }
 
