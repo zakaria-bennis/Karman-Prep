@@ -113,7 +113,7 @@
         min-width: 100%;
         min-height: 100%;
         aspect-ratio: 16/10;
-        background-size: 700% 600%;
+        background-size: 700% calc(var(--rows) * 100%);
       }
       .under {
         display: flex;
@@ -200,7 +200,7 @@
       .tiles i {
         display: block;
         aspect-ratio: 16/10;
-        background-size: 700% 600%;
+        background-size: 700% calc(var(--rows) * 100%);
         border-radius: 10px;
       }
       .tiles button {
@@ -343,7 +343,10 @@
       if (!hour || hour === "light")
         hour = !hour && matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "day";
       if (hour === "dark") hour = "night";
-      const cell = (n) => `${((n % 7) / 6) * 100}% ${(Math.floor(n / 7) / 5) * 100}%`;
+      // the sheet of small pictures: seven to a row, and as many rows as the places need
+      const rows = Math.ceil(board.all / 7);
+      document.documentElement.style.setProperty("--rows", rows);
+      const cell = (n) => `${((n % 7) / 6) * 100}% ${(Math.floor(n / 7) / (rows - 1)) * 100}%`;
       const pictures = [$("first")];
       function tile(place, plays) {
         const item = document.createElement("li");

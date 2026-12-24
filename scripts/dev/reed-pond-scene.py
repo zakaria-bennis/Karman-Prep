@@ -2,7 +2,11 @@
 
     python scripts/dev/reed-pond-scene.py <day|night> <out.exr> <width> <height> <samples>
 
+<<<<<<< HEAD
 The reeds are put together from scanned blades (ambientCG Foliage001) and plumes built hair by hair.
+=======
+The reeds are put together from scanned blades and seed heads (ambientCG Foliage001 and Foliage002).
+>>>>>>> dfc577fd03a6d15f3744c6195caadd16bf943bff
 The sun stands low behind us, so it lights the reeds from the front and the sky in the water is the blue one across from it.
 """
 import importlib
@@ -85,6 +89,7 @@ def leaf_paint(asset, tint, thin):
     return p.m
 
 
+<<<<<<< HEAD
 def plume_paint():
     """Silky, brown at the root of each hair and pale at its tip; some heads are older and paler than others."""
     p = s.Paint("plume")
@@ -110,6 +115,9 @@ def stem_paint():
 
 
 BLADE, PLUME, STEM = leaf_paint("Foliage001", (1, 1, 1), 0.5), plume_paint(), stem_paint()
+=======
+BLADE, PLUME = leaf_paint("Foliage001", (1, 1, 1), 0.5), leaf_paint("Foliage002", (0.60, 0.55, 0.47), 0.4)
+>>>>>>> dfc577fd03a6d15f3744c6195caadd16bf943bff
 
 
 def reed(name, r, tall, bare=False):
@@ -235,8 +243,11 @@ s.plant("grass", grass, x[ok], y[ok], ground(x[ok], y[ok]), 1.0, 2.2, None, 0.2)
 
 # ---- the far bank: broad trees and bushes in the evening air
 alder = s.leaves(kit.grab("tree_small_02", ["tree_small_02_LOD0"]) + kit.grab("island_tree_02", ["island_tree_02_LOD0"]) + kit.grab("island_tree_01", ["island_tree_01_LOD0"]))
+<<<<<<< HEAD
 alder += s.leaves(kit.grab("jacaranda_tree", ["jacaranda_tree_LOD0"]))
 fir = kit.grab("fir_tree_01", ["fir_tree_01_b_LOD1", "fir_tree_01_c_LOD1"])
+=======
+>>>>>>> dfc577fd03a6d15f3744c6195caadd16bf943bff
 s.tinted(alder, (0.9, 1.1), (0.8, 1.05), (0.42, 0.485))  # turning, each a little further than the next
 n = 260
 x, y = rng.uniform(-75, 75, n), 64 + 70 * rng.uniform(size=n) ** 1.6
@@ -308,7 +319,11 @@ def pad_paint():
     spots = p.node("ShaderNodeTexNoise", p.node("ShaderNodeTexCoord").outputs["Object"], None, 11.0, 5.0, 0.6).outputs[0]
     green = p.mix(1.0, green, p.ramp(blotch, (0.3, (0.50, 0.50, 0.48)), (0.7, (1.45, 1.35, 1.1))), "MULTIPLY")
     green = p.mix(p.sum("MULTIPLY", p.step(spots, 0.60, 0.70), 0.8), green, (0.060, 0.030, 0.012, 1))  # brown specks
+<<<<<<< HEAD
     green = p.mix(p.step(p.number("rib"), 0.12, 0.0, 0, 0.12), green, (0.17, 0.24, 0.06, 1))
+=======
+    green = p.mix(p.step(p.number("rib"), 0.12, 0.0, 0, 0.22), green, (0.17, 0.24, 0.06, 1))
+>>>>>>> dfc577fd03a6d15f3744c6195caadd16bf943bff
     green = p.mix(p.step(p.number("out"), 0.95, 1.0), green, (0.16, 0.06, 0.02, 1))
     p.put(green, p.body.inputs["Base Color"])
     p.put(p.ramp(blotch, (0.3, 0.16), (0.7, 0.42)), p.body.inputs["Roughness"])
@@ -347,10 +362,16 @@ def lily_flower(r, name):
                 faces.append((k, k + 1, k + 6, k + 5))
                 which.append(mat)
 
+<<<<<<< HEAD
     shut = 0.75 if light == "night" else r.choice([0.0, 0.1, 0.25, 0.8], p=[0.4, 0.3, 0.2, 0.1])  # at night they close; some are still buds
     for ring, (n, open_, long) in enumerate(((7, 0.25, 0.072), (8, 0.62, 0.068), (8, 0.95, 0.058), (7, 1.2, 0.046))):
         for k in range(n):
             strip(math.tau * (k + 0.5 * (ring % 2)) / n + r.normal(0, 0.07), min(open_ + shut, 1.5) + r.normal(0, 0.06), long * r.uniform(0.92, 1.06), 0.0145, -0.25, 0)
+=======
+    for ring, (n, open_, long) in enumerate(((7, 0.25, 0.072), (8, 0.62, 0.068), (8, 0.95, 0.058), (7, 1.2, 0.046))):
+        for k in range(n):
+            strip(math.tau * (k + 0.5 * (ring % 2)) / n + r.normal(0, 0.07), open_ + r.normal(0, 0.06), long * r.uniform(0.92, 1.06), 0.0145, -0.25, 0)
+>>>>>>> dfc577fd03a6d15f3744c6195caadd16bf943bff
     for k in range(46):
         strip(r.uniform(0, math.tau), r.uniform(0.75, 1.45), r.uniform(0.018, 0.030), 0.0013, -0.3, 1)
     o = kit.mesh(name, np.array(verts), np.array(faces))
@@ -368,23 +389,38 @@ heart = s.Paint("heart")
 heart.body.inputs["Base Color"].default_value, heart.body.inputs["Roughness"].default_value = (0.85, 0.42, 0.02, 1), 0.6
 HEART = heart.m
 lily = np.random.default_rng(14)
+<<<<<<< HEAD
 pads, flowers = [lily_leaf(lily, f"pad-{k}") for k in range(24)], [lily_flower(lily, f"flower-{k}") for k in range(12)]
+=======
+pads, flowers = [lily_leaf(lily, f"pad-{k}") for k in range(24)], [lily_flower(lily, f"flower-{k}") for k in range(5)]
+>>>>>>> dfc577fd03a6d15f3744c6195caadd16bf943bff
 at, wide = [], []
 # rafts of them, thick in the middle and thinning outward: each leaf finds its own room
 for cx, cy, rx, ry, n in ((1.35, 5.6, 1.5, 0.9, 420), (-1.7, 8.2, 1.7, 1.3, 520), (2.9, 11.0, 2.2, 1.6, 560), (-0.9, 16.5, 2.6, 2.0, 520), (3.6, 21.0, 3.2, 2.6, 520), (-5.0, 26.0, 3.0, 3.0, 420), (-0.3, 4.1, 0.6, 0.35, 40)):
     for _ in range(n):
         px, py = cx + lily.normal(0, 0.5) * rx, cy + lily.normal(0, 0.5) * ry
+<<<<<<< HEAD
         size = 0.030 + 0.145 * lily.uniform() ** 1.5
         if outside(np.array(px), np.array(py)) < -0.25 and all((px - q[0]) ** 2 + (py - q[1]) ** 2 > (0.60 * (size + w)) ** 2 for q, w in zip(at, wide)):
+=======
+        size = 0.045 + 0.115 * lily.uniform() ** 1.3
+        if outside(np.array(px), np.array(py)) < -0.25 and all((px - q[0]) ** 2 + (py - q[1]) ** 2 > (0.74 * (size + w)) ** 2 for q, w in zip(at, wide)):
+>>>>>>> dfc577fd03a6d15f3744c6195caadd16bf943bff
             at.append((px, py))
             wide.append(size)
 at, wide = np.array(at), np.array(wide)
 print("lily leaves", len(at), flush=True)
 for k, ((px, py), size) in enumerate(zip(at, wide)):
     o = s.link(pads[k % 24].copy())
+<<<<<<< HEAD
     o.location, o.scale, o.rotation_euler = (px, py, 0.006 + 0.020 * lily.uniform()), (size, size, size), (*lily.normal(0, 0.035, 2), lily.uniform(0, math.tau))
     if lily.uniform() < 0.085:  # its flower stands beside it
         f, way = s.link(flowers[k % 12].copy()), lily.uniform(0, math.tau)
+=======
+    o.location, o.scale, o.rotation_euler = (px, py, 0.007 + 0.012 * lily.uniform()), (size, size, size), (*lily.normal(0, 0.035, 2), lily.uniform(0, math.tau))
+    if lily.uniform() < 0.085:  # its flower stands beside it
+        f, way = s.link(flowers[k % 5].copy()), lily.uniform(0, math.tau)
+>>>>>>> dfc577fd03a6d15f3744c6195caadd16bf943bff
         f.location = (px + math.cos(way) * size, py + math.sin(way) * size, lily.uniform(0.0, 0.05))
         f.scale, f.rotation_euler = (lily.uniform(0.85, 1.25),) * 3, (*lily.normal(0, 0.16, 2), lily.uniform(0, math.tau))
 
@@ -393,6 +429,10 @@ s.focus(9.0, 9.0)
 s.light_up(
     light,
     ("kloofendal_48d_large", SUN, 13, 9.0, (1, 0.74, 0.46), 1.5),
+<<<<<<< HEAD
     ("qwantani_moonrise_puresky", MOON, 26, 3.6, (0.82, 0.92, 1), 0.6),
+=======
+    ("qwantani_moonrise_puresky", MOON, 26, 6.0, (1, 1, 1), 0.3),
+>>>>>>> dfc577fd03a6d15f3744c6195caadd16bf943bff
 )
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")
