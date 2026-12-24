@@ -394,6 +394,38 @@ it("answers words of danger past the day's limit, and tells the team", async () 
   m.plan.mockResolvedValue({ planId: "pro" });
 });
 
+it("sends a curve as its formula, not as its hundreds of points", () => {
+  const figure_spec = {
+    version: "figure-spec/1",
+    type: "plane",
+    parts: [
+      {
+        kind: "function",
+        id: "f",
+        latex: "y=2x+1",
+        samples: [Array.from({ length: 300 }, (_, i) => [i / 100, 2 * (i / 100) + 1])],
+      },
+    ],
+    labels: [],
+    marks: [],
+    frame: {
+      x: [-6, 6],
+      y: [-6, 6],
+      step: 1,
+      labelStep: 2,
+      equalUnits: true,
+      xLabel: "x",
+      yLabel: "y",
+      originLabel: "O",
+      arrows: true,
+    },
+  };
+  const drawn = { ...snap, student: { ...snap.student, figure_spec } } as unknown as typeof snap;
+  const brief = questionBrief(drawn, { answer: "A", correct: false });
+  expect(brief).toContain("y=2x+1");
+  expect(brief).not.toContain("samples");
+});
+
 describe("the explanation on their screen", () => {
   const parts = {
     v: 2,

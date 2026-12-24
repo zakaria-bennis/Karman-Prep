@@ -66,6 +66,15 @@ export function bareChoice(stored: unknown): unknown {
   return parsed.ok ? bare(parsed.specs[0]) : stored;
 }
 
+/** A question's own figure, or its list of them, the same way. */
+export function bareFigure(stored: unknown): unknown {
+  if (stored == null) return null;
+  const parsed = parseFigureSpecs(stored);
+  if (!parsed.ok) return stored;
+  const specs = parsed.specs.map(bare);
+  return Array.isArray(stored) ? specs : specs[0];
+}
+
 export function figureOf(q: RemixSource): SourceFigure {
   try {
     if (q.figure_spec != null) {
