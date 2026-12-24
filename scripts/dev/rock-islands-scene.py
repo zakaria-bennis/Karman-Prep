@@ -4,7 +4,13 @@ modified Copernicus Sentinel data 2023); how the domes rise is ours, and the tre
 
     python scripts/dev/heights-space.py palau 53/N/MH/2023/5/S2A_53NMH_20230514_0_L2A 431000 794000 9
     python scripts/dev/places/assets.py 4k marble_cliff_05 kloofendal_48d_partly_cloudy_puresky scythian_tombs_puresky
-    for l in day night; do python scripts/dev/rock-islands-scene.py $l /tmp/$l.exr 2560 1600 80; done
+    for l in day night; do python scripts/dev/rock-islands-scene.py $l /tmp/$l.exr 2560 1600 72; done
+    python scripts/dev/heights_above.py /tmp/day.exr /tmp/mask.png palau 426150 793800 146 leaf
+    python scripts/dev/heights-sky.py /tmp/day.exr /tmp/d.exr <16k>/kloofendal_48d_partly_cloudy_puresky.hdr -13 27 200 8 0.42 1,1,1 0.6
+    python scripts/dev/heights-sky.py /tmp/night.exr /tmp/n.exr <8k>/scythian_tombs_puresky.hdr -13 27 170 9 0.26 1,0.95,0.86 0.6
+    PLACE_MASK=/tmp/mask.png PLACE_DUSK=1 python scripts/dev/places/plate.py rock-islands /tmp/d.exr /tmp/n.exr 330 -13 27 1.3 1.05
+    python scripts/dev/places/sky.py rock-islands kloofendal_48d_partly_cloudy_puresky
+    python scripts/dev/places/sky.py rock-islands scythian_tombs_puresky night
 """
 import importlib
 import os

@@ -103,7 +103,7 @@ def fan(start, end, rows, cols, half, fine):
 def main():
     """Where a finished picture shows water, for places/plate.py's $PLACE_MASK:
 
-    python scripts/dev/heights_above.py <render.exr> <mask.png> <name> <east> <north> <face> [how wet: 0, or foam: the surf, from <name>/foam.npz]
+    python scripts/dev/heights_above.py <render.exr> <mask.png> <name> <east> <north> <face> [how wet: 0; or leaf: all that is no wood; or foam: the surf, from <name>/foam.npz]
     """
     import os
     import sys
@@ -128,10 +128,11 @@ def main():
         cv2.imwrite(out, (np.clip(white * 1.3, 0, 1) * 255).astype("u1"))
         print("surf", round(float((white > 0.1).mean()), 4))
         return
-    least = float(least)
     land = Above(f"{os.path.realpath(os.environ.get('PLACE_ASSETS', '/tmp/place-assets'))}/{name}", east, north, face)
     green, infra = land.seen[..., 1], land.seen[..., 3]
-    wet = land.look(land.edge(land.water if least == 0 else (green - infra) / (green + infra + 1e-3) > least), x, y) > 0
+    dry = (land.leaf > 0.45) & (infra > 0.10)  # for open sea, where glint and thin cloud pass for land
+    water = ~dry if least == "leaf" else land.water if float(least) == 0 else (green - infra) / (green + infra + 1e-3) > float(least)
+    wet = land.look(land.edge(water), x, y) > 0
     wet &= (np.abs(z - level(x, y)) < 1.2) & (y > 1)  # and no tree over it
     soft = gaussian_filter(minimum_filter(median_filter(wet.astype("f4"), 5), 3), 1.2)  # a little inside: no bank may move
     cv2.imwrite(out, (np.clip(soft, 0, 1) * 255).astype("u1"))
