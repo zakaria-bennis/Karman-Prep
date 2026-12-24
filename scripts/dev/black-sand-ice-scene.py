@@ -37,23 +37,31 @@ def beach(x, y):
 
 y, across = np.meshgrid(np.geomspace(0.5, 70, int(1100 * fine)), np.linspace(-1, 1, int(1300 * fine)), indexing="ij")
 x = across * (y * 0.72 + 1.2)
-z = beach(x, y)
-BLOCKS = []  # x, y, size, turn, kind: set by hand near by, then strewn
+# x, y, size, turn, kind: set by hand near by, then strewn
 near = [(1.75, 4.6, 1.15, 0.4, 0), (-2.3, 6.2, 0.85, 2.0, 1), (-0.55, 9.5, 0.62, 1.1, 2), (3.9, 9.0, 0.95, 4.0, 3), (-5.6, 11.5, 1.35, 0.9, 4), (0.95, 3.0, 0.20, 0.3, 5), (-1.15, 3.6, 0.27, 2.6, 6), (2.7, 6.9, 0.33, 5.0, 7)]
 for k in range(120):
     a = 5.0 * 9.0 ** r.uniform()
     near.append((r.uniform(-1, 1) * a * 0.68, a, np.clip(0.07 + 0.10 * r.pareto(1.3), 0, 1.2), r.uniform(0, 6.3), int(r.integers(0, 10))))
-for a, c, size, *_ in near:  # the backwash digs round each and leaves a ridge behind it
-    d = np.hypot(x - a, (y - c) * 0.8) / (size * 0.62)
-    z -= 0.10 * size * np.exp(-(((d - 0.95) / 0.45) ** 2)) - 0.03 * size * np.exp(-(((d - 1.9) / 0.6) ** 2))
+
+
+def dug(x, y):
+    """The beach with what the backwash has dug: a moat round each block, and a low ridge outside it."""
+    z = beach(x, y)
+    for a, c, size, *_ in near:
+        d = np.hypot(x - a, (y - c) * 0.8) / (size * 0.62)
+        z = z - 0.055 * size * np.exp(-(((d - 0.95) / 0.45) ** 2)) + 0.022 * size * np.exp(-(((d - 1.9) / 0.6) ** 2))
+    return z
+
+
+z = dug(x, y)
 sand = w.sheet("sand", x, y, z, [("low", z)])
 p = w.Paint("sand")
 where = p.node("ShaderNodeNewGeometry").outputs["Position"]
 grit = p.node("ShaderNodeTexNoise", where, None, 420.0, 2.0, 0.6).outputs[0]
 patch = p.scan("snow_field_aerial", "height", 6.0, 0.4)
 wet = p.ramp(p.sum("ADD", p.number("low"), p.sum("MULTIPLY", p.sum("SUBTRACT", patch, 0.5), 0.16)), (0.10, 1.0), (0.30, 0.0))
-p.set(Base_Color=p.mix(p.ramp(grit, (0.35, 0.0), (0.72, 1.0)), (0.009, 0.009, 0.010), (0.045, 0.043, 0.042)))
-p.set(Roughness=p.sum("SUBTRACT", 0.62, p.sum("MULTIPLY", wet, 0.50)), Specular_IOR_Level=0.5)
+p.set(Base_Color=p.mix(p.ramp(grit, (0.35, 0.0), (0.72, 1.0)), (0.0045, 0.0045, 0.0052), (0.024, 0.023, 0.023)))
+p.set(Roughness=p.sum("SUBTRACT", 0.88, p.sum("MULTIPLY", wet, 0.70)), Specular_IOR_Level=p.sum("ADD", 0.12, p.sum("MULTIPLY", wet, 0.38)))
 p.set(Coat_Weight=wet, Coat_Roughness=0.045, Coat_IOR=1.33)
 p.set(Normal=p.bump(grit, 0.0012, 0.9))
 sand.data.materials.append(p.m)
@@ -65,11 +73,11 @@ for o in stones:
             k = w.Paint("", m)
             if k.body.inputs["Base Color"].links:
                 k.set(Base_Color=k.mix(1.0, k.tone(k.body.inputs["Base Color"].links[0].from_socket, 0.2, 0.35), (0.6, 0.62, 0.66), "MULTIPLY"), Roughness=0.3)
-a = 1.4 * 30 ** r.uniform(size=5200)
-c = r.uniform(-1, 1, 5200) * (a * 0.7 + 0.6)
+a = 1.4 * 30 ** r.uniform(size=4200)
+c = r.uniform(-1, 1, 4200) * (a * 0.7 + 0.6)
 some = w.lay(smooth, c + 7, a + 3, 8.0, 0.3, 2.5) > 0.06
-size = np.clip(0.008 + 0.010 * r.pareto(1.6, 5200), 0, 0.12)
-kit.scatter("pebbles", stones, np.stack([c, a, beach(c, a) - 0.2 * size], -1)[some], size[some], [1] * len(stones), 0.8)
+size = np.clip(0.008 + 0.007 * r.pareto(1.7, 4200), 0, 0.075)
+kit.scatter("pebbles", stones, np.stack([c, a, dug(c, a) - 0.3 * size], -1)[some], size[some], [1] * len(stones), 0.8)
 
 
 # ---- the ice: clear, old, washed round; flaws and lost air inside it, a white rind where it has begun to melt
@@ -107,7 +115,7 @@ for k in range(10):
     for a, c, size, turn, _ in mine:
         o = kinds[k].copy()
         link(o)
-        o.location, o.rotation_euler, o.scale = (a, c, float(beach(np.array([a]), np.array([c]))[0]) - 0.05 * size), (r.normal(0, 0.10), r.normal(0, 0.10), turn), (size,) * 3
+        o.location, o.rotation_euler, o.scale = (a, c, float(dug(np.array([a]), np.array([c]))[0]) - 0.07 * size), (r.normal(0, 0.10), r.normal(0, 0.10), turn), (size,) * 3
 
 # ---- the sea, just beyond: low, slow, drawing back, with a lace of foam where it ends
 w.still_water(EYE, 9000, (0.0, 0.010, 0.014), 2.2)
@@ -121,9 +129,9 @@ if light == "night":
     w.deepen_sky(1.0, 1.0, (0.62, 0.90, 1.14))  # the shade is lit by the blue sky
     w.air(20000, (0.017, 0.038, 0.068), mirrored=True)
 else:
-    kit.sky("belfast_sunset_puresky", 9, 3.6, 5.5, (1, 0.72, 0.46), 0.16)
-    w.one_sun(9.0)
-    w.deepen_sky(0.72)  # the page's camera adds the colour
+    kit.sky("belfast_sunset_puresky", 9, 3.6, 4.0, (1, 0.72, 0.46), 0.12)
+    w.one_sun(6.0)
+    w.deepen_sky(0.60)  # the page's camera adds the colour
     w.air(20000, (0.40, 0.37, 0.42), (0.72, 0.50, 0.40), 9, mirrored=True)
 scene = bpy.context.scene
 scene.cycles.sample_clamp_indirect, scene.cycles.max_bounces, scene.cycles.transmission_bounces = 5, 14, 12
