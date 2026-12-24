@@ -2,6 +2,7 @@
  * (scripts/dev/lone-volcano-scene.py). */
 import { SHADE } from "@/lib/places/canyons";
 import { HEIGHTS } from "@/lib/places/heights";
+import { eveningOf } from "@/lib/places/evening";
 import { loadPlate } from "@/lib/places/plate";
 
 const shader =
@@ -33,4 +34,19 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
 }
 `;
 
-export const load = loadPlate("lone-volcano", { shader, drift: [0.16, 0.14, 0.06] });
+const EVENING = eveningOf({
+  band: [0.115, 0.054, 0.052],
+  above: [0.022, 0.025, 0.046],
+  at: 0.15,
+  thick: 0.12,
+  high: 0.5,
+  side: -0.25,
+  land: [0.9, 0.78, 0.84],
+  own: 0.7,
+  snow: [0.12, 0.046, 0.04],
+});
+
+export const load = loadPlate("lone-volcano", {
+  shader: shader + EVENING,
+  drift: [0.16, 0.14, 0.06],
+});

@@ -28,6 +28,8 @@ def leaved(asset, thing, high):
                     c = p.mix(1.0, c, p.node("ShaderNodeAttribute", attribute_type="INSTANCER", attribute_name="tint").outputs["Color"], "MULTIPLY")
                 for socket in to:
                     p.put(c, socket)
+            for n in [n for n in p.t.nodes if leaf and n.type == "BSDF_PRINCIPLED"]:
+                n.inputs["Specular IOR Level"].default_value = 0.22  # else every leaf is a spark
         co = np.empty(len(tree.data.vertices) * 3, "f4")
         tree.data.vertices.foreach_get("co", co)
         tree.data.vertices.foreach_set("co", co / high)

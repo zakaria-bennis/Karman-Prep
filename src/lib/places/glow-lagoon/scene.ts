@@ -9,7 +9,7 @@ vec2 stir(vec2 at, float far) {
   // the trees on the bank lean a little when a breeze passes
   float trees = smoothstep(26., 40., far) * smoothstep(200., 80., far) * (1. - mask(at)) * smoothstep(.60, .74, at.x)
               * smoothstep(.47, .40, at.y);
-  float gust = noise(vec2(uTime * .017 - at.x * .3, uTime * .005)) - .5;
+  float gust = noise(vec2(uTime * .017 + at.x * .3, uTime * .005)) - .5;
   return at + trees * vec2(gust * .0016 + sin(uTime * 1.2 + at.x * 60.) * .00025, 0.);
 }
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {

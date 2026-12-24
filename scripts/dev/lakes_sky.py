@@ -17,9 +17,9 @@ def smooth(low, high, x):
 
 def laid(shape, half, pitch, spec, night=False):
     """The sky as light, filling a picture of this shape from its top down to the horizon. `spec`: photograph:flip:light:colour
-    kept[:share of its height used]. What plate.ts does to light at the very end is undone here first, so that the sky
+    kept[:share of its height used[:degrees right, degrees up of a low full moon]]. What plate.ts does to light at the very end is undone here first, so that the sky
     comes out as it was photographed."""
-    photo, flip, light, keep, used = (*spec.split(":"), "1")[:5]
+    photo, flip, light, keep, used, moon = [*spec.split(":"), "1", ""][:6] if spec.count(":") == 3 else [*spec.split(":"), ""][:6]
     h, w = shape
     foot = int(np.clip(h / 2 + np.tan(np.radians(pitch)) / np.tan(np.radians(half)) * w / 2, h * 0.2, h)) + 8
     im = Image.open(f"{os.environ['PLACE_ASSETS']}/skies/{photo}.jpg").convert("RGB")
@@ -33,7 +33,25 @@ def laid(shape, half, pitch, spec, night=False):
     c = c[:, ::-1] if int(flip) else c
     gray = (c @ camera.LUMA)[..., None]
     c = np.maximum(gray + (c - gray) * float(keep), 0) * float(light)
-    return np.concatenate([c, np.repeat(c[-1:], h - foot, 0)]) if foot < h else c
+    c = np.concatenate([c, np.repeat(c[-1:], h - foot, 0)]) if foot < h else c
+    return c + moonrise(shape, half, pitch, *map(float, moon.split(","))) if moon else c
+
+
+def moonrise(shape, half, pitch, right, up):
+    """The light of a full moon just risen, at its true size: gold through the thick air, its seas darker, a wide glow in the haze."""
+    h, w = shape
+    x, y = (np.arange(w) + 0.5) / w * 2 - 1, (h / 2 - np.arange(h) - 0.5) / w * 2
+    x, y = np.meshgrid(x * np.tan(np.radians(half)), y * np.tan(np.radians(half)))
+    a = np.radians(pitch)
+    ahead, high = np.cos(a) - y * np.sin(a), y * np.cos(a) + np.sin(a)
+    far = np.sqrt(x * x + ahead * ahead + high * high)
+    r, u = np.radians(right), np.radians(up)
+    off = np.degrees(np.arccos(np.clip((x * np.sin(r) * np.cos(u) + ahead * np.cos(r) * np.cos(u) + high * np.sin(u)) / far, -1, 1)))
+    dot = np.degrees(2 * np.tan(np.radians(half)) / w)
+    disc = np.clip((0.262 - off) / dot + 0.5, 0, 1)
+    seas = 0.86 + 0.14 * np.sin(np.degrees(np.arctan2(x, ahead) - r) * 13 + 0.6) * np.cos(np.degrees(np.arctan2(high, ahead) - u) * 11 + 0.4)
+    glow = 0.10 * np.exp(-off / 1.3) + 0.045 * np.exp(-off / 5.5)
+    return ((1.9 * disc * seas + glow * (1 - disc))[..., None] * np.array((1.0, 0.66, 0.30))).astype("f4")
 
 
 def by_night(shape, half, pitch, stars, glow=None):

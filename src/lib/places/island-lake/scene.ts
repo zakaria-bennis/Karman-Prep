@@ -1,5 +1,6 @@
 /* The Narrows of Lake George in the first week of October, at sunrise and under the moon (scripts/dev/island-lake-scene.py). */
 import { WATER } from "@/lib/places/lake/water";
+import { eveningOf } from "@/lib/places/evening";
 import { loadPlate } from "@/lib/places/plate";
 
 const shader =
@@ -27,4 +28,20 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
 }
 `;
 
-export const load = loadPlate("island-lake", { shader, drift: [0.12, 0.08, 0.04] });
+const EVENING = eveningOf({
+  band: [0.2, 0.13, 0.05],
+  above: [0.024, 0.036, 0.046],
+  at: 0,
+  thick: 0.065,
+  high: 0.4,
+  side: 0.1,
+  land: [0.42, 0.4, 0.4],
+  own: 0.55,
+  snow: [0, 0, 0],
+  water: 0.92,
+});
+
+export const load = loadPlate("island-lake", {
+  shader: shader + EVENING,
+  drift: [0.12, 0.08, 0.04],
+});
