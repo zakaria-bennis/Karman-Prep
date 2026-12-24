@@ -292,6 +292,7 @@ export default function MathText({
         // ("... of x?") is kept on its line, never left alone on the next (founder, 2026-12-20).
         const open = printedMarks(sharedWords(segs, i - 1).lead);
         const { mark } = sharedWords(segs, i + 1);
+        const drawn = s.latex.replace(/\\[a-zA-Z]+/g, "x").replace(/[{}^_]/g, "").length;
         const math = (
           <span
             className={cn(
@@ -300,11 +301,10 @@ export default function MathText({
               /^\s*[fj](?![a-z])/.test(s.latex) && "math-lead-tail"
             )}
             // an explanation never breaks a short piece of math in two (panel.module.css)
-            data-short={s.latex.length <= 20 || undefined}
+            data-short={drawn <= 24 || undefined}
             dangerouslySetInnerHTML={{ __html: renderKaTeX(s.latex, false) }}
           />
         );
-        const drawn = s.latex.replace(/\\[a-zA-Z]+/g, "x").replace(/[{}^_]/g, "").length;
         // a long unit after a sum goes on under it: held together, "2 · 2 · 2 = 8 cubic centimeters" ran past
         // the edge of the panel
         const parts = /^(\s)(\p{L}.*)$/u.exec(mark);

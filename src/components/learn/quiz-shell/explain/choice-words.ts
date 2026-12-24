@@ -15,7 +15,7 @@ export const onlyMarksDiffer = (choices: readonly string[]): boolean =>
   !choices.some(
     (c) =>
       !/\p{L}{2}.*[^\p{L}]\p{L}{2}/u.test(c.replace(/\\[a-z]+/g, "")) &&
-      /[$\\π√%]|\d\.\d|(?<![\p{L}\d])[-−]\s?\d|^[\d\s]*\d[.,/]\d[\d\s]*$/u.test(c)
+      /[$\\π√%≤≥<>=]|\d\.\d|(?<![\p{L}\d])[-−]\s?\d|^[\d\s]*\d[.,/]\d[\d\s]*$/u.test(c)
   ) &&
   (new Set(choices.map(lettersOf)).size < choices.length ||
     // "II only", "Neither I nor II": a line through a numeral makes an H of it

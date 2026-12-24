@@ -87,7 +87,12 @@ export function bringUp(el: HTMLElement, clear: number, reduced: boolean) {
 /** Keeps the line that is being typed, or whose slider moves, whole and in sight. */
 export function showRow(frame: HTMLElement, id: string, reduced: boolean) {
   const row = rootOf(frame).querySelector<HTMLElement>(`[data-row-id="${CSS.escape(id)}"]`);
-  if (row) bringUp(row, 4, reduced);
+  const list = row && scrollerOf(row);
+  if (!row || !list) return;
+  // back up, too, where the list has room again: the lines above are read with this one
+  const under = row.getBoundingClientRect().bottom - list.getBoundingClientRect().bottom + 4;
+  const top = Math.max(under, -list.scrollTop);
+  if (Math.abs(top) > 1) list.scrollBy?.({ top, behavior: reduced ? "auto" : "smooth" });
 }
 
 /** Presses its way to the model named as the menu names it ("Quadratic Regression"); returns a stop. */
