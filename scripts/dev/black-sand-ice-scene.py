@@ -58,15 +58,15 @@ z = dug(x, y)
 sand = w.sheet("sand", x, y, z, [("low", z)])
 p = w.Paint("sand")
 where = p.node("ShaderNodeNewGeometry").outputs["Position"]
-grit = p.node("ShaderNodeTexNoise", where, None, 420.0, 2.0, 0.6).outputs[0]
+grit = p.node("ShaderNodeTexNoise", where, None, 210.0, 3.0, 0.75).outputs[0]
 patch = p.scan("snow_field_aerial", "height", 6.0, 0.4)
 wet = p.ramp(p.sum("ADD", p.number("low"), p.sum("MULTIPLY", p.sum("SUBTRACT", patch, 0.5), 0.18)), (0.05, 1.0), (0.25, 0.0))
-p.set(Base_Color=p.mix(p.ramp(grit, (0.35, 0.0), (0.72, 1.0)), (0.0040, 0.0046, 0.0058), (0.017, 0.020, 0.025)))
+p.set(Base_Color=p.mix(p.ramp(grit, (0.35, 0.0), (0.72, 1.0)), (0.0044, 0.0044, 0.0046), (0.019, 0.019, 0.020)))
 p.set(Roughness=p.sum("SUBTRACT", 0.88, p.sum("MULTIPLY", wet, 0.70)), Specular_IOR_Level=p.sum("ADD", 0.12, p.sum("MULTIPLY", wet, 0.38)))
 p.set(Coat_Weight=wet, Coat_Roughness=0.045, Coat_IOR=1.33)
 p.set(Normal=p.bump(grit, 0.0030, 1.0, p.bump(p.scan("snow_field_aerial", "height", 1.1, 0.6), 0.018, 1.0)))
 # dry, it is dull at every angle: a low sun must not gild it
-dull = p.node("ShaderNodeBsdfDiffuse", p.mix(p.ramp(grit, (0.35, 0.0), (0.72, 1.0)), (0.018, 0.0200, 0.0240), (0.100, 0.110, 0.130)), 1.0)
+dull = p.node("ShaderNodeBsdfDiffuse", p.mix(p.ramp(grit, (0.35, 0.0), (0.72, 1.0)), (0.012, 0.0118, 0.0116), (0.150, 0.143, 0.134)), 1.0)
 both = p.node("ShaderNodeMixShader", p.ramp(p.sum("ADD", wet, p.sum("MULTIPLY", patch, 0.30)), (0.12, 0.0), (0.72, 1.0)), dull.outputs[0], p.body.outputs[0])
 p.put(both.outputs[0], next(n for n in p.t.nodes if n.type == "OUTPUT_MATERIAL").inputs[0])
 sand.data.materials.append(p.m)
@@ -136,13 +136,13 @@ a = 1.5 * 14 ** r.uniform(size=9000)  # crumbs of it, from a nut to a fist, wher
 c = r.uniform(-1, 1, 9000) * (a * 0.7 + 0.6)
 some = w.lay(smooth, c + 3, a * 1.6 + 8, 6.5, 0.2, 2.0) + 0.10 * r.normal(size=9000) > 0.10
 size = np.clip(0.007 + 0.009 * r.pareto(1.3, 9000), 0, 0.12)
-kit.scatter("crumbs", [k.copy() for k in kinds], np.stack([c, a, dug(c, a) - 0.1 * size], -1)[some], size[some], [1] * 10, 0.5)
+kit.scatter("crumbs", [k.copy() for k in kinds], np.stack([c, a, dug(c, a) - r.uniform(0.05, 0.42, 9000) * size], -1)[some], size[some], [1] * 10, 0.5)
 for k in range(10):
     mine = near[near[:, 4] == k]
     for a, c, size, turn, _ in mine:
         o = kinds[k].copy()
         link(o)
-        o.location, o.rotation_euler, o.scale = (a, c, float(dug(np.array([a]), np.array([c]))[0]) - 0.07 * size), (r.normal(0, 0.10), r.normal(0, 0.10), turn), (size,) * 3
+        o.location, o.rotation_euler, o.scale = (a, c, float(dug(np.array([a]), np.array([c]))[0]) - r.uniform(0.05, 0.22) * size), (r.normal(0, 0.22), r.normal(0, 0.22), turn), (size,) * 3
 
 # ---- the sea, just beyond: low, slow, drawing back, with a lace of foam where it ends
 w.still_water(EYE, 9000, (0.0, 0.010, 0.014), 9.0)
@@ -183,10 +183,12 @@ if light == "night":
 else:
     kit.sky("belfast_sunset_puresky", 9, 3.6, 4.0, (1, 0.88, 0.74), 0.13)
     w.one_sun(16.0)
-    w.deepen_sky(0.55)  # the page's camera adds the colour
+    for lamp in [o for o in bpy.data.objects if o.type == "LIGHT"]:
+        lamp.visible_glossy = False  # the sky's own glow lies on the water, broad and soft, no white bar
+    w.deepen_sky(0.42)  # the page's camera adds the colour
     w.air(20000, (0.40, 0.37, 0.42), (0.72, 0.50, 0.40), 9, mirrored=True)
 scene = bpy.context.scene
 scene.cycles.sample_clamp_indirect, scene.cycles.max_bounces, scene.cycles.transmission_bounces = 5, 14, 12
-w.focus(6.0, 0.0035)
+w.focus(5.2, 0.011)
 w.strip()
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")

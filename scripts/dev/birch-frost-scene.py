@@ -88,13 +88,13 @@ def bark():
     around, up, thick = p.number("around"), p.number("up"), p.number("wide")
     at = p.node("ShaderNodeCombineXYZ", p.sum("MULTIPLY", p.node("ShaderNodeMath", around, operation="SINE").outputs[0], thick), p.sum("MULTIPLY", p.node("ShaderNodeMath", around, operation="COSINE").outputs[0], thick), up).outputs[0]
     wide = lambda a, b, scale, detail, rough=0.6: p.node("ShaderNodeTexNoise", p.node("ShaderNodeMapping", at, None, None, (a, a, b)).outputs[0], None, scale, detail, rough).outputs[0]  # noqa: E731
-    lines = p.ramp(wide(5.0, 95.0, 1.0, 3.0), (0.60, 0.0), (0.66, 1.0))  # the pores, long and thin, lying across
+    lines = p.ramp(wide(5.0, 95.0, 1.0, 3.0), (0.55, 0.0), (0.62, 1.0))  # the pores, long and thin, lying across
     band = p.ramp(wide(1.0, 7.0, 1.0, 4.0), (0.45, 0.0), (0.62, 1.0))  # many of them here, hardly one there
     lines = p.sum("MULTIPLY", lines, p.sum("ADD", 0.25, p.sum("MULTIPLY", band, 0.75)))
     torn = wide(4.5, 2.2, 1.6, 7.0, 0.7)  # black where the bark has split
-    split = p.ramp(p.sum("ADD", torn, p.ramp(up, (0.0, 0.26), (2.2, 0.0))), (0.64, 0.0), (0.70, 1.0))
+    split = p.ramp(p.sum("ADD", torn, p.ramp(up, (0.0, 0.26), (2.2, 0.0))), (0.59, 0.0), (0.65, 1.0))
     peel = wide(2.2, 16.0, 1.0, 6.0)
-    c = p.mix(p.ramp(peel, (0.35, 0.0), (0.70, 1.0)), (0.66, 0.63, 0.59), (0.47, 0.40, 0.34))
+    c = p.mix(p.ramp(peel, (0.35, 0.0), (0.70, 1.0)), (0.66, 0.645, 0.62), (0.42, 0.37, 0.33))
     c = p.mix(p.sum("MULTIPLY", lines, 0.85), c, (0.055, 0.042, 0.036))
     c = p.mix(p.sum("MULTIPLY", split, 0.95), c, p.mix(torn, (0.012, 0.011, 0.011), (0.060, 0.054, 0.050)))
     side = p.node("ShaderNodeMath", p.sum("SUBTRACT", around, 2.4), operation="COSINE").outputs[0]
@@ -150,10 +150,11 @@ free = (np.abs(c - path(a)) > 1.6 + 0.06 * a) & (w.lay(smooth, c + 3, a, 17, 0.6
 kit.scatter("under", under, np.stack([c, a, on(c, a) - 0.05], -1)[free], r.uniform(0.3, 0.8, free.sum()), [1] * 5, 0.06)
 blades = kit.grab("grass_medium_01", [f"grass_medium_01_{n}_LOD1" for n in ("tall_a", "tall_b", "tall_c")])
 for o in blades:
+    o.data.attributes.new("snow", "FLOAT", "POINT").data.foreach_set("value", np.full(len(o.data.vertices), 0.54, "f4"))
     for m in o.data.materials:
         if m and not m.get("white"):
             m["white"] = True
-            w.whiten(w.Paint("", m), 0.80, (0.44, 0.38, 0.27), dark=0.8)
+            w.whiten(w.Paint("", m), None, (0.50, 0.44, 0.34), dark=0.6)
 a = 2.6 * 12 ** r.uniform(size=5200)
 c = r.uniform(-1, 1, 5200) * (a * 0.66 + 0.6)
 free = (np.abs(c - path(a)) > 0.7) & (w.lay(smooth, c, a + 8, 6.0, 0.6) > 0.10)
