@@ -1,6 +1,7 @@
 /* Tall rocks in the sea off a wild beach and their mirror on the wet sand (scripts/dev/sea-stacks-scene.py). The waves
  * are real ones, filmed, and laid into this sea (scripts/dev/sea-stacks-film.py); the mask is where the film shows. Here
  * are the shiver of the mirror on the sand, the wind in the firs, and the sea air between the rocks. */
+import { eveningOf } from "@/lib/places/evening";
 import { loadPlate } from "@/lib/places/plate";
 
 const shader = /* glsl */ `
@@ -27,4 +28,22 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
 }
 `;
 
-export const load = loadPlate("sea-stacks", { shader, drift: [0.09, 0.08, 0.03] });
+const EVENING = eveningOf({
+  band: [0.24, 0.12, 0.06],
+  above: [0.036, 0.034, 0.05],
+  at: 0,
+  thick: 0.075,
+  high: 0.35,
+  side: 0.05,
+  land: [0.34, 0.3, 0.34],
+  own: 0.4,
+  snow: [0, 0, 0],
+  water: 0.8,
+  where: "level",
+  filmed: true,
+});
+
+export const load = loadPlate("sea-stacks", {
+  shader: shader + EVENING,
+  drift: [0.09, 0.08, 0.03],
+});

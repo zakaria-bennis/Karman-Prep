@@ -1,6 +1,7 @@
 /* Umbrella thorns in dry grass before Kilimanjaro, late in the day (scripts/dev/savanna-scene.py).
  * Wind: the way the clouds go (plate.json, sky.ts); gentle, 3.5 m/s: grass in waves. */
 import { OPEN_LAND } from "@/lib/places/meadows";
+import { eveningOf } from "@/lib/places/evening";
 import { loadPlate } from "@/lib/places/plate";
 
 const shader = /* glsl */ `
@@ -17,7 +18,19 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
 }
 `;
 
+const EVENING = eveningOf({
+  band: [0.23, 0.08, 0.02],
+  above: [0.034, 0.024, 0.034],
+  at: 0,
+  thick: 0.1,
+  high: 0.4,
+  side: -0.15,
+  land: [0.4, 0.33, 0.31],
+  own: 0.4,
+  snow: [0.05, 0.02, 0.014],
+});
+
 export const load = loadPlate("savanna", {
-  shader: OPEN_LAND + shader,
+  shader: OPEN_LAND + shader + EVENING,
   drift: [0.06, 0.04, 0.02],
 });

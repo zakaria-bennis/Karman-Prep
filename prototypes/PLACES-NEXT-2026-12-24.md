@@ -31,6 +31,9 @@ its day and its night. There are 45 days in the portal now, so **75 more**. Afte
   warm lamps in a village, first light in a gray sea, rain. Dark enough that white words stand on it, and never the space
   look. The light must be true for the place and the hour. In a second pass, a navy night may become one of these too: its
   land is there already, only the light is drawn again.
+  Or it is laid over the moonlit night live, without a new drawing: `evening.ts`, a sky with a band of colour, lit clouds, dark
+  land, the glow in the water. Seven places have it (see `sea-stacks/scene.ts`). It suits open land that looks toward its
+  sky; it does not suit pale ground close up, where it shows up what is set on it.
 - Vary the camera: from above, from the water's surface, under leaves, close to one plant, looking out of a cave.
 - At a glance it is nowhere we have been.
 

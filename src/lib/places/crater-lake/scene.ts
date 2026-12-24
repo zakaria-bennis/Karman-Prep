@@ -1,5 +1,6 @@
 /* Lake Rotomahana, its island and the split volcano Tarawera, by day and under the moon (scripts/dev/crater-lake-scene.py). */
 import { WATER } from "@/lib/places/lake/water";
+import { eveningOf } from "@/lib/places/evening";
 import { loadPlate } from "@/lib/places/plate";
 
 const shader =
@@ -20,4 +21,20 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
 }
 `;
 
-export const load = loadPlate("crater-lake", { shader, drift: [0.12, 0.08, 0.05] });
+const EVENING = eveningOf({
+  band: [0.19, 0.088, 0.036],
+  above: [0.026, 0.03, 0.05],
+  at: 0,
+  thick: 0.075,
+  high: 0.4,
+  side: -0.35,
+  land: [0.5, 0.44, 0.48],
+  own: 0.55,
+  snow: [0, 0, 0],
+  water: 0.9,
+});
+
+export const load = loadPlate("crater-lake", {
+  shader: shader + EVENING,
+  drift: [0.12, 0.08, 0.05],
+});
