@@ -46,7 +46,7 @@ z += steep * shattered * m.craggy(m.crags(smooth=45), side, ahead, z, ((240, 2.6
 dips = np.clip(m.hollow(land, side, ahead, 36) / 8, -1, 1) * np.clip((ahead - 3300) / 900, 0, 1)
 turf = m.sheet("land", side, ahead, z, [("steep", steep), ("dips", 0.5 + 0.5 * dips), ("plain", np.clip((4200 - ahead) / 900, 0, 1)), ("near", np.clip(1.5 - ahead / 1300, 0, 1)), ("blot", np.clip(0.5 + 0.28 * m.over(blot, side, ahead, 1900) + 0.16 * m.over(small, side, ahead, 420), 0, 1))])
 p = m.Paint("land")
-c = p.tone(p.seen(land), 0.505, 0.95, 0.80)
+c = p.tone(p.seen(land), 0.497, 0.70, 0.76)
 crack, coarse, fine = p.relief("marble_cliff_05", 62, 0.4), p.relief("marble_cliff_05", 210, 1.1), p.relief("marble_cliff_05", 23, 1.9)
 both = p.sum("ADD", p.sum("MULTIPLY", crack, 0.40), p.sum("ADD", p.sum("MULTIPLY", coarse, 0.28), p.sum("MULTIPLY", fine, 0.32)))
 bright = p.node("ShaderNodeRGBToBW", c).outputs[0]
