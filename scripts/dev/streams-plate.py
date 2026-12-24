@@ -25,6 +25,7 @@ PLACES = {
     "forest-stream": {"view": (1.55, -4.5, 29.0), "map": (-4.6, 0.2, 0.0175), "spray": "photo", "behind": 7.0, "open": 0.084, "middle": 1.45, "dim": 0.5, "balance": (1.05, 1.0, 0.87), "calm": [(0.55, 0.76, 0.76, 0.86)], "bright": (3.3, 1.9), "stars": (47.5, 150, 5.5, 0.045, -24)},
     "reed-pond": {"view": (1.55, 0.5, 31.0), "still": True, "open": 0.07, "bright": (1.7, 1.2), "stars": (52.5, 230, 21, 0.045, -38)},
     "moss-garden": {"view": (1.35, -3.5, 29.0), "still": True, "open": 0.08, "middle": 0.5, "bright": (1.7, 1.5), "stars": (35.0, 95, 20, 0.045, -40)},
+    "stone-terraces": {"view": (2.3, -9.0, 31.0), "still": 9, "open": 0.08, "bright": (1.3, 1.4), "stars": (32.7, 0, 21, 0.045, -50)},
     "waterfall-pool": {"view": (1.6, 6.5, 31.0), "map": (-8.0, 1.0, 0.02), "lip": 7.6, "spray": "photo", "behind": 11.5, "open": 0.13, "middle": 1.5, "sheet": 0.64, "moss": 0.55, "wets": 0.6, "balance": (1.10, 1.0, 0.86), "fall": {"middle": 1.1, "wide": 0.62, "shutter": 0.10, "thick": 0.35}, "bright": (1.6, 1.6), "stars": (45.0, 20, 1, 0.045, -75)},
     "boulder-creek": {"view": (2.5, 0.5, 32.0), "map": (-7.0, 0.6, 0.055 / 3), "spray": "photo", "behind": 5.5, "open": 0.08, "bright": (1.3, 1.2), "stars": (37.86, 152, 17.5, 0.045, 75)},
     "autumn-brook": {"view": (0.95, 3.0, 31.0), "map": (-5.5, 1.0, 0.0175), "open": 0.065, "bright": (1.5, 1.3), "stars": (44.0, 95, 2.5, 0.045, 27)},
@@ -103,7 +104,8 @@ def main(name, folder):
     mask = np.clip(sway, 0, 1) * 0.4 * np.clip((40 - far) / 25, 0, 1)
     across = down = np.zeros((h, w), "f4")
     if s.get("still"):  # a pond: a mirror, with no current
-        pool = gaussian_filter(((np.abs(where[..., 2]) < 0.006) & ~sky & (leaf < 0.3)).astype("f4"), 0.8)
+        flat = np.abs(where[..., 2]) < 0.006 if s["still"] is True else np.abs(index - s["still"]) < 0.5
+        pool = gaussian_filter((flat & ~sky & (leaf < 0.3)).astype("f4"), 0.8)
         mask = np.where(pool > 0.5, 0.5, mask * (1 - pool))
     if "map" in s:
         files = [f"{KEPT}/{f}" for f in os.listdir(KEPT) if f.startswith(name + "-") and f.count("-") == name.count("-") + 2]
