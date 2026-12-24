@@ -32,7 +32,7 @@ kit, smooth, rng, patches = h.kit, h.smooth, h.rng, h.patches
 light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:6])
 fine = width > 1500
 PITCH, HALF = -5.0, 27.0
-WHERE, LOOKS = (492607.0, 4249035.0), 330.0  # where the camera stands (UTM 10 north) and which way it looks
+WHERE, LOOKS = (492607.0, 4249035.0), 318.0  # where the camera stands (UTM 10 north) and which way it looks
 scene = kit.start()
 
 
@@ -69,7 +69,7 @@ def at(x, y, order=3):
 EYE = round(float(at(np.array([0.0]), np.array([0.0]))[0]) + 2.0, 2)
 print("eye", EYE, flush=True)
 k = 1 if fine else 2
-Y, U = np.meshgrid(np.concatenate([np.linspace(1.0, 24, 500 // k), np.geomspace(24.1, 2300, 1900 // k)]), np.linspace(-1, 1, 1900 // k), indexing="ij")
+Y, U = np.meshgrid(np.concatenate([np.linspace(1.0, 24, 500 // k), np.geomspace(24.1, 2300, 1900 // k)]), np.linspace(-1, 1, 1500 // k), indexing="ij")
 X = U * (Y * 0.60 + 2.5)
 Z = at(X, Y)
 points = np.stack([X, Y, Z], -1).astype("f4")
@@ -84,7 +84,7 @@ q = points + n * (rock * bare * (1 - inner) - 1.5 * inner)[..., None]  # the car
 q[..., 2] += turf * (1 - bare) * (1 - inner) * smooth(2, 7, Z)
 worn = smooth(1.0, 1.7, patches(X, Y, 16, 8) + 1.1 * smooth(0.93, 0.80, lie)) * (1 - bare)  # where the turf thins to earth
 ground = coast.sheet("land", *(q[..., a] for a in range(3)), bare=bare, worn=worn, tide=np.clip(Z / 40, 0, 1))
-p = coast.Paint("land", dots=2048)
+p = coast.Paint("land", dots=1024)
 grass = p.mix(0.5, p.scan("aerial_grass_rock", "diff", 5.3, 0.3), p.scan("aerial_grass_rock", "diff", 23, 1.2))
 grass = p.mix(1.0, grass, p.mix(p.ramp(p.scan("aerial_grass_rock", "disp", 61, 0.8), 0.35, 0.65), (0.36, 0.52, 0.22), (0.62, 0.62, 0.30)), "MULTIPLY")
 earth = p.tone(p.scan("gravelly_sand", "diff", 2.3), 0.9, 0.62)
@@ -109,7 +109,7 @@ WEST, SOUTH, WIDE, LONG_ = -75, 2, 175, 238
 mx, my = np.meshgrid(np.arange(WIDE) + WEST + 0.5, np.arange(LONG_) + SOUTH + 0.5)
 near_land = at(mx, my).astype("f4")
 near_land = np.where(np.hypot(mx - 1, my) < 8, near_land - 1.5, near_land)  # where one stands is turf
-v, faces = importlib.import_module("sea-stacks-rock").carve("coast", 0.25 if fine else 0.4, 0.8, near_land)
+v, faces = importlib.import_module("sea-stacks-rock").carve("coast", 0.3 if fine else 0.4, 0.8, near_land)
 v = v + np.array([WEST + WIDE / 2, SOUTH + LONG_ / 2, 0], "f4")
 edge = np.minimum.reduce([v[:, 0] - WEST, WEST + WIDE - v[:, 0], v[:, 1] - SOUTH, SOUTH + LONG_ - v[:, 1]])
 m_ = faces[(edge[faces].min(1) > 1.5) & (v[faces][:, :, 2].max(1) > -1.5) & (np.hypot(v[faces][:, :, 0].mean(1) - 1, v[faces][:, :, 1].mean(1)) > 7)]
@@ -223,15 +223,15 @@ bush = kit.grab("searsia_lucida", [f"searsia_lucida_{j}_LOD1" for j in "abcdef"]
 h.recolour(bush, 0.85, 0.75, (0.95, 1.0, 0.75))
 open_ = lambda metres, seed, more=0.0: lambda x, y: np.clip(0.55 + more + 0.45 * patches(x, y, metres, seed), 0, 1)  # noqa: E731
 strew("turf", blades + gold, [3] * len(blades) + [1] * len(gold), 1.2, 26, 0.075, 0.7, 1.45, open_(3.5, 41, 0.6), flat_=0.7)
-strew("turf underfoot", blades + gold, [3] * len(blades) + [1] * len(gold), 0.8, 9, 0.042, 0.55, 1.1, lambda x, y: 0 * x + 0.9, flat_=0.6)
+strew("turf underfoot", blades + gold, [3] * len(blades) + [1] * len(gold), 0.8, 9, 0.042, 0.55, 1.1, lambda x, y: 0 * x + 0.95, flat_=0.25)
 strew("tall grass", tall, [1] * 3, 1.4, 40, 0.32, 0.7, 1.5, open_(5, 42, -0.25))
 strew("tufts", blades + gold, [2] * len(blades) + [1] * len(gold), 26, 190, 0.42, 1.0, 2.2, open_(14, 43))
 strew("bushes", bush, [1] * 6, 14, 700, 3.4, 0.35, 1.1, open_(45, 44, -0.35), flat_=0.6)
 poppies = kit.grab("flower_gazania", [f"flower_gazania_{j}_LOD1" for j in "abcdefgh"])
 daisies = kit.grab("flower_ursinia", [f"flower_ursinia_{j}_LOD1" for j in "abcde"])
 blue = kit.grab("flower_heliophila", [f"flower_heliophila_{j}_LOD1" for j in ("small", "medium", "large")])
-strew("orange flowers", poppies, [1] * 8, 1.6, 45, 0.16, 0.45, 0.85, open_(4.5, 45, -0.25), flat_=0.8)
-strew("yellow flowers", daisies, [1] * 5, 1.6, 70, 0.22, 0.9, 1.8, open_(7, 46, -0.25), flat_=0.8)
+strew("orange flowers", poppies, [1] * 8, 3.2, 45, 0.10, 0.4, 0.85, open_(4.5, 45, -0.25), flat_=0.8)
+strew("yellow flowers", daisies, [1] * 5, 2.6, 70, 0.14, 0.7, 1.5, open_(7, 46, -0.25), flat_=0.8)
 strew("blue flowers", blue, [1] * 3, 3, 40, 0.20, 0.4, 0.7, open_(5, 47, -0.25), flat_=0.8)
 
 # ---- the sea
@@ -240,15 +240,18 @@ gx, gy = np.meshgrid(np.arange(sea.WEST, sea.EAST, sea.CELL) + sea.CELL / 2, np.
 shore = np.stack([gx, gy, at(gx, gy, 1)], -1).reshape(-1, 3).astype("f4")
 swell = np.concatenate([sea.waves(((92, 0.20), (64, 0.13)), (0.80, -0.35), wind=0.022, longest=9.0), sea.waves(((41, 0.07), (27, 0.04)), (0.55, -0.8), wind=0.006, longest=14.0)])
 look = dict(shallow=(0.020, 0.13, 0.12), deep=(0.008, 0.060, 0.090), body=0.20, thick=0.5, airy=(0.30, 0.46, 0.45))
-water = Water([shore[shore[:, 2] > -0.6]], EYE, HALF, [0.0], swell, (-90, 40, 40, 260), kit.ASSETS, not fine, down=30, foam=dict(strong=3.4, reach=5.5, fade=0.20, churn=1.6), fine=(0.05, 0.12), look=look)
+water = Water([shore[shore[:, 2] > -0.6]], EYE, HALF, [0.0], swell, (-90, 40, 40, 260), kit.ASSETS, not fine, down=30, foam=dict(strong=3.4, reach=5.5, fade=0.20, churn=1.6), fine=(0.08, 0.20), look=look)
 
 if light == "night":
-    coast.sky("belfast_sunset_puresky", 12, 4, 0.10, (1, 0.50, 0.24), 0.075, 40.0, (1.0, 0.80, 1.16), 1.12)
-    coast.sun(11, 3.5)
+    coast.sky("belfast_sunset_puresky", 22, 4, 0.10, (1, 0.50, 0.24), 0.075, 40.0, (1.0, 0.80, 1.16), 1.12)
+    coast.sun(21, 3.5)
     coast.graze(52, 9, 1.1, (1, 0.55, 0.42))
     bpy.data.objects["sun"].visible_transmission = False
 else:
     coast.sky("kloofendal_48d_partly_cloudy_puresky", 96, 30, 7.5, (1, 0.87, 0.68), 0.62, 14.0)
     coast.sun(92, 27)
+for img in bpy.data.images:  # the great scans stand far off: they need no more than this
+    if img.size[0] > 4096 and "puresky" not in img.name:
+        img.scale(2048, 2048)
 scene.view_layers[0].use_pass_object_index = True
 coast.photograph(out, width, height, samples, EYE, PITCH, HALF)  # both with their own sky: the night here is a dusk
