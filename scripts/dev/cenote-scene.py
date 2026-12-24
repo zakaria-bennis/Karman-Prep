@@ -26,7 +26,7 @@ spec.loader.exec_module(walls)
 light, out, width, height, samples = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:6])
 fine = float(os.environ.get("FINE", "1"))
 EYE, PITCH, HALF = 2.3, 10.5, 40.0
-CX, CY, RX, RY = 0.0, 18.0, 17.0, 18.5  # the wall's foot
+CX, CY, RX, RY = 0.0, 14.8, 17.0, 18.5  # the wall's foot
 TOP = 18.5  # how high the rim is over the water
 SUN = (62.0, 63.0)  # left of the view, and high: scene.ts has them too
 ROUND = 112.0
@@ -95,14 +95,14 @@ def half(y):
     return np.maximum(0.9, 18.4 * np.sqrt(np.clip(1 - ((np.asarray(y, float) - CY) / 20.0) ** 2, 0, 1)))
 
 
-pool = stream.Stream(lambda y: CX + 0 * np.asarray(y, float), half, lambda y: 1.4 + 5.0 * np.exp(-(((np.asarray(y) - 21) / 9.5) ** 2)), 0.0, 19, (-1.5, 38.5), (TONE, DEEP))
+pool = stream.Stream(lambda y: CX + 0 * np.asarray(y, float), half, lambda y: 1.4 + 5.0 * np.exp(-(((np.asarray(y) - 18) / 9.5) ** 2)), 0.0, 19, (-4.5, 35.3), (TONE, DEEP))
 pool.floor("ganges_river_pebbles", 3.4, 20, (int(1200 / fine), int(300 / fine), int(1000 / fine)))
 pool.water(rng, 19, 20, (int(1100 / fine), int(300 / fine), int(1000 / fine)), strong=0.10, spread=1.6)
 big = [wet(f"namaqualand_boulder_0{k}", [f"namaqualand_boulder_0{k}_LOD1"], (TONE[0], 0.7, 1.1))[0] for k in (2, 3, 4, 5, 6)] + wet("boulder_01", ["boulder_01_LOD1"], (TONE[0], 0.7, 1.1))
 # what fell from the roof lies in a heap under the opening, most of it drowned
 n = 150
 a, r = rng.uniform(0, math.tau, n), 7.5 * np.sqrt(rng.random(n))
-x, y = -5.5 + r * np.cos(a), 22.5 + 0.8 * r * np.sin(a)
+x, y = -5.5 + r * np.cos(a), 19.5 + 0.8 * r * np.sin(a)
 z = pool.bed(x, y) + np.maximum(0, 1 - r / 7.5) * 4.6
 kit.scatter("fallen", big, np.stack([x, y, z - 0.3], -1), 0.7 * (3.2 ** (rng.random(n) ** 1.6)), [1] * 6, 0.4)
 n = 60
@@ -144,6 +144,8 @@ for t0 in np.concatenate([rng.uniform(20, ROUND - 20, 46), rng.uniform(38, 74, 2
     many = int(4 + 26 * rng.random() ** 2)
     long_ = min(TOP + 0.4, 4 + 15 * rng.random() ** 0.8)
     root = bell.bend(1, np.array([t0]), np.array([TOP - 0.2]), np.array([rng.uniform(0.2, 1.4)]))[0]
+    if root[1] < 7:  # none before the eye
+        continue
     for _ in range(many):
         length = long_ * rng.uniform(0.45, 1.0)
         k = np.linspace(0, 1, 26)
@@ -191,7 +193,7 @@ kind = rng.integers(0, 4, len(at))
 for k, tree in enumerate(trees):
     kit.scatter(f"jungle {k}", [tree], at[kind == k], rng.uniform(6, 13, (kind == k).sum()) / tall[k], [1], 0.16)
 spots = np.concatenate(bell.found)
-spots = spots[(spots[:, 2] > 1.0) & (spots[:, 2] < TOP - 1)]
+spots = spots[(spots[:, 2] > 1.0) & (spots[:, 2] < TOP - 1) & (np.hypot(spots[:, 0], spots[:, 1]) > 9)]
 clump = pool.rough(spots[:, 0] + spots[:, 2] * 0.6, spots[:, 1], 6)
 spots = spots[rng.random(len(spots)) < np.clip(0.10 + 0.5 * clump, 0.0, 0.8) * min(1, 9000 / len(spots))]
 luck = rng.random(len(spots))

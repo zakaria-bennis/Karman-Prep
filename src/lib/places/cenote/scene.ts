@@ -8,7 +8,7 @@ const shader =
   /* glsl */ `
 // toward the sun, and the opening it comes through: cenote-scene.py has them too
 const vec3 SUN = vec3(-.4009, .2131, .8910);
-const vec3 ROOF = vec3(0., 18., 18.5);
+const vec3 ROOF = vec3(0., 14.8, 18.5);
 float wet(vec2 at) { return smoothstep(.62, .95, mask(at)); }
 float rest() { return smoothstep(0., 6., uTime); }
 // rings from drops: each place in turn, its own time apart
@@ -16,7 +16,7 @@ vec2 rings(vec2 p) {
   vec2 s = vec2(0.);
   for (int i = 0; i < 5; i++) {
     float n = float(i), every = 9. + 2.3 * n, t = uTime + 4.1 * n, turn = floor(t / every), age = t - turn * every;
-    vec2 c = vec2(-7. + 14. * fract(sin(turn * 12.9 + n * 78.2) * 437.5), 8. + 15. * fract(sin(turn * 39.3 + n * 11.1) * 217.3));
+    vec2 c = vec2(-7. + 14. * fract(sin(turn * 12.9 + n * 78.2) * 437.5), 7. + 13. * fract(sin(turn * 39.3 + n * 11.1) * 217.3));
     vec2 d = p - c;
     float r = length(d), front = age * .75;
     s += d / max(r, .05) * sin((r - front) * 11.) * exp(-abs(r - front) * 2.6) * exp(-age * .55) * smoothstep(0., .25, age);
