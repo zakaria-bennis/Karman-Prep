@@ -32,7 +32,7 @@ vec3 lamp(vec2 at, vec3 one, float k) {
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float land = 1. - step(50000., far);
   vec2 p = ground(dir, smoothFar(at), .5);
-  light *= 1. - land * shadows(p, 9.) * mix(.14, .24, uLight) * smoothstep(40., 160., far);
+  light *= 1. - land * shadows(p, 9.) * .24 * uLight * smoothstep(40., 160., far);
   light = desertAir(light, at, dir, 60000.);
   if (uLight < 1. && at.y > .5 && at.y < .8) {
     vec3 glow = lamp(at, vec3(.1099, .6706, .035), 0.) + lamp(at, vec3(.2846, .6234, .022), 1.) + lamp(at, vec3(.3021, .6269, .026), 2.)

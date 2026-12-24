@@ -30,8 +30,8 @@ vec2 breeze(vec2 at, float far, float reach) {
   if (near <= 0.) return at;
   float gust = noise(vec2(at.x * .35 - windward() * uTime * .021, uTime * .0045)) - .5;
   float small = noise(at * vec2(2.2, 3.1) + vec2(uTime * .031, uTime * .017)) - .5;
-  float beat = sin(uTime * 1.7 + at.x * 70. + at.y * 40.) * (.5 + gust);
-  return at + near * vec2(gust * .0040 + small * .0032 + beat * .00045, small * .0011);
+  float beat = sin(uTime * 5.2 + at.x * 70. + at.y * 40.) * (.5 + gust); // blades nod once a second
+  return at + near * vec2(gust * .0040 + small * .0032 + beat * .00034, small * .0011);
 }
 // how much a point stands up from a flat plain: 0 the bare ground, which no wind moves, nor the foot of a plant; 1 its top
 float tall(vec2 at) { return uEye + normalize(look(at)).z * NEAR * exp(texture(uDepth, at).r * log(FAR / NEAR)); } // in metres

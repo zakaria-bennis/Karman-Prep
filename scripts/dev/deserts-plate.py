@@ -120,6 +120,13 @@ if dusk:
     photo, *numbers = dusk.split(":")
     shift = np.array([*map(float, numbers.pop().split(","))], "f4") if "," in numbers[-1] else 1
     camera.night_sky = lambda w, h, pitch, half, *_: calm(photographed(photo, w, h, pitch, half, *map(float, numbers)) * shift, night_air)
+    if by_moon != 1:  # the last light lies on everything alike: pale sand takes no more colour from it than the trees on it do
+        with OpenEXR.File(night) as whole:
+            header, channels = whole.header(), {k: v.pixels.copy() for k, v in whole.channels().items()}
+        key = next(k for k in channels if "Combined" in k)
+        channels[key][..., :3] = calm(channels[key][..., :3].astype("f4"), by_moon)
+        night = f"{folder}/both-night.exr"
+        OpenEXR.File(header, channels).write(night)
 elif by_moon != 1:  # moonlight is hard: bright where it falls, and only a little blue in what it does not reach
     with OpenEXR.File(night) as whole:
         header, channels = whole.header(), {k: v.pixels.copy() for k, v in whole.channels().items()}

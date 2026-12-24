@@ -17,7 +17,7 @@ vec3 moon(vec3 dir) {
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float land = 1. - step(50000., far);
   vec2 p = ground(dir, smoothFar(at), .3);
-  light *= 1. - land * shadows(p, 9.) * mix(.18, .30, uLight) * smoothstep(20., 120., far);
+  light *= 1. - land * shadows(p, 9.) * .30 * uLight * smoothstep(20., 120., far);
   light = desertAir(light, at, dir, 60000.);
   if (uLight < 1.) {
     float share, one = exact(at, share);

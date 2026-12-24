@@ -21,7 +21,7 @@ float storm(vec3 dir) {
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float land = 1. - step(50000., far);
   vec2 p = ground(dir, smoothFar(at), .3);
-  light *= 1. - land * shadows(p, 8.) * mix(.10, .30, uLight) * smoothstep(20., 160., far);
+  light *= 1. - land * shadows(p, 8.) * .30 * uLight * smoothstep(20., 160., far);
   light = desertAir(light, at, dir, 110000.);
   if (uLight < 1.) {
     float share, one = exact(at, share), cloud = dot(light, vec3(.3, .5, .2));

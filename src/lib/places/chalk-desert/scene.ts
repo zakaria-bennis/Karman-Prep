@@ -8,7 +8,7 @@ vec2 stir(vec2 at, float far) { return at; } // nothing grows here
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float land = 1. - step(50000., far);
   vec2 p = ground(dir, smoothFar(at), .5);
-  light *= 1. - land * shadows(p, 14.) * mix(.08, .22, uLight) * smoothstep(20., 160., far);
+  light *= 1. - land * shadows(p, 14.) * .22 * uLight * smoothstep(20., 160., far);
   // the sand flies no higher than a knee: over the floor, never up a rock
   vec2 q = vec2(p.x * windward(), p.y);
   float low = 1. - smoothstep(.25, .9, tall(at));
