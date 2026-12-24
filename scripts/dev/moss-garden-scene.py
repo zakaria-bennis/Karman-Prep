@@ -34,8 +34,8 @@ def outside(x, y):
 
 def ground(x, y):
     d = outside(x, y)
-    swell = 0.26 * smooth(0.2, 2.5, d) * (1 + mid(x + 9, y)) + 0.35 * smooth(1, 7, d) * (1 + 0.8 * big(x, y + 5))
-    return -0.75 * smooth(0.10, -1.4, d) + 0.10 * smooth(-0.1, 0.25, d) + swell + 0.02 * small(x + 3, y) + 2.6 * smooth(6, 34, d)
+    swell = 0.26 * smooth(0.2, 2.5, d) * (1 + mid(x + 9, y)) * smooth(26, 8, d) + 0.32 * smooth(1, 7, d) * (1 + 0.5 * big(x, y + 5))
+    return -0.75 * smooth(0.10, -1.4, d) + 0.10 * smooth(-0.1, 0.25, d) + swell + 0.02 * small(x + 3, y) + 11 * smooth(7, 60, d)
 
 
 rocks = s.Rocks()
@@ -64,7 +64,7 @@ for a in np.linspace(0, math.tau, 150, endpoint=False):
 # stepping stones, worn flat, going round the water to the lantern
 PATH = [(1.05, 2.5), (1.55, 3.1), (1.85, 3.85), (2.45, 4.45), (2.75, 5.2), (3.35, 5.8), (3.75, 6.55), (4.4, 7.1), (4.75, 7.9)]
 for k, (x, y) in enumerate(PATH):
-    stone(x, y, rng.uniform(0.50, 0.64), rng.uniform(0, 6.3), 0.16, (2, 5, 0, 4)[k % 4], 0.30)
+    stone(x, y, rng.uniform(0.50, 0.64), rng.uniform(0, 6.3), -0.10, (2, 5, 0, 4)[k % 4], 0.30)
 
 CELL, X0, Y0 = 0.05, -8.0, 1.0
 gy, gx = np.meshgrid(Y0 + np.arange(340) * CELL, X0 + np.arange(340) * CELL, indexing="ij")
@@ -79,7 +79,7 @@ z = ground(x, y) + smooth(30, 8, y) * (1 - bed) * (s.lay(moss_scan, x, y, 0.8) -
 land = s.sheet("land", x, y, z, [("bed", bed), ("wild", 0.6 * mid(x + 9, y) + 0.5 * big(x, y + 5))])
 p = s.Paint("land")
 green = p.mix(0.5, p.scan("Moss003", "diff", 0.8), p.scan("Ground037", "diff", 1.7, 0.7))
-green = p.mix(1.0, green, (0.62, 0.60, 0.42, 1), "MULTIPLY")
+green = p.mix(1.0, green, (0.36, 0.50, 0.20, 1), "MULTIPLY")
 p.put(p.mix(p.step(p.number("bed"), 0.4, 0.8), green, p.tone(p.scan("ganges_river_pebbles", "diff", 1.4), 0.5, 0.10)), p.body.inputs["Base Color"])
 p.body.inputs["Roughness"].default_value = 0.92
 p.put(p.bump(p.scan("Moss003", "disp", 0.8), 0.02, 0.8), p.body.inputs["Normal"])
@@ -152,10 +152,10 @@ steps = np.array(PATH)
 def free(x, y):
     """Not on a stepping stone, nor under the lantern."""
     near = np.min([np.hypot(x - a, y - b) for a, b in PATH], 0)
-    return (near > 0.27) & (np.hypot(x - LX, y - LY) > 0.30) & (outside(x, y) > 0.03)
+    return (near > 0.31) & (np.hypot(x - LX, y - LY) > 0.30) & (outside(x, y) > 0.03)
 
 
-x, y = s.sow(230000, 1.9, 13, 0.62, 0.8, 1.0)
+x, y = s.sow(330000, 1.9, 26, 0.62, 0.8, 0.8)
 cushion, tuft = s.Wander(0.7, 31), s.Wander(0.14, 32)
 ok = free(x, y) & (cushion(x, y) + 0.6 * tuft(x, y) > -1.3)
 x, y = x[ok], y[ok]
@@ -164,18 +164,18 @@ strands = s.tinted(kit.grab("moss_01", names), (0.70, 0.90), (0.62, 0.92), (0.47
 s.plant("floor moss", s.tufts(strands, 30, 0.05, 10, 6), x, y, ground(x, y) + 0.016 * tuft(x, y) + 0.012 * cushion(x, y) - 0.004, 0.8, 1.9, None, 0.12)
 rocks.moss("moss", 500000, 12.5, level, (0.8, 1.8), -0.1)
 ferns = s.leaves(s.tinted(kit.grab("fern_02", [f"fern_02_{k}" for k in "abcd"]), (0.65, 0.9), (0.5, 0.9), (0.465, 0.495)))
-x, y = s.sow(2600, 2.6, 40, 0.68, 1.2)
-ok = free(x, y) & (outside(x, y) > 0.25) & (mid(x + 70, y) > 0.35 - 0.5 * smooth(9, 16, y))
+x, y = s.sow(6500, 2.6, 45, 0.68, 1.2, 0.7)
+ok = free(x, y) & (outside(x, y) > 0.25) & (mid(x + 70, y) > 0.35 - 0.8 * smooth(9, 15, y))
 s.plant("ferns", ferns, x[ok], y[ok], ground(x[ok], y[ok]) - 0.03, 0.35, 0.95, None, 0.2)
-bush = s.leaves(s.tinted(kit.grab("shrub_04", [f"shrub_04_{k}_LOD0" for k in "abcd"]), (0.6, 0.85), (0.4, 0.7), (0.475, 0.50)))
-x, y = s.sow(2600, 10.5, 60, 0.7, 2, 0.4)
+bush = s.leaves(s.tinted(kit.grab("shrub_04", [f"shrub_04_{k}_LOD0" for k in "abcd"]), (0.7, 0.95), (0.28, 0.5), (0.475, 0.50)))
+x, y = s.sow(5200, 10.8, 70, 0.7, 2, 0.3)
 ok = (outside(x, y) > 1.2) & (big(x + 60, y) > -0.35)
 s.plant("bushes", bush, x[ok], y[ok], ground(x[ok], y[ok]) - 0.04, 0.8, 1.9, None, 0.1)
 
 # ---- maples over it, dark firs behind
 trees = m_.Maples(ground)
 for x, y, size, k, turn in (
-    (-4.6, 8.8, 2.1, m_.RED, 0.4), (4.9, 9.3, 2.2, m_.ORANGE, 2.2), (0.6, 14.6, 2.3, m_.RED, 4.0), (-6.4, 14.0, 2.6, m_.GOLD, 1.2), (6.6, 14.8, 2.5, m_.RED, 5.2),
+    (-4.6, 8.8, 2.1, m_.RED, 0.4), (4.9, 9.3, 2.2, m_.ORANGE, 2.2), (0.6, 14.6, 2.3, m_.RED, 4.0), (-9.0, 13.0, 2.6, m_.GOLD, 1.2), (6.6, 14.8, 2.5, m_.RED, 5.2),
     (-2.6, 18.5, 2.5, m_.ORANGE, 3.0), (3.2, 20.0, 2.6, m_.YELLOW, 5.0), (-10.0, 20.0, 2.8, m_.RED, 1.0), (10.5, 21.0, 2.7, m_.GOLD, 2.0), (-4.3, 3.4, 2.1, m_.ORANGE, 2.6),
 ):  # fmt: skip
     trees.at(x, y, size, k, turn)
@@ -183,13 +183,17 @@ n = 60
 x, y = rng.uniform(-34, 34, n), rng.uniform(23, 60, n)
 trees.grove(x, y, 2.2, 3.2, (0.35, 0.30, 0.20, 0.15))
 firs = kit.grab("fir_tree_01", [f"fir_tree_01_{k}_LOD1" for k in "bc"])
-n = 900
-x, y = rng.uniform(-80, 80, n), rng.uniform(26, 120, n)
+n = 1500
+x, y = rng.uniform(-80, 80, n), rng.uniform(24, 120, n)
 s.plant("firs", firs, x, y, ground(x, y) - 0.4, 0.75, 1.35, None, 0.03)
 
+young = kit.grab("fir_sapling_medium", [f"fir_sapling_medium_{k}_LOD1" for k in "abc"])
+x, y = rng.uniform(-60, 60, 800), rng.uniform(19, 75, 800)
+s.plant("young", young, x, y, ground(x, y) - 0.1, 0.35, 1.1, None, 0.05)
+
 # ---- their leaves: a few on the moss and the stones, some drifting on the pond
-WORN = (0.95, 0.80, 0.68)
-fallen = s.cut_leaves("LeafSet028", 0.075, 0.5, colour=WORN) + s.cut_leaves("LeafSet027", 0.080, 0.5, colour=(1.0, 0.70, 0.60))
+WORN = (1.0, 0.62, 0.50)
+fallen = s.cut_leaves("LeafSet028", 0.075, 0.5, colour=WORN) + s.cut_leaves("LeafSet027", 0.080, 0.5, colour=(1.0, 0.52, 0.42))
 tops = s.Map("tops", (rocks.over(ground(gx, gy), X0, Y0, CELL),), X0, Y0, CELL)
 x, y = s.sow(15000, 1.8, 17, 0.66, 1.2)
 inside = (x > X0 + 0.1) & (x < X0 + 339 * CELL) & (y < Y0 + 338 * CELL)
@@ -204,7 +208,7 @@ s.plant("afloat", fallen, x[ok], y[ok], np.full(ok.sum(), 0.006), 0.6, 1.0, None
 s.focus(6.8, 7.0)
 s.light_up(
     light,
-    ("kloofendal_43d_clear_puresky", SUN, 40, 13.0, (1, 0.87, 0.72), 2.4),
+    ("kloofendal_43d_clear_puresky", SUN, 50, 16.0, (1, 0.88, 0.74), 2.8),
     ("qwantani_moonrise_puresky", MOON, 42, 7.0, (1, 1, 1), 0.55),
 )
 kit.render(out, width, height, samples, EYE, PITCH, HALF, clear=light == "night")
