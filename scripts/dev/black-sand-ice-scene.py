@@ -39,9 +39,9 @@ y, across = np.meshgrid(np.geomspace(0.5, 70, int(1100 * fine)), np.linspace(-1,
 x = across * (y * 0.72 + 1.2)
 # x, y, size, turn, kind: set by hand near by, then strewn
 near = [(1.75, 4.6, 1.15, 0.4, 0), (-2.3, 6.2, 0.85, 2.0, 1), (-0.55, 9.5, 0.62, 1.1, 2), (3.9, 9.0, 0.95, 4.0, 3), (-5.6, 11.5, 1.35, 0.9, 4), (0.95, 3.0, 0.20, 0.3, 5), (-1.15, 3.6, 0.27, 2.6, 6), (2.7, 6.9, 0.33, 5.0, 7)]
-for k in range(120):
+for k in range(190):
     a = 5.0 * 9.0 ** r.uniform()
-    near.append((r.uniform(-1, 1) * a * 0.68, a, np.clip(0.07 + 0.10 * r.pareto(1.3), 0, 1.2), r.uniform(0, 6.3), int(r.integers(0, 10))))
+    near.append((r.uniform(-1, 1) * a * 0.68, a, np.clip(0.045 + 0.085 * r.pareto(1.25), 0, 1.2), r.uniform(0, 6.3), int(r.integers(0, 10))))
 
 
 def dug(x, y):
@@ -64,6 +64,10 @@ p.set(Base_Color=p.mix(p.ramp(grit, (0.35, 0.0), (0.72, 1.0)), (0.0040, 0.0046, 
 p.set(Roughness=p.sum("SUBTRACT", 0.88, p.sum("MULTIPLY", wet, 0.70)), Specular_IOR_Level=p.sum("ADD", 0.12, p.sum("MULTIPLY", wet, 0.38)))
 p.set(Coat_Weight=wet, Coat_Roughness=0.045, Coat_IOR=1.33)
 p.set(Normal=p.bump(grit, 0.0012, 0.9))
+# dry, it is dull at every angle: a low sun must not gild it
+dull = p.node("ShaderNodeBsdfDiffuse", p.mix(p.ramp(grit, (0.35, 0.0), (0.72, 1.0)), (0.0040, 0.0046, 0.0058), (0.022, 0.025, 0.031)), 1.0)
+both = p.node("ShaderNodeMixShader", p.ramp(wet, (0.05, 0.0), (0.75, 1.0)), dull.outputs[0], p.body.outputs[0])
+p.put(both.outputs[0], next(n for n in p.t.nodes if n.type == "OUTPUT_MATERIAL").inputs[0])
 sand.data.materials.append(p.m)
 stones = [o for a in ("boulder_01", "namaqualand_boulder_02", "namaqualand_boulder_03", "namaqualand_boulder_04") for o in w.stones(a, 0.0)]
 for o in stones:
@@ -94,7 +98,7 @@ def clear_ice():
     p.set(Roughness=p.sum("ADD", 0.035, p.sum("MULTIPLY", milk, 0.40)))
     p.set(Subsurface_Weight=p.sum("MULTIPLY", milk, 0.7), Subsurface_Scale=0.10)
     p.body.inputs["Subsurface Radius"].default_value = (0.5, 0.85, 1.0)
-    p.set(Normal=p.bump(fine_, 0.010, 0.55))
+    p.set(Normal=p.bump(fine_, 0.004, 0.4))
     inside = p.node("ShaderNodeVolumeAbsorption", (0.52, 0.86, 0.95, 1), 1.1)  # the longer the way, the bluer
     p.put(inside.outputs[0], next(n for n in p.t.nodes if n.type == "OUTPUT_MATERIAL").inputs[1])
     return p.m
