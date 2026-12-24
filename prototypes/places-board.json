@@ -120,6 +120,18 @@
     "blue-iceberg": [
       88,
       72
+    ],
+    "autumn-wood": [
+      93,
+      80
+    ],
+    "reed-pond": [
+      93,
+      93
+    ],
+    "island-lake": [
+      93,
+      93
     ]
   },
   "passed": [],
@@ -131,16 +143,15 @@
     "flower-meadow",
     "green-hills",
     "coast",
-    "reed-pond",
     "autumn-brook",
-    "canyon-pool"
+    "canyon-pool",
+    "meadow-tarn"
   ],
   "new": [
     "slot canyon",
     "boulder creek",
     "green headland",
     "fern gully",
-    "autumn wood",
     "blossoming orchard",
     "mossy wood",
     "black beach",
@@ -163,7 +174,12 @@
     "stone pillars in mist",
     "rice terraces",
     "tulip fields",
-    "water lily lake"
+    "water lily lake",
+    "cypress swamp",
+    "pink salt lake",
+    "jungle river from above",
+    "coral island",
+    "lava coast"
   ],
   "ideas": 73
 }
