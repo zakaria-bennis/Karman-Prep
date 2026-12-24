@@ -88,7 +88,9 @@ dry = p.sum("MULTIPLY", p.ramp(tread, (0.36, 1.0), (0.44, 0.0)), p.ramp(wide, (0
 grass = p.mix(p.sum("MULTIPLY", dry, 0.45), grass, (0.250, 0.205, 0.070, 1))
 # a thin wash of mustard, a little orange, on the sunny shoulders; no head can be told apart there, only colour in the grass
 for key, colour, much in (("poppies", (0.46, 0.190, 0.022), 0.34), ("mustard", (0.42, 0.340, 0.040), 0.48)):
-    where = p.sum("MULTIPLY", p.ramp(p.number(key), (0.0, 0.0), (0.75, 1.0)), p.ramp(p.sum("ADD", p.sum("MULTIPLY", tufts, 0.5), p.sum("MULTIPLY", clumps, 0.5)), (0.40, 0.25), (0.62, 1.0)))
+    # they stand where the damp stays, in patches with a torn edge that follow the slope, never in clouds
+    torn = p.sum("ADD", p.sum("MULTIPLY", p.sum("SUBTRACT", tread, 0.5), 1.7), p.sum("ADD", p.sum("MULTIPLY", p.sum("SUBTRACT", clumps, 0.5), 1.4), p.sum("MULTIPLY", p.sum("SUBTRACT", tufts, 0.5), 1.1)))
+    where = p.sum("MULTIPLY", p.ramp(p.sum("ADD", p.number(key), torn), (0.34, 0.0), (0.42, 1.0)), p.sum("MULTIPLY", p.ramp(p.number(key), (0.02, 0.0), (0.12, 1.0)), p.ramp(tufts, (0.38, 0.45), (0.60, 1.0))))
     grass = p.mix(p.sum("MULTIPLY", where, much), grass, (*colour, 1))
 bare = p.sum("ADD", p.number("steep"), p.sum("ADD", p.sum("MULTIPLY", p.sum("SUBTRACT", p.relief("marble_cliff_05", 48, 0.7), 0.5), 0.7), p.sum("ADD", p.sum("MULTIPLY", p.sum("SUBTRACT", clumps, 0.5), 1.5), p.sum("MULTIPLY", p.sum("SUBTRACT", tufts, 0.5), 1.8))))
 slip = p.ramp(bare, (0.75, 0.0), (1.75, 0.80))  # grass thins out into it, tuft by tuft
@@ -149,7 +151,12 @@ ok = rng.uniform(size=len(x)) < want
 x, y = x[ok], y[ok]
 ok = m.seen(x, y, ground, EYE, 13, 2) & (rng.uniform(size=len(x)) < np.clip(1.3 - y / 9000, 0, 1))
 x, y = x[ok][:60000], y[ok][:60000]
-tall = np.clip(rng.lognormal(np.log(8.0), 0.30, len(x)), 3.5, 15)
+# thickets of young ones in the ravines; on the open slopes a few old ones, as wide as they are high
+thick = wooded(x, y)
+tall = np.where(thick > 0.35, np.clip(rng.lognormal(np.log(5.6), 0.36, len(x)), 2.2, 12), np.clip(rng.lognormal(np.log(10.5), 0.24, len(x)), 6, 17))
+gone = rng.uniform(size=len(x)) < 0.02
+m.spread("dead oaks", kit.grab("dead_quiver_branch_01", ["dead_quiver_branch_01"]), x[gone], y[gone], ground, tall[gone] / 0.60, None, 0.2, 0.0, 0.12)
+x, y, tall = x[~gone], y[~gone], tall[~gone]
 for k in range(2):  # each crown twice, turned: a living oak has more leaves than its scan
     m.spread(f"oaks {k}", oaks, x + k * 0.5, y, ground, tall / 4.6 * (1 - 0.12 * k), [5, 4, 1.2], 0.4, 0.0, 0.07)
 under = kit.grab("searsia_lucida", [f"searsia_lucida_{k}_LOD2" for k in "abc"]) + kit.grab("searsia_burchellii", ["searsia_burchellii_medium_LOD2"])
