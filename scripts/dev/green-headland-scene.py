@@ -70,10 +70,10 @@ def ledges(x, y, z, p, n):
 
 
 p = h.true_rock("cliff", (0.130, 0.108, 0.086), (0.255, 0.215, 0.170), (0.285, 0.185, 0.108), (0.34, 0.298, 0.243), stains=0.8, scale=0.22)
-turf = p.tone(p.mix(0.5, p.scan("aerial_grass_rock", "diff", 22, 0.3), p.scan("aerial_grass_rock", "diff", 85, 1.3)), 0.78, 0.27, (0.88, 1.0, 0.60))
+turf = p.tone(p.mix(0.5, p.scan("aerial_grass_rock", "diff", 22, 0.3), p.scan("aerial_grass_rock", "diff", 85, 1.3)), 1.05, 0.25, (0.70, 1.0, 0.44))
 turf = p.mix(p.ramp(p.noise(38, 7, 0.65, 40), 0.42, 0.66, 0.0, 0.55), turf, p.tone(turf, 0.7, 1.25, (1.0, 0.90, 0.66)))
 photo, there = p.above(land)
-turf = p.mix(p.sum("MULTIPLY", 0.40, there), turf, p.tone(photo, 1.3, 0.62, (0.80, 1.0, 0.56)))
+turf = p.mix(p.sum("MULTIPLY", 0.40, there), turf, p.tone(photo, 1.5, 0.58, (0.66, 1.0, 0.44)))
 # where the cliff eases there is bare crumbling earth, in the colours it has from the air
 worn = p.mix(1.0, p.tone(photo, 1.05, 0.58), p.ramp(p.noise(1.8, 8, 0.72, 42), 0.28, 0.70, 0.60, 1.25), "MULTIPLY")
 earth = p.mix(p.sum("MULTIPLY", there, p.ramp(p.number("steep"), 0.42, 0.24)), p.colour, worn)
@@ -98,7 +98,7 @@ rocks = np.stack([X, Y, Z], -1).reshape(-1, 3)
 waves = sea.waves(((105, 0.32), (74, 0.20), (48, 0.10)), (-0.55, 0.62), wind=0.027, longest=22)
 high = EYE + land.foot
 water = Water([rocks[rocks[:, 2] > -2].astype("f4")], high, HALF, [2.0], waves, (-120, 230, 160, 800), kit.ASSETS, down=36, foam=dict(strong=3.2, reach=6.5, fade=0.07, churn=1.7), fine=(0.16 * h.fine, 0.45 * h.fine),
-              look=dict(shallow=(0.020, 0.105, 0.110), deep=(0.008, 0.042, 0.078)))
+              look=dict(shallow=(0.018, 0.215, 0.200), deep=(0.005, 0.082, 0.124)))
 
 
 def lace(water):
@@ -130,16 +130,16 @@ water.mesh.update()
 # ---- the path's edge: deep grass, a few flowers and stones
 h.ground(land, "turf", 130, HALF, "aerial_grass_rock", 11, (0.95, 0.28), (0.74, 1.0, 0.50), 0.3)
 blades = h.grasses()
-h.recolour(blades, 0.95, 1.5, (0.90, 1.0, 0.62))
+h.recolour(blades, 1.15, 1.45, (0.76, 1.0, 0.46))
 deep = lambda x, y, z: np.clip(0.88 + 0.25 * patches(x, y, 5, 9) + 0.12 * patches(x, y, 19, 10), 0.1, 1)  # noqa: E731
 h.grow(land, "grass", blades, [1] * len(blades), 2.0, 50, 0.12, 0.7, 1.6, HALF, EYE, deep, 0.4, 0.03, 0.16)
 far = h.grasses()
-h.recolour(far, 0.9, 1.9, (1.0, 1.0, 0.60))
+h.recolour(far, 1.1, 1.7, (0.80, 1.0, 0.44))
 h.grow(land, "grass far", far, [1] * len(far), 36, 170, 0.17, 1.1, 2.2, HALF, EYE, lambda x, y, z: np.clip(0.62 + 0.38 * patches(x, y, 5, 17) + 0.2 * patches(x, y, 21, 10), 0.04, 1), 0.5, 0.03, 0.14)
 h.grow(land, "grass farther", far, [1] * len(far), 170, 460, 0.32, 1.9, 3.2, HALF, EYE, lambda x, y, z: deep(x, y, z) * smooth(14, 34, land.above(z)) * (1 - smooth(1.15, 1.5, steep(x, y))), 0.8, 0.08, 0.14)
 # knee-high straw tussocks and low scrub, thinning to bare turf: what makes a cliff's edge ragged from afar
 straw = [o for o in h.whole("grass_medium_01") if "tall" in o.name] + [o for o in h.whole("grass_medium_02") if o.name.split(".")[0][-1] in "de"]
-h.recolour(straw, 0.75, 2.3, (1.0, 0.92, 0.58))
+h.recolour(straw, 0.95, 2.0, (0.92, 1.0, 0.50))
 rough = lambda x, y, z: np.clip(0.34 + 0.40 * patches(x, y, 8, 14) + 0.20 * patches(x, y, 31, 15), 0, 0.95)  # noqa: E731
 h.grow(land, "tussocks", straw, [1, 1, 1, 2, 2], 14, 200, 0.50, 1.8, 3.6, HALF, EYE, rough, 0.9, 0.06, 0.2)
 h.grow(land, "tall tussocks", straw, [1, 1, 1, 2, 2], 42, 130, 0.62, 2.8, 4.4, HALF, EYE, lambda x, y, z: rough(x, y, z) * 0.75, 1.2, 0.08, 0.22)
@@ -148,6 +148,13 @@ h.recolour(scrub, 0.8, 0.85, (0.80, 1.0, 0.66))
 h.grow(land, "scrub", scrub, [1] * len(scrub), 24, 420, 1.3, 0.8, 2.2, HALF, EYE, lambda x, y, z: smooth(0.5, 1.7, patches(x, y, 17, 16)) * 0.8 * smooth(14, 34, land.above(z)), 0.9, 0.08, 0.12)
 flowers = h.whole("dandelion_01")
 h.grow(land, "flowers", flowers, [1] * len(flowers), 2.5, 45, 0.55, 0.9, 1.7, HALF, EYE, lambda x, y, z: smooth(0.2, 1.4, patches(x, y, 9, 11)) * 0.8, 0.4, 0.01, 0.1)
+# sea pinks and bluebells in drifts along the edge
+for name, plant, apart, seed, low, high in (("bluebells", "periwinkle_plant", 0.36, 61, 0.6, 1.2), ("poppies", "flower_ursinia", 0.55, 62, 1.0, 1.9)):
+    kinds = h.whole(plant)
+    h.recolour(kinds, 0.95, 1.05, (0.92, 0.92, 1.0) if name == "bluebells" else (1, 1, 1))
+    where = lambda x, y, z, seed=seed: smooth(0.25, 1.3, patches(x, y, 11, seed) + 0.5 * patches(x, y, 34, seed + 5)) * 0.9  # noqa: E731
+    h.grow(land, name, kinds, [1] * len(kinds), 2.5, 60, apart, low, high, HALF, EYE, where, 0.4, 0.02, 0.1)
+    h.grow(land, name + " far", kinds, [1] * len(kinds), 60, 190, apart * 2.2, 1.7 * low, 1.7 * high, HALF, EYE, where, 0.4, 0.03, 0.1)
 stones = h.boulders(0.35, 0.36, (1.0, 0.95, 0.86))
 h.grow(land, "stones", stones, [1] * len(stones), 6, 210, 3.0, 0.3, 1.3, HALF, EYE, lambda x, y, z: smooth(-0.1, 1.6, patches(x, y, 24, 12)) * 0.6, 1, 0.24, 0.4)
 
