@@ -187,7 +187,7 @@ const CACTUS: Lesson = {
       at: {
         lit: ["many", "one"],
         fill: "Likewise,",
-        classes: { D: "continuing: similar case" },
+        classes: { D: "continuing: similarity" },
       },
     },
   },
@@ -210,14 +210,14 @@ const CACTUS: Lesson = {
     },
     {
       lead: "Choose between the two continuing transitions",
-      say: "“Likewise” adds a separate, similar case, while “for example” gives one case of a general statement. The saguaro cactus is one of the “many desert plants,” not a separate case, so “for example” is correct.",
+      say: "“Likewise” adds a separate, similar case, while “for example” narrows the scope from a general statement to one case. The passage narrows from “many desert plants” to one of those plants, the saguaro cactus, so “for example” is correct.",
       lit: ["many", "one"],
       fill: "For example,",
       out: ["A", "C", "D"],
-      classes: { B: "continuing: example", D: "continuing: similar case" },
+      classes: { B: "continuing: scope narrowing", D: "continuing: similarity" },
     },
   ],
-  next: "When “for example” and “likewise” are both left, check whether the second sentence gives one case of the first sentence or a separate, similar case.",
+  next: "When “for example” and “likewise” are both left, check whether the second sentence narrows the scope of the first sentence or adds a separate, similar case.",
   meanings: {
     "However,": "Used to introduce an idea that goes against the one before.",
     "For example,": "Used to introduce one case of a general statement.",
