@@ -125,6 +125,7 @@ const data = {
   now: board.now.map(entry),
   next: PLACE_NAMES.filter((n) => !done.includes(n) && !board.now.includes(n)).map(entry),
   fresh: board.new,
+  ideas: board.ideas,
 };
 const json = JSON.stringify(data).replaceAll("<", "\\u003c");
 writeFileSync(
