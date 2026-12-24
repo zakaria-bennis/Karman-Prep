@@ -21,8 +21,9 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   light = carried(light, at, 1.3);
   float beam = noise(vec2(at.x * 1.7 - at.y * .9 + uTime * .0016, uTime * .0023)) - .5;
   light *= 1. + beam * mix(.52, .22, uLight) * smoothstep(5., 16., far);
-  // wet rock in the shade is gray: the camera's full colours would paint it blue
-  light = mix(vec3(dot(light, vec3(.2126, .7152, .0722))), light, mix(.80, .60, uLight));
+  // wet rock in the shade is gray: the camera's full colours would paint it blue. The moss and the pool keep theirs
+  float gray = dot(light, vec3(.2126, .7152, .0722)), cool = smoothstep(-.10, .12, (light.b - light.g) / (gray + .004));
+  light = mix(vec3(gray), light, mix(mix(.90, .68, cool), mix(.80, .42, cool), uLight));
   light = spray(light, at, vec2(.592, .820), .22, mix(vec3(.022, .028, .036), vec3(.40, .45, .46), uLight));
   return light;
 }

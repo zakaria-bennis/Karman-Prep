@@ -28,8 +28,9 @@ vec2 stir(vec2 at, float far) {
 vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float w = wet(at);
   light = mix(light, mix(vec3(.012, .019, .030), vec3(.42, .46, .50), uLight), w * breath(at, far) * .04);
-  // so much green is strong already: the camera's full colours would make them a postcard
-  light = mix(vec3(dot(light, vec3(.2126, .7152, .0722))), light, mix(.85, .60, uLight) * (1. - .28 * w * uLight));
+  // wet rock in the shade is gray: the camera's full colours would paint it blue. The leaves keep theirs, the pool most
+  float gray = dot(light, vec3(.2126, .7152, .0722)), cool = smoothstep(-.10, .12, (light.b - light.g) / (gray + .004));
+  light = mix(vec3(gray), light, mix(mix(.85, .65, cool), mix(.76 - .24 * w, .42, cool), uLight));
   light = spray(light, at, vec2(.424, .800), .30, mix(vec3(.020, .026, .034), vec3(.42, .47, .47), uLight));
   light = fireflies(light, at, vec4(.08, .52, .92, .84));
   return airlight(light, dir, min(far, 400.), 9000., mix(vec3(.008, .010, .014), vec3(.50, .54, .58), uLight));
