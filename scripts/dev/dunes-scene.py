@@ -56,15 +56,15 @@ lee = np.clip(np.cos(down - way) * 2, 0, 1) * np.clip((steep - 22) / 6, 0, 1)
 ripple = np.clip((34 - steep) / 5, 0, 1) * (1 - 0.92 * lee) * np.clip(0.9 + 0.2 * patch, 0.7, 1.15)
 # behind the dunes the Sangre de Cristo mountains rise: rock and dry grass, wooded in the hollows
 e, n = land.spot(x, y)
-mountain = np.clip((n - 4186200 + 0.9 * (e - 451400)) / 900 + 0.45 + 0.6 * patch + 0.45 * again, 0, 1) * np.clip((e - 451000) / 300, 0, 1)
+mountain = np.clip((n - 4186200 + 0.9 * (e - 451400)) / 900 + 1.5 + 0.6 * patch + 0.45 * again, 0, 1) * np.clip((e - 451000) / 300, 0, 1)
 # how far a spot lies below what is round it: redder in the hollows, paler on the crests
 ring = [land.at(x + 22 * np.cos(a), y + 22 * np.sin(a)) for a in np.arange(6) * np.pi / 3]
 hollow = np.clip(0.5 + (np.mean(ring, 0) - land.at(x, y)) / 3.2, 0, 1)
 del ring
 # where grass and brush hold the sand, it piles up at their feet and trails off behind them
 r = np.random.default_rng(14)
-WIND = 1.05  # the way the wind blows, turned from straight right; the ripples lie across it
-keep = tufts[(r.uniform(size=len(tufts)) < 0.42) & (tufts[:, 1] > 60)]
+WIND = 0.35  # the way the wind blows, turned from straight right; the ripples lie across it, and across the low sun
+keep = tufts[(r.uniform(size=len(tufts)) < 0.20) & (tufts[:, 1] > 60)]
 i = np.repeat(np.arange(len(keep)), r.integers(1, 4, len(keep)))
 bushes = keep[i] + r.normal(0, 3.2, (len(i), 2))
 girth = 0.5 + 2.3 * r.uniform(size=len(bushes)) ** 1.9
@@ -85,8 +85,8 @@ kind, broader = soft_(np.clip(0.5 + patch * 1.4, 0, 1), 0.30, 0.70), soft_(np.cl
 grown = importlib.import_module("deserts-ripples").height
 close = np.searchsorted(ahead, 52)
 nx, ny = x[:close], y[:close]
-raised = (1 - kind[:close]) * 0.010 * grown("fine", nx, ny, WIND - 0.07) + kind[:close] * 0.0155 * grown("plain", nx, ny, WIND, (3.0, 7.0))
-raised = raised * (1 - broader[:close]) + broader[:close] * 0.030 * grown("broad", nx, ny, WIND + 0.10, (11.0, 2.0))
+raised = (1 - kind[:close]) * 0.012 * grown("fine", nx, ny, WIND - 0.07) + kind[:close] * 0.019 * grown("plain", nx, ny, WIND, (3.0, 7.0))
+raised = raised * (1 - broader[:close]) + broader[:close] * 0.036 * grown("broad", nx, ny, WIND + 0.10, (11.0, 2.0))
 solid = np.clip((52 - ny) / 12, 0, 1)
 z[:close] += raised * solid * ripple[:close]
 flat = ripple.copy()
@@ -133,9 +133,9 @@ brush = importlib.import_module("deserts-brush")
 kinds = brush.grow("blackbrush", 5, seed=2) + brush.grow("rabbitbrush", 6, seed=5) + brush.grow("skeleton", 3, seed=4) + brush.grow("ricegrass", 6, seed=3)
 top = land.at(*bushes.T) + crests.lift(*bushes.T) + 0.30 * girth
 kit.scatter("brush", kinds, np.c_[bushes, top], girth, [0.3] * 5 + [1.2] * 6 + [1.0] * 3 + [2.6] * 6, 0.18)
-i = np.repeat(np.arange(len(bushes)), r.integers(0, 8, len(bushes)))
+i = np.repeat(np.arange(len(bushes)), r.integers(0, 4, len(bushes)))
 by = bushes[i] + r.normal(0, 1.5, (len(i), 2)) * girth[i, None]
-kit.scatter("tufts", brush.grow("ricegrass", 8, seed=8) + brush.grow("snakeweed", 4, seed=3), np.c_[by, land.at(*by.T) + crests.lift(*by.T) - 0.03], r.uniform(0.6, 1.9, len(i)), [1] * 12, 0.28)
+kit.scatter("tufts", brush.grow("ricegrass", 8, seed=8) + brush.grow("snakeweed", 4, seed=3), np.c_[by, land.at(*by.T) + crests.lift(*by.T) - 0.03], r.uniform(1.0, 2.2, len(i)), [1] * 12, 0.28)
 print(len(bushes), "bushes", flush=True)
 
 firs = kit.grab("fir_tree_01", [f"fir_tree_01_{k}_LOD2" for k in "abc"])
