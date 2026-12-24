@@ -5,7 +5,7 @@ along the branches; sword ferns, sorrel and a fallen trunk below. By night the m
         dry_branches_medium_01 kloofendal_misty_morning_puresky
     (and from ambientCG, 2K-JPG, unpacked beside them: LeafSet010 011)
     python scripts/dev/maple-rainforest-scene.py day /tmp/day.exr 2560 1600 192      (then night, edges and where)
-    python scripts/dev/woods-kit.py /tmp/day.exr 1.6 0.0013 150 /tmp/edges.exr      (and the night: the air again, clean at every edge)
+    python scripts/dev/woods-kit.py /tmp/day.exr 1.6 0.0011 150 /tmp/edges.exr      (and the night: the air again, clean at every edge)
 """
 import importlib.util
 import os
@@ -61,19 +61,19 @@ close = [woods.put(woods.again(maples[k]), x, y, float(land(x, y)) - 0.08, turn,
 p = trees.apart(near, (-85, 85, 33, 150), 500, 7.5, lambda x, y: float(abs(x) < y * 0.75 + 8))
 kit.scatter("far maples", maples, np.stack([p[:, 0], p[:, 1], land(p[:, 0], p[:, 1]) - 0.1], -1), rng.uniform(0.8, 1.2, len(p)), [1] * 4, 0.04)
 firs = kit.grab("fir_tree_01", [f"fir_tree_01_{k}_LOD2" for k in "abc"])
-q = np.stack([rng.uniform(-90, 90, 330), rng.uniform(40, 165, 330)], -1)
-kit.scatter("spruces", firs, np.stack([q[:, 0], q[:, 1], land(q[:, 0], q[:, 1]) - 0.3], -1), rng.uniform(1.0, 2.0, 330), [1] * 3, 0.02)
+q = np.stack([rng.uniform(-90, 90, 900), rng.uniform(34, 165, 900)], -1)
+kit.scatter("spruces", firs, np.stack([q[:, 0], q[:, 1], land(q[:, 0], q[:, 1]) - 0.3], -1), rng.uniform(1.0, 2.3, 900), [1] * 3, 0.02)
 q = np.stack([rng.uniform(-40, 40, 26), rng.uniform(-30, 4, 26)], -1)
 q = q[(np.abs(q[:, 0]) > 5) | (q[:, 1] < -6)]
 kit.scatter("behind", maples, np.stack([q[:, 0], q[:, 1], land(q[:, 0], q[:, 1]) - 0.1], -1), rng.uniform(0.8, 1.2, len(q)), [1] * 4, 0.04)
 
 short, plump = trees.cushions(r, 3, 0.14, 1700, 1.2, 0.04), trees.cushions(r, 3, 0.13, 1700, 1.2, 0.10)
 gold = woods.turned(short + plump, "moss", 1.25, 1.0, (1.0, 0.92, 0.55), 0.3, 0.47)
-cover, hang = short + plump + gold, tropics.drapes(r, 10)
+cover, hang = short + plump + gold, tropics.drapes(r, 12, (0.35, 0.95))
 ferns = trees.fernery(np.random.default_rng(3), 18)
-trees.clothe("moss on boughs", close, cover, 60000, r, (-0.1, -0.2, 0.9), 0.0, (0.5, 1.2), 13.0)
-trees.clothe("moss round trunks", close, short + gold, 26000, r, (-0.2, -0.9, 0.2), -0.2, (0.4, 1.0), 6.0)
-trees.clothe("curtains", close, hang, 15000, r, (0, 0, -1), 0.45, (0.6, 1.5), 15.0)
+trees.clothe("moss on boughs", close, cover, 42000, r, (-0.1, -0.2, 0.9), 0.15, (0.35, 0.85), 13.0)
+trees.clothe("moss round trunks", close, short + gold, 12000, r, (-0.5, -0.6, 0.3), 0.15, (0.25, 0.65), 5.0, 0.6)
+trees.clothe("curtains", close, hang, 5200, r, (0, 0, -1), 0.6, (0.6, 1.2), 15.0)
 trees.clothe("ferns on boughs", close, ferns[:9], 700, r, (0, 0, 1), 0.35, (0.22, 0.5), 13.0)
 
 # below: sword ferns, sorrel, moss, last year's leaves, a fallen trunk
@@ -96,11 +96,11 @@ woods.grade("moss_01", 1.7, 0.95, (0.98, 1.0, 0.62))
 woods.grade("fern_02", 1.1, 0.95, (0.95, 1.0, 0.66), 0.45)
 woods.grade("twig", 0.75, 0.8, (0.9, 1.0, 0.85))
 
-AIR = (0.0013, (-90, 90, -20, 150, -3, 50), (1, 1, 1), 0.62)
+AIR = (0.0011, (-90, 90, -20, 150, -3, 50), (1, 1, 1), 0.62)
 if light == "night":
     woods.moonlit(28, 40)
 else:
-    kit.sky("kloofendal_misty_morning_puresky", 28, 40, 0.0, (1, 1, 1), 1.8)
+    kit.sky("kloofendal_misty_morning_puresky", 28, 40, 0.0, (1, 1, 1), 1.2)
     woods.lamp(28, 36, 95, (1, 0.86, 0.62), 0.5)
 woods.lens(HALF, 7.5, 2.8)
 woods.render(out, width, height, samples, EYE, PITCH, HALF, AIR, clear=light == "night")
