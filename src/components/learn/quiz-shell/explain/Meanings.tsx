@@ -26,6 +26,20 @@ const forms = (word: string): string[] => [
 
 type Spot = { key: string; word: string; means: string; box: Box; line: number };
 
+/** "Still" inside "still life", or "native" inside "non-native", belongs to the longer one. */
+const ownWords = (spots: Spot[]): Spot[] =>
+  spots.filter(
+    ({ key, box }) =>
+      !spots.some(
+        (o) =>
+          o.key !== key &&
+          o.box.width > box.width + 1 &&
+          Math.abs(o.box.top - box.top) < 4 &&
+          o.box.left <= box.left + 1 &&
+          o.box.left + o.box.width >= box.left + box.width - 1
+      )
+  );
+
 export function MeaningButtons({
   pane,
   meanings,
@@ -42,18 +56,24 @@ export function MeaningButtons({
     const el = pane();
     if (!el) return;
     setSpots(
-      meanings.flatMap(({ word, means }) => {
-        const found = (words: string, where: (typeof PLACES)[number]) =>
-          rangesOf(el, { in: where, words });
-        const words =
-          forms(plain(word)).find((f) => PLACES.some((where) => found(f, where).length)) ??
-          plain(word);
-        return PLACES.flatMap((where) => {
-          // a phrase that runs onto a second line is underlined on both
-          const boxes = linesOf(el, found(words, where));
-          return boxes.map((box, line) => ({ key: `${where}-${word}`, word, means, box, line }));
-        });
-      })
+      ownWords(
+        meanings.flatMap(({ word, means }) => {
+          // a word of the answer in the blank has the line of the answer under it, not one more; it can be
+          // tapped in the choice
+          const found = (words: string, where: (typeof PLACES)[number]) =>
+            rangesOf(el, { in: where, words }).filter(
+              (r) => !r.startContainer.parentElement?.closest("[data-blank-fill]")
+            );
+          const words =
+            forms(plain(word)).find((f) => PLACES.some((where) => found(f, where).length)) ??
+            plain(word);
+          return PLACES.flatMap((where) => {
+            // a phrase that runs onto a second line is underlined on both
+            const boxes = linesOf(el, found(words, where));
+            return boxes.map((box, line) => ({ key: `${where}-${word}`, word, means, box, line }));
+          });
+        })
+      )
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the pane is the same one for as long as this is
   }, [meanings, at]);

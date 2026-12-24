@@ -100,10 +100,24 @@ function renderTextWithBlanks(text: string, segKey: number, treatBlankWord: bool
             />
           );
         }
-        return s.value ? <Fragment key={key}>{printed(s.value)}</Fragment> : null;
+        if (!s.value) return null;
+        const after = segments[i - 1]?.isBlank && s.value.startsWith(" ");
+        return (
+          <Fragment key={key}>
+            {after && <SpaceAfterBlank />}
+            {printed(after ? s.value.slice(1) : s.value)}
+          </Fragment>
+        );
       })}
     </>
   );
+}
+
+/** The space after a blank. After an answer that ends with a dash it has no width: the other dash of the pair has
+ *  no space, either. It stays in the text, so that a student's highlights stay on the words they were put on. */
+function SpaceAfterBlank() {
+  const fill = useContext(BlankFillContext);
+  return fill?.text.endsWith("—") ? <span style={{ fontSize: 0 }}> </span> : " ";
 }
 
 /** One blank: a clean line, or the words an explanation puts there. */
