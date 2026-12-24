@@ -12,7 +12,7 @@ function curlyMarks(text: string): string {
 }
 
 const UNITS =
-  "(?:cubic |square )?(?:cm|mm|km|pC|(?:pico|nano|micro)[a-z]{3,8}s?|kWh|kW|MW|GW|(?:kilo|mega|giga|tera)watts?(?:-hours?)?|ft|kg|mg|mL|m|g|L|TeV|(?:centi|kilo|milli)?(?:meter|gram)s?|seconds?|minutes?|hours?|cups?|quarts?|units?|inch(?:es)?|pounds?|ounces?|miles?|feet|foot|yards?|acres?|values?)[²³]?(?![\\p{L}\\p{N}])";
+  "(?:cubic |square )?(?:cm|mm|km|pC|(?:pico|nano|micro)[a-z]{3,8}s?|kWh|kW|MW|GW|(?:kilo|mega|giga|tera)watts?(?:-hours?)?|ft|kg|mg|mL|m|g|L|TeV|(?:centi|kilo|milli)?(?:meter|gram)s?|seconds?|minutes?|hours?|cups?|quarts?|units?|inch(?:es)?|pounds?|ounces?|miles?|feet|foot|yards?|acres?|Ga|Ma|values?)[²³]?(?![\\p{L}\\p{N}])";
 const AFTER_NUMBER = new RegExp(`(?<=\\d) (?=${UNITS})`, "gu");
 /** " cm" right after a typeset number. */
 export const UNIT_AFTER = new RegExp(`^ ${UNITS}`, "u");
@@ -49,7 +49,7 @@ const wholeNames = (text: string): string =>
 /** Pieces that stay on one line although a browser may break them at their dash or hyphen: a dash stays with the
  *  word before it, and "x-intercept", "u-type", "U-238", "-ly", "24-ton" and "925–1125" are whole. */
 const KEPT =
-  /([^\s\u2014-]{1,18}\u2014|(?<![\p{L}\p{N}-])\p{Lu}{1,4}-\d+|(?<=^|[\s“"‘])-\p{Ll}+|(?<![\p{L}\p{N}-])(?:[a-zA-Z]|co)-\p{Ll}{1,9}(?![\p{L}-])|(?<![\d-])\d{2}-\d{2}-\d{2}(?![\d-])|(?<![\d.,-])\d{1,4}-\p{Ll}{2,9}(?![\p{L}-])|(?<![\d-])\d{3,4}[-\u2013]\d{2,4}(?![\d-]))/u;
+  /([^\s\u2014-]{1,18}\u2014|(?<![\p{L}\p{N}-])\p{Lu}{1,4}\d{0,2}-\d+[a-z]?|(?<=^|[\s“"‘])-\p{Ll}+|(?<![\p{L}\p{N}-])(?:[a-zA-Z]|co)-\p{Ll}{1,9}(?![\p{L}-])|(?<![\d-])\d{2}-\d{2}-\d{2}(?![\d-])|(?<![\d.,-])\d{1,4}-\p{Ll}{2,9}(?![\p{L}-])|(?<![\d-])\d{3,4}[-\u2013]\d{2,4}(?![\d-]))/u;
 export const keptPieces = (text: string): string[] => text.split(KEPT);
 
 export function printedMarks(text: string): string {

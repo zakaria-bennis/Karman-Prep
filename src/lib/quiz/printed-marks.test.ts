@@ -123,3 +123,8 @@ it("keeps a surname with the initials before it", () => {
   expect(printedMarks("P.F. MacNeilage")).toContain("P.F.\u00a0MacNeilage");
   expect(printedMarks("in the U.S. The law")).toContain("U.S.");
 });
+
+it("keeps the name of a planet whole", () => {
+  expect(keptPieces("the planet K2-18b orbits")).toContain("K2-18b");
+  expect(printedMarks("about 2.5 Ga ago")).toContain("2.5\u00a0Ga");
+});

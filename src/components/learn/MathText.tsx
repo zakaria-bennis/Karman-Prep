@@ -127,7 +127,11 @@ function Blank({ close, next }: { close: boolean; next: boolean }) {
           {fill.text
             .split(/(?:<i>|\[\[i\]\])(.*?)(?:<\/i>|\[\[\/i\]\])/)
             .map((piece, i) =>
-              i % 2 ? <i key={i}>{printedMarks(piece)}</i> : printedMarks(piece)
+              i % 2 ? (
+                <i key={i}>{printed(piece)}</i>
+              ) : (
+                <Fragment key={i}>{printed(piece)}</Fragment>
+              )
             )}
         </span>
         {next && " "}
