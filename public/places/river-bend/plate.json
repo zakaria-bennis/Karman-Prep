@@ -1,1 +1,1 @@
-{"eye": 1295.0, "pitch": -26.5, "half": 48.0, "width": 1920, "height": 1200, "top": {"day": 2.30516801905267, "night": 1.4565392322575605}, "camera": 2}
+{"eye": 1295.0, "pitch": -26.5, "half": 48.0, "width": 1920, "height": 1200, "top": {"day": 2.30516801905267, "night": 1.4565392322575605}, "camera": 2, "clouds": {"day": {"start": -64.19, "span": 180, "low": -0.46, "high": 9.24, "way": 1, "sky": "kloofendal_43d_clear_puresky"}, "night": {"start": -64.19, "span": 180, "low": -0.46, "high": 9.24, "way": 1, "sky": "qwantani_dusk_2_puresky"}}}

@@ -4,11 +4,6 @@
  */
 export const HEIGHTS = /* glsl */ `
 float isSky(float far) { return step(55000., far); }
-/** The photographed sky breathes sideways, too slowly to catch; the land's own edge stays put. */
-vec2 skyDrift(vec2 at, float size) {
-  float open = smoothstep(.975, .999, texture(uDepth, at).g);
-  return vec2(sin(uTime * .0071) + .5 * sin(uTime * .0173 + 1.), .25 * sin(uTime * .0113)) * open * size;
-}
 /** Wind in what grows close by: slow gusts that cross the picture, and a small quick shiver inside them. */
 vec2 wind(vec2 at, float far, float reach, float size) {
   float near = smoothstep(reach, reach * .2, far) * smoothstep(.5, .75, at.y);
