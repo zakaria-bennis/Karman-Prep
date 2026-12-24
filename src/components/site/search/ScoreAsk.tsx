@@ -2,7 +2,7 @@
 // The score box the college list and the country pages open with, and the two ways on from it: the
 // plan-finder, which is handed the score and the goal and never asks for them again, or the free practice
 // test for a student with no score yet.
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useSyncExternalStore, type ReactNode } from "react";
 import { Arrow } from "@/components/site/parts";
 import { ROUTES } from "@/components/site/routes";
 import { track } from "@/lib/analytics/client";
@@ -10,26 +10,42 @@ import { readScore, SCORE } from "@/lib/marketing/search/college-scores";
 import { handOver } from "@/lib/onboarding/from-page";
 import { readKnown } from "@/lib/onboarding/known";
 
-/** The score in the box. While one is half typed, everything measured against it waits on the last whole one. */
+/** The score in the box, one for the whole page: every section that measures something reads the same number.
+ *  While one is half typed, everything waits on the last whole one. `own` says the number is the visitor's,
+ *  not the one the page opened with. */
+type Held = { typed: string; score: number; own: boolean };
+const FIRST: Held = { typed: String(SCORE.start), score: SCORE.start, own: false };
+let held = FIRST;
+const watching = new Set<() => void>();
+const hold = (typed: string) => {
+  held = { typed, score: readScore(typed) ?? held.score, own: true };
+  watching.forEach((tell) => tell());
+};
+const watch = (tell: () => void) => {
+  // the page opens afresh each time it is come to
+  if (!watching.size) held = FIRST;
+  watching.add(tell);
+  return () => void watching.delete(tell);
+};
+
 export function useScore() {
-  const [typed, setTyped] = useState(String(SCORE.start));
-  const [score, setScore] = useState<number>(SCORE.start);
-  /** The number is the visitor's own, not the one the page opened with. */
-  const [own, setOwn] = useState(false);
-  const read = readScore(typed);
-  if (read !== null && read !== score) setScore(read);
+  const { typed, score, own } = useSyncExternalStore(
+    watch,
+    () => held,
+    () => FIRST
+  );
   // a score given before, on another page or in the plan-finder, is not asked for again
   useEffect(() => {
     const before = readKnown().score;
-    if (!before || readScore(before) === null) return;
-    setTyped(before);
-    setOwn(true);
+    if (!held.own && before && readScore(before) !== null) hold(before);
   }, []);
-  const type = (value: string) => {
-    setTyped(value.replace(/\D/g, ""));
-    setOwn(true);
+  return {
+    typed,
+    score,
+    own,
+    wrong: readScore(typed) === null && typed.length > 3,
+    type: (value: string) => hold(value.replace(/\D/g, "")),
   };
-  return { typed, score, own, wrong: read === null && typed.length > 3, type };
 }
 
 /** Counts the press and hands the score and the goal to the plan-finder. A score nobody typed is not one. */

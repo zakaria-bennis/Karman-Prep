@@ -78,8 +78,8 @@ export const COLLEGE_SCORES = {
         "No. It's an average, so it isn't a cutoff: some admitted students scored below it. A score at or above it is a good target.",
       ],
       [
-        "Does my college require the SAT?",
-        "Some colleges require it, some let you choose, and a few don't look at it at all. The rules change from year to year, so check the college's admissions page.",
+        "When does my score help the most?",
+        "When it's at or above the college's average. Each college sets its own rule for the SAT, and it can change from year to year, so read its admissions page before you apply.",
       ],
       [
         "Why isn't my college here?",

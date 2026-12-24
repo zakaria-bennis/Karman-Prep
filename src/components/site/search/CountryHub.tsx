@@ -5,13 +5,6 @@ import { COUNTRIES, pathOf } from "@/lib/marketing/search/countries";
 import { HUB as W, WORDS } from "@/lib/marketing/search/countries/words";
 import { Answers, Opening, Part, TestButton } from "./pieces";
 
-/** The names a student there knows, so the list says what is behind each door. */
-const homes = (names: readonly string[]) =>
-  names
-    .slice(0, 3)
-    .map((n) => n.split(",")[0].replace(/^The /, ""))
-    .join(", ");
-
 export default function CountryHub() {
   const start = WORDS.en.start;
   return (
@@ -27,7 +20,7 @@ export default function CountryHub() {
                   {c.name}
                   <Arrow />
                 </b>
-                <span>{homes(c.en.use.list.map((u) => u.name))}</span>
+                <span>{c.door}</span>
               </a>
             </li>
           ))}

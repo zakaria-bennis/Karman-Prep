@@ -18,9 +18,9 @@ async function typeScore(page: import("@playwright/test").Page, score: string, t
 test("a country page measures a score and sets a goal", async ({ page }) => {
   await page.goto("/sat-prep/pakistan");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("SAT prep in Pakistan");
-  await typeScore(page, "1250", /Habib University: 150 points to go/);
-  await page.getByRole("button", { name: /Habib University/ }).click();
-  await expect(page.getByText("Habib University: 150 points to go.")).toBeVisible();
+  await typeScore(page, "1250", /Habib/);
+  await page.getByRole("button", { name: /Habib/ }).click();
+  await expect(page.getByText("Habib: 150 points to go.")).toBeVisible();
 });
 
 test("the college list opens on its own row and takes a college as the goal", async ({ page }) => {

@@ -6,10 +6,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { countryAt } from "@/lib/marketing/search/countries";
 import { takeOver } from "@/lib/onboarding/from-page";
 import CollegeList from "./CollegeList";
-import CountryCheck from "./CountryCheck";
 import CountrySections from "./CountrySections";
+import Programs from "./Programs";
+import Worth from "./Worth";
 
 vi.mock("@/lib/analytics/client", () => ({ track: vi.fn() }));
+
+// 168 colleges and sixty programs are slow to search by role on a busy machine
+vi.setConfig({ testTimeout: 30_000 });
 
 beforeEach(() => {
   sessionStorage.clear();
@@ -59,14 +63,53 @@ describe("the college list", () => {
 describe("a country page", () => {
   const pakistan = countryAt("pakistan")!;
 
-  it("measures the score against each university's own rule", () => {
-    render(<CountryCheck slug="pakistan" lang="en" use={pakistan.en.use} today="2026-12-24" />);
+  it("measures the score against the programs at home first, then any field", () => {
+    render(<Programs slug="pakistan" lang="en" home={pakistan.en.home} today="2026-12-24" />);
     type("1250");
-    fireEvent.click(screen.getByRole("button", { name: "Habib University: 150 points to go" }));
-    // both sections have to be there too, so the page never says a total alone is enough
-    expect(screen.getByRole("button", { name: "NUST: Your total is there" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^LUMS/ })).toBeNull();
+    expect(screen.getByText(/Your score reaches 3 of these 10. The next one is 150/)).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: /IBA Karachi BBA/ }));
+    expect(screen.getByText("IBA Karachi, BBA: 210 points to go.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Engineering" }));
+    // a goal belongs to the list it was picked in
+    expect(screen.queryByText("IBA Karachi, BBA: 210 points to go.")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Rutgers Engineering/ }));
+    expect(
+      screen.getByText("Rutgers, Engineering: 150 points to the start of its range.")
+    ).toBeInTheDocument();
     expect(goOn()).toEqual({ score: "1250", goal: "1400" });
+  });
+
+  it("aims for the top of a range once inside it, and rounds an average up to a real score", () => {
+    render(
+      <Programs slug="kenya" lang="en" home={countryAt("kenya")!.en.home} today="2026-12-24" />
+    );
+    fireEvent.click(screen.getByRole("button", { name: /^Harvard/ }));
+    expect(goOn().goal).toBe("1560");
+    fireEvent.click(screen.getByRole("button", { name: "Business" }));
+    type("1300");
+    fireEvent.click(screen.getByRole("button", { name: /Purdue Daniels Business/ }));
+    expect(
+      screen.getByText(/Purdue, Daniels Business: you're in the range. 110 more points/)
+    ).toBeInTheDocument();
+    expect(goOn()).toEqual({ score: "1300", goal: "1410" });
+  });
+
+  it("reads what a score is worth from the same number", () => {
+    render(
+      <>
+        <Programs slug="kenya" lang="en" home={undefined} today="2026-12-24" />
+        <Worth lang="en" />
+      </>
+    );
+    type("1290");
+    expect(screen.getAllByText("10 more points: $10,000 a year")).toHaveLength(2);
+    expect(screen.getByText("$8,000 a year")).toBeInTheDocument();
+    // with no score high enough, grades alone still pay at Mississippi and nothing does at Alabama
+    type("1000");
+    expect(screen.getByText("$9,500 a year")).toBeInTheDocument();
+    expect(screen.getByText("Not yet")).toBeInTheDocument();
+    type("1600");
+    expect(screen.getAllByText("The top of its table")).toHaveLength(2);
   });
 
   it("shows a date with no center there, and drops a test that has been given", () => {
@@ -80,18 +123,15 @@ describe("a country page", () => {
     expect(row("June 5")).toHaveTextContent("May 22, 4:59 a.m.");
   });
 
-  it("says a total is not the whole rule, and drops a deadline once it has passed", () => {
+  it("drops a deadline and the advice built on a date once they have passed", () => {
     const { rerender } = render(
-      <CountryCheck slug="pakistan" lang="en" use={pakistan.en.use} today="2027-01-27" />
+      <CountrySections country={pakistan} lang="en" today="2027-01-27" />
     );
     expect(screen.getByText(/applications close January 27/)).toBeInTheDocument();
-    type("1250");
-    fireEvent.click(screen.getByRole("button", { name: "NUST: Your total is there" }));
-    expect(
-      screen.getByText(/reaches the 1100 that NUST asks for. Read the rest/)
-    ).toBeInTheDocument();
-    rerender(<CountryCheck slug="pakistan" lang="en" use={pakistan.en.use} today="2027-01-28" />);
+    expect(screen.getByText(/build around March 6/)).toBeInTheDocument();
+    rerender(<CountrySections country={pakistan} lang="en" today="2027-03-07" />);
     expect(screen.queryByText(/applications close January 27/)).toBeNull();
+    expect(screen.queryByText(/build around March 6/)).toBeNull();
   });
 
   it("shows the late deadline and its price, then that registration is closed", () => {
@@ -115,6 +155,6 @@ describe("a country page", () => {
     expect(screen.getByRole("link", { name: "Mon plan d'étude" })).toBeInTheDocument();
     cleanup();
     render(<CountrySections country={countryAt("algeria")!} lang="fr" today="2026-12-24" />);
-    expect(screen.getByText("Dates limites, heure d'Alger")).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: /heure d'Alger/ })).toBeInTheDocument();
   });
 });

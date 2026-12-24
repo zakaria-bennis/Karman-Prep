@@ -1,7 +1,15 @@
 // The words every country page shares, in each language it is written in. What is particular to one country
 // is in its own file beside this one.
+import { nextGoal, reachOf, type Field, type Program } from "../programs";
 import { FEE_ABROAD, FEES_ABROAD } from "../sat-tests";
 import type { Lang } from "./types";
+
+const usd = (n: number) => `$${n.toLocaleString("en-US")}`;
+const dollars = (n: number) => `${n.toLocaleString("fr-FR").replace(/\s/g, "\u00a0")}\u00a0$`;
+
+/** "IBA Karachi, BBA": the program too, where one university has several in a list. */
+const whoIs = (p: Program, name: string) =>
+  p.cut || (p.range && p.name !== "Every major") ? `${p.at}, ${name}` : p.at;
 
 const EN = {
   yours: "Your SAT score",
@@ -11,23 +19,90 @@ const EN = {
   portal: "Go to my portal",
   planFor: (goal: number | null) => (goal ? `Get a study plan for ${goal}` : "Get your study plan"),
   test: "Take the free practice test",
-  /** What the checker says beside each rule. */
-  meets: "You're there",
-  meetsTotal: "Your total is there",
-  toGo: (n: number) => `${n} points to go`,
-  aim: (name: string, needs: number, score: number) =>
-    score < needs
-      ? `${name}: ${needs - score} points to go.`
-      : `Your total reaches the ${needs} that ${name} asks for. Read the rest of its rule too.`,
-  hint: "Tap a university with a score to make it your goal.",
-  colleges: "Compare your score with 168 U.S. colleges",
+  colleges: "See the average score at 168 U.S. colleges",
+
+  /** The score picker. */
+  study: "What do you want to study?",
+  fields: {
+    computing: "Computing",
+    engineering: "Engineering",
+    business: "Business",
+    science: "Science",
+    nursing: "Nursing and pharmacy",
+    aid: "Full financial aid",
+  } as Record<Field, string>,
+  lands: { lebanon: "Lebanon", italy: "Italy", saudi: "Saudi Arabia", hongkong: "Hong Kong" },
+  programNames: {} as Record<string, string>,
+  number: (p: Program) =>
+    p.range
+      ? `${p.range[0]}–${p.range[1]}`
+      : p.least
+        ? `${p.least} or more`
+        : p.cut
+          ? `${p.cut} cutoff`
+          : `${p.average} average`,
+  also: {
+    aub: "This is the minimum for early, merit admission: apply by October 31, with the October SAT at the latest. Regular admission has no published minimum. With an American-style diploma you apply to the freshman year instead, where the early minimum is 1100. It counts your best section scores from different dates.",
+    bocconi:
+      "You need at least 520 in each section, from the same date. The math and AI degree asks for 600 in Math.",
+    kfupm:
+      "The 1350 has to come from one test date. You also have to pass its own math test, and 1350 doesn't guarantee a place.",
+    ap3: "This is for students who apply with AP exams: the score, plus three APs at grade 5. The university calls it an expected lower limit.",
+  },
+  /** What is only true until a day, beside the line above. */
+  alsoNow: {
+    kfupm: {
+      text: "Applications for 2027 are open only from February 1 to 11, so you need the score before the March SAT.",
+      until: "2027-02-11",
+    },
+  } as Partial<Record<NonNullable<Program["also"]>, { text: string; until: string }>>,
+  readAt: (at: string) => `Read it on ${at}'s page`,
+  aim: (p: Program, score: number) => {
+    const goal = nextGoal(p, score);
+    const who = whoIs(p, p.name);
+    if (score < reachOf(p)) {
+      const gap = reachOf(p) - score;
+      return p.range
+        ? `${who}: ${gap} points to the start of its range.`
+        : `${who}: ${gap} points to go.`;
+    }
+    if (goal) return `${who}: you're in the range. ${goal - score} more points reach its top.`;
+    return p.range
+      ? `${who}: you're above the range.`
+      : `${who}: your total reaches ${reachOf(p)}.`;
+  },
+  reached: (n: number, all: number, gap: number) =>
+    n
+      ? `Your score reaches ${n} of these ${all}. ${gap ? `The next one is ${gap} points away. ` : ""}Tap one to make it your goal.`
+      : `The closest of these is ${gap} points away. Tap one to make it your goal.`,
+  how: "Each bar is the middle half of the students a program admitted: a quarter scored below it and a quarter above. Universities count only the students who sent a score. A bar with no end starts at a minimum the university publishes. Tap one to see what it applies to.",
+  howAid:
+    "These colleges say they meet the full financial need of every student they admit, from any country. Each bar is the middle half of the students who sent a score. Each college works out your need itself and has its own deadline. Brown only helps students who ask for aid when they apply.",
+
+  /** What a score is worth. */
+  worth: "What your score is worth",
+  worthText:
+    "These two U.S. universities publish what an SAT score pays an international student. You're considered when you apply, with no extra form.",
+  year: (n: number) => (n ? `${usd(n)} a year` : "Not yet"),
+  yearShort: usd,
+  step: (gap: number, n: number) => `${gap} more points: ${usd(n)} a year`,
+  topped: "The top of its table",
+  base: "Grades alone",
+  tier: (from: number) => `${from}+`,
+  awardColumns: ["SAT", "A year"],
+  mississippi:
+    "For grades of 3.5 to 3.74 on the U.S. scale, in 2026-27, for up to four years. Those grades earn $9,500 with no score, and you get whichever is higher. From 3.75, grades alone pay $12,000 or more.",
+  alabama:
+    "For grades of 3.5 or more on the U.S. scale, and one test date. College Board has to send your official score. These are the amounts for fall 2027. Its priority deadline was December 4, 2026, and after that it depends on the money left.",
+  money: "More money to know about",
+
   where: "Test centers",
-  cost: "Cost",
-  costText: `$${FEE_ABROAD}: $${FEES_ABROAD.register} to register and $${FEES_ABROAD.abroad} for testing outside the United States. Registering late adds $${FEES_ABROAD.late}. College Board lists these fees through June 2027.`,
+  cost: "Paying for it",
+  costText: `The SAT costs $${FEE_ABROAD} here: $${FEES_ABROAD.register} to register and $${FEES_ABROAD.abroad} for testing outside the United States. Registering late adds $${FEES_ABROAD.late}. College Board lists these fees through June 2027.`,
   id: "What to bring",
-  deadlines: (city: string) => `Deadlines in ${city} time`,
   testDay: "SAT",
-  registerBy: "Register by",
+  registerBy: (city: string) => `Register by, ${city} time`,
+  clash: "What else is on",
   noCenter: "No center listed",
   late: (when: string) => `Late, $${FEES_ABROAD.late} more: ${when}`,
   closed: "Registration closed",
@@ -49,22 +124,103 @@ const FR: typeof EN = {
   portal: "Aller à mon espace",
   planFor: (goal) => (goal ? `Mon plan d'étude pour ${goal}` : "Mon plan d'étude"),
   test: "Passer le test blanc gratuit",
-  meets: "Score atteint",
-  meetsTotal: "Total atteint",
-  toGo: (n) => `Encore ${n} points`,
-  aim: (name, needs, score) =>
-    score < needs
-      ? `${name} : encore ${needs - score} points.`
-      : `Votre total atteint les ${needs} points demandés par ${name}. Lisez aussi le reste de la règle.`,
-  hint: "Touchez une université avec un score pour en faire votre objectif.",
-  colleges: "Comparer votre score avec 168 universités américaines",
+  colleges: "Voir le score moyen de 168 universités américaines",
+
+  study: "Que voulez-vous étudier ?",
+  fields: {
+    computing: "Informatique",
+    engineering: "Ingénierie",
+    business: "Commerce et gestion",
+    science: "Sciences",
+    nursing: "Soins infirmiers et pharmacie",
+    aid: "Aide financière complète",
+  },
+  lands: {
+    lebanon: "Liban",
+    italy: "Italie",
+    saudi: "Arabie saoudite",
+    hongkong: "Hong Kong",
+  },
+  programNames: {
+    "Every major": "Toutes les filières",
+    "SAT admission": "Admission par le SAT",
+    "Economics and business": "Économie et gestion",
+    Engineering: "Ingénierie",
+    Business: "Commerce et gestion",
+    Biology: "Biologie",
+    Nursing: "Soins infirmiers",
+    Pharmacy: "Pharmacie",
+    Science: "Sciences",
+  },
+  number: (p) =>
+    p.range
+      ? `${p.range[0]}–${p.range[1]}`
+      : p.least
+        ? `${p.least} ou plus`
+        : p.cut
+          ? `seuil ${p.cut}`
+          : `moyenne ${p.average}`,
+  also: {
+    aub: "C'est le minimum pour l'admission anticipée, au mérite : dossier avant le 31 octobre, avec le SAT d'octobre au plus tard. L'admission ordinaire n'a pas de minimum publié. L'université retient votre meilleur score dans chaque section, même à des dates différentes.",
+    bocconi:
+      "Il faut au moins 520 dans chaque section, à la même date. La licence de mathématiques et d'IA demande 600 en maths.",
+    kfupm:
+      "Les 1350 points doivent venir d'une seule date. Il faut aussi réussir son test de mathématiques, et 1350 ne garantit pas une place.",
+    ap3: "C'est pour les étudiants qui postulent avec des examens AP : ce score, plus trois AP notés 5. L'université parle d'une limite basse attendue.",
+  },
+  alsoNow: {
+    kfupm: {
+      text: "Les demandes pour 2027 sont ouvertes seulement du 1er au 11 février : il faut donc le score avant le SAT de mars.",
+      until: "2027-02-11",
+    },
+  },
+  readAt: (at) => `Lire la page de l'université (${at})`,
+  aim: (p, score) => {
+    const goal = nextGoal(p, score);
+    const who = whoIs(p, FR.programNames[p.name] ?? p.name);
+    if (score < reachOf(p)) {
+      const gap = reachOf(p) - score;
+      return p.range
+        ? `${who} : encore ${gap} points pour entrer dans sa fourchette.`
+        : `${who} : encore ${gap} points.`;
+    }
+    if (goal)
+      return `${who} : vous êtes dans la fourchette. Encore ${goal - score} points pour atteindre le haut.`;
+    return p.range
+      ? `${who} : vous êtes au-dessus de la fourchette.`
+      : `${who} : votre total atteint ${reachOf(p)}.`;
+  },
+  reached: (n, all, gap) =>
+    n
+      ? `Votre score en atteint ${n} sur ${all}. ${gap ? `Le suivant est à ${gap} points. ` : ""}Touchez-en un pour en faire votre objectif.`
+      : `Le plus proche est à ${gap} points. Touchez-en un pour en faire votre objectif.`,
+  how: "Chaque barre montre la moitié centrale des étudiants admis : un quart a un score plus bas, un quart un score plus haut. Les universités ne comptent que ceux qui ont envoyé un score. Une barre sans fin part d'un minimum publié par l'université. Touchez-la pour voir à qui il s'applique.",
+  howAid:
+    "Ces universités disent couvrir tout le besoin financier de chaque étudiant admis, quel que soit son pays. Chaque barre montre la moitié centrale des étudiants qui ont envoyé un score. Chaque université calcule elle-même votre besoin et a sa propre date limite. Brown n'aide que les étudiants qui demandent l'aide en même temps que l'admission.",
+
+  worth: "Ce que vaut votre score",
+  worthText:
+    "Ces deux universités américaines publient ce qu'un score au SAT rapporte à un étudiant étranger. Votre demande d'admission suffit, sans dossier en plus.",
+  year: (n) => (n ? `${dollars(n)} par an` : "Pas encore"),
+  yearShort: dollars,
+  step: (gap, n) => `Encore ${gap} points : ${dollars(n)} par an`,
+  topped: "Le haut du tableau",
+  base: "Notes seules",
+  tier: (from) => `${from}+`,
+  awardColumns: ["SAT", "Par an"],
+  mississippi:
+    "Pour des notes de 3,5 à 3,74 sur l'échelle américaine, en 2026-2027, pour quatre ans au plus. Ces notes donnent 9 500 $ sans score, et vous recevez le montant le plus élevé. À partir de 3,75, les notes seules donnent 12 000 $ ou plus.",
+  alabama:
+    "Pour des notes de 3,5 ou plus sur l'échelle américaine, avec un score obtenu à une seule date et envoyé par le College Board. Ce sont les montants de la rentrée 2027. La date limite prioritaire était le 4 décembre 2026 ; ensuite, tout dépend des fonds restants.",
+  money: "D'autres aides à connaître",
+
   where: "Centres d'examen",
-  cost: "Prix",
-  costText: `${FEE_ABROAD} $ : ${FEES_ABROAD.register} $ d'inscription et ${FEES_ABROAD.abroad} $ pour passer le test hors des États-Unis. S'inscrire en retard ajoute ${FEES_ABROAD.late} $. Ces prix sont affichés jusqu'en juin 2027.`,
+  cost: "Payer l'inscription",
+  costText: `Le SAT coûte ${FEE_ABROAD} $ ici : ${FEES_ABROAD.register} $ d'inscription et ${FEES_ABROAD.abroad} $ pour passer le test hors des États-Unis. S'inscrire en retard ajoute ${FEES_ABROAD.late} $. Ces prix du College Board sont valables jusqu'en juin 2027.`,
   id: "À apporter",
-  deadlines: (city) => `Dates limites, heure ${city}`,
   testDay: "SAT",
-  registerBy: "S'inscrire avant le",
+  registerBy: (city) => `S'inscrire avant le (heure ${city})`,
+  clash: "Ce qui tombe en même temps",
   noCenter: "Aucun centre affiché",
   late: (when) => `En retard, ${FEES_ABROAD.late} $ de plus : ${when}`,
   closed: "Inscriptions fermées",
@@ -85,9 +241,9 @@ export type CountryWords = typeof EN;
 export const HUB = {
   title: "SAT prep outside the United States | Karman Prep",
   description:
-    "Taking the SAT from Africa or South Asia? Pick your country to check your score against real university rules, see local deadlines, and take a free practice test.",
+    "SAT scores by program, scholarships that pay by score, and test dates set against your own national exams, for eight countries in Africa and South Asia.",
   headline: "SAT prep outside the United States",
-  lede: "Pick your country to check your score against the universities that take it.",
+  lede: "Pick your country to see real SAT scores by program, what a score is worth in scholarships, and which test date fits your exams.",
   same: {
     headline: "The same in every country",
     items: [

@@ -4,21 +4,18 @@
 // lead to the plan-finder and the free practice test (selling abroad waits for the founder's lawyer,
 // 2026-12-24).
 
+import type { Program } from "../programs";
+
 export type Lang = "en" | "fr";
 
 export type Link = readonly [label: string, url: string];
 
-/** A university and its own published rule about the SAT. */
-export type University = {
+/** A university, a program or a scholarship, and its own published rule. */
+export type Rule = {
   name: string;
   rule: string;
-  /** The university's own page that says so. */
+  /** Its own page that says so. */
   url: string;
-  /** The total the rule asks for, when it names one: the checker measures a score against it. */
-  needs?: number;
-  /** The total is not the whole rule (a score in each section, an English test), so reaching it is not
-   *  "You're there". */
-  more?: true;
   /** What is only true until a day, such as this year's deadline: off the page the day after. */
   now?: { text: string; until: string };
 };
@@ -29,23 +26,31 @@ export type CountryPage = {
   description: string;
   headline: string;
   lede: string;
-  /** The universities the checker measures a score against, those at home first. */
-  use: {
-    text: string;
-    list: readonly University[];
-    /** What could not be settled, or must be asked. */
-    ask?: string;
+  /** The first list in the score picker: programs at home, or the ones students from here go to. */
+  home?: {
+    label: string;
+    /** What the numbers in this list are. */
+    how: string;
+    programs: readonly Program[];
   };
+  /** What universities do with a score, in their own words. */
+  use?: { headline: string; list: readonly Rule[]; ask?: string };
+  /** Money a student from here can get, beside the two award tables every page has. */
+  money: readonly Rule[];
   /** From the school system a student is in to the SAT: what they know, what is new. */
   school: { headline: string; items: readonly (readonly [string, string])[] };
   /** Taking it here: what College Board's pages do not put together for one country. */
   taking: {
     headline: string;
+    /** What else a student here has on around each test day, by that day. */
+    clash: Readonly<Record<string, string>>;
+    /** Which date to build a year around, and why: off the page the day after `until`. */
+    best: { text: string; until: string };
     centers: string;
     cities: readonly string[];
+    /** Paying a fee in U.S. dollars from here. */
+    pay: string;
     id: string;
-    /** Anything about the dates that is only true here, such as a date with no center. */
-    dates?: string;
   };
   questions: readonly (readonly [string, string])[];
   help: { text: string; link: Link };
@@ -62,6 +67,8 @@ export type Country = {
   /** The same in French, with its article: d'Alger. */
   cityFr?: string;
   checked: string;
+  /** What is behind its door on the list of countries (/sat-prep). */
+  door: string;
   /** Test days with no center here on the day we checked. */
   without?: readonly string[];
   en: CountryPage;

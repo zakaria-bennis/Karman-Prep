@@ -1,6 +1,7 @@
-// A country page (/sat-prep/<country>, and its French version). 1: a score against each university's rule.
-// 2: from the visitor's own school system to the SAT. 3: taking it there: centers, cost, ID, and the
-// deadlines on that country's clock. 4: questions, and the free practice test. Facts and words:
+// A country page (/sat-prep/<country>, and its French version). 1: a score against real programs, those at
+// home first. 2: what universities there do with it. 3: what it is worth in scholarships. 4: from the
+// visitor's own school system to the SAT. 5: taking it there: each test day against the national exams,
+// centers, paying, ID. 6: questions, and the free practice test. Facts and words:
 // lib/marketing/search/countries.
 import { pathOf } from "@/lib/marketing/search/countries";
 import type { Country, Lang } from "@/lib/marketing/search/countries/types";
@@ -13,8 +14,9 @@ import {
   testsFrom,
   type SatTest,
 } from "@/lib/marketing/search/sat-tests";
-import CountryCheck from "./CountryCheck";
-import { Answers, Opening, Part, TestButton } from "./pieces";
+import { Answers, Opening, Part, Rules, TestButton } from "./pieces";
+import Programs from "./Programs";
+import Worth from "./Worth";
 
 export default function CountrySections({
   country,
@@ -28,7 +30,8 @@ export default function CountrySections({
   const page = (lang === "fr" && country.fr) || country.en;
   const W = WORDS[lang];
   const tests = testsFrom(today);
-  const { taking } = page;
+  const { taking, use } = page;
+  const by = W.registerBy((lang === "fr" && country.cityFr) || country.city);
   const closes = (t: SatTest) => {
     if (country.without?.includes(t.day)) return W.noCenter;
     const stage = stageOf(t, today);
@@ -41,7 +44,7 @@ export default function CountrySections({
       <Opening lang={lang}>
         <h1>{page.headline}</h1>
         <p className="sp-lede">{page.lede}</p>
-        <CountryCheck slug={country.slug} lang={lang} use={page.use} today={today} />
+        <Programs slug={country.slug} lang={lang} home={page.home} today={today} />
         {country.fr ? (
           <a
             className="sp-glass spw-other"
@@ -54,6 +57,24 @@ export default function CountrySections({
         ) : null}
       </Opening>
 
+      {use ? (
+        <Part id="spw-use" lang={lang}>
+          <h2 id="spw-use">{use.headline}</h2>
+          <Rules list={use.list} today={today} />
+          {use.ask ? <p className="sp-source">{use.ask}</p> : null}
+        </Part>
+      ) : null}
+
+      <Part id="spw-worth" lang={lang}>
+        <div className="sp-say">
+          <h2 id="spw-worth">{W.worth}</h2>
+          <p>{W.worthText}</p>
+        </div>
+        <Worth lang={lang} />
+        <h3 className="spw-more">{W.money}</h3>
+        <Rules list={page.money} today={today} />
+      </Part>
+
       <Part id="spw-school" lang={lang}>
         <h2 id="spw-school">{page.school.headline}</h2>
         <Answers items={page.school.items} />
@@ -61,6 +82,29 @@ export default function CountrySections({
 
       <Part id="spw-taking" lang={lang}>
         <h2 id="spw-taking">{taking.headline}</h2>
+        {tests.length ? (
+          <div className="sp-glass spw-when">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">{W.testDay}</th>
+                  <th scope="col">{W.clash}</th>
+                  <th scope="col">{by}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {tests.map((t) => (
+                  <tr key={t.day}>
+                    <th scope="row">{dayIn(lang, t.day)}</th>
+                    <td>{taking.clash[t.day]}</td>
+                    <td data-label={by}>{closes(t)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {today <= taking.best.until ? <p>{taking.best.text}</p> : null}
+          </div>
+        ) : null}
         <div className="spw-taking">
           <div className="sp-glass spw-where">
             <h3>{W.where}</h3>
@@ -74,31 +118,10 @@ export default function CountrySections({
               {W.find}
             </a>
           </div>
-          <div className="sp-glass spw-when">
-            {tests.length ? (
-              <>
-                <h3>{W.deadlines((lang === "fr" && country.cityFr) || country.city)}</h3>
-                <table>
-                  <thead>
-                    <tr>
-                      <th scope="col">{W.testDay}</th>
-                      <th scope="col">{W.registerBy}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {tests.map((t) => (
-                      <tr key={t.day}>
-                        <th scope="row">{dayIn(lang, t.day)}</th>
-                        <td>{closes(t)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {taking.dates ? <p>{taking.dates}</p> : null}
-              </>
-            ) : null}
+          <div className="sp-glass">
             <h3>{W.cost}</h3>
             <p>{W.costText}</p>
+            <p>{taking.pay}</p>
             <h3>{W.id}</h3>
             <p>{taking.id}</p>
           </div>

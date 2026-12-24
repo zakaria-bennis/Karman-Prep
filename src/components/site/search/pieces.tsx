@@ -4,6 +4,7 @@
 import type { ReactNode } from "react";
 import { Arrow } from "@/components/site/parts";
 import { ROUTES } from "@/components/site/routes";
+import type { Rule } from "@/lib/marketing/search/countries/types";
 
 /** The pages' one yellow button. It opens the free test's own page, which asks for no account. */
 export function TestButton({ label }: { label: string }) {
@@ -44,6 +45,27 @@ export function Answers({ items }: { items: readonly (readonly [string, ReactNod
         <div key={q}>
           <dt>{q}</dt>
           <dd>{a}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Rules in a university's or a scholarship's own words, each named by a link to the page that says so. */
+export function Rules({ list, today }: { list: readonly Rule[]; today: string }) {
+  return (
+    <dl className="sp-glass sp-qa">
+      {list.map((r) => (
+        <div key={r.name}>
+          <dt>
+            <a href={r.url} rel="noopener">
+              {r.name}
+            </a>
+          </dt>
+          <dd>
+            {r.rule}
+            {r.now && today <= r.now.until ? ` ${r.now.text}` : null}
+          </dd>
         </div>
       ))}
     </dl>
