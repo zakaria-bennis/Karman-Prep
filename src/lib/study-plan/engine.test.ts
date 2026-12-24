@@ -283,8 +283,8 @@ describe("the plan's flashcards", () => {
     return history.map((d) => d.tasks.find((t) => t.type === "cards")?.skillId);
   };
   it("are the transitions first, or the words for a student who misses words; each pack once", () => {
-    expect(packOrder().slice(0, 7)).toEqual([
-      ...[1, 2, 3, 4, 5].map((n) => `transitions-${n}`),
+    expect(packOrder().slice(0, 9)).toEqual([
+      ...[1, 2, 3, 4, 5, 6, 7].map((n) => `transitions-${n}`),
       "words-1",
       "prefixes-1",
     ]);

@@ -158,7 +158,7 @@ const CACTUS: Lesson = {
     correct: "B",
     picked: "D",
   }),
-  classes: { A: "contrasting", B: "continuing", C: "cause and effect", D: "continuing" },
+  classes: { A: "contrast", B: "continuing", C: "cause and effect", D: "continuing" },
   passage: [
     [
       { id: "many", t: "Many desert plants" },
@@ -297,9 +297,9 @@ export const LESSONS: Record<Sample, Lesson> = {
     sample: bare(cello),
     classes: {
       A: "cause and effect",
-      B: "contrasting",
+      B: "contrast",
       C: "continuing",
-      D: "contrasting",
+      D: "contrast",
     },
     passage: [
       [
@@ -357,7 +357,7 @@ export const LESSONS: Record<Sample, Lesson> = {
         lit: ["past", "same", "played"],
         fill: "Even so,",
         out: ["A", "C", "D"],
-        classes: { B: "unexpected", D: "comparison" },
+        classes: { B: "despite", D: "comparison" },
       },
     ],
     next: "Use evidence from the passage to rule out a whole class of transitions at once. If two choices from the same class are left, look for the detail that fits only one subclass.",
