@@ -21,6 +21,7 @@ import lakes_sky  # noqa: E402
 import lakes_survey as survey  # noqa: E402
 import lakes_trees  # noqa: E402
 import lakes_water as water  # noqa: E402
+from lakes_bank import Bank  # noqa: E402
 
 kit, rng = lakes.kit, lakes.rng
 light, picture, fine = lakes.begin()
@@ -39,33 +40,16 @@ trees = lakes_trees.clothed(lakes.trees(2), 3, 1)
 lakes.tone(trees, 0.85, 0.75, (0.86, 1.0, 0.90))
 near = lakes_trees.clothed(lakes.trees(1), 1, 5)
 lakes.tone(near, 0.85, 0.75, (0.86, 1.0, 0.90))
-bumps = lakes.soft((600, 600), (26, 10, 4), 8)
-
-
-def shore(name, kinds, n, start, reach, x0, x1, high, size, seed):
-    """A strip of wooded land beginning at `start` metres, between x0 and x1; its back rises to `high`."""
-    r = np.random.default_rng(seed)
-    across, back = np.meshgrid(np.linspace(0, 1, 240), np.linspace(0, 1, 60), indexing="ij")
-    x = x0 + (x1 - x0) * across
-    taper = np.clip(np.minimum(across, 1 - across) * 5, 0, 1) if x1 - x0 < start * 1.5 else np.ones_like(x)
-    line = start + reach * 0.35 * bumps[(across * 599).astype(int), 40 * seed % 600]
-    y = line + reach * back
-    lump = bumps[(across * 599).astype(int), (back * 120 + 60 * seed).astype(int) % 600]
-    z = -0.5 + taper * (np.minimum(back * reach * 0.12, 1.4) + high * back**1.3 * (0.8 + 0.25 * lump))
-    ground = lakes.plain(name + " ground", (0.035, 0.036, 0.018), look=dict(left=((0.0, (1, 1, 1)), (0.1, 0.0), (1.0, 0.0)), own=((0.0, 0.0), (1.0, 0.0))))
-    lakes.sheet(name, x, y, z).data.materials.append(ground)
-    i, j = r.integers(0, 240, n), (59.9 * r.uniform(size=n) ** 1.4).astype(int)
-    keep = z[i, j] > 0.15
-    i, j = i[keep], j[keep]
-    tall = size * np.clip(np.exp(r.normal(0, 0.30, len(i))), 0.4, 1.7)
-    kit.scatter(name + " trees", kinds, np.stack([x[i, j] + r.uniform(-1, 1, len(i)) * (x1 - x0) / 480, y[i, j] + r.uniform(-0.5, 0.5, len(i)), z[i, j] - 0.3], -1), tall, [1] * len(kinds), 0.03)
-    return x, y, z
-
-
-shore("point", near, 420, 62, 34, -95, -19, 5.0, 0.85, 1)
-shore("bay", trees, 1700, 190, 70, 10, 190, 12.0, 0.95, 2)
-shore("far shore", trees, 6500, 430, 170, -420, 420, 34.0, 1.0, 3)
-shore("last ridge", trees, 9000, 900, 420, -900, 900, 120.0, 1.0, 4)
+for name, kinds, n, start, reach, x0, x1, high, size, seed, spread, bushes in (
+    ("point", near, 420, 62, 34, -95, -19, 5.0, 0.85, 1, 1.4, 2600),
+    ("bay", trees, 1700, 190, 70, 10, 190, 12.0, 0.95, 2, 1.4, 5000),
+    ("far shore", trees, 9000, 430, 170, -420, 420, 34.0, 1.0, 3, 1.0, 6000),
+    ("last ridge", trees, 17000, 900, 420, -900, 900, 95.0, 1.0, 4, 0.8, 0),
+):
+    land = Bank(name, start, reach, x0, x1, high, seed)
+    land.trees(kinds, n, size, spread)
+    if bushes:
+        land.brush(bushes)
 
 # ---- where one stands: sedge and grass at both corners, standing in the shallows
 grass, often = lakes.grasses()

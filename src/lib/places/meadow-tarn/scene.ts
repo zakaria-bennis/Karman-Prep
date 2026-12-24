@@ -18,6 +18,10 @@ vec3 live(vec3 light, vec2 at, vec3 dir, float far) {
   float water = mask(at);
   if (water > .5) far = reach(at);
   light = alive(light, at, 3., .020) * mix(1.25, 1.08, uLight);
+  // the lupins, no two of quite the same blue
+  float lupin = smoothstep(1.15, 1.9, light.b / max(max(light.r, light.g), .001)) * step(far, 40.);
+  float own = noise(at * vec2(31., 9.));
+  light = mix(light, vec3(dot(light, vec3(.33))) * mix(vec3(1.02, .86, 1.28), vec3(.80, .84, 1.46), own), lupin * mix(.35, .62, own));
   // flowers and an alpenglow are colour enough: the camera's full colours a little calmer here, the shade a little open
   light = lifted(mix(vec3(dot(light, vec3(.2126, .7152, .0722))), light, mix(.66, .74, uLight)), mix(.014, .050, uLight));
   return airlight(light, dir, far, 110000., mix(vec3(.050, .052, .085), vec3(.30, .38, .50), uLight));
