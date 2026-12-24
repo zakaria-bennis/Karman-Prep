@@ -3,4 +3,3 @@
 - Bark and ground: Trident Maple Bark, Bark Willow 02, Mossy Rock, Forest Floor, Poly Haven, CC0.
 - Leaves of the trees and on the ground: LeafSet011, 018, 022 and 024, ambientCG, CC0.
 - Sky: Kloofendal Misty Morning (Pure Sky), Poly Haven, CC0.
-- Stars by night: the Hipparcos satellite's catalogue (ESA), through XHIP.

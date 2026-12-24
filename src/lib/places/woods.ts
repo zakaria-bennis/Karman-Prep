@@ -84,10 +84,10 @@ vec3 rain(vec3 light, vec2 at, float far, vec3 lit, float slant, float many) {
     float lane = .085 * (1. + .35 * n), column = floor(q.x / lane), h = chance(column + n * 71.);
     float apart = 2.4 / many, y = q.y / apart - uTime * (7. + 2. * h) / apart + h * 31.;
     float k = chance(column * 1.3 + floor(y) * 7.7 + n * 17.);
-    float along = fract(y) * apart, long = .13 + .06 * k; // what a drop covers while the shutter is open
+    float along = fract(y) * apart, trail = .13 + .06 * k; // what a drop covers while the shutter is open
     float across = (fract(q.x / lane) - .5 - (k - .5) * .7) * lane;
     float thin = max(.0011, .55 * tall / uSize.y); // never thinner than a dot of the screen: fainter instead
-    float streak = exp(-across * across / (thin * thin)) * smoothstep(0., .03, along) * (1. - smoothstep(long - .03, long, along));
+    float streak = exp(-across * across / (thin * thin)) * smoothstep(0., .03, along) * (1. - smoothstep(trail - .03, trail, along));
     light += lit * streak * .0011 / thin * step(.35, k);
   }
   return light;
