@@ -73,7 +73,7 @@ scans = {
     "mossy": (cliff("rock_face_02", "rock_face_02", "rock_face_02", (1.00, 0.98, 0.88), 0.62, 1.60), (1.4, 2.0)),
 }
 bell = Bell(None, None, None, rng)
-bell.build(scans, 1, 16, ROUND - 16, -5.5, lambda t: TOP - 2.6, 200, {"jointed": 0.50, "layered": 0.16, "mossy": 0.34})
+bell.build(scans, 1, 16, ROUND - 16, -5.5, lambda t: TOP - 1.2, 200, {"jointed": 0.50, "layered": 0.16, "mossy": 0.34})
 
 # solid rock behind the scans, the whole way round, and the forest's floor above
 ts, m = np.linspace(0, ROUND, 220), 46
@@ -110,6 +110,13 @@ x, y = 16.6 * np.cos(a), CY + 18.0 * np.sin(a)
 ok = y > 6
 kit.scatter("at the foot", big, np.stack([x, y, pool.bed(x, y) - 0.2], -1)[ok], 0.5 * (3.4 ** (rng.random(n) ** 1.8))[ok], [1] * 6, 0.4)
 
+# single stones lie on the pale silt, in drifts, clear to see where the water is shallow
+stones = wet("namaqualand_stones_01", [f"namaqualand_stones_01_{k}_LOD1" for k in "abcde"], (TONE[0], 0.7, 1.0))
+n = 5200
+x, y = rng.uniform(-15, 15, n), 2.5 + 22 * rng.random(n) ** 1.3
+ok = rng.random(n) < np.clip(0.12 + 0.6 * pool.rough(x, y, 2.6), 0.03, 0.8)
+kit.scatter("stones", stones, np.stack([x, y, pool.bed(x, y) - 0.03], -1)[ok], 0.35 * (7.0 ** (rng.random(n) ** 1.7))[ok], [1] * 5, 0.5)
+
 
 # roots from the forest above: bundles of fine cords, some short, some down to the water
 def cords(name, strands, colour, rough=0.85):
@@ -139,27 +146,27 @@ def cords(name, strands, colour, rough=0.85):
 
 
 strands, leafy = [], []
-for t0 in np.concatenate([rng.uniform(20, ROUND - 20, 34), rng.uniform(38, 74, 13)]):
-    many = int(3 + 15 * rng.random() ** 2)
+for t0 in np.concatenate([rng.uniform(20, ROUND - 20, 72), rng.uniform(38, 74, 26)]):
+    many = int(1 + 11 * rng.random() ** 2.2)
     long_ = min(TOP + 0.4, 4 + 15 * rng.random() ** 0.8)
     root = bell.bend(1, np.array([t0]), np.array([TOP - 0.2]), np.array([rng.uniform(0.2, 1.4)]))[0]
     if root[1] < 7:  # none before the eye
         continue
     for _ in range(many):
-        length = long_ * rng.uniform(0.45, 1.0)
+        length = long_ * rng.uniform(0.25, 1.0)
         k = np.linspace(0, 1, 26)
-        foot = rng.normal(0, 0.16 + 0.03 * long_, 2)
+        foot = rng.normal(0, 0.25 + 0.05 * long_, 2)
         wave = 0.05 * np.sin(k[:, None] * rng.uniform(8, 26, 2) + rng.uniform(0, 6, 2)) * (1 - 0.4 * k[:, None])
-        side = foot * (k[:, None] ** 0.6) + wave + rng.normal(0, 0.06, 2)
+        side = foot * (k[:, None] ** 0.6) + wave + rng.normal(0, 0.22, 2)
         p = np.concatenate([root[:2] + side, (root[2] + 0.4 - (length + 0.4) * k)[:, None]], 1)
-        strands.append((p, 0.011 * 3.0 ** rng.random() * (1.1 - 0.5 * k)))
+        strands.append((p, 0.009 * 2.8 ** rng.random() * (1.1 - 0.5 * k)))
         if rng.random() < 0.20:
             leafy.append(p[rng.random(len(p)) < rng.uniform(0.15, 0.9)])
     if rng.random() < 0.35:  # one thick one among them
         k = np.linspace(0, 1, 40)
         p = np.stack([root[0] + 0.18 * np.sin(5 * k + t0), root[1] + 0.18 * np.cos(4 * k + t0), root[2] + 0.4 - (long_ + 0.4) * k], -1)
         strands.append((p, 0.055 * (1.1 - 0.6 * k)))
-cords("roots", strands, (0.150, 0.105, 0.070))
+cords("roots", strands, (0.118, 0.092, 0.068))
 leafy = np.concatenate(leafy)
 
 # leaves: on some of the cords, over the rim, and wherever a ledge holds a little soil

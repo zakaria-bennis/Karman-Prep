@@ -53,7 +53,7 @@ float shaft(vec3 dir) {
     float t = (float(i) + .5) / 18. * end;
     vec3 p = vec3(0., 0., uEye) + dir * t;
     vec2 o = p.xy + SUN.xy * (ROOF.z - p.z) / SUN.z - ROOF.xy;
-    float open = smoothstep(8.4, 5.4, length(o * vec2(1., .92)));
+    float open = smoothstep(4.3, 2.9, length(o));
     // the leaves over the opening cut it into many
     float gaps = noise(o / 17. + vec2(.31, .77)) * .5 + noise(o / 6. + vec2(uTime * .0013, .2)) * .5;
     float dust = .75 + .5 * noise(p.xz / 40. + vec2(uTime * .0021, -uTime * .0033));
