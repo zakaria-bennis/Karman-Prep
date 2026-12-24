@@ -3,7 +3,7 @@ shore of willows in thin mist; and the same before it, in the first pink. The lo
 public/places/lotus-lake/CREDITS.md
 
     for l in day night; do python scripts/dev/lotus-lake-scene.py $l /tmp/lotus/$l.exr 2560 1600 192; done
-    python scripts/dev/lakes-plate.py lotus-lake /tmp/lotus eye=1.85 pitch=-4 half=31 day=1.7 night=1.0 swell=0.012 sky=12773115:1:1.05:0.8 dusk=1 nightsky=8257805:0:0.45:0.95
+    python scripts/dev/lakes-plate.py lotus-lake /tmp/lotus eye=1.85 pitch=-4 half=31 day=1.7 night=1.0 swell=0.012 sky=12773115:1:1.05:0.8 dusk=1 nightsky=2847648:0:0.40:0.95
 """
 import importlib
 import os
@@ -26,7 +26,7 @@ kit, rng = lakes.kit, lakes.rng
 light, picture, fine = lakes.begin()
 EYE, PITCH, HALF = 1.85, -4.0, 31.0
 DAY = 1.7, "12773115:1:1.05:0.8"  # as for lakes-plate.py: the water shows it
-DUSK = 1.0, "8257805:0:0.45:0.95"
+DUSK = 1.0, "2847648:0:0.40:0.95"
 
 drift = lakes.soft((400, 400), (16, 6, 2.5), 31)
 

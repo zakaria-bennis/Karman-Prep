@@ -3,7 +3,7 @@ noon and in the gray of a storm. The trees are grown in lakes_swamp.py; bark and
 public/places/mangrove-creek/CREDITS.md
 
     for l in day night; do python scripts/dev/mangrove-creek-scene.py $l /tmp/creek/$l.exr 2560 1600 192; done
-    python scripts/dev/lakes-plate.py mangrove-creek /tmp/creek eye=1.25 pitch=5 half=33 day=2.2 night=1.0 swell=0.02 sky=29450760:1:0.95:0.7 dusk=1 nightsky=34923674:0:0.55:0.10
+    python scripts/dev/lakes-plate.py mangrove-creek /tmp/creek eye=1.25 pitch=5 half=33 day=2.2 night=1.0 swell=0.02 sky=29450760:1:0.95:0.7 dusk=1 nightsky=31362791:0:0.42:0.75
 """
 import importlib
 import os
@@ -24,7 +24,7 @@ kit, rng = lakes.kit, lakes.rng
 light, picture, fine = lakes.begin()
 EYE, PITCH, HALF = 1.25, 5.0, 33.0
 DAY = 2.2, "29450760:1:0.95:0.7"  # as for lakes-plate.py: the water shows it
-DUSK = 1.0, "34923674:0:0.55:0.10"
+DUSK = 1.0, "31362791:0:0.42:0.75"
 
 
 def creek(y):

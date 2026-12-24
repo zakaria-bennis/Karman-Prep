@@ -1,9 +1,9 @@
 """The pink lake: a shallow salt lake coloured by its own algae, behind a shore of white salt that has dried in plates and grown
-into crystals over damp sand; on a clear morning and in a magenta dusk. Salt, water and dunes are made here; far bushes: Poly Haven, CC0.
+into crystals over damp sand; on a clear morning and in a rose and violet dusk. Salt, water and dunes are made here; far bushes: Poly Haven, CC0.
 public/places/pink-lake/CREDITS.md
 
     for l in day night; do python scripts/dev/pink-lake-scene.py $l /tmp/pink/$l.exr 2560 1600 192; done
-    python scripts/dev/lakes-plate.py pink-lake /tmp/pink eye=4.2 pitch=-6.5 half=33 day=0.95 night=1.0 swell=0.012 sky=767991:1:1:0.65 dusk=1 nightsky=907485:0:0.36:0.95
+    python scripts/dev/lakes-plate.py pink-lake /tmp/pink eye=4.2 pitch=-6.5 half=33 day=0.95 night=1.0 swell=0.012 sky=767991:1:1:0.65 dusk=1 nightsky=3970396:0:0.42:0.85:1.0
 """
 import importlib
 import os
@@ -26,7 +26,7 @@ kit, rng, Paint = lakes.kit, lakes.rng, lakes.Paint
 light, picture, fine = lakes.begin()
 EYE, PITCH, HALF = 4.2, -6.5, 33.0
 DAY = 0.95, "767991:1:1:0.65"  # as for lakes-plate.py: the water shows it
-DUSK = 1.0, "907485:0:0.36:0.95"
+DUSK = 1.0, "3970396:0:0.42:0.85:1.0"
 
 # ---- the shore: it runs out in tongues, and the brine stands in every hollow
 def endless(n, sizes, seed):
@@ -159,7 +159,7 @@ woods.broad("bushes", (x[i, j] + rng.uniform(-2, 2, len(i)), y[i, j], z[i, j] - 
 
 water.still(EYE, HALF, 29, wind=0.0008, shortest=0.08, longest=2.6, breath=30.0, calm=0.02, murk=((0.70, 0.33, 0.42), 0.55, 11, 60))
 if light == "night":
-    kit.sky("qwantani_dusk_2_puresky", 62, 4, 0.5, (1, 0.50, 0.55), 0.9)
+    kit.sky("qwantani_dusk_2_puresky", 62, 4, 0.35, (1, 0.72, 0.74), 0.24)
     lakes_sky.mirrored(HALF, PITCH, DUSK[1], DUSK[0], night="dusk")
 else:
     kit.sky("qwantani_morning_puresky", 74, 24, 4.6, (1, 0.90, 0.78), 0.75)
